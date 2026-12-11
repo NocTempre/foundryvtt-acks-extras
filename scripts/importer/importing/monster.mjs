@@ -17,8 +17,8 @@ import {
 import { blockSaves, savesOf } from "../transforms/stat-block-saves.mjs";
 import { blockFigures } from "../transforms/stat-block-figures.mjs";
 import { statScalars, statExtras, statBlockScalars, templateBaseScalars, templateBaseExtras } from "../transforms/stat-block.mjs";
-// The two names `importTemplate` reads the template base through.
-import { templateBaseScalars as bindStatsScalars, templateBaseExtras as buildExtras } from "../transforms/stat-block.mjs";
+import * as templateRecords from "../transforms/template-records.mjs";
+import { pressEntryPicture } from "../entry-press.mjs";
 import { deriveLeader, importedLeaderProcedure } from "../../monsters/leader-derive.mjs";
 import { kitPresets, unionKitAxis } from "../kit-presets.mjs";
 import { readEcologyRecipe, attachRecipe, recipeReadStamp, memberVariant } from "../ecology-recipe.mjs";
@@ -41,6 +41,7 @@ import { verifyDoc } from "../book-handle.mjs";
 import { isRewriting, rewriteScope, createDoc, importedActorsOfType, primaryTypeOf, sysObject } from "./target.mjs";
 import { owePictures, oweEntry, pictureOwed } from "./read.mjs";
 import { mintKitBundles } from "./kit-bundles.mjs";
+import { listed, pressedNode } from "./entry-import.mjs";
 import { bindAbility, refForPrintedName, idForName, abilityNameIndex, loadedAbilityIndex, reportGuess } from "./abilities.mjs";
 
 /**
@@ -1113,18 +1114,28 @@ function subRollFromProse(text) {
   return { die: m[1].toLowerCase(), ...(m[2] ? { twice: true } : {}), outcomes };
 }
 
+/** The template entries' spec for `listed` and `pressedNode`: the transform's list of books and its fold of a press. */
+const TEMPLATE_SPEC = Object.freeze({
+  label: "templates",
+  noun: "monster template",
+  serves: templateRecords.serves,
+  node: templateRecords.nodeOf,
+});
+
 /**
- * kind.monsterTemplate -> an `acks-extras.template` generator actor. All
- * book-parsing happens here, once, at import: grid rows map through the scalar
- * binder, form routines through `attackModel`, and the template actor stores
- * only engine-ready patches.
+ * kind.monsterTemplate -> an `acks-extras.template` generator actor. The
+ * entry's records come through the press and the template transform
+ * (`pressedNode`) and its pictures through `pressEntryPicture`; what is parsed
+ * here, once, at import is the grid rows through the scalar binder and the form
+ * routines through `attackModel`, and the template actor stores only
+ * engine-ready patches.
  */
 export async function importTemplate(bookId, id, folderId) {
+  if (!listed(TEMPLATE_SPEC, id)) return null;
   const found = cookbookEntry(id);
-  const session = ctx.sessionDocs.get(bookId);
-  const node = await executeEntry(session.doc, found.cb, data.registers, id);
-  if (!node.ok) {
-    if (node.reason === "needs-pdf") return void oweEntry(bookId);
+  const { node, reason } = await pressedNode(id, TEMPLATE_SPEC);
+  if (!node) {
+    if (reason === "needs-pdf") return void oweEntry(bookId);
     ui.notifications.warn(`${MODULE_ID} | ${found.entry.name}: page did not match the cookbook (different printing?) — skipped.`);
     return null;
   }
@@ -1162,16 +1173,14 @@ export async function importTemplate(bookId, id, folderId) {
     for (const [optKey, spec2] of Object.entries(ax.art ?? {})) {
       const option = options.find((o) => o.key === optKey);
       if (!option || !ctx.uploadPageArt) continue;
-      const up = await Promise.race([
-        ctx
-          .uploadPageArt(session.doc, { id: `${id}-${optKey}`, page: spec2.page, name: spec2.name ?? null, box: spec2.box ?? null })
-          .catch((err) => {
-            if (isPixelMiss(err)) owePictures(bookId);
-            return null;
-          }),
+      const pic = await Promise.race([
+        pressEntryPicture(id, { field: `art.${optKey}`, file: `${id}-${optKey}`, page: spec2.page, name: spec2.name ?? null, box: spec2.box ?? null }).catch((err) => {
+          if (isPixelMiss(err)) owePictures(bookId);
+          return null;
+        }),
         new Promise((r) => setTimeout(() => r(null), 30000)),
       ]);
-      if (up?.path) option.art = up.path;
+      if (pic?.value) option.art = pic.value;
       else if (rewriteScope?.held.has(id)) option.art = heldOptionArt(rewriteScope.held.get(id), ax.key, option) || option.art;
     }
     axes.push({
@@ -1244,8 +1253,8 @@ export async function importTemplate(bookId, id, folderId) {
       // scalar binder and extras mapping as any monster; "varies" rows fail their
       // patterns and contribute nothing.
       base: {
-        merge: bindStatsScalars(node).system,
-        flags: { [MODULE_ID]: { extras: buildExtras(node) } },
+        merge: templateBaseScalars(node).system,
+        flags: { [MODULE_ID]: { extras: templateBaseExtras(node) } },
       },
       axes,
       cells,
@@ -1258,14 +1267,16 @@ export async function importTemplate(bookId, id, folderId) {
     ui.notifications.warn(`${MODULE_ID} | ${found.entry.name}: the system rejected the template — skipped (see console).`);
     return null;
   }
-  if (node.fields.art && ctx.importArtForPage && artWanted(actor, id) && !(await pictureOwed(bookId, node, id))) {
+  if (node.fields.art && ctx.uploadPageArt && artWanted(actor, id) && !(await pictureOwed(bookId, node, id))) {
     const artInstr = found.entry.fields?.art ?? {};
-    await ctx.importArtForPage(actor, session.doc, {
-      id,
-      page: artInstr.page ?? found.entry.pages[0],
-      name: artInstr.name ?? node.fields.art.name ?? null,
-      box: artInstr.box ?? null,
-    });
+    const page = artInstr.page ?? found.entry.pages[0];
+    try {
+      const pic = await pressEntryPicture(id, { page, name: artInstr.name ?? node.fields.art.name ?? null, box: artInstr.box ?? null });
+      if (!pic) console.log(`${MODULE_ID} | ${actor.name}: no suitable illustration found on PDF p. ${page}.`);
+      else await actor.update({ img: pic.value, "prototypeToken.texture.src": pic.value });
+    } catch (err) {
+      console.warn(`${MODULE_ID} | ${actor.name}: art import failed`, err);
+    }
   }
   await stampPlay(actor);
   return actor;

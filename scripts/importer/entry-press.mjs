@@ -5,7 +5,8 @@
  * always one for `name` and `description` (null where the entry reads none).
  * The transforms under `transforms/` read the records and nothing else does;
  * `transforms/records.mjs` `nodeOfRecords` folds them back into the node shape
- * the binders take.
+ * the binders take. `pressEntryPicture` presses an entry's picture the same way,
+ * as one record whose value is the stored file's path.
  *
  * The entry runs as the one entry of a view of its own book, so the executor
  * scans exactly that page. A caller that wants the entry read differently passes
@@ -71,6 +72,31 @@ async function pressHeld(doc, view, id, opts, own) {
     if (kept.get(id) === read) kept.delete(id);
     return node;
   }
+}
+
+/**
+ * Press one picture of an entry off the seat's own book: upload the page region
+ * through the seat's art uploader and return the record `{source, entry, field,
+ * value, in}` whose `value` is the stored file's path, or null where the book is
+ * not open here, no uploader is wired, or the page holds no picture. A pixel miss
+ * throws (`isPixelMiss`), for the caller to owe. No fingerprint check is made,
+ * as with the uploader's other callers.
+ *
+ * @param {string} id the entry's cookbook id
+ * @param {object} options
+ * @param {string} [options.field] the record's field, `art` for the entry's own picture
+ * @param {string} [options.file] the id the stored file is named by
+ * @param {number} options.page the page the picture is on
+ * @param {string|null} [options.name] the picture's XObject name
+ * @param {number[]|null} [options.box] the region to cut, where the page holds several
+ * @returns {Promise<{source: string, entry: string, field: string, value: string, in: {book: string, page: number, box: number[]|null}}|null>}
+ */
+export async function pressEntryPicture(id, { field = "art", file = id, page, name = null, box = null }) {
+  const source = bookOf(cookbookEntry(id));
+  const session = source ? ctx.sessionDocs.get(source) : null;
+  if (!session || !ctx.uploadPageArt) return null;
+  const up = await ctx.uploadPageArt(session.doc, { id: file, page, name, box });
+  return up?.path ? { source, entry: id, field, value: up.path, in: { book: source, page, box } } : null;
 }
 
 /**
