@@ -25,15 +25,16 @@ import {
   lineOfClaim, stampForEntry, data, ctx, cookbookEntry, bookOf, vehicleEntries, SIXTHS_PER_STONE, canImportAnimals,
   isAnimalEntry, cookbookEquipmentIds,
 } from "./state.mjs";
-import { repairFromEntry, readForImport, passedOver } from "./read.mjs";
+import { passedOver } from "./read.mjs";
 import {
   createDoc, rememberImported, claimImport, claimActorImport, importedDocs, importedItem, importedActor, actorFolderFor,
   ensureItemFolder, prepareItemShelves, libraryNameIndex, printedName, reidentifyImported,
 } from "./target.mjs";
 import { abilityIcon } from "./abilities.mjs";
 import { weaponBaseDamage } from "../../lib/damage-type.mjs";
-import { listed, pressedNode } from "./entry-import.mjs";
+import { listed, pressedNode, repairFromPress } from "./entry-import.mjs";
 import * as vehicleRecords from "../transforms/vehicle-records.mjs";
+import * as equipmentRecords from "../transforms/equipment-records.mjs";
 
 /**
  * Does the document the library holds already say everything this import
@@ -600,6 +601,14 @@ export function bindAnimal(entry, node, id, { ridable = null } = {}) {
   };
 }
 
+/** The equipment entries' spec for `listed` and `pressedNode`: the transform's list of books and its fold of a press. */
+const EQUIPMENT_SPEC = Object.freeze({
+  label: "equipment",
+  noun: "equipment",
+  serves: equipmentRecords.serves,
+  node: equipmentRecords.nodeOf,
+});
+
 /**
  * Import one equipment entry, deduped by cookbook id.
  *
@@ -607,9 +616,9 @@ export function bindAnimal(entry, node, id, { ridable = null } = {}) {
  * can hold actors (`canImportAnimals`), else an item.
  *
  * An entry whose book is not open on this seat, or whose page no longer
- * matches, is passed over (`readForImport`) and counted into `passed`, a
+ * matches, is passed over (`pressedNode`) and counted into `passed`, a
  * `passedOver` tally, where one is given; nothing is created from the entry's
- * shape alone.
+ * shape alone. An entry whose book the transform does not list builds nothing.
  *
  * `repair`, a tally, writes the entry over a document this world already
  * holds for it, in place (`repairEquipment`), instead of returning it as is.
@@ -617,6 +626,7 @@ export function bindAnimal(entry, node, id, { ridable = null } = {}) {
 export async function importEquipment(id, folderId, { repair = null, passed = null } = {}) {
   const found = cookbookEntry(id);
   if (!found) return null;
+  if (!listed(EQUIPMENT_SPEC, id)) return null;
 
   const asActor = isAnimalEntry(found.entry) && canImportAnimals();
   // Ask the compendium imports land in, never `game.items`/`game.actors`; an animal is asked of the actor side.
@@ -627,7 +637,7 @@ export async function importEquipment(id, folderId, { repair = null, passed = nu
   }
 
   const build = async () => {
-    const { node, reason } = await readForImport(id);
+    const { node, reason } = await pressedNode(id, EQUIPMENT_SPEC);
     if (!node) passed?.count(reason);
     return node;
   };
@@ -656,8 +666,8 @@ async function repairEquipment(doc, id, asActor, tally = null) {
   const own = doc.getFlag(MODULE_ID, "cookbook")?.id ?? id;
   const found = cookbookEntry(own);
   if (!found) return "no-match";
-  if (asActor) return repairFromEntry(doc, own, (node) => bindAnimal(found.entry, node, own), REPAIR.animal, tally);
-  const result = await repairFromEntry(doc, own, (node) => buildEquipmentItem(found, own, node), REPAIR.equipment, tally);
+  if (asActor) return repairFromPress(doc, own, (node) => bindAnimal(found.entry, node, own), REPAIR.animal, tally, equipmentRecords.nodeOf);
+  const result = await repairFromPress(doc, own, (node) => buildEquipmentItem(found, own, node), REPAIR.equipment, tally, equipmentRecords.nodeOf);
   // The entry's book is closed here; the price grid, in a book that is open, still states the item's figures.
   return result === "book-closed" ? repairPriced(doc, found, tally) : result;
 }

@@ -178,7 +178,8 @@ const CONTENT = {
       "def.prof.delta": entry("kind.proficiency", "yy", { meta: { category: "proficiency", general: true } }),
     },
   },
-  equipment: { schema: SCHEMA, entries: { "def.equip.epsilon": entry("kind.equipment", "zz", { meta: { group: "gear" } }) } },
+  // The equipment entry sits in a book the equipment transform lists (`transforms/equipment-records.mjs`); the loop imports no other.
+  equipment: { schema: SCHEMA, entries: { "def.equip.epsilon": entry("kind.equipment", "ax1", { meta: { group: "gear" } }) } },
 };
 function fetched(url) {
   const name = String(url).split("/").pop().replace(/\.json$/, "");
@@ -228,13 +229,13 @@ const CLOSED = /passed over — this world holds no text of their book and its P
 
 /* --- equipment: one entry, the tally the caller passes ------------------------------------- */
 {
-  sessions.delete("zz");
+  sessions.delete("ax1");
   const passed = { reasons: [], count(r) { this.reasons.push(r); return null; } };
   const nothing = await importEquipment("def.equip.epsilon", null, { passed });
   ok("a closed book's equipment entry yields no document", nothing === null);
   ok("and the caller's tally hears why", passed.reasons.join() === "book-closed", passed.reasons.join());
   ok("nothing was written to the shelf for it", !onShelf("def.equip.epsilon"));
-  sessions.set("zz", { doc: {} });
+  sessions.set("ax1", { doc: {} });
   forgetImportedIndex();
   ok("the shelf answers that it holds no such item", (await importedItemFor("def.equip.epsilon")) === null);
 }
