@@ -19,6 +19,7 @@
  * client, asked by user when the pressing Judge is another one.
  */
 import { FORMATION_DOC, MODULE_ID, REST_PROMPT_FLAG, SETTING_REST_REQUIRED, restDueFor, restInterval } from "./constants.mjs";
+import { AT_REST_SETTINGS } from "./at-rest.mjs";
 import { SETTING_FORMATIONS, getFormation, getFormations, getMemberActor, hasEndurance, isDown, realMembers } from "./formation-model.mjs";
 import { travelOf } from "./travel.mjs";
 import { memberBlock } from "./turn-plan-logic.mjs";
@@ -373,7 +374,7 @@ export function installRestPrompt() {
   // The first check runs from a hook with no entry to load the formation's tables at: it reads what is held and runs again when they land.
   const soon = foundry.utils.debounce(() => peeking(evaluateRestPrompts), SETTLE_MS);
   const onSetting = (setting) => {
-    if (setting?.key === `${MODULE_ID}.${SETTING_FORMATIONS}` || setting?.key === `${MODULE_ID}.${SETTING_REST_REQUIRED}`) soon();
+    if (setting?.key === `${MODULE_ID}.${SETTING_FORMATIONS}` || setting?.key === `${MODULE_ID}.${SETTING_REST_REQUIRED}` || AT_REST_SETTINGS.includes(setting?.key)) soon();
   };
   Hooks.on("createSetting", onSetting);
   Hooks.on("updateSetting", onSetting);

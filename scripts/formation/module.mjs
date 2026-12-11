@@ -131,6 +131,10 @@ import { RESIZE_OPTION, markSceneLeaving, stepFinished, syncEnvironments, syncPa
 import { recordTrail } from "./column-trail.mjs";
 import { installColumnView } from "./column-view.mjs";
 import { carriedLightPoints } from "./column-light.mjs";
+import { columnSpacingKnown } from "./column.mjs";
+import { AT_REST_SETTINGS } from "./at-rest.mjs";
+// Registers the figures the keeper stores for the column and the day (their settings are made at init).
+import "./at-rest-figures.mjs";
 import { SHADOW_FLAG, TRUTH_MOVE_OPTION, clearOrphanShadows } from "./shadow.mjs";
 import { addLight, advanceRounds, advanceTurns, removeLight, storedPosition, toggleLight, toggleShield, walkedFeet } from "./turn-engine.mjs";
 import { onPartyTokenMoved } from "./journey.mjs";
@@ -171,7 +175,6 @@ import * as flight from "./flight.mjs";
 import { FLIGHT_DOC } from "./flight.mjs";
 import { SURVIVAL_DOC } from "../lib/survival.mjs";
 import { expectTables, onTablesChanged } from "../lib/tables.mjs";
-import { whenInHand } from "../lib/rules/rule-set.mjs";
 import { formationSets } from "./rules.mjs";
 import { TRAVEL_DOC, WEATHER_DOC } from "../vehicles/vehicle-speed.mjs";
 import { registerFormationRepairChecks } from "./repair-checks.mjs";
@@ -190,12 +193,22 @@ import {
 import { installNavigationCardActions } from "./navigation-card.mjs";
 import { registerCrossingDriver } from "./crossing-driver.mjs";
 import { registerHazardEntry, runEntryStep } from "./hazard-entry.mjs";
-import { enterWhereStanding as enterWhereStandingNow, readZoneMove, runZoneEntry } from "./zone-entry.mjs";
+import { enterWhereStanding as enterWhereStandingNow, readZoneMove, runZoneEntry, zoneEntryDue } from "./zone-entry.mjs";
 import { refuseQuiet } from "./rules.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 
-/** The zone entry of an arrival is an entry: the party's tables load before it throws anything. */
-const enterWhereStanding = formationSets.party.command(enterWhereStandingNow, { refuse: refuseQuiet });
+/** The zone entry of an arrival, run through the party's rules set. */
+const enterZones = formationSets.party.command(enterWhereStandingNow, { refuse: refuseQuiet });
+
+/**
+ * The zone entry of an arrival: an entry of the party set, entered only where
+ * the party stands in a zone or its clock holds one (`zoneEntryDue`), since a
+ * throw is the only thing it reads tables for.
+ */
+async function enterWhereStanding(formationId, tokenDoc) {
+  if (!zoneEntryDue(formationId, readZoneMove(tokenDoc, {}))) return 0;
+  return enterZones(formationId, tokenDoc);
+}
 
 /** Open the formation window. */
 function openPartySheet() {
@@ -731,7 +744,7 @@ Hooks.once("init", () => {
     requestPartyAction,
     // lib/light.mjs's brightestLightReaching reads the column's lights through
     // this: they stand on no token, so a token sweep never sees them.
-    carriedLightPoints: whenInHand(formationSets.party, carriedLightPoints),
+    carriedLightPoints: (scene) => (columnSpacingKnown() ? carriedLightPoints(scene) : null),
     addLight,
     toggleLight,
     removeLight,
@@ -1123,6 +1136,25 @@ function onFormationsChanged(setting) {
 // it; both refresh open windows on every client.
 Hooks.on("createSetting", onFormationsChanged);
 Hooks.on("updateSetting", onFormationsChanged);
+
+/**
+ * A stored figure of the column or the day landed (`at-rest.mjs`): the open
+ * sheets redraw, and the primary GM sweeps again, since a sweep that ran before
+ * the figure was known swept nothing. Driven by the setting's hook, never by
+ * the pass that wrote it, so every seat sees the same landing.
+ */
+function onAtRestFigure(setting) {
+  if (!AT_REST_SETTINGS.includes(setting?.key)) return;
+  PartySheet.refreshAll();
+  // The startup prune waits for the figure too: it restores tokens by the column's spacing.
+  if (isPrimaryGM()) {
+    pruneFormations()
+      .then(() => syncEnvironments())
+      .catch((err) => console.error(`${MODULE_ID} | environment sync failed`, err));
+  }
+}
+Hooks.on("createSetting", onAtRestFigure);
+Hooks.on("updateSetting", onAtRestFigure);
 
 // A board following the world clock reads its hour off it, and in dungeon mode
 // the frame's overline alone does, so every client redraws what reads the clock

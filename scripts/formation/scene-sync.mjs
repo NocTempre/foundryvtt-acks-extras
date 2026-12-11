@@ -13,7 +13,7 @@ import { SETTING_MANAGE_VISION, applyTokenLight, applyTokenVision, syncTokenFrom
 import { uniform } from "../lib/dice-random.mjs";
 import { isPrimaryGM, unset } from "../lib/util.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
-import { formationSets, refuseQuiet } from "./rules.mjs";
+import { columnSpacingKnown } from "./column.mjs";
 
 /**
  * Keeps the world in step with formation state (runs on the primary GM client
@@ -368,10 +368,13 @@ let repeat = false;
  * Sweeps are COALESCED, never concurrent: a request arriving mid-sweep is
  * absorbed and replayed once at the end, so a caller still awaits a sweep that
  * saw its own change. See docs/formation/DECISIONS.md, "2026-08-20 — Environment sweeps coalesce, and a vanished target is not a fault".
- * An entry of the party set: the mapping reads reach the column's table, and a
- * seat whose tables did not load sweeps nothing and says so once in the console.
+ * Reads no rules document: the column's frontage is the stored figure
+ * (`at-rest.mjs`), so a sweep at ready loads no table. Until that figure is
+ * known (`columnSpacingKnown`) it sweeps nothing, since fog, light and vision
+ * written from an unspaced column would stand until the next sweep; the
+ * figure's own setting hook sweeps again when it is stored.
  */
-export const syncEnvironments = formationSets.party.command(async function syncEnvironments() {
+export async function syncEnvironments() {
   if (inFlight) {
     repeat = true;
     return inFlight;
@@ -387,10 +390,10 @@ export const syncEnvironments = formationSets.party.command(async function syncE
     }
   })();
   return inFlight;
-}, { refuse: refuseQuiet });
+}
 
 async function runEnvironmentSync() {
-  if (!game.user.isGM) return;
+  if (!game.user.isGM || !columnSpacingKnown()) return;
   const formations = Object.values(getFormations());
 
   /**

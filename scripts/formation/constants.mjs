@@ -10,6 +10,7 @@
 
 import { MODULE_ID } from "../lib/constants.mjs";
 import { optTable } from "../lib/tables.mjs";
+import { atRestFormation } from "./at-rest.mjs";
 // The turn's length and its rounds are the module's own time unit, read
 // through lib (`lib/time-unit.mjs`); nothing here states them.
 export { MODULE_ID };
@@ -33,9 +34,10 @@ export const formationValue = (key) => optTable(FORMATION_DOC, key);
 /**
  * Turns of exploration a party may spend before it owes a rest, or null when
  * the figure has not been imported — the clock then counts turns and asks for
- * no rest, because nothing here knows when one is due.
+ * no rest, because nothing here knows when one is due. The stored figure
+ * (`at-rest.mjs`), so reading it loads no table.
  */
-export const restInterval = () => formationValue("restInterval");
+export const restInterval = () => atRestFormation("restInterval");
 
 /** World setting: whether the delve demands rests at all. */
 export const SETTING_REST_REQUIRED = "restRequired";

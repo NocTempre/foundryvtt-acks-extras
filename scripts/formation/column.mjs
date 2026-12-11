@@ -31,7 +31,8 @@
  * a centre is `cellCentre`. Points are centres.
  */
 import { cellBodies, formationBodies, getFrontage, getMemberActor, HEADING_QUADRANTS, HEADINGS, sceneBounds, snapHeading } from "./formation-model.mjs";
-import { FLAG_TRAIL, MODULE_ID, formationValue } from "./constants.mjs";
+import { FLAG_TRAIL, MODULE_ID } from "./constants.mjs";
+import { atRestFormation, atRestFormationKnown } from "./at-rest.mjs";
 import { isExpeditionScale, sceneFeetPerCell } from "../lib/distance-units.mjs";
 import { nearWalls, segmentTouchesRect, stepCrosses } from "../lib/wall-geometry.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
@@ -97,20 +98,31 @@ export function pathCells(waypoints, gs) {
  * The figures that space a column on `scene`, in feet as imported and in pixels
  * at the scene's scale, or null: the spacing needs all three frontage figures
  * and a scene that says what a cell is worth, and without either the column
- * stands one body per cell.
+ * stands one body per cell. The frontage figures are the stored ones
+ * (`at-rest.mjs`), so no table is read; null also stands for figures not yet
+ * computed, which `columnSpacingKnown` tells apart.
  * @returns {{march: number, wide: number, interval: number, feetPerCell: number,
  *   marchPx: number, widePx: number, intervalPx: number}|null}
  */
 export function columnSpacing(scene) {
-  const march = Number(formationValue("marchFrontageFeet"));
-  const wide = Number(formationValue("wideFrontageFeet"));
-  const interval = Number(formationValue("rankIntervalFeet"));
+  const march = Number(atRestFormation("marchFrontageFeet"));
+  const wide = Number(atRestFormation("wideFrontageFeet"));
+  const interval = Number(atRestFormation("rankIntervalFeet"));
   const feetPerCell = sceneFeetPerCell(scene);
   const gs = Number(scene?.grid?.size);
   if (!(march > 0 && wide > 0 && interval > 0 && feetPerCell > 0 && gs > 0)) return null;
   const px = (feet) => (feet / feetPerCell) * gs;
   return { march, wide, interval, feetPerCell, marchPx: px(march), widePx: px(wide), intervalPx: px(interval) };
 }
+
+/**
+ * Whether `columnSpacing` can be trusted for its frontage figures: they are
+ * stored, or their tables are in hand. A writer that stores something derived
+ * from the spacing (a trail's bound, a token's light, a restored token's place)
+ * writes only where this is true; a null spacing before it means "not
+ * computed yet" and not "not imported".
+ */
+export const columnSpacingKnown = atRestFormationKnown;
 
 /**
  * How many cells the spine of a spaced column needs to reach its last rank: the

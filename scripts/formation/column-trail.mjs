@@ -8,8 +8,7 @@
  * straight behind the head after a reload.
  */
 import { FLAG_TRAIL, MODULE_ID } from "./constants.mjs";
-import { nextTrail, sceneHasColumn, trailBound, trailDecision } from "./column.mjs";
-import { formationSets } from "./rules.mjs";
+import { columnSpacingKnown, nextTrail, sceneHasColumn, trailBound, trailDecision } from "./column.mjs";
 
 /** Whether any waypoint of a move was taken by a teleporting action. */
 function teleported(waypoints) {
@@ -31,13 +30,14 @@ function teleported(waypoints) {
  * @param {object} formation the record, for the trail's bound
  * @returns {Promise<boolean>} whether a trail was written
  *
- * An entry of the party set, and never a peek: the trail's bound reads the
- * column's spacing, and a bound cut at a fallback would be stored. A seat whose
- * tables did not load records nothing and says so once in the console.
+ * Reads no table: the trail's bound reads the column's stored spacing. While
+ * the frontage figures are not known (`columnSpacingKnown`: not yet computed
+ * and their table not in hand) it records nothing, since a bound cut at the
+ * unspaced fallback would be stored and outlast the figures' arrival.
  */
-export const recordTrail = formationSets.party.command(async function recordTrail(tokenDoc, changes, options, flags, formation) {
+export async function recordTrail(tokenDoc, changes, options, flags, formation) {
   const scene = tokenDoc?.parent;
-  if (!sceneHasColumn(scene)) return false;
+  if (!sceneHasColumn(scene) || !columnSpacingKnown()) return false;
   const movement = options?._movement?.[tokenDoc.id] ?? null;
   const waypoints = movement?.passed?.waypoints ?? [];
   const decision = trailDecision({
@@ -64,4 +64,4 @@ export const recordTrail = formationSets.party.command(async function recordTrai
   if (JSON.stringify(next) === JSON.stringify(stored)) return false;
   await tokenDoc.update({ [`flags.${MODULE_ID}.${FLAG_TRAIL}`]: next });
   return true;
-}, { refuse: () => false });
+}

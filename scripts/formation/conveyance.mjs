@@ -405,12 +405,20 @@ function selfArranging(record) {
 
 /**
  * The arrangement's pass over a party that is applying it itself: at a dawn, or
- * to one who joined. An entry of the party set: the dawn and the join fire it
- * from hooks, and it reads the journey's mode before the pass reads the load,
- * so the entry stands above both. A seat whose tables did not load arranges
- * nobody and says so once in the console.
+ * to one who joined. The dawn and the join fire it from hooks, and the pass
+ * is entered through the party's rules set only for a party that arranges
+ * itself (`selfArranging`: journeying, no set movement, no fight), which reads
+ * no table. A seat whose tables did not load arranges nobody and says so once
+ * in the console.
  */
-const arrangeItself = formationSets.party.command(async function arrangeItself(formationId, { only = null } = {}) {
+async function arrangeItself(formationId, { only = null } = {}) {
+  const record = getFormation(formationId);
+  if (!record || !selfArranging(record)) return [];
+  return arrangeWithTables(formationId, { only });
+}
+
+/** The arrangement's pass, run with the party's tables in hand. */
+const arrangeWithTables = formationSets.party.command(async function arrangeWithTables(formationId, { only = null } = {}) {
   const record = getFormation(formationId);
   if (!record || !selfArranging(record)) return [];
   const o = { pool: carrierPool(), t: travelOf(record) };

@@ -14,7 +14,7 @@ import { byCookbookIdAsync } from "../lib/library.mjs";
 import { isNightNow } from "../lib/world-time.mjs";
 import { SECONDS_PER_DAY as DAY_SECONDS } from "../lib/time-unit.mjs";
 import { readFormations, patchFormation, partyHeadcount, realMembers, getMemberActor } from "./formation-model.mjs";
-import { storedTravelOf, travelOf } from "./travel.mjs";
+import { slotsKnown, storedTravelOf, travelOf } from "./travel.mjs";
 import {
   advanceSettlementTurn, advanceSettlementDays, citySpec, streetCadence,
   resolveCityCadence, cadenceAttribution, pickIncidentSource, settlementEncounter, readIncident,
@@ -245,13 +245,20 @@ const enqueueCredit = serialLane();
  * a barrier on the whole credit, whichever caller opened it. A party that has
  * just holed up is stamped and charged nothing.
  *
- * An entry of the party set: the clock hook fires it, and a seat whose tables
- * did not load credits nothing and says so once in the console; the stamp
- * stays and the next step credits the days.
+ * The clock hook fires it on every advance, and it reads no table until a
+ * party has a whole day to credit: the stay's first sighting stamps the clock
+ * with no table (once the day's slots are known, `slotsKnown`, since the stamp
+ * writes a record built with them), and only the throws for a credited day run
+ * in an entry of the party set. A seat whose tables did not load credits
+ * nothing and says so once in the console; the stamp stays and the next step
+ * credits the days.
  */
-export const creditHoledUpDays = formationSets.party.command(function creditHoledUpDays() {
+export function creditHoledUpDays() {
   return enqueueCredit(creditHoledUpDaysNow);
-}, { refuse: refuseQuiet });
+}
+
+/** The throws of a stay's credited days, run with the party's tables in hand. */
+const runHoledUpDaysWithTables = formationSets.party.command(runHoledUpDays, { refuse: refuseQuiet });
 
 /** One pass of the credit, run only from the queue above. */
 async function creditHoledUpDaysNow() {
@@ -266,6 +273,7 @@ async function creditHoledUpDaysNow() {
 
     // First sighting: start the stay's clock here.
     if (board.holeUpSince == null) {
+      if (!slotsKnown()) continue;
       await patchFormation(formation.id, (record) => {
         const cur = storedTravelOf(record);
         record.travel = { ...cur, settlement: { ...cur.settlement, holeUpSince: now } };
@@ -276,7 +284,7 @@ async function creditHoledUpDaysNow() {
     const days = Math.floor((now - Number(board.holeUpSince)) / DAY_SECONDS);
     if (days < 1) continue;
     // Only the days actually thrown for move the stamp, never the days asked for.
-    const credited = (await runHoledUpDays(formation, days))?.credited ?? 0;
+    const credited = (await runHoledUpDaysWithTables(formation, days))?.credited ?? 0;
     if (credited < 1) continue;
     await patchFormation(formation.id, (record) => {
       const cur = storedTravelOf(record);

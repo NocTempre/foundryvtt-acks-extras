@@ -73,7 +73,7 @@ const moveQueues = keyedLanes();
  * @param {(span: {from: ?{x: number, y: number}, to: {x: number, y: number}}) => Promise<*>|*} [options.afterMove]
  */
 export async function onPartyTokenMoved(tokenDoc, formationId, to = storedPosition(tokenDoc), { primary = isActiveGMSeat(), walked = null, afterMove = null } = {}) {
-  return moveQueues(formationId, () => spendMove(tokenDoc, formationId, to, primary, walked, afterMove));
+  return moveQueues(formationId, () => (getFormation(formationId) ? spendMove(tokenDoc, formationId, to, primary, walked, afterMove) : null));
 }
 
 /**

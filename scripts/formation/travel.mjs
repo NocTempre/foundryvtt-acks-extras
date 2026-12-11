@@ -30,7 +30,8 @@ import { parentUuidOf, resolvePlaceSync } from "../lib/place.mjs";
 import { patchFormation, patchFormations, getFormation, getFormations, getPartyToken, realMembers, getMemberActor, derivedMovementMode } from "./formation-model.mjs";
 import { holdsAbility } from "./ability-bridge.mjs";
 import { mayAdvanceWorldTime, untilNextDawn, calendarDay, calendarSeason } from "../lib/world-time.mjs";
-import { TRAVEL_PACE, expeditionCite, expeditionFigures } from "../lib/movement-scales.mjs";
+import { TRAVEL_PACE, expeditionCite } from "../lib/movement-scales.mjs";
+import { atRestAncillaryHours, atRestAncillaryKnown } from "./at-rest.mjs";
 import { isExpeditionScale } from "../lib/distance-units.mjs";
 import { SECONDS_PER_DAY } from "../lib/time-unit.mjs";
 import { hexLabelFromOffset, isHexScene, layerRegionsOf } from "../battlemap/terrain-paint.mjs";
@@ -63,15 +64,20 @@ export const DAY_SECONDS = SECONDS_PER_DAY;
 
 /**
  * How many ancillary activities a fresh day budgets: the imported ancillary
- * hours (the `travel` document's `expedition` table, RR p. 272), cut into
- * slots of `SLOT_HOURS`. Null while those hours are not imported, and a fresh
- * day then carries no slots. A stored day keeps the slots it was made with.
+ * hours (the `travel` document's `expedition` table, RR p. 272, stored by the
+ * figure keeper: `at-rest.mjs`), cut into slots of `SLOT_HOURS`. Null while
+ * those hours are not imported, and a fresh day then carries no slots. A stored
+ * day keeps the slots it was made with. Null also while the hours are not yet
+ * computed: a writer that stores a day built from it checks `slotsKnown` first.
  * @returns {number|null}
  */
 export function ancillarySlots() {
-  const hours = expeditionFigures().ancillaryHours;
+  const hours = atRestAncillaryHours();
   return hours == null ? null : Math.floor(hours / SLOT_HOURS);
 }
+
+/** Whether `ancillarySlots` is the world's answer: the hours are stored, or their table is in hand. */
+export const slotsKnown = atRestAncillaryKnown;
 
 /**
  * Where the slot count came from, for its tooltip: the page the expedition
@@ -1592,6 +1598,25 @@ function settledDayOf(weather) {
   return Number.isFinite(n) ? n : null;
 }
 
+/** What a day change owes one formation: nothing, a stamp of the day, or a settle that reads the sky and the ground's tables. */
+const DAY_SETTLE = Object.freeze({ STAMP: "stamp", SETTLE: "settle" });
+
+/**
+ * What the day change onto `day` owes `record`, read from the record's own
+ * watermark and mode with no table: null at or past the day settled, a stamp
+ * where none was recorded or the party is not journeying, else a settle.
+ * `planDaySettle` plans from it, and `settleAllOnDayChange` enters the party's
+ * rules set only for a settle.
+ * @returns {"stamp"|"settle"|null}
+ */
+function daySettleDue(record, day) {
+  if (!record || !Number.isFinite(day)) return null;
+  const t = trueTravelOf(record);
+  const settled = settledDayOf(t.weather);
+  if (settled != null && day <= settled) return null;
+  return settled == null || t.mode !== "journey" ? DAY_SETTLE.STAMP : DAY_SETTLE.SETTLE;
+}
+
 /**
  * What settling one formation onto `day` writes, worked out from a read of the
  * record and written by nothing: the ground takes each finished day's weather,
@@ -1614,12 +1639,12 @@ function settledDayOf(weather) {
  *   itself unless a sky was rolled into it.
  */
 export function planDaySettle(record, day, { cache } = {}) {
-  if (!record || !Number.isFinite(day)) return { plan: null, cache };
+  const due = daySettleDue(record, day);
+  if (!due) return { plan: null, cache };
+  if (due === DAY_SETTLE.STAMP) return { plan: { stamp: true }, cache };
   // The sky follows the true hex, not the believed one.
   const t = trueTravelOf(record);
   const settled = settledDayOf(t.weather);
-  if (settled != null && day <= settled) return { plan: null, cache };
-  if (settled == null || t.mode !== "journey") return { plan: { stamp: true }, cache };
 
   const { climate, fronts, auto } = t.weather;
   const season = effectiveSeason(t).season;
@@ -1686,29 +1711,44 @@ const settling = serialLane();
  * The one write is one failure domain: where it throws, no party is settled,
  * and the watermark pays each back at the next day change.
  *
- * An entry of the party set: the clock hook fires it, and a seat whose tables
- * did not load settles nothing and says so once in the console; the watermark
- * pays each party back at the next day change.
+ * Entered through the party set only where a party owes a settle
+ * (`daySettleDue`): the clock hook fires it on every advance, and one that
+ * crosses no day, or whose parties are stamped alone, loads no table. A stamp
+ * writes a record built with the day's slots, so it waits until the ancillary
+ * hours are known (`slotsKnown`). A seat whose tables did not load settles
+ * nothing and says so once in the console; the watermark pays each party back
+ * at the next day change.
  */
-export const settleAllOnDayChange = formationSets.party.command(function settleAllOnDayChange(today) {
+export function settleAllOnDayChange(today) {
   return settling(async () => {
     const day = Math.floor(Number(today));
-    const cache0 = readSkyCache();
-    let cache = cache0;
-    const plans = new Map();
-    for (const formation of Object.values(getFormations())) {
-      try {
-        const planned = planDaySettle(formation, day, { cache });
-        cache = planned.cache;
-        if (planned.plan) plans.set(formation.id, planned.plan);
-      } catch (err) {
-        console.error(`${MODULE_ID} | the day change could not settle ${formation.id}`, err);
-      }
-    }
-    if (cache !== cache0) await writeSkyCache(cache, day);
-    if (plans.size) await patchFormations([...plans.keys()], (rec, id) => applyDaySettle(rec, day, plans.get(id)));
+    const owed = Object.values(getFormations()).map((formation) => daySettleDue(formation, day));
+    if (owed.includes(DAY_SETTLE.SETTLE)) return settleWithTables(day);
+    if (owed.includes(DAY_SETTLE.STAMP) && slotsKnown()) return settleNow(day);
+    return undefined;
   });
-}, { refuse: refuseQuiet });
+}
+
+/** The settle run with the party's tables in hand. */
+const settleWithTables = formationSets.party.command(settleNow, { refuse: refuseQuiet });
+
+/** One settle of every party onto `day`. */
+async function settleNow(day) {
+  const cache0 = readSkyCache();
+  let cache = cache0;
+  const plans = new Map();
+  for (const formation of Object.values(getFormations())) {
+    try {
+      const planned = planDaySettle(formation, day, { cache });
+      cache = planned.cache;
+      if (planned.plan) plans.set(formation.id, planned.plan);
+    } catch (err) {
+      console.error(`${MODULE_ID} | the day change could not settle ${formation.id}`, err);
+    }
+  }
+  if (cache !== cache0) await writeSkyCache(cache, day);
+  if (plans.size) await patchFormations([...plans.keys()], (rec, id) => applyDaySettle(rec, day, plans.get(id)));
+}
 
 /**
  * The Judge rolls the sky on demand. An on-demand roll is a fresh sky, never a

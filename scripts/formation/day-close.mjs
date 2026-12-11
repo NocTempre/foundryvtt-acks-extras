@@ -73,10 +73,21 @@ function markOffered(formationId) {
  *   it was; "camped" when the party made camp and the day stays open;
  *   "answered" when the day moved while the dialog was open.
  *
- * An entry of the party set: a party token's move raises it after the move's
- * own entry has ended, and a seat whose tables did not load asks nothing.
+ * A party token's move raises it after the move's own entry has ended. It
+ * enters the party's rules set only for a Judge's seat whose party is
+ * journeying with the day not yet offered, which reads no table; a seat whose
+ * tables did not load asks nothing.
  */
-export const offerDayEnd = formationSets.party.command(async function offerDayEnd(formationId) {
+export async function offerDayEnd(formationId) {
+  const formation = getFormation(formationId);
+  if (!formation || !game.user?.isGM) return null;
+  const t = travelOf(formation);
+  if (t.mode !== "journey" || t.day.offered) return null;
+  return offerWithTables(formationId);
+}
+
+/** The offer, run with the party's tables in hand. */
+const offerWithTables = formationSets.party.command(async function offerWithTables(formationId) {
   const formation = getFormation(formationId);
   if (!formation || !game.user?.isGM) return null;
   const t = travelOf(formation);

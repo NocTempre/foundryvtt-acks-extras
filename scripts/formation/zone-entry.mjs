@@ -142,6 +142,23 @@ export async function runZoneEntry(formationId, move, check = null) {
 }
 
 /**
+ * Whether a move has a zone to enter or a zone to leave, read from the record
+ * and the move alone: the party is not journeying (a journey keeps its own
+ * throw) and it stands in, touched or entered a zone, or its clock still holds
+ * one. Nothing else in `runZoneEntry` reads a table, so a move for which this
+ * is false needs none loaded.
+ * @param {string} formationId
+ * @param {ReturnType<typeof readZoneMove>} move
+ * @returns {boolean}
+ */
+export function zoneEntryDue(formationId, move) {
+  const formation = getFormation(formationId);
+  if (!formation || !move || travelOf(formation).mode === "journey") return false;
+  const held = Array.isArray(formation.clock?.zoneIds) ? formation.clock.zoneIds.length : 0;
+  return held > 0 || move.standing.length > 0 || move.touched.length > 0 || move.entering.length > 0;
+}
+
+/**
  * The entry step for a party put somewhere with no path to read: a hop to a
  * place's pin, a token placed on a scene. The zones it stands in now are the
  * ones it entered, and `runZoneEntry` does the rest.

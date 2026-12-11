@@ -20,7 +20,8 @@
  * Factories, not PIXI subclasses: the offline suite imports this file, where
  * PIXI does not exist.
  */
-import { FLAG_FORMATION_ID, FLAG_TRAIL, FORMATION_DOC, MODULE_ID, SETTING_PARTY_TOKEN_SHAPE } from "./constants.mjs";
+import { FLAG_FORMATION_ID, FLAG_TRAIL, MODULE_ID, SETTING_PARTY_TOKEN_SHAPE } from "./constants.mjs";
+import { AT_REST_SETTINGS } from "./at-rest.mjs";
 import { columnFor, memberCells, pathCells } from "./column.mjs";
 import { destroyColumnLights, syncColumnLights } from "./column-light.mjs";
 import { getFormationForActor, getMemberActor, isLinkedPartyToken, partyTokenShape, readFormations, SETTING_FORMATIONS } from "./formation-model.mjs";
@@ -213,14 +214,15 @@ export function installColumnView() {
   // The records carry the members, their lights, the shape and the tint.
   const onSetting = (setting) => {
     const key = setting?.key;
-    if (key === `${MODULE_ID}.${SETTING_FORMATIONS}` || key === `${MODULE_ID}.${SETTING_PARTY_TOKEN_SHAPE}` || key === `${MODULE_ID}.syncTokenLight`) refreshAllColumns();
+    if (key === `${MODULE_ID}.${SETTING_FORMATIONS}` || key === `${MODULE_ID}.${SETTING_PARTY_TOKEN_SHAPE}` || key === `${MODULE_ID}.syncTokenLight` || AT_REST_SETTINGS.includes(key)) refreshAllColumns();
   };
   Hooks.on("createSetting", onSetting);
   Hooks.on("updateSetting", onSetting);
-  // Light and frontage figures come from the lib subsystem's table registry,
-  // which changes without touching any setting named above.
+  // The light figures come from the lib subsystem's table registry, which
+  // changes without touching any setting named above; the frontage figures are
+  // the stored ones (`AT_REST_SETTINGS`), read without a table.
   onTablesChanged((docId) => {
-    if (docId === LIGHT_DOC || docId === FORMATION_DOC) refreshAllColumns();
+    if (docId === LIGHT_DOC) refreshAllColumns();
   });
   // A member's effect light is read off their actor, not the record: an effect
   // or an item with effects changing on a member lays the columns again.

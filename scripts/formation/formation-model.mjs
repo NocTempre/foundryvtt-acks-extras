@@ -22,6 +22,7 @@ import {
 import { holdsAbility } from "./ability-bridge.mjs";
 import { SUMMON_COPY_FLAG, isTemporaryAlly, summonOfData } from "../lib/summons-logic.mjs";
 import { KEEP_HIT_POINTS_OPTION } from "../lib/constants.mjs";
+import { atRestFormationKnown } from "./at-rest.mjs";
 import { bodyCount, isGroupActor } from "../lib/group-logic.mjs";
 import { bodyDown, tokenHasStatus, tokenHitPoints } from "../lib/hp-logic.mjs";
 import { canSeeInDark } from "../lib/senses.mjs";
@@ -1345,11 +1346,19 @@ export async function ensurePartyToken(formation, scene, x, y) {
 
 /**
  * Mirror the party's exploration speed onto the party actor so the system's
- * movement display (and any speed-aware tooling) shows the formation pace. An
- * entry of the party set: the member hooks fire it on every change, and a seat
- * whose tables did not load stores nothing and says so once in the console.
+ * movement display (and any speed-aware tooling) shows the formation pace. The
+ * member hooks fire it on every change; a party with no actor owes nothing, and
+ * the pace is worked out in an entry of the party set (the speed reads the
+ * journey's and the conditions' tables), so a seat whose tables did not load
+ * stores nothing and says so once in the console.
  */
-export const syncPartyActorSpeed = formationSets.party.command(async function syncPartyActorSpeed(formation) {
+export async function syncPartyActorSpeed(formation) {
+  if (!getPartyActor(formation)) return;
+  return syncSpeedWithTables(formation);
+}
+
+/** The pace written to the party actor, run with the party's tables in hand. */
+const syncSpeedWithTables = formationSets.party.command(async function syncSpeedWithTables(formation) {
   const actor = getPartyActor(formation);
   if (!actor) return;
   // The speed is written, so a dimmed member's share is loaded first and a
@@ -1932,11 +1941,15 @@ export async function disband(formation) {
 /**
  * Drop every formation whose party actor no longer exists (restoring
  * anything stashed inside first). Runs once at ready on the primary GM,
- * the backstop for a record orphaned by a crash mid-flow.
+ * the backstop for a record orphaned by a crash mid-flow, and again when the
+ * column's stored frontage lands. Restoring member tokens places them by the
+ * column's spacing, so it waits until that is known (`atRestFormationKnown`)
+ * and puts nobody back by an unspaced layout.
  */
 export async function pruneFormations() {
   for (const formation of Object.values(getFormations())) {
     if (formation.actorId && game.actors.get(formation.actorId)) continue;
+    if (!atRestFormationKnown()) return;
     console.warn(`${MODULE_ID} | pruning formation "${formation.name}" — its party actor is gone`);
     try {
       await dissolveFormation(formation);
