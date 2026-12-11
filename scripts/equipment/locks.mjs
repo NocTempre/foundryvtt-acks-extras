@@ -15,8 +15,15 @@ import { isWorn, slotsOf, declaresSlots } from "../lib/item-model.mjs";
 import { makeLoc, unset } from "../lib/util.mjs";
 import { naturalOf } from "../lib/throws.mjs";
 import { bashAttempt, bashCard } from "../formation/doors.mjs";
+import { equipmentSets } from "./rules.mjs";
 
 const METHOD_PREFIX = "ACKS-EQUIPMENT.lock.method";
+
+/** The bash's refusal where its tables did not load: one warning to the presser, and the answer the callers read as `.ok`. */
+function refuseBash({ docIds }) {
+  ui.notifications?.warn?.(game.i18n.format("ACKS-LIB.tables.unloaded", { docs: docIds.join(", ") }));
+  return { ok: false, reason: "tablesUnloaded" };
+}
 
 /**
  * The Lockpicking throws a lock is picked with, as party-check configs
@@ -280,11 +287,14 @@ export async function pickLock(actor, container, { mode = null } = {}) {
  * not imported (`missing` names them), and `{ok: false, reason: "noContainer"}`
  * with no container. A rolled bash answers `{ok: true, success, botch, damage,
  * natural, total}`; `damage` is the rebound the card reports and never writes.
+ * The bash is an entry of the equipment's set (the door's figures are the
+ * formation's): where those tables did not load it throws no die, warns once,
+ * and answers `{ok: false, reason: "tablesUnloaded"}`.
  *
  * @param {Actor} actor
  * @param {Item} container
  */
-export async function bashOpen(actor, container) {
+export const bashOpen = equipmentSets.bash.command(async function bashOpen(actor, container) {
   if (!container) return { ok: false, reason: "noContainer" };
 
   const attempt = await bashAttempt({ actor });
@@ -302,7 +312,7 @@ export async function bashOpen(actor, container) {
   });
   if (success) await destroyContainer(actor, container);
   return { ok: true, success, botch, damage, natural, total };
-}
+}, { refuse: refuseBash });
 
 /**
  * Break the container: contents spill (or break, if fragile), then it is gone.

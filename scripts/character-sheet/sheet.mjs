@@ -33,6 +33,7 @@ import { castSummon } from "../magic/cast-summon.mjs";
 import { snapshotFrame, sheetFlag, saveLabel, saveSystemKey, partyOf, currentScene, castOf, summonsOnScene } from "./snapshot.mjs";
 import { buildFrameModel, signed, nextAcMode, partyMenuModel, castMenuModel, castTrackerKey, castTrackers, castTrackerShape, standingBySpell } from "./view-model.mjs";
 import { rollInventory, rollById } from "./rolls.mjs";
+import { characterSheetSets } from "./rules.mjs";
 import { ensureEscapeFor, escapeEntries, escapeMenuItems, freeChip, freeMenuAction } from "../equipment/escape.mjs";
 import { ensureEscapeTables, escapeTablesReady } from "../lib/escape.mjs";
 import { buildEquipmentTab, takeFromPile, movesForPiles, pileReachKey } from "./tabs/equipment.mjs";
@@ -408,7 +409,9 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     // The wounds tab and the homeland tags read these tables; the first frame is built from what they hold.
     // The escape figures are read only where the creature holds an escape condition or targets a web.
     // The class tab's experience note and 0th-level threshold, and the vitals' size bands, read theirs the same way.
+    // The Rolls tab's throws and the healing rate read the formation and survival documents, which the sheet loads as an explanation.
     await Promise.all([
+      characterSheetSets.frame.load(),
       ensureWoundTables(), ensureHomelandTables(), ensureEquipmentTables(), ensureEscapeFor(this.actor),
       ensureExperienceTables(isZeroLevel(this.actor) ? ["keyAttributeXp", "zeroLevelXp"] : ["keyAttributeXp"]),
       ensureSizeTables([BANDS_TABLE]),

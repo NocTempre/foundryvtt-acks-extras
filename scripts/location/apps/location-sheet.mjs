@@ -55,8 +55,8 @@ import { KEYING_ACTIONS, KEYING_TEMPLATES, bindKeyingTab, prepareKeyingTab, take
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
 
-/** Loads the tables the sheet and its demographics, blocked-class controls and market board read: the class tiers and the class distribution (`offerableClasses`), the cultures, the settlement table, the employer cap and the hiring availability grids and search fee. Never rejects. */
-const ensureSheetTables = () => Promise.all([ensure("rarity", ["classRarityTables", "classDistribution"]), ensure("people", ["cultures"]), ensureSettlementTables(), ensureWageTables(["employerLevelCap"]), ensureAvailabilityTables()]);
+/** Loads the tables the sheet and its demographics, blocked-class controls and market board read: the class tiers and the class distribution (`offerableClasses`), the cultures, the settlement table, the employer cap and the hiring availability grids and search fee, and the formation document whose water-penalty steps the keying rail's crossing fieldset reads (its change listener runs once this load has). Never rejects. */
+const ensureSheetTables = () => Promise.all([ensure("rarity", ["classRarityTables", "classDistribution"]), ensure("people", ["cultures"]), ensure("formation"), ensureSettlementTables(), ensureWageTables(["employerLevelCap"]), ensureAvailabilityTables()]);
 
 /* Storage-tab helpers. `loc` resolves under ACKS-LOCATION.*, which holds the
  * storage half's strings; the market half localizes under ACKS-HENCHMEN.*
