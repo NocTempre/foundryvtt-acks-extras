@@ -50,8 +50,9 @@
  *          added, so the symbol reads no more than it did. A row leaves only
  *          with its code: a row deleted while its code stands, in place or
  *          followed, is refused unless a transform names each source it served
- *          or it is a source row whose code reads nothing on either side by
- *          the classifier the run holds (miscounted, or finished),
+ *          or it is a source row that counted reads or was never audited and
+ *          whose code reads nothing on either side by the classifier the run
+ *          holds (miscounted, or finished),
  *          and code moved into a module holding no row is judged as a transform
  *          of its own. A row may go with its code, renamed or moved, under its
  *          id. A kept row whose sources narrowed is judged the same way
@@ -576,8 +577,8 @@ export function diffProblems({ changes, from, to, entries }) {
     const pool = row === null ? [transform, ...homes, ...changedModules.filter(rowless)] : [transform, ...homes];
     const loose = removed.filter((gone) => !pool.some((rel) => evidenced(rel, gone, base.kinds))).map((gone) => gone.id);
     if (row === null) {
-      // A source row whose code reads nothing on either side, by the classifier this run holds, was miscounted or is finished: no source left it, so it leaves with nothing to name. A row that also reads records keeps them listed.
-      const misread = base.reads === "source" && readsIn(F, base.path, base.symbol) === 0 && parts.every((p) => readsIn(T, p.rel, p.sym?.name ?? "*") === 0);
+      // A source row whose code reads nothing on either side, by the classifier this run holds, leaves with nothing to name where no source left it: it counted reads (miscounted), or was never audited and so held a row for nothing but its reads (finished). An audited row at no reads holds one for its parser, and a row that also reads records keeps them listed.
+      const misread = base.reads === "source" && (sum(base.sourceReads) > 0 || base.sources === null) && readsIn(F, base.path, base.symbol) === 0 && parts.every((p) => readsIn(T, p.rel, p.sym?.name ?? "*") === 0);
       // A row leaves only with its code, or with its sources taken over: its code standing anywhere in the tip keeps them listed.
       if (loose.length && !misread) problems.push(`touch: ${label} left the ratchet while its code stands${goneTo}, and ${loose.length} source(s) left without a transform in this change that names them (${loose.slice(0, 5).join(", ")}${loose.length > 5 ? ", ..." : ""}). Keep the row, moving it with its code under its id, or take them off through a transform the row names. ${held}`);
       continue;

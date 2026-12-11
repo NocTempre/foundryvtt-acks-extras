@@ -4638,7 +4638,7 @@ The owner, 2026-11-30, on the ratchet: "don't build/repair anything new without 
 
 **Cost.** A branch on which book is open is no longer on the ratchet, and `check-silos.mjs` holds only a `book:` role or a `.book` test, so a `.has` naming a book id literally would be held by neither; none does today (all 41 pass a variable). An aliased map's `.has` still counts.
 
-## 2026-12-10 — A `"*"` book is every book, and a source row that reads nothing leaves (T-1095, T-1139)
+## 2026-12-10 — A `"*"` book is every book, and a source row that reads nothing leaves (T-1095, T-1139) — SUPERSEDED IN PART 2026-12-10
 
 The owner, 2026-11-30, on the ratchet: "don't build/repair anything new without the migration." Example: `module.mjs` `textSaver` (M330) lists `{"*": "*"}`; it can now be re-stated as the books it serves while its code stands, and leave once its read moves, where before no honest change could take it off. The ruling below is the importer orchestrator's (the ratchet plan's Q1, pick (a)), not the owner's.
 
@@ -4651,3 +4651,16 @@ The owner, 2026-11-30, on the ratchet: "don't build/repair anything new without 
 **Rejected.** The owner's words under `unmoved` at each wave that retires a `"*"` row (the gate would stay shut, and each exit would cost an owner ask); leaving those rows until their code is deleted (strongest counter, medium: no unjudged re-statement would exist, but no migration of a symbol that stands could ever finish).
 
 **Cost.** The gate takes a re-statement of an unaudited row on the change's word, so the reviewer holds the books it names to the code. A `"*"` row deleted with its code standing must have every book of the cookbook named, so it leaves in two changes: re-stated, then migrated.
+
+## 2026-12-10 — A row leaves at no reads only where it counted some or was never audited (T-1095, T-1139)
+
+The owner, 2026-11-30, on the ratchet: "don't build/repair anything new without the migration." Example: `importing/classes.mjs` M044, a parser that counts no read, again cannot be deleted while its code stands; U037, which was never audited and counts none, still can. The ruling is the importer dedup session's, under the orchestrator's W0, and supersedes the third bullet of the entry above.
+
+**Ruled.**
+- **The exit for a source row whose code reads nothing holds only where the row counted reads or its sources are null.** A row never audited was listed for nothing but its reads, so at none it lists nothing. An audited row at no reads is listed for its parser: 81 `source` rows count none, most of them word parsers in adapter files (`executor.mjs`, `extract.mjs`, `table-extract.mjs`, `prose-rows.mjs`) or parsers with no binding, and the entry above let every one of them leave with its code standing.
+- **The new evidence** is that census of the rows the exit covered, taken before the rows it was built for were deleted, and probes against `main` at the W0 landing: deleting M044, M036, M241, M325 or U005 passed there and is refused now. Nothing was deleted through it.
+- **U005 stays.** An audit filled its sources, so it waits for its wave with the rows it serves.
+
+**Rejected.** Telling a parser by the patterns its symbol holds (strongest counter, medium: it would free an audited plumbing row too, but a parser that looks words up in a table holds no pattern).
+
+**Cost.** An audited row whose code reads nothing and parses nothing stays listed until its symbol is migrated or deleted.
