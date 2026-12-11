@@ -84,14 +84,9 @@
  *            walk or document, that adds more lines of them than of product past a small
  *            allowance, or that raises `upkeep-budget.json` (`CLAUDE.md`, "Sizing the task").
  *            No ask lifts a count over its ceiling in that budget. It also stands down the
- *            importer ratchet's `parse` rule, and not its `touch` or `grow` rules.
+ *            importer ratchet's `parse` rule, and not its `touch` or `grow` rules, which
+ *            nothing stands down (importer DECISIONS 2026-12-11).
  *            `postgate` holds a landed topic's commits to the same rules
- *   unmoved the owner's words saying that a move to a staging-record transform is skipped, or
- *            that an old reader may be listed, which the commit message must hold too. It
- *            stands down the importer ratchet's `touch` and `grow` rules
- *            (`tools/importer/check-ratchet.mjs`): code a ratchet row lists changed, or a
- *            new entry of a kind a row reads, without the transform that takes it over.
- *            Nothing else stands them down; `asked` does not
  *
  * Exit status: 0 done, 1 refused, 2 usage, 3 the base moved (gate again), 4 the shared index
  * holds another session's staging (wait for its commit), 5 the landing lease was still held
@@ -107,7 +102,7 @@ import { acquire, holds } from "./lease.mjs";
 
 const EXIT = { refused: 1, usage: 2, movedBase: 3, peerStaging: 4, leaseHeld: 5 };
 /** The keys change.json accepts; any other is refused, since a key the tool ignores commits less than the change says. */
-const CHANGE_KEYS = ["files", "added", "removed", "mode", "mine", "leave", "adopt", "gate", "carry", "expect", "link", "tooling", "timeoutMinutes", "asked", "unmoved"];
+const CHANGE_KEYS = ["files", "added", "removed", "mode", "mine", "leave", "adopt", "gate", "carry", "expect", "link", "tooling", "timeoutMinutes", "asked"];
 /**
  * Paths whose added lines are checks and documents. `CHANGELOG.md` is
  * compiled, the site under `docs/site/` is code, and `docs/releases/` holds
@@ -247,9 +242,7 @@ function readChange({ resolved = true } = {}) {
     const taken = JSON.parse(fs.readFileSync(at("record.json"), "utf8")).paths;
     if (taken) ({ files, added } = taken);
   }
-  for (const key of ["asked", "unmoved"]) {
-    if (raw[key] !== undefined && (typeof raw[key] !== "string" || !raw[key].trim())) refuse(`"${key}" quotes the owner's words, as a string`, EXIT.usage);
-  }
+  if (raw.asked !== undefined && (typeof raw.asked !== "string" || !raw.asked.trim())) refuse(`"asked" quotes the owner's words, as a string`, EXIT.usage);
   const modeOnly = Object.keys(modes).filter((f) => !(f in files) && !added.includes(f));
   const all = [...Object.keys(files), ...added, ...removed, ...modeOnly].sort();
   return {
@@ -269,7 +262,6 @@ function readChange({ resolved = true } = {}) {
     tooling: raw.tooling ? new RegExp(raw.tooling) : GATE_TOOLING,
     timeoutMs: (raw.timeoutMinutes ?? 30) * 60_000,
     asked: raw.asked ?? null,
-    unmoved: raw.unmoved ?? null,
   };
 }
 
@@ -376,21 +368,19 @@ const RATCHET_CHECK = "tools/importer/check-ratchet.mjs";
  * a row, a read or a source added, a listed symbol changed with its row left as
  * it was, a pattern added where the ratchet lists code. The checker reads both
  * sides from git objects, and passes a repository whose `from` has no ratchet.
- * A repository without the checker has none of this. Two quotes stand rules down, each
- * its own: `asked` the `parse` rule (as it does `refuseUpkeep`), `unmoved` the `touch`
- * and `grow` rules, which `asked` never does.
+ * A repository without the checker has none of this. The one quote that stands a rule
+ * down is `asked`, the `parse` rule (as it does `refuseUpkeep`); `touch` and `grow` have
+ * no skip.
  */
-function refuseRatchet(from, to, { asked, unmoved }) {
+function refuseRatchet(from, to, { asked }) {
   if (!inTree(RATCHET_CHECK)) return;
-  const skip = [...(asked ? ["parse"] : []), ...(unmoved ? ["touch", "grow"] : [])];
-  if (skip.length === 3) return;
-  const run = spawnSync(process.execPath, ["--expose-internals", path.join(REPO, RATCHET_CHECK), "--diff", from, to, ...(skip.length ? ["--skip", skip.join(",")] : [])], { cwd: REPO, encoding: "utf8", maxBuffer: 1 << 26 });
+  const run = spawnSync(process.execPath, ["--expose-internals", path.join(REPO, RATCHET_CHECK), "--diff", from, to, ...(asked ? ["--skip", "parse"] : [])], { cwd: REPO, encoding: "utf8", maxBuffer: 1 << 26 });
   if (run.status === 0) return;
-  refuse(`the importer ratchet only shrinks (${RATCHET_CHECK}, docs/importer/PIPELINE.md "Pipeline terms"):\n${(run.stderr || run.stdout || String(run.error ?? "no output")).trim()}\nA \`touch\` or \`grow\` line is fixed in this change: move the book or the entries it names to a staging-record transform that reads no source and names them, and take them off the row. The only other way is the owner's words that skip the move, quoted under "unmoved" in change.json and in the commit message ("asked" does not skip it). A \`parse\` line is fixed by moving the pattern into a transform, or stood down by the owner's ask under "asked"`);
+  refuse(`the importer ratchet only shrinks (${RATCHET_CHECK}, docs/importer/PIPELINE.md "Pipeline terms"):\n${(run.stderr || run.stdout || String(run.error ?? "no output")).trim()}\nA \`touch\` or \`grow\` line is fixed in this change: a change that reaches a listed symbol does that row's whole migration, every book and entry it serves moved to a staging-record transform that reads no source and named, and taken off the row (importer DECISIONS 2026-12-11). No quote skips it. A \`parse\` line is fixed by moving the pattern into a transform, or stood down by the owner's ask under "asked"`);
 }
 
 /** The quote keys of a change that the commit message text does not hold, whatever its line breaks. */
-const unheldQuotes = (change, text) => ["asked", "unmoved"].filter((key) => change[key] && !holdsAsk(text, change[key]));
+const unheldQuotes = (change, text) => ["asked"].filter((key) => change[key] && !holdsAsk(text, change[key]));
 
 /**
  * The working tree's zero-context hunks against HEAD for one text file.

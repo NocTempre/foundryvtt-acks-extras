@@ -3835,7 +3835,7 @@ Rejected: a register row that lists each class's `{token, group, grant}` terms. 
 
 **Cost.** The conversions planned for a later release read the guide as a book; they are designed again without it as a source.
 
-## 2026-11-30 — The importer ratchet — SUPERSEDED IN PART 2026-11-30 (`asked` standing the diff rules down, and the new-entries rule's kind and book)
+## 2026-11-30 — The importer ratchet — SUPERSEDED IN PART 2026-11-30 (`asked` standing the diff rules down, and the new-entries rule's kind and book) — SUPERSEDED IN PART 2026-12-11
 
 **Ruled.** The owner: "C save the rework for later, but don't build/repair anything new without the migration. Rolling change with a backlog to address when capacity is available"; "And record the audit results so when something touches that code it triggers the migration without extra reminders"; "A. What was touched (my pick): the book or entries being changed move to the new path, and the row shrinks. A fix stays small, but a reader shared by many books can stay half migrated for a while."; "A. Yes (my pick): the row appears before the work starts."; "A. The standard set (my pick)". Everything else is the orchestrator's pick.
 
@@ -3979,7 +3979,7 @@ The owner: "Add the support for ACKS Custom Class: Dwarven Trader?" Example: the
 - *Not built:* the ties are read from the register's `meta`, not from the page's words, so a printing that moved them would not change them; a good made by hand has both fields blank until typed on its sheet.
 - *Misspelling.* `tokenizeProfs` takes, only at an entry's head and only for bare words of six or more letters, the one spelled non-alias name a single insertion, deletion, substitution or swap away; two such names leave it unmatched. Example: one DTC p. 4 template prints a two-word proficiency with one letter inserted and the library holds it spelled right. Across the RR, BTA and DTC templates it changed that cell alone.
 
-## 2026-11-30 — A touched reader moves, and a waiver must say so
+## 2026-11-30 — A touched reader moves, and a waiver must say so — SUPERSEDED IN PART 2026-12-11
 
 **Ruled.** The owner: "don't build/repair anything new without the migration. Rolling change with a backlog to address when capacity is available"; "isn't the ratchet just supposed to trigger a rebuild, why a refusal?"; and to the proposal "`asked` covers the other two checks but no longer the 'touched code must move' one, unless it quotes words of yours that say to skip the move. A new book reaching an old reader is refused until it is moved or you say to list it" and "The book's level tables would stay on the old readers, now listed": "Yes, both". Example: a fix to `tokenizeProfs` for one book is refused until that book's entries are on a transform in the same change; `asked` (a quote that asked only for the fix) no longer lets it through, and the owner's words that say to skip the move, quoted under `unmoved`, do. A new book's class reaching `bindClass` is refused alike until it is moved or the owner says to list it.
 
@@ -4441,7 +4441,7 @@ The owner, 2026-12-02, on the full takeover: "Yes; schedule it". Example: an MM 
 
 **Cost.** Every table carries a few inflected keys, each one evidenced by a row. A disagreement a reader finds with a binder's reading is reported by row and slot, and the authoring pass does not apply it, so every output change is listed.
 
-## 2026-12-10 — The importer dedup's remainder: a citation presses core's Load PDF, an import asks for its type, and the rest waits on its rows' migration (T-1095, T-1139) — SUPERSEDED IN PART 2026-12-10
+## 2026-12-10 — The importer dedup's remainder: a citation presses core's Load PDF, an import asks for its type, and the rest waits on its rows' migration (T-1095, T-1139) — SUPERSEDED IN PART 2026-12-10 — SUPERSEDED IN PART 2026-12-11
 
 The owner, 2026-11-30, on the ratchet: "don't build/repair anything new without the migration. Rolling change with a backlog to address when capacity is available". Example: moving the `parsedBooks` store's directory loop onto `makeDirectory` touches row M326 and moves no read, so it waits for that row's migration. The rulings below are the importer dedup session's, not the owner's.
 
@@ -4742,3 +4742,13 @@ The owner, correcting the entry above: "I said the ratchet is to do 'just-in-tim
 **New evidence.** The owner's correction of how that bullet stated the ruling.
 
 **Cost.** A small change that reaches a large row carries that row's migration and grows to fit it.
+
+## 2026-12-11 — The commit tool's `unmoved` waiver is removed
+
+The owner: "I said the ratchet is to do 'just-in-time' migration and to stop trying to work around it". Earlier: "The point of the ratchet is when encountered, that's when to do the work... why always starting with a waiver request?" Example: a change that reaches `bindClass` carries M197's whole migration; it does not quote the owner under `unmoved` to leave the gear reader as it was.
+
+**Ruled (the orchestrator's, from those words; not the owner's).** The `unmoved` key is deleted from the commit tool (`commit-own-hunks.mjs`), and the `touch` and `grow` rules of `check-ratchet.mjs` have no skip left in the tool. Waiver requests recurred (2026-12-04 on M306, 2026-12-11 on M197), and a lesson that recurs becomes a gate (`CLAUDE.md`, "Where a lesson lands"). `asked`, which stands down only the `parse` rule, stays. A `change.json` that still names `unmoved` is refused as an unknown key. The deny text of `.claude/hooks/ratchet-row.mjs` and the `touch` refusal state the whole migration instead of a way around it.
+
+**Supersedes in part:** 2026-11-30 "The importer ratchet" (the diff rules a quote stands down), 2026-11-30 "A touched reader moves, and a waiver must say so" (the `unmoved` key and the waiver it names), and 2026-12-10 "The importer dedup's remainder" (a touch that should not move code "goes through `unmoved`", and the rows left on their migrations).
+
+**Cost.** An exception to the ratchet now needs a change to the tool, and a small change that reaches a large row grows to carry it.

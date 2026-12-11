@@ -73,9 +73,10 @@
  *
  * Each problem is one line that opens with its rule, `read:`, `stale:`,
  * `touch:`, `grow:` or `parse:`. `--skip <rule,...>` leaves out the diff
- * rules it names: the commit tool passes the ones the owner's quoted words
- * stand down (`.claude/skills/acks-commit/commit-own-hunks.mjs`, `asked` and
- * `unmoved`).
+ * rules it names: the commit tool passes `parse` alone, where the owner's
+ * quoted ask stands it down (`.claude/skills/acks-commit/commit-own-hunks.mjs`,
+ * `asked`). No quote stands `touch` or `grow` down: a change that reaches a
+ * listed symbol does its row's whole migration (importer DECISIONS 2026-12-11).
  *
  * It reads Node's bundled acorn (`ratchet-symbols.mjs`), which needs
  * `--expose-internals`; a run without it starts itself again with the flag
@@ -99,8 +100,8 @@ export const ROOT = path.resolve(HERE, "..", "..");
 export const RATCHET_PATH = "tools/importer/ratchet.jsonl";
 /** The longest note a row carries. */
 const NOTE_MAX = 120;
-/** The diff rules a `--skip` may name. */
-export const DIFF_RULES = ["parse", "touch", "grow"];
+/** The diff rules a `--skip` may name: `parse` alone, since no quote stands `touch` or `grow` down. */
+export const DIFF_RULES = ["parse"];
 /** The keys of a row, in the order a line writes them. */
 export const ROW_KEYS = ["id", "path", "symbol", "what", "reads", "sourceReads", "kinds", "sources", "adapter", "transform", "note"];
 
@@ -592,7 +593,7 @@ export function diffProblems({ changes, from, to, entries }) {
     } else if (loose.length) {
       problems.push(`touch: ${label} changed${goneTo} and ${loose.length} source(s) left its row without a transform in this change that names them (${loose.slice(0, 5).join(", ")}${loose.length > 5 ? ", ..." : ""}); name \`transform\` in the row. ${held}`);
     } else if (!same && !readsDown && !removed.length) {
-      problems.push(`touch: ${label} changed${goneTo} and its row did not shrink. Move the book or entries you are changing to a staging-record transform and take them off the row, or leave the symbol alone. ${held}`);
+      problems.push(`touch: ${label} changed${goneTo} and its row did not shrink. A change to a listed symbol carries its row's whole migration (importer DECISIONS 2026-12-11): move every book and entry the row serves to a staging-record transform and take them off the row. ${held}`);
     }
   }
 
