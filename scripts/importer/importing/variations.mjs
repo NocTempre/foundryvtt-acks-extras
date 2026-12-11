@@ -24,7 +24,11 @@ import {
   spellEntries,
 } from "./state.mjs";
 import { verifyDoc } from "../book-handle.mjs";
-import { repairFromEntry, readForImport, passedOver } from "./read.mjs";
+import { passedOver } from "./read.mjs";
+import { importEntries, importEntry, repairFromPress, listed } from "./entry-import.mjs";
+import * as variationRecords from "../transforms/variation-records.mjs";
+import * as trapRecords from "../transforms/trap-records.mjs";
+import * as spellRecords from "../transforms/spell-records.mjs";
 import { createDoc, claimImport, importedItem, importedActor, ensureItemFolder } from "./target.mjs";
 import { normalizeRef } from "../../lib/summons-logic.mjs";
 
@@ -239,35 +243,20 @@ export function bindVariation(entry, node, id) {
  * document in place (`REPAIR.variation`) instead of passing over it.
  */
 export async function importVariations({ only = null, repair = null } = {}) {
-  if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only (creates items).`);
-  if (!CONFIG.Item.dataModels?.[VARIATION_ITEM_TYPE]) {
-    ui.notifications?.warn(`${MODULE_ID} | the variation item type is not registered in this world.`);
-    return [];
-  }
-  const made = [];
-  let skipped = 0;
-  const passed = passedOver();
-  for (const [id, entry] of variationEntries()) {
-    if (only && !only.has(id)) continue;
-    const have = await importedItem(id);
-    if (have) {
-      skipped++;
-      if (repair) countRepair(repair, await repairFromEntry(have, id, (node) => bindVariation(entry, node, id), REPAIR.variation, repair));
-      continue;
-    }
-    const doc = await claimImport(id, async () => {
-      const { node, reason } = await readForImport(id);
-      if (!node) return passed.count(reason);
-      const folder = (await ensureItemFolder(id))?.id ?? null;
-      return createDoc(Item, { ...bindVariation(entry, node, id), folder });
-    });
-    if (doc) made.push(doc);
-  }
-  ui.notifications?.info(
-    `${MODULE_ID} | variations: ${made.length} imported, ${skipped} already present${repair ? ", repaired in place" : ""}${passed.clause}.`,
-  );
-  return made;
+  return importEntries(VARIATIONS, { only, repair });
 }
+
+/** The variation kind's spec for the shared loop (`entry-import.mjs`). */
+const VARIATIONS = {
+  label: "variations",
+  noun: "variation",
+  type: VARIATION_ITEM_TYPE,
+  entries: variationEntries,
+  serves: variationRecords.serves,
+  node: variationRecords.nodeOf,
+  build: bindVariation,
+  policy: REPAIR.variation,
+};
 
 /**
  * Where one printed level begins: the ordinal-and-"level" marker the book sets
@@ -339,35 +328,20 @@ export function bindTrap(entry, node, id) {
  * document in place (`REPAIR.trap`) instead of passing over it.
  */
 export async function importTraps({ only = null, repair = null } = {}) {
-  if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only (creates items).`);
-  if (!CONFIG.Item.dataModels?.[TRAP_ITEM_TYPE]) {
-    ui.notifications?.warn(`${MODULE_ID} | the trap item type is not registered in this world.`);
-    return [];
-  }
-  const made = [];
-  let skipped = 0;
-  const passed = passedOver();
-  for (const [id, entry] of trapEntries()) {
-    if (only && !only.has(id)) continue;
-    const have = await importedItem(id);
-    if (have) {
-      skipped++;
-      if (repair) countRepair(repair, await repairFromEntry(have, id, (node) => bindTrap(entry, node, id), REPAIR.trap, repair));
-      continue;
-    }
-    const doc = await claimImport(id, async () => {
-      const { node, reason } = await readForImport(id);
-      if (!node) return passed.count(reason);
-      const folder = (await ensureItemFolder(id))?.id ?? null;
-      return createDoc(Item, { ...bindTrap(entry, node, id), folder });
-    });
-    if (doc) made.push(doc);
-  }
-  ui.notifications?.info(
-    `${MODULE_ID} | traps: ${made.length} imported, ${skipped} already present${repair ? ", repaired in place" : ""}${passed.clause}.`,
-  );
-  return made;
+  return importEntries(TRAPS, { only, repair });
 }
+
+/** The trap kind's spec for the shared loop (`entry-import.mjs`). */
+const TRAPS = {
+  label: "traps",
+  noun: "trap",
+  type: TRAP_ITEM_TYPE,
+  entries: trapEntries,
+  serves: trapRecords.serves,
+  node: trapRecords.nodeOf,
+  build: bindTrap,
+  policy: REPAIR.trap,
+};
 
 /** Fold `from` into `into`: plain objects merge key by key, every other value (an array included) replaces. */
 function mergeInto(into, from) {
@@ -536,13 +510,20 @@ export function bindSpell(entry, node, id, names = new Map()) {
  * @param {{count: (reason: string) => null}} [passed] the run's tally of what it passed over
  */
 export async function importSpellEntry(id, entry, passed = null) {
-  return claimImport(id, async () => {
-    const { node, reason } = await readForImport(id);
-    if (!node) return passed?.count(reason) ?? null;
-    const folder = (await ensureItemFolder(id))?.id ?? null;
-    return createDoc(Item, { ...(await bindSpellNamed(entry, node, id)), folder });
-  });
+  return importEntry(id, entry, SPELLS, { passed });
 }
+
+/** The spell kind's spec for the shared loop (`entry-import.mjs`); its type is core's, so it is not asked for. */
+const SPELLS = {
+  label: "spells",
+  noun: "spell",
+  type: null,
+  entries: spellEntries,
+  serves: spellRecords.serves,
+  node: spellRecords.nodeOf,
+  build: bindSpellNamed,
+  policy: REPAIR.spell,
+};
 
 /**
  * Write a fresh read over every copy of an imported spell a world actor carries,
@@ -562,7 +543,8 @@ export async function repairCarriedSpells({ only = null, repair }) {
       const id = item.flags?.[MODULE_ID]?.cookbook?.id;
       const entry = id ? entries.get(id) : null;
       if (!entry || (only && !only.has(id))) continue;
-      countRepair(repair, await repairFromEntry(item, id, (node) => bindSpellNamed(entry, node, id), REPAIR.spell, repair));
+      if (!listed(SPELLS, id)) continue;
+      countRepair(repair, await repairFromPress(item, id, (node) => bindSpellNamed(entry, node, id), REPAIR.spell, repair, spellRecords.nodeOf));
     }
   }
 }
@@ -581,10 +563,11 @@ export async function importSpells({ only = null, repair = null } = {}) {
   const passed = passedOver();
   for (const [id, entry] of spellEntries()) {
     if (only && !only.has(id)) continue;
+    if (!listed(SPELLS, id)) continue;
     const have = await importedItem(id);
     if (have) {
       skipped++;
-      if (repair) countRepair(repair, await repairFromEntry(have, id, (node) => bindSpellNamed(entry, node, id), REPAIR.spell, repair));
+      if (repair) countRepair(repair, await repairFromPress(have, id, (node) => bindSpellNamed(entry, node, id), REPAIR.spell, repair, spellRecords.nodeOf));
       continue;
     }
     const doc = await importSpellEntry(id, entry, passed);

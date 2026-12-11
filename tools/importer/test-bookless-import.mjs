@@ -169,7 +169,8 @@ const SCHEMA = "acks-cookbook/2";
 /** One invented entry of a kind, read from one invented book, with nothing to execute. */
 const entry = (kind, book, extra = {}) => ({ kind, name: `${kind} of ${book}`, cite: `${book.toUpperCase()} 1`, pages: [1], book, fields: {}, ...extra });
 const CONTENT = {
-  spells: { schema: SCHEMA, entries: { "def.spell.alpha": entry("kind.spell", "zz"), "def.spell.beta": entry("kind.spell", "yy") } },
+  // Spell entries sit in books the spell transform lists (`transforms/spell-records.mjs`); the loop imports no other.
+  spells: { schema: SCHEMA, entries: { "def.spell.alpha": entry("kind.spell", "rr"), "def.spell.beta": entry("kind.spell", "bta") } },
   proficiencies: {
     schema: SCHEMA,
     entries: {
@@ -197,22 +198,23 @@ const CLOSED = /passed over — this world holds no text of their book and its P
 
 /* --- spells: one book open, one closed --------------------------------------------------- */
 {
-  sessions.set("zz", { doc: {} });
+  sessions.set("rr", { doc: {} });
   const made = await importSpells();
   ok("the open book's spell is imported", made.length === 1 && onShelf("def.spell.alpha"), `${made.length}`);
   ok("the closed book's spell is not", !onShelf("def.spell.beta"));
   ok("the notice counts the one passed over as its book held nowhere", /1 passed over — this world holds no text of their book/.test(lastNotice()), lastNotice());
   ok("the shelf holds one document", shelf.docs.size === 1, `${shelf.docs.size}`);
 
-  sessions.set("yy", { doc: {} });
+  sessions.set("bta", { doc: {} });
   const again = await importSpells();
   ok("opening the book imports what was passed over", again.length === 1 && onShelf("def.spell.beta"));
   ok("and the notice no longer counts a closed book", !CLOSED.test(lastNotice()), lastNotice());
-  sessions.delete("yy");
+  sessions.delete("bta");
 }
 
 /* --- abilities: the bulk run --------------------------------------------------------------- */
 {
+  sessions.set("zz", { doc: {} });
   const result = await cookbookImportAbilities();
   ok("the open book's ability is imported and the closed book's counted", result.made === 1 && result.closed === 1, JSON.stringify(result));
   ok("no document stands for the closed book's ability", onShelf("def.prof.gamma") && !onShelf("def.prof.delta"));
@@ -244,16 +246,16 @@ const CLOSED = /passed over — this world holds no text of their book and its P
   CONTENT.charspells = {
     schema: SCHEMA,
     entries: {
-      "def.spell.lumen": entry("kind.spell", "xx", { name: "Invented Lumen" }),
-      "def.spell.twain": entry("kind.spell", "xx", { name: "Invented Twain", aliases: ["Twain Short"] }),
-      "def.spell.quill": entry("kind.spell", "xx", { name: "Invented Quill" }),
-      "def.spell.fizzle": entry("kind.spell", "xx", { name: "Invented Fizzle" }),
-      "def.spell.murk": entry("kind.spell", "ww", { name: "Invented Murk" }),
+      "def.spell.lumen": entry("kind.spell", "ax2", { name: "Invented Lumen" }),
+      "def.spell.twain": entry("kind.spell", "ax2", { name: "Invented Twain", aliases: ["Twain Short"] }),
+      "def.spell.quill": entry("kind.spell", "ax2", { name: "Invented Quill" }),
+      "def.spell.fizzle": entry("kind.spell", "ax2", { name: "Invented Fizzle" }),
+      "def.spell.murk": entry("kind.spell", "ax5", { name: "Invented Murk" }),
     },
   };
   ok("the character spells' cookbook loads", await loadCookbook());
-  sessions.set("xx", { doc: {} });
-  sessions.delete("ww");
+  sessions.set("ax2", { doc: {} });
+  sessions.delete("ax5");
   forgetImportedIndex();
 
   // The sheet import's `matchSpell`: a spell the library holds, by slugged name.
@@ -286,7 +288,7 @@ const CLOSED = /passed over — this world holds no text of their book and its P
   };
   const mixed = await importSpellsNamed(["Invented Fizzle", "Invented Murk"], held);
   ok("a spell whose write throws is skipped without throwing", mixed === 0 && !onShelf("def.spell.fizzle"));
-  sessions.set("ww", { doc: {} });
+  sessions.set("ax5", { doc: {} });
   const open = await importSpellsNamed(["Invented Fizzle", "Invented Murk"], held);
   MockItem.create = create;
   ok("the throwing spell does not stop the next one", open === 1 && !!onShelf("def.spell.murk") && !onShelf("def.spell.fizzle"), `${open}`);
