@@ -994,3 +994,19 @@ Supersedes in part "A group hire names its card and its officer" (2026-11-30: th
 - **Still refused (`no-writer`):** a seat that can neither create actors nor write the place, with no GM connected.
 - *Counter (moderate):* the asking seat writes the reservation, so a modified client could reserve heads it never rolled for. *Answer:* the same holds of a single hire's queue and of a relayed press's answers (the 2026-11-30 entry's last line), and the GM's client checks ownership and the troop refusals again before anything is made or paid. The entry's user is likewise written by a seat that owns the place, not attested as a relayed sender is, the same as every field of a queued single hire.
 
+
+## 2026-12-11 — The henchmen tables are rules tables, and every decider loads the ones it reads (T4f)
+
+Continues "2026-12-10 — A rules table is a RollTable in the world's rules compendium, loaded when it is read" (`docs/importer/DECISIONS.md`) and supersedes nothing. The owner, 2026-12-10: "Seems like compendium, should only need to recompute when there is a change (load on demand), a calculator that demands on load is not sequencing correctly." Example: a Judge presses Pay wages on a seat that has not opened the wage tables; the payday loads them first and bills from them, and where they did not load it bills nothing and writes nothing.
+
+**Ruled.**
+- **39 engine tables are RollTables of the rules compendium** (`lib/henchmen-codecs.mjs`): 23 of `wages`, six of `followers`, four of `slavery`, one of `settlement`, three of `morale`, two of `throws`. The four raw page reads the followers' tables are assembled from stay in the setting.
+- **One ensure helper per document** (`henchmen/rules/tables.mjs`: `ensureWageTables`, `ensureTroopTables`, `ensurePayTables`, `ensureFollowerTables`, `ensureSlaveryTables`, `ensureSettlementTables`, `ensureMoraleTables`; `lib/throws.mjs` `ensureThrowTables`). A decider or writer awaits the helper at its entry. A troop reader loads the mercenary wage and officer grids beside the troops' own, since a service figure reads both.
+- **A writer writes from a table in hand** (`inHand`: held, or nothing can supply it). A payday, the wage reminder and `setHiredXpShare` skip where a table the compendium holds did not load, and write nothing.
+- **`setHiredXpShare` loads the share itself**, only for a character, so `enrollNewcomers` loads nothing for an employer with no newcomer and one table for the first. A cold skip is no longer permanent.
+- **The market class by families is rows**, not a rolled band list: a result's range reads an edge from a thousand up as open, and the table's edges pass it.
+- **A Judge's Ruledata Browser override of a moved table is not carried.** `insistPenaltyIsJudges` reads the override layer and now answers false for these tables.
+
+**Rejected.** A stored derived figure for the market class (a new field on every location and a writer over all of them) while every reader of it that decides has an async entry; the getter reads what is held.
+
+**Cost.** Readers that only draw (the Service tab and roster cells, the wage bill, the posting board, the recruit dialog's tier prices once open, a hireling's wage tip, the troop and training windows' citations, the influence roller's morale rows) read what is held and read blank on a first frame before their window's table has landed. A sync reader outside a module render (`LocationData.marketClass`, `checkHenchmanLimit`, `shareFor`, the throws' edges) answers blank while pending; the entries that decide with them await first.

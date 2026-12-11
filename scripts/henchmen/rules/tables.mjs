@@ -21,11 +21,14 @@ export async function ensureRecruitTables() {
   await Promise.all([ensure("rarity", RARITY_TABLES), ensure("people", PEOPLE_TABLES), ensureWageTables(), ensureSettlementTables()]);
 }
 
-/** The `wages` tables that price and place troops: the Human Troops grids, the veteran, elite and gear figures, the manual of arms, the conscripts and the training. */
-export const TROOP_TABLES = Object.freeze(["humanTroops", "humanTroopsVeteran", "veteranShare", "eliteTroops", "eliteMarines", "commonGear", "manualOfArms", "conscriptShares", "conscriptPool", "troopTraining"]);
+/** The `wages` tables only troops read: the Human Troops grids, the veteran, elite and gear figures, the manual of arms, the conscripts and the training. */
+const TROOP_ONLY = Object.freeze(["humanTroops", "humanTroopsVeteran", "veteranShare", "eliteTroops", "eliteMarines", "commonGear", "manualOfArms", "conscriptShares", "conscriptPool", "troopTraining"]);
 
-/** The `wages` tables that are not the troops': the wage ladders, the limits, the morale and command figures, the shares, the officers. */
-export const WAGE_TABLES = Object.freeze(WAGES_TABLE_IDS.filter((id) => !TROOP_TABLES.includes(id)));
+/** What a troop reader needs: those, and the mercenary wage and officer grids a service figure and a rank read beside them. */
+export const TROOP_TABLES = Object.freeze([...TROOP_ONLY, "mercenaryWages", "mercenaryOfficers"]);
+
+/** The `wages` tables that are not only the troops': the wage ladders, the limits, the morale and command figures, the shares, the officers. */
+export const WAGE_TABLES = Object.freeze(WAGES_TABLE_IDS.filter((id) => !TROOP_ONLY.includes(id)));
 
 /**
  * Loads the `wages` tables a wage, a limit, a share or a morale figure reads
