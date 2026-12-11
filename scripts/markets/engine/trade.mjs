@@ -38,7 +38,7 @@ import { getTable } from "../../henchmen/rules/tables.mjs";
 import { optTable } from "../../lib/tables.mjs";
 import { now } from "../../henchmen/time.mjs";
 import { ensureMarketClass } from "../../henchmen/rules/availability.mjs";
-import { ensureTradeTables } from "./tables.mjs";
+import { ensureTradeTables, tradeTablesInHand } from "./tables.mjs";
 import { monthStart as calendarMonthStart, secondsPerDay } from "../../lib/world-time.mjs";
 import * as adapter from "../../henchmen/acks-adapter.mjs";
 import { effectiveMarketClass } from "../../henchmen/engine/recruitment.mjs";
@@ -404,6 +404,7 @@ export function unitCostFor(entry, requestUserId = null) {
 async function writePurchase(location, payload) {
   // A price and a demand step read the catalogue, and a Bargaining roll its swing: a table that did not load prices the purchase wrong.
   await ensureTradeTables();
+  if (!tradeTablesInHand()) return err("tablesMissing");
   const {
     buyerUuid,
     itemName,
@@ -578,6 +579,7 @@ export async function deliverGoods(buyer, { entry, qty }) {
 export async function resolveMonthlyAvailability(location, goods, { itemData, bandValueGp, magic = false, trader, direction, claimDedicated = false }) {
   await placesReady(location);
   await Promise.all([ensureMarketClass(location), ensureTradeTables()]);
+  if (!tradeTablesInHand()) return err("tablesMissing");
   const grid = bandGridFor(magic);
   if (!grid) return err("tablesMissing");
   const rules = marketRules(["marketTotalMultiplier"]);
@@ -785,6 +787,7 @@ export function sell(location, payload) {
 /** `sell` run inside the market's write chain. */
 async function writeSale(location, payload) {
   await ensureTradeTables();
+  if (!tradeTablesInHand()) return err("tablesMissing");
   const {
     sellerUuid,
     itemId,

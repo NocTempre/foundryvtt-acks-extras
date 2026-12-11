@@ -103,6 +103,7 @@ import { dismissHireling } from "../henchmen/engine/dismiss.mjs";
 import { openLoyaltyRoll, openObedienceRoll, payWagesFor, setPermanentCompensated } from "../henchmen/engine/events.mjs";
 import { buildServicePanel, wageLineKey } from "../henchmen/service-view.mjs";
 import { ensurePayTables } from "../henchmen/rules/tables.mjs";
+import { PRICE_TABLES, ensureMercantileTables } from "../markets/engine/tables.mjs";
 import { serviceNodes, serviceReads } from "../henchmen/engine/service-tree.mjs";
 import { ORG_ACTIONS, serviceChartContext, serviceLocationsContext } from "../lib/org-chart-ui.mjs";
 import { getManager } from "../henchmen/acks-adapter.mjs";
@@ -455,7 +456,11 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     panels.stats = buildStatsTab(actor, { openBuckets: this.#ui.openBuckets, editing: this.#ui.trainingEdit, view: this.#trainingView(), loadout });
     panels.class = buildClassTab(actor);
     if (tabs.magic) panels.magic = buildMagicTab(actor);
-    if (tabs.trade) panels.trade = buildTraderTab(actor, { compare: this._traderCompare });
+    if (tabs.trade) {
+      // The tab names each good by the catalogue's label, whose table rows load first.
+      await ensureMercantileTables(PRICE_TABLES);
+      panels.trade = buildTraderTab(actor, { compare: this._traderCompare });
+    }
     const followReads = serviceReads();
     const followNodes = serviceNodes(actor, followReads);
     // The wage line, the service panel and the followers' bill read the wage and troop tables: a hireling's sheet, and an employer's with a roster or a unit, load them first.

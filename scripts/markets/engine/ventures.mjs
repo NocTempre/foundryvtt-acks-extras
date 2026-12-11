@@ -45,7 +45,7 @@ import { inGoodsTurn } from "../../lib/goods-turn.mjs";
 import { dayOfWorldTime, nextMonthStart, secondsPerDay } from "../../lib/world-time.mjs";
 import { now } from "../../henchmen/time.mjs";
 import { ensureMarketClass } from "../../henchmen/rules/availability.mjs";
-import { ensureVentureTables } from "./tables.mjs";
+import { ensureVentureTables, ventureTablesInHand } from "./tables.mjs";
 import * as adapter from "../../henchmen/acks-adapter.mjs";
 import { partyOf, partyMembers } from "./parties.mjs";
 import { marketMonthStart, storedTime, awayFromMarket } from "./trade.mjs";
@@ -277,6 +277,7 @@ export function postVentureAction(location, payload) {
 async function writeVentureAction(location, payload) {
   await placesReady(location);
   await Promise.all([ensureMarketClass(location), ensureVentureTables()]);
+  if (!ventureTablesInHand()) return err("tablesMissing");
   const { kind, actorUuid, category = "", cargoSt = 0, vehicleUuids = [], requestUserId = null, resolutionId = "", roll = null, bribeGp = 0, networkMode = "auto", forSale = [], smuggled = [], sneak = false, mode = "party", stayAt = "berth", animals = {}, stabled = {} } = payload;
   const actor = await actorAt(actorUuid);
   if (!actor) return err("noBuyer");
@@ -621,17 +622,21 @@ async function settleEndedStays(location, ventures, log, t, monthStart) {
  * or null when nothing was due or settled.
  */
 export async function processVentureActions(location, log, t) {
-  await ensureMarketClass(location);
   const goods = location.system.market?.goods;
   if (!goods) return null;
   const actions = clone(goods.actions);
-  const due = actions.filter((a) => a.status === "pending" && Number(a.resolveTime) <= t);
+  let due = actions.filter((a) => a.status === "pending" && Number(a.resolveTime) <= t);
   const monthStart = marketMonthStart(t);
   const ventures = clone(goods.ventures);
   const settled = isPrimaryGM() ? await settleEndedStays(location, ventures, log, t, monthStart) : 0;
+  // A day that is due resolves from the town's class, the venture limits, the price shifts, the negotiation and the
+  // catalogue, and loads them; a pass that settled stays only reads none. A day whose tables did not load stays
+  // pending for the next pass, where it would be spent and logged as unresolved from a blank.
+  if (due.length) {
+    await Promise.all([ensureMarketClass(location), ensureVentureTables()]);
+    if (!ventureTablesInHand()) due = [];
+  }
   if (!due.length && !settled) return null;
-  // The day resolves from the venture limits, the price shifts, the negotiation and the catalogue: a day that is due loads them.
-  await ensureVentureTables();
 
   const merchPrices = clone(goods.merchPrices);
   const solicitations = clone(goods.solicitations);
@@ -907,6 +912,7 @@ export function tradeMerchandise(location, payload) {
 /** `tradeMerchandise` run inside the market's write chain. */
 async function writeMerchandiseTrade(location, payload) {
   await Promise.all([ensureMarketClass(location), ensureVentureTables()]);
+  if (!ventureTablesInHand()) return err("tablesMissing");
   const { actorUuid, category, stones: rawStones, direction, negotiate = false, holdUuid = "", requestUserId = null, resolutionId = "" } = payload;
   const stones = Math.max(1, Math.floor(Number(rawStones) || 1));
   const actor = await actorAt(actorUuid);
