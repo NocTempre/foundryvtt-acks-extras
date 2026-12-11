@@ -1020,3 +1020,7 @@ The owner deferred this on 2026-11-19: "Defer, the MM imports already partially 
 
 - **`dump-entry.mjs` reads no proficiency id.** It takes the book from the id's prefix, so a `def.prof.*` entry is dumped through `audit-dump.mjs` or `executeEntry` instead.
 - **A ruledata extraction without a section bound.** `table-extractions-disguise.mjs` anchors each cell on a phrase unique on this printing's page; with no `section` bound, a reflowed printing could match another entry's phrase first.
+
+## The import manager by permission
+
+- **Steps and tabs by what a seat may do, not by `isGM`.** Stage 1 shows what a seat's permissions allow (connecting and reading a book, the audit); stage 2 shows each import step as its writes require. Not built. It was ratchet row M340's note (`ImportManagerApp#_prepareContext`, which reads no book) until that row left (importer DECISIONS 2026-12-11, "A `{"*":"*"}` row at no reads leaves as a null row does").
