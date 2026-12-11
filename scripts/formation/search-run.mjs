@@ -28,7 +28,6 @@ import { searchSpec, searchOutcome, SEARCH_SUBJECTS } from "./searching.mjs";
 import { turnsPerHour } from "../lib/time-unit.mjs";
 import { autoVerdict, naturalDecidedLine, rollThrow } from "../lib/throws.mjs";
 import { conditionsOf } from "./weather.mjs";
-import { ensureConditionTables } from "../lib/conditions.mjs";
 import { weatherEffects, throwPenalty } from "./weather-effects.mjs";
 import { postEncounterThrow } from "./encounter-card.mjs";
 import { announce } from "./announce.mjs";
@@ -102,8 +101,6 @@ export async function runSearchHour(formation, {
   subject = "pointOfInterest", specific = false, present = "no", target = "anything", movingQuarry = false,
 } = {}) {
   if (!game.user?.isGM) return null;
-  // The miles a day the search is priced on read the party's pace, which reads the blinded share.
-  await ensureConditionTables();
   const t = travelOf(formation);
   const mode = presentMode(present);
   const elsewhere = target === "elsewhere";

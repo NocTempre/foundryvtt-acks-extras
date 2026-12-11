@@ -130,7 +130,7 @@ export function readSide({ attacker, target } = {}) {
 
 /**
  * Whether the conditions of the two creatures give this attack a `vulnerable`
- * term: the figure is read from the registry, so a vulnerable creature whose
+ * term: the figure is read from the rows the creatures' condition effects store, so a vulnerable creature whose
  * figure is not imported gives none and the preselection stands. A reader that
  * throws answers false.
  *
@@ -138,7 +138,7 @@ export function readSide({ attacker, target } = {}) {
  * @param {object|null} args.attackerActor
  * @param {object|null} args.targetActor
  * @param {string} [args.kind] melee, missile or thrown; anything else reads as melee
- * @param {object} [args.values] the registered condition figures; the registry's when omitted
+ * @param {object} [args.values] the condition figures to read; each creature's stored rows when omitted
  */
 export function standsDown({ attackerActor, targetActor, kind, values } = {}) {
   try {

@@ -21,7 +21,7 @@ import { renderRollCard } from "../lib/roll-card.mjs";
 import { hasCapability, rankOf } from "../lib/capabilities.mjs";
 import { abilityMod, ladderLevel } from "../lib/actor-read.mjs";
 import { countKey, escape as esc } from "../lib/util.mjs";
-import { ensureConditionsFor, redrawWhenConditionsLand, rollMath, subjectOf } from "../lib/conditions.mjs";
+import { rollMath, subjectOf } from "../lib/conditions.mjs";
 import { ruledOutCircumstances, wornCircumstances } from "../lib/actor-disguise.mjs";
 import { auditLine, rollDetailsDialog, situationalLabel, skipDialogFor } from "../lib/roll-dialog.mjs";
 import { autoVerdict, d20Natural, explodedD20, rollThrow } from "../lib/throws.mjs";
@@ -423,15 +423,9 @@ function betterTarget(type, sets) {
   return figured.reduce((best, p) => ((type === "below" ? Number(p.value) > Number(best.value) : Number(p.value) < Number(best.value)) ? p : best));
 }
 
-/**
- * What a character's conditions do to a proficiency throw, as the one part they make, or none.
- * Core draws an item's tags synchronously, so this reads what the conditions table
- * holds now; where it is still loading, the actor's sheet is drawn again once when it lands.
- */
+/** What a character's conditions do to a proficiency throw, as the one part they make, or none. */
 function conditionParts(actor) {
-  const subject = subjectOf(actor);
-  const value = rollMath("throw", subject).total;
-  if (subject?.statuses?.size) redrawWhenConditionsLand(actor.uuid ?? actor.id ?? "", () => actor.sheet?.rendered && actor.sheet.render());
+  const value = rollMath("throw", subjectOf(actor)).total;
   return value ? [{ kind: "conditions", label: "", value }] : [];
 }
 
@@ -877,7 +871,6 @@ async function castThrow({ base, extra, type, target, proficient }) {
  *   null when the ability has no throw
  */
 export async function evaluateThrow(item, key, { bonus = 0 } = {}) {
-  await ensureConditionsFor(item?.actor);
   const picked = pickThrow(item, key);
   if (!picked) return null;
   const { roll, actor, verdict } = picked;
@@ -938,7 +931,6 @@ export async function evaluateThrow(item, key, { bonus = 0 } = {}) {
  *   they and a bar earned.
  */
 export async function rollAbility(item, key, { event, skipDialog, bonus = 0, messageMode, post = true, audience = "" } = {}) {
-  await ensureConditionsFor(item?.actor);
   const picked = pickThrow(item, key);
   if (!picked) return null;
   return rollPicked(item, picked, { event, skipDialog, bonus, messageMode, post, audience });
@@ -1474,7 +1466,7 @@ export function availableThrows(actor, { viewer = null } = {}) {
  * @returns {Promise<{total: number|null, target: number|null, success: boolean|null, outcome: string}|null>}
  */
 export async function rollGrantedThrow(actor, grant, opts = {}) {
-  await Promise.all([ensureConditionsFor(actor), ...[...grantRefs(actor, rollModsOf(actor))].map((ref) => byCookbookIdAsync("Item", ref, { original: true }))]);
+  await Promise.all([...grantRefs(actor, rollModsOf(actor))].map((ref) => byCookbookIdAsync("Item", ref, { original: true })));
   const live = grantedThrows(actor).find((g) => g.id === grant?.id);
   if (!live) return null;
   return rollPicked(live.item, { roll: live.roll, actor, verdict: live.verdict }, { ...opts, line: { detail: live.spell, tip: live.tip } });

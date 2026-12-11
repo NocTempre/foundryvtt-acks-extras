@@ -7,9 +7,11 @@
  * What ships is the PROCEDURE — which conditions exist, what each carries with
  * it, what it takes away, which rolls it reaches, whose roll that is, and how
  * two of them combine. Every size is printed: it arrives through the
- * `conditions` registered document and is read here by slot name. A slot
- * nothing registered contributes nothing and is reported in `unpriced`, so an
- * unimported world toggles conditions and applies no invented figure.
+ * `conditions` registered document and is read here by slot name, from the
+ * rows each condition's own effect stores (`condition-figures.mjs`), so a roll
+ * reads its figures from the creature and no table. A slot nothing stored
+ * contributes nothing and is reported in `unpriced`, so an unimported world
+ * toggles conditions and applies no invented figure.
  *
  * A figure the system's own condition Active Effect applies (the eleven that
  * carry `system.changes` in `CONFIG.ACKS.conditions`) has no row here: that
@@ -27,7 +29,8 @@
  */
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
 import { itemCite } from "./library.mjs";
-import { ensure, onTablesChanged, optTable, state } from "./tables.mjs";
+import { ensure, optTable } from "./tables.mjs";
+import { figureValuesOf } from "./condition-figure-keys.mjs";
 import { numOrNull } from "./util.mjs";
 import { foldName, matchProficiency } from "./name-match.mjs";
 
@@ -440,7 +443,7 @@ const wholeOrNull = (value) => {
  *
  * @param {Iterable<string>} set  the creature's conditions (`conditionSet`)
  * @param {string|null} castKind  the cast's magic kind (`divine`, `arcane`); null where it cannot be told
- * @param {object} [values]  the registered rows; the registry's when omitted
+ * @param {object} [values]  the caster's stored rows (`subjectOf`'s `values`); none stored reads as unpriced
  * @returns {{condition: string, die: number|null, edge: number|null, raw: string}|null}
  *   `die` is the size of the die rolled, `edge` the highest result on which the spell fails, `raw` the importer's raw table the figures are read from
  */
@@ -450,8 +453,7 @@ export function castFailOf(set, castKind, values) {
   for (const key of CONDITION_IDS) {
     const spec = CONDITIONS[key].castFail;
     if (!spec || spec.kind !== castKind || !held.has(key)) continue;
-    const rows = values ?? conditionValues();
-    return { condition: key, die: wholeOrNull(rows?.[key]?.[spec.die]), edge: wholeOrNull(rows?.[key]?.[spec.edge]), raw: spec.raw };
+    return { condition: key, die: wholeOrNull(values?.[key]?.[spec.die]), edge: wholeOrNull(values?.[key]?.[spec.edge]), raw: spec.raw };
   }
   return null;
 }
@@ -531,17 +533,14 @@ export function attributableStatuses(statuses) {
  * The registered modifier rows as the registry holds them now, or an empty
  * object while the table is not loaded or not imported. A cold table answers
  * empty at once and starts its load (`optTable`); an action or a render that
- * must not see it empty awaits `ensureConditionTables` first. Preparation
- * reads none of it: a speed figure rides on the condition's effect
- * (`condition-speed.mjs`).
+ * must not see it empty awaits `ensureConditionTables` first. No roll's math
+ * reads it: a condition's figures ride on its effect (`condition-figures.mjs`),
+ * and what still reads the table is the blinded share and the escape figures.
  */
 export function conditionValues() {
   const table = optTable(CONDITIONS_DOC, CONDITIONS_TABLE);
   return table && typeof table === "object" ? table : {};
 }
-
-/** Whether the conditions table can be supplied and has not loaded yet. Synchronous; starts no load. */
-export const conditionsPending = () => state(CONDITIONS_DOC, CONDITIONS_TABLE) === "pending";
 
 /**
  * Load the conditions table before an action or a render that reads it, and
@@ -549,53 +548,6 @@ export const conditionsPending = () => state(CONDITIONS_DOC, CONDITIONS_TABLE) =
  * @returns {Promise<void>}
  */
 export const ensureConditionTables = () => ensure(CONDITIONS_DOC, [CONDITIONS_TABLE]);
-
-/**
- * Load the conditions table for an action or a render that reads an actor's
- * conditions, when the actor has any: a creature with none starts no load.
- * Never rejects.
- * @param {object} actor
- * @returns {Promise<void>}
- */
-export const ensureConditionsFor = (actor) => (actor?.statuses?.size ? ensureConditionTables() : Promise.resolve());
-
-/**
- * Runs `go` once the conditions table can answer for `actor`. At once, and
- * returning what `go` returns, where the actor holds no condition or the table
- * is held or nothing supplies it; after the load, returning a promise, where
- * it is pending. For a wrapper of a roll core makes, which reads its figures in
- * the turn `go` is called, so the wait comes before `go` and never inside it.
- * @template T
- * @param {object} actor
- * @param {() => T} go
- * @returns {T|Promise<T>}
- */
-export const afterConditionsLoad = (actor, go) => (actor?.statuses?.size && conditionsPending() ? ensureConditionTables().then(go) : go());
-
-/** The draws waiting for the conditions table to land, by the key each was asked under. */
-const awaitingLanding = new Map();
-
-/**
- * For a draw core owns and runs synchronously (an item's tags), which cannot
- * wait for the table: draws what is held now, and when the table lands calls
- * `redraw` once. Asked again under the same `key` before it lands, it is the
- * same wait. A load that never lands leaves the one listener per key.
- * @param {string} key  what is waiting, for example an actor's uuid
- * @param {() => void} redraw
- */
-export function redrawWhenConditionsLand(key, redraw) {
-  if (!conditionsPending() || awaitingLanding.has(key)) return;
-  const off = onTablesChanged((docId) => {
-    if (docId !== CONDITIONS_DOC) return;
-    off();
-    awaitingLanding.delete(key);
-    redraw();
-  });
-  awaitingLanding.set(key, off);
-}
-
-/** True once any condition's figures are registered. */
-export const conditionsReady = () => Object.keys(conditionValues()).length > 0;
 
 /**
  * A subject as the readers below take it.
@@ -609,6 +561,7 @@ export const conditionsReady = () => Object.keys(conditionValues()).length > 0;
  * @property {string[]} [acWaived]  condition ids whose Armor Class figure the creature does not suffer (`AC_WAIVER_TARGET`)
  * @property {string[]} [implied]  condition ids carried only by effects that also carry a status implying them
  * @property {boolean|null} [shield]  `shieldOf` for the creature; absent reads as unknown
+ * @property {Record<string, Record<string, number>>} [values]  the condition rows the creature's enabled effects store, `{<condition>: {<slot>: figure}}` (`figureValuesOf`); what every reader's math takes its figures from
  */
 
 /** Flag key under `flags["acks-extras"]` on an effect: how many causes it stands for. */
@@ -746,7 +699,7 @@ export function giverOf(effect, actor) {
  * `actor.statuses` less `implied`: an effect for a status that implies others
  * carries them (`knownStatuses`), and a condition shut out takes what it
  * implied with it, which the carried copy would otherwise keep standing. Null
- * for no actor.
+ * for no actor. `values` is the rows its enabled effects store.
  *
  * @returns {ConditionSubject|null}
  */
@@ -778,7 +731,7 @@ export function subjectOf(actor) {
   }
   const implied = [...held].filter((status) => !ownRight.has(status));
   const statuses = new Set([...(actor.statuses ?? [])].filter((status) => !implied.includes(status)));
-  return { statuses, counts, sources, gifts, id: actor.uuid ?? null, acWaived: waivedBy(actor), implied, shield: shieldOf(actor) };
+  return { statuses, counts, sources, gifts, id: actor.uuid ?? null, acWaived: waivedBy(actor), implied, shield: shieldOf(actor), values: figureValuesOf(actor) };
 }
 
 const emptyMath = () => ({ total: 0, parts: [], pending: [], unpriced: [], waived: [] });
@@ -852,13 +805,12 @@ function shieldAt(subject, gift) {
  * @param {string} [p.kind]  the attack kind, for `scope`; a scoped row waits on one
  * @param {string} [p.save]  the saving throw, for `saves`; a row naming saves waits on one
  * @param {ConditionSubject} [p.opponent]  for `when: "source"`
- * @param {object} p.values  the registered rows
+ * @param {object} [p.values]  the rows the figures are read from; the subject's own stored rows when omitted
  * @param {object} p.out  `{parts, pending, unpriced}` appended to
  * @param {number} [p.sign]  -1 turns a figure on a creature's AC into one on its attacker's roll
  */
 function collect({ set, subject, on, side, kind, save, opponent, values, out, sign = 1 }) {
-  // The registered rows are read only when a row needs a figure, so a creature with no priced condition starts no load.
-  let rows = values;
+  const rows = values ?? subject?.values ?? {};
   const waived = on === "ac" && side === "own" ? acWaivedSet(subject) : null;
   for (const key of set) {
     // A state another gave is superseded by what its giver does, not its bearer.
@@ -872,7 +824,6 @@ function collect({ set, subject, on, side, kind, save, opponent, values, out, si
       if (mod.unless && superseding.has(mod.unless)) continue;
       const shield = mod.when === "shield" ? shieldAt(subject, gift) : undefined;
       if (shield === false) continue;
-      rows ??= conditionValues();
       const figure = numOrNull(rows?.[key]?.[mod.slot]);
       if (figure == null) {
         out.unpriced.push(key);
@@ -968,7 +919,7 @@ export function attackBars(statuses, { offered = ATTACK_KINDS, requested = null 
  * @param {"melee"|"missile"|"thrown"} p.kind
  * @param {number|null} [p.attackerSize]  ordinal; with `targetSize`, decides `autoHit`
  * @param {number|null} [p.targetSize]
- * @param {object} [p.values]  the registered rows; the registry's when omitted
+ * @param {object} [p.values]  the rows both sides' figures are read from; each creature's own stored rows when omitted
  * @returns {{terms: Array<{condition: string, value: number, side: "own"|"target"}>,
  *   damage: Array<{condition: string, value: number}>, damageFactor: number,
  *   damageFactorBy: string[], forbidden: string[], shielded: string[],
@@ -981,17 +932,23 @@ export function attackBars(statuses, { offered = ATTACK_KINDS, requested = null 
 export function attackMath({ attacker, target = null, kind = "melee", attackerSize = null, targetSize = null, values }) {
   const own = conditionSet(attacker?.statuses);
   const theirs = new Set(target ? conditionSet(target.statuses) : []);
+  // A state the attacker's own condition puts on the target has no effect on the target to store it, so the attacker's stored row for it stands for the target's side; the target's own row for the same state wins.
+  const exposed = {};
   if (target) {
     for (const key of own) {
-      if (CONDITIONS[key].exposes && reaches(key, attacker, target)) theirs.add(CONDITIONS[key].exposes);
+      const state = CONDITIONS[key].exposes;
+      if (!state || !reaches(key, attacker, target)) continue;
+      theirs.add(state);
+      if (attacker?.values?.[state]) exposed[state] = attacker.values[state];
     }
   }
+  const theirValues = values ?? (Object.keys(exposed).length ? { ...exposed, ...(target?.values ?? {}) } : target?.values);
 
   const out = { parts: [], pending: [], unpriced: [] };
   collect({ set: own, subject: attacker, on: "attack", side: "own", kind, opponent: target, values, out });
   if (target) {
-    collect({ set: theirs, subject: target, on: "attack", side: "against", kind, opponent: attacker, values, out });
-    collect({ set: theirs, subject: target, on: "ac", side: "own", kind, values, out, sign: -1 });
+    collect({ set: theirs, subject: target, on: "attack", side: "against", kind, opponent: attacker, values: theirValues, out });
+    collect({ set: theirs, subject: target, on: "ac", side: "own", kind, values: theirValues, out, sign: -1 });
   }
 
   const dmg = { parts: [], pending: [], unpriced: [] };
@@ -1027,7 +984,7 @@ export function attackMath({ attacker, target = null, kind = "melee", attackerSi
  *
  * @param {"save"|"throw"|"morale"|"surprise"} on
  * @param {ConditionSubject} subject
- * @param {object} [values]
+ * @param {object} [values]  the rows the figures are read from; the subject's own stored rows when omitted
  * @param {{save?: string}} [options]  `save`: which of `SAVE_KINDS` is rolled
  * @returns {{total: number, parts: Array<{condition: string, value: number}>,
  *   pending: Array<{condition: string, value: number, when: string}>,
@@ -1062,7 +1019,7 @@ export function rollMath(on, subject, values, { save } = {}) {
  * condition's other rows and what it forbids.
  *
  * @param {ConditionSubject} subject
- * @param {object} [values]
+ * @param {object} [values]  the rows the figures are read from; the subject's own stored rows when omitted
  * @param {{kind?: "melee"|"missile"|"thrown"}} [options]
  * @returns {{total: number, parts: Array<{condition: string, value: number}>, unpriced: string[],
  *   waived: Array<{condition: string, value: number}>}}

@@ -91,8 +91,6 @@ const { PARTY_CHECKS, citedSource, resolveCheck, rollPartyCheck } = await import
 const { rollsOf, throwOutcome, throwText, defaultKeyOf, keyOf } = await import("../scripts/abilities/ability-rolls.mjs");
 const { adventuringThrow } = await import("../scripts/abilities/adventuring-throw.mjs");
 const { rollInventory, rollById } = await import("../scripts/character-sheet/rolls.mjs");
-const { registerTable, unregisterTable, PRIORITY } = await import("../scripts/lib/tables.mjs");
-const { CONDITIONS_DOC, CONDITIONS_TABLE } = await import("../scripts/lib/conditions.mjs");
 
 /* --- fixtures ---------------------------------------------------------------- */
 /** A level ladder: `[atLevel, value]` pairs. */
@@ -265,25 +263,20 @@ await ok("a throw naming a ladder nothing registers shows no figure and is passe
 });
 
 await ok("a condition moves the party's target once and is named once; the Adventuring row stays the figure before conditions", async () => {
-  registerTable({ id: CONDITIONS_DOC, source: "invented", tables: { [CONDITIONS_TABLE]: { queasy: { all: -4 } } } }, { priority: PRIORITY.WORLD, source: "test" });
-  try {
-    const search = SEARCH();
-    const a = member("Juno", [search]);
-    a.statuses = new Set(["queasy"]);
-    a.appliedEffects = [{ statuses: ["queasy"], flags: {} }];
-    const hasty = resolveCheck(a, PARTY_CHECKS.searchHasty);
-    const sheet = sheetOf(a, search, "hasty");
-    assert.equal(hasty.target, sheet.before + 4, "the throw's own, moved by exactly the condition");
-    assert.deepEqual(hasty.parts.filter((p) => p.value === -4).length, 1, "named once");
-    assert.equal(int(rowOf(a, `abl:${search.id}:hasty`).value), hasty.target, "the Rolls tab folds the condition in like the card");
-    assert.equal(sheet.figure, hasty.target, "and so does the skill sheet");
-    const methodical = resolveCheck(a, PARTY_CHECKS.searchMethodical);
-    const before = sheetOf(a, search, "methodical").before;
-    assert.equal(int(rowOf(a, "adv:searching").value), before, "the Adventuring row is the figure before conditions");
-    assert.equal(methodical.target, before + 4, "and the card is that figure moved once");
-  } finally {
-    unregisterTable(CONDITIONS_DOC, "test");
-  }
+  const search = SEARCH();
+  const a = member("Juno", [search]);
+  a.statuses = new Set(["queasy"]);
+  a.appliedEffects = [{ statuses: ["queasy"], flags: {}, system: { changes: [{ key: "flags.acks-extras.conditionFigure.queasy.all", type: "custom", value: "-4" }] } }];
+  const hasty = resolveCheck(a, PARTY_CHECKS.searchHasty);
+  const sheet = sheetOf(a, search, "hasty");
+  assert.equal(hasty.target, sheet.before + 4, "the throw's own, moved by exactly the condition");
+  assert.deepEqual(hasty.parts.filter((p) => p.value === -4).length, 1, "named once");
+  assert.equal(int(rowOf(a, `abl:${search.id}:hasty`).value), hasty.target, "the Rolls tab folds the condition in like the card");
+  assert.equal(sheet.figure, hasty.target, "and so does the skill sheet");
+  const methodical = resolveCheck(a, PARTY_CHECKS.searchMethodical);
+  const before = sheetOf(a, search, "methodical").before;
+  assert.equal(int(rowOf(a, "adv:searching").value), before, "the Adventuring row is the figure before conditions");
+  assert.equal(methodical.target, before + 4, "and the card is that figure moved once");
 });
 
 await ok("rolling the party's check posts one card whispered to the Judges, a row per member who can attempt it, each target with a tooltip", async () => {

@@ -75,6 +75,7 @@ import { SEAL_ROW_TYPE } from "./cast-seal.mjs";
 import { askSpellDie } from "./spell-die-prompt.mjs";
 import { displayDuration, castMagicKind } from "./spell-logic.mjs";
 import { castFailThrow } from "./cast-fail.mjs";
+import { figureValuesOf } from "../lib/condition-figure-keys.mjs";
 import { byCookbookId, byCookbookIdAsync, cookbookId, libraryTwinReady } from "../lib/library.mjs";
 import { sourceReadable } from "../lib/summons-logic.mjs";
 import { addSpellUseClaimant, removeSpellUseClaimant } from "../lib/patches/spell-use.mjs";
@@ -1154,7 +1155,7 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
   }
   const rolls = [];
   // A condition's failure throw (`cast-fail.mjs`) is made after the spend, which stands. A failed spell resolves nothing else: its card carries the throw and the run ends here.
-  const failThrow = await castFailThrow({ statuses: world.statuses, kind: castMagicKind({ tradition: world.tradition, extras, systemClass: spell.system?.class }), rollDie: deps.rollDie });
+  const failThrow = await castFailThrow({ statuses: world.statuses, kind: castMagicKind({ tradition: world.tradition, extras, systemClass: spell.system?.class }), rollDie: deps.rollDie, values: figureValuesOf(world.actor) });
   if (failThrow) {
     card.castFail = failThrow.record;
     if (failThrow.roll) rolls.push(failThrow.roll);

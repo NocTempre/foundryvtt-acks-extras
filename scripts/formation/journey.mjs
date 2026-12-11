@@ -20,7 +20,6 @@
 import { SECONDS_PER_HOUR, turnSeconds } from "../lib/time-unit.mjs";
 import { isActiveGMSeat } from "../lib/util.mjs";
 import { getFormation, getPartyScene, partySpeed, patchFormation, readFormations } from "./formation-model.mjs";
-import { ensureConditionTables } from "../lib/conditions.mjs";
 import {
   claimNavigationDay, journeyDayKey, mapReadingAt, navigationOwed, sameReading, seatJourneyHex, storedTravelOf, tokenCentre,
   travelOf, traceStep, trueTravelOf,
@@ -328,8 +327,6 @@ function steppedTravel(t, { trace = null, reading = null } = {}) {
  *   `entry` zone
  */
 export async function spendJourneyMiles(formationId, miles, { scene = null, trace = null, reading = null, hex = null, anchor = null, crossings = null } = {}) {
-  // The party's pace reads the blinded share, so the conditions table is loaded first.
-  await ensureConditionTables();
   const formation = getFormation(formationId);
   if (!formation) return null;
   const before = Array.isArray(formation.clock?.zoneIds) ? formation.clock.zoneIds : [];

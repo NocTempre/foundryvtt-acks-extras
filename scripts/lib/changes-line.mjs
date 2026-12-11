@@ -6,6 +6,7 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 import { CHANGE, changeType } from "./effect-scan.mjs";
+import { isStoredFigure } from "./condition-figure-keys.mjs";
 
 /**
  * A change's value marked with what its type does: `+1`, `−1`, `×2`, `=10`,
@@ -35,9 +36,13 @@ function changeGlyph(change) {
   }
 }
 
-/** A one-line reading of an effect's first four changes: `ac.mod +1 · save.mod −1 · …`; empty for an effect with none. */
+/**
+ * A one-line reading of an effect's first four changes: `ac.mod +1 · save.mod −1 · …`; empty for an effect with none.
+ * A condition's stored figures (`condition-figure-keys.mjs`) apply nothing and are not listed, so they neither crowd the line nor read as if they applied.
+ */
 export function changesLine(effect) {
   return (effect.changes ?? [])
+    .filter((c) => !isStoredFigure(c))
     .slice(0, 4)
     .map((c) => `${String(c.key).replace(/^system\./, "").replace(/^flags\.acks-extras\./, "")} ${changeGlyph(c)}`)
     .join(" · ");

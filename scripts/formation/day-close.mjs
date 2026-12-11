@@ -8,7 +8,6 @@
 import { travelOf, storedTravelOf, endDay, setDayKind, dayBudget, dayIsSpent } from "./travel.mjs";
 import { travelReadout } from "./formation-view.mjs";
 import { getFormation, partySpeed, patchFormation } from "./formation-model.mjs";
-import { ensureConditionTables } from "../lib/conditions.mjs";
 import { rollDayEncounters } from "./encounter-card.mjs";
 import { runRestNight } from "./rest.mjs";
 import { campRefusal, campStands, makeCamp } from "./camp.mjs";
@@ -73,11 +72,8 @@ function markOffered(formationId) {
  *   "answered" when the day moved while the dialog was open.
  */
 export async function offerDayEnd(formationId) {
-  // The party's pace reads the blinded share; the table is loaded before the offer is read, so the check below and the mark are not apart.
-  if (!game.user?.isGM) return null;
-  await ensureConditionTables();
   const formation = getFormation(formationId);
-  if (!formation) return null;
+  if (!formation || !game.user?.isGM) return null;
   const t = travelOf(formation);
   if (t.mode !== "journey" || t.day.offered) return null;
 

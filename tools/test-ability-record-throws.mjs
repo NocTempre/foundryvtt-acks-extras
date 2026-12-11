@@ -61,8 +61,6 @@ globalThis.Roll = class {
 };
 globalThis.ChatMessage = { getSpeaker: () => ({}), create: async (data, options) => { posted.push({ data, options }); } };
 
-const { registerTable, unregisterTable, PRIORITY } = await import("../scripts/lib/tables.mjs");
-const { CONDITIONS_DOC, CONDITIONS_TABLE } = await import("../scripts/lib/conditions.mjs");
 const rolls = await import("../scripts/abilities/ability-rolls.mjs");
 const { throwOutcome, throwText, throwModifiers, evaluateThrow, grantedThrows, rollGrantedThrow, throwProvenance, autoText } = rolls;
 
@@ -154,16 +152,11 @@ await ok("a set part is the target, even where it is worse than the character's 
   assert.deepEqual(out.record.added, [], "a bonus does not stack on a set");
   assert.deepEqual(out.record.dropped.map((p) => [p.label, p.value, p.yieldsTo]), [["Set Edge", 2, "Set Edge (XX p.1)"]], "it is told as yielding to the set");
   assert.deepEqual(out.parts, [], "the parts reproduce the figure: the set alone");
-  registerTable({ id: CONDITIONS_DOC, source: "invented", tables: { [CONDITIONS_TABLE]: { queasy: { all: -4 } } } }, { priority: PRIORITY.WORLD, source: "test" });
-  try {
-    worse.statuses = new Set(["queasy"]);
-    worse.appliedEffects = [...worse.effects, { statuses: ["queasy"], flags: {} }];
-    const sick = throwOutcome(roll, worse, skill);
-    assert.equal(sick.target, 20, "the condition costs 4 on the set figure, as on any");
-    assert.deepEqual(sick.parts.map((p) => [p.kind, p.value]), [["conditions", -4]]);
-  } finally {
-    unregisterTable(CONDITIONS_DOC, "test");
-  }
+  worse.statuses = new Set(["queasy"]);
+  worse.appliedEffects = [...worse.effects, { statuses: ["queasy"], flags: {}, system: { changes: [{ key: "flags.acks-extras.conditionFigure.queasy.all", type: "custom", value: "-4" }] } }];
+  const sick = throwOutcome(roll, worse, skill);
+  assert.equal(sick.target, 20, "the condition costs 4 on the set figure, as on any");
+  assert.deepEqual(sick.parts.map((p) => [p.kind, p.value]), [["conditions", -4]]);
 });
 
 await ok("two sets leave the better target for the throw's type: the lower to roll over, the higher to roll under", async () => {

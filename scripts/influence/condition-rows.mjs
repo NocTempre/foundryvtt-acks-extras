@@ -22,7 +22,7 @@ import { rollMath } from "../lib/conditions.mjs";
  *
  * @param {"save"|"throw"|"morale"|"surprise"} on  the roll, as the conditions model names it
  * @param {import("../lib/conditions.mjs").ConditionSubject|null} subject
- * @param {object} [values]  the registered rows; the registry's when omitted
+ * @param {object} [values]  the rows to read; the subject's stored rows when omitted
  * @returns {Array<{kind: "applied"|"pending"|"unpriced"|"exempt", condition: string, value?: number, when?: string}>}
  */
 export function conditionEntries(on, subject, values) {

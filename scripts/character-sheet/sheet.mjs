@@ -111,7 +111,6 @@ import { mountOf, ride, dismount } from "../lib/mount.mjs";
 import { ITEM_TYPE, ACTOR_TYPE } from "../lib/vocab.mjs";
 import { reachStripFor, pressStripSave } from "../lib/item-run-strip.mjs";
 import { ensureEquipmentTables } from "../equipment/tables.mjs";
-import { ensureConditionsFor } from "../lib/conditions.mjs";
 import { bindItemRunRows, openItemRunCard, pressItemRun } from "../lib/item-run-row-view.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -401,7 +400,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
   /** @override */
   async _prepareContext(options) {
     // The wounds tab and the homeland tags read these tables; the first frame is built from what they hold.
-    await Promise.all([ensureWoundTables(), ensureHomelandTables(), ensureEquipmentTables(), ensureConditionsFor(this.actor)]);
+    await Promise.all([ensureWoundTables(), ensureHomelandTables(), ensureEquipmentTables()]);
     const context = await super._prepareContext(options);
     const actor = this.actor;
     const editable = this.isEditable;

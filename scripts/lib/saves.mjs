@@ -19,7 +19,7 @@
  * place decides who is asked to write it.
  */
 import { LANG_PREFIX } from "./constants.mjs";
-import { conditionNameKey, ensureConditionsFor, rollMath, subjectOf } from "./conditions.mjs";
+import { conditionNameKey, rollMath, subjectOf } from "./conditions.mjs";
 import { saveKindOf } from "./actor-compat.mjs";
 import { actorDefenses, defenseFigures, defenseSaveParts } from "./defenses.mjs";
 import { CONDITION_STEP_KEYS, conditionSteps, ownSaveParts, saveModParts, stepLabel, sumSteps } from "./roll-mods.mjs";
@@ -212,7 +212,6 @@ export function saveSucceeds({ natural = null, total, target } = {}) {
  * @returns {Promise<{roll: object|null, natural: number|null, total: number|null, success: boolean|null} & ReturnType<typeof saveSpec>>}
  */
 export async function saveThrow(actor, save, { roll = null, ...options } = {}) {
-  await ensureConditionsFor(actor);
   const spec = saveSpec(actor, save, options);
   if (spec.auto) return { ...spec, roll: null, natural: null, total: null, success: true };
   if (spec.target === null) return { ...spec, roll: null, natural: null, total: null, success: null };

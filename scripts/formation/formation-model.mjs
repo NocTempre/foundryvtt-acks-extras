@@ -27,7 +27,7 @@ import { bodyDown, tokenHasStatus, tokenHitPoints } from "../lib/hp-logic.mjs";
 import { canSeeInDark } from "../lib/senses.mjs";
 import { LIGHT_STATE, actorFlagLights, lightLevelOf, magicLights, sceneIsDark, writeActorLights } from "../lib/light.mjs";
 import { isNightNow } from "../lib/world-time.mjs";
-import { speedMath } from "../lib/conditions.mjs";
+import { conditionValues, speedMath } from "../lib/conditions.mjs";
 import { carriesItem, findCarried } from "../lib/item-model.mjs";
 import { capacityStone, explorationSpeedBearing, movementBearing } from "../lib/capacity.mjs";
 import { ownSpeeds } from "../lib/movement-scales.mjs";
@@ -960,7 +960,7 @@ function memberCombat(member, actor, load) {
  * holds it (RR App. B, Blinded); null while the table has no figure for it.
  */
 export function blindedSpeedShare() {
-  const { factor } = speedMath({ statuses: ["blinded"] });
+  const { factor } = speedMath({ statuses: ["blinded"] }, conditionValues());
   return factor < 1 ? factor : null;
 }
 

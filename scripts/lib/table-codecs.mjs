@@ -25,6 +25,7 @@
 import { MODULE_ID } from "./constants.mjs";
 import { htmlText } from "./secrets.mjs";
 import { sourceStamp } from "./source-stamp.mjs";
+import { rulesPack } from "./library.mjs";
 import { blockSum, decides, heldEdit } from "../importer/held-edits.mjs";
 
 /** The types a table column may hold. */
@@ -327,6 +328,18 @@ export const tableStampId = (docId, tableId, subKey = null) => `table.${docId}.$
  * @returns {string}
  */
 export const tableDocId = (stampId) => `${blockSum(`a|${stampId}`)}${blockSum(`b|${stampId}`)}`;
+
+/**
+ * Whether the rules compendium holds one table, by its stamped id in the pack's
+ * startup index: the test the table source's `present` makes. A table an older
+ * import left in the `importedTables` setting does not count, so a writer of a
+ * figure derived from the table asks this beside `held` before it writes or
+ * strips.
+ * @param {string} docId
+ * @param {string} tableId
+ * @returns {boolean}
+ */
+export const packHoldsTable = (docId, tableId) => !!rulesPack()?.index?.has(tableDocId(tableStampId(docId, tableId)));
 
 /** The stamped id of a table document or its data, when it is a codec table's, else null. */
 export const stampedTableId = (table) => {

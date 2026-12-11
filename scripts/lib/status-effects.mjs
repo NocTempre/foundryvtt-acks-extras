@@ -18,13 +18,14 @@
  * the one effect that carries them all and reads them off `actor.statuses`; one
  * that brings a condition carrying changes also has its own changes followed by
  * the brought condition's. A wrap of Foundry's `shouldApplyChange`
- * (`countsOnce`) keeps one condition's change from applying twice. A slowing
- * condition's speed figure is stored on its effect (`condition-speed.mjs`), since
- * movement is prepared and prepares no table read; every other figure is stored
- * on no effect. Each roll reads the roller's statuses — and the target's, for an
- * attack — at the moment it is made, so a condition applies its math whoever
- * created the effect that carries it, and a figure imported later reaches
- * conditions already in place (a speed figure on the next toggle or table write).
+ * (`countsOnce`) keeps one condition's change from applying twice. Every other
+ * figure of a condition's row is stored on the condition's own effect as a
+ * `custom` change that applies nothing (`condition-figures.mjs`), and each roll
+ * reads the roller's statuses and those stored figures, and the target's for an
+ * attack, at the moment it is made: no roll reads a table. A condition applies
+ * its math whoever created the effect that carries it; a figure imported later
+ * reaches conditions already in place on the next toggle or write of the table
+ * (`condition-figure-effects.mjs`).
  *
  * Rolls the system makes from stored fields (saving throws, adventuring
  * throws, morale, the surprise roll, core's own attack) take the figure as a
@@ -46,11 +47,10 @@ import { CONDITION_STEP_KEYS, acStepsCounted, conditionSteps, countsOnce, kinded
 import { ACTOR_TYPE } from "./vocab.mjs";
 import { settleDirection } from "./attack-side.mjs";
 import { impliedStatuses } from "./held-condition.mjs";
-import { speedValuesOf } from "./condition-speed.mjs";
-import { ensureSpeedFor, installConditionSpeed } from "./condition-speed-effects.mjs";
+import { ensureFiguresFor, installConditionFigures } from "./condition-figure-effects.mjs";
 import {
   ATTACK_KINDS, CONDITIONS, CONDITIONS_DOC, CONDITIONS_TABLE, STACKS_FLAG,
-  conditionNameKey, systemEntryOf, afterConditionsLoad, ensureConditionTables, ensureConditionsFor,
+  conditionNameKey, systemEntryOf,
   attackBars, attackMath, conditionSet, forbiddenBy, ownStatuses, rollMath, speedMath, subjectOf, endingAt, endingAtTurn, giverOf, lostTo,
 } from "./conditions.mjs";
 import { isArranged, normalizePalette, resolvePalette } from "./status-palette.mjs";
@@ -546,11 +546,6 @@ function conditionsOf(ctx, attackType) {
 const conditionContributor = {
   // A spell's carrier is asked for its attack throw only; its damage is the spell's own.
   carriers: ["attack"],
-  // Both sides' figures are read once the attack is built, so each side's conditions are loaded first: the attacker's here, the target's in `prepare`.
-  ready: ({ actor }) => ensureConditionsFor(actor),
-  prepare: async (ctx) => {
-    await ensureConditionsFor(ctx.targetActor);
-  },
   refuses(ctx) {
     if (game.user?.isGM || isSpellCarrier(ctx.item)) return false;
     const statuses = subjectOf(ctx.actor)?.statuses;
@@ -702,21 +697,19 @@ function monsterSaveSteps(actor) {
  * figure and the records' figure are read here and nowhere else.
  */
 function onRollSave(wrapped, save, ...rest) {
-  return afterConditionsLoad(this, () => {
-    let math = null;
-    try {
-      math = ownRoll(this, "save", { save: saveKindOf(save) });
-    } catch (err) {
-      console.error(`${MODULE_ID} | conditions could not read a saving throw; it rolls without them`, err);
-    }
-    const cell = this.system?.saves?.[save];
-    const steps = monsterSaveSteps(this);
-    const shift = -((math?.total ?? 0) + recordSaveShift(this, save) + steps);
-    const target = numOrNull(cell?.value) == null ? null : Number(cell.value) + shift;
-    const rolled = withShift(this.system?.save, "mod", -steps, () => withShift(cell, "value", shift, () => wrapped(save, ...rest)));
-    if (target != null && lostTo(this.statuses, "save").length) void loseOnFailedSave(this, rolled, target);
-    return rolled;
-  });
+  let math = null;
+  try {
+    math = ownRoll(this, "save", { save: saveKindOf(save) });
+  } catch (err) {
+    console.error(`${MODULE_ID} | conditions could not read a saving throw; it rolls without them`, err);
+  }
+  const cell = this.system?.saves?.[save];
+  const steps = monsterSaveSteps(this);
+  const shift = -((math?.total ?? 0) + recordSaveShift(this, save) + steps);
+  const target = numOrNull(cell?.value) == null ? null : Number(cell.value) + shift;
+  const rolled = withShift(this.system?.save, "mod", -steps, () => withShift(cell, "value", shift, () => wrapped(save, ...rest)));
+  if (target != null && lostTo(this.statuses, "save").length) void loseOnFailedSave(this, rolled, target);
+  return rolled;
 }
 
 /**
@@ -736,24 +729,22 @@ function onRollSave(wrapped, save, ...rest) {
  * @param {number} [opts.target] the pre-condition figure to throw against
  */
 export function withAdventuringConditions(actor, advKey, run, { target } = {}) {
-  return afterConditionsLoad(actor, () => {
-    let math = null;
-    try {
-      math = ownRoll(actor, "throw");
-    } catch (err) {
-      console.error(`${MODULE_ID} | conditions could not read an adventuring throw; it rolls without them`, err);
-    }
-    const cell = actor?.system?.adventuring;
-    const shift = -(math?.total ?? 0);
-    if (numOrNull(target) == null || !cell) return withShift(cell, advKey, shift, run);
-    const was = cell[advKey];
-    cell[advKey] = Number(target) + shift;
-    try {
-      return run();
-    } finally {
-      cell[advKey] = was;
-    }
-  });
+  let math = null;
+  try {
+    math = ownRoll(actor, "throw");
+  } catch (err) {
+    console.error(`${MODULE_ID} | conditions could not read an adventuring throw; it rolls without them`, err);
+  }
+  const cell = actor?.system?.adventuring;
+  const shift = -(math?.total ?? 0);
+  if (numOrNull(target) == null || !cell) return withShift(cell, advKey, shift, run);
+  const was = cell[advKey];
+  cell[advKey] = Number(target) + shift;
+  try {
+    return run();
+  } finally {
+    cell[advKey] = was;
+  }
 }
 
 /**
@@ -766,15 +757,13 @@ export function withAdventuringConditions(actor, advKey, run, { target } = {}) {
  * @param {() => *} run  the system's roll
  */
 export function withMoraleConditions(actor, run) {
-  return afterConditionsLoad(actor, () => {
-    let math = null;
-    try {
-      math = ownRoll(actor, "morale");
-    } catch (err) {
-      console.error(`${MODULE_ID} | conditions could not read a morale roll; it rolls without them`, err);
-    }
-    return withShift(actor?.system?.details, "morale", (math?.total ?? 0) + recordMoraleShift(actor), run);
-  });
+  let math = null;
+  try {
+    math = ownRoll(actor, "morale");
+  } catch (err) {
+    console.error(`${MODULE_ID} | conditions could not read a morale roll; it rolls without them`, err);
+  }
+  return withShift(actor?.system?.details, "morale", (math?.total ?? 0) + recordMoraleShift(actor), run);
 }
 
 /**
@@ -796,16 +785,14 @@ function recordMoraleShift(actor) {
 
 /**
  * A character's speeds after core computes them from its load: every speed
- * keeps the share its conditions leave it. The share is read from the figures
- * the condition effects store (`condition-speed.mjs`), never from a table:
- * preparation reads no registry.
+ * keeps the share its conditions leave it.
  */
 function onCalculateMovement(wrapped, ...args) {
   const result = wrapped(...args);
   try {
     const subject = subjectOf(this);
     if (!subject?.statuses?.size) return result;
-    const { factor } = speedMath(subject, speedValuesOf(this));
+    const { factor } = speedMath(subject);
     if (factor >= 1) return result;
     const keep = (v) => Math.floor(Number(v) * factor * 10) / 10;
     const speeds = this.system.movementacks;
@@ -834,8 +821,6 @@ function onCalculateMovement(wrapped, ...args) {
 export async function withSurpriseConditions(pools, run) {
   const held = [];
   try {
-    // Every combatant's own conditions are read below, so the table is loaded first when any holds one.
-    if (Object.values(pools ?? {}).some((list) => (list ?? []).some((combatant) => combatant?.actor?.statuses?.size))) await ensureConditionTables();
     const against = surpriseAgainst(pools);
     for (const [pool, combatants] of Object.entries(pools ?? {})) {
       const imposed = against.imposedOn[sideOfPool(pool)] ?? [];
@@ -1342,8 +1327,8 @@ const wrapActorMethod = (name, wrapper, type) => wrapDocumentMethod("Actor", nam
  * An effect that holds another status beside it is left, as Foundry leaves it.
  */
 async function onToggleStatusEffect(wrapped, statusId, options = {}) {
-  // A slowing condition about to be made stores its speed figure from the table, which is loaded first.
-  if (options?.active !== false) await ensureSpeedFor([statusId]);
+  // A condition with a row of figures about to be made stores them from the table, which is loaded first.
+  if (options?.active !== false) await ensureFiguresFor([statusId]);
   const entry = CONFIG.statusEffects?.find?.((s) => s.id === statusId);
   if (!entry?._id || entry._id !== conditionEffectId(statusId)) return wrapped(statusId, options);
   const others = holdingOnly(this, statusId).filter((id) => id !== entry._id);
@@ -1433,7 +1418,7 @@ export function installConditionRolls() {
   wrapActorMethod("rollSave", onRollSave);
   wrapActorMethod("_calculateMovement", onCalculateMovement);
   wrapActorMethod("toggleStatusEffect", onToggleStatusEffect, "MIXED");
-  installConditionSpeed();
+  installConditionFigures();
   Hooks.on("renderTokenHUD", lightHeldTiles);
 
   // One client lifts, so two Judges at the table do not both delete an effect.
