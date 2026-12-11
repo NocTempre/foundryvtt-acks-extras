@@ -1036,3 +1036,22 @@ change it.
 and terrain walls, which keep core's colour, so the Judge reads the boundary
 from the normal walls around them. Medium and not high because doors are short
 runs between normal walls: in the AX2 kit, 7,582 of 7,695 walls are door 0.
+
+## 2026-12-10 — A token is sized from tables in hand and resized once after the load (T4e)
+
+The `monsters` document's `sizeFrontage`, `sizeSquare` and `sizeBands` tables are RollTables of the rules compendium (`lib/monster-size-codecs.mjs`), loaded on demand. Under the rule-tables plan, a figure is computed where its table is in hand and never from a pending one (`lib/tables.mjs` `held`).
+
+The owner's word 4, 2026-12-10: "Seems like compendium, should only need to recompute when there is a change (load on demand), a calculator that demands on load is not sequencing correctly. Honestly the calendar should work that way too..." The orchestrator reads it as: a derived figure is computed when its table is in hand and stored where its reader finds it. Example: a Player drags a Large monster onto an auto-scale scene on a seat that has not loaded the frontage table; the token is created one square wide, and the same seat loads the table and makes it two by two a moment later, with the stamp.
+
+**Ruled.**
+- *In hand.* `sizingInHand` (`monsters/sizes.mjs`): each of `sizeFrontage` and `sizeSquare` is held, or the compendium holds none (a table nothing produced reads as the blank it is; `sizeSquare` has no extraction and is normally absent). A table the compendium holds that the registry has not loaded, a failed load included, is not in hand.
+- *Creation.* `preCreateToken` sizes the token as before where the tables are in hand. Where not, it creates at the size the token arrives with, marks the creation in the operation's options, and the creating client's `createToken` awaits `ensureSizeTables` and resizes once, writing the stamp (`stampOf`), through the same `keepsCreatedSize` judgement. Nothing is resized after a failed load, a deleted token, a hand-resized one or a scene whose auto-scale was switched off meanwhile.
+- *The other writers* (`rescaleSceneTokens`, `resetSelectedFootprints`) await the load and write only where the tables are in hand. The assistant's panel awaits it in `_prepareContext` outside a mile-a-cell scene; the monster import warms the frontage with its other reads (`warmCasterReads`); the character sheet's vitals band awaits `sizeBands`.
+- *The scale mark* judges from what is held and starts no load at page load: the first hover over a token asks for the tables and the marks draw when they land.
+- *A Judge's Ruledata Browser override of a moved table is not carried.* Edit the table in the compendium's own sheet.
+
+**Rejected.** A per-actor footprint snapshot: it depends on the scene's feet per cell, which differs per scene. Cancelling the create and issuing it again after the load: core's drop path awaits the created token, which is inferred and not walked.
+
+**Cost.** A token placed with the tables unloaded is one frame at the size it arrived with, and its size is written twice (creation, then the fit). The sync API `battlemap.sizeForToken` and `footprintFeet` read what is held and answer as blank on a seat that has not loaded the tables. The scale marks of a cold seat appear after its first hover or the assistant's opening.
+
+*Strongest counter (medium):* a stored per-token size would need no load at creation. Medium because the size is a function of the scene's grid as well as the actor's category, so a stored copy is stale on every scene it was not made for.

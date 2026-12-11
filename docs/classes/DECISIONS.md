@@ -333,3 +333,21 @@ The owner, 2026-12-10: "Add these to this release, start the work in a new sessi
 **Rejected.** Buttons on Foundry's machinery, as the domain, party, character and equipment sheets draw them: they reach the keyboard with no helper, at the price of a look apart from the ability and spell sheets' bar, which the board chose to match. Redrawing on every press, as before: it rebuilds all eight panes to show one. Foundry's single unwrapped row: past the window's width the last tabs run off its edge.
 
 **Cost.** The strip looks like the module's other item sheets rather than a row of buttons. Its keyboard reach is the module's helper, not Foundry's markup, and the other windows on Foundry's bar (the ability, spell, location, faction and vehicle sheets and the import manager) have none until they call it.
+
+## 2026-12-10 — The 0th-level threshold is stored on the character and written from a table in hand (T4e)
+
+The `experience` document's six engine tables (`keyAttributeXp`, `reserveRate`, `funeralRate`, `bankFee`, `zeroLevelXp`, `implicitSlots`) are RollTables of the rules compendium (`lib/experience-codecs.mjs`), loaded on demand. The threshold to leave 0th level is core's `system.details.xp.next`, written by `guardLevelWrite` on an experience write.
+
+The owner's word 4, 2026-12-10: "Seems like compendium, should only need to recompute when there is a change (load on demand), a calculator that demands on load is not sequencing correctly. Honestly the calendar should work that way too..." The orchestrator reads it as: derived figures are computed when their table changes and stored where their reader finds them. Example: a Judge changes the printed per-proficiency figure in the table's sheet; that Judge's seat rewrites `xp.next` on every 0th-level character whose figure differs, and a second pass writes none.
+
+**Ruled.**
+- *Stored only from a table in hand.* `zeroLevelInHand` (`zero-level.mjs`): the table is held, or the compendium holds none. With the table pending, `guardLevelWrite` stores nothing (as an absent table already stored nothing).
+- *The writing client stores it after the load.* `onActorUpdate` (async) awaits `ensureZeroLevelTables` and `settleZeroThreshold` before deciding the ready notice, so the threshold of a first experience write on a cold seat is stored and the notice fires from the loaded table.
+- *A write of `zeroLevelXp` runs a pass* on the writing Judge's seat (`reconcileZeroThresholds`, from `onTablesWritten`, `userId === game.userId`): only the tracked 0th-level characters whose stored figure differs are written, and nothing where the compendium holds the table and the load did not bring it.
+- *Readers.* The class tab (`character-sheet/sheet.mjs` `_prepareContext`), the legacy window and its presses, the settle dialog, and the experience award (`xpBonusForAsync`) await their tables before they read; the control the core sheet draws on render asks for the table and draws again once, where a 0th-level character's table is pending. The sync readers (`zeroLevelXp`, `readyForFirst`, `xpBonusFor`, `legacyRates`, the classes API) read what is held.
+- *No stored read of `xp.next` stands in for a pending table.* Core's schema starts the field at 2000, so a stored value cannot be told from one never written, and `readyForFirst` would fire falsely.
+- *A Judge's Ruledata Browser override of a moved table is not carried.* Edit the table in the compendium's own sheet.
+
+**Rejected.** Reading the stored `xp.next` where the table is pending: the default above. A `ready` sweep of every 0th-level character: a load at page load.
+
+**Cost.** The stored figure is as old as the last experience write or table write: a 0th-level character that gains or loses a proficiency keeps the figure written before (the sheet and the ready check read the live count where the table is held, as before). Removing all imports leaves the stored figures standing. A seat that has not loaded the table reads no threshold until the load lands, and the sync API answers blank there.
