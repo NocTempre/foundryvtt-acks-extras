@@ -16,7 +16,7 @@
 import { MODULE_ID } from "./constants.mjs";
 import * as services from "../lib/services.mjs";
 import { getLayer, isMissingRow, PRIORITY } from "../lib/tables.mjs";
-import { CALENDAR_DOC, CALENDAR_TABLE } from "../lib/world-calendar.mjs";
+import { CALENDAR_DOC, CALENDAR_TABLE, refreshImportedCalendar } from "../lib/world-calendar.mjs";
 import { slugLabel } from "./table-extract.mjs";
 import { assembledDoc } from "./produces.mjs";
 
@@ -104,7 +104,11 @@ export function assembleCalendarTables(raw = {}) {
   return { [CALENDAR_TABLE]: { months, weekdays, firstWeekday, daysPerYear, seasons } };
 }
 
-/** Assemble and register, or report nothing assembled. */
+/**
+ * Assemble and register, or report nothing assembled. The world's cached
+ * projection of the table (`lib/world-calendar.mjs`) is rebuilt after the write,
+ * since a re-import that changes nothing raises no write signal.
+ */
 export async function applyCalendarImport() {
   const svc = services.get("ruledata-import");
   const doc = getLayer(CALENDAR_DOC_ID, PRIORITY.WORLD);
@@ -115,5 +119,6 @@ export async function applyCalendarImport() {
     assembledDoc(doc, engine, PRODUCES[CALENDAR_DOC_ID]),
     { priority: PRIORITY.WORLD, source: MODULE_ID },
   );
+  await refreshImportedCalendar();
   return { assembled: Object.keys(engine) };
 }

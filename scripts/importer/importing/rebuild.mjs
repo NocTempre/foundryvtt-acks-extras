@@ -33,6 +33,7 @@ import * as services from "../../lib/services.mjs";
 import { ADVENTURE_TYPE, bookAdventureCookbookId, adventureDropRows } from "../adventure-binding.mjs";
 import { escape as esc, unset } from "../../lib/util.mjs";
 import { isWorldCopy, rulesPack } from "../../lib/library.mjs";
+import { refreshImportedCalendar } from "../../lib/world-calendar.mjs";
 import {
   FOLDER_NAME, lineOf, bookOfCookbookId, data, ctx, cookbookEntry, bookOf, bookLabel, api, claimedId, readableHere,
   bookVerified, verifyBooks, verifyClaims, verifiedBook,
@@ -2139,8 +2140,12 @@ export async function cookbookRemoveImports() {
   for (const p of gone) {
     await p.deleteCompendium().catch((err) => console.warn(`${MODULE_ID} | remove pack ${p.collection}`, err));
   }
-  // What this seat decoded from the rules compendium goes with it.
-  if (rules) ruledata?.reload?.();
+  // What this seat decoded from the rules compendium goes with it, and the
+  // world calendar cached from its table (a deleted pack raises no signal).
+  if (rules) {
+    ruledata?.reload?.();
+    await refreshImportedCalendar().catch((err) => console.warn(`${MODULE_ID} | the imported calendar was not cleared`, err));
+  }
   if (materialized) {
     await ruledata.removeMaterializedDocs().catch((err) => console.warn(`${MODULE_ID} | remove materialized rules tables`, err));
   }
