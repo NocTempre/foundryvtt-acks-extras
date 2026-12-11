@@ -4767,3 +4767,17 @@ The owner: "I said the ratchet is to do 'just-in-time' migration and to stop try
 
 **Cost.** The wizard changes from a class read by the binder's words to one read by spans, so its tongues, cleave rule and gains now come from what its spans state (nothing), which the capture shows equal. L2 to L4 remain: ax2, pc, hfh, then bta and rr, with the same transform shape.
 
+## 2026-12-11 — A monster template reads through the entry press, and an entry's picture is pressed as a picture-file record (M303)
+
+The owner: "I said the ratchet is to do 'just-in-time' migration and to stop trying to work around it". Earlier: "The point of the ratchet is when encountered, that's when to do the work... why always starting with a waiver request?" Example: 341744828 kept `importTemplate`'s tokens by importing the stat-block composers under the deleted binders' names. Deleting that alias changes the symbol, so the same change carries M303's whole migration: no `executeEntry`, no session handle, and the row leaves. The rulings below are the ratchet-dodges phase's, not the owner's.
+
+**Ruled.**
+- **A template's entry comes through the press.** `importTemplate` asks `entry-import.mjs` `listed` and `pressedNode` with a spec whose transform is `transforms/template-records.mjs` (`BOOKS`: mm, the one book whose cookbook prints the kind). It keeps its own body, as `importClasses` does. The fold puts the entry's `id` back on the node, because the stat-cell read looks its cookbook entry up by it. Without the id, the three templates that state cells lose every stated cell, silently.
+- **An entry's picture is a record.** `entry-press.mjs` `pressEntryPicture` hands the book to the seat's uploader (`module.mjs` `uploadPageArt`) and returns `{source, entry, field, value, in}`, where `value` is the stored file's path. Both template pictures, the portrait and each option's, take it. The uploader's read was M313's before this change and stays on M313, counted as before; what leaves `importTemplate` is the session handle it held.
+- **The composers are called by their own names.** The alias import and its comment are deleted.
+- **Repair stays on the rewrite scope.** A held template is written over by `createDoc` under `withRewrite`, as before; a merged repair's second pass is now answered from the press's hold.
+- **The read census.** Offline, over the reference book, the pressed node equals the executed one for all four template entries, and so do the base scalars, the base extras, the biography and every axis option built from it (4 of 4).
+
+**Rejected.** The press making its own cut, a copy of the uploader (a second writer of the same file names). M313's whole migration in this change (its uploader serves every book, and its four other consumers are listed rows of their own; moving it into an adapter with them unchanged is the refused routing). Leaving the pictures on the session handle (M303 would stand, a shrink sized to the gate). Strongest counter to the ruling, medium: the press still hands the book to a listed non-adapter, so the pixel cut runs outside an adapter, called from one. It stays listed and counted, so nothing is hidden.
+
+**Cost.** M313's cut stays in `module.mjs` until its picture press is built. `importArt`'s debug line naming the reused or imported file is not written for a template portrait. A book not open on the seat now warns that the page did not match, where it threw.
