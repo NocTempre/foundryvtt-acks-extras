@@ -47,7 +47,10 @@ const MERCHANDISE_SPEC = Object.freeze({
  * Import the printed merchandise, one item per good, then append the demand
  * layers onto them. The dedup claim is per good (`<entry id>.<key>`), since one
  * entry covers the whole table. A good the world already holds is passed over,
- * or with `repair` written over in place (`REPAIR.merchandise`). The demand
+ * or with `repair` written over in place (`REPAIR.merchandise`). A table whose
+ * book is not open on this seat, or whose page no longer matches, makes nothing
+ * and is counted into the closing notice's passed-over clause, or with `repair`
+ * into its tally. The demand
  * append runs whenever a merchandise table with no `meta.goods` was read (a
  * class page's own good leaves the demand layers alone) and rewrites the
  * environment and racial layers from the book each time; it is skipped, with a
@@ -66,6 +69,7 @@ export async function importMerchandise({ only = null, repair = null } = {}) {
   const unmapped = [];
   let skipped = 0;
   let ran = false;
+  const passed = passedOver();
   // The demand layers belong to the goods the demand table prints; a table that holds only
   // another good (a class's own page) leaves them, and the book that prints them, alone.
   let tabled = false;
@@ -76,6 +80,7 @@ export async function importMerchandise({ only = null, repair = null } = {}) {
     const { node, reason } = await pressedNode(id, MERCHANDISE_SPEC);
     if (!node) {
       if (repair) countRepair(repair, reason === "book-closed" ? "book-closed" : "no-match");
+      else passed.count(reason);
       continue;
     }
     const plan = planMerchandise(node.fields?.grids);
@@ -112,7 +117,7 @@ export async function importMerchandise({ only = null, repair = null } = {}) {
     );
   }
   ui.notifications?.info(
-    `${MODULE_ID} | merchandise: ${made.length} imported, ${skipped} already present${repair ? ", repaired in place" : ""}.`,
+    `${MODULE_ID} | merchandise: ${made.length} imported, ${skipped} already present${repair ? ", repaired in place" : ""}${passed.clause}.`,
   );
   return made;
 }
