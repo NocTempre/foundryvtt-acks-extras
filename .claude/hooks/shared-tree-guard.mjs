@@ -32,6 +32,15 @@
  * every command judged there passes, by the directory the command targets and
  * never by the session's own.
  *
+ * In every checkout that carries the commit tool, a linked work tree
+ * included, it also denies a git command that skips the repository's hooks:
+ * `-c core.hooksPath=<anything but .githooks>` ahead of any verb, `git commit
+ * --no-verify` or `-n`, and a `git config` that unsets `core.hooksPath` or
+ * points it anywhere but `.githooks`. Those hooks run the pre-commit IP
+ * quarantine (`tools/ip-quarantine.mjs`), and a hand commit in a linked work
+ * tree has nothing else standing in for it. In a guarded tree the shared-tree
+ * refusal is judged first, so its message is the one given there.
+ *
  * The hook reads every Bash and PowerShell command and finds `git` itself,
  * under whatever path or `.exe` it is spelled. The commit tool's own git calls
  * are children of `node` and never reach this hook. A payload that does not parse, and a command this cannot read, pass:
@@ -184,19 +193,75 @@ function reason(verb, rest, privateIndex) {
   }
 }
 
-/** Refuse the tool call. `assumed` is the directory judged where the command's own could not be read. */
-function deny(why, assumed) {
+/** Whether `dir` lies in a checkout that carries the commit tool, a linked work tree included. */
+function armed(dir) {
+  for (let at = dir; ; at = path.dirname(at)) {
+    if (fs.existsSync(path.join(at, ".git"))) return fs.existsSync(path.join(at, TOOL));
+    if (path.dirname(at) === at) return false;
+  }
+}
+
+/** Why one git command skips the repository's hooks, or null. `configs` are its `-c` values. */
+function skipsHooks(verb, rest, configs) {
+  const elsewhere = (value) => value !== ".githooks";
+  for (const setting of configs) {
+    const key = /^core\.hookspath(?:=(.*))?$/i.exec(setting);
+    if (key && elsewhere(key[1] ?? "")) return "`git -c core.hooksPath=…` points git away from the repository's hooks";
+  }
+  if (verb === "commit") {
+    for (const a of rest) {
+      if (a === "--") break;
+      if (a === "--no-verify") return "`git commit --no-verify` skips the repository's hooks";
+      if (!/^-[A-Za-z]+$/.test(a)) continue;
+      // Short flags combine; one that takes a value ends the run of flags.
+      for (const letter of a.slice(1)) {
+        if (letter === "n") return "`git commit -n` skips the repository's hooks";
+        if ("mFCct".includes(letter)) break;
+      }
+    }
+  }
+  if (verb === "config") {
+    const at = rest.findIndex((a) => /^core\.hookspath$/i.test(a));
+    if (at === -1) return null;
+    if (rest.some((a) => ["--unset", "--unset-all", "unset"].includes(a))) return "`git config` unsetting `core.hooksPath` disarms the repository's hooks";
+    if (rest.some((a) => ["--get", "--get-all", "get"].includes(a))) return null;
+    const value = rest[at + 1];
+    if (value !== undefined && elsewhere(value)) return "`git config core.hooksPath` pointed away from `.githooks` disarms the repository's hooks";
+  }
+  return null;
+}
+
+/** Refuse the tool call with `text`, noting `assumed`, the directory judged where the command's own could not be read. */
+function refuse(text, assumed) {
   process.stdout.write(JSON.stringify({
     hookSpecificOutput: {
       hookEventName: "PreToolUse",
       permissionDecision: "deny",
       permissionDecisionReason:
-        `${why}. Several sessions write in this working tree. Commit with ` +
-        `\`node ${TOOL}\` (the \`acks-commit\` skill), and undo an edit of ` +
-        `your own with the Edit tool. The rule is .claude/rules/shared-tree.md.` +
+        text +
         (assumed ? ` The command's directory is computed, so it was judged in ${assumed}; spell the path out to have it judged where it runs.` : ""),
     },
   }));
+}
+
+/** Refuse a command that goes around the commit tool. */
+function deny(why, assumed) {
+  refuse(
+    `${why}. Several sessions write in this working tree. Commit with ` +
+      `\`node ${TOOL}\` (the \`acks-commit\` skill), and undo an edit of ` +
+      `your own with the Edit tool. The rule is .claude/rules/shared-tree.md.`,
+    assumed,
+  );
+}
+
+/** Refuse a command that skips the hooks. */
+function denyHooks(why, assumed) {
+  refuse(
+    `${why}, and they run the pre-commit IP quarantine (tools/ip-quarantine.mjs). ` +
+      `Commit with them armed: a bare \`git commit\` in a linked work tree, \`node ${TOOL}\` in main's tree. ` +
+      `The rule is .claude/rules/ip-doctrine.md, "Enforcement".`,
+    assumed,
+  );
 }
 
 let payload;
@@ -225,8 +290,10 @@ try {
     } else if (name === "git") {
       let at = dir;
       let v = 0;
+      const configs = [];
       while (v < args.length && args[v].startsWith("-")) {
         if (args[v] === "-C") at = directory(args[v + 1], at);
+        if (args[v] === "-c") configs.push(args[v + 1] ?? "");
         if (args[v] === "-C" || args[v] === "-c") v++;
         v++;
       }
@@ -234,6 +301,11 @@ try {
       const where = at ?? process.env.CLAUDE_PROJECT_DIR ?? process.cwd();
       if (why && guarded(where)) {
         deny(why, at === null ? where : null);
+        break;
+      }
+      const skip = skipsHooks(args[v], args.slice(v + 1), configs);
+      if (skip && armed(where)) {
+        denyHooks(skip, at === null ? where : null);
         break;
       }
     }
