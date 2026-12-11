@@ -23,6 +23,7 @@ import { isPlaceRole } from "../../location/constants.mjs";
 import { occupantRow } from "../../lib/place.mjs";
 import { docOf } from "../../lib/util.mjs";
 import { isWorldCopy } from "../../lib/library.mjs";
+import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
 import { BOOKS, laterBook } from "../books.mjs";
 import { progressBar } from "../progress.mjs";
 import { journalCookbookId } from "../adventure-binding.mjs";
@@ -96,7 +97,7 @@ const journalEntriesOf = (entries) => {
  * `quiet` (one step of a batch).
  */
 export async function cookbookImportJournals({ books = null, quiet = false } = {}) {
-  if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only (creates journals).`);
+  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (creates journals).`);
   const openBooks = [...data.books.keys()].filter((b) => ctx.sessionDocs.has(b) && (!books || books.includes(b)));
   const created = { journals: [] };
   let made = 0;
@@ -201,12 +202,12 @@ export async function cookbookImportJournals({ books = null, quiet = false } = {
   // A run that refused everything is a wrong file or an unread printing, not an empty book.
   const unreadBooks = [...closed].map(([b, why]) => `${bookLabel(b)} could not be read${why ? ` (${why})` : ""}`).join("; ");
   if (!made && !updated && !preserved && unread)
-    return ui.notifications.warn(`${MODULE_ID} | journals: ${unreadBooks} — none written.`);
+    return notifyGuidance("warn", `${MODULE_ID} | journals: ${unreadBooks} — none written.`);
   if (!made && !updated && !preserved && refused)
-    return ui.notifications.warn(`${MODULE_ID} | journals: ${refused} page(s) did not match the cookbook (different printing?) — none written.`);
+    return notifyFault("warn", `${MODULE_ID} | journals: ${refused} page(s) did not match the cookbook (different printing?) — none written.`);
   if (!made && !updated && !preserved) {
     if (quiet || books) return null;
-    return ui.notifications.warn(`${MODULE_ID} | no journal pages in any open book — connect a book with keyed rooms, setting tables or passages.`);
+    return notifyGuidance("warn", `${MODULE_ID} | no journal pages in any open book — connect a book with keyed rooms, setting tables or passages.`);
   }
   ui.notifications.info(
     `${MODULE_ID} | journals: ${made} page(s) created, ${updated} refreshed${preserved ? `, ${preserved} kept (edited)` : ""}${refused ? `, ${refused} skipped (page did not match the cookbook)` : ""}${unread ? `, ${unread} not read (${unreadBooks})` : ""}, on each book's JournalEntry shelf.`,
@@ -237,7 +238,7 @@ export async function cookbookImportJournals({ books = null, quiet = false } = {
  * or `quiet` (one step of a batch) resolves null with no notice.
  */
 export async function cookbookImportPoiPlaces({ books = null, ids = null, quiet = false } = {}) {
-  if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only (creates actors).`);
+  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (creates actors).`);
   const openBooks = [...data.books.keys()].filter((b) => openRegionBook(b) && (!books || books.includes(b)));
   const jobs = [];
   for (const bookId of openBooks) {
@@ -257,7 +258,7 @@ export async function cookbookImportPoiPlaces({ books = null, ids = null, quiet 
   jobs.sort((a, b) => (a.keyed ? 2 : a.region ? 0 : 1) - (b.keyed ? 2 : b.region ? 0 : 1));
   if (!jobs.length) {
     if (quiet || books) return null;
-    return ui.notifications.warn(`${MODULE_ID} | no keyed places in any open book — connect a settlement or an adventure first.`);
+    return notifyGuidance("warn", `${MODULE_ID} | no keyed places in any open book — connect a settlement or an adventure first.`);
   }
   let made = 0;
   let described = 0;
@@ -341,7 +342,7 @@ export async function cookbookImportPoiPlaces({ books = null, ids = null, quiet 
   refused += tally.refused;
   const { regions, bound, rostered, creatures, paired } = tally;
   if (!made && !described && !regions && !bound && !paired && !already && refused) {
-    return ui.notifications.warn(`${MODULE_ID} | points of interest: ${refused} page(s) did not match the cookbook (different printing?) — none written.`);
+    return notifyFault("warn", `${MODULE_ID} | points of interest: ${refused} page(s) did not match the cookbook (different printing?) — none written.`);
   }
   const regionParts = [
     regions ? `, ${game.i18n.format(`${LANG_PREFIX}.ui.poiRegionsDescribed`, { n: regions })}` : "",
@@ -614,7 +615,7 @@ const FACTION_SPEC = Object.freeze({ label: "organisations", noun: "organisation
  * read" and "A body's unnamed people are a grid the page prints".
  */
 export async function cookbookImportFactions({ books = null } = {}) {
-  if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only (creates actors).`);
+  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (creates actors).`);
   const openBooks = [...data.books.keys()].filter((b) => ctx.sessionDocs.has(b) && (!books || books.includes(b)));
   const authored = [];
   const grids = [];
@@ -628,7 +629,7 @@ export async function cookbookImportFactions({ books = null } = {}) {
   }
   const counts = { made: 0, already: 0, rostered: 0, missing: 0, refused: 0, related: 0, relationsKept: 0, counted: 0, figuresKept: 0, rewritten: 0, controlled: 0 };
   // Narrowed to books that print no organisation, the step has nothing to say.
-  if (!authored.length) return books ? counts : ui.notifications.warn(`${MODULE_ID} | no organisations in any open book — connect AX3 first.`);
+  if (!authored.length) return books ? counts : notifyGuidance("warn", `${MODULE_ID} | no organisations in any open book — connect AX3 first.`);
 
   // The quarter's own place, made the way the POI step makes it.
   const seatsOf = async (bookId, district) => {
@@ -770,7 +771,7 @@ export async function cookbookImportFactions({ books = null } = {}) {
     bar.finish();
   }
   if (!counts.made && !counts.already && counts.refused) {
-    return ui.notifications.warn(`${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.ui.repairMergedOrgsNoneWritten`, { n: counts.refused })}`);
+    return notifyFault("warn", `${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.ui.repairMergedOrgsNoneWritten`, { n: counts.refused })}`);
   }
   const part = (key, n, always = false) => (n || always ? game.i18n.format(`${LANG_PREFIX}.ui.${key}`, { n }) : "");
   const parts = [
