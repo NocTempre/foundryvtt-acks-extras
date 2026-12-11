@@ -2,7 +2,7 @@
  * Availability rules (RR 162-165, JJ 118-119). Pure module — dice arrive via
  * an injected async roller so Node tests stay deterministic.
  */
-import { getTable, bracketRow, ensureRecruitTables } from "./tables.mjs";
+import { getTable, bracketRow, ensureRecruitTables, ensureSettlementTables } from "./tables.mjs";
 import { uniform } from "../../lib/dice-random.mjs";
 import { isMissingRow, optTable } from "../../lib/tables.mjs";
 import { numOrNull } from "../../lib/util.mjs";
@@ -28,6 +28,21 @@ export function marketClassFromFamilies(urbanFamilies) {
   const rows = getTable("settlement", "marketClassByFamilies").rows;
   const row = bracketRow(rows, Number(urbanFamilies) || 0);
   return Number.isInteger(row?.marketClass) ? row.marketClass : null;
+}
+
+/**
+ * Loads the settlement table a place's market class is read from, only where the
+ * class comes from it: a market with a class of its own, or with no families
+ * counted, reads no table. An entry that reads `LocationData.marketClass` awaits
+ * this first, since the getter answers null while the table is pending. Never
+ * rejects.
+ * @param {Actor|null} location
+ * @returns {Promise<void>}
+ */
+export function ensureMarketClass(location) {
+  const market = location?.system?.market;
+  if (!market || market.marketClassOverride || market.urbanFamilies === null || market.urbanFamilies === undefined) return Promise.resolve();
+  return ensureSettlementTables();
 }
 
 /**

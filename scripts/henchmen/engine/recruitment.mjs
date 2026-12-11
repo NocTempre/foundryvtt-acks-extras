@@ -37,6 +37,7 @@ import {
   postingSegments,
   networkSupplement,
   henchmanLevels,
+  ensureMarketClass,
 } from "../rules/availability.mjs";
 import { parseAvailability } from "../rules/dice.mjs";
 import { rollClassFromDistribution, rollRandomLevel, rollProficiencyLevel } from "../rules/candidates.mjs";
@@ -459,6 +460,7 @@ export function allSegmentSpecs(location) {
  * @returns {Promise<{candidates: object[], marketRolls: object[]}|{error: string}>}
  */
 export async function rollMonth(location, anchorTime, rollTime = anchorTime) {
+  await ensureMarketClass(location);
   const marketClass = location.system.marketClass; // the town's own stock
   if (marketClass == null) return { error: "no-market-class" };
   if (!arrivalShares()) return { error: "arrivals-missing" };
@@ -636,6 +638,7 @@ async function createPostingHere(
   { dedicatedSearcherUuid = "", playersSeeDetails = true, requestUserId = null, network = false } = {}
 ) {
   const currentTime = now();
+  await ensureMarketClass(location);
   // You cannot post a notice in a place that has no market to post it in.
   if (!location.system.hasMarket) return { error: "no-market" };
   // An unknown market class posts, rolls and charges nothing; a GM placement naming its level needs none.
@@ -903,6 +906,8 @@ async function processLocationNow(location, currentTime) {
     deferred = "arrivals-missing";
     console.warn(`${MODULE_ID} | market roll deferred for "${location.name}": arrival shares not imported (Rules tables)`);
   }
+  // The class comes from the settlement table where the market has none of its own; a roll that is due loads it.
+  if (marketDue) await ensureMarketClass(location);
   const classKnown = sys.marketClass != null;
   if (marketDue && tablesLoaded && sharesImported && classKnown) {
     // A posting that advertised the same thing for a whole month upgrades to

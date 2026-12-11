@@ -160,6 +160,9 @@ export function naturalOf(roll) {
  * caller rolling a figure it does not hold is the bug, never a silent zero). A
  * figure is written as given, unrounded.
  *
+ * The natural die's edges are loaded first (`ensureThrowTables`), so the caller's
+ * `autoVerdict` after the roll reads them.
+ *
  * @param {object} [opts]
  * @param {string} [opts.formula]  the die and any term the caller already wrote; the d20 throw's die (`attackDie`) by default, so a caller rolling anything else names it
  * @param {Array<number|string|null|undefined|{value: number|string|null|undefined, label?: string}>} [opts.parts]
@@ -167,6 +170,7 @@ export function naturalOf(roll) {
  * @returns {Promise<{roll: object, natural: number|null, total: number}>} `roll` is what `evaluate()` resolved to
  */
 export async function rollThrow({ formula = attackDie(), parts = [], data = {} } = {}) {
+  await ensureThrowTables();
   let written = formula;
   for (const part of parts) {
     const { value, label } = part !== null && typeof part === "object" ? part : { value: part };

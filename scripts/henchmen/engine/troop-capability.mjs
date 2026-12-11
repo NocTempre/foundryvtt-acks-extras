@@ -26,6 +26,7 @@
 import { MODULE_ID, FLAG_RECORD } from "../constants.mjs";
 import { optTable } from "../../lib/tables.mjs";
 import { capabilityOf, roleOfType } from "../rules/troop-capability.mjs";
+import { ensureTroopTables } from "../rules/tables.mjs";
 import { collectEffectModifiers, unvaluedPowers } from "../effects.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import { abilityRank } from "../../lib/capabilities.mjs";
@@ -119,4 +120,5 @@ export function troopCapability(subject) {
   return capabilityOf(isActor(subject) ? actorFacts(subject) : candidateFacts(subject), say);
 }
 
-services.register("troop-capability", { of: troopCapability });
+/** Loads the tables a capability reads (an officer's row, the trainable troops); a press that writes from `of` awaits it first. Never rejects. */
+services.register("troop-capability", { of: troopCapability, ready: () => ensureTroopTables() });

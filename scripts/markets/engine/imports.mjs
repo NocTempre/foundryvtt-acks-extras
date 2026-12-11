@@ -23,6 +23,7 @@ import { serializeMarketWrite } from "./market-writes.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
 import { postCard } from "./receipt.mjs";
 import { placesReady } from "../../lib/place.mjs";
+import { ensureMarketClass } from "../../henchmen/rules/availability.mjs";
 import { getTable } from "../../henchmen/rules/tables.mjs";
 import { findRow, optTable } from "../../lib/tables.mjs";
 import { now, onTimeAdvanced } from "../../henchmen/time.mjs";
@@ -70,6 +71,7 @@ export function placeImportOrder(location, payload) {
 /** `placeImportOrder` run inside the market's write chain. */
 async function writeImportOrder(location, payload) {
   await placesReady(location);
+  await ensureMarketClass(location);
   const { buyerUuid, itemName, sourceUuid = "", qty: rawQty, hub: rawHub, requestUserId = null, resolutionId = "" } = payload;
   const { merchantRanks } = merchantFigures(payload, judgeDeclares(requestUserId));
   const hub = Object.hasOwn(HUBS, rawHub) ? rawHub : "local";

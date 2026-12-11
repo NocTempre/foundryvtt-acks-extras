@@ -916,6 +916,7 @@ async function onLineDrop(event, line, app) {
   if (verdict === "refuse") return refuse({ reason: "notOwner", name: (group ?? host).name });
   if (verdict !== "accept") return;
   // The two figures come from the one read a hired officer and a player's character share.
+  await services.get("troop-capability")?.ready?.();
   const command = services.get("troop-capability")?.of?.(dropped)?.command ?? null;
   const result = await org.editRow(host, key, { officer: officerChangeOf(dropped.uuid, command) });
   if (!result.ok) refuse(result);

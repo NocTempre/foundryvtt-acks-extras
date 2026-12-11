@@ -335,6 +335,7 @@ export async function openRecruitDialog(location, candidateId, preferredEmployer
 
 /** Recruit a special hire (a real actor: GM-placed or found on adventure). */
 export async function openRecruitSpecial(location, specialHireId, preferredEmployer = null) {
+  await ensureWageTables();
   const entry = (location.system.specialHires ?? []).find((s) => s.id === specialHireId);
   if (!entry) return;
   if (entry.status !== "available") {

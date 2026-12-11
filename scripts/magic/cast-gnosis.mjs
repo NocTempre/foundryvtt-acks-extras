@@ -29,6 +29,7 @@
  */
 import { MODULE_ID, FLAG_SPELL } from "./constants.mjs";
 import { resolveCeremony } from "./ceremony.mjs";
+import { ensureThrowTables } from "../lib/throws.mjs";
 import { PACE_KEYS, cleanCell } from "./ceremony-tables.mjs";
 import { effectiveLevel, stigmaCount } from "./ceremony-state.mjs";
 import { corruptionKindOf } from "./spell-corruption.mjs";
@@ -142,6 +143,8 @@ export function gnosisInput(ctx, answer, { prose = null, capAt = null, readActor
  * @returns {Promise<{result: object, rolls: object[], input: object}>} `input` is the input with the dice folded in
  */
 export async function throwCeremony(input, tables, rollDie) {
+  // The botch and the sure success read the natural die's edges.
+  await ensureThrowTables();
   const rolls = [];
   const throwIt = async (formula, asThrow = false) => {
     const out = await rollDie(formula, { throw: asThrow });

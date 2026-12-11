@@ -40,6 +40,7 @@ import {
 } from "../domains.mjs";
 import { keepUnrenderedFields, rowListUpdate } from "../../lib/sheet-rows.mjs";
 import { isLocation, isMarkerActor } from "../../lib/place.mjs";
+import { ensureMarketClass } from "../../henchmen/rules/availability.mjs";
 import { atTypeScale, docOf, escape, makeLoc, refOf } from "../../lib/util.mjs";
 import { isGoods } from "../../lib/item-model.mjs";
 import { refuseGoods } from "../../lib/bundles.mjs";
@@ -180,6 +181,8 @@ export class DomainSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     // A shelf domain reads its vassals and held places as documents, not index rows.
     await shelfRealmReady(actor);
     const sys = actor.system;
+    // A held place's market class is read from the settlement table where the place has none of its own.
+    await Promise.all(rowsOf(sys.holdings).map((row) => ensureMarketClass(row.uuid ? docOf(row.uuid) : null)));
     const isGM = game.user.isGM;
     context.actor = actor;
     context.system = sys;

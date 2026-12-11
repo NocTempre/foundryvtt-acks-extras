@@ -37,6 +37,7 @@ import { placesReady } from "../../lib/place.mjs";
 import { getTable } from "../../henchmen/rules/tables.mjs";
 import { optTable } from "../../lib/tables.mjs";
 import { now } from "../../henchmen/time.mjs";
+import { ensureMarketClass } from "../../henchmen/rules/availability.mjs";
 import { monthStart as calendarMonthStart, secondsPerDay } from "../../lib/world-time.mjs";
 import * as adapter from "../../henchmen/acks-adapter.mjs";
 import { effectiveMarketClass } from "../../henchmen/engine/recruitment.mjs";
@@ -573,6 +574,7 @@ export async function deliverGoods(buyer, { entry, qty }) {
  */
 export async function resolveMonthlyAvailability(location, goods, { itemData, bandValueGp, magic = false, trader, direction, claimDedicated = false }) {
   await placesReady(location);
+  await ensureMarketClass(location);
   const grid = bandGridFor(magic);
   if (!grid) return err("tablesMissing");
   const rules = marketRules(["marketTotalMultiplier"]);

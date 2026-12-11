@@ -17,6 +17,7 @@ import { MODULE_ID, FORMATION_DOC, formationValue } from "./constants.mjs";
 import { citeOf } from "../lib/tables.mjs";
 import { atTypeScale, makeLoc } from "../lib/util.mjs";
 import { getFormationForActor, getMemberActor, memberCanWork, realMembers } from "./formation-model.mjs";
+import { ensureThrowTables } from "../lib/throws.mjs";
 import { bashPlan, bashDoor, bashThrow, bashStrength, spikeDoor, unspikeDoor, batterPlan, batterDoor, setDoorTraits, setDoorKeys, setFailedPick, doorRows, doorState, selectedDoor, maxSpikes } from "./doors.mjs";
 import { keySourceOf, sameKey } from "../equipment/containers.mjs";
 import { WatchMixin } from "../lib/watch-mixin.mjs";
@@ -217,6 +218,8 @@ export default class DoorApp extends WatchMixin(HandlebarsApplicationMixin(Appli
   }
 
   async _prepareContext() {
+    // The needed roll and whether the bash is hopeless read the natural die's edges.
+    await ensureThrowTables();
     const token = canvas?.tokens?.controlled?.[0] ?? null;
     const actor = token?.actor ?? null;
     this.#token = token;

@@ -622,7 +622,7 @@ Provider: henchmen (`scripts/henchmen/engine/troop-capability.mjs`, registered w
 chart and the group sheet. `of(subject)` answers `{command, train}` for an actor or a market candidate row: `command` is
 `{level, moraleBonus, parts}` (null for a subject that cannot lead a unit, a monster included; a null `level` or
 `moraleBonus` is a figure not read, never zero) and `train` is `{types, max, parts}`, a part being `{label, value, cite,
-counted}`. Lib reads `command` only: a chart's drop of an actor writes its two figures through `officerChangeOf(uuid,
+counted}`. The provider's optional `ready()` loads the tables `of` reads; a drop awaits it first. Lib reads `command` only: a chart's drop of an actor writes its two figures through `officerChangeOf(uuid,
 command)`, and the same function serves a group hire. No provider means the drop writes null figures and the group's
 officer tooltip carries the page reference alone.
 
@@ -632,7 +632,7 @@ Provider: henchmen (`scripts/henchmen/engine/training.mjs`, registered when the 
 
 ### Contract `unit-command` v1
 
-Provider: henchmen (`scripts/henchmen/engine/unit-command.mjs`, registered when the file loads). Consumer: the group sheet's Unit section. `of(group)` answers `[{key, text, tip, over}]`, one line per leader of a hired unit's cards, or null for a group with no employer; the sheet draws each line with its tooltip, `over` in the warning style. A stack's `service` object is stored by lib and read by the provider alone. No provider means no Command line.
+Provider: henchmen (`scripts/henchmen/engine/unit-command.mjs`, registered when the file loads). Consumer: the group sheet's Unit section, which awaits the provider's optional `ready(group)` (it loads the tables the lines and the stack rows read) before it draws. `of(group)` answers `[{key, text, tip, over}]`, one line per leader of a hired unit's cards, or null for a group with no employer; the sheet draws each line with its tooltip, `over` in the warning style. A stack's `service` object is stored by lib and read by the provider alone. No provider means no Command line.
 
 ### Contract `encounter-generator` v1
 

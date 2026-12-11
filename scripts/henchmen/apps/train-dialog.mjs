@@ -12,6 +12,7 @@ import { billedRootOf } from "../engine/hire-group.mjs";
 import { beginTraining, inspectUnit, inspectable, trainersOf, trainingPlan } from "../engine/training.mjs";
 import { inspectionFigures } from "../rules/training.mjs";
 import { troopCite } from "../rules/troops.mjs";
+import { ensureTroopTables } from "../rules/tables.mjs";
 import { countKey, elementOf, docOf, escape as esc, locOr, makeLoc } from "../../lib/util.mjs";
 import { gpText } from "../../lib/figure-text.mjs";
 
@@ -38,6 +39,7 @@ const employerOf = (group) => {
  * @returns {Promise<boolean>} whether training began
  */
 export async function openTrainDialog(group, stackKey) {
+  await ensureTroopTables();
   const stack = group.system.stackOf(stackKey);
   const employer = employerOf(group);
   if (!stack || !employer) return false;
@@ -141,6 +143,7 @@ function wireTrain(element, { group, stack, trainers, judge }) {
  * @returns {Promise<boolean>} whether the unit was inspected
  */
 export async function openInspectDialog(group) {
+  await ensureTroopTables();
   const employer = employerOf(group);
   if (!employer) return false;
   const inspectors = trainersOf(employer, { judge: false }).filter((t) => t.actor.isOwner);

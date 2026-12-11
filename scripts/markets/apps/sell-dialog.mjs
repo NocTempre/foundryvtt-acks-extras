@@ -12,6 +12,7 @@ import { costSeenBy } from "../../equipment/properties.mjs";
 import { magicKnowledge, stackCountOf } from "../../lib/item-model.mjs";
 import { offersCount } from "../../lib/storage-logic.mjs";
 import { askMarketForm } from "./market-form.mjs";
+import { ensureMarketClass } from "../../henchmen/rules/availability.mjs";
 
 /** What the sale template renders: the item as this seat sees it, the estimate and the availability line. */
 function saleContext(location, seller, item) {
@@ -44,6 +45,7 @@ function saleContext(location, seller, item) {
 
 /** Ask how many of `seller`'s embedded `item` to sell at `location`, and sell them on the answer. */
 export async function openSellDialog(location, seller, item) {
+  await ensureMarketClass(location);
   const data = await askMarketForm({
     title: game.i18n.format(`${LANG}.sale.title`, { name: item.name, location: location.name }),
     template: `modules/${MODULE_ID}/templates/markets/sell-dialog.hbs`,

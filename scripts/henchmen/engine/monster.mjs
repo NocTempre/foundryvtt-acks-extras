@@ -50,7 +50,9 @@ export function validateMonsterRecruit(monster, employer) {
  * or the influence-hosted Irrefusable Offer page when the monster was
  * defeated and captured (MM 351).
  */
-export function recruitMonster(monster, employer, { captured = false } = {}) {
+export async function recruitMonster(monster, employer, { captured = false } = {}) {
+  // The limit warning, the wage in the dialog's note and the roll's start read the wage tables.
+  await ensureWageTables();
   const check = validateMonsterRecruit(monster, employer);
   for (const w of check.warnings) ui.notifications.warn(w);
   if (!check.ok) {

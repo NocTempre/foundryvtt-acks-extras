@@ -44,6 +44,7 @@ import { coinReach } from "../../lib/money.mjs";
 import { inGoodsTurn } from "../../lib/goods-turn.mjs";
 import { dayOfWorldTime, nextMonthStart, secondsPerDay } from "../../lib/world-time.mjs";
 import { now } from "../../henchmen/time.mjs";
+import { ensureMarketClass } from "../../henchmen/rules/availability.mjs";
 import * as adapter from "../../henchmen/acks-adapter.mjs";
 import { partyOf, partyMembers } from "./parties.mjs";
 import { marketMonthStart, storedTime, awayFromMarket } from "./trade.mjs";
@@ -274,6 +275,7 @@ export function postVentureAction(location, payload) {
 /** `postVentureAction` run inside the market's write chain. */
 async function writeVentureAction(location, payload) {
   await placesReady(location);
+  await ensureMarketClass(location);
   const { kind, actorUuid, category = "", cargoSt = 0, vehicleUuids = [], requestUserId = null, resolutionId = "", roll = null, bribeGp = 0, networkMode = "auto", forSale = [], smuggled = [], sneak = false, mode = "party", stayAt = "berth", animals = {}, stabled = {} } = payload;
   const actor = await actorAt(actorUuid);
   if (!actor) return err("noBuyer");
@@ -618,6 +620,7 @@ async function settleEndedStays(location, ventures, log, t, monthStart) {
  * or null when nothing was due or settled.
  */
 export async function processVentureActions(location, log, t) {
+  await ensureMarketClass(location);
   const goods = location.system.market?.goods;
   if (!goods) return null;
   const actions = clone(goods.actions);
@@ -900,6 +903,7 @@ export function tradeMerchandise(location, payload) {
 
 /** `tradeMerchandise` run inside the market's write chain. */
 async function writeMerchandiseTrade(location, payload) {
+  await ensureMarketClass(location);
   const { actorUuid, category, stones: rawStones, direction, negotiate = false, holdUuid = "", requestUserId = null, resolutionId = "" } = payload;
   const stones = Math.max(1, Math.floor(Number(rawStones) || 1));
   const actor = await actorAt(actorUuid);

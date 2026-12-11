@@ -184,6 +184,7 @@ function trainedSnapshot(type, row, hd) {
  * @returns {Promise<{ok: boolean, reason?: string, key?: string}>}
  */
 export async function finishTraining(group, stackKey) {
+  await ensureTroopTables();
   const judge = !!game.user?.isGM;
   const stack = group?.system?.stackOf?.(stackKey);
   const batch = stack?.service?.training;
@@ -274,6 +275,7 @@ export function inspectable(group, inspector) {
  * @returns {Promise<{ok: boolean, reason?: string, bodies?: number}>}
  */
 export async function inspectUnit(group, inspectorUuid) {
+  await ensureTroopTables();
   const inspector = docOf(inspectorUuid);
   if (!group || !inspector) return { ok: false, reason: "people" };
   if (!group.isOwner || !inspector.isOwner) {

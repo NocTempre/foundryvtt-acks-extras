@@ -42,6 +42,7 @@ import { collectModifiers } from "./modifier-hook.mjs";
 import { getAbilityReactionMods, itemsWithReactionEffects } from "./ability-effects.mjs";
 import { getRecordReactionMods, keptRecordRows, liveRecordIds, moraleWorkingLine } from "./record-effects.mjs";
 import { henchmanWageCite } from "../henchmen/rules/wages.mjs";
+import { ensureMoraleTables, ensureWageTables } from "../henchmen/rules/tables.mjs";
 import { hatredNotes, kindOf, optionalRuleEnabled, parseKindList, relationFor } from "./racial.mjs";
 import { attitudeFigure, modeRows, printedBands, printedResultText, toneBands, toneRows } from "./printed.mjs";
 import { bracketRow, optOrigin } from "../lib/tables.mjs";
@@ -50,6 +51,9 @@ import { abilityMod, actorAlignment, racesReady } from "../lib/actor-read.mjs";
 import { MORALE_ROLL_KEY } from "../lib/constants.mjs";
 import { signed } from "../lib/frame-model.mjs";
 import { sinkCoin, spendableGp, transferCoin } from "../lib/money.mjs";
+
+/** Loads the henchmen tables the roller reads: the morale tables its morale mode rolls on and prints, and the wage ladder and signing bonus a bribe is priced from. Never rejects. */
+const ensureHenchmenTables = () => Promise.all([ensureMoraleTables(), ensureWageTables(["henchmanWageByLevel", "signingBonus"])]);
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -1030,6 +1034,7 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
   /** @override */
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
+    await ensureHenchmenTables();
     await this.#readRaces();
 
     this.#recalculate();
@@ -1632,6 +1637,7 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
   }
 
   async #rollInfluence() {
+    await ensureHenchmenTables();
     // External modes (hiring / loyalty) resolve on their own band tables.
     if (this.#mode) {
       await this.#rollExternalMode();
