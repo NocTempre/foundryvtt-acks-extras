@@ -397,11 +397,11 @@ Supersedes in part "Harvest waits on the monster-import audit; a fallen body ope
 
 **Ruled.** The Sheet button on a body card (the Scene search window) and on the Search the fallen chat card is drawn to any seat for which `actor.testUserPermission(user, "LIMITED")` holds, and opens the sheet. A seat without it is drawn no button, not a disabled one; a Judge's button is disabled only where the body's actor is gone. The keying rail, the reads and the log projections stay the Judge's (secret).
 
-## 2026-11-29 — The API's `end` has no control to move
+## 2026-11-29 — The API's `end` has no control to move — SUPERSEDED IN PART 2026-12-11
 
 The scene window draws no End control, so a seat's permission has nothing to follow there; `end` stays the API's and the Judge's client's, the executor of "Writes come from the pressing Judge's client" (2026-11-18). The roadmap's mention of it is dropped.
 
-## 2026-11-29 — A member-owner presses a fight-over card's Search the scene and its reopening
+## 2026-11-29 — A member-owner presses a fight-over card's Search the scene and its reopening — SUPERSEDED IN PART 2026-12-11
 
 Qualifies in part "A Judge reopens a spent card's scene, and a good leaves its body when its lot is found" (2026-11-19, 10 days old): its clause that a player's press on a spent card stays refused. The owner's rulings: "Follow foundry permissions, don't invent new ones" and "Players get blocks, judges get warnings"; the basis is the owner's 2026-11-25 selection ([../DECISIONS.md](../DECISIONS.md), 2026-11-26), which reversed the Judge-only reopening.
 
@@ -410,3 +410,11 @@ Qualifies in part "A Judge reopens a spent card's scene, and a good leaves its b
 **Stays the Judge's:** the API's `open`, `end`, the session writes and the haul executors (the Judge's client is the executor); what a linked table drew; the card's whisper. The card is whispered to the Judges, so a member-owner meets it only after a Judge reveals it (Foundry's chat action); this slice adds no recipient, since a card carries the fallen's letters and item counts and "Nothing reaches a player until the Judge shows the scene" stands. `canUserModify` still decides who writes the card's deal choices (2026-11-26, treasure).
 
 **Counter (medium):** a revealed card shows its record to every seat that can read it (Foundry gates no read); the render hides the Judge's drawn text and offers the button only to a member-owner. **Rejected:** whispering the card to member-owners at posting; a payload carrying the party, the place or the lair answer.
+
+## 2026-12-11 — The scene window's End search follows the party actor's update permission (T-1310)
+
+Supersedes in part "The API's `end` has no control to move" (2026-11-29) and, in "A member-owner presses a fight-over card's Search the scene and its reopening" (2026-11-29), `end` and the unset among what "Stays the Judge's". **New evidence:** the window now draws an End control, so a seat's permission has something to follow. The orchestrator approved the design under the owner's standing rule, quoted: "follow foundry permissions, don't invent new ones" and "Tool permissions are hardcoded (e.g. summons) by server role instead of object ownership, only judge secrets are supposed to be an exception to this rule"; ending a search guards no Judge secret.
+
+**Ruled.** End search sits beside Show the scene and is drawn, while a search is open, for a seat that may update the party actor holding the session flag. A core confirm asks first. A button drawn for a seat is honored for it: `end` and `writeSession`'s unset check that seat's `canUserModify(…, "update")` on the party actor in place of the GM check, and the unset is the seat's own write. The whole-session writes stay a GM client's, the executor of "Writes come from the pressing Judge's client" (2026-11-18), and Show the scene stays the Judge's, since it reveals what the Judge prepared.
+
+**Counter (medium):** a write from a player's client departs from the pattern of a press relayed to the Judge's client. It is one unset, and nothing else writes the session as it ends. **Rejected:** relaying the press to the Judge's client, as Round and Spend a turn are. Foundry already lets that seat make the write, so the relay would add only a condition Foundry does not impose, that a Judge is connected.

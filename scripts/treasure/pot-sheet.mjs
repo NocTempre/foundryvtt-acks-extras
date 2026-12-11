@@ -32,7 +32,7 @@ import { ensureDealMagicTables, ensureTreasureTables, hoardTypes, styleCite } fr
 import { gpText, stoneLabel } from "../lib/figure-text.mjs";
 import { serialLane } from "../lib/lanes.mjs";
 import {
-  addDealHand, addDealMonster, addTruths, closePot, mayGrab, offerPot, openPot, partyFigures, potOf, removeDealRow, removeStaged, setDealMetInLair, setDealOption, setDealToggle, setMode, stepDealRow, truthsFromItem, viewOf,
+  addDealHand, addDealMonster, addTruths, closePot, mayGrab, offerPot, openPot, partyFigures, potOf, potPartyId, removeDealRow, removeStaged, rosterParties, setDealMetInLair, setDealOption, setDealToggle, setMode, setPotParty, stepDealRow, truthsFromItem, viewOf,
 } from "./pot.mjs";
 import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 
@@ -334,6 +334,24 @@ export default class PotSheet extends HandlebarsApplicationMixin(DocumentSheetV2
   }
 
   /**
+   * The party aside's "Party" row: a select of the roster's parties for a seat
+   * that may update the pot, the chosen party's name as text for any other. The
+   * empty option stands while no party is resolved. Null with no party listed.
+   */
+  #partyChoice() {
+    const parties = rosterParties();
+    if (!parties.length) return null;
+    const chosen = potPartyId(this.document);
+    const options = parties.map((p) => ({ id: p.id, name: p.name, selected: p.id === chosen }));
+    return {
+      canSet: this.document.canUserModify(game.user, "update"),
+      unset: !chosen,
+      options,
+      name: options.find((o) => o.selected)?.name ?? "",
+    };
+  }
+
+  /**
    * The party aside as the template reads it: each member's name, speed and
    * load with the provenance of both, the pace the party keeps now, and the
    * cards the last grab left that are still in the pot. A figure the roster or
@@ -368,6 +386,7 @@ export default class PotSheet extends HandlebarsApplicationMixin(DocumentSheetV2
       .filter(({ card }) => card && card.face !== null && card.face !== undefined && !card.truth.claimedBy)
       .map(({ l, card }) => ({ name: apparentName(card.truth), code: l.code }));
     return {
+      choice: this.#partyChoice(),
       members,
       canGrab: mayGrab(this.document, game.user),
       movesText: pace === null ? "—" : loc("party.speed", { n: pace }),
@@ -497,8 +516,8 @@ export default class PotSheet extends HandlebarsApplicationMixin(DocumentSheetV2
     if (root.dataset.choiceBound) return;
     root.dataset.choiceBound = "1";
     writeOnChange(root, (field) => {
-      if (!this.document.isOwner) return;
-      if (field?.matches?.("[data-deal-arms]")) setDealOption(this.document, "armsSetting", field.value);
+      if (field?.matches?.("[data-pot-party]")) setPotParty(this.document, field.value);
+      else if (this.document.isOwner && field?.matches?.("[data-deal-arms]")) setDealOption(this.document, "armsSetting", field.value);
     });
   }
 

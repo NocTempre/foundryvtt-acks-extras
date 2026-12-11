@@ -12,6 +12,10 @@
                 data-tooltip="ACKS-LOCATION.sceneSearch.screen.showTip">{{localize "ACKS-LOCATION.sceneSearch.screen.show"}}</button>
       {{/if}}
     {{/if}}
+    {{#if canEnd}}
+      <button type="button" class="acks-btn acks-btn--sm acks-btn--secondary" data-action="end"
+              data-tooltip="ACKS-LOCATION.sceneSearch.screen.endTip">{{localize "ACKS-LOCATION.sceneSearch.screen.end.button"}}</button>
+    {{/if}}
   </header>
 
   {{#unless open}}

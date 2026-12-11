@@ -233,6 +233,24 @@
 
     {{#if open}}
       <aside class="acks-extras-treasure__party">
+        {{#if party.choice}}
+          <div class="acks-extras-treasure__field">
+            {{#if party.choice.canSet}}
+              <label class="acks-extras-caption" for="{{@root.partId}}-party-pick">{{localize "ACKS-TREASURE.party.pick"}}</label>
+              <div class="acks-extras-treasure__select">
+                <select class="acks-input" id="{{@root.partId}}-party-pick" data-pot-party>
+                  {{#if party.choice.unset}}<option value="" selected>{{localize "ACKS-TREASURE.party.choose"}}</option>{{/if}}
+                  {{#each party.choice.options}}
+                    <option value="{{id}}"{{#if selected}} selected{{/if}}>{{name}}</option>
+                  {{/each}}
+                </select>
+              </div>
+            {{else if party.choice.name}}
+              <span class="acks-extras-caption">{{localize "ACKS-TREASURE.party.pick"}}</span>
+              <span>{{party.choice.name}}</span>
+            {{/if}}
+          </div>
+        {{/if}}
         {{#if party.members.length}}
           <span class="acks-extras-caption" id="{{@root.partId}}-party">{{localize "ACKS-TREASURE.party.title"}}</span>
           <ul class="acks-extras-treasure__members" aria-labelledby="{{@root.partId}}-party">

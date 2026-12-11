@@ -174,6 +174,17 @@ export async function removeStaged(pile, cardId) {
 export const setMode = (pile, mode) =>
   pile.isOwner ? pile.update({ [`${potPath}.mode`]: mode, [`${potPath}.offered`]: false, [`${potPath}.offeredLair`]: false }) : null;
 
+/**
+ * Aim the pot at a party: write the party's id as the pot's `partyId`, or null
+ * for none. Written by a seat that may update the pot document, which is the
+ * permission Foundry itself gives it. `potPartyId` reads it back.
+ */
+export const setPotParty = (pile, partyId) =>
+  pile.canUserModify(game.user, "update") ? pile.update({ [`${potPath}.partyId`]: partyId || null }) : null;
+
+/** The parties the `party-roster` service lists, `[{id, name}]`; empty where no feature provides one. */
+export const rosterParties = () => services.get("party-roster")?.list?.() ?? [];
+
 /** Record the key of the deal list a deal just rolled (`deal-logic.mjs` `dealKey`). Judge-only. */
 export const markDealt = (pile, key) => (game.user.isGM ? pile.update({ [`${potPath}.dealt`]: key }) : null);
 

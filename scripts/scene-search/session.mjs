@@ -6,7 +6,8 @@
  * needs from the party's token.
  *
  * The session is `flags["acks-extras"].sceneSearch` on the party actor, written
- * whole by a GM client as a `ForcedReplacement` and unset to end it. A place's
+ * whole by a GM client as a `ForcedReplacement`; any seat that may update the
+ * party actor unsets it to end it. A place's
  * thing keeps its own `state` on the place's list; a body has no thing, so its
  * state rides in the session's `bodies`. Doors are derived from the map, not
  * stored: `derivedInputs` reads them off the scene's walls. Old-style traps are
@@ -37,13 +38,15 @@ export function readSession(formation) {
 }
 
 /**
- * Write the session whole, or unset it with null. A GM client is the only
- * writer; any other seat writes nothing.
+ * Write the session whole, or unset it with null. A whole write is a GM
+ * client's alone, since that client runs the live session; the unset is open to
+ * any seat that may update the party actor. Any other call writes nothing.
  * @returns {Promise<boolean>} whether a write was made
  */
 export async function writeSession(formation, session) {
   const actor = getPartyActor(formation);
-  if (!actor || !game.user?.isGM) return false;
+  if (!actor) return false;
+  if (session ? !game.user?.isGM : !actor.canUserModify?.(game.user, "update")) return false;
   await actor.update({ [path]: session ? foundry.data.operators.ForcedReplacement.create(session) : unset() });
   return true;
 }

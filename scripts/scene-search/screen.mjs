@@ -34,7 +34,7 @@ import { THING_KINDS } from "../lib/place-things-logic.mjs";
 import { TEXTURE, textureArt } from "../treasure/card-art.mjs";
 import { isPot, viewOf } from "../treasure/pot.mjs";
 import { bodySheetExists, openBodySheet } from "../treasure/search.mjs";
-import { askScenePress, assignSceneCheck, readSceneSearch, sceneAssignments, sceneOptions, showSceneSearch, unassignSceneCheck } from "./api.mjs";
+import { askScenePress, assignSceneCheck, endSceneSearch, readSceneSearch, sceneAssignments, sceneOptions, showSceneSearch, unassignSceneCheck } from "./api.mjs";
 import { resolveSceneRound } from "./round.mjs";
 import { CHECK } from "./constants.mjs";
 import { KEYING_RAIL_ACTIONS, KEYING_TEMPLATES, bindKeyingRail, railFor } from "./keying.mjs";
@@ -106,6 +106,7 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
     actions: {
       ...formationSets.party.actions({ spend: SceneSearchScreen.#onSpend, ...KEYING_RAIL_ACTIONS }),
       show: SceneSearchScreen.#onShow,
+      end: SceneSearchScreen.#onEnd,
       round: SceneSearchScreen.#onRound,
       openPot: SceneSearchScreen.#onOpenPot,
       pick: SceneSearchScreen.#onPick,
@@ -179,6 +180,8 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
     const read = this.formation ? readSceneSearch(this.#partyId) : null;
     context.open = !!read;
     context.isGM = game.user.isGM;
+    // Ending follows Foundry's permission on the party actor that holds the session, not the Judge's seat.
+    context.canEnd = !!read && !!getPartyActor(this.formation)?.canUserModify(game.user, "update");
     if (!read) return context;
     const members = this.#members();
     const entries = read.entries;
@@ -311,6 +314,18 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
   /** The Judge shows the scene to the table: the players' seats open this screen. */
   static async #onShow() {
     this.#note(await showSceneSearch(this.#partyId));
+    this.render();
+  }
+
+  /** End the search for every seat, after a confirm: the pot and the finds already given out stay as they are. Only a yes ends it. */
+  static async #onEnd() {
+    const yes = await foundry.applications.api.DialogV2.confirm({
+      classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
+      window: { title: game.i18n.localize(`${ROOT}end.confirmTitle`) },
+      content: `<p>${game.i18n.localize(`${ROOT}end.confirmBody`)}</p>`,
+    });
+    if (yes !== true) return;
+    this.#note(await endSceneSearch(this.#partyId));
     this.render();
   }
 

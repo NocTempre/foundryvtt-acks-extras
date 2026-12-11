@@ -1,9 +1,11 @@
 /* global game */
 /**
- * `acksExtras.sceneSearch`: the calls a scene screen makes. Opening and ending a
- * session are the Judge's alone; a player's call to either is refused with a
- * `scene:` reason, since the one relay that exists (the party's `plan` request)
- * carries a player's plan entry and nothing else. Assigning a member is a plan
+ * `acksExtras.sceneSearch`: the calls a scene screen makes. Opening a session
+ * is the Judge's alone; a player's call to it is refused with a `scene:` reason,
+ * since the one relay that exists (the party's `plan` request) carries a
+ * player's plan entry and nothing else. Ending one follows Foundry's own
+ * permission: a seat that may update the party actor ends it, and any other is
+ * refused. Assigning a member is a plan
  * lock, so a player assigns their own character through that relay and the Judge
  * is told, and a Judge's call locks the plan directly. For a player `ok: true`
  * means the request was declared to the Judge, who may still refuse it. The read calls answer
@@ -18,7 +20,7 @@ import { docOf } from "../lib/util.mjs";
 import { LOCATION_TYPE } from "../location/constants.mjs";
 import { thingsOf } from "../lib/place-things.mjs";
 import { SEARCH_FLAG, normalizeRecord } from "../treasure/search-logic.mjs";
-import { getFormation } from "../formation/formation-model.mjs";
+import { getFormation, getPartyActor } from "../formation/formation-model.mjs";
 import { ACTIVITY, LAYER, LAYER_OF_ACTIVITY, SCENE, SESSION_REFUSAL } from "./constants.mjs";
 import { sceneOptionsFor } from "./activities.mjs";
 import { dealSceneHaul, reattachSceneHaul } from "./haul.mjs";
@@ -96,9 +98,9 @@ export function createSceneSearchApi({ plan, request, record = defaultRecord, an
   }
 
   async function end(partyId) {
-    if (!isGM()) return refuse(SESSION_REFUSAL.NOT_ALLOWED);
     const formation = getFormation(partyId);
     if (!formation) return refuse(SESSION_REFUSAL.NO_PARTY);
+    if (!getPartyActor(formation)?.canUserModify?.(game.user, "update")) return refuse(SESSION_REFUSAL.NOT_ALLOWED);
     if (!readSession(formation)) return refuse(SESSION_REFUSAL.NO_SESSION);
     await writeSession(formation, null);
     return { ok: true };
@@ -219,7 +221,7 @@ export const openSceneSearch = (args) => live.open(args);
 /** Show the scene to the table (`createSceneSearchApi`'s `show`). Judge-only. */
 export const showSceneSearch = (partyId) => live.show(partyId);
 
-/** End the party's session (`createSceneSearchApi`'s `end`). Judge-only. */
+/** End the party's session (`createSceneSearchApi`'s `end`). Any seat that may update the party actor. */
 export const endSceneSearch = (partyId) => live.end(partyId);
 
 /** Assign a member to an entry's layer: a plan lock, or a player's declaration through the relay. */
