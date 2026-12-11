@@ -758,7 +758,8 @@ for (const id of Object.values((await import("../../scripts/lib/wounds.mjs")).WO
     for (const f of table ? FACES : []) if (table.head?.cells?.[f] !== out?.head?.cells?.[f]) fail(`round trip: head ${f} reads differently`);
     for (let i = 1; table && i <= 8; i++) {
       const [was, now] = [out?.[`band${i}`], table[`band${i}`]];
-      if (!was || was.__missing || !now) { if (!!now !== !!(was && !was.__missing)) fail(`round trip: band${i} ${now ? "appears" : "is lost"}`); continue; }
+      if (was?.__missing) { if (!now?.__missing) fail(`round trip: band${i} loses its missing marker`); continue; }
+      if (!was || !now) { if (!!now !== !!was) fail(`round trip: band${i} ${now ? "appears" : "is lost"}`); continue; }
       const edges = bandOf(was.label, { first: i === 1, last: i === 8 });
       if (words(now.label) !== words(was.label)) fail(`round trip: band${i} label reads differently`);
       if (now.min !== edges?.min || now.max !== edges?.max) fail(`round trip: band${i} edges differ from its label's`);

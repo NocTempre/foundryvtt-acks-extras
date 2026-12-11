@@ -13,7 +13,8 @@
  * digit, each holding the cell's text and, in the row column `spans`, the
  * parts the cell states by position (`transforms/wound-cells.mjs`), or, on the
  * two death bands, `death` true where the cell is the death sentinel (a bare
- * string does not fit a `json` column). Scarring is
+ * string does not fit a `json` column). A band the read marked missing is a
+ * parent result with the `missing` column set, no band table and no edges. Scarring is
  * one table that is not rolled: a row for each of its five figures, `part` the
  * figure's key, the figure in the row column `value`.
  *
@@ -26,7 +27,7 @@
  */
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
 import { htmlOf, rangeFor, rangeOf, registerCodec } from "./table-codecs.mjs";
-import { col, uuidOf } from "./table-shapes.mjs";
+import { MISSING_COLUMN, col, isMissingResult, missingResult, uuidOf } from "./table-shapes.mjs";
 import { SCARRING_TABLE, WOUNDS_DOC, WOUND_TABLES } from "./wounds.mjs";
 import { WOUND_FACES, woundBand } from "../importer/transforms/wound-cells.mjs";
 
@@ -43,7 +44,7 @@ const DEATH = "death";
 const BANDS = 8;
 
 /** The columns of a wound table: the band's condition cell, a face's stated parts and whether the face is the death sentinel. */
-const WOUND_COLUMNS = Object.freeze([col("cond", "string"), col("spans", "json"), col("death", "boolean")]);
+const WOUND_COLUMNS = Object.freeze([col("cond", "string"), col("spans", "json"), col("death", "boolean"), MISSING_COLUMN]);
 
 /** The columns of the scarring table. */
 const SCARRING_COLUMNS = Object.freeze([col("value", "integer")]);
@@ -84,7 +85,11 @@ function woundCodec(tableId) {
       const parent = [];
       for (let i = 1; i <= BANDS; i++) {
         const row = table?.[`band${i}`];
-        if (!row || typeof row !== "object" || row.__missing) continue;
+        if (!row || typeof row !== "object") continue;
+        if (row.__missing) {
+          parent.push(missingResult(String(i)));
+          continue;
+        }
         const label = String(row.label ?? "");
         const edges = woundBand(label, { first: i === 1, last: i === BANDS });
         if (!edges) throw new Error(`${WOUNDS_DOC}.${tableId} band ${i}: the label does not read as a d20 range`);
@@ -113,6 +118,10 @@ function woundCodec(tableId) {
       for (const result of main?.results ?? []) {
         const i = ordinalOf(result, BANDS);
         if (i === null) continue;
+        if (isMissingResult(main, result, read)) {
+          table[`band${i}`] = { __missing: true };
+          continue;
+        }
         const band = bySub.get(`band${i}`);
         const cells = {};
         const spans = {};

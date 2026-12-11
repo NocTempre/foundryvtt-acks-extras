@@ -17,7 +17,8 @@
  *   with the `missing` column set and nothing else, so the gap stays visible;
  * - the four scavenged grids: one rolled table each, a result per band of the
  *   d20, `part` the row's key (`b0` and on), the band the result's range, the
- *   category its words and `effect` and `value` string columns;
+ *   category its words and `effect` and `value` string columns. A row the read
+ *   marked missing is a result with the `missing` column set and no band;
  * - `shieldVariants`: a row per form, `part` the form key, each profile field a
  *   column. A field that is false is stored false (`spec: false` and a `defend`
  *   answer of no are not the same as unread); `defend` is the two columns
@@ -31,7 +32,7 @@ import { SHIELD_VARIANTS_DOC_ID } from "../importer/transforms/shield-variants.m
 import { rangeFor, rangeOf, registerCodec } from "./table-codecs.mjs";
 import { ACCESS_COSTS } from "./vocab.mjs";
 import {
-  assertUniqueParts, col, dieOf, mainOf, readCols, recordCodec, recordsCodec, resultData, stampedIn, tableData, tableName, topOf,
+  MISSING_COLUMN, assertUniqueParts, col, dieOf, isMissingResult, mainOf, missingResult, readCols, recordCodec, recordsCodec, resultData, stampedIn, tableData, tableName, topOf,
 } from "./table-shapes.mjs";
 
 /** The document id of the equipment tables. */
@@ -69,13 +70,14 @@ const columnOf = ([key, type]) => col(key, type, type === "choice" ? Object.keys
 /** One scavenged grid: a rolled band table, a result per row of the d20, keyed by the row's own key. */
 function scavengedCodec(tableId) {
   const name = tableName(tableId);
-  const columns = [col("effect", "string"), col("value", "string")];
+  const columns = [col("effect", "string"), col("value", "string"), MISSING_COLUMN];
   return {
     columns,
     rolled: true,
     toDocs(table) {
-      const rows = Object.entries(table ?? {}).filter(([, row]) => row && typeof row === "object" && !row.__missing);
-      const results = rows.map(([key, row]) => resultData({ part: key, text: row.category ?? "", range: rangeFor(row.min, row.max), row: { effect: row.effect, value: row.value } }));
+      const entries = Object.entries(table ?? {}).filter(([, row]) => row && typeof row === "object");
+      const rows = entries.filter(([, row]) => !row.__missing);
+      const results = entries.map(([key, row]) => (row.__missing ? missingResult(key) : resultData({ part: key, text: row.category ?? "", range: rangeFor(row.min, row.max), row: { effect: row.effect, value: row.value } })));
       assertUniqueParts(`${EQUIPMENT_DOC_ID}.${tableId}`, results);
       return [{ subKey: null, data: tableData({ name, formula: dieOf(topOf(rows.map(([, row]) => row))), results }) }];
     },
@@ -83,6 +85,7 @@ function scavengedCodec(tableId) {
       const main = mainOf(docs);
       const out = {};
       for (const { part, result } of stampedIn(main)) {
+        if (isMissingResult(main, result, read)) { out[part] = { __missing: true }; continue; }
         const { min, max } = rangeOf(result);
         const category = read.text(result);
         out[part] = { ...(category ? { category } : {}), ...readCols(main, result, read, ["effect", "value"]), ...(min !== null ? { min } : {}), ...(max !== null ? { max } : {}) };
