@@ -833,9 +833,9 @@ function onCalculateMovement(wrapped, ...args) {
  */
 export async function withSurpriseConditions(pools, run) {
   const held = [];
-  // Every combatant's own conditions are read below, so the table is loaded first when any holds one.
-  if (Object.values(pools ?? {}).some((list) => (list ?? []).some((combatant) => combatant?.actor?.statuses?.size))) await ensureConditionTables();
   try {
+    // Every combatant's own conditions are read below, so the table is loaded first when any holds one.
+    if (Object.values(pools ?? {}).some((list) => (list ?? []).some((combatant) => combatant?.actor?.statuses?.size))) await ensureConditionTables();
     const against = surpriseAgainst(pools);
     for (const [pool, combatants] of Object.entries(pools ?? {})) {
       const imposed = against.imposedOn[sideOfPool(pool)] ?? [];

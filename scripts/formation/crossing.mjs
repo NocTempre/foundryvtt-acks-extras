@@ -91,7 +91,7 @@ import { abilityMod, enteredScore, isMonsterChassis, ladderLevel } from "../lib/
 import { proficiencyTermsReady } from "../lib/typed-modifiers.mjs";
 import { bodyWeight6, capacityStone, characterSpeeds, loadStone, movementBearing } from "../lib/capacity.mjs";
 import { ownSpeeds } from "../lib/movement-scales.mjs";
-import { conditionSet, forbiddenBy } from "../lib/conditions.mjs";
+import { conditionSet, ensureConditionsFor, forbiddenBy } from "../lib/conditions.mjs";
 import { skipDialogKey } from "../lib/roll-dialog.mjs";
 import { saveSpec } from "../lib/saves.mjs";
 import { autoVerdict, naturalOf, rollThrow } from "../lib/throws.mjs";
@@ -2824,8 +2824,14 @@ function squeezeOutcome({ step, set, feet }) {
   return loc(set.last.success ? "crossing.squeeze.result.progress" : "crossing.squeeze.result.none");
 }
 
-/** Hold the stored saving-throw figure `delta` higher while `run` rolls the save, so the stone and the failed pushes reach core's own roll and card. */
-const withSaveShift = (actor, key, delta, run) => withShift(actor.system?.saves?.[key], "value", delta, run);
+/**
+ * Hold the stored saving-throw figure `delta` higher while `run` rolls the save, so the stone and the failed pushes reach core's own roll and card.
+ * The actor's conditions are loaded first: the save's wrapper waits for a table still loading before core reads the figure, and the hold must outlast that wait.
+ */
+const withSaveShift = async (actor, key, delta, run) => {
+  await ensureConditionsFor(actor);
+  return withShift(actor.system?.saves?.[key], "value", delta, run);
+};
 
 /** The card for one squeeze throw or escape. */
 function squeezeCard({ seen, press, step, roll, natural, set, success, botch, feet, tip }) {
