@@ -1,0 +1,1 @@
+- The party sheet (Actors tab → a Party actor), the door, trap-break and rest-prompt windows, the scene-search screen and a vehicle's sheet load their rules tables when they open, and a press, a relayed request or a move that cannot load them warns "The rules tables did not load, so nothing was done. Try again in a moment." and writes nothing.

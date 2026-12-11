@@ -20,7 +20,7 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 import { SURVIVAL_DOC, isDiceExpression, survivalTable } from "./survival.mjs";
-import { citeOf } from "./tables.mjs";
+import { citeOf, peeking } from "./tables.mjs";
 import { numOrNull } from "./util.mjs";
 
 /** The actor flag holding a hand-typed healing rate. */
@@ -34,7 +34,8 @@ const dieOf = (raw) => (isDiceExpression(raw) ? String(raw).replace(/\s+/g, "") 
  * registered, or a flat figure above zero. Null with nothing registered.
  */
 export function restDie() {
-  const raw = survivalTable("healing")?.restDay;
+  // Read by the character sheet's frame, which has no entry to load the survival tables at: it reads what is held and the load starts.
+  const raw = peeking(() => survivalTable("healing"))?.restDay;
   const die = dieOf(raw);
   if (die) return die;
   const flat = numOrNull(raw);

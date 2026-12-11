@@ -21,7 +21,7 @@
  *
  * `fromDocs` returns what the binding assembled, so no reader changed its
  * parse. Where these tables are loaded, and what a pending one does, is
- * `docs/formation/DECISIONS.md`, "The travel tables are rules tables".
+ * `docs/lib/DECISIONS.md`, "R4: the formation's eight documents refuse a read no entry loaded".
  */
 import { registerCodec } from "./table-codecs.mjs";
 import { col, recordCodec, recordsCodec, rowListCodec, scalarCodec } from "./table-shapes.mjs";
