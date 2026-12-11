@@ -8507,6 +8507,7 @@
   "ACKS-HENCHMEN.figure.override": "Set by a Judge's override in the Ruledata Browser, in place of the imported figure.",
   "ACKS-HENCHMEN.wage.nothingDue": "No wages are due for {name}'s hirelings.",
   "ACKS-HENCHMEN.wage.nothingDueUntil": "No wages are due for {name}'s hirelings. The next fall due in {days} day(s).",
+  "ACKS-HENCHMEN.wage.tablesMissing": "{name}'s hirelings were not paid: the wage tables did not load. Nothing was moved, and the wages stay owed.",
   "ACKS-HENCHMEN.wage.reason": "monthly wages for {count} hireling(s)",
   "ACKS-HENCHMEN.wage.missedCalamity": "Went without wages",
   "ACKS-HENCHMEN.wage.dueTitle": "Wages due: {name}",

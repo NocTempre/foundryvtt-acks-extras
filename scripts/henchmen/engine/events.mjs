@@ -780,6 +780,8 @@ function tellPayday(employer, result, { relayed = false } = {}) {
       const next = wageBill(employer).nextDue;
       return next == null ? say("info", "wage.nothingDue") : say("info", "wage.nothingDueUntil", { days: daysUntil(next) });
     }
+    case "tablesMissing":
+      return say("warn", "wage.tablesMissing");
     case "insufficient":
       return say("warn", "gold.insufficient", { gp: gpText(result.total), reason: game.i18n.format("ACKS-HENCHMEN.wage.reason", { count: result.count }) });
     case "notYours":
@@ -847,7 +849,7 @@ export function installWagePayment() {
  * they keep it. Paid GROUPS are billed the same way (the unit's coin sits on
  * the group actor), and unpaid ones accrue arrears and take the calamity change on their loyalty. Nothing
  * is said here: the caller's seat tells its user from the result.
- * @returns {Promise<{status: "nothingDue"|"insufficient"|"refused"|"missed"|"paid",
+ * @returns {Promise<{status: "nothingDue"|"tablesMissing"|"insufficient"|"refused"|"missed"|"paid",
  *   total?: number, count?: number, paid?: number, arrears?: number,
  *   reason?: string, payees?: string[]}>}
  *   `total` and `count` are what was billed when the purse fell short; `paid`
@@ -858,9 +860,10 @@ export function installWagePayment() {
  */
 async function runPayday(employer, { markMissed = false } = {}) {
   const currentTime = now();
-  // A payday bills from the wage tables; one that did not load bills nothing.
+  // A payday bills from the wage tables; one that did not load bills nothing,
+  // moves nothing and leaves the month owed, and says so.
   await ensurePayTables();
-  if (!inHand("wages", [...WAGE_TABLES, ...TROOP_TABLES]) || !wageFallbackInHand()) return { status: "nothingDue" };
+  if (!inHand("wages", [...WAGE_TABLES, ...TROOP_TABLES]) || !wageFallbackInHand()) return { status: "tablesMissing" };
   await enrollNewcomers(employer, currentTime);
   const due = dueOf(employer, currentTime);
   if (!due.length) return { status: "nothingDue" };

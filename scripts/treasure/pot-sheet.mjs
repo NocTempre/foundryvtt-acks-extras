@@ -162,8 +162,9 @@ export default class PotSheet extends HandlebarsApplicationMixin(DocumentSheetV2
     const view = withBands(waiting.view);
     const { pot } = view;
     const staging = pot.phase === PHASE.staging && !waiting.stripped;
-    if (staging) await Promise.all([ensureTreasureTables(), ensureDealMagicTables()]);
     const ownerStage = pot.phase === PHASE.staging && waiting.stripped && owner;
+    // Both draw the deal panel, which reads the hoard types and the arms source.
+    if (staging || ownerStage) await Promise.all([ensureTreasureTables(), ensureDealMagicTables()]);
     const open = pot.phase === PHASE.open;
     // A player is shown found lots only; the Judge's tiles carry them all, an unfound one marked (`found`). Display-level: every seat can read every Card's flag.
     const seat = seatCards(view, { isGM }).map((c) => cardView(c, { isGM }));

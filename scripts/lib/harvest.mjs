@@ -12,7 +12,7 @@
  * figures of this document.
  */
 
-import { citeOf, expectTables, getDoc, hasDoc } from "./tables.mjs";
+import { citeOf, expectTables } from "./tables.mjs";
 
 /** The registered document the special-component figures arrive in. */
 export const HARVEST_DOC = "harvest";
@@ -28,16 +28,6 @@ export const HARVEST_TABLES = Object.freeze(["parts", "prerequisites", "identify
 /** Declare the harvest tables, so an import names them as missing until they land. */
 export function declareHarvestTables() {
   expectTables(HARVEST_DOC, HARVEST_TABLES);
-}
-
-/**
- * One harvest table as the world's registry gives it (the Judge's override over
- * the import), or null when it is not one of `HARVEST_TABLES` or nothing
- * registered holds it.
- */
-export function harvestTable(tableId) {
-  if (!HARVEST_TABLES.includes(tableId) || !hasDoc(HARVEST_DOC)) return null;
-  return getDoc(HARVEST_DOC)?.tables?.[tableId] ?? null;
 }
 
 /**
