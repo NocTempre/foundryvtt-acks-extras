@@ -1121,23 +1121,6 @@ function repertoireRefs(repertoire, titles, row, only, who) {
 }
 
 /**
- * What the common tongue is called in this setting, parsed from the node of
- * the chargen chapter's Languages section (`def.classmeta.startingTongues`,
- * pressed once per run by `classBuilder`). Null for a null node (no book, or
- * the page did not read), or if the sentence is not where the anchor says.
- * See docs/importer/DECISIONS.md, "2026-08-16 — who speaks which: read off the spread, defaulted off the chapter".
- */
-function executeCommonTongue(node) {
-  if (!node) return null;
-  const body = Object.entries(node.fields ?? {})
-    .filter(([k, v]) => /^body\d+(?:c\d+)?$/.test(k) && typeof v === "string")
-    .map(([, v]) => v)
-    .join(" ");
-  const m = /often\s*called\s*[“”"']?\s*([A-Z][A-Za-z]*(?:\s*[A-Z][A-Za-z]*)?)/.exec(body);
-  return m ? m[1].trim() : null;
-}
-
-/**
  * One row of a class's combat-proficiencies TABLE, as a path option's
  * training. A spread whose training differs per option prints a grid rather
  * than a sentence, so each row becomes one option of a path group. The
@@ -1392,7 +1375,7 @@ export async function syncHeldRaceTongues() {
  */
 async function classBuilder() {
   const gainsNode = await classMetaNode("def.classmeta.profGains");
-  const commonName = executeCommonTongue(await classMetaNode("def.classmeta.startingTongues"));
+  const commonName = classMeta.commonTongue(await classMetaNode("def.classmeta.startingTongues"), cookbookEntry("def.classmeta.startingTongues")?.entry);
   const repertoires = classMetaListNode(await classMetaNode("def.classmeta.spellRepertoires", { partial: true }), "def.classmeta.spellRepertoires", "repertoire band(s)");
   const invocations = classMetaListNode(await classMetaNode("def.classmeta.invocationLists", { partial: true }), "def.classmeta.invocationLists", "invocation title(s)");
   const spellTitles = spellTitleIndex();

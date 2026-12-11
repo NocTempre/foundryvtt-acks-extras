@@ -17,6 +17,8 @@
  * proper name (a tongue the class speaks, read as the page prints it). Where the text layer welds a name to the
  * word beside it, a weld record (`weldNames`) states the run of letters and the names inside it, and the compile
  * and the import both prove each gap holds nothing or words of `TONGUE_JOINERS` only.
+ * The chargen chapter's Languages section (`def.classmeta.startingTongues`) holds the same kind of body text, and
+ * its row states the common tongue's name by one span over it (`reads.common`).
  * A template's Proficiencies cell is stated the same way (`profCellProblems`,
  * `readProfCell`): per entry a span for the name, one for a printed selection and
  * one for a rank, over the cell's folded text (`profCellText`).
@@ -308,8 +310,9 @@ export function spanReader(texts) {
  * as messages naming the group and position, never a word: an unknown text, a
  * span that does not hold a whole figure or a table word, a weld record that does not hold (`weldNames`). Empty for a
  * sound row.
- * @param {object} reads `{attributes, requirements, cleave, raceCost, bonus, gains, tongues}` as the register authors it; an
- *   entry of `tongues` is a span over a proper name, or a weld record over a run of letters that joins names to a word beside them
+ * @param {object} reads `{attributes, requirements, cleave, raceCost, bonus, gains, tongues, common}` as the register authors it; an
+ *   entry of `tongues` is a span over a proper name, or a weld record over a run of letters that joins names to a word beside them;
+ *   `common` is the one span a class-meta row states, over the name of the common tongue (`classMeta.commonTongue` reads it)
  * @param {object} texts from `classTexts`
  * @returns {string[]}
  */
@@ -326,6 +329,7 @@ export function readsProblems(reads, texts) {
   if (reads.cleave) word("cleave", reads.cleave, CLEAVE_PHRASES);
   if (reads.raceCost) figure("raceCost", reads.raceCost);
   if (reads.bonus) figure("bonus", reads.bonus);
+  if (reads.common) read.name(reads.common) === null && out.push("common holds no proper name");
   (reads.tongues ?? []).forEach((s, i) => {
     if (Array.isArray(s)) return void (read.name(s) === null && out.push(`tongues ${i} holds no proper name`));
     const { problem } = read.weld(s);

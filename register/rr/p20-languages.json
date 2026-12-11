@@ -12,6 +12,7 @@
       "category": "classMeta"
     },
     "window": true,
-    "note": "The chargen chapter's LANGUAGES section. Read once per class-import run for the human default: the name the common tongue goes by in this setting, which the binder patterns out of the reader's own sentence. Demi-human classes never consult it - their spreads print a Tongues runin naming the whole list."
+    "reads": { "common": ["body", 4175, 4181] },
+    "note": "The chargen chapter's LANGUAGES section. Read once per class-import run for the human default: the name the common tongue goes by in this setting, which the row states by one span (`reads.common`) over the executed body and the compile proves is a whole proper name. Demi-human classes never consult it - their spreads print a Tongues runin naming the whole list."
   }
 ]

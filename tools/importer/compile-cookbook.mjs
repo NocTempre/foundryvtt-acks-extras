@@ -6333,9 +6333,9 @@ async function compilePowerIndex(doc, entry) {
  *
  * A `window` entry has no table at all: its pages are emitted as raw body
  * columns — the same per-column emission the class body uses, for the same
- * interleaving reason — and the binder patterns against the reader's own
- * words (`def.classmeta.startingTongues` reads the common tongue's name out
- * of the chargen chapter this way).
+ * interleaving reason — and the entry's `reads` point at the characters of the
+ * text those columns read (`def.classmeta.startingTongues` states the common
+ * tongue's name by one span over the chargen chapter's Languages section).
  */
 async function compileClassMeta(doc, entry) {
   if (entry.repertoires) return compileRepertoires(doc, entry);
@@ -6358,6 +6358,14 @@ async function compileClassMeta(doc, entry) {
         bx0 = bx1;
       });
     }
+    // A window that states facts by position (`reads`) points only at characters of the
+    // text the shipped executor reads from these columns; each span is proven against it.
+    if (entry.reads) {
+      const probe = { schema: "acks-cookbook/2", entries: { [entry.id]: { kind: entry.kind, name: entry.name, pages: entry.pages, fields } } };
+      const texts = classTexts((await executeEntry(doc, probe, { tables: {} }, entry.id, {})).fields);
+      const problems = readsProblems(entry.reads, texts);
+      if (problems.length) throw new Error(`reads: ${problems.join("; ")}`);
+    }
     return {
       kind: entry.kind,
       name: entry.name,
@@ -6365,6 +6373,7 @@ async function compileClassMeta(doc, entry) {
       cite: citeFor(entry.book, entry.pages[0]),
       pages: entry.pages,
       meta: { ...(entry.meta ?? {}) },
+      ...(entry.reads ? { reads: { ...entry.reads } } : {}),
       fields,
     };
   }
