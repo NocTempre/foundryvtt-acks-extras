@@ -60,6 +60,11 @@ function classify([spec, row, as, ...rest]) {
 /**
  * The value test for each spec `file` (`runs.jsonl`) holds a line of, with git:
  * `{ spec, catches, repairs, flakes, stoodIn, edits, seconds, replaces, remove }`.
+ * A catch is a red classified defect and then passed with the spec unchanged; a
+ * repair, a red the spec's own change turned green; a flake, a red that passed
+ * again with nothing changed and no defect; `stoodIn`, the runtime trees it ran
+ * on, each a hand walk not made; `edits`, the commits to the file since its first
+ * run.
  * `remove` lists why the spec only costs: two repairs or two flakes with no
  * catch, a third repair, more edits than runs that stood in, or no run since the
  * second-last release tag and no catch. One run of a spec counts once, whatever
