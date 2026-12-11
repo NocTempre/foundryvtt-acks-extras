@@ -23,7 +23,7 @@ import { feetPerUnit, feetToUnits } from "./distance-units.mjs";
 import { hasNightVision, senseProfile, SENSES_DOC, NIGHT_VISION_TABLE, SHADOWY_SENSES_TABLE, LIGHTLESS_DEFAULT_TABLE } from "./senses.mjs";
 import { DETECTION_MODES } from "./perception.mjs";
 import { brightestLightReaching, shedLight, LIGHT_DOC, LIGHT_TABLE } from "./light.mjs";
-import { inHand } from "./tables.mjs";
+import { inHand, onTablesChanged, optTable } from "./tables.mjs";
 import { LIGHT_KIND_KEYS, lightLook } from "./light-kinds.mjs";
 import { isMarkerActor } from "./place.mjs";
 
@@ -450,6 +450,40 @@ const tablesNotInHand = () => SYNC_TABLES.some(([docId, tableId]) => !inHand(doc
 export async function syncSceneTokens(scene) {
   if (!scene || !isPrimaryGM() || !enabled() || tablesNotInHand()) return;
   await syncTokenBatch(scene, [...scene.tokens]);
+}
+
+/** The tables the derivation reads, as one string: what a write of them is compared by. */
+const syncTablesKey = () => JSON.stringify(SYNC_TABLES.map(([docId, tableId]) => optTable(docId, tableId) ?? null));
+
+/**
+ * Call `listener` when a table a token's sight or light is derived from moves:
+ * a Judge's override of the light or senses table, its clear, or an import.
+ * It runs once the registrations of one write have settled, and only when the
+ * tables read differently, since a write of the imported-tables setting
+ * registers every layer again. Every seat hears it; a writer tests its own
+ * seat. Answers the function that unsubscribes.
+ * @param {() => void} listener
+ * @returns {() => void}
+ */
+export function onSyncTablesMoved(listener) {
+  let last = tablesNotInHand() ? null : syncTablesKey();
+  const { debounce } = globalThis.foundry.utils;
+  const settle = debounce(() => {
+    if (tablesNotInHand()) return;
+    const key = syncTablesKey();
+    if (key === last) return;
+    last = key;
+    listener();
+  }, 250);
+  return onTablesChanged((docId) => {
+    if (docId === SENSES_DOC || docId === LIGHT_DOC) settle();
+  });
+}
+
+/** Re-sync every scene's tokens, one scene after another: the primary GM's answer to a moved table. */
+export async function syncWorldTokens() {
+  if (!isPrimaryGM() || !enabled()) return;
+  for (const scene of game.scenes ?? []) if (scene.tokens.size) await syncSceneTokens(scene);
 }
 
 /**

@@ -132,7 +132,7 @@ import { recordTrail } from "./column-trail.mjs";
 import { installColumnView } from "./column-view.mjs";
 import { carriedLightPoints } from "./column-light.mjs";
 import { columnSpacingKnown } from "./column.mjs";
-import { syncNightVisionTokens } from "../lib/token-sync.mjs";
+import { onSyncTablesMoved, syncNightVisionTokens } from "../lib/token-sync.mjs";
 import { AT_REST_SETTINGS } from "./at-rest.mjs";
 // Registers the figures the keeper stores for the column and the day (their settings are made at init).
 import "./at-rest-figures.mjs";
@@ -1168,6 +1168,13 @@ function onAtRestFigure(setting) {
 }
 Hooks.on("createSetting", onAtRestFigure);
 Hooks.on("updateSetting", onAtRestFigure);
+
+// A Judge's edit of the light or senses table: the primary GM sweeps the
+// parties' vision, fog and measure again from the new figures (lib re-derives
+// the tokens themselves).
+Hooks.once("ready", () =>
+  onSyncTablesMoved(() => isPrimaryGM() && syncEnvironments().catch((err) => console.error(`${MODULE_ID} | environment sync failed`, err))),
+);
 
 // A board following the world clock reads its hour off it, and in dungeon mode
 // the frame's overline alone does, so every client redraws what reads the clock
