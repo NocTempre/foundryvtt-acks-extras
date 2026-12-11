@@ -8,6 +8,7 @@
  * its row's icon where the icon module is active.
  */
 import { MODULE_ID } from "../constants.mjs";
+import { notifyGuidance } from "../../lib/notify.mjs";
 import { sourceStamp } from "../../lib/source-stamp.mjs";
 import { recipeReadStamp } from "../ecology-recipe.mjs";
 import { isGroupRow, isRuleRow, isSkipRow } from "../pd/extract.mjs";
@@ -57,7 +58,7 @@ function actorData(built, row, post, folder) {
  * @returns {Promise<object[]>} the actors made
  */
 export async function importCommunityMonsters({ quiet = false } = {}) {
-  if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only (creates actors).`);
+  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (creates actors).`);
   const store = worldStagingStore();
   const made = [];
   let present = 0;
