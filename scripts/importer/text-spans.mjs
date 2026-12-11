@@ -14,7 +14,9 @@
  * A span is proven at compile (`readsProblems`) by what it holds: a whole figure
  * (digits, with thousands commas, bounded by non-digits, so a figure welded to
  * letters is still whole), a word whose `printKey` is in a shared table, or a
- * proper name (a tongue the class speaks, read as the page prints it).
+ * proper name (a tongue the class speaks, read as the page prints it). Where the text layer welds a name to the
+ * word beside it, a weld record (`weldNames`) states the run of letters and the names inside it, and the compile
+ * and the import both prove each gap holds nothing or one word of `TONGUE_JOINERS`.
  * A template's Proficiencies cell is stated the same way (`profCellProblems`,
  * `readProfCell`): per entry a span for the name, one for a printed selection and
  * one for a rank, over the cell's folded text (`profCellText`).
@@ -111,6 +113,13 @@ export const CLEAVE_PHRASES = byPrintKey({
 /** The two kinds of proficiency a class gains, by `printKey` to the kind. */
 export const GAIN_KINDS = byPrintKey({ class: "class", general: "general" });
 
+/**
+ * The words that may stand welded to a tongue's name in a run of letters (`weldNames`), by `printKey`: the article
+ * and the conjunction a list of names is written with, and the nouns that name a tongue. Generic English; none is
+ * a name, and none is one letter, so a name's edge moved by one letter leaves a gap this table does not hold.
+ */
+export const TONGUE_JOINERS = byPrintKey({ the: true, and: true, tongue: true, tongues: true, language: true, languages: true });
+
 /** The characters `[from, to)` of `text`, or null where the range is not whole integers inside it. */
 function sliceOf(text, from, to) {
   return Number.isInteger(from) && Number.isInteger(to) && from >= 0 && from < to && to <= text.length ? text.slice(from, to) : null;
@@ -138,6 +147,41 @@ function properName(text, from, to) {
     else atStart = false;
   }
   return atStart ? null : part;
+}
+
+/**
+ * The names a weld record holds, read from `text`, or what is wrong with it. A record is `{weld: [text, from, to],
+ * names: [[from, to], ...]}`: the weld is a maximal run of letters (no letter touches either end), the names are
+ * offsets in that same text, in order, not overlapping and inside the weld, each one word of a capital then
+ * lower-case letters, and each gap, between two names or between a name and the weld's edge, is empty or exactly
+ * one word of `TONGUE_JOINERS`. Nothing is derived: a name is the slice its range holds.
+ * @param {string} text the exact text the weld lies in
+ * @param {*} record the weld record
+ * @returns {{names: string[]|null, problem: string|null}} the names in order, or null and a sentence naming the position
+ */
+function weldNames(text, record) {
+  const refuse = (problem) => ({ names: null, problem });
+  const [, from, to] = Array.isArray(record?.weld) ? record.weld : [];
+  const run = sliceOf(text, from, to);
+  if (run === null || ![...run].every(isLetter)) return refuse("weld is not a run of letters");
+  if ((from > 0 && isLetter(text[from - 1])) || (to < text.length && isLetter(text[to]))) return refuse("weld is not a maximal run of letters");
+  if (!Array.isArray(record.names) || !record.names.length) return refuse("weld states no name");
+  const gap = (a, b) => {
+    const between = text.slice(a, b);
+    return between === "" || TONGUE_JOINERS.has(printKey(between));
+  };
+  const names = [];
+  let at = from;
+  for (const [i, range] of record.names.entries()) {
+    const [a, b] = Array.isArray(range) ? range : [];
+    const name = sliceOf(text, a, b);
+    if (name === null || a < at || b > to) return refuse(`weld name ${i} is no range inside the weld after the one before it`);
+    if (!isUpper(name[0]) || ![...name].slice(1).every((ch) => isLetter(ch) && !isUpper(ch))) return refuse(`weld name ${i} is not shaped like a name`);
+    if (!gap(at, a)) return refuse(`weld gap before name ${i} is neither empty nor one joining word`);
+    names.push(name);
+    at = b;
+  }
+  return gap(at, to) ? { names, problem: null } : refuse("weld gap after the last name is neither empty nor one joining word");
 }
 
 /** The figure a slice is, where it is digits with thousands commas and its neighbours are not digits, else null. */
@@ -217,15 +261,21 @@ export function readNameSpan(text, span, key) {
 /**
  * Reads spans out of a class's texts, each by its position alone.
  * @param {{body?: string, race?: string, keyAttribute?: string, requirements?: string}} texts from `classTexts`
- * @returns {{figure: (span: Array) => number|null, token: (span: Array, table: Map) => *, name: (span: Array) => string|null}}
+ * @returns {{figure: (span: Array) => number|null, token: (span: Array, table: Map) => *, name: (span: Array) => string|null,
+ *   weld: (record: object) => {names: string[]|null, problem: string|null}}}
  *   `figure` the whole figure a span holds, `token` the table value of the word it holds, `name` the proper name it
- *   holds as printed, each null where the span names no text of `SPAN_TEXTS` or does not hold what is asked
+ *   holds as printed, each null where the span names no text of `SPAN_TEXTS` or does not hold what is asked; `weld`
+ *   the names of a weld record (`weldNames`), null with the problem where it does not hold
  */
 export function spanReader(texts) {
   const at = (span, read) => (Array.isArray(span) && SPAN_TEXTS.includes(span[0]) ? read(String(texts?.[span[0]] ?? ""), span[1], span[2]) : null);
   return {
     figure: (span) => at(span, wholeFigure),
     name: (span) => at(span, properName),
+    weld: (record) => {
+      const span = record?.weld;
+      return Array.isArray(span) && SPAN_TEXTS.includes(span[0]) ? weldNames(String(texts?.[span[0]] ?? ""), record) : { names: null, problem: "weld names no text" };
+    },
     token: (span, table) => at(span, (text, from, to) => {
       const part = sliceOf(text, from, to);
       return part === null ? null : (table.get(printKey(part)) ?? null);
@@ -236,8 +286,10 @@ export function spanReader(texts) {
 /**
  * What is wrong with a class row's `reads` against the texts the executor read,
  * as messages naming the group and position, never a word: an unknown text, a
- * span that does not hold a whole figure or a table word. Empty for a sound row.
- * @param {object} reads `{attributes, requirements, cleave, raceCost, gains, tongues}` as the register authors it
+ * span that does not hold a whole figure or a table word, a weld record that does not hold (`weldNames`). Empty for a
+ * sound row.
+ * @param {object} reads `{attributes, requirements, cleave, raceCost, gains, tongues}` as the register authors it; an
+ *   entry of `tongues` is a span over a proper name, or a weld record over a run of letters that joins names to a word beside them
  * @param {object} texts from `classTexts`
  * @returns {string[]}
  */
@@ -253,7 +305,11 @@ export function readsProblems(reads, texts) {
   });
   if (reads.cleave) word("cleave", reads.cleave, CLEAVE_PHRASES);
   if (reads.raceCost) figure("raceCost", reads.raceCost);
-  (reads.tongues ?? []).forEach((s, i) => read.name(s) === null && out.push(`tongues ${i} holds no proper name`));
+  (reads.tongues ?? []).forEach((s, i) => {
+    if (Array.isArray(s)) return void (read.name(s) === null && out.push(`tongues ${i} holds no proper name`));
+    const { problem } = read.weld(s);
+    if (problem !== null) out.push(`tongues ${i} ${problem}`);
+  });
   (reads.gains?.start ?? []).forEach((s, i) => word(`gains.start ${i}`, s, GAIN_KINDS));
   (reads.gains?.later ?? []).forEach((g, i) => {
     word(`gains.later ${i} kind`, g?.kind, GAIN_KINDS);
@@ -300,7 +356,9 @@ export function classFacts(reads, texts) {
     const kind = reader.token(row?.kind, GAIN_KINDS);
     for (const span of row?.at ?? []) gain(reader.figure(span), kind);
   }
-  const tongues = [...new Set(whole("tongues", (reads?.tongues ?? []).map((span) => reader.name(span))))];
+  // A span reads one name, a weld record its names in order; one that does not read blanks the whole list.
+  const named = (reads?.tongues ?? []).flatMap((item) => (Array.isArray(item) ? [reader.name(item)] : (reader.weld(item).names ?? [null])));
+  const tongues = [...new Set(whole("tongues", named))];
   const byLevel = (a, b) => a.atLevel - b.atLevel || (a.kind === b.kind ? 0 : a.kind === "class" ? -1 : 1);
   const gains = !blank.has("gains") && awarded.length ? awarded.sort(byLevel) : null;
   return { keyAttributes, requirements, cleaves, gains, tongues, blank: [...blank] };

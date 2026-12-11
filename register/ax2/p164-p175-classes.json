@@ -333,7 +333,7 @@
           ]
         }
       },
-      "reads": { "attributes": [["keyAttribute", 17, 20], ["keyAttribute", 25, 28]], "requirements": [{ "attr": ["requirements", 0, 3], "min": ["requirements", 4, 5] }] },
+      "reads": { "attributes": [["keyAttribute", 17, 20], ["keyAttribute", 25, 28]], "requirements": [{ "attr": ["requirements", 0, 3], "min": ["requirements", 4, 5] }], "tongues": [{ "weld": ["body", 5902, 5911], "names": [[5905, 5911]] }, ["body", 5913, 5918], ["body", 5920, 5925], ["body", 5927, 5936], ["body", 5942, 5945]] },
       "profList": {
         "label": "Elven Warlord Proficiency List:",
         "page": 172,
@@ -458,7 +458,7 @@
           ]
         }
       },
-      "reads": { "attributes": [["keyAttribute", 0, 3], ["keyAttribute", 8, 11]], "requirements": [{ "attr": ["requirements", 0, 3], "min": ["requirements", 4, 5] }] },
+      "reads": { "attributes": [["keyAttribute", 0, 3], ["keyAttribute", 8, 11]], "requirements": [{ "attr": ["requirements", 0, 3], "min": ["requirements", 4, 5] }], "tongues": [{ "weld": ["body", 14839, 14848], "names": [[14842, 14848]] }, ["body", 14850, 14855], ["body", 14857, 14862], ["body", 14864, 14873], ["body", 14879, 14882]] },
       "profList": {
         "label": "Elven Wizard Proficiency List:",
         "page": 175,

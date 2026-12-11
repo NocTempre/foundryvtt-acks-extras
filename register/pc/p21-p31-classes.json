@@ -45,7 +45,7 @@
           ]
         }
       },
-      "reads": { "attributes": [["keyAttribute", 0, 3], ["keyAttribute", 7, 10]], "requirements": [{ "attr": ["requirements", 0, 3], "min": ["requirements", 4, 5] }] },
+      "reads": { "attributes": [["keyAttribute", 0, 3], ["keyAttribute", 7, 10]], "requirements": [{ "attr": ["requirements", 0, 3], "min": ["requirements", 4, 5] }], "tongues": [["body", 4099, 4105], ["body", 4107, 4112], ["body", 4114, 4119], ["body", 4121, 4130], { "weld": ["body", 4136, 4148], "names": [[4136, 4139]] }] },
       "profList": {
         "label": "Elven Courtier Proficiency List:",
         "page": 22,

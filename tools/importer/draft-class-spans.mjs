@@ -6,7 +6,8 @@
  * states (`reads`, `listProfs`, `templateProfs`, `templateNames`, `abilitiesCells`).
  *
  * The facts drafted are the key attributes, the requirements, the cleave rule, the
- * proficiency gains, the tongues (`reads`), the proficiency list (`listProfs`, with `more` for the text a page turn continues it into; a name the library holds no row for is marked `unresolved`), each
+ * proficiency gains, the tongues (`reads`; a name a letter touches is drafted as a weld record, `weldNames` of
+ * `text-spans.mjs`, and a body with no runin is read for its last sentence of tongues), the proficiency list (`listProfs`, with `more` for the text a page turn continues it into; a name the library holds no row for is marked `unresolved`), each
  * template's Proficiencies cell (`templateProfs`), each template's name cell
  * (`templateNames`) and each cell of the abilities
  * column (`abilitiesCells`, one list per progression row). A fact the vocabulary has
@@ -328,30 +329,60 @@ export function draftClass({ entry, node, surfaces, readers, words = false, clea
   const runin = /([A-Z][a-z]+)\s*Tongues\s*:/d.exec(body);
   const tongueSpans = [];
   const seen = new Set();
+  const isLetterAt = (i) => i >= 0 && i < body.length && body[i].toLowerCase() !== body[i].toUpperCase();
+  const welds = new Map();
+  // A name's range, as a span, or as a name inside a weld record where a letter touches it: the run of letters it
+  // sits in is the weld, and a later name of the same run joins the record already made.
+  const tongueEntry = (a, b) => {
+    if (!isLetterAt(a - 1) && !isLetterAt(b)) {
+      tongueSpans.push(span("tongues", "body", a, b));
+      return;
+    }
+    let from = a;
+    let to = b;
+    while (isLetterAt(from - 1)) from--;
+    while (isLetterAt(to)) to++;
+    const key = `${from}:${to}`;
+    if (!welds.has(key)) {
+      const record = { weld: span("tongues", "body", from, to), names: [] };
+      welds.set(key, record);
+      tongueSpans.push(record);
+    }
+    span("tongues", "body", a, b);
+    welds.get(key).names.push([a, b]);
+  };
+  // One clause "can speak <names>" read from `origin`: the article dropped, a name for each piece between a comma or "and".
+  const readClause = (clause, origin) => {
+    const the = /^the\s*/i.exec(clause[1]);
+    const base = origin + clause.indices[1][0] + (the ? the[0].length : 0);
+    const seg = clause[1].slice(the ? the[0].length : 0);
+    for (const [pa, pb] of piecesOf(seg, /,|\band\b/g)) {
+      let [a, b] = trimRange(seg, pa, pb);
+      const suffix = /(tongues|languages)$/i.exec(seg.slice(a, b));
+      if (suffix) [a, b] = trimRange(seg, a, b - suffix[0].length);
+      const name = seg.slice(a, b).replace(/([a-z])([A-Z])/g, "$1 $2");
+      if (!/^[A-Z][A-Za-z]*(?:\s+[A-Z][A-Za-z]*)*$/.test(name)) {
+        if (name) d.dropped.push({ fact: "tongues", shape: maskOf(name), why: "not shaped like a name" });
+        continue;
+      }
+      if (seen.has(name)) continue;
+      seen.add(name);
+      tongueEntry(base + a, base + b);
+    }
+  };
   if (runin) {
     d.proposed.raceName = span("raceName", "body", runin.indices[1][0], runin.indices[1][1]);
     const at0 = runin.index + runin[0].length;
     const rest = body.slice(at0);
     const next = /\s[A-Z][a-z]+(?:\s+[A-Z][a-z]+)*\s*:/.exec(rest);
     const window = rest.slice(0, Math.min(next?.index ?? 600, 600));
-    for (const clause of window.matchAll(/can\s*(?:also\s*)?speak\s*([^.]{0,80}?)(?=\s*(?:tongues|languages)\b|\.|$)/dg)) {
-      const the = /^the\s*/i.exec(clause[1]);
-      const base = at0 + clause.indices[1][0] + (the ? the[0].length : 0);
-      const seg = clause[1].slice(the ? the[0].length : 0);
-      for (const [pa, pb] of piecesOf(seg, /,|\band\b/g)) {
-        let [a, b] = trimRange(seg, pa, pb);
-        const suffix = /(tongues|languages)$/i.exec(seg.slice(a, b));
-        if (suffix) [a, b] = trimRange(seg, a, b - suffix[0].length);
-        const name = seg.slice(a, b).replace(/([a-z])([A-Z])/g, "$1 $2");
-        if (!/^[A-Z][A-Za-z]*(?:\s+[A-Z][A-Za-z]*)*$/.test(name)) {
-          if (name) d.dropped.push({ fact: "tongues", shape: maskOf(name), why: "not shaped like a name" });
-          continue;
-        }
-        if (seen.has(name)) continue;
-        seen.add(name);
-        tongueSpans.push(span("tongues", "body", base + a, base + b));
-      }
-    }
+    for (const clause of window.matchAll(/can\s*(?:also\s*)?speak\s*([^.]{0,80}?)(?=\s*(?:tongues|languages)\b|\.|$)/dg)) readClause(clause, at0);
+  } else {
+    // No runin: the sentences of the body that close with the noun for a tongue. A body that holds the page's neighbours
+    // holds their copies too, and the class's own is the last, the one its proficiency list follows.
+    const clauses = [...body.matchAll(/can\s*(?:also\s*)?speak\s*([^.]{0,80}?)(?=\s*(?:tongues|languages)\b)/dg)];
+    if (clauses.length > 1) d.notes.push(`the body holds ${clauses.length} sentences of tongues; the last is drafted`);
+    if (clauses.length) readClause(clauses.at(-1), 0);
   }
   if (tongueSpans.length) d.reads.tongues = tongueSpans;
   let bonus = null;
@@ -502,7 +533,8 @@ export function draftClass({ entry, node, surfaces, readers, words = false, clea
     requirements: same(read.requirements, todayRequirements),
     cleaves: borrowed ? "the entry states no pattern; the draft borrowed one" : same(read.cleaves, todayCleaves),
     gains: same((read.gains ?? []).map((g) => `${g.atLevel}:${g.kind}`).sort(), gainKindsOf(gainsToday)),
-    tongues: same(read.tongues, tongues?.granted ?? []),
+    // The binder's reader needs the race's runin; a class that prints none is read by the spans alone.
+    tongues: !tongues && read.tongues.length ? "the binder's reader reads none (no runin)" : same(read.tongues, tongues?.granted ?? []),
     bonusLanguages: (d.proposed.bonus?.value ?? 0) === readers.parseBonusLanguages(body),
     blank: read.blank,
   });
