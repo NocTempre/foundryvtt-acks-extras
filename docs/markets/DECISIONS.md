@@ -445,3 +445,19 @@ Supersedes in part "2026-12-03 — A magic item's worth is its listed price", it
 **Rejected.** *Storing the derived figure on the item:* it would go stale when the library or the variation is re-imported. *A base guessed from a unique name:* a name that finds no base stays blank until the importer stamps a base link.
 
 **Cost.** The derivation reads the library shelves, which a cold client answers null until they load; an open sheet redraws when they land.
+
+
+## 2026-12-11 — The markets tables are rules tables, and every decider loads the ones it reads (T4g)
+
+Continues "2026-12-10 — A rules table is a RollTable in the world's rules compendium, loaded when it is read" (`docs/importer/DECISIONS.md`) and the henchmen entry of this date; supersedes nothing. The owner, 2026-12-10: "Seems like compendium, should only need to recompute when there is a change (load on demand), a calculator that demands on load is not sequencing correctly." Example: a player buys a good on a seat that has not opened the mercantile tables; the purchase loads the market rules and the catalogue's prices first and prices the good from them, where it would otherwise price it with no demand step.
+
+**Ruled.**
+- **18 engine tables are RollTables of the rules compendium** (`lib/markets-codecs.mjs`): eight of `availability`, eight of `mercantile`, one of `demand`, one of `construction`. `demand.landRevenueProse`, a window of the page's own words the demand generator parses, stays in the setting. `economy` has no table, since nothing extracts one; the till reads the setting.
+- **Helpers per document** (`markets/engine/tables.mjs`; the hiring grids' are `henchmen/rules/tables.mjs` `ensureAvailabilityTables`). A purchase, a sale, an import order, a monthly availability, a venture day, a commission, the demand generator, a report's picks and the goods built from the catalogue await theirs at their entry. A pass of the sweep loads what a due item reads and nothing else.
+- **The month roll loads the grids it is due to roll from**, and is deferred, writing nothing, where one that exists did not load: the gate on "not loaded" asks whether the tables are in hand (`availabilityInHand`) and no longer whether the registry holds the document, which a cold seat answered "no" for good ("A month roll never fires against an unloaded table registry" stands: a roll still never replaces a market from tables it lacks). A general post loads the levels grid its segments are listed from, and a weekly fee its search fee.
+- **A wage falls back to the availability wage only after that grid loaded**: `ensureWageTables` and `ensurePayTables` load it where the wage ladder is not held, and a payday writes only where the figure it falls back to is in hand.
+- **A Judge's Ruledata Browser override of a moved table is not carried.**
+
+**Left, and why.** `rangeOfTradeFor` is a synchronous export of the public `markets` API with no async entry and no stored home: it answers what is held. The drawn readers of the catalogue and of the market figures that sit under a window already open (the report sheet, the trader tab, the venture dialog, the goods lists in the trade tab's dialogs) draw what is held.
+
+**Cost.** A market window opens a frame later on a seat that has not loaded these tables, and a table that did not load prices nothing and decides nothing.
