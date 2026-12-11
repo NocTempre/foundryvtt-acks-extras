@@ -70,7 +70,8 @@ async function ground(judge, ledger, { onScene = false } = {}) {
   let scene = null;
   let token = null;
   if (onScene) {
-    scene = await ledger.create("Scene", { name: `Plan scene ${tag}`, width: 2000, height: 1000, grid: { size: 100, distance: 50, units: "ft" }, tokenVision: false, ownership: { default: OBSERVER } });
+    // Lit and locked: a scene that states no darkness reads the world clock's hour, and in the dark a party with no light walks at the blinded share, so one cell's drag could cost a whole turn.
+    scene = await ledger.create("Scene", { name: `Plan scene ${tag}`, width: 2000, height: 1000, grid: { size: 100, distance: 50, units: "ft" }, environment: { darknessLevel: 0, darknessLock: true }, tokenVision: false, ownership: { default: OBSERVER } });
     token = await ledger.create("Token", { name: party.name, actorId: party.id, x: START, y: 300 }, { parent: scene.uuid });
     await storedSetting(judge, "acks-extras", "formations").toMatchObject({ [fid]: { tokenId: token.id, sceneId: scene.id } });
   }

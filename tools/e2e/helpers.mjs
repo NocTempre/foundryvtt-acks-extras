@@ -117,12 +117,18 @@ export async function card(page, text) {
 /** What core's own lang key `key` shows on this seat, for a control of core's that has no hook but its words. */
 export const coreLabel = (page, key) => page.evaluate((k) => game.i18n.localize(k), key);
 
-/** View the scene `sceneId` as a Judge does, from the Scenes tab's context menu, and answer once its canvas holds the scene's tokens. */
+/**
+ * View the scene `sceneId` as a Judge does, from the Scenes tab's context menu,
+ * and answer once its canvas holds the scene's tokens and the menu is gone: the
+ * menu closes with an animation after the view, and a press on the canvas
+ * while it is still closing only closes it.
+ */
 export async function viewScene(page, sceneId) {
   const directory = await sidebarTab(page, "scenes");
   await directory.locator(`[data-entry-id="${sceneId}"]`).click({ button: "right" });
   await page.locator("#context-menu").getByText(await coreLabel(page, "SCENE.View"), { exact: true }).click();
   await expect.poll(() => page.evaluate(([id]) => canvas.ready && canvas.scene?.id === id, [sceneId]), { timeout: 30_000 }).toBe(true);
+  await expect(page.locator("#context-menu")).toHaveCount(0);
 }
 
 /**
