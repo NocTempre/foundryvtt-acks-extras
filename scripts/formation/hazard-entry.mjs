@@ -22,6 +22,7 @@ import { figureRefKey, hazardLabelKey } from "./hazard-keys.mjs";
 import { entryModel, moveHalted, newlyEntered, refsOf, seedForThing } from "./hazard-entry-logic.mjs";
 import { penaltyPicksOf } from "./hazard-logic.mjs";
 import { waterPenaltySteps } from "./swimming.mjs";
+import { formationSets, refuseCard } from "./rules.mjs";
 import { travelOf } from "./travel.mjs";
 import { thingsOf } from "../lib/place-things.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
@@ -162,9 +163,12 @@ export async function runEntryStep(formation, check) {
  * the question stood. A seat that is no GM does nothing, and a party in journey
  * or settlement mode begins no crossing.
  *
+ * An entry of the party set: the card's press loads the tables the crossing's
+ * seed reads, and where they did not load it begins nothing and says so.
+ *
  * @returns {Promise<{ok: boolean, refused?: string}>}
  */
-export async function pressBegin({ formationId, placeUuid, thingId, placeName = "" }) {
+export const pressBegin = formationSets.party.command(async function pressBegin({ formationId, placeUuid, thingId, placeName = "" }) {
   if (!game.user.isGM) return { ok: false, refused: "seat" };
   const formation = getFormation(formationId);
   if (!formation) return { ok: false, refused: "formation" };
@@ -220,7 +224,7 @@ export async function pressBegin({ formationId, placeUuid, thingId, placeName = 
   }
   getPartyActor(fresh)?.sheet?.render(true);
   return { ok: true };
-}
+}, { refuse: refuseCard });
 
 /** Bind a rendered card's Begin buttons, for a GM's seat only. */
 export function bindEntryCard(html) {

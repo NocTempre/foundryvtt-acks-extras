@@ -28,7 +28,7 @@ import { requestPartyAction } from "./player-requests.mjs";
 import { citeOf, onTablesChanged, peeking } from "../lib/tables.mjs";
 import { executeAsGM, registerHandler, writerElsewhere } from "../lib/sockets.mjs";
 import { atTypeScale, makeLoc } from "../lib/util.mjs";
-import { formationSets } from "./rules.mjs";
+import { TABLES_UNLOADED, formationSets } from "./rules.mjs";
 import { ROW_STATES, judgeStartsTicked, promptWanted, restPromptKey, restRowState, seatKind } from "./rest-prompt-logic.mjs";
 
 const say = makeLoc("ACKS-FORMATION");
@@ -98,10 +98,13 @@ const dismissedKey = (formation) => game.user.getFlag(MODULE_ID, REST_PROMPT_FLA
 
 /**
  * Lock Rest for these members as the Judge, one write each, on a Judge's client.
- * A press made for another turn than the clock's does nothing.
- * @returns {Promise<{stale: boolean, results: {actorId: string, ok: boolean, reason: string|null}[]}>}
+ * A press made for another turn than the clock's does nothing. The entry of
+ * the press, whichever seat runs it (the writing Judge's handler and the
+ * pressing Judge's own branch both call this): where the party's tables did not
+ * load nothing is locked and the answer carries `refused`, which the press says.
+ * @returns {Promise<{stale: boolean, results: {actorId: string, ok: boolean, reason: string|null}[], refused?: string}>}
  */
-async function lockAsJudge(formation, actorIds, turn, by) {
+const lockAsJudge = formationSets.party.command(async function lockAsJudge(formation, actorIds, turn, by) {
   const now = getFormation(formation.id) ?? formation;
   if (now.clock?.turnsTotal !== turn) return { stale: true, results: [] };
   const results = [];
@@ -110,7 +113,7 @@ async function lockAsJudge(formation, actorIds, turn, by) {
     results.push({ actorId, ok: done.ok, reason: done.ok ? (done.warned?.reason ?? null) : done.reason });
   }
   return { stale: false, results };
-}
+}, { refuse: () => ({ stale: false, results: [], refused: TABLES_UNLOADED }) });
 
 /**
  * The rest prompt of one party on one client. One window stands per party. The
@@ -306,6 +309,7 @@ export class RestPromptApp extends HandlebarsApplicationMixin(ApplicationV2) {
       return;
     }
     const answer = (writerElsewhere() ? await executeAsGM(JUDGE_HANDLER, { formationId: formation.id, actorIds: ids, turn, by: game.user.id }) : undefined) ?? (await lockAsJudge(formation, ids, turn, game.user.id));
+    if (answer.refused === TABLES_UNLOADED) ui.notifications.warn(game.i18n.localize("ACKS-FORMATION.request.tablesUnloaded"));
     for (const { actorId, ok, reason } of answer.results ?? []) {
       if (!reason) continue;
       this.#note(actorId, planNote(ok ? "warned" : "refused", reason, game.actors.get(actorId), turn)?.text);
@@ -357,15 +361,14 @@ export function evaluateRestPrompts() {
  * a changed table) and once now.
  */
 export function installRestPrompt() {
-  // The writing seat's entry: the party's tables load before the lock is written.
-  registerHandler(JUDGE_HANDLER, formationSets.party.command(async ({ formationId, actorIds, turn, by, requestUserId } = {}) => {
+  registerHandler(JUDGE_HANDLER, async ({ formationId, actorIds, turn, by, requestUserId } = {}) => {
     // A call a player sent carries their id; only a Judge's press is taken.
     if (requestUserId || !game.user.isGM || !Array.isArray(actorIds)) return undefined;
     const formation = getFormation(formationId);
     if (!formation) return undefined;
     const ids = actorIds.filter((id) => typeof id === "string");
     return lockAsJudge(formation, ids, turn, game.users.get(by)?.isGM ? by : null);
-  }, { refuse: () => ({ results: [] }) }));
+  });
   // The first check runs from a hook with no entry to load the formation's tables at: it reads what is held and runs again when they land.
   const soon = foundry.utils.debounce(() => peeking(evaluateRestPrompts), SETTLE_MS);
   const onSetting = (setting) => {

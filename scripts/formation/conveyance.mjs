@@ -48,6 +48,7 @@ import {
 } from "./formation-model.mjs";
 import { isMemberDeployed } from "./deployment.mjs";
 import { storedTravelOf, travelOf } from "./travel.mjs";
+import { formationSets } from "./rules.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
 
@@ -402,8 +403,14 @@ function selfArranging(record) {
   return t.mode === "journey" && !t.movement.set && !record.combat?.active;
 }
 
-/** The arrangement's pass over a party that is applying it itself: at a dawn, or to one who joined. */
-async function arrangeItself(formationId, { only = null } = {}) {
+/**
+ * The arrangement's pass over a party that is applying it itself: at a dawn, or
+ * to one who joined. An entry of the party set: the dawn and the join fire it
+ * from hooks, and it reads the journey's mode before the pass reads the load,
+ * so the entry stands above both. A seat whose tables did not load arranges
+ * nobody and says so once in the console.
+ */
+const arrangeItself = formationSets.party.command(async function arrangeItself(formationId, { only = null } = {}) {
   const record = getFormation(formationId);
   if (!record || !selfArranging(record)) return [];
   const o = { pool: carrierPool(), t: travelOf(record) };
@@ -413,7 +420,7 @@ async function arrangeItself(formationId, { only = null } = {}) {
     ui.notifications?.info(loc("conveyance.arranged", { names: moved.join(", ") }));
   }
   return moved;
-}
+}, { refuse: () => [] });
 
 /** A member joined: they take the fastest they have, or their pin. */
 export const arrangeJoined = (formationId, actorId) => arrangeItself(formationId, { only: actorId });

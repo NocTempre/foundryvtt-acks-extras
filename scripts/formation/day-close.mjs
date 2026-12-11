@@ -10,6 +10,7 @@ import { travelReadout } from "./formation-view.mjs";
 import { getFormation, partySpeed, patchFormation } from "./formation-model.mjs";
 import { rollDayEncounters } from "./encounter-card.mjs";
 import { runRestNight } from "./rest.mjs";
+import { formationSets } from "./rules.mjs";
 import { campRefusal, campStands, makeCamp } from "./camp.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import { makeLoc, tenths } from "../lib/util.mjs";
@@ -70,8 +71,11 @@ function markOffered(formationId) {
  *   nothing was asked; "barred" when the push was refused and the day stands as
  *   it was; "camped" when the party made camp and the day stays open;
  *   "answered" when the day moved while the dialog was open.
+ *
+ * An entry of the party set: a party token's move raises it after the move's
+ * own entry has ended, and a seat whose tables did not load asks nothing.
  */
-export async function offerDayEnd(formationId) {
+export const offerDayEnd = formationSets.party.command(async function offerDayEnd(formationId) {
   const formation = getFormation(formationId);
   if (!formation || !game.user?.isGM) return null;
   const t = travelOf(formation);
@@ -128,4 +132,4 @@ export async function offerDayEnd(formationId) {
     return "camped";
   }
   return "later";
-}
+}, { refuse: () => null });

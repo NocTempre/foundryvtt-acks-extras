@@ -47,6 +47,7 @@ import { clockReading, isNightNow, mayAdvanceWorldTime } from "../lib/world-time
 import { hexLabelFromOffset, isHexScene } from "../battlemap/terrain-paint.mjs";
 import { routesOf, stepBetweenHexes } from "../battlemap/hex-routes.mjs";
 import { keyedLanes } from "../lib/lanes.mjs";
+import { formationSets, refuseQuiet } from "./rules.mjs";
 
 /** Each formation's moves, so the next waits its turn. */
 const moveQueues = keyedLanes();
@@ -72,14 +73,25 @@ const moveQueues = keyedLanes();
  * @param {(span: {from: ?{x: number, y: number}, to: {x: number, y: number}}) => Promise<*>|*} [options.afterMove]
  */
 export async function onPartyTokenMoved(tokenDoc, formationId, to = storedPosition(tokenDoc), { primary = isActiveGMSeat(), walked = null, afterMove = null } = {}) {
-  return moveQueues(formationId, async () => {
-    const before = getFormation(formationId)?.clock?.lastPosition;
-    const from = before ? { x: before.x, y: before.y } : null;
-    const result = await dispatchPartyTokenMoved(tokenDoc, formationId, to, primary, walked);
-    if (afterMove) await afterMove({ from, to });
-    return result;
-  });
+  return moveQueues(formationId, () => spendMove(tokenDoc, formationId, to, primary, walked, afterMove));
 }
+
+/**
+ * One queued move, in whatever mode: the dispatch and the `afterMove` of the
+ * trap check, the entry card and the zone entry. An entry of the party set, so
+ * every mode reads its tables in hand (the journey's billing and readout, the
+ * turn clock's, a paused or fighting party's trap check): a seat whose tables
+ * did not load spends nothing and the clock's baseline stays where it was, so
+ * the next move that loads bills the distance since. The load waits inside the
+ * formation's queue, which keeps the moves in the order they were heard.
+ */
+const spendMove = formationSets.party.command(async function spendMove(tokenDoc, formationId, to, primary, walked, afterMove) {
+  const before = getFormation(formationId)?.clock?.lastPosition;
+  const from = before ? { x: before.x, y: before.y } : null;
+  const result = await dispatchPartyTokenMoved(tokenDoc, formationId, to, primary, walked);
+  if (afterMove) await afterMove({ from, to });
+  return result;
+}, { refuse: refuseQuiet });
 
 /**
  * One move, spent: a journey the Judge has paused (`clock.pausedBy ===

@@ -31,6 +31,7 @@ import { dropIncidentNote } from "./poi.mjs";
 import { linkCreatureNames } from "./creature-link.mjs";
 import { hunterName, withHunt } from "./hunt.mjs";
 import { serialLane } from "../lib/lanes.mjs";
+import { formationSets, refuseQuiet } from "./rules.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
 
@@ -243,10 +244,14 @@ const enqueueCredit = serialLane();
  * remainder stays on the clock. Serialised, so awaiting the returned promise is
  * a barrier on the whole credit, whichever caller opened it. A party that has
  * just holed up is stamped and charged nothing.
+ *
+ * An entry of the party set: the clock hook fires it, and a seat whose tables
+ * did not load credits nothing and says so once in the console; the stamp
+ * stays and the next step credits the days.
  */
-export function creditHoledUpDays() {
+export const creditHoledUpDays = formationSets.party.command(function creditHoledUpDays() {
   return enqueueCredit(creditHoledUpDaysNow);
-}
+}, { refuse: refuseQuiet });
 
 /** One pass of the credit, run only from the queue above. */
 async function creditHoledUpDaysNow() {

@@ -3,6 +3,7 @@ import { askOne } from "../lib/ask.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import { getFormation, getFrontage, getMemberActor, getPartyToken, missingRoleGear, updateFormation } from "./formation-model.mjs";
 import { isMemberDeployed, recallMembers } from "./deployment.mjs";
+import { formationSets, sayUnloaded } from "./rules.mjs";
 
 /**
  * Saved marching orders — a standing arrangement a Judge can put the party back
@@ -289,12 +290,16 @@ export async function applyTemplate(formation, template) {
  * A nullish `formation` or `template` is a DECLINED request (a dismissed
  * picker) and returns null where a wrong-shaped argument throws.
  *
+ * An entry of the party set: the recall's re-anchoring reads the column's
+ * spacing, and where the tables did not load nothing is moved and the press
+ * says so, answering null.
+ *
  * @param {object} formation the formation to form up
  * @param {object|string} template the saved order, or its id
  * @returns {Promise<object|null>} the report, plus how many were gathered in;
  *   null when the request was declined.
  */
-export async function formUp(formation, template) {
+export const formUp = formationSets.party.command(async function formUp(formation, template) {
   if (!formation || !template) return null;
   assertFormation(formation, "marchingOrders.formUp", template);
   template = resolveOrder(template, "marchingOrders.formUp");
@@ -331,7 +336,7 @@ export async function formUp(formation, template) {
     if (partyToken) await partyToken.update({ hidden: false, ...(recall.anchor ?? {}) });
   }
   return { ...result, recalled: out.length, fallen };
-}
+}, { refuse: () => (sayUnloaded(), null) });
 
 /* -------------------------------------------- */
 /*  Choosing one                                */

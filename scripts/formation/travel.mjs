@@ -128,6 +128,7 @@ import { lostOf } from "./lost.mjs";
 import { shadowFor } from "./shadow.mjs";
 import { weatherEffects, throwPenalty } from "./weather-effects.mjs";
 import { serialLane } from "../lib/lanes.mjs";
+import { formationSets, refuseQuiet } from "./rules.mjs";
 
 /**
  * The three things a formation can be doing, re-exported from `lib/vocab.mjs`
@@ -1684,8 +1685,12 @@ const settling = serialLane();
  *
  * The one write is one failure domain: where it throws, no party is settled,
  * and the watermark pays each back at the next day change.
+ *
+ * An entry of the party set: the clock hook fires it, and a seat whose tables
+ * did not load settles nothing and says so once in the console; the watermark
+ * pays each party back at the next day change.
  */
-export function settleAllOnDayChange(today) {
+export const settleAllOnDayChange = formationSets.party.command(function settleAllOnDayChange(today) {
   return settling(async () => {
     const day = Math.floor(Number(today));
     const cache0 = readSkyCache();
@@ -1703,7 +1708,7 @@ export function settleAllOnDayChange(today) {
     if (cache !== cache0) await writeSkyCache(cache, day);
     if (plans.size) await patchFormations([...plans.keys()], (rec, id) => applyDaySettle(rec, day, plans.get(id)));
   });
-}
+}, { refuse: refuseQuiet });
 
 /**
  * The Judge rolls the sky on demand. An on-demand roll is a fresh sky, never a

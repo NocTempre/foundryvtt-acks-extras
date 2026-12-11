@@ -25,6 +25,7 @@
  * save due (`onMemberHurt`), in a fight or out of one.
  */
 import { MODULE_ID } from "./constants.mjs";
+import { formationSets, refuseCard } from "./rules.mjs";
 import { standsAs } from "./deployment.mjs";
 import { getFormation, getFormations } from "./formation-model.mjs";
 import { DROWNING, ESCAPES, SQUEEZING, STUCK, SWIMMING, notLater, sameTurn, swimTick } from "./crossing-logic.mjs";
@@ -64,10 +65,19 @@ function breathCard(name) {
  * @returns {Promise<{prompted: string[], counted: string[], breathOut: string[]}>} the member ids acted for
  */
 export async function onTurnBegan(combat, combatantId, { round }, { primary = isPrimaryGM } = {}) {
-  const done = { prompted: [], counted: [], breathOut: [] };
-  if (!primary()) return done;
-  const combatant = combat.combatants?.get?.(combatantId);
-  if (!combatant) return done;
+  const combatant = primary() ? combat.combatants?.get?.(combatantId) : null;
+  const open = Object.values(getFormations()).some((formation) => [SWIM_KIND, SQUEEZE_KIND].includes(readCrossing(formation)?.kind));
+  // Only a seat that acts, with such a crossing open, loads the party's tables.
+  if (!combatant || !open) return emptyDone();
+  return driveTurn(combat, combatant, round);
+}
+
+/** What a turn that acted for nobody answers. */
+const emptyDone = () => ({ prompted: [], counted: [], breathOut: [] });
+
+/** The turn's work: an entry of the party set, whose refusal is an empty answer. */
+const driveTurn = formationSets.party.command(async function driveTurn(combat, combatant, round) {
+  const done = emptyDone();
   await proficiencyTermsReady();
   const turn = { combatId: combat.id, round };
   for (const formation of Object.values(getFormations())) {
@@ -114,16 +124,19 @@ export async function onTurnBegan(combat, combatantId, { round }, { primary = is
     done.prompted.push(actorId);
   }
   return done;
-}
+}, { refuse: emptyDone });
 
 /**
  * A press on a prompt card's Throw: the Judge's seat throws, a player's seat
  * relays the press for a member they own. A card from an earlier crossing is
  * refused as stale.
  *
+ * An entry of the party set: the Judge's throw reads the crossing's figures,
+ * and where the tables did not load nothing is thrown and the press says so.
+ *
  * @returns {Promise<{ok: boolean, refused?: string}>}
  */
-export async function pressPrompt({ formationId, crossingId, actorId, step = null, event = null }) {
+export const pressPrompt = formationSets.party.command(async function pressPrompt({ formationId, crossingId, actorId, step = null, event = null }) {
   const formation = getFormation(formationId);
   const crossing = formation ? readCrossing(formation) : null;
   if (!crossing) return { ok: false, refused: "closed" };
@@ -141,7 +154,7 @@ export async function pressPrompt({ formationId, crossingId, actorId, step = nul
   const key = `ACKS-FORMATION.crossing.refusal.${result.refused}`;
   if (!result.ok && game.i18n.has(key)) ui.notifications.warn(game.i18n.format(key, { name: game.actors?.get?.(actorId)?.name ?? "" }));
   return result;
-}
+}, { refuse: refuseCard });
 
 /** Bind a rendered card's Throw button: any seat that sees the card may press it, and the press is checked where it is made. */
 export function bindPromptCard(html) {

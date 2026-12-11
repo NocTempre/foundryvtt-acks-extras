@@ -24,6 +24,7 @@ import { MODE_TEMPLATES, TAB_IDS, buildFrameView, framePartIds, frameTabs } from
 import { drawPlate } from "./plate.mjs";
 import { attachPlanNotes } from "./turn-plan.mjs";
 import { travelOf } from "./travel.mjs";
+import { peeking } from "../lib/tables.mjs";
 import { acksCompatStubs } from "../lib/actor-compat.mjs";
 import { refuseGoods } from "../lib/bundles.mjs";
 import { moveBandIntoHeader } from "../lib/header-band.mjs";
@@ -431,9 +432,10 @@ export class PartySheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
   _configureRenderParts(options) {
     const parts = super._configureRenderParts(options);
     const formation = this.formation;
-    const keep = new Set(this.#partIds(formation));
+    // The parts are chosen before `_prepareContext` loads the party set, so the mode is read where a pending table answers blank and refuses nothing.
+    const { keep, mode } = peeking(() => ({ keep: new Set(this.#partIds(formation)), mode: parts.mode ? travelOf(formation).mode : null }));
     for (const id of Object.keys(parts)) if (!keep.has(id)) delete parts[id];
-    if (parts.mode) parts.mode.template = `${T}/${MODE_TEMPLATES[travelOf(formation).mode] ?? MODE_TEMPLATES.delve}`;
+    if (parts.mode) parts.mode.template = `${T}/${MODE_TEMPLATES[mode] ?? MODE_TEMPLATES.delve}`;
     // An open description editor lives in the frame part, and replacing the part
     // destroys the edit in progress: the frame is left as drawn until the editor
     // closes, unless a press of the frame's own asked for the redraw.

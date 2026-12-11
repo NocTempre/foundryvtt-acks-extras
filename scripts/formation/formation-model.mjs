@@ -42,6 +42,7 @@ import { combatSpeedAtPace } from "../lib/capacity.mjs";
 import { roundsPerTurn } from "../lib/time-unit.mjs";
 import { saveSubgroupRoles, takeSubgroupRoles } from "./subgroups.mjs";
 import { serialLane } from "../lib/lanes.mjs";
+import { formationSets, refuseQuiet } from "./rules.mjs";
 
 /** World-setting key holding all formation records, keyed by formation id. */
 export const SETTING_FORMATIONS = "formations";
@@ -1343,9 +1344,11 @@ export async function ensurePartyToken(formation, scene, x, y) {
 
 /**
  * Mirror the party's exploration speed onto the party actor so the system's
- * movement display (and any speed-aware tooling) shows the formation pace.
+ * movement display (and any speed-aware tooling) shows the formation pace. An
+ * entry of the party set: the member hooks fire it on every change, and a seat
+ * whose tables did not load stores nothing and says so once in the console.
  */
-export async function syncPartyActorSpeed(formation) {
+export const syncPartyActorSpeed = formationSets.party.command(async function syncPartyActorSpeed(formation) {
   const actor = getPartyActor(formation);
   if (!actor) return;
   // The speed is written, so a dimmed member's share is loaded first and a
@@ -1362,7 +1365,7 @@ export async function syncPartyActorSpeed(formation) {
   }
   if (Object.keys(updates).length) await actor.update(updates);
   // The name is not synced: the actor is its source (`partyName`).
-}
+}, { refuse: refuseQuiet });
 
 /* -------------------------------------------- */
 /*  Membership                                  */
