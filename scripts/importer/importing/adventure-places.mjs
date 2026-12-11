@@ -31,6 +31,7 @@ import { nameKeys, creatureKeys } from "../../lib/vocab.mjs";
 import { lineOf, bookOfCookbookId, data, ctx, bookLabel, ACTOR_KINDS, stampForEntry } from "./state.mjs";
 import { listed, pressedNode } from "./entry-import.mjs";
 import * as journalRecords from "../transforms/journal-records.mjs";
+import * as factionRecords from "../transforms/faction-records.mjs";
 import { rosterLinkRows } from "./roster-links.mjs";
 import {
   packFor, rewriteScope, isRewriting, blockTarget, writeRowBlock, keepsJudgeFigure, blockDigestIn, writeJournalPage,
@@ -661,6 +662,9 @@ export async function claimHeldMaps(bookId) {
   return written;
 }
 
+/** The organisations' and strength grids' spec for `listed` and `pressedNode`: the transform's list of books and its fold of a press. */
+const FACTION_SPEC = Object.freeze({ label: "organisations", noun: "organisation or strength grid", serves: factionRecords.serves, node: factionRecords.nodeOf });
+
 /**
  * Organisations, as FACTION actors (`faction-binding.mjs` says which entries
  * are one, and of which sort): named and seated from the entry's `organisation`
@@ -684,8 +688,9 @@ export async function cookbookImportFactions({ books = null } = {}) {
   for (const bookId of openBooks) {
     const entries = data.books.get(bookId).entries;
     for (const [id, e] of Object.entries(entries)) {
-      if (isOrganisationRow(e)) authored.push({ bookId, id, e, plan: organisationPlan(bookId, e, entries) });
-      else if (isStrengthGridRow(e)) grids.push({ bookId, id, e, plan: strengthPlan(e) });
+      if (isOrganisationRow(e)) {
+        if (listed(FACTION_SPEC, id)) authored.push({ bookId, id, e, plan: organisationPlan(bookId, e, entries) });
+      } else if (isStrengthGridRow(e) && listed(FACTION_SPEC, id)) grids.push({ bookId, id, e, plan: strengthPlan(e) });
     }
   }
   const counts = { made: 0, already: 0, rostered: 0, missing: 0, refused: 0, related: 0, relationsKept: 0, counted: 0, figuresKept: 0, rewritten: 0, controlled: 0 };
@@ -752,17 +757,18 @@ export async function cookbookImportFactions({ books = null } = {}) {
         if (owed.length) patch["system.holdings"] = [...held, ...owed.map((h) => ({ ...h, note: "", hidden: false }))];
         if (Object.keys(patch).length) await faction.update(patch);
       } else {
-        const node = await executeEntry(ctx.sessionDocs.get(bookId).doc, data.books.get(bookId), data.registers, id).catch(() => null);
-        if (!node?.ok || node.fields?.anchor?.ok === false) {
+        const { node } = await pressedNode(id, FACTION_SPEC);
+        if (!node) {
           counts.refused++;
           continue;
         }
         const printed = printedNameOf(node, e.name);
         faction = await claimActorImport(id, () =>
           createDoc(Actor, organisationData({
-            entryId: id, book: bookId, bookLabel: label, name: plan.namedAfterSeat ? withoutKeyNumber(printed) : printed, kind: plan.kind,
+            name: plan.namedAfterSeat ? withoutKeyNumber(printed) : printed, kind: plan.kind,
             gmNotes: entryText(node, id, e.cite), seatUuid: (keyed ?? quarter)?.uuid ?? "", leaderUuid: leader?.uuid ?? "",
-            holdings, controls: plan.controls, folderId: folder,
+            holdings, folderId: folder,
+            stamp: stampForEntry(e, { id, cite: e.cite ?? "", book: bookId, kind: "kind.faction", ...(plan.controls.length ? { controls: plan.controls } : {}) }),
           })));
         if (!faction) continue;
         if (isRewriting(id)) counts.rewritten++;
@@ -796,8 +802,8 @@ export async function cookbookImportFactions({ books = null } = {}) {
     // them. A column disagreeing with the page's total row is warned on the console.
     for (const { bookId, id, e, plan } of grids) {
       if (!plan.owners.size) continue;
-      const node = await executeEntry(ctx.sessionDocs.get(bookId).doc, data.books.get(bookId), data.registers, id).catch(() => null);
-      const grid = node?.ok ? node.fields?.grids?.strength : null;
+      const { node } = await pressedNode(id, FACTION_SPEC);
+      const grid = node?.fields?.grids?.strength ?? null;
       if (!grid?.rows?.length) {
         counts.refused++;
         continue;

@@ -73,18 +73,19 @@ export function organisationPlan(book, entry, entries = {}) {
 
 /**
  * Actor data for one AUTHORED organisation, claimed under its entry's own id.
- * The quarters it controls ride on the flag as the ids of those quarters'
+ * The writer states the `cookbook` stamp (`stampForEntry`, importing/state.mjs),
+ * which keeps this file free of Foundry; it carries the organisation's id, its
+ * book and kind, and the quarters it controls as the ids of those quarters'
  * places: a Region only exists once a map does, so the map step turns them
  * into the regions it draws (`controlledRegions`).
  * @param {object} p
- * @param {string} p.entryId the organisation's cookbook id
  * @param {string} p.name as read off the page, or the entry's label
  * @param {string} [p.gmNotes] materialized book text
  * @param {{uuid: string, name: string}[]} [p.holdings]
- * @param {string[]} [p.controls] ids of the quarters' places
+ * @param {object} p.stamp the document's `cookbook` flag
  */
 export function organisationData({
-  entryId, book, name, kind = "other", gmNotes = "", seatUuid = "", leaderUuid = "", holdings = [], controls = [], folderId = null,
+  name, kind = "other", gmNotes = "", seatUuid = "", leaderUuid = "", holdings = [], folderId = null, stamp,
 }) {
   return {
     name,
@@ -104,7 +105,7 @@ export function organisationData({
     },
     flags: {
       [MODULE_ID]: {
-        cookbook: { id: entryId, book, kind: "kind.faction", ...(controls.length ? { controls } : {}) },
+        cookbook: stamp,
       },
     },
   };

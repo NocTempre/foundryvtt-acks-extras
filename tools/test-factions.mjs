@@ -466,7 +466,7 @@ standingStep = 0;
 {
   const { organisationData } = await import("../scripts/importer/faction-binding.mjs");
   const built = organisationData({
-    entryId: "book.org1", book: "book", name: "Some Body", kind: "guild",
+    stamp: { id: "book.org1", cite: "", book: "book", kind: "kind.faction" }, name: "Some Body", kind: "guild",
     gmNotes: "<p>the page's own paragraph</p>", seatUuid: "Actor.seat",
   });
   assert.equal(built.system.gmNotes, "<p>the page's own paragraph</p>", "the briefing lands on the Judge's side of the sheet");

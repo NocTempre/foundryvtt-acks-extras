@@ -114,10 +114,9 @@ ok("the test's words are the module's", FACTION_KINDS.includes("watch") && !FACT
 
 // --- an authored organisation's actor data -----------------------------------
 const org = organisationData({
-  entryId: "bk.org1", book: "bk", bookLabel: "BK", name: "Wardens of the Mill", kind: "watch", gmNotes: "<p>x</p>",
+  stamp: { id: "bk.org1", cite: "", book: "bk", kind: "kind.faction", controls: ["bk.district.mill-quarter"] }, name: "Wardens of the Mill", kind: "watch", gmNotes: "<p>x</p>",
   seatUuid: "Actor.seat", leaderUuid: "Actor.lead", folderId: "f2",
   holdings: [{ uuid: "Actor.h1", name: "Quay Tower" }, { uuid: "" }, null, { uuid: "Actor.h2" }],
-  controls: ["bk.district.mill-quarter"],
 });
 check("an authored organisation is the faction sub-type", org.type, FACTION_TYPE);
 check("named as it was read", org.name, "Wardens of the Mill");
@@ -133,9 +132,9 @@ check("members are rostered after the build", org.system.members, []);
 check("claimed under the entry's own id", org.flags[MODULE_ID].cookbook.id, "bk.org1");
 check("audited as a faction", org.flags[MODULE_ID].cookbook.kind, "kind.faction");
 check("the quarters it controls ride on the flag", org.flags[MODULE_ID].cookbook.controls, ["bk.district.mill-quarter"]);
-ok("no quarters, no key", !("controls" in organisationData({ entryId: "bk.org3", book: "bk", name: "Organisation 3" }).flags[MODULE_ID].cookbook));
+ok("no quarters, no key", !("controls" in organisationData({ stamp: { id: "bk.org3", cite: "", book: "bk", kind: "kind.faction" }, name: "Organisation 3" }).flags[MODULE_ID].cookbook));
 check("a kind outside the vocabulary never reaches the sheet",
-  organisationData({ entryId: "bk.org2", book: "bk", name: "x", kind: "coven" }).system.kind, "other");
+  organisationData({ stamp: { id: "bk.org2", cite: "", book: "bk", kind: "kind.faction" }, name: "x", kind: "coven" }).system.kind, "other");
 
 // --- relations a second run still owes ----------------------------------------
 const factions = new Map([
