@@ -1,7 +1,12 @@
 /**
- * The Service panel's Share row tooltip (`service-view.mjs > shareTip`) and
- * where the blank row carries it, and the roster's hire-limit note tooltip: a
- * figure nothing supplied answers the page that prints it and nothing else.
+ * The Service panel's Share row tooltip (`service-view.mjs > shareTip`), what
+ * the offline suite still pins: the shares a hireling's own record holds, which
+ * no control writes, and the one a world with no import leaves, where a share
+ * nothing supplied answers the page that prints it and nothing else. It also
+ * holds where the blank row carries the tip, and the roster's hire-limit note
+ * tooltip's arms, as the source and the template spell them. The imported
+ * shares, a character's and a monster's, and the roster's counted limit are
+ * `tools/e2e/henchmen/service.spec.mjs`'s.
  * Strings are invented stand-ins for the lang keys; no figure is a printed one.
  *
  * Run: node tools/test-service-share-tip.mjs
@@ -12,9 +17,7 @@ import { fileURLToPath } from "node:url";
 
 const strings = {
   "ACKS-HENCHMEN.service.tip.shareRecord": "own",
-  "ACKS-HENCHMEN.service.tip.shareImported": "imported {page}",
   "ACKS-HENCHMEN.service.tip.shareSplit": "T={treasure} X={xp}",
-  "ACKS-HENCHMEN.service.tip.noPage": "no page",
   "ACKS-HENCHMEN.service.tip.sharePageTreasure": "PAGE-T",
   "ACKS-HENCHMEN.service.tip.sharePageXp": "PAGE-X",
 };
@@ -37,7 +40,6 @@ globalThis.game = {
 };
 
 const { shareTip } = await import("../scripts/henchmen/service-view.mjs");
-const tables = await import("../scripts/lib/tables.mjs");
 
 let passed = 0;
 const test = (name, fn) => {
@@ -56,22 +58,8 @@ test("one share supplied and one not: the supplied one's origin and the other's 
   assert.equal(shareTip(from("record", null)), "T=own X=PAGE-X");
   assert.equal(shareTip(from(null, "record")), "T=PAGE-T X=own");
 });
-test("both from the record read as one string; an imported share names the page its import recorded", () => {
+test("both from the record read as one string", () => {
   assert.equal(shareTip(from("record", "record")), "own");
-  const saved = globalThis.acksExtras;
-  globalThis.acksExtras = { lib: { tables } };
-  tables.resetTables();
-  try {
-    tables.registerTable({
-      id: "wages", source: { pages: "W 1-9" }, cites: { treasureShare: "W 2", xpShare: "W 7" },
-      tables: { treasureShare: { share: 0.3 }, xpShare: { share: 0.2 } },
-    }, { priority: tables.PRIORITY.WORLD });
-    assert.equal(shareTip(from("imported", "imported")), "T=imported W 2 X=imported W 7");
-    assert.equal(shareTip(from("imported", null)), "T=imported W 2 X=PAGE-X");
-  } finally {
-    tables.resetTables();
-    globalThis.acksExtras = saved;
-  }
 });
 
 console.log("service: where the blank value's tooltip lands");
