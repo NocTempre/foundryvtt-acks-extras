@@ -49,6 +49,7 @@ import "./equipment-codecs.mjs";
 import "./conditions-codecs.mjs";
 import "./experience-codecs.mjs";
 import "./monster-size-codecs.mjs";
+import "./henchmen-codecs.mjs";
 import "./magic-item-codecs.mjs";
 import * as services from "./services.mjs";
 import * as itemModel from "./item-model.mjs";
