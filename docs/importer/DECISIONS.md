@@ -4678,3 +4678,18 @@ The owner, 2026-11-30, on the ratchet: "don't build/repair anything new without 
 **Rejected.** A picture press putting staging records (strongest counter, medium: it would follow the pipeline's terms to the letter, but no entry and no transform reads a page cache, and a page standing in for an entry is the refused shape).
 
 **Cost.** No suite exercises the picture save (`ParsedBooks#savePictures`); a live connect and Read again on a book with `ocr` instructions shows it.
+
+## 2026-12-10 — The equipment grids are found by their structure, through a source adapter (T-1139 HT-9)
+
+The owner, on these grids: "Should be blind read, not fingerprint". Example: `importWeapons` presses the weapons grid through `grid-press.mjs` and folds the records through `transforms/weapon-grid-records.mjs`; the recipe's page 128 is a citation and the centre of the search, and a printing whose grid sits ten pages later is found there (138) and gives the same 38 rows. The adapter's place in `ADAPTERS` (A), `tidyRowName` staying a counted read inside it (C) and the cites keeping the recipe's page (D) are the orchestrator's rulings under that ruling, the rest this slice's; the owner's 2026-11-30 and 2026-12-10 words on the ratchet (above) govern the move. This is the first of three slices: the armour and price grids follow on the same adapter.
+
+**Ruled.**
+- **A grid is found by its columns.** `grid-press.mjs` scores every page within 14 of the recipe's page by the rows whose cells satisfy the recipe's word-free predicates (`die`, `digit`, `int-or-dash`, `fraction`, `letters`) and takes the best; a runner-up fitting at least half as well is `ambiguous`; a window with no fit takes the one page of the whole book that fits, else `not-found`. `ambiguous` and `not-found` write nothing, and `importWeapons` says what it said for a missing table. The fewest fitting rows that make a page a candidate is 6, a structural floor and not the grid's row count.
+- **The page is a citation and the 14 is a search reach.** Neither is a book value; the adapter's header says so, so a reviewer does not read 14 as one.
+- **The adapter hands out records, the transform folds them.** `pressGrid` returns `{source, entry: grid.<grid>.<n>, field, value, in}` for each label-band row (label, tidied label, type text, icon text, one `cells.<column>` each); `weapon-grid-records.mjs` folds them to raw rows and `weaponRowsOf` parses them (the name list, type, size and quality patterns stay in `weapon-tables.mjs`). Rows M299 leaves and M200 shrinks to a records row.
+- **The section title is a key.** The sub-header rule starts afresh at the row whose `printKey` is `WEAPON_TABLE.titleKey`; the word is in no source.
+- **The answer is kept per book handle,** a miss included, and each caller gets a copy; a book connected again is a new handle.
+
+**Rejected.** A fingerprint of the page (the owner's words); a cookbook page pin (the pin is the refusal the owner named); a register kind for the grid (no entry stands for a row of a grid); joining `holdingPresses` (that is one run, and a grid is read again by every repair).
+
+**Cost.** A printing whose columns moved comes back `not-found`, never a wrong page. The price grids have no name list, so the fit alone guards them. A second outward search stays beside `tables-binding.mjs` `locatePageNumber`'s, until the two merge. A look-alike table in another book scored at most 4 fitting rows in the census, 2 under the floor.

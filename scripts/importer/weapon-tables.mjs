@@ -9,9 +9,10 @@
  *
  * The extraction ships only GEOMETRY — column x-anchors and cell patterns — never a
  * damage die, an encumbrance or a price. A bookless seat gets nothing from this
- * path. Built on the table primitives `rowsByY` and `joinRuns`.
+ * path. The grid is found and read into rows by `grid-press.mjs`; this module
+ * parses those rows (`weaponRowsOf`) and binds them.
  */
-import { rowsByY, joinRuns, tidyRowName } from "./table-extract.mjs";
+import { printKey } from "./printed-name.mjs";
 import { glyphTypes } from "./stats-map.mjs";
 import { MODULE_ID, DEFAULT_IMG } from "./constants.mjs";
 import { bookText } from "./prose.mjs";
@@ -27,8 +28,14 @@ import { bookText } from "./prose.mjs";
  */
 export const WEAPON_TABLE = Object.freeze({
   book: "rr",
-  page: 128, // the reference edition; a seat's PDF is LOCATED by anchor, not this
-  anchors: ["Weapons", "Arbalest"], // the section title AND the first row
+  grid: "weapons", // the id its staging records carry (`grid.weapons.<n>`)
+  page: 128, // the shipped page reference (the citation); `grid-press.mjs` searches around it
+  // The key of the section title (`printKey`): the sub-header rule starts afresh at it.
+  titleKey: "hm45h2",
+  // A row fits where its damage cell opens with a die, its encumbrance cell is a figure or a dash and its cost cell holds a digit.
+  fit: { damage: "die", enc: "fraction", cost: "digit" },
+  band: { x0: 30 }, // the rotated chapter side-tab prints left of it
+  iconsBefore: "enc", // the damage icons print between the type band and this column
   labelMaxX: 158, // the name band; the type column bleeds a little into it
   rowTol: 3,
   // The Size/Type column is CENTERED, so it is read as a wide window purely to
@@ -153,57 +160,6 @@ export function bindRowCells(runs, columns) {
 }
 
 /**
- * Read every DATA row from the page: its label band (for matching), whether it
- * is melee/missile (from the centered type band), its value cells, the damage
- * types its icons stand for (printed after the die, short of the Enc. column),
- * and the sub-header (`block`) it sits under. Category sub-headers, the section title
- * and the column-header row all fail the "carries a die/cost/type" test and
- * are dropped as rows; a labelled one below the title (the first sub-header
- * shares its line with the column headers) becomes the block of every row
- * after it, and a row before any sub-header carries none. Whatever sits above
- * the title row is page furniture and names no block.
- * @returns {{label:string, melee:boolean, missile:boolean, ammunition:boolean, size:string|null, types:string[], cells:object, block:string|null}[]}
- */
-export function extractValueRows(items, extraction = WEAPON_TABLE) {
-  const clean = stripNoise(items);
-  const rows = rowsByY(clean, extraction.rowTol ?? 3);
-  const out = [];
-  const title = String(extraction.anchors?.[0] ?? "").toLowerCase();
-  const enc = extraction.columns.find((col) => col.key === "enc");
-  let seenTitle = !title;
-  let block = null;
-  for (const r of rows) {
-    const label = joinRuns(r.items.filter((it) => it.x < extraction.labelMaxX)).replace(/\s+/g, " ").trim();
-    if (!label) continue;
-    const typeText = joinRuns(r.items.filter((it) => it.x >= extraction.typeBand.x0 && it.x < extraction.typeBand.x1));
-    const cells = bindRowCells(r.items.filter((it) => it.x >= extraction.typeBand.x1), extraction.columns);
-    // The Size/Type column is centered, so a short-named weapon's type text
-    // straddles into the name band: read the signal from the label AND the type
-    // band together.
-    const typeSignal = `${label} ${typeText}`;
-    const melee = /melee/i.test(typeSignal);
-    const missile = /missile/i.test(typeSignal);
-    const ammunition = /ammunition/i.test(typeSignal);
-    const size = sizeOf(typeSignal);
-    const types = glyphTypes(
-      r.items.filter((it) => it.x >= extraction.typeBand.x1 && it.x < enc.x - enc.tol).sort((a, b) => a.x - b.x).map((it) => it.str).join("")
-    );
-    // A real row carries a die, a PRICE, or a melee/missile type. The column
-    // HEADER row would otherwise pass on a non-empty cost cell, so the cost must
-    // look like a price (a digit or "gp").
-    const hasDie = /\dd\d/i.test(cells.damage ?? "");
-    const hasPrice = /\d|gp/i.test(cells.cost ?? "");
-    if (!hasDie && !hasPrice && !(melee || missile || ammunition)) {
-      if (label.toLowerCase() === title) seenTitle = true;
-      else if (seenTitle) block = label;
-      continue;
-    }
-    out.push({ label, melee, missile, ammunition, size, types, cells, block });
-  }
-  return out;
-}
-
-/**
  * The weapon size the type cell prints before its use, as the system's own size
  * key, or null where the cell prints none (a missile weapon, ammunition). The
  * page abbreviates two of the four, the text layer drops a small-caps first
@@ -221,15 +177,42 @@ export function sizeOf(typeSignal) {
 }
 
 /**
- * Attach each canonical weapon name to the value row whose label band matches
- * its pattern; a `fromLabel` spec takes its item name from the row's own label
- * instead. The seat's `label` rides along either way: it is the only place the
- * reader's spelling of the row survives, and `ammoLoad` reads the printed count
- * out of it.
+ * The weapon rows of the raw rows the grid press found (`grid-press.mjs`
+ * `gridRows`, folded by `transforms/weapon-grid-records.mjs`), one for each
+ * canonical weapon whose label band matches its pattern; a `fromLabel` spec
+ * takes its item name from the row's own tidied label instead. The seat's
+ * `label` rides along either way: it is the only place the reader's spelling of
+ * the row survives, and `ammoLoad` reads the printed count out of it.
+ *
+ * A DATA row carries a die, a price or a melee/missile/ammunition type; the
+ * type signal is read from the label AND the type band together, since the
+ * centered Size/Type column straddles into the name band of a short-named
+ * weapon. A cost cell must hold a digit or a coin word, or the column-header row
+ * would pass. Any other labelled row is a sub-header and becomes the sub-header
+ * (`block`) of every data row after it, except the section title, which clears
+ * it: a row before any sub-header carries none, and what sits above the title
+ * is page furniture and names no block.
+ * @param {{label: string, tidy: string, type: string, icons: string, cells: object}[]} raw
+ * @param {object} [recipe] carries `titleKey`, the `printKey` of the section title
  * @returns {{name:string, label:string, melee:boolean, missile:boolean, ammunition:boolean, size:string|null, types:string[], cells:object, block:string|null}[]}
  */
-export function extractWeapons(items, extraction = WEAPON_TABLE, names = WEAPON_NAMES) {
-  const valueRows = extractValueRows(items, extraction);
+export function weaponRowsOf(raw, recipe = WEAPON_TABLE, names = WEAPON_NAMES) {
+  const valueRows = [];
+  let block = null;
+  for (const r of raw ?? []) {
+    const cells = r.cells ?? {};
+    const typeSignal = `${r.label} ${r.type}`;
+    const melee = /melee/i.test(typeSignal);
+    const missile = /missile/i.test(typeSignal);
+    const ammunition = /ammunition/i.test(typeSignal);
+    const hasDie = /\dd\d/i.test(cells.damage ?? "");
+    const hasPrice = /\d|gp/i.test(cells.cost ?? "");
+    if (!hasDie && !hasPrice && !(melee || missile || ammunition)) {
+      block = printKey(r.label) === recipe.titleKey ? null : r.label;
+      continue;
+    }
+    valueRows.push({ label: r.label, tidy: r.tidy, melee, missile, ammunition, size: sizeOf(typeSignal), types: glyphTypes(r.icons), cells, block });
+  }
   const used = new Set();
   const out = [];
   for (const spec of names) {
@@ -237,38 +220,10 @@ export function extractWeapons(items, extraction = WEAPON_TABLE, names = WEAPON_
     if (i < 0) continue; // this weapon's row was not found on the seat's page
     used.add(i);
     const r = valueRows[i];
-    const name = spec.fromLabel ? tidyRowName(r.label) : spec.name;
+    const name = spec.fromLabel ? r.tidy : spec.name;
     out.push({ name, label: r.label, melee: r.melee, missile: r.missile, ammunition: r.ammunition, size: r.size ?? null, types: r.types ?? [], cells: r.cells, block: r.block ?? null });
   }
   return out;
-}
-
-/** True when a page's items are the weapons-table page (both anchors present). */
-export function isWeaponPage(items, extraction = WEAPON_TABLE) {
-  const joined = items.map((i) => i.str).join(" ");
-  return (extraction.anchors ?? []).every((a) => joined.includes(a));
-}
-
-/**
- * Locate the weapons page in a seat's PDF (by anchor, edition-independent) and
- * extract its rows. `readPage(n) → {items}` is injected (the runtime's
- * pageItems; a test's PDF reader) so this module carries no PDF dependency.
- * @returns {Promise<{name,label,melee,missile,ammunition,cells}[]>}
- */
-export async function extractWeaponsFromDoc(doc, readPage, extraction = WEAPON_TABLE) {
-  const guess = extraction.page ?? 1;
-  const order = [];
-  for (let d = 0; d <= 14; d++) {
-    if (guess + d <= doc.numPages) order.push(guess + d);
-    if (d && guess - d >= 1) order.push(guess - d);
-  }
-  const seen = new Set(order);
-  for (let p = 1; p <= doc.numPages; p++) if (!seen.has(p)) order.push(p);
-  for (const p of order) {
-    const { items } = await readPage(doc, p);
-    if (isWeaponPage(items, extraction)) return extractWeapons(items, extraction);
-  }
-  return [];
 }
 
 /* -------------------------------------------------------------------- */

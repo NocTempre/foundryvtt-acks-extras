@@ -5,23 +5,32 @@
  */
 import assert from "node:assert";
 import fs from "node:fs";
-import { openBook, pageItems } from "../../scripts/importer/extract.mjs";
+import { openBook } from "../../scripts/importer/extract.mjs";
 import { FILES, referenceComplete } from "./reference-lib.mjs";
-import { WEAPON_TABLE, WEAPON_NAMES, extractWeapons, bindWeaponRow, bindAmmoRow, ammoLoad } from "../../scripts/importer/weapon-tables.mjs";
+import { WEAPON_TABLE, WEAPON_NAMES, weaponRowsOf, bindWeaponRow, bindAmmoRow, ammoLoad } from "../../scripts/importer/weapon-tables.mjs";
+import { pressGrid } from "../../scripts/importer/grid-press.mjs";
+import { printKey } from "../../scripts/importer/printed-name.mjs";
+import { initCookbook } from "../../scripts/importer/importing/state.mjs";
+import * as weaponRecords from "../../scripts/importer/transforms/weapon-grid-records.mjs";
 
 if (!referenceComplete()) {
   console.log("test-weapon-tables: reference PDFs absent — skipped.");
   process.exit(0);
 }
 
-const { doc } = await openBook(fs.readFileSync(FILES.rr));
-const { items } = await pageItems(doc, WEAPON_TABLE.page);
-const rows = extractWeapons(items, WEAPON_TABLE);
+const { doc } = await openBook(fs.readFileSync(FILES.rr), { book: "rr" });
+initCookbook({ sessionDocs: new Map([["rr", { doc }]]) });
+const press = await pressGrid(WEAPON_TABLE);
+const rows = weaponRowsOf(weaponRecords.rowsOf(press), WEAPON_TABLE);
 
 const byName = Object.fromEntries(rows.map((r) => [r.name.toLowerCase(), r]));
 
 let pass = 0;
 const check = (label, cond) => { assert.ok(cond, label); pass++; };
+
+// The grid is found blind, on the page the recipe cites, and each caller gets its own copy of the answer.
+check("the press finds the grid on the cited page", press.reason === null && press.page === WEAPON_TABLE.page && press.records.length > 0);
+check("and the memo hands each caller its own records", (await pressGrid(WEAPON_TABLE)).records !== press.records);
 
 // Every canonical weapon must attach to a row on the real page.
 check(`matched every canonical weapon (${rows.length}/${WEAPON_NAMES.length})`, rows.length === WEAPON_NAMES.length);
@@ -126,7 +135,7 @@ check("missile modes are never two-handed", handModes.every((m) => !(m.attack ==
 {
   const blocks = new Set(rows.map((r) => r.block));
   check(`every extracted row carries the sub-header it sits under (${rows.filter((r) => r.block).length}/${rows.length})`, rows.every((r) => !!r.block));
-  check(`the rows fall under ${blocks.size} sub-headers, none of them the section title`, blocks.size === 6 && ![...blocks].some((b) => /^weapons$/i.test(b)));
+  check(`the rows fall under ${blocks.size} sub-headers, none of them the section title`, blocks.size === 6 && ![...blocks].some((b) => printKey(b) === WEAPON_TABLE.titleKey));
   const sword = bindWeaponRow(byName["sword"], "x", "y");
   check("a bound row carries its block", sword.flags["acks-extras"].weapon.block === byName["sword"].block);
   const read = sword.flags["acks-extras"].cookbook.read;

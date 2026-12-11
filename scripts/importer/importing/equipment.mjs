@@ -8,7 +8,8 @@ import { REPAIR, repairWrite, refreshImported, countRepair, unrepaired } from ".
 import { BOOKS, citeFor, keptBook } from "../books.mjs";
 import { slugLabel } from "../table-extract.mjs";
 import { pageItems } from "../extract.mjs";
-import { WEAPON_TABLE, extractWeaponsFromDoc, bindWeaponRow, bindAmmoRow, unitCost, unitWeight6 } from "../weapon-tables.mjs";
+import { WEAPON_TABLE, weaponRowsOf, bindWeaponRow, bindAmmoRow, unitCost, unitWeight6 } from "../weapon-tables.mjs";
+import { pressGrid } from "../grid-press.mjs";
 import { ARMOR_TABLE, extractArmorFromDoc, bindArmorRow } from "../armor-tables.mjs";
 import { extractPriceMapFromDoc, extractPriceRowsFromDoc, priceFor, priceKey, fullKey, rowExtends, capacityFor, daysFor, labelDays, PRICE_TABLES } from "../gear-prices.mjs";
 import { VESSEL_IDENTITY } from "../../formation/provisions.mjs";
@@ -35,6 +36,7 @@ import { weaponBaseDamage } from "../../lib/damage-type.mjs";
 import { listed, pressedNode, repairFromPress } from "./entry-import.mjs";
 import * as vehicleRecords from "../transforms/vehicle-records.mjs";
 import * as equipmentRecords from "../transforms/equipment-records.mjs";
+import * as weaponRecords from "../transforms/weapon-grid-records.mjs";
 
 /**
  * Does the document the library holds already say everything this import
@@ -891,11 +893,12 @@ const weaponId = (name) => `def.weapon.${slugLabel(name).replace(/-([a-z0-9])/g,
  * @returns {Promise<{table:number, created:number}>}
  */
 export async function importWeapons(folderId, { repair = null } = {}) {
-  const session = ctx.sessionDocs.get(WEAPON_TABLE.book);
-  if (!session?.doc) return { table: 0, created: 0, reason: "book not connected" };
+  let press;
   let rows;
   try {
-    rows = await extractWeaponsFromDoc(session.doc, pageItems);
+    press = await pressGrid(WEAPON_TABLE);
+    if (press.reason === "book-closed") return { table: 0, created: 0, reason: "book not connected" };
+    rows = weaponRowsOf(weaponRecords.rowsOf(press), WEAPON_TABLE);
   } catch (err) {
     console.error(`${MODULE_ID} | weapon-table extraction failed`, err);
     return { table: 0, created: 0, reason: "extraction error" };

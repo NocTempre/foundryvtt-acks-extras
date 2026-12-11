@@ -6,7 +6,9 @@
  * the real page is `test-weapon-tables.mjs`. Every value here is invented.
  */
 import assert from "node:assert";
-import { WEAPON_TABLE, bindWeaponRow, bindAmmoRow, extractWeapons, ammoLoad, extractValueRows, sizeOf, settleQualities } from "../../scripts/importer/weapon-tables.mjs";
+import { WEAPON_TABLE, bindWeaponRow, bindAmmoRow, weaponRowsOf, ammoLoad, sizeOf, settleQualities } from "../../scripts/importer/weapon-tables.mjs";
+import { gridRows, gridFit } from "../../scripts/importer/grid-press.mjs";
+import { printKey } from "../../scripts/importer/printed-name.mjs";
 
 let pass = 0;
 const check = (label, cond) => { assert.ok(cond, label); pass++; };
@@ -63,20 +65,26 @@ check("and keeps its modes without a die", net.flags["acks-extras"].weapon.modes
   const dataRow = (name, y) => [run(name, 49, y), run("Missile", 182, y), run("1d3", 225, y), run("1gp", 424, y), run("-", 534, y)];
   const page = [
     run("FURNITURE LINE", 45, 93),
-    run("Weapons", 45, 120),
+    run("Thingamajigs", 45, 120),
     run("Alpha/beta", 50, 144), run("type", 184, 144), run("cost", 427, 144),
     ...dataRow("Zork", 162),
     ...dataRow("Blorp", 174),
     run("Gamma", 49, 190),
     ...dataRow("Quux", 210),
   ];
-  const got = extractValueRows(page);
+  // The recipe's title key is the key of an invented word, and the names are invented too.
+  const recipe = { ...WEAPON_TABLE, titleKey: printKey("Thingamajigs") };
+  const invented = ["Zork", "Blorp", "Quux"].map((name) => ({ name, re: new RegExp(name, "i") }));
+  const readPage = (items) => weaponRowsOf(gridRows(items, recipe), recipe, invented);
+  const got = readPage(page);
   check("every invented row is read", got.map((r) => r.label).join() === "Zork,Blorp,Quux");
   check("a row takes the sub-header above it, even one sharing the column-header line", got[0].block === "Alpha/beta" && got[1].block === "Alpha/beta");
   check("a later sub-header takes over", got[2].block === "Gamma");
-  check("neither the title nor the line above it is a block", got.every((r) => r.block !== "Weapons" && r.block !== "FURNITURE LINE"));
-  const lone = extractValueRows([run("Weapons", 45, 120), ...dataRow("Zork", 162)]);
+  check("neither the title nor the line above it is a block", got.every((r) => r.block !== "Thingamajigs" && r.block !== "FURNITURE LINE"));
+  const lone = readPage([run("Thingamajigs", 45, 120), ...dataRow("Zork", 162)]);
   check("a row under no sub-header carries none", lone.length === 1 && lone[0].block === null);
+  check("a page that prints no title files its rows under the nearest sub-header", readPage([run("Alpha/beta", 50, 144), ...dataRow("Zork", 162)])[0].block === "Alpha/beta");
+  check("the rotated side-tab left of the band is no label", gridRows([run("m", 10, 162), ...dataRow("Zork", 162)], recipe)[0].label === "Zork");
 
   const filed = bindWeaponRow({ ...row("Zork", { missile: true, damage: "1d3" }), block: "Alpha/beta" }, "x", "y");
   check("the bound document records the block", filed.flags["acks-extras"].weapon.block === "Alpha/beta");
@@ -102,10 +110,19 @@ check("a label that prints no count is one unit, never a stand-in figure", noCou
 // --- a bundle row is named from the seat's own label, so its count is the reader's
 const cell = (str, x, y) => ({ str, x, y });
 const page = (label) => [cell(label, 60, 100), cell("Ammunition", 170, 100), cell("1/6", 280, 100), cell("1 gp", 424, 100)];
-const named = (label, key) => extractWeapons(page(label), WEAPON_TABLE).find((w) => w.ammunition && key.test(w.label));
+const named = (label, key) => weaponRowsOf(gridRows(page(label), WEAPON_TABLE), WEAPON_TABLE).find((w) => w.ammunition && key.test(w.label));
 check("a bolt case takes its item name from the printed label, count included", named("case, 7 Bolts", /bolts/i)?.name === "Case, 7 Bolts");
 check("a quiver takes its name from the label as the page prints it", named("quiver, 8 Arrows", /arrows/i)?.name === "Quiver, 8 Arrows");
 check("the canonical locator never names the item", named("case, 7 Bolts", /bolts/i)?.name !== "Case");
 check("the bundle count then reads off that name", ammoLoad(named("case, 7 Bolts", /bolts/i))?.count === 7);
+
+// --- a page fits the grid by its columns alone: a die in the damage column, a figure in the encumbrance column and a digit in the cost column
+{
+  const at = (str, x, y) => ({ str, x, y });
+  const fitting = (y) => [at("Zork", 49, y), at("1d3", 225, y), at("1/6", 280, y), at("2gp", 424, y)];
+  const rows = gridRows([...fitting(100), ...fitting(112), at("Blorp", 49, 124), at("1d3", 225, 124), at("1/6", 280, 124), at("none", 424, 124), at("Quux", 49, 136), at("-", 225, 136), at("2gp", 424, 136)], WEAPON_TABLE);
+  check("a row fits where its damage cell opens with a die, its encumbrance is a figure or a dash and its cost cell holds a digit", rows.length === 4 && gridFit(rows, WEAPON_TABLE) === 2);
+  check("a recipe naming no fit fits nothing", gridFit(rows, { ...WEAPON_TABLE, fit: undefined }) === 0);
+}
 
 console.log(`test-weapon-binding: all ${pass} checks passed`);
