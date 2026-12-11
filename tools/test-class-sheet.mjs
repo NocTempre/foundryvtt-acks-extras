@@ -1,15 +1,21 @@
 /**
- * What the class constructor sheet shows for a class's rows, with no Foundry.
+ * What the class binder builds from a transform's recipe, and what the constructor
+ * sheet makes of an experience column a Judge has typed over, with no Foundry.
  *
- * The sheet's context and the three template lines that act on it (the stub
- * notice, the unread-experience and unread-title notices, and the build tooltip
- * on each experience cell) are run on classes the binder builds from an invented
- * stage 2 recipe: a class whose experience and titles are unread, the same
- * class priced from its build, a priced class a Judge has typed over, a stub,
- * and a class whose every level is filled in. The template lines are read off
- * `templates/classes/class-sheet.hbs` and compiled, so a renamed context key or
- * a moved notice fails here. Every name and number is invented; the build's
- * allocation is the shipped register row's.
+ * `bindClass` is run on an invented stage 2 recipe: a class whose experience and
+ * titles are unread, the same class priced from its build, and a stub. What this
+ * pins is the document it builds: the rows and their dice, the ladder merged
+ * from the recipe, the choice awards the proficiency gains make, the unread
+ * experience left null, the priced experience written with the build's own
+ * record, whose base is the figure standing at 2nd level (the sheet names the
+ * build only while that holds), and a class with no fields holding no rows.
+ * The two cases that stand on the sheet's context and the experience cell's
+ * template line need an imported class's `xpBuild` record, which only the
+ * importer writes and a seat cannot set up: the tooltip's no-magic wording, and
+ * the tooltip leaving once a Judge types over the priced 2nd level. Every name
+ * and number is invented; the build's allocation is the shipped register row's.
+ * The sheet's notices, the tooltip a priced class carries and the chassis
+ * selects are `tools/e2e/classes/class-sheet.spec.mjs`'s.
  */
 import assert from "node:assert";
 import fs from "node:fs";
@@ -75,21 +81,16 @@ const { default: ClassSheet } = await import("../scripts/classes/class-sheet.mjs
 const { default: ClassData } = await import("../scripts/classes/class-data.mjs");
 const { bindClass, buildXp } = await import("../scripts/importer/importing.mjs");
 
-/* --- the template lines under test ------------------------------------------------------------ */
+/* --- the template line under test ------------------------------------------------------------- */
 
 const hb = Handlebars.create();
 hb.registerHelper("localize", (key, options) => format(key, options?.hash));
-const lines = fs.readFileSync(path.join(ROOT, "templates", "classes", "class-sheet.hbs"), "utf8").split("\n");
-const noticeLines = lines.filter((l) => /^\{\{#if (isStub|xpUnread)\}\}/.test(l));
-const xpLine = lines.find((l) => l.includes('name="system.levels.{{index}}.xp"'));
-assert.equal(noticeLines.length, 2, "the stub and unread notices are two lines of the sheet");
+const xpLine = fs.readFileSync(path.join(ROOT, "templates", "classes", "class-sheet.hbs"), "utf8").split("\n").find((l) => l.includes('name="system.levels.{{index}}.xp"'));
 assert.ok(xpLine, "the sheet has an experience cell per level");
-const renderNotices = hb.compile(noticeLines.join("\n"));
 const renderXpCells = hb.compile(`{{#each levels}}${xpLine}\n{{/each}}`);
 const decode = (s) => s.replace(/&#x27;/g, "'").replace(/&#x3D;/g, "=").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 /** The text of the tooltips the experience cells carry, one per cell that has one. */
 const tipsOf = (html) => [...html.matchAll(/data-tooltip-text="([^"]*)"/g)].map((m) => decode(m[1]));
-const cellCount = (html) => (html.match(/<input name="system\.levels\.\d+\.xp"/g) ?? []).length;
 
 /* --- the classes the binder builds from an invented recipe ------------------------------------- */
 
@@ -138,50 +139,38 @@ const document = (built, mutate = (system) => system) => {
   const flags = structuredClone(built.flags ?? {});
   return { name: built.name, system, flags, getFlag: (scope, key) => flags[scope]?.[key], effects: [], _source: {}, isOwner: true };
 };
-/** The sheet's context for `doc`, and the lines of the template that read it. */
+/** The sheet's context for `doc`, and the experience cells of the template line that reads it. */
 const open = async (doc) => {
   const context = await new ClassSheet({ document: doc })._prepareContext({});
-  return { context, notices: decode(renderNotices(context)), cells: renderXpCells(context) };
+  return { context, cells: renderXpCells(context) };
 };
 const withLevels = (fn) => (system) => ({ ...system, levels: system.levels.map(fn) });
 
-await test("a class whose experience is unread opens with rows, a ladder and its gains, and says its experience is unread", async () => {
-  const { context, notices, cells } = await open(document(read));
-  assert.equal(context.isStub, false);
-  assert.equal(context.levels.length, 9);
-  assert.equal(context.levels[0].hd, "1d10");
-  assert.equal(context.levels[8].hd, "7d10+6");
-  assert.equal(context.ladders.length, 1);
-  assert.equal(context.ladders[0].key, "damageBonus");
-  assert.deepEqual(context.ladders[0].values.map((r) => r.value), [2, 4, 6, 8]);
-  assert.equal(context.awards.filter((a) => a.isChoice).length, 6);
-  assert.equal(context.xpUnread, true);
-  assert.equal(context.titlesUnread, true);
-  assert.equal(context.cite, "CAT p.1");
-  assert.ok(!notices.includes(localize("ACKS-CLASSES.sheet.stubNotice")), "a class with rows shows no stub notice");
-  assert.ok(notices.includes(format("ACKS-CLASSES.sheet.xpUnread", { cite: "CAT p.1" })), "the unread experience names the page to copy from");
-  assert.ok(!notices.includes(format("ACKS-CLASSES.sheet.titlesUnread", { cite: "CAT p.1" })), "the unread-titles notice yields to the experience notice");
-  assert.equal(cellCount(cells), 9, "one experience cell per level");
+await test("a class whose experience is unread has its rows, its dice, its ladder and its choice awards, and no experience figure past the page's", () => {
+  const { levels, ladders, awards } = read.system;
+  assert.equal(levels.length, 9);
+  assert.equal(levels[0].hd, "1d10");
+  assert.equal(levels[8].hd, "7d10+6");
+  assert.ok(levels.filter((r) => r.level > 1).every((r) => r.xp == null), "no experience past 1st level is read");
+  assert.ok(levels.every((r) => r.title === ""), "no title is read");
+  assert.equal(ladders.length, 1);
+  assert.equal(ladders[0].key, "damageBonus");
+  assert.deepEqual(ladders[0].values.map((r) => r.value), [2, 4, 6, 8]);
+  assert.equal(awards.filter((a) => a.kind === "choice").length, 6);
+  assert.equal(read.flags?.["acks-extras"]?.xpBuild, undefined, "an unpriced class records no build");
 });
 
-await test("an unread experience carries no build tooltip", async () => {
-  const { context, cells } = await open(document(read));
-  assert.equal(context.xpTip, "");
-  assert.deepEqual(tipsOf(cells), []);
-});
-
-await test("a class priced from its build reads every level, names the build on each experience cell, and says its titles are unread", async () => {
-  const { context, notices, cells } = await open(document(priced));
-  assert.equal(context.xpUnread, false);
-  assert.equal(context.titlesUnread, true);
-  assert.ok(notices.includes(format("ACKS-CLASSES.sheet.titlesUnread", { cite: "CAT p.1" })));
-  assert.ok(!notices.includes(format("ACKS-CLASSES.sheet.xpUnread", { cite: "CAT p.1" })));
-  const tips = tipsOf(cells);
-  assert.equal(tips.length, 9, "every experience cell carries the tooltip");
-  assert.ok(tips.every((t) => t === context.xpTip));
+await test("a class priced from its build holds every figure and the record whose base is the figure at 2nd level", () => {
+  const { levels } = priced.system;
+  assert.ok(levels.every((r) => r.xp != null), "every level is priced");
   const build = priced.flags["acks-extras"].xpBuild;
-  assert.equal(context.xpTip, format("ACKS-CLASSES.sheet.xpBuildTip", { ...build, magic: build.magic }));
-  assert.ok(context.xpTip.includes(String(build.base)) && context.xpTip.includes(String(build.raceCost)), "the tooltip names the figures the build used");
+  assert.equal(levels.find((r) => r.level === 2).xp, build.base, "the sheet names the build only while 2nd level still holds its base");
+  assert.equal(build.raceCost, RACE_COST);
+});
+
+await test("a class with no fields holds no rows and no ladder", () => {
+  assert.equal(stub.system.levels.length, 0);
+  assert.deepEqual(stub.system.ladders, []);
 });
 
 await test("a build with no magic says none in the tooltip", async () => {
@@ -191,58 +180,15 @@ await test("a build with no magic says none in the tooltip", async () => {
   assert.ok(context.xpTip.includes(`magic ${localize("ACKS-CLASSES.sheet.xpBuildNoMagic")},`));
 });
 
-await test("a Judge's figure typed over the priced 2nd level takes the tooltip away", async () => {
-  const typed = document(priced, withLevels((r) => (r.level === 2 ? { ...r, xp: 4321 } : r)));
-  const { context, cells } = await open(typed);
-  assert.equal(context.xpTip, "");
-  assert.deepEqual(tipsOf(cells), []);
-  const beyond = document(priced, withLevels((r) => (r.level === 5 ? { ...r, xp: 4321 } : r)));
-  assert.equal((await open(beyond)).context.xpTip !== "", true, "a figure typed beyond 2nd level leaves the price's own recorded base standing");
-});
-
-await test("a typed title ends the unread-titles notice, and a typed experience figure the unread-experience notice", async () => {
-  const titled = await open(document(priced, withLevels((r) => (r.level === 2 ? { ...r, title: "Typed" } : r))));
-  assert.equal(titled.context.titlesUnread, false);
-  assert.ok(!titled.notices.includes(format("ACKS-CLASSES.sheet.titlesUnread", { cite: "CAT p.1" })));
-  const filled = await open(document(read, withLevels((r) => (r.level > 1 ? { ...r, xp: 100 * r.level } : r))));
-  assert.equal(filled.context.xpUnread, false);
-  assert.ok(!filled.notices.includes(format("ACKS-CLASSES.sheet.xpUnread", { cite: "CAT p.1" })));
-  assert.equal(filled.context.titlesUnread, true, "the titles notice follows once the experience is read");
-});
-
-await test("a class with every figure and title typed shows no notice and no tooltip", async () => {
-  const full = document(read, withLevels((r) => ({ ...r, xp: r.level === 1 ? 0 : 100 * r.level, title: `Title ${r.level}` })));
-  const { context, notices, cells } = await open(full);
-  assert.equal(notices.trim(), "");
-  assert.equal(context.xpTip, "");
-  assert.deepEqual(tipsOf(cells), []);
-});
-
-await test("a class with no rows shows the stub notice and neither unread notice", async () => {
-  const { context, notices, cells } = await open(document(stub));
-  assert.equal(context.isStub, true);
-  assert.equal(context.xpUnread, false);
-  assert.equal(context.titlesUnread, false);
-  assert.ok(notices.includes(localize("ACKS-CLASSES.sheet.stubNotice")));
-  assert.ok(!notices.includes(format("ACKS-CLASSES.sheet.xpUnread", { cite: "CAT p.1" })));
-  assert.equal(cellCount(cells), 0);
-  assert.deepEqual(context.ladders, []);
-});
-
-await test("the chassis a class borrows its throws from is named by the class that publishes it, or by its key until one is held", async () => {
-  const selected = (context, which) => context[which].find((o) => o.selected);
-  const bare = (await open(document(read))).context;
-  assert.equal(selected(bare, "saveChassisOptions").value, "fighter");
-  assert.equal(selected(bare, "attackChassisOptions").value, "fighter");
-  assert.equal(selected(bare, "saveChassisOptions").label, "fighter", "no fighter class held: the key stands in");
-  globalThis.game.items = [{ type: "acks-extras.class", name: "Sheet Fighter", system: { key: "fighter" } }];
-  try {
-    const held = (await open(document(read))).context;
-    assert.equal(selected(held, "saveChassisOptions").label, "Sheet Fighter");
-    assert.equal(selected(held, "attackChassisOptions").label, "Sheet Fighter");
-  } finally {
-    globalThis.game.items = [];
-  }
+await test("a Judge's figure typed over the priced 2nd level takes the tooltip away, and one beyond it leaves it standing", async () => {
+  const { context: whole, cells: tipped } = await open(document(priced));
+  assert.equal(tipsOf(tipped).length, 9, "every experience cell carries the tooltip");
+  assert.ok(tipsOf(tipped).every((t) => t === whole.xpTip));
+  const typed = await open(document(priced, withLevels((r) => (r.level === 2 ? { ...r, xp: 4321 } : r))));
+  assert.equal(typed.context.xpTip, "");
+  assert.deepEqual(tipsOf(typed.cells), []);
+  const beyond = await open(document(priced, withLevels((r) => (r.level === 5 ? { ...r, xp: 4321 } : r))));
+  assert.notEqual(beyond.context.xpTip, "", "a figure typed beyond 2nd level leaves the price's own recorded base standing");
 });
 
 console.log(`test-class-sheet: ${pass} checks passed.`);

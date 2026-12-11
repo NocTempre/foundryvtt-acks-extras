@@ -124,6 +124,63 @@ export function stored(page, uuid, at) {
   return expect.poll(() => page.evaluate(async ([ref, key]) => foundry.utils.getProperty((await fromUuid(ref))?._source ?? {}, key) ?? null, [uuid, at]));
 }
 
+/**
+ * Every Item of `type` the world holds, in its Items directory (`pack` null) and
+ * in each world Item pack (`pack` its collection id), as `{ uuid, name, pack, at }`,
+ * where `at` maps each stored path in `fields` to its value or null. It finds
+ * which entry carries a figure without opening every pack's sheets.
+ */
+export function indexRows(page, type, fields = []) {
+  return page.evaluate(async ([kind, paths]) => {
+    const row = (src, uuid, pack) => ({ uuid, name: src.name, pack, at: Object.fromEntries(paths.map((p) => [p, foundry.utils.getProperty(src, p) ?? null])) });
+    const rows = game.items.filter((i) => i.type === kind).map((i) => row(i._source, i.uuid, null));
+    for (const pack of game.packs.filter((p) => p.metadata.packageType === "world" && p.documentName === "Item")) {
+      for (const e of await pack.getIndex({ fields: ["type", ...paths] })) if (e.type === kind) rows.push(row(e, e.uuid, pack.collection));
+    }
+    return rows;
+  }, [type, fields]);
+}
+
+/** Every Actor of `type` the world holds, in its Actors directory and in each world Actor pack, as `indexRows` gives Items. */
+export function actorRows(page, type, fields = []) {
+  return page.evaluate(async ([kind, paths]) => {
+    const row = (src, uuid, pack) => ({ uuid, name: src.name, pack, at: Object.fromEntries(paths.map((p) => [p, foundry.utils.getProperty(src, p) ?? null])) });
+    const rows = game.actors.filter((a) => a.type === kind).map((a) => row(a._source, a.uuid, null));
+    for (const pack of game.packs.filter((p) => p.metadata.packageType === "world" && p.documentName === "Actor")) {
+      for (const e of await pack.getIndex({ fields: ["type", ...paths] })) if (e.type === kind) rows.push(row(e, e.uuid, pack.collection));
+    }
+    return rows;
+  }, [type, fields]);
+}
+
+/** Expect on a world or client setting's stored value, asked until it holds, as `stored` is on a document: `await storedSetting(judge, scope, key).toMatchObject({...})`. */
+export function storedSetting(page, scope, key) {
+  return expect.poll(() => page.evaluate(([s, k]) => JSON.parse(JSON.stringify(game.settings.get(s, k) ?? null)), [scope, key]));
+}
+
+/**
+ * The statuses the world registers, as plain data a spec compares a surface or a
+ * stored effect with, never as what it asserts: `registered` is
+ * `CONFIG.statusEffects`, `shipped` the system's conditions then its combat
+ * states, each with its name localized.
+ */
+export function statusRegistry(page) {
+  return page.evaluate(() => {
+    const plain = (status) => ({ ...JSON.parse(JSON.stringify(status)), name: game.i18n.localize(status.name ?? "") });
+    return { registered: CONFIG.statusEffects.map(plain), shipped: [...(CONFIG.ACKS?.conditions ?? []), ...(CONFIG.ACKS?.combatStates ?? [])].map(plain) };
+  });
+}
+
+/** The client point at the centre of a token on the viewed scene, for a real pointer press on it. */
+export function tokenPoint(page, tokenId) {
+  return page.evaluate((id) => {
+    const token = canvas.tokens.get(id);
+    const box = (canvas.app.canvas ?? canvas.app.view).getBoundingClientRect();
+    const at = canvas.stage.worldTransform.apply(token.center);
+    return { x: box.left + at.x, y: box.top + at.y };
+  }, tokenId);
+}
+
 /** Expect on the stored keys of the variations an item holds, sorted, asked until it holds: `await heldVariations(judge, uuid).toEqual([key])`. */
 export function heldVariations(page, uuid) {
   return expect.poll(() => page.evaluate(async (ref) => {
