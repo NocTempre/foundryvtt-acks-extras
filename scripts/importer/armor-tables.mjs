@@ -1,20 +1,22 @@
 /**
- * Armour/shield/helmet/barding TABLE extraction → core `armor` items
- * (RR PDF p. 130). The extraction ships column GEOMETRY and canonical row NAMES
- * (locators); AC, encumbrance and cost materialize per-seat from the reader's
- * own book. Reuses the row primitives of weapon-tables.mjs (stripNoise,
- * bindRowCells).
+ * Armour/shield/helmet/barding TABLE → core `armor` items (RR PDF p. 130). The
+ * grid is found and read into rows by `grid-press.mjs`; this module parses those
+ * rows (`armorRowsOf`) and binds them. The extraction ships column GEOMETRY and
+ * canonical row NAMES (locators); AC, encumbrance and cost materialize per-seat
+ * from the reader's own book.
  */
-import { rowsByY, joinRuns } from "./table-extract.mjs";
-import { stripNoise, bindRowCells, encToWeight6 } from "./weapon-tables.mjs";
+import { encToWeight6 } from "./weapon-tables.mjs";
 import { MODULE_ID, DEFAULT_IMG } from "./constants.mjs";
 import { bookText } from "./prose.mjs";
 
-/** The armour table's extraction: its page, the anchors that identify it, and its column geometry. */
+/** The armour table's extraction: its page, the columns a fitting row has and its column geometry. */
 export const ARMOR_TABLE = Object.freeze({
   book: "rr",
-  page: 130,
-  anchors: ["Armor and Barding", "Leather Armor"], // section title + a known row
+  grid: "armor", // the id its staging records carry (`grid.armor.<n>`)
+  page: 130, // the shipped page reference (the citation); `grid-press.mjs` searches around it
+  // A row fits where its AC cell is a figure or a dash, its encumbrance cell a figure or a dash, its cost cell holds a digit and its category band holds letters.
+  fit: { ac: "int-or-dash", enc: "fraction", cost: "digit", type: "letters" },
+  band: { x0: 30 }, // the rotated chapter side-tab prints left of it
   labelMaxX: 175,
   rowTol: 3,
   // The category column is centered, so it is read as a band, not a point value.
@@ -95,27 +97,24 @@ function costGp(cost) {
   return m ? Number(m[1]) : null;
 }
 
-/** Read every armour data row (drops the section title, sub-headers, side-tab). */
-export function extractArmorRows(items, extraction = ARMOR_TABLE) {
-  const rows = rowsByY(stripNoise(items), extraction.rowTol ?? 3);
-  const out = [];
-  for (const r of rows) {
-    const label = joinRuns(r.items.filter((it) => it.x < extraction.labelMaxX)).replace(/\s+/g, " ").trim();
-    if (!label) continue;
-    const category = joinRuns(r.items.filter((it) => it.x >= extraction.typeBand.x0 && it.x < extraction.typeBand.x1)).trim();
-    const cells = bindRowCells(r.items.filter((it) => it.x >= extraction.typeBand.x1), extraction.columns);
-    // A real armour row has a category AND an AC or cost; the "Armor" header,
-    // the "Barding" sub-header and the "*" note have no category.
+/**
+ * The armour rows of the raw rows the grid press found (`grid-press.mjs`
+ * `gridRows`, folded by `transforms/armor-grid-records.mjs`), one for each
+ * canonical armour name whose pattern matches a row's label. A real armour row
+ * has a category AND an AC or cost; the column-header row, the sub-header and a
+ * note under the table have no category and are dropped.
+ * @param {{label: string, tidy: string, type: string, icons: string, cells: object}[]} raw
+ * @returns {{name: string, category: string, cells: object}[]}
+ */
+export function armorRowsOf(raw, names = ARMOR_NAMES) {
+  const rows = [];
+  for (const r of raw ?? []) {
+    const category = String(r.type ?? "").trim();
+    const cells = r.cells ?? {};
     if (!category) continue;
     if (!cells.ac && !cells.cost) continue;
-    out.push({ label, category, cells });
+    rows.push({ label: r.label, category, cells });
   }
-  return out;
-}
-
-/** Attach canonical names to the extracted rows by label match. */
-export function extractArmor(items, extraction = ARMOR_TABLE, names = ARMOR_NAMES) {
-  const rows = extractArmorRows(items, extraction);
   const used = new Set();
   const out = [];
   for (const spec of names) {
@@ -125,29 +124,6 @@ export function extractArmor(items, extraction = ARMOR_TABLE, names = ARMOR_NAME
     out.push({ name: spec.name, category: rows[i].category, cells: rows[i].cells });
   }
   return out;
-}
-
-/** True when a page is the armour-table page (both anchors present). */
-export function isArmorPage(items, extraction = ARMOR_TABLE) {
-  const joined = items.map((i) => i.str).join(" ");
-  return (extraction.anchors ?? []).every((a) => joined.includes(a));
-}
-
-/** Locate the armour page by anchor (edition-independent) and extract. */
-export async function extractArmorFromDoc(doc, readPage, extraction = ARMOR_TABLE) {
-  const guess = extraction.page ?? 1;
-  const order = [];
-  for (let d = 0; d <= 14; d++) {
-    if (guess + d <= doc.numPages) order.push(guess + d);
-    if (d && guess - d >= 1) order.push(guess - d);
-  }
-  const seen = new Set(order);
-  for (let p = 1; p <= doc.numPages; p++) if (!seen.has(p)) order.push(p);
-  for (const p of order) {
-    const { items } = await readPage(doc, p);
-    if (isArmorPage(items, extraction)) return extractArmor(items, extraction);
-  }
-  return [];
 }
 
 /** Barding material from its name ("Barding, Scale" → "scale"), for the model. */

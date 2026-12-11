@@ -116,49 +116,6 @@ export const WEAPON_NAMES = [
 /*  Extraction                                                          */
 /* -------------------------------------------------------------------- */
 
-/** The rotated chapter side-tab bleeds single glyphs into the grid. */
-const SIDE_TAB = /^(equipment|equ|ipme|nt|ip|m|ent|[eqiupment])$/i;
-
-/** Drop side-tab glyphs and lone footnote marks that y-merge into a row. */
-export function stripNoise(items) {
-  return items.filter((it) => {
-    const s = String(it.str ?? "").trim();
-    if (!s) return false;
-    if (/^[*†‡]+$/.test(s)) return false;
-    if (s.length <= 4 && SIDE_TAB.test(s)) return false;
-    return true;
-  });
-}
-
-/**
- * Bind a y-row's runs to declared columns by nearest-x (windowed columns join).
- * @returns {Record<string,string>} raw cell text per column key
- */
-export function bindRowCells(runs, columns) {
-  const point = {};
-  const windows = {};
-  for (const run of runs) {
-    let best = null;
-    for (const col of columns) {
-      if (col.w != null) {
-        if (run.x >= col.x - 2 && run.x < col.x + col.w) best = { col, d: 0, win: true };
-        continue;
-      }
-      const d = Math.abs(run.x - col.x);
-      if (d <= (col.tol ?? 12) && (!best || d < best.d)) best = { col, d, win: false };
-    }
-    if (!best) continue;
-    if (best.win) (windows[best.col.key] ??= []).push(run);
-    else if (!point[best.col.key] || best.d < point[best.col.key].d) point[best.col.key] = { d: best.d, run };
-  }
-  const cells = {};
-  for (const [key, { run }] of Object.entries(point)) cells[key] = String(run.str).trim();
-  for (const [key, runs2] of Object.entries(windows)) {
-    cells[key] = runs2.sort((a, b) => a.x - b.x).map((r) => r.str).join("").replace(/\s+/g, " ").trim();
-  }
-  return cells;
-}
-
 /**
  * The weapon size the type cell prints before its use, as the system's own size
  * key, or null where the cell prints none (a missile weapon, ammunition). The

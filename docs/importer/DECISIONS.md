@@ -4679,7 +4679,7 @@ The owner, 2026-11-30, on the ratchet: "don't build/repair anything new without 
 
 **Cost.** No suite exercises the picture save (`ParsedBooks#savePictures`); a live connect and Read again on a book with `ocr` instructions shows it.
 
-## 2026-12-10 — The equipment grids are found by their structure, through a source adapter (T-1139 HT-9)
+## 2026-12-10 — The equipment grids are found by their structure, through a source adapter (T-1139 HT-9) — SUPERSEDED IN PART 2026-12-10
 
 The owner, on these grids: "Should be blind read, not fingerprint". Example: `importWeapons` presses the weapons grid through `grid-press.mjs` and folds the records through `transforms/weapon-grid-records.mjs`; the recipe's page 128 is a citation and the centre of the search, and a printing whose grid sits ten pages later is found there (138) and gives the same 38 rows. The adapter's place in `ADAPTERS` (A), `tidyRowName` staying a counted read inside it (C) and the cites keeping the recipe's page (D) are the orchestrator's rulings under that ruling, the rest this slice's; the owner's 2026-11-30 and 2026-12-10 words on the ratchet (above) govern the move. This is the first of three slices: the armour and price grids follow on the same adapter.
 
@@ -4693,3 +4693,17 @@ The owner, on these grids: "Should be blind read, not fingerprint". Example: `im
 **Rejected.** A fingerprint of the page (the owner's words); a cookbook page pin (the pin is the refusal the owner named); a register kind for the grid (no entry stands for a row of a grid); joining `holdingPresses` (that is one run, and a grid is read again by every repair).
 
 **Cost.** A printing whose columns moved comes back `not-found`, never a wrong page. The price grids have no name list, so the fit alone guards them. A second outward search stays beside `tables-binding.mjs` `locatePageNumber`'s, until the two merge. A look-alike table in another book scored at most 4 fitting rows in the census, 2 under the floor.
+
+## 2026-12-10 — A grid split across two pages is read whole, and the armour grid moves onto the press (T-1139 HT-9)
+
+The new evidence, which the entry above did not have: the orchestrator's check that a printing splitting a grid across two pages must not lose its tail. Cut at row 34 of 38, the weapons grid's last four rows fit under the floor of 6, and the press read one page and dropped them. The orchestrator ruled that the press follows the grid onto that page. It also ruled that the fit floor (6, and the weapons fit's enc column) stands as the slice's own choice. Example: with the reference weapons grid cut at row 34, the press reads 34 rows from the best page and 4 from the page after it, and gives the 38 rows the uncut page gives. This entry supersedes in part the entry above: its "the one page of the whole book" and "the found page in `in`".
+
+**Ruled.**
+- **A split grid is read whole, by shape alone.** Say the best page's last label row belongs to the grid. Then the press takes the rows that lead the page after it, up to the first row that is not the grid's. The page before is followed the same way when the best page's first label row belongs to the grid. A row belongs where it fits, where it carries at least 2 bound cells (a data row with a blank cell), or where it is a lone label directly before such a row. A joined stretch must hold a fitting row. A page is never joined by its fit alone, and a joined page is no runner-up. A whole-book fallback accepts the best page with its joined pages.
+- **Each record's `in` names the page its row was read from.** The cites still keep the recipe's page (ruling D; the page a blind read found is T-1296).
+- **A fit key may name the row's own bands.** `type` and `label` in a recipe's `fit` read the row's type band and label band, not a column. The armour fit needs the type band: without it, false pages fit 7 rows inside the window and 41 in another book.
+- **The armour grid moves onto the press.** `importArmor` presses through `transforms/armor-grid-records.mjs`, and `armor-tables.mjs` `armorRowsOf` parses the rows. Row M300 leaves and M201 shrinks to a records row. `bindRowCells` moves into the adapter, and `stripNoise` and `SIDE_TAB` leave.
+
+**Rejected.** Joining a page because its rows fit. The gear and clothing grids sit on facing pages, and fit alone would merge them.
+
+**Cost.** Page furniture at the seam is not told apart from a sub-header, since no word may be matched. Consider a lone label at the top of the continuation page, or one at the foot of the best page with the grid's rows going on overleaf. That label is taken as the sub-header of the rows after it, so a weapons row there gets no system category and records that label as its block. Two such labels at the seam stop the join, and the tail is lost as it was before this entry. A printing that splits a grid exactly after its column headers joins nothing. No printing on this machine splits a grid, so these limits are known only from simulated cuts.

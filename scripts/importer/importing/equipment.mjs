@@ -10,7 +10,7 @@ import { slugLabel } from "../table-extract.mjs";
 import { pageItems } from "../extract.mjs";
 import { WEAPON_TABLE, weaponRowsOf, bindWeaponRow, bindAmmoRow, unitCost, unitWeight6 } from "../weapon-tables.mjs";
 import { pressGrid } from "../grid-press.mjs";
-import { ARMOR_TABLE, extractArmorFromDoc, bindArmorRow } from "../armor-tables.mjs";
+import { ARMOR_TABLE, armorRowsOf, bindArmorRow } from "../armor-tables.mjs";
 import { extractPriceMapFromDoc, extractPriceRowsFromDoc, priceFor, priceKey, fullKey, rowExtends, capacityFor, daysFor, labelDays, PRICE_TABLES } from "../gear-prices.mjs";
 import { VESSEL_IDENTITY } from "../../formation/provisions.mjs";
 import { progressBar } from "../progress.mjs";
@@ -37,6 +37,7 @@ import { listed, pressedNode, repairFromPress } from "./entry-import.mjs";
 import * as vehicleRecords from "../transforms/vehicle-records.mjs";
 import * as equipmentRecords from "../transforms/equipment-records.mjs";
 import * as weaponRecords from "../transforms/weapon-grid-records.mjs";
+import * as armorRecords from "../transforms/armor-grid-records.mjs";
 
 /**
  * Does the document the library holds already say everything this import
@@ -1224,11 +1225,11 @@ async function gearPriceMap() {
  * @returns {Promise<{table:number, created:number}>}
  */
 export async function importArmor(folderId, { repair = null } = {}) {
-  const session = ctx.sessionDocs.get(ARMOR_TABLE.book);
-  if (!session?.doc) return { table: 0, created: 0, reason: "book not connected" };
   let rows;
   try {
-    rows = await extractArmorFromDoc(session.doc, pageItems);
+    const press = await pressGrid(ARMOR_TABLE);
+    if (press.reason === "book-closed") return { table: 0, created: 0, reason: "book not connected" };
+    rows = armorRowsOf(armorRecords.rowsOf(press));
   } catch (err) {
     console.error(`${MODULE_ID} | armour-table extraction failed`, err);
     return { table: 0, created: 0, reason: "extraction error" };

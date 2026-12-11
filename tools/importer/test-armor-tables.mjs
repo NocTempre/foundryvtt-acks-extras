@@ -1,9 +1,10 @@
 /** LOCAL-ONLY: armour extractor vs the real RR PDF. Skips without the ref lib. */
 import assert from "node:assert";
 import fs from "node:fs";
-import { openBook, pageItems } from "../../scripts/importer/extract.mjs";
+import { openBook } from "../../scripts/importer/extract.mjs";
+import { readGrid } from "../../scripts/importer/grid-press.mjs";
 import { FILES, referenceComplete } from "./reference-lib.mjs";
-import { ARMOR_TABLE, ARMOR_NAMES, extractArmor, bindArmorRow } from "../../scripts/importer/armor-tables.mjs";
+import { ARMOR_TABLE, ARMOR_NAMES, armorRowsOf, bindArmorRow } from "../../scripts/importer/armor-tables.mjs";
 
 if (!referenceComplete()) {
   console.log("test-armor-tables: reference PDFs absent — skipped.");
@@ -11,8 +12,8 @@ if (!referenceComplete()) {
 }
 
 const { doc } = await openBook(fs.readFileSync(FILES.rr));
-const { items } = await pageItems(doc, ARMOR_TABLE.page);
-const rows = extractArmor(items, ARMOR_TABLE);
+const found = await readGrid(doc, ARMOR_TABLE);
+const rows = armorRowsOf(found.rows);
 const byName = Object.fromEntries(rows.map((r) => [r.name.toLowerCase(), r]));
 
 let pass = 0;
