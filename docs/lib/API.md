@@ -147,23 +147,14 @@ null with no edge · `resetTables()` (silent) ·
 `onTablesChanged(listener)` → unsubscribe (`listener(docId)` runs on every
 client after a layer registers or is removed, a decoded one included). `onTablesWritten(listener)`, `held(docId, tableIds?)`.
 
-**Loading.** `setTableSource({present, decoded, tableIds, ensure})` sets what
-loads a table no layer holds (`decoded` and `tableIds` answer at once, from the
-provider's index); `ensure(docId, tableIds?)` never rejects, loads only what the
-provider has not decoded, and is the one retry of a failed table; a read that
-must not miss awaits it first · `state` (`held`/`pending`/`failed`/`absent`) ·
-`present` · `inHand(docId, tableIds?)` (every named table decoded or not
-suppliable, the writer rule's test) · `settled`. A read of a pending table in
-`optTable`, `citeOf`, `optOrigin` or `getTable` starts a load; a failed table
-starts none.
-
-**Missed entries.** A read of a pending table (`optTable`, `getTable`, `getDoc`)
-outside `peeking(fn)` is a missed entry. `setReadMode(docId, mode)` /
-`readMode(docId)` choose per document: `"report"` (the default,
-`DEFAULT_READ_MODE`) counts it, `missedEntries()` →
-`[{docId, tableId, site, count}]` (a table's first 20 misses name their call
-site, later ones count under `"(more)"`), `resetMissedEntries()`; `"refuse"` throws
-`TableNotInHand {docId, tableId}` and starts no load.
+**Loading.** `setTableSource({present, decoded, tableIds, ensure})` ·
+`ensure(docId, tableIds?)` never rejects, loads what the provider has not
+decoded, and is a failed table's one retry · `state` (`held`/`pending`/
+`failed`/`absent`) · `present` · `inHand(docId, tableIds?)` · `settled`. A read
+of a pending table starts its load, a failed one none, and outside
+`peeking(fn)` it is a missed entry: counted per call site (`missedEntries()`,
+`resetMissedEntries()`) or, where `setReadMode(docId, "refuse")`, thrown as
+`TableNotInHand`. `DEFAULT_READ_MODE` is `"report"`.
 
 **Table codecs** (apiVersion 118, `tableCodecs`). A table with a codec is
 written by the `ruledata-import` provider into the world's rules compendium
@@ -184,10 +175,6 @@ nothing for a gap instead of matching it; a consumer that finds a row by any
 other route filters with `isMissingRow`. `incompleteRows(docId, tableId)` and
 `missingRowKeys(table)` list the gaps as keys (never content), and
 `missingCoverage` reports them per table in `incomplete`.
-
-A writer that merges into what it wrote before reads its own layer with
-`getLayer`, never `getDoc`: the merged read would carry an override or a
-sample down into the write.
 
 **Where a table was read** (apiVersion 20). A document may carry
 `cites: { tableId: "RR p.505" }` beside `tables`, one citation per table in the
