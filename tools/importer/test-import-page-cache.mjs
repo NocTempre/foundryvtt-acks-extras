@@ -264,7 +264,7 @@ const reading = (name, book) => ({
 const CONTENT = {
   proficiencies: {
     schema: SCHEMA,
-    entries: { "def.prof.gamma": reading("Gamma", "zz"), "def.prof.delta": reading("Delta", "zz") },
+    entries: { "def.prof.gamma": reading("Gamma", "rr"), "def.prof.delta": reading("Delta", "rr") },
   },
 };
 function fetched(url) {
@@ -279,11 +279,11 @@ function fetched(url) {
   const sessions = new Map();
   initCookbook({ sessionDocs: sessions });
   ok("the invented cookbook loads", await loadCookbook());
-  ok("an entry's page reference is read from the loaded cookbook", cookbookCite("def.prof.gamma") === "ZZ 2", cookbookCite("def.prof.gamma"));
+  ok("an entry's page reference is read from the loaded cookbook", cookbookCite("def.prof.gamma") === "RR 2", cookbookCite("def.prof.gamma"));
   ok("an id no cookbook holds, or none at all, has a blank page and nothing throws", cookbookCite("zz.unknown") === "" && cookbookCite(undefined) === "" && cookbookCite("") === "");
   const abilityBook = countingBook(4);
   await abilityBook.settle();
-  sessions.set("zz", { doc: abilityBook });
+  sessions.set("rr", { doc: abilityBook });
 
   const made = await cookbookImportAbilities();
   ok("both abilities are on the shelf to update", made.made === 2, JSON.stringify(made));
@@ -357,10 +357,10 @@ function fetched(url) {
 
     const reopened = countingBook(4);
     await reopened.settle();
-    sessions.set("zz", { doc: reopened });
+    sessions.set("rr", { doc: reopened });
     await readForImport(GAMMA);
     ok("a book closed and reopened inside the hold is read again, not served from the old one", reopened.reads.get(2) === 1, `${reopened.reads.get(2)}`);
-    sessions.set("zz", { doc: abilityBook });
+    sessions.set("rr", { doc: abilityBook });
     abilityBook.reads.clear();
     await readForImport(GAMMA);
     ok("and the first copy of the book still answers from its own reads", abilityBook.reads.size === 0, `${abilityBook.reads.size}`);
@@ -403,9 +403,9 @@ function fetched(url) {
       "def.power.ladderer": {
         kind: "kind.power",
         name: "Ladderer",
-        cite: "ZZ 2",
+        cite: "RR 2",
         pages: [2],
-        book: "zz",
+        book: "rr",
         meta: { category: "power" },
         fields: {
           note: { op: "value", page: 2, box: { x0: 0, x1: 400, y0: 50, y1: 150 }, pattern: "raw" },
@@ -430,7 +430,7 @@ function fetched(url) {
   const classBook = countingBook(4);
   await abilityBook.settle();
   await classBook.settle();
-  sessions.set("zz", { doc: abilityBook });
+  sessions.set("rr", { doc: abilityBook });
   sessions.set("yy", { doc: classBook });
 
   const maps = new Map();
@@ -442,9 +442,9 @@ function fetched(url) {
   };
   const { data: built, reason } = await abilityData("def.power.ladderer", { folderId: "none", pageCache });
   ok("the ability is read", !!built && reason === null, String(reason));
-  ok("the run's cache is asked for the ability's book and for the class's", asked.includes("zz") && asked.includes("yy"), asked.join());
+  ok("the run's cache is asked for the ability's book and for the class's", asked.includes("rr") && asked.includes("yy"), asked.join());
   ok("the class's page is cached under the class's book", maps.get("yy")?.has(3) === true, [...(maps.get("yy")?.keys() ?? [])].join());
-  ok("and not under the ability's", !maps.get("zz")?.has(3), [...(maps.get("zz")?.keys() ?? [])].join());
+  ok("and not under the ability's", !maps.get("rr")?.has(3), [...(maps.get("rr")?.keys() ?? [])].join());
 
   const direct = await laddersForEntry(cookbookEntry("def.power.ladderer").entry);
   ok("with no cache function a ladder is still read, from the class's own book", direct && Array.isArray(direct.t), JSON.stringify(direct));

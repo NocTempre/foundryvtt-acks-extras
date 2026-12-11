@@ -15,7 +15,7 @@ import { stableDocId } from "../adventure-binding.mjs";
 import { unreadRecord, unreadOfStatline } from "../unread-figures.mjs";
 import { monsterSaveRow } from "../../monsters/save-progressions.mjs";
 import { pressAbility } from "../ability-press.mjs";
-import { ENTRIES, abilityDocument } from "../transforms/ability-effects.mjs";
+import { serves, abilityDocument } from "../transforms/ability-effects.mjs";
 import { weaponsOf } from "../transforms/ax3-weapons.mjs";
 import { equipmentOf } from "../transforms/person-equipment.mjs";
 import { personFactsOf } from "../transforms/person-facts.mjs";
@@ -23,12 +23,13 @@ import { sheetValuesFromStatline, asPrintedBlock, abilityLabel, classBehindQuali
 import { slug, ITEM_TYPE } from "../../lib/vocab.mjs";
 import { lineOfData, data, ctx, cookbookEntry, bookOf, characterEntry, spellEntries } from "./state.mjs";
 import { importSpellEntry } from "./variations.mjs";
-import { readForImport, noticingOwed, oweEntry, pictureOwed } from "./read.mjs";
+import { noticingOwed, oweEntry, pictureOwed } from "./read.mjs";
+import { listed } from "./entry-import.mjs";
 import {
   packOptsFor, isRewriting, keepsJudgeProse, createDoc, importedIndex, claimImport, importedActor, importedIdSet,
   primaryTypeOf, actorFolderFor, prepareFolders, IMPORT_CONCURRENCY, ensureItemFolder, isDeferral,
 } from "./target.mjs";
-import { bindAbility, allAbilities, idForName, abilityNameIndex, loadedAbilityIndex, reportGuess } from "./abilities.mjs";
+import { allAbilities, idForName, abilityNameIndex, loadedAbilityIndex, reportGuess } from "./abilities.mjs";
 import {
   bindMonster, monsterProseChannels, warmCasterReads, mintLeaderTemplate, importFamily, importTemplate, deferTarget,
   bindLegacyMonster, bindNpc, artWanted,
@@ -507,7 +508,7 @@ async function importCharacter(bookId, id, folderId, node, found) {
  * Builds, or reuses, the shared ability item for a definition id. Deduped by
  * cookbook id, so every actor referencing a proficiency links to one item.
  * Nothing is imported without the citing book: the entry is passed over
- * (`readForImport`) and counted into `passed` where a tally is given.
+ * (`pressAbility`) and counted into `passed` where a tally is given.
  */
 export async function importAbility(id, folderId, { pageCache = null, passed = null } = {}) {
   const found = cookbookEntry(id);
@@ -526,23 +527,23 @@ export async function importAbility(id, folderId, { pageCache = null, passed = n
  * Everything an ability import does except the write, so a bulk run can build
  * every document first and write them in chunks (`createDocs`). Resolves to
  * `{data}`, the creation data with its folder resolved, or to `{data: null, reason}` —
- * `no-entry` when the cookbook does not know the id, else `readForImport`'s
- * reason. See docs/importer/DECISIONS.md, "Writes are batched, because a
+ * `no-entry` when the cookbook does not know the id, `unlisted` when its book is
+ * not one the ability transform lists, else `pressAbility`'s reason. See
+ * docs/importer/DECISIONS.md, "Writes are batched, because a
  * write costs what the shelf already holds".
  */
 export async function abilityData(id, { folderId = null, pageCache = null } = {}) {
   const found = cookbookEntry(id);
   if (!found) return { data: null, reason: "no-entry" };
   const bookId = bookOf(found);
-  // An ability whose effect specs are all declarations is pressed and built by its transform.
-  const pressed = ENTRIES.has(id);
+  if (!listed({ label: "ability", serves }, id)) return { data: null, reason: "unlisted" };
   const readOpts = pageCache ? { pageCache: pageCache(bookId) } : {};
-  const { node, records, reason } = pressed ? { node: null, ...(await pressAbility(id, readOpts)) } : { records: null, ...(await readForImport(id, readOpts)) };
-  if (pressed ? reason : !node) return { data: null, reason };
+  const { records, reason } = await pressAbility(id, readOpts);
+  if (reason) return { data: null, reason };
   const folder = folderId ?? (await ensureItemFolder(id))?.id ?? null;
   const ladders = await laddersForEntry(found.entry, { pageCache });
   const bound = ladders ? { ladders } : {};
-  const doc = pressed ? abilityDocument(found.entry, records, id, bound) : bindAbility(found.entry, node, id, bound);
+  const doc = abilityDocument(found.entry, records, id, bound);
   const extras = doc.flags[MODULE_ID].extras;
   extras.effects = await resolveCompanions(extras.effects);
   return { data: { ...doc, folder }, reason: null };

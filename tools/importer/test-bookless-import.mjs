@@ -174,8 +174,8 @@ const CONTENT = {
   proficiencies: {
     schema: SCHEMA,
     entries: {
-      "def.prof.gamma": entry("kind.proficiency", "zz", { meta: { category: "proficiency", general: true } }),
-      "def.prof.delta": entry("kind.proficiency", "yy", { meta: { category: "proficiency", general: true } }),
+      "def.prof.gamma": entry("kind.proficiency", "rr", { meta: { category: "proficiency", general: true } }),
+      "def.prof.delta": entry("kind.proficiency", "bta", { meta: { category: "proficiency", general: true } }),
     },
   },
   // The equipment entry sits in a book the equipment transform lists (`transforms/equipment-records.mjs`); the loop imports no other.
@@ -215,16 +215,16 @@ const CLOSED = /passed over — this world holds no text of their book and its P
 
 /* --- abilities: the bulk run --------------------------------------------------------------- */
 {
-  sessions.set("zz", { doc: {} });
+  sessions.set("rr", { doc: {} });
   const result = await cookbookImportAbilities();
   ok("the open book's ability is imported and the closed book's counted", result.made === 1 && result.closed === 1, JSON.stringify(result));
   ok("no document stands for the closed book's ability", onShelf("def.prof.gamma") && !onShelf("def.prof.delta"));
   ok("the abilities notice says one was passed over", CLOSED.test(lastNotice()), lastNotice());
 
-  sessions.delete("zz");
+  sessions.delete("rr");
   const none = await cookbookImportAbilities();
   ok("with every book closed the run imports nothing and counts the rest", none.made === 0 && none.reused === 1 && none.closed === 1, JSON.stringify(none));
-  sessions.set("zz", { doc: {} });
+  sessions.set("rr", { doc: {} });
 }
 
 /* --- equipment: one entry, the tally the caller passes ------------------------------------- */

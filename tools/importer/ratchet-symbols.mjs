@@ -44,8 +44,8 @@ const IMPORTER = "scripts/importer/";
  * reader, `arb/extract.mjs`, which reads a hosted post through its map,
  * `arb/press.mjs`, which runs that read, `region-press.mjs`, which reads a
  * region's maps, zones, place rows and market rows from the seat's open book,
- * `ability-press.mjs`, which reads the abilities whose effect specs are
- * all declarations from the seat's open book, and `entry-press.mjs`, which
+ * `ability-press.mjs`, which reads the abilities from the seat's open book,
+ * and `entry-press.mjs`, which
  * reads one cookbook entry from the seat's open book into staging records, and
  * `grid-press.mjs`, which finds a printed grid in the seat's open book by its
  * columns and returns its rows as staging records.

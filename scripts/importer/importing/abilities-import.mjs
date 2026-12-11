@@ -11,14 +11,15 @@ import { BOOKS } from "../books.mjs";
 import { progressBar } from "../progress.mjs";
 import { elementOf, escape as esc, unset } from "../../lib/util.mjs";
 import { ctx, cookbookEntry, bookOf, abilityEntries, cookbookAbilityIds } from "./state.mjs";
-import { passedOver, runPageCache, readForImport } from "./read.mjs";
+import { passedOver, runPageCache } from "./read.mjs";
+import { listed } from "./entry-import.mjs";
 import { wireEntryPicker } from "./entry-picker.mjs";
 import { pressAbility } from "../ability-press.mjs";
-import { ENTRIES, abilityDocument } from "../transforms/ability-effects.mjs";
+import { serves, abilityDocument } from "../transforms/ability-effects.mjs";
 import {
   packLabel, WRITE_CHUNK, createDocs, importedIndex, importedDocs, deleteImported, importedItem, prepareItemShelves,
 } from "./target.mjs";
-import { bindAbility, languageGrantPatch, ABILITY_EXTRAS_OPTIONAL, allAbilities, idForName, abilityNameIndex } from "./abilities.mjs";
+import { languageGrantPatch, ABILITY_EXTRAS_OPTIONAL, allAbilities, idForName, abilityNameIndex } from "./abilities.mjs";
 import { laddersForEntry } from "./classes.mjs";
 import { confirmDelete } from "../../lib/confirm-delete.mjs";
 import { importAbility, abilityData, resolveCompanions } from "./actor-import.mjs";
@@ -348,7 +349,7 @@ export async function cookbookUpdateAbilities({ only = null, repair = null } = {
       const guess = flagged ? null : idForName(index, doc.name, present);
       const id = flagged ?? guess?.id;
       if (only && !only.has(id)) continue;
-      if (!id || !cookbookEntry(id)) {
+      if (!id || !cookbookEntry(id) || !listed({ label: "ability", serves }, id)) {
         skipped++;
         continue;
       }
@@ -362,20 +363,20 @@ export async function cookbookUpdateAbilities({ only = null, repair = null } = {
       // Re-extract once per definition, not once per copy of it.
       if (!nodeCache.has(id)) {
         const readOpts = { pageCache: pageCache(bookOf(found)) };
-        // An ability whose effect specs are all declarations is pressed: what is cached for it is its records.
-        const read = await (ENTRIES.has(id) ? pressAbility(id, readOpts).then(({ records, reason }) => ({ node: reason ? null : records })) : readForImport(id, readOpts)).catch(() => ({ node: null }));
-        nodeCache.set(id, read.node);
+        // What is cached for a definition is its records, or null where nothing was read.
+        const { records, reason } = await pressAbility(id, readOpts).catch(() => ({ records: [], reason: "no-match" }));
+        nodeCache.set(id, reason ? null : records);
       }
-      const node = nodeCache.get(id);
+      const records = nodeCache.get(id);
       // Nothing was read (the entry's book is not open on this seat, or its
       // extraction failed): left as it is.
       // See docs/importer/DECISIONS.md, "Importing again refreshes what it did not create".
-      if (!node) {
+      if (!records) {
         unread++;
         continue;
       }
       if (!ladderCache.has(id)) ladderCache.set(id, await laddersForEntry(found.entry));
-      const built = (ENTRIES.has(id) ? abilityDocument : bindAbility)(found.entry, node, id, {
+      const built = abilityDocument(found.entry, records, id, {
         // A copy that recorded its conversion status keeps it.
         ...(extras.conversionStatus ? { conversionStatus: extras.conversionStatus } : {}),
         ...(extras.conversionFrom ? { conversionFrom: extras.conversionFrom } : {}),

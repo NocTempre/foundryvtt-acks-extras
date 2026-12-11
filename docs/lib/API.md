@@ -894,8 +894,7 @@ the module's surface, never what the rule does. The entries of a key are those
 answering the reader's tokens (id tail, `meta.provides`) or its name test; an
 alias takes its target's rows at compile. A reader row reads nothing: an entry
 whose only rows are readers keeps its page scan, its readers follow the scanned
-rows, its origin is "scan", and it is listed in
-`scripts/importer/transforms/ability-effects.mjs`.
+rows, and its origin is "scan".
 
 ### Conversion status
 

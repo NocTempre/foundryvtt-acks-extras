@@ -1,66 +1,30 @@
 /**
- * Stage 2 transform: the abilities whose effect specs are all declarations
- * (`effects-origin.mjs` `declaresOnly`), from the staging records the ability
- * press puts for each (`ability-press.mjs` `pressAbility`). It reads records
- * only: it opens no book and matches no word.
+ * Stage 2 transform: every ability's item data, from the staging records the
+ * ability press puts for each (`ability-press.mjs` `pressAbility`). It reads
+ * records only: it opens no book and reads no page.
  *
- * An entry that carries only reader rows (`reads.<feature>.<what>`,
- * `docs/lib/API.md`) extracts nothing, so the press reads its page with the
- * vocabulary scan and this transform lays the entry's reader rows after the
- * scanned ones. `abilityDocument` builds the ability item's data as
- * `importing/abilities.mjs` `bindAbility` does for any other entry; its `effects`
- * and its origin are the only differences. `ENTRIES` is the one list that keeps a
- * reader-only entry from losing its scan: an entry that declares only and is not
- * listed is refused by `tools/importer/test-cookbook-coherence.mjs`.
+ * `abilityDocument` builds the ability item's data from the entry's metadata and
+ * the records' effects, defenses, rolls, values and prose. An entry that carries
+ * only reader rows (`reads.<feature>.<what>`, `docs/lib/API.md`) extracts
+ * nothing, so the press reads its page with the vocabulary scan and the
+ * transform lays the entry's reader rows after the scanned ones; any other
+ * entry's rows are the records' alone.
  */
 import { MODULE_ID } from "../constants.mjs";
 import { entryText } from "../prose.mjs";
 import { printedNameOf } from "../printed-name.mjs";
-import { declarationsOf, effectsOriginOf } from "../effects-origin.mjs";
+import { declarationsOf, declaresOnly, effectsOriginOf } from "../effects-origin.mjs";
 import { ABILITY_CATEGORIES } from "../../lib/vocab.mjs";
 import { limitRowsFor } from "../../equipment/armour-limits.mjs";
 import { abilityIcon } from "../importing/abilities.mjs";
-import { abilityEntries, stampForEntry } from "../importing/state.mjs";
+import { abilityEntries, stampForEntry, cookbookEntry, bookOf } from "../importing/state.mjs";
 import { nodeOfRecords } from "./records.mjs";
 
-/** The cookbook ids this transform stands for: the abilities whose effect specs are all declarations. */
-export const ENTRIES = new Set([
-  "def.prof.alchemy",
-  "def.prof.animalHusbandry",
-  "def.prof.arcaneDabbling",
-  "def.prof.artCraft",
-  "def.prof.driving",
-  "def.prof.dungeonbashingExpertise",
-  "def.prof.labor",
-  "def.prof.landSurveying",
-  "def.prof.loremastery",
-  "def.prof.magicalEngineering",
-  "def.prof.manualOfArms",
-  "def.prof.mapping",
-  "def.prof.mountedCombat",
-  "def.prof.navigation",
-  "def.prof.performance",
-  "def.prof.profession",
-  "def.prof.riding",
-  "def.prof.seafaring",
-  "def.prof.sensingPower",
-  "def.prof.survival",
-  "def.prof.tracking",
-  "def.power.friendsOfBirdsAndBeasts",
-  "def.power.avoidGettingLost",
-  "def.power.closeFriendOfBirdsAndBeasts",
-  "def.power.friendOfBirdsAndBeasts",
-  "def.power.fungalFriendship",
-  "def.power.hardToKill",
-  "def.power.infravision",
-  "def.power.lightlessVision",
-  "def.power.supernaturalResilience",
-  "def.power.pathfinding",
-  "def.power.bribery",
-  "def.power.savageResilience",
-  "def.power.arcaneDabbling",
-  "def.power.loremastery",
-]);
+/** The books whose abilities this transform stands for, by book id. */
+export const BOOKS = Object.freeze({ ax2: true, axc: true, bta: true, cat: true, dtc: true, hfh: true, jj: true, rr: true });
+
+/** Whether the entry `id` belongs to a book listed in `BOOKS`. */
+export const serves = (id) => BOOKS[bookOf(cookbookEntry(id))] === true;
 
 /** The flag an ability carries when it buys tongues: how many (read by `classes/languages.mjs`). */
 const LANGUAGE_GRANT_FLAG = "languageGrant";
@@ -92,13 +56,14 @@ function languageGrantOf(node) {
 }
 
 /**
- * One listed ability's item data: what `bindAbility` builds, with the effects
- * the page scan read first and the entry's declarations after them.
+ * One ability's item data: the effects the page scan read first, and after them
+ * the entry's declarations where its specs are all declarations (a mixed entry
+ * carries its declarations in the effects it read).
  *
  * @param {object} entry the cookbook entry
  * @param {{entry: string, field: string, value: *, in: object}[]} records the press's records for `id`
  * @param {string} id
- * @param {{conversionStatus?: string, conversionFrom?: string, ladders?: object}} [opts] as `bindAbility`'s
+ * @param {{conversionStatus?: string, conversionFrom?: string, ladders?: object}} [opts] the status and name the reference arrived under, and the class ladders a borrowed throw reads
  * @returns {object} the item's creation data
  */
 export function abilityDocument(entry, records, id, opts = {}) {
@@ -119,14 +84,13 @@ export function abilityDocument(entry, records, id, opts = {}) {
       : meta.powerValue != null
         ? { powerValue: meta.powerValue }
         : {}),
-    ...(meta.requires ? { requires: meta.requires } : {}),
     ...(entry.aliasOf ? { aliasOf: entry.aliasOf } : {}),
     ...(meta.provides?.length ? { provides: meta.provides } : {}),
     unaudited: !entry.audited,
     effectsFrom: effectsOriginOf(entry),
     ...(opts.conversionStatus ? { conversionStatus: opts.conversionStatus } : {}),
     ...(opts.conversionFrom ? { conversionFrom: opts.conversionFrom } : {}),
-    effects: [...aliasEffects, ...(node.fields.effects ?? []), ...declarationsOf(entry), ...limitRowsFor(entry.name, id)],
+    effects: [...aliasEffects, ...(node.fields.effects ?? []), ...(declaresOnly(entry) ? declarationsOf(entry) : []), ...limitRowsFor(entry.name, id)],
     ...(node.fields.defenses ? { defenses: node.fields.defenses } : {}),
   };
   const fromLadders = (entry.fields?.rolls?.specs ?? []).filter((sp) => sp?.fromLadders);

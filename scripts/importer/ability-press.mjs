@@ -1,17 +1,20 @@
 /**
- * The ability press: the source adapter for the abilities whose effect specs
- * are all declarations (`effects-origin.mjs` `declaresOnly`). It reads the
- * seat's open book as `readForImport` does and returns staging records in
- * memory, `{source, entry, field, value, in}`, which
- * `transforms/ability-effects.mjs` reads and nothing else does.
+ * The ability press: the source adapter for every ability. It reads the seat's
+ * open book as `readForImport` does and returns staging records in memory,
+ * `{source, entry, field, value, in}`, which `transforms/ability-effects.mjs`
+ * reads and nothing else does.
  *
- * The press prepares the entry's view, with its `effects` extraction left out,
- * so the executor scans the page as it does for an entry that has none, and
- * `entry-press.mjs` `pressEntry` reads it. The declarations are not read: the
- * transform adds them after the scanned rows.
+ * An ability whose effect specs are all declarations (`effects-origin.mjs`
+ * `declaresOnly`) is pressed from a view of its entry with its `effects`
+ * extraction left out, so the executor scans the page as it does for an entry
+ * that has none; the declarations are not read here, the transform adds them
+ * after the scanned rows. Any other ability is pressed as the cookbook holds it.
+ * Where the read yields no `effects` of its own, the press adds an `effects`
+ * record: the view's specs materialized over no text, which reads no page.
  */
 import { declaresOnly } from "./effects-origin.mjs";
-import { cookbookEntry } from "./importing/state.mjs";
+import { materializeEffects } from "./executor.mjs";
+import { cookbookEntry, bookOf } from "./importing/state.mjs";
 import { pressEntry } from "./entry-press.mjs";
 
 /**
@@ -32,5 +35,8 @@ export async function pressAbility(id, opts = {}) {
     entry = { ...found.entry, fields };
   }
   const { records, reason } = await pressEntry(id, { entry, opts });
-  return { records, reason };
+  if (reason || !found || records.some((r) => r.field === "effects" && r.value != null)) return { records, reason };
+  const rows = materializeEffects((entry ?? found.entry).fields?.effects?.specs, []);
+  if (!rows.length) return { records, reason };
+  return { records: [...records, { source: bookOf(found), entry: id, field: "effects", value: rows, in: { book: null, page: null } }], reason };
 }
