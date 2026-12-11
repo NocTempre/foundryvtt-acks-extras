@@ -271,7 +271,8 @@ export function monsterProseChannels(node, id, cite, { variant = null } = {}) {
   }
   const last = FIELD_ORDER.filter((f) => texts.get(f)?.length).pop() ?? "appearance";
   const description = {};
-  const where = { id, book: node.book, page: node.page };
+  // A creature read from a web post has no page; its reference links the post's address instead.
+  const where = { id, book: node.book, page: node.page, url: node.url ?? "" };
   for (const [field, lines] of texts) description[field] = bookText(lines, field === last ? cite : "", where);
   // A page that matched but yielded no prose still says where it was read from.
   if (!description[last]) description[last] = bookText([], cite, where);

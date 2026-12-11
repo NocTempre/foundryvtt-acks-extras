@@ -3,7 +3,8 @@
  * The staging records of the posts the importer reads from the web: what each
  * post's mapped rows read, kept in the world so every seat reads one copy.
  *
- * One JSON file per post, `{source, post, records}` and nothing of the post's
+ * One JSON file per post, `{source, post, records}` (its source the one
+ * `post-sources.mjs` places its slug in) and nothing of the post's
  * text, is uploaded beside the saved books' text (`STAGING_DIR`, the folder
  * `parsed-book.mjs` uploads to). A pointer per post, `{file, digest, map,
  * refused, count}`, is kept in the `staging` flag of one journal in the Your
@@ -27,6 +28,7 @@ import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
 import { stableDocId } from "./adventure-binding.mjs";
 import { sha256Hex } from "./arb/body.mjs";
 import { ARB_SOURCE } from "./arb/posts.mjs";
+import { sourceOfPost } from "./post-sources.mjs";
 import { filePicker, makeDirectory, putRecord, shelfFolder } from "./world-write.mjs";
 
 /** The journal flag the pointers are kept in. */
@@ -87,8 +89,9 @@ export class StagingStore {
    */
   async put(slug, { records, refused, map }) {
     if (!this.canWrite) throw new Error(`staging: ${slug}: only a GM seat stores records`);
-    const text = JSON.stringify({ source: ARB_SOURCE, post: slug, records });
-    const file = await this.#upload(`${ARB_SOURCE}-${slug}-${this.#attempt()}.json`, text);
+    const source = sourceOfPost(slug) ?? ARB_SOURCE;
+    const text = JSON.stringify({ source, post: slug, records });
+    const file = await this.#upload(`${source}-${slug}-${this.#attempt()}.json`, text);
     const entry = { file, digest: sha256Hex(text), map, refused: refused.map((r) => r.id), count: records.length };
     await this.#writeEntry(slug, entry);
     return entry;
@@ -107,12 +110,12 @@ export class StagingStore {
     const text = await this.#readFile(entry.file);
     if (sha256Hex(text) !== entry.digest) throw new Error(`staging: ${slug}: the file is not the one the pointer names`);
     const file = JSON.parse(text);
-    if (file?.source !== ARB_SOURCE || file?.post !== slug || !Array.isArray(file.records)) throw new Error(`staging: ${slug}: not a staging file`);
+    if (file?.source !== (sourceOfPost(slug) ?? ARB_SOURCE) || file?.post !== slug || !Array.isArray(file.records)) throw new Error(`staging: ${slug}: not a staging file`);
     return file.records;
   }
 }
 
-/** The pointers journal's id: one per world, the same on every seat. */
+/** The pointers journal's id: one per world, the same on every seat, holding every source's pointers under the id it was first made with. */
 const journalId = () => stableDocId(`staging.${ARB_SOURCE}`);
 
 /** The pointers journal, when this seat may observe it. */
@@ -135,7 +138,7 @@ async function writeEntry(slug, entry) {
       game.journal.documentClass.create(
         {
           _id: journalId(),
-          name: game.i18n.localize(`${LANG_PREFIX}.posts.label`),
+          name: game.i18n.localize(`${LANG_PREFIX}.posts.head`),
           folder: folder?.id ?? null,
           pages: [],
           flags: { [MODULE_ID]: { [STAGING_FLAG]: { [slug]: entry } } },

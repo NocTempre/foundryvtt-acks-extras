@@ -2,7 +2,9 @@
  * Compiles the extraction maps of the web posts the importer reads: the
  * authored rows `register/_posts/<source>/<slug>.json` into
  * `cookbook/posts/<source>.json`, the file the runtime reads a post's rows
- * from. Today the one source is `arb` (`scripts/importer/arb/`).
+ * from. The sources are `arb` (`scripts/importer/arb/`), whose rows map a
+ * class section line by line, and `pd` (`scripts/importer/pd/`), whose rows
+ * place spans in a creature's sentences; each has its own row format and lint.
  *
  * The maps live in subdirectories (`register/_posts/`, `cookbook/posts/`) that
  * `compile-cookbook.mjs`, `check-cookbook-drift.mjs` and the prune never see,
@@ -11,7 +13,8 @@
  *
  * A row addresses one section of a post (its heading by `printKey`) and maps
  * its lines by clause and kind; the row format is in
- * `scripts/importer/arb/extract.mjs`, the vocabulary in `terms.mjs`.
+ * `scripts/importer/arb/extract.mjs`, the vocabulary in `terms.mjs`; a `pd`
+ * row's format is in `scripts/importer/pd/extract.mjs`.
  * Nothing a page prints is in a row: keys, positions, kinds, hashes only. A row
  * may also carry its class's picture (`icon`) and references, and a reference row (`{id, sameAs, omit?}`)
  * addresses no section: `doc` and `sibling` are cookbook class ids, linted
@@ -21,7 +24,8 @@
  *
  *   node tools/importer/compile-posts.mjs            write the cookbook file
  *   node tools/importer/compile-posts.mjs --check    fail if it is not what the rows compile to
- *   node tools/importer/compile-posts.mjs --seal     write the end of each section row that states none, from the local copy
+ *   node tools/importer/compile-posts.mjs --seal     write the end of each section row that states none, and the token
+ *                                                    counts of each pd row that states none, from the local copy
  *
  * Without the local copies of the posts (`LIB_COMMUNITY/Arbrethil/<slug>.json`,
  * the post's own API JSON) the tool lints the rows' shape and nothing more;
@@ -29,6 +33,11 @@
  * block is a line, that every token of a line is read, skipped or a connector,
  * and that every read is of its kind's vocabulary. Rows must be siblings: no two rows' sections may overlap. A file
  * in the register directory that is no registered post's is a failure.
+ *
+ * A `pd` post's local copy is `LIB_COMMUNITY/Pedantic Demography/<slug>.json`.
+ * With it each row's heading must be found once, its counts must hold, every
+ * read must stand in its block and be of its kind's shape, and every bold
+ * heading of the post must be some row's.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -38,6 +47,11 @@ import { ARB_POSTS, ARB_SOURCE } from "../../scripts/importer/arb/posts.mjs";
 import { findSection, normaliseBody } from "../../scripts/importer/arb/body.mjs";
 import { isReferenceRow, readSection, rowProblems } from "../../scripts/importer/arb/extract.mjs";
 import { FIELDS, KINDS, LABELS, isOpenKind } from "../../scripts/importer/arb/terms.mjs";
+import { PD_POSTS, PD_SOURCE } from "../../scripts/importer/pd/posts.mjs";
+import { PD_FIELDS, countsHold, extractCreatures, isGroupRow, isRuleRow, isSkipRow, readSpans } from "../../scripts/importer/pd/extract.mjs";
+import { findBoldSection } from "../../scripts/importer/arb/body.mjs";
+import { printKey } from "../../scripts/importer/printed-name.mjs";
+import { tokensOf } from "../../scripts/importer/arb/tokens.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const REGISTER = path.join(ROOT, "register", "_posts", ARB_SOURCE);
@@ -213,6 +227,146 @@ for (const { slug } of ARB_POSTS) {
   posts.push({ slug, rows: sealed });
 }
 
+/* --- pd: creature rows placing spans in a post's sentences ------------------------------ */
+
+const PD_REGISTER = path.join(ROOT, "register", "_posts", PD_SOURCE);
+const PD_OUT = path.join(ROOT, "cookbook", "posts", `${PD_SOURCE}.json`);
+const PD_LOCAL = path.join(LIB_COMMUNITY, "Pedantic Demography");
+const PD_KEYS = {
+  section: ["id", "icon", "head", "end", "counts", "reads"],
+  group: ["id", "head", "group", "counts", "reads"],
+  rule: ["id", "block", "count", "reads"],
+  skip: ["id", "head", "skip"],
+};
+const PD_KEY_ORDER = ["id", "icon", "head", "end", "group", "skip", "block", "count", "counts", "reads"];
+const PD_READ_KEYS = ["block", "at", "n", "f", "as", "g", "entry"];
+/** An icon is a name in the game-icons set: lower-case words joined by hyphens. */
+const PD_ICON = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+const pdKindOf = (row) => (isSkipRow(row) ? "skip" : isRuleRow(row) ? "rule" : isGroupRow(row) ? "group" : "section");
+
+/** The shape problems of one authored pd row, with no page in hand. */
+function pdShapeProblems(row, sectionIds) {
+  const out = [];
+  const bad = (msg) => out.push(msg);
+  const kind = pdKindOf(row);
+  for (const k of only(row, PD_KEYS[kind])) bad(`has the key ${JSON.stringify(k)}`);
+  if (typeof row.id !== "string" || !ID.test(row.id)) bad("id is no ordinal label");
+  if (kind === "rule") {
+    if (!isInt(row.block)) bad("block is no block ordinal");
+  } else if (only(row.head, ["key", "nth"]).length || typeof row.head?.key !== "string" || !KEY.test(row.head.key) || (row.head.nth != null && !isInt(row.head.nth, 1))) bad("head is not {key, nth?}");
+  if (row.end != null && (only(row.end, ["blocks"]).length || !isInt(row.end.blocks))) bad("end is not {blocks}");
+  if (kind === "section" && (typeof row.icon !== "string" || !PD_ICON.test(row.icon))) bad("icon is no icon name");
+  if (row.count != null && !isInt(row.count, 1)) bad("count is no token count");
+  if (row.counts != null && (!Array.isArray(row.counts) || !row.counts.length || !row.counts.every((n) => isInt(n, 1)))) bad("counts is not a list of token counts");
+  if (kind === "skip") return out;
+  if (!Array.isArray(row.reads) || !row.reads.length) return [...out, "has no reads"];
+  row.reads.forEach((r, i) => {
+    const at = `read ${i}`;
+    if (only(r, PD_READ_KEYS).length) bad(`${at} is not {block?, at?, n?, f, as, g?, entry?}`);
+    if (!PD_FIELDS[r.f]?.includes(r.as)) bad(`${at} is a kind its field does not hold`);
+    if (r.g != null && !isInt(r.g)) bad(`${at} names no group ordinal`);
+    if (r.entry != null && !sectionIds.has(r.entry)) bad(`${at} names no creature row of the file`);
+  });
+  return out;
+}
+
+/** An authored pd row as text: one line per read, so a diff reads by read. */
+function pdRowText(row, pad) {
+  const { reads, ...rest } = row;
+  const head = Object.entries(rest).map(([k, v]) => `${pad}  ${JSON.stringify(k)}: ${JSON.stringify(v)}`);
+  if (!Array.isArray(reads)) return [`${pad}{`, head.join(",\n"), `${pad}}`].join("\n");
+  const body = reads.map((r, i) => `${pad}    ${JSON.stringify(r)}${i < reads.length - 1 ? "," : ""}`);
+  return [`${pad}{`, ...head.map((h) => `${h},`), `${pad}  "reads": [`, ...body, `${pad}  ]`, `${pad}}`].join("\n");
+}
+const pdRowsText = (rows, pad) => (rows.length ? `[\n${rows.map((r) => pdRowText(r, `${pad}  `)).join(",\n")}\n${pad}]` : "[]");
+const pdOrdered = (row) => Object.fromEntries([...PD_KEY_ORDER.filter((k) => row[k] !== undefined), ...Object.keys(row).filter((k) => !PD_KEY_ORDER.includes(k))].map((k) => [k, row[k]]));
+
+const pdPosts = [];
+let pdRows = 0;
+let pdReads = 0;
+let pdVerified = 0;
+const pdRegistered = new Set(PD_POSTS.map((p) => `${p.slug}.json`));
+for (const file of fs.existsSync(PD_REGISTER) ? fs.readdirSync(PD_REGISTER) : []) {
+  if (!pdRegistered.has(file)) fail(file, "is no registered post's map file");
+}
+for (const { slug } of PD_POSTS) {
+  const file = path.join(PD_REGISTER, `${slug}.json`);
+  if (!fs.existsSync(file)) continue;
+  const authored = JSON.parse(fs.readFileSync(file, "utf8"));
+  if (authored.post !== slug || only(authored, ["post", "rows"]).length || !Array.isArray(authored.rows)) {
+    fail(slug, "the file is not {post, rows}");
+    continue;
+  }
+  const copy = path.join(PD_LOCAL, `${slug}.json`);
+  const body = fs.existsSync(copy) ? normaliseBody(JSON.parse(fs.readFileSync(copy, "utf8")).body_html) : null;
+  if (!body) notes.push(`${slug}: no local copy, shape lint only`);
+  const rows = authored.rows.map((r) => ({ ...r }));
+  const scopeOf = (row) => {
+    if (isRuleRow(row)) return body;
+    const section = findBoldSection(body, row.head ?? {}, row.end ?? {});
+    return section.error ? section : section.blocks;
+  };
+  if (mode === "--seal") {
+    for (const row of rows) {
+      if (isSkipRow(row) || (isRuleRow(row) ? row.count != null : row.counts != null)) continue;
+      const scope = body ? scopeOf(row) : null;
+      if (!scope || scope.error) {
+        fail(`${slug} ${row.id}`, `cannot seal: ${scope ? `heading ${scope.error}` : "no local copy"}`);
+        continue;
+      }
+      if (isRuleRow(row)) row.count = tokensOf(scope[row.block]?.text ?? "").length;
+      else row.counts = scope.slice(1).map((b) => tokensOf(b.text).length);
+    }
+    if (!problems.length) fs.writeFileSync(file, `{\n  "post": ${JSON.stringify(slug)},\n  "rows": ${pdRowsText(rows.map(pdOrdered), "  ")}\n}\n`);
+    continue;
+  }
+  const sealed = rows.map(pdOrdered);
+  const sectionIds = new Set(sealed.filter((r) => pdKindOf(r) === "section").map((r) => r.id));
+  const ids = new Set();
+  const heads = new Set();
+  for (const row of sealed) {
+    const shape = pdShapeProblems(row, sectionIds);
+    for (const p of shape) fail(`${slug} ${row.id}`, p);
+    if (ids.has(row.id)) fail(slug, `the id ${row.id} repeats`);
+    ids.add(row.id);
+    pdRows++;
+    pdReads += row.reads?.length ?? 0;
+    if (!isRuleRow(row) && row.head?.key) {
+      const at = `${row.head.key}#${row.head.nth ?? 0}`;
+      if (heads.has(at)) fail(slug, `two rows name the heading ${row.head.key}`);
+      heads.add(at);
+    }
+    if (shape.length || !body) continue;
+    if (!isSkipRow(row) && (isRuleRow(row) ? row.count == null : row.counts == null)) {
+      fail(`${slug} ${row.id}`, "states no token counts; run --seal");
+      continue;
+    }
+    const scope = scopeOf(row);
+    if (scope.error) {
+      fail(`${slug} ${row.id}`, `the heading is ${scope.error}`);
+      continue;
+    }
+    if (isSkipRow(row)) {
+      pdVerified++;
+      continue;
+    }
+    if (!countsHold(scope, row)) fail(`${slug} ${row.id}`, "its blocks no longer count as it states");
+    const { problems: authoring, spans } = readSpans(scope, row);
+    for (const p of authoring) fail(`${slug} ${row.id}`, p);
+    for (const sp of spans) if (sp.miss) fail(`${slug} ${row.id}`, `the ${sp.read.f} read at block ${sp.block}, token ${sp.at} is not of its kind's shape`);
+    pdVerified++;
+  }
+  if (body) {
+    body.forEach((b, i) => {
+      if (b.bold && !sealed.some((r) => !isRuleRow(r) && r.head?.key === printKey(b.text))) fail(slug, `the bold heading at block ${i} is no row's`);
+    });
+    const { refused } = extractCreatures(body, sealed, slug);
+    for (const r of refused) fail(`${slug} ${r.id}`, `is refused as ${r.reason}`);
+  }
+  pdPosts.push({ slug, rows: sealed });
+}
+
 if (problems.length) {
   for (const p of problems.slice(0, 40)) console.error(`  FAIL: ${p}`);
   if (problems.length > 40) console.error(`  ... and ${problems.length - 40} more`);
@@ -225,17 +379,27 @@ if (mode === "--seal") {
 }
 
 for (const n of notes) console.log(`  note: ${n}`);
-const text = cookbookText(posts);
-const summary = `${posts.length} post(s), ${rowsCount} row(s) (${references} reference), ${lines} line(s), ${reads} read(s), ${skips} skip(s); ${verified} row(s) verified against the local copies`;
-if (mode === "--check") {
-  const have = fs.existsSync(OUT) ? fs.readFileSync(OUT, "utf8") : null;
-  if (have !== text && (posts.length || have !== null)) {
-    console.error(`compile-posts: cookbook/posts/${ARB_SOURCE}.json is not what register/_posts/${ARB_SOURCE}/ compiles to; run node tools/importer/compile-posts.mjs`);
-    process.exit(1);
+const outputs = [
+  { source: ARB_SOURCE, out: OUT, count: posts.length, text: cookbookText(posts), summary: `${posts.length} post(s), ${rowsCount} row(s) (${references} reference), ${lines} line(s), ${reads} read(s), ${skips} skip(s); ${verified} row(s) verified against the local copies` },
+  {
+    source: PD_SOURCE,
+    out: PD_OUT,
+    count: pdPosts.length,
+    text: `{\n  "source": ${JSON.stringify(PD_SOURCE)},\n  "posts": {\n${pdPosts.map(({ slug, rows }) => `    ${JSON.stringify(slug)}: ${pdRowsText(rows, "    ")}`).join(",\n")}\n  }\n}\n`,
+    summary: `${pdPosts.length} post(s), ${pdRows} row(s), ${pdReads} read(s); ${pdVerified} row(s) verified against the local copies`,
+  },
+];
+for (const { source, out, count, text, summary } of outputs) {
+  if (mode === "--check") {
+    const have = fs.existsSync(out) ? fs.readFileSync(out, "utf8") : null;
+    if (have !== text && (count || have !== null)) {
+      console.error(`compile-posts: cookbook/posts/${source}.json is not what register/_posts/${source}/ compiles to; run node tools/importer/compile-posts.mjs`);
+      process.exit(1);
+    }
+    console.log(`compile-posts: ${source} ok, ${summary}`);
+  } else {
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    fs.writeFileSync(out, text);
+    console.log(`compile-posts: wrote cookbook/posts/${source}.json, ${summary}`);
   }
-  console.log(`compile-posts: ok, ${summary}`);
-} else {
-  fs.mkdirSync(path.dirname(OUT), { recursive: true });
-  fs.writeFileSync(OUT, text);
-  console.log(`compile-posts: wrote cookbook/posts/${ARB_SOURCE}.json, ${summary}`);
 }

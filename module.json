@@ -215,7 +215,7 @@
       {
         "id": "game-icons-net",
         "type": "module",
-        "reason": "Niche ability icons for the ACKS-shaped corners of the imported corpus (Acrobatics, Blind Fighting, Caving, Mapping). Optional: without it every ability falls back to a core Foundry icon."
+        "reason": "Niche ability icons for the ACKS-shaped corners of the imported corpus (Acrobatics, Blind Fighting, Caving, Mapping), and the pictures of the creatures imported from community posts. Optional: without it every ability falls back to a core Foundry icon, and a community creature keeps Foundry's default picture."
       },
       {
         "id": "autoanimations",

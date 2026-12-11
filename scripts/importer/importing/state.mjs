@@ -12,7 +12,7 @@ import { sourceStamp } from "../../lib/source-stamp.mjs";
 import { playerOwned } from "../character-binding.mjs";
 import { CLASS_TYPE } from "../../classes/constants.mjs";
 import { acksExtras } from "../../namespace.mjs";
-import { ARB_SOURCE } from "../arb/posts.mjs";
+import { POST_SOURCE_IDS } from "../post-sources.mjs";
 
 /** The prefix every compendium label this module creates starts with. */
 export const FOLDER_NAME = "ACKS Cookbook";
@@ -109,7 +109,7 @@ export const lineOfData = (data) => {
  */
 export const data = { registers: null, books: new Map(), content: new Map(), posts: new Map() };
 /** The sources whose posts have an extraction map under `cookbook/posts/`. */
-const POST_MAP_SOURCES = [ARB_SOURCE];
+const POST_MAP_SOURCES = POST_SOURCE_IDS;
 /** Content-type cookbooks, named by what they extract rather than the source book. */
 const CONTENT_FILES = ["proficiencies", "powers", "skills", "equipment"];
 /** Injected module state (session docs + prose memory) — set by initCookbook. */

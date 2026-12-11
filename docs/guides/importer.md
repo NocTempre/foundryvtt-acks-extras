@@ -419,6 +419,20 @@ Then the **Import** tab's **Import everything** runs the step
 the class, its name followed by "(Arbrethil)", credited and linked to its
 post. A conversion whose builder tables are not imported is held back and named.
 
+### Online sources: Pedantic Demography's dinosaurs
+
+The same band's second group, *Dinosaurs by Pedantic Demography*, lists the
+*Dinosaurs for ACKS II* post. **Get** and paste it into the same box, or load
+it saved; it shows **Held**. The group's line links that blog and its
+**Subscribe** page: the creatures are Pedantic Demography's work, so please read
+and subscribe if you use them.
+
+**Import everything** then runs *Importing community monsters…*: each creature
+is filed under the Animals shelf's **Pedantic Demography** folder, credited and
+linked to the post. A figure the post does not print stays blank on the sheet
+(most creatures print no morale). With the Game-icons.net module active, each
+creature and its token take one of its pictures.
+
 ### Cross-book merging
 
 The same conceptual family imported from a second book gains that book's new

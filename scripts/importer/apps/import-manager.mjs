@@ -27,7 +27,7 @@ import { makeLoc } from "../../lib/util.mjs";
 import { openClearUnused } from "./clear-unused-app.mjs";
 import { postsContext, loadPostFiles, holdPastedPost } from "./posts-panel.mjs";
 import { rastersContext, holdRasterFiles, stageRasters, removeRasters, openPlacement } from "./raster-panel.mjs";
-import { ARB_SOURCE } from "../arb/posts.mjs";
+import { sourceOfPost } from "../post-sources.mjs";
 import { cookbookPostRows, data as cookbook } from "../importing/state.mjs";
 import { regionOutputs } from "../scene-binding.mjs";
 import { parseCite } from "../books.mjs";
@@ -40,8 +40,11 @@ const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 let host = null;
 let instance = null;
 
-/** A post's extraction map rows, from the shipped cookbook; what every press and the panel's states read. */
-const mapOf = (slug) => cookbookPostRows(ARB_SOURCE, slug);
+/** A post's extraction map rows, from the shipped cookbook of the source it belongs to; what every press and the panel's states read. */
+const mapOf = (slug) => {
+  const source = sourceOfPost(slug);
+  return source ? cookbookPostRows(source, slug) : [];
+};
 
 const loc = makeLoc(LANG_PREFIX);
 

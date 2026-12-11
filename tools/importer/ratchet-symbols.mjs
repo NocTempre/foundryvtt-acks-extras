@@ -41,8 +41,9 @@ const IMPORTER = "scripts/importer/";
  * The source adapters: files that open a source, exempt from the `read` rule.
  * Under `scripts/importer/`, the modules that read a book through its
  * extraction map or hold the map, `books.mjs`, `books/**`, the training
- * reader, `arb/extract.mjs`, which reads a hosted post through its map,
- * `arb/press.mjs`, which runs that read, `region-press.mjs`, which reads a
+ * reader, `arb/extract.mjs` and `pd/extract.mjs`, which read a hosted post
+ * through its map, `arb/press.mjs` and `pd/press.mjs`, which run those reads,
+ * `region-press.mjs`, which reads a
  * region's maps, zones, place rows and market rows from the seat's open book,
  * `ability-press.mjs`, which reads the abilities from the seat's open book,
  * and `entry-press.mjs`, which
@@ -51,7 +52,7 @@ const IMPORTER = "scripts/importer/";
  * columns and returns its rows as staging records.
  * Anything under `vendor/pdfjs/` is one too.
  */
-export const ADAPTERS = /^(scripts\/importer\/(extract|arb\/extract|arb\/press|region-press|ability-press|entry-press|grid-press|executor|table-extract|prose-rows|printed-name|parsed-book|picture-reads|picture-text|ocr|book-handle|book-match|book-text|book-save|books|wall-trace|release-doc|training-terms|table-extractions[^/]*)\.mjs|scripts\/importer\/books\/.+|vendor\/pdfjs\/.+)$/;
+export const ADAPTERS = /^(scripts\/importer\/(extract|arb\/extract|arb\/press|pd\/extract|pd\/press|region-press|ability-press|entry-press|grid-press|executor|table-extract|prose-rows|printed-name|parsed-book|picture-reads|picture-text|ocr|book-handle|book-match|book-text|book-save|books|wall-trace|release-doc|training-terms|table-extractions[^/]*)\.mjs|scripts\/importer\/books\/.+|vendor\/pdfjs\/.+)$/;
 
 /** Files whose reads are never counted: the form reader and the tooling. */
 const EXEMPT = /^(scripts\/character-sheet\/pdf\/|tools\/|vendor\/)/;
@@ -79,7 +80,8 @@ export const READS = Object.freeze({
   "table-extractions-magic-items.mjs": "*",
   "table-extractions-treasure.mjs": "*",
   "arb/extract.mjs": ["extractPost", "readSection"],
-  "arb/body.mjs": ["normaliseBody", "findSection"],
+  "arb/body.mjs": ["normaliseBody", "findSection", "findBoldSection"],
+  "pd/extract.mjs": ["extractCreatures", "readSpans"],
 });
 
 /**

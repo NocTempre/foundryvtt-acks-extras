@@ -13,6 +13,7 @@ import { acksExtras } from "../namespace.mjs";
 import { progressBar } from "./progress.mjs";
 import { holdingLive } from "./book-handle.mjs";
 import { importCommunityClasses } from "./importing/post-classes-run.mjs";
+import { importCommunityMonsters } from "./importing/post-monsters-run.mjs";
 import { importEditionUpdates } from "./importing/edition-updates-run.mjs";
 import { importStartingAge } from "./importing/starting-age.mjs";
 import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
@@ -125,6 +126,8 @@ export const GM_STEPS = [
   ["stepStartingAge", (_api, o) => importStartingAge({ quiet: !!o?.quiet })],
   // Inside the chain the Judge's click on Import Everything is the consent; run alone, the step asks.
   ["stepMonsters", (api, o) => api.cookbookImportMonsters({ confirmed: !!o?.run })],
+  // The community posts' creatures save by the progressions the tables apply wrote and size their tokens by the frontage table.
+  ["stepCommunityMonsters", (_api, o) => importCommunityMonsters({ quiet: !!o?.quiet })],
   ["stepCompanions", (api) => api.cookbookFillCompanions()],
   // The second argument is the chain's `{quiet: true}`: a step with nothing to
   // write says nothing inside the chain, and warns when it is run on its own.

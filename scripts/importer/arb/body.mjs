@@ -28,6 +28,9 @@ const LEVEL = Object.freeze({ h1: 1, h2: 2, h3: 3, h4: 4, h5: 5, h6: 6 });
 /** Tags that open a block of text. */
 const BLOCK = new Set(["h1", "h2", "h3", "h4", "h5", "h6", "p", "li"]);
 
+/** Inline tags that set their text bold. */
+const BOLD = new Set(["strong", "b"]);
+
 /** Elements whose whole content is dropped. */
 const DROPPED = new Set(["figure", "picture", "button", "form", "svg", "script", "style"]);
 
@@ -214,8 +217,13 @@ function skipElement(html, from, name) {
 /**
  * Read a post's `body_html` into blocks.
  *
+ * A block every printed character of which is set bold carries `bold: true`:
+ * a post whose names stand as bold paragraphs, with no heading tag, is
+ * sectioned by them (`findBoldSection`). A block with any plain text carries
+ * no `bold` key, so the blocks of a post set in heading tags are as they were.
+ *
  * @param {string} html
- * @returns {{tag: string, text: string}[]} the non-empty blocks in reading order
+ * @returns {{tag: string, text: string, bold?: true}[]} the non-empty blocks in reading order
  */
 export function normaliseBody(html) {
   const source = String(html ?? "");
@@ -226,17 +234,20 @@ export function normaliseBody(html) {
   let items = 0;
   /** The paragraphs open inside a list item, which join the item's block. */
   let merged = 0;
+  /** The bold elements open around the text being read. */
+  let bold = 0;
   const flush = () => {
     if (cur) {
       const text = fold(cur.text);
-      if (text) blocks.push({ tag: cur.tag, text });
+      if (text) blocks.push(cur.plain ? { tag: cur.tag, text } : { tag: cur.tag, text, bold: true });
     }
     cur = null;
   };
   const take = (text) => {
     if (!text) return;
-    if (!cur) cur = { tag: items > 0 ? "li" : "p", text: "", implicit: true };
+    if (!cur) cur = { tag: items > 0 ? "li" : "p", text: "", implicit: true, plain: false };
     cur.text += text;
+    if (!bold && fold(text)) cur.plain = true;
   };
 
   let i = 0;
@@ -274,10 +285,14 @@ export function normaliseBody(html) {
       if (cur && !cur.implicit) {
         const { tag: held } = cur;
         flush();
-        cur = { tag: held, text: "", implicit: false };
+        cur = { tag: held, text: "", implicit: false, plain: false };
       } else {
         flush();
       }
+      continue;
+    }
+    if (BOLD.has(name)) {
+      if (!tag.selfClosing) bold = Math.max(0, bold + (tag.closing ? -1 : 1));
       continue;
     }
     if (!BLOCK.has(name)) continue;
@@ -289,7 +304,7 @@ export function normaliseBody(html) {
       }
       flush();
       if (name === "li") items++;
-      cur = { tag: name, text: "", implicit: false };
+      cur = { tag: name, text: "", implicit: false, plain: false };
     } else if (name === "p" && merged > 0) {
       merged--;
       cur.text += " ";
@@ -351,6 +366,35 @@ export function findSection(blocks, head, end = {}) {
     }
   }
   return { from: at.index, to, blocks: blocks.slice(at.index, to) };
+}
+
+/**
+ * The section a row addresses in a post whose headings are bold paragraphs:
+ * from the bold block of the heading's key to the block before the next bold
+ * block, else the post's last block, or to the end the row states. The key and
+ * `nth` work as in `findSection`, among bold blocks only.
+ *
+ * @param {{tag: string, text: string, bold?: true}[]} blocks `normaliseBody`'s answer
+ * @param {{key: string, nth?: number}} head the heading, by `printKey`
+ * @param {{blocks?: number}} [end] a stated length, in blocks after the heading
+ * @returns {{from: number, to: number, blocks: object[]}|{error: "missing"|"ambiguous"}}
+ */
+export function findBoldSection(blocks, head, end = {}) {
+  const { key, nth = 0 } = head ?? {};
+  const found = [];
+  blocks.forEach((b, i) => {
+    if (b.bold && key && printKey(b.text) === key) found.push(i);
+  });
+  if (!found.length || nth > found.length) return { error: "missing" };
+  if (!nth && found.length > 1) return { error: "ambiguous" };
+  const at = nth ? found[nth - 1] : found[0];
+  let to = blocks.length;
+  if (Number.isInteger(end?.blocks) && end.blocks >= 0) to = Math.min(blocks.length, at + 1 + end.blocks);
+  else {
+    const next = blocks.findIndex((b, i) => i > at && b.bold);
+    if (next > 0) to = next;
+  }
+  return { from: at, to, blocks: blocks.slice(at, to) };
 }
 
 /** The SHA-256 round constants. */

@@ -5,7 +5,7 @@
  * untrusted data: `readPost` checks its shape and keeps only strings of a
  * bounded size, and nothing here runs or inserts it.
  */
-import { postOf } from "./posts.mjs";
+import { postOf } from "../post-sources.mjs";
 
 /** The longest post body, in characters, that is read; a longer one is refused. */
 const MAX_BODY_CHARS = 1_000_000;
