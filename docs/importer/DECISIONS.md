@@ -4781,3 +4781,13 @@ The owner: "I said the ratchet is to do 'just-in-time' migration and to stop try
 **Rejected.** The press making its own cut, a copy of the uploader (a second writer of the same file names). M313's whole migration in this change (its uploader serves every book, and its four other consumers are listed rows of their own; moving it into an adapter with them unchanged is the refused routing). Leaving the pictures on the session handle (M303 would stand, a shrink sized to the gate). Strongest counter to the ruling, medium: the press still hands the book to a listed non-adapter, so the pixel cut runs outside an adapter, called from one. It stays listed and counted, so nothing is hidden.
 
 **Cost.** M313's cut stays in `module.mjs` until its picture press is built. `importArt`'s debug line naming the reused or imported file is not written for a template portrait. A book not open on the seat now warns that the page did not match, where it threw.
+
+## 2026-12-11 — `bindAbility`'s one counted read opens no page, and its row is audited at no source (U002)
+
+The owner: "I said the ratchet is to do 'just-in-time' migration and to stop trying to work around it". Example: U002's migration moves `bindAbility` onto the ability press, and the row must be audited first, in a landing of its own, because the gate judges a null row's fill only where the symbol is left as it was. The ruling below is the ratchet-dodges phase's, not the owner's.
+
+**Ruled.** U002's sources are `{}`. Its one counted read is `materializeEffects(specs, [])`, which runs over an empty text and opens no page; the row leaves when that call leaves `bindAbility`, in U002's migration.
+
+**Not ruled here.** M340 (`ImportManagerApp#_prepareContext`) also counts no read, but its sources are `{"*":"*"}`: the gate's no-read exit covers a null row only, and a `{}` row with no reads is `stale`. It stays until that exit is ruled, with M306, whose `repairEntries` reads nothing itself and calls every kind's repair reader.
+
+**Cost.** None at runtime.
