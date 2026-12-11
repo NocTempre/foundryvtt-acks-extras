@@ -501,14 +501,17 @@ async function rollNetworkSupplement({ location, posting, employer, anchor, mark
   if (!posting.network || !posting.segment || !employer || anchor == null) return [];
   // A roll recorded without a week to arrive in would never be rolled again this month.
   if (!arrivalShares()) return [];
+  // The class is read, and its table loaded, only for a segment this month's network roll has not covered.
+  const unrolled = (segment) => !networkRolls.some((r) => r.employerUuid === employer.uuid && r.segment === segment && r.monthStartTime === anchor);
+  if (!postingSegments(posting.segment).some(unrolled)) return [];
+  await ensureMarketClass(location);
   const town = location.system.marketClass;
   const mc = effectiveMarketClass(location, employer);
   if (town == null || mc == null || mc >= clampMarketClass(town)) return [];
   const specs = allSegmentSpecs(location);
   const found = [];
   for (const segment of postingSegments(posting.segment)) {
-    const rolled = networkRolls.some((r) => r.employerUuid === employer.uuid && r.segment === segment && r.monthStartTime === anchor);
-    if (rolled) continue;
+    if (!unrolled(segment)) continue;
     const spec = specs.find((s) => segmentKeyFor(s) === segment);
     if (!spec) continue;
     const result = await rollMonthlyPool(spec, mc, rollDice);

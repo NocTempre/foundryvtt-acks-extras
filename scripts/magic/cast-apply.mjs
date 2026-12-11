@@ -68,6 +68,7 @@ import { liftPlan, isDestroyed, chosenWeapon, takesTargets } from "./cast-kinds.
 import { targetCount } from "./cast-range.mjs";
 import { actorAlignment, racesReady } from "../lib/actor-read.mjs";
 import { saveSucceeds } from "../lib/saves.mjs";
+import { ensureThrowTables } from "../lib/throws.mjs";
 import { formulaBounds } from "../lib/dice-bounds.mjs";
 import { instanceCount, assignedOf } from "./cast-instances.mjs";
 import { targetGate, noSaveResist } from "./cast-gates.mjs";
@@ -1145,6 +1146,8 @@ export const castDeps = (inputs) => ({ rows: inputs.rows, duration: inputs.durat
 export async function magicCastRelay(payload = {}) {
   const message = game.messages.get(payload.messageId);
   const world = await worldFor(payload, message);
+  // The verdict reads the relayed natural die against the throws edges, which the GM's seat may not have loaded.
+  await ensureThrowTables();
   const verdict = checkApplyRequest(payload, world);
   if (verdict.refused) return { ok: false, reason: verdict.refused };
   const { updateEntry } = await import("./cast-card.mjs");
