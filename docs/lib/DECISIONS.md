@@ -4996,7 +4996,7 @@ Qualifies "A rules table is loaded when a reader asks" (its "Who awaits" bullet,
 
 **Cost.** `held` for an undeclared document is a coarse answer. While a table is pending the sweep skips until something else syncs the token; the feature that moves the table to a codec (senses, light) adds that sync on the first landing.
 
-## 2026-12-10 — The world calendar is a rules table, and its projection is cached in a world setting (T4b)
+## 2026-12-10 — The world calendar is a rules table, and its projection is cached in a world setting (T4b) — SUPERSEDED IN PART 2026-12-10
 
 Supersedes IN PART "The world calendar is imported, and a Judge's switch applies it" (2026-12-09), less than 7 days old: where the table is stored and how `i18nInit` reads it. The new evidence is the owner's word 4 and what the T4 architect found of core's startup order: core builds `game.time` (`setupGame`) before it builds its compendium packs (`initializePacks`), and no hook runs between `i18nInit` and the clock, so a table in a pack cannot feed the first clock.
 
@@ -5011,3 +5011,16 @@ The owner's words, 2026-12-10: 1. "The whole point was to move away from custom,
 **Rejected.** Reading the table at `i18nInit` or re-initializing the clock after `setup` (a load at page load, which word 4 rules out, and the first clock would be the world's own); a per-seat recompute (every seat would write the same figure).
 
 **Cost.** The names of the months, weekdays and seasons are held twice, in the table and in the cache, and a cache is as stale as its last recompute: an assistant GM without the permission to modify settings who edits the table leaves it stale until a Judge's seat refreshes. A table a Judge edits into one that makes no calendar (a month's days blanked) empties the cache, and the World calendar band reads "none imported" until it is fixed. A Ruledata Browser override of the calendar table is not carried: an import drops it, and the table's sheet is where it is set now. A world that applied the imported calendar before this shows its own until Import Everything writes the table; there is no migration of older worlds.
+
+## 2026-12-10 — The calendar cache follows an edit from a seat that may not write settings (T-1297)
+
+Supersedes in part the T4b entry above: its Cost clause that an assistant GM's edit leaves the cache stale until a Judge's seat refreshes. That entry is hours old; the new evidence is the orchestrator's review, which held the stale cache to break T4b's "recomputed only when the table changes", and a probe on the test node of what a seat can read at `ready` without decoding a table. Example: an assistant GM without the permission to modify settings renames a month while the Judge is online, and the Judge's seat rebuilds the cache; with no Judge online, the rename marks the assistant's own user, and the next Judge's `ready` rebuilds it.
+
+**Ruled.**
+- **One seat rebuilds a write.** The writer where it may write settings; else the active user with that permission of the lowest id (`rebuilderId`), so exactly one seat writes the setting.
+- **A write with no such seat online is marked on the writer's own user** (`flags.acks-extras.calendarEditedAt`, the time), the one document a seat without the permission may always write. The cache carries `builtAt`, the time it was written, which no reader of the calendar reads.
+- **At `ready`, the rebuilding seat catches up** where a mark is newer than the cache's `builtAt`: it reads the users, which every seat holds, and decodes the table only then. A catch-up that finds the calendar unchanged still writes it with a new `builtAt`, so the mark is not read again.
+
+**Rejected.** Reading the table's stamp or modified time from the pack's index at `ready`: the startup index holds `_id`, `name`, `img`, `description`, `folder`, `sort` and `uuid`, with no flags and no `_stats`, so it needs an index fetch, and a result's edit does not move its table's `_stats.modifiedTime` (both seen on the test node). Decoding the table at every Judge's `ready` (a load at page load, which word 4 rules out).
+
+**Cost.** A user flag holds a time, not content. A Judge's `ready` after an offline edit decodes the calendar table once. A mark is never cleared; a later cache's `builtAt` passes it.

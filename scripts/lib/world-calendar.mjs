@@ -238,8 +238,32 @@ let _line = Promise.resolve();
 /** Whether the rules compendium holds the calendar table, by its stamped id in the pack's startup index: the test the table source's `present` makes. */
 const packHoldsTable = () => !!rulesPack()?.index?.has(tableDocId(tableStampId(CALENDAR_DOC, CALENDAR_TABLE)));
 
-/** One refresh; see `refreshImportedCalendar`. */
-async function refresh() {
+/** The user flag a seat that may not write settings sets when it writes the calendar table with no seat online that may: the time of the write. */
+const EDITED_FLAG = "calendarEditedAt";
+
+/** The cache without `builtAt`, the time it was written, which is no part of the calendar. */
+const contentOf = (cache) => {
+  if (!cache) return null;
+  const { builtAt, ...content } = cache;
+  return content;
+};
+
+/** The active user who rebuilds the cache for a write a seat without the settings permission made: the lowest id of those that have it, or null with none online. */
+const rebuilderId = () =>
+  game.users
+    .filter((u) => u.active && u.can("SETTINGS_MODIFY"))
+    .map((u) => u.id)
+    .sort()[0] ?? null;
+
+/** The latest time any user's seat wrote the calendar table while no seat that may write settings was online, or 0. */
+const lastOfflineEdit = () => Math.max(0, ...game.users.map((u) => Number(u.getFlag(MODULE_ID, EDITED_FLAG)) || 0));
+
+/**
+ * One refresh; see `refreshImportedCalendar`. With `restamp` a cache whose
+ * calendar is unchanged is still written, with a new `builtAt`, so an offline
+ * edit that changed nothing is not read again at every Judge's `ready`.
+ */
+async function refresh({ restamp = false } = {}) {
   if (!mayWriteCache()) return false;
   await ensure(CALENDAR_DOC, [CALENDAR_TABLE]);
   let next = null;
@@ -249,35 +273,68 @@ async function refresh() {
     const table = getLayer(CALENDAR_DOC, PRIORITY.WORLD)?.tables?.[CALENDAR_TABLE];
     next = table ? importedCalendarOf(table, { description: citeOf(CALENDAR_DOC, CALENDAR_TABLE) }) : null;
   }
-  if (sameValue(next, cacheOf())) return false;
-  await game.settings.set(MODULE_ID, SETTING_IMPORTED_CALENDAR, next);
+  if (sameValue(next, contentOf(cacheOf())) && !(restamp && next)) return false;
+  await game.settings.set(MODULE_ID, SETTING_IMPORTED_CALENDAR, next && { ...next, builtAt: Date.now() });
   return true;
 }
 
 /**
  * Rebuild the cache from the compendium's calendar table and write it where it
- * differs (null where the table is gone or makes no calendar). It loads the
- * table first, and writes nothing while the table is pending, so a failed load
- * never empties a good cache. Runs where the table was written (`onTablesWritten`,
- * the writing seat), after an import's calendar step and after Remove ALL
- * imports; needs a ready world and a Judge's seat, and otherwise does nothing.
- * Calls are taken in turn.
+ * differs (null where the table is gone or makes no calendar), stamped with
+ * `builtAt`. It loads the table first, and writes nothing while the table is
+ * pending, so a failed load never empties a good cache. Runs after a write of
+ * the table (`onTablesWritten`: on the writing seat where it may write settings,
+ * else on the `rebuilderId` seat, so one seat writes), after an import's
+ * calendar step, after Remove ALL imports, and at the `ready` of the
+ * `rebuilderId` seat where a write made while none was online is newer than
+ * the cache. Needs a ready world and a Judge's seat with the permission to
+ * modify settings, and otherwise does nothing. Calls are taken in turn.
+ * @param {{restamp?: boolean}} [o] write an unchanged calendar with a new `builtAt`
  * @returns {Promise<boolean>} whether the setting was written
  */
-export function refreshImportedCalendar() {
-  const run = _line.then(refresh, refresh);
+export function refreshImportedCalendar(o) {
+  const once = () => refresh(o);
+  const run = _line.then(once, once);
   _line = run.catch(() => {});
   return run;
 }
 
 /** Refreshes from a hook, where a failure is logged and goes no further. */
-const refreshQuietly = () => refreshImportedCalendar().catch((err) => console.error(`${MODULE_ID} | the imported calendar could not be refreshed`, err));
+const refreshQuietly = (o) => refreshImportedCalendar(o).catch((err) => console.error(`${MODULE_ID} | the imported calendar could not be refreshed`, err));
+
+/**
+ * The seat a write of the calendar table falls to: the writer where it may
+ * write settings; else the `rebuilderId` seat; else, with none online, the
+ * writer marks its own user with the time, for the next such seat's `ready`.
+ */
+function onCalendarWritten(userId) {
+  const writer = game.users.get(userId);
+  if (writer?.can("SETTINGS_MODIFY")) {
+    if (userId === game.userId) refreshQuietly();
+    return;
+  }
+  const rebuilder = rebuilderId();
+  if (rebuilder) {
+    if (rebuilder === game.userId) refreshQuietly();
+    return;
+  }
+  if (userId === game.userId) game.user.setFlag(MODULE_ID, EDITED_FLAG, Date.now()).catch((err) => console.error(`${MODULE_ID} | the calendar edit could not be marked`, err));
+}
+
+/** At `ready`, the `rebuilderId` seat rebuilds a cache older than a write made while no seat that may write settings was online. Reads users only, and no table unless one is newer. */
+function catchUpCalendar() {
+  if (!mayWriteCache() || rebuilderId() !== game.userId) return;
+  const edited = lastOfflineEdit();
+  if (edited && edited > (Number(cacheOf()?.builtAt) || 0)) refreshQuietly({ restamp: true });
+}
 
 /**
  * Register the two settings, declare the table, and set the calendar at
- * `i18nInit`, again when a setting changes. A write of the calendar table by
- * this seat refreshes the cache; the compendium being deleted from under a
- * cache does too. Call once, during `init`.
+ * `i18nInit`, again when a setting changes. A write of the calendar table
+ * refreshes the cache on the one seat it falls to (`onCalendarWritten`), and so
+ * does the compendium being deleted from under a cache; at `ready` the
+ * rebuilding seat catches up an edit made while no such seat was online. Call
+ * once, during `init`.
  */
 export function installWorldCalendar() {
   expectTables(CALENDAR_DOC, [CALENDAR_TABLE]);
@@ -296,8 +353,9 @@ export function installWorldCalendar() {
     onChange: () => applyWorldCalendar(),
   });
   onTablesWritten(({ docId, tableIds, userId }) => {
-    if (docId === CALENDAR_DOC && tableIds.includes(CALENDAR_TABLE) && userId === game.userId) refreshQuietly();
+    if (docId === CALENDAR_DOC && tableIds.includes(CALENDAR_TABLE)) onCalendarWritten(userId);
   });
+  Hooks.once("ready", catchUpCalendar);
   // Deleting a compendium raises no document hook; a Judge's seat that finds the cache without its pack empties it.
   Hooks.on("renderCompendiumDirectory", () => {
     if (cacheOf() && !rulesPack()) refreshQuietly();
