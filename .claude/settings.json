@@ -63,6 +63,12 @@
           {
             "type": "command",
             "shell": "bash",
+            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/background-bound-guard.mjs\"",
+            "statusMessage": "Checking background loops and stdin interpreters for a bound"
+          },
+          {
+            "type": "command",
+            "shell": "bash",
             "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/full-gate-guard.mjs\"",
             "statusMessage": "Checking for a hand-run full gate"
           },
@@ -77,6 +83,12 @@
       {
         "matcher": "PowerShell",
         "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/background-bound-guard.mjs\"",
+            "statusMessage": "Checking background loops and stdin interpreters for a bound"
+          },
           {
             "type": "command",
             "shell": "bash",
