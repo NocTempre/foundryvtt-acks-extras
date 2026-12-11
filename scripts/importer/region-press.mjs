@@ -10,7 +10,10 @@
  * A map's picture is checked against the extraction's anchor first (the page's
  * placements must hold the extraction's), then cut and uploaded as
  * `<id>-<pictureKey>` in the art directory, the name `uploadSceneMap` gives it,
- * so a file made by either is the other's cache. A zone's figures are the
+ * so a file made by either is the other's cache; a build that presses several
+ * maps hands each the one art directory listing (`artDirectoryListing`). A map's
+ * walls are pressed apart from its picture (`pressSceneWalls`): the walls saved
+ * with the book's text, else a trace of the page, as one record. A zone's figures are the
  * values its `zone.fields` instructions read, run through the executor as the
  * one entry of a view of the zone's own book. A picture file a world holds
  * (`worldRasterShelf`) is pressed too: its picture is the file's own pixels, and
@@ -31,7 +34,7 @@ import { MODULE_ID } from "./constants.mjs";
 import { filePicker, makeDirectory } from "./world-write.mjs";
 import { ctx, data, bookOfCookbookId } from "./importing/state.mjs";
 import { executeEntry, isPixelMiss } from "./executor.mjs";
-import { pageArtPlacements, extractPageMap, pageObject } from "./extract.mjs";
+import { pageArtPlacements, extractPageMap, pageObject, sceneWallTrace } from "./extract.mjs";
 import { liveDoc } from "./book-handle.mjs";
 import { hash36 } from "./printed-name.mjs";
 import { placementMatches, sceneFrame, turnMatrix, pictureKey, regionRasterEntry, inputPlacement } from "./scene-binding.mjs";
@@ -214,8 +217,8 @@ export async function madeRegionRaster({ source, file, entry, shown = null, list
 }
 
 /** A map's picture: the file already held, else the page cut at the extraction's frame and uploaded. Null when it cannot be made. */
-async function pictureFile(doc, id, extraction, pixelsPerPoint) {
-  const held = await pressedRegionPicture(id, extraction);
+async function pictureFile(doc, id, extraction, pixelsPerPoint, listing) {
+  const held = await pressedRegionPicture(id, extraction, listing);
   if (held) return held;
   const FP = filePicker();
   const frame = sceneFrame(extraction, { pixelsPerPoint });
@@ -240,9 +243,10 @@ async function pictureFile(doc, id, extraction, pixelsPerPoint) {
  * @param {object} o.extraction the map's extraction, its `crop` the picture cut
  * @param {number} [o.pixelsPerPoint] a grid extraction's scale (`gridScenePlan`)
  * @param {string} [o.field] the record's field: `picture`, or `storey<n>` for a storey above the first
+ * @param {Promise<Map<string, string>|null>} [o.listing] the art directory's listing (`artDirectoryListing`) to check held names against, so one build lists the directory once for all its maps; a fresh one by default. A listing taken before this press does not hold the file it makes.
  * @returns {Promise<{source: string, entry: string, field: string, value: string, in: object}[]>}
  */
-export async function pressRegionPicture({ bookId, id, extraction, pixelsPerPoint, field = "picture" }) {
+export async function pressRegionPicture({ bookId, id, extraction, pixelsPerPoint, field = "picture", listing }) {
   const doc = ctx.sessionDocs.get(bookId).doc;
   const placements = await pageArtPlacements(doc, extraction.page).catch((err) => {
     // A page this seat cannot read for want of the PDF is no page that failed to match.
@@ -250,9 +254,44 @@ export async function pressRegionPicture({ bookId, id, extraction, pixelsPerPoin
     return [];
   });
   if (!placementMatches(placements, extraction.placement)) throw new Error(`map ${id}: the page does not match its extraction`);
-  const value = await pictureFile(doc, id, extraction, pixelsPerPoint);
+  const value = await pictureFile(doc, id, extraction, pixelsPerPoint, listing);
   if (!value) throw new Error(`map ${id}: its picture could not be made`);
   return [{ source: bookId, entry: id, field, value, in: { page: extraction.page, crop: extraction.crop } }];
+}
+
+/**
+ * Press one map's walls: the walls saved with the book's text where its handle
+ * holds a trace of the same inputs, else a live trace of the page
+ * (`sceneWallTrace`), as one `walls` record whose value is the walls in page
+ * points. None where the book is not open, a render failed, the trace found no
+ * wall or the read threw: the map is then made without walls, and each of these
+ * but the first logs why. It never throws.
+ *
+ * @param {object} o
+ * @param {string} o.bookId the map's book
+ * @param {string} o.id the map's cookbook id
+ * @param {object} o.extraction the map's extraction, carrying `walls`
+ * @returns {Promise<{source: string, entry: string, field: string, value: object[], in: object}[]>}
+ */
+export async function pressSceneWalls({ bookId, id, extraction }) {
+  const session = ctx.sessionDocs.get(bookId);
+  if (!session) return [];
+  try {
+    const { traced, saved } = await sceneWallTrace(session.doc, id, extraction);
+    if (!traced) {
+      console.warn(`${MODULE_ID} | map ${id}: its walls could not be rendered; the map is made without them.`);
+      return [];
+    }
+    if (!traced.walls?.length) {
+      console.warn(`${MODULE_ID} | map ${id}: its walls ${saved ? "read from the saved text" : "traced"} hold no wall; the map takes none from this trace.`, traced.digest);
+      return [];
+    }
+    console.log(`${MODULE_ID} | map ${id}: walls ${saved ? "read from the saved text" : "traced"}`, traced.digest);
+    return [{ source: bookId, entry: id, field: "walls", value: traced.walls, in: { page: extraction.page, crop: extraction.crop } }];
+  } catch (err) {
+    console.warn(`${MODULE_ID} | map ${id}: its walls could not be traced; the map is made without them.`, err);
+    return [];
+  }
 }
 
 /**

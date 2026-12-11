@@ -3,12 +3,14 @@
  * staging records the region press puts (`region-press.mjs`). It reads records
  * only: it opens no book, matches no word and guesses no figure.
  *
- * `REGION_ENTRIES` is the guard. An id it does not list gets no answer, so the
- * readers that still serve every other map and zone are never mistaken for it.
- * A listed id is one of four routes (`regionRoute`): the region's `output`, the
- * one scene built from its pictures; a `picture` of it, which is no scene of its
- * own; a `zone` laid over it; and a `key`, a hint row whose printed sentence the
- * Judge's copy gives (`keyTextOf`).
+ * Two lists guard what it answers. `REGION_ENTRIES` names the rows of one
+ * region, and `MAP_BOOKS` the books whose every map and zone it serves
+ * (`servesMap`); an id on neither gets no answer from `pictureOf`, `figuresOf`
+ * or `wallsOf`. A region's listed id is one of four routes (`regionRoute`): the
+ * region's `output`, the one scene built from its pictures; a `picture` of it,
+ * which is no scene of its own; a `zone` laid over it; and a `key`, a hint row
+ * whose printed sentence the Judge's copy gives (`keyTextOf`). A map or zone of a
+ * `MAP_BOOKS` book has no route: `regionRoute` answers null for it.
  *
  * The output is assembled here from plain rows (`outputFacts`, over
  * `assembleRegion`): which pictures are held, which of them shows, where its
@@ -17,9 +19,11 @@
  * open or held is passed in.
  *
  * A picture's record is `{field: "picture", value: <file path>}` and a storey's
- * `{field: "storey<n>"}`. A zone's records are the fields its `zone.fields`
- * instructions read, one record each (`target`, `every` and the rest); a figure
- * with no record is 0, as an unreadable one always was.
+ * `{field: "storey<n>"}`. A map's walls are one record, `{field: "walls", value:
+ * <walls in page points>}`, put only where the press traced a wall. A zone's
+ * records are the fields its `zone.fields` instructions read, one record each
+ * (`target`, `every` and the rest); a figure with no record is 0, as an
+ * unreadable one always was.
  */
 import { LANG_PREFIX } from "../constants.mjs";
 import { toNum } from "../../lib/util.mjs";
@@ -59,6 +63,31 @@ const ZONES = Object.freeze(["ax1.zone3", "ax4.zone1", "ax5.zone1", "ax5.zone2",
 /** The figures a zone's Region carries, each read as a number. */
 const FIGURES = Object.freeze(["target", "targetNight", "every", "dungeonLevel", "dayThrows", "nightThrows", "travel"]);
 
+/** The book id a row id opens with, or "" when it has no stop. */
+const bookOfRow = (id) => {
+  const at = typeof id === "string" ? id.indexOf(".") : -1;
+  return at > 0 ? id.slice(0, at) : "";
+};
+
+/**
+ * The books whose every map and zone this transform serves, each book an object
+ * key. A map or zone of a book not listed, and not one of `REGION_ENTRIES`, gets
+ * no answer from `pictureOf`, `figuresOf` or `wallsOf`.
+ */
+export const MAP_BOOKS = Object.freeze({
+  ax1: true, ax2: true, ax3: true, ax4: true, ax5: true, ax6: true, cat: true, jj: true, le: true,
+});
+
+/**
+ * Whether a cookbook id is a map or zone of a book in `MAP_BOOKS`.
+ * @param {string} id
+ * @returns {boolean}
+ */
+export const servesMap = (id) => MAP_BOOKS[bookOfRow(id)] === true;
+
+/** Whether this transform answers for an id: one of the region's rows, or a map or zone of a listed book. */
+const named = (id) => REGION_ENTRIES.includes(id) || servesMap(id);
+
 /**
  * How a cookbook id is served: `"output"` for the region's one scene,
  * `"picture"` for a row that is only a picture of it, `"zone"` for a zone laid
@@ -79,30 +108,49 @@ const ofEntry = (records, id) => (records ?? []).filter((r) => r?.entry === id);
 
 /**
  * The picture a press put for an entry: the path of its file, or null where
- * the id is not one this transform names or no record says one.
+ * the id is not one this transform names (`REGION_ENTRIES`, or a map of a
+ * `MAP_BOOKS` book) or no record says one.
  * @param {object[]} records the press's records
  * @param {string} id the map's cookbook id
  * @param {string} [field] `picture`, or `storey<n>` for a storey above the first
  * @returns {string|null}
  */
 export function pictureOf(records, id, field = "picture") {
-  if (!REGION_ENTRIES.includes(id)) return null;
+  if (!named(id)) return null;
   const record = ofEntry(records, id).find((r) => r.field === field);
   return typeof record?.value === "string" && record.value ? record.value : null;
 }
 
 /**
+ * A map's walls, in page points, from the press's `walls` record: null where
+ * the id is not one this transform names, the press put none (a trace that
+ * failed or found no wall) or the record holds an empty list. The caller reads
+ * null as a trace that failed and makes the map without walls.
+ * @param {object[]} records the press's records
+ * @param {string} id the map's cookbook id
+ * @returns {object[]|null}
+ */
+export function wallsOf(records, id) {
+  if (!named(id)) return null;
+  const walls = ofEntry(records, id).find((r) => r.field === "walls")?.value;
+  return Array.isArray(walls) && walls.length ? walls : null;
+}
+
+/**
  * A zone's printed figures from its records, each a number (0 where the record
  * is absent or is no number), or null where the id is not one this transform
- * names or the press put no record for it.
+ * names or the press put no record for it. A zone row with no `zone.fields` has
+ * nothing to read, so it has no record and takes every figure as 0; the caller
+ * tells a book that is not open from such a row.
  * @param {object[]} records the press's records
  * @param {string} id the zone's cookbook id
+ * @param {{zone?: {fields?: object}}|null} [row] the zone's cookbook row
  * @returns {Record<string, number>|null}
  */
-export function figuresOf(records, id) {
-  if (!REGION_ENTRIES.includes(id)) return null;
+export function figuresOf(records, id, row = null) {
+  if (!named(id)) return null;
   const mine = ofEntry(records, id);
-  if (!mine.length) return null;
+  if (!mine.length && !(row && !Object.keys(row.zone?.fields ?? {}).length)) return null;
   return Object.fromEntries(FIGURES.map((f) => [f, toNum(mine.find((r) => r.field === f)?.value)]));
 }
 
@@ -140,7 +188,7 @@ export function keyTextOf(records, id) {
  * @returns {object|null}
  */
 export function regionZone({ id, bookShort, bookId, row, extraction, records, placed, cells, tableUuid = "", placeUuid = "" }) {
-  const figures = figuresOf(records, id);
+  const figures = figuresOf(records, id, row);
   if (!figures) return null;
   const zone = row.zone;
   const ring = ringToScene(zone.outline, placed);
@@ -157,12 +205,6 @@ export function regionZone({ id, bookShort, bookId, row, extraction, records, pl
     whole: whole || extraction.travel === "delve",
   });
 }
-
-/** The book id a row id opens with, or "" when it has no stop. */
-const bookOfRow = (id) => {
-  const at = typeof id === "string" ? id.indexOf(".") : -1;
-  return at > 0 ? id.slice(0, at) : "";
-};
 
 /**
  * Whether one of the output's pictures is held: a page picture when its book is
