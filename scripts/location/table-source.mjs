@@ -23,7 +23,12 @@
  * `updateCompendium` hook checks each decoded table's member ids against the
  * pack's index, which catches the delete of a document this client never held
  * (core fires no document hook for it); a pack that is gone drops every layer.
- * A table decoded here keeps its old value until the new one lands.
+ * A table decoded here keeps its old value until the new one lands. The same
+ * hooks raise the pack-write signal for every table of the pack, decoded here or
+ * not (`lib/tables.mjs` `onTablesWritten`), once per document and writer per quiet
+ * burst, after the re-decodes; the importer joins it through `announceWrite`.
+ * Core fires the update and create hooks on a client that never held the
+ * document, and the delete hook only where it held it.
  *
  * A reader that reads a blank for a column the module needs (the column was
  * removed or retyped, or a value no longer fits) is told to a Judge once per
@@ -32,6 +37,7 @@
 import { MODULE_ID } from "./constants.mjs";
 import { codecIds, decodeTable, parseTableId, stampedTableId, tableDocId } from "../lib/table-codecs.mjs";
 import { loadIds, RULES_PACK_ID, rulesPack, shelfIndex } from "../lib/library.mjs";
+import { announceTablesWritten } from "../lib/tables.mjs";
 
 /** docId → `{tables, cites, subCites, book, members}`: what this client has decoded; `subCites` is `{tableId: {key: cite}}` for each sub-table, and each row of the main table, whose stamp names a page other than the table's; `members` maps a tableId to the document ids its decode read. */
 const decoded = new Map();
@@ -129,6 +135,18 @@ export async function membersOf(pack, key) {
 export async function idsHeld(pack, docId) {
   if (!pack.indexed) await shelfIndex(pack);
   return [...groupMembers(pack, docId).values()].flatMap((subs) => [...subs.values()].map((row) => row._id));
+}
+
+/**
+ * The table ids the pack holds for one document id (a table and its sub-tables
+ * count once), read from the stamp index without loading a document.
+ * @param {object} pack the rules pack
+ * @param {string} docId
+ * @returns {Promise<string[]>}
+ */
+export async function tableIdsHeld(pack, docId) {
+  if (!pack.indexed) await shelfIndex(pack);
+  return [...groupMembers(pack, docId).keys()].map(tableIdOfKey);
 }
 
 /**
@@ -280,12 +298,45 @@ let verify = false;
 /** The pending debounce timer. */
 let timer = null;
 
+/** `<docId>\0<userId>` → the write waiting to be announced: `{docId, userId, tableIds}`. Kept apart from `dirty`, which `redecode` clears. */
+const written = new Map();
+
+/** Records one document's write for the announcement the debounce ends with. */
+function noteWrite(docId, tableIds, userId) {
+  const key = `${docId}\0${userId ?? ""}`;
+  if (!written.has(key)) written.set(key, { docId, userId: userId ?? null, tableIds: new Set() });
+  for (const id of tableIds) written.get(key).tableIds.add(id);
+  later();
+}
+
+/**
+ * Raises the pack-write signal (`lib/tables.mjs` `onTablesWritten`) for a write
+ * this client made or knows of outside the document hooks, which core fires for
+ * a table document only where the client holds it. The importer calls it for
+ * the tables it wrote or removed. It joins the burst the hooks started, so one
+ * document is announced once per quiet period.
+ * @param {string} docId
+ * @param {string[]} tableIds
+ * @param {string|null} [userId] defaults to this seat
+ */
+export function announceWrite(docId, tableIds, userId = game.user?.id ?? null) {
+  if (tableIds?.length) noteWrite(docId, tableIds, userId);
+}
+
+/** Announces the writes the quiet burst gathered, after the re-decodes: a listener reads the registry as the write left it. */
+function announceWrites() {
+  const waiting = [...written.values()];
+  written.clear();
+  for (const { docId, userId, tableIds } of waiting) announceTablesWritten({ docId, tableIds, userId });
+}
+
 /** Re-decodes what the quiet burst touched, and re-reads a decoded table whose member left the pack. */
 async function settle() {
   timer = null;
   const pack = rulesPack();
   if (!pack) {
     dropAll();
+    announceWrites();
     return;
   }
   const jobs = new Map([...dirty].map(([docId, ids]) => [docId, new Set(ids)]));
@@ -304,6 +355,7 @@ async function settle() {
     run(docId, [...ids].map((tableId) => `${docId}.${tableId}`)).catch((err) => console.error(`${MODULE_ID} | re-reading "${docId}" failed`, err)),
   );
   await Promise.all(reads);
+  announceWrites();
 }
 
 /** Starts (or restarts) the debounce. */
@@ -312,13 +364,20 @@ const later = () => {
   timer = setTimeout(settle, DEBOUNCE_MS);
 };
 
-/** A table or result document of the pack changed: its table is re-decoded if this client decoded it. */
-function noted(doc) {
+/**
+ * A table or result document of the pack changed. The write is announced for
+ * every table, decoded here or not, and its table is re-decoded if this client
+ * decoded it. The user is the hook's last argument.
+ */
+function noted(doc, ...args) {
   const table = doc?.documentName === "TableResult" ? doc.parent : doc;
   if (table?.pack !== RULES_PACK_ID) return;
   const id = stampedTableId(table);
   const parsed = id ? parseTableId(id) : null;
-  if (!parsed || !decoded.get(parsed.docId)?.members.has(parsed.tableId)) return;
+  if (!parsed) return;
+  const userId = typeof args.at(-1) === "string" ? args.at(-1) : null;
+  noteWrite(parsed.docId, [parsed.tableId], userId);
+  if (!decoded.get(parsed.docId)?.members.has(parsed.tableId)) return;
   if (!dirty.has(parsed.docId)) dirty.set(parsed.docId, new Set());
   dirty.get(parsed.docId).add(parsed.tableId);
   later();

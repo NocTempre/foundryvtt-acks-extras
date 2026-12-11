@@ -145,7 +145,7 @@ diagnostics · `bracketRow(rows, value)` (null max = open-ended) ·
 the highest band edge (bands run up from 1 or from a band open below), or
 null with no edge · `resetTables()` (silent) ·
 `onTablesChanged(listener)` → unsubscribe (`listener(docId)` runs on every
-client after a layer registers or is removed, a decoded one included).
+client after a layer registers or is removed, a decoded one included). `onTablesWritten(listener)`, `held(docId, tableIds?)`.
 
 **Loading.** `setTableSource({present, ensure})` sets what loads a table no
 layer holds; `ensure(docId, tableIds?)` never rejects, and a read that must not

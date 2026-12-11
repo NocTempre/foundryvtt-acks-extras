@@ -20,9 +20,10 @@
 import { MODULE_ID } from "./constants.mjs";
 import { actorTokens, isActiveGMSeat, isPrimaryGM, unset } from "./util.mjs";
 import { feetPerUnit, feetToUnits } from "./distance-units.mjs";
-import { hasNightVision, senseProfile } from "./senses.mjs";
+import { hasNightVision, senseProfile, SENSES_DOC, NIGHT_VISION_TABLE, SHADOWY_SENSES_TABLE, LIGHTLESS_DEFAULT_TABLE } from "./senses.mjs";
 import { DETECTION_MODES } from "./perception.mjs";
-import { brightestLightReaching, shedLight } from "./light.mjs";
+import { brightestLightReaching, shedLight, LIGHT_DOC, LIGHT_TABLE } from "./light.mjs";
+import { state } from "./tables.mjs";
 import { LIGHT_KIND_KEYS, lightLook } from "./light-kinds.mjs";
 import { isMarkerActor } from "./place.mjs";
 
@@ -428,9 +429,25 @@ export async function syncActorTokens(actor) {
   for (const [scene, tokens] of tokensOf(actor)) await syncTokenBatch(scene, tokens);
 }
 
-/** Re-sync every token on a scene — used at canvas ready and after a sweep. */
+/** The tables a token's derived sight and light read, `[docId, tableId]`. */
+const SYNC_TABLES = [
+  [SENSES_DOC, NIGHT_VISION_TABLE],
+  [SENSES_DOC, SHADOWY_SENSES_TABLE],
+  [SENSES_DOC, LIGHTLESS_DEFAULT_TABLE],
+  [LIGHT_DOC, LIGHT_TABLE],
+];
+
+/**
+ * Whether a table the derivation reads is still loading. The writer rule
+ * (`lib/tables.mjs` `held`): a sweep that runs at load writes only from tables
+ * that are held or absent, and starts no load, since a pending table reads as
+ * a blank and the sweep would store that blank on every token.
+ */
+const tablesPending = () => SYNC_TABLES.some(([docId, tableId]) => state(docId, tableId) === "pending");
+
+/** Re-sync every token on a scene — used at canvas ready and after a sweep. Writes nothing while a table it reads is pending. */
 export async function syncSceneTokens(scene) {
-  if (!scene || !isPrimaryGM() || !enabled()) return;
+  if (!scene || !isPrimaryGM() || !enabled() || tablesPending()) return;
   await syncTokenBatch(scene, [...scene.tokens]);
 }
 

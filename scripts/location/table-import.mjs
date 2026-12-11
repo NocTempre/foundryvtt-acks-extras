@@ -36,7 +36,7 @@ import { sameValue } from "../importer/held-edits.mjs";
 import { bookOfCite } from "../importer/books.mjs";
 import { tailListOf } from "../lib/table-shapes.mjs";
 import { tableLabel } from "./table-docs.mjs";
-import { idsHeld, membersOf, redecode } from "./table-source.mjs";
+import { announceWrite, idsHeld, membersOf, redecode, tableIdsHeld } from "./table-source.mjs";
 
 /** The kind a table document's stamp names. */
 const TABLE_KIND = "kind.tableExtraction";
@@ -107,6 +107,8 @@ export async function writeCodecTables(doc, entries, { decision = null, edits = 
   }
   if (edits) edits.push(...report.held);
   await redecode(doc.id);
+  // The pack-write signal for the tables this import changed, joined to the burst the document hooks raised.
+  announceWrite(doc.id, report.wrote);
   return report;
 }
 
@@ -255,6 +257,7 @@ export async function removeCodecTables(docId) {
   const pack = rulesPack();
   if (!pack) return 0;
   const ids = await idsHeld(pack, docId);
+  const tableIds = await tableIdsHeld(pack, docId);
   if (ids.length) await RollTable.deleteDocuments(ids, { pack: pack.collection });
   const folder = [...pack.folders].find((f) => f.type === "RollTable" && !f.folder && f.name === tableLabel(docId));
   if (folder && ids.length) {
@@ -263,5 +266,7 @@ export async function removeCodecTables(docId) {
     );
   }
   await redecode(docId);
+  // Core fires no delete hook for a table this seat never loaded, so the deleting seat raises the signal itself.
+  announceWrite(docId, tableIds);
   return ids.length;
 }

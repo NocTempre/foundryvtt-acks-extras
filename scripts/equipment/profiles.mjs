@@ -49,6 +49,39 @@ export function isHelmet(item) {
 }
 
 /**
+ * The places a piece of gear is inferred to sit, with nothing else computed: the
+ * slots of `inferGear`, and a read that touches no registry. `isSuppressed`
+ * asks it for every effect on every preparation, so it must stay that way: the
+ * retrieval side `inferGear` adds reads the imported page (`retrievalAccess`).
+ *
+ * Order: the named gear profiles (carrying devices), then armour's own shape,
+ * then the clothing patterns, then nothing.
+ * @returns {string[]}
+ */
+export function gearSlots(item) {
+  if (!item) return [];
+  const profile = gearProfileFor(item.name ?? "");
+  if (profile) return [...(profile.slots ?? [])];
+
+  if (item.type === ITEM_TYPE.armor) {
+    // A shield declares both places, hand and slung; the wearer picks.
+    if (isShield(item)) return [SLOT.offHand, SLOT.strapped];
+    return [isHelmet(item) ? SLOT.head : SLOT.body];
+  }
+
+  if (item.type === ITEM_TYPE.weapon) return [SLOT.mainHand, SLOT.offHand, SLOT.bothHands];
+
+  const garment = clothingSlotsFor(item.name);
+  if (garment) return [...garment];
+
+  // Clothing the patterns did not name is still worn, in the uncapped `worn`
+  // slot. A garment gets no capacity: that is set on the item.
+  if (isClothing(item)) return [SLOT.worn];
+
+  return [];
+}
+
+/**
  * Infer where a piece of gear sits and what it costs to reach into.
  *
  * A best guess: the annotate step stamps it as the item's declaration and the
@@ -57,9 +90,9 @@ export function isHelmet(item) {
  * and nothing more.
  *
  * Order: the named gear profiles (carrying devices), then armour's own shape,
- * then the clothing patterns, then nothing. No slots is the common answer:
- * rations, loot, tools and coin are carried, not worn, and declaring nowhere
- * to go switches the wear features off.
+ * then the clothing patterns, then nothing (`gearSlots`). No slots is the
+ * common answer: rations, loot, tools and coin are carried, not worn, and
+ * declaring nowhere to go switches the wear features off.
  *
  * @returns {{slots: string[], access: string, holds: boolean, relief: number|null, loaded6: number|null}}
  *   `access` is the retrieval side the imported page lists the name under, else blank; `holds` says only that
@@ -87,22 +120,7 @@ export function inferGear(item) {
     };
   }
 
-  if (item.type === ITEM_TYPE.armor) {
-    // A shield declares both places, hand and slung; the wearer picks.
-    if (isShield(item)) return { ...none, slots: [SLOT.offHand, SLOT.strapped] };
-    return { ...none, slots: [isHelmet(item) ? SLOT.head : SLOT.body] };
-  }
-
-  if (item.type === ITEM_TYPE.weapon) return { ...none, slots: [SLOT.mainHand, SLOT.offHand, SLOT.bothHands] };
-
-  const garment = clothingSlotsFor(item.name);
-  if (garment) return { ...none, slots: [...garment] };
-
-  // Clothing the patterns did not name is still worn, in the uncapped `worn`
-  // slot. A garment gets no capacity: that is set on the item.
-  if (isClothing(item)) return { ...none, slots: [SLOT.worn] };
-
-  return none;
+  return { ...none, slots: gearSlots(item) };
 }
 
 /**
@@ -130,7 +148,7 @@ export function inferredGearFlag(item) {
  * nowhere (`[]`) stays nowhere.
  */
 export function wearableSlots(item) {
-  return declaresSlots(item) ? slotsOf(item) : inferGear(item).slots;
+  return declaresSlots(item) ? slotsOf(item) : gearSlots(item);
 }
 
 /** "1", "1/2" or "0.5" as a number of stone; null for anything else. */

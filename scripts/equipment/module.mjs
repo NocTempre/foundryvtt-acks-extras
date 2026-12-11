@@ -40,7 +40,7 @@ import { ammoFillSource } from "./ammo-fill.mjs";
 import { chargesFillSource } from "./charges-fill.mjs";
 import { costSeenBy, recomputeItemFields } from "./properties.mjs";
 import { effectsConcealed } from "./item-sheet/snapshot.mjs";
-import { inferGear } from "./profiles.mjs";
+import { gearSlots } from "./profiles.mjs";
 import { wearItem } from "./actions.mjs";
 import { ITEM_TYPE, ACTOR_TYPE } from "../lib/vocab.mjs";
 import { registerManagedEffect } from "../lib/managed-effects.mjs";
@@ -72,7 +72,7 @@ Hooks.once("init", () => {
   registerMountedOverlay();
   // Lib's surfaces (the follower card) read an unannotated garment's place
   // from its name through this, and wear it as the equipment tab does.
-  registerWearInference({ slots: (item) => inferGear(item).slots, wear: wearItem });
+  registerWearInference({ slots: gearSlots, wear: wearItem });
   registerGearConcealment(effectsConcealed);
   registerItemWorthReader(costSeenBy);
   // Lib's stack reader asks the stores that hold a partial stack; ammunition's is the row's count against its bundle,

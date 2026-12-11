@@ -44,6 +44,40 @@ export function onTablesChanged(listener) {
   return () => _listeners.delete(listener);
 }
 
+/** Subscribers told a table document of the rules compendium was written. */
+const _writeListeners = new Set();
+
+/**
+ * Subscribe to writes of the rules compendium's table documents:
+ * `listener({docId, tableIds, userId})` runs on every client, once per document
+ * for a burst of writes (a table with its results is one edit), after this
+ * client has re-decoded what it already held. It fires for a table this client
+ * never decoded, which `onTablesChanged` does not: the layer of a table nobody
+ * here read has not changed. `userId` is the seat that wrote, so a derived
+ * figure is recomputed by the writing seat alone (`userId === game.userId`).
+ * A write by the importer and the hooks of the same write may raise it twice in
+ * one import, so a subscriber is idempotent. A delete of a table document this
+ * client never loaded raises nothing on a seat other than the one that deleted
+ * it (core fires no document hook for it). A throwing listener is logged and
+ * blocks no other. Returns the function that unsubscribes.
+ * @param {(write: {docId: string, tableIds: string[], userId: string|null}) => void} listener
+ */
+export function onTablesWritten(listener) {
+  _writeListeners.add(listener);
+  return () => _writeListeners.delete(listener);
+}
+
+/** Tell every `onTablesWritten` subscriber of one document's write; the table source raises it. */
+export function announceTablesWritten({ docId, tableIds, userId = null }) {
+  for (const listener of [..._writeListeners]) {
+    try {
+      listener({ docId, tableIds: [...tableIds], userId });
+    } catch (err) {
+      console.error("acks-extras | a tables-written listener threw", err);
+    }
+  }
+}
+
 /** Tell every subscriber that `docId` changed. */
 function notifyChanged(docId) {
   for (const key of [..._failedAt.keys()]) if (key.startsWith(`${docId}\0`)) _failedAt.delete(key);
@@ -177,6 +211,37 @@ export function state(docId, tableId) {
     _failedAt.delete(loadKey(docId, tableId));
   }
   return present(docId, tableId) ? "pending" : "absent";
+}
+
+/**
+ * Whether every named table is held right now: a layer at WORLD or above holds
+ * it, so a read answers from it. Synchronous, and it starts no load. With no
+ * table named, the tables the document declared through `expectTables`; a
+ * document that declared none is held when such a layer is registered for it
+ * and no load of it is running, which cannot tell a partly decoded document
+ * from a whole one, so a caller that needs exact tables names them.
+ *
+ * THE WRITER RULE: a writer never writes from a pending table. Code that
+ * stores a figure derived from a table (a token's senses, an effect's weight,
+ * a threshold) writes only where `state` is not `pending` for every table it
+ * read: held, or absent, which answers as a blank by the feature's own rule. A
+ * pending table reads blank only because it has not loaded, and a figure
+ * derived from that blank would be stored as if the table were empty. A
+ * writer that has no loaded table `ensure`s it first (an action may) or skips
+ * and writes on the first landing (`onTablesChanged`, `onTablesWritten`); one
+ * that runs at load starts no load. `held` is the test for a caller that
+ * writes only from a table it has.
+ * @param {string} docId
+ * @param {string[]} [tableIds] omitted: every declared table of the document
+ * @returns {boolean}
+ */
+export function held(docId, tableIds) {
+  if (tableIds != null) return tableIds.every((id) => state(docId, id) === "held");
+  const declared = _expected.get(docId);
+  if (declared?.size) return [...declared].every((id) => state(docId, id) === "held");
+  const layers = _layers.get(docId);
+  if (!layers || ![...layers.keys()].some((p) => p >= PRIORITY.WORLD)) return false;
+  return !_inflight.has(loadKey(docId, null)) && ![..._inflight.keys()].some((k) => k.startsWith(`${docId}\0`));
 }
 
 /**
