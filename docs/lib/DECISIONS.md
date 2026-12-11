@@ -4519,7 +4519,7 @@ The owner, 2026-12-06: "For items that have charges (bundles of arrows, rations)
 
 ## 2026-12-08 — A feature that acts on holding an ability declares it on the ability
 
-The owner, 2026-12-08, on a coverage count that missed abilities the code finds by name: "this needs fixed, even if it's a little redundant, effect flags should be separate for good hygine".
+The owner, 2026-12-08, on a coverage count that missed abilities the code finds by name: "this needs fixed, even if it's a little redundant, effect flags should be separate for good hygiene".
 
 **Ruled.** Every held-only reader gets its own row on each register entry it reads: `{type: "capability", key: "reads.<feature>.<what>", note}`. A held-only reader acts on the fact or the rank of holding (`lib/capabilities.mjs`), not on a row of the ability's own. Twenty-two readers are declared in fifty-two rows on forty-three entries in five register files, and three aliases take their target's rows at compile (`docs/lib/API.md`, "Capabilities — the gate pattern"). Feature code is unchanged: it still matches by capability and by name, and the row repeats that in the data, which is the redundancy the owner accepted. One name test found on the way read powers named for a hide as the Hiding skill and is anchored now (`lib/perception.mjs`). A reader that already reads the ability's own rows (Mountaineering, Cat Burglary, Contortionism, Swimming, Flawless Precision, the party checks' skill throws) gets no row, since those rows are the declaration.
 
@@ -4529,7 +4529,7 @@ The owner, 2026-12-08, on a coverage count that missed abilities the code finds 
 
 ## 2026-12-08 — Escaping a condition: the slip save is size-adjusted, the break throw is not, and the figures are imported
 
-The owner, 2026-12-08: "Also close the apendecies. The rule for escaping Grabbed, Restrained, Webbed or Wrestled is not built." Example: a man-sized creature held by a huge one slips free on a Paralysis save made two size categories short of the holder; the same creature breaking free throws Dungeonbashing with no size term.
+The owner, 2026-12-08: "Also close the appendices. The rule for escaping Grabbed, Restrained, Webbed or Wrestled is not built." Example: a man-sized creature held by a huge one slips free on a Paralysis save made two size categories short of the holder; the same creature breaking free throws Dungeonbashing with no size term.
 
 **Ruled** by the phase's orchestrator, not the owner, whose words above set the scope only.
 - The slip save is size-adjusted and the break throw is not. The combat chapter (RR p. 307) calls the slip save size-adjusted where Appendix B (RR p. 507) says a plain Paralysis save, and the chapter's own definition (RR p. 303, "Size-Adjusted Saving Throws") is the more specific: it is applied to the slip save and to nothing else. A break is a proficiency throw, and a size term belongs to saves.
