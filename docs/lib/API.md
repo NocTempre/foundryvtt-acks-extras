@@ -161,7 +161,8 @@ starts none.
 outside `peeking(fn)` is a missed entry. `setReadMode(docId, mode)` /
 `readMode(docId)` choose per document: `"report"` (the default,
 `DEFAULT_READ_MODE`) counts it, `missedEntries()` →
-`[{docId, tableId, site, count}]`, `resetMissedEntries()`; `"refuse"` throws
+`[{docId, tableId, site, count}]` (a table's first 20 misses name their call
+site, later ones count under `"(more)"`), `resetMissedEntries()`; `"refuse"` throws
 `TableNotInHand {docId, tableId}` and starts no load.
 
 **Table codecs** (apiVersion 118, `tableCodecs`). A table with a codec is

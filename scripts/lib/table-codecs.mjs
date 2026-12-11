@@ -286,6 +286,17 @@ export function registerCodec(key, codec) {
   if (problems.length) throw new Error(`registerCodec: "${key}" columns are not valid (${[...new Set(problems)].join(", ")})`);
   if (typeof codec?.toDocs !== "function" || typeof codec?.fromDocs !== "function") throw new Error(`registerCodec: "${key}" needs toDocs and fromDocs`);
   codecs.set(key, { rolled: true, ...codec });
+  byDoc.clear();
+}
+
+/** docId → its codec keys, built on first ask and dropped when a codec registers. */
+const byDoc = new Map();
+
+/** The codec keys of one document id, `<docId>.<tableId>`: a reader asks per read, so the list is kept rather than rebuilt from every key. */
+export function codecKeysOf(docId) {
+  let keys = byDoc.get(docId);
+  if (!keys) byDoc.set(docId, (keys = Object.freeze([...codecs.keys()].filter((key) => key.startsWith(`${docId}.`)))));
+  return keys;
 }
 
 /** The codec registered under `<docId>.<tableId>`, or null. */
@@ -295,7 +306,10 @@ export const codecFor = (key) => codecs.get(key) ?? null;
 export const codecIds = () => [...codecs.keys()];
 
 /** Forgets every codec (tests). */
-export const resetCodecs = () => codecs.clear();
+export const resetCodecs = () => {
+  codecs.clear();
+  byDoc.clear();
+};
 
 /**
  * The codec key an id belongs to, `table.<docId>.<tableId>[.<subKey>]` or the

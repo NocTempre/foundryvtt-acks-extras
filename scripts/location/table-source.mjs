@@ -38,7 +38,7 @@
  * table per session, and only once the world is ready.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { codecIds, decodeTable, parseTableId, stampedTableId, tableDocId } from "../lib/table-codecs.mjs";
+import { codecIds, codecKeysOf, decodeTable, parseTableId, stampedTableId, tableDocId } from "../lib/table-codecs.mjs";
 import { loadIds, RULES_PACK_ID, rulesPack, shelfIndex } from "../lib/library.mjs";
 import { announceTablesWritten } from "../lib/tables.mjs";
 
@@ -69,7 +69,7 @@ const docIdOfKey = (key) => key.slice(0, key.indexOf("."));
 const tableIdOfKey = (key) => key.slice(key.indexOf(".") + 1);
 
 /** The codec keys of one document id. */
-const keysOf = (docId) => codecIds().filter((key) => key.startsWith(`${docId}.`));
+const keysOf = codecKeysOf;
 
 /** Drops every decoded layer, as the registry's source for a pack that is gone. */
 function dropAll() {

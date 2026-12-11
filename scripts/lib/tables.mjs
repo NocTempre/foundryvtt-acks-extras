@@ -137,6 +137,7 @@ export function resetTables() {
   _failed.clear();
   _readModes.clear();
   _missed.clear();
+  _sited.clear();
 }
 
 /* ------------------------- a table's source ------------------------- */
@@ -439,6 +440,17 @@ export function peeking(fn) {
 /** `"<docId>\0<tableId>\0<site>"` → `{docId, tableId, site, count}`: the missed entries of `report` documents. */
 const _missed = new Map();
 
+/** `"<docId>\0<tableId>"` → how many of its misses had their call site read. */
+const _sited = new Map();
+
+/**
+ * How many misses of one table have their call site read from a stack; later
+ * misses of it are counted under `"(more)"`. A stack costs more than the read it
+ * reports, and a hot path (an actor's prepare on a cold seat) would pay it on
+ * every call: a bound of the module's choosing.
+ */
+const SITE_SAMPLES = 20;
+
 /** The first stack frame outside the registry and its source: where the read was made from. */
 function callSite() {
   const lines = String(new Error().stack ?? "").split("\n").slice(1);
@@ -458,6 +470,7 @@ export function missedEntries() {
 /** Forget the missed entries counted so far. */
 export function resetMissedEntries() {
   _missed.clear();
+  _sited.clear();
 }
 
 /**
@@ -467,11 +480,14 @@ export function resetMissedEntries() {
  * Any other state, a failed table included, is not a missed entry. Throws before
  * the caller starts a load.
  */
-function missedRead(docId, tableId) {
+function missedRead(docId, tableId, siteOf = callSite) {
   if (_peeking || state(docId, tableId) !== "pending") return;
   if (readMode(docId) === "refuse") throw new TableNotInHand(docId, tableId);
-  const site = callSite();
-  const key = `${docId}\0${tableId}\0${site}`;
+  const table = `${docId}\0${tableId}`;
+  const sampled = _sited.get(table) ?? 0;
+  const site = sampled < SITE_SAMPLES ? siteOf() : "(more)";
+  if (sampled < SITE_SAMPLES) _sited.set(table, sampled + 1);
+  const key = `${table}\0${site}`;
   const seen = _missed.get(key);
   if (seen) seen.count++;
   else _missed.set(key, { docId, tableId, site, count: 1 });
@@ -596,7 +612,10 @@ export function getDoc(docId) {
   const pending = _peeking ? [] : pendingTables(docId);
   if (pending.length) {
     if (readMode(docId) === "refuse") throw new TableNotInHand(docId, pending[0]);
-    for (const tableId of pending) missedRead(docId, tableId);
+    // One stack read for the call, shared by its tables.
+    let site = null;
+    const siteOf = () => (site ??= callSite());
+    for (const tableId of pending) missedRead(docId, tableId, siteOf);
   }
   if (!_layers.has(docId) && readMode(docId) === "refuse" && supplies(docId)) return { id: docId, tables: {} };
   return mergedDoc(docId);
