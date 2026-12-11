@@ -301,7 +301,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
   static VIEW_ACTIONS = new Set([
     ...FRAME_VIEW_ACTIONS, ...DISGUISE_VIEW_ACTIONS,
     "roll", "moveMenu", "escapeMenu", "cycleAc", "abilityFilter", "toggleBucket", "trainingView", "formation", "partyMenu", "influence",
-    "placeOpen", "placeFold", "companionOpen", "mountOpen", "itemEdit", "hirelingShow", "relationshipOpen", "classOpen", "effectEdit", "source",
+    "placeOpen", "placeFold", "companionOpen", "mountOpen", "itemEdit", "hirelingShow", "relationshipOpen", "classOpen", "legacy", "effectEdit", "source",
     "serviceEmployer", "followersView", ...FOLLOWERS_ORG_VIEW_ACTIONS,
   ]);
 

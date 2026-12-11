@@ -156,7 +156,7 @@ test("a funeral and the settling of a will are the Judge's presses: the Player's
   await strike(asJudge, judge, ids, dead);
 });
 
-test("a character the Player only observes feeds the Player's ledger, and its sheet offers the Player no way into its Legacy window @corpus", replaces, async ({ judge, player, ledger }) => {
+test("a character the Player only observes feeds the Player's ledger, and its Legacy window opens for the Player read-only @corpus", replaces, async ({ judge, player, ledger }) => {
   const ids = await playerIds(judge);
   const foreign = await hero(ledger, `Legacy foreign ${tagOf()}`, { observer: ids.player });
   const asJudge = await legacyWindow(judge, foreign);
@@ -168,10 +168,10 @@ test("a character the Player only observes feeds the Player's ledger, and its sh
   await expect(control(asJudge, "record", "reserve")).toBeEnabled();
   await record(asJudge, foreign, "reserve");
 
-  // The Player's sheet shows the Class tab and its Legacy chip, which is not offered.
-  const sheet = await openSheet(player, foreign.uuid);
-  await tab(sheet, "class");
-  await expect(sheet.locator('[data-action="legacy"]')).toBeDisabled();
+  // The Player's sheet shows the Class tab and its Legacy chip, which opens the window with no press that writes.
+  const asPlayer = await legacyWindow(player, foreign);
+  for (const action of ["record", "setPlayer", "deleteEntry", "saveWill", "start"]) await expect(control(asPlayer, action)).toHaveCount(0);
+  await shut(asPlayer);
 
   await strike(asJudge, judge, ids, foreign);
 });
