@@ -19,6 +19,7 @@ import { progressBar } from "../progress.mjs";
 import { BOOKS } from "../books.mjs";
 import { data, ctx, cookbookEntry, entriesOfKind } from "./state.mjs";
 import { listed, repairFromPress } from "./entry-import.mjs";
+import { passedOver } from "./read.mjs";
 import * as magicItemRecords from "../transforms/magic-item-records.mjs";
 import { createDoc, claimImport, importedItem, importedItemUuid, targetFolder } from "./target.mjs";
 import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
@@ -143,7 +144,9 @@ const MAGIC_ITEM_SPEC = Object.freeze({
  * A book that prints magic items but is not open on this seat is named once in
  * the closing notice's passed-over clause, never counted by entry: the step runs
  * in every Import Everything, and a world without the book hears one line of it,
- * where a Judge who forgot to connect it learns why nothing came.
+ * where a Judge who forgot to connect it learns why nothing came. A book open
+ * here whose file cannot be read is counted into the same notice's passed-over
+ * lines; `refused` is only the pages that no longer match the cookbook.
  *
  * An item two books print is one document (`meta.revisedBy`, `pairStep`): the
  * later book's rows go first, an earlier book's row whose later row is open is
@@ -169,6 +172,9 @@ export async function cookbookImportMagicItems({ books = null, only = null, repa
   const pairs = magicItemPairs(data.books);
   jobs.sort((a, b) => Number(pairs.get(b.id)?.later === b.id) - Number(pairs.get(a.id)?.later === a.id));
   const counts = { made: 0, already: 0, refused: 0, taken: 0, created: { items: [] } };
+  // An entry whose book has no readable file on this seat is passed over and said as one clause; only a page that did not match is refused.
+  const passed = passedOver();
+  const owedNow = () => passed.closed + passed.needsPdf;
   if (!jobs.length) {
     if (closedClause) ui.notifications.info(`${MODULE_ID} | magic items: 0 imported, 0 already present${closedClause}.`);
     return counts;
@@ -177,6 +183,7 @@ export async function cookbookImportMagicItems({ books = null, only = null, repa
   try {
     for (const { bookId, id, entry } of jobs) {
       bar.step(entry.name);
+      const owedBefore = owedNow();
       const pair = pairs.get(id);
       const docs = new Map();
       for (const x of new Set([id, pair?.earlier, pair?.later].filter(Boolean))) {
@@ -195,7 +202,7 @@ export async function cookbookImportMagicItems({ books = null, only = null, repa
       if (step === "defer") {
         const target = cookbookEntry(to);
         const doc = target
-          ? await claimImport(to, () => importMagicItem(to.split(".")[0], to, target.entry)).catch((err) => {
+          ? await claimImport(to, () => importMagicItem(to.split(".")[0], to, target.entry, passed)).catch((err) => {
               console.error(`${MODULE_ID} | magic item ${to} failed`, err);
               return null;
             })
@@ -204,12 +211,16 @@ export async function cookbookImportMagicItems({ books = null, only = null, repa
           counts.made++;
           counts.created.items.push(doc.uuid);
           await bindOnto(doc, id);
-        } else counts.refused++;
+        } else if (owedNow() === owedBefore) counts.refused++;
         continue;
       }
       if (step === "takeover") {
         const held = docs.get(from);
         const result = await repairFromPress(held, id, (node) => magicItemData(bookId, id, entry, node), REPAIR.magicItem, repair, magicItemRecords.nodeOf);
+        if (result === "book-closed" || result === "needs-pdf") {
+          passed.count(result);
+          continue;
+        }
         if (typeof result === "string" || result?.refused) {
           counts.refused++;
           continue;
@@ -234,20 +245,20 @@ export async function cookbookImportMagicItems({ books = null, only = null, repa
         }
         continue;
       }
-      const doc = await claimImport(id, () => importMagicItem(bookId, id, entry)).catch((err) => {
+      const doc = await claimImport(id, () => importMagicItem(bookId, id, entry, passed)).catch((err) => {
         console.error(`${MODULE_ID} | magic item ${id} failed`, err);
         return null;
       });
       if (doc) {
         counts.made++;
         counts.created.items.push(doc.uuid);
-      } else counts.refused++;
+      } else if (owedNow() === owedBefore) counts.refused++;
     }
   } finally {
     bar.finish();
   }
   notifyFault(counts.refused ? "warn" : "info",
-    `${MODULE_ID} | magic items: ${counts.made} imported, ${counts.already} already present${counts.taken ? `, ${counts.taken} taken over from an earlier book` : ""}${repair ? ", repaired in place" : ""}${counts.refused ? `, ${counts.refused} refused (the page did not match the cookbook)` : ""}${closedClause}.`,
+    `${MODULE_ID} | magic items: ${counts.made} imported, ${counts.already} already present${counts.taken ? `, ${counts.taken} taken over from an earlier book` : ""}${repair ? ", repaired in place" : ""}${counts.refused ? `, ${counts.refused} refused (the page did not match the cookbook)` : ""}${passed.clause}${closedClause}.`,
   );
   return counts;
 }
@@ -258,10 +269,16 @@ async function bindOnto(doc, earlierId) {
   if (Object.keys(patch).length) await doc.update(patch);
 }
 
-/** One magic item created from its page (`magicItemData`), or null when the page did not match. */
-async function importMagicItem(bookId, id, entry) {
-  const node = magicItemRecords.nodeOf(await pressEntry(id), id);
+/**
+ * One magic item created from its page (`magicItemData`), or null when none was read. A book with no
+ * readable file on this seat (`book-closed`, `needs-pdf`) is counted into `passed`; only a page that
+ * no longer matches the cookbook is a fault.
+ */
+async function importMagicItem(bookId, id, entry, passed) {
+  const press = await pressEntry(id);
+  const node = magicItemRecords.nodeOf(press, id);
   if (!node) {
+    if (press.reason === "book-closed" || press.reason === "needs-pdf") return passed.count(press.reason);
     notifyFault("warn", `${MODULE_ID} | ${entry.name}: page did not match the cookbook (different printing?) — skipped.`);
     return null;
   }
