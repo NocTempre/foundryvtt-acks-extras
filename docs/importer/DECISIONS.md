@@ -4766,3 +4766,16 @@ The owner: "I said the ratchet is to do 'just-in-time' migration and to stop try
 **Rejected.** Registering the drafted race names and bonus-language counts: a recipe states the tongues and reads no bonus count, so nothing reads them. Any span in the abilities column of the beastman classes, which the reviewer refused: they name no abilities ladder, so none is read. Giving a power an `abilitiesCells` ref: the award answers by its own print, so a ref would pin the library. Building the new ladders from `cat-classes.mjs`'s loop: it differs from `bindClass`'s on null cells and fixed columns.
 
 **Cost.** The wizard changes from a class read by the binder's words to one read by spans, so its tongues, cleave rule and gains now come from what its spans state (nothing), which the capture shows equal. L2 to L4 remain: ax2, pc, hfh, then bta and rr, with the same transform shape.
+
+## 2026-12-11 — The import manager's context reads no book, and `bindAbility`'s one counted read opens no page
+
+The owner: "I said the ratchet is to do 'just-in-time' migration and to stop trying to work around it". Example: row M340 leaves `tools/importer/ratchet.jsonl` now that `ImportManagerApp#_prepareContext` has been audited. Its World calendar band was moved out of the method (e4943b5fe, the change after 78c14b54a) only to leave the row standing. The rulings below are the ratchet-dodges phase's, not the owner's.
+
+**Ruled.**
+- **M340 leaves at no reads.** `_prepareContext` asks the importer's api for its tabs' rows (`rebuildOptions`, `adventureShelf`, `booksPanel`, the token art sources). It reads no saved text, no session document and no record. Each callee that reads a book is judged on its own row (`rebuildOptions` is U017). The row's sources were `{"*":"*"}`, which counts as unaudited, so it leaves with its code standing (2026-12-10, "A row leaves at no reads only where it counted some or was never audited").
+- **The World calendar band stays in `_preparePartContext`.** The map files band and the posts band sit there too: all three are drawn only with the body part, which a render of the tabs part alone skips. The band reached that method to dodge the row, and it stays there because it belongs with the other two.
+- **U002 is audited at no source.** `bindAbility`'s one counted read is `materializeEffects(specs, [])`, which runs over an empty text and opens no page. Its sources are `{}`. The row leaves when that call moves onto the ability press, in a later landing of this phase.
+
+**Rejected.** Moving the calendar band back into `_prepareContext` (strongest counter, low: it would undo the dodge's shape, but it would draw a body-only band on every render and split the body's bands across two methods).
+
+**Cost.** None at runtime: the window draws what it drew.
