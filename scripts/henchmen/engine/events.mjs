@@ -25,7 +25,7 @@ import {
   effectiveLoyalty, effectiveMorale, loyaltyDeltaForOutcome, outcomeLeavesService, clampScore, reasonKey, insistPenalty, insistPenaltyIsJudges,
   loyaltyChange, LOYALTY_CHANGES, loyaltyStartOf, startFromSheet, isTamperingEntry, penaltyDelta, penaltyKindsOf, penaltyReason,
 } from "../rules/loyalty.mjs";
-import { optCite, optResultText } from "../rules/tables.mjs";
+import { TROOP_TABLES, WAGE_TABLES, ensureMoraleTables, ensurePayTables, ensureWageTables, inHand, optCite, optResultText } from "../rules/tables.mjs";
 import { optOrigin } from "../../lib/tables.mjs";
 import { kindOf, serviceFigures, troopRow } from "../rules/troops.mjs";
 import { henchmanWage, mercenaryWage, levelMoraleBumps } from "../rules/wages.mjs";
@@ -423,6 +423,7 @@ export function openObedienceRoll(actor, opts = {}) {
 export async function applyObedienceOutcome(actor, { outcome, total, note = "" } = {}) {
   await HenchmanRecord.logEvent(actor, { type: "obedienceRoll", note, rollTotal: total, outcome });
   if (outcome !== "refuses") return;
+  await ensureMoraleTables();
   const penalty = insistPenalty();
   const cite = optCite("morale", "hirelingObedience") ?? "RR 167";
   const tooltip = penalty === null
@@ -857,6 +858,9 @@ export function installWagePayment() {
  */
 async function runPayday(employer, { markMissed = false } = {}) {
   const currentTime = now();
+  // A payday bills from the wage tables; one that did not load bills nothing.
+  await ensurePayTables();
+  if (!inHand("wages", [...WAGE_TABLES, ...TROOP_TABLES])) return { status: "nothingDue" };
   await enrollNewcomers(employer, currentTime);
   const due = dueOf(employer, currentTime);
   if (!due.length) return { status: "nothingDue" };
@@ -963,6 +967,9 @@ async function runPayday(employer, { markMissed = false } = {}) {
  */
 async function checkWagesDue(currentTime) {
   if (!getSetting("wageReminders")) return;
+  // The reminder card and its mark are written from the wage tables, so they load first.
+  await ensurePayTables();
+  if (!inHand("wages", [...WAGE_TABLES, ...TROOP_TABLES])) return;
   for (const employer of allEmployers()) {
     await enrollNewcomers(employer, currentTime);
     // The same list and Σ amount Pay will bill, so the card can never promise
@@ -1049,6 +1056,7 @@ async function onUpdateActor(actor, changes, options = {}) {
       // Permanent morale bumps at the levels the imported table names (RR
       // 166), each entry noting the level that earned it. Unread, none is
       // recorded.
+      await ensureWageTables(["levelMorale"]);
       const crossed = levelMoraleBumps(known, newLevel);
       const bumps = (crossed ?? []).map(({ level, bonus }) => ({
         time: now(),
@@ -1106,6 +1114,7 @@ export function registerEventEngine() {
     const actor = await fromUuid(actorUuid);
     if (!actor) return;
     // The penalty is the page's; unread, nothing is applied.
+    await ensureMoraleTables();
     const penalty = insistPenalty();
     if (penalty > 0) await addLoyaltyPermanent(actor, -penalty, "insistence");
     openObedienceRoll(actor, { reason: game.i18n.localize("ACKS-HENCHMEN.card.insisted") });

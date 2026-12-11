@@ -5,7 +5,8 @@
  * `ruledata-import` contract, into the registry at world priority). Pure
  * delegation, resolved at call time.
  */
-import { ensure, optTable } from "../../lib/tables.mjs";
+import { ensure, optTable, present, state } from "../../lib/tables.mjs";
+import { FOLLOWERS_TABLE_IDS, MORALE_TABLE_IDS, SLAVERY_TABLE_IDS, WAGES_TABLE_IDS } from "../../lib/henchmen-codecs.mjs";
 import { PEOPLE_TABLES, RARITY_TABLES } from "../constants.mjs";
 
 const reg = () => globalThis.acksExtras.lib.tables;
@@ -17,8 +18,52 @@ const reg = () => globalThis.acksExtras.lib.tables;
  * @returns {Promise<void>}
  */
 export async function ensureRecruitTables() {
-  await Promise.all([ensure("rarity", RARITY_TABLES), ensure("people", PEOPLE_TABLES)]);
+  await Promise.all([ensure("rarity", RARITY_TABLES), ensure("people", PEOPLE_TABLES), ensureWageTables(), ensureSettlementTables()]);
 }
+
+/** The `wages` tables that price and place troops: the Human Troops grids, the veteran, elite and gear figures, the manual of arms, the conscripts and the training. */
+export const TROOP_TABLES = Object.freeze(["humanTroops", "humanTroopsVeteran", "veteranShare", "eliteTroops", "eliteMarines", "commonGear", "manualOfArms", "conscriptShares", "conscriptPool", "troopTraining"]);
+
+/** The `wages` tables that are not the troops': the wage ladders, the limits, the morale and command figures, the shares, the officers. */
+export const WAGE_TABLES = Object.freeze(WAGES_TABLE_IDS.filter((id) => !TROOP_TABLES.includes(id)));
+
+/**
+ * Loads the `wages` tables a wage, a limit, a share or a morale figure reads
+ * (`tableIds` narrows it), so a decider that reads one sees it and not a blank.
+ * Never rejects.
+ * @param {string[]} [tableIds]
+ * @returns {Promise<void>}
+ */
+export const ensureWageTables = (tableIds = WAGE_TABLES) => ensure("wages", tableIds);
+
+/** Loads the `wages` tables a troop's row, kind, service figure, training or gear reads. Never rejects. */
+export const ensureTroopTables = () => ensure("wages", TROOP_TABLES);
+
+/** Loads every `wages` table a payday reads: the wage ladders and the troops' figures. Never rejects. */
+export const ensurePayTables = () => ensure("wages", WAGES_TABLE_IDS);
+
+/** Loads the `followers` tables the follower roll reads. Never rejects. */
+export const ensureFollowerTables = () => ensure("followers", FOLLOWERS_TABLE_IDS);
+
+/** Loads the `slavery` tables. Never rejects. */
+export const ensureSlaveryTables = () => ensure("slavery", SLAVERY_TABLE_IDS);
+
+/** Loads the `settlement` table a location's market class is read from. Never rejects. */
+export const ensureSettlementTables = () => ensure("settlement", ["marketClassByFamilies"]);
+
+/** Loads the `morale` tables the obedience page and the insist penalty read. Never rejects. */
+export const ensureMoraleTables = () => ensure("morale", MORALE_TABLE_IDS);
+
+/**
+ * Whether a writer may write from these tables of `docId`: each is held, or
+ * nothing can supply it (the import never made it), which the feature answers
+ * as its own blank. A table the compendium holds that did not load is neither,
+ * so a writer that awaited `ensure` and still finds one skips (lib `held`,
+ * "a writer never writes from a pending table").
+ * @param {string} docId
+ * @param {string[]} tableIds
+ */
+export const inHand = (docId, tableIds) => tableIds.every((id) => state(docId, id) === "held" || (state(docId, id) === "absent" && !present(docId, id)));
 
 /** @returns {object} the whole ruledata document (highest registry layer) */
 export function getDoc(docId) {

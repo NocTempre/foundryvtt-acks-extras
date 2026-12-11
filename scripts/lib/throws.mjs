@@ -45,7 +45,7 @@
  * edges (`attackHits`).
  */
 import { labelledTerm } from "./roll-dialog.mjs";
-import { citeOf, expectTables, optTable } from "./tables.mjs";
+import { citeOf, ensure, expectTables, optTable } from "./tables.mjs";
 import { numOrNull } from "./util.mjs";
 
 /** The registered document the natural-die figures arrive in. */
@@ -54,6 +54,14 @@ export const THROWS_DOC = "throws";
 export const THROW_TABLE = "throwProse";
 /** Its table holding the size adjustment of a saving throw (RR p. 303): `{smaller, larger}`, the signed figure per category the saver is smaller and larger. */
 export const SIZE_STEP_TABLE = "sizeStep";
+
+/**
+ * Loads the two throws tables a natural-die edge or a size step reads. An async
+ * roll awaits it before it reads `isAutoFail`, `isAutoSucceed`, `dieFloor` or
+ * `throwFigures`, which answer from what is held. Never rejects.
+ * @returns {Promise<void>}
+ */
+export const ensureThrowTables = () => ensure(THROWS_DOC, [THROW_TABLE, SIZE_STEP_TABLE]);
 
 /** Declare the throws table, so an import names it as missing until it lands. */
 export function declareThrowTables() {

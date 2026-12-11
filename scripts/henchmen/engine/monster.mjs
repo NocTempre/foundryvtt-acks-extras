@@ -19,6 +19,7 @@ import { postToJudges } from "../../lib/roll-audience.mjs";
 import { openThrowDialog } from "../apps/throw-dialog.mjs";
 import { checkHenchmanLimit, limitReachedMessage } from "./hire.mjs";
 import { now } from "../time.mjs";
+import { ensureWageTables } from "../rules/tables.mjs";
 
 /**
  * MM 351 validation: HD must be LESS than employer level; animals need an
@@ -118,6 +119,7 @@ export async function applyIrrefusableOutcome(monster, employer, outcome) {
  * with HD-based wage (MM 351: substitute HD for level).
  */
 export async function hireMonster(monster, employer, opts = {}) {
+  await ensureWageTables();
   const hd = adapter.getWageLevel(monster);
   const wage = henchmanWage(hd);
   // An Irrefusable Offer start is the whole start: no élan figure rides on it.

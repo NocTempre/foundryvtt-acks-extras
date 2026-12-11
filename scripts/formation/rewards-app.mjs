@@ -10,6 +10,7 @@ import { SHARE_KIND, participantsOf, reasonLabel, shareFor } from "./xp-shares.m
 import { dealXpTotal, readBonuses, xpSection } from "./xp-app.mjs";
 import { buildTreasureView, cpText, divisionCard, payTransfers, transfersOf, undividedLines } from "./rewards-view.mjs";
 import { WatchMixin } from "../lib/watch-mixin.mjs";
+import { ensureWageTables } from "../henchmen/rules/tables.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -238,6 +239,7 @@ export default class RewardsApp extends WatchMixin(HandlebarsApplicationMixin(Ap
   /** @override */
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
+    await ensureWageTables(["treasureShare"]);
     // The field focused now, found again after the draw replaces it.
     this.#field = this.#focusOf(this.element);
     const formation = this.formation;

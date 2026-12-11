@@ -33,6 +33,7 @@ import * as adapter from "../acks-adapter.mjs";
 import { splitPlan } from "../../lib/group-logic.mjs";
 import { countKey, docOf, locOr, makeLoc } from "../../lib/util.mjs";
 import * as services from "../../lib/services.mjs";
+import { ensureTroopTables } from "../rules/tables.mjs";
 
 const LANG_PREFIX = "ACKS-HENCHMEN.train";
 const loc = makeLoc(LANG_PREFIX);
@@ -116,6 +117,7 @@ const problemText = (code) => loc(`problem.${code}`);
  * @returns {Promise<{ok: boolean, reason?: string}>}
  */
 export async function beginTraining(group, stackKey, { trainerUuid, type, count }) {
+  await ensureTroopTables();
   const judge = !!game.user?.isGM;
   const stack = group?.system?.stackOf?.(stackKey);
   const refuse = (reason, key = reason, data) => {

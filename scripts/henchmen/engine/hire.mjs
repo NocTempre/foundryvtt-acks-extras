@@ -5,7 +5,7 @@
  */
 import { MODULE_ID, HOOKS, FLAG_RECORD } from "../constants.mjs";
 import { henchmanWage, hiredMorale, monthlyWage, officerTitle } from "../rules/wages.mjs";
-import { ensureRecruitTables, optResultText } from "../rules/tables.mjs";
+import { ensureRecruitTables, ensureWageTables, optResultText } from "../rules/tables.mjs";
 import { optTable } from "../../lib/tables.mjs";
 import { foldName } from "../../lib/name-match.mjs";
 
@@ -301,6 +301,7 @@ export async function hireExistingActor(location, specialHireId, employer, opts 
 
 /** `hireExistingActor` on the client that holds the write chain: it never relays. */
 export async function hireExistingActorHere(location, specialHireId, employer, opts = {}) {
+  await ensureWageTables();
   const entry = (location.system.specialHires ?? []).find((s) => s.id === specialHireId);
   if (!entry) return { error: "no-candidate" };
   if (entry.status !== "available") return { error: "not-available" };
@@ -404,6 +405,7 @@ export async function hireExistingActorHere(location, specialHireId, employer, o
  * @returns {Promise<{actor: Actor}>}
  */
 export async function enrollHenchman(employer, actor, { loyalty = null, morale = null } = {}) {
+  await ensureWageTables();
   await actor.update({ ownership: { ...actor.ownership, ...employerOwnership(employer) } });
   const chaLoyalty = adapter.getChaMod(employer);
   const baseLoyaltyBonus = sumEffectModifiers(employer, "baseLoyalty");

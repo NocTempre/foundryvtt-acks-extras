@@ -12,7 +12,7 @@
  * (scripts/facts.mjs): structures-module API → flag → inventory marker item
  * ("Stronghold: Castle", cost = value) → GM confirm.
  */
-import { bandDie, bracketRow, getTable } from "../rules/tables.mjs";
+import { bandDie, bracketRow, ensureFollowerTables, getTable } from "../rules/tables.mjs";
 import { optOrigin } from "../../lib/tables.mjs";
 import {
   arrivalLevel, arrivalLevelCite, followerGate, followerTablesImported, knownLevel, platoonCount, platoonSizeCite,
@@ -95,6 +95,7 @@ function wireTroopSelect(element, rows, options) {
  * A Player is blocked, a Judge warned and let through, where the level is unmet or no stronghold is found (`followerGate`).
  */
 export async function openFollowersDialog(actor) {
+  await ensureFollowerTables();
   const arrival = arrivalLevel();
   if (arrival == null || !followerTablesImported()) return;
 

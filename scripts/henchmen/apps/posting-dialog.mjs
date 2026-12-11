@@ -7,7 +7,7 @@
  * itself is `submitPosting`, which the location sheet's posting board shares.
  */
 import { MODULE_ID } from "../constants.mjs";
-import { getTable } from "../rules/tables.mjs";
+import { ensureWageTables, getTable } from "../rules/tables.mjs";
 import { ensure, optTable } from "../../lib/tables.mjs";
 import { createPosting, PRIVATE_KINDS } from "../engine/recruitment.mjs";
 import { maxHenchmanLevel } from "../rules/wages.mjs";
@@ -216,6 +216,7 @@ export async function submitPosting(
   location,
   { kind: formKind, level, classKey, proficiencyName, proficiencyRanks, commissioned, troopType, specialistType, employer = null, playersSeeDetails, network, presentedLevel, domainRuler }
 ) {
+  await ensureWageTables(["employerLevelCap"]);
   let kind = formKind;
   const spec = {};
 

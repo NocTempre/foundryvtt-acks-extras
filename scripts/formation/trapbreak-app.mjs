@@ -20,6 +20,7 @@ import { dieFloor, throwFigures, throwsCite } from "../lib/throws.mjs";
 import { atTypeScale, makeLoc } from "../lib/util.mjs";
 import { signed } from "../lib/frame-model.mjs";
 import { WatchMixin } from "../lib/watch-mixin.mjs";
+import { ensureThrowTables } from "../lib/throws.mjs";
 
 const LANG_PREFIX = "ACKS-FORMATION.traps";
 const loc = makeLoc(LANG_PREFIX);
@@ -231,6 +232,7 @@ export default class TrapbreakApp extends WatchMixin(HandlebarsApplicationMixin(
   }
 
   async _prepareContext() {
+    await ensureThrowTables();
     const formation = this.formation;
     const actor = this.actor;
     const isGM = judgeDeclares();

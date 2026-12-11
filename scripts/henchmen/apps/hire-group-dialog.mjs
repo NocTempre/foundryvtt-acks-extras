@@ -20,6 +20,7 @@ import { marketView } from "../engine/recruitment.mjs";
 import { pickEmployer, rollGroupHire } from "./recruit-dialog.mjs";
 import { underOptions } from "../../lib/org-tree-logic.mjs";
 import { elementOf, escape as esc, locOr, makeLoc } from "../../lib/util.mjs";
+import { ensurePayTables } from "../rules/tables.mjs";
 
 const LANG_PREFIX = "ACKS-HENCHMEN.group";
 const loc = makeLoc(LANG_PREFIX);
@@ -223,6 +224,7 @@ function officerOf(value) {
 
 /** Opens the "Hire as Group" dialog over the troops and officers available at `location`, for an employer the user picks. */
 export async function openHireGroupDialog(location) {
+  await ensurePayTables();
   const employer = await pickEmployer(game.user.character);
   if (!employer) return ui.notifications.warn(game.i18n.localize("ACKS-HENCHMEN.group.noEmployer"));
 

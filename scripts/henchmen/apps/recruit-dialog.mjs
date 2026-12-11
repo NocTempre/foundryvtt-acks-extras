@@ -26,7 +26,7 @@ import { now } from "../time.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { actingActors } from "../../lib/acting-actors.mjs";
 import { stackBaseUuids } from "../../lib/group-logic.mjs";
-import { getThrowDef } from "../rules/tables.mjs";
+import { ensureWageTables, getThrowDef } from "../rules/tables.mjs";
 import { hiringOffer, hiringOfferComplete } from "../rules/hiring-offer.mjs";
 import { HIRING_OUTCOMES, answersByLine, headAnswers, headsOffered, isHired, pressHeads, pressOffsets, tallyOutcomes } from "../rules/bulk-offer.mjs";
 import { renderRollCard } from "../../lib/roll-card.mjs";
@@ -293,6 +293,7 @@ function pressSections(heads, plan) {
 
 /** Recruit a rolled market candidate. */
 export async function openRecruitDialog(location, candidateId, preferredEmployer = null) {
+  await ensureWageTables();
   const candidate = (location.system.candidates ?? []).find((c) => c.id === candidateId);
   if (!candidate) return;
   if (candidate.status === "slandered") {

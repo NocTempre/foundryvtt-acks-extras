@@ -36,7 +36,7 @@ import { openStashDialog } from "./stash-dialog.mjs";
 import { openOccupants } from "./occupants-window.mjs";
 import { occupantsState, recallOccupants, stackWords } from "../occupants.mjs";
 import { coinParts } from "../pay-house-logic.mjs";
-import { getTable } from "../../henchmen/rules/tables.mjs";
+import { ensureSettlementTables, ensureWageTables, getTable } from "../../henchmen/rules/tables.mjs";
 import { ensure, optTable } from "../../lib/tables.mjs";
 import { offerableClasses } from "../../henchmen/rules/availability.mjs";
 import { processLocation, setPostingDetails, marketView, reloadMarket } from "../../henchmen/engine/recruitment.mjs";
@@ -56,7 +56,7 @@ const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
 
 /** Loads the tables the sheet and its demographics and blocked-class controls read: the class tiers and the class distribution (`offerableClasses`), and the cultures. Never rejects. */
-const ensureSheetTables = () => Promise.all([ensure("rarity", ["classRarityTables", "classDistribution"]), ensure("people", ["cultures"])]);
+const ensureSheetTables = () => Promise.all([ensure("rarity", ["classRarityTables", "classDistribution"]), ensure("people", ["cultures"]), ensureSettlementTables(), ensureWageTables(["employerLevelCap"])]);
 
 /* Storage-tab helpers. `loc` resolves under ACKS-LOCATION.*, which holds the
  * storage half's strings; the market half localizes under ACKS-HENCHMEN.*

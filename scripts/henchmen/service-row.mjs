@@ -18,6 +18,7 @@ import { stackBodyWage } from "./engine/events.mjs";
 import { TROOP_KINDS, kindOf, serviceFigures, serviceOfKind, troopTypes } from "./rules/troops.mjs";
 import { groupAncestors } from "../lib/group-logic.mjs";
 import { escape as esc, locOr, makeLoc } from "../lib/util.mjs";
+import { ensureTroopTables } from "./rules/tables.mjs";
 
 const LANG_PREFIX = "ACKS-HENCHMEN.group";
 const loc = makeLoc(LANG_PREFIX);
@@ -82,6 +83,7 @@ export function serviceRowControls(group, stack) {
  */
 export async function openKindDialog(group, stackKey) {
   if (!game.user.isGM) return false;
+  await ensureTroopTables();
   const stack = group.system.stackOf(stackKey);
   if (!stack) return false;
   const types = troopTypes();
@@ -120,6 +122,7 @@ export async function openKindDialog(group, stackKey) {
  */
 export async function setStackKind(group, stackKey, { type, kind }) {
   if (!game.user.isGM) return false;
+  await ensureTroopTables();
   const held = group.system.stackOf(stackKey);
   if (!held || !TROOP_KINDS.includes(kind) || ![...troopTypes(), held.service?.type].includes(type)) {
     ui.notifications.warn(loc("row.refused"));

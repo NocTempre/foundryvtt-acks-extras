@@ -35,6 +35,7 @@ import { hiredClassName } from "../rules/candidates.mjs";
 import { CONSCRIPT_TYPE, TROOP_KINDS, printedHp, serviceFigures, serviceOfKind, troopClassName, troopKitRef, troopRow, veteranFits } from "../rules/troops.mjs";
 import { byCookbookIdAsync } from "../../lib/library.mjs";
 import { now } from "../time.mjs";
+import { ensurePayTables, ensureWageTables } from "../rules/tables.mjs";
 
 /** Mark `count` heads of a market row hired; the rest of the row stays on the market (`takeFromRow`). The write runs on the client that holds the market's chain, and a refusal there stops the hire. */
 async function takeCandidateHeads(location, candidateId, count) {
@@ -230,6 +231,7 @@ export function billedRootOf(card) {
 
 /** Make a new mercenary company named `name` for the employer, its unit block written with the create, and start its wage clock. A company begins at the loyalty the starting-loyalty reads give a hire, and with none set where they are not imported. */
 async function createCompany(employer, location, name) {
+  await ensureWageTables(["baseLoyalty"]);
   const loyalty = startingLoyalty({ base: hireStart().figure, bounds: adapter.loyaltyBounds(ACTOR_TYPE.character) });
   const group = await Actor.implementation.create({
     name: name || newCompanyName(employer),
@@ -275,6 +277,7 @@ async function createCompany(employer, location, name) {
  * @returns {Promise<{group?:Actor|null, stacks:string[], officer?:Actor|null, officerError?:string, overCommand?:object, heads?:{offered:number, hired:number}, queued?:true, error?:string}>} `group` is null where nobody hired said yes, and where the press was queued
  */
 export async function hireAsGroup(location, employer, { target, troops = [], officer = null, signingBonus = null, resolutionId = null } = {}) {
+  await ensurePayTables();
   const picks = plainPicks({ target: target ?? defaultTarget(employer), troops, officer, signingBonus, resolutionId });
   const refused = groupHireRefusal(employer, picks);
   if (refused) return { error: refused, stacks: [] };
@@ -315,6 +318,7 @@ const canHire = () => writerElsewhere() || game.user.can("ACTOR_CREATE");
  * @returns {Promise<{error: string}|{picks: object, plan: object[], officerCandidateId: string|null}>}
  */
 export async function settleForRoll(location, employer, raw) {
+  await ensurePayTables();
   const picks = plainPicks({ target: raw?.target ?? defaultTarget(employer), troops: raw?.troops ?? [], officer: raw?.officer ?? null });
   const refused = groupHireRefusal(employer, picks);
   if (refused) return { error: refused };
@@ -523,6 +527,7 @@ function queueGroupHire(location, employer, picks) {
  * @returns {Promise<object>} what `hireAsGroupHere` answers
  */
 export async function hireQueuedPress(location, employer, entry) {
+  await ensurePayTables();
   const userId = entry.userId;
   if (!userId || !game.users.get(userId)) return { error: "no-requester", stacks: [] };
   if (!senderOwns(userId, employer)) return { error: "not-yours", stacks: [] };

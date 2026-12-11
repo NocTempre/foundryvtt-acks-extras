@@ -22,6 +22,7 @@ import { gmIds } from "../lib/util.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { gpText } from "../lib/figure-text.mjs";
 import { acksExtras } from "../namespace.mjs";
+import { ensureWageTables, inHand } from "./rules/tables.mjs";
 
 /* ------------------------------ reads ------------------------------ */
 
@@ -211,6 +212,10 @@ export function hiredXpShare() {
  * @returns {Promise<boolean>} whether a figure was written
  */
 export async function setHiredXpShare(actor) {
+  if (actor?.type !== "character") return false;
+  // The share is the imported one: load it, and write nothing where it did not load.
+  await ensureWageTables(["xpShare"]);
+  if (!inHand("wages", ["xpShare"])) return false;
   const share = hiredXpShare();
   if (share == null || actor?.type !== "character") return false;
   const field = actor.system?.schema?.getField?.("details.xp.share");

@@ -8,6 +8,7 @@ import { commonSlave, hirelingDisplacement, slaveUpkeep } from "../rules/slavery
 import * as adapter from "../acks-adapter.mjs";
 import { postToJudges } from "../../lib/roll-audience.mjs";
 import { makeLoc } from "../../lib/util.mjs";
+import { ensureSlaveryTables } from "../rules/tables.mjs";
 
 const SLAVERY_PREFIX = "ACKS-HENCHMEN.slavery";
 
@@ -22,6 +23,7 @@ export function slaveryEnabled() {
 
 /** Post the location's slave-market prices to GMs. Returns false if gated. */
 export async function postSlaveMarketCard(location) {
+  await ensureSlaveryTables();
   if (!slaveryEnabled()) return false;
   const types = ["laborer", "household", "pleasure", "professional"].map((t) => ({ id: t, row: commonSlave(t) }));
   if (!types.some((t) => t.row)) return false; // tables not imported yet
