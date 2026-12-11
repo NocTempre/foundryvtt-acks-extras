@@ -9,7 +9,7 @@
  * checks every test makes (fixtures.mjs) fail it on a thrown or logged error,
  * a raw lang key in a window and a dialog left open.
  */
-import { expect, live, openSheet, opens, resizes, settingsMenus, sheetTypes, shut, sidebarTab, test } from "./fixtures.mjs";
+import { corner, expect, live, openSheet, opens, resizes, settingsMenus, sheetTypes, shut, sidebarTab, test } from "./fixtures.mjs";
 
 live(import.meta.url);
 
@@ -66,7 +66,7 @@ test("a window title cut short shows whole on a hover", { annotation: { type: "r
 test("a core window that asks for no drag corner is left without one", { annotation: { type: "replaces", description: "test-window-resize" } }, async ({ judge }) => {
   const support = (await sidebarTab(judge, "settings")).locator('[data-action="openApp"][data-app="support"]');
   const win = await opens(support);
-  await expect(win.locator(":scope > .window-resize-handle")).toHaveCount(0);
+  await expect(corner(win)).toHaveCount(0);
   await shut(win);
 });
 
@@ -78,7 +78,7 @@ test("the player's seat opens a sheet it may see", replaces, async ({ ledger, pl
 });
 
 test("the player's seat finds the guide and the bug form under Help and Documentation", replaces, async ({ player }) => {
-  const docs = (await sidebarTab(player, "settings")).locator("section.documentation[data-help-docs]");
+  const docs = (await sidebarTab(player, "settings")).locator("section[data-help-docs]");
   const guide = docs.locator('a[href="https://noctempre.github.io/foundryvtt-acks-extras/"]');
   const bug = docs.locator('a[href="https://github.com/NocTempre/foundryvtt-acks-extras/issues/new?template=bug_report.yml"]');
   await expect(guide).toHaveCount(1);

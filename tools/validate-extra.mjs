@@ -25,7 +25,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { specProblems } from "./validate-specs.mjs";
+import { harnessProblems, specProblems } from "./validate-specs.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const errors = [];
@@ -168,14 +168,16 @@ for (const { file, text } of files) {
 }
 
 /* --- 4b. Playwright specs hold the writing rule's mechanical half ----------
-   Every `tools/e2e/**\/*.spec.mjs`: see `validate-specs.mjs`. */
+   Every `tools/e2e/**\/*.spec.mjs`, and the harness's own files beside them
+   for the wording rule alone: see `validate-specs.mjs`. */
 {
   const e2e = path.join(ROOT, "tools", "e2e");
   const langPath = path.join(ROOT, "lang", "en.json");
   const lang = fs.existsSync(langPath) ? JSON.parse(fs.readFileSync(langPath, "utf8")) : {};
-  for (const f of fs.existsSync(e2e) ? fs.readdirSync(e2e, { recursive: true }).filter((n) => n.endsWith(".spec.mjs")) : []) {
+  for (const f of fs.existsSync(e2e) ? fs.readdirSync(e2e, { recursive: true }).filter((n) => n.endsWith(".mjs")) : []) {
     const file = path.join(e2e, f);
-    for (const p of specProblems(file, fs.readFileSync(file, "utf8"), e2e, lang)) errors.push(`tools/e2e/${f.replaceAll("\\", "/")}: ${p}`);
+    const text = fs.readFileSync(file, "utf8");
+    for (const p of f.endsWith(".spec.mjs") ? specProblems(file, text, e2e, lang) : harnessProblems(text)) errors.push(`tools/e2e/${f.replaceAll("\\", "/")}: ${p}`);
   }
 }
 

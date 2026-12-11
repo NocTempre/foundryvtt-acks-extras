@@ -106,7 +106,7 @@ test("the window opens from the party sheet and draws each member's level, Sheet
     await expect(usedFor(win, item.name).getByRole("option")).toHaveText(FLAG_LABELS);
   }
   // A tooltip is core's, never a title attribute.
-  await expect(win.locator(".skill-audit-body [title]")).toHaveCount(0);
+  await expect(win.locator(":scope > section [title]")).toHaveCount(0);
   await shutAll(win);
 });
 

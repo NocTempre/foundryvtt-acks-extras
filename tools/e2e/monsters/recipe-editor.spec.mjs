@@ -11,7 +11,7 @@
  * runs on a world copy of the imported entry, made by dragging it from its pack
  * window onto the Actors directory, and the pack is only read.
  */
-import { test, expect, live, label, openSheet, opens, tab, shut, stored, tagOf, blocked, actorRows, sidebarTab } from "../fixtures.mjs";
+import { test, expect, live, label, coreLabel, openSheet, opens, tab, shut, stored, tagOf, blocked, actorRows, sidebarTab } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -91,7 +91,7 @@ async function copyOf(judge, ledger, row) {
   const before = new Set((await worldRows()).map((r) => r.uuid));
   const { packWin, entry } = await inPack(judge, row);
   const directory = await sidebarTab(judge, "actors");
-  await entry.dragTo(directory.locator(".directory-list"));
+  await entry.dragTo(directory);
   // A world Actor already holding the entry's id is offered a replace or a new copy: the Judge takes the new one.
   if (before.has(`Actor.${row.uuid.split(".").pop()}`)) await judge.locator('dialog [data-action="copy"]').click();
   let made;
@@ -107,7 +107,7 @@ async function copyOf(judge, ledger, row) {
 async function observable(judge, doc) {
   const directory = await sidebarTab(judge, "actors");
   await directory.locator(`[data-entry-id="${doc.id}"]`).click({ button: "right" });
-  await judge.locator("#context-menu").getByText("Configure Ownership", { exact: true }).click();
+  await judge.locator("#context-menu").getByText(await coreLabel(judge, "OWNERSHIP.Configure"), { exact: true }).click();
   const config = judge.locator(`[id="DocumentOwnershipConfig-Actor-${doc.id}"]`);
   await expect(config).toBeVisible();
   await config.locator('select[name="default"]').selectOption(String(OBSERVER));

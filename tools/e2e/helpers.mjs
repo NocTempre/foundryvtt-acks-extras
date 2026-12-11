@@ -57,12 +57,15 @@ export async function settingsMenus(page) {
   return page.locator('button[data-key^="acks-extras."]');
 }
 
+/** A window's drag corner, which core marks by its class alone. */
+export const corner = (win) => win.locator(":scope > .window-resize-handle");
+
 /** A window's drag corner is shown, nothing covers it, and a real pointer on it makes the window larger. */
 export async function resizes(win) {
-  const corner = win.locator(":scope > .window-resize-handle");
-  await expect(corner).toBeVisible();
-  await corner.click({ trial: true });
-  const [was, at] = [await win.boundingBox(), await corner.boundingBox()];
+  const handle = corner(win);
+  await expect(handle).toBeVisible();
+  await handle.click({ trial: true });
+  const [was, at] = [await win.boundingBox(), await handle.boundingBox()];
   const { mouse } = win.page();
   await mouse.move(at.x + at.width / 2, at.y + at.height / 2);
   await mouse.down();
@@ -111,11 +114,14 @@ export async function card(page, text) {
   return page.locator("#chat [data-message-id]").filter({ hasText: text }).last();
 }
 
+/** What core's own lang key `key` shows on this seat, for a control of core's that has no hook but its words. */
+export const coreLabel = (page, key) => page.evaluate((k) => game.i18n.localize(k), key);
+
 /** View the scene `sceneId` as a Judge does, from the Scenes tab's context menu, and answer once its canvas holds the scene's tokens. */
 export async function viewScene(page, sceneId) {
   const directory = await sidebarTab(page, "scenes");
   await directory.locator(`[data-entry-id="${sceneId}"]`).click({ button: "right" });
-  await page.locator("#context-menu").getByText("View", { exact: true }).click();
+  await page.locator("#context-menu").getByText(await coreLabel(page, "SCENE.View"), { exact: true }).click();
   await expect.poll(() => page.evaluate(([id]) => canvas.ready && canvas.scene?.id === id, [sceneId]), { timeout: 30_000 }).toBe(true);
 }
 

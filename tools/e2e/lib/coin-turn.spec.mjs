@@ -214,9 +214,9 @@ test("a stack's Split beside a hand-over of the same stack keeps every unit, and
   const both = { [ids.player]: OWNER, [ids.trusted]: OWNER };
   const from = await person(ledger, `Coin turn stack holder ${tag}`, { owners: both });
   const to = await person(ledger, `Coin turn stack taker ${tag}`, { owners: both });
-  const name = `Coin turn arrows ${tag}`;
-  // An item with somewhere to be worn: its stack splits one out.
-  const stack = await ledger.create("Item", { name, type: "item", system: { quantity: 30 }, flags: { "acks-extras": { gear: { slots: ["worn"] } } } }, { parent: from.uuid });
+  const name = `Coin turn cloaks ${tag}`;
+  // An item with somewhere to be worn, which its name gives it: its stack splits one out.
+  const stack = await ledger.create("Item", { name, type: "item", system: { quantity: 30 } }, { parent: from.uuid });
   expect(await look(judge, "splits", [from.uuid, stack.id]), "the stack can split").toBe(true);
 
   allWent(await race([
