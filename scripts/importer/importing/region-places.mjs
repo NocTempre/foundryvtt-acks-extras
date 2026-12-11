@@ -729,8 +729,8 @@ export async function cookbookImportMarketProfiles({ books: only = null, repair 
   }
   if (unmapped.size) {
     const list = [...unmapped].map(([column, header]) => `${header} (${column})`).join("; ");
-    console.warn(`${MODULE_ID} | market profiles: goods with no merchandise match — ${list}`);
-    notifyFault("warn", `${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.markets.unmapped`, { n: unmapped.size, list })}`);
+    // A good with no merchandise type waits on the Judge's alias (the notice says which): guidance, not a fault.
+    notifyGuidance("warn", `${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.markets.unmapped`, { n: unmapped.size, list })}`);
   }
   if (duplicates.size) {
     const list = [...duplicates].map(([column, header]) => `${header} (${column})`).join("; ");
