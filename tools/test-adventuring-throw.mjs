@@ -54,7 +54,6 @@ globalThis.foundry = {
 
 const { adventuringThrow, adventuringSkillThrow, ADVENTURING_SKILLS } = await import("../scripts/abilities/adventuring-throw.mjs");
 const { registerTable, unregisterTable, PRIORITY } = await import("../scripts/lib/tables.mjs");
-const { CONDITIONS_DOC, CONDITIONS_TABLE } = await import("../scripts/lib/conditions.mjs");
 
 /* --- fixtures ---------------------------------------------------------------- */
 /** A level ladder: `[atLevel, value]` pairs. */
@@ -158,16 +157,11 @@ await ok("with no stored figure the skill's stands alone, and with neither there
 });
 
 await ok("the creature's conditions are left out of the figure", async () => {
-  registerTable({ id: CONDITIONS_DOC, source: "invented", tables: { [CONDITIONS_TABLE]: { queasy: { all: -4 } } } }, { priority: PRIORITY.WORLD, source: "test" });
-  try {
-    const a = actor(3, [SEARCH()]);
-    const before = adventuringThrow(a, "searching").target;
-    a.statuses = new Set(["queasy"]);
-    a.appliedEffects = [{ statuses: ["queasy"], flags: {} }];
-    assert.equal(adventuringThrow(a, "searching").target, before, "the wrapper applies them, once, when the throw is rolled");
-  } finally {
-    unregisterTable(CONDITIONS_DOC, "test");
-  }
+  const a = actor(3, [SEARCH()]);
+  const before = adventuringThrow(a, "searching").target;
+  a.statuses = new Set(["queasy"]);
+  a.appliedEffects = [{ statuses: ["queasy"], flags: {}, system: { changes: [{ key: "flags.acks-extras.conditionFigure.queasy.all", type: "custom", value: "-4" }] } }];
+  assert.equal(adventuringThrow(a, "searching").target, before, "the wrapper applies them, once, when the throw is rolled");
 });
 
 /** A `modifies` row on the proficiency throw: the capabilities it names, what it needs held, and its size. */
