@@ -145,7 +145,8 @@ async function importBook({ bookId, entries, rows }, counts, bar) {
       continue;
     }
     const { read, node } = domainRead(records, id, { label: domainLabel });
-    for (const line of read.warnings) console.warn(`${MODULE_ID} | ${id}: ${line}`);
+    // A line whose printed total its own factors do not reproduce is the page's arithmetic, kept as read with the printed figure in the line's note: a count for the console, no fault.
+    if (read.warnings.length) console.debug(`${MODULE_ID} | ${id}: ${read.warnings.length} line(s) do not reproduce their printed totals — ${read.warnings.join("; ")}`);
     if (read.unknown.length) console.warn(`${MODULE_ID} | ${id}: lines no field takes: ${read.unknown.join(", ")}`);
     reads.set(id, { node, read, e });
   }
