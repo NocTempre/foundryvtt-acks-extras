@@ -132,6 +132,7 @@ import { recordTrail } from "./column-trail.mjs";
 import { installColumnView } from "./column-view.mjs";
 import { carriedLightPoints } from "./column-light.mjs";
 import { columnSpacingKnown } from "./column.mjs";
+import { syncNightVisionTokens } from "../lib/token-sync.mjs";
 import { AT_REST_SETTINGS } from "./at-rest.mjs";
 // Registers the figures the keeper stores for the column and the day (their settings are made at init).
 import "./at-rest-figures.mjs";
@@ -199,6 +200,14 @@ import { notifyGuidance } from "../lib/notify.mjs";
 
 /** The zone entry of an arrival, run through the party's rules set. */
 const enterZones = formationSets.party.command(enterWhereStandingNow, { refuse: refuseQuiet });
+
+/**
+ * A dissolve run with the party's tables in hand: restoring member tokens
+ * places them by the column's spacing, so before its stored figure lands
+ * (`columnSpacingKnown`) a deleted party actor's dissolve loads the set. A
+ * refused one leaves the record to the prune that follows the figure.
+ */
+const dissolveWithTables = formationSets.party.command(dissolveFormation, { refuse: refuseQuiet });
 
 /**
  * The zone entry of an arrival: an entry of the party set, entered only where
@@ -853,7 +862,7 @@ Hooks.on("deleteActor", (actor) => {
   if (actor.type === PARTY_TYPE) {
     const formation = Object.values(getFormations()).find((f) => f.actorId === actor.id);
     if (!formation) return;
-    dissolveFormation(formation)
+    (columnSpacingKnown() ? dissolveFormation : dissolveWithTables)(formation)
       .then(() => PartySheet.refreshAll())
       .catch((err) => console.error(`${MODULE_ID} | formation cleanup failed`, err));
     return;
@@ -1147,9 +1156,13 @@ function onAtRestFigure(setting) {
   if (!AT_REST_SETTINGS.includes(setting?.key)) return;
   PartySheet.refreshAll();
   // The startup prune waits for the figure too: it restores tokens by the column's spacing.
+  // A Night Vision token read the column's lights as none while the figure was
+  // unknown (`carriedLightPoints`), so the scenes holding a party sync theirs again.
   if (isPrimaryGM()) {
+    const scenes = new Set(Object.values(getFormations()).map((f) => f.sceneId).filter(Boolean));
     pruneFormations()
       .then(() => syncEnvironments())
+      .then(() => Promise.all([...scenes].map((id) => syncNightVisionTokens(game.scenes.get(id)))))
       .catch((err) => console.error(`${MODULE_ID} | environment sync failed`, err));
   }
 }
