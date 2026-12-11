@@ -121,7 +121,7 @@ export async function pressEntryPicture(id, { field = "art", file = id, page, na
 export async function pressEntry(id, { entry, opts = {}, partial = false } = {}) {
   const found = cookbookEntry(id);
   const session = found ? ctx.sessionDocs.get(bookOf(found)) : null;
-  if (!session || !(await verifyDoc(session.doc))) return { records: [], reason: "book-closed", misses: 0 };
+  if (!session || !(await verifyDoc(session.doc))) return { records: [], reason: "book-closed", misses: 0, refusal: session?.doc?.refusal?.message ?? null };
   const view = { ...found.cb, entries: { [id]: entry ?? found.entry } };
   const node = await pressHeld(session.doc, view, id, opts, !entry);
   const where = { book: node?.book ?? null, page: node?.page ?? null };

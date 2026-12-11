@@ -52,11 +52,11 @@ export function listed(spec, id) {
  * (null, `book-closed`, `needs-pdf` or `no-match`; a read that threw is `no-match`).
  * @param {string} id the entry's cookbook id
  * @param {object} spec the kind's spec (`node`, `partial?`)
- * @returns {Promise<{node: object|null, reason: string|null}>}
+ * @returns {Promise<{node: object|null, reason: string|null, refusal: string|null}>} `refusal` is the book's own message where `reason` is `book-closed` and its handle gave one
  */
 export async function pressedNode(id, spec) {
   const press = await pressed(id, spec);
-  return { node: spec.node(press, id), reason: press.reason };
+  return { node: spec.node(press, id), reason: press.reason, refusal: press.refusal ?? null };
 }
 
 /**

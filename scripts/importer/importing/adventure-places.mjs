@@ -28,7 +28,9 @@ import { executeEntry } from "../executor.mjs";
 import { progressBar } from "../progress.mjs";
 import { journalCookbookId } from "../adventure-binding.mjs";
 import { nameKeys, creatureKeys } from "../../lib/vocab.mjs";
-import { lineOf, bookOfCookbookId, data, ctx, bookLabel, ACTOR_KINDS } from "./state.mjs";
+import { lineOf, bookOfCookbookId, data, ctx, bookLabel, ACTOR_KINDS, stampForEntry } from "./state.mjs";
+import { listed, pressedNode } from "./entry-import.mjs";
+import * as journalRecords from "../transforms/journal-records.mjs";
 import { rosterLinkRows } from "./roster-links.mjs";
 import {
   packFor, rewriteScope, isRewriting, blockTarget, writeRowBlock, keepsJudgeFigure, blockDigestIn, writeJournalPage,
@@ -58,6 +60,9 @@ const JOURNAL_KINDS = new Set(["kind.location", "kind.settingTable", "kind.prose
  * picture.
  */
 const journalPageName = (e) => (e.kind === "kind.prose" ? (e.meta?.title ?? e.name) : e.name);
+
+/** The journal pages' spec for `listed` and `pressedNode`: the transform's list of books and its fold of a press. */
+const JOURNAL_SPEC = Object.freeze({ label: "journals", noun: "journal page", serves: journalRecords.serves, node: journalRecords.nodeOf });
 
 /**
  * A page-bound entry. A keyed place of a settlement's quarter, a region's site,
@@ -108,7 +113,6 @@ export async function cookbookImportJournals({ books = null, quiet = false } = {
   try {
     for (const bookId of openBooks) {
       const cb = data.books.get(bookId);
-      const session = ctx.sessionDocs.get(bookId);
       const locs = journalEntriesOf(cb.entries);
       if (!locs.length) continue;
       // The book is the folder, so a journal is named by its group alone.
@@ -125,19 +129,18 @@ export async function cookbookImportJournals({ books = null, quiet = false } = {
       for (const [group, list] of groups) {
         // The cookbook id is what a book's Adventure carries a document by.
         const journalId = journalCookbookId(bookId, group);
-        let journal = journals.find((j) => j.getFlag(MODULE_ID, "cookbook")?.group === group && j.getFlag(MODULE_ID, "cookbook")?.book === bookId);
+        let journal = journals.find((j) => j.getFlag(MODULE_ID, "cookbook")?.id === journalId);
         if (journal) {
-          // Re-file, re-title and stamp a journal whose folder, name or id is not the book's current one.
+          // Re-file and re-title a journal whose folder or name is not the book's current one.
           const move = {};
           if (journal.name !== group) move.name = group;
           if ((journal.folder?.id ?? null) !== folder.id) move.folder = folder.id;
-          if (journal.getFlag(MODULE_ID, "cookbook")?.id !== journalId) move[`flags.${MODULE_ID}.cookbook.id`] = journalId;
           if (Object.keys(move).length) await journal.update(move);
         } else {
           journal = await createDoc(JournalEntry, {
             name: group,
             folder: folder.id,
-            flags: { [MODULE_ID]: { cookbook: { id: journalId, book: bookId, group } } },
+            flags: { [MODULE_ID]: { cookbook: stampForEntry(null, { id: journalId, cite: "", book: bookId }) } },
           });
           if (journal?.uuid) created.journals.push(journal.uuid);
         }
@@ -145,26 +148,21 @@ export async function cookbookImportJournals({ books = null, quiet = false } = {
         let sort = 0;
         for (const [id, e] of list) {
           sort += 100;
-          let threw = null;
-          const node = await executeEntry(session.doc, cb, data.registers, id).catch((err) => {
-            threw = String(err?.message ?? err);
-            console.error(`${MODULE_ID} | reading ${id} of ${bookId} failed`, err);
-            return null;
-          });
-          // `ok` is the heading anchor: a box that no longer frames its room
-          // (a printing that moved the text, or a file read into the wrong slot)
-          // is refused rather than written. A book whose file the handle could
-          // not verify answers `book-closed`, and a read that throws or that meets
-          // a cookbook of another schema answers with its own reason: no page was
-          // read, and each is counted apart.
-          if (!node?.ok) {
-            // The executor keeps a throw in the heading's read as a miss with its error.
-            const why = threw ?? node?.misses?.find((m) => m.field === "name" && m.error)?.error ?? (node?.reason === "book-closed" ? (session.doc.refusal?.message ?? "") : node?.reason ? "its cookbook is of another version" : null);
-            if (why === null) refused++;
-            else {
+          if (!listed(JOURNAL_SPEC, id)) {
+            bar.step(e.name);
+            continue;
+          }
+          const { node, reason, refusal } = await pressedNode(id, JOURNAL_SPEC);
+          // No node is a box that no longer frames its room (a printing that
+          // moved the text, a file read into the wrong slot, or a read that
+          // threw), which is refused rather than written. A book whose file the
+          // handle could not verify, or whose text is read from a picture with no
+          // PDF here, is not read at all, and is counted apart.
+          if (!node) {
+            if (reason === "book-closed" || reason === "needs-pdf") {
               unread++;
-              closed.set(bookId, why);
-            }
+              closed.set(bookId, reason === "book-closed" ? (refusal ?? "") : "");
+            } else refused++;
             bar.step(e.name);
             continue;
           }
@@ -188,7 +186,7 @@ export async function cookbookImportJournals({ books = null, quiet = false } = {
                 type: "text",
                 sort,
                 text: { content, format: CONST.JOURNAL_ENTRY_PAGE_FORMATS.HTML },
-                flags: { [MODULE_ID]: { cookbook: { id, book: bookId, sum: blockDigestIn(content, id) } } },
+                flags: { [MODULE_ID]: { cookbook: stampForEntry(e, { id, cite: e.cite ?? "", book: bookId, sum: blockDigestIn(content, id) }) } },
               },
             ]);
             made++;

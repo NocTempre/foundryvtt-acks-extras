@@ -72,7 +72,8 @@ export function lineOfClaim(id, book = null) {
  * states (`id` and `cite` first, then any record or relation key); `book` is
  * added after them only where the entry itself names one (`entry.book`, never
  * the book file's, which `lineOfData` reads as a claim of that book and files
- * on its shelf). `run` is the write's, set by `createDoc`.
+ * on its shelf). `run` is the write's, set by `createDoc`. A writer of its
+ * book's own documents, which wrote `book` before, states it in `extra`.
  * @param {{entry?: object}|object} found a `cookbookEntry` result, or the entry itself
  * @param {object} extra
  */
