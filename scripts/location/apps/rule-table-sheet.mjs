@@ -23,6 +23,7 @@
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { stampOf } from "../../lib/source-stamp.mjs";
 import { codecFor, columnProblems, columnsOf, fits, parseTableId, rowOf, unfitRows, COLUMN_TYPES } from "../../lib/table-codecs.mjs";
+import { keyboardTabs } from "../../lib/tab-keys.mjs";
 import { setColumns, setTableSwitches } from "../table-columns.mjs";
 import {
   cellFits, cellText, cellValue, choicesText, columnWords, columnsFromDrafts, labelDraft, rangeParts, rowEdited, sameCell, sameColumns,
@@ -243,9 +244,10 @@ export class AcksRuleTableSheet extends RollTableSheet {
     root.addEventListener("change", (event) => this.#onInput(event));
   }
 
-  /** @inheritDoc */
+  /** @inheritDoc Core's href-less tab anchors take no focus, so each draw puts the tab bar in the keyboard's reach. */
   async _onRender(context, options) {
     await super._onRender(context, options);
+    keyboardTabs(this.element);
     if (this.isEditMode) this.#refreshProblems();
   }
 
