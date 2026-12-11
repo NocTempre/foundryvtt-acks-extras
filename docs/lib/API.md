@@ -1320,9 +1320,9 @@ directly) is this draw followed by core's own result card, whispered.
 
 ## `conditions` — the condition catalogue and its math (apiVersion 23, Foundry-free)
 
-Every figure is read from the
-registered `conditions` document; with none registered each reader returns no
-parts and names the condition in `unpriced`.
+Every figure is read from the rows
+the creature's own condition effects store (`subjectOf(actor).values`); with none
+stored each reader returns no parts and names the condition in `unpriced`.
 
 ```
 acksExtras.lib.conditions = {
@@ -1334,22 +1334,21 @@ acksExtras.lib.conditions = {
   ACTS, ATTACK_KINDS, SAVE_KINDS, LOSSES, STACKS_FLAG, AC_WAIVER_TARGET,
   conditionSet(statuses),       // → Set of ids, closed under `implies`, in catalogue order
   ownStatuses(statuses), attributableStatuses(statuses),  // → an effect's statuses less those another implies; those a change it holds can belong to (116)
-  conditionValues(),            // → the registered rows, {} when none
-  conditionsReady(),            // → whether any row is registered
-  subjectOf(actor),             // → {statuses, counts, sources, gifts, id, acWaived, implied, shield} | null; `statuses` a Set of actor.statuses less `implied` (116)
+  conditionValues(),            // → the conditions table's rows, {} when none or not loaded; no roll reads it
+  subjectOf(actor),             // → {statuses, counts, sources, gifts, id, acWaived, implied, shield, values} | null; `values` the rows its effects store; `statuses` a Set of actor.statuses less `implied` (116)
   shieldOf(actor),              // → true | false | null: an equipped shield item the Defend action reads (not slung on the back, not denied by its variant); none reads false for a character, null for any other type
   acWaivedSet(subject),         // → Set of ids: the conditions whose Armor Class figure the subject does not suffer
   giverOf(effect, actor),       // → the combatant that gave `actor` the effect's state, or null for its own (apiVersion 82: null as well when `actor` has no combatant in the fight the effect was stamped with)
   forbiddenBy(set, act),        // → the ids in a closed set that take `act` away
   attackForbiddenBy(set, kind), attackBars(statuses, {offered?, requested?}),  // 117 → the ids ruling a kind out (melee: `attack`; missile, thrown: plus `missile`); {left, barred: {kind: ids}, refused, kind}
-  attackMath({attacker, target?, kind, attackerSize?, targetSize?, values?}),
+  attackMath({attacker, target?, kind, attackerSize?, targetSize?, values?}),  // values? omitted: each subject's `values`
   rollMath(on, subject, values?, {save}?),   // on: "save" | "throw" | "morale" | "surprise"; save: one of SAVE_KINDS
   acMath(subject, values?, {kind}?),   // → {total, parts, unpriced, waived}; kind: one of ATTACK_KINDS
-  speedMath(subject, values?),  // → {factor, parts, unpriced}
+  speedMath(subject, values?),  // → {factor, parts, unpriced}; values? omitted: the subject's `values`
   endingAt(statuses, moment),   // moment: "turn" | "combat" → the ids the tracker lifts
   endingAtTurn(statuses, {self, acting, givers?}),  // → the ids ending as combatant `acting`'s turn begins
   lostTo(statuses, cause),      // cause: one of LOSSES → the ids that cause takes away
-  castFailOf(set, castKind, values?),  // castKind: "divine" | "arcane" → {condition, die, edge} for the condition whose `castFail` reaches that cast, each figure a whole number or null; null where none reaches it
+  castFailOf(set, castKind, values),  // values: the caster's `subjectOf(actor).values`; castKind: "divine" | "arcane" → {condition, die, edge} for the condition whose `castFail` reaches that cast, each figure a whole number or null; null where none reaches it
 }
 ```
 

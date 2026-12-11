@@ -15,8 +15,9 @@
  * per figure the block reads; a figure the page did not yield is a blank cell
  * and reads absent.
  *
- * Where this is stored and why is `docs/lib/DECISIONS.md`, "A condition's speed
- * figure is stored on its effect".
+ * Where the figures of `modifiers` are stored for a roll to read, and why, is
+ * `docs/lib/DECISIONS.md`, "Every figure of a condition's row is stored on its
+ * effect".
  */
 import { CONDITIONS_DOC, CONDITIONS_TABLE, CONDITION_SLOTS } from "./conditions.mjs";
 import { ESCAPE_TABLE, WEB_BONUS_SIZES } from "./escape.mjs";
