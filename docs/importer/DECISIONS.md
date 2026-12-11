@@ -4721,7 +4721,7 @@ The owner's "Should be blind read, not fingerprint" governs this slice, as it do
 
 **Cost.** A price grid's only guard is still its fit. A page-furniture line at a price grid's seam would become a section name with no warning (T-1300). At 20 pages' offset both price grids are found as the only fit in the book.
 
-## 2026-12-11 — The ratchet backlog runs its three cheap waves, and a touched row migrates in the change that touches it
+## 2026-12-11 — The ratchet backlog runs its three cheap waves, and a touched row migrates in the change that touches it — SUPERSEDED IN PART 2026-12-11
 
 The owner, shown the backlog's price, chose "Cheap waves + migrate as touched". Asked to waive M197's move for the dead gear code in `bindClass`, the owner answered: "The point of the ratchet is when encountered, that's when to do the work... why always starting with a waiver request?" Example: the gear-parser deletion lands with M197's migration, not under `unmoved`.
 
@@ -4732,3 +4732,13 @@ The owner, shown the backlog's price, chose "Cheap waves + migrate as touched". 
 **New evidence.** The price, about 97 sessions summed and planned as 120 for all 28 waves, only two of which touch caching. The owner's "review the ruling, if it was a work pause, that has lifted" (2026-12-10) was given without it, and the orchestrator had read that as scheduling every wave, in the plan rather than in an entry here.
 
 **Cost.** A row no change touches stays listed, and the caching rows (the saved-text store, M193) wait on a change that needs them.
+
+## 2026-12-11 — The ratchet is just-in-time migration, and nothing works around it
+
+The owner, correcting the entry above: "I said the ratchet is to do 'just-in-time' migration and to stop trying to work around it". Example: the dead gear code leaves `bindClass` with M197's whole migration, across every book the row serves, not with a shrink sized to pass the gate.
+
+**Ruled.** A change that reaches a listed symbol does that row's whole migration. Nothing works around it: no waiver asked for, no symbol left alone to dodge it, no wave waited for, no shape bent to the gate. This replaces the entry above's second bullet, which named only the waiver. Its first bullet (W1, L and W27 as the scheduled work) stands.
+
+**New evidence.** The owner's correction of how that bullet stated the ruling.
+
+**Cost.** A small change that reaches a large row carries that row's migration and grows to fit it.

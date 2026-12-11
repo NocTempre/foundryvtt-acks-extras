@@ -37,8 +37,10 @@ session reads a file under the paths above.
   same change.
 - **Book-specific code** stays in its silo (`check-silos.mjs`), and a read of a
   book outside a source adapter is on `ratchet.jsonl`; both only shrink.
-  A `touch` refusal means that row's migration is done in the change, never
-  that the owner is asked to waive it (importer DECISIONS 2026-12-11).
+  The ratchet is just-in-time migration: a change that reaches a listed
+  symbol does that row's whole migration, and nothing works around it (no
+  waiver asked, no symbol left alone to dodge it, no wave waited for, no
+  shape bent to the gate). Importer DECISIONS 2026-12-11.
 - **A feature's helper** is imported from the feature, never copied here; a
   broken import name fails `audit-imports.mjs`.
 
