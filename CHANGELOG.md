@@ -2,6 +2,25 @@
 
 Changes through v11.14.5: [CHANGELOG-through-v11.14.5.md](CHANGELOG-through-v11.14.5.md).
 
+## 2026.12.12
+
+### Added
+
+- Map files and online posts can be kept on the server: press Add to server on a map copy or on a post, and another world on the same server takes it with Scan the folder (Settings tab → Game Settings → ACKS II — Extras → Manage imports → Books tab, the Map files and Online sources bands). A map copy whose file this browser no longer has opens its file picker on Add to server. The Scan buttons also take back every map file staged by an earlier version and every post saved this way, so deleting the Your Books journals and scanning brings them back.
+
+### Changed
+
+- The fifteen hazards (the climb, jump, swim and squeeze obstacles and the rope, run-up, footing and water conditions a place can carry) are no longer a compendium of their own that stays in every world and cannot be removed. Import Everything (Settings tab → Game Settings → ACKS II — Extras → Manage imports) makes them in the Hazards folder of the world compendium ACKS Cookbook — Item (Compendium Packs tab), as it makes the rest of the library, and Remove ALL imports takes them away with it; a world that has imported nothing lists none. The Hazards step on the Import tab makes them alone, and Items tab → Create Item → Hazard makes one by hand. A compendium link to a hazard from an earlier version points at nothing, so drag the hazard onto the place again.
+- For macros: the synchronous readers of `acksExtras.markets` (`availabilityFor`, `salePlan`, `rangeOfTradeFor`, `merchandiseCatalog`, `merchandiseFor`, `manifestOf`, and `gate`'s `characteristicsFor`, `entryQuote`, `saleCandidates` and `enteringLoads`) answer null on a client that has not loaded the markets' rules tables yet, and start loading them, so the same call a moment later answers. Before, they answered as if the tables were never imported.
+
+### Fixed
+
+- When a kit cannot be built during an import, the Judge gets an error on screen naming it; only the browser console said so before. Text the importer reads but does not use is no longer a console warning.
+- A player's Online sources list (Settings tab → Game Settings → ACKS II — Extras → Manage imports → Books tab) no longer calls a post the Judge holds Not held. A seat that may not read the importer's records shows the post's title and links and no state; a world that holds nothing still reads Not held.
+- Deleting a scene, or the party's token, just after the token was placed no longer logs errors on the Judge's seat: the party token's light, size and sight are not written to a token that is on its way out.
+- The recipe editor (a monster's sheet, Ecology tab, Organisation…) keeps both values when a second field is changed while the first is still being saved. The second save read the recipe as it stood before the first and dropped it.
+- Deleting a book's journal, or the whole Your Books folder (Journal tab), no longer leaves the importer without books that only a fresh connection brings back. Scan the folder (Settings tab → Game Settings → ACKS II — Extras → Manage imports, Books tab) also puts back every book whose saved text is still on the server, whether or not its PDF is there; a book's own file control can be used again after a connection; and an import after a folder it files into was deleted makes that folder again instead of filing into one that is gone.
+
 ## 2026.12.11
 
 ### Upgrading

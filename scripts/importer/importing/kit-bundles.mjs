@@ -162,7 +162,7 @@ export async function mintKitBundles(specs, { rewrite = false } = {}) {
       const made = await claimImport(spec.id, () => createDoc(Item, { ...data, folder }));
       if (made) report.created.push(name);
     } catch (err) {
-      console.warn(`${MODULE_ID} | kit ${spec.id} not minted.`, err);
+      notifyFault("error", `${MODULE_ID} | kit ${spec.id} not minted: ${err?.message ?? err}`);
     }
   }
   // Both lists are the Judge's to act on, so each is a notice that keeps off the console; the words themselves go to the debug log.

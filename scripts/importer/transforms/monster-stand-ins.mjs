@@ -17,7 +17,7 @@
  * plural). `NOTES` holds, for each grid's notes paragraph, the word range each
  * sentence occupies and the `SENTENCES` key of the positions to read there. A
  * sentence that lies outside the paragraph, or any of whose ranges falls
- * outside it, leaves its statement out and is warned once. `DIE_LABELS` holds,
+ * outside it, leaves its statement out and is logged once. `DIE_LABELS` holds,
  * by the `printKey` of a label, the word of the label that prints the die its
  * type is rolled on.
  *
@@ -103,7 +103,7 @@ const DIE_LABELS = { "uqt7tf": 2, "uresle": 2 };
 /** The marks a printed phrase is read without at its end. */
 const TRAILING = ",;:. ";
 
-/** The notes sentences already warned about, so a paragraph read under every import is warned once. */
+/** The notes sentences already logged, so a paragraph read under every import is logged once. */
 const warned = new Set();
 
 /** The words of `words` at `[from, to)` joined by a space, lower case and cleared of trailing marks, "" where the range falls outside. */
@@ -119,7 +119,7 @@ function span(words, [from, to]) {
  * `subjects` the labels one sentence names (each a noun phrase) and `base` the
  * noun phrase they stand in for or belong to. A sentence `NOTES` does not hold
  * is not read, and one whose `base` or any subject range falls outside it is
- * warned once and left out.
+ * logged once and left out.
  *
  * @param {string} notes the paragraph as the page prints it, bullets included
  * @param {string} rawKey the grid's raw key, the key `NOTES` is held under
@@ -138,7 +138,7 @@ export function standInStatements(notes, rawKey) {
     if (!base || !subjects.every(Boolean)) {
       if (!warned.has(`${rawKey}:${i}`)) {
         warned.add(`${rawKey}:${i}`);
-        console.warn(`${MODULE_ID} | monster notes ${rawKey}, sentence ${i + 1}, does not read at the stand-in transform's positions: no stand-in from it.`);
+        console.debug(`${MODULE_ID} | monster notes ${rawKey}, sentence ${i + 1}, does not read at the stand-in transform's positions: no stand-in from it.`);
       }
       continue;
     }

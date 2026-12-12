@@ -45,7 +45,7 @@ import { saveSubgroupRoles, takeSubgroupRoles } from "./subgroups.mjs";
 import { serialLane } from "../lib/lanes.mjs";
 import { formationSets, refuseQuiet } from "./rules.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
-import { isSceneLeaving } from "./scene-leaving.mjs";
+import { isSceneLeaving, isTokenLeaving } from "./scene-leaving.mjs";
 
 /** World-setting key holding all formation records, keyed by formation id. */
 export const SETTING_FORMATIONS = "formations";
@@ -1248,11 +1248,13 @@ export function isLinkedPartyToken(formation, tokenDoc) {
 }
 
 /**
- * Whether a token is still on a scene this world holds. A document a hook
- * handed out outlives its deletion, and a write to it is refused by the server.
+ * Whether a token is still on a scene this world holds, with no delete of it or
+ * of the scene on its way. A document a hook handed out outlives its deletion, and a
+ * write to it is refused by the server.
  * @param {TokenDocument} tokenDoc
  */
-export const tokenStands = (tokenDoc) => !!game.scenes.get(tokenDoc?.parent?.id)?.tokens.has(tokenDoc.id);
+export const tokenStands = (tokenDoc) =>
+  !isTokenLeaving(tokenDoc?.id, tokenDoc?.parent?.id) && !!game.scenes.get(tokenDoc?.parent?.id)?.tokens.has(tokenDoc.id);
 
 /**
  * Adopt `tokenDoc` as the party token of formation `formationId`: flag it,

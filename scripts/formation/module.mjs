@@ -128,7 +128,8 @@ import * as encounterScaling from "./encounter-scaling.mjs";
 import { registerRequestSocket, requestBringIn, requestPartyAction } from "./player-requests.mjs";
 import { canJoin, gatherSummons, partyHolding, partyOnScene, refusalText, userOwnsMember } from "./membership.mjs";
 import { registerSkillFlagEditor } from "./skill-audit.mjs";
-import { RESIZE_OPTION, markSceneLeaving, stepFinished, syncEnvironments, syncPartyTokenSize } from "./scene-sync.mjs";
+import { markLeaving, unmarkLeaving } from "./scene-leaving.mjs";
+import { RESIZE_OPTION, stepFinished, syncEnvironments, syncPartyTokenSize } from "./scene-sync.mjs";
 import { recordTrail } from "./column-trail.mjs";
 import { installColumnView } from "./column-view.mjs";
 import { carriedLightPoints } from "./column-light.mjs";
@@ -1206,7 +1207,9 @@ Hooks.on("updateCombat", (combat, changes) => {
   onCombatRoundChange(combat).catch((err) => console.error(`${MODULE_ID} | combat round tick failed`, err));
 });
 
-Hooks.on("preDeleteScene", (scene) => markSceneLeaving(scene));
+Hooks.on("preDeleteScene", (scene) => markLeaving(scene));
+Hooks.on("preDeleteToken", (token) => markLeaving(token));
+Hooks.on("deleteToken", (token) => unmarkLeaving(token));
 
 /* The mapper's kit (mapper-kit.mjs): a turn or round change may land on a mapper
  * who is not surprised, which stashes the kit and lifts the condition. A

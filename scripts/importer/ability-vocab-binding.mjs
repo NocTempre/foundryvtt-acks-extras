@@ -107,7 +107,7 @@ export async function applyAbilityVocabImport() {
   const doc = getLayer(ABILITY_VOCAB_DOC_ID, PRIORITY.WORLD);
   if (!svc || !doc) return { assembled: [], dropped: [] };
   const { tables, dropped } = assembleSelectionVocab(doc.tables ?? {});
-  if (dropped.length) console.warn(`${MODULE_ID} | selection vocabulary: ${dropped.length} item(s) read from the book were not entries and were left out`, dropped);
+  if (dropped.length) console.debug(`${MODULE_ID} | selection vocabulary: ${dropped.length} item(s) read from the book were not entries and were left out`, dropped);
   const keys = Object.keys(tables);
   if (!keys.length) return { assembled: [], dropped };
   // The raw tables stay in their own document; only the vocabularies' pages are cited here.

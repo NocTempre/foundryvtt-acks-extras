@@ -14,7 +14,7 @@ import { uniform } from "../lib/dice-random.mjs";
 import { isPrimaryGM, unset } from "../lib/util.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { columnSpacingKnown } from "./column.mjs";
-import { isSceneLeaving, markSceneLeaving } from "./scene-leaving.mjs";
+import { isSceneLeaving, isTokenLeaving } from "./scene-leaving.mjs";
 
 /**
  * Keeps the world in step with formation state (runs on the primary GM client
@@ -117,8 +117,6 @@ async function syncMeasureFlag(scene, formationsOnScene) {
   await scene.setFlag(MODULE_ID, MEASURE_FLAG, { mode, factor });
 }
 
-export { markSceneLeaving };
-
 /**
  * Run `fn` against a scene only while the world still holds it and its delete
  * is not on its way, resolved at call time because the caller awaits between
@@ -130,6 +128,9 @@ function withLiveScene(sceneId, fn) {
   const scene = isSceneLeaving(sceneId) ? null : game.scenes.get(sceneId);
   return scene ? fn(scene) : null;
 }
+
+/** The party's token, or null while a delete of it or of its scene is on its way: what a token step writes to. */
+const livePartyToken = (formation) => (isTokenLeaving(formation.tokenId, formation.sceneId) ? null : getPartyToken(formation));
 
 async function releaseMeasureFlag(scene) {
   const held = [MEASURE_FLAG, MEASURE_OVERRIDE_FLAG].filter((key) => scene.getFlag(MODULE_ID, key) !== undefined);
@@ -186,7 +187,7 @@ async function syncPartyActorOwnership(formation) {
  * set by hand, which the `managedLight` flag tells apart.
  */
 async function syncPartyTokenLight(formation) {
-  const token = getPartyToken(formation);
+  const token = livePartyToken(formation);
   if (!token) return;
   await applyTokenLight(token, { bright: 0, dim: 0 });
 }
@@ -197,7 +198,7 @@ async function syncPartyTokenLight(formation) {
  * A blinded member lends nothing and takes nothing from the rest. Members who have left the token do not lend it their eyes.
  */
 async function syncPartyTokenVision(formation) {
-  const token = getPartyToken(formation);
+  const token = livePartyToken(formation);
   if (!token) return;
   // A party token sees, whatever the vision setting: the first sync to read one
   // neither it nor the vision pass has claimed switches its sight on and stamps
@@ -221,7 +222,8 @@ async function syncPartyTokenVision(formation) {
     if (profile.blinded) continue;
     if (profile.sightRange > best.sightRange) best = profile;
   }
-  await applyTokenVision(token, best);
+  // Asked again: the claim above may have been a write of its own.
+  if (livePartyToken(formation)) await applyTokenVision(token, best);
 }
 
 /** Is the member holding this actor currently out of the party token? */
@@ -241,7 +243,9 @@ async function syncDeployedMemberTokens(formation) {
   if (!scene) return;
   for (const member of formation.members) {
     if (!isMemberDeployed(member)) continue;
-    for (const token of deployedTokens(member, scene)) await syncTokenFromActor(token);
+    for (const token of deployedTokens(member, scene)) {
+      if (!isTokenLeaving(token.id, scene.id)) await syncTokenFromActor(token);
+    }
   }
 }
 
@@ -306,13 +310,13 @@ export function partySizeTarget(size, stamp, { shape, locked = false }) {
  * is sized here only.
  */
 export async function syncPartyTokenSize(formation) {
-  if (!getPartyToken(formation)) return;
+  if (!livePartyToken(formation)) return;
 
   // `animate: false` calls `stopAnimation`, so a size write issued mid-move
   // would cancel the move: wait out the step first.
   await stepFinished(getPartyToken(formation));
 
-  const token = getPartyToken(formation);
+  const token = livePartyToken(formation);
   if (!token) return;
   const stored = token._source ?? token;
   const stamp = token.getFlag(MODULE_ID, FLAG_PARTY_SIZE);
@@ -406,13 +410,13 @@ async function runEnvironmentSync() {
 
   // Unconditional: it only clears a light the module wrote.
   for (const formation of formations) {
-    await step("token light", () => syncPartyTokenLight(formation), () => !!getPartyToken(formation));
+    await step("token light", () => syncPartyTokenLight(formation), () => !!livePartyToken(formation));
   }
 
   for (const formation of formations) {
     await step("party ownership", () => syncPartyActorOwnership(formation), () => !!getPartyActor(formation));
-    await step("token size", () => syncPartyTokenSize(formation), () => !!getPartyToken(formation));
-    await step("party vision", () => syncPartyTokenVision(formation), () => !!getPartyToken(formation));
+    await step("token size", () => syncPartyTokenSize(formation), () => !!livePartyToken(formation));
+    await step("party vision", () => syncPartyTokenVision(formation), () => !!livePartyToken(formation));
     await step("member tokens", () => syncDeployedMemberTokens(formation), () => !!getPartyActor(formation));
   }
 
