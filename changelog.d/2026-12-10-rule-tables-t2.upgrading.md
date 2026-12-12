@@ -1,1 +1,0 @@
-- Encounter, rarity and people tables move into the world compendium ACKS Extras — Rules Tables (Compendium Packs tab): re-run Import Everything (Settings tab → Game Settings → ACKS II — Extras → Manage imports) to write them there. An override set in the Ruledata Browser on one of them is not carried; set it again in the table's sheet.

@@ -1,1 +1,0 @@
-- A document the importer creates now records the module version that wrote it, except the languages an import adds. A Judge finds it on the document, in its flags: `flags["acks-extras"].cookbook.run`. Documents imported before are not changed by this.

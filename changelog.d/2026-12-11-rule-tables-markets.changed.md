@@ -1,1 +1,0 @@
-- The market's availability, mercantile, demand and construction tables are RollTables in the Compendium Packs tab → ACKS Extras — Rules Tables, loaded when a month rolls, a good is bought or sold, a venture day resolves or a commission is placed. A Judge's override of one in the Ruledata Browser is not carried over; re-import the tables to move them.

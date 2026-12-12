@@ -1,1 +1,0 @@
-- An imported class power that lets a character choose among proficiencies (Settings tab → Game Settings → ACKS II — Extras → Manage imports → Import tab) now offers every proficiency its page lists, where one the page names was left out because the importer's proficiency table held no definition for it. A power already in the world takes the full list on its next update.

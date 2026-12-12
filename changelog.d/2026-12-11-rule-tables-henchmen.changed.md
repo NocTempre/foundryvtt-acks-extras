@@ -1,1 +1,0 @@
-- The wage, troop, follower, slave, settlement, morale and throw tables are RollTables in the Compendium Packs tab → ACKS Extras — Rules Tables, loaded when a payday, a hire, the follower roll, a posting or a throw reads them. A Judge's override of one in the Ruledata Browser is not carried over; re-import the tables to move them.

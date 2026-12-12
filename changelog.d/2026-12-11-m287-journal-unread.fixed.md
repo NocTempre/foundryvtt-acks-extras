@@ -1,1 +1,0 @@
-- An adventure book's import (Settings tab → Game Settings → ACKS II — Extras → Manage imports → Adventures tab) now says that a book could not be read when a journal page's text is read from a picture and that book's PDF is not on the seat, where its notice blamed a cookbook of another version.
