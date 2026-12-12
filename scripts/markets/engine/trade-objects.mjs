@@ -23,7 +23,7 @@ import { actorAt, docOf, numOrNull } from "../../lib/util.mjs";
 import { postToJudges } from "../../lib/roll-audience.mjs";
 import { handVerdict, notesToHtml, chooseVerdict, isAwaiting, dmLabel, storedDm } from "../rules/reports.mjs";
 import { demandFor, goodsFor, merchandiseCatalog, merchandiseFor } from "./merchandise.mjs";
-import { PRICE_TABLES, ensureMercantileTables, tradeTablesInHand } from "./tables.mjs";
+import { marketSets, refuseAnswer } from "../rules.mjs";
 
 const err = (error, data = {}) => ({ error, ...data });
 
@@ -294,10 +294,7 @@ async function postAwaitingCard(item, report, categories, goods, user) {
  * @param {string|null} [options.requestUserId]
  * @returns {Promise<{ok: true, chosen: number, left: number}|{error: string}>}
  */
-export async function chooseGoods(item, categories, { requestUserId = null } = {}) {
-  // The goods a pick is checked against, and the demand the card states, are the catalogue's.
-  await ensureMercantileTables(PRICE_TABLES);
-  if (!tradeTablesInHand()) return err("tablesUnloaded");
+export const chooseGoods = marketSets.catalogue.command(async function chooseGoods(item, categories, { requestUserId = null } = {}) {
   if (!housed(item)) return err("notFound");
   const user = requesterOf(requestUserId);
   const verdict = handVerdict({ isGM: !!user?.isGM, ownsStamp: ownsStamp(item, user) });
@@ -318,7 +315,7 @@ export async function chooseGoods(item, categories, { requestUserId = null } = {
   await item.update({ "system.beliefs": beliefs, "system.picks": left });
   if (requestUserId) await postAwaitingCard(item, report, choice.categories, goods, user);
   return { ok: true, chosen: choice.categories.length, left };
-}
+}, { refuse: refuseAnswer });
 
 /**
  * Fill every good still awaiting the Judge with the market's demand now. GM
@@ -327,10 +324,7 @@ export async function chooseGoods(item, categories, { requestUserId = null } = {
  * @param {Item} item
  * @returns {Promise<{ok: true, answered: number}|{error: string}>}
  */
-export async function answerFromMarket(item) {
-  // The true demand follows the good it shares demand with, which the catalogue names.
-  await ensureMercantileTables(PRICE_TABLES);
-  if (!tradeTablesInHand()) return err("tablesUnloaded");
+export const answerFromMarket = marketSets.catalogue.command(async function answerFromMarket(item) {
   if (!game.user?.isGM) return err("gmOnly");
   if (!housed(item)) return err("notFound");
   const report = plainReport(item);
@@ -346,7 +340,7 @@ export async function answerFromMarket(item) {
   });
   await item.update({ "system.beliefs": beliefs });
   return { ok: true, answered };
-}
+}, { refuse: refuseAnswer });
 
 /* ------------------------------ relays ------------------------------ */
 

@@ -20,7 +20,7 @@ import { isMissingRow, citeOf, optTable } from "../../lib/tables.mjs";
 import { loadIds, openPacks } from "../../lib/library.mjs";
 import { hasCapability } from "../../lib/capabilities.mjs";
 import { trueDemand } from "../rules/demand.mjs";
-import { PRICE_TABLES, ensureMercantileTables } from "./tables.mjs";
+import { marketSets, refuseSay } from "../rules.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
 
 /** The good whose tariff and season follow the printed procedure for staple food. */
@@ -230,7 +230,7 @@ export const goodsFor = (actor) => merchandiseCatalog().filter((row) => mayTrade
  * what it made and what it skipped in one notification.
  * @returns {Promise<{made: string[], skipped: string[]}>}
  */
-export async function buildMerchandiseFromTables() {
+export const buildMerchandiseFromTables = marketSets.catalogue.command(async function buildMerchandiseFromTables() {
   if (!game.user?.can("ITEM_CREATE")) {
     notifyGuidance("warn", game.i18n.localize(`${LANG}.merchandise.migrate.noCreate`));
     return { made: [], skipped: [] };
@@ -239,8 +239,6 @@ export async function buildMerchandiseFromTables() {
     notifyGuidance("warn", game.i18n.localize(`${LANG}.merchandise.migrate.noType`));
     return { made: [], skipped: [] };
   }
-  // It makes an Item for each row of the table, so the table loads first and a row that did not load makes none.
-  await ensureMercantileTables(PRICE_TABLES);
   const rows = tableRows();
   if (!rows.length) return { made: [], skipped: [] };
   await primeMerchandiseCatalog();
@@ -276,4 +274,9 @@ export async function buildMerchandiseFromTables() {
   invalidateMerchandiseCatalog();
   ui.notifications?.info(game.i18n.format(`${LANG}.merchandise.migrate.done`, { made: made.length, skipped: skipped.length }));
   return { made, skipped };
-}
+}, {
+  refuse() {
+    refuseSay();
+    return { made: [], skipped: [] };
+  },
+});

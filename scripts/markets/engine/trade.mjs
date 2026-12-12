@@ -38,7 +38,7 @@ import { getTable } from "../../henchmen/rules/tables.mjs";
 import { optTable } from "../../lib/tables.mjs";
 import { now } from "../../henchmen/time.mjs";
 import { ensureMarketClass } from "../../henchmen/rules/availability.mjs";
-import { ensureTradeTables, tradeTablesInHand } from "./tables.mjs";
+import { marketSets, refuseAnswer } from "../rules.mjs";
 import { monthStart as calendarMonthStart, secondsPerDay } from "../../lib/world-time.mjs";
 import * as adapter from "../../henchmen/acks-adapter.mjs";
 import { effectiveMarketClass } from "../../henchmen/engine/recruitment.mjs";
@@ -383,9 +383,9 @@ export async function buildCatalog(location, { gm = !!game.user?.isGM } = {}) {
  * magic stock and outside the monthly grid — it is a physical thing on the
  * shelf, not a roll of the market.
  */
-export function purchase(location, payload) {
+export const purchase = marketSets.trade.command(function purchase(location, payload) {
   return serializeMarketWrite(location, () => writePurchase(location, payload));
-}
+}, { refuse: refuseAnswer });
 
 /**
  * The unit price a listed item (`listedSource`'s entry, or a held one's) is
@@ -403,9 +403,6 @@ export function unitCostFor(entry, requestUserId = null) {
 
 /** `purchase` run inside the market's write chain. */
 async function writePurchase(location, payload) {
-  // A price and a demand step read the catalogue, and a Bargaining roll its swing: a table that did not load prices the purchase wrong.
-  await ensureTradeTables();
-  if (!tradeTablesInHand()) return err("tablesUnloaded");
   const {
     buyerUuid,
     itemName,
@@ -577,9 +574,9 @@ export async function deliverGoods(buyer, { entry, qty }) {
  * `gridFallback` is true when a magic item was banded on the equipment grid
  * because the magic transaction grid is not imported.
  */
-export async function resolveMonthlyAvailability(location, goods, { itemData, bandValueGp, magic = false, trader, direction, claimDedicated = false }) {
+export const resolveMonthlyAvailability = marketSets.trade.command(async function resolveMonthlyAvailability(location, goods, { itemData, bandValueGp, magic = false, trader, direction, claimDedicated = false }) {
   await placesReady(location);
-  await Promise.all([ensureMarketClass(location), ensureTradeTables()]);
+  await ensureMarketClass(location);
   const grid = bandGridFor(magic);
   if (!grid) return err("tablesMissing");
   const rules = marketRules(["marketTotalMultiplier"]);
@@ -679,7 +676,7 @@ export async function resolveMonthlyAvailability(location, goods, { itemData, ba
     pctStock: Number(totalsRow.pctStock ?? 0),
   });
   return { band, cell, marketCell, monthStart, key, party, partyMonth, totalsRow, ledgerRow, existRow, room, gridFallback: grid.fallback };
-}
+}, { refuse: refuseAnswer });
 
 const marketsFlag = marketsFlagOf;
 
@@ -780,14 +777,12 @@ function noteGridFallback() {
  * the seller, and a sale over the month's cap that the world's setting allows
  * reports `capWaived` as a purchase does.
  */
-export function sell(location, payload) {
+export const sell = marketSets.trade.command(function sell(location, payload) {
   return serializeMarketWrite(location, () => writeSale(location, payload));
-}
+}, { refuse: refuseAnswer });
 
 /** `sell` run inside the market's write chain. */
 async function writeSale(location, payload) {
-  await ensureTradeTables();
-  if (!tradeTablesInHand()) return err("tablesUnloaded");
   const {
     sellerUuid,
     itemId,

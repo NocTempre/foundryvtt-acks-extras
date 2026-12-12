@@ -45,7 +45,7 @@ import { inGoodsTurn } from "../../lib/goods-turn.mjs";
 import { dayOfWorldTime, nextMonthStart, secondsPerDay } from "../../lib/world-time.mjs";
 import { now } from "../../henchmen/time.mjs";
 import { ensureMarketClass } from "../../henchmen/rules/availability.mjs";
-import { ensureVentureTables, ventureTablesInHand } from "./tables.mjs";
+import { marketSets, refuseAnswer, refuseQuiet } from "../rules.mjs";
 import * as adapter from "../../henchmen/acks-adapter.mjs";
 import { partyOf, partyMembers } from "./parties.mjs";
 import { marketMonthStart, storedTime, awayFromMarket } from "./trade.mjs";
@@ -270,15 +270,14 @@ async function postSmuggling(location, actor, gate) {
  * vehicle already through the gate this month enters once. Every other day
  * is posted in the venture the trader acts in (`ventureKey`).
  */
-export function postVentureAction(location, payload) {
+export const postVentureAction = marketSets.venture.command(function postVentureAction(location, payload) {
   return serializeMarketWrite(location, () => writeVentureAction(location, payload));
-}
+}, { refuse: refuseAnswer });
 
 /** `postVentureAction` run inside the market's write chain. */
 async function writeVentureAction(location, payload) {
   await placesReady(location);
-  await Promise.all([ensureMarketClass(location), ensureVentureTables()]);
-  if (!ventureTablesInHand()) return err("tablesUnloaded");
+  await ensureMarketClass(location);
   const { kind, actorUuid, category = "", cargoSt = 0, vehicleUuids = [], requestUserId = null, resolutionId = "", roll = null, bribeGp = 0, networkMode = "auto", forSale = [], smuggled = [], sneak = false, mode = "party", stayAt = "berth", animals = {}, stabled = {} } = payload;
   const actor = await actorAt(actorUuid);
   if (!actor) return err("noBuyer");
@@ -626,19 +625,30 @@ export async function processVentureActions(location, log, t) {
   const goods = location.system.market?.goods;
   if (!goods) return null;
   const actions = clone(goods.actions);
-  let due = actions.filter((a) => a.status === "pending" && Number(a.resolveTime) <= t);
+  const due = actions.filter((a) => a.status === "pending" && Number(a.resolveTime) <= t);
   const monthStart = marketMonthStart(t);
   const ventures = clone(goods.ventures);
   const settled = isPrimaryGM() ? await settleEndedStays(location, ventures, log, t, monthStart) : 0;
-  // A day that is due resolves from the town's class, the venture limits, the price shifts, the negotiation and the
-  // catalogue, and loads them; a pass that settled stays only reads none. A day whose tables did not load stays
-  // pending for the next pass, where it would be spent and logged as unresolved from a blank.
+  // A day that is due resolves from the town's class and the trade set's tables, and enters the set; a pass with
+  // none due, or that only settled stays, reads none. A day whose tables did not load stays pending for the next
+  // pass, where it would be spent and logged as unresolved from a blank.
   if (due.length) {
-    await Promise.all([ensureMarketClass(location), ensureVentureTables()]);
-    if (!ventureTablesInHand()) due = [];
+    await ensureMarketClass(location);
+    const resolved = await resolveDueDays(location, log, t, { goods, actions, due, ventures, monthStart });
+    if (resolved) return resolved;
   }
-  if (!due.length && !settled) return null;
+  if (!settled) return null;
+  return { actions, ventures, merchPrices: clone(goods.merchPrices), solicitations: clone(goods.solicitations) };
+}
 
+/**
+ * The resolution of the venture days that are due, an entry of the trade set
+ * that answers the four lists to write, or null where its tables did not load
+ * and nothing was resolved. `state` is `processVentureActions`' reading of the
+ * market: its goods, the cloned `actions` and `ventures`, the `due` days and the
+ * month.
+ */
+const resolveDueDays = marketSets.trade.command(async function resolveDueDays(location, log, t, { goods, actions, due, ventures, monthStart }) {
   const merchPrices = clone(goods.merchPrices);
   const solicitations = clone(goods.solicitations);
 
@@ -895,7 +905,7 @@ export async function processVentureActions(location, log, t) {
   }
 
   return { actions, ventures, merchPrices, solicitations };
-}
+}, { refuse: refuseQuiet });
 
 /**
  * Trade merchandise against a solicitation: buy loads in, or sell loads out,
@@ -906,14 +916,13 @@ export async function processVentureActions(location, log, t) {
  * vehicle's hold refuses a purchase it has no room for, at the same line its
  * sheet's bar turns red.
  */
-export function tradeMerchandise(location, payload) {
+export const tradeMerchandise = marketSets.trade.command(function tradeMerchandise(location, payload) {
   return serializeMarketWrite(location, () => writeMerchandiseTrade(location, payload));
-}
+}, { refuse: refuseAnswer });
 
 /** `tradeMerchandise` run inside the market's write chain. */
 async function writeMerchandiseTrade(location, payload) {
-  await Promise.all([ensureMarketClass(location), ensureVentureTables()]);
-  if (!ventureTablesInHand()) return err("tablesUnloaded");
+  await ensureMarketClass(location);
   const { actorUuid, category, stones: rawStones, direction, negotiate = false, holdUuid = "", requestUserId = null, resolutionId = "" } = payload;
   const stones = Math.max(1, Math.floor(Number(rawStones) || 1));
   const actor = await actorAt(actorUuid);

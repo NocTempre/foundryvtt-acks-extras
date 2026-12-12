@@ -24,7 +24,7 @@ import { ITEM_TYPE } from "../../lib/vocab.mjs";
 import { postCard } from "./receipt.mjs";
 import { placesReady } from "../../lib/place.mjs";
 import { ensureMarketClass } from "../../henchmen/rules/availability.mjs";
-import { constructionTablesInHand, ensureConstructionTables, ensureTradeTables, tradeTablesInHand } from "./tables.mjs";
+import { marketSets, refuseAnswer } from "../rules.mjs";
 import { getTable } from "../../henchmen/rules/tables.mjs";
 import { findRow, optTable } from "../../lib/tables.mjs";
 import { now, onTimeAdvanced } from "../../henchmen/time.mjs";
@@ -65,15 +65,14 @@ const d100 = async () => (await new Roll("1d100").evaluate()).total;
  * for its user, who must own the buyer. An order over the month's cap that the
  * world's setting allows reports `capWaived` (the room that was left).
  */
-export function placeImportOrder(location, payload) {
+export const placeImportOrder = marketSets.trade.command(function placeImportOrder(location, payload) {
   return serializeMarketWrite(location, () => writeImportOrder(location, payload));
-}
+}, { refuse: refuseAnswer });
 
 /** `placeImportOrder` run inside the market's write chain. */
 async function writeImportOrder(location, payload) {
   await placesReady(location);
-  await Promise.all([ensureMarketClass(location), ensureTradeTables()]);
-  if (!tradeTablesInHand()) return err("tablesUnloaded");
+  await ensureMarketClass(location);
   const { buyerUuid, itemName, sourceUuid = "", qty: rawQty, hub: rawHub, requestUserId = null, resolutionId = "" } = payload;
   const { merchantRanks } = merchantFigures(payload, judgeDeclares(requestUserId));
   const hub = Object.hasOwn(HUBS, rawHub) ? rawHub : "local";
@@ -320,14 +319,12 @@ async function sweepMarketNow(location) {
  * market's write chain; a relayed request acts for its user, who must own the
  * buyer.
  */
-export function placeCommission(location, payload) {
+export const placeCommission = marketSets.commission.command(function placeCommission(location, payload) {
   return serializeMarketWrite(location, () => writeCommission(location, payload));
-}
+}, { refuse: refuseAnswer });
 
 /** `placeCommission` run inside the market's write chain. */
 async function writeCommission(location, payload) {
-  await ensureConstructionTables();
-  if (!constructionTablesInHand()) return err("tablesUnloaded");
   const { buyerUuid, itemName, sourceUuid = "", qty: rawQty, worker, requestUserId = null, resolutionId = "" } = payload;
   const qty = Math.max(1, Math.floor(Number(rawQty) || 1));
   const buyer = await actorAt(buyerUuid);

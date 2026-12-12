@@ -189,7 +189,8 @@ await section("a commission and a search issued together", async () => {
   assert.strictEqual(searched.ok, true, "the search is accepted");
   assert.deepStrictEqual(loc.system.market.goods.commissions.map((o) => o.id), ["C0000002"], "the commission stands");
   assert.deepStrictEqual(loc.system.market.goods.searches.map((o) => o.id), ["F0000002"], "the search stands");
-  assert.deepStrictEqual(refs(loc), ["C0000002", "F0000002"], "both ledger rows stand");
+  // The commission loads its set before it takes the lane, so the search, which loads nothing, may take it first.
+  assert.deepStrictEqual([...refs(loc)].sort(), ["C0000002", "F0000002"], "both ledger rows stand");
 });
 
 // ---- a purchase and a sale read the log the write before them saved: a resolution already in it is refused ----
