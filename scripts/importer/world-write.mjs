@@ -1,7 +1,8 @@
 /* global foundry, game */
 /**
  * The world writes that more than one importer module makes: Foundry's file
- * picker, a data directory made before an upload, the Your Books folder the
+ * picker, a data directory made before an upload, what such a directory holds,
+ * the Your Books folder the
  * shelf's journals are filed under, and the one write of a pointer onto a
  * journal that two GM seats may make at once. Everything else Foundry-shaped
  * stays with the module that owns it, which injects it into its store.
@@ -17,6 +18,18 @@ export const filePicker = () => foundry.applications?.apps?.FilePicker?.implemen
 /** Create a data directory; core refuses one that exists, which is the usual case, so a refusal is logged and not thrown. */
 export const makeDirectory = (FP, dir) =>
   FP.createDirectory("data", dir).catch((err) => console.debug(`${MODULE_ID} | directory "${dir}" not created (it usually already exists)`, err));
+
+/** The last segment of a served path, decoded: the file's own name. */
+export const fileName = (path) => decodeURIComponent(String(path).split("/").pop());
+
+/** The paths of the files in a data directory, or null when it does not exist. */
+export async function serverFiles(dir) {
+  try {
+    return [...((await filePicker().browse("data", dir))?.files ?? [])];
+  } catch {
+    return null;
+  }
+}
 
 /**
  * The sidebar folder every shelf journal is filed under: found by its own

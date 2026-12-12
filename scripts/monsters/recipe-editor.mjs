@@ -85,6 +85,8 @@ export class RecipeEditor extends WatchMixin(HandlebarsApplicationMixin(Applicat
   #draft = null;
   #changing = false;
   #linkQuery = "";
+  /** The tail of the writes asked for, so each reads the recipe the one before it stored. */
+  #writes = Promise.resolve();
   /** Set where the next render scrolls the reading pane to the part in edit's sentence. */
   #scrollPane = false;
 
@@ -192,7 +194,19 @@ export class RecipeEditor extends WatchMixin(HandlebarsApplicationMixin(Applicat
    * @param {(recipe: object[], readCopy: object[]) => object[]|null} mutate
    * @returns {Promise<boolean>} whether a write landed
    */
-  async #write(mutate) {
+  #write(mutate) {
+    return this.#inTurn(() => this.#writeNow(mutate));
+  }
+
+  /** Run `job` once every write asked for before it has landed, and answer what it answers; a job that fails holds up none after it. */
+  #inTurn(job) {
+    const turn = this.#writes.then(job);
+    this.#writes = turn.then(() => {}, () => {});
+    return turn;
+  }
+
+  /** `#write`'s body, for a job that already has its turn. */
+  async #writeNow(mutate) {
     if (!this.#canWrite()) {
       notifyGuidance("warn", say("notice.noWrite", { name: this.#name }));
       return false;
@@ -235,10 +249,18 @@ export class RecipeEditor extends WatchMixin(HandlebarsApplicationMixin(Applicat
     if (field === "place") { this.#place = control.value; return this.render(); }
     if (field === "linkQuery") { this.#linkQuery = control.value; return this.render(); }
     if (!this.#editKey || !this.#canWrite()) return;
-    const part = recipeAt(this.#doc, this.#target).find((p) => p?.key === this.#editKey);
-    if (!part) return notifyGuidance("warn", say("notice.noPart"));
+    // Read off the control now: the render of a write before this one replaces it.
     const value = control.type === "checkbox" ? control.checked : control.value;
-    const made = changesFor(field, value, part, control.dataset.word ?? "");
+    const word = control.dataset.word ?? "";
+    const key = this.#editKey;
+    return this.#inTurn(() => this.#setField(key, field, value, word));
+  }
+
+  /** Write one field of part `key`, laid over the part as the writes before it left it. */
+  async #setField(key, field, value, word) {
+    const part = recipeAt(this.#doc, this.#target).find((p) => p?.key === key);
+    if (!part) return notifyGuidance("warn", say("notice.noPart"));
+    const made = changesFor(field, value, part, word);
     const mine = made.ok ? problemsOf(part, made.changes).filter((p) => p.field === field) : [{ field: "count", key: RECIPE_TEXT.problemCount }];
     if (mine.length) {
       const base = this.#draftWithout(field) ?? { key: part.key, values: {}, problems: [] };
@@ -248,7 +270,7 @@ export class RecipeEditor extends WatchMixin(HandlebarsApplicationMixin(Applicat
     this.#draft = this.#draftWithout(field);
     // A part whose encounter changes moves to that tab, and the window follows it.
     if (field === "state" && RECIPE_STATES.includes(value)) this.#state = value;
-    if (!(await this.#write((recipe, copy) => savePart(recipe, copy, part.key, made.changes)))) this.render();
+    if (!(await this.#writeNow((recipe, copy) => savePart(recipe, copy, part.key, made.changes)))) this.render();
   }
 
   /* -------------------------------------------- */

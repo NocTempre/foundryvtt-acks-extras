@@ -505,7 +505,8 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
   }
 
   static async #onTool(_event, target) {
-    const api = host.api;
+    const api = host?.api;
+    if (!api) return notifyGuidance("warn", notice("manager.notReady"));
     const tool = target.dataset.action;
     const label = target.textContent.trim();
     // The audit parses the seat's own open books and writes nothing; every other tool writes the world.

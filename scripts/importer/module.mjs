@@ -46,7 +46,7 @@ import { BookHandle } from "./book-handle.mjs";
 import { releaseDoc } from "./release-doc.mjs";
 import { ParsedBooks } from "./parsed-book.mjs";
 import { createTextSaver } from "./book-save.mjs";
-import { SHELF_FLAG, filePicker, makeDirectory, putRecord, shelfFolder } from "./world-write.mjs";
+import { SHELF_FLAG, fileName, filePicker, makeDirectory, putRecord, serverFiles, shelfFolder } from "./world-write.mjs";
 import { stableDocId } from "./adventure-binding.mjs";
 import { pressRead, refusalKind, rowActions, tally, textState } from "./book-text.mjs";
 import { foldSummaryHtml, shelfRowHtml, shelfRowView } from "./book-rows.mjs";
@@ -233,16 +233,6 @@ async function dirGet() {
  * See docs/importer/DECISIONS.md, "A book the server holds is a journal (2026-09-03)".
  */
 const SHELF_DIR = "acks-extras-books";
-
-/** Every PDF in the shelf directory. Resolves null when the directory does not exist. */
-async function shelfListing(FP) {
-  try {
-    const listing = await FP.browse("data", SHELF_DIR);
-    return [...(listing?.files ?? [])];
-  } catch {
-    return null;
-  }
-}
 
 /**
  * The journal that holds one book, or null. A book can have more than one
@@ -488,12 +478,11 @@ async function shelvePath(bookId, path, { name = null, size = 0 } = {}) {
  * See docs/importer/DECISIONS.md, "A book the server holds asks nobody for anything (2026-08-21)".
  */
 async function scanShelf() {
-  const FP = filePicker();
-  const listed = await shelfListing(FP);
+  const listed = await serverFiles(SHELF_DIR);
   if (!listed) return { matched: new Map(), unmatched: [], held: [], missing: true };
   const files = listed
     .filter((path) => /\.pdf$/i.test(path))
-    .map((path) => ({ name: decodeURIComponent(path.split("/").pop()), size: 0, path }));
+    .map((path) => ({ name: fileName(path), size: 0, path }));
   const already = shelf();
   const candidates = Object.keys(BOOKS).filter((id) => !already[id]);
   const byId = new Map();
@@ -512,15 +501,31 @@ async function scanShelf() {
   return { matched, unmatched, held, missing: false };
 }
 
+/**
+ * Take back every book this world has no record of and the server still holds a
+ * saved text of (`ParsedBooks.takeBack`): what a scan does for a book whose
+ * journal was deleted, or that another world on this server read, when no PDF
+ * of it is there. A book the world already reads, from its PDF page or its
+ * text, is passed over.
+ * @returns {Promise<string[]>} the ids of the books taken back
+ */
+async function takeBackTexts() {
+  const paths = await serverFiles(PARSED_DIR);
+  const back = [];
+  if (!paths) return back;
+  const staged = shelf();
+  for (const bookId of Object.keys(BOOKS)) {
+    if (!staged[bookId] && (await parsedBooks.takeBack(bookId, paths))) back.push(bookId);
+  }
+  return back;
+}
+
 /** The path a name already occupies in the shelf directory, or null. */
 async function shelfFile(name) {
-  const FP = filePicker();
-  const listed = await shelfListing(FP);
+  const listed = await serverFiles(SHELF_DIR);
   if (!listed) return null; // no directory yet: nothing is taken
   const wanted = name.toLowerCase();
-  return (
-    listed.find((path) => decodeURIComponent(path.split("/").pop()).toLowerCase() === wanted) ?? null
-  );
+  return listed.find((path) => fileName(path).toLowerCase() === wanted) ?? null;
 }
 
 /**
@@ -2258,6 +2263,8 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
           for (const [bookId, file] of matched) {
             if (await shelvePath(bookId, file.path, { name: file.name })) added++;
           }
+          // After the PDFs: a book just staged is read from its page, never from a text of some earlier file.
+          added += (await takeBackTexts()).length;
           const report = added
             ? L("shelfScanDone", { count: added })
             : unmatched.length
@@ -2438,8 +2445,11 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
             settle(bookId, true, L("reconnectOpened"));
           } catch (err) {
             console.error(`${MODULE_ID} | connect ${bookId}`, err);
-            input.disabled = false;
             settle(bookId, false, err.wrongBook ? err.message : L("reconnectFailed"));
+          } finally {
+            // Emptied, so picking the same file again is a change: that is how a book whose journal was deleted saves its text again.
+            input.disabled = false;
+            input.value = "";
           }
         });
       }

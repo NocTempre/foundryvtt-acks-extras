@@ -1248,16 +1248,32 @@ export function isLinkedPartyToken(formation, tokenDoc) {
 }
 
 /**
+ * Whether a token is still on a scene this world holds. A document a hook
+ * handed out outlives its deletion, and a write to it is refused by the server.
+ * @param {TokenDocument} tokenDoc
+ */
+export const tokenStands = (tokenDoc) => !!game.scenes.get(tokenDoc?.parent?.id)?.tokens.has(tokenDoc.id);
+
+/**
  * Adopt `tokenDoc` as the party token of formation `formationId`: flag it,
  * link it and measure the clock from it, then mirror the party's speed onto
  * the actor. A PATCH, because a whole write keeps the ledger's linkage over a
  * copy's. Declines, leaving the flag set and the linkage alone, when the
- * record already links another token that stands on its scene.
- * @returns {Promise<object|null>} the stored record, or null when it is gone
+ * record already links another token that stands on its scene. A token deleted
+ * with its scene while this runs is adopted by nothing and is no fault: the
+ * refused write is thrown only where the token still stands.
+ * @returns {Promise<object|null>} the stored record, or null when it or the token is gone
  */
 export async function adoptPartyToken(formationId, tokenDoc) {
-  await tokenDoc.setFlag(MODULE_ID, FLAG_FORMATION_ID, formationId);
+  if (!tokenStands(tokenDoc)) return null;
+  try {
+    await tokenDoc.setFlag(MODULE_ID, FLAG_FORMATION_ID, formationId);
+  } catch (err) {
+    if (tokenStands(tokenDoc)) throw err;
+    return null;
+  }
   const stored = await patchFormation(formationId, (record) => {
+    if (!tokenStands(tokenDoc)) return false;
     const linked = getPartyToken(record);
     if (linked && linked.id !== tokenDoc.id) return false;
     record.sceneId = tokenDoc.parent.id;

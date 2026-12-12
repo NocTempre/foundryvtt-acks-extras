@@ -90,9 +90,9 @@ export async function ensureRulesPack() {
  * @param {string[]} names the path, root first
  * @param {object} [options]
  * @param {Map<string, Promise<object>>|null} [options.claims] a caller-owned map holding each level's
- *   find-or-create promise under `type|pack|parent|name`, so concurrent callers share one create. A caller
- *   that clears entries by their `type|` prefix forgets folders a deleted pack took with it. With none,
- *   every call walks the folders as they stand.
+ *   find-or-create promise under `type|pack|parent|name`, so concurrent callers share one create. A claim
+ *   answers only while its folder stands: one deleted since, or one whose create was refused, is made
+ *   again. With none, every call walks the folders as they stand.
  * @param {boolean} [options.stampSidebar] make a sidebar folder with the data a pack's folder gets
  *   (`sorting: "a"` and the cookbook stamp)
  * @param {number} [options.maxDepth] the deepest path made, two by default; a caller whose tree is
@@ -114,19 +114,29 @@ export async function ensureFolderIn(pack, type, names, { claims = null, stampSi
     const data = { name, type, folder: parentId, sorting: "a", flags: { [MODULE_ID]: { cookbook: folderStamp(type, name) } } };
     return Folder.create(data, pack ? { pack: pack.collection } : {});
   };
+  const folders = () => pack?.folders ?? game.folders;
+  // The promise is claimed, so a concurrent caller awaits the first one's folder.
+  const claim = (key, name, parentId) => {
+    const pending = (async () =>
+      folders().find((f) => f.type === type && f.name === name && (f.folder?.id ?? null) === parentId) ??
+      (await make(name, parentId)))();
+    claims?.set(key, pending);
+    // A refused create is not remembered, so the next caller asks again; this caller still gets the refusal.
+    pending.catch(() => claims?.get(key) === pending && claims.delete(key));
+    return pending;
+  };
   let parent = null;
   for (const name of path) {
     const parentId = parent?.id ?? null;
     const key = `${type}|${pack?.collection ?? "world"}|${parentId ?? "root"}|${name}`;
-    // The promise is claimed, so a concurrent caller awaits the first one's folder.
-    let pending = claims?.get(key);
-    if (!pending) {
-      pending = (async () =>
-        (pack?.folders ?? game.folders).find((f) => f.type === type && f.name === name && (f.folder?.id ?? null) === parentId) ??
-        (await make(name, parentId)))();
-      claims?.set(key, pending);
+    const held = claims?.get(key);
+    let folder = held ? await held : null;
+    if (!folder || !folders().find((f) => f.id === folder.id)) {
+      // A concurrent caller that met the same deleted folder may have claimed its successor already.
+      const now = claims?.get(key);
+      folder = await (now && now !== held ? now : claim(key, name, parentId));
     }
-    parent = await pending;
+    parent = folder;
   }
   return parent;
 }

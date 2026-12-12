@@ -35,7 +35,9 @@
  * same bytes under different names where their canvases render alike; a trace
  * is read off a rendered page, so the walls are as alike as the renders.
  * Foundry overwrites no non-media file and deletes none, so every attempt is
- * named uniquely and a stale file stays.
+ * named uniquely and a stale file stays. A record's journal can be deleted with
+ * its files left standing, and a scan of the shelf takes such a book back from
+ * them (`takeBack`).
  *
  * What makes a file the book's current text is a pointer on the book's journal
  * (`{stamp, file, src, bytes, numPages, title}`), current while it is complete,
@@ -425,6 +427,82 @@ export class ParsedBooks {
     const pointer = { ...stored, src };
     await this.#writePointer(bookId, pointer);
     return pointer;
+  }
+
+  /**
+   * Take back a text saved on the server for a book whose record is gone: a
+   * record's journal can be deleted and no file is. The newest of the book's
+   * texts of this build's stamp that reads as its own becomes the pointer of a
+   * text-only record, with the newest picture reads saved beside that text. A
+   * file that does not read is passed over.
+   *
+   * @param {string} bookId
+   * @param {string[]} paths the served paths of the directory the saved files are in
+   * @returns {Promise<object|null>} the pointer written; null where this seat makes no text, the book has a current
+   *   text or a PDF page, or none of the files is its
+   */
+  async takeBack(bookId, paths) {
+    if (!this.canParse(bookId) || this.#srcOf(bookId) || this.pointer(bookId)) return null;
+    const saved = this.#savedFiles(bookId, paths);
+    const texts = await this.#newestFirst(saved.texts);
+    const pictures = texts.length ? await this.#newestFirst(saved.pictures) : [];
+    const header = { book: bookId, stamp: this.#stamp };
+    for (const file of texts) {
+      const json = await this.#savedJson(file, (read) => new SavedBook(read, header));
+      const pointer = json && { stamp: this.#stamp, file, src: null, bytes: json.bytes, numPages: json.numPages, title: json.title };
+      if (!this.#wellFormed(pointer)) continue;
+      for (const path of pictures) {
+        const reads = await this.#savedJson(path, (read) => new SavedPictures(read, { ...pointer, book: bookId }));
+        if (!reads) continue;
+        pointer.pictures = { file: path, text: file, keys: Object.entries(reads.pages).map(([page, { inputs }]) => pictureKey(page, inputs)) };
+        break;
+      }
+      // The reads took time: a record a peer made meanwhile stands.
+      if (this.#srcOf(bookId) || this.pointer(bookId)) return null;
+      await this.#writePointer(bookId, pointer);
+      return pointer;
+    }
+    return null;
+  }
+
+  /**
+   * The book's saved files of this build among `paths`, told by the names they
+   * are uploaded under: a text is `<book>-<stamp>-<attempt>.json`, its picture
+   * reads `<book>-<stamp>-pictures-<attempt>.json`.
+   */
+  #savedFiles(bookId, paths) {
+    const found = { texts: [], pictures: [] };
+    const lead = `${bookId}-${this.#stamp}-`;
+    for (const path of paths) {
+      const name = decodeURIComponent(path.slice(path.lastIndexOf("/") + 1));
+      if (!name.startsWith(lead) || !name.endsWith(".json")) continue;
+      found[name.startsWith(`${lead}pictures-`) ? "pictures" : "texts"].push(path);
+    }
+    return found;
+  }
+
+  /** Paths by when the server says their files were written, newest first; a single one is not asked about. */
+  async #newestFirst(paths) {
+    if (paths.length < 2) return paths;
+    const dated = await Promise.all(paths.map(async (path) => {
+      const head = await this.#fetch(path, { method: "HEAD" }).catch(() => null);
+      return { path, at: Date.parse(head?.headers?.get("last-modified") ?? "") || 0 };
+    }));
+    return dated.sort((a, b) => b.at - a.at).map(({ path }) => path);
+  }
+
+  /** A saved file's JSON once `check` has accepted it, or null for one that does not answer or is not what its name says. */
+  async #savedJson(path, check) {
+    try {
+      const resp = await this.#fetch(path);
+      if (!resp?.ok) throw new Error(`could not read it (${resp?.status})`);
+      const json = await resp.json();
+      check(json);
+      return json;
+    } catch (err) {
+      console.debug(`acks-extras | ${path} was passed over`, err);
+      return null;
+    }
   }
 
   /**

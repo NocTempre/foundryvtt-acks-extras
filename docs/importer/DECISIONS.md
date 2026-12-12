@@ -5151,3 +5151,16 @@ The owner: "I said the ratchet is to do 'just-in-time' migration and to stop try
 - 46 equipment rows, the land table's row and the merchandise rows carry spans that the extraction must keep in step.
 - A printing other than the compiled one reads the figure blank, where the patterns guessed.
 - The binding tests build through invented records and cells and carry no printed figure.
+
+## 2026-12-12 — A scan of the shelf takes back the books whose saved text is still on the server (T-1358)
+
+The owner: "Bug: Deleting the book journal breaks the import tool." Example: deleting the Your Books folder with its 33 journals took every book's record with it; Scan the folder brought back the 11 whose PDF stood on the server, and the books held as saved text alone, the core rules among them, read as not connected although their text files still stood.
+
+**Ruled.**
+- **The scan reads both directories.** After the PDFs, `takeBackTexts` offers every book the world has no record of to `ParsedBooks.takeBack`, which takes the newest text of this build's stamp that reads as that book's and the newest picture reads saved beside it, and writes the record a connection would have written. A text of another stamp is passed over.
+- **A book staged by the same scan is read from its PDF page**, never from an earlier file's text.
+- **Remove and the Journal sidebar's delete stay what they were**: a record goes, no file does, and the shelf's own words now say the scan undoes it.
+
+**Rejected.** Taking a book back by itself when its journal is deleted: a deletion the Judge meant would never hold. Refusing the deletion, which is Foundry's to allow.
+
+**Cost.** A text another world on the same server saved is taken by a scan too, as its PDFs always were.

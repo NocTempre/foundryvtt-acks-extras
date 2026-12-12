@@ -86,6 +86,7 @@ import {
   addMember,
   adoptPartyActor,
   adoptPartyToken,
+  tokenStands,
   createFormation,
   dissolveFormation,
   formationForToken,
@@ -1507,7 +1508,9 @@ Hooks.on("createToken", (tokenDoc) => {
   // and is never the party token.
   if (tokenDoc.getFlag(MODULE_ID, SHADOW_FLAG)) return;
   // Arriving counts as entering the zones the token stands in, as it does for a lair.
+  // A token deleted with its scene meanwhile has arrived nowhere.
   const arrived = (formationId) => {
+    if (!tokenStands(tokenDoc)) return;
     requestCountryRefresh(tokenDoc.parent?.id);
     enterLair(tokenDoc.parent);
     enterWhereStanding(formationId, tokenDoc).catch((err) => console.error(`${MODULE_ID} | the zone entry step failed`, err));
@@ -1525,7 +1528,7 @@ Hooks.on("createToken", (tokenDoc) => {
     return;
   }
   adoptPartyToken(formation.id, tokenDoc)
-    .then(() => adoptSceneSystem(formation.id, tokenDoc.parent))
+    .then(() => tokenStands(tokenDoc) && adoptSceneSystem(formation.id, tokenDoc.parent))
     .then(() => arrived(formation.id))
     .catch((err) => console.error(`${MODULE_ID} | party token adoption failed`, err));
 });
