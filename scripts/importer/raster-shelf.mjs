@@ -22,10 +22,17 @@
  * original file name is never read into it. A record of an earlier shape has no
  * `hold` and reads as not held.
  *
- * The File a Judge picked is kept for this session only. `raster` reads the
+ * The File a Judge picked is kept for this session only, under its hold's
+ * token, so a seat never reads one hold's File as another's. `raster` reads the
  * pixels from it, else from the staged file, and refuses (`RasterError`, kind
- * `nofile`) when neither is there. Decoded pixels are memoized per file and
+ * `nofile`) when neither is there. Decoded pixels are memoized per hold and
  * released `IDLE_MS` after their last use.
+ *
+ * A staged file is `<source>-<file>-<hold>.<ext>` in `SERVER_DIR`, and `staged`
+ * finds the ones the folder lists, any world of the server taking them back
+ * with `take`: the name is a convention the Judge answers for, since nothing in
+ * a picture confirms which copy it is. A file with no token in its name (copied
+ * in by hand) is taken as a new hold.
  *
  * Everything Foundry-shaped is injected into `RasterShelf`, and
  * `worldRasterShelf` is the one place the globals are used.
@@ -38,7 +45,7 @@ import { IDLE_MS } from "./book-handle.mjs";
 import { stableDocId } from "./adventure-binding.mjs";
 import { replaced } from "../lib/util.mjs";
 import { pictureBlob } from "./extract.mjs";
-import { filePicker, makeDirectory, putRecord, shelfFolder } from "./world-write.mjs";
+import { SERVER_DIR, fileHead, fileName, filePicker, makeDirectory, putRecord, serverFiles, shelfFolder } from "./world-write.mjs";
 
 /** The journal flag the record is kept in. */
 const RASTER_FLAG = "raster";
@@ -46,14 +53,35 @@ const RASTER_FLAG = "raster";
 /** The data directory the pictures go to (every seat's canvas reads it). */
 const ART_DIR = "acks-extras-art";
 
-/** The data directory a staged file goes to, beside the staged books. */
-const STAGE_DIR = "acks-extras-books";
-
 /** A file smaller than this is a corrupt or aborted upload, not a picture. */
 const MIN_PICTURE_BYTES = 1024;
 
 /** The most pixels a held picture may have: about 13 bytes a pixel stay in memory while it is read (a 40 megapixel sheet is half a gigabyte). */
 export const MAX_PIXELS = 40_000_000;
+
+/** The extensions a staged file of a copy may carry: the formats' own (`FORMATS`) and the TIFF's short form. */
+const STAGED_EXTS = new Set(["tiff", "tif", "png", "webp", "jpg", "jpeg", "avif"]);
+
+/**
+ * The hold a file name in `SERVER_DIR` stages as, when it is a staged file of
+ * this copy: the token after `<source>-<file>-`, `""` for a name with none (a
+ * file copied in by hand), and null for a name that is not this copy's.
+ * @param {string} name a file name, no directory
+ * @param {string} source the registered source
+ * @param {string} file one of its files
+ * @returns {string|null}
+ */
+export function stagedHold(name, source, file) {
+  const lead = `${source}-${file}`;
+  if (!name.startsWith(lead)) return null;
+  const rest = name.slice(lead.length);
+  const dot = rest.lastIndexOf(".");
+  if (dot < 0 || !STAGED_EXTS.has(rest.slice(dot + 1).toLowerCase())) return null;
+  const middle = rest.slice(0, dot);
+  if (middle === "") return "";
+  const token = middle.startsWith("-") ? middle.slice(1) : "";
+  return /^[A-Za-z0-9]+$/.test(token) ? token : null;
+}
 
 /** The name, without its extension, one hold's picture of a source's file is made under. */
 const pictureStem = (source, file, hold) => `${source}-${file}-${hold}`;
@@ -211,11 +239,13 @@ export class RasterShelf {
    * @param {(source: string) => Promise<void>} o.dropRecord delete the record
    * @param {(name: string, file: File, type: string) => Promise<string>} o.uploadRaw put a file in the staging directory; resolves its path
    * @param {(name: string) => Promise<string|null>} o.findStaged the path of a staged file of this name, or null
+   * @param {() => Promise<string[]|null>} o.listStaged the paths the staging directory lists, null where it does not exist
+   * @param {(path: string) => Promise<number>} o.modified the time a listed file was last changed, 0 where the server sends none
    * @param {(bytes: Uint8Array, format: string) => Promise<{width: number, height: number, rgba: Uint8ClampedArray|null}|null>} o.decode the browser's decode of a picture (`readPicture`)
    * @param {() => string} o.mint a fresh token for a hold
    * @param {(path: string) => Promise<ArrayBuffer>} o.fetchBytes the bytes of a staged file
    * @param {(stem: string) => Promise<string|null>} o.findPicture the path of a usable picture with this stem (webp, then png), or null
-   * @param {(path: string) => Promise<boolean>} o.reachable whether a recorded file is still a usable file
+   * @param {(path: string) => Promise<boolean>} o.reachable whether a listed file is a usable file
    * @param {(name: string, blob: Blob) => Promise<string>} o.putPicture upload a picture; resolves its path
    * @param {(img: {width: number, height: number, kind: number, data: Uint8Array}) => Promise<{blob: Blob, ext: string}|null>} o.encode make the picture from RGBA pixels
    * @param {number} [o.idleMs] how long decoded pixels are kept after their last use
@@ -261,9 +291,15 @@ export class RasterShelf {
     return this.#entry(source, file);
   }
 
-  /** Whether this session holds the picked File of a held file (so the pixels and Add to server need no pick). */
+  /** The key a session keeps a hold's File and decoded pixels under. */
+  #key(source, file, hold) {
+    return `${source}.${file}.${hold}`;
+  }
+
+  /** Whether this session holds the picked File of the file's current hold (so the pixels and Add to server need no pick). */
   hasFile(source, file) {
-    return this.#files.has(`${source}.${file}`);
+    const entry = this.#entry(source, file);
+    return !!entry && this.#files.has(this.#key(source, file, entry.hold));
   }
 
   /**
@@ -342,30 +378,103 @@ export class RasterShelf {
   /**
    * Hold a file: read its pixels, find the grid drawn in them, make its picture,
    * record it as a new hold and keep the File for this session. Every pick is a
-   * new hold, with no staged path and no hand placement.
+   * new hold, with no staged path; a placement set by hand is kept only where
+   * `again` says the pick replaces the file of the hold already held and the
+   * pixel size is the same.
    *
    * @param {string} source
    * @param {string} file
    * @param {File} upload
    * @param {{grid: {box: {w: number, h: number}}}|null} [expected] the register's raster entry of this file, which bounds the search for the grid; without one no lattice is looked for
-   * @returns {Promise<{hold: string, width: number, height: number, format: string, picture: string, path: null, lattice: ?object, hand: null}>} the entry recorded
+   * @param {{again?: boolean}} [o]
+   * @returns {Promise<{hold: string, width: number, height: number, format: string, picture: string, path: null, lattice: ?object, hand: ?object}>} the entry recorded
    * @throws {PictureRefusal}
    */
-  async add(source, file, upload, expected = null) {
+  async add(source, file, upload, expected = null, { again = false } = {}) {
     this.#gm();
-    const ref = this.#registry[source]?.files?.[file];
-    if (!ref) throw new RasterError("notheld", `${source}.${file} is not a file of this source`);
-    const { format, raster } = await readPicture(await upload.arrayBuffer(), this.#p.decode);
+    if (!this.#registry[source]?.files?.[file]) throw new RasterError("notheld", `${source}.${file} is not a file of this source`);
+    const picked = await readPicture(await upload.arrayBuffer(), this.#p.decode);
+    const prior = again ? this.#entry(source, file) : null;
+    const hand = prior && prior.width === picked.raster.width && prior.height === picked.raster.height ? prior.hand : null;
+    return this.#hold(source, file, picked, expected, { hold: this.#p.mint(), hand, upload });
+  }
+
+  /**
+   * Record a read picture as a hold: the grid found in it, the picture made from
+   * it (an earlier one of the hold's stem is reused), then one write of the whole
+   * entry. The File, where there is one, and the pixels are kept under the hold,
+   * and those of the copy's earlier holds are released.
+   */
+  async #hold(source, file, { format, raster }, expected, { hold, path = null, hand = null, upload = null }) {
+    const ref = this.#registry[source].files[file];
     const { width, height } = raster;
     const lattice = expected?.grid?.box ? findLattice(raster, { box: expected.grid.box, ref: { width: ref.width, height: ref.height } }) : null;
-    const hold = this.#p.mint();
     const picture = await this.#makePicture(source, file, { hold, width, height }, raster);
-    const entry = { hold, width, height, format, picture: picture.path, path: null, lattice, hand: null };
-    const key = `${source}.${file}`;
+    const entry = { hold, width, height, format, picture: picture.path, path, lattice, hand };
     await this.#p.writeFile(source, file, entry);
-    this.#files.set(key, upload);
+    const stem = `${source}.${file}.`;
+    for (const key of [...this.#files.keys()]) if (key.startsWith(stem)) this.#files.delete(key);
+    for (const key of [...this.#memo.keys()]) if (key.startsWith(stem)) this.#drop(key);
+    const key = this.#key(source, file, hold);
+    if (upload) this.#files.set(key, upload);
     this.#seed(key, raster);
     return entry;
+  }
+
+  /**
+   * The staged files of a source's copies that the folder lists, newest first by
+   * the time the server last changed them (the later listed first where it sends
+   * none), and the copies whose recorded staged file the folder no longer lists.
+   * Only listed paths are asked for.
+   *
+   * @param {string} source
+   * @returns {Promise<{copies: Record<string, {name: string, path: string, hold: string}[]>, gone: string[]}|null>} null where `SERVER_DIR` does not exist
+   */
+  async staged(source) {
+    const files = Object.keys(this.#registry[source]?.files ?? {});
+    const listed = await this.#p.listStaged();
+    if (!listed) return null;
+    const names = new Set(listed.map(fileName));
+    const copies = {};
+    for (const file of files) {
+      let found = listed.map((path) => ({ name: fileName(path), path })).map((f) => ({ ...f, hold: stagedHold(f.name, source, file) })).filter((f) => f.hold !== null).reverse();
+      if (found.length > 1) {
+        found = await Promise.all(found.map(async (f) => ({ ...f, at: await this.#p.modified(f.path) })));
+        found.sort((a, b) => b.at - a.at);
+      }
+      copies[file] = found.map(({ name, path, hold }) => ({ name, path, hold }));
+    }
+    const gone = files.filter((file) => {
+      const path = this.#entry(source, file)?.path;
+      return !!path && !names.has(fileName(path));
+    });
+    return { copies, gone };
+  }
+
+  /**
+   * Hold a staged file the folder lists as a file of the source, in the hold its
+   * name carries (a new one for a name with none): the copy is read from the
+   * server, so no File is kept and the entry records the path.
+   *
+   * @param {string} source
+   * @param {string} file
+   * @param {{path: string, hold: string}} staged one of `staged`'s copies
+   * @param {{grid: {box: {w: number, h: number}}}|null} [expected] as `add` takes it
+   * @returns {Promise<object>} the entry recorded
+   * @throws {PictureRefusal}
+   */
+  async take(source, file, { path, hold }, expected = null) {
+    this.#gm();
+    if (!this.#registry[source]?.files?.[file]) throw new RasterError("notheld", `${source}.${file} is not a file of this source`);
+    const picked = await readPicture(await this.#p.fetchBytes(path), this.#p.decode);
+    return this.#hold(source, file, picked, expected, { hold: hold || this.#p.mint(), path });
+  }
+
+  /** Forget the staged path of a held file, keeping the hold: used where the folder no longer lists the file. */
+  async unstage(source, file) {
+    this.#gm();
+    const entry = this.#need(source, file);
+    await this.#p.writeFile(source, file, { ...entry, path: null });
   }
 
   /**
@@ -382,12 +491,12 @@ export class RasterShelf {
     const entry = this.#need(source, file);
     const format = FORMATS[entry.format] ?? FORMATS.tiff;
     const name = `${source}-${file}-${entry.hold}.${format.ext}`;
-    const there = entry.path ?? (await this.#p.findStaged(name));
+    const there = (entry.path && (await this.#p.findStaged(fileName(entry.path)))) || (await this.#p.findStaged(name));
     if (there && (await this.#p.reachable(there))) {
       if (there !== entry.path) await this.#p.writeFile(source, file, { ...entry, path: there });
       return { path: there, adopted: true };
     }
-    const upload = this.#files.get(`${source}.${file}`);
+    const upload = this.#files.get(this.#key(source, file, entry.hold));
     if (!upload) throw new RasterError("nofile", `${source}.${file} has no file on this seat`);
     const path = await this.#p.uploadRaw(name, upload, format.mime);
     await this.#p.writeFile(source, file, { ...entry, path });
@@ -415,7 +524,7 @@ export class RasterShelf {
    */
   async raster(source, file) {
     const entry = this.#need(source, file);
-    const key = `${source}.${file}`;
+    const key = this.#key(source, file, entry.hold);
     const memo = this.#memo.get(key);
     if (memo) {
       this.#touch(key);
@@ -513,22 +622,9 @@ async function writeFile(source, file, entry, label) {
   });
 }
 
-/** The path of the file of this name in a data directory, or null. */
-async function listed(FP, dir, name) {
-  try {
-    const listing = await FP.browse("data", dir);
-    return (listing?.files ?? []).find((f) => String(f).slice(String(f).lastIndexOf("/") + 1) === name) ?? null;
-  } catch {
-    return null;
-  }
-}
-
-/** The length a server answers for a path, or null. */
-async function headLength(path) {
-  const head = await fetch(path, { method: "HEAD" }).catch(() => null);
-  if (!head?.ok) return null;
-  const length = parseInt(head.headers?.get("content-length") ?? "", 10);
-  return Number.isFinite(length) ? length : null;
+/** The path of the file of this name in a data directory's listing, or null. */
+async function listed(dir, name) {
+  return (await serverFiles(dir))?.find((path) => fileName(path) === name) ?? null;
 }
 
 /**
@@ -567,12 +663,14 @@ export function worldRasterShelf() {
     dropRecord: async (source) => void (await game.journal.get(journalId(source))?.delete()),
     uploadRaw: async (name, upload, type) => {
       const FP = filePicker();
-      await makeDirectory(FP, STAGE_DIR);
-      const res = await FP.upload("data", STAGE_DIR, new File([upload], name, { type }), {}, { notify: false });
+      await makeDirectory(FP, SERVER_DIR);
+      const res = await FP.upload("data", SERVER_DIR, new File([upload], name, { type }), {}, { notify: false });
       if (!res?.path) throw new Error(`raster: ${name} was not uploaded`);
       return res.path;
     },
-    findStaged: (name) => listed(filePicker(), STAGE_DIR, name),
+    findStaged: (name) => listed(SERVER_DIR, name),
+    listStaged: () => serverFiles(SERVER_DIR),
+    modified: async (path) => (await fileHead(path))?.at ?? 0,
     decode: browserDecode,
     mint: () => foundry.utils.randomID(10),
     fetchBytes: async (path) => {
@@ -581,14 +679,13 @@ export function worldRasterShelf() {
       return resp.arrayBuffer();
     },
     findPicture: async (stem) => {
-      const FP = filePicker();
       for (const ext of ["webp", "png"]) {
-        const path = await listed(FP, ART_DIR, `${stem}.${ext}`);
-        if (path && ((await headLength(path)) ?? 0) >= MIN_PICTURE_BYTES) return path;
+        const path = await listed(ART_DIR, `${stem}.${ext}`);
+        if (path && ((await fileHead(path))?.length ?? 0) >= MIN_PICTURE_BYTES) return path;
       }
       return null;
     },
-    reachable: async (path) => ((await headLength(path)) ?? 0) >= MIN_PICTURE_BYTES,
+    reachable: async (path) => ((await fileHead(path))?.length ?? 0) >= MIN_PICTURE_BYTES,
     putPicture: async (name, blob) => {
       const FP = filePicker();
       await makeDirectory(FP, ART_DIR);

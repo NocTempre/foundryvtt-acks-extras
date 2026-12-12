@@ -25,8 +25,8 @@
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 import { openClearUnused } from "./clear-unused-app.mjs";
-import { postsContext, loadPostFiles, holdPastedPost } from "./posts-panel.mjs";
-import { rastersContext, holdRasterFiles, stageRasters, removeRasters, openPlacement } from "./raster-panel.mjs";
+import { postsContext, loadPostFiles, holdPastedPost, savePost, scanPosts } from "./posts-panel.mjs";
+import { rastersContext, holdRasterFiles, stageRaster, scanRasters, removeRasters, openPlacement } from "./raster-panel.mjs";
 import { sourceOfPost } from "../post-sources.mjs";
 import { cookbookPostRows, data as cookbook } from "../importing/state.mjs";
 import { regionOutputs } from "../scene-binding.mjs";
@@ -121,7 +121,11 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
       loadPostFiles: ImportManagerApp.#onLoadPostFiles,
       pickRasterFile: ImportManagerApp.#onPickRasterFile,
       placeRaster: ImportManagerApp.#onPlaceRaster,
-      stageRasters: ImportManagerApp.#onStageRasters,
+      stageRaster: ImportManagerApp.#onStageRaster,
+      pickRasterAgain: ImportManagerApp.#onPickRasterAgain,
+      scanRasters: ImportManagerApp.#onScanRasters,
+      savePost: ImportManagerApp.#onSavePost,
+      scanPosts: ImportManagerApp.#onScanPosts,
       removeRasters: ImportManagerApp.#onRemoveRasters,
       tokenArtApply: ImportManagerApp.#onTokenArt,
       tokenArtRestore: ImportManagerApp.#onTokenArt,
@@ -260,13 +264,20 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
   /**
    * The map files band's pickers and drop targets: each copy's line has its own
    * hidden picker and takes a drop of its own, and a pick or a drop holds the file
-   * as that copy.
+   * as that copy. A held copy that has no File in this session has a second
+   * picker, which holds the pick again and puts it on the server.
    */
   #wireRasters() {
     for (const row of this.element?.querySelectorAll?.("[data-raster-file-row]") ?? []) {
       const { source, file } = row.dataset;
       const input = row.querySelector("[data-raster-file]");
       if (!input) continue;
+      const again = row.querySelector("[data-raster-again]");
+      again?.addEventListener("change", () => {
+        const files = [...again.files];
+        again.value = "";
+        if (files.length) this.#run(loc("rasters.stage"), () => stageRaster(source, file, { files, update: () => this.render() }));
+      });
       const hold = (files) => this.#run(loc("rasters.load"), () => holdRasterFiles(source, file, files, { update: () => this.render() }));
       input.addEventListener("change", () => {
         const files = [...input.files];
@@ -408,10 +419,35 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
     return openPlacement(source, file, { update: () => this.render() });
   }
 
-  /** Copy a source's held files to the server. */
-  static #onStageRasters(_event, target) {
+  /** Copy a held copy's file to the server (Add to server on a copy whose File this session holds). */
+  static #onStageRaster(_event, target) {
     if (!game.user?.isGM) return notifyGuidance("warn", notice("manager.gmOnly"));
-    return this.#run(loc("rasters.stage"), () => stageRasters(target.dataset.source, { update: () => this.render() }));
+    const { source, file } = target.closest("[data-raster-file-row]")?.dataset ?? {};
+    return this.#run(loc("rasters.stage"), () => stageRaster(source, file, { update: () => this.render() }));
+  }
+
+  /** Open the second picker of Add to server on a held copy this session holds no File of; the pick is held again and copied by the input's change listener. */
+  static #onPickRasterAgain(_event, target) {
+    if (!game.user?.isGM) return notifyGuidance("warn", notice("manager.gmOnly"));
+    target.closest("[data-raster-file-row]")?.querySelector?.("[data-raster-again]")?.click();
+  }
+
+  /** Take the map files back from the server. */
+  static #onScanRasters() {
+    if (!game.user?.isGM) return notifyGuidance("warn", notice("manager.gmOnly"));
+    return this.#run(loc("ui.shelfScanGo"), () => scanRasters({ update: () => this.render() }));
+  }
+
+  /** Put a held post's data on the server. */
+  static #onSavePost(_event, target) {
+    if (!game.user?.isGM) return notifyGuidance("warn", notice("manager.gmOnly"));
+    return this.#run(loc("ui.shelfAdd"), () => savePost(target.dataset.slug, { mapOf }));
+  }
+
+  /** Take the posts back from the server. */
+  static #onScanPosts() {
+    if (!game.user?.isGM) return notifyGuidance("warn", notice("manager.gmOnly"));
+    return this.#run(loc("ui.shelfScanGo"), () => scanPosts({ mapOf }));
   }
 
   /** Forget a source's files in this world. */

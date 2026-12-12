@@ -3868,7 +3868,7 @@ The owner: "27 - add those specific pieces from those books to the importer now,
 
 **Cost.** Seven documents on the Class Powers shelf that no class links yet.
 
-## 2026-11-30 — Arbrethil's posts are fetched and read by the importer — SUPERSEDED IN PART 2026-12-04 (its hash compare)
+## 2026-11-30 — Arbrethil's posts are fetched and read by the importer — SUPERSEDED IN PART 2026-12-04 (its hash compare), and IN PART 2026-12-12 (only what is read from a post is stored)
 
 The owner: "Just for fun, add the other acks-ii Arbrethil classes. ... Use the same rules as pdf import where not baking values but importing, albeit a little loose for reading html that is less static."; "Credited, linked, and imported with the same IP protections"; "Need to ship a one click way for a user to do that, asking them to go to the page and export is going to lead to all sorts of mutations I don't want to accommodate". The seven posts are an online source and no registry book: one Fetch (Manage imports → Books, GM) stores what the importer reads from them in the world. Example: Fetch on a GM seat holds "Variant Demihumans", and a second GM seat sees it as held with a link to the post.
 
@@ -4130,7 +4130,7 @@ Example: AX3's and AX1's region maps are two inputs of one output scene. AX1's f
 - *Rejected.* Merged ids for the maps: `cookbook.merged` is a world-document flag and every scene lookup matches the exact id, so a zone could not name the merged map. An AX book as the output's home: the output names every picture's row, which isolation forbids of an AX row.
 - *Cost.* The aspect check is five percent, not one. The two drawings' hex cells differ by about two percent in shape, so a one-percent check would refuse the JJ picture that the fallback needs; five percent still refuses a lattice whose corners and flats are swapped, which is off by about thirteen. The anchors are held to a tenth of a cell, so an anchor set on a cell edge instead of a centre is refused instead of placed.
 
-## 2026-12-02 — A region map's picture files are a source of their own, matched by size — SUPERSEDED IN PART 2026-12-03 (held by the Judge's choice and placed by the drawn grid; the fingerprint rule in force restored)
+## 2026-12-02 — A region map's picture files are a source of their own, matched by size — SUPERSEDED IN PART 2026-12-03 (held by the Judge's choice and placed by the drawn grid; the fingerprint rule in force restored), and IN PART 2026-12-12 (Add to server is also how another world takes a copy)
 
 **Ruled.** The owner: "Use the HQ maps as the baseline then"; "Reconsidered. Use the HQ map if available, but include a JJ only version as fallback"; "Fine. Any map can serve as the region map. Offer a way to toggle between what's loaded". Asked what a GM holding the files but no carrier book sees: "Need a book; say so". Example: a GM picks both picture files at once under Manage imports → Books tab → Map files; each is told apart by its byte size and pixel size, the band reads "Held", and a second GM seat of the same world sees both held.
 
@@ -4197,7 +4197,7 @@ Example: AX3's and AX1's region maps are two inputs of one output scene. AX1's f
 - *Rejected.* A pairing table in code (what a drawing composes belongs to its legend). Composing from cover alone, with no pairing stated. A `cover` field on `ENCOUNTER_TERRAINS` (it edits the formation register for a map's legend rule and composes unasked on every base).
 - *Cost.* The read is built and idle on both bases: the owner judged the 8 candidate cells (6 HQ, 2 JJ, tree strokes the mark reader takes for hills marks) to be forest interior, so neither the HQ nor the JJ recipe states a pairing. No hills point may reach into a forest outline there.
 
-## 2026-12-03 — A region map's picture files are held as the Judge chooses and placed by the hex grid drawn in them
+## 2026-12-03 — A region map's picture files are held as the Judge chooses and placed by the hex grid drawn in them — SUPERSEDED IN PART 2026-12-12 (a new hold takes the token of a staged file and a re-pick keeps a placement)
 
 **Ruled.** The owner: "Let the judge use any file they want at their own risk. The tool should be using OCR/edge detection etc for alignment anyway so if they substitute it's on them but no promised support. Furthermore, there is a popular module that reformats losslessly for foundry so size is a bad way to match in the first place." On the size match: "I didn't make that ruling and as a project rule it's recognized as a bad approach." Example: a Judge whose copy was re-saved as WebP chooses it with Replace… on the Judge's copy line; its grid is found, the line reads Held and Aligned, and terrain is read from it. A copy cropped by a few dozen pixels reads Not aligned, is placed at a guess, and its terrain waits until the Judge sets its placement.
 
@@ -5164,3 +5164,23 @@ The owner: "Bug: Deleting the book journal breaks the import tool." Example: del
 **Rejected.** Taking a book back by itself when its journal is deleted: a deletion the Judge meant would never hold. Refusing the deletion, which is Foundry's to allow.
 
 **Cost.** A text another world on the same server saved is taken by a scan too, as its PDFs always were.
+
+## 2026-12-12 — A map file and a web post are kept on the server on a press, and any world there takes them back (T-1359, T-1349)
+
+**Ruled.** The owner: "Additionally the webpages and the maps need a save to server option." Books are the model: Add to server puts the Judge's own file in `acks-extras-books`, the row says On the server, and Scan the folder takes it into any world of that Foundry server. Example: a Judge adds the Judge's copy and one post in one world; in a second world, Scan the folder in each band holds both with no pick and no paste. An orchestrator ruling approved the design; the owner's sentence is the whole of the owner's part.
+
+- **A press, never a side effect.** A pick or a paste uploads no original.
+- **A map file is found by the name the module gives it**, `<source>-<copy>` with the hold's token, as a book's is by `<bookId>.pdf`; a file a Judge copies in by that name, with no token, is found too. Every map staged before this entry has that name, so a scan finds it. The name is a convention, not a fingerprint. A book's name only proposes and its fingerprint confirms; nothing confirms a map's, which is the Judge's risk as any pick is, with the Aligned / Not aligned tag standing in.
+- **A scanned map keeps the token in its name**, so its picture and saved terrain serve again. A session's File and pixels are kept by hold, so no seat uploads one hold's file under another's name.
+- **A held copy whose file this browser no longer has is picked again as a new hold**, with a hand placement kept where the pixel size is the same (both copies of the region map share one size, so the size cannot tell a re-pick from the other copy).
+- **A post is saved as its slug and body, and names itself.** The scan reads each `.json` in the folder through `readPost`, as untrusted data every time. The pointer's `post` is the file its records were read from, so a new paste clears it.
+- **The newest file wins** where a copy or post has several, by the server's `last-modified`. Replace… or a paste overrides it. A file that does not read is said, and the next newest is tried.
+- **The folder's listing says what is there.** A recorded file the listing no longer names is forgotten by the scan, and no path outside a listing is asked for, since a missing one is a console error.
+- **No name is reused.** Core 14.371 overwrites a `.json` (its media types include text, read in its source and not walked); an earlier build refused a taken name. The design needs neither.
+- **A player seat that may not read the posts' journal is shown no state** (T-1349). The links and the credit stay; a world with no journal still reads Not held.
+
+**Supersedes in part.** 2026-12-02, "A region map's picture files are a source of their own, matched by size": Add to server as a help to another GM seat of the same world only. 2026-12-03, "A region map's picture files are held as the Judge chooses and placed by the hex grid drawn in them": a new token for every hold, and no hand placement on a new hold. 2026-11-30, "Arbrethil's posts are fetched and read by the importer": only what is read from a post is stored. **New evidence:** the owner's sentence above.
+
+**Rejected.** Uploading every pick or paste (the forced raw upload refused on 2026-12-02). One fixed name per map (a second world's press would replace the file under the first world's record, and the path could be guessed). Holding a re-picked file to the held copy by pixel size (both copies share one). One Scan for all three bands (it sits in the books' panel, and each band reports its own outcome).
+
+**Cost.** Old files stay on the server, since Foundry deletes none. A staged file is readable by any signed-in user who learns its path, as a book is. A hand placement does not travel to another world.

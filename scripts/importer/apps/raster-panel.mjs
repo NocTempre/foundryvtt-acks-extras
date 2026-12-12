@@ -5,7 +5,10 @@
  * players'), and the controls that hold a file as that copy and set where it
  * lies (Placement…, `raster-placement.mjs`). Each copy's line
  * has its own picker and is its own drop target: the Judge says which copy a
- * file is, since nothing in a picture names it. Any picture the browser reads
+ * file is, since nothing in a picture names it. A held copy is put on the
+ * server with its own Add to server, and the band's Scan the folder takes back
+ * each copy not held from the server (`SERVER_DIR`), found by the name the
+ * module gives a staged file. Any picture the browser reads
  * is held (`raster-shelf.mjs`), laid on the region map by the hex grid found in
  * it; a copy whose grid is not where its size puts it is tagged Not aligned, is
  * placed at a guess and is not read for terrain until a placement is set. A seat
@@ -28,6 +31,8 @@ import { data as cookbook } from "../importing/state.mjs";
 import { openRegionBook } from "../region-press.mjs";
 import { refusalKey } from "../tiff-raster.mjs";
 import { PictureRefusal, RasterError, worldRasterShelf } from "../raster-shelf.mjs";
+import { SERVER_DIR } from "../world-write.mjs";
+import { notifyFault } from "../../lib/notify.mjs";
 import { openPlacementDialog } from "./raster-placement.mjs";
 
 const TEXT_PREFIX = `${LANG_PREFIX}.rasters`;
@@ -132,7 +137,7 @@ function placeTag(held, source, file, expected) {
  * @param {string[]} [o.carriers] the carrier books (`carrierBooks`)
  * @param {(book: string) => boolean} [o.isOpen] whether a book is open on this seat
  * @param {Iterable<[string, object]>} [o.books] the loaded cookbook files, which hold the register's entries the copies are placed by
- * @returns {{canAdd: boolean, carriers: string, rows: object[], results: object[]}|null}
+ * @returns {{canAdd: boolean, carriers: string, rows: object[], results: object[], scanTip: string}|null}
  */
 export function rastersContext({ held = worldRasterShelf(), carriers = carrierBooks(), isOpen = openRegionBook, books = cookbook.books } = {}) {
   if (Object.keys(RASTERS).some((source) => held.unseen(source))) return null;
@@ -146,6 +151,8 @@ export function rastersContext({ held = worldRasterShelf(), carriers = carrierBo
         const isHeld = held.held(source, file);
         const state = progress.get(`${source}.${file}`) ?? (isHeld ? "held" : "none");
         const copy = loc(`file.${file}`);
+        const path = isHeld ? held.entry(source, file).path : null;
+        const again = !held.hasFile(source, file);
         return {
           file,
           label: copy,
@@ -157,6 +164,12 @@ export function rastersContext({ held = worldRasterShelf(), carriers = carrierBo
           canChoose: isGM && !isHeld,
           canReplace: isGM && isHeld,
           canPlace: isGM && isHeld,
+          onServer: !!path,
+          serverTip: path ? loc("serverTip", { path }) : "",
+          canStage: isGM && isHeld && !path,
+          stageAgain: again,
+          stageLabel: loc("stageLabel", { copy }),
+          stageTip: loc(again ? "stageAgainTip" : "stageTip", { copy }),
           chooseTip: loc("chooseTip", { copy }),
           replaceTip: loc("replaceTip", { copy }),
           placementTip: loc("placementTip"),
@@ -177,6 +190,7 @@ export function rastersContext({ held = worldRasterShelf(), carriers = carrierBo
         hasFiles: isGM && count > 0,
       };
     }),
+    scanTip: loc("scanTip", { dir: SERVER_DIR, judge: `${Object.keys(RASTERS)[0]}-judge`, players: `${Object.keys(RASTERS)[0]}-players` }),
   };
 }
 
@@ -235,46 +249,122 @@ export async function holdRasterFiles(source, file, files, { update } = {}) {
   }
 }
 
-/** Put every held file of a source on the server, each with its chip on Uploading… while it goes. */
-async function stageHeld(source, update) {
-  const held = worldRasterShelf();
-  for (const file of held.heldFiles(source)) {
-    const key = `${source}.${file}`;
-    const copy = loc(`file.${file}`);
+/**
+ * Add to server on one copy: put its file on the server and record where it is.
+ * Where this session has no File of the copy (the page was reloaded, or another
+ * seat replaced it), the copy's own pick comes first and `files` is what was
+ * picked: it is held again as a new hold, with a hand placement kept where the
+ * picture's size is the same, and then put on the server. A seat that may not
+ * upload files is told so and nothing is read.
+ *
+ * @param {string} source
+ * @param {string} file the copy
+ * @param {{files?: File[]|null, update?: () => void}} [o] `files` the pick that held the copy again; `update` redraws the band as the copy's state changes
+ */
+export async function stageRaster(source, file, { files = null, update } = {}) {
+  results = [];
+  if (!Object.hasOwn(RASTERS[source]?.files ?? {}, file)) return;
+  if (!game.user?.can("FILES_UPLOAD")) return void line("danger", loc("result.noServer"));
+  const key = `${source}.${file}`;
+  const shelf = worldRasterShelf();
+  const copy = loc(`file.${file}`);
+  const name = files?.[0]?.name ?? "";
+  try {
+    if (files) {
+      if (files.length !== 1) return void line("danger", loc("result.dropOne"));
+      const expected = regionRasterEntry(cookbook.books, source, file);
+      progress.set(key, "reading");
+      update?.();
+      await shelf.add(source, file, files[0], expected, { again: true });
+      const placed = shelf.placement(source, file, expected);
+      if (placed.state === "unaligned") heldLine(file, placed);
+    }
     progress.set(key, "uploading");
     update?.();
-    try {
-      await held.stage(source, file);
-      line("ok", loc("result.staged", { copy }));
-    } catch (error) {
-      console.error(`${MODULE_ID} | map files: ${key}`, error);
-      line("danger", loc(error instanceof RasterError && error.kind === "nofile" ? "result.stageNoFile" : "result.stageFailed", { copy, error: error?.message ?? error }));
-    } finally {
-      progress.delete(key);
+    await shelf.stage(source, file);
+    line("ok", loc("result.staged", { copy }));
+  } catch (error) {
+    if (error instanceof PictureRefusal) line("danger", refusalLine(name, error));
+    else {
+      notifyFault("error", `${MODULE_ID} | map files: ${key}: ${error?.message ?? error}`);
+      line("danger", loc("result.stageFailed", { copy, error: error?.message ?? error }));
     }
+  } finally {
+    progress.delete(key);
+  }
+}
+
+/** One copy of a source taken back from the server: the newest of what the folder lists, and the older files tried when a newer one does not read. */
+async function takeCopy(shelf, source, file, listed) {
+  const copy = loc(`file.${file}`);
+  const expected = regionRasterEntry(cookbook.books, source, file);
+  for (const [i, found] of listed.entries()) {
+    try {
+      await shelf.take(source, file, found, expected);
+    } catch (error) {
+      if (error instanceof PictureRefusal) line("danger", refusalLine(found.name, error));
+      else {
+        notifyFault("error", `${MODULE_ID} | map files: ${source}.${file}: ${error?.message ?? error}`);
+        line("danger", loc("result.failed", { name: found.name, error: error?.message ?? error }));
+      }
+      continue;
+    }
+    line("ok", loc(i === 0 && listed.length > 1 ? "result.takenNewest" : "result.taken", { copy, name: found.name, count: listed.length }));
+    const placed = shelf.placement(source, file, expected);
+    if (placed.state === "unaligned") heldLine(file, placed);
+    return;
   }
 }
 
 /**
- * Add to server: copy a source's held files to the server, so another GM seat
- * reads them without a pick. A held file this seat has no File for and that is
- * not staged already reports that it must be held again with Replace….
+ * Scan the folder: for each source, a copy whose staged file the folder no
+ * longer lists is told so and its staged path forgotten, and a copy not held is
+ * taken from the newest file of its name, the next newest being tried when one
+ * does not read. A copy already held is left alone and said so. A seat that may
+ * not upload files is told so and nothing is read.
  *
- * @param {string} source
- * @param {{update?: () => void}} [o]
+ * @param {{update?: () => void}} [o] `update` redraws the band as a copy's state changes
  */
-export async function stageRasters(source, { update } = {}) {
-  if (!Object.hasOwn(RASTERS, source)) return;
+export async function scanRasters({ update } = {}) {
   results = [];
-  await stageHeld(source, update);
+  if (!game.user?.can("FILES_UPLOAD")) return void line("danger", loc("result.noServer"));
+  const shelf = worldRasterShelf();
+  for (const source of Object.keys(RASTERS)) {
+    const staged = await shelf.staged(source);
+    if (!staged) {
+      line("warn", loc("result.noDir", { dir: SERVER_DIR }));
+      return;
+    }
+    for (const file of Object.keys(RASTERS[source].files)) {
+      const key = `${source}.${file}`;
+      const copy = loc(`file.${file}`);
+      const listed = staged.copies[file] ?? [];
+      if (staged.gone.includes(file)) {
+        await shelf.unstage(source, file);
+        line("warn", loc("result.gone", { copy }));
+      } else if (shelf.held(source, file)) line("soft", loc("result.scanHeld", { copy }));
+      else if (!listed.length) line("soft", loc("result.scanNone", { copy, dir: SERVER_DIR }));
+      else {
+        progress.set(key, "reading");
+        update?.();
+        try {
+          await takeCopy(shelf, source, file, listed);
+        } finally {
+          progress.delete(key);
+        }
+      }
+    }
+  }
 }
 
 /** Forget a source's files in this world; its pictures and any staged files stay. */
 export async function removeRasters(source) {
   results = [];
   if (!Object.hasOwn(RASTERS, source)) return;
-  await worldRasterShelf().remove(source);
-  line("soft", loc("result.removed"));
+  const shelf = worldRasterShelf();
+  const staged = shelf.heldFiles(source).some((file) => shelf.entry(source, file)?.path);
+  await shelf.remove(source);
+  line("soft", loc(staged ? "result.removedStaged" : "result.removed"));
 }
 
 /**

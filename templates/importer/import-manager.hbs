@@ -11,7 +11,7 @@
     {{!-- The panel is built and wired by the importer (booksPanel): its markup is escaped where it is written. --}}
     {{{booksHtml}}}
     {{#if rasters}}
-    {{!-- The map files band: a row per source with its state and a line per copy, each its own drop target with its state, placement tag and, for a GM seat, its pick and Placement… controls; the note and the result of the last pick follow. A file's name is shown in a result line, escaped, and never kept. --}}
+    {{!-- The map files band: a row per source with its state and a line per copy, each its own drop target with its state, placement tag, On the server tag and, for a GM seat, its Add to server, pick and Placement… controls; the band's Scan the folder, the note and the result of the last pick follow. A file's name is shown in a result line, escaped, and never kept. --}}
     <div class="acks-extras-importer-books">
       <section class="acks-extras-importer-band" data-rasters-band>
         <h4>{{localize "ACKS-IMPORTER.rasters.head"}}</h4>
@@ -23,7 +23,6 @@
             <strong data-tooltip-text="{{r.tip}}">{{r.label}}</strong>
             <span class="acks-tag {{r.chip}}" {{#if r.chipTip}}data-tooltip-text="{{r.chipTip}}"{{/if}}>{{r.state}}</span>
             {{#if r.hasFiles}}
-            <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="stageRasters" data-source="{{r.source}}" data-tooltip="ACKS-IMPORTER.rasters.stageTip" {{disabled @root.busy}}>{{localize "ACKS-IMPORTER.rasters.stage"}}</button>
             <button type="button" class="acks-btn acks-btn--quiet acks-btn--sm" data-action="removeRasters" data-source="{{r.source}}" data-tooltip="ACKS-IMPORTER.rasters.removeTip" {{disabled @root.busy}}>{{localize "ACKS-IMPORTER.rasters.remove"}}</button>
             {{/if}}
           </div>
@@ -34,16 +33,22 @@
               <span data-tooltip-text="{{f.tip}}">{{f.label}}</span>
               <span class="acks-tag {{f.chip}}">{{f.state}}</span>
               {{#if f.place}}<span class="acks-tag {{f.place.chip}}" {{#if f.place.tip}}data-tooltip-text="{{f.place.tip}}"{{/if}}>{{f.place.text}}</span>{{/if}}
+              {{#if f.onServer}}<span class="acks-tag acks-tag--ghost" data-tooltip-text="{{f.serverTip}}">{{localize "ACKS-IMPORTER.ui.shelfHead"}}</span>{{/if}}
+              {{#if f.canStage}}{{#if f.stageAgain}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="pickRasterAgain" data-tooltip-text="{{f.stageTip}}" aria-label="{{f.stageLabel}}" {{disabled @root.busy}}>{{localize "ACKS-IMPORTER.rasters.stage"}}</button>{{else}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="stageRaster" data-tooltip-text="{{f.stageTip}}" aria-label="{{f.stageLabel}}" {{disabled @root.busy}}>{{localize "ACKS-IMPORTER.rasters.stage"}}</button>{{/if}}{{/if}}
               {{#if f.canChoose}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="pickRasterFile" data-tooltip-text="{{f.chooseTip}}" {{disabled @root.busy}}>{{localize "ACKS-IMPORTER.rasters.choose"}}</button>{{/if}}
               {{#if f.canReplace}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="pickRasterFile" data-tooltip-text="{{f.replaceTip}}" {{disabled @root.busy}}>{{localize "ACKS-IMPORTER.rasters.replace"}}</button>{{/if}}
               {{#if f.canPlace}}<button type="button" class="acks-btn acks-btn--quiet acks-btn--sm" data-action="placeRaster" data-tooltip-text="{{f.placementTip}}" {{disabled @root.busy}}>{{localize "ACKS-IMPORTER.rasters.placement"}}</button>{{/if}}
               {{#if f.canPick}}<input type="file" hidden accept=".tif,.tiff,image/*" data-raster-file aria-label="{{f.label}}">{{/if}}
+              {{#if f.canStage}}<input type="file" hidden accept=".tif,.tiff,image/*" data-raster-again aria-label="{{f.stageLabel}}">{{/if}}
             </li>
             {{/each}}
           </ul>
         </div>
         {{/each}}
         {{#if rasters.canAdd}}
+        <div class="acks-extras-importer-band-actions">
+          <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="scanRasters" data-tooltip-text="{{rasters.scanTip}}" aria-label="{{localize 'ACKS-IMPORTER.rasters.scanLabel'}}" {{disabled busy}}>{{localize "ACKS-IMPORTER.ui.shelfScanGo"}}</button>
+        </div>
         <div class="acks-extras-importer-raster-results" role="status" aria-live="polite">
           {{#each rasters.results as |res|}}
           <span class="acks-extras-importer-raster-result acks-extras-importer-raster-result--{{res.tone}}">{{res.text}}</span>
@@ -69,6 +74,7 @@
           <input type="text" data-posts-paste autocomplete="off" placeholder="{{localize 'ACKS-IMPORTER.posts.paste'}}" aria-label="{{localize 'ACKS-IMPORTER.posts.paste'}}" data-tooltip="ACKS-IMPORTER.posts.pasteTip">
           <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="loadPostFiles" data-tooltip="ACKS-IMPORTER.posts.loadTip" {{disabled busy}}>{{localize "ACKS-IMPORTER.posts.load"}}</button>
           <input type="file" hidden accept=".json,application/json" multiple data-posts-file aria-label="{{localize 'ACKS-IMPORTER.posts.load'}}">
+          <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="scanPosts" data-tooltip-text="{{posts.scanTip}}" aria-label="{{localize 'ACKS-IMPORTER.posts.scanLabel'}}" {{disabled busy}}>{{localize "ACKS-IMPORTER.ui.shelfScanGo"}}</button>
         </div>
         {{/if}}
         {{#each posts.groups as |g|}}
@@ -84,7 +90,9 @@
             <strong><a href="{{p.url}}" target="_blank" rel="noopener noreferrer" data-tooltip-text="{{p.linkTip}}">{{p.title}}</a></strong>
             <a href="{{p.url}}" target="_blank" rel="noopener noreferrer" class="acks-btn acks-btn--secondary acks-btn--sm" data-tooltip-text="{{p.linkTip}}" aria-label="{{p.readLabel}}">{{localize "ACKS-IMPORTER.posts.read"}}</a>
             {{#if p.dataUrl}}<a href="{{p.dataUrl}}" target="_blank" rel="noopener noreferrer" class="acks-btn acks-btn--secondary acks-btn--sm" data-posts-data data-tooltip-text="{{p.dataTip}}" aria-label="{{p.dataLabel}}">{{localize "ACKS-IMPORTER.posts.data"}}</a>{{/if}}
+            {{#if p.canSave}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="savePost" data-slug="{{p.slug}}" data-tooltip-text="{{p.saveTip}}" aria-label="{{p.saveLabel}}" {{disabled @root.busy}}>{{localize "ACKS-IMPORTER.ui.shelfAdd"}}</button>{{/if}}
             {{#if p.state}}<span class="acks-tag {{p.chip}}" data-tooltip-text="{{p.tip}}">{{p.state}}</span>{{/if}}
+            {{#if p.onServer}}<span class="acks-tag acks-tag--ghost" data-tooltip-text="{{p.serverTip}}">{{localize "ACKS-IMPORTER.ui.shelfHead"}}</span>{{/if}}
           </div>
         </div>
         {{/each}}

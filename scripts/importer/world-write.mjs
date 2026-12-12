@@ -22,6 +22,24 @@ export const makeDirectory = (FP, dir) =>
 /** The last segment of a served path, decoded: the file's own name. */
 export const fileName = (path) => decodeURIComponent(String(path).split("/").pop());
 
+/** The data directory a Judge's own files are kept in on the server: the books' PDFs, the maps' files and the posts' data. */
+export const SERVER_DIR = "acks-extras-books";
+
+/**
+ * What the server says of a file that a directory listing named: its length in
+ * bytes and the time it was last changed (0 where the server sends none). Only
+ * a listed path is asked for, since a missing one is a console error.
+ *
+ * @param {string} path
+ * @returns {Promise<{length: number, at: number}|null>} null where the server does not answer with the file
+ */
+export async function fileHead(path) {
+  const head = await fetch(path, { method: "HEAD" }).catch(() => null);
+  if (!head?.ok) return null;
+  const length = parseInt(head.headers?.get("content-length") ?? "", 10);
+  return { length: Number.isFinite(length) ? length : 0, at: Date.parse(head.headers?.get("last-modified") ?? "") || 0 };
+}
+
 /** The paths of the files in a data directory, or null when it does not exist. */
 export async function serverFiles(dir) {
   try {

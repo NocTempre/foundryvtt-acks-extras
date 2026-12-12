@@ -413,6 +413,7 @@
 
 .acks-extras-importer-raster-file {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--acks-sp-2);
   align-items: center;
   padding: var(--acks-sp-1) var(--acks-sp-2);
