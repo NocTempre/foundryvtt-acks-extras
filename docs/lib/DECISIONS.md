@@ -4950,7 +4950,7 @@ This supersedes in part, each under seven days old, with the importer entry's ev
 
 **Cost.** A public API read (`acksExtras.henchmen.rules.*` and the like) stays synchronous: a caller outside the module awaits `acksExtras.lib.tables.ensure` first, or reads null. A sample or catalog layer holding the same table id would answer before the imported table loads; none exists for these documents.
 
-## 2026-12-10 — Table shapes for tails, one-row records and per-part provenance (T3a)
+## 2026-12-10 — Table shapes for tails, one-row records and per-part provenance (T3a) — SUPERSEDED IN PART 2026-12-11
 
 Extends "Encounter, rarity and people tables are RollTables" and the wound entry; supersedes nothing. Written for the treasure, harvest and magic-item codecs (T3b, T3c), which need these before they can be built. Example: a magic-item list whose band opens a smaller list is one rolled table whose result links a second rolled table, and the Draw core makes on the first follows the link.
 
