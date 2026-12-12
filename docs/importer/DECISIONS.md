@@ -5123,3 +5123,31 @@ The owner, on the cannot-cleave ruling: "No owner question. I extended my own 'c
 **Rejected.** Grid rows keyed by module ids (a record kind, a letter table and a second gains reader where reuse suffices). Widening `cleaves.pattern`. Registering the race names, which are already `meta.race`.
 
 **Supersedes in part.** "2026-08-16 — who speaks which: read off the spread, defaulted off the chapter", in the mechanism only: the spread and the chapter are the sources, read by spans, and the runin pattern and the common-tongue pattern go. "2026-08-16 — a class is its race's whether or not its page reads", in the lending only: the race stays declared; new evidence: after this change no class can borrow. "A class's variants are PATHS, and the grid that prints them is read by geometry" (2026-08-23), in the cell reading only: each row's cells are read by `training.options` positions, not by word tests. This entry also supersedes L1b's rejection of registering bonus counts (above, in this file), which L3b had superseded for one class; new evidence: the binder read the two classes' open picks and a recipe without `bonus` drops them.
+
+## 2026-12-11 — An equipment entry's own figures, a vehicle's crew and a merchandise price are read by position from register records (M199, M226, T-1289)
+
+The owner: "I said the ratchet is to do 'just-in-time' migration and to stop trying to work around it". Example: `buildEquipmentItem` (M199) matched an entry's prose with patterns for its price, weight, damage die and vessel. The change that reaches it moves every one of those reads onto records, and the vehicle and merchandise binders move with it, since they share its file and its defect (T-1289). The rulings below are the ratchet-dodges phase's, not the owner's.
+
+**Ruled.**
+- **Figures by position.** A register row states `statedFigures` (an equipment entry), `crewCells` (the land vehicle table) or `priceCells` (each priced merchandise grid): spans over the executed text, one record per row in grid order where a grid is read.
+  - The compile proves them (`statedFiguresProblems`, `crewCellProblems`, `priceCellProblems`). A span that does not hold throws, and the entry drops with a WARN. `verify-cookbook` proves them again against the entry's own book.
+  - At import the transforms read them (`readStatedFigures`, `readCrewCell`, `readPriceCell`), and no word of a cell or of the prose is matched. `parseGp`, `COIN_GP`, `vesselFigures` and `printedPair` are deleted.
+- **What stays the grid's.** The price grid still prices every entry of the weapon table's book and every entry whose own text states no price. The damage die still applies to a weapon only.
+- **A span that does not hold at import reads blank**, and one console warning per entry or table names it. This applies 2026-12-10, "The stat block's word cells are a transform, and both monster binders retire": a slot that does not prove reads blank and is never filled from the printed word.
+- **Books.** The equipment transform's `BOOKS` drops cat, whose entries state none, under today's "A book that holds none of a row's kinds was never served".
+- **Rows.** M199 and M226 leave. `equipment.mjs`'s source-stamp baseline goes from 3 to 1 and `merchandise-binding.mjs` leaves the baseline, both binders stamping through `stampForEntry`.
+- **The census**, offline over the reference copies:
+  - the 193 `kind.equipment` items build deep-equal to the base in four world states;
+  - the 39 vehicle rows and the 30 merchandise items build deep-equal to the base, the stamp's key order aside;
+  - the compile's WARNs are the same before and after;
+  - rebased onto 2026.12.11, a fresh compile reproduces every committed cookbook file, and `verify-cookbook` reports the same failures as `main`.
+
+**Rejected.**
+- Moving the price read alone and leaving the weight, die and vessel patterns for a later wave: the shrink the ruling refuses.
+- Keeping cat in `BOOKS`: a key held for the gate.
+- Strongest counter, medium: a register row now carries offsets into its executed text, so an extraction change that shifts the text breaks the read. The compile proves every span and drops the entry with a WARN, so the break is loud at the build, not silent at import.
+
+**Cost.**
+- 46 equipment rows, the land table's row and the merchandise rows carry spans that the extraction must keep in step.
+- A printing other than the compiled one reads the figure blank, where the patterns guessed.
+- The binding tests build through invented records and cells and carry no printed figure.
