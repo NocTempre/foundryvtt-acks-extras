@@ -284,7 +284,9 @@ export async function stageRaster(source, file, { files = null, update } = {}) {
     await shelf.stage(source, file);
     line("ok", loc("result.staged", { copy }));
   } catch (error) {
+    // A copy another seat replaced or removed since this window drew its button is the Judge's to pick again, not a fault.
     if (error instanceof PictureRefusal) line("danger", refusalLine(name, error));
+    else if (error instanceof RasterError && (error.kind === "nofile" || error.kind === "notheld")) line("warn", loc("stageAgainTip", { copy }));
     else {
       notifyFault("error", `${MODULE_ID} | map files: ${key}: ${error?.message ?? error}`);
       line("danger", loc("result.stageFailed", { copy, error: error?.message ?? error }));
