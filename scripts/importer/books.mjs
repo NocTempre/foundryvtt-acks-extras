@@ -384,15 +384,25 @@ export function parseCite(text) {
 }
 
 /**
- * The one book a citation names, as a registry id: each `;`-separated part is
- * read by `parseCite`, and a citation that names no book, or more than one,
- * answers null.
+ * Every book a citation names, as registry ids in first-seen order: each
+ * `;`-separated part is read by `parseCite`, and a part that names no book adds
+ * none.
+ * @param {string|null|undefined} text
+ * @returns {string[]}
+ */
+export function booksOfCite(text) {
+  return [...new Set(String(text ?? "").split(";").map((part) => parseCite(part)?.book).filter(Boolean))];
+}
+
+/**
+ * The one book a citation names, as a registry id: a citation that names no
+ * book, or more than one, answers null.
  * @param {string|null|undefined} text
  * @returns {string|null}
  */
 export function bookOfCite(text) {
-  const books = new Set(String(text ?? "").split(";").map((part) => parseCite(part)?.book).filter(Boolean));
-  return books.size === 1 ? [...books][0] : null;
+  const books = booksOfCite(text);
+  return books.length === 1 ? books[0] : null;
 }
 
 /**

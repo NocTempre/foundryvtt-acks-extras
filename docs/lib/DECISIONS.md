@@ -5149,3 +5149,13 @@ The owner, on every walk: "I expect a console clean of warnings and errors for a
 Rejected: loading the set at ready for the sweep (the measured 115 tables); a due test inside the wrapper (R2's `command` stays one shape; each entry's idle answer is its own); the setting default `null` (Foundry's read-back of an `Object` setting with a null default is unverified here). **Cost:** a stored figure is as stale as the keeper's last pass; a world updated to this version computes the two figures once at the first GM `ready`, loading the `formation` and `travel` documents whole there; between a table's write and the keeper's pass the old figure reads.
 
 Supersedes in part, with the new evidence above (F-Test-2's counts, the orchestrator's application of the owner's rule to them, and the console ruling): this file's R4 on where the sweep, the column draw, the rest check and the trail load, and R2 on a refusal being one console line and on `#audit` charging a command with every missed read made while it ran (the R4 reruns' `monsters` lines, traced to the wage reminder).
+
+## 2026-12-11 — A table whose page names several books states no book, and its stamp does not require one (T-1350)
+
+The owner, 2026-12-11: "I expect a console clean of warnings and errors for a test to pass. Even a test-fail should not warn/error at the system level." Example: a normal rules-tables import of a table read from two books wrote `table: missing book` to the console.
+
+**Ruled.** `writeOne` (`location/table-import.mjs`) builds a table's stamp with `require` leaving out `book` where the table's page names more than one book (`booksOfCite` in `importer/books.mjs`, which `bookOfCite` now reads), so the stamp states that it has no single book instead of reporting one missing. A page that names no book still reports it: that is a table whose page was lost, not one with several.
+
+**Supersedes in part** 2026-12-10, "Table shapes for tails, one-row records and per-part provenance (T3a)", in its Cost line ("a stamp that omits `book` because the page names several books makes `sourceStamp` log a missing `book`"). **New evidence:** the owner's console ruling above, and the T-1350 walk, which found the log on a normal import; the probe over the shipped extractions found the several-book pages in the people, treasure, experience and magic-item tables.
+
+**Rejected.** Naming one of the books in the stamp (a table read from two books belongs to neither); a new stamp key listing the books (the `cite` already lists them, and no reader needs the list); silencing `sourceStamp`'s log for a table (it would hide a table whose page was lost).

@@ -7,7 +7,7 @@
  * Folders inside the compendium: the document, then (only where the table has
  * sub-tables) the table. Each table document is created under `tableDocId` of
  * its stamp (`table.<docId>.<tableId>[.<subKey>]`, written through
- * `sourceStamp` with its book id, its page and the `sum` of its column set), so a
+ * `sourceStamp` with its book id (none where its page names several books), its page and the `sum` of its column set), so a
  * reader finds it by id and a result's link to a sub-table is that sub-table's
  * Compendium uuid; each result is stamped `{part, sum}`. A page is the table's
  * (`cites[tableId]`) unless the document's `subCites[tableId][key]` gives a
@@ -26,14 +26,14 @@
 import { MODULE_ID, IMPORT_WRITE, RULE_TABLE_SHEET } from "./constants.mjs";
 import { ensureFolderIn, ensureRulesPack } from "../lib/library-target.mjs";
 import { rulesPack, shelfIndex } from "../lib/library.mjs";
-import { sourceStamp } from "../lib/source-stamp.mjs";
+import { STAMP_KEYS, sourceStamp } from "../lib/source-stamp.mjs";
 import {
   codecFor, columnsDigest, columnsOf, decodeTable, planColumns, planRows, rowSourcesMoved, sameColumn, tableDocId, tableStampId, toDocsOf, unfitRows,
 } from "../lib/table-codecs.mjs";
 import { replaced } from "../lib/util.mjs";
 import { htmlText } from "../lib/secrets.mjs";
 import { sameValue } from "../importer/held-edits.mjs";
-import { bookOfCite } from "../importer/books.mjs";
+import { bookOfCite, booksOfCite } from "../importer/books.mjs";
 import { tailListOf } from "../lib/table-shapes.mjs";
 import { tableLabel } from "./table-docs.mjs";
 import { announceWrite, idsHeld, membersOf, redecode, tableIdsHeld } from "./table-source.mjs";
@@ -198,7 +198,12 @@ async function writeOne(doc, { tableId, table, codec }, { decision, claims, pack
     folderId ??= (await ensureFolderIn(pack, "RollTable", [tableLabel(doc.id), ...(hasSubs ? [tableLabel(tableId)] : [])], { claims }))?.id ?? null;
     return folderId;
   };
-  const stampFor = (subKey, sum) => sourceStamp({ id: tableStampId(doc.id, tableId, subKey), book: sourceOf(subKey).book, kind: TABLE_KIND, cite: sourceOf(subKey).cite, sum });
+  // A page that names several books has no one book to state, and its stamp does not require one; a page that names none still reports the missing book.
+  const stampFor = (subKey, sum) => {
+    const src = sourceOf(subKey);
+    const bookless = booksOfCite(src.cite).length > 1 ? STAMP_KEYS.identity.filter((key) => key !== "book") : undefined;
+    return sourceStamp({ id: tableStampId(doc.id, tableId, subKey), book: src.book, kind: TABLE_KIND, cite: src.cite, sum }, { require: bookless });
+  };
   // An update names the stamp whole: a merge would leave a `book` or `cite` the stamp no longer carries.
   const withStamp = (result) => ({ ...result, flags: { ...result.flags, [MODULE_ID]: { ...result.flags?.[MODULE_ID], cookbook: replaced(result.flags[MODULE_ID].cookbook) } } });
 

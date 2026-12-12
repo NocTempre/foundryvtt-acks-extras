@@ -13,10 +13,10 @@
  * does not hold, by its name in the library. One list may hold both.
  *
  * A bundle is found again by its cookbook id (`spec.id`), so a second import
- * adds none. A word that matches no library item is warned about and left out;
- * the bundle keeps its stat side and its note, and its flag lists the word so a
- * later import links it once the item exists. The warning tells two kinds
- * apart: a word carrying item ids whose item the library lacks, which an
+ * adds none. A word that matches no library item is left out and counted in a
+ * guidance notice (the words go to the debug log); the bundle keeps its stat
+ * side and its note, and its flag lists the word so a later import links it
+ * once the item exists. The notice tells two kinds apart: a word carrying item ids whose item the library lacks, which an
  * equipment import supplies, and a word carrying none (a clause the Judge
  * settles, words kept as printed), which no import supplies.
  */
@@ -27,6 +27,7 @@ import { kitBundleData, KIT_BOOK } from "../kit-presets.mjs";
 import { escapeText } from "../prose.mjs";
 import { lineOfClaim } from "./state.mjs";
 import { claimImport, createDoc, ensureFolderPath, importedItem, libraryNameIndex } from "./target.mjs";
+import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
 
 /**
  * The bundle rows and the unresolved words of a spec's words, in order: a word carrying `ids` is the first of its
@@ -112,7 +113,9 @@ export async function mintKitBundles(specs, { rewrite = false } = {}) {
     try {
       find = physicalNamed(await libraryNameIndex());
     } catch (err) {
-      console.warn(`${MODULE_ID} | kit words are found by item id alone: the library could not be read.`, err);
+      // A read that threw is a fault: the notice reaches the console as one, and the error's own detail follows.
+      notifyFault("warn", `${MODULE_ID} | ${game.i18n.localize(`${LANG_PREFIX}.kits.libraryUnread`)}`);
+      console.debug(`${MODULE_ID} | the kit library read threw`, err);
     }
   }
   const resolveWords = (words) => resolveByIds(words, find);
@@ -162,7 +165,14 @@ export async function mintKitBundles(specs, { rewrite = false } = {}) {
       console.warn(`${MODULE_ID} | kit ${spec.id} not minted.`, err);
     }
   }
-  if (report.missing.length) console.warn(`${MODULE_ID} | kit words with no library item (import the equipment, then import the family again): ${report.missing.join("; ")}`);
-  if (report.settles.length) console.warn(`${MODULE_ID} | kit words the Judge settles on the bundle by hand; no import supplies them: ${report.settles.join("; ")}`);
+  // Both lists are the Judge's to act on, so each is a notice that keeps off the console; the words themselves go to the debug log.
+  if (report.missing.length) {
+    notifyGuidance("warn", `${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.kits.missing`, { n: report.missing.length })}`);
+    console.debug(`${MODULE_ID} | kit words with no library item: ${report.missing.join("; ")}`);
+  }
+  if (report.settles.length) {
+    notifyGuidance("warn", `${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.kits.settles`, { n: report.settles.length })}`);
+    console.debug(`${MODULE_ID} | kit words the Judge settles on the bundle by hand: ${report.settles.join("; ")}`);
+  }
   return report;
 }
