@@ -84,7 +84,7 @@
             <strong><a href="{{p.url}}" target="_blank" rel="noopener noreferrer" data-tooltip-text="{{p.linkTip}}">{{p.title}}</a></strong>
             <a href="{{p.url}}" target="_blank" rel="noopener noreferrer" class="acks-btn acks-btn--secondary acks-btn--sm" data-tooltip-text="{{p.linkTip}}" aria-label="{{p.readLabel}}">{{localize "ACKS-IMPORTER.posts.read"}}</a>
             {{#if p.dataUrl}}<a href="{{p.dataUrl}}" target="_blank" rel="noopener noreferrer" class="acks-btn acks-btn--secondary acks-btn--sm" data-posts-data data-tooltip-text="{{p.dataTip}}" aria-label="{{p.dataLabel}}">{{localize "ACKS-IMPORTER.posts.data"}}</a>{{/if}}
-            <span class="acks-tag {{p.chip}}" data-tooltip-text="{{p.tip}}">{{p.state}}</span>
+            {{#if p.state}}<span class="acks-tag {{p.chip}}" data-tooltip-text="{{p.tip}}">{{p.state}}</span>{{/if}}
           </div>
         </div>
         {{/each}}

@@ -12809,7 +12809,7 @@
   "ACKS-IMPORTER.posts.state.held": "Held",
   "ACKS-IMPORTER.posts.state.stale": "Get again",
   "ACKS-IMPORTER.posts.state.partchanged": "Part changed",
-  "ACKS-IMPORTER.posts.stateTip.notfetched": "This post has not been brought into this world, or this seat may not read what was.",
+  "ACKS-IMPORTER.posts.stateTip.notfetched": "This post has not been brought into this world.",
   "ACKS-IMPORTER.posts.stateTip.held": "Brought in: what the importer reads from it is held in this world.",
   "ACKS-IMPORTER.posts.stateTip.stale": "Held from an earlier reading of this post. Get it again to refresh it.",
   "ACKS-IMPORTER.posts.stateTip.partchanged": "Brought in, but a part of the post no longer reads as it did when this module was written. The rest is held.",

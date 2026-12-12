@@ -3,7 +3,8 @@
  * The posts band of Manage imports → Books: a group for each web source
  * (`post-sources.mjs`), the Arbrethil class variants' posts and the Pedantic
  * Demography dinosaurs' post, each post a line with its linked title, its Get
- * link and its state. Get opens the post's raw data in a browser tab; the Judge
+ * link and its state (none where the seat may not read the pointers' journal,
+ * since a held post would read as not held). Get opens the post's raw data in a browser tab; the Judge
  * copies it and pastes it into the band's one box, or saves it and loads or
  * drops the file, and the post's slug says which source it is. A seat that is
  * not a GM sees the links and the states, no controls.
@@ -54,7 +55,7 @@ const SOURCE_PARTS = Object.freeze({
  *
  * @param {object} [o]
  * @param {function(string): object[]} [o.mapOf] a post's map rows by slug
- * @param {{entry: function(string): object|null, canWrite: boolean}} [o.posts] the staging store
+ * @param {{entry: function(string): object|null, canWrite: boolean, unseen: boolean}} [o.posts] the staging store
  * @returns {{canFetch: boolean, groups: {source: string, label: string, tip: string, thanks: string, blogUrl: string, subscribeUrl: string, rows: object[]}[]}}
  */
 export function postsContext({ mapOf = () => [], posts = worldStore() } = {}) {
@@ -68,8 +69,8 @@ export function postsContext({ mapOf = () => [], posts = worldStore() } = {}) {
       blogUrl: origin,
       subscribeUrl: subscribe,
       rows: list.map((post) => {
-        const state = postState({ entry: posts.entry(post.slug), map: SOURCE_PARTS[source].digest(mapOf(post.slug) ?? []) });
-        return { slug: post.slug, title: post.title, url: post.url, linkTip: loc("linkTip", { credit: post.credit }), dataUrl: game.user?.isGM ? post.dataUrl : "", dataTip: loc("dataTip", { credit: post.credit }), dataLabel: loc("dataLabel", { post: post.title }), readLabel: loc("readLabel", { post: post.title }), state: loc(`state.${state}`), chip: CHIP[state], tip: loc(`stateTip.${state}`) };
+        const state = posts.unseen ? null : postState({ entry: posts.entry(post.slug), map: SOURCE_PARTS[source].digest(mapOf(post.slug) ?? []) });
+        return { slug: post.slug, title: post.title, url: post.url, linkTip: loc("linkTip", { credit: post.credit }), dataUrl: game.user?.isGM ? post.dataUrl : "", dataTip: loc("dataTip", { credit: post.credit }), dataLabel: loc("dataLabel", { post: post.title }), readLabel: loc("readLabel", { post: post.title }), state: state && loc(`state.${state}`), chip: state && CHIP[state], tip: state && loc(`stateTip.${state}`) };
       }),
     })),
   };

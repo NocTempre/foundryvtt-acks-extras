@@ -41,6 +41,7 @@ export const STAGING_DIR = "acks-extras-books/parsed";
 export class StagingStore {
   #isGM;
   #pointers;
+  #unseen;
   #writeEntry;
   #upload;
   #readFile;
@@ -50,14 +51,16 @@ export class StagingStore {
    * @param {object} o
    * @param {() => boolean} o.isGM whether this seat is a GM's
    * @param {() => Record<string, object>} o.pointers the pointers this seat may read, by slug; none where it may not observe the journal
+   * @param {() => boolean} [o.unseen] whether the journal exists and this seat may not observe it
    * @param {(slug: string, entry: object) => Promise<void>} o.writeEntry store one post's pointer
    * @param {(name: string, text: string) => Promise<string>} o.upload put a file under `STAGING_DIR`; resolves its path
    * @param {(path: string) => Promise<string>} o.readFile the text of an uploaded file
    * @param {() => string} o.attempt a token no other attempt shares
    */
-  constructor({ isGM, pointers, writeEntry, upload, readFile, attempt }) {
+  constructor({ isGM, pointers, unseen = () => false, writeEntry, upload, readFile, attempt }) {
     this.#isGM = isGM;
     this.#pointers = pointers;
+    this.#unseen = unseen;
     this.#writeEntry = writeEntry;
     this.#upload = upload;
     this.#readFile = readFile;
@@ -67,6 +70,11 @@ export class StagingStore {
   /** Whether this seat may write: a GM seat. */
   get canWrite() {
     return !!this.#isGM();
+  }
+
+  /** Whether the pointers' journal exists and this seat may not read it, so a post missing from `entry` says nothing of whether it is held. */
+  get unseen() {
+    return !!this.#unseen();
   }
 
   /**
@@ -124,6 +132,9 @@ function readableJournal() {
   return journal?.testUserPermission(game.user, "OBSERVER") ? journal : null;
 }
 
+/** Whether the pointers journal is in this world and this seat may not observe it. */
+const journalUnseen = () => !!game.journal?.get(journalId()) && !readableJournal();
+
 /** Write one post's pointer on the journal, making the journal (in the Your Books folder) when it is not there. A peer's create that wins is updated instead. */
 async function writeEntry(slug, entry) {
   const flag = `flags.${MODULE_ID}.${STAGING_FLAG}.${slug}`;
@@ -166,6 +177,7 @@ export function worldStagingStore() {
   return new StagingStore({
     isGM: () => !!game.user?.isGM,
     pointers: () => readableJournal()?.getFlag(MODULE_ID, STAGING_FLAG) ?? {},
+    unseen: journalUnseen,
     writeEntry,
     upload,
     readFile: async (path) => {
