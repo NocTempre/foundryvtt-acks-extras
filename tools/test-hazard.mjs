@@ -1,8 +1,8 @@
 /**
  * The Hazard item and what a place's hazards seed into the party's crossing
  * (`scripts/formation/hazard-keys.mjs`, `hazard-logic.mjs`, `data/hazard-data.mjs`,
- * `hazard-sheet.mjs`, and the Hazards pack `tools/pack-data/formation.mjs`
- * builds). Foundry's field classes record their options and the places' things
+ * `hazard-sheet.mjs`, and the Item the import makes of each key,
+ * `scripts/importer/hazard-binding.mjs`). Foundry's field classes record their options and the places' things
  * are invented, in the shape lib's `normalizeThings` returns (every key present,
  * `params` and `state` objects); no book is imported and no figure is a printed one.
  *
@@ -14,7 +14,8 @@
  * larger figure) are carried only where valid and listed, and `movement` and
  * `judgeMod` never are; a blank, unknown or mismatched thing seeds nothing;
  * the per-kind key lists are the party sheet's own controls for each kind; and
- * the pack holds one hazard per key under the module's id prefix.
+ * the import's data for each key is a hazard Item of that key, named and
+ * pictured by its label and icon, stamped with a claim that names no book.
  *
  * Run: node tools/test-hazard.mjs
  */
@@ -55,7 +56,7 @@ const keys = await import("../scripts/formation/hazard-keys.mjs");
 const logic = await import("../scripts/formation/hazard-logic.mjs");
 const { default: HazardData } = await import("../scripts/formation/data/hazard-data.mjs");
 const { kindGroups } = await import("../scripts/formation/hazard-sheet.mjs");
-const { buildHazards } = await import("./pack-data/formation.mjs");
+const { bindHazard } = await import("../scripts/importer/hazard-binding.mjs");
 const { OBSTACLE_HAZARDS, CONDITION_HAZARDS, HAZARD_KEYS, HAZARD_ICONS, hazardLabelKey, hazardGroupOf, hazardChoices } = keys;
 const { crossingSeed, seedFromPlaces, setupKeysOf, penaltyPicksOf, KIND_SETUP_KEYS, CONDITION_SETUP } = logic;
 
@@ -357,29 +358,39 @@ await ok("each kind's setup keys are the party sheet's own controls for that kin
   for (const keysOfKind of Object.values(sheet)) for (const key of keysOfKind) assert.ok(key in SETUP_FIELDS, key);
 });
 
-/* --- the pack --------------------------------------------------------------- */
-await ok("the pack holds one hazard per key under the module's id prefix", () => {
-  const docs = buildHazards();
-  const prefix = MANIFEST.flags["acks-extras"].idPrefix;
+/* --- the import ------------------------------------------------------------- */
+await ok("the import's data holds one hazard per key, named and pictured by its label and icon", () => {
+  const docs = HAZARD_KEYS.map((key) => bindHazard(key, lookup));
   assert.deepEqual(docs.map((d) => d.system.key), HAZARD_KEYS);
-  assert.equal(new Set(docs.map((d) => d._id)).size, docs.length);
   assert.equal(new Set(docs.map((d) => d.name)).size, docs.length);
   for (const doc of docs) {
-    assert.ok(doc._id.startsWith(prefix) && doc._id.length === 16, doc._id);
-    assert.equal(doc._key, `!items!${doc._id}`);
     assert.equal(doc.type, HAZARD_ITEM_TYPE);
     assert.equal(doc.name, lookup(hazardLabelKey(doc.system.key)));
     assert.equal(doc.img, HAZARD_ICONS[doc.system.key]);
     assert.deepEqual(Object.keys(doc.system).sort(), ["description", "key"]);
+    assert.equal(doc.system.description, "");
   }
 });
 
-await ok("the pack is declared and filed under the module's folder", () => {
-  const pack = MANIFEST.packs.find((p) => p.name === "hazards");
-  assert.equal(pack.type, "Item");
-  assert.equal(pack.path, "packs/hazards");
+await ok("a hazard's stamp is its claim and its kind, with no book and no page", () => {
+  const warned = [];
+  const warn = console.warn;
+  console.warn = (...args) => warned.push(args);
+  try {
+    for (const key of HAZARD_KEYS) {
+      const stamp = bindHazard(key, lookup).flags["acks-extras"].cookbook;
+      assert.deepEqual(stamp, { id: `hazard.${key}`, kind: "kind.hazard", cite: "" });
+    }
+  } finally {
+    console.warn = warn;
+  }
+  assert.deepEqual(warned, []);
+});
+
+await ok("the module declares no Hazards pack, and no folder files one", () => {
+  assert.equal(MANIFEST.packs.some((p) => p.name === "hazards"), false);
   const filed = MANIFEST.packFolders.flatMap((f) => f.folders ?? []).flatMap((f) => f.packs);
-  assert.ok(filed.includes("hazards"));
+  assert.equal(filed.includes("hazards"), false);
 });
 
 console.log(`${passed} passed`);

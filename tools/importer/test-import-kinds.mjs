@@ -546,7 +546,8 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
   check("the book art follows the magic items and precedes the maps",
     chain.indexOf("stepBookArt") === chain.indexOf("stepMagicItems") + 1 && chain.indexOf("stepScenes") === chain.indexOf("stepBookArt") + 1);
   check("the book art step calls the book art run alone", recorded.stepBookArt.join() === "cookbookImportBookArt");
-  check("the chain has twenty-eight steps", chain.length === 28);
+  check("the chain has twenty-nine steps", chain.length === 29);
+  check("the hazards step follows the traps and calls no run of the api", chain.indexOf("stepHazards") === chain.indexOf("stepTraps") + 1 && recorded.stepHazards.length === 0);
   check("run alone, the apply step reads and applies in one call", recorded.stepTablesApply.join() === "cookbookImportTables");
 }
 

@@ -16,6 +16,7 @@ import { importCommunityClasses } from "./importing/post-classes-run.mjs";
 import { importCommunityMonsters } from "./importing/post-monsters-run.mjs";
 import { importEditionUpdates } from "./importing/edition-updates-run.mjs";
 import { importStartingAge } from "./importing/starting-age.mjs";
+import { importHazards } from "./importing/hazards.mjs";
 import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 
 /** The client setting key holding whether this seat dismissed the first-run band. */
@@ -63,7 +64,7 @@ export const gettingStartedDismissed = () => !!game.settings.get(MODULE_ID, SETT
  *  9. adventures  — each open adventure book as one Adventure on its line's
  *                   shelf, carrying what every step above made of it.
  *
- * The list groups the single-purpose steps (variations, traps, vehicles,
+ * The list groups the single-purpose steps (variations, traps, hazards, vehicles,
  * merchandise, spells, template packages, places, markets, scenes) under the
  * entry they follow. Each step is idempotent and reports through its own
  * notifications; this only sequences them and narrates which one is running.
@@ -97,6 +98,8 @@ export const GM_STEPS = [
   // vehicles depend on nothing.
   ["stepVariations", (api) => api.importVariations()],
   ["stepTraps", (api) => api.importTraps()],
+  // The hazards are the module's own list, read from no book; inside the chain they are made only where an earlier step has left an imported item.
+  ["stepHazards", (_api, o) => importHazards({ quiet: !!o?.quiet })],
   ["stepVehicles", (api) => api.importVehicles()],
   // Goods read the RR table and append the JJ demand layers.
   ["stepMerchandise", (api) => api.importMerchandise()],

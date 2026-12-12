@@ -230,7 +230,7 @@ export const TRAP_ITEM_TYPE = `${MODULE_ID}.trap`;
 /** The Trap Zone RegionBehavior sub-type. Named here for the same reason. */
 export const TRAP_ZONE_TYPE = `${MODULE_ID}.trapZone`;
 
-/** The Hazard Item sub-type: one obstacle or condition a place can carry, kept in the Hazards compendium. */
+/** The Hazard Item sub-type: one obstacle or condition a place can carry, made by the import into the library's Item compendium. */
 export const HAZARD_ITEM_TYPE = `${MODULE_ID}.hazard`;
 
 /**

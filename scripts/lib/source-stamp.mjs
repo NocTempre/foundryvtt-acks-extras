@@ -136,6 +136,23 @@ export function folderStamp(type, name) {
   return sourceStamp({ id: `folder.${type}.${hash36(name)}`, kind: FOLDER_KIND, cite: "" }, { require: ["id", "kind", "cite"] });
 }
 
+/** The prefix of a hazard Item's claim (`hazard.<key>`): it names no book, so the claim files on the library's own unlined shelf. */
+export const HAZARD_CLAIM = "hazard.";
+
+/**
+ * The stamp a hazard Item carries. A hazard is made by the import from the
+ * module's own key list and read from no book, so the stamp holds its claim and
+ * its kind and nothing else: no book, no page, and nothing is logged for the
+ * absent keys. The claim is what presence checks and Remove ALL Imports find
+ * the document by.
+ *
+ * @param {string} key the hazard key (`scripts/formation/hazard-keys.mjs`)
+ * @returns {object}
+ */
+export function hazardStamp(key) {
+  return sourceStamp({ id: `${HAZARD_CLAIM}${key}`, kind: "kind.hazard", cite: "" }, { run: false, require: ["id", "kind", "cite"] });
+}
+
 /** The stamp a document or an index row holds, or null. */
 export const stampOf = (doc) => {
   const stamp = doc?.flags?.[MODULE_ID]?.cookbook;

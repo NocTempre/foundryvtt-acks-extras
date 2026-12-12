@@ -12237,6 +12237,7 @@
   "ACKS-IMPORTER.gs.stepEquipment": "Importing equipment…",
   "ACKS-IMPORTER.gs.stepVariations": "Importing item variations…",
   "ACKS-IMPORTER.gs.stepTraps": "Importing traps…",
+  "ACKS-IMPORTER.gs.stepHazards": "Importing hazards…",
   "ACKS-IMPORTER.gs.stepVehicles": "Importing vehicles…",
   "ACKS-IMPORTER.gs.stepMerchandise": "Importing merchandise…",
   "ACKS-IMPORTER.gs.merchGo": "Build merchandise items from imported tables",

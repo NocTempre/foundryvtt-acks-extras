@@ -109,14 +109,13 @@ rest.
 
 The **Compendium Packs** sidebar tab keeps this module's compendium in an
 *ACKS II — Extras* folder, with the *ACKS Extras Macros* pack in a *Macros*
-folder and the *ACKS Extras Hazards* pack in a *Hazards* folder inside it, rather than loose at the root among everything else
-installed. The system's own packs stay in the system's own folders, and the
-packs the importer builds from your books are shelved in a *From your books*
-folder inside the module's.
+folder inside it, rather than loose at the root. The system's own packs stay in
+the system's own folders, and the packs the importer builds from your books are
+shelved in a *From your books* folder inside the module's.
 
 ![](../releases/v2026.11.29/lib-compendium-folder.png)
 
-*The Compendium Packs tab with the ACKS II — Extras folder open: a Macros folder holding ACKS Extras Macros, a Hazards folder holding ACKS Extras Hazards, and the From your books folder, rather than the packs loose at the root.*
+*The Compendium Packs tab with the ACKS II — Extras folder open: a Macros folder holding ACKS Extras Macros, and the From your books folder, rather than the packs loose at the root.*
 
 A folder is matched by name, so a module declaring one of the same name lands
 in it rather than making its own. If you have rearranged the sidebar and want

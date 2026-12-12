@@ -99,8 +99,9 @@ of both its checks. Click a row to open its keying fields. The same fields are
 on the scene screen's left side for the card selected there.
 
 To add a thing, drag a trap, an obstacle or a condition onto the tab, from the
-**ACKS Extras Hazards** compendium (Compendium Packs sidebar) or from your
-Items. Any other item dropped there goes to the place's goods as before.
+**Hazards** folder of the library's Item compendium (**Compendium Packs tab**,
+after **Import everything**) or from your Items (**Create Item** → **Hazard**).
+Any other item dropped there goes to the place's goods as before.
 
 | Field | What it sets |
 |---|---|

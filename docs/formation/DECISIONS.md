@@ -1479,3 +1479,20 @@ The owner, listing this row among the T-1125 findings: "Fix these before release
 - Example: with the general rule's failing edge imported, a natural result on it fails the day's throw whatever the total, as before; with it not imported the total alone decides and the card says so.
 
 **Cost.** A world that imported the navigation row but not the general rule's edges loses the automatic failure until it imports them.
+
+## 2026-12-12 — The hazards are made by the import, and no module compendium holds them (T-1357)
+
+The owner: "ACKS Extras Hazards compendium is also hard coded in a way that needs fixed, can't remove when nothing imported." `module.json` declared the `hazards` pack, so Foundry listed "ACKS Extras Hazards" in every world with the module on, and no Judge could delete it. Example: a fresh world with nothing imported lists no Hazards compendium; after Import Everything the world's own library Item compendium holds a Hazards folder with the fifteen hazard items; Remove ALL imports takes them away with the rest.
+
+**Ruled.**
+- The pack, its `packFolders` entry, its builder in `tools/pack-data/formation.mjs` and `packs/_source/hazards/` are deleted. The `acks-extras.hazard` Item sub-type stays, so Items tab → Create Item → Hazard still makes one.
+- `importHazards` (`importer/importing/hazards.mjs`, the `stepHazards` step after `stepTraps`) makes one hazard Item per key of `hazard-keys.mjs` through `claimImport` and `createDoc`, filed in the Hazards folder of the unlined ACKS Item shelf. The data is `bindHazard` (`importer/hazard-binding.mjs`): the key's label as the name, its core icon, the key and a blank description.
+- A hazard is read from no book, so its stamp is `hazard.<key>` and `kind.hazard` with no book and no page (`hazardStamp`, beside `folderStamp`). No cookbook entry owns the claim, so no repair or rebuild writes or deletes one (`rebuildVerdict` answers `unowned`), and Remove ALL Imports finds it by the stamp.
+- Inside the import chain the step makes nothing while the world holds no other imported Item (no row in a library Item shelf, no stamped Item in the sidebar), so Import Everything with no book connected leaves the world empty and says nothing. Run alone from the Import tab it makes them, and one notice gives the count. A hazard the world holds is passed over.
+
+**Rejected.**
+- Keeping the module pack: a module's declared pack is the thing the owner could not remove.
+- Making the items when the world loads: a world with nothing imported would hold a library shelf the Judge never asked for, and Remove ALL Imports would be undone at the next load.
+- A picker on the place's row in place of the items: a drop of a hazard Item is the row's one way in (`thingOfDrop`), and a picker is a second one to keep.
+
+**Cost.** A compendium link to a hazard from an earlier version (`Compendium.acks-extras.hazards.Item.<id>`) points at nothing. Alpha data, no migration.

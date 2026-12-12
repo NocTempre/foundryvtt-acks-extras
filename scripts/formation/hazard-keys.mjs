@@ -1,9 +1,9 @@
 /**
  * The keys a Hazard item can carry, which group each belongs to, and the label
- * and icon each shows. The Hazard data model, its sheet, the compendium builder
- * and `hazard-logic.mjs` all read this one list, so it holds no Foundry global
- * and imports nothing that does: the compendium builder runs it under plain
- * Node.
+ * and icon each shows. The Hazard data model, its sheet, the import
+ * (`importer/hazard-binding.mjs`) and `hazard-logic.mjs` all read this one
+ * list, so it holds no Foundry global and imports nothing that does: a suite
+ * runs it under plain Node.
  *
  * An obstacle key is a crossing kind: one of the climb obstacles in
  * `OBSTACLES`, or the jump, swim and squeeze kinds (named here by their string
@@ -43,7 +43,7 @@ const LABEL_KEYS = Object.freeze({
   waterFast: "ACKS-FORMATION.swimming.water.fast",
 });
 
-/** The core icon each hazard's compendium item shows. */
+/** The core icon each hazard's item shows. */
 export const HAZARD_ICONS = Object.freeze({
   easyClimb: "icons/svg/ladder.svg",
   sheerClimb: "icons/svg/mountain.svg",

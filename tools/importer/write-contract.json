@@ -38,6 +38,10 @@
       ],
       "unfed": ["description", "traits", "languages", "factored"]
     },
+    "acks-extras.hazard": {
+      "schema": "scripts/formation/data/hazard-data.mjs",
+      "writers": ["scripts/importer/hazard-binding.mjs"]
+    },
     "acks-extras.location": {
       "schema": "scripts/location/data/location-data.mjs",
       "writers": [
