@@ -8,7 +8,7 @@
  * the opening. Every name and figure is the test's own; the coin's worth per
  * piece is invented, so nothing here is a printed figure.
  */
-import { test, expect, live, label, opens, openSheet, tab, shut, sidebarTab, card, dialog, stored, rig, cp, held, units, playerIds, person, tagOf, OWNER } from "../fixtures.mjs";
+import { test, expect, live, label, opens, openSheet, tab, shut, sidebarTab, viewScene, card, dialog, stored, rig, cp, held, units, playerIds, person, tagOf, OWNER } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -24,18 +24,26 @@ const T = (key, data) => label(`ACKS-TREASURE.${key}`, data);
 /** A money item the Judge's directory lists, of `quantity` pieces worth `PIECE` copper each. */
 const coinItem = (ledger, name, quantity) => ledger.create("Item", { name, type: "money", system: { coppervalue: PIECE, quantity } });
 
-/** A new pot from the scene control's tool, on the Judge's seat, tracked so a red run leaves nothing. */
+/**
+ * A new pot from the scene control's tool, on the Judge's seat, tracked so a red run leaves nothing, and the Items
+ * directory `stock` drags from, pressed before the pot opens: its window covers the sidebar's tabs. Core answers no
+ * tool press while no scene is drawn, and a spec before may leave the seat on a scene it deleted, so the Judge views
+ * the test's own scene first.
+ */
 async function newPot(judge, ledger) {
+  const scene = await ledger.fixture("treasure/pot-scene", "Scene", { name: "Pot scene", width: 1000, height: 1000 });
+  await viewScene(judge, scene.id);
+  const directory = await sidebarTab(judge, "items");
   const tool = judge.locator('button[data-tool="acksTreasure"]');
   if (!(await tool.isVisible())) await judge.locator('button[data-action="control"][data-control="tokens"]').click();
   const win = await opens(tool);
   const id = (await win.getAttribute("id")).match(/^PotSheet-Cards-(\w+)$/u)?.[1];
   expect(id, "the pot window's id names its pile").toBeTruthy();
   await ledger.track(`Cards.${id}`, "Cards");
-  return { win, uuid: `Cards.${id}` };
+  return { win, uuid: `Cards.${id}`, directory };
 }
 
-/** Drag the entry of `item` in the Items `directory` onto the pot's grid and answer the card it made. The tab is pressed before the pot opens: its window covers the sidebar's tabs. */
+/** Drag the entry of `item` in the Items `directory` onto the pot's grid and answer the card it made. */
 async function stock(directory, win, item) {
   await directory.locator(`[data-entry-id="${item.id}"]`).dragTo(win.locator('[data-accept-drop="pot"]'));
   const made = win.locator("li[data-card-id]").filter({ hasText: item.name });
@@ -93,8 +101,7 @@ test("a coin the player takes arrives on the character once, on both seats", { a
   const { taker, spare, bystander } = await cast(judge, ledger, tag, coinName);
   const coin = await coinItem(ledger, coinName, STACK);
   const rest = await coinItem(ledger, `Pot rest ${tag}`, SECOND_STACK);
-  const directory = await sidebarTab(judge, "items");
-  const { win, uuid } = await newPot(judge, ledger);
+  const { win, uuid, directory } = await newPot(judge, ledger);
   const coinCard = await stock(directory, win, coin);
   const restCard = await stock(directory, win, rest);
   await open(judge, ledger, win, uuid);
@@ -132,8 +139,7 @@ test("closing the pot files what nobody took at the place once and leaves the ta
 
   const coin = await coinItem(ledger, coinName, STACK);
   const rest = await coinItem(ledger, `Pot rest ${tag}`, SECOND_STACK);
-  const directory = await sidebarTab(judge, "items");
-  const { win, uuid } = await newPot(judge, ledger);
+  const { win, uuid, directory } = await newPot(judge, ledger);
   const coinCard = await stock(directory, win, coin);
   const restCard = await stock(directory, win, rest);
   const messageId = await open(judge, ledger, win, uuid);

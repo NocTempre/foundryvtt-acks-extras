@@ -121,9 +121,11 @@ export const coreLabel = (page, key) => page.evaluate((k) => game.i18n.localize(
  * View the scene `sceneId` as a Judge does, from the Scenes tab's context menu,
  * and answer once its canvas holds the scene's tokens and the menu is gone: the
  * menu closes with an animation after the view, and a press on the canvas
- * while it is still closing only closes it.
+ * while it is still closing only closes it. A scene the canvas already shows
+ * is answered at once: core's menu offers no View for it.
  */
 export async function viewScene(page, sceneId) {
+  if (await page.evaluate(([id]) => canvas.ready && canvas.scene?.id === id, [sceneId])) return;
   const directory = await sidebarTab(page, "scenes");
   await directory.locator(`[data-entry-id="${sceneId}"]`).click({ button: "right" });
   await page.locator("#context-menu").getByText(await coreLabel(page, "SCENE.View"), { exact: true }).click();
