@@ -268,9 +268,11 @@ export function unfitRows(columns, results) {
  * answers a sub-table's id and `ctx.uuidFor(subKey)` the uuid a result links it by) and `fromDocs(docs, read)` (`docs` an array of
  * `{subKey, doc}`, `read` a reader from `makeReader`; returns the table JSON).
  * `later` lists the keys of columns a table written before them lacks: a
- * document without one reads it blank, and `decodeTable` leaves it out of
- * `unread` because the table's reader tells its user itself. `MISSING_KEY` is
- * left out for every codec: a table without that column holds no missing row.
+ * document without one reads it blank, `decodeTable` leaves it out of
+ * `unread` because the table's reader tells its user itself, and `planRows`
+ * takes a row summed without them for the import's own. `MISSING_KEY` is
+ * treated as `later` for every codec: a table without that column holds no
+ * missing row.
  * @typedef {{columns: object[], rolled: boolean, toDocs: Function, fromDocs: Function, later?: string[]}} TableCodec
  */
 
@@ -477,10 +479,20 @@ export function worldLayer(docId, stored, decoded) {
 
 /* ------------------------- re-import: what is written, what is held ------------------------- */
 
-/** Whether a stored row is the Judge's: no stamp, or a digest that differs from the one the import wrote. */
-const rowEdited = (stored, columns) => {
+/**
+ * Whether a stored row is the Judge's: no stamp, or a digest that differs from
+ * the one the import wrote. A row written before the `later` columns was summed
+ * without them, so it is still the import's while it holds nothing in them and
+ * its sum is its digest over the other columns.
+ */
+const rowEdited = (stored, columns, later = []) => {
   const sum = rowStamp(stored).sum;
-  return !sum || rowDigest(stored, columns) !== sum;
+  if (!sum) return true;
+  if (rowDigest(stored, columns) === sum) return false;
+  const row = rowOf(stored);
+  const added = later.filter((key) => columns.some((c) => c.key === key));
+  if (!added.length || added.some((key) => !isBlank(row[key]))) return true;
+  return rowDigest(stored, columns.filter((c) => !added.includes(c.key))) !== sum;
 };
 
 /** A row's words and typed values for a held-edit report: the table's own data, never a book's. */
@@ -503,8 +515,9 @@ function carryValues(desired, stored, keys, columns) {
  * What a re-import does with a table's rows. A row is matched by its stamped
  * `part`. An unstamped row (no `part`) is the Judge's and is never touched. A
  * row whose incoming digest equals the stored one writes nothing and holds
- * nothing. An unedited row (its digest equals its `sum`) is rewritten; an edited
- * one is held, and a `take` decision rewrites it. A stamped row the import no
+ * nothing. An unedited row (its digest equals its `sum`, or it was written
+ * before the codec's `later` columns, as `rowEdited` reads) is rewritten; an
+ * edited one is held, and a `take` decision rewrites it. A stamped row the import no
  * longer writes is removed when unedited, held when edited. A row the import
  * writes that the table lacks is created, and one that no longer links a
  * document is removed and created, since an update would keep its link. A row whose digest is equal but whose
@@ -517,13 +530,15 @@ function carryValues(desired, stored, keys, columns) {
  * @param {object[]} args.columns the codec's columns
  * @param {object[]} [args.own] the table's own columns: a codec key whose own column is gone or no longer
  *   equals the codec's is neither compared nor written, and keeps the value the row holds
+ * @param {string[]} [args.later] the codec's `later` keys; `MISSING_KEY` is one for every codec
  * @param {string} args.uuid the table's uuid, for the held edits' keys
  * @param {string} [args.name] the table's name
  * @param {string} [args.cite]
  * @param {unknown} [args.decision] as `decides` takes it
  * @returns {{create: object[], update: object[], remove: string[], held: object[]}}
  */
-export function planRows({ stored, desired, columns, own = null, uuid, name = "", cite = "", decision = null }) {
+export function planRows({ stored, desired, columns, own = null, later = [], uuid, name = "", cite = "", decision = null }) {
+  const added = [MISSING_KEY, ...later];
   const byPart = new Map();
   for (const r of stored ?? []) {
     const part = rowStamp(r).part;
@@ -546,7 +561,7 @@ export function planRows({ stored, desired, columns, own = null, uuid, name = ""
       if (!sameRowSource(rowStamp(e), rowStamp(d))) plan.update.push({ ...d, _id: e._id });
       continue;
     }
-    if (rowEdited(e, columns)) {
+    if (rowEdited(e, columns, added)) {
       const edit = heldEdit({ uuid, name, path: `results.${part}`, current: rowFacts(e, columns), page: rowFacts(d, columns), cite, unstamped: !rowStamp(e).sum });
       if (decides(decision, edit.key) !== "take") {
         plan.held.push(edit);
@@ -561,7 +576,7 @@ export function planRows({ stored, desired, columns, own = null, uuid, name = ""
   }
   for (const [part, e] of byPart) {
     if (seen.has(part)) continue;
-    if (!rowEdited(e, columns)) {
+    if (!rowEdited(e, columns, added)) {
       plan.remove.push(e._id);
       continue;
     }
