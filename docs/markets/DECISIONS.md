@@ -447,7 +447,7 @@ Supersedes in part "2026-12-03 — A magic item's worth is its listed price", it
 **Cost.** The derivation reads the library shelves, which a cold client answers null until they load; an open sheet redraws when they land.
 
 
-## 2026-12-11 — The markets tables are rules tables, and every decider loads the ones it reads (T4g) — SUPERSEDED IN PART 2026-12-11
+## 2026-12-11 — The markets tables are rules tables, and every decider loads the ones it reads (T4g) — SUPERSEDED IN PART 2026-12-11, 2026-12-12
 
 Continues "2026-12-10 — A rules table is a RollTable in the world's rules compendium, loaded when it is read" (`docs/importer/DECISIONS.md`) and the henchmen entry of this date; supersedes nothing. The owner, 2026-12-10: "Seems like compendium, should only need to recompute when there is a change (load on demand), a calculator that demands on load is not sequencing correctly." Example: a player buys a good on a seat that has not opened the mercantile tables; the purchase loads the market rules and the catalogue's prices first and prices the good from them, where it would otherwise price it with no demand step.
 
@@ -462,3 +462,7 @@ Continues "2026-12-10 — A rules table is a RollTable in the world's rules comp
 **Left, and why.** The synchronous exports of the public `markets` API (`rangeOfTradeFor`, `availabilityFor`, `salePlan`, `merchandiseCatalog`, `merchandiseFor`, `manifestOf`, `gate`, `stay`) have no async entry and no stored home: they answer what is held. The report sheet, the Trade tab on the character sheet and the venture-trade dialog load the catalogue's rows before they draw; the Trade tab, the purchase, sale, commission and Enter dialogs load the tables they read as they open.
 
 **Cost.** A market window opens a frame later on a seat that has not loaded these tables, and a table that did not load prices nothing and decides nothing.
+
+## 2026-12-12 — A market update loads its rule set at the command, not at each writer (R5a)
+
+Supersedes in part "2026-12-11 — The markets tables are rules tables, and every decider loads the ones it reads (T4g)": its "Helpers per document" and the three guards of "A writer whose tables did not load writes nothing" are gone with `markets/engine/tables.mjs`, and the synchronous exports its "Left, and why" names answer null until their set is in hand. The new evidence is the read contract, the command wrapper and the due test before a load, which R1 to R4b built after T4g landed. What a refusal writes (nothing), its one line, and a due venture day that stays pending stand as T4g ruled them. The ruling is `docs/lib/DECISIONS.md`, "2026-12-12 — R5a".
