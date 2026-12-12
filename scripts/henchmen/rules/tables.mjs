@@ -27,7 +27,7 @@ export const HIRELING_AVAILABILITY_TABLES = Object.freeze(["henchmanAvailability
 /**
  * Loads the `availability` tables the hiring market reads (`tableIds` narrows
  * it), so a roll, a posting's fee or a segment list sees them and not a blank.
- * The markets' own tables of the document load through `markets/engine/tables.mjs`.
+ * The markets' own tables of the document load through their sets (`markets/rule-sets.mjs`).
  * Never rejects.
  * @param {string[]} [tableIds]
  * @returns {Promise<void>}

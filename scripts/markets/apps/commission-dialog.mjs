@@ -11,7 +11,7 @@ import { commissionPlan } from "../rules/commissions.mjs";
 import { toGp } from "../rules/pricing.mjs";
 import { isMissingRow, optTable } from "../../lib/tables.mjs";
 import { actingActors } from "../../lib/acting-actors.mjs";
-import { ensureConstructionTables } from "../engine/tables.mjs";
+import { marketSets } from "../rules.mjs";
 import { askMarketForm } from "./market-form.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
 
@@ -40,7 +40,7 @@ function commissionContext(item, buyer) {
  * commission on the answer.
  */
 export async function openCommissionDialog(location, item, buyer = null) {
-  await ensureConstructionTables();
+  await marketSets.commission.load();
   const context = commissionContext(item, buyer);
   const data = await askMarketForm({
     title: game.i18n.format(`${LANG}.commissions.title`, { name: item.name, location: location.name }),

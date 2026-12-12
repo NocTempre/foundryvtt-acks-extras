@@ -6,7 +6,7 @@
  */
 import { MODULE_ID, LANG } from "../constants.mjs";
 import { merchandiseFor } from "../engine/merchandise.mjs";
-import { PRICE_TABLES, ensureMercantileTables } from "../engine/tables.mjs";
+import { marketSets } from "../rules.mjs";
 import { refusalText } from "../engine/refusal.mjs";
 import { performVentureTrade, ventureFor, loadsHeld, ventureVehicles } from "../engine/ventures.mjs";
 import { holdOf } from "../../vehicles/hold.mjs";
@@ -67,7 +67,7 @@ function ventureContext(location, trader) {
 /** Ask what `trader` trades at `location` out of the venture's open solicitations, and trade it on the answer. */
 export async function openVentureTradeDialog(location, trader) {
   // Each row names its good by the catalogue's label, whose table rows load first.
-  await ensureMercantileTables(PRICE_TABLES);
+  await marketSets.catalogue.load();
   const context = ventureContext(location, trader);
   const data = await askMarketForm({
     title: game.i18n.format(`${LANG}.ventures.tradeTitle`, { location: location.name }),

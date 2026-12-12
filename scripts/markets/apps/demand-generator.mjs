@@ -18,7 +18,7 @@
 import { MODULE_ID, LANG } from "../constants.mjs";
 import { DEMAND_AGE_HEADERS_SETTING } from "../merchandise-keys.mjs";
 import { merchandiseCatalog } from "../engine/merchandise.mjs";
-import { PRICE_TABLES, ensureMercantileTables, tradeTablesInHand } from "../engine/tables.mjs";
+import { marketSets, refuseSay } from "../rules.mjs";
 import { applyGenerated } from "../engine/demand.mjs";
 import { refusalText } from "../engine/refusal.mjs";
 import {
@@ -102,11 +102,11 @@ export class DemandGenerator extends PicksMixin(HandlebarsApplicationMixin(Appli
     form: { handler: DemandGenerator.#onForm, submitOnChange: true, closeOnSubmit: false },
     actions: {
       rollA: DemandGenerator.#onRollA,
-      rollPicks: DemandGenerator.#onRollPicks,
       addPick: DemandGenerator.#onAddPick,
       removePick: DemandGenerator.#onRemovePick,
       clearPicks: DemandGenerator.#onClearPicks,
-      apply: DemandGenerator.#onApply,
+      // The presses that read the catalogue are entries of its set.
+      ...marketSets.catalogue.actions({ rollPicks: DemandGenerator.#onRollPicks, apply: DemandGenerator.#onApply }, { refuse: refuseSay }),
     },
   };
 
@@ -142,7 +142,7 @@ export class DemandGenerator extends PicksMixin(HandlebarsApplicationMixin(Appli
   /** @override */
   async _prepareContext(options) {
     // The goods it lists and rolls from are the catalogue, whose table rows load first.
-    await ensureMercantileTables(PRICE_TABLES);
+    await marketSets.catalogue.load();
     const context = await super._prepareContext(options);
     const s = this.draft;
     const catalog = demandGoods(merchandiseCatalog());
@@ -233,8 +233,6 @@ export class DemandGenerator extends PicksMixin(HandlebarsApplicationMixin(Appli
 
   /** Draw Step C's picks from the imported counts on the random bands. */
   static async #onRollPicks() {
-    await ensureMercantileTables(PRICE_TABLES);
-    if (!tradeTablesInHand()) return void notifyGuidance("warn", refusalText("tablesUnloaded"));
     const counts = countsFor(this.draft.landRevenueGp);
     if (!counts) return;
     const catalog = demandGoods(merchandiseCatalog());
@@ -270,8 +268,6 @@ export class DemandGenerator extends PicksMixin(HandlebarsApplicationMixin(Appli
   /** Confirm where a base already exists, then write the generated base. */
   static async #onApply() {
     if (!game.user.isGM) return;
-    await ensureMercantileTables(PRICE_TABLES);
-    if (!tradeTablesInHand()) return void notifyGuidance("warn", refusalText("tablesUnloaded"));
     const goods = this.location.system.market.goods;
     const source = goods.dmProfile?.source;
     const hasBase = (goods.demand ?? []).length > 0;

@@ -1,7 +1,7 @@
 /* global foundry, game, ui, fromUuid */
 import { MODULE_ID, LANG, REPORT_TYPE } from "../constants.mjs";
 import { demandFor, goodsFor, merchandiseCatalog, merchandiseFor } from "../engine/merchandise.mjs";
-import { PRICE_TABLES, ensureMercantileTables } from "../engine/tables.mjs";
+import { marketSets } from "../rules.mjs";
 import { plainReport, performNotes, performChoose, answerFromMarket } from "../engine/trade-objects.mjs";
 import { ownerOf, resolveActorSync } from "../../lib/storage.mjs";
 import { REPORT_OUTCOMES, shownOutcome, htmlToNotes, isAwaiting, dmLabel, storedDm, beliefTip } from "../rules/reports.mjs";
@@ -82,7 +82,7 @@ export default class ReportSheet extends HandlebarsApplicationMixin(ItemSheetV2)
   /** @override */
   async _prepareContext(options) {
     // A good's label, the goods still to choose and the Judge's demand figure read the catalogue, whose table rows load first.
-    await ensureMercantileTables(PRICE_TABLES);
+    await marketSets.catalogue.load();
     const context = await super._prepareContext(options);
     const report = plainReport(this.item);
     const isGM = game.user.isGM;

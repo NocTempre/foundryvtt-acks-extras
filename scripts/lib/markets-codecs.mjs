@@ -22,8 +22,8 @@
  * - keyed rows (`recordsCodec`): the weekly search fee by market class.
  *
  * `fromDocs` returns what the extraction emitted, so no reader changed its
- * parse. Where these tables are loaded, and what a pending one does, is
- * `docs/markets/DECISIONS.md`, "The markets tables are rules tables".
+ * parse. Where these tables are loaded is `markets/rule-sets.mjs`, and what a
+ * pending one does, `docs/markets/DECISIONS.md`, "The markets tables are rules tables".
  */
 import { registerCodec } from "./table-codecs.mjs";
 import { col, recordCodec, recordsCodec, rowListCodec } from "./table-shapes.mjs";

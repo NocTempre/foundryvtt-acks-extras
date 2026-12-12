@@ -104,7 +104,7 @@ import { dismissHireling } from "../henchmen/engine/dismiss.mjs";
 import { openLoyaltyRoll, openObedienceRoll, payWagesFor, setPermanentCompensated } from "../henchmen/engine/events.mjs";
 import { buildServicePanel, wageLineKey } from "../henchmen/service-view.mjs";
 import { ensurePayTables } from "../henchmen/rules/tables.mjs";
-import { PRICE_TABLES, ensureMercantileTables } from "../markets/engine/tables.mjs";
+import { marketSets } from "../markets/rules.mjs";
 import { serviceNodes, serviceReads } from "../henchmen/engine/service-tree.mjs";
 import { ORG_ACTIONS, serviceChartContext, serviceLocationsContext } from "../lib/org-chart-ui.mjs";
 import { getManager } from "../henchmen/acks-adapter.mjs";
@@ -462,7 +462,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     if (tabs.magic) panels.magic = buildMagicTab(actor);
     if (tabs.trade) {
       // The tab names each good by the catalogue's label, whose table rows load first.
-      await ensureMercantileTables(PRICE_TABLES);
+      await marketSets.catalogue.load();
       panels.trade = buildTraderTab(actor, { compare: this._traderCompare });
     }
     const followReads = serviceReads();
