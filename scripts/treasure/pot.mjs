@@ -279,10 +279,11 @@ export async function openPot(pile, { doorway = true } = {}) {
   if (updates.length) await pile.updateEmbeddedDocuments("Card", updates);
   const gone = plan.removed.filter((id) => pile.cards.get(id));
   if (gone.length) await pile.deleteEmbeddedDocuments("Card", gone);
-  const prior = potOf(pile).messageId;
-  const message = doorway ? await doorwayOf(pile) : null;
-  plan.flag.messageId = message?.id ?? prior ?? null;
+  // The seats are given sight of the pile before the doorway card reaches them: a seat that presses the card's Open before its sight lands is refused as private.
+  plan.flag.messageId = potOf(pile).messageId ?? null;
   await pile.update({ [potPath]: plan.flag, ownership: seatedOwnership(pile.ownership, audience, CONST.DOCUMENT_OWNERSHIP_LEVELS) });
+  const message = doorway ? await doorwayOf(pile) : null;
+  if (message && message.id !== plan.flag.messageId) await pile.update({ [`${potPath}.messageId`]: message.id });
   if (plan.audit.length) await postDealAudit(pile, plan.audit);
   if (plan.warning) notifyGuidance("warn", loc("audit.warnShort", { seeds: plan.warning.seeds.join(", "), worth: gpText(plan.warning.worthGp) }));
   return { ok: true };
@@ -303,9 +304,11 @@ const audienceIds = () => game.users.filter((u) => !u.isGM).map((u) => u.id);
 export async function offerPot(pile, { lair = false } = {}) {
   if (!game.user.isGM) return { ok: false, reason: REFUSAL.notAllowed };
   if (potOf(pile).phase !== PHASE.staging) return { ok: false, reason: REFUSAL.phase };
-  const message = await doorwayOf(pile);
+  // As opening does, the seats are given sight before the doorway card reaches them.
   const ownership = seatedOwnership(pile.ownership, audienceIds(), CONST.DOCUMENT_OWNERSHIP_LEVELS);
-  await pile.update({ [`${potPath}.offered`]: true, [`${potPath}.offeredLair`]: lair === true, [`${potPath}.messageId`]: message?.id ?? null, ownership });
+  await pile.update({ [`${potPath}.offered`]: true, [`${potPath}.offeredLair`]: lair === true, ownership });
+  const message = await doorwayOf(pile);
+  await pile.update({ [`${potPath}.messageId`]: message?.id ?? null });
   return { ok: true };
 }
 
