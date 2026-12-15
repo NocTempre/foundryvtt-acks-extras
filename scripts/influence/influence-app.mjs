@@ -1636,8 +1636,12 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
     if (this.rendered) this.render();
   }
 
+  /** A roll, entered through the `roller` set: its tables load first and a roll whose tables did not load is refused once, so no result or attitude is written from a blank table. */
   async #rollInfluence() {
-    await ensureHenchmenTables();
+    await influenceSets.roller.command(() => this.#rollInfluenceNow())();
+  }
+
+  async #rollInfluenceNow() {
     // External modes (hiring / loyalty) resolve on their own band tables.
     if (this.#mode) {
       await this.#rollExternalMode();

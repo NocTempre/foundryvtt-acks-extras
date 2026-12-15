@@ -427,18 +427,30 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
   }
 
   const { insistPenaltyIsJudges } = await import(new URL("../scripts/henchmen/rules/loyalty.mjs", import.meta.url));
-  const judged = (layer) => {
+  const judged = ({ override = null, held = null, cite = null } = {}) => {
     const saved = globalThis.acksExtras;
     try {
-      globalThis.acksExtras = { lib: { tables: { PRIORITY: { WORLD: 20, OVERRIDE: 30 }, getLayer: (doc, p) => (doc === "morale" && p === 30 ? layer : null) } } };
+      const table = held ?? override?.tables?.hirelingObedience ?? null;
+      globalThis.acksExtras = {
+        lib: {
+          tables: {
+            PRIORITY: { WORLD: 20, OVERRIDE: 30 },
+            hasDoc: (doc) => doc === "morale" && table != null,
+            getTable: () => table,
+            getLayer: (doc, p) => (doc === "morale" && p === 30 ? override : null),
+            citeOf: () => cite,
+          },
+        },
+      };
       return insistPenaltyIsJudges();
     } finally {
       globalThis.acksExtras = saved;
     }
   };
-  assert.strictEqual(judged(null), false, "an imported figure is not the Judge's");
-  assert.strictEqual(judged({ tables: { hirelingObedience: { bands: [] } } }), false, "an override of another key is not the penalty's");
-  assert.strictEqual(judged({ tables: { hirelingObedience: { insistPenalty: 0 } } }), true, "a Judge's zero is the Judge's figure");
+  assert.strictEqual(judged({ held: { insistPenalty: 2 }, cite: "p. 1" }), false, "an imported figure, with its page, is not the Judge's");
+  assert.strictEqual(judged({ held: { bands: [] }, cite: "p. 1" }), false, "a table with no penalty is no Judge's figure");
+  assert.strictEqual(judged({ override: { tables: { hirelingObedience: { insistPenalty: 0 } } } }), true, "a Judge's zero is the Judge's figure");
+  assert.strictEqual(judged({ held: { insistPenalty: 3 }, cite: null }), true, "a table of the rules compendium that records no page is the Judge's own");
   assert.strictEqual(insistPenaltyIsJudges(), false, "no registry attached: not the Judge's");
 
   // The two henchman shares: a fraction written in words after each extraction's

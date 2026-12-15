@@ -10,7 +10,7 @@
  * Employer-derived pieces (CHA, effect bonuses) are computed at read time so
  * transfers between employers recalculate automatically (RR 163).
  */
-import { optTable } from "../../lib/tables.mjs";
+import { optOrigin, optTable } from "../../lib/tables.mjs";
 import { LOYALTY_FIGURES, blankLoyaltyCite } from "../../lib/score-bounds.mjs";
 
 /**
@@ -25,11 +25,16 @@ export function insistPenalty() {
   return Number.isInteger(penalty) && penalty >= 0 ? penalty : null;
 }
 
-/** Whether the Judge's override layer supplies the insistence penalty itself. */
+/**
+ * Whether the insistence penalty is the Judge's own figure and not the book's:
+ * a Judge's override layer supplies it, or the table that holds it records no
+ * page (an imported table always does, so a table typed in by hand into the
+ * rules compendium has none). False where no penalty is read.
+ */
 export function insistPenaltyIsJudges() {
-  const t = globalThis.acksExtras?.lib?.tables;
-  if (!t?.PRIORITY) return false;
-  return t.getLayer?.("morale", t.PRIORITY.OVERRIDE)?.tables?.hirelingObedience?.insistPenalty != null;
+  if (insistPenalty() === null) return false;
+  const origin = optOrigin("morale", "hirelingObedience");
+  return origin.state === "override" || (origin.state === "imported" && origin.cite == null);
 }
 
 /**
