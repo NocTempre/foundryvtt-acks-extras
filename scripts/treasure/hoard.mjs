@@ -10,14 +10,13 @@
  * (`deal.mjs`) and the scene search's haul (`scene-search/haul.mjs`) call it.
  */
 
-import { citeOf, ensure, getDoc, hasDoc } from "../lib/tables.mjs";
+import { citeOf, getDoc, hasDoc } from "../lib/tables.mjs";
 import { coinTemplate } from "../lib/money.mjs";
 import { weight6Of } from "../lib/item-model.mjs";
 import { TREASURE_DOC_ID } from "../importer/treasure-binding.mjs";
 import { rollerFrom, dealHoard as dealEngine } from "./hoard-logic.mjs";
 import { STYLE_TABLE, mapHoardArgs, truthsFromCards, typeKeysOf } from "./hoard-map.mjs";
-import { EXPECTED_TABLES } from "./expected.mjs";
-import { ensureMagicItemTables } from "../magic-items/roll-service.mjs";
+import { TABLES_UNLOADED, refuseNull, treasureSets } from "./rules.mjs";
 
 /** The lang key of the world's name for each coin column's denomination. */
 const COIN_NAME_KEY = Object.freeze({
@@ -44,21 +43,6 @@ async function worldCoins(keys) {
   }
   return coins;
 }
-
-/**
- * Loads every treasure table the deal reads from the rules compendium, so a
- * deal or a render that reads them afterwards finds none missing. Never rejects.
- * @returns {Promise<void>}
- */
-export const ensureTreasureTables = () => ensure(TREASURE_DOC_ID, EXPECTED_TABLES);
-
-/**
- * Loads the magic-item tables the deal panel and the magic cards read (the arms
- * columns, the lists a roll starts at), so a render or a roll that follows finds
- * none missing. Never rejects.
- * @returns {Promise<void>}
- */
-export const ensureDealMagicTables = () => ensureMagicItemTables();
 
 /**
  * The page the imported table of one style was read from, or null while that table is not imported.
@@ -91,12 +75,21 @@ export const hoardTypes = (style) => (hasDoc(TREASURE_DOC_ID) ? typeKeysOf(getDo
  * @param {boolean} [args.special]
  * @param {(expr: string) => {total: number, sides: number}} [args.roll] a roller; core's dice by default
  * @returns {Promise<{truths: object[], errors: object[], cite: string|null, toggles: object, audit: object[]}>}
- *   `errors` are typed `{code, ...}`; the rest of a hoard is dealt around one
+ *   `errors` are typed `{code, ...}`; the rest of a hoard is dealt around one.
+ *   The deal loads the `hoard` set at its entry and answers the error `tables-unloaded` where it did not load.
  */
 export async function dealHoard({ letter, style = "classic", toggles = {}, special = false, roll = rollerFrom(() => CONFIG.Dice.randomUniform()) } = {}) {
-  const idle = (error) => ({ truths: [], errors: [error], cite: null, toggles, audit: [] });
+  const dealt = await dealLoaded({ letter, style, toggles, special, roll });
+  return dealt ?? idleDeal(toggles, { code: TABLES_UNLOADED, table: TREASURE_DOC_ID });
+}
+
+/** A deal that dealt nothing and says why, in the shape `dealHoard` answers. */
+const idleDeal = (toggles, error) => ({ truths: [], errors: [error], cite: null, toggles, audit: [] });
+
+/** One deal with the hoard tables in hand; `null` where they did not load, which `dealHoard` words as the deal's error. */
+const dealLoaded = treasureSets.hoard.command(async function dealLoaded({ letter, style, toggles, special, roll }) {
+  const idle = (error) => idleDeal(toggles, error);
   if (!hasDoc(TREASURE_DOC_ID)) return idle({ code: "not-imported", table: TREASURE_DOC_ID });
-  await ensureTreasureTables();
   const coinNames = Object.fromEntries(Object.entries(COIN_NAME_KEY).map(([key, lang]) => [key, game.i18n.localize(lang)]));
   const mapped = mapHoardArgs({ tables: getDoc(TREASURE_DOC_ID).tables, letter, style, toggles, special, coinNames, cite: (id) => citeOf(TREASURE_DOC_ID, id) });
   if (mapped.error) return idle(mapped.error);
@@ -106,4 +99,4 @@ export async function dealHoard({ letter, style = "classic", toggles = {}, speci
   const coins = await worldCoins(keys);
   const made = truthsFromCards(dealt.cards, { coinOf: (key) => coins[key] ?? null, format: (n) => n.toLocaleString(game.i18n.lang) });
   return { truths: made.truths, errors: [...mapped.errors, ...dealt.errors, ...made.errors].map((e) => ({ style, ...e })), cite: mapped.cite, toggles, audit: dealt.audit };
-}
+}, { refuse: refuseNull });

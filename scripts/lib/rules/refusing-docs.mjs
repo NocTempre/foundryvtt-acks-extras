@@ -18,4 +18,6 @@ export default [
   "wounds",
   // The conditions' modifier rows (the blinded share, the web's penalty) and the escape figures.
   "conditions",
+  // The hoard tables, the magic-item tables a roll walks, and the special-component figures (which nothing reads yet).
+  "treasure", "magicItemTables", "harvest",
 ];

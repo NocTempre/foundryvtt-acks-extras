@@ -15,8 +15,9 @@ import { makeLoc } from "../lib/util.mjs";
 import { armsSource } from "./deal.mjs";
 import { DEAL_BLOCK_TEMPLATE, LANG, MODULE_ID, TREASURE_TABLE_DOCS } from "./constants.mjs";
 import { canBrowseTables } from "./deal-logic.mjs";
-import { ensureDealMagicTables, ensureTreasureTables, styleCite } from "./hoard.mjs";
-import { cardDealChoice, dealBlockOf } from "./search-deal-logic.mjs";
+import { styleCite } from "./hoard.mjs";
+import { treasureSets } from "./rules.mjs";
+import { blockNeedsTables, cardDealChoice, dealBlockOf } from "./search-deal-logic.mjs";
 import { cardSeed } from "./search.mjs";
 import { SEARCH_FLAG } from "./search-logic.mjs";
 import { notifyFault } from "../lib/notify.mjs";
@@ -54,15 +55,22 @@ function selectorOf(control) {
   return control.dataset.style ? `[data-action="${action}"][data-style="${control.dataset.style}"]` : `[data-action="${action}"]`;
 }
 
-/** Draw the block into the card's slot, or leave the slot empty for a seat that is drawn none. */
+/**
+ * Draw the block into the card's slot, or leave the slot empty for a seat that is drawn none.
+ * The draw is a console: it loads the deal tables only for a block that offers choices, so a
+ * card another seat's or an opened card's draw reads none.
+ */
 async function drawBlock(message, slot) {
-  await Promise.all([ensureTreasureTables(), ensureDealMagicTables()]);
+  const record = flagOf(message);
+  const canUpdate = message.canUserModify?.(game.user, "update") === true;
+  const needsTables = blockNeedsTables({ record, canUpdate });
+  if (needsTables) await treasureSets.deal.load();
   const block = dealBlockOf({
-    record: flagOf(message),
-    canUpdate: message.canUserModify?.(game.user, "update") === true,
+    record,
+    canUpdate,
     seed: cardSeed(),
     styleCite,
-    arms: armsSource(),
+    arms: needsTables ? armsSource() : { columns: [], cite: null },
     loc,
     canBrowse: canBrowseTables(game.user),
   });

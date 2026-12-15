@@ -30,6 +30,3 @@ export const MAGIC_ITEM_ROLL_CONTRACT = "magic-item-roll";
  * only asks, and nothing here names the importer.
  */
 export const COOKBOOK_ITEMS_CONTRACT = "cookbook-items";
-
-/** The tables the feature reads from the document, declared for the missing-tables notice. */
-export const EXPECTED_TABLES = Object.freeze(["classicType", "classic", "heroic", "captions"]);

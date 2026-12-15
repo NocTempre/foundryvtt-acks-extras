@@ -9,21 +9,15 @@
  * with nothing imported answers `not-imported` instead of a figure.
  */
 import * as services from "../lib/services.mjs";
-import { getDoc, hasDoc, citeOf, ensure, isOverridden } from "../lib/tables.mjs";
-import { codecIds } from "../lib/table-codecs.mjs";
+import { getDoc, hasDoc, citeOf, isOverridden } from "../lib/tables.mjs";
 import { COOKBOOK_ITEMS_CONTRACT, MAGIC_ITEM_DOC } from "./constants.mjs";
 import { armsTypeOf, listAt, walkChain } from "./chain-logic.mjs";
+import { magicItemSets, refuseRoll } from "./rules.mjs";
 
 /**
- * Loads every table of the document from the rules compendium, so a read or a
- * render that follows finds none missing. A table already held is not asked for
- * again. Never rejects.
- * @returns {Promise<void>}
+ * The document's merged tables, or null while nothing is imported. A read made
+ * where the `roll` set (`rules.mjs`) is not in hand throws `TableNotInHand`.
  */
-export const ensureMagicItemTables = () =>
-  ensure(MAGIC_ITEM_DOC, codecIds().filter((key) => key.startsWith(`${MAGIC_ITEM_DOC}.`)).map((key) => key.slice(MAGIC_ITEM_DOC.length + 1)));
-
-/** The document's merged tables, or null while nothing is imported. */
 export function readTables() {
   return hasDoc(MAGIC_ITEM_DOC) ? getDoc(MAGIC_ITEM_DOC).tables ?? null : null;
 }
@@ -131,11 +125,11 @@ export async function linkedDocument(ref) {
  *   column, as the grid prints it: present only with `armsSetting`, a `{grid}` or
  *   `{kind}` link, and lists that roll. A `{name}` link rolls nothing, since the row's
  *   own noun names the arm. The type's dice are in `rolls` after the chain's, never in `steps`.
+ *   The roll loads the document at its entry (`rules.mjs`) and answers reason `tables-unloaded` where it did not load.
  */
-export async function rollMagicItem({ from, style, rarity, category, armsSetting, roller, tables } = {}) {
+export const rollMagicItem = magicItemSets.roll.command(async function rollMagicItem({ from, style, rarity, category, armsSetting, roller, tables } = {}) {
   const rolls = [];
   const refuse = (reason, extra = {}) => ({ ok: false, reason, start: null, steps: [], item: null, rolls, ...extra });
-  if (tables === undefined) await ensureMagicItemTables();
   const source = tables === undefined ? readTables() : tables;
   if (!source) return refuse("not-imported");
   const start = startOf({ from, style, rarity, category });
@@ -150,4 +144,4 @@ export async function rollMagicItem({ from, style, rarity, category, armsSetting
   const item = linked ? { ...walked.item, uuid: linked.uuid } : walked.item;
   const armsType = await armsTypeOf({ tables: source, arms: item?.arms, setting: armsSetting, roll });
   return { ok: true, start: start.from, steps, item: armsType ? { ...item, armsType } : item, rolls };
-}
+}, { refuse: refuseRoll });

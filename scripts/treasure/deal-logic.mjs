@@ -221,7 +221,7 @@ export function tableWaiting(view, { isGM, seated, owner = false }) {
  * on (a book to import, a clause to give a count): guidance, not a fault. Any
  * other code is a fault of the deal, worded generically with the code in it.
  */
-export const DEAL_ERROR_CODES = Object.freeze(["not-imported", "unknown-type", "unknown-style", "column-skipped", "special-missing", "coin-missing", "count-blank", "terms-missing", MAGIC_ERROR]);
+export const DEAL_ERROR_CODES = Object.freeze(["not-imported", "unknown-type", "unknown-style", "column-skipped", "special-missing", "coin-missing", "count-blank", "terms-missing", "tables-unloaded", MAGIC_ERROR]);
 
 /** The reasons a deal refuses that the window words itself; the two lair reasons are the warning's, so the window says nothing for them. */
 export const DEAL_REFUSAL_WORDED = Object.freeze([REFUSAL.notAllowed, REFUSAL.phase, REFUSAL.empty]);

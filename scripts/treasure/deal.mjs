@@ -22,7 +22,9 @@ import { MAGIC_ITEM_DOC } from "../magic-items/constants.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { LANG, MAGIC_ITEM_ROLL_CONTRACT, MODULE_ID } from "./constants.mjs";
 import { dealKey, dealLines, dealMessages, groupMonsters, monsterRows, runLetterDeal } from "./deal-logic.mjs";
-import { dealHoard, ensureDealMagicTables } from "./hoard.mjs";
+import { dealHoard } from "./hoard.mjs";
+import { magicItemSets } from "../magic-items/rules.mjs";
+import { refuseNull } from "./rules.mjs";
 import { armsBases, armsColumns, derivedApparentOf, holdsMagicPlaceholder, isArmsBaseRow, rollMagicTruths } from "./magic-deal-logic.mjs";
 import { addTruths, markDealt, newPot, openPot, postTableLine, potOf, truthsFromItem } from "./pot.mjs";
 import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
@@ -166,11 +168,17 @@ export const magicRollerFor = ({ pot, style, roller } = {}) => ({ letter, truths
  * @param {"classic"|"heroic"|"gritty"} [args.style] the deal's style; classic by default, as the hoard is
  * @param {(expr: string) => {total: number, sides: number}|Promise<{total: number, sides: number}>} [args.roller] dice for the walk; core's by default
  * @param {string} [args.armsSetting] the pot's arms column; blank rolls no type, so only a row that names its base is priced
+ *   A letter with no magic placeholder loads nothing. The roll loads the magic items' `roll` set at its entry; where it did not load, the cards stay placeholders and say so.
  */
 async function rollMagicCards({ letter, truths, style = "classic", roller, armsSetting = "" }) {
   if (!holdsMagicPlaceholder(truths)) return { truths: truths ?? [], errors: [], audit: [] };
+  const rolled = await rollWithTables({ letter, truths, style, roller, armsSetting });
+  return rolled ?? rollMagicTruths({ truths, style, where: `${letter}.magic`, lists: null, roll: null, resolve: null });
+}
+
+/** The magic cards' roll with the item tables in hand; `null` where they did not load. */
+const rollWithTables = magicItemSets.roll.command(async function rollWithTables({ letter, truths, style, roller, armsSetting }) {
   const provider = services.get(MAGIC_ITEM_ROLL_CONTRACT);
-  await ensureDealMagicTables();
   const arms = await armsSeam().catch(() => ({}));
   return rollMagicTruths({
     truths,
@@ -185,7 +193,7 @@ async function rollMagicCards({ letter, truths, style = "classic", roller, armsS
     armsSetting,
     ...arms,
   });
-}
+}, { refuse: refuseNull });
 
 /**
  * The arms column choices the deal panel offers, read from the imported

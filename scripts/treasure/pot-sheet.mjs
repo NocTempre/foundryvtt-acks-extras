@@ -28,7 +28,9 @@ import { TEXTURE, backArt, backDress, faceArt, faceDress, textureArt } from "./c
 import { canBrowseTables, dealLines, dealMessages, dealOptionsView, lairWarning, listDealt, monsterRows, planTableOpen, tableWaiting } from "./deal-logic.mjs";
 import { armsSource, dealLettersIntoPot } from "./deal.mjs";
 import { armsBandParts } from "./magic-deal-logic.mjs";
-import { ensureDealMagicTables, ensureTreasureTables, hoardTypes, styleCite } from "./hoard.mjs";
+import { hoardTypes, styleCite } from "./hoard.mjs";
+import { treasureSets } from "./rules.mjs";
+import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
 import { gpText, stoneLabel } from "../lib/figure-text.mjs";
 import { serialLane } from "../lib/lanes.mjs";
 import {
@@ -71,7 +73,7 @@ function reportGrab(result) {
 }
 
 /** The pot's window. Chosen per pot by `flags.core.sheetClass`; never the default sheet for a pile. */
-export default class PotSheet extends HandlebarsApplicationMixin(DocumentSheetV2) {
+export default class PotSheet extends RulesMixin(HandlebarsApplicationMixin(DocumentSheetV2)) {
   static DEFAULT_OPTIONS = {
     classes: ["acks-ui", "acks", "acks-extras", "acks-extras-scroll", "acks-extras-treasure"],
     tag: "div",
@@ -153,19 +155,31 @@ export default class PotSheet extends HandlebarsApplicationMixin(DocumentSheetV2
     return this.document.name;
   }
 
-  /** @override */
-  async _prepareContext(options) {
-    const context = await super._prepareContext(options);
+  /**
+   * What the seat is drawn for the pot's phase: `staging` is the Judge's room, `ownerStage` the owner's deal list and choices in place of the waiting panel.
+   * A staging pot holds what the Judge sees, a seat is drawn it from a view with no card in it, and a pot offered to the table is a waiting panel.
+   */
+  #stages() {
     const isGM = game.user.isGM;
     const owner = this.document.isOwner;
-    // What a staging pot holds is the Judge's to see: a seat is drawn it from a view with no card in it, and a pot offered to the table is a waiting panel. The pile's owner is drawn its deal list and choices in place of the panel.
     const waiting = tableWaiting(viewOf(this.document), { isGM, owner, seated: !!this.document.testUserPermission(game.user, "LIMITED") });
     const view = withBands(waiting.view);
     const { pot } = view;
     const staging = pot.phase === PHASE.staging && !waiting.stripped;
     const ownerStage = pot.phase === PHASE.staging && waiting.stripped && owner;
-    // Both draw the deal panel, which reads the hoard types and the arms source.
-    if (staging || ownerStage) await Promise.all([ensureTreasureTables(), ensureDealMagicTables()]);
+    return { isGM, owner, waiting, view, pot, staging, ownerStage };
+  }
+
+  /** The pot's window is a console: both stages draw the deal panel, which reads the hoard types and the arms source, so only they load the deal tables as the window draws. */
+  _ruleSets() {
+    const { staging, ownerStage } = this.#stages();
+    return staging || ownerStage ? [treasureSets.deal] : [];
+  }
+
+  /** @override */
+  async _prepareContext(options) {
+    const context = await super._prepareContext(options);
+    const { isGM, waiting, view, pot, staging, ownerStage } = this.#stages();
     const open = pot.phase === PHASE.open;
     // A player is shown found lots only; the Judge's tiles carry them all, an unfound one marked (`found`). Display-level: every seat can read every Card's flag.
     const seat = seatCards(view, { isGM }).map((c) => cardView(c, { isGM }));

@@ -8,7 +8,8 @@
 import { makeLoc } from "../lib/util.mjs";
 import { LANG_PREFIX, ROLLER_TEMPLATE } from "./constants.mjs";
 import { refusalNotice, rollAndPost } from "./chat-card.mjs";
-import { ensureMagicItemTables, readTables, starts } from "./roll-service.mjs";
+import { readTables, starts } from "./roll-service.mjs";
+import { magicItemSets, refuseOpen } from "./rules.mjs";
 import { appliesTo, rollable, rollArgs, rollerContext } from "./roller-options.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 
@@ -55,7 +56,11 @@ export async function openRoller({ tables } = {}) {
     notifyGuidance("warn", refusalNotice({ reason: "gm-only" }));
     return false;
   }
-  if (tables === undefined) await ensureMagicItemTables();
+  return pickWithTables({ tables });
+}
+
+/** The roller's picks and the roll they post, with the item tables in hand (the `roll` set); a seat that is not a Judge's never loads them. */
+const pickWithTables = magicItemSets.roll.command(async function pickWithTables({ tables } = {}) {
   const offered = starts(tables === undefined ? readTables() : tables);
   if (!rollable(offered)) {
     notifyGuidance("warn", refusalNotice({ reason: "not-imported" }));
@@ -84,4 +89,4 @@ export async function openRoller({ tables } = {}) {
   });
   if (!picked || typeof picked !== "object") return false;
   return rollAndPost({ ...picked, tables });
-}
+}, { refuse: refuseOpen });

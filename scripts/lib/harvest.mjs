@@ -18,16 +18,15 @@ import { citeOf, expectTables } from "./tables.mjs";
 export const HARVEST_DOC = "harvest";
 
 /**
- * Its tables, in the order the Ruledata Browser shows them: `parts` and
- * `prerequisites` are rows keyed by the printed label, each `{label, ...}`;
- * `identify`, `appraise`, `harvesting` and `storage` are one record of figures
- * and name lists each, a field absent where its sentence did not read.
+ * Declare the harvest tables, so an import names them as missing until they
+ * land. They are, in the order the Ruledata Browser shows them: `parts` and
+ * `prerequisites`, rows keyed by the printed label, each `{label, ...}`;
+ * `identify`, `appraise`, `harvesting` and `storage`, one record of figures and
+ * name lists each, a field absent where its sentence did not read. Nothing
+ * reads them yet, so the document refuses a read no entry loaded from the start.
  */
-export const HARVEST_TABLES = Object.freeze(["parts", "prerequisites", "identify", "appraise", "harvesting", "storage"]);
-
-/** Declare the harvest tables, so an import names them as missing until they land. */
 export function declareHarvestTables() {
-  expectTables(HARVEST_DOC, HARVEST_TABLES);
+  expectTables(HARVEST_DOC, ["parts", "prerequisites", "identify", "appraise", "harvesting", "storage"]);
 }
 
 /**

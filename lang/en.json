@@ -15186,6 +15186,7 @@
   "ACKS-TREASURE.deal.error.coin-missing": "Type {letter}: this world has no coin item for one of its coin lots, so that lot was left out.",
   "ACKS-TREASURE.deal.error.count-blank": "Type {letter}: a clause of the {column} cell has no count, so it was left out. Fill in its count in the {style} treasure type table, row {letter}, under terms.",
   "ACKS-TREASURE.deal.error.terms-missing": "The cells of type {letter} have no stated terms, so they were left out. Import the Judges Journal and the Treasure Tome again to state them (Settings tab → Game Settings → ACKS II — Extras → Manage imports → Import tab).",
+  "ACKS-TREASURE.deal.error.tables-unloaded": "Type {letter} was not dealt: the treasure tables did not load. Try again in a moment.",
   "ACKS-TREASURE.deal.error.magic-not-rolled": "Type {letter}: some magic was not rolled on the imported item tables, so those finds stay unnamed.",
   "ACKS-TREASURE.deal.error.other": "Type {letter}: part of the deal could not be made ({code}).",
   "ACKS-TREASURE.deal.tip.letter": "Treasure type {letter}, read from {name}'s sheet ({cite})",
@@ -15448,6 +15449,7 @@
   "ACKS-MAGICITEMS.card.error.roll-out-of-range": "The roll on {list} fell outside its rows.",
   "ACKS-MAGICITEMS.refused.gm-only": "Only a GM can roll a magic item.",
   "ACKS-MAGICITEMS.refused.not-imported": "No magic-item tables are imported. Still to import:",
+  "ACKS-MAGICITEMS.refused.tables-unloaded": "The magic-item tables did not load, so nothing was rolled. Try again in a moment.",
   "ACKS-MAGICITEMS.refused.rarity-required": "Choose a rarity for a Heroic or Gritty roll.",
   "ACKS-MAGICITEMS.refused.unknown-style": "Choose a style to roll.",
   "ACKS-MAGICITEMS.refused.post-failed": "The magic item was rolled but its card could not be posted."
