@@ -22,4 +22,6 @@ export default [
   "treasure", "magicItemTables", "harvest",
   // The wilderness encounter chain's tables and the hex stocking's lairs.
   "encounters",
+  // The class rarity tiers and distribution, the rarity of an availability row and the qualification modifiers.
+  "rarity",
 ];
