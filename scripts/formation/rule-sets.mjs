@@ -6,8 +6,15 @@
  * stack that carries gear reads (`lib/group.mjs` `planCarry`, through the
  * carry resolver) in the combat bridge's deploy and a camp's, and `conditions`,
  * whose blinded row the pace of a party with a member who cannot see in the dark
- * is cut by (`formation-model.mjs` `blindedSpeedShare`). `rules.mjs` builds the set.
+ * is cut by (`formation-model.mjs` `blindedSpeedShare`). `encounters` is an
+ * encounter throw, its card and the day's owed throws (the encounter chain's
+ * tables, the cadence of `travel` and the delve throw's die), entered only
+ * when a throw is due, so a party command that throws none loads none of
+ * them; `stock` is a hex's stocking (the lairs and the encounter chain's
+ * rarity and monster draws). `rules.mjs` builds the sets.
  */
 export default {
+  encounters: { docs: ["encounters", "travel", "delveEncounters"] },
+  stock: { docs: ["encounters"] },
   party: { docs: ["travel", "cityTravel", "formation", "foraging", "searching", "delveEncounters", "survival", "flight", "monsters", "conditions"] },
 };

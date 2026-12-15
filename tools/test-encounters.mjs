@@ -10,7 +10,6 @@ import assert from "node:assert/strict";
 import {
   ENCOUNTER_COLUMNS,
   ENCOUNTER_OUTCOMES,
-  ENCOUNTER_TABLE_IDS,
   ENCOUNTER_TERRAINS,
   ENCOUNTERS_DOC,
   DOUBLE_ON_DOUBLE,
@@ -333,7 +332,7 @@ for (const [name, spec] of Object.entries(TERRAIN_FOLLOW_UPS)) {
   }
 }
 for (const tableId of Object.values(TERRAIN_LOOKUPS)) {
-  assert.ok(tableId in PRODUCES[ENCOUNTERS_DOC] && ENCOUNTER_TABLE_IDS.includes(tableId), `${tableId} is produced and expected`);
+  assert.ok(tableId in PRODUCES[ENCOUNTERS_DOC], `${tableId} is produced`);
 }
 const extractionGroups = (raw) => new Set(TABLE_EXTRACTIONS.encounters.tables[raw].rows.map((row) => row.key));
 const treasureGroups = extractionGroups("treasureByTerrainRaw");
@@ -422,8 +421,8 @@ const registerHandoffs = ({ share = null } = {}) => {
 registerHandoffs({ share: 40 });
 
 assert.deepEqual(DOUBLE_ON_DOUBLE, { valuable: "unique", dangerous: "unique", unique: "reroll" });
-assert.ok(DRAW_BUDGET > 0 && ENCOUNTER_TABLE_IDS.includes("lesserTerrainShare"),
-  "the share table is one the chain declares it reads");
+assert.ok(DRAW_BUDGET > 0 && "lesserTerrainShare" in PRODUCES[ENCOUNTERS_DOC],
+  "the share table is one the binding produces");
 assert.deepEqual(TERRAIN_FOLLOW_UPS.lesserTerrain.either, ["valuable", "dangerous"]);
 assert.equal(TERRAIN_FOLLOW_UPS.awfulDespoiling.draw, "valuable");
 

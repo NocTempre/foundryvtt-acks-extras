@@ -92,6 +92,7 @@ import {
 } from "./turn-engine.mjs";
 import { trackedSpellTurns } from "./tracked-spell-turns.mjs";
 import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
+import { sayUnloaded } from "./rules.mjs";
 
 /**
  * The behaviors behind the party sheet, the single formation UI. A handler
@@ -591,7 +592,8 @@ export const SHARED_ACTIONS = {
   async travelEncounterThrow() {
     const formation = gmFormation(this);
     if (!formation) return;
-    await postEncounterThrow(formation, { activity: "travel" });
+    // A throw that cannot load its tables answers nothing, and the press says so once.
+    if (!(await postEncounterThrow(formation, { activity: "travel" }))) sayUnloaded();
     this.render();
   },
 

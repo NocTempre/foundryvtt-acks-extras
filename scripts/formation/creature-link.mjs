@@ -78,11 +78,7 @@ export function creatureResolver({ table = null } = {}) {
  */
 export function standInOf(name, table) {
   if (!table) return null;
-  try {
-    return optTable("encounters", "monsterStandIns")?.[table]?.[slug(name)] ?? null;
-  } catch {
-    return null;
-  }
+  return optTable("encounters", "monsterStandIns")?.[table]?.[slug(name)] ?? null;
 }
 
 /**

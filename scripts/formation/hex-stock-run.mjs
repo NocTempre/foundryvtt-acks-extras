@@ -30,7 +30,8 @@ import { TERRITORY_KEYS, travelOf, trueTravelOf } from "./travel.mjs";
 import { lostOf } from "./lost.mjs";
 import { episodeScene } from "./lost-episode.mjs";
 import { truePositionToken } from "./shadow.mjs";
-import { ENCOUNTERS_DOC, ENCOUNTER_TERRAINS, ensureEncounterTables } from "./encounters.mjs";
+import { ENCOUNTERS_DOC, ENCOUNTER_TERRAINS } from "./encounters.mjs";
+import { formationSets, refuseAnswer, sayUnloaded } from "./rules.mjs";
 import { encounterTerrainOf } from "./encounter-terrains.mjs";
 import { surveyOutcome, surveySpec } from "./searching.mjs";
 import { autoVerdict, naturalDecidedLine, rollThrow } from "../lib/throws.mjs";
@@ -128,12 +129,18 @@ async function amendStock(formation, edit) {
  * `judgeCount` a count typed by the Judge, and `rng` an optional [0, 1)
  * source. Resolves `{ ok: true, record, key }` once written, `{ ok: false,
  * noScene: true }` with no hex to file it under, or the pure procedure's
- * refusal untouched (`needsCount`, `needsSubstitution`).
+ * refusal untouched (`needsCount`, `needsSubstitution`), or `{ ok: false,
+ * refused: "tablesUnloaded" }` where the encounter tables did not load. A
+ * party with no hex to file it under loads nothing.
  */
-export async function stockFromInputs(formation, { terrain, territory, substitute, judgeCount, rng } = {}) {
+export async function stockFromInputs(formation, inputs = {}) {
   const here = trueHexOf(formation);
   if (!here) return { ok: false, noScene: true };
-  await ensureEncounterTables();
+  return stockWithTables(formation, here, inputs);
+}
+
+/** The stocking with the lairs and the encounter chain's tables in hand (the `stock` set). */
+const stockWithTables = formationSets.stock.command(async function stockWithTables(formation, here, { terrain, territory, substitute, judgeCount, rng } = {}) {
   const result = stockHex({
     row: ENCOUNTER_TERRAINS[terrain]?.lairs ?? null,
     terrain, territory, substitute, judgeCount,
@@ -145,7 +152,7 @@ export async function stockFromInputs(formation, { terrain, territory, substitut
   if (!result.ok) return result;
   await writeStock(here.scene, here.key, result.record);
   return { ok: true, record: result.record, key: here.key };
-}
+}, { refuse: refuseAnswer });
 
 /** The dialog's template context for the given field values. */
 function dialogContext(values, needs) {
@@ -220,7 +227,12 @@ export async function openStockDialog(formation) {
     });
     if (!replace) return null;
   }
-  await ensureEncounterTables();
+  // The dialog is a console: it draws the lairs' dice from the stocking tables, loaded as it opens.
+  await formationSets.stock.load();
+  if (!formationSets.stock.inHand()) {
+    sayUnloaded();
+    return null;
+  }
   // The dialog opens on the country the party really stands in, as the encounter throws read it.
   const t = trueTravelOf(formation);
   let values = { terrain: encounterTerrainOf(t), territory: t.territory, substitute: false, judgeCount: null };
@@ -229,7 +241,8 @@ export async function openStockDialog(formation) {
     const picked = await askStockInputs(values, needs);
     if (!picked) return null;
     const result = await stockFromInputs(formation, picked);
-    if (result.ok || !(result.needsCount || result.needsSubstitution)) return result;
+    if (result.refused) sayUnloaded();
+    if (result.ok || result.refused || !(result.needsCount || result.needsSubstitution)) return result;
     if (result.needsCount) notifyGuidance("warn", loc("hexStock.dialog.needsCount"));
     values = picked;
     needs = result;

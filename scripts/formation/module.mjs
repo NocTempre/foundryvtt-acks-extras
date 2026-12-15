@@ -154,7 +154,7 @@ import * as shadow from "./shadow.mjs";
 import * as lostEpisode from "./lost-episode.mjs";
 import { SETTLEMENT_DOC } from "./settlement.mjs";
 import * as encounters from "./encounters.mjs";
-import { ENCOUNTERS_DOC, ENCOUNTER_TABLE_IDS } from "./encounters.mjs";
+import { ENCOUNTERS_DOC, MONSTER_TABLE_KEYS } from "./encounters.mjs";
 import { SETTING_TRAVEL_ENCOUNTERS, installEncounterCardActions, maybeHexThrow, postEncounterThrow, resolveCreature, rollDayEncounters } from "./encounter-card.mjs";
 import { SETTING_TRAVEL_LOG_CAP, settleAllOnDayChange } from "./travel.mjs";
 import { SETTING_SEASON_MAP } from "./weather.mjs";
@@ -201,6 +201,18 @@ import { registerHazardEntry, runEntryStep } from "./hazard-entry.mjs";
 import { enterWhereStanding as enterWhereStandingNow, readZoneMove, runZoneEntry, zoneEntryDue } from "./zone-entry.mjs";
 import { refuseQuiet } from "./rules.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+
+/**
+ * The encounter chain's synchronous readers of the `encounters` document, which the public namespace answers
+ * through `whenInHand` (null until the throw's set is in hand); the dice helpers and the pure shapers read no table.
+ */
+const ENCOUNTER_READERS = new Set([
+  "territoryThrow", "rarityThrow", "monsterDraw", "civilizedDraw", "terrainEncounterDraw", "subTableDraw", "terrainLookup", "terrainFollowUps",
+  "encounterDistance", "headEquivalents", "visibilityMax", "detection", "evasionTarget", "evasionModifiers", "aftermath", "runEncounter",
+]);
+
+/** The `encounters` namespace of the public API: the chain's exports with its readers behind `whenInHand`. */
+const encountersApi = Object.fromEntries(Object.entries(encounters).map(([name, value]) => [name, ENCOUNTER_READERS.has(name) ? whenInHand(formationSets.encounters, value) : value]));
 
 /** The zone entry of an arrival, run through the party's rules set. */
 const enterZones = formationSets.party.command(enterWhereStandingNow, { refuse: refuseQuiet });
@@ -487,7 +499,25 @@ Hooks.once("init", () => {
   ]);
 
   // The encounter chain's bands, distances, visibility, evasion and terrain lists.
-  expectTables(ENCOUNTERS_DOC, ENCOUNTER_TABLE_IDS);
+  expectTables(ENCOUNTERS_DOC, [
+    "territory",
+    "rarity",
+    "civilized",
+    "distance",
+    "visibility",
+    "evasion",
+    "evasionModifiers",
+    "terrainEncounters",
+    "terrainSubTables",
+    "treasureByTerrain",
+    "ruinModifier",
+    "lesserTerrainShare",
+    "monsterStandIns",
+    "lairsPerHex",
+    "lairSubstitution",
+    "settledLairShare",
+    ...MONSTER_TABLE_KEYS.map((t) => `monsters.${t}`),
+  ]);
   // City travel: paces, navigation, the straggling ladder and the street's
   // encounter cadence.
   expectTables(SETTLEMENT_DOC, [
@@ -689,9 +719,9 @@ Hooks.once("init", () => {
       surveyHex,
       placeFromPoint,
       hexStockView,
-      pure: { stockHex, stockSummary, unfoundPoints, markFound, creditSearch, recordAssessment, falseCount, hexStockKey },
+      pure: { stockHex: whenInHand(formationSets.stock, stockHex), stockSummary, unfoundPoints, markFound, creditSearch, recordAssessment, falseCount, hexStockKey },
     },
-    encounters: { ...encounters, maybeHexThrow, postEncounterThrow, resolveCreature, rollDayEncounters, journeyZones },
+    encounters: { ...encountersApi, maybeHexThrow, postEncounterThrow, resolveCreature, rollDayEncounters, journeyZones },
     traps: {
       ...trapRules,
       runTrapCheck,

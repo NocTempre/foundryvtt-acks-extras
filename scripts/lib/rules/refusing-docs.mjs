@@ -20,4 +20,6 @@ export default [
   "conditions",
   // The hoard tables, the magic-item tables a roll walks, and the special-component figures (which nothing reads yet).
   "treasure", "magicItemTables", "harvest",
+  // The wilderness encounter chain's tables and the hex stocking's lairs.
+  "encounters",
 ];

@@ -43,12 +43,12 @@ import {
   evasionModifiers,
   evasionTarget,
   flattenTerrainDraw,
-  ensureEncounterTables,
   headEquivalents,
   runEncounter,
   visibilityMax,
 } from "./encounters.mjs";
 import { encounterTerrainOf } from "./encounter-terrains.mjs";
+import { formationSets, refuseQuiet } from "./rules.mjs";
 import { SECONDS_PER_HOUR, turnSeconds as importedTurnSeconds } from "../lib/time-unit.mjs";
 import { cadenceOf } from "./march.mjs";
 import { conditionsOf } from "./weather.mjs";
@@ -204,8 +204,7 @@ function partyHeads(formation) {
  * closed). Resolves the chain,
  * with the card's ChatMessage as `chain.message`.
  */
-export async function postEncounterThrow(formation, { activity = "travel", night = false, hex = null, nights = 0, rng = uniform, day = null } = {}) {
-  await ensureEncounterTables();
+export const postEncounterThrow = formationSets.encounters.command(async function postEncounterThrow(formation, { activity = "travel", night = false, hex = null, nights = 0, rng = uniform, day = null } = {}) {
   const t = trueTravelOf(formation);
   const terrain = encounterTerrainOf(t);
   const zones = journeyZones(formation, { night });
@@ -221,7 +220,7 @@ export async function postEncounterThrow(formation, { activity = "travel", night
   const zoneDraw = chain.zoneDraw ? await drawZoneTable(zones) : null;
   chain.message = await postEncounterCard(formation, chain, { terrain, activity, night, hex, travel: t, zones, zoneDraw, nights, rng, day });
   return chain;
-}
+}, { refuse: refuseQuiet });
 
 /**
  * Where in its period an encounter falls, as card lines `{key, n, of?}` for
@@ -334,10 +333,9 @@ async function drawZoneTable(zones) {
  * function's: the feed reads the believed one itself.
  * @returns the created ChatMessage
  */
-export async function postEncounterCard(formation, chain, {
+export const postEncounterCard = formationSets.encounters.command(async function postEncounterCard(formation, chain, {
   terrain, activity, night, hex = null, travel, zones = null, zoneDraw = null, nights = 0, rng = uniform, day = null,
 } = {}) {
-  await ensureEncounterTables();
   const outcomeKey = chain.outcome ?? chain.territory?.outcome ?? "none";
   const creature = chain.creature?.ok ? chain.creature : null;
   const face = creature ? creatureFace(creature) : null;
@@ -497,7 +495,7 @@ export async function postEncounterCard(formation, chain, {
     }
   }
   return message;
-}
+}, { refuse: refuseQuiet });
 
 /**
  * Bind the card's Stand up… on render, per viewer: the button is kept for a seat that may create actors,
@@ -540,7 +538,6 @@ export async function maybeHexThrow(formation, { night = false, hex = null, acti
   if (!formation || !encountersOn()) return null;
   const t = travelOf(formation);
   if (t.mode !== "journey") return null;
-  await ensureEncounterTables();
   return postEncounterThrow(formation, { activity, night, hex });
 }
 
@@ -565,11 +562,15 @@ export async function maybeHexThrow(formation, { night = false, hex = null, acti
  * position (`trueTravelOf`). Each throw is filed in the feed under the day End
  * day closed (`entry.day`).
  */
-export async function rollDayEncounters(formation, entry, { rng = uniform } = {}) {
+export async function rollDayEncounters(formation, entry, opts = {}) {
   if (!formation || !encountersOn()) return;
+  if (trueTravelOf(formation).mode !== "journey") return;
+  return rollDayWithTables(formation, entry, opts);
+}
+
+/** The day's owed throws with the encounter chain's tables in hand: entered only for a party that journeyed with throws on, so a day that owes none loads none. */
+const rollDayWithTables = formationSets.encounters.command(async function rollDayWithTables(formation, entry, { rng = uniform } = {}) {
   const t = trueTravelOf(formation);
-  if (t.mode !== "journey") return;
-  await ensureEncounterTables();
   // These throws belong to the day that closed, which the record has already left.
   const closedDay = Number.isFinite(Number(entry?.day)) ? Number(entry.day) : null;
   const zone = journeyZones(formation).fields;
@@ -620,4 +621,4 @@ export async function rollDayEncounters(formation, entry, { rng = uniform } = {}
       if (due) await postEncounterThrow(formation, { activity: "rest", night: true, nights, rng, day: closedDay });
     }
   }
-}
+}, { refuse: refuseQuiet });
