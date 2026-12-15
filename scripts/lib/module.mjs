@@ -752,9 +752,10 @@ const localImpl = Object.freeze({
    * Conditions (conditions.mjs): the catalogue the token palette is built
    * from, and what a creature's conditions do to an attack (`attackMath`, both
    * sides), to its own rolls (`rollMath`), its AC and its speed. Read from an
-   * actor through `subjectOf`.
+   * actor through `subjectOf`. `conditionValues` reads the modifier rows, so it
+   * answers `null` and starts the load until the conditions document is in hand.
    */
-  conditions,
+  conditions: { ...conditions, conditionValues: whenInHand(RuleSet.of(["conditions"], "conditions"), conditions.conditionValues) },
   /**
    * The token palette as the Judge arranged it (status-palette.mjs): `read`
    * lists every status the palette can offer with whether it is on it and

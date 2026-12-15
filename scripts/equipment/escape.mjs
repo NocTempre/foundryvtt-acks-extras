@@ -1020,10 +1020,15 @@ const freeMenuOf = equipmentSets.escape.command(async function freeMenuOf(freer)
  * sheet. The menu is built at the click, from the targets as they stand, and
  * hangs under the chip from the window (the header clips what overflows it). A
  * render that re-runs the action to keep an open menu passes no event, and
- * says nothing when no web is left to free. An entry of the escape set, since
+ * says nothing when no web is left to free. It enters the escape set, since
  * each item names the figure of its throw.
  */
-export const freeMenuAction = equipmentSets.escape.command(async function freeMenuAction(event, target) {
+export function freeMenuAction(event, target) {
+  return openFreeMenu.call(this, event, target);
+}
+
+/** The body of `freeMenuAction`, an entry of the escape set. */
+const openFreeMenu = equipmentSets.escape.command(async function openFreeMenu(event, target) {
   const items = freeMenuItems(this.actor);
   if (!items.length) {
     if (event) ui.notifications?.info(loc("free.none"));

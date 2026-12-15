@@ -9,6 +9,7 @@ import { ruleSets } from "../lib/rules/rule-set.mjs";
 import DEFINITIONS from "./rule-sets.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 
+/** The equipment's sets, by the names `rule-sets.mjs` gives them. */
 export const equipmentSets = ruleSets(DEFINITIONS);
 
 /** The one guidance line a press says where its tables did not load. */

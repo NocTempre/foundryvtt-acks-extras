@@ -7,6 +7,7 @@
 import { ruleSets } from "../lib/rules/rule-set.mjs";
 import DEFINITIONS from "./rule-sets.mjs";
 
+/** The character sheet's sets, by the names `rule-sets.mjs` gives them. */
 export const characterSheetSets = ruleSets(DEFINITIONS);
 
 /** The refusal of a hook or a timed pass: nothing said and nothing written. */
