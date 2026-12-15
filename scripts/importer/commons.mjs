@@ -48,6 +48,9 @@ export const COMMONS_LICENCES = Object.freeze({
 /** The extensions of the files a row may name: pictures a browser decodes. */
 const IMAGE_EXTENSIONS = new Set(["png", "jpg", "jpeg", "webp"]);
 
+/** The namespace a file's page title opens with. */
+const FILE_PREFIX = "File:";
+
 /** A file's name as Commons writes it in a title: spaces as underscores. */
 const titleOf = (file) => String(file ?? "").replaceAll(" ", "_");
 
@@ -127,7 +130,7 @@ export async function pinnedVersions(pictures, { fetchImpl = (...a) => globalThi
     const query = new URLSearchParams({
       action: "query", format: "json", formatversion: "2", origin: "*",
       prop: "imageinfo", iiprop: "url|sha1", iilimit: "50", iiurlwidth: String(COMMONS_WIDTH),
-      titles: batch.map((f) => `File:${titleOf(f)}`).join("|"),
+      titles: batch.map((f) => `${FILE_PREFIX}${titleOf(f)}`).join("|"),
     });
     // A query whose versions run past one answer's limit says how to continue; each part adds versions to the pages already named.
     const named = new Map();
@@ -142,7 +145,8 @@ export async function pinnedVersions(pictures, { fetchImpl = (...a) => globalThi
         break;
       }
       for (const page of answer.query?.pages ?? []) {
-        const key = titleOf(String(page.title ?? "").replace(/^File:/, ""));
+        const title = String(page.title ?? "");
+        const key = titleOf(title.startsWith(FILE_PREFIX) ? title.slice(FILE_PREFIX.length) : title);
         const held = named.get(key);
         if (held) held.imageinfo = [...(held.imageinfo ?? []), ...(page.imageinfo ?? [])];
         else named.set(key, { ...page });

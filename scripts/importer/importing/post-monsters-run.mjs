@@ -65,6 +65,13 @@ function actorData(built, row, post, folder) {
   };
 }
 
+/**
+ * Whether a creature's stored text credits its row's picture: the credit is
+ * written at creation, so a creature made before its row named a picture has
+ * none, and is not pictured.
+ */
+const creditsPicture = (actor, picture) => JSON.stringify(actor.flags?.[MODULE_ID]?.extras?.description ?? {}).includes(commonsFilePage(picture.file));
+
 /** The file stem a creature's picture is kept under: its id and the version its row pins, so a row that pins another version is a new file. */
 const pictureStem = (id, picture) => `${String(id).replaceAll(".", "-")}-${picture.sha1.slice(0, 8)}`;
 
@@ -110,7 +117,8 @@ async function pictureCreatures(wanted) {
  * each once, then picture those of them that hold the default picture. A
  * creature already in the world is stepped over (its id is the one flag it is
  * found by), so a second run makes none and pictures only what the first could
- * not. What a creature's records left blank is named in the console.
+ * not. A creature whose text does not credit its picture is left as it is.
+ * What a creature's records left blank is named in the console.
  *
  * @param {object} [opts]
  * @param {boolean} [opts.quiet] say nothing when no post is held (inside the import chain)
@@ -124,6 +132,7 @@ export async function importCommunityMonsters({ quiet = false } = {}) {
   let present = 0;
   let unheld = 0;
   let mapped = 0;
+  let uncredited = 0;
   const blanks = [];
   for (const post of PD_POSTS) {
     const rows = cookbookPostRows(PD_SOURCE, post.slug);
@@ -151,7 +160,9 @@ export async function importCommunityMonsters({ quiet = false } = {}) {
         });
         if (actor) made.push(actor);
       }
-      if (actor && row.picture && hasDefaultArtwork(actor)) wanted.push({ actor, id: built.id, picture: row.picture });
+      if (!actor || !row.picture || !hasDefaultArtwork(actor)) continue;
+      if (creditsPicture(actor, row.picture)) wanted.push({ actor, id: built.id, picture: row.picture });
+      else uncredited++;
     }
   }
   if (!mapped || (unheld === mapped && quiet)) return [];
@@ -161,6 +172,7 @@ export async function importCommunityMonsters({ quiet = false } = {}) {
     `${MODULE_ID} | community monsters: ${made.length} imported, ${present} already present` +
       (unheld ? `; ${unheld} post(s) not fetched` : "") +
       (pictures.set ? `; ${pictures.set} pictured from Wikimedia Commons` : "") +
+      (uncredited ? `; ${uncredited} imported before their pictures, delete and import them again to picture them` : "") +
       (pictures.noUpload ? `; their pictures need an account that may upload files` : pictures.failed ? `; ${pictures.failed} picture(s) not retrieved, run it again` : "") +
       ".",
   );
