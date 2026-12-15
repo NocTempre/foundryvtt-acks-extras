@@ -15,6 +15,7 @@ import { StoredFigure, ABSENT } from "../lib/rules/stored-figure.mjs";
 import { figureKeeper } from "../lib/rules/figure-keeper.mjs";
 import { marketClassFromFamilies } from "../henchmen/rules/availability.mjs";
 import { locationSets } from "./rules.mjs";
+import { unset } from "../lib/util.mjs";
 
 const FLAG_PATH = `flags.${MODULE_ID}.${FLAG_MARKET_CLASS}`;
 
@@ -51,7 +52,7 @@ class PlaceMarketClassFigure extends StoredFigure {
   }
 
   update(place, value) {
-    if (value === undefined) return this.read(place) === undefined ? null : { [`flags.${MODULE_ID}.-=${FLAG_MARKET_CLASS}`]: null };
+    if (value === undefined) return this.read(place) === undefined ? null : { [FLAG_PATH]: unset() };
     return this.read(place) === value ? null : { [FLAG_PATH]: value };
   }
 }
