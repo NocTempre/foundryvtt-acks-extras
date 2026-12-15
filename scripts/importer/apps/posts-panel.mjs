@@ -68,15 +68,16 @@ const pictureRows = (rows) => (rows ?? []).filter((r) => r.picture).map((r) => (
 
 /**
  * The pictures of the posts' rows already kept on this server, as their stems
- * (`pictureStem`): what each artist line's state counts. Empty where the art
- * directory cannot be read.
+ * (`pictureStem`): what each artist line's state counts. Null for a seat that
+ * may not list the server's files, whose lines then show no state, since a
+ * kept picture would read as not fetched there.
  *
  * @param {function(string): object[]} mapOf a post's map rows by slug
- * @returns {Promise<Set<string>>}
+ * @returns {Promise<Set<string>|null>}
  */
 export async function keptPictures(mapOf) {
+  if (!game.user?.can("FILES_BROWSE") || typeof ctx?.keptPicture !== "function") return null;
   const kept = new Set();
-  if (typeof ctx?.keptPicture !== "function") return kept;
   for (const { posts } of POST_SOURCES) {
     for (const post of posts) {
       for (const { id, picture } of pictureRows(mapOf(post.slug))) {
@@ -102,6 +103,8 @@ function pictureState(held, total) {
  * for a post whose rows name no picture.
  */
 function postPictures(post, rows, kept) {
+  // A seat that may not list the server's files has no count (`keptPictures`).
+  const counted = kept instanceof Set;
   const named = pictureRows(rows);
   if (!named.length) return null;
   const stems = new Map(named.map(({ id, picture }) => [picture, pictureStem(id, picture)]));
@@ -109,7 +112,7 @@ function postPictures(post, rows, kept) {
     label: picLoc("group", { post: post.title }),
     thanks: picLoc("thanks"),
     artists: artistsOf(named.map((n) => n.picture)).map((a) => {
-      const held = a.pictures.filter((p) => kept.has(stems.get(p))).length;
+      const held = counted ? a.pictures.filter((p) => kept.has(stems.get(p))).length : 0;
       return {
         name: a.by,
         url: a.url,
@@ -118,7 +121,7 @@ function postPictures(post, rows, kept) {
         what: a.pictures.length === 1 ? commonsFileTitle(a.pictures[0].file) : picLoc("count", { count: a.pictures.length }),
         licences: a.licences.join(", "),
         tip: picLoc("stateTip"),
-        ...pictureState(held, a.pictures.length),
+        ...(counted ? pictureState(held, a.pictures.length) : {}),
       };
     }),
   };
@@ -132,7 +135,7 @@ function postPictures(post, rows, kept) {
  * @param {object} [o]
  * @param {function(string): object[]} [o.mapOf] a post's map rows by slug
  * @param {{entry: function(string): object|null, canWrite: boolean, unseen: boolean}} [o.posts] the staging store
- * @param {Set<string>} [o.kept] the pictures this server keeps (`keptPictures`)
+ * @param {Set<string>|null} [o.kept] the pictures this server keeps (`keptPictures`); null shows no state
  * @returns {{canFetch: boolean, scanTip: string, groups: {source: string, label: string, tip: string, thanks: string, blogUrl: string, subscribeUrl: string, rows: object[], pictures: object[]}[]}}
  */
 export function postsContext({ mapOf = () => [], posts = worldStore(), kept = new Set() } = {}) {

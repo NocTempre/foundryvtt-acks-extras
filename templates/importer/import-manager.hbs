@@ -109,7 +109,7 @@
             <strong><a href="{{a.url}}" target="_blank" rel="noopener noreferrer" data-tooltip-text="{{a.linkTip}}">{{a.name}}</a></strong>
             <span class="notes">{{a.what}} · {{a.licences}}</span>
             <a href="{{a.url}}" target="_blank" rel="noopener noreferrer" class="acks-btn acks-btn--secondary acks-btn--sm" data-tooltip-text="{{a.linkTip}}">{{a.link}}</a>
-            <span class="acks-tag {{a.chip}}" data-tooltip-text="{{a.tip}}">{{a.state}}</span>
+            {{#if a.state}}<span class="acks-tag {{a.chip}}" data-tooltip-text="{{a.tip}}">{{a.state}}</span>{{/if}}
           </div>
         </div>
         {{/each}}
