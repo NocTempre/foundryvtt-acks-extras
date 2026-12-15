@@ -31,6 +31,8 @@ import {
   rollMonthlyPool,
   arrivalSplit,
   arrivalShares,
+  ARRIVALS_DOC,
+  ARRIVALS_TABLE,
   shiftMarketClass,
   searchFeeFormula,
   clampMarketClass,
@@ -44,7 +46,7 @@ import { generateIdentity, classRacesReady } from "../rules/identity.mjs";
 import { henchmanWage, COMPOSITE_TROOP, wageTroopType } from "../rules/wages.mjs";
 import { getTable, hasDoc } from "../rules/tables.mjs";
 import { henchmenSets, refuseAnswer } from "../rules.mjs";
-import { optTable, present } from "../../lib/tables.mjs";
+import { optTable, present, state } from "../../lib/tables.mjs";
 import { collectEffectModifiers } from "../effects.mjs";
 import { getSetting } from "../settings.mjs";
 import * as adapter from "../acks-adapter.mjs";
@@ -53,7 +55,7 @@ import { now, marketAnchored } from "../time.mjs";
 import { monthKey, monthStart as monthStartAt, secondsPerWeek } from "../../lib/world-time.mjs";
 import { postSlaveMarketCard } from "./slavery-market.mjs";
 import { postToJudges } from "../../lib/roll-audience.mjs";
-import { actorAt, judgesAndOwners } from "../../lib/util.mjs";
+import { actorAt, docOf, judgesAndOwners } from "../../lib/util.mjs";
 import { placesReady } from "../../lib/place.mjs";
 import { appendMarketLog } from "../../location/data/market-log.mjs";
 import { serializeMarketWrite } from "../../markets/engine/market-writes.mjs";
@@ -861,10 +863,13 @@ export async function processLocation(location, currentTime = now()) {
  * clock alone, so an advance with nothing due reads no table: an active
  * posting whose weekly fee has come due, a directed search whose month has
  * turned, a posting not yet on its segment's roll month, or a network posting
- * whose employer has no roll for it this month. A general post's segments are
+ * whose employer has no roll for it this month and whose roll can be made
+ * (`networkMayRoll`: the employer's class is the larger one and the arrival
+ * shares are not known unread), since a roll that is never recorded would
+ * stay due on every pass. A general post's segments are
  * every rolled `henchman:` segment.
  */
-function postWorkDue(postings, marketRolls, networkRolls, currentTime, calStart) {
+function postWorkDue(postings, marketRolls, networkRolls, currentTime, calStart, networkMayRoll) {
   return postings.some((p) => {
     if (p.status !== "active") return false;
     if (Math.floor((currentTime - p.createdTime) / secondsPerWeek()) + 1 > (p.feesPaid?.length ?? 0)) return true;
@@ -874,7 +879,7 @@ function postWorkDue(postings, marketRolls, networkRolls, currentTime, calStart)
     const anchor = rolls[0]?.monthStartTime;
     if (anchor == null) return false;
     if (p.monthStartTime !== anchor) return true;
-    return !!p.network && !networkRolls.some((r) => r.employerUuid === p.employerUuid && r.monthStartTime === anchor && rolls.some((x) => x.segment === r.segment));
+    return !!p.network && networkMayRoll(p) && !networkRolls.some((r) => r.employerUuid === p.employerUuid && r.monthStartTime === anchor && rolls.some((x) => x.segment === r.segment));
   });
 }
 
@@ -918,20 +923,31 @@ async function processLocationNow(location, currentTime) {
   // imported: a rolled month with no week to arrive in would persist an
   // empty market just the same.
   const marketDue = !anchored || rolledOver;
+  // A market with no class cannot roll, so its month is no work to load a table for.
+  const rollDue = marketDue && sys.marketClass != null;
+  // A network posting rolls only where its employer reads the market one class larger and the arrival shares are not known to be unread (`rollNetworkSupplement` records no roll otherwise).
+  const networkMayRoll = (p) => {
+    const employer = docOf(p.employerUuid);
+    const town = sys.marketClass;
+    const mc = employer ? effectiveMarketClass(location, employer) : null;
+    if (town == null || mc == null || mc >= clampMarketClass(town)) return false;
+    const shares = state(ARRIVALS_DOC, ARRIVALS_TABLE);
+    return shares === "pending" || (shares === "held" && !!arrivalShares());
+  };
   // What is due is read from the rows and the clock alone: a pass with nothing due loads no table, and a pass whose set did not load leaves its table steps for the next.
-  const due = marketDue || postWorkDue(postings, marketRolls, networkRolls, currentTime, calStart);
+  const due = rollDue || postWorkDue(postings, marketRolls, networkRolls, currentTime, calStart, networkMayRoll);
   if (due) await henchmenSets.recruit.load();
   const inHand = !due || henchmenSets.recruit.inHand();
-  const tablesLoaded = marketDue && (hasDoc("availability") || present("availability")) && inHand;
-  const sharesImported = marketDue && !!arrivalShares();
+  const tablesLoaded = rollDue && (hasDoc("availability") || present("availability")) && inHand;
+  const sharesImported = rollDue && !!arrivalShares();
   let deferred = null;
-  if (marketDue && !tablesLoaded) {
+  if (rollDue && !tablesLoaded) {
     console.warn(`${MODULE_ID} | market roll deferred for "${location.name}": availability tables not loaded (book not re-imported?)`);
-  } else if (marketDue && !sharesImported) {
+  } else if (rollDue && !sharesImported) {
     deferred = "arrivals-missing";
     console.warn(`${MODULE_ID} | market roll deferred for "${location.name}": arrival shares not imported (Rules tables)`);
   }
-  if (marketDue && tablesLoaded && sharesImported && sys.marketClass != null) {
+  if (rollDue && tablesLoaded && sharesImported) {
     // A posting that advertised the same thing for a whole month upgrades to
     // a COMMISSION (the JJ mechanic): `advertVeteran` marks postings that
     // already existed when the ending month began, so their next directed
