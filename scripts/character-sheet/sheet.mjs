@@ -54,12 +54,11 @@ import { ageFields, ageTag, readAge, readOldAgeDue, wireAge } from "./age-form.m
 import { writeAgeEffect } from "./age-effect.mjs";
 import { setOldAgeDue } from "./old-age.mjs";
 import { setWoundDue } from "./wound-death.mjs";
-import { addBareWound, applyRow, holdsMechanics, isWoundEffect, pickPrime, recordWoundLoyalty, setWoundTier, woundDeleteOptions } from "./wounds.mjs";
+import { addBareWound, applyRow, holdsMechanics, isWoundEffect, pickPrime, recordWoundLoyalty, setWoundTier, woundDeleteOptions, woundEffects } from "./wounds.mjs";
 import { startingAgeOf } from "../classes/starting-age.mjs";
 import { raceDocuments } from "../classes/builder.mjs";
 import { settleHomelandLanguage } from "../classes/languages.mjs";
 import { ensureHomelandTables, homelandOf, vitalsOf } from "../lib/vitals.mjs";
-import { ensureWoundTables } from "../lib/wounds.mjs";
 import { openCoreWindow } from "../lib/core-windows.mjs";
 import { drawItem, sheatheItem, looseWeapon, wearItem, removeItem, prepareTorch } from "../equipment/actions.mjs";
 import { clearCharacterDie } from "../equipment/unarmed-keep.mjs";
@@ -407,13 +406,14 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
 
   /** @override */
   async _prepareContext(options) {
-    // The wounds tab and the homeland tags read these tables; the first frame is built from what they hold.
-    // The escape figures are read only where the creature holds an escape condition or targets a web.
+    // The homeland tags read these tables; the first frame is built from what they hold.
     // The class tab's experience note and 0th-level threshold, and the vitals' size bands, read theirs the same way.
     // The Rolls tab's throws and the healing rate read the formation and survival documents, which the sheet loads as an explanation.
+    // The wounds section reads the wounds document where a wound is listed, so a sheet with none loads nothing; the escape rows are drawn without figures.
     await Promise.all([
       characterSheetSets.frame.load(),
-      ensureWoundTables(), ensureHomelandTables(), ensureEquipmentTables(), ensureEscapeFor(this.actor),
+      woundEffects(this.actor).length ? characterSheetSets.wounds.load() : null,
+      ensureHomelandTables(), ensureEquipmentTables(),
       ensureExperienceTables(isZeroLevel(this.actor) ? ["keyAttributeXp", "zeroLevelXp"] : ["keyAttributeXp"]),
       ensureSizeTables([BANDS_TABLE]),
     ]);

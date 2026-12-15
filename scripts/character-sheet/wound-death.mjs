@@ -21,12 +21,12 @@ import { LANG, MODULE_ID } from "./constants.mjs";
 import { keyedLanes } from "../lib/lanes.mjs";
 import { isPrimaryGM, makeLoc, unset } from "../lib/util.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
-import { ensureWoundTables } from "../lib/wounds.mjs";
 import { dateLabel, dateOnOrAfter, onWorldTimeAdvanced, parseDate, spanSeconds } from "../lib/world-time.mjs";
 import { OLD_AGE_KIND, postSaveCard, registerWoundCards } from "./old-age.mjs";
 import { citeOfRecord, woundClock, woundEffects, woundOf, woundOwesSaves } from "./wounds.mjs";
 import { WOUND_DEATH_FLAG, clearSet, clockPath, clockUpdate, dueNow, nextDue, periodsPassed, readClock } from "./wound-death-schedule.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+import { characterSheetSets, refuseQuiet } from "./rules.mjs";
 
 const loc = makeLoc(LANG);
 
@@ -57,9 +57,24 @@ function cardPost(actor, effect, record, { n, at }) {
   };
 }
 
-/** The body of `settleWounds`, run in its character's turn; `post` posts one card. */
+/**
+ * Post the cards of one wound's due saves in order, writing the clock after each,
+ * and stop at the first card that is not posted. An entry of the wounds set: a
+ * card names the page its wound's table was read from, so the table loads only
+ * where a save is due. A pass whose document did not load posts nothing and
+ * leaves the saves owed for the next one.
+ */
+const postDue = characterSheetSets.wounds.command(async function postDue(actor, effect, due, post, state) {
+  for (const save of due) {
+    if (!(await post(actor, cardPost(actor, effect, woundOf(effect), save)))) break;
+    const next = { ...state, posted: save.n };
+    await writeClock(effect, state, next);
+    state = next;
+  }
+}, { refuse: refuseQuiet });
+
+/** The body of `settleWounds`, run in its character's turn; `post` posts one card. Everything but a card's page reference is read from the wound and the clock, so a pass with nothing due loads no table. */
 async function settle(actor, post) {
-  await ensureWoundTables();
   const now = Math.floor(game.time?.worldTime ?? 0);
   for (const effect of woundEffects(actor)) {
     const clock = woundClock(effect);
@@ -76,13 +91,8 @@ async function settle(actor, post) {
       if (passed > clock.state.posted) await writeClock(effect, clock.state, { posted: passed, set: null });
       continue;
     }
-    let state = clock.state;
-    for (const due of dueNow({ ...at, state })) {
-      if (!(await post(actor, cardPost(actor, effect, woundOf(effect), due)))) break;
-      const next = { ...state, posted: due.n };
-      await writeClock(effect, state, next);
-      state = next;
-    }
+    const due = dueNow({ ...at, state: clock.state });
+    if (due.length) await postDue(actor, effect, due, post, clock.state);
   }
 }
 

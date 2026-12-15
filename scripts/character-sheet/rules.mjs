@@ -1,5 +1,13 @@
-/** The character sheet's rules sets (`rule-sets.mjs`), built once. */
+/**
+ * The character sheet's rules sets (`rule-sets.mjs`), built once, and the
+ * refusal of a pass no one pressed: a hook or a timed pass that finds its
+ * tables not in hand writes nothing and says nothing, and runs again at the
+ * next change. A press keeps the set's one guidance line.
+ */
 import { ruleSets } from "../lib/rules/rule-set.mjs";
 import DEFINITIONS from "./rule-sets.mjs";
 
 export const characterSheetSets = ruleSets(DEFINITIONS);
+
+/** The refusal of a hook or a timed pass: nothing said and nothing written. */
+export const refuseQuiet = () => null;

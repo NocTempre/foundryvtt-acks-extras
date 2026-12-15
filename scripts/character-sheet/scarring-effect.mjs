@@ -33,7 +33,8 @@ import { MODULE_ID, LANG } from "./constants.mjs";
 import { FLAG_ROLL_MODS } from "../lib/constants.mjs";
 import { managedDelete, registerManagedEffect } from "../lib/managed-effects.mjs";
 import { signed } from "../lib/frame-model.mjs";
-import { ensureWoundTables, scarringModifiers, scarringRule } from "../lib/wounds.mjs";
+import { scarringModifiers, scarringRule } from "../lib/wounds.mjs";
+import { characterSheetSets, refuseQuiet } from "./rules.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { ACTOR_TYPE, CIRCUMSTANCE, INFLUENCE_TONES } from "../lib/vocab.mjs";
 import { WOUND_FLAG, isWoundEffect, woundStanding } from "./wounds.mjs";
@@ -149,10 +150,8 @@ export function writeScarringEffect(actor, options = {}) {
   });
 }
 
-/** The body of `writeScarringEffect`, run in its character's turn. */
-async function write(actor, options) {
-  // A plan read while the scarring row is still loading is null, which writes nothing.
-  await ensureWoundTables();
+/** The body of `writeScarringEffect`, run in its character's turn. It is an entry of the wounds set: a pass whose document did not load writes nothing and answers null. */
+const write = characterSheetSets.wounds.command(async function write(actor, options) {
   const plan = scarringPlan(actor, options);
   if (!plan) return null;
   const [mine, ...strays] = scarringEffects(actor);
@@ -177,7 +176,7 @@ async function write(actor, options) {
     },
   ]);
   return "written";
-}
+}, { refuse: refuseQuiet });
 
 /** Whether an update to a wound moves what the standing reads: its switch or its record. */
 const movesStanding = (changes) => !!changes && ("disabled" in changes || changes.flags?.[MODULE_ID]?.[WOUND_FLAG] !== undefined);

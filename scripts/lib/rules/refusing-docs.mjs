@@ -14,4 +14,6 @@ export default [
   "followers", "slavery",
   // The henchmen's wage ladder and troop grids, the hiring grids, the settlement table a market class derives from and the obedience page.
   "wages", "availability", "settlement", "morale",
+  // The wounds document: the eleven wound tables and the scarring row.
+  "wounds",
 ];
