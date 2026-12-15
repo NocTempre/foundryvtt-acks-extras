@@ -120,6 +120,8 @@ import { PARTY_CHECKS, rollPartyCheck } from "./party-rolls.mjs";
 import { installDoorControl, openDoorApp } from "./door-app.mjs";
 import { installCoreXpSuppression } from "./xp-app.mjs";
 import * as xpShares from "./xp-shares.mjs";
+import { henchmenSets } from "../henchmen/rules.mjs";
+import { whenInHand } from "../lib/rules/rule-set.mjs";
 import * as doors from "./doors.mjs";
 import * as obstacles from "./obstacles.mjs";
 import * as swimming from "./swimming.mjs";
@@ -738,7 +740,7 @@ Hooks.once("init", () => {
     jumping,
     encounterScaling,
     // Dividing adventure XP among the members.
-    xp: xpShares,
+    xp: Object.fromEntries(Object.entries(xpShares).map(([name, fn]) => [name, typeof fn === "function" ? whenInHand(henchmenSets.wages, fn) : fn])),
     ROLES,
     marchingOrders: marchingOrdersApi,
     open: openPartySheet,
