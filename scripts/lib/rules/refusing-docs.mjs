@@ -8,4 +8,6 @@
 export default [
   // The formation's eight documents: the journey, the city, the delve, foraging, searching, survival and flight.
   "travel", "cityTravel", "formation", "foraging", "searching", "delveEncounters", "survival", "flight",
+  // The markets' goods and rates: the mercantile catalogue and rules, the trade-route table and the construction rates.
+  "mercantile", "demand", "construction",
 ];

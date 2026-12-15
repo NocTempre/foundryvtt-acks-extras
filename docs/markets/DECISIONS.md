@@ -466,3 +466,7 @@ Continues "2026-12-10 — A rules table is a RollTable in the world's rules comp
 ## 2026-12-12 — A market update loads its rule set at the command, not at each writer (R5a)
 
 Supersedes in part "2026-12-11 — The markets tables are rules tables, and every decider loads the ones it reads (T4g)": its "Helpers per document" and the three guards of "A writer whose tables did not load writes nothing" are gone with `markets/engine/tables.mjs`, and the synchronous exports its "Left, and why" names answer null until their set is in hand. The new evidence is the read contract, the command wrapper and the due test before a load, which R1 to R4b built after T4g landed. What a refusal writes (nothing), its one line, and a due venture day that stays pending stand as T4g ruled them. The ruling is `docs/lib/DECISIONS.md`, "2026-12-12 — R5a".
+
+## 2026-12-15 — A report's belief stores its good's label, and the gate's toll is a stored world figure (R5b)
+
+Supersedes in part "2026-12-12 — A market update loads its rule set at the command" in what a report sheet and the demand generator load, and in `venture` and `gate` naming `cityTravel`. The new evidence is this slice's stored label and stored toll, and the census of every read of `mercantile`, `demand` and `construction`. The ruling is `docs/lib/DECISIONS.md`, "2026-12-15 — R5b".
