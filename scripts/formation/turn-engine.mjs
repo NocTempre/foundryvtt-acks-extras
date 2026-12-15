@@ -19,7 +19,7 @@ import {
   WINDED_EFFECT_NAME,
 } from "./constants.mjs";
 import { roundSeconds, roundsPerTurn, turnSeconds, turnsPerDay } from "../lib/time-unit.mjs";
-import { effectiveSpeed, ensureBlindedShare, formationHasLight, getMemberActor, getFormation, hasEndurance, isDown, isHurried, mouthsOf, partyHeadcount, updateFormation } from "./formation-model.mjs";
+import { effectiveSpeed, formationHasLight, getMemberActor, getFormation, hasEndurance, isDown, isHurried, mouthsOf, partyHeadcount, updateFormation } from "./formation-model.mjs";
 import { feetPerTurn, settlementOf } from "./settlement.mjs";
 import { cityTurnCompleted, creditHoledUpDays } from "./settlement-turn.mjs";
 import { sceneBlockFeet } from "../battlemap/scene-setup.mjs";
@@ -806,8 +806,7 @@ async function billMove(tokenDoc, formation, to, walked) {
     formation.travel.settlement.measuredAlong = !!measured;
   }
   // How far one turn carries this party here (an exploration move, or a city
-  // pace's blocks). A dimmed member's blinded share is loaded before it is read.
-  await ensureBlindedShare(formation);
+  // pace's blocks).
   const speed = turnDistance(formation, scene);
 
   if (speed <= 0) {

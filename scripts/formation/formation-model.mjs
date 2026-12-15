@@ -28,8 +28,7 @@ import { bodyDown, tokenHasStatus, tokenHitPoints } from "../lib/hp-logic.mjs";
 import { canSeeInDark } from "../lib/senses.mjs";
 import { LIGHT_STATE, actorFlagLights, lightLevelOf, magicLights, sceneIsDark, writeActorLights } from "../lib/light.mjs";
 import { isNightNow } from "../lib/world-time.mjs";
-import { CONDITIONS_DOC, CONDITIONS_TABLE, conditionValues, ensureConditionTables, speedMath } from "../lib/conditions.mjs";
-import { inHand as tablesInHand } from "../lib/tables.mjs";
+import { conditionValues, speedMath } from "../lib/conditions.mjs";
 import { carriesItem, findCarried } from "../lib/item-model.mjs";
 import { capacityStone, explorationSpeedBearing, movementBearing } from "../lib/capacity.mjs";
 import { ownSpeeds } from "../lib/movement-scales.mjs";
@@ -970,42 +969,6 @@ export function blindedSpeedShare() {
 }
 
 /**
- * Whether the party's march or its sheet reads the blinded share: the dark
- * applies (`dark` defaults to the scene's reading) and a member cannot see in
- * it. The only case the conditions table is read for the party, so a party
- * with nobody dimmed starts no load.
- * @param {object} formation
- * @param {object} [o]
- * @param {boolean} [o.dark]  as `partySpeed`
- */
-export function readsBlindedShare(formation, { dark = isPartyInDark(formation) } = {}) {
-  if (!dark) return false;
-  return realMembers(formation).some((member) => {
-    const actor = getMemberActor(member);
-    return !!actor && !canSeeInDark(actor);
-  });
-}
-
-/**
- * Load the conditions table where the party reads the blinded share
- * (`readsBlindedShare`), so the read that follows answers from it; resolves at
- * once otherwise. Never rejects.
- * @param {object} formation
- * @param {object} [o]
- * @param {boolean} [o.dark]  as `partySpeed`
- * @returns {Promise<void>}
- */
-export const ensureBlindedShare = (formation, o) => (readsBlindedShare(formation, o) ? ensureConditionTables() : Promise.resolve());
-
-/**
- * Whether the blinded share can be written from now: the conditions table is
- * decoded, or the rules compendium holds none (nothing imported, so a blank
- * share is the answer and the pace stands). A table the compendium holds and
- * the registry does not (a load that failed) is neither.
- */
-const blindedShareWritable = () => tablesInHand(CONDITIONS_DOC, [CONDITIONS_TABLE]);
-
-/**
  * Whether this member holds the column at nothing: a casualty the party has
  * not left where they fell and none of its Carriers has up. Every reading of
  * the party's pace asks this one.
@@ -1380,12 +1343,7 @@ export async function syncPartyActorSpeed(formation) {
 const syncSpeedWithTables = formationSets.party.command(async function syncSpeedWithTables(formation) {
   const actor = getPartyActor(formation);
   if (!actor) return;
-  // The speed is written, so a dimmed member's share is loaded first and a
-  // pending table is never written from: a load that failed writes nothing.
-  const dark = isPartyInDark(formation);
-  await ensureBlindedShare(formation, { dark });
-  if (readsBlindedShare(formation, { dark }) && !blindedShareWritable()) return;
-  const speed = partySpeed(formation, { dark });
+  const speed = partySpeed(formation);
   const current = actor.system?.movement?.base;
   const updates = {};
   if (current !== speed) {
