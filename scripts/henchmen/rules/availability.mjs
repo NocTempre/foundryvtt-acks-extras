@@ -8,6 +8,8 @@ import { ensure, isMissingRow, optTable } from "../../lib/tables.mjs";
 import { numOrNull } from "../../lib/util.mjs";
 import { rollAvailability, arrivalSplit } from "./dice.mjs";
 import { RARITY_TIERS } from "../config.mjs";
+import { MODULE_ID } from "../../lib/constants.mjs";
+import { FLAG_MARKET_CLASS } from "../../location/constants.mjs";
 
 /** The imported document the arrival shares arrive in. */
 export const ARRIVALS_DOC = "availability";
@@ -22,19 +24,21 @@ export function clampMarketClass(mc) {
 
 /**
  * Derive market class from urban families (RR 352) by the imported settlement
- * table's bracket; null when no bracket holds the count.
+ * table's bracket; null when the table is not imported or no bracket holds the
+ * count. A table no entry loaded refuses (`TableNotInHand`) and is never null.
  */
 export function marketClassFromFamilies(urbanFamilies) {
-  const rows = getTable("settlement", "marketClassByFamilies").rows;
-  const row = bracketRow(rows, Number(urbanFamilies) || 0);
+  const rows = optTable("settlement", "marketClassByFamilies")?.rows;
+  const row = rows ? bracketRow(rows, Number(urbanFamilies) || 0) : null;
   return Number.isInteger(row?.marketClass) ? row.marketClass : null;
 }
 
 /**
- * Loads the settlement table a place's market class is read from, only where the
- * class comes from it: a market with a class of its own, or with no families
- * counted, reads no table. An entry that reads `LocationData.marketClass` awaits
- * this first, since the getter answers null while the table is pending. Never
+ * Loads the settlement table a place's market class is derived from, only for a
+ * place with no stored class yet (`location/market-class.mjs`): a market with a
+ * class of its own, with no families counted or with its class stored reads no
+ * table. An entry that reads `LocationData.marketClass` awaits this first, since
+ * the getter answers null for such a place while the table is pending. Never
  * rejects.
  * @param {Actor|null} location
  * @returns {Promise<void>}
@@ -42,6 +46,7 @@ export function marketClassFromFamilies(urbanFamilies) {
 export function ensureMarketClass(location) {
   const market = location?.system?.market;
   if (!market || market.marketClassOverride || market.urbanFamilies === null || market.urbanFamilies === undefined) return Promise.resolve();
+  if (location.flags?.[MODULE_ID]?.[FLAG_MARKET_CLASS] !== undefined) return Promise.resolve();
   return ensure("settlement");
 }
 

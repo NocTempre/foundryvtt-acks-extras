@@ -9,6 +9,9 @@ export const RULE_TABLE_SHEET = `${MODULE_ID}.AcksRuleTableSheet`;
 /** The location actor sub-type this feature adds to the system. */
 export const LOCATION_TYPE = `${MODULE_ID}.location`;
 
+/** `flags.acks-extras.marketClass` on a place: the market class its urban families derive, stored by `market-class.mjs` and read by `LocationData.marketClass`. */
+export const FLAG_MARKET_CLASS = "marketClass";
+
 /**
  * The roles a place can carry: what a place IS to a city procedure, never what
  * it sells. A `gate` is the point of entry to the market it stands inside

@@ -54,6 +54,7 @@ import { depositReach, reachablePlaces, pinnedPlaces, setPinnedPlace, companionI
 import { placeStandsOn, placeUnderParty, placesOnScene } from "./here.mjs";
 import { registerLocationRepairChecks } from "./repair-checks.mjs";
 import { registerGround, setDown } from "./ground.mjs";
+import { installPlaceClass } from "./market-class.mjs";
 
 /** The icon a place is made with when its maker names none: core's own house. */
 const PLACE_IMG = "icons/svg/house.svg";
@@ -133,6 +134,9 @@ Hooks.once("init", () => {
 
   // The Judge's handler and the three hooks of a ground pile (ground.mjs).
   registerGround();
+
+  // A place stores the market class its urban families derive (market-class.mjs).
+  installPlaceClass();
 
   /**
    * Gives a new location default ownership for the table and a map-marker

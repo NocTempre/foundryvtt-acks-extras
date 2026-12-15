@@ -37,7 +37,6 @@ import { openStashDialog } from "./stash-dialog.mjs";
 import { openOccupants } from "./occupants-window.mjs";
 import { occupantsState, recallOccupants, stackWords } from "../occupants.mjs";
 import { coinParts } from "../pay-house-logic.mjs";
-import { getTable } from "../../henchmen/rules/tables.mjs";
 import { locationSets } from "../rules.mjs";
 import { optTable } from "../../lib/tables.mjs";
 import { offerableClasses } from "../../henchmen/rules/availability.mjs";
@@ -114,13 +113,16 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
       removeCandidate: LocationSheet.#onRemoveCandidate,
       addSlander: LocationSheet.#onAddSlander,
       removeSlander: LocationSheet.#onRemoveSlander,
-      addDemographic: LocationSheet.#onAddDemographic,
       removeDemographic: LocationSheet.#onRemoveDemographic,
       addRarityOverride: LocationSheet.#onAddRarityOverride,
       removeRarityOverride: LocationSheet.#onRemoveRarityOverride,
-      addBlockedClass: LocationSheet.#onAddBlockedClass,
       removeBlockedClass: LocationSheet.#onRemoveBlockedClass,
-      exportDemographics: LocationSheet.#onExportDemographics,
+      // The presses that read a rules table enter the sheet's set (`location/rule-sets.mjs`).
+      ...locationSets.sheet.actions({
+        addDemographic: LocationSheet.#onAddDemographic,
+        addBlockedClass: LocationSheet.#onAddBlockedClass,
+        exportDemographics: LocationSheet.#onExportDemographics,
+      }),
       // --- storage tab ---
       retrieveRow: LocationSheet.#onRetrieveRow,
       retrieveAll: LocationSheet.#onRetrieveAll,
@@ -523,14 +525,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     const known = sys.marketClass != null;
     context.marketClass = sys.marketClass;
     context.marketClassRoman = known ? ["I", "II", "III", "IV", "V", "VI"][sys.marketClass - 1] : "";
-    context.searchFeeFormula = (() => {
-      if (!known) return "";
-      try {
-        return getTable("availability", "searchFees").byMarketClass[String(sys.marketClass)];
-      } catch {
-        return "";
-      }
-    })();
+    context.searchFeeFormula = known ? (optTable("availability", "searchFees")?.byMarketClass?.[String(sys.marketClass)] ?? "") : "";
     context.marketClassSource = !known
       ? game.i18n.localize("ACKS-HENCHMEN.location.sourceDefault")
       : sys.market?.marketClassOverride
@@ -952,7 +947,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
   async _onDropDocument(event, document) {
     if (document?.documentName === "Scene") return (await this._onDropScene(event, document)) ?? null;
     if (document?.documentName === "RollTable") {
-      if (event?.target?.closest?.(".demographics-block")) await this.#onDropCultureTable(document);
+      if (event?.target?.closest?.(".demographics-block")) await locationSets.sheet.command(async () => this.#onDropCultureTable(document))();
       return null;
     }
     return super._onDropDocument(event, document);
@@ -1017,7 +1012,6 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
 
   /** Adds a demographics row on the first imported culture; the culture is left for the Judge to pick when none is imported. */
   static async #onAddDemographic() {
-    await ensureSheetTables();
     const [firstCulture = ""] = Object.keys(optTable("people", "cultures")?.list ?? {});
     await writePlaceList(this.actor, "addRow", { list: "demographics", row: { culture: firstCulture } });
   }
@@ -1039,7 +1033,6 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
 
   /** A new blocked-class row, on the first offerable class no row names yet. */
   static async #onAddBlockedClass() {
-    await ensureSheetTables();
     const rows = [...(this.actor.system.market?.blockedClasses ?? [])];
     const free = offerableClasses(this.actor.system.market?.classRarityTableId || "default").find((c) => !rows.includes(c));
     if (!free) return;
@@ -1057,7 +1050,6 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
    * exported mix round-trips.
    */
   async #onDropCultureTable(table) {
-    await ensureSheetTables();
     const cultures = optTable("people", "cultures")?.list ?? {};
     const byLabel = Object.fromEntries(
       Object.entries(cultures).map(([id, c]) => [String(c.label ?? id).toLowerCase(), id])
@@ -1090,7 +1082,6 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
   /** Export the current culture mix as a prefilled world RollTable. */
   static async #onExportDemographics() {
     if (!RollTable.canUserCreate(game.user)) return;
-    await ensureSheetTables();
     const cultures = optTable("people", "cultures")?.list ?? {};
     const demographics = (this.actor.system.demographics ?? []).map((d) => d.toObject?.() ?? d);
     const rows = demographics.length

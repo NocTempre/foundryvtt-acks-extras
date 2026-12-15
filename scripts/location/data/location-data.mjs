@@ -31,7 +31,8 @@ import { matchesSubject } from "../../lib/subject-logic.mjs";
 // non-leaf types. `occupantField` is the roster row a place and a faction share.
 import { num, str, int, occupantField } from "../../lib/fields.mjs";
 import { goodsSchema } from "../../markets/data/goods-schema.mjs";
-import { PLACE_ROLES } from "../constants.mjs";
+import { PLACE_ROLES, FLAG_MARKET_CLASS, MODULE_ID } from "../constants.mjs";
+import { peeking } from "../../lib/tables.mjs";
 
 const fields = foundry.data.fields;
 
@@ -483,21 +484,19 @@ export class LocationData extends foundry.abstract.TypeDataModel {
 
   /**
    * Effective market class 1..6 (1 = largest), before per-actor effect shifts:
-   * the Judge's override, else the imported settlement table's class.
-   * `null` when there is no market or the class is not known.
+   * the Judge's override, else the class stored on the place from its urban
+   * families (`market-class.mjs`). A place the figure keeper has not reached
+   * reads the settlement table inside `peeking`, which answers null while the
+   * table loads. `null` when there is no market or the class is not known.
    */
   get marketClass() {
     const market = this.market;
     if (!market) return null;
     if (market.marketClassOverride) return clampMarketClass(market.marketClassOverride);
-    if (market.urbanFamilies !== null && market.urbanFamilies !== undefined) {
-      try {
-        return marketClassFromFamilies(market.urbanFamilies);
-      } catch {
-        /* tables not loaded yet */
-      }
-    }
-    return null;
+    if (market.urbanFamilies === null || market.urbanFamilies === undefined) return null;
+    const stored = this.parent?.flags?.[MODULE_ID]?.[FLAG_MARKET_CLASS];
+    if (stored !== undefined) return stored === null ? null : clampMarketClass(stored);
+    return peeking(() => marketClassFromFamilies(market.urbanFamilies));
   }
 
   /** Living things recorded here, counting a group row as the group's living bodies now. */
