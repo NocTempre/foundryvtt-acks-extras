@@ -7,8 +7,9 @@
  * itself is `submitPosting`, which the location sheet's posting board shares.
  */
 import { MODULE_ID } from "../constants.mjs";
-import { ensureAvailabilityTables, ensureWageTables, getTable } from "../rules/tables.mjs";
-import { ensure, optTable } from "../../lib/tables.mjs";
+import { getTable } from "../rules/tables.mjs";
+import { henchmenSets, refuseAnswer } from "../rules.mjs";
+import { optTable } from "../../lib/tables.mjs";
 import { createPosting, PRIVATE_KINDS } from "../engine/recruitment.mjs";
 import { maxHenchmanLevel } from "../rules/wages.mjs";
 import { henchmanLevels, classBlocked, searchSteps } from "../rules/availability.mjs";
@@ -80,7 +81,7 @@ export class PostingDialog extends HandlebarsApplicationMixin(ApplicationV2) {
 
   async _prepareContext(options) {
     // The class tiers, and the search steps `searchSteps` reads from the qualification mods.
-    await Promise.all([ensure("rarity", ["classRarityTables", "specificQualificationMods"]), ensureAvailabilityTables(["henchmanAvailability", "mercenaryAvailability", "specialistAvailability"])]);
+    await henchmenSets.recruit.load();
     const context = await super._prepareContext(options);
     // Feeds the template's criteria hint, which a Judge's directed submit
     // (a placement) has no use for. Reads the role for that act, never for
@@ -213,11 +214,10 @@ export class PostingDialog extends HandlebarsApplicationMixin(ApplicationV2) {
  * @param {boolean} [form.domainRuler]
  * @returns {Promise<object|null>} the posted specification, or null when nothing was posted
  */
-export async function submitPosting(
+export const submitPosting = henchmenSets.recruit.command(async function submitPosting(
   location,
   { kind: formKind, level, classKey, proficiencyName, proficiencyRanks, commissioned, troopType, specialistType, employer = null, playersSeeDetails, network, presentedLevel, domainRuler }
 ) {
-  await ensureWageTables(["employerLevelCap"]);
   let kind = formKind;
   const spec = {};
 
@@ -355,7 +355,7 @@ export async function submitPosting(
     })
   );
   return spec;
-}
+}, { refuse: refuseAnswer });
 
 /**
  * Opens a `PostingDialog` for `location`, filled from `initial` when given.

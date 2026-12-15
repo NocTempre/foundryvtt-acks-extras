@@ -40,7 +40,7 @@ import { classLevel } from "../../lib/actor-read.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 import { confirmDelete } from "../../lib/confirm-delete.mjs";
-import { ensurePayTables } from "../rules/tables.mjs";
+import { henchmenSets } from "../rules.mjs";
 import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
@@ -167,7 +167,7 @@ export class RosterApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const employer = this.employer;
     const isGM = game.user.isGM;
     const editable = this.#editable;
-    await ensurePayTables();
+    await henchmenSets.pay.load();
     const limit = checkHenchmanLimit(employer);
     const mods = employerLoyaltyMods(employer);
     const unknown = limit.max === null;

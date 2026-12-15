@@ -11,7 +11,7 @@
 import { LANG_PREFIX } from "../constants.mjs";
 import { humanKitSpecs } from "../transforms/human-troop-kits.mjs";
 import { mintKitBundles } from "./kit-bundles.mjs";
-import { ensureTroopTables } from "../../henchmen/rules/tables.mjs";
+import { henchmenSets } from "../../henchmen/rules.mjs";
 
 /** A spec with its bundle name: the variant, the troop type's own label, the loadout letter, and a veteran's mark. */
 function named(spec) {
@@ -32,7 +32,7 @@ function named(spec) {
  */
 export async function mintHumanKits({ rewrite = false } = {}) {
   // A repair run starts on a seat that has not loaded the troops' tables.
-  await ensureTroopTables();
+  await henchmenSets.wages.load();
   const { specs, unmatched, crewed } = humanKitSpecs();
   const report = await mintKitBundles(specs.map(named), { rewrite });
   return { ...report, unmatched, crewed };

@@ -37,8 +37,9 @@ import { openStashDialog } from "./stash-dialog.mjs";
 import { openOccupants } from "./occupants-window.mjs";
 import { occupantsState, recallOccupants, stackWords } from "../occupants.mjs";
 import { coinParts } from "../pay-house-logic.mjs";
-import { ensureAvailabilityTables, ensureSettlementTables, ensureWageTables, getTable } from "../../henchmen/rules/tables.mjs";
-import { ensure, optTable } from "../../lib/tables.mjs";
+import { getTable } from "../../henchmen/rules/tables.mjs";
+import { locationSets } from "../rules.mjs";
+import { optTable } from "../../lib/tables.mjs";
 import { offerableClasses } from "../../henchmen/rules/availability.mjs";
 import { processLocation, setPostingDetails, marketView, reloadMarket } from "../../henchmen/engine/recruitment.mjs";
 import { executeAsGM, writerElsewhere } from "../../lib/sockets.mjs";
@@ -57,8 +58,8 @@ import { notifyGuidance } from "../../lib/notify.mjs";
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
 
-/** Loads the tables the sheet and its demographics, blocked-class controls and market board read: the class tiers and the class distribution (`offerableClasses`), the cultures, the settlement table, the employer cap and the hiring availability grids and search fee, and the formation document whose water-penalty steps the keying rail's crossing fieldset reads (its change listener runs once this load has). Never rejects. */
-const ensureSheetTables = () => Promise.all([ensure("rarity", ["classRarityTables", "classDistribution"]), ensure("people", ["cultures"]), ensure("formation"), ensureSettlementTables(), ensureWageTables(["employerLevelCap"]), ensureAvailabilityTables()]);
+/** Loads the sheet's set (`location/rule-sets.mjs`): the tables the sheet, its demographics and blocked-class controls and its market board read, and the formation document whose water-penalty steps the keying rail's crossing fieldset reads (its change listener runs once this load has). Never rejects. */
+const ensureSheetTables = () => locationSets.sheet.load();
 
 /* Storage-tab helpers. `loc` resolves under ACKS-LOCATION.*, which holds the
  * storage half's strings; the market half localizes under ACKS-HENCHMEN.*

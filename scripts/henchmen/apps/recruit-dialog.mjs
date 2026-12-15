@@ -26,7 +26,8 @@ import { now } from "../time.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { actingActors } from "../../lib/acting-actors.mjs";
 import { stackBaseUuids } from "../../lib/group-logic.mjs";
-import { ensureWageTables, getThrowDef } from "../rules/tables.mjs";
+import { getThrowDef } from "../rules/tables.mjs";
+import { henchmenSets } from "../rules.mjs";
 import { hiringOffer, hiringOfferComplete } from "../rules/hiring-offer.mjs";
 import { HIRING_OUTCOMES, answersByLine, headAnswers, headsOffered, isHired, pressHeads, pressOffsets, tallyOutcomes } from "../rules/bulk-offer.mjs";
 import { renderRollCard } from "../../lib/roll-card.mjs";
@@ -294,7 +295,7 @@ function pressSections(heads, plan) {
 
 /** Recruit a rolled market candidate. */
 export async function openRecruitDialog(location, candidateId, preferredEmployer = null) {
-  await ensureWageTables();
+  await henchmenSets.pay.load();
   const candidate = (location.system.candidates ?? []).find((c) => c.id === candidateId);
   if (!candidate) return;
   if (candidate.status === "slandered") {
@@ -336,7 +337,7 @@ export async function openRecruitDialog(location, candidateId, preferredEmployer
 
 /** Recruit a special hire (a real actor: GM-placed or found on adventure). */
 export async function openRecruitSpecial(location, specialHireId, preferredEmployer = null) {
-  await ensureWageTables();
+  await henchmenSets.pay.load();
   const entry = (location.system.specialHires ?? []).find((s) => s.id === specialHireId);
   if (!entry) return;
   if (entry.status !== "available") {
