@@ -37,13 +37,13 @@ import {
   postingSegments,
   networkSupplement,
   henchmanLevels,
-  ensureMarketClass,
 } from "../rules/availability.mjs";
 import { parseAvailability } from "../rules/dice.mjs";
 import { rollClassFromDistribution, rollRandomLevel, rollProficiencyLevel } from "../rules/candidates.mjs";
 import { generateIdentity, classRacesReady } from "../rules/identity.mjs";
 import { henchmanWage, COMPOSITE_TROOP, wageTroopType } from "../rules/wages.mjs";
-import { availabilityInHand, ensureAvailabilityTables, ensureRecruitTables, getTable, hasDoc } from "../rules/tables.mjs";
+import { getTable, hasDoc } from "../rules/tables.mjs";
+import { henchmenSets, refuseAnswer } from "../rules.mjs";
 import { optTable, present } from "../../lib/tables.mjs";
 import { collectEffectModifiers } from "../effects.mjs";
 import { getSetting } from "../settings.mjs";
@@ -227,7 +227,6 @@ export function applyDirectedReplacement({ location, spec, employerUuid, quantit
  * not wander off after a week); the month rollover still refreshes the market.
  */
 async function buildGmCandidate(location, spec, { marketClass = null } = {}) {
-  await ensureRecruitTables();
   await classRacesReady();
   const demographics = demographicsOf(location);
   const variant = location.system.market?.classRarityTableId || "default";
@@ -289,7 +288,6 @@ async function buildGmCandidate(location, spec, { marketClass = null } = {}) {
  * @returns {Promise<object[]>}
  */
 async function buildCandidates({ location, spec, total, marketClass, segment, privateToUuid, monthStart, rarity, notBefore = 0 }) {
-  await ensureRecruitTables();
   await classRacesReady();
   const split = arrivalSplit(total, arrivalShares());
   if (!split) return [];
@@ -460,8 +458,7 @@ export function allSegmentSpecs(location) {
  * caller keeps the market it has.
  * @returns {Promise<{candidates: object[], marketRolls: object[]}|{error: string}>}
  */
-export async function rollMonth(location, anchorTime, rollTime = anchorTime) {
-  await Promise.all([ensureMarketClass(location), ensureAvailabilityTables()]);
+export const rollMonth = henchmenSets.recruit.command(async function rollMonth(location, anchorTime, rollTime = anchorTime) {
   const marketClass = location.system.marketClass; // the town's own stock
   if (marketClass == null) return { error: "no-market-class" };
   if (!arrivalShares()) return { error: "arrivals-missing" };
@@ -487,7 +484,7 @@ export async function rollMonth(location, anchorTime, rollTime = anchorTime) {
     );
   }
   return { candidates, marketRolls };
-}
+}, { refuse: refuseAnswer });
 
 /**
  * What an employer's mercantile network adds to a generic posting's segments
@@ -501,11 +498,9 @@ export async function rollMonth(location, anchorTime, rollTime = anchorTime) {
 async function rollNetworkSupplement({ location, posting, employer, anchor, marketRolls, networkRolls, rollTime }) {
   if (!posting.network || !posting.segment || !employer || anchor == null) return [];
   // The general post's segments are the levels the availability grid lists.
-  if (posting.segment === "henchman:*") await ensureAvailabilityTables(["henchmanAvailability"]);
   // The class and the availability tables are loaded only for a segment this month's network roll has not covered.
   const unrolled = (segment) => !networkRolls.some((r) => r.employerUuid === employer.uuid && r.segment === segment && r.monthStartTime === anchor);
   if (!postingSegments(posting.segment).some(unrolled)) return [];
-  await Promise.all([ensureMarketClass(location), ensureAvailabilityTables()]);
   // A roll recorded without a week to arrive in would never be rolled again this month.
   if (!arrivalShares()) return [];
   const town = location.system.marketClass;
@@ -583,7 +578,6 @@ function feeMarketClass(location, employer, posting) {
  */
 async function chargeWeeklyFee(location, employer, week = 1, { judge = false, marketClass = location.system.marketClass } = {}) {
   const mc = marketClass;
-  await ensureAvailabilityTables(["searchFees"]);
   const formula = searchFeeFormula(mc);
   const roll = await new Roll(formula).evaluate();
   const gp = roll.total;
@@ -638,14 +632,13 @@ export async function createPosting(location, rawSpec, employer, opts = {}) {
 }
 
 /** `createPosting` on the client that holds the write chain: it never relays. */
-async function createPostingHere(
+const createPostingHere = henchmenSets.recruit.command(async function createPostingHere(
   location,
   rawSpec,
   employer,
   { dedicatedSearcherUuid = "", playersSeeDetails = true, requestUserId = null, network = false } = {}
 ) {
   const currentTime = now();
-  await ensureMarketClass(location);
   // You cannot post a notice in a place that has no market to post it in.
   if (!location.system.hasMarket) return { error: "no-market" };
   // An unknown market class posts, rolls and charges nothing; a GM placement naming its level needs none.
@@ -679,7 +672,6 @@ async function createPostingHere(
   // charged. A directed search replaces pool members and arrives nowhere. The
   // sender's own refusals above answer first, since they hold with or without
   // the import.
-  if (!isPrivate) await ensureAvailabilityTables(["arrivalProse"]);
   if (!isPrivate && !arrivalShares()) return { error: "arrivals-missing" };
 
   // The lists are replaced whole, so every read of them runs inside the market's write chain.
@@ -688,7 +680,7 @@ async function createPostingHere(
   );
   if (written.posting) Hooks.callAll(HOOKS.POSTING_CREATED, { location, posting: written.posting, employer });
   return written;
-}
+}, { refuse: refuseAnswer });
 
 /** `createPosting`'s read, roll and write, run inside the market's write chain: it never queues another write on this market. */
 async function writePosting(location, { spec, presentedLevel, isPrivate, gmAdd, segment, employer, currentTime, dedicatedSearcherUuid, playersSeeDetails, requestUserId, network }) {
@@ -760,7 +752,6 @@ async function writePosting(location, { spec, presentedLevel, isPrivate, gmAdd, 
     posting.totalAvailable = result.quantity;
     posting.rollDetail = result.detail;
     replacedCandidates = (location.system.candidates ?? []).map((c) => c.toObject?.() ?? foundry.utils.deepClone(c));
-    await ensureRecruitTables();
     await classRacesReady();
     replacedCount = applyDirectedReplacement({
       location,
@@ -865,6 +856,28 @@ export async function processLocation(location, currentTime = now()) {
   return result;
 }
 
+/**
+ * Whether a pass has table work beyond the month roll, from the rows and the
+ * clock alone, so an advance with nothing due reads no table: an active
+ * posting whose weekly fee has come due, a directed search whose month has
+ * turned, a posting not yet on its segment's roll month, or a network posting
+ * whose employer has no roll for it this month. A general post's segments are
+ * every rolled `henchman:` segment.
+ */
+function postWorkDue(postings, marketRolls, networkRolls, currentTime, calStart) {
+  return postings.some((p) => {
+    if (p.status !== "active") return false;
+    if (Math.floor((currentTime - p.createdTime) / secondsPerWeek()) + 1 > (p.feesPaid?.length ?? 0)) return true;
+    if (PRIVATE_KINDS.includes(p.spec?.kind) && calStart != null && p.monthStartTime < calStart) return true;
+    if (!p.segment) return false;
+    const rolls = marketRolls.filter((r) => (p.segment === "henchman:*" ? String(r.segment).startsWith("henchman:") : r.segment === p.segment));
+    const anchor = rolls[0]?.monthStartTime;
+    if (anchor == null) return false;
+    if (p.monthStartTime !== anchor) return true;
+    return !!p.network && !networkRolls.some((r) => r.employerUuid === p.employerUuid && r.monthStartTime === anchor && rolls.some((x) => x.segment === r.segment));
+  });
+}
+
 /** `processLocation`'s body, run inside the market's write chain; `arrivals` counts new candidates by segment. */
 async function processLocationNow(location, currentTime) {
   await placesReady(location);
@@ -905,9 +918,11 @@ async function processLocationNow(location, currentTime) {
   // imported: a rolled month with no week to arrive in would persist an
   // empty market just the same.
   const marketDue = !anchored || rolledOver;
-  // A roll that is due loads the tables it reads, and a pass with nothing due loads none.
-  if (marketDue) await ensureAvailabilityTables();
-  const tablesLoaded = marketDue && (hasDoc("availability") || present("availability")) && availabilityInHand();
+  // What is due is read from the rows and the clock alone: a pass with nothing due loads no table, and a pass whose set did not load leaves its table steps for the next.
+  const due = marketDue || postWorkDue(postings, marketRolls, networkRolls, currentTime, calStart);
+  if (due) await henchmenSets.recruit.load();
+  const inHand = !due || henchmenSets.recruit.inHand();
+  const tablesLoaded = marketDue && (hasDoc("availability") || present("availability")) && inHand;
   const sharesImported = marketDue && !!arrivalShares();
   let deferred = null;
   if (marketDue && !tablesLoaded) {
@@ -916,9 +931,6 @@ async function processLocationNow(location, currentTime) {
     deferred = "arrivals-missing";
     console.warn(`${MODULE_ID} | market roll deferred for "${location.name}": arrival shares not imported (Rules tables)`);
   }
-  // The class comes from the settlement table where the market has none of its own; a roll that is due loads it.
-  if (marketDue) await ensureMarketClass(location);
-  // The class is read only by a roll that is due: a read of a table not yet held starts its load.
   if (marketDue && tablesLoaded && sharesImported && sys.marketClass != null) {
     // A posting that advertised the same thing for a whole month upgrades to
     // a COMMISSION (the JJ mechanic): `advertVeteran` marks postings that
@@ -959,9 +971,8 @@ async function processLocationNow(location, currentTime) {
   // Keep active generic postings' info in sync with the current month; a
   // network posting rolls its supplement once the month has a market. The
   // general post's segments are the levels the availability grid lists.
-  if (postings.some((p) => p.status === "active" && p.segment === "henchman:*")) await ensureAvailabilityTables(["henchmanAvailability"]);
   for (const posting of postings) {
-    if (posting.status !== "active" || !posting.segment) continue;
+    if (!due || !inHand || posting.status !== "active" || !posting.segment) continue;
     const segments = postingSegments(posting.segment);
     const anchor = marketRolls.find((r) => segments.includes(r.segment))?.monthStartTime;
     if (anchor == null) continue;
@@ -1025,13 +1036,12 @@ async function processLocationNow(location, currentTime) {
   // refused, or an employer that no longer exists — ends the search there:
   // the posting closes and stops granting its candidates.
   for (const posting of postings) {
-    if (posting.status !== "active") continue;
+    if (!inHand || posting.status !== "active") continue;
     try {
       const employer = await actorAt(posting.employerUuid);
       const weeksElapsed = Math.floor((currentTime - posting.createdTime) / secondsPerWeek()) + 1;
       const feesPaid = posting.feesPaid.length;
       // The fee is read at the market class: a week that is due loads the settlement table where the class comes from it.
-      if (weeksElapsed > feesPaid) await ensureMarketClass(location);
       const feeClass = weeksElapsed > feesPaid ? feeMarketClass(location, employer, posting) : null;
       for (let w = feesPaid; w < weeksElapsed && feeClass != null; w++) {
         const fee =
@@ -1062,7 +1072,7 @@ async function processLocationNow(location, currentTime) {
   // level > class > class proficiency > general proficiency), random order
   // on ties; each consumes replacement targets before the next.
   const duePrivates = postings.filter((p) => {
-    if (p.status !== "active" || !PRIVATE_KINDS.includes(p.spec.kind)) return false;
+    if (!inHand || p.status !== "active" || !PRIVATE_KINDS.includes(p.spec.kind)) return false;
     return calStart != null && p.monthStartTime < calStart;
   });
   duePrivates.sort(
@@ -1072,7 +1082,6 @@ async function processLocationNow(location, currentTime) {
   for (const posting of duePrivates) {
     try {
       const employer = await actorAt(posting.employerUuid);
-      await ensureMarketClass(location);
       // With no class known the posting keeps its results.
       const mc = effectiveMarketClass(location, employer, { network: !!posting.network });
       if (mc == null) continue;
@@ -1091,7 +1100,6 @@ async function processLocationNow(location, currentTime) {
         posting.totalAvailable = result.quantity;
         posting.rollDetail = result.detail;
         posting.monthStartTime = currentTime;
-        await ensureRecruitTables();
         await classRacesReady();
         const n = applyDirectedReplacement({
           location,

@@ -35,7 +35,7 @@ import { hiredClassName } from "../rules/candidates.mjs";
 import { CONSCRIPT_TYPE, TROOP_KINDS, printedHp, serviceFigures, serviceOfKind, troopClassName, troopKitRef, troopRow, veteranFits } from "../rules/troops.mjs";
 import { byCookbookIdAsync } from "../../lib/library.mjs";
 import { now } from "../time.mjs";
-import { ensurePayTables, ensureWageTables } from "../rules/tables.mjs";
+import { henchmenSets, refuseAnswer, refuseGroup } from "../rules.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
 
 /** Mark `count` heads of a market row hired; the rest of the row stays on the market (`takeFromRow`). The write runs on the client that holds the market's chain, and a refusal there stops the hire. */
@@ -232,7 +232,6 @@ export function billedRootOf(card) {
 
 /** Make a new mercenary company named `name` for the employer, its unit block written with the create, and start its wage clock. A company begins at the loyalty the starting-loyalty reads give a hire, and with none set where they are not imported. */
 async function createCompany(employer, location, name) {
-  await ensureWageTables(["baseLoyalty"]);
   const loyalty = startingLoyalty({ base: hireStart().figure, bounds: adapter.loyaltyBounds(ACTOR_TYPE.character) });
   const group = await Actor.implementation.create({
     name: name || newCompanyName(employer),
@@ -277,8 +276,7 @@ async function createCompany(employer, location, name) {
  * @param {string} [opts.resolutionId] the claim key of a resolved roll: a second application of the same id hires nothing (`resolved`)
  * @returns {Promise<{group?:Actor|null, stacks:string[], officer?:Actor|null, officerError?:string, overCommand?:object, heads?:{offered:number, hired:number}, queued?:true, error?:string}>} `group` is null where nobody hired said yes, and where the press was queued
  */
-export async function hireAsGroup(location, employer, { target, troops = [], officer = null, signingBonus = null, resolutionId = null } = {}) {
-  await ensurePayTables();
+export const hireAsGroup = henchmenSets.pay.command(async function hireAsGroup(location, employer, { target, troops = [], officer = null, signingBonus = null, resolutionId = null } = {}) {
   const picks = plainPicks({ target: target ?? defaultTarget(employer), troops, officer, signingBonus, resolutionId });
   const refused = groupHireRefusal(employer, picks);
   if (refused) return { error: refused, stacks: [] };
@@ -297,7 +295,7 @@ export async function hireAsGroup(location, employer, { target, troops = [], off
   }
   if (result.overCommand) notifyGuidance("warn", game.i18n.format(result.overCommand.key, result.overCommand.data));
   return result;
-}
+}, { refuse: refuseGroup });
 
 /** The target a call that names none takes: the employer's first company, else a new one. */
 function defaultTarget(employer) {
@@ -318,8 +316,7 @@ const canHire = () => writerElsewhere() || game.user.can("ACTOR_CREATE");
  * @param {object} raw as `hireAsGroup` takes them
  * @returns {Promise<{error: string}|{picks: object, plan: object[], officerCandidateId: string|null}>}
  */
-export async function settleForRoll(location, employer, raw) {
-  await ensurePayTables();
+export const settleForRoll = henchmenSets.pay.command(async function settleForRoll(location, employer, raw) {
   const picks = plainPicks({ target: raw?.target ?? defaultTarget(employer), troops: raw?.troops ?? [], officer: raw?.officer ?? null });
   const refused = groupHireRefusal(employer, picks);
   if (refused) return { error: refused };
@@ -327,7 +324,7 @@ export async function settleForRoll(location, employer, raw) {
   const settled = await settleHire(location, employer, picks, game.user.isGM ? null : game.user.id);
   if (settled.error) return { error: settled.error };
   return { picks, plan: settled.plan, officerCandidateId: settled.officerCandidateId };
-}
+}, { refuse: refuseAnswer });
 
 /** The reason a refused hire is shown under, in the lang file's words where it has them. */
 export const reasonText = (code) => locOr(`ACKS-HENCHMEN.group.error.${code}`, locOr(`ACKS-HENCHMEN.hire.error.${code}`, code));
@@ -477,9 +474,9 @@ const onOffer = (candidate, fromQueue) => candidate.status === "available" || (f
  * seat to show.
  * @param {string|null} requesterId the user whose ownership of the card and the officer is checked, null for a Judge's seat
  */
-function hireAsGroupHere(location, employer, picks, requesterId = null) {
+const hireAsGroupHere = henchmenSets.pay.command(async function hireAsGroupHere(location, employer, picks, requesterId = null) {
   return applyPress(location, employer, picks, requesterId, writeGroupHire);
-}
+}, { refuse: refuseGroup });
 
 /**
  * Settle a press and hand it to `write` once: the refusals, `roll-required`
@@ -527,13 +524,12 @@ function queueGroupHire(location, employer, picks) {
  * @param {{id: string, userId: string, press: object}} entry the `pendingHires` entry
  * @returns {Promise<object>} what `hireAsGroupHere` answers
  */
-export async function hireQueuedPress(location, employer, entry) {
-  await ensurePayTables();
+export const hireQueuedPress = henchmenSets.pay.command(async function hireQueuedPress(location, employer, entry) {
   const userId = entry.userId;
   if (!userId || !game.users.get(userId)) return { error: "no-requester", stacks: [] };
   if (!senderOwns(userId, employer)) return { error: "not-yours", stacks: [] };
   return applyPress(location, employer, plainPicks({ ...entry.press, resolutionId: entry.id }), userId, writeGroupHire, true);
-}
+}, { refuse: refuseGroup });
 
 /** The market rows a queued press holds reserved: each troop line's and a market officer's. */
 export const queuedRows = (press) => [...(press?.troops ?? []).map((line) => line?.candidateId), press?.officer?.candidateId].filter((id) => typeof id === "string" && id);

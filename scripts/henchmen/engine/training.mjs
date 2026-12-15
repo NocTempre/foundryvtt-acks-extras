@@ -33,7 +33,7 @@ import * as adapter from "../acks-adapter.mjs";
 import { splitPlan } from "../../lib/group-logic.mjs";
 import { countKey, docOf, locOr, makeLoc } from "../../lib/util.mjs";
 import * as services from "../../lib/services.mjs";
-import { ensureTroopTables } from "../rules/tables.mjs";
+import { henchmenSets, refuseNotDone } from "../rules.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
 
 const LANG_PREFIX = "ACKS-HENCHMEN.train";
@@ -117,8 +117,7 @@ const problemText = (code) => loc(`problem.${code}`);
  * @param {{trainerUuid: string, type: string, count: number}} pick
  * @returns {Promise<{ok: boolean, reason?: string}>}
  */
-export async function beginTraining(group, stackKey, { trainerUuid, type, count }) {
-  await ensureTroopTables();
+export const beginTraining = henchmenSets.wages.command(async function beginTraining(group, stackKey, { trainerUuid, type, count }) {
   const judge = !!game.user?.isGM;
   const stack = group?.system?.stackOf?.(stackKey);
   const refuse = (reason, key = reason, data) => {
@@ -161,7 +160,7 @@ export async function beginTraining(group, stackKey, { trainerUuid, type, count 
     speaker: ChatMessage.getSpeaker({ actor: employer }),
   });
   return { ok: true };
-}
+}, { refuse: refuseNotDone });
 
 /** A fresh stat block for a trained body, made as the hire's prototype is but never saved: the group mints its base when the bodies first take the field. */
 function trainedSnapshot(type, row, hd) {
@@ -184,8 +183,7 @@ function trainedSnapshot(type, row, hd) {
  * @param {string} stackKey
  * @returns {Promise<{ok: boolean, reason?: string, key?: string}>}
  */
-export async function finishTraining(group, stackKey) {
-  await ensureTroopTables();
+export const finishTraining = henchmenSets.wages.command(async function finishTraining(group, stackKey) {
   const judge = !!game.user?.isGM;
   const stack = group?.system?.stackOf?.(stackKey);
   const batch = stack?.service?.training;
@@ -234,7 +232,7 @@ export async function finishTraining(group, stackKey) {
     speaker: ChatMessage.getSpeaker({ actor: employer ?? undefined }),
   });
   return { ok: true, key };
-}
+}, { refuse: refuseNotDone });
 
 /**
  * Stop a stack's training: the batch's record is cleared and its bodies stay conscripts. The gold
@@ -275,8 +273,7 @@ export function inspectable(group, inspector) {
  * @param {string} inspectorUuid
  * @returns {Promise<{ok: boolean, reason?: string, bodies?: number}>}
  */
-export async function inspectUnit(group, inspectorUuid) {
-  await ensureTroopTables();
+export const inspectUnit = henchmenSets.wages.command(async function inspectUnit(group, inspectorUuid) {
   const inspector = docOf(inspectorUuid);
   if (!group || !inspector) return { ok: false, reason: "people" };
   if (!group.isOwner || !inspector.isOwner) {
@@ -308,7 +305,7 @@ export async function inspectUnit(group, inspectorUuid) {
     speaker: ChatMessage.getSpeaker({ actor: employer ?? undefined }),
   });
   return { ok: true, bodies };
-}
+}, { refuse: refuseNotDone });
 
 /** Whether a stack's inspection still stands at the world clock, as `{bonus, until}`, else null. */
 export function inspectionOf(stack) {

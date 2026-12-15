@@ -19,7 +19,7 @@ import { postToJudges } from "../../lib/roll-audience.mjs";
 import { openThrowDialog } from "../apps/throw-dialog.mjs";
 import { checkHenchmanLimit, limitReachedMessage } from "./hire.mjs";
 import { now } from "../time.mjs";
-import { ensureWageTables } from "../rules/tables.mjs";
+import { henchmenSets, refuseAnswer, refuseSay } from "../rules.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
 
 /**
@@ -51,9 +51,8 @@ export function validateMonsterRecruit(monster, employer) {
  * or the influence-hosted Irrefusable Offer page when the monster was
  * defeated and captured (MM 351).
  */
-export async function recruitMonster(monster, employer, { captured = false } = {}) {
+export const recruitMonster = henchmenSets.pay.command(async function recruitMonster(monster, employer, { captured = false } = {}) {
   // The limit warning, the wage in the dialog's note and the roll's start read the wage tables.
-  await ensureWageTables();
   const check = validateMonsterRecruit(monster, employer);
   for (const w of check.warnings) notifyGuidance("warn", w);
   if (!check.ok) {
@@ -100,7 +99,7 @@ export async function recruitMonster(monster, employer, { captured = false } = {
       }
     },
   });
-}
+}, { refuse: refuseSay });
 
 /**
  * Hire a captured monster on its Irrefusable Offer result (MM 351), at the
@@ -121,8 +120,7 @@ export async function applyIrrefusableOutcome(monster, employer, outcome) {
  * fields on the monster (its `managerid` names the employer), HenchmanRecord
  * with HD-based wage (MM 351: substitute HD for level).
  */
-export async function hireMonster(monster, employer, opts = {}) {
-  await ensureWageTables();
+export const hireMonster = henchmenSets.pay.command(async function hireMonster(monster, employer, opts = {}) {
   const hd = adapter.getWageLevel(monster);
   const wage = henchmanWage(hd);
   // An Irrefusable Offer start is the whole start: no élan figure rides on it.
@@ -199,4 +197,4 @@ export async function hireMonster(monster, employer, opts = {}) {
   Hooks.callAll(HOOKS.ROSTER_CHANGED, { employer });
   for (const former of previous) Hooks.callAll(HOOKS.ROSTER_CHANGED, { employer: former });
   return { actor: monster };
-}
+}, { refuse: refuseAnswer });

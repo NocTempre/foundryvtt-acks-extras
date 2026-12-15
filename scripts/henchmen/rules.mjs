@@ -35,3 +35,12 @@ export const refuseQuiet = () => null;
 
 /** The refusal of a command that answers whether it did its work. */
 export const refuseFalse = () => false;
+
+/** The refusal of a group hire, whose answers carry the `stacks` they made. */
+export const refuseGroup = () => ({ error: TABLES_UNLOADED, stacks: [] });
+
+/** The refusal of a training press, which answers `{ok, reason}`: the one guidance line, and not done. */
+export const refuseNotDone = () => {
+  refuseSay();
+  return { ok: false, reason: "tablesUnloaded" };
+};

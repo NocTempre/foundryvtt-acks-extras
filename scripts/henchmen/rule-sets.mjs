@@ -7,7 +7,7 @@
  * or sets a wage, a share, a limit or a loyalty start (a payday, the reminder,
  * a hire that is not the market's, a group hire, a monster's recruitment, a
  * level change); it names `availability` because `henchmanWage` answers the
- * availability grid's wage where the wage ladder is not imported. `troops` is
+ * availability grid's wage where the wage ladder is not imported. `wages` is
  * a hired unit's rows, kinds, training and inspection, which read `wages` alone.
  * `followers`, `slavery` and `morale` are one document each: the follower roll,
  * the slave market and the obedience page. `rules.mjs` builds the sets.
@@ -15,7 +15,7 @@
 export default {
   recruit: { docs: ["rarity", "people", "wages", "settlement", "availability"] },
   pay: { docs: ["wages", "availability"] },
-  troops: { docs: ["wages"] },
+  wages: { docs: ["wages"] },
   followers: { docs: ["followers"] },
   slavery: { docs: ["slavery"] },
   morale: { docs: ["morale"] },

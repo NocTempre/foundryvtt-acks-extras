@@ -5,7 +5,8 @@
  */
 import { MODULE_ID, HOOKS, FLAG_RECORD } from "../constants.mjs";
 import { henchmanWage, hiredMorale, monthlyWage, officerTitle } from "../rules/wages.mjs";
-import { ensureRecruitTables, ensureWageTables, optResultText } from "../rules/tables.mjs";
+import { optResultText } from "../rules/tables.mjs";
+import { henchmenSets, refuseAnswer } from "../rules.mjs";
 import { optTable } from "../../lib/tables.mjs";
 import { foldName } from "../../lib/name-match.mjs";
 
@@ -301,8 +302,7 @@ export async function hireExistingActor(location, specialHireId, employer, opts 
 }
 
 /** `hireExistingActor` on the client that holds the write chain: it never relays. */
-export async function hireExistingActorHere(location, specialHireId, employer, opts = {}) {
-  await ensureWageTables();
+export const hireExistingActorHere = henchmenSets.pay.command(async function hireExistingActorHere(location, specialHireId, employer, opts = {}) {
   const entry = (location.system.specialHires ?? []).find((s) => s.id === specialHireId);
   if (!entry) return { error: "no-candidate" };
   if (entry.status !== "available") return { error: "not-available" };
@@ -392,7 +392,7 @@ export async function hireExistingActorHere(location, specialHireId, employer, o
     );
   }
   return result;
-}
+}, { refuse: refuseAnswer });
 
 /**
  * Put a character actor that already exists on an employer's roster, with no
@@ -405,8 +405,7 @@ export async function hireExistingActorHere(location, specialHireId, employer, o
  * @param {{loyalty?: number|null, morale?: number|null}} [opts]
  * @returns {Promise<{actor: Actor}>}
  */
-export async function enrollHenchman(employer, actor, { loyalty = null, morale = null } = {}) {
-  await ensureWageTables();
+export const enrollHenchman = henchmenSets.pay.command(async function enrollHenchman(employer, actor, { loyalty = null, morale = null } = {}) {
   await actor.update({ ownership: { ...actor.ownership, ...employerOwnership(employer) } });
   const chaLoyalty = adapter.getChaMod(employer);
   const baseLoyaltyBonus = sumEffectModifiers(employer, "baseLoyalty");
@@ -432,7 +431,7 @@ export async function enrollHenchman(employer, actor, { loyalty = null, morale =
   Hooks.callAll(HOOKS.HIRED, { employer, actor, location: null, record: record.toObject(), candidate: null });
   Hooks.callAll(HOOKS.ROSTER_CHANGED, { employer });
   return { actor };
-}
+}, { refuse: refuseAnswer });
 
 /**
  * Henchman-limit check for an employer: `adapter.getRetainMax` against core
@@ -503,8 +502,7 @@ export async function hire(location, candidateId, employer, opts = {}) {
  * relayed handler and the queued-hire sweep run it without a second round trip
  * and a hire is never made twice.
  */
-export async function hireHere(location, candidateId, employer, opts = {}) {
-  await ensureRecruitTables();
+export const hireHere = henchmenSets.recruit.command(async function hireHere(location, candidateId, employer, opts = {}) {
   const candidate = getCandidate(location, candidateId);
   if (!candidate) return { error: "no-candidate" };
   const okStatus = candidate.status === "available" || (opts.fromQueue && candidate.status === "reserved");
@@ -738,7 +736,7 @@ export async function hireHere(location, candidateId, employer, opts = {}) {
     speaker: ChatMessage.getSpeaker({ actor: employer }),
   });
   return { actor };
-}
+}, { refuse: refuseAnswer });
 
 /** Whether the actor holds the Bribery proficiency, which halves what a signing bonus costs. */
 export const hasBribery = (employer) => abilityRank(employer, "Bribery") > 0;

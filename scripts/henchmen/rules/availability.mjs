@@ -2,9 +2,9 @@
  * Availability rules (RR 162-165, JJ 118-119). Pure module — dice arrive via
  * an injected async roller so Node tests stay deterministic.
  */
-import { getTable, bracketRow, ensureRecruitTables, ensureSettlementTables } from "./tables.mjs";
+import { getTable, bracketRow } from "./tables.mjs";
 import { uniform } from "../../lib/dice-random.mjs";
-import { isMissingRow, optTable } from "../../lib/tables.mjs";
+import { ensure, isMissingRow, optTable } from "../../lib/tables.mjs";
 import { numOrNull } from "../../lib/util.mjs";
 import { rollAvailability, arrivalSplit } from "./dice.mjs";
 import { RARITY_TIERS } from "../config.mjs";
@@ -42,7 +42,7 @@ export function marketClassFromFamilies(urbanFamilies) {
 export function ensureMarketClass(location) {
   const market = location?.system?.market;
   if (!market || market.marketClassOverride || market.urbanFamilies === null || market.urbanFamilies === undefined) return Promise.resolve();
-  return ensureSettlementTables();
+  return ensure("settlement");
 }
 
 /**
@@ -187,7 +187,6 @@ export function rarityExpr(tier, marketClass) {
  * @returns {Promise<{quantity:number, detail:string, capExpr?:string, rarity?:string}|{error:string}>}
  */
 export async function rollMonthlyPool(spec, marketClass, rollDice, rand = uniform, rarityVariant = "default", rarityOverrides = [], blockedClasses = []) {
-  await ensureRecruitTables();
   const mc = clampMarketClass(marketClass);
   if (mc == null) return { error: "no-market-class" };
   if ((spec.kind === "henchmanByClass" || spec.kind === "henchmanByClassProficiency") && classBlocked(blockedClasses, spec.classKey)) {

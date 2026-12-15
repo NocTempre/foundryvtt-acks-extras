@@ -22,7 +22,7 @@ import { gmIds } from "../lib/util.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { gpText } from "../lib/figure-text.mjs";
 import { acksExtras } from "../namespace.mjs";
-import { ensureWageTables, inHand } from "./rules/tables.mjs";
+import { henchmenSets, refuseFalse } from "./rules.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 
 /* ------------------------------ reads ------------------------------ */
@@ -214,18 +214,20 @@ export function hiredXpShare() {
  */
 export async function setHiredXpShare(actor) {
   if (actor?.type !== "character") return false;
-  // The share is the imported one: load it, and write nothing where it did not load.
-  await ensureWageTables(["xpShare"]);
-  if (!inHand("wages", ["xpShare"])) return false;
+  return writeXpShare(actor);
+}
+
+/** `setHiredXpShare`'s write, entered once the actor is a character: the imported share loads here, and nothing is written where it did not. */
+const writeXpShare = henchmenSets.wages.command(async function writeXpShare(actor) {
   const share = hiredXpShare();
-  if (share == null || actor?.type !== "character") return false;
+  if (share == null) return false;
   const field = actor.system?.schema?.getField?.("details.xp.share");
   const initial = typeof field?.initial === "function" ? field.initial() : field?.initial;
   const stored = foundry.utils.getProperty(actor._source ?? actor, "system.details.xp.share");
   if (Number.isFinite(Number(initial)) && Number.isFinite(Number(stored)) && Number(stored) !== Number(initial)) return false;
   await actor.update({ "system.details.xp.share": share });
   return true;
-}
+}, { refuse: refuseFalse });
 
 /**
  * Write the effective loyalty score so core's own loyalty button agrees, held

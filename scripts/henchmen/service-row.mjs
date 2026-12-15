@@ -18,7 +18,7 @@ import { stackBodyWage } from "./engine/events.mjs";
 import { TROOP_KINDS, kindOf, serviceFigures, serviceOfKind, troopTypes } from "./rules/troops.mjs";
 import { groupAncestors } from "../lib/group-logic.mjs";
 import { escape as esc, locOr, makeLoc } from "../lib/util.mjs";
-import { ensureTroopTables } from "./rules/tables.mjs";
+import { henchmenSets, refuseFalse } from "./rules.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 
 const LANG_PREFIX = "ACKS-HENCHMEN.group";
@@ -87,9 +87,8 @@ export function serviceRowControls(group, stack) {
  * @param {string} stackKey
  * @returns {Promise<boolean>} whether a change was written
  */
-export async function openKindDialog(group, stackKey) {
+export const openKindDialog = henchmenSets.wages.command(async function openKindDialog(group, stackKey) {
   if (!game.user.isGM) return false;
-  await ensureTroopTables();
   const stack = group.system.stackOf(stackKey);
   if (!stack) return false;
   const types = troopTypes();
@@ -114,7 +113,7 @@ export async function openKindDialog(group, stackKey) {
   });
   if (!picked?.type) return false;
   return setStackKind(group, stackKey, picked);
-}
+}, { refuse: refuseFalse });
 
 /**
  * Write a stack's troop type and kind (`service.type`, `veteran`, `special`) and
@@ -126,9 +125,8 @@ export async function openKindDialog(group, stackKey) {
  * @param {{type: string, kind: string}} pick
  * @returns {Promise<boolean>} whether a change was written
  */
-export async function setStackKind(group, stackKey, { type, kind }) {
+export const setStackKind = henchmenSets.wages.command(async function setStackKind(group, stackKey, { type, kind }) {
   if (!game.user.isGM) return false;
-  await ensureTroopTables();
   const held = group.system.stackOf(stackKey);
   if (!held || !TROOP_KINDS.includes(kind) || ![...troopTypes(), held.service?.type].includes(type)) {
     notifyGuidance("warn", loc("row.refused"));
@@ -142,4 +140,4 @@ export async function setStackKind(group, stackKey, { type, kind }) {
     s.service = { ...s.service, ...service };
     s.baseMorale = baseMorale;
   });
-}
+}, { refuse: refuseFalse });

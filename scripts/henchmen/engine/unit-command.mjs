@@ -17,7 +17,8 @@ import { docOf, makeLoc } from "../../lib/util.mjs";
 import * as services from "../../lib/services.mjs";
 import { billedGroups } from "./service-tree.mjs";
 import { commandRungs } from "../rules/wages.mjs";
-import { ensurePayTables, optCite } from "../rules/tables.mjs";
+import { optCite } from "../rules/tables.mjs";
+import { henchmenSets } from "../rules.mjs";
 import { drawsServiceRow } from "../service-row.mjs";
 import * as adapter from "../acks-adapter.mjs";
 
@@ -73,7 +74,7 @@ export function unitCommandLines(group) {
  */
 async function readyForSheet(group) {
   if (!isGroupActor(group)) return;
-  if (group.system?.unit?.employerUuid || (group.system?.stacks ?? []).some((stack) => drawsServiceRow(group, stack))) await ensurePayTables();
+  if (group.system?.unit?.employerUuid || (group.system?.stacks ?? []).some((stack) => drawsServiceRow(group, stack))) await henchmenSets.pay.load();
 }
 
 services.register("unit-command", { of: unitCommandLines, ready: readyForSheet });

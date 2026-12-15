@@ -25,8 +25,9 @@ import {
   effectiveLoyalty, effectiveMorale, loyaltyDeltaForOutcome, outcomeLeavesService, clampScore, reasonKey, insistPenalty, insistPenaltyIsJudges,
   loyaltyChange, LOYALTY_CHANGES, loyaltyStartOf, startFromSheet, isTamperingEntry, penaltyDelta, penaltyKindsOf, penaltyReason,
 } from "../rules/loyalty.mjs";
-import { TROOP_TABLES, WAGE_TABLES, ensureMoraleTables, ensurePayTables, ensureWageTables, inHand, optCite, optResultText, wageFallbackInHand } from "../rules/tables.mjs";
-import { ensure, optOrigin } from "../../lib/tables.mjs";
+import { optCite, optResultText, wageFallbackInHand } from "../rules/tables.mjs";
+import { henchmenSets, refuseQuiet, refuseSay, refuseStatus } from "../rules.mjs";
+import { ensure, inHand, optOrigin } from "../../lib/tables.mjs";
 import { kindOf, serviceFigures, troopRow } from "../rules/troops.mjs";
 import { henchmanWage, mercenaryWage, levelMoraleBumps } from "../rules/wages.mjs";
 import { termsOf, keepsLoyalty } from "../rules/service.mjs";
@@ -424,7 +425,11 @@ export function openObedienceRoll(actor, opts = {}) {
 export async function applyObedienceOutcome(actor, { outcome, total, note = "" } = {}) {
   await HenchmanRecord.logEvent(actor, { type: "obedienceRoll", note, rollTotal: total, outcome });
   if (outcome !== "refuses") return;
-  await ensureMoraleTables();
+  await postRefusal(actor);
+}
+
+/** The card that says a hireling refuses, with the insistence penalty the page prints in its button's tooltip: the obedience page's table loads here. */
+const postRefusal = henchmenSets.morale.command(async function postRefusal(actor) {
   const penalty = insistPenalty();
   const cite = optCite("morale", "hirelingObedience") ?? "RR 167";
   const tooltip = penalty === null
@@ -439,7 +444,7 @@ export async function applyObedienceOutcome(actor, { outcome, total, note = "" }
     ],
     actor,
   });
-}
+}, { refuse: refuseSay });
 
 /* ------------------------- calamities ------------------------- */
 
@@ -638,14 +643,14 @@ function mayOweWages(employer, currentTime) {
 }
 
 /**
- * Loads what a bill of `employers` at `currentTime` reads, the beastman tables
- * only where a unit's month has run, and answers whether it is in hand. Never
- * rejects.
+ * Loads what a bill of `employers` at `currentTime` reads beyond the pay set the
+ * caller entered: the beastman tables, only where a unit's month has run. It
+ * answers whether the wage the bill falls back on is in hand and those tables
+ * are. Never rejects.
  * @returns {Promise<boolean>}
  */
 async function billTablesInHand(employers, currentTime) {
-  await ensurePayTables();
-  if (!inHand("wages", [...WAGE_TABLES, ...TROOP_TABLES]) || !wageFallbackInHand()) return false;
+  if (!wageFallbackInHand()) return false;
   return !employers.some((employer) => unitsRunOf(employer, currentTime).length) || ensureUnitWageTables();
 }
 
@@ -908,7 +913,7 @@ export function installWagePayment() {
  *   (`refused` and, when only some were refused, `paid` carry them), and
  *   `reason` the refusal they share, when they share one
  */
-async function runPayday(employer, { markMissed = false } = {}) {
+const runPayday = henchmenSets.pay.command(async function runPayday(employer, { markMissed = false } = {}) {
   const currentTime = now();
   // A payday bills from the wage tables; one that did not load bills nothing,
   // moves nothing and leaves the month owed, and says so.
@@ -1009,7 +1014,7 @@ async function runPayday(employer, { markMissed = false } = {}) {
   // owed because no whole coin could pay it.
   Hooks.callAll(HOOKS.WAGES_PAID, { employer, total: movedCp / 100, arrears: bookedCp / 100, count });
   return { status: "paid", paid: movedCp / 100, arrears: bookedCp / 100, count, ...(refused.length ? unpaid : {}) };
-}
+}, { refuse: refuseStatus });
 
 /**
  * Whisper each employer's wages-due card once per month owed: an employer is
@@ -1026,7 +1031,11 @@ async function checkWagesDue(currentTime) {
     if (mayOweWages(employer, currentTime)) owing.push(employer);
   }
   if (!owing.length) return;
-  // The reminder card and its mark are written from the wage tables, so they load first.
+  await remindOwing(owing, currentTime);
+}
+
+/** The reminder card and its mark, written from the pay tables the entry loads; a pass that cannot load them tries again on the next tick. */
+const remindOwing = henchmenSets.pay.command(async function remindOwing(owing, currentTime) {
   if (!(await billTablesInHand(owing, currentTime))) return;
   for (const employer of owing) {
     // The same list and Σ amount Pay will bill, so the card can never promise
@@ -1048,7 +1057,7 @@ async function checkWagesDue(currentTime) {
     });
     await employer.setFlag(MODULE_ID, FLAG_WAGE_REMINDED, owedThrough);
   }
-}
+}, { refuse: refuseQuiet });
 
 const wageLane = serialLane();
 
@@ -1067,6 +1076,18 @@ export function queueWagesDue(worldTime) {
 function isManagedHireling(actor) {
   return actor?.type !== undefined && adapter.isInService(actor) && !!adapter.getManager(actor);
 }
+
+/** The permanent morale bumps a level gain crosses, read from the wages document the entry loads; null where it did not load, so none is recorded. */
+const levelBumps = henchmenSets.wages.command(async function levelBumps(known, newLevel) {
+  return levelMoraleBumps(known, newLevel);
+}, { refuse: refuseQuiet });
+
+/** An insisted order: the penalty the obedience page prints is applied to the loyalty, and the obedience roll opens. */
+const insist = henchmenSets.morale.command(async function insist(actor) {
+  const penalty = insistPenalty();
+  if (penalty > 0) await addLoyaltyPermanent(actor, -penalty, "insistence");
+  openObedienceRoll(actor, { reason: game.i18n.localize("ACKS-HENCHMEN.card.insisted") });
+}, { refuse: refuseSay });
 
 async function onUpdateActor(actor, changes, options = {}) {
   if (!isPrimaryGM()) return;
@@ -1113,8 +1134,7 @@ async function onUpdateActor(actor, changes, options = {}) {
       // Permanent morale bumps at the levels the imported table names (RR
       // 166), each entry noting the level that earned it. Unread, none is
       // recorded.
-      await ensureWageTables(["levelMorale"]);
-      const crossed = levelMoraleBumps(known, newLevel);
+      const crossed = await levelBumps(known, newLevel);
       const bumps = (crossed ?? []).map(({ level, bonus }) => ({
         time: now(),
         delta: bonus,
@@ -1171,10 +1191,7 @@ export function registerEventEngine() {
     const actor = await fromUuid(actorUuid);
     if (!actor) return;
     // The penalty is the page's; unread, nothing is applied.
-    await ensureMoraleTables();
-    const penalty = insistPenalty();
-    if (penalty > 0) await addLoyaltyPermanent(actor, -penalty, "insistence");
-    openObedienceRoll(actor, { reason: game.i18n.localize("ACKS-HENCHMEN.card.insisted") });
+    await insist(actor);
   });
   registerCardAction("payWages", async ({ employerUuid }) => {
     const employer = await fromUuid(employerUuid);
