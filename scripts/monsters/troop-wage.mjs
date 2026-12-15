@@ -19,6 +19,7 @@ import { MODULE_ID } from "./constants.mjs";
 import { NO_TROOP } from "./organisation.mjs";
 import { STANDARD_ROLE } from "../importer/leader-roles.mjs";
 import { eliteAddition } from "../henchmen/rules/troops.mjs";
+import { peeking } from "../lib/tables.mjs";
 
 const fold = (v) => String(v ?? "").trim().toLowerCase();
 const finite = (v) => v !== null && v !== "" && v !== undefined && Number.isFinite(Number(v));
@@ -54,7 +55,8 @@ export function troopWage(stack, { troops = [], figures = {} } = {}) {
   if (!finite(row?.wage)) return missing("noBase");
   const base = Number(row.wage);
   if (!elite) return { each: base, base, extra: null, reason: "" };
-  const extra = eliteAddition(base, figures);
+  // The group sheet and the wage row read this at rest; a table not yet loaded reads blank (slice R11 gives the monsters documents their own entries).
+  const extra = peeking(() => eliteAddition(base, figures));
   if (extra === null) return { each: null, base, extra: null, reason: "noElite" };
   return { each: base + extra, base, extra, reason: "" };
 }

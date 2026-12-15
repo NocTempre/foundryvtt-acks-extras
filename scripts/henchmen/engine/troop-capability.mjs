@@ -24,7 +24,7 @@
  * file loads, which its importers do before any window opens.
  */
 import { MODULE_ID, FLAG_RECORD } from "../constants.mjs";
-import { optTable } from "../../lib/tables.mjs";
+import { optTable, peeking } from "../../lib/tables.mjs";
 import { capabilityOf, roleOfType } from "../rules/troop-capability.mjs";
 import { henchmenSets } from "../rules.mjs";
 import { collectEffectModifiers, unvaluedPowers } from "../effects.mjs";
@@ -117,7 +117,8 @@ function actorFacts(actor) {
  */
 export function troopCapability(subject) {
   if (!subject) return capabilityOf({ kind: "none" }, say);
-  return capabilityOf(isActor(subject) ? actorFacts(subject) : candidateFacts(subject), say);
+  // Read inside `peeking`: the org chart draws this at rest, and a press that writes from it awaits `ready` first.
+  return peeking(() => capabilityOf(isActor(subject) ? actorFacts(subject) : candidateFacts(subject), say));
 }
 
 /** Loads the tables a capability reads (an officer's row, the trainable troops); a press that writes from `of` awaits it first. Never rejects. */

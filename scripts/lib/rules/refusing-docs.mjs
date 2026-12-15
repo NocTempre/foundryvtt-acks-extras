@@ -12,4 +12,6 @@ export default [
   "mercantile", "demand", "construction",
   // The follower roll's tables (read by the followers window alone) and the slave market's.
   "followers", "slavery",
+  // The henchmen's wage ladder and troop grids, the hiring grids, the settlement table a market class derives from and the obedience page.
+  "wages", "availability", "settlement", "morale",
 ];
