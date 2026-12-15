@@ -32,9 +32,14 @@ import { pressPdPosts } from "../pd/press.mjs";
 import { worldStagingStore } from "../staging.mjs";
 import { SERVER_DIR, fileName } from "../world-write.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
+import { artistsOf, commonsFileTitle, pictureStem } from "../commons.mjs";
+import { monsterIdOf } from "../importing/post-monsters.mjs";
+import { ctx } from "../importing/state.mjs";
 
 const TEXT_PREFIX = `${LANG_PREFIX}.posts`;
 const loc = makeLoc(TEXT_PREFIX);
+const PICTURES_PREFIX = `${LANG_PREFIX}.pictures`;
+const picLoc = makeLoc(PICTURES_PREFIX);
 
 /** The world's store, made on first use. */
 let store = null;
@@ -58,16 +63,79 @@ const SOURCE_PARTS = Object.freeze({
   [PD_SOURCE]: { digest: pdMapDigest, press: pressPdPosts },
 });
 
+/** A post's rows that name a picture, each with the id its creature is imported under. */
+const pictureRows = (rows) => (rows ?? []).filter((r) => r.picture).map((r) => ({ id: monsterIdOf(r), picture: r.picture }));
+
+/**
+ * The pictures of the posts' rows already kept on this server, as their stems
+ * (`pictureStem`): what each artist line's state counts. Empty where the art
+ * directory cannot be read.
+ *
+ * @param {function(string): object[]} mapOf a post's map rows by slug
+ * @returns {Promise<Set<string>>}
+ */
+export async function keptPictures(mapOf) {
+  const kept = new Set();
+  if (typeof ctx?.keptPicture !== "function") return kept;
+  for (const { posts } of POST_SOURCES) {
+    for (const post of posts) {
+      for (const { id, picture } of pictureRows(mapOf(post.slug))) {
+        const stem = pictureStem(id, picture);
+        if (await ctx.keptPicture(stem).catch(() => null)) kept.add(stem);
+      }
+    }
+  }
+  return kept;
+}
+
+/** The chip of an artist line, by how many of the artist's pictures are kept. */
+function pictureState(held, total) {
+  if (held === total) return { state: picLoc("state.held"), chip: "acks-tag--solid" };
+  if (!held) return { state: picLoc("state.none"), chip: "acks-tag--ghost" };
+  return { state: picLoc("state.part", { held, total }), chip: "acks-extras-importer-tag-stale" };
+}
+
+/**
+ * The picture credits under a post: its title, and a line per artist with the
+ * address the artist's credit sends a reader to, what of theirs the post
+ * shows, under which licences, and how much of it this server holds. Null
+ * for a post whose rows name no picture.
+ */
+function postPictures(post, rows, kept) {
+  const named = pictureRows(rows);
+  if (!named.length) return null;
+  const stems = new Map(named.map(({ id, picture }) => [picture, pictureStem(id, picture)]));
+  return {
+    label: picLoc("group", { post: post.title }),
+    thanks: picLoc("thanks"),
+    artists: artistsOf(named.map((n) => n.picture)).map((a) => {
+      const held = a.pictures.filter((p) => kept.has(stems.get(p))).length;
+      return {
+        name: a.by,
+        url: a.url,
+        link: picLoc(a.artistPage ? "artistPage" : "picturePage"),
+        linkTip: picLoc(a.artistPage ? "artistPageTip" : "picturePageTip", { artist: a.by }),
+        what: a.pictures.length === 1 ? commonsFileTitle(a.pictures[0].file) : picLoc("count", { count: a.pictures.length }),
+        licences: a.licences.join(", "),
+        tip: picLoc("stateTip"),
+        ...pictureState(held, a.pictures.length),
+      };
+    }),
+  };
+}
+
 /**
  * What the template draws: a group per source, headed by the blog's name and
- * its author, and a line per post.
+ * its author, a line per post, and the credits of the pictures each post's
+ * creatures are pictured with.
  *
  * @param {object} [o]
  * @param {function(string): object[]} [o.mapOf] a post's map rows by slug
  * @param {{entry: function(string): object|null, canWrite: boolean, unseen: boolean}} [o.posts] the staging store
- * @returns {{canFetch: boolean, scanTip: string, groups: {source: string, label: string, tip: string, thanks: string, blogUrl: string, subscribeUrl: string, rows: object[]}[]}}
+ * @param {Set<string>} [o.kept] the pictures this server keeps (`keptPictures`)
+ * @returns {{canFetch: boolean, scanTip: string, groups: {source: string, label: string, tip: string, thanks: string, blogUrl: string, subscribeUrl: string, rows: object[], pictures: object[]}[]}}
  */
-export function postsContext({ mapOf = () => [], posts = worldStore() } = {}) {
+export function postsContext({ mapOf = () => [], posts = worldStore(), kept = new Set() } = {}) {
   return {
     canFetch: !!game.user?.isGM,
     scanTip: loc("scanTip", { dir: SERVER_DIR }),
@@ -89,6 +157,7 @@ export function postsContext({ mapOf = () => [], posts = worldStore() } = {}) {
           saveTip: loc("stageTip"),
           saveLabel: loc("stageLabel", { post: post.title }), slug: post.slug, title: post.title, url: post.url, linkTip: loc("linkTip", { credit: post.credit }), dataUrl: game.user?.isGM ? post.dataUrl : "", dataTip: loc("dataTip", { credit: post.credit }), dataLabel: loc("dataLabel", { post: post.title }), readLabel: loc("readLabel", { post: post.title }), state: state && loc(`state.${state}`), chip: state && CHIP[state], tip: state && loc(`stateTip.${state}`) };
       }),
+      pictures: list.map((post) => postPictures(post, mapOf(post.slug), kept)).filter(Boolean),
     })),
   };
 }

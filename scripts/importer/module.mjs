@@ -2743,9 +2743,12 @@ async function uploadBookPicture(doc, { stem, page, box, size, crop } = {}) {
   return { path: res.path, cached: false };
 }
 
+/** The path of the picture kept in the art directory under `stem`, in any image format, or null (`cachedFile`). */
+const keptPicture = (stem) => cachedFile(`${stem}.webp`);
+
 /**
  * A picture that comes from no book, kept in the art directory under `stem`:
- * the file already there with that stem as a webp or a png (`cachedFile`),
+ * the file already there with that stem (`keptPicture`),
  * else the one `make` answers (`{blob, ext}`), uploaded as `<stem>.<ext>`.
  * Answers `{path, cached}`, or `{reason}` where `make` gives one or the upload
  * fails. A picture any seat or world on this server kept is reused with
@@ -2757,10 +2760,8 @@ async function uploadBookPicture(doc, { stem, page, box, size, crop } = {}) {
  */
 async function keepPicture(stem, make) {
   const FP = foundry.applications?.apps?.FilePicker?.implementation ?? globalThis.FilePicker;
-  for (const ext of ["webp", "png"]) {
-    const existing = await cachedFile(`${stem}.${ext}`);
-    if (existing) return { path: existing, cached: true };
-  }
+  const existing = await keptPicture(stem);
+  if (existing) return { path: existing, cached: true };
   const art = await make();
   if (!art?.blob) return { reason: art?.reason ?? "decode" };
   await ensureDirectory(FP, ART_DIR);
@@ -2891,7 +2892,7 @@ Hooks.once("init", () => {
 });
 
 Hooks.once("ready", async () => {
-  initCookbook({ sessionDocs, importArtForPage: importArt, uploadPageArt, cachedArt, uploadBookPicture, keepPicture });
+  initCookbook({ sessionDocs, importArtForPage: importArt, uploadPageArt, cachedArt, uploadBookPicture, keepPicture, keptPicture });
   registerAbilityDirectoryButtons();
   await loadCookbook();
   const api = {

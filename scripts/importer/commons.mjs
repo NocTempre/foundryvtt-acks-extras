@@ -60,6 +60,40 @@ export const commonsFilePage = (file) => `https://commons.wikimedia.org/wiki/Fil
 /** A file's name without its extension: the title a credit line shows. */
 export const commonsFileTitle = (file) => String(file ?? "").replace(/\.[a-z0-9]+$/i, "");
 
+/**
+ * The file stem a document's picture is kept under in the art directory: the
+ * document's id and the version its row pins, so a row that pins another
+ * version is another file.
+ */
+export const pictureStem = (id, picture) => `${String(id).replaceAll(".", "-")}-${String(picture?.sha1 ?? "").slice(0, 8)}`;
+
+/**
+ * The artists of some pictures, in the order they first appear: each one's
+ * name, the address a credit sends a reader to (the artist's page where the
+ * row names one, else the picture's own page, which needs one picture),
+ * which of the two it is, the pictures and their licences.
+ *
+ * @param {object[]} pictures register `picture` objects
+ * @returns {{by: string, url: string, artistPage: boolean, pictures: object[], licences: string[]}[]}
+ */
+export function artistsOf(pictures) {
+  const by = new Map();
+  for (const picture of pictures ?? []) {
+    if (!picture?.by) continue;
+    const held = by.get(picture.by) ?? { by: picture.by, pictures: [], page: null };
+    held.pictures.push(picture);
+    held.page ??= picture.page ?? null;
+    by.set(picture.by, held);
+  }
+  return [...by.values()].map(({ by: name, pictures: own, page }) => ({
+    by: name,
+    url: page ?? commonsFilePage(own[0].file),
+    artistPage: !!page,
+    pictures: own,
+    licences: [...new Set(own.map((p) => p.licence))],
+  }));
+}
+
 /** An address with its query string cut off: Commons appends tracking parameters to the ones it returns. */
 const bare = (url) => String(url ?? "").split("?")[0];
 

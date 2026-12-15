@@ -13,7 +13,7 @@
 import { LANG_PREFIX, MODULE_ID } from "../constants.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
 import { sourceStamp } from "../../lib/source-stamp.mjs";
-import { COMMONS_LICENCES, commonsFilePage, commonsFileTitle, pinnedVersions, preparePicture, versionOf } from "../commons.mjs";
+import { COMMONS_LICENCES, commonsFilePage, commonsFileTitle, pictureStem, pinnedVersions, preparePicture, versionOf } from "../commons.mjs";
 import { recipeReadStamp } from "../ecology-recipe.mjs";
 import { isGroupRow, isRuleRow, isSkipRow } from "../pd/extract.mjs";
 import { PD_POSTS, PD_SOURCE } from "../pd/posts.mjs";
@@ -23,6 +23,9 @@ import { bindMonster, hasDefaultArtwork, monsterProseChannels, warmCasterReads }
 import { communityMonster } from "./post-monsters.mjs";
 import { cookbookPostRows, ctx, lineOfClaim } from "./state.mjs";
 import { claimActorImport, createDoc, ensureFolderPath, importedActor } from "./target.mjs";
+
+/** The root of the picture credits' words. */
+const PICTURES_PREFIX = `${LANG_PREFIX}.pictures`;
 
 /** The rows of a post that each read one creature. */
 const creatureRows = (rows) => rows.filter((r) => !isRuleRow(r) && !isSkipRow(r) && !isGroupRow(r));
@@ -34,7 +37,7 @@ const creatureRows = (rows) => rows.filter((r) => !isRuleRow(r) && !isSkipRow(r)
  */
 function pictureCredit(picture) {
   if (!picture) return "";
-  const words = game.i18n.localize(`${LANG_PREFIX}.pictures.${picture.flip ? "creditMirrored" : "credit"}`);
+  const words = game.i18n.localize(`${PICTURES_PREFIX}.${picture.flip ? "creditMirrored" : "credit"}`);
   return creditHtml(words, {
     title: { text: commonsFileTitle(picture.file), url: commonsFilePage(picture.file) },
     artist: { text: picture.by, url: picture.page ?? commonsFilePage(picture.file) },
@@ -71,9 +74,6 @@ function actorData(built, row, post, folder) {
  * none, and is not pictured.
  */
 const creditsPicture = (actor, picture) => JSON.stringify(actor.flags?.[MODULE_ID]?.extras?.description ?? {}).includes(commonsFilePage(picture.file));
-
-/** The file stem a creature's picture is kept under: its id and the version its row pins, so a row that pins another version is a new file. */
-const pictureStem = (id, picture) => `${String(id).replaceAll(".", "-")}-${picture.sha1.slice(0, 8)}`;
 
 /**
  * Picture each wanted creature: its row's picture, kept in the art directory

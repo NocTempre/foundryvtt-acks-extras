@@ -25,7 +25,7 @@
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 import { openClearUnused } from "./clear-unused-app.mjs";
-import { postsContext, loadPostFiles, holdPastedPost, savePost, scanPosts } from "./posts-panel.mjs";
+import { postsContext, keptPictures, loadPostFiles, holdPastedPost, savePost, scanPosts } from "./posts-panel.mjs";
 import { rastersContext, holdRasterFiles, stageRaster, scanRasters, removeRasters, openPlacement } from "./raster-panel.mjs";
 import { sourceOfPost } from "../post-sources.mjs";
 import { cookbookPostRows, data as cookbook } from "../importing/state.mjs";
@@ -224,7 +224,7 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
     // The World calendar band sits in the Tools tab, for a GM seat only.
     if (partId === "body") {
       part.rasters = part.ready ? rastersContext() : null;
-      part.posts = part.ready ? postsContext({ mapOf }) : null;
+      part.posts = part.ready ? postsContext({ mapOf, kept: await keptPictures(mapOf) }) : null;
       part.calendar = part.ready && part.isGM ? calendarBand() : null;
     }
     return part;
