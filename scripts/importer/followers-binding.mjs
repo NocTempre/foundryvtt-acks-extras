@@ -4,30 +4,35 @@
  *
  * The extractions (`books/rr/table-extractions-followers.mjs`, document `followers`)
  * read the class grid's cells, each troop page's label and type columns, and
- * the companion level sentence as printed. This binding turns them into
- * tables, reading structure and never naming a row:
+ * the companion level sentence as printed, and copy beside them the spans the
+ * extraction map states for each row (`table-extractions-followers-cells.mjs`).
+ * This binding turns them into tables through `transforms/follower-cells.mjs`,
+ * which proves each cell against its spans and reads it; the binding matches no
+ * word and names no row:
  *
  * - `followersByClass`: one row per class, `class` its lowercased label, the
- *   stronghold's name and value, the grants its Followers Gained cell parses
- *   to (`parseGained`), and `troopTables`, the troop groups whose heading
- *   names the class.
+ *   stronghold's name and value, the grants its Followers Gained cell reads
+ *   to, and `troopTables`, the troop groups whose heading names the class.
  * - `troopTypeTables`: `tables` holds each group's bands under the id
- *   `troops1`, `troops2`… in print order across both pages, `labels` its
- *   heading as printed.
+ *   `troops1`, `troops2`… the page states, `labels` its heading as printed.
  * - `companionLevel`: the level bands of the companion roll.
  * - `followerLoyalty`: `fanatic.classes`, the classes whose special rules
  *   cell carries the followers' loyalty-and-morale clause.
  *
- * Each table assembles on its own, so a read that drifted costs its table and
- * nothing beside it. A clause or a band that does not fit the grammar is
- * reported with the class or group it sat in and yields nothing; no kind, level
- * or die is defaulted. No value ships: every figure arrives from the Judge's
- * own book.
+ * Each table assembles on its own, and a page, a row or a cell that does not
+ * hold its stated places costs its own table or place and nothing beside it:
+ * it is blank, and `blank` names the place (never the text). No kind, level or
+ * die is defaulted. No value ships: every figure arrives from the Judge's own
+ * book.
  */
 import { MODULE_ID } from "./constants.mjs";
 import * as services from "../lib/services.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 import { getLayer, PRIORITY } from "../lib/tables.mjs";
 import { assembledDoc } from "./produces.mjs";
+import {
+  cellText, readBand, readCompanionBands, readGained, readHeading, readLoyaltyMark, readStronghold, sealProblems,
+} from "./transforms/follower-cells.mjs";
 
 /** The raw document the extractions read into; the engine tables join it. */
 export const FOLLOWERS_DOC_ID = "followers";
@@ -45,241 +50,151 @@ export const PRODUCES = Object.freeze({
 /** The raw tables that print troop type groups, in page order. */
 export const TROOP_PAGES = Object.freeze(["troopTypesA", "troopTypesB"]);
 
-/** The kind a grant's noun names, by the noun's last word; a noun not here is a companion or is unread. */
-const KIND_WORDS = Object.freeze({ troops: "troops", mercs: "troops", apprentices: "apprentices" });
-
-/** A Followers Gained clause: dice, an optional multiplier, a level or a level range, then the noun. */
-const CLAUSE = /^(\d+d\d+(?:\s*[+-]\s*\d+)?)\s*(?:[×x*]\s*(\d+))?\s*(\d+)(?:\s*-\s*(\d+))?\s*level\s+(.+?)\s*$/i;
-
-/** The followers' loyalty-and-morale clause a special rules cell carries; the figure is any signed whole number. */
-const LOYALTY_CLAUSE = /\bfollowers\s*[+-]?\s*\d+\s*morale\s*and\s*loyalty\b/i;
-
-/**
- * Text with the page's typography folded: dashes to a hyphen, ordinal suffixes
- * removed wherever they landed (glued to a figure, or a run of their own the
- * text layer set before or after the line), spacing collapsed.
- */
-export function plain(text) {
-  return String(text ?? "")
-    .replace(/[−–—]/g, "-")
-    .replace(/(\d)(?:st|nd|rd|th)\b/gi, "$1")
-    .replace(/\b(?:st|nd|rd|th)\b/gi, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-/** The forms a word takes in the plural: `s`, `es`, a `y` as `ies`, an `f` or `fe` as `ves`. */
-export function pluralForms(word) {
-  const forms = new Set([word, `${word}s`, `${word}es`]);
-  if (/[^aeiou]y$/.test(word)) forms.add(`${word.slice(0, -1)}ies`);
-  if (/fe?$/.test(word)) forms.add(word.replace(/fe?$/, "ves"));
-  return forms;
-}
-
-/** Text folded to its words: lowercase letters, anything else a single space. */
-export function letters(text) {
-  return String(text ?? "").toLowerCase().replace(/[^\p{L}]+/gu, " ").trim();
-}
-
-/**
- * A row's Followers Gained cell as grants. Clauses start at each dice
- * expression; a clause reads as dice, an optional `×` multiplier, a level or a
- * level range, then a noun. The noun's last word names the kind (`KIND_WORDS`),
- * or is the row's own class word, plural allowed, for a companion. A range
- * sets `levelDie`, a single level sets `level`, and the formula is ready for a
- * roll with its dice bracketed where a multiplier follows. Any other clause
- * is reported and yields no grant.
- *
- * @param {string} cell the raw Followers Gained text
- * @param {string} label the row's class label
- * @returns {{grants: Array<{kind: string, formula: string, level?: number, levelDie?: boolean}>, unread: string[]}}
- */
-export function parseGained(cell, label) {
-  const own = letters(label).split(" ").at(-1) ?? "";
-  const grants = [];
-  const unread = [];
-  for (const chunk of plain(cell).split(/(?<!\d)(?=\d+d\d+)/i)) {
-    const clause = chunk.trim();
-    if (!clause) continue;
-    const m = CLAUSE.exec(clause);
-    if (!m) {
-      unread.push(clause);
-      continue;
-    }
-    const noun = letters(m[5]).split(" ").at(-1) ?? "";
-    const kind = KIND_WORDS[noun] ?? (own && pluralForms(own).has(noun) ? "companions" : null);
-    if (!kind) {
-      unread.push(clause);
-      continue;
-    }
-    const dice = m[1].replace(/\s+/g, "");
-    const grant = { kind, formula: m[2] ? `(${dice})*${m[2]}` : dice };
-    if (m[4] != null) grant.levelDie = true;
-    else grant.level = Number(m[3]);
-    grants.push(grant);
-  }
-  return { grants, unread };
-}
-
-/** A stronghold cell as its name and its value: `{stronghold, value}`, value null where the cell ends in no figure. */
-export function parseStronghold(cell) {
-  const text = String(cell ?? "").replace(/\s+/g, " ").trim();
-  const m = /^(.*?)\s*(\d[\d,]*)\s*gp$/i.exec(text);
-  if (!m) return { stronghold: text || null, value: null };
-  return { stronghold: m[1] || null, value: Number(m[2].replace(/,/g, "")) };
-}
-
-/** A band label as `{min, max}`: a range, or a lone figure; null for any other text. A top that prints as 00 is a hundred. */
-export function parseBand(label) {
-  const t = plain(label);
-  const range = /^(\d+)\s*-\s*(\d+)$/.exec(t);
-  if (range) {
-    const min = Number(range[1]);
-    const max = Number(range[2]);
-    return { min, max: max < min ? max + 100 : max };
-  }
-  const single = /^\d+$/.exec(t);
-  return single ? { min: Number(t), max: Number(t) } : null;
-}
-
 /** The raw rows of a grid table in print order, a placeholder row (`__missing`) left out. */
 function rowsOf(table) {
   return Object.values(table ?? {}).filter((row) => row && typeof row === "object" && !row.__missing);
 }
 
 /**
- * The troop groups both pages print. A row with a band label and a type is a
- * band of the group above it; any other row is a heading, its label and its
- * type cell rejoined because a long heading spills past the label column. A
- * group takes the id `troops<n>` in print order across the pages; a band
- * before any heading is reported, and a heading with no band is dropped.
+ * The troop groups both pages state. A page's rows must hold their stated
+ * places (`sealProblems`); a row stating a heading opens a group, taking the id
+ * `troops<n>` its entry states, and a row stating a band is a band of the group
+ * above it. A group whose heading or any band does not read is left out whole,
+ * as is a group with no band, and a page whose rows do not hold takes its
+ * groups with it.
  *
  * @param {Record<string, Record<string, object>>} raw the raw document's tables
- * @returns {{tables: Record<string, Array<{min: number, max: number, type: string}>>, labels: Record<string, string>, unread: string[]}}
+ * @returns {{tables: Record<string, Array<{min: number, max: number, type: string}>>, labels: Record<string, string>, links: Record<string, number[]>, blank: string[]}}
+ *   `links` holds, per group, the class row ordinals its heading names
  */
 export function assembleTroopTypeTables(raw = {}) {
-  const groups = [];
-  const unread = [];
+  const tables = {};
+  const labels = {};
+  const links = {};
+  const blank = [];
   for (const page of TROOP_PAGES) {
-    for (const row of rowsOf(raw[page])) {
-      const type = String(row.type ?? "").replace(/\s+/g, " ").trim();
-      const band = type ? parseBand(row.label) : null;
-      if (band) {
-        const group = groups.at(-1);
-        if (group) group.bands.push({ ...band, type });
-        else unread.push(`${page}: a band before any heading`);
-      } else {
-        const heading = [row.label, type].map((s) => String(s ?? "").replace(/\s+/g, " ").trim()).filter(Boolean).join(" ");
-        if (heading) groups.push({ heading, bands: [] });
+    if (!raw[page]) continue;
+    const rows = rowsOf(raw[page]);
+    if (sealProblems(rows).length) {
+      blank.push(`${page}: rows do not hold their stated places`);
+      continue;
+    }
+    const groups = [];
+    for (const row of rows) {
+      if (row.spans.heading) {
+        const heading = [row.label, row.type].map(cellText).filter(Boolean).join(" ");
+        const read = readHeading(heading, row.spans.heading);
+        groups.push({ heading, read, bands: [], whole: Boolean(read) });
+      } else if (!groups.length) blank.push(`${page} row ${row.spans.row}: a band before any heading`);
+      else {
+        const type = cellText(row.type);
+        const band = type ? readBand(row.label, row.spans.band) : null;
+        if (band) groups.at(-1).bands.push({ ...band, type });
+        else groups.at(-1).whole = false;
+      }
+    }
+    for (const { heading, read, bands, whole } of groups) {
+      const id = `troops${read?.group}`;
+      if (!whole || !bands.length || id in tables) blank.push(`${page} ${read ? id : "a heading"}: left out`);
+      else {
+        tables[id] = bands;
+        labels[id] = heading;
+        links[id] = read.rows;
       }
     }
   }
-  const tables = {};
-  const labels = {};
-  let n = 0;
-  for (const { heading, bands } of groups) {
-    n++;
-    if (!bands.length) {
-      unread.push(`troops${n}: a heading with no bands`);
-      continue;
-    }
-    tables[`troops${n}`] = bands;
-    labels[`troops${n}`] = heading;
-  }
-  return { tables, labels, unread };
-}
-
-/** The ids of the troop groups whose heading names `label`, the label's last word allowed a plural, matched whole words only. */
-export function linkedGroups(label, labels = {}) {
-  const words = letters(label).split(" ").filter(Boolean);
-  if (!words.length) return [];
-  const last = words.pop();
-  const lead = words.length ? `${words.join(" ")} ` : "";
-  const forms = [...pluralForms(last)].map((f) => `${lead}${f}`);
-  return Object.entries(labels)
-    .filter(([, heading]) => {
-      const folded = ` ${letters(heading)} `;
-      return forms.some((form) => folded.includes(` ${form} `));
-    })
-    .map(([id]) => id);
+  return { tables, labels, links, blank };
 }
 
 /**
- * The class rows from the grid and the troop groups. A row keeps the
- * lowercased label as `class`, its stronghold's name and value, its parsed
- * grants and the troop groups its troop grants roll on (none for a row with
- * no troop grant).
+ * The class rows from the grid and the troop groups. The grid's rows must hold
+ * their stated places, or no row is read. A row keeps the lowercased label as
+ * `class`, its stronghold's name and value (null where the cell does not read),
+ * its grants (none where the cell does not read) and the troop groups its troop
+ * grants roll on (none for a row with no troop grant).
  *
- * @returns {{rows: Array<object>, unread: string[]}}
+ * @param {Record<string, Record<string, object>>} raw the raw document's tables
+ * @param {Record<string, number[]>} links per troop group, the class row ordinals its heading names
+ * @returns {{rows: Array<object>, blank: string[]}}
  */
-export function assembleFollowersByClass(raw = {}, labels = {}) {
-  const rows = [];
-  const unread = [];
-  for (const row of rowsOf(raw.classGrid)) {
-    const label = String(row.label ?? "").replace(/\s+/g, " ").trim();
-    if (!label) continue;
-    const { grants, unread: lost } = parseGained(row.gained, label);
-    for (const clause of lost) unread.push(`${label.toLowerCase()}: ${clause}`);
-    rows.push({
-      class: label.toLowerCase(),
-      ...parseStronghold(row.stronghold),
-      grants,
-      troopTables: grants.some((g) => g.kind === "troops") ? linkedGroups(label, labels) : [],
-    });
-  }
-  return { rows, unread };
+export function assembleFollowersByClass(raw = {}, links = {}) {
+  const grid = rowsOf(raw.classGrid);
+  if (!raw.classGrid) return { rows: [], blank: [] };
+  if (sealProblems(grid, { label: true }).length) return { rows: [], blank: ["classGrid: rows do not hold their stated places"] };
+  const blank = [];
+  const rows = grid.map((row) => {
+    const n = row.spans.row;
+    const stronghold = readStronghold(row.stronghold, row.spans.stronghold);
+    if (!stronghold) blank.push(`class${n} stronghold`);
+    const grants = readGained(row.gained, row.spans.gained);
+    if (!grants) blank.push(`class${n} gained`);
+    const read = grants ?? [];
+    const troops = read.some((g) => g.kind === "troops");
+    return {
+      class: cellText(row.label).toLowerCase(),
+      ...(stronghold ?? { stronghold: null, value: null }),
+      grants: read,
+      troopTables: troops ? Object.keys(links).filter((id) => links[id].some((ordinal) => ordinal === n)) : [],
+    };
+  });
+  return { rows, blank };
 }
 
 /**
- * The companion level bands out of the sentence that prints them: each
- * `<range or figure>, <level>` pair after the roll clause, kept while the
- * bands run on from 1 without a gap. Null where none read.
+ * The companion level bands out of the sentence that holds them, as the map
+ * states them: all of them, running on from 1 without a gap, or none.
  *
  * @returns {{rows: Array<{min: number, max: number, level: number}>}|null}
  */
 export function assembleCompanionLevel(raw = {}) {
-  const text = plain(raw.companionProse?.levelRoll);
-  const rows = [];
-  for (const m of text.matchAll(/(?<![\w.])(\d+)(?:\s*-\s*(\d+))?\s*,\s*(\d+)(?!\d)/g)) {
-    const min = Number(m[1]);
-    const max = m[2] == null ? min : Number(m[2]);
-    if (max < min || min !== (rows.length ? rows.at(-1).max + 1 : 1)) break;
-    rows.push({ min, max, level: Number(m[3]) });
-  }
-  return rows.length ? { rows } : null;
+  const prose = raw.companionProse;
+  const rows = prose?.levelRoll == null ? null : readCompanionBands(prose.levelRoll, prose.spans);
+  return rows ? { rows } : null;
 }
 
 /**
  * The classes the grid marks with the followers' loyalty-and-morale clause, as
- * `{fanatic: {classes}}`; null where the grid read no row.
+ * `{fanatic: {classes}}`; null where the grid does not hold its stated places
+ * or any special rules cell does not read.
  */
 export function assembleFollowerLoyalty(raw = {}) {
-  const rows = rowsOf(raw.classGrid).filter((row) => String(row.label ?? "").trim());
-  if (!rows.length) return null;
-  const classes = rows.filter((row) => LOYALTY_CLAUSE.test(plain(row.special))).map((row) => String(row.label).replace(/\s+/g, " ").trim().toLowerCase());
-  return { fanatic: { classes } };
+  const grid = rowsOf(raw.classGrid);
+  if (sealProblems(grid, { label: true }).length) return null;
+  const marks = grid.map((row) => readLoyaltyMark(row.special, row.spans.special));
+  if (marks.some((mark) => mark === null)) return null;
+  return { fanatic: { classes: grid.filter((row, i) => marks[i]).map((row) => cellText(row.label).toLowerCase()) } };
 }
 
 /**
  * The engine tables from the raw ones, each by its own reads. Pure; the
  * committed tests feed it invented pages.
  *
- * @returns {{engine: Record<string, object>, unread: string[]}} the tables that assembled, and what the grammar did not fit
+ * @returns {{engine: Record<string, object>, blank: string[]}} the tables that assembled, and the places that did not read
  */
 export function assembleFollowersTables(raw = {}) {
   const engine = {};
-  const unread = [];
   const troops = assembleTroopTypeTables(raw);
-  unread.push(...troops.unread);
+  const blank = [...troops.blank];
   if (Object.keys(troops.tables).length) engine.troopTypeTables = { tables: troops.tables, labels: troops.labels };
-  const classes = assembleFollowersByClass(raw, troops.labels);
-  unread.push(...classes.unread);
+  const classes = assembleFollowersByClass(raw, troops.links);
+  blank.push(...classes.blank);
   if (classes.rows.length) engine.followersByClass = { rows: classes.rows };
   const companion = assembleCompanionLevel(raw);
   if (companion) engine.companionLevel = companion;
+  else if (raw.companionProse?.levelRoll != null) blank.push("companionLevel");
   const loyalty = assembleFollowerLoyalty(raw);
   if (loyalty) engine.followerLoyalty = loyalty;
-  return { engine, unread };
+  else if (raw.classGrid && classes.rows.length) blank.push("followerLoyalty");
+  return { engine, blank };
+}
+
+/** The read-out of what did not read: one console line for a developer and one notice for the Judge, both naming places only. */
+function reportBlank(blank) {
+  console.debug(`${MODULE_ID} | followers: ${blank.length} read(s) left blank`, blank);
+  const data = { n: blank.length, places: blank.join(", ") };
+  const i18n = globalThis.game?.i18n;
+  const text = i18n?.format ? i18n.format("ACKS-IMPORTER.tables.followersBlank", data) : `followers: ${data.n} read(s) left blank (${data.places})`;
+  notifyGuidance("warn", `${MODULE_ID} | ${text}`);
 }
 
 /** Assemble and register, or report nothing assembled. */
@@ -287,8 +202,8 @@ export async function applyFollowersImport() {
   const svc = services.get("ruledata-import");
   const doc = getLayer(FOLLOWERS_DOC_ID, PRIORITY.WORLD);
   if (!svc || !doc) return { assembled: [] };
-  const { engine, unread } = assembleFollowersTables(doc.tables ?? {});
-  if (unread.length) console.warn(`${MODULE_ID} | followers: ${unread.length} clause(s) or band(s) read from the book did not fit and were left out`, unread);
+  const { engine, blank } = assembleFollowersTables(doc.tables ?? {});
+  if (blank.length) reportBlank(blank);
   if (!Object.keys(engine).length) return { assembled: [] };
   await svc.importDoc(assembledDoc(doc, engine, PRODUCES[FOLLOWERS_DOC_ID]), { priority: PRIORITY.WORLD, source: MODULE_ID });
   return { assembled: Object.keys(engine) };

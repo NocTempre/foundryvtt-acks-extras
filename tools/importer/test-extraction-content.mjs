@@ -32,7 +32,9 @@ import { parseMiles } from "../../scripts/markets/rules/routes.mjs";
 import { feetPerMilePerDay, parseFigure, parseHours } from "../../scripts/importer/travel-binding.mjs";
 import { parseOptions, parseFocus, parseThrowable, parseDealtBy, parseMarkedOptions, parseSelection } from "../../scripts/importer/weapon-binding.mjs";
 import { FAMILY_LISTS, assembleFamily, pickLabel } from "../../scripts/importer/ability-vocab-binding.mjs";
-import { assembleCompanionLevel, assembleFollowersTables, assembleTroopTypeTables, parseGained, parseStronghold } from "../../scripts/importer/followers-binding.mjs";
+import { assembleCompanionLevel, assembleFollowersTables, assembleTroopTypeTables } from "../../scripts/importer/followers-binding.mjs";
+import { bandProblems, cellText, companionProblems, grantsProblems, headingProblems, loyaltyProblems, readStronghold, sealProblems, strongholdProblems } from "../../scripts/importer/transforms/follower-cells.mjs";
+import { hoardTokenRuns } from "../../scripts/importer/transforms/hoard-cells.mjs";
 import { parseBand, parseFrontage, sizeOfWeight } from "../../scripts/monsters/sizes.mjs";
 import { SIZES } from "../../scripts/monsters/config.mjs";
 import { DAMAGE_TYPES } from "../../scripts/lib/vocab.mjs";
@@ -580,27 +582,50 @@ VERIFY["followers.platoonSize"] = (out, extraction, fail) => {
   proseKeys(out, extraction, fail);
   if (isNum(out?.troops) && !(Number.isInteger(out.troops) && out.troops > 0)) fail("troops: not a positive whole number");
 };
-// The Followers by Class grid: every row keeps its label, a stronghold cell the binding reads into a
-// name and a whole value, and a Gained cell every clause of which parses to a grant.
+// The Followers by Class grid: the rows hold their stated places, and every row keeps its label, a
+// stronghold cell that reads into a name and a positive whole value, a Gained cell whose every clause
+// reads (a stated own-class noun opens with the class's last word, less its last letter, and no other
+// noun does) and a special rules cell that reads.
 VERIFY["followers.classGrid"] = (out, extraction, fail) => {
-  if (!Object.keys(out ?? {}).length) fail("no row read");
-  for (const [key, row] of Object.entries(out ?? {})) {
+  const rows = Object.entries(out ?? {});
+  if (!rows.length) fail("no row read");
+  sealProblems(rows.map(([, row]) => row), { label: true }).forEach(fail);
+  for (const [key, row] of rows) {
     if (row?.__missing) { fail(`row ${key}: __missing placeholder`); continue; }
     if (!isText(row?.label)) fail(`row ${key}: no label`);
-    const stronghold = parseStronghold(row?.stronghold);
-    if (!isText(stronghold.stronghold) || !(Number.isInteger(stronghold.value) && stronghold.value > 0)) fail(`row ${key}: stronghold cell is not a name and a whole value`);
-    const gained = parseGained(row?.gained, row?.label);
-    if (!gained.grants.length) fail(`row ${key}: no grant parses`);
-    if (gained.unread.length) fail(`row ${key}: ${gained.unread.length} clause(s) outside the grammar`);
+    const spans = row?.spans;
+    strongholdProblems(row?.stronghold, spans?.stronghold).forEach((p) => fail(`row ${key}: stronghold ${p}`));
+    const stronghold = readStronghold(row?.stronghold, spans?.stronghold);
+    if (stronghold && !(Number.isInteger(stronghold.value) && stronghold.value > 0)) fail(`row ${key}: stronghold value is not a positive whole number`);
+    grantsProblems(row?.gained, spans?.gained).forEach((p) => fail(`row ${key}: gained ${p}`));
+    if (!spans?.gained?.read?.length) fail(`row ${key}: no clause is stated`);
+    const own = cellText(row?.label).toLowerCase().split(" ").at(-1) ?? "";
+    const tokens = hoardTokenRuns(cellText(row?.gained));
+    for (const clause of spans?.gained?.read ?? []) {
+      const noun = tokens[clause.noun?.[0]]?.token.toLowerCase() ?? "";
+      if ((clause.sameAs === "label") !== (own.length > 1 && noun.startsWith(own.slice(0, -1)))) fail(`row ${key}: a clause's noun does not stand for ${clause.sameAs === "label" ? "" : "no "}own class`);
+    }
+    loyaltyProblems(row?.special, spans?.special).forEach((p) => fail(`row ${key}: special ${p}`));
     if (!isText(row?.special)) fail(`row ${key}: no special rules cell`);
   }
 };
-// A troop page: every group opens on a heading, and its bands run on from 1 without a gap.
+// A troop page: the rows hold their stated places, every row is a heading or a band that reads, and
+// every group's bands run on from 1 without a gap.
 for (const page of ["troopTypesA", "troopTypesB"]) {
   VERIFY[`followers.${page}`] = (out, extraction, fail) => {
+    const rows = Object.values(out ?? {});
+    sealProblems(rows).forEach(fail);
+    rows.forEach((row, i) => {
+      const spans = row?.spans;
+      if (spans?.heading) headingProblems([row.label, row.type].map(cellText).filter(Boolean).join(" "), spans.heading).forEach((p) => fail(`row ${i + 1}: heading ${p}`));
+      else if (spans?.band) {
+        bandProblems(row.label, spans.band).forEach((p) => fail(`row ${i + 1}: band ${p}`));
+        if (!isText(row.type)) fail(`row ${i + 1}: a band has no type`);
+      } else fail(`row ${i + 1}: neither a heading nor a band is stated`);
+    });
     const read = assembleTroopTypeTables({ [page]: out });
     if (!Object.keys(read.tables).length) fail("no group read");
-    for (const message of read.unread) fail(message);
+    for (const message of read.blank) fail(message);
     for (const [id, bands] of Object.entries(read.tables)) {
       bands.forEach((band, i) => {
         if (band.min !== (i ? bands[i - 1].max + 1 : 1)) fail(`${id}: bands do not run on from 1 without a gap`);
@@ -609,17 +634,30 @@ for (const page of ["troopTypesA", "troopTypesB"]) {
     }
   };
 }
-// The companion roll's bands read, and the whole import is checked across its four reads: every
-// class's grants parse, every troop-granting row links a group, every group is used and every group's
+// The companion roll's bands read, and the whole import is checked across its four reads: nothing is
+// blank, every troop-granting row links a group, every group is used, every heading name opens with the
+// class row it names (its last word less its last two letters, as a plural forms) and every group's
 // bands share one die. The counts print and are never asserted: a printing may differ.
 VERIFY["followers.companionProse"] = (out, extraction, fail) => {
   proseKeys(out, extraction, fail);
+  companionProblems(out?.levelRoll, out?.spans).forEach((p) => fail(`levelRoll: ${p}`));
   const companion = assembleCompanionLevel({ companionProse: out });
   if (!companion) fail("levelRoll: no contiguous bands read");
   const raw = { classGrid: READS["followers.classGrid"], troopTypesA: READS["followers.troopTypesA"], troopTypesB: READS["followers.troopTypesB"], companionProse: out };
-  const { engine, unread } = assembleFollowersTables(raw);
-  for (const message of unread) fail(message);
+  const { engine, blank } = assembleFollowersTables(raw);
+  for (const message of blank) fail(message);
   for (const key of ["followersByClass", "troopTypeTables", "companionLevel", "followerLoyalty"]) if (!engine[key]) fail(`${key}: not assembled`);
+  const letters = (text) => String(text).toLowerCase().replace(/[^\p{L}]/gu, "");
+  const classes = Object.values(raw.classGrid ?? {});
+  for (const rowsOfPage of [raw.troopTypesA, raw.troopTypesB]) {
+    for (const row of Object.values(rowsOfPage ?? {})) {
+      const tokens = hoardTokenRuns([row.label, row.type].map(cellText).filter(Boolean).join(" ")).map((run) => run.token);
+      for (const name of row.spans?.heading?.names ?? []) {
+        const label = letters(classes[name.row - 1]?.label);
+        if (!label || !letters(tokens.slice(name.at[0], name.at[1]).join("")).startsWith(label.slice(0, -2))) fail(`a heading name does not stand for class row ${name.row}`);
+      }
+    }
+  }
   const rows = engine.followersByClass?.rows ?? [];
   const groups = Object.keys(engine.troopTypeTables?.tables ?? {});
   const used = new Set(rows.flatMap((r) => r.troopTables));

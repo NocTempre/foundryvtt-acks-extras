@@ -12483,6 +12483,7 @@
   "ACKS-IMPORTER.tables.optionalBooks": "Tables from supplements not connected on this seat were skipped ({books}); every other table was read.",
   "ACKS-IMPORTER.tables.incomplete": "rows the page should hold could not be read (rows unread per table): {tables}. Those rows are left out of every lookup until a re-read finds them.",
   "ACKS-IMPORTER.tables.unread": "{n} table(s) could not be read from the open books: {tables}. The console report gives the reason for each.",
+  "ACKS-IMPORTER.tables.followersBlank": "The followers import left {n} read(s) blank ({places}). A table that needs one is left out, and the follower roll has no figures from it.",
   "ACKS-IMPORTER.ui.booksWaiting": "Waiting for you ({count})",
   "ACKS-IMPORTER.ui.booksOpenHead": "Readable here ({count})",
   "ACKS-IMPORTER.ui.booksAbsentHead": "Not connected ({count})",

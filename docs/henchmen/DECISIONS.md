@@ -628,7 +628,7 @@ the owner ruled that permission follows Foundry and the module invents none;
 the notice names the kind as the module's own, so the Judge and the player both
 see what it is.
 
-## 2026-11-28 — The followers tables are read from the book, and a class picks its troop table — SUPERSEDED IN PART 2026-11-28
+## 2026-11-28 — The followers tables are read from the book, and a class picks its troop table — SUPERSEDED IN PART 2026-11-28, and IN PART 2026-12-15 (the grammar, the whole-word link match and the loyalty pattern: importer 2026-12-15)
 
 Owner's word for the batch (2026-11-27): "See if you can closeout some of the
 deferred work while waiting then". The architect ruled the design; the shape
