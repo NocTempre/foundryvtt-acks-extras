@@ -10,4 +10,6 @@ export default [
   "travel", "cityTravel", "formation", "foraging", "searching", "delveEncounters", "survival", "flight",
   // The markets' goods and rates: the mercantile catalogue and rules, the trade-route table and the construction rates.
   "mercantile", "demand", "construction",
+  // The follower roll's tables (read by the followers window alone) and the slave market's.
+  "followers", "slavery",
 ];
