@@ -7,7 +7,7 @@ import { bookText, entryText } from "../prose.mjs";
 import { REPAIR, repairWrite, refreshImported, countRepair, unrepaired } from "../refresh.mjs";
 import { BOOKS, citeFor, keptBook } from "../books.mjs";
 import { slugLabel } from "../table-extract.mjs";
-import { WEAPON_TABLE, weaponRowsOf, bindWeaponRow, bindAmmoRow, unitCost, unitWeight6 } from "../weapon-tables.mjs";
+import { WEAPON_TABLE, bindWeaponRow, bindAmmoRow, unitCost, unitWeight6 } from "../weapon-tables.mjs";
 import { pressGrid } from "../grid-press.mjs";
 import { ARMOR_TABLE, bindArmorRow } from "../armor-tables.mjs";
 import { priceRowsOf, priceMapOf, priceFor, priceKey, fullKey, rowExtends, capacityFor, daysFor, labelDays, PRICE_TABLES } from "../gear-prices.mjs";
@@ -826,7 +826,7 @@ export async function importWeapons(folderId, { repair = null } = {}) {
     press = await pressGrid(WEAPON_TABLE);
     if (press.reason === "book-closed") return { table: 0, created: 0, reason: "book not connected" };
     raw = weaponRecords.rowsOf(press);
-    rows = weaponRowsOf(raw, WEAPON_TABLE);
+    rows = weaponRecords.weaponRows(raw, WEAPON_TABLE);
   } catch (err) {
     console.error(`${MODULE_ID} | weapon-table extraction failed`, err);
     return { table: 0, created: 0, reason: "extraction error" };
@@ -842,7 +842,8 @@ export async function importWeapons(folderId, { repair = null } = {}) {
   // from the documents this loop makes.
   for (const row of rows) {
     const id = weaponId(row.name);
-    const cite = citeFor(WEAPON_TABLE.book, WEAPON_TABLE.page);
+    // Each row cites the page it was read from.
+    const cite = citeFor(WEAPON_TABLE.book, row.page);
     // Whether an ammunition row names a carrying device is the equipment root's
     // question; a row it names none for is a bare stack.
     const build = () =>

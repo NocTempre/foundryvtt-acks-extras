@@ -9,11 +9,10 @@
  *
  * The extraction ships only GEOMETRY — column x-anchors and cell patterns — never a
  * damage die, an encumbrance or a price. A bookless seat gets nothing from this
- * path. The grid is found and read into rows by `grid-press.mjs`; this module
- * parses those rows (`weaponRowsOf`) and binds them.
+ * path. The grid is found and read into rows by `grid-press.mjs`, and its rows
+ * are named and parsed by `transforms/weapon-grid-records.mjs` `weaponRows`;
+ * this module binds them.
  */
-import { printKey } from "./printed-name.mjs";
-import { glyphTypes } from "./stats-map.mjs";
 import { MODULE_ID, DEFAULT_IMG } from "./constants.mjs";
 import { bookText } from "./prose.mjs";
 
@@ -29,7 +28,7 @@ import { bookText } from "./prose.mjs";
 export const WEAPON_TABLE = Object.freeze({
   book: "rr",
   grid: "weapons", // the id its staging records carry (`grid.weapons.<n>`)
-  page: 128, // the shipped page reference (the citation); `grid-press.mjs` searches around it
+  page: 128, // where `grid-press.mjs` centres its search; a row cites the page it was read from
   // The key of the section title (`printKey`): the sub-header rule starts afresh at it.
   titleKey: "hm45h2",
   // A row fits where its damage cell opens with a die, its encumbrance cell is a figure or a dash and its cost cell holds a digit.
@@ -59,129 +58,6 @@ export const WEAPON_TABLE = Object.freeze({
     { key: "special", x: 440, w: 158 },
   ],
 });
-
-/**
- * Canonical weapon names — the ROW LIST the extraction ships (names are locators;
- * the VALUES stay in the book). Order is the printed table order. `re` matches
- * the extracted label band even through the small-caps first-letter drop the
- * PDF text layer produces, so a clean name attaches to the right row.
- *
- * `fromLabel` marks a row whose printed name carries a bundle count: its item
- * is named from the seat's own label (tidied like a price row's name), so the
- * count arrives from the reader's book. The canonical `name` is then only the
- * row's locator and never reaches an item.
- */
-export const WEAPON_NAMES = [
-  { name: "Arbalest", re: /arbalest/i },
-  { name: "Crossbow", re: /^c?rossbow/i }, // anchored: never the grid's group header
-  { name: "Case", re: /bolts/i, fromLabel: true },
-  { name: "Composite Bow", re: /composite/i },
-  { name: "Long Bow", re: /long ?bow/i },
-  { name: "Short Bow", re: /short ?bow/i },
-  { name: "Quiver", re: /arrows/i, fromLabel: true },
-  { name: "Silver Arrow", re: /silver arrow/i },
-  { name: "Battle Axe", re: /battle ?axe/i },
-  { name: "Great Axe", re: /great ?axe/i },
-  { name: "Hand Axe", re: /hand ?axe/i },
-  { name: "Club", re: /club/i },
-  { name: "Flail", re: /flail/i },
-  { name: "Mace", re: /mace/i },
-  { name: "Morning Star", re: /morning/i },
-  { name: "Warhammer", re: /warhammer/i },
-  { name: "Knife", re: /knife/i },
-  { name: "Dagger", re: /^dagger|[^r]dagger/i },
-  { name: "Silver Dagger", re: /silver ?dagger/i },
-  { name: "Short Sword", re: /short ?sword/i },
-  { name: "Sword", re: /(^|[^-])sword ?(medium|melee)?$|^sword/i },
-  { name: "Two-Handed Sword", re: /handed ?sword/i },
-  { name: "Dart", re: /dart/i },
-  { name: "Javelin", re: /javelin/i },
-  { name: "Lance", re: /lance/i },
-  { name: "Polearm", re: /polearm/i },
-  { name: "Spear", re: /spear/i },
-  { name: "Bola", re: /bola/i },
-  { name: "Military Oil", re: /military ?oil/i },
-  { name: "Cestus", re: /cestus/i },
-  { name: "Net", re: /^n?et ?(medium|melee|missile|$)/i }, // small-caps drops the "n"
-  { name: "Rock", re: /rock/i },
-  { name: "Sap", re: /^sap|[^a-z]sap/i },
-  { name: "Sling", re: /^sling|[^a-z]sling(?! ?stone)/i },
-  { name: "Staff Sling", re: /staff ?sling/i },
-  { name: "Sling Stones", re: /sling stone/i },
-  { name: "Staff", re: /^staff ?(medium|melee)?$|^staff[^ ]/i },
-  { name: "Whip", re: /whip/i },
-];
-
-/* -------------------------------------------------------------------- */
-/*  Extraction                                                          */
-/* -------------------------------------------------------------------- */
-
-/**
- * The weapon size the type cell prints before its use, as the system's own size
- * key, or null where the cell prints none (a missile weapon, ammunition). The
- * page abbreviates two of the four, the text layer drops a small-caps first
- * letter and welds the word onto the name before it, so each word is matched by
- * its tail and by the use word that follows it, never by a boundary before it.
- * @returns {"tiny"|"small"|"medium"|"large"|null}
- */
-export function sizeOf(typeSignal) {
-  const s = String(typeSignal ?? "");
-  if (/t?iny\s*melee/i.test(s)) return "tiny";
-  if (/(s?mall|sm\.?)\s*melee/i.test(s)) return "small";
-  if (/(m?edium|med\.?)\s*melee/i.test(s)) return "medium";
-  if (/l?arge\s*melee/i.test(s)) return "large";
-  return null;
-}
-
-/**
- * The weapon rows of the raw rows the grid press found (`grid-press.mjs`
- * `gridRows`, folded by `transforms/weapon-grid-records.mjs`), one for each
- * canonical weapon whose label band matches its pattern; a `fromLabel` spec
- * takes its item name from the row's own tidied label instead. The seat's
- * `label` rides along either way: it is the only place the reader's spelling of
- * the row survives, and `ammoLoad` reads the printed count out of it.
- *
- * A DATA row carries a die, a price or a melee/missile/ammunition type; the
- * type signal is read from the label AND the type band together, since the
- * centered Size/Type column straddles into the name band of a short-named
- * weapon. A cost cell must hold a digit or a coin word, or the column-header row
- * would pass. Any other labelled row is a sub-header and becomes the sub-header
- * (`block`) of every data row after it, except the section title, which clears
- * it: a row before any sub-header carries none, and what sits above the title
- * is page furniture and names no block.
- * @param {{label: string, tidy: string, type: string, icons: string, cells: object}[]} raw
- * @param {object} [recipe] carries `titleKey`, the `printKey` of the section title
- * @returns {{name:string, label:string, melee:boolean, missile:boolean, ammunition:boolean, size:string|null, types:string[], cells:object, block:string|null}[]}
- */
-export function weaponRowsOf(raw, recipe = WEAPON_TABLE, names = WEAPON_NAMES) {
-  const valueRows = [];
-  let block = null;
-  for (const r of raw ?? []) {
-    const cells = r.cells ?? {};
-    const typeSignal = `${r.label} ${r.type}`;
-    const melee = /melee/i.test(typeSignal);
-    const missile = /missile/i.test(typeSignal);
-    const ammunition = /ammunition/i.test(typeSignal);
-    const hasDie = /\dd\d/i.test(cells.damage ?? "");
-    const hasPrice = /\d|gp/i.test(cells.cost ?? "");
-    if (!hasDie && !hasPrice && !(melee || missile || ammunition)) {
-      block = printKey(r.label) === recipe.titleKey ? null : r.label;
-      continue;
-    }
-    valueRows.push({ label: r.label, tidy: r.tidy, melee, missile, ammunition, size: sizeOf(typeSignal), types: glyphTypes(r.icons), cells, block });
-  }
-  const used = new Set();
-  const out = [];
-  for (const spec of names) {
-    const i = valueRows.findIndex((r, idx) => !used.has(idx) && spec.re.test(r.label));
-    if (i < 0) continue; // this weapon's row was not found on the seat's page
-    used.add(i);
-    const r = valueRows[i];
-    const name = spec.fromLabel ? r.tidy : spec.name;
-    out.push({ name, label: r.label, melee: r.melee, missile: r.missile, ammunition: r.ammunition, size: r.size ?? null, types: r.types ?? [], cells: r.cells, block: r.block ?? null });
-  }
-  return out;
-}
 
 /* -------------------------------------------------------------------- */
 /*  Binding — row → core-shaped `weapon` item                          */
@@ -224,30 +100,19 @@ export const unitCost = (gp, count) => (count > 1 ? Math.round((gp / count) * 1e
 export const unitWeight6 = (w6, count) => (count > 1 ? w6 / count : w6);
 
 /**
- * The system's weapon category the grid's sub-header names, read from the
- * running system's own choices so the vocabulary is never copied here; null
- * where the sub-header names none, or no schema is reachable.
+ * The weapon category a row's sub-header names, where the running system's
+ * schema declares it; null where it names none or no schema is reachable.
  */
-function systemCategory(block) {
+function systemCategory(key) {
   const choices = globalThis.CONFIG?.Item?.dataModels?.weapon?.schema?.getField?.("category")?.choices;
-  const letters = (s) => String(s ?? "").toLowerCase().replace(/[^a-z]/g, "");
-  const want = letters(block);
-  if (!want || !choices || typeof choices !== "object") return null;
-  return (Array.isArray(choices) ? choices : Object.keys(choices)).find((key) => letters(key) === want) ?? null;
+  if (!key || !choices || typeof choices !== "object") return null;
+  return (Array.isArray(choices) ? choices : Object.keys(choices)).includes(key) ? key : null;
 }
 
 /** A range cell, with or without its foot mark → the feet; a dash or blank → null. */
 function rangeFt(v) {
   const m = String(v ?? "").match(/(\d+)/);
   return m ? Number(m[1]) : null;
-}
-
-/** The words of the Special cell, one per printed quality; a dash is no word. */
-function qualityWords(special) {
-  return String(special ?? "")
-    .split(/,|;/)
-    .map((s) => s.trim())
-    .filter((s) => s && s !== "-" && s !== "—");
 }
 
 /**
@@ -263,27 +128,25 @@ function systemSpecialKeys() {
 }
 
 /**
- * Settle the "Special" cell into the system's own fields: each word that
- * names a special property lights it; a cleave word carries its limit and
- * whether Strength adds to it; a word the schema has no property for is kept
- * as a custom tag, so nothing printed is lost.
+ * Settle a row's Special cell parts (`weaponRows`' `qualities`) into the
+ * system's own fields: a part that names a special property the schema
+ * declares lights it; a cleave part carries its limit and whether Strength
+ * adds to it; any other part is kept as a custom tag, as printed, so nothing
+ * printed is lost.
+ * @param {{key: string|null, word: string, cleave?: {numeric?: number, addStrMod: boolean}}[]} parts
  * @returns {{special: object, cleaveLimit?: object, customTags: string[]}}
  */
-export function settleQualities(specialCell) {
+export function settleQualities(parts) {
   const known = systemSpecialKeys();
   const special = {};
   const customTags = [];
   let cleaveLimit = null;
-  for (const word of qualityWords(specialCell)) {
-    const cleave = word.match(/^cleave\s*(\d+)?\s*(\+\s*str(?:ength)?\s*(?:mod(?:ifier)?)?)?$/i);
-    if (cleave) {
+  for (const part of parts ?? []) {
+    if (part.cleave) {
       special.cleave = true;
-      cleaveLimit = { ...(cleave[1] ? { numeric: Number(cleave[1]) } : {}), addStrMod: !!cleave[2] };
-      continue;
-    }
-    const key = word.toLowerCase().replace(/[^a-z]/g, "");
-    if (key && (known ? known.has(key) : /^[a-z]+$/i.test(word))) special[key] = true;
-    else customTags.push(word);
+      cleaveLimit = { ...part.cleave };
+    } else if (part.key && (!known || known.has(part.key))) special[part.key] = true;
+    else customTags.push(part.word);
   }
   return { special, ...(cleaveLimit ? { cleaveLimit } : {}), customTags };
 }
@@ -325,8 +188,9 @@ export function damageModes(row) {
 }
 
 /**
- * Build a core `weapon` item from a materialized row. Missing cells stay at
- * core's defaults, so a sparse row is still a valid item. See
+ * Build a core `weapon` item from a row `weaponRows` named, linking its
+ * citation to the page the row was read from. Missing cells stay at core's
+ * defaults, so a sparse row is still a valid item. See
  * docs/importer/DECISIONS.md, "An imported weapon is written in the system's own
  * fields, and a quiver is its arrows".
  * @param {{name,cells}} row
@@ -344,15 +208,15 @@ export function bindWeaponRow(row, id, cite) {
   const printedCost = costGp(c.cost);
   const cost = printedCost != null ? unitCost(printedCost, count) : null;
   const types = row.types ?? [];
-  const category = systemCategory(row.block);
+  const category = systemCategory(row.category);
   const modes = damageModes(row);
   const primary = modes.find((m) => m.damage) ?? null;
   const twoHanded = modes.find((m) => m.grip === "two-handed" && m.damage) ?? null;
   // The system's tag migration lights a special property only where the key
   // already stands in the source, so the qualities are written as its own fields.
-  const { special, cleaveLimit, customTags } = settleQualities(c.special);
+  const { special, cleaveLimit, customTags } = settleQualities(row.qualities);
   const system = {
-    description: bookText([], cite, { id, book: WEAPON_TABLE.book, page: WEAPON_TABLE.page }),
+    description: bookText([], cite, { id, book: WEAPON_TABLE.book, page: row.page }),
     melee,
     missile,
     special,
@@ -452,7 +316,7 @@ export function bindAmmoRow(row, id, cite, { device = false } = {}) {
   const printed6 = encToWeight6(c.enc);
   const cost = costGp(c.cost);
   const system = {
-    description: bookText([], cite, { id, book: WEAPON_TABLE.book, page: WEAPON_TABLE.page }),
+    description: bookText([], cite, { id, book: WEAPON_TABLE.book, page: row.page }),
     subtype: "item",
     quantity: count,
   };

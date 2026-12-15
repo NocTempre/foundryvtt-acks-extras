@@ -1,13 +1,13 @@
 /**
  * LOCAL-ONLY test: run the weapon-table extractor against the real RR PDF and
  * assert it materializes real weapons. Skips cleanly without the reference lib
- * (so CI, which has no PDFs, does not fail on it). Never committed.
+ * (so CI, which has no PDFs, does not fail on it).
  */
 import assert from "node:assert";
 import fs from "node:fs";
 import { openBook } from "../../scripts/importer/extract.mjs";
 import { FILES, referenceComplete } from "./reference-lib.mjs";
-import { WEAPON_TABLE, WEAPON_NAMES, weaponRowsOf, bindWeaponRow, bindAmmoRow, ammoLoad } from "../../scripts/importer/weapon-tables.mjs";
+import { WEAPON_TABLE, bindWeaponRow, bindAmmoRow, ammoLoad } from "../../scripts/importer/weapon-tables.mjs";
 import { pressGrid } from "../../scripts/importer/grid-press.mjs";
 import { printKey } from "../../scripts/importer/printed-name.mjs";
 import { initCookbook } from "../../scripts/importer/importing/state.mjs";
@@ -21,7 +21,7 @@ if (!referenceComplete()) {
 const { doc } = await openBook(fs.readFileSync(FILES.rr), { book: "rr" });
 initCookbook({ sessionDocs: new Map([["rr", { doc }]]) });
 const press = await pressGrid(WEAPON_TABLE);
-const rows = weaponRowsOf(weaponRecords.rowsOf(press), WEAPON_TABLE);
+const rows = weaponRecords.weaponRows(weaponRecords.rowsOf(press), WEAPON_TABLE);
 
 const byName = Object.fromEntries(rows.map((r) => [r.name.toLowerCase(), r]));
 
@@ -32,11 +32,11 @@ const check = (label, cond) => { assert.ok(cond, label); pass++; };
 check("the press finds the grid on the cited page", press.reason === null && press.page === WEAPON_TABLE.page && press.records.length > 0);
 check("and the memo hands each caller its own records", (await pressGrid(WEAPON_TABLE)).records !== press.records);
 
-// Every canonical weapon must attach to a row on the real page.
-check(`matched every canonical weapon (${rows.length}/${WEAPON_NAMES.length})`, rows.length === WEAPON_NAMES.length);
+// Every row of the table must attach to a row on the real page.
+check(`named every row of the table (${rows.length}/${weaponRecords.ROWS.size})`, rows.length === weaponRecords.ROWS.size);
 
-// Clean names — no small-caps drops, no type-text bleed.
-check("names are the clean canonical forms", !!byName["two-handed sword"] && !!byName["net"] && !!byName["sword"]);
+// Clean names: no weld, no type-text bleed.
+check("names are the page's words, clean", !!byName["two-handed sword"] && !!byName["net"] && !!byName["sword"]);
 
 // Sword: melee, 1d6, has a cost — and damage is NOT the type text.
 const swItem = byName["sword"] && bindWeaponRow(byName["sword"], "def.weapon.sword", "RR PDF p. 128");

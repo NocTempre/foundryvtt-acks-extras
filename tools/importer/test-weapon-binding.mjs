@@ -3,10 +3,12 @@
  * prints, the special properties the "Special" cell names, a blank die where
  * the page prints none, and a count on every ammunition stack. Synthetic rows
  * in the extractor's own shape, so the check runs without the reference PDF;
- * the real page is `test-weapon-tables.mjs`. Every value here is invented.
+ * the real page is `test-weapon-tables.mjs`. Every figure here is invented; a
+ * row the transform names is called by its table's common word.
  */
 import assert from "node:assert";
-import { WEAPON_TABLE, bindWeaponRow, bindAmmoRow, weaponRowsOf, ammoLoad, sizeOf, settleQualities } from "../../scripts/importer/weapon-tables.mjs";
+import { WEAPON_TABLE, bindWeaponRow, bindAmmoRow, ammoLoad, settleQualities } from "../../scripts/importer/weapon-tables.mjs";
+import { weaponRows, qualitiesOf } from "../../scripts/importer/transforms/weapon-grid-records.mjs";
 import { gridRows, gridFit } from "../../scripts/importer/grid-press.mjs";
 import { printKey } from "../../scripts/importer/printed-name.mjs";
 
@@ -14,27 +16,17 @@ let pass = 0;
 const check = (label, cond) => { assert.ok(cond, label); pass++; };
 
 const row = (name, { melee = false, missile = false, size = null, damage = "", special = "", enc = "1/6", cost = "1gp", short = "", med = "", long = "" } = {}) =>
-  ({ name, label: name, melee, missile, ammunition: false, size, cells: { damage, special, enc, cost, short, med, long } });
-
-// --- the size printed before the use, through the page's abbreviations and a dropped first letter
-check("a full size word", sizeOf("Thing Medium Melee") === "medium");
-check("an abbreviated size", sizeOf("Thing Med. Melee/Missile") === "medium");
-check("the small abbreviation", sizeOf("Thing Sm. Melee/Missile") === "small");
-check("a small-caps drop of the first letter", sizeOf("Thing edium Melee") === "medium" && sizeOf("Thing iny Melee") === "tiny");
-check("a size welded onto the name", sizeOf("SwordMedium Melee") === "medium" && sizeOf("daggeriny Melee/Missile") === "tiny" && sizeOf("JavelinSmall Melee/Missile") === "small");
-check("large", sizeOf("Thing Large Melee") === "large");
-check("a missile weapon prints no size", sizeOf("Thing Missile") === null);
-check("ammunition prints no size", sizeOf("Case Ammunition") === null);
+  ({ name, label: name, melee, missile, ammunition: false, size, cells: { damage, special, enc, cost, short, med, long }, qualities: qualitiesOf(special) });
 
 // --- the qualities land as the system's own properties
-const q = settleQualities("Cleave 4, Handy, Slow");
+const q = settleQualities(qualitiesOf("Cleave 4, Handy, Slow"));
 check("a plain word lights its property", q.special.handy === true && q.special.slow === true);
 check("a cleave word lights cleave with its limit", q.special.cleave === true && q.cleaveLimit.numeric === 4 && q.cleaveLimit.addStrMod === false);
-const str = settleQualities("Cleave 5 + STR mod");
+const str = settleQualities(qualitiesOf("Cleave 5 + STR mod"));
 check("the Strength rider is read", str.special.cleave === true && str.cleaveLimit.numeric === 5 && str.cleaveLimit.addStrMod === true);
-check("a bare cleave word carries no limit of its own", settleQualities("Cleave").cleaveLimit.numeric === undefined);
-check("a dash is no quality", Object.keys(settleQualities("—").special).length === 0 && settleQualities("-").customTags.length === 0);
-check("a word with no property is kept as a custom tag", settleQualities("Two Handed").customTags.join() === "Two Handed");
+check("a bare cleave word carries no limit of its own", settleQualities(qualitiesOf("Cleave")).cleaveLimit.numeric === undefined);
+check("a dash is no quality", Object.keys(settleQualities(qualitiesOf("—")).special).length === 0 && settleQualities(qualitiesOf("-")).customTags.length === 0);
+check("a word with no property is kept as a custom tag", settleQualities(qualitiesOf("Two Handed")).customTags.join() === "Two Handed");
 
 // --- a bound weapon
 const dagger = bindWeaponRow(row("Dagger", { melee: true, missile: true, size: "tiny", damage: "1d3", special: "Thrown", short: "12'", med: "24'", long: "36'" }), "x", "y");
@@ -67,24 +59,23 @@ check("and keeps its modes without a die", net.flags["acks-extras"].weapon.modes
     run("FURNITURE LINE", 45, 93),
     run("Thingamajigs", 45, 120),
     run("Alpha/beta", 50, 144), run("type", 184, 144), run("cost", 427, 144),
-    ...dataRow("Zork", 162),
-    ...dataRow("Blorp", 174),
+    ...dataRow("Club", 162),
+    ...dataRow("Mace", 174),
     run("Gamma", 49, 190),
-    ...dataRow("Quux", 210),
+    ...dataRow("Whip", 210),
   ];
-  // The recipe's title key is the key of an invented word, and the names are invented too.
+  // The recipe's title key is the key of an invented word; the rows are the table's own.
   const recipe = { ...WEAPON_TABLE, titleKey: printKey("Thingamajigs") };
-  const invented = ["Zork", "Blorp", "Quux"].map((name) => ({ name, re: new RegExp(name, "i") }));
-  const readPage = (items) => weaponRowsOf(gridRows(items, recipe), recipe, invented);
+  const readPage = (items) => weaponRows(gridRows(items, recipe), recipe);
   const got = readPage(page);
-  check("every invented row is read", got.map((r) => r.label).join() === "Zork,Blorp,Quux");
+  check("every row is read", got.map((r) => r.label).join() === "Club,Mace,Whip");
   check("a row takes the sub-header above it, even one sharing the column-header line", got[0].block === "Alpha/beta" && got[1].block === "Alpha/beta");
   check("a later sub-header takes over", got[2].block === "Gamma");
   check("neither the title nor the line above it is a block", got.every((r) => r.block !== "Thingamajigs" && r.block !== "FURNITURE LINE"));
-  const lone = readPage([run("Thingamajigs", 45, 120), ...dataRow("Zork", 162)]);
+  const lone = readPage([run("Thingamajigs", 45, 120), ...dataRow("Club", 162)]);
   check("a row under no sub-header carries none", lone.length === 1 && lone[0].block === null);
-  check("a page that prints no title files its rows under the nearest sub-header", readPage([run("Alpha/beta", 50, 144), ...dataRow("Zork", 162)])[0].block === "Alpha/beta");
-  check("the rotated side-tab left of the band is no label", gridRows([run("m", 10, 162), ...dataRow("Zork", 162)], recipe)[0].label === "Zork");
+  check("a page that prints no title files its rows under the nearest sub-header", readPage([run("Alpha/beta", 50, 144), ...dataRow("Club", 162)])[0].block === "Alpha/beta");
+  check("the rotated side-tab left of the band is no label", gridRows([run("m", 10, 162), ...dataRow("Club", 162)], recipe)[0].label === "Club");
 
   const filed = bindWeaponRow({ ...row("Zork", { missile: true, damage: "1d3" }), block: "Alpha/beta" }, "x", "y");
   check("the bound document records the block", filed.flags["acks-extras"].weapon.block === "Alpha/beta");
@@ -110,10 +101,10 @@ check("a label that prints no count is one unit, never a stand-in figure", noCou
 // --- a bundle row is named from the seat's own label, so its count is the reader's
 const cell = (str, x, y) => ({ str, x, y });
 const page = (label) => [cell(label, 60, 100), cell("Ammunition", 170, 100), cell("1/6", 280, 100), cell("1 gp", 424, 100)];
-const named = (label, key) => weaponRowsOf(gridRows(page(label), WEAPON_TABLE), WEAPON_TABLE).find((w) => w.ammunition && key.test(w.label));
+const named = (label, key) => weaponRows(gridRows(page(label), WEAPON_TABLE), WEAPON_TABLE).find((w) => w.ammunition && key.test(w.label));
 check("a bolt case takes its item name from the printed label, count included", named("case, 7 Bolts", /bolts/i)?.name === "Case, 7 Bolts");
 check("a quiver takes its name from the label as the page prints it", named("quiver, 8 Arrows", /arrows/i)?.name === "Quiver, 8 Arrows");
-check("the canonical locator never names the item", named("case, 7 Bolts", /bolts/i)?.name !== "Case");
+check("a name the text layer welded reads as its words", weaponRows(gridRows([cell("Battleaxe", 60, 100), cell("Melee", 170, 100), cell("1d8", 225, 100)], WEAPON_TABLE), WEAPON_TABLE)[0]?.name === "Battle Axe");
 check("the bundle count then reads off that name", ammoLoad(named("case, 7 Bolts", /bolts/i))?.count === 7);
 
 // --- a page fits the grid by its columns alone: a die in the damage column, a figure in the encumbrance column and a digit in the cost column
