@@ -18,7 +18,8 @@ import { blockSaves, savesOf } from "../transforms/stat-block-saves.mjs";
 import { blockFigures } from "../transforms/stat-block-figures.mjs";
 import { statScalars, statExtras, statBlockScalars, templateBaseScalars, templateBaseExtras } from "../transforms/stat-block.mjs";
 import * as templateRecords from "../transforms/template-records.mjs";
-import { pressEntryPicture } from "../entry-press.mjs";
+import * as monsterRecords from "../transforms/monster-records.mjs";
+import { pressEntry, pressEntryPicture } from "../entry-press.mjs";
 import { deriveLeader, importedLeaderProcedure } from "../../monsters/leader-derive.mjs";
 import { kitPresets, unionKitAxis } from "../kit-presets.mjs";
 import { readEcologyRecipe, attachRecipe, recipeReadStamp, memberVariant } from "../ecology-recipe.mjs";
@@ -295,7 +296,7 @@ function recipeOf(node, id, cite, encounter, variant = null) {
     const key = variant ?? slugLabel(label ?? node.name ?? "");
     return readEcologyRecipe({ combat: nodeParagraphs(node, "combat"), ecology: nodeParagraphs(node, "ecology"), encounter, variant: key, cite });
   } catch (err) {
-    console.warn(`${MODULE_ID} | ${id}: the encounter recipe could not be read.`, err);
+    notifyFault("warn", `${MODULE_ID} | ${id}: the encounter recipe could not be read — ${err?.message ?? err}`);
     return [];
   }
 }
@@ -518,18 +519,27 @@ export function templateOption(ax, row, cells, { id, cite, sectionText, spellSou
   };
 }
 
+/** The monster entries' spec for `listed` and `pressedNode`: the transform's list of books and its fold of a press. */
+const MONSTER_SPEC = Object.freeze({
+  label: "monsters",
+  noun: "monster",
+  serves: monsterRecords.serves,
+  node: monsterRecords.nodeOf,
+});
+
 /**
  * A member's whole XP cell, read again as text beside the first figure the
  * stat block keeps: a cell printing one figure per role is what the Role axis's
  * cells take their XP from (`proseLeaderRoles`). The entry's own instruction at
- * the `raw` pattern; "" where the entry has none or the page did not answer.
+ * the `raw` pattern, pressed as the one entry of its book's view; "" where the
+ * entry has none, its book is not listed or the page did not answer.
  */
-async function wholeXpCell(doc, cb, id, entry) {
+async function wholeXpCell(id, entry) {
   const instr = entry?.fields?.["stats.xp"];
   if (!instr) return "";
-  const once = { ...cb, entries: { [id]: { ...entry, fields: { "stats._raw.xp": { ...instr, pattern: "raw" } } } } };
-  const node = await executeEntry(doc, once, data.registers, id).catch(() => null);
-  return String(node?.fields?.stats?.["_raw.xp"] ?? "");
+  if (!listed(MONSTER_SPEC, id)) return "";
+  const press = await pressEntry(id, { entry: { ...entry, fields: { "stats._raw.xp": { ...instr, pattern: "raw" } } } }).catch(() => null);
+  return monsterRecords.xpCellOf(press, id);
 }
 
 /**
@@ -581,12 +591,12 @@ const familyMember = (id) =>
  * recipe parts merge by origin (`actorPolicy`) where the axes are otherwise
  * written whole.
  *
- * @param {{id: string, found: object, node: object, bound: object, extras: object, recipe?: object[], folder: string|null, bindDoc: object, img?: string, repair?: object|null}} args
- *   `bound` is `bindMonster`'s output for the entry, `bindDoc` the open book it was read from,
+ * @param {{id: string, found: object, node: object, bound: object, extras: object, recipe?: object[], folder: string|null, img?: string, repair?: object|null}} args
+ *   `bound` is `bindMonster`'s output for the entry,
  *   `recipe` the parts the read yielded (`monsterProseChannels`), `repair` the tally a
  *   held template is written under (`repairWrite`; none writes unforced)
  */
-export async function mintLeaderTemplate({ id, found, node, bound, extras, recipe, folder, bindDoc, img = "", repair = null }) {
+export async function mintLeaderTemplate({ id, found, node, bound, extras, recipe, folder, img = "", repair = null }) {
   try {
     if (familyMember(id)) return null;
     const text = (node.fields.description ?? []).map((p) => p.text).join(" ");
@@ -613,7 +623,7 @@ export async function mintLeaderTemplate({ id, found, node, bound, extras, recip
     const built = entryLeaderTemplate({
       option,
       text,
-      xp: await wholeXpCell(bindDoc, found.cb, found.id, found.entry),
+      xp: await wholeXpCell(found.id, found.entry),
       proc,
       deriveLeader,
       procedure: !!proc,
@@ -647,17 +657,10 @@ export async function mintLeaderTemplate({ id, found, node, bound, extras, recip
     await stampPlay(made);
     return made;
   } catch (err) {
-    console.warn(`${MODULE_ID} | ${id}: leader template not built.`, err);
+    notifyFault("warn", `${MODULE_ID} | ${id}: leader template not built — ${err?.message ?? err}`);
     return null;
   }
 }
-
-/**
- * One-off family enrichments, layered after the general prose-leader pass.
- * Each runs inside the same try/catch: a failing enrichment costs its extras,
- * never the family.
- */
-const FAMILY_ONE_OFFS = {};
 
 /**
  * Carry the variants another book merged into a held family template onto a
@@ -718,38 +721,47 @@ function mintOrganisation(args) {
     const org = importedOrganisation();
     organisationAxes({ ...args, org, labels: organisationLabels(org) });
   } catch (err) {
-    console.warn(`${MODULE_ID} | organisation axes not built.`, err);
+    notifyFault("warn", `${MODULE_ID} | organisation axes not built — ${err?.message ?? err}`);
   }
 }
 
 /**
- * Uploads the picture a cookbook entry's art instruction names and returns its
- * path, or "" when the book session cannot upload, the extraction fails or it
- * takes longer than 30 s: one undecodable image costs its owner (`what` names
- * it in the warning) a picture, never the import. `field` names the art
- * instruction read, `art` or the family's `plate`; a file is reused by its id,
- * so a second picture of one entry is uploaded under an id of its own. A read that
- * failed for want of the PDF (`isPixelMiss`) is counted against `bookId` as owed.
+ * The picture a family member's art instruction names, pressed off its book
+ * (`pressEntryPicture`), and its path; "" when the book session cannot upload,
+ * the page holds no picture, the extraction fails or it takes longer than 30 s:
+ * one undecodable image costs its owner a picture, never the import. `field`
+ * names the art instruction read, `art` or the family's `plate`; a file is
+ * reused by its id, so a second picture of one entry is stored under a `file` of
+ * its own. A read that failed for want of the PDF (`isPixelMiss`) is counted
+ * against `bookId` as owed; any other failure is a fault.
  */
-async function uploadEntryArt(bindDoc, id, entry, node, what, bookId, field = "art") {
-  if (!ctx.uploadPageArt) return "";
+async function familyPicture(id, entry, node, bookId, { field = "art", file = id } = {}) {
   const artInstr = entry.fields?.[field] ?? {};
-  const up = await Promise.race([
-    ctx
-      .uploadPageArt(bindDoc, {
-        id,
-        page: artInstr.page ?? entry.pages[0],
-        name: artInstr.name ?? node.fields[field]?.name ?? null,
-        box: artInstr.box ?? null,
-      })
-      .catch((err) => {
-        if (isPixelMiss(err)) owePictures(bookId);
-        return null;
-      }),
-    new Promise((r) => setTimeout(() => r(null), 30000)),
+  const timedOut = Symbol("timeout");
+  let timer;
+  const pic = await Promise.race([
+    pressEntryPicture(id, {
+      field,
+      file,
+      page: artInstr.page ?? entry.pages[0],
+      name: artInstr.name ?? node.fields[field]?.name ?? null,
+      box: artInstr.box ?? null,
+    }).catch((err) => {
+      if (isPixelMiss(err)) owePictures(bookId);
+      else notifyFault("warn", `${MODULE_ID} | ${entry.name}: the ${field} picture failed — ${err?.message ?? err}`);
+      return null;
+    }),
+    new Promise((resolve) => {
+      timer = setTimeout(() => resolve(timedOut), 30000);
+    }),
   ]);
-  if (!up) console.warn(`${MODULE_ID} | ${entry.name}: ${what} art skipped (timeout or extraction failure).`);
-  return up?.path ?? "";
+  clearTimeout(timer);
+  if (pic === timedOut) {
+    notifyFault("warn", `${MODULE_ID} | ${entry.name}: the ${field} picture took longer than 30 seconds — skipped.`);
+    return "";
+  }
+  if (!pic) console.debug(`${MODULE_ID} | ${entry.name}: no ${field} picture on its page.`);
+  return pic?.value ?? "";
 }
 
 /**
@@ -785,14 +797,16 @@ function heldOptionArt(held, axisKey, option) {
  * options are the family's member creatures, each a complete preset: the same
  * `bindMonster` output a direct import produces (system, weapons, abilities,
  * extras, token size, per-variant art), packed as engine-ready patches. A
- * member can still be imported directly from the dialog. Families with
- * description-variant prose get one-off role axes (`FAMILY_ONE_OFFS`).
+ * member can still be imported directly from the dialog. Each member's records
+ * come through the press and the monster transform (`pressedNode`), its pictures
+ * through `familyPicture`. A member that throws costs its variant and is a fault,
+ * never the family.
  */
 export async function importFamily(bookId, famId, folderId) {
+  if (!listed(MONSTER_SPEC, famId)) return null;
   const found = cookbookEntry(famId);
   const fam = found?.entry?.family;
   if (!fam) return null;
-  const session = ctx.sessionDocs.get(bookId);
   const cb = found.cb;
 
   const options = [];
@@ -809,6 +823,9 @@ export async function importFamily(bookId, famId, folderId) {
   const unpictured = new Set();
   // The plate the organisation chart draws, read by the overview as well; "" when none arrived.
   let familyPlate = "";
+  // Whether a member was owed for want of the PDF, and whether one failed otherwise.
+  let owed = false;
+  let faulted = false;
   for (const member of fam.members) {
     try {
     let entry = cb.entries[member.id];
@@ -817,45 +834,43 @@ export async function importFamily(bookId, famId, folderId) {
     // description, not a variant: its prose becomes the template's own.
     if (overviewIsLore(member, fam.members, fam.name, (id) => cb.entries[id])) {
       loreIds.add(member.id);
-      const node = await executeEntry(session.doc, cb, data.registers, member.id);
-      if (node.ok) {
+      const { node, reason } = await pressedNode(member.id, MONSTER_SPEC);
+      if (node) {
         lore = entryText(node, member.id, entry.cite);
         if (node.fields.art && !familyImg) {
-          familyImg = await uploadEntryArt(session.doc, member.id, entry, node, "family", bookId);
+          familyImg = await familyPicture(member.id, entry, node, bookId);
           pictureUnread = !familyImg;
         }
         // The family's plate, an assist on this row: its own file beside the
         // strip's, and no read leaves the flag out so a held plate stays.
         if (node.fields.plate && !familyPlate) {
-          familyPlate = await uploadEntryArt(session.doc, `${member.id}.plate`, entry, node, "family plate", bookId, "plate");
+          familyPlate = await familyPicture(member.id, entry, node, bookId, { field: "plate", file: `${member.id}.plate` });
         }
       } else {
         if (entry.fields?.art) pictureUnread = true;
-        if (node.reason === "needs-pdf") oweEntry(bookId);
+        if (reason === "needs-pdf") {
+          owed = true;
+          oweEntry(bookId);
+        }
       }
       continue;
     }
     // A member reprinted in another open book binds the newer printing (the
     // per-entry defer rule): the option keeps this family's variant label but
     // takes its stats, text and cookbook id from the revising book.
-    let bindId = member.id;
-    let bindCb = cb;
-    let bindDoc = session.doc;
     const rev = deferTarget(member.id);
-    if (rev) {
-      const revFound = cookbookEntry(rev);
-      const revDoc = ctx.sessionDocs.get(rev.split(".")[0])?.doc;
-      if (revFound && revDoc) {
-        bindId = rev;
-        entry = revFound.entry;
-        bindCb = revFound.cb;
-        bindDoc = revDoc;
+    const bindId = rev ?? member.id;
+    if (rev) entry = cookbookEntry(rev).entry;
+    const bindBook = rev ? bookOf(cookbookEntry(rev)) : bookId;
+    const { node, reason } = await pressedNode(bindId, MONSTER_SPEC);
+    if (!node) {
+      if (reason === "needs-pdf") {
+        owed = true;
+        oweEntry(bindBook);
+      } else {
+        faulted = true;
+        notifyFault("warn", `${MODULE_ID} | ${entry.name}: page did not match the cookbook — variant skipped.`);
       }
-    }
-    const node = await executeEntry(bindDoc, bindCb, data.registers, bindId);
-    if (!node.ok) {
-      if (node.reason === "needs-pdf") oweEntry(bindId === member.id ? bookId : bindId.split(".")[0]);
-      else ui.notifications.warn(`${MODULE_ID} | ${entry.name}: page did not match the cookbook — variant skipped.`);
       continue;
     }
     // Per-member kind dispatch: stat-block monsters bind rich; legacy blocks bind
@@ -864,7 +879,7 @@ export async function importFamily(bookId, famId, folderId) {
     await warmCasterReads();
     const { system, items, flags, prototypeToken } = legacy ? bindLegacyMonster(node) : bindMonster(node);
     memberText.set(slugLabel(member.variant), (node.fields.description ?? []).map((p) => p.text).join(" "));
-    if (!legacy) memberXp.set(slugLabel(member.variant), await wholeXpCell(bindDoc, bindCb, bindId, entry));
+    if (!legacy) memberXp.set(slugLabel(member.variant), await wholeXpCell(bindId, entry));
     let extras;
     let recipe;
     if (legacy) {
@@ -877,19 +892,22 @@ export async function importFamily(bookId, famId, folderId) {
       system.details = { ...(system.details ?? {}), biography: channels.biography };
     }
 
-    const art = node.fields.art ? await uploadEntryArt(bindDoc, bindId, entry, node, "variant", bindId === member.id ? bookId : bindId.split(".")[0]) : "";
+    const art = node.fields.art ? await familyPicture(bindId, entry, node, bindBook) : "";
     if (node.fields.art && !art) unpictured.add(slugLabel(member.variant));
 
     options.push(
       creatureOption({ key: slugLabel(member.variant), label: member.variant, name: entry.name, art, system, items, flags, extras, recipe, prototypeToken, id: bindId, cite: entry.cite }),
     );
     } catch (err) {
-      // One unreadable member costs one variant, never the family.
-      console.warn(`${MODULE_ID} | ${famId}: member ${member.id} failed — variant skipped.`, err);
+      // One unreadable member costs one variant, never the family; a throw is a fault, its stack kept on the console.
+      faulted = true;
+      notifyFault("warn", `${MODULE_ID} | ${famId}: member ${member.id} failed — variant skipped: ${err?.message ?? err}`);
+      console.error(`${MODULE_ID} | ${famId}: member ${member.id} failed`, err);
     }
   }
   if (!options.length) {
-    ui.notifications.warn(`${MODULE_ID} | ${fam.name}: no family member could be read — skipped.`);
+    // A family whose every member was owed for want of the PDF is the book's gap, already owed, and not a fault.
+    if (faulted || !owed) notifyFault("warn", `${MODULE_ID} | ${fam.name}: no family member could be read — skipped.`);
     return null;
   }
 
@@ -908,21 +926,18 @@ export async function importFamily(bookId, famId, folderId) {
       ladder: ladder.rows, ladderCite: ladder.cite,
     });
   } catch (err) {
-    console.warn(`${MODULE_ID} | ${famId}: prose-role pass failed — importing without roles.`, err);
+    notifyFault("warn", `${MODULE_ID} | ${famId}: prose-role pass failed — importing without roles: ${err?.message ?? err}`);
+    console.error(`${MODULE_ID} | ${famId}: prose-role pass failed`, err);
   }
   // Kits run after the roles so a leader's kit cells know which ranks the variant has.
   try {
     await mintKitBundles(kitPresets({ options, axes, cells, kits: importedKits(), scope: famId, replacedBy: deferTarget }), { rewrite: isRewriting(famId) });
   } catch (err) {
-    console.warn(`${MODULE_ID} | ${famId}: kit pass failed — importing without kits.`, err);
+    notifyFault("warn", `${MODULE_ID} | ${famId}: kit pass failed — importing without kits: ${err?.message ?? err}`);
+    console.error(`${MODULE_ID} | ${famId}: kit pass failed`, err);
   }
   // The organisation axes follow the kit: the troop is chosen before it and the trait and gear after.
   mintOrganisation({ options, axes, cells, out });
-  try {
-    FAMILY_ONE_OFFS[famId]?.({ fam, options, memberText, axes, cells, out });
-  } catch (err) {
-    console.warn(`${MODULE_ID} | ${famId}: one-off enrichment failed — importing without its extras.`, err);
-  }
 
   // Cross-book merge: a family already imported gains this book's new variants
   // instead of a twin, matched by a shared member id or a shared family suffix.
@@ -1023,7 +1038,7 @@ export async function importFamily(bookId, famId, folderId) {
     flags: { [MODULE_ID]: { cookbook: { id: famId, cite: fam.cite }, ...(familyPlate ? { plate: familyPlate } : {}) } },
   });
   if (!actor) {
-    ui.notifications.warn(`${MODULE_ID} | ${fam.name}: the system rejected the family template — skipped (see console).`);
+    notifyFault("warn", `${MODULE_ID} | ${fam.name}: the system rejected the family template — skipped (see console).`);
     return null;
   }
   // A repair in place keeps a held picture, so the template's is written here:
@@ -1115,7 +1130,7 @@ export async function importTemplate(bookId, id, folderId) {
       for (const m of restByKey) Object.assign(cells, m.get(row.key) ?? {});
       return templateOption(ax, row, cells, { id, cite, sectionText, spellSource, ladder });
     });
-    if (!options.length) console.warn(`${MODULE_ID} | ${id}: axis "${ax.key}" materialized no options.`);
+    if (!options.length) console.debug(`${MODULE_ID} | ${id}: axis "${ax.key}" materialized no options.`);
     // Authored per-option art, associated by XObject name; uploaded once, timeout-bounded. A
     // picture that did not arrive leaves the held option's as it is under a repair in place.
     for (const [optKey, spec2] of Object.entries(ax.art ?? {})) {
@@ -1220,10 +1235,11 @@ export async function importTemplate(bookId, id, folderId) {
     const page = artInstr.page ?? found.entry.pages[0];
     try {
       const pic = await pressEntryPicture(id, { page, name: artInstr.name ?? node.fields.art.name ?? null, box: artInstr.box ?? null });
-      if (!pic) console.log(`${MODULE_ID} | ${actor.name}: no suitable illustration found on PDF p. ${page}.`);
+      if (!pic) console.debug(`${MODULE_ID} | ${actor.name}: no suitable illustration found on PDF p. ${page}.`);
       else await actor.update({ img: pic.value, "prototypeToken.texture.src": pic.value });
     } catch (err) {
-      console.warn(`${MODULE_ID} | ${actor.name}: art import failed`, err);
+      if (isPixelMiss(err)) owePictures(bookId);
+      else notifyFault("warn", `${MODULE_ID} | ${actor.name}: art import failed — ${err?.message ?? err}`);
     }
   }
   await stampPlay(actor);

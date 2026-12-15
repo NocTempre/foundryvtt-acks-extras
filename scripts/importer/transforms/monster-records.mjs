@@ -1,0 +1,47 @@
+/**
+ * Stage 2 transform: a monster entry's node, from the staging records the entry
+ * press puts for it (`entry-press.mjs` `pressEntry`). It reads records and the
+ * cookbook entry's own facts: it opens no book and matches no word. It carries
+ * the read of `importFamily` and `wholeXpCell` (`importing/monster.mjs`), which
+ * hand this module to the shared helpers (`importing/entry-import.mjs`): a family's
+ * members, stated and legacy, and the whole XP cell a leader's roles take their
+ * figures from.
+ */
+import { cookbookEntry, bookOf } from "../importing/state.mjs";
+import { effectsOriginOf } from "../effects-origin.mjs";
+import { nodeOfPress } from "./records.mjs";
+
+/**
+ * The books whose monster entries this transform stands for, by book id: the
+ * core monster book (families, members and XP cells), the adventure book whose
+ * legacy members join families, and the one creature of the catalogue whose
+ * XP cell a leader template reads.
+ */
+export const BOOKS = Object.freeze({ mm: true, ax2: true, cat: true }); // silo-ok: the transform serves these books' monsters; the book ids guard it
+
+/**
+ * One monster entry's node, as `importFamily` reads an executed one; null where
+ * the press read nothing. Beside the page's fields it carries the cookbook facts
+ * the binders read: the entry's `id` (the stat-cell read looks the entry up by it),
+ * its `kind`, `name` and `cite`, and `effectsFrom`, which of the entry's two
+ * effect readers produced `fields.effects`.
+ * @param {{records: object[], reason: string|null, misses: number}} press `pressEntry`'s result
+ * @param {string} id the entry's cookbook id
+ */
+export const nodeOf = (press, id) => {
+  const node = press && nodeOfPress(press, id);
+  if (!node) return null;
+  const entry = cookbookEntry(id)?.entry ?? {};
+  return { ...node, id, kind: entry.kind, name: entry.name, cite: entry.cite, effectsFrom: effectsOriginOf(entry) };
+};
+
+/**
+ * The whole XP cell a press of an entry's `stats.xp` read at the `raw` pattern
+ * (`wholeXpCell`), or "" where the press read nothing.
+ * @param {{records: object[], reason: string|null, misses: number}|null} press `pressEntry`'s result
+ * @param {string} id the entry's cookbook id
+ */
+export const xpCellOf = (press, id) => String((press && nodeOfPress(press, id))?.fields?.stats?.["_raw.xp"] ?? "");
+
+/** Whether the entry `id` belongs to a book listed in `BOOKS`. */
+export const serves = (id) => BOOKS[bookOf(cookbookEntry(id))] === true;
