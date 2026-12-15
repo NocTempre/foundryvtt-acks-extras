@@ -1,0 +1,1 @@
+- A weapon given to a monster, such as a sword dropped on an orc, is listed in a Weapons group on the monster sheet's Inventory tab, with its edit, delete and attack controls, as well as under Attacks. Before, it was gained but could not be reached from the inventory.
