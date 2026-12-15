@@ -34,6 +34,7 @@ import { startingLoyalty, effectiveLoyalty, clampScore, hireStart } from "../rul
 import { hiredClassName, isJudgePick, rollAttributes } from "../rules/candidates.mjs";
 import { sumEffectModifiers, hasEffectFlag, unvaluedPowers } from "../effects.mjs";
 import * as adapter from "../acks-adapter.mjs";
+import { settleHirelingWage } from "../wage-figure.mjs";
 import HenchmanRecord from "../data/henchman-record.mjs";
 import { now } from "../time.mjs";
 import { nextMonthStart } from "../../lib/world-time.mjs";
@@ -342,6 +343,7 @@ export const hireExistingActorHere = henchmenSets.pay.command(async function hir
       category,
       quantity: 1,
     });
+    if (category === "henchman") await settleHirelingWage(target);
     if (category === "henchman") await adapter.setHiredXpShare(target);
     try {
       await adapter.addHenchman(employer, target.id);
@@ -415,6 +417,7 @@ export const enrollHenchman = henchmenSets.pay.command(async function enrollHenc
   const wage = Number(actor.system?.retainer?.wage) || henchmanWage(adapter.getWageLevel(actor));
   // Core's field is emptied until the record holds the start; see `hireExistingActor`.
   await adapter.setRetainer(actor, { enabled: true, loyalty: null, wage: String(wage), managerid: employer.id, category: "henchman", quantity: 1 });
+  await settleHirelingWage(actor);
   await adapter.setHiredXpShare(actor);
   if (morale !== null && Number.isFinite(Number(morale))) await actor.update({ "system.details.morale": clampScore(Number(morale), adapter.moraleBounds(actor.type)) });
   await adapter.addHenchman(employer, actor.id);
@@ -602,6 +605,7 @@ export const hireHere = henchmenSets.recruit.command(async function hireHere(loc
   // Commit on the market first; everything after is enrichment. See
   // docs/henchmen/DECISIONS.md, "Commit the hire before enriching it".
   await updateCandidate(location, candidateId, { status: "hired" });
+  await settleHirelingWage(actor);
 
   // Grant the candidate's proficiency package (JJ 254-257) as real ability
   // items via the lib `ability-provider` contract — the items' effects then

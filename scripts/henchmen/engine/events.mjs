@@ -28,16 +28,16 @@ import {
 import { optCite, optResultText, wageFallbackInHand } from "../rules/tables.mjs";
 import { henchmenSets, refuseQuiet, refuseSay, refuseStatus } from "../rules.mjs";
 import { ensure, inHand, optOrigin } from "../../lib/tables.mjs";
-import { kindOf, serviceFigures, troopRow } from "../rules/troops.mjs";
-import { henchmanWage, mercenaryWage, levelMoraleBumps } from "../rules/wages.mjs";
-import { termsOf, keepsLoyalty } from "../rules/service.mjs";
+import { levelMoraleBumps } from "../rules/wages.mjs";
+import { settleHirelingWage, wageTermsOf } from "../wage-figure.mjs";
+import { keepsLoyalty } from "../rules/service.mjs";
 import { dismissHireling } from "./dismiss.mjs";
 import { FLAG_GROUP_PAY } from "./hire-group.mjs";
 import { billedGroups, hiredUnitsOf, rosterOf } from "./service-tree.mjs";
 import { GROUP_ACTOR_TYPE as GROUP_TYPE } from "../../lib/group-logic.mjs";
-import { troopWage } from "../../monsters/troop-wage.mjs";
-import { KIT_DOC, importedKits } from "../../monsters/kits.mjs";
-import { ORGANISATION_DOC, importedOrganisation } from "../../monsters/organisation.mjs";
+import { stackEach, unitWageTables } from "../unit-wage-figure.mjs";
+import { KIT_DOC } from "../../monsters/kits.mjs";
+import { ORGANISATION_DOC } from "../../monsters/organisation.mjs";
 import { sumEffectModifiers, hasEffectFlag } from "../effects.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import { transferCoin } from "../../lib/money.mjs";
@@ -516,11 +516,7 @@ function wagedOf(employer, reads) {
     const record = actor.getFlag(MODULE_ID, FLAG_RECORD) ?? {};
     if (record.terms?.vassalDomain) continue;
     const retainer = adapter.getRetainer(actor);
-    const { wage: each } = termsOf(record, {
-      sheetWage: retainer.wage,
-      ladder: keepsLoyalty(retainer.category) ? henchmanWage(adapter.getWageLevel(actor)) : 0,
-      category: retainer.category,
-    });
+    const { wage: each } = wageTermsOf(actor, record, retainer);
     const monthly = each * Math.max(1, Number(retainer.quantity) || 1);
     if (!(monthly > 0)) continue;
     waged.push({ actor, record, monthly });
@@ -548,41 +544,17 @@ function dueHirelings(employer, currentTime, reads) {
   return due;
 }
 
-/**
- * The monthly wage of one living body of a hired unit's `stack`, or null where
- * no figure is read, which bills nothing. The first figure read answers: the
- * mercenary grid's row of the stack's service type (`service.type`, RR 166-168),
- * the Human Troops row of that type (`troopRow`, RR 439), a generated beastman
- * stack's troop row with the elite addition for a special troop (`troopWage`,
- * RR 441, MM 55), then the grid row of the stack's label. A veteran, an elite
- * troop and an elite marine (`service.veteran`, `service.special`) are billed by
- * their own figure alone (`serviceFigures`): one not read bills nothing, never the
- * regular wage in its place. `read` hands the beastman tables, read once for the
- * whole bill.
- */
-function bodyWage(stack, read) {
-  const type = stack.service?.type;
-  if (type && kindOf(stack.service) !== "regular") return serviceFigures(stack.service)?.each ?? null;
-  const grid = (key) => (key ? mercenaryWage(key) : null);
-  const gridWage = grid(type);
-  if (gridWage != null) return gridWage;
-  const rowWage = type ? troopRow({ type })?.wage ?? null : null;
-  if (rowWage != null) return rowWage;
-  const troop = troopWage(stack, read());
-  return troop ? troop.each : grid(stack.template?.label);
+/** The monthly wage of one living body of `stack` on `group` as a hired unit's bill reads it (`stackEach`), for the row line the group sheet draws; null where no figure is read. */
+export function stackBodyWage(group, stack) {
+  return stackEach(group, stack);
 }
 
-/** The monthly wage of one living body of `stack` as a hired unit's bill reads it (`bodyWage`), for the row line the group sheet draws; null where no figure is read. */
-export function stackBodyWage(stack) {
-  return bodyWage(stack, () => ({ troops: importedKits().troops, figures: importedOrganisation().organisation.figures }));
-}
-
-/** A hired unit's monthly wage (RR 168): every living body's wage (`bodyWage`), over the unit's stacks and those of the groups it holds (`billedGroups`). A stack whose figure is not read costs nothing. The officer is a lone retainer paid through the normal hireling cycle, not counted here. */
+/** A hired unit's monthly wage (RR 168): every living body's wage (`stackEach`), over the unit's stacks and those of the groups it holds (`billedGroups`). A stack whose figure is not read costs nothing. The officer is a lone retainer paid through the normal hireling cycle, not counted here. */
 function groupMonthlyWage(group) {
   let tables = null;
-  const read = () => (tables ??= { troops: importedKits().troops, figures: importedOrganisation().organisation.figures });
+  const read = () => (tables ??= unitWageTables());
   return billedGroups(group).reduce((total, g) => {
-    return (g.system?.stacks ?? []).reduce((sum, s) => sum + (bodyWage(s, read) ?? 0) * (s.size?.current ?? 0), total);
+    return (g.system?.stacks ?? []).reduce((sum, s) => sum + (stackEach(g, s, read) ?? 0) * (s.size?.current ?? 0), total);
   }, 0);
 }
 
@@ -1082,7 +1054,10 @@ const levelBumps = henchmenSets.wages.command(async function levelBumps(known, n
   return levelMoraleBumps(known, newLevel);
 }, { refuse: refuseQuiet });
 
-/** An insisted order: the penalty the obedience page prints is applied to the loyalty, and the obedience roll opens. */
+/** A henchman whose level changed takes the wage of its new rung, unless a wage was set by hand: the `pay` set loads here. */
+const wageAtNewLevel = henchmenSets.pay.command(settleHirelingWage, { refuse: refuseQuiet });
+
+/** An insisted order:the penalty the obedience page prints is applied to the loyalty, and the obedience roll opens. */
 const insist = henchmenSets.morale.command(async function insist(actor) {
   const penalty = insistPenalty();
   if (penalty > 0) await addLoyaltyPermanent(actor, -penalty, "insistence");
@@ -1118,6 +1093,10 @@ async function onUpdateActor(actor, changes, options = {}) {
       });
     }
   }
+
+  // --- A change of level (Hit Dice for a monster) moves a henchman to the wage of its new rung ---
+  const { getProperty } = foundry.utils;
+  if (getProperty(changes, "system.details.level") !== undefined || getProperty(changes, "system.hp.hd") !== undefined) await wageAtNewLevel(actor);
 
   // --- Level gain: a permanent loyalty change per level and a loyalty roll (RR 166) ---
   const newLevel = foundry.utils.getProperty(changes, "system.details.level");

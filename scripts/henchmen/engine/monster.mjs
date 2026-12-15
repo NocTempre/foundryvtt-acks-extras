@@ -15,6 +15,7 @@ import { hiringOffer } from "../rules/hiring-offer.mjs";
 import { irrefusableStart } from "../rules/irrefusable.mjs";
 import { elanFigure, originText } from "./events.mjs";
 import * as adapter from "../acks-adapter.mjs";
+import { settleHirelingWage } from "../wage-figure.mjs";
 import { postToJudges } from "../../lib/roll-audience.mjs";
 import { openThrowDialog } from "../apps/throw-dialog.mjs";
 import { checkHenchmanLimit, limitReachedMessage } from "./hire.mjs";
@@ -148,6 +149,7 @@ export const hireMonster = henchmenSets.pay.command(async function hireMonster(m
     category: "henchman",
     quantity: 1,
   });
+  await settleHirelingWage(monster);
 
   const record = new HenchmanRecord({
     origin: "adventure",

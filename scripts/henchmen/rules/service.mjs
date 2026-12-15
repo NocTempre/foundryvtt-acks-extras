@@ -148,20 +148,21 @@ export function shareKind(fraction) {
  * the ladder's handed in as `ladder` for a henchman alone), its basis, the two
  * shares, the signing bonus, what of it is still owed (`signingOwed`) and the
  * arrears. `wageUnset` is a wage that comes to nothing, which bills nothing.
- * `wageFrom` names where the wage in force came from — `sheet`, `ladder`, or
+ * `wageFrom` names where the wage in force came from — `sheet`, `ladder` (also a
+ * sheet wage equal to the `ladderStamp`, the ladder figure last stored beside it), or
  * null for none. The treasure share is the record's own figure, else the
  * imported one handed in as `shares`, else null; the experience share is the
  * one handed in as `xpShare` (`xpShareOf`: the sheet's field or the import).
  * `shareKind` is never asked about a missing figure; `shareFrom` names which
  * answered, per share.
  * @param {object} record HenchmanRecord-shaped
- * @param {{sheetWage?: unknown, ladder?: number, category?: string, shares?: {treasure?: number|null}, xpShare?: {value: number|null, from: string|null}}} given
+ * @param {{sheetWage?: unknown, ladder?: number, ladderStamp?: number|null, category?: string, shares?: {treasure?: number|null}, xpShare?: {value: number|null, from: string|null}}} given
  */
-export function termsOf(record, { sheetWage = null, ladder = 0, category = "henchman", shares = {}, xpShare = { value: null, from: null } } = {}) {
+export function termsOf(record, { sheetWage = null, ladder = 0, ladderStamp = null, category = "henchman", shares = {}, xpShare = { value: null, from: null } } = {}) {
   const terms = record?.terms ?? {};
   const set = Number(sheetWage);
   const wage = set > 0 ? set : keepsLoyalty(category) ? num(ladder) : 0;
-  const wageFrom = set > 0 ? "sheet" : wage > 0 ? "ladder" : null;
+  const wageFrom = set > 0 ? (ladderStamp !== null && set === Number(ladderStamp) ? "ladder" : "sheet") : wage > 0 ? "ladder" : null;
   const treasure = resolveShare(terms.treasureShare, shares.treasure);
   const xp = xpShare;
   return {

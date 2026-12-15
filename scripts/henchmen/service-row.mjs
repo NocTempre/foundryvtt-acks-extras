@@ -49,7 +49,7 @@ export function serviceRowControls(group, stack) {
   if (!drawsServiceRow(group, stack)) return null;
   const service = stack.service ?? {};
   const kind = kindOf(service);
-  const each = stackBodyWage(stack);
+  const each = stackBodyWage(group, stack);
   const wage = each === null || each === undefined ? loc("row.wageBlank") : loc("row.wage", { gp: each });
   const base = kind && kind !== "regular" ? loc("row.kindLine", { kind: loc(`kind.${kind}`), wage }) : wage;
   // A stack hired on an answer of élan (RR 162) says so on its line.

@@ -7,11 +7,12 @@
  * `rules/service.mjs`; this file reads the world and puts words on them.
  */
 import { MODULE_ID, FLAG_RECORD } from "./constants.mjs";
+import { wageTermsOf } from "./wage-figure.mjs";
 import { effectiveMoraleFor, employerLoyaltyMods, employerMoraleBase, wageBill } from "./engine/events.mjs";
 import { reasonKey, blankLoyaltyCite, isTamperingEntry } from "./rules/loyalty.mjs";
-import { henchmanWage, henchmanWageCite, importedShare, importedShareCite, xpShareOf } from "./rules/wages.mjs";
+import { henchmanWageCite, importedShare, importedShareCite, xpShareOf } from "./rules/wages.mjs";
 import {
-  wageClock, loyaltyParts, moraleParts, ledgerEntries, termsOf, rolledOf, slotOf, keepsLoyalty, serviceBadge, ROLLED_SCORES, signingControls,
+  wageClock, loyaltyParts, moraleParts, ledgerEntries, rolledOf, slotOf, keepsLoyalty, serviceBadge, ROLLED_SCORES, signingControls,
   offersClassPick,
 } from "./rules/service.mjs";
 import * as adapter from "./acks-adapter.mjs";
@@ -134,14 +135,7 @@ export function eventRows(record, limit = EVENTS_SHOWN) {
 
 /** The wage in force for a hireling, as `termsOf` decides it, with the ladder read for a henchman. */
 export function termsFor(actor, record, retainer) {
-  const category = retainer.category || "henchman";
-  return termsOf(record, {
-    sheetWage: retainer.wage,
-    ladder: keepsLoyalty(category) ? henchmanWage(adapter.getWageLevel(actor)) : 0,
-    category,
-    shares: { treasure: importedShare("treasure") },
-    xpShare: xpShareOf(actor),
-  });
+  return wageTermsOf(actor, record, retainer, { shares: { treasure: importedShare("treasure") }, xpShare: xpShareOf(actor) });
 }
 
 /** The wage clock of one hireling, read at `currentTime` on the world's calendar. */

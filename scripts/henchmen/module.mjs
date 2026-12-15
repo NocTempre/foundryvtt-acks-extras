@@ -38,6 +38,7 @@ import { onTimeAdvanced, advanceDays, now } from "./time.mjs";
 import { bindCardListeners, registerCardAction } from "./chat/cards.mjs";
 
 import { registerEventEngine, installWagePayment, openLoyaltyRoll, openObedienceRoll, recordCalamity, payWagesFor, wageBill, enrollNewcomers, forgiveWageDebts, setPermanentCompensated, allEmployers, effectiveLoyaltyFor, effectiveMoraleFor } from "./engine/events.mjs";
+import { installUnitWage } from "./unit-wage-figure.mjs";
 import { openRosterApp } from "./apps/roster-app.mjs";
 import { serviceNodes } from "./engine/service-tree.mjs";
 import "./engine/unit-command.mjs";
@@ -210,6 +211,7 @@ Hooks.once("ready", () => {
   if (!assertAcksSystem("henchmen automation expects the ACKS II system.")) return;
 
   registerEventEngine();
+  installUnitWage();
   registerInfluenceIntegration();
 
   if (getSetting("autoRepairReferences")) sweepAtReady();
