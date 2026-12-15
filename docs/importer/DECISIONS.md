@@ -4679,7 +4679,7 @@ The owner, 2026-11-30, on the ratchet: "don't build/repair anything new without 
 
 **Cost.** No suite exercises the picture save (`ParsedBooks#savePictures`); a live connect and Read again on a book with `ocr` instructions shows it.
 
-## 2026-12-10 — The equipment grids are found by their structure, through a source adapter (T-1139 HT-9) — SUPERSEDED IN PART 2026-12-10
+## 2026-12-10 — The equipment grids are found by their structure, through a source adapter (T-1139 HT-9) — SUPERSEDED IN PART 2026-12-10; 2026-12-15 (ruling D, armour)
 
 The owner, on these grids: "Should be blind read, not fingerprint". Example: `importWeapons` presses the weapons grid through `grid-press.mjs` and folds the records through `transforms/weapon-grid-records.mjs`; the recipe's page 128 is a citation and the centre of the search, and a printing whose grid sits ten pages later is found there (138) and gives the same 38 rows. The adapter's place in `ADAPTERS` (A), `tidyRowName` staying a counted read inside it (C) and the cites keeping the recipe's page (D) are the orchestrator's rulings under that ruling, the rest this slice's; the owner's 2026-11-30 and 2026-12-10 words on the ratchet (above) govern the move. This is the first of three slices: the armour and price grids follow on the same adapter.
 
@@ -4694,7 +4694,7 @@ The owner, on these grids: "Should be blind read, not fingerprint". Example: `im
 
 **Cost.** A printing whose columns moved comes back `not-found`, never a wrong page. The price grids have no name list, so the fit alone guards them. A second outward search stays beside `tables-binding.mjs` `locatePageNumber`'s, until the two merge. A look-alike table in another book scored at most 4 fitting rows in the census, 2 under the floor.
 
-## 2026-12-10 — A grid split across two pages is read whole, and the armour grid moves onto the press (T-1139 HT-9) — SUPERSEDED IN PART 2026-12-11
+## 2026-12-10 — A grid split across two pages is read whole, and the armour grid moves onto the press (T-1139 HT-9) — SUPERSEDED IN PART 2026-12-11; 2026-12-15 (its cites, armour)
 
 The new evidence, which the entry above did not have: the orchestrator's check that a printing splitting a grid across two pages must not lose its tail. Cut at row 34 of 38, the weapons grid's last four rows fit under the floor of 6, and the press read one page and dropped them. The orchestrator ruled that the press follows the grid onto that page. It also ruled that the fit floor (6, and the weapons fit's enc column) stands as the slice's own choice. Example: with the reference weapons grid cut at row 34, the press reads 34 rows from the best page and 4 from the page after it, and gives the 38 rows the uncut page gives. This entry supersedes in part the entry above: its "the one page of the whole book" and "the found page in `in`".
 
@@ -5259,3 +5259,15 @@ The owner, after a proposal to ship copies of open art with a licence file: "I a
 **Cost.** A world with no network, or an account that may not upload files, gets no pictures. Creatures imported before keep their icons or the default picture; one deleted and imported again is pictured. The credit is written at creation, so a creature whose picture never arrives still credits it.
 
 **Supersedes in part.** 2026-12-11, "A community post's creatures are read by span…", its Art bullet. New evidence: the owner's words above, given 2026-12-12 and 2026-12-15, and that Commons answers a browser's cross-site request, which made retrieval possible where the blog's posts need a paste.
+
+## 2026-12-15 — The armour grid names its rows by the page's words, and each row cites the page it was read from (T-1296, M201)
+
+The owner, on the grids: "Should be blind read, not fingerprint", and on how a row is told: "Read from the page (b) (Recommended)". Example: `armorRows` reads a label's words by the `printKey` of the letters the page prints and looks the sequence up in `ROWS`, so a label the text layer welds into one run splits into the same words. The orchestrator ruled that a row cites the page it was read from (`in.page`), one rule for the three grids. The owner, on the ratchet: "I said the ratchet is to do 'just-in-time' migration and to stop trying to work around it": the cite reaches `bindArmorRow`, so all of M201 migrates with it.
+
+New evidence the two 2026-12-10 grid entries did not have: the rulings above, which T-1296 waited on; a census of the reference, where the 22 armour documents read through the page's words equal today's field for field, and a printing read ten pages later or cut across two pages changes only each document's cite and link, both naming the row's page; and none of the 22 labels drops a letter (a small capital extracts lower-case), so the name list read nothing the words do not.
+
+**Ruled.** A row is its label's words in order (`keyedWords`, `printed-name.mjs`); `ROWS` holds each row's key sequence and what the piece is, as hashes of the words the armour binder decided on in the reference, and no word is written. The name is the page's (`printedRowName`) and the id stays `armorId(row.name)`. A row whose AC cell holds one figure or a dash and that names no row is left out and noted (`noteBlank`). An armour row cites, and links to, the page it was read from; the recipe's page is where the search centres. M201 leaves. Ruling C of the first entry stands.
+
+**Rejected.** A key per whole label (a weld or bleed blanks the row); the module's own name words (option (c), not taken); ids written in `ROWS` (fourteen ids would be spelled in source for the first time, and the table would read as the name list (c) was refused for); admitting by the AC cell (a priced row with a blank AC would drop silently).
+
+**Cost.** A label spelled otherwise than the reference reads blank, with the notice, where today's patterns read some: a scratch perturbation kept 0 of 22 under a dropped first letter or an added word, and gave no row a wrong id. Until the weapons grid follows, weapons cite the recipe's page.

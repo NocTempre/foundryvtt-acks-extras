@@ -228,3 +228,61 @@ export function printedNameOf(node, fallback = "") {
   // break's, so the slash is given its other one. "A/B" is left as printed.
   return named.replace(/(\S)\/ (?=\S)/gu, "$1 / ").replace(/(\S) \/(?=\S)/gu, "$1 / ");
 }
+
+/** The fewest letters a keyed word holds: a shorter piece could split a weld at a false edge. */
+const KEYED_WORD_MIN = 3;
+
+/**
+ * A text's words and figures, by key. Each run of letters is split whole, by
+ * position and in order, into words of at least three letters whose `printKey`
+ * is in `vocab`; each run of digits is a figure. A run the vocabulary does not
+ * split whole, or splits more than one way, is one word with no key. So a word
+ * the text layer welded to the next one still reads, and a word the vocabulary
+ * does not hold reads as unknown, never as a near one. Positions are into the
+ * text as given. The words are found without being written: `vocab` holds keys.
+ * @param {string} text
+ * @param {{has: (key: string) => boolean}} vocab `printKey`s
+ * @returns {({key: string|null, from: number, to: number}|{figure: number, from: number, to: number})[]}
+ */
+export function keyedWords(text, vocab) {
+  const out = [];
+  for (const m of String(text ?? "").matchAll(/\p{L}+|\p{N}+/gu)) {
+    const run = m[0];
+    const at = (from, to) => ({ from: m.index + from, to: m.index + to });
+    if (/^\p{N}/u.test(run)) {
+      out.push({ figure: Number(run), ...at(0, run.length) });
+      continue;
+    }
+    // ways[i]: how run[0, i) splits — undefined none, a list of pieces one way, null more than one.
+    const ways = new Array(run.length + 1).fill(undefined);
+    ways[0] = [];
+    for (let i = 0; i < run.length; i++) {
+      if (ways[i] === undefined) continue;
+      for (let j = i + KEYED_WORD_MIN; j <= run.length; j++) {
+        if (!vocab.has(printKey(run.slice(i, j)))) continue;
+        ways[j] = ways[j] === undefined && ways[i] !== null ? [...ways[i], [i, j]] : null;
+      }
+    }
+    const split = ways[run.length];
+    if (!split) out.push({ key: null, ...at(0, run.length) });
+    else for (const [i, j] of split) out.push({ key: printKey(run.slice(i, j)), ...at(i, j) });
+  }
+  return out;
+}
+
+/**
+ * The name a grid row's words print: its tidied label (the press's `tidy`)
+ * from the first of `read` to the last, `read` being `keyedWords` over it. A
+ * word the text layer welded to the one before it is set apart by a space, and
+ * it and the name's first word open with a capital, since a small capital
+ * extracts lower-case and the tidy restores only the opening of a comma part.
+ */
+export function printedRowName(tidy, read) {
+  let name = "";
+  for (const [i, w] of read.entries()) {
+    const word = tidy.slice(w.from, w.to);
+    const gap = i ? tidy.slice(read[i - 1].to, w.from) : "";
+    name += i && gap ? gap + word : `${i ? " " : ""}${word[0].toUpperCase()}${word.slice(1)}`;
+  }
+  return name;
+}

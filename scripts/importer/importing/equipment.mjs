@@ -9,7 +9,7 @@ import { BOOKS, citeFor, keptBook } from "../books.mjs";
 import { slugLabel } from "../table-extract.mjs";
 import { WEAPON_TABLE, weaponRowsOf, bindWeaponRow, bindAmmoRow, unitCost, unitWeight6 } from "../weapon-tables.mjs";
 import { pressGrid } from "../grid-press.mjs";
-import { ARMOR_TABLE, armorRowsOf, bindArmorRow } from "../armor-tables.mjs";
+import { ARMOR_TABLE, bindArmorRow } from "../armor-tables.mjs";
 import { priceRowsOf, priceMapOf, priceFor, priceKey, fullKey, rowExtends, capacityFor, daysFor, labelDays, PRICE_TABLES } from "../gear-prices.mjs";
 import { progressBar } from "../progress.mjs";
 import { nameKeys, slug, ITEM_TYPE } from "../../lib/vocab.mjs";
@@ -1138,7 +1138,7 @@ export async function importArmor(folderId, { repair = null } = {}) {
   try {
     const press = await pressGrid(ARMOR_TABLE);
     if (press.reason === "book-closed") return { table: 0, created: 0, reason: "book not connected" };
-    rows = armorRowsOf(armorRecords.rowsOf(press));
+    rows = armorRecords.armorRows(armorRecords.rowsOf(press));
   } catch (err) {
     console.error(`${MODULE_ID} | armour-table extraction failed`, err);
     return { table: 0, created: 0, reason: "extraction error" };
@@ -1148,7 +1148,8 @@ export async function importArmor(folderId, { repair = null } = {}) {
   let created = 0;
   for (const row of rows) {
     const id = armorId(row.name);
-    const cite = citeFor(ARMOR_TABLE.book, ARMOR_TABLE.page);
+    // Each row cites the page it was read from.
+    const cite = citeFor(ARMOR_TABLE.book, row.page);
     const held = await importedItem(id);
     if (held) {
       await rewriteRow(held, () => bindArmorRow(row, id, cite), REPAIR.armor, repair);

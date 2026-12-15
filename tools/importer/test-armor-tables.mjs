@@ -4,7 +4,8 @@ import fs from "node:fs";
 import { openBook } from "../../scripts/importer/extract.mjs";
 import { readGrid } from "../../scripts/importer/grid-press.mjs";
 import { FILES, referenceComplete } from "./reference-lib.mjs";
-import { ARMOR_TABLE, ARMOR_NAMES, armorRowsOf, bindArmorRow } from "../../scripts/importer/armor-tables.mjs";
+import { ARMOR_TABLE, bindArmorRow } from "../../scripts/importer/armor-tables.mjs";
+import { ROWS, armorRows } from "../../scripts/importer/transforms/armor-grid-records.mjs";
 
 if (!referenceComplete()) {
   console.log("test-armor-tables: reference PDFs absent — skipped.");
@@ -12,14 +13,13 @@ if (!referenceComplete()) {
 }
 
 const { doc } = await openBook(fs.readFileSync(FILES.rr));
-const found = await readGrid(doc, ARMOR_TABLE);
-const rows = armorRowsOf(found.rows);
+const rows = armorRows((await readGrid(doc, ARMOR_TABLE)).rows);
 const byName = Object.fromEntries(rows.map((r) => [r.name.toLowerCase(), r]));
 
 let pass = 0;
 const check = (label, cond) => { assert.ok(cond, label); pass++; };
 
-check(`matched every canonical armour row (${rows.length}/${ARMOR_NAMES.length})`, rows.length === ARMOR_NAMES.length);
+check(`named every row of the table (${rows.length}/${Object.keys(ROWS).length})`, rows.length === Object.keys(ROWS).length);
 
 const plate = byName["plate armor"] && bindArmorRow(byName["plate armor"], "def.armor.plateArmor", "RR p. 130");
 check("Plate Armor is heavy", plate?.system.type === "heavy");

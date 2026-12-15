@@ -4,8 +4,8 @@
  * `{source, entry, field, value, in}`, one set for each label-band row of the
  * page it found (and of the pages it goes on across, below). The transforms
  * under `transforms/*-grid-records.mjs` read the records and nothing else does;
- * the record-side parsers (`weapon-tables.mjs` `weaponRowsOf`, `armor-tables.mjs`
- * `armorRowsOf`) turn the folded rows into items.
+ * `weapon-tables.mjs` `weaponRowsOf` and `transforms/armor-grid-records.mjs`
+ * `armorRows` read the folded rows, and the tables modules bind them into items.
  *
  * The page is found blind. A grid's recipe names the columns of its table and,
  * for each of the ones that identify it, a word-free predicate its cells must
@@ -14,7 +14,7 @@
  * the best fit wins, a runner-up fitting at least half as well makes the find
  * `ambiguous`, and a window with no fit falls back to the one page of the whole
  * book that fits, else `not-found`. The recipe's `page` is the shipped page
- * reference (the citation, which the cites keep) and `WINDOW` is today's search
+ * reference (where the search centres, and the citation a weapons or price row keeps) and `WINDOW` is today's search
  * reach around it, a figure of this search and no book value: neither says what
  * any cell holds, and a printing whose columns moved comes back `not-found`
  * instead of a wrong page. A row's words are matched by no one here: the label,
@@ -33,7 +33,8 @@
  * head and the foot of every page the press takes rows from, before the pages
  * are joined. A lone label at a seam that survives, a sub-header or a line that
  * does not recur, is marked `seam`. Each record's `in` names the page its row
- * was read from; the cites stay the recipe's page.
+ * was read from, which an armour row cites; a weapons or price row cites its
+ * recipe's page.
  *
  * A price grid (a recipe with `sides`) prints several sides across each line, so
  * its rows are printed lines read by `sideLines`: each named side is a cell
