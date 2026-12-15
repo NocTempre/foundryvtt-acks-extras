@@ -1342,7 +1342,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       age.group,
       vitalsFields(this.actor, seed),
     ].join("");
-    const result = await Dialog.prompt({
+    const result = await foundry.applications.api.DialogV2.prompt({
       classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
       window: { title: loc("tags.title") },
       content,
