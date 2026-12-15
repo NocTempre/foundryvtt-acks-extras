@@ -16,4 +16,6 @@ export default [
   "wages", "availability", "settlement", "morale",
   // The wounds document: the eleven wound tables and the scarring row.
   "wounds",
+  // The conditions' modifier rows (the blinded share, the web's penalty) and the escape figures.
+  "conditions",
 ];

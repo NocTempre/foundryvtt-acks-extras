@@ -29,14 +29,15 @@
  * stored by block: `free` (the proficiency bonus) and `web`. The web's attack
  * penalty per extra cause is the assembled condition row's `perCause`, read
  * from there and not twice. Both are tables of the rules compendium, read
- * through `optTable`: a seat that has not loaded them reads them blank, so a
- * press, a relay, a settle or a draw (a sheet, a menu, a chip) awaits
- * `ensureEscapeTables` before it reads.
+ * through `optTable`, which refuses a read no entry loaded: a press, a menu and
+ * a relay read them inside the equipment's `escape` set and the webs' count
+ * inside its `webs` set (`equipment/rule-sets.mjs`), and a draw reads no
+ * figure.
  */
-import { citeOf, ensure, expectTables, optTable, state } from "./tables.mjs";
-import { CONDITIONS_DOC, CONDITIONS_TABLE, conditionValues } from "./conditions.mjs";
+import { citeOf, expectTables, optTable } from "./tables.mjs";
+import { CONDITIONS_DOC, conditionValues } from "./conditions.mjs";
 import { MODULE_ID } from "./constants.mjs";
-import { SIZE_STEP_TABLE, THROWS_DOC, sizeStep } from "./throws.mjs";
+import { sizeStep } from "./throws.mjs";
 import { numOrNull } from "./util.mjs";
 
 /** The document the escape figures arrive in: the conditions document. */
@@ -77,25 +78,6 @@ const OFFERS = Object.freeze({
   restrained: Object.freeze(["slip", "break", "cut"]),
   webbed: Object.freeze(["slip", "break", "cut", "burn"]),
 });
-
-/**
- * Load the tables an escape reads: the escape table, the conditions table that
- * holds the web's per-cause penalty, and the throws document's size step the
- * slip save's size shift reads (`sizeStep`). Resolves once all have loaded or
- * failed. Never rejects.
- * @returns {Promise<void>}
- */
-export const ensureEscapeTables = () =>
-  Promise.all([ensure(CONDITIONS_DOC, [ESCAPE_TABLE, CONDITIONS_TABLE]), ensure(THROWS_DOC, [SIZE_STEP_TABLE])]).then(() => undefined);
-
-/**
- * Whether `ensureEscapeTables` has nothing to wait for: neither table is
- * pending (each is held, or nothing can supply it). A menu action that a
- * render runs again to keep a menu open checks this first, so it opens in the
- * same turn when the tables are in hand and awaits only when they are not.
- */
-export const escapeTablesReady = () =>
-  [ESCAPE_TABLE, CONDITIONS_TABLE].every((id) => state(CONDITIONS_DOC, id) !== "pending") && state(THROWS_DOC, SIZE_STEP_TABLE) !== "pending";
 
 /** Declare the escape table, so an import names it as missing until it lands. */
 export function declareEscapeTables() {

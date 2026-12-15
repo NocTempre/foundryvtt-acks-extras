@@ -49,7 +49,7 @@ import { holdOnce } from "../lib/hold-once.mjs";
 import { FRAME_CLASS } from "../lib/frame.mjs";
 import { MODULE_ID } from "../lib/constants.mjs";
 import { fightOf, sizeKeyOf, sizeRank } from "../lib/actor-read.mjs";
-import { ESCAPE_CONDITIONS, ESCAPE_FLAG, breakParts, causesOf, cutFreeStep, cutsWeb, ensureEscapeTables, escapeFigures, escapeTablesReady, escapeOptions, escapeOutcome, fireSchedule, holderOf, sizeShift, slipParts, websForGrabbed, websMove } from "../lib/escape.mjs";
+import { ESCAPE_CONDITIONS, ESCAPE_FLAG, breakParts, causesOf, cutFreeStep, cutsWeb, escapeFigures, escapeOptions, escapeOutcome, fireSchedule, holderOf, sizeShift, slipParts, websForGrabbed, websMove } from "../lib/escape.mjs";
 import { sizeStep, attackDie, attackHits, autoVerdict, explodesTwenties, naturalDecidedLine, naturalOf, rollThrow } from "../lib/throws.mjs";
 import { attackThrowRowsOf, attackTypeOfRow, modifiedFormula, weaponThrowRowsOf } from "../lib/patches/attack-throw.mjs";
 import { rollDetailsDialog, situationalLabel, skipDialogFor } from "../lib/roll-dialog.mjs";
@@ -69,6 +69,8 @@ import { FOLLOWER_CARD_HOOK } from "../lib/follower-card.mjs";
 import { PARTY_CHECKS, citedSource, conditionBonus, resolveCheck } from "../formation/party-rolls.mjs";
 import { holdsContortionism } from "../formation/squeezing.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+import { equipmentSets, refuseItems, refuseQuiet, refuseRelay } from "./rules.mjs";
+
 /** The lang keys of the escape presses and their card. */
 const ESCAPE_PREFIX = "ACKS-EQUIPMENT.escape";
 
@@ -162,19 +164,6 @@ export function escapeEntries(actor) {
     });
   }
   return entries;
-}
-
-/**
- * Load the escape tables where a draw of this creature reads their figures: it
- * holds an escape condition, or its owner targets a token holding a web it
- * could free (`freeTargets`). Resolves at once for a creature with neither, so
- * its sheet starts no load. Never rejects.
- * @param {Actor} actor
- * @returns {Promise<void>}
- */
-export function ensureEscapeFor(actor) {
-  const reads = escapeEntries(actor).length > 0 || (!!actor?.isOwner && freeTargets(actor).length > 0);
-  return reads ? ensureEscapeTables() : Promise.resolve();
 }
 
 /** The roll id of one press. */
@@ -310,15 +299,27 @@ function pressLabel(entry, plan) {
 /**
  * The presses of one cause, for a control to draw: one per way out, each with
  * its roll id, word, figure and tooltip. None for a creature the user does not
- * own.
+ * own. A press is drawn without its figure and tooltip, which read the escape
+ * tables, unless `figures` is set by a caller that loaded them (the menus,
+ * which are opened by the press that loads them); Cut free's running count is
+ * the cause's own and is always drawn.
  */
-export function escapePresses(actor, entry, refs = targetRefs()) {
+export function escapePresses(actor, entry, refs = targetRefs(), { figures = false } = {}) {
   if (!actor?.isOwner) return [];
   const presses = [];
   for (const option of entry.options) {
     try {
-      const plan = escapePlan(actor, entry, option, refs);
-      presses.push({ id: escapeRollId(entry, option), option, label: pressLabel(entry, plan), name: loc("row", { option: optionName(plan.kind), cause: entry.name }), figure: figureText(plan), tip: pressTip(plan), plan });
+      const kind = kindOf(entry.condition, option);
+      const plan = figures || kind === "cutFree" ? escapePlan(actor, entry, option, refs) : null;
+      presses.push({
+        id: escapeRollId(entry, option),
+        option,
+        label: plan ? pressLabel(entry, plan) : loc(`press.${kind}`),
+        name: loc("row", { option: optionName(kind), cause: entry.name }),
+        figure: plan ? figureText(plan) : "",
+        tip: plan ? pressTip(plan) : "",
+        plan,
+      });
     } catch (err) {
       console.error("acks-extras | an escape press could not be read", err);
     }
@@ -330,23 +331,27 @@ export function escapePresses(actor, entry, refs = targetRefs()) {
  * The menu items of the causes on a creature, one per way out, for the rail's
  * Paralysis cell (every cause, each named) and for a condition's own Escape
  * button on the monster sheet (`effectId` names the cause, so an item says what
- * the throw is): the roll id, the label, the figure and the tooltip.
+ * the throw is): the roll id, the label, the figure and the tooltip. The figures
+ * read the escape tables, so a menu that shows them is built by an entry of the
+ * escape set (`figures`); without it the items are listed with no figure, which
+ * is enough to say whether there are any.
  *
  * @param {Actor} actor
- * @param {{effectId?: string|null}} [o]
+ * @param {{effectId?: string|null, figures?: boolean}} [o]
  */
-export function escapeMenuItems(actor, { effectId = null } = {}) {
+export function escapeMenuItems(actor, { effectId = null, figures = false } = {}) {
   const refs = targetRefs();
   const entries = escapeEntries(actor).filter((entry) => !effectId || entry.id === effectId);
-  return entries.flatMap((entry) => escapePresses(actor, entry, refs).map((press) => {
-    const bare = press.option === "break" && press.plan.target == null && !!effectId;
+  return entries.flatMap((entry) => escapePresses(actor, entry, refs, { figures }).map((press) => {
+    const kind = press.plan?.kind ?? kindOf(entry.condition, press.option);
+    const bare = press.option === "break" && press.plan?.target == null && !!effectId;
     return {
       kind: "escape",
       id: press.id,
       icon: ESCAPE_ICON,
       label: bare
         ? loc("menu.breakNoFigure", { option: optionName("break") })
-        : loc("row", { option: optionName(press.plan.kind), cause: effectId ? loc(`menu.${press.plan.kind}`) : entry.name }),
+        : loc("row", { option: optionName(kind), cause: effectId ? loc(`menu.${kind}`) : entry.name }),
       value: bare ? null : press.figure,
       tip: press.tip,
     };
@@ -826,8 +831,16 @@ export async function pressEscape(held, { effectId, condition, option }, { event
     return false;
   }
   if (outsider && (!token || condition !== "webbed" || !FREE_OPTIONS.includes(option))) return false;
-  // The plan, the bar and the throw read the escape figures and the conditions' rows, so both tables are loaded first.
-  await ensureEscapeTables();
+  return (await throwEscape(held, { effectId, condition, option }, { event, outsider, attacker, token })) ?? false;
+}
+
+/**
+ * The rest of `pressEscape`, once the press is the user's to make: an entry of
+ * the escape set, since the plan, the bar and the throw read the escape figures,
+ * the conditions' rows, the size step and the Dungeonbashing figure. A press
+ * whose tables did not load says so once and answers nothing.
+ */
+const throwEscape = equipmentSets.escape.command(async function throwEscape(held, { effectId, condition, option }, { event, outsider, attacker, token }) {
   const heldName = token?.name ?? held?.name ?? "";
   const entry = escapeEntries(held).find((e) => e.id === effectId && e.condition === condition);
   const effect = held.effects.get(effectId);
@@ -879,7 +892,7 @@ export async function pressEscape(held, { effectId, condition, option }, { event
   if (wrote.ok && outcome.ignites && wrote.ignited === false) warn("noClock");
   await postCard(entry, plan, { ...thrown, outcome, speaker: attacker, held, heldName, outsider, unwritten: unwrittenLine(wrote) });
   return true;
-}
+});
 
 /**
  * Press the escape a roll id names (`escapeRollId`); false where it names none.
@@ -990,32 +1003,34 @@ export function freeChip(freer) {
     label: loc("free.chip"),
     title: loc("free.chipTip", { names: targets.map(({ token }) => token.name).join(", "), page: page("web") }),
     tone: "gold",
-    menu: async () => {
-      await ensureEscapeTables();
-      const items = freeMenuItems(freer);
-      if (!items.length) ui.notifications?.info(loc("free.none"));
-      return items;
-    },
+    menu: () => freeMenuOf(freer),
     onPick: (pick, event) => rollFreeId(freer, pick.id, { event }),
   };
 }
+
+/** The Free chip's menu: an entry of the escape set, since each item names the figure of its throw. */
+const freeMenuOf = equipmentSets.escape.command(async function freeMenuOf(freer) {
+  const items = freeMenuItems(freer);
+  if (!items.length) ui.notifications?.info(loc("free.none"));
+  return items;
+}, { refuse: refuseItems });
 
 /**
  * The `freeMenu` action of a frame sheet's band chip, bound with `this` as the
  * sheet. The menu is built at the click, from the targets as they stand, and
  * hangs under the chip from the window (the header clips what overflows it). A
  * render that re-runs the action to keep an open menu passes no event, and
- * says nothing when no web is left to free.
+ * says nothing when no web is left to free. An entry of the escape set, since
+ * each item names the figure of its throw.
  */
-export async function freeMenuAction(event, target) {
-  if (freeTargets(this.actor).length && !escapeTablesReady()) await ensureEscapeTables();
+export const freeMenuAction = equipmentSets.escape.command(async function freeMenuAction(event, target) {
   const items = freeMenuItems(this.actor);
   if (!items.length) {
     if (event) ui.notifications?.info(loc("free.none"));
     return;
   }
   this._frameMenu(target, items, (pick, ev) => rollFreeId(this.actor, pick.id, { event: ev ?? event }), { placement: "under", host: this.element });
-}
+});
 
 /**
  * The refusal, or the outcome to write, for a relayed free: pure, on the
@@ -1062,9 +1077,13 @@ const freeing = new Set();
  *
  * @param {object} payload `{requestUserId, tokenUuid, freerUuid, effectId, option, kind, natural, total, success, typed}`
  */
-export async function freeWebRelay(payload = {}) {
-  if (!game.user?.isGM) return { ok: false, reason: "relay" };
-  await ensureEscapeTables();
+export function freeWebRelay(payload = {}) {
+  if (!game.user?.isGM) return Promise.resolve({ ok: false, reason: "relay" });
+  return writeFreedWeb(payload);
+}
+
+/** The write of `freeWebRelay`, once the seat is a Judge's: an entry of the escape set, since the verdict reads the web's printed figures. A write whose tables did not load answers the refusal a failed relay does and changes nothing. */
+const writeFreedWeb = equipmentSets.escape.command(async function writeFreedWeb(payload) {
   const token = typeof payload.tokenUuid === "string" ? await fromUuid(payload.tokenUuid).catch(() => null) : null;
   const held = token?.documentName === "Token" ? token.actor : null;
   const web = held?.effects.get(payload.effectId);
@@ -1091,7 +1110,7 @@ export async function freeWebRelay(payload = {}) {
     if (verdict.refused) return { ok: false, reason: verdict.refused };
     return writeFresh(held, { effectId: payload.effectId, condition: "webbed", option: payload.option, outcome: verdict.outcome, thrown: { fire: verdict.fire } });
   });
-}
+}, { refuse: refuseRelay });
 
 /**
  * Redraw the band of every open window that carries the Free chip (the
@@ -1151,13 +1170,14 @@ const isWeb = (effect) => new Set(effect?.statuses ?? []).has("webbed");
  * the count to the printed one (`websForGrabbed`) and dropped when the webs fall
  * below it, and the Helpless a failed slip left goes with the last web. Written
  * by the client that changed the webs (the Judge's, for a web a freer cut), on
- * that creature only, one change at a time for each creature.
+ * that creature only, one change at a time for each creature. Everything but
+ * the Grabbed's own count is decided from the effects alone, so the tables load
+ * (`moveGrabbed`) only where a Grabbed could be added (a web gained, none made
+ * yet) or dropped (one made).
  */
 function settle(actor, { gained = false } = {}) {
   return lanes(actor.uuid, async () => {
     try {
-      // The Grabbed the webs add is decided by the printed count, which is read from the escape tables.
-      await ensureEscapeTables();
       const effects = [...actor.effects];
       const webs = new Set(causesOf(effects, "webbed").map((cause) => cause.id));
       const orphans = effects.filter((e) => {
@@ -1169,18 +1189,32 @@ function settle(actor, { gained = false } = {}) {
       const marked = fromWebs.filter((e) => new Set(e.statuses ?? []).has("grabbed"));
       const helpless = fromWebs.filter((e) => new Set(e.statuses ?? []).has("helpless"));
       if (!webs.size && helpless.length) await actor.deleteEmbeddedDocuments("ActiveEffect", helpless.map((e) => e.id));
-      const move = websMove({ webs: webs.size, threshold: websForGrabbed(), marked: marked.length, gained });
-      if (move === "add") {
-        const data = await statusEffectData("grabbed");
-        await actor.createEmbeddedDocuments("ActiveEffect", [{ ...data, flags: { ...(data.flags ?? {}), [MODULE_ID]: { ...(data.flags?.[MODULE_ID] ?? {}), [ESCAPE_FLAG]: { fromWebs: true } } } }]);
-      } else if (move === "drop") {
-        await actor.deleteEmbeddedDocuments("ActiveEffect", marked.map((e) => e.id));
-      }
+      if (marked.length || (gained && webs.size)) await moveGrabbed(actor, { webs: webs.size, marked, gained });
     } catch (err) {
       console.error(`${MODULE_ID} | the webs' Grabbed could not be kept in step on ${actor?.name}`, err);
     }
   });
 }
+
+/**
+ * Add or drop the Grabbed the webs bring, by the printed count of webs
+ * (`websForGrabbed`). An entry of the webs set; a pass whose tables did not load
+ * changes nothing and the next change of a web decides again.
+ */
+const moveGrabbed = equipmentSets.webs.command(async function moveGrabbed(actor, { webs, marked, gained }) {
+  const move = websMove({ webs, threshold: websForGrabbed(), marked: marked.length, gained });
+  if (move === "add") {
+    const data = await statusEffectData("grabbed");
+    await actor.createEmbeddedDocuments("ActiveEffect", [{ ...data, flags: { ...(data.flags ?? {}), [MODULE_ID]: { ...(data.flags?.[MODULE_ID] ?? {}), [ESCAPE_FLAG]: { fromWebs: true } } } }]);
+  } else if (move === "drop") {
+    await actor.deleteEmbeddedDocuments("ActiveEffect", marked.map((e) => e.id));
+  }
+}, { refuse: refuseQuiet });
+
+/** The Follower Card's Escape chip's menu, with each throw's figure: an entry of the escape set. */
+export const escapeMenuOf = equipmentSets.escape.command(async function escapeMenuOf(actor, o = {}) {
+  return escapeMenuItems(actor, { ...o, figures: true });
+}, { refuse: refuseItems });
 
 let installed = false;
 
@@ -1238,10 +1272,7 @@ export function installEscape() {
       label: loc("button"),
       title: loc("buttonTip", { condition: held }),
       tone: "gold",
-      menu: async () => {
-        await ensureEscapeTables();
-        return escapeMenuItems(actor);
-      },
+      menu: () => escapeMenuOf(actor),
       onPick: (pick, event) => rollEscapeId(actor, pick.id, { event }),
     });
   });

@@ -531,11 +531,13 @@ export function attributableStatuses(statuses) {
 
 /**
  * The registered modifier rows as the registry holds them now, or an empty
- * object while the table is not loaded or not imported. A cold table answers
- * empty at once and starts its load (`optTable`); an action or a render that
- * must not see it empty awaits `ensureConditionTables` first. No roll's math
- * reads it: a condition's figures ride on its effect (`condition-figures.mjs`),
- * and what still reads the table is the blinded share and the escape figures.
+ * object where the table failed to load or is not imported. The document
+ * refuses a read no entry loaded (`optTable` throws `TableNotInHand`), so a
+ * caller reads it inside an entry of a set that names `conditions`: the party's
+ * (the blinded share), the equipment's escape and webs sets (the web's per-cause
+ * penalty), or the figure keeper's pass and the figure writers behind their
+ * `held` test. No roll's math reads it: a condition's figures ride on its effect
+ * (`condition-figures.mjs`).
  */
 export function conditionValues() {
   const table = optTable(CONDITIONS_DOC, CONDITIONS_TABLE);
@@ -543,8 +545,10 @@ export function conditionValues() {
 }
 
 /**
- * Load the conditions table before an action or a render that reads it, and
- * resolve once it has loaded or failed. Never rejects.
+ * Load the modifier rows before a figure writer stores from them (the toggle's,
+ * and the effect and actor hooks': `condition-figure-effects.mjs`, which never
+ * refuses a toggle for a table that did not load), and resolve once they have
+ * loaded or failed. Never rejects.
  * @returns {Promise<void>}
  */
 export const ensureConditionTables = () => ensure(CONDITIONS_DOC, [CONDITIONS_TABLE]);

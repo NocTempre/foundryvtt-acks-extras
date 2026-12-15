@@ -51,8 +51,7 @@ import { getManager } from "../henchmen/acks-adapter.mjs";
 import { blankedFigures, blankUnreadRows } from "./unread-figures.mjs";
 import { monsterSaveCite, monsterSaveRow, saveTargetView, saveTargetWrites } from "./save-progressions.mjs";
 import { reachStripFor, pressStripSave } from "../lib/item-run-strip.mjs";
-import { ensureEscapeFor, escapeEntries, escapeMenuItems, freeChip, freeMenuAction, holderLine, rollEscapeId } from "../equipment/escape.mjs";
-import { ensureEscapeTables, escapeTablesReady } from "../lib/escape.mjs";
+import { escapeEntries, escapeMenuOf, freeChip, freeMenuAction, holderLine, rollEscapeId } from "../equipment/escape.mjs";
 import { bindItemRunRows, itemRunRowFor, openItemRunCard, pressItemRun } from "../lib/item-run-row-view.mjs";
 import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 
@@ -338,8 +337,6 @@ export function createFullMonsterSheet(Base) {
 
     /** @override */
     async _prepareContext(options) {
-      // The escape figures are read only where the creature holds an escape condition or targets a web.
-      await ensureEscapeFor(this.actor);
       let context = await super._prepareContext(options);
       const actor = this.actor;
       const editable = this.isEditable;
@@ -887,10 +884,9 @@ export function createFullMonsterSheet(Base) {
       });
     }
 
-    /** The ways out of one held condition (`escapeMenuItems`), each pressed for this creature. */
+    /** The ways out of one held condition with their figures (`escapeMenuOf`, whose entry loads the escape tables), each pressed for this creature. */
     static async #onEscapeMenu(event, target) {
-      if (!escapeTablesReady()) await ensureEscapeTables();
-      const items = escapeMenuItems(this.actor, { effectId: target.dataset.effectId });
+      const items = await escapeMenuOf(this.actor, { effectId: target.dataset.effectId });
       if (!items.length) return;
       this._frameMenu(target, items, (pick) => rollEscapeId(this.actor, pick.id, { event }));
     }

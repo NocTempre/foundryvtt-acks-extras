@@ -34,8 +34,7 @@ import { snapshotFrame, sheetFlag, saveLabel, saveSystemKey, partyOf, currentSce
 import { buildFrameModel, signed, nextAcMode, partyMenuModel, castMenuModel, castTrackerKey, castTrackers, castTrackerShape, standingBySpell } from "./view-model.mjs";
 import { rollInventory, rollById } from "./rolls.mjs";
 import { characterSheetSets } from "./rules.mjs";
-import { ensureEscapeFor, escapeEntries, escapeMenuItems, freeChip, freeMenuAction } from "../equipment/escape.mjs";
-import { ensureEscapeTables, escapeTablesReady } from "../lib/escape.mjs";
+import { escapeEntries, escapeMenuOf, freeChip, freeMenuAction } from "../equipment/escape.mjs";
 import { buildEquipmentTab, takeFromPile, movesForPiles, pileReachKey } from "./tabs/equipment.mjs";
 import { PicksMixin } from "../lib/picks.mjs";
 import { WatchMixin } from "../lib/watch-mixin.mjs";
@@ -1132,13 +1131,12 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     });
   }
 
-  /** The Paralysis cell's own save, then every way out of each held condition (`escapeMenuItems`). */
+  /** The Paralysis cell's own save, then every way out of each held condition with its figure (`escapeMenuOf`, whose entry loads the escape tables). */
   static async #onEscapeMenu(event, target) {
     const key = "paralysis";
-    if (!escapeTablesReady()) await ensureEscapeTables();
     const items = [
       { kind: "save", icon: "fa-solid fa-dice-d20", label: loc("rail.save", { name: saveLabel(key), target: num(this.actor.system?.saves?.[saveSystemKey(key)]?.value) }) },
-      ...escapeMenuItems(this.actor),
+      ...(await escapeMenuOf(this.actor)),
     ];
     this._frameMenu(target, items, async (pick, ev) => {
       await rollById(this.actor, pick.kind === "save" ? `save:${key}` : pick.id, { event: ev ?? event });
