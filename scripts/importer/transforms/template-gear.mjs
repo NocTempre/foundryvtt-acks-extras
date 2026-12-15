@@ -11,11 +11,11 @@
  * price spans, the item that carries it, the row's coin and encumbrance spans, the books whose printed
  * contents are spells, and the creatures a companion ability takes (see
  * `gearCellProblems`). A cell whose spans do not hold, or that the map has no
- * row for, gives that template no gear and a console warning naming the class;
+ * row for, gives that template no gear and a blank note naming the class (`noteBlank`);
  * no other reader fills it. A ref names the library row an item stands for; a
  * blank ref is a bare named item.
  */
-import { MODULE_ID } from "../constants.mjs";
+import { noteBlank } from "../blank-reads.mjs";
 import { profCellText, gearCellProblems, readGearCell } from "../text-spans.mjs";
 import { slug } from "../../lib/vocab.mjs";
 
@@ -70,7 +70,7 @@ const capFirst = (s) => (s ? s[0].toUpperCase() + s.slice(1) : "");
  * @param {object} c
  * @param {object} c.entry the class's cookbook entry (`templateGear`)
  * @param {object} c.node the executed class entry
- * @param {string} [c.id] the class's cookbook id, which guards it and names it in a warning
+ * @param {string} [c.id] the class's cookbook id, which guards it and names it in a blank note
  * @returns {Array<{items: object[], spells: object[], gp: number, sp: number, enc: string, companions: Array<{ref: string, creature: string}>}>|null}
  *   one record per executed template row; null where this class is not served or states no cell by position
  */
@@ -83,7 +83,7 @@ export function templateGear({ entry, node, id = "" }) {
     const where = `template ${band?.min ?? i + 1}-${band?.max ?? band?.min ?? i + 1}`;
     const text = profCellText(row?.cells?.equipment);
     if (!map.rows[i] || gearCellProblems(map.rows[i], text).length) {
-      console.warn(`${MODULE_ID} | ${id}: the equipment of ${where} did not read at the stated positions, left blank`);
+      noteBlank(id, `the equipment of ${where} did not read at the stated positions, left blank`);
       return blankRow();
     }
     const read = readGearCell(map.rows[i], text);

@@ -14,7 +14,7 @@
  * words kept whole as printed, with no item id: a clause offering a choice, or
  * a token no library item is known by. A word's text is the words at its range
  * only, never its count. A clause no position covers, or whose positions read
- * nothing, is kept whole as printed too and counted in a warning, so the bundle
+ * nothing, is kept whole as printed too and noted (`noteBlank`), so the bundle
  * lists it unresolved; the row's other clauses still stand.
  *
  * A word carrying `ids` is found by the imported item id and, where the world
@@ -26,6 +26,7 @@
  * Page reference: RR 441 (the rows).
  */
 import { MODULE_ID } from "../constants.mjs";
+import { noteBlank } from "../blank-reads.mjs";
 import { readClause } from "./gear-terms.mjs";
 import { span } from "./mm-loadouts.mjs";
 
@@ -120,9 +121,6 @@ export function troopKitWords({ member, troop, note, replacedBy = null }) {
     const word = span(clause, [pos[0], pos[1]]);
     words.push(read.dest.ids ? { word, count: read.count, ids: read.dest.ids, byName: true } : { word, count: read.count });
   });
-  if (unmatched && !warned.has(`${member}.${troop}:read`)) {
-    warned.add(`${member}.${troop}:read`);
-    console.warn(`${MODULE_ID} | troop kit ${member} ${troop}: ${unmatched} clause(s) read nothing.`);
-  }
+  if (unmatched) noteBlank(`troop kit ${member} ${troop}`, `${unmatched} clause(s) read nothing.`);
   return words;
 }

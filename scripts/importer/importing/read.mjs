@@ -9,6 +9,7 @@ import { holdingLive, verifyDoc } from "../book-handle.mjs";
 import { holdingPresses } from "../entry-press.mjs";
 import { data, ctx, cookbookEntry, bookOf, bookLabel } from "./state.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
+import { startBlanks, takeBlanks } from "../blank-reads.mjs";
 
 /** The open read hold (`holdingReads`): executed nodes by session doc, then entry id, and the counts it logs. */
 let heldReads = null;
@@ -19,7 +20,11 @@ const owed = new Map();
 /** How many `noticingOwed` scopes stand; the outermost one's end says what is owed. */
 let owedScopes = 0;
 
-/** Say once what the run owes, then forget it: the pictures it could not read and the picture-read entries it could not make. */
+/**
+ * Say once what the run owes, then forget it: the pictures it could not read, the picture-read
+ * entries it could not make, and the entries holding a part that did not read where its book
+ * prints it (`blank-reads.mjs`, whose tally this closes).
+ */
 function sayOwed() {
   const say = (key, field) => {
     const books = [...owed].filter(([, n]) => n[field]);
@@ -27,9 +32,11 @@ function sayOwed() {
     const n = books.reduce((sum, [, count]) => sum + count[field], 0);
     notifyGuidance("warn", `${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.ui.${key}`, { n, books: books.map(([id]) => bookLabel(id)).join(", ") })}`);
   };
+  const blanks = takeBlanks();
   try {
     say("owedPictures", "pictures");
     say("owedEntries", "entries");
+    if (blanks) notifyGuidance("warn", `${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.ui.blankReads`, { n: blanks })}`);
   } finally {
     owed.clear();
   }
@@ -52,9 +59,11 @@ export const oweEntry = (bookId) => owe(bookId, "entries", 1);
 /**
  * Run `run` with what it owes for want of the PDF (`owePictures`, `oweEntry`) counted into one
  * notice, said when the outermost scope ends, so a chain of steps speaks once. A count made
- * outside every scope is said at once. Nothing is said for a run that owed nothing.
+ * outside every scope is said at once. Nothing is said for a run that owed nothing. The
+ * entries noted blank (`noteBlank`) inside the scope are counted into one notice of their own.
  */
 export async function noticingOwed(run) {
+  if (!owedScopes) startBlanks();
   owedScopes++;
   try {
     return await run();

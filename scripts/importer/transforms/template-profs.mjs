@@ -7,14 +7,14 @@
  *
  * `templateProfs` is `{rows}`, one entry list per template row in the order the
  * grid reads them. A cell whose spans do not hold its shape (`profCellProblems`),
- * or that the map has no row for, gives that template no abilities and a console
- * warning naming the class; no other reader fills it. A name the register states
- * the library holds no entry for (`unresolved`) is left out without a warning.
+ * or that the map has no row for, gives that template no abilities and a blank
+ * note naming the class (`noteBlank`); no other reader fills it. A name the register
+ * states the library holds no entry for (`unresolved`) is left out without a note.
  * A name answers through the index by its own print (its surface, else the key of a
  * withheld name: the rule the class's proficiency list reads by), or the entry
  * names the library row it stands for (`ref`).
  */
-import { MODULE_ID } from "../constants.mjs";
+import { noteBlank } from "../blank-reads.mjs";
 import { profCellText, profCellProblems, readProfCell, profNameResolver } from "../text-spans.mjs";
 
 /** The books whose classes this transform serves: their cells' spans are those books'. */
@@ -26,7 +26,7 @@ export const BOOKS = Object.freeze({ rr: true, dtc: true, bta: true }); // silo-
  * @param {object} c.entry the class's cookbook entry (`templateProfs`)
  * @param {object} c.node the executed class entry
  * @param {{byKey: Map<string, {ref: string, name: string}>, byPrintKey: Map<string, {ref: string, name: string}>, menu: Array<{ref: string, name: string, alias: boolean, hash?: string}>}} c.surfaces `abilitySurfaceIndex`
- * @param {string} [c.id] the class's cookbook id, for a warning
+ * @param {string} [c.id] the class's cookbook id, for its blank notes
  * @returns {Array<Array<{ref: string, name: string, rank: number, selection: string}>>|null} one list per executed
  *   template row; null where this entry states no cell by position
  */
@@ -41,12 +41,12 @@ export function templateAbilities({ entry, node, surfaces, id = "" }) {
     const where = `template ${band?.min ?? i + 1}-${band?.max ?? band?.min ?? i + 1}`;
     const text = profCellText(row?.cells?.proficiencies);
     if (!map.rows[i] || profCellProblems(map.rows[i], text).length) {
-      console.warn(`${MODULE_ID} | ${id}: the proficiencies of ${where} did not read at the stated positions, left blank`);
+      noteBlank(id, `the proficiencies of ${where} did not read at the stated positions, left blank`);
       return [];
     }
     const { abilities, skipped } = readProfCell(map.rows[i], text, { resolve, nameOf });
     const lost = skipped - map.rows[i].filter((e) => e.unresolved === true).length;
-    if (lost > 0) console.warn(`${MODULE_ID} | ${id}: ${lost} proficienc(ies) of ${where} name no library entry now and are left out`);
+    if (lost > 0) noteBlank(id, `${lost} proficienc(ies) of ${where} name no library entry now and are left out`);
     return abilities;
   });
 }

@@ -18,11 +18,12 @@
  * `notUnits`, the range of the word naming the unit whose gear the others take;
  * `with`, the key of the row whose items this row's sentence adds to. A word of
  * either text no range covers is no item and is not read. A kit mints with the
- * item positions that read, and the ones that do not are counted in a warning.
+ * item positions that read, and the ones that do not are noted (`noteBlank`).
  *
  * Page references: MM pp. 48-53, 207, 217-231, 244.
  */
 import { MODULE_ID } from "../constants.mjs";
+import { noteBlank } from "../blank-reads.mjs";
 import { BOOKS } from "../books.mjs";
 import { kitRef } from "../kit-ref.mjs";
 import { KIT_RANKS } from "../../monsters/kits.mjs";
@@ -150,10 +151,7 @@ export function loadoutSpecs({ options, loadouts, scope = "", replacedBy = null 
     const prior = at.with ? held.get(at.with) : null;
     const before = prior && ROWS[at.with] ? wordsOf(prior.items, ROWS[at.with].items) : { words: [], unmatched: 0 };
     const own = wordsOf(row.items, at.items);
-    if (before.unmatched + own.unmatched && !warned.has(`${row.key}:items`)) {
-      warned.add(`${row.key}:items`);
-      console.warn(`${MODULE_ID} | loadout ${row.key}: ${before.unmatched + own.unmatched} item position(s) read nothing.`);
-    }
+    if (before.unmatched + own.unmatched) noteBlank(`loadout ${row.key}`, `${before.unmatched + own.unmatched} item position(s) read nothing.`);
     const parts = at.name.map((range) => span(row.label, range));
     const label = parts.every(Boolean) ? parts.join(" ") : "";
     const unit = at.notUnits ? span(row.label, at.notUnits).toLowerCase() : "";

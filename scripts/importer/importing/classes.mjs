@@ -5,6 +5,7 @@
 import { MODULE_ID, LANG_PREFIX, DEFAULT_IMG } from "../constants.mjs";
 import { trainingChanges, trainingIsBlank } from "../../classes/training-logic.mjs";
 import { knownWeaponGrants, readTrainingReads } from "../training-terms.mjs";
+import { noteBlank } from "../blank-reads.mjs";
 import { BUILDER_DOC_ID, baseXpCost, xpSchedule } from "../../classes/builder-logic.mjs";
 import { entryText } from "../prose.mjs";
 import { REPAIR, repairWrite, countRepair } from "../refresh.mjs";
@@ -517,18 +518,19 @@ export function bindClass(
 /**
  * The training a cookbook entry's `reads` point at, read from its bounded
  * box's text (`training-terms.mjs`). A read whose word is not in the
- * vocabulary for its group leaves that whole group blank, named in a console
- * warning; null where nothing was read.
+ * vocabulary for its group leaves that whole group blank, noted
+ * (`noteBlank`); null where nothing was read.
  */
 function readsTraining(training, text, id) {
   const { training: read, missing } = readTrainingReads(training, text);
   if (missing.length) {
-    console.warn(
-      `${MODULE_ID} | ${id}: training word(s) did not read at the stated positions, their groups left blank: ${missing.map((m) => `${m.group} word ${m.at} "${m.words}"`).join("; ")}`,
+    noteBlank(
+      id,
+      `training word(s) did not read at the stated positions, their groups left blank: ${missing.map((m) => `${m.group} word ${m.at} "${m.words}"`).join("; ")}`,
     );
   }
   const known = knownWeaponGrants(read.weapons);
-  if (known.dropped.length) console.warn(`${MODULE_ID} | ${id}: weapon grant(s) the weapon table does not hold, left out: ${known.dropped.join(", ")}`);
+  if (known.dropped.length) noteBlank(id, `weapon grant(s) the weapon table does not hold, left out: ${known.dropped.join(", ")}`);
   const kept = { ...read, weapons: known.weapons };
   return trainingIsBlank(kept) ? null : kept;
 }
@@ -536,7 +538,7 @@ function readsTraining(training, text, id) {
 /**
  * A class's path groups with each option's weapon grants as the world's weapon
  * table can hold them (`knownWeaponGrants`); a grant it does not hold is left
- * out and named in a console warning.
+ * out and noted (`noteBlank`).
  */
 function guardPaths(paths, id) {
   return (paths ?? []).map((group) => ({
@@ -544,7 +546,7 @@ function guardPaths(paths, id) {
     options: (group.options ?? []).map((option) => {
       if (!option.training) return option;
       const known = knownWeaponGrants(option.training.weapons);
-      if (known.dropped.length) console.warn(`${MODULE_ID} | ${id}: path option ${option.key}'s weapon grant(s) the weapon table does not hold, left out: ${known.dropped.join(", ")}`);
+      if (known.dropped.length) noteBlank(id, `path option ${option.key}'s weapon grant(s) the weapon table does not hold, left out: ${known.dropped.join(", ")}`);
       return { ...option, training: { ...option.training, weapons: known.weapons } };
     }),
   }));
@@ -582,12 +584,12 @@ async function classMetaNode(id, { partial = false } = {}) {
 /**
  * A per-class list entry's node (the spell-repertoire and invocation pages), or
  * null when it read no field beyond the `name` and `description` every press
- * puts. A band or title that did not read is warned, as `what` counts them, and
+ * puts. A band or title that did not read is noted, as `what` counts them, and
  * the rest still bind: one class's list is not the price of another's.
  */
 function classMetaListNode(node, id, what) {
   if (!node || !Object.keys(node.fields).some((field) => field !== "name" && field !== "description")) return null;
-  if (!node.ok) console.warn(`${MODULE_ID} | ${id}: ${node.misses} ${what} did not read; the rest bind.`);
+  if (!node.ok) noteBlank(id, `${node.misses} ${what} did not read; the rest bind.`);
   return node;
 }
 
@@ -696,7 +698,7 @@ export function classInvocationsFor(node, className) {
  * The spell-list references one casting row takes from a class's printed
  * repertoire: the entry ids `titles` resolves each printed name to, for the
  * lists whose tradition the row is — every list when the class casts one
- * tradition (`only`). A name no title answers is warned and left out; a row
+ * tradition (`only`). A name no title answers is noted and left out; a row
  * that resolves nothing keeps an empty list, and the picker offers the
  * tradition whole.
  */
@@ -719,7 +721,7 @@ function repertoireRefs(repertoire, titles, row, only, who) {
       refs.push(sid);
     }
   }
-  if (missing.length) console.warn(`${MODULE_ID} | ${who}: ${missing.length} repertoire name(s) match no spell entry: ${missing.join("; ")}`);
+  if (missing.length) noteBlank(who, `${missing.length} repertoire name(s) match no spell entry: ${missing.join("; ")}`);
   return refs;
 }
 

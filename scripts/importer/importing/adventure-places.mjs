@@ -733,7 +733,7 @@ export async function cookbookImportFactions({ books = null } = {}) {
 
     // The bodies' unnamed people. A grid is read once and its columns land on
     // the factions its block names; a faction that already carries figures keeps
-    // them. A column disagreeing with the page's total row is warned on the console.
+    // them. A column disagreeing with the page's total row is a debug line.
     for (const { bookId, id, e, plan } of grids) {
       if (!plan.owners.size) continue;
       const { node } = await pressedNode(id, FACTION_SPEC);
@@ -752,7 +752,7 @@ export async function cookbookImportFactions({ books = null } = {}) {
         }
         const built = strengthFromGrid(grid, keys, { revenue: plan.revenue, note: e.cite ?? "" });
         if (!built) continue;
-        for (const problem of built.problems) console.warn(`${MODULE_ID} | ${id}: ${problem}`);
+        for (const problem of built.problems) console.debug(`${MODULE_ID} | ${id}: ${problem}`);
         // Under a decision, figures a rewrite meets that no longer hold the grid's are an edit.
         const stored = faction.toObject?.().system?.strength ?? faction.system.strength;
         if (stored?.rows?.length && keepsJudgeFigure(faction, "system.strength", stored, built.strength, e.cite ?? "")) {

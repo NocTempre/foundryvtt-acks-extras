@@ -27,7 +27,7 @@
  *
  * Page references: CAT pp. 13, 14, 17, 20 (the tables), CAT p. 9 onward (the sentences).
  */
-import { MODULE_ID } from "../constants.mjs";
+import { noteBlank } from "../blank-reads.mjs";
 import { spanReader, classTexts, classFacts } from "../text-spans.mjs";
 import { isPastMaximum } from "./class-tables.mjs";
 import { proficiencyList } from "./class-facts.mjs";
@@ -58,7 +58,7 @@ const isSlotColumn = (key) => key.length === 2 && "sad".includes(key[0]) && key[
  * @param {{buildXp: Function, intFrom: Function, capFirst: Function}} c.helpers the binder's own
  * @param {object|null} [c.builderTables] the world's assembled class-builder tables, or null
  * @param {{byKey: Map, byPrintKey: Map, menu: Array}} c.surfaces `abilitySurfaceIndex`
- * @param {string} [c.id] the class's cookbook id, for a warning
+ * @param {string} [c.id] the class's cookbook id, for its blank notes
  * @returns {{levels: object[], ladders: object[], slotRows: object[], requirements: object[], keyAttributes: string[],
  *   cleaves: object, gains: Array<{atLevel: number, kind: "class"|"general"}>|null, skills: object[], awards: object[], priced: object|null,
  *   classProfs: string[], unresolvedProfs: string[]}|null}
@@ -81,7 +81,7 @@ export function catClassRecipe({ entry, node, tables, helpers, surfaces, builder
   const max = fields.maximumLevel;
   const cost = entry.build?.race ? spanReader(texts).figure(reads.raceCost) : 0;
   const missed = cost === null ? [...blank, "raceCost"] : blank;
-  if (missed.length) console.warn(`${MODULE_ID} | ${id}: ${missed.join(", ")} did not read at the stated positions, left blank`);
+  if (missed.length) noteBlank(id, `${missed.join(", ")} did not read at the stated positions, left blank`);
   const priced = entry.build && builderTables && Number.isInteger(max)
     ? buildXp(entry.build, cost, builderTables, max, entry.meta?.chassis?.saves ?? "")
     : null;

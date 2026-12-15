@@ -1,0 +1,54 @@
+/**
+ * The importer's tally of entries holding a part that did not read where its book prints it.
+ *
+ * A reader that proves its stated positions against the page and finds one blank leaves the
+ * part blank (never filled from the printed word) and calls `noteBlank`. The note is one
+ * `console.debug` line per entry and part, so the console at its verbose level names
+ * them, and nothing is written at warning level. Inside an open tally the entry is also
+ * counted, once however many parts or passes note it, and the run's one notice
+ * (`ACKS-IMPORTER.ui.blankReads`, raised by `noticingOwed` in `importing/read.mjs`) says how
+ * many entries were counted. With no tally open, as when the compile loads a transform in
+ * Node, the debug line is all there is.
+ *
+ * Foundry-free, so a transform imports it without touching the interface.
+ */
+import { MODULE_ID } from "./constants.mjs";
+
+/** The open tally: the entry ids noted and the `id + detail` lines already written; null when none is open. */
+let tally = null;
+
+/** How many `startBlanks` calls stand unmatched; only the outermost opens the tally and only its `takeBlanks` closes it. */
+let depth = 0;
+
+/**
+ * Note that part `detail` of entry `id` did not read where its book prints it. One debug
+ * line per `id` and `detail` inside an open tally (a creature bound twice is noted once);
+ * a line each time outside one.
+ * @param {string} id the entry's cookbook id, or the table or book the reader names
+ * @param {string} detail what did not read and what was done in its place
+ */
+export function noteBlank(id, detail) {
+  if (tally) {
+    const line = `${id}\u0000${detail}`;
+    tally.ids.add(id);
+    if (tally.lines.has(line)) return;
+    tally.lines.add(line);
+  }
+  console.debug(`${MODULE_ID} | ${id}: ${detail}`);
+}
+
+/** Open a tally; one already open stands, so nested runs count into the outermost. */
+export function startBlanks() {
+  if (!depth++) tally = { ids: new Set(), lines: new Set() };
+}
+
+/**
+ * End one `startBlanks`; the outermost end closes the tally.
+ * @returns {number} how many distinct entries were noted into it when it closes; 0 for an inner end or with none open
+ */
+export function takeBlanks() {
+  if (!depth || --depth) return 0;
+  const count = tally.ids.size;
+  tally = null;
+  return count;
+}

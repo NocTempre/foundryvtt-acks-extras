@@ -15,10 +15,10 @@
  *   per award), tongues and the count of open language picks, by the spans of the entry's `reads`
  *   (`textClassRecipe`);
  * - the level and the copies of each of the entry's awards, by the `at` and `copies` spans of the award (`awardFacts`):
- *   a span that does not read leaves the award's level unresolved or its count one, warned;
+ *   a span that does not read leaves the award's level unresolved or its count one, noted (`noteBlank`);
  * - each template row's name and bracketed annotation, by the spans of `templateNames`
  *   over the folded name cell (`readTemplateName`): a row whose spans do not hold the
- *   cell's shape is left blank, warned;
+ *   cell's shape is left blank, noted;
  * - the path groups: the variant table's options where the entry states `training.options`
  *   (read from the executed rows by their own positions), then the starting templates' group
  *   where the class has template rows;
@@ -27,10 +27,10 @@
  *   over (`listProfs.more`, `profListMore`) (`text-spans.mjs`), each name answered through the ability
  *   index or its `ref`; a list whose spans do not hold the cell's shape
  *   (`profCellProblems`) is left blank, a name the index no longer holds is left
- *   out, each warned and never matched by word;
+ *   out, each noted and never matched by word;
  * - what each level grants, by the spans of `abilitiesCells` over the folded cells
  *   of the abilities column (`readAbilitiesCell`): a column whose spans do not hold
- *   its cells' shape is left blank, warned;
+ *   its cells' shape is left blank, noted;
  * - the race powers and held rungs of the three beastman classes
  *   (`axc-classes.mjs`).
  * A fact whose spans do not read is blank, never read from the sentences.
@@ -40,7 +40,7 @@
  * classes); PC pp. 21 to 31 (the Elven Courtier and the Mystic); HFH pp. 21 to 26
  * (the Chosen); BTA pp. 61 to 118 (the ten dwarven classes), as PDF pages.
  */
-import { MODULE_ID } from "../constants.mjs";
+import { noteBlank } from "../blank-reads.mjs";
 import { slug } from "../../lib/vocab.mjs";
 import { printKey } from "../printed-name.mjs";
 import {
@@ -67,7 +67,7 @@ export function proficiencyList({ entry, node, surfaces, id }) {
   const parts = [[entry.listProfs?.entries, profCellText(node?.fields?.profList)]];
   if (entry.listProfs?.more) parts.push([entry.listProfs.more, profCellText(node?.fields?.profListMore)]);
   if (parts.some(([entries, text]) => !entries || profCellProblems(entries, text).length)) {
-    console.warn(`${MODULE_ID} | ${id}: the proficiency list did not read at the stated positions, left blank`);
+    noteBlank(id, "the proficiency list did not read at the stated positions, left blank");
     return { classProfs: [], unresolvedProfs: [] };
   }
   const resolve = profNameResolver(surfaces);
@@ -89,7 +89,7 @@ export function proficiencyList({ entry, node, surfaces, id }) {
       if (e.unresolved !== true) drifted++;
     }
   }
-  if (drifted) console.warn(`${MODULE_ID} | ${id}: ${drifted} proficienc(ies) of the list name no library entry now and stay unresolved`);
+  if (drifted) noteBlank(id, `${drifted} proficienc(ies) of the list name no library entry now and stay unresolved`);
   return { classProfs, unresolvedProfs };
 }
 
@@ -104,7 +104,7 @@ function templateNames({ entry, node, helpers, id }) {
     const text = profCellText(row?.cells?.template);
     const list = entry.templateNames?.rows?.[i];
     if (!list || templateNameProblems(list, text).length) {
-      console.warn(`${MODULE_ID} | ${id}: the name of template ${band?.min ?? i + 1}-${band?.max ?? band?.min ?? i + 1} did not read at the stated positions, left blank`);
+      noteBlank(id, `the name of template ${band?.min ?? i + 1}-${band?.max ?? band?.min ?? i + 1} did not read at the stated positions, left blank`);
       return { name: "", annotation: "" };
     }
     const read = readTemplateName(list, text);
@@ -116,7 +116,7 @@ function templateNames({ entry, node, helpers, id }) {
  * The path groups of a class of a listed book: the variant table's group where the entry states `training.options`
  * (one option per stated row of the executed training table, its training read from the row's cells by the
  * option's own positions, `readTrainingReads`; the header row is never listed, as no option names it; a group that
- * does not read is warned and left blank), then the starting templates' group where the class has template rows
+ * does not read is noted and left blank), then the starting templates' group where the class has template rows
  * (the group the class model reads its templates through), none otherwise.
  * @returns {Array<{key: string, label: string, source: string, note?: string, options: object[]}>}
  */
@@ -130,12 +130,12 @@ export function pathGroups({ entry, node, id = "" }) {
     for (const [i, option] of stated.entries()) {
       const row = rows[option?.row];
       if (!row) {
-        console.warn(`${MODULE_ID} | ${id}: variant option ${i} names no row of the training table, left out`);
+        noteBlank(id, `variant option ${i} names no row of the training table, left out`);
         continue;
       }
       const { training, missing } = readTrainingReads({ reads: option.reads }, trainingRowText(row));
       if (missing.length) {
-        console.warn(`${MODULE_ID} | ${id}: variant option ${i}'s training word(s) did not read at the stated positions, their groups left blank: ${missing.map((m) => `${m.group} word ${m.at}`).join("; ")}`);
+        noteBlank(id, `variant option ${i}'s training word(s) did not read at the stated positions, their groups left blank: ${missing.map((m) => `${m.group} word ${m.at}`).join("; ")}`);
       }
       options.push({ key: row.key || slug(row.label), label: row.label, note: "", training });
     }
@@ -155,7 +155,7 @@ function abilityAwards({ entry, node, surfaces, helpers, id }) {
   const rows = node?.fields?.progression?.rows ?? [];
   const spans = entry.abilitiesCells?.rows;
   if (!Array.isArray(spans) || spans.length !== rows.length) {
-    console.warn(`${MODULE_ID} | ${id}: the abilities column did not read at the stated positions, left blank`);
+    noteBlank(id, "the abilities column did not read at the stated positions, left blank");
     return [];
   }
   const resolve = (printed) => surfaces.byKey.get(slug(printed)) ?? surfaces.byPrintKey.get(printKey(printed));
@@ -168,7 +168,7 @@ function abilityAwards({ entry, node, surfaces, helpers, id }) {
     if (cell == null) continue;
     const text = profCellText(cell);
     if (abilitiesCellProblems(spans[i], text).length) {
-      console.warn(`${MODULE_ID} | ${id}: the abilities column did not read at the stated positions, left blank`);
+      noteBlank(id, "the abilities column did not read at the stated positions, left blank");
       return [];
     }
     awards.push(...readAbilitiesCell(spans[i], text, level, resolve));
@@ -183,7 +183,7 @@ function abilityAwards({ entry, node, surfaces, helpers, id }) {
  * @param {object} c.node the executed class entry
  * @param {{byKey: Map, byPrintKey: Map, menu: Array}} c.surfaces `abilitySurfaceIndex`
  * @param {{intFrom: Function, capFirst: Function}} c.helpers the binder's own
- * @param {string} [c.id] the class's cookbook id, for a warning
+ * @param {string} [c.id] the class's cookbook id, for its blank notes
  * @returns {object|null} a `bindClass` recipe: `facts` true; the tables; the spans' key attributes, requirements, cleave
  *   rule, gains and tongues; `awardAt`, the level and the copies each of the entry's awards states; `classProfs` (refs), `unresolvedProfs` (the printed names the index no longer holds) and
  *   `abilities` (the awards of the abilities column); `awards`, the race powers the binder's caller appends after its
@@ -195,7 +195,7 @@ export function classFactsRecipe({ entry, node, surfaces, helpers, id = "" }) {
   const base = textClassRecipe({ entry, node, id });
   if (!base) return null;
   const { facts: awardAt, blank: awardsBlank } = awardFacts(entry.awards, classTexts(node.fields));
-  if (awardsBlank.length) console.warn(`${MODULE_ID} | ${id}: award(s) ${awardsBlank.join(", ")} did not read at the stated positions, their levels and counts left unresolved`);
+  if (awardsBlank.length) noteBlank(id, `award(s) ${awardsBlank.join(", ")} did not read at the stated positions, their levels and counts left unresolved`);
   const tables = classTables({ node, helpers });
   const race = raceFacts({ id, node });
   for (const { key, atLevel } of race.heldRungs) {

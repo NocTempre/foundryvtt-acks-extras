@@ -21,13 +21,13 @@
  *
  * Each table assembles on its own, and a page, a row or a cell that does not
  * hold its stated places costs its own table or place and nothing beside it:
- * it is blank, and `blank` names the place (never the text). No kind, level or
+ * it is blank, and `blank` names the place (never the text), which `noteBlank` carries to the console's verbose level and the run's one notice. No kind, level or
  * die is defaulted. No value ships: every figure arrives from the Judge's own
  * book.
  */
 import { MODULE_ID } from "./constants.mjs";
 import * as services from "../lib/services.mjs";
-import { notifyGuidance } from "../lib/notify.mjs";
+import { noteBlank } from "./blank-reads.mjs";
 import { getLayer, PRIORITY } from "../lib/tables.mjs";
 import { assembledDoc } from "./produces.mjs";
 import {
@@ -188,22 +188,13 @@ export function assembleFollowersTables(raw = {}) {
   return { engine, blank };
 }
 
-/** The read-out of what did not read: one console line for a developer and one notice for the Judge, both naming places only. */
-function reportBlank(blank) {
-  console.debug(`${MODULE_ID} | followers: ${blank.length} read(s) left blank`, blank);
-  const data = { n: blank.length, places: blank.join(", ") };
-  const i18n = globalThis.game?.i18n;
-  const text = i18n?.format ? i18n.format("ACKS-IMPORTER.tables.followersBlank", data) : `followers: ${data.n} read(s) left blank (${data.places})`;
-  notifyGuidance("warn", `${MODULE_ID} | ${text}`);
-}
-
 /** Assemble and register, or report nothing assembled. */
 export async function applyFollowersImport() {
   const svc = services.get("ruledata-import");
   const doc = getLayer(FOLLOWERS_DOC_ID, PRIORITY.WORLD);
   if (!svc || !doc) return { assembled: [] };
   const { engine, blank } = assembleFollowersTables(doc.tables ?? {});
-  if (blank.length) reportBlank(blank);
+  for (const place of blank) noteBlank("followers", place);
   if (!Object.keys(engine).length) return { assembled: [] };
   await svc.importDoc(assembledDoc(doc, engine, PRODUCES[FOLLOWERS_DOC_ID]), { priority: PRIORITY.WORLD, source: MODULE_ID });
   return { assembled: Object.keys(engine) };

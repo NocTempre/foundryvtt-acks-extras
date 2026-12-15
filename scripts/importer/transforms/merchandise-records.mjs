@@ -10,9 +10,9 @@
  * per stone and of its price step, read where the entry's `priceCells` states
  * them (`text-spans.mjs`, `readPriceCell`), one record per row in grid order for
  * each grid named. No coin word of the cell is matched; a price whose record
- * does not hold is left blank and one console warning names its row.
+ * does not hold is left blank and a blank note (`noteBlank`) names its row.
  */
-import { MODULE_ID } from "../constants.mjs";
+import { noteBlank } from "../blank-reads.mjs";
 import { cookbookEntry } from "../importing/state.mjs";
 import { nodeOfPress } from "./records.mjs";
 import { PRICE_COLUMNS, priceCellText, readPriceCell } from "../text-spans.mjs";
@@ -62,7 +62,7 @@ export function nodeOf(press, id) {
       ];
     }),
   );
-  if (blank.length) console.warn(`${MODULE_ID} | ${id}: a price did not read at the stated positions, left blank (${blank.join("; ")})`);
+  if (blank.length) noteBlank(id, `a price did not read at the stated positions, left blank (${blank.join("; ")})`);
   return { ...node, fields: { ...node.fields, grids } };
 }
 

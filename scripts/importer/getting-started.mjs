@@ -12,6 +12,7 @@ import { makeLoc } from "../lib/util.mjs";
 import { acksExtras } from "../namespace.mjs";
 import { progressBar } from "./progress.mjs";
 import { holdingLive } from "./book-handle.mjs";
+import { noticingOwed } from "./importing/read.mjs";
 import { importCommunityClasses } from "./importing/post-classes-run.mjs";
 import { importCommunityMonsters } from "./importing/post-monsters-run.mjs";
 import { importEditionUpdates } from "./importing/edition-updates-run.mjs";
@@ -166,7 +167,7 @@ export async function runImportStep(key) {
   if (!api) return notifyGuidance("warn", `${MODULE_ID} | not ready.`);
   const step = GM_STEPS.find(([k]) => k === key);
   if (!step) throw new Error(`${MODULE_ID} | no import step "${key}"`);
-  return step[1](api);
+  return noticingOwed(() => step[1](api));
 }
 
 /**
@@ -190,7 +191,8 @@ export async function runImportEverything(root = null) {
   const chain = {};
   try {
     // Every book the steps read stays open for the whole chain: one fetch each, however many steps read it.
-    await holdingLive(async () => {
+    // What the chain owes for want of a PDF, and the entries left blank, are each said once at its end.
+    await noticingOwed(() => holdingLive(async () => {
       for (const [key, run] of GM_STEPS) {
         if (status) status.textContent = t(key);
         // Names the step about to run against the count already finished.
@@ -206,7 +208,7 @@ export async function runImportEverything(root = null) {
         // Counted whether it succeeded or threw.
         overall.step();
       }
-    });
+    }));
     if (status) status.textContent = t("importDone");
   } finally {
     overall.finish(t("importDone"));

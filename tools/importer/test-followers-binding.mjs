@@ -261,9 +261,9 @@ const done = await applyFollowersImport();
 Object.assign(console, { warn: saved.warn, error: saved.error, debug: saved.debug });
 globalThis.ui = saved.ui;
 eq("every table is reported assembled", done.assembled.sort(), ["companionLevel", "followerLoyalty", "followersByClass", "troopTypeTables"]);
-eq("what did not read is one debug line naming places and one notice kept off the console, and nothing is warned or errored",
-  [seen.warn.length, seen.error.length, seen.debug.length, seen.debug[0][1], seen.notice.length, seen.notice[0][1], /2 read/.test(seen.notice[0][0])],
-  [0, 0, 1, ["troopTypesA troops4: left out", "class5 gained"], 1, { console: false }, true]);
+eq("what did not read is one debug line per place and, outside a run's tally, no notice, and nothing is warned or errored",
+  [seen.warn.length, seen.error.length, seen.debug.map((args) => args[0]), seen.notice.length],
+  [0, 0, ["acks-extras | followers: troopTypesA troops4: left out", "acks-extras | followers: class5 gained"], 0]);
 eq("one document is written, at the world layer", [written.length, written[0].doc.id, written[0].opts.priority], [1, FOLLOWERS_DOC_ID, PRIORITY.WORLD]);
 check("the raw tables stay beside the engine ones", written[0].doc.tables.arrivalLevel.level === 9 && !!written[0].doc.tables.classGrid && !!written[0].doc.tables.followersByClass);
 eq("a table cites the pages of the raw tables it was read from", [written[0].doc.cites.followersByClass, written[0].doc.cites.troopTypeTables, written[0].doc.cites.companionLevel, written[0].doc.cites.followerLoyalty], ["RR p.5-7", "RR p.6-7", "RR p.8", "RR p.5"]);

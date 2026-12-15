@@ -5,6 +5,7 @@
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { bookText, entryText } from "../prose.mjs";
 import { REPAIR, repairWrite, countRepair } from "../refresh.mjs";
+import { noteBlank } from "../blank-reads.mjs";
 import { readLeaves } from "../held-edits.mjs";
 import { BOOKS } from "../books.mjs";
 import { VARIATION_ITEM_TYPE } from "../../equipment/constants.mjs";
@@ -112,7 +113,7 @@ export async function importMerchandise({ only = null, repair = null } = {}) {
 
   if (unmapped.length) {
     const lines = describeUnmapped(unmapped);
-    console.warn(`${MODULE_ID} | merchandise: ${lines.length} printed name(s) map to no good and were left out:\n${lines.join("\n")}`);
+    noteBlank("merchandise", `${lines.length} printed name(s) map to no good and were left out:\n${lines.join("\n")}`);
     notifyFault("warn",
       `${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.ui.merchUnmapped`, { n: lines.length, list: lines.join("; ") })}`,
     );

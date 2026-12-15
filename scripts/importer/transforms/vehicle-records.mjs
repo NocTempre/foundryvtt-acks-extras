@@ -11,9 +11,9 @@
  * A figure is read from its cell by its characters. A land row's crew is read
  * where the entry's `crewCells` states it (`text-spans.mjs`, `readCrewCell`),
  * one record per row in grid order, and no word of the cell is matched; a row
- * whose record does not hold has no crew and one console warning names it.
+ * whose record does not hold has no crew and a blank note (`noteBlank`) names it.
  */
-import { MODULE_ID } from "../constants.mjs";
+import { noteBlank } from "../blank-reads.mjs";
 import { cookbookEntry } from "../importing/state.mjs";
 import { nodeOfPress } from "./records.mjs";
 import { crewCellText, readCrewCell } from "../text-spans.mjs";
@@ -137,7 +137,7 @@ export function nodeOf(press, id) {
       },
     ]),
   );
-  if (blank.length) console.warn(`${MODULE_ID} | ${id}: the crew of row(s) ${blank.join(", ")} did not read at the stated positions, left blank`);
+  if (blank.length) noteBlank(id, `the crew of row(s) ${blank.join(", ")} did not read at the stated positions, left blank`);
   return { ...node, fields: { ...node.fields, grids } };
 }
 

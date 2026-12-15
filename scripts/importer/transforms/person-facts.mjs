@@ -23,7 +23,7 @@
  * person with no row here is not this transform's: it gives null and the line's
  * own reading answers.
  */
-import { MODULE_ID } from "../constants.mjs";
+import { noteBlank } from "../blank-reads.mjs";
 import { printKey } from "../printed-name.mjs";
 import { readPersonFacts, personFactsProblems } from "../text-spans.mjs";
 
@@ -134,12 +134,12 @@ export function personFactsRowProblems(id, sl) {
  * @returns {{class: {name: string, level: number}|null, save: string, unclassed: boolean, proficiencies: object[], perDay: Record<string, number>, repertoire: Array<{level: number, names: string[]}>}|null}
  *   null for a person this transform holds no row for, which the line's own reading answers; `unclassed` is a person
  *   whose row states no class and whose save is a normal person's. A fact that does not read is blank, and one
- *   console warning names every such fact
+ *   blank note (`noteBlank`) names every such fact
  */
 export function personFactsOf({ id, sl, lookup }) {
   if (!Object.hasOwn(ROWS, id)) return null;
   const { blank, ...facts } = readPersonFacts(ROWS[id], sl, lookup);
-  if (blank.length) console.warn(`${MODULE_ID} | ${id}: ${blank.join(", ")} not read at the stated positions, left blank`);
+  if (blank.length) noteBlank(id, `${blank.join(", ")} not read at the stated positions, left blank`);
   // The row says whether there is a class: a class that did not read is not a person without one.
   return { ...facts, unclassed: ROWS[id].class === null && SAVES[printKey(facts.save)]?.normal === true };
 }

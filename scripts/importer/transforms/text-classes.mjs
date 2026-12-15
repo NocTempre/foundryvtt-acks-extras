@@ -11,7 +11,7 @@
  * empty. A fact whose spans do not read is blank, never read from the
  * sentences.
  */
-import { MODULE_ID } from "../constants.mjs";
+import { noteBlank } from "../blank-reads.mjs";
 import { classTexts, classFacts } from "../text-spans.mjs";
 
 /**
@@ -19,7 +19,7 @@ import { classTexts, classFacts } from "../text-spans.mjs";
  * @param {object} c
  * @param {object} c.entry the class's cookbook entry (`reads`, `skills`; an entry with no `reads` states no fact)
  * @param {object} c.node the executed class entry
- * @param {string} [c.id] the class's cookbook id, for a warning
+ * @param {string} [c.id] the class's cookbook id, for its blank note
  * @returns {object|null} a recipe for `bindClass` with `bonus` (the page's open language picks, 0 where it states none) and
  *   `languages` (`{granted, count}`, the count the same picks) where the page states tongues; null where there is no entry
  */
@@ -28,7 +28,7 @@ export function textClassRecipe({ entry, node, id = "" }) {
   // An entry that states no `reads` states nothing: every fact blank, none read from its sentences.
   const reads = entry.reads ?? {};
   const { keyAttributes, requirements, cleaves, gains, tongues, bonus, blank } = classFacts(reads, classTexts(node?.fields));
-  if (blank.length) console.warn(`${MODULE_ID} | ${id}: ${blank.join(", ")} did not read at the stated positions, left blank`);
+  if (blank.length) noteBlank(id, `${blank.join(", ")} did not read at the stated positions, left blank`);
   return {
     levels: [],
     ladders: [],
