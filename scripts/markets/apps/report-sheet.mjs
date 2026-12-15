@@ -1,6 +1,7 @@
 /* global foundry, game, ui, fromUuid */
 import { MODULE_ID, LANG, REPORT_TYPE } from "../constants.mjs";
 import { demandFor, goodsFor, merchandiseCatalog, merchandiseFor } from "../engine/merchandise.mjs";
+import { peeking } from "../../lib/tables.mjs";
 import { marketSets } from "../rules.mjs";
 import { plainReport, performNotes, performChoose, answerFromMarket } from "../engine/trade-objects.mjs";
 import { ownerOf, resolveActorSync } from "../../lib/storage.mjs";
@@ -15,8 +16,12 @@ const { ItemSheetV2 } = foundry.applications.sheets;
 const REPORT_PREFIX = `${LANG}.report`;
 const t = makeLoc(REPORT_PREFIX);
 
-/** A good's display name: the catalogue's label (a Judge's own good included), else its key. */
-export const goodName = (category) => merchandiseFor(category)?.label ?? category;
+/**
+ * A belief's good as the report names it: the label stored on the belief when it
+ * was written. A belief written before labels were stored has none and reads the
+ * catalogue's label (a Judge's own good included) in the lenient scope, else its key.
+ */
+const beliefGood = (belief) => belief.label || peeking(() => merchandiseFor(belief.category)?.label) || belief.category;
 
 /**
  * The tooltip one belief's figure carries, worded from `beliefTip`. The market's
@@ -81,13 +86,15 @@ export default class ReportSheet extends HandlebarsApplicationMixin(ItemSheetV2)
 
   /** @override */
   async _prepareContext(options) {
-    // A good's label, the goods still to choose and the Judge's demand figure read the catalogue, whose table rows load first.
-    await marketSets.catalogue.load();
     const context = await super._prepareContext(options);
     const report = plainReport(this.item);
     const isGM = game.user.isGM;
     const market = report.marketUuid ? await fromUuid(report.marketUuid).catch(() => null) : null;
     const canEditNotes = ownsReport(this.item);
+    const goods = (market?.actor ?? market)?.system?.market?.goods ?? null;
+    // Only two reads need the catalogue's rows: the list of goods still to choose, and the Judge's demand figure for a good that shares another's.
+    const canChoose = canEditNotes && report.picks > 0;
+    if (canChoose || (isGM && goods && report.beliefs.length)) await marketSets.catalogue.load();
     const TextEditor = foundry.applications.ux.TextEditor.implementation;
 
     context.item = this.item;
@@ -105,11 +112,10 @@ export default class ReportSheet extends HandlebarsApplicationMixin(ItemSheetV2)
       label: game.i18n.localize(`${LANG}.report.outcome.${value}`),
       selected: value === report.outcome,
     }));
-    const goods = (market?.actor ?? market)?.system?.market?.goods ?? null;
     context.beliefs = report.beliefs.map((belief, index) => ({
       index,
       category: belief.category,
-      label: goodName(belief.category),
+      label: beliefGood(belief),
       dm: belief.dm,
       pending: isAwaiting(belief),
       dmLabel: dmLabel(belief.dm),
@@ -121,7 +127,7 @@ export default class ReportSheet extends HandlebarsApplicationMixin(ItemSheetV2)
     // The goods still to be chosen: every catalogue good the report holds no belief for.
     const believed = new Set(report.beliefs.map((b) => b.category));
     context.picks = report.picks;
-    context.canChoose = canEditNotes && report.picks > 0;
+    context.canChoose = canChoose;
     context.chooseOptions = context.canChoose
       ? (isGM ? merchandiseCatalog() : goodsFor(resolveActorSync(report.assessorUuid)))
           .filter((m) => !believed.has(m.key))
@@ -145,7 +151,7 @@ export default class ReportSheet extends HandlebarsApplicationMixin(ItemSheetV2)
     outcome?.addEventListener("change", () => this.item.update({ "system.outcome": outcome.value }));
     for (const input of this.element.querySelectorAll("[data-report-dm]")) {
       input.addEventListener("change", () => {
-        const beliefs = this.item.system.beliefs.map((b) => ({ category: b.category, dm: b.dm }));
+        const beliefs = this.item.system.beliefs.map((b) => ({ category: b.category, dm: b.dm, label: b.label ?? "" }));
         const row = beliefs[Number(input.dataset.index)];
         if (row) row.dm = storedDm(input.value);
         return this.item.update({ "system.beliefs": beliefs });

@@ -764,13 +764,13 @@ const resolveDueDays = marketSets.trade.command(async function resolveDueDays(lo
       // The goods this assessor may trade: a good that needs a power is not in the picture of one without it.
       const catalog = goodsFor(actor);
       const beliefs = [];
-      const believe = (category, dm) => beliefs.push({ category, dm });
+      const believe = (category, dm, label) => beliefs.push({ category, dm, label });
       // A partial picture is goods of the trader's choosing, and a false one
       // must look the same: both leave picks on the report, and the trader's
       // choice writes each good awaiting the Judge (`chooseGoods`).
       let picks = 0;
       if (outcome === "success") {
-        for (const m of catalog) believe(m.key, trueDm(goods, m.key));
+        for (const m of catalog) believe(m.key, trueDm(goods, m.key), m.label);
       } else if (outcome === "partial" || outcome === "false") {
         picks = Math.min(catalog.length, (await new Roll("1d6").evaluate()).total);
       } else if (outcome === "expertise") {
@@ -789,7 +789,7 @@ const resolveDueDays = marketSets.trade.command(async function resolveDueDays(lo
             const related = n.includes(label) || label.includes(n.replace(/^(art\/craft|art|craft|profession)\s*\(?/, "").replace(/\)$/, ""));
             return related && rankOf(actor, i) >= 2;
           });
-          if (expert) believe(m.key, trueDm(goods, m.key));
+          if (expert) believe(m.key, trueDm(goods, m.key), m.label);
         }
       }
       // ONE report per assessment that learned anything or left goods to

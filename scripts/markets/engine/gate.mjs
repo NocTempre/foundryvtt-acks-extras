@@ -35,7 +35,8 @@ import { merchandiseFor } from "./merchandise.mjs";
 import { manifestOf } from "./manifest.mjs";
 import { partyOf, partyMembers } from "./parties.mjs";
 import { categoryOf, marketMonthStart, buyQuote } from "./trade.mjs";
-import { tariffDice, printedError, stayRates, cityGateTolls } from "./printed.mjs";
+import { tariffDice, printedError, stayRates } from "./printed.mjs";
+import { cityGateTolls } from "./gate-toll-figure.mjs";
 
 const TIERS = Object.freeze(["precious", "common"]);
 const tierOf = (load) => (load.tier === "precious" ? "precious" : "common");

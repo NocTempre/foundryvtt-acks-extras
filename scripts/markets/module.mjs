@@ -69,6 +69,8 @@ import { buildMagicPanel } from "./apps/magic-panel.mjs";
 import "./merchandise-module.mjs";
 // Registers the market report Item sub-type, and its sheet.
 import "./report-module.mjs";
+// Registers the figure the keeper stores for the city gate's toll (its setting is made at init).
+import "./gate-toll-figures.mjs";
 import { merchandiseCatalog, merchandiseFor, primeMerchandiseCatalog, buildMerchandiseFromTables } from "./engine/merchandise.mjs";
 import * as tradeObjects from "./engine/trade-objects.mjs";
 import * as reportRules from "./rules/reports.mjs";

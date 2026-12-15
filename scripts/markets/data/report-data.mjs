@@ -37,13 +37,16 @@ export default class MarketReportData extends foundry.abstract.TypeDataModel {
       outcome: new fields.StringField({ required: true, blank: false, initial: REPORT_OUTCOMES[0], choices: [...REPORT_OUTCOMES] }),
 
       /**
-       * The demand modifier believed for each good, by catalogue key. A null
-       * `dm` is a good the trader chose that the Judge has not answered yet.
+       * The demand modifier believed for each good, by catalogue key, with the
+       * label the report names it by. A null `dm` is a good the trader chose
+       * that the Judge has not answered yet.
        */
       beliefs: new fields.ArrayField(
         new fields.SchemaField({
           category: new fields.StringField({ required: true, blank: false }),
           dm: new fields.NumberField({ required: true, nullable: true, integer: true, initial: null }),
+          /** The good's catalogue label when the belief was written; blank on a belief written before labels were stored. */
+          label: new fields.StringField({ required: false, blank: true, initial: "" }),
         }),
         { initial: [] },
       ),

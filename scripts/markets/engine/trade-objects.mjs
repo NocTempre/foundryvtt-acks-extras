@@ -109,7 +109,7 @@ export function allReports() {
 /**
  * A report item as the plain record the pure rules read.
  * @param {Item} item
- * @returns {{id: string, uuid: string, name: string, marketUuid: string, marketName: string, assessorUuid: string, partyId: string, time: number, outcome: string, beliefs: Array<{category: string, dm: number|null}>, picks: number, notes: string, ownerUuid: string|null, ownerName: string}} a null `dm` is a good awaiting the Judge
+ * @returns {{id: string, uuid: string, name: string, marketUuid: string, marketName: string, assessorUuid: string, partyId: string, time: number, outcome: string, beliefs: Array<{category: string, dm: number|null, label: string}>, picks: number, notes: string, ownerUuid: string|null, ownerName: string}} a null `dm` is a good awaiting the Judge
  */
 export function plainReport(item) {
   const system = item.system ?? {};
@@ -124,7 +124,7 @@ export function plainReport(item) {
     partyId: system.partyId ?? "",
     time: Number(system.time) || 0,
     outcome: system.outcome ?? "",
-    beliefs: (system.beliefs ?? []).map((b) => ({ category: b.category, dm: numOrNull(b.dm) })),
+    beliefs: (system.beliefs ?? []).map((b) => ({ category: b.category, dm: numOrNull(b.dm), label: String(b.label ?? "") })),
     picks: Math.max(0, Number(system.picks) || 0),
     notes: system.notes ?? "",
     ownerUuid: owner?.uuid ?? null,
@@ -155,7 +155,7 @@ const housed = (item) => !!item && item.parent?.id === tradeHouseSync()?.id && i
  * @param {string} data.partyId
  * @param {number} data.time
  * @param {string} data.outcome
- * @param {Array<{category: string, dm: number|null}>} data.beliefs  A null `dm` stays null: that good awaits the Judge.
+ * @param {Array<{category: string, dm: number|null, label?: string}>} data.beliefs  A null `dm` stays null: that good awaits the Judge. `label` is the good's catalogue label, stored so the report names it with no table read.
  * @param {number} [data.picks]  Goods the owner may still choose to learn.
  * @returns {Promise<{ok: true, item: Item}|{error: string}>}
  */
@@ -176,7 +176,7 @@ export async function writeReport(data) {
         partyId: data.partyId ?? "",
         time: Math.round(Number(data.time) || 0),
         outcome: data.outcome,
-        beliefs: (data.beliefs ?? []).map((b) => ({ category: b.category, dm: storedDm(b.dm) })),
+        beliefs: (data.beliefs ?? []).map((b) => ({ category: b.category, dm: storedDm(b.dm), label: String(b.label ?? "") })),
         picks: Math.max(0, Math.floor(Number(data.picks) || 0)),
       },
       flags: { [MODULE_ID]: { [STORAGE_KEY]: { ownerUuid: data.ownerUuid, ownerName } } },
@@ -310,7 +310,7 @@ export const chooseGoods = marketSets.catalogue.command(async function chooseGoo
   if (choice.error) return choice;
   const goods = await marketGoods(report.marketUuid);
   if (!goods) return err("noMarket");
-  const beliefs = [...report.beliefs, ...choice.categories.map((category) => ({ category, dm: null }))];
+  const beliefs = [...report.beliefs, ...choice.categories.map((category) => ({ category, dm: null, label: merchandiseFor(category)?.label ?? "" }))];
   const left = report.picks - choice.categories.length;
   await item.update({ "system.beliefs": beliefs, "system.picks": left });
   if (requestUserId) await postAwaitingCard(item, report, choice.categories, goods, user);
@@ -336,7 +336,7 @@ export const answerFromMarket = marketSets.catalogue.command(async function answ
   const beliefs = report.beliefs.map((b) => {
     if (!isAwaiting(b)) return b;
     answered++;
-    return { category: b.category, dm: storedDm(demandFor(goods, b.category)) };
+    return { category: b.category, dm: storedDm(demandFor(goods, b.category)), label: b.label };
   });
   await item.update({ "system.beliefs": beliefs });
   return { ok: true, answered };

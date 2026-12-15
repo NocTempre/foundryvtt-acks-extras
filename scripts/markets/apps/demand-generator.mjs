@@ -37,6 +37,7 @@ import {
 } from "../rules/demand.mjs";
 import { optTable } from "../../lib/tables.mjs";
 import { PicksMixin } from "../../lib/picks.mjs";
+import { RulesMixin } from "../../lib/rules/rules-mixin.mjs";
 import { signed } from "../../lib/frame-model.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
@@ -74,7 +75,10 @@ function countsFor(revenueGp) {
 const rollGood = async () => (await new Roll(`1d${RANDOM_GOOD_DIE}`).evaluate()).total;
 
 /** The Judge's window for generating a market's base demand; see the file header. */
-export class DemandGenerator extends PicksMixin(HandlebarsApplicationMixin(ApplicationV2)) {
+export class DemandGenerator extends RulesMixin(PicksMixin(HandlebarsApplicationMixin(ApplicationV2))) {
+  /** The console loads the catalogue and the land-revenue document once, as it opens (`RulesMixin`), and its presses stay entries of the same set. */
+  static RULE_SETS = [marketSets.generator];
+
   /**
    * @param {object} o
    * @param {Actor} o.location  The market location the result is written to.
@@ -106,7 +110,7 @@ export class DemandGenerator extends PicksMixin(HandlebarsApplicationMixin(Appli
       removePick: DemandGenerator.#onRemovePick,
       clearPicks: DemandGenerator.#onClearPicks,
       // The presses that read the catalogue are entries of its set.
-      ...marketSets.catalogue.actions({ rollPicks: DemandGenerator.#onRollPicks, apply: DemandGenerator.#onApply }, { refuse: refuseSay }),
+      ...marketSets.generator.actions({ rollPicks: DemandGenerator.#onRollPicks, apply: DemandGenerator.#onApply }, { refuse: refuseSay }),
     },
   };
 
@@ -141,8 +145,6 @@ export class DemandGenerator extends PicksMixin(HandlebarsApplicationMixin(Appli
 
   /** @override */
   async _prepareContext(options) {
-    // The goods it lists and rolls from are the catalogue, whose table rows load first.
-    await marketSets.catalogue.load();
     const context = await super._prepareContext(options);
     const s = this.draft;
     const catalog = demandGoods(merchandiseCatalog());
