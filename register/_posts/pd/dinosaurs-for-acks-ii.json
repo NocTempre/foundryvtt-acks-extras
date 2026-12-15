@@ -13,7 +13,7 @@
     },
     {
       "id": "dino-01",
-      "icon": "dinosaur-rex",
+      "picture": {"file":"Tyrannosaurus TD.png","sha1":"a351a003755ddeca2cf5414f02f0fcb7e112e13e","by":"TotalDino","page":"https://commons.wikimedia.org/wiki/User:TotalDino","licence":"CC BY-SA 4.0"},
       "head": {"key":"1njkm56"},
       "counts": [306,112,100,299,72],
       "reads": [
@@ -43,7 +43,7 @@
     },
     {
       "id": "dino-02",
-      "icon": "triceratops-head",
+      "picture": {"file":"Triceratops TD.png","sha1":"4af6f92c532487d5e82e4dae86a2b61f5a6cdc84","by":"TotalDino","page":"https://commons.wikimedia.org/wiki/User:TotalDino","licence":"CC BY 4.0"},
       "head": {"key":"1bmn373"},
       "counts": [95,345,162],
       "reads": [
@@ -80,7 +80,7 @@
     },
     {
       "id": "dino-03",
-      "icon": "velociraptor",
+      "picture": {"file":"Dromaeosaurus TD.png","sha1":"fe24fe09be3ad516e80cd10fedb69e9610f67f96","by":"TotalDino","page":"https://commons.wikimedia.org/wiki/User:TotalDino","licence":"CC BY-SA 4.0"},
       "head": {"key":"8ud6l1"},
       "counts": [80,106,90],
       "reads": [
@@ -102,7 +102,7 @@
     },
     {
       "id": "dino-04",
-      "icon": "velociraptor",
+      "picture": {"file":"Deinonychus TD.png","sha1":"cd1d7f7b7c8f1d285e80581da233fc354c941618","by":"TotalDino","page":"https://commons.wikimedia.org/wiki/User:TotalDino","licence":"CC0 1.0"},
       "head": {"key":"5c6pgc"},
       "counts": [60,141],
       "reads": [
@@ -124,7 +124,7 @@
     },
     {
       "id": "dino-05",
-      "icon": "velociraptor",
+      "picture": {"file":"Achillobator TD.png","sha1":"1befe3d5030acd8a527dbf8fa969c0acb56db1b5","by":"TotalDino","page":"https://commons.wikimedia.org/wiki/User:TotalDino","licence":"CC BY-SA 4.0"},
       "head": {"key":"u7str9"},
       "counts": [46,147],
       "reads": [
@@ -146,7 +146,7 @@
     },
     {
       "id": "dino-06",
-      "icon": "stegosaurus-scales",
+      "picture": {"file":"Ankylosaurus TD.png","sha1":"aea2606f2fa52421699fd94c05ee18d5d4c34267","by":"TotalDino","page":"https://commons.wikimedia.org/wiki/User:TotalDino","licence":"CC BY 4.0"},
       "head": {"key":"1qym0uw"},
       "counts": [98,181],
       "reads": [
@@ -169,7 +169,7 @@
     },
     {
       "id": "dino-07",
-      "icon": "parasaurolophus",
+      "picture": {"file":"Maiasaura TD.png","sha1":"796ebab1ea89d669def64794d695680b5230516e","by":"TotalDino","page":"https://commons.wikimedia.org/wiki/User:TotalDino","licence":"CC BY 4.0"},
       "head": {"key":"1hnoe15"},
       "counts": [97,129],
       "reads": [
@@ -190,7 +190,7 @@
     },
     {
       "id": "dino-08",
-      "icon": "parasaurolophus",
+      "picture": {"file":"Iguanodon TD.png","sha1":"20ade6f6311ce3f8bef08ea4c6d4f2ea9bffed44","by":"TotalDino","page":"https://commons.wikimedia.org/wiki/User:TotalDino","licence":"CC BY-SA 4.0"},
       "head": {"key":"1xhat55"},
       "counts": [90,75],
       "reads": [
@@ -212,7 +212,7 @@
     },
     {
       "id": "dino-09",
-      "icon": "sauropod-head",
+      "picture": {"file":"Brachiosaurus TD.png","sha1":"82b672f6a2d1a1ee4138528bb70f7bae8655241e","by":"TotalDino","page":"https://commons.wikimedia.org/wiki/User:TotalDino","licence":"CC BY-SA 4.0"},
       "head": {"key":"that7s"},
       "counts": [97,137],
       "reads": [
@@ -235,7 +235,7 @@
     },
     {
       "id": "dino-10",
-      "icon": "sauropod-head",
+      "picture": {"file":"Diplodocus TD.png","sha1":"8c455bd03e834f34bb3cbe08574b80a4ff3f3433","by":"TotalDino","page":"https://commons.wikimedia.org/wiki/User:TotalDino","licence":"CC BY-SA 4.0"},
       "head": {"key":"3you3n"},
       "counts": [54,114],
       "reads": [
@@ -257,7 +257,7 @@
     },
     {
       "id": "dino-11",
-      "icon": "stegosaurus-scales",
+      "picture": {"file":"Stegosaurus TD.png","sha1":"a14503beee13ea23329c2be4e1ebbf4937fc207d","by":"TotalDino","page":"https://commons.wikimedia.org/wiki/User:TotalDino","licence":"CC BY 4.0"},
       "head": {"key":"1knsy18"},
       "counts": [81,102],
       "reads": [
@@ -278,7 +278,7 @@
     },
     {
       "id": "dino-12",
-      "icon": "dinosaur-rex",
+      "picture": {"file":"Allosaurus TD.png","sha1":"11becaf0d8473a8253ee5c40167b22a5f67b7005","by":"TotalDino","page":"https://commons.wikimedia.org/wiki/User:TotalDino","licence":"CC BY 4.0"},
       "head": {"key":"snib66"},
       "counts": [147],
       "reads": [
@@ -299,7 +299,7 @@
     },
     {
       "id": "dino-13",
-      "icon": "velociraptor",
+      "picture": {"file":"Coelophysis TD.png","sha1":"3f311367988c20b21522de349353b49d737b6412","by":"TotalDino","page":"https://commons.wikimedia.org/wiki/User:TotalDino","licence":"CC BY-SA 4.0"},
       "head": {"key":"jhemob"},
       "counts": [149],
       "reads": [
@@ -318,7 +318,7 @@
     },
     {
       "id": "dino-14",
-      "icon": "velociraptor",
+      "picture": {"file":"Herrerasaurus TD.png","sha1":"aff8fca18899bbec58b5f6379265019c14fae24c","by":"TotalDino","page":"https://commons.wikimedia.org/wiki/User:TotalDino","licence":"CC BY-SA 4.0"},
       "head": {"key":"1okhf97"},
       "counts": [113],
       "reads": [
@@ -339,7 +339,7 @@
     },
     {
       "id": "dino-15",
-      "icon": "velociraptor",
+      "picture": {"file":"Compsognathus TD.png","sha1":"1842cbab70ccd91418ffbc8d6c26a11eba4918e2","by":"TotalDino","page":"https://commons.wikimedia.org/wiki/User:TotalDino","licence":"CC BY 4.0"},
       "head": {"key":"1osm6h8"},
       "counts": [127],
       "reads": [
@@ -359,7 +359,7 @@
     },
     {
       "id": "dino-16",
-      "icon": "sauropod-head",
+      "picture": {"file":"Plateosaurus TD.png","sha1":"e0ec24dca83e5d84666b6acc81e020814da5f238","by":"TotalDino","page":"https://commons.wikimedia.org/wiki/User:TotalDino","licence":"CC BY-SA 4.0"},
       "head": {"key":"1gbm6bf"},
       "counts": [73,94],
       "reads": [
@@ -380,7 +380,7 @@
     },
     {
       "id": "dino-17",
-      "icon": "claws",
+      "picture": {"file":"Therizinosaurus TD.png","sha1":"5a413c4594cac4fd45cb8be55387f4c41cd41309","by":"TotalDino","page":"https://commons.wikimedia.org/wiki/User:TotalDino","licence":"CC BY 4.0"},
       "head": {"key":"1jbkue8"},
       "counts": [147],
       "reads": [
@@ -403,7 +403,7 @@
     },
     {
       "id": "dino-18",
-      "icon": "parasaurolophus",
+      "picture": {"file":"Pachycephalosaurus TD.png","sha1":"36a735dcd126f3349fc3c1979ae2f1d1aaf307f3","by":"TotalDino","page":"https://commons.wikimedia.org/wiki/User:TotalDino","licence":"CC BY-SA 4.0"},
       "head": {"key":"f5rgl"},
       "counts": [49,89],
       "reads": [
@@ -421,7 +421,7 @@
     },
     {
       "id": "dino-19",
-      "icon": "sea-dragon",
+      "picture": {"file":"Mosasaurus.png","sha1":"1ce94b9a53e091e74800e6b24233666f1a55124e","by":"TotalDino","page":"https://commons.wikimedia.org/wiki/User:TotalDino","licence":"CC BY 4.0"},
       "head": {"key":"15j3bra"},
       "counts": [91,115,82],
       "reads": [
@@ -445,7 +445,7 @@
     },
     {
       "id": "dino-20",
-      "icon": "plesiosaurus",
+      "picture": {"file":"Elasmosaurus platyurus (transparent).png","sha1":"2965aead909c383a9b313b96070bd56fbfa778e2","by":"Dmitry Bogdanov (DiBgd)","licence":"CC BY-SA 4.0","flip":true},
       "head": {"key":"1mwei03"},
       "counts": [131],
       "reads": [
@@ -468,7 +468,7 @@
     },
     {
       "id": "dino-22",
-      "icon": "pterodactylus",
+      "picture": {"file":"Quetzalcoatlus northropi.png","sha1":"8a5f13e12c4fabc088b62c87bcf599ac5494d7cf","by":"Connor Ashbridge (Ddinodan)","licence":"CC BY 4.0","flip":true},
       "head": {"key":"1pm0402"},
       "counts": [106,135,61],
       "reads": [

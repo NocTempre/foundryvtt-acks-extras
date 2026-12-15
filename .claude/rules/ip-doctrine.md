@@ -116,14 +116,21 @@ in this order of preference:
    getting redistributed they are getting imported by the book owner".
 2. **Openly licensed art, with its attribution intact.** Foundry core's
    `icons/svg` (CC BY, attributed by Foundry itself) and an optional module's
-   files (such as `game-icons-net`) are referenced by path, never copied. A
-   file copied into a repo ships a licence file beside it naming the author,
-   the source, the licence and any change, per file.
+   files (such as `game-icons-net`) are referenced by path, never copied.
+   Art published on the web is retrieved, not shipped. The owner, 2026-12-15:
+   "I'd prefer to retrieve instead of ship". A register row names the file,
+   the version, the artist and the licence; the Judge's import fetches it
+   into the world; and each document that shows it carries a credit line
+   linking the picture, the artist and the licence (`importer/commons.mjs`).
+   A file copied into a repo ships a licence file beside it naming the
+   author, the source, the licence and any change, per file.
 3. **Never art the module makes**: no procedural texture (an SVG noise
    filter, a generated crack or grain), no AI image, no hand-drawn stand-in
-   for a book's picture. A design canvas marks a missing image as a labelled
-   placeholder; a render made to show a look is a placeholder too and is
-   never shipped.
+   for a book's picture. Nor AI art someone else made. The owner, 2026-12-15:
+   "no AI art content". A picture is checked for an AI mark (its page, its
+   categories, its file's metadata) before a row names it. A design canvas
+   marks a missing image as a labelled placeholder; a render made to show a
+   look is a placeholder too and is never shipped.
 
 The textures in `acks-design`'s `textures.css` predate this rule. They are
 not extended, and a surface that needs a new texture takes it from 1 or 2.

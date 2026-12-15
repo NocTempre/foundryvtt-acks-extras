@@ -61,17 +61,37 @@ const escapeAttr = (value) => escapeText(value).replace(/"/g, "&quot;");
  * @param {string} [options.book] register book id the text was read from
  * @param {number} [options.page] PDF page it was read from — with `book`, the reference becomes a link
  * @param {string} [options.url] the address of text read from the web and not from a shelved book: the reference becomes an ordinary external link that no book-cite handler takes
+ * @param {string} [options.credit] a second closing line under the reference, as HTML `creditHtml` made: the credit of a picture the document shows
  * @returns {string} HTML for a description field, or "" when there is neither
  */
-export function bookText(paragraphs, cite, { id = "", book = "", page = null, url = "" } = {}) {
+export function bookText(paragraphs, cite, { id = "", book = "", page = null, url = "", credit = "" } = {}) {
   const body = (paragraphs ?? [])
     .map((text) => String(text ?? "").trim())
     .filter(Boolean)
     .map((text) => `<p>${escapeText(text)}</p>`)
     .join("");
-  const tail = citeLine(cite, book, page, url);
+  const reference = citeLine(cite, book, page, url);
+  const tail = reference && credit ? `${reference}<p class="${CITE_CLASS}">${credit}</p>` : reference;
   if (!body && !tail) return "";
   return `<div class="${BOOK_TEXT_CLASS}" data-acks-entry="${escapeAttr(id)}">${body}${tail}</div>`;
+}
+
+/**
+ * A credit line's HTML: the module's own words, escaped, with each `{key}` in
+ * them replaced by its part, an external link where the part has an address
+ * and plain text where it has none. A key no part names stays as written.
+ *
+ * @param {string} words the line, localized, naming its parts as `{key}`
+ * @param {Record<string, {text: string, url?: string}>} parts
+ * @returns {string}
+ */
+export function creditHtml(words, parts) {
+  return escapeText(words).replace(/\{(\w+)\}/g, (whole, key) => {
+    const part = parts?.[key];
+    if (!part) return whole;
+    const text = escapeText(part.text);
+    return part.url ? `<a href="${escapeAttr(part.url)}" target="_blank" rel="noopener noreferrer">${text}</a>` : text;
+  });
 }
 
 /**

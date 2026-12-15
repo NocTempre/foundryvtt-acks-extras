@@ -253,11 +253,12 @@ export function bindMonster(node) {
  * core `biography`, and the Full Monster Sheet extras (description sections
  * routed onto its fields plus the classification, senses and defenses block).
  * Shared by `importOne` and the family importer. The page reference closes the
- * last field in FIELD_ORDER that received text, so the creature carries it once.
- * `recipe` is the parts the prose and encounter lines state, as read: the copy
+ * last field in FIELD_ORDER that received text, so the creature carries it once;
+ * `credit` (`creditHtml`), the credit of a picture that comes from no book, is
+ * written under it. `recipe` is the parts the prose and encounter lines state, as read: the copy
  * the cookbook stamp keeps (`recipeReadStamp`).
  */
-export function monsterProseChannels(node, id, cite, { variant = null } = {}) {
+export function monsterProseChannels(node, id, cite, { variant = null, credit = "" } = {}) {
   const paras = node.fields.description ?? [];
   const ROUTE = {
     appearance: "appearance", combat: "combat", ecology: "ecology",
@@ -273,7 +274,7 @@ export function monsterProseChannels(node, id, cite, { variant = null } = {}) {
   const last = FIELD_ORDER.filter((f) => texts.get(f)?.length).pop() ?? "appearance";
   const description = {};
   // A creature read from a web post has no page; its reference links the post's address instead.
-  const where = { id, book: node.book, page: node.page, url: node.url ?? "" };
+  const where = { id, book: node.book, page: node.page, url: node.url ?? "", credit };
   for (const [field, lines] of texts) description[field] = bookText(lines, field === last ? cite : "", where);
   // A page that matched but yielded no prose still says where it was read from.
   if (!description[last]) description[last] = bookText([], cite, where);

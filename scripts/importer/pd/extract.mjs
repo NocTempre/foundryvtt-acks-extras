@@ -3,7 +3,7 @@
  * body. The post states each creature in sentences under a bold paragraph that
  * names it, so a row reads spans by position, not lines by label:
  *
- * - A section row, `{id, icon?, head: {key, nth?}, end?: {blocks}, counts,
+ * - A section row, `{id, picture, head: {key, nth?}, end?: {blocks}, counts,
  *   reads}`, addresses one creature: its heading is the bold block of the key
  *   (`findBoldSection`), and its section runs to the next bold block.
  * - A group row, `{id, head, group: true, counts, reads}`, addresses a bold

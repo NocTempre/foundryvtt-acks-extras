@@ -23,15 +23,6 @@ export const PD_CREDIT = "Pedantic Demography";
 /** The blog's own name, as the band's group heading names it beside its author. */
 export const PD_PUBLICATION = "Pedantic's Substack";
 
-/** The optional module the creatures' pictures are files of: game-icons.net's set, CC BY 3.0, referenced by path and never copied. */
-export const PD_ICON_MODULE = "game-icons-net";
-
-/** The one style of that set every creature's picture is drawn from, so the post's creatures look alike as a group. */
-export const PD_ICON_ROOT = `modules/${PD_ICON_MODULE}/blackbackground/`;
-
-/** The path of a map row's icon name, or null for none. */
-export const pdIconPath = (name) => (name ? `${PD_ICON_ROOT}${name}.svg` : null);
-
 /**
  * The posts, in the order the panel lists them: `{slug, title, url, dataUrl,
  * credit, folder}`, the shape `arb/posts.mjs` gives its own.

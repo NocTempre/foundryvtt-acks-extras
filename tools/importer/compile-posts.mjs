@@ -52,6 +52,7 @@ import { PD_FIELDS, countsHold, extractCreatures, isGroupRow, isRuleRow, isSkipR
 import { findBoldSection } from "../../scripts/importer/arb/body.mjs";
 import { printKey } from "../../scripts/importer/printed-name.mjs";
 import { tokensOf } from "../../scripts/importer/arb/tokens.mjs";
+import { pictureProblems } from "../../scripts/importer/commons.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const REGISTER = path.join(ROOT, "register", "_posts", ARB_SOURCE);
@@ -233,15 +234,13 @@ const PD_REGISTER = path.join(ROOT, "register", "_posts", PD_SOURCE);
 const PD_OUT = path.join(ROOT, "cookbook", "posts", `${PD_SOURCE}.json`);
 const PD_LOCAL = path.join(LIB_COMMUNITY, "Pedantic Demography");
 const PD_KEYS = {
-  section: ["id", "icon", "head", "end", "counts", "reads"],
+  section: ["id", "picture", "head", "end", "counts", "reads"],
   group: ["id", "head", "group", "counts", "reads"],
   rule: ["id", "block", "count", "reads"],
   skip: ["id", "head", "skip"],
 };
-const PD_KEY_ORDER = ["id", "icon", "head", "end", "group", "skip", "block", "count", "counts", "reads"];
+const PD_KEY_ORDER = ["id", "picture", "head", "end", "group", "skip", "block", "count", "counts", "reads"];
 const PD_READ_KEYS = ["block", "at", "n", "f", "as", "g", "entry"];
-/** An icon is a name in the game-icons set: lower-case words joined by hyphens. */
-const PD_ICON = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 const pdKindOf = (row) => (isSkipRow(row) ? "skip" : isRuleRow(row) ? "rule" : isGroupRow(row) ? "group" : "section");
 
@@ -256,7 +255,7 @@ function pdShapeProblems(row, sectionIds) {
     if (!isInt(row.block)) bad("block is no block ordinal");
   } else if (only(row.head, ["key", "nth"]).length || typeof row.head?.key !== "string" || !KEY.test(row.head.key) || (row.head.nth != null && !isInt(row.head.nth, 1))) bad("head is not {key, nth?}");
   if (row.end != null && (only(row.end, ["blocks"]).length || !isInt(row.end.blocks))) bad("end is not {blocks}");
-  if (kind === "section" && (typeof row.icon !== "string" || !PD_ICON.test(row.icon))) bad("icon is no icon name");
+  if (kind === "section") for (const p of pictureProblems(row.picture)) bad(p);
   if (row.count != null && !isInt(row.count, 1)) bad("count is no token count");
   if (row.counts != null && (!Array.isArray(row.counts) || !row.counts.length || !row.counts.every((n) => isInt(n, 1)))) bad("counts is not a list of token counts");
   if (kind === "skip") return out;

@@ -12846,6 +12846,8 @@
   "ACKS-IMPORTER.posts.noticeNoDir": "{dir} does not exist under the Foundry data folder yet. Add to server makes it.",
   "ACKS-IMPORTER.posts.noticeNoUpload": "This account may not upload files, so no post was kept.",
   "ACKS-IMPORTER.posts.noticeBadFile": "{name} is not a post's saved data, or it is too large, so it was skipped.",
+  "ACKS-IMPORTER.pictures.credit": "Picture: {title} by {artist}, {licence}, from Wikimedia Commons. Trimmed and resized.",
+  "ACKS-IMPORTER.pictures.creditMirrored": "Picture: {title} by {artist}, {licence}, from Wikimedia Commons. Trimmed, mirrored and resized.",
   "ACKS-IMPORTER.rasters.head": "Map files",
   "ACKS-IMPORTER.rasters.regionMapFiles": "Region map files",
   "ACKS-IMPORTER.regionPicture.tool": "Region map picture",

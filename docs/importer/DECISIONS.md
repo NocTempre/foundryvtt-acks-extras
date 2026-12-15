@@ -5085,7 +5085,7 @@ Supersedes in part two entries of 2026-12-10, both under seven days old: "A grid
 
 **Cost.** Two lines that do not recur at one seam still stop the join. A split straight after the column headers still joins nothing, and its rows take no group where they took the head's text. The price warning fires on a real section heading at a seam, as the weapons warning does. A real heading with the same text at the same baseline two pages away would be dropped silently; no read of the 76 shows one. The press reads at most two pages outside the search window.
 
-## 2026-12-11 — A community post's creatures are read by span, saved at the post's share of their dice, and pictured from one icon style
+## 2026-12-11 — A community post's creatures are read by span, saved at the post's share of their dice, and pictured from one icon style — SUPERSEDED IN PART 2026-12-15 (art)
 
 The owner asked for Pedantic Demography's *Dinosaurs for ACKS II* as another community blog import: "Similar to how the other community post offered a community acks ii version of the acks i classes (semi-official)". Example: the post's Tyrannosaurus is imported as a monster filed under the Animals shelf's Pedantic Demography folder, credited and linked to the post, beside nothing of the books.
 
@@ -5240,3 +5240,21 @@ The owner: "I said the ratchet is to do 'just-in-time' migration and to stop try
 **Rejected.** A notice per entry (an Import Everything over a book would raise hundreds). A transform importing `notify.mjs` (the compile loads three of them in Node, and the transforms stay free of the interface). Strongest counter, medium: a Judge reading the console at its default level no longer sees which entry was left blank, and the notice sends them to the verbose level.
 
 **Cost.** Import Everything's PDF-owed notices are said once at the chain's end instead of once per step. Apply Stats and a direct API call write debug lines with no notice. `importMerchandise` still raises its own fault notice for names that map to no good, which Foundry writes to the console.
+
+## 2026-12-15 — A community post's creatures are pictured from Wikimedia Commons, retrieved at import and credited
+
+The owner, after a proposal to ship copies of open art with a licence file: "I asked for free as in air available art. I would use import and cite/promote within the acks-extras like the text entries, not try to ship." Then: "remember, no AI art content, and I'd prefer to retrieve instead of ship as well". The earlier rule still holds: "all of one or the other so as a group their portraits/tokens look consistent". Example: the post's Tyrannosaurus takes TotalDino's *Tyrannosaurus TD* from Commons, trimmed and resized, as its portrait and token, and its description closes with a line crediting the picture, the artist and CC BY-SA 4.0, each linked.
+
+**Ruled.**
+- **A creature row names its picture, not an icon**: `picture: {file, sha1, by, page?, licence, flip?}` in the map (`register/_posts/pd/`), linted by `pictureProblems` at compile. The sha1 pins the version chosen, so an artist's later upload changes nothing until a row pins it.
+- **The Judge's browser retrieves it** (`importer/commons.mjs`). One API query (`origin=*`) names every file and every version each holds; the pinned version's thumbnail is fetched, trimmed to what it shows, mirrored where the row says, scaled to at most 1024 pixels and kept as webp in the art directory under the creature's id and the version, so every world on the server reuses it with no request. A refused request is retried after the wait it asks for; a version Commons no longer holds, or a picture that cannot be had, leaves its creature as it is and is counted in the notice, and the next run tries again.
+- **Only a creature holding the default picture is pictured**, and its token only where it showed what the portrait showed: a picture a Judge set stands.
+- **The credit closes the creature's text**, under the post's reference (`bookText`'s `credit`, `creditHtml`).
+- **The set.** Wikimedia Commons, every file checked for an AI mark on its page, in its categories and in its metadata (none carries one; TotalDino's show revision histories). TotalDino draws 19 of the 21 in one style, the Utahraptor as the related Achillobator; Dmitry Bogdanov the Elasmosaurus and Connor Ashbridge the Quetzalcoatlus, both mirrored to face as the rest do. The Utahraptor pick and the tokens' shape are on the design board, unruled.
+- **The game-icons pictures are retired** from these creatures; the module stays recommended for ability icons.
+
+**Rejected.** Shipping copies with a licence file (the owner). An icon where a picture is missing: a group of paintings and icons is not "all of one". `Special:FilePath`: its redirects answer a browser with no cross-origin header. A picture from a site that is not openly licensed, though it can be seen free.
+
+**Cost.** A world with no network, or an account that may not upload files, gets no pictures. Creatures imported before keep their icons; one deleted and imported again is pictured. The credit is written at creation, so a creature whose picture never arrives still credits it.
+
+**Supersedes in part.** 2026-12-11, "A community post's creatures are read by span…", its Art bullet. New evidence: the owner's words above, given 2026-12-12 and 2026-12-15, and that Commons answers a browser's cross-site request, which made retrieval possible where the blog's posts need a paste.
