@@ -4586,7 +4586,7 @@ The owner, 2026-11-30: "C save the rework for later, but don't build/repair anyt
 
 **Cost.** A new book's entry of a migrated kind is skipped with a console line until its transform lists the book, where the ratchet's new-entries rule used to refuse it at compile time through the row's `kinds`. The two holds keep separate nodes, so an entry read once by `readForImport` and once by the press in one hold is executed twice until its other readers move.
 
-## 2026-12-10 — The treasure and harvest tables are RollTables of the rules compendium (T3b)
+## 2026-12-10 — The treasure and harvest tables are RollTables of the rules compendium (T3b) — SUPERSEDED IN PART 2026-12-15
 
 The owner, 2026-12-09: "Make rolled tables RollTables, starting with wounds. Make non-rolled tables Tables where they can be viewed and edited."; 2026-12-10, on where they live: "The whole point was to move away from custom, hidden data, maybe by extending core data types. It seems like C is the answer." Example: after Import Everything the gem value list is a rolled RollTable in `ACKS Extras — Rules Tables`, the special-treasure lists are one rolled RollTable each under an index that is not rolled, and a Judge edits a band in the table's own sheet; no copy sits in the sidebar, the library's shelf or a setting.
 
@@ -4605,7 +4605,7 @@ This supersedes in part, for treasure only, the two 2026-11-16 entries above: "T
 
 **Cost.** A Judge who overrode a treasure table in the Ruledata Browser loses that override on the next import. A treasure table is read after one `ensure` on a cold seat. The `treasure` document's tables are 20 documents and 195 results from the Judges Journal alone, 21 and 214 with the Treasure Tome; harvest's are 6 and 21.
 
-## 2026-12-10 — The magic-item tables are RollTables of the rules compendium, and a list cites its own pages
+## 2026-12-10 — The magic-item tables are RollTables of the rules compendium, and a list cites its own pages — SUPERSEDED IN PART 2026-12-15
 
 The owner, 2026-12-09: "Make rolled tables RollTables, starting with wounds. Make non-rolled tables Tables where they can be viewed and edited. If that is markdown in journal or a new "rolltable" that doesn't roll, want to deduplicate how this data is stored and reuse Foundry UI."; and, on the library's RollTable shelf: "Compendium is intended for instanced data like an actor, equipment, ability, journal or scene. It was a misuse to shelve rules there."; on the board (D-T), 2026-12-10: "Going to need edit tools for adding/removing columns, changing if it is rollable, as well as turning on type validation."; on storage, 2026-12-10: "The whole point was to move away from custom, hidden data, maybe by extending core data types. It seems like C is the answer." Example: after Import Everything, `classic` (the classic category lists) is an index RollTable that is not rolled and one rolled RollTable per category in the world compendium `ACKS Extras — Rules Tables`; a Judge opens the potions list there, edits a row's name in `AcksRuleTableSheet`, and the next roll on it reads the edit; the row that hops to another list holds its target in a `hop` column that only accepts a list id, so a retyped column reads blank and never names a wrong list.
 

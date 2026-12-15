@@ -74,7 +74,7 @@ and a step's row text sits under the list's caption.
 from the canvas. The item strip repeats the card's column headings over a table of one
 row.
 
-## 2026-12-10 — A list's page is its sub cite, and a roll reads its tables after they load
+## 2026-12-10 — A list's page is its sub cite, and a roll reads its tables after they load — SUPERSEDED IN PART 2026-12-15
 
 The owner, 2026-12-10: "The whole point was to move away from custom, hidden data, maybe by extending core data types. It seems like C is the answer." Example: after Import Everything a roll on the classic potions list shows a tooltip naming the book and pages that list was read from, and the Treasure Tome's version of the list names the Tome's pages alone, though the Journal's list of the same id was read too.
 
