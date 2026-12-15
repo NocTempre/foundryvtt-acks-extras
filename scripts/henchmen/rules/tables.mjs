@@ -5,103 +5,12 @@
  * `ruledata-import` contract, into the registry at world priority). Pure
  * delegation, resolved at call time.
  */
-import { ensure, inHand as tablesInHand, optTable, state } from "../../lib/tables.mjs";
-import { FOLLOWERS_TABLE_IDS, MORALE_TABLE_IDS, SLAVERY_TABLE_IDS, WAGES_TABLE_IDS } from "../../lib/henchmen-codecs.mjs";
-import { PEOPLE_TABLES, RARITY_TABLES } from "../constants.mjs";
+import { inHand, optTable, state } from "../../lib/tables.mjs";
 
 const reg = () => globalThis.acksExtras.lib.tables;
 
-/**
- * Loads the `rarity` and `people` tables a recruitment reads (candidate class,
- * level, identity, availability, the hire), so nothing it reads is missing when
- * the roll runs. Never rejects.
- * @returns {Promise<void>}
- */
-export async function ensureRecruitTables() {
-  await Promise.all([ensure("rarity", RARITY_TABLES), ensure("people", PEOPLE_TABLES), ensureWageTables(), ensureSettlementTables(), ensureAvailabilityTables()]);
-}
-
-/** The `availability` tables the hiring market reads: the henchman, mercenary and specialist grids, the weekly search fee and the arrival shares. */
-export const HIRELING_AVAILABILITY_TABLES = Object.freeze(["henchmanAvailability", "mercenaryAvailability", "specialistAvailability", "searchFees", "arrivalProse"]);
-
-/**
- * Loads the `availability` tables the hiring market reads (`tableIds` narrows
- * it), so a roll, a posting's fee or a segment list sees them and not a blank.
- * The markets' own tables of the document load through their sets (`markets/rule-sets.mjs`).
- * Never rejects.
- * @param {string[]} [tableIds]
- * @returns {Promise<void>}
- */
-export const ensureAvailabilityTables = (tableIds = HIRELING_AVAILABILITY_TABLES) => ensure("availability", tableIds);
-
-/** Whether the figure `henchmanWage` falls back to is in hand: the wage ladder is held, or the availability grid it falls back to is. */
+/** Whether the figure `henchmanWage` falls back to is in hand: the wage ladder is held, or the availability grid it falls back to is decoded or not supplied. Judged on the table the answer came from, so a world that holds the ladder never asks for the grid. */
 export const wageFallbackInHand = () => state("wages", "henchmanWageByLevel") === "held" || inHand("availability", ["henchmanAvailability"]);
-
-/** Whether the tables the month roll reads are in hand: each held, or never imported (`inHand`). */
-export const availabilityInHand = () => inHand("availability", HIRELING_AVAILABILITY_TABLES);
-
-/** The `wages` tables only troops read: the Human Troops grids, the veteran, elite and gear figures, the manual of arms, the conscripts and the training. */
-const TROOP_ONLY = Object.freeze(["humanTroops", "humanTroopsVeteran", "veteranShare", "eliteTroops", "eliteMarines", "commonGear", "manualOfArms", "conscriptShares", "conscriptPool", "troopTraining"]);
-
-/** What a troop reader needs: those, and the mercenary wage and officer grids a service figure and a rank read beside them. */
-export const TROOP_TABLES = Object.freeze([...TROOP_ONLY, "mercenaryWages", "mercenaryOfficers"]);
-
-/** The `wages` tables that are not only the troops': the wage ladders, the limits, the morale and command figures, the shares, the officers. */
-export const WAGE_TABLES = Object.freeze(WAGES_TABLE_IDS.filter((id) => !TROOP_ONLY.includes(id)));
-
-/**
- * Loads the `wages` tables a wage, a limit, a share or a morale figure reads
- * (`tableIds` narrows it), so a decider that reads one sees it and not a blank.
- * Never rejects.
- * @param {string[]} [tableIds]
- * @returns {Promise<void>}
- */
-export async function ensureWageTables(tableIds = WAGE_TABLES) {
-  await ensure("wages", tableIds);
-  await ensureWageFallback(tableIds);
-}
-
-/**
- * `henchmanWage` answers the availability grid's wage where the wage ladder is
- * not held, which reads blank while that grid is pending: a caller that loaded
- * the ladder and finds it not held loads the grid the fallback reads. A world
- * that holds the ladder loads nothing more.
- */
-async function ensureWageFallback(tableIds) {
-  if (tableIds.includes("henchmanWageByLevel") && state("wages", "henchmanWageByLevel") !== "held") await ensure("availability", ["henchmanAvailability"]);
-}
-
-/** Loads the `wages` tables a troop's row, kind, service figure, training or gear reads. Never rejects. */
-export const ensureTroopTables = () => ensure("wages", TROOP_TABLES);
-
-/** Loads every `wages` table a payday reads: the wage ladders and the troops' figures. Never rejects. */
-export async function ensurePayTables() {
-  await ensure("wages", WAGES_TABLE_IDS);
-  await ensureWageFallback(WAGES_TABLE_IDS);
-}
-
-/** Loads the `followers` tables the follower roll reads. Never rejects. */
-export const ensureFollowerTables = () => ensure("followers", FOLLOWERS_TABLE_IDS);
-
-/** Loads the `slavery` tables. Never rejects. */
-export const ensureSlaveryTables = () => ensure("slavery", SLAVERY_TABLE_IDS);
-
-/** Loads the `settlement` table a location's market class is read from. Never rejects. */
-export const ensureSettlementTables = () => ensure("settlement", ["marketClassByFamilies"]);
-
-/** Loads the `morale` tables the obedience page and the insist penalty read. Never rejects. */
-export const ensureMoraleTables = () => ensure("morale", MORALE_TABLE_IDS);
-
-/**
- * Whether a writer may write from these tables of `docId`: each is decoded, or
- * nothing can supply it (the import never made it), which the feature answers
- * as its own blank. A table the compendium holds that did not load, or failed
- * to, is neither, so a writer that awaited `ensure` and still finds one skips
- * (lib `inHand`, the writer rule).
- * @param {string} docId
- * @param {string[]} tableIds
- */
-export const inHand = (docId, tableIds) => tablesInHand(docId, tableIds);
 
 /** @returns {object} the whole ruledata document (highest registry layer) */
 export function getDoc(docId) {
