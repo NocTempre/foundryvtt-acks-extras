@@ -4920,7 +4920,7 @@ Supersedes in part the projections of these tables that location 2026-07-22 and 
 
 **Cost.** A wound table T1 wrote (no tag holds it, but a dev install on `main`'s tree does) reads wrong until it is imported again: its band tables have no `death` column, so the death faces read blank, and the re-import replaces the column set but holds the death faces (their `spans` is still the bare string) and marks every other row edited (the digest now covers `death`): 132 rows held and 489 marked across the 100 wound documents of a test corpus. Removing the wounds document's tables before Import Everything restores them. A Ruledata Browser override of these tables is not carried.
 
-## 2026-12-10 — A rules table is loaded when a reader asks: `ensure` before an action, and before a render the module owns — SUPERSEDED IN PART 2026-12-10, IN PART 2026-12-11
+## 2026-12-10 — A rules table is loaded when a reader asks: `ensure` before an action, and before a render the module owns — SUPERSEDED IN PART 2026-12-10, IN PART 2026-12-11, IN PART 2026-12-15
 
 The ruling is the importer's (`docs/importer/DECISIONS.md`, "2026-12-10 — A rules table is a RollTable in the world's rules compendium, loaded when it is read"). The owner's condition on it, 2026-12-10: "As long as the load order issue can be solved, and the bridge to call a table on demand as needed without importing all anyway works". The orchestrator read it as: every reader gets the right answer the first time it needs one, on a cold seat. Example: the encounter card's throw awaits `ensureEncounterTables()` before `runEncounter`, and the character sheet's `_prepareContext` awaits the wound and homeland tables it shows, so its first frame carries their lines.
 
@@ -5041,7 +5041,7 @@ Supersedes in part "2026-11-24 — Core's condition effects carry the figures th
 
 **Cost.** A figure is as stale as the last write of the table: a Judge's edit is stored by that Judge's seat, and no seat stores it while none is online. Effects made before this carry no figure until they are toggled or the next conditions import's bulk run, decided by precedent (T4c).
 
-## 2026-12-10 — Every figure of a condition's row is stored on its effect; the blinded share and the escape figures stay table reads (T4d) — SUPERSEDED IN PART 2026-12-11
+## 2026-12-10 — Every figure of a condition's row is stored on its effect; the blinded share and the escape figures stay table reads (T4d) — SUPERSEDED IN PART 2026-12-11, IN PART 2026-12-15
 
 Supersedes in part "2026-12-10 — A condition's speed figure is stored on its effect, and the conditions table is a rules table (T4d)": its "speed figure is stored", "writers follow the writer rule" and "other readers are not moved to storage" bullets, and its Cost. Its "table is a rules table" bullet stands. Supersedes further in part "2026-11-24 — Core's condition effects carry the figures they reach": its line that the module holds no copy of a figure gives way for every figure of a module row. That entry's rejection of a managed carrier effect stands, because a `custom` change does nothing by itself: Foundry's `_applyChangeCustom` only calls the `applyActiveEffect` hook, and neither the system nor this module registers a handler for it, so with the module disabled the rows sit inert on the condition's own effect. That a stored change persists and reads back is not yet walked live.
 
