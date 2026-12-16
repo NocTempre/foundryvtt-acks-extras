@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * The codecs of the markets documents' engine tables as RollTables of the rules
  * compendium (`table-codecs.mjs`), registered when this file is imported,
@@ -25,8 +26,13 @@
  * parse. Where these tables are loaded is `markets/rule-sets.mjs`, and what a
  * pending one does, `docs/markets/DECISIONS.md`, "The markets tables are rules tables".
  */
+import { isRecord } from "./sheet-rows.mjs";
 import { registerCodec } from "./table-codecs.mjs";
 import { col, recordCodec, recordsCodec, rowListCodec } from "./table-shapes.mjs";
+
+/** @typedef {import("./table-codecs.mjs").TableCodec} TableCodec */
+/** @typedef {import("./table-codecs.mjs").Column} Column */
+/** @typedef {import("./table-codecs.mjs").CodecContext} CodecContext */
 
 /** The documents these codecs answer for. */
 const AVAILABILITY_DOC = "availability";
@@ -36,55 +42,138 @@ const CONSTRUCTION_DOC = "construction";
 
 /** The tables of each document that have a codec, for a caller that loads them all. */
 export const AVAILABILITY_TABLE_IDS = Object.freeze([
-  "marketRulesProse", "bargainingProse", "equipmentAvailability", "searchFees", "arrivalProse", "specialistAvailability", "henchmanAvailability", "mercenaryAvailability",
+  "marketRulesProse",
+  "bargainingProse",
+  "equipmentAvailability",
+  "searchFees",
+  "arrivalProse",
+  "specialistAvailability",
+  "henchmanAvailability",
+  "mercenaryAvailability",
 ]);
 export const MERCANTILE_TABLE_IDS = Object.freeze([
-  "impactProse", "assessmentProse", "priceShiftProse", "negotiationProse", "marketCharacteristics", "tariffProse", "moorageRates", "merchandiseTypes",
+  "impactProse",
+  "assessmentProse",
+  "priceShiftProse",
+  "negotiationProse",
+  "marketCharacteristics",
+  "tariffProse",
+  "moorageRates",
+  "merchandiseTypes",
 ]);
 export const DEMAND_TABLE_IDS = Object.freeze(["rangeOfTrade"]);
 export const CONSTRUCTION_TABLE_IDS = Object.freeze(["wageAndConstructionRates"]);
 
-const reg = (docId, tableId, codec) => registerCodec(`${docId}.${tableId}`, codec);
+/**
+ * @param {string} docId
+ * @param {string} tableId
+ * @param {TableCodec} codec
+ */
+const reg = (docId, tableId, codec) => {
+  registerCodec(`${docId}.${tableId}`, codec);
+};
+
+/**
+ * @param {...string} keys
+ * @returns {Column[]} a `number` column each
+ */
 const numbers = (...keys) => keys.map((k) => col(k, "number"));
+
+/**
+ * @param {...string} keys
+ * @returns {Column[]} a `string` column each
+ */
 const strings = (...keys) => keys.map((k) => col(k, "string"));
+
+/**
+ * @param {...string} keys
+ * @returns {Column[]} a `boolean` column each
+ */
 const booleans = (...keys) => keys.map((k) => col(k, "boolean"));
+
+/**
+ * @param {...string} keys
+ * @returns {Column[]} a `json` column each
+ */
 const jsons = (...keys) => keys.map((k) => col(k, "json"));
-const record = (docId, tableId, columns) => reg(docId, tableId, recordCodec(tableId, { columns }));
+
+/**
+ * @param {string} docId
+ * @param {string} tableId
+ * @param {Column[]} columns
+ */
+const record = (docId, tableId, columns) => {
+  reg(docId, tableId, recordCodec(tableId, { columns }));
+};
+
+/**
+ * The rows of a `{rows: [...]}` value, none where it holds no list.
+ * @param {unknown} held
+ * @returns {unknown[]}
+ */
+const rowsOf = (held) => {
+  const rows = isRecord(held) ? held["rows"] : undefined;
+  return Array.isArray(rows) ? rows : [];
+};
 
 /**
  * `{rows: [...]}`, a row per line in the page's order, each keyed by `keyField`.
  * A key the extraction left null is null in the data only where `nullKeys`
  * names it, and absent elsewhere; a missing line carries its key alone.
+ * @param {string} tableId
+ * @param {string} keyField
+ * @param {Column[]} columns
+ * @param {{nullKeys?: string[]}} [options]
+ * @returns {TableCodec}
  */
 function gridRowsCodec(tableId, keyField, columns, { nullKeys = [] } = {}) {
   const keys = columns.map((c) => c.key);
   const base = rowListCodec(tableId, { columns: [...columns, col("missing", "boolean")], nullBlank: true });
   return {
     ...base,
-    toDocs: (table, ctx) => base.toDocs({ rows: (table?.rows ?? []).map((row) => (row?.__missing ? { [keyField]: row[keyField], missing: true } : row)) }, ctx),
+    /**
+     * @param {unknown} table
+     * @param {CodecContext} ctx
+     */
+    toDocs: (table, ctx) => base.toDocs({ rows: rowsOf(table).map((row) => (isRecord(row) && row["__missing"] ? { [keyField]: row[keyField], missing: true } : row)) }, ctx),
     fromDocs(docs, read) {
-      const { rows } = base.fromDocs(docs, read);
       return {
-        rows: rows.map(({ missing, ...cells }) => {
+        rows: rowsOf(base.fromDocs(docs, read)).filter(isRecord).map(({ missing, ...cells }) => {
           if (missing) return { [keyField]: cells[keyField], __missing: true };
-          for (const key of keys) if (cells[key] === null && !nullKeys.includes(key)) delete cells[key];
-          return cells;
+          return Object.fromEntries(Object.entries(cells).filter(([key, value]) => !(value === null && keys.includes(key) && !nullKeys.includes(key))));
         }),
       };
     },
   };
 }
 
-const grid = (docId, tableId, keyField, columns, options) => reg(docId, tableId, gridRowsCodec(tableId, keyField, columns, options));
+/**
+ * @param {string} docId
+ * @param {string} tableId
+ * @param {string} keyField
+ * @param {Column[]} columns
+ * @param {{nullKeys?: string[]}} [options]
+ */
+const grid = (docId, tableId, keyField, columns, options) => {
+  reg(docId, tableId, gridRowsCodec(tableId, keyField, columns, options));
+};
+
+/**
+ * A weekly search fee's row: the fee itself, the one figure of a market class.
+ * @param {unknown} fee
+ * @returns {Record<string, unknown>}
+ */
+const encodeFee = (fee) => ({ fee });
 
 /* ------------------------- availability ------------------------- */
 
 record(AVAILABILITY_DOC, "marketRulesProse", [
-  ...numbers("crowdSize", "crowdMultiplier", "marketTotalMultiplier", "localHubShift", "regionalHubShift", "lostOnRoll"), ...strings("localHubWait", "regionalHubWait"),
+  ...numbers("crowdSize", "crowdMultiplier", "marketTotalMultiplier", "localHubShift", "regionalHubShift", "lostOnRoll"),
+  ...strings("localHubWait", "regionalHubWait"),
 ]);
 record(AVAILABILITY_DOC, "bargainingProse", numbers("buyPct", "sellPct", "rankBonus"));
 record(AVAILABILITY_DOC, "arrivalProse", numbers("firstShare", "secondShare", "secondMin"));
-reg(AVAILABILITY_DOC, "searchFees", recordsCodec("searchFees", { columns: strings("fee"), wrap: "byMarketClass", encode: (fee) => ({ fee }), decode: (cells) => cells.fee }));
+reg(AVAILABILITY_DOC, "searchFees", recordsCodec("searchFees", { columns: strings("fee"), wrap: "byMarketClass", encode: encodeFee, decode: (cells) => cells["fee"] }));
 grid(AVAILABILITY_DOC, "equipmentAvailability", "band", [...strings("band"), ...jsons("byMarketClass"), ...numbers("minCost", "maxCost")], { nullKeys: ["maxCost"] });
 grid(AVAILABILITY_DOC, "specialistAvailability", "type", [...strings("type"), ...jsons("byMarketClass"), ...numbers("wage"), ...strings("wageUnit")], { nullKeys: ["wage"] });
 grid(AVAILABILITY_DOC, "henchmanAvailability", "level", [...numbers("level"), ...jsons("byMarketClass"), ...numbers("wage")], { nullKeys: ["wage"] });

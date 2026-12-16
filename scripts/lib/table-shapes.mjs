@@ -605,21 +605,21 @@ export function scalarCodec(tableId, type) {
  * @param {Column[]} args.columns
  * @param {string | null} [args.wrap]
  * @param {boolean} [args.nullBlank] a blank figure is null in the data, not absent
- * @param {(record: Row) => Row} [args.encode]
+ * @param {(record: unknown) => Row} [args.encode] given the record as the table JSON holds it: a fee or a wage is a bare figure
  * @param {(cells: Row) => unknown} [args.decode]
  * @returns {TableCodec}
  */
 export function recordsCodec(tableId, { columns, wrap = null, nullBlank = false, encode, decode = (cells) => cells }) {
   const name = tableName(tableId);
   const keys = columns.map((c) => c.key);
-  const toRow = encode ?? ((record) => pick(record, keys));
+  const toRow = encode ?? ((record) => pick(recordOf(record), keys));
   return {
     columns,
     rolled: false,
     /** @param {unknown} table */
     toDocs(table) {
       const data = wrap ? keyedOf(table)[wrap] : table;
-      const entries = Object.entries(keyedOf(data)).map(([key, record]) => ({ key, row: toRow(recordOf(record) ?? {}) }));
+      const entries = Object.entries(keyedOf(data)).map(([key, record]) => ({ key, row: toRow(record ?? {}) }));
       return [{ subKey: null, data: tableData({ name, formula: dieOf(entries.length), results: keyedResults(entries), rolled: false }) }];
     },
     fromDocs(docs, read) {

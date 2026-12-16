@@ -1,3 +1,4 @@
+// @ts-check
 /* global foundry */
 /**
  * ChoiceSpec — the family's one "choose N from …" primitive.
@@ -13,6 +14,12 @@
  * spec is pure data so extractions can materialize it and Node tests can build it.
  */
 import { str, int, refList, choice } from "./fields.mjs";
+
+/** @typedef {string | null | undefined} Ref an option's ref; a list row left empty on a sheet is blank */
+
+/** @typedef {{from?: string, filter?: string, refs?: Ref[] | null}} ChoiceSpecData a ChoiceSpec's plain data */
+
+/** @typedef {{inventory?: {classProfs?: Ref[], powers?: Ref[]}, generalRefs?: Ref[], spellRefs?: Ref[]}} ChoiceContext the consumer's already-gathered lists */
 
 /**
  * Where a chooser draws its options from.
@@ -68,24 +75,18 @@ export function choiceSpecField() {
  * a de-duplicated ref list; an unknown source resolves to []. A blank or null
  * ref (a list row left empty on a sheet) is never an offer.
  *
- * @param {object} spec - a ChoiceSpec's plain data
- * @param {object} [ctx]
+ * @param {ChoiceSpecData | null | undefined} spec - a ChoiceSpec's plain data
+ * @param {ChoiceContext} [ctx]
  * @returns {string[]} refs offered
  */
 export function choiceOptions(spec, ctx = {}) {
   if (!spec) return [];
-  let refs = [];
+  /** @type {Ref[]} */
+  let refs;
   switch (spec.from) {
-    case "classInventory": {
-      const inv = ctx.inventory ?? {};
-      const profs = inv.classProfs ?? [];
-      const powers = inv.powers ?? [];
-      refs =
-        spec.filter === "proficiencies" ? profs :
-        spec.filter === "powers" ? powers :
-        [...profs, ...powers];
+    case "classInventory":
+      refs = inventoryRefs(spec.filter, ctx.inventory ?? {});
       break;
-    }
     case "generalList":
       refs = ctx.generalRefs ?? [];
       break;
@@ -95,6 +96,29 @@ export function choiceOptions(spec, ctx = {}) {
     case "custom":
       refs = spec.refs ?? [];
       break;
+    default:
+      refs = [];
   }
-  return [...new Set(refs.filter(Boolean))];
+  return [...new Set(refs.filter(isRef))];
 }
+
+/**
+ * The refs of a class inventory a `filter` narrows to: its proficiencies, its powers, or both.
+ * @param {string | undefined} filter
+ * @param {{classProfs?: Ref[], powers?: Ref[]}} inventory
+ * @returns {Ref[]}
+ */
+function inventoryRefs(filter, inventory) {
+  const profs = inventory.classProfs ?? [];
+  const powers = inventory.powers ?? [];
+  if (filter === "proficiencies") return profs;
+  if (filter === "powers") return powers;
+  return [...profs, ...powers];
+}
+
+/**
+ * Whether a list entry names an option; a blank or null one does not.
+ * @param {Ref} ref
+ * @returns {ref is string}
+ */
+const isRef = (ref) => Boolean(ref);

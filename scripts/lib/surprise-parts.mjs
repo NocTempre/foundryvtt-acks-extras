@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * The figures an opposing creature imposes on the Surprise Matrix's rolls: the
  * against-side half of a surprise roll, beside the figures a combatant's own
@@ -22,10 +23,34 @@
 import { OPPONENT_PATHS, consumedRows, gateVerdict } from "./typed-modifiers.mjs";
 import { itemCite } from "./library.mjs";
 
+/** @typedef {import("./library.mjs").LibraryDoc} LibraryDoc */
+
+/** @typedef {"adventurers" | "monsters"} Side a side of the matrix */
+
+/** @typedef {(value: unknown, level: number, scales: unknown) => unknown} ResolveFn the value resolver `consumedRows` takes */
+
+/** @typedef {{type?: string, name?: string | null}} SurpriseActor the part of a creature this file reads */
+
+/** @typedef {{source: string, cite: string, value: number}} SurprisePart one figure a creature imposes */
+
+/** @typedef {{source: string, why: "gate" | "condition"}} SurpriseLeft a row that could not be decided here */
+
+/** @typedef {{parts: SurprisePart[], left: SurpriseLeft[]}} SurpriseRead what `opposingSurpriseParts` reads from one creature */
+
+/** @typedef {SurprisePart & {bearer: string}} BornePart a figure with the creature that imposes it */
+
+/** @typedef {BornePart & {others: number}} GoverningPart the part that governs, with the count of carriers it outweighs */
+
+/** @typedef {(actor: SurpriseActor, options?: {resolve?: ResolveFn | undefined}) => SurpriseRead} SurpriseReader */
+
+/** @typedef {{item: LibraryDoc | null | undefined, spec: {appliesTo?: unknown, gate?: {kind?: unknown} | null, condition?: unknown}, value: unknown}} ConsumedRow one row `consumedRows` answers */
+
+/** @typedef {{name?: string | null, actor?: SurpriseActor | null} | null | undefined} PoolCombatant */
+
 /** The `modifier` target the carrier names. */
 export const SURPRISE_TARGET = "surprise";
 
-/** The side of the matrix each pool of combatants rolls on. */
+/** @type {Readonly<Record<string, Side>>} The side of the matrix each pool of combatants rolls on. */
 const SIDE_OF_POOL = Object.freeze({ friendly: "adventurers", hostile: "monsters", neutral: "monsters", secret: "monsters" });
 
 /**
@@ -33,9 +58,12 @@ const SIDE_OF_POOL = Object.freeze({ friendly: "adventurers", hostile: "monsters
  * penalty and a bonus of one size tie, the penalty (the figure that lowers the
  * roll). The first of equals wins. Null for no part.
  *
- * @param {Array<{value: number}>} parts
+ * @template {{value: number}} T
+ * @param {T[] | null | undefined} parts
+ * @returns {T | null}
  */
 export function mostAdverse(parts) {
+  /** @type {T | null} */
   let best = null;
   for (const part of parts ?? []) {
     if (best === null || Math.abs(part.value) > Math.abs(best.value) || (Math.abs(part.value) === Math.abs(best.value) && part.value < best.value)) best = part;
@@ -43,10 +71,18 @@ export function mostAdverse(parts) {
   return best;
 }
 
-/** The side a matrix pool rolls on, or null for a key that is no pool. */
+/**
+ * The side a matrix pool rolls on, or null for a key that is no pool.
+ * @param {string} pool
+ * @returns {Side | null}
+ */
 export const sideOfPool = (pool) => SIDE_OF_POOL[pool] ?? null;
 
-/** The other side of the matrix. */
+/**
+ * The other side of the matrix.
+ * @param {Side} side
+ * @returns {Side}
+ */
 const other = (side) => (side === "monsters" ? "adventurers" : "monsters");
 
 /**
@@ -56,16 +92,23 @@ const other = (side) => (side === "monsters" ? "adventurers" : "monsters");
  * count if its gate or condition could be decided here (`why` is `gate` or
  * `condition`). A character's rows are core's own and read as none.
  *
- * @param {object} actor
- * @param {{resolve?: Function}} [options]  the value resolver, as `consumedRows` takes it
+ * @param {SurpriseActor | null | undefined} actor
+ * @param {{resolve?: ResolveFn | undefined}} [options]  the value resolver, as `consumedRows` takes it
+ * @returns {SurpriseRead}
  */
 export function opposingSurpriseParts(actor, options = {}) {
+  /** @type {SurpriseRead} */
   const out = { parts: [], left: [] };
-  if (!actor || OPPONENT_PATHS[actor.type]?.[SURPRISE_TARGET]) return out;
-  for (const { item, spec, value } of consumedRows(actor, SURPRISE_TARGET, options)) {
+  /** @type {Record<string, Record<string, unknown> | undefined>} */
+  const ownFields = OPPONENT_PATHS;
+  if (!actor || ownFields[actor.type ?? ""]?.[SURPRISE_TARGET]) return out;
+  /** @type {unknown} */
+  const consumed = consumedRows(actor, SURPRISE_TARGET, options.resolve === undefined ? {} : { resolve: options.resolve });
+  for (const { item, spec, value } of /** @type {ConsumedRow[]} */ (consumed)) {
     if (spec.appliesTo !== "opponent" || typeof value !== "number" || !Number.isFinite(value) || value === 0) continue;
-    const source = String(item?.name ?? "");
+    const source = item?.name ?? "";
     if (spec.gate?.kind) {
+      /** @type {unknown} */
       const verdict = gateVerdict(actor, spec.gate, {});
       if (verdict !== true) {
         if (verdict === null) out.left.push({ source, why: "gate" });
@@ -90,29 +133,42 @@ export function opposingSurpriseParts(actor, options = {}) {
  * each with its `bearer`. A combatant with no actor, and a key that is no pool,
  * contribute nothing.
  *
- * @param {Record<string, object[]>} pools  the matrix's combatants by disposition
- * @param {{read?: Function, resolve?: Function}} [options]  `read` replaces `opposingSurpriseParts`
+ * @param {Record<string, PoolCombatant[] | null | undefined> | null | undefined} pools  the matrix's combatants by disposition
+ * @param {{read?: SurpriseReader, resolve?: ResolveFn | undefined}} [options]  `read` replaces `opposingSurpriseParts`
+ * @returns {{imposedOn: Record<Side, GoverningPart[]>, left: (SurpriseLeft & {bearer: string})[]}}
  */
 export function surpriseAgainst(pools, { read = opposingSurpriseParts, resolve } = {}) {
+  /** @type {Record<Side, BornePart[]>} */
   const carried = { monsters: [], adventurers: [] };
+  /** @type {(SurpriseLeft & {bearer: string})[]} */
   const left = [];
   for (const [pool, combatants] of Object.entries(pools ?? {})) {
     const side = sideOfPool(pool);
     if (!side) continue;
     for (const combatant of combatants ?? []) {
       if (!combatant?.actor) continue;
-      const bearer = String(combatant.name ?? combatant.actor.name ?? "");
+      const bearer = combatant.name ?? combatant.actor.name ?? "";
       const found = read(combatant.actor, { resolve });
       for (const part of found.parts) carried[side].push({ ...part, bearer });
       for (const note of found.left) left.push({ ...note, bearer });
     }
   }
-  const governing = (parts) => {
-    const best = mostAdverse(parts);
-    return best ? [{ ...best, others: parts.length - 1 }] : [];
-  };
   return { imposedOn: { monsters: governing(carried[other("monsters")]), adventurers: governing(carried[other("adventurers")]) }, left };
 }
 
-/** The sum of the figures of a list of parts (the one governing part, as `surpriseAgainst` gives it). */
+/**
+ * The one part that governs a side, as a list of one (with the count of carriers it outweighs), or none.
+ * @param {BornePart[]} parts
+ * @returns {GoverningPart[]}
+ */
+function governing(parts) {
+  const best = mostAdverse(parts);
+  return best ? [{ ...best, others: parts.length - 1 }] : [];
+}
+
+/**
+ * The sum of the figures of a list of parts (the one governing part, as `surpriseAgainst` gives it).
+ * @param {{value: number}[] | null | undefined} parts
+ * @returns {number}
+ */
 export const sumOfParts = (parts) => (parts ?? []).reduce((sum, p) => sum + p.value, 0);

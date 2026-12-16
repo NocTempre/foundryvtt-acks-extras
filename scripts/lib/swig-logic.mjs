@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * What drinking from a consumable does, as data. Pure and Foundry-free:
  * `swigOutcome` takes the item's `drink` flag (the figures its gear row printed,
@@ -24,6 +25,27 @@ export const SWIG_OUTCOME = Object.freeze({ heal: "heal", save: "save", conditio
 /** The turn-life record a failed save's condition lasts by: it ends at the end of its bearer's next turn (`lib/turn-life.mjs`). The caller adds the fight and the combatant. */
 const CONDITION_LIFE = Object.freeze({ edge: "end", count: 1 });
 
+/**
+ * @typedef {object} Drink an item's drink flag as `readDrink` resolves it
+ * @property {string | null} healDice
+ * @property {string | null} saveKind
+ * @property {string | null} condition
+ * @property {string | null} successHealDice
+ * @property {string | null} swigDice
+ * @property {unknown} ownKind
+ */
+
+/** @typedef {{healDice?: string | null, saveKind?: string | null, condition?: string | null, successHealDice?: string | null}} DrinkFigures the figures `swigOutcome` reads */
+
+/** @typedef {{kind: "heal", dice: string | null} | {kind: "save", saveKind: string | null} | {kind: "condition", condition: string | null, life: {edge: string, count: number}}} Swig what a swig comes to */
+
+/** @typedef {(doc: string, table: string, row: string, figure: string) => unknown} FigureRead the table read of `slotFigure` */
+
+/**
+ * A figure with a blank or absent value read as null.
+ * @param {string | null | undefined} v
+ * @returns {string | null}
+ */
 const orNull = (v) => (v === undefined || v === "" ? null : v);
 
 /**
@@ -36,24 +58,29 @@ const orNull = (v) => (v === undefined || v === "" ? null : v);
  * word and is folded onto a catalogue id here (null where it folds to none);
  * a stated one is the id as written. `ownKind` is stored and read as is.
  *
- * @param {*} raw
- * @param {(doc: string, table: string, row: string, figure: string) => *} [read] the table read; the registry's by default
- * @returns {{healDice: string|null, saveKind: string|null, condition: string|null, successHealDice: string|null, swigDice: string|null, ownKind: *}|null}
+ * @param {unknown} raw
+ * @param {FigureRead} [read] the table read; the registry's by default
+ * @returns {Drink | null}
  */
 export function readDrink(raw, read) {
   if (!raw || typeof raw !== "object") return null;
+  const flag = /** @type {Record<string, unknown>} */ (raw);
+  /**
+   * @param {unknown} slot
+   * @returns {string | null}
+   */
   const text = (slot) => {
     const figure = slotFigure(slot, read);
     return figure === null ? null : String(figure).trim() || null;
   };
-  const condition = raw.condition && typeof raw.condition === "object" ? matchCondition(text(raw.condition)) : text(raw.condition);
+  const condition = flag["condition"] && typeof flag["condition"] === "object" ? matchCondition(text(flag["condition"])) : text(flag["condition"]);
   return {
-    healDice: text(raw.healDice),
-    saveKind: text(raw.saveKind),
+    healDice: text(flag["healDice"]),
+    saveKind: text(flag["saveKind"]),
     condition,
-    successHealDice: text(raw.successHealDice),
-    swigDice: text(raw.swigDice),
-    ownKind: raw.ownKind ?? null,
+    successHealDice: text(flag["successHealDice"]),
+    swigDice: text(flag["swigDice"]),
+    ownKind: flag["ownKind"] ?? null,
   };
 }
 
@@ -68,11 +95,11 @@ export function readDrink(raw, read) {
  *   - `saved` false: `{kind: "condition", condition, life: {edge: "end",
  *     count: 1}}`, the catalogue id (null where the row's word did not fold).
  *
- * @param {{drinkerKind?: string, drink?: object|null, saved?: boolean|null}} input
- * @returns {{kind: "heal", dice: string|null}|{kind: "save", saveKind: string|null}|{kind: "condition", condition: string|null, life: {edge: string, count: number}}|null}
+ * @param {{drinkerKind?: string | null, drink?: DrinkFigures | null, saved?: boolean | null}} [input]
+ * @returns {Swig | null}
  */
 export function swigOutcome({ drinkerKind, drink, saved } = {}) {
-  if (!drink || typeof drink !== "object") return null;
+  if (!drink) return null;
   if (drinkerKind === DRINKER_KIND.bearer) return { kind: SWIG_OUTCOME.heal, dice: orNull(drink.healDice) };
   if (drinkerKind !== DRINKER_KIND.human) return null;
   if (saved === true) return { kind: SWIG_OUTCOME.heal, dice: orNull(drink.successHealDice) };
@@ -108,7 +135,7 @@ export function drinkerKindOf(kinds, ownKind) {
  * keep their count and the item's first bearer gets none. A blank `actorUuid`
  * answers neither.
  *
- * @param {{bearerUuid?: string|null, left?: number|null, actorUuid?: string|null}} input
+ * @param {{bearerUuid?: string|null, left?: number|null, actorUuid?: string|null}} [input]
  * @returns {{stamp: boolean, roll: boolean}}
  */
 export function swigStampPlan({ bearerUuid, left, actorUuid } = {}) {

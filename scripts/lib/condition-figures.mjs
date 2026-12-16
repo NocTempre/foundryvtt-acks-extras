@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * The figures of a condition's row, stored on the condition's own Active Effect
  * so that every reader holding an actor reads its figures from the creature and
@@ -24,16 +25,22 @@ import { numOrNull } from "./util.mjs";
 
 export { figureValuesOf, isStoredFigure } from "./condition-figure-keys.mjs";
 
+/** @typedef {import("./condition-figure-keys.mjs").FigureEffect} FigureEffect */
+
+/** @typedef {{key?: unknown, value?: unknown, type?: unknown}} StoredChange one entry of an effect's change list as this file writes it */
+
 /**
  * The conditions an effect's statuses store a row for: each status and
  * everything it implies, and the condition each of those exposes, that have a
  * row in the catalogue (`CONDITION_SLOTS`). The closure is taken one status at
  * a time, so a condition one status shuts out stays for another.
- * @param {Iterable<string>} statuses  the status ids of one effect
+ * @param {Iterable<string> | null | undefined} statuses  the status ids of one effect
  * @returns {string[]}
  */
 export function figuredOf(statuses) {
+  /** @type {Set<string>} */
   const found = new Set();
+  /** @param {string} id */
   const add = (id) => {
     if (CONDITION_SLOTS[id]) found.add(id);
   };
@@ -50,14 +57,15 @@ export function figuredOf(statuses) {
  * The figures an effect with `statuses` stores, read from the conditions table:
  * each slot of each figured condition's row that holds a number. A slot the row
  * holds none for stores none.
- * @param {Iterable<string>} statuses
- * @param {object} values  the table, `{<condition>: {<slot>: figure}}`
+ * @param {Iterable<string> | null | undefined} statuses
+ * @param {Record<string, Record<string, unknown> | undefined> | null | undefined} values  the table, `{<condition>: {<slot>: figure}}`
  * @returns {Record<string, Record<string, number>>}
  */
 export function figuresOf(statuses, values) {
+  /** @type {Record<string, Record<string, number>>} */
   const out = {};
   for (const id of figuredOf(statuses)) {
-    for (const slot of CONDITION_SLOTS[id]) {
+    for (const slot of CONDITION_SLOTS[id] ?? []) {
       const figure = numOrNull(values?.[id]?.[slot]);
       if (figure != null) (out[id] ??= {})[slot] = figure;
     }
@@ -73,21 +81,28 @@ export function figuresOf(statuses, values) {
  * (`changePathOf`): `system.changes` where its data has that list, else
  * `changes`.
  *
- * @param {object} effect  an effect document or its data
+ * @param {FigureEffect | null | undefined} effect  an effect document or its data
  * @param {Record<string, Record<string, number>>} figures  `figuresOf`; `{}` strips them all
- * @returns {Record<string, object[]>|null}  `{"system.changes": [...]}` or `{"changes": [...]}`
+ * @returns {Record<string, StoredChange[]>|null}  `{"system.changes": [...]}` or `{"changes": [...]}`
  */
 export function reconcileFigures(effect, figures) {
   const source = sourceOf(effect);
   const path = changePathOf(source);
+  /** @type {StoredChange[]} */
   const before = (listAt(source, path) ?? []).map((change) => ({ ...change }));
-  const wanted = new Map(Object.entries(figures).flatMap(([id, row]) => Object.entries(row).map(([slot, figure]) => [figureKey(id, slot), figure])));
+  /** @type {Map<string, number>} */
+  const wanted = new Map();
+  for (const [id, row] of Object.entries(figures)) {
+    for (const [slot, figure] of Object.entries(row)) wanted.set(figureKey(id, slot), figure);
+  }
+  /** @type {Set<string>} */
   const placed = new Set();
   const next = before.flatMap((change) => {
-    if (!isStoredFigure(change)) return [{ ...change }];
-    if (!wanted.has(change.key) || placed.has(change.key)) return [];
-    placed.add(change.key);
-    const figure = wanted.get(change.key);
+    const key = change.key;
+    if (typeof key !== "string" || !isStoredFigure(key)) return [{ ...change }];
+    if (!wanted.has(key) || placed.has(key)) return [];
+    placed.add(key);
+    const figure = wanted.get(key);
     return [numOrNull(change.value) === figure && change.type === FIGURE_CHANGE_TYPE ? { ...change } : { ...change, type: FIGURE_CHANGE_TYPE, value: String(figure) }];
   });
   for (const [key, figure] of wanted) {

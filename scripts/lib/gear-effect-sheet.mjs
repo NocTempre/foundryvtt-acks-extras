@@ -1,3 +1,4 @@
+// @ts-check
 /* global foundry, Hooks */
 /**
  * A carried item's effect rows on its item sheet: one group at the end of the
@@ -29,7 +30,10 @@ import { effectRowActions } from "./apps/effect-row-editor.mjs";
 import { gearEffectStore, gearRowsModel } from "./gear-effect-rows.mjs";
 import { gearConcealed } from "./gear-concealment.mjs";
 import { findItemSheetHost, scrollerOf } from "./item-sheet-host.mjs";
+import { isRecord } from "./sheet-rows.mjs";
 import { elementOf, makeLoc } from "./util.mjs";
+
+/** @typedef {(this: {document: Item.Implementation}, event: Event, control: Element) => unknown} RowHandler an editor handler over the item the sheet shows */
 
 const loc = makeLoc(LANG_PREFIX);
 
@@ -41,34 +45,57 @@ const TEMPLATE = `modules/${MODULE_ID}/templates/lib/gear-effect-rows.hbs`;
 /** The editor's add, edit and delete handlers over a carried item's store. */
 const ACTIONS = effectRowActions(gearEffectStore);
 
-/** The handler each control's `data-gear-rows` names. */
+/** @type {Record<string, RowHandler | undefined>} The handler each control's `data-gear-rows` names. */
 const HANDLERS = { add: ACTIONS.effectAdd, edit: ACTIONS.effectEdit, delete: ACTIONS.effectDelete };
 
-/** Scroll offsets read before a render, put back once the group is in. */
+/** @type {WeakMap<object, number>} Scroll offsets read before a render, put back once the group is in. */
 const pendingScroll = new WeakMap();
 
-/** The render each sheet last began: an older render that finishes late finds its number spent and places nothing. */
+/** @type {WeakMap<object, number>} The render each sheet last began: an older render that finishes late finds its number spent and places nothing. */
 const renders = new WeakMap();
 
-/** The sheet's item when it is an item of type `item`, else null. */
+/**
+ * Whether a sheet's document is an item of type `item`.
+ * @param {unknown} doc
+ * @returns {doc is Item.Implementation}
+ */
+const isGearItem = (doc) => isRecord(doc) && doc["documentName"] === "Item" && doc["type"] === ITEM_TYPE.item;
+
+/**
+ * The sheet's item when it is an item of type `item`, else null.
+ * @param {object | null | undefined} app
+ * @returns {Item.Implementation | null}
+ */
 function gearItem(app) {
-  const item = app?.document;
-  return item?.documentName === "Item" && item.type === ITEM_TYPE.item ? item : null;
+  const item = isRecord(app) ? app["document"] : undefined;
+  return isGearItem(item) ? item : null;
 }
 
-/** Wire a built group's controls to the editor's handlers for `item`. */
+/**
+ * Wire a built group's controls to the editor's handlers for `item`.
+ * @param {Element} group
+ * @param {Item.Implementation} item
+ */
 function wire(group, item) {
-  for (const control of group.querySelectorAll("[data-gear-rows]")) {
+  /** @type {NodeListOf<HTMLElement>} */
+  const controls = group.querySelectorAll("[data-gear-rows]");
+  for (const control of controls) {
     control.addEventListener("click", (event) => {
       event.preventDefault();
       event.stopPropagation();
-      const handler = HANDLERS[control.dataset.gearRows];
-      Promise.resolve(handler?.call({ document: item }, event, control)).catch((err) => console.error(`${MODULE_ID} | gear effect rows press failed`, err));
+      const handler = HANDLERS[control.dataset["gearRows"] ?? ""];
+      Promise.resolve(handler?.call({ document: item }, event, control)).catch((/** @type {unknown} */ err) => {
+        console.error(`${MODULE_ID} | gear effect rows press failed`, err);
+      });
     });
   }
 }
 
-/** Build the group for a sheet and place it at the end of its Details host, replacing the last one. */
+/**
+ * Build the group for a sheet and place it at the end of its Details host, replacing the last one.
+ * @param {object} app
+ * @param {Element} root
+ */
 async function place(app, root) {
   const item = gearItem(app);
   if (!item) return;
@@ -90,7 +117,7 @@ async function place(app, root) {
   const saved = pendingScroll.get(app);
   pendingScroll.delete(app);
   const scroller = scrollerOf(group, root);
-  if (scroller && saved > scroller.scrollTop) scroller.scrollTop = saved;
+  if (scroller && saved !== undefined && saved > scroller.scrollTop) scroller.scrollTop = saved;
 }
 
 let installed = false;
@@ -108,7 +135,7 @@ export function installGearEffectSheet() {
       if (!gearItem(app)) return;
       const root = elementOf(app.element);
       const group = root?.querySelector(`.${GEAR_ROWS_CLASS}`);
-      const scroller = group ? scrollerOf(group, root) : null;
+      const scroller = root && group ? scrollerOf(group, root) : null;
       if (scroller) pendingScroll.set(app, scroller.scrollTop);
     } catch (err) {
       console.error(`${MODULE_ID} | gear effect rows scroll read failed`, err);
@@ -117,6 +144,8 @@ export function installGearEffectSheet() {
   Hooks.on("renderApplicationV2", (app, element) => {
     const root = elementOf(element);
     if (!root || !gearItem(app)) return;
-    place(app, root).catch((err) => console.error(`${MODULE_ID} | gear effect rows injection failed`, err));
+    place(app, root).catch((/** @type {unknown} */ err) => {
+      console.error(`${MODULE_ID} | gear effect rows injection failed`, err);
+    });
   });
 }

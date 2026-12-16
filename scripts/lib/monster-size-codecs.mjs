@@ -17,6 +17,7 @@
  * resized once after the load".
  */
 import { SIZES } from "../monsters/config.mjs";
+import { isRecord } from "./sheet-rows.mjs";
 import { registerCodec } from "./table-codecs.mjs";
 import { col, recordsCodec } from "./table-shapes.mjs";
 
@@ -34,7 +35,10 @@ function rowsCodec(tableId, columns) {
   const keys = columns.map((c) => c.key);
   return recordsCodec(tableId, {
     columns: [...columns, col("missing", "boolean")],
-    encode: (record) => (record["__missing"] ? { missing: true } : Object.fromEntries(keys.map((k) => [k, record[k]]))),
+    encode: (record) => {
+      const held = isRecord(record) ? record : {};
+      return held["__missing"] ? { missing: true } : Object.fromEntries(keys.map((k) => [k, held[k]]));
+    },
     decode: ({ missing, ...cells }) => (missing ? { __missing: true } : cells),
   });
 }
