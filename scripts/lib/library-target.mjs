@@ -1,3 +1,4 @@
+// @ts-check
 /* global game, foundry, Folder, console */
 /**
  * Where a library document is WRITTEN — the shelves `library.mjs` reads. The
@@ -18,22 +19,42 @@ import { folderStamp } from "./source-stamp.mjs";
  */
 const PACK_FOLDER_DEPTH = 2;
 
+/** @typedef {{id: string, type: string, name: string, folder?: {id: string} | null}} ShelfFolder */
+/** @typedef {{collection: string, folders?: {find: (test: (folder: ShelfFolder) => boolean) => ShelfFolder | undefined}}} FolderPack */
+/** @typedef {import("./library.mjs").LibraryPack | Awaited<ReturnType<typeof makePack>>} ShelfPack */
+
+/** @returns {typeof game.user | null} the seat's user, null before the game has one */
+function seatUser() {
+  return typeof game === "undefined" ? null : game.user;
+}
+
+/**
+ * Create one compendium pack through core.
+ * @param {{name?: string, label: string, type: string}} data
+ */
+function makePack(data) {
+  return foundry.documents.collections.CompendiumCollection.createCompendium(
+    /** @type {Parameters<typeof foundry.documents.collections.CompendiumCollection.createCompendium>[0]} */ (data),
+  );
+}
+
 /**
  * The shelf for one type and line, created and filed when the world has none.
- * @returns {Promise<object|null>} the CompendiumCollection, or null when a
+ * @param {string} type
+ * @param {string | null} [line]
+ * @returns {Promise<ShelfPack | null>} the CompendiumCollection, or null when a
  *   pack could not be made — the caller decides what the sidebar means then.
  */
 export async function ensureLibraryPack(type, line = null) {
   const found = findLibraryPack(type, line);
   if (found) return found;
-  if (!game.user?.isGM) return null;
-  const CC = foundry.documents?.collections?.CompendiumCollection ?? globalThis.CompendiumCollection;
+  if (!seatUser()?.isGM) return null;
   try {
-    const made = await CC.createCompendium({ label: libraryPackLabel(type, line), type });
+    const made = await makePack({ label: libraryPackLabel(type, line), type });
     if (isJudgeLine(line)) await made.configure({ ownership: { ...JUDGE_SHELF_OWNERSHIP } });
-    await fileImportedPack(made.collection, line).catch((err) =>
-      console.warn(`${MODULE_ID} | could not shelve the ${made.metadata.label} compendium`, err),
-    );
+    await fileImportedPack(made.collection, line).catch((/** @type {unknown} */ err) => {
+      console.warn(`${MODULE_ID} | could not shelve the ${made.metadata.label} compendium`, err);
+    });
     return made;
   } catch (err) {
     console.error(`${MODULE_ID} | could not open the ${libraryPackLabel(type, line)} compendium`, err);
@@ -41,7 +62,10 @@ export async function ensureLibraryPack(type, line = null) {
   }
 }
 
-/** The rules compendium's creation in flight: core refuses a second pack of one name, so concurrent callers share the one create. */
+/**
+ * The rules compendium's creation in flight: core refuses a second pack of one name, so concurrent callers share the one create.
+ * @type {Promise<ShelfPack | null> | null}
+ */
 let rulesPackMaking = null;
 
 /**
@@ -50,19 +74,18 @@ let rulesPackMaking = null;
  * refuses any other seat the creation. The pack keeps core's default
  * ownership and is left unlocked, so a Judge can edit a table in it and the
  * importer can write to it.
- * @returns {Promise<object|null>} the CompendiumCollection, or null when this seat may not make it or the make failed
+ * @returns {Promise<ShelfPack | null>} the CompendiumCollection, or null when this seat may not make it or the make failed
  */
-export async function ensureRulesPack() {
+export function ensureRulesPack() {
   const found = rulesPack();
-  if (found) return found;
-  if (!game.user?.isGM) return null;
+  if (found) return Promise.resolve(found);
+  if (!seatUser()?.isGM) return Promise.resolve(null);
   rulesPackMaking ??= (async () => {
-    const CC = foundry.documents?.collections?.CompendiumCollection ?? globalThis.CompendiumCollection;
     try {
-      const made = await CC.createCompendium({ name: RULES_PACK_NAME, label: RULES_PACK_LABEL, type: "RollTable" });
-      await fileImportedPack(made.collection, null).catch((err) =>
-        console.warn(`${MODULE_ID} | could not shelve the rules compendium`, err),
-      );
+      const made = await makePack({ name: RULES_PACK_NAME, label: RULES_PACK_LABEL, type: "RollTable" });
+      await fileImportedPack(made.collection, null).catch((/** @type {unknown} */ err) => {
+        console.warn(`${MODULE_ID} | could not shelve the rules compendium`, err);
+      });
       return made;
     } catch (err) {
       console.error(`${MODULE_ID} | could not open the rules compendium`, err);
@@ -85,11 +108,11 @@ export async function ensureRulesPack() {
  * the sidebar instead, unstamped unless `stampSidebar` asks: a sidebar folder
  * is the Judge's own, and a seat that may not create one gets the rejection.
  *
- * @param {object|null} pack the CompendiumCollection to file inside, or null for the sidebar
+ * @param {FolderPack | null} pack the CompendiumCollection to file inside, or null for the sidebar
  * @param {string} type the document type the folders file
- * @param {string[]} names the path, root first
+ * @param {(string | number | null | undefined)[] | null | undefined} names the path, root first
  * @param {object} [options]
- * @param {Map<string, Promise<object>>|null} [options.claims] a caller-owned map holding each level's
+ * @param {Map<string, Promise<ShelfFolder>>|null} [options.claims] a caller-owned map holding each level's
  *   find-or-create promise under `type|pack|parent|name`, so concurrent callers share one create. A claim
  *   answers only while its folder stands: one deleted since, or one whose create was refused, is made
  *   again. With none, every call walks the folders as they stand.
@@ -97,7 +120,7 @@ export async function ensureRulesPack() {
  *   (`sorting: "a"` and the cookbook stamp)
  * @param {number} [options.maxDepth] the deepest path made, two by default; a caller whose tree is
  *   deeper in the sidebar (Foundry allows `CONST.FOLDER_MAX_DEPTH`) passes its own
- * @returns {Promise<object|null>} the deepest folder made or found
+ * @returns {Promise<ShelfFolder|null>} the deepest folder made or found
  */
 export async function ensureFolderIn(pack, type, names, { claims = null, stampSidebar = false, maxDepth = PACK_FOLDER_DEPTH } = {}) {
   const path = (names ?? [])
@@ -108,35 +131,50 @@ export async function ensureFolderIn(pack, type, names, { claims = null, stampSi
     console.warn(`${MODULE_ID} | folder path "${path.join(" / ")}" is deeper than ${maxDepth} — truncated.`);
     path.length = maxDepth;
   }
-  const make = (name, parentId) => {
-    if (!pack && !stampSidebar) return Folder.implementation.create({ name, type, folder: parentId });
+  /**
+   * @param {string} name
+   * @param {string | null} parentId
+   * @returns {Promise<ShelfFolder>}
+   */
+  const make = async (name, parentId) => {
+    if (!pack && !stampSidebar) return /** @type {ShelfFolder} */ (await Folder.implementation.create(/** @type {never} */ ({ name, type, folder: parentId })));
     // Marked so removal can find it; an adopted folder stays unmarked.
     const data = { name, type, folder: parentId, sorting: "a", flags: { [MODULE_ID]: { cookbook: folderStamp(type, name) } } };
-    return Folder.create(data, pack ? { pack: pack.collection } : {});
+    return /** @type {ShelfFolder} */ (await Folder.create(/** @type {never} */ (data), pack ? { pack: pack.collection } : {}));
   };
+  /** @returns {{find: (test: (folder: ShelfFolder) => boolean) => ShelfFolder | undefined}} */
   const folders = () => pack?.folders ?? game.folders;
-  // The promise is claimed, so a concurrent caller awaits the first one's folder.
+  /**
+   * The promise is claimed, so a concurrent caller awaits the first one's folder.
+   * @param {string} key
+   * @param {string} name
+   * @param {string | null} parentId
+   * @returns {Promise<ShelfFolder>}
+   */
   const claim = (key, name, parentId) => {
     const pending = (async () =>
-      folders().find((f) => f.type === type && f.name === name && (f.folder?.id ?? null) === parentId) ??
-      (await make(name, parentId)))();
+      folders().find((f) => f.type === type && f.name === name && (f.folder?.id ?? null) === parentId)
+      ?? (await make(name, parentId)))();
     claims?.set(key, pending);
     // A refused create is not remembered, so the next caller asks again; this caller still gets the refusal.
-    pending.catch(() => claims?.get(key) === pending && claims.delete(key));
+    pending.catch(() => {
+      if (claims?.get(key) === pending) claims.delete(key);
+    });
     return pending;
   };
-  let parent = null;
+  let parent = /** @type {ShelfFolder | null} */ (null);
   for (const name of path) {
+    /** @type {string | null} */
     const parentId = parent?.id ?? null;
+    /** @type {string} */
     const key = `${type}|${pack?.collection ?? "world"}|${parentId ?? "root"}|${name}`;
     const held = claims?.get(key);
-    let folder = held ? await held : null;
-    if (!folder || !folders().find((f) => f.id === folder.id)) {
-      // A concurrent caller that met the same deleted folder may have claimed its successor already.
-      const now = claims?.get(key);
-      folder = await (now && now !== held ? now : claim(key, name, parentId));
-    }
-    parent = folder;
+    /** @type {ShelfFolder | null} */
+    const stood = held ? await held : null;
+    const alive = stood != null && folders().find((f) => f.id === stood.id) != null;
+    // A concurrent caller that met the same deleted folder may have claimed its successor already.
+    const now = claims?.get(key);
+    parent = alive ? stood : await (now && now !== held ? now : claim(key, name, parentId));
   }
   return parent;
 }

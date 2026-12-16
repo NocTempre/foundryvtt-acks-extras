@@ -1,3 +1,4 @@
+// @ts-check
 /* global game */
 /**
  * A stored figure whose one target is the world: a figure no document of the
@@ -17,11 +18,39 @@
 import { MODULE_ID } from "../constants.mjs";
 import { StoredFigure } from "./stored-figure.mjs";
 
-/** The one target of a world figure. */
-export const WORLD = Object.freeze({ id: "world", name: "the world" });
+/** @typedef {import("./stored-figure.mjs").FigureDoc} FigureDoc */
 
-/** The setting key of the world figure `id`: `figure<Id>`. */
-export const worldFigureKey = (id) => `figure${String(id).charAt(0).toUpperCase()}${String(id).slice(1)}`;
+/** @typedef {import("./stored-figure.mjs").FigureDeclared} FigureDeclared */
+
+/**
+ * The world's setting store as this file reads it: the module's own keys are not in Foundry's setting types.
+ * @typedef {object} SettingStore
+ * @property {(scope: string, key: string) => unknown} get
+ * @property {(scope: string, key: string, value: unknown) => Promise<unknown>} set
+ */
+
+/** @returns {SettingStore} the game's settings */
+function settingStore() {
+  return /** @type {SettingStore} */ (/** @type {unknown} */ (game.settings));
+}
+
+/**
+ * The one target of a world figure. It is no document: a world figure is stored
+ * through `WorldFigure#store`, so its `update` is never the write.
+ * @type {Readonly<FigureDoc>}
+ */
+export const WORLD = Object.freeze({
+  id: "world",
+  name: "the world",
+  update: () => Promise.reject(new Error("a world figure is stored through its setting, not through a document")),
+});
+
+/**
+ * The setting key of the world figure `id`: `figure<Id>`.
+ * @param {string} id
+ * @returns {string}
+ */
+export const worldFigureKey = (id) => `figure${id.charAt(0).toUpperCase()}${id.slice(1)}`;
 
 /**
  * The value the world figure `id` stores, or null where it was never computed
@@ -31,7 +60,8 @@ export const worldFigureKey = (id) => `figure${String(id).charAt(0).toUpperCase(
  */
 export function storedWorldFigure(id) {
   try {
-    return game.settings.get(MODULE_ID, worldFigureKey(id))?.value ?? null;
+    const stored = settingStore().get(MODULE_ID, worldFigureKey(id));
+    return /** @type {{value?: object | null} | null | undefined} */ (stored)?.value ?? null;
   } catch {
     return null;
   }
@@ -40,46 +70,70 @@ export function storedWorldFigure(id) {
 /** The figure of the world; see the file header. */
 export class WorldFigure extends StoredFigure {
   /**
+   * The id the subclass declares.
+   * @returns {string}
+   */
+  #figureId() {
+    return /** @type {StoredFigure & FigureDeclared} */ (/** @type {unknown} */ (this)).id;
+  }
+
+  /**
    * Register the figure's setting; the keeper calls it once, at `init`. A
    * subclass registers `worldFigureKey(id)` itself, the key held in a string
    * constant, since the settings reference reads every registered key from
    * source: world scope, `config: false`, `type: Object`, `default: {}`.
    */
   install() {
-    console.error(`${MODULE_ID} | ${this.constructor.name} registers no setting for the "${this.id}" figure`);
+    console.error(`${MODULE_ID} | ${this.constructor.name} registers no setting for the "${this.#figureId()}" figure`);
   }
 
+  /** @returns {Iterable<FigureDoc>} the world, the figure's one target */
   targets() {
     return [WORLD];
   }
 
-  /** The figure's value, a plain object read from the tables the keeper has loaded. */
+  // eslint-disable-next-line jsdoc/require-returns-check -- abstract: the base throws and a subclass returns the figure
+  /**
+   * The figure's value, a plain object read from the tables the keeper has loaded.
+   * @returns {object}
+   */
   computeWorld() {
     throw new Error(`WorldFigure: ${this.constructor.name} does not define computeWorld()`);
   }
 
+  /** @returns {object} the figure's value */
   compute() {
     return this.computeWorld();
   }
 
+  /** @returns {object | undefined} the stored value, absent before the first pass */
   read() {
-    return storedWorldFigure(this.id) ?? undefined;
+    return storedWorldFigure(this.#figureId()) ?? undefined;
   }
 
+  /**
+   * @param {FigureDoc} _world
+   * @param {unknown} value
+   * @returns {{value: unknown} | null} the setting's new content, null where it already holds the value
+   */
   update(_world, value) {
     return JSON.stringify(this.read() ?? null) === JSON.stringify(value ?? null) ? null : { value: value ?? null };
   }
 
-  /** One setting write; resolves to 1 where it wrote, 0 where it failed or the value stood. */
+  /**
+   * One setting write; resolves to 1 where it wrote, 0 where it failed or the value stood.
+   * @param {Array<[FigureDoc, unknown]>} pairs
+   * @returns {Promise<number>}
+   */
   async store(pairs) {
-    const [, value] = pairs[0] ?? [];
+    const value = pairs.at(0)?.[1];
     try {
       const data = this.update(WORLD, value);
       if (!data) return 0;
-      await game.settings.set(MODULE_ID, worldFigureKey(this.id), data);
+      await settingStore().set(MODULE_ID, worldFigureKey(this.#figureId()), data);
       return 1;
     } catch (err) {
-      console.error(`${MODULE_ID} | the "${this.id}" figure could not be stored`, err);
+      console.error(`${MODULE_ID} | the "${this.#figureId()}" figure could not be stored`, err);
       return 0;
     }
   }

@@ -1,3 +1,4 @@
+// @ts-check
 /* global Hooks, game, canvas, foundry */
 
 /**
@@ -33,12 +34,33 @@ const EYE_CLASS = "acks-extras-players-only";
 /** The strength a GM sees a players-only tile at: core's factor for a hidden one. */
 const GM_FAINT = 0.5;
 
-/** A lang string, or the key itself where no i18n stands. */
-function text(key) {
-  return game?.i18n?.localize ? game.i18n.localize(key) : key;
+/** @typedef {{flags?: {"acks-extras"?: Record<string, unknown>}, hidden?: boolean}} TileData The parts of a tile's document, or of its plain data, read here. */
+
+/** @returns {{i18n?: {localize?: (key: string) => string}} | undefined} the game, absent in a bare harness */
+function gameHost() {
+  return game;
 }
 
-/** Whether the flag is set on a tile's data, hidden or not. */
+/** @returns {typeof game.user | null} this seat's user, null before one is set */
+function seatUser() {
+  return typeof game === "undefined" ? null : game.user;
+}
+
+/**
+ * A lang string, or the key itself where no i18n stands.
+ * @param {string} key
+ * @returns {string}
+ */
+function text(key) {
+  const i18n = gameHost()?.i18n;
+  return i18n?.localize ? i18n.localize(key) : key;
+}
+
+/**
+ * Whether the flag is set on a tile's data, hidden or not.
+ * @param {TileData | null | undefined} doc
+ * @returns {doc is TileData}
+ */
 function flagged(doc) {
   return doc?.flags?.[MODULE_ID]?.[PLAYERS_ONLY_FLAG] === true;
 }
@@ -46,7 +68,7 @@ function flagged(doc) {
 /**
  * Whether a tile is players-only: the flag is set and the tile is not hidden.
  *
- * @param {object} doc  a TileDocument or its data
+ * @param {TileData | null | undefined} doc  a TileDocument or its data
  * @returns {boolean}
  */
 export function isPlayersOnly(doc) {
@@ -57,30 +79,44 @@ export function isPlayersOnly(doc) {
  * The embedded-document updates that set players-only to `on` for each tile;
  * turning it on also unhides the tile.
  *
- * @param {object[]} docs  TileDocuments, or anything with an `id`
+ * @param {Array<{id: string | null}>} docs  TileDocuments, or anything with an `id`
  * @param {boolean} on
- * @returns {object[]}  one `{_id, …}` update per tile
+ * @returns {Array<Record<string, unknown>>}  one `{_id, …}` update per tile
  */
 export function playersOnlyUpdates(docs, on) {
   return docs.map((doc) => ({ _id: doc.id, [FLAG_PATH]: on, ...(on ? { hidden: false } : {}) }));
 }
 
-/** Whether an update's changes write the flag, in either the nested or the dotted spelling. */
+/**
+ * Whether an update's changes write the flag, in either the nested or the dotted spelling.
+ * @param {object} changes
+ * @returns {boolean}
+ */
 function writesFlag(changes) {
   return FLAG_PATH in changes || foundry.utils.hasProperty(changes, FLAG_PATH);
 }
 
-/** A tile update that hides a players-only tile ends players-only in the same update. */
+/**
+ * A tile update that hides a players-only tile ends players-only in the same update.
+ * @param {TileDocument.Implementation} doc
+ * @param {TileDocument.UpdateData} changes
+ */
 function endOnHide(doc, changes) {
-  if (changes?.hidden !== true || !flagged(doc) || writesFlag(changes)) return;
+  if (changes.hidden !== true || !flagged(doc) || writesFlag(changes)) return;
   foundry.utils.setProperty(changes, FLAG_PATH, false);
 }
 
-/** Toggle players-only on every controlled tile, by the state of the tile the HUD is bound to. */
-function togglePlayersOnly(hud) {
+/**
+ * Toggle players-only on every controlled tile, by the state of the tile the HUD is bound to.
+ * @param {foundry.applications.hud.TileHUD.Any} hud
+ * @returns {Promise<void>}
+ */
+async function togglePlayersOnly(hud) {
+  const scene = canvas.scene;
+  if (!scene) return;
   const on = !isPlayersOnly(hud.document);
-  const docs = hud.layer.controlled.map((tile) => tile.document);
-  return canvas.scene.updateEmbeddedDocuments("Tile", playersOnlyUpdates(docs, on));
+  const docs = (hud.layer?.controlled ?? []).map((tile) => tile.document);
+  await scene.updateEmbeddedDocuments("Tile", playersOnlyUpdates(docs, on));
 }
 
 /**
@@ -88,11 +124,13 @@ function togglePlayersOnly(hud) {
  * tooltip, and the right-click. Core re-renders the HUD by replacing its
  * element, so each render dresses a fresh button; the mark keeps a second call
  * on the same button from adding a second listener.
+ * @param {foundry.applications.hud.TileHUD.Any} hud
+ * @param {Element | null} root
  */
 function dressEye(hud, root) {
-  const button = root?.querySelector?.('[data-action="visibility"]');
-  if (!button || button.dataset.acksExtrasPlayersOnly) return;
-  button.dataset.acksExtrasPlayersOnly = "1";
+  const button = /** @type {HTMLElement | null | undefined} */ (root?.querySelector("[data-action=\"visibility\"]"));
+  if (!button || button.dataset["acksExtrasPlayersOnly"]) return;
+  button.dataset["acksExtrasPlayersOnly"] = "1";
   const on = isPlayersOnly(hud.document);
   button.classList.toggle(EYE_CLASS, on);
   const label = on
@@ -102,8 +140,19 @@ function dressEye(hud, root) {
   button.addEventListener("contextmenu", (event) => {
     event.preventDefault();
     event.stopPropagation();
-    togglePlayersOnly(hud);
+    void togglePlayersOnly(hud);
   });
+}
+
+/**
+ * Draw a players-only tile faint on a GM seat once a refresh has reset its alpha.
+ * The hook's second argument is core's render flags, which fvtt-types leaves out of the hook.
+ * @param {Tile.Implementation} tile
+ * @param {{refreshState?: boolean}} [flags]
+ */
+function fadeForGM(tile, flags) {
+  if (!flags?.refreshState || !seatUser()?.isGM || !tile.mesh) return;
+  if (isPlayersOnly(tile.document)) tile.mesh.alpha *= GM_FAINT;
 }
 
 /**
@@ -112,10 +161,7 @@ function dressEye(hud, root) {
  * button's right-click.
  */
 export function installPlayersOnlyTiles() {
-  Hooks.on("refreshTile", (tile, flags) => {
-    if (!flags?.refreshState || !game.user?.isGM || !tile.mesh) return;
-    if (isPlayersOnly(tile.document)) tile.mesh.alpha *= GM_FAINT;
-  });
+  Hooks.on("refreshTile", fadeForGM);
 
   Hooks.on("preUpdateTile", endOnHide);
 
@@ -126,7 +172,7 @@ export function installPlayersOnlyTiles() {
     const tile = doc.object;
     if (!tile) return;
     tile.renderFlags.set({ refreshState: true });
-    if (tile.hasActiveHUD) tile.layer.hud.render();
+    if (tile.hasActiveHUD) void tile.layer.hud.render();
   });
 
   Hooks.on("renderTileHUD", (hud, element) => {

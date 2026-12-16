@@ -1,4 +1,4 @@
-/* global game, foundry */
+// @ts-check
 /**
  * ONE chat card for a roll several people made at once — the exploration
  * party's checks, the party's saving throws, and the Surprise Matrix's
@@ -11,10 +11,9 @@
  * defeats the chat component's own banner."
  */
 import { LANG_PREFIX } from "./constants.mjs";
-import { makeLoc } from "./util.mjs";
+import { makeLoc, escape as esc } from "./util.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
-const esc = (s) => foundry.utils.escapeHTML(String(s ?? ""));
 
 /**
  * How a row is marked. `success`/`failure` are a verdict against a target;
@@ -23,7 +22,9 @@ const esc = (s) => foundry.utils.escapeHTML(String(s ?? ""));
  * `muted` is a row that no longer counts (a body that left reach, one that is
  * not a target), in soft ink and never bold.
  */
-const EMPHASIS = Object.freeze({ success: "is-success", failure: "is-failure", neutral: "is-neutral", muted: "is-muted" });
+const EMPHASIS = /** @type {Readonly<Record<string, string | undefined>>} */ (
+  Object.freeze({ success: "is-success", failure: "is-failure", neutral: "is-neutral", muted: "is-muted" })
+);
 
 /**
  * A button on a card: `action` is its `data-action`, `label` its words (already
@@ -88,10 +89,40 @@ const EMPHASIS = Object.freeze({ success: "is-success", failure: "is-failure", n
  * @property {"success"|"failure"|"neutral"|"muted"} [emphasis]
  */
 
-/** A `data-*` attribute name from a camelCased key. */
-const dataName = (key) => `data-${String(key).replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`;
+/**
+ * One chip of a section.
+ *
+ * @typedef {object} RollCardChip
+ * @property {string} label
+ * @property {string} [tooltipText]
+ */
 
-/** One button of a row or of the card's footer. */
+/**
+ * One table of a card: its heading, its rows and the chips under them.
+ *
+ * @typedef {object} RollCardSection
+ * @property {string} [title]
+ * @property {string} [titleTooltip]
+ * @property {RollCardRow[]} [rows]
+ * @property {RollCardChip[]} [chips]
+ */
+
+/** @typedef {{name?: string, aside?: string, total?: string, target?: string, result?: string, actions?: string}} RollCardLabels */
+
+/** @typedef {{aside: boolean, target: boolean, result: boolean, actions: boolean}} RollCardColumns Which optional columns a section prints. */
+
+/**
+ * A `data-*` attribute name from a camelCased key.
+ * @param {string} key
+ * @returns {string}
+ */
+const dataName = (key) => `data-${key.replace(/[A-Z]/gu, (c) => `-${c.toLowerCase()}`)}`;
+
+/**
+ * One button of a row or of the card's footer.
+ * @param {RollCardAction} button
+ * @returns {string}
+ */
 function buttonHtml({ action, label, icon, data, tooltip, ariaLabel, disabled }) {
   let attrs = ` data-action="${esc(action)}"`;
   if (ariaLabel) attrs += ` aria-label="${esc(ariaLabel)}"`;
@@ -102,55 +133,130 @@ function buttonHtml({ action, label, icon, data, tooltip, ariaLabel, disabled })
   return `<button type="button" class="acks-extras-roll-action"${attrs}>${glyph}<span>${esc(label)}</span></button>`;
 }
 
-/** One chip of a section: a label on its own, `tooltipText` its hover text assembled at render. */
+/**
+ * One chip of a section: a label on its own, `tooltipText` its hover text assembled at render.
+ * @param {RollCardChip} chip
+ * @returns {string}
+ */
 function chipHtml({ label, tooltipText }) {
   return `<li class="acks-extras-roll-chip"${tooltipText ? ` data-tooltip-text="${esc(tooltipText)}"` : ""}>${esc(label)}</li>`;
 }
 
-/** One `<table>`, or "" when the section has no rows. `labels` overrides a column's heading. */
-function sectionHtml({ title, titleTooltip, rows, chips }, labels = {}) {
+/**
+ * The optional columns a section prints. Target, Result and the others are
+ * printed only where some row has one: a roll that carries no verdict —
+ * initiative — is a name and a number, and an always-on column would head a
+ * whole table of blanks.
+ * @param {RollCardRow[]} rows
+ * @returns {RollCardColumns}
+ */
+function columnsOf(rows) {
+  return {
+    target: rows.some((r) => Number.isFinite(Number(r.target)) || r.targetText),
+    aside: rows.some((r) => r.aside),
+    result: rows.some((r) => r.outcome),
+    actions: rows.some((r) => r.actions?.length),
+  };
+}
+
+/**
+ * The table's opening, through its column headings.
+ * @param {RollCardColumns} cols
+ * @param {RollCardLabels} labels  overrides a column's heading
+ * @returns {string}
+ */
+function tableHead(cols, labels) {
+  /**
+   * @param {keyof RollCardLabels} key
+   * @param {string} fallback
+   * @returns {string}
+   */
+  const head = (key, fallback) => esc(labels[key] ?? loc(fallback));
+  let html = `<table class="acks-table"><thead><tr>`;
+  html += `<th>${head("name", "rollCard.colName")}</th>`;
+  if (cols.aside) html += `<th class="acks-nums">${head("aside", "rollCard.colAside")}</th>`;
+  html += `<th class="acks-nums">${head("total", "rollCard.colTotal")}</th>`;
+  if (cols.target) html += `<th class="acks-nums">${head("target", "rollCard.colTarget")}</th>`;
+  if (cols.result) html += `<th>${head("result", "rollCard.colResult")}</th>`;
+  if (cols.actions) html += `<th>${head("actions", "rollCard.colActions")}</th>`;
+  return `${html}</tr></thead><tbody>`;
+}
+
+/**
+ * The hover attribute of a row's total: assembled text where given, else a lang key or cleaned HTML.
+ * @param {RollCardRow} row
+ * @returns {string}
+ */
+function totalTip(row) {
+  if (row.tooltipText) return ` data-tooltip-text="${esc(row.tooltipText)}"`;
+  return row.tooltip ? ` data-tooltip="${esc(row.tooltip)}"` : "";
+}
+
+/**
+ * The name cell, with the detail and the natural-die line printed small under it.
+ * @param {RollCardRow} row
+ * @returns {string}
+ */
+function nameCell(row) {
+  let html = `<td${row.nameTooltip ? ` data-tooltip-text="${esc(row.nameTooltip)}"` : ""}>${esc(row.name)}`;
+  if (row.detail) html += `<span class="acks-extras-roll-detail">${esc(row.detail)}</span>`;
+  if (row.decided) html += `<span class="acks-extras-roll-detail">${esc(row.decided)}</span>`;
+  return `${html}</td>`;
+}
+
+/**
+ * The target cell: the figure and its suffix, or the row's own word where it has no figure.
+ * @param {RollCardRow} row
+ * @returns {string}
+ */
+function targetCell(row) {
+  const t = Number(row.target);
+  const numeric = Number.isFinite(t);
+  const text = !numeric && row.targetText ? row.targetText : "";
+  const tip = row.targetTooltip && (numeric || text) ? ` data-tooltip-text="${esc(row.targetTooltip)}"` : "";
+  return `<td class="acks-nums"${tip}>${numeric ? `${esc(t)}${esc(row.targetSuffix ?? "+")}` : esc(text)}</td>`;
+}
+
+/**
+ * The verdict cell. A success is the one thing read at a glance, so it takes the bold.
+ * @param {RollCardRow} row
+ * @returns {string}
+ */
+function resultCell(row) {
+  const tip = row.outcome && row.outcomeTooltip ? ` data-tooltip-text="${esc(row.outcomeTooltip)}"` : "";
+  const bold = row.emphasis === "success" || row.emphasis === "neutral";
+  return `<td${tip}>${bold ? `<strong>${esc(row.outcome)}</strong>` : esc(row.outcome)}</td>`;
+}
+
+/**
+ * One table row.
+ * @param {RollCardRow} row
+ * @param {RollCardColumns} cols
+ * @returns {string}
+ */
+function rowHtml(row, cols) {
+  let html = `<tr class="${EMPHASIS[row.emphasis ?? ""] ?? ""}">${nameCell(row)}`;
+  if (cols.aside) html += `<td class="acks-nums"${row.aside && row.asideTooltip ? ` data-tooltip-text="${esc(row.asideTooltip)}"` : ""}>${esc(row.aside)}</td>`;
+  html += `<td class="acks-nums"${totalTip(row)}>${esc(row.total)}</td>`;
+  if (cols.target) html += targetCell(row);
+  if (cols.result) html += resultCell(row);
+  if (cols.actions) html += `<td>${(row.actions ?? []).map(buttonHtml).join("")}</td>`;
+  return `${html}</tr>`;
+}
+
+/**
+ * One `<table>`, or "" when the section has no rows. `labels` overrides a column's heading.
+ * @param {RollCardSection} section
+ * @param {RollCardLabels} labels
+ * @returns {string}
+ */
+function sectionHtml({ title, titleTooltip, rows, chips }, labels) {
   if (!rows?.length) return "";
-  const showTarget = rows.some((r) => Number.isFinite(Number(r.target)) || r.targetText);
-  // Result, like Target, is printed only where there is one: a roll that
-  // carries no verdict — initiative — is a name and a number, and an always-on
-  // column would head a whole table of blanks.
-  const showAside = rows.some((r) => r.aside);
-  const showResult = rows.some((r) => r.outcome);
-  const showActions = rows.some((r) => r.actions?.length);
+  const cols = columnsOf(rows);
   const titleTip = titleTooltip ? ` data-tooltip-text="${esc(titleTooltip)}"` : "";
   let html = title ? `<h4 class="acks-extras-roll-section acks-table-title"${titleTip}>${esc(title)}</h4>` : "";
-  html += `<table class="acks-table"><thead><tr>`;
-  const head = (key, fallback) => esc(labels[key] ?? loc(fallback));
-  html += `<th>${head("name", "rollCard.colName")}</th>`;
-  if (showAside) html += `<th class="acks-nums">${head("aside", "rollCard.colAside")}</th>`;
-  html += `<th class="acks-nums">${head("total", "rollCard.colTotal")}</th>`;
-  if (showTarget) html += `<th class="acks-nums">${head("target", "rollCard.colTarget")}</th>`;
-  if (showResult) html += `<th>${head("result", "rollCard.colResult")}</th>`;
-  if (showActions) html += `<th>${head("actions", "rollCard.colActions")}</th>`;
-  html += `</tr></thead><tbody>`;
-  for (const row of rows) {
-    const tip = row.tooltipText ? ` data-tooltip-text="${esc(row.tooltipText)}"` : row.tooltip ? ` data-tooltip="${esc(row.tooltip)}"` : "";
-    html += `<tr class="${EMPHASIS[row.emphasis] ?? ""}">`;
-    html += `<td${row.nameTooltip ? ` data-tooltip-text="${esc(row.nameTooltip)}"` : ""}>${esc(row.name)}`;
-    if (row.detail) html += `<span class="acks-extras-roll-detail">${esc(row.detail)}</span>`;
-    if (row.decided) html += `<span class="acks-extras-roll-detail">${esc(row.decided)}</span>`;
-    html += `</td>`;
-    if (showAside) html += `<td class="acks-nums"${row.aside && row.asideTooltip ? ` data-tooltip-text="${esc(row.asideTooltip)}"` : ""}>${esc(row.aside)}</td>`;
-    html += `<td class="acks-nums"${tip}>${esc(row.total)}</td>`;
-    if (showTarget) {
-      const t = Number(row.target);
-      const numeric = Number.isFinite(t);
-      const text = !numeric && row.targetText ? String(row.targetText) : "";
-      const tip = row.targetTooltip && (numeric || text) ? ` data-tooltip-text="${esc(row.targetTooltip)}"` : "";
-      html += `<td class="acks-nums"${tip}>${numeric ? `${esc(t)}${esc(row.targetSuffix ?? "+")}` : esc(text)}</td>`;
-    }
-    // A success is the one thing read at a glance, so it takes the bold.
-    if (showResult) {
-      html += `<td${row.outcome && row.outcomeTooltip ? ` data-tooltip-text="${esc(row.outcomeTooltip)}"` : ""}>${row.emphasis === "success" || row.emphasis === "neutral" ? `<strong>${esc(row.outcome)}</strong>` : esc(row.outcome)}</td>`;
-    }
-    if (showActions) html += `<td>${(row.actions ?? []).map(buttonHtml).join("")}</td>`;
-    html += `</tr>`;
-  }
+  html += tableHead(cols, labels);
+  for (const row of rows) html += rowHtml(row, cols);
   html += `</tbody></table>`;
   if (chips?.length) html += `<ul class="acks-extras-roll-chips">${chips.map(chipHtml).join("")}</ul>`;
   return html;
@@ -161,13 +267,13 @@ function sectionHtml({ title, titleTooltip, rows, chips }, labels = {}) {
  * nor `bare` is given), so a caller can post conditionally without counting
  * rows itself.
  *
- * @param {object}   card
- * @param {string}   card.title       Banner text, already localized.
+ * @param {object}  [card]
+ * @param {string}  [card.title]      Banner text, already localized.
  * @param {string}  [card.subtitle]   Right-aligned in the banner — who rolled,
  *                                    or that the card is Judges-only.
  * @param {string}  [card.note]       One line under the banner: a rule reminder.
  * @param {string}  [card.noteTooltip] Hover text for the note, assembled at render.
- * @param {Array<{title?: string, titleTooltip?: string, rows: RollCardRow[], chips?: Array<{label: string, tooltipText?: string}>}>} card.sections
+ * @param {RollCardSection[]} [card.sections]
  *                                    A section's `chips` print under its table, as a list of labels with no figure.
  * @param {string}  [card.footnote]   Small print at the foot (who could not roll).
  * @param {string[]} [card.lines]     More small print, one paragraph each, under the footnote: a line a seat sees and another does not is its own entry.
@@ -183,7 +289,7 @@ function sectionHtml({ title, titleTooltip, rows, chips }, labels = {}) {
  *                                    posts on a non-empty return keeps its "".
  * @param {RollCardAction[]} [card.buttons]  Buttons in a footer under the tables and the
  *                                    footnote, classed `acks-extras-roll-actions`.
- * @param {{name?: string, aside?: string, total?: string, target?: string, result?: string, actions?: string}} [card.labels]
+ * @param {RollCardLabels} [card.labels]
  *                                    Column headings in place of the defaults, already localized.
  * @returns {string} HTML, or "" if there is nothing to show.
  */

@@ -53,7 +53,7 @@ const coreSheet = { actor, options: { classes: ["acks", "actor-v2", "character-v
 ok("an effect-changed field shows the stored value and names the one in force", () => {
   const avoid = input("system.surprise.avoidsurprise", -1);
   render(coreSheet, root([avoid]));
-  assert.equal(avoid.value, 0);
+  assert.equal(avoid.value, "0", "an input's value is text");
   assert.ok(avoid.classList.has("acks-extras-overridden"));
   assert.equal(avoid.dataset.tooltip, "ACKS-LIB.storedInput.effectiveTip|-1");
 });
@@ -87,7 +87,7 @@ ok("on the Follower Card, a wrapper carrying the actor's own id holds the actor'
   const avoid = input("system.surprise.avoidsurprise", -1, { wrapperId: actor.id });
   const itemRow = input("system.surprise.avoidsurprise", -1, { inItem: true });
   showStoredInputs(actor, root([avoid, itemRow]));
-  assert.equal(avoid.value, 0);
+  assert.equal(avoid.value, "0", "an input's value is text");
   assert.ok(avoid.classList.has("acks-extras-overridden"));
   assert.equal(itemRow.value, "-1");
 });

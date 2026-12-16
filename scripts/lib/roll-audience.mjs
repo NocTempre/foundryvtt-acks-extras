@@ -1,3 +1,4 @@
+// @ts-check
 /* global game, ChatMessage, Hooks */
 /**
  * Who sees which part of a roll this module posts: the card meant for the
@@ -14,38 +15,71 @@ import { MODULE_ID } from "./constants.mjs";
 import { renderRollCard } from "./roll-card.mjs";
 import { gmIds } from "./util.mjs";
 
+/** @typedef {{showForRoll?: (roll: Roll, user: NonNullable<typeof game.user>, synchronize: boolean, viewers: string[] | null, blind: boolean) => Promise<unknown>, waitFor3DAnimationByMessageID?: (id: string) => Promise<unknown>}} DiceSoNice */
+/** @typedef {Omit<ChatMessage.CreateData, "rolls" | "whisper" | "blind"> & {rolls?: (Roll | null | undefined)[], whisper?: string[], blind?: boolean | undefined}} CardData */
+
+/** @returns {typeof game.user | null} the seat's user, null before the game has one */
+function seatUser() {
+  return typeof game === "undefined" ? null : game.user;
+}
+
+/**
+ * Create a chat message from data the caller has built.
+ * @param {ChatMessage.CreateData} data
+ * @param {NonNullable<Parameters<typeof ChatMessage.create>[1]> & {messageMode?: string}} [operation]
+ * @returns {Promise<ChatMessage.Stored | undefined>}
+ */
+function createMessage(data, operation = {}) {
+  return ChatMessage.create(data, operation);
+}
+
+/**
+ * The Dice So Nice API, absent where that module is not active.
+ * @returns {DiceSoNice | undefined}
+ */
+function diceSoNice() {
+  return /** @type {Game & {dice3d?: DiceSoNice}} */ (game).dice3d;
+}
+
 /**
  * Show rolls through Dice So Nice, when it is active. `whisper` limits who
  * sees them; an empty or missing list means every seat, because Dice So Nice
  * reads an empty list as nobody.
  *
  * @param {Roll|Roll[]} rolls
- * @param {{whisper?: string[]|null, blind?: boolean}} [opts]
+ * @param {{whisper?: string[]|null, blind?: boolean | undefined}} [opts]
  */
 export async function showDice(rolls, { whisper = null, blind = false } = {}) {
-  const dice3d = game.dice3d;
-  if (!dice3d?.showForRoll) return;
+  const dice3d = diceSoNice();
+  const user = seatUser();
+  if (!dice3d?.showForRoll || !user) return;
   const viewers = whisper?.length ? whisper : null;
   for (const roll of [rolls].flat().filter(Boolean)) {
     try {
-      await dice3d.showForRoll(roll, game.user, true, viewers, !!blind);
+      await dice3d.showForRoll(roll, user, true, viewers, blind);
     } catch (err) {
       console.warn(`${MODULE_ID} | Dice So Nice could not show a roll`, err);
     }
   }
 }
 
-/** A promise that settles once Dice So Nice has shown a message's dice; undefined without Dice So Nice. */
+/**
+ * A promise that settles once Dice So Nice has shown a message's dice; undefined without Dice So Nice.
+ * @param {string} messageId
+ * @returns {Promise<unknown> | undefined}
+ */
 export function diceSettled(messageId) {
-  return game.dice3d?.waitFor3DAnimationByMessageID?.(messageId);
+  return diceSoNice()?.waitFor3DAnimationByMessageID?.(messageId);
 }
 
 /**
  * Does this HTML hold an element of its own? Foundry draws a roll's box only
  * where it does not. A tag opening is an element; text, entities and comments
  * are not.
+ * @param {unknown} html
+ * @returns {boolean}
  */
-const hasMarkup = (html) => /<[a-z][\w-]*[\s/>]/i.test(String(html ?? ""));
+const hasMarkup = (html) => /<[a-z][\w-]*[\s/>]/iu.test(typeof html === "string" ? html : "");
 
 /**
  * Post a card for the GMs: whispered to every GM with no rolls attached.
@@ -61,19 +95,19 @@ const hasMarkup = (html) => /<[a-z][\w-]*[\s/>]/i.test(String(html ?? ""));
  * A receipt for a seat's own act (a fee it paid) adds that seat's users with
  * `alsoTo`, and they read it as the GMs do.
  *
- * @param {object} data ChatMessage data; `rolls` is taken off it and `whisper` is set
- * @param {string[]} [data.alsoTo] user ids besides the GMs who read the card; not sent on to ChatMessage
- * @returns {Promise<ChatMessage>}
+ * @param {CardData & {alsoTo?: string[]}} [data] ChatMessage data; `rolls` is taken off it and `whisper` is set;
+ *   `alsoTo` lists user ids besides the GMs who read the card and is not sent on to ChatMessage
+ * @returns {Promise<ChatMessage.Stored | undefined>}
  */
 export async function postToJudges({ rolls = [], alsoTo = [], ...data } = {}) {
-  const dice = [rolls].flat().filter(Boolean);
+  const dice = [rolls].flat().filter((r) => r != null);
   const whisper = [...new Set([...gmIds(), ...alsoTo])];
   const message = { ...data, whisper, rolls: [] };
   if (dice.length && !hasMarkup(data.content)) {
     message.content = (await Promise.all(dice.map((r) => r.render()))).join("");
   }
   await showDice(dice, { whisper, blind: data.blind });
-  return ChatMessage.create(message);
+  return createMessage(message);
 }
 
 /**
@@ -83,12 +117,14 @@ export async function postToJudges({ rolls = [], alsoTo = [], ...data } = {}) {
  * is public whatever the poster picked. The card keeps its `rolls`, which
  * Foundry shows to the seats that may see the card.
  *
- * @param {object} data ChatMessage data
+ * @param {ChatMessage.CreateData} data ChatMessage data
  * @param {string|null} [mode] a key of `CONFIG.ChatMessage.modes`; empty takes the setting
- * @returns {Promise<ChatMessage>}
+ * @returns {Promise<ChatMessage.Stored | undefined>}
  */
 export function postInChatMode(data, mode = null) {
-  return ChatMessage.create(data, { messageMode: mode || game.settings.get("core", "messageMode") });
+  const settings = /** @type {{get: (scope: string, key: string) => unknown}} */ (game.settings);
+  const chosen = mode !== null && mode !== "" ? mode : String(settings.get("core", "messageMode"));
+  return createMessage(data, { messageMode: chosen });
 }
 
 /**
@@ -97,17 +133,17 @@ export function postInChatMode(data, mode = null) {
  * the message and the dice show through Dice So Nice to every seat. A card
  * that states its own totals keeps its content.
  *
- * @param {object} data ChatMessage data; `rolls` is taken off it and `whisper` is set empty
- * @returns {Promise<ChatMessage>}
+ * @param {CardData} [data] ChatMessage data; `rolls` is taken off it and `whisper` is set empty
+ * @returns {Promise<ChatMessage.Stored | undefined>}
  */
 export async function postToTable({ rolls = [], ...data } = {}) {
-  const dice = [rolls].flat().filter(Boolean);
+  const dice = [rolls].flat().filter((r) => r != null);
   const message = { ...data, whisper: [], rolls: [] };
   if (dice.length && !hasMarkup(data.content)) {
     message.content = (await Promise.all(dice.map((r) => r.render()))).join("");
   }
   await showDice(dice);
-  return ChatMessage.create(message);
+  return createMessage(message);
 }
 
 /**
@@ -117,12 +153,10 @@ export async function postToTable({ rolls = [], ...data } = {}) {
  * has a player owner; a Judge's throw for an actor no player owns announces
  * nothing.
  *
- * @param {object} notice
- * @param {Actor} notice.actor
- * @param {string} notice.subtitle the throw's label, already localized
- * @returns {Promise<ChatMessage|null>} the message, or null when no line is due
+ * @param {{actor?: Actor.Stored | undefined, subtitle: string}} notice `subtitle` is the throw's label, already localized
+ * @returns {Promise<ChatMessage.Stored|undefined|null>} the message, or null when no line is due
  */
-export async function postNotice({ actor, subtitle } = {}) {
+export async function postNotice({ actor, subtitle }) {
   if (!actor?.hasPlayerOwner) return null;
   const content = renderRollCard({
     title: actor.name,
@@ -130,7 +164,7 @@ export async function postNotice({ actor, subtitle } = {}) {
     note: game.i18n.localize("ACKS-LIB.rollAudience.toJudges"),
     bare: true,
   });
-  return ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content });
+  return createMessage({ speaker: ChatMessage.getSpeaker({ actor }), content });
 }
 
 /**
@@ -140,13 +174,11 @@ export async function postNotice({ actor, subtitle } = {}) {
  * the author's seat reads `???` in place of it unless that seat is a GM, and
  * the dice are shown blind.
  *
- * @param {object} secret
- * @param {Actor} [secret.actor] who threw; with none, no public line
- * @param {string} secret.notice the throw's label for the public line, already localized
- * @param {...*} secret.card the rest is `postToJudges` data
- * @returns {Promise<ChatMessage>} the Judges' card
+ * @param {CardData & {actor?: Actor.Stored | undefined, notice: string}} secret `actor` is who threw (with none, no public line),
+ *   `notice` the throw's label for the public line, already localized, and the rest is `postToJudges` data
+ * @returns {Promise<ChatMessage.Stored | undefined>} the Judges' card
  */
-export async function postSecretThrow({ actor, notice, ...card } = {}) {
+export async function postSecretThrow({ actor, notice, ...card }) {
   await postNotice({ actor, subtitle: notice });
   return postToJudges({ ...card, blind: true });
 }
@@ -157,12 +189,12 @@ export async function postSecretThrow({ actor, notice, ...card } = {}) {
  * through Dice So Nice; a draw that lands on none shows nothing.
  *
  * @param {RollTable} table
- * @param {object} [options] passed to `table.draw`; `displayChat` is always false
+ * @param {RollTable.DrawOptions} [options] passed to `table.draw`; `displayChat` is always false
  * @returns {Promise<{roll: Roll, results: TableResult[]}>}
  */
 export async function drawQuietly(table, options = {}) {
   const drawn = await table.draw({ ...options, displayChat: false });
-  if (drawn?.results?.length) await showDice(drawn.roll, { whisper: gmIds() });
+  if (drawn.results.length) await showDice(drawn.roll, { whisper: gmIds() });
   return drawn;
 }
 
@@ -172,20 +204,29 @@ export async function drawQuietly(table, options = {}) {
  * card's own dice box stays in its content.
  *
  * @param {RollTable} table
- * @param {object} [options] passed to `table.draw`
+ * @param {RollTable.DrawOptions} [options] passed to `table.draw`
  * @param {(results: TableResult[]) => TableResult[]} [shown] the results as the card shows them; the draw answers the table's own
  * @returns {Promise<{roll: Roll, results: TableResult[]}>}
  */
 export async function drawForJudges(table, options = {}, shown = (results) => results) {
   const drawn = await drawQuietly(table, options);
-  if (!drawn?.results?.length) return drawn;
+  if (!drawn.results.length) return drawn;
+  /**
+   * @param {ChatMessage} doc
+   * @param {unknown} _data
+   * @param {unknown} _options
+   * @param {string} userId
+   * @returns {void}
+   */
   const strip = (doc, _data, _options, userId) => {
-    if (userId !== game.user.id || doc.getFlag?.("core", "RollTable") !== table.id) return;
+    if (userId !== seatUser()?.id || doc.getFlag("core", "RollTable") !== table.id) return;
     doc.updateSource({ rolls: [], sound: null });
   };
   Hooks.on("preCreateChatMessage", strip);
   try {
-    await table.toMessage(shown(drawn.results), { roll: drawn.roll, messageOptions: { messageMode: "gm" } });
+    /** @type {NonNullable<NonNullable<Parameters<RollTable["toMessage"]>[1]>["messageOptions"]> & {messageMode: string}} */
+    const messageOptions = { messageMode: "gm" };
+    await table.toMessage(shown(drawn.results), { roll: drawn.roll, messageOptions });
   } finally {
     Hooks.off("preCreateChatMessage", strip);
   }

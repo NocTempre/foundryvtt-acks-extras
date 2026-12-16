@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * The copy a stack makes beside itself (a divide, a split), written so two
  * seats making the same copy from the same state make one. The copy's id is a
@@ -16,17 +17,30 @@ import { seededId } from "./util.mjs";
  * seats that read one state make one copy, whatever count each divides off and
  * whether one splits while the other divides. Null where the row carries no
  * finite `modifiedTime`, which makes the copy take an id of the server's own.
+ * @param {{id?: string | null, _stats?: {modifiedTime?: number | null}} | null | undefined} item
+ * @param {number} held
+ * @returns {string | null}
  */
 export function copyIdFor(item, held) {
   const modified = item?._stats?.modifiedTime;
-  return Number.isFinite(modified) ? seededId(`${item.id}|${modified}|${held}`) : null;
+  return item && Number.isFinite(modified) ? seededId(`${item.id}|${modified}|${held}`) : null;
 }
 
-/** The ids of the copies this client is creating at this moment. */
+/**
+ * The ids of the copies this client is creating at this moment.
+ * @type {Set<string>}
+ */
 const inFlight = new Set();
 
 /** Whether this client's error notices already pass through `quietRefusals`. */
 let quieted = false;
+
+/** @typedef {(this: unknown, message: {toString(): string} | null | undefined, options?: unknown) => unknown} NoticeError */
+
+/** @returns {{notifications?: {error?: NoticeError}} | undefined} core's `ui`, absent in a bare harness */
+function uiHost() {
+  return /** @type {{ui?: {notifications?: {error?: NoticeError}}}} */ (globalThis).ui;
+}
 
 /**
  * Core raises an error notice for every refused socket request on the seat that
@@ -36,14 +50,14 @@ let quieted = false;
  * refusal stays.
  */
 function quietRefusals() {
-  const notes = globalThis.ui?.notifications;
+  const notes = uiHost()?.notifications;
   if (quieted || typeof notes?.error !== "function") return;
   quieted = true;
-  const error = notes.error;
-  notes.error = function (message, options) {
+  const original = notes.error;
+  notes.error = function error(message, options) {
     const text = String(message ?? "");
     for (const id of inFlight) if (text.includes(`[${id}]`)) return null;
-    return error.call(this, message, options);
+    return original.call(this, message, options);
   };
 }
 
@@ -53,18 +67,21 @@ function quietRefusals() {
  * has a row of that id, before the create or by the server's refusal of it, the
  * row is the other seat's copy of the same write: it resolves to null with
  * nothing written and no error notice shown. Any other failure rethrows.
- * @returns {Promise<Item|null>} the new row, or null when another seat made it
+ * @param {{parent: Actor.Implementation}} item the row the copy goes beside, held by an actor
+ * @param {Item.CreateData} copy
+ * @param {string | null} id
+ * @returns {Promise<Item.Stored|null>} the new row, or null when another seat made it
  */
 export async function createCopyBeside(item, copy, id) {
   const holder = item.parent;
   if (!id) return (await holder.createEmbeddedDocuments("Item", [copy]))[0] ?? null;
-  if (holder.items?.has?.(id)) return null;
+  if (holder.items.has(id)) return null;
   quietRefusals();
   inFlight.add(id);
   try {
     return (await holder.createEmbeddedDocuments("Item", [{ ...copy, _id: id }], { keepId: true }))[0] ?? null;
   } catch (err) {
-    if (holder.items?.has?.(id)) return null;
+    if (holder.items.has(id)) return null;
     throw err;
   } finally {
     inFlight.delete(id);

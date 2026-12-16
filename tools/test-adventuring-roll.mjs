@@ -58,7 +58,8 @@ globalThis.foundry = {
         prompt: async (config) => {
           seen.dialogs.push(config);
           if (next.bonus == null) return null;
-          return config.ok.callback(null, { form: { elements: { bonus: { value: String(next.bonus) } } } });
+          const named = { bonus: { value: String(next.bonus) } };
+          return config.ok.callback(null, { form: { elements: { ...named, namedItem: (n) => named[n] ?? null } } });
         },
       },
     },

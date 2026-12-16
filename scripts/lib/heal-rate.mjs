@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * A character's healing rate, read from one place in one order (RR ch. 6,
  * Healing). A figure with more than one source answers hand-set first, then
@@ -26,16 +27,23 @@ import { numOrNull } from "./util.mjs";
 /** The actor flag holding a hand-typed healing rate. */
 export const HEAL_RATE_FLAG = "healRate";
 
-/** A dice expression as the Roll formula it rolls, or null. */
-const dieOf = (raw) => (isDiceExpression(raw) ? String(raw).replace(/\s+/g, "") : null);
+/** @typedef {{type?: string, system?: {hp?: {bhr?: unknown}}, getFlag?: (scope: string, key: string) => unknown}} HealingActor */
+
+/**
+ * A dice expression as the Roll formula it rolls, or null.
+ * @param {unknown} raw
+ * @returns {string | null}
+ */
+const dieOf = (raw) => (isDiceExpression(raw) ? raw.replace(/\s+/gu, "") : null);
 
 /**
  * The die a day of rest recovers, as the Roll formula it rolls: a die as
  * registered, or a flat figure above zero. Null with nothing registered.
+ * @returns {string | null}
  */
 export function restDie() {
   // Read by the character sheet's frame, which has no entry to load the survival tables at: it reads what is held and the load starts.
-  const raw = peeking(() => survivalTable("healing"))?.restDay;
+  const raw = /** @type {{restDay?: unknown} | null} */ (peeking(() => survivalTable("healing")))?.restDay;
   const die = dieOf(raw);
   if (die) return die;
   const flat = numOrNull(raw);
@@ -46,21 +54,27 @@ export function restDie() {
  * A hand-typed rate as the Roll formula it rolls: a dice expression or a
  * positive whole number, else null. The test a control writing the flag
  * applies before it stores a value, so what is stored is what is read.
+ * @param {unknown} raw
+ * @returns {string | null}
  */
 export function typedRate(raw) {
   const die = dieOf(raw);
   if (die) return die;
   const flat = numOrNull(raw);
-  return Number.isInteger(flat) && flat > 0 ? String(flat) : null;
+  return flat != null && Number.isInteger(flat) && flat > 0 ? String(flat) : null;
 }
 
-/** The hand-typed rate on an actor, or null. */
+/**
+ * The hand-typed rate on an actor, or null.
+ * @param {HealingActor | null | undefined} actor
+ * @returns {string | null}
+ */
 const typedDie = (actor) => typedRate(actor?.getFlag?.(MODULE_ID, HEAL_RATE_FLAG));
 
 /**
  * The healing rate this actor rolls, with where it came from.
  *
- * @param {Actor} actor
+ * @param {HealingActor | null | undefined} actor
  * @returns {{die: string, source: "typed"|"imported"|"system"}|null}
  *   the Roll formula and its source, or null when none of the three holds one
  */

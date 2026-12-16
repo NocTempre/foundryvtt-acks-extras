@@ -1,3 +1,5 @@
+// @ts-check
+/* global game */
 /**
  * The general rule for the natural die of a throw: which natural results fail
  * and which succeed whatever the modifiers and the target (RR p. 10, "Throwing
@@ -68,10 +70,22 @@ export function declareThrowTables() {
   expectTables(THROWS_DOC, [THROW_TABLE, SIZE_STEP_TABLE]);
 }
 
-/** One stored figure, or undefined where nothing is imported. */
-const printed = (key) => optTable(THROWS_DOC, THROW_TABLE)?.[key];
+/** The face of the d20 an attack throw rolls; the system's own die, not an imported figure. */
+const D20_FACES = 20;
 
-/** A whole number at or above `min`, else null. */
+/**
+ * One stored figure, or undefined where nothing is imported.
+ * @param {string} key
+ * @returns {unknown}
+ */
+const printed = (key) => /** @type {Record<string, unknown> | null} */ (optTable(THROWS_DOC, THROW_TABLE))?.[key];
+
+/**
+ * A whole number at or above `min`, else null.
+ * @param {unknown} v
+ * @param {number} min
+ * @returns {number | null}
+ */
 function whole(v, min) {
   const n = numOrNull(v);
   return n != null && Number.isInteger(n) && n >= min ? n : null;
@@ -118,7 +132,7 @@ export function throwFigures() {
  * @returns {{step: number|null, cite: string|null}}
  */
 export function sizeStep() {
-  const table = optTable(THROWS_DOC, SIZE_STEP_TABLE);
+  const table = /** @type {{smaller?: unknown, larger?: unknown} | null} */ (optTable(THROWS_DOC, SIZE_STEP_TABLE));
   const penalty = numOrNull(table?.smaller);
   const bonus = numOrNull(table?.larger);
   const fromPenalty = penalty != null && penalty < 0 ? whole(-penalty, 1) : null;
@@ -128,7 +142,11 @@ export function sizeStep() {
   return { step: contradict ? null : fromPenalty ?? fromBonus, cite: citeOf(THROWS_DOC, SIZE_STEP_TABLE) };
 }
 
-/** The natural result as a whole number, or null for anything else. */
+/**
+ * The natural result as a whole number, or null for anything else.
+ * @param {unknown} natural
+ * @returns {number | null}
+ */
 const wholeNatural = (natural) => whole(natural, Number.MIN_SAFE_INTEGER);
 
 /**
@@ -142,7 +160,7 @@ const wholeNatural = (natural) => whole(natural, Number.MIN_SAFE_INTEGER);
  */
 export function naturalOf(roll) {
   const face = roll?.dice?.[0]?.results?.[0]?.result;
-  return Number.isFinite(face) ? face : null;
+  return typeof face === "number" && Number.isFinite(face) ? face : null;
 }
 
 /**
@@ -166,27 +184,29 @@ export function naturalOf(roll) {
  * @param {object} [opts]
  * @param {string} [opts.formula]  the die and any term the caller already wrote; the d20 throw's die (`attackDie`) by default, so a caller rolling anything else names it
  * @param {Array<number|string|null|undefined|{value: number|string|null|undefined, label?: string}>} [opts.parts]
- * @param {object} [opts.data]  roll data for `@` references
- * @returns {Promise<{roll: object, natural: number|null, total: number}>} `roll` is what `evaluate()` resolved to
+ * @param {Record<string, unknown>} [opts.data]  roll data for `@` references
+ * @returns {Promise<{roll: Roll.Evaluated<Roll<Record<string, unknown>>>,natural: number|null, total: number}>} `roll` is what `evaluate()` resolved to
  */
 export async function rollThrow({ formula = attackDie(), parts = [], data = {} } = {}) {
   await ensureThrowTables();
   let written = formula;
   for (const part of parts) {
-    const { value, label } = part !== null && typeof part === "object" ? part : { value: part };
+    const { value, label } = part !== null && typeof part === "object" ? part : { value: part, label: undefined };
     if (value === null || value === undefined || value === "") continue;
     const n = Number(value);
     if (!Number.isFinite(n)) throw new TypeError(`rollThrow: a part that is no finite number (${String(value)})`);
     written += labelledTerm(n, label);
   }
   const roll = await new globalThis.Roll(written, data).evaluate();
-  return { roll, natural: naturalOf(roll), total: Number(roll?.total) };
+  return { roll, natural: naturalOf(roll), total: roll.total };
 }
 
 /**
  * Whether a natural result fails the throw whatever the modifiers and the
  * target: true or false, or null where the failing edge is not imported or
  * `natural` is no whole number.
+ * @param {unknown} natural
+ * @returns {boolean | null}
  */
 export function isAutoFail(natural) {
   const n = wholeNatural(natural);
@@ -202,8 +222,9 @@ export function isAutoFail(natural) {
  * assumed. Null as well where the succeeding edge is not imported (or does not
  * apply, the twenties exploding: `throwFigures`) or `natural` is no whole number.
  *
- * @param {number} natural
- * @param {{proficient?: boolean}} [who]
+ * @param {unknown} natural
+ * @param {{proficient?: boolean | undefined}} [who]
+ * @returns {boolean | null}
  */
 export function isAutoSucceed(natural, { proficient } = {}) {
   const n = wholeNatural(natural);
@@ -218,8 +239,8 @@ export function isAutoSucceed(natural, { proficient } = {}) {
  * (nothing imported, an unstated proficiency, or a natural between the edges).
  * A caller writes `autoVerdict(natural, {proficient}) ?? total >= target`.
  *
- * @param {number|null} natural
- * @param {{proficient?: boolean}} [who]
+ * @param {unknown} natural
+ * @param {{proficient?: boolean | undefined}} [who]
  * @returns {boolean|null}
  */
 export function autoVerdict(natural, { proficient } = {}) {
@@ -254,9 +275,9 @@ export function naturalDecided({ natural, total, target, success } = {}) {
  * @returns {string|null}
  */
 export function naturalDecidedLine(throwRead = {}) {
-  const i18n = globalThis.game?.i18n;
+  const i18n = typeof game === "undefined" ? undefined : game.i18n;
   if (!i18n || !naturalDecided(throwRead)) return null;
-  return i18n.format("ACKS-LIB.throw.naturalDecided", { natural: throwRead.natural });
+  return i18n.format("ACKS-LIB.throw.naturalDecided", { natural: String(throwRead.natural) });
 }
 
 /**
@@ -268,16 +289,18 @@ export function naturalDecidedLine(throwRead = {}) {
  */
 export function d20Natural(roll) {
   const die = roll?.dice?.[0];
-  return die?.number === 1 && die?.faces === 20 ? naturalOf(roll) : null;
+  return die?.number === 1 && die.faces === D20_FACES ? naturalOf(roll) : null;
 }
 
 /**
  * Whether the system rolls its attack die with the twenties exploding (its
  * `exploding20s` world setting); false where the setting cannot be read.
+ * @returns {boolean}
  */
 export function explodesTwenties() {
   try {
-    return !!globalThis.game.settings.get("acks", "exploding20s");
+    const settings = /** @type {{get: (scope: string, key: string) => unknown}} */ (game.settings);
+    return Boolean(settings.get("acks", "exploding20s"));
   } catch {
     return false;
   }
@@ -297,10 +320,13 @@ export function attackDie() {
  * the twenties explode; any other formula (a different die, a count of dice, a
  * die that already carries modifiers) and every formula while the switch is off
  * come back as given.
+ * @template T
+ * @param {T} formula
+ * @returns {T | string}
  */
 export function explodedD20(formula) {
   if (typeof formula !== "string" || !explodesTwenties()) return formula;
-  return formula.replace(/^(\s*1d20)(?![\w])/i, "$1x");
+  return formula.replace(/^(?<die>\s*1d20)(?!\w)/iu, "$<die>x");
 }
 
 /**
@@ -314,9 +340,9 @@ export function explodedD20(formula) {
  *   `exploding` defaults to the system's setting (`explodesTwenties`)
  * @returns {boolean}
  */
-export function attackHits({ natural, total, target, exploding = explodesTwenties() } = {}) {
+export function attackHits({ natural, total, target, exploding = explodesTwenties() }) {
   if (natural === 1) return false;
-  if (natural === 20 && !exploding) return true;
+  if (natural === D20_FACES && !exploding) return true;
   return total >= target;
 }
 

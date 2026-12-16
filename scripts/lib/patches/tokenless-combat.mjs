@@ -1,4 +1,5 @@
-/* global CONFIG, ui */
+// @ts-check
+/* global CONFIG */
 /**
  * The shared half of the three patches that meet a combat holding a combatant
  * with no token (none set, or none on the scene): `initiative-card.mjs`,
@@ -29,29 +30,54 @@ const LOCK_SCOPE = "acks";
 const LOCK_KEY = "lock-turns";
 
 /** The combats this client has already shown the notice for, by id. */
-const noticed = new Set();
+const noticed = /** @type {Set<string | null | undefined>} */ (new Set());
+
+/** @typedef {{token?: unknown, name?: string | null} | null | undefined} CombatantLike */
+
+/** @typedef {{combatants?: {values?: () => Iterable<CombatantLike>} | null}} CombatLike A combat, or a stand-in holding the same collection. */
+
+/** @typedef {(this: unknown, ...args: unknown[]) => unknown} CombatMethod */
 
 /**
  * The names of a combat's combatants that have no token, in the combat's order.
  * Reads the collection's values, so a Foundry `Collection`, a `Map` and an array
  * all answer alike.
+ * @param {CombatLike | null | undefined} combat
+ * @returns {string[]}
  */
 export const tokenlessNames = (combat) =>
   Array.from(combat?.combatants?.values?.() ?? [])
     .filter((c) => !c?.token)
     .map((c) => c?.name ?? "");
 
+/** @returns {{Combat?: {documentClass?: {prototype?: object}}}} the combat class this world configured */
+function combatConfig() {
+  return CONFIG;
+}
+
+/** @returns {{documents?: {Combat?: {prototype?: object}}} | undefined} Foundry's namespace, absent in a bare harness */
+function foundryRoot() {
+  return globalThis.foundry;
+}
+
 /**
  * Foundry's own `Combat` method of that name, reached by walking the prototype
  * chain up from the combat class's parent to `foundry.documents.Combat`; null
  * when the chain never reaches it or it holds no such method of its own.
  * Starting at the parent keeps a wrapper on the class itself out of the walk.
+ * @param {string} name
+ * @returns {CombatMethod | null}
  */
 export function foundryCombatMethod(name) {
-  const base = globalThis.foundry?.documents?.Combat?.prototype;
-  let at = Object.getPrototypeOf(CONFIG.Combat?.documentClass?.prototype ?? null);
-  while (at && at !== base) at = Object.getPrototypeOf(at);
-  return at && Object.hasOwn(at, name) ? at[name] : null;
+  const base = foundryRoot()?.documents?.Combat?.prototype;
+  const own = combatConfig().Combat?.documentClass?.prototype;
+  /** @type {object | null} */
+  let at = own ? Reflect.getPrototypeOf(own) : null;
+  while (at && at !== base) at = Reflect.getPrototypeOf(at);
+  if (!at || !Object.hasOwn(at, name)) return null;
+  /** @type {unknown} */
+  const method = Reflect.get(at, name);
+  return /** @type {CombatMethod} */ (method);
 }
 
 /**
@@ -59,6 +85,7 @@ export function foundryCombatMethod(name) {
  * saying it runs on Foundry's own start and initiative with no surprise step and
  * no grouping. Once per combat per client, whichever of the three patches meets
  * the combat first; a combat with no tokenless row shows nothing.
+ * @param {CombatLike & {id?: string | null}} combat
  */
 export function noticeOnce(combat) {
   const names = tokenlessNames(combat);
@@ -67,7 +94,11 @@ export function noticeOnce(combat) {
   notifyGuidance("warn", loc("initiative.tokenless", { names: names.join(", ") }));
 }
 
-/** Sets the system's turn-order lock back to false where it is set; a failed write is warned. */
+/**
+ * Sets the system's turn-order lock back to false where it is set; a failed write is warned.
+ * @param {Combat.Implementation} combat
+ * @returns {Promise<void>}
+ */
 export async function releaseLock(combat) {
   try {
     if (combat.getFlag(LOCK_SCOPE, LOCK_KEY)) await combat.setFlag(LOCK_SCOPE, LOCK_KEY, false);

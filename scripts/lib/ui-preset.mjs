@@ -1,3 +1,4 @@
+// @ts-check
 /* global game, CONFIG, foundry, ui */
 /**
  * The UI preset: whose defaults a world opens on — Foundry's, the system's,
@@ -37,12 +38,69 @@ export const PROMPTED_SETTING = "uiPresetPrompted";
 
 const PROMPT_TEMPLATE = `modules/${MODULE_ID}/templates/lib/ui-preset-prompt.hbs`;
 
-/** The documents both this module and the system register sheets for. */
+/** @typedef {"Actor" | "Item"} SheetDocumentName */
+
+/** @typedef {{id: string, default?: boolean, canBeDefault?: boolean}} SheetEntry One sheet registered for a sub-type. */
+
+/** @typedef {Record<string, Record<string, SheetEntry> | undefined>} SheetClasses The sheets by id, by sub-type. */
+
+/** @typedef {Partial<Record<SheetDocumentName, Record<string, string>>>} SheetDefaults A sheet id by sub-type, by document name. */
+
+/**
+ * The module's own setting keys are not in Foundry's setting types, so settings are read and written through this view.
+ * @typedef {object} SettingStore
+ * @property {(scope: string, key: string) => unknown} get
+ * @property {(scope: string, key: string, value: unknown) => Promise<unknown>} set
+ * @property {(scope: string, key: string, config: object) => void} register
+ */
+
+/** @returns {SettingStore} the game's settings */
+function settingStore() {
+  return /** @type {SettingStore} */ (/** @type {unknown} */ (game.settings));
+}
+
+/** @returns {typeof game.user | null} this seat's user, null before one is set */
+function seatUser() {
+  return typeof game === "undefined" ? null : game.user;
+}
+
+/**
+ * The documents both this module and the system register sheets for.
+ * @type {readonly SheetDocumentName[]}
+ */
 const LADDER_DOCUMENTS = Object.freeze(["Actor", "Item"]);
 
-/** Each type's rung-declared defaults, captured before the first re-flag moves them. */
+/**
+ * What core registered for a document's sub-types.
+ * @param {SheetDocumentName} documentName
+ * @returns {SheetClasses}
+ */
+export function sheetClassesOf(documentName) {
+  /** @type {Partial<Record<SheetDocumentName, {sheetClasses?: SheetClasses}>>} */
+  const config = CONFIG;
+  return config[documentName]?.sheetClasses ?? {};
+}
+
+/**
+ * Sheet defaults as core's `core.sheetClasses` setting and `updateDefaultSheets` take them: the declared type names every document, and core reads any subset.
+ * @param {object} pins
+ * @returns {NonNullable<Parameters<typeof foundry.applications.apps.DocumentSheetConfig.updateDefaultSheets>[0]>}
+ */
+export function asCoreSetting(pins) {
+  return /** @type {never} */ (pins);
+}
+
+/**
+ * Each type's rung-declared defaults, captured before the first re-flag moves them.
+ * @type {Map<string, Record<string, string>>}
+ */
 const declared = new Map();
 
+/**
+ * Which rung of the ladder a sheet id belongs to, null for a third party's.
+ * @param {string} id
+ * @returns {string | null}
+ */
 function rungOf(id) {
   if (id.startsWith(`${MODULE_ID}.`)) return RUNG.extras;
   if (id.startsWith(`${game.system.id}.`)) return RUNG.core;
@@ -50,26 +108,39 @@ function rungOf(id) {
   return null;
 }
 
-/** The world's preset; this module's sheets before the setting is registered. */
+/**
+ * The world's preset; this module's sheets before the setting is registered.
+ * @returns {string}
+ */
 export function uiPreset() {
   try {
-    return game.settings.get(MODULE_ID, PRESET_SETTING);
+    const stored = settingStore().get(MODULE_ID, PRESET_SETTING);
+    return typeof stored === "string" ? stored : UI_PRESET.extras;
   } catch {
     return UI_PRESET.extras;
   }
 }
 
-/** The look this client draws: its own `look` setting, or the preset's when that says `world`. */
+/**
+ * The look this client draws: its own `look` setting, or the preset's when that says `world`.
+ * @returns {string}
+ */
 export function effectiveLook() {
-  const own = game.settings.get(MODULE_ID, "look");
-  return own === "world" ? presetLook(uiPreset()) : own;
+  const own = settingStore().get(MODULE_ID, "look");
+  return typeof own === "string" && own !== "world" ? own : presetLook(uiPreset());
 }
 
+/**
+ * The ladder's view of one sub-type's registered sheets.
+ * @param {Record<string, SheetEntry>} entries
+ * @param {SheetClasses} all
+ * @returns {Array<{id: string, rung: string | null, default: boolean, canBeDefault: boolean, breadth: number}>}
+ */
 function sheetsOf(entries, all) {
   return Object.entries(entries).map(([id, e]) => ({
     id,
     rung: rungOf(id),
-    default: !!e.default,
+    default: Boolean(e.default),
     canBeDefault: e.canBeDefault !== false,
     breadth: Object.values(all).filter((t) => t?.[id]).length,
   }));
@@ -77,21 +148,25 @@ function sheetsOf(entries, all) {
 
 /**
  * Flag each Actor and Item type's default sheet from the preset.
- * @returns {Record<string, Record<string, string>>} the defaults that moved, shaped
+ * @param {string} [preset]
+ * @returns {SheetDefaults} the defaults that moved, shaped
  *   like the `core.sheetClasses` setting: document name, then type, then sheet id.
  */
 export function applySheetLadder(preset = uiPreset()) {
-  const stored = game.settings.get("core", "sheetClasses") ?? {};
+  const stored = /** @type {Record<string, Record<string, string | null> | undefined> | null | undefined} */ (game.settings.get("core", "sheetClasses"));
+  /** @type {SheetDefaults} */
   const moved = {};
   for (const doc of LADDER_DOCUMENTS) {
-    for (const [type, entries] of Object.entries(CONFIG[doc]?.sheetClasses ?? {})) {
+    const classes = sheetClassesOf(doc);
+    for (const [type, entries] of Object.entries(classes)) {
+      if (!entries) continue;
       const pin = stored?.[doc]?.[type];
       if (pin && entries[pin]) continue;
-      const sheets = sheetsOf(entries, CONFIG[doc].sheetClasses);
+      const sheets = sheetsOf(entries, classes);
       const key = `${doc}:${type}`;
       if (!declared.has(key)) declared.set(key, declaredDefaults(sheets));
       const id = chooseDefault(sheets, preset, declared.get(key), type);
-      if (!id || entries[id].default) continue;
+      if (!id || entries[id]?.default) continue;
       for (const [eid, e] of Object.entries(entries)) e.default = eid === id;
       (moved[doc] ??= {})[type] = id;
     }
@@ -102,11 +177,12 @@ export function applySheetLadder(preset = uiPreset()) {
 /**
  * Apply the ladder for `preset`, then let core close and forget the sheets of
  * every world document whose type's default moved.
- * @returns {Record<string, Record<string, string>>} what `applySheetLadder` moved.
+ * @param {string} [preset]
+ * @returns {SheetDefaults} what `applySheetLadder` moved.
  */
 export function refreshSheetDefaults(preset = uiPreset()) {
   const moved = applySheetLadder(preset);
-  if (!foundry.utils.isEmpty(moved)) foundry.applications.apps.DocumentSheetConfig.updateDefaultSheets(moved);
+  if (!foundry.utils.isEmpty(moved)) foundry.applications.apps.DocumentSheetConfig.updateDefaultSheets(asCoreSetting(moved));
   return moved;
 }
 
@@ -119,9 +195,10 @@ export function refreshSheetDefaults(preset = uiPreset()) {
  * @returns {Promise<boolean>} whether a pin was dropped.
  */
 export async function dropLadderPins() {
-  if (!game.user?.isGM && !game.user?.can("SETTINGS_MODIFY")) return false;
+  const user = seatUser();
+  if (!user?.isGM && !user?.can("SETTINGS_MODIFY")) return false;
   const { stored, unpinned } = withoutLadderPins(game.settings.get("core", "sheetClasses"), rungOf, LADDER_DOCUMENTS);
-  if (unpinned) await game.settings.set("core", "sheetClasses", stored);
+  if (unpinned) await game.settings.set("core", "sheetClasses", asCoreSetting(stored));
   return unpinned;
 }
 
@@ -130,23 +207,24 @@ export async function dropLadderPins() {
  * sheet so the ladder governs again; the preset's own onChange re-flags every
  * other client, and this one is re-flagged here because onChange fires only on
  * a changed value while dropped pins alone still move a default.
+ * @param {string} preset
  * @returns {Promise<boolean>} whether anything a sheet reads changed.
  */
 export async function applyUiPreset(preset) {
   const unpinned = await dropLadderPins();
   const was = uiPreset();
-  await game.settings.set(MODULE_ID, PRESET_SETTING, preset);
-  await game.settings.set(MODULE_ID, PROMPTED_SETTING, true);
+  await settingStore().set(MODULE_ID, PRESET_SETTING, preset);
+  await settingStore().set(MODULE_ID, PROMPTED_SETTING, true);
   const moved = refreshSheetDefaults(preset);
   return unpinned || was !== preset || !foundry.utils.isEmpty(moved);
 }
 
 /**
  * Register the two world settings.
- * @param {{onLookChange?: Function}} hooks `onLookChange` re-dresses this client when the preset moves.
+ * @param {{onLookChange?: () => void}} [hooks] `onLookChange` re-dresses this client when the preset moves.
  */
 export function registerUiPresetSettings({ onLookChange } = {}) {
-  game.settings.register(MODULE_ID, PRESET_SETTING, {
+  settingStore().register(MODULE_ID, PRESET_SETTING, {
     name: `${LANG_PREFIX}.settings.uiPreset.name`,
     hint: `${LANG_PREFIX}.settings.uiPreset.hint`,
     scope: "world",
@@ -159,7 +237,7 @@ export function registerUiPresetSettings({ onLookChange } = {}) {
     },
     default: UI_PRESET.extras,
     requiresReload: true,
-    onChange: (preset) => {
+    onChange: (/** @type {string} */ preset) => {
       refreshSheetDefaults(preset);
       onLookChange?.();
       // Fires on every client; the primary GM is the one seat that writes the
@@ -167,10 +245,10 @@ export function registerUiPresetSettings({ onLookChange } = {}) {
       if (!isPrimaryGM()) return;
       dropLadderPins()
         .then((dropped) => dropped && refreshSheetDefaults(preset))
-        .catch((err) => console.error(`${MODULE_ID} | dropping the default-sheet pins failed`, err));
+        .catch((/** @type {unknown} */ err) => { console.error(`${MODULE_ID} | dropping the default-sheet pins failed`, err); });
     },
   });
-  game.settings.register(MODULE_ID, PROMPTED_SETTING, {
+  settingStore().register(MODULE_ID, PROMPTED_SETTING, {
     scope: "world",
     config: false,
     type: Boolean,
@@ -179,12 +257,23 @@ export function registerUiPresetSettings({ onLookChange } = {}) {
 }
 
 /**
+ * The preset the prompt's form has picked, "" for none.
+ * @param {HTMLButtonElement} button
+ * @returns {string}
+ */
+function chosenPreset(button) {
+  const picked = button.form?.elements.namedItem("preset");
+  return picked && "value" in picked && typeof picked.value === "string" ? picked.value : "";
+}
+
+/**
  * The startup prompt: once per world, to the primary GM, until a choice is
  * made or the Judge asks not to be asked. Closing the window without choosing
  * asks again at the next launch.
+ * @returns {Promise<void>}
  */
 export async function promptUiPreset() {
-  if (game.settings.get(MODULE_ID, PROMPTED_SETTING)) return;
+  if (settingStore().get(MODULE_ID, PROMPTED_SETTING)) return;
   if (!(await primaryGMSettled())) return;
   const current = uiPreset();
   const options = [UI_PRESET.foundry, UI_PRESET.core, UI_PRESET.extras].map((value) => ({
@@ -205,14 +294,14 @@ export async function promptUiPreset() {
         label: loc("uiPreset.prompt.apply"),
         icon: "fa-solid fa-check",
         default: true,
-        callback: (_ev, button) => button.form?.elements?.preset?.value || current,
+        callback: (/** @type {PointerEvent | SubmitEvent} */ _ev, /** @type {HTMLButtonElement} */ button) => chosenPreset(button) || current,
       },
       { action: "keep", label: loc("uiPreset.prompt.keep"), icon: "fa-solid fa-bell-slash" },
     ],
   });
-  if (!choice) return;
+  if (typeof choice !== "string" || !choice) return;
   if (choice === "keep") {
-    await game.settings.set(MODULE_ID, PROMPTED_SETTING, true);
+    await settingStore().set(MODULE_ID, PROMPTED_SETTING, true);
     return;
   }
   const changed = await applyUiPreset(choice);

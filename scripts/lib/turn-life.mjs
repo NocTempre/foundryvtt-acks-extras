@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * The pure half of a record that lasts turns: which edges of a turn a change of
  * the tracker crosses, and what one such edge does to a record's `turnLife`
@@ -12,26 +13,39 @@
  * Foundry-free.
  */
 import { numOrNull } from "./util.mjs";
+import { isRecord } from "./sheet-rows.mjs";
+
+/** @typedef {"start"|"end"} TurnEdge */
+
+/** @typedef {{combatId: string, combatantId: string, edge: TurnEdge, count: number, seen: number}} TurnLife A well-formed `turnLife` record. */
+
+/** @typedef {{round: number, turn: number, combatantId?: string|null}} TurnPosition A tracker's place. */
 
 /** The two moments of a turn a record can end at. */
-export const TURN_LIFE_EDGES = Object.freeze(["start", "end"]);
+export const TURN_LIFE_EDGES = Object.freeze(/** @type {TurnEdge[]} */ (["start", "end"]));
+
+/**
+ * @param {unknown} value
+ * @returns {value is TurnEdge}
+ */
+const isEdge = (value) => value === "start" || value === "end";
 
 /**
  * A stored `turnLife` flag as a well-formed record, or null when it is not one:
  * a fight and a combatant named, an edge, and a whole count of one or more.
  * `seen` is a whole number of turns begun, none when never written.
  *
- * @param {object} [raw]
- * @returns {{combatId: string, combatantId: string, edge: "start"|"end", count: number, seen: number}|null}
+ * @param {unknown} [raw]
+ * @returns {TurnLife|null}
  */
 export function readTurnLife(raw) {
-  if (!raw || typeof raw !== "object") return null;
+  if (!isRecord(raw)) return null;
   const { combatId, combatantId, edge } = raw;
   if (typeof combatId !== "string" || !combatId || typeof combatantId !== "string" || !combatantId) return null;
-  if (!TURN_LIFE_EDGES.includes(edge)) return null;
-  const count = Math.floor(numOrNull(raw.count) ?? 0);
+  if (!isEdge(edge)) return null;
+  const count = Math.floor(numOrNull(raw["count"]) ?? 0);
   if (count < 1) return null;
-  const seen = Math.max(0, Math.floor(numOrNull(raw.seen) ?? 0));
+  const seen = Math.max(0, Math.floor(numOrNull(raw["seen"]) ?? 0));
   return { combatId, combatantId, edge, count, seen };
 }
 
@@ -45,14 +59,14 @@ export function readTurnLife(raw) {
  * more: a turn that was already running when the record was written never began
  * after it, so it does not count. Pure.
  *
- * @param {object} life  the stored flag
- * @param {{kind: "began"|"ended", combatId: string, combatantId: string}} event
+ * @param {unknown} life  the stored flag
+ * @param {{kind: string, combatId: string, combatantId: string}|null|undefined} event  `kind` is `began` or `ended`
  * @returns {{seen: number, lift: boolean}}
  */
 export function turnLifeStep(life, event) {
   const record = readTurnLife(life);
-  if (!record) return { seen: Math.max(0, Math.floor(numOrNull(life?.seen) ?? 0)), lift: false };
-  if (event?.combatId !== record.combatId || event?.combatantId !== record.combatantId) return { seen: record.seen, lift: false };
+  if (!record) return { seen: Math.max(0, Math.floor(numOrNull(isRecord(life) ? life["seen"] : null) ?? 0)), lift: false };
+  if (event?.combatId !== record.combatId || event.combatantId !== record.combatantId) return { seen: record.seen, lift: false };
   if (event.kind === "began") {
     const seen = record.seen + 1;
     return { seen, lift: record.edge === "start" && seen >= record.count };
@@ -74,8 +88,8 @@ export function turnLifeStep(life, event) {
  * tracker) to a combatant begins the turn it lands on, whatever that turn's
  * number, and ends none. Pure.
  *
- * @param {{round: number, turn: number, combatantId?: string}} prior
- * @param {{round: number, turn: number, combatantId?: string}} current
+ * @param {TurnPosition|null|undefined} prior
+ * @param {TurnPosition|null|undefined} current
  * @param {{unrolled?: number|null}} [state]  the round, if any, that is open and unrolled
  * @returns {{ended: string|null, began: boolean}}
  */
@@ -84,7 +98,7 @@ export function turnEdges(prior, current, { unrolled = null } = {}) {
   const priorRound = numOrNull(prior.round) ?? 0;
   const advancedRound = current.round > priorRound;
   // `0 > null` is false: a step off an empty tracker is forward whatever the number it lands on.
-  const fromNone = !prior.combatantId && !!current.combatantId;
+  const fromNone = !prior.combatantId && Boolean(current.combatantId);
   const advancedTurn = current.round === priorRound && (current.turn > prior.turn || fromNone) && current.combatantId !== prior.combatantId;
   if (!advancedRound && !advancedTurn) return { ended: null, began: false };
   const leaves = prior.combatantId && !(unrolled != null && unrolled === priorRound) ? prior.combatantId : null;
@@ -97,10 +111,11 @@ export function turnEdges(prior, current, { unrolled = null } = {}) {
  * fight. A mark that is not `{edge: "start"}`, another combatant's turn and an
  * end lift nothing. Pure.
  *
- * @param {object} [mark]  the stored flag
- * @param {{kind: "began"|"ended"}} event
+ * @param {unknown} mark  the stored flag
+ * @param {{kind: string}|null|undefined} event  `kind` is `began` or `ended`
  * @param {boolean} ownTurn  whether the turn is the record's subject's own
+ * @returns {boolean}
  */
 export function markLifts(mark, event, ownTurn) {
-  return mark?.edge === "start" && event?.kind === "began" && ownTurn === true;
+  return isRecord(mark) && mark["edge"] === "start" && event?.kind === "began" && ownTurn;
 }

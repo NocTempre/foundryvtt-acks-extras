@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * The dungeon turn and the round, the module's own units of game time.
  *
@@ -37,7 +38,11 @@ export const SECONDS_PER_DAY = SECONDS_PER_HOUR * HOURS_PER_DAY;
 /** The registered document a world may hold the two counts in. */
 const TIME_DOC = "formation";
 
-/** A world's table as a positive whole number, or null (no document, absent, blank, not a number, not whole). */
+/**
+ * A world's table as a positive whole number, or null (no document, absent, blank, not a number, not whole).
+ * @param {string} tableId
+ * @returns {number | null}
+ */
 function wholeFigure(tableId) {
   const n = positiveFigure(optTable(TIME_DOC, tableId));
   return Number.isInteger(n) ? n : null;

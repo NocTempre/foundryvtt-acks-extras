@@ -1,3 +1,4 @@
+// @ts-check
 /* global game, foundry, CONFIG */
 /**
  * The roll dialog every roll this module makes asks through: a situational
@@ -23,10 +24,19 @@ const VISIBILITY_MODES = ["public", "gm", "blind", "self"];
 const ROLL_DIALOG_PREFIX = "ACKS-LIB.rollDialog";
 const loc = makeLoc(ROLL_DIALOG_PREFIX);
 
-/** The event property the system's skip-dialog setting names, or null when the setting is absent. */
+/** @returns {{get: (scope: string, key: string) => unknown}} the game's settings, whose system keys are not in Foundry's setting types */
+function settingStore() {
+  return /** @type {{get: (scope: string, key: string) => unknown}} */ (/** @type {unknown} */ (game.settings));
+}
+
+/**
+ * The event property the system's skip-dialog setting names, or null when the setting is absent.
+ * @returns {string | null}
+ */
 export function skipDialogKey() {
   try {
-    return game.settings.get("acks", "skip-dialog-key") || null;
+    const key = settingStore().get("acks", "skip-dialog-key");
+    return typeof key === "string" && key ? key : null;
   } catch {
     return null;
   }
@@ -36,11 +46,14 @@ export function skipDialogKey() {
  * Whether a roll skips its dialog: an explicit `true` from the caller, or the
  * system's skip key held on the triggering event. Anything else shows it, as
  * core's own rolls do.
+ * @param {object | null | undefined} event
+ * @param {unknown} [explicit]
+ * @returns {boolean}
  */
 export function skipDialogFor(event, explicit) {
   if (explicit === true) return true;
   const key = skipDialogKey();
-  return !!(event && key && event[key]);
+  return Boolean(event && key && Reflect.get(event, key));
 }
 
 /** The label a situational modifier carries as a roll term. */
@@ -51,15 +64,22 @@ export const situationalLabel = () => loc("situational");
  * term the roller (`throws.mjs` `rollThrow`) and `auditOf` share. The figure is
  * written as given; zero and anything that is no number write nothing (""),
  * and the `[label]` only where a label is given, its brackets removed.
+ * @param {unknown} value
+ * @param {{toString(): string} | null} [label]
+ * @returns {string}
  */
 export function labelledTerm(value, label) {
   const n = Number(value);
   if (!n || !Number.isFinite(n)) return "";
-  const tag = label ? `[${String(label).replace(/[[\]]/g, "")}]` : "";
+  const tag = label ? `[${String(label).replace(/[[\]]/gu, "")}]` : "";
   return ` ${n > 0 ? "+" : "-"} ${Math.abs(n)}${tag}`;
 }
 
-/** ` + 2[Situational]`, the term a bonus adds to a formula; "" for none. */
+/**
+ * ` + 2[Situational]`, the term a bonus adds to a formula; "" for none.
+ * @param {unknown} bonus
+ * @returns {string}
+ */
 export function situationalTerm(bonus) {
   return labelledTerm(Math.trunc(Number(bonus)) || 0, situationalLabel());
 }
@@ -75,28 +95,75 @@ export function situationalTerm(bonus) {
  * @typedef {{name: string, label: string, kind?: "number"|"text"|"select"|"checkbox", value?: string|number|boolean, options?: Array<{value: string, label: string, mark?: boolean}>, hint?: string, locked?: boolean}} DialogField
  */
 
-/** One caller field as a form group. */
-function fieldHtml(field) {
+/**
+ * The control of one caller field.
+ * @param {DialogField} field
+ * @returns {string}
+ */
+function controlHtml(field) {
   const name = esc(field.name);
-  const value = field.value == null ? "" : field.value;
-  const control = field.kind === "select"
-    ? `<select name="${name}">${(field.options ?? []).map((o) => `<option value="${esc(o.value)}"${String(o.value) === String(value) ? " selected" : ""}>${esc(o.label)}</option>`).join("")}</select>`
-    : field.kind === "checkbox"
-      ? `<input type="checkbox" name="${name}" value="1"${field.value === true ? " checked" : ""}${field.locked ? " disabled" : ""} />`
-      : `<input type="${field.kind === "text" ? "text" : "number"}" name="${name}"${field.kind === "text" ? "" : ' step="1"'} value="${esc(value)}" />`;
-  return `<div class="form-group"><label>${esc(field.label)}</label><div class="form-fields">${control}</div>${field.hint ? `<p class="hint">${esc(field.hint)}</p>` : ""}</div>`;
+  const value = field.value ?? "";
+  if (field.kind === "select") {
+    const options = (field.options ?? []).map((o) => `<option value="${esc(o.value)}"${o.value === String(value) ? " selected" : ""}>${esc(o.label)}</option>`);
+    return `<select name="${name}">${options.join("")}</select>`;
+  }
+  if (field.kind === "checkbox") {
+    return `<input type="checkbox" name="${name}" value="1"${field.value === true ? " checked" : ""}${field.locked ? " disabled" : ""} />`;
+  }
+  return `<input type="${field.kind === "text" ? "text" : "number"}" name="${name}"${field.kind === "text" ? "" : " step=\"1\""} value="${esc(value)}" />`;
 }
 
-/** What a field's form element answers: a checkbox's `"1"` or `""`, any other field's value as typed. */
-const answerOf = (field, element) => (field.kind === "checkbox" ? (element?.checked ? "1" : "") : String(element?.value ?? ""));
+/**
+ * One caller field as a form group.
+ * @param {DialogField} field
+ * @returns {string}
+ */
+function fieldHtml(field) {
+  return `<div class="form-group"><label>${esc(field.label)}</label><div class="form-fields">${controlHtml(field)}</div>${field.hint ? `<p class="hint">${esc(field.hint)}</p>` : ""}</div>`;
+}
+
+/**
+ * What a field's form element answers: a checkbox's `"1"` or `""`, any other field's value as typed.
+ * @param {DialogField} field
+ * @param {Element | RadioNodeList | null | undefined} element
+ * @returns {string}
+ */
+function answerOf(field, element) {
+  if (field.kind === "checkbox") return element && "checked" in element && element.checked ? "1" : "";
+  return valueText(element);
+}
+
+/**
+ * The value a form element holds as typed, "" for none.
+ * @param {Element | RadioNodeList | null | undefined} element
+ * @returns {string}
+ */
+function valueText(element) {
+  return element && "value" in element && typeof element.value === "string" ? element.value : "";
+}
+
+/**
+ * The value of the control `name` in the form `button` submits.
+ * @param {HTMLButtonElement} button
+ * @param {string} name
+ * @returns {string}
+ */
+function formValue(button, name) {
+  return valueText(button.form?.elements.namedItem(name));
+}
+
+/** @returns {Record<string, {label?: string} | undefined>} core's chat modes by key */
+function chatModes() {
+  return { ...CONFIG.ChatMessage.modes };
+}
 
 /**
  * Ask for a situational modifier and a visibility mode, and any fields the
  * caller needs answered in the same window.
  *
- * @param {object} opts
- * @param {string} opts.title        the window title
- * @param {string} opts.formula      shown above the fields
+ * @param {object} [opts]
+ * @param {string} [opts.title]      the window title
+ * @param {string} [opts.formula]    shown above the fields
  * @param {string} [opts.messageMode] the mode the select opens on; the chat's own when omitted
  * @param {boolean} [opts.lockMode]   the mode is not the roller's to choose: it is stated, not offered
  * @param {string} [opts.visibilityText] with `lockMode`, the line that states it, in place of the mode's name (for a card whose readers are not one of core's modes)
@@ -108,9 +175,15 @@ const answerOf = (field, element) => (field.kind === "checkbox" ? (element?.chec
  * @returns {Promise<{bonus: number, messageMode: string, fields: Record<string, string>}|null>} null when the dialog is closed
  */
 export async function rollDetailsDialog({ title, formula, messageMode, lockMode = false, visibilityText = "", bonus = 0, hint = "", fields = [], bonusField = true, okLabel = "" } = {}) {
-  const mode = messageMode || game.settings.get("core", "messageMode");
-  const modeLabel = (k) => game.i18n.localize(CONFIG.ChatMessage.modes[k]?.label ?? k);
-  const start = Math.trunc(Number(bonus)) || 0;
+  const chatMode = settingStore().get("core", "messageMode");
+  // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty mode falls back to the chat's own, as an absent one does
+  const mode = messageMode || (typeof chatMode === "string" ? chatMode : "");
+  /**
+   * @param {string} k
+   * @returns {string}
+   */
+  const modeLabel = (k) => game.i18n.localize(chatModes()[k]?.label ?? k);
+  const start = Math.trunc(bonus) || 0;
   const visibility = lockMode
     ? `<p class="hint">${esc(game.i18n.localize("CHAT.RollVisibility"))}: ${esc(visibilityText || modeLabel(mode))}</p>`
     : `<div class="form-group"><label>${esc(game.i18n.localize("CHAT.RollVisibility"))}</label>
@@ -130,15 +203,19 @@ export async function rollDetailsDialog({ title, formula, messageMode, lockMode 
     content,
     ok: {
       label: okLabel || loc("roll"),
-      callback: (_ev, button) => ({
-        bonus: bonusField ? Math.trunc(Number(button.form.elements.bonus.value)) || 0 : 0,
-        messageMode: lockMode ? mode : button.form.elements.messageMode?.value || mode,
+      callback: (/** @type {PointerEvent | SubmitEvent} */ _ev, /** @type {HTMLButtonElement} */ button) => ({
+        bonus: bonusField ? Math.trunc(Number(formValue(button, "bonus"))) || 0 : 0,
+        messageMode: lockMode ? mode : formValue(button, "messageMode") || mode,
         // `namedItem`, never `elements[name]`: a field named like a collection method (`item`) would read the method.
-        fields: Object.fromEntries(fields.map((f) => [f.name, answerOf(f, button.form.elements.namedItem(f.name))])),
+        fields: Object.fromEntries(fields.map((f) => [f.name, answerOf(f, button.form?.elements.namedItem(f.name))])),
       }),
     },
   });
 }
+
+/** @typedef {{operator?: unknown, results?: unknown, faces?: unknown, total?: unknown, number?: unknown, flavor?: unknown, options?: {flavor?: unknown}}} AuditTerm One evaluated term of a roll. */
+
+/** @typedef {{terms?: Array<AuditTerm | null | undefined>, total?: unknown}} AuditRoll A roll, or a stand-in holding the same terms. */
 
 /**
  * A rolled total read back into its natural die and what was added to it:
@@ -146,11 +223,16 @@ export async function rollDetailsDialog({ title, formula, messageMode, lockMode 
  * dice, holds more than one dice term, or is anything but a plain sum.
  * Duck-typed over the evaluated terms, so it reads a Roll and a test's
  * stand-in alike.
+ * @param {AuditRoll | null | undefined} roll
+ * @returns {{natural: number, terms: Array<{value: number, label: string}>, total: number} | null}
  */
 export function auditOf(roll) {
-  const terms = roll?.terms ?? [];
+  if (!roll) return null;
+  const terms = roll.terms ?? [];
   let sign = 1;
+  /** @type {number | null} */
   let natural = null;
+  /** @type {Array<{value: number, label: string}>} */
   const added = [];
   for (const term of terms) {
     if (typeof term?.operator === "string") {
@@ -159,11 +241,12 @@ export function auditOf(roll) {
       else return null;
       continue;
     }
-    if (Array.isArray(term?.results) && Number.isFinite(Number(term?.faces))) {
+    if (Array.isArray(term?.results) && Number.isFinite(Number(term.faces))) {
       if (natural != null) return null;
       natural = sign * Number(term.total);
     } else if (typeof term?.number === "number") {
-      added.push({ value: sign * term.number, label: String(term.flavor ?? term.options?.flavor ?? "") });
+      const flavor = term.flavor ?? term.options?.flavor;
+      added.push({ value: sign * term.number, label: typeof flavor === "string" ? flavor : "" });
     } else {
       return null;
     }
@@ -176,6 +259,8 @@ export function auditOf(roll) {
 /**
  * "Natural 14 + 2 (Situational) = 16" — `auditOf` as the line a card prints,
  * or "" when there is nothing to audit.
+ * @param {AuditRoll | null | undefined} roll
+ * @returns {string}
  */
 export function auditLine(roll) {
   const audit = auditOf(roll);
@@ -183,5 +268,5 @@ export function auditLine(roll) {
   const terms = audit.terms
     .map((t) => ` ${t.value < 0 ? "−" : "+"} ${Math.abs(t.value)}${t.label ? ` (${t.label})` : ""}`)
     .join("");
-  return game.i18n.format("ACKS-LIB.rollDialog.audit", { natural: audit.natural, terms, total: audit.total });
+  return loc("audit", { natural: audit.natural, terms, total: audit.total });
 }
