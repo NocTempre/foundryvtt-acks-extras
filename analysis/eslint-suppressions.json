@@ -45580,9 +45580,6 @@
     "@typescript-eslint/no-unsafe-call": {
       "count": 16
     },
-    "@typescript-eslint/no-unsafe-class-instance-assignment": {
-      "count": 20
-    },
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 63
     },
