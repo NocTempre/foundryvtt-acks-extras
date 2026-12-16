@@ -58,8 +58,8 @@ const TEMPLATES = `modules/${MODULE_ID}/templates/vehicles`;
 const SITE_PARENT = "@site";
 
 export default class VehicleSheet extends RulesMixin(HandlebarsApplicationMixin(ActorSheetV2)) {
-  /** The sheet explains the vehicle's land speed and draft: the travel tables load when it opens, and it writes none of them. */
-  static RULE_SETS = [vehicleSets.travel];
+  /** The sheet explains the vehicle's land speed, draft and voyage figures: their tables load when it opens, and it writes none of them. */
+  static RULE_SETS = [vehicleSets.travel, vehicleSets.sea];
 
   static DEFAULT_OPTIONS = {
     // acks-extras-scroll is the family's scroll contract (lib.css); the tab
@@ -82,10 +82,10 @@ export default class VehicleSheet extends RulesMixin(HandlebarsApplicationMixin(
       reboard: VehicleSheet.#reboard,
       openCargo: VehicleSheet.#openCargo,
       unloadCargo: VehicleSheet.#unloadCargo,
-      seaNavigation: VehicleSheet.#seaNavigation,
-      seaHazard: VehicleSheet.#seaHazard,
-      sinkStart: VehicleSheet.#sinkStart,
-      sinkTick: VehicleSheet.#sinkTick,
+      seaNavigation: vehicleSets.sea.command(VehicleSheet.#seaNavigation),
+      seaHazard: vehicleSets.sea.command(VehicleSheet.#seaHazard),
+      sinkStart: vehicleSets.sea.command(VehicleSheet.#sinkStart),
+      sinkTick: vehicleSets.sea.command(VehicleSheet.#sinkTick),
       deploy: VehicleSheet.#deploy,
       strike: VehicleSheet.#strike,
       openPlace: VehicleSheet.#openUuid,

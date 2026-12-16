@@ -11,6 +11,7 @@ import { makeLoc, escape } from "../lib/util.mjs";
  * not."
  */
 import { VEHICLE_TYPE, LANG_PREFIX } from "./constants.mjs";
+import { vehicleSets } from "./rules.mjs";
 import { stationsFor } from "./stations.mjs";
 import { guessDraftKind, draftPullOf, occupantsOf } from "./occupants.mjs";
 import { draftEquivalent } from "./vehicle-speed.mjs";
@@ -33,6 +34,7 @@ const loc = makeLoc(LANG_PREFIX);
  * @returns {Promise<{role, station, kind}|null>} the pick, or null if closed
  */
 export async function routeActorDrop(vehicle, doc, { preselect = null, auto = false } = {}) {
+  await Promise.all([vehicleSets.travel.load(), vehicleSets.sea.load()]);
   const sys = vehicle.system;
   const options = optionsFor(sys, vehicle, doc);
   if (!options.length) return null;
