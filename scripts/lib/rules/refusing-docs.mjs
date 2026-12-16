@@ -44,4 +44,7 @@ export default [
   "people",
   // The experience document: the key-attribute bands, the legacy rates, the 0th-level threshold and the implicit slots (the stored adjustment and threshold's inputs).
   "experience",
+  // The voyages (the sea speeds, the crew seats, the navigation and hazard throws, the hull rates) and the weather (the day's bands, the conditions' speed and effects, the fronts and the ground's accumulation).
+  "voyages",
+  "weather",
 ];
