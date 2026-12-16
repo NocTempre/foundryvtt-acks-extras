@@ -1150,4 +1150,4 @@ The owner, on the first report: "I don't know any coverage that would consider c
 
 **Cost.** Nothing now says that a file changed while the suites ran or that a suite failed; the run's exit status carries the second. `diff-cover` is a Python package, installed once per machine.
 
-**Measured.** 49.34% of 134,368 lines on 2026-12-16, against 41.9% when assessed: that count wanted every character of a line run. The run took 614 s on a shared machine, 64 s of it writing the report.
+**Measured.** 49.34% of 134,368 lines on 2026-12-16, against 41.9% when assessed: that count wanted every character of a line run. The run took 614 s on a shared machine, 64 s of it writing the report. The figure is approximate: other sessions were editing `scripts/` while it ran, and one suite, over a module rewritten mid-run, failed there and passes alone.
