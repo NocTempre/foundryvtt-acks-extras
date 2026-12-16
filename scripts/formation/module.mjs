@@ -162,6 +162,7 @@ import { FLIGHT_DOC } from "./flight.mjs";
 import { SURVIVAL_DOC } from "../lib/survival.mjs";
 import { expectTables, onTablesChanged } from "../lib/tables.mjs";
 import { formationSets } from "./rules.mjs";
+import { vehicleSets } from "../vehicles/rules.mjs";
 import { TRAVEL_DOC, WEATHER_DOC } from "../vehicles/vehicle-speed.mjs";
 import { registerFormationRepairChecks } from "./repair-checks.mjs";
 import { endFallenSummon, registerPartyRoster } from "./party-roster.mjs";
@@ -185,6 +186,9 @@ import { notifyGuidance } from "../lib/notify.mjs";
 
 /** An encounter-chain reader of the `encounters` document, answered through `whenInHand`: null until the throw's set is in hand. */
 const inEncounters = (fn) => whenInHand(formationSets.encounters, fn);
+
+/** The sky's readers answer null, and start the load, where the weather tables are not in hand (the vehicles' `travel` set holds them with the travel document). */
+const inWeather = (fn) => whenInHand(vehicleSets.travel, fn);
 
 /** The zone entry of an arrival, run through the party's rules set. */
 const enterZones = formationSets.party.command(enterWhereStandingNow, { refuse: refuseQuiet });
@@ -635,8 +639,16 @@ Hooks.once("init", () => {
      * the rule from here rather than deriving it a second time.
      */
     apiVersion: 38,
-    travel: { ...travel, ...journey, closeDay, offerDayEnd },
-    weather,
+    // A day's settle plan is a party engine pass and the on-demand roll a command: the settle plan answers null cold, the roll loads the party's set and runs.
+    travel: {
+      ...travel,
+      ...journey,
+      closeDay,
+      offerDayEnd,
+      planDaySettle: whenInHand(formationSets.party, travel.planDaySettle),
+      rollWeatherNow: formationSets.party.command(travel.rollWeatherNow),
+    },
+    weather: { ...weather, frontShift: inWeather(weather.frontShift), generateDay: inWeather(weather.generateDay), advanceGround: inWeather(weather.advanceGround), generatorReady: inWeather(weather.generatorReady) },
     settlement,
     district: {
       DISTRICT_TYPE,
@@ -669,7 +681,7 @@ Hooks.once("init", () => {
       writeStock,
       clearStock,
       stockFromInputs,
-      surveyHex,
+      surveyHex: formationSets.party.command(surveyHex),
       placeFromPoint,
       hexStockView,
       pure: { stockHex: whenInHand(formationSets.stock, stockHex), stockSummary, unfoundPoints, markFound, creditSearch, recordAssessment, falseCount, hexStockKey },
