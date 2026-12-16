@@ -12,7 +12,8 @@ export const DASH = "—";
 
 /** The six sixths of a stone as the books print them. Index = sixths. */
 const SIXTHS = ["", "¹⁄₆", "¹⁄₃", "¹⁄₂", "²⁄₃", "⁵⁄₆"];
-const SIXTHS_PER_STONE = 6;
+/** Sixths of a stone in one stone, the unit weights are counted in. */
+export const SIXTHS_PER_STONE = 6;
 
 /**
  * A weight in sixths of a stone as it prints: `4`, `¹⁄₆`, `2¹⁄₂`, and a dash for

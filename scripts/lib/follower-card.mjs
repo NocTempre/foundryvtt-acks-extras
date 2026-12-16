@@ -32,7 +32,7 @@ import { attackBonusOf, attackTypeOfRow } from "./patches/attack-throw.mjs";
 import { signed } from "./frame-model.mjs";
 import { blankLoyaltyCite, loyaltyBounds, moraleBounds } from "./score-bounds.mjs";
 import { enrichFor, stripSecrets } from "./secrets.mjs";
-import { stoneLabel } from "./figure-text.mjs";
+import { SIXTHS_PER_STONE, stoneLabel } from "./figure-text.mjs";
 import { shownDamageBonus, hdText, withMod, throwFigure, rankLine, saveTargets, savesLine, appearingSides, oneLine, casterSlots } from "./follower-card-model.mjs";
 
 /** The path of the template both card surfaces render. */
@@ -399,16 +399,16 @@ export async function followerCardContext(actor, { editable = false, interactive
   // `load6`, which answers on every seat (core derives `value6` for an
   // owner/GM viewer only). `max` reads the declared limit, not the ephemeral
   // `max6`.
+  // `value` is the label the card reads; the number field takes `stone`, which a dash or a sixth glyph cannot fill.
+  const encSet = overrides.enc == null ? null : num(overrides.enc);
   ctx.enc = actorProvides(actor, "encumbrance.max")
     ? {
-        value: stoneLabel(load6(actor)),
+        value: encSet ?? stoneLabel(load6(actor)),
+        stone: encSet ?? Math.round((load6(actor) / SIXTHS_PER_STONE) * 100) / 100,
         max: stoneLabel(num(sys.encumbrance?.max, 20) * 6),
+        overridden: encSet != null,
       }
     : null;
-  if (ctx.enc && overrides.enc != null) {
-    ctx.enc.value = num(overrides.enc);
-    ctx.enc.overridden = true;
-  }
 
   // ATTACKS — one row per option the body has. Target vs bonus stays
   // distinct, as the system's attack throw states them: the throw is the

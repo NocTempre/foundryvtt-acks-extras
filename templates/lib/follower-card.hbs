@@ -66,7 +66,7 @@
       {{#if enc}}
       <label class="acks-extras-frame__fact" data-tooltip="{{localize 'ACKS-LIB.followerCard.stoneOf' value=enc.value max=enc.max}}">
         <span class="acks-extras-frame__fact-label">{{localize "ACKS.Encumbrance"}}</span>
-        <input class="acks-input acks-extras-frame__fact-input acks-nums{{#if enc.overridden}} is-overridden{{/if}}" type="number" data-fc-enc value="{{enc.value}}" data-dtype="Number">
+        <input class="acks-input acks-extras-frame__fact-input acks-nums{{#if enc.overridden}} is-overridden{{/if}}" type="number" step="any" data-fc-enc value="{{enc.stone}}" data-dtype="Number">
         <span class="acks-extras-frame__fact-of">/</span><span class="acks-extras-frame__fact-note acks-nums">{{enc.max}}</span>
       </label>
       {{/if}}
