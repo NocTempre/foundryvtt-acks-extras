@@ -290,7 +290,7 @@ character's size and weight there would reach each of them.
 *Cost:* `battlemap/token-scale.mjs` reads `extras.size` directly for a token's footprint, so a character's stated size does
 not resize its token.
 
-## 2026-12-08 — Homeland, size and weight are shown and set on the sheet's tags (slice V2 of character-vitals) — SUPERSEDED IN PART 2026-12-09
+## 2026-12-08 — Homeland, size and weight are shown and set on the sheet's tags (slice V2 of character-vitals) — SUPERSEDED IN PART 2026-12-09, IN PART 2026-12-15
 
 **Ruled.** The owner: "Next up, close chapter 1:" (RR ch. 1, Homeland and Size and Weight), and on board D-V: "Approve, all A".
 Height stays, as free text read by nothing yet; no Race field is built here (it belongs to the aging board), so `vitals.race`

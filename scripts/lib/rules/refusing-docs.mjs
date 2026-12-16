@@ -24,4 +24,6 @@ export default [
   "encounters",
   // The class rarity tiers and distribution, the rarity of an availability row and the qualification modifiers.
   "rarity",
+  // The peoples: the culture rows, the hiring identity's tables and the Judge's homeland languages (the stored homeland figure's inputs).
+  "people",
 ];
