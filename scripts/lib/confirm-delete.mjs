@@ -1,3 +1,4 @@
+// @ts-check
 /* global game, foundry */
 /**
  * The ONE way a press that deletes or dismisses asks first. It asks every
@@ -19,10 +20,20 @@ const loc = makeLoc("ACKS-LIB");
 /** The client setting a seat's "Don't ask again" turns off; true asks. */
 export const CONFIRM_DELETE_SETTING = "confirmDelete";
 
+/** @typedef {{get: (scope: string, key: string) => unknown, set: (scope: string, key: string, value: unknown) => Promise<unknown>}} SettingsStore */
+
+/**
+ * `game.settings` for the settings of the system and of this module, which fvtt-types does not list.
+ * @returns {SettingsStore}
+ */
+function settingsStore() {
+  return /** @type {SettingsStore} */ (/** @type {unknown} */ (game.settings));
+}
+
 /** Whether the system's world setting makes every seat ask (off, or missing, when the setting is absent). */
 function worldAsks() {
   try {
-    return !!game.settings.get("acks", "confirmDeletion");
+    return Boolean(settingsStore().get("acks", "confirmDeletion"));
   } catch {
     return false;
   }
@@ -31,10 +42,20 @@ function worldAsks() {
 /** Whether this client has not yet dismissed the question (true when the setting cannot be read). */
 function seatAsks() {
   try {
-    return game.settings.get(MODULE_ID, CONFIRM_DELETE_SETTING) !== false;
+    return settingsStore().get(MODULE_ID, CONFIRM_DELETE_SETTING) !== false;
   } catch {
     return true;
   }
+}
+
+/**
+ * The yes button's answer: whether "Don't ask again" was ticked.
+ * @param {PointerEvent | SubmitEvent} _event
+ * @param {HTMLButtonElement} button
+ * @returns {{dismissed: boolean}}
+ */
+function yesAnswer(_event, button) {
+  return { dismissed: button.form?.querySelector("input[name=dontAsk]:checked") != null };
 }
 
 /**
@@ -57,24 +78,20 @@ export async function confirmDelete({ name, text, title, html = "", yes, always 
   const tick = worldForces
     ? ""
     : `<div class="form-group"><label class="checkbox" data-tooltip-text="${foundry.utils.escapeHTML(loc("confirmDelete.dontAskTip"))}"><input type="checkbox" name="dontAsk" /> ${foundry.utils.escapeHTML(loc("confirmDelete.dontAsk"))}</label></div>`;
-  let dismissed = false;
-  const ok = await foundry.applications.api.DialogV2.confirm({
+  const answer = await foundry.applications.api.DialogV2.confirm({
     classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
     window: { title: title ?? game.i18n.localize("ACKS.Delete") },
     content: `<p>${foundry.utils.escapeHTML(question)}</p>${html}${tick}`,
     yes: {
       ...(yes ? { label: yes } : {}),
-      callback: (_event, button) => {
-        dismissed = !!button.form?.elements?.namedItem("dontAsk")?.checked;
-        return true;
-      },
+      callback: yesAnswer,
     },
     no: { callback: () => false },
   });
-  if (ok !== true) return false;
-  if (dismissed) {
+  if (!answer) return false;
+  if (typeof answer === "object" && answer.dismissed) {
     try {
-      await game.settings.set(MODULE_ID, CONFIRM_DELETE_SETTING, false);
+      await settingsStore().set(MODULE_ID, CONFIRM_DELETE_SETTING, false);
     } catch (err) {
       console.warn(`${MODULE_ID} | the dismissed delete question could not be saved`, err);
     }

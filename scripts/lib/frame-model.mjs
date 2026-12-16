@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * The frame's decisions, made on plain data with no Foundry in reach: what a
  * rail cell reads and in what tone, what the band's bar says, which tab
@@ -30,13 +31,22 @@ export const FOLD_FLAG = "sheetFold";
  */
 export const SHEET_FLAG = "sheet";
 
-/** The sheet flag as stored, `{}` where unset. */
-export const sheetFlag = (doc) => doc?.getFlag?.(MODULE_ID, SHEET_FLAG) ?? {};
+/** @typedef {{pins?: string[], acMode?: string, [key: string]: unknown}} SheetFlag  What the frame keeps on a document. */
+
+/**
+ * The sheet flag as stored, `{}` where unset.
+ * @param {{getFlag?: (scope: string, key: string) => unknown} | null | undefined} doc
+ * @returns {SheetFlag}
+ */
+export const sheetFlag = (doc) => /** @type {SheetFlag} */ (doc?.getFlag?.(MODULE_ID, SHEET_FLAG) ?? {});
 
 /** The five saving throws, in the printed order, keyed as the released system stores them. */
 export { SAVE_KEYS };
 
-/** The glyph each save cell wears (Font Awesome). See docs/character-sheet/DECISIONS.md, "The rails draw Foundry's icons". */
+/**
+ * The glyph each save cell wears (Font Awesome). See docs/character-sheet/DECISIONS.md, "The rails draw Foundry's icons".
+ * @type {Readonly<Record<string, string>>}
+ */
 export const SAVE_ICONS = Object.freeze({
   paralysis: "fa-solid fa-snowflake",
   death: "fa-solid fa-skull",
@@ -49,21 +59,30 @@ export const SAVE_ICONS = Object.freeze({
  * The six movement modes the system derives, each with the glyph its rail
  * cell and its Stats row wear and the unit its figure is read in.
  */
-export const MOVE_MODES = Object.freeze([
+export const MOVE_MODES = Object.freeze(/** @type {const} */ ([
   { key: "exploration", icon: "fa-solid fa-map", unit: "perTurn" },
   { key: "combat", icon: "fa-solid fa-crosshairs", unit: "perRound" },
   { key: "chargerun", icon: "fa-solid fa-person-running", unit: "perRound" },
   { key: "expedition", icon: "fa-solid fa-person-hiking", unit: "perDay" },
   { key: "stealth", icon: "fa-solid fa-user-ninja", unit: "perRound" },
   { key: "climb", icon: "fa-solid fa-mountain", unit: "perRound" },
-]);
+]));
 
 /** The three readings of the AC cell, in cycle order. */
 export const AC_MODES = Object.freeze(["shield", "armour", "none"]);
 
-/** A fill for a track: whole, 0 to 100. */
+/**
+ * A fill for a track: whole, 0 to 100.
+ * @param {unknown} n
+ * @returns {number}
+ */
 export const clampPct = (n) => Math.max(0, Math.min(100, Math.round(Number(n) || 0)));
-/** A figure with its sign, the minus a true minus sign: `+2`, `−1`. */
+
+/**
+ * A figure with its sign, the minus a true minus sign: `+2`, `−1`.
+ * @param {number} n
+ * @returns {string}
+ */
 export const signed = (n) => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`);
 
 /* -------------------------------------------- */
@@ -75,6 +94,8 @@ export const signed = (n) => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`);
  * "Full" is the value reaching the threshold; a character with no threshold
  * (no class row, no next-level XP recorded) shows an empty bar and never goes
  * gold, because there is nothing to advance to.
+ * @param {{value?: unknown, next?: unknown}} xp
+ * @returns {{pct: number, full: boolean, value: number, next: number | null}}
  */
 export function xpBar({ value, next }) {
   const v = Math.max(0, num(value));
@@ -87,7 +108,11 @@ export function xpBar({ value, next }) {
 /*  The right rail                               */
 /* -------------------------------------------- */
 
-/** The heart: current total inside, fill as the fraction, red at zero. */
+/**
+ * The heart: current total inside, fill as the fraction, red at zero.
+ * @param {{value?: unknown, max?: unknown}} hp
+ * @returns {{n: number, pct: number, zero: boolean, on: boolean, tone: "bad" | null}}
+ */
 export function hpCell({ value, max }) {
   const v = num(value);
   const m = Math.max(0, num(max));
@@ -95,10 +120,14 @@ export function hpCell({ value, max }) {
   return { n: v, pct, zero: v <= 0, on: m > 0 && v >= m, tone: v <= 0 ? "bad" : null };
 }
 
-/** The next reading in the AC cycle: shield → without → unarmoured. */
+/**
+ * The next reading in the AC cycle: shield → without → unarmoured.
+ * @param {string} mode
+ * @returns {string}
+ */
 export function nextAcMode(mode) {
   const i = AC_MODES.indexOf(mode);
-  return AC_MODES[(i + 1) % AC_MODES.length];
+  return AC_MODES[(i + 1) % AC_MODES.length] ?? "shield";
 }
 
 /**
@@ -112,21 +141,32 @@ export function nextAcMode(mode) {
  * character sheet's snapshot): `defend` carries them with `count`, the melee
  * bonus the cell's corner states ("+N"), null where that row's figure is not
  * imported. `defend` is null while Defending does not apply.
+ * @param {{value?: unknown, shield?: unknown, naked?: unknown, shielded?: unknown, conditions?: {defending?: Defending | null} | null}} ac
+ * @param {string} [mode]
+ * @returns {{mode: string, n: number, hasShield: boolean, defend: (Defending & {count: string | null}) | null}}
  */
 export function acCell({ value, shield, naked, shielded, conditions }, mode = "shield") {
   const withShield = num(value);
   const shieldPart = num(shield);
-  const bare = num(naked);
-  const has = !!shielded;
+  const has = Boolean(shielded);
   const m = mode === "shield" && !has ? "armour" : mode;
-  const n = m === "none" ? bare : m === "armour" ? withShield - shieldPart : withShield;
+  let n = withShield;
+  if (m === "none") n = num(naked);
+  else if (m === "armour") n = withShield - shieldPart;
   const defending = conditions?.defending ?? null;
   const melee = defending?.kinds.find((k) => k.kind === "melee")?.value;
-  const defend = defending ? { ...defending, count: Number.isFinite(melee) ? signed(melee) : null } : null;
+  const defend = defending ? { ...defending, count: typeof melee === "number" && Number.isFinite(melee) ? signed(melee) : null } : null;
   return { mode: m, n, hasShield: has, defend };
 }
 
-/** The tone the load puts on the movement cell: amber slowed, red badly so. */
+/** @typedef {{kinds: {kind: string, value?: number | null}[], [field: string]: unknown}} Defending  The Defend rows in force, each with its figure where imported. */
+
+/**
+ * The tone the load puts on the movement cell: amber slowed, red badly so.
+ * @param {unknown} pct
+ * @param {{high?: unknown, low?: unknown} | null | undefined} breakpoints
+ * @returns {"bad" | "warn" | null}
+ */
 export function slowedTone(pct, breakpoints) {
   const p = num(pct);
   const high = num(breakpoints?.high, 100);
@@ -140,12 +180,25 @@ export function slowedTone(pct, breakpoints) {
  * The movement cell: the mode's glyph and figure, coloured when the load slows
  * you. `level` is the same reading as a count (0 unslowed, 1 slowed, 2 badly
  * slowed) for the mark that tells the two apart without colour.
+ * @param {{modes?: Record<string, unknown> | null, pct?: unknown, breakpoints?: {high?: unknown, low?: unknown} | null}} move
+ * @param {string} [modeKey]
+ * @returns {{key: string, icon: string, unit: string, value: number, tone: "bad" | "warn" | null, level: number}}
  */
 export function moveCell({ modes, pct, breakpoints }, modeKey = "exploration") {
   const mode = MOVE_MODES.find((m) => m.key === modeKey) ?? MOVE_MODES[0];
   const value = num(modes?.[mode.key]);
   const tone = slowedTone(pct, breakpoints);
-  return { key: mode.key, icon: mode.icon, unit: mode.unit, value, tone, level: tone === "bad" ? 2 : tone ? 1 : 0 };
+  return { key: mode.key, icon: mode.icon, unit: mode.unit, value, tone, level: toneLevel(tone) };
+}
+
+/**
+ * A tone as a count: 0 unslowed, 1 slowed, 2 badly slowed.
+ * @param {"bad" | "warn" | null} tone
+ * @returns {number}
+ */
+function toneLevel(tone) {
+  if (tone === "bad") return 2;
+  return tone ? 1 : 0;
 }
 
 /**
@@ -155,8 +208,9 @@ export function moveCell({ modes, pct, breakpoints }, modeKey = "exploration") {
  * the character marches in one whose party token is on the scene, and then
  * counts the formation's members present. Red while any henchman is
  * suffering a calamity. With no party and no formation the cell is a pad.
- * @param {object} party {formation: {name, onScene, membersOnScene}|null,
- *   henchmen: [{onScene}], summons: [{}] (those on the scene), calamity: number}
+ * @param {{formation?: {onScene?: boolean, membersOnScene?: unknown} | null, henchmen?: {onScene?: boolean}[], summons?: unknown[], calamity?: unknown}} [party]
+ *   `summons` are those on the scene
+ * @returns {{mode: string, icon: string, sub: string, tone: "neg" | null, pad: boolean, calamity: number, hOn?: number, sOn?: number}}
  */
 export function partyCell({ formation = null, henchmen = [], summons = [], calamity = 0 } = {}) {
   const tone = num(calamity) > 0 ? "neg" : null;
@@ -176,26 +230,33 @@ export function partyCell({ formation = null, henchmen = [], summons = [], calam
 /*  The left rail                                */
 /* -------------------------------------------- */
 
+/** @typedef {{save: string, total?: unknown, remaining?: unknown, clock?: string, icon?: string}} SaveRider  A condition riding on a save. */
+
+/** @typedef {{key: string, icon: string | undefined, target: number, tone: "neg" | "split" | "pos" | "warn" | null, pct: number | null, sub: string, corner: string | null, count: number, riders: SaveRider[], riderIcon?: string | null}} SaveCell */
+
 /**
  * The five save cells. A condition riding on a save takes over the cell —
  * its clock, its fill, the save's glyph in the corner and a count when
  * several share it. A modifier in force on the save colours the cell with the
  * signed number, green helping, red hurting, split when both apply.
+ * @param {{saves?: Record<string, unknown>, riders?: SaveRider[], saveMods?: Record<string, unknown>}} facts
+ * @returns {SaveCell[]}
  */
 export function saveCells({ saves = {}, riders = [], saveMods = {} }) {
   return SAVE_KEYS.map((key) => {
     const target = num(saves[key]);
     const mine = riders.filter((r) => r.save === key);
     const mod = num(saveMods[key]);
+    /** @type {SaveCell} */
     const cell = { key, icon: SAVE_ICONS[key], target, tone: null, pct: null, sub: "", corner: null, count: 0, riders: mine };
-    if (mine.length) {
-      const first = mine[0];
+    const first = mine[0];
+    if (first) {
       const total = num(first.total);
       cell.tone = "neg";
       cell.pct = total > 0 && first.remaining != null ? clampPct((num(first.remaining) / total) * 100) : 100;
       cell.sub = first.clock ?? "";
       cell.riderIcon = first.icon ?? null;
-      cell.corner = SAVE_ICONS[key];
+      cell.corner = SAVE_ICONS[key] ?? null;
       cell.count = mine.length > 1 ? mine.length : 0;
       if (mod > 0) {
         cell.tone = "split";
@@ -216,20 +277,43 @@ export function saveCells({ saves = {}, riders = [], saveMods = {} }) {
 /*  The tab strip and the pins                   */
 /* -------------------------------------------- */
 
-/** Which tab survives when the current one disappears. */
+/**
+ * A stored list as an array: the value itself when it is one, else none.
+ * @param {unknown} value
+ * @returns {unknown[]}
+ */
+const listOf = (value) => (Array.isArray(value) ? value : []);
+
+/**
+ * Which tab survives when the current one disappears.
+ * @param {string} active
+ * @param {readonly string[]} available
+ * @returns {string | null}
+ */
 export function resolveTab(active, available) {
   return available.includes(active) ? active : available[0] ?? null;
 }
 
-/** The pins the actor carries, bounded to ids that still name something. */
+/**
+ * The pins the actor carries, bounded to ids that still name something.
+ * @param {unknown} pins
+ * @param {Iterable<string>} available
+ * @returns {string[]}
+ */
 export function effectivePins(pins, available) {
+  /** @type {Set<unknown>} */
   const have = new Set(available);
-  return (Array.isArray(pins) ? pins : []).filter((id) => have.has(id));
+  return listOf(pins).filter(/** @returns {id is string} */ (id) => have.has(id));
 }
 
-/** Toggle one pin; order of pinning is the order of the bar. */
+/**
+ * Toggle one pin; order of pinning is the order of the bar.
+ * @param {unknown} pins
+ * @param {string} id
+ * @returns {unknown[]}
+ */
 export function togglePin(pins, id) {
-  const cur = Array.isArray(pins) ? [...pins] : [];
+  const cur = [...listOf(pins)];
   const at = cur.indexOf(id);
   if (at !== -1) cur.splice(at, 1);
   else cur.push(id);
@@ -248,7 +332,7 @@ export function togglePin(pins, id) {
  * at the end of the track and `capped` says it did. See
  * docs/character-sheet/DECISIONS.md, "The hands span, and the bar shows what
  * is forgiven".
- * @param {object} enc {value6, true6, max6, pct, breakpoints} in sixths
+ * @param {{value6?: unknown, true6?: unknown, max6?: unknown, pct?: unknown, breakpoints?: {low?: unknown, mid?: unknown, high?: unknown} | null}} enc in sixths
  * @returns {{pct:number, phantom:number, capped:boolean, eased6:number, ticks:number[]}}
  *   widths in percent of the track; `eased6` the sixths that do not weigh
  */

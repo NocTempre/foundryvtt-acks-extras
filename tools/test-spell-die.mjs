@@ -32,10 +32,10 @@ class FakeDialog {
     this.closed = false;
     this.listeners = {};
     this.face = { textContent: "" };
-    this.button = { attrs: {}, querySelector: () => this.face, setAttribute: (k, v) => { this.button.attrs[k] = v; } };
-    this.error = { hidden: true, textContent: "" };
-    this.field = { attrs: {}, setAttribute: (k, v) => { this.field.attrs[k] = v; }, focus() {} };
-    this.keep = config.content.includes('name="keep"') ? { checked: false, addEventListener: (_t, fn) => { this.keep.onChange = fn; } } : null;
+    this.button = { nodeType: 1, attrs: {}, querySelector: () => this.face, setAttribute: (k, v) => { this.button.attrs[k] = v; } };
+    this.error = { nodeType: 1, hidden: true, textContent: "" };
+    this.field = { nodeType: 1, attrs: {}, setAttribute: (k, v) => { this.field.attrs[k] = v; }, focus() {} };
+    this.keep = config.content.includes('name="keep"') ? { nodeType: 1, matches: () => true, checked: false, addEventListener: (_t, fn) => { this.keep.onChange = fn; } } : null;
     const nodes = { 'button[data-action="attack"]': this.button, "[data-spell-die-error]": this.error, 'input[name="formula"]': this.field, 'input[name="keep"]': this.keep };
     this.element = { querySelector: (sel) => nodes[sel] ?? null };
     shown.push(this);
@@ -404,10 +404,10 @@ await ok("the offer card says what the world says and writes on one press", asyn
   assert.equal(P.offerState({ count: 0, mayKeep: true, found: false }), "gone");
   P.registerSpellDiePrompt(() => lookups);
   const render = hooks.renderChatMessageHTML[0];
-  const node = (extra = {}) => ({ hidden: false, dataset: {}, textContent: "", disabled: false, listeners: {}, addEventListener(t, f) { this.listeners[t] = f; }, ...extra });
+  const node = (extra = {}) => ({ nodeType: 1, hidden: false, dataset: {}, textContent: "", disabled: false, listeners: {}, addEventListener(t, f) { this.listeners[t] = f; }, ...extra });
   const dom = () => {
     const parts = { "[data-spell-die-offer-save]": node(), "[data-spell-die-offer-result]": node({ hidden: true }), "[data-spell-die-offer-ignore]": node() };
-    return { html: { querySelector: (s) => (s === "[data-spell-die-offer]" ? { querySelector: (q) => parts[q] ?? null } : null) }, parts };
+    return { html: { querySelector: (s) => (s === "[data-spell-die-offer]" ? { nodeType: 1, querySelector: (q) => parts[q] ?? null } : null) }, parts };
   };
   const message = { getFlag: (_m, k) => (k === "spellDieOffer" ? { die: "2d4", rowKey: "a", spellUuid: mine.uuid, spell: "Missile", character: "Hero" } : null) };
   me = judge;

@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * The band is the window header: a sheet renders its title band as a part
  * named `band`, and this moves it into Foundry's `.window-header`, before the
@@ -19,31 +20,73 @@ const HEADER_CLASS = "acks-extras-band-header";
 /** A control in the band keeps the header's two gestures for itself. */
 const CONTROLS = "input, button, a, select, textarea, label";
 
-/** The commit-on-blur hook armed on a header's restored field, so the next redraw can drop it before its field is removed. */
+/**
+ * The commit-on-blur hook armed on a header's restored field, so the next redraw can drop it before its field is removed.
+ * @type {WeakMap<Element, AbortController>}
+ */
 const blurHooks = new WeakMap();
 
-/** Keep a `change` from reaching the form that holds the band. */
-const swallow = (ev) => ev.stopPropagation();
+/** @typedef {HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | HTMLButtonElement} NamedControl  A control a band holds by name. */
+
+/** @typedef {{name: string, text: boolean, dirty: boolean, value: string, start: number | null, end: number | null, direction: "forward" | "backward" | "none" | null}} HeldField */
+
+/**
+ * Keep a `change` from reaching the form that holds the band.
+ * @param {Event} ev
+ */
+const swallow = (ev) => {
+  ev.stopPropagation();
+};
+
+/**
+ * An element node, told by `nodeType` since a detached window builds its own.
+ * @param {unknown} node
+ * @returns {node is HTMLElement}
+ */
+const isElement = (node) => typeof node === "object" && node !== null && "nodeType" in node && node.nodeType === 1;
+
+/**
+ * A named control: an element with a non-blank `name`.
+ * @param {HTMLElement} el
+ * @returns {el is NamedControl}
+ */
+const isNamed = (el) => "name" in el && typeof el.name === "string" && el.name !== "";
+
+/**
+ * A text input.
+ * @param {HTMLElement} el
+ * @returns {el is HTMLInputElement}
+ */
+const isInput = (el) => el.matches("input");
+
+/**
+ * The control's default value, where it has one.
+ * @param {NamedControl} field
+ * @returns {string | undefined}
+ */
+const defaultOf = (field) => ("defaultValue" in field ? field.defaultValue : undefined);
 
 /**
  * The named field of a stale band that holds focus: its caret and any text
  * typed into it and not yet committed. Core's part sync looks for a part's
  * prior copy inside the content box only, so the copy in the header is removed
- * and its field would otherwise lose focus. A node is told by `nodeType`, since
- * a detached window builds its own.
+ * and its field would otherwise lose focus.
+ * @param {Element} root
+ * @param {Element[]} stale
+ * @returns {HeldField | null}
  */
 function heldField(root, stale) {
-  const active = root.ownerDocument?.activeElement;
-  if (!active || active.nodeType !== 1 || !active.name || !stale.some((b) => b.contains(active))) return null;
-  const text = active.matches("input");
+  const active = root.ownerDocument.activeElement;
+  if (!isElement(active) || !isNamed(active) || !stale.some((b) => b.contains(active))) return null;
+  const input = isInput(active) ? active : null;
   return {
     name: active.name,
-    text,
-    dirty: text && active.value !== active.defaultValue,
+    text: input !== null,
+    dirty: input !== null && input.value !== input.defaultValue,
     value: active.value,
-    start: text ? active.selectionStart : null,
-    end: text ? active.selectionEnd : null,
-    direction: text ? active.selectionDirection : null,
+    start: input ? input.selectionStart : null,
+    end: input ? input.selectionEnd : null,
+    direction: input ? input.selectionDirection : null,
   };
 }
 
@@ -53,31 +96,39 @@ function heldField(root, stale) {
  * fire no `change` when the field is left or Enter is pressed; the text is
  * committed from `blur` or Enter instead, until either commits it. Once the user
  * types again the browser fires its own `change` on Enter.
+ * @param {Element} header
+ * @param {Element} band
+ * @param {HeldField} held
  */
 function restoreField(header, band, held) {
   const field = band.querySelector(`[name="${CSS.escape(held.name)}"]`);
-  if (!field || field.disabled) return;
+  if (!isElement(field) || !isNamed(field) || field.disabled) return;
   if (held.dirty) field.value = held.value;
   field.focus({ preventScroll: true });
-  if (held.text && Number.isInteger(held.start)) field.setSelectionRange(held.start, held.end, held.direction ?? "none");
+  if (held.text && typeof held.start === "number" && "setSelectionRange" in field) field.setSelectionRange(held.start, held.end, held.direction ?? "none");
   if (!held.dirty) return;
   const hook = new AbortController();
   blurHooks.set(header, hook);
   field.addEventListener("change", (ev) => {
     hook.abort();
-    if (field.value === field.defaultValue) ev.stopPropagation();
+    if (field.value === defaultOf(field)) ev.stopPropagation();
   }, { once: true, signal: hook.signal });
   const commit = () => {
-    if (field.value === field.defaultValue) return;
+    if (field.value === defaultOf(field)) return;
     const Change = field.ownerDocument.defaultView?.Event ?? Event;
     field.dispatchEvent(new Change("change", { bubbles: true }));
   };
   let typed = false;
-  field.addEventListener("input", () => { typed = true; }, { signal: hook.signal });
-  field.addEventListener("keydown", (ev) => {
+  // The union of control types has no one overload of `addEventListener` that types `keydown`.
+  /** @type {HTMLElement} */
+  const target = field;
+  target.addEventListener("input", () => {
+    typed = true;
+  }, { signal: hook.signal });
+  target.addEventListener("keydown", (ev) => {
     if (ev.key === "Enter" && !ev.isComposing && !typed) commit();
   }, { signal: hook.signal });
-  field.addEventListener("blur", commit, { once: true, signal: hook.signal });
+  target.addEventListener("blur", commit, { once: true, signal: hook.signal });
 }
 
 /**
@@ -91,7 +142,7 @@ function restoreField(header, band, held) {
 export function moveBandIntoHeader(root, part = "band") {
   const element = elementOf(root);
   const header = element?.querySelector(":scope > .window-header");
-  const bands = [...(element?.querySelectorAll(`[data-application-part="${part}"]`) ?? [])];
+  const bands = [...(element?.querySelectorAll(`[data-application-part="${part}"]`) ?? [])].filter(isElement);
   const band = bands.find((b) => b.parentElement !== header) ?? bands[0];
   if (!header || !band) return;
   header.classList.add(HEADER_CLASS);
@@ -99,7 +150,7 @@ export function moveBandIntoHeader(root, part = "band") {
   blurHooks.get(header)?.abort();
   blurHooks.delete(header);
   const stale = bands.filter((b) => b !== band);
-  const held = heldField(element, stale);
+  const held = element ? heldField(element, stale) : null;
   for (const old of stale) {
     // Removing a focused field with typed text makes the browser fire `change`
     // on it, and the form then holds the fresh band's field of the same name as
@@ -110,11 +161,11 @@ export function moveBandIntoHeader(root, part = "band") {
   const controls = header.querySelector("button[data-action=toggleControls]");
   if (band.parentElement !== header) header.insertBefore(band, controls ?? null);
   if (held) restoreField(header, band, held);
-  if (band.dataset.guarded) return;
-  band.dataset.guarded = "1";
+  if (band.dataset["guarded"]) return;
+  band.dataset["guarded"] = "1";
   for (const type of ["pointerdown", "dblclick"]) {
     band.addEventListener(type, (ev) => {
-      if (ev.target.closest(CONTROLS)) ev.stopPropagation();
+      if (isElement(ev.target) && ev.target.closest(CONTROLS)) ev.stopPropagation();
     });
   }
 }

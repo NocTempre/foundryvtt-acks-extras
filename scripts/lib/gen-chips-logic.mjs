@@ -92,7 +92,7 @@ function readStacks(stacks) {
  *
  * @param {ReadonlyArray<GenStack | null | undefined> | null | undefined} stacks group stacks (their `gen` is read)
  * @param {object} deps
- * @param {(key: string, data?: object) => string} deps.say the localizer under the group prefix
+ * @param {(key: string, data?: Record<string, unknown>) => string} deps.say the localizer under the group prefix
  * @param {(mount: Mount) => {uuid: string, name: string}|null} [deps.find] the mount's actor where it can be found, else null
  * @returns {GenChip[]} `uuid` and `openLabel` are blank for a chip that opens nothing
  */

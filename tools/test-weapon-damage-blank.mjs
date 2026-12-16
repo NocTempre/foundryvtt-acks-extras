@@ -74,10 +74,10 @@ ok("an answer is kept only when the roller accepts it", () => {
       this.closed = false;
       this.listeners = {};
       this.face = { textContent: "" };
-      this.button = { attrs: {}, querySelector: () => this.face, setAttribute: (k, v) => { this.button.attrs[k] = v; } };
-      this.error = { hidden: true, textContent: "" };
-      this.field = { attrs: {}, setAttribute: (k, v) => { this.field.attrs[k] = v; }, focus() {} };
-      this.keep = config.content.includes('name="keep"') ? { checked: false, addEventListener: (_t, fn) => { this.keep.onChange = fn; } } : null;
+      this.button = { nodeType: 1, attrs: {}, querySelector: () => this.face, setAttribute: (k, v) => { this.button.attrs[k] = v; } };
+      this.error = { nodeType: 1, hidden: true, textContent: "" };
+      this.field = { nodeType: 1, attrs: {}, setAttribute: (k, v) => { this.field.attrs[k] = v; }, focus() {} };
+      this.keep = config.content.includes('name="keep"') ? { nodeType: 1, matches: () => true, checked: false, addEventListener: (_t, fn) => { this.keep.onChange = fn; } } : null;
       const nodes = { 'button[data-action="attack"]': this.button, "[data-strike-error]": this.error, 'input[name="formula"]': this.field, 'input[name="keep"]': this.keep };
       this.element = { querySelector: (sel) => nodes[sel] ?? null };
       shown.push(this);
@@ -372,10 +372,10 @@ ok("an answer is kept only when the roller accepts it", () => {
     assert.ok(offerContent({ player: "Owner", character: "Hero", die: "1d6" }).includes("Hero"));
     registerUnarmedOffer();
     const render = hooks.renderChatMessageHTML[0];
-    const node = (extra = {}) => ({ hidden: false, dataset: {}, textContent: "", disabled: false, listeners: {}, addEventListener(t, f) { this.listeners[t] = f; }, ...extra });
+    const node = (extra = {}) => ({ nodeType: 1, hidden: false, dataset: {}, textContent: "", disabled: false, listeners: {}, addEventListener(t, f) { this.listeners[t] = f; }, ...extra });
     const dom = () => {
       const parts = { "[data-unarmed-offer-save]": node(), "[data-unarmed-offer-result]": node({ hidden: true }), "[data-unarmed-offer-ignore]": node() };
-      return { html: { querySelector: (s) => (s === "[data-unarmed-offer]" ? { querySelector: (q) => parts[q] ?? null } : null) }, parts };
+      return { html: { querySelector: (s) => (s === "[data-unarmed-offer]" ? { nodeType: 1, querySelector: (q) => parts[q] ?? null } : null) }, parts };
     };
     const message = { getFlag: (_m, k) => (k === OFFER_FLAG ? { die: "2d4" } : null) };
 

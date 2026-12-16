@@ -1,3 +1,4 @@
+// @ts-check
 /* global Hooks, game */
 
 /**
@@ -15,7 +16,7 @@
  */
 
 import { MODULE_ID } from "./constants.mjs";
-import { el, elementOf } from "./util.mjs";
+import { el, elementOf, locOr } from "./util.mjs";
 
 /** The module's guide: the site its docs are published to. */
 export const GUIDE_URL = "https://noctempre.github.io/foundryvtt-acks-extras/";
@@ -27,22 +28,33 @@ export const BUG_URL = "https://github.com/NocTempre/foundryvtt-acks-extras/issu
 const BLOCK_ATTR = "data-acks-extras-help";
 
 /** A lang string, or the key itself where no i18n stands. */
-function text(key) {
-  return game?.i18n?.localize ? game.i18n.localize(key) : key;
+const text = (/** @type {string} */ key) => locOr(key, key);
+
+/**
+ * `game` as far as it is built.
+ * @returns {Partial<typeof game> | undefined}
+ */
+function bareGame() {
+  return typeof game === "undefined" ? undefined : game;
 }
 
 /** The module's title as Foundry shows it, or the id before the module list is there. */
 function moduleTitle() {
-  return game?.modules?.get?.(MODULE_ID)?.title ?? MODULE_ID;
+  return bareGame()?.modules?.get(MODULE_ID).title ?? MODULE_ID;
 }
 
-/** One link button in core's shape: an icon, then the label; opens in a new tab. */
+/**
+ * One link button in core's shape: an icon, then the label; opens in a new tab.
+ * @param {{href: string, icon: string, labelKey: string, tooltipKey: string}} spec
+ * @returns {HTMLAnchorElement}
+ */
 function linkButton({ href, icon, labelKey, tooltipKey }) {
-  const a = el("a", "button");
+  const a = document.createElement("a");
+  a.className = "button";
   a.href = href;
   a.target = "_blank";
   a.rel = "noopener";
-  a.dataset.tooltip = text(tooltipKey);
+  a.setAttribute("data-tooltip", text(tooltipKey));
   const i = el("i", `fa-solid ${icon}`);
   i.setAttribute("inert", "");
   a.append(i, " ", text(labelKey));
@@ -54,11 +66,10 @@ function linkButton({ href, icon, labelKey, tooltipKey }) {
  * documentation section. Does nothing when the tab has no such section yet or
  * already carries the block.
  *
- * @param {HTMLElement} root  the Settings tab's element
+ * @param {Element} root  the Settings tab's element
  * @returns {HTMLElement|null}  the row of links, or null when nothing was added
  */
 export function injectHelpLinks(root) {
-  if (!root?.querySelector) return null;
   if (root.querySelector(`[${BLOCK_ATTR}]`)) return null;
   const section = root.querySelector("section.documentation[data-help-docs]");
   if (!section) return null;
