@@ -8,7 +8,8 @@ live-test recipe is kept (`docs/DECISIONS.md`, 2026-11-28).
 **Nothing is stated in two places:** a fact lives at the deepest level where
 it is entirely true, and rises only when a second sibling needs it (symbol →
 file → feature → repo). A fact owned by one feature stays there and the
-other points at it; a pointer is not duplication.
+other points at it; a pointer is not duplication. A refusal by the line budget
+is answered by deleting stale text: "link chains is a disapproved workaround".
 
 - `docs/<feature>/DECISIONS.md` — dated: what was ruled, what was rejected,
   what it cost. Each entry opens `## YYYY-MM-DD — <title>`. Append-only; a

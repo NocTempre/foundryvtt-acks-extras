@@ -328,6 +328,46 @@ def read_bug_ledger(path: Path, today: str) -> dict | None:
     return {"by_status": by_status, "claims": claims, "opened_today": opened_today, "closed_today": touched_today, "text": text}
 
 
+def roadmap_files(root: Path) -> list[Path]:
+    """The repository's own roadmap first, then each feature's."""
+    return [f for f in [root / "docs" / "ROADMAP.md", *sorted((root / "docs").glob("*/ROADMAP.md"))] if f.is_file()]
+
+
+def read_roadmap(path: Path) -> list[list[str]]:
+    """A roadmap's open work as [section, lead] pairs: each top-level bullet, numbered item and table row by its first words, and a section that holds none of them by its heading."""
+    out: list[list[str]] = []
+    section, empty, table = "", False, False
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return out
+    def lead(text: str, whole: bool = False) -> str:
+        bold = re.match(r"\*\*(.+?)\*\*", text)
+        said = bold.group(1) if bold else text if whole else re.split(r"(?<=[.?!:])\s", text, maxsplit=1)[0]
+        said = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", said).replace("`", "").replace("**", "").strip().rstrip(".:")
+        return said if len(said) <= 160 else said[:157] + "…"
+    for i, line in enumerate(lines):
+        head = re.match(r"#{2,3} (.+)", line)
+        if head:
+            if empty:
+                out.append(["", section])
+            section, empty = lead(re.sub(r"^\d+\w?\.\s+", "", head.group(1)), whole=True), True
+        row = re.match(r"\|\s*([^|]+?)\s*\|", line)
+        if row and re.fullmatch(r"[\s|:-]+", line):
+            table = True
+            continue
+        table = table and bool(row)
+        item = re.match(r"(?:[-*]|\d+\.) (.+)", line)
+        if item or (row and table):
+            # A bold lead may close on the line below the one it opens on.
+            text = row.group(1) if row else " ".join([item.group(1), *(x.strip() for x in lines[i + 1:i + 3] if x.startswith("  "))])
+            out.append([section, lead(text)])
+            empty = False
+    if empty:
+        out.append(["", section])
+    return out
+
+
 def read_shipped(root: Path, since: float) -> list[dict]:
     """What landed on main that a user can see: the first sentence of each changelog fragment added since `since`, newest first."""
     out, ts = [], 0.0
@@ -778,6 +818,12 @@ def build(p: dict, now: float, remote_sha: str | None, nodes: list[dict] | None 
         if bugs["by_status"].get("new"):
             idle_rows.insert(0, {"title": f"{len(bugs['by_status']['new'])} bug report(s) and small jobs nobody has started", "rows": rows_of(bugs["by_status"]["new"])})
 
+    for f in roadmap_files(root):
+        todo = read_roadmap(f)
+        if todo:
+            name = "whole module" if f.parent.name == "docs" else f.parent.name.replace("-", " ")
+            idle_rows.append({"title": f"Roadmap, {name}: {len(todo)}", "rows": todo, "chips": [[f.relative_to(root).as_posix(), ""]]})
+
     done += [{"title": f["text"], "ts": f["ts"]} for f in read_shipped(root, now - DONE_S)]
     done.sort(key=lambda d: d["ts"], reverse=True)
     if log_today:
@@ -801,7 +847,7 @@ def build(p: dict, now: float, remote_sha: str | None, nodes: list[dict] | None 
 
 def redact(board: dict) -> dict:
     """The board with every ledger row down to its id: what may leave this machine."""
-    cut = lambda item: {**item, "rows": [[rid, ""] for rid, _ in item["rows"]]} if item.get("rows") else item
+    cut = lambda item: {**item, "rows": [[rid, "" if re.fullmatch(r"[TM]-\d+", rid) else text] for rid, text in item["rows"]]} if item.get("rows") else item
     return {k: [cut(i) for i in v] if k in ("waiting", "working", "idle") else v for k, v in board.items()}
 
 
@@ -824,7 +870,7 @@ def fingerprint(p: dict) -> tuple:
     return (mt(common / "refs" / "heads"), mt(common / "refs" / "heads" / "main"), mt(common / "packed-refs"),
             mt(common / "HEAD"), mt(common / "acks-lease" / "landing.json"), mt(common / "acks-lease"),
             newest_edit, newest_session, mt(root / "aia-tmp" / "live" / "walk-results.json"),
-            mt(bug_ledger_path(p)), mt(root / "module.json"), mt(common / "refs" / "tags"),
+            mt(bug_ledger_path(p)), max(map(mt, roadmap_files(root)), default=0.0), mt(root / "module.json"), mt(common / "refs" / "tags"),
             mt(root / "aia-tmp" / "live" / "running"),
             mt(common / "acks-seats" / "seats"), mt(common / "acks-seats" / "nodes"))
 

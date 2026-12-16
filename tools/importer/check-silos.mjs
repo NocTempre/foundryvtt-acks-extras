@@ -14,7 +14,7 @@
  * keeps it there" and "An ACKS book's importer code lives in its own folder,
  * and the silo gate counts what is left".
  *
- * Seven rules, each a pure function over facts a parse extracts (import edges,
+ * Eight rules, each a pure function over facts a parse extracts (import edges,
  * string and template literals, `book` roles, comments), never a regex over
  * source:
  *
@@ -40,6 +40,11 @@
  *                 folder
  *   book-manifest every `books/<id>/` is a registry id with an `index.mjs`, and
  *                 `books/index.mjs` imports exactly the folders there are
+ *   map-readers   a file under `scripts/importer/` reads a picture's pixels
+ *                 (`getImageData`) or names a function for a flood, a connected
+ *                 component, a morphology pass or a solver. What a map shows is
+ *                 worked out offline and shipped as points the import replays
+ *                 (DECISIONS 2026-12-08, "A wall correction paints the rock mask")
  *
  * Today's violations are `tools/importer/silo-baseline.json`, each with a count
  * where it repeats. The gate fails on a violation the baseline lacks or holds
@@ -77,7 +82,7 @@ export const ROOT = path.resolve(HERE, "..", "..");
 export const BASELINE_PATH = path.join(HERE, "silo-baseline.json");
 
 /** The rules, in the order a report lists them. */
-export const RULES = ["imports", "literals", "closure", "agreement", "book-roles", "book-imports", "book-manifest"];
+export const RULES = ["imports", "literals", "closure", "agreement", "book-roles", "book-imports", "book-manifest", "map-readers"];
 
 /**
  * Where an ACKS book's code lives. `dir` holds one folder per book, `manifest`
@@ -90,6 +95,9 @@ export const BOOK_TREE = Object.freeze({
   manifest: "scripts/importer/books/index.mjs",
   scope: ["scripts/importer/", "tools/importer/compile-cookbook.mjs"],
 });
+
+/** A function named for working out what a picture shows; `resolve…` is none. */
+const MAP_READER = /flood|component|morph|dilat|erod|skelet|(?<!re)solve/i;
 
 /** The longest literal a violation's `target` carries; a longer one is cut. */
 const TARGET_MAX = 80;
@@ -170,9 +178,10 @@ function staticText(node) {
  * `roles` holds each string a file uses AS a book: a `book:` property value
  * (`kind: "value"`), and a string a `.book` member is compared to with `===`,
  * `!==`, `==` or `!=`, or matched against by a `switch` (`kind: "test"`).
+ * `readers` holds what the `map-readers` rule counts.
  *
  * @param {string} source
- * @returns {{imports: {kind: string, spec: string|null}[], literals: {text: string, line: number}[], roles: {kind: string, text: string, line: number}[], comments: {text: string, line: number, last: number, trailing: boolean}[]}}
+ * @returns {{imports: {kind: string, spec: string|null}[], literals: {text: string, line: number}[], roles: {kind: string, text: string, line: number}[], readers: string[], comments: {text: string, line: number, last: number, trailing: boolean}[]}}
  */
 export function factsOf(source) {
   const comments = [];
@@ -193,6 +202,7 @@ export function factsOf(source) {
   const imports = [];
   const literals = [];
   const roles = [];
+  const readers = [];
   const isBookMember = (n) => {
     const m = n?.type === "ChainExpression" ? n.expression : n;
     return m?.type === "MemberExpression" && (m.computed ? staticText(m.property) === "book" : m.property.type === "Identifier" && m.property.name === "book");
@@ -204,6 +214,13 @@ export function factsOf(source) {
   const visit = (node) => {
     if (!node || typeof node.type !== "string") return;
     switch (node.type) {
+      case "FunctionDeclaration":
+      case "VariableDeclarator":
+        if ((node.type === "FunctionDeclaration" || /Function/.test(node.init?.type ?? "")) && MAP_READER.test(node.id?.name ?? "")) readers.push(`${node.id.name}()`);
+        break;
+      case "MemberExpression":
+        if (!node.computed && node.property.name === "getImageData") readers.push("getImageData");
+        break;
       case "Property":
         if (!node.computed && !node.shorthand && (node.key.name === "book" || node.key.value === "book")) role("value", node.value);
         break;
@@ -249,7 +266,7 @@ export function factsOf(source) {
     }
   };
   visit(ast);
-  return { imports, literals, roles, comments };
+  return { imports, literals, roles, readers, comments };
 }
 
 /* ------------------------------------------------------------------- tree */
@@ -399,6 +416,7 @@ export function findViolations({ facts, present, silo, members, moduleJson, book
   const notes = [];
 
   for (const [file, f] of facts) {
+    if (file.startsWith("scripts/importer/")) for (const name of f.readers) add("map-readers", file, name);
     // imports: a computed specifier can land anywhere, a member's own included
     if (file.startsWith("scripts/") && f.imports.some((imp) => imp.spec === null)) add("imports", file, "<non-literal import()>");
     if (isMember(file)) continue;
@@ -614,7 +632,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     failures.push(`cannot read tools/importer/silo-baseline.json — ${err.message}; \`--write-baseline\` makes it`);
   }
   const diff = compareBaseline(violations, baseline, members);
-  const fix = (rule) => (rule.startsWith("book-") ? "put the book's code in scripts/importer/books/<id>/, or add `// silo-ok: <reason>` for a role" : "move the code into the silo, or add `// silo-ok: <reason>` for a literal");
+  const fix = (rule) => (rule === "map-readers" ? "work it out in tools/importer/ and ship the points it found; the import only replays them" : rule.startsWith("book-") ? "put the book's code in scripts/importer/books/<id>/, or add `// silo-ok: <reason>` for a role" : "move the code into the silo, or add `// silo-ok: <reason>` for a literal");
   for (const v of diff.added) failures.push(`new ${v.rule} violation: ${v.file} → ${v.target}${v.was || countOf(v) > 1 ? ` (${v.was} held, ${countOf(v)} now)` : ""} (${fix(v.rule)})`);
   for (const v of diff.stale) failures.push(`stale baseline entry, ${v.now ? `fewer than the ${countOf(v)} held (${v.now} now)` : "no longer occurs"}: ${v.rule} ${v.file} → ${v.target} (the baseline only shrinks: \`--write-baseline\`)`);
   for (const m of diff.membersAdded) failures.push(`silo member not in the baseline: ${m} (\`--write-baseline\`)`);

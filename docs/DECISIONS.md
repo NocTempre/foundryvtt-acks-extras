@@ -1079,5 +1079,19 @@ The owner: "Work through all of the recommended actions."
 - **Comments.** The commit tool refuses a change that adds more net comment lines under `scripts/` than 20, or than a third of the code lines it adds where that is more. Net growth had held at 60 to 67 comment lines for 100 of code across four periods while the standard stood in a note. Of December's 520 commits 173 would have been refused, most of them for one file header of 15 lines or more; a limit at half the code would have refused a fifth and cut half as much. `asked` stands it down. Example: a new file of 172 code lines with a 42-line header is refused, and the refusal names the header.
 - **Catches.** `results.mjs worth` counts a probable catch where a red spec passes unchanged on a changed runtime and nobody classified the red. It keeps such a spec from being marked for deletion as one that never caught anything. The run record cannot tell a runtime fix from a harness fix made between the same two runs, hence the word. Three runs so far qualify.
 - **The board** shows what waits on the owner, what is in progress, and what is done since the owner pressed "I've seen these". A ledger row is shown by its title on the page served on 127.0.0.1. **Supersedes in part** 2026-11-26, "The session board is derived": titles were kept off the page because an Artifact may be published from it, so the file such a publish takes still carries ids alone (`redact`).
+- **What nobody has started stands open below the three lists**: the ledger's new rows and each ROADMAP's open entries by their first words. The first cut folded the ledger away and showed no roadmap; the owner, the same day: "The board lost the roadmap/todo ledger?"
 
 **Cost.** The comment ratio is a count and not a reading: short useless comments pass, and a change that is mostly a hard-won constraint has to quote an ask or cut.
+
+## 2026-12-15 — The owner's standing rulings leave the private notes, and a new reader of a map's picture is refused
+
+The owner: "Work through all of the recommended actions."
+
+**Ruled.**
+
+- **Where a ruling lives.** A session's private notes held 107 of the owner's corrections; no agent, no second machine and no reader of this repository saw them, and a ruling kept there was the kind that came back. Those still in force are `.claude/rules/working-with-the-owner.md` (every session), `.claude/rules/judge-surfaces.md` (sessions that read `scripts/` or `templates/`) and `.claude/rules/importer.md`, "How content is read". The notes they replace are deleted. What stays private is a trap of the machine or the tools, and work the owner set aside.
+- **Maps.** `check-silos.mjs` gains `map-readers`: a file under `scripts/importer/` that reads a picture's pixels, or names a function for a flood, a component, a morphology pass or a solver, fails unless `silo-baseline.json` holds it. Ten uses ship today and the list only shrinks. The owner's ruling, "the goal is not to interpret the map at runtime", had been set aside twice by work that kept it in a brief. Example: a `floodRooms` added to the importer is refused; the same function in `tools/importer/` is not.
+
+**Dropped.** A performance investigation at each release's close-out, said of one release on 2026-11-25: TOOLCHAIN §4's gates, ruled since, do not list one.
+
+**Cost.** About 100 lines load with every session or with every session that reads runtime code. `map-readers` goes by names, so a solver under another name passes.

@@ -669,9 +669,10 @@ Full ruling and its corollaries: DECISIONS, 2026-07-19.
     `.claude/settings.json`.
   - `tools/session-board/` — the session board (`board.py`, Python standard
     library only): one page in three lists, what waits on the owner, what is in
-    progress and what is done since the owner last looked, with the sessions'
-    own detail folded under them. It is derived and never written by a session:
-    from git, the changelog fragments, the landing lease, the edit ledger, the
+    progress and what is done since the owner last looked, the to-do list under
+    them (the ledger's new rows and every ROADMAP's open entries), and the sessions'
+    own detail folded. It is derived and never written by a session:
+    from git, the changelog fragments, the roadmaps, the landing lease, the edit ledger, the
     e2e reporter's results, the intake ledger (its titles on the page this
     machine serves, its ids alone in the file) and each session's own task
     list, which a PostToolUse

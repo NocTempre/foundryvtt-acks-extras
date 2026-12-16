@@ -34,6 +34,10 @@ prose out, checked by the orchestrator or by a diff before use.
 - **No judgment calls against doctrine.** The IP structure-vs-content line,
   release scoping, and anything touching licensed text stay with the
   orchestrator; a wrong local call there ships book content.
+- **A cleanup's cost is its review.** A wave of cheap agents that writes prose a
+  stronger model must then check cost the owner more than it saved. Estimate the
+  review first, script what can be decided by a script, and ask the owner before
+  a second wave.
 - **No unbounded runs.** Any unattended worker carries an iteration cap, a
   wall-clock timeout, and tool-call deduplication.
 

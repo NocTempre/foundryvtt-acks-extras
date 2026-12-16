@@ -5,7 +5,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap">
 <style>
-/* Layout: a status strip, the three lists (waiting / in progress / done), then what nobody has started and the sessions' own detail, folded. */
+/* Layout: a status strip, the three lists (waiting / in progress / done), the to-do list (bug ledger, roadmaps), then the sessions' own detail, folded. */
 :root {
   --bg: #f3f4f6; --panel: #ffffff; --fg: #1b2230; --muted: #5b6474; --line: #d9dde4;
   --accent: #2f5bd3; --accent-soft: #e6ecfb;
@@ -28,6 +28,7 @@ h1 { font-family: var(--f-head); font-size: 1.7rem; margin: 0; letter-spacing: .
 .strip { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; padding: .75rem 1rem; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
 .stat { display: grid; gap: .1rem; min-width: 0; }
 .stat b { font-family: var(--f-mono); font-weight: 500; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+a.stat { color: var(--accent); text-decoration: none; }
 .stat span { color: var(--muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; }
 .lanes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; align-items: start; }
 @media (max-width: 900px) { .lanes { grid-template-columns: 1fr; } }
@@ -37,6 +38,9 @@ h1 { font-family: var(--f-head); font-size: 1.7rem; margin: 0; letter-spacing: .
 .dot { width: .6rem; height: .6rem; border-radius: 50%; display: inline-block; }
 .dot.working { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .dot.done { background: var(--ok); }
+.dot.idle { background: var(--idle); }
+.todo { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: .6rem; align-items: start; }
+.todo .item:has(details[open]) { grid-column: 1 / -1; }
 .dot.waiting { background: var(--warn); box-shadow: 0 0 0 3px var(--warn-soft); }
 .item { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: .7rem .85rem; display: grid; gap: .3rem; min-width: 0; }
 .item.working { border-left: 3px solid var(--accent); }
@@ -81,11 +85,11 @@ td code { font-family: var(--f-mono); font-size: .82rem; }
   </header>
   <div class="strip" id="strip"></div>
   <div class="lanes" id="lanes"></div>
-  <details class="fold"><summary>Not started</summary><div class="stack" id="idle"></div></details>
+  <section class="lane" id="list-todo"><h2><span class="dot idle"></span>To do, not started<span class="n" id="todo"></span></h2><div class="todo" id="idle"></div></section>
   <details class="fold"><summary>Detail for the sessions: test servers, commits, test runs</summary><div class="stack">
     <div class="stack" id="machine"></div>
     <div class="tablebox"><table id="walks"><thead><tr><th>Test</th><th>Node</th><th>Scope</th><th>Result</th><th>Pass / fail</th><th>Time</th><th>Ended</th></tr></thead><tbody></tbody></table></div>
-    <p class="note">Built from git, the changelog fragments, the landing lease, the edit ledger, the test runner's results, the test nodes' status, the bug ledger and each session's own task list. No session writes this page.</p>
+    <p class="note">Built from git, the changelog fragments, the landing lease, the edit ledger, the test runner's results, the test nodes' status, the bug ledger, the roadmaps and each session's own task list. No session writes this page.</p>
   </div></details>
 </div>
 
@@ -105,7 +109,7 @@ function cardOf(it, kind, open) {
   const card = el("article", `item ${kind}`);
   card.append(el("h3", null, it.title));
   if (it.body) card.append(el("p", null, it.body));
-  const lines = it.rows ? it.rows.map(([id, text]) => { const li = el("li", null, text ? `${text} ` : ""); li.append(el("code", null, id)); return li; }) : (it.list ?? []).map((t) => el("li", null, t));
+  const lines = it.rows ? it.rows.map(([id, text]) => { const li = el("li", null, text ? `${text} ` : ""); if (id) li.append(el("code", null, id)); return li; }) : (it.list ?? []).map((t) => el("li", null, t));
   const listed = (these) => { const ul = el("ul"); ul.append(...these); return ul; };
   if (lines.length > SHOWN) {
     const d = el("details"); d.dataset.key = `${kind}:${it.title.replace(/\d+/g, "")}`; d.open = open.has(d.dataset.key);
@@ -139,6 +143,9 @@ function draw(b) {
     }
     return lane;
   }));
+  const todo = String(b.idle.reduce((n, it) => n + (it.rows?.length ?? 1), 0));
+  document.getElementById("todo").textContent = todo;
+  const jump = el("a", "stat"); jump.href = "#list-todo"; jump.append(el("b", null, todo), el("span", null, "to do, below")); strip.append(jump);
   document.getElementById("idle").replaceChildren(...b.idle.map((it) => cardOf(it, "idle", open)));
   document.getElementById("machine").replaceChildren(...b.machine.map((it) => cardOf(it, "machine", open)));
   const tbody = document.querySelector("#walks tbody");

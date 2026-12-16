@@ -28,6 +28,24 @@ session reads a file under the paths above.
 - **Ticket ids** (`T-nnnn`) are minted only by
   `.claude/skills/acks-bug-triage/ledger.mjs`.
 
+## How content is read
+
+- **"Recipes are dumb but with full book knowledge."** A design is held to
+  `docs/importer/PIPELINE.md`, "Governing principles", before it is approved. No
+  entry is left out because a reader cannot take it: its spans are stated. New
+  work has both stages, and an existing breach is not extended.
+- **A map is worked out offline and replayed at import.** "The goal is not to
+  interpret the map at runtime, the goal is to understand the map now to give
+  the runtime simple instructions." The tools that work it out are in
+  `tools/importer/` and only the traced answer stays off the repo.
+  `check-silos.mjs` (`map-readers`) refuses a new picture reader under
+  `scripts/importer/`.
+- **Maps aim for** "best result, least seed clues, simplest codebase in that
+  order". The map is turned square and its grid fitted before any wall is
+  traced; a constructed map's walls are squared and snapped to the printed grid
+  by default, a cave's are not, and a point turns it off where it is wrong. A
+  base that replays comes before any polish.
+
 ## Contracts with the features
 
 - **What the importer writes for each module type** is

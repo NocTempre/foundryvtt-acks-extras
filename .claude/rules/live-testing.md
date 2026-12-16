@@ -34,6 +34,10 @@ machine has no test server — skip live verification and say so in the report
 rather than inventing one. A release is the exception: no machine without a
 test server tags one (TOOLCHAIN §4a).
 
+One of these that reached pushed history is corrected in the current file and
+left in history, unless it is the server's external address: "If it is, it
+needs purged."
+
 ## Procedure
 
 1. Confirm the dev install is a junction to the working tree, so what you test

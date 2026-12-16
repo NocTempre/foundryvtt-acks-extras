@@ -73,6 +73,56 @@
       "file": "tools/importer/compile-cookbook.mjs",
       "target": ".book === ax2",
       "count": 3
+    },
+    {
+      "rule": "map-readers",
+      "file": "scripts/importer/commons.mjs",
+      "target": "getImageData"
+    },
+    {
+      "rule": "map-readers",
+      "file": "scripts/importer/extract.mjs",
+      "target": "getImageData"
+    },
+    {
+      "rule": "map-readers",
+      "file": "scripts/importer/raster-shelf.mjs",
+      "target": "getImageData"
+    },
+    {
+      "rule": "map-readers",
+      "file": "scripts/importer/region-press.mjs",
+      "target": "getImageData"
+    },
+    {
+      "rule": "map-readers",
+      "file": "scripts/importer/transforms/hex-terrain.mjs",
+      "target": "componentFrom()"
+    },
+    {
+      "rule": "map-readers",
+      "file": "scripts/importer/transforms/hex-terrain.mjs",
+      "target": "floodPiece()"
+    },
+    {
+      "rule": "map-readers",
+      "file": "scripts/importer/transforms/hex-terrain.mjs",
+      "target": "inkComponents()"
+    },
+    {
+      "rule": "map-readers",
+      "file": "scripts/importer/wall-trace.mjs",
+      "target": "components()"
+    },
+    {
+      "rule": "map-readers",
+      "file": "scripts/importer/wall-trace.mjs",
+      "target": "flipComponentAt()"
+    },
+    {
+      "rule": "map-readers",
+      "file": "scripts/importer/wall-trace.mjs",
+      "target": "morph()"
     }
   ]
 }
