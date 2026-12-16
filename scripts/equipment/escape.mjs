@@ -64,6 +64,7 @@ import { saveSpec } from "../lib/saves.mjs";
 import { ATTACK_KINDS, conditionLabel } from "../lib/conditions.mjs";
 import { impliedStatuses } from "../lib/held-condition.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
+import { postInChatMode } from "../lib/roll-audience.mjs";
 import { signed } from "../lib/frame-model.mjs";
 import { FOLLOWER_CARD_HOOK } from "../lib/follower-card.mjs";
 import { PARTY_CHECKS, citedSource, conditionBonus, resolveCheck } from "../formation/party-rolls.mjs";
@@ -545,8 +546,7 @@ async function postCard(entry, plan, { speaker, held, heldName, outsider, unwrit
     labels: { name: loc("card.colPart"), total: loc("card.colFigure"), target: loc("card.colNeeds"), result: loc("card.colResult") },
   });
   const data = { content, speaker: ChatMessage.getSpeaker({ actor: speaker }), ...(rolled ? { rolls: [rolled] } : {}) };
-  const applied = mode ? ChatMessage.applyMode?.(data, mode) : null;
-  await ChatMessage.create(applied && typeof applied === "object" ? applied : data);
+  await postInChatMode(data, mode);
 }
 
 /**

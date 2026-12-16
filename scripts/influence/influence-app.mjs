@@ -1,6 +1,6 @@
 /* global foundry, game, ChatMessage, CONST, Roll, fromUuid, ui, Hooks */
 import { executeAsGM, senderOwns } from "../lib/sockets.mjs";
-import { postToJudges, postSecretThrow } from "../lib/roll-audience.mjs";
+import { postInChatMode, postToJudges, postSecretThrow } from "../lib/roll-audience.mjs";
 import {
   INFLUENCE_ATTITUDE_LABELS,
   BRIBE_CRIME_PAGE,
@@ -1612,7 +1612,7 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
       flags: { [MODULE_ID]: { mode: this.#modeId, outcome, rollResult: result } },
     };
     if (this.#mode.secret) await postSecretThrow(message);
-    else ChatMessage.create(message);
+    else postInChatMode(message);
 
     // The bribe a page priced, for the opener to collect: a gold row never
     // moves the roll, and an external page never moves the gold.
@@ -1746,7 +1746,7 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
       ChatMessage.create({ user: game.user.id, speaker, content: reveal, style: CONST.CHAT_MESSAGE_STYLES.OTHER });
     } else {
       const content = await foundry.applications.handlebars.renderTemplate(template, result);
-      ChatMessage.create({
+      postInChatMode({
         user: game.user.id,
         speaker,
         content,

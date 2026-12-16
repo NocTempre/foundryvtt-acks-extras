@@ -5,7 +5,7 @@
  * card to GMs.
  */
 import { MODULE_ID } from "../constants.mjs";
-import { postSecretThrow, postToJudges } from "../../lib/roll-audience.mjs";
+import { postInChatMode, postSecretThrow, postToJudges } from "../../lib/roll-audience.mjs";
 import { optResultText } from "../rules/tables.mjs";
 import { elementOf, locOr } from "../../lib/util.mjs";
 
@@ -26,7 +26,7 @@ function outcomeHint({ throwId, outcome }) {
 }
 
 /**
- * Post a throw card: the secret ones whisper to the Judges, the rest go to chat.
+ * Post a throw card: the secret ones whisper to the Judges, the rest are posted in the poster's chat message mode.
  * @param {object} o - { def, throwId, title, roll, natural, parts, total, outcome,
  *                       secret, speaker, actor }
  */
@@ -52,7 +52,7 @@ export async function postThrowCard(o) {
     style: CONST.CHAT_MESSAGE_STYLES?.OTHER,
     flags: { [MODULE_ID]: { throwCard: true, throwId: o.def.label, outcome: o.outcome, title: o.title } },
   };
-  return o.secret ? postSecretThrow(message) : ChatMessage.create(message);
+  return o.secret ? postSecretThrow(message) : postInChatMode(message);
 }
 
 /**

@@ -21,6 +21,7 @@
  */
 import { MODULE_ID, ITEM_FLAGS, LANG } from "../constants.mjs";
 import { makeLoc, el, escape } from "../../lib/util.mjs";
+import { postInChatMode } from "../../lib/roll-audience.mjs";
 import { SIZE, MASTERWORK, SILVER } from "../config.mjs";
 import { shieldVariantKeys, shieldVariantsSource } from "../overlays/shield-variants.mjs";
 import {
@@ -88,7 +89,7 @@ async function postScavengeCard(item, { rolls, cond }) {
     `${game.i18n.localize("ACKS-EQUIPMENT.action.scavenge")} (d20: ${rolls.join(", ")})<br>${labels}` +
     `${mech.length ? `<br><em>${mech.join(", ")}</em>` : ""}` +
     `<br>${Math.round(cond.valueMultiplier * 100)}% of normal value</div>`;
-  await ChatMessage.create({ content, speaker: ChatMessage.getSpeaker({ actor: item.parent }) });
+  await postInChatMode({ content, speaker: ChatMessage.getSpeaker({ actor: item.parent }) });
 }
 
 /**

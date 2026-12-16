@@ -31,7 +31,7 @@
 import { makeLoc } from "../lib/util.mjs";
 import { citeOf } from "../lib/tables.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
-import { postToJudges } from "../lib/roll-audience.mjs";
+import { postInChatMode, postToJudges } from "../lib/roll-audience.mjs";
 import { registerTurnActivity, turnActivity } from "../lib/turn-activities.mjs";
 import { roundsPerTurn } from "../lib/time-unit.mjs";
 import { durationOf, keyOf, rollsOf } from "../abilities/ability-rolls.mjs";
@@ -450,9 +450,9 @@ export function registerDoorActivities() {
 /**
  * Post the Doors card of a press: one row for each door result the press made,
  * the resolved entries' own (`result.door`) and the bash throws the group
- * flush made (`flushed`, by group key). Rows on an ordinary door are on a public
- * card; rows on a secret one are on a card for the Judges alone. Nothing is
- * posted for no rows.
+ * flush made (`flushed`, by group key). Rows on an ordinary door are on a card
+ * in the poster's chat message mode; rows on a secret one are on a card for the
+ * Judges alone. Nothing is posted for no rows.
  * @param {object} formation
  * @param {object[]} results `resolveDue`'s results
  * @param {object} [flushed] `flushGroups`' answer
@@ -466,6 +466,6 @@ export async function postDoorsCard(formation, results, flushed = {}) {
   const rollsOf = (rows) => rows.map((i) => i.roll).filter(Boolean);
   const open = items.filter((i) => !i.secret);
   const secret = items.filter((i) => i.secret);
-  if (open.length) await ChatMessage.create({ content: card(open), rolls: rollsOf(open), speaker: { alias: formation.name } });
+  if (open.length) await postInChatMode({ content: card(open), rolls: rollsOf(open), speaker: { alias: formation.name } });
   if (secret.length) await postToJudges({ content: card(secret), rolls: rollsOf(secret), speaker: { alias: formation.name } });
 }

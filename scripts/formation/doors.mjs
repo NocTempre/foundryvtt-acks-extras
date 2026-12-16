@@ -20,7 +20,7 @@ import { roundsPerTurn } from "../lib/time-unit.mjs";
 import { abilityMod } from "../lib/actor-read.mjs";
 import { autoVerdict, explodesTwenties, isAutoSucceed, dieFloor, rollThrow, throwFigures } from "../lib/throws.mjs";
 import { unset } from "../lib/util.mjs";
-import { postToJudges } from "../lib/roll-audience.mjs";
+import { postInChatMode, postToJudges } from "../lib/roll-audience.mjs";
 import { lockAfterFailure } from "./trap-rules.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 
@@ -418,7 +418,7 @@ export async function bashCard({ actor = null, attempt, opened = null, flavor = 
     ? `<p><strong>${game.i18n.format(`${LANG_PREFIX}.damageTo`, { name: foundry.utils.escapeHTML(name), damage })}</strong>`
       + ` <em>${game.i18n.localize(`${LANG_PREFIX}.damageIsReported`)}</em></p>`
     : "";
-  await ChatMessage.create({
+  await postInChatMode({
     speaker: ChatMessage.getSpeaker({ actor }),
     flavor: flavor ?? game.i18n.localize(`${LANG_PREFIX}.bashFlavor`),
     content: `<p>${game.i18n.format(`${LANG_PREFIX}.bashResult`, {

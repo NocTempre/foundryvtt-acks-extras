@@ -17,7 +17,7 @@ import { signingBonusCost, signingBonusBonuses } from "../rules/wages.mjs";
 import { henchmanWage, monthlyWage } from "../rules/wages.mjs";
 import { hireHere, updateCandidate, hireExistingActorHere, updateSpecialHire, marketRows, answerRow, claimResolution, hasBribery, slanderEntry, slanderSubject, tryAgainContent } from "../engine/hire.mjs";
 import { announceGroupHire, hireAsGroup, hireQueuedPress, queuedRows, reasonText, settleForRoll } from "../engine/hire-group.mjs";
-import { postToJudges } from "../../lib/roll-audience.mjs";
+import { postInChatMode, postToJudges } from "../../lib/roll-audience.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import { executeAsGM, registerHandler, judgeDeclares, senderOwns, writerElsewhere } from "../../lib/sockets.mjs";
 import { actorAt } from "../../lib/util.mjs";
@@ -261,7 +261,7 @@ async function rollFurtherHeads({ employer, name, result, sections, offsets = []
   const answers = headAnswers(result, rolls.map((r) => r.total), table, offsets);
   if (!rolls.length) return answers;
   // Content with markup of its own keeps core from drawing the dice under it; the rolls stay attached.
-  await ChatMessage.create({
+  await postInChatMode({
     speaker: ChatMessage.getSpeaker({ actor: employer }),
     content: headsCardHtml({ employer, name, formula, answers, rolls: [null, ...rolls], offsets: [0, ...offsets], sections }),
     rolls,

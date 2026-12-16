@@ -26,6 +26,7 @@ import { ANIMAL_TYPE } from "../lib/constants.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
 import { loc, creatureOf, castsDivine, recordHandler, openSacrifice } from "./sacrifice-record-live.mjs";
 import { docOf as resolve } from "../lib/util.mjs";
+import { postInChatMode } from "../lib/roll-audience.mjs";
 import { signed } from "../lib/frame-model.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 
@@ -167,7 +168,7 @@ export function registerSacrifice() {
   void import("../lib/sockets.mjs").then(({ registerHandler }) => registerHandler(SACRIFICE_HANDLER, sacrificeHandler));
 }
 
-/** The result as one card through lib's roll card, posted for everyone who sees the caster's rolls. */
+/** The result as one card through lib's roll card, posted in the poster's chat message mode. */
 export async function postCard(result, plan, { caster, tables }) {
   const { renderRollCard } = await import("../lib/roll-card.mjs");
   const actor = resolve(caster.uuid);
@@ -195,7 +196,7 @@ export async function postCard(result, plan, { caster, tables }) {
         emphasis: result.success ? "success" : "failure",
       };
   const content = renderRollCard({ title: loc("card.title"), subtitle: caster.name, sections: row ? [{ rows: [row] }] : [], footnote: result.nothing ? undefined : lines.join(" ") || undefined, empty: row ? undefined : loc("card.nothing") });
-  const posted = await ChatMessage.create({ content, rolls: result.roll ? [result.roll] : [], speaker: actor ? ChatMessage.getSpeaker({ actor }) : undefined });
+  const posted = await postInChatMode({ content, rolls: result.roll ? [result.roll] : [], speaker: actor ? ChatMessage.getSpeaker({ actor }) : undefined });
   return posted;
 }
 

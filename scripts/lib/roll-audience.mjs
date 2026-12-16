@@ -77,6 +77,21 @@ export async function postToJudges({ rolls = [], alsoTo = [], ...data } = {}) {
 }
 
 /**
+ * Post a roll card in the poster's chat message mode, as Foundry's own
+ * `Roll#toMessage` does: the mode a flow's own dialog chose, else the
+ * `core.messageMode` setting. A bare `ChatMessage.create` applies no mode and
+ * is public whatever the poster picked. The card keeps its `rolls`, which
+ * Foundry shows to the seats that may see the card.
+ *
+ * @param {object} data ChatMessage data
+ * @param {string|null} [mode] a key of `CONFIG.ChatMessage.modes`; empty takes the setting
+ * @returns {Promise<ChatMessage>}
+ */
+export function postInChatMode(data, mode = null) {
+  return ChatMessage.create(data, { messageMode: mode || game.settings.get("core", "messageMode") });
+}
+
+/**
  * Post a card for every seat: the table's own result, dice and all. The mirror
  * of `postToJudges` with nobody left out, so the rolls are likewise taken off
  * the message and the dice show through Dice So Nice to every seat. A card

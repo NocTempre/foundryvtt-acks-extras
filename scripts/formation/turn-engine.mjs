@@ -5,7 +5,7 @@ import { isNightNow, mayAdvanceWorldTime } from "../lib/world-time.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { saveThrow } from "../lib/saves.mjs";
 import { naturalDecidedLine } from "../lib/throws.mjs";
-import { drawForJudges, postToJudges } from "../lib/roll-audience.mjs";
+import { drawForJudges, postInChatMode, postToJudges } from "../lib/roll-audience.mjs";
 import { linkCreatureNames } from "./creature-link.mjs";
 import { delveZones } from "./encounter-zone.mjs";
 import { zoneAnswers } from "./zone-layers.mjs";
@@ -1033,5 +1033,5 @@ export async function rollPartySave(formation, save, { magical = true, only = nu
       },
     ],
   });
-  await ChatMessage.create({ content: html, rolls, speaker: { alias: formation.name } });
+  await postInChatMode({ content: html, rolls, speaker: { alias: formation.name } });
 }

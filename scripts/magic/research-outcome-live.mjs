@@ -29,6 +29,7 @@ import { isMagical, magicKindOf } from "../lib/item-model.mjs";
 import { itemWorthTrue } from "../lib/item-worth.mjs";
 import { ITEM_FLAG } from "../markets/constants.mjs";
 import { docOf as resolve, makeLoc } from "../lib/util.mjs";
+import { postInChatMode } from "../lib/roll-audience.mjs";
 import { signed } from "../lib/frame-model.mjs";
 
 /** A string of the research lang group. */
@@ -262,7 +263,7 @@ export function outcomeDeps() {
       const content = renderRollCard({ title: loc("card.title", { name }), subtitle: loc(`kind.${project.kind}`), empty: loc(`card.placed.${mode}`, { name, actor: actor?.name ?? "", item: written?.name ?? "" }) });
       await ChatMessage.create({ content, speaker: actor ? ChatMessage.getSpeaker({ actor }) : undefined });
     },
-    /** The outcome as one card through lib's roll card, posted to everyone who sees the researcher's rolls. */
+    /** The outcome as one card through lib's roll card, posted in the poster's chat message mode. */
     card: async ({ project, plan, result, rolled, written, failed, settled, made }) => {
       const { renderRollCard } = await import("../lib/roll-card.mjs");
       const actor = resolve(project.researcher);
@@ -302,7 +303,7 @@ export function outcomeDeps() {
             ...outcome,
           };
       const content = renderRollCard({ title: loc("card.title", { name }), subtitle: loc(`kind.${project.kind}`), sections: [{ rows: [row] }], footnote: lines.join(" ") || undefined });
-      await ChatMessage.create({ content, rolls: rolled?.roll ? [rolled.roll] : [], speaker: actor ? ChatMessage.getSpeaker({ actor }) : undefined });
+      await postInChatMode({ content, rolls: rolled?.roll ? [rolled.roll] : [], speaker: actor ? ChatMessage.getSpeaker({ actor }) : undefined });
       return made;
     },
   };

@@ -24,6 +24,7 @@ import { askCoreHook, docOf, makeLoc, libStorage, toNum as num, unset } from "..
 import { FLAG_BOOK_ONLY } from "../magic/constants.mjs";
 import { isBookOnly } from "../magic/cast-capacity.mjs";
 import { confirmDelete } from "../lib/confirm-delete.mjs";
+import { postInChatMode } from "../lib/roll-audience.mjs";
 import { HEAL_RATE_FLAG, typedRate } from "../lib/heal-rate.mjs";
 import { FRAME_CLASS, FRAME_LANG_PREFIX, FRAME_VIEW_ACTIONS, FrameMixin } from "../lib/frame.mjs";
 import { SUMMON_FLAG, summonerOf, bareSummonAllowed } from "../lib/summons-logic.mjs";
@@ -1424,7 +1425,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     const total = built.max;
     // The dice and each level's parts are shown, not just their conclusion.
     const steps = built.steps?.length ? `<p class="hint">${hitPointAuditText(this.actor).tip}</p>` : "";
-    await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this.actor }), content: `<p>${loc("vitals.rerolled", { name: this.actor.name, total })}</p>${steps}` });
+    await postInChatMode({ speaker: ChatMessage.getSpeaker({ actor: this.actor }), content: `<p>${loc("vitals.rerolled", { name: this.actor.name, total })}</p>${steps}` });
   }
 
   /* -------------------------------------------- */

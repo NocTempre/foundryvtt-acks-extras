@@ -14,6 +14,7 @@ import { heldAbility, holdsAbility } from "../lib/capabilities.mjs";
 import { isWorn, slotsOf, declaresSlots } from "../lib/item-model.mjs";
 import { makeLoc, unset } from "../lib/util.mjs";
 import { naturalOf } from "../lib/throws.mjs";
+import { postInChatMode } from "../lib/roll-audience.mjs";
 import { bashAttempt, bashCard } from "../formation/doors.mjs";
 import { equipmentSets } from "./rules.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
@@ -188,7 +189,7 @@ async function postPickCard(actor, container, { roll, row }, outcome, emphasis, 
   const { renderRollCard } = await import("../lib/roll-card.mjs");
   const shown = { name: actor.name, detail, total: row.total, ...(row.target == null ? {} : { target: row.target }), targetTooltip: row.sourceTip, decided: row.decided, outcome, emphasis };
   const content = renderRollCard({ title: game.i18n.format("ACKS-EQUIPMENT.lock.pickCard", { name: container.name }), subtitle: actor.name, sections: [{ rows: [shown] }] });
-  await ChatMessage.create({ content, speaker: ChatMessage.getSpeaker({ actor }), ...(roll ? { rolls: [roll] } : {}) });
+  await postInChatMode({ content, speaker: ChatMessage.getSpeaker({ actor }), ...(roll ? { rolls: [roll] } : {}) });
 }
 
 /**
