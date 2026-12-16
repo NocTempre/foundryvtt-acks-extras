@@ -5,15 +5,8 @@
  * Pure: no Foundry import. A page read (`*Raw`, `*Prose`, `monsterNotesProse`)
  * is not an engine table and stays in the setting.
  *
- * Shapes, all built from `table-shapes.mjs`:
- * - a grid (`territory`, `rarity`, `civilized`, each `monsters.<terrain>`,
- *   `terrainSubTables`): an index that is not rolled, one document result per
- *   column, and one rolled band table per column. The die is the set's
- *   furthest band over every column, or the column's own where the set's
- *   columns are separate tables (`ownDie`);
- * - lists (`terrainEncounters`): one rolled table per list, a result per entry;
- * - keyed rows (`distance`, the modifiers, the by-terrain figures): one table,
- *   not rolled, a row per key with its figures in typed columns;
+ * The grids, lists and keyed figures of the document are catalog rows
+ * (`rules/catalog/encounters.mjs`); what stays here is custom:
  * - `evasion` and `visibility`: an index or a main table with band and keyed
  *   sub-tables, none rolled;
  * - `monsterStandIns`: one row per (terrain, label); the label is the page's
@@ -36,18 +29,14 @@ import {
   bySub,
   col,
   dieOf,
-  gridCodec,
   humanize,
   indexTable,
   keyedResults,
-  listsCodec,
   mainOf,
   readBands,
   readCols,
   readIndex,
-  recordsCodec,
   resultData,
-  scalarCodec,
   stampedIn,
   subName,
   tableData,
@@ -84,12 +73,6 @@ function bandsOf(held) {
  * @returns {Record<string, unknown>}
  */
 const recordIn = (held) => (isRecord(held) ? held : {});
-
-/** The outcomes a territory throw lands on: the keys of `ENCOUNTER_OUTCOMES` in `formation/encounters.mjs`. */
-export const OUTCOME_KEYS = Object.freeze(["columnShift", "none", "civilized", "monster", "dangerousTerrain", "valuableTerrain", "uniqueTerrain"]);
-
-/** The four monster rarities: `RARITIES` in `formation/encounters.mjs`. */
-export const MONSTER_RARITY_KEYS = Object.freeze(["common", "uncommon", "rare", "veryRare"]);
 
 /** The kinds a lair throw may become: the substitution table's `kind`, read by `formation/encounters.mjs`. */
 export const LAIR_KINDS = Object.freeze(["lair", "valuable", "dangerous", "unique"]);
@@ -271,28 +254,8 @@ const reg = (tableId, codec) => {
   registerCodec(`${ENCOUNTERS_DOC}.${tableId}`, codec);
 };
 
-reg("territory", gridCodec("territory", { band: { text: (b) => wordsOf(b, "outcome"), cols: ["outcome"] }, columns: [col("outcome", "choice", [...OUTCOME_KEYS])] }));
-reg("rarity", gridCodec("rarity", { band: { text: (b) => wordsOf(b, "rarity"), cols: ["rarity"] }, columns: [col("rarity", "choice", [...MONSTER_RARITY_KEYS])] }));
-/** @type {BandSpec} */
-const NAMED = {
-  text: (b) => {
-    const name = b?.["name"];
-    return typeof name === "string" ? name : "";
-  },
-  textKey: "name",
-};
-reg("civilized", gridCodec("civilized", { band: NAMED }));
-for (const terrain of MONSTER_TERRAINS) reg(`monsters.${terrain}`, gridCodec(`monsters.${terrain}`, { band: NAMED }));
-reg("terrainSubTables", gridCodec("terrainSubTables", { band: NAMED, ownDie: true }));
-reg("terrainEncounters", listsCodec("terrainEncounters"));
-reg("distance", recordsCodec("distance", { columns: [col("dice", "string"), col("mult", "integer"), col("avg", "integer")] }));
 reg("evasion", evasionCodec);
 reg("visibility", visibilityCodec);
-reg("evasionModifiers", scalarCodec("evasionModifiers", "integer"));
-reg("ruinModifier", scalarCodec("ruinModifier", "integer"));
-reg("treasureByTerrain", scalarCodec("treasureByTerrain", "string"));
-reg("lairsPerHex", scalarCodec("lairsPerHex", "string"));
-reg("settledLairShare", scalarCodec("settledLairShare", "number"));
 reg("lairSubstitution", lairSubstitutionCodec);
 reg("lesserTerrainShare", lesserTerrainShareCodec);
 reg("monsterStandIns", monsterStandInsCodec);

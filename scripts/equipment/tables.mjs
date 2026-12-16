@@ -13,7 +13,7 @@
  * `pending` stops a writer. Preparation reads none of these.
  */
 import { ensure, state } from "../lib/tables.mjs";
-import { EQUIPMENT_TABLE_IDS } from "../lib/equipment-codecs.mjs";
+import { codecKeysOf } from "../lib/table-codecs.mjs";
 import { WEAR_SLOTS_DOC } from "../lib/vocab.mjs";
 import { BUILDER_DOC_ID } from "../classes/builder-logic.mjs";
 import { RULEDATA_DOC } from "./overlays/scavenged.mjs";
@@ -46,4 +46,4 @@ export const ensureLoadoutTables = () => Promise.all(LOADOUT_TABLES.map(({ doc, 
  * the module's own that reads them afterwards. Never rejects.
  * @returns {Promise<void>}
  */
-export const ensureEquipmentTables = () => ensurePending(RULEDATA_DOC, EQUIPMENT_TABLE_IDS);
+export const ensureEquipmentTables = () => ensurePending(RULEDATA_DOC, codecKeysOf(RULEDATA_DOC).map((key) => key.slice(RULEDATA_DOC.length + 1)));

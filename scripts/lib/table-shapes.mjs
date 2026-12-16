@@ -718,3 +718,159 @@ export function bandListCodec(tableId, { band, columns = [], wrap = null, tail =
     },
   };
 }
+
+/* ------------------------- shapes the catalog names ------------------------- */
+
+/**
+ * One row holding one figure; the table data is the bare figure, 0 included, and a blanked cell reads null.
+ * @param {string} tableId
+ * @param {"string"|"integer"|"number"} type
+ * @returns {TableCodec}
+ */
+export function figureCodec(tableId, type) {
+  const row = recordCodec(tableId, { columns: [col("value", type)] });
+  return {
+    ...row,
+    /** @param {unknown} figure */
+    toDocs: (figure, ctx) => row.toDocs({ value: figure }, ctx),
+    fromDocs(docs, read) {
+      const cells = row.fromDocs(docs, read);
+      return (isRecord(cells) ? cells["value"] : undefined) ?? null;
+    },
+  };
+}
+
+/** The columns of an entry that is anything JSON holds: a figure, a record or a list under `value`, a bare string under `text` (a `json` column never holds a bare string). */
+const ENTRY_COLUMNS = [col("value", "json"), col("text", "string")];
+
+/**
+ * The cells of one entry.
+ * @param {unknown} entry
+ * @returns {Row}
+ */
+const entryRow = (entry) => (typeof entry === "string" ? { text: entry } : { value: entry });
+
+/**
+ * The entry a row's cells hold.
+ * @param {Row} cells
+ * @returns {unknown}
+ */
+const entryOf = (cells) => cells["text"] ?? cells["value"];
+
+/**
+ * The rows list a row-list codec read back.
+ * @param {unknown} read
+ * @returns {unknown[]}
+ */
+const rowsOfRead = (read) => {
+  const rows = isRecord(read) ? read["rows"] : undefined;
+  return Array.isArray(rows) ? rows : [];
+};
+
+/**
+ * A keyed map whose values are anything JSON holds: a row per key, the value in `value` or, as a string, in `text`.
+ * @param {string} tableId
+ * @returns {TableCodec}
+ */
+export const jsonMapCodec = (tableId) => recordsCodec(tableId, { columns: ENTRY_COLUMNS, encode: entryRow, decode: entryOf });
+
+/**
+ * A list of anything JSON holds: a row per entry in order, the entry in `value` or, as a string, in `text`.
+ * @param {string} tableId
+ * @returns {TableCodec}
+ */
+export function jsonListCodec(tableId) {
+  const rows = rowListCodec(tableId, { columns: ENTRY_COLUMNS });
+  return {
+    ...rows,
+    /** @param {unknown} list */
+    toDocs: (list, ctx) => rows.toDocs({ rows: (Array.isArray(list) ? list : []).map(entryRow) }, ctx),
+    fromDocs: (docs, read) => rowsOfRead(rows.fromDocs(docs, read)).map((cells) => entryOf(isRecord(cells) ? cells : {})),
+  };
+}
+
+/**
+ * A bare list of typed rows (the table data is the array itself), a row per entry; blank cells read null.
+ * @param {string} tableId
+ * @param {Column[]} columns
+ * @returns {TableCodec}
+ */
+export function ladderCodec(tableId, columns) {
+  const rows = rowListCodec(tableId, { columns, nullBlank: true });
+  return {
+    ...rows,
+    /** @param {unknown} list */
+    toDocs: (list, ctx) => rows.toDocs({ rows: Array.isArray(list) ? list : [] }, ctx),
+    fromDocs: (docs, read) => rowsOfRead(rows.fromDocs(docs, read)),
+  };
+}
+
+/**
+ * `{rows: [...]}` with null cells; a key the page marked on some rows only (`optional`) reads absent where it is blank.
+ * @param {string} tableId
+ * @param {Column[]} columns
+ * @param {string[]} [optional]
+ * @returns {TableCodec}
+ */
+export function nullRowsCodec(tableId, columns, optional = []) {
+  const rows = rowListCodec(tableId, { columns, nullBlank: true });
+  if (optional.length === 0) return rows;
+  return {
+    ...rows,
+    fromDocs(docs, read) {
+      const out = rows.fromDocs(docs, read);
+      const held = rowsOfRead(out);
+      if (!isRecord(out) || !Array.isArray(out["rows"])) return out;
+      return { ...out, rows: held.map((row) => (isRecord(row) ? Object.fromEntries(Object.entries(row).filter(([key, value]) => !(optional.includes(key) && value === null))) : row)) };
+    },
+  };
+}
+
+/**
+ * `{rows: [...]}`, a row per line in the page's order, each keyed by `keyField`.
+ * A key the extraction left null is null in the data only where `nullKeys`
+ * names it, and absent elsewhere; a missing line carries its key alone.
+ * @param {string} tableId
+ * @param {string} keyField
+ * @param {Column[]} columns
+ * @param {string[]} [nullKeys]
+ * @returns {TableCodec}
+ */
+export function gridRowsCodec(tableId, keyField, columns, nullKeys = []) {
+  const keys = new Set(columns.map((c) => c.key));
+  const base = rowListCodec(tableId, { columns: [...columns, col(MISSING_KEY, "boolean")], nullBlank: true });
+  return {
+    ...base,
+    /**
+     * @param {unknown} table
+     * @param {CodecContext} ctx
+     */
+    toDocs: (table, ctx) => base.toDocs({ rows: rowsOfRead(table).map((row) => (isRecord(row) && row["__missing"] ? { [keyField]: row[keyField], missing: true } : row)) }, ctx),
+    fromDocs(docs, read) {
+      return {
+        rows: rowsOfRead(base.fromDocs(docs, read)).filter(isRecord).map(({ missing, ...cells }) => {
+          if (missing) return { [keyField]: cells[keyField], __missing: true };
+          return Object.fromEntries(Object.entries(cells).filter(([key, value]) => !(value === null && keys.has(key) && !nullKeys.includes(key))));
+        }),
+      };
+    },
+  };
+}
+
+/**
+ * Keyed rows, a row per line of the table, a missing line marked: `{__missing: true}` is a row with the `missing` column set and nothing else.
+ * @param {string} tableId
+ * @param {Column[]} columns
+ * @returns {TableCodec}
+ */
+export function linesCodec(tableId, columns) {
+  const keys = columns.map((c) => c.key);
+  return recordsCodec(tableId, {
+    columns: [...columns, col(MISSING_KEY, "boolean")],
+    encode: (record) => {
+      const held = isRecord(record) ? record : {};
+      return held["__missing"] ? { missing: true } : Object.fromEntries(keys.map((k) => [k, held[k]]));
+    },
+    decode: ({ missing, ...cells }) => (missing ? { __missing: true } : cells),
+  });
+}

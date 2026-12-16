@@ -9,6 +9,8 @@
  *                                        and what it exports
  *   node tools/index.mjs --find <word>   the same line for every file whose
  *                                        path, header or exports hold the word
+ *   node tools/index.mjs --tables <doc>  a rules document's tables: shape,
+ *                                        columns, extraction, loading sets
  *
  * A file's description is the first sentence of its header comment, so a file
  * with no header prints none.
@@ -107,6 +109,13 @@ if (args[0] === "--find") {
   const hits = all.map(describe).filter((f) => [f.rel, f.sentence, ...f.exports].some((s) => s.toLowerCase().includes(word)));
   for (const file of hits) console.log(fileLine(file));
   console.log(`${hits.length} of ${all.length} files`);
+} else if (args[0] === "--tables") {
+  if (!args[1]) {
+    console.error("usage: node tools/index.mjs --tables <docId>");
+    process.exit(2);
+  }
+  const { tablesReport } = await import("./index-tables.mjs");
+  for (const line of tablesReport(args[1])) console.log(line);
 } else if (args[0]) {
   const prefix = args[0].replace(/^scripts\//u, "").replace(/\/$/u, "");
   const files = all.filter((rel) => rel === prefix || rel.startsWith(`${prefix}/`));

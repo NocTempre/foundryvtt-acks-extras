@@ -18,7 +18,7 @@ import { positiveFigure } from "../lib/util.mjs";
 import { ABSENT } from "../lib/rules/stored-figure.mjs";
 import { WorldFigure } from "../lib/rules/world-figure.mjs";
 import { figureKeeper } from "../lib/rules/figure-keeper.mjs";
-import { FORMATION_DOC_ID } from "../lib/travel-codecs.mjs";
+import { FORMATION_DOC_ID } from "../importer/formation-binding.mjs";
 import { EXPEDITION_TABLE, TRAVEL_DOC, expeditionFigures } from "../lib/movement-scales.mjs";
 import { EXPEDITION_FIGURE, FORMATION_AT_REST_KEYS, FORMATION_FIGURE, SETTING_EXPEDITION_AT_REST, SETTING_FORMATION_AT_REST } from "./at-rest.mjs";
 

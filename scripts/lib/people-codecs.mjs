@@ -43,7 +43,6 @@ import {
   resultData,
   rowListCodec,
   say,
-  scalarCodec,
   stampedIn,
   subName,
   tableData,
@@ -550,9 +549,7 @@ people("occupationTypes", occupationTypesCodec);
 people("occupationSubTables", occupationSubTablesCodec);
 people("occupationPackages", occupationPackagesCodec);
 people("cultureAppearance", cultureAppearanceCodec);
-people("classRestrictions", recordsCodec("classRestrictions", { columns: [col("sex", "string")], wrap: "classes" }));
 people("cultures", culturesCodec);
-people("hirelingAttributes", scalarCodec("hirelingAttributes", "string"));
 people("ageByClass", rowListCodec("ageByClass", {
   columns: ["level", "noble", "magistrate", "commoner", "crusader", "mage", "thief"].map((k) => col(k, "integer")),
   nullBlank: true,

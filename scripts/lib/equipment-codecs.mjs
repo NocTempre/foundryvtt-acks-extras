@@ -7,12 +7,7 @@
  * stays in the setting.
  *
  * Shapes, all built from `table-shapes.mjs`:
- * - the sentence reads (`weaponFinesse`, `unarmedStrike`, `nonProficientUse`,
- *   `zeroLevelAttackThrow`, `dualWeaponStyle`, `heavyHelm`, `itemLoss`, the
- *   maneuver tables, `scavengedCaps`, the spell book figures, `weaponSwitch`):
- *   one row of typed figures (`recordCodec`), the table JSON the record itself.
- *   A figure the page did not yield is absent. A list is a `json` column, a
- *   die a `string`, a stone or gold figure a `number`, a count an `integer`;
+ * - the sentence reads are catalog rows (`rules/catalog/equipment.mjs`);
  * - `itemLossMaterials`: a row per damage type, `part` its key, the material
  *   words a `json` column. A row the read marked missing (`__missing`) is a row
  *   with the `missing` column set and nothing else, so the gap stays visible;
@@ -32,7 +27,6 @@
 import { SHIELD_VARIANTS_DOC_ID } from "../importer/transforms/shield-variants.mjs";
 import { rangeFor, rangeOf, registerCodec } from "./table-codecs.mjs";
 import { isRecord } from "./sheet-rows.mjs";
-import { ACCESS_COSTS } from "./vocab.mjs";
 import {
   MISSING_COLUMN,
   assertUniqueParts,
@@ -42,7 +36,6 @@ import {
   mainOf,
   missingResult,
   readCols,
-  recordCodec,
   recordsCodec,
   resultData,
   stampedIn,
@@ -53,55 +46,11 @@ import {
 
 /** @typedef {import("./table-codecs.mjs").TableCodec} TableCodec */
 
-/** @typedef {[string, "string" | "integer" | "number" | "boolean" | "choice" | "json"]} Figure a figure's key and its column type */
-
 /** The document id of the equipment tables. */
 export const EQUIPMENT_DOC_ID = SHIELD_VARIANTS_DOC_ID;
 
-/**
- * The figures of the keys, all of one column type.
- * @param {string[]} keys
- * @param {Figure[1]} type
- * @returns {Figure[]}
- */
-const figuresOf = (keys, type) => keys.map((key) => [key, type]);
-
-/**
- * The sentence-read tables, each with the figures it holds.
- * @type {Readonly<Record<string, Figure[]>>}
- */
-const FIGURES = Object.freeze({
-  weaponFinesse: [["sizes", "json"]],
-  unarmedStrike: [["damage", "string"]],
-  nonProficientUse: [["zeroLevelPenalty", "integer"]],
-  zeroLevelAttackThrow: [["attackThrow", "integer"]],
-  dualWeaponStyle: [["attack", "integer"]],
-  heavyHelm: [["surprise", "integer"], ["listening", "integer"], ["mortalWounds", "integer"]],
-  itemLoss: figuresOf(["threshold", "step", "clothingStones", "lightMax", "heavyMin", "acPerStone"], "integer"),
-  maneuverDisarm: [["disarm", "integer"], ["twoHandedSave", "integer"]],
-  maneuverPenalties: figuresOf(["forceBack", "incapacitate", "knockDown", "overrun", "sunderShaft", "sunder", "wrestling"], "integer"),
-  combatTrickery: [["reduction", "integer"], ["saveMod", "integer"], ["noSaveReduction", "integer"]],
-  maneuverQualities: figuresOf(["entangling", "flexible", "incapacitating"], "integer"),
-  hookedWeapon: [["reduction", "integer"], ["saveMod", "integer"]],
-  scavengedCaps: [["penalty", "integer"]],
-  spellBookPages: [["pages", "integer"]],
-  spellBookBlank: [["value", "number"]],
-  spellBookScribing: [["perLevel", "number"]],
-  weaponSwitch: figuresOf(["sheatheDraw", "sheathe", "drop", "pickUp", "readyShield"], "choice"),
-});
-
 /** The four scavenged condition grids. */
 const SCAVENGED_TABLES = Object.freeze(["scavengedPiercingSlashing", "scavengedBludgeoning", "scavengedArmorEquipment", "scavengedVesselsVehicles"]);
-
-/** The tables of the document that have a codec, for a caller that loads them all. */
-export const EQUIPMENT_TABLE_IDS = Object.freeze([...Object.keys(FIGURES), "itemLossMaterials", ...SCAVENGED_TABLES, "shieldVariants"]);
-
-/**
- * The column of a figure.
- * @param {Figure} figure
- * @returns {import("./table-codecs.mjs").Column}
- */
-const columnOf = ([key, type]) => col(key, type, type === "choice" ? Object.keys(ACCESS_COSTS) : undefined);
 
 /**
  * A band edge as a number, or null where the row holds none.
@@ -216,7 +165,6 @@ const reg = (tableId, codec) => {
   registerCodec(`${EQUIPMENT_DOC_ID}.${tableId}`, codec);
 };
 
-for (const [tableId, figures] of Object.entries(FIGURES)) reg(tableId, recordCodec(tableId, { columns: figures.map(columnOf) }));
 reg("itemLossMaterials", MATERIALS);
 for (const tableId of SCAVENGED_TABLES) reg(tableId, scavengedCodec(tableId));
 reg("shieldVariants", SHIELD_VARIANTS);

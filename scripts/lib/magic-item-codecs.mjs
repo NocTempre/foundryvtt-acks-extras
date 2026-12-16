@@ -41,7 +41,7 @@ import { ARMS_KIND_ID, ARMS_RAW_KEYS, MAGIC_ITEM_DOC_ID, REF_TABLES, SINGLE_LIST
 import { MODULE_ID } from "./constants.mjs";
 import { registerCodec } from "./table-codecs.mjs";
 import { isRecord } from "./sheet-rows.mjs";
-import { bySub, col, gridCodec, indexTable, readIndex, readTailedBandList, scalarCodec, subName, tableName, tailedBandList, uuidOf } from "./table-shapes.mjs";
+import { bySub, col, gridCodec, indexTable, readIndex, readTailedBandList, subName, tableName, tailedBandList, uuidOf } from "./table-shapes.mjs";
 
 /** @typedef {import("./table-codecs.mjs").TableCodec} TableCodec */
 /** @typedef {import("./table-codecs.mjs").Column} Column */
@@ -328,5 +328,3 @@ const reg = (tableId, codec) => {
 
 for (const tableId of ["classicType", "classic", "heroic", "subtables", "scrollLanguages", "scrollSpellLevels", "treasureMaps", "creatureType", "weaponKinds"]) reg(tableId, listsCodec(tableId));
 for (const tableId of ARMS_GRIDS) reg(tableId, gridCodec(tableId, { band: ARMS_BAND, ownDie: true }));
-reg("captions", scalarCodec("captions", "string"));
-reg("armsSettings", scalarCodec("armsSettings", "string"));

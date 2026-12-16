@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * The codecs of the `harvest` document's six engine tables as RollTables of the
+ * The codecs of the `harvest` document's two label-keyed tables as RollTables of the
  * rules compendium (`table-codecs.mjs`), registered when this file is imported,
  * before `init`. Pure: no Foundry import. A page read (`harvestParts` and the
  * rest of the raw tables) is not an engine table and stays in the setting.
@@ -10,10 +10,7 @@
  *   engine key is the page's own folded label, so it sits in the `nameKey`
  *   column and the row's part is its `hash36`; the label is the result's words
  *   and `ruinedBy` or `requires` a string column;
- * - `identify`, `appraise`, `harvesting` and `storage`: one row of typed
- *   figures (`recordCodec`), the table JSON the record itself. A name list is a
- *   `json` column, a count an `integer`, a die a `string`; a field the page
- *   did not yield is absent.
+ * - `identify`, `appraise`, `harvesting` and `storage` are catalog rows (`rules/catalog/harvest.mjs`).
  *
  * `fromDocs` returns the JSON `lib/harvest.mjs` names. A row whose `nameKey`
  * column is gone is left out, never guessed.
@@ -22,7 +19,7 @@ import { hash36 } from "../importer/printed-name.mjs";
 import { HARVEST_DOC } from "./harvest.mjs";
 import { isRecord } from "./sheet-rows.mjs";
 import { registerCodec } from "./table-codecs.mjs";
-import { assertUniqueParts, col, dieOf, mainOf, readCols, recordCodec, resultData, stampedIn, tableData, tableName } from "./table-shapes.mjs";
+import { assertUniqueParts, col, dieOf, mainOf, readCols, resultData, stampedIn, tableData, tableName } from "./table-shapes.mjs";
 
 /** @typedef {import("./table-codecs.mjs").TableCodec} TableCodec */
 
@@ -69,12 +66,3 @@ const reg = (tableId, codec) => {
 
 reg("parts", labelledRows("parts", "ruinedBy"));
 reg("prerequisites", labelledRows("prerequisites", "requires"));
-reg("identify", recordCodec("identify", { columns: [col("proficiencies", "json"), col("turns", "integer"), col("unusualDie", "string"), col("unusualOn", "integer")] }));
-reg("appraise", recordCodec("appraise", { columns: [col("proficiencies", "json")] }));
-reg("harvesting", recordCodec("harvesting", { columns: [col("freeParts", "json"), col("freeTurns", "integer"), col("perValue", "integer"), col("minTurns", "integer")] }));
-reg(
-  "storage",
-  recordCodec("storage", {
-    columns: ["lossPct", "lossFeet", "lossTurns", "jarCost", "jarStoneGp", "greatSouledTimes"].map((key) => col(key, "integer")),
-  }),
-);

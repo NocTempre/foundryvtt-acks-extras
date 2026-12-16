@@ -1,0 +1,261 @@
+// @ts-check
+/**
+ * The table catalog: each rules document's tables as literal data files
+ * (`catalog/<docId>.mjs`), turned into the codecs of `table-codecs.mjs` here and
+ * registered when this module is imported, before `init`. Pure: no Foundry
+ * import. A data file names a table's shape and its columns; a list that comes
+ * from code (the size categories, the condition slots) is named by `$name` in
+ * its columns or `choices` and resolved from `VOCAB`. A table whose reading is
+ * custom keeps its codec in its feature's `*-codecs.mjs`.
+ */
+import { MONSTER_RAW_KEYS } from "../../importer/encounters-binding.mjs";
+import { SIZES } from "../../monsters/config.mjs";
+import { CONDITION_SLOTS } from "../conditions.mjs";
+import { WEB_BONUS_SIZES } from "../escape.mjs";
+import { registerCodec } from "../table-codecs.mjs";
+import {
+  bandListCodec,
+  col,
+  figureCodec,
+  gridCodec,
+  gridRowsCodec,
+  humanize,
+  jsonListCodec,
+  jsonMapCodec,
+  ladderCodec,
+  linesCodec,
+  listsCodec,
+  nullRowsCodec,
+  recordCodec,
+  recordsCodec,
+  scalarCodec,
+} from "../table-shapes.mjs";
+import { ACCESS_COSTS } from "../vocab.mjs";
+import availability from "./catalog/availability.mjs";
+import cityTravel from "./catalog/cityTravel.mjs";
+import conditions from "./catalog/conditions.mjs";
+import construction from "./catalog/construction.mjs";
+import delveEncounters from "./catalog/delveEncounters.mjs";
+import demand from "./catalog/demand.mjs";
+import encounters from "./catalog/encounters.mjs";
+import equipment from "./catalog/equipment.mjs";
+import experience from "./catalog/experience.mjs";
+import flight from "./catalog/flight.mjs";
+import followers from "./catalog/followers.mjs";
+import foraging from "./catalog/foraging.mjs";
+import formation from "./catalog/formation.mjs";
+import harvest from "./catalog/harvest.mjs";
+import magicItemTables from "./catalog/magicItemTables.mjs";
+import mercantile from "./catalog/mercantile.mjs";
+import monsters from "./catalog/monsters.mjs";
+import morale from "./catalog/morale.mjs";
+import people from "./catalog/people.mjs";
+import searching from "./catalog/searching.mjs";
+import settlement from "./catalog/settlement.mjs";
+import slavery from "./catalog/slavery.mjs";
+import survival from "./catalog/survival.mjs";
+import throws from "./catalog/throws.mjs";
+import travel from "./catalog/travel.mjs";
+import treasure from "./catalog/treasure.mjs";
+import wages from "./catalog/wages.mjs";
+
+/** @typedef {import("../table-codecs.mjs").TableCodec} TableCodec */
+/** @typedef {import("../table-codecs.mjs").Column} Column */
+/** @typedef {import("../table-shapes.mjs").BandSpec} BandSpec */
+
+/** @typedef {"string" | "integer" | "number" | "boolean" | "json" | "choice"} ColumnType */
+
+/** @typedef {`${string}:${ColumnType}` | `$${string}`} ColumnSpec a column as `key:type`, or `$name` for the columns a code list yields */
+
+/**
+ * How a band list's bands are written: `text` the band field whose string is the result's words, `humanText` one whose key is made readable, `textKey` the field the words are read back into.
+ * @typedef {{text?: string, humanText?: string, textKey?: string, cols?: string[], nullOpen?: boolean}} BandRow
+ */
+
+/** @typedef {{choices?: Record<string, string | string[]>, later?: string[], each?: string}} RowBase `choices` per choice column: its keys, or `$name` for a code list; `each` names a code list the `*` of the table id takes in turn */
+
+/** @typedef {RowBase & {shape: "figure", type: "string" | "integer" | "number"}} FigureRow */
+/** @typedef {RowBase & {shape: "scalar", type: "string" | "integer" | "number"}} ScalarRow */
+/** @typedef {RowBase & {shape: "record", columns: ColumnSpec[], nullBlank?: boolean}} RecordRow */
+/** @typedef {RowBase & {shape: "records", columns: ColumnSpec[], wrap?: string, nullBlank?: boolean, bare?: string}} RecordsRow */
+/** @typedef {RowBase & {shape: "rows", columns: ColumnSpec[], optional?: string[]}} RowsRow */
+/** @typedef {RowBase & {shape: "gridRows", keyField: string, columns: ColumnSpec[], nullKeys?: string[]}} GridRowsRow */
+/** @typedef {RowBase & {shape: "bands", band: BandRow, columns?: ColumnSpec[], wrap?: string}} BandsRow */
+/** @typedef {RowBase & {shape: "grid", band: BandRow, columns?: ColumnSpec[], ownDie?: boolean}} GridRow */
+/** @typedef {RowBase & {shape: "lines", columns: ColumnSpec[]}} LinesRow */
+/** @typedef {RowBase & {shape: "ladder", columns: ColumnSpec[]}} LadderRow */
+/** @typedef {RowBase & {shape: "lists"}} ListsRow */
+/** @typedef {RowBase & {shape: "jsonMap"}} JsonMapRow */
+/** @typedef {RowBase & {shape: "jsonList"}} JsonListRow */
+
+/** @typedef {FigureRow | ScalarRow | RecordRow | RecordsRow | RowsRow | GridRowsRow | BandsRow | GridRow | LinesRow | LadderRow | ListsRow | JsonMapRow | JsonListRow} TableRow one table of a catalog file */
+
+/** @typedef {{doc: string, tables: Record<string, TableRow>}} DocCatalog a catalog file's default export */
+
+/** The slots of a condition's row that are whole numbers, not shares or deltas. */
+const WHOLE_SLOTS = new Set(["failDie", "failEdge"]);
+
+/** The code lists a catalog file names with `$name`, by where it uses them. */
+const VOCAB = {
+  /** @type {Record<string, () => string[]>} */
+  columns: {
+    sizeColumns: () => Object.keys(SIZES).map((key) => `${key}:string`),
+    conditionSlots: () => [...new Set(Object.values(CONDITION_SLOTS).flat())].map((slot) => `${slot}:${WHOLE_SLOTS.has(slot) ? "integer" : "number"}`),
+    webBonusSizes: () => WEB_BONUS_SIZES.map((size) => `sizeBonus${size.charAt(0).toUpperCase()}${size.slice(1)}:integer`),
+  },
+  /** @type {Record<string, () => string[]>} */
+  lists: {
+    accessCosts: () => Object.keys(ACCESS_COSTS),
+    monsterTerrains: () => Object.values(MONSTER_RAW_KEYS),
+  },
+};
+
+/**
+ * A code list by name.
+ * @param {Record<string, () => string[]>} lists
+ * @param {string} name
+ * @returns {string[]}
+ */
+function listNamed(lists, name) {
+  const make = lists[name.replace(/^\$/u, "")];
+  if (!make) throw new Error(`catalog: no code list "${name}"`);
+  return make();
+}
+
+/**
+ * The columns of a table's `ColumnSpec`s, a `$name` expanded in place.
+ * @param {string[] | undefined} specs
+ * @param {Record<string, string | string[]> | undefined} choices
+ * @returns {Column[]}
+ */
+function columnsOf(specs, choices) {
+  /** @type {Column[]} */
+  const out = [];
+  for (const spec of specs ?? []) {
+    if (spec.startsWith("$")) {
+      const make = VOCAB.columns[spec.slice(1)];
+      if (!make) throw new Error(`catalog: no column list "${spec}"`);
+      out.push(...columnsOf(make(), choices));
+      continue;
+    }
+    const [key = "", type = ""] = spec.split(":", 2);
+    const kept = choices?.[key];
+    const keys = typeof kept === "string" ? listNamed(VOCAB.lists, kept) : kept;
+    out.push(col(key, /** @type {ColumnType} */ (type), type === "choice" ? keys : undefined));
+  }
+  return out;
+}
+
+/**
+ * A band list's `BandSpec` from its data.
+ * @param {BandRow} band
+ * @returns {BandSpec}
+ */
+function bandOf({ text, humanText, textKey, cols, nullOpen }) {
+  /** @type {BandSpec} */
+  const spec = {};
+  if (text !== undefined) {
+    spec.text = (b) => {
+      const words = b?.[text];
+      return typeof words === "string" ? words : "";
+    };
+  }
+  if (humanText !== undefined) spec.text = (b) => humanize(b?.[humanText]);
+  if (textKey !== undefined) spec.textKey = textKey;
+  if (cols !== undefined) spec.cols = cols;
+  if (nullOpen !== undefined) spec.nullOpen = nullOpen;
+  return spec;
+}
+
+/**
+ * The record a `bare` figure is wrapped as, and read back from.
+ * @param {string | undefined} key
+ * @returns {{encode?: (value: unknown) => Record<string, unknown>, decode?: (cells: Record<string, unknown>) => unknown}}
+ */
+const bareOf = (key) => (key === undefined ? {} : { encode: (value) => ({ [key]: value }), decode: (cells) => cells[key] });
+
+/**
+ * Builds the codec of one table from its row.
+ * @type {{[S in TableRow["shape"]]: (id: string, row: Extract<TableRow, {shape: S}>) => TableCodec}}
+ */
+const SHAPES = {
+  figure: (id, row) => figureCodec(id, row.type),
+  scalar: (id, row) => scalarCodec(id, row.type),
+  record: (id, row) => recordCodec(id, { columns: columnsOf(row.columns, row.choices), nullBlank: row.nullBlank ?? false }),
+  records: (id, row) => recordsCodec(id, { columns: columnsOf(row.columns, row.choices), wrap: row.wrap ?? null, nullBlank: row.nullBlank ?? false, ...bareOf(row.bare) }),
+  rows: (id, row) => nullRowsCodec(id, columnsOf(row.columns, row.choices), row.optional),
+  gridRows: (id, row) => gridRowsCodec(id, row.keyField, columnsOf(row.columns, row.choices), row.nullKeys),
+  bands: (id, row) => bandListCodec(id, { band: bandOf(row.band), columns: columnsOf(row.columns, row.choices), wrap: row.wrap ?? null }),
+  grid: (id, row) => gridCodec(id, { band: bandOf(row.band), columns: columnsOf(row.columns, row.choices), ownDie: row.ownDie ?? false }),
+  lines: (id, row) => linesCodec(id, columnsOf(row.columns, row.choices)),
+  ladder: (id, row) => ladderCodec(id, columnsOf(row.columns, row.choices)),
+  lists: (id) => listsCodec(id),
+  jsonMap: (id) => jsonMapCodec(id),
+  jsonList: (id) => jsonListCodec(id),
+};
+
+/**
+ * Turns catalog files into registered codecs, and answers what they hold.
+ */
+export class TableCatalog {
+  /** @type {Map<string, DocCatalog>} */
+  #docs = new Map();
+
+  /**
+   * Registers the codec of every table of a catalog file.
+   * @param {DocCatalog} catalog
+   */
+  add(catalog) {
+    this.#docs.set(catalog.doc, catalog);
+    for (const [key, row] of Object.entries(catalog.tables)) {
+      const build = /** @type {((id: string, row: TableRow) => TableCodec) | undefined} */ (SHAPES[row.shape]);
+      if (!build) throw new Error(`catalog: ${catalog.doc}.${key} has no shape "${row.shape}"`);
+      for (const id of idsOf(key, row.each)) {
+        registerCodec(`${catalog.doc}.${id}`, { ...build(id, row), ...(row.later ? { later: [...row.later] } : {}) });
+      }
+    }
+  }
+
+  /**
+   * The document ids the catalog holds.
+   * @returns {string[]}
+   */
+  docIds() {
+    return [...this.#docs.keys()];
+  }
+
+  /**
+   * One document's catalog file, or undefined.
+   * @param {string} docId
+   * @returns {DocCatalog | undefined}
+   */
+  docOf(docId) {
+    return this.#docs.get(docId);
+  }
+
+  /**
+   * The ids of the document's tables the catalog registers, `each` expanded.
+   * @param {string} docId
+   * @returns {string[]}
+   */
+  tableIds(docId) {
+    return Object.entries(this.#docs.get(docId)?.tables ?? {}).flatMap(([key, row]) => idsOf(key, row.each));
+  }
+}
+
+/**
+ * The table ids a catalog key stands for: itself, or one per item of the code list `each` names.
+ * @param {string} key
+ * @param {string | undefined} each
+ * @returns {string[]}
+ */
+function idsOf(key, each) {
+  return each === undefined ? [key] : listNamed(VOCAB.lists, each).map((item) => key.replace("*", item));
+}
+
+/** The catalog of this module's rules documents. */
+export const tableCatalog = new TableCatalog();
+
+for (const file of [availability, cityTravel, conditions, construction, delveEncounters, demand, encounters, equipment, experience, flight, followers, foraging, formation, harvest, magicItemTables, mercantile, monsters, morale, people, searching, settlement, slavery, survival, throws, travel, treasure, wages]) {
+  tableCatalog.add(file);
+}

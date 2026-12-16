@@ -640,6 +640,7 @@ await test("a world with no JSON tables gets no empty journal, and no empty shel
 await import("../scripts/lib/encounter-codecs.mjs");
 await import("../scripts/lib/people-codecs.mjs");
 await import("../scripts/lib/treasure-codecs.mjs");
+await import("../scripts/lib/rules/catalog.mjs");
 
 /**
  * An invented `encounters` doc in the assembled shape: a table with a codec is

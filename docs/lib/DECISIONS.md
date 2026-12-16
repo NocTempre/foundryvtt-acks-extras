@@ -5137,7 +5137,7 @@ The owner's words, 2026-12-10. Word 1: "The whole point was to move away from cu
 
 The walk of T4d on the test node found every figure a seat stored at an effect's creation stripped by the same seat's next reconcile: on core 14 an effect's data shows its changes under `system.changes` and again under `changes`, one list under two names, and a write to `changes` lands on `system.changes`. `reconcileFigures` took them for two lists, kept the figures in the first, dropped them from the second as duplicates, and wrote the second. The offline checks built the two as separate arrays and could not see it. **Ruled:** the store reads and writes one list, `system.changes` where an effect's data has it, else `changes` (`condition-figure-keys.mjs` `changePathOf`). The same walk found a reload reading a slowed actor's speed unslowed: actors are prepared before `ready`, where the movement wrap is installed, and nothing prepared them again. The installer prepares again each actor whose effects store a speed figure (`status-effects.mjs` `prepareSlowedAgain`); it reads no table. **Cost:** one more preparation at `ready` of each slowed actor.
 
-## 2026-12-11 — A rules table loads at an update's entry, and an object at rest reads what it stores
+## 2026-12-11 — A rules table loads at an update's entry, and an object at rest reads what it stores — SUPERSEDED IN PART 2026-12-16
 
 The owner, on the reader-by-reader migration's cost: "Why is this not a build once architecture that just needs pointed at the relevant (moved) table?"; "Go back and fix the whole rules table migration before additional development.. Hopefully this cleans up and speeds up the whole migrations."; "The objects in the game world should be stable at rest. They call the tables as needed for updates."; "I want better OOP practices and simpler, auditable data files that are decoupled. Avoid hard-coding". Asked what a sheet that is only open may do with a table, the owner chose "Split by kind". Example: a hireling's wage is stored on it at hire and at level change, and the roster reads it; the party sheet, a procedure console, loads its tables when it opens and writes nothing.
 
@@ -5384,3 +5384,18 @@ The owner: "No warnings or errors, patch as needed." and "FTR, I expect a consol
 **Removal:** `withLegacyRollModes`, `withUnsetRollMode`, `patches/roll-modes.mjs` and the span in `classes/stat-page.mjs`'s `wrapRolls` go when the system reads `CONFIG.ChatMessage.modes` and `core.messageMode` (or core 16 drops the accessors); `pack-buffer-orphan.mjs` goes when core's reuse branch re-specifies or recreates its buffer.
 
 **Cost:** An initiative roll made while a roll dialog stands open is answered the dice vocabulary and warns on its `toMessage`. A roll dialog left open holds the answer until it closes.
+
+## 2026-12-16 — R10: a catalog file is refused its number or function by the tree's ESLint, and a table that is option lists stays in code
+
+The owner: "Published tools measure, ours present", and "I want the content to use tools, consuming/presenting/dispatching can be new scripts/llm work". Supersedes in part the 2026-12-11 "A rules table loads at an update's entry" entry's "Validate refuses a number or a function in one": the new evidence is that `analysis/eslint.tree.config.mjs` already runs over every file with inline comments ignored, so a check there cannot be waived, and a check in `tools/validate.mjs` would be a script of ours that measures.
+
+**Ruled.**
+
+- **The refusal is ESLint's `no-restricted-syntax`** on `scripts/lib/rules/catalog/**`, an allow-list of node kinds (objects, arrays, properties, string, boolean and null literals, one `const` and its default export) with a refusal of every number. `tools/validate.mjs` holds no catalog check.
+- **A column is a `key:type` string, in the codec's order.** The order is part of the column set's digest, so a reorder would make every imported world hold the table at its next re-import; the snapshot of all 305 codecs (columns, digest, rolled, `later`, and a round trip over generic inputs) was identical before and after the move. A list the code owns is `$name` in `columns` or `choices`, resolved in `rules/catalog.mjs`; a choice list that is the module's own keys and has no other owner is written in the file.
+- **What stays in code is a table whose reading is custom**, in its feature's `*-codecs.mjs`, and four tables whose column keys are lists of the book's races or classes (`conscriptShares`, `ageByClass`, `proficienciesByAge`, `hd0`): they wait for the owner's ruling on option lists (`.claude/rules/ip-doctrine.md`) before they join a data file.
+- **`node tools/index.mjs --tables <docId>`** presents a document's tables: shape, columns, extraction entry and page reference, and the feature sets that load it. The feature sets are listed by hand in `tools/index-tables.mjs`.
+
+Rejected: a catalog check in `validate.mjs`; JSON files (an import on every Player browser is unverified); one file for all documents.
+
+**Cost.** The `*_TABLE_IDS` lists of the converted codec files, which nothing read, are gone, and `equipment/tables.mjs` reads the equipment codec keys. The `expectTables` lists stay.

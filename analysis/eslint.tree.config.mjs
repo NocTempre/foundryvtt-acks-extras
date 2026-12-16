@@ -54,6 +54,21 @@ const NOTICES = [
   { selector: `${ON_NOTIFICATIONS}[computed=true]`, message: NOTICE },
 ];
 
+const CATALOG_KIND = "A catalog file holds literals only: no function, call, import, spread, template or expression, so nothing in it computes a figure";
+const CATALOG_NUMBER = "A catalog file holds no number: every figure read off a page arrives through the importer (.claude/rules/ip-doctrine.md)";
+/** @type {Refusal[]} */
+const CATALOG = [
+  { selector: ":not(Program, VariableDeclaration, VariableDeclarator, ExportDefaultDeclaration, ObjectExpression, ArrayExpression, Property, Identifier, Literal)", message: CATALOG_KIND },
+  { selector: "Literal[value=type(number)]", message: CATALOG_NUMBER },
+  { selector: "Literal[bigint]", message: CATALOG_NUMBER },
+  { selector: "Literal[regex]", message: CATALOG_KIND },
+  { selector: "VariableDeclaration[kind!='const']", message: CATALOG_KIND },
+  { selector: "Property[computed=true]", message: CATALOG_KIND },
+  { selector: "Property[shorthand=true]", message: CATALOG_KIND },
+  { selector: "Property > Identifier.value", message: CATALOG_KIND },
+  { selector: "ArrayExpression > Identifier", message: CATALOG_KIND },
+];
+
 export default [
   // A workflow script's body is a function's: its `return` stands at the top level.
   // `tools/rules-tests/` is this machine's own (gitignored): it quotes the book, and no record may name it.
@@ -84,6 +99,8 @@ export default [
   { files: ["scripts/importer/**/*.mjs"], rules: { "no-restricted-syntax": ["error", ...REALMS, ...NOTICES, ...PARKED, ...MAP_READERS, ...BOOK_ROLES] } },
   // A book's own folder, and the registry that declares the ids.
   { files: ["scripts/importer/books/**/*.mjs", "scripts/importer/books.mjs"], rules: { "no-restricted-syntax": ["error", ...REALMS, ...NOTICES, ...PARKED, ...MAP_READERS] } },
+  // The table catalog's data files (`scripts/lib/rules/catalog.mjs` builds the codecs from them).
+  { files: ["scripts/lib/rules/catalog/**/*.mjs"], rules: { "no-restricted-syntax": ["error", ...REALMS, ...SHELVES, ...NOTICES, ...PARKED, ...CATALOG] } },
   { files: ["tools/**/*.mjs", ".claude/**/*.mjs"], rules: { "no-restricted-syntax": ["error", COMPUTED] } },
   { files: ["tools/importer/compile-cookbook.mjs"], rules: { "no-restricted-syntax": ["error", COMPUTED, ...BOOK_ROLES] } },
   { files: ["tools/**/*.mjs", ".claude/**/*.mjs", "analysis/*.mjs"], languageOptions: { globals: readable(globals.tools) } },

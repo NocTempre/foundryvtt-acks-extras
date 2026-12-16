@@ -21,7 +21,7 @@ import { MODULE_ID } from "../lib/constants.mjs";
 import { inHand, optTable } from "../lib/tables.mjs";
 import { positiveFigure } from "../lib/util.mjs";
 import { storedWorldFigure } from "../lib/rules/world-figure.mjs";
-import { FORMATION_DOC_ID } from "../lib/travel-codecs.mjs";
+import { FORMATION_DOC_ID } from "../importer/formation-binding.mjs";
 import { EXPEDITION_TABLE, TRAVEL_DOC, expeditionFigures } from "../lib/movement-scales.mjs";
 
 /** The id of the figure that stores the formation figures. */
