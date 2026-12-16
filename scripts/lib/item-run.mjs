@@ -62,6 +62,7 @@ import { deleteRecords, inTurn } from "./record-delete.mjs";
 import { actorsHolding, flaggedEffects } from "./record-holders.mjs";
 import { statusEffectData } from "./held-condition.mjs";
 import { recordImmunity } from "./roll-mods.mjs";
+import { messageModeOr, seatMessageMode } from "./roll-audience.mjs";
 import { saveSpec, saveThrow } from "./saves.mjs";
 import { executeAsGM, judgeDeclares, registerHandler, relayToGM, requesterOf, senderOwns } from "./sockets.mjs";
 import { attackDie, ensureThrowTables, rollThrow } from "./throws.mjs";
@@ -293,10 +294,10 @@ async function runOnce({ item, run, token, judge }) {
  * the bearer's; with none named it is the token on this window's scene, then
  * the actor's one linked token on any scene (`chooseBearerToken`).
  *
- * @param {{itemUuid: string, tokenUuid?: string, requestUserId?: string|null}} p
+ * @param {{itemUuid: string, tokenUuid?: string, requestUserId?: string|null, mode?: string|null}} p `mode`: the asking seat's chat message mode
  * @returns {Promise<{ok: boolean, reason?: string}>}
  */
-export async function runUse({ itemUuid, tokenUuid = "", requestUserId = null }) {
+export async function runUse({ itemUuid, tokenUuid = "", requestUserId = null, mode = null }) {
   const item = fromUuidSync(itemUuid);
   const run = itemRunOf(item);
   const actor = item?.actor ?? null;
@@ -316,7 +317,7 @@ export async function runUse({ itemUuid, tokenUuid = "", requestUserId = null })
   });
   if (!chosen.ok) return refuse(chosen.reason);
   const token = chosen.token;
-  const result = await runner({ item, run, actor, token, judge: !requestUserId });
+  const result = await runner({ item, run, actor, token, judge: !requestUserId, mode });
   if (!result.ok) return refuse(result.reason ?? "refused");
   if (!result.presented) await presenter?.(result);
   return result;
@@ -332,7 +333,7 @@ export async function runUse({ itemUuid, tokenUuid = "", requestUserId = null })
 export async function useItem(item) {
   const tokenUuid = viewedTokenOf(item.actor)?.uuid ?? "";
   if (game.user.isGM) return runUse({ itemUuid: item.uuid, tokenUuid });
-  const result = (await executeAsGM(HANDLER.use, { itemUuid: item.uuid, tokenUuid })) ?? { ok: false, reason: "relay" };
+  const result = (await executeAsGM(HANDLER.use, { itemUuid: item.uuid, tokenUuid, mode: seatMessageMode() })) ?? { ok: false, reason: "relay" };
   // The GM's window that ran the use told its own seat; the Player's seat is told here.
   if (result.ok === false && REFUSALS.has(result.reason)) notifyGuidance("warn", loc(`itemRun.refused.${result.reason}`));
   return result;
@@ -1474,7 +1475,7 @@ function spotAt(token) {
  * - `fuse` is `{count, combat, dueAt?, spot}` for a lit fuse (`combat` true on the
  *   bearer's combat clock, else `dueAt` the world-clock moment it is due), else null.
  */
-async function runFuse({ item, run, actor, token, judge = false }) {
+async function runFuse({ item, run, actor, token, judge = false, mode = /** @type {string|null} */ (null) }) {
   const second = secondLight({ lit: litCountOf(actor?.effects, item.uuid), held: stackCountOf(item), judge });
   if (second === "refuse") return { ok: false, reason: "noSpare" };
   if (second === "warn") notifyGuidance("warn", loc("itemRun.warn.noSpare", { item: item.name }));
@@ -1487,7 +1488,7 @@ async function runFuse({ item, run, actor, token, judge = false }) {
   const word = resolveFigure(a.proficiency);
   const prof = await proficiencyReader(actor, word);
   const { roll: die, natural, total } = await rollThrow();
-  await die.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), flavor: item.name });
+  await die.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), flavor: item.name }, mode ? { messageMode: messageModeOr(mode) } : {});
   const effective = target === null ? null : target - (prof?.bonus ?? 0);
   result.light = fuseLight({ natural, total, target: effective, fumble, proficient: prof?.proficient === true });
   result.roll = { natural, total, formula: attackDie(), target: effective, base: target, modifiers: prof?.parts ?? [], proficient: prof?.proficient === true, proficiencyRead: prof != null && prof.read !== false, proficiency: word === null ? "" : String(word) };

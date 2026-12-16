@@ -32,6 +32,7 @@ const gameStub = {
   i18n: { format: (key) => key, localize: (key) => key },
   time: { worldTime: 0 }, scenes: [], combat: null,
   socket: { emit() {} },
+  settings: { get: () => "public" },
 };
 /** The world's Judges: `gm` is the active (primary) one, `gm2` a second GM seat. */
 const gm = { id: "gm", isGM: true, active: true, get isSelf() { return gameStub.user === gm; } };

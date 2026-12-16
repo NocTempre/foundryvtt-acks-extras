@@ -157,8 +157,11 @@ export async function failBandOf(uuid) {
   return row ? { naturalMax: row.naturalMax, label: found.label, cite: found.cite } : null;
 }
 
-/** The writers and the card, in the shape `projectOps`'s `deps.outcome` takes. */
-export function outcomeDeps() {
+/**
+ * The writers and the card, in the shape `projectOps`'s `deps.outcome` takes.
+ * @param {{chatMode?: string|null}} [o] `chatMode`: the chat message mode of the seat that asked, for a Finish relayed here
+ */
+export function outcomeDeps({ chatMode = null } = {}) {
   return {
     band: failBandOf,
     subject: async (project) => {
@@ -302,7 +305,8 @@ export function outcomeDeps() {
             ...outcome,
           };
       const content = renderRollCard({ title: loc("card.title", { name }), subtitle: loc(`kind.${project.kind}`), sections: [{ rows: [row] }], footnote: lines.join(" ") || undefined });
-      await postInChatMode({ content, rolls: rolled?.roll ? [rolled.roll] : [], speaker: actor ? ChatMessage.getSpeaker({ actor }) : undefined });
+      await postInChatMode({ content, rolls: rolled?.roll ? [rolled.roll] : [], speaker: actor ? ChatMessage.getSpeaker({ actor }) : undefined }, chatMode);
+
       return made;
     },
   };

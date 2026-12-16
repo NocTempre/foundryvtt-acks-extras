@@ -25,6 +25,7 @@ import { isLocation, rosterFor } from "../lib/place.mjs";
 import { sceneOfLocation } from "../location/scene-link.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+import { seatMessageMode } from "../lib/roll-audience.mjs";
 
 /** A string of the research lang group. */
 const RESEARCH_PREFIX = `${LANG_PREFIX}.research`;
@@ -94,7 +95,9 @@ export const liveDeps = () => ({
   // Whether Foundry lets this user write the location, never whether the user owns it: a GM writes every actor.
   canWrite: (location) => location?.canUserModify?.(game.user, "update") === true,
   // Undefined with no GM to ask, which `projectOps` reports as not written.
-  relay: async (request) => (await import("../lib/sockets.mjs")).askActiveGM(PROJECT_HANDLER, request, undefined),
+  // The request carries this seat's chat message mode, so a card the GM's client posts for it takes this seat's.
+  /** @param {object} request */
+  relay: async (request) => (await import("../lib/sockets.mjs")).askActiveGM(PROJECT_HANDLER, { ...request, mode: seatMessageMode() }, undefined),
   today: () => dayOfWorldTime(game.time.worldTime),
   isJudge: () => game.user.isGM === true,
   owns: (uuid) => game.user.isGM === true || resolve(uuid)?.isOwner === true,
@@ -128,8 +131,24 @@ export async function projectHandler(payload = {}) {
   const fromJudge = judgeDeclares(payload.requestUserId);
   const user = game.users.get(payload.requestUserId);
   const owns = (uuid) => fromJudge || resolve(uuid)?.testUserPermission?.(user, "OWNER") === true;
-  return ops().apply(location, payload.op, payload.args ?? {}, { judge: fromJudge, owns });
+  return opsAs(askedMode(payload)).apply(location, payload.op, payload.args ?? {}, { judge: fromJudge, owns });
 }
+
+/**
+ * The chat message mode a relayed request carries from the seat that asked, or null.
+ * @param {unknown} payload
+ * @returns {string|null}
+ */
+function askedMode(payload) {
+  const mode = /** @type {{mode?: unknown}} */ (payload).mode;
+  return typeof mode === "string" ? mode : null;
+}
+
+/**
+ * The operations for a relayed request, whose card is posted in the asking seat's mode.
+ * @param {string|null} mode
+ */
+const opsAs = (mode) => projectOps({ ...liveDeps(), outcome: outcomeDeps({ chatMode: mode }) });
 
 /**
  * Credit the posted days world time has passed on every location in the world, as this

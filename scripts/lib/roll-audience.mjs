@@ -1,5 +1,5 @@
 // @ts-check
-/* global game, ChatMessage, Hooks */
+/* global game, ChatMessage, Hooks, CONFIG */
 /**
  * Who sees which part of a roll this module posts: the card meant for the
  * Judges alone, the public line a secret throw leaves beside it, and the Dice
@@ -123,9 +123,29 @@ export async function postToJudges({ rolls = [], alsoTo = [], ...data } = {}) {
  * @returns {Promise<ChatMessage.Stored | undefined>}
  */
 export function postInChatMode(data, mode = null) {
+  return createMessage(data, { messageMode: messageModeOr(mode) });
+}
+
+/**
+ * This seat's `core.messageMode`, which a request relayed to another client
+ * carries so a card posted there for this seat takes its mode, not that client's.
+ * @returns {string}
+ */
+export function seatMessageMode() {
   const settings = /** @type {{get: (scope: string, key: string) => unknown}} */ (game.settings);
-  const chosen = mode !== null && mode !== "" ? mode : String(settings.get("core", "messageMode"));
-  return createMessage(data, { messageMode: chosen });
+  return String(settings.get("core", "messageMode"));
+}
+
+/**
+ * `mode` where it is a key of `CONFIG.ChatMessage.modes`, else this seat's own.
+ * @param {unknown} mode
+ * @returns {string}
+ */
+export function messageModeOr(mode) {
+  if (typeof mode !== "string" || mode === "") return seatMessageMode();
+  const config = /** @type {{modes?: object} | undefined} */ (/** @type {unknown} */ (CONFIG.ChatMessage));
+  const modes = config?.modes ?? {};
+  return Object.hasOwn(modes, mode) ? mode : seatMessageMode();
 }
 
 /**
