@@ -70,6 +70,27 @@ export const RARITIES = Object.freeze(["common", "uncommon", "rare", "veryRare"]
  */
 export { ENCOUNTER_TERRAINS, MONSTER_TABLE_KEYS, encounterTerrainFor };
 
+/** The registered table ids the chain reads, which `expectTables` declares at init. */
+export const ENCOUNTER_TABLE_IDS = Object.freeze([
+  "territory",
+  "rarity",
+  "civilized",
+  "distance",
+  "visibility",
+  "evasion",
+  "evasionModifiers",
+  "terrainEncounters",
+  "terrainSubTables",
+  "treasureByTerrain",
+  "ruinModifier",
+  "lesserTerrainShare",
+  "monsterStandIns",
+  "lairsPerHex",
+  "lairSubstitution",
+  "settledLairShare",
+  ...MONSTER_TABLE_KEYS.map((t) => `monsters.${t}`),
+]);
+
 /**
  * What a terrain result leads to, keyed by the result's name folded to its
  * letters: the sub-tables it rolls on, in order, and the terrain lookups it

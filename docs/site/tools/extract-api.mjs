@@ -10,7 +10,8 @@
  *   - a call (`resolveApi()`), which `ROOTS` maps to the object it returns.
  *
  * A key is followed through shorthand, `key: name`, a nested literal, a
- * `...spread` of a namespace import or a local object, a named import, a
+ * `...spread` of a namespace import or a local object (bare, or as the last
+ * argument of a two-argument wrapper that keeps its keys), a named import, a
  * re-export, and a local declaration at any depth of the file. An identifier
  * that reaches none of these is reported in `unresolved`, and the callers exit
  * non-zero on it: a reference that silently drops a key reads as a namespace
@@ -345,6 +346,9 @@ function readEntries(ctx, file, open, close, prefix, depth) {
     let m;
 
     if ((m = /^\.\.\.\s*([\w$]+)$/.exec(text))) {
+      spread(ctx, file, m[1], prefix, depth, note);
+    } else if ((m = /^\.\.\.\s*[\w$]+\(\s*[\w$.]+\s*,\s*([\w$]+)\s*\)$/.exec(text))) {
+      // A wrapper over a namespace (`...heldOnly(set, rules)`) keeps every key of its last argument.
       spread(ctx, file, m[1], prefix, depth, note);
     } else if ((m = /^(get|set)\s+([\w$]+)\s*\(/.exec(text))) {
       if (m[1] === "get") ctx.rows.push({ key: join(prefix, m[2]), kind: "getter", note, ...here });
