@@ -1,3 +1,4 @@
+// @ts-check
 /* global game, foundry, ui, fromUuid, CONST */
 /**
  * The `acks-extras.template` BUILDER sheet: one select per axis (defaulting to
@@ -13,12 +14,171 @@ import { axisIsBanded, axisOffersChoice, axisOffersRoll, pinOptionRows, removeAx
 import { registryBands, registryCarry } from "../template-bands.mjs";
 import { enrichFor } from "../secrets.mjs";
 import { notifyGuidance } from "../notify.mjs";
+import { getPath } from "../dotted-path.mjs";
+import { isRecord } from "../sheet-rows.mjs";
+
+/** @typedef {import("../template-logic.mjs").TemplateSystem} TemplateSystem */
+/** @typedef {import("../template-logic.mjs").TemplateAxis} TemplateAxis */
+/** @typedef {import("../template-logic.mjs").TemplateOption} TemplateOption */
+/** @typedef {import("../template-logic.mjs").BandOf} BandOf */
+/** @typedef {import("../template-logic.mjs").CarryOf} CarryOf */
+/** @typedef {foundry.applications.sheets.ActorSheetV2.RenderContext} RenderContext */
+/** @typedef {foundry.applications.sheets.ActorSheetV2.RenderOptions & {isFirstRender: boolean}} PrepareOptions */
+/** @typedef {string | string[]} Pin  the option key picked on an axis, the keys picked on a multi axis */
+/** @typedef {{src: string, none: boolean, alt: string, tip: string}} PictureView */
+/** @typedef {{key: string, label: string, unavailable: boolean, tip: string, selected: boolean, isDefault: boolean, empty: boolean}} OptionView */
+/** @typedef {{key: string, label: string, tip: string, multi: boolean, canDefault: boolean, rollLabel: string, derived: boolean, pinned: Pin, canRoll: boolean, rollPinLabel: string, rollPin: string, rollSelected: boolean, options: OptionView[]}} AxisView */
+/** @typedef {{sys: TemplateSystem, bandOf: BandOf | null, carryOf: CarryOf | null, cite: string, others: Record<string, string>}} AxisReads  what one axis's view reads beside it */
+/** @typedef {RenderContext & {editable: boolean, canGenerate: boolean, showControls: boolean, system: Actor.Implementation["system"], actor: Actor.Implementation, isStub: boolean, base: {uuid: string, name: string} | null, picture: PictureView, editing: boolean, axes: AxisView[], hasMenu: boolean, menuNote: string, biographyHTML: string}} TemplateContext */
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 
 export { TEMPLATE_TYPE };
 
+/**
+ * `text`, or `fallback` where `text` is missing or empty (`??` would keep the empty string).
+ * @param {string | null | undefined} text
+ * @param {string} fallback
+ * @returns {string}
+ */
+const textOr = (text, fallback) => (text == null || text === "" ? fallback : text);
+
+/**
+ * Whether an event target or queried node is an element that matches `selector`.
+ * @param {EventTarget | null | undefined} node
+ * @param {string} selector
+ * @returns {boolean}
+ */
+function elementMatches(node, selector) {
+  const element = /** @type {Element | null | undefined} */ (node);
+  return element?.nodeType === 1 && element.matches(selector);
+}
+
+/**
+ * @param {EventTarget | null | undefined} node
+ * @returns {node is HTMLElement}
+ */
+const isElement = (node) => elementMatches(node, "*");
+
+/**
+ * @param {EventTarget | null | undefined} node
+ * @returns {node is HTMLSelectElement}
+ */
+const isSelect = (node) => elementMatches(node, "select");
+
+/**
+ * @param {EventTarget | null | undefined} node
+ * @returns {node is HTMLInputElement}
+ */
+const isInput = (node) => elementMatches(node, "input");
+
+/**
+ * @param {EventTarget | null | undefined} node
+ * @returns {node is HTMLImageElement}
+ */
+const isImage = (node) => elementMatches(node, "img");
+
+/**
+ * A control the read-only seat's form leaves disabled.
+ * @param {EventTarget | null | undefined} node
+ * @returns {node is HTMLSelectElement | HTMLInputElement | HTMLButtonElement}
+ */
+const isControl = (node) => elementMatches(node, "select, input, button");
+
+/**
+ * The `data-<name>` of the nearest ancestor of `target` (itself included) that matches `selector`.
+ * @param {HTMLElement} target
+ * @param {string} selector
+ * @param {string} name  the dataset key
+ * @returns {string | undefined}
+ */
+function closestData(target, selector, name) {
+  const found = target.closest(selector);
+  return isElement(found) ? found.dataset[name] : undefined;
+}
+
+/**
+ * A template actor's system, as the engine reads it.
+ * @param {Actor.Implementation} actor
+ * @returns {TemplateSystem}
+ */
+function systemOf(actor) {
+  /** @type {unknown} */
+  const system = actor.system;
+  return isRecord(system) ? system : {};
+}
+
+/**
+ * Whether the template has no materialized option yet (its model's `isStub`).
+ * @param {Actor.Implementation} actor
+ * @returns {boolean}
+ */
+const isStubOf = (actor) => getPath(actor.system, "isStub") === true;
+
+/**
+ * @param {unknown} value
+ * @returns {value is {toObject: () => TemplateSystem}}
+ */
+const isDataModel = (value) => isRecord(value) && typeof value["toObject"] === "function";
+
+/**
+ * A plain copy of the template's axes, to change and write back whole.
+ * @param {Actor.Implementation} actor
+ * @returns {TemplateAxis[]}
+ */
+function storedAxes(actor) {
+  /** @type {unknown} */
+  const system = actor.system;
+  if (!isDataModel(system)) throw new TypeError(`${MODULE_ID} | a template actor's system is a data model`);
+  return system.toObject().axes ?? [];
+}
+
+/**
+ * The key a typed name makes: its words camel-cased.
+ * @param {string} label
+ * @returns {string}
+ */
+function camelKey(label) {
+  return label.replace(/[^A-Za-z0-9]+/gu, " ").trim().split(" ")
+    .map((w, i) => (i ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : w.toLowerCase()))
+    .join("");
+}
+
+/**
+ * The roll select's first line for an axis: its default, else its die, else "uniform".
+ * @param {TemplateAxis} axis
+ * @param {TemplateOption | null | undefined} fallback  the option the axis defaults to
+ * @returns {string}
+ */
+function rollLabelOf(axis, fallback) {
+  if (fallback) return game.i18n.format("ACKS-LIB.template.defaultTo", { option: textOr(fallback.label, fallback.key) });
+  if (axis.roll) return game.i18n.format("ACKS-LIB.template.rollDie", { die: axis.roll });
+  return game.i18n.localize("ACKS-LIB.template.rollUniform");
+}
+
+/**
+ * What a dropped actor is captured as: its whole sheet-facing state, as one option's patches.
+ * @param {Actor.Implementation} source
+ * @returns {Pick<TemplateOption, "merge" | "items" | "flags" | "token" | "art">}
+ */
+function capturedPatches(source) {
+  const flags = foundry.utils.deepClone(source.flags);
+  delete flags.core;
+  delete flags[MODULE_ID]?.["generated"]; // a captured generation must not chain provenance
+  const token = { width: source.prototypeToken.width, height: source.prototypeToken.height };
+  /** @type {unknown} */
+  const system = source.toObject().system;
+  return {
+    merge: isRecord(system) ? system : {},
+    items: source.items.map((i) => i.toObject()),
+    flags,
+    token,
+    art: source.img ?? "",
+  };
+}
+
 /** The sheet for a template actor: builds one concrete actor on demand rather than materializing the cross product. */
+// @ts-expect-error TS2321: fvtt-types overflows comparing a mixed document sheet to its base
 export class TemplateSheet extends HandlebarsApplicationMixin(foundry.applications.sheets.ActorSheetV2) {
   static DEFAULT_OPTIONS = {
     classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-lib-template-sheet"],
@@ -40,8 +200,12 @@ export class TemplateSheet extends HandlebarsApplicationMixin(foundry.applicatio
     body: { template: `modules/${MODULE_ID}/templates/lib/template-sheet.hbs`, scrollable: [""] },
   };
 
-  /** Per-window build state (never persisted): axis pins + the dropped base. */
-  #pins = {};
+  /**
+   * Per-window build state (never persisted): axis pins + the dropped base.
+   * @type {Map<string, Pin>}
+   */
+  #pins = new Map();
+  /** @type {string | null} */
   #baseUuid = null;
   #baseName = "";
   /** Edit mode: structure editing + capture-from-actor (GM extensibility). */
@@ -51,95 +215,163 @@ export class TemplateSheet extends HandlebarsApplicationMixin(foundry.applicatio
    * Generate and the base drop write no field of the template; they make an
    * actor, so they follow Foundry's own permission to create one. Editing
    * structure stays `isEditable`.
+   * @returns {boolean}
    */
   get #canCreate() {
-    return !!game.user.can("ACTOR_CREATE");
+    return game.user.can("ACTOR_CREATE");
   }
 
-  /** @override */
+  /**
+   * @override
+   * @param {PrepareOptions} options
+   * @returns {Promise<TemplateContext>}
+   */
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
-    const sys = this.actor.system;
-    context.editable = this.isEditable;
-    context.canGenerate = this.#canCreate;
-    context.showControls = this.#canCreate || this.isEditable;
-    context.system = sys;
-    context.actor = this.actor;
-    context.isStub = sys.isStub;
-    context.base = this.#baseUuid ? { uuid: this.#baseUuid, name: this.#baseName } : null;
-    context.picture = this.#picture();
+    const sys = systemOf(this.actor);
+    const editing = this.#editing && this.isEditable;
+    const rows = sys.menu?.rows ?? [];
+    const hasMenu = rows.length > 0;
+    const budgetAxis = getPath(sys, "menu.budgetAxis");
+    return {
+      ...context,
+      editable: this.isEditable,
+      canGenerate: this.#canCreate,
+      showControls: this.#canCreate || this.isEditable,
+      system: this.actor.system,
+      actor: this.actor,
+      isStub: isStubOf(this.actor),
+      base: this.#baseUuid ? { uuid: this.#baseUuid, name: this.#baseName } : null,
+      picture: this.#picture(),
+      editing,
+      axes: this.#axesView(sys, editing),
+      hasMenu,
+      menuNote: hasMenu
+        ? game.i18n.format("ACKS-LIB.template.menuNote", { n: String(rows.length), axis: textOr(typeof budgetAxis === "string" ? budgetAxis : "", "?") })
+        : "",
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- the sheet's own actor; the rule reads the polymorphic actor type as one no constructor made
+      biographyHTML: await enrichFor(this.actor, this.#biography()),
+    };
+  }
 
-    context.editing = this.#editing && this.isEditable;
+  /**
+   * The template's own description, as its model stores it.
+   * @returns {string}
+   */
+  #biography() {
+    const text = getPath(this.actor.system, "details.biography");
+    return typeof text === "string" ? text : "";
+  }
+
+  /**
+   * The page the import recorded for this template; it tips every axis label and each unavailable option.
+   * @returns {string}
+   */
+  #cite() {
+    return templateCite(this.actor.getFlag(MODULE_ID, "cookbook"));
+  }
+
+  /**
+   * The picks that are a single option: a roll pin chooses nothing yet, so it is
+   * no choice another axis's options are judged beside.
+   * @param {string} [except]  an axis key left out
+   * @returns {Record<string, string>}
+   */
+  #stringPins(except = "") {
+    /** @type {Record<string, string>} */
+    const picks = {};
+    for (const [key, pin] of this.#pins) {
+      if (typeof pin === "string" && pin !== ROLL_PIN && key !== except) picks[key] = pin;
+    }
+    return picks;
+  }
+
+  /**
+   * The axes the sheet draws. Edit mode lists every axis, since it edits
+   * structure, not a generation.
+   * @param {TemplateSystem} sys
+   * @param {boolean} editing
+   * @returns {AxisView[]}
+   */
+  #axesView(sys, editing) {
     // An option the tables give nothing for beside the other pins is listed
     // with its marking words and may still be picked; Generate never rolls onto it.
     const bandOf = registryBands();
     const carryOf = registryCarry();
-    // A roll pin chooses nothing yet, so it is no choice another axis's options are judged beside.
-    const stringPins = () => Object.fromEntries(Object.entries(this.#pins).filter(([, v]) => typeof v === "string" && v !== ROLL_PIN));
-    // Edit mode lists every axis, since it edits structure, not a generation.
-    const shown = (sys.axes ?? []).filter((axis) => {
-      if (context.editing) return true;
-      const others = stringPins();
-      delete others[axis.key];
-      if (axisOffersChoice(sys, axis, others, bandOf)) return true;
-      // An axis with nothing to choose beside these pins takes its default,
-      // but one holding a pick stays listed so the pick is seen and can be undone.
-      const held = this.#pins[axis.key];
-      return Array.isArray(held) ? held.length > 0 : held != null && held !== "";
-    });
-    const pinsOnly = stringPins();
-    // The page the import recorded for this template; it tips every axis label and each unavailable option.
-    const cite = templateCite(this.actor.getFlag(MODULE_ID, "cookbook"));
-    context.axes = shown.map((axis) => {
-      const fallback = axis.default ? (axis.options ?? []).find((o) => o.key === axis.default) : null;
-      const others = { ...pinsOnly };
-      delete others[axis.key];
-      return {
-        key: axis.key,
-        label: axis.label || axis.key,
-        tip: cite,
-        multi: !!axis.multi,
-        // A multi axis never reads a default, so edit mode draws no Default select for it.
-        canDefault: !axis.multi,
-        rollLabel: fallback
-          ? game.i18n.format("ACKS-LIB.template.defaultTo", { option: fallback.label || fallback.key })
-          : axis.roll
-            ? game.i18n.format("ACKS-LIB.template.rollDie", { die: axis.roll })
-            : game.i18n.localize("ACKS-LIB.template.rollUniform"),
-        derived: !!axis.derive?.from && !!this.#baseUuid,
-        pinned: this.#pins[axis.key] ?? "",
-        // An axis that names a default rolls only on request: the select offers the roll beside the default.
-        canRoll: axisOffersRoll(axis),
-        rollPinLabel: game.i18n.localize(axisIsBanded(axis) ? "ACKS-LIB.template.rollOnTable" : "ACKS-LIB.template.rollAny"),
-        rollPin: ROLL_PIN,
-        rollSelected: this.#pins[axis.key] === ROLL_PIN,
-        options: pinOptionRows(sys, axis, others, {
-          bandOf,
-          carryOf,
-          cite,
-          mark: (label) => game.i18n.format("ACKS-LIB.template.unavailable", { option: label }),
-        }).map((row, i) => {
-          const o = axis.options[i];
-          return {
-            ...row,
-            selected: axis.multi
-              ? (this.#pins[axis.key] ?? []).includes?.(o.key)
-              : (this.#pins[axis.key] ?? "") === o.key,
-            isDefault: !axis.multi && !!axis.default && axis.default === o.key,
-            empty: !Object.keys(o.merge ?? {}).length && !(o.items ?? []).length,
-          };
-        }),
-      };
-    });
+    const cite = this.#cite();
+    const shown = (sys.axes ?? []).filter((axis) => editing || this.#axisListed(sys, axis, bandOf));
+    return shown.map((axis) => this.#axisView(axis, { sys, bandOf, carryOf, cite, others: this.#stringPins(axis.key) }));
+  }
 
-    const budgetAxis = sys.menu?.budgetAxis;
-    context.hasMenu = !!(sys.menu?.rows ?? []).length;
-    context.menuNote = context.hasMenu
-      ? game.i18n.format("ACKS-LIB.template.menuNote", { n: sys.menu.rows.length, axis: budgetAxis || "?" })
-      : "";
+  /**
+   * Whether a generation draws an axis: one with something to choose beside the other pins,
+   * or one holding a pick, so the pick is seen and can be undone (an axis with nothing
+   * to choose takes its default).
+   * @param {TemplateSystem} sys
+   * @param {TemplateAxis} axis
+   * @param {BandOf | null} bandOf
+   * @returns {boolean}
+   */
+  #axisListed(sys, axis, bandOf) {
+    if (axisOffersChoice(sys, axis, this.#stringPins(axis.key), bandOf)) return true;
+    const held = this.#pins.get(axis.key);
+    return Array.isArray(held) ? held.length > 0 : held != null && held !== "";
+  }
 
-    context.biographyHTML = await enrichFor(this.actor, sys.details?.biography);
-    return context;
+  /**
+   * One axis as the template draws it.
+   * @param {TemplateAxis} axis
+   * @param {AxisReads} reads
+   * @returns {AxisView}
+   */
+  #axisView(axis, reads) {
+    const options = axis.options ?? [];
+    const fallback = axis.default ? options.find((o) => o.key === axis.default) : null;
+    const held = this.#pins.get(axis.key);
+    return {
+      key: axis.key,
+      label: textOr(axis.label, axis.key),
+      tip: reads.cite,
+      multi: Boolean(axis.multi),
+      // A multi axis never reads a default, so edit mode draws no Default select for it.
+      canDefault: !axis.multi,
+      rollLabel: rollLabelOf(axis, fallback),
+      derived: Boolean(axis.derive?.from) && Boolean(this.#baseUuid),
+      pinned: held ?? "",
+      // An axis that names a default rolls only on request: the select offers the roll beside the default.
+      canRoll: axisOffersRoll(axis),
+      rollPinLabel: game.i18n.localize(axisIsBanded(axis) ? "ACKS-LIB.template.rollOnTable" : "ACKS-LIB.template.rollAny"),
+      rollPin: ROLL_PIN,
+      rollSelected: held === ROLL_PIN,
+      options: this.#optionViews(axis, reads),
+    };
+  }
+
+  /**
+   * One axis's option rows, each with whether it is picked, the axis's default and bare.
+   * @param {TemplateAxis} axis
+   * @param {AxisReads} reads
+   * @returns {OptionView[]}
+   */
+  #optionViews(axis, reads) {
+    const options = axis.options ?? [];
+    const held = this.#pins.get(axis.key);
+    const rows = pinOptionRows(reads.sys, axis, reads.others, {
+      bandOf: reads.bandOf,
+      carryOf: reads.carryOf,
+      cite: reads.cite,
+      mark: (label) => game.i18n.format("ACKS-LIB.template.unavailable", { option: label }),
+    });
+    return rows.flatMap((row, i) => {
+      const o = options[i];
+      if (!o) return [];
+      return [{
+        ...row,
+        selected: axis.multi ? Array.isArray(held) && held.includes(o.key) : (held ?? "") === o.key,
+        isDefault: !axis.multi && Boolean(axis.default) && axis.default === o.key,
+        empty: !Object.keys(o.merge ?? {}).length && !(o.items ?? []).length,
+      }];
+    });
   }
 
   /**
@@ -147,210 +379,342 @@ export class TemplateSheet extends HandlebarsApplicationMixin(foundry.applicatio
    * as none: the sheet then draws an empty box that is the same image control,
    * tipped with the page the import recorded when there is one. Choosing a
    * variant never reaches it.
+   * @returns {PictureView}
    */
   #picture() {
     const img = this.actor.img;
-    const none = !img || img === this.actor.constructor.getDefaultArtwork?.(this.actor._source)?.img;
+    const artwork = /** @type {Actor.ImplementationClass} */ (this.actor.constructor).getDefaultArtwork(this.actor._source);
+    const none = !img || img === artwork.img;
     const change = game.i18n.localize("ACKS-LIB.template.pictureChange");
-    const cite = templateCite(this.actor.getFlag(MODULE_ID, "cookbook"));
     return {
-      src: img || CONST.DEFAULT_TOKEN,
+      src: textOr(img, CONST.DEFAULT_TOKEN),
       none,
       alt: game.i18n.localize(none ? "ACKS-LIB.template.pictureNone" : "ACKS-LIB.template.picture"),
-      tip: [this.isEditable ? change : "", none ? cite : ""].filter(Boolean).join(" · "),
+      tip: [this.isEditable ? change : "", none ? this.#cite() : ""].filter(Boolean).join(" · "),
     };
   }
 
-  /** @override — record pin changes; they are UI state, not document fields. */
+  /**
+   * Record pin changes; they are UI state, not document fields.
+   * @override
+   * @param {RenderContext} context
+   * @param {foundry.applications.api.ApplicationV2.RenderOptions} options
+   * @returns {Promise<void>}
+   */
   async _onRender(context, options) {
     await super._onRender(context, options);
     // Core disables a read-only document's form controls. Picking, the base and Generate write nothing to the template, so a seat that may create an actor keeps them live.
-    if (this.#canCreate && !this.isEditable) {
-      for (const el of this.element.querySelectorAll("select.acks-lib-template-pin, input.acks-lib-template-multi, [data-action='clearBase']")) el.disabled = false;
-      const generate = this.element.querySelector("[data-action='generate']");
-      if (generate && !this.actor.system.isStub) generate.disabled = false;
+    if (this.#canCreate && !this.isEditable) this.#enableCreateControls();
+    this.#bindPicture();
+    this.#bindPins();
+    this.#bindDefaults();
+    this.#bindMulti();
+  }
+
+  /** Re-enable the controls a read-only seat may still use: the picks, clearing the base and Generate. */
+  #enableCreateControls() {
+    for (const el of this.element.querySelectorAll("select.acks-lib-template-pin, input.acks-lib-template-multi, [data-action='clearBase']")) {
+      if (isControl(el)) el.disabled = false;
     }
-    // The picture is an img, which has no key activation of its own.
-    this.element.querySelector("img.picture-img")?.addEventListener("keydown", (ev) => {
+    const generate = this.element.querySelector("[data-action='generate']");
+    if (isControl(generate) && !isStubOf(this.actor)) generate.disabled = false;
+  }
+
+  /** The picture is an img, which has no key activation of its own. */
+  #bindPicture() {
+    const img = this.element.querySelector("img.picture-img");
+    if (!isImage(img)) return;
+    img.addEventListener("keydown", (ev) => {
       if (!this.isEditable || (ev.key !== "Enter" && ev.key !== " ")) return;
       ev.preventDefault();
-      ev.currentTarget.click();
+      img.click();
     });
+  }
+
+  /** A single axis's select records its pick. */
+  #bindPins() {
     for (const sel of this.element.querySelectorAll("select.acks-lib-template-pin")) {
-      sel.addEventListener("change", (ev) => {
-        const key = ev.currentTarget.dataset.axis;
-        const value = ev.currentTarget.value;
-        if (value) this.#pins[key] = value;
-        else delete this.#pins[key];
-        // Another axis's options may stand or fall with this pin, and a tick's
-        // marking can follow any axis (the table says who carries a piece).
-        const sys = this.actor.system;
-        if ((sys.cells ?? []).some((c) => (c.by ?? []).includes(key)) || (sys.axes ?? []).some((a) => a.multi || a.bandsFrom?.by === key)) this.render();
-      });
-    }
-    // Edit mode: an axis's Default select writes `system.axes[i].default`; empty clears it.
-    for (const sel of this.element.querySelectorAll("select.acks-lib-template-default")) {
-      sel.addEventListener("change", (ev) => this.#setDefault(ev.currentTarget.dataset.axis, ev.currentTarget.value));
-    }
-    // Multi-select axes pin an ARRAY of checked options (stacked add-ons).
-    for (const box of this.element.querySelectorAll("input.acks-lib-template-multi")) {
-      box.addEventListener("change", (ev) => {
-        const key = ev.currentTarget.dataset.axis;
-        const picked = [...this.element.querySelectorAll(`input.acks-lib-template-multi[data-axis="${key}"]:checked`)]
-          .map((b) => b.value);
-        if (picked.length) this.#pins[key] = picked;
-        else delete this.#pins[key];
+      if (!isSelect(sel)) continue;
+      sel.addEventListener("change", () => {
+        this.#onPin(sel.dataset["axis"], sel.value);
       });
     }
   }
 
-  /** @override — a seat that may create an actor drops a base on it, though it cannot edit the template. */
+  /**
+   * Record one axis's pick, empty clearing it.
+   * @param {string | undefined} key
+   * @param {string} value
+   */
+  #onPin(key, value) {
+    if (!key) return;
+    if (value) this.#pins.set(key, value);
+    else this.#pins.delete(key);
+    // Another axis's options may stand or fall with this pin, and a tick's
+    // marking can follow any axis (the table says who carries a piece).
+    const sys = systemOf(this.actor);
+    if ((sys.cells ?? []).some((c) => (c.by ?? []).includes(key)) || (sys.axes ?? []).some((a) => a.multi === true || a.bandsFrom?.by === key)) void this.render();
+  }
+
+  /** Edit mode: an axis's Default select writes `system.axes[i].default`; empty clears it. */
+  #bindDefaults() {
+    for (const sel of this.element.querySelectorAll("select.acks-lib-template-default")) {
+      if (!isSelect(sel)) continue;
+      sel.addEventListener("change", () => {
+        void this.#setDefault(sel.dataset["axis"], sel.value);
+      });
+    }
+  }
+
+  /** Multi-select axes pin an ARRAY of checked options (stacked add-ons). */
+  #bindMulti() {
+    for (const box of this.element.querySelectorAll("input.acks-lib-template-multi")) {
+      if (!isInput(box)) continue;
+      box.addEventListener("change", () => {
+        const key = box.dataset["axis"];
+        if (!key) return;
+        const picked = [...this.element.querySelectorAll(`input.acks-lib-template-multi[data-axis="${key}"]:checked`)]
+          .filter(isInput)
+          .map((b) => b.value);
+        if (picked.length) this.#pins.set(key, picked);
+        else this.#pins.delete(key);
+      });
+    }
+  }
+
+  /**
+   * A seat that may create an actor drops a base on it, though it cannot edit the template.
+   * @override
+   * @param {string} _selector
+   * @returns {boolean}
+   */
   _canDragDrop(_selector) {
     return this.#canCreate || this.isEditable;
   }
 
-  /** @override — the template takes an actor and nothing else: no item or effect is embedded in a generator. */
-  async _onDropItem(_event, _item) {
-    return null;
+  /**
+   * The template takes an actor and nothing else: no item or effect is embedded in a generator.
+   * @override
+   * @param {DragEvent} _event
+   * @param {Item.Implementation} _item
+   * @returns {Promise<null>}
+   */
+  _onDropItem(_event, _item) {
+    return Promise.resolve(null);
   }
 
-  /** @override */
-  async _onDropActiveEffect(_event, _effect) {
-    return null;
+  /**
+   * @override
+   * @param {DragEvent} _event
+   * @param {ActiveEffect.Implementation} _effect
+   * @returns {Promise<null>}
+   */
+  _onDropActiveEffect(_event, _effect) {
+    return Promise.resolve(null);
   }
 
-  /** Write one axis's default option (empty clears it) as a whole-array update, since a partial write would replace the array. */
+  /**
+   * Write the template's changes, dotted paths as Foundry takes them.
+   * @param {Record<string, unknown>} changes
+   * @returns {Promise<unknown>}
+   */
+  #write(changes) {
+    return this.actor.update(changes);
+  }
+
+  /**
+   * Write one axis's default option (empty clears it) as a whole-array update, since a partial write would replace the array.
+   * @param {string | undefined} axisKey
+   * @param {string} optionKey
+   * @returns {Promise<void>}
+   */
   async #setDefault(axisKey, optionKey) {
-    const axes = setAxisDefault(this.actor.system.toObject().axes, axisKey, optionKey);
-    await this.actor.update({ "system.axes": axes });
-    this.render();
+    const axes = setAxisDefault(storedAxes(this.actor), axisKey ?? "", optionKey);
+    await this.#write({ "system.axes": axes });
+    void this.render();
   }
 
-  /** @override — an actor dropped sets the base; in edit mode, onto an option row, it is captured into that option. */
+  /**
+   * An actor dropped sets the base; in edit mode, onto an option row, it is captured into that option.
+   * @override
+   * @param {DragEvent} event
+   * @param {Actor.Implementation | null | undefined} source
+   * @returns {Promise<Actor.Implementation | null>}
+   */
   async _onDropActor(event, source) {
     if (!source || source.uuid === this.actor.uuid) return null;
     // In edit mode, dropping onto an OPTION row CAPTURES that actor as the
     // option's preset — the extensibility gesture: build/adjust an exemplar
     // actor however you like, then snapshot it as a variant.
-    const optionRow = this.#editing && this.isEditable ? event.target?.closest?.("[data-axis-key][data-option-key]") : null;
-    if (optionRow) {
-      await this.#captureOption(optionRow.dataset.axisKey, optionRow.dataset.optionKey, source);
+    const optionRow = this.#editing && this.isEditable && isElement(event.target) ? event.target.closest("[data-axis-key][data-option-key]") : null;
+    if (isElement(optionRow)) {
+      await this.#captureOption(optionRow.dataset["axisKey"] ?? "", optionRow.dataset["optionKey"] ?? "", source);
       return source;
     }
     this.#baseUuid = source.uuid;
     this.#baseName = source.name;
     ui.notifications.info(game.i18n.format("ACKS-LIB.template.baseSet", { name: source.name }));
-    this.render();
+    void this.render();
     return source;
   }
 
-  /** Snapshot an actor's whole sheet-facing state into one option's patches. */
+  /**
+   * Snapshot an actor's whole sheet-facing state into one option's patches.
+   * @param {string} axisKey
+   * @param {string} optionKey
+   * @param {Actor.Implementation} source
+   * @returns {Promise<void>}
+   */
   async #captureOption(axisKey, optionKey, source) {
-    const axes = this.actor.system.toObject().axes;
+    const axes = storedAxes(this.actor);
     const option = axes.find((a) => a.key === axisKey)?.options?.find((o) => o.key === optionKey);
     if (!option) return;
-    const flags = foundry.utils.deepClone(source.flags ?? {});
-    delete flags.core;
-    delete flags[MODULE_ID]?.generated; // a captured generation must not chain provenance
-    const token = source.prototypeToken
-      ? { width: source.prototypeToken.width, height: source.prototypeToken.height }
-      : {};
-    Object.assign(option, {
-      merge: source.system.toObject(),
-      items: source.items.map((i) => i.toObject()),
-      flags,
-      token,
-      art: source.img ?? "",
-    });
+    Object.assign(option, capturedPatches(source));
     // First capture into an otherwise-empty template adopts the source's type.
-    const hasOther = axes.some((a) =>
-      a.options.some((o) => o !== option && (Object.keys(o.merge ?? {}).length || (o.items ?? []).length))
-    );
+    const hasOther = axes.some((a) => (a.options ?? []).some((o) => o !== option && (Object.keys(o.merge ?? {}).length || (o.items ?? []).length)));
+    /** @type {Record<string, unknown>} */
     const update = { "system.axes": axes };
     if (!hasOther) update["system.output.actorType"] = source.type;
-    await this.actor.update(update);
-    ui.notifications.info(game.i18n.format("ACKS-LIB.template.info.captured", { name: source.name, option: option.label || optionKey }));
-    this.render();
+    await this.#write(update);
+    ui.notifications.info(game.i18n.format("ACKS-LIB.template.info.captured", { name: source.name, option: textOr(option.label, optionKey) }));
+    void this.render();
   }
 
-  static async #onClearBase() {
+  /**
+   * @this {TemplateSheet}
+   * @returns {Promise<void>}
+   */
+  static #onClearBase() {
     this.#baseUuid = null;
     this.#baseName = "";
-    this.render();
+    void this.render();
+    return Promise.resolve();
   }
 
   /* --- structure editing (GM extensibility: new families without import) --- */
 
+  /** @this {TemplateSheet} */
   static #onEditToggle() {
     this.#editing = !this.#editing;
-    this.render();
+    void this.render();
   }
 
-  /** One-line text prompt via DialogV2; null on cancel. */
-  static async #prompt(title, label, initial = "") {
+  /**
+   * One-line text prompt via DialogV2; null on cancel.
+   * @param {string} title
+   * @param {string} label
+   * @param {string} [initial]
+   * @returns {Promise<string | null>}
+   */
+  static #prompt(title, label, initial = "") {
     return askOne({ title, label, value: initial, trim: true });
   }
 
+  /**
+   * @this {TemplateSheet}
+   * @returns {Promise<void>}
+   */
   static async #onAddAxis() {
     const label = await TemplateSheet.#prompt(
       game.i18n.localize("ACKS-LIB.template.addAxis"),
-      game.i18n.localize("ACKS-LIB.template.axisName")
+      game.i18n.localize("ACKS-LIB.template.axisName"),
     );
     if (!label) return;
-    const key = label.replace(/[^A-Za-z0-9]+/g, " ").trim().split(" ")
-      .map((w, i) => (i ? w[0].toUpperCase() + w.slice(1).toLowerCase() : w.toLowerCase())).join("");
-    const axes = this.actor.system.toObject().axes;
-    if (axes.some((a) => a.key === key)) return notifyGuidance("warn", game.i18n.localize("ACKS-LIB.template.warn.dupKey"));
+    const key = camelKey(label);
+    const axes = storedAxes(this.actor);
+    if (axes.some((a) => a.key === key)) {
+      notifyGuidance("warn", game.i18n.localize("ACKS-LIB.template.warn.dupKey"));
+      return;
+    }
     axes.push({ key, label, roll: "", derive: { from: "", max: null }, options: [] });
-    await this.actor.update({ "system.axes": axes });
-    this.render();
+    await this.#write({ "system.axes": axes });
+    void this.render();
   }
 
-  static async #onDeleteAxis(event, target) {
-    const key = target.closest("[data-axis-key]")?.dataset.axisKey;
-    const axes = this.actor.system.toObject().axes.filter((a) => a.key !== key);
-    await this.actor.update({ "system.axes": axes });
-    this.render();
+  /**
+   * @this {TemplateSheet}
+   * @param {PointerEvent} _event
+   * @param {HTMLElement} target
+   * @returns {Promise<void>}
+   */
+  static async #onDeleteAxis(_event, target) {
+    const key = closestData(target, "[data-axis-key]", "axisKey");
+    const axes = storedAxes(this.actor).filter((a) => a.key !== key);
+    await this.#write({ "system.axes": axes });
+    void this.render();
   }
 
-  static async #onAddOption(event, target) {
-    const axisKey = target.closest("[data-axis-key]")?.dataset.axisKey;
+  /**
+   * @this {TemplateSheet}
+   * @param {PointerEvent} _event
+   * @param {HTMLElement} target
+   * @returns {Promise<void>}
+   */
+  static async #onAddOption(_event, target) {
+    const axisKey = closestData(target, "[data-axis-key]", "axisKey");
     const label = await TemplateSheet.#prompt(
       game.i18n.localize("ACKS-LIB.template.addOption"),
-      game.i18n.localize("ACKS-LIB.template.optionName")
+      game.i18n.localize("ACKS-LIB.template.optionName"),
     );
     if (!label) return;
-    const key = label.replace(/[^A-Za-z0-9]+/g, " ").trim().split(" ")
-      .map((w, i) => (i ? w[0].toUpperCase() + w.slice(1).toLowerCase() : w.toLowerCase())).join("");
-    const axes = this.actor.system.toObject().axes;
+    const key = camelKey(label);
+    const axes = storedAxes(this.actor);
     const axis = axes.find((a) => a.key === axisKey);
     if (!axis) return;
-    if (axis.options.some((o) => o.key === key)) return notifyGuidance("warn", game.i18n.localize("ACKS-LIB.template.warn.dupKey"));
-    axis.options.push({
-      key, label, nameLabel: null, rollMin: null, rollMax: null, menuBudget: null,
-      art: "", merge: {}, items: [], html: "", flags: {}, token: {},
+    const options = axis.options ?? [];
+    if (options.some((o) => o.key === key)) {
+      notifyGuidance("warn", game.i18n.localize("ACKS-LIB.template.warn.dupKey"));
+      return;
+    }
+    options.push({
+      key,
+      label,
+      nameLabel: null,
+      rollMin: null,
+      rollMax: null,
+      menuBudget: null,
+      art: "",
+      merge: {},
+      items: [],
+      html: "",
+      flags: {},
+      token: {},
     });
-    await this.actor.update({ "system.axes": axes });
-    this.render();
+    axis.options = options;
+    await this.#write({ "system.axes": axes });
+    void this.render();
   }
 
-  static async #onDeleteOption(event, target) {
+  /**
+   * @this {TemplateSheet}
+   * @param {PointerEvent} _event
+   * @param {HTMLElement} target
+   * @returns {Promise<void>}
+   */
+  static async #onDeleteOption(_event, target) {
     const row = target.closest("[data-axis-key][data-option-key]");
-    if (!row) return;
-    const axes = removeAxisOption(this.actor.system.toObject().axes, row.dataset.axisKey, row.dataset.optionKey);
-    await this.actor.update({ "system.axes": axes });
-    this.render();
+    if (!isElement(row)) return;
+    const axes = removeAxisOption(storedAxes(this.actor), row.dataset["axisKey"] ?? "", row.dataset["optionKey"] ?? "");
+    await this.#write({ "system.axes": axes });
+    void this.render();
   }
 
-  /** Make the one creature the picks name; every axis, tick and the base actor ride the same call. */
+  /**
+   * Make the one creature the picks name; every axis, tick and the base actor ride the same call.
+   * @this {TemplateSheet}
+   * @returns {Promise<void>}
+   */
   static async #onGenerate() {
-    if (this.actor.system.isStub || !this.#canCreate) return;
-    const base = this.#baseUuid ? await fromUuid(this.#baseUuid) : null;
-    const created = await generateFromTemplate(this.actor, { pins: this.#pins, base });
+    if (isStubOf(this.actor) || !this.#canCreate) return;
+    const found = this.#baseUuid ? await fromUuid(this.#baseUuid) : null;
+    const base = found instanceof foundry.documents.Actor ? /** @type {Actor.Stored} */ (found) : null;
+    const created = await generateFromTemplate(/** @type {Actor.Stored} */ (this.actor), { pins: Object.fromEntries(this.#pins), base });
     if (!created) {
-      return notifyGuidance("warn", game.i18n.localize("ACKS-LIB.template.warn.rejected"));
+      notifyGuidance("warn", game.i18n.localize("ACKS-LIB.template.warn.rejected"));
+      return;
     }
     ui.notifications.info(game.i18n.format("ACKS-LIB.template.info.generated", { name: created.name }));
-    created.sheet?.render(true);
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- the created sheet may be an ApplicationV1 or V2 window, and `render(true)` is the call both take
+    void created.sheet?.render(true);
   }
 }
