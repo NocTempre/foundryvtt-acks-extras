@@ -32,8 +32,9 @@ Four agents (`.claude/agents/`) carry the model/effort routing —
 chores).
 
 - Typo, doc line, pointer fix → do it inline; no plan, no subagent.
-- Lookup or inventory ("where is X", "list all Y") → `scout`; never spend a
-  frontier model on grep.
+- Lookup or inventory across many files or repos ("list all Y", "every caller
+  of X") → `scout`. A lookup a few searches settle is done in place: a
+  subagent re-reads what it needs, and its report is read again.
 - Docs-tree chores (gallery rows, changelog drafts, index fixes) →
   `doc-scribe`.
 - Mechanical multi-file change → `scout` enumerates, `implementer` applies;
@@ -77,7 +78,7 @@ How much one agent and one session carry:
   found in source is the exception: the work that finds it fixes it
   (`.claude/rules/ip-doctrine.md`).
 - **Every agent and session starts on a model chosen for its work.** The
-  owner: "always select agent model intentionally". Picking one of the five agents
+  owner: "always select agent model intentionally". Picking one of the four agents
   by the work is that choice: it is started with no model override, and work
   that needs a stronger model than `implementer`'s is design, and goes to
   `architect`. A start no definition covers names its model: a session
@@ -177,11 +178,9 @@ their commands. Never `gh run watch` (it hangs); never retag a published
 release (the release is the day's next version).
 
 **A release ships the JUDGE TOOLS for what it adds, unless the user says
-otherwise.** A schema a Judge cannot populate and an importer that never writes
-it is a surface nobody can reach: extras 4.16.0 shipped class `paths` with no
-importer emitting one and a sheet that listed options without being able to add
-one, so every imported class showed "No paths" and the feature existed only for
-the API. Shipping the dependency half first is right (TOOLCHAIN §10e) and is not
+otherwise.** A schema no importer writes and no sheet lets a Judge fill is a
+surface nobody can reach: every imported document shows it empty, and the
+feature exists only for the API. Shipping the dependency half first is right (TOOLCHAIN §10e) and is not
 the same as shipping half a feature. **Shoot a screenshot from something a USER
 can produce, never from an API-built fixture** — a fixture proves the code
 renders and hides exactly this.

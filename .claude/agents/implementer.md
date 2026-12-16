@@ -38,7 +38,8 @@ The caller gives you the change and its acceptance criteria; you make it land.
   (`node tools/test-<name>.mjs`), in the foreground, and never the full gate:
   `npm run validate` and `npm test` are the land's, and a hook refuses a
   hand-run one.
-- **Report in under 40 lines:** the files you changed and which hunks are
-  yours in a shared file, what your scratch check showed, what you could not
-  verify offline (live-testing is the caller's gate, not yours), and any
-  question the owner must answer.
+- **Report for a caller who reads it between other work:** the files you
+  changed and which hunks are yours in a shared file, what your scratch check
+  showed, what you could not verify offline (live-testing is the caller's
+  gate, not yours), and any question the owner must answer. Leave out how
+  you got there.

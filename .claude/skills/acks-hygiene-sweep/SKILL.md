@@ -27,9 +27,9 @@ is `all`. `node plan-sweep.mjs --list-lenses` prints the current set.
 
 | Lens | Covers |
 | --- | --- |
-| `all` | all 37 categories (default) |
+| `all` | every category in `categories.json` (default) |
 | `quick` | 7 high-signal categories — routine check-in |
-| `release` | 26 — everything that can produce a Critical or High; use before a release |
+| `release` | everything that can produce a Critical or High; use before a release |
 | `foundry` | AppV2/v14, settings scope, hooks, flags, library reuse, manifest, coupling |
 | `ip` | licensed-content safety + rules-terminology fidelity |
 | `documentation` | comments, docstrings, type annotations, stale text |
@@ -156,7 +156,7 @@ not evidence of a fix.
 
 ## The checklist is permanent
 
-37 categories in six groups, in `categories.json` — the single source of truth.
+The categories, in groups, are in `categories.json` — the single source of truth.
 `plan-sweep.mjs` resolves a lens against it and passes the selected groups to
 the workflow, which generates its prompt text, its schema enum and its coverage
 table from what it receives. One edit there reaches every consumer.
