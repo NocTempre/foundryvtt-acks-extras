@@ -7,6 +7,7 @@
  *   suppressions file records for that file and rule passes and a new one fails.
  * - ESLint's names check (`eslint.tree.config.mjs`) over every file, with
  *   nothing recorded and no comment that waives a finding.
+ * - stylelint over every stylesheet, held to its own bulk suppressions file.
  * - The TypeScript type check over the whole program, which reports every file
  *   that opens with `// @ts-check`.
  * - A file the change adds opens with `// @ts-check`, so it is checked from
@@ -25,6 +26,7 @@ import path from "node:path";
 const ROOT = path.resolve(import.meta.dirname, "..");
 const HERE = path.relative(ROOT, import.meta.dirname).replaceAll("\\", "/");
 const ESLINT = path.join(import.meta.dirname, "node_modules/eslint/bin/eslint.js");
+const STYLELINT = path.join(import.meta.dirname, "node_modules/stylelint/bin/stylelint.mjs");
 const TSC = path.join(import.meta.dirname, "node_modules/typescript-native/bin/tsc");
 const SUPPRESSIONS = `${HERE}/eslint-suppressions.json`;
 /** The trees ESLint and the type check read; `vendor/` is code the module ships and did not write. */
@@ -122,10 +124,12 @@ function gate() {
   const lint = files.length ? run([ESLINT, "--config", `${HERE}/eslint.config.mjs`, "--suppressions-location", SUPPRESSIONS, "--pass-on-unpruned-suppressions", "--max-warnings", "0", ...files]) : 0;
   console.log("names: every file");
   const names = run([ESLINT, "--config", `${HERE}/eslint.tree.config.mjs`, "--no-inline-config", "--max-warnings", "0", "scripts", "tools", ".claude", HERE]);
+  console.log("styles: every sheet");
+  const styles = run([STYLELINT, "--config", `${HERE}/stylelint.config.mjs`, "--suppress-location", `${HERE}/stylelint-suppressions.json`, "--max-warnings", "0", "styles/**/*.css", "vendor/acks-design/*.css"]);
   const checked = git(["ls-files", "--", "scripts", "tools", ".claude", HERE]).filter((file) => SOURCE.test(file) && fs.existsSync(path.join(ROOT, file)) && CHECKED.test(fs.readFileSync(path.join(ROOT, file), "utf8")));
   console.log(`types: ${checked.length} file(s) open with // @ts-check`);
   const types = run([TSC, "-p", `${HERE}/tsconfig.json`, "--pretty", "false"]);
-  return unchecked.length || lint || names || types ? 1 : 0;
+  return unchecked.length || lint || names || styles || types ? 1 : 0;
 }
 
 if (process.argv[2] === "--tally") tally();

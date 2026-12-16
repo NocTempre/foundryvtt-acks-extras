@@ -971,8 +971,8 @@ the 73 rules that set a weight of their own; the other 53 keep the weight they
 inherit. A `var(--acks-caps-weight, inherit)` on those was built and taken out the
 same day: it would override a weight a weaker rule gives the same element under
 Book style, which the ruling keeps unchanged. Two `font-variant: small-caps` rules
-read `var(--acks-caps-variant, small-caps)`, which the `core` block sets `normal`. `validate` § 8h holds the
-line (a literal uppercase fails; `/* caps-ok: <reason> */` is the escape).
+read `var(--acks-caps-variant, small-caps)`, which the `core` block sets `normal`. stylelint holds the
+line (`analysis/stylelint.config.mjs`): a literal uppercase fails.
 
 **Exception to "read bare".** The 2026-08-01 ruling "One token publisher" has
 consumers read tokens bare, so a missing one reveals itself. The three seams are

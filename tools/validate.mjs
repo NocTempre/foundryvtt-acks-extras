@@ -48,16 +48,15 @@
  *      2026-07-15 migration brought every module into conformance):
  *      globalThis exposures, custom hooks, and Handlebars helpers start with
  *      the camelCased module id; lang keys with "<ID-UPPERCASED>."
- *      (Foundry-owned roots like TYPES.* allowlisted); top-level CSS classes
- *      with the module id; top-level pack _ids with the mandatory
+ *      (Foundry-owned roots like TYPES.* allowlisted); top-level pack _ids with the mandatory
  *      module.json `flags.<id>.idPrefix` short key. Global, hook and helper
  *      names are read where they are written — a global or hook name through
  *      the consts, object members and imports that carry it — and one that
  *      cannot be read fails; a hook call may state why with `hook-ok: <reason>`.
  *   8. The window contract: every window a module opens stays reachable,
- *      resizable, and legible at the user's chosen type size, and behaves when
+ *      resizable, and behaves when
  *      two copies of it are open at once — scroll-contract membership, dead
- *      scroll retention, a type size the size knob can't reach, interactive
+ *      scroll retention, interactive
  *      content nested inside <summary>, a <label> no runtime pass could ever
  *      rescue, and a literal id= that collides the moment a second copy of the
  *      sheet is open.
@@ -95,7 +94,7 @@ import { checkLangKeys, LANG_FAMILY } from "./validate-lang.mjs";
 const ROOT = path.dirname(path.dirname(url.fileURLToPath(import.meta.url)));
 
 /* Namespacing is enforced at the FAMILY level, not the module level (sections
- * 6, 7a, 7d). The job of these prefixes is to keep the family clear of core
+ * 6 and 7a, and stylelint's for CSS classes). The job of these prefixes is to keep the family clear of core
  * Foundry and of the `acks` system; "acks-" does that completely. Pinning them
  * to the module id would additionally have prevented one acks-* module from
  * colliding with another — which stopped being a risk when the family merged
@@ -108,7 +107,6 @@ const ROOT = path.dirname(path.dirname(url.fileURLToPath(import.meta.url)));
  * relaxed: 7b costs nothing since every existing prefix already starts "acks",
  * and 7c is what forbids a compat-alias global. LANG_FAMILY is imported from
  * validate-lang.mjs, which holds section 6. */
-const CSS_FAMILY = "acks-";
 
 let failed = false;
 const fail = (file, message) => {
@@ -1415,30 +1413,14 @@ if (module_?.id) {
     }
   }
   console.log(`validate: helper namespacing checked ${helperNames} name${helperNames === 1 ? "" : "s"} registered in scripts/ against "${camelNs}"`);
-
-  // 7d. top-level CSS classes carry the module id (kebab, like the id itself).
-  const cssSeen = new Set();
-  walk(path.join(ROOT, "styles"), (full) => {
-    if (!full.endsWith(".css")) return;
-    for (const line of fs.readFileSync(full, "utf8").split("\n")) {
-      const m = /^\s*\.([a-zA-Z][\w-]*)/.exec(line);
-      if (!m) continue;
-      const cls = m[1];
-      if (!cls.startsWith(CSS_FAMILY) && !cssSeen.has(cls)) {
-        cssSeen.add(cls);
-        fail(rel(full), `top-level class ".${cls}" must start with "${CSS_FAMILY}"`);
-      }
-    }
-  });
 }
 
 /* 8. The window contract — every window a module opens stays reachable and
- *    legible on a small display, at the type size its user chose, and behaves
+ *    legible on a small display, and behaves
  *    when a second copy of it is open at the same time, or when it is first
- *    rendered in another browser window. Eight failure modes are decidable
- *    from the source, and all eight are invisible to every other check because
- *    they need a real viewport, a real setting, a second open window, or a
- *    second browser window:
+ *    rendered in another browser window. These failure modes are decidable
+ *    from the source, and invisible to every other check because they need a
+ *    real viewport, a second open window, or a second browser window:
  *
  *    a. A window outside the scroll contract. Core caps an application frame at
  *       the viewport height and gives `.window-content` `overflow: hidden`, so a
@@ -1452,9 +1434,6 @@ if (module_?.id) {
  *       partRoot.querySelector(selector)`, and querySelector searches
  *       DESCENDANTS ONLY — so a part naming its own root element retains
  *       nothing while reading as entirely correct.
- *    c. A type size the knob cannot reach. A bare px or rem font-size renders
- *       correctly on the machine it was written on and ignores the user's size
- *       setting everywhere else — the accessibility knob is present, and inert.
  *    d. Interactive content nested inside a <summary>. A summary is the
  *       disclosure toggle; a control inside it is reached inconsistently by
  *       keyboard and assistive technology (Chrome reports it as
@@ -1486,17 +1465,9 @@ if (module_?.id) {
  *       its controls. The hook that asked passes the window by or works on
  *       one of its controls, and reports neither. An element is told by
  *       `nodeType === 1` and a control by `matches`.
- *    h. A literal capital. `text-transform: uppercase` in `styles/` or
- *       `vendor/acks-design/` holds a label in capitals under the System style
- *       too, where the `--acks-caps` token is `none` so labels read as written.
- *       A label reads `var(--acks-caps)`. Opt-in per repo, on a declared
- *       `--acks-caps`, as c is on the type ramp.
  *
  *    A window that must sit outside the contract says so where it is declared:
- *    `// no-scroll: <reason>` on or just above its `classes:` line; a size that
- *    must not move says `/* px-ok: <reason> *\/` beside itself; a capital that
- *    must stay in both looks says `/* caps-ok: <reason> *\/` on or just above
- *    the declaration; d/e/f each carry
+ *    `// no-scroll: <reason>` on or just above its `classes:` line; d/e/f each carry
  *    their own escape, on or just above the offending line:
  *    `{{!-- summary-ok: <reason> --}}`, `{{!-- label-ok: <reason> --}}`,
  *    `{{!-- id-ok: <reason> --}}`; a node only the window the script runs in
@@ -1607,82 +1578,6 @@ if (module_?.id) {
       }
     }
   });
-
-  // 8c. every type size answers to the type knob. A bare px or rem font-size
-  // does not: px is deaf outright, and rem reads the root size alone, so it
-  // misses the density step `--acks-fs-base` carries on top of Foundry's Font
-  // Size. Both render correctly on the machine they
-  // were written on and ignore the setting everywhere else — the reason this is
-  // a gate is that it recurred, at scale, in files that read as finished.
-  //
-  // Two conformant expressions, and the check only has to reject the literal:
-  // a ramp step (`var(--acks-fs-*)`), or a base-derived local ratio
-  // (`calc(<n>px * var(--<id>-k))`) for a surface transcribed from a px design
-  // canvas. `em` is conformant too and deliberately unflagged — it resolves
-  // against whatever its parent computed, so it inherits the knob through the
-  // chain.
-  //
-  // Escape: `/* px-ok: <reason> */` on or just above the declaration, for a
-  // size that genuinely must not move.
-  //
-  // Opt-in per repo, on the same principle as 8a: a module that has not adopted
-  // the ACKS type ramp has no knob for a size to answer to, and demanding
-  // `var(--acks-fs-*)` there would trade a size that ignores the setting for a
-  // variable that resolves to nothing. Adoption is read from the styles
-  // themselves — the first ramp reference turns the check on for the repo.
-  const styleFiles = [];
-  walk(path.join(ROOT, "styles"), (full) => {
-    if (full.endsWith(".css")) styleFiles.push(full);
-  });
-  const onTheRamp = styleFiles.some((f) => /--acks-fs-/.test(fs.readFileSync(f, "utf8")));
-
-  for (const full of onTheRamp ? styleFiles : []) {
-    const text = fs.readFileSync(full, "utf8");
-    const lines = text.split("\n");
-    for (const m of text.matchAll(/font-size:\s*([\d.]+)(px|rem)\b/g)) {
-      const lineNo = lineOf(text, m.index);
-      if (lines[lineNo - 1]?.includes("px-ok:") || lines[lineNo - 2]?.includes("px-ok:")) continue;
-      const why =
-        m[2] === "rem"
-          ? "rem tracks the root size alone and misses the density step --acks-fs-base carries"
-          : "a literal px never moves";
-      // The canvas-ratio form is only offered for px: it multiplies a MEASURED
-      // figure, and a rem was never one.
-      const fix =
-        m[2] === "rem"
-          ? "Use a ramp step (var(--acks-fs-*)) or an em off a parent that rides one"
-          : `Use a ramp step (var(--acks-fs-*)), an em off a parent that rides one, or calc(${m[1]}px * var(--${id}-k)) for a surface transcribed from a px design canvas`;
-      fail(
-        rel(full),
-        `line ${lineNo}: font-size ${m[1]}${m[2]} does not answer to the type knob — ${why}. ${fix}; or state why not with "/* px-ok: <reason> */"`,
-      );
-    }
-  }
-
-  // 8h. no label holds capitals under both looks. The System style sets
-  // `--acks-caps` to `none`; a literal `text-transform: uppercase` ignores it.
-  // Comments are blanked (newlines kept) so a mention in one is no declaration,
-  // and the escape is read from the ORIGINAL lines, since blanking would hide it.
-  // Opt-in on a declared `--acks-caps`: a repo with no such token has nothing
-  // for a literal to bypass.
-  const capsFiles = [...styleFiles];
-  walk(path.join(ROOT, "vendor", "acks-design"), (full) => {
-    if (full.endsWith(".css")) capsFiles.push(full);
-  });
-  const blankComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, " "));
-  const capsTexts = capsFiles.map((full) => ({ full, text: fs.readFileSync(full, "utf8") }));
-  const capsToken = capsTexts.some(({ text }) => /--acks-caps\s*:/.test(blankComments(text)));
-  for (const { full, text } of capsToken ? capsTexts : []) {
-    const lines = text.split("\n");
-    for (const m of blankComments(text).matchAll(/text-transform\s*:\s*uppercase\b/g)) {
-      const lineNo = lineOf(text, m.index);
-      if (lines[lineNo - 1]?.includes("caps-ok:") || lines[lineNo - 2]?.includes("caps-ok:")) continue;
-      fail(
-        rel(full),
-        `line ${lineNo}: a literal uppercase holds capitals under the System style too, where --acks-caps is none. Use text-transform: var(--acks-caps); or state why the capitals must stay with "/* caps-ok: <reason> */"`,
-      );
-    }
-  }
 }
 
 // 8d/8e/8f run independent of module_.id — they check template markup, not

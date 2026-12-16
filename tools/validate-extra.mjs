@@ -266,8 +266,7 @@ apart.push(["--expose-internals", path.join(ROOT, "tools", "importer", "check-so
   const { spawnSync } = await import("node:child_process");
 
   /* --- 12. Style audit: reported, never failing ------------------------------
-     `audit-styles.mjs` finds classes no stylesheet mentions and design tokens
-     read without being declared. It carries open findings, so its exit status
+     `audit-styles.mjs` finds classes no stylesheet mentions. It carries open findings, so its exit status
      is ignored here and only its problem count and where to read them are
      printed. Run `node tools/audit-styles.mjs` for the list. */
   {

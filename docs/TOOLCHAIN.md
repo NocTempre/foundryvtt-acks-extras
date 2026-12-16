@@ -493,23 +493,18 @@ get on screen. A gap is named, never passed over.
 - **Coverage:** `npm run coverage --prefix tools/coverage` runs them under c8
   (install: `npm ci --prefix tools/coverage`), for code lines only. It holds no
   threshold and stays out of the gate.
-- Optional `tools/validate-extra.mjs` (module-owned): an extra check that must
-  run as PART of validation (not just `npm test`). `validate.mjs`
-  starts it, where present, beside its own checks, prints what it printed
-  last, and fails on its non-zero exit, so
-  `scripts.validate` stays exactly `node tools/validate.mjs` while the
-  module still gets its own gate. acks-extras uses it for the merge guards
-  (no stale family ids, flag scopes resolved, one libWrapper registration per
-  target, template paths present) and chains the importer subsystem's own
-  gate from it (`tools/importer/validate-extra.mjs`: the IP-safety register
-  lint, the icon ledger, cookbook drift).
+- `tools/validate-extra.mjs` holds the module's own checks. `validate.mjs` runs
+  it beside its own and fails on its non-zero exit. It chains the importer's
+  gate (`tools/importer/validate-extra.mjs`: the IP-safety register lint, the
+  icon ledger, cookbook drift).
 - **Static analysis** (`analysis/`, `npm ci --prefix analysis` on Node 22.22+):
   ESLint 10 and typescript-eslint at their strictest, TypeScript 7 strict.
   `npm run analyze`, the gate's stage after `validate:lang`, fails a lint
   finding in a `.mjs` file the change writes that `eslint-suppressions.json`
   does not hold, and a type finding in a file that opens with `// @ts-check`,
   as a new one must. Over every file, `eslint.tree.config.mjs` fails a name
-  nothing binds and a broken import, with nothing recorded or waived. The release
+  nothing binds and a broken import, with nothing recorded or waived, and
+  stylelint's standard set holds every stylesheet to its own record. The release
   workflow runs the stage too. `--tally` counts what is left. Run it from the root.
 - **Local live testing:** `C:\Proj\acks-rules\TEST_ENVIRONMENT.md` defines this
   machine's Foundry test server (URL, world, users, drive-it-by-API notes). It
@@ -555,7 +550,7 @@ renamed every pre-existing deviation rather than grandfathering it):
     assigning their own global would leave only the last one visible.
     Consequence worth stating: **`module.api` is the namespace, never a
     feature** — always drill in.
-- **CSS classes** (top-level selectors) start with the **module id** as-is
+- **CSS classes** (top-level selectors, held by stylelint, §5) start with the **module id** as-is
   (kebab): `.acks-extras-location-sheet`.
 - **lang keys** start with `<ID-UPPERCASED>.`; Foundry-owned roots
   (`TYPES.*`) are allowlisted in the validator.

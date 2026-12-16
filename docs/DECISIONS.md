@@ -1158,6 +1158,21 @@ The owner, asked whether to replace the older home-made checks: "Start replacing
 
 **Cost.** `npm run validate` alone no longer holds names, and the check needs `npm ci --prefix analysis`.
 
+## 2026-12-16 — stylelint holds the stylesheets, and validate's three CSS checks go
+
+Under the same order, "Start replacing".
+
+**Ruled.**
+
+- **`analysis/stylelint.config.mjs`** runs stylelint's published standard set over `styles/`, inside `npm run analyze`. The module's own rules are options of stylelint's: a fixed type size, a literal capital (the vendored design layer too), a top-level class outside `acks-*`, a property nothing declares, and a design token read with a fallback. `validate.mjs` 7d, 8c and 8h and the token and capitals halves of `audit-styles.mjs` are deleted.
+- **What stands is recorded** in `analysis/stylelint-suppressions.json`, 1,084 findings, most of them blank lines. A count above a file's record for a rule fails.
+- **What Foundry or a template's style attribute declares** is listed in `analysis/runtime-properties.css`.
+- **An escape** is a `stylelint-disable-next-line` comment that names the rule and gives a reason. `px-ok` and `caps-ok` are gone; no declaration used either.
+
+**Measured.** stylelint caught each planted fault the old checks caught, and also a size in the `font` shorthand or inside `clamp()`, and a foreign class nested in a rule or opening one on the same line as `@media`. It takes about 3 s.
+
+**Cost.** Sixteen declarations read a design token with a fallback today, against "One token publisher", and are recorded, not fixed: some may draw outside the element that declares the token. stylelint calls its suppressions file experimental. Classes no sheet styles are still found by `audit-styles.mjs`.
+
 ## 2026-12-16 — Unit-test coverage is a c8 report on demand, and gates nothing — SUPERSEDED 2026-12-16 IN PART
 
 The owner: "Is a static code analysis part of the must-use tools? That should definitely be added in addition to unit tests and tests coverage report." and "Why are you writing an analyzer? These should be already mature tools".

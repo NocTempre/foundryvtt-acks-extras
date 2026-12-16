@@ -1,0 +1,15 @@
+/* Custom properties no stylesheet of the module declares, for stylelint's no-unknown-custom-properties. Never loaded. */
+
+/* Foundry's own sheet (public/css/foundry2.css). */
+:root {
+  --color-level-info: initial;
+  --control-active-bg-color: initial;
+  --cursor-pointer: initial;
+}
+
+/* A template's style attribute. */
+:root {
+  --acks-extras-door-glyph: initial;
+  --acks-extras-gnosis-glyph: initial;
+  --acks-extras-ss-grime: initial;
+}

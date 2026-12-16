@@ -3419,7 +3419,7 @@
    the width core fixes on the Roll Formula input above it
    (`.roll-table-sheet.edit-mode input[name=formula]`). */
 .acks-extras-monster-level input {
-  flex: 0 0 200px; /* px-ok: mirrors core's px formula width, which no type knob moves */
+  flex: 0 0 200px; /* mirrors core's px formula width, which no type knob moves */
 }
 
 /* A member's mount chip: who is on what, read off the roster row. */

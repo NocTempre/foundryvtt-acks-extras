@@ -1,20 +1,7 @@
 /**
- * Three style faults that are invisible until somebody opens the sheet.
- *
- * **An unstyled class.** A template writes a class no stylesheet mentions;
- * nothing errors, the element inherits whatever it happens to inherit, and
- * the intended layout never existed.
- *
- * **An undefined token.** Consumers read design tokens BARE, never with a
- * literal fallback, precisely so a missing one reveals itself — CSS drops an
- * invalid declaration silently otherwise. See docs/lib/DECISIONS.md, "One
- * token publisher".
- *
- * **A literal capital.** `text-transform: uppercase` outside a `caps-ok:`
- * escape; a label's case reads `var(--acks-caps)` so System style can hand it
- * back.
- *
- * Comments are stripped before the first two scans and blanked before the third.
+ * An unstyled class: a template writes a class no stylesheet mentions, nothing
+ * errors, and the intended layout never existed. stylelint (`analysis/`) holds
+ * the stylesheets themselves. Comments are stripped before the scan.
  *
  * Usage: node tools/audit-styles.mjs. It exits 1 on any problem and lists them.
  * `tools/validate-extra.mjs` runs it as part of `npm run validate` but only
@@ -69,10 +56,8 @@ function templateClasses() {
 
 const all = sheets();
 const styled = new Set();
-const declared = new Set();
 for (const { css } of all) {
   for (const m of css.matchAll(/\.(acks-[A-Za-z0-9_-]+)/g)) styled.add(m[1]);
-  for (const m of css.matchAll(/(--acks-[A-Za-z0-9-]+)\s*:/g)) declared.add(m[1]);
 }
 
 const problems = [];
@@ -82,34 +67,9 @@ for (const [cls, files] of [...used].sort()) {
   if (!styled.has(cls)) problems.push(`unstyled class .${cls} — used in ${[...files].join(", ")}`);
 }
 
-// Only this module's own sheets are held to the token rule; the vendored
-// design layer is the publisher and declares what it consumes.
-for (const { file, css } of all) {
-  if (!file.startsWith("styles/")) continue;
-  for (const m of css.matchAll(/var\((--acks-[A-Za-z0-9-]+)/g)) {
-    if (!declared.has(m[1])) problems.push(`${file}: reads undeclared token ${m[1]}`);
-  }
-}
-
-// A label's case answers to `--acks-caps`, which the System style hands back
-// as `none`. A literal `text-transform: uppercase` is capitals in both looks;
-// `/* caps-ok: <reason> */` on or just above it declares one that must stay.
-// Comments are blanked rather than removed so a line number still names the
-// declaration, and the escape is read from the original lines.
-for (const { file } of all) {
-  const raw = fs.readFileSync(path.join(ROOT, file), "utf8");
-  const blanked = raw.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, " "));
-  const lines = raw.split("\n");
-  for (const m of blanked.matchAll(/text-transform:\s*uppercase\b/g)) {
-    const lineNo = blanked.slice(0, m.index).split("\n").length;
-    if (lines[lineNo - 1]?.includes("caps-ok:") || lines[lineNo - 2]?.includes("caps-ok:")) continue;
-    problems.push(`${file}:${lineNo}: literal text-transform: uppercase — use var(--acks-caps), or state why not with "/* caps-ok: <reason> */"`);
-  }
-}
-
 if (problems.length) {
   console.error(`audit-styles: ${problems.length} problem(s):`);
   for (const p of problems) console.error(`  - ${p}`);
   process.exit(1);
 }
-console.log(`audit-styles OK (${used.size} template class(es), ${declared.size} token(s) declared).`);
+console.log(`audit-styles OK (${used.size} template class(es)).`);
