@@ -193,7 +193,7 @@ console.log(`  ok: every registry read is declared (${declared.size} document(s)
    leaf/parent check (§4) and the spec rules (§4b). §5–§10e are
    processes of their own. Each reads the repository and none reads what
    another writes, so they are listed here and run side by side below, every
-   one to its end. §12 runs in this process just before them and only reports. */
+   one to its end. */
 const apart = [];
 
 /* --- 5. The importer subsystem's own gates --------------------------------
@@ -263,20 +263,6 @@ apart.push(["--expose-internals", path.join(ROOT, "tools", "importer", "check-so
 
 {
   const { sideBySide } = await import("./side-by-side.mjs");
-  const { spawnSync } = await import("node:child_process");
-
-  /* --- 12. Style audit: reported, never failing ------------------------------
-     `audit-styles.mjs` finds classes no stylesheet mentions. It carries open findings, so its exit status
-     is ignored here and only its problem count and where to read them are
-     printed. Run `node tools/audit-styles.mjs` for the list. */
-  {
-    const styles = spawnSync(process.execPath, [path.join(ROOT, "tools", "audit-styles.mjs")], { cwd: ROOT, encoding: "utf8" });
-    const count = /audit-styles: (\d+) problem/.exec(`${styles.stdout}${styles.stderr}`)?.[1];
-    if (count) console.log(`  note: audit-styles reports ${count} problem(s), not failing validation — run \`node tools/audit-styles.mjs\` for the list`);
-    else if (styles.status === 0) console.log("  ok: audit-styles reports no problems");
-    else console.log(`  note: audit-styles did not run to a verdict (status ${styles.status}) — run \`node tools/audit-styles.mjs\``);
-  }
-
   const failed = (await sideBySide(apart, { cwd: ROOT })).filter((check) => check.status !== 0);
   if (failed.length) {
     const name = (check) => path.relative(ROOT, check.args.find((arg) => arg.endsWith(".mjs"))).split(path.sep).join("/");

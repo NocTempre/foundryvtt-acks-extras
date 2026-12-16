@@ -8,6 +8,7 @@
  * - ESLint's whole-tree rules (`eslint.tree.config.mjs`) over every file, with no
  *   comment that waives a finding and a record that fails until it is pruned.
  * - stylelint over every stylesheet, held to its own bulk suppressions file.
+ * - html-validate and Biome over every template (`templates.mjs`).
  * - The TypeScript type check over the whole program, which reports every file
  *   that opens with `// @ts-check`.
  * - A file the change adds opens with `// @ts-check`, so it is checked from
@@ -22,6 +23,7 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { templates } from "./templates.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const HERE = path.relative(ROOT, import.meta.dirname).replaceAll("\\", "/");
@@ -126,10 +128,12 @@ function gate() {
   const tree = run([ESLINT, "--config", `${HERE}/eslint.tree.config.mjs`, "--no-inline-config", "--suppressions-location", `${HERE}/eslint-tree-suppressions.json`, "--max-warnings", "0", "scripts", "tools", ".claude", HERE]);
   console.log("styles: every sheet");
   const styles = run([STYLELINT, "--config", `${HERE}/stylelint.config.mjs`, "--suppress-location", `${HERE}/stylelint-suppressions.json`, "--max-warnings", "0", "styles/**/*.css", "vendor/acks-design/*.css"]);
+  console.log("templates: every template");
+  const markup = templates();
   const checked = git(["ls-files", "--", "scripts", "tools", ".claude", HERE]).filter((file) => SOURCE.test(file) && fs.existsSync(path.join(ROOT, file)) && CHECKED.test(fs.readFileSync(path.join(ROOT, file), "utf8")));
   console.log(`types: ${checked.length} file(s) open with // @ts-check`);
   const types = run([TSC, "-p", `${HERE}/tsconfig.json`, "--pretty", "false"]);
-  return unchecked.length || lint || tree || styles || types ? 1 : 0;
+  return unchecked.length || lint || tree || styles || markup || types ? 1 : 0;
 }
 
 if (process.argv[2] === "--tally") tally();

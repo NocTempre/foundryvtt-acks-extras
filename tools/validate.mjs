@@ -53,12 +53,8 @@
  *      the consts, object members and imports that carry it — and one that
  *      cannot be read fails; a hook call may state why with `hook-ok: <reason>`.
  *   8. The window contract: every window a module opens stays reachable,
- *      resizable, and behaves when
- *      two copies of it are open at once — scroll-contract membership, dead
- *      scroll retention, interactive
- *      content nested inside <summary>, a <label> no runtime pass could ever
- *      rescue, and a literal id= that collides the moment a second copy of the
- *      sheet is open.
+ *      resizable and named — scroll-contract membership, dead scroll
+ *      retention, and a <label> no runtime pass could ever rescue.
  *   9. Legacy update keys: Foundry 14 retires the `-=key` (forced deletion)
  *      and `==key` (forced replacement) spellings of an update key and logs a
  *      compatibility warning for each one written. A string or template
@@ -1384,11 +1380,9 @@ if (module_?.id) {
 }
 
 /* 8. The window contract — every window a module opens stays reachable and
- *    legible on a small display, and behaves
- *    when a second copy of it is open at the same time, or when it is first
- *    rendered in another browser window. These failure modes are decidable
- *    from the source, and invisible to every other check because they need a
- *    real viewport, a second open window, or a second browser window:
+ *    legible on a small display. These failure modes are decidable from the
+ *    source, and invisible to every other check because they need a real
+ *    viewport:
  *
  *    a. A window outside the scroll contract. Core caps an application frame at
  *       the viewport height and gives `.window-content` `overflow: hidden`, so a
@@ -1402,12 +1396,6 @@ if (module_?.id) {
  *       partRoot.querySelector(selector)`, and querySelector searches
  *       DESCENDANTS ONLY — so a part naming its own root element retains
  *       nothing while reading as entirely correct.
- *    d. Interactive content nested inside a <summary>. A summary is the
- *       disclosure toggle; a control inside it is reached inconsistently by
- *       keyboard and assistive technology (Chrome reports it as
- *       InteractiveContentSummaryDescendant). An <a> with no href inside a
- *       <summary> gets a separate diagnosis: it is not focusable at all, and
- *       its click is traded with the toggle.
  *    e. A <label> that can never name anything — NOT a label without `for`,
  *       which is the conformant source shape in this family (bound at runtime
  *       by scripts/lib/a11y.mjs downstream): only a label with no `for`,
@@ -1416,20 +1404,13 @@ if (module_?.id) {
  *       runtime pass skips a control another label has claimed, so no pass can
  *       ever rescue that one — it reaches a user as a caption that announces
  *       nothing beside a control that already has a name.
- *    f. A literal id= in a template. A part renders once per open window, so a
- *       literal id is a duplicate the moment two copies of that sheet are
- *       open — every for=/list= naming it then resolves to the first window's
- *       element. `{{@root.partId}}` (Foundry sets it to `<app id>-<part id>`
- *       on every HandlebarsApplicationMixin part context) is the fix for the
- *       cases that genuinely need an explicit id, such as a <datalist>.
  *
  *    A window that must sit outside the contract says so where it is declared:
- *    `// no-scroll: <reason>` on or just above its `classes:` line; d/e/f each carry
- *    their own escape, on or just above the offending line:
- *    `{{!-- summary-ok: <reason> --}}`, `{{!-- label-ok: <reason> --}}`,
- *    `{{!-- id-ok: <reason> --}}`.
+ *    `// no-scroll: <reason>` on or just above its `classes:` line; e has
+ *    its own escape, `{{!-- label-ok: <reason> --}}`, on or just above the
+ *    offending line.
  *
- *    d/e/f strip Handlebars ({{!-- … --}}) and HTML (<!-- … -->) comments
+ *    e strips Handlebars ({{!-- … --}}) and HTML (<!-- … -->) comments
  *    before matching — an existing family gate's known blind spot is matching
  *    INSIDE comments, and it is not reproduced here — but the escape comments
  *    themselves are read from the ORIGINAL text first, since stripping would
@@ -1536,7 +1517,7 @@ if (module_?.id) {
   });
 }
 
-// 8d/8e/8f run independent of module_.id — they check template markup, not
+// 8e runs independent of module_.id — it checks template markup, not
 // anything keyed by the module's identity.
 const VOID_ELEMENTS = new Set([
   "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr",
@@ -1601,42 +1582,6 @@ walk(path.join(ROOT, "templates"), (full) => {
   const lineOf = (index) => text.slice(0, index).split("\n").length;
   const escaped = (lineNo, token) => originalLines[lineNo - 1]?.includes(token) || originalLines[lineNo - 2]?.includes(token);
   const tokens = tokenizeTags(text);
-
-  // 8d. No interactive content nested inside <summary> — a summary is the
-  // disclosure toggle, and a control inside it is reached inconsistently by
-  // keyboard and assistive technology (Chrome: InteractiveContentSummaryDescendant).
-  // An <a> with no href is a separate diagnosis: not focusable at all, its
-  // click traded with the toggle.
-  let inSummary = false;
-  for (const t of tokens) {
-    if (!t.closing && t.name === "summary") {
-      inSummary = true;
-      continue;
-    }
-    if (t.closing && t.name === "summary") {
-      inSummary = false;
-      continue;
-    }
-    if (!inSummary || t.closing) continue;
-    const lineNo = lineOf(t.index);
-    if (escaped(lineNo, "summary-ok:")) continue;
-    if (t.name === "a" && !/\bhref\s*=/i.test(t.attrs)) {
-      fail(
-        rel(full),
-        `line ${lineNo}: <a> with no href inside <summary> — it is not focusable at all, and its click is traded with the disclosure toggle. Give it an href, move it out of the summary, or state why not with "{{!-- summary-ok: <reason> --}}"`,
-      );
-      continue;
-    }
-    const isInteractive =
-      (t.name === "a" && /\bhref\s*=/i.test(t.attrs)) ||
-      ["button", "label", "select", "textarea", "details"].includes(t.name) ||
-      (t.name === "input" && !/\btype\s*=\s*["']?hidden["']?/i.test(t.attrs));
-    if (!isInteractive) continue;
-    fail(
-      rel(full),
-      `line ${lineNo}: <${t.name}> inside <summary> — a summary is the disclosure toggle, and a control inside it is reached inconsistently by keyboard and assistive technology (Chrome reports it as InteractiveContentSummaryDescendant). Move it out of the summary, or state why not with "{{!-- summary-ok: <reason> --}}"`,
-    );
-  }
 
   // 8e. A <label> with no for=, wrapping no control, and with every control
   // before the close of its own parent already wrapped by a label of its own —
@@ -1717,20 +1662,6 @@ walk(path.join(ROOT, "templates"), (full) => {
     fail(
       rel(full),
       `line ${lineNo}: <label> has no for=, wraps no control, and every control before the close of its parent is already wrapped by a label of its own — no runtime binding pass can ever rescue it. Wrap a control, add for=, drop it to a <span> if it is decorative, or state why not with "{{!-- label-ok: <reason> --}}"`,
-    );
-  }
-
-  // 8f. A literal id= (a value with no "{{") is a duplicate the instant two
-  // copies of the sheet are open — every for=/list= naming it then resolves
-  // to the first window's element.
-  for (const m of text.matchAll(/(^|\s)id\s*=\s*(["'])([^"']*)\2/gi)) {
-    const value = m[3];
-    if (value.includes("{{")) continue;
-    const lineNo = lineOf(m.index + m[1].length);
-    if (escaped(lineNo, "id-ok:")) continue;
-    fail(
-      rel(full),
-      `line ${lineNo}: literal id="${value}" — a template renders once per open window, so this collides the instant a second copy of the sheet is open, and every for=/list= naming it then resolves to the first window's element. Use {{@root.partId}} (Foundry sets it to "<app id>-<part id>" on every HandlebarsApplicationMixin part context), or state why not with "{{!-- id-ok: <reason> --}}"`,
     );
   }
 });

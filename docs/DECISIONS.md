@@ -1186,6 +1186,19 @@ Under the same order, "Start replacing".
 
 **Cost.** A class a file declares under a DOM interface's name is refused too; none does. A new raw call in one of the five recorded files passes where the same change removes another there.
 
+## 2026-12-16 — html-validate and Biome check every template
+
+Under the same order, "Start replacing".
+
+**Ruled.**
+
+- **`analysis/templates.mjs`** runs html-validate's published recommended set and Biome's `noUndeclaredClasses` over every template, inside `npm run analyze`. Interactive content in a `<summary>` and a literal id are options of html-validate's. `validate.mjs` 8d and 8f and `audit-styles.mjs` are deleted, and with them the `summary-ok` and `id-ok` escapes, which nothing used.
+- **Both read HTML**, so `handlebars-html.mjs` replaces each Handlebars tag by text of its own length first. It judges nothing.
+- **833 findings are recorded, not fixed**, in `analysis/template-suppressions.json`. 184 are uses of an `acks-` class no stylesheet declares, which `audit-styles.mjs` only counted; a new one fails now. html-validate's trailing-whitespace rule is off: a replaced tag leaves spaces.
+- **`validate.mjs` 8e stays.** It fails a caption no runtime pass can bind. Biome's label rule fails every caption that is bound at runtime, which is the family's ordinary markup.
+
+**Cost.** Both branches of a condition stand in what is read, so an attribute written once in each counts as written twice; those seven are in the record. `noUndeclaredClasses` is in Biome's nursery group, so an upgrade may change it.
+
 ## 2026-12-16 — Unit-test coverage is a c8 report on demand, and gates nothing — SUPERSEDED 2026-12-16 IN PART
 
 The owner: "Is a static code analysis part of the must-use tools? That should definitely be added in addition to unit tests and tests coverage report." and "Why are you writing an analyzer? These should be already mature tools".

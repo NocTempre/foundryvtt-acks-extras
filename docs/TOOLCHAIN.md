@@ -503,9 +503,9 @@ get on screen. A gap is named, never passed over.
   finding in a `.mjs` file the change writes that `eslint-suppressions.json`
   does not hold, and a type finding in a file that opens with `// @ts-check`,
   as a new one must. Over every file, `eslint.tree.config.mjs` fails a syntax
-  error, a name nothing binds, a broken import and the module's own refusals, and
-  stylelint's standard set holds every stylesheet to its own record. The release
-  workflow runs the stage too. `--tally` counts what is left. Run it from the root.
+  error, a name nothing binds, a broken import and the module's own refusals.
+  stylelint holds every stylesheet, and html-validate and Biome every template,
+  each to its own record. The release workflow runs the stage too. `--tally` counts what is left. Run it from the root.
 - **Local live testing:** `C:\Proj\acks-rules\TEST_ENVIRONMENT.md` defines this
   machine's Foundry test server (URL, world, users, drive-it-by-API notes). It
   is machine-specific and LOCAL-ONLY — every developer defines their own, or

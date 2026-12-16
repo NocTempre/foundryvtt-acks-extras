@@ -56,7 +56,8 @@ contract, which is why the gate holds a dialog to naming its classes.
 
 `tools/validate.mjs` §8 fails the build on the halves that are decidable from
 source, stylelint (`analysis/stylelint.config.mjs`) on the two that stylesheets
-hold, and ESLint (`analysis/eslint.tree.config.mjs`) on the `instanceof` test.
+hold, ESLint (`analysis/eslint.tree.config.mjs`) on the `instanceof` test, and
+html-validate (`analysis/html-validate.config.mjs`) on the `<summary>` and the id.
 Read those for the mechanics; they are not restated here.
 
 - **Scroll-contract membership** — a window whose `classes` array omits
@@ -100,10 +101,10 @@ Each escape is declared on the spot, and they are deliberate and cheap: a
 window outside the scroll contract writes `// no-scroll: <reason>` on or just
 above its `classes:` line, a size that must not move and a capital that must
 stay in both looks write `/* stylelint-disable-next-line <rule> -- <reason> */`
-above their declaration, and the three template checks answer to
-`{{!-- summary-ok: <reason> --}}`, `{{!-- label-ok: <reason> --}}` and
-`{{!-- id-ok: <reason> --}}` on or just above the offending line. The
-`instanceof` test has none. An undeclared omission is the bug.
+above their declaration, and the label check answers to
+`{{!-- label-ok: <reason> --}}` on or just above the offending line. The
+`instanceof` test, the `<summary>` and the id have none. An undeclared
+omission is the bug.
 
 ## Type answers to one knob
 
