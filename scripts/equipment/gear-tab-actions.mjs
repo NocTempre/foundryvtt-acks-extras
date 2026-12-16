@@ -39,7 +39,7 @@ import { setPinnedPlace, pinnedPlaces } from "../location/reach.mjs";
 import { setDown } from "../location/ground.mjs";
 import { openStashDialog } from "../location/apps/stash-dialog.mjs";
 import { dismount, mountOf } from "../lib/mount.mjs";
-import { takeFromPile } from "./gear-tab.mjs";
+import { seatIsGM, takeFromPile } from "./gear-tab.mjs";
 
 /**
  * A sheet showing the Equipment tab, as these handlers read one.
@@ -51,7 +51,7 @@ import { takeFromPile } from "./gear-tab.mjs";
 
 /** @typedef {(this: GearSheet, event: Event, target: HTMLElement) => unknown} GearAction */
 
-/** @typedef {{item: {id: string}, index: number, companion: {sheet?: {render(force: boolean): unknown}} | null}} CompanionSlot */
+/** @typedef {{item: {id: string}, index: number, companion: {sheet?: unknown} | null}} CompanionSlot */
 
 /** @typedef {{storedItems(provider: object, opts?: {ownerUuid?: string | null}): {id: string}[], retrieve(provider: object, target: object, spec: {id: string}[]): Promise<unknown>}} PileStorage */
 
@@ -71,6 +71,14 @@ const writeItem = (item, changes) => item.update(/** @type {never} */ (changes))
  * @returns {HTMLElement | null}
  */
 const near = (target, selector) => /** @type {HTMLElement | null} */ (target?.closest(selector) ?? null);
+
+/**
+ * Open a document's sheet, forced to the front.
+ * @param {{sheet?: unknown} | null | undefined} doc
+ */
+const openSheet = (doc) => {
+  /** @type {{render(options: {force: boolean}): unknown} | null | undefined} */ (doc?.sheet)?.render({ force: true });
+};
 
 /** @type {WeakMap<object, Set<string>>} The piles each sheet has unfolded: sheet-local state that survives the re-render every change causes. */
 const OPEN_PILES = new WeakMap();
@@ -106,7 +114,7 @@ export function gearItemOf(sheet, target) {
  */
 function placeOf(target) {
   const uuid = near(target, "[data-place-uuid]")?.dataset["placeUuid"];
-  return uuid ? libStorage()?.resolveActorSync?.(uuid) ?? null : null;
+  return uuid ? libStorage()?.resolveActorSync(uuid) ?? null : null;
 }
 
 /**
@@ -129,7 +137,7 @@ export const GEAR_TAB_VIEW_ACTIONS = Object.freeze(["placeOpen", "placeFold", "c
 /** @type {Record<string, GearAction>} The Equipment tab's handlers, keyed by their `data-action` names. Each is invoked by AppV2 with the sheet as `this`. */
 export const GEAR_TAB_ACTIONS = {
   itemEdit(_event, target) {
-    void gearItemOf(this, target)?.sheet?.render(true);
+    openSheet(gearItemOf(this, target));
   },
 
   async itemDelete(_event, target) {
@@ -140,7 +148,9 @@ export const GEAR_TAB_ACTIONS = {
   },
 
   itemShow(_event, target) {
-    /** @type {{showChatCard?: () => unknown} | null} */ (gearItemOf(this, target))?.showChatCard?.();
+    const item = gearItemOf(this, target);
+    const card = getPath(item, "showChatCard");
+    if (typeof card === "function") card.call(item);
   },
 
   async itemFavorite(_event, target) {
@@ -222,7 +232,7 @@ export const GEAR_TAB_ACTIONS = {
     const item = gearItemOf(this, target);
     if (!item || !this.actor.isOwner) return;
     const fill = fillOf(item);
-    if (fill?.unseen && !game.user?.isGM) return;
+    if (fill?.unseen && !seatIsGM()) return;
     await promptUse(item, { omitCount: blindTo(fill) });
   },
 
@@ -237,7 +247,7 @@ export const GEAR_TAB_ACTIONS = {
     const plan = planConsolidate(this.actor, item);
     if (!plan.draws.length) return;
     if (actorInFight(this.actor)) {
-      const judge = Boolean(game.user?.isGM);
+      const judge = seatIsGM();
       notifyGuidance("warn", game.i18n.format(judge ? "ACKS-EQUIPMENT.consolidate.inFightJudge" : "ACKS-EQUIPMENT.consolidate.inFightPlayer", { name: this.actor.name }));
       if (!judge) return;
     }
@@ -279,8 +289,8 @@ export const GEAR_TAB_ACTIONS = {
     const item = gearItemOf(this, target);
     if (!item) return;
     if (!(await passLock(this.actor, item, "empty"))) return;
-    const n = await emptyContainer(this.actor, item);
-    if (n) ui.notifications.info(game.i18n.format("ACKS-EQUIPMENT.container.emptied", { n, name: item.name }));
+    const n = Number(await emptyContainer(this.actor, item));
+    if (n) ui.notifications.info(game.i18n.format("ACKS-EQUIPMENT.container.emptied", { n: String(n), name: item.name }));
   },
 
   // `setDown` says how it went itself (a refusal, or the Judge's warning), so
@@ -302,7 +312,7 @@ export const GEAR_TAB_ACTIONS = {
   companionOpen(_event, target) {
     const slot = companionSlotOf(this, target);
     const found = slot && /** @type {CompanionSlot[]} */ (companionSlots(this.actor)).find((s) => s.item.id === slot.item.id && s.index === slot.index);
-    void found?.companion?.sheet?.render(true);
+    openSheet(found?.companion);
   },
 
   async companionChoose(_event, target) {
@@ -316,7 +326,7 @@ export const GEAR_TAB_ACTIONS = {
   },
 
   placeOpen(_event, target) {
-    void placeOf(target)?.sheet?.render(true);
+    openSheet(placeOf(target));
   },
 
   async placeDeposit(_event, target) {
@@ -358,13 +368,39 @@ export const GEAR_TAB_ACTIONS = {
   },
 
   mountOpen() {
-    void mountOf(this.actor)?.sheet?.render(true);
+    openSheet(mountOf(this.actor));
   },
 
   async mountDismount() {
     await dismount(this.actor);
   },
 };
+
+/**
+ * The move a drop on one of the tab's zones makes to an item the actor holds:
+ * into a container, onto a wear slot, or off the body or out of its box.
+ * @param {Actor.Stored} actor
+ * @param {Item.Stored} own the dropped item
+ * @param {string} zone the zone's `data-drop`, `<kind>:<key>`
+ */
+async function moveOwn(actor, own, zone) {
+  const [kind, key = ""] = zone.split(":", 2);
+  if (kind === "container") {
+    const box = actor.items.get(key);
+    if (box && box.id !== own.id && isContainer(box)) await storeIn(actor, own, box);
+  } else if (kind === "slot") {
+    // The spanning row is keyed by the main hand and draws there. A
+    // refused wear says so: the model declines gear that declares no
+    // place, or not this one, and a drop that bounces in silence reads as
+    // a sheet that ignored it.
+    if (!(await placeItem(actor, own, key))) notifyGuidance("warn", loc("equipment.notWearable", { name: own.name, slot: wearLabel(key) }));
+  } else if (kind === "loose") {
+    if (containedIn(own)) await takeOut(own);
+    else if (own.type === ITEM_TYPE.weapon) await looseWeapon(own);
+    else if (isEquippable(own) && getPath(own, "system.equipped")) await writeItem(own, { "system.equipped": false });
+    else await removeItem(own);
+  }
+}
 
 /**
  * An item of the sheet's actor dropped on a zone moves it: onto a place it is
@@ -385,23 +421,8 @@ export async function dropOnGearTab(sheet, event, item) {
   if (actor.uuid === item.parent?.uuid) {
     const own = actor.items.get(item.id);
     if (!own || !zone) return { result: null };
-    const [kind, key = ""] = zone.split(":", 2);
     try {
-      if (kind === "container") {
-        const box = actor.items.get(key);
-        if (box && box.id !== own.id && isContainer(box)) await storeIn(actor, own, box);
-      } else if (kind === "slot") {
-        // The spanning row is keyed by the main hand and draws there. A
-        // refused wear says so: the model declines gear that declares no
-        // place, or not this one, and a drop that bounces in silence reads as
-        // a sheet that ignored it.
-        if (!(await placeItem(actor, own, key))) notifyGuidance("warn", loc("equipment.notWearable", { name: own.name, slot: wearLabel(key) }));
-      } else if (kind === "loose") {
-        if (containedIn(own)) await takeOut(own);
-        else if (own.type === ITEM_TYPE.weapon) await looseWeapon(own);
-        else if (isEquippable(own) && getPath(own, "system.equipped")) await writeItem(own, { "system.equipped": false });
-        else await removeItem(own);
-      }
+      await moveOwn(actor, own, zone);
       // A stack let go on another row of the same thing joins it, once the
       // move above has put the two in the same place. The move may have
       // queued a fold of the same two rows, so the join takes its turn after it.
@@ -432,9 +453,15 @@ export function bindGearTab(sheet) {
   for (const zone of /** @type {NodeListOf<HTMLElement>} */ (sheet.element.querySelectorAll("[data-drop]"))) {
     if (zone.dataset["wired"]) continue;
     zone.dataset["wired"] = "1";
-    zone.addEventListener("dragenter", () => { zone.classList.add("is-over"); });
-    zone.addEventListener("dragleave", () => { zone.classList.remove("is-over"); });
-    zone.addEventListener("drop", () => { zone.classList.remove("is-over"); });
+    zone.addEventListener("dragenter", () => {
+      zone.classList.add("is-over");
+    });
+    zone.addEventListener("dragleave", () => {
+      zone.classList.remove("is-over");
+    });
+    zone.addEventListener("drop", () => {
+      zone.classList.remove("is-over");
+    });
   }
   for (const select of /** @type {NodeListOf<HTMLSelectElement>} */ (sheet.element.querySelectorAll("select[data-weapon-set-slot]"))) {
     if (select.dataset["wired"]) continue;
@@ -446,7 +473,9 @@ export function bindGearTab(sheet) {
         .then((result) => {
           if (!result.ok) sheet.render();
         })
-        .catch((/** @type {unknown} */ error) => { console.error(`${MODULE_ID} | weapon set choice failed`, error); });
+        .catch((/** @type {unknown} */ error) => {
+          console.error(`${MODULE_ID} | weapon set choice failed`, error);
+        });
     });
   }
 }
