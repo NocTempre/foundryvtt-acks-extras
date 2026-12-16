@@ -549,11 +549,11 @@ export function findActor(target) {
  * @param {string} formula
  * @param {Record<string, unknown>} data
  * @param {string} flavor
- * @param {{messageMode?: string}} [options] `toMessage`'s options, for a roll posted in a chat mode other than the seat's own
+ * @param {{messageMode?: ChatMessage.Mode}} [options] `toMessage`'s options, for a roll posted in a chat mode other than the seat's own
  */
 export async function plainRoll(actor, formula, data, flavor, options = {}) {
   const roll = await new Roll(formula, data).evaluate();
-  await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), flavor }, /** @type {Parameters<Roll["toMessage"]>[1]} */ (options));
+  await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), flavor }, options);
   return roll;
 }
 

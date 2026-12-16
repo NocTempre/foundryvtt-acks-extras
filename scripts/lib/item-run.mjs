@@ -1443,7 +1443,7 @@ export function setProficiencyReader(fn) {
 /**
  * `toMessage`'s options for a roll posted in the asking seat's chat mode; none where no seat asked.
  * @param {string|null|undefined} mode
- * @returns {{messageMode?: string}}
+ * @returns {{messageMode?: ChatMessage.Mode}}
  */
 const modeOptions = (mode) => (mode ? { messageMode: messageModeOr(mode) } : {});
 

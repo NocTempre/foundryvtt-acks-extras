@@ -27,7 +27,7 @@ function seatUser() {
 /**
  * Create a chat message from data the caller has built.
  * @param {ChatMessage.CreateData} data
- * @param {NonNullable<Parameters<typeof ChatMessage.create>[1]> & {messageMode?: string}} [operation]
+ * @param {NonNullable<Parameters<typeof ChatMessage.create>[1]> & {messageMode?: ChatMessage.Mode}} [operation]
  * @returns {Promise<ChatMessage.Stored | undefined>}
  */
 function createMessage(data, operation = {}) {
@@ -129,23 +129,33 @@ export function postInChatMode(data, mode = null) {
 /**
  * This seat's `core.messageMode`, which a request relayed to another client
  * carries so a card posted there for this seat takes its mode, not that client's.
- * @returns {string}
+ * @returns {ChatMessage.Mode}
  */
 export function seatMessageMode() {
   const settings = /** @type {{get: (scope: string, key: string) => unknown}} */ (game.settings);
-  return String(settings.get("core", "messageMode"));
+  const mode = settings.get("core", "messageMode");
+  return isMessageMode(mode) ? mode : "public";
 }
 
 /**
  * `mode` where it is a key of `CONFIG.ChatMessage.modes`, else this seat's own.
  * @param {unknown} mode
- * @returns {string}
+ * @returns {ChatMessage.Mode}
  */
 export function messageModeOr(mode) {
-  if (typeof mode !== "string" || mode === "") return seatMessageMode();
-  const config = /** @type {{modes?: object} | undefined} */ (/** @type {unknown} */ (CONFIG.ChatMessage));
-  const modes = config?.modes ?? {};
-  return Object.hasOwn(modes, mode) ? mode : seatMessageMode();
+  return isMessageMode(mode) ? mode : seatMessageMode();
+}
+
+/**
+ * Whether `mode` is a key of `CONFIG.ChatMessage.modes`.
+ * @param {unknown} mode
+ * @returns {mode is ChatMessage.Mode}
+ */
+function isMessageMode(mode) {
+  if (typeof mode !== "string" || mode === "") return false;
+  // Outside a loaded Foundry there is no mode list to check a name against.
+  const config = /** @type {{modes?: object} | undefined} */ (/** @type {unknown} */ (typeof CONFIG === "undefined" ? undefined : CONFIG.ChatMessage));
+  return !config?.modes || Object.hasOwn(config.modes, mode);
 }
 
 /**
