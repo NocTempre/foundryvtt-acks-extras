@@ -1292,4 +1292,4 @@ The owner, of the plan for the missing test tools: "Adopt this plan", and on its
 
 **Rejected.** Dropping `--pass-on-unpruned-suppressions` from the commit gate: every change would rewrite the shared record from a tree that holds other sessions' hunks.
 
-**Cost.** Nothing has run yet: the first run is the next push. The typed lint over every file takes about six minutes on this machine. Without `IP_GATE_TOKEN` a leak only prints that the repository must be taken private by hand.
+**Cost.** Nothing has run yet: the first run is the next push. The typed lint over every file took 24 minutes on this machine, shared with other sessions. Without `IP_GATE_TOKEN` a leak only prints that the repository must be taken private by hand.
