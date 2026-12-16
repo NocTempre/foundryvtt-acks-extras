@@ -1126,3 +1126,15 @@ The owner: "Even style static analysis should be run. Full variable typing. Basi
 **Rejected.** A home-made analyzer: "Why are you writing an analyzer? These should be already mature tools". Converting to TypeScript. `// @ts-nocheck` on every file not yet clean, which writes 1,300 files other sessions are changing. Linting the whole tree in the gate, which takes 322 s.
 
 **Cost.** A finding is counted, not located, so a new one passes where the same change fixes another of the same rule in the same file. Lint reads only the files a change writes, so a better type in one file can raise a count in a file that imports it and the next change there pays for it; the clean-up records those importers again. Most commits written the way December's were would now be refused.
+
+## 2026-12-16 — Unit-test coverage is a c8 report on demand, and gates nothing
+
+The owner: "Is a static code analysis part of the must-use tools? That should definitely be added in addition to unit tests and tests coverage report." and "Why are you writing an analyzer? These should be already mature tools".
+
+**Ruled.**
+
+- **The tool** is c8 in `tools/coverage/`, with its own lockfile, so the root install and the release's `npm ci` do not change. c8 10.1.3 and 12.0.0 both carried four moderate advisories through `glob` and `minimatch`, so those two packages are overridden to patched versions.
+- **The figure** is c8's line count over `scripts/`, as it comes: comments and blank lines are lines. On 2026-12-16 it read 63.5%, where code lines alone read 50.5%.
+- **It runs on demand and at a release** (`acks-release`), shows on the session board, and blocks nothing: no threshold was ruled. It stays out of the commit gate, which holds a lease other sessions wait on.
+
+**Measured.** A run takes 360 s against 64 s plain. `tools/importer/test-wall-trace.mjs` alone takes 342 s covered against 34 s, likely V8's block counters in the tracer's pixel loops (not profiled). Turning off the optimising compilers or inlining did not help, and running that suite uncounted would drop what it covers, so it is left.

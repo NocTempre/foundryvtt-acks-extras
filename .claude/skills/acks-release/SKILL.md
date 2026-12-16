@@ -48,7 +48,7 @@ resumes under the same version; an abandoned one costs the day's next version.
 A step the checkpoint claims and the world does not show is done again, and the
 report says so. A gate result holds for the tree id it was recorded against and
 no other. With no checkpoint at all, the same table says where the release
-stands. Remove the checkpoint once step 11's report is written.
+stands. Remove the checkpoint once step 12's report is written.
 
 The CI procedure itself is `.github/workflows/release.yml`. A pre-flight dry run of
 the full pipeline (build + validate, no publish) is available anytime:
@@ -201,8 +201,16 @@ the full pipeline (build + validate, no publish) is available anytime:
     repo is `foundryvtt-acks-extras` (id `acks-extras`). If the repo has been
     taken private (e.g. IP quarantine), the URL 404s unauthenticated — use
     `gh release view` instead and note it.
-11. **Report:** version, release URL, the release commit's sha, the status of
-    every triggered workflow, and anything skipped. The shape is
+11. **Coverage, a figure and never a gate.** With no gate, walk or analysis
+    running (this machine holds one heavy job at a time), run in the background
+    `node tools/coverage/coverage.mjs` and then
+    `node tools/coverage/coverage.mjs --added $(git describe --tags --abbrev=0 <sha>^)..<sha>`
+    (once per machine first: `npm ci --prefix tools/coverage`). The report
+    goes to the session board, and step 12 quotes its total, its subsystem
+    lines and the first line of the second command. No figure holds a release
+    back, and no test is written to move one.
+12. **Report:** version, release URL, the release commit's sha, the status of
+    every triggered workflow, the coverage figures, and anything skipped. The shape is
     `.claude/rules/live-testing.md` step 6's: exercised live (the smoke walk's
     row, quoted from the preflight), checked offline only, not checked, and what
     the release left stale: a guide step or a screenshot the release's changes

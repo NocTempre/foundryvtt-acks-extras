@@ -17,7 +17,9 @@ else `acks-rules/test-servers/instances.json` beside the repository, read where
 it exists; each node's `/api/status` is asked at most once per REFRESH_S, and
 no node address reaches the page, only its host name), the bug-intake ledger
 (LOCAL-ONLY, read where it exists; its titles reach the page served on
-127.0.0.1 and never the file), the changelog fragments added on main, and each
+127.0.0.1 and never the file), the changelog fragments added on main, the last
+unit-test coverage report (`aia-tmp/coverage/summary.json`, written by
+`tools/coverage/coverage.mjs`; with none, the page shows none), and each
 session's own task list, which the `feed` command records from
 a PostToolUse hook on the plan tools (`.claude/settings.json`).
 
@@ -485,6 +487,22 @@ def read_running(root: Path) -> list[dict]:
     return out
 
 
+def coverage_path(root: Path) -> Path:
+    return root / "aia-tmp" / "coverage" / "summary.json"
+
+
+def read_coverage(root: Path) -> dict | None:
+    """The last coverage report as the page shows it: the total, when it was measured, and each subsystem as [name, percent] in the report's order. None where there is no report or it does not read as one."""
+    data = read_json(coverage_path(root))
+    try:
+        at = iso_ts(data["at"])
+        return {"pct": float(data["total"]["pct"]), "when": dt.datetime.fromtimestamp(at).strftime("%Y-%m-%d %H:%M"),
+                "failed": data.get("passed") is False,
+                "subsystems": [[str(name), float(g["pct"])] for name, g in data["subsystems"].items()]}
+    except (KeyError, TypeError, ValueError, AttributeError, OverflowError, OSError):
+        return None
+
+
 def read_seats(common: Path) -> list[dict]:
     """The seats joined now: the e2e seats' markers in `<git common dir>/acks-seats/seats/` (`markSeat` in `tools/e2e/seat.mjs`) whose pid is alive, oldest first. A dead marker is skipped and left where it is."""
     d = common / "acks-seats" / "seats"
@@ -890,7 +908,8 @@ def build(p: dict, now: float, remote_sha: str | None, nodes: list[dict] | None 
                   f"{w['secs']} s" if w["secs"] is not None else "",
                   dt.datetime.fromtimestamp(w["ended"]).strftime("%H:%M") if w["ended"] else ""] for w in walks]
     return {"asof": dt.datetime.fromtimestamp(now).strftime("%Y-%m-%d %H:%M:%S"), "repo": root.name, "root": str(root),
-            "strip": strip, "waiting": waiting, "working": working, "done": done, "idle": idle_rows, "machine": machine, "walks": walk_rows}
+            "strip": strip, "waiting": waiting, "working": working, "done": done, "idle": idle_rows, "machine": machine, "walks": walk_rows,
+            "coverage": read_coverage(root)}
 
 
 def redact(board: dict) -> dict:
@@ -920,7 +939,7 @@ def fingerprint(p: dict) -> tuple:
             mt(common / "HEAD"), mt(common / "acks-lease" / "landing.json"), mt(common / "acks-lease"),
             newest_edit, newest_session, mt(root / "aia-tmp" / "live" / "walk-results.json"),
             mt(bug_ledger_path(p)), max(map(mt, roadmap_files(root)), default=0.0), mt(root / "module.json"), mt(common / "refs" / "tags"),
-            mt(root / "aia-tmp" / "live" / "running"),
+            mt(root / "aia-tmp" / "live" / "running"), mt(coverage_path(root)),
             mt(common / "acks-seats" / "seats"), mt(common / "acks-seats" / "nodes"),
             tuple(sorted((f.name, session_state(p, f.name), *pending_orders(p, f.name)) for f in (p["state"] / "alive").glob("*"))))
 

@@ -61,6 +61,12 @@ details.fold[open] > summary { margin-bottom: .6rem; }
 .chip.ok { background: var(--ok-soft); color: var(--ok); }
 .chip.warn { background: var(--warn-soft); color: var(--warn); }
 .chip.bad { background: var(--bad-soft); color: var(--bad); }
+#coverage h2 { font-family: var(--f-head); font-size: 1.05rem; margin: 0; }
+.cov { list-style: none; margin: 0; padding: .7rem .85rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: .5rem 1.25rem; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+.cov li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .15rem .5rem; font-size: .86rem; }
+.cov li b { font-family: var(--f-mono); font-weight: 500; font-variant-numeric: tabular-nums; }
+.cov li i { grid-column: 1 / -1; height: 4px; border-radius: 2px; background: var(--idle-soft); overflow: hidden; }
+.cov li i::after { content: ""; display: block; height: 100%; width: var(--pct); background: var(--accent); }
 section.walks { display: grid; gap: .6rem; }
 section.walks h2 { font-family: var(--f-head); font-size: 1.05rem; margin: 0; }
 .tablebox { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
@@ -100,6 +106,7 @@ td code { font-family: var(--f-mono); font-size: .82rem; }
   </div>
   <div class="lanes" id="lanes"></div>
   <section class="lane" id="list-todo"><h2><span class="dot idle"></span>To do, not started<span class="n" id="todo"></span></h2><div class="todo" id="idle"></div></section>
+  <section class="lane" id="coverage" hidden></section>
   <details class="fold"><summary>Detail for the sessions: test servers, commits, test runs</summary><div class="stack">
     <div class="stack" id="machine"></div>
     <div class="tablebox"><table id="walks"><thead><tr><th>Test</th><th>Node</th><th>Scope</th><th>Result</th><th>Pass / fail</th><th>Time</th><th>Ended</th></tr></thead><tbody></tbody></table></div>
@@ -211,6 +218,15 @@ function draw(b) {
   document.getElementById("todo").textContent = todo;
   const jump = el("a", "stat"); jump.href = "#list-todo"; jump.append(el("b", null, todo), el("span", null, "to do, below")); strip.append(jump);
   document.getElementById("idle").replaceChildren(...b.idle.map((it) => cardOf(it, "idle", open)));
+  const cov = b.coverage, box = document.getElementById("coverage");
+  box.hidden = !cov;
+  if (cov) {
+    const goto = el("a", "stat"); goto.href = "#coverage"; goto.append(el("b", null, `${cov.pct}%`), el("span", null, "unit-test coverage")); strip.append(goto);
+    const list = el("ul", "cov");
+    list.append(...cov.subsystems.map(([name, pct]) => { const li = el("li"), bar = el("i"); bar.style.setProperty("--pct", `${pct}%`); li.append(el("span", null, name), el("b", null, `${pct}%`), bar); return li; }));
+    box.replaceChildren(el("h2", null, `Unit-test coverage: ${cov.pct}% of lines in scripts/`),
+      el("p", "note", `Measured ${cov.when}. Comments and blank lines count as lines; browser tests are not counted.${cov.failed ? " Some suites failed in that run, so the figures are short." : ""}`), list);
+  }
   document.getElementById("machine").replaceChildren(...b.machine.map((it) => cardOf(it, "machine", open)));
   const tbody = document.querySelector("#walks tbody");
   tbody.replaceChildren(...b.walks.map(([walk, node, scope, result, checks, time, ended]) => {

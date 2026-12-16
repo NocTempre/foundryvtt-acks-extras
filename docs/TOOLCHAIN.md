@@ -52,7 +52,7 @@ acks-<feature>/
     build-packs.mjs        Pack harness (needs tools/pack-data.mjs)
     pack-data.mjs          Module-owned document content; exports `packs` map
     validate.mjs           Validator
-    test-logic.mjs         (optional) module-owned pure-logic tests
+    test-*.mjs             Unit suites (`npm test`); coverage/ reports them
   docs/                    One question each — see the repo's own
     <feature>/DECISIONS.md   docs/README.md. Why, dated and append-only;
     <feature>/ROADMAP.md     what is not built; and guides/ for the user-facing
@@ -488,11 +488,11 @@ get on screen. A gap is named, never passed over.
   `quantity.max` path string. Each takes `// quantity-shape-ok: <reason>` on or
   just above the line; an escape with no reason does not count. A count reached
   through a differently named alias is not seen.
-- Optional module-owned pure-logic tests: mock minimal Foundry globals and
-  import the real scripts. A single-subject module names the file
-  `tools/test-logic.mjs`; a multi-subsystem one splits per subject and chains
-  them. Either way wire them as `"test"` in
-  package.json; CI runs it `--if-present`.
+- **Unit suites:** `npm test` (`tools/run-tests.mjs`) finds and runs
+  `tools/test-*.mjs` and `tools/importer/test-*.mjs` on mocked globals.
+- **Coverage:** `node tools/coverage/coverage.mjs` runs them under c8, installed
+  apart (`npm ci --prefix tools/coverage`). It holds no threshold and stays out
+  of the gate.
 - Optional `tools/validate-extra.mjs` (module-owned): an extra check that must
   run as PART of validation (not just `npm test`). `validate.mjs`
   starts it, where present, beside its own checks, prints what it printed
