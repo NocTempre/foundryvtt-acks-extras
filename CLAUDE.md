@@ -32,9 +32,8 @@ Four agents (`.claude/agents/`) carry the model/effort routing —
 chores).
 
 - Typo, doc line, pointer fix → do it inline; no plan, no subagent.
-- Lookup or inventory across many files or repos ("list all Y", "every caller
-  of X") → `scout`. A lookup a few searches settle is done in place: a
-  subagent re-reads what it needs, and its report is read again.
+- Lookup or inventory ("where is X", "list all Y") → `scout`; never spend a
+  frontier model on grep.
 - Docs-tree chores (gallery rows, changelog drafts, index fixes) →
   `doc-scribe`.
 - Mechanical multi-file change → `scout` enumerates, `implementer` applies;
