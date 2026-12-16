@@ -375,7 +375,7 @@ export function abilityModifiers(actor, target, { skipItemIds = new Set(), scope
   return out;
 }
 
-/** @typedef {{type?: unknown, target?: unknown, appliesTo?: unknown, value?: unknown, condition?: string | null, tones?: unknown, vsKinds?: unknown}} AbilityEffect One typed effect of an ability's extras. */
+/** @typedef {{type?: unknown, target?: unknown, appliesTo?: unknown, value?: unknown, condition?: string | null, tones?: ReadonlyArray<string> | null, vsKinds?: ReadonlyArray<unknown> | null}} AbilityEffect One typed effect of an ability's extras. */
 
 /**
  * The modifier one entry of an ability's `effects` makes for `ask`, or null where it is not a modifier on that target and subject, its scope fails, or its value is not a non-zero number.

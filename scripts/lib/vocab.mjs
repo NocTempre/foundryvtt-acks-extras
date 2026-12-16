@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Shared ACKS vocabulary — the family's canonical enums + the LevelValue
  * resolver. FOUNDRY-FREE and Node-importable (no `foundry.*`): offline tooling
@@ -19,11 +20,18 @@ import { expectTables, getDoc, hasDoc, optOrigin } from "./tables.mjs";
 import { cookbookId } from "./library.mjs";
 import { foldName } from "./name-match.mjs";
 import { CONDITIONS, conditionLabel } from "./conditions.mjs";
+import { isRecord } from "./sheet-rows.mjs";
 
 // The magic families live in their own Foundry-free file, re-exported here.
 export * from "./magic-vocab.mjs";
 
-/** `{ key: { label, … } }` → `{ key: label }` for DataModel `choices`. */
+/** @typedef {string | number | null | undefined} NameInput A printed name as a caller may hold it. */
+
+/**
+ * `{ key: { label, … } }` → `{ key: label }` for DataModel `choices`.
+ * @param {Record<string, {label?: string} | null | undefined>} enumObj
+ * @returns {Record<string, string>}
+ */
 export const choicesOf = (enumObj) =>
   Object.fromEntries(Object.entries(enumObj).map(([k, v]) => [k, v?.label ?? k]));
 
@@ -33,6 +41,9 @@ export const choicesOf = (enumObj) =>
  * compare equal regardless of case, spacing or punctuation. Foundry-free.
  */
 export const slug = foldName;
+
+/** The most forms `nameVariants` builds from one name before it stops widening. */
+const MAX_NAME_COMBOS = 8;
 
 /**
  * Every way one printed item name can be written; the one reader of the
@@ -47,20 +58,28 @@ export const slug = foldName;
  * Combinations are capped so a name with many slashes cannot explode.
  * See docs/lib/DECISIONS.md, "2026-08-24 — the name-form rules live in
  * `lib/vocab.mjs`, once."
+ *
+ * @param {NameInput} raw
+ * @returns {string[]}
  */
 export function nameVariants(raw) {
+  /** @type {string[]} */
   const out = [];
+  /** @param {string} t */
   const add = (t) => {
-    const v = String(t).replaceAll(/\s+/g, " ").trim();
+    const v = t.replaceAll(/\s+/gu, " ").trim();
     if (v && !out.includes(v)) out.push(v);
   };
-  for (const base of [raw, String(raw).replaceAll(/\([^)]*\)/g, " ")]) {
+  /** @type {NameInput[]} */
+  const bases = [raw, String(raw).replaceAll(/\([^)]*\)/gu, " ")];
+  for (const base of bases) {
     const segments = String(base).split(",").map((x) => x.trim()).filter(Boolean);
     for (const form of segments.length > 1 ? [base, [...segments].reverse().join(" ")] : [base]) {
+      /** @type {string[][]} */
       let combos = [[]];
-      for (const options of String(form).trim().split(/\s+/).map((w) => w.split("/"))) {
+      for (const options of String(form).trim().split(/\s+/u).map((w) => w.split("/"))) {
         combos = combos.flatMap((prefix) => options.map((o) => [...prefix, o]));
-        if (combos.length > 8) break;
+        if (combos.length > MAX_NAME_COMBOS) break;
       }
       for (const c of combos) add(c.join(" "));
     }
@@ -68,7 +87,11 @@ export function nameVariants(raw) {
   return out;
 }
 
-/** `nameVariants` as comparable keys: folded, punctuation and spacing gone. */
+/**
+ * `nameVariants` as comparable keys: folded, punctuation and spacing gone.
+ * @param {NameInput} raw
+ * @returns {Set<string>}
+ */
 export const nameKeys = (raw) => new Set(nameVariants(raw).map(slug).filter(Boolean));
 
 /**
@@ -76,28 +99,39 @@ export const nameKeys = (raw) => new Set(nameVariants(raw).map(slug).filter(Bool
  * the name with its parentheticals and marks dropped, and, for a "Head,
  * qualifier" name, the qualifier alone ("Snake, King Cobra" is also "king
  * cobra"), since a sentence names the kind without its family head. Foundry-free.
+ *
+ * @param {NameInput} raw
+ * @returns {Set<string>}
  */
 export function qualifierKeys(raw) {
-  const base = String(raw ?? "").replaceAll(/\([^)]*\)/g, " ").replaceAll(/[*†‡]/g, " ").replaceAll(/\s+/g, " ").trim();
+  const base = String(raw ?? "").replaceAll(/\([^)]*\)/gu, " ").replaceAll(/[*†‡]/gu, " ").replaceAll(/\s+/gu, " ").trim();
   const keys = nameKeys(base);
   const comma = base.indexOf(",");
   if (comma > 0) for (const k of nameKeys(base.slice(comma + 1))) keys.add(k);
   return keys;
 }
 
-/** The singular forms an English plural may have stood for, the word itself first. */
+/**
+ * The singular forms an English plural may have stood for, the word itself first.
+ * @param {NameInput} word
+ * @returns {string[]}
+ */
 export function singularsOf(word) {
   const w = String(word ?? "");
+  /** @type {string[]} */
   const out = [w];
-  const add = (s) => s.length > 1 && !out.includes(s) && out.push(s);
-  if (/men$/i.test(w)) add(w.replace(/men$/i, "man"));
-  if (/ies$/i.test(w)) add(w.replace(/ies$/i, "y"));
-  if (/ves$/i.test(w)) {
-    add(w.replace(/ves$/i, "f"));
-    add(w.replace(/ves$/i, "fe"));
+  /** @param {string} s */
+  const add = (s) => {
+    if (s.length > 1 && !out.includes(s)) out.push(s);
+  };
+  if (/men$/iu.test(w)) add(w.replace(/men$/iu, "man"));
+  if (/ies$/iu.test(w)) add(w.replace(/ies$/iu, "y"));
+  if (/ves$/iu.test(w)) {
+    add(w.replace(/ves$/iu, "f"));
+    add(w.replace(/ves$/iu, "fe"));
   }
-  if (/es$/i.test(w)) add(w.replace(/es$/i, ""));
-  if (/s$/i.test(w) && !/ss$/i.test(w)) add(w.replace(/s$/i, ""));
+  if (/es$/iu.test(w)) add(w.replace(/es$/iu, ""));
+  if (/s$/iu.test(w) && !/ss$/iu.test(w)) add(w.replace(/s$/iu, ""));
   return out;
 }
 
@@ -105,45 +139,88 @@ export function singularsOf(word) {
  * `nameKeys` for a creature as a page labels it: the label as printed, and
  * every form of it with its last word made singular, so a plural label meets the
  * catalogue's singular name. A form no name holds matches nothing.
+ *
+ * @param {NameInput} raw
+ * @returns {Set<string>}
  */
 export function creatureKeys(raw) {
-  const base = String(raw ?? "").replaceAll(/\([^)]*\)/g, " ").replaceAll(/\s+/g, " ").trim();
+  const base = String(raw ?? "").replaceAll(/\([^)]*\)/gu, " ").replaceAll(/\s+/gu, " ").trim();
   const words = base.split(" ");
   const last = words.pop() ?? "";
+  /** @type {Set<string>} */
   const keys = new Set();
   for (const form of singularsOf(last)) for (const k of nameKeys([...words, form].join(" "))) keys.add(k);
   return keys;
 }
 
-/** A creature name's words with its parentheticals dropped: `{ w, abbr }`, `abbr` when a period follows the word. */
-const creatureWords = (raw) =>
-  [...String(raw ?? "").replaceAll(/\([^)]*\)/g, " ").toLowerCase().matchAll(/([\p{L}\p{N}]+)(\.?)/gu)].map((m) => ({ w: m[1], abbr: m[2] === "." }));
+/** @typedef {{w: string, abbr: boolean}} CreatureWord One word of a creature name; `abbr` when a period follows it. */
 
-/** Whether a cell's words are the row's first words: each equal, or with `abbreviations` a cut-short word the row's begins with. */
+/**
+ * A creature name's words with its parentheticals dropped.
+ * @param {NameInput} raw
+ * @returns {CreatureWord[]}
+ */
+const creatureWords = (raw) =>
+  [...String(raw ?? "").replaceAll(/\([^)]*\)/gu, " ").toLowerCase().matchAll(/(?<word>[\p{L}\p{N}]+)(?<stop>\.?)/gu)]
+    .map((m) => ({ w: m.groups?.["word"] ?? "", abbr: m.groups?.["stop"] === "." }));
+
+/**
+ * Whether a cell's words are the row's first words: each equal, or with `abbreviations` a cut-short word the row's begins with.
+ * @param {CreatureWord[]} cell
+ * @param {CreatureWord[]} row
+ * @param {boolean} abbreviations
+ * @returns {boolean}
+ */
 const wordsStandFor = (cell, row, abbreviations) =>
   cell.length <= row.length
-  && cell.every((c, i) => c.w === row[i].w || (abbreviations && c.abbr && c.w.length > 1 && row[i].w.startsWith(c.w)));
+  && cell.every((c, i) => c.w === row[i]?.w || (abbreviations && c.abbr && c.w.length > 1 && Boolean(row[i]?.w.startsWith(c.w))));
+
+/**
+ * @typedef {object} CreatureNamePool A catalogue's names with each fold read on first use.
+ * @property {string[]} list
+ * @property {(i: number) => Set<string>} keys
+ * @property {(i: number) => Set<string>} singles
+ * @property {(i: number) => CreatureWord[]} words
+ */
 
 /**
  * A catalogue's names folded for `looseCreatureName`, each fold read on first
  * use and kept: pass one pool to many lookups against the same names so the
  * names are folded once, not once a lookup. Holds no printed name beyond the
  * list it was given, and the folds are read-only.
+ *
+ * @param {Iterable<NameInput>} names
+ * @returns {CreatureNamePool}
  */
 export function foldCreatureNames(names) {
   const list = [...names].map((n) => String(n ?? ""));
+  /**
+   * @template T
+   * @param {(name: string) => T} fold
+   * @returns {(i: number) => T}
+   */
   const kept = (fold) => {
-    const cache = new Array(list.length);
-    return (i) => (cache[i] ??= fold(list[i]));
+    /** @type {T[]} */
+    const cache = [];
+    return (i) => (cache[i] ??= fold(list[i] ?? ""));
   };
   return { list, keys: kept(nameKeys), singles: kept(creatureKeys), words: kept(creatureWords) };
 }
 
-/** Two `foldCreatureNames` pools as one, the first's names first, sharing the folds each already holds. */
+/**
+ * Two `foldCreatureNames` pools as one, the first's names first, sharing the folds each already holds.
+ * @param {CreatureNamePool} a
+ * @param {CreatureNamePool} b
+ * @returns {CreatureNamePool}
+ */
 export function joinCreatureNames(a, b) {
   const n = a.list.length;
-  const at = (fold) => (i) => (i < n ? a[fold](i) : b[fold](i - n));
-  return { list: [...a.list, ...b.list], keys: at("keys"), singles: at("singles"), words: at("words") };
+  return {
+    list: [...a.list, ...b.list],
+    keys: (i) => (i < n ? a.keys(i) : b.keys(i - n)),
+    singles: (i) => (i < n ? a.singles(i) : b.singles(i - n)),
+    words: (i) => (i < n ? a.words(i) : b.words(i - n)),
+  };
 }
 
 /**
@@ -164,32 +241,46 @@ export function joinCreatureNames(a, b) {
  * form that fits two names names neither. Never builds a map of printed names,
  * and never returns a name an exact match would have found. `names` is a list
  * of names or a `foldCreatureNames` pool of one.
+ *
+ * @param {NameInput} raw
+ * @param {CreatureNamePool | Iterable<NameInput>} names
+ * @returns {number | null}
  */
 export function looseCreatureName(raw, names) {
-  const pool = names?.list ? names : foldCreatureNames(names);
+  const pool = isCreaturePool(names) ? names : foldCreatureNames(names);
   const list = pool.list;
   const cell = creatureWords(raw);
   if (!cell.length) return null;
-  const headOf = String(raw).replaceAll(/\([^)]*\)/g, " ").split(",", 1)[0];
+  const headOf = String(raw).replaceAll(/\([^)]*\)/gu, " ").split(",", 1)[0];
   const head = nameKeys(headOf);
   const family = String(raw).includes(",") || String(raw).includes("(");
   if (family) {
     const i = list.findIndex((_, j) => [...pool.keys(j)].some((k) => head.has(k)));
     if (i !== -1) return i;
   }
-  const mine = new Set([...nameKeys(String(raw).replaceAll(/\([^)]*\)/g, " ")), ...creatureKeys(raw)]);
+  const mine = new Set([...nameKeys(String(raw).replaceAll(/\([^)]*\)/gu, " ")), ...creatureKeys(raw)]);
   const number = list.findIndex((_, j) => [...pool.singles(j)].some((k) => mine.has(k)));
   if (number !== -1) return number;
   for (const [whole, abbreviations] of [[true, true], [false, false], [false, true]]) {
+    /** @type {number[]} */
     const fits = [];
     list.forEach((_, i) => {
       const row = pool.words(i);
       if (!row.length || (whole ? cell.length !== row.length : cell.length < 2 || cell.length >= row.length)) return;
-      if (wordsStandFor(cell, row, abbreviations)) fits.push(i);
+      if (wordsStandFor(cell, row, Boolean(abbreviations))) fits.push(i);
     });
-    if (new Set(fits.map((i) => slug(list[i]))).size === 1) return fits[0];
+    if (new Set(fits.map((i) => slug(list[i]))).size === 1) return fits[0] ?? null;
   }
   return null;
+}
+
+/**
+ * Whether `names` is a `foldCreatureNames` pool rather than a plain list.
+ * @param {CreatureNamePool | Iterable<NameInput>} names
+ * @returns {names is CreatureNamePool}
+ */
+function isCreaturePool(names) {
+  return typeof names === "object" && "list" in names && Boolean(names.list);
 }
 
 /**
@@ -201,17 +292,22 @@ export function looseCreatureName(raw, names) {
  * only when exactly one distinct name fits, so a label that opens two names
  * names neither. It is the fallback after an exact match (`nameKeys`) misses, and
  * builds no map of printed names.
+ *
+ * @param {NameInput} raw
+ * @param {Iterable<NameInput>} names
+ * @returns {number | null}
  */
 export function leadingNameHit(raw, names) {
   const list = [...names].map((n) => String(n ?? ""));
   const cell = creatureWords(raw);
   if (cell.length < 2) return null;
+  /** @type {number[]} */
   const fits = [];
   list.forEach((n, i) => {
     const row = creatureWords(n);
     if (row.length && wordsStandFor(cell, row, true)) fits.push(i);
   });
-  return new Set(fits.map((i) => slug(list[i]))).size === 1 ? fits[0] : null;
+  return new Set(fits.map((i) => slug(list[i]))).size === 1 ? fits[0] ?? null : null;
 }
 
 // `alignmentKey` (Scoping, below) is the one reader of a free-text alignment,
@@ -311,6 +407,8 @@ export const WIELDED_WEAPON = "weapon";
 /**
  * Whether a `naturalWeapon` mark names a natural attack. A blank mark and the
  * wielded-weapon mark do not.
+ * @param {unknown} mark
+ * @returns {boolean}
  */
 export const isNaturalMark = (mark) => Boolean(mark) && mark !== WIELDED_WEAPON;
 
@@ -356,14 +454,19 @@ export const ATTRIBUTES = Object.fromEntries(
 /**
  * A score's short label: the system's own `ACKS.scores.<key>.short` where lang
  * holds it (Will is `wis`, labelled by the system), else the key in capitals.
- * Read from `globalThis` at the call, so Node tooling reaches the fallback.
+ * Read at the call, so Node tooling reaches the fallback.
  * @param {string} key  a `system.scores` key
  * @returns {string}
  */
 export function scoreLabel(key) {
   const lang = `ACKS.scores.${key}.short`;
-  const i18n = globalThis.game?.i18n;
-  return i18n?.has?.(lang) ? i18n.localize(lang) : String(key).toUpperCase();
+  const i18n = i18nNow();
+  return i18n?.has?.(lang) ? i18n.localize(lang) : key.toUpperCase();
+}
+
+/** @returns {{has?: (key: string) => boolean, localize: (key: string) => string} | undefined} the game's i18n, where the game exists */
+function i18nNow() {
+  return typeof game === "undefined" ? undefined : game.i18n;
 }
 
 /** Movement types; the multi-row Speed table (MM Overview p.11). */
@@ -403,10 +506,25 @@ export const ABILITY_CATEGORIES = {
   language: { label: "Language" },
 };
 
+/**
+ * One entry of a vocabulary: its label and the other words that name it.
+ * @typedef {object} VocabEntry
+ * @property {string} label
+ * @property {string[]} [aliases]
+ * @property {string} [domain]
+ * @property {boolean} [ranged]
+ */
+
+/** @typedef {Record<string, VocabEntry | boolean | undefined>} Vocabulary A pick vocabulary: its entries beside the `open` and `exact` marks. */
+
 /** The five fighting styles' labels by key, the one list behind the style category and the ability that picks a style. */
 const STYLE_LABELS = Object.freeze({ single: "Single Weapon", dual: "Dual Weapon", twohanded: "Two-Handed Weapon", weaponshield: "Weapon & Shield", missile: "Missile" });
 
-/** A fresh vocabulary entry per fighting style, each with the aliases `aliases` gives its key. */
+/**
+ * A fresh vocabulary entry per fighting style, each with the aliases `aliases` gives its key.
+ * @param {Record<string, string[]>} [aliases]
+ * @returns {Record<string, VocabEntry>}
+ */
 const styleEntries = (aliases = {}) => Object.fromEntries(Object.entries(STYLE_LABELS).map(([key, label]) => [key, { label, ...(aliases[key] ? { aliases: aliases[key] } : {}) }]));
 
 /**
@@ -469,12 +587,17 @@ export const SELECTION_VOCAB = {
  * it has one (its last segment, slugged), else its own name with any trailing
  * "(X)" pick suffix removed. The one identity the sheet's vocabulary and the
  * equipment bridge's picks are keyed by.
+ *
+ * @param {AbilityRef} item
+ * @returns {string}
  */
 export const abilitySlug = (item) => {
   const id = cookbookId(item);
   if (id) return slug(id.split(".").pop());
-  return slug(String(item?.name ?? "").replace(/\([^)]*\)\s*$/, ""));
+  return slug((item?.name ?? "").replace(/\([^)]*\)\s*$/u, ""));
 };
+
+/** @typedef {(Parameters<typeof cookbookId>[0] & {name?: string | null}) | null | undefined} AbilityRef An ability document or index row. */
 
 /**
  * The canonical picks for abilities whose selection is per-ABILITY rather than
@@ -534,8 +657,12 @@ export const SELECTION_VOCAB_BY_ABILITY = {
   performance: { open: true },
 };
 
-/** Is this vocabulary a shortlist rather than a closed set? */
-export const isOpenVocab = (vocab) => vocab?.open === true;
+/**
+ * Is this vocabulary a shortlist rather than a closed set?
+ * @param {Vocabulary | null | undefined} vocab
+ * @returns {boolean}
+ */
+export const isOpenVocab = (vocab) => vocab?.["open"] === true;
 
 /**
  * The ruledata document where a world's own entries for the open families
@@ -550,14 +677,18 @@ export const isOpenVocab = (vocab) => vocab?.open === true;
  */
 export const SELECTION_VOCAB_DOC = "acks.selectionVocab";
 
-/** A world's registered entries for one open family, or null. */
-function registeredVocab(slug) {
-  if (!slug || !hasDoc(SELECTION_VOCAB_DOC)) return null;
-  const entries = getDoc(SELECTION_VOCAB_DOC).tables?.[slug];
-  return entries && typeof entries === "object" ? entries : null;
+/**
+ * A world's registered entries for one open family, or null.
+ * @param {string} family an `abilitySlug`
+ * @returns {Vocabulary | null}
+ */
+function registeredVocab(family) {
+  if (!family || !hasDoc(SELECTION_VOCAB_DOC)) return null;
+  const entries = getDoc(SELECTION_VOCAB_DOC).tables?.[family];
+  return entries && typeof entries === "object" ? /** @type {Vocabulary} */ (entries) : null;
 }
 
-/** The vocabulary providers, `{ abilitySlug → () => vocabulary }`. */
+/** @type {Map<string, () => Vocabulary | null | undefined>} The vocabulary providers, `{ abilitySlug → () => vocabulary }`. */
 const PROVIDERS = new Map();
 
 /**
@@ -569,45 +700,66 @@ const PROVIDERS = new Map();
  * and wins over the registry. Passing no function withdraws the provider.
  *
  * @param {string} abilitySlugKey the ability's `abilitySlug`
- * @param {(() => object)|null} fn
+ * @param {(() => Vocabulary | null | undefined) | null} fn
  */
 export function registerSelectionVocab(abilitySlugKey, fn) {
   if (typeof fn === "function") PROVIDERS.set(abilitySlugKey, fn);
   else PROVIDERS.delete(abilitySlugKey);
 }
 
-/** Does a provider answer this ability's pick vocabulary? Then an empty one means "not imported". */
+/**
+ * Does a provider answer this ability's pick vocabulary? Then an empty one means "not imported".
+ * @param {AbilityRef} item
+ * @returns {boolean}
+ */
 export const hasSelectionProvider = (item) => PROVIDERS.has(abilitySlug(item));
 
 /**
  * The pick vocabulary for one ability: a registered provider's first, then its
  * own, else its category's. A closed family is returned as it stands; the
  * registry widens only the open ones.
+ *
+ * @param {AbilityRef} item
+ * @param {string | null | undefined} category
+ * @returns {Vocabulary | null}
  */
 export function selectionVocabFor(item, category) {
-  const slug = abilitySlug(item);
-  const provided = PROVIDERS.get(slug);
-  if (provided) {
-    const vocab = provided();
-    return vocab && typeof vocab === "object" ? vocab : {};
-  }
-  const own = SELECTION_VOCAB_BY_ABILITY[slug];
+  const family = abilitySlug(item);
+  const provided = PROVIDERS.get(family);
+  if (provided) return provided() ?? {};
+  const own = /** @type {Record<string, Vocabulary | undefined>} */ (SELECTION_VOCAB_BY_ABILITY)[family];
   if (own) {
     const { open, ...options } = own;
     if (!open) return options;
-    return { ...options, ...registeredVocab(slug) };
+    return { ...options, ...registeredVocab(family) };
   }
-  return SELECTION_VOCAB[category] ?? null;
+  return category ? /** @type {Record<string, Vocabulary | undefined>} */ (SELECTION_VOCAB)[category] ?? null : null;
 }
 
 /** Keys that describe a vocabulary rather than name a pick in it. */
 const VOCAB_META = new Set(["open", "exact"]);
 
 /**
+ * The shortest pick, in folded characters, that the loose pass of
+ * `matchSelectionKey` reads.
+ */
+const MIN_LOOSE_PICK = 4;
+
+/**
  * A vocabulary's pick entries as `[key, {label, aliases}]` pairs, meta keys
  * left out — the one way to enumerate a vocabulary for display.
+ *
+ * @param {Vocabulary | null | undefined} vocab
+ * @returns {[string, VocabEntry][]}
  */
-export const selectionOptions = (vocab) => Object.entries(vocab ?? {}).filter(([k]) => !VOCAB_META.has(k));
+export const selectionOptions = (vocab) => Object.entries(vocab ?? {}).filter(isPick);
+
+/**
+ * Whether a vocabulary's key and value name a pick rather than set a mark.
+ * @param {[string, VocabEntry | boolean | undefined]} entry
+ * @returns {entry is [string, VocabEntry]}
+ */
+const isPick = (entry) => !VOCAB_META.has(entry[0]) && typeof entry[1] === "object";
 
 /**
  * Which vocabulary entry a stored pick means, or null when it names something
@@ -617,6 +769,10 @@ export const selectionOptions = (vocab) => Object.entries(vocab ?? {}).filter(([
  * matches, and only then anything loose, so a pick that names one entry outright
  * is never claimed by another's substring. A vocabulary marked `exact` stops
  * before the loose pass. Loose matching needs four characters.
+ *
+ * @param {Vocabulary | null | undefined} vocab
+ * @param {NameInput} pick
+ * @returns {string | null}
  */
 export function matchSelectionKey(vocab, pick) {
   const f = slug(pick);
@@ -628,18 +784,24 @@ export function matchSelectionKey(vocab, pick) {
   for (const [key, def] of entries) {
     if (f === slug(def.label)) return key;
   }
-  if (vocab.exact === true) return null;
+  if (vocab["exact"] === true) return null;
   for (const [key, def] of entries) {
     const label = slug(def.label);
-    if (f.length >= 4 && (label.includes(f) || key.includes(f) || f.includes(key))) return key;
+    if (f.length >= MIN_LOOSE_PICK && (label.includes(f) || key.includes(f) || f.includes(key))) return key;
   }
   return null;
 }
 
-/** How one pick is written for a reader: its vocabulary label, else itself. */
+/**
+ * How one pick is written for a reader: its vocabulary label, else itself.
+ * @param {Vocabulary | null | undefined} vocab
+ * @param {NameInput} pick
+ * @returns {string}
+ */
 export function selectionLabel(vocab, pick) {
   const key = matchSelectionKey(vocab, pick);
-  return key ? vocab[key].label : String(pick ?? "").trim();
+  const entry = key && vocab ? vocab[key] : undefined;
+  return typeof entry === "object" ? entry.label : String(pick ?? "").trim();
 }
 
 /**
@@ -648,9 +810,14 @@ export function selectionLabel(vocab, pick) {
  * The "(X)" suffix is derived from the picks: any existing suffix is replaced
  * rather than appended to, and a name with no picks left loses it. It carries
  * labels, not keys, and a pick the shortlist does not name is written as typed.
+ *
+ * @param {NameInput} baseName
+ * @param {ReadonlyArray<NameInput> | null | undefined} picks
+ * @param {Vocabulary | null | undefined} vocab
+ * @returns {string}
  */
 export function nameWithSelections(baseName, picks, vocab) {
-  const base = String(baseName ?? "").replace(/\s*\([^)]*\)\s*$/, "").trim();
+  const base = String(baseName ?? "").replace(/\s*\([^)]*\)\s*$/u, "").trim();
   const labels = (picks ?? []).map((p) => selectionLabel(vocab, p)).filter(Boolean);
   return labels.length ? `${base} (${labels.join(", ")})` : base;
 }
@@ -665,17 +832,17 @@ export function nameWithSelections(baseName, picks, vocab) {
  * vocabulary, or one whose list is not imported, has none. A read: the result
  * is never written back to the item.
  *
- * @param {object} item the ability
- * @param {string} category its stored category, which picks the vocabulary when it has no own
+ * @param {AbilityRef} item the ability
+ * @param {string | null | undefined} category its stored category, which picks the vocabulary when it has no own
  * @returns {string[]} the fragments as written, in order
  */
 export function namedPicks(item, category) {
-  const m = /\(([^)]+)\)\s*$/.exec(item?.name ?? "");
+  const m = /\((?<picks>[^)]+)\)\s*$/u.exec(item?.name ?? "");
   if (!m) return [];
   const vocab = selectionVocabFor(item, category);
   if (!vocab) return [];
   const closed = { ...vocab, exact: true };
-  return m[1].split(",").map((s) => s.trim()).filter((s) => s && matchSelectionKey(closed, s));
+  return (m.groups?.["picks"] ?? "").split(",").map((s) => s.trim()).filter((s) => s && matchSelectionKey(closed, s));
 }
 
 /** Domains a `proficiencyGrant` effect covers (RR Combat: Combat Proficiencies). */
@@ -776,9 +943,22 @@ export const GEAR_DOMAIN = "gear";
  * `GEAR_DOMAIN` are every kind without a domain marker (a carried item's rows
  * are an ability's kinds, never a cast's), `"spell"` is every kind. A stored
  * row keeps its type whatever a picker shows.
+ *
+ * @param {string} domain
+ * @returns {Record<string, VocabEntry>}
  */
 export function effectTypesFor(domain) {
-  return Object.fromEntries(Object.entries(EFFECT_TYPES).filter(([, v]) => !v.domain || v.domain === domain));
+  return forDomain(EFFECT_TYPES, domain);
+}
+
+/**
+ * The entries of a vocabulary with no `domain` marker or the given one.
+ * @param {Record<string, VocabEntry>} table
+ * @param {string} domain
+ * @returns {Record<string, VocabEntry>}
+ */
+function forDomain(table, domain) {
+  return Object.fromEntries(Object.entries(table).filter(([, v]) => !v.domain || v.domain === domain));
 }
 
 /**
@@ -797,9 +977,13 @@ export const EFFECT_SUBJECTS = {
   area: { label: "Everything in the area", domain: "spell" },
 };
 
-/** The subjects a picker offers for one domain, on the same rule as `effectTypesFor`. */
+/**
+ * The subjects a picker offers for one domain, on the same rule as `effectTypesFor`.
+ * @param {string} domain
+ * @returns {Record<string, VocabEntry>}
+ */
 export function effectSubjectsFor(domain) {
-  return Object.fromEntries(Object.entries(EFFECT_SUBJECTS).filter(([, v]) => !v.domain || v.domain === domain));
+  return forDomain(EFFECT_SUBJECTS, domain);
 }
 
 /** What a `modifier` effect adjusts. */
@@ -883,7 +1067,8 @@ export const PROGRESSION_CLASSES = {
  * fraction is 1. See docs/abilities/DECISIONS.md, "The level fraction is data,
  * not a member of a shipped list".
  *
- * @param {object} spec a LevelValue or a `progressionAs` effect
+ * @param {LevelFractionSpec} spec a LevelValue or a `progressionAs` effect
+ * @returns {number}
  */
 export function levelFactor(spec) {
   const num = Number(spec?.atLevelNum);
@@ -891,6 +1076,8 @@ export function levelFactor(spec) {
   if (Number.isFinite(num) && Number.isFinite(den) && num > 0 && den > 0) return num / den;
   return 1;
 }
+
+/** @typedef {{atLevelNum?: unknown, atLevelDen?: unknown, [key: string]: unknown} | null | undefined} LevelFractionSpec */
 
 /**
  * A factor as the `atLevelNum` / `atLevelDen` pair a LevelValue stores: the
@@ -901,16 +1088,25 @@ export function levelFactor(spec) {
  * @returns {{num: number, den: number}|null}
  */
 export function levelFraction(factor) {
-  const f = Number(factor);
-  if (!Number.isFinite(f) || f <= 0) return null;
-  for (let den = 1; den <= 12; den++) {
-    const num = Math.round(f * den);
-    if (num > 0 && Math.abs(num / den - f) < 1e-6) return { num, den };
+  if (!Number.isFinite(factor) || factor <= 0) return null;
+  for (let den = 1; den <= MAX_LEVEL_DENOMINATOR; den++) {
+    const num = Math.round(factor * den);
+    if (num > 0 && Math.abs(num / den - factor) < LEVEL_FRACTION_TOLERANCE) return { num, den };
   }
   return null;
 }
 
-/** A fraction as it is written, "2/3"; blank at a whole level or with no fraction. */
+/** The largest denominator `levelFraction` tries. */
+const MAX_LEVEL_DENOMINATOR = 12;
+
+/** How far a candidate fraction may sit from the factor and still state it exactly. */
+const LEVEL_FRACTION_TOLERANCE = 1e-6;
+
+/**
+ * A fraction as it is written, "2/3"; blank at a whole level or with no fraction.
+ * @param {LevelFractionSpec} spec
+ * @returns {string}
+ */
 export function levelFactorLabel(spec) {
   const num = Number(spec?.atLevelNum);
   const den = Number(spec?.atLevelDen);
@@ -981,9 +1177,13 @@ export const CONVERSION_STATUS = {
  * The tooltip for a conversion status, with `{name}` filled in. `name` is the
  * pre-conversion name, as the older source called it. Returns "" for an unknown
  * status.
+ *
+ * @param {string} status a `CONVERSION_STATUS` key
+ * @param {string} [name]
+ * @returns {string}
  */
 export function conversionTip(status, name = "") {
-  const tip = CONVERSION_STATUS[status]?.tip;
+  const tip = /** @type {Record<string, {tip: string} | undefined>} */ (CONVERSION_STATUS)[status]?.tip;
   if (!tip) return "";
   return tip.replaceAll("{name}", name || "This content");
 }
@@ -1007,7 +1207,11 @@ export const THROW_TYPES = {
   measure: { label: "no target" },
 };
 
-/** A throw whose result stands on its own, with nothing to score it against. */
+/**
+ * A throw whose result stands on its own, with nothing to score it against.
+ * @param {unknown} rollType
+ * @returns {boolean}
+ */
 export const isMeasure = (rollType) => rollType === "measure";
 
 /**
@@ -1050,10 +1254,20 @@ export const CIRCUMSTANCE = Object.freeze({
  */
 export const CAPABILITY_PREFIX = "kw:";
 
-/** Whether `token` is a `kw:` capability token rather than a definition id. */
+/** @typedef {{id?: string | null, provides?: ReadonlyArray<unknown> | null}} CapabilityHolder An ability as the gate pattern reads it. */
+
+/**
+ * Whether `token` is a `kw:` capability token rather than a definition id.
+ * @param {NameInput} token
+ * @returns {boolean}
+ */
 export const isCapabilityToken = (token) => String(token ?? "").startsWith(CAPABILITY_PREFIX);
 
-/** "def.prof.someName" → "kw:somename". Case- and separator-folded. */
+/**
+ * "def.prof.someName" → "kw:somename". Case- and separator-folded.
+ * @param {NameInput} id
+ * @returns {string}
+ */
 export const capabilityForId = (id) =>
   CAPABILITY_PREFIX + slug(String(id ?? "").split(".").slice(2).join(""));
 
@@ -1063,6 +1277,10 @@ export const capabilityForId = (id) =>
  * `abilities` is a list of `{ id, provides }`. A definition-id token needs that
  * exact ability; a `kw:` token is satisfied by any ability providing it, and an
  * ability always implicitly provides its own id's capability.
+ *
+ * @param {ReadonlyArray<CapabilityHolder | null | undefined> | null | undefined} abilities
+ * @param {string | null | undefined} token a definition id or a `kw:` token
+ * @returns {boolean}
  */
 export function satisfies(abilities, token) {
   if (!token) return true;
@@ -1074,20 +1292,32 @@ export function satisfies(abilities, token) {
   );
 }
 
-/** Every token in `tokens` satisfied (an ability's `requires` / `ifHas`). */
+/**
+ * Every token in `tokens` satisfied (an ability's `requires` / `ifHas`).
+ * @param {ReadonlyArray<CapabilityHolder | null | undefined> | null | undefined} abilities
+ * @param {ReadonlyArray<string> | null | undefined} tokens
+ * @returns {boolean}
+ */
 export const satisfiesAll = (abilities, tokens) => (tokens ?? []).every((t) => satisfies(abilities, t));
 
 /**
  * Group abilities that provide the same capability. Returned as
  * `capability -> [ability ids]`, only for capabilities held more than once.
+ *
+ * @param {ReadonlyArray<CapabilityHolder | null | undefined> | null | undefined} abilities
+ * @returns {Record<string, (string | null | undefined)[]>}
  */
 export function nonStackingGroups(abilities) {
+  /** @type {Map<string, (string | null | undefined)[]>} */
   const by = new Map();
   for (const a of abilities ?? []) {
-    const caps = new Set([capabilityForId(a?.id), ...(a?.provides ?? []).map((p) => String(p).toLowerCase())]);
+    if (!a) continue;
+    const caps = new Set([capabilityForId(a.id), ...(a.provides ?? []).map((p) => String(p).toLowerCase())]);
     for (const c of caps) {
       if (!c || c === CAPABILITY_PREFIX) continue;
-      (by.get(c) ?? by.set(c, []).get(c)).push(a.id);
+      const held = by.get(c) ?? [];
+      held.push(a.id);
+      by.set(c, held);
     }
   }
   return Object.fromEntries([...by].filter(([, ids]) => ids.length > 1));
@@ -1127,7 +1357,7 @@ export const SCOPE_ALIGNMENT_REFERENCES = {
   source: { label: "The Source's Alignment" },
 };
 
-/** The alignment a free-text alignment names, by the words an actor sheet or a page writes. */
+/** @type {Readonly<Record<string, string>>} The alignment a free-text alignment names, by the words an actor sheet or a page writes. */
 const ALIGNMENT_WORDS = Object.freeze({
   l: "lawful",
   law: "lawful",
@@ -1144,17 +1374,51 @@ const ALIGNMENT_WORDS = Object.freeze({
  * Reads the first word, case and punctuation folded, so "L", "Lawful", "law"
  * and "Lawful Good" are one key; "None", blank and anything else is null,
  * which `scopeApplies` reads as undetermined. Pure.
+ *
+ * @param {NameInput} text
+ * @returns {string | null}
  */
 export function alignmentKey(text) {
-  const word = /[a-z]+/.exec(String(text ?? "")
-    .toLowerCase());
-  return ALIGNMENT_WORDS[word?.[0]] ?? null;
+  const word = /[a-z]+/u.exec(String(text ?? "").toLowerCase())?.[0];
+  return word === undefined ? null : ALIGNMENT_WORDS[word] ?? null;
 }
 
 /** The target-side scope fields of one effect, which are the keys an `anyOf` branch may hold. */
 export const SCOPE_BRANCH_FIELDS = Object.freeze(["vsKinds", "vsAlignment", "vsAlignmentOf", "vsAlignmentMode", "vsEnemy"]);
 
-/** Whether a branch or effect declares a target-side clause at all. */
+/**
+ * The target-side clauses of one scope: an effect's own, or one `anyOf` branch's.
+ * @typedef {object} ScopeBranch
+ * @property {ReadonlyArray<unknown> | null} [vsKinds]
+ * @property {string | null} [vsAlignment]
+ * @property {string | null} [vsAlignmentOf]
+ * @property {string | null} [vsAlignmentMode]
+ * @property {boolean | null} [vsEnemy]
+ */
+
+/**
+ * An effect's scope: its own clauses, an `anyOf` of branches, and the roll-side fields.
+ * @typedef {ScopeBranch & Record<string, unknown> & {anyOf?: ReadonlyArray<ScopeBranch> | null, tones?: ReadonlyArray<string> | null, optionalRule?: string | null}} ScopeEffect
+ */
+
+/**
+ * What `scopeApplies` is told about the roll.
+ * @typedef {object} ScopeContext
+ * @property {Iterable<unknown> | null} [kinds]
+ * @property {string | null} [alignment]
+ * @property {string | null} [sourceAlignment]
+ * @property {boolean | null} [enemy]
+ * @property {string | null} [tone]
+ * @property {Record<string, boolean> | null} [optionalRules]
+ */
+
+/** @typedef {"pass" | "fail" | "undetermined"} Verdict */
+
+/**
+ * Whether a branch or effect declares a target-side clause at all.
+ * @param {ScopeBranch | null | undefined} scope
+ * @returns {boolean}
+ */
 const declaresClause = (scope) =>
   (scope?.vsKinds?.length ?? 0) > 0 || Boolean(scope?.vsAlignment) || scope?.vsAlignmentOf === "source" || scope?.vsEnemy === true;
 
@@ -1162,49 +1426,79 @@ const declaresClause = (scope) =>
  * Whether an effect declares a scope that is decided against its target: kinds,
  * an alignment (fixed or the source's), an enemy test or an `anyOf`. Tones and
  * optional rules are the roll's, not the target's, and do not count.
+ *
+ * @param {ScopeEffect | null | undefined} effect
+ * @returns {boolean}
  */
 export function hasScope(effect) {
   return declaresClause(effect) || (effect?.anyOf?.length ?? 0) > 0;
 }
 
 /**
+ * The verdict of a scope's kind clause against the target's kinds.
+ * @param {ScopeBranch} scope
+ * @param {ScopeContext} ctx
+ * @returns {Verdict}
+ */
+function kindsVerdict(scope, ctx) {
+  const kinds = scope.vsKinds ?? [];
+  if (!kinds.length) return "pass";
+  const have = ctx.kinds instanceof Set ? ctx.kinds : new Set(ctx.kinds);
+  if (!have.size) return "undetermined";
+  return kinds.every((k) => !have.has(String(k).toLowerCase())) ? "fail" : "pass";
+}
+
+/**
+ * The verdict of a scope's alignment clause, with the sign a `sign` mode asks for.
+ * @param {ScopeBranch} scope
+ * @param {ScopeContext} ctx
+ * @param {boolean} allowSign whether the clause may flip to a penalty
+ * @returns {{verdict: Verdict, sign: 1 | -1}}
+ */
+function alignmentVerdict(scope, ctx, allowSign) {
+  const ofSource = scope.vsAlignmentOf === "source";
+  if (!scope.vsAlignment && !ofSource) return { verdict: "pass", sign: 1 };
+  // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- a stored blank string means "gate", which `??` would keep
+  const mode = scope.vsAlignmentMode || "gate";
+  const reference = ofSource ? ctx.sourceAlignment : scope.vsAlignment;
+  if (!ctx.alignment || !reference) return { verdict: "undetermined", sign: 1 };
+  const same = ctx.alignment === reference;
+  if (mode === "except") return { verdict: same ? "fail" : "pass", sign: 1 };
+  if (same) return { verdict: "pass", sign: 1 };
+  return mode === "sign" && allowSign ? { verdict: "pass", sign: -1 } : { verdict: "fail", sign: 1 };
+}
+
+/**
+ * The verdict of a scope's enemy clause.
+ * @param {ScopeBranch} scope
+ * @param {ScopeContext} ctx
+ * @returns {Verdict}
+ */
+function enemyVerdict(scope, ctx) {
+  if (scope.vsEnemy !== true) return "pass";
+  if (ctx.enemy === false) return "fail";
+  return ctx.enemy === true ? "pass" : "undetermined";
+}
+
+/**
  * Settle one scope's target-side clauses against `ctx`: `pass`, `fail` or
  * `undetermined`, with the sign an alignment `sign` mode asks for. A clause
  * that fails decides the scope whatever another leaves undetermined.
+ *
+ * @param {ScopeBranch} scope
+ * @param {ScopeContext} ctx
+ * @param {{allowSign: boolean}} options
+ * @returns {{verdict: Verdict, sign: 1 | -1}}
  */
 function clauseVerdict(scope, ctx, { allowSign }) {
-  let sign = 1;
-  let undetermined = false;
-
-  const kinds = scope.vsKinds ?? [];
-  if (kinds.length) {
-    const have = ctx.kinds instanceof Set ? ctx.kinds : new Set(ctx.kinds);
-    if (!have.size) undetermined = true;
-    else if ([...kinds].every((k) => !have.has(String(k).toLowerCase()))) return { verdict: "fail", sign };
-  }
-
-  const ofSource = scope.vsAlignmentOf === "source";
-  if (scope.vsAlignment || ofSource) {
-    const mode = scope.vsAlignmentMode || "gate";
-    const reference = ofSource ? ctx.sourceAlignment : scope.vsAlignment;
-    if (!ctx.alignment || !reference) undetermined = true;
-    else {
-      const same = ctx.alignment === reference;
-      if (mode === "except") {
-        if (same) return { verdict: "fail", sign };
-      } else if (!same) {
-        if (mode === "sign" && allowSign) sign = -1;
-        else return { verdict: "fail", sign };
-      }
-    }
-  }
-
-  if (scope.vsEnemy === true) {
-    if (ctx.enemy === false) return { verdict: "fail", sign };
-    if (ctx.enemy !== true) undetermined = true;
-  }
-
-  return { verdict: undetermined ? "undetermined" : "pass", sign };
+  const kinds = kindsVerdict(scope, ctx);
+  if (kinds === "fail") return { verdict: "fail", sign: 1 };
+  const alignment = alignmentVerdict(scope, ctx, allowSign);
+  if (alignment.verdict === "fail") return { verdict: "fail", sign: 1 };
+  const enemy = enemyVerdict(scope, ctx);
+  if (enemy === "fail") return { verdict: "fail", sign: alignment.sign };
+  const undetermined = [kinds, alignment.verdict, enemy].includes("undetermined");
+  return { verdict: undetermined ? "undetermined" : "pass", sign: alignment.sign };
 }
 
 /**
@@ -1240,6 +1534,10 @@ function clauseVerdict(scope, ctx, { allowSign }) {
  * declared but `ctx` could not settle it, which is not a scope that failed:
  * callers offer an undetermined modifier as a manual toggle rather than
  * dropping or auto-applying it.
+ *
+ * @param {ScopeEffect} [effect]
+ * @param {ScopeContext} [ctx]
+ * @returns {{applies: boolean, sign: 1 | -1, undetermined: boolean}}
  */
 export function scopeApplies(effect = {}, ctx = {}) {
   const own = clauseVerdict(effect, ctx, { allowSign: true });
@@ -1292,15 +1590,19 @@ export const OUTCOME_TRIGGERS = {
  * outcome, when its trigger needs a number it does not carry, or when the caller
  * cannot supply what the trigger reads. A null is "cannot decide", never "no":
  * the consumer surfaces it rather than dropping the rule.
+ *
+ * @param {{type?: string, trigger?: string, naturalMax?: unknown, belowFraction?: unknown, [key: string]: unknown} | null | undefined} effect
+ * @param {{natural?: number | null, total?: number | null, target?: number | null, success?: boolean | null}} [roll]
+ * @returns {boolean | null}
  */
 export function outcomeFires(effect, { natural = null, total = null, target = null, success = null } = {}) {
   if (effect?.type !== "outcome") return null;
   switch (effect.trigger) {
     case "naturalBand":
-      if (!Number.isFinite(effect.naturalMax) || !Number.isFinite(natural)) return null;
+      if (!isFigure(effect.naturalMax) || !isFigure(natural)) return null;
       return natural >= 1 && natural <= effect.naturalMax;
     case "belowFraction":
-      if (!Number.isFinite(effect.belowFraction) || !Number.isFinite(total) || !Number.isFinite(target)) return null;
+      if (!isFigure(effect.belowFraction) || !isFigure(total) || !isFigure(target)) return null;
       return total < target * effect.belowFraction;
     case "failure":
       return typeof success === "boolean" ? !success : null;
@@ -1308,6 +1610,13 @@ export function outcomeFires(effect, { natural = null, total = null, target = nu
       return null;
   }
 }
+
+/**
+ * Whether a value is a finite number.
+ * @param {unknown} n
+ * @returns {n is number}
+ */
+const isFigure = (n) => typeof n === "number" && Number.isFinite(n);
 
 /** Which of a reroll's results is kept. */
 export const REROLL_KEEP = {
@@ -1317,16 +1626,28 @@ export const REROLL_KEEP = {
 };
 
 /**
+ * Whether a reroll result is a number, NaN apart.
+ * @param {unknown} n
+ * @returns {n is number}
+ */
+const isRolled = (n) => typeof n === "number" && !Number.isNaN(n);
+
+/**
  * Resolve a reroll: given every result rolled, return the one that stands.
  *
  * "Better" follows the roll's direction: roll-high (`above`) keeps the maximum,
  * roll-low (`below`) the minimum, so pass the effect's own `rollType`.
  * Returns null on an empty result set. Pure and Foundry-free.
+ *
+ * @param {ReadonlyArray<unknown> | null | undefined} results
+ * @param {string} [keep] a `REROLL_KEEP` key
+ * @param {string} [rollType] a `ROLL_TYPES` key
+ * @returns {number | null}
  */
 export function resolveReroll(results, keep = "better", rollType = "above") {
-  const vals = (results ?? []).filter((n) => typeof n === "number" && !Number.isNaN(n));
+  const vals = (results ?? []).filter(isRolled);
   if (!vals.length) return null;
-  if (keep === "latest") return vals.at(-1);
+  if (keep === "latest") return vals.at(-1) ?? null;
   const rollHigh = rollType !== "below";
   const wantMax = keep === "worse" ? !rollHigh : rollHigh;
   return wantMax ? Math.max(...vals) : Math.min(...vals);
@@ -1335,6 +1656,9 @@ export function resolveReroll(results, keep = "better", rollType = "above") {
 /**
  * How many results a reroll effect produces in total (the original plus its
  * rerolls). `times` is the number of extra rolls and defaults to 1.
+ *
+ * @param {{times?: number | null} | null | undefined} effect
+ * @returns {number}
  */
 export const rerollTotal = (effect) => 1 + Math.max(0, Math.trunc(effect?.times ?? 1));
 
@@ -1364,9 +1688,12 @@ export const VALUE_SCALES = {
  * `effectTypesFor`: `"ability"` and `GEAR_DOMAIN` are every scale without a
  * domain marker, `"spell"` is every scale. A stored scale keeps resolving whatever a picker
  * shows.
+ *
+ * @param {string} domain
+ * @returns {Record<string, VocabEntry>}
  */
 export function valueScalesFor(domain) {
-  return Object.fromEntries(Object.entries(VALUE_SCALES).filter(([, v]) => !v.domain || v.domain === domain));
+  return forDomain(VALUE_SCALES, domain);
 }
 
 /**
@@ -1378,16 +1705,24 @@ export function valueScalesFor(domain) {
  * set is out, since nothing says which level it is read at. Pure and
  * Foundry-free.
  *
- * @param {{invocationFrom?: number|null, invocationTo?: number|null}} row an effect row
+ * @param {{invocationFrom?: unknown, invocationTo?: unknown} | null | undefined} row an effect row
  * @param {number|null} [level] the chosen invocation level, null or absent when none is set
+ * @returns {boolean}
  */
 export function rowInInvocationRange(row, level) {
-  const from = Number.isInteger(row?.invocationFrom) ? row.invocationFrom : null;
-  const to = Number.isInteger(row?.invocationTo) ? row.invocationTo : null;
+  const from = isWhole(row?.invocationFrom) ? row.invocationFrom : null;
+  const to = isWhole(row?.invocationTo) ? row.invocationTo : null;
   if (from === null && to === null) return true;
-  if (!Number.isInteger(level)) return false;
+  if (!isWhole(level)) return false;
   return (from === null || level >= from) && (to === null || level <= to);
 }
+
+/**
+ * Whether a value is an integer.
+ * @param {unknown} n
+ * @returns {n is number}
+ */
+const isWhole = (n) => typeof n === "number" && Number.isInteger(n);
 
 /**
  * The shapes a LevelValue can take — the discriminator every `levelValueField`
@@ -1447,6 +1782,8 @@ export function declareWearSlotTables() {
  *
  * One magic item per form of slot: Treasure Tome p. 305 (Appendices,
  * Miscellaneous Magic Items).
+ *
+ * @typedef {{label: string, icon: string} & ({capacity: number | null, imported?: undefined} | {imported: {table: string, key: string}, capacity?: undefined})} WearSlot
  */
 export const WEAR_SLOTS = {
   head: { label: "Head", capacity: 1, icon: "fa-hat-wizard" }, // helmet, hat, crown
@@ -1469,19 +1806,35 @@ export const WEAR_SLOTS = {
 /** Display order for the worn slots, head to foot then off-body. */
 export const WEAR_SLOT_ORDER = Object.freeze(Object.keys(WEAR_SLOTS));
 
-/** The slot keys as named constants — `SLOT.mainHand` rather than "mainHand". */
+/** The slot keys as named constants — `SLOT["mainHand"]` rather than "mainHand". */
 export const SLOT = Object.freeze(Object.fromEntries(WEAR_SLOT_ORDER.map((k) => [k, k])));
 
 /** The places a thing is HELD at: a weapon there is drawn, anywhere else on the body it hangs sheathed. */
-export const HAND_SLOTS = Object.freeze([SLOT.mainHand, SLOT.offHand, SLOT.bothHands]);
+export const HAND_SLOTS = Object.freeze([SLOT["mainHand"], SLOT["offHand"], SLOT["bothHands"]]);
 
-/** Is this a slot key we know? */
-export const isWearSlot = (key) => Boolean(WEAR_SLOTS[key]);
+/**
+ * The slot a key names, or undefined.
+ * @param {string | null | undefined} key
+ * @returns {WearSlot | undefined}
+ */
+const slotSpec = (key) => (key ? /** @type {Record<string, WearSlot | undefined>} */ (WEAR_SLOTS)[key] : undefined);
 
-/** One imported slot figure as a whole number above zero, or null for anything not read. */
+/**
+ * Is this a slot key we know?
+ * @param {string | null | undefined} key
+ * @returns {boolean}
+ */
+export const isWearSlot = (key) => Boolean(slotSpec(key));
+
+/**
+ * One imported slot figure as a whole number above zero, or null for anything not read.
+ * @param {{table: string, key: string}} spec
+ * @returns {number | null}
+ */
 function importedCapacity({ table, key }) {
   if (!hasDoc(WEAR_SLOTS_DOC)) return null;
-  const raw = getDoc(WEAR_SLOTS_DOC)?.tables?.[table]?.[key];
+  const rows = getDoc(WEAR_SLOTS_DOC).tables?.[table];
+  const raw = isRecord(rows) ? rows[key] : undefined;
   const n = Number(raw);
   return raw != null && raw !== "" && Number.isInteger(n) && n > 0 ? n : null;
 }
@@ -1490,13 +1843,14 @@ function importedCapacity({ table, key }) {
  * How many items the slot holds. An unknown slot answers 1, neither 0 nor
  * Infinity. A slot whose figure is imported answers null until it is: a caller
  * treats that as no cap known, never as a full place.
+ * @param {string | null | undefined} key
  * @returns {number|null}
  */
 export const slotCapacity = (key) => {
-  if (!isWearSlot(key)) return 1;
-  const spec = WEAR_SLOTS[key];
+  const spec = slotSpec(key);
+  if (!spec) return 1;
   if (spec.imported) return importedCapacity(spec.imported);
-  return spec.capacity === null ? Infinity : spec.capacity;
+  return spec.capacity ?? Infinity;
 };
 
 /**
@@ -1507,7 +1861,7 @@ export const slotCapacity = (key) => {
  * @returns {{state: "override"|"imported"|"missing", cite: string|null}|null}
  */
 export function slotCapacitySource(key) {
-  const spec = WEAR_SLOTS[key]?.imported;
+  const spec = slotSpec(key)?.imported;
   if (!spec) return null;
   return optOrigin(WEAR_SLOTS_DOC, spec.table, importedCapacity(spec) !== null);
 }
@@ -1528,20 +1882,27 @@ export function declareGearAccessTables() {
   expectTables("gearAccess", ["retrieval"]);
 }
 
-/** The imported carrier words of one retrieval side, folded for matching; empty where not read. */
+/**
+ * The imported carrier words of one retrieval side, folded for matching; empty where not read.
+ * @param {"free" | "action"} kind
+ * @returns {string[]}
+ */
 function retrievalWords(kind) {
   if (!hasDoc(GEAR_ACCESS_DOC)) return [];
-  const list = getDoc(GEAR_ACCESS_DOC)?.tables?.[RETRIEVAL_TABLE]?.[kind];
-  return Array.isArray(list) ? list.map(slug).filter(Boolean) : [];
+  const sides = getDoc(GEAR_ACCESS_DOC).tables?.[RETRIEVAL_TABLE];
+  const list = isRecord(sides) ? sides[kind] : undefined;
+  return Array.isArray(list) ? list.map((w) => slug(typeof w === "string" || typeof w === "number" ? w : null)).filter(Boolean) : [];
 }
 
 /**
  * The retrieval kind the imported page lists a carrier under, by the longest listed word its name contains.
+ * @param {NameInput} name
  * @returns {"free"|"action"|""} blank on no match, a tie, or nothing imported
  */
 export function retrievalAccess(name) {
   const key = slug(name);
   if (!key) return "";
+  /** @param {"free" | "action"} kind */
   const longest = (kind) => retrievalWords(kind).reduce((best, w) => (key.includes(w) && w.length > best ? w.length : best), 0);
   const [free, action] = [longest("free"), longest("action")];
   if (free === action) return "";
@@ -1578,15 +1939,66 @@ export function retrievalAccessSource() {
  * needs something the caller must supply — an external progression table (kind
  * "progression") or a scale absent from `scales` (kind "conditional"). Pure and
  * Foundry-free.
+ *
+ * @param {unknown} lv a stored value, of any shape: anything but a number or a LevelValue is null
+ * @param {number} [level]
+ * @param {LevelScales | null} [scales] the values a `conditional` keys on, by `VALUE_SCALES` key
+ * @returns {number | null}
  */
 export function resolveLevelValue(lv, level = 1, scales = {}) {
   if (lv == null) return null;
   if (typeof lv === "number") return lv;
   if (typeof lv !== "object") return null;
-  const kind = lv.kind ?? inferLevelKind(lv);
-  return applyRounding(rawLevelValue(lv, kind, level, scales), lv.round);
+  const value = /** @type {LevelValue} */ (lv);
+  const kind = value.kind ?? inferLevelKind(value);
+  return applyRounding(rawLevelValue(value, kind, level, scales), value.round);
 }
 
+/**
+ * One rung of a breakpoint ladder.
+ * @typedef {object} Breakpoint
+ * @property {number} atLevel
+ * @property {number | null} value
+ * @property {string} [outcome] a `RUNG_OUTCOMES` key
+ * @property {string | number | null} [text] the cell as printed
+ */
+
+/**
+ * A LevelValue in any of its shapes (see `resolveLevelValue`).
+ * @typedef {object} LevelValue
+ * @property {string} [kind]
+ * @property {number | null} [flat]
+ * @property {number | null} [base]
+ * @property {number | null} [per]
+ * @property {Breakpoint[] | null} [breakpoints]
+ * @property {string} [on] the `VALUE_SCALES` key a `conditional` reads
+ * @property {unknown} [as]
+ * @property {unknown} [progressionAs]
+ * @property {string | null} [round] a `VALUE_ROUNDING` key
+ */
+
+/** @typedef {Record<string, unknown>} LevelScales */
+
+/**
+ * The scale a `conditional` LevelValue reads: the level itself, or the caller's value of the scale it names.
+ * @param {LevelValue} lv
+ * @param {number} level
+ * @param {LevelScales | null} scales
+ * @returns {unknown}
+ */
+function conditionalAt(lv, level, scales) {
+  if (lv.on === "level") return level;
+  return lv.on === undefined ? undefined : scales?.[lv.on];
+}
+
+/**
+ * The number a LevelValue of one kind comes to at `level`, before rounding.
+ * @param {LevelValue} lv
+ * @param {string} kind
+ * @param {number} level
+ * @param {LevelScales | null} scales
+ * @returns {number | null}
+ */
 function rawLevelValue(lv, kind, level, scales) {
   switch (kind) {
     case "flat":
@@ -1596,7 +2008,7 @@ function rawLevelValue(lv, kind, level, scales) {
     case "breakpoints":
       return atBreakpoint(lv.breakpoints, level);
     case "conditional": {
-      const at = lv.on === "level" ? level : scales?.[lv.on];
+      const at = conditionalAt(lv, level, scales);
       return typeof at === "number" ? atBreakpoint(lv.breakpoints, at) : null;
     }
     case "progression":
@@ -1606,7 +2018,12 @@ function rawLevelValue(lv, kind, level, scales) {
   }
 }
 
-/** Round as the page prints it. No `round` means the value is already exact. */
+/**
+ * Round as the page prints it. No `round` means the value is already exact.
+ * @param {number | null} value
+ * @param {string | null | undefined} round
+ * @returns {number | null}
+ */
 function applyRounding(value, round) {
   if (value == null || !Number.isFinite(value)) return value;
   if (round === "up") return Math.ceil(value);
@@ -1614,14 +2031,25 @@ function applyRounding(value, round) {
   return value;
 }
 
-/** The last breakpoint value `at` reaches, or null below the first one. */
+/**
+ * The last breakpoint value `at` reaches, or null below the first one.
+ * @param {Breakpoint[] | null | undefined} breakpoints
+ * @param {number} at
+ * @returns {number | null}
+ */
 function atBreakpoint(breakpoints, at) {
   const rung = rungAt(breakpoints, at);
   return rung ? rung.value : null;
 }
 
-/** The last RUNG `at` reaches, whole — null below the first one. */
+/**
+ * The last RUNG `at` reaches, whole — null below the first one.
+ * @param {Breakpoint[] | null | undefined} breakpoints
+ * @param {number} at
+ * @returns {Breakpoint | null}
+ */
 function rungAt(breakpoints, at) {
+  /** @type {Breakpoint | null} */
   let found = null;
   for (const bp of [...(breakpoints ?? [])].sort((a, b) => a.atLevel - b.atLevel)) {
     if (at >= bp.atLevel) found = bp;
@@ -1640,20 +2068,30 @@ function rungAt(breakpoints, at) {
  * `resolveLevelValue`, so the two never disagree about a target. Pure and
  * Foundry-free; the classes registry completes the `progression` kind.
  *
- * @returns {{outcome: string, target: number|null, text: string}}
+ * @typedef {{outcome: string, target: number | null, text: string}} LevelOutcome
+ *
+ * @param {unknown} lv a stored value, of any shape
+ * @param {number} [level]
+ * @param {LevelScales | null} [scales]
+ * @returns {LevelOutcome}
  */
 export function resolveLevelOutcome(lv, level = 1, scales = {}) {
+  /**
+   * @param {number | null} target
+   * @returns {LevelOutcome}
+   */
   const plain = (target) => ({ outcome: "throw", target, text: "" });
   if (lv == null || typeof lv !== "object") return plain(resolveLevelValue(lv, level, scales));
-  const kind = lv.kind ?? inferLevelKind(lv);
+  const value = /** @type {LevelValue} */ (lv);
+  const kind = value.kind ?? inferLevelKind(value);
   if (kind !== "breakpoints" && kind !== "conditional") return plain(resolveLevelValue(lv, level, scales));
 
-  const at = kind === "conditional" ? (lv.on === "level" ? level : scales?.[lv.on]) : level;
+  const at = kind === "conditional" ? conditionalAt(value, level, scales) : level;
   if (typeof at !== "number") return plain(null);
-  const rung = rungAt(lv.breakpoints, at);
+  const rung = rungAt(value.breakpoints, at);
   // Below the first rung there is no cell, unlike a rung that says "not available".
   if (!rung) return plain(null);
-  return rungOutcome(rung, applyRounding(rung.value, lv.round));
+  return rungOutcome(rung, applyRounding(rung.value, value.round));
 }
 
 /**
@@ -1661,18 +2099,30 @@ export function resolveLevelOutcome(lv, level = 1, scales = {}) {
  * declared, never inferred from the cell's text; a rung that declares nothing is
  * a throw. See docs/abilities/DECISIONS.md, "A rung may say something other than
  * a number".
+ *
+ * @param {Breakpoint | null | undefined} rung
+ * @param {number | null | undefined} value
+ * @returns {LevelOutcome}
  */
 function rungOutcome(rung, value) {
-  const outcome = RUNG_OUTCOMES[rung?.outcome] ? rung.outcome : "throw";
+  const declared = rung?.outcome;
+  const outcome = declared !== undefined && declared in RUNG_OUTCOMES ? declared : "throw";
   return { outcome, target: outcome === "throw" ? (value ?? null) : null, text: String(rung?.text ?? "") };
 }
 
 /**
  * A rung as a verdict, in the shape `resolveLevelOutcome` returns, for
  * consumers that find their own rung (the classes registry's published ladders).
+ * @param {Breakpoint | null | undefined} rung
+ * @returns {LevelOutcome}
  */
 export const outcomeOfRung = (rung) => rungOutcome(rung, rung?.value ?? null);
 
+/**
+ * The shape a LevelValue's own fields name when it states no `kind`.
+ * @param {LevelValue} lv
+ * @returns {string}
+ */
 function inferLevelKind(lv) {
   if (lv.on) return "conditional";
   if (lv.flat != null) return "flat";
