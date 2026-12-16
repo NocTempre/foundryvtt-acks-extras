@@ -188,7 +188,7 @@ const changed = (tokenDoc, size) => {
  * Cheap when nothing changed: only differing tokens are written. An entry of
  * the `sizing` set: it loads the size tables first and, where they did not
  * load, writes nothing and says so once.
- * @returns {Promise<number|undefined>} how many tokens were resized; undefined where the tables did not load.
+ * @returns {Promise<number|undefined>} how many tokens were resized (a token that only stored its frontage is not counted); undefined where the tables did not load.
  */
 export const rescaleSceneTokens = battlemapSets.sizing.command(async (scene) => {
   if (!scene) return 0;
@@ -198,7 +198,7 @@ export const rescaleSceneTokens = battlemapSets.sizing.command(async (scene) => 
     if (data) updates.push({ _id: token.id, ...data });
   }
   if (updates.length) await scene.updateEmbeddedDocuments("Token", updates);
-  return updates.length;
+  return updates.filter((update) => update.width !== undefined).length;
 });
 
 /**
@@ -312,7 +312,7 @@ const sameFrontage = (a, b) => {
 
 /**
  * A token's size on a scene that auto-scales, and what the size tables said of
- * its category. The value is `{size, frontage}`.
+ * its category on any scene. The value is `{size, frontage}`.
  *
  * `size` is core's `width` and `height`, stamped (`sizeStamp`) so a later write
  * tells the module's size from a hand's. A write of a size table (`frontage`
@@ -323,9 +323,9 @@ const sameFrontage = (a, b) => {
  * `frontage` is `FLAG_FRONTAGE`: the category's frontage, a square's worth and
  * the page, which the not-to-scale mark's hover readout reads at rest
  * (`footprintAtRest`), so a hover reads no table. It is stored for every judged
- * token of an auto-scaling scene, a hand-sized one included, since that is the
- * token the mark is for; a token of another scene stores none. With the tables
- * gone every token keeps the size it has and the frontage is removed.
+ * token of every scene, a hand-sized one and one of a scene that does not scale
+ * its tokens included, since those are the tokens the mark is for. With the
+ * tables gone every token keeps the size it has and the frontage is removed.
  */
 class TokenSizeFigure extends StoredFigure {
   id = "tokenSize";
@@ -343,14 +343,14 @@ class TokenSizeFigure extends StoredFigure {
   }
 
   targets() {
-    return [...(game.scenes ?? [])].filter(autoScaleEnabled).flatMap((scene) => [...scene.tokens]);
+    return [...(game.scenes ?? [])].flatMap((scene) => [...scene.tokens]);
   }
 
   /** The size to fit the token to (null where it keeps the one it has) and its frontage, or undefined where the token is not judged. */
   compute(token) {
     const scene = token.parent;
     if (!frameOf(token, scene)) return undefined;
-    return { size: moduleSized(token) ? sizeForToken(token, scene) : null, frontage: frontageFor(token, scene) };
+    return { size: autoScaleEnabled(scene) && moduleSized(token) ? sizeForToken(token, scene) : null, frontage: frontageFor(token, scene) };
   }
 
   /** The size the token stores and its frontage, or undefined where it stores no frontage. */

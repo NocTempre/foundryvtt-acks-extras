@@ -6,6 +6,7 @@
 import { ruleSets } from "../lib/rules/rule-set.mjs";
 import DEFINITIONS from "./rule-sets.mjs";
 
+/** The battle map's sets, by the names `rule-sets.mjs` gives them. */
 export const battlemapSets = ruleSets(DEFINITIONS);
 
 /** The refusal of a hook: nothing said and nothing written. */
