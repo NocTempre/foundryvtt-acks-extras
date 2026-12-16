@@ -16,8 +16,8 @@ import { profileStrips, SLOT_VOCAB } from "../../lib/proficiency-strip.mjs";
 import { EFFECT_DOMAINS } from "../../equipment/constants.mjs";
 import { weaponProficiency, isWeaponProficient, armorMax, grantMatches } from "../../equipment/proficiency.mjs";
 import { focusGroup } from "../../equipment/profiles.mjs";
-import { collectStringFlags, findLoadoutEffect, loadoutPart, partSource } from "../../equipment/effects.mjs";
-import { getLoadout, shieldACInForce } from "../../equipment/loadout.mjs";
+import { buildLoadoutParts, collectStringFlags, findLoadoutEffect, loadoutPart, partSource } from "../../equipment/effects.mjs";
+import { getLoadout, loadoutWithoutShields, shieldACInForce } from "../../equipment/loadout.mjs";
 import { armourTrainingRows } from "../../equipment/abilities-bridge.mjs";
 import { standingModifiers } from "../../lib/typed-modifiers.mjs";
 import { SHORTCUT_LISTS, TRAINING_VIEWS, arrangeUnits, coverageOf, coveredUnits, shortcuts } from "../../equipment/training-view.mjs";
@@ -315,14 +315,14 @@ function typedFor(actor, held) {
  * effect wrote to one of `paths`, named, with "unverified" on a scan's; then
  * the typed modifiers an ability carries for `target` that are not applied,
  * each with why. A change that lowers a save target is stated as the help it
- * gives, the way the row reads.
+ * gives, the way the row reads. `written` is the loadout effect's changes with
+ * the part naming each, the stored effect's by default; a reading of another
+ * loadout passes what that loadout would write.
  */
-function typedLines(actor, paths, target, typed) {
+function typedLines(actor, paths, target, typed, written = storedLoadoutParts(actor)) {
   const lines = [];
-  const effect = findLoadoutEffect(actor);
-  for (const change of effect?.changes ?? []) {
+  for (const { change, part } of written) {
     if (!paths.includes(change.key)) continue;
-    const part = loadoutPart(effect, change);
     if (!part) continue;
     const raw = Number(change.value);
     const n = change.type === "subtract" && !change.key.startsWith("system.saves.") ? -raw : raw;
@@ -348,6 +348,12 @@ function typedLines(actor, paths, target, typed) {
   }
   if (left.length) lines.push(loc("stats.notApplied", { names: left.join(", ") }));
   return lines;
+}
+
+/** The stored loadout effect's changes, each with the part that names it. */
+function storedLoadoutParts(actor) {
+  const effect = findLoadoutEffect(actor);
+  return (effect?.changes ?? []).map((change) => ({ change, part: loadoutPart(effect, change) }));
 }
 
 /** A tooltip's total followed by its typed lines, one string. */
@@ -378,17 +384,23 @@ export function summedArmour(actor, held) {
  * the armour it sums, each piece by name with its own figure and the total,
  * Dexterity, the shield and the stored bonus — then one line per effect that
  * changes `system.ac.mod` or `system.ac.value` (`effectBreakdown`) and each part
- * the loadout effect wrote to the first.
+ * the loadout effect wrote to the first. The reading without the shield takes
+ * the shield's whole share off the value (`shieldACInForce`) and names the
+ * parts the loadout without the shield would write, so its parts sum to it.
  * @param {Actor} actor
  * @param {object} sys the prepared system data
  * @param {object} stored the stored system data
  * @param {object} typed the typed modifiers (`standingModifiers`)
  * @param {{name: string, value: number}[]} [armour] the armour core sums, read from the actor by default
+ * @param {{share?: number, loadout?: object|null}} [bare] the shield's share of the
+ *   value and the loadout without the shields (null where none is equipped); by
+ *   default core's shield figure and the stored loadout effect's parts
  * @returns {{shield: string, armour: string, naked: string}}
  */
-export function acTips(actor, sys, stored, typed, armour = summedArmour(actor)) {
+export function acTips(actor, sys, stored, typed, armour = summedArmour(actor), bare = {}) {
   const dex = actor?.type === "character" ? num(sys.scores?.dex?.mod) : 0;
   const shield = num(sys.ac?.shield);
+  const share = bare.share ?? shield;
   const storedMod = num(stored.ac?.mod);
   const total = num(sys.ac?.value);
   const parts = {
@@ -411,10 +423,16 @@ export function acTips(actor, sys, stored, typed, armour = summedArmour(actor)) 
   } catch {
     valueLines = []; // a record whose effects cannot be read has no lines
   }
-  const lines = [...effectBreakdown(actor, "system.ac.mod", storedMod, num(sys.ac?.mod)), ...valueLines, ...typedLines(actor, ["system.ac.mod"], "ac", typed)];
+  const others = [...effectBreakdown(actor, "system.ac.mod", storedMod, num(sys.ac?.mod)), ...valueLines];
+  const lines = [...others, ...typedLines(actor, ["system.ac.mod"], "ac", typed)];
+  let bareLines = lines;
+  if (bare.loadout) {
+    const { changes, parts: written } = buildLoadoutParts(actor, bare.loadout);
+    bareLines = [...others, ...typedLines(actor, ["system.ac.mod"], "ac", typedFor(actor, bare.loadout), changes.map((change, i) => ({ change, part: written[i] })))];
+  }
   return {
     shield: withLines(loc("stats.acTip", { ...parts, shield: signed(shield), value: total }), lines),
-    armour: withLines(loc("stats.acTipNoShield", { ...parts, value: total - shield }), lines),
+    armour: withLines(loc("stats.acTipNoShield", { ...parts, value: total - share }), bareLines),
     naked: loc("stats.acNakedTip", { dex: signed(dex), value: num(sys.ac?.naked) }),
   };
 }
@@ -740,7 +758,9 @@ export function buildStatsTab(actor, { openBuckets = new Set(), editing = false,
   ];
 
   const typed = typedFor(actor, loadout);
-  const acTip = acTips(actor, sys, stored, typed, summedArmour(actor, loadout));
+  const shieldShare = shieldACInForce(actor, loadout);
+  const shieldless = loadoutWithoutShields(actor, loadout);
+  const acTip = acTips(actor, sys, stored, typed, summedArmour(actor, loadout), { share: shieldShare, loadout: shieldless === loadout ? null : shieldless });
   // The maximum's provenance (classes `hitPointAuditText`); a throw there leaves
   // the field without it rather than the tab unrendered.
   let hpAudit = null;
@@ -754,7 +774,7 @@ export function buildStatsTab(actor, { openBuckets = new Set(), editing = false,
     hd: String(stored.hp?.hd ?? ""),
     ac: [
       { icon: "fa-solid fa-shield-halved", label: loc("vitals.acShield"), value: num(sys.ac?.value), tip: acTip.shield, shown: num(sys.ac?.shield) > 0 },
-      { icon: "fa-solid fa-shirt", label: loc("vitals.acArmour"), value: num(sys.ac?.value) - shieldACInForce(actor, loadout), tip: acTip.armour, shown: true },
+      { icon: "fa-solid fa-shirt", label: loc("vitals.acArmour"), value: num(sys.ac?.value) - shieldShare, tip: acTip.armour, shown: true },
       { icon: "fa-regular fa-square", label: loc("vitals.acNaked"), value: num(sys.ac?.naked), tip: acTip.naked, shown: true },
     ].filter((r) => r.shown),
     acMod: num(stored.ac?.mod),

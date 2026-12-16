@@ -8,7 +8,7 @@
 import { MODULE_ID, ITEM_FLAGS, ACTOR_FLAGS, SETTINGS } from "./constants.mjs";
 import { STYLE } from "./config.mjs";
 import { classifyWeapon, handCost, inferStyle, isHelmet, isShield } from "./profiles.mjs";
-import { collectStringFlags, shieldACCut, sumEffectModifiers, wearerMarkedPieces } from "./effects.mjs";
+import { buildLoadoutChanges, collectStringFlags, sumEffectModifiers, wearerMarkedPieces } from "./effects.mjs";
 import { EFFECT_DOMAINS } from "./constants.mjs";
 import { weaponProficiency, isWeaponProficient, weaponProficiencyDecided, armorMax, isArmorProficient, enforcementActive } from "./proficiency.mjs";
 import { armourLimitedAbilities } from "./armour-limits.mjs";
@@ -172,18 +172,48 @@ export function specializedStyles(actor) {
 }
 
 /**
- * The shield's share of the character's prepared `system.ac.value`: core's
- * `system.ac.shield`, less the part the loadout effect cancelled where a strap
- * or a style makes the shield grant nothing. Subtracting this from the value
- * gives the armour reading; subtracting core's figure would take a cancelled
- * shield off a second time.
+ * The loadout the actor would hold with every equipped shield taken off, or
+ * `loadout` itself where none is equipped.
+ * @param {Actor} actor
+ * @param {Loadout} [loadout]
+ * @returns {Loadout}
+ */
+export function loadoutWithoutShields(actor, loadout = getLoadout(actor)) {
+  const shields = loadout.shields ?? [];
+  return shields.length ? getLoadout(actor, { overrides: new Map(shields.map((s) => [s.id, false])) }) : loadout;
+}
+
+/** What the loadout effect built for `loadout` adds to `system.ac.mod`. */
+function loadoutAC(actor, loadout) {
+  let n = 0;
+  for (const c of buildLoadoutChanges(actor, loadout)) {
+    if (c.key !== "system.ac.mod") continue;
+    const v = Number(c.value);
+    if (!Number.isFinite(v)) continue;
+    if (c.type === "add") n += v;
+    else if (c.type === "subtract") n -= v;
+  }
+  return n;
+}
+
+/**
+ * The shield's share of the character's prepared `system.ac.value`: what
+ * taking every equipped shield off would remove. That is core's
+ * `system.ac.shield` and every change the loadout effect writes because the
+ * shield is there: a strap or an untrained style cancelling its AC, the
+ * non-proficient package an untrained Weapon & Shield style brings, a bonus
+ * gated on carrying one. The figure is the difference between the loadout
+ * effect's AC changes now and those of the loadout without the shields, so it
+ * can be negative (a shield that costs more than it gives) or exceed the
+ * shield's own AC. Subtracting it from the value gives the armour reading.
  * @param {Actor} actor
  * @param {Loadout} [loadout]
  * @returns {number}
  */
 export function shieldACInForce(actor, loadout = getLoadout(actor)) {
   const shield = Number(actor.system?.ac?.shield) || 0;
-  return Math.min(shield, Math.max(0, shield + shieldACCut(actor, loadout)));
+  const without = loadoutWithoutShields(actor, loadout);
+  return without === loadout ? shield : shield + loadoutAC(actor, loadout) - loadoutAC(actor, without);
 }
 
 /**
