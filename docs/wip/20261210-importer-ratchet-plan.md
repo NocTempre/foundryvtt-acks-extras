@@ -1,22 +1,26 @@
 # Importer ratchet backlog: the cheap waves
+
 The owner, 2026-12-10: "Tackle the following as well: ... Importer ratchet (functions waiting for that migration): 311 rows at v2026.12.9, 296 now. By kind, 253 are migration rows and 43 are not yet audited. (guessing this is the fix to the way imports are cached?)" Of the 2026-11-30 ruling ("C save the rework for later, but don't build/repair anything new without the migration. Rolling change with a backlog to address when capacity is available."), the owner said: "review the ruling, if it was a work pause, that has lifted."
 
 Shown the price of all 28 waves (about 97 sessions, plan on 120; only W26 and W28 touch caching), the owner chose on 2026-12-11 "Cheap waves + migrate as touched": W1, L and W27 are scheduled, and every other row migrates in the change that touches its symbol (importer DECISIONS 2026-12-11). "A shape bent to the gate is not a migration" (importer DECISIONS 2026-12-10) still stands. What a Judge gains: fixed misreads; a compile warning where a printing no longer matches; blanks reported by entry and field; Repair on import's path. Each row's audit basis is LOCAL-ONLY, in `aia-tmp/20261210-importer-ratchet-architect-report.md`.
 
 ## How a row leaves (a wave, or a change that touches it)
+
 - **The move.** A read moves into an adapter's staging records, and a transform reads only those records (PIPELINE.md, "Pipeline terms"). The shapes importer DECISIONS 2026-12-10 refuses stay refused, even where the gate passes them.
 - **A null row takes two changes.** First fill `sources` (entry-id lists, never `"*"`, `kinds: []`) with the symbol untouched. Then the reads fall and the row goes. A `PURE` change landing while a row is still null strands it.
 - **The gate (W0, landed at 454b80452 and 366be9ae4).** A `{"*":"*"}` row stands for every book the cookbook holds, and is treated as unaudited, like a null row. A `reads: "source"` row leaves once its code reads nothing, before and after the change, if it counted reads or was never audited. An audited zero-read row never leaves that way, and neither does a row that also reads records.
 - **What the reviewer checks.** Where a row's `kinds` is empty, one entry released in a transform frees its whole book, so the reviewer checks that the transform builds all the row served. A change touching M121, M122, M199, M235, M273 or M054 also corrects that row's books or kinds (report §10).
 
 ## Rulings
+
 - **Q1 and Q3 (the orchestrator's).** `"*"` rows leave through W0. A presence test is not a read: 1e09ce1d5 and a227b8d43 landed the ruling, and e0d4fc42b removed the fourteen rows it left with no reads.
 - **Q2 (the orchestrator's).** Lifecycle or OCR code whose output only adapters read is adapter code, and it moves into an adapter file. Code that hands what it reads from a book to a non-adapter stays listed. The first case is M326's OCR closure (be49822be and 3fc87d90f). In W27: U022, U023, U027 and U028 pass. U031 passes only if `ingestBook`'s open and adopt move with it. U021 has no caller, so it goes in W1.
 - **Q4 (the owner's).** Whether a book's record is kept past a run (M193 and the saved-text store) is deferred until a change touches those rows.
 
 ## Waves (paths under `scripts/importer/` unless they say otherwise; A→I: architect designs, implementer builds)
+
 | W | Rows (files) | Agent | Walk | Est. | Waits on / risk |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | 1 | Fill `{}`: U016, U017, U020, U022, U029, U034, U038, U047; id lists: U009. Remove U029, U034, U038, U047 (`PURE`) and M228, M229, M241, U021 (dead code) | implementer; architect reviews `PURE` | load | 1 | below |
 | L | M207 (builder-binding): until it moves, a jj race's stamp names no book | A→I | jj | 1 | own design |
 | 27 | U023 (importing/state), U027, U028 (module); U022's exit; U031 with `ingestBook`'s open | architect | rr | 1 | Q2 |

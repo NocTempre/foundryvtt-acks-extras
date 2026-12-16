@@ -26,7 +26,7 @@ it is the wrong rule.
 Three documents therefore reduce to one node shape (`nodeOf`):
 
 | Backing | Parent pointer lives in | Contents are |
-|---|---|---|
+| --- | --- | --- |
 | `acks-extras.location` actor | `system.parentUuid` | embedded items stamped by storage |
 | any other storage **provider** actor | `flags.acks-extras.place.parentUuid` | embedded items stamped by storage |
 | the equipment feature **container item** | *derived* — carrier + `containedIn` | sibling items pointing at it |
@@ -35,7 +35,7 @@ Three readers, one fact each, no copies. The container carries no parent of its
 own on purpose: the equipment feature already owns "what is this item inside of", and a
 second copy would drift the first time somebody moved a sack into a backpack.
 
-```
+```text
 {uuid, parentUuid, name, img, kind, count}
 ```
 

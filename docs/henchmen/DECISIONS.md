@@ -4,7 +4,6 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 
 ## In force
 
-
 - 2026-09-01 — [Two repair macros retire into the code that made them unnecessary (2026-09-01)](DECISIONS-through-v11.14.5.md#two-repair-macros-retire-into-the-code-that-made-them-unnecessary-2026-09-01--superseded-in-part-2026-09-23) — superseded in part (marked in the archive); qualified in part 2026-12-01 (the `getTotalWages` guard is gone, below)
 - 2026-07-22 — [Recruiting needs no GM client online (2026-07-22)](DECISIONS-through-v11.14.5.md#recruiting-needs-no-gm-client-online-2026-07-22) — qualified in part 2026-11-25 (location's DECISIONS, the two entries of that date on a new place's table default: a place carrying the importer's stamp starts at core's own default, and the location feature's hook is the one writer of the default); and in part 2026-11-25 for "The sheet still hides GM-only tabs from players" (location's DECISIONS, "The Storage tab shows to a seat that observes the place": the Storage tab follows the seat's observer level, and Settings, Things and GM View stay the Judge's); and in part 2026-11-25 for Settings (location's DECISIONS, "A place's owner administers it": Settings follows ownership of the place, and Things and GM View stay the Judge's)
 - 2026-07-22 — [Exactly-once hiring under duplicate socket delivery (2026-07-22)](DECISIONS-through-v11.14.5.md#exactly-once-hiring-under-duplicate-socket-delivery-2026-07-22)
@@ -716,7 +715,7 @@ ruling of the owner's, and it is put to the owner with the board.
 
 ## 2026-11-29 — A roll with no place lists the places that slander its speaker
 
-**Ruled:** a reaction roll opened with no place (a character sheet's own roll) carries, on a Judge's seat only, one note row per place whose slander counts against its speaker, "Slandered at <place> (n)", worth nothing; the Judge sets any figure by hand. A roll opened for a place keeps the row it pushes itself (`openInfluenceFor`), and a Player's seat gets no note.
+**Ruled:** a reaction roll opened with no place (a character sheet's own roll) carries, on a Judge's seat only, one note row per place whose slander counts against its speaker, "Slandered at \<place> (n)", worth nothing; the Judge sets any figure by hand. A roll opened for a place keeps the row it pushes itself (`openInfluenceFor`), and a Player's seat gets no note.
 
 **Why.** RR 162 carries slander to further reaction rolls in the town, and a sheet roll names no town, so no row can state the figure; the roll's holder does not know the place, which is the case the modifier hook serves, so the ruling of 2026-09-16 (factions, "The slander row stays with its holder") stands for the rolls that hold a place. A note, not a figure: which town the speaker is in is the Judge's to say. *Counter (moderate):* the Judge could be left to look the slander up on each sheet. *Answer:* the note costs one row and a Judge opening a roll sees where it applies.
 
@@ -901,6 +900,7 @@ behaviors". Example: a hireling's morale is the number on its sheet, and the
 Roster, the roll and the follower card all show that number.
 
 **Ruled.**
+
 - **Morale has one store, core's `system.details.morale`.** A market hire's
   actor is created with the troop's or specialist's imported figure
   (`rules/wages.mjs` `hiredMorale`) in that field, held to its range; with no
@@ -994,12 +994,12 @@ Supersedes in part "A group hire names its card and its officer" (2026-11-30: th
 - **Still refused (`no-writer`):** a seat that can neither create actors nor write the place, with no GM connected.
 - *Counter (moderate):* the asking seat writes the reservation, so a modified client could reserve heads it never rolled for. *Answer:* the same holds of a single hire's queue and of a relayed press's answers (the 2026-11-30 entry's last line), and the GM's client checks ownership and the troop refusals again before anything is made or paid. The entry's user is likewise written by a seat that owns the place, not attested as a relayed sender is, the same as every field of a queued single hire.
 
-
 ## 2026-12-11 — The henchmen tables are rules tables, and every decider loads the ones it reads (T4f) — SUPERSEDED IN PART 2026-12-11
 
 Continues "2026-12-10 — A rules table is a RollTable in the world's rules compendium, loaded when it is read" (`docs/importer/DECISIONS.md`) and supersedes nothing. The owner, 2026-12-10: "Seems like compendium, should only need to recompute when there is a change (load on demand), a calculator that demands on load is not sequencing correctly." Example: a Judge presses Pay wages on a seat that has not opened the wage tables; the payday loads them first and bills from them, and where they did not load it bills nothing and writes nothing.
 
 **Ruled.**
+
 - **39 engine tables are RollTables of the rules compendium** (`lib/henchmen-codecs.mjs`): 23 of `wages`, six of `followers`, four of `slavery`, one of `settlement`, three of `morale`, two of `throws`. The four raw page reads the followers' tables are assembled from stay in the setting.
 - **One ensure helper per document** (`henchmen/rules/tables.mjs`: `ensureWageTables`, `ensureTroopTables`, `ensurePayTables`, `ensureFollowerTables`, `ensureSlaveryTables`, `ensureSettlementTables`, `ensureMoraleTables`; `lib/throws.mjs` `ensureThrowTables`). A decider or writer awaits the helper at its entry. A troop reader loads the mercenary wage and officer grids beside the troops' own, since a service figure reads both.
 - **A writer writes from a table in hand** (`inHand`: held, or nothing can supply it). A payday, the wage reminder and `setHiredXpShare` skip where a table the compendium holds did not load, and write nothing.

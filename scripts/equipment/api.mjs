@@ -27,10 +27,8 @@ import { planItemLoss, stonesAtRisk, isVulnerable, materialOf, setMaterial, mate
 import { openItemLoss, applyItemLoss } from "./item-loss-flow.mjs";
 import { isSilvered, canBeSilvered, setSilvered } from "./silver.mjs";
 import { maneuverMods, MANEUVERS } from "./overlays/maneuvers.mjs";
-import * as named from "./overlays/named.mjs";
+import { named, variationRules, variationItems, CONFIG_DATA } from "./published.mjs";
 import { consumeForAttack, recoverThrown, isThrownAway, consumeItem, nockAmmo } from "./ammo.mjs";
-import * as variationRules from "./variations.mjs";
-import * as variationItems from "./variation-items.mjs";
 import { BASE_TYPE, baseTypesFor } from "./base-types.mjs";
 import { prepareTorch, rollUnarmed, unarmedStrikeData, rollNatural, naturalAttackRows, naturalStrikeData, setMasterwork, masterworkTiersFor, drawItem, sheatheItem, scavengeItem, clearScavenged, setShieldVariant, disguiseItem, revealItem, isDisguised, setWeaponProfile, setWeaponSize, setWeaponGrips, setWeaponCategory, setGearSlotList } from "./actions.mjs";
 import { cycleStrap, strapOf, canStrap, shieldDefends, shieldVariantKeys } from "./overlays/shield-variants.mjs";
@@ -55,7 +53,6 @@ import { pickLock, bashOpen, destroyContainer, canPick, canBash } from "./locks.
 import { stripModuleData } from "./uninstall.mjs";
 import { collectEffectModifiers, sumEffectModifiers, collectStringFlags, hasEffectFlag } from "./effects.mjs";
 import { bridgeContributions } from "./abilities-bridge.mjs";
-import * as CONFIG_DATA from "./config.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { weaponRow } from "../lib/weapons.mjs";
 import { heldGrip } from "./attack-mods.mjs";

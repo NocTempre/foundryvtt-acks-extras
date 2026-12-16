@@ -41,12 +41,11 @@ globalThis.foundry = {
 };
 globalThis.CONST = { ACTIVE_EFFECT_CHANGE_TYPES: { custom: 0, multiply: 10, add: 20, subtract: 20, downgrade: 30, upgrade: 40, override: 50 } };
 
-const S = new URL("../scripts/equipment/", import.meta.url);
-const { heldGrip, damageModesFor, DAMAGE_MODE } = await import(new URL("attack-mods.mjs", S));
-const { rollGroups, rollById } = await import(new URL("item-sheet/rolls.mjs", S));
-const { heldDieTip } = await import(new URL("weapon-figures.mjs", S));
-const { attackOptionsFor } = await import(new URL("../lib/damage-type.mjs", S));
-const { useWeaponFixture, FIXTURE_ROWS } = await import(new URL("../../tools/weapon-fixture.mjs", S));
+const { heldGrip, damageModesFor, DAMAGE_MODE } = await import("../scripts/equipment/attack-mods.mjs");
+const { rollGroups, rollById } = await import("../scripts/equipment/item-sheet/rolls.mjs");
+const { heldDieTip } = await import("../scripts/equipment/weapon-figures.mjs");
+const { attackOptionsFor } = await import("../scripts/lib/damage-type.mjs");
+const { useWeaponFixture, FIXTURE_ROWS } = await import("./weapon-fixture.mjs");
 useWeaponFixture();
 
 let pass = 0;

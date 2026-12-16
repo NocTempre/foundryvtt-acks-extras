@@ -75,7 +75,7 @@ side effect of whatever comes next.
   splits counted containers and known-equipment pairs; still unbuilt: the
   embellishment parsed apart from the base ("iron-shod", the spells a
   spellbook carries as linked spell items) and a sheet surface that shows
-  "instance of <base>".
+  "instance of \<base>".
 - **Retiring the party actor properly** — the authority question is RULED: the
   formation is the party and core's is deprecated
   ([location/DECISIONS.md](../location/DECISIONS.md)). Storage reach and XP

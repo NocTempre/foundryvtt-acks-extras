@@ -84,7 +84,7 @@ of into its lines. The procedure is the `acks-printed-value` skill.
 numbers; keep the reference. Three shapes, one right:
 
 | | |
-|---|---|
+| --- | --- |
 | `"Search fee (RR 162)"` | **Right.** Names the field, points at the rule. |
 | `"Search fee: 25gp per week (RR 162)"` | A printed value with a footnote. The number has to go. |
 | `"Rolled weekly per hireling type searched"` | Unattributed derivative text — **the worst of the three.** |

@@ -14,7 +14,7 @@ Legend: 🟡 partial or assisted · 🔧 needs development
 ## 1. Rules not yet automated
 
 | Rule | Status | What is missing |
-|---|---|---|
+| --- | --- | --- |
 | Running fatigue, winded from running | 🔧 | Only the winded state from missed rest is automated. Per-round running fatigue (a Paralysis save after a CON-adjusted number of rounds, Endurance's allowance) is a combat-scale rule: it needs a combat-round hook and the save automation. Low priority; fights rarely last that long. |
 | Earshot and noise | 🟡 | Left to the Judge's adjudication; nothing automates it. |
 | Wandering monsters: number appearing and reaction adjusted by the dungeon and monster level difference | 🟡 | The Encounter Zone carries the dungeon level, a table carries a monster level (`encounter-scaling.mjs` `LEVEL_FLAG`), and a Judge-only card states the multiplier and rolls the reaction. Nothing scales unless both levels are set and the per-step share is imported. Not built: the importer half, the by-level tables and the dungeon-level matrix of the Judges Journal registered so the materializer stamps each level table with `LEVEL_FLAG` and a matrix shifts with no typing. |
@@ -71,7 +71,7 @@ Still unbuilt, in likely order:
 ## 4. Land travel: not built
 
 | Rule | State | Note |
-|---|---|---|
+| --- | --- | --- |
 | Hex-click tool and a Region overlay for the stock | not built | The Wilderness tab's Points of interest section is the surface, and a Region per hex was rejected (DECISIONS 2026-10-09, *A hex's stock lives on its map*). |
 | Climate by terrain | not built | The monster sub-tables stay a terrain pick (DECISIONS 2026-10-09, *Climate does not pick the monster sub-table*). |
 | `lost.mjs` `hexKey` is the same function as `battlemap/terrain-paint.mjs` `hexKeyOf` | refactor | Behaviour is identical; one key, one owner. |
@@ -92,7 +92,7 @@ Still unbuilt, in likely order:
 ### The settlement
 
 | Not built | What it is |
-|---|---|
+| --- | --- |
 | A city list routing several bands | The map states a single stretch and the district a single special list. A list with several routed bands, each to its own sub-table (JJ ch. 7 Step 7), wants the band to become a list of `{from, to, table}` on the map, and the world's own imported list to take one as well. Core RollTable nesting still covers static routing. |
 | The rest of JJ ch. 7 Step 5 | A settlement's dynamic buildings and the per-shop availability fractions are printed figures with no register yet; the place a point of interest is has the `market` subtree to receive them when they arrive. |
 | A quarter left and re-entered is asked again | `applyHunt` asks once per quarter (`huntRegion`), so a turn on a building's map with no district clears `huntedBy` and keeps `wanted`, and walking back out into the quarter asks it again: a hunter the Judge unticked marks the party hunted once more. A city's buildings are their own maps (DECISIONS 2026-10-28, "A city's buildings are the city"), so this happens at every door. It needs a ruling: the quarter's ask remembered across a building, or a building's map read as the quarter it stands in. |
@@ -100,7 +100,7 @@ Still unbuilt, in likely order:
 ## 5. Rulings taken 2026-08-29: what remains
 
 | Work | State |
-|---|---|
+| --- | --- |
 | Route tax: a path's own encounter profile | not built. `routeCost` reports the tax apart from the speed multiplier; the path's encounter profile is not modelled. |
 
 ## 6a. What else in formation still holds printed values
@@ -175,7 +175,7 @@ as a boolean.
 What the redesign's frame still leaves.
 
 | Not built | What it is | What it needs first |
-|---|---|---|
+| --- | --- | --- |
 | The city's stay bar | The City band's bar reads the turns since the last rest, as the Dungeon's does; the redesign's city bar fills with the days credited to a stay. | a figure for the bar to fill against: the board credits days (`creditHoledUpDays`) but keeps no stay's length. |
 | The day-declared chip | The canvas draws a gold chip while the day is declared; the day boxes show the confirmation as a line of text, as the approved board does. | a ruling between the canvas's chip and the board's line. |
 | The light cell's press | The light figure opens the Kit tab in every mode; the design canvas names the clock as that cell's press. | a ruling between the two, and a clock control for the press to reach. |
@@ -205,13 +205,13 @@ A party whose fight is over reforms at its next move, deploy or Form Up
 a fight that is over").
 
 | Not built | What it is | What it needs first |
-|---|---|---|
+| --- | --- | --- |
 | The record read before the next move | Until that move, deploy or Form Up, the party still reads "in combat": the sheet's warning and its detach, a relayed leave-behind and the map session refuse. | a ruling: each reader asks whether the party is fighting, or reforms first. |
 
 ## A copy of the party token on another scene
 
 | Not built | What it is | What it needs first |
-|---|---|---|
+| --- | --- | --- |
 | The scene's travel system taken from the linked token only | The `createToken` hook adopts the scene's travel system for any flagged party token it creates, so a flagged copy pasted onto another scene can switch the party's travel mode from a scene the party is not on. The token the party is about to be linked to (a new party token, a teleport's replacement) is also created flagged before the record names it, which is why the hook is not gated on the linkage yet. | a test that tells a copy from a token about to be linked, such as a teleport's `replacements` option. |
 
 ## The turn plan
@@ -234,7 +234,7 @@ options registers two keys (T-0487, re-cut 2026-11-28):
 - *Harvest, identification and storage*: scene-search's (its ROADMAP, S7b).
 
 | Not built | What it is | What it needs first |
-|---|---|---|
+| --- | --- | --- |
 | Non-living creatures and drowning | A monster with no swim speed throws against its carried load whether or not it breathes; the page says a creature that does not live cannot drown, and no lib reader says which creatures live. | A lib "living" reader over the monster's type and traits, then the swim row reading it so a non-living creature has no throw and is never marked drowning. Nothing is automatic until then: the Judge declines the press. |
 | A swimmer's arrival | A swim crossing has no Across state and no control that carries a swimmer to the far bank: whether and when a member arrives is the Judge's call, and a haul brings a drowning member to the surface only. | A ruling on what arrival means (the distance swum against the crossing's length, a round count), then a state and a control for it. |
 | A climb begun in a fight | No time accrues and none is billed while the party is in a fight, so a stretch thrown in one is never timed afterward | A rule for a crossing that spans a fight's end (time the stretches it covered, or begin the count at the fight's end) |

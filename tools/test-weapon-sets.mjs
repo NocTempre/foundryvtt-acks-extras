@@ -58,15 +58,14 @@ globalThis.CONST = { ACTIVE_EFFECT_CHANGE_TYPES: { custom: 0, multiply: 10, add:
 globalThis.ui = { notifications: { warn() {}, info() {} } };
 globalThis.Hooks = { on() {}, once() {}, callAll() {} };
 
-const S = new URL("../scripts/", import.meta.url);
-const WS = await import(new URL("equipment/weapon-sets.mjs", S));
+const WS = await import("../scripts/equipment/weapon-sets.mjs");
 const { weaponSets, activeSet, rememberSet, setSlot, planSwitch, switchWeaponSet, movementGate, pickUp, GESTURES, DROPPED } = WS;
-const { RULEDATA_DOC } = await import(new URL("equipment/overlays/scavenged.mjs", S));
-const { registerTable, unregisterTable, PRIORITY } = await import(new URL("lib/tables.mjs", S));
-const { useWeaponFixture } = await import(new URL("weapon-fixture.mjs", import.meta.url));
-const { ACTOR_FLAGS } = await import(new URL("equipment/constants.mjs", S));
-const { buildApi } = await import(new URL("equipment/api.mjs", S));
-const { recoverThrown } = await import(new URL("equipment/ammo.mjs", S));
+const { RULEDATA_DOC } = await import("../scripts/equipment/overlays/scavenged.mjs");
+const { registerTable, unregisterTable, PRIORITY } = await import("../scripts/lib/tables.mjs");
+const { useWeaponFixture } = await import("./weapon-fixture.mjs");
+const { ACTOR_FLAGS } = await import("../scripts/equipment/constants.mjs");
+const { buildApi } = await import("../scripts/equipment/api.mjs");
+const { recoverThrown } = await import("../scripts/equipment/ammo.mjs");
 useWeaponFixture();
 
 let pass = 0;
@@ -665,7 +664,7 @@ clearTable();
     if (typeof v !== "string") throw new Error(`no lang key ${key}`);
     return v.replaceAll(/\{(\w+)\}/g, (_, k) => data[k] ?? "");
   };
-  const V = await import(new URL("equipment/weapon-set-view.mjs", S));
+  const V = await import("../scripts/equipment/weapon-set-view.mjs");
   const { slotChoices } = WS;
   const FSS_ID = "def.prof.fightingStyleSpecialization";
   const waiverRows = [

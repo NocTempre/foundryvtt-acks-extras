@@ -4,7 +4,6 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 
 ## In force
 
-
 - 2026-09-24 — [Three features, one vocabulary (2026-09-24)](DECISIONS-through-v11.14.5.md#three-features-one-vocabulary-2026-09-24)
 - 2026-09-24 — [The spell primitive is a flag on core's spell Item (2026-09-24)](DECISIONS-through-v11.14.5.md#the-spell-primitive-is-a-flag-on-cores-spell-item-2026-09-24)
 - 2026-09-24 — [A code enum names a mechanism; a pick-list ships empty (2026-09-24)](DECISIONS-through-v11.14.5.md#a-code-enum-names-a-mechanism-a-pick-list-ships-empty-2026-09-24)
@@ -22,7 +21,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-09-25 — [A creature's repertoire is drawn to its slots (2026-09-25)](DECISIONS-through-v11.14.5.md#a-creatures-repertoire-is-drawn-to-its-slots-2026-09-25)
 - 2026-09-25 — [The order, and the scoping's eleven questions, ruled (2026-09-25)](DECISIONS-through-v11.14.5.md#the-order-and-the-scopings-eleven-questions-ruled-2026-09-25) — its answer 3 (click-to-place as the baseline) qualified 2026-11-25 (a caster marching inside a party is asked for no click) by [A summoning names its creature per seat, lists its creatures as rows and joins a caster's party](#2026-11-25--a-summoning-names-its-creature-per-seat-lists-its-creatures-as-rows-and-joins-a-casters-party-and-a-declared-cast-names-its-fight-board-3)
 - 2026-11-11 — [A summoning spell's creature resolves on the GM's client (2026-11-11)](DECISIONS-through-v11.14.5.md#a-summoning-spells-creature-resolves-on-the-gms-client-2026-11-11) — its cast and its count qualified 2026-11-19 by [Summons join the spell cast](#2026-11-19--summons-join-the-spell-cast-1d-b-rulings-157-to-163--superseded-in-part-2026-11-25); its exemption of a spell-named creature from the shelf-readable check withdrawn 2026-11-25 by lib's [A summon is refused by the casting user's level on the creature](../lib/DECISIONS.md#2026-11-25--a-summon-is-refused-by-the-casting-users-level-on-the-creature-and-a-spells-row-grants-nothing-t-0793); its "Creature N" label for an unresolved choice qualified 2026-11-25 (a seat that cannot open the creature reads the neutral label) by [A summoning names its creature per seat, lists its creatures as rows and joins a caster's party](#2026-11-25--a-summoning-names-its-creature-per-seat-lists-its-creatures-as-rows-and-joins-a-casters-party-and-a-declared-cast-names-its-fight-board-3)
-- 2026-11-11 — [A cast's end is told on a card, read from the module's own clock math (2026-11-11)](DECISIONS-through-v11.14.5.md#a-casts-end-is-told-on-a-card-read-from-the-modules-own-clock-math-2026-11-11) — its cost line ("a combat's rounds do not age a record") qualified 2026-11-17 by [A condition row can last turns, and lib ends it](#2026-11-17--a-condition-row-can-last-turns-and-lib-ends-it); its rejection of deleting the creatures on expiry SUPERSEDED IN PART 2026-11-19 ("Remove automatically": a `gone` summons is removed at the timed end) by [A summons' control ends as its page says (1d.7)](#2026-11-19--a-summons-control-ends-as-its-page-says-1d7--superseded-in-part-2026-11-25); its Dismiss, which the card draws for the caster's owners and the GM, and which 1d.7 narrowed to a GM seat, qualified 2026-11-25 (the owners again, except after a hostile end) by [A summons' Dismiss and Restore, and a cast card's Undo and Revert, follow ownership](#2026-11-25--a-summons-dismiss-and-restore-and-a-cast-cards-undo-and-revert-follow-ownership-a-procedures-context-carries-no-role-t-0792-b1-t-0842--superseded-in-part-2026-11-26)
+- 2026-11-11 — [A cast's end is told on a card, read from the module's own clock math (2026-11-11)](DECISIONS-through-v11.14.5.md#a-casts-end-is-told-on-a-card-read-from-the-modules-own-clock-math-2026-11-11) — its cost line ("a combat's rounds do not age a record") qualified 2026-11-17 by [A condition row can last turns, and lib ends it](#2026-11-17--a-condition-row-can-last-turns-and-lib-ends-it--superseded-in-part-2026-11-28); its rejection of deleting the creatures on expiry SUPERSEDED IN PART 2026-11-19 ("Remove automatically": a `gone` summons is removed at the timed end) by [A summons' control ends as its page says (1d.7)](#2026-11-19--a-summons-control-ends-as-its-page-says-1d7--superseded-in-part-2026-11-25); its Dismiss, which the card draws for the caster's owners and the GM, and which 1d.7 narrowed to a GM seat, qualified 2026-11-25 (the owners again, except after a hostile end) by [A summons' Dismiss and Restore, and a cast card's Undo and Revert, follow ownership](#2026-11-25--a-summons-dismiss-and-restore-and-a-cast-cards-undo-and-revert-follow-ownership-a-procedures-context-carries-no-role-t-0792-b1-t-0842--superseded-in-part-2026-11-26)
 - undated — [Where the lang-key convention is recorded](DECISIONS-through-v11.14.5.md#where-the-lang-key-convention-is-recorded)
 
 ## 2026-11-16 — A cast's modifiers ride one record per recipient, read at the roll by lib
@@ -1212,6 +1211,7 @@ the M-q3 entry (same day) in part: the page itself. That entry was written from 
 carries no row for these points; the page prints them as procedure, with no figure, so they ship as code.
 
 Stands, now cited:
+
 - **A failure is a failure; there is no botch.** The page prints no botch outcome for the research throw,
   and a failed throw loses everything spent on the research, the components included. A failure writes no
   result and settles the bucket as spent, as built. Experimentation, which the page treats separately,
@@ -1223,6 +1223,7 @@ Stands, now cited:
   command words, and names no formula. *Counter (low):* as before.
 
 Supersedes the M-q3 entry's bullets (to be built in M-r's first commit, one gate and one walk):
+
 - **A short bucket holds Finish.** The throw is made after the component cost, the material cost and the
   research cost are paid, so Finish waits while the bucket's counted value is below the component cost
   (a new hold reason beside the others; a kind whose component cost is none is not held). Replaces "A short
@@ -1377,7 +1378,7 @@ card says control is lost. On board 24: "Approve (Recommended)".
   type, and no Dismiss card is posted for that case; `stays` and `hostile` keep their card.
 
 | Spell key | End | `controlEnd` | Cite |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | callOfTheWolf | timed | gone | RR ch. 5 |
 | summonManes | timed | gone | RR ch. 5 |
 | faithfulCompanion | timed | gone | RR ch. 5 |
@@ -2055,6 +2056,7 @@ Read together: only a summoning spell whose own entry says so ends hostile; the 
 **The module already does it, so nothing here changes behaviour.** The subset is marked on the register's summon entry: `summonFormat: "conjuration"` (held by concentration, `heldByConjuration`) with `controlEnd: "hostile"`, read from the caster's own spell (`castControlOutcome`), never from a card or a request. Every end of the hold (a loss by damage or save, a new cast, a hand, the cap by time) reaches `applyCastControl` and takes the row's outcome, whatever its cause; a stashed creature is read by its record as a token is. This entry's two new cases pin that: each `HELD_CAUSES` value asks the same control end (`test-cast-held`), and no cause changes the outcome for a token or a stash (`test-magic-cast`). A dismissal while controlled is lib's Dismiss, open to an owner of the caster until the record is stamped `hostile`.
 
 **Open, listed for scheduling and not built:**
+
 - *The mark reaches one conjure entry of ten.* Only the cacodemon-spawn entry carries a summon row; the other nine (RR pp. 208-209) have none, so a cast of one is not held, not hostile at its end, and reads `stays`. Several print their outcome only by pointing at a sibling entry, so no locator can read it from their own text: each needs a hand-authored row in `register/rr/p196-p262-spells.json`, a recompile and `test-magic-summon-rows`' five-row pin widened.
 - *Class abilities.* Mastery of Conjuration & Summoning (RR ch. 3, p. 117) and the demonologist's Conjure Dark Powers (RR ch. 2; JJ ch. 12, p. 314) soften a loss of concentration by damage with a Spells saving throw; both import only their caster-level and research rows. Words of Command and Obedience (the demonologist's ninth-level power, RR ch. 2; JJ ch. 12, p. 330) makes a conjured creature depart harmlessly when concentration breaks; its imported item carries no effect row. Neither has a data path: building them needs an effect kind the importer reads, then a hook in lib's concentration-loss path (`lossInFlight`) for the save and an outcome override to `gone` in `castControlOutcome`.
 - *Range.* The page names a creature forced out of the caster's range as a loss of control; nothing watches it.
@@ -2094,7 +2096,7 @@ An example: a Judge opens the cast window from the character sheet's Magic tab �
 
 ## 2026-11-26 — The Judge's hand on one cast's control end
 
-The owner, 2026-11-26: "The control handoff can roadmap, doesn't need done now." The same day, superseding that hold: "Finish up summon control instead of parking". The design is the "Control end select board" (2026-11-26, artifact https://claude.ai/artifact/8jEDj1g2GbRHYeKQ7DAHLD), six artboards: the held-end card on a Judge seat after a hostile end, the same card on a Player seat owning the caster, the time-end card, the card after the Judge sets Under control, the select open with its tooltip, and the card with a creature kept on the roster.
+The owner, 2026-11-26: "The control handoff can roadmap, doesn't need done now." The same day, superseding that hold: "Finish up summon control instead of parking". The design is the "Control end select board" (2026-11-26, artifact <https://claude.ai/artifact/8jEDj1g2GbRHYeKQ7DAHLD>), six artboards: the held-end card on a Judge seat after a hostile end, the same card on a Player seat owning the caster, the time-end card, the card after the Judge sets Under control, the select open with its tooltip, and the card with a creature kept on the roster.
 
 - **One select on each of the two cards a cast's end posts**, the held-end card and the time-end card, with Under control and the three ends (stay, go, turn hostile). It is drawn for a seat that owns every creature the card lists, by Foundry's own `isOwner` and not by role; a GM is an owner by that rule. Example: a Judge opens a hostile held-end card for a conjuration and picks Under control, and the creatures' owners, disposition and lost mark are back as the cast made them; a Player who owns the caster but not the creatures reads the outcome line and no select.
 - **The select takes the outcome line's place**, since the line and the select state one fact. A seat without the select still reads the line.
@@ -2226,7 +2228,7 @@ How each works now is [MODEL.md](MODEL.md)'s.
 - **91. Gates** exempt a target by Hit Dice, by a no-save threshold or by size, and a blank threshold gates nothing; the exempt entry stays on the card with a tooltip naming the figure, the threshold and the page, and the relay recomputes. *Rejected:* dropping exempt targets from the card. *Counter (low):* each comparator is read per page.
 - **92. The rest of the row editor** gains the new fields, and the Overview edits the two gate figures. *Rejected:* leaving them to the heal and tracked-kind slice.
 - **93. Setting things alight is its own spell kind, `ignite`,** a kind with no arithmetic. *Rejected:* `structural`, a note, or `light` (formation would act on it). *Counter (medium):* a new kind, whose need at later levels is inferred.
-- **94** (lib owns the turn hooks and lifts a record at its turn edge) and **95** (`lasts` gains `nextTurn` and `rounds`): [A condition row can last turns, and lib ends it](#2026-11-17--a-condition-row-can-last-turns-and-lib-ends-it) and lib's "The tracker fires the turn hooks and lifts a record by its turn count". 94 qualifies the 2026-11-11 clock cost line, since a row can last a turn inside a fight, which the clock never reaches.
+- **94** (lib owns the turn hooks and lifts a record at its turn edge) and **95** (`lasts` gains `nextTurn` and `rounds`): [A condition row can last turns, and lib ends it](#2026-11-17--a-condition-row-can-last-turns-and-lib-ends-it--superseded-in-part-2026-11-28) and lib's "The tracker fires the turn hooks and lifts a record by its turn count". 94 qualifies the 2026-11-11 clock cost line, since a row can last a turn inside a fight, which the clock never reaches.
 - **96. Recurring rows:** `recur` gains `laterRounds`, `eachRound` resolves at the cast and then recurs, and the rows carry `recurAt`, `recurSave` (a pass ends the bearer's record of the row, or the cast) and `recurTarget`. A caster-turn row with a cast-wide save writes the caster's record even on an untimed cast, because a cast whose duration parses `special` wrote none and its rows never prompted; the record has no clock and the passed save ends it. *Rejected:* an instant twin plus a recurring row; every caster-turn row (one with no cast-wide save would leave a record nothing ends); reading the duration as held. *Counter (medium):* "end the row" against "end the cast" is a page reading, and an untimed caster-turn row with no cast-wide save still never prompts.
 - **97. A recurring row raises a prompt that is itself a cast card,** posted by the primary GM at the moment and rolled by nobody until pressed; the relay requires a GM-authored prompt card and the asking user's ownership of the bearer (Save) or the caster (Roll). With no GM connected none is posted, and outside a fight a Next round press posts the round's prompts. *Rejected:* entries on the cast card by round; automatic NPC saves. *Counter (medium):* a card per moment.
 - **98. A points pool's spend is not built** ([ROADMAP.md](ROADMAP.md)). It supersedes ruling 25's placement: no register authors a points tradition, so no printed cost is reachable. *Rejected:* a cost the Judge types. *Counter (low):* a Judge's points class is spent by hand.
@@ -2440,7 +2442,7 @@ The owner, 2026-11-27: "See if you can closeout some of the deferred work while 
 
 The owner, 2026-11-25: "follow foundry permissions, don't invent new ones"; 2026-11-24, on controls: "owner can use the controls"; 2026-11-14: "players get blocks, judges get warnings". An example: a Player who owns a gnostic character presses the stigma plus on the casting strip and a mark is added by hand; a second Player with Observer on that character reads the same badges and is drawn no press; the Judge, who owns every document, is drawn the presses the owner is.
 
-**Ruled.** The canvas's surfaces D3, D4, D5 and D6 (https://claude.ai/artifact/DyscmRWo2r7x3fpzbSRMZT) are built as the batch plan approved them, with four changes:
+**Ruled.** The canvas's surfaces D3, D4, D5 and D6 (<https://claude.ai/artifact/DyscmRWo2r7x3fpzbSRMZT>) are built as the batch plan approved them, with four changes:
 
 - **D4, Purify, has no confirm window.** It acts at once and posts a card with an Undo for the caster's owners. A confirm is a gate the owner never asked for, and the card is the record a Judge reads to move the clock.
 - **Who may press is one predicate**, `mayWriteCeremony`: the seat's ownership of the document the press writes. The canvas drew the stigma step, the corruption step and Reset damage for the Judge alone, and 3c answer D says "the Judge's reset is how a damaged set recovers". The owner's later ruling on Foundry permissions governs until the owner rules otherwise, and the question is put to the owner with the canvas: should those three presses stay with an owner, or go to the Judge alone? A change is one line.
@@ -2479,6 +2481,7 @@ before the bearer's turn began. The condition never touched the turn it was
 written for. A `followingTurn` or `rounds` record meets the same gap.
 
 **Ruled.**
+
 - While a condition record's `turnLife` names a fight that has begun and still
   holds the record's combatant, the turn end governs and the world clock lifts
   nothing (`cast-expiry.mjs` `endAction`, reading `cast-life.mjs` `turnGoverns`).
@@ -2548,6 +2551,7 @@ the row (By This Axe p. 130, the first invocation entry of
 `register/bta/p129-p132-invocations.json`).
 
 **Built.**
+
 - **S5c, narrowed to the spell's own figures.** `SpellExtras.target` gains
   `countStep` (`per`, a level value; `every`, in caster levels) and `range` (feet,
   a level value; blank uses the spell's Range). `targetCount` and
@@ -2570,6 +2574,7 @@ the row (By This Axe p. 130, the first invocation entry of
 **Supersedes IN PART** "The first invocation's rows wait until its count and range
 are checked" (2026-11-28, under 7 days old): the hold is satisfied, and the scope
 the plan gave S5c is narrowed. The new evidence is three findings the plan lacked:
+
 - `castReach` already read `target.count` flattened at the invocation level and
   had an editor for it (`LEVEL_VALUE_PATHS`), so the count needed a step and the
   range a reader, and nothing in lib's `effectField`, `targetGate` or the cast
@@ -2583,6 +2588,7 @@ the plan gave S5c is narrowed. The new evidence is three findings the plan lacke
   (`instanceCount` read null as never authored), fixed in the same slice.
 
 **Readings (BtA p. 130, entry 1).**
+
 - *Grounded, the page:* the damage is one group and a save negates it; the wall's
   reach limit is worded as a distance from the earthforger, so caster to target is
   the page's own measure; each level adds to the lower ones.
@@ -2600,6 +2606,7 @@ the plan gave S5c is narrowed. The new evidence is three findings the plan lacke
   Q2 on ROADMAP 3c.
 
 **Rejected.**
+
 - *A row's own count, range and Hit Dice bound on `effectField` now:* no reader in
   entry 1. Strongest counter, MEDIUM: entry 4 forces it anyway. Held: a row would
   override the spell's figure as `saveEffect` does, so what is built here is not
@@ -2698,6 +2705,7 @@ New evidence: the CD-11 / CR-5 sweep found the module holding four month lengths
 **Ruled** (owner, on the ledger row "research ignores the abilities that narrow its failure band"): "Fix these before release". An example: a researcher holding Flawless Precision finishes a project and rolls a natural result inside the research's printed failing band but above the ability's lower top; the throw is judged on its total instead of failing outright.
 
 **Decided.**
+
 - The power narrows the band through its imported row: `def.power.flawlessPrecision` carries an Outcome row (`naturalBand`, read into `naturalMax`) from JJ p. 318. A research Finish and a Blood sacrifice read it through `failBandOf` (`research-outcome-live.mjs`) into `throwResult`, whose band is the lesser of the printed top and the ability's: it narrows, never widens.
 - Experimenting (RR p. 110) narrows the band only on an experimenting throw. Experimentation is unbuilt, so that half waits for it (ROADMAP, phase 5).
 - A holder whose row is unread (the world has not imported it, or the figure did not locate) throws the printed band, as a researcher with no such ability does. No figure stands in for it.
@@ -2711,6 +2719,7 @@ New evidence: the CD-11 / CR-5 sweep found the module holding four month lengths
 The brief: track the repertoire of studious and prayerful casters on the Magic tab, the figure against its cap with a tooltip naming its parts and page, a control moving a spell between the repertoire and the spell book, and a cast of a spell outside the repertoire blocking a Player and warning a Judge, as `listGate` does. The board was approved as drawn.
 
 **Decided.**
+
 - Membership is a flag on the character's spell item, `flags.acks-extras.bookOnly` (`FLAG_BOOK_ONLY`): true keeps the spell in the spell book, outside the repertoire. Absent reads as in the repertoire, so every spell a character already carries casts as it did and nothing migrates. The toggle clears the flag rather than writing false. It sits beside the spell primitive, not inside it, because a key under the primitive marks the item as carrying rows (`repertoire.mjs` `flaggedSpells`).
 - The places are counted only for a list whose casting row's `repertoire` is `studious` or `arcaneInt` (`choosesRepertoire`), and only at a level with a slot: the level's slots plus the character's Intellect modifier where it is a bonus (RR ch. 5, p. 181), floored at zero as `chargen.mjs` `intBonusPicks` floors it. An `order` list is the class's whole list and a blank kind reads as neither: neither shows a figure or a toggle, and the flag on such a spell is ignored.
 - More spells than places is shown, in the warning ink with the excess named, and never refused: the count is a control, not a gate.

@@ -27,6 +27,7 @@ export const CALENDAR_DOC_ID = CALENDAR_DOC;
  * The engine table this binding assembles, with the raw tables it is read
  * from: the producer list `tools/validate-producers.mjs` checks readers
  * against, and the map `assembledDoc` cites the table by.
+ * @public
  */
 export const PRODUCES = Object.freeze({
   [CALENDAR_DOC_ID]: { [CALENDAR_TABLE]: ["monthsRaw", "weekdaysRaw", "weekStartRaw", "seasonsRaw"] },

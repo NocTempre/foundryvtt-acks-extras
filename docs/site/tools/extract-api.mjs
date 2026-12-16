@@ -249,6 +249,9 @@ function exportsOf(file, seen = new Set()) {
       out.set((alias ?? name).trim(), target ? { file: target, name: name.trim() } : { file, name: name.trim(), local: true });
     }
   }
+  for (const m of bare.matchAll(/^export\s+\*\s+as\s+([\w$]+)\s+from\s+(["'])(\.[^"']*)\2/gm)) {
+    out.set(m[1], { file: path.resolve(path.dirname(file), m[3]), name: "*" });
+  }
   for (const m of bare.matchAll(/^export\s+\*\s+from\s+(["'])(\.[^"']*)\1/gm)) {
     for (const [name, where] of exportsOf(path.resolve(path.dirname(file), m[2]), seen)) {
       if (!out.has(name)) out.set(name, where);
@@ -303,6 +306,7 @@ function resolveName(file, name, hops = 0) {
 function resolveExport(file, name, hops = 0) {
   const where = exportsOf(file).get(name);
   if (!where) return null;
+  if (where.name === "*") return { kind: "namespace", file: where.file, index: 0 };
   if (where.local || where.file === file) return resolveName(where.file, where.name, hops + 1);
   return resolveExport(where.file, where.name, hops + 1);
 }

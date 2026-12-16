@@ -64,6 +64,7 @@ export const THROWS_DATA = {
 /**
  * The tables this document registers, for `tools/validate-producers.mjs`;
  * each is read from no page, so none names a raw source.
+ * @public
  */
 export const PRODUCES = Object.freeze(
   Object.fromEntries(

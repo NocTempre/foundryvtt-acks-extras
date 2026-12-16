@@ -4,7 +4,6 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 
 ## In force
 
-
 - 2026-09-17 — [A relation is a stance and a note (2026-09-17)](DECISIONS-through-v11.14.5.md#a-relation-is-a-stance-and-a-note-2026-09-17)
 - 2026-09-17 — [A ledger row can be about an organisation (2026-09-17)](DECISIONS-through-v11.14.5.md#a-ledger-row-can-be-about-an-organisation-2026-09-17)
 - 2026-09-17 — [A faction holds places; the seat is one of them (2026-09-17)](DECISIONS-through-v11.14.5.md#a-faction-holds-places-the-seat-is-one-of-them-2026-09-17)

@@ -297,7 +297,6 @@ it stays that way until the class is applied again. The loadout is rebuilt from
 what is equipped, so emptying that one lasts only until the next change.
 Deleting the character removes both with it.
 
-
 ## Legacy — the reserve fund, funerals and a will
 
 The **Legacy** chip on the character sheet's Class tab opens the player's legacy (RR ch. 6,

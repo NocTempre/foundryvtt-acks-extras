@@ -173,7 +173,7 @@ every place the character sheet's Worn rail knows, in its order, as a strip of
 toggles. Three readings matter:
 
 | Reading | Means |
-|---|---|
+| --- | --- |
 | *Auto* lit, some places dashed | the module inferred those places from the item's name and type; nothing is declared yet |
 | places lit solid | this is where it sits, whatever it is called. Click a place to add or drop it; the first click turns the guess into your answer |
 | nothing lit | it is not worn at all, and this **overrides the name**, so a "Great Helm" you have ruled to be a trophy stays a trophy; *Auto* hands it back to the guess |
@@ -406,7 +406,7 @@ Optional overlays each have a setting of their own, under **Settings tab →
 Game Settings → ACKS II — Extras** (world settings, Judge only):
 
 | Setting | What it turns on |
-|---|---|
+| --- | --- |
 | **Overlay: shield variants (JJ)** | the JJ shield variants, with strap positions |
 | **Overlay: combat maneuvers** (on by default) | the special-maneuver helpers |
 | **Overlay: item loss from damage (JJ)** | the item-loss macro's rule |

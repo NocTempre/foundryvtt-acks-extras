@@ -8,7 +8,7 @@
 import assert from "node:assert";
 import { Semaphore } from "./semaphore-mock.mjs";
 
-const { buildMacros, packs } = await import(new URL("./pack-data/henchmen.mjs", import.meta.url));
+const { buildMacros, packs } = await import("./pack-data/henchmen.mjs");
 
 const macros = buildMacros();
 assert.ok(macros.length > 0, "builder yields macros");
@@ -25,7 +25,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 // proves the rule reads the table it is handed.
 {
   const { outcomeFromTable, headsOffered, headAnswers, tallyOutcomes, splitBulkRow, takeFromRow } = await import(
-    new URL("../scripts/henchmen/rules/bulk-offer.mjs", import.meta.url),
+    "../scripts/henchmen/rules/bulk-offer.mjs",
   );
   const TABLE = {
     outcomes: [
@@ -99,7 +99,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 
 // ---- the network's class step: the page's value or a Judge's effect, never a name's ----
 {
-  const { collectEffectModifiers, hasEffectFlag, unvaluedPowers } = await import(new URL("../scripts/henchmen/effects.mjs", import.meta.url));
+  const { collectEffectModifiers, hasEffectFlag, unvaluedPowers } = await import("../scripts/henchmen/effects.mjs");
   const power = (id, effects) => ({ id, type: "ability", name: "Mercantile Network", effects: [], flags: effects ? { "acks-extras": { extras: { effects } } } : {} });
   const named = { items: [power("n")], effects: [], appliedEffects: [] };
   assert.deepStrictEqual(collectEffectModifiers(named, "marketClass"), [], "a power held by name alone carries no value");
@@ -118,7 +118,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 // The figures below are authored for the test; none is a page's.
 {
   const { collectEffectModifiers, sumEffectModifiers, hasEffectFlag, unvaluedPowers, unvaluedDialogModifiers } = await import(
-    new URL("../scripts/henchmen/effects.mjs", import.meta.url),
+    "../scripts/henchmen/effects.mjs",
   );
   const ability = (id, name, effects) => ({ id, type: "ability", name, effects: [], flags: effects ? { "acks-extras": { extras: { effects } } } : {} });
   const actor = (items, appliedEffects = []) => ({ items, effects: [], appliedEffects, system: { details: { level: 3 } } });
@@ -191,7 +191,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 // Core's delHenchman clears `managerid` and leaves `retainer.enabled` on, so the
 // roster reads the manager to tell a free character from one in service.
 {
-  const adapterModule = await import(new URL("../scripts/henchmen/acks-adapter.mjs", import.meta.url));
+  const adapterModule = await import("../scripts/henchmen/acks-adapter.mjs");
   const { isInService } = adapterModule;
   const actor = (retainer) => ({ system: { retainer } });
   assert.strictEqual(isInService(actor({ enabled: true, managerid: "boss" })), true, "enabled with a manager is in service");
@@ -207,7 +207,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 // The bases below are authored for the test; none is a page's. A `retain`
 // on a fixture is a field core no longer derives, and is never read.
 {
-  const { getRetainBase, getRetainMax, retainGap } = await import(new URL("../scripts/henchmen/acks-adapter.mjs", import.meta.url));
+  const { getRetainBase, getRetainMax, retainGap } = await import("../scripts/henchmen/acks-adapter.mjs");
   const leads = { id: "l", type: "ability", name: "Leadership", effects: [], flags: { "acks-extras": { extras: { effects: [{ type: "modifier", target: "retainBonus", value: { kind: "flat", flat: 2 } }] } } } };
   const employer = (cha, { bonus, items = [] } = {}) => ({
     items,
@@ -250,8 +250,8 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 
   // The extraction's key is the reader's, and the figure it reads is the one after
   // its anchor. Every word but the anchor is invented.
-  const { extractTable } = await import(new URL("../scripts/importer/table-extract.mjs", import.meta.url));
-  const { TABLE_EXTRACTIONS } = await import(new URL("../scripts/importer/table-extractions.mjs", import.meta.url));
+  const { extractTable } = await import("../scripts/importer/table-extract.mjs");
+  const { TABLE_EXTRACTIONS } = await import("../scripts/importer/table-extractions.mjs");
   const extraction = TABLE_EXTRACTIONS.wages.tables.henchmanLimit;
   const page = (lines) => lines.map((str, i) => ({ x: 320, y: 100 + i * 12, str }));
   const read = extractTable(page(["A badger with 3 setts and 2 cousins", `${extraction.locate} 11 henchmen, give or take a badger.`]), extraction);
@@ -263,9 +263,9 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 // ---- the employer-level cap: the imported ladder, the ruler's bound, an unread rung ----
 // The ladder and every word but the extraction's anchor are invented.
 {
-  const { maxHenchmanLevel } = await import(new URL("../scripts/henchmen/rules/wages.mjs", import.meta.url));
-  const { extractTable } = await import(new URL("../scripts/importer/table-extract.mjs", import.meta.url));
-  const { TABLE_EXTRACTIONS } = await import(new URL("../scripts/importer/table-extractions.mjs", import.meta.url));
+  const { maxHenchmanLevel } = await import("../scripts/henchmen/rules/wages.mjs");
+  const { extractTable } = await import("../scripts/importer/table-extract.mjs");
+  const { TABLE_EXTRACTIONS } = await import("../scripts/importer/table-extractions.mjs");
   const withCap = (table, fn) => {
     const saved = globalThis.acksExtras;
     try {
@@ -325,9 +325,9 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 // ---- the level-gain morale bonuses and the apparent-level figure: imported, never shipped ----
 // Every figure and every word but the extractions' anchors are invented.
 {
-  const { levelMoraleRungs, levelMoraleBumps } = await import(new URL("../scripts/henchmen/rules/wages.mjs", import.meta.url));
-  const { extractTable } = await import(new URL("../scripts/importer/table-extract.mjs", import.meta.url));
-  const { TABLE_EXTRACTIONS } = await import(new URL("../scripts/importer/table-extractions.mjs", import.meta.url));
+  const { levelMoraleRungs, levelMoraleBumps } = await import("../scripts/henchmen/rules/wages.mjs");
+  const { extractTable } = await import("../scripts/importer/table-extract.mjs");
+  const { TABLE_EXTRACTIONS } = await import("../scripts/importer/table-extractions.mjs");
   const withTables = (docs, fn) => {
     const saved = globalThis.acksExtras;
     try {
@@ -377,8 +377,8 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
   // anchors set in invented filler, so the extraction's anchors are what is under
   // test and no sentence of the page is reproduced; the figures are invented.
   // An ordinal suffix sorts in as a word of its own.
-  const { commandRungs } = await import(new URL("../scripts/henchmen/rules/wages.mjs", import.meta.url));
-  const { commandStatus } = await import(new URL("../scripts/lib/group-logic.mjs", import.meta.url));
+  const { commandRungs } = await import("../scripts/henchmen/rules/wages.mjs");
+  const { commandStatus } = await import("../scripts/lib/group-logic.mjs");
   const commandCapacity = TABLE_EXTRACTIONS.wages.tables.commandCapacity;
   const ladder = extractTable(page([
     "Mole note one: squad (11 or 6) by a 4 owls.",
@@ -416,7 +416,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 
   // The insistence penalty: the count after the extraction's clause, in the
   // obedience table. The sentence and the figure are invented.
-  const { insistPenalty } = await import(new URL("../scripts/henchmen/rules/loyalty.mjs", import.meta.url));
+  const { insistPenalty } = await import("../scripts/henchmen/rules/loyalty.mjs");
   const insist = TABLE_EXTRACTIONS.morale.tables.hirelingObedience.values.find((v) => v.key === "insistPenalty");
   const insisted = extractTable(page([`An employer who badgers the burrow ${insist.find} loyalty by 4 and rolls again.`]), { ...TABLE_EXTRACTIONS.morale.tables.hirelingObedience, values: [insist] });
   assert.deepStrictEqual(insisted, { insistPenalty: 4 }, "the extraction reads the count after its clause");
@@ -426,7 +426,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     withTables(docs, () => assert.strictEqual(insistPenalty(), null, `${label}: no figure`));
   }
 
-  const { insistPenaltyIsJudges } = await import(new URL("../scripts/henchmen/rules/loyalty.mjs", import.meta.url));
+  const { insistPenaltyIsJudges } = await import("../scripts/henchmen/rules/loyalty.mjs");
   const judged = ({ override = null, held = null, cite = null } = {}) => {
     const saved = globalThis.acksExtras;
     try {
@@ -462,7 +462,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     assert.deepStrictEqual(got, { share: fraction }, `${id}: the extraction reads the fraction its clause is followed by`);
     assert.deepStrictEqual(extractTable(page(["The badgers divide the hoard among themselves."]), extraction), {}, `${id}: a page without the clause reads nothing`);
   }
-  const { importedShare } = await import(new URL("../scripts/henchmen/rules/wages.mjs", import.meta.url));
+  const { importedShare } = await import("../scripts/henchmen/rules/wages.mjs");
   withTables({ wages: { treasureShare: { share: 0.25 }, xpShare: { share: 0.2 } } }, () => {
     assert.strictEqual(importedShare("treasure"), 0.25, "the reader takes what the extraction extracts");
     assert.strictEqual(importedShare("xp"), 0.2, "each share its own table");
@@ -481,7 +481,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 
   // A troop type's base morale is its imported row's figure, and null where
   // nothing is imported for it: unknown, never zero. The rows are invented.
-  const { mercenaryMorale } = await import(new URL("../scripts/henchmen/rules/wages.mjs", import.meta.url));
+  const { mercenaryMorale } = await import("../scripts/henchmen/rules/wages.mjs");
   withTables({ wages: { mercenaryWages: { rows: [{ type: "troopA", morale: -1, wages: {} }, { type: "troopB", morale: 0, wages: {} }, { type: "troopC", wages: {} }, { type: "troopD", morale: "2", wages: {} }] } } }, () => {
     assert.strictEqual(mercenaryMorale("troopA"), -1, "a type takes its row's figure");
     assert.strictEqual(mercenaryMorale("troopB"), 0, "zero is a figure");
@@ -497,7 +497,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
   // the type its wage row is keyed by (the combined composite/longbow entry
   // resolves to the settlement's variant), and null for any other kind or an
   // unread figure, never a stand-in zero. The rows are invented.
-  const { hiredMorale, wageTroopType, COMPOSITE_TROOP } = await import(new URL("../scripts/henchmen/rules/wages.mjs", import.meta.url));
+  const { hiredMorale, wageTroopType, COMPOSITE_TROOP } = await import("../scripts/henchmen/rules/wages.mjs");
   const rows = [{ type: "troopA", morale: -1, wages: {} }, { type: "troopB", morale: 0, wages: {} }, { type: "troopC", wages: {} }, { type: "longbowman", morale: 2, wages: {} }, { type: "compositeBowman", wages: {} }];
   withTables({ wages: { mercenaryWages: { rows } } }, () => {
     assert.strictEqual(hiredMorale("mercenary", "troopA"), -1, "a troop takes its row's figure");
@@ -515,7 +515,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
   // A wage read per a unit is stated monthly for payroll, which bills a month
   // at a time; a unit that cannot be converted is left blank, never billed as
   // monthly. The figures are invented.
-  const { monthlyWage } = await import(new URL("../scripts/henchmen/rules/wages.mjs", import.meta.url));
+  const { monthlyWage } = await import("../scripts/henchmen/rules/wages.mjs");
   // The calendar is a stub with uneven months (31, 30, 31, 30: an average of 30.5 days) and a week of its own length.
   const stubCalendar = (weekdays, months = [31, 30, 31, 30]) => ({
     days: { hoursPerDay: 24, minutesPerHour: 60, secondsPerMinute: 60, daysPerYear: months.reduce((a, b) => a + b, 0), values: Array.from({ length: weekdays }, () => ({})) },
@@ -536,7 +536,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
   assert.strictEqual(monthlyWage(2, "year", fiveDay), null, "a unit it cannot convert is blank");
   assert.strictEqual(monthlyWage(null, "day", fiveDay), null, "no figure stays none");
   assert.strictEqual(monthlyWage("", "month", fiveDay), null, "an empty figure is none, not zero");
-  const { payPeriodCost } = await import(new URL("../scripts/henchmen/rules/wages.mjs", import.meta.url));
+  const { payPeriodCost } = await import("../scripts/henchmen/rules/wages.mjs");
   assert.deepStrictEqual(payPeriodCost("day", 61, fiveDay), { gp: 2, wages: "day" }, "a day's pay is the average month's day, rounded up to the gp");
   assert.deepStrictEqual(payPeriodCost("week", 61, fiveDay), { gp: 10, wages: "week" }, "a week's pay is the calendar's week of it");
   assert.deepStrictEqual(payPeriodCost("year", 10, fiveDay), { gp: 40, wages: "year" }, "a year's pay is the calendar's months of it");
@@ -549,7 +549,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
   // group takes the officer figure already read. Each clause is the extraction's
   // own anchor with its seams made spaces, so no sentence of the page is
   // reproduced here. The figures are invented.
-  const { specialistMorale } = await import(new URL("../scripts/henchmen/rules/wages.mjs", import.meta.url));
+  const { specialistMorale } = await import("../scripts/henchmen/rules/wages.mjs");
   const specialistExtraction = TABLE_EXTRACTIONS.wages.tables.specialistMorale;
   const clause = (key) => specialistExtraction.values.find((v) => v.key === key).findRe.replaceAll("\\s*", " ");
   const specialistRead = extractTable(page([
@@ -589,7 +589,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 
 // ---- what a network posting reaches, and what its holder's roll adds ----
 {
-  const { postingSegments, networkSupplement, henchmanLevels } = await import(new URL("../scripts/henchmen/rules/availability.mjs", import.meta.url));
+  const { postingSegments, networkSupplement, henchmanLevels } = await import("../scripts/henchmen/rules/availability.mjs");
   // The levels are the imported rows', and these rows are invented.
   const withRows = (rows, fn) => {
     const saved = globalThis.acksExtras;
@@ -619,8 +619,8 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 // ---- a market's classes never offered: every class draw rolls again on one, and a search for one is refused ----
 // The class keys, ranges and tiers are invented; what is pinned is the procedure.
 {
-  const { classBlocked, offerableClasses, rollMonthlyPool } = await import(new URL("../scripts/henchmen/rules/availability.mjs", import.meta.url));
-  const { rollClassFromDistribution, BLOCKED_CLASS_DRAWS } = await import(new URL("../scripts/henchmen/rules/candidates.mjs", import.meta.url));
+  const { classBlocked, offerableClasses, rollMonthlyPool } = await import("../scripts/henchmen/rules/availability.mjs");
+  const { rollClassFromDistribution, BLOCKED_CLASS_DRAWS } = await import("../scripts/henchmen/rules/candidates.mjs");
   const RARITY = {
     classDistribution: {
       buckets: [
@@ -699,9 +699,9 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 // Every step is an invented 2, so a step of 1 left in source fails; each tier's
 // availability is an invented fixed count, so the count names the tier rolled.
 {
-  const { rollMonthlyPool } = await import(new URL("../scripts/henchmen/rules/availability.mjs", import.meta.url));
-  const { rollProficiencyLevel, rollRandomLevel } = await import(new URL("../scripts/henchmen/rules/candidates.mjs", import.meta.url));
-  const { bandDie } = await import(new URL("../scripts/lib/tables.mjs", import.meta.url));
+  const { rollMonthlyPool } = await import("../scripts/henchmen/rules/availability.mjs");
+  const { rollProficiencyLevel, rollRandomLevel } = await import("../scripts/henchmen/rules/candidates.mjs");
+  const { bandDie } = await import("../scripts/lib/tables.mjs");
   const TIERS = ["ubiquitous", "common", "uncommon", "rare", "veryRare", "extremelyRare", "legendary"];
   const STEPS = { levelPerAbove1: 2, cpPerRank: 2, commissionedShift: 2, gpRank1: "uncommon", gpRank2: "rare", gpRank3: "veryRare", gpLevelDie: "1d6", gpZeroBand: [1, 2] };
   const tablesWith = (sqm) => ({
@@ -797,7 +797,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 // ---- a hire's attributes: the imported formula, once per attribute, and nothing without it ----
 // The formula is invented, so one left in source fails.
 {
-  const { rollAttributes } = await import(new URL("../scripts/henchmen/rules/candidates.mjs", import.meta.url));
+  const { rollAttributes } = await import("../scripts/henchmen/rules/candidates.mjs");
   const withPeople = async (table, fn) => {
     const saved = globalThis.acksExtras;
     try {
@@ -831,8 +831,8 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 // Every share and floor is invented (a tenth-scale split no book prints), so a
 // split left in source fails; what is pinned is the reading and the rounding.
 {
-  const { arrivalSplit } = await import(new URL("../scripts/henchmen/rules/dice.mjs", import.meta.url));
-  const { arrivalShares, ARRIVALS_DOC, ARRIVALS_TABLE } = await import(new URL("../scripts/henchmen/rules/availability.mjs", import.meta.url));
+  const { arrivalSplit } = await import("../scripts/henchmen/rules/dice.mjs");
+  const { arrivalShares, ARRIVALS_DOC, ARRIVALS_TABLE } = await import("../scripts/henchmen/rules/availability.mjs");
   const SHARES = { first: 0.6, second: 0.3, secondMin: 2 };
   assert.strictEqual(arrivalSplit(10, null), null, "no shares, nothing scheduled");
   assert.strictEqual(arrivalSplit(10, undefined), null, "shares never read are no shares");
@@ -879,9 +879,9 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 // The edges and figures are invented; what is pinned is the reading.
 {
   const { hiringOutcomeTable, hiringOfferFrom, hiringOffer, hiringOfferComplete, HIRING_OFFER_DOC, HIRING_OFFER_TABLE } = await import(
-    new URL("../scripts/henchmen/rules/hiring-offer.mjs", import.meta.url),
+    "../scripts/henchmen/rules/hiring-offer.mjs",
   );
-  const { outcomeFromTable, headAnswers } = await import(new URL("../scripts/henchmen/rules/bulk-offer.mjs", import.meta.url));
+  const { outcomeFromTable, headAnswers } = await import("../scripts/henchmen/rules/bulk-offer.mjs");
   const BANDS = [{ min: null, max: 3 }, { min: 4, max: 4 }, { min: 5, max: 10 }, { min: 11, max: 15 }, { min: 16, max: null }];
   const table = hiringOutcomeTable(BANDS);
   assert.deepStrictEqual(
@@ -909,7 +909,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
   assert.strictEqual(hiringOfferComplete(partial), false, "and the throw cannot be priced");
   assert.strictEqual(hiringOfferComplete(hiringOfferFrom(null)), false, "nothing imported is nothing to roll");
 
-  const { EXTERNAL_MODES } = await import(new URL("../scripts/influence/constants.mjs", import.meta.url));
+  const { EXTERNAL_MODES } = await import("../scripts/influence/constants.mjs");
   assert.deepStrictEqual(
     [HIRING_OFFER_DOC, HIRING_OFFER_TABLE],
     [EXTERNAL_MODES.hiring.printedDoc, EXTERNAL_MODES.hiring.printed],
@@ -925,7 +925,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     globalThis.acksExtras = saved;
   }
 
-  const { THROWS_DATA } = await import(new URL("../scripts/henchmen/data/throws-data.mjs", import.meta.url));
+  const { THROWS_DATA } = await import("../scripts/henchmen/data/throws-data.mjs");
   assert.strictEqual(THROWS_DATA.tables.reactionToHiringOutcomes, undefined, "the shipped config carries no hiring column");
   const def = THROWS_DATA.throws.reactionToHiring;
   assert.strictEqual(def.outcomeTable, undefined, "and the throw names none");
@@ -937,9 +937,9 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 // ---- Hireling Loyalty and the Irrefusable Offer: every figure is the import's ----
 // The figures below are authored for the test; none is a page's.
 {
-  const { loyaltyDeltaForOutcome, loyaltyChange, LOYALTY_CHANGES, hireStart, OFFICER_START, blankLoyaltyCite } = await import(new URL("../scripts/henchmen/rules/loyalty.mjs", import.meta.url));
-  const { irrefusableStart, IRREFUSABLE, IRREFUSABLE_OUTCOMES } = await import(new URL("../scripts/henchmen/rules/irrefusable.mjs", import.meta.url));
-  const { EXTERNAL_MODES } = await import(new URL("../scripts/influence/constants.mjs", import.meta.url));
+  const { loyaltyDeltaForOutcome, loyaltyChange, LOYALTY_CHANGES, hireStart, OFFICER_START, blankLoyaltyCite } = await import("../scripts/henchmen/rules/loyalty.mjs");
+  const { irrefusableStart, IRREFUSABLE, IRREFUSABLE_OUTCOMES } = await import("../scripts/henchmen/rules/irrefusable.mjs");
+  const { EXTERNAL_MODES } = await import("../scripts/influence/constants.mjs");
   const docs = {
     [LOYALTY_CHANGES.tableId]: { fanatic: 3, grudging: -5, elan: 7, forcedServitude: -6, start: 8, levelGain: 9, calamity: -10 },
     [IRREFUSABLE.tableId]: { hesitateLoyalty: -3, acceptLoyalty: 2, elanLoyalty: 4 },
@@ -963,7 +963,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     assert.deepStrictEqual([irrefusableStart("betrayal").figure, irrefusableStart("escape").tableId], [-6, LOYALTY_CHANGES.tableId], "a feigned acceptance starts at the forced-servitude figure");
     assert.strictEqual(irrefusableStart("nonsense"), null, "an outcome of no such roll has no start");
 
-    const { optOrigin } = await import(new URL("../scripts/lib/tables.mjs", import.meta.url));
+    const { optOrigin } = await import("../scripts/lib/tables.mjs");
     const layers = { 20: { tables: { [LOYALTY_CHANGES.tableId]: {} } } };
     Object.assign(globalThis.acksExtras.lib.tables, {
       PRIORITY: { WORLD: 20, OVERRIDE: 30 },
@@ -1010,8 +1010,8 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
   const warned = [];
   const docs = { "Actor.mon": { name: "Captive" }, "Actor.emp": { name: "Employer" }, "Scene.s.Token.t": { actor: { name: "Token captive" } } };
   globalThis.foundry ??= { abstract: { DataModel: class {} }, data: { fields: {} } };
-  const { applyIrrefusableResult } = await import(new URL("../scripts/henchmen/integrations/influence.mjs", import.meta.url));
-  const { IRREFUSABLE_OUTCOMES } = await import(new URL("../scripts/henchmen/rules/irrefusable.mjs", import.meta.url));
+  const { applyIrrefusableResult } = await import("../scripts/henchmen/integrations/influence.mjs");
+  const { IRREFUSABLE_OUTCOMES } = await import("../scripts/henchmen/rules/irrefusable.mjs");
   globalThis.game = { i18n: { localize: (k) => k, format: (k) => k } };
   globalThis.ui = { notifications: { warn: (t) => warned.push(t) } };
   globalThis.fromUuid = async (uuid) => docs[uuid] ?? null;
@@ -1042,7 +1042,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 // The figures below are authored for the test; none is a page's.
 {
   const { collectEffectModifiers, unvaluedPowerItems, unvaluedPowers, offeredRows, unvaluedNoteRows } = await import(
-    new URL("../scripts/henchmen/effects.mjs", import.meta.url),
+    "../scripts/henchmen/effects.mjs",
   );
   const ability = (id, name, effects) => ({ id, type: "ability", name, effects: [], flags: effects ? { "acks-extras": { extras: { effects } } } : {} });
   const onItem = (id, item, key, value) => ({ id, disabled: false, parent: { documentName: "Item", id: item.id }, flags: {}, changes: [{ key, type: "add", value: String(value) }] });
@@ -1081,7 +1081,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
   const savedExtras = globalThis.acksExtras;
   globalThis.foundry ??= { abstract: { DataModel: class {} }, data: { fields: {} } };
   try {
-    const { openObedienceViaInfluence, openHiringViaInfluence } = await import(new URL("../scripts/henchmen/integrations/influence.mjs", import.meta.url));
+    const { openObedienceViaInfluence, openHiringViaInfluence } = await import("../scripts/henchmen/integrations/influence.mjs");
     globalThis.acksExtras = { influence: { apiVersion: 11, open: (_actor, opts) => opts } };
     const steady = ability("o", "Fixture obedience power");
     const rally = ability("m", "Fixture morale power");
@@ -1109,8 +1109,8 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 // tells the Judge must not round a sub-gp sum to 0 or 1. The money stand-in
 // answers only whether the purse covered the sum.
 {
-  const { spendGold } = await import(new URL("../scripts/henchmen/acks-adapter.mjs", import.meta.url));
-  const { acksExtras: ns } = await import(new URL("../scripts/namespace.mjs", import.meta.url));
+  const { spendGold } = await import("../scripts/henchmen/acks-adapter.mjs");
+  const { acksExtras: ns } = await import("../scripts/namespace.mjs");
   const saved = { lib: ns.lib, game: globalThis.game, ui: globalThis.ui, ChatMessage: globalThis.ChatMessage };
   const posted = [];
   const warned = [];
@@ -1148,7 +1148,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 {
   const keys = ["foundry", "game", "ui", "ChatMessage", "Hooks", "CONST", "Roll", "Actor", "fromUuidSync"];
   const saved = Object.fromEntries(keys.map((k) => [k, globalThis[k]]));
-  const { acksExtras: ns } = await import(new URL("../scripts/namespace.mjs", import.meta.url));
+  const { acksExtras: ns } = await import("../scripts/namespace.mjs");
   const savedLib = ns.lib;
   const Field = class { constructor(...a) { this.a = a; } };
   globalThis.foundry = {
@@ -1220,7 +1220,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
   };
   globalThis.fromUuidSync = () => null;
   try {
-    const hire = await import(new URL("../scripts/henchmen/engine/hire.mjs", import.meta.url));
+    const hire = await import("../scripts/henchmen/engine/hire.mjs");
     {
       // A transfer hands the hireling to the new employer's owners and takes it from the old one's.
       const owned = (...ids) => ({ ownership: { default: 0, ...Object.fromEntries(ids.map((id) => [id, 3])) } });
@@ -1314,7 +1314,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 
     // A calamity whose figure is not imported is counted and logged, and records no change.
     figures = null;
-    const { recordCalamity } = await import(new URL("../scripts/henchmen/engine/events.mjs", import.meta.url));
+    const { recordCalamity } = await import("../scripts/henchmen/engine/events.mjs");
     await recordCalamity(hireling, "again");
     assert.strictEqual(rec().counters.calamities, 2, "the calamity is counted");
     assert.strictEqual(rec().events.at(-1).type, "calamity", "and logged");
@@ -1343,7 +1343,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     // writes none. The figures are invented.
     // The record class was loaded under a bare data model; it is given this
     // block's working one for these hires, which carry the data they were handed.
-    const { default: HenchmanRecord } = await import(new URL("../scripts/henchmen/data/henchman-record.mjs", import.meta.url));
+    const { default: HenchmanRecord } = await import("../scripts/henchmen/data/henchman-record.mjs");
     const working = globalThis.foundry.abstract.DataModel;
     const bareClass = Object.getPrototypeOf(HenchmanRecord);
     const bareProto = Object.getPrototypeOf(HenchmanRecord.prototype);
@@ -1386,10 +1386,10 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 
     // A group hire reads a troop's base by the wage row's type, so the combined
     // composite/longbow entry takes the settlement's variant's figure.
-    const { hireAsGroup } = await import(new URL("../scripts/henchmen/engine/hire-group.mjs", import.meta.url));
-    const { COMPOSITE_TROOP: combined } = await import(new URL("../scripts/henchmen/rules/wages.mjs", import.meta.url));
+    const { hireAsGroup } = await import("../scripts/henchmen/engine/hire-group.mjs");
+    const { COMPOSITE_TROOP: combined } = await import("../scripts/henchmen/rules/wages.mjs");
     const stack = { template: {} };
-    const { GROUP_ACTOR_TYPE } = await import(new URL("../scripts/lib/group-logic.mjs", import.meta.url));
+    const { GROUP_ACTOR_TYPE } = await import("../scripts/lib/group-logic.mjs");
     const group = { id: "g1", uuid: "Actor.g1", type: GROUP_ACTOR_TYPE, system: { unit: { employerUuid: employer.uuid, category: "mercenary" }, commandStatus: () => null, troopCounts: {} }, update: async () => {}, setFlag: async () => {} };
     const savedGroups = ns.lib.groups;
     const savedFind = game.actors.find;
@@ -1532,7 +1532,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 // The classes, cultures and ages are invented; what is under test is that the
 // race comes from the class's record and not from words in its name.
 {
-  const { raceForClass, pickCulture, generateAge } = await import(new URL("../scripts/henchmen/rules/identity.mjs", import.meta.url));
+  const { raceForClass, pickCulture, generateAge } = await import("../scripts/henchmen/rules/identity.mjs");
   const ns = (globalThis.acksExtras ??= {});
   const saved = { classes: ns.classes, lib: ns.lib };
   const cultures = { culture1: { race: "human" }, culture2: { race: "human", alsoRaces: ["people1"] }, people2: { race: "people2" }, fenfolk: { race: "human" } };
@@ -1581,7 +1581,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 // employer cap read from the world, and carries no ceiling of its own, so a
 // high employer level asks for a high candidate level.
 {
-  const { maxHenchmanLevel } = await import(new URL("../scripts/henchmen/rules/wages.mjs", import.meta.url));
+  const { maxHenchmanLevel } = await import("../scripts/henchmen/rules/wages.mjs");
   const saved = globalThis.acksExtras;
   try {
     const table = { rungs: [{ min: 2, max: null, cap: 1, perLevel: 1 }] };
@@ -1597,7 +1597,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 // Cultures, names and templates are invented. A culture's template is read from
 // `people.cultureAppearance`; with none imported the name is the given name alone.
 {
-  const { generateName } = await import(new URL("../scripts/henchmen/rules/identity.mjs", import.meta.url));
+  const { generateName } = await import("../scripts/henchmen/rules/identity.mjs");
   const ns = (globalThis.acksExtras ??= {});
   const saved = ns.lib;
   const cultures = {
@@ -1643,7 +1643,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 // Cultures, labels and names are invented; the table is whatever the registry
 // holds, so the label is read from the entry and the neutral fallback is the id.
 {
-  const { generateIdentity, raceOfCulture } = await import(new URL("../scripts/henchmen/rules/identity.mjs", import.meta.url));
+  const { generateIdentity, raceOfCulture } = await import("../scripts/henchmen/rules/identity.mjs");
   const ns = (globalThis.acksExtras ??= {});
   const saved = ns.lib;
   const cultures = {
@@ -1671,7 +1671,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 // The table, its words and its shares are invented: the roll reads `order`, then
 // `<id>Pct` and `<id>Label`, and names no caste itself.
 {
-  const { generateOccupation } = await import(new URL("../scripts/henchmen/rules/identity.mjs", import.meta.url));
+  const { generateOccupation } = await import("../scripts/henchmen/rules/identity.mjs");
   const ns = (globalThis.acksExtras ??= {});
   const saved = ns.lib;
   const castes = { order: ["caste1", "caste2", "caste3", "caste4"], caste1Pct: 30, caste2Pct: 20, caste3Pct: 10, caste4Pct: null, caste1Label: "Alder", caste2Label: "Birch", caste3Label: "Cedar", caste4Label: "Dogwood" };
@@ -1700,11 +1700,11 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 // ---- the followers roll's arrival level and platoon size: imported, never shipped ----
 // Every figure and every word but the extraction's anchor is invented.
 {
-  const { extractTable } = await import(new URL("../scripts/importer/table-extract.mjs", import.meta.url));
-  const { TABLE_EXTRACTIONS } = await import(new URL("../scripts/importer/table-extractions.mjs", import.meta.url));
-  const { arrivalLevel, arrivalLevelCite, followerTablesImported, knownLevel, platoonSize, platoonSizeCite, platoonCount, troopTableChoice, troopTableOptions, troopTablesCite, troopTablesOpen } = await import(new URL("../scripts/henchmen/rules/followers.mjs", import.meta.url));
-  const { openFollowersDialog } = await import(new URL("../scripts/henchmen/apps/followers-dialog.mjs", import.meta.url));
-  const { bracketRow, bandDie } = await import(new URL("../scripts/lib/tables.mjs", import.meta.url));
+  const { extractTable } = await import("../scripts/importer/table-extract.mjs");
+  const { TABLE_EXTRACTIONS } = await import("../scripts/importer/table-extractions.mjs");
+  const { arrivalLevel, arrivalLevelCite, followerTablesImported, knownLevel, platoonSize, platoonSizeCite, platoonCount, troopTableChoice, troopTableOptions, troopTablesCite, troopTablesOpen } = await import("../scripts/henchmen/rules/followers.mjs");
+  const { openFollowersDialog } = await import("../scripts/henchmen/apps/followers-dialog.mjs");
+  const { bracketRow, bandDie } = await import("../scripts/lib/tables.mjs");
   const page = (lines) => lines.map((str, i) => ({ x: 320, y: 100 + i * 12, str }));
 
   const extraction = TABLE_EXTRACTIONS.followers.tables.arrivalLevel;

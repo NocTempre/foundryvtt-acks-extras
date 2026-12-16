@@ -7,7 +7,7 @@ where; the chart is how the two meet. The groups it holds are
 and the faction that hosts a village's chart is the factions feature's.
 
 | File | Owns |
-|---|---|
+| --- | --- |
 | `scripts/lib/fields.mjs` | `unitField()`, the row. |
 | `scripts/lib/org-tree-logic.mjs` | Foundry-free: the node, the walks, the ordered write plans, the host preference, the morale walk, `affiliationRows`, the two view models. |
 | `scripts/lib/org-write-logic.mjs` | Foundry-free: the Roll, Add and Edit plans of a generated organisation. |
@@ -21,7 +21,7 @@ A chart is a list of rows, `units`, on a host: `FactionData.units` and
 `GroupData.units`, the same row in both.
 
 | Field | Is |
-|---|---|
+| --- | --- |
 | `key` | The row's name. Never re-keyed: a row keeps its key through a join, a leave and a send out. |
 | `parentKey` | The row it stands under, blank for the top. A parent naming no row reads as a top row. |
 | `label` | What the row is called until its holder says. |
@@ -458,7 +458,7 @@ feature's `rollOrganisation`, and writes at once: there is nothing to save, no r
   every non-actor is ignored, since the line a drop leaves offers Delete actor. A drag's payload is
   unreadable until the drop, so the line takes the dragged actor from the page's own watch of `dragstart`
   (`dragging`) and shows, while one is over it, `is-drop-target` (a dashed outline) and "Drop to make
-  <name> this row's officer" in place of its controls, with nothing at rest; `dragleave` (the pointer
+  \<name> this row's officer" in place of its controls, with nothing at rest; `dragleave` (the pointer
   leaving the line, not entering a child), `drop` and `dragend` clear it.
 - **A hand's deletion redraws the open windows.** Core fires `deleteActor` on every client, and each client
   redraws its own open windows whose chart or leader line names the actor (`redrawWindowsNaming`, found by

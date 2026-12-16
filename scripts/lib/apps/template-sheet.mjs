@@ -180,6 +180,7 @@ function capturedPatches(source) {
 /** The sheet for a template actor: builds one concrete actor on demand rather than materializing the cross product. */
 // @ts-expect-error TS2321: fvtt-types overflows comparing a mixed document sheet to its base
 export class TemplateSheet extends HandlebarsApplicationMixin(foundry.applications.sheets.ActorSheetV2) {
+  /** @override */
   static DEFAULT_OPTIONS = {
     classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-lib-template-sheet"],
     position: { width: 520, height: 600 },
@@ -196,6 +197,7 @@ export class TemplateSheet extends HandlebarsApplicationMixin(foundry.applicatio
     },
   };
 
+  /** @override */
   static PARTS = {
     body: { template: `modules/${MODULE_ID}/templates/lib/template-sheet.hbs`, scrollable: [""] },
   };

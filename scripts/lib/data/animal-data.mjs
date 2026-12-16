@@ -35,6 +35,7 @@ export const ANIMAL_TRAINING = Object.freeze({
  * @augments {foundry.abstract.TypeDataModel<ReturnType<typeof AnimalData.defineSchema>, Actor.Implementation>}
  */
 export default class AnimalData extends foundry.abstract.TypeDataModel {
+  /** @override */
   static defineSchema() {
     const { BooleanField, NumberField, SchemaField, StringField } = foundry.data.fields;
     /**

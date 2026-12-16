@@ -10,21 +10,18 @@
  * those same fields from the imported builder tables (builder-logic.mjs);
  * everything downstream reads one shape.
  */
-import * as languages from "./languages.mjs";
+import { languages, builder, registry, casting } from "./published.mjs";
 import { acksExtras } from "../namespace.mjs";
 import { MODULE_ID, LANG_PREFIX, CLASS_TYPE, RACE_TYPE, FLAG_CLASSES, PROGRESSIONS_DOC_ID, CLASS_DOC_PREFIX, CASTING_KINDS, REPERTOIRE_KINDS, FLAG_FROM_CLASS, ACKS1_SETTING } from "./constants.mjs";
 import ClassData, { AWARD_KINDS } from "./class-data.mjs";
 import ClassSheet from "./class-sheet.mjs";
 import RaceData from "./race-data.mjs";
 import RaceSheet from "./race-sheet.mjs";
-import * as builder from "./builder.mjs";
 import { registerCharacterRace } from "../lib/actor-read.mjs";
 import { BUILDER_DOC_ID, derivePlan, xpSchedule } from "./builder-logic.mjs";
-import * as registry from "./registry.mjs";
 import { applyClass, classUpdateData, normalizeHd, syncClassTraining } from "./apply.mjs";
 import { pathGroups, pathOptions, chosenOption, pathTrainingChanges, unansweredGroups, actorPaths, setActorPath, templateSelection } from "./paths.mjs";
 import { openClassPicker, registerAssignUi } from "./assign.mjs";
-import * as casting from "./casting.mjs";
 import { openLevelUp, registerLevelUp, parseHd } from "./levelup.mjs";
 import { registerHitPointExpectations, firstLevelDieMinimum, HITPOINTS_DOC } from "./hitpoints.mjs";
 import { registerXpBonusExpectations, xpBonusFor } from "./xp-bonus.mjs";

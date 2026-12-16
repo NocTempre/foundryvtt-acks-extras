@@ -31,6 +31,7 @@ export default class TemplateData extends foundry.abstract.TypeDataModel {
   /** Array paths, so FormDataExtended round-trips arrays (system convention). */
   static ARRAY_PATHS = ["axes", "cells", "menu.rows"];
 
+  /** @override */
   static defineSchema() {
     const { ArrayField, NumberField, ObjectField, SchemaField, StringField } = foundry.data.fields;
     const str = (opts = {}) => new StringField({ required: false, blank: true, initial: "", ...opts });

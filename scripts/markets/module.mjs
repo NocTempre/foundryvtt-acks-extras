@@ -12,14 +12,10 @@ import { acksExtras, assertAcksSystem } from "../namespace.mjs";
 import { whenInHand } from "../lib/rules/rule-set.mjs";
 import { marketSets } from "./rules.mjs";
 import { MODULE_ID, LANG, HOOKS } from "./constants.mjs";
-import * as config from "./config.mjs";
+import { config, availabilityRules, pricingRules, importRules, commissionRules, gate, stay, arbitrageRules, demandRules, tradeObjects, reportRules } from "./published.mjs";
 import { registerSettings, getSetting } from "./settings.mjs";
 import { registerAssessmentListener } from "./engine/assessment.mjs";
 import { registerIdentifyReveal } from "./engine/identify-reveal.mjs";
-import * as availabilityRules from "./rules/availability.mjs";
-import * as pricingRules from "./rules/pricing.mjs";
-import * as importRules from "./rules/imports.mjs";
-import * as commissionRules from "./rules/commissions.mjs";
 // Importing the engine registers the GM socket handlers at module scope.
 import { purchase, sell, performPurchase, performSell, performSearchDay, availabilityFor, buildCatalog, salePlan } from "./engine/trade.mjs";
 import { abilityRank } from "../lib/capabilities.mjs";
@@ -53,14 +49,10 @@ import {
   ventureFor,
 } from "./engine/ventures.mjs";
 import { manifestOf, removeLoads, manifestRows, manifestTotals } from "./engine/manifest.mjs";
-import * as gate from "./engine/gate.mjs";
-import * as stay from "./rules/stay.mjs";
 import { openVentureTradeDialog } from "./apps/venture-dialog.mjs";
 import { PartyConfigApp } from "./apps/party-config.mjs";
 import { CatalogSourcesApp } from "./apps/catalog-sources.mjs";
 import { openCommissionDialog } from "./apps/commission-dialog.mjs";
-import * as arbitrageRules from "./rules/arbitrage.mjs";
-import * as demandRules from "./rules/demand.mjs";
 import { writeDemand, applyGenerated } from "./engine/demand.mjs";
 import { rangeOfTradeFor } from "./engine/printed.mjs";
 import { openDemandGenerator, DemandGenerator } from "./apps/demand-generator.mjs";
@@ -72,8 +64,6 @@ import "./report-module.mjs";
 // Registers the figure the keeper stores for the city gate's toll (its setting is made at init).
 import "./gate-toll-figures.mjs";
 import { merchandiseCatalog, merchandiseFor, primeMerchandiseCatalog, buildMerchandiseFromTables } from "./engine/merchandise.mjs";
-import * as tradeObjects from "./engine/trade-objects.mjs";
-import * as reportRules from "./rules/reports.mjs";
 import { isTrader } from "./apps/trader-tab.mjs";
 import { marketKnownTo, knownSource, knownMarketsOf, setMarketKnown } from "./engine/known-market.mjs";
 

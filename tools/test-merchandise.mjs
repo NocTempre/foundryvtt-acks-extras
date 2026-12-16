@@ -24,11 +24,11 @@ const {
   DEMAND_COLUMN_KEYS,
   merchandiseKeyOf,
   merchandiseTierOf,
-} = await import(new URL("../scripts/markets/merchandise-keys.mjs", import.meta.url));
+} = await import("../scripts/markets/merchandise-keys.mjs");
 const { parseQuantity, parseDemand, parseBand, parseRacialGroups, planMerchandise, bindMerchandiseRow, planDemand, describeUnmapped }
-  = await import(new URL("../scripts/importer/merchandise-binding.mjs", import.meta.url));
-const { readPriceCell, priceCellProblems, priceCellText } = await import(new URL("../scripts/importer/text-spans.mjs", import.meta.url));
-const { raceKeyOf, racialFromRows } = await import(new URL("../scripts/markets/merchandise-form.mjs", import.meta.url));
+  = await import("../scripts/importer/merchandise-binding.mjs");
+const { readPriceCell, priceCellProblems, priceCellText } = await import("../scripts/importer/text-spans.mjs");
+const { raceKeyOf, racialFromRows } = await import("../scripts/markets/merchandise-form.mjs");
 
 /* ------------------------- label vocabulary ------------------------- */
 
@@ -87,10 +87,10 @@ const soundRecord = { pricePerStone: [{ gp: [0, 4] }], priceStep: null };
 const soundTexts = [priceCellText({ pricePerStone: " 0.35gp ", priceStep: "—" })];
 check("a sound record holds against its cell texts", priceCellProblems([soundRecord], soundTexts).length === 0);
 check("a record count other than the grid's is refused", priceCellProblems([soundRecord, soundRecord], soundTexts).length === 1);
-check("a span off its digits is refused, naming the row and column", /row 0 pricePerStone coin 0/.test(priceCellProblems([{ ...soundRecord, pricePerStone: [{ gp: [1, 4] }] }], soundTexts).join()));
+check("a span off its digits is refused, naming the row and column", priceCellProblems([{ ...soundRecord, pricePerStone: [{ gp: [1, 4] }] }], soundTexts).join().includes('row 0 pricePerStone coin 0'));
 check("a null column whose cell holds a figure is refused", priceCellProblems([{ ...soundRecord, priceStep: null }], [priceCellText({ pricePerStone: "0.35gp", priceStep: "2gp" })]).length === 1);
 check("a record that states one column only is refused", priceCellProblems([{ pricePerStone: soundRecord.pricePerStone }], soundTexts).length === 1);
-check("a coin that restates the span before it is refused", /stands inside/.test(priceCellProblems([{ ...soundRecord, pricePerStone: [{ sp: [0, 1] }, { sp: [0, 1] }] }], [priceCellText({ pricePerStone: "5sp", priceStep: "" })]).join()));
+check("a coin that restates the span before it is refused", priceCellProblems([{ ...soundRecord, pricePerStone: [{ sp: [0, 1] }, { sp: [0, 1] }] }], [priceCellText({ pricePerStone: "5sp", priceStep: "" })]).join().includes('stands inside'));
 check("a quantity parses commas and decimals", parseQuantity("1,250") === 1250 && parseQuantity("0.4") === 0.4);
 check("a dash is no quantity", parseQuantity("-") === null && parseQuantity("—") === null && parseQuantity("") === null);
 check("text is no quantity", parseQuantity("n/a") === null);
@@ -159,7 +159,7 @@ check("four goods bind", plan.rows.length === 4 && ["grainVegetables", "oilsSauc
 check("the footnote is off the name", byKey.grainVegetables.label === "Grain & vegetables");
 check("the tier is the grid's", byKey.grainVegetables.tier === "common" && byKey.gems.tier === "precious");
 check("a label with no key is reported", plan.unmapped.some((u) => u.where === "common" && u.label === "Mystery cargo"));
-check("a second row of one key is reported, not merged", plan.unmapped.some((u) => u.label === "Oils" && /duplicate/.test(u.reason)));
+check("a second row of one key is reported, not merged", plan.unmapped.some((u) => u.label === "Oils" && u.reason.includes('duplicate')));
 check("a random row with no good is reported", plan.unmapped.some((u) => u.where === "randomCommon" && u.label === "Unlisted wares"));
 
 const entry = { book: "rr", cite: "RR 1, 2", pages: [7, 8], icon: "icons/x.webp" };
@@ -217,7 +217,7 @@ const demand = planDemand(demandGrids);
 const grainDemand = demand.byKey.get("grainVegetables");
 check("environment cells parse per column", grainDemand.environment.age1 === 0.5 && grainDemand.environment.age2 === -1.5 && grainDemand.environment.age3 === 0 && grainDemand.environment.age4 === 2);
 check("a unicode minus reads", grainDemand.environment.seaCoast === -1);
-check("an unreadable cell is left out and reported", !("desert" in grainDemand.environment) && demand.unmapped.some((u) => /grain/i.test(u.label) && /desert/.test(u.label)));
+check("an unreadable cell is left out and reported", !("desert" in grainDemand.environment) && demand.unmapped.some((u) => /grain/i.test(u.label) && u.label.includes('desert')));
 check("a label with no good is reported", demand.unmapped.some((u) => u.where === "environment" && u.label === "Unicorn hair"));
 check("the age headers come back as printed", demand.ageHeaders.age1 === "Young" && demand.ageHeaders.age2 === "Old" && !("age3" in demand.ageHeaders));
 check("dyes map through the plural-free label", demand.byKey.get("dyesPigments").environment.age1 === 1);
@@ -225,8 +225,8 @@ const dwarf = (key) => demand.byKey.get(key)?.racial?.dwarf;
 check("the first group applies to every good it lists", dwarf("beerAle") === -2 && dwarf("commonMetal") === -2 && dwarf("gems") === -2);
 check("the second group's amount stands apart", dwarf("commonWood") === 2 && dwarf("rareBooksArt") === 2);
 check("a named good with no key is reported", demand.unmapped.some((u) => u.where === "racial:dwarf" && /zeppelins/i.test(u.label)));
-check("a racial cell with no modifier is reported whole", demand.unmapped.some((u) => u.where === "racial:elf" && /no modifier/.test(u.reason)));
-check("text ahead of the first modifier is reported, the modifier still applies", demand.unmapped.some((u) => u.where === "racial:gnome" && /ahead/.test(u.reason)) && demand.byKey.get("salt").racial.gnome === -1);
+check("a racial cell with no modifier is reported whole", demand.unmapped.some((u) => u.where === "racial:elf" && u.reason.includes('no modifier')));
+check("text ahead of the first modifier is reported, the modifier still applies", demand.unmapped.some((u) => u.where === "racial:gnome" && u.reason.includes('ahead')) && demand.byKey.get("salt").racial.gnome === -1);
 check("every report line names its grid", describeUnmapped(demand.unmapped).every((l) => /^[a-z]+(:[a-z]+)?: /.test(l)));
 
 const groups = parseRacialGroups("+1/2demand Modifier to salt, and silk -1 1/2demand Modifier to spices");
@@ -264,7 +264,7 @@ check("a race named twice keeps the last row", racialFromRows([{ race: "elf", va
     abstract: { TypeDataModel: class {} },
     data: { fields: { StringField: Field, NumberField: Field, BooleanField: Field, HTMLField: Field, ObjectField: Field, SchemaField, ArrayField } },
   };
-  const { default: MerchandiseData } = await import(new URL("../scripts/markets/data/merchandise-data.mjs", import.meta.url));
+  const { default: MerchandiseData } = await import("../scripts/markets/data/merchandise-data.mjs");
   const schema = MerchandiseData.defineSchema();
   const wanted = ["key", "tier", "container", "pricePerStoneGp", "priceStepGp", "dailyStones", "environment", "racial", "random", "tariffExempt", "seasonalPrice", "lootKinds", "itemCategories", "aliases", "description", "source"];
   check("the schema carries every documented field", wanted.every((k) => k in schema));
@@ -302,7 +302,7 @@ check("a race named twice keeps the last row", racialFromRows([{ race: "elf", va
     applications: { api: { HandlebarsApplicationMixin: (Base) => class extends Base {} }, sheets: { ItemSheetV2 } },
     data: { operators: { ForcedDeletion, ForcedReplacement } },
   };
-  const { default: MerchandiseSheet } = await import(new URL("../scripts/markets/apps/merchandise-sheet.mjs", import.meta.url));
+  const { default: MerchandiseSheet } = await import("../scripts/markets/apps/merchandise-sheet.mjs");
   const steps = [];
   const sheet = { submit: async () => steps.push("submit"), item: { update: async (data) => steps.push(data) } };
   const press = (race) => MerchandiseSheet.DEFAULT_OPTIONS.actions.racialDelete.call(sheet, {}, { dataset: { race } });
@@ -430,7 +430,7 @@ globalThis.Item = {
 let imported = { rows: tableRows };
 globalThis.acksExtras = { lib: { tables: { hasDoc: () => true, getTable: () => imported } } };
 
-const engine = await import(new URL("../scripts/markets/engine/merchandise.mjs", import.meta.url));
+const engine = await import("../scripts/markets/engine/merchandise.mjs");
 const { merchandiseCatalog, merchandiseFor, primeMerchandiseCatalog, invalidateMerchandiseCatalog, buildMerchandiseFromTables } = engine;
 
 // Table only: the imported rows answer, the placeholder row is dropped.

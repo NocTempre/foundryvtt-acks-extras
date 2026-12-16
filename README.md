@@ -1,6 +1,6 @@
 # ACKS II — Extras
 
-### 📖 [Tutorials and feature gallery → noctempre.github.io/foundryvtt-acks-extras](https://noctempre.github.io/foundryvtt-acks-extras/)
+**📖 [Tutorials and feature gallery → noctempre.github.io/foundryvtt-acks-extras](https://noctempre.github.io/foundryvtt-acks-extras/)**
 
 Rules automation for the **Adventurer Conqueror King System II** in Foundry VTT:
 the character sheet, classes and the class builder, spells, proficiencies and
@@ -21,7 +21,7 @@ A Foundry VTT module extending the
 On Foundry's setup screen: **Add-on Modules → Install Module** → paste the
 manifest URL:
 
-```
+```text
 https://github.com/NocTempre/foundryvtt-acks-extras/releases/latest/download/module.json
 ```
 
@@ -29,10 +29,10 @@ Foundry offers to install the required module, lib-wrapper, along with it;
 accept. Updates arrive the same way, from **Add-on Modules →
 Update All**.
 
-**Requirements**
+### Requirements
 
 | | |
-|---|---|
+| --- | --- |
 | Foundry VTT | v14+ |
 | System | ACKS II (`acks`) 14.2.0+ |
 | [lib-wrapper](https://github.com/ruipin/fvtt-lib-wrapper) | v1.12.0+ — wraps core roll methods |
@@ -69,7 +69,7 @@ compendium that would load with no documents is reported rather than shipped.
 Two options:
 
 | | |
-|---|---|
+| --- | --- |
 | `node tools/rebuild.mjs --prune` | the same, then delete `node_modules` — around 100 MB the running module never reads |
 | `node tools/rebuild.mjs --check` | verify only; build nothing |
 

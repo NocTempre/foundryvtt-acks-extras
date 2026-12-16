@@ -83,7 +83,7 @@ An **instruction** is `{ "op": …, "page": n, … }`. The executor performs it
 mechanically; every judgment already happened at compile time.
 
 | op | inputs | output | semantics |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `expect` | `box`, `text` | ok/mismatch | integrity check: the runs in `box` start with `text` (short label). Used for names/anchors; a mismatch marks the entry unresolvable this session (stub), never an error. |
 | `text` | `paras: [ { box \| boxes, section?, dropText?, fixes?, continues? } … ]` | `[{section?, text}]` | assemble prose: for each para box, take items in reading order (y, then x), join, apply `fixes`/`dropText`. Paragraph boundaries AND section labels (`combat`, `ecology`, …) were computed offline from the book's own run-in headings; `@PdfText[id#section]` tags resolve section-scoped prose. A box that opens in lower case after one that closed without terminal punctuation is joined to it (a column or page turn); `continues` *(additive, 2026-09-17)* is the compiler saying the same of a box that opens with a capital, which the letter test cannot. A paragraph read through `boxes` *(additive, 2026-10-18)* takes the runs of every box as one paragraph: a sidebar set across the gutter shares the prose's lines, so the lines beside it are boxed one by one and its runs fall outside them all. |
 | `value` | `box \| boxes`, `pattern`, `table?`, `split?` | typed value(s) | join the runs in `box`, apply `pattern` (below); if `split`, divide first and apply per segment; if `table`, map each token through `tables[table]` → `{text, key, ref?}` (miss ⇒ `{text}` only). `boxes` *(additive, 2026-10-18)* are read in the order listed, each in reading order, so a quick-stat block the column's foot cuts takes its run-on from the next column's top after its first part; every `boxes` reader shares that order. |
@@ -154,7 +154,7 @@ trailing "N+" roll target before lookup), `stripColon` (drop a trailing ":"),
 **Fixes** (text-assembly transformations; never corrected text, with one
 exception: a picture's OCR read carries post-read corrections, `pictures`
 below, ruled in DECISIONS "2026-11-13 — The JJ's scenario pictures are read by
-OCR at import, with post-read corrections"): 
+OCR at import, with post-read corrections"):
 `{"joinSpace": [i]}` insert a space between adjacent runs; `{"mergeHyphen": [i]}`
 merge across a line-break hyphen; `{"drop": [i]}` discard a decorative run.
 Indexes are run-ordinals *within the instruction's box* (geometry-stable).

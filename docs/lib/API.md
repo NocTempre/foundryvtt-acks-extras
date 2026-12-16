@@ -28,7 +28,7 @@ else in the repo.**
 - Node/offline tooling imports the files directly, e.g.
   `import { resolveLevelValue } from "../scripts/lib/vocab.mjs"`.
 
-```
+```js
 acksExtras.lib = {
   apiVersion: 120,
   // --- primitives ---
@@ -124,7 +124,7 @@ layers **per table**, the highest layer holding a table winning it, so a
 partial layer never hides the tables beneath it:
 
 | layer | who registers |
-|---|---|
+| --- | --- |
 | `PRIORITY.SAMPLE` (0) | a module's own shipped config — automation and vocabulary only (extraction-program ruling: no book values, no samples), e.g. henchmen's `throws` and its one inferred `rarity` shift |
 | `PRIORITY.CATALOG` (10) | premium/companion content modules |
 | `PRIORITY.WORLD` (20) | per-world imported tables (via the `ruledata-import` contract): the `importedTables` setting's, and the tables of the world's rules compendium, decoded when read and merged per document |
@@ -226,7 +226,7 @@ Provider: the location-domain binding target (the location feature). Consumers:
 content import flows (the importer subsystem, `scripts/importer/`), and
 equipment's unarmed-strike prompt and the character sheet's Homeland languages form for `setOverride`. Shape:
 
-```
+```js
 {
   importDoc(doc, {priority = 20, source, decision?, edits?})
     → Promise<{wrote, unchanged, held, refused}>,            // persist + register
@@ -269,7 +269,7 @@ Provider: the content binding (the importer subsystem). Consumers: anything that
 embeds proficiency/power items on an actor from name tokens (henchmen's
 hire-time occupation packages). Shape:
 
-```
+```js
 {
   resolve(tokens: string[]) → Promise<{ items: ItemData[], missing: string[] }>
 }
@@ -292,7 +292,7 @@ the control of a stashed one, and
 the treasure pot's party aside, Quick grab and share-out (`list`, `members`, `pace`;
 the share-out tests ownership on each row's `actor`). Shape:
 
-```
+```js
 {
   list() → [{id, name}],                    // every party in the world
   partyOf(tokenDoc) → id | null,            // the party whose token this is
@@ -423,7 +423,7 @@ Provider: treasure (`scripts/treasure/pot.mjs` `findsFor` and `divideFinds`,
 registered at `init`). Consumer: formation's rewards window, which divides a
 pot's treasure among a party by shares and imports nothing of treasure. Shape:
 
-```
+```js
 {
   finds(user?) → [{potId, name, partyId, mayDivide, faceDown, lots: [{
     cardId, name, kind, coin, worth, claimedBy, holderId
@@ -496,7 +496,7 @@ localizes them.
 Provider: the influence feature (its `morale` page). Consumer: the lib's
 wrapper of the system's `Actor#rollMorale` (`patches/morale-roll.mjs`). Shape:
 
-```
+```js
 {
   open(actor, options) → unknown   // open the page for this actor; may throw
 }
@@ -515,7 +515,7 @@ them from `conditions.rollMath("morale", conditions.subjectOf(actor))`.
 Provider: the magic-items feature (`scripts/magic-items/roll-service.mjs`).
 Consumers: any feature that rolls a magic item without importing it. Shape:
 
-```
+```js
 {
   roll({from, style, rarity, category, armsSetting, roller}) → Promise<result>   // never throws on table content
 }
@@ -559,7 +559,7 @@ Provider: the importer subsystem (`scripts/importer/importing/magic-items.mjs`,
 (`scripts/magic-items/roll-service.mjs`), which asks it only for a rolled row that
 carries a `ref`. Shape:
 
-```
+```js
 {
   documentOf(id: string) → Promise<{uuid: string}|null>
 }
@@ -644,7 +644,7 @@ declares the contract and calls nothing through it yet; the shape below is the o
 the provider is built to. It is a name and a shape here and registers nothing in
 `scripts/lib/services.mjs`, since a registration with no provider would read as one.
 
-```
+```js
 {
   generate({unit, count, context, state}) → Promise<{
     stacks: [{creature, label, count, gen: {part, cite}, fixedHp?}]
@@ -665,7 +665,7 @@ unit with no recipe, which a consumer treats as no provider.
 answer are docs/lib/ORGANISATION.md's; this is the surface.
 
 | Call | Answers |
-|---|---|
+| --- | --- |
 | `orgHostOf(holderUuid)` | `{host, row}`, the actor hosting the chart and a plain copy of the row that names the holder, or null. The faction answers where a row stands on both a faction and a group. Reads affiliation, never location |
 | `unitsOf(host)`, `orgHosts()`, `chartRows()` | A host's rows as plain objects; every actor hosting a chart; every row of every chart, flat |
 | `addRow(host, parentKey, {label, kind, notes})` | `{ok, key}`: an empty row under any row, or at the top |
@@ -739,7 +739,7 @@ part a machine can decide, and `scopeApplies(effect, ctx)` is the one place
 that decides them.
 
 | field | meaning |
-|---|---|
+| --- | --- |
 | `vsKinds` | target kind tokens (`animal`, `dwarf`, `human`, `demi-human`, `monster`). The token vocabulary belongs to the **consumer** — lib carries the list and matches it. |
 | `vsAlignment` | an `ALIGNMENTS` key the target must be |
 | `vsAlignmentMode` | `gate` (default) — applies only versus that alignment; `sign` — applies always, negated otherwise; `except` — applies versus every alignment but that one |
@@ -795,7 +795,7 @@ A value that may be flat or a function of class level. `resolveLevelValue(lv,
 level, scales)` returns the number at `level`:
 
 | shape | example | @level → |
-|---|---|---|
+| --- | --- | --- |
 | flat number | `5` | `5` |
 | `{ kind:"perLevel", base, per }` | `{base:18, per:-1}` | `18 + per·(level−1)` |
 | `{ kind:"breakpoints", breakpoints:[{atLevel,value}] }` | `+1/+2/+3 @1/7/13` | last `value` whose `atLevel ≤ level` |
@@ -856,7 +856,7 @@ ability grants it. Abilities declare what they `provide`; prerequisites, gates
 and stacking are written against the capability.
 
 | token | meaning |
-|---|---|
+| --- | --- |
 | `def.<class>.<slug>` | one exact ability |
 | `kw:<slug>` | a capability — any ability providing it |
 
@@ -939,7 +939,7 @@ ACKS abilities constantly depend on, confer, or alter *other* abilities, so
 these are structured refs rather than free text. Any effect may carry:
 
 | field | meaning |
-|---|---|
+| --- | --- |
 | `ref` / `refs` | the ability this effect targets (`modifies`), requires, or grants |
 | `name` | the name of the document `ref` points at, as the import materialized it (a summon row's creature); a label, never matched on |
 | `ifHas` | gate — applies only while the character *also* has these |
@@ -1050,7 +1050,7 @@ its context or its figure is missing; every figure comes from the gate, which
 the import fills, never from source.
 
 | Kind | Figure on the gate | Reads | True when |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `targetCondition` | `condition`: condition ids of `conditions.mjs`, a list stored as written (a bare string from a caller is one) | `targetActor.statuses`, closed over what each condition implies (`conditionSet`) | the target carries any named condition. An id the catalogue lacks is ignored; none left is null |
 | `combatRound` | `round`: `{from, to}`, either bound optional, equal bounds one round (the schema stores the span; a caller's bare number is read as that round) | the `round` of the combat the token fights in: `token.combatant`'s, else the combat on the token's scene that holds it, the active one first (core's getter sees only the combat this client's tracker views; `outnumbering` reads the same combat) | the round is inside the span. A token in no combat, or a combat at round 0, is null |
 | `outnumbering` | `ratio`, and `side: "against"` to read the opposing side; `strict: true` for a clause that prints no ratio | the dispositions of the undefeated combatants of the token's own combat (`areEnemies`: friendly against hostile; neutral and secret tokens count for neither side), each counting the bodies it stands for (`bodyCount`: a stack its living bodies, any other actor one; a combatant whose actor cannot be read counts one) | the bearer's side, itself included, is at least `ratio` times the other side's (with `against`, the other side at least `ratio` times the bearer's). With no ratio and `strict`, strictly more than the other side (the other side strictly more than the bearer's, with `against`); a ratio that is read wins over `strict`. With neither a ratio nor `strict`, null, since that is a ratio the import failed to read. A neutral or secret bearer, no combat, or nobody on the other side is null |
@@ -1191,7 +1191,7 @@ state, never `> 0` alone.
 `scan` and `fix`
 throw for a seat that is not a GM, and `open` warns and returns null.
 
-```
+```js
 acksExtras.lib.repair = {
   register(spec),                   // → the frozen check; call it at `init`
   checks({only}?),                  // → the checks this world meets, in window order
@@ -1231,7 +1231,7 @@ carries `why` (`still`, `refused`, `threw` or `unverified`) and `error`. With
 `adjust` take the rows the seat owns (a Judge owns every row): a seat that owns none of
 what `from` names is warned and gets null, and no window.
 
-```
+```js
 acksExtras.lib.hp = {
   open(from?),                // the window, on `from` or on the selected tokens
   async adjust(from, opts),   // → a result per target; no window
@@ -1267,7 +1267,7 @@ the amount are not numbers. `eligibility(actor)` returns `missing`, `stack`,
 
 ## `worldTime` — the clock as this module reads it (apiVersion 27)
 
-```
+```js
 acksExtras.lib.worldTime = {
   SETTING_ADVANCE_WORLD_TIME, SETTING_DAWN_HOUR, SETTING_DUSK_HOUR,
   mayAdvanceWorldTime(),        // → whether this module may move game.time
@@ -1307,7 +1307,7 @@ calendar with no month list has no month: the month readers answer null.
 
 ## `drawQuietly` — a table draw for the caller's own card (apiVersion 27)
 
-```
+```js
 acksExtras.lib.drawQuietly(table, options?)  // → Promise<{roll, results}>, what table.draw returned
 ```
 
@@ -1323,7 +1323,7 @@ Every figure is read from the rows
 the creature's own condition effects store (`subjectOf(actor).values`); with none
 stored each reader returns no parts and names the condition in `unpriced`.
 
-```
+```js
 acksExtras.lib.conditions = {
   CONDITIONS, CONDITION_IDS,    // the catalogue: id → {label?, img?, state?, implies?, mods?, forbids?, ends?, given?, lost?, …}
   systemEntryOf(id),            // → the system's entry for an id it ships (CONFIG.ACKS.conditions, combatStates), or undefined
@@ -1467,7 +1467,7 @@ is found it reads the creature's own. The importer's Defend windows are
 
 ## `statusPalette` — the token palette as the Judge arranged it (apiVersion 29)
 
-```
+```js
 acksExtras.lib.statusPalette = {
   read(),   // → every known status: {id, source, name, img, defaultOn, keep, data?, on, order, registered}
   open(),   // → the editor window, or null for a seat that is not a GM
@@ -1486,7 +1486,7 @@ writes its shape is `scripts/lib/status-palette.mjs`, imported directly.
 The ruling is
 docs/character-sheet/DECISIONS.md, "A summon is an unlinked token of a GM-made copy".
 
-```
+```js
 acksExtras.lib.summons = {
   summonerOf(actor),                       // → the summoner's actor uuid, or null
   summonsOf(summoner, {scene}?),           // → the TokenDocuments on the scene (default: the canvas's) whose creature names it
@@ -1658,7 +1658,7 @@ plain data, `checkPlaceRequest`, `checkDismissRequest`, `groupByCast`,
 The ruling is DECISIONS, "One
 owner of the cast seam: lib".
 
-```
+```js
 acksExtras.lib.spellUse = {
   addClaimant({key, claims, cast, ready}),   // register, or replace the claimant under `key` in place
   removeClaimant(key),                // → whether one was registered
@@ -1688,7 +1688,7 @@ DECISIONS, "A spell's damage is a fourth attack type on a carrier", "A record's
 buff reaches its roll through a lib flag, resolved beside the weapon's own bonus"
 and "The loss path names its cause while it lifts".
 
-```
+```js
 acksExtras.lib.attack = {
   PRE_ATTACK_HOOK, POST_ATTACK_HOOK, addContributor, inFlight,   // as before
   MAGIC_ATTACK_TYPE,                       // "magic"
@@ -1822,7 +1822,7 @@ with `auto`), and never calls `loseStates`.
 
 The ruling is DECISIONS, "One register of what a character can cast: lib owns it".
 
-```
+```js
 acksExtras.lib.spellSources = {
   registerSpellSource(kind, source) → unregister,   // source(actor, {viewer, call}) → [{spell, itemId, casterLevel, capacity, cite?, twin?}]
   registerSpellReach(reach) → unregister,           // reach(actor, entry, call) → {onSelf: true | false | null, selfParts}; one owner
@@ -1868,7 +1868,7 @@ told as yielding to it; figured parts stack by size as they always did.
 
 The ruling is DECISIONS, "The inventory bucket is lib's, and states no rule".
 
-```
+```js
 acksExtras.lib.bucket = {
   // model (bucket.mjs, Foundry-free)
   makeEntry(parts), powerEntry({key, name, amount, balance, value, fit}),
@@ -1909,7 +1909,7 @@ and the `data-bucket-drop` zone itself.
 
 ## A reduction per die (`defenses.mjs`; not on the lib api yet)
 
-```
+```js
 REDUCTION_TARGET, REDUCTION_GATES     // "damageReduction"; ["weaponMundane", "weaponMagical"]
 actorReductions(actor) → [{source, cite, per, gate}]
 reductionStage(reductions, {dice, gates}) → {stage: {key: "perDie", label, band, minus, per, dice, source, cite} | null, skipped: [{source, why}]}
@@ -1923,7 +1923,7 @@ where no die count could be read) and `gates`. `amountAfter` takes a stage with
 
 ## Delayed damage (`scripts/lib/delayed-damage.mjs`, Foundry-free but `installDelayedDamage`; not on the lib api yet)
 
-```
+```js
 FLAG_DELAYED_DAMAGE                  // "delayedDamage", from constants.mjs
 readDelayedDamage(flag) → {combatId, combatantId, edge, count, seen, amount|null, formula, source, cite}
                           | {dueAt, amount|null, formula, source, cite} | null
@@ -1948,7 +1948,7 @@ installDelayedDamage()               // the two turn hooks, deleteCombat and the
 The ruling is DECISIONS, "The tracker fires the turn hooks and
 lifts a record by its turn count".
 
-```
+```js
 acksExtras.lib.TURN_BEGAN_HOOK   // "acksExtras.turnBegan", called with (combat, combatantId, {round}); round: the round it began in
 acksExtras.lib.TURN_ENDED_HOOK   // "acksExtras.turnEnded", called with (combat, combatantId, {round}); round: the round it ended in
 acksExtras.lib.turnLife = {
@@ -1981,7 +1981,7 @@ Imported from the file; `lib.*` does not carry it. Plans are plain objects,
 `{[actorId]: {key, option, remaining, turns, by, advancedTurn?, resolvedTurn?}}`,
 and every helper returns a new one.
 
-```
+```js
 registerTurnActivity({key, pace, options, turns, blocked?, resolve, oncePerTurn?}) → unregister()
 turnActivity(key) → declaration | null
 listTurnActivities() → declarations, in registration order
@@ -2347,7 +2347,7 @@ a place (those and the coin that place keeps), a Scene (those and the places
 on it). Left out, the call takes the world setting `coinScope`.
 
 | Call | Answers or does |
-|---|---|
+| --- | --- |
 | `coinCount(row)` / `coinRate(row)` / `coinKind(row)` | How many coins a row holds, what one is worth in copper, and the key it stacks under (name and rate together). |
 | `coinTotalCp(rows)` / `coinTotalGC(rows)` | What a set of rows is worth. Rows that are not coin count for nothing. |
 | `coinStores(holder, {within?})` | The stores a holder's coin is kept in, in the standing order: loose, each carried container, each place. Each is `{key, kind, name, actor, containerId, rows, shut, takesCoin, writable, vault}`. |

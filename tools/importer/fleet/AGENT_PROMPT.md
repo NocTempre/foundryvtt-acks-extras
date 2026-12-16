@@ -13,6 +13,7 @@ subsystem's cookbook pipeline, pages **{START}–{END}** of book `{BOOK}`. Work
 only in `C:\Proj\foundryvtt-acks-extras`.
 
 ## Read first (in this order)
+
 - `docs/importer/PIPELINE.md` — the register/node model you are producing.
 - `docs/importer/COOKBOOK.md` — what the compiler emits from your rows (context only).
 - `register/_kinds/` — existing kind rows; `register/_refs/` — existing
@@ -21,12 +22,14 @@ only in `C:\Proj\foundryvtt-acks-extras`.
   book-authored blocks for YOUR pages.
 
 ## IP rules (non-negotiable)
+
 - You write **pointers only**: ids, kinds, pages, anchors (short headings),
   assists, register tokens. Never book prose, never sentence-length strings.
   Harvest snippets/word-counts are diagnostics — never transcribe them.
 - Everything you write must pass `npm run lint:register` (60-char caps).
 
 ## Procedure
+
 1. `npm run harvest -- {BOOK} {START} {END}` (set `HARVEST_NO_ART=1` for speed)
    and read your manifest slice. One monster = one resolving display heading;
    stat-label run-ins are not entries; letter-divider ornaments are furniture.
@@ -53,6 +56,7 @@ only in `C:\Proj\foundryvtt-acks-extras`.
    `cookbook/registers.json`, or other batches' files.
 
 ## Deliverable (final message back to the orchestrator)
+
 - entries authored (count) + pages covered;
 - proposals filed (registry: token, count);
 - compile warnings for your pages (resolved / NEEDS-REVIEW with page + symptom);

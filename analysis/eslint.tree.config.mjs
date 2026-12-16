@@ -16,7 +16,7 @@
 import { createNodeResolver, importX } from "eslint-plugin-import-x";
 import noUnsanitized from "eslint-plugin-no-unsanitized";
 import * as regexp from "eslint-plugin-regexp";
-import { BOOK_ROLES, folders, MAP_READERS, PARKED } from "./eslint.importer.config.mjs";
+import { BOOK_ROLES, COMPUTED, folders, MAP_READERS, PARKED } from "./eslint.importer.config.mjs";
 import globals from "./globals.json" with { type: "json" };
 
 /** @typedef {import("./eslint.importer.config.mjs").Refusal} Refusal */
@@ -84,7 +84,8 @@ export default [
   { files: ["scripts/importer/**/*.mjs"], rules: { "no-restricted-syntax": ["error", ...REALMS, ...NOTICES, ...PARKED, ...MAP_READERS, ...BOOK_ROLES] } },
   // A book's own folder, and the registry that declares the ids.
   { files: ["scripts/importer/books/**/*.mjs", "scripts/importer/books.mjs"], rules: { "no-restricted-syntax": ["error", ...REALMS, ...NOTICES, ...PARKED, ...MAP_READERS] } },
-  { files: ["tools/importer/compile-cookbook.mjs"], rules: { "no-restricted-syntax": ["error", ...BOOK_ROLES] } },
+  { files: ["tools/**/*.mjs", ".claude/**/*.mjs"], rules: { "no-restricted-syntax": ["error", COMPUTED] } },
+  { files: ["tools/importer/compile-cookbook.mjs"], rules: { "no-restricted-syntax": ["error", COMPUTED, ...BOOK_ROLES] } },
   { files: ["tools/**/*.mjs", ".claude/**/*.mjs", "analysis/*.mjs"], languageOptions: { globals: readable(globals.tools) } },
   ...folders,
 ];

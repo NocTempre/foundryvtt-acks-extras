@@ -110,6 +110,7 @@ const messageOf = (err) => (err instanceof Error ? err.message : String(err));
 
 /** The hit-point window. */
 export class HpApp extends HandlebarsApplicationMixin(ApplicationV2) {
+  /** @override */
   static DEFAULT_OPTIONS = {
     id: "acks-extras-hp",
     classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-hp"],
@@ -126,6 +127,7 @@ export class HpApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   // The body is its own scroller so a re-render keeps its place; the footer
   // is a second part so Apply never scrolls away.
+  /** @override */
   static PARTS = {
     body: { template: `modules/${MODULE_ID}/templates/lib/hp.hbs`, scrollable: [""] },
     footer: { template: `modules/${MODULE_ID}/templates/lib/hp-footer.hbs` },

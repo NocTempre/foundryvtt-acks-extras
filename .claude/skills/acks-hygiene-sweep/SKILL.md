@@ -78,7 +78,7 @@ unrestricted lens correctly widens back to all clusters.
 
    Read the stderr summary — it ends with the line you need next:
 
-   ```
+   ```text
    RUN: C:/Proj/acks-rules/hygiene-audit/run/sweep.run.mjs
    ```
 
@@ -87,7 +87,7 @@ unrestricted lens correctly widens back to all clusters.
 
 2. **Run the sweep** — pass that path, and **no `args`**:
 
-   ```
+   ```text
    Workflow({ scriptPath: "C:/Proj/acks-rules/hygiene-audit/run/sweep.run.mjs" })
    ```
 

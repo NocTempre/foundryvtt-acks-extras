@@ -45,6 +45,7 @@ editable (this is a global rule applying here, fix whenever caught)"; and, on
 the trap figures' open question, "Values: import or drop".
 
 **Decision.**
+
 - A footprint's square is read, not stated. `footprintFeet`'s `feetPerSquare`
   has no default and the battlemap imports nothing from the formation: the
   square is the unit the Monster Size table's squares row names in its own
@@ -63,6 +64,7 @@ the trap figures' open question, "Values: import or drop".
   Nothing in either ladder is a figure from a page.
 
 **Rejected.**
+
 - *Chips from the imported size categories.* A category's frontage is a count
   of squares, not a distance a Judge picks for a token or a map, and a world
   with no import would show no chips at all.
@@ -71,6 +73,7 @@ the trap figures' open question, "Values: import or drop".
   second thing to import and to edit.
 
 **Cost.**
+
 - A world that has not imported the Monstrous Manual's tables sizes no token
   from a category and no category-less token; it keeps what each token has
   until Manage imports → Rules tables runs. No migration is built (owner
@@ -93,6 +96,7 @@ asked whether that holds where the scene had it on, "Yes, write it off". On a
 loose fit, the standing rule: "players get blocks, judges get warnings".
 
 **Decision.**
+
 - A hex family is fitted to every box drawn around a single hex
   (`fitHexLattice`), on the lattice core's own grid reports for the family
   (`hexProbe`), with each axis scaled by itself, so boxes on different rows
@@ -129,6 +133,7 @@ scene": the apply turns it on only below a mile a cell (a one-cell token was
 created at half a cell after a six-mile apply). 2026-11-13, as above.
 
 **Rejected.**
+
 - *Taking only the first box.* It discards the Judge's best data.
 - *Averaging box sizes with no lattice.* It cannot use distant boxes and still
   needs a lattice to score them.
@@ -139,6 +144,7 @@ created at half a cell after a six-mile apply). 2026-11-13, as above.
   scale test.
 
 **Cost.**
+
 - One box alone reads fair at best and often cannot tell the two hex families
   apart; one box around a block of hexes is taken as one large hex with only a
   shape warning. Both are on the panel, not prevented.
@@ -175,6 +181,7 @@ it is feets", with the rulings already quoted there ("players get blocks,
 judges get warnings"; "Yes, write it off").
 
 **Decision.**
+
 - The footer lists what Apply would rewrite, one row per change with units
   (grid, cell worth, image, token sizing, a formation's system), and the
   confirmation lists the same lines as given, so it never re-derives a figure.
@@ -201,6 +208,7 @@ caught up and the count was 0. The half-cell cause first proposed (core holding
 widths to half cells) was refuted: core stores 0.25 as 0.25.
 
 **Rejected.**
+
 - *Re-rendering the token section on token selection.* A `controlToken` hook
   would re-render the form under a field being typed into; the controls say
   instead that they act on the selected tokens, and a press with none selected
@@ -232,6 +240,7 @@ size; the Judge and the token's owner also read the footprint in feet and where
 it comes from.
 
 **Rejected.**
+
 - *Core's dynamic token ring.* Turning it on writes to the token.
 - *A true magnifying filter.* A filter pass per token per frame.
 - *Recolouring core's border.* It shows only on hover or selection.
@@ -269,6 +278,7 @@ there; nobody had read how a painted cell is stored when the earlier entry was
 written.
 
 **Rejected.**
+
 - *Keeping placed things in place.* Walls, roads and water drift off the
   features they trace, and every painted cell answers for another hex.
 - *Moving the module's own placeables by hand.* Core's option already moves
@@ -354,6 +364,7 @@ Region per value per layer, but the Region's cells are core's own `grid` shape
 polygon. `terrainHexes`, `territoryHexes` and `domainHexes` (the paint flag,
 not the vassal row's field of the same name) are gone, and a `PAINT_LAYERS`
 entry is `{flag}`.
+
 - **Point reads** are core's `testPoint` on each non-hole grid shape of the
   layer, the Regions in the scene's order, the first to claim the hex winning.
   **Enumerations** (`layerPlan`, `derivedHexes`, a domain's `paintedHexesOf`)
@@ -393,6 +404,7 @@ rebuilt a polygon per hex because the cell had to be stored beside its shape;
 the shape now is the cell.
 
 **Rejected.**
+
 - *A RegionBehavior sub-type for the value.* Its value would be a per-client
   registry's (a raw uuid in core's form for a domain), it changes
   `documentTypes` and so needs a world relaunch, and the palette is already
@@ -420,6 +432,7 @@ and an Apply takes a read of every grid cell before it writes.
 T-0600 and T-0602): "A on all three".
 
 **Decision.**
+
 - **Closing the palette disarms the brush, whoever armed it.** A brush the
   toolbar armed also rests the Battlemap group on its resting tool when the
   group and the Country brush are still the active pair, so the tool is no
@@ -453,6 +466,7 @@ handout after arming left later territory strokes writing where nothing drew
 them.
 
 **Rejected.**
+
 - *Keep the toolbar's brush armed and reopen the palette on the next press*:
   the canvas stays caught while nothing says so, the case the 2026-10-15
   rejection already named.
@@ -487,6 +501,7 @@ second, on a world with no square, and the first bullet of its Cost. The
 ladders, and what that entry rejected, stand.
 
 **Ruled.**
+
 - The square's feet is a constant in `monsters/sizes.mjs` with its page
   reference (MM p. 11), and `sizeSquareFeet()` answers it and never null. The
   `monsters` / `sizeSquare` table, its recipe and its declaration are gone.
@@ -503,6 +518,7 @@ ladders, and what that entry rejected, stand.
   reading of the second clause is the session's.
 
 **Cost.**
+
 - The Judge no longer edits the square in the Ruledata Browser, and a hover
   that cited the import shows the page reference stated in source.
 - A world that imported the square between v2026.11.14 and v2026.11.24.1
@@ -531,6 +547,7 @@ buried in a hidden table. The release hub approved the reworded
 `ACKS-BATTLEMAP.warn.familyAmbiguous`.
 
 **Decision.**
+
 - The lattice decides the family once two used boxes hold two node positions
   along at least one axis, with the centres rising with the nodes along every
   axis they spread on, and the other family's lattice places at least two of
@@ -564,6 +581,7 @@ shape told it before.
 **Supersedes in part.** Nothing in force here; the threshold was a slice's.
 
 **Rejected.**
+
 - *Reading every stretched scene in the image's proportions.* The walk's own
   map is a squashed image that its scene draws true; the canvas reading is
   the right one there, and it keeps answering.
@@ -575,6 +593,7 @@ shape told it before.
   configuration shows.
 
 **Cost.**
+
 - Two boxes give the lattice less to go on: a hand's noise lifts two boxes'
   RMS past `TIGHT_PX` now and then, and the call falls back to the shape, as
   it did before for every pair.
@@ -622,6 +641,7 @@ principles. Do not drop the orphan table. Make the listed table the Judge's
 override of the constant stated in source".
 
 **Ruled.**
+
 - `sizeSquareFeet()` answers the `feet` of the world's `monsters` /
   `sizeSquare` table, row `squares`, where it holds a positive figure, read
   through `lib/tables.mjs` `getDoc` so a Judge's override layer wins, and
@@ -668,6 +688,7 @@ token has none. The size chips' reset and Map setup's "Rescale tokens on scene"
 remain the explicit ways to re-fit.
 
 **Rejected.**
+
 - Stamping formation's snapshot instead: a Token Config resize writes no stamp,
   so the snapshot could not tell a hand's size on a token the module never sized.
 - Locking every re-created body: a lock outlives the gather and stops later
@@ -711,6 +732,7 @@ taken off ROADMAP's brush row, which keeps the flood fill.
   swatch set beneath it.
 
 **Rejected.**
+
 - *A free radius or a slider*: it hides how many hexes a press writes, which
   the three faces state; a further size is one more entry in the offered list.
 - *A write per cell of the footprint*: nineteen queued region updates for one
@@ -742,6 +764,7 @@ and **Wipe** cleared every sample at once with no hint and no way back.
   no Restore: they describe the image the bake replaced.
 
 **Rejected.**
+
 - *A confirm before clearing*: a prompt in the way of the Judge's own press,
   where a way back costs the press nothing.
 - *Keeping Restore after a new sample*: the restored set would mix with
@@ -757,6 +780,7 @@ decided under the owner's "Bugs: just fix them" ruling and its three
 principles; a Judge is warned, never blocked, by a fit that may be wrong.
 
 **Decision.**
+
 - **The image reading answers where the canvas reading finds no hex**, with
   its warning, and where it places more boxes than the canvas reading and
   carries no family warning the canvas reading is free of. Hexes regular in
@@ -778,6 +802,7 @@ principles; a Judge is warned, never blocked, by a fit that may be wrong.
 
 **New evidence** (offline at the fit's interface, 400 seeded draws of edge
 noise per set, re-measured on the batch's tip):
+
 - flat columns regular in the image on a 4:3 scene, rows chosen: no fit in
   400 of 400 draws for one box, a pair, a row of four and a walk of five;
   after, every draw fits with the other-family line (one box by shape; a pair
@@ -799,6 +824,7 @@ enough, the other family must place two, and the canvas reading answers a
 scene whose image is squashed and drawn true.
 
 **Rejected.**
+
 - *Gating the strip on a shape test alone*: the lone strip and the lone
   honest box differ only in aspect, which is the family question over again.
 - *Widening `HEX_SHAPE_LEAN` from 0.12 to 0.2 or 0.25* (T-0594(c), the ruling
@@ -818,7 +844,6 @@ each time with the line that the box may be a block. The guard row "pointy
 rows, odd/even, flat: the block alone" reads one box by shape with that line
 instead of failing.
 
-
 ## 2026-11-29 — The battlemap tools keep core's own role test
 
 The owner's standing rule is to follow Foundry's permissions and invent none ([../DECISIONS.md](../DECISIONS.md), 2026-11-26). Core draws the Walls, Lighting, Sounds and Tiles scene-control groups on `game.user.isGM` alone (`client/canvas/layers/walls.mjs`, `lighting.mjs`, `sounds.mjs`, `tiles.mjs`, a `visible` test) and gives a document's creation the Assistant role by default (`common/abstract/document.mjs`, `metadata.permissions`), so a test on the scene's ownership or on Create Regions in these tools would be one Foundry does not make: it would invent a permission. The roadmap's row 10 is closed unbuilt and the tools stay the Judge's, as core's own role test. *Strongest counter (weak to medium):* a Scene has ownership and Create Regions defaults to Player, but the tools also write walls and behaviors, which no grant reaches.
@@ -833,6 +858,7 @@ stretches the hex size the far nodes are read at, and the centres of the boxes
 already placed do not carry it.
 
 **Decision.**
+
 - **A shared outline bias is fitted out.** The fit's reading of a set of boxes
   carries one distance every box is drawn outside or inside its hex, held
   toward zero by one observation of an edge's own variance, so boxes whose
@@ -856,6 +882,7 @@ wrong. The earlier suite's assertions run against the changed fit: 58,033
 pass, 0 fail.
 
 **Rejected.**
+
 - *A refusal bound*: it turns a wrong placement into no placement and leaves
   the Judge the same map to set up by hand.
 - *The bias term in the reach* (measured 2026-11-27): it placed fewer boxes
@@ -863,6 +890,7 @@ pass, 0 fail.
   placed, and the bias belongs to which node it is placed on.
 
 **Cost.**
+
 - Displacing one box changes the placement of others, and a box that read
   right before reads wrong in about 3 of 16,800 draws measured.
 - The fit weighs the ring of neighbouring nodes for each placed box and
@@ -880,6 +908,7 @@ to the approved board, under the owner's "Build the deferred held by
 measurement".
 
 **Decision.**
+
 - **A box on a hex family carries a Map setup tick, One hex**, stored on the
   sample as `oneHex: true` and absent when off. A ticked box passes the shape
   gate whatever its proportions, and an unticked box of the proportions of a
@@ -915,12 +944,14 @@ counted on the panel; it is now left out only until the Judge ticks it. Kept:
 a hex box carries no cell count, and a loose fit warns and never blocks Apply.
 
 **Rejected.**
+
 - *Widening `HEX_SHAPE_LEAN`* (2026-11-27): the cliff stays.
 - *Counting a tick as a vote in the family*: a box admitted on the Judge's word
   beside a family warning would answer the family from the one box the Judge
   said is out of the ordinary.
 
 **Cost.**
+
 - A map past the shape range is fitted only after the Judge ticks a box on it;
   it is no longer refused with no way in, and no box is ticked for the Judge.
 - A ticked box that is not one hex is fitted as one: the Judge's word stands and
@@ -1009,6 +1040,7 @@ are the owner's):
   in the saved text").
 
 **Rejected.**
+
 - Colouring every category by sector: a door, a secret door or a terrain wall
   would stop reading as one.
 - The sector on the stroke and the category on the endpoints: both read
@@ -1044,6 +1076,7 @@ The `monsters` document's `sizeFrontage`, `sizeSquare` and `sizeBands` tables ar
 The owner's word 4, 2026-12-10: "Seems like compendium, should only need to recompute when there is a change (load on demand), a calculator that demands on load is not sequencing correctly. Honestly the calendar should work that way too..." The orchestrator reads it as: a derived figure is computed when its table is in hand and stored where its reader finds it. Example: a Player drags a Large monster onto an auto-scale scene on a seat that has not loaded the frontage table; the token is created at the size the actor's prototype carries, and the same seat loads the table and resizes it to its category's frontage a moment later, with the stamp.
 
 **Ruled.**
+
 - *In hand.* `sizingInHand` (`monsters/sizes.mjs`): each of `sizeFrontage` and `sizeSquare` is held, or the compendium holds none (a table nothing produced reads as the blank it is; `sizeSquare` has no extraction and is normally absent). A table the compendium holds that the registry has not loaded, a failed load included, is not in hand.
 - *Creation.* `preCreateToken` sizes the token as before where the tables are in hand. Where not, it creates at the size the token arrives with, marks the creation in the operation's options, and the creating client's `createToken` awaits `ensureSizeTables` and resizes once, writing the stamp (`stampOf`), through the same `keepsCreatedSize` judgement. Nothing is resized after a failed load, a deleted token, a hand-resized one or a scene whose auto-scale was switched off meanwhile.
 - *The other writers* (`rescaleSceneTokens`, `resetSelectedFootprints`) await the load and write only where the tables are in hand. The assistant's panel awaits it in `_prepareContext` outside a mile-a-cell scene; the monster import warms the frontage with its other reads (`warmCasterReads`); the character sheet's vitals band awaits `sizeBands`.

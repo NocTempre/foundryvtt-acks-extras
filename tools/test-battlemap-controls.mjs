@@ -15,7 +15,6 @@
  */
 import assert from "node:assert/strict";
 
-const root = (p) => new URL(`../${p}`, import.meta.url);
 
 const hooks = {};
 const activated = [];
@@ -47,10 +46,10 @@ globalThis.canvas = { scene: null, stage: { scale: { x: 1 } } };
 globalThis.document = { addEventListener() {}, removeEventListener() {} };
 globalThis.PIXI = new Proxy({}, { get: () => class {} });
 
-const { installSceneControls } = await import(root("scripts/battlemap/module.mjs").href);
-const { session, CAPTURE_MODES } = await import(root("scripts/battlemap/session.mjs").href);
-const { terrainPaint, TerrainPaletteApp } = await import(root("scripts/battlemap/terrain-paint.mjs").href);
-const { CONTROL_GROUP } = await import(root("scripts/battlemap/constants.mjs").href);
+const { installSceneControls } = await import("../scripts/battlemap/module.mjs");
+const { session, CAPTURE_MODES } = await import("../scripts/battlemap/session.mjs");
+const { terrainPaint, TerrainPaletteApp } = await import("../scripts/battlemap/terrain-paint.mjs");
+const { CONTROL_GROUP } = await import("../scripts/battlemap/constants.mjs");
 
 installSceneControls();
 const controls = {};
@@ -103,7 +102,7 @@ for (const by of ["sheet", "palette"]) {
 
 // One predicate names why the Country brush is refused a scene, and the toolbar
 // is left alone where it holds no brush button.
-const paint = await import(root("scripts/battlemap/terrain-paint.mjs").href);
+const paint = await import("../scripts/battlemap/terrain-paint.mjs");
 Object.assign(CONST.GRID_TYPES, { GRIDLESS: 0, HEXODDR: 2, HEXEVENR: 3, HEXODDQ: 4, HEXEVENQ: 5 });
 const square = { grid: { type: CONST.GRID_TYPES.SQUARE } };
 const hex = { grid: { type: CONST.GRID_TYPES.HEXODDQ } };

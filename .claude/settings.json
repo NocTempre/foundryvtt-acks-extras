@@ -102,6 +102,12 @@
           {
             "type": "command",
             "shell": "bash",
+            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/repo-copy-guard.mjs\"",
+            "statusMessage": "Checking for a copy of the repository"
+          },
+          {
+            "type": "command",
+            "shell": "bash",
             "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/publish-ask.mjs\"",
             "statusMessage": "Checking for a push or a tag"
           }
@@ -133,6 +139,12 @@
             "shell": "bash",
             "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/shared-tree-guard.mjs\"",
             "statusMessage": "Checking the shared tree"
+          },
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/repo-copy-guard.mjs\"",
+            "statusMessage": "Checking for a copy of the repository"
           },
           {
             "type": "command",

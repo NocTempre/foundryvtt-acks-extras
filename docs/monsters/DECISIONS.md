@@ -21,8 +21,8 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 ## 2026-11-14 — The body-form list is imported
 
 **Ruled (owner).** Asked: "The monster sheet's Body form dropdown ships 40
-body-form names in code, each with an example creature in brackets ("<name>
-(<sample>)"), taken from the Monstrous Manual's body-form table. What should
+body-form names in code, each with an example creature in brackets ("\<name>
+(\<sample>)"), taken from the Monstrous Manual's body-form table. What should
 happen to that list?" with the options "Import it (Recommended)", "Trim the
 examples" and "Leave it, roadmap it", the owner answered **"Import it
 (Recommended)"**. And, the same day: **"Missing imports stay blank with page
@@ -367,7 +367,6 @@ be left undecided until needed" (an empty row waits).
   of a printed leader's fixed hit points in `rollBodyHp` falls with it. `fixedHp`
   stays for a part that is a stack and prints its hit points (an escort
   statistically equal to a rank).
-
 
 Superseded in part by "The organisation provider" below: the bullet "A side whose noun is a
 unit holding one unit is a unit", for a fixed count.
@@ -739,7 +738,7 @@ rounded (a third of nine bodies, rounded down, is two where nine holds three
 blocks of three), and `ratioOf` with `dice` already means a share and fails
 `validatePart`. So `count.forEvery` joins `perUnit` and `round`: with
 `ratioOf` and one of `dice` or `literal`, the figure is thrown once per block.
-The reader writes it for a `drudge`/`whelp` sentence worded "for every N <word>"
+The reader writes it for a `drudge`/`whelp` sentence worded "for every N \<word>"
 where the word is `archers`, `warriors` or the plural of the creature's own
 name; any other word adds no part.
 
@@ -942,7 +941,7 @@ reader against the new, part by part.
 Read:
 
 - **A share of the males.** The dependant locator takes "males" as a base beside
-  `archers` and `warriors`, with or without "of", after "<unit> will have" or
+  `archers` and `warriors`, with or without "of", after "\<unit> will have" or
   after "there will be" (the unit then being the one the sentence ends on; a
   sentence naming none adds no part, so it cannot start a recipe). `ratioOf` is
   the printed word, as for warriors, so the roll counts every body of the unit
@@ -961,12 +960,12 @@ Read:
   "escorted by" (the subject a rank) is one `guard` part per item, key
   `escort-<noun as printed>`: a die or count word, "additional" ignored, a rank
   noun pointing at that rank's Role cell, any other noun a creature as printed,
-  and "for every <unit>" the part's `perUnit`. Its units are the paragraph's
+  and "for every \<unit>" the part's `perUnit`. Its units are the paragraph's
   "encountered in" unit where it names one, else the units of the rank's own
   leader part; with neither, no part is written, since a part with no unit is
   never rolled and would otherwise start a recipe. `partKind` counts it as a
   chieftain's guard.
-- **A kennel clause.** "will have a kennel with <die> <beasts>" reads as a guard
+- **A kennel clause.** "will have a kennel with \<die> \<beasts>" reads as a guard
   clause beside "will be guarded by", alone or as the second clause of a sentence.
 - **A guard's place.** A guard sentence that names exactly one of the stat
   block's two places before its own clause keeps it as `when.place`. The
@@ -984,7 +983,7 @@ census pattern reads "carry" more widely than the locator does, so the last
 column is the measure):
 
 | Wording | Lines | On an entry with a recipe | Gain a part |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | a share of the males | 3 | 2 | 2 |
 | "ruled by" | 4 | 1 | 1 (the only one naming a rank) |
 | "accompanied by" or "escorted by" | 32 | 2 | 2 (the only two with a rank as subject) |
@@ -1188,7 +1187,7 @@ an individual. The beastman/warband/village tool is separate." Nothing here touc
 - **Not built: pairing a mount at deploy**, for the open question in the ROADMAP row. Options put: (1) the mount
   token is removed with its rider at recall, named by a flag on it; (2) the mount becomes a roster record of the
   stack; (3) it is left on the scene.
-- *Example:* a stack rolled with 5 speakers and a mount the library holds draws "Speakers 5" and "Mount: <creature>"
+- *Example:* a stack rolled with 5 speakers and a mount the library holds draws "Speakers 5" and "Mount: \<creature>"
   beside its count, and the second opens the creature's sheet.
 
 ## 2026-11-29 — A generation's mount is paired at deploy and gathered at recall — SUPERSEDED IN PART 2026-12-01 (what counts as fallen at recall)
@@ -1346,7 +1345,7 @@ say; a family without that option mints none. The kit lists that rank in `suits.
 and the page's words (`ACKS-IMPORTER.kits.name`). The Role axis never gains the two ranks, so `factsOf` cannot answer
 them and no stack matches: a Random draw never gives the kit to a stack (the officer's does, below), and the Kits window's suit ticks name them
 "Leader (kits only)" and "Guard (kits only)". Where the label sets a clause apart with "while", the loadout is named by
-the words after it, and the unit the words before it hand their gear to ("as their <unit>") is `suits.notUnits`;
+the words after it, and the unit the words before it hand their gear to ("as their \<unit>") is `suits.notUnits`;
 `suitReading` misses `units` when the stack's `unit` fact is that kind, a plural tolerated, and a blank unit never
 misses. The officer's kits supply `unit` ("A group's officer wears a kit of its own", below). Example: the p. 219 sentence also says the leaders of
 one kind of unit take that unit's gear, so its kit lists `leader` and names that kind in `notUnits`.
@@ -1435,6 +1434,7 @@ function now (`docs/lib/DECISIONS.md`, same date).
 **Counter (medium):** the 2026-11-29 entry was ruled on its own day and stated the test in passing; a Judge who marks a
 body Dead by mistake and recalls before correcting it now loses that body to the casualty count. **Rejected:** hit
 points alone, as before (a second answer to a question core and Search the fallen already settle).
+
 - *Example:* a stack's body with hit points left and the Dead status on it comes off the board at recall; the stack
   shrinks by one and the recall announces it, where before it went back into the stack living.
 

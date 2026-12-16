@@ -109,6 +109,7 @@ its walls" (2026-11-04), whose wall test and deploy rule were per cell. Both
 stand unchanged for a world with none of the three imported.
 
 **Ruled.**
+
 - Spaced only when all three figures are above nothing and the scene says what a
   cell is worth; otherwise one body per cell, byte for byte as before, with no
   notice, no setting and no fallback figure.
@@ -159,6 +160,7 @@ deep. The owner's rulings: 2026-11-05 "follow RAW not the grid"; for this phase,
 "Fixes in, new features out."
 
 **Ruled.**
+
 - `runTrapCheck` and `sweepForTraps` read `laidOrder` (`formation-model.mjs`):
   the marching order's rows with rank and file taken from the seat of each
   member's first body in `columnFor`. It answers `marchingOrder` where no column
@@ -195,6 +197,7 @@ cell, so the cell, not a printed square, is a rank's depth where nothing is
 imported.
 
 **Ruled.**
+
 - `FEET_PER_RANK`, `SEARCH_REACH_FEET`, `POLE_REACH_FEET`,
   `TRAPBREAK_REACH_FEET`, `TRIGGER_DIE`, `TRIGGER_DEFAULT` and `BOTCH_BANDS` are
   deleted; the pole's lead (a hidden `rank - 1`), the methodical bonus (which the
@@ -281,6 +284,7 @@ append-only, keep them; they are marked superseded in part.
 **Supersedes** (in part) *Jumping, the fall, Spelunking and the street's dice are imported (2026-11-11)*, whose clause "which obstacles leave the climber helpless" kept a printed row in source as procedure, and *The ancillary slot count and the obstacle outcomes are imported (2026-11-11)*, whose clause that a botched throw is the lowest natural result kept the band's edge in source. **Evidence:** the 2026-11-14 ruling that a categorical row a page prints is content and arrives through the importer (the template's DECISIONS, "A field with nothing imported stays blank", and the printed-value rule in `ip-doctrine.md` it enforces), which the 2026-11-11 entries did not have. The Spelunking grid prints helplessness as a row of its own, and prints the botch band in the botched-throw row's label (RR p. 268); neither is the module's procedure.
 
 **Ruled.**
+
 - `spelunking.vulnerable.<kind>` (a boolean) and `spelunking.botchBand.<kind>` (`{min, max}`) are read from `spelunkingGrid`'s helplessness rows and botched-throw labels, and `readThrow` reads both through `formationValue`. `OBSTACLES` carries only its labels.
 - With no band imported no natural result reads as a botch and the target alone decides the miss; with no helplessness imported `vulnerable` is null. Nothing stands in for either (the 2026-11-14 ruling; `isBotch` in `trap-rules.mjs` already answers a missing band the same way). When a band is imported the natural result is read before the target.
 - What still ships is that a botched throw reads its own outcome row, a fall ends the attempt and a fixed rope plans a sheer face as the easy one.
@@ -305,6 +309,7 @@ append-only, keep them; they are marked superseded in part.
 **Supersedes** (in part) *Jumping holds no printed value that already has an owner (2026-08-15)*, whose clauses that the Acrobatics ceiling "arrives with the character's own imported ability" and is passed in as `dexCap`, that a caller holding "a seat's imported extended rows" passes what they say, and that a world with no ceiling imported "applies no cap", all rest on an owner nothing wrote to. It supersedes in part *Jumping is a distance, not a throw, so it is not an obstacle (2026-08-15)*, whose premises are stale: it describes every `OBSTACLES` row as carrying a vulnerable flag (the flag is imported, 2026-11-16 above) and names a worked example as pinned in `tools/test-jumping.mjs`, which registers invented figures only. **Evidence:** the dungeon close-out audit of 2026-11-16 (findings A7 and C7). The Jumping and Leaping passage prints the ceiling and the bonus bands itself (RR p. 271), no import wrote them and nothing passed `extended`, so the ceiling was empty in every world, a score Acrobatics raised was read with the modifier of the score before the raise, and a creature's assumed score read a bonus of zero. The 2026-11-14 ruling that a printed figure arrives through the importer is the second piece the 2026-08-15 entries did not have.
 
 **Ruled.**
+
 - `jumpingLandingProse` gains two windows on the page that prints the passage's Acrobatics sentence. `assembleJumping` reads them into the `jumping` table as `acrobaticsDexCap` (a whole number) and `extendedDexBands` (ascending rows `{min, max, mod}`); a window that does not read costs only its own figure, and bands that overlap read as none.
 - `effectiveDex` holds a raised score to the caller's `dexCap` and, where none is given, to the imported ceiling. With neither, a raise is no score: it answers null and `jump`, `canClear` and `leapHeight` name `acrobaticsDexCap` in `unknown`.
 - `leapHeight` takes the modifier of the score the leap is figured from. The sheet's `system.scores.dex.mod` stands for a score the sheet holds, as the 2026-08-15 entry ruled. A raised score or an assumed one takes `scoreModifier`: its band's bonus; below the lowest band, the system's own attribute table; between bands, above the top one, or with no bands imported, null, with `extendedDexBands` in `unknown`. A caller's `extended` still wins over every read.
@@ -319,6 +324,7 @@ append-only, keep them; they are marked superseded in part.
 **Supersedes in part** *Swimming's printed magnitudes move to the register (2026-09-02)*: its clauses that `WATER` keeps three frozen keys with `calm` among them, and that cold and rough water each have a cost read from the book. **Evidence:** the dungeon close-out audit of 2026-11-16 (findings A5 and C6) and the owner's answer to its OQ1, 2026-11-17: "1a". The Swimming and Drowning passage (RR ch. 6) names three water conditions and, apart from them, penalty sizes with an open end. It prices no condition. The binding had paired conditions with sizes by their position, had no key for the third condition, and a lang label merged two; a suite pinned the pairing.
 
 **Ruled.**
+
 - The import reads the printed sizes, in printed order, as `swimWaterPenaltySteps` (`parseWaterPenaltySteps`); with none read it is null.
 - `WATER` holds the three conditions, `cold`, `rough` and `fast`, as structure. Calm water is no condition ticked, not a key.
 - `swimmingThrow` and `partySwim` take `penalty` (one imported size, or a larger figure the Judge types) and `conditions` (the keys ticked as its reason). The penalty part carries the conditions beside its value. No price per condition exists.
@@ -342,7 +348,7 @@ append-only, keep them; they are marked superseded in part.
 - The first slice applies no condition, spends no time on the clock and reports a fall's distance and dice without touching hit points. A player's press reaches `requestCrossingThrow`, which writes nothing and rolls nothing; the relay is the next slice's.
 
 | Position | Strongest counter | Strength |
-|---|---|---|
+| --- | --- | --- |
 | A tab section, not a dialog | Trapbreaking's precedent is a dialog, and the tab gets busier | Medium: that dialog has no refresh, a fixed id and a footer that scrolls away |
 | A climb configuration local to the crossing, not a `PARTY_CHECKS` entry | An entry would give the Skill audit a climb column | Medium: every check consumer would pick it up |
 | Cards to the Judges | A climb is seen at the table | Medium: OQ10 is open |
@@ -363,11 +369,13 @@ append-only, keep them; they are marked superseded in part.
 **Supersedes in part** *The ground under the party is read at the token's stored corner* (2026-10-17), for zones and districts: its read of the centre from the stored corner stays for the street, the place and the scene (`partyPoint`); its rejection of "Width, height and elevation from `_source` as well" is reversed for zones, since core's membership reads them stored; and its Cost line that a drawn move which changes elevation is answered at the elevation it began at no longer holds for a zone. What the 2026-10-17 entry did not weigh is that core keeps membership itself: `token.regions` is worked out on the moving client before the write, from the destination (`_preUpdateOperation`, `testInsideRegion` reading `_source` and the change, its contract forbidding prepared values), and every client rebuilds it from the stored data (`_onUpdate`) before `updateToken` fires. A hook on the drawing client reads the destination's Regions, not the tween's, which is the property the 2026-10-17 entry needed.
 
 **Rejected.**
+
 - *Keeping the centre test and adding the token's size* (strong). It rebuilds core's lattice of test points, its 0.75 px tolerance, its Level and elevation rules in the module, which is the bespoke geometry the owner's rulings remove.
 - *Asking `token.testInsideRegion(region)` for each region at hook time* (moderate). It reads `_source` too and is immune to the lag below, but it recomputes what core already keeps and leaves two answers to "what zone is the party in", the sheet's and the movement hook's.
 - *Moving the street, the place and the scene to the footprint as well* (weak). They ask where a point is (a road, a place's reach, a note's marker), and a token's footprint is not a point; `partyPoint` stays the one reader of the centre.
 
 **Cost.**
+
 - For a token wider than one cell the zone and the district can name ground the centre is not over, so they can disagree with the street and the place beside them. The `fixed` token shape is where it shows; in `order` the token is one cell.
 - A Region made or reshaped under a standing token updates the token's membership in a write of its own a moment later, so a read in that instant answers the old membership.
 - Core's tolerance applies: a token whose test point lies within 0.75 px of a Region's edge is inside it. The Region's Levels apply, and its elevation range is read against the token's head.
@@ -397,6 +405,7 @@ reach as before.
 ## 2026-11-17 — The squeeze's printed figures are imported, and Contortionism's bonus there is the passage's own — SUPERSEDED IN PART 2026-11-28 (the wiggle's save term)
 
 **Ruled.** (Dungeon close-out plan §6 item 5, slice S14.)
+
 - A `squeezingProse` recipe in `TABLE_RECIPES.formation` reads the Squeezing passage (RR ch. 6, which runs on from the foot of one column to the head of the next, so its column is the page's whole width) into one window per figure. `assembleSqueezing` yields `chokepointFeet`, `contortionismBonus`, `escapeFeet` and `escapePenaltyStep` as flat keys of the `formation` document, beside `swimmingBonus` and the trap figures, listed in `PRODUCES` and in the feature's `expectTables`.
 - The bonus and the step are stored as magnitudes, as `swimmingBonus` is; the reader adds the first and subtracts the second. A figure of nothing is not read. `escapeFeet` is one key because the page prints one distance for both ways out; two windows that print different ones answer none, since neither is then the figure.
 - Contortionism's bonus on the squeeze throw and on the push throw is this passage's figure: the ability's own granted effect (RR ch. 3, the cookbook's Contortionism row) is a situational Paralysis-save modifier for escaping, plus its own throw, and prices neither, because neither is a saving throw. The wiggle-back save takes its bonus from that effect through core's save, if the effect is applied to it; a reader that also adds `contortionismBonus` there counts it twice.
@@ -408,6 +417,7 @@ reach as before.
 ## 2026-11-17 — A crossing holds the grid's Vulnerable on a member while they are on the obstacle, and Clambering is not held
 
 **Ruled.** (Dungeon close-out plan finding B10, slice S18.)
+
 - A member who is `climbing` or `stalled` on an obstacle carries the statuses the Spelunking grid names for it, as held conditions (`lib/held-condition.mjs`), and today that is `vulnerable` from `readThrow`'s `vulnerable`. The effect's marker is `crossing:<crossing id>:<status>`, so a release takes off only what that crossing put there and a same-status effect from a hand, a spell or the mapper's kit stands. The holder carries the status because the lib collapses every marked effect past the first under one holder.
 - It comes off when a throw leaves the member `across` or `fell`, at End, when a member is dropped (`pruneMembers`, `writeMemberStep`'s prune), and at Begin for any crossing-held effect whose crossing no party has open. The write is on the GM client that executes the throw, after the member's record lands, so a relayed player's throw holds it too.
 - The body is `carriersOf` (the mapper kit's reading: a linked member's world actor, an unlinked member's deployed token's actor), not the world actor of every member.
@@ -439,7 +449,7 @@ The positions the attempt takes:
 - The Judge's landing save press and footing pick stand as the override: the save press until an attempt stands, the footing pick after a failed one. The pick after an attempt writes the footing to the member's record, and the row, its state and Climb up follow it; a pick with no attempt behind it posts a card and writes nothing.
 
 | Position | Strongest counter | Strength |
-|---|---|---|
+| --- | --- | --- |
 | The footing is read from the distance, the slip and the gap | The ground under a failed landing is the dungeon's, which the module does not know | Medium: the Judge's pick stays as the override, and the reading is the only one the three footings admit without a new setup field |
 | A distance short of the gap falls with no save | The book asks for the save only for a precarious landing or a charge, and says nothing of a jump that does not reach | Medium: a jump that does not reach has no landing to save |
 | The climb up is one stretch of the sheer climb, easy with a fixed rope | The page names no obstacle for it, and the sheer column may be harsher than a Judge would rule | Medium: the Judge's warned press over a refusal proceeds, and one constant changes it |
@@ -454,6 +464,7 @@ The positions the attempt takes:
 Slice S13 of the dungeon close-out (finding B13), on the owner's answer to OQ9: "(a)", a prompt card at the member's turn whose button throws.
 
 **Ruled.**
+
 - Deep water is a crossing kind, `swim`. A failed throw makes the member `drowning` and the crossing holds the condition through the path an obstacle's Vulnerable takes (`CROSSING_STATUSES` gains `drowning`), so End, a haul and a dropped member release it. Vulnerable is not held a second time: the condition implies it, and the row's chip is read from `lib/conditions.mjs`.
 - The driver (`crossing-driver.mjs`) runs on the primary GM's client alone and acts once for each round through stamps on the member's record: `promptedAt` for the prompt card, `thrownAt` for the throw, `drownedAt` for the round counted and `breathOut` for the one report of the breath running out. A turn no later than the stamp (a step back, the tracker re-sorting) adds nothing, and outside a fight nothing is counted.
 - A rescuer is a pair of links, `rescuer` on the drowning member and `hauling` on the rescuer, written in one patch (`writeMemberPatches`, which writes by dotted path so a throw landing beside it does not overwrite it). A rescuer whose throw fails lets the body go; a haul clears every link and stamp. The body's stone and a share of its gear are added to the rescuer's own throw.
@@ -466,13 +477,14 @@ Slice S13 of the dungeon close-out (finding B13), on the owner's answer to OQ9: 
 **Cost.** The prompt card is the only automation, so a fight with no primary GM client posts none; the row's own Throw stands. A defeated status is never applied for a breath that ran out. **Open for the owner:** a player may not replace, or clear, a rescuer another seat owns (the board does not draw it; the guard keeps one player from undoing another's rescue). The question of what a monster with no swim figure rolls against is answered (above).
 
 | Position | Strongest counter | Strength |
-|---|---|---|
+| --- | --- | --- |
 | Drowning is held through the crossing's own path | A second status mechanism for drowning is already in the conditions registry and the row could simply read it | Medium: the held path is what End, a drop and a haul already release, and a hand-set Drowning stays untouched |
 | A player names a rescuer only among members they own | The drowning member's owner is the one with something at stake | Weak: a drowning character cannot name who rescues them in play, and the rescuer's owner is who acts |
 
 ## 2026-11-17 — The squeeze's rows and the two escapes — SUPERSEDED IN PART 2026-11-18 (open question 1: a made throw carries a round's move) and 2026-11-25 (a seat that owns the party actor picks the Shape: the clause "The Shape pick is the Judge's") and 2026-11-28 (the wiggle's save term)
 
 **Ruled.** (Dungeon close-out plan §4 B1, §9 slice S15; the surface is the approved board's "Squeeze" and "PromptCard".)
+
 - A squeeze is a crossing kind. A member is squeezing, stuck or through; through is the existing `across` state, so every reader of settled members (Throw all, the relay, End) treats it as settled with no new branch. Stuck is held through the crossing's own path as the fourth status, appended last because the slot is in the effect's id.
 - The Shape pick is the Judge's and decides whether one made throw clears the narrowing (a chokepoint) or the member is carried along a length (a squeeze). The imported chokepoint figure only compares: a chokepoint whose set length reaches it is a permission refusal, so a player is stopped and a Judge is warned, and with the figure not imported the pick stands.
 - **What a made throw carries a member along a squeeze is not ruled.** The page prints what a miss costs and no distance for a success, so `squeezeAdvance` answers null: on a squeeze of a set length a made throw leaves the member where they are, and only a chokepoint is cleared by one throw or an escape carries a member on. A long squeeze cannot be finished by throws until the owner rules (open question 1); the function is the one place it changes.
@@ -491,11 +503,12 @@ Slice S13 of the dungeon close-out (finding B13), on the owner's answer to OQ9: 
 **Cost.** A world must re-run the Rules tables import for the botch band before a throw can leave a member stuck; until then the escape rows exist only for a member a Judge sets stuck by hand. The relayed wiggle skips core's dialog, so a player's situational Contortionism bonus on the save is not offered there, as a landing save's is not. **No seat applies Contortionism to the wiggle's save.** The ability's effect is a situational modifier, and the crossing never applies that specification to the save it rolls; the relayed wiggle also skips core's dialog, so the term reaches the save on no seat. The wiggle tooltip therefore lists only parts the figure contains and says nothing of Contortionism (its earlier line was false and is removed). S26's granted-modifier read owns the term (ROADMAP); until it lands a holder's wiggle is rolled without it, and a Judge who allows it types it in the Judge modifier.
 
 | Position | Strongest counter | Strength |
-|---|---|---|
+| --- | --- | --- |
 | A shifted core `rollSave` for the wiggle | A temporarily edited field is a hazard if the roll awaits before reading it | Medium: core and the conditions' own wrapper read it before any await, and the field is restored in a `finally` |
 | A failed wiggle adds no plight | The page may count every failed escape | Medium: the worsening sits in the push's paragraph and the wiggle's failure only leaves the member stuck |
 
 **Open for the owner.**
+
 1. ~~What a made throw carries a member along a squeeze (the page prints no distance).~~ **Answered 2026-11-18 by the owner:** one round's move. See "A made squeezing throw carries the member one round's move".
 2. ~~Whether a failed wiggle also worsens the plight.~~ **Answered 2026-11-17 by the page (RR ch. 6, Squeezing; RR App. B, Stuck):** only a failed push worsens the plight, and a failed wiggle leaves the member stuck with nothing added. What is built stands.
 3. ~~What a member who wiggles back to the entrance is, and where a stuck member goes when the crossing ends.~~ **Answered 2026-11-17 in part by the page (the same two passages):** a made escape of either kind ends the condition, and the wiggle's retreat takes the member back toward the start, so a member who wiggles back is no longer stuck and throws again at the next round, as built. The pages print no other end for the condition, so End's release of the crossing's held effect is the module's bookkeeping and not a rule; the warning at End still names each member left stuck, and where such a member is stays the Judge's call.
@@ -503,6 +516,7 @@ Slice S13 of the dungeon close-out (finding B13), on the owner's answer to OQ9: 
 ## 2026-11-17 — The faster paces' penalties are imported as three ordered pairs, one recipe each
 
 **Ruled.** (Dungeon close-out plan §6 item 6, slice S16, finding B6.)
+
 - Three recipes in `TABLE_RECIPES.formation` (`climbPaceProse`, `crawlPaceProse`, `balancePaceProse`) read the three paragraphs that price a proficient climber's faster paces (RR pp. 269-270); `assemblePacePenalties` yields `climbPacePenalties`, `crawlPacePenalties` and `balancePacePenalties` as flat keys of the `formation` document, listed in `PRODUCES` and in the feature's `expectTables`. The document's `source.pages` now names every page those recipes read.
 - Each key is a pair `[faster, fastest]` of positive magnitudes, as `swimWaterPenaltySteps` is a list of magnitudes: the reader raises a target by the size. Two recipes share a page and a third is on the next, and each pair is still its own recipe so that `citeOf` names exactly the page its figures were read from.
 - The order is the printed one: the sentence's two signed figures are read as they stand, as the water penalty's sizes are, and a window with other than two, or a size of nothing, answers null. A pair that cannot be told which pace is which would price a pace by the other's size.
@@ -514,6 +528,7 @@ Slice S13 of the dungeon close-out (finding B13), on the owner's answer to OQ9: 
 ## 2026-11-17 — A climber's pace is a pick on the member's record, priced from the imported pair — SUPERSEDED IN PART 2026-11-17 (a faster pace moves no ground: it spends the pace's imported share of the speed it names)
 
 **Ruled.** (Dungeon close-out plan §4 rows B6 and A8 in part, slice S16, to the approved board "ClimbPace".)
+
 - The pick is `crossing.members.<actorId>.pace`, `faster` or `fastest`, absent at the base pace, written only by `setPace` by its own dotted path. It is per member and per crossing, so End unsets it with the record and a crossing never carries one over. The names are the board's, and the ids are neutral: they say that one pace is nearer the base one, not how fast either is.
 - A holder is a member who holds Climbing (`holdsClimbing`), the reading the climb rows already use, and the pick is offered at the obstacles that price a pace: a climb, a crawl, a balancing ledge. `memberRow` raises the target by the size and puts the pick and its size on `plan`, so `readThrow` and the later slices that extend it (S20's exemption, S24's cookbook terms) read one place.
 - The seats follow the owner's ruling, "Players get blocks, judges get warnings": a member who is down, left behind, detached or stalled stops a player's pick and warns a Judge's, which is written; structure (no Climbing, no pace priced here, a pace outside the set, a member whose crossing is over) stands for both. A pace with no size is an absence, which stops every seat.
@@ -526,6 +541,7 @@ Slice S13 of the dungeon close-out (finding B13), on the owner's answer to OQ9: 
 **Cost.** A world must re-run the Rules tables import before a pace is offered. A bystander's seat is drawn the pick disabled where the board draws only the Judge's row.
 
 **Open for the owner.**
+
 - A seat that cannot set the pick sees it disabled. The board shows only the Judge's holder row; hiding it from a bystander is the other reading.
 - A rappel prices no pace, so a holder's rappel has no pick; whether it should is the owner's call.
 - A hanging jumper's climb up (`climbUpRow`) takes no pick. It is a climb, and a pace there would need the jump row to carry the record's key.
@@ -535,6 +551,7 @@ Slice S13 of the dungeon close-out (finding B13), on the owner's answer to OQ9: 
 ## 2026-11-17 — The grid's rates of progress are imported as shares of the member's own speeds, and the crossing does not yet spend rounds — SUPERSEDED IN PART 2026-11-17 (open questions 4 and 6: the miss's duration and each pace's speed are imported) and 2026-11-17 (the crossing spends rounds: "Not built" and open questions 1, 2, 3, 5 and 7)
 
 **Ruled.** (Dungeon close-out plan §4 row B7, §6 item 2 in part, slice S17, to the approved board "ClimbPace".)
+
 - `spelunking.progress.<kind>` is `{success, fail}`, each `{share, speed}`: a ratio of one of the member's own speeds, `combat` or `run`, the module's names for the movement figures core derives in feet per round. It is read through the existing `spelunkingGrid` and `spelunkingOutcomeGrid` bindings: `spelunkingGrid` gains a success row per grid, claimed in page order between the adventuring row and the botched-throw row, and the one failed-throw cell that still moves the climber is read by the same parser from the outcome grid, whose cells wrap. `PRODUCES.spelunking` therefore names both raw tables, as `jumping` names its two, so the Ruledata Browser's citation covers either.
 - The share is the cell's printed fraction; a cell that names a speed and no fraction is the whole speed. A cell that names no speed, two, or any figure other than one fraction (a bare number, a share written in words) decides nothing and is left out, so no other rate is ever read in its place. The two speed names are the speeds' own words with letter edges, since extraction welds a figure onto them.
 - `progressRate(kind, which)` (`obstacles.mjs`) answers `{share, speed}` or null, and a Judge's override counts only as a share above zero of a named speed, as `adventuringTarget` and `botchBand` validate theirs. With nothing imported the answer is null.
@@ -548,6 +565,7 @@ Slice S13 of the dungeon close-out (finding B13), on the owner's answer to OQ9: 
 **Cost.** A world must re-run the Rules tables import for the rates; until then `progressRate` answers null and nothing reads it. A reader of the fail for an obstacle that prints none finds none.
 
 **Open for the owner** (each with the default a slice would build).
+
 1. What a made throw covers. The board and the record keep one throw per stretch (`covered` in stretches), with the rate setting the time. Default: unchanged, the rate sets time and not the count.
 2. Rounds are whole numbers (`advanceRounds` floors and clamps to one). Round each stretch up, or add the fractional time across a member's stretches and bill the whole rounds? Default: add across stretches, so a long climb is not overcharged by rounding.
 3. Several members, one clock. A party climbing at once spends the time of its slowest member once, or each member's time in turn. Default: the slowest member's, since the members climb together.
@@ -561,6 +579,7 @@ Slice S13 of the dungeon close-out (finding B13), on the owner's answer to OQ9: 
 **Supersedes** (in part) *The grid's rates of progress are imported as shares of the member's own speeds* (2026-11-17), whose open questions 4 and 6 put to the owner what the page prints: how long a miss that moves no one costs, and the speed each faster pace moves at. **Evidence:** the owner's 2026-11-14 ruling, "printed or structure is not an owner question: import" ("Not sure why the answer isn't sticking, import values"), which that entry did not apply when it listed the two as open; the architect's pass on the round-spending half, 2026-11-17 (RR ch. 6, Caving and Spelunking and Turns and Rounds), found both printed. The other five questions stay open or are decided elsewhere.
 
 **Ruled.** (Dungeon close-out slice S17, commit A: the imports the crossing's rounds need.)
+
 - `parseOutcomeCell` gains `rounds`: a positive whole count, as a numeral or a number word, right before a round noun, both with letter edges (extraction welds a figure onto the word after it). A cell that prints its count twice in forms that agree reads it; two that disagree decide nothing; a cell with no count before a round noun leaves the key off; a turn is not a round. `obstacleOutcome` passes `rounds` only as a positive integer, so a Judge's override with any other value reads as none. Until imported the key is absent; nothing reads it yet (commit B).
 - Three keys of the `formation` document, `climbPaceRates`, `crawlPaceRates` and `balancePaceRates`, each `{normal, faster, fastest}` of `{share, speed}`, are read from the S16 recipes, one paragraph and so one page apiece. `faster` and `fastest` come from each recipe's existing `pace` window: exactly two phrases, each a share (the binding's share words and fractions and percentages, plus the whole-speed word) and the one speed it is a share of, in printed order. A phrase with no share is not guessed to be the whole speed; a window with another count of phrases, a phrase naming two speeds or an unknown one, a speed said outside a phrase, or two signed penalties that collide, answers null, and two shares of one speed must rise. `normal` is the exploration-speed branch, read from a new `base` window of each recipe whose anchor holds no value: it names the exploration speed alone, whole where no share is printed, and a window that runs on into a second speed, names a speed other than the exploration one, or leaves a figure no phrase read (a multiple, a share the vocabulary lacks) answers null, so a drifted window is never read as the whole speed. A member left out leaves its key off and costs nothing beside it.
 - `PACE_SPEED_WORDS` is its own list (`exploration`, `combat`, `run`) and `PROGRESS_SPEED_WORDS` and `PROGRESS_SPEEDS` are not widened: a progress cell never names the exploration speed, and the two lists are published separately. `climb-pace.mjs` `paceRates(kind)` reads a key through `PACE_RATE_TABLE` (the same grouping as `PACE_TABLE`; a rappel has none) and validates a Judge's override as `progressRate` does: a share above zero of a speed in `PACE_SPEEDS`, else null for that pace.
@@ -577,6 +596,7 @@ Slice S13 of the dungeon close-out (finding B13), on the owner's answer to OQ9: 
 **Supersedes** (in part) *The grid's rates of progress are imported as shares of the member's own speeds, and the crossing does not yet spend rounds* (2026-11-17), its "Not built" paragraph and open questions 1, 2, 3, 5 and 7, and *The crossing is a section of the Dungeon tab, thrown a stretch at a time* (2026-11-16), its row "No clock until a later slice" and its bullet that the crossing spends no time. Also closes the open item in *A climber's pace is a pick on the member's record* (a faster pace moves no ground). **Evidence:** RR ch. 6, Caving and Spelunking (the grid's success bullets and the pace paragraphs, imported in commit A); RR ch. 6, Turns and Rounds; the owner's 2026-11-14 ruling "printed or structure is not an owner question: import"; `turn-engine.mjs` `onPartyTokenMoved`, whose fight and pause gates show how the module already bills movement, and `combat-bridge.mjs` `onCombatRoundChange`, which already bills each combat round; the approved board "ClimbPace" (Rounds spent, once, in the section's header).
 
 **Ruled.** (Dungeon close-out slice S17, commit B, from the architect's pass of 2026-11-17.)
+
 - A made throw still covers one stretch, and the rate sets time only: a press spends the stretch's feet (`stretchFeetAt`) over the rate's feet per round (`pressRate`, `pressRounds`). A stretch is the imported one, or what is left of the length for the last. A blank length spends nothing, and so does a fall; a miss that covers ground spends the grid's failed-throw row, and a miss that covers none the outcome's imported duration. A figure not imported spends nothing: no stand-in.
 - Outside a fight the base pace is billed at the member's exploration speed over `ROUNDS_PER_TURN`, as a drag of the party token is. A faster pace is its printed share of the speed it names. A rappel has no pace paragraph, so its rate is the grid's success row. Without the base pace's exploration cell imported, the grid's row does not stand in for it.
 - Time is summed as a fraction across the stretches of a crossing; the clock is billed up to `ceil(total - 1e-6)` (`roundsDue`), the record's elapsed time is rounded to a millionth, and the billed count only grows.
@@ -592,6 +612,7 @@ Slice S13 of the dungeon close-out (finding B13), on the owner's answer to OQ9: 
 **Cost.** A world must re-run the Rules tables import for the rates and durations; until then a crossing spends nothing and the header is blank. A fight begun mid-climb leaves the rest of that climb untimed. The turn card a crossing's advance posts carries no "by crossing" mark.
 
 **Open for the owner.**
+
 - ~~S17-3, several members on one clock: built as (a), together. Alternatives: (c) a Judge's setup pick between together and in turn, which needs a design first; (d) a fixed rope starts a later member's time where the crossing stood.~~ **Answered 2026-11-18 by the owner:** (a) stands. See "A made squeezing throw carries the member one round's move".
 - ~~B-b: built as ruled, the exploration branch outside a fight. The alternative bills the grid's rate everywhere.~~ **Answered 2026-11-18 by the owner:** stays as built.
 
@@ -600,6 +621,7 @@ Slice S13 of the dungeon close-out (finding B13), on the owner's answer to OQ9: 
 **Supersedes** (in part) *The squeeze's rows and the two escapes* (2026-11-17), its bullet "What a made throw carries a member along a squeeze is not ruled" and open question 1. **Evidence:** the owner's answers of 2026-11-18, which that entry did not have (it is under 7 days old, so the new evidence is named here). On dungeon close-out S15 open question 1: "Follow RAW, 1 turn move at a time if nothing specific". On S17 open question 3 (several members on one clock): "Follow RAW, that sounds right".
 
 **Ruled.**
+
 - The page (RR ch. 6, Squeezing) prints a throw each round at the start of the adventurer's initiative and what a miss costs, and names no distance for a made throw. The "nothing specific" branch applies: a made throw lets the member make their move for that round. The move is the member's combat speed, in feet per round, read from `memberSpeeds` as the swim rows read it (`squeezeAdvance(speeds)` answers it, null where it is not a positive finite number).
 - Example: a member with combat speed 40 ft on a 100 ft squeeze covers 40, 80, then 100 on three made throws and is through (`across`) on the third; a miss covers nothing that round. A chokepoint is still cleared by one made throw, and an escape still carries the imported distance.
 - A squeeze whose member has no combat speed has no throw: `squeezeRow` lists `speed` among the unknowns and refuses with an absence refusal, as a squeeze with no length does, so nothing is rolled that could move no one. A chokepoint reads no speed. A stuck member's escapes read none either.
@@ -619,6 +641,7 @@ Slice S13 of the dungeon close-out (finding B13), on the owner's answer to OQ9: 
 - S1's behaviour type (`b1be395a`) is dropped on the topic. Its `SETUP_FIELDS` export, its reader logic and its template-parsing test are kept, and the test now lives in `tools/test-hazard.mjs`.
 
 **Rejected.**
+
 - The behaviour type, the seeding record, the region and Judge marks, drift tracking and Take/Reset, the yes/no/blank selects and a choice at entry: all of it is the "big switchboard" the owner turned down. S2 was stopped before it wrote anything.
 - Core's token-enter events as the entry trigger (a ruling of the first design that the entry step keeps): they split every move at a region's edge and fire when a behaviour is enabled under a party already standing there. The step reads where the token stands after its own move instead.
 
@@ -634,6 +657,7 @@ Slice S13 of the dungeon close-out (finding B13), on the owner's answer to OQ9: 
 - The Region window's Place row is where "all to region" is honoured: a drop there, or on the Region on the map, reaches the place.
 
 **Rejected.**
+
 - All traps, obstacles and conditions on the Region, the owner's own "if easiest": it would have left every imported keyed room with no home for its traps, since those rooms are places with no Region.
 - The split, traps on the Region and obstacles on the place: the owner's ruling puts it out.
 
@@ -658,6 +682,7 @@ The card shows a hidden obstacle or condition to the Judges, marked, since the c
 **Supersedes** (in part) [The turn plan is the party's, and only Turn and Rest resolve it](DECISIONS-through-v11.14.5.md#2026-11-11--the-turn-plan-is-the-partys-and-only-turn-and-rest-resolve-it) (2026-11-11), its bullet "Only the Dungeon tab's Turn and Rest a turn, and a player's rest request, resolve the plan". The rest of that entry stands: the plan is the party actor's flag, the clock is spent once and first on a Turn or Rest, movement and combat rounds never resolve anything, and a move or a fight cancels as it ruled. **Evidence:** the owner's answer of 2026-11-18 on the scene search plan, open question 2, which the 2026-11-11 entry did not have: **"B" (a hasty check resolves at once, on a Round press).** A hasty search takes a round, so it cannot wait for the turn it is a tenth of.
 
 **Ruled.** (Dungeon close-out slice R-DC6.)
+
 - An activity opts in with `length: "round"` on its declaration (lib keeps the field untouched; an activity with no `length` is a turn). `resolvePlanRound(formation)` resolves the plan's unstamped entries of those activities, for members who take part, and returns `runPlanTurn`'s answer shape (`turn`, `due`, `progressed`, `results`, `flushed`). It is GM-client only.
 - It is called from the manual Round press only: the party sheet's `advanceRound` action, after its round advance. A round that movement, combat or the crossing counts resolves nothing.
 - It spends no clock time. The press has already advanced the round.
@@ -678,6 +703,7 @@ The card shows a hidden obstacle or condition to the Judges, marked, since the c
 **Rejected.** A remembered figure. **Cost.** A bookless world bashes no door.
 
 **Built.** (Dungeon close-out slice D2.)
+
 - *A term applies when its input is in play:* Strength when the basher's modifier is not zero, the pair term with a partner, the crowbar's when ticked, a size term when the steps are not zero (the larger or the smaller figure by sign), the spike penalty for each spike past the first. A term not in play needs no import. The botch band and the rebound apply to every bash, since the die is always rolled, so a bash lacking either is not thrown. `bashPlan` names each missing figure in `missing`; `bashDoor` answers `{ok: false, reason: "missing", missing}` before any die is thrown, and `{ok: false, reason: "noThrow"}` where the actor has no Dungeonbashing throw.
 - *The bash target is the basher's own Dungeonbashing throw* (`resolveCheck`, as `equipment/locks.mjs` `bashOpen` reads it), not a window on RR p. 267 that would give the figure two owners. A creature with no such throw has no bash: the monster passage (MM ch. 3, "Proficiencies for Monsters") gives it an Adventuring-equivalent proficiency and no figure the sheet carries, so the bash is refused with `noThrow` and a character's figure is never lent.
 - *A pair* follows RR p. 267 as printed (owner, 2026-11-18: "Follow raw"): the basher throws at their own target, and the partner contributes the one Strength term and the pair term the page names for a pair, nothing more. No combination of the two throws is invented.
@@ -685,7 +711,6 @@ The card shows a hidden obstacle or condition to the Judges, marked, since the c
 - *A botch is a failure.* A natural result in the band whose total reaches the target is a success and costs nothing, since the page's botch is a failed throw; with `throws` unimported the target alone decides. This is this slice's reading of the order "natural die, band, target".
 - *Spiking* with no `doorSpikeMax` imported hammers nothing. A Strength-scaled party check missing the factor is reported as not thrown, never as incapable.
 - *API:* `api.formation.doors` keeps `BASH_TARGET`, `BASH_STR_FACTOR` and `MAX_SPIKES` as `null` and `DOOR_KINDS` as an empty list (owner, 2026-11-18: "Keep each name exported with no printed value"), so nothing is removed; each docstring names its reader. It gains `maxSpikes()`, `bashStrFactor()`, `bashBotchBand()`, `bashReboundDamage()`, `doorRows()`, `doorRow()`, `doorKey()`, `bashThrow()` and `bashStrength()` (a solo basher's own Strength adjustment, negative included; a pair takes the stronger, RR p. 267). `bashPlan` takes the target and returns `ready`, `missing` and `needs`; `batterPlan` and `batterDoor` count `count`, `unit`, `tool` and `rounds` where they returned `turns`. `apiVersion` 35, for those shapes. Both functions shipped in v2026.11.14 through the namespace (apiVersion 24), and the policy calls a shape change a major; the owner, told they shipped and that outside callers are unknown, kept it in the minor (2026-11-18: "Still a minor"), and the new shapes are named in the release's Upgrading section.
-
 
 ## 2026-11-18 — The Judge's Turn plan lock warns where a player's refuses; Trapbreaking opens from one place
 
@@ -711,7 +736,6 @@ The card shows a hidden obstacle or condition to the Judges, marked, since the c
 
 **Cost.** A card can say disarmed for a trap the thrower then discharges, followed by the one-line note. A discharge answered after a Judge reset the trap is dropped without a word.
 
-
 ## 2026-11-25 — A place made from an unfound point is closed until its token is shown (T-0813)
 
 **Ruled.** Make it a place on a point nobody had found made the location actor as any hand-made place is made, open to the table at Owner, and hid only its token. The place stood in every player's Actors tab with the point's note on its sheet. The place is now made closed: `promotedPlaceData` takes `hidden`, names an ownership default of None, which the location feature's table default yields to, and sets the module flag `hiddenPlace`. The Judge showing the token is the reveal. On it the leading GM client (`installHiddenPlaceReveal`, an `updateToken` hook) gives the place the default every other hand-made place has, Owner, and removes the flag. The gate is Foundry's own ownership and no second scheme. The principle is the owner's, said of the summon gate in the same batch of reports: "the approach is follow foundry permissions, don't invent new ones". The shape here (closed at creation, opened at the token's reveal, a hand's ownership kept) was settled between the sessions working that batch and has not been put to the owner. A place whose ownership a hand changed before the reveal keeps what that hand set and only loses the flag (`revealOutcome`): a default of None with no level above None for any user who is no GM is the shape the place was made with, and any other shape is the Judge's own. The reveal is one way, and hiding the token again closes nothing. A place promoted from an incident card (`promoteIncident`) passes no `hidden` and is made for the table as before.
@@ -723,11 +747,13 @@ The card shows a hidden obstacle or condition to the Judges, marked, since the c
 ## 2026-11-19 — The crossing rules' three owner answers
 
 **Ruled.** The owner answered the three questions the dungeon close-out's batch 3 put (plan §19). The managing session relayed the answers before batch 3 was parked; they govern its build.
+
 - **OQ-A, the precarious path.** "Mountaineer + assisted (Recommended)". A mountaineer carrying the kit, and the members he assists, may try the precarious path. They throw at his level, as RR ch. 3, Mountaineering (p. 115) gives. Where RR ch. 6, Spelunking, admits Climbing alone on that column, it is not followed. This reads OQ3's "(c), conditions only" (plan §12) as that qualifier says: the stricter reading applies to conditions, never to who may try. It follows OQ11's ch. 3-over-ch. 6 precedence.
 - **OQ-B, what calls the balance save on a ledge** (RR ch. 6, Spelunking). "Both (Recommended)". A member's HP fall prompts the Judges with a card, and nothing rolls by itself. A Judge-only "Took damage" press covers damage the hook cannot see.
 - **OQ-C, Cat Burglary's catch-yourself** (RR ch. 3, Cat Burglary, p. 108). "Any obstacle fall (Recommended)". It covers any fall from a failed obstacle throw, not only the climbs ch. 6 files under Climbing. It covers neither a failed balance save nor a jump.
 
 **Rejected.**
+
 - OQ-A: Climbing holders only, at their own level. Also rejected: an assisted Climbing holder at the mountaineer's level.
 - OQ-B: the hook alone, or the press alone.
 - OQ-C: the easy and sheer climbs only.
@@ -745,7 +771,7 @@ Qualifies "Strength on a Dungeonbashing throw has one owner" (2026-08-30, qualif
 **Cost.** The party card's die is a bare d20 against a target with Strength inside it, so its total no longer carries Strength. The Follower Card and core's own sheet roll the stored field through `rollAdventuring` with no target, and take no Strength. A figure a spell set takes no Strength.
 
 | Position | Strongest counter | Strength |
-|---|---|---|
+| --- | --- | --- |
 | Strength inside the figure | A door or a push that omits `strength: false` counts it twice | Medium: the two callers are commented, and the suites pin the party figure with Strength in it |
 
 ## 2026-11-19 — The Trapbreaking dialog is one window per party and character, and a Judge is warned past what stops a player
@@ -777,6 +803,7 @@ The dialog is one window per party and character (`trapbreakWindowId`): reopenin
 **Evidence.** The owner, 2026-11-25: "Tool permissions are hardcoded (e.g. summons) by server role instead of object ownership, only judge secrets are supposed to be an exception to this rule". The owner's principle the same day (T-0793): "Spell owner can setup the spell as needed. Trusted players own their sheet and instances of items within. I guess regular Player only gets ownership of the sheet itself and not subitems they don't own? In either case the approach is follow foundry permissions, don't invent new ones." The owner selected card 4, "Summons plus the party sheet", and the reading of secrets that keeps a hidden thing hidden while the control that reaches it follows ownership. Asked "Build the party sheet's Player and Trusted seats as drawn on the board?", the owner pressed "Build as drawn" (the hub's button, on board version 1795630967-fd3d).
 
 **Ruled.** A seat's press follows what it owns of what the press writes, read through Foundry's own tests; a Judge's secret stays the Judge's. `PartySheet._prepareContext` computes one seat (`isGM`, `ownsMember`, `ownsEveryMember`, `ownsParty`, `canBrowse`) and the frame draws a cell only where its seat field holds, never as a dead glyph.
+
 - The saves rail and Supplies, for a seat owning a member: the press rolls or rations the members whose characters it owns, on the same public card. The Magical toggle is the window's own state and follows the rail. Their tooltips on a non-Judge seat say what the press covers.
 - Checks, and the delve's and the city's methodical search: a seat owning a member sends the existing `check` request; the Judge's client rolls and keeps the result.
 - Deal XP, for a seat owning every participant, since the deal writes each one; its card goes to the Judges and the seat that dealt.
@@ -796,6 +823,7 @@ The dialog is one window per party and character (`trapbreakWindowId`): reopenin
 **Evidence.** The owner, 2026-11-25: "Tool permissions are hardcoded (e.g. summons) by server role instead of object ownership, only judge secrets are supposed to be an exception to this rule"; and "follow foundry permissions, don't invent new ones". The owner, 2026-11-14: "players get blocks, judges get warnings". The owner, 2026-11-01: "players can bring in and out their actors to the party so it's not GM locked". The owner said "yes" to the design board for the heads and the Place row (2026-11-25).
 
 **Ruled.** The hub's rulings of 2026-11-25 on that evidence, not owner rulings of their own. A seat's press follows what it owns of what the press writes; a Judge's secret stays the Judge's.
+
 - A seat that owns a party member presses the mode's own head: on the Dungeon tab Turn, Round, Rest a turn and Hurried, on the City tab those and Hop, on the Wilderness tab Next hex, Work the country and End day. The delve's and the city's pace press on the figures rail is the same press. Turn and Round **ask the Judge** on any other seat (the existing `askPress`; nothing moves until the Judge presses). Rest relays as before. The other five go through one closed relay, `partyPress` (`party-press.mjs`): the Judge's client takes the attested sender, reads only the entry's own parsed arguments, tests ownership of a member through Foundry's `testUserPermission`, tests that the party is still in a mode the press is open in, and runs the SAME executor the Judge's press runs. It never reads `judge` and never passes `override`: a seat is blocked where a Judge is warned.
 - **Undo stays the Judge's. Hunted here stays the Judge's**, as a secret.
 - **A member-owner's End day also answers the day's end.** `closeDay` is the one closer, so the tracker's offer and the pill cannot end a day two ways; `offerDayEnd` stays the Judge's dialog, and now answers `"answered"` and does nothing when the day moved while the dialog stood open.
@@ -804,6 +832,7 @@ The dialog is one window per party and character (`trapbreakWindowId`): reopenin
 It fulfils "A party-sheet press follows ownership of what it writes (T-0792)" (2026-11-25), whose last bullet left the delve's pace a reading and said the pace press opens with the next batch.
 
 **Rejected.**
+
 - A toggle as the pace press's payload: a second seat's press would flip it back. The press names the pace it wants, and `setHurried` answers whether the record changed, so a repeat changes nothing and announces nothing.
 - A hop list that shows the Judge's hidden place tokens to a seat: a hidden token is no place a seat may be walked to. The list leaves them out, and the relay refuses a crafted hop at one (`noTarget`); that check is the real block.
 - A refusal that names a closed place: "no place here" and "a place the seat does not own" answer the same, so a drop never reveals a place the seat cannot open. The words are the ones bare ground earns (`REGION_PLACE.refused.noRegion` for a hazard, `traps.dropNoWall` for a trap).
@@ -818,6 +847,7 @@ It fulfils "A party-sheet press follows ownership of what it writes (T-0792)" (2
 **Evidence.** The owner, 2026-11-25: "Tool permissions are hardcoded (e.g. summons) by server role instead of object ownership, only judge secrets are supposed to be an exception to this rule"; and "follow foundry permissions, don't invent new ones". The owner, 2026-11-14: "players get blocks, judges get warnings". The owner selected card 2's reversals and, in the same card, the line "Standing under the same answer, with no control built yet: … the token-shape "Judge toggle" (2026-11-03)", which the hub reads as reversed with the rest.
 
 **Ruled.** The hub's rulings of 2026-11-25 on that evidence, not owner rulings of their own. A seat's control follows what it owns of what the control writes; a Judge's secret stays the Judge's.
+
 - **A seat that owns a party member is drawn, and may use, the party's form.** The band's mode select and name; the City tab's six pickers (pace, streets, route, hour, intent, conveyance), its road, tracker and navigation lines, and The city section itself on a map with no district or place; the Wilderness tab's movement tiles, Back to automatic and Undo, flight, Sky with Roll weather, the Day section and Camp's exposure and declarations; the Order tab's head (Fastest, Undo, Auto-arrange, Frontage, token shape, column colour, Load order, Add a blank, Skill audit), a blank's move and Remove. The Sky section is drawn to such a seat whether or not the sky has told the table anything yet.
 - **A seat that owns a RollTable is drawn its Monster level row**, on the sheet's own editability (`app.isEditable`: a RollTable update needs OWNER); the row follows the table's ownership, not a party's.
 - **One relay carries the fields, `partyForm`.** Its allow-list is closed (`PARTY_FORM_PATHS` and the day board's slots, `party-form.mjs`): the name, frontage, token shape and column colour; `travel.mode` and `travel.hour`; the city's six; flight's three; the Sky's season, auto, fronts, temperature, precipitation, wind and footings; the day's kind, slots, declared, traps and no-sleep; camp's exposure and its three declarations. The Judge's client picks the form against the list again, whoever sent it, and applies it with `judge: false`. **Stripped, so no relayed form reaches them:** the country overrides, the lost note, what a seat is shown, who is in camp and its target, the default encounter table, the hex label (only the Next hex press reads it), the description, and the crossing's flag (written direct by the party actor's owner). The Judge's own seat applies a submit directly, as before.
@@ -829,6 +859,7 @@ It fulfils "A party-sheet press follows ownership of what it writes (T-0792)" (2
 - **Still the Judge's, as secrets or as a role Foundry fixes:** the hunter's name and the Hunted here box, the camp's throw lines, the POI hex stock and the search's two selects, the wilderness lost glyph, the Judge tab, and Disband (an Actor delete is Assistant by role).
 
 **Rejected.**
+
 - A `dayPlan` relay beside `partyForm`, as the redesign's phase 4 planned: a second op for fields one allow-list covers, with its own refusals to keep in step.
 - Carrying `settlement.wanted` in the allow-list: a player could clear the Judge's mark by ticking a box. The box is ruled a secret on the City tab; counter (medium): a party usually knows it is wanted, so the box may open later with the hunter's name still the Judge's.
 - Writing the saved orders through the relay for a member-owner: the list belongs to no party, so no member's ownership licenses it. A seat Foundry lets write world settings writes it itself.
@@ -836,6 +867,7 @@ It fulfils "A party-sheet press follows ownership of what it writes (T-0792)" (2
 **Cost.** A player who owns a member can change the party's mode, frontage, day plan and token's shape. Every field edit is a relay round trip and needs a Judge's client online; with none lib warns and nothing is written. A saved order a player wants kept needs a Judge to save it, or the Configure Settings permission. Every release and guide shot of the party sheet's Wilderness, City and Order tabs on a player seat is stale until retaken.
 
 **Supersedes in part**, each older than 7 days:
+
 - "2026-10-31 — What carries a member is arranged, and the mode is read off it" (archived): the clause "`travel.movement.set` is the one stored word, the Judge's". It is 25 days old. A seat that owns a member sets it by a tile, Back to automatic or Undo, through `partyPress`.
 - "2026-11-03 — The party token's size is the Judge's switch, and a moving party snakes" (archived): the Judge toggle. It is 22 days old. The owner's "Judge toggle for fixed size vs dynamic (matching marching order)" stands as what is chosen; a member-owner chooses it. The snaking stands.
 - "2026-11-03 — The skill audit rolls an ability for the party, privately, on the ability's own throw" (archived): the clause "The audit window is the Judge's own". It is 22 days old. Its In force row already says it is superseded in part by "2026-11-11 — The party check resolves through the abilities"; the roll and its whispered card stay the Judge's.
@@ -847,6 +879,7 @@ The In force rows of the three archived entries are qualified in the same change
 **Evidence.** The owner, 2026-11-25: "Tool permissions are hardcoded (e.g. summons) by server role instead of object ownership, only judge secrets are supposed to be an exception to this rule"; and "follow foundry permissions, don't invent new ones". The owner, 2026-11-14: "players get blocks, judges get warnings". The owner selected card 2's reversals for the water penalty (#10), Search here and the dungeon haul (#11) and the landing save, footing and Haul (#13), and, in the same card, the standing line that the squeeze's Shape pick "stands under the same answer" as the token shape, which the hub reads as reversed with the rest. Example of the rule at work: a Player who owns the party's adventurer presses Begin on the Dungeon tab where only a GM seat could, and the Judge's client does the writing the Player's seat cannot.
 
 **Ruled.** The hub's rulings of 2026-11-25 on that evidence, not owner rulings of their own. A seat's control follows what it owns of what the control writes; a Judge's secret stays the Judge's.
+
 - **The crossing as a whole follows the party actor's ownership** (`getPartyActor(formation).isOwner`, which is true for a Judge). That seat is drawn Begin, and while a crossing is open the setup (the water conditions, the penalty pick and its larger figure, the movement, the squeeze's Shape and length, the gap, depth, rope and landing switches, and the Judge's modifier), Throw all and End. The setup is written **direct from the owner's own client**, a flag on an actor that seat owns (`applyCrossingForm`). Begin, End and Throw all are one relay, `crossingRun` (`begin` with a kind, `end`, `throwAll`, the last two naming the open crossing's id): the Judge's client tests Foundry's OWNER on the party actor for the attested sender, refuses a stale id, and runs the Judge's own function with the sender passed in. They cannot be direct, since `releaseStrays` and `syncHeld` write bodies the seat does not own.
 - **A seat is blocked where a Judge is warned.** End is refused to a seat that is no Judge while a member is stuck or drowning, with their names; the Judge's End still warns and goes ahead. Throw all on a Player's press throws only for the members that user owns, every row read as a player's.
 - **The Judge's modifier keeps its label** and is offered to the party's owners. The id of whoever typed it is stored beside it (`judgeModBy`, cleared with it), and its tooltip, and the modifier part of every target's tooltip, name who set it: "Set by <the user's name>", or "Set by the Judge" for a Judge, an id no user holds, or none. The Trapbreaking window's reads "Typed on this seat".
@@ -856,6 +889,7 @@ The In force rows of the three archived entries are qualified in the same change
 - **The wall configuration sheet's trap row mounts where Foundry lets the seat write the trap onto that wall** (`canTrapWall`), in place of the Judge's seat. This is the follow-up the Cost of "A member-owner presses the mode's own clock and day, and drops onto a place they own (T-0792)" left open.
 
 **Rejected.**
+
 - A direct landing roll on the Player's seat. `landFor`'s in-flight guard is one set for each client, so a Player and a Judge pressing together could each roll, and a card to the Judges from a Player's client needs the whisper permission a world can revoke.
 - Begin, End and Throw all written direct. They write the members' bodies and the held conditions, which the seat does not own.
 - The record's "owns any member" test for the crossing. The crossing is a flag on the party actor, so it follows that actor (the party's own test in B3's cross-cutting split). Counter (medium): under `playersMoveParty` a Player who owns no member owns the party actor, so can edit a crossing's setup and Begin one, though not change the party's mode. That is the Judge's own ownership setting at work, and it touches no secret.
@@ -866,6 +900,7 @@ The In force rows of the three archived entries are qualified in the same change
 **Cost.** The relayed landing save skips the system's dialog, so no situational bonus is offered there; the squeeze entry's Cost line records the same for a landing save inside an attempt. A Player's footing pick on a row the Judge would only be warned on is drawn and refused with words, not hidden, since the row's press follows the member's ownership and the refusal is the Judge's client's. A Player may not End a crossing while a member is held; a Judge ends it. A relayed press needs a Judge's client online; with none lib warns and nothing is written. A Player who owns the party actor can type a modifier that moves every member's target; the tooltips name who set it, and the Judge may change it. Every release and guide shot of the Dungeon tab's crossing, Search here and the Trapbreaking window on a player seat is stale until retaken.
 
 **Supersedes in part**, each older than 7 days except the last:
+
 - "2026-11-17 — The water penalty is a size the Judge picks, the conditions its reason": who picks. It is 8 days old. The owner's "1a" ("The Judge picks one of the imported penalty sizes or types a larger one") stands as what is picked.
 - "2026-11-17 — A jump is attempted: the die is rolled at the press, and the footing follows": the bullet "The Judge's landing save press and footing pick stand as the override". It is 8 days old. The swim entry's "no control carries a swimmer across" is about arriving and stands.
 - "2026-11-17 — The squeeze's rows and the two escapes": the bullet "The Shape pick is the Judge's". It is 8 days old. The chokepoint comparison that follows it stands.
@@ -880,6 +915,7 @@ Stands: "2026-11-19 — The Trapbreaking dialog is one window per party and char
 **Ruled.** `formationHasLight` reads the state, not the figure: a shining magic light counts as a lit flame with no imported reach already does, so `isPartyInDark`, the dark pace, the warnings, the turn card and the header's light cell read it. A shuttered or stowed one does not. `mapping.mjs` raises its unimported state for a shining magic light that states no band at all (daylight, bright and dim all blank, which is what a cast writes); a light with any band typed is a figure somebody set, and a dim-only one lifts the dark but lights no mapper, as before. The figure readers (the token and column light, lib `lightLevelAt`) read nothing from a blank band, so they are unchanged. A row whose reach is blank shows **Set reach** to a seat that owns the record (`effect.isOwner`), which opens core's own effect sheet; no End button is added and no permission is invented.
 
 **Rejected.**
+
 - Counting a light only with a reach (the T-0794 reading, below): a cast's light would then read as no light until a Judge typed three figures, with no control on the sheet that said so.
 - A Set reach form of the module's own. The record's own sheet is the entry point Foundry already gives its owner.
 - An End button on the row. The brief's design board left it off; a cast's own duration ends the record.
@@ -895,14 +931,16 @@ Qualifies "The Trapbreaking dialog is one window per party and character, and a 
 
 ## 2026-11-27 — A provision's size comes from the page or a hand, and a water vessel keeps what is left (T-0911) — SUPERSEDED IN PART 2026-11-27
 
-**Evidence.** The owner's report, 2026-11-27: "The party sheets don't remove rations and don't recognise ration items on actors; the camp keeps reporting it when they aren't dehydrated or anything". Recognition was one reader (`provisionOf`, d81a360b). What remained was the size of a unit: an imported week's ration counted as one day, a vessel as a whole day where its own entry makes it a fraction of one, and a hand-made item as one day by a figure no page gives. These are the orchestrator's calls, made under the owner's three principles, quoted: "every value has a control, everything has a manual override or entry point, and nothing is buried in a hidden table". Design board: https://claude.ai/artifact/Ukr95yfa3ddjdsaCkPGkXb (artboards Camp, Item provision, Owner questions).
+**Evidence.** The owner's report, 2026-11-27: "The party sheets don't remove rations and don't recognise ration items on actors; the camp keeps reporting it when they aren't dehydrated or anything". Recognition was one reader (`provisionOf`, d81a360b). What remained was the size of a unit: an imported week's ration counted as one day, a vessel as a whole day where its own entry makes it a fraction of one, and a hand-made item as one day by a figure no page gives. These are the orchestrator's calls, made under the owner's three principles, quoted: "every value has a control, everything has a manual override or entry point, and nothing is buried in a hidden table". Design board: <https://claude.ai/artifact/Ukr95yfa3ddjdsaCkPGkXb> (artboards Camp, Item provision, Owner questions).
 
 **Ruled.**
+
 - A unit's size is read from the page: a ration's from its price row's label, a vessel's from its own entry's paragraph. Where that paragraph counts the day in vessels, the count is the size, since it is the page's own rounding of what the vessel holds against what a person drinks. A hand size on the item (Days per unit) comes first.
 - Food or water with no size (2B): End day leaves that member's ladder alone, and its card names the member and the item, with the page. The orchestrator: "With nothing imported, the field stays blank and the feature fails without breaking: no wrong figure is written." The size field is editable on the item, its tooltip carries the page reference, and setting a size brings the member back into End day's count.
 - Water vessels (1A): each vessel keeps what is left in it, and End day draws each drinker's day from the vessels they carry. A vessel never goes below empty, and an emptied vessel stays in the pack. The Camp tab shows what is left in each vessel. A manual Refill press there fills them, and whether water is at hand is the Judge's call at the table. Who may press Refill follows Foundry ownership of the actor holding the vessel, with no GM-only gate. What is left is editable by hand on the item.
 
 **Rejected.**
+
 - 2A, an unsized item feeds no one: it would write a hunger that is not true.
 - 2C, one day a unit: a stand-in figure, which the printed-value doctrine forbids. A world that never imported sizes would keep feeding at a rate the book does not give.
 - 1B, End day compares the water carried with the need and changes nothing in a pack: running dry would be decided only by hand.
@@ -916,12 +954,14 @@ Qualifies "The Trapbreaking dialog is one window per party and character, and a 
 **Evidence.** Slice C built the Going without table from the board above (artboard Camp). Its implementer found that a body set dehydrated by hand read watered again after one dry day under the registry's threshold. Thirst's rung was read afresh from its clocks on any day short of full, while hunger's never steps down on short commons. The book ends dehydration only with a day's full water (RR ch. 6, Dehydration).
 
 **Ruled** (the batch's calls under the owner's three principles, on the board the orchestrator approved):
+
 - The Going without table lists every member. A seat that owns the member gets a menu per rung; any other seat sees the word. The list of the suffering it replaces offered no control.
 - A rung set by hand resets that ladder's runs to 0 and carries a "set by hand" mark. The next End day that steps the ladder clears the mark; a held ladder keeps it.
 - Thirst steps down only on a full day's water, as hunger does on a full ration. A short or dry day never ends dehydration. That is the printed procedure; the old reading let a half day after a dry one end it.
 - A water forage deposit that End day has drawn on gains what is found in its left as well as its quantity, so found water counts without a Refill. The entry above's cost line said otherwise; that line is overtaken.
 
 **Rejected.**
+
 - Leaving thirst as it was and narrowing the hint: a hand-set rung would hold for hunger and not for thirst, and the menu would promise what the next day undid.
 - Keeping the runs under a hand-set rung: a lowered rung would climb straight back on the next short day.
 
@@ -932,6 +972,7 @@ Qualifies "The Trapbreaking dialog is one window per party and character, and a 
 The owner, 2026-09-22: "Extend the split rewards tool to include loot added to its container." The container is the party's treasure pot (treasure DECISIONS 2026-11-17); the party actor refuses items, and the pot is where a find and who took which card are recorded.
 
 **Ruled.**
+
 - Deal XP's window becomes the Rewards window (`rewards-app.mjs`), opened by the same star among the party sheet's quick tools and by the same seat (`ownsEveryMember`, 2026-11-25). Experience is unchanged in what it computes and writes. Treasure is a second section with its own press, no confirmation and no order between the two.
 - The Treasure section divides a pot through the `treasure-finds` contract and `lib/share-out.mjs`. Shares are `shareFor(actor, {kind: "treasure"})`: a player character takes one full share, a henchman its record's treasure share else the imported one (RR ch. 4). A share typed in the window counts for that division and is never written back to the record.
 - Coin leaves the pot through the Judge's client and moves between members on the pressing seat through `transferCoin`. A player whose members cannot reach each other is refused and the debt is listed; a Judge is carried past reach by the money API's own override. A payment that cannot make change is retried for the coin that is there and the rest is listed owed.
@@ -940,6 +981,7 @@ The owner, 2026-09-22: "Extend the split rewards tool to include loot added to i
 - The party overview's Deal XP button is hidden through `renderApplicationV2` filtered by the declared `party-overview-app` class, since core's bundle minifies its class name and the named hook is never raised (ledger finding T-0961). The hidden button carries its reason in `data-tooltip`, not a `title`.
 
 **Rejected.**
+
 - A Divide press in the pot's party aside beside Quick grab (the architect's counter, moderate): two places would divide the same pot, and the window already holds the shares and Experience beside it.
 - Writing a typed share back to the henchman's record: a division is one night's reading and the record's share is the Judge's standing figure, set on the Service panel.
 - A settlement-only tool: a pot's coin and cards would still be moved by hand, which is the work the owner asked the tool to take on.
@@ -949,14 +991,16 @@ The owner, 2026-09-22: "Extend the split rewards tool to include loot added to i
 
 ## 2026-11-28 — Found water is water already found, not a vessel (T-0921)
 
-Supersedes in part "The Camp's rung menus set a ladder by hand" (2026-11-27), whose last Ruled bullet had a water deposit End day drew on gain its found days in `left` as well as its quantity, and the cost line of "A provision's size comes from the page or a hand" (2026-11-27). Both are under 7 days old; **new evidence:** the ledger row T-0921 found that a foraged water stack's quantity counts the days found (a day a unit), so the Camp listed it as a vessel and Refill unset its `left`, giving back every day ever found after End day had drawn five down to one. The batch's calls, approved on the board (https://claude.ai/artifact/SP4GJVdLwL4g2MpFXTRA7e, artboard Camp), under the owner's three principles, quoted: "every value has a control, everything has a manual override or entry point, and nothing is buried in a hidden table".
+Supersedes in part "The Camp's rung menus set a ladder by hand" (2026-11-27), whose last Ruled bullet had a water deposit End day drew on gain its found days in `left` as well as its quantity, and the cost line of "A provision's size comes from the page or a hand" (2026-11-27). Both are under 7 days old; **new evidence:** the ledger row T-0921 found that a foraged water stack's quantity counts the days found (a day a unit), so the Camp listed it as a vessel and Refill unset its `left`, giving back every day ever found after End day had drawn five down to one. The batch's calls, approved on the board (<https://claude.ai/artifact/SP4GJVdLwL4g2MpFXTRA7e>, artboard Camp), under the owner's three principles, quoted: "every value has a control, everything has a manual override or entry point, and nothing is buried in a hidden table".
 
 **Ruled.**
+
 - A stack that reads as water and carries the `foraged: "water"` flag (`isFoundWater`) is found water. It stays in the party's Water figure and its tooltip, named there with its count and the days it holds. It leaves the Camp's Vessels list, the list Refill acts on, and `refillActor` passes it over, so the notice counts vessels only.
 - Drinking found water lowers its quantity as eating found food does: the quantity falls to the units still holding a day and no `left` stands over a whole count. A part-day is held as `provision.left` over the last unit, with the quantity kept at its ceiling. The item sheet draws no Left for a found stack, except while a part-day stands, so that figure keeps a control.
 - A deposit landing on a stack that carries a `left` still raises it with the quantity (`forage-run.mjs`), so a part-day is never undercounted.
 
 **Rejected.**
+
 - Refill restoring found water to the days found: water already found has no container to fill, and the days drawn were drunk.
 - Holding the part-day as days used off the top unit, as `uses` does for food: it follows a hand edit of the quantity, but it gives the water reading a second storage shape for a case that arises only on a half portion. Left stays the one figure.
 
@@ -969,6 +1013,7 @@ Supersedes in part "The Camp's rung menus set a ladder by hand" (2026-11-27), wh
 **Ruled.** The reader and the control coincide. A declaration (`flags["acks-extras"].provision` with a kind) is honoured on a good of any type, and the sheet offers the fieldset wherever one stands. The name, the import stamp and the foraged flag are read on goods of type `item` alone. A weapon or armour named like a ration reads as no provision, and a Judge declares one by hand where it is meant to count. After this every item `provisionOf` can read is an item whose sheet shows the fieldset.
 
 **Rejected.**
+
 - Offering the fieldset on every goods type: a sword's sheet would carry a control no Judge is likely to use, where a declaration through the flag already opens it.
 - Keeping the any-type reading: an unimported weapon with "ration" in its name fed a party and had no control to say otherwise.
 
@@ -981,6 +1026,7 @@ Supersedes in part "The Camp's rung menus set a ladder by hand" (2026-11-27), wh
 **Ruled.** The day change settles every party in ONE ledger write. `planDaySettle` works out each party's settle from a read, with the sky cache threaded through all of them and written once; `patchFormations` then writes every plan in one `commit`, and `applyDaySettle` checks the watermark inside the lock, for a stamp as for a settle. A throw while planning one party skips that party only. `settleDayChange` keeps its signature for End day's calendar-less counter path and is built on the same pair. "A whole-record write is an update, never an insert" (2026-08-20) stands as it was written: `patchFormations` goes through `commit` and skips an id the ledger no longer holds, so its row in `## In force` needs no qualifying.
 
 **Rejected.**
+
 - Stamping only on entering journey mode: it changes a standing ruling, and a party enters the mode by more than one route.
 - Relaying every Judge window's write to the primary window: a write is a mutate closure, and a closure cannot cross a socket.
 - Storing each formation apart: a migration of the whole ledger.
@@ -995,6 +1041,7 @@ Supersedes in part "The Camp's rung menus set a ladder by hand" (2026-11-27), wh
 **Supersedes in part** *Swimming's printed magnitudes move to the register (2026-09-02)*, its Swimming-bonus clause; and *The squeeze's printed figures are imported, and Contortionism's bonus there is the passage's own* and *The squeeze's rows and the two escapes* (both 2026-11-17), their wiggle clauses. **Evidence** (both squeeze entries are under 7 days old): the ability's effect is applied on no seat; the cookbook's Acrobatics, Cat Burglary and Contortionism rows are never written to an actor, so nothing applied them; a relayed press skips core's dialog; and the landing save's bonus (owner, 2026-11-17, "5a") is the same read. Implements *Jumping holds no printed value that already has an owner* (2026-08-15): what Acrobatics is worth to the save is the ability's own row, passed in.
 
 **Ruled.**
+
 - Each proficiency's own imported `modifier` row owns its term on a crossing, read once by `lib/typed-modifiers.mjs` `proficiencyTerm` (`PROFICIENCY_QUERIES`): Swimming (RR p. 119) on the swim throw, Acrobatics (RR p. 105) on the landing save, Contortionism (RR p. 109) on the wiggle's Paralysis save. Cat Burglary's `save` query ships and nothing reads it yet; its two `proficiencyThrow` rows are read by `mountaineering.mjs` `catBurglaryTerm`. A holder with no row of their own reads the world's imported definition. No figure is ever zero: a holder whose row carries none is an absence.
 - The landing save and the wiggle hold the term on the figure core's `rollSave` reads (`withSaveShift`), so core's dialog and card carry it, and the verdict compares against the target less the term. A term an enabled Active Effect of the holder's own already writes adds 0 (`standAside`). Example: a Contortionism row of +2 on the Paralysis save takes 2 off the number the wiggle rolls against; with the effect applied on the actor the save already holds it, and the crossing adds nothing.
 - The tooltip names the term and the page the proficiency is imported from. A holder with no figure has no landing save to roll and no wiggle, for every seat, and the tooltip says the row carries none.
@@ -1007,6 +1054,7 @@ Supersedes in part "The Camp's rung menus set a ladder by hand" (2026-11-27), wh
 ## 2026-11-28 — The rest prompt (T-0051)
 
 **Ruled.** The owner, 2026-11-28: "A: a prompt for each seat owning a member"; "All recommended". Example: Ana owns two members and Bo one; at the interval each gets a prompt for their own, and Ana's Rest locks her two and rests nobody else's.
+
 - Each client derives the prompt from the clock it already reads (`rest-prompt.mjs` `evaluateRestPrompts`): a delve, the imported interval reached (`constants.mjs` `restDueFor`), no fight, no move this turn. Nothing is sent to open it, so a late join or a reload finds it. It is shown once for each interval (`restPromptKey`, the turn the party last rested on), and a seat that answered or closed it is not asked again for that interval (user flag `restPrompt`, one scalar per party).
 - Rest is the turn plan's lock and nothing else. The prompt sends `plan` with `actorIds`, never `rest`, which rests the whole party; only Turn and Rest resolve the plan (2026-11-11 stands), nothing is pre-locked, and the last lock spends no turn.
 - A seat is asked when it owns a member who takes part; a Judge always, for every member, with a member nobody present owns ticked to start. A press by a Judge who is not the active Judge is asked of the active one by user, with the turn seen.
@@ -1019,6 +1067,7 @@ Supersedes in part "The Camp's rung menus set a ladder by hand" (2026-11-27), wh
 ## 2026-11-28 — An assisted member throws at the assisting mountaineer's level
 
 **Ruled.** The owner, 2026-11-18, on whose level an assisted member throws on a rappel and a crawl: "Mountaineer's level". A member assisted by a mountaineer throws on the imported Climbing ladder at that mountaineer's level (RR ch. 3, Mountaineering, p. 115), with their own conditions, the Judge's modifier and, where they hold Climbing, their pace. RR ch. 6's two sentences that give the member's own level (p. 269) are not followed. Example: a member of level 2 assisted by a mountaineer of level 5 throws the figure the Climbing ladder gives at level 5.
+
 - A member's `kit` and `assistedBy` (an actor id) are marks on the party actor (`crossingLead`), read by `crossing.mjs` `leadInputs`, so they stand into the next crossing of the party; an `assistedBy` naming nobody the party holds, or a member who holds no Mountaineering, assists no one. Nothing reads a sheet's inventory, because party gear rides on the party.
 - Mountaineering gives nothing without the member's own kit (OQ4 a, 2026-11-17). A Mountaineering holder with no kit marked and no other way in (no Climbing, no assist) is therefore a permission refusal, which is a behaviour change from the earlier row: a player is blocked, and a Judge is warned and throws as an ordinary adventurer. An assist counts only when the member and the mountaineer both carry the kit and the mountaineer holds Mountaineering. A kitted mountaineer and the members he assists may try the precarious path, as 2026-11-19 ruled.
 - The cap, each kit's words and the failing face are rows on the Mountaineering proficiency (`register/rr/p107-p123.json`), read by `mountaineering.mjs` `mountaineeringOf`. The mountaineer who holds Climbing too, at the base pace, fails only inside that row's natural band; the Spelunking grid's botch band is not read for it. Past the cap an assisted member is blocked for a player and warned for a Judge; with the cap not imported the row refuses as an absence.
@@ -1031,6 +1080,7 @@ Supersedes in part "The Camp's rung menus set a ladder by hand" (2026-11-27), wh
 ## 2026-11-28 — The camp night
 
 **Ruled.** The owner, 2026-11-28 (the table of questions, Q3): "A: everyone from Make camp, on journeys and in cities only"; and to the other questions "All recommended". Example: a party of six makes camp and all six are slumbering on the map; at an encounter the Judge lifts it from whoever was awake; in a dungeon there is no Make camp. RR ch. 6 (Sleep) prints the state: a creature in restful sleep begins an encounter slumbering and rolls no surprise.
+
 - **Break camp gathers and closes nothing; End day is the night.** `closeDay` throws the night's encounters after `endDay`, so a Break camp that closed the day would gather the sleepers before the Judge read the card, or give the result away by waiting. Make camp, End day with the camp standing, Break camp. `closeDay` stays the one caller of `runRestNight`: a camp broken before End day is no night slept, and End day with no camp is unchanged. Neither press writes `day.noSleep` or the clock. The dusk offer gains "Make camp", which leaves the day open.
 - **A camp is a field on each member it holds**, `camped`: "out" for a body standing on the map, "in" for one left inside the party token. It stands while any member holds it. It is one of `DEPLOYMENT_FIELDS`, so only a patch moves it; it is neither `travel.camp` (rebuilt from fixed keys) nor `detached` (which marks a deliberate detach and blocks the plan). A camper no combat took over has no combat: `takeoverOf` and `heldByFight` answer null and false for it, where a deployed member with no recorded combat reads as the running one's, and any combat's end would otherwise gather the camp.
 - **The sleep is a plain slumbering effect carrying `campSleep`, never a held condition**, whose effects are managed: damage, the Token HUD and core's own removal would be refused. Break camp deletes only the marked effects, so a spell's sleep stands, and a body already slumbering is not marked. `recallMembers` takes the sleep off first, so every route that gathers a member (Break, a fight's end, Form Up, taking a member out, disbanding) wakes it before its token is stashed. An unlinked member's sleep is on its token's actor and never the world actor.
@@ -1047,6 +1097,7 @@ Supersedes in part "The Camp's rung menus set a ladder by hand" (2026-11-27), wh
 ## 2026-11-28 — Doors on the turn plan: reach, a key and a pick (Q10) — SUPERSEDED IN PART 2026-11-29 (a container's pick: the Cost sentence on it)
 
 **Ruled.** The owner, 2026-11-28: "A: formation registers key and lockpick"; "All recommended". Example: a thief beside a locked door picks "Pick the lock, hastily" from the Dungeon tab's Turn plan, and the throw is that thief's own Lockpicking throw, as a chest's is.
+
 - A door is a plan choice where the party token's edge is no more than a map cell from it, on its level, with no movement wall between the token's centre and the door's middle (`door-reach.mjs`). No page prints that reach, so it is structure. A secret door is listed to a Judge's seat only; a Player's lock and resolution list by the locker's seat, so a secret door's uuid answers as no door.
 - No choice reads whether a door is locked, nor its keys, before it resolves: a Player's view draws a locked door as shut. Use a key is therefore never refused for want of a key, and "Not locked" and "No key fits" are card rows. A key is an item the Judge dropped on the door's window, listed `{uuid, name, source}` as a container's keys are and read by the same `carriesListedKey`.
 - A pick rolls the member's own held Lockpicking at the method (`rollCheckFor`, no Adventuring figure), adds the door's Judge-set lock modifier, and takes its length from that throw. A failed throw whose unmodified die is in the ability's imported band for the method jams the lock; a failed hasty try is recorded against the character's level on the door. A jam and no Lockpicking throw stop a Judge too; no thieves' tools, gloves and a recorded try are warned past.
@@ -1059,6 +1110,7 @@ Supersedes in part "The Camp's rung menus set a ladder by hand" (2026-11-27), wh
 ## 2026-11-28 — A stack eats by its living bodies, and one count says so everywhere
 
 **Ruled.** The ration is per head for adventurers and other humanoid creatures (RR p. 276, RR p. 321, JJ p. 470), and the day's procedure marks it per creature (JJ p. 38 on land, JJ p. 70 at sea). No page gives a stack one mouth, so a stack eats by the living bodies it holds.
+
 - `formation-model.mjs` `mouthsOf` is the one count: a stack is `cellBodies`, a person one body or none once dead (a stack's dead are already out), a vehicle or a member whose actor is gone none. Henchmen, hirelings, crew and passengers are one each (RR p. 166, 316, 381). `partyHeadcount` stays the muster the heads chip and the Order head read.
 - The Supplies figure, both Camp tips, the Mouths cell, the Supplies press (`consumeRations`) and End day (`runProvisionDay`) all read it. `provisions.mjs` deals by the bodies of each row: `even` one level for all, `triage` down the rows in order, a row the pool cannot cover whole taking the level its share reaches (a single body full or none) and passing the rest on.
 - A stack has no pack (its sheet takes coin only), so the press draws what its bodies are owed with `spendShares` from the packs it covers, after the individuals have eaten, and a stack's `fedOn` mark is the share of its day each body had. A dead member's, a wagon's and a mule's packs stay in the pool. A stack's unsized-goods test reads the whole order's.
@@ -1080,6 +1132,7 @@ Supersedes in part "The Camp's rung menus set a ladder by hand" (2026-11-27), wh
 ## 2026-11-29 — A magic seal stops a pick and nothing else on a door
 
 **Ruled.** Seal Portal (RR ch. 5) closes a door as a locked one is and says the portal cannot be picked. Example: a thief's pick at a sealed door posts "The door is sealed by magic." and rolls nothing, so no pick can jam; a bash or a battering at the same door goes ahead as at any locked door.
+
 - The pick reads the seal (`cast-seal.mjs` `sealHolds`: the stamp is on the wall and its state is still LOCKED) where it resolves, never where it is listed, so a Player's view gives nothing away.
 - A bash and a battering do not read the seal. The page names the pick alone, and the spell names the portal's physical destruction as one of its ends, which a battering is. A bash follows what `bashDoor` already does at a locked door: it opens it, since it has never read the door's lock.
 
@@ -1090,6 +1143,7 @@ Supersedes in part "The Camp's rung menus set a ladder by hand" (2026-11-27), wh
 ## 2026-11-29 — A chest's pick is a door's pick, through one function
 
 **Ruled.** A character's pick at a container (`equipment/locks.mjs` `pickLock`) makes the throw a door's pick makes (`pickThrow`: the character's own Lockpicking at the method, the lock's modifier on the die, the jam band read from the natural die), so the two cannot disagree about a target or a jam. Example: a thief with both a hasty and a methodical throw is asked which on a chest and rolls that one, and a methodical die in the imported band jams the chest as it jams a door.
+
 - The method is asked in a two-button dialog only where the ability states a throw for both methods; an ability with one throw is rolled as it stands, with no question. Dismissing the dialog rolls nothing. A caller that knows the method passes `mode`.
 - A throw the party check does not read (a flat target, a name it does not match) is rolled as the ability states it, with the lock's modifier on the die, no method and no jam.
 - A jam is `jammed` on the container's record, cleared by the Jammed box in the item sheet's lock row. A jammed chest is refused before any die; a bash is not.
@@ -1155,6 +1209,7 @@ this one points at it.
 ## 2026-11-29 — A Judge's press moves a member between parties; a player's request is still refused (U17)
 
 **Ruled.** "Players get blocks, judges get warnings" (docs/lib/DECISIONS.md, "2026-11-14 — Where the automation would refuse, a player is blocked and a Judge is warned"). `addMember` takes a `judge` option, passed only by the Judge's own press (the party sheet's drop, the Token HUD's Add to party), never read off `game.user`: the Judge's client also runs a player's request (`player-requests.mjs`), which keeps the refusal. Example: the Judge drops a member of party A on party B and the member stands in B alone, with one warning naming A; a player's request for the same actor is refused.
+
 - The new record is written first, with the token's stash or, with no token in hand, the old member's stash (a member out under a token of the old party is stashed from that token); only then does the actor leave the old party through `removeMember(..., {restore: false})`, which drops their lights, spells and roles there. A failed write between the two leaves a duplicate, never a lost character.
 - A member a fight holds (`heldFast`), a camper, or a stack out on the map stays refused to the Judge, as before.
 
@@ -1176,7 +1231,6 @@ The owner, asked whether to remove the detach leash or keep it: "2) remove".
 
 **Strongest counter (medium).** That cost: the exploration clock counts only the party token's walking, so unlimited scouting is free time. Medium because a Judge who sees a scout range far can spend the turns by hand.
 
-
 ## 2026-11-29 — The archived entries' printed figures become page references (OQ6)
 
 The owner, asked of `DECISIONS-through-v11.14.5.md` "replace with page references (my pick), leave, or purge from history?", answered "1) replace". 58 passages were reworded; no heading moved and history stands. C9 is closed: `landingSave` and the `obstacles.mjs` header no longer hold the sentences it named.
@@ -1186,6 +1240,7 @@ The owner, asked of `DECISIONS-through-v11.14.5.md` "replace with page reference
 **Evidence.** The owner ordered the queue row 2026-11-29: "Owners adjust their own rows, a party member's through the Judge's client; the \"left the party\" refusal is untrue", with "Build the entire ready to build queue". The 2026-11-25 press entry (4 days old) is qualified on that evidence: it left the hit-point tool a Judge's, "Hit points … stay readings on a player seat". The standing ruling is to follow Foundry's permissions and invent none, and Foundry lets an owner edit the actor.
 
 **Ruled.** The hit-point window, its Tokens-layer button, the party sheet's hit-point press, the monster sheet's heart and the macro `adjust` serve a seat for the rows it owns (OWNER on the actor behind the row), and a Judge for every row. A row the seat does not own is not listed. A seat that owns none of what it opened the window on is told so and gets no window. The report card is whispered to the Judges and to the seat that wrote.
+
 - A member riding in the party token has no document to write. A seat other than a Judge's sends `{party, actorId, mode, amount, multiplier, floorAtZero}` through the roster's `changeStashedHp`; the Judge's client re-checks the attested sender's OWNER of the member's actor, takes only those four checked fields and computes the new value itself (a function cannot cross a socket).
 - The refusal words are true: `noJudge` when none is connected, `notOwner`, and `moved` (the old "Left the party…") only when the Judge's client finds the member no longer stashed and unlinked in that party.
 
@@ -1208,6 +1263,7 @@ The owner, 2026-11-29: "Build the entire ready to build queue", whose row reads 
 The owner, 2026-11-29, asked "unclear about night answers", answered "the night's split is the design's" (`docs/DECISIONS.md`, "Sightings are every player's, kept until cleared; a group persists through every travel mode; the night's split is the design's."), and "Build the entire ready to build queue".
 
 **Ruled.** An answer is a head's own when the throw or body that reads it belongs to one character; it is the party's when one throw or the hex reads it. Hours in the open, at the fire, wet, sleeps in armour, without sleep and willing to steal are stored at `travel.camp.heads[member.actorId]` (`camp-head.mjs`); water at hand and traps managed stay party-wide. Example: Ana ticks "At the fire" and Bram does not on a cold night; End day reads Ana's fire for Ana's rest and exposure and Bram's for Bram's, and Bram alone owes the cold. A stack is one head; summons of one copy read the first body's answer. Without sleep clears at End day and the rest persist. The old keys (`travel.exposure.*`, `travel.camp.steal` and `sleepInArmour`, `travel.day.noSleep`) are removed with no migration. A head is written through the party press `campHead`, whose run tests the sender's OWNER of each head it names on the Judge's client. The rows are drawn from one partial, `formation-camp-heads.hbs`, on the Wilderness tab's camp section.
+
 - **Work the country reads Steals per head and Survival from the holder.** Each forager's throw is priced on that actor's own Survival and that head's Steals; before, any holder's Survival applied to every forager. The party's one throw (the water kind the page caps at a group) has no single thrower and takes the order's best of both, which is today's reading. A search of the local `.md` extracts found no foraging text, and the book itself was not checked, so who makes that throw stands open.
 
 **Supersedes in part** the clause of 2026-11-25 "A member-owner arranges, reads and fills the party's form (T-0792)" that drew and relayed camp's exposure and declarations to any seat owning a member: they now follow the owner of the head they describe, and the form's allow-list no longer carries them or the day's no-sleep (`PARTY_FORM_PATHS`); Water at hand stays a member-owner's form field. That entry is 4 days old; the new evidence is the 2026-11-29 night's split above, which the 2026-11-25 ruling did not know. The tab's throw lines stay the Judge's alone.
@@ -1260,6 +1316,7 @@ Core draws the Walls group on `game.user.isGM` alone (`client/canvas/layers/wall
 The owner, 2026-11-29: "Build the entire ready to build queue." The tab is built to the approved board, `CampTab`.
 
 **Ruled.** A Camp tab joins the tab row on every seat while a camp stands, on a journey or in a city stay (`campTabStands`, `camp.mjs`). The render's part list, the tab row and the stale-part sweep ask that one test, so with no camp the part is not rendered and its inputs are not in the form; a seat that was on it falls back to the first tab. It holds the supplies (Food and Water days, with their parts as tooltips), Water at hand and the day's traps, the night's rows (`formation-camp-heads.hbs`), and End day (a journey's) and Break camp. Example: the Judge presses Make camp; Ana's player sees the tab, ticks "At the fire" on Ana's row and reads Bram's row as text; Break camp removes the tab and the sheet shows Wilderness. A control a seat does not own reads as text, on this tab as on the rows.
+
 - **Water at hand and the day's traps are one place in the form.** Both move to the Camp tab while a camp stands, each with its hidden `declared` marker. With no camp the Wilderness tab's Day section draws Water at hand, the traps and the night's rows (`formation-camp-heads.hbs`, registered on both parts), so a count, a water answer and a head's Steals can still be set before Make camp; the Day section tests `campNight.standing`, as the traps did. `applyTravelForm` writes Water at hand only when its marker or its box arrives, since the Judge's search selects (`travel.camp.present`, `travel.camp.target`) carry the camp group in a submit that has no Water box.
 - **Left where they were.** The Camp section of the Wilderness tab keeps the supply line, Vessels, Going without and the Judge's throw lines; the camp's sleepers block (Wake, Sleep) stays on the Wilderness and City tabs. The board's Fuel chip is not built: no fuel figure exists in the record.
 
@@ -1272,6 +1329,7 @@ The owner, 2026-11-29: "Build the entire ready to build queue." The tab is built
 The owner, 2026-11-29: "Party sheet: ... groups should be able to persist through different travel modes cleanly. Build the entire ready to build queue." Example: Player A makes a group in the dungeon, leaves the torchbearer out, and the group still names him on the road and in the city; one press brings him back with the roles he held.
 
 **Ruled.** `record.subgroups = [{id, name, members: [{actorId, roles}]}]` at the formation record's root (`subgroups.mjs`), written only through `patchFormation`. It is not under `travel`, whose keys `travelBase` and `storedTravelOf` fix and a whole write of `record.travel` (End day, a mode switch) would wipe. A group names actor ids and never hangs off `members[]`, because dropping a member drops its record. An actor is in one group; "left out" is derived (named in a group, not in `members`). While an actor is a member its live roles are the member's; `removeMembers` keeps them on its group entry as it leaves, whoever removes it (the Judge, the player's take-out, a move into another party), and `addMember` hands back those `missingRoleGear` allows and empties the entry. A group's order never feeds `members` or the marching order. No migration: a record with no `subgroups` holds none.
+
 - **Presses** (`GROUP_PRESSES` in `party-press.mjs`, open in every mode): `subgroupCreate`, `Rename`, `Delete`, `Reorder`, `Add`, `Move`, `Remove`, `LeaveOut`, `BringIn`, `LeaveAll`, `BringAll`. Each re-reads its arguments and tests ownership against the record as it stands inside the ledger's lock, on the Judge's client, with the sender's own `user`.
 - **Who writes** (`membership.mjs`, "Groups"): create and reorder, any member-owner; rename and delete, the owner of every actor in it that still exists (any member-owner where none does, so a dead entry never locks a group); add, move, remove, leave out and bring in, the OWNER of that actor, which a player may not group while another party holds it; the Judge all, and a Judge's bring-in moves an actor out of another party as a drop does. Leave all and Bring all act on the actors the sender owns. No owner is stored on a group: that would be a permission Foundry does not have.
 - **Rejected.** An `out` mark on members (every consumer would honour it), reusing `left` (a casualty), an actor in several groups, a second store, and `travel.train.groups`.
@@ -1291,6 +1349,7 @@ The owner, 2026-11-29: "groups should be able to persist through different trave
 The owner, 2026-11-29: "groups should be able to persist through different travel modes cleanly. Build the entire ready to build queue." Example: Player A names a group "Ana's people" on the delve's Order tab, leaves the torchbearer out, and on the road and in the city the same strip still lists the torchbearer as left out, with one Bring in that restores the roles.
 
 **Ruled** (the approved Groups board, with the deviations below).
+
 - **One strip in every mode.** The Order tab is the Order, the Train or the Company tab by mode and is one template, so the strip stands above the marching order in all three. The board drew it on the Order and Company tabs; the journey's tab draws it too, since the Order tab's list of actors in no party no longer offers a left-out actor (below) and a journey would otherwise hold no way to bring one back. The Train columns replace the strip there. A seat sees every group. A control is drawn only where its press would pass for the seat (`subgroups-view.mjs` asks `membership.mjs`'s refusals); a group with none reads as text naming the actors whose owners change it.
 - **One select a row.** Putting a member in a group, moving it and taking it out are one Group select on each row of a member the seat owns; Leave out is a button beside it. The select is a staging pick (`data-pick`), so its change is a press and no form submit, and Enter in the New group field adds the group. The select is the keyboard path; no drag is built here.
 - **More is a dialog**, with Rename and Delete, the group's own name in it. The strip draws no reorder control: `subgroupReorder` has no surface until the Train columns.
@@ -1305,6 +1364,7 @@ The owner, 2026-11-29: "groups should be able to persist through different trave
 The owner, 2026-11-29: "Party sheet: Sightings yes, feed kept until cleared, unclear about night answers, groups should be able to persist through different travel modes cleanly." and "Build the entire ready to build queue." Example: Player A opens the Sightings tab three sessions later and still reads the forage day's result, until a seat clears it. The orchestrator chose, on open question E1, that an unseen encounter stays hidden from players until the Judge reveals it.
 
 **Ruled.**
+
 - **The store is a flag map on the party actor** (`flags["acks-extras"].sightings.<id>`, `sightings.mjs`), one key an entry, not a key of the formation record: `travelBase` fixes the travel keys and a whole write of `record.travel` would wipe a feed kept there, and the ledger is rewritten on every move. An entry stores a lang key and its data, so each seat draws it in its own language. It is not capped, since the owner said "kept until cleared"; a per-hex encounter throw grows it until somebody clears. Only the GM client that posts the card writes it, and a failed write never fails the card or the day.
 - **Told to the whole table, in the card each already used** (no longer whispered): the forage and hunt day, the night's rest, the weather toll, the city hop (a hop to a place the Judge has hidden stays whispered and is kept as a Judge-only entry, so its name reaches no player). The search hour's dice stay on the Judge's card and the table is told one line, that the party found something or nothing; a miss and empty ground read the same and no point is named (the Points section lists what was found).
 - **Kept for the Judge** (a `secret` entry, not drawn on a player's seat, though Foundry still sends the flag to every seat): the navigation throw, whose result a party that failed does not know (RR 275), and the Land Survey's throw, whose count the Judge tells the party (RR 275; `tellParty` writes the public entry and marks the Judge's told). The party's own lines for being lost are written where the episode turns aware and where it re-anchors.
@@ -1320,6 +1380,7 @@ The owner, 2026-11-29: "Party sheet: Sightings yes, feed kept until cleared, unc
 The owner, 2026-11-29: "Party sheet: Sightings yes, feed kept until cleared, unclear about night answers, groups should be able to persist through different travel modes cleanly." Example: Player A opens the Sightings tab three sessions later, reads the forage day's line, and presses Clear on it; the Judge's own Judge-only entry for the same day is still there on the Judge's seat. The previous entry left open whether a clear goes by the party press relay.
 
 **Ruled.**
+
 - **Clear and Clear all are direct writes on the party actor**, allowed to the seat Foundry itself lets write it (`actor.isOwner`), with no relay and no permission of the module's. A seat that does not own the party actor has the controls drawn disabled with the reason. Clear all clears the entries listed under the chip chosen, and a player's reaches only the entries drawn on that seat, so the Judge-only entries stand. Under `playersMoveParty` at its default a Player with no member can therefore clear the feed; the crossing flag is written the same way.
 - **The feed is drawn on every seat in every mode**, since a city hop is an entry too; the days log stays a journey's section. The chip row is window state (`sightingsKind`), not a write. The count on the tab's pill is what the seat is drawn, so a player's count never includes the Judge-only twin.
 - **A Judge-only row is marked by a word and an icon**, never by colour alone. An encounter row offers the four outcome tiles and Reveal; a land survey row offers Reveal outright once its count is set (`tellParty`); the navigation row and a hidden hop offer Clear only.
@@ -1333,6 +1394,7 @@ The owner, 2026-11-29: "Party sheet: Sightings yes, feed kept until cleared, unc
 The owner, 2026-11-29: "Build the entire ready to build queue." Its Sightings row carries the measure override, a Judge's select on the Judge tab and a chip with a clear. Example: the party stands on a scene where nobody is mapping, so the players' ruler reads "?"; the Judge sets Ruler to Fuzzy and the players' ruler reads approximate figures at once, and the Kit tab shows "Ruler set by the Judge: Fuzzy" until a Judge presses its Clear.
 
 **Ruled.**
+
 - **The word is `flags["acks-extras"].measureOverride` on the party's scene** (`measure-override.mjs`), holding a `MEASURE_MODES` value; no flag means the mapping verdict decides. It is not a key of `measure`: the scene sync rewrites that flag on every sweep (`syncMeasureFlag`) and would drop the word. The sync reads it through `measureModeFor(..., {override})` and keeps the hidden factor it already holds. A Judge's write calls `syncEnvironments` so the ruler follows at once.
 - **The design left three points open, built as the simplest reading.** The word outranks a fight, since the Judge is the one who sets it and can clear it. It does nothing while the fuzzed-ruler setting is off, and the select says so in a line beside it. The scene lets go of it with the measurement flag when no party with members stands on the scene, so it never returns on a later party's arrival; a party with no scene or no members has its select drawn disabled with the reason.
 - **The select is a staging pick** (`data-pick`, no name), so a change is no form submit; the chip on the Kit tab is drawn on a Judge's seat only, because whether the ruler is fuzzed is the Judge's to know.
@@ -1350,6 +1412,7 @@ Qualifies "A member-owner arranges, reads and fills the party's form (T-0792)" (
 The owner, 2026-11-29: "Build the entire ready to build queue." Its Day boxes row, with the approved day-box board, is this entry. Example: Ana's seat owns a member and presses Confirm the day on the Wilderness tab; chat reads who confirmed and the plan, the section reads "Confirmed by Ana" with an Unconfirm, and when Ben sets one box to another activity the word goes back to "Not confirmed" with no message. The Judge drags the token before, during and after, and sets out unconfirmed.
 
 **Ruled.**
+
 - **`travel.day.confirmed` is `{by, at}`** (a user id and the world clock's seconds), written by the party press `dayConfirm` (`party-press.mjs`) through `setDayConfirmed`, and null on a fresh day. `day.declared` stays only the hidden marker that makes the day's traps a written answer; it is not a state.
 - **Who presses it is Foundry's test:** the relay's owner-of-a-member check on a seat, the Judge's own seat directly. No other permission exists. The run posts one public card naming the user, the kind and the filled boxes, and a press on a day already as asked is stale.
 - **Any change to the plan clears it silently.** `applyTravelForm` compares the kind, the boxes and the traps before and after (`dayPlanChanged`), and a kind change or End day builds a fresh day. What the day has walked or resolved is no part of the plan, so a search hour or a step leaves it standing, and the night's answers (the Camp tab's rows) are the night's, not the plan's.
@@ -1367,6 +1430,7 @@ The owner, 2026-11-29: "Build the entire ready to build queue." Its Day boxes ro
 The owner, 2026-11-29: "Build the entire ready to build queue." and, of the party sheet, "groups should be able to persist through different travel modes cleanly." Example: Player A drags their own henchman into the front column on the road and the Scout role shows on the card and on the henchman's row; the same group is a strip entry on the delve's Order tab and a left-out name on the city's Company tab.
 
 **Ruled** (the approved Train board, with the deviations below). A fight holds a player's boarding and leaving; a Judge is warned and goes on.
+
 - **Columns on a journey, the strip elsewhere.** The journey's Order tab draws the groups as columns of cards in the strip's place (`train-view.mjs`, `train-actions.mjs`); the Order and Company tabs keep the strip. The columns carry every control the strip had, since nothing else draws them on a journey: the New group field above the columns (the board's "Add a group above"), More (Rename, Delete), Bring all, Leave all, and Bring in on a left-out card. A card shows the actor's name, standing tags read from what it stores (a vehicle, stock for the animal sub-type, a hireling's core retainer category, a character a player owns), the roles it holds, and what carries it. The members in no group stand in a last column. Summons are not shown (they are never grouped).
 - **The place is the group's place.** The first column is the front; the last is the rear when there is more than one group, and one group is the front only. A drop or a select into the first column gives the Scout role and into the last the Rear guard role, written by the `subgroupAdd` and `subgroupMove` presses (`roleByPlace`, `withPlaceRole`) on the Judge's client against the record as it stands, and only where the member lacks it, since `toggleRole` flips. Leaving a column takes no role away, and moving a column (Earlier, Later: `subgroupReorder`) writes no role and no member. A role whose kit the member lacks is refused by `toggleRole` with its own warning and the move stands.
 - **A carrier is never stored in a group.** The rows under a column are read from its members' attachments (`carrierChain`), so Bring all cannot make a cart a member. A vehicle takes a drop when it is a card (a vehicle that is a member of the party, which a drop on the sheet makes) or a derived row. The board's vehicle-only "Wagons" column therefore exists only as a group naming a vehicle that is a member; a vehicle no member rides and none is a member of has no card.
@@ -1385,6 +1449,7 @@ The owner, 2026-11-29: "Build the entire ready to build queue." and, of the part
 The owner, 2026-11-29: "Build the entire ready to build queue. Build the deferred held by measurement and adventure effort". Its Delve-and-city-compose-zones row is this entry. Example: a level's zone states an interval, a target, a table and a dungeon level; a room drawn inside it states only an interval. A party in the room throws on the room's interval and the level's target, draws the level's table, scales by the level's dungeon level, and the card's interval tooltip names the room's zone.
 
 **Ruled.**
+
 - **`delveZones` (`encounter-zone.mjs`) composes every Encounter Zone the party token stands in** by `composeZones` over `DELVE_ZONE_DEFAULTS` (table, interval, target, dungeon level): the smallest zone that states a figure answers it, and a zero or a blank states nothing. The delve's `getEncounterParams` and `encounterCheck`, the city's turn and stay (`drawnOver`) and the city panel read it, in place of `findEncounterZone`, which is gone.
 - **The party token's footprint, as before** (2026-11-16), not the journey's true position: `delveZones` asks `getPartyToken`, `journeyZones` asks `truePartyPoint`. The journey's field set is unchanged and does not read the interval or the level.
 - **Each figure names its own zone.** The throw's tooltips read `sources[field].region` per figure; the card's "in zone" and the city line name the zones that supplied the interval or the target, smallest first, joined with commas, and not a zone that supplied only the table or the level. The city's rhythm line stays one source, `zone`, so two zones that split the interval and the target read as one place list and not as a split sentence.
@@ -1399,6 +1464,7 @@ The owner, 2026-11-29: "Build the entire ready to build queue. Build the deferre
 The owner, 2026-11-29: "Build the entire ready to build queue. Build the deferred held by measurement and adventure effort". Its zone-travel-factor row is this entry. Example: a zone over a wood states a factor of one half; a party inside it walks the day at one half, and a party in the same wood on a map painted as the wood does not walk at one quarter.
 
 **Ruled.**
+
 - **The factor replaces the terrain part, and the road and the weather still multiply.** `travelMultiplier` takes the zone's figure as the `terrain.zone` part in the place of `terrain.<ground>`: both pages that state one print the ground's own multiplier for their hexes, so a Judge's map painted with that ground would otherwise count it twice. The ground's table need not be imported for a stated factor to price the day.
 - **The field is `travelFactor` on the Encounter Zone** (0 states none, the Judge's edit in the Region's behaviour form), composed apart from the throws' fields (`TRAVEL_ZONE_DEFAULTS`) so a zone that states only a factor is never credited with a throw; the smallest zone that states one rules, as for the other figures.
 - **One factor per leg, read at the end of it the ground is read at.** A drag is priced on the ground stored before it, so `spendJourneyMiles` reads the zones the party stood in after its last spend (`clock.zoneIds`), not those under the token it has just moved; the sheet and the strip read the zones under the token now.
@@ -1411,6 +1477,7 @@ The owner, 2026-11-29: "Build the entire ready to build queue. Build the deferre
 The owner, 2026-11-29: "Build the entire ready to build queue. Build the deferred held by measurement and adventure effort". Its entering-a-room row is this entry, the engine half. Example: the party token crosses into area `ax1.fort11b` after dark. The Judges get one whispered throw on that page's night figure, and a hit names that place. The party leaves and returns: one more throw.
 
 **Ruled.**
+
 - **`journeyCadence: "entry"` is honoured in every mode.** The stored key is unchanged and its label is "Cadence". A journey keeps its own entry throw (`spendJourneyMiles`), so `runZoneEntry` stands down for a journey and writes nothing.
 - **A zone is entered** when the party stands in it now or the path touched it and `clock.zoneIds` (the key a journey writes too) did not hold it, or the clock held it and the path left and came back (core's segments, `regionPathReach`). The hook reads the move synchronously (`readZoneMove`), since a queued move overwrites `token.regions`; the move's turn on the formation's queue compares and throws (`runZoneEntry`), after the trap check and the places' card. Moving within a zone throws nothing; leaving and returning throws again. A halted move writes nothing, so the party still enters when it gets there; a paused clock, a fight and an expedition-scale map record the ids and throw nothing.
 - **A hop to a pin is entered by the primary GM's `updateToken` hook** on the move's `TRAVEL_OPTION`, not in `travelToPlace`: the hop can be pressed from a seat that is no GM, and a call there would throw nothing for it. Arrival (`createToken`) counts, as for a lair. Neither reads a path.
@@ -1431,6 +1498,7 @@ The owner, 2026-11-30, on a numbered list: "11 check RAW, 13b (show who is a)". 
 **Evidence.** The 2026-11-29 entry "The night is answered one head at a time" left who makes the party's one water throw open and took the order's pooled best. The owner's ruling above answers it; this entry qualifies that bullet and nothing else of it.
 
 **Ruled.**
+
 - **13b.** The Camp section's water line carries a "Water thrown by" select, drawn where the seat owns a member and the day board set aside foraging, with at least two members to choose between (a left member and a vehicle are not offered). The pick is read from the control when Work the country is pressed (`forageDay`, `data-pick="forageThrower"`), travels in that press alone and is stored nowhere. A relayed press carries it as one actor id. An id no forager holds, or none, leaves the throw the party's best. Food, firewood and hunting ignore it.
 - **The party's best is shown as a member.** `forageSpecsOf` prices each member's water throw with the party's Survival bonus, which the page gives the party if any adventurer in it holds the proficiency, and that member's own willingness. It returns `best`, an eligible member whose throw has the party's figure, a Survival holder before any other; the option reads "Name (best)" and is selected. Where no member who may throw has it, the first option is "The party's best", selected. The Judge sees each member's own target and modifier in the option's text.
 - **One pick covers every throw the order's size gives** (`partyThrows`), and what is found still goes to the first forager's pack.
@@ -1455,16 +1523,19 @@ The owner, 2026-11-30, on a numbered list: "11 check RAW, 13b (show who is a)". 
 Supersedes in part "2026-11-26 — A Judge's Trapbreaking lock stays refused where the throw would be, and a container bash takes Strength": its container-bash clause (the ability's own throw with `bashStrPart` as a modifier on the roll). That entry is under seven days old, so the new evidence is named. **New evidence:** the owner's ruling of 2026-12-01, "only need one d20 roller; it should report raw and total as the result and let the caller decide what to do with it. use core's roller", and two disagreements the roller review found between the chest and the door (CR-3, LC-4): a character with only the Adventuring figure bashed a door and was refused a chest, and with the Strength factor unimported the door refused while the chest rolled with no term, against "A Dungeonbashing figure takes its thrower's Strength in one place" (2026-11-20).
 
 **Ruled.**
+
 - `bashAttempt` (`doors.mjs`) is the one Dungeonbashing attempt: the basher's own throw (`bashThrow`), the plan (`bashPlan`), the die through `rollThrow`, the general rule on the natural die, the botch band, the rebound. It writes and posts nothing. `bashDoor` is `bashAttempt` with the door's spikes, then the door's own writes and `bashCard`; `bashOpen` (`equipment/locks.mjs`) is `bashAttempt` alone and unaided, then `bashCard` with the container's name and its own success word, then `destroyContainer` on a success. The card is the door's card.
 - Any character with a Dungeonbashing figure bashes a chest, the Adventuring figure included, with Strength itemized by `bashPlan`. A term not imported refuses the bash before any die (the Strength factor where the basher's modifier is not zero, the botch band and the rebound always), as at a door; the press is told by a warning and nothing is rolled. A chest has no partner, crowbar, size or Judge's term, because its confirm offers no control for them.
 - `bashOpen` answers `{ok: false, reason: "noThrow"|"missing"|"noContainer", missing?}` where it answered `noProficiency` and `missing` (the no-container answer is `noContainer`, no longer sharing a word with an unimported figure); a rolled bash adds `botch`, `damage`, `natural`, `total`. `canBash` stays synchronous, because the container header and the item sheet's Rolls group call it while drawing: true for a stored Adventuring Dungeonbashing figure (the field `adventuringThrow` reads first) or a held ability `isBashName` reads. It only shows the control; the throw decides.
 
 **Rejected.**
+
 - Keeping the chest on the ability's own throw and adding the natural read: two throws that already disagree on who may throw.
 - Making `canBash` resolve the party check: it would load the formation's Foundry-bound graph into every suite that reaches `locks.mjs`, for a predicate whose only job is to show a button.
 - Offering partner, crowbar and the Judge's modifier on the chest's confirm now: a new control needs its own board.
 
 **Cost.**
+
 - A chest is bashed alone and unaided until a control for the rest is designed.
 - A world with the bash terms not imported bashes no chest, as it bashes no door (2026-11-18); before, the chest rolled with no Strength term.
 - `canBash` keeps `isBashName` as a second reader of the bash proficiency's name beside `PARTY_CHECKS.dungeonbashing`'s pattern, and the two disagree today. Both read an ability's name: `isBashName` as a prefix of the letters and digits alone (`dungeonbash`, `bashing`), the pattern as a phrase anywhere in the name (`dungeon bash`, `open doors`, `force open`). "Bashing" and "Dungeon-bashing" read as a bash to the control and not to the pattern; "Open Doors", "Force Open" and "Expert Dungeonbashing" read the other way. It matters only for a character with no stored Adventuring figure, since a stored figure shows the control whatever the names: the control can show and the press refuse (`noThrow`, told at the press), or no control show where the check would find the ability. A comment at `isBashName` names the pattern it must track.
@@ -1474,6 +1545,7 @@ Supersedes in part "2026-11-26 — A Judge's Trapbreaking lock stays refused whe
 The owner, listing this row among the T-1125 findings: "Fix these before release". RR p. 275 restates the general rule's failing edge for navigation (no band of its own), and since T-1125 `rollLandNavigation` already read the general rule through `autoVerdict`, so the imported `navigationFailure` row read the same edge a second time.
 
 **Ruled.**
+
 - The `navigationFailure` row is retired: its extraction value (`navigationProse.failMax`), its binding, its `expectTables` entry and `navigationFailMax` are gone. A world that imported it keeps an unread table; no migration.
 - `rollLandNavigation` decides through `autoVerdict(natural, {proficient}) ?? total >= target` alone. `botched` is `isAutoFail(natural) === true`, and the card's "no automatic-failure result is imported" line shows while that edge is not imported (`edgeRead`).
 - Example: with the general rule's failing edge imported, a natural result on it fails the day's throw whatever the total, as before; with it not imported the total alone decides and the card says so.
@@ -1485,12 +1557,14 @@ The owner, listing this row among the T-1125 findings: "Fix these before release
 The owner: "ACKS Extras Hazards compendium is also hard coded in a way that needs fixed, can't remove when nothing imported." `module.json` declared the `hazards` pack, so Foundry listed "ACKS Extras Hazards" in every world with the module on, and no Judge could delete it. Example: a fresh world with nothing imported lists no Hazards compendium; after Import Everything the world's own library Item compendium holds a Hazards folder with the fifteen hazard items; Remove ALL imports takes them away with the rest.
 
 **Ruled.**
+
 - The pack, its `packFolders` entry, its builder in `tools/pack-data/formation.mjs` and `packs/_source/hazards/` are deleted. The `acks-extras.hazard` Item sub-type stays, so Items tab → Create Item → Hazard still makes one.
 - `importHazards` (`importer/importing/hazards.mjs`, the `stepHazards` step after `stepTraps`) makes one hazard Item per key of `hazard-keys.mjs` through `claimImport` and `createDoc`, filed in the Hazards folder of the unlined ACKS Item shelf. The data is `bindHazard` (`importer/hazard-binding.mjs`): the key's label as the name, its core icon, the key and a blank description.
 - A hazard is read from no book, so its stamp is `hazard.<key>` and `kind.hazard` with no book and no page (`hazardStamp`, beside `folderStamp`). No cookbook entry owns the claim, so no repair or rebuild writes or deletes one (`rebuildVerdict` answers `unowned`), and Remove ALL Imports finds it by the stamp.
 - Inside the import chain the step makes nothing while the world holds no other imported Item (no row in a library Item shelf, no stamped Item in the sidebar), so Import Everything with no book connected leaves the world empty and says nothing. Run alone from the Import tab it makes them, and one notice gives the count. A hazard the world holds is passed over.
 
 **Rejected.**
+
 - Keeping the module pack: a module's declared pack is the thing the owner could not remove.
 - Making the items when the world loads: a world with nothing imported would hold a library shelf the Judge never asked for, and Remove ALL Imports would be undone at the next load.
 - A picker on the place's row in place of the items: a drop of a hazard Item is the row's one way in (`thingOfDrop`), and a picker is a second one to keep.

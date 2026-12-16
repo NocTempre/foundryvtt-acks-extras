@@ -11,17 +11,7 @@
 import { VEHICLE_TYPE } from "./constants.mjs";
 import VehicleData from "./vehicle-data.mjs";
 import { registerVehicleSheet } from "./vehicle-sheet.mjs";
-import * as speed from "./vehicle-speed.mjs";
-import * as boarding from "./boarding.mjs";
-import * as damage from "./vessel-damage.mjs";
-import * as navigation from "./navigation.mjs";
-import * as voyage from "./voyage.mjs";
-import * as berths from "./berths.mjs";
-import * as occupants from "./occupants.mjs";
-import * as stations from "./stations.mjs";
-import * as seaThrows from "./sea-throws.mjs";
-import * as hold from "./hold.mjs";
-import * as deploy from "./deploy.mjs";
+import { speed, boarding, damage, navigation, voyage, berths, occupants, stations, seaThrows, hold, deploy } from "./published.mjs";
 import { writeStructureDamage } from "./structure-damage.mjs";
 import { registerStructureDamage } from "../lib/item-run.mjs";
 import { acksExtras } from "../namespace.mjs";

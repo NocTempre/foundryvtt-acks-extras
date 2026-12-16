@@ -8,7 +8,7 @@ cookbook's data format and frozen instruction set live in `COOKBOOK.md`;
 how an engine consumes it lives in a per-consumer binding spec
 (`BINDING-FOUNDRY.md`). Read all three; this one governs authoring.
 
-```
+```text
 OFFLINE authoring (agents + resolver + ANY tooling, vs the reference library —
                    ALL intelligence lives here)
    │  harvest → author → promote → verify → COMPILE
@@ -212,6 +212,7 @@ seat, or whose page no longer matches, is passed over and counted, and nothing
 is created from its shape alone (`importing/read.mjs` `readForImport`; importer
 DECISIONS 2026-10-29, "Nothing is imported without the book"). Within an open
 book:
+
 1. *Values — with the citing book*: materialized via assists, deterministic.
 2. *Descriptor prose — with the defining book* (whichever book that is).
 A registry miss (unknown token → keyword, no ref) degrades; a closed book skips.
@@ -290,7 +291,7 @@ segmentation is heuristic — calibrated against the 974 outline blocks. The
 
 ## Layout
 
-```
+```text
 register/                  source DB (authored, committed)
   <book>/p<a>-p<b>.json      entry rows per page batch
   _kinds/<kind>.json         kind rows (learned templates)

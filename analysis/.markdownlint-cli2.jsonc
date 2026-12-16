@@ -1,0 +1,16 @@
+{
+  // Off: MD013, prose is wrapped by eye. MD029, a roadmap item keeps the number it is cited by. MD038, a space inside code can be the point.
+  // MD041, an agent file and a changelog fragment open with no heading. MD045, guide pictures without alternative text, not written yet.
+  "config": {
+    "default": true,
+    "MD013": false,
+    "MD024": { "siblings_only": true },
+    "MD029": false,
+    "MD033": { "allowed_elements": ["a", "br", "code", "h3", "kbd", "li", "p", "strong", "ul"] },
+    "MD038": false,
+    "MD041": false,
+    "MD045": false
+  },
+  "gitignore": true,
+  "ignores": ["**/*-through-v*.md", "**/vendor/**", "**/node_modules/**"]
+}

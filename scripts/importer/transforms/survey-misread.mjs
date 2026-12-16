@@ -18,7 +18,10 @@ import { assembledDoc } from "../produces.mjs";
 /** The document the edge joins; the same id the searching binding writes. */
 export const SURVEY_MISREAD_DOC_ID = "searching";
 
-/** The engine table and the raw table it is read from (`tools/validate-producers.mjs`, `assembledDoc`). */
+/**
+ * The engine table and the raw table it is read from (`tools/validate-producers.mjs`, `assembledDoc`).
+ * @public
+ */
 export const PRODUCES = Object.freeze({
   [SURVEY_MISREAD_DOC_ID]: { surveyMisread: "surveyProse" },
 });

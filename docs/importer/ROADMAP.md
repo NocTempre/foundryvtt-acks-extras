@@ -961,6 +961,7 @@ Not built:
 ## Monster special components (the MM harvest), partly built
 
 The owner deferred this on 2026-11-19: "Defer, the MM imports already partially carry that data, and those need a full audit in general that I will dedicate a full pass to." On 2026-11-28 (T-0487) the owner ruled that the chapter-level figures are imported now and the procedure comes after the audit ("All recommended"). Left:
+
 - **Per-monster components.** The catalogue that follows those pages (a monster's components, their values and associated spell effects) waits for the owner's audit pass, which first decides what the existing monster imports already carry, so the harvest does not import it twice.
 - **Prerequisites read as rules.** The `prerequisites` rows keep each type's wording as printed. The page prints alternatives, ranks totalled across two proficiencies, a specialty and a body-state qualifier, and none of it is read into fields.
 - **Monster types as printed.** The `parts` and `prerequisites` keys are slugs of the whole printed label, brackets included, and are not folded onto `MONSTER_TYPES`.

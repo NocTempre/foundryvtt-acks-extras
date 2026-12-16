@@ -51,14 +51,13 @@ globalThis.foundry = {
   },
 };
 
-const S = new URL("../scripts/equipment/", import.meta.url);
-const { planItemLoss, materialOf } = await import(new URL("overlays/item-loss.mjs", S));
-const { applyItemLoss, planMarkup } = await import(new URL("item-loss-flow.mjs", S));
-const { loseArmourClass, setItemLossAc, clearScavenged, setScavenged, scavengeItem } = await import(new URL("actions.mjs", S));
-const { itemLossAcOf } = await import(new URL("properties.mjs", S));
-const { conditionOf } = await import(new URL("item-sheet/snapshot.mjs", S));
-const { restoreItemLoss } = await import(new URL("item-loss-flow.mjs", S));
-const { registerTable, unregisterTable, PRIORITY } = await import(new URL("../lib/tables.mjs", S));
+const { planItemLoss, materialOf } = await import("../scripts/equipment/overlays/item-loss.mjs");
+const { applyItemLoss, planMarkup } = await import("../scripts/equipment/item-loss-flow.mjs");
+const { loseArmourClass, setItemLossAc, clearScavenged, setScavenged, scavengeItem } = await import("../scripts/equipment/actions.mjs");
+const { itemLossAcOf } = await import("../scripts/equipment/properties.mjs");
+const { conditionOf } = await import("../scripts/equipment/item-sheet/snapshot.mjs");
+const { restoreItemLoss } = await import("../scripts/equipment/item-loss-flow.mjs");
+const { registerTable, unregisterTable, PRIORITY } = await import("../scripts/lib/tables.mjs");
 
 let pass = 0;
 const check = (label, cond) => { assert.ok(cond, label); pass++; };
@@ -184,10 +183,10 @@ check("oil and compounds the page words allow still read", mat("Flask of Oil") =
 
 // --- the card shows both -------------------------------------------------------
 const card = planMarkup(front, { damageType: "fire", fromRear: false, figures: FIGURES });
-check("the card lists the marred item under its own heading, marked as having no effect", /itemLoss\.marredHead/.test(card) && /Crate/.test(card) && /itemLoss\.noEffect/.test(card));
-check("the marred item's tooltip names its weight, the light bound and what was left", /marredTip/.test(card) && /&quot;left&quot;:&quot;1&quot;/.test(card) && /&quot;weight&quot;:&quot;2&quot;/.test(card) && /&quot;light&quot;:2/.test(card));
+check("the card lists the marred item under its own heading, marked as having no effect", card.includes('itemLoss.marredHead') && card.includes('Crate') && card.includes('itemLoss.noEffect'));
+check("the marred item's tooltip names its weight, the light bound and what was left", card.includes('marredTip') && card.includes('&quot;left&quot;:&quot;1&quot;') && card.includes('&quot;weight&quot;:&quot;2&quot;') && card.includes('&quot;light&quot;:2'));
 const idleCard = planMarkup(thin, { damageType: "fire", fromRear: false, figures: FIGURES });
-check("a heavy item under a stone is marked as having no effect on the card", /Plate/.test(idleCard) && /itemLoss\.noEffect/.test(idleCard));
+check("a heavy item under a stone is marked as having no effect on the card", idleCard.includes('Plate') && idleCard.includes('itemLoss.noEffect'));
 
 // --- item-loss AC survives a scavenged write -----------------------------------
 const mail = doc("Mail", 30, { type: "armor", ac: 6 });

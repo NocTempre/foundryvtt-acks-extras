@@ -346,44 +346,44 @@ const keysOf = (target) => (target.dataset["rungKeys"] ?? "").split(" ").filter(
 export const RUNG_ACTIONS = {
   /**
    * @this {RungHost}
-   * @param {Event} event
+   * @param {Event} _event
    * @param {HTMLElement} target
    */
-  rungAdd(event, target) {
+  rungAdd(_event, target) {
     if (this.rungs.add(target.dataset["rungKey"] ?? "")) this.rungRedraw();
   },
   /**
    * @this {RungHost}
-   * @param {Event} event
+   * @param {Event} _event
    * @param {HTMLElement} target
    */
-  rungRemove(event, target) {
+  rungRemove(_event, target) {
     if (this.rungs.remove(target.dataset["rungKey"] ?? "", Number(target.dataset["index"]))) this.rungRedraw();
   },
   /**
    * @this {RungHost}
-   * @param {Event} event
+   * @param {Event} _event
    * @param {HTMLElement} target
    */
-  rungRestore(event, target) {
+  rungRestore(_event, target) {
     if (this.rungs.restore(target.dataset["rungKey"] ?? "")) this.rungRedraw();
   },
   /**
    * @this {RungHost}
-   * @param {Event} event
+   * @param {Event} _event
    * @param {HTMLElement} target
    */
-  rungCancel(event, target) {
+  rungCancel(_event, target) {
     this.rungs.discard(keysOf(target));
     this.rungRedraw();
   },
   /**
    * @this {RungHost}
-   * @param {Event} event
+   * @param {Event} _event
    * @param {HTMLElement} target
    * @returns {Promise<void>}
    */
-  async rungSave(event, target) {
+  async rungSave(_event, target) {
     const keys = keysOf(target);
     if (!this.rungs.editable() || this.rungs.verdict(keys)) return;
     const values = this.rungs.toSave(keys);

@@ -117,6 +117,7 @@ supersedes in part "A place has a role" (2026-09-30): its "settlement board's
 gate action" is not built and is not the role's reader.
 
 **Rejected:**
+
 - Gate hours, shutting at night, the watch's word, a refusal at the gate: no
   page prints them, and no house rules ship.
 - Entry allowed only through a gate. The page names gates among other points
@@ -534,7 +535,7 @@ is not in the list, and nobody can tell from the window that it exists.
 - **The settings menu** is `restricted: false`. Foundry's `restricted` keys a menu to the
   SETTINGS_MODIFY permission, and this menu opens a document tool, not a setting.
 - **The macros**: Open Storage Manager has no role line; Enable Storage Here and Disable
-  Storage Here warn "You do not own <name>." on an actor the seat does not own.
+  Storage Here warn "You do not own \<name>." on an actor the seat does not own.
 - **Writes** stay direct, so two seats at once are last-write-wins on distinct items, as
   before. Each write is already owner-checked below the window: the place update,
   `setProvider` and `retrieve`, and `transfer` refuses a character the seat does not own.
@@ -542,7 +543,7 @@ is not in the list, and nobody can tell from the window that it exists.
 **Supersedes in part** [The storage manager writes direct and is last-write-wins](#2026-11-13--the-storage-manager-writes-direct-and-is-last-write-wins--superseded-in-part-2026-11-25-2026-12-09):
 its clause "The manager is a GM tool". The direct writes and last-write-wins stand. The entry
 was 12 days old. It also closes the "Open manager stays the Judge's" sentence of
-[A place's owner administers it](#2026-11-25--a-places-owner-administers-it).
+[A place's owner administers it](#2026-11-25--a-places-owner-administers-it--superseded-in-part-2026-11-26).
 
 **Rejected.** A role test beside the ownership test, which invents a permission Foundry does
 not have. A vault-and-place create relay (above).
@@ -649,6 +650,7 @@ The owner: "Build the entire ready to build queue. Build the deferred held by me
 The ruling is the importer's (`docs/importer/DECISIONS.md`, "2026-12-10 — An imported rules table is a world RollTable, its only copy, holding its own columns"); this records what changes for the location provider. The owner, 2026-12-09: "Compendium is intended for instanced data like an actor, equipment, ability, journal or scene. It was a misuse to shelve rules there".
 
 **Ruled.**
+
 - `ruledata-import` v2: `importDoc` writes a table that has a codec as world RollTables (`table-import.mjs`) and the rest to the `importedTables` setting; `removeDoc` deletes a document's codec tables with it; `listDocs` and `reload` list the hydrated documents too. `importDoc` answers with `{wrote, unchanged, held, refused}` and takes `decision` and `edits` for a repair's word on a Judge's edits.
 - The registry's WORLD layer of a document is built in one place from both sources (`worldLayer`), at `init` from `game.data.tables`, from the setting's change, from `reload` and from every create, update and delete of a RollTable or TableResult on every client (`table-hydrate.mjs`, debounced per document id). `onTablesChanged` therefore fires on every client, not only the one that made the change.
 - Materialization leaves a stamped table, and the folders above it, out of its sweep (`materializedIn`): a legacy root of the same name is never swept from under them.
@@ -663,6 +665,7 @@ The ruling is the importer's (`docs/importer/DECISIONS.md`, "2026-12-10 — An i
 The importer's ruling (`docs/importer/DECISIONS.md`, "An imported rules table is a world RollTable, its only copy, holding its own columns") puts a rules table in the RollTables tab; this records the sheet it opens in. The owner, 2026-12-09: "Make non-rolled tables Tables where they can be viewed and edited ... want to deduplicate how this data is stored and reuse Foundry UI"; "Upgrading roll tables with more columns, data type validation, etc all within scope". On the design board (D-T): "Going to need edit tools for adding/removing columns, changing if it is rollable, as well as turning on type validation.  Swapping the backend for a more robust table management like sql is not out of line."
 
 **Ruled.**
+
 - `AcksRuleTableSheet` (`apps/rule-table-sheet.mjs`) extends core's RollTable sheet and keeps its Results and Summary tabs, Normalize, the result sheet and drawing. It is registered at `init`, not as the default; a table the import creates carries `flags.core.sheetClass` naming it (written on create only, like the name and the two switches, so a Judge who picks core's sheet keeps it). Core's sheet stays one click away in Foundry's sheet configuration.
 - What it adds: a source line on a stamped table (cite, stamp id, the version in `run`); an input under each result for every column of the table's own set (a number, a checkbox, a select, a text field, or JSON text parsed on save), the Edited marker on a row whose stamp `sum` no longer matches `rowDigest`, and a mark and one line on a cell `unfitRows` names; a Columns tab (edit mode) holding the Rolled and Check values switches and the column list; open band ends read as open in view mode.
 - The column set and the switches are written by `setColumns` and `setTableSwitches` and never by a raw flags write, so a removed column's values leave every row in the same write. A column set `columnProblems` names stops that one save and is shown on the tab; nothing else is refused here. The sheet posts no refusal and no "values do not fit" warning: `table-validate.mjs` owns both. A column the codec declares carries the "read by the module" tag and can still be removed or retyped.
@@ -680,6 +683,7 @@ The ruling is the importer's (`docs/importer/DECISIONS.md`, "2026-12-10 — A ru
 The first entry rejected a shelf on three grounds, answered here: a pack offers no documents at `init` (no codec table is read then; a table homed in the world would be read from `game.data.tables`, and none is yet); its index holds no results (the index is read for stamp ids, and the results arrive by `_id__in`); and lib 2026-11-28 forbids loading one at `ready` (nothing loads the rules compendium at `ready`, and a read loads one table's documents).
 
 **Ruled.**
+
 - `ruledata-import`: `importDoc` writes a codec table into the rules compendium (`table-import.mjs`); the `importedTables` setting keeps only the tables with no codec until it retires; `listDocs` and `reload` answer from what the pack's index holds.
 - `table-source.mjs` (the hydrator, renamed) is the registry's source: `present` answers from the pack's startup index with no server call; `ensure` loads a table's members by id and decodes them into the WORLD layer; a create, update or delete of a table this client decoded re-decodes it, `updateCompendium` drops one whose member left the index, and a deleted pack drops every layer.
 - The sidebar sweep no longer skips stamped tables: no codec table is in the sidebar.
@@ -693,6 +697,7 @@ The owner, 2026-12-09: "Compendium is intended for instanced data like an actor,
 The importer's ruling is "2026-12-10 — The magic-item tables are RollTables of the rules compendium, and a list cites its own pages"; this records what changes here. It supersedes in part the rows of "In force" it names, and nothing under seven days old.
 
 **Ruled.**
+
 - `COLUMN_GRIDS` held the magic-item chain's ten rows and no other, once `magicItemTables` had codecs. The projection path leaves `table-docs.mjs` with it (`rollTableSpec`, `parseRollTable`, the field and band text, `ensureFolders`, the create, update and current-ness helpers, `isRollable`, `reshapeJson`, the slice cases of `entryData` and `editableData`), and the Browser's rollable branch: an entry is one table, `exportEntry` writes a JSON page, `parseDrop` refuses a RollTable, and the kind column always says JSON page.
 - `materializeAll` deletes every flagged RollTable and its flagged folder tree, on the shelf and in the sidebar, tables before folders, loading a cold shelf first, and then writes the JSON pages. A pass that finds none writes nothing.
 

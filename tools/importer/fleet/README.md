@@ -9,7 +9,7 @@ the LOCAL-ONLY reference PDFs at `C:\Proj\acks-reference` (never CI).
 
 ## npm commands
 
-```
+```text
 npm run harvest:index -- mm --write   # seed: book outline -> register/_manifest/mm.json
 npm run harvest -- mm 170 178         # structural report for a page window (authoring sense)
 npm run ledger -- mm 25 350 10        # (re)build register/_ledger.json batches

@@ -33,7 +33,10 @@ import * as services from "../../lib/services.mjs";
 import { getLayer, PRIORITY } from "../../lib/tables.mjs";
 import { RACE_TYPE as RACE_ITEM_TYPE } from "../../classes/constants.mjs";
 
-/** The raw table keys the eldritch magic type reads, for the citation the assembled table carries. */
+/**
+ * The raw table keys the eldritch magic type reads, for the citation the assembled table carries.
+ * @public
+ */
 export const PRODUCES = Object.freeze({
   [BUILDER_DOC_ID]: {
     magicTypes: [

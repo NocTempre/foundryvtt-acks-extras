@@ -371,7 +371,7 @@ The phase plan (`wip/20261118-scene-search-plan.md`) is deleted now that every s
 - "It could also be used in general when the party declares searching even without combat... add integration on party sheet?"
 - "Seeing there is a fresco is obvious and would show up as a card to assign someone to, inspecting for subject is hasty, learning a secret/clue from it is methodical, as an example"
 - On the obstacle redesign, which shares the carrier: "Conditions are present when added, most easily by dragging. This is akin to a natural trap. Not doing a big switchboard of possibilities.", "Traps, obstacles, conditions can stack arbitrarily." and "This is some variation of location."
-- The answers to the design questions on canvas v15 (https://claude.ai/artifact/MWGwR5rfqxhhgmzrjvytnR):
+- The answers to the design questions on canvas v15 (<https://claude.ai/artifact/MWGwR5rfqxhhgmzrjvytnR>):
   1. "rolled by judge before interaction, visible as found"
   2. "B" (a hasty check resolves at once, on a Round press)
   3. "missing skill just gets the vague hint there might be something more at hasty search, follow RAW"

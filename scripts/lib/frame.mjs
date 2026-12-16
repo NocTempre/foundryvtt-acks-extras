@@ -68,10 +68,10 @@ export const FRAME_ACTIONS = Object.freeze({
   /**
    * Go to the tab the control names, on an open sheet that has it.
    * @this {FrameHost}
-   * @param {Event} event
+   * @param {Event} _event
    * @param {HTMLElement} target
    */
-  goTab(event, target) {
+  goTab(_event, target) {
     const { tab, group = "primary" } = target.dataset;
     if (this.folded || !tab) return;
     if (this.element.querySelector(`.tabs [data-group="${group}"][data-tab="${tab}"]`)) this.changeTab(tab, group);

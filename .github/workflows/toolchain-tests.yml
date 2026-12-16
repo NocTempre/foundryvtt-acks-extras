@@ -21,21 +21,28 @@ on:
       - "tools/release-preflight.mjs"
       - "tools/walk-results.mjs"
       - "tools/e2e/*.mjs"
-      - ".github/workflows/release.yml"
-      - ".github/workflows/toolchain-tests.yml"
+      - ".github/workflows/**"
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   suites:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 20
+
+      - name: The workflows hold no known weakness
+        run: pipx run zizmor==1.33.1 --offline --min-severity low .github/workflows
 
       # test-validate borrows this install's handlebars.
       - name: Install dev dependencies

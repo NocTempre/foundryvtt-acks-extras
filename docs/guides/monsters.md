@@ -354,7 +354,7 @@ or who are already out. Hold Shift to place them off the grid, or Alt to place t
 hidden. To send only some, set the small Count field and press the row's Deploy button,
 which places them at the group's token, or at the middle of the scene.
 
-A stack whose bodies were generated carrying an item reads "n carry <item>" under
+A stack whose bodies were generated carrying an item reads "n carry \<item>" under
 its row, and the row carries a **Raise**, **Lower** or **Use** button for it. With
 none of the carriers out, the button sends one out where Deploy would and then
 acts through it; with one already on the scene it acts through that body. The

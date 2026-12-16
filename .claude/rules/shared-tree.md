@@ -111,6 +111,9 @@ shape") names, run on the release's own commits.
   goes away**: `open`, `land`, `sync`, `close`, `park`. The worktree is the sibling
   folder `<repo>.<slug>`. A hook refuses a hand-made branch or worktree, a
   hand `git worktree remove`, and the app's own worktrees.
+- **A thing is tried on a topic branch, never in a copy.** Commit before and
+  after each try, and revert what fails. A hook refuses a clone, an archive or a
+  folder copy of this repository.
 - **A worktree directory is closed by the tool and never deleted by hand.**
   Its `node_modules` is a link to `main`'s, and a recursive delete of the
   folder (`git worktree remove`, `rm -r`, `Remove-Item -Recurse`) reaches

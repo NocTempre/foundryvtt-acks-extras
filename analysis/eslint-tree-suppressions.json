@@ -50,6 +50,9 @@
     }
   },
   ".claude/hooks/ratchet-row.mjs": {
+    "no-restricted-syntax": {
+      "count": 1
+    },
     "no-unsanitized/method": {
       "count": 1
     },
@@ -85,6 +88,9 @@
     }
   },
   ".claude/skills/acks-branch/branch.mjs": {
+    "no-restricted-syntax": {
+      "count": 1
+    },
     "no-unsanitized/method": {
       "count": 1
     }
@@ -98,6 +104,9 @@
     }
   },
   ".claude/skills/acks-commit/commit-own-hunks.mjs": {
+    "no-restricted-syntax": {
+      "count": 1
+    },
     "no-unsanitized/method": {
       "count": 1
     },
@@ -1296,6 +1305,9 @@
     }
   },
   "tools/e2e/core-global-setup.mjs": {
+    "no-restricted-syntax": {
+      "count": 1
+    },
     "no-unsanitized/method": {
       "count": 1
     }
@@ -1324,6 +1336,9 @@
     }
   },
   "tools/importer/check-source-stamp.mjs": {
+    "no-restricted-syntax": {
+      "count": 1
+    },
     "no-unsanitized/method": {
       "count": 1
     },
@@ -1332,6 +1347,9 @@
     }
   },
   "tools/importer/check-write-contract.mjs": {
+    "no-restricted-syntax": {
+      "count": 1
+    },
     "no-unsanitized/method": {
       "count": 1
     }
@@ -1485,52 +1503,9 @@
       "count": 6
     }
   },
-  "tools/test-battlemap-controls.mjs": {
-    "no-unsanitized/method": {
-      "count": 5
-    }
-  },
-  "tools/test-held-grip.mjs": {
-    "no-unsanitized/method": {
-      "count": 5
-    }
-  },
-  "tools/test-henchmen.mjs": {
-    "no-unsanitized/method": {
-      "count": 64
-    }
-  },
-  "tools/test-item-loss.mjs": {
-    "no-unsanitized/method": {
-      "count": 7
-    }
-  },
-  "tools/test-manifest.mjs": {
-    "no-unsanitized/method": {
-      "count": 1
-    }
-  },
   "tools/test-merchandise.mjs": {
-    "no-unsanitized/method": {
-      "count": 7
-    },
     "regexp/no-unused-capturing-group": {
       "count": 1
-    }
-  },
-  "tools/test-reports.mjs": {
-    "no-unsanitized/method": {
-      "count": 4
-    }
-  },
-  "tools/test-scavenged.mjs": {
-    "no-unsanitized/method": {
-      "count": 3
-    }
-  },
-  "tools/test-switch-costs.mjs": {
-    "no-unsanitized/method": {
-      "count": 6
     }
   },
   "tools/test-table-docs.mjs": {
@@ -1539,14 +1514,14 @@
     }
   },
   "tools/test-trade.mjs": {
-    "no-unsanitized/method": {
-      "count": 3
-    },
     "regexp/no-unused-capturing-group": {
       "count": 2
     }
   },
   "tools/test-turn-activities.mjs": {
+    "no-restricted-syntax": {
+      "count": 1
+    },
     "no-unsanitized/method": {
       "count": 1
     }
@@ -1556,22 +1531,10 @@
       "count": 1
     }
   },
-  "tools/test-weapon-rows.mjs": {
-    "no-unsanitized/method": {
-      "count": 2
-    }
-  },
-  "tools/test-weapon-sets.mjs": {
-    "no-unsanitized/method": {
-      "count": 8
-    }
-  },
-  "tools/test-weapon-source.mjs": {
-    "no-unsanitized/method": {
-      "count": 6
-    }
-  },
   "tools/toolchain-tests/test-branch.mjs": {
+    "no-restricted-syntax": {
+      "count": 2
+    },
     "no-unsanitized/method": {
       "count": 2
     },
@@ -1585,6 +1548,9 @@
     }
   },
   "tools/toolchain-tests/test-e2e-ledger.mjs": {
+    "no-restricted-syntax": {
+      "count": 2
+    },
     "no-unsanitized/method": {
       "count": 2
     }
@@ -1595,6 +1561,9 @@
     }
   },
   "tools/toolchain-tests/test-ip-scan.mjs": {
+    "no-restricted-syntax": {
+      "count": 1
+    },
     "no-unsanitized/method": {
       "count": 1
     },
@@ -1603,6 +1572,9 @@
     }
   },
   "tools/toolchain-tests/test-landing-lease.mjs": {
+    "no-restricted-syntax": {
+      "count": 1
+    },
     "no-unsanitized/method": {
       "count": 1
     }
@@ -1618,6 +1590,9 @@
     }
   },
   "tools/toolchain-tests/test-shared-tree-hooks.mjs": {
+    "no-restricted-syntax": {
+      "count": 1
+    },
     "no-unsanitized/method": {
       "count": 1
     },
@@ -1626,6 +1601,9 @@
     }
   },
   "tools/toolchain-tests/test-walk-results.mjs": {
+    "no-restricted-syntax": {
+      "count": 1
+    },
     "no-unsanitized/method": {
       "count": 1
     },
@@ -1650,6 +1628,9 @@
     }
   },
   "tools/validate-producers.mjs": {
+    "no-restricted-syntax": {
+      "count": 3
+    },
     "no-unsanitized/method": {
       "count": 3
     },

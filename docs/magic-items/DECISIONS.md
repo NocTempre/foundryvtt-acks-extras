@@ -81,6 +81,7 @@ The owner, 2026-12-10: "The whole point was to move away from custom, hidden dat
 This supersedes in part "2026-11-17 — A `magic-items` feature rolls the imported item tables", its "Per-list cites" bullet: the intent stands, the store changes (the importer's ruling is "2026-12-10 — The magic-item tables are RollTables of the rules compendium, and a list cites its own pages").
 
 **Ruled.**
+
 - `describeList` reads `citeOf(magicItemTables, table, list)`: the document's `subCites[table][list]`, else the table's cite. A table of one list carries its list's pages as its own cite. The table the roll reads has no `listCites` key any more.
 - `rollMagicItem` and the roller window await `ensureMagicItemTables` before they read the tables (every codec table of the document, a table already held skipped), and the treasure deal panel and a deal's magic cards await it too.
 

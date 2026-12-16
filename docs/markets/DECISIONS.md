@@ -108,6 +108,7 @@ answered: "B: AX3 toll at that city". The gate the toll is charged at is
 `docs/location/DECISIONS.md`, 2026-11-14.
 
 **Ruled.**
+
 - `goods.gateToll` is `"class"` or `"city"`, null reading as class. A market
   set to city charges the city page's procedure in place of the class toll
   and tariff: the toll on the stones of merchandise brought in, not on
@@ -129,6 +130,7 @@ answered: "B: AX3 toll at that city". The gate the toll is charged at is
   unless its market is set to city, and the gate action it names is not built.
 
 **Rejected:**
+
 - A market-local copy of the figures. The switch defaults off, so no other
   market inherits the capital's toll. A copy would also be a second store of
   an imported value, which a re-import or the Ruledata Browser's override
@@ -331,6 +333,7 @@ between another's read and write took that one's market-log row or list entry
 with it.
 
 **Ruled.**
+
 - `purchase`, `sell`, `placeImportOrder`, `placeCommission`, `createItemSearch`
   and `cancelItemSearch` run inside `serializeMarketWrite`, and their seat
   dispatchers relay to the connected GM's client whoever asks; with no GM
@@ -446,12 +449,12 @@ Supersedes in part "2026-12-03 — A magic item's worth is its listed price", it
 
 **Cost.** The derivation reads the library shelves, which a cold client answers null until they load; an open sheet redraws when they land.
 
-
 ## 2026-12-11 — The markets tables are rules tables, and every decider loads the ones it reads (T4g) — SUPERSEDED IN PART 2026-12-11, 2026-12-12
 
 Continues "2026-12-10 — A rules table is a RollTable in the world's rules compendium, loaded when it is read" (`docs/importer/DECISIONS.md`) and the henchmen entry of this date; supersedes nothing. The owner, 2026-12-10: "Seems like compendium, should only need to recompute when there is a change (load on demand), a calculator that demands on load is not sequencing correctly." Example: a player buys a good on a seat that has not opened the mercantile tables; the purchase loads the market rules and the catalogue's prices first and prices the good from them, where it would otherwise price it with no demand step.
 
 **Ruled.**
+
 - **18 engine tables are RollTables of the rules compendium** (`lib/markets-codecs.mjs`): eight of `availability`, eight of `mercantile`, one of `demand`, one of `construction`. `demand.landRevenueProse`, a window of the page's own words the demand generator parses, stays in the setting. `economy` has no table, since nothing extracts one; the till reads the setting.
 - **Helpers per document** (`markets/engine/tables.mjs`; the hiring grids' are `henchmen/rules/tables.mjs` `ensureAvailabilityTables`). A purchase, a sale, an import order, a monthly availability, a venture day, a commission, the demand generator, a report's picks and the goods built from the catalogue await theirs at their entry. A pass of the sweep loads what a due item reads and nothing else: a venture day that is due loads the town's class and the venture tables, and a pass with none due loads nothing.
 - **A writer whose tables did not load writes nothing.** After its load a purchase, a sale, an import order, a commission and a venture action refuse with `tablesUnloaded` where a table is in the compendium and is not held (`tradeTablesInHand` asks the catalogue's price rows, the one table whose absence prices a good without its demand step instead of refusing; `ventureTablesInHand` and `constructionTablesInHand` ask each table they load: each held, or never imported). A due venture day whose tables did not load stays pending for the next pass, where it would be spent and logged as unresolved. A good whose catalogue row did not load is not priced without its demand step. `tablesUnloaded` speaks in one line ("did not load, nothing was written"), unlike the never-imported `tablesMissing`, which stays blank; a report's choose and answer, the demand generator's roll and apply and the market-profile import refuse the same way. A monthly availability whose grid or market rules did not load already answered `tablesMissing` or `printedMissing`.

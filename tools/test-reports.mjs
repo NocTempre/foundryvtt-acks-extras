@@ -37,7 +37,7 @@ const {
   dmLabel,
   storedDm,
   beliefTip,
-} = await import(new URL("../scripts/markets/rules/reports.mjs", import.meta.url));
+} = await import("../scripts/markets/rules/reports.mjs");
 
 /* ------------------------- outcomes ------------------------- */
 
@@ -252,8 +252,8 @@ globalThis.fromUuid = async (uuid) => {
   return itemId ? (actor?.items.find((i) => i.id === itemId) ?? null) : (actor ?? null);
 };
 
-const objects = await import(new URL("../scripts/markets/engine/trade-objects.mjs", import.meta.url));
-const { HOUSE_OWNER } = await import(new URL("../scripts/lib/money.mjs", import.meta.url));
+const objects = await import("../scripts/markets/engine/trade-objects.mjs");
+const { HOUSE_OWNER } = await import("../scripts/lib/money.mjs");
 const LOCATION = "acks-extras.location";
 const location = (name) => makeActor({ name, type: LOCATION });
 
@@ -402,7 +402,7 @@ globalThis.foundry.applications = {
   ux: { TextEditor: { implementation: {} } },
 };
 globalThis.foundry.documents = { collections: { Items: { registerSheet() {} } } };
-const { isTrader } = await import(new URL("../scripts/markets/apps/trader-tab.mjs", import.meta.url));
+const { isTrader } = await import("../scripts/markets/apps/trader-tab.mjs");
 const person = (items, extra = {}) => ({ uuid: "Actor.zz", items, effects: [], getFlag: () => undefined, ...extra });
 const ability = (name) => ({ id: rid(), type: "ability", name, effects: [] });
 check("isTrader: a Bargaining ability", isTrader(person([ability("Bargaining")])));

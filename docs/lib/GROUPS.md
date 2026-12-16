@@ -45,7 +45,7 @@ at a world actor, minted from `template.snapshot` on first deploy if absent.
 
 ### The laziness invariant
 
-```
+```text
 size.current  ≥  livingRecorded.length
 pristine      =  size.current − livingRecorded.length
 ```
@@ -86,7 +86,7 @@ ordinary token over an ordinary actor, so combat, the equipment feature and
 the formation feature all read it with no special-casing.
 
 | Operation | Effect |
-|---|---|
+| --- | --- |
 | `setPrototype(group, source)` | snapshot the stat block, seed the mirror + size |
 | `ensureBaseActor(group)` | mint the world Actor the ActorDelta needs (once) |
 | `materializeMember(group)` | pristine body → record; rolls its HP |
@@ -331,7 +331,7 @@ detached. A drop is the whole row, so a stack moves or it stays, and it never sp
 Where it lands on the sheet decides nothing.
 
 | On the target | What happens |
-|---|---|
+| --- | --- |
 | A stack over the same `template.uuid` | They merge. Both counts add, so bodies that fell stay counted as fallen, and the crossing records take that stack's next ordinals in their own order. An unnamed "#3" can read as a new number there, and a named body keeps its name |
 | No such stack | The row stands whole under a new key, its roll, ordinals, `mounted` and `baseMorale` as they were |
 
@@ -365,7 +365,7 @@ A group's own token, added to a combat, deploys the whole group
 window acts, one piece of work at a time.
 
 | When | What happens |
-|---|---|
+| --- | --- |
 | The token joins a combat | Every stack sends out every body it holds, as a row dragged onto the map does: `deploy` with `count: Infinity`, from the token's square, five abreast, one stack after another. Each body on the scene gets a combatant, hidden where the group's was. The group's own combatant is deleted, and the token is hidden and flagged `groupCombat` with the combat's id and whether it was hidden before |
 | The combat is deleted | Every token whose flag names it recalls the group's bodies on its scene through `recall`, and the token goes back to the visibility it had, flag cleared. A body at zero hit points is a casualty, as in any recall |
 | The token is added again to the combat it fights in | The bodies gather early. Their combatants leave the combat, `recall` folds them back and the token returns, while the combatant just added stays, so the group fights as one token. Adding it once more sends them out again |
@@ -440,7 +440,7 @@ side only, and only where the line states no count anywhere, since it holds the
 first count and so never a lair's.
 
 | Stack | Its row |
-|---|---|
+| --- | --- |
 | Empty, or sized by an earlier roll | A Roll, which throws the side's formula on Foundry's `Roll` and writes `size.current`, `size.initial`, `size.formula` and `rolled` |
 | A count with no `rolled` | No Roll: a hand set it, and it says to zero both counts to roll |
 | Some sides in units | A Roll, and a note naming those sides, since units are no bodies. A press on one writes nothing and says so |

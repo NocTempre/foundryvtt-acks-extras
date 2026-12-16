@@ -1500,7 +1500,7 @@ member list shows each character's dark-sight range beside their speed.
 detection mode, and that is the part worth knowing at the table:
 
 | Sense | Finds an invisible creature | Works in magical darkness | Reaches through walls | Stopped by |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | Lightless vision | no | no | no | blindness; a **Hidden** character proficient in Hiding |
 | Shadowy senses | yes | no | no | deafness, silence, **running** |
 | Echolocation | yes | **yes** | no | deafness, silence |

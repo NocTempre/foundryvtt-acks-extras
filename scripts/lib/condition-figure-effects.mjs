@@ -278,7 +278,10 @@ class ConditionFigure extends StoredFigure {
 
   absent = ABSENT.STRIP;
 
-  /** @returns {EffectDoc[]} */
+  /**
+   * @returns {EffectDoc[]}
+   * @override
+   */
   targets() {
     return effectsInWorld();
   }
@@ -287,6 +290,7 @@ class ConditionFigure extends StoredFigure {
    * The figures the effect's statuses store; `{}` for statuses with no row, so a stale one is removed.
    * @param {EffectDoc} effect
    * @returns {FigureTable}
+   * @override
    */
   compute(effect) {
     return figuresOf([...(effect.statuses ?? [])], conditionValues());
@@ -295,6 +299,7 @@ class ConditionFigure extends StoredFigure {
   /**
    * The stored figure changes of the effect, or undefined where it carries none.
    * @param {EffectDoc} effect
+   * @override
    */
   read(effect) {
     const source = sourceOf(figureEffectOf(effect));
@@ -305,6 +310,7 @@ class ConditionFigure extends StoredFigure {
   /**
    * @param {EffectDoc} effect
    * @param {FigureTable | null | undefined} value
+   * @override
    */
   update(effect, value) {
     return reconcileFigures(figureEffectOf(effect), value ?? {});
@@ -314,6 +320,7 @@ class ConditionFigure extends StoredFigure {
    * @param {EffectDoc} effect
    * @param {FigureTable | null | undefined} value
    * @returns {boolean}
+   * @override
    */
   differs(effect, value) {
     return this.update(effect, value) !== null;
@@ -322,6 +329,7 @@ class ConditionFigure extends StoredFigure {
   /**
    * @param {Array<[EffectDoc, FigureTable | null | undefined]>} pairs
    * @returns {Promise<number>}
+   * @override
    */
   store(pairs) {
     return writeByParent(pairs.map(/** @returns {[EffectDoc, object | null]} */ ([effect, value]) => [effect, this.update(effect, value)]));

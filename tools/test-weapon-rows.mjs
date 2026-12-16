@@ -18,8 +18,8 @@ const check = (label, cond) => {
   pass++;
 };
 
-const rows = await import(new URL("../scripts/equipment/weapon-rows.mjs", import.meta.url));
-const reg = await import(new URL("../scripts/lib/tables.mjs", import.meta.url));
+const rows = await import("../scripts/equipment/weapon-rows.mjs");
+const reg = await import("../scripts/lib/tables.mjs");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // Publication takes the list the narrow read answers with; a case with no shelf hands it the world's.
 const pub = () => rows.publish([...game.items]);

@@ -38,7 +38,10 @@ import { printKey } from "../printed-name.mjs";
 /** The document the table joins; the one the `weaponSwitch` extraction fills. */
 export const SHIELD_VARIANTS_DOC_ID = "equipment";
 
-/** The engine table and the raw table it is read from (`tools/validate-producers.mjs`, `assembledDoc`). */
+/**
+ * The engine table and the raw table it is read from (`tools/validate-producers.mjs`, `assembledDoc`).
+ * @public
+ */
 export const PRODUCES = Object.freeze({
   [SHIELD_VARIANTS_DOC_ID]: { shieldVariants: "shieldVariantsRaw" },
 });

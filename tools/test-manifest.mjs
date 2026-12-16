@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 
 globalThis.Hooks = { on() {}, once() {}, call() {}, callAll() {} };
 globalThis.foundry = { utils: { deepClone: (v) => structuredClone(v) } };
-const { manifestRows, manifestTotals, removeLoads } = await import(new URL("../scripts/markets/engine/manifest.mjs", import.meta.url));
+const { manifestRows, manifestTotals, removeLoads } = await import("../scripts/markets/engine/manifest.mjs");
 
 let checks = 0;
 const check = (fn) => {

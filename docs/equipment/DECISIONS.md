@@ -197,7 +197,6 @@ while the plating flag is still true keeps the plating price, and its picker
 reads Auto (Not silvered), since the picker shows a stored pick only while the
 field agrees with it (`silverChoiceOf`).
 
-
 ## 2026-11-24 — Equipping a stack takes one from it
 
 The equip write is the seam: `preUpdateItem` vetoes first, then a row of two or
@@ -240,7 +239,6 @@ on first, as before, and now by the system's own sum. A world that stays on
 14.1.0 reads the old base and would see the helmet stand in for the suit; the
 module's minimum is 14.2.0. Every shield worn beyond the first is now cut
 (or kept) by the same two rules rather than ignored.
-
 
 ## 2026-11-24 — A write during a divide or a fold waits for it
 
@@ -680,6 +678,7 @@ run rows and macros all reach the attack through it, so the one place every door
 Terms also cannot carry an extraordinary mark, and a term lands whatever kind of attack the dialog then picks.
 
 **Rejected.**
+
 - Folding into `system.attack.mod.melee`: swords would take the bonus.
 - An effect on each natural weapon: Foundry Items apply no effects.
 - Writing `bonus.attack` onto the weapon: a stored write that goes stale when the item is taken off.
@@ -807,6 +806,7 @@ Supersedes in part "A variation is a document, and applying it is putting it ins
 ## 2026-12-03 — Clothing and a weapon's size are the system's own fields (T-1087, T-1089) — supersedes in part "What a weapon IS is declared, not read off its name" and "Base type is a flag on the item, and it refines the document type rather than replacing it"
 
 **Ruled.** Two declarations that restated a field the system already holds are one field each.
+
 - *Clothing is `system.subtype: "clothing"`.* The base-type rail writes the subtype for clothing and the `baseType` flag for every other base type; `baseTypeOf` and `baseTypeIsDeclared` read the subtype first, and a flag that says clothing declares nothing. The two hooks that kept flag and subtype equal, `clothingDeclarationPatch` and Annotate's write-through, are gone. This qualifies "Base type is a flag on the item" for clothing alone; its other base types stay flags. It also ends the archived "Clothing is declared once, whichever half is written" (2026-09-23), which had kept two halves equal; its rejection of `isClothing` reading the flag stands, since `isClothing` still reads the subtype.
 - *A weapon's declared size is `system.size`.* The Size control writes the system's field and Auto writes its `na`, which means unstated and answers from the table's row. `classifyWeapon` reads the system's size and no `size` flag, so a size set on the sheet reaches every reader of `system.size`, the formation column among them. This qualifies "What a weapon IS is declared": its premise that the importer and a Judge write one flag does not hold for size, because the importer already writes `system.size`. The class (`category`) is not the same case: the system's initial there is a real value, so it stays a flag.
 
@@ -823,6 +823,7 @@ Supersedes in part "A variation is a document, and applying it is putting it ins
 **New evidence.** Nothing in source, the packs or the cookbook wrote any of the five keys, so the forward served hand-made effects only, and the fields are real targets: core declares each in its actor data (`data/actor/templates/actor-common-template.mjs`) and reads them in `computeAC`, the initiative preparation and `attack-tweaks.mjs`.
 
 **What changes for a hand-made effect.**
+
 - One keyed with a module domain stops counting and is not converted (no tool for earlier data).
 - A `flags.acks-extras.condition` mark no longer withholds it: the forward skipped a situational effect, Foundry applies a keyed one whatever its marks.
 - An unworn item's effect is still held back, since the wear rule wraps `ActiveEffect#isSuppressed` and Foundry's own application asks it.
@@ -871,7 +872,7 @@ Supersedes in part "A variation is a document, and applying it is putting it ins
 
 ## 2026-12-06 — A stack shows what is left, Use… spends it, and Consolidate pours twins outside a fight
 
-The owner, 2026-12-06: "For items that have charges (bundles of arrows, rations), need a way to show and interact with partial stacks. E.g. eat one day of an iron ration (1 week) or used 6 bow attacks from the quiver. This should include consolidating stacks as a non-combat action." On the design board (https://claude.ai/artifact/HSt8TmgYsiCA7jdv7LpQfg): "Approve with charges". The design is the planning session's and the details marked below are the build phase's; neither is an owner ruling beyond those words. The reader under it is `docs/lib/DECISIONS.md`, "2026-12-06 — One reader of a stack's fill over four shipped stores, and no new store".
+The owner, 2026-12-06: "For items that have charges (bundles of arrows, rations), need a way to show and interact with partial stacks. E.g. eat one day of an iron ration (1 week) or used 6 bow attacks from the quiver. This should include consolidating stacks as a non-combat action." On the design board (<https://claude.ai/artifact/HSt8TmgYsiCA7jdv7LpQfg>): "Approve with charges". The design is the planning session's and the details marked below are the build phase's; neither is an owner ruling beyond those words. The reader under it is `docs/lib/DECISIONS.md`, "2026-12-06 — One reader of a stack's fill over four shipped stores, and no new store".
 
 **Ruled.**
 
@@ -936,7 +937,7 @@ The owner, 2026-12-09, choosing from a question's options: "Add a card control".
 
 ## 2026-12-09 — Another creature cuts or burns a web: the freer's attack, the held creature's web
 
-The owner, 2026-12-09: "Why are these not done yet? Start a session and get it done", quoting "another creature can't cut or burn a web from outside." Example: a hireling is webbed; another character's player, who does not own the hireling, targets the hireling's token, presses Free in the band of their own character's sheet and picks "Cut the web · Webbed, web 1 on <token>"; the attack is rolled with that character's sword and figures; on a hit the Judge's client deletes that one web, and a second web stays.
+The owner, 2026-12-09: "Why are these not done yet? Start a session and get it done", quoting "another creature can't cut or burn a web from outside." Example: a hireling is webbed; another character's player, who does not own the hireling, targets the hireling's token, presses Free in the band of their own character's sheet and picks "Cut the web · Webbed, web 1 on \<token>"; the attack is rolled with that character's sword and figures; on a hit the Judge's client deletes that one web, and a second web stays.
 
 This reverses two 2026-12-08 rulings in part (their headings are marked): the cutting entry's Rejected line on naming another creature as the cutter, and its line that the fire's own damage is the one write the Judge's client makes (now it writes the whole outcome of a web it relays, fire records on the held creature included). New evidence: the owner's words above, and that the page (RR p. 514) names helpless and grabbed creatures, which cannot press their own attack, as the ones others free.
 

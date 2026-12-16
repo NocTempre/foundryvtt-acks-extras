@@ -383,7 +383,7 @@ and 71–109 s). Whether the live saving is that large is open: live figures to
 follow.
 
 | Offline, same books | Before | After |
-|---|---|---|
+| --- | --- | --- |
 | Rules tables: extractions / pages | 727 / 194 | 194 / 194 |
 | Rules tables: extraction time | 22.3 s | 6.6 s |
 | Abilities update: extractions / pages | 561 / 83 | 83 / 83 |
@@ -615,6 +615,7 @@ carries the recipe's own cookbook id; what kept it unjoined is that the pass
 read one scene per id, so the pass has to visit every import.
 
 *Cost:*
+
 - Every book Adventure whose lists, journals or items name a carried document
   gets a new `sourcesHash` and rebuilds once.
 - The fill now also brings an absent item or journal that a carried journal or
@@ -946,6 +947,7 @@ the order; one that lacks it ties as before.
 
 **Ruled**, under the owner's "Looser: reader fixes in too" (2026-11-12), with
 every walled AX1 plan re-traced before and after:
+
 - **A double door's leaf may be a sliver** (`drawnBoxes`): a box down to
   `LEAF_AREA` of a cell is admitted as one half of a collinear pair across a
   bar; alone a box still needs `BOX_AREA`. AX1 p12 drops four corrections
@@ -1494,7 +1496,7 @@ Fields that require imports stay blank period." (2026-11-14).
 
 *Rejected:* renaming the id only (the names stay in the recipe's anchors and
 keys); a stored "Caste N" label (a stand-in word on a surface the owner ruled
-blank, and a second source for the word); reading a label by a "the <word>
+blank, and a second source for the word); reading a label by a "the \<word>
 caste" pattern (it writes the supplement's sentence shape into the recipe and
 reads any word that follows "the", where the key finds the one word asked for
 wherever the page prints it); a migration
@@ -1724,6 +1726,7 @@ legacy issue concerns".
 
 *Cost:* the heading's word now sits in the tracked cookbook, as it already
 sat in the tracked register; it is a common word, not a name.
+
 ## 2026-11-14 — A recipe anchor may carry the passage's words, and is never hashed for that
 
 Asked what to do with the anchors that carry a rule's wording (the importer's
@@ -2839,6 +2842,7 @@ open, a hire reads 7 MB, table scans run in memory, and one
 parse serves every GM seat.
 
 *Costs.*
+
 - Stale parse files pile up: Foundry has no delete and never overwrites a
   non-media file, so every attempt, every re-staging and every pdf.js update
   leaves a file behind.
@@ -2900,6 +2904,7 @@ stale handle where it follows (the Judge re-pointed the book on purpose, so the
 session should read what the world now names).
 
 *Costs.*
+
 - A scene page a later cookbook adds is not in a file parsed before it, so a
   rebuild opens the PDF for that page until the book is parsed again. Nothing
   re-parses on its own; the Books tab's control (S4) does.
@@ -3122,6 +3127,7 @@ measured, to keep the input of an algorithm whose output is the walls); a hash o
 in `PARSE_SCHEMA` (a whole-book re-parse per tuning pass).
 
 *Costs.*
+
 - Every saved file is of another stamp, so each shelved book is parsed again on
   its next GM read: a whole-book fetch and parse for every book already staged,
   one render per walled crop on top for books that have walled scenes (AX1: 15
@@ -3156,12 +3162,14 @@ parse and did not weigh the 2026-11-13 contract; it superseded nothing of it,
 so the two stood in conflict.
 
 **Rejected.**
+
 - Deferring only the pointer write: the upload still runs before the confirm,
   and a No leaves a file in the world and throws a finished parse away.
 - Parsing in memory and saving after the Yes: a No throws the parse away, and
   the Yes reads the book again, against "Parse once".
 
 **Costs.**
+
 - A book with no current pointer costs a fetch and a pdf.js open before the
   confirm, where the parse used to run, and a second fetch on the first read
   after a Yes, which makes the text.
@@ -3189,12 +3197,14 @@ The guard is a predicate and asks nothing: the confirm line and its counts are
 unchanged.
 
 **Rejected.**
+
 - Dropping the `|| templatePart` clause alone: the ability and spell copies
   inside a package carry their source's cookbook stamp and would still be swept.
 - A confirm line that offers the kit parts: the owner's rule is no new prompt
   on a Judge's surface, and the ruling above already says they stay.
 
 **Costs.**
+
 - A Judge's own class's parts that an earlier Remove ALL already deleted cannot
   be recovered from module data; only a world backup or entering the kit again
   brings them back.
@@ -3231,6 +3241,7 @@ that `refreshPlan`'s `update.system` for a class carries no `builder` and no
 `race` key.
 
 **Rejected.**
+
 - Moving the apply into pass one: its premise was the wipe, which does not
   happen, but a class created in pass two would then have no build, and the one
   apply after the last pass costs nothing.
@@ -3264,6 +3275,7 @@ such a part reads as a part a hand changed, and a fixture is re-imported. No
 change here writes a spell effect row that already carries an `origin`.
 
 **Rejected.**
+
 - A `hand` boolean on a part: a second row-merge rule beside the walked one.
 - Deciding by equality with the stored copy alone (strongest counter,
   moderate): fragile to null-versus-blank cleaning, and a second rule.
@@ -3531,6 +3543,7 @@ sharing a cached import that doesn't care which seat originally provided".
 Connecting a book on a GM seat by any route saves its parsed text, with no PDF
 uploaded. The record is the shelf journal; an unstaged book's has no PDF page.
 Every seat that may observe it reads the text.
+
 - *Verification.* The saved text answers for itself: header, stamp and the
   registry's fingerprint. A staged PDF that is missing no longer refuses the
   book; one that answers at another size does.
@@ -3574,6 +3587,7 @@ held by measurement and adventure effort". Every AX3 person whose stat line
 prints a class and a level carries `meta.actor: "character"`. Example: a
 priestess entry with scores and a class level is a character; a bystander entry
 with scores and no class is not.
+
 - *Stays a monster.* Five Normal Men rows print scores and hit points and no
   class, and one row is a creature with no class word. The Judge may flip any
   of them in its register row. The pick of leaving the five is the session's.
@@ -3613,6 +3627,7 @@ the wear gate on a transferred effect (lib DECISIONS 2026-11-29), the natural an
 wearer's extraordinary mark and a power's natural attack (equipment DECISIONS 2026-11-29).
 
 **Ruled.**
+
 - **A grant is read only where its row authors it.** A `kind.adventureItem` register row may ship `effects`
   specs (structure and short locators around the figure; the figure arrives from the Judge's copy). The
   kind's own compiler carries them to the entry's `fields.effects` (`compileAdventureItem`; the compiler
@@ -3635,6 +3650,7 @@ wearer's extraordinary mark and a power's natural attack (equipment DECISIONS 20
   binder reads these same rows into a power whose activation is a permanent bonus.
 
 **Deviation from the design as drafted.**
+
 - No lib vocabulary (`ATTACK_SCOPES`, an `EFFECT_TYPES` kind `damageQuality`, `effectField` keys): the rows
   live between the executor and the binder and are never stored, so no schema reads them, and an entry in
   `EFFECT_TYPES` would offer an unreachable kind in the ability picker. The scope-to-domain table sits in
@@ -3664,6 +3680,7 @@ Qualifies "The Books tab shows a staged book's saved text, and a GM can read it 
 The owner, 2026-11-29: "Build the entire ready to build queue. Build the deferred held by measurement and adventure effort". Its AX1 inner zones row is this entry. Example: the first level's zone states a list, an interval and a chance; area 1 of that level (p.37) is a zone over its rooms that states a chance and an interval but no list, so a party in it throws on its own chance and interval, drawing the level's list.
 
 **Ruled.**
+
 - **Three rows, `ax1.zone4` to `ax1.zone6`**: two areas of the first level (pp. 37, 45) and one room (p.43, room 19), each a `kind.sceneZone` over `ax1.level1Map` carrying `chanceAt`, `everyAt` and an outline, and no `table` or `levelAt`. `composeZones` (formation DECISIONS 2026-11-29) gives each the level zone's list, interval and dungeon level.
 - **An area's outline is its rooms'**: the plan's rooms the register parents to the area's section (`meta.parent` in `p37-p53-l1-areas.json`), traced on the p.38 render against its squares, and checked offline that every member room's pin lies inside it and every other pin outside. A room's outline is its interior.
 - **An uncounted per-unit phrase is one of that unit.** All three pages print the interval as a unit with no count before it, which `countWord` cannot read: a box on it reads 0 and logs a miss at every import, and a box that takes in the chance's digit reads that digit as the interval. Adding the unit's word to `register/_refs/countWord.json` would turn the level rows' counts into 1, since that reader takes the first word it knows. So the executor has its own pattern, `perUnit` (`readPerUnit`), that reads 1 where the box holds a quantifier (each, every, per) directly before the unit and 0 otherwise. The language says it, so it ships as procedure and no figure is a literal in a row. The compiler (`compileSceneZone`) gives an `everyAt` box that pattern only where the box reads such a phrase, and every other box keeps `countWord`, so the level rows and the other books' cookbooks compile as before. The unit read is the turn, the one `every` counts in; another unit's phrase reads 0 and inherits until one is ruled.
@@ -3697,6 +3714,7 @@ Adds to the `grid` mode of "Walls are traced at import from the Judge's own page
 The owner, 2026-11-29: "Build the entire ready to build queue." Its row is the importer half of the `game.user.can` sweep ([../DECISIONS.md](../DECISIONS.md), 2026-11-26: creating a document reads Foundry's permission, never the role; where core's own test is the role's, the role stays). Read in Foundry 14.370 with every importer `isGM` traced to its writes, not to its notice (the "GM only (creates items)" notices name the document, and the write lands on a shelf).
 
 **Ruled.**
+
 - **Every importer press that creates or rewrites imported documents is a Judge's.** `createDoc` and `createDocuments` write onto the library's compendium shelf (`packFor`), which a seat may write only through the pack's own role-based ownership, and `ensureLibraryPack` makes a missing shelf only for a role. The folder each document is filed in (`ensureFolderPath`), a roll table, a scene, a Region with behaviours, an Adventure and the shelf journal's folder are tested by role in core as well. Create Actors and Create Items would not carry a press past any of them, so reading them in these places would draw a button that fails on its first write. Stays a role test: the entry picker and every rebuild, remove and clear (`cookbook/rebuild.mjs`, `clear-unused.mjs`), every importer under the manager's steps (`getting-started.mjs`), the Adventure, scene, roll-table, link, journal and place importers, `importTemplatePackages`, `cookbookUpdateClasses`, `mintKitBundles`, token art, `cookbookImportTables` outside its read phase, and `browseAndLoad` (it creates an Actor or Item in the sidebar but files it under a folder it makes, and stores its recipe in a world setting). The manager's tabs and `rowActions` are drawn by the role for the same reason, which the 2026-11-29 entries already state for the tabs and staging.
 - **Two presses write nothing a role tests, and ask the permissions Foundry asks.** `cookbookImportBookArt` uploads picture files (Upload Files) and writes the `bookArt` layer into the rules-table store, a world setting (Modify Configuration Settings), as `table-store.mjs` `mayWriteStore` has it. `cookbookImportTables` in its `read` phase writes the same store and no document. A seat missing either permission is told which one by its core label. Their table-document materialization after a store write is best-effort and stays the role's.
 - **Not seat tests, left as they are:** `clear-unused.mjs` and `cookbook/state.mjs` classify another user as a player when they sort what a player owns; `kit-presets.mjs` `hasRole` is a local flag, and `booksPanel`'s Judge-only walkthrough paragraph is a draw of the staging the 2026-11-29 entries keep a Judge's.
@@ -3712,6 +3730,7 @@ The owner, 2026-11-29: "Build the entire ready to build queue. Build the deferre
 Supersedes in part "A dungeon level is one zone over its plan, its figures read off the page" (2026-10-24, 37 days old): its sentence that a zone over part of a map is still drawn for the Judge. **New evidence:** that ruling knew one zone over a whole plan and others over areas inside it. AX2's plate (p.25) carries four lists on one plane, with ten zones whose rings lie among the pins of other sections; a Region the Judge sees fills its area, which is the mechanic that hid AX1's pins under its whole-plan zone, so nine partial rings over the plate would cover its place pins the same way (not yet seen live).
 
 **Ruled.**
+
 - **`zoneSource` passes the Regions-layer flag when the zone covers the crop or its recipe's `travel` is `delve`.** `zoneRegionData`'s `whole` is visibility only; the cell choice keeps `coversCrop` alone, so a partial delve zone still snaps to the cells whose centres its ring holds. A zone over part of a map that is not a delve (AX1's forest, AX6's hills) is drawn for the Judge as before.
 - **Ten rows, `ax2.zone1` to `ax2.zone10`, base last**: `p20-zones.json`, each a `kind.sceneZone` over `ax2.plate1` with the same `everyAt` and `targetAt` boxes (p.20), no `levelAt`. Rows are listed inner first, as `findZone` returns the first Region in scene order; slice 2's smallest-area-first composition makes the order a second guard.
 - **A row whose ring cannot avoid another section's floor is split.** M7 and M10-M13 are one row apart from the rest of M and L6-L20: the corridor of N13 lies between them and a single ring would have to cross it. F18-F19 and the notch for the island of T2, and the column of N rooms in the middle of M and L, are notches in the ring instead, since each opens to rock on one side.
@@ -3727,6 +3746,7 @@ Supersedes in part "A dungeon level is one zone over its plan, its figures read 
 The owner, 2026-11-29: "Build the entire ready to build queue. Build the deferred held by measurement and adventure effort". This is the importer half of the entering-a-room row (the engine is formation 2026-11-30). Example: the party token crosses into area `ax1.fort11b` after dark. The Judges get one whispered throw on that page's night target, and a hit names that place.
 
 **Ruled.**
+
 - **Three rows, all `kind.sceneZone`** (`register/ax1/p12-p17-fort-zones.json`). `ax1.zone7` and `ax1.zone8` are `cadence: "entry"` over the `ax1.fort11Map` and `ax1.fort19Map` plans, reading a day and a night target (`targetAt`, `targetNightAt`, both by `throw`) off PDF pp. 12 and 17. `ax1.zone9` is a plain interval zone over `ax1.fort11Map` (an interval by `perUnit`, a target by `throw`, PDF p. 13); it adds no trigger. The pages are PDF numbers, so printed 11, 12 and 16.
 - **A zone row names its place by `place`**, a `kind.location` row of its own book, and the Region's behaviour carries it as `placeUuid`: the world's actor by the ids it answers for (`worldPlace`), an Adventure's by the stand-in of the carried actor (`standInsByClaim`). `BEHAVIOR_TABLES` lists `placeUuid`, so the place is a reference an Adventure maps to its carried actor (`adventureRefs`) and names as one to carry (`refsOf`), as a zone's list is. A Region's list and its place are relinked apart (`repairZoneLink`).
 - **`targetNightAt` states the figure after dark and needs `targetAt` or `chanceAt` beside it** (`zoneProblems`): a night figure with no day figure has nothing to stand against.
@@ -3741,6 +3761,7 @@ The owner, 2026-11-29: "Build the entire ready to build queue. Build the deferre
 Supersedes in part 2026-11-29 "A book item's grants are read into transferred effects by authored specs" (1 day old): its Cost, that a repair rewrites no embedded document so a held item takes its effect only when deleted and imported again. **New evidence.** The owner, answering whether Repair should create an imported effect on an item already held in the world: "5b" (yes). Example: an item imported before its row authored grants is repaired and gains its transferred effect, where it had to be deleted and imported again.
 
 **Ruled.**
+
 - **`REPAIR.adventureItem` carries `addMissing: ["effects"]`** (`refreshPlan`): each effect the build makes that the held item lacks is created, as built and unstamped. An effect is present when one carries the build's cookbook id and the same condition (one effect per condition, so the id alone is not unique), so a run never doubles an effect, one a Judge edited is left as it stands, and an effect with another id, or none, is the Judge's and is never touched. Nothing is replaced or removed.
 - **What a Judge deleted comes back.** Nothing on the item records that its effects were made (an effect created with the item carries no `minted` stamp), so a deleted effect cannot be told from one never made, and a repair creates it. No tombstone is kept.
 - **What a repair reaches:** an item on the module's own Item shelves or among the world's imports (`importedIndex`). A copy an actor holds is a document of its own that the index never answers for, and is not reached.
@@ -3754,6 +3775,7 @@ Supersedes in part 2026-11-29 "A book item's grants are read into transferred ef
 ## 2026-11-30 — AX3's five unclassed people are 0th-level characters — SUPERSEDED IN PART 2026-12-01 (its "An attack that is no weapon" and its saves line)
 
 **Ruled.** The owner: "26 - these are level 0 NPCs (aka non-adventurers), some of which have proficiencies". The five people AX3 prints with scores and no class carry `meta.actor: "character"`. A line that prints no class and the save of a normal person (`NM` or `NH`) binds a character at level 0 with no class, the mark the 0th-level gate reads (`isZeroLevel`). Example: a line of six scores, hit dice, hit points, a throw and `Save NM` imports a character at level 0 with those scores and hit points, its hit dice as dice, the system's normal-person save row and its proficiencies granted by name.
+
 - *Written from the line.* Scores, hit points, alignment, movement, attack throw (the first of alternatives), morale, equipment, proficiencies with their picks and ranks, and languages. The hit die is the printed HD as dice (`hdFormula`, the d8 the monster binding also reads HD in); the saves are the system's own normal-person row (`savesForLevel(0)`), blank where the system holds none.
 - *Not written.* The line's XP (a defeat award, as for a classed person), and the AC, which stays a printed figure the sheet checks against what the equipment derives. A figure a row does not print stays blank.
 - *Languages.* `parseStatline` reads a `Languages:` segment into `languages` for every line, classed ones included; the sheet import grants what the library holds.
@@ -3862,7 +3884,7 @@ Orchestrator's pick, each:
 The owner: "27 - add those specific pieces from those books to the importer now, same upgrade alternate as 24" and "24b with separate acks ii conversion version (extra powers at lvl 1, follow arberith guide/examples)". The rest is the orchestrator's pick. Example: the HFH page that lists the Chosen's gifts imports four gifts as power documents of their own, each with the page's text and cite, where the library held no power of that name.
 
 - *Held stays the library's.* Of the 38 gift run-ins on HFH pp. 23-25, 34 name a power or proficiency the library already holds, so no second document is made; the four free ones are rows in `register/hfh/p23-p25-gifts.json`. After the compile no existing key gained an id or changed its ref.
-- *A college is one document.* AX2's Elven Wizard prints each college as a display heading over five levels' paragraphs; the unit is the college (`register/ax2/p173-p174-colleges.json`, three rows), named "College of <x> (Elven Wizard)". The fourth college's block turns from one page's left column to the next page's left column past the right, which the definition flow cannot follow, so it is not registered.
+- *A college is one document.* AX2's Elven Wizard prints each college as a display heading over five levels' paragraphs; the unit is the college (`register/ax2/p173-p174-colleges.json`, three rows), named "College of \<x> (Elven Wizard)". The fourth college's block turns from one page's left column to the next page's left column past the right, which the definition flow cannot follow, so it is not registered.
 - *No award changes.* Awards that name one printed power link by name already; the rest name a set or a paragraph with no run-in. Whether the Chosen's Gift awards and the Wizard's College awards become a pick among these documents is the owner's.
 - *Left.* Paragraph powers and the AXIOMS colleges need a `kind.power` locator that is no run-in or heading.
 
@@ -3976,6 +3998,7 @@ The owner: "Add the support for ACKS Custom Class: Dwarven Trader?" Example: the
 ## 2026-11-30 — A class's trade good ties itself to another good's demand and to a power, and a template's one-letter misspelling reads as the one name that close — SUPERSEDED IN PART 2026-11-30 (its "Misspelling" bullet)
 
 **Ruled.** The owner: "Still not imported: the Masterworks merchandise row and one template's misspelled proficiency - fixing this?", answered yes. Example: the Dwarven Trader's page-3 table is a `kind.merchandise` entry whose `meta.goods` row ties its good to the demand of the good its page names (`sharesDemandOf`) and to its power's cookbook id (`requiresPower`); the demand reader (`trueDemand`'s `sharesOf`) follows the first when the good has no rows of its own, the generator leaves the good out, and a trader without the power is refused (a Judge is warned). The good is in `CLASS_GOODS`, not the 29 of `MERCHANDISE_KEYS`.
+
 - *Not built:* the ties are read from the register's `meta`, not from the page's words, so a printing that moved them would not change them; a good made by hand has both fields blank until typed on its sheet.
 - *Misspelling.* `tokenizeProfs` takes, only at an entry's head and only for bare words of six or more letters, the one spelled non-alias name a single insertion, deletion, substitution or swap away; two such names leave it unmatched. Example: one DTC p. 4 template prints a two-word proficiency with one letter inserted and the library holds it spelled right. Across the RR, BTA and DTC templates it changed that cell alone.
 
@@ -4155,12 +4178,14 @@ Example: AX3's and AX1's region maps are two inputs of one output scene. AX1's f
 ## 2026-12-03 — AX3's people state their equipment by position where the line's words mislead (T-1150) — SUPERSEDED IN PART 2026-12-04 (its hash compare), and IN PART 2026-12-15 (its console warning)
 
 **Ruled.** The owner: "don't build/repair anything new without the migration" (2026-11-30, 2026-12-01). The line's reader (`parseStatline`, ratchet M029) splits at semicolons, so a list printed as a condition, a semicolon and a second condition lost its second half (16 of 77 rows), and a list's last piece kept its joining word. Repairing the reader for AX3 is refused until the book moves, so the rows move: a row states `equipment`, a span per piece over the executed line's whole printed text, proven at compile (whole words, no list separator outside a bracket, in order) and shipped with a hash of the line; `transforms/person-equipment.mjs` gives the sheet import the pieces. A row that states none, and a line that is not the compiled printing, keep the line's own reading, the second with a console warning. Example: a list that opens with a clause setting a condition and continues after a semicolon imports every piece, none of them the clause and none opening on "and".
+
 - *Rows.* The 26 AX3 rows whose list opened with a condition clause, continued past a semicolon, or kept a joining word. The clause stands in no span; a bonus note a list prints after a weapon ("+3 vs. ...") stands in none either, and stays in the stamped line. A piece that joins two items with "and" in the printed list stays one piece.
 - *Weapons.* A weapons-table row now answers to a carried item of the same weapon in another wording (`weaponKey`: bracketed notes lifted out, bare bonuses compared, spacing and case folded; `ownedWeapon`), including a weapon the library lacks that gear landed as a plain item, so the table lands nothing the gear list already did (T-1149).
 
 ## 2026-12-03 — A monster grid's own notes say what its unrowed labels are (T-1073) — SUPERSEDED IN PART 2026-12-04 (its hash compare)
 
 **Ruled.** Settles the cost line of "2026-11-13 — The monster book's encounter appendix stays unread" ("a grid name that matches no monster row is the resolver's to settle"). 38 of the grids' 400 labels resolved to no monster row; the page under each grid prints the explanation, in two statement shapes: a label has another creature's characteristics, or a swarm is a type of another. The owner, 2026-12-01: "I'm sure they exist somewhere." The JJ read keeps each grid's notes paragraph (`monsterNotesProse`, one block per grid, read beside the grids) and `transforms/monster-stand-ins.mjs` turns it into the engine table `monsterStandIns`: per terrain table, per label (folded letters), the printed noun phrase it stands in for (`as`) or the die it rolls for its type (`die`). Example: a label the page says has the characteristics of a snake kind draws that kind's row, and the same label on another page whose notes name a different kind draws that one.
+
 - *Resolution.* `creatureResolver({table})` tries the label exactly, then the stand-in's noun phrase against the world's rows and then the library's (a row's own words or its qualifier after the head comma, one distinct row only), then the loose fold. An exact row always outranks a stand-in, so no label that resolved before changed its target (offline run over the 18 grids' 2746 table-label pairs: 0 changed).
 - *Keyed by table and label.* The same label is explained differently on different pages, so the key is the table; a Judge's rename of a RollTable result drops the stand-in with the name. A label its own page's notes do not mention takes the base every other page agrees on, and none where pages differ.
 - *Read by position.* The transform matches no word: a sentence is found by its word range in the paragraph and proven by the `printKey` of its folded text, and the parts it takes (the labels it names, the creature they stand in for) are word ranges into it, the way `gear-terms.mjs` and `mm-loadouts.mjs` read. A sentence that no longer hashes to its key leaves its statement out with one console warning. The owner, on a sibling transform's `ratchet-ok` excuses: "do not accept, repair". Result unchanged on the real page: 36 labels resolved, the 2 die labels to a 4-row pick, 0 without a row.
@@ -4185,6 +4210,7 @@ Example: AX3's and AX1's region maps are two inputs of one output scene. AX1's f
 ## 2026-12-03 — A region recipe's point may join two ink ends, flood inward, take an ink mass, or fall back to a polygon
 
 **Ruled.** Applies "2026-12-03 — A region's terrain is decoded from its base picture by a recipe of points": the owner's "Metadata (aka apply X to this area) where X is imported don't count towards the risk %", and the wall program's black-page rule ("overlap and match are not the same"), each unchanged. A point weighs nothing ("a point weighs nothing"; "points are efficient to use liberally", 2026-12-01), so a `join` (a stroke between the two ink ends that face the point, `cos < -0.8`, its length reported), a point's `mode: "inward"` (the paper an outside flood never reached) or `mode: "mass"` (the closed ink component at the seed) weigh nothing. An `else` polygon, the region a refused point states, weighs on every picture its recipe serves, fired or not: a recipe's share is the largest over the pictures it serves, so scoping the weight to the picture where it fires buys nothing. Example (scratch, kit pages, HQ): the two outlines that flood on the HQ file and are refused on the AX6 picture hold 37 cells; their `else` polygons weigh on all three pictures and raise the recipe's 546 to 583 (28.6%) in the count; scratch polygons drawn as hulls of those cells weighed 585 through `regionShares`.
+
 - *Shape.* `join` is a point of its own (`join: [x, y]`, optional `reach` in cells, no terrain); `mode` and `else` ride on a flood point (`else` a flat ring, with the point's `ref`). Refusals by name: `join-no-ends`, `seed-outside`, and the existing `seed-no-ink`, `leak`, `unbounded`, `no-contrast`. `HEX_DECODE_VERSION` is 2.
 - *Measured recovery* (scratch mode points on the kit pages; joins placed mechanically, at most six per outline): the modes recover almost nothing. HQ forest outlines 546 to 542 cells where the ceiling is 331; JJ 552 to 526 where it is 317; the open region refuses `seed-outside` and the masses refuse `leak` or agree on under 90% of their cells. The outlines are open at their ends and along the river lines, so the outside flood enters and the unreached paper is a few pockets.
 - *Rejected.* Weighing `else` only where it fires. Reading inward over every unreached pixel, ink included (the component follows rivers and borders and refuses `leak` every time).
@@ -4193,6 +4219,7 @@ Example: AX3's and AX1's region maps are two inputs of one output scene. AX1's f
 ## 2026-12-03 — A recipe may name the fine key two symbols make together
 
 **Ruled.** The owner: "Coarse plus fine key now". A recipe item may carry `fine: [{of: [groundA, groundB], key, ref}]`; where the pieces standing on both grounds each cover a cell the page decided, the cell takes the pairing's encounter terrain (`by: "pair"`). Example: `{of: ["forest", "hills"], key: "hillsForested", ref}` over a synthetic page gave exactly the cells whose marks stand inside a drawn forest outline. The owner, asked whether any HQ or JJ hex draws two terrain symbols together: "Any of the JJ named terrain types are valid, show me examples of the confusion." The phase session reads it as: a point's `terrain` and a pairing's `key` may be any `ENCOUNTER_TERRAINS` key whose `ground` is not null (21 keys; the two river keys are routes), so a flood point `{terrain: "forestTaiga"}` paints its cells `forestTaiga`, which stands on `forest`; a bare ground still stands for itself. Shown the 8 cells the pairing composes on the HQ and JJ pictures, the owner: "These are all interior of the thick forest." So neither base states a pairing.
+
 - *Shape.* Which key a pair of symbols names is the module's own register, not a printed value; the pairing ships on the recipe with the `ref` of the legend page that draws the symbols, and nothing new is imported. A pairing composes only cells the page decided (never a stated, `else`, excluded or defaulted cell) and weighs nothing. A cell two pairings claim keeps its coarse key and is reported. `countryProblems` refuses a key the register lacks or that stands on no ground, a pairing key that stands on neither ground, a member that is no ground, a pair stated twice and a pairing with no `ref`. `HEX_DECODE_VERSION` is 3.
 - *Rejected.* A pairing table in code (what a drawing composes belongs to its legend). Composing from cover alone, with no pairing stated. A `cover` field on `ENCOUNTER_TERRAINS` (it edits the formation register for a map's legend rule and composes unasked on every base).
 - *Cost.* The read is built and idle on both bases: the owner judged the 8 candidate cells (6 HQ, 2 JJ, tree strokes the mark reader takes for hills marks) to be forest interior, so neither the HQ nor the JJ recipe states a pairing. No hills point may reach into a forest outline there.
@@ -4211,7 +4238,7 @@ Example: AX3's and AX1's region maps are two inputs of one output scene. AX1's f
 
 **Ruled.** The owner: "But reading terrain type can wait until the end or parallel work. Aren't there prose hints? You don't need to solve optical hex reading, you just need to rederive how to distinguish them in a way that protects the IP". And, of what the cap counts: "Metadata (aka apply X to this area) where X is imported don't count towards the risk %". Example: the open south-east region states its cells by a ring, and the ring ships with neither word: two hint rows (`kind.terrainKey`) name the box that holds the sentence stating that region's ground in the Revised Rulebook and in the Judge's Journal's terrain note, and the importer reads the ground from the Judge's own copy of whichever is held.
 
-- *Shape.* A hint row is `{pages, terrainKey: {box, hash, at, name?}}`, filed in the book that prints the word, labelled "Terrain key <n>" with the id `<book>.terrainKey<n>`: `box` covers whole lines (a box cannot isolate a word), `hash` is `hash36` of the text the executor reads from it, `at` the `[from, to]` span of the ground word or phrase in that text, `name` the `printKey` of the area's distinctive name word, absent for the one area the book leaves unnamed. `compileTerrainKey` throws, never warns and drops, unless the hash holds, the span's folded letters are a word of `register/_refs/terrainWord.json` (generic ground nouns, and the phrase equal to the module's own barrens label) and the text holds a word whose key is `name`. `transforms/terrain-keys.mjs` is the proof and the read. A region or cell point carries `keyFrom: [ids]` in place of `terrain`; the lint refuses an id that names no hint row and two hints of one book for one point.
+- *Shape.* A hint row is `{pages, terrainKey: {box, hash, at, name?}}`, filed in the book that prints the word, labelled "Terrain key \<n>" with the id `<book>.terrainKey<n>`: `box` covers whole lines (a box cannot isolate a word), `hash` is `hash36` of the text the executor reads from it, `at` the `[from, to]` span of the ground word or phrase in that text, `name` the `printKey` of the area's distinctive name word, absent for the one area the book leaves unnamed. `compileTerrainKey` throws, never warns and drops, unless the hash holds, the span's folded letters are a word of `register/_refs/terrainWord.json` (generic ground nouns, and the phrase equal to the module's own barrens label) and the text holds a word whose key is `name`. `transforms/terrain-keys.mjs` is the proof and the read. A region or cell point carries `keyFrom: [ids]` in place of `terrain`; the lint refuses an id that names no hint row and two hints of one book for one point.
 - *Read.* Among the held books' hints for a point, the one no other held book is later than (`laterBook`) decides; books it cannot order must all read and agree. A deciding hint that reads nothing leaves the area blank, and an earlier printing is never taken in its place. `decodeHexMap` saves a keyed point's cells as `{q, r, key: null, by: "keyed", point}` and reads no hint (`HEX_DECODE_VERSION` 4); `applyKeys` puts the keys in before Regions are written, and a blank area's cells are left out for the brush, never defaulted.
 - *What weighs.* A keyed ring weighs nothing (`KEYED_RING_WEIGHS` in `hex-terrain.mjs`, the one line that flips it). Phase decision, not the owner's words: the ring is "apply X to this area" with X, the terrain key, imported, which is what the owner's second quotation covers literally, and reading optical hex terrain, which the first says is not needed, is what any other weight would still require. Counter, moderate: every named area's drawn edge ships as a ring at weight 0, the geometry the 12-01 cap bounds; moderate because the owner set zone outlines, one edge copying a drawn forest edge, at 0 with that counter before them. The kit's nine regions keyed weigh 0 of 2035 HQ cells and 0 of 1606 JJ; with the predicate flipped, 546 and 551.
 - *Supersedes in part.* The cost line of "2026-12-03 — A region's terrain is decoded from its base picture by a recipe of points": "What the reader cannot decode is stated and counts". New evidence: the owner's message above, and an inventory of the printed hints (every stated region of both bases has a printed hint in the Revised Rulebook, the Judge's Journal or AX3, three areas reached by one book's hint only). No In force row changes.
@@ -4243,6 +4270,7 @@ Example: AX3's and AX1's region maps are two inputs of one output scene. AX1's f
 ## 2026-12-03 — A region's decoded terrain is saved by what it was read from and written as the brush's own Regions
 
 **Ruled.** The owner: "every value has a control, everything has a manual override or entry point, and nothing is buried in a hidden table"; "Let the judge use any file they want at their own risk"; a missing import stays blank ("Need a book; say so"); roads "Key from JJ (Recommended)", rivers "Lines keyed from book (Recommended)". Example: with the Judge's copy aligned and a recipe serving it, Region 1 Map imports with one locked Region per terrain key, which the terrain brush repaints like any other; with no recipe, the scene is as before.
+
 - *Shape.* The base is the first of `decode` held, served by a `country` item and, for a file, placed by its grid or by hand. A GM seat building the output (`mapCreateData`, through `regionDecode` in `region-press.mjs`) reads the base's own pixels, decodes, and saves a JSON file named by its inputs beside the region's pictures; any seat with a file whose inputs equal the current ones whole (`regionDecodeInputs`) uses it and reads no pixel. A truncated or colliding file is skipped and a later attempt written beside it. The saved cells hold keyed areas and route items unresolved: every build resolves them from the open books' hints (`applyKeys`, `applyRouteKeys`, the latest printing deciding) before anything is written, so a blank keyed area is left out of every Region for the brush and never defaulted. `importing/region-terrain.mjs` writes one Region per key (`layerRegionData`, locked, on the Regions layer), each cell on the core grid's own offset through the placed frame, and the default ground's cells under that key; excluded hexes and hexes the base does not frame stay blank.
 - *Routes.* A road is a road wall and a river a water wall named from its proving hint, in whole scene pixels, returned apart and appended by `sceneData` after its indoor test: a route never makes a map indoors or turns on walled sight.
 - *Pixels.* A file is read through the shelf at its own pixels, only where `regionRasterDecodes` holds. A page base is its embedded picture at native pixels, the topmost placement the row names, cut to the row's `crop` out of the picture's box. Its pixels are already upright: the quarter turn the page draws it with is the row's `turn`, and a picture drawn another way is refused, so it is never turned twice.
@@ -4254,6 +4282,7 @@ Example: AX3's and AX1's region maps are two inputs of one output scene. AX1's f
 ## 2026-12-03 — JJ's settlements and lairs are places of the region read from the Judge's copy, and every region place and market grid is pressed, transformed and written on one path — SUPERSEDED IN PART 2026-12-03 (a place's name is the latest held printing's read name, whatever the order)
 
 **Ruled.** The owner: "JJ is also authoritative for placements following priject conflict rules"; "Later printing wins"; "Raise if this causes any compromises for me to reconsider". Asked whether the ratchet's "What was touched: the book or entries being changed move to the new path, and the row shrinks." moves the AX3 rows the join changes, or leaves them on their readers: "Move them now." Asked whether a settlement JJ prints only in running text stays under a neutral label until an earlier printing names it, or a name reader is built first: "Build the name reader now." Example: a world holding JJ alone shows 54 named pins, each a place; connecting AX3 adds none, and each of its places joins the JJ place in its hex under JJ's id and spelling with its own text beneath, in whichever order the books were written.
+
 - *Rows.* 54 `kind.location` rows in the group `Region — Map places` (`isMapPlace`): neutral labels, ordinal ids, no role, no parent, no prose, a page reference. A lair's name is read from its table cell; a settlement's is located by the box of its running text, the hash of that text and the span (`nameSpan`), proven at compile by the span's fold key against the row's `anchor.hash` and read at runtime only while the text still hashes to the row's (`readNameSpan`). A span that does not prove reads no name and the label stays on the place made; a lair whose cell does not prove is refused like any row whose anchor misses. No fallback to another page, another book's heading or a fuzzy match.
 - *Groups.* A place several books print is a group: the closure of every `sameAs`, each member the place its row stands on (`regionSiteClaim`, `marketPlaceId`: a market column on the book's own settlement or on a site pairs as that place), ordered by `laterBook`. AX3's 28 non-market rows pair with JJ's and keep every paragraph of theirs (`meta.unique` lists them all, since JJ prints none); its 25 market columns pair with JJ's settlements and cut no site text. A row finds the place of any held member (`pairedPlace`), so a book between the others need not be held. `groupJoin` writes what the held members make of the place, whichever arrived first: the latest printing's id, book and read name, `merged` latest first, blocks latest first, a block cut to its own paragraphs only while the twin its pair names is held (a twin arriving later cuts the block it finds), and the parent and region of the latest printing that wrote one. JJ writes no parent and takes JJ's label as the region. A name the later printing did not read is passed to no join, so a label never stands over an earlier printing's name; a bind renames only a label the place still holds. The market step and the places step both join through it, so the book's own settlement joins JJ's place whichever step lands first; a book's region rows are written before its points of interest for the same reason.
 - *Migration.* The AX3 and AX1 region rows, their market grids and records, and `ax1.l1` stand on the press, the transform (`REGION_PLACES`, `REGION_MARKETS`) and `writeRegionPlace`; `importRegionRow` and the market step's reads are retired (M290, M291). The places step's router admits region sites, overviews and map places by predicate (`regionGroupOf`); M288 shrank by one read (`openRegionBook`) and its list of AX3 rows is the 171 the new path does not carry. AX1's move was the program's application of the answer, not the owner's word, and is reported to the owner as information.
@@ -4273,6 +4302,7 @@ Example: AX3's and AX1's region maps are two inputs of one output scene. AX1's f
 ## 2026-12-03 — A place's name is the latest held printing's read name, whatever the order
 
 **Ruled.** The owner: "Later printing wins"; "JJ is also authoritative for placements following priject conflict rules"; "Any inclusions from AX series should be isolated to what they uniquely provide so they can add or not add without crossings breaking." Supersedes in part "JJ's settlements and lairs are places of the region read from the Judge's copy…": its "a bind renames only a label the place still holds" and its cost sentence on arrival order. Example: JJ's name for a lair does not prove and AX1 and AX3 both name it; the place carries AX3's name in all six arrival orders until the Judge renames it, and adding AX1 changes a name only where AX1 is the latest held printing that read one.
+
 - *New evidence* (the doctrine's requirement for an entry under 7 days old). A harness over every order of every held subset of eight shapes found all eight JJ-unproven shapes order-dependent (the first earlier printing to write won), and none with JJ's name read. The cause is also a defect against the entry above: the market step passed its neutral label to the join as a name, so a label stood over a read name.
 - *Shape.* `printedBy` in `flags["acks-extras"].cookbook` holds the claim id of the member whose read name `printed` holds, "" for a neutral label; absent, it reads as nobody where `printed` is unset or a neutral label, else the place's own id (`nameOwner`), so no place written before needs a tool. `nameClaim` is the one rule every writer that names a place goes by: a member that read no name passes none; a read name is written where no one owns the name or the owner is printed earlier; at equal rank the market step's name replaces a site's heading, which yields; an owner outside the group is never replaced; the name follows only while the place still holds `printed`, so a Judge's rename stands. `rowBlockPatch` writes the owner's name as it does the standing row's, so a held rename on a merged repair is listed as before. `siteNamePatch` is retired.
 - *Departure, declared* (a phase decision, not the owner's). "A member with no read name changes nothing" cannot hold with "every order ends equal" where no member read a name: a takeover by such a member carries the owner forward, and while no member has read a name its neutral label replaces the earlier one's, unrenamed.
@@ -4282,6 +4312,7 @@ Example: AX3's and AX1's region maps are two inputs of one output scene. AX1's f
 ## 2026-12-03 — The region output serves two terrain recipes: the HQ family's and JJ's own
 
 **Ruled.** The owner: "Use the HQ map if available, but include a JJ only version as fallback."; "Metadata (aka apply X to this area) where X is imported don't count towards the risk %"; "a point weighs nothing". Example: with the Judge's map file held, it is read through the HQ family's item (44 points, serving that file and the AX6 and AX3 pages); with only the JJ page held, JJ's item (30 points) reads that page.
+
 - *Shape.* `scene.country` of `jj.region1Map` lists the two items; every area's ground is keyed from the held books' hints (`keyFrom`), and a flood or glyph carries only a place and a size. The lint admits the item's `serves`, `ground` and a point's `terrain`, `mode` and `ref` as this module's own words; `compileSceneOutput` holds their values.
 - *Choices* (phase decisions, not the owner's). JJ carries a tenth ring, the south-west forest, which JJ always keys. The HQ family's north-centre forest stays a flood, since a ring keyed by AX3 alone would blank about 32 cells whenever AX3 is not held. JJ's cliff band is a ring derived from the crest line, since JJ draws no foot. A flood's `max` is 1.5 times the decoder's paper flood. A leak on the AX6 page (two areas) or AX3's (one) paints nothing on those bases, which serve only a world holding neither the map files nor JJ; the Country brush covers them.
 - *Cost.* With the rules book and AX3 held and not JJ, 48 cells of the HQ family stay blank; JJ alone leaves 40 on JJ's base (its north-centre forest, keyed only by AX3). A blank hex is the Judge's to paint.
@@ -4289,6 +4320,7 @@ Example: AX3's and AX1's region maps are two inputs of one output scene. AX1's f
 ## 2026-12-04 — A river no book names is drawn from the map, unnamed
 
 **Ruled.** The owner, reviewing the region output's terrain overlay with every river marked: "obviously didn't get everything, concerned how off it is". Then, shown what a water line does in play against leaving the river to the water preset: "Draw unnamed". Example: no book's sentence names the south-east desert river. It is now written on every decoded base as river walls with an empty name, so a party can travel on it and its encounter checks read the river table without the Judge drawing it.
+
 - *Shape.* A `river` item on `scene.routes` may omit `keyFrom`. Such an item is unkeyed: it is written whenever its base is decoded, as a river with no name. A road or a coast still needs `keyFrom`, and a present but empty one fails (`routesProblems`).
 - *New evidence* (the ruling it supersedes in part is a day old). The owner's review of the decoded map found the river missing. The 2026-12-03 question did not lay out what a water line changes in play: navigation and `countryAt`'s river table.
 - *Also in this work* (phase decisions, not the owner's). The sea beyond the north-east shore is excluded from terrain, and its shore is a `coast` item, keyed from the sentence that names that water. `ROUTE_KINDS` gains `coast`, written as battlemap's own coast kind, which is not navigable by default ("2026-10-15 — A river or a coast is a line", battlemap, applied). The register lint refuses a `keyFrom` id that the region press does not answer as a key.
@@ -4297,6 +4329,7 @@ Example: AX3's and AX1's region maps are two inputs of one output scene. AX1's f
 ## 2026-12-04 — The lake the river runs through is navigable water
 
 **Ruled.** The owner, on a live crop of the large lake the northern river passes through, which then had no shore line: "River lake connection?". Shown the lake shore drawn as a coast that is not navigable until the Judge marks it, the owner answered: "Make it navigable". Example: a party may now take a boat from the river's inlet at the lake's north tip, across the lake, to its island, without the Judge marking any wall.
+
 - *Shape.* A `river` or `coast` item on `scene.routes` may say `navigable`, true or false. Its walls take that value, and without it the kind's default stands: a river is navigable, a coast is not. The value is read from the item when the walls are written, not from the decode, so a saved decode needs no rebuild. The lake's shore items say `true`, and the sea's shore says nothing.
 - *Also in this work* (phase decisions, not the owner's). The lake's shore and both its islands are `coast` items, one per line, keyed from the sentence that names the lake (JJ, AX3 or AX1). Where the river line runs within about 0.3 cell of the shore, the river stands for it. The hexes of the river's channel through the lake's west arm take the land around them, like any river hex.
 - *Cost.* Every lake shore wall is open to boats, including the islands' shores. A Judge who wants the lake closed unmarks the walls.
@@ -4304,6 +4337,7 @@ Example: AX3's and AX1's region maps are two inputs of one output scene. AX1's f
 ## 2026-12-04 — JJ's blank map sheets are not imported
 
 **Ruled.** The owner, on the planned import of the Judge's Journal's blank map sheets (pp. 467–469): "Drop H6", then "blank sheets don't need imported at all". Example: a Judge who wants an empty hex sheet as a scene's picture uploads one by hand; no register row reads those pages and no scene is made from them.
+
 - *Rejected.* The sheets as scene pictures on the region frame: they print no fact a feature reads.
 - *Cost.* None in play; the sheets stay in the book.
 
@@ -4342,6 +4376,7 @@ Example: AX3's and AX1's region maps are two inputs of one output scene. AX1's f
 - *Measured on section A (scratch, a hatch row of 25 corrections).* Weight 19 against a budget of 28; key covered 86.8% from 82.0%; wall left inside the floors about 20 cells from about 35. Measured on AX2 section G's stroke row, room G6A: two floor paints and one island point remove the drawn arc the trace read as a wall (nine segments in its box to one, trace-only stretches 29 to 28, key coverage unchanged at 98.4%), for weight 2.
 
 **Set aside.**
+
 - *A runtime drawing-style option for AX2.* Set aside after the owner restated the standing ruling above.
 - *A vector erase line.* On section A it cost 117 weight and a 48.8% perimeter share, against a cap of 57.
 - *Reweighting lines.* Making a line weigh less does not help, because the owner limits the share of walls drawn by corrections as well as their weight: "36% is too high. 10% is a soft limit, 15 to 20% is show me the need" (2026-12-01, above). A paint avoids the cost by redrawing nothing: it removes what was never a wall, and a rock paint's length is counted like a line's.
@@ -4402,6 +4437,7 @@ The owner, 2026-12-01: "investigate for salvagable missing features to merge; th
 Supersedes in part the entries marked above: 2026-11-29 "Apply stats and the shelf's Remove follow ownership" (Apply Stats no longer fetches art), 2026-11-30 "The importer's role tests stand where the write is a shelf's…" (`browseAndLoad` leaves its list and its Rejected paragraph), 2026-11-30 "The importer's read instructions are called extractions" (`dynamicRecipes` and `acksExtras.importer.RECIPES` leave its Kept bullet), the 2026-09-05 "A browse recipe is a pointer and carries no mechanics" row of In force, and, in the other records, [../DECISIONS.md](../DECISIONS.md) 2026-11-30 item 22a and [../monsters/DECISIONS.md](../monsters/DECISIONS.md) 2026-11-17 (its cost) and 2026-11-18 (its remedy). All are over 7 days old, so the new-evidence clause no longer binds; the census that grounds the retirement is cited anyway: a census of both readers over all 287 Monstrous Manual monster rows, the 4 templates, 44 legacy and 46 NPC rows found every one of the 8 static browse extractions already a cookbook row, and no field the browse reader writes correctly that the cookbook reader lacks, apart from the natural weapon's fallback type.
 
 **Ruled.**
+
 - **Retired:** `browseAndLoad`, its page and heading pickers and kind chooser, the "ACKS Extras — Browsed" folder's writer, `stats-map.mjs`' `mapPairs` and its helpers, `applyStatsToActor`, Apply Stats' match by name against a built-in or stored extraction, the `dynamicRecipes` world setting's reader and writer, `acksExtras.importer.browseAndLoad` and `.RECIPES`, `extractions.mjs`, `poc.mjs`, `runExtraction`, `proficiencyResolver` and `dev-extract-check`. A world's stored `dynamicRecipes` stays as unread data. Apply Stats refills a monster that carries a cookbook entry and names any other as not imported from a book. A heading the cookbook lacks is a register row to add; no Judge tool makes a document from any heading of an open book.
 - **Salvaged:** the natural weapon's type from the imported table, at every cookbook import site.
 - **Dropped with the import only it read:** the rule-derived extraordinary mark (`extraordinaryNatural`, `extraordinaryEdges`, the `monsters.extraordinaryRule` extraction and its check). The orchestrator's ruling, not the owner's: it only imports less, and the mark the cookbook writes is the print's colour. A template's natural weapons carry none (186 of 186 at the census); a later slice that derives one re-adds the import together with its reader.
@@ -4416,6 +4452,7 @@ Supersedes in part the entries marked above: 2026-11-29 "Apply stats and the she
 The owner, 2026-12-02, on the full takeover: "Yes; schedule it". Example: the program ends with `bindStatsScalars` and `buildExtras` gone and rows M215 and M045 out of `tools/importer/ratchet.jsonl`. The owner, 2026-12-09, on the follow-up: "I want them as a hotfix after". Example: a change that landed after v2026.12.9 rides the next release, not that one. How much of the program the next release carries is not settled by either.
 
 **Ruled.**
+
 - **The figures leave the binders.** `transforms/stat-block.mjs` (`statScalars`, `statExtras`) holds the branches that read no printed word: armour class, Hit Dice and the hit points they average to, the experience figure with its not-applicable cell, the morale not-applicable flag, the land movement digits, the Hit Dice record, the lair chance, the expedition speed and the lifespan slots. `bindStatsScalars` and `buildExtras` keep what a word or a template base still reads, and their callers merge the transform's result over theirs.
 - **Never-base branches first.** A branch a template base reads today stays in its binder until the slice that also gives the base a new reader, because the base's only way to a new reader is the binders' deletion with their ratchet rows. The census at T9-0 listed the branches no base reads; those moved, and 1170 rows came out identical.
 - **The word-pattern gap is checked by hand.** `check-ratchet.mjs` judges a changed file only where it is added or holds a ratchet row, and its parse sees `RegExp` and `.split` but not `includes`, `indexOf`, `startsWith` or a map lookup, so a verbatim move of a word read passes the gate. Each slice that touches a transform runs the word-bearing-pattern count on it and reads the file for those calls.
@@ -4429,6 +4466,7 @@ The owner, 2026-12-02, on the full takeover: "Yes; schedule it". Example: the pr
 The owner, 2026-12-02, on the full takeover: "Yes; schedule it". Example: an MM creature's vision kinds come from spans into its staged vision cell, read through a shared table, once `buildExtras` is gone. The owner, 2026-12-10: "Add these to this release, start the work in a new sessions". Example: this map, its authoring and the transform that reads it all ship in 2026.12.10.
 
 **Ruled.**
+
 - **The map.** A monster or monster template register row may state `statCells`: per slot (treasure, vision, supply, training period and modifier, battle rating, reproduction, untrained and trained values, spellcasting) a record of `[from, to]` spans into the staged cell, or for spellcasting into the description text. The row ships spans only. What a word span means comes from its slot's `byPrintKey` table in `text-spans.mjs`, never from the row, because a key authored per creature would be a page fact in the repository. The compiler proves the spans (`statCellProblems`) and an unproved row drops with a WARN; `verify-cookbook` proves them again. The draft tool (`tools/importer/draft-stat-cells.mjs`) writes proposals to scratch only.
 - **The tables hold the binders' match set, moved.** Their keys are the words the binders' patterns test. Those patterns have no word edge, so they also decide on inflected tokens. Where a binder decided on one in a printed cell of a book the transform serves, that token is a key with the binder's value (for example a plural of a young word, or a plural time unit). No token that no row decided on is added, so no row that reads blank today gets classified.
 - **A coined word is never a key.** A token that would not do its job as a common word is the book's expression (`.claude/rules/ip-doctrine.md`, printed names). The one row whose young are named by a coinage reads no young type.
@@ -4436,6 +4474,7 @@ The owner, 2026-12-02, on the full takeover: "Yes; schedule it". Example: an MM 
 - **The interval's figure is no count.** Where a reproduction cell's only figure belongs to its interval, no count is stated.
 
 **Rejected.**
+
 - Sub-token spans, or a prefix rule in the proof: either is a word read in code, the gap this program closes. Strongest counter, medium: it would need no new keys.
 - Keys for every plural of every table word: that classifies rows no binder classified, which is new vocabulary, not a move.
 
@@ -4446,6 +4485,7 @@ The owner, 2026-12-02, on the full takeover: "Yes; schedule it". Example: an MM 
 The owner, 2026-11-30, on the ratchet: "don't build/repair anything new without the migration. Rolling change with a backlog to address when capacity is available". Example: moving the `parsedBooks` store's directory loop onto `makeDirectory` touches row M326 and moves no read, so it waits for that row's migration. The rulings below are the importer dedup session's, not the owner's.
 
 **Ruled.**
+
 - **A shape bent to the gate is not a migration.** `check-ratchet.mjs` passes a removal-only change, a row whose reads fall with no transform, and a deleted symbol; such a change is within the ruling only where the read really moved to an adapter's records and a transform. Refused, though each passes the gate: a helper named so a listed symbol's calls only lose tokens (a module-level `upload` taking `FP.upload`'s arguments), a read routed into another listed reader (`readForImport`) or into an adapter file with its row following, and a listed parser deleted so its caller takes lib's. A touch that should not move code goes through `unmoved`, with the owner's words.
 - **Left on their rows' migrations, each on its ledger row:** HS-2's four `module.mjs` sites (M326 `parsedBooks`; M313 `uploadPageArt`, M314 `uploadSceneMap` and M323 `uploadBookPicture`, which serve every book: their migration is a picture press putting a picture-file record, the `pressRegionPicture` shape); HS-9's `importing/domains.mjs` `isRecord` (M236, a domain-record press); HT-9's outward page search (the whole-file grid rows M200, M201, M202, and U040, unaudited); HT-4's two picker copies (U001, U012); HT-5's import loops and HT-7's single-entry reads (the binder rows of variations, classes, equipment, magic items and domains); HT-11's books-panel loops (M337, U025, U032, U033).
 - **Number words stay with their tables (HT-12).** Each table is its own pattern's closed vocabulary: weather, voyages and weapon-binding build an alternation from its keys, gear-prices and travel-binding look a capture up in it. `survival-binding.mjs` `parseCount` also reads a, an, single, twenty and thirty, so sharing it deletes nothing or makes a word refused today read. Not done.
@@ -4463,6 +4503,7 @@ The owner, 2026-11-30, on the ratchet: "don't build/repair anything new without 
 The owner, 2026-12-02, on the full takeover: "Yes; schedule it". Example: `bindStatsScalars` and `buildExtras` no longer exist, and rows M215 and M045 are off `tools/importer/ratchet.jsonl`. The owner, 2026-12-10: "Add these to this release, start the work in a new sessions". Example: this landing ships in 2026.12.10. The rulings below are the T-1209 session's, not the owner's.
 
 **Ruled.**
+
 - **One landing.** The binders are deleted, and `importTemplate` (M303) reads the template base through `import { templateBaseScalars as bindStatsScalars, templateBaseExtras as buildExtras }`, its one change the removal `bindStatsScalars(node.fields.stats ?? {})` to `bindStatsScalars(node)`. Rows M215 and M045 go in the same change as `transforms/stat-block-cells.mjs`, which names mm and cat as object keys: `check-ratchet.mjs` counts object keys and a `BOOK` constant as naming a book, and a `Set` of ids does not.
 - **Where each output comes from.** An MM or CAT monster and a template base: the mechanical half (`statBlockScalars`, `statBlockExtras` in `transforms/stat-block.mjs`), with what the entry's `statCells` read (`stat-block-cells.mjs`, through `cookbookEntry(node.id)`) laid over it. An AX legacy monster, a template axis option, an NPC and a room stat line state no cells and take the mechanical half only. `packDefenseBand` moves to `stat-block.mjs`; the trained-role words live in `text-spans.mjs` `ROLE_WORDS`.
 - **The treasure type passes through once.** `statBlockScalars` writes it as printed for every caller, and the cells add only what a stated marker reads. Every legacy none cell already printed the word the binder wrote and no option cell is a none cell, so the passthrough changes no output.
@@ -4478,6 +4519,7 @@ The owner, 2026-12-02, on the full takeover: "Yes; schedule it". Example: `bindS
 The owner, 2026-12-09: "This can also be an opportunity to add a source id into these objects for simplifying import/repair/source tracing etc"; "Extend this study to all object types instead of the scattershot (deduplication effort)"; "Do it then". Example: an imported ability stamped `cookbook {id, cite, book}` through `bookStamp`; the same stamp now comes from `stampForEntry`, one builder over lib's `sourceStamp`, and a new key written under `cookbook` anywhere fails `check-source-stamp.mjs` before it is a seventh shape.
 
 **Ruled.**
+
 - **The stamp is the existing `flags["acks-extras"].cookbook`, extended, not a new flag.** `cookbook.id` is the declared compendium index field and the presence key; moving it makes a re-import write a second generation of every document (2026-11-15). Its keys are `STAMP_KEYS` in `lib/source-stamp.mjs`, by part: identity (`id, book, kind, cite, run`), optional, record, relations, scene part keys, row (`part`) and `retiring`.
 - **`run` is the module version that last wrote the document, never a per-press id.** `sourcesHashOf` hashes the carried flags, so a per-press id would read every book's Adventure STALE on each run. `withoutStats` strips exactly `flags["acks-extras"].cookbook.run` at any depth (`withoutRun`, path-exact). `createDoc` and `createDocs` write it on what they create, never on a write over a held document, so an unchanged repair writes nothing for it and a document stamped by an older version is not a change. Until a writer builds its stamp through `sourceStamp` and its repair writes it, a repair leaves `run` at the version that created the document, and the language Items (`language-binding.mjs`, a bulk `Item.createDocuments`) are created with none.
 - **A table row's stamp carries `part` and never `run`;** `run` sits on documents.
@@ -4497,6 +4539,7 @@ The owner, 2026-12-09: "Make rolled tables RollTables, starting with wounds. Mak
 This supersedes in part 2026-09-23 "A Judges Journal chart has one source and at most two projections" (archived; its In force row is qualified). That entry is older than seven days; its premise, that the setting is the source and RollTables a projection of it, no longer holds for a table with a codec.
 
 **Ruled.**
+
 - **A table that has a codec (`lib/table-codecs.mjs`, registered under `<docId>.<tableId>`) is written by the `ruledata-import` provider as world RollTables, and that is its only copy:** no `importedTables` entry (one an earlier import wrote is dropped) and no materialized projection (`materializeAll` skips it and deletes the earlier one). A table with no codec keeps the setting and its projections until the setting retires; the registry's WORLD layer of a document merges both, a decoded table winning a tie.
 - **Where it lives.** `ACKS Imported Tables`, then the document, then the table's own folder only where it has sub-tables (lib's folder walk cuts a path at two levels; `ensureFolderIn` gained `maxDepth`, and this passes three). Each table document is stamped through `sourceStamp` with `table.<docId>.<tableId>[.<subKey>]`, its book and page as the importer recorded them, `kind.tableExtraction` and the `sum` of its column set; each result carries `{part, sum}`. Remove Imports already takes them: it sweeps `game.tables` by the stamp.
 - **The document holds its columns and switches** (`columns`, `rolled`, `validate` in the table's flags); the codec supplies what an import writes. Typed values sit at each result's `flags["acks-extras"].row`. An import writes `validate: true`; a hand-made table has it off.
@@ -4516,6 +4559,7 @@ The owner, 2026-12-09: "This can also be an opportunity to add a source id into 
 This supersedes in part 2026-08-20 "The book connectors are one surface, and a folder is a group" (archived; its In force row is qualified): its closing sentence, that the imported table data stays registered because removing documents is a tidy-up and not an un-import. That entry is older than seven days; its premise, that the data lives in the setting and the documents are a projection of it, no longer holds for a table with a codec (2026-12-10, "An imported rules table is a world RollTable, its only copy, holding its own columns").
 
 **Ruled.**
+
 - **A folder's stamp is `folderStamp(type, name)`** (`lib/source-stamp.mjs`): `id` `folder.<type>.<hash36(name)>`, `kind: "kind.folder"`, `cite: ""` and `run`, and no `book`, since a folder holds documents from several books. Both writers build through it: lib's `ensureFolderIn` and `adventureFolderSources`. The id never holds the name, which may be printed. Folders are still found by type, name and parent, so an older folder keeps the stamp it was made with and nothing is migrated. `hash36` moves to lib with it, and `printed-name.mjs` re-exports it.
 - **Remove ALL imports takes a codec table with the other RollTables, by its stamp, and its folders with theirs.** That removes the table's data; the next Import Everything writes it again. A table with no codec keeps its data in the `importedTables` setting, which Remove ALL imports leaves, until the setting retires.
 
@@ -4528,6 +4572,7 @@ This supersedes in part 2026-08-20 "The book connectors are one surface, and a f
 The owner, 2026-12-09: "This can also be an opportunity to add a source id into these objects for simplifying import/repair/source tracing etc"; "Extend this study to all object types instead of the scattershot (deduplication effort)"; "Do it then". Example: a class imported from a web post was stamped `{id, cite, credit: <the author>, url, source: "arb"}`; it is now stamped `{id, book: "arb", cite, url}`, so its source is read where every other document's is.
 
 **Ruled.**
+
 - **A post's class, class power and spell name `book: ARB_SOURCE`** (`arb/posts.mjs`) in their stamp, in place of `source` and `credit`. `bookOfCookbookId` now answers `arb` for them where it answered `def`; no path rebuilds, clears or shelves by either, and `lineOfClaim` and the owner readers answer as before (`arb` is not in the registry).
 - **A class's credit is one function, `classCredit`** (`classes/registry.mjs`), which the class sheet now calls: the stamp's `cite`, else the post's address. The post importers always write a `cite` naming the post's author and title, so the author is read from it.
 - **A spell's provenance reads minted where its stamp's `book` is `ARB_SOURCE`** (`magic/spell-sheet.mjs`).
@@ -4542,6 +4587,7 @@ The owner, 2026-12-09: "This can also be an opportunity to add a source id into 
 The owner, 2026-12-09: "This can also be an opportunity to add a source id into these objects for simplifying import/repair/source tracing etc"; "Extend this study to all object types instead of the scattershot (deduplication effort)"; "Do it then". The owner, 2026-12-10, on board P4 and its Repair question: "Approve, with Repair". Example: an imported class's Cite field was filled by the import and rewritten by every re-import; it is now blank, the page the import read shows in it greyed, and a page a Judge types there wins and stays. After upgrading, one press of Repair everything gives every older import's stamp the book it lacked, so an older vehicle's source line and an older good's Book placeholder show it.
 
 **Ruled.**
+
 - **The import no longer writes `system.source`** on a class, a race, a vehicle or a good, and drops the write variations and traps made into a field neither has. The stamp carries what that field carried: a vehicle's, a sea vessel's and a good's stamp gain `book`, an extra people's race its `book`.
 - **Every reader takes the Judge's field, then the stamp** (`docs/DECISIONS.md`, 2026-12-01: "hand-set, then import"), through `sourcePageOf` and `sourceBookOf` (`lib/source-stamp.mjs`): the class and magic tabs, casting, the class registry, the class sheet's notices and the vehicle's details line. Printed layers and weapon rows read the stamp alone.
 - **The class, race and merchandise sheets show the stamp's page (and a good's book) as the field's placeholder**; the class and race Cite fields carry a tooltip saying what the field does.
@@ -4560,6 +4606,7 @@ The owner, 2026-12-10, on storage: "The whole point was to move away from custom
 This supersedes in part two entries of this file, each under seven days old: "An imported rules table is a world RollTable, its only copy, holding its own columns" (its Where-it-lives bullet; its "The backend stays RollTables" bullet as to where the documents sit, since they stay RollTables; and the first sentence of its Cost), and "A folder the importer makes carries the source stamp, and Remove ALL imports removes a codec table's data" (its second bullet). It records the owner's own reversal, in part, of their 2026-12-09 words "Compendium is intended for instanced data like an actor, equipment, ability, journal or scene. It was a misuse to shelve rules there": the rules compendium is not a library shelf, and the projections that ruling retired stay retired. The new evidence: T2's load gate on a test node, +1.0–1.7 s from `init` to `setup` on every client for 354 tables and 5,822 results (about 0.115 ms per result once loaded and 0.08 ms per document), growing with every slice that adds tables; and the owner's words above. Those two are the cause of a second change in one week.
 
 **Ruled.**
+
 - **A table that has a codec lives in one world RollTable compendium the import creates** (`rulesPack`, `ensureRulesPack`: name `acks-extras-rules`, id `world.acks-extras-rules`, GM only, core's default ownership, unlocked). Its id is derived from its stamp id (`tableDocId`), its folders are its document's and, where it has sub-tables, its own, and a link between its tables is a Compendium uuid.
 - **Nothing loads it at `ready`.** A reader awaits `tables.ensure` for the tables it needs, which reads the stamp ids off the pack's index and loads those members alone (lib, "A rules table is loaded when a reader asks").
 - **Remove Imports** deletes a document's members in the pack; **Remove ALL imports** deletes the rules compendium with the library's packs.
@@ -4576,6 +4623,7 @@ This supersedes in part two entries of this file, each under seven days old: "An
 The owner, 2026-11-30: "C save the rework for later, but don't build/repair anything new without the migration. Rolling change with a backlog to address when capacity is available". Example: `importTraps` hands a spec to `importing/entry-import.mjs`, which presses each trap through `entry-press.mjs` and folds its records through `transforms/trap-records.mjs`; row M309 leaves, and `splitTrapTiers` and `TIER_RE` keep M237 and M272. The row deletion is the orchestrator's ruling, the rest this session's, none of them the owner's; the deletion is also what `check-ratchet.mjs`'s stale rule asks of a row whose symbol reads nothing. The owner lifted the pause the same day: "review the ruling, if it was a work pause, that has lifted."
 
 **Ruled.**
+
 - **One import loop.** `entry-import.mjs` holds what each kind's importer spelled out: the GM and sub-type checks, the made, present and passed-over counts, the claim, the folder, the create, the repair of a held document and the closing notice (`importEntries`, `importEntry`, `repairFromPress`). It opens no book: the press reads, the kind's transform folds the records into the node its binder takes (`transforms/records.mjs` `nodeOfPress`), and the binder builds. Every notice reads as before.
 - **A kind's transform lists what it stands for.** `BOOKS` (each book an object key) or `ENTRIES`, as `transforms/domain-records.mjs` does; an entry of a book the list lacks is warned about once on the console and not imported. The list holds the row's books and every book whose cookbook prints the kind.
 - **A row leaves while its symbol stands when the symbol reads nothing.** An entry point that keeps its exported name because the api, a rebuild or another listed reader calls it (`importVariations`, `importTraps`, `importSpellEntry`) calls no reader, reads no record and matches no word once its loop moves, and `check-ratchet.mjs`'s stale rule deletes a row that serves no source and reads none. This qualifies 2026-12-02's rejection of "deleting a row while its symbol stays": there the binders still bound the book's other cells, and here nothing of the source is left in the symbol.
@@ -4593,6 +4641,7 @@ The owner, 2026-12-09: "Make rolled tables RollTables, starting with wounds. Mak
 This supersedes in part, for treasure only, the two 2026-11-16 entries above: "The treasure wave runs ahead…" (its "projected as a RollTable" clause and the treasure-type grids "as journal pages"), and "The magic-item tables join the treasure wave" (the gem and jewelry legend carried in a RollTable's description, and a special list's `keep` surviving a drop). Their other clauses, the magic-item tables' included, stand until T3c. Both are older than seven days; the evidence is the owner's two rulings above and "A rules table is a RollTable in the world's rules compendium, loaded when it is read".
 
 **Ruled.**
+
 - **`treasure` and `harvest` have codecs** (`lib/treasure-codecs.mjs`, `lib/harvest-codecs.mjs`), the shapes of `lib/table-shapes.mjs`. The type grids and coin units are keyed rows that are not rolled; the value lists are one rolled band list; the dice legends are ordered rows, a row's `list` a choice over the special lists; `special` is an index that is not rolled with one rolled table per list on a die of its own, `keep` a boolean column stored only where true; `harvest.parts` and `harvest.prerequisites` are rows keyed by a hash of the printed label, the label in `nameKey` and the figure in a string column; the four sentence reads are one row of typed figures. `fromDocs` returns what the binding assembled, so no reader changed its parse.
 - **The legend is not copied into the value lists' descriptions.** It is the `gemDice` and `jewelryDice` tables, stated once.
 - **The RollTable projection of these tables is gone**: their `COLUMN_GRIDS` rows leave `table-docs.mjs`, and `materializeAll`'s sweep deletes a projection an earlier import made. The projection code stays until T3c retires the magic-item rows.
@@ -4612,6 +4661,7 @@ The owner, 2026-12-09: "Make rolled tables RollTables, starting with wounds. Mak
 This continues "2026-12-10 — A rules table is a RollTable in the world's rules compendium, loaded when it is read" and the treasure entry before it, and supersedes in part two older entries: "2026-11-16 — The treasure wave runs ahead of the wave order, and its charts are registry tables" (its clause that the tables are shown as projections of the registry's store), and "2026-11-16 — The magic-item tables join the treasure wave" (its tail-as-text bullet, its legend-in-the-description bullet, its `fieldsBy` and `keep` bullet, and both Cost paragraphs: a tail is a linked table now, the legend is a table of its own, and a drop reads a table's own columns). It supersedes the per-list cite store of `docs/magic-items/DECISIONS.md` "2026-11-17 — A `magic-items` feature rolls the imported item tables" (the intent stands; the store is the stamps).
 
 **Ruled.**
+
 - **`lib/magic-item-codecs.mjs`** registers a codec for each engine table of `magicItemTables` but the page reads: `classicType`, `scrollLanguages`, `creatureType` and `weaponKinds` are one rolled table each (`SINGLE_LIST_TABLES`); `classic`, `heroic`, `subtables`, `scrollSpellLevels` and `treasureMaps` are an index that is not rolled plus one rolled table per list on a die of its own; the eight arms grids are a grid of the seven setting columns; `captions` and `armsSettings` are keyed rows. A band's words are its result's description, its other printed fields string columns, `ref` a string column, `hop` a choice over every list id any book's list map declares, and `arms` a choice over the arms grids and the two links `kind` and `name`.
 - **A tail is a linked table.** A band that prints inner bands is a document result linking a rolled table `<list>.tail<part>` of them (`tailedBandList`), so core's Draw follows the link. Its sub-key is the band's place and never a printed figure.
 - **Whether a list hops is derived, not stored.** Null and absent differ in the data (`chain-logic.mjs` reads the presence of a `hop` key), and a stored column would let a Judge break it. `fromDocs` reads the declaration of the book the list's stamp names (`declarationsOf`), and a list that declaration does not name hops only where a row holds a `hop`. It restores `hop: null` on every band of a hopping list, a tail's outer band included, and `ref: null` on every leaf band of a non-hopping list of `classic`, `heroic` and `subtables`.
@@ -4631,6 +4681,7 @@ This continues "2026-12-10 — A rules table is a RollTable in the world's rules
 The owner, 2026-11-30, on the ratchet: "don't build/repair anything new without the migration." Example: `abilities-import.mjs` `cookbookImportAbilitiesDialog` (U001) only asked `sessionDocs.has(id)`, so it held a row it never earned; its row reads nothing now, and its picker's dedup with `import-dialog.mjs` `cookbookImport` (U012) no longer touches a listed symbol. The ruling below is the importer orchestrator's (the ratchet plan's Q3), not the owner's.
 
 **Ruled.**
+
 - **A presence test is not a read.** `ratchet-symbols.mjs` `readsOf` leaves out a `.sessionDocs` member whose only use is the callee of `.has(…)`, optional links included. Everything else on the map still counts: `.get`, `.size`, `.keys`, a spread, and a member bound to a name first (`const d = ctx.sessionDocs; d.has(id)`), which the classifier cannot follow.
 - **What it frees.** Fifteen rows read nothing else. M236 (`importing/domains.mjs`, whose domain records already come from `transforms/domain-records.mjs`) served no source and is deleted. U001, U003, U004, U005, U006, U007, U011, U012, U013, U014, U015, U018, U019 and U024 are written down to no reads and stay until the gate lets a row that reads nothing go, since the landing gate judges a change with the checker `main` already holds. U008, U009, M283, M287, M292 and M321 are written down by their presence tests.
 
@@ -4643,6 +4694,7 @@ The owner, 2026-11-30, on the ratchet: "don't build/repair anything new without 
 The owner, 2026-11-30, on the ratchet: "don't build/repair anything new without the migration." Example: `module.mjs` `textSaver` (M330) lists `{"*": "*"}`; it can now be re-stated as the books it serves while its code stands, and leave once its read moves, where before no honest change could take it off. The ruling below is the importer orchestrator's (the ratchet plan's Q1, pick (a)), not the owner's.
 
 **Ruled.**
+
 - **`"*"` is every book the cookbook holds.** `check-ratchet.mjs` reads a `"*"` book as each book whole wherever it reads a row's sources: what a row shed, whether it widened, and which entries name a kind. A transform holding a `"*"` key names no book.
 - **A row whose sources are only `{"*": "*"}` is as unaudited as a null one.** It may be re-stated in a change that keeps its row and leaves its symbol's tokens the same or only takes tokens out, and the gate does not judge that re-statement, as it does not judge a null fill.
 - **A source row whose code reads nothing leaves.** A row deleted while its code stands needs no transform when it reads `source` only and its code reads nothing on either side, by the classifier the run holds: miscounted, as S1a had it, or finished, as U037 and the fourteen rows whose only read was a presence test are. A `both` or `records` row never leaves this way, so its record reads stay listed; S1a's exit let one through, and none had used it (M337, U025, U032 and U033 read `source`).
@@ -4657,6 +4709,7 @@ The owner, 2026-11-30, on the ratchet: "don't build/repair anything new without 
 The owner, 2026-11-30, on the ratchet: "don't build/repair anything new without the migration." Example: `importing/classes.mjs` M044, a parser that counts no read, again cannot be deleted while its code stands; U037, which was never audited and counts none, still can. The ruling is the importer dedup session's, under the orchestrator's W0, and supersedes the third bullet of the entry above.
 
 **Ruled.**
+
 - **The exit for a source row whose code reads nothing holds only where the row counted reads or its sources are null.** A row never audited was listed for nothing but its reads, so at none it lists nothing. An audited row at no reads is listed for its parser: 81 `source` rows count none, most of them word parsers in adapter files (`executor.mjs`, `extract.mjs`, `table-extract.mjs`, `prose-rows.mjs`) or parsers with no binding, and the entry above let every one of them leave with its code standing.
 - **The new evidence** is that census of the rows the exit covered, taken before the rows it was built for were deleted, and probes against `main` at the W0 landing: deleting M044, M036, M241, M325 or U005 passed there and is refused now. Nothing was deleted through it.
 - **U005 stays.** An audit filled its sources, so it waits for its wave with the rows it serves.
@@ -4670,6 +4723,7 @@ The owner, 2026-11-30, on the ratchet: "don't build/repair anything new without 
 The owner, 2026-11-30, on the ratchet: "don't build/repair anything new without the migration"; 2026-12-10, on row M326: "review the ruling, if it was a work pause, that has lifted." Example: `module.mjs` `parsedBooks` hands `ParsedBooks` the book's cookbook and its session document and no longer a reader of pictures, and its upload makes its folders through `makeDirectory`, the move this file's earlier 2026-12-10 entry held back for this migration. The ruling below is the importer orchestrator's (the ratchet plan's Q2, extended to this read), not the owner's.
 
 **Ruled.**
+
 - **Adapter code is code whose output only adapters read.** The OCR read of a page's boxes yields a page cache that `ParsedBooks` saves and `BookHandle` seeds into the executor's `ocr` op, every hop an adapter, so the read belongs in `ParsedBooks` (`parsed-book.mjs`), and moving it there routes nothing. Code that hands source-derived output to a non-adapter reader stays listed: the readers of picture text (M274, M280, M287, M051, M223, M224 and the character-binding rows) keep their rows until their waves.
 - **This supersedes in part the same day's "The importer dedup's remainder", on M326 alone.** That entry put `parsedBooks` with the picture press. The new evidence is the trace of what the OCR read yields: a page cache that only `ParsedBooks` and `BookHandle` read, which that entry had not followed. M313, M314 and M323 stay as it ruled.
 - **This is not the shape refused earlier the same day,** where a listed reader's output went on to non-adapter readers and its row followed it into an adapter file.
@@ -4684,6 +4738,7 @@ The owner, 2026-11-30, on the ratchet: "don't build/repair anything new without 
 The owner, on these grids: "Should be blind read, not fingerprint". Example: `importWeapons` presses the weapons grid through `grid-press.mjs` and folds the records through `transforms/weapon-grid-records.mjs`; the recipe's page 128 is a citation and the centre of the search, and a printing whose grid sits ten pages later is found there (138) and gives the same 38 rows. The adapter's place in `ADAPTERS` (A), `tidyRowName` staying a counted read inside it (C) and the cites keeping the recipe's page (D) are the orchestrator's rulings under that ruling, the rest this slice's; the owner's 2026-11-30 and 2026-12-10 words on the ratchet (above) govern the move. This is the first of three slices: the armour and price grids follow on the same adapter.
 
 **Ruled.**
+
 - **A grid is found by its columns.** `grid-press.mjs` scores every page within 14 of the recipe's page by the rows whose cells satisfy the recipe's word-free predicates (`die`, `digit`, `int-or-dash`, `fraction`, `letters`) and takes the best; a runner-up fitting at least half as well is `ambiguous`; a window with no fit takes the one page of the whole book that fits, else `not-found`. `ambiguous` and `not-found` write nothing, and `importWeapons` says what it said for a missing table. The fewest fitting rows that make a page a candidate is 6, a structural floor and not the grid's row count.
 - **The page is a citation and the 14 is a search reach.** Neither is a book value; the adapter's header says so, so a reviewer does not read 14 as one.
 - **The adapter hands out records, the transform folds them.** `pressGrid` returns `{source, entry: grid.<grid>.<n>, field, value, in}` for each label-band row (label, tidied label, type text, icon text, one `cells.<column>` each); `weapon-grid-records.mjs` folds them to raw rows and `weaponRowsOf` parses them (the name list, type, size and quality patterns stay in `weapon-tables.mjs`). Rows M299 leaves and M200 shrinks to a records row.
@@ -4699,6 +4754,7 @@ The owner, on these grids: "Should be blind read, not fingerprint". Example: `im
 The new evidence, which the entry above did not have: the orchestrator's check that a printing splitting a grid across two pages must not lose its tail. Cut at row 34 of 38, the weapons grid's last four rows fit under the floor of 6, and the press read one page and dropped them. The orchestrator ruled that the press follows the grid onto that page. It also ruled that the fit floor (6, and the weapons fit's enc column) stands as the slice's own choice. Example: with the reference weapons grid cut at row 34, the press reads 34 rows from the best page and 4 from the page after it, and gives the 38 rows the uncut page gives. This entry supersedes in part the entry above: its "the one page of the whole book" and "the found page in `in`".
 
 **Ruled.**
+
 - **A split grid is read whole, by shape alone.** Say the best page's last label row belongs to the grid. Then the press takes the rows that lead the page after it, up to the first row that is not the grid's. The page before is followed the same way when the best page's first label row belongs to the grid. A row belongs where it fits, where it carries at least 2 bound cells (a data row with a blank cell), or where it is a lone label directly before such a row. A joined stretch must hold a fitting row. A page is never joined by its fit alone, and a joined page is no runner-up. A whole-book fallback accepts the best page with its joined pages.
 - **Each record's `in` names the page its row was read from.** The cites still keep the recipe's page (ruling D; the page a blind read found is T-1296).
 - **A fit key may name the row's own bands.** `type` and `label` in a recipe's `fit` read the row's type band and label band, not a column. The armour fit needs the type band: without it, false pages fit 7 rows inside the window and 41 in another book.
@@ -4713,6 +4769,7 @@ The new evidence, which the entry above did not have: the orchestrator's check t
 The owner's "Should be blind read, not fingerprint" governs this slice, as it does the two entries above. Example: `importPricedGear` and `gearPriceMap` press the gear and clothing grids through `grid-press.mjs` and fold them through `transforms/price-grid-records.mjs`, and the two recipes lose their anchors. Each page prints two sides, and a page counts as a grid only where every side of a line fits. Its own choices are this slice's, except where marked as the orchestrator's: the warning (on T-1300) and the `.has` line (ruling B).
 
 **Ruled.**
+
 - **A price line fits by its coin unit.** The `price` predicate is the coin-unit pattern `gear-prices.mjs` already holds for splitting a price from its name (`PRICE_LEAD`). The adapter imports it and holds no word of its own. A coin unit is a generic concept the rules are written in, not a printed value. A digit alone was as clean on the reference book, but found a wrong page in three other books (one for gear, two for clothing). With the coin unit, every other book comes back `not-found`, and no reference page other than the right one fits either grid.
 - **A fit counts printed lines, and a joined grid's fit is the sum of its pages.** A line fits only where every side the recipe prints is on it and fits. A side's name must start within the cost cell's reach of its band's edge, which tells the facing grids' bands apart.
 - **The price book is the weapons grid's.** The recipes name no book. `pricedRows` passes `WEAPON_TABLE.book` in, as the old price path read it.
@@ -4726,6 +4783,7 @@ The owner's "Should be blind read, not fingerprint" governs this slice, as it do
 The owner, shown the backlog's price, chose "Cheap waves + migrate as touched". Asked to waive M197's move for the dead gear code in `bindClass`, the owner answered: "The point of the ratchet is when encountered, that's when to do the work... why always starting with a waiver request?" Example: the gear-parser deletion lands with M197's migration, not under `unmoved`.
 
 **Ruled.**
+
 - **Scheduled work is W1, L and W27** of `docs/wip/20261210-importer-ratchet-plan.md`. Every other row migrates in the change that touches its symbol, as the 2026-11-30 ruling ("Rolling change with a backlog to address when capacity is available") had it.
 - **A `touch` refusal is the cue to do that row's migration in the change.** It is not answered by asking the owner for `unmoved`.
 
@@ -4758,6 +4816,7 @@ The owner: "I said the ratchet is to do 'just-in-time' migration and to stop try
 The owner: "I said the ratchet is to do 'just-in-time' migration and to stop trying to work around it". Example: the dead gear code's deletion carries M197's migration for this slice's two books (L1b), and the class repair that change also reaches carries M293's.
 
 **Ruled.**
+
 - **`transforms/class-facts.mjs`** (`BOOKS`: dtc, axc) composes the class's facts for `bindClass`'s `recipe`: `textClassRecipe`'s spans, the class tables (`transforms/class-tables.mjs`: levels, ladders, slot rows, saves and attack, with `isPastMaximum` shared with `cat-classes.mjs`), the proficiency-list read that `axc-classes.mjs` held for the three beastman classes (now every listed class, the wizard included), and the abilities column. A recipe that states `facts` stands down `bindClass`'s readers of the progression, the saves and attack tables, the proficiency list, the abilities column and the award patterns (which see no body); the training grid, the hit die and the maximum level are still read by it. It stops reading three more printed things for these classes, each now stated: a template's name and bracketed annotation are one entry per row of `templateNames` spans over the folded name cell (proven at compile, refused where a listed book's class holds a template name and states none), the proficiency gains are `{atLevel, kind}` awards that `classFacts` builds from the spans' kinds (so the `C` and `G` letter test stays only on the grid-row and prose path of a class no recipe serves, and `cat-classes.mjs` takes the same shape), and the path groups are the recipe's own, the templates' group where the class has template rows and none else, so `bindClass` calls `buildPaths` for no class of a listed book. The abilities column's awards enter `bindClass`'s awards where `abilityAwards`' did, so the order is unchanged; the race powers still follow `built.system.awards` through `recipe.awards`. `axc-classes.mjs` keeps what is the beastmen's alone: their race powers and held rungs.
 - **`abilitiesCells`** on a class entry is one list of spans per progression row, each entry a name and, where the page brackets one, a selection. It is proven at compile by `profCellProblems` with no name resolved (an award answers by its own print at import), an empty list standing for a cell with no letter or digit, and the row count is held to the table's. The compile refuses a class of a book in `class-facts.mjs`'s `BOOKS` whose key-attribute line or proficiency list holds a letter without spans, whose requirements line holds a digit without spans, or whose abilities column holds a letter without `abilitiesCells`. The two registers `equipmentPhrase` and `companionPhrase`, and the compile's `equipAliases` passthrough, go with the gear code they served.
 - **`cookbookUpdateClasses`** takes its documents by `importedDocs("Item", {type})`, its node by `pressedNode(id, CLASS_SPEC)` and the transform's list by `listed`, as `importClasses` does, and keeps its bookless branch. M293 is deleted; M197 and M004 drop axc and dtc and name `class-facts.mjs`.
@@ -4772,6 +4831,7 @@ The owner: "I said the ratchet is to do 'just-in-time' migration and to stop try
 The owner: "I said the ratchet is to do 'just-in-time' migration and to stop trying to work around it". Earlier: "The point of the ratchet is when encountered, that's when to do the work... why always starting with a waiver request?" Example: 341744828 kept `importTemplate`'s tokens by importing the stat-block composers under the deleted binders' names. Deleting that alias changes the symbol, so the same change carries M303's whole migration: no `executeEntry`, no session handle, and the row leaves. The rulings below are the ratchet-dodges phase's, not the owner's.
 
 **Ruled.**
+
 - **A template's entry comes through the press.** `importTemplate` asks `entry-import.mjs` `listed` and `pressedNode` with a spec whose transform is `transforms/template-records.mjs` (`BOOKS`: mm, the one book whose cookbook prints the kind). It keeps its own body, as `importClasses` does. The fold puts the entry's `id` back on the node, because the stat-cell read looks its cookbook entry up by it. Without the id, the three templates that state cells lose every stated cell, silently.
 - **An entry's picture is a record.** `entry-press.mjs` `pressEntryPicture` hands the book to the seat's uploader (`module.mjs` `uploadPageArt`) and returns `{source, entry, field, value, in}`, where `value` is the stored file's path. Both template pictures, the portrait and each option's, take it. The uploader's read was M313's before this change and stays on M313, counted as before; what leaves `importTemplate` is the session handle it held.
 - **The composers are called by their own names.** The alias import and its comment are deleted.
@@ -4795,6 +4855,7 @@ The owner: "I said the ratchet is to do 'just-in-time' migration and to stop try
 The owner: "I said the ratchet is to do 'just-in-time' migration and to stop trying to work around it". Example: row M340 (`ImportManagerApp#_prepareContext`) reads no book, and no honest change could take it off: deleting it was refused, and re-stating it to `{}` is `stale`. The ruling below is the ratchet-dodges phase's, not the owner's.
 
 **Ruled.**
+
 - **The no-read exit takes a row whose sources are only `{"*":"*"}` as it takes a null one.** `check-ratchet.mjs` already holds both as unaudited (`unaudited`), and W0's plan text says so (454b80452, 366be9ae4); the exit alone tested `sources === null`. It now asks `unaudited`. Every other condition stands: a `source` row, its code reading nothing on either side by the classifier the run holds. A `both` or `records` row still never leaves this way, and neither does an audited row at no reads.
 - **What it frees, and what it does not.** Nine rows hold `{"*":"*"}`, read `source` and count no read: M340, M324, M325, M327, M328, M329, M334, M335 and M336. Each may now be deleted with its code standing; none is deleted by this change. A probe on a scratch tree: deleting M340 or M325 passes, and deleting M330 (one read) or M306 (`both`) is still refused.
 - **M340 leaves in the next landing.** The land gate runs the checker `main` holds, so the deletion follows this fix onto `main`. Its audit: `_prepareContext` asks the importer's api for its tabs' rows (`rebuildOptions`, `adventureShelf`, `booksPanel`, the token art sources) and reads no saved text, no session document and no record. The World calendar band stays in `_preparePartContext`, with the map files and posts bands: all three are drawn only with the body part. It reached that method to dodge the row (e4943b5fe), and stays because it belongs with the other two.
@@ -4810,6 +4871,7 @@ The owner: "I said the ratchet is to do 'just-in-time' migration and to stop try
 The owner: "I said the ratchet is to do 'just-in-time' migration and to stop trying to work around it". Example: a book leaves M197 only when `bindClass` and `classBuilder` call no listed reader for it and interpret no printed text of it, so these classes take every fact from register spans through `transforms/class-facts.mjs`, and a regex moved into a transform would not have counted.
 
 **Ruled.**
+
 - **`class-facts.mjs` `BOOKS`** takes ax2 (four classes), pc (two) and hfh (one). Their registers state `reads`, `profList.spans` and, where the class has an abilities column, `abilitiesCells`; `draft-class-spans.mjs` drafted them and the compile proves them. M197 and M004 drop the three books. M043 (`abilitySurfaceIndex`) still lists them, as it still lists axc and dtc: the facts path calls it.
 - **A proficiency list the page turns over** (`profList.continues`, the `profListMore` field) states its second text as `profList.moreSpans`, proven against that field and read after the first by `proficiencyList`; the compile refuses a listed book's class whose continuation holds a letter and states none.
 - **A name the library holds no entry for** is stated as `unresolved: true` on its entry (never with a `ref`); `profCellProblems` proves the library still holds none, `proficiencyList` keeps it on `unresolvedProfs` and warns only for an unstated one that stops resolving. Three ax2 classes carry such names; whether any is the old printing of a library entry under another name is the owner's to rule, and a `ref` replaces the flag when it is.
@@ -4828,6 +4890,7 @@ The owner: "I said the ratchet is to do 'just-in-time' migration and to stop try
 The owner: "I said the ratchet is to do 'just-in-time' migration and to stop trying to work around it". Example: `bookAdventureSource` (U008) counted one read, the book handle it passed to the wall tracer. The change that touches it moves every map, storey, wall and zone it builds onto the region press and deletes every reader it called (`sceneMapPath`, `zoneSource`, `zoneFigures`, `uploadSceneMap`, `traceSceneWalls`), not the counted read alone. The rulings below are the ratchet-dodges phase's, not the owner's.
 
 **Ruled.**
+
 - **The path.** A map's picture and storeys come from `pressRegionPicture` (`picture` and `storey<n>` records), its walls from `pressSceneWalls` (one `walls` record in page points, put only where a trace found a wall), and a zone's figures from `pressRegionZone`. `transforms/region-scene.mjs` reads them (`pictureOf`, `wallsOf`, `figuresOf`). `regionZoneSource` serves every zone and `ensureZone` takes no builder. A map whose walls come back null is a failed trace and is made without walls, as before.
 - **The transform is keyed by book.** `MAP_BOOKS` holds the nine books that print a map or zone, each an object key, and every map and zone of each moves. A map or zone of a book it lacks is warned about once on the console and left out. It is a plain object so a suite can add its invented books for its run.
 - **One writer of a scene map's file.** The press's cut is the only uploader. `uploadSceneMap` and `traceSceneWalls` are deleted with their `initCookbook` arguments. No reader of `module.mjs`'s `artIndex` looks up a map's file stem, so the press leaving that cache alone misses nothing.
@@ -4847,6 +4910,7 @@ The owner: "I said the ratchet is to do 'just-in-time' migration and to stop try
 The owner: "I said the ratchet is to do 'just-in-time' migration and to stop trying to work around it". Example: dropping `bindAbility`'s unread `requires` write (T-1161) reaches `bindAbility` (U002), so its one counted read moves onto the ability press and its build into the transform. Its three callers are listed too: `abilityData` (M281), `cookbookUpdateAbilities` (M282) and `bindProficiency` (M089). Each does its whole migration in the same change, and no builder keeps the name `bindAbility`. The rulings below are the ratchet-dodges phase's, not the owner's.
 
 **Ruled.**
+
 - **One builder.** `transforms/ability-effects.mjs` `abilityDocument` builds every ability: imported, updated, or written onto a monster. `bindAbility` and its copies in `importing/abilities.mjs` (`languageGrantOf`, `languageGrantPatch`, `ABILITY_EXTRAS_OPTIONAL`, `capabilityLabel`, `abilityCategory`, `LANGUAGE_GRANT_FLAG`) are deleted. The transform's own copies are kept, because they read records only. That reverses which copy the phase's brief named for deletion and reaches its end: one builder.
 - **The transform lists books.** `ENTRIES` becomes `BOOKS`, the eight books that print an ability, and `serves`. Every caller asks `listed` first. An ability of an unlisted book is answered `unlisted` by `abilityData` (not counted as passed over), counted skipped by Update All, and made a namesake on a monster.
 - **Declarations only where an entry declares only.** An entry whose specs mix readers and declarations carries its declarations in its executed effects; appending them again would double them.
@@ -4871,6 +4935,7 @@ The owner: "I said the ratchet is to do 'just-in-time' migration and to stop try
 The owner: "I said the ratchet is to do 'just-in-time' migration and to stop trying to work around it". Example: three elf classes whose tongue names are welded to the word beside them leave the sibling lending because their page's own letters are proven at compile and again at import, not because a pattern splits the words.
 
 **Ruled.**
+
 - **The weld record.** An entry of `reads.tongues` is a span over a proper name, or `{weld: [text, from, to], names: [[from, to], ...]}`. The weld is a maximal run of letters; the names are offsets in that same text, in order, inside the weld, each a capital then lower-case letters; each gap, between two names and between a name and the weld's edge, is empty or exactly one word of `TONGUE_JOINERS` (`text-spans.mjs`: an article, a conjunction and the nouns for a tongue, generic English, none of one letter). One function, `weldNames`, proves it: `readsProblems` at compile, `classFacts` at import.
 - **The runtime half (the orchestrator's ruling).** `class-facts` reruns the same proof at import, as it reruns `profCellProblems`. The rerun only validates: a record that no longer holds blanks the class's tongues with the warning `textClassRecipe` already gives, and it never derives a name from the text.
 - **Three classes join.** The elf warlord and wizard (AX2, the wizard's own copy of the sentence being the second in its body) and the elf courtier (PC, its last name welded on the right to the noun) state theirs. Their `flags.tongues.parsed` is true and the three sibling-lending updates they took are gone; their final tongues are the same list. `draft-class-spans` drafts a body that prints no race runin by its last sentence of tongues, and a weld record wherever a letter touches a name.
@@ -4887,6 +4952,7 @@ The owner: "I said the ratchet is to do 'just-in-time' migration and to stop try
 The owner: "I said the ratchet is to do 'just-in-time' migration and to stop trying to work around it". Earlier: "The point of the ratchet is when encountered, that's when to do the work... why always starting with a waiver request?" Example: df131f5b1 imported a ticked character the world lacks from `runEntryReimport` and rewrote the confirm's line by its text, so that `repairEntries` (M306) kept its tokens. Folding it back reaches M306, so the same change carries M306's whole migration. The rulings below are the ratchet-dodges phase's, not the owner's.
 
 **Ruled.**
+
 - **M306's one read is a readability probe.** `repairEntries` calls one listed reader, `readForImport` (M274), and tests only whether a node came back. It reads no field of the node and parses no stored string. The audit's `both` came from its holding that node, and the label for that is `source`, as for `cookbookAudit` and `cookbookDebug` (M320, M321), which read more of the node than M306 does. The row is re-labelled in a landing of its own, with its symbol untouched, as U002 was audited. Its sources stay `{"*":"*"}`. The true fill is `{}`, which is `stale`, as for M340.
 - **The branch the probe guards has no caller.** Only the picker's OK supplies ids. Every Monsters row the picker renders is an actor-kind entry or a family, which `monsterRepair` sends to `refill`, to `rewrite` or, for a character, to `pregens`. Over the shipped cookbook, 544 rows send none to the branch, and no id is shadowed. "Every kind gets an in-place write" (2026-11-04) left the branch no input; "Every rebuild control repairs in place, under the id each document holds; none deletes first" (2026-11-11) is the ruling it contradicted. The probe, the delete, the reimport, its confirm line, its `rebuilt` count and the picker's hammer mark leave. A Monsters row of a kind with no run is left and counted in `rebuildOnly`.
 - **The dispatcher has nothing to move onto records.** It holds no row for its callees' reads, as `repairActors`, `importMany` and `repairShelf` hold none. Their moves are their own rows' migrations (M279, M304, M307 and the importers').
@@ -4894,6 +4960,7 @@ The owner: "I said the ratchet is to do 'just-in-time' migration and to stop try
 - **M306 leaves in the landing after its re-label**, by the no-read exit. No checker change. The 2026-12-11 M340 entry's probe line ("deleting … M306 (`both`) is still refused") reported the label as it stood. A `both` or `records` row still never leaves at no reads.
 
 **Rejected.**
+
 - The dispatcher waiting for its callees: the premise is false, as above, and a wave is not waited for.
 - A checker rule freeing a `both` row whose reader calls all go to listed symbols. Strongest counter, medium: it would need no re-label, but it frees a symbol that parses what its callee returns, and no rule tells a parser that looks words up in a table from plumbing.
 - A fill: `{}` is `stale`, and the dispatch's entries are its callees'.
@@ -4908,6 +4975,7 @@ The owner: "I said the ratchet is to do 'just-in-time' migration and to stop try
 The owner: "I said the ratchet is to do 'just-in-time' migration and to stop trying to work around it". Example: the class that grants open language picks leaves because its own span names the figure (`reads.bonus`), not because `parseBonusLanguages`' pattern moved into a transform.
 
 **Ruled.**
+
 - **bta joins `BOOKS`** in `transforms/class-facts.mjs` and in `transforms/template-profs.mjs`: its ten registers state `reads`, `profList.spans`, `templateProfs`, `templateNames`, each award's `at` and `copies`, and the class's `race`. `bindClass` runs no listed reader on them: M085, M086, M088, M044, M042, M079, M082, M022, M004 and M197 name `{rr}` alone.
 - **An award's level and copies are spans.** `at` holds a whole figure of one or more, `copies` a whole figure or a word of the shared `COUNT_WORDS`; `awardsProblems` proves the shape at compile and `awardFacts` reads them into the recipe's `awardAt` at import. Compile proves a span's shape, not which award it belongs to: that is proved by the capture, where every award of all 46 classes is the same on both sides (45 levels and 3 counts read). A listed book's entry is refused for a `from` pattern, a `copies` pattern, a `cleaves.pattern`, an award with neither `starting` nor `at` (a `choice` award aside), and a Proficiencies cell holding a letter with no `templateProfs`. A template name the register states the library holds no entry for (`unresolved`) is left out and no longer warned.
 - **The open language picks are `reads.bonus`**, one whole figure, read into `languages.count` by `textClassRecipe`, which had written 0. Supersedes in part the 2026-12-11 L1b entry's rejection of registering bonus-language counts. **New evidence:** the binder reads the Dwarven Rhetor's count today, so a recipe that wrote 0 would have dropped it.
@@ -4924,6 +4992,7 @@ The owner: "I said the ratchet is to do 'just-in-time' migration and to stop try
 The owner: "I said the ratchet is to do 'just-in-time' migration and to stop trying to work around it". Example: 2ac9ee319 and 7cfcacbad left the `group` key in `cookbookImportJournals` (M287) so as not to touch its row, which kept `group` on the stamp builder's `retiring` list. Taking the key out reaches M287, so the same change does M287's whole migration: the journals move onto the entry press. The rulings below are the ratchet-dodges phase's, not the owner's.
 
 **Ruled.**
+
 - **The journals read through the entry press.** `cookbookImportJournals` asks `listed` and `pressedNode` with `JOURNAL_SPEC`, and `transforms/journal-records.mjs` folds the records (`nodeOfPress`) and lists the ten books that print a journal page as `BOOKS`. rr is among them: its one journal entry sat on no ratchet row.
 - **The factions read through the entry press.** `cookbookImportFactions` reads both organisations and strength grids with `pressedNode` and `FACTION_SPEC`, and `transforms/faction-records.mjs` (`BOOKS` ax3 and ax5, the only books that print either kind) folds them. An organisation whose anchor failed is refused in the transform's `nodeOf`, as it was in the loop.
 - **A journal is found by its id.** The `cookbook.group` lookup, the only reader of `group` in the runtime, and the id re-stamp that went with it are deleted, and `group` leaves `STAMP_KEYS.retiring`. `unaudited` stays on the list until M105 moves.
@@ -4934,12 +5003,14 @@ The owner: "I said the ratchet is to do 'just-in-time' migration and to stop try
   - a page and a faction gain `cite`.
 
 **Rejected.**
+
 - Leaving `group` written while the journal moved: that leaves a symbol alone to dodge its row.
 - A journal found by `group` and id together: the key would stay on the stamp for one reader.
 - The faction stamp built inside `organisationData` from a passed `bookLabel` it never read.
 - Strongest counter, medium: a journal held before the id re-stamp ran, with no `cookbook.id`, is no longer found, and a second one is made. Against it, every journal the step found has been re-stamped with its id since that code shipped, so only a journal never found by any run lacks one.
 
 **Cost.**
+
 - A journal read that throws, or that fails on its heading, is counted as a page that did not match, where it was counted unread with the error's text.
 - A journal or faction entry of an unlisted book is skipped with one console line.
 - Held documents are not re-stamped; each takes the new stamp on its next write.
@@ -4949,6 +5020,7 @@ The owner: "I said the ratchet is to do 'just-in-time' migration and to stop try
 The owner: "I said the ratchet is to do 'just-in-time' migration and to stop trying to work around it". Example: `statLineCreature` (M105) still wrote `unaudited: true` into a stat-line creature's stamp, a write left so as not to touch its row. Taking it out reaches M105. M105's input node is built by `importKeyedPlace` (M289), so M289 moves with it. Once M289 has moved, M288's list of ax3 rows is false, and the gate refuses to narrow it, so M288 moves too. The rulings below are the ratchet-dodges phase's, not the owner's.
 
 **Ruled.**
+
 - **One writer for every keyed place.** `writeKeyedRegionPlace` writes every keyed place through the region press, and `importKeyedPlace`, its copy apart from the read, is deleted. `transforms/region-places.mjs` lists the eight books that print a keyed place as `KEYED_BOOKS` (ax1 to ax6, jj, le) and answers `servesKeyed`; the id list `REGION_KEYED` and `isRegionKeyed` are deleted. jj's 77 and ax3's 74 keyed places sat on no row or on M288's list.
 - **A stat-line creature stamps through `stampForEntry`**, with `book` and `kind` stated as before and the place entry's `cite`. `unaudited` leaves the stamp and `STAMP_KEYS.retiring` is empty. M105 leaves through the `touch` exit, as M303 did: a runtime builder reads press records, and the transform folds them and lists the books.
 - **Points of interest read through the entry press.** `cookbookImportPoiPlaces` asks `listed` and `pressedNode` with `POI_SPEC`, and `transforms/poi-records.mjs` lists ax3, the one book that prints them. The places step holds no `executeEntry` read now, and keeps its one count of refused reads.
@@ -4958,17 +5030,20 @@ The owner: "I said the ratchet is to do 'just-in-time' migration and to stop try
   - the 757 stat-line creatures differ only in their stamp, which loses `unaudited` and gains `cite`.
 
 **Supersedes in part** 2026-12-03, "JJ's settlements and lairs are places of the region read from the Judge's copy…":
+
 - its Migration bullet's `ax1.l1` as the one keyed place on the press, and M288's list of the 171 ax3 rows the new path did not carry;
 - its Cost bullet's forty lines of `importKeyedPlace`'s tail copied into the writer "until M289 migrates".
 
 **New evidence:** the census above. Every keyed place's node is the same through the press, so the copy has no reason to stand.
 
 **Rejected.**
+
 - Leaving `importKeyedPlace` and moving the stamp alone: that leaves a symbol alone to dodge its row.
 - Narrowing M288 to its 97 points of interest by writing the 74 keyed ids into a transform: 2026-12-02, "A stat block's saves are a transform's", rejected entry lists written into a transform.
 - Strongest counter, medium: M105 leaves while `bindNpc`'s word reads stay in the runtime (the alignment word lookup, and rows M076, M216 and M070, which list mm only). Moving `bindNpc` onto records would move a callee of M280 (`importAdventureActor`) and pull M280's migration into this change. `bindNpc` holds no row and this change does not touch it; the finding is T-1324.
 
 **Cost.**
+
 - A keyed place of an unlisted book is skipped with one console line.
 - A held creature or place is not re-stamped until its next write.
 - The ratchet's combined diff over a multi-slice topic hides a book one slice's transform forgot, so each slice here was held to its own diff and to negative controls (T-1325).
@@ -4979,6 +5054,7 @@ The owner: "I said the ratchet is to do 'just-in-time' migration and to stop try
 The owner: "I said the ratchet is to do 'just-in-time' migration and to stop trying to work around it". Example: M199 (`buildEquipmentItem`) lists cat, and no `kind.equipment` entry of any cookbook has book cat. Its migration names the four books that print equipment in its transform. Until this change the touch rule refused that change, because cat was left without a transform naming it. It also refused narrowing the row with no code. Only a false `cat` key in the transform passed, and that is a key held for the gate. The checker change is the ratchet-dodges phase's; the orchestrator approved it. None of it is the owner's.
 
 **Ruled.**
+
 - **The rule.** `check-ratchet.mjs`'s touch rule does not refuse a row that drops a book holding none of the row's kinds, where every one of those kinds lives in the cookbooks' entries. Rows whose kinds live in a book's scenes, zones or links stay outside the rule.
 - **Every skip is printed** as a line naming the row and the book, and the check still passes. A reviewer sees each skip; none is silent.
 - **A served book a change leaves unnamed is refused as before.**
@@ -4992,6 +5068,7 @@ The owner: "I said the ratchet is to do 'just-in-time' migration and to stop try
 **Why the M306 entry's rejection does not apply.** Today's M306 entry rejected "a checker rule freeing a `both` row whose reader calls all go to listed symbols". That rule would have let a symbol leave while it still parses what its callee returns. This rule frees no symbol: the row's code still migrates for every book it serves. What the rule stops refusing is the correction of a listing the cookbooks prove false.
 
 **Rejected.**
+
 - Keeping `cat` in the transform's BOOKS, as `true` or as `false`: a key held for the gate.
 - Narrowing the six rows now, with no code change: the ratchet's grow and narrow rules, and each row's own touch, decide that.
 - A silent skip: it would hide a row whose `kinds` list is incomplete.
@@ -5004,6 +5081,7 @@ The owner: "I said the ratchet is to do 'just-in-time' migration and to stop try
 The owner: "the ratchet is to do 'just-in-time' migration and to stop trying to work around it". Example: the deal's `parseClause` is deleted with row M138 rather than widened to read the one clause that printed no count; the cells are read at import by position and the deal reads none of the page's text.
 
 **Ruled.**
+
 - **The extraction map states each cell by position.** `table-extractions-treasure-cells.mjs` holds, for each of the five printed grids (Journal classic and heroic, Tome classic, heroic and gritty), every cell's clauses (a chance, a count and a noun as token spans, `first` where the noun precedes the count) and the spans no clause reads (`cover`). `emit.merge` copies each letter's entry into its raw row, as the wound tables do; the Journal's and the Tome's printings state 1 classic and 11 heroic cells in other words, so each has its own map.
 - **`transforms/hoard-cells.mjs` proves and reads them.** Every token of a cell stands in exactly one span, a chance is one percentage, a count one dice or whole token (or a number word or article, read as that count), a noun words only. `treasure-binding.mjs` `assembleTypes` reads each row's `terms` through the spans its raw row carries (by column, `{chance, count, noun, nounFirst?}`); `check-treasure-tables.mjs` holds both local books to the same proof, 90 rows of 90 read.
 - **The deal reads `terms` and never the cell's text** (`hoard-logic.mjs` `readTerms`); `hoard-map.mjs` builds a column's kinds from the same terms. A Judge edits a chance, count or noun in the type row's `terms` column (a json column of the treasure codec), and `fromDocs` returns the edit.
@@ -5020,6 +5098,7 @@ The owner: "the ratchet is to do 'just-in-time' migration and to stop trying to 
 Supersedes in part 2026-09-24, "A rebuild can repair in place instead" (archived), in its **Replaced** bullet's "the minted embedded documents": they are rewritten where they stand now, not deleted and created again. **Evidence:** on the test world 517 of 2,028 adventure actors changed item ids on every forced repair (T-1337), so a hotbar macro or token action holding an item lost it each time. In the same repair, 644 creatures kept `unaudited` beside a newly added `cite` (T-1342), because the stamp update merges. The design is the orchestrator's, approved for the release; none of it is the owner's.
 
 **Ruled.**
+
 - **Pairing** (`pairEmbedded`). A held minted document and a built one pair on their key (an item's type and name, an effect's name) plus their ordinal among documents sharing it, so duplicates pair one to one in order.
   - A pair keeps the held `_id` and is rewritten in place. An unpaired held document is deleted and an unpaired built one is created.
   - A type change is a delete and a create.
@@ -5031,12 +5110,14 @@ Supersedes in part 2026-09-24, "A rebuild can repair in place instead" (archived
 - **A retired stamp key is deleted.** Each held `cookbook` key that `STAMP_KEYS` no longer lists, and that the build does not write, gets `unset()`. A listed key the build does not carry stays, since another step writes it after the build: a relation such as `controls`, `read`, or the digests.
 
 **Rejected.**
+
 - **Keeping the wholesale replacement:** it loses every id that something outside the importer holds, on every repair, and it fires create-only hooks again (the companion prompt).
 - **Deleting every held stamp key the build lacks, keeping only the identity keys:** it deletes a relation another step writes after the build. Four creatures on the test world carry `controls`.
 - **A non-recursive replace of an item's top-level fields:** a partial `system` loses the schema's defaults.
 - **Strongest counter, medium.** Pairing by order lets reordered duplicates swap their data between the two ids, so a macro bound to one may then act on the other. It is medium because duplicates of one type and name are rare, and a build that reorders them is rarer.
 
 **Walked** on the test world, three runs of two forced repairs each over ax1–ax6, jj, le and cat.
+
 - **The first run** surfaced the `ownership` refusal: 531 update errors.
 - **The second run** surfaced the schema stamp: 526 items set to 0. The test world's items were set back to the version a create stamps.
 - **The third run:**
@@ -5047,6 +5128,7 @@ Supersedes in part 2026-09-24, "A rebuild can repair in place instead" (archived
 - **A roster probe** found the kept rosters were real stored differences, not the importer's own write misread: a `take` on one book left the next `keep` repair reporting none.
 
 **Cost.**
+
 - **Other paths still delete and recreate:** `tally.recreate` (`rebuild.mjs`, a type change) and `actor-import.mjs`'s create path.
 - **No write reaches a held journal's own stamp,** so its retired `group` stays.
 - **A flag a Judge set on a minted item is removed by a repair,** as the recreate removed it.
@@ -5057,10 +5139,12 @@ Supersedes in part 2026-09-24, "A rebuild can repair in place instead" (archived
 Supersedes in part 2026-11-30, "A domain record is a register row read into a domain actor", in its **Ruled** sentence "a sum that does not reproduce its printed total warns and puts the printed figure in that line's note": the line's note still keeps the printed figure, and the report is one `console.debug` per domain row with its count of lines (`domains.mjs`), not a `console.warn` per line.
 
 **New evidence.**
+
 - The owner, 2026-12-11: "I expect a console clean of warnings and errors for a test to pass. Even a test-fail should not warn/error at the system level."
 - T-1336 (976db8546) checked each of the 10 mismatches, in six AX1 and AX3 domain rows, against the page's own text runs: each is the page's printed figures disagreeing with its printed totals, read faithfully, not a misread cell. A forced adventure repair warned of all 10, and no module fault or Judge action stands behind any of them.
 
 **Ruled** (the orchestrator's, not the owner's).
+
 - **No erratum is registered for them.** The figures import as printed, and a Judge edits them where the domain is edited.
 - **A line no field takes keeps its `console.warn`:** this ruling is about a sum against its printed total and reaches no other report.
 
@@ -5073,10 +5157,12 @@ The owner: "Should be blind read, not fingerprint". Example: the press tells a r
 Supersedes in part two entries of 2026-12-10, both under seven days old: "A grid split across two pages is read whole, and the armour grid moves onto the press" (its **Cost** paragraph: the first limit, that page furniture at the seam is not told apart from a sub-header, and the second, that two such labels stop the join, which now holds only where neither recurs; the third limit, a split straight after the column headers, stands) and "The price grids are found by their priced lines, and a seam label is warned of" (its seam bullet, which marks a lone label for the weapons only, and the **Cost** line that a furniture line at a price grid's seam becomes a section name with no warning). Neither is in the In force list.
 
 **New evidence.**
+
 - The running-head probe: the chapter that holds the grids prints one running head at one baseline on every page, the same text on both parities. On an even page it stands inside the weapons and armour label bands and the clothing grid's first name band, so the case occurs whenever a grid continues onto an even page.
 - The cut census: 11 simulated cuts of a grid page across two pages. Without the trim the head took a group's or a section's place in 5, 2 and 5 weapon rows (a big top, a small top, a folio for a head) and in 14 clothing rows; with the trim, in none. The uncut grids and all 76 book-by-recipe reads parse identically, and only the staging records of three grids lose the head's lines (4, 4 and 6).
 
 **Ruled.**
+
 - **Page furniture is told by recurrence.** A lone line (no bound cell) is furniture where a lone line with the same text, each run of digits one mark, stands within the recipe's `rowTol` of its baseline on the page two before or two after. Two pages away keeps both parities of a book that alternates two heads. The press drops furniture from the head and foot of every page it takes rows from, before it joins pages. This is `extract.mjs`'s own rule for the foot, "Furniture is what repeats", applied to the head inside the press.
 - **A lone line that survives is a seam label, as before.** It is a sub-header or a line that does not recur, and the shape cannot tell them apart, so it stays marked and warned.
 - **The price grids carry the mark and the warning.** The press puts `seam` on a price line's side records, `pricedRows` returns the marked names beside the rows, and `importPricedGear` names the items whose section is one in a single `priceSeam` warning, as `importWeapons` names weapons. The repair path runs on the same rows.
@@ -5090,6 +5176,7 @@ Supersedes in part two entries of 2026-12-10, both under seven days old: "A grid
 The owner asked for Pedantic Demography's *Dinosaurs for ACKS II* as another community blog import: "Similar to how the other community post offered a community acks ii version of the acks i classes (semi-official)". Example: the post's Tyrannosaurus is imported as a monster filed under the Animals shelf's Pedantic Demography folder, credited and linked to the post, beside nothing of the books.
 
 **Ruled.**
+
 - **A second web source, `pd`.** `post-sources.mjs` lists the sources and places a post by its slug alone, so the band's one box takes either blog. The staging store keys a post's records by its source (`staging.mjs`), and the Books tab's Online sources band draws a group per source, headed by the blog's own name and its author, under one set of steps. The owner: "the title should be the blog name by so and so", "with the specific imports by title".
 - **The post states its creatures in sentences, so a row places spans.** `pd/extract.mjs`: a creature's section is the bold paragraph naming it and the blocks to the next one (`findBoldSection`), and a read is `(block, token, length)` landing in a field as a kind of shape. Position and shape only, as the 2026-12-04 entry rules. A row also states each of its blocks' token counts, and a section whose counts no longer hold is refused whole: in 300-token prose a word written in above a read moves every later span onto a neighbour of the same shape, which shape alone cannot see. A group row reads what the post states of several creatures together (the raptors' sizes, in the paragraph that introduces them); a rule row reads what it states of all of them (their type and their save).
 - **Only a figure the post prints as a token is read.** One the post works out across sentences without stating it stays blank, never computed: 7 of the 21 creatures print no size category, one no speed, one no attack, and only one prints a morale. The post's own Ichthyosaurus defers to another book's entry and is a skip row.
@@ -5108,6 +5195,7 @@ The owner: "the ratchet is to do 'just-in-time' migration and to stop trying to 
 The owner, on the cannot-cleave ruling: "No owner question. I extended my own 'cannot cleave is stored as 0, not blank' ruling to the Revised Rulebook's 5 such classes." Example: the mage's cleave rule is `{kind: "flat", flat: 0}`.
 
 **Ruled.**
+
 - **`rr` joins `class-facts.mjs`'s `BOOKS` and `template-profs.mjs`'s `BOOKS`**: all 21 classes state `reads` (key attributes 21, requirements 4, cleave 21, gains 21, the open language picks 2, tongues 5), their awards' levels by `at` spans (86), `profList.spans` (21), `templateNames` and `templateProfs` (168 rows each), and the barbarian's three variant rows by `training.options`. Every class of every book now takes a recipe (class-facts for 43, `catClassRecipe` for 3), so the compile's refusals gate on no book: `from`, a copies pattern, `cleaves.pattern`, an award with no level, a list, a continuation, a template name or cell with letters and no spans, and a header line holding a key attribute or a requirement without spans.
 - **Gains come from each class's own page** (`reads.gains`, the shape dtc and bta use); the grid entry `def.classmeta.profGains`, its register file, `classGainsFor` and `proseGainSchedule` are gone. The first-level kind words are spans over text the page interleaves with its next column, as they stand.
 - **A tongue sentence the body columns weld is bounded by `tongues: {page, boxes}`** (L4b), and its names are plain spans over the `race` text. nightblade, spellsword and class21 state theirs so; craftpriest and vaultguard state theirs over the body.
@@ -5129,6 +5217,7 @@ The owner, on the cannot-cleave ruling: "No owner question. I extended my own 'c
 The owner: "I said the ratchet is to do 'just-in-time' migration and to stop trying to work around it". Example: `buildEquipmentItem` (M199) matched an entry's prose with patterns for its price, weight, damage die and vessel. The change that reaches it moves every one of those reads onto records, and the vehicle and merchandise binders move with it, since they share its file and its defect (T-1289). The rulings below are the ratchet-dodges phase's, not the owner's.
 
 **Ruled.**
+
 - **Figures by position.** A register row states `statedFigures` (an equipment entry), `crewCells` (the land vehicle table) or `priceCells` (each priced merchandise grid): spans over the executed text, one record per row in grid order where a grid is read.
   - The compile proves them (`statedFiguresProblems`, `crewCellProblems`, `priceCellProblems`). A span that does not hold throws, and the entry drops with a WARN. `verify-cookbook` proves them again against the entry's own book.
   - At import the transforms read them (`readStatedFigures`, `readCrewCell`, `readPriceCell`), and no word of a cell or of the prose is matched. `parseGp`, `COIN_GP`, `vesselFigures` and `printedPair` are deleted.
@@ -5143,11 +5232,13 @@ The owner: "I said the ratchet is to do 'just-in-time' migration and to stop try
   - rebased onto 2026.12.11, a fresh compile reproduces every committed cookbook file, and `verify-cookbook` reports the same failures as `main`.
 
 **Rejected.**
+
 - Moving the price read alone and leaving the weight, die and vessel patterns for a later wave: the shrink the ruling refuses.
 - Keeping cat in `BOOKS`: a key held for the gate.
 - Strongest counter, medium: a register row now carries offsets into its executed text, so an extraction change that shifts the text breaks the read. The compile proves every span and drops the entry with a WARN, so the break is loud at the build, not silent at import.
 
 **Cost.**
+
 - 46 equipment rows, the land table's row and the merchandise rows carry spans that the extraction must keep in step.
 - A printing other than the compiled one reads the figure blank, where the patterns guessed.
 - The binding tests build through invented records and cells and carry no printed figure.
@@ -5157,6 +5248,7 @@ The owner: "I said the ratchet is to do 'just-in-time' migration and to stop try
 The owner: "Bug: Deleting the book journal breaks the import tool." Example: deleting the Your Books folder with its 33 journals took every book's record with it; Scan the folder brought back the 11 whose PDF stood on the server, and the books held as saved text alone, the core rules among them, read as not connected although their text files still stood.
 
 **Ruled.**
+
 - **The scan reads both directories.** After the PDFs, `takeBackTexts` offers every book the world has no record of to `ParsedBooks.takeBack`, which takes the newest text of this build's stamp that reads as that book's and the newest picture reads saved beside it, and writes the record a connection would have written. A text of another stamp is passed over.
 - **A book staged by the same scan is read from its PDF page**, never from an earlier file's text.
 - **Remove and the Journal sidebar's delete stay what they were**: a record goes, no file does, and the shelf's own words now say the scan undoes it.
@@ -5190,6 +5282,7 @@ The owner: "Bug: Deleting the book journal breaks the import tool." Example: del
 **Owner rulings.** On the ratchet: "I said the ratchet is to do 'just-in-time' migration and to stop trying to work around it". Example: the change that removes the `console.warn` from `followers-binding.mjs` carries the whole of row M251, so the binding keeps no word pattern, no word-keyed table and no `includes` over a word. On the console: "FTR, I expect a console clean of warnings and errors for a test to pass. Even a test-fail should not warn/error at the system level." Example: a follower grid that does not read reaches the Judge as one notice kept off the console and one `console.debug` line, never a `console.warn`.
 
 **Ruled.**
+
 - **The map states each cell by position.** `books/rr/table-extractions-followers-cells.mjs` states, per class row, its label's token count, the stronghold's name and value, each Followers Gained clause (dice, multiplier, level or range, noun) and the span that holds the loyalty clause; per troop row, a heading (its group ordinal and the class rows its names stand for) or a band; and the companion window's bands. `table-extractions-followers.mjs` copies each row's entry into the stored row (`spec.set`) and the window's entry into the stored window (`emit.merge`), the shape of `hoard-cells` (2026-12-11, "A treasure type's cells are stated by spans and stored as terms") and `wound-cells`.
 - **`transforms/follower-cells.mjs` proves and reads them.** Every token of a cell stands in exactly one span; figures are read by their characters; a troop or apprentice noun and the loyalty clause's words are looked up through `byPrintKey` tables (the words the binding's patterns held, moved, per 2026-12-10); a companion's noun and a heading's class name are References the map states (`sameAs`, a class row ordinal), their shape proven at import and their identity by `tools/importer/test-extraction-content.mjs` on a Judge's copy.
 - **The binding matches no word.** `followers-binding.mjs` assembles from the transform's readings only, and M251 leaves `ratchet.jsonl`. What does not hold is blank: a page or the grid whose rows do not hold their stated places (`row` of `of`, the label's token count) takes its tables with it; a cell that does not read costs its own place; the companion window is all or none. `blank` names places, never text.
@@ -5209,6 +5302,7 @@ The owner: "Bug: Deleting the book journal breaks the import tool." Example: del
 The owner: "I said the ratchet is to do 'just-in-time' migration and to stop trying to work around it". Example: turning `importFamily`'s caught throws into faults changes the symbol, so the same change moves its reads onto the press and M277 leaves; the move takes the book handle `wholeXpCell` was given, so M305 leaves with it. And: "FTR, I expect a console clean of warnings and errors for a test to pass. Even a test-fail should not warn/error at the system level." Example: a kit pass that throws is a fault a test sees, where it was a bare console warning. The rulings below are the T-1354 session's, not the owner's.
 
 **Ruled.**
+
 - **A family's members come through the press.** `importFamily` asks `entry-import.mjs` `listed` and `pressedNode` with a spec whose transform is `transforms/monster-records.mjs` (`BOOKS`: mm for the families, their members and the XP cells; ax2 for its five families and their legacy members; cat for the one creature whose XP cell a leader template reads). It keeps its own body. The fold puts back what the binders read from the cookbook entry: `id` (the stat-cell read looks the entry up by it), `kind`, `name`, `cite` and `effectsFrom`.
 - **The row's books were wrong, and the audit lands with the migration.** M277 listed mm alone; 47 families print members, 42 in mm (160 creatures) and 5 in ax2 (16 legacy blocks, 2 of them deferring to mm creatures). A fill of the row on its own could not correct it: the gate reads `{"mm":"*"}` as audited, refuses it narrowed with no transform, and refuses ax2 added as `grow`.
 - **A reprinted member binds the revising book's entry.** `deferTarget` names the target only where its book is open, so the member's read, its XP cell and its picture are pressed under the target's id, and a book owed for want of the PDF is the target's.
@@ -5226,6 +5320,7 @@ The owner: "I said the ratchet is to do 'just-in-time' migration and to stop try
 **Owner rulings.** "FTR, I expect a console clean of warnings and errors for a test to pass. Even a test-fail should not warn/error at the system level." and, on its reach, "at the system/execution level". Example: an Import Everything that leaves a creature's stated cell blank writes no console warning; the run ends with one notice counting the entries left blank, and the console's verbose level (`console.debug`) names the entry and the cell. The rulings below are the T-1354 session's, not the owner's.
 
 **Ruled.**
+
 - **A blank is noted, not warned.** `blank-reads.mjs` `noteBlank(id, detail)` writes one `console.debug` per entry and part and counts the entry into the open run. The blank itself is unchanged: the part stays blank and is never filled from the printed word. The readers that proved a stated position and found it blank (the transforms for equipment, merchandise, vehicles, classes, people, templates and stat-block cells, and `readsTraining`), and the ones that read a part and could not fit it (a weapon grant the table lacks, a repertoire name no spell answers, a loadout or troop kit position that read nothing, a merchandise name that maps to no good), call it in place of `console.warn`.
 - **A run speaks once.** The outermost `noticingOwed` scope ends with one `notifyGuidance` (`ACKS-IMPORTER.ui.blankReads`) naming how many entries hold such a part, beside the PDF-owed notices. Import Everything and a single step of the chain open that scope, as the import dialog, the adventure and book-art runs and every repair already did. Outside every scope (Apply Stats, a direct API call, the compile in Node) only the debug line is written.
 - **Dedup is the run's.** The tally keys on entry and part, so a creature bound twice in one run is one line and one entry; the module-lifetime `warned` set of `stat-block-cells.mjs` and the per-key guards of the loadout and troop-kit item reads go, since they would hide a second run's entry from its own notice.
@@ -5246,6 +5341,7 @@ The owner: "I said the ratchet is to do 'just-in-time' migration and to stop try
 The owner, after a proposal to ship copies of open art with a licence file: "I asked for free as in air available art. I would use import and cite/promote within the acks-extras like the text entries, not try to ship." Then: "remember, no AI art content, and I'd prefer to retrieve instead of ship as well". The earlier rule still holds: "all of one or the other so as a group their portraits/tokens look consistent". Example: the post's Tyrannosaurus takes TotalDino's *Tyrannosaurus TD* from Commons, trimmed and resized, as its portrait and token, and its description closes with a line crediting the picture, the artist and CC BY-SA 4.0, each linked.
 
 **Ruled.**
+
 - **A creature row names its picture, not an icon**: `picture: {file, sha1, by, page?, licence, flip?}` in the map (`register/_posts/pd/`), linted by `pictureProblems` at compile. The sha1 pins the version chosen, so an artist's later upload changes nothing until a row pins it.
 - **The Judge's browser retrieves it** (`importer/commons.mjs`). One API query (`origin=*`) names every file and every version each holds; the pinned version's thumbnail is fetched, trimmed to what it shows, mirrored where the row says, scaled to at most 1024 pixels and kept as webp in the art directory under the creature's id and the version, so every world on the server reuses it with no request. A refused request is retried after the wait it asks for; a version Commons no longer holds, or a picture that cannot be had, leaves its creature as it is and is counted in the notice, and the next run tries again.
 - **Only a creature holding the default picture is pictured**, and its token only where it showed what the portrait showed: a picture a Judge set stands. So is only a creature whose text credits the picture: one made before has no credit, is left as it is and is counted in the notice.

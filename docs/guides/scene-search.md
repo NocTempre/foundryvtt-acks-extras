@@ -104,7 +104,7 @@ after **Import everything**) or from your Items (**Create Item** → **Hazard**)
 Any other item dropped there goes to the place's goods as before.
 
 | Field | What it sets |
-|---|---|
+| --- | --- |
 | Hidden from the table | Players do not see the thing until it is shown. |
 | Behind (a clue that shows it) | Another thing's check whose find shows this one. |
 | Something more | An optional line the table reads after a check. Blank uses the generic words. |

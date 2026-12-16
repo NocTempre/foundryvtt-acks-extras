@@ -9,13 +9,15 @@
  *   comment that waives a finding and a record that fails until it is pruned.
  * - stylelint over every stylesheet, held to its own bulk suppressions file.
  * - html-validate and Biome over every template (`templates.mjs`).
+ * - markdownlint over every document, with no record: none of its findings stand.
+ * - knip over every file, held to the count of unused exports it found (`UNUSED`).
  * - The TypeScript type check over the whole program, which reports every file
  *   that opens with `// @ts-check`.
  * - A file the change adds opens with `// @ts-check`, so it is checked from
  *   its first commit.
  *
  *   node analysis/gate.mjs [<path> ...]   the paths named, or else what the change writes
- *   node analysis/gate.mjs --fix [...]    the same, with ESLint and stylelint applying their own fixes first
+ *   node analysis/gate.mjs --fix [...]    the same, with ESLint, stylelint and markdownlint applying their own fixes first
  *   node analysis/gate.mjs --tally        findings left, by subsystem
  *
  * What the change writes is the index against `ACKS_GATE_BASE` (the commit
@@ -31,6 +33,10 @@ const HERE = path.relative(ROOT, import.meta.dirname).replaceAll("\\", "/");
 const ESLINT = path.join(import.meta.dirname, "node_modules/eslint/bin/eslint.js");
 const STYLELINT = path.join(import.meta.dirname, "node_modules/stylelint/bin/stylelint.mjs");
 const TSC = path.join(import.meta.dirname, "node_modules/typescript-native/bin/tsc");
+const MARKDOWNLINT = path.join(import.meta.dirname, "node_modules/markdownlint-cli2/markdownlint-cli2-bin.mjs");
+const KNIP = path.join(import.meta.dirname, "node_modules/knip/bin/knip.js");
+/** What knip reports today. It only goes down: a change that clears some lowers it. */
+const UNUSED = "1486";
 const SUPPRESSIONS = `${HERE}/eslint-suppressions.json`;
 /** The trees ESLint and the type check read; `vendor/` is code the module ships and did not write. */
 const SOURCE = /^(?:(?:scripts|tools|\.claude)\/(?!.*\/vendor\/).*|analysis\/[^/]+)\.mjs$/u;
@@ -159,10 +165,14 @@ function gate() {
   const styles = run([STYLELINT, "--config", `${HERE}/stylelint.config.mjs`, "--suppress-location", `${HERE}/stylelint-suppressions.json`, "--max-warnings", "0", ...fix, "styles/**/*.css", "vendor/acks-design/*.css"]);
   console.log("templates: every template");
   const markup = templates();
+  console.log("documents: every one");
+  const documents = run([MARKDOWNLINT, "--config", `${HERE}/.markdownlint-cli2.jsonc`, ...fix, "**/*.md"]);
+  console.log("unused code: every file");
+  const unused = run([KNIP, "--config", `${HERE}/knip.json`, "--no-progress", "--reporter", "compact", "--max-issues", UNUSED]);
   const checked = git(["ls-files", "--", "scripts", "tools", ".claude", HERE]).filter((file) => SOURCE.test(file) && fs.existsSync(path.join(ROOT, file)) && CHECKED.test(fs.readFileSync(path.join(ROOT, file), "utf8")));
   console.log(`types: ${checked.length} file(s) open with // @ts-check`);
   const types = run([TSC, "-p", `${HERE}/tsconfig.json`, "--pretty", "false"]);
-  return unchecked.length || lint || tree || styles || markup || types ? 1 : 0;
+  return unchecked.length || lint || tree || styles || markup || documents || unused || types ? 1 : 0;
 }
 
 if (process.argv[2] === "--tally") tally();

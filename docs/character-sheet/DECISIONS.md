@@ -53,6 +53,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 **Bind retired.** Asked whether a creature bound by hand joins its binder's party, the owner, 2026-11-16: "What is bind? Sounds like a legacy shortcut ready to retire." *Bind* (2026-09-03) marked the controlled tokens as a character's summons; it predates summoning through spells (2026-11-10 and 2026-11-11), and is removed. *Release* stays, for a creature a sheet already shows as bound. This supersedes in part the 2026-09-03 right-rail ruling's "The party menu is where a Judge binds one", on the owner's word above.
 
 **Choices.**
+
 - A tracker's time left is `effectClock`, the Effects tab's own reading, so the cell agrees with the row its press opens; a record the module has announced as ended takes no cell, since that cast is over and its card has been posted.
 - More than five casts: the fifth cell stands for the rest as `+n` (the count it hides) and opens the same tab. Rejected: a sixth overflow row, because the column is the portrait's height.
 - A seat that does not own the character sees the column and its trackers, with the entry as a pad that opens nothing.
@@ -317,7 +318,6 @@ default size". The drawn Size select has no blank option, and none was added.
 **Not built:** a homeland filling the open language slot, since no printed table ties a people to a language (board D-V; for
 the ROADMAP). Token size on the map is unchanged (the 2026-12-08 V1 entry's cost).
 
-
 ## 2026-12-08 — The official sheet's birthplace and size land on the vitals (slice V3 of character-vitals)
 
 **Ruled.** The owner: "Next up, close chapter 1:" (RR ch. 1, Homeland and Size and Weight). *Example:* a filled sheet whose
@@ -336,14 +336,13 @@ write the man-sized default into the box). Each falls back to the last import's 
 
 *Cost:* `buildPlan` is on `acksExtras.characterSheet.pdf`; its `unmodelled` no longer carries `birthplace` or `size`.
 
-
 ## 2026-12-09 — A character's age is rolled from its class, shown with its category, and read against a stated race (slice A3 of aging)
 
 **Ruled.** The owner, on board D-A: "3 it owes a save PER YEAR past the threshold / Make sure birthday is listed in world
 calendar (should be imported setting for acks but not hardcoded) / The rest A", after "Next up, close chapter 1:" and, on
 board D-V, "Approve, all A" (the Race field moved onto the aging board). Pick 3 and the birthday are later slices; A3 is
 the rest as drawn. *Example:* a Fighter whose class holds a starting-age formula applies chargen and gets an age from that
-roll, posted to chat; the art panel then reads "Age <n> · <category>", its tooltip giving that category's first and last
+roll, posted to chat; the art panel then reads "Age \<n> · \<category>", its tooltip giving that category's first and last
 year for the race, where the race came from, and RR p. 19.
 
 **Built.** The age tag carries the category's name with the imported row's years; a blank or zero age and a world with
@@ -378,7 +377,7 @@ whether characters whose scores were already lowered by hand need an `upgrading`
 effect at different stages that cannot stack. So new age overwrites previous age. Don't fuss over interpreting intent/fixing
 manual edits". So there is ONE effect per character, rewritten whole at each change; no `upgrading` fragment; nothing
 detects, migrates or repairs a hand edit. *Example:* a character whose age passes into the next category and whose class
-requires a score the running total would take below it gets "Age: <category>" with that score's change shortened to stop at
+requires a score the running total would take below it gets "Age: \<category>" with that score's change shortened to stop at
 the class's requirement; its stored score is untouched, and the Effects tab row says which score was held and where.
 
 **Built.** `character-sheet/age-effect.mjs` reads one plan (the category and race read, each score's change after
@@ -636,7 +635,7 @@ Supersedes in part "A Disguise throw's window asks whether it is an impersonatio
 
 Supersedes in part the 2026-12-08 V2 entry's "Not built" line. The owner, 2026-12-09: "Add the homeland language". The new evidence is that ask, and what the key check of the people rows found: each of eleven human culture keys matches exactly one leaf row of the RR p. 505 tree (docs/importer/DECISIONS.md, 2026-12-09), so the page's own spelling pairs a people with a language where V2 saw no printed table, and the importer's "Reference (`sameAs`)" (docs/importer/PIPELINE.md) says a row ships a reference to another record and not its content, which is what `languageKey` is: the key of a language row, never its name. Slices S1 and S2 built the pairing and the fill (docs/classes/DECISIONS.md, 2026-12-09). The picks and the board below were ruled by the phase orchestrator under the owner's standing approval of boards, not by the owner, who may overrule.
 
-Board D-HL1, every pick A. (1) The Judge's form is a restricted settings menu, Settings tab → Game Settings → ACKS II — Extras → Homeland languages (`character-sheet/homeland-languages.mjs`): one row per imported people with a select of the world's language items and core's own language pack, and a State cell reading imported, not paired, not found or override, with an arrow that sets an override row back to the import. Save writes only the rows that differ from the import into `people.homelandLanguages` at override priority through the `ruledata-import` provider's `setOverride`, which replaces the whole table, so the table written carries every other entry as it stood. (2) None is the select's first option and is stored as `""`. (3) A language row the homeland filled carries "Homeland · <people>" as its second line on the Abilities tab, and the homeland tag's tooltip adds the language and where it was matched, citing RR p. 18 for the homeland and no page for the pairing, which none prints.
+Board D-HL1, every pick A. (1) The Judge's form is a restricted settings menu, Settings tab → Game Settings → ACKS II — Extras → Homeland languages (`character-sheet/homeland-languages.mjs`): one row per imported people with a select of the world's language items and core's own language pack, and a State cell reading imported, not paired, not found or override, with an arrow that sets an override row back to the import. Save writes only the rows that differ from the import into `people.homelandLanguages` at override priority through the `ruledata-import` provider's `setOverride`, which replaces the whole table, so the table written carries every other entry as it stood. (2) None is the select's first option and is stored as `""`. (3) A language row the homeland filled carries "Homeland · \<people>" as its second line on the Abilities tab, and the homeland tag's tooltip adds the language and where it was matched, citing RR p. 18 for the homeland and no page for the pairing, which none prints.
 
 *Example:* a Judge opens Homeland languages, sets the people of `culture3` to a language the import did not pair, and presses Save; a human Fighter of that people then gains that language on Edit Tags, and its Abilities row reads "Homeland · " followed by that people's label.
 
@@ -649,6 +648,7 @@ Board D-HL1, every pick A. (1) The Judge's form is a restricted settings menu, S
 The owner, 2026-12-09: "Why are these not done yet? Start a session and get it done", of "some kinds of mechanic in a wound's cell aren't applied yet, such as henchman loyalty." Example: a cell that loads the character with a stone is recorded as an add of 6 at `system.encumbrance.value6`, and the Equipment tab's load rises by it.
 
 **Ruled** by the architect, approved by the orchestrator, not by the owner. This supersedes in part "A recorded wound applies its imported row": its label list loses load, a score `scale` and the armor-class-only score, and "no rounding is invented" no longer holds. New evidence: the `encumbranceDelta6` wrapper exists, so core's rebuild of `system.encumbrance` no longer drops a load an effect states; and RR p. 10, "Rounding", gives a general rounding that lib ships as `roundHalfEven`.
+
 - A load part is an ordinary add at `LOAD6_KEY`, so the effect's Changes tab is the hand path. `effectLoad6` reads its net into `encumbranceDelta6` (step 6) and into `load6` for a seat core derived nothing for.
 - A `scale` part makes the score `roundHalfEven(stored * (1 + figure))` (RR p. 10 rounds the result, not the share) and adds that less the stored score. A dexterity part for armor class alone (and its "set" form) writes `system.ac.mod` as the modifier of the score it makes less the stored one's, the modifier passed in (`modifierOf`) so lib stays Foundry-free. No figure is invented: an absent or unread figure, a score not stored, or another score for armor class stays a label.
 
@@ -663,6 +663,7 @@ The owner, 2026-12-09: "Why are these not done yet? Start a session and get it d
 **New evidence** (that ruling was under 7 days old): `classes/class-data.mjs` `keyAttributes` exists and `classes/xp-bonus.mjs` reads it, which refutes the earlier "no class names one" for a prime requisite; and old age's card poster (`postSaveCard`) now exists to reuse, where the death save had waited on one.
 
 **Ruled** on board D-WC by the phase orchestrator, not the owner, all picks A; the Judge's date edit is the orchestrator's direction, "Add a Judge-only edit of the next due date to both clocks, old age and the wound death save: editable on a Judge's seat, read-only on a player's. The edited date replaces the derived one until the next save resolves, then derivation resumes." Old age's date sits in Edit Tags' Age group beside Birthday, on a Judge's seat and only while a save is scheduled, by the orchestrator's pick (it belongs beside the other date on the same clock).
+
 - **Prime requisite.** The class's key attributes (`classForActorAsync(actor)?.system?.keyAttributes`; lib has no reader) decide: one is written at once, two or none (all six scores) wait for a pick on the row, which writes only that part and keeps what it wrote on the record (`prime.changes`) so a re-pick removes exactly that, keeping a figure already rolled. Whoever may edit the sheet may pick. A situational speech throw is a label: the throw reader never reads `anyOf`.
 - **Death save.** `wound-death.mjs` posts old age's card (`postSaveCard`, `registerWoundCards`), save `n` falling due `n` periods after the later of the effect's `start.time` and the moment its death-save mechanic was applied (`woundDeath.from`, stamped by Apply when the wound stated none before), one card per period passed, the lead Judge's client alone. The periods a suppressed wound or a dead character passes are skipped, not owed on return (old age's `seen` follows a dead character's age likewise). Mark dead sets core's Dead status and, for a wound, not old age's own mark.
 - **Loyalty.** A press on the wound's row. `recordWoundPenalty` (`henchmen/engine/events.mjs`) writes the roster's entry with the wound's effect id as `source`, once (the ledger is read again right before the write, so two seats pressing write one entry), to the roster's seat test; a mortal wound's delete marks it compensated on the deleting seat; a tampering entry keeps the Judge-only lift.
@@ -670,4 +671,4 @@ The owner, 2026-12-09: "Why are these not done yet? Start a session and get it d
 
 **Rejected.** Board D-WC's B options: loyalty "written when the wound is recorded" (wrong where a spell's wound roll skips the condition column, and a side effect's kind is printed nowhere to pick it); the prime requisite as "the lower of the two, borrowing the XP rule's reading"; the death save "the first at recording; one card however far the clock jumps". The date was first "A: read only, from the recording date", rejected by the orchestrator's direction above; the orchestrator's other placement for old age's date was rejected because, in its words, "B can't set the first date". The build itself rejected: a pick that re-runs Apply (it rerolls rolled scores and asks first); the roster's penalty dialog opened from the row (a second window for a figure the row already names). Strongest counter-argument to the single date box: a Judge's date reaches at most a year out (low: it is a nudge).
 
-*Cost:* a date typed as "<month> <day>" is the first such day not before today; a date set past later periods posts those on the same step; a wound recorded before this whose death save was stated at record time is counted from the first time the clock sees it (a wound recorded now carries the clock's flag from its recording), so it owes no backlog and its first save may fall later than one period after the wound; one step posts at most 24 cards.
+*Cost:* a date typed as "\<month> \<day>" is the first such day not before today; a date set past later periods posts those on the same step; a wound recorded before this whose death save was stated at record time is counted from the first time the clock sees it (a wound recorded now carries the clock's flag from its recording), so it owes no backlog and its first save may fall later than one period after the wound; one step posts at most 24 cards.

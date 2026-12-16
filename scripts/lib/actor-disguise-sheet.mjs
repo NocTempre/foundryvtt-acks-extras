@@ -345,11 +345,11 @@ function showSection(sheet, tab) {
 /**
  * The chip: change to the tab that holds the section, then bring the section into view.
  * @this {DisguiseSheet}
- * @param {Event} event
+ * @param {Event} _event
  * @param {HTMLElement} target
  * @returns {void}
  */
-function goToSection(event, target) {
+function goToSection(_event, target) {
   showSection(this, target.dataset["tab"]);
 }
 

@@ -11,16 +11,11 @@ import { MODULE_ID, LOCATION_TYPE, HOOKS, FLAG_RECORD } from "./constants.mjs";
 import { FOLLOWER_CARD_HOOK } from "../lib/follower-card.mjs";
 import { signed } from "../lib/frame-model.mjs";
 import { registerDeletionCleanup, sweepAtReady, repairWorld, repairActor, scanActor, describeRepair } from "./repair.mjs";
-import * as config from "./config.mjs";
+import { config, availabilityRules, wageRules, loyaltyRules, diceRules, adapter, candidateRules, identityRules, slaveryRules, facts, influenceIntegration } from "./published.mjs";
 import { registerHenchmenRepairChecks } from "./repair-checks.mjs";
 import { registerSettings, getSetting } from "./settings.mjs";
 import { getTable, getDoc, initTables } from "./rules/tables.mjs";
 import { THROWS_DATA } from "./data/throws-data.mjs";
-import * as availabilityRules from "./rules/availability.mjs";
-import * as wageRules from "./rules/wages.mjs";
-import * as loyaltyRules from "./rules/loyalty.mjs";
-import * as diceRules from "./rules/dice.mjs";
-import * as adapter from "./acks-adapter.mjs";
 import { collectEffectModifiers, sumEffectModifiers, hasEffectFlag } from "./effects.mjs";
 import HenchmanRecord from "./data/henchman-record.mjs";
 import { isGroupActor } from "../lib/group-logic.mjs";
@@ -32,8 +27,6 @@ import { createPosting, processLocation, processAllLocations, effectiveMarketCla
 import { materializePendingHires } from "./apps/recruit-dialog.mjs";
 import { postSlaveMarketCard, slaveryEnabled } from "./engine/slavery-market.mjs";
 import { hire, checkHenchmanLimit, addSpecialHire, hireExistingActor, payOwedSigningBonus, forgiveSigningBonus } from "./engine/hire.mjs";
-import * as candidateRules from "./rules/candidates.mjs";
-import * as identityRules from "./rules/identity.mjs";
 import { onTimeAdvanced, advanceDays, now } from "./time.mjs";
 import { bindCardListeners, registerCardAction } from "./chat/cards.mjs";
 
@@ -47,14 +40,11 @@ import { elementOf, findActor, ownsSheet, primaryGMSettled } from "../lib/util.m
 import { installHirelingsGrid } from "./apps/hirelings-grid.mjs";
 import { recruitMonster, hireMonster, validateMonsterRecruit } from "./engine/monster.mjs";
 import { openFollowersDialog } from "./apps/followers-dialog.mjs";
-import * as slaveryRules from "./rules/slavery.mjs";
 import { henchmenSets } from "./rules.mjs";
 import { whenInHand } from "../lib/rules/rule-set.mjs";
 
 /** A namespace of synchronous readers, each answering through `whenInHand` of `set`: a reader called before its document loads answers null and starts the load. */
 const heldOnly = (set, namespace) => Object.fromEntries(Object.entries(namespace).map(([name, fn]) => [name, typeof fn === "function" ? whenInHand(set, fn) : fn]));
-import * as facts from "./facts.mjs";
-import * as influenceIntegration from "./integrations/influence.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 const { registerInfluenceIntegration, openInfluenceFor, openMoraleViaInfluence } = influenceIntegration;

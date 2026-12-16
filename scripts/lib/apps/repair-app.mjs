@@ -68,6 +68,7 @@ const messageOf = (err) => (err instanceof Error ? err.message : String(err));
 
 /** The repair window. */
 export class RepairApp extends HandlebarsApplicationMixin(ApplicationV2) {
+  /** @override */
   static DEFAULT_OPTIONS = {
     id: "acks-extras-repair",
     classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-repair"],
@@ -83,6 +84,7 @@ export class RepairApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   // The body is its own scroller so a re-render after a scan keeps its place;
   // the footer is a second part so the fix button never scrolls away.
+  /** @override */
   static PARTS = {
     body: { template: `modules/${MODULE_ID}/templates/lib/repair.hbs`, scrollable: [""] },
     footer: { template: `modules/${MODULE_ID}/templates/lib/repair-footer.hbs` },

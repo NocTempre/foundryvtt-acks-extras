@@ -34,7 +34,7 @@ that grows one.
 
 ## 1. Repo anatomy
 
-```
+```text
 acks-<feature>/
   module.json              Foundry manifest — the real version number lives here
   scripts/                 ESM runtime code; entry point scripts/module.mjs
@@ -134,7 +134,7 @@ acks-<feature>/
   when needed: `lib-wrapper` (>=1.12.0) for safe method wrapping. Cross-client
   calls need no dependency: they travel as Foundry's own user queries.
 - **INTRA-FAMILY version minimums are development-tracking only, not a contract.**
-  The acks-* modules co-develop as siblings, all at current versions, and these
+  The acks-*modules co-develop as siblings, all at current versions, and these
   GitHub releases are temporary artifacts for testing on a remote — not
   distribution to mixed-version worlds. So for a dependency on another acks-*
   module (none today — the importer → extras edge closed 2026-09-01): declare
@@ -194,7 +194,7 @@ carry no question about its timing or what it waits for. The release commit's
 subject is `Release <version> — …`.
 
 | Gate | What a release owes |
-|---|---|
+| --- | --- |
 | Offline | the commit tool's clone gate on the release commit: `build:packs`, `validate`, `test` |
 | Live (§4a) | the smoke walk, passed on the release's own runtime tree |
 | Core (§4a) | the system's own specs (`npm run e2e:core`) on a test node's clean world, with no test counted as ours |
@@ -506,7 +506,8 @@ get on screen. A gap is named, never passed over.
   error, a name nothing binds, a broken import, an import ring, a pattern that can
   hang, unescaped markup and the module's own refusals.
   stylelint holds every stylesheet, and html-validate and Biome every template,
-  each to its own record. The release workflow runs the stage too. `--tally` counts what is left.
+  each to its own record, markdownlint every document, and knip the unused files,
+  exports and packages, held to a count that only falls. The release workflow runs the stage too. `--tally` counts what is left.
   `npm run analyze:fix -- <path>` has the tools apply their own fixes: run it before
   fixing a finding by hand, and read its diff, since a typed rule's fix trusts the type.
 - **Local live testing:** `C:\Proj\acks-rules\TEST_ENVIRONMENT.md` defines this

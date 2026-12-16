@@ -4,7 +4,6 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 
 ## In force
 
-
 - 2026-10-17 — [A domain is an actor, built in three waves (2026-10-17)](DECISIONS-through-v11.14.5.md#a-domain-is-an-actor-built-in-three-waves-2026-10-17)
 - 2026-10-17 — [A line is a rate or a total, on each side (2026-10-17)](DECISIONS-through-v11.14.5.md#a-line-is-a-rate-or-a-total-on-each-side-2026-10-17)
 - 2026-10-17 — [An unset figure stays out of every total (2026-10-17)](DECISIONS-through-v11.14.5.md#an-unset-figure-stays-out-of-every-total-2026-10-17)

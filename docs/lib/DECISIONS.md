@@ -21,7 +21,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-08-25 — [the effects the module maintains refuse hand-deletion, and](DECISIONS-through-v11.14.5.md#shared-library--decision-record)
 - 2026-08-24 — [the name-form rules live in `lib/vocab.mjs`, once](DECISIONS-through-v11.14.5.md#shared-library--decision-record)
 - 2026-08-24 — [a package links what exists and mints nothing empty](DECISIONS-through-v11.14.5.md#shared-library--decision-record)
-- 2026-08-24 — [one reader for the imported library, and it is synchronous](DECISIONS-through-v11.14.5.md#shared-library--decision-record), qualified 2026-11-26: [the library is read narrowly from the index](#2026-11-26--the-library-is-read-narrowly-from-the-index-and-its-stamp-is-declared), superseded in part 2026-11-28: [a render reads the index or what is held](#2026-11-28--a-render-reads-the-index-or-what-is-held-and-redraws-once-an-action-awaits-a-narrow-read)
+- 2026-08-24 — [one reader for the imported library, and it is synchronous](DECISIONS-through-v11.14.5.md#shared-library--decision-record), qualified 2026-11-26: [the library is read narrowly from the index](#2026-11-26--the-library-is-read-narrowly-from-the-index-and-its-stamp-is-declared), superseded in part 2026-11-28: [a render reads the index or what is held](#2026-11-28--a-render-reads-the-index-or-what-is-held-and-redraws-once-an-action-awaits-a-narrow-read--superseded-in-part-2026-12-10)
 - 2026-08-24 — [a generated creature never lands in its template's folder](DECISIONS-through-v11.14.5.md#shared-library--decision-record)
 - 2026-07-18 — [v0.1 scope is effect/ability primitives only](DECISIONS-through-v11.14.5.md#shared-library--decision-record)
 - undated — [The shared vocabulary has one definition here](DECISIONS-through-v11.14.5.md#shared-library--decision-record)
@@ -293,7 +293,6 @@ to overrule).
 `<series> — Judge` folders and colours, while a shelf minted afterwards files
 in the new place. The v4.9.0 compendium-folder screenshot in
 `docs/guides/appearance.md` shows the old colour.
-
 
 ## 2026-11-16 — A spell's damage is a fourth attack type on a carrier
 
@@ -756,7 +755,7 @@ nested place carries its own. The list is called "things", never "stack":
 `place.mjs` already means identical places by "stack" (`isStacked`). Every
 thing has one shape:
 
-```
+```text
 {id, kind, ref, hidden, hint, point, params, layers: {hasty?, methodical?}, state}
 ```
 
@@ -933,6 +932,7 @@ the attack row's fallback. No migration: "no tools for previous-version data"
 (owner, 2026-11-11), so a world holding a flag alone loses what the flag said.
 
 **Rejected.**
+
 - Stamping core's types from the row onto a weapon (at read or in an update):
   two stores of one fact, and a Judge's blank would be refilled.
 - Feeding the fallback into the stamp, so the roll carries what the surfaces
@@ -980,6 +980,7 @@ read with a fallback on purpose: an undefined seam is how Book style is selected
 and a bare read would drop the declaration under it.
 
 **Rejected.**
+
 - **A, casing only, display face kept.** The capitals go and the condensed display
   face stays: a label in the display face at sentence case is neither the system's
   look nor the books', and no host sheet draws one.
@@ -1182,6 +1183,7 @@ records already, and a second reader of the same fields is the parallel
 maintenance the ruling removes.
 
 **Cost.**
+
 - A record of a module sub-type (`animal`, `group`, `template`) that still
   stores `thac0`, `aac`, `saves.breath` or `saves.wand` loads, until the runner
   has rewritten it, with those keys dropped by the schema and the new fields
@@ -1222,6 +1224,7 @@ rolled into calling core instead of parallel code maintenance." With a world on
 `deafened` in this module's repair check.
 
 **Ruled.**
+
 - `knownStatuses` offers `CONFIG.ACKS.combatStates` and
   `CONFIG.ACKS.conditions` as source `system`, kept registered (the tracker and
   macros toggle them by id) and off the palette, so the token HUD a world
@@ -1377,6 +1380,7 @@ eleven that the catalogue also priced would count twice, so the registration
 and the row deletions are one change.
 
 **Ruled.**
+
 - For every id the system ships in `CONFIG.ACKS.conditions`, the catalogue's
   entry in `CONFIG.statusEffects` carries the system's entry as its data,
   `system.changes` included, so an effect made by toggling the status holds the
@@ -1480,6 +1484,7 @@ hand-set copy and beside a second state that brings it. That entry's "a later
 slice" is this one.
 
 **Ruled.**
+
 - A catalogue state whose `implies` names a condition that carries changes in
   the system's list, and whose own closure does not forbid acting, is
   registered as one status entry with `statuses` (the brought conditions that
@@ -1547,6 +1552,7 @@ to keep that, the owner:
 "Too aggressive, rounds per turn is very generic rules, not IP"
 
 **Ruled.**
+
 - The rounds to a turn and the turns to an hour are stated in
   `lib/time-unit.mjs` as constants, beside the hour's seconds and the day's
   hours. They are not imported, no table declares them, and no reader of them
@@ -1573,6 +1579,7 @@ is put to the owner before its import or its constant is built. A
 printed-value sweep that meets these two constants leaves them.
 
 **Rejected.**
+
 - The import with a constant to fall back on: one figure with two owners, and
   a table the importer would keep naming as missing.
 - Keeping a Judge's override of either figure. The Ruledata Browser edits
@@ -1776,6 +1783,7 @@ that rebuilt it inline (`roll-mods.mjs`, `saves.mjs`), and several readers of a
 catalogue row's `label`.
 
 **Ruled.**
+
 - An id the system ships in `CONFIG.ACKS.conditions` or `combatStates` takes the
   system's `name` key and `img`, on the token HUD and in the palette window. The
   catalogue row for it carries neither, and lang holds no key for it. A row for
@@ -1841,6 +1849,7 @@ formula to an empty string.
 
 **New evidence.** That entry costed the defect as a load-time case, a weapon
 stored with a damage object and no alternate. Three facts it did not know:
+
 - An offline probe on Foundry's own `common/` data with the system's real weapon
   model shows every create that names no alternate stores the die, not only a
   load: a base die alone, no `damage` at all, `alternate: {}`, and a record
@@ -1900,6 +1909,7 @@ and the reports to the system carry the same two fixes.
 
 **New evidence.** The superseded entry had the first defect from the system's source and
 the second as an inference it had not seen.
+
 - The first is reproduced live: `tools/live/lib-group-initiative.mjs` read a warband's
   stored list and found a gang's bonus holding the lowest value of another gang's actors,
   where it recorded the finding as a note.
@@ -1970,6 +1980,7 @@ seat without the permission then reaches the match, and `docs/lib/ROADMAP.md` ca
 the row that deletes the patch.
 
 **Rejected.**
+
 - A `preUpdateSetting` hook. It covers only the update of a stored setting, and on the
   create path a veto turns the refusal into a TypeError: `set` reads `.value` of what
   `Setting.implementation.create` returns.
@@ -2022,6 +2033,7 @@ own start leaves nothing to unset.
 and its matrix's statuses on a cancel.
 
 **Rejected.**
+
 - A duration on the Surprised status. It lifts the status on the clock of a combat that
   never started, ends it in the middle of one that did, and would be written by the
   module into the system's own condition.
@@ -2162,13 +2174,13 @@ The words stand beside the earlier ones, quoted as given: "delete from chart is 
 The orchestration hub turned the answers into directions, approved on board 3 of the row-verbs design. The owner then marked three of them wrong and wrote: "One-click deletes people without extra prompting". Two directions were replaced by that correction, and the camp's home is held for the owner's answer. The table gives the directions as corrected, each with the slice of the beastman organisation plan that builds it:
 
 | Direction | Slice |
-|---|---|
+| --- | --- |
 | A village is a faction. Its warbands are the chart's top rows, with gangs inside them, and the chieftain is the faction's `leaderUuid`. The faction card is made at the Roll. A lone warband stays as it is. Where the camp's parts live is **held**: the owner marked the camp direction wrong without saying how, and the slice keeps the camp's home behind one function until the answer comes. (A) | (c) village as faction |
 | Remove carries `fa-solid fa-xmark`, as lib's `bucket-row.hbs` does; Delete carries `fa-solid fa-trash` in the danger colour, as the system's inventory delete does. An icon-only control has an `aria-label` and a tooltip. (D) | (b) row verbs |
 | Remove from chart takes only that row and deletes nothing. The rows beneath it stay on the chart, lifted to the removed row's parent. Its confirm names the rows that stay and where they go. (k) | (b) row verbs, changing the landed `unlistRow`, which handed the subtree to the removed row's group |
 | Delete opens a warning listing what goes. It has one tick, "Also delete the linked actors", on by default and naming them; a linked actor the seat cannot delete is a plain line saying it stays, with no tick. "Don't warn me again" sits in the dialog foot. Both are saved together, and only when Delete is pressed. With the warning off, Delete applies the saved choice with no prompt (client setting "Warn before deleting chart rows"). (C) | (b) row verbs |
 | Every Delete, warned or one-click, offers an Undo strip, held in memory only, gone on reload, one step kept. Undo restores what the Delete took, linked actors included, with the same ids (`keepId` from `toObject()` snapshots). Undo is the strip's button only, with no key binding. (C) | (b) row verbs |
-| The linked officer line has Open, Clear, Delete actor… and "+ Make the <officer>", the last where the line is empty or its actor was deleted. A deleted actor shows as deleted, on a faction's leader line too. A delete made outside the chart re-renders the open charts and writes nothing. (B) | (a) officer line; the faction line's Make in (c) |
+| The linked officer line has Open, Clear, Delete actor… and "+ Make the \<officer>", the last where the line is empty or its actor was deleted. A deleted actor shows as deleted, on a faction's leader line too. A delete made outside the chart re-renders the open charts and writes nothing. (B) | (a) officer line; the faction line's Make in (c) |
 | Every control is gated by Foundry's own tests: ownership, the delete permission, `ACTOR_CREATE`. No control tests `isGM`. A seat that fails a test does not see the control. | every slice |
 | Join picks the faction, then, in the same dialog, the row to join under or the top. | (d) join under a row |
 | A recipe's Role select adds Mount and Beast. Both link the creature's own imported entry. The count comes from the recipe row with a provenance tooltip; with nothing imported it stays blank with the page reference alone. An unlinked part makes a labelled stack and lists a finding. | (e) role select |
@@ -2182,6 +2194,7 @@ The orchestration hub turned the answers into directions, approved on board 3 of
 **Ruled.** The owner, on where a village's non-fighters live: "They need the same controls as warbands, they just happen to be druges, whelps, prisoners, females, beasts etc some of which are non-combat".
 
 **What it settles.** The entry above held "where the camp's parts live" for the owner's answer. This is the answer, and it is the new evidence for superseding that one row of the entry's table, less than a day after it was written.
+
 - Each non-fighter part the roll entry lists is a top row of the village's chart, beside the warbands.
 - Each part row names its own group, and that group holds the part's bodies as a stack, the shape of a gang row.
 - The group sits one level under the faction, as a warband's does.
@@ -2193,6 +2206,7 @@ The orchestration hub turned the answers into directions, approved on board 3 of
 The rest of the entry above stands. Slice (c), village as faction, builds this with the faction's leader line and its "+ Make the chieftain".
 
 **Rejected.**
+
 - *A camp row or group holding the parts.* The owner marked it wrong.
 - *The parts as counted figures in the faction's Strength table.* That shape reached the build plan only through one hub message whose option wording, "Counted on the village", was then withdrawn. It was the hub's error, not an owner ruling: the owner's sentence above replaced it before anything was built.
 - *A fighting or non-fighting mark, sort or gate.* "some of which are non-combat" describes the parts and asks for no mechanism.
@@ -2464,6 +2478,7 @@ The architect's option C: a size the module writes to a token is written with `f
   reads the lock.
 
 **Rejected.**
+
 - *A, comparing a token's size with `sizeForToken`.* The decision then lives in the gather, which would need lib to import a
   battlemap feature, and it misreads a chip.
 - *B, an arrival size on the record.* The size a body was sent out at is remembered and compared at the gather. It
@@ -2471,6 +2486,7 @@ The architect's option C: a size the module writes to a token is written with `f
   module's own write reads as a hand's.
 
 **Cost.**
+
 - Three stamp writes in `token-scale.mjs` (the preCreate auto-size, the rescale, the reset) and the one in `deploy`.
 - A `sizeStamp` flag on every auto-sized token and on every body deployed with no size remembered.
 - A locked body is skipped by Rescale until a reset clears its lock, since the lock is the one thing the sizer reads. The chips' reset clears the lock.
@@ -2790,7 +2806,7 @@ press until one is recalled.
 The control is as board 4 approved it: one `control-icon` in the HUD's right
 column for each item on the token's actor that carries an `itemRun.activation`,
 the item's picture where it has one of its own and core's `icons/svg/aura.svg`
-where it has none, named by `aria-label` ("<item> · Raise", "Lower" or "Use")
+where it has none, named by `aria-label` ("\<item> · Raise", "Lower" or "Use")
 with an empty `data-tooltip`, `active` while a toggle is raised, drawn where the
 seat passes Foundry's `isOwner`. Its press is `Item#use`. The hub's addition: an
 item whose spending kind has nothing left draws no control, so nothing dead sits
@@ -3273,6 +3289,7 @@ since an action waited for "no republish queued", and a read that failed on a
 shelf published a short set without a word.
 
 **Ruled.**
+
 - *The class registry* publishes from `libraryDocsWhere` by type at `ready` and
   on each burst of class-item hooks. `publish(docs)` takes the list and takes
   the chassis tables from it, never from a synchronous reader, which answers only
@@ -3344,6 +3361,7 @@ the orphan table. ... The same goes for the rounds-per-turn and turns-per-hour
 tables where a world holds them."
 
 **Ruled.**
+
 - `roundsPerTurn()` and `turnsPerHour()` answer the `formation` document's
   `roundsPerTurn` / `turnsPerHour` table where the world holds one as a positive
   whole number (read through `getDoc`, so a Judge's override layer wins), else
@@ -3386,6 +3404,7 @@ and nothing would say so; the core repair plan's "deleted when core computes
 monster AC" was a note in a wip file with no row and no test behind it.
 
 **Ruled.**
+
 - Whether a target's prepared Armor Class already holds its steps is one
   predicate, `acStepsCounted`, read by the throw's terms (`attackConditions`),
   the lift (`armourLift`) and the attack card's rows (`targetAcRows`). A
@@ -3612,6 +3631,7 @@ that the module now preselects the choice from the map. The 2026-10-21 ruling
 is 38 days old, so no new evidence is owed.
 
 **Ruled.**
+
 - `facing.mjs` `attackSide` reads the side from two bodies in cells, the
   target's rotation and the grid, laid out as RR p. 289's diagrams draw it.
   `attack-side.mjs` seats the answer in the system's attack dialog through a
@@ -3637,6 +3657,7 @@ is 38 days old, so no new evidence is owed.
 - A hex grid reads no side: the line says so.
 
 **Rejected.**
+
 - A note saying the target may turn: it is a rule sentence, and the turn is the
   Judge's.
 - An "already engaged" reader, to hold the preselection back for a target
@@ -3667,6 +3688,7 @@ adventuring throw's one wrapper": that ruling kept the throw's result off every
 seat but the Judges'. This one adds the line that says a throw was made.
 
 **Ruled.**
+
 - A secret throw leaves one public line in the log: speaker the actor, the
   throw's label, "Rolled for the Judges." It names no figure and no outcome.
   `roll-audience.mjs` `postNotice` posts it, and only where the actor
@@ -3687,6 +3709,7 @@ seat but the Judges'. This one adds the line that says a throw was made.
   or prompts". The line posts with no confirm and no check beyond ownership.
 
 **Rejected.**
+
 - Evaluating the throw on a GM's seat over a socket, so the roller never holds
   the result: it needs a GM connected, and the roller's seat evaluating is the
   contract every other adventuring throw already has.
@@ -3971,6 +3994,7 @@ The item grants design (`docs/importer/wip/20261029-item-grants-as-effects-desig
 **Ruled.** `patches/worn-effects.mjs` wraps the getter `ActiveEffect#isSuppressed` (libWrapper WRAPPER, at `init`, its one owner) and ORs the wear rule with Foundry's own answer, so an expired effect stays suppressed. The rule: the effect transfers, its item is a wearable (`canWear`, the lib's predicate, which counts a slot the equipment inference reads) held by a character, a monster or an animal, and the item is not worn (`isWorn`). Every reader that asks `active` or `appliedEffects` follows with no change; an item's update re-prepares its actor, so wearing and removing need no write of their own.
 
 **Exempt, and why.**
+
 - An effect flagged `flags["acks-extras"].whileCarried`: the opt-out for an item that works merely carried. The flag is read here; its control on the item sheet is not built.
 - An effect that writes a magic light (`writesMagicLight`): `light.mjs` states a light as shining, shuttered or stowed itself, and `magicLights` drops a suppressed effect, so a stowed lantern would stop saying "stowed". An effect carrying a light and other changes is exempt whole.
 - A natural weapon (`flags["acks-extras"].naturalWeapon`) and an alternate mode of one (`attackMode` above 0): the monster importer writes the alternate modes unequipped.
@@ -3988,6 +4012,7 @@ The item grants design (`docs/importer/wip/20261029-item-grants-as-effects-desig
 Builds the three parts the entry above names as unbuilt, plus the control for the mark, under seven days old. New evidence: the owner, 2026-11-29, asked "Worn effects: is any of these three unbuilt parts wanted: the effects list on the actor's Effects tab, a repair listing, or a wider equip toggle?" and answered "7) build them". The design board was approved by the orchestrator on the owner's delegation.
 
 **Built.**
+
 - **The list.** Character sheet → Effects tab, right column under Modifiers, group "From items": every transferring effect of the actor's items, listed whether or not it applies, with a tag (Worn, Not worn, While carried, Off; a magic light reads its own state as the item sheet's row does) and controls to turn it off, edit it and open the item. No delete: the effect is the item's. A module-managed effect stays under Managed. An item whose Active Effects its own sheet hides from the reader (unidentified or undetected magic, a disguise) has no row: `concealment` in `equipment/item-sheet/view-model.mjs` is the one rule, used by the sheet's view-model and by this list (`effectsConcealed`). The rail's timer count is unchanged.
 - **The mark's control.** Item sheet → Effects tab: a hand-holding toggle on a transferring effect the wear rule would read, which writes `flags["acks-extras"].whileCarried` (unset when off). `wearIsAsked` in `patches/worn-effects.mjs` is that question apart from the worn state and the mark, and `suppressedByWear` is built on it; an item no actor holds is asked as well, since it is asked once a character takes it.
 - **The repair listing.** Settings tab → Game Settings → ACKS II — Extras → Repair this world → Open the repair tool, the check `lib.wornEffects`: one finding per enabled transferring effect the wear rule holds back, on any world actor's item, subject the item.
@@ -4023,12 +4048,14 @@ Supersedes "2026-11-28 — The attack dialog reads the side from the map (T-0288
 Owner: "Still build the opt-out option." "Also for flanking automation, can't flank just by attacking from a side hex, so if it is automated, should show how it is being achieved (follow RAW)."
 
 **Ruled.**
+
 - A melee attack is picked at Flank / Rear only where something holds the facing (`attack-side.mjs` `holdOf`): another opponent of the target already engages it (adjacent, the target in its own front arc, `engagementHolds`, not down); the attacker is hidden (RR p. 291, App. B) or sneaking at a rear (App. B); the target is blinded, or deafened at a rear (App. B). Otherwise the attack is Front.
 - Missile and thrown are never picked; the line names the side read by rotation.
 - The line under Direction says how the side is achieved, naming the engagers through `shownTokenName`. A token the viewer may not see (`hidden`, non-GM) neither holds a facing nor is named; a body whose side `areEnemies` cannot settle is left out.
 - The pick is opt-out per user: client setting `attackSidePick` and a "Pick it for me" box under the line. Off leaves the read and the line and picks nothing; unticking returns a Direction the module itself checked to Front. The world setting `attackSide` still switches read, line, box and pick for every seat.
 
 **Rejected.**
+
 - Deciding whether the target may turn: only the printed engagement test is read, and a table that rotates the token still moves the read (RR p. 291's wards, flight and size table stay the Judge's).
 - Naming or counting a token the viewer cannot see, to make the held facing agree between seats.
 - Dropping the line where nothing holds: it is how Front is reached.
@@ -4042,12 +4069,14 @@ Owner: "Still build the opt-out option." "Also for flanking automation, can't fl
 Owner: "4b, 5b, 7b, 8b follow RAW", 7b being the choice that a plain group's stacks become chart rows.
 
 **Ruled.**
+
 - A group sheet draws **Start chart** where the chart would, for a group that hosts no rows, is listed on no chart, holds a stack and is owned by the seat; with more than one stack the seat also needs the right to create actors. A group with three stacks becomes one top card with three cards beneath.
 - A row's holder must be an actor and a stack has no uuid, so the stacks move. One stack stays: one row, labelled with the group, holding the group. More: the group's row on top (its officer stays its leader), and per stack a row beneath it, labelled with the stack and blank in kind, held by a new group that takes the stack through `moveStack`, nested in the host, with the host's ownership, folder, category, morale, loyalty and troop type and no employer.
 - Every stack is read against `moveRefusal` before any write, a single stack included, and any refusal stops all in the move's own wording. A write that fails partway runs the Undo over what landed.
 - The strip above the chart offers one step of Undo ("Chart started"), memory only like a Delete's. It moves the recorded stacks back and deletes a made group only once it holds no stack, officer, nested group or roster place; a group that is not empty, or that the seat may not delete, stays with its row and is named in a notice.
 
 **Rejected.**
+
 - A row holding a stack by key: the chart's holders are actors throughout.
 - Copying a stack and leaving the original: the counts would double.
 
@@ -4275,6 +4304,7 @@ The owner: "only need one d20 roller, it should report raw and total as the resu
 The owner: "One roll, follow foundry permission setup on what is visible to who". Supersedes in part "2026-11-28 — A secret throw announces who tried what (T-0057)", its clause "with `blind` set when the roller is not a GM", and the abilities entry "2026-11-28 — A throw states who reads it and the time it takes (T-0057, T-0060)", its clause "The dialog states `blind` on a player's seat and `gm` on a Judge's". Both are under seven days old; the evidence they did not know is the owner's ruling and a case of two Judges seated: Judge A rolls a character's Listening from the sheet's adventuring row and only Judge A reads it, while the same Listening rolled as a proficiency throw reaches both. Example: after this both rolls post the public line and a `blind` card to every GM, and both Judges read it.
 
 **Ruled.** (Inferred reading of "follow foundry permission setup": keep the public line, and use Foundry's `blind` audience for the card; the Roll-attached reading was not taken.)
+
 - `postSecretThrow` passes `blind: true` from every seat. With the whisper `postToJudges` builds (`gmIds()`, the `isGM` set Foundry's own `blind` mode computes) that is Foundry's `blind` mode: every GM reads the card, a GM author included (`ChatMessage#isContentVisible` withholds from a non-GM author only), a Player author reads `???`.
 - `rollSecretAdventuring` rolls through `rollThrow` and posts through `postSecretThrow`; its own notice, dice display and message creation are gone. The Roll goes to the dice display only; `postToJudges` strips it, so the card carries none.
 - A secret ability throw's dialog states `blind` on every seat; `castThrow` rolls through `rollThrow`.
@@ -4311,6 +4341,7 @@ The owner, of a light's effects: "PS I believe foundry offers effects for lights
 The owner: "follow RAW, I believe there are optional rules to consider to". Direction recorded with it: the general rule (RR p. 10, "Automatic Success and Failure") applies to every d20 throw the module makes, with the exceptions the book prints; an optional rule the book offers about it becomes a world setting, off unless the book makes it default. Builds on 2026-11-18 (the edges stay imported; with nothing imported every verdict is today's) and 2026-12-01 (the caller reads the die). Example: a wilderness search hour whose total meets its target on a failing-edge natural finds nothing, and a Swimming holder on the succeeding edge stays afloat whatever they carry.
 
 **Ruled.**
+
 - `autoVerdict(natural, {proficient})` is the one verdict reader (true, false, or null for the total); a site writes `autoVerdict(...) ?? total >= target`. `d20Natural(roll)` reads the die only of a single d20, so a throw with a formula of its own (2d6, 1d6) is not read.
 - Reach: ability throws, party checks, trap sweep, disarm and re-arm, foraging, wilderness searching, land and city navigation, surveying, sleeping in armour, the crossing family, sea throws, identification, research, invocation and its mishap, and the module's saves (RR p. 303). Excluded: throws the system rolls and posts its own verdict on (balance, wiggle, the jump's landing, the secret adventuring throw, a spell's thrown rows, a lost-on-failed-save status), non-throws (table draws, encounter checks, counts, damage, durations), and 2d6 throws.
 - Ability throws decide in `castThrow`, the one place each is evaluated, for type "above" with a target and a single d20 only; the thrower is proficient when an actor holds it.
@@ -4403,6 +4434,7 @@ The owner, asked whether the tones of "A magic light glows in one of six tones" 
 **Ruled.** `lib/light.mjs` owns the scene's line (`sceneIsDark`: darkness half or more) and the sky (`skyIsDaylight`: its other side), and `lightLevelAt` reads that sky. Global Illumination is not asked, since the field starts off and the importer's dark scene states its darkness; the scene's darkness slider, the Judge's own setting, decides. The party's pace (`isPartyInDark`) adds the ground to its old test: on a dark scene a placed light reaching the party token's place spares the dark pace as a carried light does, and the character sheet's light cell reads the character's own place, so an indoors Region roofs it. The mapper's day keeps its journey branch. `lib/world-time.mjs` owns "the Judge's word on the hour, else the clock" (`isNightOf`, `isNightNow`); a journey, a city board and the encounter zone-entry throw all ask it, so a journey's hand-set hour now reaches a zone entry. The party sheet's Light here line is drawn on a journey, its sky the journey's night.
 
 **Rejected.**
+
 - Reading Global Illumination as the sky: every unconfigured scene would be dark by day for pace, sheet and mapper, which three readers already answered otherwise.
 - Replacing `formationHasLight` with the placed-light reading: a shining magic light with a blank reach lifts the dark (formation 2026-11-26), and `lightLevelAt` reads nothing from a blank band.
 
@@ -4451,6 +4483,7 @@ Supersedes in part "Whether a place is dark has one reader, and whether it is ni
 **Ruled.** `skyIsDaylight` / `sceneIsDark` in `lib/light.mjs` read one of two ways. A scene that states its darkness, a level above zero or a locked one (`environment.darknessLock`), is read by that line, below half being daylight and the hour not asked: by "hand-set, then import, then system, then foundry, then safe-null" a darkness a Judge set or an import wrote outranks the world clock, which is the system's. A scene that states none follows `isNightNow()`, the Judge's day and dark bounds on the world clock; where the clock keeps no hour the reading is day. A journey's own word on the hour still replaces the sky (`daylit`). Indoors is a Region flagged `cookbook.indoors` (no scene-level mark exists, and none is made): a point under one has no sky and reads dark unless a light reaches it, in `lightLevelAt` as before and now in the party's pace (`isPartyInDark`, which reads the party token's own place, and a journey's night as `lightHere` does) and in each mapper's day (`ambientBright`, given the mapper's place). The Judge's control for a pinned sky is the scene's own darkness: set it, or lock it at zero for a day that no hour darkens.
 
 **Rejected.**
+
 - Following the clock even on a scene with a darkness set: a Judge's slider or the importer's dark walled map would read daylight at noon.
 - Reading darkness 0 as hand-set: Foundry's default is 0, so every untouched scene would be pinned to day and the clock never asked.
 - A new scene-level indoors mark: the Region flag already says where a roof is.
@@ -4509,7 +4542,7 @@ The owner, asked whether the module should drop socketlib for Foundry 14's user 
 
 ## 2026-12-06 — One reader of a stack's fill over four shipped stores, and no new store
 
-The owner, 2026-12-06: "For items that have charges (bundles of arrows, rations), need a way to show and interact with partial stacks. E.g. eat one day of an iron ration (1 week) or used 6 bow attacks from the quiver. This should include consolidating stacks as a non-combat action." The design is the planning session's after an `architect` pass, approved by the owner on its design board (https://claude.ai/artifact/HSt8TmgYsiCA7jdv7LpQfg): "Approve with charges".
+The owner, 2026-12-06: "For items that have charges (bundles of arrows, rations), need a way to show and interact with partial stacks. E.g. eat one day of an iron ration (1 week) or used 6 bow attacks from the quiver. This should include consolidating stacks as a non-combat action." The design is the planning session's after an `architect` pass, approved by the owner on its design board (<https://claude.ai/artifact/HSt8TmgYsiCA7jdv7LpQfg>): "Approve with charges".
 
 **Ruled.** Four stores already hold a partial stack: ammunition (the quantity against `gear.per`, spent by `equipment/ammo.mjs` `consumeItem`), food (units of `perUnit` days with the `uses` flag, `formation/provisions.mjs`), water (a vessel's `provision.left`, found water's quantity) and, in a later slice, core's `system.charges`. `lib/stack-fill.mjs` is the one reader over them: a feature registers its store (`registerFillSource`, the `registerApparentDerivation` shape), and `fillOf`, `spendFrom` and `poolInto` ask the first source that claims the item. Lib holds the registry and imports no feature. Fill is what is left against what the row's bundles hold, and every size comes from the item. Water and charges never pool: a vessel is refilled, and a wand's charges are not poured between wands; their sources register `pool: null`. A day eaten by hand counts as the member's meal for the formation's day, up to one.
 
@@ -4532,6 +4565,7 @@ The owner, 2026-12-08, on a coverage count that missed abilities the code finds 
 The owner, 2026-12-08: "Also close the appendices. The rule for escaping Grabbed, Restrained, Webbed or Wrestled is not built." Example: a man-sized creature held by a huge one slips free on a Paralysis save made two size categories short of the holder; the same creature breaking free throws Dungeonbashing with no size term.
 
 **Ruled** by the phase's orchestrator, not the owner, whose words above set the scope only.
+
 - The slip save is size-adjusted and the break throw is not. The combat chapter (RR p. 307) calls the slip save size-adjusted where Appendix B (RR p. 507) says a plain Paralysis save, and the chapter's own definition (RR p. 303, "Size-Adjusted Saving Throws") is the more specific: it is applied to the slip save and to nothing else. A break is a proficiency throw, and a size term belongs to saves.
 - The size step is the `throws` document's `sizeStep` table (RR p. 303), beside the natural-die figures it shares a document with, and `throws.mjs` `sizeStep()` reads the one magnitude the page prints twice, null where only a contradiction is stored. Any other size-adjusted save reads the same table.
 - The escape figures are the `conditions` document's `escape` table (RR pp. 507, 514), stored by block (`free`, `web`) and read by `lib/escape.mjs` `escapeFigures()`. A web's attack penalty per extra cause is the assembled `webbedPerCause` row, read there and not twice. The extractions sit in the Revised Rulebook's folder (`books/rr/`), not the shared file.
@@ -4548,6 +4582,7 @@ The owner, 2026-12-08: "Also close the appendices. The rule for escaping Grabbed
 The owner, 2026-12-08: "Next up, close chapter 1:", quoting the finding that §I.11 Age is a plain number with no starting-age roll, no attribute change by age and no death from old age. Example: a character whose age reaches the Middle Aged category owes the sum of the Youth, Adult and Middle Aged adjustment rows, and later owes an old-age Death save; none of it is written today.
 
 **Ruled** by the phase's orchestrator (`docs/wip/20261208-close-rr-ch1-appendices-plan.md`), not the owner, whose words above set the scope only.
+
 - The procedure is `lib/aging.mjs`, Foundry-free: the category of an age in a race's `characterAging` row, the cumulative adjustment, the floor and the clamp, and the old-age thresholds. Influence's `ageCategoryIndex` delegates to it, since the Seduction age modifier and the age effect must agree on a category. The two figures the page prints beside the grid are imported, `ageAdjustments` (the progressive column only, each cell stored raw and read at use by the Stage 2 transform `importer/transforms/age-adjustments.mjs` into deltas keyed by the system's score keys, the printed WIL becoming `wis`; the importer ratchet refuses a new cell pattern in `applyCellPattern`, whose row serves every book) and `agingRule` (the absolute floor and the save window's dice, in months). Both sit in the `influence` document beside `characterAging`; their extractions are in `books/rr/` since the silo gate counts any `book:` value left in the shared file.
 - The cumulative column is not imported. It is the running sum of the progressive rows from the first category through the one reached (`cumulativeAdjustment`), so the two printed columns cannot disagree in a world.
 - The floor is the larger of the class requirement for the score and the imported absolute floor; there is no race minimum, since §I.11 names none. A reduction is shrunk so the stored score plus it stays at or above the floor, a score already at or below it takes 0, and an increase is never touched.
@@ -4563,6 +4598,7 @@ The owner, 2026-12-08: "Next up, close chapter 1:", quoting the finding that §I
 The owner, 2026-12-08: "Scars and permanent wounds are not tracked on the character." Asked how far wounds go, the owner chose "Also import every cell": every Mortal Wounds and Tampering cell's mechanics come from the Judge's copy, so a recorded wound applies itself. Example: a character with a recorded wound whose scar is minor, recorded as many times as the imported minors-per-notable count, stands notably scarred, and carries the imported impersonation modifier; this slice builds only the standing and what it carries, and writes nothing to a character.
 
 **Ruled** by the phase's orchestrator, not the owner, whose words above set the scope only.
+
 - The scarring passage (RR 517) is the `wounds` document's `scarring` table, five cells in the Revised Rulebook's folder (`books/rr/table-extractions-wounds.mjs`): the count of minor scars that makes a notable standing, the count of notable scars that makes a gruesome one, the notable standing's impersonation modifier, the gruesome standing's intimidation bonus and its penalty to all other reaction rolls. The passage runs from the foot of the left column to the head of the right, which one prose table reads as one text.
 - The standing is `lib/wounds.mjs` `scarringStanding`, Foundry-free. It is the highest of: a wound recorded at gruesome; the effective notable count reaching the gruesome count; one effective notable; any minor. The effective notable count is the recorded notables plus one for every full minors-per-notable of recorded minors. That cascade is the orchestrator's reading of the page, not the owner's: the notable standing a run of minors earns is itself a notable scar toward the gruesome count.
 - That minor scarring has no game effect, and that a gruesome standing makes impersonation impossible, are procedure and ship in code (`scarringModifiers`), not as imported values.
@@ -4578,6 +4614,7 @@ The owner, 2026-12-08: "Scars and permanent wounds are not tracked on the charac
 The owner, 2026-12-09: "Make sure birthday is listed in world calendar (should be imported setting for acks but not hardcoded)", then "World Calendar as set, setting calendar import from axiom 11". Example: a world whose Judge connects the AXIOMS Compendium Vol. 2 and imports gets the book's months, week and seasons as a `calendar` document; once the switch is on, a character's birthday and a due date read in that calendar's months.
 
 **Ruled** by this session under the task its orchestrator set, not by the owner, whose words above set the scope only.
+
 - Core keeps no stored world calendar: `CONFIG.time.worldCalendarConfig` is read when `game.time` is built and again on `initializeCalendar()`, and nothing persists it. The import is stored where every import is, as the `calendarConfig` table of the `calendar` document (`importer/calendar-binding.mjs`, AXC2 49-50), and `lib/world-calendar.mjs` sets `CONFIG` from it at `i18nInit`, after every module's `init` and before core builds its clock.
 - Importing is not applying. The world setting `applyImportedCalendar`, off by default, says whether the imported calendar stands in for the world's own; off, with nothing imported, or with a table core refuses in strict construction, the calendar the world had after every `init` stands (core's, the system's or another module's). A Judge's override of the table is read like the import, and a calendar set by hand (another module, or `CONFIG` in a world script) is what the switch leaves standing.
 - The months with their days, the week, the weekday the year opens on and the seasons are the page's. The year is as long as its months. The hour, minute and second and the year numbering are kept from the world's calendar, since the page states none, and no leap rule is written.
@@ -4585,6 +4622,7 @@ The owner, 2026-12-09: "Make sure birthday is listed in world calendar (should b
 - Rows are claimed by their place on the page, and locate phrases are the tables' generic headings, so no printed name is written in the extraction.
 
 **Ruled** by the orchestrator on the design board, 2026-12-09, not the owner (who said on 2026-11-25 that short of a major call they will try a result and give feedback).
+
 - A month and a weekday are named by the classical column, the one the book's own dates are written in; the plain name printed beside it is not kept.
 - The switch is the World calendar band of the import manager's Tools tab, under the overhead-token pair (Settings tab → Game Settings → ACKS II — Extras → Manage imports → Tools), shown to a Judge only.
 - A birthday is read against the calendar in force without its flag being rewritten: a day past its month's length reads as the month's last day, and a month past the calendar's last as its last month (`birthdaysBetweenOf`, the Edit Tags Birthday row). Its watermark and an old-age save's due time are world seconds, so a swap moves neither.
@@ -4598,6 +4636,7 @@ The owner, 2026-12-09: "Make sure birthday is listed in world calendar (should b
 The owner, 2026-12-08: "Scars and permanent wounds are not tracked on the character." Asked how far wounds go, the owner chose "Also import every cell": every Mortal Wounds and Tampering cell's mechanics come from the Judge's copy, so a recorded wound applies itself. Example: a recorded wound whose book cell imposes a catalogue condition and lowers an attribute is read as exactly those two parts, both from the import; with nothing imported it stays bare and its tier is picked by hand.
 
 **Ruled** by the phase's orchestrator, on the architect's reading (`docs/importer/DECISIONS.md`, 2026-12-09, for the turned page), not by the owner, whose words above set the scope only.
+
 - The eleven tables are the `wounds` document's `mortal*` and `tampering*` tables, each band `{label, cells: {cond, d1..d6}, spans}`, the faces keyed by the digit the page's header prints (the stored `head` row is the check) and the bands by ordinal. Core's table keys reach them through `WOUND_TABLES`; core's text stays the description and is never parsed.
 - A cell's mechanics are stated by position: a part is a kind, the structure words that qualify it, and token spans over the stored cell (`woundTokens`). Kinds are the closed vocabulary in `transforms/wound-cells.mjs`; every figure and word is read from the span at use, through `byPrintKey` tables, so no figure, sentence or name ships.
 - A reference is stated by cell key and expanded one level, its target's scar taken only where the reference says so. A cell a reference cannot reach, or whose spans do not read as their kinds, applies nothing (`applied: "none"` with its problems), never a partial or shifted figure. The first two bands of each table are read and hold no parts. A table that is not imported joins nothing, and the wound stays bare.
@@ -4612,6 +4651,7 @@ The owner, 2026-12-08: "Scars and permanent wounds are not tracked on the charac
 The owner, 2026-12-09: "Blinded should include a new sight type, similar to shadow sense with no range (but also some minor immunities)", then "*less range, does raw provide a clue?" RR Appendix B (RR 507-515) gives a blinded creature its claim on a target by touch only, which the engagement reach (2026-11-25, `engagementFeet`) already states. Example: a Blinded fighter's token views one square around it, drawn in the touch tone.
 
 **Ruled**, on the board's picks (D-B1, "approve, all A"):
+
 - The sight senses (lightless vision, Night Vision) are dropped while Blinded; the shadowy senses, echolocation and mechanoreception keep working under their own suppressors, and the view is the longest kept, touch where none is kept.
 - A hand-set sight is left alone (a released token is never written).
 - The module draws the touch mode itself, with no mapping onto core's `blind` status, which the system's `blinded` never matches.
@@ -4638,6 +4678,7 @@ New evidence: the walk on a test node found the Blinded token drawn in core's bl
 The owner: "The disguise for people should probably share architecture for disguise of items (unidentified magic items) for consistency/deduplication". Board D-PD1 was approved with every pick A, then widened: "Incorporate UI for RAW checks to convince/reveal as well. Approved" (the checks are a later slice). Standing: Foundry's own permissions gate who acts, so a person's mask is written by whoever may update the actor, its owners and Judges.
 
 **Built.**
+
 - `lib/apparent-identity.mjs` holds the field mechanics once: a list of field specs, `truthOf`, `wearPatch` / `takeOffPatch` (the take-off guard is the wear guard tested against the stored `apparent`), the Secret-block prose half, and `dressSource`. `equipment/disguise-logic.mjs` is the item field list and one-line wrappers; its exports and their output are unchanged.
 - `lib/actor-disguise.mjs` is the person writer, `{true, apparent, secret, kind, of}` on the actor and on each placed token (token names differ, so a token's truth is its own). `kind: "individual"` makes `wornCircumstances` answer the impersonation word, now `vocab.CIRCUMSTANCE`.
 - An unlinked token's synthetic actor wears the mask on that token and its delta alone, and reads only its own delta's flag, never the base actor's.
@@ -4662,8 +4703,9 @@ The owner: "The disguise for people should probably share architecture for disgu
 Slice 3 of the person disguise, the sheet surface, built from board D-PD3 (look and picks) under D-PD1's pick 4 A (a title-band control only, no token HUD button) and pick 5 A (putting it on and rolling are separate presses). The picks of D-PD3, all A, are approved by the phase orchestrator under the owner's standing word ("Unless it's a major judgement call, I'll just try it and give feedback after testing"), not by the owner.
 
 **Built.**
+
 - `lib/actor-disguise-sheet.mjs` and `templates/lib/disguise-section.hbs`: one section atop the character sheet's Notes tab and the Full Monster sheet's Description tab, drawn only for a seat that may update the actor (`actor.isOwner`: its owners and Judges). Not worn it holds a Who choice (a persona, or a real person), a name, an art tile and a drop zone for an actor, and a Put on press; worn it holds the face card, an Impersonating tag for a real person's mask, and a Take off press. It calls `wearDisguise` and `takeOffDisguise` and writes nothing itself. A blank name with no art and no dropped actor puts nothing on.
-- A band chip on both sheets, after any other chip, for the same seats: "Disguise" unlit, "As <apparent name>" lit (`aria-pressed`). It opens the tab and scrolls to the section.
+- A band chip on both sheets, after any other chip, for the same seats: "Disguise" unlit, "As \<apparent name>" lit (`aria-pressed`). It opens the tab and scrolls to the section.
 - While a mask is worn, the band's name input of an owner or Judge seat reads the true name from the mask's captured truth and is disabled, so the sheet's form can write neither the true name over the mask nor the mask over the truth. Any other seat keeps core's reading.
 - The art tile opens core's file picker only for a seat with `FILES_BROWSE`; the section's fields carry no `name`, so the sheet's form never submits them, and a drop of an actor on the zone is stopped there before the sheet's own drop (which would hire it).
 
@@ -4678,6 +4720,7 @@ Slice 3 of the person disguise, the sheet surface, built from board D-PD3 (look 
 Slice 4b of the person disguise. The phase orchestrator (the starter session, not the owner), on board D-PD3's follow-up: "Add the Disguise chip to the Follower Card rather than leaving it open. Phase 1 put a generic band-chip hook on the card for the Escape chip (`FOLLOWER_CARD_HOOK`, commit 0f5a5863b, board D-C), so the Disguise chip registers through the same hook and opens the Disguise section the same way the sheet's chip does. Same pattern, same audience rules: no new board." The owner's standing rule applies: Foundry's permissions gate who acts, so the chip shows only to a seat that may update the actor (`actor.isOwner`).
 
 **Built.**
+
 - A band chip may carry `onPress(event)` instead of `menu`/`onPick`; the card runs it directly, and a chip's own `attrs` ride on its button (`aria-pressed`). The Escape chip is unchanged.
 - `installFollowerCardDisguiseChip()` (`lib/actor-disguise-sheet.mjs`, called at init) registers the sheet's own chip (`disguiseChip`: same label, title and lit tone) on the card's interactive render. Its press opens, or raises, the actor's full sheet, then takes it to the Notes tab (a character) or the Description tab (a monster) and scrolls the section into view, the same function the sheet's chip runs.
 - `openFullSheet(actor)` (`apps/follower-card-sheet.mjs`) is the one choice of full sheet, shared by the card's Full sheet control and this chip; it waits for the render and returns the sheet.
@@ -4689,12 +4732,14 @@ Slice 4b of the person disguise. The phase orchestrator (the starter session, no
 Slice 5a of the person disguise. Supersedes in part `docs/character-sheet/DECISIONS.md`, "The scarring standing is a managed effect", in its "Disguise holds no imported throw". That entry is under seven days old; the new evidence is the owner's widening of board D-PD1: "Incorporate UI for RAW checks to convince/reveal as well. Approved". The presses that run the page's two throws need a Disguise throw to exist, so the ability now carries one. The owner's earlier ruling stands: "The disguise for people should probably share architecture for disguise of items (unidentified magic items) for consistency/deduplication". The calls of this slice (the "Unconvincing" status word, the "See-through throw" title for a card with no target, two agents for 5b, and the Persona box locked unticked under a real face) are the phase orchestrator's, not the owner's.
 
 **Built.**
+
 - The Make throw is the Disguise ability's own roll: a `rolls` spec on `def.prof.disguise` (`register/rr/p107-p123.json`) whose target is a base and a step per rank (`target.as: "perLevel"`, `perGroup`, `perSign: -1`, scale `rank`). `materializeRolls` reads such a target through `locateField`, as an effect's per-level value is read, and drops the roll when either capture misses. The row stays unaudited: a per-rank target is a progression, which the pipeline sends to senior review.
 - The other four figures arrive as a `disguise` ruledata document, table `disguiseProse` (`importer/books/rr/table-extractions-disguise.mjs`, anchors only). `lib/disguise-rule.mjs` reads them (`disguiseRule`, each null until imported) and builds the throw's entries (`disguiseThrowEntries`): a `persona` part and one part for each of the three differences, each a `throw` part on `kw:disguise` that waits on its circumstance word, with `id: null` so they combine, as scarring's parts do. `recordThrow` adds them to the actor's records, so a Disguise throw's roll window offers Persona, Other sex, Other race and Other age. A figure not imported makes no part and no box.
 - A persona mask ticks Persona and locks it on a player's seat. Under a real person's face (`ruledOutCircumstances`) a player's Persona box is locked unticked and never counts; a Judge's box is free, and ticking it puts a warning line on the card. The unticked-warning now names the worn word.
 - The two figures of an observer's throw (`seeTarget`, `seePerRank`) are read and kept for the slice that rolls it; nothing here uses them yet.
 
 **Rejected.**
+
 - *The persona and difference figures as item `modifier` rows with a new `when` field* (the strongest counter-argument; strength: medium: every other proficiency keeps its throw modifiers as rows on its Mechanics tab, so a Judge looking at Disguise's tab will not find them there). It needs an effect-row `when`, a skip in `throwModifiers`, a bridge into `recordThrow` with dedup across rank copies and a neutral `condition` for display, and the row editor cannot author `when`, so a Judge with nothing imported would have no hand path. Scarring already keeps a disguise figure in ruledata.
 - *`values` specs on the entry:* the binder (`bindAbility`, on the ratchet) would have to carry them.
 - *A per-level `throw` effect row lifted by `bindAbility`:* it reads class level, and any change to the binder's tokens trips the ratchet.
@@ -4706,11 +4751,13 @@ Slice 5a of the person disguise. Supersedes in part `docs/character-sheet/DECISI
 Slice 5b.1 of the person disguise. The owner: "The disguise for people should probably share architecture for disguise of items (unidentified magic items) for consistency/deduplication", and, on board D-PD1, "Incorporate UI for RAW checks to convince/reveal as well. Approved". Board D-PD3's picks were approved by the phase orchestrator, not the owner, and the same session ruled the failed Make's status word "Unconvincing", since the board's own repeated a clause the page uses for a failed throw (ip-doctrine's prose rule).
 
 **Built.**
+
 - Make the disguise (`lib/disguise-checks.mjs`) rolls the wearer's Disguise throw through the abilities API with `post: false`: the roll window opens with 5a's boxes, its visibility line states the card's readers, and the roller posts nothing and hands back the evaluated roll, the ticked words and the card lines. The press posts its own card (`renderRollCard`) to the Judges and the wearer's owners; a secret throw goes to the Judges alone, blind.
 - The result is `made` on the mask's flag (`true`, `false`, null for not made), written on the actor alone by `recordDisguiseMade` and cleared by every put on. A synthetic actor's write lands in its token's delta. A throw with no target judges nothing and records nothing; a closed window, a refused bar and an unavailable rung record nothing.
 - The Disguise section's worn card shows a status tag (Convinces, Unconvincing, Not made) beside the Impersonating tag, and Make the disguise and Take off share one button row under it.
 
 **Rejected.**
+
 - *Recording every Disguise throw rolled while a mask is worn* (strength: medium: a player who rolls Disguise from the sheet expects the mask to take the result). A later "disguising a subject" rolls the same throw for someone else, and the tag says Not made beside the press.
 - *A separate flag or a model field, like the item's identified state* (strength: medium: the item mask keeps its identification outside the mask flag). A Make belongs to one mask and must end with it, and the flag already ends with it.
 - *Posting the ability's own card with a whisper:* its speaker is the apparent name, and it has no place for the true one.
@@ -4722,15 +4769,18 @@ Slice 5b.1 of the person disguise. The owner: "The disguise for people should pr
 Slice 5b.2 of the person disguise. The owner: "The disguise for people should probably share architecture for disguise of items (unidentified magic items) for consistency/deduplication", and, on board D-PD1, "Incorporate UI for RAW checks to convince/reveal as well. Approved". Board D-PD3's picks were approved by the phase orchestrator, not the owner.
 
 **Built.**
+
 - Test an observer (`lib/disguise-checks.mjs`, `testObserver`) runs only on a Judge's seat, on a worn mask, and never on the wearer. The Disguise section's worn view gains a Judge row (a drop zone, "Observer: the controlled token, or drop an actor", and the button). The observer is the actor dropped there (kept per sheet window), else the one controlled token whose actor is not the wearer; none, several or only the wearer gives a warning and no roll.
 - The throw is a d20 with the observer's Will modifier and the wearer's further ranks in Disguise as labelled terms, against the imported see-through target (`disguiseRule`). The verdict is the natural die's general rule where it decides, else the total against the target. With no target, or with no per-rank figure while the wearer has further ranks, nothing is judged unless the natural die decides: the card is titled "See-through throw", carries the import line and no "is fooled" sentence, goes to the Judges alone, and the mask stays (the phase orchestrator's call, not the owner's).
 - A success lifts the mask first (`takeOffDisguise`), then posts "Seen through" to the Judges and the observer's and the wearer's owners; if the write fails the card goes to the Judges alone without its "off" sentence. A failure posts "Not seen through" to the Judges alone. A mask whose Make failed (`made === false`) is seen through with no throw. A mask not yet made is thrown against with a warning line on the card.
 - A secret Make (the phase orchestrator's ruling, not the owner's, on 5b.1's open question): its card goes to the Judges alone, so it also records `madeSecret` beside `made` (`recordDisguiseMade(actor, made, {secret})`, cleared by every put on as `made` is). A seat that is not a Judge's reads the status tag as a neutral "Made" with a hint that the Judge holds the result, so the tag never shows what the card kept from it; a Judge's seat reads Convinces or Unconvincing. Test an observer still reads `made === false`.
 
 **Ruled.**
+
 - The observer's throw is made as one not proficient in the task (`OBSERVER_PROFICIENT`, false), so no natural result succeeds automatically and only the failing edge applies (RR p. 10 gives the automatic success to a thrower proficient in the task). Counter-argument (strength: moderate): the page calls it a proficiency throw (RR p. 109). The constant sits in one place with both references, so ruling it the other way is one edit.
 
 **Rejected.**
+
 - *Testing every controlled token at once* (strength: low): the board names one observer, and a Judge tests each in turn.
 - *`postSecretThrow`:* it posts a public notice, and this throw is the Judge's secret.
 
@@ -4743,6 +4793,7 @@ The owner, 2026-12-09: "Why are these not done yet? Start a session and get it d
 This supersedes in part "A condition a state brings rides on that state's own effect" (2026-11-24), which rejected "Registering every `implies` as Foundry statuses" ("no figure gained") and limited `statuses` to brought conditions that carry changes. The new evidence: the owner's words above, and that Foundry's vision and detection key on the status itself (`TokenDocument#hasStatusEffect`, every detection mode's blind test, `Token#_getVisionBlindedStates`, `Actor#prepareData`'s `_onApplyStatusEffect(BLIND)`, the system pointing `CONFIG.specialStatusEffects.BLIND` at `blinded`). "No figure gained" was true of figures and false of Foundry's blindness.
 
 **Ruled.**
+
 - `knownStatuses` gives every catalogue id with a non-empty `implies` `statuses` (its closure, catalogue order) and a static `_id` (`conditionEffectId`): 20 ids, the earlier five (charging, countercharging, retreating, starving, underfed) and fifteen more (cowering, drowning, grabbed, helpless, mesmerized, paralyzed, petrified, prone, restrained, slumbering, stuck, surprised, unconscious, webbed, wrestled). The changes rule is unchanged: `system.changes` merge only where a brought condition carries changes and the state may act, so slumbering carries the statuses and no Blinded change. Every effect built through `statusEffectData` (holds, wounds, the webs' Grabbed, camp sleep, item-run, casts) inherits them.
 - `ownStatuses(statuses)` (`conditions.mjs`) answers "carried in its own right": an effect's statuses less those another of them implies, by closure. `effectCarrying`, the step labels (`conditionSteps`, `effectLines`) and the wound's status line read it.
 - A change is put to a status only where the effect can hold that status's change (`attributableStatuses`): its own statuses, and the ones each implies directly while its closure leaves acting, which are the brought conditions whose changes the palette merges. `statusOfChange` and the earlier-effect test of `countsOnce` read it, so a wound for Unconscious, now carrying `blinded`, neither names its own attack change Blinded nor refuses a hand Blinded effect's change.
@@ -4750,6 +4801,7 @@ This supersedes in part "A condition a state brings rides on that state's own ef
 - The Token HUD follows Foundry: the implying tile is lit, an implied tile stays dark, and a click on it adds the status in its own right, which survives the implying condition's removal.
 
 **Rejected.**
+
 - *Only `blinded`* (strength: low): arbitrary, and against the owner's words.
 - *Direct `implies` only* (strength: low): paralyzed's and slumbering's vulnerable come through helpless.
 - *Wrapping `TokenDocument#hasStatusEffect`* (strength: medium): `Actor#prepareData` reads `statuses` directly, so `_onApplyStatusEffect(BLIND)` would never fire, and it is one more core wrap where Foundry ships a mechanism.
@@ -4769,6 +4821,7 @@ The owner, 2026-12-09: "Why are these not done yet? Start a session and get it d
 - A cast gets the same verdict at every door: the cast window and the gate (`castGateRun`) judge `forbidden` before the spend, and a cast no claimant takes passes one gate (`setUnclaimedCastGate`), which refuses a Player and warns a Judge. This supersedes in part "2026-11-25 — A caster's spells stand under the list they are cast from, and a cast is gated by its list (board 1)" (docs/magic/DECISIONS.md), where it says the gate claimant never refuses a spell that names no list: it still never refuses that spell on a count, and it refuses a Player a caster whose conditions rule casting out.
 
 **Rejected.**
+
 - *A notice for the Judge* (strength: medium): gone with the toast, and the card is what the table keeps.
 - *Refusing in the dialog's submit* (strength: medium): the prompt would open for an attack that cannot be made, and core's dialog has no seam for it.
 - *Refusing a Judge too* (strength: low): against the doctrine; a Judge rules on the table.
@@ -4794,6 +4847,7 @@ This fixes a shipped defect: a spell's attack part carrying `attackKinds` (`magi
 The owner, 2026-12-09: "Why are these not done yet? Start a session and get it done", of "some kinds of mechanic in a wound's cell aren't applied yet, such as henchman loyalty." Example: a cell's modifier to a magical research throw is listed on the row and adds to no roll.
 
 **Ruled** by the architect, approved by the orchestrator, not by the owner. It qualifies the cost line of "Wound cells are imported whole" above: load and `scale` are applied (`docs/character-sheet/DECISIONS.md`, 2026-12-09), and these stay as they are, not listed in `docs/lib/ROADMAP.md` as unbuilt:
+
 - The condition-and-recovery column stays a label: stored text no reader holds, a transient state, and core shows it on its card.
 - Three throw parts stay labels: magical research (no roller of it reads a record's parts), proficiency throws as a class (core's ability item holds proficiencies, powers and skills alike, so the part would be written wider than its cell), and a situational throw (`recordParts` reads no scope, so it would add always).
 - A throw printed for speech is written as a part with its circumstance, and is pending until a throw names it.
@@ -4807,6 +4861,7 @@ The owner, 2026-12-09: "Why are these not done yet? Start a session and get it d
 The owner, 2026-12-09: "I want them as a hotfix after". It supersedes the owner's 2026-11-29 acceptance of the row as is ("accept as is (location DECISIONS 2026-11-13)"). Example: two Judges each mint 1 gp onto one character 20 times at once, and the character ends exactly 40 gp richer, where it could end with less.
 
 **Ruled.** `inGoodsTurn` (`lib/goods-turn.mjs`) queues across clients; no call site changes and no write moves to another seat, since each window writes what Foundry lets it write and only the order travels.
+
 - The keeper is the lead window (`isLeadClient`) of `game.users.getDesignatedUser((u) => u.active)`: the active GM's lead window while a GM is connected, the one player every client agrees on with none. Its own writes cost no message.
 - Any other window sends `ask` to the keeper's user over the module's channel (`recipients`, as the seat election does), hears `heard`, writes on `turn` and sends `done`. The keeper holds its own lane while a remote holder writes, so its writes and every holder's turns form one order. The server acks and broadcasts a write in one step and delivers a `recipients` message synchronously, so the next holder's read sees the write before it.
 - A seat without Foundry's Query Users permission asks for no turn and writes as before, which keeps "2026-12-04 — Cross-client calls are Foundry's user queries" true of the turn: no fallback is built for a withdrawn permission.
@@ -4819,12 +4874,14 @@ The owner, 2026-12-09: "I want them as a hotfix after". It supersedes the owner'
 **Names, and does not supersede.** "2026-11-26 — A divide's copy has an id derived from the state read, so two seats make one (T-0761)": its derived id still guards a divide made while the keeper is skipped. "2026-12-04 — Cross-client calls are Foundry's user queries" rejected a default timeout (a reply after it becomes a second write) and a native fallback; neither is contradicted. The seat election of 2026-10-17 is reused for its channel, its lead and its reading of the server's order.
 
 **Rejected.**
+
 - Relaying every remaining entry point to the active GM (strength: medium): about four new handlers, callers that use the live Items returned, hooks and storage listeners moved to the GM's seat, and two windows of the active GM and the no-GM case left open.
 - `navigator.locks`: it elects among one browser's tabs and the case is a second device.
 - A lock or flag on the stack or actor: a second write to race, and a flag stranded by a seat that dies.
 - Queueing a hand edit, or an increment operator: a typed count is decided from the figure seen before any turn, and Foundry 14 has no increment.
 
 **Cost.**
+
 - A window that is not the keeper waits one round trip per write.
 - A silent keeper costs each asker one 3 s wait, repeated every 30 s while it stays silent, and that includes a keeper window still running code from before the update, which ignores the messages until it reloads. Writes in that time are unordered.
 - A dead holder delays the others up to the lease.
@@ -4852,6 +4909,7 @@ The owner, 2026-12-01: "retire both; one set of theme controls; the higher the c
 The owner, 2026-12-10: "Add these to this release, start the work in a new sessions". For example, the round-to-a-tenth helper ships in release 2026.12.10, which was cut and not yet tagged when this work began.
 
 **Moved.**
+
 - A figure rounded to one decimal goes through `tenths` (`lib/util.mjs`). Its arithmetic is the one every site wrote: `Math.round(n * 10) / 10`. Core's `Number#toNearest(0.1)` is not used, because it divides by the interval: 0.35, 1.15 and 4.35 come out a tenth lower (0.3, 1.1, 4.3) than the figures the sheets showed. A site that floors (a speed cut by load in `lib/capacity.mjs`, by a condition in `lib/status-effects.mjs`, or by the dark in the formation model's combat speed) is not a tenth and keeps its own arithmetic.
 - Core's `foundry.utils.debounce` replaces a timer that only trails. The skill ladders' rebuild and the weapon rows' change announcement each make theirs on the first call, so the module still imports with no Foundry global.
 - The merchandise catalogue had two watchers of one change, the engine's and the registrar's, so a pack good's change primed the compendium half twice. The registrar's watcher is the one left.
@@ -4861,6 +4919,7 @@ The owner, 2026-12-10: "Add these to this release, start the work in a new sessi
 - `formation/plate.mjs` reads the grid where it rebuilt it: a hex grid's orientation is the grid's `columns` flag, the scene rectangle is `dimensions.sceneRect`, and a square cell's outline is the grid's `getVertices`.
 
 **Stays.**
+
 - `formation/rewards-app.mjs` `#redraw`: one timer with two delays, at once for a chosen holder and after the typing rests otherwise, cleared on close. A debounce has one delay.
 - `magic/apps/cast-dialog.mjs` `#scheduleRefresh`: cleared when the dialog unhooks. Core's debounce carries `cancel` in 14.371, the one build on the shelf. The module's minimum is 14, and no earlier build is at hand to show it is there.
 - `lib/window-title.mjs`: a hover delay with an at-once path while a tooltip already shows, which is the shape core's tooltip manager keeps (`TOOLTIP_ACTIVATION_MS`). It collapses no burst.
@@ -4882,6 +4941,7 @@ The owner, 2026-12-10: "Add these to this release, start the work in a new sessi
 The ruling and its owner words are the importer's (`docs/importer/DECISIONS.md`, "2026-12-10 — An imported rules table is a world RollTable, its only copy, holding its own columns"). This is what lib owns.
 
 **Ruled.**
+
 - **The codec registry and everything about columns that needs no Foundry are lib's, pure:** `registerCodec` / `codecFor` / `codecIds` (keyed `<docId>.<tableId>`, registered at module import, before `init`), the column descriptor `{key, label, type, choices?, blank?}`, `fits` (the one verdict the readers and the write-side check both use), `columnsDigest`, `rowDigest`, `planRows` and `planColumns` (what a re-import writes and holds), `worldLayer` (a document's WORLD layer from the setting and the decoded tables), `rangeOf` / `rangeFor` (open band ends at ±1000, core's convention) and `htmlOf` (a codec writes every text through it; every read goes through `htmlText`). The tables registry stays pure and becomes an index that the hydrator fills.
 - **A table's columns, `rolled` and `validate` are the document's flags** (`flags["acks-extras"].columns`, an array replaced whole by an update). The codec supplies what an import writes; a reader reads each value through the document's own columns, so a removed or retyped column reads blank. `fits` is one verdict for the readers and the write-side check: a pure type test, and where `foundry.data.fields` is loaded the matching field's own validator (`StringField`, `NumberField`, `BooleanField`) must agree too.
 - **`ensureFolderIn` takes `maxDepth`** (two by default, the library's shelf depth). A caller whose tree is deeper in the sidebar passes its own; the cut is no longer a fact of every path.
@@ -4907,6 +4967,7 @@ The owner, 2026-12-09: "Make rolled tables RollTables, starting with wounds. Mak
 Supersedes in part the projections of these tables that location 2026-07-22 and 2026-08-20 ruled (`COLUMN_GRIDS`, the keyed-field read-back, the column drop), and "Rule tables are viewed and edited in AcksRuleTableSheet" (location, 2026-12-10), whose Cost said `fits` accepts any string for a `json` column. That entry is under 7 days old; the new evidence is the owner's words above and what the wound codec showed: a `json` column that takes a bare string cannot refuse text that did not parse, so type validation had nothing to check there.
 
 **Ruled.**
+
 - **The engine tables of `encounters`, `rarity` and `people` have codecs** (`lib/encounter-codecs.mjs`, `lib/people-codecs.mjs`, built from `lib/table-shapes.mjs`): 34, 5 and 12. A page read (`*Raw`, `*Prose`) stays in the setting.
 - **Shapes.** A grid is an index that is not rolled, one document result per column, plus a rolled band table per column; its die is the set's furthest band, or the column's own where the columns are separate tables. A list is a rolled table of results by ordinal. Keyed rows are one table that is not rolled, `part` the key and the figure in a typed column. A band list's `min` and `max` are the result's `range`, an open end at `OPEN_END`; whether a blank is null or absent in the data is fixed per field in the codec, and no null is stored in a row. A document keeps its own `rolled` switch (`toDocsOf`), so an index is not rolled while its column tables are.
 - **A part is never the page's words.** A key that is the page's own words folded (the stand-in labels, the occupation packages) goes in a `nameKey` column and the row's part is `hash36` of what identifies it. Terrain keys, rarity tiers, column keys, culture ids, class keys and bucket ids are the module's and are parts and sub-keys.
@@ -4927,6 +4988,7 @@ The ruling is the importer's (`docs/importer/DECISIONS.md`, "2026-12-10 — A ru
 This supersedes in part, each under seven days old, with the importer entry's evidence: "`lib/table-codecs.mjs` holds a table's codec, and the table document holds its columns" ("an index that the hydrator fills", and its Cost line on codecs registered after `init`, since the registry now asks a source); and the storage sentences of "Wound tables are RollTables, read through their codecs" and "Encounter, rarity and people tables are RollTables" (their shapes stand). It supersedes in part 2026-11-28 "A render reads the index or what is held and redraws once; an action awaits a narrow read", for rules tables only: a render this module owns awaits the narrow read of its tables in `_prepareContext`. New evidence: a one-table read measured 44–83 ms on a test node after a one-time index read of 18–39 ms, and the owner's condition asks for the right answer the first time.
 
 **Ruled.**
+
 - **`lib/tables.mjs` asks a source.** It gains:
   - `setTableSource`;
   - `ensure`, which never rejects and shares a load in flight;
@@ -4944,6 +5006,7 @@ This supersedes in part, each under seven days old, with the importer entry's ev
   - A hook into another application's render cannot await. It renders what is held and re-renders that application once when the load lands. None of the four documents' readers needed one.
 
 **Rejected.**
+
 - A `getDoc` proxy that loads on property access: behaviour hidden from the caller, and any enumeration loads everything.
 - A version counter in a setting or a socket: Foundry's broadcast and `updateCompendium` tell every client.
 - A warm at `ready`, which 2026-11-28 retired.
@@ -4955,6 +5018,7 @@ This supersedes in part, each under seven days old, with the importer entry's ev
 Extends "Encounter, rarity and people tables are RollTables" and the wound entry; supersedes nothing. Written for the treasure, harvest and magic-item codecs (T3b, T3c), which need these before they can be built. Example: a magic-item list whose band opens a smaller list is one rolled table whose result links a second rolled table, and the Draw core makes on the first follows the link.
 
 **Ruled.**
+
 - **New shapes in `lib/table-shapes.mjs`.**
   - `recordCodec` is one row of typed figures, the table JSON the record itself.
   - `rowListCodec` takes `{key}`, the name the list sits under (`rows` stays the default).
@@ -4973,6 +5037,7 @@ Extends "Encounter, rarity and people tables are RollTables" and the wound entry
 Extends "Table shapes for tails, one-row records and per-part provenance (T3a)" and supersedes nothing. The owner, 2026-12-10: "Going to need edit tools for adding/removing columns, changing if it is rollable, as well as turning on type validation." Example: the `hop` of a Treasure Tome list row is a choice column over every list id the book maps declare, so a Judge who retypes it sees the row read as no hop and never as a wrong list.
 
 **Ruled.**
+
 - **`lib/magic-item-codecs.mjs`** applies the shapes to `magicItemTables`: a table of one list (`SINGLE_LIST_TABLES`) is that list's own rolled table, a table of lists an index that is not rolled plus a rolled table per list, each with its tails (`tailedBandList`); the arms grids are `gridCodec`s; `captions` and `armsSettings` are `scalarCodec`s. A column is the field a list prints beside its words, or `hop`, `ref`, `arms`.
 - **A hop is derived.** The data's `hop` key is present, null or a list id, on every band of a hopping list and absent on a list that does not hop, and `chain-logic.mjs` reads the key's presence. `fromDocs` restores it from the declaration of the book the list's stamp names (`declarationsOf`), or from a row that holds a `hop` where the stamp names no book, and restores `ref: null` on a non-hopping item list. This holds because a book's hopping list is placed only once every leaf hop resolves (`magic-item-binding.mjs`, `hopsReady`).
 - **A tail's page is its list's.** `writeOne` stamps `<list>.tail<part>` with `subCites[list]` (`tailListOf`) before the table's cite, and removes a stamped sub-table the codec no longer builds.
@@ -4986,6 +5051,7 @@ Extends "Table shapes for tails, one-row records and per-part provenance (T3a)" 
 Qualifies "A rules table is loaded when a reader asks" (its "Who awaits" bullet, for a writer that runs at load) and supersedes nothing else. The owner, 2026-12-10: "Seems like compendium, should only need to recompute when there is a change (load on demand), a calculator that demands on load is not sequencing correctly. Honestly the calendar should work that way too..." The orchestrator read it as: derived figures are computed when their table changes and stored where their reader finds them at load, and a figure is never recomputed by loading tables at page load. Example: a Judge edits a month's name in the compendium sheet, and the seat that wrote it recomputes the stored calendar once; a Player's seat that never opened the table is told and stores nothing. New evidence for qualifying the same-day entry: that word, which the entry did not have.
 
 **Ruled.**
+
 - **The pack-write signal.** The create, update and delete hooks of a RollTable or TableResult of the rules pack raise it for every table of the pack, decoded on this client or not, before `noted` looks at what was decoded. It carries `{docId, tableIds, userId}`, the ids from the table's stamp. It is coalesced by the existing debounce: a table with its results is one edit, and one document and writer is announced once per quiet burst, after the re-decodes, so a subscriber reads the registry as the write left it. `lib/tables.mjs` offers `onTablesWritten(listener)` as it offers `onTablesChanged`; it is a listener set, not a hook, so lib stays Foundry-free.
 - **The importer joins the burst.** `writeCodecTables` announces the tables it wrote and `removeCodecTables` the ones it deleted (`table-source.mjs` `announceWrite`). A delete of a table a client never loaded fires no document hook on that client (`client-backend.mjs`, `#handleDeleteDocuments`: `if ( !doc )` skips it), so the deleting seat raises it itself and a peer seat that never held the table is not told. A write the hooks and the importer both raise may announce twice in one import, so a subscriber is idempotent. The signal is raised on every client, and a derived figure is stored by the writing seat alone (`userId === game.userId`).
 - **`held(docId, tableIds?)`** answers at once, from the registry, whether every named table is held (`state` is `held`), and starts no load. With none named it takes the tables the document declared through `expectTables`; a document that declared none is held once a WORLD-or-above layer is registered for it and no load of it runs, which cannot tell a partly decoded document from a whole one.
@@ -5003,6 +5069,7 @@ Supersedes IN PART "The world calendar is imported, and a Judge's switch applies
 The owner's words, 2026-12-10: 1. "The whole point was to move away from custom, hidden data, maybe by extending core data types. It seems like C is the answer." 2. "As long as the load order issue can be solved, and the bridge to call a table on demand as needed without importing all anyway works". 3. "The calendar copy is fine, proceed with the compendium build". 4. "Seems like compendium, should only need to recompute when there is a change (load on demand), a calculator that demands on load is not sequencing correctly. Honestly the calendar should work that way too..." Word 4 revises word 3: the calendar is not left as a copy read at load; its table moves to the compendium and what the clock reads is recomputed when the table changes. Example: a Judge renames a month in the table's own sheet; the seat that wrote it rebuilds the stored projection once, and every seat's clock follows without a reload.
 
 **Ruled** by the orchestrator, option (A) of the architect's report, not by the owner.
+
 - **The table is in the rules compendium.** `lib/calendar-codecs.mjs`: one table that is not rolled, a result per month, weekday and season and a `year` row for the weekday the year opens on; a Judge renames a month, changes its days or edits a season in the table's sheet. `daysPerYear` is not stored (the year is its months' sum, and the binding computes the same), so editing a month's days moves it.
 - **The projection is a derived cache.** The world setting `importedCalendar` (`config: false`, nullable object, default null) holds what `calendarConfigOf` takes from the table, in core's keys (`months.values`, `days.values`, `years.firstWeekday`, `seasons.values`) and the table's page reference as `description`; the day's division and the year numbering stay the world's own. It is rebuilt from the table, never edited by hand, and written only where its value differs.
 - **Startup reads the setting alone.** At `i18nInit` `applyWorldCalendar` merges the cache with the world's own config, constructs it strictly and falls back to the world's own where the cache is null or invalid. It reads no table and no pack. `worldCalendarState` counts from the cache, and the switch `applyImportedCalendar` chooses between the cache and the world's own and reads no table. Each setting's `onChange`, on every seat, calls `applyWorldCalendar`, which rebuilds the clock.
@@ -5017,6 +5084,7 @@ The owner's words, 2026-12-10: 1. "The whole point was to move away from custom,
 Supersedes in part the T4b entry above: its Cost clause that an assistant GM's edit leaves the cache stale until a Judge's seat refreshes. That entry is hours old; the new evidence is the orchestrator's review, which held the stale cache to break T4b's "recomputed only when the table changes", and a probe on the test node of what a seat can read at `ready` without decoding a table. Example: an assistant GM without the permission to modify settings renames a month while the Judge is online, and the Judge's seat rebuilds the cache; with no Judge online, the rename marks the assistant's own user, and the next Judge's `ready` rebuilds it.
 
 **Ruled.**
+
 - **One seat rebuilds a write.** The writer where it may write settings; else the active user with that permission of the lowest id (`rebuilderId`), so exactly one seat writes the setting.
 - **A write with no such seat online is marked on the writer's own user** (`flags.acks-extras.calendarEditedAt`, the time), the one document a seat without the permission may always write. The cache carries `builtAt`, the time it was written, which no reader of the calendar reads.
 - **At `ready`, the rebuilding seat catches up** where a mark is newer than the cache's `builtAt`: it reads the users, which every seat holds, and decodes the table only then. A catch-up that finds the calendar unchanged still writes it with a new `builtAt`, so the mark is not read again.
@@ -5030,6 +5098,7 @@ Supersedes in part the T4b entry above: its Cost clause that an assistant GM's e
 Supersedes in part "2026-11-24 — Core's condition effects carry the figures they reach": its line that the module holds no copy of a figure the condition effects do not apply, and its reading of a speed figure at the roll. That entry is under seven days old, so the new evidence is named: the owner, 2026-12-10, "Seems like compendium, should only need to recompute when there is a change (load on demand), a calculator that demands on load is not sequencing correctly. Honestly the calendar should work that way too...", which the orchestrator reads as: a derived figure is computed when its table changes and stored where its reader finds it at load, and preparation reads no registry. The owner's earlier word, "The whole point was to move away from custom, hidden data, maybe by extending core data types. It seems like C is the answer.", is why the figure rides on the condition's own effect and not on a carrier of the module's.
 
 **Ruled** (rule-tables plan, T4d).
+
 - *The table is a rules table.* `lib/conditions-codecs.mjs`: `modifiers` is a row per condition and a column per slot the catalogue reads, a slot the page did not yield blank. The raw prose tables it is assembled from stay in the setting, and so does the page reference `citeOf` answers from them. The document's other engine table, `escape` (`lib/escape.mjs`), is a rules table too: a row per block (`free`, `web`) and a column per figure the block reads, `part` the block's id; the extraction's stored read is what the codec writes, and what it reads back deep-equals it.
 - *The speed figure is stored.* Each slowing condition's figure is a `custom` change on the condition's own effect, key `flags.acks-extras.speed.<condition>` (`lib/condition-speed.mjs`). Every condition in the closure of the effect's statuses that has a speed row stores its figure, so a status that brings a slowing one carries it. The `_calculateMovement` wrap and `characterSpeeds` build the rows from the creature's enabled effects and give them to `speedMath`: no table is read in preparation. A condition with no stored figure reads as unpriced, as an absent table does.
 - *Writers follow the writer rule.* The toggle's wrapper loads the table before it creates a slowing condition; `preCreateActiveEffect` stores the figure where the table is held; the creating client's `createActiveEffect` loads it and updates the effect where it was pending, for an effect made any other way. When the table is written, the writing Judge's seat (`onTablesWritten`, `userId === game.userId`) stores the held table's figures on every world actor's and unlinked token's effects that differ, and a second pass writes none. Nothing is written from a pending table, and a pending table never strips a stored figure.
@@ -5050,6 +5119,7 @@ Supersedes in part "2026-12-10 — A condition's speed figure is stored on its e
 The owner's words, 2026-12-10. Word 1: "The whole point was to move away from custom, hidden data, maybe by extending core data types. It seems like C is the answer." A Blinded effect's figures are rows in core's effect config's Changes list, not a settings blob. Word 2: "As long as the load order issue can be solved, and the bridge to call a table on demand as needed without importing all anyway works". A Player toggling Blinded on a seat that has not loaded the table loads that one table before the effect is made, and nothing else is imported. Word 4: "Seems like compendium, should only need to recompute when there is a change (load on demand), a calculator that demands on load is not sequencing correctly. Honestly the calendar should work that way too...", which the orchestrator reads as: a derived figure is computed when its table changes and stored where its reader finds it at load. A Judge edits Blinded's row in the table's sheet, that Judge's seat rewrites the figure on every Blinded effect in the world, and a Player's next roll reads it without the table ever being decoded on their seat.
 
 **Ruled** (rule-tables plan, T4d).
+
 - *Every figure of a row is stored.* Key `flags.acks-extras.conditionFigure.<condition>.<slot>`, type `custom`, the value as text, in `system.changes` or, where the effect has none, `changes` (`lib/condition-figures.mjs`; the keys, `figureValuesOf` and `isStoredFigure` are `lib/condition-figure-keys.mjs`, a leaf `conditions.mjs` can import). An effect stores, for each of its statuses, the status and everything it implies, and each of those conditions' `exposes`, that has a row in `CONDITION_SLOTS`: every slot of the row that holds a number, the cast-failure die and edge included. Speed's `speed.<condition>` is `conditionFigure.<condition>.speedFactor`; nothing had shipped, so nothing is migrated.
 - *`exposes` is stored on the exposing effect.* An attacker's Clambering puts `vulnerable` into its target's set, but the target has no Vulnerable effect, so Clambering's effect stores the Vulnerable row and `attackMath` reads it from the attacker's store for the target's side, the target's own row for it winning.
 - *Readers read the creature.* `subjectOf` carries `values`, the rows its enabled effects store merged slot by slot, and `collect` reads `values ?? subject.values`: no reader of `rollMath`, `acMath`, `attackMath`, `speedMath` or `castFailOf` reads a registry, loads a table or awaits. The opposing creature's own store serves a save asked of it (`saveSpec(target)`), and a cast's failure throw takes the caster's (`castFailThrow` gets `figureValuesOf(world.actor)`). The T4d reader waits are removed: the roll wrappers are synchronous again, the attack seam loads nothing, and the day close, the journey, a search hour, the influence page, the character sheet's draw and `withSaveShift` wait for no conditions table. `conditionValues` keeps its name and reads the table alone; `conditionsReady` is removed.

@@ -38,10 +38,9 @@ globalThis.foundry = {
   },
 };
 
-const S = new URL("../scripts/equipment/", import.meta.url);
-const scav = await import(new URL("overlays/scavenged.mjs", S));
-const { scavengeItem, scavengedOptions, setScavengedRow, clearScavenged } = await import(new URL("actions.mjs", S));
-const { registerTable, unregisterTable, PRIORITY } = await import(new URL("../lib/tables.mjs", S));
+const scav = await import("../scripts/equipment/overlays/scavenged.mjs");
+const { scavengeItem, scavengedOptions, setScavengedRow, clearScavenged } = await import("../scripts/equipment/actions.mjs");
+const { registerTable, unregisterTable, PRIORITY } = await import("../scripts/lib/tables.mjs");
 
 let pass = 0;
 const check = (label, cond) => { assert.ok(cond, label); pass++; };

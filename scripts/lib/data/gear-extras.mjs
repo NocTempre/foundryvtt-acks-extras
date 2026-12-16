@@ -36,6 +36,7 @@ import { MODULE_ID, FLAG_GEAR } from "../constants.mjs";
  * @augments {foundry.abstract.DataModel<foundry.data.fields.DataSchema>}
  */
 export default class GearExtras extends foundry.abstract.DataModel {
+  /** @override */
   static defineSchema() {
     const { ArrayField, NumberField, StringField } = foundry.data.fields;
     return {

@@ -45,9 +45,8 @@ export async function rejoin(page) {
 
 /** One read of a page: census (who leads its seat), timings (the goods turn's), activeGM, transport, visibility, linked (a token's uuid), count or splits (of the row `[uuid, id]`), or stall (hold the page `arg` ms). */
 export const look = (page, what, arg) => page.evaluate(async ([what, arg]) => {
-  const lib = "/modules/acks-extras/scripts/";
-  if (what === "census") return (await import(`${lib}lib/automation-client.mjs`)).automationCensus();
-  if (what === "timings") return (await import(`${lib}lib/goods-turn.mjs`)).TURN_TIMINGS ?? null;
+  if (what === "census") return (await import("/modules/acks-extras/scripts/lib/automation-client.mjs")).automationCensus();
+  if (what === "timings") return (await import("/modules/acks-extras/scripts/lib/goods-turn.mjs")).TURN_TIMINGS ?? null;
   if (what === "activeGM") return game.users.activeGM?.id ?? null;
   if (what === "transport") return [game.socket.io.engine?.transport?.name, game.socket.io.opts?.transports];
   if (what === "visibility") return document.visibilityState;
@@ -55,7 +54,7 @@ export const look = (page, what, arg) => page.evaluate(async ([what, arg]) => {
   if (what === "stall") for (const end = Date.now() + arg; Date.now() < end;);
   if (what !== "count" && what !== "splits") return null;
   const row = (await fromUuid(arg[0])).items.get(arg[1]);
-  return what === "count" ? row.system.quantity : (await import(`${lib}equipment/item-sheet/stack.mjs`)).canSplit(row);
+  return what === "count" ? row.system.quantity : (await import("/modules/acks-extras/scripts/equipment/item-sheet/stack.mjs")).canSplit(row);
 }, [what, arg]);
 
 /** What a holder carries in coin, copper and rows (a token's uuid reads its own actor), and `cp`, the copper alone. */

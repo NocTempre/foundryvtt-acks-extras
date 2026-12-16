@@ -708,6 +708,7 @@ not be accessed anymore unless specifically directed". Asked where a release's
 smoke walk runs, the owner answered "On the local server", then "Misclick,
 test node". So the smoke walk (TOOLCHAIN §4a) runs on a test node nobody is
 seated on (`.claude/rules/live-testing.md`, "Test nodes").
+
 - The machine tool's pack install first carries the release's `packs/_source`
   and `module.json` to that node. It compiles them there and restarts the node,
   so the walk loads what the zip ships.
@@ -718,6 +719,7 @@ seated on (`.claude/rules/live-testing.md`, "Test nodes").
 reserves it, and no session joins, drives, shuts down or relaunches it.
 
 **Cost.**
+
 - A pack install restarts the node, so the release waits for a node with
   nobody seated.
 - `build:packs` in the tree can still meet the main world's pack locks while
@@ -730,6 +732,7 @@ reserves it, and no session joins, drives, shuts down or relaunches it.
 developing missing import cards. A simple "To Use This, Import from XXXX" book
 (not verbatim) is fine. That is separate from making sure there should always
 be a way to setup a feature manually."
+
 - A surface that cannot work at all without an import may show one line, in
   the module's words, naming the book to import from. A page reference may go
   with it. Nothing more is designed or built for the unimported case: no card,
@@ -994,6 +997,7 @@ run's own leavings. The 2026-10-26 ruling stands: a kept fixture with no reason
 to go stays.
 
 **Ruled.**
+
 - A check that needs documents gone deletes them, by whatever key finds them,
   and asks nobody; the report names what it deleted
   (`.claude/rules/live-testing.md`, step 4).
@@ -1019,6 +1023,7 @@ fixture mid-walk; a peer driving a fixture still takes its own
 The owner: "Including cores checks as part of the extra check suite sounds value add", after "Clean world tests are important too".
 
 **Ruled.**
+
 - `npm run e2e:core` (`tools/e2e/core-run.mjs`) runs the system's Playwright specs, read from its checkout at a ref, in a test node's clean world seeded with the system's sheets as defaults. The default ref is the release the nodes serve; a node serving another build is run at the commit it serves (`--ref`). A test red with acks-extras on reruns with it off: red in both is the system's or the environment's, red only with it on is ours.
 - A system test this module fails by one of its rulings is listed in the runner's `BY_DESIGN`, with the ruling it follows, and is not counted as ours. Example: the system's Heavy Helmet test expects a shield's AC, and this module cancels it for a character without the Weapon & Shield style (`docs/equipment/DECISIONS.md`, 2026-11-24).
 - The module's own specs run in the clean world too, seeded with this module's sheets. A test that needs a book imported is tagged `@corpus` in its title and left out there (`--grep-invert @corpus`); it still runs in the corpus world.
@@ -1221,11 +1226,24 @@ The owner: "I think you should check if there is a linter solution that can auto
 - **A fix is applied to the tree only where it cannot change a result.** Four typed rules keep their findings recorded, because their fix trusts a type most files do not state yet: `no-confusing-void-expression`, `no-unnecessary-boolean-literal-compare`, `prefer-optional-chain`, `no-meaningless-void-operator`.
 - **Unicorn is a list of rules, not its set.** Its set reads `size` as a count, where the ACKS system stores a word: it wrote `if (row.size > 0)` over the line that gives an imported weapon its size. It also drops `globalThis.` from `globalThis.game`, which throws where nothing defines `game`.
 - **SonarJS joins the strict rules.** `import-x/no-cycle`, `eslint-plugin-regexp` and `eslint-plugin-no-unsanitized` join the rules held over every file.
+- **knip and markdownlint join the stage.** knip keeps no record per finding, so its 1,486 findings are held by count. The owner, of exports it wrongly called unused: "seems like the syntax or the checker is wrong and one needs fixed. A memory note is not sufficient". A module published whole on `acksExtras` is now exported from its feature's `published.mjs`, which knip reads as public, and one published any other way raises the count. An import names its file in full, which `no-restricted-syntax` holds over every tool and suite; 18 that load a file they are handed are recorded. `PRODUCES`, which `validate-producers.mjs` loads, is tagged `@public`. markdownlint keeps no record either, so its rules pass with nothing left, but for three that are off: line length, a first line that is a heading, and alternative text on the guides' pictures, 246 of which have none.
+- **The type check takes TypeScript's remaining strict switches**: unused parameters, a missing `@override`, an import that resolves to nothing, and syntax that does not erase.
+- **The workflows pin each action to a commit**, hold the token to the job that needs it, and are checked by zizmor in `toolchain-tests.yml`.
 - **Lists stay packed on a line, and a string may use single quotes around double ones.** Both are how the code was written, and the rule against the first added thousands of lines.
 
 **Rejected.** Filling in types with TypeScript's own "infer from usage" fix. With `any` left out it cleared 905 of 100,873 type findings on a sixth of the files: the fix cannot know what an `actor` is. Renaming `size`: the system owns the name on a weapon, and ours is stored in worlds.
 
 **Measured.** The layout fixes were proved by comparing each file's syntax tree before and after. The rest passed every unit suite, after two suites that read source text were corrected. The 56 files whose code the importer ratchet lists keep their old layout until each row is moved. Unit tests reach half the code, so the release's smoke walk is the first check on the other half.
+
+## 2026-12-16 — A hook refuses a copy of the repository
+
+The owner: "We are using git so you don't have to spin copies to try something, you can always commit and repull", then "This should also be a hook or latch or gate or whatever. This is a big project, notes are not sufficient to keep all the rules straight without training the model."
+
+**Ruled.** `.claude/hooks/repo-copy-guard.mjs` refuses, in Bash and PowerShell, a `git clone`, a `git archive` and a recursive copy of this repository or of a whole tracked folder at its top. Work is tried on a topic branch and reverted there. No comment waives it: a session would write its own.
+
+**Measured.** Replayed over the 449,478 commands sessions here have run, it refuses 467: 233 `git archive`, 170 folder copies, 61 clones, 3 `checkout-index`. No false refusal stood in the 43 read.
+
+**Cost.** Reading an old version whole, or probing a gate that needs a fresh history, takes a worktree now. A copy a script makes, or one whose source the shell computes, is not seen. The commit tool's gate clone is unaffected.
 
 ## 2026-12-16 — Unit-test coverage is a c8 report on demand, and gates nothing — SUPERSEDED 2026-12-16 IN PART
 

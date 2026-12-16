@@ -19,7 +19,7 @@ import * as services from "../lib/services.mjs";
 import { createFullMonsterSheet, MONSTER_SHEET_TEMPLATES } from "./monster-sheet.mjs";
 import MonsterExtras from "./monster-extras.mjs";
 import { registerItemAnnotations } from "./item-annotations.mjs";
-import * as config from "./config.mjs";
+import { config } from "./published.mjs";
 import { escape, findActor, makeLoc, primaryGMSettled } from "../lib/util.mjs";
 import { FOLLOWER_CARD_HOOK } from "../lib/follower-card.mjs";
 import { followerCardTips } from "./statblock.mjs";

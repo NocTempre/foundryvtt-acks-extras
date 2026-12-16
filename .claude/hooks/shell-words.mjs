@@ -1,6 +1,11 @@
 /** Reading a shell command as words, for the hooks that judge one (`shared-tree-guard.mjs`, `publish-ask.mjs`). */
 
-/** The command with every heredoc body taken out: a body is text, whatever it spells. */
+/**
+ * The command with every heredoc body taken out: a body is text, whatever it spells.
+ *
+ * @param {string} command
+ * @returns {string}
+ */
 export function withoutHeredocs(command) {
   const out = [];
   let until = null;
@@ -21,6 +26,10 @@ export function withoutHeredocs(command) {
  * and spaces inside quotes are text. A word keeps no quotes. A backslash
  * escapes the next character in a POSIX shell and is a path separator in
  * PowerShell.
+ *
+ * @param {string} command
+ * @param {boolean} posix
+ * @returns {string[][]}
  */
 export function commandsOf(command, posix) {
   const commands = [[]];

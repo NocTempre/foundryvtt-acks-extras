@@ -87,7 +87,10 @@ export class WorldFigure extends StoredFigure {
     console.error(`${MODULE_ID} | ${this.constructor.name} registers no setting for the "${this.#figureId()}" figure`);
   }
 
-  /** @returns {Iterable<FigureDoc>} the world, the figure's one target */
+  /**
+   * @returns {Iterable<FigureDoc>} the world, the figure's one target
+   * @override
+   */
   targets() {
     return [WORLD];
   }
@@ -100,12 +103,18 @@ export class WorldFigure extends StoredFigure {
     throw new Error(`WorldFigure: ${this.constructor.name} does not define computeWorld()`);
   }
 
-  /** @returns {object} the figure's value */
+  /**
+   * @returns {object} the figure's value
+   * @override
+   */
   compute() {
     return this.computeWorld();
   }
 
-  /** @returns {object | undefined} the stored value, absent before the first pass */
+  /**
+   * @returns {object | undefined} the stored value, absent before the first pass
+   * @override
+   */
   read() {
     return storedWorldFigure(this.#figureId()) ?? undefined;
   }
@@ -114,6 +123,7 @@ export class WorldFigure extends StoredFigure {
    * @param {FigureDoc} _world
    * @param {unknown} value
    * @returns {{value: unknown} | null} the setting's new content, null where it already holds the value
+   * @override
    */
   update(_world, value) {
     return JSON.stringify(this.read() ?? null) === JSON.stringify(value ?? null) ? null : { value: value ?? null };
@@ -123,6 +133,7 @@ export class WorldFigure extends StoredFigure {
    * One setting write; resolves to 1 where it wrote, 0 where it failed or the value stood.
    * @param {Array<[FigureDoc, unknown]>} pairs
    * @returns {Promise<number>}
+   * @override
    */
   async store(pairs) {
     const value = pairs.at(0)?.[1];

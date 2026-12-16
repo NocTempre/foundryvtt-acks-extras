@@ -142,7 +142,7 @@ alone.
 
 When an organisation across the table has written down what it thinks of one
 the speaker belongs to, and that stance is anything but neutral, the roller
-says so — *<Syndicate> regards <Guild> as Hostile* — with no figure beside it.
+says so — *\<Syndicate> regards \<Guild> as Hostile* — with no figure beside it.
 It is there so you can see the room before you decide; it adds nothing.
 
 The quarter's organisations are listed on every reaction roll made there. The

@@ -1,0 +1,36 @@
+// @ts-check
+/** The modules this feature publishes whole on `acksExtras`. Every export of one is public API. */
+export * as movementScales from "./movement-scales.mjs";
+export * as vocab from "./vocab.mjs";
+export * as wallGeometry from "./wall-geometry.mjs";
+export * as wallLayers from "./wall-layers.mjs";
+export * as fields from "./fields.mjs";
+export * as library from "./library.mjs";
+export * as tables from "./tables.mjs";
+export * as tableCodecs from "./table-codecs.mjs";
+export * as services from "./services.mjs";
+export * as itemModel from "./item-model.mjs";
+export * as mount from "./mount.mjs";
+export * as attachment from "./attachment.mjs";
+export * as capacity from "./capacity.mjs";
+export * as money from "./money.mjs";
+export * as bucketModel from "./bucket.mjs";
+export * as bucketValue from "./bucket-value.mjs";
+export * as moneyLogic from "./money-logic.mjs";
+export * as storage from "./storage.mjs";
+export * as places from "./place.mjs";
+export * as actorRead from "./actor-read.mjs";
+export * as groups from "./group.mjs";
+export * as groupEncounter from "./group-encounter.mjs";
+export * as org from "./org.mjs";
+export * as templateLogic from "./template-logic.mjs";
+export * as damageType from "./damage-type.mjs";
+export * as auraReachLogic from "./aura-reach-logic.mjs";
+export * as itemRunLogic from "./item-run-logic.mjs";
+export * as senses from "./senses.mjs";
+export * as light from "./light.mjs";
+export * as timeUnit from "./time-unit.mjs";
+export * as perception from "./perception.mjs";
+export * as conditions from "./conditions.mjs";
+export * as movementModes from "./movement-modes.mjs";
+export * as survival from "./survival.mjs";

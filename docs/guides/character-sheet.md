@@ -146,7 +146,7 @@ targeted token the same way.
 **Set a pack down.** To leave a container and everything in it where you stand,
 open the Actors sidebar → the character → Equipment tab → the container's
 header → **Set down**. Your Load drops, the worn place shows empty, and
-**Kept elsewhere** lists the pack as "On the ground · <name>" with an **At
+**Kept elsewhere** lists the pack as "On the ground · \<name>" with an **At
 risk** tag: it is on the ground, anyone standing at it can take from it, and it
 stays where you left it when you move on.
 **Pick up** on that row puts the pack back where it was worn, with whatever is
@@ -160,7 +160,7 @@ then press **Take** on a line. A stack has a number box beside it: type how many
 to take, or leave it blank for the lot. What you take lands loose, under
 **Carried**.
 Taking a container brings what is in it. A character standing at someone else's
-pile sees the pile's row too, "On the ground · <owner>'s <container>", and can
+pile sees the pile's row too, "On the ground · \<owner>'s \<container>", and can
 take from it the same way; the row is there while you reach the pile and goes
 when you move away. You take your own goods from anywhere, and anyone else's
 only where you stand at the pile.

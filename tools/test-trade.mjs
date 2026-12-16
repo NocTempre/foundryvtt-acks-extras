@@ -23,7 +23,7 @@ const same = (label, actual, expected) => {
   pass++;
 };
 
-const rules = await import(new URL("../scripts/markets/rules/demand.mjs", import.meta.url));
+const rules = await import("../scripts/markets/rules/demand.mjs");
 const { parseHalfPoint, trueDemand, demandSource, baseDemand, landRevenueCounts, goodAtRoll, drawLandPicks, racesOf, hasRandomBands, hasEnvironment } = rules;
 
 /* ------------------------- the half-point parser ------------------------- */
@@ -174,7 +174,7 @@ same("races are read off the catalogue, sorted and unique", racesOf([{ racial: {
   globalThis.foundry = {
     data: { fields: { StringField: Field, NumberField: Field, BooleanField: Field, SchemaField, ArrayField } },
   };
-  const { goodsSchema } = await import(new URL("../scripts/markets/data/goods-schema.mjs", import.meta.url));
+  const { goodsSchema } = await import("../scripts/markets/data/goods-schema.mjs");
   const { fields } = goodsSchema();
   for (const layer of ["demand", "demandOverrides", "demandDerived"]) {
     check(`${layer} is a modifier per category`, fields[layer] instanceof ArrayField && ["category", "modifier"].every((k) => k in fields[layer].element.fields));
@@ -190,7 +190,7 @@ same("races are read off the catalogue, sorted and unique", racesOf([{ racial: {
 
 /* ------------------------- the demand engine ------------------------- */
 
-const { writeDemand, applyGenerated } = await import(new URL("../scripts/markets/engine/demand.mjs", import.meta.url));
+const { writeDemand, applyGenerated } = await import("../scripts/markets/engine/demand.mjs");
 
 /** A market location holding `goods`; `update` applies dotted paths to it like a document would. */
 function market(seed) {

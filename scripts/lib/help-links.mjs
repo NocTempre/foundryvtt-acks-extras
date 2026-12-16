@@ -87,7 +87,7 @@ export function injectHelpLinks(root) {
 
 /** Hook the Settings sidebar tab's render, which fires after the first render and every re-render. */
 export function installHelpLinks() {
-  Hooks.on("renderSettings", (app, element) => {
+  Hooks.on("renderSettings", (_app, element) => {
     const root = elementOf(element);
     if (!root) return;
     try {

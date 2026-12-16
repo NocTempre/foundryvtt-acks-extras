@@ -12,6 +12,7 @@ these entries and structural verification passed — your job is CORRECTNESS:
 finding the per-page peculiarities structure checks can't see.
 
 ## Tools (dev-only, LOCAL reference PDFs required — they exist on this machine)
+
 - `node tools/importer/dump-entry.mjs --pages mm {A} {B} --no-art` — FULL raw executor
   output per entry (stats incl. `_raw.*`, attack segments, spoils, every
   description paragraph). Dump in ~10-page slices to keep output manageable.
@@ -21,10 +22,12 @@ finding the per-page peculiarities structure checks can't see.
   (`openBook`, `pageItems`) to inspect a page's raw runs (x/y/str).
 
 ## Defenses (immunities / resistances / susceptibilities)
+
 These are NOT baked per creature. The executor scans each monster's OWN prose
 (from the seat's book) against a shipped vocabulary — the damage-type keys plus
 `register/_refs/defenseEffect.json` — and unions in the creature's TYPE-inherent
 defenses (an ACKS type rule authored once on the type node, cited). Rules:
+
 - Work from what ACKS PRINTS: the creature's own entry AND ACKS system rules
   (e.g. the MM creature-type definitions, which state type-wide immunities).
   You MAY apply an ACKS rule (cite book+page). You may NOT apply assumptions or
@@ -44,6 +47,7 @@ defenses (an ACKS type rule authored once on the type node, cited). Rules:
   case if you actually find one printed, with the ≤40-char evidence quote.
 
 ## Defect classes to hunt (per entry)
+
 1. **Prose jumbles** — run-on words (missing spaces), hyphen artifacts,
    truncated descriptions (entry continues past its page), stat/table text
    bleeding into paragraphs, paragraphs split or merged wrongly.
@@ -57,6 +61,7 @@ defenses (an ACKS type rule authored once on the type node, cited). Rules:
    belongs to a different monster.
 
 ## Output contract (STRICT)
+
 - Write ONE file: `register/_proposals/qa-p{A}-p{B}.json` — a JSON array of
   `{ "id", "page", "severity": "high|med|low", "defects": [ { "class", "note" } ],
      "assists": { … }?, "registerTokens": [ { "registry", "token" } ]? }`
@@ -72,6 +77,7 @@ defenses (an ACKS type rule authored once on the type node, cited). Rules:
 - Never transcribe prose into any file beyond 40-char evidence quotes.
 
 ## Final message back to the orchestrator
+
 - Entries audited / clean / defective (counts per class);
 - the 5 worst entries with one-line symptoms;
 - any SYSTEMIC pattern you saw (same defect across many pages) — these drive

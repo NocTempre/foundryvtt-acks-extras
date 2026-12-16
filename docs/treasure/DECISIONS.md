@@ -23,6 +23,7 @@ re-renders the pile's sheet on every Card change, and the doorway needs no
 storage of its own.
 
 **Rejected:**
+
 - *Hands.* A claim lands in an actor's inventory, so no hand is needed.
 - *A Cards sub-type.* It would need a world relaunch to register and buys
   nothing a flag does not.
@@ -308,7 +309,7 @@ in `order`, then the share is claimed like any card. The haul and the closed
 record count the share and the rest as two cards that sum to the stack. A failed
 delivery leaves the share as an unclaimed card, so the coin is never lost or
 credited twice. **Rejected:** shares kept on the card (the claim mark, the card's
-"to <name>" line and the record hold one name); decrementing the count (it
+"to \<name>" line and the record hold one name); decrementing the count (it
 shrinks the haul by what was delivered).
 
 What the last grab left is stored on the pot flag (`grab.leftover`: card id,
@@ -818,6 +819,7 @@ shares, beside experience, and the relay's `divide` op does the pot's half
 (MODEL, "The share-out"; contract `treasure-finds`, docs/lib/API.md).
 
 **Ruled:**
+
 - The op runs on the Judge's client and plans there, on the pot as the queue
   leaves it, with `planShareOut`. The payload carries only the user's figures.
   A seat may divide when it holds LIMITED on the pile and is the Judge or owns

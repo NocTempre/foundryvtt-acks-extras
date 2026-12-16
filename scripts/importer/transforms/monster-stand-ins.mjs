@@ -34,7 +34,10 @@ import { assembledDoc } from "../produces.mjs";
 import { ENCOUNTERS_DOC_ID, MONSTER_RAW_KEYS } from "../encounters-binding.mjs";
 import { foldLabel, printKey } from "../printed-name.mjs";
 
-/** The engine table and the raw table it is read from (`tools/validate-producers.mjs`, `assembledDoc`). */
+/**
+ * The engine table and the raw table it is read from (`tools/validate-producers.mjs`, `assembledDoc`).
+ * @public
+ */
 export const PRODUCES = Object.freeze({
   [ENCOUNTERS_DOC_ID]: { monsterStandIns: "monsterNotesProse" },
 });

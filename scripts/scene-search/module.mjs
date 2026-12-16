@@ -12,7 +12,7 @@ import { acksExtras } from "../namespace.mjs";
 import { requestPartyAction } from "../formation/player-requests.mjs";
 import { PARTY_CHECKS, resolveCheck, rollCheckFor } from "../formation/party-rolls.mjs";
 import { citeOf } from "../abilities/ability-rolls.mjs";
-import * as turnPlan from "../formation/turn-plan.mjs";
+import { turnPlan } from "./published.mjs";
 import { revealSecretDoor } from "../formation/doors.mjs";
 import { drawFallenTable, markCardOpened, recordOfMessage, takeOffBodies } from "../treasure/search.mjs";
 import { configureSceneChecks, registerSceneActivities } from "./activities.mjs";

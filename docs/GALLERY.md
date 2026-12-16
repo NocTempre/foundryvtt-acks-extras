@@ -12,7 +12,7 @@ Link here from the README and from release notes, never to a raw PNG path, so
 those links survive the next refresh.
 
 | Feature | What it shows | Guide | Shot |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Importing from your books | The Books tab of Manage Imports with the books staged on the server opened: each row's saved-text chip and its Open, Read again and Remove controls, then the picker that puts more there and the folder scan beside it | [guide](guides/importer.md#connecting-a-book) | [shot](releases/v2026.11.29/importer-books-tab.png) |
 | An adventure book, as one Adventure | An adventure book's Adventure open in the library, from beneath its title and map: what the import made of the book counted by kind, the note that importing adds only what a world is missing, and the Import button | [guide](guides/importer.md#an-adventure-book-as-one-adventure) | [shot](releases/v2026.11.14/importer-adventure.png) |
 | Map setup and token scale | The Country brush that paints a hex map's country as Regions: pills choose whether it paints the terrain, the territory or, in a world that holds a domain, the domain, each holding one value per hex, with the territory pill pressed, its four swatches, the eraser that clears that layer alone and the three brush sizes | [guide](guides/battlemap.md#painting-the-country) | [shot](releases/v2026.11.29/battlemap-country-brush.png) |

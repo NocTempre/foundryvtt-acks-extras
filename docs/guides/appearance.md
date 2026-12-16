@@ -22,7 +22,7 @@ shape the book look, and they only apply while you are using it.
 changes nothing for anyone else at the table.
 
 | Setting | What it does |
-|---|---|
+| --- | --- |
 | **World default** (default) | Draws what the Judge chose for the table under *Default look and sheets (world)*, [below](#choose-what-the-world-opens-on) |
 | **Book style** | The ACKS palette and lettering, everywhere this module draws |
 | **System style** | No ACKS palette and no ACKS lettering anywhere — every surface uses the colours and faces your client already uses |
@@ -63,7 +63,7 @@ opens — the character sheet, the item sheet, its dialogs. Per player, and
 ignored under System style.
 
 | Setting | What it does |
-|---|---|
+| --- | --- |
 | **Full dress** (default) | Banners, tabs and ACKS write-in fields throughout. The character sheet opens wider to fit them |
 | **Palette only** | The system keeps its own layout, spacing and width; only the colours change |
 
@@ -88,7 +88,7 @@ launch (a window offers the three choices to the Judge's seat) and changeable
 any time after.
 
 | Choice | What it does |
-|---|---|
+| --- | --- |
 | **Foundry — no ACKS styling** | Foundry's own colours and faces; sheets fall back to the next set that has one |
 | **ACKS system sheets** | The ACKS look, and the system's own sheets wherever it has one |
 | **ACKS Extras sheets** (default) | The ACKS look and this module's sheets throughout |

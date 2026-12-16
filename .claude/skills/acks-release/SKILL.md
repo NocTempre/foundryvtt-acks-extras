@@ -35,7 +35,7 @@ Told to continue, resume or try again, read the checkpoint and then
 believed, and a peer may have committed, tagged or published since:
 
 | Question | Read |
-|---|---|
+| --- | --- |
 | Is the version still free, or already this release? | `git fetch -q --tags origin`, then `git tag -l v<version>` and `git ls-remote --tags origin v<version>` |
 | Is the release commit landed, and is it the gated tree? | `git log --oneline -8`; `git rev-parse <sha>^{tree}` against the checkpoint |
 | Is the runtime still the one the smoke walk ran on? | step 6's preflight run |

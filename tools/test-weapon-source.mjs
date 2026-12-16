@@ -23,10 +23,10 @@ const check = (label, cond) => {
   pass++;
 };
 
-const seam = await import(new URL("../scripts/lib/weapons.mjs", import.meta.url));
-const profiles = await import(new URL("../scripts/equipment/profiles.mjs", import.meta.url));
-const { librarySource, WEAPONS_DOC, WEAPONS_TABLE } = await import(new URL("../scripts/equipment/weapon-source.mjs", import.meta.url));
-const { registerTable, unregisterTable, PRIORITY } = await import(new URL("../scripts/lib/tables.mjs", import.meta.url));
+const seam = await import("../scripts/lib/weapons.mjs");
+const profiles = await import("../scripts/equipment/profiles.mjs");
+const { librarySource, WEAPONS_DOC, WEAPONS_TABLE } = await import("../scripts/equipment/weapon-source.mjs");
+const { registerTable, unregisterTable, PRIORITY } = await import("../scripts/lib/tables.mjs");
 const { weaponRow, weaponKeys, keyForName, hasWeaponRows, registerWeaponSource, weaponFocusGroup, weaponThrowsAsAnyone, listedKind } = seam;
 
 // --- no import, no rows -----------------------------------------------------------
@@ -87,8 +87,8 @@ registerTable(LISTS, layer);
 
 // --- a declaration on the item outranks its row; taking it off returns the row ------
 {
-  const { ITEM_FLAGS } = await import(new URL("../scripts/equipment/constants.mjs", import.meta.url));
-  const { WEAPON_CATEGORY } = await import(new URL("../scripts/equipment/config.mjs", import.meta.url));
+  const { ITEM_FLAGS } = await import("../scripts/equipment/constants.mjs");
+  const { WEAPON_CATEGORY } = await import("../scripts/equipment/config.mjs");
   const flagged = (name, flags = {}) => ({ name, type: "weapon", system: {}, flags: { "acks-extras": flags } });
   const read = (item) => { const p = profiles.classifyWeapon(item); return { key: p.key, cat: p.cat, size: p.size, type: p.type }; };
   const row = weaponRow("zorgle");

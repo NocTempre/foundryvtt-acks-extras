@@ -120,6 +120,7 @@ This supersedes in part "the level cap and the builder's last die level are read
 This supersedes in part "a template naming a sword copies the imported Sword" in 2026-08-20 and the cost paragraph beneath it (a world copy per package), and the placement of skins and copies under `Class Templates / <Class>` in 2026-09-10; bundles and tables stay there. It qualifies 2026-08-19: the documents are still real and repairable, no longer independent per class. 2026-08-30's premise, a copy per class, no longer holds; its predicate, a pick list offers definitions only, stands.
 
 **Rejected.**
+
 - **A count of the classes using a part, found by scanning bundles.** `libraryItems` sees the documents loaded; a shelf not yet loaded answers with less, so a scan undercounts and a part still linked would be deleted.
 - **A list of classes on the part.** A second authority beside each bundle's `itemList`, to be kept in step by every edit a Judge makes there.
 - **`Variants` as the folder's name.** 2026-08-22 ("the word is paths, not variants") keeps "variation" for equipment qualities, and this folder holds more than variants of gear.
@@ -136,6 +137,7 @@ This supersedes in part "a template naming a sword copies the imported Sword" in
 **What it changes.** For a gnostic caster the cast engine's caster level (`magic/cast-level.mjs`, source `"ladder"`) becomes the class level (source `"class"`), which is what the printed page says and what per-level durations scale with. The strip's figure and the vancian rows (RR arcane, whose `casterLevel` ladder is a real caster-level lag) do not change. The cast engine does not yet read `levelCap`; the invocation-level choice in the cast dialog is the magic lane's slice.
 
 **Rejected.**
+
 - **Falling back to `casterLevel` when `levelCap` is blank.** No other compiled row names a ladder in `casterLevel` on a tradition with neither slots nor a pool, so the fallback would serve nothing and would keep the two axes tied for a homebrew row.
 - **A migration of worlds that hold the old rows.** Earlier-version data is not served (docs/DECISIONS.md §29); repairing the Classes shelf in place (docs/guides/classes.md, "Keeping documents current") rewrites the two rows.
 
@@ -341,6 +343,7 @@ The `experience` document's six engine tables (`keyAttributeXp`, `reserveRate`, 
 The owner's word 4, 2026-12-10: "Seems like compendium, should only need to recompute when there is a change (load on demand), a calculator that demands on load is not sequencing correctly. Honestly the calendar should work that way too..." The orchestrator reads it as: derived figures are computed when their table changes and stored where their reader finds them. Example: a Judge changes the printed per-proficiency figure in the table's sheet; that Judge's seat rewrites `xp.next` on every 0th-level character whose figure differs, and a second pass writes none.
 
 **Ruled.**
+
 - *Stored only from a table in hand.* `zeroLevelInHand` (`zero-level.mjs`): the table is held, or the compendium holds none. With the table pending, `guardLevelWrite` stores nothing (as an absent table already stored nothing).
 - *The writing client stores it after the load.* `onActorUpdate` (async) awaits `ensureZeroLevelTables` and `settleZeroThreshold` before deciding the ready notice, so the threshold of a first experience write on a cold seat is stored and the notice fires from the loaded table.
 - *A write of `zeroLevelXp` runs a pass* on the writing Judge's seat (`reconcileZeroThresholds`, from `onTablesWritten`, `userId === game.userId`): only the tracked 0th-level characters whose stored figure differs are written, and nothing where the compendium holds the table and the load did not bring it.

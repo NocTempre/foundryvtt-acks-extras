@@ -74,7 +74,7 @@ holds an edited one (`held-edits.mjs`).
 ## Slices, in build order
 
 | # | Phase | What | Agent | Board / probe |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | R4 left | 2 | the formation's `expectTables` lists stay (the import manager's notice reads them); R11's monsters readers of `survival` and `formation` have no entry yet, and R11's lib miscellany stores `light` and `senses` at rest when they take a codec (neither is ever pending before then; the design is the phase notes' `20261211-light-senses-at-rest-design.md`); the `peeking` reads that remain (`roadSurfaceKeys`, the column draw's light reads, the rest prompt's rows) start their own load until R12; the combat bridge loads inside its lane; the henchmen's slice takes the wage reads a render makes (`wageBill`, `nextDueOf`, `stackBodyWage`) | implementer | walk |
 | R9 | 2 | the redo, a group a slice: equipment (with the character sheet's prepare loads in `sheet.mjs`: its equipment load, and `ensureExperienceTables`, which serves no read now and goes with it, and the vitals' size bands, R11's monsters; the monster import's `sizeSquares` and `warmCasterReads` (`importer/importing/monster.mjs`) are the size tables' only other reader, R11's, and `monsters` stays lenient until it flips). Each moves its loads to its entries, deletes its per-writer guards, `ensure*` helpers and table lists, stores its at-rest figures, and switches its documents to refusing | implementer per slice | walk |
 | R10 | 2 | catalog: table schemas as literal-only data files, one catalog builds the codecs from them, validate refuses a number or a function in one, `node tools/index.mjs --tables <doc>`; the codec files are converted | implementer | offline |

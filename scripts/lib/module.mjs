@@ -25,21 +25,14 @@
  *     be equipped / what does it weigh", which the system spells out per type
  */
 import { acksExtras } from "../namespace.mjs";
-import * as movementScales from "./movement-scales.mjs";
+import { movementScales, vocab, wallGeometry, wallLayers, fields, library, tables, tableCodecs, services, itemModel, mount, attachment, capacity, money, bucketModel, bucketValue, moneyLogic, storage, places, actorRead, groups, groupEncounter, org, templateLogic, damageType, auraReachLogic, itemRunLogic, senses, light, timeUnit, perception, conditions, movementModes, survival } from "./published.mjs";
 import { MODULE_ID, LANG_PREFIX, ANIMAL_TYPE, GROUP_TYPE, TEMPLATE_TYPE, STATES_LOST_HOOK, FLAG_ROLL_MODS, FLAG_TURN_LIFE, FLAG_ENDS_ON, TURN_BEGAN_HOOK, TURN_ENDED_HOOK } from "./constants.mjs";
 import { turnLifeStep, readTurnLife, turnEdges, TURN_LIFE_EDGES } from "./turn-life.mjs";
 import { ENDS_ON_CAUSES, readEndsOn, endedBy } from "./ends-on.mjs";
 import { elementOf, isPrimaryGM, primaryGMSettled } from "./util.mjs";
 import { registerUiPresetSettings, promptUiPreset, effectiveLook, refreshSheetDefaults } from "./ui-preset.mjs";
-import * as vocab from "./vocab.mjs";
-import * as wallGeometry from "./wall-geometry.mjs";
-import * as wallLayers from "./wall-layers.mjs";
-import * as fields from "./fields.mjs";
-import * as library from "./library.mjs";
 import { declareLibraryIndexFields } from "./library.mjs";
-import * as tables from "./tables.mjs";
 import REFUSING_DOCS from "./rules/refusing-docs.mjs";
-import * as tableCodecs from "./table-codecs.mjs";
 import { RuleSet, ruleSets, whenInHand } from "./rules/rule-set.mjs";
 import { RulesMixin } from "./rules/rules-mixin.mjs";
 import { StoredFigure } from "./rules/stored-figure.mjs";
@@ -58,17 +51,9 @@ import "./henchmen-codecs.mjs";
 import "./markets-codecs.mjs";
 import "./magic-item-codecs.mjs";
 import "./travel-codecs.mjs";
-import * as services from "./services.mjs";
-import * as itemModel from "./item-model.mjs";
-import * as mount from "./mount.mjs";
-import * as attachment from "./attachment.mjs";
-import * as capacity from "./capacity.mjs";
-import * as money from "./money.mjs";
 import { COIN_SCOPE_SETTING } from "./money.mjs";
 import { COIN_ORDER_TEMPLATE, bindCoinOrder, coinOrderView, installCoinOrder } from "./coin-order.mjs";
-import * as bucketModel from "./bucket.mjs";
 import { BUCKET_ROW_TEMPLATE, BUCKET_TEMPLATE } from "./bucket.mjs";
-import * as bucketValue from "./bucket-value.mjs";
 import { applySettlement } from "./bucket-apply.mjs";
 import {
   restoreCompendiumLibrary,
@@ -84,26 +69,18 @@ import { installAmbientDaylightField } from "./ambient-daylight.mjs";
 import { installHelpLinks } from "./help-links.mjs";
 import { installPlayersOnlyTiles } from "./players-only-tile.mjs";
 import { keepDetachedMarks, pinLook } from "./client-pins.mjs";
-import * as moneyLogic from "./money-logic.mjs";
-import * as storage from "./storage.mjs";
-import * as places from "./place.mjs";
 import { summonerOf, summonsOf, placeSummons, pickPlacement, summonVerdict, dismissSummons, pickSummon, registerSummonPolicy, registerSummons } from "./summons.mjs";
 import { creatureOpens, packIdOfUuid } from "./summons-logic.mjs";
-import * as actorRead from "./actor-read.mjs";
 import { loadRuledata } from "./ruledata.mjs";
 import { resolveLevelValue } from "./vocab.mjs";
 import { acksCompatStubs, savingThrowFields, clearNewOnModuleType } from "./actor-compat.mjs";
 import AnimalData from "./data/animal-data.mjs";
 import GroupData from "./data/group-data.mjs";
 import TemplateData from "./data/template-data.mjs";
-import * as groups from "./group.mjs";
-import * as groupEncounter from "./group-encounter.mjs";
-import * as org from "./org.mjs";
 import { ORG_PARTIALS, redrawWindowsNaming } from "./org-chart-ui.mjs";
 import { CONFIRM_REMOVE_SETTING } from "./org-chart-ui-logic.mjs";
 import { CONFIRM_DELETE_SETTING } from "./confirm-delete.mjs";
 import { DELETE_LINKED_SETTING, WARN_DELETE_SETTING } from "./org-delete-logic.mjs";
-import * as templateLogic from "./template-logic.mjs";
 import { GroupSheet } from "./apps/group-sheet.mjs";
 import { TemplateSheet } from "./apps/template-sheet.mjs";
 import { registerMountDrop } from "./mount.mjs";
@@ -113,7 +90,6 @@ import { registerEncounterTokens } from "./group-encounter.mjs";
 import { FollowerCardSheet } from "./apps/follower-card-sheet.mjs";
 import { followerCardContext, renderFollowerCard, FOLLOWER_CARD_TEMPLATE, FOLLOWER_CARD_HOOK } from "./follower-card.mjs";
 import { FRAME_TEMPLATES } from "./frame.mjs";
-import * as damageType from "./damage-type.mjs";
 import {
   installAttackThrowPatch,
   addAttackContributor,
@@ -163,7 +139,6 @@ import { installWelcomeVersionPatch } from "./patches/welcome-version.mjs";
 import { addSpellUseClaimant, installSpellUsePatch, removeSpellUseClaimant } from "./patches/spell-use.mjs";
 import { addItemUseClaimant, installItemUsePatch, removeItemUseClaimant } from "./patches/item-use.mjs";
 import * as auraReach from "./aura-reach.mjs";
-import * as auraReachLogic from "./aura-reach-logic.mjs";
 import * as itemRun from "./item-run.mjs";
 import { installItemRunPresenter } from "./item-run-presenter.mjs";
 import { installItemRunCardIndex } from "./item-run-card-index.mjs";
@@ -171,14 +146,8 @@ import { installItemRunStrip, reachStripFor } from "./item-run-strip.mjs";
 import { installReachGlyph } from "./reach-glyph.mjs";
 import { installItemRunHud } from "./item-run-hud.mjs";
 import { installGearEffectSheet } from "./gear-effect-sheet.mjs";
-import * as itemRunLogic from "./item-run-logic.mjs";
-import * as senses from "./senses.mjs";
-import * as light from "./light.mjs";
 import { declareHarvestTables } from "./harvest.mjs";
-import * as timeUnit from "./time-unit.mjs";
-import * as perception from "./perception.mjs";
 import { registerPerceptionModes } from "./perception.mjs";
-import * as conditions from "./conditions.mjs";
 import {
   STATUS_PALETTE_SETTING, attackBarVerdict, installConditionRolls, lift, loseRecords, loseStates, lossInFlight, onStatusPaletteChange, readStatusPalette, registerStatusEffects,
 } from "./status-effects.mjs";
@@ -206,8 +175,6 @@ import {
   monthStart, nextMonthStart, monthsBetween, weekOfMonth, daysUntil,
 } from "./world-time.mjs";
 import { installWorldCalendar } from "./world-calendar.mjs";
-import * as movementModes from "./movement-modes.mjs";
-import * as survival from "./survival.mjs";
 import { wearDisguise, takeOffDisguise, disguiseOf, revealAllDisguises, installDisguiseTracker } from "./actor-disguise.mjs";
 import { installFollowerCardDisguiseChip } from "./actor-disguise-sheet.mjs";
 import { danglingRefCheck, fixEach, fixRepairs, registerRepairCheck, repairChecks, scanRepairs } from "./repair.mjs";

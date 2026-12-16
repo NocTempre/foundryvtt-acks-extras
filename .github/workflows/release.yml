@@ -11,18 +11,21 @@ on:
       - "v*"
   workflow_dispatch:
 
-permissions:
-  contents: write
+permissions: {}
 
 jobs:
   build-release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0 # zizmor: ignore[cache-poisoning] v4 caches only when told to
         with:
           node-version: 20
 
@@ -141,7 +144,7 @@ jobs:
       # installed apart (`analysis/`, left out of the zip) and need a later Node
       # than the build, so the packs are built before the switch.
       - name: Setup Node for static analysis
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0 # zizmor: ignore[cache-poisoning] v4 caches only when told to
         with:
           node-version: 22
 
@@ -229,15 +232,18 @@ jobs:
       # fired quarantine above.
       - name: Fail release on scan tooling error
         if: ${{ (steps.ipscan_tree.outputs.result == 'error' || steps.ipscan_zip.outputs.result == 'error') && steps.ipscan_tree.outputs.result != 'leak' && steps.ipscan_zip.outputs.result != 'leak' }}
+        env:
+          TREE: ${{ steps.ipscan_tree.outputs.result }}
+          ARTIFACT: ${{ steps.ipscan_zip.outputs.result }}
         run: |
           echo "::error::ip-scan crashed (exit 2) — the release is withheld, but visibility is unchanged."
-          echo "::error::tree=${{ steps.ipscan_tree.outputs.result }} artifact=${{ steps.ipscan_zip.outputs.result }}"
+          echo "::error::tree=$TREE artifact=$ARTIFACT"
           echo "::error::Fix the scanner (tools/ip-scan.mjs) and re-run; this is NOT a leak verdict."
           exit 1
 
       - name: Publish release
         if: ${{ github.event_name != 'workflow_dispatch' && steps.ipscan_tree.outputs.result == 'clean' && steps.ipscan_zip.outputs.result == 'clean' }}
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           name: ${{ steps.notes.outputs.title || github.ref_name }}
           body_path: ${{ runner.temp }}/release-notes.md

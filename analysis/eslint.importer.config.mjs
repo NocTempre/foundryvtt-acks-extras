@@ -39,6 +39,13 @@ export const MAP_READERS = [
   { selector: "MemberExpression[computed=false][property.name='getImageData']", message: READER },
 ];
 
+/**
+ * The computed import, which no tool can follow: knip calls what it loads unused.
+ *
+ * @type {Refusal}
+ */
+export const COMPUTED = { selector: "ImportExpression[source.type!='Literal']", message: "An import whose path is computed can reach any file. Name the file" };
+
 const OTHER_GAME = "Code for another game's books stays on its parked branch";
 /**
  * Another game's ids, and the computed import that could reach its files.
@@ -48,7 +55,7 @@ const OTHER_GAME = "Code for another game's books stays on its parked branch";
 export const PARKED = [
   { selector: String.raw`Literal[value=/^ose(?:\.|$)|^kind\.ose(?:Monster|Location)$/]`, message: OTHER_GAME },
   { selector: String.raw`TemplateElement[value.cooked=/^ose(?:\.|$)|^kind\.ose(?:Monster|Location)$/]`, message: OTHER_GAME },
-  { selector: "ImportExpression[source.type!='Literal']", message: "An import whose path is computed can reach any file. Name the file" },
+  COMPUTED,
 ];
 
 /**

@@ -45,6 +45,7 @@ const HOMELAND_LANGUAGES_TABLE = "homelandLanguages";
  * at override priority, and no import produces it. It is declared beside its
  * reader because the form's module needs Foundry to load. Its rows are keyed by
  * the world's culture ids, so no static list can name them.
+ * @public
  */
 export const PRODUCES = Object.freeze({ [PEOPLE_DOC]: { [HOMELAND_LANGUAGES_TABLE]: null } });
 

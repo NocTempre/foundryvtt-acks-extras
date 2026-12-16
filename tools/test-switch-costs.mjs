@@ -29,12 +29,12 @@ globalThis.game = {
 };
 
 const S = new URL("../scripts/", import.meta.url);
-const { switchCost, switchCostSource, switchWaivers, waiverEntitlement, WAIVER_ABILITY_ID, SWAP_WAIVER_TARGET, WAIVER_KINDS, SWITCH_STEPS, SWITCH_TABLE } = await import(new URL("equipment/switch-costs.mjs", S));
-const { CONSUMED_TARGETS } = await import(new URL("lib/typed-modifiers.mjs", S));
-const { LOCATABLE_FIELDS, materializeEffects } = await import(new URL("importer/executor.mjs", S));
-const { RULEDATA_DOC } = await import(new URL("equipment/overlays/scavenged.mjs", S));
-const { registerTable, unregisterTable, PRIORITY } = await import(new URL("lib/tables.mjs", S));
-const { TABLE_EXTRACTIONS } = await import(new URL("importer/table-extractions.mjs", S));
+const { switchCost, switchCostSource, switchWaivers, waiverEntitlement, WAIVER_ABILITY_ID, SWAP_WAIVER_TARGET, WAIVER_KINDS, SWITCH_STEPS, SWITCH_TABLE } = await import("../scripts/equipment/switch-costs.mjs");
+const { CONSUMED_TARGETS } = await import("../scripts/lib/typed-modifiers.mjs");
+const { LOCATABLE_FIELDS, materializeEffects } = await import("../scripts/importer/executor.mjs");
+const { RULEDATA_DOC } = await import("../scripts/equipment/overlays/scavenged.mjs");
+const { registerTable, unregisterTable, PRIORITY } = await import("../scripts/lib/tables.mjs");
+const { TABLE_EXTRACTIONS } = await import("../scripts/importer/table-extractions.mjs");
 
 let pass = 0;
 const check = (label, cond) => {

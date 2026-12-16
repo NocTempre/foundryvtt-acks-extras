@@ -35,7 +35,7 @@ authoring surface.
 first) stages the content it publishes:
 
 | Page | Comes from |
-|---|---|
+| --- | --- |
 | Guides | `docs/guides/*.md` |
 | Feature gallery | `docs/GALLERY.md` + `docs/releases/**` |
 | What this is / Install / Getting started | the matching `##` sections of the root `README.md` |
