@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * The codecs of the `treasure` document's engine tables as RollTables of the
  * rules compendium (`table-codecs.mjs`), registered when this file is imported,
@@ -31,8 +32,13 @@
  * one-row records and per-part provenance".
  */
 import { LEGEND_LISTS, TREASURE_DOC_ID } from "../importer/treasure-binding.mjs";
+import { isRecord } from "./sheet-rows.mjs";
 import { registerCodec } from "./table-codecs.mjs";
 import { bandListCodec, col, gridCodec, rowListCodec, recordsCodec, scalarCodec } from "./table-shapes.mjs";
+
+/** @typedef {import("./table-codecs.mjs").TableCodec} TableCodec */
+/** @typedef {import("./table-shapes.mjs").Band} Band */
+/** @typedef {import("./table-shapes.mjs").BandSpec} BandSpec */
 
 /** The coin columns of a treasure type and of its unit line. */
 const COIN_KEYS = Object.freeze(["cp", "sp", "ep", "gp", "pp"]);
@@ -42,20 +48,49 @@ const LEGEND_CHOICES = Object.freeze(Object.values(LEGEND_LISTS).flat());
 
 const TYPE_COLUMNS = Object.freeze([...["category", "avgValue", ...COIN_KEYS, "gems", "jewelry", "magic"].map((key) => col(key, "string")), col("terms", "json")]);
 
-const VALUE_BAND = { text: (b) => b.type, textKey: "type", cols: ["value"] };
+/**
+ * The words of a band: its field `key` where that holds a string.
+ * @param {string} key
+ * @returns {(band: Band) => string}
+ */
+const wordsOf = (key) => (band) => {
+  const words = band?.[key];
+  return typeof words === "string" ? words : "";
+};
 
-const SPECIAL_BAND = { text: (b) => b.result, textKey: "result", cols: ["keep"] };
+/** @type {BandSpec} */
+const VALUE_BAND = { text: wordsOf("type"), textKey: "type", cols: ["value"] };
 
-/** A dice legend: its rows keep their order, and a row's blank `avg` reads null where its `list` reads absent. */
+/** @type {BandSpec} */
+const SPECIAL_BAND = { text: wordsOf("result"), textKey: "result", cols: ["keep"] };
+
+/**
+ * A dice legend: its rows keep their order, and a row's blank `avg` reads null where its `list` reads absent.
+ * @param {string} tableId
+ * @returns {TableCodec}
+ */
 function legendCodec(tableId) {
-  const base = rowListCodec(tableId, { columns: [col("dice", "string"), col("avg", "string"), col("kind", "string"), col("list", "choice", LEGEND_CHOICES)], key: "legend" });
-  return { ...base, fromDocs: (docs, read) => ({ legend: base.fromDocs(docs, read).legend.map((row) => ({ avg: null, ...row })) }) };
+  const base = rowListCodec(tableId, { columns: [col("dice", "string"), col("avg", "string"), col("kind", "string"), col("list", "choice", [...LEGEND_CHOICES])], key: "legend" });
+  return {
+    ...base,
+    fromDocs: (docs, read) => {
+      const table = base.fromDocs(docs, read);
+      const rows = isRecord(table) && Array.isArray(table["legend"]) ? /** @type {unknown[]} */ (table["legend"]) : [];
+      return { legend: rows.map((row) => ({ avg: null, ...(isRecord(row) ? row : {}) })) };
+    },
+  };
 }
 
-const reg = (tableId, codec) => registerCodec(`${TREASURE_DOC_ID}.${tableId}`, codec);
+/**
+ * @param {string} tableId
+ * @param {TableCodec} codec
+ */
+const reg = (tableId, codec) => {
+  registerCodec(`${TREASURE_DOC_ID}.${tableId}`, codec);
+};
 
 // `terms` came after the other columns: a world imported before reads it blank, and the deal says so once (`dealMessages`).
-for (const tableId of ["typeClassic", "typeHeroic", "typeGritty"]) reg(tableId, { ...recordsCodec(tableId, { columns: TYPE_COLUMNS, nullBlank: true }), later: ["terms"] });
+for (const tableId of ["typeClassic", "typeHeroic", "typeGritty"]) reg(tableId, { ...recordsCodec(tableId, { columns: [...TYPE_COLUMNS], nullBlank: true }), later: ["terms"] });
 reg("typeUnits", recordsCodec("typeUnits", { columns: COIN_KEYS.map((key) => col(key, "string")) }));
 for (const tableId of ["gemValue", "jewelryValue"]) reg(tableId, bandListCodec(tableId, { band: VALUE_BAND, columns: [col("value", "string")], wrap: "bands" }));
 for (const tableId of ["gemDice", "jewelryDice"]) reg(tableId, legendCodec(tableId));

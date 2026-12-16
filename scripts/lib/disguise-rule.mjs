@@ -1,3 +1,4 @@
+// @ts-check
 /* global game */
 /**
  * What the Disguise proficiency's throw carries beyond its own target (RR p. 109):
@@ -20,6 +21,7 @@
  * impersonation figure does (`scripts/character-sheet/scarring-effect.mjs`).
  */
 import { CIRCUMSTANCE } from "./vocab.mjs";
+import { isRecord } from "./sheet-rows.mjs";
 import { citeOf, expectTables, optTable } from "./tables.mjs";
 
 /** The document the Disguise figures arrive in. */
@@ -35,31 +37,40 @@ export function declareDisguiseTables() {
   expectTables(DISGUISE_DOC, [DISGUISE_TABLE]);
 }
 
-/** A whole number (any sign, zero included), else null. */
+/**
+ * A whole number (any sign, zero included), else null.
+ * @param {unknown} v
+ * @returns {number | null}
+ */
 function figure(v) {
-  return Number.isInteger(v) ? v : null;
+  return typeof v === "number" && Number.isInteger(v) ? v : null;
 }
+
+/** @typedef {{personaBonus: number|null, differencePenalty: number|null, seeTarget: number|null, seePerRank: number|null, cite: string|null}} DisguiseRule */
 
 /**
  * The imported Disguise figures, each null until read and read as unknown where
  * it is not a whole number. Null where the table is not imported. `cite` is the
  * page the row was read from, or null for a Judge's own override.
  *
- * @returns {{personaBonus: number|null, differencePenalty: number|null, seeTarget: number|null, seePerRank: number|null, cite: string|null}|null}
+ * @returns {DisguiseRule|null}
  */
 export function disguiseRule() {
   const table = optTable(DISGUISE_DOC, DISGUISE_TABLE);
-  if (!table || typeof table !== "object" || Array.isArray(table)) return null;
+  if (!isRecord(table)) return null;
   return {
-    personaBonus: figure(table.personaBonus),
-    differencePenalty: figure(table.differencePenalty),
-    seeTarget: figure(table.seeTarget),
-    seePerRank: figure(table.seePerRank),
+    personaBonus: figure(table["personaBonus"]),
+    differencePenalty: figure(table["differencePenalty"]),
+    seeTarget: figure(table["seeTarget"]),
+    seePerRank: figure(table["seePerRank"]),
     cite: citeOf(DISGUISE_DOC, DISGUISE_TABLE),
   };
 }
 
-/** Each entry's word, the figure it carries and its part's key. */
+/**
+ * Each entry's word, the figure it carries and its part's key.
+ * @type {readonly {key: string, when: string, figure: "personaBonus" | "differencePenalty"}[]}
+ */
 const ENTRIES = Object.freeze([
   { key: "disguisePersona", when: CIRCUMSTANCE.persona, figure: "personaBonus" },
   { key: "disguiseOtherSex", when: CIRCUMSTANCE.otherSex, figure: "differencePenalty" },
@@ -74,8 +85,8 @@ const ENTRIES = Object.freeze([
  * the parts stay out of capability stacking and combine. A figure not imported,
  * or zero, makes no entry; with nothing imported the list is empty.
  *
- * @param {ReturnType<typeof disguiseRule>} [rule] the imported figures
- * @returns {{effect: null, id: null, label: string, cite: string, sourceAlignment: null, part: object}[]}
+ * @param {DisguiseRule | null} [rule] the imported figures
+ * @returns {{effect: null, id: null, label: string, cite: string, sourceAlignment: null, part: {on: string, key: string, ref: string, when: string, value: number | null}}[]}
  */
 export function disguiseThrowEntries(rule = disguiseRule()) {
   if (!rule) return [];

@@ -461,7 +461,7 @@ export function unfitRows(columns, results) {
  * @property {Column[]} columns
  * @property {boolean} [rolled] true where the codec names none
  * @property {(table: object, ctx: CodecContext) => CodecDoc[] | undefined} toDocs
- * @property {(docs: {subKey: string | null, doc: {name?: string, flags?: unknown}}[], read: Reader) => object} fromDocs
+ * @property {(docs: {subKey: string | null, doc: {name?: string, flags?: unknown}}[], read: Reader) => unknown} fromDocs
  * @property {string[]} [later]
  */
 
@@ -713,7 +713,7 @@ export function makeReader() {
  * One codec table decoded from its documents.
  * @param {string} key the codec key
  * @param {{subKey: string|null, doc: {name?: string, flags?: unknown}}[]} docs
- * @returns {{table: object, unread: {name: string, key: string}[]}|null} null where no codec is registered
+ * @returns {{table: unknown, unread: {name: string, key: string}[]}|null} null where no codec is registered
  */
 export function decodeTable(key, docs) {
   const codec = codecFor(key);
@@ -732,7 +732,7 @@ export function decodeTable(key, docs) {
  * documents' stamps so `citeOf` still answers.
  * @param {string} docId
  * @param {TableDoc | null} stored the setting's document
- * @param {{tables: Record<string, object>, cites?: Record<string, string>, subCites?: Record<string, Record<string, string>>, book?: string|null}|null} decoded
+ * @param {{tables: Record<string, unknown>, cites?: Record<string, string>, subCites?: Record<string, Record<string, string>>, book?: string|null}|null} decoded
  * @returns {TableDoc | null} null where neither source has the document
  */
 export function worldLayer(docId, stored, decoded) {

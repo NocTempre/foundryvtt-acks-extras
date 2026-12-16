@@ -1,3 +1,4 @@
+// @ts-check
 /* global CONFIG, game */
 /**
  * Core patch: an actor's morale roll, handed to whichever feature provides
@@ -33,22 +34,50 @@ export const MORALE_ROLL_CONTRACT = "morale-roll";
 /** World setting: whether a sheet's Morale button opens the provider's page. */
 export const SETTING_MORALE_PAGE = "moralePage";
 
+/** @typedef {{event?: object | null} & Record<string, unknown>} MoraleOptions what a sheet's Morale button passes to the roll */
+/** @typedef {(options?: MoraleOptions | null) => unknown} RollMorale */
+/** @typedef {Actor.Implementation & {rollMorale?: RollMorale}} MoraleActor */
+/** @typedef {{open: (actor: MoraleActor, options: MoraleOptions | null) => unknown}} MoraleProvider */
+
+/**
+ * The world's setting store as this file reads it: the module's own keys are not in Foundry's setting types.
+ * @returns {{get: (scope: string, key: string) => unknown}} the game's settings
+ */
+function settingStore() {
+  return /** @type {{get: (scope: string, key: string) => unknown}} */ (/** @type {unknown} */ (game.settings));
+}
+
+/** @returns {boolean} whether the page switch is on; off where the setting cannot be read */
 function pageEnabled() {
   try {
-    return game.settings.get(MODULE_ID, SETTING_MORALE_PAGE) !== false;
+    return settingStore().get(MODULE_ID, SETTING_MORALE_PAGE) !== false;
   } catch {
     return false;
   }
 }
 
 /**
+ * The provider of the morale page, or null where none is registered.
+ * @returns {MoraleProvider | null}
+ */
+function moraleProvider() {
+  const provider = services.get(MORALE_ROLL_CONTRACT);
+  return typeof provider?.["open"] === "function" ? /** @type {MoraleProvider} */ (provider) : null;
+}
+
+/**
  * MIXED form: the provider's page replaces the roll, and everything that
  * declines it falls through to core's.
+ * @this {MoraleActor}
+ * @param {RollMorale} wrapped
+ * @param {MoraleOptions | null} [options]
+ * @returns {unknown}
  */
 function onRollMorale(wrapped, options = {}) {
+  /** @returns {unknown} */
   const core = () => withMoraleConditions(this, () => withLegacyRollModes(() => wrapped(options)));
-  const provider = services.get(MORALE_ROLL_CONTRACT);
-  if (typeof provider?.open !== "function" || !pageEnabled() || skipDialogFor(options?.event)) return core();
+  const provider = moraleProvider();
+  if (!provider || !pageEnabled() || skipDialogFor(options?.event)) return core();
   try {
     return provider.open(this, options);
   } catch (err) {
@@ -58,9 +87,17 @@ function onRollMorale(wrapped, options = {}) {
   }
 }
 
+/**
+ * Core's config, read for the Actor document class, which is absent before the system sets it.
+ * @returns {{Actor?: {documentClass?: {prototype?: MoraleActor}}}}
+ */
+function actorConfig() {
+  return CONFIG;
+}
+
 /** Install at `ready`, when the system's Actor class is final. */
 export function installMoraleRollPatch() {
-  const proto = CONFIG.Actor?.documentClass?.prototype;
+  const proto = actorConfig().Actor?.documentClass?.prototype;
   if (typeof proto?.rollMorale !== "function") {
     console.warn(`${MODULE_ID} | no Actor#rollMorale to wrap; morale rolls stay the system's own.`);
     return;
@@ -70,7 +107,12 @@ export function installMoraleRollPatch() {
     return;
   }
   const original = proto.rollMorale;
-  proto.rollMorale = function (options) {
+  /**
+   * @this {MoraleActor}
+   * @param {MoraleOptions | null} [options]
+   * @returns {unknown}
+   */
+  proto.rollMorale = function rollMorale(options) {
     return onRollMorale.call(this, (o) => original.call(this, o), options);
   };
 }

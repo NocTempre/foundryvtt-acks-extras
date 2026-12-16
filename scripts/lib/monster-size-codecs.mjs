@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * The codecs of the `monsters` document's three size tables as RollTables of
  * the rules compendium (`table-codecs.mjs`), registered when this file is
@@ -22,16 +23,23 @@ import { col, recordsCodec } from "./table-shapes.mjs";
 /** The document the size tables belong to. */
 const DOC = "monsters";
 
-/** A row per line, a column per size category (or the given figures), a missing line marked. */
+/** @typedef {import("./table-codecs.mjs").Column} Column */
+
+/**
+ * A row per line, a column per size category (or the given figures), a missing line marked.
+ * @param {string} tableId
+ * @param {Column[]} columns
+ */
 function rowsCodec(tableId, columns) {
   const keys = columns.map((c) => c.key);
   return recordsCodec(tableId, {
     columns: [...columns, col("missing", "boolean")],
-    encode: (record) => (record?.__missing ? { missing: true } : Object.fromEntries(keys.map((k) => [k, record?.[k]]))),
+    encode: (record) => (record["__missing"] ? { missing: true } : Object.fromEntries(keys.map((k) => [k, record[k]]))),
     decode: ({ missing, ...cells }) => (missing ? { __missing: true } : cells),
   });
 }
 
+/** @returns {Column[]} */
 const sizeColumns = () => Object.keys(SIZES).map((key) => col(key, "string"));
 
 registerCodec(`${DOC}.sizeFrontage`, rowsCodec("sizeFrontage", sizeColumns()));

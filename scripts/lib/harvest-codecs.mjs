@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * The codecs of the `harvest` document's six engine tables as RollTables of the
  * rules compendium (`table-codecs.mjs`), registered when this file is imported,
@@ -19,34 +20,52 @@
  */
 import { hash36 } from "../importer/printed-name.mjs";
 import { HARVEST_DOC } from "./harvest.mjs";
+import { isRecord } from "./sheet-rows.mjs";
 import { registerCodec } from "./table-codecs.mjs";
 import { assertUniqueParts, col, dieOf, mainOf, readCols, recordCodec, resultData, stampedIn, tableData, tableName } from "./table-shapes.mjs";
 
-/** A table of rows keyed by a printed label, each `{label, [field]}`: the label its words, `field` its string column. */
+/** @typedef {import("./table-codecs.mjs").TableCodec} TableCodec */
+
+/**
+ * A table of rows keyed by a printed label, each `{label, [field]}`: the label its words, `field` its string column.
+ * @param {string} tableId
+ * @param {string} field
+ * @returns {TableCodec}
+ */
 function labelledRows(tableId, field) {
   return {
     columns: [col("nameKey", "string"), col(field, "string")],
     rolled: false,
+    /** @param {unknown} table */
     toDocs(table) {
-      const results = Object.entries(table ?? {}).map(([nameKey, row], i) =>
-        resultData({ part: hash36(nameKey), text: row?.label ?? "", range: [i + 1, i + 1], row: { nameKey, [field]: row?.[field] } }),
-      );
+      const results = Object.entries(isRecord(table) ? table : {}).map(([nameKey, row], i) => {
+        const cells = isRecord(row) ? row : {};
+        const label = cells["label"];
+        return resultData({ part: hash36(nameKey), text: typeof label === "string" ? label : "", range: [i + 1, i + 1], row: { nameKey, [field]: cells[field] } });
+      });
       assertUniqueParts(`${HARVEST_DOC}.${tableId}`, results);
       return [{ subKey: null, data: tableData({ name: tableName(tableId), formula: dieOf(results.length), results }) }];
     },
     fromDocs(docs, read) {
       const main = mainOf(docs);
+      /** @type {Record<string, unknown>} */
       const out = {};
       for (const { result } of stampedIn(main)) {
         const nameKey = read.cell(main, result, "nameKey");
-        if (nameKey !== null) out[nameKey] = { label: read.text(result), ...readCols(main, result, read, [field]) };
+        if (typeof nameKey === "string") out[nameKey] = { label: read.text(result), ...readCols(main, result, read, [field]) };
       }
       return out;
     },
   };
 }
 
-const reg = (tableId, codec) => registerCodec(`${HARVEST_DOC}.${tableId}`, codec);
+/**
+ * @param {string} tableId
+ * @param {TableCodec} codec
+ */
+const reg = (tableId, codec) => {
+  registerCodec(`${HARVEST_DOC}.${tableId}`, codec);
+};
 
 reg("parts", labelledRows("parts", "ruinedBy"));
 reg("prerequisites", labelledRows("prerequisites", "requires"));

@@ -1,3 +1,4 @@
+// @ts-check
 /* global canvas, foundry */
 /**
  * Core patch: a light the module manages on a token reaches exactly its
@@ -18,11 +19,18 @@ import { isManagedLight } from "../token-sync.mjs";
 /** The wrapped method's path, as libWrapper takes it. */
 const TARGET = "foundry.canvas.placeables.Token.prototype._getLightSourceData";
 
+/** @typedef {{dim?: number | null, bright?: number | null}} LightFigures a token's light radii in scene units */
+/** @typedef {{light?: LightFigures | null}} LightTokenDoc */
+/** @typedef {{dim?: number, bright?: number}} LightData the light source data core builds, in pixels */
+/** @typedef {(...args: unknown[]) => LightData | null | undefined} GetLightSourceData */
+/** @typedef {{document: LightTokenDoc, _getLightSourceData?: GetLightSourceData}} LightToken */
+
 /**
  * A radius in scene units as canvas pixels, with no padding: the sign kept,
  * zero staying zero, as `getLightRadius` treats them.
- * @param {number} units
+ * @param {number | null | undefined} units
  * @param {number} pixelsPerUnit `canvas.dimensions.distancePixels`
+ * @returns {number}
  */
 export function unpaddedRadius(units, pixelsPerUnit) {
   const n = Number(units) || 0;
@@ -32,22 +40,46 @@ export function unpaddedRadius(units, pixelsPerUnit) {
 
 /**
  * The light source data core built, with a managed light's padding taken off.
- * @param {object} data `_getLightSourceData`'s result
- * @param {TokenDocument} tokenDoc the token's document
- * @param {number} pixelsPerUnit `canvas.dimensions.distancePixels`
- * @returns {object} `data`, changed in place for a managed light
+ * @param {LightData | null | undefined} data `_getLightSourceData`'s result
+ * @param {LightTokenDoc} tokenDoc the token's document
+ * @param {number | undefined} pixelsPerUnit `canvas.dimensions.distancePixels`
+ * @returns {LightData | null | undefined} `data`, changed in place for a managed light
  */
 export function unpadLightData(data, tokenDoc, pixelsPerUnit) {
-  if (!data || !isManagedLight(tokenDoc) || !(pixelsPerUnit > 0)) return data;
+  if (!data || !isManagedLight(tokenDoc) || pixelsPerUnit === undefined || !(pixelsPerUnit > 0)) return data;
   const light = tokenDoc.light ?? {};
   data.dim = unpaddedRadius(light.dim, pixelsPerUnit);
   data.bright = unpaddedRadius(light.bright, pixelsPerUnit);
   return data;
 }
 
-/** WRAPPER form: core builds the data, and a managed light loses its padding. */
+/**
+ * The canvas, absent before the game builds one.
+ * @returns {{dimensions?: {distancePixels?: number} | null} | undefined}
+ */
+function canvasView() {
+  return typeof canvas === "undefined" ? undefined : canvas;
+}
+
+/**
+ * WRAPPER form: core builds the data, and a managed light loses its padding.
+ * @this {LightToken}
+ * @param {GetLightSourceData} wrapped
+ * @param {...unknown} args
+ * @returns {LightData | null | undefined}
+ */
 function onLightSourceData(wrapped, ...args) {
-  return unpadLightData(wrapped(...args), this.document, canvas?.dimensions?.distancePixels);
+  return unpadLightData(wrapped(...args), this.document, canvasView()?.dimensions?.distancePixels);
+}
+
+/** @typedef {{canvas?: {placeables?: {Token?: {prototype?: LightToken}}}}} CoreNamespace the parts of core's namespace this patch reads */
+
+/**
+ * Core's namespace, read for the Token class, which a runtime without a canvas lacks.
+ * @returns {CoreNamespace | undefined}
+ */
+function coreNamespace() {
+  return typeof foundry === "undefined" ? undefined : /** @type {CoreNamespace} */ (/** @type {unknown} */ (foundry));
 }
 
 /**
@@ -56,7 +88,7 @@ function onLightSourceData(wrapped, ...args) {
  * the wrapped method.
  */
 export function installTokenLightPaddingPatch() {
-  const proto = foundry?.canvas?.placeables?.Token?.prototype;
+  const proto = coreNamespace()?.canvas?.placeables?.Token?.prototype;
   if (typeof proto?._getLightSourceData !== "function") {
     console.warn(`${MODULE_ID} | no Token#_getLightSourceData to wrap; a managed light keeps core's padding.`);
     return;
@@ -65,7 +97,12 @@ export function installTokenLightPaddingPatch() {
     globalThis.libWrapper.register(MODULE_ID, TARGET, onLightSourceData, "WRAPPER");
   } else {
     const original = proto._getLightSourceData;
-    proto._getLightSourceData = function (...args) {
+    /**
+     * @this {LightToken}
+     * @param {...unknown} args
+     * @returns {LightData | null | undefined}
+     */
+    proto._getLightSourceData = function _getLightSourceData(...args) {
       return onLightSourceData.call(this, (...a) => original.apply(this, a), ...args);
     };
   }

@@ -1,4 +1,4 @@
-/* global ui */
+// @ts-check
 /**
  * The stack prompts: how many to take off a stack (divide) and how much to use
  * from one (use), each asked the same way by every sheet that lists a stack.
@@ -9,6 +9,7 @@ import { makeLoc } from "./util.mjs";
 import { divideStack, stackCountOf } from "./item-model.mjs";
 import { isStackable } from "./storage-logic.mjs";
 import { fillOf, spendFrom } from "./stack-fill.mjs";
+import { shown } from "./stack-count.mjs";
 import { notifyGuidance } from "./notify.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
@@ -16,14 +17,12 @@ const loc = makeLoc(LANG_PREFIX);
 /** The width inside which a typed figure counts as what is left, so float dust never reads as one over. */
 const FIGURE_DUST = 1e-9;
 
-/** A figure as a prompt prints it: at most two decimals, no trailing zeros. */
-const shown = (n) => String(Math.round(Number(n) * 100) / 100);
-
 /**
  * Ask how many to take off `item`'s stack and divide that many into a row of
  * their own (`divideStack`). A prompt dismissed writes nothing and says
  * nothing; a count that does not fall strictly inside the stack — none, all
  * of it, or more — is refused with a warning.
+ * @param {Item | null | undefined} item
  * @returns {Promise<Item|null>} the new row, or null when nothing was divided
  */
 export async function promptDivide(item) {

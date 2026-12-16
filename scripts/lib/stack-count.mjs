@@ -1,3 +1,4 @@
+// @ts-check
 /* global game */
 /**
  * What a list row prints for its count: the face it draws, and the tooltip that
@@ -13,14 +14,40 @@ import { isCurrency, stackCountOf } from "./item-model.mjs";
 import { countKey } from "./util.mjs";
 import { blindTo, fillOf, unsizedOf } from "./stack-fill.mjs";
 
-/** A figure as a row prints it: at most two decimals, no trailing zeros. */
-const shown = (n) => String(Math.round(Number(n) * 100) / 100);
+/** @typedef {NonNullable<ReturnType<typeof fillOf>>} FilledRow a fill with the source that counts it */
 
-/** What one bundle is called, by the source that counts it; a source with no entry is named by its unit. */
+/** @returns {typeof game.user | null} the seat's user, null before the game has one */
+function seatUser() {
+  return typeof game === "undefined" ? null : game.user;
+}
+
+/** The scale a figure is rounded at to print two decimals. */
+const SHOWN_SCALE = 100;
+
+/** The scale a shortfall is rounded at to drop floating-point dust. */
+const SHORT_SCALE = 1e9;
+
+/**
+ * A figure as a row prints it: at most two decimals, no trailing zeros.
+ * @param {unknown} n
+ * @returns {string}
+ */
+export const shown = (n) => String(Math.round(Number(n) * SHOWN_SCALE) / SHOWN_SCALE);
+
+/**
+ * What one bundle is called, by the source that counts it; a source with no entry is named by its unit.
+ * @type {Readonly<Record<string, string>>}
+ */
 const NOUNS = Object.freeze({ ammunition: "bundle", food: "unit", water: "vessel" });
+
+/** @type {Readonly<Record<string, string>>} */
 const UNIT_NOUNS = Object.freeze({ count: "bundle", days: "unit" });
 
-/** The text a fill draws in place of `×N`: `left/of`, with ` d` after days. */
+/**
+ * The text a fill draws in place of `×N`: `left/of`, with ` d` after days.
+ * @param {FilledRow} fill
+ * @returns {string}
+ */
 function fillFace(fill) {
   return game.i18n.format(`ACKS-LIB.stack.face.${fill.unit}`, { left: shown(fill.left), of: shown(fill.of) });
 }
@@ -28,13 +55,15 @@ function fillFace(fill) {
 /**
  * The tooltip of a fill: what is left of what the bundles hold, what a bundle
  * holds and where that size came from, and what is missing from full.
+ * @param {FilledRow} fill
+ * @returns {string}
  */
 function fillTip(fill) {
   const { unit, left, of, per, bundles, from, cite, source } = fill;
   const parts = [game.i18n.format(`ACKS-LIB.stack.leftOf.${unit}`, { left: shown(left), of: shown(of) })];
   if (unit === "count" || unit === "days") {
     const noun = game.i18n.localize(countKey(`ACKS-LIB.stack.noun.${NOUNS[source] ?? UNIT_NOUNS[unit]}`, bundles));
-    const holds = game.i18n.format(`ACKS-LIB.stack.holds.${unit}`, { n: bundles, noun, per: shown(per) });
+    const holds = game.i18n.format(`ACKS-LIB.stack.holds.${unit}`, { n: String(bundles), noun, per: shown(per) });
     const named = from === "import" && cite
       ? game.i18n.format("ACKS-LIB.stack.from.importCite", { cite })
       : game.i18n.localize(`ACKS-LIB.stack.from.${from}`);
@@ -42,7 +71,7 @@ function fillTip(fill) {
   }
   // Only the Judge's seat is drawn a blind fill (`countView`), so the tip says what the players are not told.
   if (fill.blind) parts.push(game.i18n.localize("ACKS-LIB.stack.blindTip"));
-  const short = Math.round((of - left) * 1e9) / 1e9;
+  const short = Math.round((of - left) * SHORT_SCALE) / SHORT_SCALE;
   if (short > 0 && unit === "count") {
     parts.push(bundles > 1
       ? game.i18n.format("ACKS-LIB.stack.short.lastHolds", { n: shown(left - per * (bundles - 1)) })
@@ -66,7 +95,7 @@ function fillTip(fill) {
  *   each figure's source; a provision with no size keeps the `×N` face and its
  *   tip says why its days are not counted.
  */
-export function countView(item, { fill: wantsFill = false, isGM = !!game.user?.isGM } = {}) {
+export function countView(item, { fill: wantsFill = false, isGM = Boolean(seatUser()?.isGM) } = {}) {
   const qty = stackCountOf(item);
   const read = wantsFill ? fillOf(item) : null;
   const fill = blindTo(read, { isGM }) ? null : read;
@@ -74,10 +103,17 @@ export function countView(item, { fill: wantsFill = false, isGM = !!game.user?.i
   const stack = isCurrency(item) || (qty ?? 1) > 1;
   if (!stack) return { qty, stack, countTip: "", face: "" };
   const unsized = wantsFill ? unsizedOf(item) : null;
-  const countTip = unsized
-    ? unsized.cite
-      ? game.i18n.format("ACKS-LIB.stack.unsizedTipCite", { n: qty ?? 0, cite: unsized.cite })
-      : game.i18n.format("ACKS-LIB.stack.unsizedTip", { n: qty ?? 0 })
-    : game.i18n.format("ACKS-LIB.stack.countTip", { n: qty ?? 0 });
-  return { qty, stack, countTip, face: `×${qty ?? 0}` };
+  return { qty, stack, countTip: plainTip(String(qty ?? 0), unsized), face: `×${qty ?? 0}` };
+}
+
+/**
+ * The tooltip of a plain count: the count, and where an unsized fill's size is printed when the row has one.
+ * @param {string} n
+ * @param {{cite: string} | null} unsized
+ * @returns {string}
+ */
+function plainTip(n, unsized) {
+  if (!unsized) return game.i18n.format("ACKS-LIB.stack.countTip", { n });
+  if (unsized.cite) return game.i18n.format("ACKS-LIB.stack.unsizedTipCite", { n, cite: unsized.cite });
+  return game.i18n.format("ACKS-LIB.stack.unsizedTip", { n });
 }

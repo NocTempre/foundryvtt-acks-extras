@@ -1,3 +1,4 @@
+// @ts-check
 /* global foundry */
 /**
  * GearExtras — where a piece of gear sits, and how fast you can get at it.
@@ -30,7 +31,10 @@
 import { WEAR_SLOTS, ACCESS_COSTS, choicesOf } from "../vocab.mjs";
 import { MODULE_ID, FLAG_GEAR } from "../constants.mjs";
 
-/** The data model for the gear extras stored on an item's `acks-extras` flag. */
+/**
+ * The data model for the gear extras stored on an item's `acks-extras` flag.
+ * @augments {foundry.abstract.DataModel<foundry.data.fields.DataSchema>}
+ */
 export default class GearExtras extends foundry.abstract.DataModel {
   static defineSchema() {
     const { ArrayField, NumberField, StringField } = foundry.data.fields;
@@ -65,11 +69,15 @@ export default class GearExtras extends foundry.abstract.DataModel {
 
   /* -------------------------------------------- */
 
-  /** Build from an item's stored flag (lenient: never throws on stale data). */
+  /**
+   * Build from an item's stored flag (lenient: never throws on stale data).
+   * @param {{getFlag?: (scope: string, key: string) => unknown} | null | undefined} item
+   */
   static fromItem(item) {
+    /** @type {unknown} */
     const raw = item?.getFlag?.(MODULE_ID, FLAG_GEAR) ?? {};
     try {
-      return GearExtras.fromSource(foundry.utils.deepClone(raw), { strict: false });
+      return GearExtras.fromSource(/** @type {never} */ (foundry.utils.deepClone(raw)), { strict: false });
     } catch (err) {
       console.warn(`${MODULE_ID} | could not parse gear extras; using defaults`, err);
       return new GearExtras({});

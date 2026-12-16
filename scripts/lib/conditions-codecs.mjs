@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * The codecs of the `conditions` document's two engine tables as RollTables of
  * the rules compendium (`table-codecs.mjs`), registered when this file is
@@ -25,7 +26,7 @@ import { registerCodec } from "./table-codecs.mjs";
 import { col, recordsCodec } from "./table-shapes.mjs";
 
 /** The slots that hold a whole number: the size of a die and the top of a band of results. */
-const WHOLE_SLOTS = Object.freeze(["failDie", "failEdge"]);
+const WHOLE_SLOTS = /** @type {readonly string[]} */ (Object.freeze(["failDie", "failEdge"]));
 
 /** Every slot any condition's row can hold, in the order the catalogue first asks for it. */
 export const CONDITION_COLUMNS = Object.freeze([...new Set(Object.values(CONDITION_SLOTS).flat())]);
@@ -36,14 +37,18 @@ registerCodec(
 );
 
 /** The escape figures that are not whole numbers: the burning web's damage formula. */
-const ESCAPE_TEXT = Object.freeze(["burnDamage"]);
+const ESCAPE_TEXT = /** @type {readonly string[]} */ (Object.freeze(["burnDamage"]));
 
 /** Every figure an escape block can hold, `free`'s and `web`'s, in the order the extraction reads them. */
 export const ESCAPE_COLUMNS = Object.freeze([
   "contortionism",
   "breakPenalty",
   ...WEB_BONUS_SIZES.map((size) => `sizeBonus${size.charAt(0).toUpperCase()}${size.slice(1)}`),
-  "grabbedAt", "cutAc", "burnAc", "burnDamage", "burnRounds",
+  "grabbedAt",
+  "cutAc",
+  "burnAc",
+  "burnDamage",
+  "burnRounds",
 ]);
 
 registerCodec(

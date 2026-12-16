@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * The codecs of the `experience` document's six engine tables as RollTables of
  * the rules compendium (`table-codecs.mjs`), registered when this file is
@@ -19,28 +20,42 @@
  * character and written from a table in hand".
  */
 import { EXPERIENCE_DOC_ID } from "../importer/experience-binding.mjs";
+import { isRecord } from "./sheet-rows.mjs";
 import { registerCodec } from "./table-codecs.mjs";
 import { bandListCodec, col, recordCodec } from "./table-shapes.mjs";
 
 /** The tables of the document that have a codec, for a caller that loads them all. */
 export const EXPERIENCE_TABLE_IDS = Object.freeze(["keyAttributeXp", "reserveRate", "funeralRate", "bankFee", "zeroLevelXp", "implicitSlots"]);
 
+/** @typedef {import("./table-codecs.mjs").TableCodec} TableCodec */
+
 /**
  * A table that is one figure (a number, 0 included): one row, the figure in the
  * column `value`. A cell the Judge blanked reads `null`, and the table with it.
  * @param {string} tableId
  * @param {"integer"|"number"} type
+ * @returns {TableCodec}
  */
 function figureCodec(tableId, type) {
   const row = recordCodec(tableId, { columns: [col("value", type)] });
   return {
     ...row,
-    toDocs: (figure) => row.toDocs({ value: figure }),
-    fromDocs: (docs, read) => row.fromDocs(docs, read).value ?? null,
+    /** @param {unknown} figure */
+    toDocs: (figure, ctx) => row.toDocs({ value: figure }, ctx),
+    fromDocs: (docs, read) => {
+      const cells = row.fromDocs(docs, read);
+      return isRecord(cells) ? cells["value"] ?? null : null;
+    },
   };
 }
 
-const reg = (tableId, codec) => registerCodec(`${EXPERIENCE_DOC_ID}.${tableId}`, codec);
+/**
+ * @param {string} tableId
+ * @param {TableCodec} codec
+ */
+const reg = (tableId, codec) => {
+  registerCodec(`${EXPERIENCE_DOC_ID}.${tableId}`, codec);
+};
 
 reg("keyAttributeXp", bandListCodec("keyAttributeXp", { band: { cols: ["bonus"], nullOpen: true }, columns: [col("bonus", "number")] }));
 for (const tableId of ["reserveRate", "funeralRate", "bankFee"]) reg(tableId, figureCodec(tableId, "number"));

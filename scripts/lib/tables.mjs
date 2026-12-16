@@ -41,7 +41,7 @@ export const PRIORITY = Object.freeze({ SAMPLE: 0, CATALOG: 10, WORLD: 20, OVERR
  * @typedef {object} TableDoc
  * @property {string} id
  * @property {{book?: string, pages?: string}} [source]  where the import read it
- * @property {Record<string, object>} [tables]  each table as stored, of whatever shape
+ * @property {Record<string, unknown>} [tables]  each table as stored, of whatever shape: a figure table is the figure itself
  * @property {Record<string, object>} [throws]
  * @property {Record<string, string>} [cites]  `{tableId: "RR p. 505"}`
  * @property {Record<string, Record<string, string>>} [subCites]  `{tableId: {subKey: cite}}`
@@ -788,7 +788,7 @@ export function missingCoverage(docIds = []) {
       if (incomplete.length) out.push({ docId, expected, present: [], missing: [], incomplete });
       continue;
     }
-    /** @type {Record<string, object>} */
+    /** @type {Record<string, unknown>} */
     let tables = {};
     try {
       tables = mergedDoc(docId).tables ?? {};
@@ -880,11 +880,11 @@ function mergedDoc(docId) {
   const ordered = [...layers].sort(([a], [b]) => a - b);
   const [only] = ordered;
   if (ordered.length === 1 && only) return only[1];
-  /** @type {Record<string, object>} */
+  /** @type {Record<string, unknown>} */
   const tables = {};
   /** @type {Record<string, object>} */
   const throwDefs = {};
-  /** @type {{tables: Record<string, object>, throws?: Record<string, object>, [key: string]: unknown}} */
+  /** @type {{tables: Record<string, unknown>, throws?: Record<string, object>, [key: string]: unknown}} */
   const out = { tables, throws: throwDefs };
   for (const [, doc] of ordered) {
     Object.assign(tables, doc.tables);
