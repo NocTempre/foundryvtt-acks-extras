@@ -3119,7 +3119,7 @@
               "target": "ac",
               "mode": "add",
               "gate": {
-                "kind": "unarmoured"
+                "kind": "exceedsArmour"
               },
               "notStacksWith": [
                 "kw:fleshrunes"
@@ -13556,7 +13556,7 @@
               "target": "ac",
               "mode": "add",
               "gate": {
-                "kind": "unarmoured"
+                "kind": "exceedsArmour"
               },
               "from": [
                 {
@@ -19917,7 +19917,7 @@
               "target": "ac",
               "mode": "add",
               "gate": {
-                "kind": "unarmoured"
+                "kind": "exceedsArmour"
               },
               "from": [
                 {
@@ -22590,7 +22590,7 @@
               "target": "ac",
               "mode": "add",
               "gate": {
-                "kind": "unarmoured"
+                "kind": "exceedsArmour"
               },
               "from": [
                 {

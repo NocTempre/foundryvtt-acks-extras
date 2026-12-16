@@ -986,3 +986,15 @@ Supersedes in part "Proficiency enforcement is a policy, and it is on by default
 **Rejected.** *Null per group* (a record with weapons and no style line unrestricted in styles): a class that prints no style beyond the two every character has would read as unrestricted. The strongest counter-argument to the ruling (moderate): the strict style caught T-1378's fury, whose class training was missing; T-1379's fix (the Training panel marks a bound class's slots and offers Reset to class) now shows that state without the penalty.
 
 **Cost.** A character with no record never shows the untrained-style advisory. The canonical untrained, a record saying a creature is trained in nothing (a non-combatant), has no form yet ([ROADMAP.md](ROADMAP.md)).
+
+## 2026-12-16 — A bonus that does not stack with armour counts by how far it exceeds the armour
+
+Supersedes the switch-off reading of 30efec203, whose `unarmoured` gate dropped the whole bonus under any suit or helmet.
+
+**Ruled.** The owner, asked whether the other reading, where the larger of the two applies, would differ only for a fury in armour weaker than the runes: "And yet non-stacking works that way so it should code that way." A bonus the book says does not stack with something counts only by how far it exceeds that thing, so the larger applies and never the sum. Flesh-Runes (JJ p.318, BTA p.72) and Superior Flesh-Runes (BTA p.74) carry the gate `exceedsArmour`. Its reduction (`registerGate`'s `reduce`) takes the body armour's own AC off the bonus, the armour being the suit or helmet core's `computeAC` counts, never a shield; a shield stacks. With no body armour the bonus counts whole, so the unarmoured reading is unchanged.
+
+**New evidence.** The owner's ruling above; 30efec203 chose the switch-off reading on its own.
+
+**Rejected.** The switch-off: it lost the bonus where the armour was weaker than the runes, and a gate that only answers yes or no cannot say how much a bonus is worth.
+
+**Cost.** A world imported between 30efec203 and this change holds the gate kind `unarmoured`, which no evaluator now answers: its part is listed as undecided until the class powers are imported again.

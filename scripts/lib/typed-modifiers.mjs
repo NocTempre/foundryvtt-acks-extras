@@ -143,6 +143,10 @@ const ITEM_GATES = new Set();
  * (`ctx.item`): a spec it gates is never written as a standing modifier and
  * is not a roll-gated row either, so the light gate's readers never ask it.
  * Only a reader that holds a weapon asks it.
+ *
+ * A gate that counts a bonus only by how far it exceeds something else answers
+ * with a number where the reader passes the bonus as `ctx.value`: what the
+ * bonus is worth now, nothing leaving the part out.
  */
 export function registerGate(kind, evaluate, { at } = {}) {
   if (!kind || typeof evaluate !== "function") return;
@@ -165,14 +169,15 @@ export const isItemGate = (kind) => ITEM_GATES.has(String(kind ?? ""));
 
 /**
  * One gate's verdict for one actor: true, false, or null when no evaluator is
- * registered for its kind or the evaluator could not decide or threw.
+ * registered for its kind or the evaluator could not decide or threw; a
+ * number where the gate reduces the bonus `ctx.value` (`registerGate`).
  */
 export function gateVerdict(actor, gate, ctx = {}) {
   const evaluate = GATES.get(String(gate?.kind ?? ""));
   if (!evaluate) return null;
   try {
     const verdict = evaluate(actor, gate, ctx);
-    return verdict === true || verdict === false ? verdict : null;
+    return verdict === true || verdict === false || typeof verdict === "number" ? verdict : null;
   } catch {
     return null;
   }
@@ -761,7 +766,7 @@ export function standingModifiers(actor, { ctx = {}, resolve = defaultResolve } 
         return;
       }
       const base = { itemId: item.id, index, key: specKey(spec), label, target: spec.target, unverified };
-      const value = resolveValue(spec.value, scales, resolve);
+      let value = /** @type {number | null} */ (resolveValue(spec.value, scales, resolve));
       // A field an enabled effect of the ability's own writes is listed as stood
       // aside whatever else would list it: that effect, not this row, is what
       // the field carries, a started quick effect included.
@@ -772,9 +777,10 @@ export function standingModifiers(actor, { ctx = {}, resolve = defaultResolve } 
       if (disposition.kind === DISPOSITION.SITUATIONAL) return listAll(disposition.kind, disposition.reason);
       let gated = false;
       if (disposition.kind === DISPOSITION.GATED) {
-        const verdict = gateVerdict(actor, disposition.gate, ctx);
+        const verdict = gateVerdict(actor, disposition.gate, { ...ctx, value });
         if (verdict === null) return listAll(DISPOSITION.SITUATIONAL, "gate");
-        if (verdict === false) return listAll(disposition.kind, "gateOff");
+        if (verdict === false || verdict === 0) return listAll(disposition.kind, verdict === 0 ? "covered" : "gateOff");
+        if (verdict !== true) value = Number(verdict);
         gated = true;
       }
       for (const p of disposition.paths) {

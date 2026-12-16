@@ -2210,7 +2210,7 @@
         "target": "ac",
         "mode": "add",
         "gate": {
-          "kind": "unarmoured"
+          "kind": "exceedsArmour"
         },
         "from": [
           {

@@ -13480,6 +13480,7 @@
   "ACKS-CHARACTER.stats.notApplied": "not applied: {names}",
   "ACKS-CHARACTER.stats.notAppliedPart": "{label} ({reason})",
   "ACKS-CHARACTER.stats.reason.gateOff": "its gate is not met",
+  "ACKS-CHARACTER.stats.reason.covered": "the worn armour's own figure is as large",
   "ACKS-CHARACTER.stats.reason.gate": "its gate cannot be checked",
   "ACKS-CHARACTER.stats.reason.condition": "situational",
   "ACKS-CHARACTER.stats.reason.scope": "at the roll",

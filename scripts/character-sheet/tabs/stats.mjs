@@ -287,6 +287,7 @@ function effectBreakdown(actor, key, stored, prepared, phase) {
 /** Why a typed modifier is listed and not applied, as `loc` keys; a figure not imported states none. */
 const NOT_APPLIED_REASONS = {
   gateOff: "stats.reason.gateOff",
+  covered: "stats.reason.covered",
   gate: "stats.reason.gate",
   condition: "stats.reason.condition",
   scope: "stats.reason.scope",

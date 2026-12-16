@@ -156,17 +156,25 @@ registerGate("lightlyEquipped", (actor, gate, ctx) => (ctx.loadout ? lightlyEqui
 // the ceiling, the answer `armourLimitedAbilities` collects per ability.
 registerGate("armourCeiling", (actor, gate, ctx) => (ctx.loadout ? armourCeiling(ctx.loadout, resolveArmourGate(gate)) : null));
 /**
- * The `unarmoured` gate: a bonus that does not stack with armour stands while no suit and no helmet is worn; a shield is not body armour.
- * @param {object} _actor
- * @param {object} _gate
- * @param {{loadout?: import("./loadout.mjs").Loadout | null}} ctx
- * @returns {boolean | null} null without a loadout
+ * The AC of the body armour core counts: the last equipped suit or helmet in item order, as core's `computeAC` assigns it. A shield is not body armour.
+ * @param {{items: Iterable<{id?: string, system?: {ac?: {value?: unknown}}}>}} actor
+ * @param {import("./loadout.mjs").Loadout} loadout
+ * @returns {number} 0 where none is worn
  */
-function unarmouredVerdict(_actor, _gate, ctx) {
-  const held = ctx.loadout;
-  return held ? !held.armor && held.extraArmor.length === 0 && held.helmets.length === 0 : null;
+function bodyArmourAC(actor, loadout) {
+  /** @type {Set<unknown>} */
+  const worn = new Set([...loadout.extraArmor, ...(loadout.armor ? [loadout.armor] : []), ...loadout.helmets].map((p) => /** @type {{id?: string}} */ (p).id));
+  let figure = 0;
+  for (const item of actor.items) if (worn.has(item.id)) figure = Number(item.system?.ac?.value) || 0;
+  return figure;
 }
-registerGate("unarmoured", unarmouredVerdict);
+// The `exceedsArmour` gate: a bonus that does not stack with armour counts only by how far it exceeds the body armour's own AC, so the larger of the two applies and never the sum.
+/** @type {(actor: {items: Iterable<{id?: string, system?: {ac?: {value?: unknown}}}>}, gate: object, ctx: {loadout?: import("./loadout.mjs").Loadout | null, value?: number}) => number | true | null} */
+const exceedsArmourWorth = (actor, _gate, ctx) => {
+  if (!ctx.loadout) return null;
+  return typeof ctx.value === "number" ? Math.max(0, ctx.value - bodyArmourAC(actor, ctx.loadout)) : true;
+};
+registerGate("exceedsArmour", exceedsArmourWorth);
 registerGate("activeStyle", (actor, gate, ctx) => {
   if (!gate.style || !ctx.loadout) return null;
   return String(ctx.loadout.activeStyle ?? "").toLowerCase() === String(gate.style).toLowerCase();
