@@ -152,6 +152,8 @@ const invalidateIndex = () => {
  * actors, then unlinked tokens' own actors. Derived by asking the attached
  * rather than reading a stored list, so the two can never disagree; the index
  * only says where to look.
+ * @param {{uuid?: string | null} | null | undefined} carrier
+ * @param {string | null} [role]
  */
 export function attachedTo(carrier, role = null) {
   const uuid = uuidOf(carrier);

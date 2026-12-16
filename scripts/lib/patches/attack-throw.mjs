@@ -322,6 +322,7 @@ const carrierAttack = (ctx, attackType) => (attackType === MAGIC_ATTACK_TYPE && 
  * @param {object} system  the attacker's data model (`this` in `getAttackThrowModifiers`)
  * @param {string} attackType
  * @param {Array<{label: string, value: number|string}>} base  the model's own rows
+ * @returns {Array<{label: string, value: number|string}>}
  */
 export function attackThrowModifiersFor(system, attackType, base) {
   const ctx = attackInFlight(system?.parent);
@@ -337,6 +338,10 @@ export function attackThrowModifiersFor(system, attackType, base) {
  * `attackThrowModifiersFor`. A spell carrier's damage starts from nothing: the
  * system's answer for the `magic` kind is left out, the contributors that
  * opted in are asked, and the rows a caller passed follow.
+ * @param {object} system
+ * @param {string} attackType
+ * @param {Array<{label: string, value: number|string}>} base
+ * @returns {Array<{label: string, value: number|string}>}
  */
 export function damageModifiersFor(system, attackType, base) {
   const ctx = attackInFlight(system?.parent);

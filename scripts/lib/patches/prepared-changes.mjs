@@ -1,3 +1,4 @@
+// @ts-check
 /* global CONFIG, foundry */
 /**
  * Core patch: a feature presents Active Effect changes to an actor's
@@ -35,15 +36,29 @@ const TARGET = "CONFIG.Actor.documentClass.prototype.applyActiveEffects";
 /** The phase this patch acts in: the one that runs while an actor's embedded documents prepare. */
 const PHASE = "initial";
 
-/** The registered providers, in registration order. */
+/** @typedef {{key?: string, priority?: number}} HeldChange a change in `changes` shape */
+/** @typedef {{system?: {changes?: unknown[]}}} HeldEffect a stored effect, as far as this patch reads it */
+/** @typedef {{effect: HeldEffect | null, changes: (HeldChange | null | undefined)[]}} Held what a provider answers */
+/** @typedef {(actor: Actor.Implementation) => Held | null} Provider */
+/** @typedef {(phase: string, ...rest: unknown[]) => void} ApplyActiveEffects */
+/** @typedef {{applyActiveEffects?: ApplyActiveEffects}} ActorProto */
+/** @typedef {{applyChange(target: object, change: HeldChange, options: {replacementData: object}): unknown, _shimChanges?(changes: HeldChange[]): void}} EffectClass */
+
+/**
+ * The registered providers, in registration order.
+ * @type {Provider[]}
+ */
 const providers = [];
 
-/** The providers whose failure has been logged. */
+/**
+ * The providers whose failure has been logged.
+ * @type {WeakSet<Provider>}
+ */
 const reported = new WeakSet();
 
 /**
  * Register a provider of prepared changes (file header).
- * @param {(actor: Actor) => ({effect: ActiveEffect|null, changes: object[]}|null)} provider
+ * @param {Provider} provider
  * @returns {() => void} unregisters it
  */
 export function registerPreparedChanges(provider) {
@@ -54,8 +69,13 @@ export function registerPreparedChanges(provider) {
   };
 }
 
-/** What each provider answers for the actor, a failing one left out. */
+/**
+ * What each provider answers for the actor, a failing one left out.
+ * @param {Actor.Implementation} actor
+ * @returns {Held[]}
+ */
 function stands(actor) {
+  /** @type {Held[]} */
   const found = [];
   for (const provider of providers) {
     try {
@@ -76,26 +96,50 @@ function stands(actor) {
  * the spliced changes are put back): the effects whose stored changes a
  * provider replaces, and the net of the changes it holds at `key`. A reader
  * that sums an effect scan leaves those effects out and adds `net`.
- * @param {Actor} actor
+ * @param {Actor.Implementation} actor
  * @param {string} key
- * @returns {{replaced: Set<ActiveEffect>, net: number}}
+ * @returns {{replaced: Set<HeldEffect>, net: number}}
  */
 export function heldNetAt(actor, key) {
+  /** @type {Set<HeldEffect>} */
   const replaced = new Set();
   let net = 0;
   for (const { effect, changes } of stands(actor)) {
     if (effect) replaced.add(effect);
-    for (const change of changes) if (change?.key === key) net += applyNumericChange(0, change);
+    for (const change of changes) if (change?.key === key) net += Number(applyNumericChange(0, change));
   }
   return { replaced, net };
 }
 
-/** Apply changes no stored effect carries, as core's loop applies them, and merge what they set into `overrides`. */
+/**
+ * The ActiveEffect document class, as the members this patch calls.
+ * @returns {EffectClass}
+ */
+function effectClass() {
+  // `_shimChanges` is protected in the declarations and public at runtime, so the class does not overlap the view.
+  /** @type {unknown} */
+  const implementation = foundry.documents.ActiveEffect.implementation;
+  return /** @type {EffectClass} */ (implementation);
+}
+
+/**
+ * Whether a held change names a key to apply.
+ * @param {HeldChange | null | undefined} change
+ * @returns {change is HeldChange}
+ */
+const namesKey = (change) => Boolean(change?.key);
+
+/**
+ * Apply changes no stored effect carries, as core's loop applies them, and merge what they set into `overrides`.
+ * @param {Actor.Implementation} actor
+ * @param {(HeldChange | null | undefined)[]} changes
+ */
 function applyLoose(actor, changes) {
-  const ActiveEffect = foundry.documents.ActiveEffect.implementation;
-  const copies = changes.filter((c) => c?.key).map((c) => foundry.utils.deepClone(c));
+  const ActiveEffect = effectClass();
+  const copies = changes.filter(namesKey).map((c) => foundry.utils.deepClone(c));
   copies.sort((a, b) => (a.priority ?? 0) - (b.priority ?? 0));
   ActiveEffect._shimChanges?.(copies);
+  /** @type {Record<string, unknown>} */
   const overrides = {};
   for (const change of copies) {
     try {
@@ -108,17 +152,30 @@ function applyLoose(actor, changes) {
   foundry.utils.mergeObject(actor.overrides, foundry.utils.expandObject(overrides));
 }
 
-/** WRAPPER form: the providers' changes go in for the `initial` phase and out again. */
+/**
+ * WRAPPER form: the providers' changes go in for the `initial` phase and out again.
+ * @this {Actor.Implementation}
+ * @param {ApplyActiveEffects} wrapped
+ * @param {string} phase
+ * @param {...unknown} rest
+ */
 function onApplyActiveEffects(wrapped, phase, ...rest) {
-  if (phase !== PHASE || !providers.length) return wrapped(phase, ...rest);
+  if (phase !== PHASE || !providers.length) {
+    wrapped(phase, ...rest);
+    return;
+  }
+  /** @type {{stored: unknown[], kept: unknown[]}[]} */
   const spliced = [];
+  /** @type {(HeldChange | null | undefined)[]} */
   const loose = [];
   for (const { effect, changes } of stands(this)) {
     const stored = effect?.system?.changes;
     if (Array.isArray(stored)) {
       spliced.push({ stored, kept: stored.slice() });
       stored.splice(0, stored.length, ...changes);
-    } else loose.push(...changes);
+    } else {
+      loose.push(...changes);
+    }
   }
   try {
     wrapped(phase, ...rest);
@@ -131,13 +188,21 @@ function onApplyActiveEffects(wrapped, phase, ...rest) {
 let installed = false;
 
 /**
+ * Core's config, read for the Actor document class, which is absent before the system sets it.
+ * @returns {{Actor?: {documentClass?: {prototype?: ActorProto}}}}
+ */
+function actorConfig() {
+  return CONFIG;
+}
+
+/**
  * Install at `init`, before the first actor prepares. Unconditional and
  * settingless. A missing method leaves preparation as Foundry has it, with a
  * warning.
  */
 export function installPreparedChangesPatch() {
   if (installed) return;
-  const proto = CONFIG?.Actor?.documentClass?.prototype;
+  const proto = actorConfig().Actor?.documentClass?.prototype;
   if (typeof proto?.applyActiveEffects !== "function") {
     console.warn(`${MODULE_ID} | no Actor#applyActiveEffects to wrap; a change held ahead of its effect's write does not reach the actor.`);
     return;
@@ -148,7 +213,19 @@ export function installPreparedChangesPatch() {
     return;
   }
   const core = proto.applyActiveEffects;
-  proto.applyActiveEffects = function (...args) {
-    return onApplyActiveEffects.call(this, (...inner) => core.apply(this, inner), ...args);
+  /**
+   * @this {Actor.Implementation}
+   * @param {string} phase
+   * @param {...unknown} rest
+   */
+  proto.applyActiveEffects = function applyActiveEffects(phase, ...rest) {
+    onApplyActiveEffects.call(
+      this,
+      (p, ...inner) => {
+        core.call(this, p, ...inner);
+      },
+      phase,
+      ...rest,
+    );
   };
 }

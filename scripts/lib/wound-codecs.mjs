@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * The codecs of the `wounds` document (RR pp. 517-528): its eleven wound tables
  * and its scarring table as RollTables of the rules compendium (`table-codecs.mjs`), registered
@@ -27,9 +28,13 @@
  */
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
 import { htmlOf, rangeFor, rangeOf, registerCodec } from "./table-codecs.mjs";
-import { MISSING_COLUMN, col, isMissingResult, missingResult, uuidOf } from "./table-shapes.mjs";
+import { MISSING_COLUMN, bySub, col, isMissingResult, missingResult, partOf, say, uuidOf } from "./table-shapes.mjs";
 import { SCARRING_TABLE, WOUNDS_DOC, WOUND_TABLES } from "./wounds.mjs";
 import { WOUND_FACES, woundBand } from "../importer/transforms/wound-cells.mjs";
+
+/** @typedef {import("./table-codecs.mjs").TableCodec} TableCodec */
+/** @typedef {import("./table-codecs.mjs").ResultData} ResultData */
+/** @typedef {import("./table-shapes.mjs").SubDoc} SubDoc */
 
 /** The lang root of the wound tables' names and the scarring rows' labels. */
 const WOUND_LANG_PREFIX = `${LANG_PREFIX}.wounds`;
@@ -49,60 +54,88 @@ const WOUND_COLUMNS = Object.freeze([col("cond", "string"), col("spans", "json")
 /** The columns of the scarring table. */
 const SCARRING_COLUMNS = Object.freeze([col("value", "integer")]);
 
-/** The localized words of `key`, or the key itself where nothing localizes (offline). */
-function say(key, data) {
-  const i18n = globalThis.game?.i18n;
-  return i18n ? i18n.format(key, data) : key;
-}
-
-/** A result's stamped part, or null for a row the import did not write. */
-const partOf = (result) => result?.flags?.[MODULE_ID]?.cookbook?.part ?? null;
-
-/** The part as a whole number from 1 to `max`, or null. */
+/**
+ * The part as a whole number from 1 to `max`, or null.
+ * @param {{flags?: unknown} | null | undefined} result
+ * @param {number} max
+ * @returns {number | null}
+ */
 function ordinalOf(result, max) {
   const n = Number(partOf(result));
   return Number.isInteger(n) && n >= 1 && n <= max ? n : null;
 }
 
-/** A result's data: its text in `description`, a stamped `part` and the typed `row` values that are present. */
+/**
+ * A result's data: its text in `description`, a stamped `part` and the typed `row` values that are present.
+ * @param {{part: string, text: string, range: number[], row?: Record<string, unknown>, extra?: {name?: string}}} spec
+ * @returns {ResultData & {type: string, description: string, name?: string}}
+ */
 function resultData({ part, text, range, row = {}, extra = {} }) {
   const values = Object.fromEntries(Object.entries(row).filter(([, v]) => v !== undefined && v !== null));
   return { type: "text", range, description: htmlOf(text), ...extra, flags: { [MODULE_ID]: { cookbook: { part }, ...(Object.keys(values).length ? { row: values } : {}) } } };
 }
 
-/** A face's stated parts as its row columns: the death sentinel is the `death` flag, anything else the `spans` structure. */
+/**
+ * A face's stated parts as its row columns: the death sentinel is the `death` flag, anything else the `spans` structure.
+ * @param {unknown} spans
+ * @returns {Record<string, unknown>}
+ */
 const spansRow = (spans) => (spans === DEATH ? { death: true } : { spans });
 
-/** The codec of one wound table (`tableId` a `WOUND_TABLES` value). */
+/**
+ * A stored object's member, or undefined where the value is not one.
+ * @param {unknown} value
+ * @param {string} key
+ * @returns {unknown}
+ */
+const member = (value, key) => (typeof value === "object" && value !== null ? Reflect.get(value, key) : undefined);
+
+/**
+ * A stored member as text: a string or a number as written, anything else blank.
+ * @param {unknown} value
+ * @param {string} key
+ * @returns {string}
+ */
+function textMember(value, key) {
+  const text = member(value, key);
+  return typeof text === "string" || typeof text === "number" ? String(text) : "";
+}
+
+/**
+ * The codec of one wound table (`tableId` a `WOUND_TABLES` value).
+ * @param {string} tableId
+ * @returns {TableCodec}
+ */
 function woundCodec(tableId) {
   const nameOf = () => say(`${WOUND_LANG_PREFIX}.table.${tableId}`);
   return {
-    columns: WOUND_COLUMNS,
+    columns: [...WOUND_COLUMNS],
     rolled: true,
     toDocs(table, ctx = {}) {
       const name = nameOf();
       const out = [];
       const parent = [];
       for (let i = 1; i <= BANDS; i++) {
-        const row = table?.[`band${i}`];
+        const row = member(table, `band${i}`);
         if (!row || typeof row !== "object") continue;
-        if (row.__missing) {
+        if (member(row, "__missing")) {
           parent.push(missingResult(String(i)));
           continue;
         }
-        const label = String(row.label ?? "");
+        const label = textMember(row, "label");
         const edges = woundBand(label, { first: i === 1, last: i === BANDS });
         if (!edges) throw new Error(`${WOUNDS_DOC}.${tableId} band ${i}: the label does not read as a d20 range`);
         const results = [];
         for (const face of WOUND_FACES) {
-          const text = row.cells?.[face];
+          const text = member(member(row, "cells"), face);
           if (typeof text !== "string") continue;
           const k = Number(face.slice(1));
-          results.push(resultData({ part: String(k), text, range: [k, k], row: spansRow(row.spans?.[face]) }));
+          results.push(resultData({ part: String(k), text, range: [k, k], row: spansRow(member(member(row, "spans"), face)) }));
         }
-        out.push({ subKey: `band${i}`, data: { name: say(`${WOUND_LANG_PREFIX}.bandName`, { table: name, n: i }), formula: "1d6", description: htmlOf(label), results } });
+        out.push({ subKey: `band${i}`, data: { name: say(`${WOUND_LANG_PREFIX}.bandName`, { table: name, n: String(i) }), formula: "1d6", description: htmlOf(label), results } });
+        const cond = member(member(row, "cells"), "cond");
         parent.push({
-          ...resultData({ part: String(i), text: label, range: rangeFor(edges.min, edges.max), row: { cond: typeof row.cells?.cond === "string" ? row.cells.cond : null }, extra: { name: label } }),
+          ...resultData({ part: String(i), text: label, range: rangeFor(edges.min, edges.max), row: { cond: typeof cond === "string" ? cond : null }, extra: { name: label } }),
           type: "document",
           documentUuid: uuidOf(ctx, `band${i}`),
         });
@@ -110,10 +143,13 @@ function woundCodec(tableId) {
       out.push({ subKey: null, data: { name, formula: "1d20", description: "", results: parent } });
       return out;
     },
+    /** @param {SubDoc[]} docs */
     fromDocs(docs, read) {
-      const bySub = new Map(docs.map(({ subKey, doc }) => [subKey ?? null, doc]));
-      const main = bySub.get(null);
+      const subs = bySub(docs);
+      const main = subs.get(null);
+      /** @type {Record<string, unknown>} */
       const table = {};
+      /** @type {Set<number>} */
       const faces = new Set();
       for (const result of main?.results ?? []) {
         const i = ordinalOf(result, BANDS);
@@ -122,11 +158,13 @@ function woundCodec(tableId) {
           table[`band${i}`] = { __missing: true };
           continue;
         }
-        const band = bySub.get(`band${i}`);
+        const band = subs.get(`band${i}`);
+        /** @type {Record<string, unknown>} */
         const cells = {};
+        /** @type {Record<string, unknown>} */
         const spans = {};
         const cond = read.cell(main, result, "cond");
-        if (cond !== null) cells.cond = cond;
+        if (cond !== null) cells["cond"] = cond;
         for (const face of band?.results ?? []) {
           const k = ordinalOf(face, WOUND_FACES.length);
           if (k === null) continue;
@@ -143,20 +181,25 @@ function woundCodec(tableId) {
   };
 }
 
-/** The codec of the scarring table. */
+/**
+ * The codec of the scarring table.
+ * @type {TableCodec}
+ */
 const scarringCodec = {
-  columns: SCARRING_COLUMNS,
+  columns: [...SCARRING_COLUMNS],
   rolled: false,
   toDocs(table) {
-    const results = SCARRING_KEYS.map((key, i) => resultData({ part: key, text: say(`${WOUND_LANG_PREFIX}.scar.${key}`), range: [i + 1, i + 1], row: { value: typeof table?.[key] === "number" ? table[key] : null } }));
+    const results = SCARRING_KEYS.map((key, i) => resultData({ part: key, text: say(`${WOUND_LANG_PREFIX}.scar.${key}`), range: [i + 1, i + 1], row: { value: typeof member(table, key) === "number" ? member(table, key) : null } }));
     return [{ subKey: null, data: { name: say(`${WOUND_LANG_PREFIX}.scarringName`), formula: `1d${SCARRING_KEYS.length}`, description: "", results } }];
   },
+  /** @param {SubDoc[]} docs */
   fromDocs(docs, read) {
     const doc = docs.find((d) => (d.subKey ?? null) === null)?.doc;
+    /** @type {Record<string, unknown>} */
     const table = {};
     for (const result of doc?.results ?? []) {
       const key = partOf(result);
-      if (!SCARRING_KEYS.includes(key)) continue;
+      if (typeof key !== "string" || !SCARRING_KEYS.includes(key)) continue;
       const value = read.cell(doc, result, "value");
       if (value !== null) table[key] = value;
     }

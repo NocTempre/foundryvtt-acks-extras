@@ -1,3 +1,4 @@
+// @ts-check
 /* global game, Hooks, foundry */
 /**
  * Core patch: the goods rows core leaves un-draggable, and the mint bug that
@@ -48,7 +49,50 @@ import { isCurrency, isGoods } from "../item-model.mjs";
 import { MODULE_ID } from "../constants.mjs";
 import { landCoin, listsGoods, refuseGoods } from "../bundles.mjs";
 import { elementOf } from "../util.mjs";
+import { isRecord } from "../sheet-rows.mjs";
 import { copyVariations } from "../../equipment/variation-items.mjs";
+
+/** @typedef {Item.Implementation} DroppedItem */
+/** @typedef {{actor: Actor.Implementation, _onSortItem?: (event: Event, item: DroppedItem) => unknown}} DropSheet */
+/** @typedef {(this: DropSheet, event: Event, item: DroppedItem, ...rest: unknown[]) => Promise<unknown>} DropItem */
+
+/**
+ * A stored object's member, or undefined where the value is not an object.
+ * @param {unknown} value
+ * @param {string} key
+ * @returns {unknown}
+ */
+const memberOf = (value, key) => (typeof value === "object" && value !== null ? Reflect.get(value, key) : undefined);
+
+/**
+ * Whether a value is a sheet's `_onDropItem`, the one method both guards wrap.
+ * @param {unknown} value
+ * @returns {value is DropItem}
+ */
+const isDropItem = (value) => typeof value === "function";
+
+/**
+ * Whether a value is an Item document, by its `documentName`.
+ * @param {unknown} value
+ * @returns {value is Item.Implementation}
+ */
+const isItemDoc = (value) => isRecord(value) && value["documentName"] === "Item";
+
+/**
+ * Core's application classes, absent in a bare runtime.
+ * @returns {{sheets?: {ActorSheetV2?: {prototype?: unknown}}} | undefined}
+ */
+function applicationClasses() {
+  return foundry.applications;
+}
+
+/**
+ * The game's system, absent in a bare runtime.
+ * @returns {{id?: string} | undefined}
+ */
+function gameSystem() {
+  return game.system;
+}
 
 /**
  * Mark every goods row that has no drag handle, then re-bind the sheet's
@@ -57,24 +101,33 @@ import { copyVariations } from "../../equipment/variation-items.mjs";
  * sits inside a `.draggable` ancestor; such a row is left as the sheet drew it.
  * A row that names an effect as well (`data-effect-id`) is that effect's, not goods.
  * Exported for the suite that drives it; the render hook is the one caller.
+ * @param {unknown} app
+ * @param {Element | ArrayLike<Element> | null | undefined} element
  */
 export function markGoodsDraggable(app, element) {
-  if (game.system?.id !== "acks") return;
-  const actor = app?.actor ?? app?.document;
-  if (!actor?.items?.size) return;
+  if (gameSystem()?.id !== "acks") return;
+  const actor = memberOf(app, "actor") ?? memberOf(app, "document");
+  const items = memberOf(actor, "items");
+  const get = memberOf(items, "get");
+  if (!memberOf(items, "size") || typeof get !== "function") return;
   const root = elementOf(element);
   if (!root) return;
 
   let marked = false;
-  for (const row of root.querySelectorAll("[data-item-id]:not(.draggable, [data-effect-id])")) {
+  /** @type {NodeListOf<HTMLElement>} */
+  const rows = root.querySelectorAll("[data-item-id]:not(.draggable, [data-effect-id])");
+  for (const row of rows) {
     if (row.querySelector(".draggable") || row.closest(".draggable")) continue;
-    const item = actor.items.get(row.dataset.itemId);
+    /** @type {unknown} */
+    const item = Reflect.apply(get, items, [row.dataset["itemId"]]);
     if (!item || !isGoods(item)) continue;
     row.classList.add("draggable");
     marked = true;
   }
   // Re-bind only when a row actually changed: bind() re-walks the whole subtree.
-  if (marked) app._dragDrop?.bind?.(root);
+  const dragDrop = memberOf(app, "_dragDrop");
+  const bind = memberOf(dragDrop, "bind");
+  if (marked && typeof bind === "function") Reflect.apply(bind, dragDrop, [root]);
 }
 
 let dropGuarded = false;
@@ -87,18 +140,28 @@ let dropGuarded = false;
  * is found by asking WHO OWNS `_onDropItemMoney`, never by walking a fixed
  * number of links: the character and monster sheets both subclass the shared
  * base, and the depth is the system's business, not ours.
+ * @param {object} app
  */
 function guardMoneySelfDrop(app) {
   if (dropGuarded) return;
-  let proto = Object.getPrototypeOf(app);
-  while (proto && !Object.hasOwn(proto, "_onDropItemMoney")) proto = Object.getPrototypeOf(proto);
-  if (typeof proto?._onDropItem !== "function") return;
+  /** @type {object | null} */
+  let proto = Reflect.getPrototypeOf(app);
+  while (proto && !Object.hasOwn(proto, "_onDropItemMoney")) proto = Reflect.getPrototypeOf(proto);
+  const found = memberOf(proto, "_onDropItem");
+  if (!proto || !isDropItem(found)) return;
+  const inner = found;
 
-  const inner = proto._onDropItem;
-  proto._onDropItem = async function (event, item, ...rest) {
+  /**
+   * @this {DropSheet}
+   * @param {Event} event
+   * @param {DroppedItem} item
+   * @param {...unknown} rest
+   * @returns {Promise<unknown>}
+   */
+  async function onDropItem(event, item, ...rest) {
     if (isCurrency(item)) {
       const source = item.parent;
-      if (source?.uuid === this.actor?.uuid) {
+      if (source?.uuid === this.actor.uuid) {
         // Exactly what the Foundry base class does for every other type: the
         // drop reorders the row and writes nothing to quantity.
         await this._onSortItem?.(event, item);
@@ -108,7 +171,8 @@ function guardMoneySelfDrop(app) {
       return null;
     }
     return inner.call(this, event, item, ...rest);
-  };
+  }
+  Reflect.set(proto, "_onDropItem", onDropItem);
   dropGuarded = true;
 }
 
@@ -124,10 +188,21 @@ function guardMoneySelfDrop(app) {
  * same method composes with this one.
  */
 function guardBaseCoinDrop() {
-  const base = foundry.applications?.sheets?.ActorSheetV2?.prototype;
-  if (typeof base?._onDropItem !== "function") return;
-  const guard = async function (wrapped, event, item, ...rest) {
-    if (isCurrency(item) && item.parent?.uuid !== this.actor?.uuid) {
+  /** @type {unknown} */
+  const base = applicationClasses()?.sheets?.ActorSheetV2?.prototype;
+  const found = memberOf(base, "_onDropItem");
+  if (!isRecord(base) || !isDropItem(found)) return;
+  const inner = found;
+  /**
+   * @this {DropSheet}
+   * @param {(event: Event, item: DroppedItem, ...rest: unknown[]) => Promise<unknown>} wrapped
+   * @param {Event} event
+   * @param {DroppedItem} item
+   * @param {...unknown} rest
+   * @returns {Promise<unknown>}
+   */
+  async function guard(wrapped, event, item, ...rest) {
+    if (isCurrency(item) && item.parent?.uuid !== this.actor.uuid) {
       if (listsGoods(this.actor)) await landCoin(this.actor, item);
       else refuseGoods(this.actor);
       return null;
@@ -135,20 +210,33 @@ function guardBaseCoinDrop() {
     const made = await wrapped(event, item, ...rest);
     // An item copied onto another actor arrives without the variation
     // documents beside it, which its own data does not carry.
-    if (item.parent?.uuid !== this.actor?.uuid) {
-      for (const copy of [made].flat()) if (copy?.parent?.uuid === this.actor?.uuid) await copyVariations(item, copy);
+    if (item.parent?.uuid !== this.actor.uuid) {
+      for (const copy of [made].flat()) if (isItemDoc(copy) && copy.parent?.uuid === this.actor.uuid) await copyVariations(item, copy);
     }
     return made;
-  };
+  }
   if (globalThis.libWrapper?.register) {
     globalThis.libWrapper.register(MODULE_ID, "foundry.applications.sheets.ActorSheetV2.prototype._onDropItem", guard, "MIXED");
     return;
   }
-  const inner = base._onDropItem;
-  base._onDropItem = function (...args) {
-    return guard.call(this, inner.bind(this), ...args);
-  };
+  /**
+   * @this {DropSheet}
+   * @param {Event} event
+   * @param {DroppedItem} item
+   * @param {...unknown} rest
+   * @returns {Promise<unknown>}
+   */
+  function onDropItem(event, item, ...rest) {
+    return guard.call(this, inner.bind(this), event, item, ...rest);
+  }
+  base["_onDropItem"] = onDropItem;
 }
+
+/**
+ * The system's id, or undefined before it is known.
+ * @returns {string | undefined}
+ */
+const systemId = () => gameSystem()?.id;
 
 /** Install the patch. Every actor sheet render is checked; only goods are touched. */
 export function installGoodsDrag() {
@@ -159,7 +247,7 @@ export function installGoodsDrag() {
   }
   Hooks.on("renderActorSheetV2", (app, element) => {
     try {
-      if (game.system?.id === "acks") guardMoneySelfDrop(app);
+      if (systemId() === "acks") guardMoneySelfDrop(app);
       markGoodsDraggable(app, element);
     } catch (err) {
       console.error(`${MODULE_ID} | goods drag patch failed`, err);

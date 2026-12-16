@@ -1,3 +1,4 @@
+// @ts-check
 /* global foundry */
 /**
  * `acks-extras.template` — a GENERATOR actor: the book's "characteristics by
@@ -10,8 +11,22 @@
  */
 import { acksCompatStubs, savingThrowFields } from "../actor-compat.mjs";
 import { attackThrowModifiersFor, damageModifiersFor } from "../patches/attack-throw.mjs";
+import { isRecord } from "../sheet-rows.mjs";
 
-/** The data model for the template (generator) actor sub-type. */
+/**
+ * How many options a stored axis holds.
+ * @param {unknown} axis
+ * @returns {number}
+ */
+function optionCount(axis) {
+  const options = isRecord(axis) ? axis["options"] : undefined;
+  return Array.isArray(options) ? options.length : 0;
+}
+
+/**
+ * The data model for the template (generator) actor sub-type.
+ * @augments {foundry.abstract.TypeDataModel<foundry.data.fields.DataSchema, Actor.Implementation>}
+ */
 export default class TemplateData extends foundry.abstract.TypeDataModel {
   /** Array paths, so FormDataExtended round-trips arrays (system convention). */
   static ARRAY_PATHS = ["axes", "cells", "menu.rows"];
@@ -47,19 +62,21 @@ export default class TemplateData extends foundry.abstract.TypeDataModel {
       });
 
     return {
-      _schemaVersion: new NumberField({ required: true, initial: 0, integer: true, min: 0 }),
-
-      /** What Generate creates and what it is called. `{age}`/`{element}`… are
-       *  axis keys; `{base}` is the dropped base actor's name. */
+      /**
+       * What Generate creates and what it is called. `{age}`/`{element}`… are
+       * axis keys; `{base}` is the dropped base actor's name.
+       */
       output: new SchemaField({
         actorType: str({ initial: "monster" }),
         nameFormat: str(),
       }),
 
-      /** FIXED foundation every generated actor starts from — the stat rows
-       *  the template page prints as plain values rather than "varies by…"
-       *  (a dragon is always a Monstrosity with lightless vision), applied
-       *  BEFORE any axis patch. `flags` carries the matching sheet extras. */
+      /**
+       * FIXED foundation every generated actor starts from — the stat rows
+       * the template page prints as plain values rather than "varies by…"
+       * (a dragon is always a Monstrosity with lightless vision), applied
+       * BEFORE any axis patch. `flags` carries the matching sheet extras.
+       */
       base: new SchemaField({
         merge: new ObjectField(),
         flags: new ObjectField(),
@@ -87,13 +104,15 @@ export default class TemplateData extends foundry.abstract.TypeDataModel {
           // axis whose choice picks the column. All blank → not banded.
           bandsFrom: new SchemaField({ doc: str(), table: str(), by: str() }),
           options: new ArrayField(optionField()),
-        })
+        }),
       ),
 
-      /** N-dimensional refinements: `by` names the axes, `key` the chosen
-       *  option keys joined "|" — the dragon's per-age-per-form damage. An
-       *  option with no patch of its own on an axis a cell names stands only
-       *  where a cell matches it (template-logic.mjs `optionAvailable`). */
+      /**
+       * N-dimensional refinements: `by` names the axes, `key` the chosen
+       * option keys joined "|" — the dragon's per-age-per-form damage. An
+       * option with no patch of its own on an axis a cell names stands only
+       * where a cell matches it (template-logic.mjs `optionAvailable`).
+       */
       cells: new ArrayField(
         new SchemaField({
           by: new ArrayField(str()),
@@ -109,7 +128,7 @@ export default class TemplateData extends foundry.abstract.TypeDataModel {
           // Item types taken out of the generated creature when the cell
           // applies, whatever added them: a noncombatant's weapons.
           dropItemTypes: new ArrayField(str()),
-        })
+        }),
       ),
 
       /** The rolled special-ability menu (cacodemon p.74, dragon p.110). */
@@ -129,7 +148,7 @@ export default class TemplateData extends foundry.abstract.TypeDataModel {
             // Resolved when the row is rolled; nested rolls inside an outcome
             // stay text for the Judge.
             sub: new ObjectField(),
-          })
+          }),
         ),
       }),
 
@@ -144,19 +163,32 @@ export default class TemplateData extends foundry.abstract.TypeDataModel {
     };
   }
 
-  /** A template has no modifiers of its own; the attack seam's answer is the whole answer. */
+  /**
+   * A template has no modifiers of its own; the attack seam's answer is the whole answer.
+   * @param {string} attackType
+   * @returns {{label: string, value: number | string}[]}
+   */
   getAttackThrowModifiers(attackType) {
     return attackThrowModifiersFor(this, attackType, []);
   }
 
-  /** A template has no modifiers of its own; the attack seam's answer is the whole answer. */
+  /**
+   * A template has no modifiers of its own; the attack seam's answer is the whole answer.
+   * @param {string} attackType
+   * @returns {{label: string, value: number | string}[]}
+   */
   getDamageModifiers(attackType) {
     return damageModifiersFor(this, attackType, []);
   }
 
-  /** A template with no materialized options yet (bookless seat) — the sheet
-   *  explains instead of offering an empty Generate. */
+  /**
+   * A template with no materialized options yet (bookless seat) — the sheet
+   * explains instead of offering an empty Generate.
+   * @returns {boolean}
+   */
   get isStub() {
-    return !(this.axes ?? []).some((a) => (a.options ?? []).length);
+    /** @type {unknown} */
+    const axes = Reflect.get(this, "axes");
+    return !(Array.isArray(axes) ? axes : []).some((axis) => optionCount(axis) > 0);
   }
 }

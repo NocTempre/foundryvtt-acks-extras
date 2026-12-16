@@ -1,4 +1,5 @@
-/* global CONFIG, game, ui */
+// @ts-check
+/* global CONFIG, game */
 /**
  * Core patch: `AcksCombat#nextRound` runs on the GM's seat, and a combatant
  * with no actor must not wedge the round counter.
@@ -32,6 +33,13 @@
 import { MODULE_ID } from "../constants.mjs";
 import { executeAsGM, registerHandler } from "../sockets.mjs";
 import { notifyGuidance } from "../notify.mjs";
+import { isRecord } from "../sheet-rows.mjs";
+
+/** @typedef {{id: string | null, name?: string | null, actor?: unknown}} RoundCombatant */
+/** @typedef {{id: string | null, round: number | null, turn: number | null, turns?: (RoundCombatant | null | undefined)[]}} RoundCombat the members `nextRound` reads */
+/** @typedef {{round?: number | undefined, turn?: number | null | undefined}} RoundRequest */
+/** @typedef {(...args: unknown[]) => unknown} NextRound */
+/** @typedef {{nextRound?: NextRound}} CombatProto */
 
 /** The relay a player's round advance travels by. */
 export const NEXT_ROUND_HANDLER = "libNextRound";
@@ -51,6 +59,8 @@ const warned = new Set();
 /**
  * Shadow `actor` on each combatant that has none, returning the undo. The class
  * getter is configurable, so deleting the own property restores it.
+ * @param {RoundCombatant[]} combatants
+ * @returns {() => void}
  */
 function standIn(combatants) {
   for (const combatant of combatants) {
@@ -66,8 +76,8 @@ function standIn(combatants) {
  * does: `stale` when the combat has left the round or turn the request was
  * made on, `notYourTurn` when the requesting player owns no combatant up. A
  * request with no `requestUserId` is the Judge's own and is not turn-checked.
- * @param {Combat|null} combat
- * @param {{round: number, turn: number|null}} request  The state the requester saw.
+ * @param {{round: number | null, turn: number | null, combatant?: {players?: {id: string}[]} | null | undefined} | null} combat
+ * @param {RoundRequest} request  The state the requester saw.
  * @param {string|null} [requestUserId]  The relayed sender, as `runRelayed` stamps it.
  * @returns {"noCombat"|"stale"|"notYourTurn"|null}
  */
@@ -85,11 +95,13 @@ const advancing = new Set();
  * The GM's half of the relay: advances the round when `roundRefusal` finds
  * nothing and no advance of that combat is in flight (else `stale`),
  * answering `{ok, round, turn}` or `{error}`.
+ * @param {RoundRequest & {combatId?: string, requestUserId?: string | null}} [request]
+ * @returns {Promise<{error: string} | {ok: true, round: number, turn: number | null}>}
  */
-async function advanceForSeat({ combatId, round, turn, requestUserId = null } = {}) {
+async function advanceForSeat({ combatId = "", round, turn, requestUserId = null } = {}) {
   const combat = game.combats.get(combatId) ?? null;
   const error = advancing.has(combatId) ? "stale" : roundRefusal(combat, { round, turn }, requestUserId);
-  if (error) return { error };
+  if (error || !combat) return { error: error ?? "noCombat" };
   advancing.add(combatId);
   try {
     await combat.nextRound();
@@ -101,11 +113,33 @@ async function advanceForSeat({ combatId, round, turn, requestUserId = null } = 
 
 registerHandler(NEXT_ROUND_HANDLER, advanceForSeat);
 
-/** A player's half: the request, and a warning where the GM refused it as out of turn. Resolves to the combat, as core's does. */
+/**
+ * A player's half: the request, and a warning where the GM refused it as out of turn. Resolves to the combat, as core's does.
+ * @param {RoundCombat} combat
+ * @returns {Promise<RoundCombat>}
+ */
 async function relayNextRound(combat) {
+  /** @type {unknown} */
   const answer = await executeAsGM(NEXT_ROUND_HANDLER, { combatId: combat.id, round: combat.round, turn: combat.turn });
-  if (answer?.error === "notYourTurn") notifyGuidance("warn", game.i18n.localize("ACKS-LIB.combatRound.notYourTurn"));
+  if (isRecord(answer) && answer["error"] === "notYourTurn") notifyGuidance("warn", game.i18n.localize("ACKS-LIB.combatRound.notYourTurn"));
   return combat;
+}
+
+/**
+ * Whether a turn is a combatant with no actor behind it.
+ * @param {RoundCombatant | null | undefined} turn
+ * @returns {turn is RoundCombatant}
+ */
+function isOrphan(turn) {
+  return turn !== null && turn !== undefined && !turn.actor;
+}
+
+/**
+ * The seat's user, or null before one exists.
+ * @returns {typeof game.user | null}
+ */
+function seatUser() {
+  return typeof game === "undefined" ? null : game.user;
 }
 
 /**
@@ -113,18 +147,20 @@ async function relayNextRound(combat) {
  * a WRAPPER that skips the chain. On the GM's seat core decides the round,
  * and this only decides what it finds; `wrapped()` is deliberately called
  * without `await` — see the file header.
+ * @this {RoundCombat}
+ * @param {NextRound} wrapped
+ * @param {...unknown} args
+ * @returns {unknown}
  */
 function onNextRound(wrapped, ...args) {
-  if (!game.user?.isGM) return relayNextRound(this);
-  const orphans = (this.turns ?? []).filter((t) => t && !t.actor);
+  if (!seatUser()?.isGM) return relayNextRound(this);
+  const orphans = (this.turns ?? []).filter(isOrphan);
   if (!orphans.length) return wrapped(...args);
 
   if (!warned.has(this.id)) {
     warned.add(this.id);
-    console.warn(
-      `${MODULE_ID} | combat ${this.id}: ${orphans.length} combatant(s) have no actor — ` +
-        `${orphans.map((c) => c.name ?? c.id).join(", ")}. Rounds advance anyway; delete the rows to clear it.`,
-    );
+    const names = orphans.map((c) => c.name ?? c.id).join(", ");
+    console.warn(`${MODULE_ID} | combat ${this.id}: ${orphans.length} combatant(s) have no actor — ${names}. Rounds advance anyway; delete the rows to clear it.`);
   }
 
   const restore = standIn(orphans);
@@ -136,13 +172,21 @@ function onNextRound(wrapped, ...args) {
 }
 
 /**
+ * Core's config, read for the Combat document class, which is absent before the system sets it.
+ * @returns {{Combat?: {documentClass?: {prototype?: CombatProto}}}}
+ */
+function combatConfig() {
+  return CONFIG;
+}
+
+/**
  * Install at `ready`, when the combat class is final.
  *
  * Unconditional and settingless: this repairs a desync and a throw, and a
  * toggle for either would only be a toggle for the broken state.
  */
 export function installCombatRoundPatch() {
-  const proto = CONFIG.Combat?.documentClass?.prototype;
+  const proto = combatConfig().Combat?.documentClass?.prototype;
   if (typeof proto?.nextRound !== "function") {
     console.warn(`${MODULE_ID} | no Combat#nextRound to wrap; a player's round advance and an actor-less combatant go unguarded.`);
     return;
@@ -152,7 +196,12 @@ export function installCombatRoundPatch() {
     return;
   }
   const original = proto.nextRound;
-  proto.nextRound = function (...args) {
+  /**
+   * @this {RoundCombat}
+   * @param {unknown[]} args
+   * @returns {unknown}
+   */
+  proto.nextRound = function nextRound(...args) {
     return onNextRound.call(this, (...a) => original.apply(this, a), ...args);
   };
 }

@@ -41,6 +41,9 @@ declare module "fvtt-types/configuration" {
       /** Automated Animations, before it plays: its gathered data, which a handler may amend. */
       /** Core's render hook for the token HUD; fvtt-types declares the render hooks of AppV2 sheets, not of the HUD. */
       renderTokenHUD: (hud: foundry.applications.hud.TokenHUD, html: HTMLElement, context: unknown, options: unknown) => void;
+      /** This module's own, `lib/mount.mjs`: a rider has mounted, or dismounted (the mount null once it is gone). */
+      acksLibMounted: (rider: Actor.Implementation, mount: Actor.Implementation) => void;
+      acksLibDismounted: (rider: Actor.Implementation, mount: Actor.Implementation | null) => void;
       "aa.getRequiredData": (data: Record<string, unknown> | null | undefined) => void;
       /** Core's ApplicationV2 `_doEvent` before every render; fvtt-types declares only the render hooks. */
       preRenderApplicationV2: (

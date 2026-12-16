@@ -1,4 +1,5 @@
-/* global game, Hooks, ui, fromUuidSync */
+// @ts-check
+/* global game, Hooks, fromUuidSync */
 /**
  * Mount binding — who is riding what.
  *
@@ -15,6 +16,9 @@ import { ACTOR_TYPE } from "./vocab.mjs";
 import { isGoods, isCurrency } from "./item-model.mjs";
 import { attachmentOf, attachedTo, attach, detach } from "./attachment.mjs";
 import { notifyGuidance } from "./notify.mjs";
+import { isRecord } from "./sheet-rows.mjs";
+
+/** @typedef {Actor.Implementation | null | undefined} MaybeActor */
 
 /** Custom hooks other modules key off. Namespaced per the family convention. */
 export const MOUNT_HOOKS = Object.freeze({
@@ -22,6 +26,11 @@ export const MOUNT_HOOKS = Object.freeze({
   DISMOUNTED: "acksLibDismounted",
 });
 
+/**
+ * An actor's uuid, or null.
+ * @param {MaybeActor} actor
+ * @returns {string | null}
+ */
 const uuidOf = (actor) => actor?.uuid ?? null;
 
 /**
@@ -29,19 +38,41 @@ const uuidOf = (actor) => actor?.uuid ?? null;
  *
  * Resolves synchronously from the world collection: `fromUuid` is async and
  * this is called from render and roll paths that cannot await.
+ * @param {MaybeActor} actor
+ * @returns {Actor.Implementation | null}
  */
 export function mountOf(actor) {
   const at = attachmentOf(actor);
   return at?.role === "rider" ? resolveActorSync(at.uuid) : null;
 }
 
-/** The actor riding this one, or null. */
+/**
+ * The actor riding this one, or null.
+ * @param {MaybeActor} actor
+ * @returns {Actor.Implementation | null}
+ */
 export function riderOf(actor) {
   return attachedTo(actor, "rider")[0] ?? null;
 }
 
-/** Is this actor on a mount? */
-export const isMounted = (actor) => !!mountOf(actor);
+/**
+ * Is this actor on a mount?
+ * @param {MaybeActor} actor
+ * @returns {boolean}
+ */
+export const isMounted = (actor) => Boolean(mountOf(actor));
+
+/**
+ * Whether an actor's own data says it is not to be ridden (advisory only).
+ * @param {Actor.Implementation} actor
+ * @returns {boolean}
+ */
+function refusesRider(actor) {
+  /** @type {unknown} */
+  const system = actor.system;
+  const animal = isRecord(system) ? system["animal"] : undefined;
+  return isRecord(animal) && animal["mountable"] === false;
+}
 
 /**
  * Put `rider` on `mount`.
@@ -50,6 +81,8 @@ export const isMounted = (actor) => !!mountOf(actor);
  * mount and a mount carries one rider, so mounting without clearing would
  * leave two riders believing they hold the same horse.
  *
+ * @param {MaybeActor} rider
+ * @param {MaybeActor} mount
  * @returns {Promise<boolean>} whether the binding was made
  */
 export async function mountActor(rider, mount) {
@@ -63,9 +96,7 @@ export async function mountActor(rider, mount) {
     return false;
   }
   // mountable === false only warns; it is advisory, not a block.
-  if (mount.system?.animal && mount.system.animal.mountable === false) {
-    warn("notMountable", { name: mount.name });
-  }
+  if (refusesRider(mount)) warn("notMountable", { name: mount.name });
 
   await dismount(rider);
   await unseat(mount);
@@ -82,16 +113,34 @@ export async function mountActor(rider, mount) {
 /**
  * `mountActor` as a sheet gesture makes it: the binding is said aloud, naming
  * both ends, because the drop that made it leaves nothing else on screen.
+ * @param {Actor.Implementation} rider
+ * @param {Actor.Implementation} mount
  * @returns {Promise<boolean>} whether the binding was made
  */
 export async function ride(rider, mount) {
   const bound = await mountActor(rider, mount);
-  if (bound) ui.notifications?.info(game.i18n.format("ACKS-LIB.mount.mounted", { rider: rider.name, mount: mount.name }));
+  if (bound) notifyGuidance("info", game.i18n.format("ACKS-LIB.mount.mounted", { rider: rider.name, mount: mount.name }));
   return bound;
 }
 
-/** Is `a` riding `b`? */
-const rides = (a, b) => !!b && mountOf(a)?.uuid === b.uuid;
+/**
+ * Is `a` riding `b`?
+ * @param {MaybeActor} a
+ * @param {MaybeActor} b
+ * @returns {boolean}
+ */
+const rides = (a, b) => b !== null && b !== undefined && mountOf(a)?.uuid === b.uuid;
+
+/**
+ * The type and uuid a sheet drop carries, each blank where the drop does not state it.
+ * @param {unknown} data
+ * @returns {{type: unknown, uuid: string | null}}
+ */
+function dropOf(data) {
+  const type = isRecord(data) ? data["type"] : undefined;
+  const uuid = isRecord(data) ? data["uuid"] : undefined;
+  return { type, uuid: typeof uuid === "string" ? uuid : null };
+}
 
 /**
  * The two drops a mount answers ahead of the sheet they land on, whichever
@@ -108,46 +157,86 @@ const rides = (a, b) => !!b && mountOf(a)?.uuid === b.uuid;
  * (`landCoin`).
  */
 export function registerMountDrop() {
-  Hooks.on("dropActorSheetData", (target, _sheet, data) => {
-    if (data?.type === "Actor") {
-      if (target?.type !== ACTOR_TYPE.character) return;
-      const dropped = resolveActorSync(data.uuid);
-      if (dropped?.type !== ANIMAL_TYPE) return;
-      void ride(target, dropped);
-      return false;
-    }
-    if (data?.type !== "Item" || !data.uuid) return;
-    const item = fromUuidSync(data.uuid);
-    const source = item?.parent;
-    if (source?.documentName !== "Actor" || !isGoods(item) || isCurrency(item)) return;
-    if (!rides(source, target) && !rides(target, source)) return;
-    void handOver(source, target, [{ id: item.id }]);
+  Hooks.on("dropActorSheetData", onDropActorSheetData);
+}
+
+/**
+ * The `dropActorSheetData` handler `registerMountDrop` installs.
+ * @param {MaybeActor} target
+ * @param {unknown} _sheet
+ * @param {unknown} data
+ * @returns {false | undefined} false where the mount took the drop
+ */
+function onDropActorSheetData(target, _sheet, data) {
+  const drop = dropOf(data);
+  if (drop.type === "Actor") {
+    if (target?.type !== ACTOR_TYPE.character) return undefined;
+    const dropped = resolveActorSync(drop.uuid);
+    /** @type {string | undefined} */
+    const droppedType = dropped?.type;
+    if (!dropped || droppedType !== ANIMAL_TYPE) return undefined;
+    void ride(target, dropped);
     return false;
-  });
+  }
+  if (drop.type !== "Item" || !drop.uuid) return undefined;
+  /** @type {unknown} */
+  const item = fromUuidSync(drop.uuid);
+  const source = isRecord(item) ? item["parent"] : undefined;
+  if (!isRecord(item) || !isActorDoc(source) || !isGoods(item) || isCurrency(item)) return undefined;
+  if (!rides(source, target) && !rides(target, source)) return undefined;
+  void handOver(source, target, [{ id: item["id"] }]);
+  return false;
+}
+
+/**
+ * Whether a value is an Actor document, by its `documentName`.
+ * @param {unknown} value
+ * @returns {value is Actor.Implementation}
+ */
+function isActorDoc(value) {
+  return isRecord(value) && value["documentName"] === "Actor";
 }
 
 /**
  * Take `rider` off whatever it is riding.
+ * @param {MaybeActor} rider
  * @returns {Promise<boolean>} whether anything changed
  */
 export async function dismount(rider) {
   const at = attachmentOf(rider);
-  if (at?.role !== "rider") return false;
+  if (!rider || at?.role !== "rider") return false;
   const mount = resolveActorSync(at.uuid);
   await detach(rider);
   Hooks.callAll(MOUNT_HOOKS.DISMOUNTED, rider, mount ?? null);
   return true;
 }
 
-/** Take whoever is riding `mount` off it. The mirror of dismount(). */
+/**
+ * Take whoever is riding `mount` off it. The mirror of dismount().
+ * @param {MaybeActor} mount
+ * @returns {Promise<boolean>}
+ */
 export async function unseat(mount) {
   const rider = attachedTo(mount, "rider")[0] ?? null;
   return rider ? dismount(rider) : false;
 }
 
-/** Localised warning; falls back to the key when unlocalised. */
+/**
+ * The game's localizer, which a bare runtime may hold without `has`.
+ * @returns {{has?: (key: string) => boolean, format: (key: string, data?: Record<string, string>) => string} | undefined}
+ */
+function localizer() {
+  return game.i18n;
+}
+
+/**
+ * Localised warning; falls back to the key when unlocalised.
+ * @param {string} key
+ * @param {Record<string, string>} [data]
+ */
 function warn(key, data = {}) {
   const full = `ACKS-LIB.mount.${key}`;
-  const msg = game.i18n?.has?.(full) ? game.i18n.format(full, data) : full;
+  const i18n = localizer();
+  const msg = i18n?.has?.(full) ? i18n.format(full, data) : full;
   notifyGuidance("warn", msg);
 }
