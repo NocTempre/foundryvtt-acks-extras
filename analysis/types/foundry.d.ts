@@ -42,8 +42,10 @@ declare module "fvtt-types/configuration" {
       /** Core's render hook for the token HUD; fvtt-types declares the render hooks of AppV2 sheets, not of the HUD. */
       renderTokenHUD: (hud: foundry.applications.hud.TokenHUD, html: HTMLElement, context: unknown, options: unknown) => void;
       /** This module's own, `lib/mount.mjs`: a rider has mounted, or dismounted (the mount null once it is gone). */
-      acksLibMounted: (rider: Actor.Implementation, mount: Actor.Implementation) => void;
-      acksLibDismounted: (rider: Actor.Implementation, mount: Actor.Implementation | null) => void;
+      acksLibMounted: (rider: import("../../scripts/lib/mount.mjs").MountActor, mount: import("../../scripts/lib/mount.mjs").MountActor) => void;
+      acksLibDismounted: (rider: import("../../scripts/lib/attachment.mjs").FlagActor, mount: Actor.Implementation | null) => void;
+      /** This module's own, `equipment/locks.mjs`: a character has picked a container's lock. */
+      "acksExtras.lockPicked": (actor: Actor.Stored, container: Item.Stored) => void;
       /** This module's own, `lib/follower-card.mjs`: a Follower Card's context, for a feature to add what only it knows. */
       acksExtrasFollowerCardContext: (actor: Actor.Implementation, ctx: { interactive?: boolean; bandChips: object[]; [field: string]: unknown }) => void;
       /** This module's own, `lib/group-encounter.mjs`: the line a group's Roll opens on, which a feature answers by writing `context`. */

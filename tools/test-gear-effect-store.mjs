@@ -57,12 +57,12 @@ const t = async (name, fn) => {
 /** A DOM stand-in: elements answer `querySelector` from a selector map. */
 const el = (map = {}, extra = {}) => ({ querySelector: (selector) => map[selector] ?? null, ...extra });
 
-/** An item stand-in over a flag bag. */
+/** A stored item stand-in over a flag bag. */
 function item({ rows: stored, owner = true, locked = false, type = "item", flag = undefined, cite = "" } = {}) {
   const flags = { "acks-extras": { ...(flag ?? (stored ? { itemRun: { activation: { kind: "toggle" }, rows: stored } } : {})), ...(cite ? { cookbook: { cite } } : {}) } };
   const updates = [];
   return {
-    documentName: "Item", type, uuid: "Item.invented", name: "Invented Charm", isOwner: owner,
+    documentName: "Item", id: "invented", type, uuid: "Item.invented", name: "Invented Charm", isOwner: owner,
     compendium: locked ? { locked: true } : null, flags,
     getFlag: (scope, key) => flags[scope]?.[key],
     update: async (data) => { updates.push(data); return data; },

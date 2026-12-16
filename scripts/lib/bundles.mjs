@@ -115,11 +115,11 @@ export async function landCoin(actor, item) {
 }
 
 /**
- * Whether a resolved document is an item.
+ * Whether a resolved document is a stored item.
  * @param {unknown} doc
  * @returns {doc is Item.Stored}
  */
-const isItemDoc = (doc) => isRecord(doc) && doc["documentName"] === "Item";
+const isItemDoc = (doc) => isRecord(doc) && doc["documentName"] === "Item" && typeof doc["id"] === "string";
 
 /**
  * The item a bundle row names: its uuid, else the library item of the same

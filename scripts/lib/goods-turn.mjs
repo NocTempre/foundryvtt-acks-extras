@@ -207,7 +207,7 @@ export function joinGoodsTurns({ channel }) {
  * that already holds a turn calls this; every other caller goes through
  * `storage.landGoods`.
  *
- * @param {Actor} actor
+ * @param {Actor.Stored} actor
  * @param {object[]} arrivals plain item data
  * @param {{byOwner?: boolean, coinInto?: string|null, keepId?: boolean}} [opts]
  *   `byOwner` where the actor keeps goods for owners; `coinInto` the container

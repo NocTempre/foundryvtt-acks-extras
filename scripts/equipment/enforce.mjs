@@ -402,7 +402,7 @@ export function holdLoadout(actor) {
  * an actor, or null where none stand. A hold ends here, without a prepare of
  * its own, once the stored effect differs from the one it was computed against,
  * since the effect write has landed and the actor prepares from it.
- * @param {Actor} actor
+ * @param {object} actor
  * @returns {object[]|null}
  */
 export function heldLoadout(actor) {

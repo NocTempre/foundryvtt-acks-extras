@@ -32,8 +32,10 @@ import { positiveFigure } from "./util.mjs";
 import { isRecord } from "./sheet-rows.mjs";
 import { vitalsOf } from "./vitals.mjs";
 
-/** @typedef {Actor.Implementation | null | undefined} MaybeActor */
-/** @typedef {Actor.Implementation | Item.Implementation | null | undefined} MaybeDoc */
+/** @typedef {import("./attachment.mjs").AttachActor & import("./effect-scan.mjs").ScanActor & {documentName: "Actor", type: string, isOwner: boolean, flags: object, system: unknown, items: Iterable<Item.Implementation> | null}} LoadActor an actor, as far as its load, its capacity and its speeds read it */
+/** @typedef {{documentName: "Item", id: string | null, parent: object | null}} LoadItem a container item, as far as its load reads it */
+/** @typedef {LoadActor | null | undefined} MaybeActor */
+/** @typedef {LoadActor | LoadItem | null | undefined} MaybeDoc */
 /** @typedef {{exploration: number | null, combat: number | null, running: number | null}} Bearing */
 
 /** The registered document the weight of a man-sized body arrives in (RR p. 161). */
@@ -80,7 +82,7 @@ const extrasOf = (actor) => recordOf(recordOf(recordOf(actor?.flags)[MODULE_ID])
 
 /**
  * The `encumbrance` block of a character's system data, empty where it has none.
- * @param {Actor.Implementation} actor
+ * @param {{system: unknown}} actor
  * @returns {Record<string, unknown>}
  */
 const encumbranceOf = (actor) => recordOf(recordOf(actor.system)["encumbrance"]);
@@ -197,18 +199,18 @@ export function borneBy6(actor) {
 }
 
 /**
- * Whether a value is an actor document.
- * @param {unknown} doc
- * @returns {doc is Actor.Implementation}
+ * Whether a document is an actor, by its `documentName`.
+ * @param {MaybeDoc} doc
+ * @returns {doc is LoadActor}
  */
-const isActor = (doc) => isRecord(doc) && doc["documentName"] === "Actor";
+const isActor = (doc) => doc?.documentName === "Actor";
 
 /**
- * Whether a value is an item document.
- * @param {unknown} doc
- * @returns {doc is Item.Implementation}
+ * Whether a document is an item, by its `documentName`.
+ * @param {MaybeDoc} doc
+ * @returns {doc is LoadItem}
  */
-const isItem = (doc) => isRecord(doc) && doc["documentName"] === "Item";
+const isItem = (doc) => doc?.documentName === "Item";
 
 /**
  * A monster's stated load, `{capacity, normal}` as the stat block holds them, empty where none is stated.
@@ -260,7 +262,7 @@ export function capacity6(doc) {
  * (`encumbranceDelta6`) adds this back onto core's sum, and `load6` adds it to
  * the kit a seat that holds no derived figure weighs. The shield's weight
  * correction is one such change, stored on the managed loadout effect.
- * @param {Actor.Implementation} actor
+ * @param {LoadActor} actor
  * @returns {number}
  */
 export function effectLoad6(actor) {

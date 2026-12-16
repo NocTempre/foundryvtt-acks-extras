@@ -206,7 +206,7 @@ export const NAMESPACE = "acksExtras";
  * modules). Named `acksExtras.*` per the namespacing rule; validate.mjs reads
  * each name back through NAMESPACE wherever it is fired.
  */
-export const HOOKS = Object.freeze({
+export const HOOKS = Object.freeze(/** @type {const} */ ({
   LOADOUT_CHANGED: `${NAMESPACE}.loadoutChanged`, // (actor, loadout)
   EQUIP_BLOCKED: `${NAMESPACE}.equipBlocked`, // (actor, item, {reason, resolution})
   // Never fired — there is no purchase flow in this module. Declared so the one
@@ -216,7 +216,7 @@ export const HOOKS = Object.freeze({
   PRE_ROLL_ATTACK: `${NAMESPACE}.preRollAttack`, // (actor, item, mods, ctx) — also the name proposed for a core hook
   LOCK_PICKED: `${NAMESPACE}.lockPicked`, // (actor, container)
   CONTAINER_BASHED: `${NAMESPACE}.containerBashed`, // (actor, container, {fragile})
-});
+}));
 
 /** The label of the module-managed loadout Active Effect on actors. */
 export const LOADOUT_EFFECT_NAME = "Equipment Loadout";

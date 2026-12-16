@@ -18,7 +18,8 @@ import { attachmentOf, attachedTo, attach, detach } from "./attachment.mjs";
 import { notifyGuidance } from "./notify.mjs";
 import { isRecord } from "./sheet-rows.mjs";
 
-/** @typedef {Actor.Implementation | null | undefined} MaybeActor */
+/** @typedef {import("./attachment.mjs").MaybeActor} MaybeActor an actor read for its binding */
+/** @typedef {import("./attachment.mjs").FlagActor & {name: string, isOwner: boolean, system: unknown}} MountActor an actor that rides or is ridden: a binding to write, and the name, owner and data the warnings and the refusal read */
 
 /** Custom hooks other modules key off. Namespaced per the family convention. */
 export const MOUNT_HOOKS = Object.freeze({
@@ -64,7 +65,7 @@ export const isMounted = (actor) => Boolean(mountOf(actor));
 
 /**
  * Whether an actor's own data says it is not to be ridden (advisory only).
- * @param {Actor.Implementation} actor
+ * @param {{system: unknown}} actor
  * @returns {boolean}
  */
 function refusesRider(actor) {
@@ -81,8 +82,8 @@ function refusesRider(actor) {
  * mount and a mount carries one rider, so mounting without clearing would
  * leave two riders believing they hold the same horse.
  *
- * @param {MaybeActor} rider
- * @param {MaybeActor} mount
+ * @param {MountActor | null | undefined} rider
+ * @param {MountActor | null | undefined} mount
  * @returns {Promise<boolean>} whether the binding was made
  */
 export async function mountActor(rider, mount) {
@@ -113,8 +114,8 @@ export async function mountActor(rider, mount) {
 /**
  * `mountActor` as a sheet gesture makes it: the binding is said aloud, naming
  * both ends, because the drop that made it leaves nothing else on screen.
- * @param {Actor.Implementation} rider
- * @param {Actor.Implementation} mount
+ * @param {MountActor} rider
+ * @param {MountActor} mount
  * @returns {Promise<boolean>} whether the binding was made
  */
 export async function ride(rider, mount) {
@@ -162,7 +163,7 @@ export function registerMountDrop() {
 
 /**
  * The `dropActorSheetData` handler `registerMountDrop` installs.
- * @param {MaybeActor} target
+ * @param {(MountActor & {type: string}) | null | undefined} target
  * @param {unknown} _sheet
  * @param {unknown} data
  * @returns {false | undefined} false where the mount took the drop
@@ -191,7 +192,7 @@ function onDropActorSheetData(target, _sheet, data) {
 /**
  * Whether a value is an Actor document, by its `documentName`.
  * @param {unknown} value
- * @returns {value is Actor.Implementation}
+ * @returns {value is NonNullable<MaybeActor>}
  */
 function isActorDoc(value) {
   return isRecord(value) && value["documentName"] === "Actor";
@@ -199,7 +200,7 @@ function isActorDoc(value) {
 
 /**
  * Take `rider` off whatever it is riding.
- * @param {MaybeActor} rider
+ * @param {import("./attachment.mjs").FlagActor | null | undefined} rider
  * @returns {Promise<boolean>} whether anything changed
  */
 export async function dismount(rider) {

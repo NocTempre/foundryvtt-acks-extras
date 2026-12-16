@@ -209,7 +209,7 @@ export const storedCoinGC = (owner) => providersFor(owner).reduce((sum, entry) =
  * turn behind every other write of goods or coin across every client
  * (`inGoodsTurn`) and plans from the rows as they stand then.
  *
- * @param {Actor} actor
+ * @param {Actor.Stored} actor
  * @param {object[]} arrivals plain item data
  * @param {{byOwner?: boolean, coinInto?: string|null, keepId?: boolean}} [opts]
  *   `byOwner` where the actor keeps goods for owners; `coinInto` the container

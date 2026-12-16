@@ -85,7 +85,7 @@ export function jamFires(effects, mode, natural) {
  * `hasty` and `methodical`: empty for an ability with one throw and no method,
  * which is rolled as it stands. Loaded here, not at the top: the party check pulls
  * in the Foundry-bound half of the module.
- * @param {Actor} actor
+ * @param {Actor.Stored} actor
  * @returns {Promise<string[]>}
  */
 export async function pickModes(actor) {
@@ -105,7 +105,7 @@ export async function pickModes(actor) {
  * imported; nothing is rolled then. The one throw a door's pick and a chest's
  * both make.
  *
- * @param {Actor} actor
+ * @param {Actor.Stored} actor
  * @param {"hasty"|"methodical"|"any"} mode
  * @param {object} [opts]
  * @param {number} [opts.extra] a bonus on the die beyond the check's own

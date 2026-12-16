@@ -25,11 +25,11 @@ import { ENTRY_KIND, SETTLE } from "./bucket.mjs";
 /** @typedef {{statuses?: {has?: (id: string) => boolean}, toggleStatusEffect?: (id: string, options: {active: boolean, overlay: boolean}) => Promise<unknown>}} Creature */
 
 /**
- * Whether a resolved row can be spent as an Item document: it can be deleted.
+ * Whether a resolved row can be spent as a stored Item document: it can be deleted, and it has an id.
  * @param {unknown} doc
  * @returns {doc is Item.Stored}
  */
-const isItemDoc = (doc) => isRecord(doc) && typeof doc["delete"] === "function";
+const isItemDoc = (doc) => isRecord(doc) && typeof doc["delete"] === "function" && typeof doc["id"] === "string";
 
 /**
  * Whether a resolved row can be marked with a status.

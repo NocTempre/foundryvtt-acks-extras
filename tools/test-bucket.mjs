@@ -47,10 +47,13 @@ const ta = async (name, fn) => {
 
 const loc = (key, data) => (data ? `${key}|${JSON.stringify(data)}` : key);
 
-/** An item document with a stack, a cost and the writes `divideStack` and a delete make. */
+let itemsMade = 0;
+
+/** A stored item document with a stack, a cost and the writes `divideStack` and a delete make. */
 function item(name, { cost = 5, qty = 3, img = "icons/test/item.svg", type, effects } = {}) {
   const row = {
     documentName: "Item",
+    id: `item${++itemsMade}`,
     name,
     img,
     ...(type ? { type } : {}),

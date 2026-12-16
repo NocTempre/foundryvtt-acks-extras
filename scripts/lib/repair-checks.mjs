@@ -98,11 +98,11 @@ const isUpdatable = (doc) => isRecord(doc) && typeof doc["update"] === "function
 const isFlagged = (doc) => isRecord(doc) && typeof doc["unsetFlag"] === "function";
 
 /**
- * Whether a resolved document is an item.
+ * Whether a resolved document is a stored item.
  * @param {unknown} doc
  * @returns {doc is Item.Stored}
  */
-const isItemDoc = (doc) => isRecord(doc) && doc["documentName"] === "Item";
+const isItemDoc = (doc) => isRecord(doc) && doc["documentName"] === "Item" && typeof doc["id"] === "string";
 
 /**
  * Whether the package a sub-type names is active, installed but off, or absent.

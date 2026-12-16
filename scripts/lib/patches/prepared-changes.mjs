@@ -39,7 +39,8 @@ const PHASE = "initial";
 /** @typedef {{key?: string, priority?: number}} HeldChange a change in `changes` shape */
 /** @typedef {{system?: {changes?: unknown[]}}} HeldEffect a stored effect, as far as this patch reads it */
 /** @typedef {{effect: HeldEffect | null, changes: (HeldChange | null | undefined)[]}} Held what a provider answers */
-/** @typedef {(actor: Actor.Implementation) => Held | null} Provider */
+/** @typedef {{uuid?: string | null}} HeldActor the actor a provider is asked about; the provider reads what it needs of it */
+/** @typedef {(actor: HeldActor) => Held | null} Provider */
 /** @typedef {(phase: string, ...rest: unknown[]) => void} ApplyActiveEffects */
 /** @typedef {{applyActiveEffects?: ApplyActiveEffects}} ActorProto */
 /** @typedef {{applyChange(target: object, change: HeldChange, options: {replacementData: object}): unknown, _shimChanges?(changes: HeldChange[]): void}} EffectClass */
@@ -71,7 +72,7 @@ export function registerPreparedChanges(provider) {
 
 /**
  * What each provider answers for the actor, a failing one left out.
- * @param {Actor.Implementation} actor
+ * @param {HeldActor} actor
  * @returns {Held[]}
  */
 function stands(actor) {
@@ -96,7 +97,7 @@ function stands(actor) {
  * the spliced changes are put back): the effects whose stored changes a
  * provider replaces, and the net of the changes it holds at `key`. A reader
  * that sums an effect scan leaves those effects out and adds `net`.
- * @param {Actor.Implementation} actor
+ * @param {HeldActor} actor
  * @param {string} key
  * @returns {{replaced: Set<object>, net: number}} `replaced` holds the effects themselves, for an identity test
  */

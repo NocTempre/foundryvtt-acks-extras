@@ -55,11 +55,11 @@ const pendingScroll = new WeakMap();
 const renders = new WeakMap();
 
 /**
- * Whether a sheet's document is an item of type `item`.
+ * Whether a sheet's document is a stored item of type `item`.
  * @param {unknown} doc
  * @returns {doc is Item.Stored}
  */
-const isGearItem = (doc) => isRecord(doc) && doc["documentName"] === "Item" && doc["type"] === ITEM_TYPE.item;
+const isGearItem = (doc) => isRecord(doc) && doc["documentName"] === "Item" && doc["type"] === ITEM_TYPE.item && typeof doc["id"] === "string";
 
 /**
  * The sheet's item when it is an item of type `item`, else null.
