@@ -208,6 +208,9 @@ function trainingClassUuid(actor) {
  */
 const boundClassUuid = (actor) => (trainingClassUuid(actor) ? null : actor?.getFlag?.(MODULE_ID, FLAG_CLASSES)?.uuid || null);
 
+/** Whether the character is bound to a class and holds no class-stamped training (`boundClassUuid`). */
+export const hasBoundClass = (actor) => Boolean(boundClassUuid(actor));
+
 /** Does `classItem` state any training for `actor`: its own effect, or a chosen path option's? */
 const statesTraining = (classItem, actor) =>
   Array.from(classItem.effects ?? []).some((e) => (e.changes ?? []).length) || pathTrainingChanges(classItem.system, actorPaths(actor)).length > 0;

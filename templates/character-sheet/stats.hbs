@@ -98,7 +98,7 @@
       </div>
       <div class="acks-extras-frame__note is-box">
         <i class="fa-solid fa-lock" inert></i>
-        <span>{{#if st.training.source}}{{localize "ACKS-CHARACTER.stats.trainingSource" source=st.training.source}}{{else}}{{localize "ACKS-CHARACTER.stats.trainingNone"}}{{/if}}</span>
+        <span>{{#if st.training.source}}{{localize "ACKS-CHARACTER.stats.trainingSource" source=st.training.source}}{{else if st.training.hasPrinted}}{{localize "ACKS-CHARACTER.stats.trainingNotHeld" source=st.training.resetSource}}{{else if st.training.classBound}}{{localize "ACKS-CHARACTER.stats.trainingClassNone"}}{{else}}{{localize "ACKS-CHARACTER.stats.trainingNone"}}{{/if}}</span>
       </div>
     </div>
 

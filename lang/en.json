@@ -13432,6 +13432,8 @@
   "ACKS-CHARACTER.stats.shieldTip": "lit by the Weapon & Shield style; a click toggles that style",
   "ACKS-CHARACTER.stats.trainingSource": "Written by the training effect of {source}. A hand edit holds until the class is re-applied.",
   "ACKS-CHARACTER.stats.trainingNone": "No class training effect yet. Bind a class on the Class tab, grant training through an ability, or edit here to write one by hand.",
+  "ACKS-CHARACTER.stats.trainingClassNone": "This class states no training. Grant training through an ability, or edit here to write it by hand.",
+  "ACKS-CHARACTER.stats.trainingNotHeld": "{source} states training this character does not hold. Use Reset to class while editing to write it, or edit here by hand.",
   "ACKS-CHARACTER.stats.viewOnly": "view only",
   "ACKS-CHARACTER.stats.movement": "Movement",
   "ACKS-CHARACTER.stats.movementAuto": "derived from the load · Calculate Movement under Adjustments frees the fields",

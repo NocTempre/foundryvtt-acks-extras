@@ -24,7 +24,7 @@ import { SHORTCUT_LISTS, TRAINING_VIEWS, arrangeUnits, coverageOf, coveredUnits,
 import { WEAPON_LISTS_DOC, categoryOptions, optionFindings, weaponOptions } from "../../lib/weapons.mjs";
 import { citeOf } from "../../lib/tables.mjs";
 import { healRate, restDieCite } from "../../lib/heal-rate.mjs";
-import { trainingSourceName, trainingProvenance, editedSlots, editedWeaponTokens, classTraining, hasTraining, trainingClassItem } from "../../classes/training.mjs";
+import { trainingSourceName, trainingProvenance, editedSlots, editedWeaponTokens, classTraining, hasBoundClass, hasTraining, trainingClassItem } from "../../classes/training.mjs";
 import { hitPointAuditText } from "../../classes/hitpoints.mjs";
 import { LIGHT_SOURCES, lightFigures, lightCite } from "../../lib/light.mjs";
 import { senseCite, senseProfile, VISION_MODES } from "../../lib/senses.mjs";
@@ -738,6 +738,7 @@ export function buildStatsTab(actor, { openBuckets = new Set(), editing = false,
     // The class a reset writes from, which is the bound class where the character holds no class-stamped training.
     resetSource: (edited.known && trainingClassItem(actor)?.name) || trainingSourceName(actor),
     hasPrinted: edited.known,
+    classBound: hasBoundClass(actor),
     anyEdited: edited.weapons.size + edited.armour.size + edited.styles.size > 0,
   };
 
