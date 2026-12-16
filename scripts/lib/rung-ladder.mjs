@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * The rungs of an invocation-level ladder as a hand edits them: a LevelValue
  * `{kind: "conditional", on: "invocationLevel", breakpoints}` where each rung
@@ -10,7 +11,23 @@
  * figure an edit replaced and `wasAt` the level it stood at. A figure left blank
  * is `null`, never a number: the ladder resolves null for it.
  */
-import { VALUE_SCALES } from "./vocab.mjs";
+import { isRecord } from "./sheet-rows.mjs";
+
+/**
+ * One rung as stored; what a flag or an import wrote, so each member may be absent or off type.
+ * @typedef {{atLevel?: unknown, value?: unknown, outcome?: string, text?: string, hand?: string, was?: unknown, wasAt?: unknown}} StoredRung
+ */
+
+/** @typedef {{kind: "conditional", on: string, breakpoints?: StoredRung[]}} Ladder */
+
+/**
+ * One rung of a draft: `at` is NaN for a level not yet typed, `value` null for a blank figure.
+ * @typedef {{id: number, at: number, value: number | null, outcome: string, text: string, hand: string, was: number | null, wasAt: number | null}} DraftRung
+ */
+
+/** @typedef {{key: "level" | "figure" | "duplicate" | "descending", data: Record<string, number>}} RungError */
+
+/** @typedef {{key: string, draft: DraftRung[], seed: unknown, json: string}} CarriedDraft */
 
 /** The scale a ladder is keyed on. */
 export const INVOCATION_SCALE = "invocationLevel";
@@ -21,16 +38,32 @@ export const INVOCATION_KIND = "invocation";
 /** What a hand did to a rung: changed an imported one, or made a new one. */
 export const HAND = Object.freeze({ edited: "edited", added: "added" });
 
-/** True for a LevelValue that is a ladder keyed on the invocation level. */
+/**
+ * True for a LevelValue that is a ladder keyed on the invocation level.
+ * @param {unknown} lv the level value as stored
+ * @returns {lv is Ladder}
+ */
 export function isInvocationLadder(lv) {
-  return !!lv && typeof lv === "object" && lv.kind === "conditional" && lv.on === INVOCATION_SCALE && VALUE_SCALES[INVOCATION_SCALE] !== undefined;
+  return isRecord(lv) && lv["kind"] === "conditional" && lv["on"] === INVOCATION_SCALE;
 }
 
-/** The kind choice a stored level value stands on in a switch: the invocation one for its ladder, else its own kind. */
+/**
+ * The kind a stored level value carries: a bare number and one with no kind are flat.
+ * @param {unknown} lv the level value as stored
+ * @returns {string}
+ */
+export function storedKindOf(lv) {
+  const kind = isRecord(lv) ? lv["kind"] : null;
+  return typeof kind === "string" && kind !== "" ? kind : "flat";
+}
+
+/**
+ * The kind choice a stored level value stands on in a switch: the invocation one for its ladder, else its own kind.
+ * @param {unknown} lv the level value as stored
+ * @returns {string}
+ */
 export function kindChoiceOf(lv) {
-  if (isInvocationLadder(lv)) return INVOCATION_KIND;
-  if (typeof lv === "number") return "flat";
-  return lv?.kind || "flat";
+  return isInvocationLadder(lv) ? INVOCATION_KIND : storedKindOf(lv);
 }
 
 /**
@@ -38,60 +71,83 @@ export function kindChoiceOf(lv) {
  * conditional on the scale, keeping the rungs a value that was on the scale
  * already holds (a switch away and back loses none) and starting empty
  * otherwise; any other fragment is returned as it is.
- * @param {object|number|undefined} stored the level value as stored
- * @param {object} fragment the kind the switch chose, as the form holds it
+ * @param {unknown} stored the level value as stored
+ * @param {Record<string, unknown>} fragment the kind the switch chose, as the form holds it
+ * @returns {Record<string, unknown>}
  */
 export function withKindChoice(stored, fragment) {
-  if (fragment?.kind !== INVOCATION_KIND) return fragment;
-  const keeps = stored && typeof stored === "object" && stored.on === INVOCATION_SCALE;
-  return { ...fragment, kind: "conditional", on: INVOCATION_SCALE, breakpoints: keeps ? (stored.breakpoints ?? []) : [] };
+  if (fragment["kind"] !== INVOCATION_KIND) return fragment;
+  const keeps = isRecord(stored) && stored["on"] === INVOCATION_SCALE;
+  return { ...fragment, kind: "conditional", on: INVOCATION_SCALE, breakpoints: keeps ? (stored["breakpoints"] ?? []) : [] };
 }
 
-/** A typed figure as stored: blank is null, a number is itself, anything else is NaN (never a substitute number). */
+/**
+ * A typed figure as stored: blank is null, a number is itself, anything else is NaN (never a substitute number).
+ * @param {unknown} raw
+ * @returns {number | null}
+ */
 export function parseFigure(raw) {
   if (raw === null || raw === undefined) return null;
   if (typeof raw === "number") return raw;
-  const text = String(raw).trim();
+  if (typeof raw !== "string") return Number.NaN;
+  const text = raw.trim();
   if (text === "") return null;
   const n = Number(text);
   return Number.isFinite(n) ? n : Number.NaN;
 }
 
-/** A typed level as stored: a whole number, or NaN for a blank or anything else. */
+/**
+ * A typed level as stored: a whole number, or NaN for a blank or anything else.
+ * @param {unknown} raw
+ * @returns {number}
+ */
 export function parseLevel(raw) {
   if (typeof raw === "number") return Number.isInteger(raw) ? raw : Number.NaN;
-  const text = String(raw ?? "").trim();
+  if (typeof raw !== "string") return Number.NaN;
+  const text = raw.trim();
   if (text === "") return Number.NaN;
   const n = Number(text);
   return Number.isInteger(n) ? n : Number.NaN;
 }
 
-let seed = 0;
+let lastId = 0;
+
+/**
+ * The whole number a stored level holds, or null for anything else.
+ * @param {unknown} level
+ * @returns {number | null}
+ */
+const wholeLevel = (level) => (typeof level === "number" && Number.isInteger(level) ? level : null);
 
 /**
  * The draft of a stored ladder: one entry per rung, in stored order, each with
  * an `id` that outlives an edit of its level. A value that is not a ladder on
  * the scale has none.
- * @param {object|undefined} lv the stored level value
+ * @param {unknown} lv the stored level value
+ * @returns {DraftRung[]}
  */
 export function draftOf(lv) {
   if (!isInvocationLadder(lv)) return [];
   return (lv.breakpoints ?? []).map((b) => ({
-    id: ++seed,
-    at: Number.isInteger(b.atLevel) ? b.atLevel : Number.NaN,
+    id: ++lastId,
+    at: wholeLevel(b.atLevel) ?? Number.NaN,
     value: typeof b.value === "number" ? b.value : null,
     outcome: b.outcome ?? "",
     text: b.text ?? "",
     hand: b.hand ?? "",
     was: typeof b.was === "number" ? b.was : null,
-    wasAt: Number.isInteger(b.wasAt) ? b.wasAt : null,
+    wasAt: wholeLevel(b.wasAt),
   }));
 }
 
-/** A new rung a hand adds: no figure, and a level one past the last (or 1). */
+/**
+ * A new rung a hand adds: no figure, and a level one past the last (or 1).
+ * @param {DraftRung[]} draft
+ * @returns {DraftRung}
+ */
 export function newRung(draft) {
   const last = draft.at(-1);
-  return { id: ++seed, at: last && Number.isInteger(last.at) ? last.at + 1 : 1, value: null, outcome: "", text: "", hand: HAND.added, was: null, wasAt: null };
+  return { id: ++lastId, at: last && Number.isInteger(last.at) ? last.at + 1 : 1, value: null, outcome: "", text: "", hand: HAND.added, was: null, wasAt: null };
 }
 
 /**
@@ -99,21 +155,23 @@ export function newRung(draft) {
  * `edited` mark the first time either moves, keeping the figure and level it
  * replaced (an edit marked already keeps its first baseline), and a changed
  * figure drops the import's `outcome` and `text`, which described the old one.
- * @param {object} rung a draft rung
+ * @param {DraftRung} rung a draft rung
  * @param {{at?: number, value?: number|null}} change
+ * @returns {DraftRung}
  */
 export function editRung(rung, change) {
-  const levelMoved = "at" in change && !Object.is(change.at, rung.at);
-  const figureMoved = "value" in change && !Object.is(change.value, rung.value);
+  const { at, value } = change;
+  const levelMoved = at !== undefined && !Object.is(at, rung.at);
+  const figureMoved = value !== undefined && !Object.is(value, rung.value);
   if (!levelMoved && !figureMoved) return rung;
   if (rung.hand === "") {
     rung.hand = HAND.edited;
     rung.was = rung.value;
     rung.wasAt = Number.isInteger(rung.at) ? rung.at : null;
   }
-  if (levelMoved) rung.at = change.at;
+  if (levelMoved) rung.at = at;
   if (figureMoved) {
-    rung.value = change.value;
+    rung.value = value;
     rung.outcome = "";
     rung.text = "";
   }
@@ -123,50 +181,69 @@ export function editRung(rung, change) {
 /**
  * Why a draft cannot be saved, or null: the first rung whose level is not a
  * whole number, then the first level that does not rise past the one before.
- * @returns {{key: "level"|"figure"|"duplicate"|"descending", data: object}|null}
+ * @param {DraftRung[]} draft
+ * @returns {RungError | null}
  */
 export function validateRungs(draft) {
   for (const [i, rung] of draft.entries()) {
     if (!Number.isInteger(rung.at)) return { key: "level", data: { n: i + 1 } };
     if (Number.isNaN(rung.value)) return { key: "figure", data: { n: i + 1 } };
   }
-  for (let i = 1; i < draft.length; i++) {
-    if (draft[i].at === draft[i - 1].at) return { key: "duplicate", data: { n: i + 1, level: draft[i].at } };
-    if (draft[i].at < draft[i - 1].at) return { key: "descending", data: { n: i + 1, level: draft[i].at, before: draft[i - 1].at } };
+  for (const [i, rung] of draft.entries()) {
+    const before = draft[i - 1];
+    if (!before) continue;
+    if (rung.at === before.at) return { key: "duplicate", data: { n: i + 1, level: rung.at } };
+    if (rung.at < before.at) return { key: "descending", data: { n: i + 1, level: rung.at, before: before.at } };
   }
   return null;
 }
 
-/** The index of every rung the error names, so a window can mark its level box. */
+/**
+ * The index of every rung the error names, so a window can mark its level box.
+ * @param {DraftRung[]} draft
+ * @returns {Set<number>}
+ */
 export function invalidRungs(draft) {
+  /** @type {Set<number>} */
   const bad = new Set();
   for (const [i, rung] of draft.entries()) {
+    const before = draft[i - 1];
     if (!Number.isInteger(rung.at)) bad.add(i);
-    if (i > 0 && Number.isInteger(rung.at) && Number.isInteger(draft[i - 1].at) && rung.at <= draft[i - 1].at) bad.add(i);
+    if (before && Number.isInteger(rung.at) && Number.isInteger(before.at) && rung.at <= before.at) bad.add(i);
   }
   return bad;
 }
 
-/** One rung as the stored shape: the import's `outcome` and `text` kept, the mark written only where a hand made one. */
+/**
+ * One rung as the stored shape: the import's `outcome` and `text` kept, the mark written only where a hand made one.
+ * @param {DraftRung} rung
+ * @returns {StoredRung}
+ */
 function storedRung(rung) {
-  const out = { atLevel: rung.at, value: rung.value, outcome: rung.outcome || "", text: rung.text || "" };
-  out.hand = rung.hand || "";
-  out.was = rung.hand === HAND.edited ? rung.was : null;
-  out.wasAt = rung.hand === HAND.edited ? rung.wasAt : null;
-  return out;
+  const edited = rung.hand === HAND.edited;
+  return {
+    atLevel: rung.at,
+    value: rung.value,
+    outcome: rung.outcome,
+    text: rung.text,
+    hand: rung.hand,
+    was: edited ? rung.was : null,
+    wasAt: edited ? rung.wasAt : null,
+  };
 }
 
 /**
  * The level value a draft saves as: the stored value's own members kept (its
  * rounding), the kind and scale set, the rungs rewritten. A draft that does not
  * validate throws, so nothing invalid is ever handed to a store.
- * @param {object|undefined} base the stored level value
- * @param {object[]} draft
+ * @param {unknown} base the stored level value
+ * @param {DraftRung[]} draft
+ * @returns {Ladder}
  */
 export function ladderOf(base, draft) {
   const error = validateRungs(draft);
   if (error) throw new Error(`rung ladder invalid: ${error.key}`);
-  const kept = base && typeof base === "object" ? base : {};
+  const kept = isRecord(base) ? base : {};
   return { ...kept, kind: "conditional", on: INVOCATION_SCALE, breakpoints: draft.map(storedRung) };
 }
 
@@ -174,13 +251,15 @@ export function ladderOf(base, draft) {
  * Put every rung a hand changed back as it was imported: an edit takes its
  * figure and level again, an added rung goes. A rung a hand removed is not
  * kept anywhere and stays removed.
+ * @param {DraftRung[]} draft
+ * @returns {DraftRung[]}
  */
 export function restoreImported(draft) {
   const kept = draft.filter((rung) => rung.hand !== HAND.added);
   for (const rung of kept) {
     if (rung.hand !== HAND.edited) continue;
     rung.value = rung.was;
-    if (Number.isInteger(rung.wasAt)) rung.at = rung.wasAt;
+    if (rung.wasAt !== null && Number.isInteger(rung.wasAt)) rung.at = rung.wasAt;
     rung.hand = "";
     rung.was = null;
     rung.wasAt = null;
@@ -188,20 +267,27 @@ export function restoreImported(draft) {
   return kept;
 }
 
-/** True when a draft holds a rung a hand changed or added, so a restore has something to do. */
+/**
+ * True when a draft holds a rung a hand changed or added, so a restore has something to do.
+ * @param {DraftRung[]} draft
+ * @returns {boolean}
+ */
 export const hasHandWork = (draft) => draft.some((rung) => rung.hand !== "");
 
 /**
  * A draft held against the stored ladder, so a window can say whether a hand
  * moved anything since it opened: the draft's rungs as the stored shape,
  * compared with the stored ones.
+ * @param {DraftRung[]} draft
+ * @param {unknown} lv the stored level value
+ * @returns {boolean}
  */
 export function sameAsStored(draft, lv) {
   const stored = isInvocationLadder(lv) ? (lv.breakpoints ?? []) : [];
   if (stored.length !== draft.length) return false;
   return draft.every((rung, i) => {
     const b = stored[i];
-    return Object.is(rung.at, b.atLevel) && Object.is(rung.value, typeof b.value === "number" ? b.value : null) && (rung.hand || "") === (b.hand || "");
+    return b !== undefined && Object.is(rung.at, b.atLevel) && Object.is(rung.value, typeof b.value === "number" ? b.value : null) && rung.hand === (b.hand ?? "");
   });
 }
 
@@ -216,11 +302,12 @@ export function sameAsStored(draft, lv) {
  * and who may edit.
  */
 export class RungDrafts {
+  /** @type {Map<string, {draft: DraftRung[], seed: unknown, json: string}>} */
   #entries = new Map();
 
   /**
    * @param {object} hooks
-   * @param {(key: string) => object|undefined} hooks.read the stored level value of one figure
+   * @param {(key: string) => unknown} hooks.read the stored level value of one figure
    * @param {() => boolean} hooks.editable whether the viewer may change a ladder
    */
   constructor({ read, editable }) {
@@ -228,23 +315,38 @@ export class RungDrafts {
     this.editable = editable;
   }
 
-  /** The draft of one figure's ladder, seeded or refreshed from the stored one. */
+  /**
+   * The draft of one figure's ladder, seeded or refreshed from the stored one.
+   * @param {string} key
+   * @returns {DraftRung[]}
+   */
   draft(key) {
     const stored = this.read(key);
     const json = JSON.stringify(stored ?? null);
-    const entry = this.#entries.get(key);
+    let entry = this.#entries.get(key);
     if (!entry || (entry.json !== json && sameAsStored(entry.draft, entry.seed))) {
-      this.#entries.set(key, { draft: draftOf(stored), seed: structuredClone(stored ?? null), json });
+      entry = { draft: draftOf(stored), seed: structuredClone(stored ?? null), json };
+      this.#entries.set(key, entry);
     }
-    return this.#entries.get(key).draft;
+    return entry.draft;
   }
 
-  /** True while a hand has changed the figure's draft from what is stored now. */
+  /**
+   * True while a hand has changed the figure's draft from what is stored now.
+   * @param {string} key
+   * @returns {boolean}
+   */
   dirty(key) {
     return this.#entries.has(key) && !sameAsStored(this.draft(key), this.read(key));
   }
 
-  /** Change one rung of a draft; false for a viewer who may not edit, or a rung that is not there. */
+  /**
+   * Change one rung of a draft; false for a viewer who may not edit, or a rung that is not there.
+   * @param {string} key
+   * @param {number} index
+   * @param {{at?: number, value?: number | null}} change
+   * @returns {boolean}
+   */
   change(key, index, change) {
     const rung = this.editable() ? this.draft(key)[index] : null;
     if (!rung) return false;
@@ -252,7 +354,11 @@ export class RungDrafts {
     return true;
   }
 
-  /** Add a rung to a draft. */
+  /**
+   * Add a rung to a draft.
+   * @param {string} key
+   * @returns {boolean}
+   */
   add(key) {
     if (!this.editable()) return false;
     const draft = this.draft(key);
@@ -260,14 +366,23 @@ export class RungDrafts {
     return true;
   }
 
-  /** Remove the rung at `index` from a draft. */
+  /**
+   * Remove the rung at `index` from a draft.
+   * @param {string} key
+   * @param {number} index
+   * @returns {boolean}
+   */
   remove(key, index) {
     if (!this.editable() || !this.draft(key)[index]) return false;
     this.draft(key).splice(index, 1);
     return true;
   }
 
-  /** Put every imported figure back in a draft and drop its added rungs; a removed rung stays removed. */
+  /**
+   * Put every imported figure back in a draft and drop its added rungs; a removed rung stays removed.
+   * @param {string} key
+   * @returns {boolean}
+   */
   restore(key) {
     if (!this.editable()) return false;
     const draft = this.draft(key);
@@ -275,12 +390,19 @@ export class RungDrafts {
     return true;
   }
 
-  /** Drop the drafts of these figures, so the next read starts again from what is stored. */
+  /**
+   * Drop the drafts of these figures, so the next read starts again from what is stored.
+   * @param {string[]} keys
+   */
   discard(keys) {
     for (const key of keys) this.#entries.delete(key);
   }
 
-  /** The first reason none of these figures' drafts can be saved, `{key, data, field}`, or null. */
+  /**
+   * The first reason none of these figures' drafts can be saved, `{key, data, field}`, or null.
+   * @param {string[]} keys
+   * @returns {(RungError & {field: string}) | null}
+   */
   verdict(keys) {
     for (const field of keys) {
       const error = validateRungs(this.draft(field));
@@ -293,10 +415,13 @@ export class RungDrafts {
    * The drafts a hand changed, copied so another holder can take them up: a
    * window that closes and opens again on the same figures hands them across.
    * A draft nothing changed is left out, since the next holder seeds the same.
-   * @returns {{key: string, draft: object[], seed: object|null, json: string}[]}
+   * @returns {CarriedDraft[]}
    */
   carry() {
-    return [...this.#entries.keys()].filter((key) => this.dirty(key)).map((key) => structuredClone({ key, ...this.#entries.get(key) }));
+    return [...this.#entries.keys()].filter((key) => this.dirty(key)).flatMap((key) => {
+      const entry = this.#entries.get(key);
+      return entry ? [structuredClone({ key, ...entry })] : [];
+    });
   }
 
   /**
@@ -304,7 +429,7 @@ export class RungDrafts {
    * holder stores the ladder it was drafted from, so one carried to a different
    * figure is dropped; nothing is taken for a viewer who may not edit. Nothing
    * is stored: the drafts are as unsaved here as they were there.
-   * @param {{key: string, draft: object[], seed: object|null, json: string}[]} carried what `carry` answered
+   * @param {CarriedDraft[]} [carried] what `carry` answered
    * @returns {number} how many drafts were taken
    */
   adopt(carried) {
@@ -322,9 +447,12 @@ export class RungDrafts {
    * The level values these figures save as, `{key: levelValue}`, for each whose
    * draft a hand changed. Refused with a throw for a viewer who may not edit and
    * for a draft that does not validate, so nothing invalid reaches a store.
+   * @param {string[]} keys
+   * @returns {Record<string, Ladder>}
    */
   toSave(keys) {
     if (!this.editable()) throw new Error("rung ladder: the viewer may not edit");
+    /** @type {Record<string, Ladder>} */
     const out = {};
     for (const key of keys) {
       const draft = this.draft(key);

@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Character aging (RR 19): which age category an age falls in, the running sum
  * of the per-category attribute adjustments, the floor that sum is clamped
@@ -16,6 +17,7 @@
  */
 
 import { optTable } from "./tables.mjs";
+import { isRecord } from "./sheet-rows.mjs";
 import { raceOfCharacter } from "./actor-read.mjs";
 import { ageDeltas } from "../importer/transforms/age-adjustments.mjs";
 
@@ -28,9 +30,20 @@ export const UNSTATED_AGE_CATEGORY = 1;
 /** The ruledata document that holds the three aging tables. */
 export const AGING_DOC = "influence";
 
-/** The first year of each category in a race's row, NaN for a category the race has none of. */
+/** @typedef {Record<string, [number|string, number|string]|null|undefined>} AgingRow One race's `characterAging` row: a band's years as stored (an override may hold text). */
+
+/** @typedef {{flags?: object, system?: {details?: {age?: unknown}}} | null | undefined} AgingActor An actor as aging reads it. */
+
+/**
+ * The first year of each category in a race's row, NaN for a category the race has none of.
+ * @param {AgingRow} row
+ * @returns {number[]}
+ */
 function firstYears(row) {
-  return AGE_CATEGORIES.map((key) => (Array.isArray(row?.[key]) ? Number(row[key][0]) : NaN));
+  return AGE_CATEGORIES.map((key) => {
+    const band = row[key];
+    return Array.isArray(band) ? Number(band[0]) : NaN;
+  });
 }
 
 /**
@@ -40,7 +53,7 @@ function firstYears(row) {
  * reads as the first category). An unstated age (not a finite number) reads as
  * `UNSTATED_AGE_CATEGORY` for any row at all; a row with no usable category
  * gives null for a stated age.
- * @param {Record<string, [number, number]|null>|null} row one race's `characterAging` row
+ * @param {AgingRow|null|undefined} row one race's `characterAging` row
  * @param {number} age the character's age in years
  * @returns {number|null}
  */
@@ -61,13 +74,14 @@ export function ageCategoryOf(row, age) {
  * of the progressive rows from the first category through it, per score key.
  * A score whose sum is zero stays in the result as 0. A category with no row
  * adds nothing.
- * @param {Record<string, Record<string, number>|null|undefined>} progressive the `ageAdjustments` rows' progressive sets, by category key
- * @param {number|null} categoryIndex an index into `AGE_CATEGORIES`; null or any other value gives no adjustment
+ * @param {Record<string, Record<string, number>|null|undefined>|null|undefined} progressive the `ageAdjustments` rows' progressive sets, by category key
+ * @param {number|null|undefined} categoryIndex an index into `AGE_CATEGORIES`; null or any other value gives no adjustment
  * @returns {Record<string, number>}
  */
 export function cumulativeAdjustment(progressive, categoryIndex) {
+  /** @type {Record<string, number>} */
   const sum = {};
-  if (!Number.isInteger(categoryIndex) || categoryIndex < 0) return sum;
+  if (typeof categoryIndex !== "number" || !Number.isInteger(categoryIndex) || categoryIndex < 0) return sum;
   for (const key of AGE_CATEGORIES.slice(0, categoryIndex + 1)) {
     const set = progressive?.[key];
     if (!set || typeof set !== "object") continue;
@@ -83,16 +97,21 @@ export function cumulativeAdjustment(progressive, categoryIndex) {
  * requirement for it and the printed absolute floor. Null where neither is
  * known, which means no floor.
  * @param {string} score a score key
- * @param {{attr: string, min: number}[]|null} requirements the class's `requirements`
+ * @param {({attr: string, min: number}|null|undefined)[]|null|undefined} requirements the class's `requirements`
  * @param {number|null} [absolute] the imported absolute floor
  * @returns {number|null}
  */
 export function scoreFloor(score, requirements, absolute = null) {
+  /** @type {(number|null)[]} */
   const figures = [absolute];
   for (const row of Array.isArray(requirements) ? requirements : []) {
     if (row?.attr === score) figures.push(row.min);
   }
-  const known = figures.filter((n) => typeof n === "number" && Number.isFinite(n));
+  /** @type {number[]} */
+  const known = [];
+  for (const n of figures) {
+    if (typeof n === "number" && Number.isFinite(n)) known.push(n);
+  }
   return known.length ? Math.max(...known) : null;
 }
 
@@ -108,7 +127,7 @@ export function scoreFloor(score, requirements, absolute = null) {
  * @returns {number}
  */
 export function clampAdjustment(stored, delta, floor) {
-  if (!(delta < 0) || !Number.isFinite(stored) || !Number.isFinite(floor)) return delta;
+  if (!(delta < 0) || !Number.isFinite(stored) || floor === null || !Number.isFinite(floor)) return delta;
   if (stored <= floor) return 0;
   return Math.max(delta, floor - stored);
 }
@@ -116,12 +135,13 @@ export function clampAdjustment(stored, delta, floor) {
 /**
  * An adjustment set clamped score by score: each score key of `adjustment` is
  * kept above `scoreFloor` for it, read against the stored score.
- * @param {Record<string, number>} scores the stored scores by key
- * @param {Record<string, number>} adjustment the adjustment asked for by key
- * @param {{requirements?: {attr: string, min: number}[]|null, floor?: number|null}} [options] the class requirements and the imported absolute floor
+ * @param {Record<string, number>|null|undefined} scores the stored scores by key
+ * @param {Record<string, number>|null|undefined} adjustment the adjustment asked for by key
+ * @param {{requirements?: ({attr: string, min: number}|null|undefined)[]|null, floor?: number|null}} [options] the class requirements and the imported absolute floor
  * @returns {Record<string, number>}
  */
 export function clampAdjustments(scores, adjustment, { requirements = null, floor = null } = {}) {
+  /** @type {Record<string, number>} */
   const out = {};
   for (const [score, delta] of Object.entries(adjustment ?? {})) {
     out[score] = clampAdjustment(Number(scores?.[score]), delta, scoreFloor(score, requirements, floor));
@@ -139,7 +159,7 @@ export const OPEN_END = 999;
  * The last listed year of a race's row: the last year of its last band that
  * has one, null for a row with none. An open band (`OPEN_END`) lists no last
  * year, so its first year stands for it and 999 is never taken as an age.
- * @param {Record<string, [number, number]|null>|null} row one race's `characterAging` row
+ * @param {AgingRow|null|undefined} row one race's `characterAging` row
  * @returns {number|null}
  */
 export function lastListedYear(row) {
@@ -162,16 +182,17 @@ export function lastListedYear(row) {
  * save whose date waits on a CON. The caller stamps the CON in force on
  * entering each category and the save's window; this returns the ages, in
  * order, for it to schedule.
- * @param {Record<string, [number, number]|null>|null} row one race's `characterAging` row
- * @param {number|{old?: number, ancient?: number}} con one CON for both categories, or the CON on entering each
+ * @param {AgingRow|null|undefined} row one race's `characterAging` row
+ * @param {number|{old?: number|null, ancient?: number|null}|null|undefined} con one CON for both categories, or the CON on entering each
  * @returns {{key: "old"|"ancient"|"last", age: number|null, yearly: boolean}[]}
  */
 export function oldAgeThresholds(row, con) {
+  /** @type {{key: "old"|"ancient"|"last", age: number|null, yearly: boolean}[]} */
   const out = [];
-  for (const key of ["old", "ancient"]) {
+  for (const key of /** @type {const} */ (["old", "ancient"])) {
     const band = row?.[key];
     if (!Array.isArray(band) || !Number.isFinite(Number(band[0]))) continue;
-    const own = Number(typeof con === "object" && con !== null ? con[key] : con);
+    const own = (typeof con === "object" && con !== null ? con[key] : con) ?? Number.NaN;
     out.push({ key, age: Number.isFinite(own) ? Number(band[0]) + own : null, yearly: false });
   }
   const last = lastListedYear(row);
@@ -188,13 +209,14 @@ export function oldAgeThresholds(row, con) {
  * counts them, so a change to what a jump owes is a change here. A category
  * the row lacks, or whose stamp is not a finite number, owes none. Ordered by
  * age; a lowered or unchanged age owes none.
- * @param {Record<string, [number, number]|null>|null} row one race's `characterAging` row
- * @param {{old?: number|null, ancient?: number|null}|null} stamps the CON stamped on entering each category
- * @param {number} from the age before the raise
- * @param {number} to the age after it
+ * @param {AgingRow|null|undefined} row one race's `characterAging` row
+ * @param {{old?: number|null, ancient?: number|null}|null|undefined} stamps the CON stamped on entering each category
+ * @param {number|null|undefined} from the age before the raise
+ * @param {number|null|undefined} to the age after it
  * @returns {{key: "old"|"ancient"|"last", age: number}[]}
  */
 export function oldAgeSavesOwed(row, stamps, from, to) {
+  /** @type {{key: "old"|"ancient"|"last", age: number}[]} */
   const out = [];
   const start = Math.floor(Number(from));
   const end = Math.floor(Number(to));
@@ -213,31 +235,42 @@ export function oldAgeSavesOwed(row, stamps, from, to) {
 /*  Readers: the imported tables                */
 /* -------------------------------------------- */
 
-/** One imported table of the aging document as an object, or null. */
+/**
+ * One imported table of the aging document as an object, or null.
+ * @param {string} tableId
+ * @returns {Record<string, unknown>|null}
+ */
 function agingTable(tableId) {
   const table = optTable(AGING_DOC, tableId);
-  return table && typeof table === "object" && !Array.isArray(table) ? table : null;
+  return isRecord(table) ? table : null;
 }
 
 /**
  * The race an aging read uses: the character's own race (`raceOfCharacter`:
  * the vitals' race, else the registered reader's), else human.
- * @param {object} actor
+ * @param {AgingActor} actor
  * @returns {string}
  */
 export function agingRaceOf(actor) {
-  return raceOfCharacter(actor) || "human";
+  return raceOfCharacter(actor) ?? "human";
 }
 
 /**
  * One race's row of the imported Character Aging table, a race the table has
  * no row for counting as human. Null where the table is not imported.
  * @param {string} race a race key
- * @returns {Record<string, [number, number]|null>|null}
+ * @returns {AgingRow|null}
  */
 export function agingRow(race) {
   const table = agingTable("characterAging");
-  const pick = (key) => (table?.[key] && typeof table[key] === "object" && !Array.isArray(table[key]) ? table[key] : null);
+  /**
+   * @param {string} key
+   * @returns {AgingRow|null}
+   */
+  const pick = (key) => {
+    const row = table?.[key];
+    return isRecord(row) ? /** @type {AgingRow} */ (row) : null;
+  };
   return pick(race) ?? pick("human");
 }
 
@@ -245,7 +278,7 @@ export function agingRow(race) {
  * An actor's age category: an index into `AGE_CATEGORIES`, read off its race's
  * row (`agingRow`, `ageCategoryOf`) and its `system.details.age`. Null where
  * the table is not imported.
- * @param {object} actor
+ * @param {AgingActor} actor
  * @returns {number|null}
  */
 export function actorAgeCategory(actor) {
@@ -262,9 +295,11 @@ export function actorAgeCategory(actor) {
 export function progressiveAdjustments() {
   const table = agingTable("ageAdjustments");
   if (!table) return null;
+  /** @type {Record<string, Record<string, number>>} */
   const out = {};
   for (const key of AGE_CATEGORIES) {
-    const set = ageDeltas(table[key]?.progressive);
+    const entry = table[key];
+    const set = ageDeltas(isRecord(entry) ? entry["progressive"] : undefined);
     if (!set) return null;
     out[key] = set;
   }
@@ -273,12 +308,12 @@ export function progressiveAdjustments() {
 
 /** The imported absolute score floor, or null where it is not imported. */
 export function agingFloor() {
-  const n = agingTable("agingRule")?.floor;
-  return Number.isInteger(n) ? n : null;
+  const n = agingTable("agingRule")?.["floor"];
+  return typeof n === "number" && Number.isInteger(n) ? n : null;
 }
 
 /** The imported old-age save window's dice, in months, as `NdM`, or null where it is not imported. */
 export function agingWindowDice() {
-  const dice = agingTable("agingRule")?.window;
-  return typeof dice === "string" && /^\d+d\d+$/.test(dice) ? dice : null;
+  const dice = agingTable("agingRule")?.["window"];
+  return typeof dice === "string" && /^\d+d\d+$/u.test(dice) ? dice : null;
 }

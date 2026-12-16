@@ -98,15 +98,15 @@ function stands(actor) {
  * that sums an effect scan leaves those effects out and adds `net`.
  * @param {Actor.Implementation} actor
  * @param {string} key
- * @returns {{replaced: Set<HeldEffect>, net: number}}
+ * @returns {{replaced: Set<object>, net: number}} `replaced` holds the effects themselves, for an identity test
  */
 export function heldNetAt(actor, key) {
-  /** @type {Set<HeldEffect>} */
+  /** @type {Set<object>} */
   const replaced = new Set();
   let net = 0;
   for (const { effect, changes } of stands(actor)) {
     if (effect) replaced.add(effect);
-    for (const change of changes) if (change?.key === key) net += Number(applyNumericChange(0, change));
+    for (const change of changes) if (change?.key === key) net += applyNumericChange(0, change);
   }
   return { replaced, net };
 }

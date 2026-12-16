@@ -1,3 +1,4 @@
+// @ts-check
 /* global game, Hooks, ChatMessage, ui */
 /**
  * Core patch: the Surprise Matrix's results, gathered onto ONE chat card.
@@ -25,6 +26,9 @@ import { makeLoc } from "../util.mjs";
 import { renderRollCard } from "../roll-card.mjs";
 import { withSurpriseConditions } from "../status-effects.mjs";
 import { notifyFault } from "../notify.mjs";
+import { isRecord } from "../sheet-rows.mjs";
+
+/** @typedef {import("../roll-card.mjs").RollCardRow} RollCardRow */
 
 const loc = makeLoc(LANG_PREFIX);
 
@@ -48,7 +52,23 @@ const RESULT_KEYS = [
 const TOTAL_MARK = String.fromCharCode(1);
 const FORMULA_MARK = String.fromCharCode(2);
 
-const escapeRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/**
+ * @param {string} s
+ * @returns {string}
+ */
+const escapeRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+
+/** @typedef {"monsters" | "adventurers"} Group The two sides of the matrix. */
+/** @typedef {"hostile" | "neutral" | "secret" | "friendly"} PoolKey A disposition pool of the matrix. */
+/** @typedef {{id?: string, name?: string, token?: {id?: string} | null, actor?: {id?: string, system?: {surprise?: unknown}} | null}} PoolCombatant */
+/** @typedef {Partial<Record<PoolKey, (PoolCombatant | null | undefined)[]>>} Pools */
+/** @typedef {{rx: RegExp, surprised: boolean}} ResultReader */
+/** @typedef {{group: Group, name: string, total: string, formula: string, surprised: boolean, whisper: unknown[]}} SurpriseRow One captured result; `whisper` holds the recipients core named, passed on as sent. */
+/** @typedef {string[]} Whisper The recipients of a message as Foundry types its field; core may name user documents, which the field cleans to ids. */
+/** @typedef {(this: SurpriseApp, event: Event, target: HTMLElement) => unknown} RollHandler */
+/** @typedef {RollHandler & {"acks-extras"?: boolean}} RollAction core's `rollSurprise`, or the wrapper standing for it */
+/** @typedef {{options: {classes: string[], pools?: Pools, actions: {rollSurprise: RollAction}}}} SurpriseApp The Surprise Matrix instance. */
+/** @typedef {{author?: unknown, speaker?: unknown, content?: unknown, whisper?: unknown}} ChatData A chat message's data as the capture reads it. */
 
 /**
  * Readers that pull `{result}` and `{formula}` back out of a rendered core
@@ -57,8 +77,10 @@ const escapeRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
  * a template carries no `{result}` at all, the pre-flight for standing the
  * patch down rather than blocking output it cannot reproduce. See
  * docs/lib/DECISIONS.md, "Surprise results consolidate onto one card".
+ * @returns {ResultReader[] | null}
  */
 function resultReaders() {
+  /** @type {ResultReader[]} */
   const readers = [];
   for (const { key, surprised } of RESULT_KEYS) {
     const probe = game.i18n.format(key, { result: TOTAL_MARK, formula: FORMULA_MARK });
@@ -66,7 +88,7 @@ function resultReaders() {
     const pattern = escapeRx(probe)
       .replace(TOTAL_MARK, "(-?\\d+)")
       .replace(FORMULA_MARK, "([\\s\\S]*)");
-    readers.push({ rx: new RegExp(`^${pattern}$`), surprised });
+    readers.push({ rx: new RegExp(`^${pattern}$`, "u"), surprised });
   }
   return readers;
 }
@@ -79,10 +101,18 @@ function resultReaders() {
  * combatant with a token on the canvas and leaves it null otherwise; the token
  * id is looked up first because unlinked duplicates ("Goblin #1", "Goblin #2")
  * share one actor id and only the token id tells them apart.
+ * @param {Pools | null | undefined} pools
+ * @returns {{byToken: Map<string, Group>, byActor: Map<string, Group>}}
  */
 function groupIndex(pools) {
+  /** @type {Map<string, Group>} */
   const byToken = new Map();
+  /** @type {Map<string, Group>} */
   const byActor = new Map();
+  /**
+   * @param {Pools[PoolKey]} combatants
+   * @param {Group} group
+   */
   const add = (combatants, group) => {
     for (const combatant of combatants ?? []) {
       if (combatant?.token?.id) byToken.set(combatant.token.id, group);
@@ -102,8 +132,15 @@ function groupIndex(pools) {
  * rendered through the shared `renderRollCard` (lib/roll-card.mjs). See
  * docs/lib/DECISIONS.md, "`neutral` is a third emphasis, not a missing
  * verdict".
+ * @param {SurpriseRow[]} rows
+ * @param {{hidden: boolean}} audience
+ * @returns {string}
  */
 function cardHtml(rows, { hidden }) {
+  /**
+   * @param {Group} group
+   * @returns {RollCardRow[]}
+   */
   const side = (group) =>
     rows
       .filter((r) => r.group === group)
@@ -112,11 +149,11 @@ function cardHtml(rows, { hidden }) {
         total: r.total,
         tooltip: r.formula,
         outcome: loc(r.surprised ? "surprise.surprised" : "surprise.notSurprised"),
-        emphasis: r.surprised ? "neutral" : undefined,
+        ...(r.surprised ? { emphasis: /** @type {const} */ ("neutral") } : {}),
       }));
   return renderRollCard({
     title: loc("surprise.cardTitle"),
-    subtitle: hidden ? loc("surprise.hiddenNote") : undefined,
+    ...(hidden ? { subtitle: loc("surprise.hiddenNote") } : {}),
     sections: [
       { title: loc("surprise.monsters"), rows: side("monsters") },
       { title: loc("surprise.adventurers"), rows: side("adventurers") },
@@ -133,22 +170,32 @@ function cardHtml(rows, { hidden }) {
  * Anything else posted while the roll is in flight is left alone and posts
  * normally, which is what keeps an unrelated message from vanishing into a card
  * it has nothing to do with.
+ * @param {{app: SurpriseApp, original: RollHandler, event: Event, target: HTMLElement}} roll core's handler and what it is called with
+ * @param {ResultReader[]} readers
+ * @param {SurpriseRow[]} rows
+ * @returns {Promise<void>}
  */
-async function captureRolls(app, original, event, target, readers, rows) {
-  const { byToken, byActor } = groupIndex(app.options?.pools);
+async function captureRolls({ app, original, event, target }, readers, rows) {
+  const { byToken, byActor } = groupIndex(app.options.pools);
 
+  /**
+   * @param {unknown} _message
+   * @param {ChatData | null | undefined} data
+   * @returns {boolean}
+   */
   const capture = (_message, data) => {
     if (data?.author !== game.user.id) return true;
-    const speaker = data.speaker ?? {};
-    const group = byToken.get(speaker.token) ?? byActor.get(speaker.actor);
+    const speaker = isRecord(data.speaker) ? data.speaker : {};
+    const group = idLookup(byToken, speaker["token"]) ?? idLookup(byActor, speaker["actor"]);
     if (!group) return true;
     for (const reader of readers) {
-      const match = reader.rx.exec(data.content ?? "");
+      const match = reader.rx.exec(typeof data.content === "string" ? data.content : "");
       if (!match) continue;
+      const alias = speaker["alias"];
       rows.push({
         group,
-        name: speaker.alias ?? "",
-        total: match[1],
+        name: typeof alias === "string" ? alias : "",
+        total: match[1] ?? "",
         formula: match[2] ?? "",
         surprised: reader.surprised,
         whisper: Array.isArray(data.whisper) ? data.whisper : [],
@@ -166,7 +213,21 @@ async function captureRolls(app, original, event, target, readers, rows) {
   }
 }
 
-/** Post the public card, and the Judges-only card for rows core would whisper. */
+/**
+ * The group a speaker's id names in `index`; nothing for an id that is not text.
+ * @param {Map<string, Group>} index
+ * @param {unknown} id
+ * @returns {Group | undefined}
+ */
+function idLookup(index, id) {
+  return typeof id === "string" ? index.get(id) : undefined;
+}
+
+/**
+ * Post the public card, and the Judges-only card for rows core would whisper.
+ * @param {SurpriseRow[]} rows
+ * @returns {Promise<void>}
+ */
 async function postCards(rows) {
   const open = rows.filter((r) => !r.whisper.length);
   const secret = rows.filter((r) => r.whisper.length);
@@ -177,7 +238,7 @@ async function postCards(rows) {
   const secretHtml = cardHtml(secret, { hidden: true });
   if (secretHtml) {
     // Core chose these recipients per row; the union is who it already told.
-    const whisper = [...new Set(secret.flatMap((r) => r.whisper))];
+    const whisper = /** @type {Whisper} */ ([...new Set(secret.flatMap((r) => r.whisper))]);
     await ChatMessage.create({ content: secretHtml, whisper });
   }
 }
@@ -188,15 +249,26 @@ async function postCards(rows) {
  * required alongside the class so a future app that merely borrows it is not
  * mistaken for this one. See docs/lib/DECISIONS.md, "Found live, and only
  * live: the class name is not usable as a hook".
+ * @param {{options?: {classes?: string[], actions?: {rollSurprise?: unknown}}} | null | undefined} app
+ * @returns {app is SurpriseApp}
  */
 function isSurpriseMatrix(app) {
-  return (
-    !!app?.options?.classes?.includes("surprise-matrix-app") &&
-    typeof app?.options?.actions?.rollSurprise === "function"
-  );
+  return Boolean(app?.options?.classes?.includes("surprise-matrix-app"))
+    && typeof app?.options?.actions?.rollSurprise === "function";
 }
 
-/** The pools core rolls as each side. */
+/**
+ * The world's setting store as this file reads it: the module's own keys are not in Foundry's setting types.
+ * @returns {{get: (scope: string, key: string) => unknown}} the game's settings
+ */
+function settingStore() {
+  return /** @type {{get: (scope: string, key: string) => unknown}} */ (/** @type {unknown} */ (game.settings));
+}
+
+/**
+ * The pools core rolls as each side.
+ * @type {Record<Group, PoolKey[]>}
+ */
 const SIDES = { monsters: ["hostile", "neutral", "secret"], adventurers: ["friendly"] };
 
 /**
@@ -205,8 +277,11 @@ const SIDES = { monsters: ["hostile", "neutral", "secret"], adventurers: ["frien
  * vehicle). Core reads both figures from every combatant on either side with no
  * guard, so one such combatant throws the roll. The arrays are the app's own
  * copies, never the combat's. Returns the names taken out.
+ * @param {Pools | null | undefined} pools
+ * @returns {string[]}
  */
 export function leaveOutUnrollable(pools) {
+  /** @type {string[]} */
   const left = [];
   for (const key of Object.values(SIDES).flat()) {
     const pool = pools?.[key];
@@ -221,9 +296,15 @@ export function leaveOutUnrollable(pools) {
   return left;
 }
 
-/** The sides with no combatant left in their pools. */
+/**
+ * The sides with no combatant left in their pools.
+ * @param {Pools | null | undefined} pools
+ * @returns {string[]}
+ */
 export function emptySides(pools) {
-  return Object.keys(SIDES).filter((side) => !SIDES[side].some((key) => pools?.[key]?.length));
+  return Object.entries(SIDES)
+    .filter(([, keys]) => !keys.some((key) => pools?.[key]?.length))
+    .map(([side]) => side);
 }
 
 /**
@@ -242,30 +323,56 @@ export function emptySides(pools) {
  * catches it and says so; core's `close` was never reached, so the matrix stays
  * open for another cell. Rows already captured still post: their combatants'
  * statuses have landed.
+ * @param {SurpriseApp} app
  */
 function wrapRollAction(app) {
-  const actions = app?.options?.actions;
+  const { actions } = app.options;
   if (actions.rollSurprise[MODULE_ID]) return;
 
   const core = actions.rollSurprise;
-  const original = function (event, target) {
-    return withSurpriseConditions(this.options?.pools, () => core.call(this, event, target));
-  };
-  const roll = async function (event, target) {
-    if (!game.settings.get(MODULE_ID, SETTING_SURPRISE_CARD)) return await original.call(this, event, target);
+  /**
+   * @this {SurpriseApp}
+   * @param {Event} event
+   * @param {HTMLElement} target
+   * @returns {Promise<unknown>}
+   */
+  function original(event, target) {
+    return withSurpriseConditions(this.options.pools ?? {}, () => Promise.resolve(core.call(this, event, target)));
+  }
+  /**
+   * @this {SurpriseApp}
+   * @param {Event} event
+   * @param {HTMLElement} target
+   * @returns {Promise<void>}
+   */
+  async function roll(event, target) {
+    if (!settingStore().get(MODULE_ID, SETTING_SURPRISE_CARD)) {
+      await original.call(this, event, target);
+      return;
+    }
     // No readable template means no readable total: leave core's messages be
     // rather than blocking output this cannot reproduce.
     const readers = resultReaders();
-    if (!readers) return await original.call(this, event, target);
+    if (!readers) {
+      await original.call(this, event, target);
+      return;
+    }
+    /** @type {SurpriseRow[]} */
     const rows = [];
     try {
-      await captureRolls(this, original, event, target, readers, rows);
+      await captureRolls({ app: this, original, event, target }, readers, rows);
     } finally {
       if (rows.length) await postCards(rows);
     }
-  };
-  const wrapper = async function (event, target) {
-    const pools = this.options?.pools;
+  }
+  /**
+   * @this {SurpriseApp}
+   * @param {Event} event
+   * @param {HTMLElement} target
+   * @returns {Promise<void>}
+   */
+  async function wrapper(event, target) {
+    const { pools } = this.options;
     const left = leaveOutUnrollable(pools);
     if (left.length) ui.notifications.info(loc("surprise.leftOut", { names: left.join(", ") }));
     try {
@@ -273,13 +380,14 @@ function wrapRollAction(app) {
     } catch (err) {
       console.error(`${MODULE_ID} | the surprise roll failed`, err);
       const empty = emptySides(pools);
-      notifyFault("error",
+      notifyFault(
+        "error",
         empty.length
           ? loc("surprise.sideEmpty", { sides: empty.map((side) => loc(`surprise.${side}`)).join(", ") })
           : loc("surprise.failed"),
       );
     }
-  };
+  }
   wrapper[MODULE_ID] = true;
   actions.rollSurprise = wrapper;
 }

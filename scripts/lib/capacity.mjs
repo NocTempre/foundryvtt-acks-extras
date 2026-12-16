@@ -1,3 +1,4 @@
+/* global game, CONFIG */
 /**
  * Capacity is one concept, answered once: how much can this document hold, how
  * much is it holding, and is that too much — for any document that can carry
@@ -28,24 +29,75 @@ import { expectTables, getDoc, hasDoc, optOrigin } from "./tables.mjs";
 import { loadRule } from "./load-rule.mjs";
 import { speedMath, subjectOf } from "./conditions.mjs";
 import { positiveFigure } from "./util.mjs";
+import { isRecord } from "./sheet-rows.mjs";
 import { vitalsOf } from "./vitals.mjs";
+
+/** @typedef {Actor.Implementation | null | undefined} MaybeActor */
+/** @typedef {Actor.Implementation | Item.Implementation | null | undefined} MaybeDoc */
+/** @typedef {{exploration: number | null, combat: number | null, running: number | null}} Bearing */
 
 /** The registered document the weight of a man-sized body arrives in (RR p. 161). */
 export const CAPACITY_DOC = "capacity";
 /** Its table holding the body a rider or a passenger is assumed to weigh: `{stone}`. */
 export const RIDER_BODY_TABLE = "riderBody";
 
+/**
+ * The seat's localization, null before Foundry has one.
+ * @returns {typeof game.i18n | null}
+ */
+function seatI18n() {
+  return typeof game === "undefined" ? null : game.i18n;
+}
+
+/**
+ * The seat's user, null before Foundry has one.
+ * @returns {typeof game.user | null}
+ */
+function seatUser() {
+  return typeof game === "undefined" ? null : game.user;
+}
+
+/**
+ * A stored value as a record, the empty one for anything else.
+ * @param {unknown} value
+ * @returns {Record<string, unknown>}
+ */
+const recordOf = (value) => (isRecord(value) ? value : {});
+
+/**
+ * A finite number as itself, null for anything else.
+ * @param {unknown} value
+ * @returns {number | null}
+ */
+const finiteOrNull = (value) => (typeof value === "number" && Number.isFinite(value) ? value : null);
+
+/**
+ * The module's `extras` flag block of an actor, empty where it has none.
+ * @param {MaybeActor} actor
+ * @returns {Record<string, unknown>}
+ */
+const extrasOf = (actor) => recordOf(recordOf(recordOf(actor?.flags)[MODULE_ID])["extras"]);
+
+/**
+ * The `encumbrance` block of a character's system data, empty where it has none.
+ * @param {Actor.Implementation} actor
+ * @returns {Record<string, unknown>}
+ */
+const encumbranceOf = (actor) => recordOf(recordOf(actor.system)["encumbrance"]);
+
 /** Declare the capacity tables, so an import names them as missing until they land. */
 export function declareCapacityTables() {
   expectTables(CAPACITY_DOC, [RIDER_BODY_TABLE]);
 }
 
-/** A man-sized body's weight in sixths of a stone from the `capacity` table; null when none is imported. */
+/**
+ * A man-sized body's weight in sixths of a stone from the `capacity` table; null when none is imported.
+ * @returns {number | null}
+ */
 export function riderBody6() {
   if (!hasDoc(CAPACITY_DOC)) return null;
-  const raw = getDoc(CAPACITY_DOC)?.tables?.[RIDER_BODY_TABLE]?.stone;
-  const n = Number(raw);
-  return raw != null && raw !== "" && Number.isFinite(n) && n > 0 ? n * STONE : null;
+  const stone = positiveFigure(recordOf(recordOf(getDoc(CAPACITY_DOC).tables)[RIDER_BODY_TABLE])["stone"]);
+  return stone === null ? null : stone * STONE;
 }
 
 /**
@@ -61,17 +113,21 @@ export function riderBodySource() {
  * vitals (`vitals.stone`), any other creature's stat block (`extras.mass.stone`,
  * one body's own mass whatever the stack holds). Null when blank or no weight
  * above nothing.
+ * @param {MaybeActor} actor
+ * @returns {number | null}
  */
 export function statedBodyStone(actor) {
   if (actor?.type === ACTOR_TYPE.character) return vitalsOf(actor).stone;
-  const stated = actor?.flags?.[MODULE_ID]?.extras?.mass?.stone;
-  const body = stated == null || stated === "" ? NaN : Number(stated);
-  return Number.isFinite(body) && body > 0 ? body : null;
+  return positiveFigure(recordOf(extrasOf(actor)["mass"])["stone"]);
 }
 
-/** Tooltip naming where the man-sized body's weight came from; empty for an actor who states their own. */
+/**
+ * Tooltip naming where the man-sized body's weight came from; empty for an actor who states their own.
+ * @param {MaybeActor} actor
+ * @returns {string}
+ */
 export function riderBodyTip(actor) {
-  const i18n = globalThis.game?.i18n;
+  const i18n = seatI18n();
   if (!i18n || statedBodyStone(actor) !== null) return "";
   const { state, cite } = riderBodySource();
   if (state === "override") return i18n.localize("ACKS-LIB.capacity.riderBody.judge");
@@ -79,7 +135,11 @@ export function riderBodyTip(actor) {
   return i18n.localize("ACKS-LIB.capacity.riderBody.none");
 }
 
-/** One body's weight in sixths of a stone: the stated weight, else the imported man-sized body; null when neither. */
+/**
+ * One body's weight in sixths of a stone: the stated weight, else the imported man-sized body; null when neither.
+ * @param {MaybeActor} actor
+ * @returns {number | null}
+ */
 export function bodyWeight6(actor) {
   const own = statedBodyStone(actor);
   return own === null ? riderBody6() : own * STONE;
@@ -89,16 +149,24 @@ export function bodyWeight6(actor) {
  * An item listed on the sheet that is not on the body: a spoil (a creature's
  * own parts, harvestable) and a thrown weapon lying where it landed until it
  * is recovered. Neither weighs on anyone.
+ * @param {Partial<Pick<Item.Implementation, "getFlag">>} item a plain stand-in for an item may hold no `getFlag`
+ * @returns {boolean}
  */
-const isAbsent = (item) => !!item.getFlag?.(MODULE_ID, "spoil") || !!item.getFlag?.(MODULE_ID, "thrownAway");
+const isAbsent = (item) => Boolean(item.getFlag?.(MODULE_ID, "spoil")) || Boolean(item.getFlag?.(MODULE_ID, "thrownAway"));
 
-/** What is on the body: every item that has not left it. */
+/**
+ * What is on the body: every item that has not left it.
+ * @param {{items?: Iterable<Item.Implementation> | null}} actor
+ * @returns {Item.Implementation[]}
+ */
 const present = (actor) => [...(actor.items ?? [])].filter((item) => !isAbsent(item));
 
 /**
  * The "borne" reading: the kit a bearer answers for — no carrying overlay,
  * clothing free, nothing that has left the body. Coin is part of the kit and
  * weighs through the item model like the rest.
+ * @param {MaybeActor} actor
+ * @returns {number}
  */
 export function borneWeight6(actor) {
   if (!isActor(actor)) return 0;
@@ -108,6 +176,8 @@ export function borneWeight6(actor) {
 /**
  * The "carried" reading: everything on the body at what it weighs, clothing
  * included.
+ * @param {MaybeActor} actor
+ * @returns {number}
  */
 export function carriedWeight6(actor) {
   if (!isActor(actor)) return 0;
@@ -118,25 +188,48 @@ export function carriedWeight6(actor) {
  * What this actor costs the thing carrying them: their body plus their kit,
  * unmitigated, per living body of a stack (`riderBody6`, RR p. 161). Null
  * where the body's weight is not known.
+ * @param {MaybeActor} actor
  * @returns {number|null}
  */
 export function borneBy6(actor) {
   const body6 = bodyWeight6(actor);
-  return body6 === null ? null : body6 * bodyCount(actor) + borneWeight6(actor);
+  return body6 === null ? null : body6 * (actor ? bodyCount(actor) : 0) + borneWeight6(actor);
 }
 
-const isActor = (doc) => doc?.documentName === "Actor";
-const isItem = (doc) => doc?.documentName === "Item";
+/**
+ * Whether a value is an actor document.
+ * @param {unknown} doc
+ * @returns {doc is Actor.Implementation}
+ */
+const isActor = (doc) => isRecord(doc) && doc["documentName"] === "Actor";
 
-const monsterLoadSpec = (actor) => actor?.flags?.[MODULE_ID]?.extras?.load ?? null;
+/**
+ * Whether a value is an item document.
+ * @param {unknown} doc
+ * @returns {doc is Item.Implementation}
+ */
+const isItem = (doc) => isRecord(doc) && doc["documentName"] === "Item";
 
-/** A monster's own carried weight: items and coin (core computes neither for
+/**
+ * A monster's stated load, `{capacity, normal}` as the stat block holds them, empty where none is stated.
+ * @param {MaybeActor} actor
+ * @returns {Record<string, unknown>}
+ */
+const monsterLoadSpec = (actor) => recordOf(extrasOf(actor)["load"]);
+
+/**
+ * A monster's own carried weight: items and coin (core computes neither for
  * monsters, so both are summed here — clothing weighs nothing carried).
- * Spoils are the monster's own harvestable parts, not cargo. */
+ * Spoils are the monster's own harvestable parts, not cargo.
+ * @param {MaybeActor} actor
+ * @returns {number}
+ */
 const monsterCarried6 = (actor) => borneWeight6(actor);
 
 /**
  * What the document can hold, in sixths of a stone; null when unstated.
+ * @param {MaybeDoc} doc
+ * @returns {number | null}
  */
 export function capacity6(doc) {
   if (isItem(doc)) {
@@ -145,15 +238,17 @@ export function capacity6(doc) {
   }
   if (!isActor(doc)) return null;
   if (doc.type === ACTOR_TYPE.character) {
-    const max = Number(doc.system?.encumbrance?.max);
+    const max = Number(encumbranceOf(doc)["max"]);
     return Number.isFinite(max) ? max * STONE : null;
   }
   // Monster chassis covers mounts, animals and whatever a wagon is played by.
   const load = monsterLoadSpec(doc);
-  if (Number.isFinite(load?.capacity)) return Number(load.capacity) * STONE;
+  const stated = finiteOrNull(load["capacity"]);
+  if (stated !== null) return stated * STONE;
   // Without a stated maximum, the imported multiple of the normal load (MM p. 13); none imported, none stated.
   const { maxMultiple } = loadRule();
-  if (maxMultiple !== null && Number.isFinite(load?.normal)) return Number(load.normal) * maxMultiple * STONE;
+  const normal = finiteOrNull(load["normal"]);
+  if (maxMultiple !== null && normal !== null) return normal * maxMultiple * STONE;
   return null;
 }
 
@@ -165,6 +260,8 @@ export function capacity6(doc) {
  * (`encumbranceDelta6`) adds this back onto core's sum, and `load6` adds it to
  * the kit a seat that holds no derived figure weighs. The shield's weight
  * correction is one such change, stored on the managed loadout effect.
+ * @param {Actor.Implementation} actor
+ * @returns {number}
  */
 export function effectLoad6(actor) {
   // A change a provider holds for an effect (the equipment loadout's, between an item write and its sync) stands in place of that effect's stored one.
@@ -178,11 +275,12 @@ export function effectLoad6(actor) {
  * the character's owner and a GM alone, so a seat that holds no figure reads the
  * kit the character bears (`borneWeight6`) plus the load its effects add
  * (`effectLoad6`), and agrees with the others.
+ * @param {MaybeDoc} doc
  * @returns {number|null}
  */
 export function load6(doc) {
   if (isItem(doc)) {
-    return doc.parent ? contentsWeight6(doc.parent, doc.id) : 0;
+    return doc.parent ? Number(contentsWeight6(doc.parent, doc.id)) : 0;
   }
   if (!isActor(doc)) return 0;
   if (doc.type === ACTOR_TYPE.character) {
@@ -190,9 +288,10 @@ export function load6(doc) {
     // A seat core derives nothing for weighs what the character bears; a figure
     // found on the document there is not core's reading for this seat.
     if (seatLacksDerived(doc)) return bears();
-    const v6 = Number(doc.system?.encumbrance?.value6);
+    const encumbrance = encumbranceOf(doc);
+    const v6 = Number(encumbrance["value6"]);
     if (Number.isFinite(v6)) return v6;
-    const v = Number(doc.system?.encumbrance?.value);
+    const v = Number(encumbrance["value"]);
     return Number.isFinite(v) ? v * STONE : bears();
   }
   let sum = monsterCarried6(doc);
@@ -206,23 +305,55 @@ export function load6(doc) {
   return sum;
 }
 
-/** Is it holding more than it can? Unstated capacity and an unknown load never warn. */
+/**
+ * Is it holding more than it can? Unstated capacity and an unknown load never warn.
+ * @param {MaybeDoc} doc
+ * @returns {boolean}
+ */
 export function overCapacity(doc) {
   const cap = capacity6(doc);
   const load = load6(doc);
   return cap !== null && load !== null && load > cap;
 }
 
-/** The document's capacity in stone, for display; null when none is stated. */
+/**
+ * The document's capacity in stone, for display; null when none is stated.
+ * @param {MaybeDoc} doc
+ * @returns {number | null}
+ */
 export const capacityStone = (doc) => {
   const cap = capacity6(doc);
   return cap === null ? null : cap / STONE;
 };
-/** What the document is holding, in stone, for display; null where `load6` is. */
+/**
+ * What the document is holding, in stone, for display; null where `load6` is.
+ * @param {MaybeDoc} doc
+ * @returns {number | null}
+ */
 export const loadStone = (doc) => {
   const load = load6(doc);
   return load === null ? null : load / STONE;
 };
+
+/** @typedef {{system: {encumbrance: {value: number, max: number}, movement: {mod: number, base: number}, movementacks: Record<string, unknown>}}} MovementStub */
+
+/**
+ * `CONFIG` as far as the movement calculation's lookup reads it, undefined before Foundry has one.
+ * @returns {{Actor?: {documentClass?: {prototype?: unknown}}} | undefined}
+ */
+function configView() {
+  return typeof CONFIG === "undefined" ? undefined : CONFIG;
+}
+
+/**
+ * Core's movement calculation, which fills a stand-in's `movementacks`; null where the system's actor class has none.
+ * @returns {((this: MovementStub) => void) | null}
+ */
+function systemMovement() {
+  const prototype = configView()?.Actor?.documentClass?.prototype;
+  const calculate = isRecord(prototype) ? prototype["_calculateMovement"] : null;
+  return typeof calculate === "function" ? /** @type {(this: MovementStub) => void} */ (calculate) : null;
+}
 
 /**
  * The speeds that the system's own movement calculation gives a character
@@ -242,16 +373,17 @@ export const loadStone = (doc) => {
  * @param {object} o
  * @param {number} o.stone the encumbrance, in stone
  * @param {number} o.max the maximum encumbrance, in stone
- * @param {number} [o.mod] the movement modifier added to the tier
- * @returns {{exploration: number|null, combat: number|null, running: number|null}|null}
+ * @param {unknown} [o.mod] the movement modifier added to the tier, as stored: blank or off type is none
+ * @returns {Bearing | null}
  *   `running` is core's charge and run speed
  */
 export function movementBearing({ stone, max, mod = 0 }) {
-  const calculate = globalThis.CONFIG?.Actor?.documentClass?.prototype?._calculateMovement;
-  if (typeof calculate !== "function") return null;
+  const calculate = systemMovement();
+  if (calculate === null) return null;
+  /** @type {MovementStub} */
   const stub = {
     system: {
-      encumbrance: { value: Number(stone), max: Number(max) },
+      encumbrance: { value: stone, max },
       movement: { mod: Number(mod) || 0, base: 0 },
       movementacks: {},
     },
@@ -263,8 +395,7 @@ export function movementBearing({ stone, max, mod = 0 }) {
     return null;
   }
   const speeds = stub.system.movementacks;
-  const read = (n) => (Number.isFinite(n) ? n : null);
-  return { exploration: read(speeds.exploration), combat: read(speeds.combat), running: read(speeds.chargerun) };
+  return { exploration: finiteOrNull(speeds["exploration"]), combat: finiteOrNull(speeds["combat"]), running: finiteOrNull(speeds["chargerun"]) };
 }
 
 /**
@@ -274,14 +405,14 @@ export function movementBearing({ stone, max, mod = 0 }) {
  * movement modifier that lands its base speed on `speed`: the unmodified base
  * is read from the same calculation first, so no tier is stated here.
  *
- * @param {number} speed the exploration pace in feet per turn
+ * @param {number | null} speed the exploration pace in feet per turn
  * @returns {number|null}
  */
 export function combatSpeedAtPace(speed) {
   const pace = Number(speed);
   if (!Number.isFinite(pace) || pace < 0) return null;
-  const base = movementBearing({ stone: 0, max: 1 })?.exploration;
-  if (!Number.isFinite(base)) return null;
+  const base = movementBearing({ stone: 0, max: 1 })?.exploration ?? null;
+  if (base === null) return null;
   return movementBearing({ stone: 0, max: 1, mod: pace - base })?.combat ?? null;
 }
 
@@ -289,7 +420,7 @@ export function combatSpeedAtPace(speed) {
  * The exploration speed in feet per turn of a bearing (`movementBearing`), or
  * null where the system gives none.
  *
- * @param {{stone: number, max: number, mod?: number}} bearing
+ * @param {{stone: number, max: number, mod?: unknown}} bearing
  * @returns {number|null}
  */
 export function explorationSpeedBearing(bearing) {
@@ -300,8 +431,10 @@ export function explorationSpeedBearing(bearing) {
  * Whether core derived no figures for this character on this seat: it computes
  * the load and the speeds that follow from it for the character's owner and a
  * GM alone, so on any other seat they stay at the schema's zero.
+ * @param {{type?: string, isOwner?: boolean} | null | undefined} actor a plain stand-in for an actor may state no `isOwner`
+ * @returns {boolean}
  */
-export const seatLacksDerived = (actor) => actor?.type === ACTOR_TYPE.character && actor.isOwner === false && !globalThis.game?.user?.isGM;
+export const seatLacksDerived = (actor) => actor?.type === ACTOR_TYPE.character && actor.isOwner === false && !seatUser()?.isGM;
 
 /**
  * A character's speeds, read one way on every seat: exploration in feet per
@@ -311,25 +444,41 @@ export const seatLacksDerived = (actor) => actor?.type === ACTOR_TYPE.character 
  * character bears (`load6`), cut by the character's conditions as core's
  * wrapper cuts them on the seat that computes; else the figures core holds on
  * the actor (`movementacks`, then `movement`).
+ * @param {MaybeActor} actor
  * @returns {{exploration: number|null, combat: number|null, run: number|null}}
  */
 export function characterSpeeds(actor) {
-  const own = actor?.system?.movementacks ?? {};
-  const core = actor?.system?.movement ?? {};
-  let bearing = null;
-  if (seatLacksDerived(actor) && actor.system?.config?.movementAuto) {
-    const max = capacityStone(actor);
-    const calculated = max == null ? null : movementBearing({ stone: Math.round(load6(actor) / STONE), max, mod: core.mod });
-    if (calculated) {
-      const { factor } = speedMath(subjectOf(actor));
-      const keep = (v) => (v == null || factor >= 1 ? v : Math.floor(v * factor * 10) / 10);
-      bearing = { exploration: keep(calculated.exploration), combat: keep(calculated.combat), running: keep(calculated.running) };
-    }
-  }
-  const figure = (v) => (Number.isFinite(v) ? v : null);
+  const system = recordOf(actor?.system);
+  const own = recordOf(system["movementacks"]);
+  const core = recordOf(system["movement"]);
+  const bearing = unseenBearing(actor, system, core["mod"]);
   return {
-    exploration: bearing?.exploration ?? figure(own.exploration) ?? figure(core.base),
-    combat: bearing?.combat ?? figure(own.combat) ?? positiveFigure(core.encounter),
-    run: bearing?.running ?? figure(own.chargerun) ?? positiveFigure(core.base),
+    exploration: bearing?.exploration ?? finiteOrNull(own["exploration"]) ?? finiteOrNull(core["base"]),
+    combat: bearing?.combat ?? finiteOrNull(own["combat"]) ?? positiveFigure(core["encounter"]),
+    run: bearing?.running ?? finiteOrNull(own["chargerun"]) ?? positiveFigure(core["base"]),
   };
+}
+
+/**
+ * The speeds the system's calculation gives the load a character bears, cut by
+ * the character's conditions, for a seat core derived nothing for; null on any
+ * other seat, for a character whose speed does not follow its load, or where the
+ * system answers none.
+ * @param {MaybeActor} actor
+ * @param {Record<string, unknown>} system the actor's system data
+ * @param {unknown} mod the character's stored movement modifier
+ * @returns {Bearing | null}
+ */
+function unseenBearing(actor, system, mod) {
+  if (!actor || !seatLacksDerived(actor) || !recordOf(system["config"])["movementAuto"]) return null;
+  const max = capacityStone(actor);
+  const calculated = max === null ? null : movementBearing({ stone: Math.round((load6(actor) ?? 0) / STONE), max, mod });
+  if (!calculated) return null;
+  const { factor } = speedMath(subjectOf(actor));
+  /**
+   * @param {number | null} v
+   * @returns {number | null}
+   */
+  const keep = (v) => (v === null || factor >= 1 ? v : Math.floor(v * factor * 10) / 10);
+  return { exploration: keep(calculated.exploration), combat: keep(calculated.combat), running: keep(calculated.running) };
 }

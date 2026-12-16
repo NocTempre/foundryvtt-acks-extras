@@ -33,6 +33,7 @@ import { itemCite } from "./library.mjs";
 import { ensure, optTable } from "./tables.mjs";
 import { figureValuesOf } from "./condition-figure-keys.mjs";
 import { numOrNull } from "./util.mjs";
+import { getPath } from "./dotted-path.mjs";
 import { foldName, matchProficiency } from "./name-match.mjs";
 
 /** The registered document the modifier sizes are read from. */
@@ -699,10 +700,10 @@ export const ensureConditionTables = () => ensure(CONDITIONS_DOC, [CONDITIONS_TA
 
 /**
  * An item as the readers here take it: the library document's fields, and the system's own.
- * @typedef {LibraryDoc & {system?: {type?: string, equipped?: boolean}}} ItemLike
+ * @typedef {LibraryDoc & {system?: object | null}} ItemLike
  */
 
-/** @typedef {{id?: string, actor?: ActorLike | null}} CombatantLike */
+/** @typedef {{id?: string | null, actor?: ActorLike | null}} CombatantLike */
 
 /** @typedef {Iterable<CombatantLike | null | undefined> & {get?: (id: string) => CombatantLike | undefined, values?: () => Iterable<CombatantLike | null | undefined>}} CombatantsLike */
 
@@ -712,7 +713,7 @@ export const ensureConditionTables = () => ensure(CONDITIONS_DOC, [CONDITIONS_TA
  *   flags?: Record<string, Record<string, unknown> | undefined>,
  *   statuses?: Iterable<string> | null,
  *   origin?: string | null,
- *   start?: {initiative?: number | null, combatant?: string, combat?: {combatants?: CombatantsLike} | null} | null,
+ *   start?: {initiative?: number | null, combatant?: string | null, combat?: {combatants?: CombatantsLike} | null} | null,
  * }} EffectLike
  */
 
@@ -855,7 +856,7 @@ export function shieldOf(actor) {
   if (!actor) return null;
   const defends = shieldDefendsFn();
   for (const item of actor.items ?? []) {
-    if (item?.type === "armor" && item.system?.type === "shield" && item.system.equipped && defends?.(item) !== false) return true;
+    if (item?.type === "armor" && getPath(item.system, "type") === "shield" && getPath(item.system, "equipped") === true && defends?.(item) !== false) return true;
   }
   return actor.type === "character" ? false : null;
 }
@@ -882,7 +883,7 @@ export function giverOf(effect, actor) {
   const start = effect?.start;
   if (start?.initiative == null) return null;
   const combatants = start.combat?.combatants;
-  const giver = (start.combatant === undefined ? undefined : combatants?.get?.(start.combatant)) ?? null;
+  const giver = (start.combatant == null ? undefined : combatants?.get?.(start.combatant)) ?? null;
   if (!combatants || !hasActor(giver) || !actor) return null;
   /**
    * @param {ActorLike | null | undefined} other
