@@ -68,7 +68,6 @@ export const MONSTER_SHEET_TEMPLATES = Object.freeze([
   `${T}/tab-attacks.hbs`,
   `${T}/tab-abilities.hbs`,
   `${T}/tab-inventory.hbs`,
-  "modules/acks-extras/templates/character-sheet/gear-row.hbs",
   `${T}/tab-spoils.hbs`,
   `${T}/tab-defenses.hbs`,
   `${T}/tab-ecology.hbs`,
@@ -192,37 +191,6 @@ function choices() {
     condition: CFG.choicesOf(CFG.CONDITION_KEYS),
     alignment: { Lawful: "Lawful", Neutral: "Neutral", Chaotic: "Chaotic" },
     category: { ...CONFIG.ACKS?.hireling_categories },
-  };
-}
-
-/**
- * A carried weapon shaped for the character sheet's gear row
- * (`character-sheet/gear-row.hbs`): art, name, its count, weight and cost, and
- * the edit and delete controls the monster sheet already answers, plus the
- * attack control, which is the sheet's own `itemUse`.
- * @param {Item} item   the weapon, from the creature's items
- * @param {boolean} owner whether the seat may edit the creature
- */
-function weaponGearRow(item, owner) {
-  const count = countView(item);
-  const label = (key) => game.i18n.localize(key);
-  return {
-    id: item._id,
-    img: item.img,
-    name: item.name,
-    stack: count.stack,
-    face: count.face,
-    countTip: count.countTip,
-    line: `${Number(item.system?.weight6 ?? 0)}/6 st · ${Number(item.system?.cost ?? 0)} gp`,
-    controls: {
-      fill: owner
-        ? [
-            { action: "itemEdit", icon: "fa-solid fa-edit", title: label("ACKS.Edit"), cls: "", attrs: "" },
-            { action: "itemDelete", icon: "fa-solid fa-trash", title: label("ACKS.Delete"), cls: "", attrs: "" },
-          ]
-        : [],
-      keep: [{ action: "itemUse", icon: "fa-solid fa-dice-d20", title: label("ACKS-CHARACTER.equipment.attack") }],
-    },
   };
 }
 
@@ -367,8 +335,6 @@ export function createFullMonsterSheet(Base) {
       context.carriedCounts = Object.fromEntries(context.carriedItems.map((i) => [i._id, countView(i)]));
       // The Attacks tab's weapon rows take the same count view: a stack of several weapons prints `×N` beside its name.
       context.weaponCounts = Object.fromEntries((context.owned?.weapons ?? []).map((i) => [i._id, countView(i)]));
-      // The Inventory tab's Weapons group: the same gear rows the character sheet's equipment tab draws.
-      context.weaponGear = (context.owned?.weapons ?? []).map((i) => weaponGearRow(i, !!this.actor.isOwner));
       // Each inventory row's run state by item id: the tag, the line and, for an owner, the presses (`item-run-row-view.mjs`).
       const runRows = [...context.carriedItems, ...(context.owned?.armors ?? []), ...(context.owned?.clothes ?? [])];
       context.carriedRuns = Object.fromEntries(runRows.map((i) => [i._id, itemRunRowFor(i)]).filter(([, row]) => row));

@@ -28,10 +28,6 @@
         </div>
       </div>
       <ul class="item-list unlist">
-        {{#if weaponGear.length}}
-        <li class="acksm-enc-legend">{{localize "ACKS.items.Weapons"}}</li>
-        {{#each weaponGear as |row|}}<li class="acksm-weapon-gear">{{> "modules/acks-extras/templates/character-sheet/gear-row.hbs" row}}</li>{{/each}}
-        {{/if}}
         {{#each carriedItems as |item|}}
         <li class="item draggable" data-item-id="{{item._id}}">
           <div class="item-row">
@@ -82,9 +78,9 @@
           <div class="item-summary"></div>
         </li>
         {{/each}}
-        {{#unless carriedItems.length}}{{#unless owned.armors.length}}{{#unless owned.clothes.length}}{{#unless weaponGear.length}}
+        {{#unless carriedItems.length}}{{#unless owned.armors.length}}{{#unless owned.clothes.length}}
         <li class="acksm-empty">{{localize "ACKS-MONSTERS.empty.inventory"}}</li>
-        {{/unless}}{{/unless}}{{/unless}}{{/unless}}
+        {{/unless}}{{/unless}}{{/unless}}
       </ul>
     </section>
   </div>
