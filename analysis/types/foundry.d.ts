@@ -46,6 +46,8 @@ declare module "fvtt-types/configuration" {
       acksLibDismounted: (rider: Actor.Implementation, mount: Actor.Implementation | null) => void;
       /** This module's own, `lib/follower-card.mjs`: a Follower Card's context, for a feature to add what only it knows. */
       acksExtrasFollowerCardContext: (actor: Actor.Implementation, ctx: { interactive?: boolean; bandChips: object[]; [field: string]: unknown }) => void;
+      /** This module's own, `lib/group-encounter.mjs`: the line a group's Roll opens on, which a feature answers by writing `context`. */
+      acksExtrasGroupRollContext: (answer: { scene: Scene.Stored | null; context: import("../../scripts/lib/group-encounter-logic.mjs").RollContext }) => void;
       /** This module's own, `lib/status-effects.mjs`: a combatant's turn began, or ended, once per real turn. */
       "acksExtras.turnBegan": (combat: Combat.Implementation, combatantId: string, details: { round: number }) => void;
       "acksExtras.turnEnded": (combat: Combat.Implementation, combatantId: string, details: { round: number }) => void;

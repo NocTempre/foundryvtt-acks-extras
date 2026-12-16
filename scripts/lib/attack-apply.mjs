@@ -53,7 +53,7 @@ import { isRecord } from "./sheet-rows.mjs";
 
 /** @typedef {{actor: Actor.Implementation, hpTarget: HpTarget | null}} FoundTarget  a target as `lib/hp.mjs` `resolveTargets` reads it */
 
-/** @typedef {{ok?: boolean, why?: string, before?: number, after?: number}} HpWrite  one entry of what `adjustHp` answers */
+/** @typedef {import("./hp.mjs").HpResult} HpResult */
 
 /** @typedef {{ok: boolean, reason?: string, judge?: AmountStage}} PressAnswer */
 
@@ -71,9 +71,9 @@ import { isRecord } from "./sheet-rows.mjs";
 
 /** @typedef {{sources?: DefenseSources, figures?: ReturnType<typeof defenseFigures>, reductions?: ReturnType<typeof actorReductions>}} PlanRead */
 
-/** @typedef {(entries: Array<{target: HpTarget, amount: number, multiplier?: number}>, opts: {mode: string}) => Promise<HpWrite[]>} AdjustHp */
+/** @typedef {(entries: Array<{target: HpTarget, amount: number, multiplier?: number}>, opts: {mode: string}) => Promise<HpResult[]>} AdjustHp */
 
-/** @typedef {(results: Array<{target: HpTarget, ok: boolean, before: number, after: number}>) => Promise<unknown>} RestoreHp */
+/** @typedef {(results: Array<Pick<HpResult, "target" | "ok" | "before" | "after">>) => Promise<unknown>} RestoreHp */
 
 /** @typedef {{resolve: (uuid: string | null | undefined) => Promise<FoundTarget | null>, adjustHp: AdjustHp, restoreHp: RestoreHp}} PressDeps */
 

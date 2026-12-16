@@ -27,9 +27,9 @@ import {
 import { notifyFault, notifyGuidance } from "../notify.mjs";
 
 /** @typedef {import("../hp.mjs").HpTarget} HpTarget */
-/** @typedef {{tokens?: object[], actors?: object[], parties?: string[]}} HpSource What the window is opened on. */
+/** @typedef {import("../hp.mjs").HpSelection} HpSource What the window is opened on. */
 /** @typedef {{include: boolean, multiplier: number, amount: string}} HpRow One row's settings. */
-/** @typedef {{target: HpTarget, amount: number, multiplier: number, ok: boolean, before?: number, after?: number, why?: string, crossedDown?: boolean}} HpResult One row's outcome, in `adjustHp`'s shape. */
+/** @typedef {import("../hp.mjs").HpResult} HpResult */
 /** @typedef {{results: HpResult[], mode: string, visible: boolean}} HpChange The last change written. */
 /** @typedef {NonNullable<ConstructorParameters<typeof foundry.applications.api.ApplicationV2>[0]> & {from?: HpSource | null}} HpOptions */
 /** @typedef {foundry.applications.api.ApplicationV2.RenderContext} RenderContext */
@@ -46,7 +46,7 @@ const HALF = 0.5;
 /** The multipliers a row offers: none, half, whole, double. */
 const MULTIPLIERS = Object.freeze([0, HALF, 1, 2]);
 
-/** @typedef {{tokens?: {controlled: object[]} | null | undefined, scene?: {tokens: Iterable<{isOwner: boolean}>} | null | undefined}} CanvasView The canvas as this window reads it: layers and scene are absent until it is drawn. */
+/** @typedef {{tokens?: {controlled: Token.Implementation[]} | null | undefined, scene?: {tokens: Iterable<{isOwner: boolean}>} | null | undefined}} CanvasView The canvas as this window reads it: layers and scene are absent until it is drawn. */
 
 /** @returns {CanvasView | undefined} the canvas, undefined before the game has one */
 function liveCanvas() {
@@ -55,7 +55,7 @@ function liveCanvas() {
 
 /**
  * The canvas's selected tokens, when there is a canvas.
- * @returns {object[]}
+ * @returns {Token.Implementation[]}
  */
 const selectedTokens = () => liveCanvas()?.tokens?.controlled ?? [];
 
@@ -353,7 +353,7 @@ export class HpApp extends HandlebarsApplicationMixin(ApplicationV2) {
         const amount = own ? parseInt(own, 10) : (rolled.amounts[shared.indexOf(target)] ?? 0);
         entries.push({ target, amount, multiplier: row.multiplier });
       }
-      const results = /** @type {HpResult[]} */ (await adjustHp(entries, { mode: this.#mode, floorAtZero: this.#floorAtZero }));
+      const results = await adjustHp(entries, { mode: this.#mode, floorAtZero: this.#floorAtZero });
       this.#last = { results, mode: this.#mode, visible: this.#visible };
       await postHpReport(results, { mode: this.#mode, formula: rolled.formula, rolls: rolled.rolls, visible: this.#visible, alsoTo: [game.user.id] });
     } catch (err) {

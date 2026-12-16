@@ -1,4 +1,5 @@
-/* global game, ui, Roll, ChatMessage, Hooks */
+// @ts-check
+/* global game, Roll, ChatMessage, Hooks */
 /**
  * The group hit-point tool's Foundry half: which rows a selection becomes
  * (`resolveTargets`), the writes (`adjustHp`, `restoreHp`) and the report.
@@ -15,6 +16,7 @@
  */
 import { LANG_PREFIX } from "./constants.mjs";
 import { makeLoc } from "./util.mjs";
+import { isRecord } from "./sheet-rows.mjs";
 import * as services from "./services.mjs";
 import { renderRollCard } from "./roll-card.mjs";
 import { postToJudges, showDice } from "./roll-audience.mjs";
@@ -34,12 +36,58 @@ export const HP_WHY = Object.freeze({
   notOwner: "notOwner",
 });
 
-const roster = () => services.get("party-roster");
+/** @typedef {import("./roll-audience.mjs").CardRoll} CardRoll */
+/** @typedef {import("./hp-logic.mjs").TokenLike} TokenLike */
+/** @typedef {{value: number, max?: number|null}} HpFigures */
+/** @typedef {{ok: true, before: number, after: number, max: number|null}|{ok: false, why?: string}} StashedWrite */
+/**
+ * @typedef {object} RosterMember
+ * @property {string} actorId
+ * @property {string} name
+ * @property {Actor.Implementation|null} [actor]
+ * @property {Actor.Implementation|null} [document]
+ * @property {HpFigures|null} [hp]
+ */
+/**
+ * The `party-roster` service as this file reads it; each member is optional.
+ * @typedef {object} RosterService
+ * @property {() => Array<{id: string, name: string}>} [list]
+ * @property {(id: string) => RosterMember[]} [members]
+ * @property {(token: TokenDocument) => string|null} [partyOf]
+ * @property {(party: string, actorId: string, change: {mode: string, amount: number, multiplier: number, floorAtZero: boolean}) => Promise<StashedWrite|null|undefined>} [changeStashedHp]
+ */
 
-/** An actor's hit points as `{value, max}`, or null when it has none. */
+/** @typedef {{tokens?: Array<Token.Implementation|TokenDocument.Implementation|null|undefined>, actors?: Array<Actor.Implementation|null|undefined>, parties?: string[]}} HpSelection */
+
+/**
+ * A selected token as its document: a placeable gives its own.
+ * @param {Token.Implementation|TokenDocument.Implementation|null|undefined} token
+ * @returns {TokenDocument.Implementation|null}
+ */
+function tokenDocumentOf(token) {
+  if (!token) return null;
+  return "document" in token ? token.document : token;
+}
+
+/** @returns {RosterService|null} */
+const roster = () => /** @type {RosterService|null} */ (services.get("party-roster"));
+
+/** @returns {typeof game.user | null} the seat's user, null before the game has one */
+function seatUser() {
+  return typeof game === "undefined" ? null : game.user;
+}
+
+/**
+ * An actor's hit points as `{value, max}`, or null when it has none.
+ * @param {{system?: unknown}|null|undefined} actor
+ * @returns {{value: number, max: number}|null}
+ */
 function hpOf(actor) {
-  const hp = actor?.system?.hp;
-  return Number.isFinite(hp?.value) && Number.isFinite(hp?.max) ? { value: hp.value, max: hp.max } : null;
+  const system = actor?.system;
+  const hp = isRecord(system) ? system["hp"] : null;
+  if (!isRecord(hp)) return null;
+  const { value, max } = hp;
+  return typeof value === "number" && Number.isFinite(value) && typeof max === "number" && Number.isFinite(max) ? { value, max } : null;
 }
 
 /**
@@ -49,27 +97,37 @@ function hpOf(actor) {
  *                              in a party token's stash
  * @property {string} name
  * @property {string} img
- * @property {Actor|null} document  the actor an update reaches: a world actor
+ * @property {Actor.Implementation|null} document  the actor an update reaches: a world actor
  *                              or a token's synthetic actor; null for a stashed
  *                              member
  * @property {{party: string, actorId: string}|null} stash  where a stashed
  *                              member's hit points are kept
- * @property {{value: number, max: number}|null} hp
+ * @property {HpFigures|null} hp  `max` is absent or null for a stashed member whose maximum is not known
  * @property {string|null} reason  a key of `HP_REASON` when it cannot be adjusted
  * @property {string} partyName the party it was found through, or ""
  * @property {boolean} owned    whether this seat may write it: a Judge always,
  *                              else Foundry's OWNER test on the actor behind it
  */
 
-/** Does this seat own `actor`? A Judge owns every one; anyone else by Foundry's own OWNER test. */
-const seatOwns = (actor) => !!(game.user?.isGM || actor?.isOwner);
+/**
+ * Does this seat own `actor`? A Judge owns every one; anyone else by Foundry's own OWNER test.
+ * @param {Actor.Implementation|null|undefined} actor
+ * @returns {boolean}
+ */
+const seatOwns = (actor) => seatUser()?.isGM === true || actor?.isOwner === true;
 
-/** A target updated through an actor document: a world actor, or a token's synthetic actor. */
+/**
+ * A target updated through an actor document: a world actor, or a token's synthetic actor.
+ * @param {Actor.Implementation} actor
+ * @param {{name?: string|null, partyName?: string}} [opts]
+ * @returns {HpTarget}
+ */
 function documentTarget(actor, { name = null, partyName = "" } = {}) {
   return {
-    key: actor.uuid,
+    key: actor.uuid ?? "",
+    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty name falls through to the actor's
     name: name || actor.name,
-    img: actor.img,
+    img: actor.img ?? "",
     document: actor,
     stash: null,
     hp: hpOf(actor),
@@ -79,7 +137,12 @@ function documentTarget(actor, { name = null, partyName = "" } = {}) {
   };
 }
 
-/** A token's target: its world actor when linked, else the token's own actor. */
+/**
+ * A token's target: its world actor when linked, else the token's own actor.
+ * @param {TokenDocument.Implementation} token
+ * @param {string} [partyName]
+ * @returns {HpTarget|null}
+ */
 function tokenTarget(token, partyName = "") {
   const actor = token.actor;
   if (!actor) return null;
@@ -90,20 +153,27 @@ function tokenTarget(token, partyName = "") {
  * A group's targets: each of its bodies on the map, those of the groups inside
  * it included, or, while none is, the group itself, which is left out with its
  * reason.
+ * @param {Actor.Implementation} group
+ * @param {string} [partyName]
+ * @returns {HpTarget[]}
  */
 function stackTargets(group, partyName = "") {
-  const bodies = deployedTree(group, game.scenes ?? []);
+  const bodies = deployedTree(group, game.scenes);
   if (!bodies.length) return [documentTarget(group, { partyName })];
-  return bodies.map((token) => tokenTarget(token, partyName)).filter(Boolean);
+  return bodies.map((token) => tokenTarget(token, partyName)).filter((target) => target !== null);
 }
 
-/** Every member of party `id`, as targets. Nothing without a roster. */
+/**
+ * Every member of party `id`, as targets. Nothing without a roster.
+ * @param {string} id
+ * @returns {HpTarget[]}
+ */
 function partyTargets(id) {
   const svc = roster();
   if (!svc) return [];
   const partyName = svc.list?.().find((p) => p.id === id)?.name ?? "";
   return (svc.members?.(id) ?? []).flatMap((m) => {
-    if (isGroupActor(m.actor)) return stackTargets(m.actor, partyName);
+    if (m.actor && isGroupActor(m.actor)) return stackTargets(m.actor, partyName);
     if (m.document) return documentTarget(m.document, { name: m.name, partyName });
     const reason = hpEligibility(m.actor);
     return {
@@ -126,32 +196,40 @@ function partyTargets(id) {
  * token becomes its world actor, so two tokens of one character make one row;
  * an unlinked token is its own row. A stack becomes its bodies on the map.
  *
- * @param {{tokens?: Array<Token|TokenDocument>, actors?: Actor[], parties?: string[]}} [from]
+ * @param {HpSelection} [from]
  * @param {{ownedOnly?: boolean}} [opts]  `ownedOnly` drops the rows this seat does not own
  * @returns {HpTarget[]}
  */
 export function resolveTargets({ tokens = [], actors = [], parties = [] } = {}, { ownedOnly = false } = {}) {
+  /** @type {Map<string, HpTarget>} */
   const out = new Map();
+  /** @type {Set<string>} */
   const seenParties = new Set();
+  /** @param {HpTarget|null} target */
   const add = (target) => {
     if (target && !out.has(target.key)) out.set(target.key, target);
   };
+  /** @param {string|null|undefined} id */
   const addParty = (id) => {
     if (!id || seenParties.has(id)) return;
     seenParties.add(id);
     for (const target of partyTargets(id)) add(target);
   };
-  for (const t of tokens) {
-    const token = t?.document ?? t;
-    if (!token) continue;
+  /** @param {TokenDocument.Implementation} token */
+  const addToken = (token) => {
     const party = roster()?.partyOf?.(token) ?? null;
     if (party) addParty(party);
-    else if (isGroupActor(token.actor)) stackTargets(token.actor).forEach(add);
+    else if (token.actor && isGroupActor(token.actor)) stackTargets(token.actor).forEach(add);
     else add(tokenTarget(token));
+  };
+  for (const t of tokens) {
+    const token = tokenDocumentOf(t);
+    if (token) addToken(token);
   }
   for (const actor of actors) {
+    if (!actor) continue;
     if (isGroupActor(actor)) stackTargets(actor).forEach(add);
-    else if (actor) add(documentTarget(actor));
+    else add(documentTarget(actor));
   }
   for (const id of parties) addParty(id);
   const rows = [...out.values()];
@@ -162,24 +240,45 @@ export function resolveTargets({ tokens = [], actors = [], parties = [] } = {}, 
  * What `from` names, for this seat: the rows it owns, and whether it was
  * refused, which is when `from` names rows and the seat owns none of them. A
  * Judge owns every row, so is never refused.
- * @param {{tokens?: object[], actors?: object[], parties?: string[]}} from
+ * @param {HpSelection|null|undefined} from
  * @returns {{targets: HpTarget[], refused: boolean}}
  */
 export function resolveForSeat(from) {
   const named = resolveTargets(from ?? {});
   const targets = named.filter((r) => r.owned);
-  return { targets, refused: !!named.length && !targets.length };
+  return { targets, refused: Boolean(named.length) && !targets.length };
+}
+
+/**
+ * A token's synthetic actor, found again through its scene: null once the token is gone.
+ * @param {Actor.Implementation} doc
+ * @returns {Actor.Implementation|null}
+ */
+function tokenActorOf(doc) {
+  return tokenOf(doc)?.actor ?? null;
+}
+
+/**
+ * The token a synthetic actor belongs to, as its scene holds it now.
+ * @param {Actor.Implementation} doc
+ * @returns {TokenDocument.Stored|undefined}
+ */
+function tokenOf(doc) {
+  return doc.token?.parent?.tokens.get(doc.token.id ?? "");
 }
 
 /**
  * The same target as it stands now, with its hit points re-read. A stashed
  * member who has since been deployed becomes their token's target. A target
  * whose document is gone keeps its row with `document` and `hp` null.
+ * @param {HpTarget} target
+ * @returns {HpTarget}
  */
 export function refreshTarget(target) {
   const keep = { name: target.name, partyName: target.partyName };
-  if (target.stash) {
-    const member = roster()?.members?.(target.stash.party)?.find((m) => m.actorId === target.stash.actorId);
+  const { stash } = target;
+  if (stash) {
+    const member = roster()?.members?.(stash.party).find((m) => m.actorId === stash.actorId);
     if (!member) return { ...target, hp: null };
     if (member.document) return { ...documentTarget(member.document, keep), key: target.key };
     return { ...target, hp: member.hp ?? null };
@@ -187,55 +286,108 @@ export function refreshTarget(target) {
   const doc = target.document;
   // A token's synthetic actor is rebuilt with its token, so it is found again
   // through the token, and the token is what can be gone.
-  const actor = doc?.isToken ? (doc.token?.parent?.tokens?.get?.(doc.token.id)?.actor ?? null) : doc && game.actors.get(doc.id);
+  const actor = doc?.isToken ? tokenActorOf(doc) : doc && game.actors.get(doc.id ?? "");
   return actor ? { ...documentTarget(actor, keep), key: target.key } : { ...target, document: null, hp: null };
 }
 
-/** Is `amount` a whole number as typed, needing no roll? */
-export const isFlatAmount = (amount) => /^\s*-?\d+\s*$/.test(String(amount ?? ""));
+/**
+ * Is `amount` a whole number as typed, needing no roll?
+ * @param {number|string|null|undefined} amount
+ * @returns {boolean}
+ */
+export const isFlatAmount = (amount) => /^\s*-?\d+\s*$/u.test(String(amount ?? ""));
 
 /**
  * The amount each of `count` targets takes: a whole number as it stands, a
  * formula rolled once for everyone or once per target.
- * @returns {Promise<{amounts: number[], rolls: Roll[], formula: string|null}>}
- * @throws when the formula is not one Foundry can roll
+ * @param {number|string|null|undefined} amount
+ * @param {number} count
+ * @param {{perTarget?: boolean}} [opts]
+ * @returns {Promise<{amounts: number[], rolls: Array<Roll.Evaluated<Roll>>, formula: string|null}>}
+ * @throws {Error} when the formula is not one Foundry can roll
  */
 export async function rollAmounts(amount, count, { perTarget = false } = {}) {
-  if (isFlatAmount(amount)) return { amounts: Array(count).fill(parseInt(amount, 10)), rolls: [], formula: null };
+  if (isFlatAmount(amount)) return { amounts: Array.from({ length: count }, () => parseInt(String(amount), 10)), rolls: [], formula: null };
   const formula = String(amount ?? "").trim();
   if (!formula || !Roll.validate(formula)) throw new Error(loc("hp.badFormula", { formula }));
+  /** @type {Array<Roll.Evaluated<Roll>>} */
   const rolls = [];
   for (let i = 0; i < (perTarget ? count : 1); i++) rolls.push(await new Roll(formula).evaluate());
-  const amounts = perTarget ? rolls.map((r) => r.total) : Array(count).fill(rolls[0]?.total ?? 0);
+  const amounts = perTarget ? rolls.map((r) => r.total) : Array.from({ length: count }, () => rolls[0]?.total ?? 0);
   return { amounts, rolls, formula };
+}
+
+/**
+ * What one write came to: the values before and after, or why none landed.
+ * @typedef {{ok: true, before: number, after: number, max: number|null}|{ok: false, why: string, error?: string}} HpOutcome
+ */
+
+/**
+ * One target's result of `adjustHp`.
+ * @typedef {object} HpResult
+ * @property {HpTarget} target
+ * @property {number} amount
+ * @property {number} multiplier
+ * @property {boolean} ok  whether the write landed
+ * @property {number} [before]  hit points before; set when `ok`
+ * @property {number} [after]   hit points after; set when `ok`
+ * @property {number|null} [max]  the maximum read after the write; set when `ok`
+ * @property {boolean} [crossedDown]  set when `ok`: the value fell to 0 or below
+ * @property {boolean} [crossedUp]    set when `ok`: the value rose above 0
+ * @property {string} [why]  a key of `HP_WHY`; set when not `ok`
+ * @property {string} [error]  the message of a thrown write
+ */
+
+/**
+ * The outcome of the roster's write for a stashed member, or why it did not land.
+ * @param {StashedWrite|null|undefined} done
+ * @returns {HpOutcome}
+ */
+function stashedOutcome(done) {
+  if (done?.ok) return { ok: true, before: done.before, after: done.after, max: done.max ?? null };
+  const why = done?.why;
+  return { ok: false, why: why !== undefined && Object.hasOwn(HP_WHY, why) ? why : HP_WHY.failed };
+}
+
+/**
+ * Write a planned change to an actor: core's `applyDamage` where it stores what
+ * the plan says, else the planned value as an update.
+ * @param {Actor.Implementation} actor
+ * @param {{mode: string, amount: number, multiplier: number, floorAtZero: boolean}} change
+ * @param {HpFigures} hp  the hit points the plan was made from
+ * @param {number} after  the planned value
+ * @returns {Promise<void>}
+ */
+async function writePlanned(actor, { mode, amount, multiplier }, hp, after) {
+  const core = mode === HP_MODE.set ? null : planHpChange(hp, { mode, amount, multiplier });
+  const damageable = /** @type {Actor.Implementation & {applyDamage?: (amount: number, multiplier: number) => Promise<unknown>}} */ (actor);
+  if (core?.after === after && typeof damageable.applyDamage === "function") {
+    await damageable.applyDamage(mode === HP_MODE.heal ? -amount : amount, multiplier);
+  } else {
+    // @ts-expect-error -- fvtt-types types an update as nested data and has no dotted-path key; core expands it
+    await actor.update({ "system.hp.value": after });
+  }
 }
 
 /**
  * Write one target. Damage and healing go through core's `applyDamage`
  * unless the floor at 0 changes what core would store; then, and for a set,
  * the planned value is written as an update. Planned from the value read now.
+ * @param {HpTarget} target
+ * @param {{mode: string, amount: number, multiplier: number, floorAtZero: boolean}} change
+ * @returns {Promise<HpOutcome>}
  */
-async function writeOne(target, { mode, amount, multiplier, floorAtZero }) {
+async function writeOne(target, change) {
   const fresh = refreshTarget(target);
   if (fresh.stash && !fresh.document) {
     // The roster's write checks the sender's ownership on the Judge's client and builds the new value there.
-    const done = await roster()?.changeStashedHp?.(fresh.stash.party, fresh.stash.actorId, { mode, amount, multiplier, floorAtZero });
-    return done?.ok
-      ? { ok: true, before: done.before, after: done.after, max: done.max ?? null }
-      : { ok: false, why: Object.hasOwn(HP_WHY, done?.why) ? done.why : HP_WHY.failed };
+    return stashedOutcome(await roster()?.changeStashedHp?.(fresh.stash.party, fresh.stash.actorId, change));
   }
   const actor = fresh.document;
   if (!actor) return { ok: false, why: HP_WHY.gone };
-  const plan = planHpChange(fresh.hp, { mode, amount, multiplier, floorAtZero });
-  if (!plan) return { ok: false, why: HP_WHY.noHp };
-  if (plan.delta !== 0) {
-    const core = mode === HP_MODE.set ? null : planHpChange(fresh.hp, { mode, amount, multiplier });
-    if (core?.after === plan.after && typeof actor.applyDamage === "function") {
-      await actor.applyDamage(mode === HP_MODE.heal ? -amount : amount, multiplier);
-    } else {
-      await actor.update({ "system.hp.value": plan.after });
-    }
-  }
+  const plan = planHpChange(fresh.hp, change);
+  if (!plan || !fresh.hp) return { ok: false, why: HP_WHY.noHp };
+  if (plan.delta !== 0) await writePlanned(actor, change, fresh.hp, plan.after);
   const after = hpOf(actor);
   return { ok: true, before: plan.before, after: after?.value ?? plan.after, max: after?.max ?? plan.max };
 }
@@ -245,20 +397,22 @@ async function writeOne(target, { mode, amount, multiplier, floorAtZero }) {
  * is reported and the rest still land.
  *
  * @param {Array<{target: HpTarget, amount: number, multiplier?: number}>} entries
- * @param {{mode: string, floorAtZero?: boolean}} opts
- * @returns {Promise<object[]>} per entry: `{target, amount, multiplier, ok,
- *   before, after, max, crossedDown, crossedUp, why, error}`
+ * @param {{mode?: string, floorAtZero?: boolean}} [opts]
+ * @returns {Promise<HpResult[]>} per entry, in order
  */
 export async function adjustHp(entries, { mode = HP_MODE.damage, floorAtZero = false } = {}) {
+  /** @type {HpResult[]} */
   const results = [];
   for (const { target, amount, multiplier = 1 } of entries) {
+    /** @type {HpOutcome} */
     let outcome;
     try {
       outcome = await writeOne(target, { mode, amount, multiplier, floorAtZero });
     } catch (err) {
       console.error(`acks-extras | hit points for ${target.name} were not written`, err);
-      outcome = { ok: false, why: HP_WHY.failed, error: err.message };
+      outcome = { ok: false, why: HP_WHY.failed, error: err instanceof Error ? err.message : String(err) };
     }
+    /** @type {HpResult} */
     const result = { target, amount, multiplier, ...outcome };
     if (outcome.ok) {
       result.crossedDown = outcome.before > 0 && outcome.after <= 0;
@@ -272,30 +426,56 @@ export async function adjustHp(entries, { mode = HP_MODE.damage, floorAtZero = f
 /**
  * Put back what `results` changed: each written target returns to its value
  * from before, as a set.
- * @returns {Promise<object[]>} results in `adjustHp`'s shape
+ * @param {Array<Pick<HpResult, "target"|"ok"|"before"|"after">>} results  only these four are read
+ * @returns {Promise<HpResult[]>} results in `adjustHp`'s shape
  */
 export async function restoreHp(results) {
   const entries = results.filter((r) => r.ok && r.after !== r.before);
+  /** @type {HpResult[]} */
   const restored = [];
   for (const r of entries) {
+    if (r.before === undefined) continue;
     const [back] = await adjustHp([{ target: r.target, amount: r.before }], { mode: HP_MODE.set });
-    restored.push(back);
+    if (back) restored.push(back);
   }
   return restored;
 }
 
-/** A multiplier as the card prints it: nothing for ×1, a half as ½. */
+/** The multiplier the card prints as a ½ glyph. */
+const HALF = 0.5;
+
+/**
+ * A multiplier as the card prints it: nothing for ×1, a half as ½.
+ * @param {number|string|null|undefined} multiplier
+ * @returns {string}
+ */
 export function multiplierLabel(multiplier) {
   const m = Number(multiplier);
   if (m === 1 || !Number.isFinite(m)) return "";
-  return `×${m === 0.5 ? "½" : m}`;
+  return `×${m === HALF ? "½" : m}`;
 }
 
-/** What was done to one row, for the line under its name. */
+/**
+ * What was done to one row, for the line under its name.
+ * @param {HpResult} result
+ * @param {string} mode
+ * @returns {string}
+ */
 function detailOf(result, mode) {
   if (!result.ok) return [loc(`hp.why.${result.why}`), result.error].filter(Boolean).join(" ");
   const mult = mode === HP_MODE.set ? "" : multiplierLabel(result.multiplier);
   return loc(`hp.card.${mode}`, { amount: result.amount, mult }).trim();
+}
+
+/**
+ * The report column for a row that crossed 0, and how it is stressed.
+ * @param {HpResult} result
+ * @returns {{outcome: string, emphasis?: "failure"|"success"}}
+ */
+function crossingOf(result) {
+  if (result.crossedDown) return { outcome: loc("hp.card.down"), emphasis: "failure" };
+  if (result.crossedUp) return { outcome: loc("hp.card.up"), emphasis: "success" };
+  return { outcome: "" };
 }
 
 /**
@@ -304,40 +484,39 @@ function detailOf(result, mode) {
  * from one party. Whispered to the GMs, with the dice shown to them alone,
  * unless `visible`. `alsoTo` adds users who read the whispered card: the seat
  * that made the change.
- * @param {object[]} results `adjustHp`'s results
- * @param {{mode: string, formula?: string|null, rolls?: Roll[], visible?: boolean, undone?: boolean, alsoTo?: string[]}} opts
- * @returns {Promise<ChatMessage|null>}
+ * @param {HpResult[]} results `adjustHp`'s results
+ * @param {{mode: string, formula?: string|null, rolls?: CardRoll[], visible?: boolean, undone?: boolean, alsoTo?: string[]}} opts
+ * @returns {Promise<ChatMessage.Stored|null|undefined>}
  */
-export async function postHpReport(results, { mode, formula = null, rolls = [], visible = false, undone = false, alsoTo = [] } = {}) {
+export async function postHpReport(results, { mode, formula = null, rolls = [], visible = false, undone = false, alsoTo = [] }) {
   const parties = new Set(results.map((r) => r.target.partyName));
   const rows = results.map((r) => ({
     name: r.target.name,
     total: r.ok ? `${r.before} → ${r.after}` : "—",
     detail: detailOf(r, mode),
-    tooltip: formula ?? undefined,
-    outcome: r.crossedDown ? loc("hp.card.down") : r.crossedUp ? loc("hp.card.up") : "",
-    emphasis: r.crossedDown ? "failure" : r.crossedUp ? "success" : undefined,
+    ...(formula === null ? {} : { tooltip: formula }),
+    ...crossingOf(r),
   }));
   const content = renderRollCard({
     title: undone ? loc("hp.card.undoTitle") : game.i18n.localize("ACKS.Health"),
-    subtitle: parties.size === 1 ? [...parties][0] : "",
+    subtitle: parties.size === 1 ? ([...parties][0] ?? "") : "",
     sections: [{ rows }],
     labels: { total: loc("hp.card.colHp") },
   });
   if (!content) return null;
   if (!visible) return postToJudges({ content, rolls, alsoTo });
   await showDice(rolls);
-  return ChatMessage.create({ content, speaker: ChatMessage.getSpeaker({ user: game.user }) });
+  return ChatMessage.create({ content, speaker: ChatMessage.getSpeaker() });
 }
 
 /**
  * Adjust the hit points of everyone `from` names, with no window: the API's
  * way, for a macro. Rows that cannot be adjusted are left out, and so are the
  * rows the seat does not own.
- * @param {{tokens?: object[], actors?: object[], parties?: string[]}} from
- * @param {{mode?: string, amount: number|string, multiplier?: number, perTarget?: boolean,
- *   floorAtZero?: boolean, report?: boolean, visible?: boolean}} opts
- * @returns {Promise<object[]|null>} `adjustHp`'s results, or null when `from` names rows and the seat owns none
+ * @param {HpSelection} from
+ * @param {{mode?: string, amount?: number|string, multiplier?: number, perTarget?: boolean,
+ *   floorAtZero?: boolean, report?: boolean, visible?: boolean}} [opts]  without an `amount`, the write throws the bad-formula error
+ * @returns {Promise<HpResult[]|null>} `adjustHp`'s results, or null when `from` names rows and the seat owns none
  */
 export async function adjustTargets(
   from,
@@ -351,7 +530,7 @@ export async function adjustTargets(
   const targets = owned.filter((t) => !t.reason && t.hp);
   if (!targets.length) return [];
   const { amounts, rolls, formula } = await rollAmounts(amount, targets.length, { perTarget });
-  const entries = targets.map((target, i) => ({ target, amount: amounts[i], multiplier }));
+  const entries = targets.map((target, i) => ({ target, amount: amounts[i] ?? 0, multiplier }));
   const results = await adjustHp(entries, { mode, floorAtZero });
   if (report) await postHpReport(results, { mode, formula, rolls, visible, alsoTo: [game.user.id] });
   return results;
@@ -369,7 +548,8 @@ export function installRecreatedHitPoints() {
   Hooks.on("preCreateToken", (tokenDoc, data, options) => {
     // Reading `delta` builds one a token has not made yet, so every other create is left untouched.
     if (!keepsOwnHitPoints(options)) return;
-    const patch = recreatedHitPointsPatch(data, options, tokenDoc.delta?._source, game.actors.get(data?.actorId));
+    const baseActor = typeof data.actorId === "string" ? (game.actors.get(data.actorId) ?? null) : null;
+    const patch = recreatedHitPointsPatch(/** @type {TokenLike} */ ({ ...data, actorLink: Boolean(data.actorLink) }), options, tokenDoc.delta?._source, baseActor);
     if (patch) tokenDoc.delta?.updateSource(patch);
   });
 }

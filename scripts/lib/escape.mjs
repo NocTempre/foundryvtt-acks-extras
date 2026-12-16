@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Escaping the grabbed, restrained, webbed and wrestled conditions (RR p. 507, the
  * escape rules that open Appendix B's list; the webbed condition, RR p. 514;
@@ -39,6 +40,15 @@ import { CONDITIONS_DOC, conditionValues } from "./conditions.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import { sizeStep } from "./throws.mjs";
 import { numOrNull } from "./util.mjs";
+import { isRecord } from "./sheet-rows.mjs";
+
+/**
+ * One part of a throw: `value` is null while `pending`.
+ * @typedef {{key: string, value: number|null, cite: string|null, pending: boolean, reason?: string, held?: boolean}} EscapePart
+ */
+/** @typedef {{parts: EscapePart[], total: number|null, pending: string[]}} EscapeThrow */
+/** @typedef {{contortionism: number|null, web: {breakPenalty: number|null, sizeBonus: Record<string, number|null>, grabbedAt: number|null, perCause: number|null, cutAc: number|null, burnAc: number|null, burnDamage: string|null, burnRounds: number|null}, cite: string|null}} EscapeFigures */
+/** @typedef {{id: string|null, name: string, origin: string|null, state: Record<string, unknown>}} EscapeCause */
 
 /** The document the escape figures arrive in: the conditions document. */
 export const ESCAPE_DOC = CONDITIONS_DOC;
@@ -72,6 +82,7 @@ const HELPLESS = "helpless";
  * (a Paralysis save), break free (a Dungeonbashing proficiency throw), cut
  * free (an attack, or damage dealt to what restrains) and burn free.
  */
+/** @type {Readonly<Record<string, ReadonlyArray<string>|undefined>>} */
 const OFFERS = Object.freeze({
   grabbed: Object.freeze(["slip", "break"]),
   wrestled: Object.freeze(["slip", "break"]),
@@ -84,7 +95,12 @@ export function declareEscapeTables() {
   expectTables(ESCAPE_DOC, [ESCAPE_TABLE]);
 }
 
-/** A finite whole number satisfying `ok`, else null. */
+/**
+ * A finite whole number satisfying `ok`, else null.
+ * @param {unknown} v
+ * @param {(n: number) => boolean} ok
+ * @returns {number|null}
+ */
 function whole(v, ok) {
   const n = numOrNull(v);
   return n != null && Number.isInteger(n) && ok(n) ? n : null;
@@ -101,25 +117,28 @@ function whole(v, ok) {
  * web burns away, at least one). A figure of the wrong sign or shape reads as
  * unknown. `cite` is the page the escape table was read from.
  *
- * @returns {{contortionism: number|null, web: {breakPenalty: number|null, sizeBonus: Record<string, number|null>, grabbedAt: number|null, perCause: number|null, cutAc: number|null, burnAc: number|null, burnDamage: string|null, burnRounds: number|null}, cite: string|null}}
+ * @returns {EscapeFigures}
  */
 export function escapeFigures() {
   const table = optTable(ESCAPE_DOC, ESCAPE_TABLE);
-  const free = table?.free ?? {};
-  const web = table?.web ?? {};
+  const stored = isRecord(table) ? table : {};
+  const free = isRecord(stored["free"]) ? stored["free"] : {};
+  const web = isRecord(stored["web"]) ? stored["web"] : {};
+  /** @param {string} size */
   const cap = (size) => size.charAt(0).toUpperCase() + size.slice(1);
-  const damage = typeof web.burnDamage === "string" && /^\d+d\d+$/i.test(web.burnDamage.trim()) ? web.burnDamage.trim().toLowerCase() : null;
+  const burnDamage = web["burnDamage"];
+  const damage = typeof burnDamage === "string" && /^\d+d\d+$/iu.test(burnDamage.trim()) ? burnDamage.trim().toLowerCase() : null;
   return {
-    contortionism: whole(free.contortionism, (n) => n > 0),
+    contortionism: whole(free["contortionism"], (n) => n > 0),
     web: {
-      breakPenalty: whole(web.breakPenalty, (n) => n < 0),
+      breakPenalty: whole(web["breakPenalty"], (n) => n < 0),
       sizeBonus: Object.fromEntries(WEB_BONUS_SIZES.map((size) => [size, whole(web[`sizeBonus${cap(size)}`], (n) => n > 0)])),
-      grabbedAt: whole(web.grabbedAt, (n) => n < 0),
-      perCause: whole(conditionValues()?.webbed?.perCause, (n) => n < 0),
-      cutAc: whole(web.cutAc, Number.isInteger),
-      burnAc: whole(web.burnAc, Number.isInteger),
+      grabbedAt: whole(web["grabbedAt"], (n) => n < 0),
+      perCause: whole(conditionValues()["webbed"]?.["perCause"], (n) => n < 0),
+      cutAc: whole(web["cutAc"], Number.isInteger),
+      burnAc: whole(web["burnAc"], Number.isInteger),
       burnDamage: damage,
-      burnRounds: whole(web.burnRounds, (n) => n >= 1),
+      burnRounds: whole(web["burnRounds"], (n) => n >= 1),
     },
     cite: citeOf(ESCAPE_DOC, ESCAPE_TABLE),
   };
@@ -131,7 +150,7 @@ export function escapeFigures() {
  * accumulated penalty reaches the printed one. Null where either figure is not
  * imported or the printed penalty is not a whole number of per-cause steps.
  *
- * @param {ReturnType<typeof escapeFigures>} [figures]
+ * @param {EscapeFigures} [figures]
  * @returns {number|null}
  */
 export function websForGrabbed(figures = escapeFigures()) {
@@ -162,17 +181,19 @@ export function escapeOptions(condition) {
  * Each cause carries `state`, what the escape flag (`ESCAPE_FLAG`) keeps on its
  * effect, `{}` for none.
  *
- * @param {Iterable<{id?: string, name?: string, statuses?: Iterable<string>, origin?: string|null, disabled?: boolean, flags?: object}>} effects
+ * @param {Iterable<{id?: string, name?: string, statuses?: Iterable<string>, origin?: string|null, disabled?: boolean, flags?: Record<string, unknown>}|null|undefined>|null|undefined} effects
  * @param {string} condition
- * @returns {Array<{id: string|null, name: string, origin: string|null, state: object}>}
+ * @returns {EscapeCause[]}
  */
 export function causesOf(effects, condition) {
   const causes = [];
   for (const effect of effects ?? []) {
     if (!effect || effect.disabled === true) continue;
     if (!new Set(effect.statuses ?? []).has(condition)) continue;
-    const state = effect.flags?.[MODULE_ID]?.[ESCAPE_FLAG];
-    causes.push({ id: effect.id ?? null, name: String(effect.name ?? ""), origin: effect.origin || null, state: state && typeof state === "object" ? state : {} });
+    const own = effect.flags?.[MODULE_ID];
+    const state = isRecord(own) ? own[ESCAPE_FLAG] : null;
+    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty origin is no origin
+    causes.push({ id: effect.id ?? null, name: effect.name ?? "", origin: effect.origin || null, state: isRecord(state) ? state : {} });
   }
   return causes;
 }
@@ -184,14 +205,15 @@ export function causesOf(effects, condition) {
  * actor; an origin that resolves to none is the caller's to retry with
  * `origin` blanked.
  *
- * @param {{origin?: string|null}} cause
- * @param {string[]} [targets] the references the cause's effect targets
+ * @param {{origin?: string|null}|null|undefined} cause
+ * @param {string[]|null} [targets] the references the cause's effect targets
  * @returns {{source: "origin"|"target", ref: string}|null}
  */
 export function holderOf(cause, targets = []) {
   if (cause?.origin) return { source: "origin", ref: cause.origin };
   const only = [...(targets ?? [])].filter(Boolean);
-  return only.length === 1 ? { source: "target", ref: only[0] } : null;
+  const ref = only[0];
+  return only.length === 1 && ref !== undefined ? { source: "target", ref } : null;
 }
 
 /**
@@ -199,7 +221,7 @@ export function holderOf(cause, targets = []) {
  * the escaper is larger than the holder (a bonus) or smaller (a penalty).
  * Null when the escaper's rank, the holder's rank or the step is not known.
  *
- * @param {{escaperRank: number|null, holderRank: number|null, step: number|null}} o
+ * @param {{escaperRank?: number|null, holderRank?: number|null, step?: number|null}} [o]
  *   the ranks are places in the monsters feature's size ladder (`actor-read.mjs` `sizeRank`); `step` is `throws.mjs` `sizeStep().step`
  * @returns {number|null}
  */
@@ -208,17 +230,28 @@ export function sizeShift({ escaperRank, holderRank, step } = {}) {
   return a == null || h == null || s == null ? null : s * (a - h);
 }
 
-/** One part of a throw. */
+/**
+ * One part of a throw.
+ * @param {string} key
+ * @param {number|null} value
+ * @param {string|null|undefined} cite
+ * @param {{reason?: string, held?: boolean}} [extra]
+ * @returns {EscapePart}
+ */
 function part(key, value, cite, extra = {}) {
   return value == null
     ? { key, value: null, cite: cite ?? null, pending: true, ...extra }
     : { key, value, cite: cite ?? null, pending: false, ...extra };
 }
 
-/** The parts of a throw gathered as `{parts, total, pending}`; the total leaves out what the roll already carries. */
+/**
+ * The parts of a throw gathered as `{parts, total, pending}`; the total leaves out what the roll already carries.
+ * @param {EscapePart[]} parts
+ * @returns {EscapeThrow}
+ */
 function gathered(parts) {
   const pending = parts.filter((p) => p.pending).map((p) => p.key);
-  const total = pending.length ? null : parts.filter((p) => !p.held).reduce((sum, p) => sum + p.value, 0);
+  const total = pending.length ? null : parts.filter((p) => !p.held).reduce((sum, p) => sum + (p.value ?? 0), 0);
   return { parts, total, pending };
 }
 
@@ -236,12 +269,12 @@ function gathered(parts) {
  *   carries it), and a term with no `value` is pending.
  * - `judge`, the Judge's modifier, when it is not zero.
  *
- * @param {object} o
- * @param {number|null} o.sizeShift
- * @param {{value: number|null, cite?: string, standAside?: boolean}|null} [o.contortionism]
+ * @param {object} [o]
+ * @param {number|null} [o.sizeShift]
+ * @param {{value?: number|null, cite?: string, standAside?: boolean}|null} [o.contortionism]
  * @param {object|null} [o.holder] who holds the escaper, null while unknown
  * @param {number} [o.judge]
- * @returns {{parts: object[], total: number|null, pending: string[]}}
+ * @returns {EscapeThrow}
  */
 export function slipParts({ sizeShift: shift = null, contortionism = null, holder = null, judge = 0 } = {}) {
   const parts = [];
@@ -249,6 +282,7 @@ export function slipParts({ sizeShift: shift = null, contortionism = null, holde
   if (known == null) parts.push(part("size", null, sizeStep().cite, { reason: holder ? "size" : "holder" }));
   else if (known !== 0) parts.push(part("size", known, sizeStep().cite));
   if (contortionism && !contortionism.standAside) {
+    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty cite is none
     parts.push(part("contortionism", numOrNull(contortionism.value), contortionism.cite || null, { held: true }));
   }
   const mod = numOrNull(judge);
@@ -275,17 +309,17 @@ export function slipParts({ sizeShift: shift = null, contortionism = null, holde
  * @param {string|null} [o.escaperSize] a size key of the monsters feature
  * @param {boolean} [o.contortionism]
  * @param {number} [o.judge]
- * @param {ReturnType<typeof escapeFigures>} [o.figures]
- * @returns {{parts: object[], total: number|null, pending: string[]}}
+ * @param {EscapeFigures} [o.figures]
+ * @returns {EscapeThrow}
  */
-export function breakParts({ condition, escaperSize = null, contortionism = false, judge = 0, figures = escapeFigures() } = {}) {
+export function breakParts({ condition, escaperSize = null, contortionism = false, judge = 0, figures = escapeFigures() }) {
   const parts = [];
   if (condition === "webbed") {
     parts.push(part("breakPenalty", figures.web.breakPenalty, figures.cite));
     if (escaperSize == null) parts.push(part("sizeBonus", null, figures.cite, { reason: "size" }));
-    else if (WEB_BONUS_SIZES.includes(escaperSize)) parts.push(part("sizeBonus", figures.web.sizeBonus[escaperSize], figures.cite));
+    else if (WEB_BONUS_SIZES.includes(escaperSize)) parts.push(part("sizeBonus", figures.web.sizeBonus[escaperSize] ?? null, figures.cite));
   }
-  if (contortionism === true) parts.push(part("contortionism", figures.contortionism, figures.cite));
+  if (contortionism) parts.push(part("contortionism", figures.contortionism, figures.cite));
   const mod = numOrNull(judge);
   if (mod) parts.push(part("judge", mod, null));
   return gathered(parts);
@@ -303,7 +337,7 @@ export function breakParts({ condition, escaperSize = null, contortionism = fals
  * @param {{condition: string, option: string, success: boolean}} o
  * @returns {{ends: boolean, adds: string[], ignites: boolean}|null}
  */
-export function escapeOutcome({ condition, option, success } = {}) {
+export function escapeOutcome({ condition, option, success }) {
   if (typeof success !== "boolean" || !(OFFERS[condition] ?? []).includes(option)) return null;
   if (option === "burn") return { ends: false, adds: [], ignites: success };
   if (success) return { ends: true, adds: [], ignites: false };
@@ -321,7 +355,7 @@ export function escapeOutcome({ condition, option, success } = {}) {
  * @returns {boolean}
  */
 export function cutsWeb(damage) {
-  return damage?.extraordinary === true && new Set(damage?.types ?? []).has(SLASHING);
+  return damage?.extraordinary === true && new Set(damage.types ?? []).has(SLASHING);
 }
 
 /**
@@ -333,7 +367,7 @@ export function cutsWeb(damage) {
  * @param {{needed: number, dealt?: number, damage: number}} o
  * @returns {{needed: number, dealt: number, ends: boolean}|null}
  */
-export function cutFreeStep({ needed, dealt = 0, damage } = {}) {
+export function cutFreeStep({ needed, dealt = 0, damage }) {
   const [n, before, hit] = [needed, dealt, damage].map((v) => whole(v, (x) => x >= 0));
   if (n == null || n < 1 || before == null || hit == null) return null;
   return { needed: n, dealt: before + hit, ends: before + hit >= n };
@@ -350,7 +384,7 @@ export function cutFreeStep({ needed, dealt = 0, damage } = {}) {
  * @param {{webs: number, threshold: number|null, marked: number, gained?: boolean}} o `marked` is how many Grabbed of the webs' stand
  * @returns {"add"|"drop"|null}
  */
-export function websMove({ webs, threshold, marked, gained = false } = {}) {
+export function websMove({ webs, threshold, marked, gained = false }) {
   if (threshold == null) return null;
   if (webs >= threshold) return gained && marked === 0 ? "add" : null;
   return marked > 0 ? "drop" : null;
@@ -366,11 +400,11 @@ export function websMove({ webs, threshold, marked, gained = false } = {}) {
  * @param {{rounds: number, fight?: {combatId: string, combatantId: string}|null, now?: number|null, roundSeconds?: number|null}} o
  * @returns {Array<{combatId: string, combatantId: string, edge: "start", count: number}|{dueAt: number}>|null}
  */
-export function fireSchedule({ rounds, fight = null, now = null, roundSeconds = null } = {}) {
+export function fireSchedule({ rounds, fight = null, now = null, roundSeconds = null }) {
   const n = whole(rounds, (x) => x >= 1);
   if (n == null) return null;
   const turn = Array.from({ length: n }, (_, i) => i + 1);
-  if (fight?.combatId && fight?.combatantId) return turn.map((count) => ({ combatId: fight.combatId, combatantId: fight.combatantId, edge: "start", count }));
+  if (fight?.combatId && fight.combatantId) return turn.map((count) => ({ combatId: fight.combatId, combatantId: fight.combatantId, edge: "start", count }));
   const [at, step] = [now, roundSeconds].map(numOrNull);
   if (at == null || step == null || step <= 0) return null;
   return turn.map((count) => ({ dueAt: at + count * step }));

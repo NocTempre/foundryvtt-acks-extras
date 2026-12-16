@@ -53,7 +53,7 @@ import { isRecord } from "./sheet-rows.mjs";
 /** @typedef {{isDefeated?: boolean|undefined, name?: string|null|undefined, actor?: Actor.Implementation|null|undefined, token?: TokenDocument|null|undefined}} CombatantLike */
 /** @typedef {{id?: string|null, combatants?: (Iterable<CombatantLike|null|undefined> & {get?: (id: string) => CombatantLike|undefined})|null}} CombatLike */
 /** @typedef {EffectLike & {id: string, setFlag: (scope: string, key: string, value: unknown) => Promise<unknown>, update: (data: Record<string, unknown>) => Promise<unknown>}} DocEffect An effect document, as an actor's own effects are. */
-/** @typedef {{ok: boolean, why?: string, before?: number, after?: number}} HpResult What the hit-point writer answers for one target. */
+/** @typedef {Pick<import("./hp.mjs").HpResult, "ok" | "why" | "before" | "after">} HpResult What the hit-point writer answers for one target, as far as this file reads it. */
 /** @typedef {{name: string, source: string, cite: string, amount: number, result: HpResult}} Landed */
 /** @typedef {{roll: (formula: string) => unknown, damage: (hit: {actor: Actor.Implementation, combatant: CombatantLike|null, amount: number}) => Promise<HpResult>, post: (entry: Landed) => Promise<void>}} DelayedDeps */
 
@@ -342,7 +342,7 @@ function foundryDeps() {
       const [target] = resolveTargets(token ? { tokens: [token] } : { actors: [actor] });
       if (!target || target.reason) return { ok: false, why: target?.reason ?? "gone" };
       const [written] = await adjustHp([{ target, amount, multiplier: 1 }], { mode: "damage" });
-      return /** @type {HpResult|undefined} */ (written) ?? { ok: false, why: "failed" };
+      return written ?? { ok: false, why: "failed" };
     },
     post: async ({ name, source, cite, amount, result }) => {
       const { renderRollCard } = await import("./roll-card.mjs");
