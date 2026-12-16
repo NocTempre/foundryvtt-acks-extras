@@ -24,12 +24,14 @@ import { backgroundTexture } from "./scene-image.mjs";
 import { sizeChips } from "./footprint.mjs";
 import { sourceLine } from "./scale-mark.mjs";
 import { SIZES } from "../monsters/config.mjs";
-import { ensureSizeTables, sizeCite } from "../monsters/sizes.mjs";
+import { sizeCite } from "../monsters/sizes.mjs";
 import { climateLabelFor, layerLabelFor, paintableValues } from "./terrain-paint.mjs";
 import { DISTANCE_UNITS, isExpeditionScale, sceneFeetPerCell } from "../lib/distance-units.mjs";
 import { CLIMATES } from "../formation/weather.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
+import { battlemapSets } from "./rules.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
 
@@ -110,8 +112,12 @@ const RMS_FULL_BAR = 0.03;
 /** Foundry's own floor for `grid.size`, with a fallback for a bare context. */
 const gridMinPx = () => globalThis.CONST?.GRID_MIN_SIZE ?? 50;
 
-/** The map setup panel window. */
-export default class BattlemapAssistant extends HandlebarsApplicationMixin(ApplicationV2) {
+/**
+ * The map setup panel window: a console for the `sizing` set. It loads the size
+ * tables as it opens, outside a mile-a-cell scene where the token section is
+ * one line and reads none, and writes nothing while opening.
+ */
+export default class BattlemapAssistant extends RulesMixin(HandlebarsApplicationMixin(ApplicationV2)) {
   static DEFAULT_OPTIONS = {
     id: "acks-extras-battlemap",
     classes: ["acks-ui", "acks", "acks2", "acks-extras", "acks-extras-battlemap"],
@@ -380,7 +386,13 @@ export default class BattlemapAssistant extends HandlebarsApplicationMixin(Appli
   /*  Rendering                                   */
   /* -------------------------------------------- */
 
-  async _prepareContext() {
+  /** @override */
+  _ruleSets() {
+    return isExpeditionScale(canvas?.scene) ? [] : [battlemapSets.sizing];
+  }
+
+  async _prepareContext(options) {
+    const base = await super._prepareContext(options);
     const fit = this.fit;
     this.overlay.redraw(fit);
     const scene = canvas?.scene ?? null;
@@ -421,11 +433,11 @@ export default class BattlemapAssistant extends HandlebarsApplicationMixin(Appli
     const rescaleTip = loc("apply.tokensTip");
     const resetTip = loc("tokens.resetTip");
     const customTip = loc("tokens.customTip");
-    const unsized = isExpeditionScale(scene);
     // The size chips and their tip read the frontage cells; at a mile a cell the section is one line and reads none.
-    if (!unsized) await ensureSizeTables();
+    const unsized = isExpeditionScale(scene);
 
     return {
+      ...base,
       scene,
       // What this scene is being set up AS. Everything below reads differently
       // under each answer, so it leads the panel.
@@ -1251,6 +1263,7 @@ export default class BattlemapAssistant extends HandlebarsApplicationMixin(Appli
     const scene = canvas?.scene;
     if (!scene) return;
     const count = await rescaleSceneTokens(scene);
+    if (count === undefined) return;
     const { count: kept } = unsizedTokenReport(scene);
     if (!(kept > 0)) {
       ui.notifications.info(loc("tokens.rescaled", { count }));
@@ -1296,6 +1309,7 @@ export default class BattlemapAssistant extends HandlebarsApplicationMixin(Appli
 
   static async #onResetFootprints() {
     const count = await resetSelectedFootprints();
+    if (count === undefined) return;
     if (count > 0) ui.notifications.info(loc("tokens.resetDone", { count }));
     else notifyGuidance("warn", loc("tokens.noneSelected"));
   }

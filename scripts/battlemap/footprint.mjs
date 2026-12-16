@@ -18,6 +18,9 @@ export const SPAN_STEP = 0.25;
 /** The smallest token span, in squares. */
 export const SPAN_MIN = 0.25;
 
+/** Whether an override is usable: explicit feet on both sides. */
+export const hasOverride = (override) => !!override && override.w > 0 && override.h > 0;
+
 /**
  * Resolve a token's footprint in feet. A size category's squares are the
  * imported frontage cells (`monsters/sizes.mjs`) and a square's worth is
@@ -33,7 +36,7 @@ export const SPAN_MIN = 0.25;
  *   frontage is not imported.
  */
 export function footprintFeet({ override = null, sizeKey = null } = {}) {
-  if (override && override.w > 0 && override.h > 0) return { w: override.w, h: override.h };
+  if (hasOverride(override)) return { w: override.w, h: override.h };
   const feetPerSquare = sizeSquareFeet();
   if (!sizeKey) return { w: feetPerSquare, h: feetPerSquare };
   const squares = sizeSquares(sizeKey);

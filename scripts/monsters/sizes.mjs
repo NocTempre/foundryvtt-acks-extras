@@ -11,8 +11,9 @@
  *
  * The three tables are rules tables of the rules compendium, loaded on demand.
  * Every reader here reads what is held and starts no load, so a table not yet
- * loaded answers as an absent one; a caller that must not see it missing awaits
- * `ensureSizeTables`, and a writer of a size writes only where `sizingInHand`.
+ * loaded answers as an absent one. The battle map's updates and consoles load
+ * the document as the `sizing` set (`battlemap/rule-sets.mjs`); a reader that
+ * is not one awaits `ensureSizeTables`.
  *
  * A cell is the page's own text. It prints a pair of squares, the first
  * arrangement being the one read, or a single figure for a body that fills at
@@ -31,7 +32,7 @@
  * answer is null and no figure stands in.
  */
 import { SQUARE_FEET } from "../lib/distance-units.mjs";
-import { citeOf, ensure, expectTables, getDoc, hasDoc, inHand, isMissingRow } from "../lib/tables.mjs";
+import { citeOf, ensure, expectTables, getDoc, hasDoc, isMissingRow } from "../lib/tables.mjs";
 import { positiveFigure } from "../lib/util.mjs";
 import { SIZES } from "./config.mjs";
 
@@ -75,15 +76,6 @@ export const SIZING_TABLES = Object.freeze([SIZE_TABLE, SQUARE_TABLE]);
  * @returns {Promise<void>}
  */
 export const ensureSizeTables = (tableIds = SIZING_TABLES) => ensure(SIZE_DOC, tableIds);
-
-/**
- * Whether a token's size can be written from now (the writer rule, `tables.mjs`
- * `inHand`): each table it reads is decoded, or the compendium holds none, so the
- * read answers as the blank it is. A table the compendium holds and the registry
- * has not loaded, a failed load included, is not in hand, and nothing is written
- * from it. `sizeSquare` has no producer, so it is normally absent and in hand.
- */
-export const sizingInHand = () => inHand(SIZE_DOC, [...SIZING_TABLES]);
 
 const PAIR = /(\d+(?:\.\d+)?)\s*[×xX]\s*(\d+(?:\.\d+)?)/;
 const FRACTION = /(\d+)\s*\/\s*(\d+)/;

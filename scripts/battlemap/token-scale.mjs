@@ -8,10 +8,11 @@
 
 import { MODULE_ID, FLAG_FOOTPRINT, FLAG_FOOTPRINT_LOCK, FLAG_SIZE_STAMP } from "./constants.mjs";
 import { sceneSetup } from "./scene-setup.mjs";
-import { footprintFeet, tokenSpan } from "./footprint.mjs";
+import { footprintFeet, hasOverride, tokenSpan } from "./footprint.mjs";
+import { battlemapSets, refuseQuiet } from "./rules.mjs";
 import { sceneFeetPerCell } from "../lib/distance-units.mjs";
 import { FLAG_EXTRAS } from "../monsters/constants.mjs";
-import { SIZE_DOC, SIZING_TABLES, ensureSizeTables, sizeSquares, sizingInHand } from "../monsters/sizes.mjs";
+import { SIZE_DOC, SIZING_TABLES, sizeSquares } from "../monsters/sizes.mjs";
 import { FLAG_FORMATION_ID, PARTY_TYPE } from "../formation/constants.mjs";
 import { unset } from "../lib/util.mjs";
 import { isMarkerActor } from "../lib/place.mjs";
@@ -46,27 +47,44 @@ export function autoScaleEnabled(scene) {
  *   distance size a man as though he were a county.
  */
 export function footprintOf(tokenDoc, scene = tokenDoc?.parent) {
-  const unjudged = { judged: false, feet: null, feetPerCell: 0, source: null, sizeKey: null };
-  if (!tokenDoc || tokenDoc.getFlag(MODULE_ID, FLAG_FORMATION_ID)) return unjudged;
+  const frame = frameOf(tokenDoc, scene);
+  return frame ? described(frame, footprintFeet({ override: frame.override, sizeKey: frame.sizeKey })) : UNJUDGED;
+}
+
+const UNJUDGED = Object.freeze({ judged: false, feet: null, feetPerCell: 0, source: null, sizeKey: null });
+
+/**
+ * What a judged token's footprint is made of, read from documents alone and no
+ * table: the scene's cell in feet, the override a flag holds (the token's
+ * shadows the actor's even where it is unusable, and an unusable override is
+ * no override: the figure then comes from the category), which flag a usable
+ * one is, and the actor's size category. Null where `footprintOf` does not
+ * judge the token.
+ */
+function frameOf(tokenDoc, scene) {
+  if (!tokenDoc || tokenDoc.getFlag(MODULE_ID, FLAG_FORMATION_ID)) return null;
   // A party actor's token carries no formation flag where it is the
   // formation's shadow on a hex scene, so the actor's type decides too.
-  if (tokenDoc.actor?.type === PARTY_TYPE) return unjudged;
-  if (isMarkerActor(tokenDoc.actor)) return unjudged;
+  if (tokenDoc.actor?.type === PARTY_TYPE) return null;
+  if (isMarkerActor(tokenDoc.actor)) return null;
   const feetPerCell = sceneFeetPerCell(scene);
-  if (!(feetPerCell > 0)) return unjudged;
+  if (!(feetPerCell > 0)) return null;
   const tokenFlag = tokenDoc.getFlag(MODULE_ID, FLAG_FOOTPRINT);
   const actorFlag = tokenDoc.actor?.getFlag(MODULE_ID, FLAG_FOOTPRINT);
-  // The token's flag shadows the actor's even where it is unusable, and an
-  // unusable override is no override: the figure then comes from the category.
   const override = tokenFlag ?? actorFlag ?? null;
+  const own = hasOverride(override) ? (tokenFlag != null ? "token" : "actor") : null;
   const sizeKey = tokenDoc.actor?.getFlag(MODULE_ID, FLAG_EXTRAS)?.size ?? null;
-  const feet = footprintFeet({ override, sizeKey });
-  let source = null;
-  if (feet) {
-    if (override && override.w > 0 && override.h > 0) source = tokenFlag != null ? "token" : "actor";
-    else source = sizeKey ? "size" : "square";
-  }
-  return { judged: true, feet, feetPerCell, source, sizeKey };
+  return { feetPerCell, override, own, sizeKey };
+}
+
+/** A `footprintOf` answer for a judged token whose footprint, in feet, is `feet`. */
+function described({ feetPerCell, own, sizeKey }, feet) {
+  return { judged: true, feet, feetPerCell, source: feet ? own ?? (sizeKey ? "size" : "square") : null, sizeKey };
+}
+
+/** Whether a token is ours to size, `resolveSize`'s test, which reads no table: judged and not locked. */
+function isOurs(tokenDoc, scene) {
+  return !tokenDoc?.getFlag(MODULE_ID, FLAG_FOOTPRINT_LOCK) && !!frameOf(tokenDoc, scene);
 }
 
 /**
@@ -142,15 +160,13 @@ const stampOf = ({ width, height }) => ({ flags: { [MODULE_ID]: { [FLAG_SIZE_STA
 
 /**
  * Resize every token on the scene to its footprint at the scene's scale.
- * Cheap when nothing changed: only differing tokens are written.
- * Loads the size tables first and writes nothing where they are not in hand
- * (`sizingInHand`).
- * @returns {Promise<number>} how many tokens were resized.
+ * Cheap when nothing changed: only differing tokens are written. An entry of
+ * the `sizing` set: it loads the size tables first and, where they did not
+ * load, writes nothing and says so once.
+ * @returns {Promise<number|undefined>} how many tokens were resized; undefined where the tables did not load.
  */
-export async function rescaleSceneTokens(scene) {
+export const rescaleSceneTokens = battlemapSets.sizing.command(async (scene) => {
   if (!scene) return 0;
-  await ensureSizeTables();
-  if (!sizingInHand()) return 0;
   const updates = [];
   for (const token of scene.tokens) {
     const data = tokenSizeFigure.update(token, sizeForToken(token, scene));
@@ -158,7 +174,7 @@ export async function rescaleSceneTokens(scene) {
   }
   if (updates.length) await scene.updateEmbeddedDocuments("Token", updates);
   return updates.length;
-}
+});
 
 /**
  * Stamp a footprint override (feet) on the selected tokens and resize them —
@@ -183,18 +199,18 @@ export async function applyFootprintToSelected({ w, h }) {
 /**
  * Clear the footprint override from the selected tokens and re-derive their
  * size from size category / default. A reset is the Judge saying "auto", so the
- * size each token ends at is stamped as the module's, resized or not.
- * @returns {Promise<number>} how many tokens were reset.
+ * size each token ends at is stamped as the module's, resized or not. An entry
+ * of the `sizing` set: where the tables did not load it changes no token and
+ * says so once.
+ * @returns {Promise<number|undefined>} how many tokens were reset; undefined where the tables did not load.
  */
-export async function resetSelectedFootprints() {
-  await ensureSizeTables();
-  const inHand = sizingInHand();
+export const resetSelectedFootprints = battlemapSets.sizing.command(async () => {
   let count = 0;
   for (const placeable of canvas?.tokens?.controlled ?? []) {
     const token = placeable.document;
     if (token.getFlag(MODULE_ID, FLAG_FORMATION_ID)) continue;
     await token.update({ [`flags.${MODULE_ID}.${FLAG_FOOTPRINT}`]: unset(), [`flags.${MODULE_ID}.${FLAG_FOOTPRINT_LOCK}`]: unset() });
-    const size = inHand ? sizeForToken(token) : null;
+    const size = sizeForToken(token);
     const stored = token._source ?? token;
     const ends = size ?? { width: stored.width, height: stored.height };
     const write = tokenSizeFigure.update(token, size) ?? (Number.isFinite(ends.width) && Number.isFinite(ends.height) ? stampOf(ends) : null);
@@ -202,7 +218,7 @@ export async function resetSelectedFootprints() {
     count++;
   }
   return count;
-}
+});
 
 const isNumber = (v) => typeof v === "number" && Number.isFinite(v);
 const sameNumber = (a, b) => Math.abs(a - b) <= EPSILON;
@@ -336,21 +352,22 @@ const tokenSizeFigure = figureKeeper.register(new TokenSizeFigure());
  * token that formation or a paste re-creates keeps the size set in its Token
  * Config; the base actor's prototype is the size a fresh placement carries.
  *
- * With the size tables in hand the token is sized in that hook. With one still
- * unloaded (`sizingInHand`) the token is created at the size it arrives with,
- * the creation is marked, and the creating client loads the tables and resizes
- * it once in `createToken`, with the stamp: the pre-hook is synchronous and
- * core's drop path awaits the created token, so neither can wait for a load. A
- * failed load, a token that was deleted or resized meanwhile, and a scene whose
- * auto-scale was switched off leave the token as it was created.
+ * With the size tables in hand (the `sizing` set) the token is sized in that
+ * hook, which reads and starts nothing else. With them not in hand the token
+ * is created at the size it arrives with, the creation is marked, and the
+ * creating client's `createToken` is the entry that loads the set and resizes
+ * it once, with the stamp: the pre-hook is synchronous and core's drop path
+ * awaits the created token, so neither can wait for a load. A failed load, a
+ * token that was deleted or resized meanwhile, and a scene whose auto-scale
+ * was switched off leave the token as it was created.
  */
 export function installTokenAutoScale() {
   Hooks.on("preCreateToken", (doc, _createData, options, userId) => {
     if (userId !== game.userId) return;
     const scene = doc.parent;
     if (!autoScaleEnabled(scene)) return;
-    if (!sizingInHand()) {
-      if (options && resolveSize(doc, scene).ours) options[MODULE_ID] = { ...options[MODULE_ID], [SIZE_LATER]: true };
+    if (!battlemapSets.sizing.inHand()) {
+      if (options && isOurs(doc, scene)) options[MODULE_ID] = { ...options[MODULE_ID], [SIZE_LATER]: true };
       return;
     }
     const data = tokenSizeFigure.update(doc, createdFit(doc, scene));
@@ -358,17 +375,28 @@ export function installTokenAutoScale() {
   });
   Hooks.on("createToken", async (doc, options, userId) => {
     if (userId !== game.userId || !options?.[MODULE_ID]?.[SIZE_LATER]) return;
-    const scene = doc.parent;
     const { width, height } = doc._source ?? doc;
     try {
-      await ensureSizeTables();
-      const stored = doc._source ?? doc;
-      if (!sizingInHand() || !scene?.tokens?.get(doc.id) || !autoScaleEnabled(scene)) return;
-      if (stored.width !== width || stored.height !== height) return;
-      const data = tokenSizeFigure.update(doc, createdFit(doc, scene));
-      if (data) await doc.update(data);
+      await sizeAfterLoad(doc, width, height);
     } catch (err) {
       console.error(`${MODULE_ID} | a placed token could not be sized once the size tables loaded`, err);
     }
   });
 }
+
+/**
+ * The entry of `createToken`'s resize: loads the `sizing` set, then fits the
+ * token it was created too early for, where it still stores the size it was
+ * created at (`width`, `height`, read before the load). A refusal says nothing.
+ */
+const sizeAfterLoad = battlemapSets.sizing.command(
+  async (doc, width, height) => {
+    const scene = doc.parent;
+    const stored = doc._source ?? doc;
+    if (!scene?.tokens?.get(doc.id) || !autoScaleEnabled(scene)) return;
+    if (stored.width !== width || stored.height !== height) return;
+    const data = tokenSizeFigure.update(doc, createdFit(doc, scene));
+    if (data) await doc.update(data);
+  },
+  { refuse: refuseQuiet },
+);

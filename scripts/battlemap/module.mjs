@@ -20,7 +20,7 @@ import {
   familyOfScene, sceneCountry, sceneSetup, sceneTravelSystem, sceneIncidents, writeSceneIncidents,
   writeSceneSetup,
 } from "./scene-setup.mjs";
-import { footprintFeet, tokenSpan } from "./footprint.mjs";
+import { footprintFeet, hasOverride, tokenSpan } from "./footprint.mjs";
 import { CAPTURE_MODES, session } from "./session.mjs";
 import {
   terrainPaint,
@@ -76,6 +76,9 @@ import { elementOf, escape as esc } from "../lib/util.mjs";
 import { whenInHand } from "../lib/rules/rule-set.mjs";
 import { battlemapSets } from "./rules.mjs";
 
+/** `footprintFeet` for a caller of the namespace: a figure that reads the size tables answers null until the `sizing` set loads; an override reads none. */
+const sizedFeet = whenInHand(battlemapSets.sizing, footprintFeet);
+
 Hooks.once("init", () => {
   installSceneControls();
   installSceneConfigRow();
@@ -119,9 +122,9 @@ Hooks.once("ready", () => {
      *  the band it hands to the district — read and written (scene-setup.mjs). */
     sceneIncidents,
     writeSceneIncidents,
-    footprintFeet,
+    footprintFeet: (input) => (hasOverride(input?.override) ? footprintFeet(input) : sizedFeet(input)),
     tokenSpan,
-    sizeForToken,
+    sizeForToken: whenInHand(battlemapSets.sizing, sizeForToken),
     autoScaleEnabled,
     rescaleSceneTokens,
     applyFootprintToSelected,
