@@ -29,6 +29,8 @@ import { openLevelUp, registerLevelUp, parseHd } from "./levelup.mjs";
 import { registerHitPointExpectations, firstLevelDieMinimum, HITPOINTS_DOC } from "./hitpoints.mjs";
 import { registerXpBonusExpectations, xpBonusFor } from "./xp-bonus.mjs";
 import { registerXpFigure } from "./xp-figure.mjs";
+import { classesSets } from "./rules.mjs";
+import { whenInHand } from "../lib/rules/rule-set.mjs";
 import * as legacy from "./legacy.mjs";
 import { registerPendingChoices, pendingChoices, isOffer, mintPendingChoices, redeemChoice, openChoiceDialog } from "./pending-choices.mjs";
 import { reopenChargen, registerReopenChargen } from "./reopen-chargen.mjs";
@@ -199,7 +201,7 @@ Hooks.once("init", () => {
       settleWill: legacy.settleWill,
       ledgerOf: legacy.ledgerOf,
       playerOf: legacy.playerOf,
-      rates: legacy.legacyRates,
+      rates: whenInHand(classesSets.experience, legacy.legacyRates),
     },
     applyChargen,
     applyTemplate,

@@ -13,7 +13,9 @@
  * owner's to write.
  */
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
-import { ensure, getDoc, hasDoc } from "../lib/tables.mjs";
+import { getDoc, hasDoc } from "../lib/tables.mjs";
+import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
+import { classesSets } from "./rules.mjs";
 import { gmIds, makeLoc } from "../lib/util.mjs";
 import { spendGold } from "../henchmen/acks-adapter.mjs";
 import { payIntoVault } from "../location/vault-sweep.mjs";
@@ -35,13 +37,10 @@ export const FLAG_LEGACY_PLAYER = "legacyPlayer";
 /** Actor flag: `{heirUuid, heirName, estateGp, note, settled?: {at, fee, net, heirName}}`. */
 export const FLAG_WILL = "will";
 
-/** Load the three percentages before a read that must not see them missing; never rejects. */
-const ensureLegacyRates = () => ensure(EXPERIENCE_DOC, ["reserveRate", "funeralRate", "bankFee"]);
-
 /**
- * The imported percentages, each null until read from a book. Reads what is
- * held; a seat that has not loaded them reads null, so a press or a draw
- * awaits `ensureLegacyRates` first.
+ * The imported percentages, each null until read from a book. Reads the
+ * experience document, which is in hand inside the presses below and the Legacy
+ * window (the `experience` set); the public export answers through `whenInHand`.
  */
 export function legacyRates() {
   const t = hasDoc(EXPERIENCE_DOC) ? getDoc(EXPERIENCE_DOC)?.tables ?? {} : {};
@@ -121,11 +120,12 @@ function announce(user, content, actor = null) {
  * Record gp spent for no tangible benefit (`kind` reserve) or on a heroic
  * funeral (`kind` funeral) against a character's player. With `pay`, the coin
  * leaves the character's purse first and nothing is recorded if it cannot.
- * @returns {Promise<object|null>} the entry, or null when refused
+ * An entry of the `experience` set: where the rates did not load it says one
+ * line and records nothing.
+ * @returns {Promise<object|null|undefined>} the entry, null when refused, undefined where the set did not load
  */
-export async function recordLegacy(actor, { kind, gp, note = "", pay = false } = {}) {
+export const recordLegacy = classesSets.experience.command(async function recordLegacy(actor, { kind, gp, note = "", pay = false } = {}) {
   const user = playerOf(actor);
-  await ensureLegacyRates();
   const rate = kind === LEGACY_KIND.funeral ? legacyRates().funeral : legacyRates().reserve;
   const amount = Math.max(0, Math.floor(Number(gp) || 0));
   if (!user) return refuse("noPlayer", { name: actor.name });
@@ -152,7 +152,7 @@ export async function recordLegacy(actor, { kind, gp, note = "", pay = false } =
     announce(user, loc(kind === LEGACY_KIND.funeral ? "card.funeral" : "card.reserve", { name: actor.name, gp: amount, xp: entry.xp, player: user.name }), actor);
     return entry;
   });
-}
+});
 
 /**
  * Strike one entry from a player's ledger. The strike writes only the User, so
@@ -219,13 +219,18 @@ export async function saveWill(actor, { heirUuid = "", estateGp = 0, note = "" }
  * vault — the place their banked coin is kept — and the will is marked
  * settled so it cannot pay twice. The deceased's own belongings are not
  * touched.
- * @returns {Promise<object|null>} `{fee, net}`, or null when refused
+ * Nothing loads for a seat that is not the Judge's.
+ * @returns {Promise<object|null|undefined>} `{fee, net}`, null when refused, undefined where the experience set did not load
  */
 export async function settleWill(actor) {
   // The Judge's press: the printed procedure names the Judge's permission (RR ch. 6, Inheritance).
   if (!game.user.isGM) return null;
+  return settleWillHere(actor);
+}
+
+/** The settling itself: an entry of the `experience` set, outside the lane its writes share. */
+const settleWillHere = classesSets.experience.command(function settleWillHere(actor) {
   return serial(`will:${actor.uuid}`, async () => {
-    await ensureLegacyRates();
     const will = actor.getFlag(MODULE_ID, FLAG_WILL);
     const fee = legacyRates().bankFee;
     if (!will?.heirUuid || will.settled || fee == null) return null;
@@ -239,7 +244,7 @@ export async function settleWill(actor) {
     announce(playerOf(heir) ?? playerOf(actor), loc("card.settled", { name: actor.name, heir: heir.name, net: result.net, fee: result.fee }), actor);
     return result;
   });
-}
+});
 
 /** Open (or bring forward) the Legacy window for a character. */
 export function openLegacy(actor) {
@@ -254,7 +259,10 @@ export function openLegacy(actor) {
  * character from them, and the character's will. Buttons act; the inputs are
  * read at the moment a button is pressed.
  */
-export class LegacyApp extends HandlebarsApplicationMixin(ApplicationV2) {
+export class LegacyApp extends RulesMixin(HandlebarsApplicationMixin(ApplicationV2)) {
+  /** The rates the estate's settling shows are read from the experience set, loaded as the window opens; it writes nothing while opening. */
+  static RULE_SETS = [classesSets.experience];
+
   /** @param {{actor: Actor}} options */
   constructor({ actor, ...options } = {}) {
     super(options);
@@ -285,13 +293,13 @@ export class LegacyApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /** @override */
-  async _prepareContext() {
+  async _prepareContext(options) {
+    const context = await super._prepareContext(options);
     const actor = this.actor;
     const isGM = game.user.isGM;
     const user = playerOf(actor);
     const ledger = ledgerOf(user);
     const totals = legacyTotals(ledger);
-    await ensureLegacyRates();
     const rates = legacyRates();
     const priors = user
       ? game.actors.filter((a) => a.type === "character" && a.id !== actor.id && a.testUserPermission(user, "OWNER"))
@@ -301,6 +309,7 @@ export class LegacyApp extends HandlebarsApplicationMixin(ApplicationV2) {
     // A GM names any non-GM user; an owner names one of the character's own owners.
     const namable = game.users.filter((u) => !u.isGM && (isGM || actor.testUserPermission(u, "OWNER")));
     return {
+      ...context,
       isGM,
       canLedger: canLedger(actor, user),
       canName: !!actor.isOwner,
