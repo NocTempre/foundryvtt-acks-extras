@@ -2534,7 +2534,7 @@
       "count": 75
     },
     "@typescript-eslint/no-unsafe-class-instance-assignment": {
-      "count": 5
+      "count": 6
     },
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 293
@@ -2647,10 +2647,10 @@
   },
   "scripts/character-sheet/pdf/export.mjs": {
     "@typescript-eslint/no-confusing-void-expression": {
-      "count": 3
+      "count": 4
     },
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 3
+      "count": 5
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 1
@@ -3420,7 +3420,7 @@
       "count": 23
     },
     "@typescript-eslint/no-unsafe-assignment": {
-      "count": 80
+      "count": 79
     },
     "@typescript-eslint/no-unsafe-call": {
       "count": 42
@@ -5653,6 +5653,9 @@
     "@typescript-eslint/no-unsafe-call": {
       "count": 5
     },
+    "@typescript-eslint/no-unsafe-class-instance-assignment": {
+      "count": 1
+    },
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 30
     },
@@ -7719,9 +7722,6 @@
     "@typescript-eslint/no-unsafe-assignment": {
       "count": 5
     },
-    "@typescript-eslint/no-unsafe-class-instance-assignment": {
-      "count": 1
-    },
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 6
     },
@@ -8676,9 +8676,6 @@
     "@typescript-eslint/no-unsafe-call": {
       "count": 6
     },
-    "@typescript-eslint/no-unsafe-class-instance-assignment": {
-      "count": 1
-    },
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 125
     },
@@ -8939,7 +8936,7 @@
       "count": 156
     },
     "@typescript-eslint/no-unsafe-class-instance-assignment": {
-      "count": 6
+      "count": 5
     },
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 276
@@ -9001,7 +8998,7 @@
       "count": 66
     },
     "@typescript-eslint/no-unsafe-class-instance-assignment": {
-      "count": 9
+      "count": 7
     },
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 473
@@ -9090,7 +9087,7 @@
       "count": 59
     },
     "@typescript-eslint/no-unsafe-class-instance-assignment": {
-      "count": 8
+      "count": 7
     },
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 444
@@ -9788,9 +9785,6 @@
     },
     "@typescript-eslint/no-unsafe-call": {
       "count": 9
-    },
-    "@typescript-eslint/no-unsafe-class-instance-assignment": {
-      "count": 1
     },
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 56
@@ -10835,7 +10829,7 @@
       "count": 6
     },
     "@typescript-eslint/no-unsafe-class-instance-assignment": {
-      "count": 2
+      "count": 1
     },
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 35
@@ -11554,7 +11548,7 @@
       "count": 26
     },
     "@typescript-eslint/no-unsafe-class-instance-assignment": {
-      "count": 4
+      "count": 2
     },
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 55
@@ -11971,7 +11965,7 @@
       "count": 25
     },
     "@typescript-eslint/no-unsafe-class-instance-assignment": {
-      "count": 2
+      "count": 1
     },
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 247
@@ -22664,6 +22658,11 @@
       "count": 3
     }
   },
+  "scripts/lib/bundles.mjs": {
+    "@typescript-eslint/no-unsafe-class-instance-assignment": {
+      "count": 1
+    }
+  },
   "scripts/lib/busy-mark.mjs": {
     "@typescript-eslint/no-unnecessary-boolean-literal-compare": {
       "count": 1
@@ -23058,7 +23057,7 @@
       "count": 83
     },
     "@typescript-eslint/no-unsafe-class-instance-assignment": {
-      "count": 11
+      "count": 10
     },
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 299
@@ -32662,19 +32661,19 @@
       "count": 1
     },
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 5
+      "count": 4
     },
     "@typescript-eslint/no-unsafe-argument": {
       "count": 5
     },
     "@typescript-eslint/no-unsafe-assignment": {
-      "count": 15
+      "count": 14
     },
     "@typescript-eslint/no-unsafe-call": {
       "count": 4
     },
     "@typescript-eslint/no-unsafe-member-access": {
-      "count": 47
+      "count": 45
     },
     "@typescript-eslint/no-unsafe-return": {
       "count": 4
@@ -32690,9 +32689,6 @@
     },
     "require-unicode-regexp": {
       "count": 3
-    },
-    "sonarjs/no-inverted-boolean-check": {
-      "count": 1
     }
   },
   "scripts/treasure/search.mjs": {
