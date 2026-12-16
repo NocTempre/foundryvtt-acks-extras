@@ -59,7 +59,7 @@ acks-<feature>/
     guides/<feature>.md      how-to that release snapshots illustrate (§4b).
   (rules extracts are NOT in the repo — see "Rules extracts" below)
   .github/workflows/release.yml   Release workflow
-  .github/workflows/checks.yml    Build, IP scan, validate, tests and analysis on every push to main; weekly coverage
+  .github/workflows/checks.yml, live-walks.yml   Every push to main checked, weekly coverage; the Playwright walks on the runner
   .gitignore .gitattributes
   LICENSE                  Proprietary license + disclaimer (see docs/LICENSING.md)
   CLAUDE.md                Project instructions

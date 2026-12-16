@@ -10,6 +10,7 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { isRuntimePath } from "../walk-results.mjs";
 import { blocked, machine, ROOT } from "./env.mjs";
+import { unrouted } from "./seat.mjs";
 
 /** Requests in flight at once. */
 const LANES = 16;
@@ -47,6 +48,6 @@ export default async function globalSetup() {
   const status = await fetch(`${origin}/api/status`).then((r) => r.json()).catch(() => null);
   if (!status?.active) blocked("no world is running on the server CAPTURE_ORIGIN names");
   if (status.users) blocked(`${status.users} user(s) are in the world`);
-  const drift = await servedDrift(origin);
+  const drift = (await servedDrift(origin)).filter((/** @type {string} */ rel) => !process.env.E2E_SERVE_TREE || unrouted(rel));
   if (drift.length) blocked(`the server's module is not this tree's: sync or restart the node (${drift.length} file(s) differ, ${drift[0]} among them)`);
 }

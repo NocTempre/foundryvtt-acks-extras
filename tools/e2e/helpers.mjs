@@ -93,16 +93,6 @@ export async function sidebarTab(page, id) {
   return page.locator(`#${id}`);
 }
 
-/** Move the game clock to the start of the world calendar's next month, `n` times over: each step lands on a month's first second. */
-export function advanceMonths(page, n) {
-  return page.evaluate(async (months) => {
-    for (let i = 0; i < months; i++) {
-      const next = acksExtras.lib.worldTime.nextMonthStart(game.time.worldTime);
-      await game.time.advance(next - game.time.worldTime);
-    }
-  }, n);
-}
-
 /** The open dialog that shows `text`. Foundry gives a dialog no accessible name, so it is found by what it says. */
 export function dialog(page, text) {
   return page.getByRole("dialog").filter({ hasText: text });
@@ -223,14 +213,6 @@ export function tokenPoint(page, tokenId) {
     const at = canvas.stage.worldTransform.apply(token.center);
     return { x: box.left + at.x, y: box.top + at.y };
   }, tokenId);
-}
-
-/** Expect on the stored keys of the variations an item holds, sorted, asked until it holds: `await heldVariations(judge, uuid).toEqual([key])`. */
-export function heldVariations(page, uuid) {
-  return expect.poll(() => page.evaluate(async (ref) => {
-    const item = await fromUuid(ref);
-    return (item?.parent?.items ?? []).filter((i) => i.type === "acks-extras.variation" && i._source.flags["acks-extras"]?.containedIn === item.id).map((i) => i._source.system.key).sort();
-  }, uuid));
 }
 
 /** What the coin an actor carries is worth, in copper. */

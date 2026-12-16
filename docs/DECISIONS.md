@@ -1303,3 +1303,18 @@ The owner, asked "should tools/ and the test suites follow the same strict rules
 **Rejected.** Turning the family off for the suites (45,410 findings on 2026-12-16) or for the suites, tools and hooks together (about 68,800).
 
 **Cost.** About 38% of the family's findings are in code that never ships, and a type added to a shared file raises findings in the suites' stand-ins, which the change re-records.
+
+## 2026-12-16 — The Playwright walks run on a self-hosted runner, and the seats load the commit under test
+
+The owner, on the plan's step 8: "Install the runner", then "If I need to do something manual must wait, work around that for now".
+
+**Ruled.**
+
+- **`.github/workflows/live-walks.yml`** runs the smoke and the specs on the runner labelled `acks-e2e`, beside a test node. The runner's own environment names the server, the seats and the browser (`CAPTURE_BROWSER`), so the repository names none. Never on a pull request; no artifact; the reporter prints only test titles.
+- **`E2E_SERVE_TREE`** has the seats load the checkout's runtime files wherever a route reaches them (`routeTree`, `tools/e2e/seat.mjs`), since a node serves the laptop's working tree and not the pushed commit. The manifest, the packs and the templates are read by the server or travel by socket, so the global setup still holds those equal and a run where they differ is not judged.
+- **A run that cannot judge ends as a notice, not a failure:** someone seated on the node, or templates or a manifest the node does not serve.
+- **It is started by hand** until the owner rules on the job log: GitHub prints the runner machine's name in every job's set-up step, and that name is how the node is addressed at home.
+
+**Rejected.** Pointing the node's module folder at the runner's checkout: the runner's account cannot reach Foundry's files by design, and the node would stop serving the working tree that local walks read.
+
+**Cost.** Compendium content and templates come from the node's tree, not the commit. A job and a local walk share the node's world.

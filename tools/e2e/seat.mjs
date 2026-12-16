@@ -6,6 +6,7 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { isRuntimePath } from "../walk-results.mjs";
 import { blocked, commonGitDir, machine, ROOT } from "./env.mjs";
 
 /** How long a world may take to load. A node reads the module through a share, so a busy machine slows it. */
@@ -127,7 +128,19 @@ export function recordConsole(page, win = "main") {
 }
 
 const MODULE_PATH = "/modules/acks-extras/";
-const TYPES = { ".mjs": "text/javascript", ".js": "text/javascript", ".css": "text/css", ".json": "application/json" };
+const TYPES = /** @type {Record<string, string>} */ ({ ".mjs": "text/javascript", ".js": "text/javascript", ".css": "text/css", ".json": "application/json" });
+const relOf = (/** @type {URL} */ url) => decodeURIComponent(url.pathname.split(MODULE_PATH)[1] ?? "");
+/** Whether no route reaches a runtime file: the server reads the manifest and compiles the packs at launch, and templates travel by socket. */
+export const unrouted = (/** @type {string} */ rel) => rel === "module.json" || rel.startsWith("templates/") || rel.startsWith("packs/");
+
+/** Serve the context this checkout's runtime files wherever a route reaches them (`E2E_SERVE_TREE`); the global setup holds the `unrouted` ones equal. */
+export async function routeTree(/** @type {import("@playwright/test").BrowserContext} */ context) {
+  const served = (/** @type {string} */ rel) => rel !== "" && isRuntimePath(rel) && !unrouted(rel) && fs.existsSync(path.join(ROOT, rel));
+  await context.route((url) => url.pathname.includes(MODULE_PATH) && served(relOf(url)), (route) => {
+    const rel = relOf(new URL(route.request().url()));
+    return route.fulfill({ body: fs.readFileSync(path.join(ROOT, rel)), contentType: TYPES[path.extname(rel)] ?? "application/octet-stream" });
+  });
+}
 
 /**
  * Serve the context every file that differs between `commit` and the working
@@ -146,7 +159,6 @@ export async function routeFault(context, commit, paths = process.env.E2E_FAULT_
   const specs = reverted.length ? reverted : planted.size ? [] : ["scripts", "styles", "lang", "cookbook", "vendor"];
   const changed = new Set(specs.length ? git("diff", "--name-only", "--no-renames", commit, "--", ...specs).toString().split("\n").filter(Boolean) : []);
   for (const rel of planted.keys()) changed.add(rel);
-  const relOf = (url) => decodeURIComponent(url.pathname.split(MODULE_PATH)[1] ?? "");
   await context.route((url) => changed.has(relOf(url)), (route) => {
     const rel = relOf(new URL(route.request().url()));
     let body;
@@ -188,6 +200,7 @@ export async function openSeat(browser, { name, user, role, fault = process.env.
   };
   try {
     if (fault) await routeFault(context, fault);
+    else if (process.env.E2E_SERVE_TREE) await routeTree(context);
     // The importer's first-run window opens at `ready` on a profile that has dismissed nothing, and how long after
     // depends on the node's speed, so settling cannot catch it; the seat's own client setting keeps it from opening.
     await context.addInitScript(() => localStorage.setItem("acks-extras.gettingStartedDismissed", "true"));

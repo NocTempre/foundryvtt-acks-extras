@@ -13,6 +13,8 @@
  *                         in place of the server's (`routeFault`, seat.mjs)
  *   E2E_FAULT_PATHS       with E2E_FAULT, comma-separated pathspecs: only these files go back;
  *                         `<path>=<local file>` serves that file in its place
+ *   E2E_SERVE_TREE        any value: the seats load this checkout's files (`routeTree`, seat.mjs)
+ *   CAPTURE_BROWSER       a browser's executable, in place of the machine's Edge
  *
  * This file and `seat.mjs` and `ledger.mjs` import nothing of Playwright, so a
  * script that only needs a path or a ledger loads without it.

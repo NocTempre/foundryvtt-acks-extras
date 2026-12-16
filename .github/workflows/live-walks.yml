@@ -1,0 +1,54 @@
+name: Live walks
+
+# The module's Playwright walks on the self-hosted runner beside a test node
+# (label acks-e2e). The runner's own environment names the server, the seats
+# and the browser, so the repository names none. The node serves another tree,
+# so the seats load this commit's scripts, styles and lang (E2E_SERVE_TREE); a
+# commit whose templates or manifest differ from what the node serves is not
+# judged, and neither is a run while anyone is seated there. No artifact is
+# uploaded and the reporter prints only test titles: the repository is public.
+# Started by hand until the owner rules on what the job log shows of the node.
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: live-walks
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  walks:
+    runs-on: [self-hosted, acks-e2e]
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0 # zizmor: ignore[cache-poisoning] v4 caches only when told to
+        with:
+          node-version: 24
+
+      - name: Install dev dependencies
+        run: npm ci
+
+      - name: Smoke and specs
+        env:
+          E2E_SERVE_TREE: "1"
+          E2E_DRAFT: "1"
+          FIXTURE_OWN: ci
+        run: |
+          out="$RUNNER_TEMP/walks.txt"
+          npx playwright test -c tools/e2e/playwright.config.mjs --project=smoke --project=specs > "$out" 2>&1 && code=0 || code=$?
+          cat "$out"
+          if [ "$code" -ne 0 ] && grep -q "^blocked  *before any test" "$out"; then
+            echo "::notice::Not judged: the node was busy or serves other templates or another manifest."
+            exit 0
+          fi
+          exit "$code"

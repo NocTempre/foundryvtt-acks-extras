@@ -1,5 +1,5 @@
 /**
- * The Playwright run: one worker, no retry, the machine's own Edge. A test
+ * The Playwright run: one worker, no retry, the machine's own Edge or the browser `CAPTURE_BROWSER` names. A test
  * tagged `@world-wide` reaches documents it did not make, so its project is
  * there only where the command line names it (`--project world-wide`); a worker
  * loads this file with a command line of its own and keeps both.
@@ -22,7 +22,7 @@ export default defineConfig({
   timeout: 300_000,
   expect: { timeout: 15_000 },
   // No DOM snapshots: they carry the whole module's files into every trace.
-  use: { channel: "msedge", actionTimeout: 15_000, trace: { mode: "retain-on-failure", snapshots: false }, screenshot: "only-on-failure" },
+  use: { ...(process.env.CAPTURE_BROWSER ? { launchOptions: { executablePath: process.env.CAPTURE_BROWSER } } : { channel: "msedge" }), actionTimeout: 15_000, trace: { mode: "retain-on-failure", snapshots: false }, screenshot: "only-on-failure" },
   projects: [
     { name: "smoke", testMatch: "smoke.spec.mjs" },
     { name: "specs", testIgnore: "smoke.spec.mjs", grepInvert: /@world-wide/ },
