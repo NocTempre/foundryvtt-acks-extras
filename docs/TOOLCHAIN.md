@@ -59,6 +59,7 @@ acks-<feature>/
     guides/<feature>.md      how-to that release snapshots illustrate (§4b).
   (rules extracts are NOT in the repo — see "Rules extracts" below)
   .github/workflows/release.yml   Release workflow
+  .github/workflows/checks.yml    Build, IP scan, validate, tests and analysis on every push to main; weekly coverage
   .gitignore .gitattributes
   LICENSE                  Proprietary license + disclaimer (see docs/LICENSING.md)
   CLAUDE.md                Project instructions
@@ -508,6 +509,7 @@ get on screen. A gap is named, never passed over.
   stylelint holds every stylesheet, and html-validate and Biome every template,
   each to its own record, markdownlint every document, and knip the unused files,
   exports and packages, held to a count that only falls. The release workflow runs the stage too. `--tally` counts what is left.
+  The Checks workflow runs it and `--prune` (the typed lint over every file) on each push, and says what the record can drop.
   `npm run analyze:fix -- <path>` has the tools apply their own fixes: run it before
   fixing a finding by hand, and read its diff, since a typed rule's fix trusts the type.
 - **Local live testing:** `C:\Proj\acks-rules\TEST_ENVIRONMENT.md` defines this

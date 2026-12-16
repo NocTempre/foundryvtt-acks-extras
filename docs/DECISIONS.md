@@ -1277,3 +1277,19 @@ The owner, on the first report: "I don't know any coverage that would consider c
 **Cost.** Nothing now says that a file changed while the suites ran or that a suite failed; the run's exit status carries the second. `diff-cover` is a Python package, installed once per machine.
 
 **Measured.** 49.34% of 134,368 lines on 2026-12-16, against 41.9% when assessed: that count wanted every character of a line run. The run took 614 s on a shared machine, 64 s of it writing the report. The figure is approximate: other sessions were editing `scripts/` while it ran, and one suite, over a module rewritten mid-run, failed there and passes alone.
+
+## 2026-12-16 — Every push to main is checked as a release is, and the lint record is pruned from a clean tree
+
+The owner, of the plan for the missing test tools: "Adopt this plan", and on its open questions: "Move to node 24. Add the ip-gate."
+
+**Ruled.**
+
+- **`.github/workflows/checks.yml`** runs on every push to `main`: the build, the release's tree IP scan with its three-way verdict, `validate` and the unit suites in one job; `npm run analyze` and the typed lint over every file in another. A leak takes the repository private with `IP_GATE_TOKEN`; a scanner crash fails the run and never does. The two steps that act on the verdict follow the scan directly, so no failing step before them can skip them. Weekly, it runs the c8 report into the run's summary.
+- **The typed lint over every file reports and does not block** (`continue-on-error`) until it has been green for a week.
+- **`node analysis/gate.mjs --prune`** lints every tracked file, or those named, and lowers `eslint-suppressions.json` to what it finds; it fails where a file holds more than its record. CI prunes its own checkout and its summary says how many recorded findings no longer occur. The pruned record lands as its own commit, run in a topic worktree, since the typed rules read the uncommitted files of every session in `main`'s tree. The commit gate keeps `--pass-on-unpruned-suppressions`.
+
+**Why.** The toolchain workflow failed on `main` twice on 2026-12-16 and nobody was told. A commit is gated on the files it writes, so a typing change that lowers findings in the files that import it leaves their record high, and a new finding of the same rule there passes.
+
+**Rejected.** Dropping `--pass-on-unpruned-suppressions` from the commit gate: every change would rewrite the shared record from a tree that holds other sessions' hunks.
+
+**Cost.** Nothing has run yet: the first run is the next push. The typed lint over every file takes about six minutes on this machine. Without `IP_GATE_TOKEN` a leak only prints that the repository must be taken private by hand.

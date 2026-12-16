@@ -59,7 +59,10 @@ selector. A script of ours that measures is never added (`CLAUDE.md`,
 
 A record holds old findings; it never takes a new one to make a change pass.
 
-- ESLint: `--prune-suppressions` after findings go. `--suppress-all` adds to
+- ESLint: `node analysis/gate.mjs --prune` after a clean-up lands and before a
+  release, when the Checks run's summary says the record can drop findings. It
+  reads imported types, so it runs in a topic worktree on a commit with no
+  uncommitted change, and the pruned record is its own commit. `--suppress-all` adds to
   what stands, so delete the entries of the files being re-recorded first, and
   of files that no longer exist. It is for a rule joining the set.
 - `eslint-tree-suppressions.json` is written with `--no-inline-config`, as the

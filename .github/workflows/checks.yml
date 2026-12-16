@@ -1,0 +1,185 @@
+name: Checks
+
+# Every push to main is built, scanned, validated and tested as a release is,
+# and analysed over the whole tree, so a failure shows on the push that caused
+# it and not at the next release. Nothing is published. A weekly run reports
+# unit-test coverage. A manual "Run workflow" runs all three jobs.
+
+on:
+  push:
+    branches:
+      - main
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: checks-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  build-and-test:
+    if: ${{ github.event_name != 'schedule' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0 # zizmor: ignore[cache-poisoning] v4 caches only when told to
+        with:
+          node-version: 24
+
+      - name: Install dev dependencies
+        run: npm ci
+
+      - name: Build compendium packs
+        run: npm run build:packs --if-present
+
+      # The release's tree scan and its three-way verdict (0 clean, 1 leak,
+      # 2 tooling error). The two steps that act on it follow it directly, so
+      # no later failure can skip them.
+      - name: IP leak scan (tree)
+        id: ipscan
+        run: |
+          node tools/ip-scan.mjs && code=0 || code=$?
+          case "$code" in
+            0) echo "result=clean" >> "$GITHUB_OUTPUT" ;;
+            1) echo "result=leak"  >> "$GITHUB_OUTPUT" ;;
+            *) echo "result=error" >> "$GITHUB_OUTPUT" ;;
+          esac
+          echo "ip-scan (tree): exit=$code"
+
+      # A leak pushed to main is public the moment it lands, so the repository
+      # is taken private, as the release does.
+      - name: Quarantine repository on leak
+        if: ${{ steps.ipscan.outputs.result == 'leak' }}
+        env:
+          GH_TOKEN: ${{ secrets.IP_GATE_TOKEN }}
+        run: |
+          echo "::error::IP leak detected on a push to main; taking $GITHUB_REPOSITORY private."
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Secret IP_GATE_TOKEN is not set, so visibility cannot be changed automatically."
+            echo "::error::ACT NOW: take $GITHUB_REPOSITORY private by hand, then clear the leak."
+            exit 1
+          fi
+          gh repo edit "$GITHUB_REPOSITORY" --visibility private --accept-visibility-change-consequences
+          echo "::warning::$GITHUB_REPOSITORY is now PRIVATE. Clear the leak, then restore visibility deliberately."
+          exit 1
+
+      # A scanner crash is not a leak: the run fails and visibility is left alone.
+      - name: Fail on scan tooling error
+        if: ${{ steps.ipscan.outputs.result == 'error' }}
+        run: |
+          echo "::error::ip-scan crashed (exit 2); visibility is unchanged. Fix tools/ip-scan.mjs and re-run; this is NOT a leak verdict."
+          exit 1
+
+      - name: Validate scripts, templates, JSON, and packs
+        env:
+          ACKS_IP_SCAN_VERDICT: ${{ steps.ipscan.outputs.result }}
+        run: npm run validate --if-present
+
+      - name: Run logic tests
+        run: npm run test --if-present
+
+  analysis:
+    if: ${{ github.event_name != 'schedule' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0 # zizmor: ignore[cache-poisoning] v4 caches only when told to
+        with:
+          node-version: 24
+
+      - name: Install
+        run: |
+          npm ci
+          npm ci --prefix analysis
+
+      # With nothing staged, the commit gate's stage runs everything it runs
+      # over the whole tree: the tree rules, stylesheets, templates, documents,
+      # unused code and the type check.
+      - name: Static analysis, whole-tree stages
+        run: npm run analyze
+
+      # The typed lint over every file, lowering this checkout's copy of the
+      # record to what it finds. It reports while it is new.
+      - name: Typed lint, every file
+        continue-on-error: true
+        run: node analysis/gate.mjs --prune
+
+      - name: Findings left, and what the record could drop
+        if: ${{ always() }}
+        run: |
+          {
+            echo '### Static analysis'
+            echo '```'
+            node analysis/gate.mjs --tally
+            echo '```'
+            node -e '
+              const fs = require("fs");
+              const { execFileSync } = require("child_process");
+              const file = "analysis/eslint-suppressions.json";
+              const sum = (rec) => Object.values(rec).flatMap(Object.values).reduce((n, r) => n + r.count, 0);
+              const before = JSON.parse(execFileSync("git", ["show", `HEAD:${file}`], { encoding: "utf8", maxBuffer: 1 << 28 }));
+              const after = JSON.parse(fs.readFileSync(file, "utf8"));
+              const files = Object.keys(before).filter((f) => JSON.stringify(before[f]) !== JSON.stringify(after[f])).length;
+              console.log(`The lint record holds ${sum(before)} findings; ${sum(before) - sum(after)} of them, in ${files} file(s), no longer occur and can be pruned (node analysis/gate.mjs --prune).`);
+            '
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  coverage:
+    if: ${{ github.event_name != 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0 # zizmor: ignore[cache-poisoning] v4 caches only when told to
+        with:
+          node-version: 24
+
+      - name: Install
+        run: |
+          npm ci
+          npm ci --prefix tools/coverage
+
+      - name: Build compendium packs
+        run: npm run build:packs --if-present
+
+      # c8's own report, code lines only (tools/coverage/c8.json). No artifact
+      # is uploaded: the repository is public.
+      - name: Unit-test coverage
+        run: npm run coverage --prefix tools/coverage
+
+      - name: Coverage into the summary
+        if: ${{ always() }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const file = "aia-tmp/coverage/coverage-summary.json";
+            if (!fs.existsSync(file)) { console.log("No coverage summary was written."); process.exit(0); }
+            const { total } = JSON.parse(fs.readFileSync(file, "utf8"));
+            const rows = ["lines", "statements", "functions", "branches"].map((k) => `| ${k} | ${total[k].covered} / ${total[k].total} | ${total[k].pct}% |`);
+            console.log(["### Unit-test coverage of scripts/", "", "| | covered | % |", "| --- | --- | --- |", ...rows].join("\n"));
+          ' >> "$GITHUB_STEP_SUMMARY"

@@ -19,6 +19,11 @@
  *   node analysis/gate.mjs [<path> ...]   the paths named, or else what the change writes
  *   node analysis/gate.mjs --fix [...]    the same, with ESLint, stylelint and markdownlint applying their own fixes first
  *   node analysis/gate.mjs --tally        findings left, by subsystem
+ *   node analysis/gate.mjs --prune [...]  ESLint alone over the paths named, or every tracked file, lowering the
+ *                                         record to what it finds; fails where a file holds more than its record
+ *
+ * A prune reads the types of every file a linted one imports, so it runs on a
+ * tree that holds no uncommitted change.
  *
  * What the change writes is the index against `ACKS_GATE_BASE` (the commit
  * tool sets it to the base it gates on), or against HEAD.
@@ -175,5 +180,18 @@ function gate() {
   return unchecked.length || lint || tree || styles || markup || documents || unused || types ? 1 : 0;
 }
 
+/**
+ * Lower the lint record to what ESLint finds over the paths named, or every tracked source file.
+ *
+ * @returns {number} 1 where a file holds a finding its record does not.
+ */
+function prune() {
+  const named = process.argv.slice(2).filter((arg) => arg !== "--prune");
+  const files = named.length ? named : git(["ls-files", "--", "scripts", "tools", ".claude", HERE]).filter((file) => SOURCE.test(file));
+  console.log(`prune: ${files.length} file(s)`);
+  return batches(files).map((some) => run([HEAP, ESLINT, "--config", `${HERE}/eslint.config.mjs`, "--suppressions-location", SUPPRESSIONS, "--prune-suppressions", "--max-warnings", "0", ...some])).some(Boolean) ? 1 : 0;
+}
+
 if (process.argv[2] === "--tally") tally();
+else if (process.argv[2] === "--prune") process.exitCode = prune();
 else process.exitCode = gate();
