@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * The shared builders of the table codecs (`encounter-codecs.mjs`,
  * `people-codecs.mjs`): the few shapes an imported table is one of, as pure
@@ -30,7 +31,39 @@
  * reads back as `{__missing: true}`, so a reader can say which row did not read.
  */
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
+import { isRecord } from "./sheet-rows.mjs";
 import { MISSING_KEY, htmlOf, rangeFor, rangeOf } from "./table-codecs.mjs";
+
+/** @typedef {import("./table-codecs.mjs").Column} Column */
+/** @typedef {import("./table-codecs.mjs").ResultData} ResultData */
+/** @typedef {import("./table-codecs.mjs").CodecDoc} CodecDoc */
+/** @typedef {import("./table-codecs.mjs").CodecContext} CodecContext */
+/** @typedef {import("./table-codecs.mjs").Reader} Reader */
+/** @typedef {import("./table-codecs.mjs").TableCodec} TableCodec */
+
+/** @typedef {Record<string, unknown>} Row typed values by column key */
+
+/** @typedef {{name?: string, flags?: unknown, results?: Iterable<ResultData>}} DocLike a table document, or the data of one */
+
+/** @typedef {ResultData & {type: string, name?: string, weight?: number}} ResultOut a result as `resultData` writes it */
+
+/** @typedef {{subKey?: string | null, doc: DocLike}} SubDoc */
+
+/** @typedef {{min?: number | null, max?: number | null} & Record<string, unknown>} BandRow a band of imported table JSON, or one a codec reads back */
+
+/** @typedef {BandRow | null | undefined} Band a band as imported; a missing one is tolerated */
+
+/**
+ * What `resultData` writes a result from.
+ * @typedef {object} ResultSpec
+ * @property {string | number} part
+ * @property {string | number | null | undefined} [text]
+ * @property {(number | null)[]} range
+ * @property {Row | undefined} [row]
+ * @property {string | undefined} [name]
+ * @property {string | undefined} [link]
+ * @property {number | undefined} [weight]
+ */
 
 /** The lang root of every codec column's label: `ACKS-LIB.tableColumn.<key>`. */
 export const TABLE_COLUMN_PREFIX = `${LANG_PREFIX}.tableColumn`;
@@ -40,41 +73,65 @@ export const TABLE_COLUMN_PREFIX = `${LANG_PREFIX}.tableColumn`;
  * @param {string} key
  * @param {"string"|"integer"|"number"|"boolean"|"choice"|"json"} type
  * @param {string[]} [choices] for a `choice` column
+ * @returns {Column}
  */
 export const col = (key, type, choices) => ({ key, label: `${TABLE_COLUMN_PREFIX}.${key}`, type, ...(choices ? { choices: [...choices] } : {}), blank: true });
 
-/** "classPercentages" → "Class Percentages"; digits keep their place. */
+/**
+ * "classPercentages" → "Class Percentages"; digits keep their place.
+ * @param {unknown} s
+ * @returns {string}
+ */
 export const humanize = (s) =>
   String(s)
-    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-    .replace(/[._]+/g, " ")
-    .replace(/\b\w/g, (c) => c.toUpperCase());
+    .replace(/(?<before>[a-z0-9])(?<after>[A-Z])/gu, "$<before> $<after>")
+    .replace(/[._]+/gu, " ")
+    .replace(/\b\w/gu, (c) => c.toUpperCase());
 
 /**
  * A table's name from its id, and a sub-table's from its key: the id made
  * readable, `<table> — <sub>`.
  * @param {string} tableId
  * @param {string|null} [sub]
+ * @returns {string}
  */
 export const tableName = (tableId, sub = null) => (sub ? `${humanize(tableId)} — ${humanize(sub)}` : humanize(tableId));
 
-/** A sub-table's name under its parent's name. */
+/**
+ * A sub-table's name under its parent's name.
+ * @param {string} parent
+ * @param {string} sub
+ * @returns {string}
+ */
 export const subName = (parent, sub) => `${parent} — ${humanize(sub)}`;
 
-/** The localized words of `key`, or the key itself where nothing localizes (offline). */
+/** @returns {{i18n?: {format: (key: string, data?: Record<string, string>) => string}} | null | undefined} the game as a bare runtime has it */
+const bareGame = () => (typeof game === "undefined" ? undefined : game);
+
+/**
+ * The localized words of `key`, or the key itself where nothing localizes (offline).
+ * @param {string} key
+ * @param {Record<string, string>} [data]
+ * @returns {string}
+ */
 export function say(key, data) {
-  const i18n = globalThis.game?.i18n;
+  const i18n = bareGame()?.i18n;
   return i18n ? i18n.format(key, data) : key;
 }
 
-/** `1d<n>`, never below one face. */
-export const dieOf = (n) => `1d${Math.max(1, Math.trunc(Number(n)) || 0)}`;
+/**
+ * `1d<n>`, never below one face.
+ * @param {number} n
+ * @returns {string}
+ */
+export const dieOf = (n) => `1d${Math.max(1, Math.trunc(n) || 0)}`;
 
 /**
  * One result's data: its text in `description`, its stamped `part`, the typed
  * `row` values that are set (null and undefined are not stored) and, for a
  * `link` (a document uuid), a document result pointing at it.
- * @param {{part: string|number, text?: string, range: number[], row?: object, name?: string, link?: string, weight?: number}} spec
+ * @param {ResultSpec} spec
+ * @returns {ResultOut}
  */
 export function resultData({ part, text = "", range, row = {}, name, link, weight }) {
   const values = Object.fromEntries(Object.entries(row).filter(([, v]) => v !== undefined && v !== null));
@@ -92,7 +149,8 @@ export function resultData({ part, text = "", range, row = {}, name, link, weigh
 /**
  * One table's data. `rolled` is the document's own switch, which `toDocsOf`
  * keeps; leave it out for the codec's. `description` is plain text.
- * @param {{name: string, formula: string, results: object[], rolled?: boolean, description?: string}} spec
+ * @param {{name: string, formula: string, results: ResultData[], rolled?: boolean | undefined, description?: string}} spec
+ * @returns {CodecDoc["data"]}
  */
 export const tableData = ({ name, formula, results, rolled, description = "" }) => ({
   name,
@@ -110,50 +168,133 @@ export const MISSING_COLUMN = col(MISSING_KEY, "boolean");
  * place, no words, the `missing` column set, and a range no die reaches (`[0, 0]`)
  * so a draw never lands on it.
  * @param {string|number} part
+ * @returns {ResultOut}
  */
 export const missingResult = (part) => resultData({ part, range: [0, 0], row: { missing: true } });
 
-/** Whether a result keeps a missing row; `read` is a reader from `makeReader`, `doc` the table document. */
+/**
+ * Whether a result keeps a missing row; `read` is a reader from `makeReader`, `doc` the table document.
+ * @param {DocLike | null | undefined} doc
+ * @param {ResultData | null | undefined} result
+ * @param {Reader} read
+ * @returns {boolean}
+ */
 export const isMissingResult = (doc, result, read) => read.cell(doc, result, MISSING_KEY) === true;
 
-/** A result's stamped part, or null for a result the import did not write. */
-export const partOf = (result) => result?.flags?.[MODULE_ID]?.cookbook?.part ?? null;
+/**
+ * A result's stamped part, or null for a result the import did not write.
+ * @param {{flags?: unknown} | null | undefined} result
+ * @returns {unknown}
+ */
+export function partOf(result) {
+  const flags = result?.flags;
+  const own = isRecord(flags) ? flags[MODULE_ID] : undefined;
+  const cookbook = isRecord(own) ? own["cookbook"] : undefined;
+  return (isRecord(cookbook) ? cookbook["part"] : undefined) ?? null;
+}
 
+/**
+ * A result's stamped part as text, or null for a result the import did not write.
+ * @param {{flags?: unknown} | null | undefined} result
+ * @returns {string | null}
+ */
+const partKeyOf = (result) => (partOf(result) === null ? null : String(partOf(result)));
+
+/**
+ * @param {ResultData} a
+ * @param {ResultData} b
+ * @returns {number}
+ */
 const byRange = (a, b) => (a.range?.[0] ?? 0) - (b.range?.[0] ?? 0) || (a.range?.[1] ?? 0) - (b.range?.[1] ?? 0);
 
-/** A document's results in table order: by range, never by the order storage returned them. */
+/**
+ * A document's results in table order: by range, never by the order storage returned them.
+ * @param {DocLike | null | undefined} doc
+ * @returns {ResultData[]}
+ */
 export const inOrder = (doc) => [...(doc?.results ?? [])].sort(byRange);
 
-/** A document's stamped results as `{part, result}`, in table order. A result with no part is the Judge's and names no key. */
-export const stampedIn = (doc) => inOrder(doc).flatMap((result) => (partOf(result) === null ? [] : [{ part: String(partOf(result)), result }]));
+/**
+ * A document's stamped results as `{part, result}`, in table order. A result with no part is the Judge's and names no key.
+ * @param {DocLike | null | undefined} doc
+ * @returns {{part: string, result: ResultData}[]}
+ */
+export const stampedIn = (doc) =>
+  inOrder(doc).flatMap((result) => {
+    const part = partKeyOf(result);
+    return part === null ? [] : [{ part, result }];
+  });
 
-/** The documents of a table by sub-key (`null` for the main). */
-export const bySub = (docs) => new Map((docs ?? []).map(({ subKey, doc }) => [subKey ?? null, doc]));
+/**
+ * The documents of a table by sub-key (`null` for the main).
+ * @param {SubDoc[] | null | undefined} docs
+ * @returns {Map<string | null, DocLike>}
+ */
+export function bySub(docs) {
+  /** @type {Map<string | null, DocLike>} */
+  const subs = new Map();
+  for (const { subKey, doc } of docs ?? []) subs.set(subKey ?? null, doc);
+  return subs;
+}
 
-/** The main document of a table's documents. */
+/**
+ * The main document of a table's documents.
+ * @param {SubDoc[] | null | undefined} docs
+ * @returns {DocLike | undefined}
+ */
 export const mainOf = (docs) => bySub(docs).get(null);
 
-/** The uuid a result links a sub-table by, from the codec context; offline, a world RollTable id made of the sub-table's key. */
+/**
+ * The uuid a result links a sub-table by, from the codec context; offline, a world RollTable id made of the sub-table's key.
+ * @param {CodecContext | null | undefined} ctx
+ * @param {string} key
+ * @returns {string}
+ */
 export const uuidOf = (ctx, key) => ctx?.uuidFor?.(key) ?? `RollTable.${ctx?.idFor?.(key) ?? key}`;
 
-/** Sets `out[key]` to a read value: a null read leaves the key absent, or sets null where `nullBlank`. */
+/**
+ * Sets `out[key]` to a read value: a null read leaves the key absent, or sets null where `nullBlank`.
+ * @param {Row} out
+ * @param {string} key
+ * @param {unknown} value
+ * @param {boolean} [nullBlank]
+ * @returns {Row}
+ */
 export function put(out, key, value, nullBlank = false) {
   if (value !== null && value !== undefined) out[key] = value;
   else if (nullBlank) out[key] = null;
   return out;
 }
 
-/** The values of `keys` read from a result through the document's own columns, as `put` stores them. */
+/**
+ * The values of `keys` read from a result through the document's own columns, as `put` stores them.
+ * @param {DocLike | null | undefined} doc
+ * @param {ResultData | null | undefined} result
+ * @param {Reader} read
+ * @param {string[]} keys
+ * @param {boolean} [nullBlank]
+ * @returns {Row}
+ */
 export function readCols(doc, result, read, keys, nullBlank = false) {
+  /** @type {Row} */
   const out = {};
   for (const key of keys) put(out, key, read.cell(doc, result, key), nullBlank);
   return out;
 }
 
-/** The values of `keys` taken from a data object. */
+/**
+ * The values of `keys` taken from a data object.
+ * @param {Row | null | undefined} data
+ * @param {string[]} keys
+ * @returns {Row}
+ */
 export const pick = (data, keys) => Object.fromEntries(keys.map((k) => [k, data?.[k]]));
 
-/** Throws when two parts of one table are the same: a re-import matches rows by part, and one would be lost. */
+/**
+ * Throws when two parts of one table are the same: a re-import matches rows by part, and one would be lost.
+ * @param {string} tableId
+ * @param {ResultData[]} results
+ */
 export function assertUniqueParts(tableId, results) {
   const seen = new Set();
   for (const r of results) {
@@ -168,21 +309,33 @@ export function assertUniqueParts(tableId, results) {
 /**
  * How a band list's rows are written and read.
  * @typedef {object} BandSpec
- * @property {(band: object) => string} [text] a band's words, its `description`
+ * @property {(band: Band) => string} [text] a band's words, its `description`
  * @property {string} [textKey] the band field `read.text` fills
  * @property {string[]} [cols] the band's typed fields, each a row column
  * @property {boolean} [nullOpen] an open end is `null` in the data, not absent
  * @property {boolean} [nullCols] a blank typed field is `null` in the data, not absent
  */
 
-/** The results of a band list: one each, `part` its place in the list. */
+/**
+ * The results of a band list: one each, `part` its place in the list.
+ * @param {Band[] | null | undefined} bands
+ * @param {BandSpec} spec
+ * @returns {ResultOut[]}
+ */
 export const bandResults = (bands, spec) =>
   (bands ?? []).map((b, i) => resultData({ part: i + 1, text: spec.text ? spec.text(b) : "", range: rangeFor(b?.min, b?.max), row: pick(b, spec.cols ?? []) }));
 
-/** The band list a document holds, in table order. */
+/**
+ * The band list a document holds, in table order.
+ * @param {DocLike | null | undefined} doc
+ * @param {Reader} read
+ * @param {BandSpec} spec
+ * @returns {BandRow[]}
+ */
 export function readBands(doc, read, spec) {
   return inOrder(doc).map((result) => {
     const { min, max } = rangeOf(result);
+    /** @type {BandRow} */
     const band = {};
     if (min !== null || spec.nullOpen) band.min = min;
     if (max !== null || spec.nullOpen) band.max = max;
@@ -191,16 +344,29 @@ export function readBands(doc, read, spec) {
   });
 }
 
-/** The face a band list is rolled on: its furthest finite edge. */
+/**
+ * The face a band list is rolled on: its furthest finite edge.
+ * @param {Band[] | null | undefined} bands
+ * @returns {number}
+ */
 export const topOf = (bands) => Math.max(1, ...(bands ?? []).map((b) => Number(b?.max ?? b?.min) || 0));
 
 /* ------------------------- tails ------------------------- */
 
-/** The sub-key of the tail the band at `part` links: `<list>.tail<part>`, or `tail<part>` where the list is the table's only one. */
+/**
+ * The sub-key of the tail the band at `part` links: `<list>.tail<part>`, or `tail<part>` where the list is the table's only one.
+ * @param {string | null | undefined} list
+ * @param {string | number} part
+ * @returns {string}
+ */
 export const tailKeyOf = (list, part) => `${list ? `${list}.` : ""}tail${part}`;
 
-/** The list a tail sub-key belongs to (`<list>.tail<part>`), or null for a key that is no tail or a tail of the table's only list. */
-export const tailListOf = (subKey) => /^(.+)\.tail\d+$/.exec(String(subKey ?? ""))?.[1] ?? null;
+/**
+ * The list a tail sub-key belongs to (`<list>.tail<part>`), or null for a key that is no tail or a tail of the table's only list.
+ * @param {string | null | undefined} subKey
+ * @returns {string | null}
+ */
+export const tailListOf = (subKey) => /^(?<list>.+)\.tail\d+$/u.exec(subKey ?? "")?.groups?.["list"] ?? null;
 
 /**
  * A band list whose bands may carry a tail: each band `tailOf` answers an array
@@ -210,14 +376,15 @@ export const tailListOf = (subKey) => /^(.+)\.tail\d+$/.exec(String(subKey ?? ""
  * @param {object} args
  * @param {string} args.name the list table's name
  * @param {string|null} [args.list] the list's sub-key; null where the list is the codec's main table
- * @param {object[]} args.bands
+ * @param {Band[] | null | undefined} args.bands
  * @param {BandSpec} args.band how an outer band is written
- * @param {(band: object) => object[]|null|undefined} args.tailOf a band's inner bands, or none
- * @param {BandSpec} [args.tailBand] how an inner band is written; defaults to `band`
- * @param {object} [args.ctx] the codec context (`uuidFor`, `idFor`)
- * @returns {{subKey: string|null, data: object}[]} each tail, then the list's own table
+ * @param {(band: Band) => Band[]|null|undefined} args.tailOf a band's inner bands, or none
+ * @param {BandSpec | undefined} [args.tailBand] how an inner band is written; defaults to `band`
+ * @param {CodecContext} [args.ctx] the codec context (`uuidFor`, `idFor`)
+ * @returns {CodecDoc[]} each tail, then the list's own table
  */
 export function tailedBandList({ name, list = null, bands, band, tailOf, tailBand = band, ctx = {} }) {
+  /** @type {CodecDoc[]} */
   const tails = [];
   const results = (bands ?? []).map((b, i) => {
     const part = i + 1;
@@ -237,18 +404,19 @@ export function tailedBandList({ name, list = null, bands, band, tailOf, tailBan
  * whose result links a tail table of its place carrying that tail's bands under
  * `field`. A result the import did not write, or one that no longer links, names
  * no tail, so a tail table left behind by a re-import is not read.
- * @param {Map<string|null, object>} subs the codec's documents by sub-key (`bySub(docs)`)
- * @param {string|null} list the list's sub-key
- * @param {object} read a reader from `makeReader`
+ * @param {Map<string|null, DocLike>} subs the codec's documents by sub-key (`bySub(docs)`)
+ * @param {string|null|undefined} list the list's sub-key
+ * @param {Reader} read a reader from `makeReader`
  * @param {BandSpec} band
- * @param {{tailBand?: BandSpec, field?: string}} [options]
+ * @param {{tailBand?: BandSpec | undefined, field?: string | undefined}} [options]
+ * @returns {BandRow[]}
  */
 export function readTailedBandList(subs, list, read, band, { tailBand = band, field = "tail" } = {}) {
   const doc = subs.get(list ?? null);
   const results = inOrder(doc);
   return readBands(doc, read, band).map((b, i) => {
-    const part = partOf(results[i]);
-    const tail = part === null || !results[i].documentUuid ? undefined : subs.get(tailKeyOf(list, part));
+    const part = partKeyOf(results[i]);
+    const tail = part === null || !results[i]?.documentUuid ? undefined : subs.get(tailKeyOf(list, part));
     return tail ? { ...b, [field]: readBands(tail, read, tailBand) } : b;
   });
 }
@@ -261,10 +429,11 @@ export function readTailedBandList(subs, list, read, band, { tailBand = band, fi
  * `rolled` says so.
  * @param {object} args
  * @param {string} args.name
- * @param {{key: string, text?: string, range?: number[], row?: object}[]} args.entries
+ * @param {{key: string, text?: string, range?: number[], row?: Row}[]} args.entries
  * @param {(key: string) => string} args.uuidFor
  * @param {boolean} [args.rolled]
  * @param {string} [args.formula]
+ * @returns {CodecDoc}
  */
 export function indexTable({ name, entries, uuidFor, rolled = false, formula }) {
   const results = entries.map((e, i) => {
@@ -277,7 +446,8 @@ export function indexTable({ name, entries, uuidFor, rolled = false, formula }) 
 /**
  * Reads an index: its stamped entries in table order, each with the sub-table
  * document it links by key. An entry whose sub-table is gone is left out.
- * @returns {{part: string, result: object, sub: object, main: object}[]}
+ * @param {SubDoc[] | null | undefined} docs
+ * @returns {{part: string, result: ResultData, sub: DocLike | undefined, main: DocLike | undefined}[]}
  */
 export function readIndex(docs) {
   const subs = bySub(docs);
@@ -290,31 +460,77 @@ export function readIndex(docs) {
 /**
  * Keyed rows: one result per entry, `part` its key, the range its ordinal, the
  * text the key made readable unless the entry gives its own.
- * @param {{key: string, text?: string, row?: object}[]} entries
+ * @param {{key: string, text?: string, row?: Row}[]} entries
+ * @returns {ResultOut[]}
  */
 export const keyedResults = (entries) => entries.map((e, i) => resultData({ part: e.key, text: e.text ?? humanize(e.key), range: [i + 1, i + 1], row: e.row }));
 
 /* ------------------------- codec factories ------------------------- */
 
 /**
+ * A table's JSON read by key: an object itself, an array by its indexes, anything else empty.
+ * @param {unknown} table
+ * @returns {Record<string, unknown>}
+ */
+function keyedOf(table) {
+  if (isRecord(table)) return table;
+  if (!Array.isArray(table)) return {};
+  /** @type {unknown[]} */
+  const members = table;
+  return Object.fromEntries(members.entries());
+}
+
+/**
+ * The members of a table's JSON that are lists, by key.
+ * @param {unknown} table
+ * @returns {[string, unknown[]][]}
+ */
+function listMembers(table) {
+  /** @type {[string, unknown[]][]} */
+  const found = [];
+  for (const [key, held] of Object.entries(keyedOf(table))) if (Array.isArray(held)) found.push([key, held]);
+  return found;
+}
+
+/**
+ * The list a table's JSON holds, or none where it holds no list.
+ * @param {unknown} held
+ * @returns {unknown[]}
+ */
+const listOf = (held) => (Array.isArray(held) ? held : []);
+
+/**
+ * A record of a table's JSON, or null where the member is no record.
+ * @param {unknown} held
+ * @returns {Row | null}
+ */
+const recordOf = (held) => (isRecord(held) ? held : null);
+
+/**
  * A grid: an index that is not rolled, one document result per column, and one
  * rolled band table per column. `band` reads each column's rows; the die is the
  * set's furthest band over every column, or the column's own with `ownDie`.
  * @param {string} tableId
- * @param {{band: BandSpec, columns?: object[], ownDie?: boolean}} args
+ * @param {{band: BandSpec, columns?: Column[], ownDie?: boolean}} args
+ * @returns {TableCodec}
  */
 export function gridCodec(tableId, { band, columns = [], ownDie = false }) {
   const name = tableName(tableId);
   return {
     columns,
     rolled: true,
+    /**
+     * @param {unknown} table
+     * @param {CodecContext} [ctx]
+     */
     toDocs(table, ctx = {}) {
-      const keys = Object.keys(table ?? {}).filter((k) => Array.isArray(table[k]));
-      const top = topOf(keys.flatMap((k) => table[k]));
-      const subs = keys.map((k) => ({ subKey: k, data: tableData({ name: subName(name, k), formula: dieOf(ownDie ? topOf(table[k]) : top), results: bandResults(table[k], band) }) }));
-      return [...subs, indexTable({ name, entries: keys.map((key) => ({ key })), uuidFor: (key) => uuidOf(ctx, key) })];
+      const lists = listMembers(table).map(([key, list]) => ({ key, bands: /** @type {Band[]} */ (list) }));
+      const top = topOf(lists.flatMap(({ bands }) => bands));
+      const subs = lists.map(({ key, bands }) => ({ subKey: key, data: tableData({ name: subName(name, key), formula: dieOf(ownDie ? topOf(bands) : top), results: bandResults(bands, band) }) }));
+      return [...subs, indexTable({ name, entries: lists.map(({ key }) => ({ key })), uuidFor: (key) => uuidOf(ctx, key) })];
     },
     fromDocs(docs, read) {
+      /** @type {Record<string, Row[]>} */
       const out = {};
       for (const { part, sub } of readIndex(docs)) out[part] = readBands(sub, read, band);
       return out;
@@ -326,21 +542,27 @@ export function gridCodec(tableId, { band, columns = [], ownDie = false }) {
  * A set of lists of text: an index that is not rolled and one rolled table per
  * list on a die of its own length, a result per entry by ordinal.
  * @param {string} tableId
+ * @returns {TableCodec}
  */
 export function listsCodec(tableId) {
   const name = tableName(tableId);
   return {
     columns: [],
     rolled: true,
+    /**
+     * @param {unknown} table
+     * @param {CodecContext} [ctx]
+     */
     toDocs(table, ctx = {}) {
-      const keys = Object.keys(table ?? {}).filter((k) => Array.isArray(table[k]));
-      const subs = keys.map((k) => ({
-        subKey: k,
-        data: tableData({ name: subName(name, k), formula: dieOf(table[k].length), results: table[k].map((text, i) => resultData({ part: i + 1, text, range: [i + 1, i + 1] })) }),
+      const lists = listMembers(table).map(([key, list]) => ({ key, texts: /** @type {(string | number | null | undefined)[]} */ (list) }));
+      const subs = lists.map(({ key, texts }) => ({
+        subKey: key,
+        data: tableData({ name: subName(name, key), formula: dieOf(texts.length), results: texts.map((text, i) => resultData({ part: i + 1, text, range: [i + 1, i + 1] })) }),
       }));
-      return [...subs, indexTable({ name, entries: keys.map((key) => ({ key })), uuidFor: (key) => uuidOf(ctx, key) })];
+      return [...subs, indexTable({ name, entries: lists.map(({ key }) => ({ key })), uuidFor: (key) => uuidOf(ctx, key) })];
     },
     fromDocs(docs, read) {
+      /** @type {Record<string, string[]>} */
       const out = {};
       for (const { part, sub } of readIndex(docs)) out[part] = inOrder(sub).map((r) => read.text(r));
       return out;
@@ -352,18 +574,21 @@ export function listsCodec(tableId) {
  * Keyed rows holding one figure each, in the column `value`; not rolled.
  * @param {string} tableId
  * @param {"string"|"integer"|"number"} type
+ * @returns {TableCodec}
  */
 export function scalarCodec(tableId, type) {
   const name = tableName(tableId);
   return {
     columns: [col("value", type)],
     rolled: false,
+    /** @param {unknown} table */
     toDocs(table) {
-      const entries = Object.entries(table ?? {}).map(([key, value]) => ({ key, row: { value } }));
+      const entries = Object.entries(keyedOf(table)).map(([key, value]) => ({ key, row: { value } }));
       return [{ subKey: null, data: tableData({ name, formula: dieOf(entries.length), results: keyedResults(entries) }) }];
     },
     fromDocs(docs, read) {
       const main = mainOf(docs);
+      /** @type {Row} */
       const out = {};
       for (const { part, result } of stampedIn(main)) out[part] = read.cell(main, result, "value");
       return out;
@@ -377,11 +602,12 @@ export function scalarCodec(tableId, type) {
  * into the row's figures and `decode` the read figures into a record.
  * @param {string} tableId
  * @param {object} args
- * @param {object[]} args.columns
- * @param {string} [args.wrap]
+ * @param {Column[]} args.columns
+ * @param {string | null} [args.wrap]
  * @param {boolean} [args.nullBlank] a blank figure is null in the data, not absent
- * @param {(record: object) => object} [args.encode]
- * @param {(cells: object) => object} [args.decode]
+ * @param {(record: Row) => Row} [args.encode]
+ * @param {(cells: Row) => unknown} [args.decode]
+ * @returns {TableCodec}
  */
 export function recordsCodec(tableId, { columns, wrap = null, nullBlank = false, encode, decode = (cells) => cells }) {
   const name = tableName(tableId);
@@ -390,13 +616,15 @@ export function recordsCodec(tableId, { columns, wrap = null, nullBlank = false,
   return {
     columns,
     rolled: false,
+    /** @param {unknown} table */
     toDocs(table) {
-      const data = wrap ? table?.[wrap] : table;
-      const entries = Object.entries(data ?? {}).map(([key, record]) => ({ key, row: toRow(record ?? {}) }));
+      const data = wrap ? keyedOf(table)[wrap] : table;
+      const entries = Object.entries(keyedOf(data)).map(([key, record]) => ({ key, row: toRow(recordOf(record) ?? {}) }));
       return [{ subKey: null, data: tableData({ name, formula: dieOf(entries.length), results: keyedResults(entries), rolled: false }) }];
     },
     fromDocs(docs, read) {
       const main = mainOf(docs);
+      /** @type {Row} */
       const out = {};
       for (const { part, result } of stampedIn(main)) out[part] = decode(readCols(main, result, read, keys, nullBlank));
       return wrap ? { [wrap]: out } : out;
@@ -408,7 +636,8 @@ export function recordsCodec(tableId, { columns, wrap = null, nullBlank = false,
  * One row of typed figures, the table JSON the record itself (`{dice, avg}`);
  * not rolled. A figure that is blank reads absent, or null with `nullBlank`.
  * @param {string} tableId
- * @param {{columns: object[], nullBlank?: boolean}} args
+ * @param {{columns: Column[], nullBlank?: boolean}} args
+ * @returns {TableCodec}
  */
 export function recordCodec(tableId, { columns, nullBlank = false }) {
   const name = tableName(tableId);
@@ -416,8 +645,9 @@ export function recordCodec(tableId, { columns, nullBlank = false }) {
   return {
     columns,
     rolled: false,
+    /** @param {unknown} table */
     toDocs(table) {
-      return [{ subKey: null, data: tableData({ name, formula: dieOf(1), results: keyedResults([{ key: "1", text: "", row: pick(table, keys) }]) }) }];
+      return [{ subKey: null, data: tableData({ name, formula: dieOf(1), results: keyedResults([{ key: "1", text: "", row: pick(keyedOf(table), keys) }]) }) }];
     },
     fromDocs(docs, read) {
       const main = mainOf(docs);
@@ -432,9 +662,10 @@ export function recordCodec(tableId, { columns, nullBlank = false }) {
  * rolled. The order of the rows is the table's.
  * @param {string} tableId
  * @param {object} args
- * @param {object[]} args.columns
+ * @param {Column[]} args.columns
  * @param {string} [args.key] the key the list sits under in the table JSON; `rows` by default
  * @param {boolean} [args.nullBlank]
+ * @returns {TableCodec}
  */
 export function rowListCodec(tableId, { columns, key = "rows", nullBlank = false }) {
   const name = tableName(tableId);
@@ -442,8 +673,9 @@ export function rowListCodec(tableId, { columns, key = "rows", nullBlank = false
   return {
     columns,
     rolled: false,
+    /** @param {unknown} table */
     toDocs(table) {
-      const entries = (table?.[key] ?? []).map((record, i) => ({ key: String(i + 1), text: "", row: pick(record, keys) }));
+      const entries = listOf(keyedOf(table)[key]).map((record, i) => ({ key: String(i + 1), text: "", row: pick(recordOf(record), keys) }));
       return [{ subKey: null, data: tableData({ name, formula: dieOf(entries.length), results: keyedResults(entries) }) }];
     },
     fromDocs(docs, read) {
@@ -461,17 +693,22 @@ export function rowListCodec(tableId, { columns, key = "rows", nullBlank = false
  * @param {string} tableId
  * @param {object} args
  * @param {BandSpec} args.band
- * @param {object[]} [args.columns]
- * @param {string} [args.wrap]
- * @param {{of: (band: object) => object[]|null|undefined, band?: BandSpec, field?: string}} [args.tail]
+ * @param {Column[]} [args.columns]
+ * @param {string | null} [args.wrap]
+ * @param {{of: (band: Band) => Band[]|null|undefined, band?: BandSpec | undefined, field?: string | undefined} | null} [args.tail]
+ * @returns {TableCodec}
  */
 export function bandListCodec(tableId, { band, columns = [], wrap = null, tail = null }) {
   const name = tableName(tableId);
   return {
     columns,
     rolled: true,
+    /**
+     * @param {unknown} table
+     * @param {CodecContext} [ctx]
+     */
     toDocs(table, ctx = {}) {
-      const bands = (wrap ? table?.[wrap] : table) ?? [];
+      const bands = /** @type {Band[]} */ (listOf(wrap ? keyedOf(table)[wrap] : table));
       if (tail) return tailedBandList({ name, bands, band, tailOf: tail.of, tailBand: tail.band, ctx });
       return [{ subKey: null, data: tableData({ name, formula: dieOf(topOf(bands)), results: bandResults(bands, band) }) }];
     },
