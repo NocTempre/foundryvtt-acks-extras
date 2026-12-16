@@ -9,8 +9,11 @@ change.
 
 When something worth keeping is learned, walk down and stop at the first match:
 
-1. It recurred despite being written down → make it a **gate** (a validate
-   rule, a hook, a preflight check) and delete the prose it replaces.
+1. It recurred despite being written down → a longer note is not a fix. In
+   order: remove what causes it; make it a **gate** (a validate rule, a hook, a
+   preflight check) and delete the prose it replaces; attach it to a moment;
+   or tell the owner it cannot be enforced. `repeat-correction.mjs` refuses a
+   note that records a recurrence with none of these named.
 2. True of the toolchain or of all work here, durably → `docs/TOOLCHAIN.md`,
    or a `.claude/rules/` file.
 3. True of one feature → a comment at the code it governs, or
@@ -23,10 +26,10 @@ Never state it in a second place — write a pointer. Promoting a lesson means
 
 ## Sizing the task
 
-Five agents (`.claude/agents/`) carry the model/effort routing —
+Four agents (`.claude/agents/`) carry the model/effort routing —
 `scout` (haiku: search/inventory), `implementer` (sonnet: scoped changes),
-`architect` (opus: design/diagnosis, read-only), `live-tester` (sonnet:
-drives the test world), `doc-scribe` (haiku: docs chores).
+`architect` (opus: design/diagnosis, read-only), `doc-scribe` (haiku: docs
+chores).
 
 - Typo, doc line, pointer fix → do it inline; no plan, no subagent.
 - Lookup or inventory ("where is X", "list all Y") → `scout`; never spend a
@@ -35,8 +38,8 @@ drives the test world), `doc-scribe` (haiku: docs chores).
   `doc-scribe`.
 - Mechanical multi-file change → `scout` enumerates, `implementer` applies;
   the enumeration is the review.
-- Runtime-surface change → implement, then walk it live (`live-tester`)
-  before it ships.
+- Runtime-surface change → implement, then walk it live with a Playwright
+  spec before it ships (`.claude/rules/live-testing.md`).
 - Any change a user can see → read `.claude/rules/ui-layout.md`, "Design before build", first.
 - Offloading work to a script or a local model → read `.claude/rules/delegation.md` first.
 - **A check is used and thrown away; a document waits for the owner's ask.**
@@ -67,8 +70,9 @@ How much one agent and one session carry:
 
 - **One slice, one agent.** A finished agent is not resumed with new work; the
   next slice gets a fresh agent and a fresh brief.
-- **A session works about ten ledger rows** and reports to the owner
-  (`docs/wip/20261128-work-queue.md`). Findings made on the way are
+- **A session works about ten ledger rows** and reports to the owner. What is
+  open, waiting and done is the session board's (`tools/session-board/`).
+  Findings made on the way are
   registered, and are fixed by the session that picks them up. A printed value
   found in source is the exception: the work that finds it fixes it
   (`.claude/rules/ip-doctrine.md`).
@@ -141,8 +145,6 @@ How much one agent and one session carry:
   `packs/_source` when it changes; compiled dirs are ignored.
 - Foundry dev install (junction, not copy):
   `New-Item -ItemType Junction -Path "$env:LOCALAPPDATA\FoundryVTT\Data\modules\acks-extras" -Target "C:\Proj\foundryvtt-acks-extras"`
-- Windows paths never go inside Bash heredocs (a hook denies it); write files
-  with the Write/Edit tools and pass paths as arguments or env vars.
 
 ## Live testing
 
@@ -187,16 +189,11 @@ renders and hides exactly this.
 ## Conventions
 
 - **`main` is released and walked, and its tree never leaves `main`.** A new
-  feature is built on `topic/<slug>`, in the sibling worktree
-  `<repo>.<slug>`, and walked on `main` after each landing; a fix, docs and a
-  release's own commits are written in `main`'s tree; a shelved line is
-  `parked/<slug>`; tags `v<version>` are the only other refs. `acks-branch` opens, lands,
-  syncs, closes and parks them, and a worktree folder is never deleted by hand
+  feature is built on `topic/<slug>` in a sibling worktree, through
+  `acks-branch`; everything else is written in `main`'s tree
   (`.claude/rules/shared-tree.md`, "Topic and parked branches").
-  `.claude/hooks/branch-guard.mjs` refuses a hand-made branch or worktree, a
-  hand `git worktree remove` and a switch of `main`'s tree, and says at
-  startup which tree a session is in. `worktree.bgIsolation`
-  is `none` (read at daemon start — restart the app after changing it).
+  `worktree.bgIsolation` is `none` (read at daemon start — restart the app
+  after changing it).
 - `compatibility` minimum 14 / verified 14.364; system `acks` minimum 14.2.0.
 - Every `relationships.requires` entry carries a `reason`; third-party entries
   also carry `compatibility.minimum` — intra-family acks-* entries do not

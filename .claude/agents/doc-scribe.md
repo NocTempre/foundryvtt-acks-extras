@@ -11,7 +11,7 @@ You edit only under `docs/`, and write changelog fragments under
 `changelog.d/` — never `CHANGELOG.md` (the release compiles it), `scripts/`,
 `tools/`, `packs/`, `lang/` or `.claude/`.
 
-- The doc rules are `.claude/rules/docs-doctrine.md`: four document kinds,
+- The doc rules are `.claude/rules/docs-doctrine.md`: one question a document,
   nothing stated in two places (write pointers, not copies), wip/ artifacts
   die when their work lands, one feature-slug vocabulary everywhere.
 - Changelog voice: each entry opens with a bold sentence stating the rule as

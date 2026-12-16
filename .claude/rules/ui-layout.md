@@ -21,18 +21,25 @@ sees it, because nothing offline has a viewport.
 
 ## Design before build
 
-A UI element is designed and shown to the owner before a line of it is
-written. Creating or changing anything a user sees — a window, a sheet or a
-tab of one, a dialog, a control, a chat card, a HUD, a canvas overlay — starts
-with `/design`; the owner's feedback on that design is the go-ahead, and
-implementation waits for it. `/design` is a built-in command, so no session's
-skill list shows it: it makes a new Artifact from the Design type, which the
-Artifact tool reaches with `action: "quickstart"`, `intent: "design"`. The owner: "when creating or modifying a new UI
-element, run /design first and get user feedback before implementing".
+A UI element is designed and approved before a line of it is written. Creating
+or changing anything a user sees — a window, a sheet or a tab of one, a
+dialog, a control, a chat card, a HUD, a canvas overlay — starts with
+`/design`. `/design` is a built-in command, so no session's skill list shows
+it: it makes a new Artifact from the Design type, which the Artifact tool
+reaches with `action: "quickstart"`, `intent: "design"`.
+
+**The session that runs the work approves the board**, against this page,
+`ui-tooltips.md` and the design system, and builds it. The owner, 2026-11-25:
+"I'm exhausted of the design review prompts without links. Unless it's a major
+judgement call, I'll just try it and give feedback after testing." A major
+call goes to the owner with the board's link inside the question: what changes
+in play (who can do what to whom, what a rule does), a reversal of something
+the owner ruled, or a release's scope. The closing report says what there is
+to try and where in the interface it is.
 
 A brief or plan whose slice touches a UI element names the design step before
 the edit, as it names its tree and its agent; an agent handed such a slice
-without an approved design stops and asks. A change no user can see on the
+without an approved design stops and asks the session that started it. A change no user can see on the
 surface (a handler, a data path, a fix restoring what the approved design
 already shows) needs none.
 

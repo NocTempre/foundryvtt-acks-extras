@@ -1049,3 +1049,23 @@ The owner, asking for the console to be kept: "Is playwright configured to captu
 **Ruled.** Neither the page's runtime (Foundry, the system, this module) nor the test run itself (Playwright, Node) may warn or error during a test. A failing test fails by its own assertion, never by a runtime warning or error. `tools/e2e/fixtures.mjs` fails a test whose seat logged a console warning as it already fails one that logged an error, `ALLOWED` (exact text) being the only exception; Foundry logs `ui.notifications` warnings to the console, so they count. Each seat keeps a ring of its console (`tools/e2e/seat.mjs`), attached to a test that ends other than expected and appended to the reporter's details log. Example: a spec that raises `ui.notifications.warn("x")` fails with `judge: warning: x` in its teardown, though its assertions held. A warning the Playwright or Node run itself prints is reported with its source and is not suppressed.
 
 **Cost.** A warning Foundry or the system logs at load fails every test of the walk that opened the seat, until it is fixed or listed in `ALLOWED`.
+
+## 2026-12-15 — A correction that came back is not answered with a note, and a push is put to the owner
+
+The owner, of the workflow audit: "the biggest miss was "fixes" not sticking even after several attempts to address." Then: "Build both", and "Work through all of the recommended actions."
+
+**Ruled.**
+
+- **A recurrence leaves prose.** Over a month the corrections that held had become a hook or a gate, and the ones that came back had each been answered by a longer note. `repeat-correction.mjs` refuses a memory note that records a recurrence, or adds a dated owner correction to a standing one, until it says which of four things was done: the cause removed, a gate (its file named and present), a moment it is attached to, or the owner told it cannot be enforced. Example: "Recurred: due to become a gate after the release" is refused; "Fix: enforced: tools/validate.mjs" passes.
+- **A push, a tag and a release edit are asked about.** The rule already stood (TOOLCHAIN §2) while `.claude/settings.json` allowed all three. `publish-ask.mjs` opens the permission prompt for any spelling it can read, the commit and branch tools' own pushes included.
+- **An answer that names ledger rows by id alone goes back once** for a key of titles (`reply-check.mjs`), and only where the owner typed the message being answered. The 🤖 opening is a line added beside each prompt and is not sent back: the reply is on screen by then, and a second one costs more than the mark is worth.
+
+**Settled, where two files disagreed.** The losing text is deleted.
+
+- A release's live gates are TOOLCHAIN §4's table. `live-testing.md` named the smoke walk alone.
+- The session that runs the work approves a design board; a major judgement call goes to the owner with the link in the question. `ui-layout.md` held every board for the owner, against the owner's word of 2026-11-25.
+- A live check is a Playwright spec, kept or scratch, and the `live-tester` agent is retired (four starts in a month). The owner, 2026-12-03: "everything should move over to playwright that can".
+- A test world's documents are deleted freely where a check needs it; a run's clean-up deletes only what that run made.
+- The work queue file is deleted: its list was empty, and the board shows what is open.
+
+**Cost.** Two more processes on each shell call and one on each edit (about 0.1 s, run beside the others). The recurrence check reads words, so a recurrence described without any of them passes.

@@ -1,14 +1,14 @@
 ---
 name: acks-hygiene-sweep
-description: Audit foundryvtt-acks-extras (its importer subsystem included) against the standing code-hygiene checklist — typing, guards, silent failures, registrations, Foundry AppV2/v14 conventions, library reuse, i18n, theming, docs, doctrine and rules-vocabulary drift. Use when the user asks for a hygiene sweep or code audit of the acks modules, when accumulated changes want a health check, or as an optional step before a minor/major release.
+description: Audit foundryvtt-acks-extras (its importer subsystem included) against the standing code-hygiene checklist — typing, guards, silent failures, registrations, Foundry AppV2/v14 conventions, library reuse, i18n, theming, docs, doctrine and rules-vocabulary drift. Use when the user asks for a hygiene sweep or code audit of the acks modules, or when accumulated changes want a health check.
 ---
 
 A standing audit, not a one-off. It runs a fan-out of paired find/verify agents
-over both module repos, then synthesizes a triage report and a tracked CSV.
+over the module repo, then synthesizes a triage report and a tracked CSV.
 
 Deliverables live in **`C:\Proj\acks-rules\hygiene-audit\`** — local-only, never
 committed, same posture as `TEST_ENVIRONMENT.md` and the rules extracts. It is
-outside both repos on purpose: the findings span both, and canon forbids a
+outside the repo on purpose: canon forbids a
 permanent in-repo artifact named AUDIT/PLAN/PROPOSAL.
 
 | File | What it is |
@@ -200,8 +200,8 @@ context block in `sweep.workflow.mjs` (`DOCTRINE_CONTEXT`, `CORE_FLAW_CONTEXT`,
 `THEMING_CONTEXT`, `APPV2_CONTEXT`, `LIBRARY_CONTEXT`) instead of inflating the
 category description.
 
-State known-clean baselines and deliberate designs in those blocks too. Both
-modules are currently free of legacy AppV1 patterns, and `scripts/lib/sockets.mjs`
+State known-clean baselines and deliberate designs in those blocks too. The
+module is currently free of legacy AppV1 patterns, and `scripts/lib/sockets.mjs`
 uses `game.socket` directly **on purpose** for broadcasts beside Foundry's user queries — the
 context blocks say so, which is what stops thirty agents re-flagging the same
 false positive.
@@ -209,7 +209,7 @@ false positive.
 ## Scope
 
 - **Audited:** `scripts/`, `tools/`, `templates/`, `styles/`,
-  `vendor/acks-design/` in both repos.
+  `vendor/acks-design/`.
 - **Reference only, never edited:** `C:\Proj\foundryvtt-acks-core`. It is
   checked so the sweep can tell whether these modules inherited its known flaw
   patterns; a finding against core itself is out of scope.

@@ -37,11 +37,7 @@ batch — an issue in the queue may be the same defect and should close with it.
   keeps the `gh:importer#n` label so the reporter can be found. An issue filed
   through the site's bug form arrives pre-structured (versions, steps,
   expected, console output) — read the whole body, reporters put the real bug
-  in whichever box they liked. Two machine-filed labels are also intake:
-  **`nightly-failure`** (a scheduled deterministic run — see
-  `.claude/rules/delegation.md`; one open issue per repo, close it when
-  green) and **`local-triage`** (local-model verdicts; treat as unverified
-  leads, never as diagnoses). **The repo an issue was filed against is a
+  in whichever box they liked. **The repo an issue was filed against is a
   guess, not a routing.** Reporters file where the site's chooser sent them;
   route by symptom and record your routing in `repo`,
   which may disagree with the issue's home. The fix lands where the routing

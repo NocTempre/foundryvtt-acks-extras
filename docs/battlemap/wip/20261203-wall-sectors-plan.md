@@ -12,8 +12,7 @@ walks each landing: it reviews agent-written changes, which keeps Opus. Slices
 1 to 3 take `implementer` (sonnet), with no model override: each is scoped and
 its design is ruled. A slice that needs a
 new design call stops and goes to `architect`. The live walk is the phase
-session's own on the Browser pane or a scratch Playwright spec
-(`E2E_DRAFT`), since `live-tester` recurses. Checks are written in scratch,
+session's own, a scratch Playwright spec (`E2E_DRAFT`). Checks are written in scratch,
 reported by their output and deleted.
 
 ## Slices

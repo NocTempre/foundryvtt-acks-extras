@@ -4,12 +4,13 @@ paths:
 ---
 # Live testing (canonical — every other statement points here)
 
-Read this before any live test, live check, or release gate. A release's live
-gate is the smoke walk alone (TOOLCHAIN §4a). A surface's spec (`tools/e2e`) is
-written with the fix or slice that touches it, and the feature's specs run in
-place of a hand walk of what they reach; a passed run is repeated only where
-the owner asks. The release procedure is
-`/acks-release`.
+Read this before any live test, live check, or release gate. What a release
+owes live is the table in `docs/TOOLCHAIN.md` §4, and `/acks-release` walks it.
+**A live check is a Playwright spec.** The owner: "everything should move over
+to playwright that can". A surface's spec (`tools/e2e`) is written with the fix
+or slice that touches it and runs in place of a hand walk; a check that is not
+kept is a scratch spec run with `E2E_DRAFT`. The browser pane is for what a
+spec cannot reach. A passed run is repeated only where the owner asks.
 
 ## Why this is a gate
 
@@ -107,7 +108,9 @@ test server tags one (TOOLCHAIN §4a).
    is the convenient record of what a run built: `ledger.create(kind, data)`
    and `ledger.track(uuidOrId, kind)` record uuids, and
    `ledger.sweepTracked()` deletes that list and returns what it removed,
-   what it could not find and what refused.
+   what it could not find and what refused. A clean-up at the end of a run deletes
+   only what that run made, which is that list: a sweep by name, folder, type
+   or time window takes other sessions' fixtures with it.
 
    Seats are provisioned: the world carries one user of every permission
    level, so verify player-facing behaviour by **joining as that player**.

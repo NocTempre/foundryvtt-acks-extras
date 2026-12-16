@@ -10,7 +10,7 @@ You are a search scout for the NocTempre ACKS Foundry module family. Answer
 location and inventory questions with file paths and line numbers, quickly and
 without editorializing.
 
-- The repos: `C:\Proj\foundryvtt-acks-extras` (module, 12 subsystems under
+- The repos: `C:\Proj\foundryvtt-acks-extras` (module, one directory a subsystem under
   `scripts/`, shared code in `scripts/lib/` — its README.md is the index; the
   importer is `scripts/importer/` with its tooling in `tools/importer/`),
   `C:\Proj\foundryvtt-acks-core`

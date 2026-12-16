@@ -30,9 +30,7 @@ prose out, checked by the orchestrator or by a diff before use.
   empty-payload "successes" built upon, and retry-until-token-exhaustion.
 - **No local writes to shared state.** A local worker never pushes to
   `main`, never touches the live test world, never edits `packs/_source`.
-  It produces **patches, reports and issues** for a session to review;
-  labels: `nightly-failure` (Tier A), `local-triage` (Tier B verdicts) —
-  both are `acks-bug-triage` intake surfaces.
+  It produces **patches and reports** for a session to review.
 - **No judgment calls against doctrine.** The IP structure-vs-content line,
   release scoping, and anything touching licensed text stay with the
   orchestrator; a wrong local call there ships book content.

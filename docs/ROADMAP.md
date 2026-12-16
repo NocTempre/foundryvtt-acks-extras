@@ -39,8 +39,7 @@ No narrower fix for the languages alone is built: the owner ruled against it.
   every spec unattended and writes the result file the release preflight
   reads. What is not built is the schedule around it: a job on the test
   machine that brings the world up, runs the whole list once a night against
-  `main`, and opens one `nightly-failure` intake row per walk that did not
-  pass (`.claude/rules/delegation.md`, Tier A). The schedule itself is
+  `main`, and opens one intake row per walk that did not pass. The schedule itself is
   machine-specific and belongs in the local test-environment file, never in
   the repo.
 - **Rename the module-wide identifiers.** Low priority. The 18 lang key roots

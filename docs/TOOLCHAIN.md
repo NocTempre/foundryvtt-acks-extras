@@ -15,7 +15,7 @@ not before ordinary work.
 | Repo | What it is |
 | --- | --- |
 | `foundryvtt-acks-core` | The ACKS II system (AutarchLLC fork). **Read-only reference — a module task never edits it** (§6). |
-| `foundryvtt-acks-extras` | `acks-extras` — the merged module. Subsystems under `scripts/`: `lib abilities classes equipment formation henchmen influence location markets monsters vehicles importer` — the last is book connection, content and table extraction (its cookbook at `cookbook/`, its authoring register at `register/`, its tooling at `tools/importer/`). |
+| `foundryvtt-acks-extras` | `acks-extras` — the merged module. One directory a subsystem under `scripts/` (`node tools/index.mjs` lists them); `importer` is book connection, content and table extraction (its cookbook at `cookbook/`, its authoring register at `register/`, its tooling at `tools/importer/`). |
 | `foundryvtt-acks-importer` | Retired 2026-09-01 — a read-only archive of the importer's pre-merge history and releases. Never write to it. |
 | `acks-rules` | LOCAL-ONLY rules extracts, `TEST_ENVIRONMENT.md`, the bug-intake ledger and the hygiene audit. Never committed, never shipped (§6). |
 | `acks-reference` | LOCAL-ONLY reference library — book scans/extracts and the `WIKI-SNAPSHOT` validation oracle (lookup order: `.claude/rules/rules-lookup.md`). |
@@ -87,7 +87,8 @@ acks-<feature>/
   push takes the owner's explicit word, and "commit" is not that word; a
   release the owner asked for carries its own atomic push and tag.
   A push sends every local commit beneath its sha, other sessions' included,
-  so the ask names them. A go-ahead to push never covers a force-push,
+  so the ask names them; `publish-ask.mjs` puts every push, tag and release
+  edit to the owner's permission prompt. A go-ahead to push never covers a force-push,
   anything that could carry licensed text, or publishing a previously-private
   repo: each is asked for by name.
 - **Tags: `v<version>`** and the tag MUST equal `module.json` `version`
@@ -289,7 +290,7 @@ that touches its feature, or on the owner's ask.
 A spec run takes no landing lease; one whose runtime tree moved during it is
 refused as stale (`docs/DECISIONS.md`, 2026-12-02). A draft or fault run records nothing.
 
-- **Required.** The smoke, and no other. A spec is written with the fix or the
+- **Required.** The smoke, and no other of the module's own. A spec is written with the fix or the
   slice that touches its surface (`CLAUDE.md`, "Sizing the task").
 - **Classifying a non-pass.** The command
   `node tools/e2e/results.mjs classify <walk> <T-id> defect|world-state|stale-walk|environment`
@@ -624,7 +625,7 @@ Full ruling and its corollaries: DECISIONS, 2026-07-19.
 
 - The repo carries `CLAUDE.md` (layout, commands, conventions,
   pointer here) and a `.claude/settings.json` allowlist covering the
-  routine dev loop (npm, node harness, git incl. commit/tag/push, gh run,
+  routine dev loop (npm, node harness, git short of a push or a tag, gh run,
   GitHub API reads). `settings.local.json` stays gitignored for personal
   grants.
 - The agent assets live in `.claude/`, project-scoped and committed:
@@ -639,7 +640,7 @@ Full ruling and its corollaries: DECISIONS, 2026-07-19.
     and once silently clobbered newer text — delete any found.
   - `.claude/rules/` — always-true doctrine loaded on demand:
     `live-testing.md`, `ip-doctrine.md`, `docs-doctrine.md`,
-    `rules-lookup.md`, `ui-layout.md`, `ui-tooltips.md`, `delegation.md`, `shared-tree.md`. Each is the canonical
+    `rules-lookup.md`, `ui-layout.md`, `ui-tooltips.md`, `delegation.md`, `shared-tree.md`, `importer.md`. Each is the canonical
     statement of its subject; every other file points at it.
   - `.claude/hooks/` — `branch-guard.mjs` (refuses a hand-made branch or
     worktree, a hand `git worktree remove`, a switch of `main`'s tree and the
@@ -656,7 +657,11 @@ Full ruling and its corollaries: DECISIONS, 2026-07-19.
     a background command that holds a loop with no bound, and a `python -` or
     `node -` heredoc run with no `timeout`; the escape is `# bounded: <how>`),
     `e2e-reporter-guard.mjs` (refuses `--reporter` on a real Playwright run),
-    and `unpushed-report.mjs` (at the end of a turn,
+    `ledger-guard.mjs` (the bug ledger is written only by its tool),
+    `publish-ask.mjs` (asks the owner before a push, a tag or a release edit),
+    `repeat-correction.mjs` (refuses a longer note as the answer to a
+    correction that came back), `reply-check.mjs` (sends an answer that names
+    rows by id alone back once for a key), and `unpushed-report.mjs` (at the end of a turn,
     names by sha the commits the checkout holds
     that its upstream does not, and lists unmerged topic branches, topics
     landed and open, unpushed parked branches and any other local
@@ -679,13 +684,9 @@ Full ruling and its corollaries: DECISIONS, 2026-07-19.
     2026-11-26, "The session board is derived".
   - `.claude/agents/` — the model/effort routing tier: `scout` (haiku,
     search), `implementer` (sonnet, scoped changes), `architect` (opus,
-    read-only design/diagnosis), `live-tester` (sonnet, drives the test
-    world), `doc-scribe` (haiku, docs chores). CLAUDE.md's "Sizing the task"
+    read-only design/diagnosis), `doc-scribe` (haiku, docs chores). CLAUDE.md's "Sizing the task"
     says when each is used, and that a start none of them covers names its
     model (DECISIONS 2026-11-15).
-- Note that when a session runs from one repo with others as additional dirs,
-  only the *session* repo's settings govern permissions; the per-module
-  settings.json pays off in standalone sessions.
 - The core repo keeps its Claude context in an untracked `CLAUDE.md`
   (via `.git/info/exclude`) to avoid polluting the AutarchLLC fork — being
   untracked, nothing checks it and it drifts silently; treat its claims
@@ -704,7 +705,7 @@ the content changed; `Date.now()` churns it on every build and hides real
 diffs. Pin new pack data to a literal and keep it — `tools/pack-data.mjs` and
 each per-feature file in acks-extras carry theirs as a module-level constant.
 
-## 9. Consistency automation — retired 2026-11-18
+## 9. Toolchain suites and the pre-commit hook
 
 The toolchain's suites are
 `tools/toolchain-tests/test-*.mjs`. They stay out of `npm test` and the land's

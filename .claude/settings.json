@@ -22,11 +22,12 @@
       "Bash(git add *)",
       "Bash(git restore *)",
       "Bash(git commit *)",
-      "Bash(git tag *)",
-      "Bash(git push *)",
+      "Bash(git tag -l *)",
+      "Bash(git tag --sort*)",
       "Bash(git ls-remote *)",
       "Bash(gh run *)",
-      "Bash(gh release *)",
+      "Bash(gh release view *)",
+      "Bash(gh release list *)",
       "Bash(curl -s https://api.github.com/repos/NocTempre/*)",
       "Bash(curl -sL https://github.com/NocTempre/*)",
       "Bash(npm test *)",
@@ -37,6 +38,10 @@
       "mcp__Claude_Browser__find",
       "mcp__Claude_Browser__tabs_context",
       "mcp__ccd_session_mgmt__search_session_transcripts"
+    ],
+    "ask": [
+      "Bash(git push *)",
+      "PowerShell(git push *)"
     ]
   },
   "worktree": {
@@ -83,6 +88,12 @@
             "shell": "bash",
             "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/shared-tree-guard.mjs\"",
             "statusMessage": "Checking the shared tree"
+          },
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/publish-ask.mjs\"",
+            "statusMessage": "Checking for a push or a tag"
           }
         ]
       },
@@ -112,12 +123,24 @@
             "shell": "bash",
             "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/shared-tree-guard.mjs\"",
             "statusMessage": "Checking the shared tree"
+          },
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/publish-ask.mjs\"",
+            "statusMessage": "Checking for a push or a tag"
           }
         ]
       },
       {
         "matcher": "Edit|Write|MultiEdit",
         "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/repeat-correction.mjs\"",
+            "statusMessage": "Checking whether a correction came back"
+          },
           {
             "type": "command",
             "shell": "bash",
@@ -205,7 +228,29 @@
         ]
       }
     ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/reply-check.mjs\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
     "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/reply-check.mjs\"",
+            "timeout": 10
+          }
+        ]
+      },
       {
         "hooks": [
           {
