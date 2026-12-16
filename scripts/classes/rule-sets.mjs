@@ -1,0 +1,11 @@
+/**
+ * The rules documents the classes feature's updates read, as data.
+ * `experience` is the experience document: the key-attribute bands the stored
+ * adjustment is computed from, the 0th-level threshold and the implicit slots
+ * the advance settles with, and the three legacy rates. The stored figures'
+ * passes, the 0th-level settle and advance, the legacy presses and the
+ * Legacy and Rewards windows each load it as they begin.
+ */
+export default {
+  experience: { docs: ["experience"] },
+};

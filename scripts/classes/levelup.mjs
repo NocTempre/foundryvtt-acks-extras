@@ -48,7 +48,7 @@ import {
 } from "./hitpoints.mjs";
 import { awardKeyLevel, awardsAt, choiceLists, grantAbility, rungProficiencyType } from "./grants.mjs";
 import { closesRung, grantsFrom, readRungs, rungLabel, rungOptions, rungSelectHtml } from "./picks.mjs";
-import { ensureZeroLevelTables, isZeroLevel, readyForFirst, settleZeroThreshold, zeroLevelPending, zeroLevelXp } from "./zero-level.mjs";
+import { FLAG_ZERO_XP, isZeroLevel, readyForFirst, settleZeroThreshold, zeroLevelXp } from "./zero-level.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
 import { elementOf, unset } from "../lib/util.mjs";
 import { holdOnce } from "../lib/hold-once.mjs";
@@ -373,12 +373,13 @@ export async function rerollRefusal(actor) {
  * - **A level set by hand carries its class row** (`followLevel`), raised or
  *   lowered, and the experience moves into the new level's band. An apply's
  *   own write (it records `appliedLevel`) already does both.
- * - **A 0th-level character** gets the gate's threshold as its next one on
- *   every experience write, and nothing else here. The threshold is stored
- *   only from a table in hand: with the table still unloaded the write goes
- *   without it, and the writing client stores it after the load
- *   (`settleZeroThreshold`, from `onActorUpdate`); a write of the table
- *   stores it on every 0th-level character (the figure keeper, `zero-level.mjs`).
+ * - **A 0th-level character** gets the gate's threshold as its next one, and
+ *   the mark that says it was stored, on every experience write, and nothing
+ *   else here. The threshold is stored only from a table in hand: with the
+ *   table still unloaded the write goes without it, and the writing client
+ *   stores it after the load (`settleZeroThreshold`, from `onActorUpdate`); a
+ *   write of the table stores it on every 0th-level character (the figure
+ *   keeper, `zero-level.mjs`).
  * - **A lowered level reopens what the climbs above it closed.** Rung keys
  *   above the new level leave `awardsTaken`, so the next climb asks them again
  *   (an option still held is offered first, and answering with it grants
@@ -404,7 +405,11 @@ export function guardLevelWrite(actor, changes, options) {
   // the level off 0th is the class picker's and goes on below.
   if (isZeroLevel(actor) && (writtenLevel === undefined || sameValue(writtenLevel, 0))) {
     const need = writtenXp !== undefined && earnsExperience(actor) ? zeroLevelXp(actor) : null;
-    if (need != null) setProperty(changes, "system.details.xp.next", need);
+    // The threshold and the mark that makes it a stored one go in the same write.
+    if (need != null) {
+      setProperty(changes, "system.details.xp.next", need);
+      setProperty(changes, `flags.${MODULE_ID}.${FLAG_ZERO_XP}`, need);
+    }
     return;
   }
   const classItem = classForActor(actor);
@@ -560,8 +565,7 @@ async function onActorUpdate(actor, changes, options, userId) {
   if (!(actor instanceof Actor) || !earnsExperience(actor)) return;
   if (foundry.utils.getProperty(changes, XP_PATH) === undefined) return;
   if (isZeroLevel(actor)) {
-    // The threshold is stored, and the ready notice decided, from the loaded table.
-    await ensureZeroLevelTables();
+    // The threshold is stored from the loaded table (an entry of the `experience` set), and the ready notice decided from the stored one.
     await settleZeroThreshold(actor);
     const flag = actor.getFlag(MODULE_ID, FLAG_CLASSES) ?? {};
     if (readyForFirst(actor) && flag.notifiedLevel !== 0) {
@@ -599,10 +603,6 @@ function onRenderCharacterSheet(app, element) {
   if (!root) return;
   const doc = app.document;
   if (!(doc instanceof Actor) || doc.type !== ACTOR_TYPE.character) return;
-  // A 0th-level character's control is decided by a table that may still be loading: draw what is held, and again once it lands.
-  if (isZeroLevel(doc) && zeroLevelPending()) {
-    void ensureZeroLevelTables().then(() => app.rendered && !zeroLevelPending() && app.render());
-  }
   const pick = root.querySelector(".acks-extras-classes-pick");
   if (!pick || pick.parentElement.querySelector(".acks-extras-classes-levelup")) return;
   if (!levelUpReady(doc)) return;

@@ -18,7 +18,7 @@ import { pathGroups, chosenOption, actorPaths, groupLabel } from "../../classes/
 import { FLAG_CLASSES } from "../../classes/constants.mjs";
 import { xpBar, storedSystem } from "../view-model.mjs";
 import { xpBonusFor } from "../../classes/xp-bonus.mjs";
-import { isZeroLevel, readyForFirst, zeroLevelXp } from "../../classes/zero-level.mjs";
+import { isZeroLevel, readyForFirst, storedZeroThreshold } from "../../classes/zero-level.mjs";
 import { levelUpReady } from "../../classes/levelup.mjs";
 import { earnsExperience } from "../../lib/actor-read.mjs";
 import { playerOf, ledgerOf } from "../../classes/legacy.mjs";
@@ -111,10 +111,10 @@ export function buildClassTab(actor) {
   const stored = storedSystem(actor);
   const storedName = String(stored.details?.class ?? "");
   const classItem = classForActor(actor);
-  // A 0th-level character's threshold is the gate's.
+  // A 0th-level character's threshold is the gate's, as stored on the character.
   const zero = isZeroLevel(actor);
   const level = zero ? 0 : Math.max(1, num(sys.details?.level, 1));
-  const threshold = zero ? zeroLevelXp(actor) : classItem ? classItem.system.nextXp?.(level) : null;
+  const threshold = zero ? storedZeroThreshold(actor) : classItem ? classItem.system.nextXp?.(level) : null;
   const xp = xpBar({ value: sys.details?.xp?.value, next: threshold ?? sys.details?.xp?.next });
   // Only a player character's or a henchman's experience is tracked.
   const tracked = earnsExperience(actor);
