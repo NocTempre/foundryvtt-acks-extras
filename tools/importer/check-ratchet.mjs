@@ -712,6 +712,21 @@ export function diffBetween(fromRev, toRev, root = ROOT, rows = {}) {
   return diffProblems({ changes, from, to, entries });
 }
 
+/** 64 MiB of git's list. */
+const LIST_BUFFER = 67_108_864;
+
+/**
+ * The files git tracks or would take, as `/`-separated paths from `root`, so a
+ * path this machine ignores is never read.
+ *
+ * @param {string} root
+ * @returns {string[]}
+ */
+function listFiles(root) {
+  const out = execFileSync("git", ["-C", root, "ls-files", "-co", "--exclude-standard", "-z"], { encoding: "utf8", maxBuffer: LIST_BUFFER });
+  return out.split("\0").filter((f) => f && fs.existsSync(path.join(root, f))).sort();
+}
+
 /* ------------------------------------------------------------------- CLI */
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const argv = process.argv.slice(2);
@@ -738,8 +753,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       process.exit(1);
     }
     const { rows, problems: bad } = parseRows(text);
-    const { listFiles } = await import("./check-silos.mjs");
-    const files = listFiles(ROOT, true);
+    const files = listFiles(ROOT);
     const tree = { files, read: (p) => (fs.existsSync(path.join(ROOT, p)) ? fs.readFileSync(path.join(ROOT, p), "utf8") : null) };
     problems = [...bad, ...stateProblems(rows, tree)];
     if (!problems.length) console.log(`  ok: the ratchet holds — ${rows.length} row(s), ${rows.reduce((n, r) => n + sum(r.sourceReads), 0)} read(s) listed`);

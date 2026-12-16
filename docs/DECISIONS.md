@@ -1199,6 +1199,18 @@ Under the same order, "Start replacing".
 
 **Cost.** Both branches of a condition stand in what is read, so an attribute written once in each counts as written twice; those seven are in the record. `noUndeclaredClasses` is in Biome's nursery group, so an upgrade may change it.
 
+## 2026-12-16 — ESLint holds the importer's book boundaries
+
+Under the same order, "Start replacing".
+
+**Ruled.**
+
+- **`analysis/eslint.importer.config.mjs`** takes over from `check-silos.mjs`, which is deleted with its suite and its baseline: a book's id used as a book outside its folder, an import into a book's folder from anywhere but `books/index.mjs`, a picture's pixels read or worked out at import, another game's ids, and a computed import path. The rulings those rules serve stand (`docs/importer/DECISIONS.md`, 2026-11-17).
+- **298 uses are recorded** in `analysis/eslint-tree-suppressions.json`: the 295 the baseline held and three a comment excused. The `silo-ok` comments are plain comments now.
+- **That the book folders, `BOOK_CODE` and the registry agree** is checked in `test-book-registry.mjs`. It compares data, which no linter reads.
+
+**Cost.** The record counts by file and no longer by book id. The rules for a silo's members, closure and stylesheet go: no silo has had a member since the `ose` branch was parked, and that branch brings its own when it returns.
+
 ## 2026-12-16 — Unit-test coverage is a c8 report on demand, and gates nothing — SUPERSEDED 2026-12-16 IN PART
 
 The owner: "Is a static code analysis part of the must-use tools? That should definitely be added in addition to unit tests and tests coverage report." and "Why are you writing an analyzer? These should be already mature tools".

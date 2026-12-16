@@ -53,7 +53,7 @@ import { raceFacts } from "./axc-classes.mjs";
 import { readTrainingReads, trainingRowText } from "../training-terms.mjs";
 
 /** The books whose classes this transform serves: their entries state `reads`, `listProfs` and `abilitiesCells`. */
-export const BOOKS = Object.freeze({ rr: true, dtc: true, axc: true, ax2: true, pc: true, hfh: true, bta: true }); // silo-ok: the transform serves these books' classes; the book ids guard it
+export const BOOKS = Object.freeze({ rr: true, dtc: true, axc: true, ax2: true, pc: true, hfh: true, bta: true }); // The transform serves these books' classes; the book ids guard it
 
 /** Whether `entry` is a class of a book listed in `BOOKS`. */
 export const serves = (entry) => BOOKS[entry?.book] === true;
@@ -124,7 +124,9 @@ export function pathGroups({ entry, node, id = "" }) {
   const groups = [];
   const stated = entry?.training?.options ?? [];
   if (stated.length) {
+    /** @type {{ key?: string, label: string }[]} */
     const rows = node?.fields?.training?.rows ?? [];
+    /** @type {string} */
     const label = entry.training.labelHeader ?? "";
     const options = [];
     for (const [i, option] of stated.entries()) {
@@ -158,7 +160,7 @@ function abilityAwards({ entry, node, surfaces, helpers, id }) {
     noteBlank(id, "the abilities column did not read at the stated positions, left blank");
     return [];
   }
-  const resolve = (printed) => surfaces.byKey.get(slug(printed)) ?? surfaces.byPrintKey.get(printKey(printed));
+  const resolve = (/** @type {string} */ printed) => surfaces.byKey.get(slug(printed)) ?? surfaces.byPrintKey.get(printKey(printed));
   const maximum = node.fields.maximumLevel;
   const awards = [];
   for (const [i, row] of rows.entries()) {

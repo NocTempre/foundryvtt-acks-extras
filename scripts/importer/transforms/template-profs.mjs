@@ -18,7 +18,7 @@ import { noteBlank } from "../blank-reads.mjs";
 import { profCellText, profCellProblems, readProfCell, profNameResolver } from "../text-spans.mjs";
 
 /** The books whose classes this transform serves: their cells' spans are those books'. */
-export const BOOKS = Object.freeze({ rr: true, dtc: true, bta: true }); // silo-ok: the transform is these books' recipe; the book ids guard it
+export const BOOKS = Object.freeze({ rr: true, dtc: true, bta: true }); // The transform is these books' recipe; the book ids guard it
 
 /**
  * The abilities of each template row of one class from its spans.

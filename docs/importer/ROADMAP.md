@@ -878,8 +878,8 @@ The scenarios' rulings are DECISIONS 2026-11-13 and 2026-11-14. Left:
 A book's importer code belongs in `scripts/importer/books/<id>/` (DECISIONS
 2026-11-17, "An ACKS book's importer code lives in its own folder, and the silo
 gate counts what is left"). What landed before it is mixed into shared files
-and moves at the owner's cleanup, not before. `tools/importer/silo-baseline.json` is the machine list of the
-`book:` rows and `.book` tests (each count is to shrink to nothing); the
+and moves at the owner's cleanup, not before. `analysis/eslint-tree-suppressions.json` counts the `book:` rows and `.book`
+tests by file (`no-restricted-syntax`, each to shrink to nothing); the
 declarations that carry a book's print facts without one are listed here:
 
 - **The Treasure Tome's `over` layering** (`extraction.over`, read by

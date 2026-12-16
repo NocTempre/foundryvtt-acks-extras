@@ -29,7 +29,7 @@ import { kitRef } from "../kit-ref.mjs";
 import { KIT_RANKS } from "../../monsters/kits.mjs";
 import { readClause } from "./gear-terms.mjs";
 
-const BOOK = "mm"; // silo-ok: the transform is one book's recipe; the book id guards it
+const BOOK = "mm"; // The transform is one book's recipe; the book id guards it
 
 /** The stored loadouts' positions, by the key `importedKits()` gives each row. */
 const ROWS = {

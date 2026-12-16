@@ -5276,7 +5276,7 @@ const SHARED_TABLE_EXTRACTIONS = {
       // same column.
       fighterSaves: {
         shape: "gridRows",
-        book: "rr", // silo-ok: an extraction names the book it reads, as every table here does
+        book: "rr", // An extraction names the book it reads, as every table here does
         printedPage: 304,
         locate: "Fighter Saving Throws",
         column: { xMin: 40, xMax: 560, yMin: 148, yMax: 345 },
@@ -5459,7 +5459,7 @@ const SHARED_TABLE_EXTRACTIONS = {
       // different x.
       sizeBands: {
         shape: "gridRows",
-        book: "rr", // silo-ok: an extraction names the book it reads, as every table here does
+        book: "rr", // An extraction names the book it reads, as every table here does
         printedPage: 20,
         locate: "Size Category",
         column: { xMin: 40, xMax: 570, yMin: 90, yMax: 145 },

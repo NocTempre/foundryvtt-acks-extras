@@ -15,7 +15,7 @@ import { noteBlank } from "../blank-reads.mjs";
 import { readWeapons } from "../text-spans.mjs";
 
 /** The book whose people this transform serves: its spans are that book's. */
-export const BOOK = "ax3"; // silo-ok: the transform is one book's recipe; the book id guards it
+export const BOOK = "ax3"; // The transform is one book's recipe; the book id guards it
 
 /**
  * The weapons of one person from its line.

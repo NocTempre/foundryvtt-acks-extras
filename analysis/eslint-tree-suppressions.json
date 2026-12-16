@@ -1,4 +1,24 @@
 {
+  "scripts/importer/armor-tables.mjs": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "scripts/importer/commons.mjs": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "scripts/importer/extract.mjs": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "scripts/importer/hitpoint-tables.mjs": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
   "scripts/importer/importing/actor-import.mjs": {
     "no-restricted-syntax": {
       "count": 3
@@ -22,6 +42,56 @@
   "scripts/importer/module.mjs": {
     "no-restricted-syntax": {
       "count": 9
+    }
+  },
+  "scripts/importer/raster-shelf.mjs": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "scripts/importer/region-press.mjs": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "scripts/importer/table-extractions-magic-items.mjs": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "scripts/importer/table-extractions-treasure.mjs": {
+    "no-restricted-syntax": {
+      "count": 11
+    }
+  },
+  "scripts/importer/table-extractions.mjs": {
+    "no-restricted-syntax": {
+      "count": 266
+    }
+  },
+  "scripts/importer/transforms/hex-terrain.mjs": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "scripts/importer/transforms/human-troop-kits.mjs": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "scripts/importer/wall-trace.mjs": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "scripts/importer/weapon-tables.mjs": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tools/importer/compile-cookbook.mjs": {
+    "no-restricted-syntax": {
+      "count": 3
     }
   }
 }

@@ -31,7 +31,7 @@ import { parseDice } from "../../treasure/hoard-logic.mjs";
 import { hoardTokenRuns } from "./hoard-cells.mjs";
 
 /** The books whose followers pages this transform reads: the ones the extraction map states by span (`table-extractions-followers-cells.mjs`). */
-export const BOOKS = Object.freeze({ rr: true }); // silo-ok: the transform serves this book's pages; the book id guards it
+export const BOOKS = Object.freeze({ rr: true }); // The transform serves this book's pages; the book id guards it
 
 /** The kind a grant's noun names, by the noun's `printKey`; a noun not here is read only where the map says it names the row's class. */
 const GRANT_NOUNS = byPrintKey({ troops: "troops", mercs: "troops", apprentices: "apprentices" });

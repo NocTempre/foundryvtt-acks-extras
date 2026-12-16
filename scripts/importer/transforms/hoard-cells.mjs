@@ -40,7 +40,7 @@ import { parseDice } from "../../treasure/hoard-logic.mjs";
  * The books whose treasure-type grids this transform reads: the ones the
  * extraction map states cell by cell (`table-extractions-treasure-cells.mjs`).
  */
-export const BOOKS = Object.freeze({ jj: true, tt: true }); // silo-ok: the transform serves these books' grids; the book ids guard it
+export const BOOKS = Object.freeze({ jj: true, tt: true }); // The transform serves these books' grids; the book ids guard it
 
 /** Dice, whole figures (with a percentage sign) and words; every mark between them is dropped. */
 const TOKEN = /\d*d\d+(?:[+-]\d+)?|\d+(?:,\d{3})*(?:\.\d+)?%?|\p{L}[\p{L}’']*(?:-\p{L}+)*/gu;

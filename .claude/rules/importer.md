@@ -38,8 +38,8 @@ session reads a file under the paths above.
   interpret the map at runtime, the goal is to understand the map now to give
   the runtime simple instructions." The tools that work it out are in
   `tools/importer/` and only the traced answer stays off the repo.
-  `check-silos.mjs` (`map-readers`) refuses a new picture reader under
-  `scripts/importer/`.
+  ESLint (`analysis/eslint.importer.config.mjs`) refuses a new picture reader
+  under `scripts/importer/`.
 - **Maps aim for** "best result, least seed clues, simplest codebase in that
   order". The map is turned square and its grid fitted before any wall is
   traced; a constructed map's walls are squared and snapped to the printed grid
@@ -53,8 +53,8 @@ session reads a file under the paths above.
   `tools/importer/check-write-contract.mjs` (validate). A field added to a type
   the importer creates, or a writer added or moved, edits that table in the
   same change.
-- **Book-specific code** stays in its silo (`check-silos.mjs`), and a read of a
-  book outside a source adapter is on `ratchet.jsonl`; both only shrink.
+- **Book-specific code** stays in its book's folder (the same ESLint rules), and
+  a read of a book outside a source adapter is on `ratchet.jsonl`; both only shrink.
   The ratchet is just-in-time migration: a change that reaches a listed
   symbol does that row's whole migration, and nothing works around it (no
   waiver asked, no symbol left alone to dodge it, no wave waited for, no

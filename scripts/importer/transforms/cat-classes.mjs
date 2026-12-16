@@ -33,7 +33,7 @@ import { isPastMaximum } from "./class-tables.mjs";
 import { proficiencyList } from "./class-facts.mjs";
 
 /** The book whose classes this transform serves: its column keys and its spans are that book's. */
-export const BOOK = "cat"; // silo-ok: the transform is one book's recipe; the book id guards it
+export const BOOK = "cat"; // The transform is one book's recipe; the book id guards it
 
 /** The columns of a levels table that are not ladders: they are the build's, the chassis's or the row's own. */
 const FIXED_COLUMNS = new Set(["xp", "title", "hd", "paralysis", "death", "blast", "implements", "spells", "attackThrow"]);

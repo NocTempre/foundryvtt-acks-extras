@@ -17,7 +17,7 @@ import { nodeOfPress } from "./records.mjs";
  * legacy members join families, and the one creature of the catalogue whose
  * XP cell a leader template reads.
  */
-export const BOOKS = Object.freeze({ mm: true, ax2: true, cat: true }); // silo-ok: the transform serves these books' monsters; the book ids guard it
+export const BOOKS = Object.freeze({ mm: true, ax2: true, cat: true }); // The transform serves these books' monsters; the book ids guard it
 
 /**
  * One monster entry's node, as `importFamily` reads an executed one; null where

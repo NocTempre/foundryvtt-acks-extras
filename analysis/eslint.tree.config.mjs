@@ -2,18 +2,20 @@
 /**
  * The rules held over every file, whatever the change writes: an identifier
  * nothing binds, an import of a name or a file that is not there, and the
- * module's own refusals in `scripts/`. Each is legal to `node --check` and
+ * module's own refusals in `scripts/`, the importer's among them
+ * (`eslint.importer.config.mjs`). Each is legal to `node --check` and
  * shows only in a running world.
  *
  * `gate.mjs` has inline comments ignored. `eslint-tree-suppressions.json` holds
- * the one refusal with calls still standing, and fails when a count falls until
- * it is pruned. `globals.json` names what the browser, Foundry and Node supply
+ * the refusals with uses still standing, and fails when a count falls until it
+ * is pruned. `globals.json` names what the browser, Foundry and Node supply
  * beyond the language, and an entry is never a way to quiet a finding.
  */
 import { createNodeResolver, importX } from "eslint-plugin-import-x";
+import { BOOK_ROLES, folders, MAP_READERS, PARKED } from "./eslint.importer.config.mjs";
 import globals from "./globals.json" with { type: "json" };
 
-/** @typedef {{ selector: string, message: string }} Refusal */
+/** @typedef {import("./eslint.importer.config.mjs").Refusal} Refusal */
 
 /**
  * Globals a file may read and not write.
@@ -66,9 +68,14 @@ export default [
       "import-x/no-unresolved": ["error", { ignore: ["^/"] }],
     },
   },
-  { files: ["scripts/**/*.mjs"], languageOptions: { globals: readable(globals.scripts) }, rules: { "no-restricted-syntax": ["error", ...REALMS, ...SHELVES, ...NOTICES] } },
-  { files: ["scripts/lib/notify.mjs"], rules: { "no-restricted-syntax": ["error", ...REALMS, ...SHELVES] } },
+  { files: ["scripts/**/*.mjs"], languageOptions: { globals: readable(globals.scripts) }, rules: { "no-restricted-syntax": ["error", ...REALMS, ...SHELVES, ...NOTICES, ...PARKED] } },
+  { files: ["scripts/lib/notify.mjs"], rules: { "no-restricted-syntax": ["error", ...REALMS, ...SHELVES, ...PARKED] } },
   // The library itself, and two whose actions await `loadLibrary` before each read.
-  { files: ["scripts/lib/library.mjs", "scripts/importer/**/*.mjs", "scripts/classes/template-packages.mjs"], rules: { "no-restricted-syntax": ["error", ...REALMS, ...NOTICES] } },
+  { files: ["scripts/lib/library.mjs", "scripts/classes/template-packages.mjs"], rules: { "no-restricted-syntax": ["error", ...REALMS, ...NOTICES, ...PARKED] } },
+  { files: ["scripts/importer/**/*.mjs"], rules: { "no-restricted-syntax": ["error", ...REALMS, ...NOTICES, ...PARKED, ...MAP_READERS, ...BOOK_ROLES] } },
+  // A book's own folder, and the registry that declares the ids.
+  { files: ["scripts/importer/books/**/*.mjs", "scripts/importer/books.mjs"], rules: { "no-restricted-syntax": ["error", ...REALMS, ...NOTICES, ...PARKED, ...MAP_READERS] } },
+  { files: ["tools/importer/compile-cookbook.mjs"], rules: { "no-restricted-syntax": ["error", ...BOOK_ROLES] } },
   { files: ["tools/**/*.mjs", ".claude/**/*.mjs", "analysis/*.mjs"], languageOptions: { globals: readable(globals.tools) } },
+  ...folders,
 ];

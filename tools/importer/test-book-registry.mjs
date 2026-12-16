@@ -1,5 +1,7 @@
 /** The registry split: what the module offers (`BOOKS`) against what it knows (`REGISTRY`). No PDFs, no Foundry. */
 import assert from "node:assert";
+import fs from "node:fs";
+import { BOOK_CODE } from "../../scripts/importer/books/index.mjs";
 import { BOOKS, REGISTRY, bookIsJudges, bookLine, bookOfCite, citeFor, fingerprintProblems, fingerprintWarning, offeredBookFiles, parseCite, registryBookOf } from "../../scripts/importer/books.mjs";
 
 let pass = 0;
@@ -10,6 +12,11 @@ const KEPT = ["cat", "mm", "rr", "jj", "ax1", "scg"];
 check("the module offers every book it knows", Object.keys(BOOKS).join() === Object.keys(REGISTRY).join());
 check("the offered entries are the registry's own", Object.keys(BOOKS).every((id) => BOOKS[id] === REGISTRY[id]));
 check("the books the module keeps are registered", KEPT.every((id) => id in REGISTRY));
+{
+  const folders = fs.readdirSync(new URL("../../scripts/importer/books/", import.meta.url), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
+  check("every book folder is in `BOOK_CODE`, and only those", folders.join() === Object.keys(BOOK_CODE).sort().join());
+  check("every book folder is a registered book's", folders.every((id) => id in REGISTRY));
+}
 check("no entry declares a stat system of another game", Object.values(REGISTRY).every((b) => b.stats === undefined));
 check("a book from a line of its own is ACKS-native", REGISTRY.cat.line && REGISTRY.cat.stats === undefined);
 

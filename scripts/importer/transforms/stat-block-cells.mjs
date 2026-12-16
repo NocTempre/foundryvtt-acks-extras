@@ -15,7 +15,7 @@ import { readStatCells, descriptionText } from "../text-spans.mjs";
 import { classNamed } from "../../magic/repertoire.mjs";
 
 /** The books whose stat-block cells this transform serves: their entries' `statCells` are those books'. */
-const BOOKS = { mm: true, cat: true }; // silo-ok: the transform is these books' recipe; the book id guards it
+const BOOKS = { mm: true, cat: true }; // The transform is these books' recipe; the book id guards it
 
 /**
  * What a creature's `statCells` read, as the monster actor's treasure type
