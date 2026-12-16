@@ -5645,28 +5645,25 @@
   },
   "scripts/equipment/gear-tab.mjs": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 25
+      "count": 7
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 3
+      "count": 1
     },
     "@typescript-eslint/no-unsafe-argument": {
-      "count": 29
+      "count": 6
     },
     "@typescript-eslint/no-unsafe-assignment": {
-      "count": 63
+      "count": 20
     },
     "@typescript-eslint/no-unsafe-call": {
-      "count": 18
-    },
-    "@typescript-eslint/no-unsafe-class-instance-assignment": {
-      "count": 2
+      "count": 5
     },
     "@typescript-eslint/no-unsafe-member-access": {
-      "count": 122
+      "count": 30
     },
     "@typescript-eslint/no-unsafe-return": {
-      "count": 7
+      "count": 1
     },
     "@typescript-eslint/prefer-nullish-coalescing": {
       "count": 3
@@ -5675,7 +5672,7 @@
       "count": 1
     },
     "complexity": {
-      "count": 4
+      "count": 3
     },
     "logical-assignment-operators": {
       "count": 1
@@ -5699,9 +5696,6 @@
       "count": 8
     },
     "require-unicode-regexp": {
-      "count": 1
-    },
-    "sonarjs/different-types-comparison": {
       "count": 1
     },
     "sonarjs/no-alphabetical-sort": {

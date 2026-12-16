@@ -39,7 +39,7 @@ import { setPinnedPlace, pinnedPlaces } from "../location/reach.mjs";
 import { setDown } from "../location/ground.mjs";
 import { openStashDialog } from "../location/apps/stash-dialog.mjs";
 import { dismount, mountOf } from "../lib/mount.mjs";
-import { seatIsGM, takeFromPile } from "./gear-tab.mjs";
+import { asActor, asItem, seatIsGM, takeFromPile } from "./gear-tab.mjs";
 
 /**
  * A sheet showing the Equipment tab, as these handlers read one.
@@ -180,19 +180,19 @@ export const GEAR_TAB_ACTIONS = {
   /** Save what is in the character's hands as the set the button names. */
   async weaponSetRemember(_event, target) {
     if (!this.actor.isOwner) return;
-    await rememberSet(this.actor, /** @type {"melee" | "ranged"} */ (target.dataset["set"]));
+    await rememberSet(asActor(this.actor), /** @type {"melee" | "ranged"} */ (target.dataset["set"]));
   },
 
   /** Switch to the set the button names, by the gesture it names, and tell the table. */
   async weaponSetSwitch(_event, target) {
     if (!this.actor.isOwner) return;
-    await runSwitch(this.actor, /** @type {"melee" | "ranged"} */ (target.dataset["set"]), /** @type {"sheatheDraw" | "dropDraw"} */ (target.dataset["gesture"]));
+    await runSwitch(asActor(this.actor), /** @type {"melee" | "ranged"} */ (target.dataset["set"]), /** @type {"sheatheDraw" | "dropDraw"} */ (target.dataset["gesture"]));
   },
 
   /** Pick an away weapon up from its row. */
   async pickUpItem(_event, target) {
     const item = gearItemOf(this, target);
-    if (item && this.actor.isOwner) await runPickUp(this.actor, item);
+    if (item && this.actor.isOwner) await runPickUp(asActor(this.actor), asItem(item));
   },
 
   async cycleStrap(_event, target) {
@@ -224,7 +224,7 @@ export const GEAR_TAB_ACTIONS = {
   },
 
   async divideStack(_event, target) {
-    await promptDivide(gearItemOf(this, target));
+    await promptDivide(asItem(gearItemOf(this, target)));
   },
 
   /** Use… on a row: ask how much and spend it through the stack's own store, in a fight or out of one. */
@@ -233,7 +233,7 @@ export const GEAR_TAB_ACTIONS = {
     if (!item || !this.actor.isOwner) return;
     const fill = fillOf(item);
     if (fill?.unseen && !seatIsGM()) return;
-    await promptUse(item, { omitCount: blindTo(fill) });
+    await promptUse(asItem(item), { omitCount: blindTo(fill) });
   },
 
   /**
@@ -244,15 +244,15 @@ export const GEAR_TAB_ACTIONS = {
   async consolidateStack(_event, target) {
     const item = gearItemOf(this, target);
     if (!item || !this.actor.isOwner) return;
-    const plan = planConsolidate(this.actor, item);
+    const plan = planConsolidate(asActor(this.actor), asItem(item));
     if (!plan.draws.length) return;
-    if (actorInFight(this.actor)) {
+    if (actorInFight(asActor(this.actor))) {
       const judge = seatIsGM();
       notifyGuidance("warn", game.i18n.format(judge ? "ACKS-EQUIPMENT.consolidate.inFightJudge" : "ACKS-EQUIPMENT.consolidate.inFightPlayer", { name: this.actor.name }));
       if (!judge) return;
     }
     for (const box of plan.bypassed) await passLock(this.actor, box, "consolidate");
-    await consolidate(this.actor, item);
+    await consolidate(asActor(this.actor), asItem(item));
   },
 
   async containerToggle(_event, target) {
@@ -270,7 +270,7 @@ export const GEAR_TAB_ACTIONS = {
 
   async containerPick(_event, target) {
     const item = gearItemOf(this, target);
-    if (item) await pickLock(this.actor, item);
+    if (item) await pickLock(asActor(this.actor), asItem(item));
   },
 
   async containerBash(_event, target) {
@@ -297,7 +297,7 @@ export const GEAR_TAB_ACTIONS = {
   // nothing is notified here.
   async containerSetDown(_event, target) {
     const item = gearItemOf(this, target);
-    if (item) await setDown(this.actor, item);
+    if (item) await setDown(asActor(this.actor), asItem(item));
   },
 
   async annotateAll() {
@@ -368,11 +368,11 @@ export const GEAR_TAB_ACTIONS = {
   },
 
   mountOpen() {
-    openSheet(mountOf(this.actor));
+    openSheet(mountOf(asActor(this.actor)));
   },
 
   async mountDismount() {
-    await dismount(this.actor);
+    await dismount(asActor(this.actor));
   },
 };
 
@@ -393,7 +393,7 @@ async function moveOwn(actor, own, zone) {
     // refused wear says so: the model declines gear that declares no
     // place, or not this one, and a drop that bounces in silence reads as
     // a sheet that ignored it.
-    if (!(await placeItem(actor, own, key))) notifyGuidance("warn", loc("equipment.notWearable", { name: own.name, slot: wearLabel(key) }));
+    if (!(await placeItem(asActor(actor), asItem(own), key))) notifyGuidance("warn", loc("equipment.notWearable", { name: own.name, slot: wearLabel(key) }));
   } else if (kind === "loose") {
     if (containedIn(own)) await takeOut(own);
     else if (own.type === ITEM_TYPE.weapon) await looseWeapon(own);
@@ -427,15 +427,15 @@ export async function dropOnGearTab(sheet, event, item) {
       // move above has put the two in the same place. The move may have
       // queued a fold of the same two rows, so the join takes its turn after it.
       const onto = gearItemOf(sheet, /** @type {Element | null} */ (event.target));
-      if (onto && onto.id !== own.id) await joinInTurn(own, onto);
+      if (onto && onto.id !== own.id) await joinInTurn(asItem(own), asItem(onto));
     } catch (error) {
       console.error(`${MODULE_ID} | drop move failed`, error);
     }
     return { result: own };
   }
-  if (item.type === ITEM_TYPE.bundle) return { result: await dropBundle(actor, item) };
+  if (item.type === ITEM_TYPE.bundle) return { result: await dropBundle(asActor(actor), asItem(item)) };
   if (isCurrency(item)) {
-    await landCoin(actor, item);
+    await landCoin(asActor(actor), asItem(item));
     return { result: null };
   }
   return null;
@@ -469,7 +469,7 @@ export function bindGearTab(sheet) {
     select.addEventListener("change", (ev) => {
       ev.stopImmediatePropagation();
       const { set, slot } = select.dataset;
-      setSlot(sheet.actor, /** @type {"melee" | "ranged"} */ (set), /** @type {"main" | "off" | "grip"} */ (slot), select.value || null)
+      setSlot(asActor(sheet.actor), /** @type {"melee" | "ranged"} */ (set), /** @type {"main" | "off" | "grip"} */ (slot), select.value || null)
         .then((result) => {
           if (!result.ok) sheet.render();
         })
