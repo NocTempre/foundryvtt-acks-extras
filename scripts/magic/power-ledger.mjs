@@ -374,11 +374,11 @@ export function chipModel({ ledger, today, lifetimes, loc, judge, owns = judge =
     const rows = [...entries].reverse().map((e) => {
       const lot = lots.find((l) => l.id === e.id);
       const spent = e.amount < 0;
-      const off = !spent && !!lot && (lot.expired || lot.left <= 0);
+      const off = !spent && Boolean(lot) && (lot.expired || lot.left <= 0);
       let caption = e.ref;
       if (spent && e.fromStays) caption = e.ref || loc("removedStays");
       if (!spent && lot) caption = lot.expired ? loc("expired") : lot.left <= 0 ? loc("usedUp") : lot.stays ? loc("staysCaption") : words && lot.expiresDay !== null ? loc("fadesAfter", { span: words }) : "";
-      const unspentGain = !spent && !!lot && lot.left === lot.amount;
+      const unspentGain = !spent && Boolean(lot) && lot.left === lot.amount;
       const tag = `${spent ? "−" : "+"}${Math.abs(e.amount)}`;
       return {
         id: e.id,
@@ -391,9 +391,9 @@ export function chipModel({ ledger, today, lifetimes, loc, judge, owns = judge =
         tip: loc(e.stays ? "entryTipStays" : "entryTip", { name: nameOf(e), tag, day: e.day ?? "" }),
         glyph: e.stays ? "fa-thumbtack" : e.by === "judge" ? "fa-hand" : spent ? "fa-wand-sparkles" : "fa-bolt",
         spent,
-        stays: !!e.stays,
-        fromStays: !!e.fromStays,
-        pinned: !spent && !!lot?.stays && lot.left > 0,
+        stays: Boolean(e.stays),
+        fromStays: Boolean(e.fromStays),
+        pinned: !spent && Boolean(lot?.stays) && lot.left > 0,
         off,
         undoable: owns && (spent || unspentGain),
         undoRefused: owns && !spent && !unspentGain ? loc("undoSpent") : null,
@@ -405,8 +405,8 @@ export function chipModel({ ledger, today, lifetimes, loc, judge, owns = judge =
     const cite = life.byHand ? "" : life.cite || loc(`cite.${kind}`);
     const tail = [expiry ? loc("tipFades", { n: expiry.amount, days: expiry.inDays ?? "", day: expiry.day }) : "", life.byHand ? loc("tipByHand") : ""].filter(Boolean).join(" · ");
     const tip = `${loc("tipHead", { label: loc(`kind.${kind}`), balance })}${parts ? `: ${parts}` : `: ${loc("empty")}`}${tail ? ` · ${tail}` : ""}${cite ? ` (${cite})` : ""}`;
-    const count =
-      kind === POWER_KIND.arcane && owns
+    const count
+      = kind === POWER_KIND.arcane && owns
         ? {
             value: ledger.arcane.count ?? "",
             label: loc("countLabel"),

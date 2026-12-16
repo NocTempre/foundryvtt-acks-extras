@@ -30,12 +30,12 @@ let passed = 0;
 const ok = (name, fn) => {
   fn();
   passed++;
-  console.log("ok   " + name);
+  console.log(`ok   ${name}`);
 };
 const okAsync = async (name, fn) => {
   await fn();
   passed++;
-  console.log("ok   " + name);
+  console.log(`ok   ${name}`);
 };
 
 const POOLS = ["zp", "zq"];
@@ -247,7 +247,7 @@ ok("bookArtDoc: this book's table replaced, another book's table and cite kept",
   assert.equal(doc.cites[other], oc);
   assert.deepEqual(doc.tables[CITED], mine);
   assert.equal(doc.cites[CITED], `${BOOKS[CITED].short} p.${50 - (BOOKS[CITED].printedOffset ?? 0)}, ${52 - (BOOKS[CITED].printedOffset ?? 0)}`);
-  assert.ok(doc.source.pages.includes(oc.split(" p.")[0]) && doc.source.pages.includes(BOOKS[CITED].short), doc.source.pages);
+  assert.ok(doc.source.pages.includes(oc.split(" p.", 1)[0]) && doc.source.pages.includes(BOOKS[CITED].short), doc.source.pages);
   assert.ok(!doc.source.pages.includes("stale"));
   assert.deepEqual(layer, frozen, "the layer read is never mutated");
 });
@@ -403,7 +403,7 @@ await okAsync("pictureBlob: WebP 0.92 by default, alpha kept (nothing painted un
   assert.deepEqual(c.asked, [["image/webp", 0.92]]);
   assert.equal(art.ext, "webp");
   assert.deepEqual([art.width, art.height], [4, 2]);
-  assert.ok(!c.drawn.some((d) => d[0] === "fill"), "no background is painted");
+  assert.ok(c.drawn.every((d) => !(d[0] === "fill")), "no background is painted");
   c.done();
   const r = stubCanvas({ refuse: ["image/webp"] });
   const png = await pictureBlob({ width: 1, height: 1, kind: 3, data: new Uint8ClampedArray(4) });

@@ -14,7 +14,7 @@
  */
 import { uniform } from "../../lib/dice-random.mjs";
 
-const EXPR_RE = /^(?:(\d+)d(\d+))?\s*([+-]\d+)?\s*(?:[x×]\s*(\d+))?\s*(?:\((\d+)%\))?$/i;
+const EXPR_RE = /^(?:(\d+)d(\d+))?\s*(?:([+-]\d+)\s*)?(?:[x×]\s*(\d+))?\s*(?:\((\d+)%\))?$/i;
 
 /**
  * Parse an availability expression into dice count, die, modifier, multiplier and percent chance.
@@ -28,9 +28,9 @@ export function parseAvailability(expr) {
   const text = String(expr).trim();
   if (!text || text === "-" || text === "—") return null;
   // Fixed quantity with optional chance: "N" or "N (P%)".
-  const fixed = text.match(/^(\d+)\s*(?:\((\d+)%\))?$/);
+  const fixed = /^(\d+)\s*(?:\((\d+)%\))?$/.exec(text);
   if (fixed) return { count: 0, die: 0, mod: parseInt(fixed[1], 10), mult: 1, chance: fixed[2] ? parseInt(fixed[2], 10) : 100 };
-  const m = text.match(EXPR_RE);
+  const m = EXPR_RE.exec(text);
   if (!m || (!m[1] && !m[3])) return null;
   return {
     count: m[1] ? parseInt(m[1], 10) : 0,

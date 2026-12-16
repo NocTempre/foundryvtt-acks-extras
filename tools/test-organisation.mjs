@@ -69,7 +69,7 @@ check("the tables are the eight roles, each with its rows", Object.keys(got).joi
 check("a row keeps its key and printed label in order; a placeholder and a nameless row are skipped",
   got.village.rows.map((r) => `${r.key}:${r.label}`).join() === "wrangler:Wrangler,drifter:Drifter");
 check("a village cell is the printed text, and null where the page prints none", got.village.rows[0].cells.alba === "qq one" && got.village.rows[0].cells.cyth === null
-  && Object.keys(got.village.rows[0].cells).join() === "alba,brex,cyth");
+&& Object.keys(got.village.rows[0].cells).join() === "alba,brex,cyth");
 check("each table cites the page its own import recorded", got.village.cite === "XX p. 1" && got.troops.cite === "XX p. 2" && got.traits.cite === "XX p. 3");
 check("a band is whole numbers, a lone figure both ends, and a dash is null",
   JSON.stringify(got.troops.rows[0].cells) === '{"alba":{"min":44,"max":58},"brex":null,"cyth":{"min":27,"max":27}}');

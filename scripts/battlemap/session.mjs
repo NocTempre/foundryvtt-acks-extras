@@ -107,7 +107,7 @@ class CalibrationSession {
 
   /** Whether the chosen family writes hexes. */
   get isHexFamily() {
-    return !!HEX_TYPES[this.gridFamily];
+    return Boolean(HEX_TYPES[this.gridFamily]);
   }
 
   /**
@@ -175,7 +175,7 @@ class CalibrationSession {
   }
 
   get hasSamples() {
-    return !!(this.samples.squares.length || this.samples.corners.length || this.samples.scale);
+    return Boolean(this.samples.squares.length || this.samples.corners.length || this.samples.scale);
   }
 
   /* -------------------------------------------- */
@@ -259,7 +259,7 @@ class CalibrationSession {
    */
   setBoxOneHex(index, on) {
     const box = this.samples.squares[Number(index)];
-    if (!box || !!box.oneHex === !!on) return;
+    if (!box || Boolean(box.oneHex) === Boolean(on)) return;
     if (on) box.oneHex = true;
     else delete box.oneHex;
     this.#invalidate();
@@ -274,7 +274,7 @@ class CalibrationSession {
    */
   setSetup({ gridFamily, hexEven, units, mapSystem } = {}) {
     if (gridFamily !== undefined && GRID_FAMILIES.includes(gridFamily)) this.gridFamily = gridFamily;
-    if (hexEven !== undefined) this.hexEven = !!hexEven;
+    if (hexEven !== undefined) this.hexEven = Boolean(hexEven);
     if (units !== undefined) this.units = units || null;
     if (mapSystem !== undefined) this.mapSystem = mapSystem || null;
     this.#invalidate();
@@ -460,8 +460,8 @@ class CalibrationSession {
     for (const fn of [...this.listeners]) {
       try {
         fn(this);
-      } catch (err) {
-        console.error(`${MODULE_ID} | battlemap session listener failed`, err);
+      } catch (error) {
+        console.error(`${MODULE_ID} | battlemap session listener failed`, error);
       }
     }
   }

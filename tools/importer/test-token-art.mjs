@@ -95,7 +95,7 @@ const tokens = [
 ];
 const moved = planPlaced(tokens, BOOKART, art("wump"));
 ok("an unlinked token showing the old path moves to the new one", moved.length === 1 && moved[0].uuid === "T.a" && moved[0].src === art("wump"));
-ok("a linked token and a token the Judge changed are left", !moved.some((m) => m.uuid === "T.b" || m.uuid === "T.c"));
+ok("a linked token and a token the Judge changed are left", moved.every((m) => !(m.uuid === "T.b" || m.uuid === "T.c")));
 ok("nothing moves between equal paths", planPlaced(tokens, BOOKART, BOOKART).length === 0);
 
 /* --- the Foundry side, against an invented world ---------------------------------------- */
@@ -161,7 +161,7 @@ const pack = {
   },
 };
 const ownPack = { documentName: "Actor", collection: `${MODULE_ID}.shelf`, metadata: { packageType: "module", packageName: MODULE_ID }, async getIndex() { return [{ _id: "x", name: "Wump", type: "monster", prototypeToken: { texture: { src: `modules/${MODULE_ID}/x.png` } } }]; } };
-const corePack = { documentName: "Actor", collection: "acks.monsters", metadata: { packageType: "system", packageName: "acks" }, async getIndex() { return [{ _id: "x", name: "Wump", type: "monster", prototypeToken: { texture: { src: `modules/${PKG}/${"x"}.png` } } }]; } };
+const corePack = { documentName: "Actor", collection: "acks.monsters", metadata: { packageType: "system", packageName: "acks" }, async getIndex() { return [{ _id: "x", name: "Wump", type: "monster", prototypeToken: { texture: { src: `modules/${PKG}/x.png` } } }]; } };
 let active = true;
 globalThis.game = {
   user: { isGM: true },

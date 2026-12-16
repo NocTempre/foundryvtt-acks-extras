@@ -265,7 +265,7 @@ export function leapHeight({
 } = {}) {
   const figures = scoreFigures({ dex, acrobatics, level, dexCap });
   const score = figures.score;
-  const raised = !!acrobatics && (Number(level) || 0) > 0;
+  const raised = Boolean(acrobatics) && (Number(level) || 0) > 0;
   const needsScore = numOrNull(extended) === null && (raised || numOrNull(mod) === null);
   const bonus = needsScore && score === null ? null : dexModifier({ mod, extended, score, raised });
   const plus = leapPlus();
@@ -401,7 +401,7 @@ export function canClear(gapFeet, options = {}) {
 export function landingSave({ precarious = false, charging = false, acrobatics = false, saveBonus = null } = {}) {
   const given = saveBonus !== null && saveBonus !== "" && Number.isFinite(Number(saveBonus));
   return {
-    needed: !!(precarious || charging),
+    needed: Boolean(precarious || charging),
     save: "paralysis",
     bonus: !acrobatics ? 0 : given ? Number(saveBonus) : null,
   };

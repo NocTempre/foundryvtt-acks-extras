@@ -87,7 +87,7 @@ export async function dealHoard({ letter, style = "classic", toggles = {}, speci
 const idleDeal = (toggles, error) => ({ truths: [], errors: [error], cite: null, toggles, audit: [] });
 
 /** One deal with the hoard tables in hand; `null` where they did not load, which `dealHoard` words as the deal's error. */
-const dealLoaded = treasureSets.hoard.command(async function dealLoaded({ letter, style, toggles, special, roll }) {
+const dealLoaded = treasureSets.hoard.command(async ({ letter, style, toggles, special, roll }) => {
   const idle = (error) => idleDeal(toggles, error);
   if (!hasDoc(TREASURE_DOC_ID)) return idle({ code: "not-imported", table: TREASURE_DOC_ID });
   const coinNames = Object.fromEntries(Object.entries(COIN_NAME_KEY).map(([key, lang]) => [key, game.i18n.localize(lang)]));

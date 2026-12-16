@@ -246,7 +246,7 @@ const REFUSALS = Object.freeze(["gone", "notOwner", "noCard", "badOutcome", "noU
 /** How long after a pick's answer a redraw of its card still takes keyboard focus (a timing choice of the module). */
 const FOCUS_HOLD_MS = 1500;
 /** The longest a pick still in flight holds focus on its card: a relay to a GM who left never answers, and the hold must still close (a timing choice of the module). */
-const FOCUS_ASK_MS = 30000;
+const FOCUS_ASK_MS = 30_000;
 
 /**
  * The card a pick asked to keep keyboard focus on. One pick can redraw its card
@@ -361,8 +361,8 @@ export function bindControlSelect(message, html, { key, root, anchor, live = fal
         select.disabled = false;
         select.focus?.();
       })
-      .catch((err) => {
-        console.error(`${MODULE_ID} | a control end could not be set`, err);
+      .catch((error) => {
+        console.error(`${MODULE_ID} | a control end could not be set`, error);
         controlFocus.drop();
         select.disabled = false;
       });

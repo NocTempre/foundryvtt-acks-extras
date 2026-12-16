@@ -170,7 +170,7 @@ export function dealLines(deal) {
 export const dealKey = (deal) => dealLines(deal).map((line) => line.letter).join("");
 
 /** Whether the pot's deal list is the one it last dealt, so dealing it again would roll its hoards twice. */
-export const listDealt = (pot) => !!pot?.dealt && pot.dealt === dealKey(pot.deal);
+export const listDealt = (pot) => Boolean(pot?.dealt) && pot.dealt === dealKey(pot.deal);
 
 /**
  * What the Judge's Open does on a staging pot. In Table mode, with hoards
@@ -188,7 +188,7 @@ export function planTableOpen(pot, { confirmed = false } = {}) {
   if (pot.offered) return { ok: true, action: "offered" };
   const warning = lairWarning({ letters: lines, metInLair: pot.deal.metInLair });
   if (warning && !confirmed) return { ok: true, action: "warn", warning };
-  return { ok: true, action: "offer", lair: !!warning };
+  return { ok: true, action: "offer", lair: Boolean(warning) };
 }
 
 /**

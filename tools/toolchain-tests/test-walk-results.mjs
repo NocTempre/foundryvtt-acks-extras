@@ -38,7 +38,7 @@ const put = (root, rel, content) => {
   fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
   fs.writeFileSync(path.join(root, rel), content);
 };
-const crlf = (text) => text.replace(/\n/gu, "\r\n");
+const crlf = (text) => text.replaceAll("\n", "\r\n");
 
 // Every file below is invented.
 const MODULE_JSON = (extra = {}) => `${JSON.stringify({ id: "widget", title: "Widget", version: "1.0.0", download: "https://example.invalid/1.0.0/module.zip", manifest: "https://example.invalid/module.json", ...extra }, null, 2)}\n`;
@@ -54,7 +54,7 @@ const BASE = {
   "packs/_source/items/one.json": "{\n  \"name\": \"One\"\n}\n",
   "tools/e2e/x.spec.mjs": "console.log('PASS one');\n",
   "tools/e2e/helpers.mjs": "export const h = 1;\n",
-  "vendor/blob.bin": Buffer.from([0x41, 0x0d, 0x0a, 0x00, 0x42, 0x0d, 0x0a]),
+  "vendor/blob.bin": Buffer.from([0x41, 0x0D, 0x0A, 0x00, 0x42, 0x0D, 0x0A]),
   "scripts/odd name é.mjs": "export const odd = 1;\n",
   ".gitignore": "scratch/\npacks/*\n!packs/_source/\n",
 };
@@ -177,7 +177,7 @@ const CASES = [
   treeCase("a packs/_source change", (r) => put(r, "packs/_source/items/one.json", "{\n  \"name\": \"Two\"\n}\n"), false),
   treeCase("an untracked non-ignored scripts file", (r) => put(r, "scripts/new.mjs", "export const n = 1;\n"), false),
   treeCase("a tracked file deleted from disk", (r) => fs.rmSync(path.join(r, "scripts/b.mjs")), false),
-  treeCase("a change to a binary file's CRLF bytes", (r) => put(r, "vendor/blob.bin", Buffer.from([0x41, 0x0a, 0x00, 0x42, 0x0d, 0x0a])), false),
+  treeCase("a change to a binary file's CRLF bytes", (r) => put(r, "vendor/blob.bin", Buffer.from([0x41, 0x0A, 0x00, 0x42, 0x0D, 0x0A])), false),
   {
     name: "tree: the id of a clean working tree equals the id at HEAD",
     run: () => {
@@ -229,7 +229,7 @@ const CASES = [
         index: fs.readFileSync(path.join(root, ".git", "index")).toString("hex"),
         staged: git(root, ["ls-files", "-s"]),
         status: git(root, ["status", "--porcelain"]),
-        cached: (() => { try { git(root, ["diff", "--cached", "--quiet"]); return 0; } catch (e) { return e.status; } })(),
+        cached: (() => { try { git(root, ["diff", "--cached", "--quiet"]); return 0; } catch (error) { return error.status; } })(),
       });
       const before = snap();
       treeOf(root);
@@ -316,9 +316,9 @@ const CASES = [
   {
     name: "denylist: ZIP_DENYLIST equals the release workflow's zip -x globs",
     run: () => {
-      const text = fs.readFileSync(path.join(TEMPLATE_ROOT, ".github", "workflows", "release.yml"), "utf8").replace(/\r\n/gu, "\n");
+      const text = fs.readFileSync(path.join(TEMPLATE_ROOT, ".github", "workflows", "release.yml"), "utf8").replaceAll("\r\n", "\n");
       const start = text.indexOf("zip -r module.zip");
-      if (start < 0) return ["the workflow has no zip -r module.zip step"];
+      if (start === -1) return ["the workflow has no zip -r module.zip step"];
       const lines = text.slice(start).split("\n");
       const stanza = [];
       for (const line of lines) {
@@ -337,7 +337,7 @@ const CASES = [
       // zip's own -x matching, kept apart from RUNTIME_EXCLUDES: a path only
       // that list holds is still shipped in module.zip.
       const zipDenies = (rel) => W.ZIP_DENYLIST.some((glob) =>
-        new RegExp(`^${glob.replace(/[.+^${}()|[\]\\]/gu, "\\$&").replace(/\*/gu, ".*")}$`, "su").test(rel));
+        new RegExp(`^${glob.replace(/[.+^${}()|[\]\\]/gu, "\\$&").replaceAll("*", ".*")}$`, "su").test(rel));
       const want = { ".githooks/pre-commit": true, ".git/config": true, ".github/workflows/release.yml": true, ".gitignore": true, ".gitattributes": true, "scripts/module.mjs": false, "module.json": false };
       return Object.entries(want).filter(([p, v]) => zipDenies(p) !== v).map(([p, v]) => `${p}: expected the zip to ${v ? "leave it out" : "ship it"}`);
     },
@@ -521,9 +521,9 @@ try {
     let problems;
     try {
       problems = testCase.run();
-    } catch (e) {
+    } catch (error) {
       // A case that throws is that case's failure, and the cases after it still run.
-      problems = [`threw: ${String(e.stack ?? e).split("\n").slice(0, 4).join("\n  ")}`];
+      problems = [`threw: ${String(error.stack ?? error).split("\n").slice(0, 4).join("\n  ")}`];
     }
     if (problems.length) {
       failures++;

@@ -86,7 +86,7 @@ const DOUBLING_WORDS = Object.freeze(["double", "doubles", "doubled", "doubling"
 function shareParts(text) {
   const t = String(text ?? "").trim();
   if (FRACTION_GLYPHS[t]) return { num: FRACTION_GLYPHS[t][0], den: FRACTION_GLYPHS[t][1] };
-  const m = t.match(/^(\d+)\s*\/\s*(\d+)$/);
+  const m = /^(\d+)\s*\/\s*(\d+)$/.exec(t);
   return m && Number(m[1]) > 0 && Number(m[2]) > 0 ? { num: Number(m[1]), den: Number(m[2]) } : null;
 }
 
@@ -176,7 +176,7 @@ const SHARE_OF = Object.freeze({ 1: 2 });
 /** True when two value rows' words end on the same word: the class both name. */
 const sameClass = (a, b) => {
   const last = (t) => String(t ?? "").trim().toLowerCase().split(/\s+/).at(-1);
-  return !!last(a?.grant) && last(a.grant) === last(b?.grant);
+  return Boolean(last(a?.grant)) && last(a.grant) === last(b?.grant);
 };
 
 /**

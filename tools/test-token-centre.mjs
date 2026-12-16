@@ -9,7 +9,7 @@ import { brightestLightReaching } from "../scripts/lib/light.mjs";
 import { centreOffset, tokenCentre, tokenCorner } from "../scripts/lib/token-centre.mjs";
 
 let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log("ok   " + name); };
+const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
 
 const square = { grid: { size: 100, sizeX: 100, sizeY: 100 } };
 const hex = { grid: { size: 100, sizeX: 100, sizeY: 87 } };

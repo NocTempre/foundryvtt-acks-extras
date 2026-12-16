@@ -22,7 +22,7 @@ const FLAG = "flags.acks-extras.classes";
 const WIZARD = (key, data) => label(`ACKS-CLASSES.levelup.${key}`, data);
 const AUDIT = (key, data) => label(`ACKS-CLASSES.hpAudit.${key}`, data);
 /** What a template says before its first filled part, so a line is found whatever figures it holds. */
-const lead = (text) => text.split("\u0001")[0].trim();
+const lead = (text) => text.split("\u{1}", 1)[0].trim();
 
 /** Invented progression rows: a figure of experience a level and the dice given, none of them a book's. */
 const levels = (dice) => dice.map((hd, i) => ({ level: i + 1, xp: i * 1000, title: "", hd }));
@@ -128,7 +128,7 @@ test("the level-up wizard's roll is made once, survives a closed wizard, a page 
   await stored(judge, actor.uuid, `${FLAG}.hpRolls`).toEqual(expect.arrayContaining([expect.objectContaining({ level: 4, faces: kept.faces, max: applied })]));
   await stored(judge, actor.uuid, "system.hp.max").toBe(applied);
   await stored(judge, actor.uuid, `${FLAG}.levelUpRoll`).toBe(null);
-  const posted = await card(player, lead(WIZARD("chat", { name: actor.name, class: cls.name, level: 4, hp: "\u0001" })));
+  const posted = await card(player, lead(WIZARD("chat", { name: actor.name, class: cls.name, level: 4, hp: "\u{1}" })));
   await expect(posted).toBeVisible();
   await ledger.track(`ChatMessage.${await posted.getAttribute("data-message-id")}`, "ChatMessage");
 
@@ -137,7 +137,7 @@ test("the level-up wizard's roll is made once, survives a closed wizard, a page 
   await expect(max).toHaveValue(String(applied));
   const tip = await max.getAttribute("data-tooltip-text");
   expect(tip).toContain(AUDIT("head", { max: applied }));
-  expect(tip).toContain(lead(AUDIT("stepRoll", { level: 4, formula: "4d6", faces: "6, 6, 6, 6", parts: "\u0001", total: "\u0001", max: "\u0001" })));
+  expect(tip).toContain(lead(AUDIT("stepRoll", { level: 4, formula: "4d6", faces: "6, 6, 6, 6", parts: "\u{1}", total: "\u{1}", max: "\u{1}" })));
   await expect(sheet.getByText(AUDIT("short", { level: 4, faces: "6, 6, 6, 6", max: applied }))).toBeVisible();
 });
 

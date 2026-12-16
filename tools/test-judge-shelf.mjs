@@ -47,7 +47,7 @@ const packs = [];
 const settings = { compendiumConfiguration: {} };
 const calls = [];
 const makePack = (label, type) => {
-  const collection = `world.${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+  const collection = `world.${label.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-")}`;
   const pack = {
     collection,
     documentName: type,
@@ -55,7 +55,7 @@ const makePack = (label, type) => {
     folders: [],
     async configure(configuration) {
       calls.push({ collection, configuration });
-      settings.compendiumConfiguration[collection] = { ...(settings.compendiumConfiguration[collection] ?? {}), ...configuration };
+      settings.compendiumConfiguration[collection] = { ...settings.compendiumConfiguration[collection], ...configuration };
     },
   };
   packs.push(pack);
@@ -249,7 +249,7 @@ for (const book of index.books) {
 }
 check("every row of a book's own file carries the book's prefix, so the flag reaches it", strayed, []);
 const mixed = index.books.find((b) => bookIsJudges(b) && bookLine(b));
-ok("a lined Judge's book's own ids take its series' Judge line", !!mixed && lineOf(mixed) === judgeLine(bookLine(mixed)), mixed ?? "no lined Judge's book shipped");
+ok("a lined Judge's book's own ids take its series' Judge line", Boolean(mixed) && lineOf(mixed) === judgeLine(bookLine(mixed)), mixed ?? "no lined Judge's book shipped");
 /* ---------------- a seat's library is the shelves it opens ---------------- */
 
 const { libraryPacks, libraryDocs, loadLibrary, openPacks, seatOpens, isLibraryPack } = await import("../scripts/lib/library.mjs");
@@ -275,7 +275,7 @@ const collections = (list) => list.map((pack) => pack.collection);
 seat((pack) => !isJudges(pack));
 ok("a seat that cannot open a Judge's shelf does not count it in its library", collections(libraryPacks("Actor")).includes(shared.collection) && !libraryPacks("Actor").some(isJudges));
 await loadLibrary(["Actor"]);
-ok("a whole load asks the server for no shelf the seat cannot open", reads.includes(shared.collection) && !reads.some((c) => isJudges(packs.get(c))), reads.join(", "));
+ok("a whole load asks the server for no shelf the seat cannot open", reads.includes(shared.collection) && reads.every((c) => !isJudges(packs.get(c))), reads.join(", "));
 check("a library read on that seat answers with none of its documents", libraryDocs("Actor").map((d) => d.id), ["s1"]);
 ok("a scan of the packs passes it over", !openPacks("Actor").some(isJudges) && openPacks("Actor").includes(shared));
 ok("it is still one of the library's shelves", isLibraryPack(judges.collection) && importedPacks().some(({ pack }) => pack === judges));
@@ -288,7 +288,7 @@ ok("a whole load takes the Judge's shelf there", reads.includes(judges.collectio
 check("and a library read answers with both shelves' documents", libraryDocs("Actor").map((d) => d.id).sort(), ["j1", "j2", "s1"]);
 ok("a pack that gives no answer counts as open, and only a refusal closes one", seatOpens({}) && seatOpens({ visible: true }) && !seatOpens({ visible: false }));
 
-ok("and the same book's content rows take the series' open line",!!mixed && lineOfClaim(`${mixed}.room1`, null) === judgeLine(bookLine(mixed)) && lineOfClaim("def.class.anyone", mixed) === bookLine(mixed), mixed ?? "no lined Judge's book shipped");
+ok("and the same book's content rows take the series' open line", Boolean(mixed) && lineOfClaim(`${mixed}.room1`, null) === judgeLine(bookLine(mixed)) && lineOfClaim("def.class.anyone", mixed) === bookLine(mixed), mixed ?? "no lined Judge's book shipped");
 
 if (failed) {
   console.error(`${failed} check(s) failed`);

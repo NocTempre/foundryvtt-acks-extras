@@ -13,7 +13,7 @@ import crypto from "node:crypto";
 
 /** Deterministic prefixed 16-char id ("acksHm" + 10 hash chars) from a seed. */
 function did(seed) {
-  return "acksHm" + crypto.createHash("sha1").update(seed).digest("hex").slice(0, 10);
+  return `acksHm${crypto.createHash("sha1").update(seed).digest("hex").slice(0, 10)}`;
 }
 
 /**
@@ -49,7 +49,7 @@ export function buildMacros() {
 ${guard("Loyalty Check", "openLoyaltyRoll")}
 ${SELECTED}
 if (!actor) return ui.notifications.warn("Select a hireling token first.", { console: false });
-api.openLoyaltyRoll(actor);`
+api.openLoyaltyRoll(actor);`,
     ),
     macro(
       "Obedience Check (Selected)",
@@ -58,7 +58,7 @@ api.openLoyaltyRoll(actor);`
 ${guard("Obedience Check", "openObedienceRoll")}
 ${SELECTED}
 if (!actor) return ui.notifications.warn("Select a hireling token first.", { console: false });
-api.openObedienceRoll(actor);`
+api.openObedienceRoll(actor);`,
     ),
     macro(
       "Generate Followers (Selected)",
@@ -67,7 +67,7 @@ api.openObedienceRoll(actor);`
 ${guard("Generate Followers", "openFollowersDialog")}
 ${SELECTED}
 if (!actor) return ui.notifications.warn("Select a character token first.", { console: false });
-api.openFollowersDialog(actor);`
+api.openFollowersDialog(actor);`,
     ),
     macro(
       "Recruit Monster (Targeted)",
@@ -82,7 +82,7 @@ const captured = await foundry.applications.api.DialogV2.confirm({
   classes: ["acks-extras", "acks-extras-scroll"],
   content: "<p>Was the monster defeated and captured (MM 351)? Choose No for an offer made in peace or at market.</p>",
 });
-api.recruitMonster(monster, employer, { captured });`
+api.recruitMonster(monster, employer, { captured });`,
     ),
     macro(
       "Process Recruitment Time Now",
@@ -90,7 +90,7 @@ api.recruitMonster(monster, employer, { captured });`
       `// Advance every place's recruitment postings by the time that has passed — GM only.
 ${guard("Process Recruitment Time", "processAllLocations")}
 if (!game.user.isGM) return ui.notifications.warn("Processing recruitment time is a GM tool.", { console: false });
-api.processAllLocations().then(() => ui.notifications.info("Recruitment postings processed."));`
+api.processAllLocations().then(() => ui.notifications.info("Recruitment postings processed."));`,
     ),
   ];
 }

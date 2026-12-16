@@ -64,7 +64,7 @@ function cardPost(actor, effect, record, { n, at }) {
  * where a save is due. A pass whose document did not load posts nothing and
  * leaves the saves owed for the next one.
  */
-const postDue = characterSheetSets.wounds.command(async function postDue(actor, effect, due, post, state) {
+const postDue = characterSheetSets.wounds.command(async (actor, effect, due, post, state) => {
   for (const save of due) {
     if (!(await post(actor, cardPost(actor, effect, woundOf(effect), save)))) break;
     const next = { ...state, posted: save.n };
@@ -107,7 +107,7 @@ async function settle(actor, post) {
  */
 export function settleWounds(actor, post = postSaveCard) {
   if (!actor?.id || actor.pack || actor.type !== ACTOR_TYPE.character || !isPrimaryGM()) return Promise.resolve();
-  return lanes(actor.id, () => settle(actor, post)).catch((err) => console.error(`${MODULE_ID} | the wound death saves could not be settled for ${actor.name}`, err));
+  return lanes(actor.id, () => settle(actor, post)).catch((error) => console.error(`${MODULE_ID} | the wound death saves could not be settled for ${actor.name}`, error));
 }
 
 /** Every character holding a wound with a death save, settled one after another. */

@@ -237,7 +237,7 @@ export function wouldCycle(uuid, parentUuid, index) {
 export function planReparent(uuid, parentUuid, index) {
   if (!uuid) return { ok: false, reason: "missing" };
   const current = index?.get(uuid)?.parentUuid ?? null;
-  // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty uuid means no parent
+
   const next = parentUuid || null;
   if (current === next) return { ok: false, reason: "same" };
   if (next && wouldCycle(uuid, next, index)) return { ok: false, reason: "cycle" };
@@ -305,7 +305,7 @@ export function mergeOccupants(stored, derived) {
  */
 export function visibleOccupants(rows, { isGM = false, ownedUuids = [] } = {}) {
   if (isGM) return [...(rows ?? [])];
-  const owned = new Set(ownedUuids ?? []);
+  const owned = new Set(ownedUuids);
   return (rows ?? []).filter((row) => {
     if (!row?.hidden) return true;
     return row.ownerUuid ? owned.has(row.ownerUuid) : false;
@@ -322,7 +322,6 @@ export function groupOccupants(rows) {
   /** @type {Map<string, (Occupant | null | undefined)[]>} */
   const buckets = new Map();
   for (const row of rows ?? []) {
-    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty kind is the actor kind too
     const kind = row?.kind || OCCUPANT_KIND.ACTOR;
     const bucket = buckets.get(kind) ?? [];
     bucket.push(row);

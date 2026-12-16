@@ -214,7 +214,7 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
     const context = await super._prepareContext(options);
     const item = this.item;
     const gm = game.user.isGM;
-    const disguised = !!item.getFlag(MODULE_ID, ITEM_FLAGS.DISGUISE);
+    const disguised = Boolean(item.getFlag(MODULE_ID, ITEM_FLAGS.DISGUISE));
     // A Judge reads the Secret blocks (with core's Reveal); a seat looking as a player does, and the
     // disguise's mask box, read the description with every unrevealed block removed.
     const showSecrets = seesSecrets() && !this.#ui.previewAsPlayer;
@@ -375,8 +375,8 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
     for (const [what, step] of steps) {
       try {
         step();
-      } catch (err) {
-        console.error(`${MODULE_ID} | item sheet: ${what} failed`, err);
+      } catch (error) {
+        console.error(`${MODULE_ID} | item sheet: ${what} failed`, error);
       }
     }
   }
@@ -397,7 +397,7 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
   #mountConstruction() {
     const mount = this.element.querySelector('[data-mount="construction"]');
     if (!mount || mount.children.length) return;
-    mount.append(buildConstructionPanel(this.item, { editing: !!this.#model?.editing, redraw: this }));
+    mount.append(buildConstructionPanel(this.item, { editing: Boolean(this.#model?.editing), redraw: this }));
   }
 
   #mountMagic() {
@@ -419,7 +419,7 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
         .then((answer) => {
           if (!answer.written) input.value = readItemState(this.item).implementLevel ?? "";
         })
-        .catch((e) => console.error(`${MODULE_ID} | implement level`, e));
+        .catch((error) => console.error(`${MODULE_ID} | implement level`, error));
     });
   }
 
@@ -436,7 +436,7 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
         ev.stopPropagation(); // an apparent-identity write, not a form submit
         if (!game.user.isGM) return;
         const key = input.dataset.disguiseField;
-        setApparent(this.item, { [key]: typedApparent(key, input.value) }).catch((e) => console.error(`${MODULE_ID} | disguise field`, e));
+        setApparent(this.item, { [key]: typedApparent(key, input.value) }).catch((error) => console.error(`${MODULE_ID} | disguise field`, error));
       });
     }
   }
@@ -447,7 +447,7 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
     ta.dataset.wired = "1";
     ta.addEventListener("change", (ev) => {
       ev.stopPropagation(); // a flag write, not a form submit
-      setSpellbookSpells(this.item, parseSpellList(ta.value)).catch((e) => console.error(`${MODULE_ID} | spellbook`, e));
+      setSpellbookSpells(this.item, parseSpellList(ta.value)).catch((error) => console.error(`${MODULE_ID} | spellbook`, error));
     });
   }
 
@@ -493,7 +493,7 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
       if (dropped.documentName !== "Item" || dropped.id === this.item.id) return null;
       if (isVariationItem(dropped)) {
         if (locked()) return null;
-        await applyVariation(this.item, dropped, { move: !!containedIn(dropped) });
+        await applyVariation(this.item, dropped, { move: Boolean(containedIn(dropped)) });
         this.render();
         return dropped;
       }
@@ -515,7 +515,7 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
         if (locked()) return null;
         const rec = containerOf(this.item) ?? {};
         const keys = [...(rec.keys ?? [])];
-        if (dropped.uuid !== this.item.uuid && !keys.some((k) => sameKey(k, dropped))) keys.push({ uuid: dropped.uuid, name: dropped.name, source: keySourceOf(dropped) });
+        if (dropped.uuid !== this.item.uuid && keys.every((k) => !sameKey(k, dropped))) keys.push({ uuid: dropped.uuid, name: dropped.name, source: keySourceOf(dropped) });
         await setContainerRecord(this.item, { keys });
         this.render();
         return dropped;
@@ -529,8 +529,8 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
         this.render();
         return dropped;
       }
-    } catch (err) {
-      console.error(`${MODULE_ID} | item sheet drop failed`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | item sheet drop failed`, error);
     }
     return null;
   }
@@ -800,7 +800,7 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
     const keys = Object.keys(named.NAMED_CATEGORIES);
     const ladder = field("ladder").split(",").map((s) => s.trim().toLowerCase()).filter((s) => keys.includes(s));
     const record = {
-      ...(rec ?? {}),
+      ...rec,
       trueName: field("trueName").trim(),
       givenName: rec?.givenName ?? item.name,
       ladder,
@@ -879,7 +879,7 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
   }
 
   static async #onToggleDisguisable() {
-    const on = !!this.item.getFlag(MODULE_ID, SHEET_FLAGS.DISGUISABLE);
+    const on = Boolean(this.item.getFlag(MODULE_ID, SHEET_FLAGS.DISGUISABLE));
     if (on) await this.item.unsetFlag(MODULE_ID, SHEET_FLAGS.DISGUISABLE);
     else await this.item.setFlag(MODULE_ID, SHEET_FLAGS.DISGUISABLE, true);
   }
@@ -888,7 +888,7 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
     const kind = target.dataset.kind;
     if (!ACCEPT_KINDS.includes(kind)) return;
     const rec = containerOf(this.item) ?? {};
-    const accepts = new Set(rec.accepts ?? []);
+    const accepts = new Set(rec.accepts);
     if (accepts.has(kind)) accepts.delete(kind);
     else accepts.add(kind);
     await setContainerRecord(this.item, { accepts: ACCEPT_KINDS.filter((k) => accepts.has(k)) });

@@ -60,7 +60,7 @@ export function shopPacks(excluded = excludedSources()) {
 async function entryOf(uuid) {
   const doc = await fromUuid(uuid).catch(() => null);
   if (!doc || doc.documentName !== "Item" || doc.parent) return null;
-  return { data: doc.toObject(), uuid: doc.uuid, inCompendium: !!doc.pack, variations: variationDataOf(doc) };
+  return { data: doc.toObject(), uuid: doc.uuid, inCompendium: Boolean(doc.pack), variations: variationDataOf(doc) };
 }
 
 /**

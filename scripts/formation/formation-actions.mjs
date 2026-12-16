@@ -125,7 +125,7 @@ function seatOwnsMember(formation) {
 
 /** May the current user write the saved marching orders, the one world list every party shares? Foundry's own answer for changing world settings, so an Assistant whose grant was revoked is refused as core refuses the write. */
 function seatCanSaveOrders() {
-  return !!game.user.can?.("SETTINGS_MODIFY");
+  return Boolean(game.user.can?.("SETTINGS_MODIFY"));
 }
 
 /** Does the current (non-GM) user own this member's actor (a summon's, by its token)? */
@@ -264,7 +264,7 @@ export const SHARED_ACTIONS = {
     // The deal credits every participant, so a seat deals only where it owns them all.
     if (!game.user.isGM) {
       const participants = participantsOf(formation);
-      if (!participants.length || !participants.every((actor) => actor.isOwner)) return;
+      if (!participants.length || participants.some((actor) => !actor.isOwner)) return;
     }
     openRewards(formation);
   },
@@ -533,7 +533,6 @@ export const SHARED_ACTIONS = {
     this.render();
   },
 
-
   /** Roll the day's sky from the imported tables. A seat that owns a member presses it too; the Judge's client rolls. */
   async travelWeatherRoll() {
     const formation = this.formation;
@@ -787,8 +786,10 @@ export const SHARED_ACTIONS = {
     else new SkillAuditApp({ formationId: formation.id }).render(true);
   },
 
-  /** Change the party's image like any other actor: actor, prototype, and
-   *  placed token all update together. */
+  /**
+   * Change the party's image like any other actor: actor, prototype, and
+   *  placed token all update together.
+   */
   async editPartyImage() {
     const formation = this.formation;
     if (!formation) return;
@@ -800,7 +801,7 @@ export const SHARED_ACTIONS = {
       type: "image",
       current: actor.img,
       callback: async (path) => {
-        await actor.update({ img: path, "prototypeToken.texture.src": path });
+        await actor.update({ "img": path, "prototypeToken.texture.src": path });
         const token = getPartyToken(formation);
         if (token) await token.update({ "texture.src": path });
         this.render();
@@ -997,7 +998,7 @@ export const SHARED_ACTIONS = {
     let turns = manualTurns;
     let source = SPELL_SOURCES.hand;
     if (pick) {
-      const [actorId, itemId] = pick.split("|");
+      const [actorId, itemId] = pick.split("|", 2);
       const caster = game.actors.get(actorId);
       const item = caster?.items.get(itemId);
       if (item) {
@@ -1491,7 +1492,7 @@ export const SHARED_ACTIONS = {
     // it; the turn clock's modes toggle the flag itself.
     const was = travelOf(formation).mode === "journey"
       ? formation.clock.pausedBy === "judge"
-      : !!formation.clock.paused;
+      : Boolean(formation.clock.paused);
     formation.clock.paused = !was;
     // Who paused it is recorded.
     formation.clock.pausedBy = formation.clock.paused ? "judge" : null;

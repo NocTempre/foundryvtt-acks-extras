@@ -56,7 +56,7 @@ const whole = (v) => typeof v === "number" && Number.isFinite(v);
 const word = (v) => (typeof v === "string" && v.trim() ? v.trim() : null);
 
 /** The reference to one figure of an imported rules row, `base` naming its registry `{doc, table}`. */
-export const refTo =(base, rowKey, figure) => ({ doc: base.doc, table: base.table, row: rowKey, figure });
+export const refTo = (base, rowKey, figure) => ({ doc: base.doc, table: base.table, row: rowKey, figure });
 
 /** The item document a shape is minted as: named by the row, its page on the cookbook id and the carrier's flag holding the activation and the one row. */
 function itemData(row, kind, rowData, activation = { kind, state: { active: false, activationId: "", regionId: "" } }) {
@@ -105,7 +105,7 @@ export function resolveSaveWhen(figures, { circumstance = () => null, miss = () 
   const printed = word(figures?.[FIGURE.saveCircumstance]);
   if (!qualifier && !printed) return null;
   const when = printed ? circumstance(printed) : null;
-  const magical = !!qualifier && MAGICAL_WORDS.includes(qualifier.toLowerCase().replace(/[^a-z]/g, ""));
+  const magical = Boolean(qualifier) && MAGICAL_WORDS.includes(qualifier.toLowerCase().replaceAll(/[^a-z]/g, ""));
   if (!when) miss(FIGURE.saveCircumstance, printed);
   if (!magical) miss(FIGURE.saveQualifier, qualifier);
   return when && magical ? { when, magical: true } : null;

@@ -13,8 +13,8 @@ import assert from "node:assert/strict";
 
 /** A stand-in Roll: the formula's extremes by arithmetic, the throw landing on the high end. */
 const extreme = (formula, high) => {
-  const text = String(formula).replace(/(\d+)d(\d+)/g, (_m, n, die) => String(high ? Number(n) * Number(die) : Number(n)));
-  return Function(`return (${text});`)();
+  const text = String(formula).replaceAll(/(\d+)d(\d+)/g, (_m, n, die) => String(high ? Number(n) * Number(die) : Number(n)));
+  return new Function(`return (${text});`)();
 };
 globalThis.foundry = { utils: { escapeHTML: (s) => String(s) } };
 globalThis.game = {
@@ -29,11 +29,13 @@ globalThis.Roll = class {
     this.formula = formula;
     rolled.push(formula);
   }
+
   async evaluate() {
     this.total = extreme(this.formula, true);
     this.result = String(this.total);
     return this;
   }
+
   evaluateSync({ minimize = false } = {}) {
     this.total = extreme(this.formula, !minimize);
     return this;
@@ -92,7 +94,7 @@ const perLevel = (base, per) => ({ kind: "perLevel", base, per });
 
 /** An ability item as the importer leaves it: a cookbook id and its effect rows. */
 const ability = (name, id, effects, extras = {}) => ({
-  id: name.replace(/\W/g, ""),
+  id: name.replaceAll(/\W/g, ""),
   name,
   type: "ability",
   flags: { "acks-extras": { cookbook: { id }, extras: { effects, ...extras } } },
@@ -369,7 +371,7 @@ await ta("a card's Apply to my targets rolls the new targets' saves with the cas
   const body = { innerHTML: "", querySelectorAll: () => [button] };
   hooked.renderChatMessageHTML(message, { nodeType: 1, querySelector: () => body });
   click({ preventDefault() {} });
-  for (const end = Date.now() + 10_000; !updates.length && Date.now() < end; ) await new Promise((resolve) => setTimeout(resolve, 1));
+  for (const end = Date.now() + 10_000; !updates.length && Date.now() < end;) await new Promise((resolve) => setTimeout(resolve, 1));
   game.user.targets = new Set();
   const [update] = updates;
   const key = Object.keys(update).find((k) => /\.targets\.t\w+$/.test(k));
@@ -390,7 +392,7 @@ await ta("an owner of the caster who did not author the card presses Apply to my
   emitted.length = 0;
   hooked.renderChatMessageHTML(message, { nodeType: 1, querySelector: () => ({ innerHTML: "", querySelectorAll: () => [button] }) });
   click({ preventDefault() {} });
-  for (const end = Date.now() + 10_000; !emitted.length && Date.now() < end; ) await new Promise((resolve) => setTimeout(resolve, 1));
+  for (const end = Date.now() + 10_000; !emitted.length && Date.now() < end;) await new Promise((resolve) => setTimeout(resolve, 1));
   game.user.targets = new Set();
   assert.deepEqual(updates, [], "nothing is written from the presser's own client");
   assert.deepEqual(emitted.map((e) => [e.action, e.payload]), [["acks-extras.magicCastWrite", { op: "targets", messageId: "m5", tokenUuids: [token.uuid] }]]);

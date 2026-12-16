@@ -135,7 +135,7 @@ function onDeleteEffect(effect) {
   const seal = sealOf(effect);
   const record = spellEffectOf(effect);
   if (!seal || !record) return;
-  endSeal({ castId: record.castId, seal }).catch((err) => console.error(`${MODULE_ID} | a seal's end could not be carried out`, err));
+  endSeal({ castId: record.castId, seal }).catch((error) => console.error(`${MODULE_ID} | a seal's end could not be carried out`, error));
 }
 
 /**
@@ -175,6 +175,6 @@ export function registerCastSeal() {
   registerHandler(SEAL_HANDLER, sealHandler);
   Hooks.on("deleteActiveEffect", onDeleteEffect);
   Hooks.once("ready", () => {
-    sweepSeals().catch((err) => console.error(`${MODULE_ID} | the seal sweep failed`, err));
+    sweepSeals().catch((error) => console.error(`${MODULE_ID} | the seal sweep failed`, error));
   });
 }

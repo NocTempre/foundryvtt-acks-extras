@@ -123,7 +123,7 @@ const positiveWhole = (value) => {
  * null: a Judge's override is free text, and nothing but dice reaches a roll.
  */
 export const diceFormula = (value) => {
-  const m = /^\s*(\d+)\s*d\s*(\d+)\s*(?:[*×x]\s*(\d+))?\s*$/i.exec(String(value ?? ""));
+  const m = /^\s*(\d+)\s*d\s*(\d+)\s*(?:[*×x]\s*(\d+)\s*)?$/i.exec(String(value ?? ""));
   if (!m || !(Number(m[1]) > 0) || !(Number(m[2]) > 0)) return null;
   return m[3] && Number(m[3]) > 0 ? `${Number(m[1])}d${Number(m[2])}*${Number(m[3])}` : `${Number(m[1])}d${Number(m[2])}`;
 };
@@ -164,7 +164,7 @@ export const ROLES = Object.freeze({
 });
 
 /** The roles in the order they are listed. */
-export const ROLE_ORDER =Object.freeze([
+export const ROLE_ORDER = Object.freeze([
   ROLES.SCOUT,
   ROLES.MAPPER,
   ROLES.POLE,
@@ -174,7 +174,7 @@ export const ROLE_ORDER =Object.freeze([
 ]);
 
 /** The lang key of each role's label. */
-export const ROLE_LABELS =Object.freeze({
+export const ROLE_LABELS = Object.freeze({
   [ROLES.MAPPER]: "ACKS-FORMATION.role.mapper",
   [ROLES.SCOUT]: "ACKS-FORMATION.role.scout",
   [ROLES.REARGUARD]: "ACKS-FORMATION.role.rearguard",
@@ -184,7 +184,7 @@ export const ROLE_LABELS =Object.freeze({
 });
 
 /** The lang key of each role's hint. */
-export const ROLE_HINTS =Object.freeze({
+export const ROLE_HINTS = Object.freeze({
   [ROLES.MAPPER]: "ACKS-FORMATION.role.mapperHint",
   [ROLES.SCOUT]: "ACKS-FORMATION.role.scoutHint",
   [ROLES.REARGUARD]: "ACKS-FORMATION.role.rearguardHint",
@@ -212,7 +212,6 @@ export { RELEASED_SAVE_KEYS as SAVE_KEYS } from "../lib/actor-compat.mjs";
  * keep reading it from one place.
  */
 export { LIGHT_SOURCES, lightGear } from "../lib/light.mjs";
-
 
 /** A pole probe needs the physical implement: a pole item or a polearm. */
 export const POLE_ITEM_PATTERN = /\bpole\b|polearm|spear|pike|halberd|glaive|lance/i;

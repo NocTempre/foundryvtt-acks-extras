@@ -107,7 +107,7 @@ export function regardedBy(records, uuid) {
       name: record.name ?? "",
       stance: row.stance ?? "neutral",
       note: row.note ?? "",
-      hidden: !!row.hidden,
+      hidden: Boolean(row.hidden),
     });
   }
   return out;
@@ -116,7 +116,7 @@ export function regardedBy(records, uuid) {
 /** Every place a record is behind the door of: its seat first, then its holdings, deduped. */
 export function placesHeld(record) {
   const held = [record?.seatUuid ?? "", ...(record?.holdings ?? []).map((h) => h?.uuid ?? "")];
-  return [...new Set(held.filter((u) => !!u))];
+  return [...new Set(held.filter((u) => Boolean(u)))];
 }
 
 /**
@@ -142,7 +142,7 @@ export function isConcealedMember(members, uuid) {
   if (!uuid) return false;
   return (members ?? []).some((m) => {
     const row = m?.toObject?.() ?? m;
-    return row?.uuid === uuid && !!row.hidden;
+    return row?.uuid === uuid && Boolean(row.hidden);
   });
 }
 

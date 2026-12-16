@@ -45,8 +45,10 @@ export default class RaceData extends foundry.abstract.TypeDataModel {
       /** The racial-value ladder, one rung per spendable value. */
       values: new ArrayField(valueRung()),
 
-      /** Always-on traits outside the ladder (tongues, size), for the sheet
-       *  and for simple-mode classes that bind this race by ref. */
+      /**
+       * Always-on traits outside the ladder (tongues, size), for the sheet
+       *  and for simple-mode classes that bind this race by ref.
+       */
       traits: new ArrayField(new SchemaField({ name: str(), ref: str(), html: html() })),
 
       /**
@@ -58,8 +60,10 @@ export default class RaceData extends foundry.abstract.TypeDataModel {
         count: int(0, { min: 0 }),
       }),
 
-      /** The race's printed save modifiers are already factored into its
-       *  classes' printed save tables — the same warning ClassData carries. */
+      /**
+       * The race's printed save modifiers are already factored into its
+       *  classes' printed save tables — the same warning ClassData carries.
+       */
       factored: bool(),
 
       /**
@@ -71,11 +75,15 @@ export default class RaceData extends foundry.abstract.TypeDataModel {
       stackXpDiscount: num({ integer: true }),
       /** Extra hit points per level past the last die level the race prints. */
       hpPastLastDie: num({ integer: true }),
-      /** Post-8th-level XP increases: `chassis` is a saves-chassis key,
-       *  "crusaderThief" for the shared tier, or "" for every chassis. */
+      /**
+       * Post-8th-level XP increases: `chassis` is a saves-chassis key,
+       *  "crusaderThief" for the shared tier, or "" for every chassis.
+       */
       postEight: new ArrayField(new SchemaField({ chassis: str(), delta: num({ integer: true }) })),
-      /** True where the race's experience keeps doubling past the level the flat
-       *  increases begin at (a printed rule of the race, in place of `postEight`). */
+      /**
+       * True where the race's experience keeps doubling past the level the flat
+       *  increases begin at (a printed rule of the race, in place of `postEight`).
+       */
       postEightDoubles: bool(),
     };
   }

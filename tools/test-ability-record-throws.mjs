@@ -20,7 +20,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 let passed = 0;
-const ok = async (name, fn) => { await fn(); passed++; console.log("ok   " + name); };
+const ok = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
 
 const LANG = JSON.parse(fs.readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
 const ROOT = "ACKS-ABILITIES";
@@ -30,7 +30,7 @@ const OWN = {
   [`${ROOT}.roll.grantedAt`]: "Read at level {level}.",
 };
 const textOf = (key) => OWN[key] ?? LANG[key] ?? key;
-const format = (key, data = {}) => String(textOf(key)).replace(/\{(\w+)\}/g, (_, name) => String(data[name] ?? ""));
+const format = (key, data = {}) => String(textOf(key)).replaceAll(/\{(\w+)\}/g, (_, name) => String(data[name] ?? ""));
 
 class Stub {}
 const posted = [];
@@ -83,7 +83,7 @@ const record = (label, parts, cite = "XX p.1") => ({
   id: `fx${++serial}`,
   disabled: false,
   statuses: [],
-  flags: { "acks-extras": { rollMods: { id: `def.spell.${label.toLowerCase().replace(/\s+/g, "")}`, label, cite, sourceAlignment: "lawful", parts } } },
+  flags: { "acks-extras": { rollMods: { id: `def.spell.${label.toLowerCase().replaceAll(/\s+/g, "")}`, label, cite, sourceAlignment: "lawful", parts } } },
 });
 /** A character at `level` holding `items`, under `effects`. */
 function actor(items, effects = [], level = 3) {
@@ -333,7 +333,7 @@ await ok("rollGrantedThrow rolls the listed throw as one line on the party card 
   assert.equal(posted.length, 1);
   assert.match(posted[0].data.content, /12\+/, "the card carries the figure rolled against");
   assert.match(posted[0].data.content, /acks-extras-roll-card/, "on the party card's format, not the system's card");
-  assert.equal(posted[0].data.content.split("<tbody>")[1].split("<tr").length - 1, 1, "one line");
+  assert.equal(posted[0].data.content.split("<tbody>", 2)[1].split("<tr").length - 1, 1, "one line");
   a.appliedEffects = [];
   posted.length = 0;
   assert.equal(await rollGrantedThrow(a, g, { skipDialog: true }), null, "the record ended");
@@ -360,7 +360,7 @@ await ok("two unlabelled rolls of one ability read apart by their targets; a lab
 
 await ok("secrecyOf: the throw's own word decides, and a blank one follows the ability's Blind roll", () => {
   const blind = (on) => ({ system: { blindroll: on } });
-  const expected = { "": ["open", "secret"], open: ["open", "open"], secret: ["secret", "secret"] };
+  const expected = { "": ["open", "secret"], "open": ["open", "open"], "secret": ["secret", "secret"] };
   for (const [secrecy, [off, on]] of Object.entries(expected)) {
     assert.equal(rolls.secrecyOf({ secrecy }, blind(false)), off, `${secrecy || "blank"} over a plain ability`);
     assert.equal(rolls.secrecyOf({ secrecy }, blind(true)), on, `${secrecy || "blank"} over a blind ability`);
@@ -425,7 +425,7 @@ await ok("a secret throw from a player's seat goes through postSecretThrow: the 
   foundry.applications.handlebars.renderTemplate = async (_t, data) => `<section>${JSON.stringify(data.result)}</section>`;
   const r = await rolled(skill).finally(() => { foundry.applications.handlebars.renderTemplate = template; });
   assert.equal(r.posted.length, 2, "the line and the card");
-  assert.ok(!r.posted.some((p) => p.roll), "no message carries toMessage's Roll");
+  assert.ok(r.posted.every((p) => !p.roll), "no message carries toMessage's Roll");
   const [line, card] = r.posted.map((p) => p.data);
   assert.equal(line.whisper, undefined, "the line is public");
   assert.match(line.content, /Tester/, "it names who tried");

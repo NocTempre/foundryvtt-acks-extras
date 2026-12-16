@@ -162,7 +162,7 @@ export default class PotSheet extends RulesMixin(HandlebarsApplicationMixin(Docu
   #stages() {
     const isGM = game.user.isGM;
     const owner = this.document.isOwner;
-    const waiting = tableWaiting(viewOf(this.document), { isGM, owner, seated: !!this.document.testUserPermission(game.user, "LIMITED") });
+    const waiting = tableWaiting(viewOf(this.document), { isGM, owner, seated: Boolean(this.document.testUserPermission(game.user, "LIMITED")) });
     const view = withBands(waiting.view);
     const { pot } = view;
     const staging = pot.phase === PHASE.staging && !waiting.stripped;
@@ -295,7 +295,7 @@ export default class PotSheet extends RulesMixin(HandlebarsApplicationMixin(Docu
     const listed = new Set(deal.hand.map((h) => h.letter));
     const pickCite = styleCite(deal.style) ?? cite;
     const options = dealOptionsView({ deal, styleKeys: DEAL_STYLE, styleCite, arms: armsSource(), loc, canBrowse: canBrowseTables(game.user) });
-    const standing = this.#warned && !!lairWarning({ letters: lines, metInLair: deal.metInLair });
+    const standing = this.#warned && Boolean(lairWarning({ letters: lines, metInLair: deal.metInLair }));
     return {
       rows,
       hoardsText: loc(lines.length === 1 ? "deal.hoardsTotalOne" : "deal.hoardsTotal", { n: lines.length }),
@@ -382,7 +382,7 @@ export default class PotSheet extends RulesMixin(HandlebarsApplicationMixin(Docu
       return {
         name: m.name,
         uuid: m.uuid,
-        drop: !!m.uuid,
+        drop: Boolean(m.uuid),
         counted: m.hasDocument && !m.casualty && speed !== null,
         speed,
         speedText: speed === null ? "—" : loc("party.speed", { n: speed }),
@@ -779,8 +779,8 @@ export default class PotSheet extends RulesMixin(HandlebarsApplicationMixin(Docu
       }
       const outcome = await dealLettersIntoPot(this.document, { letters, style: deal.style, special: deal.special, confirmLair: confirmed ? () => true : undefined });
       for (const m of dealMessages(outcome)) (m.fault ? notifyFault : notifyGuidance)(m.level, loc(m.key, m.args));
-    } catch (err) {
-      console.error(`${MODULE_ID} | treasure deal failed`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | treasure deal failed`, error);
       notifyFault("error", loc("deal.refuse.failed"));
     } finally {
       this.#dealing = false;

@@ -51,12 +51,12 @@ export function wallTrap(wall) {
     // Who has spent their automatic hasty search, and at what level (`repeatLock` is Trapbreaking's).
     searchLock: f.searchLock ?? {},
     // Never inferred from the state.
-    known: !!f.known,
+    known: Boolean(f.known),
   };
 }
 
 /** Does this wall carry a trap layer at all? */
-export const isTrapWall = (wall) => !!wallTrap(wall);
+export const isTrapWall = (wall) => Boolean(wallTrap(wall));
 
 /** Write the trap layer, merging the patch over what is there. */
 export async function setWallTrap(wall, patch) {
@@ -269,7 +269,7 @@ export async function assignTrapToWall(wall, trap) {
  * @param {User} user
  * @returns {boolean}
  */
-export const canTrapWall = (wall, user) => !!wall?.canUserModify?.(user, "update", { flags: { [MODULE_ID]: { [TRAP_FLAG]: {} } } });
+export const canTrapWall = (wall, user) => Boolean(wall?.canUserModify?.(user, "update", { flags: { [MODULE_ID]: { [TRAP_FLAG]: {} } } }));
 
 /**
  * Dropping a trap onto the map assigns it to the wall under the cursor when the
@@ -295,7 +295,7 @@ export function installTrapDrop() {
         return;
       }
       await assignTrapToWall(wall, trap);
-    })().catch((err) => console.error(`${MODULE_ID} | trap drop failed`, err));
+    })().catch((error) => console.error(`${MODULE_ID} | trap drop failed`, error));
     return true;
   });
 
@@ -322,7 +322,7 @@ export function installTrapDrop() {
     // The item behind the row, read without a fetch. A seat that cannot see the
     // item is told the state alone, so the row never names a trap it hides.
     const item = docOf(trap?.trapUuid);
-    const mayName = !!item && (game.user.isGM || !!item.testUserPermission?.(game.user, "LIMITED"));
+    const mayName = Boolean(item) && (game.user.isGM || Boolean(item.testUserPermission?.(game.user, "LIMITED")));
     // Markup, every interpolated piece escaped: a trap's name is the Judge's text.
     let target = esc(say("wallTrapNone"));
     if (trap?.trapUuid) {
@@ -344,12 +344,12 @@ export function installTrapDrop() {
     row.querySelector(".acks-extras-trap-drop-open")?.addEventListener("click", () => {
       fromUuid(trap.trapUuid)
         .then((doc) => doc?.sheet?.render(true))
-        .catch((err) => console.error(`${MODULE_ID} | trap open failed`, err));
+        .catch((error) => console.error(`${MODULE_ID} | trap open failed`, error));
     });
     row.querySelector(".acks-extras-trap-drop-remove")?.addEventListener("click", () => {
       clearWallTrap(wall)
         .then(() => app.render(false))
-        .catch((err) => console.error(`${MODULE_ID} | trap remove failed`, err));
+        .catch((error) => console.error(`${MODULE_ID} | trap remove failed`, error));
     });
 
     row.addEventListener("dragover", (event) => event.preventDefault());
@@ -358,7 +358,7 @@ export function installTrapDrop() {
       trapFromDrop(foundry.applications.ux.TextEditor.implementation.getDragEventData(event))
         .then((dropped) => (dropped ? assignTrapToWall(wall, dropped) : null))
         .then(() => app.render(false))
-        .catch((err) => console.error(`${MODULE_ID} | trap drop failed`, err));
+        .catch((error) => console.error(`${MODULE_ID} | trap drop failed`, error));
     });
 
     wallSheetFields(root).append(row);

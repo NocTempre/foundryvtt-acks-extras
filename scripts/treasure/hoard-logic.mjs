@@ -51,10 +51,10 @@ const err = (code, rest = {}) => ({ error: { code, ...rest } });
 export const fold = (s) =>
   String(s ?? "")
     .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
+    .replaceAll(/[̀-ͯ]/g, "")
     .toLowerCase()
-    .replace(/\s+/g, " ")
-    .replace(/^[\s.,;:]+|[\s.,;:]+$/g, "");
+    .replaceAll(/\s+/g, " ")
+    .replaceAll(/^[\s.,;:]+|[\s.,;:]+$/g, "");
 
 const DICE_RE = /^(\d*)d(\d+)([+-]\d+)?$/i;
 
@@ -64,7 +64,7 @@ const DICE_RE = /^(\d*)d(\d+)([+-]\d+)?$/i;
  * thrown. Null for anything else.
  */
 export function parseDice(expr) {
-  const s = String(expr ?? "").replace(/\s+/g, "");
+  const s = String(expr ?? "").replaceAll(/\s+/g, "");
   if (/^\d+$/.test(s)) return { count: 0, sides: null, mod: Number(s), min: Number(s), max: Number(s) };
   const m = DICE_RE.exec(s);
   if (!m) return null;
@@ -131,7 +131,7 @@ export function checkBands(bands, range, { exact = false } = {}) {
     if (rows[i].min <= rows[i - 1].max) return err("band-overlap", { at: rows[i].min });
   }
   const first = rows[0].min;
-  const last = rows[rows.length - 1].max;
+  const last = rows.at(-1).max;
   if (first > range.min || (exact && first < range.min)) return err("band-start", { first, die: range });
   if (last < range.max) return err("band-short", { top: last, die: range });
   if (exact && last > range.max) return err("band-over", { top: last, die: range });
@@ -225,11 +225,11 @@ export function resolveNoun(noun, kinds, column = null) {
 /** A band's value text (`1,000`) as a number, or null. */
 function parseFigure(v) {
   if (typeof v === "number") return Number.isFinite(v) ? v : null;
-  const s = String(v ?? "").replace(/\s+/g, "");
-  return /^\d{1,3}(,\d{3})+(\.\d+)?$|^\d+(\.\d+)?$/.test(s) ? Number(s.replace(/,/g, "")) : null;
+  const s = String(v ?? "").replaceAll(/\s+/g, "");
+  return /^\d{1,3}(,\d{3})+(\.\d+)?$|^\d+(\.\d+)?$/.test(s) ? Number(s.replaceAll(",", "")) : null;
 }
 
-const THROWN_VALUE_RE = /^(\d*d\d+(?:[+-]\d+)?)(?:[×xX*](\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?))?$/i;
+const THROWN_VALUE_RE = /^(\d*d\d+(?:[+-]\d+)?)(?:[×x*](\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?))?$/i;
 
 /**
  * A band's value cell read as `{figure}` (a plain figure) or `{expr, times}` (a
@@ -241,9 +241,9 @@ function parseValueCell(v) {
   const figure = parseFigure(v);
   if (figure != null) return { figure };
   if (typeof v !== "string") return null;
-  const m = THROWN_VALUE_RE.exec(v.replace(/\s+/g, ""));
+  const m = THROWN_VALUE_RE.exec(v.replaceAll(/\s+/g, ""));
   if (!m || !parseDice(m[1])) return null;
-  return { expr: m[1], times: m[2] == null ? 1 : Number(m[2].replace(/,/g, "")) };
+  return { expr: m[1], times: m[2] == null ? 1 : Number(m[2].replaceAll(",", "")) };
 }
 
 const unitOf = (units, key) => (typeof units === "number" ? units : units?.[key]);
@@ -257,7 +257,7 @@ function coinResult(text, kinds) {
   const m = /^(\d{1,3}(?:,\d{3})+|\d+)\s*(.+?)(?:\s*\([^)]*\))?$/.exec(String(text ?? "").trim());
   if (!m) return null;
   const hits = kinds.filter((k) => k.pool === "coins" && (k.names ?? []).some((n) => fold(n) === fold(m[2])));
-  return hits.length === 1 ? { kind: hits[0], count: Number(m[1].replace(/,/g, "")) } : null;
+  return hits.length === 1 ? { kind: hits[0], count: Number(m[1].replaceAll(",", "")) } : null;
 }
 
 /**
@@ -310,7 +310,7 @@ export function dealHoard({ type, tables, kinds, roll, units = {}, special = tru
         const c = throwOn(PERCENTILE, where, typeCite, { chance: term.chance });
         if (c.error) { fail(c, where); continue; }
         const hit = c.total <= term.chance;
-        audit[audit.length - 1].hit = hit;
+        audit.at(-1).hit = hit;
         if (!hit) continue;
       }
       const n = throwOn(term.count, where, typeCite, { count: true });

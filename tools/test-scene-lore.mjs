@@ -39,7 +39,7 @@ const lookup = (key) => {
 const format = (key, data = {}) => {
   const text = lookup(key);
   assert.equal(typeof text, "string", `lang key ${key} exists`);
-  return text.replace(/\{(\w+)\}/g, (_, name) => String(data[name] ?? ""));
+  return text.replaceAll(/\{(\w+)\}/g, (_, name) => String(data[name] ?? ""));
 };
 
 /* --- stand-ins -------------------------------------------------------------- */

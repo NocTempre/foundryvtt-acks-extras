@@ -184,7 +184,7 @@ assert.equal(f.mud, "none", "one sweltering fair day dries it");
 f = freshFooting();
 f = advanceGround(f, { temperature: "balmy", precipitation: "rainy", mudProne: true });
 assert.equal(f.mud, "muddy", "one rainy day muds a mud-prone terrain");
-let rocky = advanceGround(freshFooting(), { temperature: "balmy", precipitation: "rainy", mudProne: false });
+const rocky = advanceGround(freshFooting(), { temperature: "balmy", precipitation: "rainy", mudProne: false });
 assert.equal(rocky.mud, "none", "and leaves the rest alone");
 
 f = freshFooting();

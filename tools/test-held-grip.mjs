@@ -63,7 +63,7 @@ const ROW = FIXTURE_ROWS.sword;
 const OWN_ALTERNATE = "1d12";
 
 const weapon = (name, over = {}) => ({
-  id: over.id ?? name.replace(/\W/g, ""),
+  id: over.id ?? name.replaceAll(/\W/g, ""),
   name,
   type: "weapon",
   system: {

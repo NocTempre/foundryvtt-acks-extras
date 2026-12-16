@@ -15,7 +15,7 @@ const joinProse = (items) =>
     .sort((a, b) => a.y - b.y || a.x - b.x)
     .map((it) => it.str)
     .join("")
-    .replace(/\s+/g, " ")
+    .replaceAll(/\s+/g, " ")
     .trim();
 
 /** Reconstruct display-heading lines from large items (headings span items). */
@@ -25,7 +25,7 @@ function displayHeadings(items, cols) {
   for (const it of big) (lines[`${it.col}:${Math.round(it.y / 3)}`] ||= []).push(it);
   return Object.values(lines)
     .map((arr) => arr.sort((a, b) => a.x - b.x))
-    .map((arr) => ({ text: arr.map((a) => a.str).join("").replace(/\s+/g, " ").trim(), y: arr[0].y, col: arr[0].col }))
+    .map((arr) => ({ text: arr.map((a) => a.str).join("").replaceAll(/\s+/g, " ").trim(), y: arr[0].y, col: arr[0].col }))
     .filter((h) => h.text.length > 2);
 }
 
@@ -40,9 +40,9 @@ export function listHeadings({ items }) {
   const runins = items
     .filter(
       (it) =>
-        it.h < HEADING_MIN_H &&
-        /^[A-Z][^:]{1,38}:\s*$/.test(it.str.trim()) &&
-        cols.some((c) => Math.abs(it.x - c) < 15),
+        it.h < HEADING_MIN_H
+        && /^[A-Z][^:]{1,38}:\s*$/.test(it.str.trim())
+        && cols.some((c) => Math.abs(it.x - c) < 15),
     )
     .map((it) => ({ text: it.str.trim(), mode: "runin", col: colOf(it.x, cols), y: it.y }));
   return [...displays, ...runins].sort((a, b) => a.col - b.col || a.y - b.y);
@@ -89,11 +89,11 @@ export function extractRunin({ items, height }, heading) {
   const stop = items
     .filter(
       (it) =>
-        it !== anchor &&
-        it.alias === anchor.alias &&
-        colOf(it.x, cols) === col &&
-        it.y > anchor.y + 2 &&
-        Math.abs(it.x - cols[col]) < 15,
+        it !== anchor
+        && it.alias === anchor.alias
+        && colOf(it.x, cols) === col
+        && it.y > anchor.y + 2
+        && Math.abs(it.x - cols[col]) < 15,
     )
     .sort((a, b) => a.y - b.y)[0];
   const yMax = stop ? stop.y : height;
@@ -119,10 +119,10 @@ export function extractSpoils({ items, height }) {
   const stop = items
     .filter(
       (it) =>
-        it !== anchor &&
-        it.y > anchor.y + 2 &&
-        colOf(it.x, cols) === col &&
-        (it.h >= HEADING_MIN_H || (it.alias === anchor.alias && Math.abs(it.x - cols[col]) < 15)),
+        it !== anchor
+        && it.y > anchor.y + 2
+        && colOf(it.x, cols) === col
+        && (it.h >= HEADING_MIN_H || (it.alias === anchor.alias && Math.abs(it.x - cols[col]) < 15)),
     )
     .sort((a, b) => a.y - b.y)[0];
   const yMax = stop ? stop.y : height;
@@ -133,7 +133,7 @@ export function extractSpoils({ items, height }) {
     spoils.push({
       name: m[1].trim(),
       weight6: stone * 6 + (m[3] ? parseInt(m[3], 10) : 0),
-      cost: parseInt(m[4].replace(/,/g, ""), 10),
+      cost: parseInt(m[4].replaceAll(",", ""), 10),
       effects: (m[5] ?? "").split(",").map((s) => s.trim()).filter(Boolean),
     });
   }
@@ -164,5 +164,5 @@ export function extractStatPairs({ items }) {
     }
   }
   if (cur) pairs.push(cur);
-  return pairs.map((p) => ({ label: p.label, value: p.value.replace(/\s+/g, " ").trim() }));
+  return pairs.map((p) => ({ label: p.label, value: p.value.replaceAll(/\s+/g, " ").trim() }));
 }

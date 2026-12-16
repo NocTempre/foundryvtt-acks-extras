@@ -118,8 +118,8 @@ export class ThrowDialog extends HandlebarsApplicationMixin(ApplicationV2) {
             value: hasFigure ? figure : "",
             hasFigure,
             labelText:
-              this.context.optionLabels?.[m.id]?.[o.id] ??
-              (o.label?.startsWith?.("ACKS-HENCHMEN.") ? game.i18n.localize(o.label) : o.label),
+              this.context.optionLabels?.[m.id]?.[o.id]
+              ?? (o.label?.startsWith?.("ACKS-HENCHMEN.") ? game.i18n.localize(o.label) : o.label),
             selected: hasFigure && figure === initial,
             disabled: !hasFigure || (this.context.disabledOptions?.[m.id] ?? []).includes(o.id),
           };
@@ -175,8 +175,7 @@ export class ThrowDialog extends HandlebarsApplicationMixin(ApplicationV2) {
       else if (m.control === "stepper") {
         const perStep = Number(this.context.stepValues?.[m.id] ?? m.valuePerStep);
         value = Number.isFinite(perStep) ? (parseInt(input.value, 10) || 0) * perStep : 0;
-      }
-      else if (m.control === "select") value = parseInt(input.value, 10) || 0;
+      } else if (m.control === "select") value = parseInt(input.value, 10) || 0;
       if (value !== 0) {
         const label = m.label?.startsWith?.("ACKS-HENCHMEN.") ? game.i18n.localize(m.label) : m.label;
         parts.push({ id: m.id, label, value });

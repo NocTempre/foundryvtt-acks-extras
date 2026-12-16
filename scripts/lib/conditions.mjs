@@ -457,7 +457,7 @@ export const CIRCUMSTANCES = Object.freeze([
  * @returns {string | null}
  */
 export function circumstanceOf(word) {
-  const folded = String(word ?? "").toLowerCase().replace(/[^a-z]/gu, "");
+  const folded = String(word ?? "").toLowerCase().replaceAll(/[^a-z]/gu, "");
   return CIRCUMSTANCES.find((circumstance) => circumstance.toLowerCase() === folded) ?? null;
 }
 
@@ -501,7 +501,7 @@ export function systemEntryOf(id) {
  * @param {string} id
  * @returns {string}
  */
-// eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty system name falls through to the module's key
+
 export const conditionNameKey = (id) => systemEntryOf(id)?.name || `${LANG_PREFIX}.condition.${id}`;
 
 /**
@@ -563,7 +563,7 @@ const wholeOrNull = (value) => {
  */
 export function castFailOf(set, castKind, values) {
   if (!castKind) return null;
-  const held = new Set(set ?? []);
+  const held = new Set(set);
   for (const key of CONDITION_IDS) {
     const spec = CONDITIONS[key]?.castFail;
     if (spec?.kind !== castKind || !held.has(key)) continue;
@@ -581,7 +581,7 @@ export function castFailOf(set, castKind, values) {
  * @returns {Set<string>}
  */
 export function conditionSet(statuses) {
-  let seeds = [...new Set(statuses ?? [])].filter((s) => CONDITIONS[s]);
+  let seeds = [...new Set(statuses)].filter((s) => CONDITIONS[s]);
   // A shut-out condition takes what it implied with it, so the closure is
   // retaken from the seeds that survive rather than pruned in place.
   for (;;) {
@@ -761,7 +761,7 @@ function waiverRows(actor) {
         const sources = out.get(id) ?? [];
         out.set(id, sources);
         const cite = itemCite(item);
-        if (name && !sources.some((s) => s.name === name && s.cite === cite)) sources.push({ name, cite });
+        if (name && sources.every((s) => !(s.name === name && s.cite === cite))) sources.push({ name, cite });
       }
     }
   }
@@ -817,7 +817,7 @@ export function acWaiverSources(actor) {
       if (named.has(brought)) continue;
       const held = out.get(brought) ?? [];
       out.set(brought, held);
-      for (const source of sources) if (!held.some((s) => s.name === source.name && s.cite === source.cite)) held.push({ ...source });
+      for (const source of sources) if (held.every((s) => !(s.name === source.name && s.cite === source.cite))) held.push({ ...source });
     }
   }
   return out;
@@ -918,7 +918,7 @@ export function subjectOf(actor) {
   if (!actor) return null;
   /** @type {SubjectTally} */
   const tally = { counts: {}, sources: {}, gifts: {}, ownRight: new Set(), held: new Set() };
-  const own = new Set(actor.statuses ?? []);
+  const own = new Set(actor.statuses);
   for (const effect of actor.appliedEffects ?? actor.effects ?? []) {
     if (!effect || effect.disabled) continue;
     tallyEffect(effect, actor, own, tally);
@@ -985,9 +985,9 @@ const emptyMath = () => ({ total: 0, parts: [], pending: [], unpriced: [], waive
  * @returns {Set<string>}
  */
 export function acWaivedSet(subject) {
-  const named = [...new Set(subject?.acWaived ?? [])].filter((id) => CONDITIONS[id]);
+  const named = [...new Set(subject?.acWaived)].filter((id) => CONDITIONS[id]);
   if (!named.length) return new Set();
-  const implied = new Set(subject?.implied ?? []);
+  const implied = new Set(subject?.implied);
   const statuses = [...(subject?.statuses ?? [])];
   const carried = conditionSet(statuses);
   const standing = conditionSet(statuses.filter((id) => !named.includes(id) && !implied.has(id)));
@@ -1182,7 +1182,7 @@ export function attackForbiddenBy(set, kind) {
 export function attackBars(statuses, { offered = ATTACK_KINDS, requested = null } = {}) {
   const set = conditionSet(statuses);
   const kind = requested !== null && ATTACK_KINDS.includes(requested) ? requested : null;
-  const asked = [...new Set(offered ?? [])].filter((k) => ATTACK_KINDS.includes(k));
+  const asked = [...new Set(offered)].filter((k) => ATTACK_KINDS.includes(k));
   const given = asked.length ? asked : [...ATTACK_KINDS];
   /** @type {Record<string, string[]>} */
   const barred = {};
@@ -1243,7 +1243,7 @@ export function attackMath({ attacker, target = null, kind = "melee", attackerSi
   const own = conditionSet(attacker?.statuses);
   const theirs = new Set(target ? conditionSet(target.statuses) : []);
   const exposed = target ? exposeStates(own, attacker, target, theirs) : {};
-  const theirValues = values ?? (Object.keys(exposed).length ? { ...exposed, ...(target?.values ?? {}) } : target?.values);
+  const theirValues = values ?? (Object.keys(exposed).length ? { ...exposed, ...target?.values } : target?.values);
 
   /** @type {Tally} */
   const out = { parts: [], pending: [], unpriced: [] };

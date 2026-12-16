@@ -60,7 +60,7 @@ const rows = {
 };
 const registerRows = (over = {}) => {
   resetTables();
-  const tables = { [TABLE]: Object.fromEntries(Object.values(rows).map((r) => [r.key, { label: r.label, ...r.figures, ...(over[r.key] ?? {}) }])) };
+  const tables = { [TABLE]: Object.fromEntries(Object.values(rows).map((r) => [r.key, { label: r.label, ...r.figures, ...over[r.key] }])) };
   registerTable({ id: DOC, cites: { [TABLE]: "XX p. 4" }, tables }, { priority: PRIORITY.WORLD });
 };
 
@@ -317,7 +317,7 @@ function creature(name, types, group = "") {
       writes.deleted.push([ids, options]);
       for (const id of ids) {
         const at = effects.findIndex((e) => e.id === id);
-        if (at >= 0) effects.splice(at, 1);
+        if (at !== -1) effects.splice(at, 1);
       }
     },
     testUserPermission: (user) => user?.id === "owner",

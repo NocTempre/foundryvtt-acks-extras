@@ -94,7 +94,7 @@ export function examinerOptions(item, ar, { user = game.user } = {}) {
       const key = examineThrowKey(copy, ar);
       const roll = key == null ? null : ar.rollsOf(copy).find((r, i) => ar.keyOf(r, i) === key);
       const verdict = roll ? ar.throwOutcome(roll, actor, copy) : null;
-      const ready = !!verdict && (verdict.outcome === "auto" || (verdict.outcome === "throw" && verdict.target != null));
+      const ready = Boolean(verdict) && (verdict.outcome === "auto" || (verdict.outcome === "throw" && verdict.target != null));
       const figure = ready ? ar.throwText(roll, actor, copy) : "—";
       options.push({
         value: `${actor.id}:${copy.id}`,
@@ -117,7 +117,7 @@ export function examinerOptions(item, ar, { user = game.user } = {}) {
  * @returns {Promise<{held: boolean, options: object[]}>}
  */
 export async function examineSnapshot(item) {
-  const held = item?.parent?.documentName === "Actor" && !!item.isOwner && isPhysical(item) && !isCurrency(item) && !isVariationItem(item);
+  const held = item?.parent?.documentName === "Actor" && Boolean(item.isOwner) && isPhysical(item) && !isCurrency(item) && !isVariationItem(item);
   if (!held) return { held: false, options: [] };
   return { held: true, options: examinerOptions(item, await roller()) };
 }
@@ -144,7 +144,7 @@ function whisper(item, actor, text) {
  * @returns {Promise<{revealed: Item[], answer: object}|null>} null where nothing was thrown
  */
 export async function examineItem(item, value, { event } = {}) {
-  const [actorId, copyId] = String(value ?? "").split(":");
+  const [actorId, copyId] = String(value ?? "").split(":", 2);
   const actor = game.actors?.get(actorId);
   const copy = actor?.items.get(copyId);
   if (!actor || !copy || !item?.isOwner || !mayActAs(actor)) return null;

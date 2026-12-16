@@ -272,7 +272,7 @@ eq("a row that did not read costs only its own outcomes",
   Object.keys(assembleSpelunkingOutcomes({ ...OUTCOME_GRID, failSecond: { __missing: true }, botchSecond: { __missing: true } })),
   SPELUNKING_COLUMNS[0]);
 eq("the assembled document carries the outcomes from their own raw table",
-  !!assembleFormationTables({ spelunkingOutcomeGrid: OUTCOME_GRID }).spelunkingOutcomes, true);
+  Boolean(assembleFormationTables({ spelunkingOutcomeGrid: OUTCOME_GRID }).spelunkingOutcomes), true);
 eq("the outcomes are produced from that raw table", PRODUCES[FORMATION_DOC_ID].spelunkingOutcomes, "spelunkingOutcomeGrid");
 
 /* --- the rate a climber moves at: the success row and the one slower fail ---- */
@@ -318,7 +318,7 @@ eq("the assembled document carries the rates from the two raw tables",
   { success: { share: 1, speed: "run" }, fail: { share: 1, speed: "combat" } });
 
 const assembled = assembleFormationTables({ jumpingProse: JUMP_PROSE, jumpingLandingProse: LANDING_PROSE, spelunkingGrid: GRID });
-eq("the document carries the three new tables beside the others", [!!assembled.jumping, !!assembled.fall, !!assembled.spelunking], [true, true, true]);
+eq("the document carries the three new tables beside the others", [Boolean(assembled.jumping), Boolean(assembled.fall), Boolean(assembled.spelunking)], [true, true, true]);
 eq("with their windows empty it carries none of them",
   ["jumping", "fall", "spelunking"].filter((k) => k in assembleFormationTables({})), []);
 
@@ -389,13 +389,13 @@ const engine = assembleFormationTables(raw);
 // The jumping, fall and Spelunking tables are fed their own windows above; the
 // invented pages here carry only the swimming and rest passages.
 const FRONTAGE_KEYS = ["marchFrontageFeet", "wideFrontageFeet", "rankIntervalFeet"];
-const TRAP_PROSE = ["searchProse", "trapProse", "actionProse", "pitSpikeProse", "crudeTrapProse"];
-const TRAP_KEYS = Object.keys(PRODUCES[FORMATION_DOC_ID]).filter((k) => TRAP_PROSE.includes(PRODUCES[FORMATION_DOC_ID][k]));
+const TRAP_PROSE = new Set(["searchProse", "trapProse", "actionProse", "pitSpikeProse", "crudeTrapProse"]);
+const TRAP_KEYS = Object.keys(PRODUCES[FORMATION_DOC_ID]).filter((k) => TRAP_PROSE.has(PRODUCES[FORMATION_DOC_ID][k]));
 const SQUEEZE_PROSE_KEYS = Object.keys(PRODUCES[FORMATION_DOC_ID]).filter((k) => PRODUCES[FORMATION_DOC_ID][k] === "squeezingProse");
 const PACE_KEYS = ["climbPacePenalties", "crawlPacePenalties", "balancePacePenalties"];
 const RATE_KEYS = ["climbPaceRates", "crawlPaceRates", "balancePaceRates"];
-const DOOR_PROSE = ["doorGrid", "bashProse", "grappleProse", "rappelRigProse", "crawlRigProse", "belayProse"];
-const DOOR_KEYS = Object.keys(PRODUCES[FORMATION_DOC_ID]).filter((k) => DOOR_PROSE.includes(PRODUCES[FORMATION_DOC_ID][k]));
+const DOOR_PROSE = new Set(["doorGrid", "bashProse", "grappleProse", "rappelRigProse", "crawlRigProse", "belayProse"]);
+const DOOR_KEYS = Object.keys(PRODUCES[FORMATION_DOC_ID]).filter((k) => DOOR_PROSE.has(PRODUCES[FORMATION_DOC_ID][k]));
 eq("all seven figures assemble from the extractions' windows", Object.keys(engine).sort(),
   Object.keys(PRODUCES[FORMATION_DOC_ID])
     .filter((k) => !["jumping", "fall", "spelunking", "spelunkingOutcomes", ...FRONTAGE_KEYS, ...TRAP_KEYS, ...SQUEEZE_PROSE_KEYS, ...PACE_KEYS, ...RATE_KEYS, ...DOOR_KEYS].includes(k)).sort());
@@ -783,7 +783,7 @@ function actor(id, abilities = []) {
     id,
     name: id,
     items: abilities.map((name) => ({ type: "ability", name })),
-    effects, *allApplicableEffects() { yield* effects; },
+    effects, * allApplicableEffects() { yield* effects; },
     createEmbeddedDocuments: async (_type, list) => list.map((data) => {
       const e = {
         ...data,
@@ -864,7 +864,7 @@ const doorRaw = { doorGrid: extractTable(DOOR_PAGE, extractions.doorGrid) };
 eq("the grid claims the rows between the header and the next table, keyed by ordinal",
   Object.keys(doorRaw.doorGrid), ["door1", "door2", "door3", "door4", "door5"]);
 eq("each row keeps its printed label and its notes cell whole, and nothing from the figure columns",
-  Object.values(doorRaw.doorGrid).map((r) => Object.keys(r).sort()), Array(5).fill(["label", "notes"]));
+  Object.values(doorRaw.doorGrid).map((r) => Object.keys(r).sort()), new Array(5).fill(["label", "notes"]));
 eq("the doors table is the rows in print order, each with its batter parsed from its own notes", assembleDoors(doorRaw.doorGrid), [
   { ordinal: 1, label: "Tin Hatch (3’ × 3’, 40 lbs)", batter: null },
   { ordinal: 2, label: "Tin Hatch (4’ × 4’, 90 lbs)", batter: { count: 4, unit: "round", tool: "mallet" } },
@@ -889,7 +889,7 @@ eq("a row with no label, or that did not read, is left out and the rest keep the
 eq("nothing assembles from an absent grid", [assembleDoors(), assembleDoors({}), "doors" in assembleFormationTables({ restProse: raw.restProse })], [[], [], false]);
 // The two read through the registry like every other figure: blank until
 // imported, the import's layer under a Judge's override.
-eq("with nothing registered the doors and the bash figures read null", [formationValue("doors"), ...BASH_KEYS.map((k) => formationValue(k))], Array(10).fill(null));
+eq("with nothing registered the doors and the bash figures read null", [formationValue("doors"), ...BASH_KEYS.map((k) => formationValue(k))], new Array(10).fill(null));
 registerTable({ id: FORMATION_DOC_ID, tables: assembleFormationTables({ ...doorRaw, bashProse: bashRaw }) }, { priority: PRIORITY.WORLD });
 eq("imported, a figure reads through", [formationValue("doorSpikeMax"), formationValue("doors").length], [5, 5]);
 registerTable({ id: FORMATION_DOC_ID, tables: { doorSpikeMax: 8 } }, { priority: PRIORITY.OVERRIDE });
@@ -962,9 +962,9 @@ await advanceTurns(getFormation(FID), 9);
 check("switch off, ten turns, the clock still runs", clockOf().turnsTotal === turnsBefore + 10);
 check("switch off, no turn is counted toward a rest and none winds the party", clockOf().turnsSinceRest === 0 && !clockOf().winded && windedMarks() === 0);
 check("switch off, the cards carry no rest line and no winded line",
-  chat.length === cardsBefore + 2 && restLines(cardsBefore) === 0 && !chat.slice(cardsBefore).some((m) => m.content.includes("windedStatus")));
+  chat.length === cardsBefore + 2 && restLines(cardsBefore) === 0 && chat.slice(cardsBefore).every((m) => !m.content.includes("windedStatus")));
 check("switch off, no rest is announced as due or overdue",
-  !chat.slice(cardsBefore).some((m) => m.content.includes("becameWinded") || m.content.includes("restDue")));
+  chat.slice(cardsBefore).every((m) => !(m.content.includes("becameWinded") || m.content.includes("restDue"))));
 settings.set("acks-extras.restRequired", true);
 await advanceTurns(getFormation(FID), 5);
 check("switch back on, the count starts again and winds the party past the interval", clockOf().winded === true && clockOf().turnsSinceRest === 5);

@@ -46,7 +46,7 @@ const INSET = 20;
 const argv = process.argv.slice(2);
 const opt = (name) => {
   const i = argv.indexOf(name);
-  return i >= 0 ? argv[i + 1] : undefined;
+  return i !== -1 ? argv[i + 1] : undefined;
 };
 const BOOK = argv.find((a, i) => !a.startsWith("--") && !argv[i - 1]?.startsWith("--"));
 const usage = () => {
@@ -110,8 +110,8 @@ const before = (p, q) => p.page - q.page || p.col - q.col || p.y - q.y;
 // The space's section headings: its rows anchored by hash, where the compiler finds them.
 const sections = [];
 for (const r of registerRows.filter((r) => r.kind === "kind.location" && r.meta?.space === SPACE && r.anchor?.hash !== undefined)) {
-  const opened = await axOpen(doc, r).catch((err) => {
-    console.error(`  section ${r.id}: ${err.message}`);
+  const opened = await axOpen(doc, r).catch((error) => {
+    console.error(`  section ${r.id}: ${error.message}`);
     return null;
   });
   if (opened) sections.push({ id: r.id, page: opened.page, col: opened.a.col, y: opened.a.line.y });
@@ -124,14 +124,14 @@ for (let page = FROM; page <= TO; page++) {
   const cols = axColumns(pd);
   for (const k of axKeyLines(pd, cols)) {
     found.push({
-      page, col: k.col, y: k.line.y, key: k.key, stop: k.stop, colon: k.colon, wrap: !!k.wrap,
+      page, col: k.col, y: k.line.y, key: k.key, stop: k.stop, colon: k.colon, wrap: Boolean(k.wrap),
       inset: k.line.x0 > cols[k.col] + INSET,
     });
   }
 }
 found.sort(before);
 
-const bareOf = (key) => key.replace(/–/g, "-");
+const bareOf = (key) => key.replaceAll("–", "-");
 const keyed = found.filter((k) => k.colon);
 const byKey = new Map();
 for (const k of keyed) (byKey.get(bareOf(k.key)) ?? byKey.set(bareOf(k.key), []).get(bareOf(k.key))).push(k);
@@ -144,7 +144,7 @@ for (const k of keyed) {
   // Its prose may run on to the page where the next key or section of the space opens.
   const next = [...found, ...sections].filter((o) => before(o, k) > 0).sort(before)[0];
   const last = next ? next.page : TO;
-  const lettered = /^(\d+)[A-Za-z]/.exec(k.key);
+  const lettered = /^(\d+)[A-Z]/i.exec(k.key);
   const base = lettered ? byKey.get(lettered[1]) : null;
   const section = sections.filter((s) => before(s, k) < 0).at(-1);
   const parent = base?.length === 1 ? spaceKeyed(space, `${lettered[1]}.`).id : section?.id ?? SPACE;
@@ -164,7 +164,7 @@ const letters = new Map();
 for (const k of keyed) {
   const span = /^(\d+)(?:[-–](\d+))?/.exec(k.key);
   for (let n = Number(span[1]); n <= Number(span[2] ?? span[1]); n++) numbers.add(n);
-  const lr = /^(\d+)([A-Za-z])(?:[-–]([A-Za-z]))?$/.exec(k.key);
+  const lr = /^(\d+)([A-Z])(?:[-–]([A-Z]))?$/i.exec(k.key);
   if (lr) {
     const set = letters.get(lr[1]) ?? letters.set(lr[1], new Set()).get(lr[1]);
     for (let c = lr[2].toLowerCase().charCodeAt(0); c <= (lr[3] ?? lr[2]).toLowerCase().charCodeAt(0); c++) set.add(c);
@@ -193,7 +193,7 @@ if (!WRITE) {
   process.exit(0);
 }
 
-const stem = SPACE.split(".")[1];
+const stem = SPACE.split(".", 2)[1];
 const out = path.join(REGISTER, BOOK, `p${FROM}-p${TO}-${stem}-areas.json`);
 const existing = fs.existsSync(out) ? JSON.parse(fs.readFileSync(out, "utf8")) : [];
 const old = new Map(existing.map((r) => [r.id, r]));
@@ -204,6 +204,6 @@ const merged = rows.map((r) => {
   const { id, kind, book, name, anchor, pages, meta: { space: _s, parent: _p, ...meta } = {}, ...authored } = was;
   return { ...r, meta: { ...r.meta, ...meta }, ...authored };
 });
-const kept = existing.filter((r) => !rows.some((x) => x.id === r.id));
-fs.writeFileSync(out, JSON.stringify([...merged, ...kept], null, 2) + "\n");
+const kept = existing.filter((r) => rows.every((x) => !(x.id === r.id)));
+fs.writeFileSync(out, `${JSON.stringify([...merged, ...kept], null, 2)}\n`);
 console.error(`wrote ${path.relative(path.join(HERE, "..", ".."), out)}: ${merged.length} harvested, ${kept.length} kept from before (${kept.map((r) => r.id).join(" ") || "none"})`);

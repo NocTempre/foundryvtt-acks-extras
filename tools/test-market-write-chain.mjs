@@ -135,8 +135,8 @@ const failures = [];
 const section = async (name, fn) => {
   try {
     await fn();
-  } catch (e) {
-    failures.push(`${name}: ${e.message}`);
+  } catch (error) {
+    failures.push(`${name}: ${error.message}`);
   }
 };
 
@@ -161,7 +161,7 @@ for (const [name, call] of Object.entries(SIX)) {
     const asked = call(loc);
     await Promise.allSettled([blocker, asked]);
     const firstRead = trace.indexOf("read");
-    assert.ok(firstRead > -1, `${name} reads the market`);
+    assert.ok(firstRead !== -1, `${name} reads the market`);
     assert.ok(firstRead > trace.indexOf("blocker:end"), `${name} waits for the write queued before it (trace: ${trace.slice(0, 4).join(", ")})`);
   });
 }

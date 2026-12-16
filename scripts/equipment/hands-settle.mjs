@@ -46,7 +46,7 @@ export function handsLabel(name, count) {
  * @returns {boolean}
  */
 export function handsHeld(actor) {
-  return !!actor?.getFlag?.(MODULE_ID, ACTOR_FLAGS.HANDS_SETTLING);
+  return Boolean(actor?.getFlag?.(MODULE_ID, ACTOR_FLAGS.HANDS_SETTLING));
 }
 
 /**
@@ -141,7 +141,7 @@ export async function settleHands(actor, placements, { loadoutOf = getLoadout } 
   if (!plan?.carried.length) return null;
   await actor.updateEmbeddedDocuments(
     "Item",
-    plan.carried.map(({ item }) => ({ _id: item.id, "system.equipped": false, [`flags.${MODULE_ID}.${ITEM_FLAGS.WORN_HAND}`]: unset() })),
+    plan.carried.map(({ item }) => ({ "_id": item.id, "system.equipped": false, [`flags.${MODULE_ID}.${ITEM_FLAGS.WORN_HAND}`]: unset() })),
   );
   return { used: plan.used, budget: plan.budget, carried: plan.carried.map((e) => e.label) };
 }

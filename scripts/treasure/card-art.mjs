@@ -39,7 +39,7 @@ export function setArtReader(read) {
 }
 
 const pathOf = (v) => (typeof v === "string" && v.trim() ? v.trim() : null);
-const bare = (path) => path.split(/[?#]/)[0];
+const bare = (path) => path.split(/[?#]/, 1)[0];
 
 /** Whether a picture is one Foundry or the module draws for any item: a path under core's `icons/`. */
 export const isCoreDefault = (path) => bare(path).replace(/^\/+/, "").startsWith("icons/");
@@ -116,7 +116,7 @@ export const TEXTURE = Object.freeze({ grime: "grime", foil: "foil", foilMagic: 
 export function textureArt(kind, band, from = reader) {
   const path = read({ side: "texture", kind, band: clampBand(band) }, from);
   if (!path || artTier(path) === ART_TIER.lozenge) return null;
-  return `url("${path.replace(/["\\\s]/g, encodeURIComponent)}")`;
+  return `url("${path.replaceAll(/["\\\s]/g, encodeURIComponent)}")`;
 }
 
 /**

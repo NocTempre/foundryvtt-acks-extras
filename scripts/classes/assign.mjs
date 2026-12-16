@@ -17,8 +17,10 @@ import { elementOf } from "../lib/util.mjs";
 
 export { offeredClasses, openClassPicker } from "./assign-app.mjs";
 
-/** Our marker on a character sheet, so this module's rules have something of
- *  its own to hang off a surface whose classes belong to the system. */
+/**
+ * Our marker on a character sheet, so this module's rules have something of
+ *  its own to hang off a surface whose classes belong to the system.
+ */
 const SHEET_CLASS = "acks-extras-classes-charsheet";
 
 function onRenderCharacterSheet(app, element) {

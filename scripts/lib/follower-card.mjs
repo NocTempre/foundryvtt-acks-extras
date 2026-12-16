@@ -36,7 +36,7 @@ import { stoneLabel } from "./figure-text.mjs";
 import { shownDamageBonus, hdText, withMod, throwFigure, rankLine, saveTargets, savesLine, appearingSides, oneLine, casterSlots } from "./follower-card-model.mjs";
 
 /** The path of the template both card surfaces render. */
-export const FOLLOWER_CARD_TEMPLATE =`modules/${MODULE_ID}/templates/lib/follower-card.hbs`;
+export const FOLLOWER_CARD_TEMPLATE = `modules/${MODULE_ID}/templates/lib/follower-card.hbs`;
 
 /**
  * Fired with `(actor, ctx)` once the lib has built a card's context, before
@@ -211,12 +211,12 @@ export async function followerCardContext(actor, { editable = false, interactive
     .map((i) => ({
       id: i.id,
       name: i.name,
-      rollable: !!i.system?.roll,
-      hasText: !!stripSecrets(i.system?.description),
+      rollable: Boolean(i.system?.roll),
+      hasText: Boolean(stripSecrets(i.system?.description)),
       line: oneLine(stripSecrets(i.system?.description)),
       // The ability's own favourite, the one the character sheet's Abilities
       // star writes; the employer's compact card lists the favourites.
-      starred: !!i.system?.favorite,
+      starred: Boolean(i.system?.favorite),
     }));
   // Coin is gear like the rest: a purse that holds anything is listed, always
   // with its count; an emptied one is not. A stack divides on the card's own
@@ -235,7 +235,7 @@ export async function followerCardContext(actor, { editable = false, interactive
   for (const s of items.filter((i) => i.type === ITEM_TYPE.spell)) {
     const lvl = String(num(s.system?.lvl, 1));
     if (!byLevel.has(lvl)) byLevel.set(lvl, []);
-    byLevel.get(lvl).push({ id: s.id, name: s.name, hasText: !!stripSecrets(s.system?.description) });
+    byLevel.get(lvl).push({ id: s.id, name: s.name, hasText: Boolean(stripSecrets(s.system?.description)) });
   }
   const spellRows = [...byLevel.entries()]
     .sort((a, b) => Number(a[0]) - Number(b[0]))
@@ -314,11 +314,11 @@ export async function followerCardContext(actor, { editable = false, interactive
   // sub-type fields, labelled from its own vocabulary.
   if (actorProvides(actor, "animal")) {
     const key = sys.animal?.training ?? "untrained";
-    const trained = !!key && key !== "untrained";
+    const trained = Boolean(key) && key !== "untrained";
     ctx.animal = {
       trained,
       trainingLabel: trained ? game.i18n.localize(ANIMAL_TRAINING[key] ?? key) : "",
-      mount: !!sys.animal?.mountable,
+      mount: Boolean(sys.animal?.mountable),
     };
   } else {
     ctx.animal = null;
@@ -489,16 +489,16 @@ export async function followerCardContext(actor, { editable = false, interactive
         overridden: advOv[key] != null,
       }))
     : [];
-  ctx.hasAdventuring =
-    !!ctx.adventuring.length && items.some((i) => i.type === ITEM_TYPE.ability && /adventuring/i.test(i.name ?? ""));
+  ctx.hasAdventuring
+    = Boolean(ctx.adventuring.length) && items.some((i) => i.type === ITEM_TYPE.ability && /adventuring/i.test(i.name ?? ""));
 
   ctx.strips = strips;
-  ctx.hasOverrides =
-    overrides.ac != null ||
-    overrides.speed != null ||
-    overrides.enc != null ||
-    Object.keys(advOv).length > 0 ||
-    Object.keys(overrides.attacks ?? {}).length > 0;
+  ctx.hasOverrides
+    = overrides.ac != null
+      || overrides.speed != null
+      || overrides.enc != null
+      || Object.keys(advOv).length > 0
+      || Object.keys(overrides.attacks ?? {}).length > 0;
   ctx.bandChips = [];
   if (actor) Hooks.callAll?.(FOLLOWER_CARD_HOOK, actor, ctx);
   return ctx;

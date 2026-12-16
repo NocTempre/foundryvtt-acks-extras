@@ -26,7 +26,6 @@ import { FOLD_FLAG, SHEET_FLAG, sheetFlag, togglePin } from "./frame-model.mjs";
 
 export { FOLD_FLAG, SHEET_FLAG, sheetFlag };
 
-// eslint-disable-next-line jsdoc/reject-any-type -- TypeScript requires a mixin's base constructor to take `any[]` (TS2545)
 /** @typedef {new (...args: any[]) => InstanceType<foundry.applications.api.HandlebarsApplicationMixin.Mix<typeof foundry.applications.api.DocumentSheetV2>>} SheetBase  A HandlebarsApplicationMixin over a DocumentSheetV2. */
 
 /** @typedef {{el: HTMLElement, action: string | undefined, close: () => void, focus: number}} OpenMenu the menu open under a rail cell */
@@ -149,8 +148,8 @@ function runSteps(sheetName, steps) {
   for (const [what, step] of steps) {
     try {
       step();
-    } catch (err) {
-      console.error(`${MODULE_ID} | ${sheetName}: ${what} failed`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | ${sheetName}: ${what} failed`, error);
     }
   }
 }
@@ -231,8 +230,8 @@ export function openFrameMenu(anchor, items, onPick, { placement = "rail", host 
     ev.preventDefault();
     ev.stopPropagation();
     close();
-    Promise.resolve(onPick(item, ev)).catch((/** @type {unknown} */ err) => {
-      console.error(`${MODULE_ID} | menu pick failed`, err);
+    Promise.resolve(onPick(item, ev)).catch((/** @type {unknown} */ error) => {
+      console.error(`${MODULE_ID} | menu pick failed`, error);
     });
   });
   return { el: menu, close };

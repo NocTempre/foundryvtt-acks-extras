@@ -26,8 +26,10 @@ import { whenPublished as classesPublished, publicationIncomplete as classesInco
 
 const JOURNAL_NAME = "ACKS Ruledata (Imported)";
 
-/** Stamped on every document materialized here (folders, the journal) so the
- * remove sweep finds them without trusting names; an earlier pass's RollTable folders carry it. */
+/**
+ * Stamped on every document materialized here (folders, the journal) so the
+ * remove sweep finds them without trusting names; an earlier pass's RollTable folders carry it.
+ */
 const FLAG_DOCS = "ruledataDocs";
 /** An earlier pass's projected RollTable's entry key — its identity across renames and refiling. */
 const FLAG_KEY = "tableKey";
@@ -168,7 +170,7 @@ export function entryData({ docId, tableId }) {
 
 /* ------------------------- journal round-trip ------------------------- */
 
-const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const esc = (s) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
 function jsonPageContent(data) {
   return `<pre><code>${esc(JSON.stringify(data, null, 2))}</code></pre>`;
@@ -176,8 +178,8 @@ function jsonPageContent(data) {
 
 /** The JSON a journal page's `<code>` block holds, parsed (entities and tags stripped). */
 export function parseJsonContent(html) {
-  const m = String(html).match(/<code[^>]*>([\s\S]*?)<\/code>/);
-  const raw = decodeEntities((m ? m[1] : String(html)).replace(/<[^>]+>/g, ""));
+  const m = /<code[^>]*>([\s\S]*?)<\/code>/.exec(String(html));
+  const raw = decodeEntities((m ? m[1] : String(html)).replaceAll(/<[^>]+>/g, ""));
   return JSON.parse(raw.trim());
 }
 
@@ -340,7 +342,7 @@ export async function materializeAll() {
   const onSidebar = sidebarMaterialized();
 
   /* --- RollTables: none is projected; an earlier pass's, and its folder tree, are deleted. --- */
-  const isCodec = (e) => !!codecFor(`${e.docId}.${e.tableId}`);
+  const isCodec = (e) => Boolean(codecFor(`${e.docId}.${e.tableId}`));
   if (findLibraryPack("RollTable")) await loadLibrary(["RollTable"]);
   const stale = listMaterializedDocs();
   await deleteGrouped(RollTable, stale.tables);
@@ -362,8 +364,8 @@ export async function materializeAll() {
   // one is still picked up when there is nothing to write, so the sweep below
   // retires its stale pages; a sidebar journal is retired outright.
   const wantJournal = pageEntries.length > 0 || expected.length > 0;
-  const journalPack =
-    wantJournal || onSidebar.journals.length || findLibraryPack("JournalEntry") ? await openJournalShelf() : null;
+  const journalPack
+    = wantJournal || onSidebar.journals.length || findLibraryPack("JournalEntry") ? await openJournalShelf() : null;
   const journal = wantJournal ? await ensureJournal(journalPack) : findJournal(journalPack);
   if (journal) {
     const pageCreates = [];
@@ -381,14 +383,14 @@ export async function materializeAll() {
         const page = pageOf(entry.key);
         // Same content, same page: writing it back would only churn _stats.
         if (page) {
-          if (page.text?.content !== content) pageUpdates.push({ _id: page.id, "text.content": content });
+          if (page.text?.content !== content) pageUpdates.push({ "_id": page.id, "text.content": content });
         } else if (!queued.has(entry.key)) {
           pageCreates.push(textPage(entry.key, content));
           queued.add(entry.key);
         }
         exported++;
-      } catch (err) {
-        console.warn(`${MODULE_ID} | materialize failed for ${entry.key}`, err);
+      } catch (error) {
+        console.warn(`${MODULE_ID} | materialize failed for ${entry.key}`, error);
       }
     }
     for (const key of expected) {

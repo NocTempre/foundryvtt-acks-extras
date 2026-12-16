@@ -117,7 +117,7 @@ export function mapView() {
   let held = null;
   try {
     held = game.settings.get(MODULE_ID, MAP_VIEW_SETTING);
-  } catch (_err) {
+  } catch {
     // Not registered yet (before init) or no settings at all: the default.
   }
   const opacity = Number(held?.opacity);
@@ -287,8 +287,8 @@ function overlayOf(board) {
 export function refreshMapView() {
   try {
     drawMapView();
-  } catch (err) {
-    console.error(`${MODULE_ID} | map mode drawing failed`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | map mode drawing failed`, error);
   }
   if (legendWindow?.rendered) legendWindow.render();
 }
@@ -323,7 +323,7 @@ function stroke(g, segments, widthOf) {
     groups.get(key).segments.push(s);
   }
   for (const { color, width, segments: list } of groups.values()) {
-    g.lineStyle({ width, color: parseInt(String(color).slice(1), 16) || 0, alpha: 1, cap: "round" });
+    g.lineStyle({ width, color: Number.parseInt(String(color).slice(1), 16) || 0, alpha: 1, cap: "round" });
     for (const { from, to } of list) {
       g.moveTo(from.x, from.y);
       g.lineTo(to.x, to.y);
@@ -336,7 +336,7 @@ function stroke(g, segments, widthOf) {
  * window beside it. The two ways the view follows the brush share it.
  */
 function showMode(mode, patch) {
-  setMapView(patch).catch((err) => console.error(`${MODULE_ID} | map mode not saved`, err));
+  setMapView(patch).catch((error) => console.error(`${MODULE_ID} | map mode not saved`, error));
   if (mode !== TERRAIN_MODE) openMapModes();
 }
 

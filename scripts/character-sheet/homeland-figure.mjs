@@ -42,7 +42,7 @@ const tongueKey = (language) => (language ? `${language.entry ?? ""}\0${language
 
 /** Whether two stored figures say the same thing. */
 const sameFigure = (a, b) =>
-  !!a && !!b && a.culture === b.culture && (a.label ?? "") === (b.label ?? "") && (a.origin ?? "") === (b.origin ?? "")
+  Boolean(a) && Boolean(b) && a.culture === b.culture && (a.label ?? "") === (b.label ?? "") && (a.origin ?? "") === (b.origin ?? "")
   && (a.cite ?? null) === (b.cite ?? null) && tongueKey(a.language) === tongueKey(b.language);
 
 /** The homeland figure; see the file header. */
@@ -117,7 +117,7 @@ export const homelandFigure = figureKeeper.register(new HomelandFigure());
  * @param {Actor} actor
  * @returns {Promise<boolean>}
  */
-export const settleHomelandFigure = characterSheetSets.homeland.command(async function settleHomelandFigure(actor) {
+export const settleHomelandFigure = characterSheetSets.homeland.command(async (actor) => {
   const data = homelandFigure.update(actor, homelandFigure.compute(actor));
   if (!data) return false;
   await actor.update(data);
@@ -153,7 +153,7 @@ const touchesHomeland = (changes) => {
 export function registerHomelandFigure() {
   const settle = (actor) => {
     if (!actor.isOwner || homelandFigureOf(actor)) return;
-    settleHomelandFigure(actor).catch((err) => console.error(`${MODULE_ID} | a homeland figure could not be stored`, err));
+    settleHomelandFigure(actor).catch((error) => console.error(`${MODULE_ID} | a homeland figure could not be stored`, error));
   };
   Hooks.on("createActor", (actor, _options, userId) => {
     if (userId === game.userId && homelandOf(actor).culture) settle(actor);

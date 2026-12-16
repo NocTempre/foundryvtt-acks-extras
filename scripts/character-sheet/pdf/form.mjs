@@ -46,7 +46,7 @@ export async function formWidgets(doc, { fields = FORM_FIELDS } = {}) {
       let value;
       if (kind === KIND.radio) value = a.fieldValue != null && a.fieldValue !== "Off" && a.fieldValue === a.buttonValue;
       else if (kind === KIND.checkbox) value = a.fieldValue != null && a.fieldValue !== "Off" && a.fieldValue === a.exportValue;
-      else value = String(a.fieldValue ?? "").replace(/\r\n?/g, "\n");
+      else value = String(a.fieldValue ?? "").replaceAll(/\r\n?/g, "\n");
       widgets.push({ id: a.id, key, kind, value });
     }
   }
@@ -93,7 +93,7 @@ export async function fillForm(doc, values, { fields = FORM_FIELDS } = {}) {
   const { widgets } = await formWidgets(doc, { fields });
   for (const w of widgets) {
     const v = values?.[w.key];
-    if (w.kind === KIND.radio || w.kind === KIND.checkbox) doc.annotationStorage.setValue(w.id, { value: !!v });
+    if (w.kind === KIND.radio || w.kind === KIND.checkbox) doc.annotationStorage.setValue(w.id, { value: Boolean(v) });
     else doc.annotationStorage.setValue(w.id, { value: v == null ? "" : String(v) });
   }
   return doc.saveDocument();

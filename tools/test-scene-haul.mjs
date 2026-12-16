@@ -17,7 +17,7 @@ const eq = (a, b, msg) => {
   checks++;
 };
 
-let usersNow = [{ id: "j1", isGM: true }, { id: "p1", isGM: false }, { id: "p2", isGM: false }];
+const usersNow = [{ id: "j1", isGM: true }, { id: "p1", isGM: false }, { id: "p2", isGM: false }];
 const gone = [];
 const setPath = (target, path, value) => {
   const keys = path.split(".");
@@ -63,7 +63,7 @@ const pileOf = (id) => {
   };
   return pile;
 };
-let piles = [];
+const piles = [];
 globalThis.game = {
   user: { isGM: true, can: () => true },
   users: { filter: (fn) => usersNow.filter(fn) },
@@ -445,8 +445,8 @@ const staged = (deal = {}) => L.normalizePot({ phase: PHASE.staging, deal });
       try {
         const magicHaul = await dealSceneHaul({ sources: [{ thing: "den", letters: ["W"] }], metInLair: true, armsSetting: "s2" });
         eq([magicHaul.ok, asks], [true, [{ from: "classic.wd", style: "classic", armsSetting: "s2" }]], "the pot's arms column and style reach the magic roll");
-        const labels = cardsOf(piles.at(-1)).map((c) => c.flags[MODULE_ID][CARD_FLAG].label);
-        ok(labels.includes("Alpha widget") && !labels.includes("widgets"), "the pot that opens holds the rolled card, not the placeholder");
+        const labels = new Set(cardsOf(piles.at(-1)).map((c) => c.flags[MODULE_ID][CARD_FLAG].label));
+        ok(labels.has("Alpha widget") && !labels.has("widgets"), "the pot that opens holds the rolled card, not the placeholder");
         asks.length = 0;
         await dealSceneHaul({ sources: [{ thing: "den", letters: ["W"] }], metInLair: true });
         eq(asks.map((a) => a.armsSetting), [undefined], "a pot with no column passes no setting");
@@ -464,7 +464,7 @@ const staged = (deal = {}) => L.normalizePot({ phase: PHASE.staging, deal });
   }
 
   // A fight's goods: the pot's origin maps each card to the body item it stands for; the goods stay on the bodies until their lots are found (below).
-  const spoon ={ actorUuid: "Actor.b1", itemId: "i1" };
+  const spoon = { actorUuid: "Actor.b1", itemId: "i1" };
   const fight = await dealSceneHaul({
     sources: [{ thing: "body:b1", truths: [truth({ label: "Spoon" }), truth({ label: "Ladle" })], owners: [spoon, null] }],
     metInLair: true,

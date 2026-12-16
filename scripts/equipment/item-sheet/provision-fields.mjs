@@ -87,7 +87,7 @@ export function provisionView(item, t) {
   const showLeft = reading?.kind === "water" && (handLeft !== null || !isFoundWater(item, reading));
 
   // The days eaten off the opened unit are food's (and game's): water keeps what is left instead.
-  const showEaten = !!reading && reading.kind !== "water";
+  const showEaten = Boolean(reading) && reading.kind !== "water";
   const eaten = figureOf(item?.getFlag?.(MODULE_ID, "uses") ?? item?.flags?.[MODULE_ID]?.uses);
 
   return {

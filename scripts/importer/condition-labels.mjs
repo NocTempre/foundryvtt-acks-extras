@@ -75,7 +75,7 @@ const TIME_PHRASE = /(?:\d+|\b(?:one|two|three|four|five|six|seven|eight|nine|te
 export const bareLabel = (value) => String(value ?? "").replace(CITE_TAIL, "");
 
 /** True when a field's value is one of that field's neutral labels, cited or not. */
-export const isLabel = (value, field = "condition") => !!LABELLED_FIELDS[field]?.has(bareLabel(value));
+export const isLabel = (value, field = "condition") => Boolean(LABELLED_FIELDS[field]?.has(bareLabel(value)));
 
 /** True when a condition is one of the neutral condition labels, cited or not. */
 export const isConditionLabel = (condition) => isLabel(condition, "condition");
@@ -117,7 +117,7 @@ export function noteProblem(note) {
   if (note == null || note === "") return null;
   if (typeof note !== "string") return "a note is a string";
   if (/\b(?:TODO|FIXME)\b/.test(note)) return `note "${note}" carries a TODO; unbuilt work is a ROADMAP line`;
-  const bare = note.replace(PAGE_REF, "");
+  const bare = note.replaceAll(PAGE_REF, "");
   if (/\d/.test(bare)) return `note "${note}" carries a figure; a number is read off the page, never written in a note`;
   if (TIME_PHRASE.test(bare)) return `note "${note}" carries a time phrase; a duration is read off the page, never written in a note`;
   return null;

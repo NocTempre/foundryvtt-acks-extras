@@ -17,9 +17,9 @@ const check = async (label, fn) => {
   try {
     await fn();
     pass++;
-  } catch (err) {
+  } catch (error) {
     console.error(`FAIL ${label}`);
-    throw err;
+    throw error;
   }
 };
 

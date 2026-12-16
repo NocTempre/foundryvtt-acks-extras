@@ -189,7 +189,6 @@ export class RuleSet {
    * @returns {WrappedCommand}
    */
   command(fn, { refuse = warnUnloaded } = {}) {
-    // eslint-disable-next-line consistent-this, @typescript-eslint/no-this-alias -- the wrapper below is a method whose own `this` is the caller's, so the set is held apart
     const set = this;
     const frame = `${COMMAND_FRAME}${set.#serial}`;
     /** @type {Record<string, WrappedCommand>} */
@@ -208,9 +207,9 @@ export class RuleSet {
           /** @type {unknown} */
           const outcome = Reflect.apply(fn, this, args);
           return await outcome;
-        } catch (err) {
-          if (isNotInHand(err)) return set.#refuse(refuse, { set, docIds: [err.docId] });
-          throw err;
+        } catch (error) {
+          if (isNotInHand(error)) return set.#refuse(refuse, { set, docIds: [error.docId] });
+          throw error;
         } finally {
           commandRunning(-1);
           set.#audit();

@@ -212,7 +212,7 @@ for (const bookId of books) {
   await releaseDoc(secondOpen.doc);
   const digest = createHash("sha256").update(text).digest("hex");
   const deterministic = text === again;
-  console.log(`book ${bookId}: ${first.numPages}pp parsed in ${Math.round((Date.now() - t0) / 1000)}s (two opens), ${(text.length / 1048576).toFixed(1)} MB, stamp ${PARSE_STAMP}`);
+  console.log(`book ${bookId}: ${first.numPages}pp parsed in ${Math.round((Date.now() - t0) / 1000)}s (two opens), ${(text.length / 1_048_576).toFixed(1)} MB, stamp ${PARSE_STAMP}`);
   console.log(`  sha256 ${digest}`);
   console.log(`  second parse from another open: ${deterministic ? "identical" : "DIFFERENT"}`);
   if (!deterministic) failures++;
@@ -278,13 +278,13 @@ for (const bookId of books) {
     const threshold = extraction.walls.threshold < 254 ? extraction.walls.threshold + 1 : extraction.walls.threshold - 1;
     const edited = { ...extraction, walls: { ...extraction.walls, threshold } };
     const reached = await sceneWallTrace(walkHandle, id, edited, walkLive);
-    const d =
-      (!fresh ? "no live trace" : null) ??
-      firstDiff(canon(fresh), canon(mine)) ??
-      (asked.saved ? null : "not answered from the saved file") ??
-      firstDiff(canon(fresh), canon(asked.traced)) ??
-      (askedLive === 0 ? null : "the live document was asked for") ??
-      (!reached.saved && walkCalls.live > 0 ? null : "an edited extraction was answered from the saved file");
+    const d
+      = (!fresh ? "no live trace" : null)
+        ?? firstDiff(canon(fresh), canon(mine))
+        ?? (asked.saved ? null : "not answered from the saved file")
+        ?? firstDiff(canon(fresh), canon(asked.traced))
+        ?? (askedLive === 0 ? null : "the live document was asked for")
+        ?? (!reached.saved && walkCalls.live > 0 ? null : "an edited extraction was answered from the saved file");
     wallCount += fresh?.walls.length ?? 0;
     if (d) {
       wallBad++;

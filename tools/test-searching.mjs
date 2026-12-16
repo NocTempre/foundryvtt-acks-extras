@@ -15,7 +15,7 @@ import {
 } from "../scripts/formation/searching.mjs";
 
 let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log("ok   " + name); };
+const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
 
 const SAMPLE = {
   id: SEARCHING_DOC,
@@ -56,7 +56,8 @@ ok("an unpriced search cannot be attempted", () => {
 });
 
 ok("covering more ground finds MORE — the target improves as speed rises", () => {
-  unregisterTable(SEARCHING_DOC); load();
+  unregisterTable(SEARCHING_DOC);
+  load();
   assert.equal(searchingReady(), true);
   const slow = searchTarget(10);
   const brisk = searchTarget(30);
@@ -67,7 +68,8 @@ ok("covering more ground finds MORE — the target improves as speed rises", () 
 });
 
 ok("a bracket answers at its own edges", () => {
-  unregisterTable(SEARCHING_DOC); load();
+  unregisterTable(SEARCHING_DOC);
+  load();
   assert.equal(searchTarget(15), 19, "the last mile of a bracket is still in it");
   assert.equal(searchTarget(16), 15, "and the first mile of the next is not");
   assert.equal(searchTarget(0), 19);
@@ -75,14 +77,16 @@ ok("a bracket answers at its own edges", () => {
 });
 
 ok("a search costs its imported cadence in hours and always owes an encounter throw", () => {
-  unregisterTable(SEARCHING_DOC); load();
+  unregisterTable(SEARCHING_DOC);
+  load();
   const spec = searchSpec({ milesPerDay: 30 });
   assert.equal(spec.costsHours, 4 / TIME_COUNTS.turnsPerHour, "the invented four turns, in hours of the turns to an hour");
   assert.equal(spec.owesEncounterThrow, true, "looking around gets you noticed");
 });
 
 ok("a moving quarry is harder, and only a quarry that CAN move", () => {
-  unregisterTable(SEARCHING_DOC); load();
+  unregisterTable(SEARCHING_DOC);
+  load();
   assert.equal(searchSpec({ milesPerDay: 30, subject: "lostGroup", movingQuarry: true }).modifier, -3);
   assert.equal(searchSpec({ milesPerDay: 30, subject: "lostGroup" }).modifier, 0, "a group sitting still");
   // A landmark cannot wander, so the flag is meaningless against it.
@@ -97,7 +101,8 @@ ok("the day board decides how many searches a day holds", () => {
 });
 
 ok("beating the target on empty ground still teaches nothing", () => {
-  unregisterTable(SEARCHING_DOC); load();
+  unregisterTable(SEARCHING_DOC);
+  load();
   const target = searchTarget(30);
   assert.deepEqual(searchOutcome({ rolled: target, target, present: true }), { found: true });
   const empty = searchOutcome({ rolled: 20, target, present: false });
@@ -106,7 +111,8 @@ ok("beating the target on empty ground still teaches nothing", () => {
 });
 
 ok("a missed throw and an empty hex are reported apart, for the Judge alone", () => {
-  unregisterTable(SEARCHING_DOC); load();
+  unregisterTable(SEARCHING_DOC);
+  load();
   const target = searchTarget(30);
   assert.equal(searchOutcome({ rolled: 1, target, present: true }).reason, "missed");
   assert.equal(searchOutcome({ rolled: 20, target, present: false }).reason, "nothingHere");
@@ -121,7 +127,8 @@ ok("the modes are structural", () => {
 });
 
 ok("hunting ONE named place is harder than noticing whatever is there", () => {
-  unregisterTable(SEARCHING_DOC); load();
+  unregisterTable(SEARCHING_DOC);
+  load();
   const any = searchSpec({ milesPerDay: 30 });
   const named = searchSpec({ milesPerDay: 30, specific: true });
   assert.equal(any.modifier, 0);
@@ -130,7 +137,8 @@ ok("hunting ONE named place is harder than noticing whatever is there", () => {
 });
 
 ok("a tracker in the order adds the registered figure and says so", () => {
-  unregisterTable(SEARCHING_DOC); load();
+  unregisterTable(SEARCHING_DOC);
+  load();
   const plain = searchSpec({ milesPerDay: 30 });
   const tracked = searchSpec({ milesPerDay: 30, tracking: true });
   assert.equal(plain.modifier, 0);
@@ -151,14 +159,16 @@ ok("a missing tracking figure still prices the throw and names the gap", () => {
 });
 
 ok("tracking combines with a named place", () => {
-  unregisterTable(SEARCHING_DOC); load();
+  unregisterTable(SEARCHING_DOC);
+  load();
   const spec = searchSpec({ milesPerDay: 30, specific: true, tracking: true });
   assert.equal(spec.modifier, -5 + 2);
   assert.deepEqual(spec.notes, ["specific", "tracking"]);
 });
 
 ok("over open country the air buys MORE throws, not a better target", () => {
-  unregisterTable(SEARCHING_DOC); load();
+  unregisterTable(SEARCHING_DOC);
+  load();
   const walked = searchSpec({ milesPerDay: 30, terrain: "hills" });
   const flown = searchSpec({ milesPerDay: 30, mode: "aerial", terrain: "hills" });
   assert.equal(flown.target, walked.target, "the target is the same");
@@ -182,7 +192,8 @@ ok("with no cadence imported a search on foot refuses and names it; open ground 
 });
 
 ok("over canopy the air buys the SAME throws at a worse target", () => {
-  unregisterTable(SEARCHING_DOC); load();
+  unregisterTable(SEARCHING_DOC);
+  load();
   const flown = searchSpec({ milesPerDay: 30, mode: "aerial", terrain: "forest" });
   assert.equal(flown.turnsPerThrow, 4, "no faster — the foliage is in the way");
   assert.equal(flown.modifier, -9);
@@ -190,16 +201,18 @@ ok("over canopy the air buys the SAME throws at a worse target", () => {
 });
 
 ok("the two aerial corrections never both apply", () => {
-  unregisterTable(SEARCHING_DOC); load();
+  unregisterTable(SEARCHING_DOC);
+  load();
   for (const terrain of ["hills", "forest"]) {
     const spec = searchSpec({ milesPerDay: 30, mode: "aerial", terrain });
     const both = spec.notes.includes("canopy") && spec.notes.includes("openGround");
-    assert.equal(both, false, terrain + " must take one correction, not both");
+    assert.equal(both, false, `${terrain} must take one correction, not both`);
   }
 });
 
 ok("penalties compound: a named place under canopy from the air", () => {
-  unregisterTable(SEARCHING_DOC); load();
+  unregisterTable(SEARCHING_DOC);
+  load();
   const spec = searchSpec({ milesPerDay: 30, mode: "aerial", terrain: "jungle", specific: true });
   assert.equal(spec.modifier, -5 + -9);
   unregisterTable(SEARCHING_DOC);
@@ -207,7 +220,8 @@ ok("penalties compound: a named place under canopy from the air", () => {
 
 /* --- the sky's modifiers ---------------------------------------------------- */
 ok("the sky's modifier is a part folded into the throw", () => {
-  unregisterTable(SEARCHING_DOC); load();
+  unregisterTable(SEARCHING_DOC);
+  load();
   const clear = searchSpec({ milesPerDay: 30 });
   assert.deepEqual(clear.parts, [], "no sky, no part");
   const foul = searchSpec({ milesPerDay: 30, weather: -7 });
@@ -221,10 +235,11 @@ ok("the sky's modifier is a part folded into the throw", () => {
 });
 
 ok("the sky taxes a tracker's help only while a tracker is held", () => {
-  unregisterTable(SEARCHING_DOC); load();
+  unregisterTable(SEARCHING_DOC);
+  load();
   const unheld = searchSpec({ milesPerDay: 30, weatherTracking: -11 });
   assert.equal(unheld.modifier, 0, "no tracker, nothing for the sky to tax");
-  assert.ok(!unheld.parts.some((p) => p.key === "weatherTracking"));
+  assert.ok(unheld.parts.every((p) => !(p.key === "weatherTracking")));
   const held = searchSpec({ milesPerDay: 30, tracking: true, weather: -3, weatherTracking: -11 });
   assert.equal(held.modifier, 2 + -3 + -11);
   assert.deepEqual(held.parts, [
@@ -238,7 +253,8 @@ ok("the sky taxes a tracker's help only while a tracker is held", () => {
 });
 
 ok("the survey takes the sky's modifier as a part of its bonus", () => {
-  unregisterTable(SEARCHING_DOC); load();
+  unregisterTable(SEARCHING_DOC);
+  load();
   const plain = surveySpec({ priorSuccesses: 2 });
   assert.equal(plain.bonus, 6);
   assert.deepEqual(plain.parts, []);
@@ -268,7 +284,8 @@ ok("close enough to assist is not split at all", () => {
 
 /* --- land surveying: right, confidently wrong, or nothing ------------------ */
 ok("the assessment improves with ground actually walked", () => {
-  unregisterTable(SEARCHING_DOC); load();
+  unregisterTable(SEARCHING_DOC);
+  load();
   assert.equal(surveySpec({ priorSuccesses: 0 }).bonus, 0);
   assert.equal(surveySpec({ priorSuccesses: 2 }).bonus, 6, "cumulative in successful searches");
   assert.equal(surveySpec({ priorSuccesses: 0 }).target, 17);
@@ -308,4 +325,4 @@ ok("a heavily penalised miss is silence, not a lie — only the die lies, and on
   assert.equal(surveyOutcome({ natural: 1, total: 7, target: 17, misread: null }).state, "inconclusive");
 });
 
-console.log("\ntest-searching: all " + passed + " checks passed");
+console.log(`\ntest-searching: all ${passed} checks passed`);

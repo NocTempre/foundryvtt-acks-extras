@@ -57,7 +57,7 @@ export async function boardForBestPace(vehicle, candidates = [], { ground = null
 
   // Slowest first: that member is the one holding the party back.
   const walking = candidates
-    .filter((a) => a && !attachedTo(vehicle, "passenger").some((p) => p.uuid === a.uuid))
+    .filter((a) => a && attachedTo(vehicle, "passenger").every((p) => !(p.uuid === a.uuid)))
     .sort((a, b) => ownSpeed(a) - ownSpeed(b));
 
   const boarded = [];

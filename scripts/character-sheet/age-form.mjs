@@ -64,7 +64,7 @@ export function raceLabel(key) {
 }
 
 /** One race's row is usable when the table holds it as an object of categories. */
-const hasRow = (table, race) => !!table?.[race] && typeof table[race] === "object" && !Array.isArray(table[race]);
+const hasRow = (table, race) => Boolean(table?.[race]) && typeof table[race] === "object" && !Array.isArray(table[race]);
 
 /**
  * The race a character's age is read against and where it came from:
@@ -139,7 +139,7 @@ export function ageTag(actor) {
   if (index === null || !Array.isArray(band[key])) return plain;
   const category = loc(`aging.category.${key}`);
   const state = ageEffectState(actor);
-  const press = !!actor.isOwner && state !== null;
+  const press = Boolean(actor.isOwner) && state !== null;
   const old = oldAgeTagOf(actor, band, stated);
   return {
     label: loc("art.ageCategory", { n: stated, category }),
@@ -162,7 +162,7 @@ const changeText = (score, delta) => `${loc(`pdf.score.${score}`)} ${delta < 0 ?
 /** The scores an age effect changes, as `STR −1 · DEX −1`; a line saying every score is held where it changes none. */
 export function ageEffectLine(effect) {
   const parts = (effect.changes ?? [])
-    .map((c) => [String(c.key).match(/^system\.scores\.(\w+)\.value$/)?.[1], Number(c.value)])
+    .map((c) => [(/^system\.scores\.(\w+)\.value$/.exec(String(c.key)))?.[1], Number(c.value)])
     .filter(([score, delta]) => score && Number.isFinite(delta) && delta !== 0)
     .map(([score, delta]) => changeText(score, delta));
   return parts.length ? parts.join(" · ") : loc("aging.effect.allHeld");

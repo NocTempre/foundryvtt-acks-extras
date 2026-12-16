@@ -14,7 +14,7 @@
 import assert from "node:assert/strict";
 
 let passed = 0;
-const ok = async (name, fn) => { await fn(); passed++; console.log("ok   " + name); };
+const ok = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
 const MODULE = "acks-extras";
 
 const warned = [];
@@ -22,8 +22,8 @@ const cards = [];
 const hooks = {};
 const shown = [];
 let failWrites = false;
-let mayModify = true;
-let validFormula = (f) => /^[\d\s+\-d]+$/.test(f);
+const mayModify = true;
+const validFormula = (f) => /^[\d\s+\-d]+$/.test(f);
 
 /** A DialogV2 stand-in: the config it was built with, the nodes the code queries, and its listeners. */
 class FakeDialog {
@@ -40,6 +40,7 @@ class FakeDialog {
     this.element = { querySelector: (sel) => nodes[sel] ?? null };
     shown.push(this);
   }
+
   addEventListener(type, fn) { (this.listeners[type] ??= []).push(fn); }
   render() { for (const fn of this.listeners.render ?? []) fn(); return this; }
   async close() {
@@ -47,6 +48,7 @@ class FakeDialog {
     this.closed = true;
     for (const fn of this.listeners.close ?? []) fn();
   }
+
   async press(formula, { keep } = {}) {
     if (this.keep && keep !== undefined) { this.keep.checked = keep; this.keep.onChange(); }
     const elements = { formula: { value: formula }, keep: this.keep ? { checked: this.keep.checked } : undefined };
@@ -131,7 +133,7 @@ const { spellCarrier } = await import("../scripts/lib/patches/attack-throw.mjs")
 
 await ok("a kept die fills a blank damage row and never replaces a stated one", () => {
   const rows = [damage("a"), damage("b", "2d6"), { key: "c", type: "heal", roll: "" }, damage("")];
-  const copy = spell({ rows, kept: { a: "1d4+1", b: "9d9", "#3": "3", c: "5d5" } });
+  const copy = spell({ rows, kept: { "a": "1d4+1", "b": "9d9", "#3": "3", "c": "5d5" } });
   const read = rowsOf(copy, lookups).rows;
   assert.equal(read[0].roll, "1d4+1");
   assert.equal(read[1].roll, "2d6", "a row that states a die is left as stated");
@@ -257,7 +259,8 @@ await ok("a Judge's window offers the every-copy box with the blank count, and k
   assert.ok(w.keep, "the box is offered");
   assert.ok(w.config.content.includes("allLabel"), "it saves on every copy");
   assert.match(w.config.content, /count\D+3\b/, "the tooltip carries the blank count: two copies and the entry");
-  w.keep.checked = true; w.keep.onChange();
+  w.keep.checked = true;
+  w.keep.onChange();
   assert.equal(w.face.textContent, "ACKS-MAGIC.spellDie.save");
   assert.ok(w.button.attrs["data-tooltip-text"].includes("allSaveTip"));
   await w.press("1d6+2", { keep: true });

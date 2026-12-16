@@ -85,9 +85,9 @@ const MINUSES = /[−–—]/gu;
  * mark) is null.
  */
 export function figureOf(raw) {
-  const text = String(raw ?? "").replace(MINUSES, "-").replace(/^-\s+/u, "-").trim();
+  const text = String(raw ?? "").replaceAll(MINUSES, "-").replace(/^-\s+/u, "-").trim();
   const m = /^([+-]?)(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?\s*(?:gp?)?$/iu.exec(text);
-  return m ? Number(`${m[1]}${m[2].replace(/,/gu, "")}${m[3] ?? ""}`) : null;
+  return m ? Number(`${m[1]}${m[2].replaceAll(",", "")}${m[3] ?? ""}`) : null;
 }
 
 /** A printed count: a figure that is a whole number of at least zero. */
@@ -118,7 +118,7 @@ const bare = (label) => String(label ?? "").trim().replace(/[:.]\s*$/u, "").trim
  * @returns {string} a `CLASSIFICATIONS` key, or ""
  */
 export function classOf(word) {
-  const w = String(word ?? "").replace(/\([^)]*\)/gu, " ").trim().toLowerCase();
+  const w = String(word ?? "").replaceAll(/\([^)]*\)/gu, " ").trim().toLowerCase();
   return { civilized: "civilized", border: "borderlands", borderlands: "borderlands", wild: "outlands", wilderness: "outlands", outlands: "outlands" }[w] ?? "";
 }
 
@@ -222,7 +222,7 @@ export function readDomain(node, { label = (key) => key } = {}) {
     if (!name && !Object.values(row.cells ?? {}).some(printed)) continue;
     const entry = {
       key: row.key, name, count: figure("count", countOf), ac: figure("ac", figureOf),
-      unitCapacity: figure("unitCapacity", (c) => figureOf(c.split(/\s+/u)[0])), shp: figure("shp", figureOf), costGp: figure("cost", figureOf),
+      unitCapacity: figure("unitCapacity", (c) => figureOf(c.split(/\s+/u, 1)[0])), shp: figure("shp", figureOf), costGp: figure("cost", figureOf),
     };
     const note = notes.filter(Boolean).join("; ");
     read.structures.push({ ...entry, ...(note ? { note } : {}) });
@@ -348,8 +348,8 @@ export function readDomain(node, { label = (key) => key } = {}) {
 /*  The record                                   */
 /* -------------------------------------------- */
 
-const empty = (v) => v === null || v === undefined || v === "" || (Array.isArray(v) && !v.length) ||
-  (v && typeof v === "object" && !Array.isArray(v) && !Object.keys(v).length);
+const empty = (v) => v === null || v === undefined || v === "" || (Array.isArray(v) && !v.length)
+  || (v && typeof v === "object" && !Array.isArray(v) && !Object.keys(v).length);
 
 /** A value without its unset leaves: blank text, null, empty lists and the objects they empty. */
 function pruned(value) {
@@ -388,7 +388,7 @@ export function promotedFrom(entryId, key, read, label) {
   const { system } = promoteVassalRow(row, { label, makeId: () => "" });
   const tract = system.territory[0];
   return {
-    tract: !!tract, count: tract?.count ?? null, hexLabels: tract?.hexLabels ?? [], families: tract?.families ?? 0, notes: system.notes,
+    tract: Boolean(tract), count: tract?.count ?? null, hexLabels: tract?.hexLabels ?? [], families: tract?.families ?? 0, notes: system.notes,
   };
 }
 
@@ -418,7 +418,7 @@ export function domainRecordData({
   const tract = read.peasant !== null || taken?.tract
     ? [{ id: seed("territory", "tract"), count: taken?.count ?? null, hexLabels: taken?.hexLabels ?? [], families: read.peasant ?? taken?.families ?? 0 }]
     : [];
-  const holds = !!place || read.urban !== null || read.marketClass !== null || read.investmentGp !== null;
+  const holds = Boolean(place) || read.urban !== null || read.marketClass !== null || read.investmentGp !== null;
   const holdings = holds
     ? [{ id: seed("holdings", "settlement"), uuid: place?.uuid ?? "", name: placeLabel, role: "settlement", families: read.urban, marketClass: read.marketClass, investmentGp: read.investmentGp ?? 0 }]
     : [];

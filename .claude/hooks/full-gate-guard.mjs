@@ -43,7 +43,7 @@ function withoutHeredocs(command) {
       continue;
     }
     out.push(line);
-    const opened = /<<-?\s*(['"]?)([A-Za-z_][\w-]*)\1/.exec(line);
+    const opened = /<<-?\s*(['"]?)([A-Z_][\w-]*)\1/i.exec(line);
     if (opened) until = opened[2];
   }
   return out.join("\n");
@@ -62,7 +62,7 @@ function parse(command) {
   let word = null;
   let quote = null;
   const endWord = () => {
-    if (word !== null) commands[commands.length - 1].push(word);
+    if (word !== null) commands.at(-1).push(word);
     word = null;
   };
   for (let i = 0; i < command.length; i++) {
@@ -83,7 +83,7 @@ function parse(command) {
       endWord();
     } else if (c === "\n" || c === ";" || c === "|" || c === "&" || c === "(" || c === ")" || c === "{" || c === "}") {
       endWord();
-      if (commands[commands.length - 1].length) commands.push([]);
+      if (commands.at(-1).length) commands.push([]);
     } else {
       word = (word ?? "") + c;
     }
@@ -101,7 +101,7 @@ const NODE_VALUE_FLAGS = new Set(["-r", "--require", "--import", "--loader", "--
 
 /** A program word's name: its last path segment, lower-cased, without a Windows executable suffix. */
 function programOf(word) {
-  return word.replace(/\\/g, "/").split("/").pop().toLowerCase().replace(/\.(cmd|exe|bat|ps1)$/u, "");
+  return word.replaceAll("\\", "/").split("/").pop().toLowerCase().replace(/\.(cmd|exe|bat|ps1)$/u, "");
 }
 
 /** Whether `npm <args>` is `test`, `t`, `run test` or `run validate`. */
@@ -125,7 +125,7 @@ function nodeRunsGate(args) {
       if (NODE_VALUE_FLAGS.has(args[i])) i++;
       continue;
     }
-    return /(^|\/)tools\/(validate|run-tests)\.mjs$/u.test(args[i].replace(/\\/g, "/").replace(/\/{2,}/g, "/"));
+    return /(^|\/)tools\/(validate|run-tests)\.mjs$/u.test(args[i].replaceAll("\\", "/").replaceAll(/\/{2,}/g, "/"));
   }
   return false;
 }
@@ -133,7 +133,7 @@ function nodeRunsGate(args) {
 /** The command a shell word list hands to another shell as a string, or null. */
 function nested(program, args) {
   if (["bash", "sh", "zsh", "dash", "ksh"].includes(program)) {
-    const at = args.findIndex((a) => /^-[A-Za-z]*c[A-Za-z]*$/u.test(a));
+    const at = args.findIndex((a) => /^-[A-Zabd-z]*c[A-Za-z]*$/u.test(a));
     return at === -1 ? null : (args[at + 1] ?? null);
   }
   if (["pwsh", "powershell"].includes(program)) {
@@ -189,10 +189,10 @@ if (!escaped && runsGate(command)) {
       hookEventName: "PreToolUse",
       permissionDecision: "deny",
       permissionDecisionReason:
-        "Work is checked twice: its own unit suites after the build, and once at integration by the " +
-        "gate the landing tool runs itself, so a hand-run full gate is a third check. Run " +
-        "`node tools/test-<name>.mjs` for the files you touched instead; a command that must run " +
-        "the full gate anyway carries a comment `# full-gate-ok: <reason>` on its line.",
+        "Work is checked twice: its own unit suites after the build, and once at integration by the "
+        + "gate the landing tool runs itself, so a hand-run full gate is a third check. Run "
+        + "`node tools/test-<name>.mjs` for the files you touched instead; a command that must run "
+        + "the full gate anyway carries a comment `# full-gate-ok: <reason>` on its line.",
     },
   }));
 }

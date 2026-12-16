@@ -96,7 +96,7 @@ function countLineOf(holder, name) {
   return {
     stacks,
     cites,
-    byHand: !!hand,
+    byHand: Boolean(hand),
     handTip: hand ? loc("card.handTip", { n: hand.now, rolled: hand.rolled, cites }) : "",
     countTip: thrown ? loc("edit.thrownTip", { ...thrown, cites }) : loc("card.countTip", { name, cites }),
   };
@@ -116,7 +116,7 @@ function roleView(card, { part = false } = {}) {
   // the generic word, never a role read from the chart's shape.
   if (part && (card.officer || card.officerGone)) {
     const word = loc("officer.bareTitle");
-    return { key: "file", word, label: loc("role.label", { word, name: card.officer?.name ?? card.name ?? "" }), tip: card.officerGone ? loc("officer.deletedTip", { word: word.toLocaleLowerCase() }) : loc("role.officerTip"), gone: !!card.officerGone };
+    return { key: "file", word, label: loc("role.label", { word, name: card.officer?.name ?? card.name ?? "" }), tip: card.officerGone ? loc("officer.deletedTip", { word: word.toLocaleLowerCase() }) : loc("role.officerTip"), gone: Boolean(card.officerGone) };
   }
   const key = card.officerGone ? card.leaderRoleKey : (card.roleKey ?? roleOf(card));
   if (!key) return null;
@@ -126,7 +126,7 @@ function roleView(card, { part = false } = {}) {
     word,
     label: loc("role.label", { word, name: card.officer?.name ?? card.name ?? "" }),
     tip: card.officerGone ? loc("officer.deletedTip", { word: word.toLocaleLowerCase() }) : loc(`role.${key}Tip`),
-    gone: !!card.officerGone,
+    gone: Boolean(card.officerGone),
   };
 }
 
@@ -152,7 +152,7 @@ async function readActor(uuid) {
  * @returns {Promise<boolean>}
  */
 export async function actorExists(uuid) {
-  return !!(await readActor(uuid));
+  return Boolean(await readActor(uuid));
 }
 
 /**
@@ -162,7 +162,7 @@ export async function actorExists(uuid) {
  * @returns {Promise<boolean>}
  */
 async function groupGoneOf(card) {
-  return !!card.empty && !!card.holderUuid && !(await actorExists(card.holderUuid));
+  return Boolean(card.empty) && Boolean(card.holderUuid) && !(await actorExists(card.holderUuid));
 }
 
 /** The actor type a row's Make creates, read from its family template where the world holds it, else the generator's default. */
@@ -202,16 +202,16 @@ async function officerLineOf(card, { holder, editable, rows, hostGen = null }) {
   const officerUuid = card.officerUuid ?? "";
   const doc = card.officer ? docOf(card.officer.uuid) : null;
   const found = doc ?? (officerUuid ? await readActor(officerUuid) : null);
-  const state = officerStateOf({ officerUuid, resolves: !!found });
+  const state = officerStateOf({ officerUuid, resolves: Boolean(found) });
   const part = isPartRow(rows, card.key);
   const group = isGroupActor(holder) ? holder : null;
   const controls = officerControls({
     state,
-    owns: !!editable && !!group?.isOwner,
-    canOpen: !!doc?.testUserPermission?.(user, "LIMITED"),
+    owns: Boolean(editable) && Boolean(group?.isOwner),
+    canOpen: Boolean(doc?.testUserPermission?.(user, "LIMITED")),
     canDelete: mayDeleteActor(doc, user),
-    canCreate: !!user?.can?.("ACTOR_CREATE"),
-    canMake: !!services.get("org-chart")?.canMakeLeader?.(rows, card.key, hostGen),
+    canCreate: Boolean(user?.can?.("ACTOR_CREATE")),
+    canMake: Boolean(services.get("org-chart")?.canMakeLeader?.(rows, card.key, hostGen)),
     part,
   });
   if (!officerLineShown({ state, part, offered: controls.add || controls.drop })) return null;
@@ -228,7 +228,7 @@ async function officerLineOf(card, { holder, editable, rows, hostGen = null }) {
     gone: state === "deleted",
     none: state === "empty",
     controls,
-    drop: !!controls.drop,
+    drop: Boolean(controls.drop),
     dropTypes: controls.drop ? officerCreatureTypes(Object.keys(game.system?.documentTypes?.Actor ?? {}), makeTypeOf(rows, card.key, hostGen)).join(" ") : "",
     text: state === "live" ? labelled : state === "deleted" ? loc("officer.deleted", { word: title }) : loc("officer.none", { word }),
     nameTip: [state === "live" ? officerFiguresTipOf(group, doc ?? found) : "", controls.drop && state === "live" ? loc("officer.nameTip") : ""].filter(Boolean).join(" "),
@@ -289,7 +289,7 @@ export async function chartContext(actor, app, { isGM }) {
   const { host, rootKey } = hostFor(actor);
   const rows = org.unitsOf(host);
   const hostGen = org.hostGenOf(host);
-  const editable = !!host.isOwner;
+  const editable = Boolean(host.isOwner);
   const empty = !rows.length;
   if (empty && isGroupActor(actor)) return null;
   let view = org.orgChart(host, { isGM });
@@ -297,16 +297,16 @@ export async function chartContext(actor, app, { isGM }) {
   const outAt = placeNamesAt(view.rows, isGM);
   const monsters = generator();
   // A row that names no family still Rolls where the window can open on it: the Roll opens the Group generator on that card.
-  const opensWindow = editable && !!game.user?.can?.("ACTOR_CREATE") && !!services.get("group-generator");
-  const canRoll = (key) => !!monsters?.rollOrganisation && !isPartRow(rows, key) && (!!templateOf(rows, key, hostGen).template || opensWindow);
-  const cards = chartCards(view.roots, { collapsed: foldOf(app), outAt, canRoll, canEdit: editable, hostLeads: !!hostGen });
+  const opensWindow = editable && Boolean(game.user?.can?.("ACTOR_CREATE")) && Boolean(services.get("group-generator"));
+  const canRoll = (key) => Boolean(monsters?.rollOrganisation) && !isPartRow(rows, key) && (Boolean(templateOf(rows, key, hostGen).template) || opensWindow);
+  const cards = chartCards(view.roots, { collapsed: foldOf(app), outAt, canRoll, canEdit: editable, hostLeads: Boolean(hostGen) });
   const editing = editsOf(app);
   const decorate = async (list) => Promise.all(list.map(async (c) => {
     const holder = docOf(c.holderUuid);
     const { stacks, cites, byHand, handTip, countTip } = countLineOf(holder, c.name);
     const inEdit = editable && editing.has(c.key);
     const officerLine = c.empty ? null : await officerLineOf(c, { holder, editable, rows, hostGen });
-    const officerGone = !!officerLine?.gone;
+    const officerGone = Boolean(officerLine?.gone);
     const groupGone = await groupGoneOf(c);
     const role = roleView({ ...c, officerGone }, { part: isPartRow(rows, c.key) });
     return {
@@ -314,7 +314,7 @@ export async function chartContext(actor, app, { isGM }) {
       officerLine,
       officerGone,
       groupGone,
-      canRoll: c.canRoll && (!groupGone || !!game.user?.can?.("ACTOR_CREATE")),
+      canRoll: c.canRoll && (!groupGone || Boolean(game.user?.can?.("ACTOR_CREATE"))),
       cites,
       countTip,
       byHand,
@@ -323,7 +323,7 @@ export async function chartContext(actor, app, { isGM }) {
       role,
       leader: await leaderHtml({ ...c, role }),
       editing: inEdit,
-      edit: inEdit ? await editOf(c, stacks, deleteGate(host, c.key).offered, !!host.isOwner && !!holder?.isOwner) : null,
+      edit: inEdit ? await editOf(c, stacks, deleteGate(host, c.key).offered, Boolean(host.isOwner) && Boolean(holder?.isOwner)) : null,
       children: await decorate(c.children),
     };
   }));
@@ -340,12 +340,12 @@ export async function chartContext(actor, app, { isGM }) {
     emptyCards: view.empty,
     plate,
     unlisted: unlistedOf(app),
-    undo: undoView(undos.peek(app), { canCreate: !!game.user?.can?.("ACTOR_CREATE"), owns: editable }),
+    undo: undoView(undos.peek(app), { canCreate: Boolean(game.user?.can?.("ACTOR_CREATE")), owns: editable }),
     tools: {
-      generate: editable && !!monsters?.rollOrganisation && !!game.user?.can?.("ACTOR_CREATE") && !!services.get("group-generator"),
-      warband: editable && !!view.roots.length,
+      generate: editable && Boolean(monsters?.rollOrganisation) && Boolean(game.user?.can?.("ACTOR_CREATE")) && Boolean(services.get("group-generator")),
+      warband: editable && Boolean(view.roots.length),
       expand: view.rows.length > 0,
-      recipe: editable && typeof monsters?.openRecipeEditor === "function" && !!top,
+      recipe: editable && typeof monsters?.openRecipeEditor === "function" && Boolean(top),
     },
   };
 }
@@ -371,7 +371,7 @@ const serviceViews = new WeakMap();
  */
 export async function serviceChartContext(employer, nodes, app, { isGM }) {
   const rootKey = employer.uuid;
-  const owns = !!employer.isOwner;
+  const owns = Boolean(employer.isOwner);
   const groups = groupNodes();
   const view = org.orgChartView(nodes, (uuid) => org.readHolder(uuid, groups), [], { isGM });
   serviceViews.set(app, view);
@@ -420,7 +420,7 @@ export async function serviceChartContext(employer, nodes, app, { isGM }) {
 async function editOf(card, stacks, canDelete, owns) {
   return {
     label: card.label,
-    canDelete: !!canDelete,
+    canDelete: Boolean(canDelete),
     stacks: await Promise.all(stacks.map(async (s) => {
       const troop = await troopFor(s);
       const die = countDieOf(s, { owns });
@@ -448,7 +448,7 @@ export function locationsContext(host, { isGM }) {
   const view = org.locations({ isGM });
   const mine = (r) => r.hostUuid === host.uuid;
   const hostRows = org.unitsOf(host);
-  const editable = !!host.isOwner;
+  const editable = Boolean(host.isOwner);
   const places = view.places
     .map((p) => ({
       uuid: p.uuid,
@@ -477,7 +477,7 @@ export function locationsContext(host, { isGM }) {
  * @param {{isGM: boolean}} options
  */
 export function serviceLocationsContext(employer, nodes, { isGM }) {
-  const owns = !!employer.isOwner;
+  const owns = Boolean(employer.isOwner);
   const groups = groupNodes();
   const view = org.locationsView({
     places: org.placesOf({ isGM }),
@@ -647,7 +647,7 @@ async function onAddWarband(_event, target) {
   if (!host) return;
   const view = org.orgChart(host, { isGM: true });
   // Where the host holds the chief, the warbands are the chart's top rows and a new one stands beside them.
-  const hostLeads = !!org.hostGenOf(host) && !root;
+  const hostLeads = Boolean(org.hostGenOf(host)) && !root;
   const top = hostLeads ? "" : root || view.roots[0]?.key || "";
   const result = await org.addRow(host, top, { label: loc("card.newWarband"), kind: nextLevelKind(view, hostLeads) });
   if (!result.ok) refuse(result);
@@ -715,7 +715,7 @@ async function onRollCount(_event, target) {
   if (!host || !stackKey) return;
   const group = docOf(org.unitsOf(host).find((r) => r.key === key)?.holderUuid);
   const stack = isGroupActor(group) ? (group.system.stacks ?? []).find((s) => s.key === stackKey) : null;
-  const die = countDieOf(stack, { owns: !!host.isOwner && !!group?.isOwner });
+  const die = countDieOf(stack, { owns: Boolean(host.isOwner) && Boolean(group?.isOwner) });
   if (!die) return void refuse({ ok: false, reason: stack && !(host.isOwner && group?.isOwner) ? "notOwner" : "noDie", name: group?.name ?? host.name });
   const drafts = formDraftsOf(formFieldsOf(this), { card: key, stack: stackKey, name: "count" });
   const roll = Roll.validate(die.formula) ? await new Roll(die.formula).evaluate().catch(() => null) : null;
@@ -804,8 +804,8 @@ async function makeOfficerActor(host, row, group) {
   const data = officerActorData({ source: source?.toObject?.() ?? null, label: row?.label || group.name || "", type: outputActorType(family?.system) });
   try {
     return (await Actor.implementation.create(data)) ?? null;
-  } catch (err) {
-    console.warn(`${MODULE_ID} | an officer actor could not be made`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | an officer actor could not be made`, error);
     return null;
   }
 }
@@ -912,7 +912,7 @@ async function onLineDrop(event, line, app) {
   if (!host) return;
   const { group } = officerTargetOf(host, key);
   const verdict = officerDropVerdict({
-    isActor: !!dropped, type: dropped?.type ?? "", creatureTypes: typesOfLine(line), owns: !!host.isOwner && !!group?.isOwner, uuid: dropped?.uuid ?? "", current: group?.system?.unit?.officerUuid ?? "",
+    isActor: Boolean(dropped), type: dropped?.type ?? "", creatureTypes: typesOfLine(line), owns: Boolean(host.isOwner) && Boolean(group?.isOwner), uuid: dropped?.uuid ?? "", current: group?.system?.unit?.officerUuid ?? "",
   });
   if (verdict === "refuse") return refuse({ reason: "notOwner", name: (group ?? host).name });
   if (verdict !== "accept") return;
@@ -960,8 +960,8 @@ export function bindOfficerDrops(app, root = app?.element) {
 export function hostLeaderLine(faction, { leaderUuid, gone }) {
   const word = loc("role.chief").toLocaleLowerCase();
   const { make: canMake } = officerControls({
-    state: officerStateOf({ officerUuid: leaderUuid, resolves: !gone }), owns: !!faction?.isOwner, canCreate: !!game.user?.can?.("ACTOR_CREATE"),
-    canMake: !!services.get("org-chart")?.canMakeLeader?.([], "", org.hostGenOf(faction)),
+    state: officerStateOf({ officerUuid: leaderUuid, resolves: !gone }), owns: Boolean(faction?.isOwner), canCreate: Boolean(game.user?.can?.("ACTOR_CREATE")),
+    canMake: Boolean(services.get("org-chart")?.canMakeLeader?.([], "", org.hostGenOf(faction))),
   });
   return { canMake, makeLabel: loc("officer.make", { word }), makeTip: loc("officer.makeHostTip", { word }) };
 }
@@ -983,8 +983,8 @@ async function onMakeHostLeader() {
   if (!uuid) return refuse({ reason: "leaderNotMade" });
   try {
     await host.update({ "system.leaderUuid": uuid });
-  } catch (err) {
-    console.warn(`${MODULE_ID} | a leader could not be linked to its faction`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | a leader could not be linked to its faction`, error);
     refuse({ reason: "failed" });
     notifyGuidance("warn", loc("refused.leaderUnlinked", { name: docOf(uuid)?.name ?? uuid }));
   }
@@ -1030,7 +1030,7 @@ export function redrawWindowsNaming(actor) {
     if (subject?.documentName !== "Actor" || subject.uuid === uuid) continue;
     const { host } = hostFor(subject);
     const rows = org.unitsOf(host).map((r) => ({ holderUuid: r.holderUuid, officerUuid: docOf(r.holderUuid)?.system?.unit?.officerUuid ?? "" }));
-    if (windowNames({ leaderUuid: host.system?.leaderUuid ?? "", rows }, uuid)) Promise.resolve(app.render()).catch((err) => console.warn(`${MODULE_ID} | a window could not redraw after a deleted actor`, err));
+    if (windowNames({ leaderUuid: host.system?.leaderUuid ?? "", rows }, uuid)) Promise.resolve(app.render()).catch((error) => console.warn(`${MODULE_ID} | a window could not redraw after a deleted actor`, error));
   }
 }
 
@@ -1075,7 +1075,7 @@ async function onSendOut(_event, target) {
 async function onRecall(_event, target) {
   const { host, key } = await targetOf(target);
   if (!host) return;
-  const service = !!target.closest("[data-org-service]");
+  const service = Boolean(target.closest("[data-org-service]"));
   const result = service ? await org.recallHolder(host, key) : await org.recall(host, key);
   if (!result.ok) refuse(result, "recallRefused", { service });
   render(this);
@@ -1131,8 +1131,8 @@ async function removeFromChart(app, host, key) {
 function deleteGate(host, key) {
   const preview = org.deletePreview(host, key);
   if (!preview.ok) return { preview, blocked: null, offered: false };
-  const can = (g) => !!g.canUserModify?.(game.user, "delete");
-  return { preview, blocked: preview.groups.find((g) => !can(g)) ?? null, offered: deleteOffered({ owns: !!host.isOwner, groups: preview.groups.map((g) => ({ canDelete: can(g) })), takesHost: preview.groups.some((g) => g === host || g.uuid === host.uuid) }) };
+  const can = (g) => Boolean(g.canUserModify?.(game.user, "delete"));
+  return { preview, blocked: preview.groups.find((g) => !can(g)) ?? null, offered: deleteOffered({ owns: Boolean(host.isOwner), groups: preview.groups.map((g) => ({ canDelete: can(g) })), takesHost: preview.groups.some((g) => g === host || g.uuid === host.uuid) }) };
 }
 
 /** The actors a Delete's groups name as officer, each with whether this seat may delete it. A compendium entry is never deletable here. */
@@ -1166,7 +1166,7 @@ async function askDelete(model) {
         label: game.i18n.localize("COMMON.Delete"),
         icon: "fa-solid fa-trash",
         class: "acks-extras-org-card__delete",
-        callback: (_event, button) => ({ linked: !!button.form.elements.namedItem("linked")?.checked, dontWarn: !!button.form.elements.namedItem("dontWarn")?.checked }),
+        callback: (_event, button) => ({ linked: Boolean(button.form.elements.namedItem("linked")?.checked), dontWarn: Boolean(button.form.elements.namedItem("dontWarn")?.checked) }),
       },
       { action: "cancel", label: game.i18n.localize("COMMON.Cancel"), default: true, callback: () => false },
     ],
@@ -1189,7 +1189,7 @@ async function deleteCard(app, host, key) {
   const rows = org.unitsOf(host);
   const going = removalRows(org.orgChart(host, { isGM: true }), key).map((r) => ({ ...r, group: docOf(rows.find((x) => x.key === r.key)?.holderUuid)?.name ?? "" }));
   const linked = linkedOf(first.preview.leaders);
-  const saved = !!game.settings.get(MODULE_ID, DELETE_LINKED_SETTING);
+  const saved = Boolean(game.settings.get(MODULE_ID, DELETE_LINKED_SETTING));
   let takes;
   let save = null;
   if (game.settings.get(MODULE_ID, WARN_DELETE_SETTING)) {
@@ -1214,8 +1214,8 @@ async function deleteCard(app, host, key) {
   let result;
   try {
     result = await org.deleteRow(host, key);
-  } catch (err) {
-    console.warn(`${MODULE_ID} | a Delete stopped partway; its Undo is kept`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | a Delete stopped partway; its Undo is kept`, error);
     return null;
   }
   if (!result.ok) {
@@ -1226,8 +1226,8 @@ async function deleteCard(app, host, key) {
   for (const uuid of takes) {
     try {
       await docOf(uuid)?.delete();
-    } catch (err) {
-      console.warn(`${MODULE_ID} | a linked actor could not be deleted with its row`, err);
+    } catch (error) {
+      console.warn(`${MODULE_ID} | a linked actor could not be deleted with its row`, error);
     }
   }
   if (save !== null) {
@@ -1241,8 +1241,8 @@ async function deleteCard(app, host, key) {
 async function renderUnlessGone(app) {
   try {
     await app.render();
-  } catch (err) {
-    console.warn(`${MODULE_ID} | a chart window could not redraw after a Delete`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | a chart window could not redraw after a Delete`, error);
   }
 }
 
@@ -1266,10 +1266,10 @@ export function startChartShown(actor) {
   if (!isGroupActor(actor)) return false;
   return startChartOffered({
     rows: org.unitsOf(actor),
-    onChart: !!org.orgHostOf(actor.uuid),
+    onChart: Boolean(org.orgHostOf(actor.uuid)),
     stacks: actor.system?.stacks?.length ?? 0,
-    owns: !!actor.isOwner,
-    canCreate: !!game.user?.can?.("ACTOR_CREATE"),
+    owns: Boolean(actor.isOwner),
+    canCreate: Boolean(game.user?.can?.("ACTOR_CREATE")),
   });
 }
 
@@ -1305,7 +1305,7 @@ async function onUndo() {
     return render(this);
   }
   if (!game.user.can("ACTOR_CREATE")) return refuse({ reason: "noCreate" });
-  if (!undoOffered({ canCreate: true, owns: !!host.isOwner })) return refuse({ reason: "notOwner", name: host.name ?? "" });
+  if (!undoOffered({ canCreate: true, owns: Boolean(host.isOwner) })) return refuse({ reason: "notOwner", name: host.name ?? "" });
   const result = await org.undoDelete(host, step);
   if (!result.ok) return refuse(result);
   undos.drop(this);

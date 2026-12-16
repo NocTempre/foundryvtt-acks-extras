@@ -54,9 +54,9 @@ export function launcherAmmoPattern(item, profile) {
   if (profile?.cat === WEAPON_CATEGORY.BOW_CROSSBOW) {
     const named = `${n} ${slug(profile.key ?? "")}`;
     if (/crossbow|arbalest/.test(named)) return /bolt|quarrel/i;
-    return /bow/.test(named) ? /arrow/i : /arrow|bolt|quarrel/i;
+    return named.includes("bow") ? /arrow/i : /arrow|bolt|quarrel/i;
   }
-  if (/sling/.test(n)) return /stone|bullet|shot/i;
+  if (n.includes("sling")) return /stone|bullet|shot/i;
   return null;
 }
 
@@ -124,7 +124,7 @@ export async function markThrown(item) {
 
 /** Is this weapon currently away, thrown or dropped (weight excluded, awaiting recovery)? */
 export function isThrownAway(item) {
-  return !!item?.getFlag?.(MODULE_ID, ITEM_FLAGS.THROWN_STATE);
+  return Boolean(item?.getFlag?.(MODULE_ID, ITEM_FLAGS.THROWN_STATE));
 }
 
 /**
@@ -162,9 +162,9 @@ export async function consumeForAttack(actor, item, profile, options = {}) {
   if (!game.settings.get(MODULE_ID, SETTINGS.AMMO_TRACKING)) return;
   // Missile only when the weapon can ONLY be used at range, so a dual-mode
   // weapon (hand axe) is not wrongly treated as thrown on a melee swing.
-  const isMissile =
-    options.type === "missile" ||
-    (options.type === "attack" && item.system?.missile && !item.system?.melee);
+  const isMissile
+    = options.type === "missile"
+      || (options.type === "attack" && item.system?.missile && !item.system?.melee);
   if (!isMissile) return; // only ranged/thrown attacks consume
   if (!actor || !item) return;
 

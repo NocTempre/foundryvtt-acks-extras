@@ -76,8 +76,8 @@ export async function hazardKeyResolver(places) {
     try {
       const item = await fromUuid(ref);
       keys.set(ref, item?.type === HAZARD_ITEM_TYPE ? (item.system?.key || null) : null);
-    } catch (err) {
-      console.error(`${MODULE_ID} | a hazard could not be read`, ref, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | a hazard could not be read`, ref, error);
       keys.set(ref, null);
     }
   }));
@@ -169,7 +169,7 @@ export async function runEntryStep(formation, check) {
  *
  * @returns {Promise<{ok: boolean, refused?: string}>}
  */
-export const pressBegin = formationSets.party.command(async function pressBegin({ formationId, placeUuid, thingId, placeName = "" }) {
+export const pressBegin = formationSets.party.command(async ({ formationId, placeUuid, thingId, placeName = "" }) => {
   if (!game.user.isGM) return { ok: false, refused: "seat" };
   const formation = getFormation(formationId);
   if (!formation) return { ok: false, refused: "formation" };
@@ -184,7 +184,7 @@ export const pressBegin = formationSets.party.command(async function pressBegin(
   // answered, so what seeds the crossing is where the party stands at the end.
   const seedNow = async () => {
     const under = placesUnderParty(formation);
-    if (!under.some((p) => p.uuid === placeUuid)) {
+    if (under.every((p) => !(p.uuid === placeUuid))) {
       notifyGuidance("warn", loc("warn.left", { place: placeName }));
       return { refused: "left" };
     }

@@ -55,8 +55,8 @@ function claimantFor(claimants, { name, noun }, item, options) {
   for (const claimant of claimants) {
     try {
       if (claimant.claims(item, options) === true) return claimant;
-    } catch (err) {
-      console.error(`${MODULE_ID} | ${name} claimant "${claimant.key}" threw in claims; offering the ${noun} on`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | ${name} claimant "${claimant.key}" threw in claims; offering the ${noun} on`, error);
     }
   }
   return null;
@@ -122,8 +122,8 @@ export function createClaimantSeam({ name, addName, method, noun, verb, door, wi
         if (!claimant.ready) return;
         try {
           await claimant.ready(item, options);
-        } catch (err) {
-          console.error(`${MODULE_ID} | ${name} claimant "${claimant.key}" failed to get ready; the ${noun} does not wait for it`, err);
+        } catch (error) {
+          console.error(`${MODULE_ID} | ${name} claimant "${claimant.key}" failed to get ready; the ${noun} does not wait for it`, error);
         }
       }),
     );
@@ -143,8 +143,8 @@ export function createClaimantSeam({ name, addName, method, noun, verb, door, wi
       if (unclaimed) {
         try {
           if ((await unclaimed(this, options)) === false) return undefined;
-        } catch (err) {
-          console.error(`${MODULE_ID} | ${name} gate for an unclaimed ${noun} threw; the ${noun} goes on`, err);
+        } catch (error) {
+          console.error(`${MODULE_ID} | ${name} gate for an unclaimed ${noun} threw; the ${noun} goes on`, error);
         }
       }
       return wrapped(options);
@@ -168,8 +168,8 @@ export function createClaimantSeam({ name, addName, method, noun, verb, door, wi
       await claimant.run(this, options, gate);
       // A door call the claimant started and did not await still settles inside this call.
       if (ran) await ran;
-    } catch (err) {
-      console.error(`${MODULE_ID} | ${name} claimant "${claimant.key}" threw in ${verb}; the system's method ${ran ? "had already run" : "did not run"}`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | ${name} claimant "${claimant.key}" threw in ${verb}; the system's method ${ran ? "had already run" : "did not run"}`, error);
     } finally {
       // libWrapper invalidates the chained call once this promise settles.
       closed = true;

@@ -221,8 +221,7 @@
 .acks-extras-cast .acks-extras-cast-body {
   flex: 1 1 auto;
   min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
+  overflow: hidden auto;
   display: flex;
   flex-direction: column;
   gap: var(--acks-sp-4);
@@ -347,6 +346,7 @@
 
 .acks-extras-cast-cell .acks-extras-frame__cell {
   --acks-extras-fill: 100%;
+
   cursor: default;
 }
 
@@ -466,9 +466,8 @@
 
 /* The invocation level: one select, with the cap beside it. A Judge's level over the cap takes the warn tone on the select and the cap; a native option takes none reliably, so the choice is also in its words. */
 .acks-extras-cast-invlevel {
-  flex-direction: row;
+  flex-flow: row wrap;
   align-items: center;
-  flex-wrap: wrap;
   gap: var(--acks-sp-3);
 }
 
@@ -701,6 +700,7 @@
   gap: var(--acks-sp-4);
   min-inline-size: 0;
 }
+
 .acks-extras-research__band {
   display: flex;
   flex-direction: column;
@@ -708,6 +708,7 @@
   border-block-start: var(--acks-border-soft);
   padding-block-start: var(--acks-sp-3);
 }
+
 .acks-extras-research__legend {
   display: flex;
   justify-content: space-between;
@@ -720,12 +721,14 @@
   text-transform: var(--acks-caps);
   color: var(--acks-ink);
 }
+
 .acks-extras-research__cap {
   font-family: var(--acks-font-ui);
   font-size: var(--acks-fs-fine);
   color: var(--acks-ink-soft);
   line-height: var(--acks-lh-snug);
 }
+
 .acks-extras-research__facility {
   display: flex;
   flex-wrap: wrap;
@@ -734,18 +737,22 @@
   font-family: var(--acks-font-ui);
   font-size: var(--acks-fs-label);
 }
+
 .acks-extras-research__facility-label {
   display: inline-flex;
   align-items: center;
   gap: var(--acks-sp-3);
   min-inline-size: 8ch;
 }
+
 .acks-extras-research__facility .acks-input {
   inline-size: 10ch;
 }
+
 .acks-extras-research__facility-value {
   min-inline-size: 6ch;
 }
+
 .acks-extras-research__project {
   display: flex;
   flex-direction: column;
@@ -756,12 +763,14 @@
   font-family: var(--acks-font-ui);
   min-inline-size: 0;
 }
+
 .acks-extras-research__ph {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: var(--acks-sp-3) var(--acks-sp-4);
 }
+
 .acks-extras-research__tile {
   display: inline-grid;
   place-items: center;
@@ -773,40 +782,47 @@
   border: var(--acks-border-hair);
   color: var(--acks-spot);
 }
+
 .acks-extras-research__tile img,
 .acks-extras-research__face {
   inline-size: 100%;
   block-size: 100%;
   object-fit: cover;
 }
+
 .acks-extras-research__face {
   inline-size: 1.4em;
   block-size: 1.4em;
 }
+
 .acks-extras-research__title {
   display: flex;
   flex-direction: column;
   flex: 1 1 12ch;
   min-inline-size: 0;
 }
+
 .acks-extras-research__pname,
 .acks-extras-research__subject {
   font-family: var(--acks-font-display);
   font-size: var(--acks-fs-body);
   font-weight: var(--acks-weight-medium);
 }
+
 .acks-extras-research__who {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--acks-sp-2) var(--acks-sp-3);
 }
+
 .acks-extras-research__x {
   inline-size: 1.6em;
   block-size: 1.6em;
   padding: 0;
   font-size: var(--acks-fs-fine);
 }
+
 .acks-extras-research__parts {
   display: grid;
   grid-template-columns: 1fr auto;
@@ -814,20 +830,24 @@
   gap: var(--acks-sp-2) var(--acks-sp-5);
   font-size: var(--acks-fs-label);
 }
+
 .acks-extras-research__parts .acks-input {
   inline-size: 10ch;
 }
+
 .acks-extras-research__check {
   grid-column: 1 / -1;
   display: flex;
   align-items: center;
   gap: var(--acks-sp-3);
 }
+
 .acks-extras-research__progress {
   display: inline-flex;
   align-items: center;
   gap: var(--acks-sp-3);
 }
+
 .acks-extras-research__bar {
   display: inline-block;
   inline-size: 8em;
@@ -835,41 +855,50 @@
   background: linear-gradient(to right, var(--acks-burgundy) var(--pct, 0%), var(--acks-tint) var(--pct, 0%));
   border: var(--acks-border-hair);
 }
+
 .acks-extras-research .acks-tag.is-ok {
   border-color: var(--acks-success);
   background: var(--acks-success-tint);
   color: var(--acks-success-ink);
 }
+
 .acks-extras-research .acks-tag.is-warn {
   border-color: var(--acks-warning);
   background: var(--acks-warning-tint);
   color: var(--acks-warning-ink);
 }
+
 .acks-extras-research .acks-tag.is-pow {
   border-color: color-mix(in srgb, var(--acks-burgundy) 45%, var(--acks-ink) 55%);
   background: color-mix(in srgb, var(--acks-burgundy) 12%, var(--acks-paper-pure));
   color: color-mix(in srgb, var(--acks-spot) 55%, var(--acks-ink) 45%);
 }
+
 .acks-extras-research__days {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(1.4em, 1fr));
   gap: 2px;
 }
+
 .acks-extras-research__days i {
   block-size: 0.7em;
   background: var(--acks-tint);
   border: var(--acks-border-hair);
 }
+
 .acks-extras-research__days i.is-c {
   background: color-mix(in srgb, var(--acks-burgundy) 55%, var(--acks-ink) 45%);
 }
+
 .acks-extras-research__days i.is-p {
   background: color-mix(in srgb, var(--acks-burgundy) 18%, var(--acks-paper-pure));
 }
+
 .acks-extras-research__days i.is-w {
   background: var(--acks-warning-tint);
   border: var(--acks-rule-hair) dashed var(--acks-warning);
 }
+
 .acks-extras-research__posted {
   display: flex;
   flex-direction: column;
@@ -880,6 +909,7 @@
   font-family: var(--acks-font-ui);
   font-size: var(--acks-fs-label);
 }
+
 .acks-extras-research__posted-row {
   display: grid;
   grid-template-columns: 1fr auto auto;
@@ -888,23 +918,27 @@
   border-block-end: var(--acks-border-soft);
   padding-block: var(--acks-sp-1);
 }
+
 .acks-extras-research-prompt {
   display: flex;
   flex-direction: column;
   gap: var(--acks-sp-3);
   font-family: var(--acks-font-ui);
 }
+
 .acks-extras-research-prompt__row {
   display: grid;
   grid-template-columns: 8ch 1fr;
   gap: var(--acks-sp-4);
   align-items: center;
 }
+
 .acks-extras-research-prompt__pills {
   display: flex;
   flex-wrap: wrap;
   gap: var(--acks-sp-2);
 }
+
 .acks-extras-research-prompt__pill {
   min-block-size: 1.8em;
   padding: 0 var(--acks-sp-4);
@@ -914,22 +948,26 @@
   color: var(--acks-spot);
   cursor: pointer;
 }
+
 .acks-extras-research-prompt__pill[aria-pressed="true"] {
   background: var(--acks-burgundy);
   border-color: var(--acks-burgundy);
   color: var(--acks-on-burgundy);
 }
+
 .acks-extras-research-prompt__choice {
   display: flex;
   flex-direction: column;
   gap: var(--acks-sp-2);
 }
+
 .acks-extras-research-prompt__radio {
   display: flex;
   align-items: center;
   gap: var(--acks-sp-3);
   font-size: var(--acks-fs-body);
 }
+
 .acks-extras-research-prompt__drop {
   display: flex;
   align-items: center;
@@ -940,14 +978,17 @@
   color: var(--acks-ink-soft);
   opacity: 0.55;
 }
+
 .acks-extras-research-prompt__drop[data-active] {
   opacity: 1;
   border-color: var(--acks-spot);
 }
+
 .acks-extras-research-prompt__pill:focus-visible {
   box-shadow: var(--acks-focus-ring);
   outline: none;
 }
+
 .acks-extras-research__pace {
   display: inline-flex;
   flex-wrap: wrap;
@@ -955,11 +996,13 @@
   gap: var(--acks-sp-3);
   font-size: var(--acks-fs-label);
 }
+
 .acks-extras-research__acts {
   display: inline-flex;
   flex-wrap: wrap;
   gap: var(--acks-sp-3);
 }
+
 .acks-extras-research__foot {
   display: flex;
   justify-content: space-between;
@@ -969,12 +1012,14 @@
   border-block-start: var(--acks-border-soft);
   padding-block-start: var(--acks-sp-3);
 }
+
 .acks-extras-research__verdict {
   flex: 1 1 100%;
   font-size: var(--acks-fs-label);
   font-weight: var(--acks-weight-medium);
   color: var(--acks-warning-ink);
 }
+
 .acks-extras-research__closed {
   font-size: var(--acks-fs-label);
   color: var(--acks-ink-soft);
@@ -986,6 +1031,7 @@
   flex-direction: column;
   gap: var(--acks-sp-3);
 }
+
 .acks-extras-research__power-row {
   display: flex;
   flex-wrap: wrap;
@@ -995,11 +1041,13 @@
   border: var(--acks-border-soft);
   font-size: var(--acks-fs-label);
 }
+
 .acks-extras-research__pills {
   display: inline-flex;
   flex-wrap: wrap;
   gap: var(--acks-sp-2);
 }
+
 .acks-extras-research__pill {
   min-block-size: 1.8em;
   padding: 0 var(--acks-sp-4);
@@ -1009,15 +1057,18 @@
   color: var(--acks-spot);
   cursor: pointer;
 }
+
 .acks-extras-research__pill[aria-pressed="true"] {
   background: var(--acks-burgundy);
   border-color: var(--acks-burgundy);
   color: var(--acks-on-burgundy);
 }
+
 .acks-extras-research__pill:focus-visible {
   box-shadow: var(--acks-focus-ring);
   outline: none;
 }
+
 .acks-extras-research__awaiting {
   display: flex;
   flex-direction: column;
@@ -1026,6 +1077,7 @@
   padding: 0;
   list-style: none;
 }
+
 .acks-extras-research__awaiting-row {
   display: flex;
   flex-wrap: wrap;
@@ -1046,22 +1098,24 @@
   padding: 0;
   font-size: var(--acks-fs-body);
 }
+
 .acks-extras-sacrifice .acks-extras-sacrifice-body {
   flex: 1 1 auto;
   min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
+  overflow: hidden auto;
   display: flex;
   flex-direction: column;
   gap: var(--acks-sp-4);
   padding: var(--acks-sp-4);
 }
+
 .acks-extras-sacrifice-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--acks-sp-4);
 }
+
 .acks-extras-sacrifice-portrait {
   flex: none;
   width: calc(44px * var(--acks-extras-k));
@@ -1069,13 +1123,16 @@
   border: var(--acks-rule-hair) solid var(--acks-ink);
   object-fit: cover;
 }
+
 .acks-extras-sacrifice-portrait.is-small {
   width: calc(26px * var(--acks-extras-k));
   height: calc(26px * var(--acks-extras-k));
 }
+
 .acks-extras-sacrifice-portrait.is-off {
   opacity: 0.5;
 }
+
 .acks-extras-sacrifice-who {
   flex: 1 1 auto;
   min-width: 0;
@@ -1086,12 +1143,14 @@
   line-height: 1.1;
   color: var(--acks-ink);
 }
+
 .acks-extras-sacrifice-to {
   display: inline-flex;
   align-items: center;
   gap: var(--acks-sp-1);
   color: var(--acks-ink-soft);
 }
+
 .acks-extras-sacrifice-band {
   display: flex;
   flex-direction: column;
@@ -1099,6 +1158,7 @@
   border-block-start: var(--acks-border-soft);
   padding-block-start: var(--acks-sp-3);
 }
+
 /* A victim's own row (lib's bucket row, its `extra` slot): the checks sit under the value line, one line of checks and a
    second of young and the value box. The slot is outside the row's dimmed parts, so an unwilling victim's check stays live. */
 .acks-extras-sacrifice .acks-extras-bucket__extra {
@@ -1109,28 +1169,34 @@
   font-family: var(--acks-font-ui);
   font-size: var(--acks-fs-label);
 }
+
 .acks-extras-sacrifice-checks {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--acks-sp-2) var(--acks-sp-4);
 }
+
 .acks-extras-sacrifice-readonly {
   color: var(--acks-ink-soft);
 }
+
 .acks-extras-sacrifice-value input.is-edited {
   border-inline-start: var(--acks-rule-heavy) solid var(--acks-gold);
 }
+
 .acks-extras-sacrifice-check,
 .acks-extras-sacrifice-value {
   display: inline-flex;
   align-items: center;
   gap: var(--acks-sp-2);
 }
+
 .acks-extras-sacrifice-value input {
   inline-size: 8ch;
   min-height: 24px;
 }
+
 .acks-extras-sacrifice-yield {
   display: grid;
   grid-template-columns: 1fr auto;
@@ -1139,13 +1205,16 @@
   font-family: var(--acks-font-ui);
   font-size: var(--acks-fs-label);
 }
+
 .acks-extras-sacrifice-yield dt,
 .acks-extras-sacrifice-yield dd {
   margin: 0;
 }
+
 .acks-extras-cast-verdicts li.is-wait {
   color: var(--acks-warning-ink);
 }
+
 .acks-extras-cast-go[aria-disabled="true"] {
   opacity: 0.5;
   cursor: not-allowed;

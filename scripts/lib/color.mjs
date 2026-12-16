@@ -33,7 +33,7 @@ export function lighten(hex, t) {
   const mix = (/** @type {number} */ c) => Math.round(c + (CHANNEL_MAX - c) * t);
   const channel = (/** @type {number} */ i) => {
     const at = 1 + i * CHANNEL_DIGITS;
-    return channelHex(mix(parseInt(hex.slice(at, at + CHANNEL_DIGITS), HEX)));
+    return channelHex(mix(Number.parseInt(hex.slice(at, at + CHANNEL_DIGITS), HEX)));
   };
   return `#${channel(0)}${channel(1)}${channel(2)}`;
 }

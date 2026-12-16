@@ -56,11 +56,11 @@ function actorData(built, row, post, folder) {
     folder,
     system,
     ...(prototypeToken ? { prototypeToken } : {}),
-    items: items.map((i) => ({ ...i, flags: { ...(i.flags ?? {}), [MODULE_ID]: { ...(i.flags?.[MODULE_ID] ?? {}), minted: true } } })),
+    items: items.map((i) => ({ ...i, flags: { ...i.flags, [MODULE_ID]: { ...i.flags?.[MODULE_ID], minted: true } } })),
     flags: {
-      ...(flags ?? {}),
+      ...flags,
       [MODULE_ID]: {
-        ...((flags ?? {})[MODULE_ID] ?? {}),
+        ...(flags ?? {})[MODULE_ID],
         cookbook: sourceStamp({ id: built.id, book: PD_SOURCE, kind: "kind.monster", cite: built.node.cite, url: post.url, ...(type ? { type } : {}), ...recipeReadStamp(recipe) }),
         extras,
       },
@@ -99,7 +99,7 @@ async function pictureCreatures(wanted) {
         const version = versionOf(versions, picture);
         return version.url ? preparePicture(version.url, picture) : version;
       })
-      .catch((err) => ({ reason: err?.message ?? "error" }));
+      .catch((error) => ({ reason: error?.message ?? "error" }));
     if (!kept.path) {
       failed.push({ id, file: picture.file, reason: kept.reason });
       continue;
@@ -169,12 +169,12 @@ export async function importCommunityMonsters({ quiet = false } = {}) {
   if (blanks.length) console.info(`${MODULE_ID} | community monsters: figures their posts do not print`, blanks);
   const pictures = await pictureCreatures(wanted);
   ui.notifications?.info(
-    `${MODULE_ID} | community monsters: ${made.length} imported, ${present} already present` +
-      (unheld ? `; ${unheld} post(s) not fetched` : "") +
-      (pictures.set ? `; ${pictures.set} pictured from Wikimedia Commons` : "") +
-      (uncredited ? `; ${uncredited} imported before their pictures, delete and import them again to picture them` : "") +
-      (pictures.noUpload ? `; their pictures need an account that may upload files` : pictures.failed ? `; ${pictures.failed} picture(s) not retrieved, run it again` : "") +
-      ".",
+    `${MODULE_ID} | community monsters: ${made.length} imported, ${present} already present${
+      unheld ? `; ${unheld} post(s) not fetched` : ""
+    }${pictures.set ? `; ${pictures.set} pictured from Wikimedia Commons` : ""
+    }${uncredited ? `; ${uncredited} imported before their pictures, delete and import them again to picture them` : ""
+    }${pictures.noUpload ? `; their pictures need an account that may upload files` : pictures.failed ? `; ${pictures.failed} picture(s) not retrieved, run it again` : ""
+    }.`,
   );
   return made;
 }

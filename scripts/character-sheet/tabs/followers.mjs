@@ -81,8 +81,8 @@ export async function buildFollowersTab(actor, { view = "cards", reads = service
           // The card draws the employer's controls itself (dismissal, the two
           // throws) for an owner; Show for every seat.
           html = await renderFollowerCard(h, { editable: false, controls: actor.isOwner });
-        } catch (err) {
-          console.warn(`${MODULE_ID} | follower card failed for ${h.name}`, err);
+        } catch (error) {
+          console.warn(`${MODULE_ID} | follower card failed for ${h.name}`, error);
         }
         return { id: h.id, name: h.name, img: h.img, isMonster: h.type === ACTOR_TYPE.monster, html };
       }),

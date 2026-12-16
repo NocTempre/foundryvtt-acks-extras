@@ -167,7 +167,7 @@ export function planAdd(rows, parentKey, newKey, fields = {}) {
   if (!newKey) return { ok: false, reason: "noKey" };
   const list = copyRows(rows);
   if (list.some((r) => r.key === newKey)) return { ok: false, reason: "taken" };
-  if (parentKey && !list.some((r) => r.key === parentKey)) return { ok: false, reason: "noRow" };
+  if (parentKey && list.every((r) => !(r.key === parentKey))) return { ok: false, reason: "noRow" };
   list.push(blankRow(newKey, { ...fields, parentKey: parentKey ?? "" }));
   return { ok: true, rows: list, key: newKey };
 }
@@ -199,7 +199,7 @@ export function planJoin(group, faction, underKey = "") {
   const mine = copyRows(group.rows);
   if (!mine.length) return REFUSED("noRows");
   const there = copyRows(faction.rows);
-  if (underKey && !there.some((r) => r.key === underKey)) return REFUSED("noRow");
+  if (underKey && there.every((r) => !(r.key === underKey))) return REFUSED("noRow");
   const held = new Set(there.map((r) => r.key));
   const tops = new Set(rowRoots(nodesOf(mine)).map((n) => n.key));
   /** @type {string[]} */
@@ -230,7 +230,7 @@ export function planJoin(group, faction, underKey = "") {
  */
 export function planLeave(faction, key, group) {
   const rows = copyRows(faction.rows);
-  if (!rows.some((r) => r.key === key)) return REFUSED("noRow");
+  if (rows.every((r) => !(r.key === key))) return REFUSED("noRow");
   if (!group.uuid) return REFUSED("noHolder");
   const leaving = new Set(subtreeKeys(key, nodesOf(rows)));
   const own = copyRows(group.rows);
@@ -349,7 +349,7 @@ export function planRecall({ holderUuid, holderIsGroup, parentRowKey, parentHold
  */
 export function planRecallFollower({ holderUuid, holdings }) {
   if (!holderUuid) return REFUSED("noHolder");
-  const places = [...new Set(holdings ?? [])];
+  const places = [...new Set(holdings)];
   if (!places.length) return REFUSED("notOut");
   return { ok: true, ops: places.map((place) => ({ op: "removeOccupant", place, actor: holderUuid })) };
 }
@@ -542,7 +542,7 @@ export function underOptions(rows, topLabel) {
   for (const r of rows ?? []) {
     const depth = Math.max(0, Number(r.depth) || 0);
     const label = r.rank ?? r.label ?? "";
-    out.push({ key: r.key, label, depth, text: "\u00a0\u00a0".repeat(depth) + label });
+    out.push({ key: r.key, label, depth, text: "\u{A0}\u{A0}".repeat(depth) + label });
   }
   return out;
 }

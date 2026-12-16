@@ -25,7 +25,7 @@ const CAPTURE_WIDTH = 320;
 export const chartOf = (item) => item?.getFlag?.(MODULE_ID, CHART_FLAG) ?? null;
 
 /** Is this item a chart of some scene? */
-export const isChart = (item) => !!chartOf(item)?.sceneUuid;
+export const isChart = (item) => Boolean(chartOf(item)?.sceneUuid);
 
 /** The bound Scene document, or null when it no longer exists. */
 export function chartScene(item) {

@@ -84,9 +84,9 @@ export const col = (key, type, choices) => ({ key, label: `${TABLE_COLUMN_PREFIX
  */
 export const humanize = (s) =>
   String(s)
-    .replace(/(?<before>[a-z0-9])(?<after>[A-Z])/gu, "$<before> $<after>")
-    .replace(/[._]+/gu, " ")
-    .replace(/\b\w/gu, (c) => c.toUpperCase());
+    .replaceAll(/(?<before>[a-z0-9])(?<after>[A-Z])/gu, "$<before> $<after>")
+    .replaceAll(/[._]+/gu, " ")
+    .replaceAll(/\b\w/gu, (c) => c.toUpperCase());
 
 /**
  * A table's name from its id, and a sub-table's from its key: the id made

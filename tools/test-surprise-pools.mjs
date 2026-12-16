@@ -10,7 +10,7 @@
 import assert from "node:assert/strict";
 
 let passed = 0;
-const ok = async (name, fn) => { await fn(); passed++; console.log("ok   " + name); };
+const ok = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
 
 const hooks = {};
 const notices = { info: [], error: [] };

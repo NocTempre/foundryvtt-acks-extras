@@ -42,7 +42,7 @@ const UNITS = Object.freeze(["hour", "day", "week", "month", "year"]);
  * @returns {{count: number, unit: string}|null}
  */
 export function periodOf(every) {
-  const m = String(every ?? "").trim().toLowerCase().match(/^(?:(\d+)\s+)?([a-z]+?)s?$/);
+  const m = /^(?:(\d+)\s+)?([a-z]+?)s?$/.exec(String(every ?? "").trim().toLowerCase());
   const count = m?.[1] === undefined ? 1 : Number(m[1]);
   return m && UNITS.includes(m[2]) && Number.isInteger(count) && count > 0 ? { count, unit: m[2] } : null;
 }
@@ -83,7 +83,7 @@ export function nextDue({ base, period, state, span }) {
   const derived = derivedDue({ base, period, n, span });
   if (derived === null) return null;
   const set = state.set?.n === n ? state.set : null;
-  return { n, derived, at: set ? set.at : derived, set: !!set };
+  return { n, derived, at: set ? set.at : derived, set: Boolean(set) };
 }
 
 /**
@@ -126,7 +126,7 @@ export function clockBase(recorded, applied) {
  */
 export function periodsPassed({ base, period, now, span }) {
   let n = 0;
-  while (n < 100000) {
+  while (n < 100_000) {
     const at = derivedDue({ base, period, n: n + 1, span });
     if (at === null || at > now) break;
     n += 1;

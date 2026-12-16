@@ -35,7 +35,7 @@ globalThis.game = {
   i18n: {
     has: (k) => k in strings,
     localize: (k) => strings[k] ?? k,
-    format: (k, d = {}) => (strings[k] ?? k).replace(/\{(\w+)\}/g, (_m, n) => d[n]),
+    format: (k, d = {}) => (strings[k] ?? k).replaceAll(/\{(\w+)\}/g, (_m, n) => d[n]),
   },
 };
 

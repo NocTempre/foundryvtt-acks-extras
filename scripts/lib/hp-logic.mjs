@@ -230,7 +230,7 @@ export function amountAfter(rolled, { fraction = 1, stages = [] } = {}) {
    */
   const apply = (key, next, label, stage = null) => {
     const kept = keptDetail(stage);
-    if (next !== amount || kept) steps.push({ key, ...(label ? { label } : {}), ...(kept ?? {}), before: amount, after: next });
+    if (next !== amount || kept) steps.push({ key, ...(label ? { label } : {}), ...kept, before: amount, after: next });
     amount = next;
   };
   const factor = Number(fraction);
@@ -349,7 +349,6 @@ export function ownHitPointsPatch(data, baseActor = null) {
  * @returns {boolean}
  */
 export function keepsOwnHitPoints(options) {
-  // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an explicit `keepId: false` must fall through to the module's own option
   return Boolean(options?.keepId || options?.[KEEP_HIT_POINTS_OPTION]);
 }
 

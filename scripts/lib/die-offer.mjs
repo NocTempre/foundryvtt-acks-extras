@@ -311,8 +311,8 @@ export function judgeSeats() {
 export async function postOffer({ to, content, speaker, flags, failed }) {
   try {
     return (await ChatMessage.create({ content, whisper: to, speaker, flags: { [MODULE_ID]: flags } })) ?? null;
-  } catch (err) {
-    console.warn(`${MODULE_ID} | ${failed}`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | ${failed}`, error);
     return null;
   }
 }

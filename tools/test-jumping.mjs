@@ -14,7 +14,7 @@ import {
 } from "../scripts/formation/jumping.mjs";
 
 let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log("ok   " + name); };
+const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
 
 /** Invented figures for the `jumping` and `fall` tables. */
 const JUMPING = {

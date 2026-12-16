@@ -115,7 +115,7 @@ for (const f of fs.readdirSync(COOKBOOK).sort()) {
   }
 }
 
-const lineOf = (items) => items.map((i) => String(i.str)).join(" ").replace(/\s+/g, " ").trim();
+const lineOf = (items) => items.map((i) => String(i.str)).join(" ").replaceAll(/\s+/g, " ").trim();
 /** A clause that has closed. Quotes and brackets close one as surely as a stop does. */
 const CLOSED = /[.!?:;»”’"')\]]$/u;
 
@@ -161,11 +161,11 @@ for (const book of [...new Set(entries.map((e) => e.book))].sort()) {
     const nextLine = below.filter((i) => Math.abs(i.y - nextY) < 3).sort((a, b) => a.x - b.x);
     const taken = (claims.get(book)?.get(last.page) ?? []).some(
       (c) =>
-        c.id !== e.id &&
-        nextLine[0].x >= c.x0 - 1 &&
-        nextLine[0].x <= c.x1 + 1 &&
-        nextY >= c.y0 - 1 &&
-        nextY <= c.y1 + 1,
+        c.id !== e.id
+        && nextLine[0].x >= c.x0 - 1
+        && nextLine[0].x <= c.x1 + 1
+        && nextY >= c.y0 - 1
+        && nextY <= c.y1 + 1,
     );
     if (taken) {
       neighbour++;
@@ -178,7 +178,7 @@ for (const book of [...new Set(entries.map((e) => e.book))].sort()) {
       waivedSeen.add(e.id);
       continue;
     }
-    open.push({ id: e.id, book, page: last.page, y1: last.y1, nextY, known: !!ledger.known?.[e.id] });
+    open.push({ id: e.id, book, page: last.page, y1: last.y1, nextY, known: Boolean(ledger.known?.[e.id]) });
   }
 }
 
@@ -188,10 +188,10 @@ for (const o of open) {
   if (o.known) console.log(`prose stops: known — ${line}`);
   else console.error(`prose stops: ${line}`);
 }
-const tally =
-  `${decided} of ${entries.length} descriptions reached a stop discrimination; ` +
-  `${open.length} open (${open.length - fresh.length} known, ${fresh.length} new), ${waivedSeen.size} waived; ` +
-  `${neighbour + noNext} gave no verdict (next line claimed by a neighbour ${neighbour}, column ends ${noNext})`;
+const tally
+  = `${decided} of ${entries.length} descriptions reached a stop discrimination; `
+    + `${open.length} open (${open.length - fresh.length} known, ${fresh.length} new), ${waivedSeen.size} waived; `
+    + `${neighbour + noNext} gave no verdict (next line claimed by a neighbour ${neighbour}, column ends ${noNext})`;
 if (fresh.length) {
   console.error(`prose stops: FAILED — ${tally}.`);
   console.error(`prose stops: extend the box to the end of the passage, or record the id in tools/importer/prose-stops.json.`);

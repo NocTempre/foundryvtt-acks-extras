@@ -8,7 +8,7 @@
 import assert from "node:assert/strict";
 
 let passed = 0;
-const ok = async (name, fn) => { await fn(); passed++; console.log("ok   " + name); };
+const ok = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
 
 const calls = [];
 const stored = new Map([["acks.welcomeMessageVersion", "14.1.0"], ["acks.other", "o"]]);
@@ -17,6 +17,7 @@ class ClientSettings {
     const value = stored.get(`${namespace}.${key}`);
     return document ? { key: `${namespace}.${key}`, value } : value;
   }
+
   async set(namespace, key, value, { document = false, ...options } = {}) {
     calls.push({ self: this, namespace, key, value, options });
     stored.set(`${namespace}.${key}`, value);

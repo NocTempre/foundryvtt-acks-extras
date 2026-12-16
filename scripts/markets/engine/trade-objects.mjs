@@ -138,11 +138,11 @@ export function plainReport(item) {
 function ownsStamp(item, user) {
   const stamp = ownerOf(item);
   const actor = stamp?.uuid ? resolveActorSync(stamp.uuid) : null;
-  return !!(user && actor && (user.isGM || actor.testUserPermission(user, "OWNER")));
+  return Boolean(user && actor && (user.isGM || actor.testUserPermission(user, "OWNER")));
 }
 
 /** An object is only handled while it is on the house and one of ours. */
-const housed = (item) => !!item && item.parent?.id === tradeHouseSync()?.id && item.type === REPORT_TYPE;
+const housed = (item) => Boolean(item) && item.parent?.id === tradeHouseSync()?.id && item.type === REPORT_TYPE;
 
 /**
  * Create a report on the house, stamped to its owner. GM only: the house is
@@ -200,7 +200,7 @@ export async function give(item, toActor, { requestUserId = null } = {}) {
   if (!housed(item)) return err("notFound");
   const user = requesterOf(requestUserId);
   const verdict = handVerdict({
-    isGM: !!user?.isGM,
+    isGM: Boolean(user?.isGM),
     ownsStamp: ownsStamp(item, user),
     stampUuid: ownerOf(item)?.uuid ?? null,
     targetUuid: toActor?.uuid ?? null,
@@ -224,7 +224,7 @@ export async function give(item, toActor, { requestUserId = null } = {}) {
 export async function retire(item, { requestUserId = null } = {}) {
   if (!housed(item)) return err("notFound");
   const user = requesterOf(requestUserId);
-  const verdict = handVerdict({ isGM: !!user?.isGM, ownsStamp: ownsStamp(item, user) });
+  const verdict = handVerdict({ isGM: Boolean(user?.isGM), ownsStamp: ownsStamp(item, user) });
   if (verdict.error) return verdict;
   await item.delete();
   return { ok: true };
@@ -242,7 +242,7 @@ export async function retire(item, { requestUserId = null } = {}) {
 export async function saveNotes(item, text, { requestUserId = null } = {}) {
   if (!housed(item)) return err("notFound");
   const user = requesterOf(requestUserId);
-  const verdict = handVerdict({ isGM: !!user?.isGM, ownsStamp: ownsStamp(item, user) });
+  const verdict = handVerdict({ isGM: Boolean(user?.isGM), ownsStamp: ownsStamp(item, user) });
   if (verdict.error) return verdict;
   await item.update({ "system.notes": notesToHtml(text) });
   return { ok: true };
@@ -271,7 +271,7 @@ async function postAwaitingCard(item, report, categories, goods, user) {
     game.i18n.format(`${LANG}.report.awaitingCardLine`, {
       good: escape(merchandiseFor(category)?.label ?? category),
       demand: dmLabel(demandFor(goods, category)),
-    })
+    }),
   );
   const content = `<div class="acks-extras-markets-receipt"><p>${head}</p><ul>${lines.map((line) => `<li>${line}</li>`).join("")}</ul></div>`;
   try {
@@ -294,10 +294,10 @@ async function postAwaitingCard(item, report, categories, goods, user) {
  * @param {string|null} [options.requestUserId]
  * @returns {Promise<{ok: true, chosen: number, left: number}|{error: string}>}
  */
-export const chooseGoods = marketSets.catalogue.command(async function chooseGoods(item, categories, { requestUserId = null } = {}) {
+export const chooseGoods = marketSets.catalogue.command(async (item, categories, { requestUserId = null } = {}) => {
   if (!housed(item)) return err("notFound");
   const user = requesterOf(requestUserId);
-  const verdict = handVerdict({ isGM: !!user?.isGM, ownsStamp: ownsStamp(item, user) });
+  const verdict = handVerdict({ isGM: Boolean(user?.isGM), ownsStamp: ownsStamp(item, user) });
   if (verdict.error) return verdict;
   const report = plainReport(item);
   const choice = chooseVerdict({
@@ -324,7 +324,7 @@ export const chooseGoods = marketSets.catalogue.command(async function chooseGoo
  * @param {Item} item
  * @returns {Promise<{ok: true, answered: number}|{error: string}>}
  */
-export const answerFromMarket = marketSets.catalogue.command(async function answerFromMarket(item) {
+export const answerFromMarket = marketSets.catalogue.command(async (item) => {
   if (!game.user?.isGM) return err("gmOnly");
   if (!housed(item)) return err("notFound");
   const report = plainReport(item);

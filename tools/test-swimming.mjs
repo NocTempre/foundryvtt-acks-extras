@@ -9,7 +9,7 @@ import { FORMATION_DOC } from "../scripts/formation/constants.mjs";
 import { WATER, holdsSwimming, partySwim, swimmingThrow, waterPenaltyAllowed, waterPenaltySteps } from "../scripts/formation/swimming.mjs";
 
 let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log("ok   " + name); };
+const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
 
 /** Invented figures for the registered swimming magnitudes; the proficiency's own is passed as `bonus`. */
 const FIGURES = { swimWaterPenaltySteps: [13, 11], breathRounds: 17, sinkFeetPerStone: 19 };

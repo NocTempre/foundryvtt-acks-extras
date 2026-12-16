@@ -45,7 +45,7 @@ Hooks.once("init", () => {
 
   foundry.applications.handlebars
     .loadTemplates(TEMPLATES)
-    .catch((err) => console.warn(`${MODULE_ID} | template preload skipped`, err));
+    .catch((error) => console.warn(`${MODULE_ID} | template preload skipped`, error));
 
   /**
    * A domain opens with default ownership. Its token is a marker like a

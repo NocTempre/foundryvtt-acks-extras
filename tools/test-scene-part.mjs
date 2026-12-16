@@ -85,10 +85,15 @@ const sceneOf = (uuid, { part = 0, link = place.uuid, owned = false } = {}) =>
 /** A Region document whose link flag names `link`. */
 const regionOf = (uuid, { link = place.uuid, owned = false } = {}) => flagged("Region", uuid, link ? { location: link } : {}, owned);
 const reset = () => {
-  writes.length = 0; ops.length = 0; docs.clear(); others.clear(); warned.length = 0;
+  writes.length = 0;
+  ops.length = 0;
+  docs.clear();
+  others.clear();
+  warned.length = 0;
   game.user.isGM = true;
   place.playerOwns = false;
-  place.system.sceneUuid = "Scene.OwnMap"; place.system.regionUuid = "";
+  place.system.sceneUuid = "Scene.OwnMap";
+  place.system.regionUuid = "";
 };
 const fire = (name, ...args) => Promise.all((handlers[name] ?? []).map((fn) => fn(...args)));
 let n = 0;
@@ -103,7 +108,7 @@ await t("a scene is a part by its flag alone", () => {
 await t("a plain scene created linked is its place's mirror", async () => {
   place.system.sceneUuid = "";
   assert.equal(await mirrorCreatedLinks(sceneOf("Scene.Plain")), 1);
-  assert.deepEqual(writes, [{ _id: place.id, "system.sceneUuid": "Scene.Plain" }]);
+  assert.deepEqual(writes, [{ "_id": place.id, "system.sceneUuid": "Scene.Plain" }]);
 });
 
 await t("a part created linked writes no mirror, so the place keeps its own map", async () => {

@@ -356,7 +356,7 @@ export function memberName(stack, member) {
 }
 
 /** Was this stack made by the generator? Its `gen` names the recipe part. */
-export const isGeneratedStack = (stack) => !!stack?.gen?.part;
+export const isGeneratedStack = (stack) => Boolean(stack?.gen?.part);
 
 /**
  * The stack on a group that a crossing stack joins: the one over the same base
@@ -536,7 +536,7 @@ export function isDerivedEffect(effectData) {
   let derived = false;
   if (typeof Hooks !== "undefined") {
     Hooks.callAll?.("acksLibGroupIsDerivedEffect", effectData, (v) => {
-      derived = derived || !!v;
+      derived ||= Boolean(v);
     });
   }
   return derived;

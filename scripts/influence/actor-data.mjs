@@ -119,7 +119,7 @@ export function itemsWithProficiencyRows(actor, groups) {
   const claimed = new Set(Object.values(getProficiencyItems(actor, keys)).flat());
   const actsAs = getActsAsPowers(actor);
   for (const key of keys) {
-    if (CORE_PROFS.includes(key) && actsAs[key]?.itemId) claimed.add(actsAs[key].itemId);
+    if (CORE_PROFS.has(key) && actsAs[key]?.itemId) claimed.add(actsAs[key].itemId);
   }
   return claimed;
 }
@@ -130,8 +130,10 @@ export function itemsWithProficiencyRows(actor, groups) {
  */
 export const getActorHD = hitDiceOrLevel;
 
-/** Henchman monthly wage (gp) for a given HD/level, or null when the printed
- *  ladder has not been imported — the fee is then left for the Judge to name. */
+/**
+ * Henchman monthly wage (gp) for a given HD/level, or null when the printed
+ *  ladder has not been imported — the fee is then left for the Judge to name.
+ */
 export const monthlyWageForHD = (hd) => henchmanMonthlyWage(hd);
 
 /** The first currently-targeted token's actor, if any. */
@@ -192,7 +194,7 @@ export function moraleRatingOf(actor) {
 }
 
 /** The four hardcoded core proficiencies a power may stand in for (`actsAs`). */
-const CORE_PROFS = ["diplomacy", "intimidation", "seduction", "mysticAura"];
+const CORE_PROFS = new Set(["diplomacy", "intimidation", "seduction", "mysticAura"]);
 
 /**
  * Compute the raw context values used to resolve every `auto` modifier source.
@@ -489,10 +491,10 @@ export function getEffectReactionMods(actor) {
 export function effectRowsForPage(mods, { family, tone = null, claimed = new Set() }) {
   return mods.filter(
     (m) =>
-      m.family === family &&
-      m.appliesTo === "self" &&
-      !claimed.has(m.itemId) &&
-      (!tone || !m.tones.length || m.tones.includes(tone)),
+      m.family === family
+      && m.appliesTo === "self"
+      && !claimed.has(m.itemId)
+      && (!tone || !m.tones.length || m.tones.includes(tone)),
   );
 }
 
@@ -534,7 +536,7 @@ export function resolveHeldRows(groups, actor, rollerMods, family) {
   const resolve = (mod) => {
     const prof = profOf(mod);
     if (!prof) return mod;
-    const standIn = CORE_PROFS.includes(prof) ? actsAs[prof] : null;
+    const standIn = CORE_PROFS.has(prof) ? actsAs[prof] : null;
     const itemId = items[prof]?.[0] ?? standIn?.itemId ?? null;
     if (!itemId && !standIn) return null;
     if (itemId) claimed.add(itemId);

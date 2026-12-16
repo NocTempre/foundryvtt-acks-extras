@@ -56,8 +56,8 @@ const shown = new Map();
 function wantedFor(formation) {
   return promptWanted({
     mode: travelOf(formation).mode,
-    inCombat: !!formation.combat?.active,
-    moved: !!formation.clock?.movedThisTurn,
+    inCombat: Boolean(formation.combat?.active),
+    moved: Boolean(formation.clock?.movedThisTurn),
     due: restDueFor(formation.clock),
   });
 }
@@ -106,7 +106,7 @@ const dismissedKey = (formation) => game.user.getFlag(MODULE_ID, REST_PROMPT_FLA
  * load nothing is locked and the answer carries `refused`, which the press says.
  * @returns {Promise<{stale: boolean, results: {actorId: string, ok: boolean, reason: string|null}[], refused?: string}>}
  */
-const lockAsJudge = formationSets.party.command(async function lockAsJudge(formation, actorIds, turn, by) {
+const lockAsJudge = formationSets.party.command(async (formation, actorIds, turn, by) => {
   const now = getFormation(formation.id) ?? formation;
   if (now.clock?.turnsTotal !== turn) return { stale: true, results: [] };
   const results = [];
@@ -211,7 +211,7 @@ export class RestPromptApp extends HandlebarsApplicationMixin(ApplicationV2) {
       const box = event.target;
       if (box?.nodeType !== 1 || !box.matches("input[data-tick]")) return;
       this.#ticked.set(box.dataset.tick, box.checked);
-      const any = !!this.element.querySelector("input[data-tick]:checked");
+      const any = Boolean(this.element.querySelector("input[data-tick]:checked"));
       for (const button of this.element.querySelectorAll("button[data-needs-tick]")) button.disabled = !any;
     });
   }

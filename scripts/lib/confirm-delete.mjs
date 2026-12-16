@@ -92,8 +92,8 @@ export async function confirmDelete({ name, text, title, html = "", yes, always 
   if (typeof answer === "object" && answer.dismissed) {
     try {
       await settingsStore().set(MODULE_ID, CONFIRM_DELETE_SETTING, false);
-    } catch (err) {
-      console.warn(`${MODULE_ID} | the dismissed delete question could not be saved`, err);
+    } catch (error) {
+      console.warn(`${MODULE_ID} | the dismissed delete question could not be saved`, error);
     }
   }
   return true;

@@ -105,7 +105,7 @@ export async function annotateItem(item) {
       if (base.melee || base.missile || base.thrown) {
         Object.assign(updates, {
           "system.melee": base.melee ?? item.system?.melee ?? false,
-          "system.missile": !!(base.missile || base.thrown),
+          "system.missile": Boolean(base.missile || base.thrown),
         });
       }
     }

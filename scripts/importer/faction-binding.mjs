@@ -20,7 +20,7 @@ import { districtPlaceId, poiGroupOf } from "./poi-binding.mjs";
 import { caseCarriesNothing, titleCaseHeading } from "./printed-name.mjs";
 
 /** Whether a cookbook entry is an authored organisation. */
-export const isOrganisationRow = (entry) => entry?.kind === "kind.organisation" && !!entry?.organisation && typeof entry.organisation === "object";
+export const isOrganisationRow = (entry) => entry?.kind === "kind.organisation" && Boolean(entry?.organisation) && typeof entry.organisation === "object";
 
 /**
  * An authored organisation's block, read defensively: the kind and every
@@ -113,7 +113,7 @@ export function organisationData({
 
 /** Whether a cookbook entry is an authored strength grid. */
 export const isStrengthGridRow = (entry) =>
-  entry?.kind === "kind.strengthGrid" && !!entry?.strength?.columns && typeof entry.strength.columns === "object";
+  entry?.kind === "kind.strengthGrid" && Boolean(entry?.strength?.columns) && typeof entry.strength.columns === "object";
 
 /**
  * Whose columns a strength grid's are: the `columns` block maps each neutral

@@ -26,7 +26,7 @@ function changedFlag(changes, path) {
 
 /** The typed values a result's data (a change or a creation) sets, nested or flat. */
 function rowSet(data) {
-  const row = { ...(foundry.utils.getProperty(data, `flags.${MODULE_ID}.row`) ?? {}) };
+  const row = { ...foundry.utils.getProperty(data, `flags.${MODULE_ID}.row`) };
   const prefix = `flags.${MODULE_ID}.row.`;
   for (const [k, v] of Object.entries(data ?? {})) if (k.startsWith(prefix)) row[k.slice(prefix.length)] = v;
   return row;
@@ -56,7 +56,7 @@ export function firstMisfit(columns, stored, set) {
 function ordinalOf(results, target) {
   const ordered = [...results].sort((a, b) => (a.range?.[0] ?? 0) - (b.range?.[0] ?? 0));
   const at = ordered.indexOf(target);
-  return at < 0 ? ordered.length + 1 : at + 1;
+  return at === -1 ? ordered.length + 1 : at + 1;
 }
 
 /** Tells the Judge which value was refused, by table, row and column: never the value. */

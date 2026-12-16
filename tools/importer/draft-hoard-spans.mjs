@@ -17,7 +17,7 @@
 import { hoardTerms, hoardTokenRuns } from "../../scripts/importer/transforms/hoard-cells.mjs";
 import { parseDice } from "../../scripts/treasure/hoard-logic.mjs";
 
-const NOTE = /\s*\(\s*[\d,.]+\s*[^\s\d()]*\s*\)\s*$/;
+const NOTE = /\s*\(\s*(?:[\d,.]+\s+[^\s\d()]*|[\d,.]+(?:[^\s\d(),.][^\s\d()]*)?)\s*\)\s*$/;
 const SEPARATOR = /\s*(?:;|,(?=\s+\d)|\s\+\s)\s*/g;
 const LABELS = new Set(["category", "avgValue", "terms"]);
 
@@ -26,7 +26,7 @@ const LABELS = new Set(["category", "avgValue", "terms"]);
  * @param {string} cell the cell's text
  */
 export function draftCell(cell) {
-  const text = String(cell ?? "").replace(/\s+/g, " ").trim();
+  const text = String(cell ?? "").replaceAll(/\s+/g, " ").trim();
   const runs = hoardTokenRuns(text);
   if (!runs.length) return null;
   const note = NOTE.exec(text);
@@ -51,18 +51,18 @@ export function draftCell(cell) {
       idx = idx.slice(1);
       if (never) {
         read.push(clause);
-        if (idx.length) cover.push([idx[0], idx[idx.length - 1] + 1]);
+        if (idx.length) cover.push([idx[0], idx.at(-1) + 1]);
         continue;
       }
     }
     if (idx.length) {
-      const last = idx[idx.length - 1];
+      const last = idx.at(-1);
       if (parseDice(runs[idx[0]].token)) {
         clause.count = [idx[0], idx[0] + 1];
         if (idx.length > 1) clause.noun = [idx[1], last + 1];
       } else if (idx.length > 1 && parseDice(runs[last].token)) {
         clause.count = [last, last + 1];
-        clause.noun = [idx[0], idx[idx.length - 2] + 1];
+        clause.noun = [idx[0], idx.at(-2) + 1];
         clause.first = 1;
       } else clause.noun = [idx[0], last + 1];
     }
@@ -70,7 +70,7 @@ export function draftCell(cell) {
   }
   if (note) {
     const tail = within(bodyEnd, text.length);
-    if (tail.length) cover.push([tail[0], tail[tail.length - 1] + 1]);
+    if (tail.length) cover.push([tail[0], tail.at(-1) + 1]);
   }
   return { read, ...(cover.length ? { cover } : {}) };
 }
@@ -85,7 +85,7 @@ export function stateRow(row) {
   const terms = {};
   for (const column of Object.keys(row ?? {})) {
     if (LABELS.has(column)) continue;
-    const text = String(row?.[column] ?? "").replace(/\s+/g, " ").trim();
+    const text = String(row?.[column] ?? "").replaceAll(/\s+/g, " ").trim();
     const read = hoardTerms(text, draftCell(text));
     if (read) terms[column] = read;
   }

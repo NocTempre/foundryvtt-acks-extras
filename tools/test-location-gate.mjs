@@ -62,7 +62,7 @@ const ok = (name, fn) => {
   byUuid.clear();
   fn();
   passed++;
-  console.log("ok   " + name);
+  console.log(`ok   ${name}`);
 };
 
 ok("the nearest market above a gate is its point of entry", () => {

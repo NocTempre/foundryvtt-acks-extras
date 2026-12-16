@@ -128,7 +128,7 @@ export function removeSummonCreature(rows, index, target) {
   const [removed = null] = next.splice(target, 1);
   if (target !== index) return { rows: next, index: target < index ? index - 1 : index, removed };
   const after = list.find((i) => i > target);
-  return { rows: next, index: after === undefined ? (list[list.length - 2] ?? index) : after - 1, removed };
+  return { rows: next, index: after === undefined ? (list.at(-2) ?? index) : after - 1, removed };
 }
 
 /**

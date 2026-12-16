@@ -39,8 +39,8 @@ export function pictureBlock(row) {
 
 /** The extraction with the box its picture is placed at on the compile's own document. */
 async function placedBlock(doc, page, { size, box, read, corrections }) {
-  const placed = await placedBoxOfSize(await doc.getPage(page), { size, box }).catch((err) => {
-    throw new Error(`p.${page} ${err.message}`);
+  const placed = await placedBoxOfSize(await doc.getPage(page), { size, box }).catch((error) => {
+    throw new Error(`p.${page} ${error.message}`);
   });
   return { size, box: placed, read, corrections };
 }
@@ -79,7 +79,7 @@ function kindProblems(entry, res) {
   const f = res.fields;
   const out = res.misses.filter((m) => m.error).map((m) => `${m.field}: ${m.error}`);
   const nameThen = entry.fields.name?.then;
-  const named = f.name?.ok && (nameThen?.op !== "heading" || nameThen.names === false || !!String(f.name?.title ?? "").trim());
+  const named = f.name?.ok && (nameThen?.op !== "heading" || nameThen.names === false || Boolean(String(f.name?.title ?? "").trim()));
   if (!named) out.push("the name's check failed or read nothing");
   const rows = Array.isArray(f.rows) ? f.rows : [];
   switch (entry.kind) {
@@ -179,10 +179,10 @@ export async function compilePictureRow(doc, row, { list, out, registers, warn, 
       await checkAgainstRead({ row, entries, registers, warn, load });
       return;
     }
-    if (!list.some((e) => e.kind === PICTURE_KIND && e.pages?.[0] === page)) throw new Error(`reads through p.${page}, which has no ${PICTURE_KIND} row`);
+    if (list.every((e) => !(e.kind === PICTURE_KIND && e.pages?.[0] === page))) throw new Error(`reads through p.${page}, which has no ${PICTURE_KIND} row`);
     out.entries[row.id] = ocrEntry(row);
     console.error(`OK   ${row.id}: ${Object.keys(row.ocr).length} instructions [ocr]`);
-  } catch (err) {
-    warn(`${row.id}: ${err.message}`);
+  } catch (error) {
+    warn(`${row.id}: ${error.message}`);
   }
 }

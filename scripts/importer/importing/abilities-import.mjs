@@ -39,7 +39,7 @@ export async function cookbookImportAbilitiesDialog() {
   if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (creates items).`);
   const rows = [];
   for (const [id, e] of abilityEntries()) {
-    rows.push({ id, name: e.name, cite: e.cite, book: e.book, category: e.meta?.category ?? "proficiency", alias: !!e.aliasOf, deprecated: !!e.meta?.deprecated });
+    rows.push({ id, name: e.name, cite: e.cite, book: e.book, category: e.meta?.category ?? "proficiency", alias: Boolean(e.aliasOf), deprecated: Boolean(e.meta?.deprecated) });
   }
   if (!rows.length) return notifyFault("warn", `${MODULE_ID} | no abilities in the shipped cookbook.`);
   rows.sort((a, b) => a.name.localeCompare(b.name));
@@ -103,15 +103,15 @@ export async function cookbookImportAbilitiesDialog() {
           await prepareItemShelves();
           const folder = null; // per-id shelf
           for (const id of picked) {
-            if (await importAbility(id, folder, { passed }).catch((err) => (console.error(`${MODULE_ID} | import ${id}`, err), null))) done++;
+            if (await importAbility(id, folder, { passed }).catch((error) => (console.error(`${MODULE_ID} | import ${id}`, error), null))) done++;
             bar.step(cookbookEntry(id)?.entry?.name ?? id);
           }
         } finally {
           bar.finish();
         }
         ui.notifications.info(
-          `${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.ui.abilDone`, { done, picked: picked.length, pack: packLabel("Item") })}` +
-            (passed.closed ? ` ${game.i18n.format(`${LANG_PREFIX}.ui.abilPassed`, { n: passed.closed })}` : ""),
+          `${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.ui.abilDone`, { done, picked: picked.length, pack: packLabel("Item") })}${
+            passed.closed ? ` ${game.i18n.format(`${LANG_PREFIX}.ui.abilPassed`, { n: passed.closed })}` : ""}`,
         );
       },
     },
@@ -147,8 +147,8 @@ export async function cookbookImportAbilities({ only = null } = {}) {
         reused++;
         continue;
       }
-      const { data, reason } = await abilityData(id, { pageCache }).catch((err) => {
-        console.error(`${MODULE_ID} | build ${id}`, err);
+      const { data, reason } = await abilityData(id, { pageCache }).catch((error) => {
+        console.error(`${MODULE_ID} | build ${id}`, error);
         return { data: null, reason: null };
       });
       if (!data) {
@@ -169,9 +169,9 @@ export async function cookbookImportAbilities({ only = null } = {}) {
 /** A description reduced to one readable line, so a dialog row fits on screen. */
 function proseExcerpt(html, max = 160) {
   const text = String(html ?? "")
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&nbsp;|&#160;/gi, " ")
-    .replace(/\s+/g, " ")
+    .replaceAll(/<[^>]*>/g, " ")
+    .replaceAll(/&nbsp;|&#160;/gi, " ")
+    .replaceAll(/\s+/g, " ")
     .trim();
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }
@@ -319,12 +319,14 @@ export async function cookbookUpdateAbilities({ only = null, repair = null } = {
   const collisions = [];
   // Guessed resolutions by name, reported once each after the walk.
   const guesses = new Map();
-  /** Rewrite the generated surface: the descriptor, the cookbook id, the
+  /**
+   * Rewrite the generated surface: the descriptor, the cookbook id, the
    * extras. The written extras carry a forced deletion for every optional
    * subkey the rebuild no longer emits (ABILITY_EXTRAS_OPTIONAL), in a copy,
    * so `built` stays clean for the create path.
    *
-   * `keepProse` holds back the description and nothing else. */
+   * `keepProse` holds back the description and nothing else.
+   */
   const writeGenerated = (doc, built, { keepProse = false } = {}) => {
     const extras = { ...built.flags[MODULE_ID].extras };
     for (const key of ABILITY_EXTRAS_OPTIONAL) {
@@ -389,7 +391,7 @@ export async function cookbookUpdateAbilities({ only = null, repair = null } = {
       // A forced repair writes the description of a document this module made;
       // an unflagged document is still the Judge's and waits for an answer.
       // An edit inside the block the import wrote is the Judge's too (`editedInBlocks`).
-      const edited = !!flagged && editedInBlocks(doc.flags?.[MODULE_ID]?.cookbook?.sums, "system.description", prose);
+      const edited = Boolean(flagged) && editedInBlocks(doc.flags?.[MODULE_ID]?.cookbook?.sums, "system.description", prose);
       let annotated = (handWrittenProse(prose) || edited) && !(flagged && repair?.force);
       // Under a decision a description this module made is the Judge's edit:
       // written where the decision takes it, else kept and listed.
@@ -468,14 +470,14 @@ export async function cookbookUpdateAbilities({ only = null, repair = null } = {
   }
   const stale = (await danglingAbilities()).length;
   ui.notifications.info(
-    `${MODULE_ID} | abilities updated: ${updated} (${onActors} on actors, ${adopted} matched by name` +
-      `${guessed ? `, ${guessed} of them ambiguous — see console` : ""}), ${skipped} not in the cookbook` +
-      `${renamed ? `; ${renamed} of your own renamed aside, ${created} reference(s) created beside them` : ""}` +
-      `${overwritten ? `; ${overwritten} replaced on request` : ""}` +
-      `${preserved ? `; ${preserved} kept the description you wrote` : ""}` +
-      `${unread ? `; ${unread} left untouched — this world holds no text of their book and its PDF is not on this seat` : ""}` +
-      `${kept ? `; ${kept} left untouched` : ""}` +
-      `${stale ? `; ${stale} left over from a withdrawn definition — run Prune` : ""}.`,
+    `${MODULE_ID} | abilities updated: ${updated} (${onActors} on actors, ${adopted} matched by name`
+    + `${guessed ? `, ${guessed} of them ambiguous — see console` : ""}), ${skipped} not in the cookbook${
+      renamed ? `; ${renamed} of your own renamed aside, ${created} reference(s) created beside them` : ""
+    }${overwritten ? `; ${overwritten} replaced on request` : ""
+    }${preserved ? `; ${preserved} kept the description you wrote` : ""
+    }${unread ? `; ${unread} left untouched — this world holds no text of their book and its PDF is not on this seat` : ""
+    }${kept ? `; ${kept} left untouched` : ""
+    }${stale ? `; ${stale} left over from a withdrawn definition — run Prune` : ""}.`,
   );
   return { updated, adopted, onActors, guessed, skipped, renamed, created, overwritten, kept, preserved, unread, stale };
 }
@@ -540,9 +542,9 @@ export function registerAbilityDirectoryButtons() {
         for (const x of bar.querySelectorAll("button")) x.disabled = true;
         try {
           await run();
-        } catch (err) {
-          console.error(`${MODULE_ID} | ability tools`, err);
-          notifyFault("error", `${MODULE_ID} | ${err.message}`);
+        } catch (error) {
+          console.error(`${MODULE_ID} | ability tools`, error);
+          notifyFault("error", `${MODULE_ID} | ${error.message}`);
         } finally {
           for (const x of bar.querySelectorAll("button")) x.disabled = false;
         }

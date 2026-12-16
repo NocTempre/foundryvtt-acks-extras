@@ -52,7 +52,7 @@ const SUITE_GLOBS = [
  * Files a glob finds that this runner must not run, relative to `tools/`, each
  * with its reason. Every entry must exist.
  */
-const EXCLUDED = new Map([]);
+const EXCLUDED = new Map();
 
 for (const file of EXCLUDED.keys()) {
   if (!fs.existsSync(path.join(HERE, file))) throw new Error(`run-tests: excluded suite missing — ${file}`);
@@ -102,6 +102,6 @@ if (failed.length) {
 }
 
 console.log(
-  `\nrun-tests: ${ran} committed suite(s)` +
-    (local ? `, ${local} rules test(s) from this machine's own books` : ", no rules tests on this machine (gitignored, expected on a fresh checkout)"),
+  `\nrun-tests: ${ran} committed suite(s)${
+    local ? `, ${local} rules test(s) from this machine's own books` : ", no rules tests on this machine (gitignored, expected on a fresh checkout)"}`,
 );

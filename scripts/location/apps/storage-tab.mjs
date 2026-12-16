@@ -50,21 +50,21 @@ function collect(actor) {
     const reach = depositReach(actor, provider, { scan });
     const ground = isGroundPile(provider);
     return {
-    uuid: provider.uuid,
-    name: provider.name,
-    img: provider.img,
-    isVault: !!api.vaultOwnerUuid(provider),
-    canReach: reach.can,
-    canDeposit: !ground && (reach.can || !!game.user?.isGM),
-    canOpen: !ground || provider.testUserPermission(game.user, "OBSERVER"),
-    reachReason: reach.can || ground ? null : loc(`storage.reach.${reach.reason}`, { scene: reach.scene?.name ?? "" }),
-    coinGC,
-    rows: items.map((item) => {
-      const qty = api.quantityOf(item.toObject())?.value ?? null;
-      // The count draws on `stack`; the take-how-many field on `stackable`.
-      const { stack, countTip } = countView(item);
-      return { id: item.id, name: item.name, img: item.img, quantity: qty, stack, countTip, stackable: api.offersCount(item) };
-    }),
+      uuid: provider.uuid,
+      name: provider.name,
+      img: provider.img,
+      isVault: Boolean(api.vaultOwnerUuid(provider)),
+      canReach: reach.can,
+      canDeposit: !ground && (reach.can || Boolean(game.user?.isGM)),
+      canOpen: !ground || provider.testUserPermission(game.user, "OBSERVER"),
+      reachReason: reach.can || ground ? null : loc(`storage.reach.${reach.reason}`, { scene: reach.scene?.name ?? "" }),
+      coinGC,
+      rows: items.map((item) => {
+        const qty = api.quantityOf(item.toObject())?.value ?? null;
+        // The count draws on `stack`; the take-how-many field on `stackable`.
+        const { stack, countTip } = countView(item);
+        return { id: item.id, name: item.name, img: item.img, quantity: qty, stack, countTip, stackable: api.offersCount(item) };
+      }),
     };
   };
 
@@ -75,7 +75,7 @@ function collect(actor) {
   const empty = api
     .providers()
     // A pile is listed only to someone with goods in it; one the character stands at is the Equipment tab's.
-    .filter((p) => !isGroundPile(p) && !places.some((e) => e.uuid === p.uuid) && listsWhenEmpty(actor, p, { scan, pinned }))
+    .filter((p) => !isGroundPile(p) && places.every((e) => !(e.uuid === p.uuid)) && listsWhenEmpty(actor, p, { scan, pinned }))
     .map((p) => entry(p, [], 0));
 
   return {
@@ -177,8 +177,8 @@ function restoreTab(app) {
   if (app.tabGroups?.primary !== STORAGE_TAB_ID) return;
   try {
     app.changeTab("inventory", "primary", { force: true });
-  } catch (err) {
-    console.warn(`${MODULE_ID} | could not restore the inventory tab`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | could not restore the inventory tab`, error);
   }
 }
 
@@ -251,7 +251,7 @@ function pinDroppedPlace(target, sheet, data) {
       ui.notifications.info(loc("storage.pinned", { name: dropped.name }));
       refresh(target);
     })
-    .catch((err) => console.error(`${MODULE_ID} | pinning a place failed`, err));
+    .catch((error) => console.error(`${MODULE_ID} | pinning a place failed`, error));
   return false;
 }
 
@@ -284,7 +284,7 @@ export function installStorageTab() {
       // The column goes from every sheet the system draws, Storage tab or not.
       stripBankColumn(root);
       // The Storage tab is a character's, on a sheet with a primary tab strip.
-      const tabbed = actor?.type === ACTOR_TYPE.character && !!root.querySelector("nav.tabs") && !!root.querySelector('section.tab[data-group="primary"]');
+      const tabbed = actor?.type === ACTOR_TYPE.character && Boolean(root.querySelector("nav.tabs")) && Boolean(root.querySelector('section.tab[data-group="primary"]'));
 
       const mine = (epochs.get(app) ?? 0) + 1;
       epochs.set(app, mine);
@@ -310,8 +310,8 @@ export function installStorageTab() {
       }
       injectSummary(root, data);
       injectTab(app, root, actor, html, picks);
-    } catch (err) {
-      console.error(`${MODULE_ID} | storage tab injection failed`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | storage tab injection failed`, error);
     }
   });
 
@@ -322,8 +322,8 @@ export function installStorageTab() {
       if ((app.document ?? app.item)?.type !== ITEM_TYPE.money) return;
       const root = elementOf(element);
       root?.querySelector('[name="system.quantitybank"]')?.closest(".form-group")?.remove();
-    } catch (err) {
-      console.error(`${MODULE_ID} | money sheet cleanup failed`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | money sheet cleanup failed`, error);
     }
   });
 

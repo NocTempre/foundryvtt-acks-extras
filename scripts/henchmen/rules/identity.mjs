@@ -20,7 +20,7 @@ function pickWeighted(rand, entries, weightOf) {
     roll -= weightOf(entry);
     if (roll <= 0) return entry;
   }
-  return entries[entries.length - 1];
+  return entries.at(-1);
 }
 
 /**
@@ -65,7 +65,7 @@ export function classInfo(classKey) {
  * so it never reads the henchmen registry back.
  */
 export function raceFromClassKey(classKey) {
-  const m = String(classKey ?? "").toLowerCase().match(/^(elven|dwarven|lizard(?:man)?)\b/);
+  const m = /^(elven|dwarven|lizard(?:man)?)\b/.exec(String(classKey ?? "").toLowerCase());
   if (m) return { elven: "elf", dwarven: "dwarf" }[m[1]] ?? "lizardman";
   return globalThis.acksExtras?.classes?.raceKeyOfClass?.(classKey) || null;
 }
@@ -282,9 +282,9 @@ function generateOccupationRaw(rand) {
     if (!rows?.length) {
       // This row's sub-table is not imported — the row's own category IS
       // the occupation.
-      const label = String(row.type ?? "").replace(/([a-z])([A-Z])/g, "$1 $2");
+      const label = String(row.type ?? "").replaceAll(/([a-z])([A-Z])/g, "$1 $2");
       if (!label) continue;
-      return { category: row.type, occupation: label.replace(/\b\w/g, (c) => c.toUpperCase()) };
+      return { category: row.type, occupation: label.replaceAll(/\b\w/g, (c) => c.toUpperCase()) };
     }
     const r2 = Math.floor(rand() * 100) + 1;
     const occ = rows.find((x) => r2 >= (x.min ?? 1) && r2 <= (x.max ?? x.min ?? 100));
@@ -314,7 +314,7 @@ function rollDwarvenCaste(rand, castes) {
     roll -= typeof pcts[i] === "number" ? pcts[i] : remainder;
     if (roll <= 0) return { label: castes[`${order[i]}Label`] ?? "" };
   }
-  return { label: castes[`${order[order.length - 1]}Label`] ?? "" };
+  return { label: castes[`${order.at(-1)}Label`] ?? "" };
 }
 
 /**
@@ -339,7 +339,7 @@ export function generateOccupation(rand, race = "human") {
   if (!keys.length) return { category: "", occupation: "" };
   const k = keys[Math.floor(rand() * keys.length)];
   const label = packs._labels?.[k] ?? k;
-  return { category: "", occupation: label.replace(/\b\w/g, (c) => c.toUpperCase()) };
+  return { category: "", occupation: label.replaceAll(/\b\w/g, (c) => c.toUpperCase()) };
 }
 
 /**

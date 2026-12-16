@@ -49,7 +49,7 @@ const NOT_WALKED = Object.freeze(["note", "sameAs", "group"]);
 
 const isNum = (n) => typeof n === "number" && Number.isFinite(n);
 const isPoint = (v) => Array.isArray(v) && v.length === 2 && v.every(isNum);
-const isObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+const isObject = (v) => Boolean(v) && typeof v === "object" && !Array.isArray(v);
 const round3 = (n) => Math.round(n * 1000) / 1000;
 
 /** The book id a row id opens with, or "" when it has no stop. */
@@ -86,7 +86,7 @@ function baseFactOf(row) {
 
 /** The corners of an `{x0, x1, y0, y1}` box, or null when it is not a box. */
 function boxCorners(box) {
-  if (!isObject(box) || !["x0", "x1", "y0", "y1"].every((k) => isNum(box[k]))) return null;
+  if (!isObject(box) || ["x0", "x1", "y0", "y1"].some((k) => !isNum(box[k]))) return null;
   return [[box.x0, box.y0], [box.x1, box.y0], [box.x0, box.y1], [box.x1, box.y1]];
 }
 
@@ -290,8 +290,8 @@ function repairOf(prior, result) {
     kept: { places: places.kept, zones: zones.kept, links: links.kept },
     absent: {
       places: [...own.places].filter((id) => !seen.has(id)),
-      zones: [...own.zones].filter((id) => !result.zones.some((z) => z.id === id)),
-      links: [...own.links].filter((id) => !result.links.some((l) => l.id === id)),
+      zones: [...own.zones].filter((id) => result.zones.every((z) => !(z.id === id))),
+      links: [...own.links].filter((id) => result.links.every((l) => !(l.id === id))),
     },
   };
 }

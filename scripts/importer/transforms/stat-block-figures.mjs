@@ -19,7 +19,7 @@ export function stoneOf(text) {
   const t = String(text ?? "").toLowerCase();
   const m = STONE_FIGURE.exec(t);
   if (!m || !t.slice(m.index + m[0].length).includes("st")) return null;
-  const whole = Number(m[1].replace(/,/g, ""));
+  const whole = Number(m[1].replaceAll(",", ""));
   const v = m[2] ? whole / Number(m[2]) : m[3] ? whole + Number(m[3]) / Number(m[4]) : whole;
   return Number.isFinite(v) ? Math.round(v * 1e4) / 1e4 : null;
 }
@@ -37,7 +37,7 @@ export function sizeKeyOf(size) {
   let best = null;
   for (const [key, { label }] of Object.entries(SIZES)) {
     const at = text.indexOf(label.toLowerCase());
-    if (at >= 0 && (best === null || at < best.at)) best = { key, at };
+    if (at !== -1 && (best === null || at < best.at)) best = { key, at };
   }
   return best?.key ?? null;
 }

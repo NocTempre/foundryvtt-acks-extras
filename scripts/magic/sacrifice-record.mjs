@@ -95,7 +95,7 @@ export function applyOp(record, op) {
   if (op?.op === OP.clear) return rec.power ? { ...emptyRecord(), power: true } : null;
   if (op?.op === OP.add) {
     const uuid = typeof op.uuid === "string" ? op.uuid : "";
-    return uuid && !rec.list.some((v) => v.uuid === uuid) ? { ...rec, list: [...rec.list, { uuid, ...cleanState({}) }] } : rec;
+    return uuid && rec.list.every((v) => !(v.uuid === uuid)) ? { ...rec, list: [...rec.list, { uuid, ...cleanState({}) }] } : rec;
   }
   if (op?.op === OP.remove) return { ...rec, list: rec.list.filter((v) => v.uuid !== op.uuid) };
   if (op?.op === OP.judge) {

@@ -220,7 +220,7 @@ export async function restCastings(actor, { by = "bed" } = {}) {
   });
   const counts = spellsOf(actor)
     .filter((i) => Number(i.system?.cast) || Number(i.system?.memorized))
-    .map((i) => ({ _id: i.id, "system.cast": 0, "system.memorized": 0 }));
+    .map((i) => ({ "_id": i.id, "system.cast": 0, "system.memorized": 0 }));
   if (counts.length) await actor.updateEmbeddedDocuments("Item", counts);
   return { status: "restored", again, last };
 }
@@ -344,8 +344,8 @@ export function paintPortraitStep(root, actor) {
   let step = 0;
   try {
     step = stigmaStepOf(actor, { classItem: classForActor(actor), capAt: traditionCapAt });
-  } catch (err) {
-    console.error("acks-extras | the stigma step could not be read", err);
+  } catch (error) {
+    console.error("acks-extras | the stigma step could not be read", error);
   }
   paintStigmaStep(portrait, step);
 }

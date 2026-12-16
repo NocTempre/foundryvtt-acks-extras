@@ -33,6 +33,7 @@ class MockApplication {
     const tabs = this.constructor.TABS[group].tabs;
     return Object.fromEntries(tabs.map((t) => [t.id, { id: t.id, cssClass: "", label: `L.${t.id}` }]));
   }
+
   async render() {
     this.renders++;
     this.state = MockApplication.RENDER_STATES.RENDERING;
@@ -42,14 +43,17 @@ class MockApplication {
     await this._onRender(this.context, { parts: ["tabs", "body"] });
     return this;
   }
+
   async _onRender() {}
   _onClose() {
     this.rendered = false;
     this.state = MockApplication.RENDER_STATES.CLOSED;
   }
+
   bringToFront() {
     this.focused++;
   }
+
   changeTab(tab, group) {
     this.tab = [tab, group];
   }

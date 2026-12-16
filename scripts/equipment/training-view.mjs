@@ -67,8 +67,8 @@ function readUnits() {
           name: weaponName(key),
           cat: slug(w.cat),
           size: w.size ?? null,
-          melee: !!w.melee,
-          missile: !!w.missile,
+          melee: Boolean(w.melee),
+          missile: Boolean(w.missile),
           icon: damageTypeIcon(w.type),
           profile: Object.freeze({ ...w, key }),
         }),
@@ -234,8 +234,8 @@ export function canonicalGrant(unitKeys, unknown = []) {
   const clauses = ["missile:all", ...SIZE_ORDER.map((s) => `melee:${s}`), ...CATEGORY_TOKENS.map((c) => c.token)];
   for (const token of clauses) {
     const members = tokenUnits(token);
-    if (!members.length || !members.every((u) => want.has(u.key))) continue;
-    if (!members.some((u) => !covered.has(u.key))) continue;
+    if (!members.length || members.some((u) => !want.has(u.key))) continue;
+    if (members.every((u) => covered.has(u.key))) continue;
     out.push(token);
     for (const u of members) covered.add(u.key);
   }
@@ -259,7 +259,7 @@ export function toggledUnits(csv, unitKeys, on = null) {
   const members = [...unitKeys].filter((k) => byKey.has(k));
   if (!members.length) return null;
   const { units, unknown } = coveredUnits(grantTokens(csv));
-  const grant = on == null ? !members.every((k) => units.has(k)) : !!on;
+  const grant = on == null ? members.some((k) => !units.has(k)) : Boolean(on);
   for (const k of members) {
     if (grant) units.add(k);
     else units.delete(k);

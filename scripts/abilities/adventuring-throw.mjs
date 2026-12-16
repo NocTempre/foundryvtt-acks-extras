@@ -95,7 +95,7 @@ export function skillThrow(actor, item, rollKey, { fallback = false, auto = true
   const { outcome, target, parts, record } = verdict;
   if (outcome !== "throw" || !Number.isFinite(target)) return null;
   // A figure a spell set is a figure whatever the throw's own target holds; only the character's own needs one read.
-  const set = !!record?.set;
+  const set = Boolean(record?.set);
   const scaled = !set && !isFlat(roll.target);
   if (!set && !scaled && !(Number(typeof roll.target === "number" ? roll.target : roll.target?.flat) > 0)) return null;
   return { item, itemId: item.id, rollKey: keyOf(roll, index), target, name: item.name, cite: citeOf(item), parts: parts ?? [], scaled, ...(record ? { record } : {}) };
@@ -230,7 +230,7 @@ export function adventuringThrow(actor, key, { allow, auto = true, strength = tr
     if (auto) return autoAnswer("stored", own.auto, own, { ...named, backs });
     own = null; // a caller that cannot act on it reads the stored figure as the character has it
   }
-  const usesStand = !!stand && (stored == null || stand.target < stored);
+  const usesStand = Boolean(stand) && (stored == null || stand.target < stored);
   const base = usesStand ? stand.target : stored;
   const baseSource = usesStand ? "standIn" : "stored";
   const standIn = usesStand ? { name: stand.name, cite: stand.cite, target: stand.target } : null;

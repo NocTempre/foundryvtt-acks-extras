@@ -150,7 +150,7 @@ await t("each field is a whole-number box with a hint, and a blank side shows bl
   const unset = await contextOf({ type: "damage", invocationFrom: null, invocationTo: null });
   assert.deepEqual(unset.filter((f) => f.name.startsWith("invocation")).map((f) => f.value), ["", ""], "a null side is blank, not 0");
   const ability = await contextOf({ type: "modifier" }, "ability");
-  assert.ok(!ability.some((f) => f.name.startsWith("invocation")), "an ability's row shows neither");
+  assert.ok(ability.every((f) => !f.name.startsWith("invocation")), "an ability's row shows neither");
 });
 
 await t("the lang carries a label and a hint for each field, and no literal id was added", () => {

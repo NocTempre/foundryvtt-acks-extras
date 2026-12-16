@@ -14,7 +14,7 @@ import {
 } from "../scripts/formation/obstacles.mjs";
 
 let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log("ok   " + name); };
+const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
 
 /** The registered `spelunking` table, with invented figures. */
 const SPELUNKING = {

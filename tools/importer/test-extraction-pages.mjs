@@ -42,7 +42,7 @@ async function folioOf(book, doc, page) {
 function citedFolios(pages) {
   const out = {};
   for (const seg of String(pages ?? "").split(";")) {
-    const m = seg.trim().match(/^([A-Z][A-Z0-9]*) (\d.*)$/);
+    const m = /^([A-Z][A-Z0-9]*) (\d.*)$/.exec(seg.trim());
     if (!m) return null;
     const set = (out[m[1]] ??= new Set());
     for (const part of m[2].split(",")) {
@@ -55,13 +55,13 @@ function citedFolios(pages) {
 
 for (const [docId, docRec] of Object.entries(TABLE_EXTRACTIONS)) {
   const cited = citedFolios(docRec.source?.pages);
-  check(`${docId}: source.pages names a book before its pages`, !!cited);
+  check(`${docId}: source.pages names a book before its pages`, Boolean(cited));
   for (const [tableId, extraction] of Object.entries(docRec.tables)) {
     for (const { id, args } of extractionLocates(extraction)) {
       const name = `${docId}.${tableId}${id ? `.${id}` : ""}`;
-      const locates = !!(args.locate || args.locateKey || args.locateHeadingKey);
+      const locates = Boolean(args.locate || args.locateKey || args.locateHeadingKey);
       check(`${name}: has a locate`, locates);
-      check(`${name}: reads a book with a reference file`, !!FILES[args.book]);
+      check(`${name}: reads a book with a reference file`, Boolean(FILES[args.book]));
       if (!locates || !FILES[args.book]) continue;
       const doc = await open(args.book);
       const page = await locatePageNumber(doc, args);
@@ -70,7 +70,7 @@ for (const [docId, docRec] of Object.entries(TABLE_EXTRACTIONS)) {
       const folio = await folioOf(args.book, doc, page);
       const short = BOOKS[args.book]?.short ?? args.book;
       check(`${name}: cites p${args.printedPage} and reads folio ${folio}`, folio === args.printedPage);
-      check(`${name}: ${docId} source.pages names ${short} ${folio}`, !!cited?.[short]?.has(folio));
+      check(`${name}: ${docId} source.pages names ${short} ${folio}`, Boolean(cited?.[short]?.has(folio)));
     }
   }
 }

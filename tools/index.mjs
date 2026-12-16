@@ -43,15 +43,15 @@ function scriptFiles(dir = SCRIPTS) {
 function headerSentence(text) {
   const open = text.search(/\/\*\*/u);
   if (open < 0) return "";
-  if (/\S/u.test(text.slice(0, open).replace(/\/\*[^*][\s\S]*?\*\//gu, "").replace(/^#!.*$/mu, ""))) return "";
+  if (/\S/u.test(text.slice(0, open).replaceAll(/\/\*[^*][\s\S]*?\*\//gu, "").replace(/^#!.*$/mu, ""))) return "";
   const close = text.indexOf("*/", open);
   const lines = text
-    .slice(open + 3, close < 0 ? undefined : close)
+    .slice(open + 3, close === -1 ? undefined : close)
     .split(/\r?\n/u)
     .map((line) => line.replace(/^\s*\*?\s?/u, "").trimEnd());
   while (lines.length && !lines[0].trim()) lines.shift();
   const blank = lines.findIndex((line) => !line.trim());
-  const para = (blank < 0 ? lines : lines.slice(0, blank)).join(" ").replace(/\s+/gu, " ").trim();
+  const para = (blank === -1 ? lines : lines.slice(0, blank)).join(" ").replaceAll(/\s+/gu, " ").trim();
   const stop = para.search(/\.(?=\s+[A-Z(`]|$)/u);
   const sentence = stop < 0 ? para : para.slice(0, stop + 1);
   return sentence.length > SENTENCE_CAP ? `${sentence.slice(0, SENTENCE_CAP - 1)}…` : sentence;
@@ -116,7 +116,7 @@ if (args[0] === "--find") {
   }
   for (const rel of files) console.log(fileLine(describe(rel)));
 } else {
-  const features = [...new Set(all.filter((rel) => rel.includes("/")).map((rel) => rel.split("/")[0]))];
+  const features = [...new Set(all.filter((rel) => rel.includes("/")).map((rel) => rel.split("/", 1)[0]))];
   for (const feature of features) {
     const files = all.filter((rel) => rel.startsWith(`${feature}/`)).map(describe);
     const lines = files.reduce((sum, f) => sum + f.lines, 0);

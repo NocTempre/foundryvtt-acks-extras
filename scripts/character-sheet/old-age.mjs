@@ -179,7 +179,7 @@ export function registerWoundCards(handlers) {
 }
 
 /** Whether a character carries core's Dead status. */
-const isDead = (actor) => !!actor?.statuses?.has?.(deadStatus());
+const isDead = (actor) => Boolean(actor?.statuses?.has?.(deadStatus()));
 
 /**
  * The age a character stands at as the watermark holds it: whole years, null
@@ -236,7 +236,7 @@ async function settle(actor) {
  */
 export function settleOldAge(actor) {
   if (!actor?.id || actor.pack || actor.type !== ACTOR_TYPE.character || !isPrimaryGM()) return Promise.resolve();
-  return lanes(actor.id, () => settle(actor)).catch((err) => console.error(`${MODULE_ID} | the old-age schedule could not be settled for ${actor.name}`, err));
+  return lanes(actor.id, () => settle(actor)).catch((error) => console.error(`${MODULE_ID} | the old-age schedule could not be settled for ${actor.name}`, error));
 }
 
 /** Every character, settled one after another. */
@@ -392,8 +392,8 @@ export function registerOldAge() {
   Hooks.once("ready", async () => {
     try {
       await installOldAge();
-    } catch (err) {
-      console.error(`${MODULE_ID} | old age could not be set up`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | old age could not be set up`, error);
     }
   });
 }

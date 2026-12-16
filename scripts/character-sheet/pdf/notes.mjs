@@ -14,7 +14,7 @@ import { REGION_KEYS } from "./domain-page.mjs";
 
 const loc = makeLoc(LANG);
 
-const cell = (v) => (v === true ? "✓" : escape(v).replace(/\n/g, "<br>"));
+const cell = (v) => (v === true ? "✓" : escape(v).replaceAll("\n", "<br>"));
 
 /** The domain page's tables: which keys a row is made of, in column order. */
 const DOMAIN_TABLES = Object.freeze({

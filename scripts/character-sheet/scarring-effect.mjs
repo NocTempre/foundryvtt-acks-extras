@@ -97,7 +97,7 @@ export function scarringPlan(actor, { exclude = null } = {}) {
 }
 
 /** Is this the character's scarring effect? */
-export const isScarringEffect = (effect) => !!effect?.getFlag?.(MODULE_ID, SCARRING_EFFECT_FLAG);
+export const isScarringEffect = (effect) => Boolean(effect?.getFlag?.(MODULE_ID, SCARRING_EFFECT_FLAG));
 
 /** The scarring effects a character carries: the one, and any stray a hand made by copying it. */
 export const scarringEffects = (actor) => [...(actor?.effects ?? [])].filter(isScarringEffect);
@@ -151,7 +151,7 @@ export function writeScarringEffect(actor, options = {}) {
 }
 
 /** The body of `writeScarringEffect`, run in its character's turn. It is an entry of the wounds set: a pass whose document did not load writes nothing and answers null. */
-const write = characterSheetSets.wounds.command(async function write(actor, options) {
+const write = characterSheetSets.wounds.command(async (actor, options) => {
   const plan = scarringPlan(actor, options);
   if (!plan) return null;
   const [mine, ...strays] = scarringEffects(actor);
@@ -179,15 +179,15 @@ const write = characterSheetSets.wounds.command(async function write(actor, opti
 }, { refuse: refuseQuiet });
 
 /** Whether an update to a wound moves what the standing reads: its switch or its record. */
-const movesStanding = (changes) => !!changes && ("disabled" in changes || changes.flags?.[MODULE_ID]?.[WOUND_FLAG] !== undefined);
+const movesStanding = (changes) => Boolean(changes) && ("disabled" in changes || changes.flags?.[MODULE_ID]?.[WOUND_FLAG] !== undefined);
 
 /** Rewrites the effect on the client that made a change to a wound. */
 async function onWoundChange(effect, options, userId, { exclude = null } = {}) {
   if (userId !== game.userId || !isWoundEffect(effect) || !effect.parent) return;
   try {
     await writeScarringEffect(effect.parent, { exclude });
-  } catch (err) {
-    console.error(`${MODULE_ID} | the scarring effect could not be written`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | the scarring effect could not be written`, error);
   }
 }
 

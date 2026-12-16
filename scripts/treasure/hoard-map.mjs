@@ -65,7 +65,7 @@ const err = (code, rest = {}) => ({ code, ...rest });
 /** The first figure in a text (`1,000`, `250`), as a number; null when it holds none. */
 export function figureOf(text) {
   const m = /\d{1,3}(?:,\d{3})+|\d+/.exec(String(text ?? ""));
-  return m ? Number(m[0].replace(/,/g, "")) : null;
+  return m ? Number(m[0].replaceAll(",", "")) : null;
 }
 
 /** A list of bands from either stored shape, an array or `{bands}`; null when it holds none. */

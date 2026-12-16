@@ -303,7 +303,7 @@ export function leaveOutUnrollable(pools) {
  */
 export function emptySides(pools) {
   return Object.entries(SIDES)
-    .filter(([, keys]) => !keys.some((key) => pools?.[key]?.length))
+    .filter(([, keys]) => keys.every((key) => !pools?.[key]?.length))
     .map(([side]) => side);
 }
 
@@ -377,8 +377,8 @@ function wrapRollAction(app) {
     if (left.length) ui.notifications.info(loc("surprise.leftOut", { names: left.join(", ") }));
     try {
       await roll.call(this, event, target);
-    } catch (err) {
-      console.error(`${MODULE_ID} | the surprise roll failed`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | the surprise roll failed`, error);
       const empty = emptySides(pools);
       notifyFault(
         "error",
@@ -398,8 +398,8 @@ export function installSurpriseCardPatch() {
     if (!isSurpriseMatrix(app)) return;
     try {
       wrapRollAction(app);
-    } catch (err) {
-      console.warn(`${MODULE_ID} | could not bind the consolidated surprise card`, err);
+    } catch (error) {
+      console.warn(`${MODULE_ID} | could not bind the consolidated surprise card`, error);
     }
   });
 }

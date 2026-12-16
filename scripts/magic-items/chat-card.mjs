@@ -87,8 +87,8 @@ export async function rollAndPost({ style, category, rarity, from, roller, table
   try {
     const message = await postChain(result, { style });
     return { ok: result.ok, reason: result.reason, result, message };
-  } catch (err) {
-    console.error("acks-extras | the magic-item card could not be posted", err);
+  } catch (error) {
+    console.error("acks-extras | the magic-item card could not be posted", error);
     notifyFault("warn", loc("refused.post-failed"));
     return { ok: false, reason: "post-failed", result, message: null };
   }

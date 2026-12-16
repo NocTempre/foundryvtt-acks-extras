@@ -30,10 +30,10 @@ const cssTint = (n) => `#${Number(n).toString(16).padStart(6, "0")}`;
 
 /** FNV-1a over a string: the same id always lands a point in the same place. */
 function hashOf(text) {
-  let h = 0x811c9dc5;
+  let h = 0x81_1C_9D_C5;
   for (let i = 0; i < text.length; i++) {
     h ^= text.charCodeAt(i);
-    h = Math.imul(h, 0x01000193) >>> 0;
+    h = Math.imul(h, 0x01_00_01_93) >>> 0;
   }
   return h >>> 0;
 }
@@ -156,7 +156,7 @@ export function plateGeometry(scene, center, size = PLATE_PIXELS, { points = [] 
   for (const wall of waterWallsOf(scene)) {
     const seg = segment(wall.c);
     const line = wallWater(wall);
-    if (seg) water.push({ ...seg, kind: line?.kind ?? "river", navigable: !!line?.navigable });
+    if (seg) water.push({ ...seg, kind: line?.kind ?? "river", navigable: Boolean(line?.navigable) });
   }
 
   // A point lands between a quarter and two thirds of the way from the centre
@@ -166,7 +166,7 @@ export function plateGeometry(scene, center, size = PLATE_PIXELS, { points = [] 
     const h = hashOf(String(p.id));
     const angle = ((h % 3600) / 3600) * 2 * Math.PI;
     const radius = (0.25 + (((h >>> 12) % 1000) / 1000) * 0.42) * reach;
-    return { id: String(p.id), found: !!p.found, x: size / 2 + Math.cos(angle) * radius, y: size / 2 + Math.sin(angle) * radius };
+    return { id: String(p.id), found: Boolean(p.found), x: size / 2 + Math.cos(angle) * radius, y: size / 2 + Math.sin(angle) * radius };
   });
 
   return {
@@ -390,7 +390,7 @@ export function drawPlate(canvasEl, spec) {
   const paint = () => paintPlate(canvasEl, geometry, {
     background: src ? { image: loadedImage(src), rect } : null,
     tint: spec.tint ?? null,
-    isGM: !!spec.judge,
+    isGM: Boolean(spec.judge),
     markImage: loadedImage(spec.mark),
   });
   paint();

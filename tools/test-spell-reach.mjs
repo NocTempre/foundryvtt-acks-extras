@@ -21,12 +21,12 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 let passed = 0;
-const ok = async (name, fn) => { await fn(); passed++; console.log("ok   " + name); };
+const ok = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
 
 const LANG = JSON.parse(fs.readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
 const ROOT = "ACKS-ABILITIES";
 const textOf = (key) => LANG[key] ?? key;
-const format = (key, data = {}) => String(textOf(key)).replace(/\{(\w+)\}/g, (_, name) => String(data[name] ?? ""));
+const format = (key, data = {}) => String(textOf(key)).replaceAll(/\{(\w+)\}/g, (_, name) => String(data[name] ?? ""));
 
 class Stub {}
 const posted = [];
@@ -83,7 +83,7 @@ const record = (label, parts, cite = "XX p.1") => ({
   id: `fx${++serial}`,
   disabled: false,
   statuses: [],
-  flags: { "acks-extras": { rollMods: { id: `def.spell.${label.toLowerCase().replace(/\s+/g, "")}`, label, cite, sourceAlignment: "lawful", parts } } },
+  flags: { "acks-extras": { rollMods: { id: `def.spell.${label.toLowerCase().replaceAll(/\s+/g, "")}`, label, cite, sourceAlignment: "lawful", parts } } },
 });
 /** A character at level 3 holding `items`, under `effects`, with stored Adventuring figures and what the sheet's other halves read. */
 function actor(items, effects = [], stored = { dungeonbashing: 17, climb: 7, listening: 17, searching: 17, trapbreaking: 17 }) {
@@ -358,7 +358,7 @@ const { registerSpellSource, registerSpellReach } = await import("../scripts/lib
 const OTHER = "def.skill.glimmer";
 
 /** An invented spell document. */
-const spellDoc = (name) => ({ name, uuid: `Item.${name.replace(/\s+/g, "")}`, flags: { "acks-extras": { cookbook: { id: `def.spell.${name.toLowerCase().replace(/\s+/g, "")}` } } } });
+const spellDoc = (name) => ({ name, uuid: `Item.${name.replaceAll(/\s+/g, "")}`, flags: { "acks-extras": { cookbook: { id: `def.spell.${name.toLowerCase().replaceAll(/\s+/g, "")}` } } } });
 
 /**
  * Stand a register on the sheet: `known` is `[{name, capacity, cite, onSelf, parts}]`, one spell each, the source
@@ -390,7 +390,7 @@ await ok("a spell the character can cast on itself and has not cast is a pale ro
     const row = rowOf(a, `grant:${LURKING}:throw1`);
     assert.deepEqual([row.label, row.value, row.latent, row.granted ?? false, row.rollable, row.pinned, row.line], ["Lurking", "12+", true, false, false, false, "Hush Ward"]);
     assert.ok(row.tip.includes("Hush Ward (XX p.3)"), row.tip);
-    assert.ok(row.tip.startsWith(textOf(`${ROOT}.roll.grantLatent`).split("{")[0]), "told as castable, not as cast");
+    assert.ok(row.tip.startsWith(textOf(`${ROOT}.roll.grantLatent`).split("{", 1)[0]), "told as castable, not as cast");
     assert.equal(rollInventory(a).ids.includes(row.id), false, "no pin can name it");
     a.getFlag = () => ({ pins: [row.id] });
     assert.equal(rowOf(a, row.id).pinned, false, "a pin left from when it was gold shows no star");
@@ -485,7 +485,7 @@ await ok("a skill the character holds needs no pale row", async () => {
 });
 
 /** The rows of a card's body, its header row left out. */
-const bodyRows = (html) => (String(html).split("<tbody>")[1] ?? "").split("<tr").length - 1;
+const bodyRows = (html) => (String(html).split("<tbody>", 2)[1] ?? "").split("<tr").length - 1;
 
 await ok("a granted throw posts one line on the party card's format, not the system's card", async () => {
   shelf();

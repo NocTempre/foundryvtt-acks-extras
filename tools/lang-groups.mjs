@@ -30,12 +30,12 @@ const entries = [];
 let i = 1;
 while (i < lines.length && lines[i] !== "}") {
   const line = lines[i];
-  if (/^  "[^"]+":\s*\{$/.test(line)) {
+  if (/^ {2}"[^"]+":\s*\{$/.test(line)) {
     let j = i;
     while (lines[j] !== "  }" && lines[j] !== "  },") j++;
     entries.push(lines.slice(i, j + 1));
     i = j + 1;
-  } else if (/^  "[^"]+":/.test(line)) {
+  } else if (/^ {2}"[^"]+":/.test(line)) {
     entries.push([line]);
     i++;
   } else {
@@ -43,7 +43,7 @@ while (i < lines.length && lines[i] !== "}") {
     process.exit(1);
   }
 }
-const root = (entry) => /^  "([^"]+)"/.exec(entry[0])[1].split(".")[0];
+const root = (entry) => /^ {2}"([^"]+)"/.exec(entry[0])[1].split(".", 1)[0];
 
 const order = [];
 const byRoot = new Map();
@@ -51,7 +51,7 @@ const split = [];
 let prev = null;
 for (const entry of entries) {
   const r = root(entry);
-  if (r !== prev && byRoot.has(r)) split.push(`${/^  "([^"]+)"/.exec(entry[0])[1]} (line ${lines.indexOf(entry[0]) + 1})`);
+  if (r !== prev && byRoot.has(r)) split.push(`${/^ {2}"([^"]+)"/.exec(entry[0])[1]} (line ${lines.indexOf(entry[0]) + 1})`);
   if (!byRoot.has(r)) byRoot.set(r, []) && order.push(r);
   byRoot.get(r).push(entry);
   prev = r;
@@ -70,7 +70,7 @@ if (!process.argv.includes("--fix")) {
 
 const out = order.flatMap((r) => byRoot.get(r)).map((entry) => {
   const copy = [...entry];
-  copy[copy.length - 1] = copy[copy.length - 1].replace(/,$/, "");
+  copy[copy.length - 1] = copy.at(-1).replace(/,$/, "");
   return copy;
 });
 for (let k = 0; k < out.length - 1; k++) out[k][out[k].length - 1] += ",";
@@ -78,8 +78,8 @@ const fixed = [lines[0], ...out.flat(), ...lines.slice(i)].join("\n");
 
 const before = JSON.parse(text);
 const after = JSON.parse(fixed);
-const same = Object.keys(before).length === Object.keys(after).length &&
-  Object.keys(before).every((k) => JSON.stringify(before[k]) === JSON.stringify(after[k]));
+const same = Object.keys(before).length === Object.keys(after).length
+  && Object.keys(before).every((k) => JSON.stringify(before[k]) === JSON.stringify(after[k]));
 if (!same) {
   console.error("lang-groups: the regrouped file does not hold the same keys and values; nothing written");
   process.exit(1);

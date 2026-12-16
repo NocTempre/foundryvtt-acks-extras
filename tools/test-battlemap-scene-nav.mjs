@@ -16,8 +16,8 @@
 import assert from "node:assert/strict";
 
 let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log("ok   " + name); };
-const okAsync = async (name, fn) => { await fn(); passed++; console.log("ok   " + name); };
+const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
+const okAsync = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
 
 globalThis.foundry = {
   utils: {

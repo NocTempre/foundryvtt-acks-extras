@@ -33,12 +33,12 @@ let passed = 0;
 const test = async (name, fn) => {
   try {
     await fn();
-  } catch (err) {
+  } catch (error) {
     console.error(`FAIL ${name}`);
-    throw err;
+    throw error;
   }
   passed++;
-  console.log("ok   " + name);
+  console.log(`ok   ${name}`);
 };
 
 /* ------------------------------------------------------------------ */

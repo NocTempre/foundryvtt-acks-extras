@@ -116,7 +116,7 @@ const EMPHASIS = /** @type {Readonly<Record<string, string | undefined>>} */ (
  * @param {string} key
  * @returns {string}
  */
-const dataName = (key) => `data-${key.replace(/[A-Z]/gu, (c) => `-${c.toLowerCase()}`)}`;
+const dataName = (key) => `data-${key.replaceAll(/[A-Z]/gu, (c) => `-${c.toLowerCase()}`)}`;
 
 /**
  * One button of a row or of the card's footer.

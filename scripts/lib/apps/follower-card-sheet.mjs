@@ -44,7 +44,7 @@ export function planAttackCommit(attacks, hasItem) {
   const itemUpdates = [];
   const cleared = {};
   for (const [key, o] of Object.entries(attacks ?? {})) {
-    const itemId = String(key).split(":")[0];
+    const itemId = String(key).split(":", 1)[0];
     if (!hasItem(itemId)) continue;
     const u = { _id: itemId };
     const baked = [];
@@ -78,11 +78,11 @@ export async function openFullSheet(actor) {
   const entries = Object.entries(CONFIG.Actor?.sheetClasses?.[actor.type] ?? {})
     .map(([id, e]) => ({ id, ...e }))
     .filter((e) => e.cls && e.cls !== FollowerCardSheet);
-  const full =
-    entries.find((e) => e.default)?.cls ??
-    entries.find((e) => e.id.startsWith(`${MODULE_ID}.`))?.cls ??
-    entries[0]?.cls ??
-    null;
+  const full
+    = entries.find((e) => e.default)?.cls
+      ?? entries.find((e) => e.id.startsWith(`${MODULE_ID}.`))?.cls
+      ?? entries[0]?.cls
+      ?? null;
   if (!full) {
     notifyGuidance("warn", game.i18n.localize("ACKS-LIB.followerCard.noFullSheet"));
     return null;
@@ -139,8 +139,10 @@ export class FollowerCardSheet extends foundry.applications.api.HandlebarsApplic
     await promptDivide(this.actor.items.get(target.dataset.stackId));
   }
 
-  /** Post a power or spell to chat via the system's own card, which obeys
-   * the seat's roll mode. */
+  /**
+   * Post a power or spell to chat via the system's own card, which obeys
+   * the seat's roll mode.
+   */
   static #onShowItem(event, target) {
     this.actor.items.get(target.dataset.itemId)?.showChatCard?.();
   }
@@ -184,7 +186,7 @@ export class FollowerCardSheet extends foundry.applications.api.HandlebarsApplic
     if (chip?.onPress) {
       Promise.resolve()
         .then(() => chip.onPress(event))
-        .catch((err) => console.error(`${MODULE_ID} | the ${chip.id} chip failed`, err));
+        .catch((error) => console.error(`${MODULE_ID} | the ${chip.id} chip failed`, error));
       return;
     }
     const items = (await chip?.menu?.()) ?? [];
@@ -385,7 +387,7 @@ export class FollowerCardSheet extends foundry.applications.api.HandlebarsApplic
 
     // Attack edits bake onto the weapon they came from; a row with no item
     // (unarmed, improvised) has nothing to write to and stays an override.
-    const { itemUpdates, cleared: attackClears } = planAttackCommit(ov.attacks, (id) => !!this.actor.items.get(id));
+    const { itemUpdates, cleared: attackClears } = planAttackCommit(ov.attacks, (id) => Boolean(this.actor.items.get(id)));
     if (itemUpdates.length) await this.actor.updateEmbeddedDocuments("Item", itemUpdates);
 
     // Clear only what was baked; a whole-flag unset would drop overrides that
@@ -451,8 +453,8 @@ export class FollowerCardSheet extends foundry.applications.api.HandlebarsApplic
     // A bare row rolls as the row says; a weapon rolls the kind it offers on
     // that side (a hurled hand axe is the system's "thrown").
     const types = item ? (item.system?.getAttackTypes?.() ?? []) : [side];
-    const attackType =
-      side === "missile"
+    const attackType
+      = side === "missile"
         ? (types.includes("missile") ? "missile" : types.includes("thrown") ? "thrown" : undefined)
         : (types.includes("melee") ? "melee" : undefined);
     // The mode the shown die is dealt in: the grip's, or the base for a

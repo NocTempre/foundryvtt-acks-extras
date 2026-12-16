@@ -68,18 +68,18 @@ function sources(dir = SCRIPTS, out = []) {
 /** Text with comments blanked (same length), so a commented call is not a call. */
 function stripComments(text) {
   let out = "";
-  for (let i = 0; i < text.length; ) {
+  for (let i = 0; i < text.length;) {
     const c = text[i];
     const n = text[i + 1];
     if (c === "/" && n === "/") {
       const end = text.indexOf("\n", i);
-      const stop = end < 0 ? text.length : end;
+      const stop = end === -1 ? text.length : end;
       out += " ".repeat(stop - i);
       i = stop;
     } else if (c === "/" && n === "*") {
       const end = text.indexOf("*/", i + 2);
-      const stop = end < 0 ? text.length : end + 2;
-      out += text.slice(i, stop).replace(/[^\n]/g, " ");
+      const stop = end === -1 ? text.length : end + 2;
+      out += text.slice(i, stop).replaceAll(/[^\n]/g, " ");
       i = stop;
     } else if (c === '"' || c === "'" || c === "`") {
       let j = i + 1;
@@ -131,7 +131,7 @@ const specifiers = (list) =>
     .map((s) => s.trim())
     .filter(Boolean)
     .map((s) => {
-      const [name, local] = s.split(/\s+as\s+/);
+      const [name, local] = s.split(/\s+as\s+/, 2);
       return [name.trim(), (local ?? name).trim()];
     });
 
@@ -191,7 +191,7 @@ function arrayItems(f, body) {
 function valueOf(f, src) {
   const lit = /^(["'])([^"'\\]*)\1$/.exec(src) ?? /^`([^`$\\]*)`$/.exec(src);
   if (lit) return lit[2] ?? lit[1];
-  if (/^[A-Za-z_$][\w$]*$/.test(src)) return resolveString(f, src);
+  if (/^[A-Z_$][\w$]*$/i.test(src)) return resolveString(f, src);
   return null;
 }
 
@@ -199,7 +199,7 @@ function valueOf(f, src) {
 function definitionOf(f, ident, seen = new Set()) {
   if (!f || seen.has(`${f.file}:${ident}`)) return null;
   seen.add(`${f.file}:${ident}`);
-  if (new RegExp(`(?:const|let|var|function\\*?|class)\\s+${ident.replace(/\$/g, "\\$")}\\b`).test(f.code)) return { f, name: ident };
+  if (new RegExp(`(?:const|let|var|function\\*?|class)\\s+${ident.replaceAll("$", "\\$")}\\b`).test(f.code)) return { f, name: ident };
   const imp = f.imports.get(ident);
   return imp ? definitionOf(byFile.get(path.normalize(imp.file)), imp.name, seen) : null;
 }
@@ -221,7 +221,7 @@ async function exportedValue(f, ident) {
 /** A string argument, statically or through the exporting module; null when computed. */
 async function stringArg(f, src) {
   const v = valueOf(f, src);
-  if (v != null || !/^[A-Za-z_$][\w$]*$/.test(src)) return v;
+  if (v != null || !/^[A-Z_$][\w$]*$/i.test(src)) return v;
   const x = await exportedValue(f, src);
   return typeof x === "string" ? x : null;
 }
@@ -229,7 +229,7 @@ async function stringArg(f, src) {
 /** A list-of-strings argument (array literal or constant); null when computed. */
 async function listArg(f, src) {
   const list = src.startsWith("[") ? arrayItems(f, src.slice(1, -1)) : resolveArray(f, src);
-  if (list || !/^[A-Za-z_$][\w$]*$/.test(src)) return list;
+  if (list || !/^[A-Z_$][\w$]*$/i.test(src)) return list;
   const x = await exportedValue(f, src);
   return Array.isArray(x) && x.every((k) => typeof k === "string") ? [...x] : null;
 }
@@ -253,8 +253,8 @@ for (const f of files) {
   let mod;
   try {
     mod = await import(pathToFileURL(f.file).href);
-  } catch (err) {
-    errors.push(`${rel(f.file)} exports PRODUCES but will not import under Node (${err.message}) — keep PRODUCES in a module the gate can load`);
+  } catch (error) {
+    errors.push(`${rel(f.file)} exports PRODUCES but will not import under Node (${error.message}) — keep PRODUCES in a module the gate can load`);
     continue;
   }
   producerModules++;
@@ -281,7 +281,7 @@ for (const f of files) {
   for (const [local, imp] of f.imports) if (READERS[imp.name]) names.set(local, imp.name);
   // A file's own function that happens to share a reader's name is not the reader.
   const ownFunctions = new Set(
-    [...code.matchAll(/(?:function\s+([A-Za-z_$][\w$]*)\s*\(|(?:const|let)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*=>)/g)].map(
+    [...code.matchAll(/function\s+([A-Za-z_$][\w$]*)\s*\(|(?:const|let)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*=>/g)].map(
       (m) => m[1] ?? m[2],
     ),
   );
@@ -374,6 +374,6 @@ if (errors.length) {
 const nReads = [...reads.values()].reduce((n, keys) => n + keys.size, 0);
 console.log(
   `  ok: every ruledata read has a producer (${reads.size} document(s) read, ${nReads} read(s); `
-    + `${produced.size} document(s) produced by the extractions and ${producerModules} PRODUCES module(s); `
-    + `${waived.size} waived; ${computed} computed read(s) not checkable)`,
+  + `${produced.size} document(s) produced by the extractions and ${producerModules} PRODUCES module(s); `
+  + `${waived.size} waived; ${computed} computed read(s) not checkable)`,
 );

@@ -10,7 +10,7 @@
 import assert from "node:assert/strict";
 
 let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log("ok   " + name); };
+const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
 
 const { needsDamageFormula, damageAnswer, DAMAGE_FIELD } = await import("../scripts/equipment/damage-blank.mjs");
 const { recomputeItemFields } = await import("../scripts/equipment/properties.mjs");
@@ -32,7 +32,7 @@ ok("a blank or absent formula needs one; a stated one does not", () => {
 });
 
 ok("an answer is kept only when the roller accepts it", () => {
-  const validate = (f) => /^\d*d\d+([+-]\d+)?$/.test(f.replace(/\s/g, ""));
+  const validate = (f) => /^\d*d\d+([+-]\d+)?$/.test(f.replaceAll(/\s/g, ""));
   assert.equal(damageAnswer(" 1d8+1 ", validate), "1d8+1");
   assert.equal(damageAnswer("", validate), null);
   assert.equal(damageAnswer("sword", validate), null);
@@ -82,6 +82,7 @@ ok("an answer is kept only when the roller accepts it", () => {
       this.element = { querySelector: (sel) => nodes[sel] ?? null };
       shown.push(this);
     }
+
     addEventListener(type, fn) { (this.listeners[type] ??= []).push(fn); }
     render() { for (const fn of this.listeners.render ?? []) fn(); return this; }
     async close() {
@@ -89,6 +90,7 @@ ok("an answer is kept only when the roller accepts it", () => {
       this.closed = true;
       for (const fn of this.listeners.close ?? []) fn();
     }
+
     /** What a press of Attack does: the button's callback reads the form, then the dialog's own submit runs. */
     async press(formula, { keep } = {}) {
       if (this.keep && keep !== undefined) { this.keep.checked = keep; this.keep.onChange(); }
@@ -105,7 +107,7 @@ ok("an answer is kept only when the roller accepts it", () => {
   const judge = { id: "judge", name: "Judge", can: (p) => p === "SETTINGS_MODIFY" };
   const owner = { id: "owner", name: "Owner", can: (p) => (p === "SETTINGS_MODIFY" ? mayModify : false) };
   let judgesSeated = true;
-  globalThis.game = { i18n: { has: () => false, localize: (k) => k, format: (k, d) => (d && Object.keys(d).length ? `${k} ${JSON.stringify(d)}` : k) }, user: owner, users: { [Symbol.iterator]: function* () { yield owner; if (judgesSeated) yield judge; } } };
+  globalThis.game = { i18n: { has: () => false, localize: (k) => k, format: (k, d) => (d && Object.keys(d).length ? `${k} ${JSON.stringify(d)}` : k) }, user: owner, users: { * [Symbol.iterator]() { yield owner; if (judgesSeated) yield judge; } } };
   const cards = [];
   globalThis.ChatMessage = { create: async (data) => { cards.push(data); return data; }, getSpeaker: ({ actor }) => ({ alias: actor.name }) };
   const hooks = {};

@@ -69,7 +69,7 @@ function controlsIn(scope, selector) {
  */
 function mintId(control, seed, minted) {
   const name = control.getAttribute("name");
-  const stem = name ? name.replace(/[^A-Za-z0-9_-]+/gu, "-").replace(/^-|-$/gu, "") : "f";
+  const stem = name ? name.replaceAll(/[^\w-]+/gu, "-").replaceAll(/^-|-$/gu, "") : "f";
   const taken = (/** @type {string} */ id) => minted.has(id) || document.getElementById(id) !== null;
   let id = `${seed}-${stem}`;
   for (let n = 2; taken(id); n++) id = `${seed}-${stem}-${n}`;
@@ -106,7 +106,6 @@ function controlFor(label, root) {
   /** @type {Control | null} */
   let button = null;
   for (const control of controlsIn(scope, `${LABELABLE},button`)) {
-    // eslint-disable-next-line no-bitwise -- compareDocumentPosition returns a bitmask
     const after = label.compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING;
     if (!after) continue;
     if (control.closest("label")) continue;

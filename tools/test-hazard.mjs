@@ -23,7 +23,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 let passed = 0;
-const ok = async (name, fn) => { await fn(); passed++; console.log("ok   " + name); };
+const ok = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
 
 /* --- stand-ins -------------------------------------------------------------- */
 class Stub {}
@@ -342,9 +342,9 @@ await ok("every seeded key is a key of the crossing's setup that its kind reads"
 const templateKeys = () => {
   const text = fs.readFileSync(new URL("../templates/formation/formation-crossing.hbs", import.meta.url), "utf8");
   const setup = text.slice(text.indexOf('class="acks-extras-crossing-setup"'), text.indexOf("{{#if crossing.rows.length}}"));
-  const [swim, rest1] = setup.split("{{else if crossing.squeeze}}");
-  const [squeeze, rest2] = rest1.split("{{else if crossing.jump}}");
-  const [jump, climb] = rest2.split("{{else}}");
+  const [swim, rest1] = setup.split("{{else if crossing.squeeze}}", 2);
+  const [squeeze, rest2] = rest1.split("{{else if crossing.jump}}", 2);
+  const [jump, climb] = rest2.split("{{else}}", 2);
   const names = (part) => [...part.matchAll(/name="crossing\.(\w+)"/g)].map((m) => m[1]);
   // The swim partial's conditions are one loop over the crossing's own water list.
   const loop = swim.includes("crossing.{{this.field}}") ? Object.keys(WATER).map((w) => `water${w[0].toUpperCase()}${w.slice(1)}`) : [];

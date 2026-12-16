@@ -32,7 +32,7 @@ export function mergeBookTableExtractions(shared, books, registry = REGISTRY) {
   for (const [bookId, contribution] of Object.entries(books)) {
     for (const [docId, add] of Object.entries(contribution?.tableExtractions ?? {})) {
       const held = merged[docId];
-      const tables = { ...(held?.tables ?? {}) };
+      const tables = { ...held?.tables };
       for (const [tableId, table] of Object.entries(add.tables ?? {})) {
         const there = placed.get(`${docId}\0${tableId}`);
         const here = `books/${bookId}/index.mjs`;

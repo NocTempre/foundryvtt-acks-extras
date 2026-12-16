@@ -86,8 +86,8 @@ export function installStoredInputs() {
   Hooks.on("renderActorSheetV2", (app, element) => {
     try {
       showStoredValues(app, element);
-    } catch (err) {
-      console.warn(`${MODULE_ID} | stored-value inputs failed`, err);
+    } catch (error) {
+      console.warn(`${MODULE_ID} | stored-value inputs failed`, error);
     }
   });
 }

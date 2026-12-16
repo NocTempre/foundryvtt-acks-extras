@@ -89,7 +89,7 @@ export function collectEffectModifiers(actor, domain) {
       id: `fx-${effect.id ?? foundry.utils.randomID()}-${domain}`,
       label,
       value,
-      situational: !!meta.condition,
+      situational: Boolean(meta.condition),
       condition: meta.condition,
       source: "effect",
       itemId: parentItemId(effect),

@@ -220,7 +220,7 @@ const gateOf = (spec) => (spec?.gate?.kind ? spec.gate : null);
 
 /** The save a `forWhat` names, as the system's key, or null. */
 export function saveKeyOf(forWhat) {
-  const s = String(forWhat ?? "").toLowerCase().replace(/[^a-z]/g, "");
+  const s = String(forWhat ?? "").toLowerCase().replaceAll(/[^a-z]/g, "");
   if (!s) return null;
   return RELEASED_SAVE_KEYS.find((k) => s === k || s === `${k}s` || s === `${k}es`) ?? null;
 }
@@ -633,7 +633,7 @@ export function spellcastingRows(actor, { resolve = defaultResolve } = {}) {
   for (const item of actor.items) {
     if (item?.type !== "ability") continue;
     const effects = extrasOf(item)?.effects;
-    if (!Array.isArray(effects) || !effects.some((e) => e?.type === "spellcastingMod")) continue;
+    if (!Array.isArray(effects) || effects.every((e) => !(e?.type === "spellcastingMod"))) continue;
     const key = definitionKey(item);
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(item);
@@ -736,7 +736,7 @@ export function standingModifiers(actor, { ctx = {}, resolve = defaultResolve } 
   for (const item of actor.items) {
     if (item?.type !== "ability") continue;
     const effects = extrasOf(item)?.effects;
-    if (!Array.isArray(effects) || !effects.some((e) => e?.type === "modifier")) continue;
+    if (!Array.isArray(effects) || effects.every((e) => !(e?.type === "modifier"))) continue;
     const key = definitionKey(item);
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(item);

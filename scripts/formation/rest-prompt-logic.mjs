@@ -20,7 +20,7 @@ export const restPromptKey = (clock) => (clock?.turnsTotal ?? 0) - (clock?.turns
  * interval reached (`due`, from `restDueFor`), no fight and no move this turn.
  * @param {{mode: string, inCombat: boolean, moved: boolean, due: boolean}} facts
  */
-export const promptWanted = ({ mode, inCombat, moved, due }) => mode === "delve" && !inCombat && !moved && !!due;
+export const promptWanted = ({ mode, inCombat, moved, due }) => mode === "delve" && !inCombat && !moved && Boolean(due);
 
 /** A row's states, in the order they are told. */
 export const ROW_STATES = Object.freeze({

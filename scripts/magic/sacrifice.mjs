@@ -153,7 +153,7 @@ export function holdOf({ entries, standings, caster, plan, yielded }) {
   const found = (hold) => standings.some((s) => s.holds.includes(hold));
   if (found(HOLD.victimAlignment)) return { ok: false, why: HOLD.victimAlignment };
   if (found(HOLD.intelligence)) return { ok: false, why: HOLD.intelligence };
-  if (!standings.some((s) => s.counts)) return { ok: true, why: "" };
+  if (standings.every((s) => !s.counts)) return { ok: true, why: "" };
   if (yielded.base === null) return { ok: false, why: HOLD.values };
   if (yielded.traits === null) return { ok: false, why: HOLD.traits };
   if (yielded.multiplier === null) return { ok: false, why: HOLD.multiplier };

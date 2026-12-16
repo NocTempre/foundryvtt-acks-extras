@@ -144,11 +144,11 @@ export function actingTrader(_sheet) {
     chosen = "";
   }
   return (
-    candidates.find((a) => a.uuid === chosen) ??
-    candidates.find((a) => a === game.user.character) ??
-    candidates.find((a) => a.hasPlayerOwner && !inService(a)) ??
-    candidates.find((a) => !inService(a)) ??
-    candidates[0]
+    candidates.find((a) => a.uuid === chosen)
+    ?? candidates.find((a) => a === game.user.character)
+    ?? candidates.find((a) => a.hasPlayerOwner && !inService(a))
+    ?? candidates.find((a) => !inService(a))
+    ?? candidates[0]
   );
 }
 
@@ -213,7 +213,7 @@ export async function prepareTradeTab(sheet, context) {
   const trueClass = location.system.marketClass;
   if (trueClass != null) {
     const effective = trader ? effectiveMarketClass(location, trader) : trueClass;
-    const network = !!trader && hasEffectFlag(trader, "marketClass");
+    const network = Boolean(trader) && hasEffectFlag(trader, "marketClass");
     context.tradeClass = {
       trueLabel: game.i18n.format(`${LANG}.trade.classLabel`, { n: trueClass }),
       effectiveLabel: game.i18n.format(`${LANG}.trade.classLabel`, { n: effective }),
@@ -223,7 +223,7 @@ export async function prepareTradeTab(sheet, context) {
       // The switch states the owner's own list only; the verdict beside it may also come from the record.
       judgeListed: network && knownMarketsOf(trader).includes(location.uuid),
       // Drawn to the trader's owner, whose write it is.
-      canList: network && !!trader?.isOwner,
+      canList: network && Boolean(trader?.isOwner),
       traderName: trader?.name ?? "",
     };
   }
@@ -250,8 +250,8 @@ export async function prepareTradeTab(sheet, context) {
       canBuy: avail.status === "available" || avail.status === "pending",
     };
   });
-  context.masterworkContact = !!goods.masterworkContact;
-  context.playersSeeDemand = !!goods.playersSeeDemand;
+  context.masterworkContact = Boolean(goods.masterworkContact);
+  context.playersSeeDemand = Boolean(goods.playersSeeDemand);
   // The gate-toll switch: the procedure in force by name, and the page it is read from.
   // Drawn to the seat that may press it (`gateTollSwitchOpenTo`).
   const cityToll = gateTollOf(location) === "city";
@@ -332,11 +332,11 @@ export async function prepareTradeTab(sheet, context) {
 
   // Due work is anything the sweep would resolve: a GM may always run it, an
   // owner only while something is waiting.
-  const pending =
-    (goods.imports ?? []).some((o) => o.status === "ordered") ||
-    (goods.commissions ?? []).some((o) => o.status === "building") ||
-    (goods.actions ?? []).some((a) => a.status === "pending") ||
-    (goods.searches ?? []).some((o) => o.status === "active");
+  const pending
+    = (goods.imports ?? []).some((o) => o.status === "ordered")
+      || (goods.commissions ?? []).some((o) => o.status === "building")
+      || (goods.actions ?? []).some((a) => a.status === "pending")
+      || (goods.searches ?? []).some((o) => o.status === "active");
   context.tradeCanProcess = isGM || (pending && location.isOwner);
 
   // Demand modifiers: the GM (or an open market) sees the truth; a party
@@ -377,7 +377,7 @@ export async function prepareTradeTab(sheet, context) {
   context.ventureApart = context.venture?.entrantUuid ? loc("ventures.apartMarker", { n: context.venture.entrants }) : "";
   // The merchandise picker is the input of Solicit (shown once entered) and of the
   // Judge's Set demand; where neither is offered it is not rendered.
-  context.ventureCategoryShown = !!context.venture?.entered || isGM;
+  context.ventureCategoryShown = Boolean(context.venture?.entered) || isGM;
   // The vehicles the venture entered with, named on its status line, and the stay's daily fee.
   context.ventureVehicles = ventureVehicles(context.venture).map((v) => v.name).join(", ");
   context.ventureStay = context.venture?.stayCpPerDay > 0 ? loc("ventures.stayStatus", { gp: context.venture.stayCpPerDay / 100, where: loc(`ventures.stayAt.${context.venture.stayAt}`) }) : "";
@@ -392,7 +392,7 @@ export async function prepareTradeTab(sheet, context) {
         etaDays: daysUntil(a.resolveTime, t),
         traderName: trader?.name ?? "",
         // A queued day can be withdrawn by the Judge, or by whoever owns the trader who posted it.
-        canCancel: isGM || !!trader?.isOwner,
+        canCancel: isGM || Boolean(trader?.isOwner),
       };
     });
 
@@ -403,7 +403,7 @@ export async function prepareTradeTab(sheet, context) {
   context.history = historyContext(
     historyRows([{ marketUuid: location.uuid, marketName: location.name, rows: location.system.market.marketLog ?? [] }], {
       actorUuids: [...new Set(historyWho.filter(Boolean))],
-    })
+    }),
   );
   // The Judge reads every trader's rows, so each names its trader.
   if (isGM) for (const row of context.history.rows) row.traderName = actorOfUuid(row.actorUuid)?.name ?? "";
@@ -483,7 +483,7 @@ function partyBlocks(goods, monthStart, reports, cityToll = false) {
             : "",
         ]
           .filter(Boolean)
-          .join(" — ")
+          .join(" — "),
       ),
     });
   }
@@ -540,7 +540,7 @@ function cityQuoteHtml(quote, gp) {
   const out = [];
   const tollTip = citedTip(loc("ventures.quote.cityTollTip", { units: toll.units, dice: toll.dice, stones: Math.round(toll.merchandiseSt * 100) / 100, per: toll.perStones }), cite);
   out.push(
-    `<p ${tipAttr(tollTip)}>${toll.units > 0 ? loc("ventures.quote.cityToll", { min: gp(toll.range.minCp), max: gp(toll.range.maxCp) }) : loc("ventures.quote.cityTollNone")}</p>`
+    `<p ${tipAttr(tollTip)}>${toll.units > 0 ? loc("ventures.quote.cityToll", { min: gp(toll.range.minCp), max: gp(toll.range.maxCp) }) : loc("ventures.quote.cityTollNone")}</p>`,
   );
   if (!duty) return out;
   if (!duty.lines.length) {
@@ -677,7 +677,7 @@ function stayFieldset(vehicles, ticks) {
     .map((v) => {
       const as = stabledAsOf(v);
       const row = field(loc("ventures.stay.stabledAs", { name: esc(v.name) }), (id) =>
-        `<select id="${id}" name="stabled" data-vehicle="${v.uuid}">${STABLED_AS.map((s) => `<option value="${s}"${s === as ? " selected" : ""}>${loc(`ventures.stay.as.${s}`)}</option>`).join("")}</select>`
+        `<select id="${id}" name="stabled" data-vehicle="${v.uuid}">${STABLED_AS.map((s) => `<option value="${s}"${s === as ? " selected" : ""}>${loc(`ventures.stay.as.${s}`)}</option>`).join("")}</select>`,
       );
       return `<div class="form-group" data-stay-vehicle="${v.uuid}"${ticks.has(v.uuid) ? "" : " hidden"}>${row}</div>`;
     })
@@ -699,7 +699,7 @@ function readDeclaration(root) {
     otherSt: Math.max(0, Number(root.querySelector('input[name="other"]')?.value) || 0),
     forSale: values("forSale"),
     smuggled: values("smuggle"),
-    sneak: !!root.querySelector('input[name="sneak"]')?.checked,
+    sneak: Boolean(root.querySelector('input[name="sneak"]')?.checked),
     separately: root.querySelector('input[name="mode"]:checked')?.value === "separately",
     stayAt: root.querySelector('select[name="stayAt"]')?.value ?? "berth",
     stabled: Object.fromEntries([...root.querySelectorAll('select[name="stabled"]')].map((el) => [el.dataset.vehicle, el.value])),
@@ -734,7 +734,7 @@ async function promptEntry(trader, location) {
   const goods = location.system.market.goods;
   const monthStart = marketMonthStart();
   const state = { ventures: goods.ventures ?? [], actions: goods.actions ?? [] };
-  const locked = !!ventureKey(state, { partyId: party.id, actorUuid: trader.uuid, monthStart }).entrantUuid;
+  const locked = Boolean(ventureKey(state, { partyId: party.id, actorUuid: trader.uuid, monthStart }).entrantUuid);
   const share = entryConflict(state, { partyId: party.id, actorUuid: trader.uuid, monthStart, mode: "separately", characters: members.length });
   const n = share.entrants || members.length;
   const limits = impactLimits();
@@ -752,13 +752,13 @@ async function promptEntry(trader, location) {
       return `<label class="checkbox"><input type="checkbox" name="vehicle" value="${v.uuid}"${attr}> ${esc(v.name)} <span class="hint">${loc("ventures.vehicleCapacity", { stone })}${gone ? ` ${loc("ventures.vehicleThrough")}` : ""}</span></label>`;
     })
     .join("");
-  const modes =
-    locked || members.length > 1
+  const modes
+    = locked || members.length > 1
       ? `<fieldset class="acks-extras-markets-mode"><legend>${loc("ventures.mode.legend")}</legend>${VENTURE_MODES.map(
-          (m) => `<label class="checkbox"><input type="radio" name="mode" value="${m}"${(m === "separately") === locked ? " checked" : ""}${locked ? " disabled" : ""}> ${loc(`ventures.mode.${m}`)}</label>`
-        ).join("")}<p class="hint">${loc(locked ? "ventures.mode.locked" : "ventures.mode.hint")}</p><p class="hint">${
-          limits ? loc("ventures.mode.share", { max: Math.floor(limits.impactCap / n), n }) : ""
-        }</p></fieldset>`
+        (m) => `<label class="checkbox"><input type="radio" name="mode" value="${m}"${(m === "separately") === locked ? " checked" : ""}${locked ? " disabled" : ""}> ${loc(`ventures.mode.${m}`)}</label>`,
+      ).join("")}<p class="hint">${loc(locked ? "ventures.mode.locked" : "ventures.mode.hint")}</p><p class="hint">${
+        limits ? loc("ventures.mode.share", { max: Math.floor(limits.impactCap / n), n }) : ""
+      }</p></fieldset>`
       : "";
   const otherId = foundry.utils.randomID();
   const gate = gateQuoteHtml(location, trader, { vehicles: vehicles.filter((v) => ticks.has(v.uuid)), otherSt: 0, separately: locked });
@@ -831,11 +831,11 @@ function networkFieldset(members, location) {
     const known = marketKnownTo(location, a, { visitStartDay: today });
     return `<p class="hint">${loc(known ? "ventures.network.counted" : "ventures.network.notCounted", { name })}</p>`;
   });
-  const select =
-    modes.length > 1
+  const select
+    = modes.length > 1
       ? `<label class="form-group">${loc("ventures.network.legend")}<select name="networkMode">${modes
-          .map((m) => `<option value="${m}">${loc(`ventures.network.mode.${m}`)}</option>`)
-          .join("")}</select></label><p class="hint">${loc("ventures.network.hint")}</p>`
+        .map((m) => `<option value="${m}">${loc(`ventures.network.mode.${m}`)}</option>`)
+        .join("")}</select></label><p class="hint">${loc("ventures.network.hint")}</p>`
       : "";
   return `<fieldset><legend>${loc("ventures.network.legend")}</legend>${select}${lines.join("")}</fieldset>`;
 }
@@ -1040,8 +1040,8 @@ export const TRADE_TAB_ACTIONS = {
     if (!trader) return;
     // The stay is settled on leaving: say what it comes to today, and who pays it.
     const venture = ventureFor(this.actor, trader);
-    const owed =
-      venture?.stayCpPerDay > 0 && !venture.staySettled
+    const owed
+      = venture?.stayCpPerDay > 0 && !venture.staySettled
         ? stayOwed({ cpPerDay: venture.stayCpPerDay, arrivalDay: dayOfWorldTime(venture.enteredTime), departureDay: dayOfWorldTime(now()) })
         : null;
     const stay = owed ? `<p>${loc("ventures.leaveStay", { gp: owed.cp / 100, days: owed.days, name: foundry.utils.escapeHTML(trader.name) })}</p>` : "";
@@ -1104,7 +1104,7 @@ export const TRADE_TAB_ACTIONS = {
   /** GM gate: whether masterwork gear has a contact at this market (RR §IV.6). */
   async toggleMasterworkContact() {
     if (!game.user.isGM) return;
-    const current = !!this.actor.system.market.goods.masterworkContact;
+    const current = Boolean(this.actor.system.market.goods.masterworkContact);
     await this.actor.update({ "system.market.goods.masterworkContact": !current });
     this._tradeCatalog = null;
     this.render();
@@ -1121,7 +1121,7 @@ export const TRADE_TAB_ACTIONS = {
   /** GM gate: whether players see the market's true demand modifiers. */
   async togglePlayersSeeDemand() {
     if (!game.user.isGM) return;
-    const current = !!this.actor.system.market.goods.playersSeeDemand;
+    const current = Boolean(this.actor.system.market.goods.playersSeeDemand);
     await this.actor.update({ "system.market.goods.playersSeeDemand": !current });
     this.render();
   },

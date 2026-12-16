@@ -461,10 +461,10 @@ export async function runPlan(plan, { mint = null, makeLeader = null } = {}) {
       if (stop) return resultOf(run, { ok: false, ...stop });
       run.done++;
     }
-  } catch (err) {
-    console.warn(`${MODULE_ID} | an organisation plan failed`, err);
-    const message = isRecord(err) ? err["message"] : undefined;
-    return resultOf(run, { ok: false, reason: "failed", error: String(message ?? err) });
+  } catch (error) {
+    console.warn(`${MODULE_ID} | an organisation plan failed`, error);
+    const message = isRecord(error) ? error["message"] : undefined;
+    return resultOf(run, { ok: false, reason: "failed", error: String(message ?? error) });
   }
   return resultOf(run, { ok: true });
 }

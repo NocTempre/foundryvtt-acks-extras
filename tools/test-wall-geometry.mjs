@@ -21,7 +21,7 @@ import {
 } from "../scripts/lib/wall-geometry.mjs";
 
 let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log("ok   " + name); };
+const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
 /** Pixels compared to within a thousandth: these are projections, not integers. */
 const close = (a, b, what) => assert.ok(Math.abs(a - b) < 1e-3, `${what}: ${a} is not ${b}`);
 
@@ -115,7 +115,7 @@ ok("two OBLIQUE streets crossing meet where they cross", () => {
   const street = [1343, -103, 1117, 2085];
   const graph = joinSegments([avenue, street], 10);
   const junction = graph.nodes.findIndex((n) => Math.abs(n.x - 1230) < 1 && Math.abs(n.y - 991) < 1);
-  assert.ok(junction >= 0, "the oblique crossing is a node");
+  assert.ok(junction !== -1, "the oblique crossing is a node");
   assert.equal(graph.nodes[junction].edges.length, 4, "and both streets are cut at it");
   assert.equal(graph.edges.length, 4, "two halves each");
   const walk = pathLengthAlong(graph, {
@@ -324,4 +324,4 @@ ok("a far end makes the walk along LONGER than the straight line", () => {
   );
 });
 
-console.log("\ntest-wall-geometry: all " + passed + " checks passed");
+console.log(`\ntest-wall-geometry: all ${passed} checks passed`);

@@ -43,8 +43,8 @@ export const UNARMOURED = "unarmoured";
  * cell naming no weapon.
  */
 export function troopDamage(text) {
-  const first = String(text ?? "").split("/")[0].replace(/[−–—]/g, "-");
-  const m = /^\s*BW\s*(?:([+-])\s*(\d+))?\s*$/i.exec(first);
+  const first = String(text ?? "").split("/", 1)[0].replaceAll(/[−–—]/g, "-");
+  const m = /^\s*BW\s*(?:([+-])\s*(\d+)\s*)?$/i.exec(first);
   if (!m) return null;
   return m[1] ? (m[1] === "-" ? -1 : 1) * parseInt(m[2], 10) : 0;
 }
@@ -181,22 +181,22 @@ export function applyGeneratedKit(resolved, { noteLine = () => "", kits = null }
     const named = { troop: kit.troop, label: kit.label, cite: kit.cite ?? "" };
     derived = kitArmourClass(kit, system.ac?.value);
     if (derived) {
-      system.ac = { ...(system.ac ?? {}), value: derived.value };
-      extras.derived = { ...(extras.derived ?? {}), kit: { ...derived, ...named, memberAc: kit.memberAc ?? null } };
+      system.ac = { ...system.ac, value: derived.value };
+      extras.derived = { ...extras.derived, kit: { ...derived, ...named, memberAc: kit.memberAc ?? null } };
     }
     const damage = kitDamage(kit, system.damage?.mod?.melee);
     if (damage) {
       // A part that is not a number leaves the field blank (null), never 0.
       const written = damage.missing ? null : damage.value;
-      system.damage = { ...(system.damage ?? {}), mod: { ...(system.damage?.mod ?? {}), melee: written, missile: written } };
-      extras.derived = { ...(extras.derived ?? {}), kit: { ...(extras.derived?.kit ?? named), damage } };
+      system.damage = { ...system.damage, mod: { ...system.damage?.mod, melee: written, missile: written } };
+      extras.derived = { ...extras.derived, kit: { ...(extras.derived?.kit ?? named), damage } };
     }
   }
   const line = noteLine(kit);
   if (line) {
     const system = (resolved.system ??= {});
-    system.details = { ...(system.details ?? {}), biography: `${system.details?.biography ?? ""}${line}` };
-    extras.description = { ...(extras.description ?? {}), notes: `${extras.description?.notes ?? ""}${line}` };
+    system.details = { ...system.details, biography: `${system.details?.biography ?? ""}${line}` };
+    extras.description = { ...extras.description, notes: `${extras.description?.notes ?? ""}${line}` };
   }
   return derived;
 }
@@ -211,10 +211,10 @@ export function convertedDie(dice, formula, mod) {
   if (!dice || !formula || !Number.isInteger(mod)) return null;
   const header = dice.header;
   if (!header) return null;
-  const die = String(formula).replace(/\s+/g, "").toLowerCase();
+  const die = String(formula).replaceAll(/\s+/g, "").toLowerCase();
   const row = Object.values(dice).find((r) => r && r !== header && String(r.die ?? "").toLowerCase() === die);
   if (!row) return null;
-  const col = Object.keys(header).find((k) => /^col\d+$/.test(k) && Number(String(header[k]).replace(/[−–—]/g, "-")) === mod);
+  const col = Object.keys(header).find((k) => /^col\d+$/.test(k) && Number(String(header[k]).replaceAll(/[−–—]/g, "-")) === mod);
   const cell = col ? String(row[col] ?? "").trim() : "";
   return cell || null;
 }

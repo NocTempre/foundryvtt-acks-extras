@@ -20,7 +20,7 @@ import { turnEdges } from "../scripts/lib/turn-life.mjs";
 import { ROUND_SECONDS } from "./time-unit-fixture.mjs";
 
 let passed = 0;
-const ok = async (name, fn) => { await fn(); passed++; console.log("ok   " + name); };
+const ok = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
 
 const hooks = {};
 globalThis.Hooks = { on: (name, fn) => { (hooks[name] ??= []).push(fn); }, off() {} };
@@ -190,7 +190,6 @@ await ok("the hooks are installed once", async () => {
   delete game.time;
 });
 
-
 /* -------------------------------------------- */
 /*  The world clock                              */
 /* -------------------------------------------- */
@@ -285,7 +284,7 @@ await ok("a fight that ends before the record is due moves it to the world clock
   assert.equal(landed.length, 1);
   assert.deepEqual(log.damage, [7]);
   assert.deepEqual(log.posted.map((p) => [p.name, p.source, p.cite, p.amount]), [["Bearer", "Venom", "Pg 3", 7]]);
-  assert.deepEqual(await liftWorldDelayedDamage([h.actor], 99999, traced), [], "once");
+  assert.deepEqual(await liftWorldDelayedDamage([h.actor], 99_999, traced), [], "once");
   assert.equal(log.damage.length, 1);
 });
 

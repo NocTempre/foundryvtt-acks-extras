@@ -180,8 +180,8 @@ function onRenderDialog(app, element, context) {
       radio.disabled = true;
       radio.closest("label")?.setAttribute("data-tooltip-text", text("tip", { kind: kindName(kind), conditions: namesOf(ids) }));
     }
-  } catch (err) {
-    console.warn(`${MODULE_ID} | the attack dialog's note of barred kinds could not be written; the dialog is left as it is`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | the attack dialog's note of barred kinds could not be written; the dialog is left as it is`, error);
   }
 }
 

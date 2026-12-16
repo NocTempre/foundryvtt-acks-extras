@@ -81,7 +81,7 @@ export default class HenchmanRecord extends foundry.abstract.DataModel {
         // was attempted.
         hpRoll: num({ integer: true }),
         hpSteps: new fields.ArrayField(
-          new fields.SchemaField({ level: int(), formula: str(), total: int() })
+          new fields.SchemaField({ level: int(), formula: str(), total: int() }),
         ),
         hpUnrolled: str(),
         doubleD100: new fields.ArrayField(new fields.NumberField({ integer: true })),
@@ -142,7 +142,7 @@ export default class HenchmanRecord extends foundry.abstract.DataModel {
           rollTotal: num({ integer: true }),
           outcome: str(),
           by: str(),
-        })
+        }),
       ),
 
       special: new fields.SchemaField({
@@ -161,8 +161,8 @@ export default class HenchmanRecord extends foundry.abstract.DataModel {
     const raw = actor?.getFlag?.(MODULE_ID, FLAG_RECORD) ?? {};
     try {
       return new HenchmanRecord(raw);
-    } catch (err) {
-      console.warn(`${MODULE_ID} | invalid HenchmanRecord on ${actor?.name}; using defaults`, err);
+    } catch (error) {
+      console.warn(`${MODULE_ID} | invalid HenchmanRecord on ${actor?.name}; using defaults`, error);
       return new HenchmanRecord({});
     }
   }

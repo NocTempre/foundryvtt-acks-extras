@@ -67,7 +67,7 @@ export function kindGate(actor, filters) {
   const exempt = [{ key: "filter", value: words.join(",") }, { key: "kinds", value: [...kinds].join(",") }];
   if (words.includes("living") && !KIND_RULES.living(kinds)) return exempt;
   const types = words.filter((w) => w !== "living");
-  if (!types.length || !types.every((w) => w in KIND_RULES)) return null;
+  if (!types.length || types.some((w) => !(w in KIND_RULES))) return null;
   return types.some((w) => KIND_RULES[w](kinds)) ? null : exempt;
 }
 

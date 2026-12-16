@@ -19,7 +19,7 @@ import { ROUTE_KEY_KIND, routesProblems } from "../../scripts/importer/transform
 
 /** A row id of some book: `ax1.fort9a`. */
 const ROW_ID = /^[a-z][a-z0-9]{1,3}\.[A-Za-z0-9-]+$/;
-const bookOf = (id) => String(id).split(".")[0];
+const bookOf = (id) => String(id).split(".", 1)[0];
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 
 /**
@@ -30,7 +30,7 @@ const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 export const KEY_NUMBER = /^[A-Z]?\d+(?:[A-Za-z][-–][A-Za-z]|[A-Za-z]?(?:[-–]\d+[A-Za-z]?)?)(?:\/[A-Z]?\d+[A-Za-z]?)?\.?$/;
 
 /** A key number without its closing stop, a printed en dash written as a hyphen. */
-export const bareKey = (number) => String(number).replace(/\.$/, "").replace(/–/g, "-");
+export const bareKey = (number) => String(number).replace(/\.$/, "").replaceAll("–", "-");
 
 /**
  * The id and label a keyed area in a key space is held to. The id is the
@@ -40,9 +40,9 @@ export const bareKey = (number) => String(number).replace(/\.$/, "").replace(/�
  */
 export function spaceKeyed(space, number) {
   const key = bareKey(number);
-  const [book, stem] = String(space.id).split(".");
+  const [book, stem] = String(space.id).split(".", 2);
   const sep = /\d$/.test(stem) ? "-" : "";
-  return { id: `${book}.${stem}${sep}${key.split("/")[0]}`, label: `${space.name} ${key}` };
+  return { id: `${book}.${stem}${sep}${key.split("/", 1)[0]}`, label: `${space.name} ${key}` };
 }
 
 /**
@@ -215,7 +215,7 @@ export function pairProblems(rows) {
     if (claimed.has(key)) out.push(`${id}: ${sameAs} is already paired with ${claimed.get(key)}; one place is one row per book`);
     else claimed.set(key, id);
     if (unique === undefined) out.push(`${id}: a pair carries meta.unique, the reviewer's list of this printing's paragraphs the later one lacks ([] for none)`);
-    else if (!Array.isArray(unique) || !unique.every((n) => Number.isInteger(n) && n > 0)) out.push(`${id}: meta.unique is a list of 1-based paragraph ordinals`);
+    else if (!Array.isArray(unique) || unique.some((n) => !(Number.isInteger(n) && n > 0))) out.push(`${id}: meta.unique is a list of 1-based paragraph ordinals`);
     else if (new Set(unique).size !== unique.length) out.push(`${id}: meta.unique repeats an ordinal`);
   }
   return out;
@@ -467,7 +467,7 @@ export function profListSpanProblems(e) {
         if (s?.[field] === undefined && field !== "name") continue;
         if (!pair(s?.[field])) out.push(`${id}: profList.${key} entry ${i} ${field} is a [from, to] pair of whole numbers`);
       }
-      if (s?.ref !== undefined && !/^def.[a-z]+.[A-Za-z0-9]+$/.test(String(s.ref))) out.push(`${id}: profList.${key} entry ${i} ref is a definition id`);
+      if (s?.ref !== undefined && !/^def.[a-z](?:(?:[^\n\ra-z\u2028\u2029][\dA-Za-z]|[a-z](?:[\dA-Z]|[^\d\n\rA-Za-z\u2028\u2029][\dA-Za-z]))[\dA-Za-z]*|[a-z]{2,}(?:(?:[\dA-Z]|[^\d\n\rA-Za-z\u2028\u2029][\dA-Za-z])[\dA-Za-z]*)?)$/.test(String(s.ref))) out.push(`${id}: profList.${key} entry ${i} ref is a definition id`);
       if (s?.unresolved !== undefined && (s.unresolved !== true || s.ref !== undefined)) out.push(`${id}: profList.${key} entry ${i} unresolved is true and carries no ref`);
     });
   }
@@ -522,7 +522,7 @@ export function magicItemProblems(e, bookId, categories) {
   }
   if (!categories.includes(e.meta?.category)) out.push(`${id}: meta.category ${JSON.stringify(e.meta?.category)} is not a magic-item category (${categories.join("|")})`);
   const pages = e.pages;
-  if (!Array.isArray(pages) || !pages.length || !pages.every((p, i) => Number.isInteger(p) && (i === 0 || p === pages[i - 1] + 1))) {
+  if (!Array.isArray(pages) || !pages.length || pages.some((p, i) => !(Number.isInteger(p) && (i === 0 || p === pages[i - 1] + 1)))) {
     out.push(`${id}: pages lists every page of the entry, ascending and contiguous`);
   }
   if (e.values !== undefined && !Array.isArray(e.values)) out.push(`${id}: values is a list of locators, empty where the header's figures are not the entry's own`);
@@ -605,7 +605,7 @@ export const DOMAIN_GRIDS = Object.freeze(["facts", "counts", "structures", "tot
 /** The grids whose rows are keyed by authored bands, and the key stem of each. */
 const DOMAIN_BANDED = Object.freeze({ structures: "s", vassals: "v" });
 const BOX_KEYS = ["x0", "x1", "y0", "y1"];
-const isBox = (b) => !!b && typeof b === "object" && BOX_KEYS.every((k) => typeof b[k] === "number") && b.x0 < b.x1 && b.y0 < b.y1;
+const isBox = (b) => Boolean(b) && typeof b === "object" && BOX_KEYS.every((k) => typeof b[k] === "number") && b.x0 < b.x1 && b.y0 < b.y1;
 
 /**
  * A domain record (`kind.domainRecord`) against its own rules. The row names
@@ -861,7 +861,7 @@ export function regionInputProblems(rows, rasters = {}, registry = REGISTRY) {
     for (const m of members.values()) {
       const sc = m.scene;
       const usable = m.raster
-        ? !!sc.crop && sc.grid && sc.grid.box && sc.grid.box.w > 0 && sc.grid.box.h > 0 && isPoint(sc.anchor?.at) && isPoint(sc.anchor?.on)
+        ? Boolean(sc.crop) && sc.grid && sc.grid.box && sc.grid.box.w > 0 && sc.grid.box.h > 0 && isPoint(sc.anchor?.at) && isPoint(sc.anchor?.on)
         : !inputProblems(sc).length && !gridProblems(sc.grid).length;
       if (!usable) continue;
       const lead = m.raster ? m.who : m.id;
@@ -947,7 +947,7 @@ export function regionInputProblems(rows, rasters = {}, registry = REGISTRY) {
 export function regionShares(rows, rasters = {}) {
   const result = { problems: [], warnings: [], figures: [] };
   const scenes = [...rows.values()].filter((r) => r?.kind === "kind.scene" && r.scene && typeof r.scene === "object");
-  const keyOf = (c) => c.q + "," + c.r;
+  const keyOf = (c) => `${c.q},${c.r}`;
   const judge = (output, label, weighed, cells, share, recipe, picture) => {
     result.figures.push({ output, recipe, picture, weighed, cells, share });
     const text = `${output}: ${label} weighs ${weighed} of ${cells} cells (${fmt(share * 100)}%)`;
@@ -962,7 +962,7 @@ export function regionShares(rows, rasters = {}) {
     const usable = (m) => {
       const sc = m.scene;
       return m.raster
-        ? !!sc.crop && sc.grid?.box?.w > 0 && sc.grid?.box?.h > 0 && isPoint(sc.anchor?.at) && isPoint(sc.anchor?.on)
+        ? Boolean(sc.crop) && sc.grid?.box?.w > 0 && sc.grid?.box?.h > 0 && isPoint(sc.anchor?.at) && isPoint(sc.anchor?.on)
         : !inputProblems(sc).length && !gridProblems(sc.grid).length;
     };
     const frames = new Map();
@@ -1021,7 +1021,7 @@ function hintRowProblems(rows, kind, block, what) {
     if (!isBox(t.box)) out.push(`${id}: ${block}.box is {x0, x1, y0, y1} over the lines`);
     if (!printKey(t.hash)) out.push(`${id}: ${block}.hash is a hash of the box's text (base 36)`);
     if (t.name !== undefined && !printKey(t.name)) out.push(`${id}: ${block}.name is the key of the area's name word (base 36), or absent`);
-    if (!Array.isArray(t.at) || t.at.length !== 2 || !t.at.every((n) => Number.isInteger(n) && n >= 0) || t.at[0] >= t.at[1]) out.push(`${id}: ${block}.at is [from, to], whole numbers, from before to`);
+    if (!Array.isArray(t.at) || t.at.length !== 2 || t.at.some((n) => !(Number.isInteger(n) && n >= 0)) || t.at[0] >= t.at[1]) out.push(`${id}: ${block}.at is [from, to], whole numbers, from before to`);
   }
   return out;
 }
@@ -1180,7 +1180,7 @@ export function sceneLinkProblems(e, rows) {
     if (!end || typeof end !== "object") return void out.push(`${id}: ${at} is {scene, box, level?}`);
     for (const k of Object.keys(end)) if (!END_KEYS.has(k)) out.push(`${id}: ${at} has an unknown key "${k}"`);
     const b = end.box;
-    if (!b || !["x0", "x1", "y0", "y1"].every((k) => isNum(b[k])) || b.x0 >= b.x1 || b.y0 >= b.y1) {
+    if (!b || ["x0", "x1", "y0", "y1"].some((k) => !isNum(b[k])) || b.x0 >= b.x1 || b.y0 >= b.y1) {
       out.push(`${id}: ${at}.box is {x0, x1, y0, y1} with x0 < x1 and y0 < y1`);
     }
     if (end.level !== undefined && !(Number.isInteger(end.level) && end.level >= 0)) out.push(`${id}: ${at}.level is a storey ordinal, 0 or more`);

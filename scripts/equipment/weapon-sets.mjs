@@ -69,7 +69,7 @@ const isShieldItem = (item) => item?.type === ITEM_TYPE.armor && isShield(item);
 export function handsOf(item) {
   const profile = classifyWeapon(item);
   const min = handCost(profile, { twoHanded: false });
-  return { min, both: min >= 2, versatile: !!profile.melee && min === 1 && handCost(profile, { twoHanded: true }) === 2 };
+  return { min, both: min >= 2, versatile: Boolean(profile.melee) && min === 1 && handCost(profile, { twoHanded: true }) === 2 };
 }
 
 /**
@@ -138,13 +138,13 @@ export function activeSet(actor) {
 export function slotChoices(actor, key) {
   const set = weaponSets(actor)[key] ?? { main: null, off: null, grip: null };
   const main = set.main ? actor.items.get(set.main) : null;
-  const offBoth = !!main && handsOf(main).both;
+  const offBoth = Boolean(main) && handsOf(main).both;
   const items = [...(actor?.items ?? [])];
   return {
     main: items.filter((i) => i.id !== set.off && offered(i, "main")),
     off: offBoth ? [] : items.filter((i) => i.id !== set.main && offered(i, "off")),
     offBoth,
-    gripOffered: !!main && !set.off && handsOf(main).versatile,
+    gripOffered: Boolean(main) && !set.off && handsOf(main).versatile,
   };
 }
 
@@ -241,7 +241,7 @@ export async function setSlot(actor, key, slot, value) {
 function restingTwin(actor, away) {
   const plain = away.toObject?.();
   if (!plain) return null;
-  const own = { ...(plain.flags?.[MODULE_ID] ?? {}) };
+  const own = { ...plain.flags?.[MODULE_ID] };
   delete own[ITEM_FLAGS.THROWN_STATE];
   const signature = stackSignature({ ...plain, system: { ...plain.system, equipped: false }, flags: { ...plain.flags, [MODULE_ID]: own } }, { byOwner: true });
   if (signature === null) return null;
@@ -294,7 +294,7 @@ function layOut(step, items, { tableCost, kind = WAIVES[step], waivers, entitlem
     waivedBy,
     unread,
     cite: unread ? loc("weaponSwitch.waiverCite") : fromTable && !source.judge ? source.cite : null,
-    judge: fromTable && !!source.judge,
+    judge: fromTable && Boolean(source.judge),
     container: container ? container.name : null,
     direction,
   };
@@ -422,7 +422,7 @@ export function planSwitch(actor, key, gesture, { loadoutOf = getLoadout, twinOf
  * @returns {{refused: boolean, warning: {kind: "condition", conditions: string[]}|null}}
  */
 export function movementGate(plan, conditions, { isGM }) {
-  if (!conditions.length || !plan.steps.some((s) => s.cost === "action")) return { refused: false, warning: null };
+  if (!conditions.length || plan.steps.every((s) => !(s.cost === "action"))) return { refused: false, warning: null };
   return isGM ? { refused: false, warning: { kind: "condition", conditions } } : { refused: true, warning: { kind: "condition", conditions } };
 }
 
@@ -458,7 +458,7 @@ export async function switchWeaponSet(actor, key, gesture) {
     if (!plan.valid) return refuse("unknown", {}, plan);
     if (plan.empty) return refuse("empty", {}, plan);
     if (plan.violations.length) return refuse("violation", { violations: plan.violations, messages: plan.violations.map(violationMessage) }, plan);
-    const gate = movementGate(plan, forbiddenBy(conditionSet(actor.statuses ?? []), "move"), { isGM: !!game.user?.isGM });
+    const gate = movementGate(plan, forbiddenBy(conditionSet(actor.statuses ?? []), "move"), { isGM: Boolean(game.user?.isGM) });
     if (gate.refused) return refuse("condition", { conditions: gate.warning.conditions }, plan);
     await carryOut(actor, plan);
     return { done: true, refusal: null, warnings: gate.warning ? [gate.warning] : [], plan };
@@ -468,20 +468,20 @@ export async function switchWeaponSet(actor, key, gesture) {
 /** The two batches of a plan, then the slot rebinding. */
 async function carryOut(actor, plan) {
   const out = plan.outgoing.map(({ item, how }) => ({
-    _id: item.id,
+    "_id": item.id,
     "system.equipped": false,
     ...(isWeapon(item) ? { [FLAG(ITEM_FLAGS.WORN_HAND)]: unset() } : {}),
     ...(how === "drop" ? { [FLAG(ITEM_FLAGS.THROWN_STATE)]: DROPPED } : {}),
   }));
   if (out.length) await actor.updateEmbeddedDocuments("Item", out);
 
-  const rows = plan.incoming.map((w) => ({ _id: w.item.id, "system.equipped": true, ...handRows(w), ...(w.away ? { [FLAG(ITEM_FLAGS.THROWN_STATE)]: unset() } : {}) }));
+  const rows = plan.incoming.map((w) => ({ "_id": w.item.id, "system.equipped": true, ...handRows(w), ...(w.away ? { [FLAG(ITEM_FLAGS.THROWN_STATE)]: unset() } : {}) }));
   for (const w of plan.stays) if (restates(w)) rows.push({ _id: w.item.id, ...handRows(w) });
   if (rows.length) await actor.updateEmbeddedDocuments("Item", rows);
 
   if (plan.rebinds.length) {
     const sets = storedSets(actor);
-    const set = { ...(sets[plan.key] ?? {}) };
+    const set = { ...sets[plan.key] };
     for (const { slot, to } of plan.rebinds) set[slot] = to;
     await writeSet(actor, plan.key, set);
   }

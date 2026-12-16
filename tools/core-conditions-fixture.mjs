@@ -45,7 +45,7 @@ const BASE = Object.freeze({
 /** The invented figure the mock gives condition `id` on change `key`. */
 export function conditionValue(id, key) {
   const index = CONDITION_ORDER.indexOf(id);
-  if (index < 0 || !(key in BASE)) throw new Error(`no mock figure for ${id} on ${key}`);
+  if (index === -1 || !(key in BASE)) throw new Error(`no mock figure for ${id} on ${key}`);
   return BASE[key] + Math.sign(BASE[key]) * 40 * index;
 }
 
@@ -123,7 +123,7 @@ export function actorOf(type, effects, { ac = 100, acMod = 0, saveMod = 0, extra
     statuses,
     effects,
     appliedEffects: effects,
-    *allApplicableEffects() { yield* effects; },
+    * allApplicableEffects() { yield* effects; },
     items: [],
     system: {
       ac: { value: ac + (folded ? sum("system.ac.mod") : 0), mod: acMod + (folded ? sum("system.ac.mod") : 0) },

@@ -98,7 +98,7 @@ const NOTES = {
 };
 
 /** The labels that print a die to roll for their type, by the `printKey` of the label: the position of the word holding the die. */
-const DIE_LABELS = { "uqt7tf": 2, "uresle": 2 };
+const DIE_LABELS = { uqt7tf: 2, uresle: 2 };
 
 /** The marks a printed phrase is read without at its end. */
 const TRAILING = ",;:. ";

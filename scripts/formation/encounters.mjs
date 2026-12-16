@@ -144,7 +144,7 @@ export const DRAW_BUDGET = 8;
 /** The terrain lookups a result can read: the table each lives in. */
 export const TERRAIN_LOOKUPS = Object.freeze({ treasure: "treasureByTerrain", ruin: "ruinModifier" });
 
-const foldName = (s) => String(s ?? "").toLowerCase().replace(/[^a-z]/g, "");
+const foldName = (s) => String(s ?? "").toLowerCase().replaceAll(/[^a-z]/g, "");
 const FOLLOW_UPS = new Map(Object.entries(TERRAIN_FOLLOW_UPS).map(([k, v]) => [foldName(k), v]));
 
 /* -------------------------------------------------------------------- */
@@ -230,7 +230,7 @@ export function monsterDraw({ terrain, rarity, rng = uniform } = {}) {
   if (!bands) return { ok: false, missing: `monsters.${tableKey}` };
   const roll = d100(rng);
   const name = bracketRow(bands, roll)?.name ?? null;
-  return { ok: !!name, ...(name ? { roll, name, table: tableKey } : { missing: `monsters.${tableKey}` }) };
+  return { ok: Boolean(name), ...(name ? { roll, name, table: tableKey } : { missing: `monsters.${tableKey}` }) };
 }
 
 /** The civilized draw: 1d100 on the terrain's column group. */
@@ -240,7 +240,7 @@ export function civilizedDraw({ terrain, rng = uniform } = {}) {
   if (!bands) return { ok: false, missing: "civilized" };
   const roll = d100(rng);
   const name = bracketRow(bands, roll)?.name ?? null;
-  return { ok: !!name, ...(name ? { roll, name, group } : { missing: "civilized" }) };
+  return { ok: Boolean(name), ...(name ? { roll, name, group } : { missing: "civilized" }) };
 }
 
 /**
@@ -281,7 +281,7 @@ function rollList(kind, ctx) {
   return { ok: true, kind, roll, name };
 }
 
-const isDouble = (node) => !!(node?.ok && FOLLOW_UPS.get(foldName(node.name))?.double);
+const isDouble = (node) => Boolean(node?.ok && FOLLOW_UPS.get(foldName(node.name))?.double);
 
 /** A rolled result expanded with its follow-ups and any hand-off it names. */
 function resolveRoll(raw, ctx) {
@@ -433,12 +433,12 @@ export function headEquivalents({ men = 0, mounted = 0, large = 0, huge = 0, gig
   const ladder = optTable(ENCOUNTERS_DOC, "visibility")?.headCounts ?? {};
   const per = (k, fallback) => Number(ladder[k]) || fallback;
   return (
-    men +
-    mounted * per("mounted", 1) +
-    large * per("large", 1) +
-    huge * per("huge", 1) +
-    gigantic * per("gigantic", 1) +
-    colossal * per("colossal", 1)
+    men
+    + mounted * per("mounted", 1)
+    + large * per("large", 1)
+    + huge * per("huge", 1)
+    + gigantic * per("gigantic", 1)
+    + colossal * per("colossal", 1)
   );
 }
 
@@ -583,7 +583,7 @@ export function aftermath({ terrain, rng = uniform } = {}) {
  */
 export function runEncounter({ territory, road = false, night = false, terrain, restingOrKnownRoute = false, zone = null, rng = uniform } = {}) {
   const zoneTarget = Math.max(0, Math.floor(Number(zone?.target) || 0));
-  const zoneTable = !!zone?.table;
+  const zoneTable = Boolean(zone?.table);
   if (zoneTarget > 0) return zoneThrow({ territory, terrain, target: zoneTarget, table: zoneTable, die: zone?.die, rng });
 
   const chain = { territory: territoryThrow({ territory, road, night, rng }) };

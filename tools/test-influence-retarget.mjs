@@ -43,6 +43,7 @@ class MockApplication {
     this.rendered = 0;
     this.closed = false;
   }
+
   async render() {
     if (!this.rendered) await this._onFirstRender({}, {});
     this.rendered++;
@@ -50,11 +51,13 @@ class MockApplication {
     this._onRender({}, {});
     return this;
   }
+
   async close() {
     if (this.closed) return;
     this.closed = true;
     this._onClose({});
   }
+
   async _prepareContext() { return {}; }
   _onRender() {}
 }

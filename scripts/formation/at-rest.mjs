@@ -57,7 +57,7 @@ export function atRestFormation(key) {
 
 /** Whether the formation figures are computed, or their tables are in hand: a null `atRestFormation` then means "not imported". */
 export function atRestFormationKnown() {
-  return !!storedWorldFigure(FORMATION_FIGURE) || inHand(FORMATION_DOC_ID, FORMATION_AT_REST_KEYS);
+  return Boolean(storedWorldFigure(FORMATION_FIGURE)) || inHand(FORMATION_DOC_ID, FORMATION_AT_REST_KEYS);
 }
 
 /** The ancillary hours of a day, stored as the expedition table gives them, or null; read as `atRestFormation` is. */
@@ -69,5 +69,5 @@ export function atRestAncillaryHours() {
 
 /** Whether the ancillary hours are computed, or their table is in hand. */
 export function atRestAncillaryKnown() {
-  return !!storedWorldFigure(EXPEDITION_FIGURE) || inHand(TRAVEL_DOC, [EXPEDITION_TABLE]);
+  return Boolean(storedWorldFigure(EXPEDITION_FIGURE)) || inHand(TRAVEL_DOC, [EXPEDITION_TABLE]);
 }

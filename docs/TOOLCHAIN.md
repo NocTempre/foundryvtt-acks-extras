@@ -498,14 +498,17 @@ get on screen. A gap is named, never passed over.
   gate (`tools/importer/validate-extra.mjs`: the IP-safety register lint, the
   icon ledger, cookbook drift).
 - **Static analysis** (`analysis/`, `npm ci --prefix analysis` on Node 22.22+):
-  ESLint 10 and typescript-eslint at their strictest, TypeScript 7 strict.
+  ESLint 10, typescript-eslint and SonarJS at their strictest, TypeScript 7 strict.
   `npm run analyze`, the gate's stage after `validate:lang`, fails a lint
   finding in a `.mjs` file the change writes that `eslint-suppressions.json`
   does not hold, and a type finding in a file that opens with `// @ts-check`,
   as a new one must. Over every file, `eslint.tree.config.mjs` fails a syntax
-  error, a name nothing binds, a broken import and the module's own refusals.
+  error, a name nothing binds, a broken import, an import ring, a pattern that can
+  hang, unescaped markup and the module's own refusals.
   stylelint holds every stylesheet, and html-validate and Biome every template,
-  each to its own record. The release workflow runs the stage too. `--tally` counts what is left. Run it from the root.
+  each to its own record. The release workflow runs the stage too. `--tally` counts what is left.
+  `npm run analyze:fix -- <path>` has the tools apply their own fixes: run it before
+  fixing a finding by hand, and read its diff, since a typed rule's fix trusts the type.
 - **Local live testing:** `C:\Proj\acks-rules\TEST_ENVIRONMENT.md` defines this
   machine's Foundry test server (URL, world, users, drive-it-by-API notes). It
   is machine-specific and LOCAL-ONLY — every developer defines their own, or

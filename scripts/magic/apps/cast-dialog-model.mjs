@@ -178,8 +178,8 @@ export function initialState(ctx, { visibility = "public" } = {}) {
     ...given,
     // A declared summons reopens on its creature and count, copied.
     ...(ctx.summon && from.summon?.ref ? { summon: { ref: String(from.summon.ref), count: from.summon.count != null ? String(from.summon.count) : "" } } : {}),
-    picks: { ...base.picks, ...(from.picks ?? {}) },
-    items: { ...(from.items ?? {}) },
+    picks: { ...base.picks, ...from.picks },
+    items: { ...from.items },
     // The procedure's answer is plain data, copied so the stored record is never written through.
     procedure: JSON.parse(JSON.stringify(from.procedure ?? {})),
     allocation: Object.fromEntries(Object.entries(from.allocation ?? {}).map(([row, split]) => [row, { ...split }])),
@@ -199,7 +199,7 @@ const groupsOf = (ctx, mode, inv) => (ctx.groupsAt ? ctx.groupsAt(mode, inv) : (
 
 /** The picks that stand for a mode: the state's, else each group's first option; a pick the level's groups no longer offer starts on the group's first again. */
 function picksOf(ctx, state, mode = null, inv = null) {
-  const held = { ...firstPicks(ctx), ...(state.picks ?? {}) };
+  const held = { ...firstPicks(ctx), ...state.picks };
   if (!ctx.groupsAt || !mode) return held;
   for (const group of groupsOf(ctx, mode, inv)) {
     const tokens = (group.options ?? group.rows.map((e) => ({ token: e.key }))).map((o) => o.token);

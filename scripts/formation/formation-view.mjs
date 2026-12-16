@@ -294,7 +294,7 @@ export function magicLightRows(formation) {
         set,
         reachText,
         // A blank reach offers Set reach to a seat that owns the record; it opens core's own effect sheet, where Foundry's own ownership decides who may write.
-        canSetReach: !set && !!effect?.isOwner,
+        canSetReach: !set && Boolean(effect?.isOwner),
         setReachAria: game.i18n.format("ACKS-FORMATION.app.setReachAria", { name: itemLabel }),
         tip: cited
           ? set
@@ -343,7 +343,7 @@ export function buildFormationView(formation) {
     clock: formation.clock,
     elapsed: formatTurns(formation.clock.turnsTotal),
     restMax: restInterval(),
-    inCombat: !!formation.combat?.active,
+    inCombat: Boolean(formation.combat?.active),
   };
 
   // Frontage is a free width, so the field is a number and the only ceiling
@@ -390,7 +390,7 @@ export function buildFormationView(formation) {
     if (member?.blank || !member?.actorId) return { ...grid, blank: true };
     const actor = getMemberActor(member);
     // Whoever holds the column at nothing reads 0 and is the slowest mark; with none held, the members at the party's figure carry it, a casualty walking nothing aside.
-    const halts = !!actor && holdsColumn(actor, member, load);
+    const halts = Boolean(actor) && holdsColumn(actor, member, load);
     const memberSpeed = halts ? 0 : (actor && memberPace(formation, member, actor, load)) ?? explorationSpeedOf(actor);
     const owned = ownsMember(member, game.user);
     const sight = senseProfile(actor);
@@ -413,9 +413,9 @@ export function buildFormationView(formation) {
       // Leaving in place is offered to a casualty (who otherwise stops the
       // column) and to anyone already out on the map — the camp, the parked
       // wagons, the packs dropped before a fight.
-      canLeave: isCasualty(actor, member) || isMemberDeployed(member) || !!member.left,
+      canLeave: isCasualty(actor, member) || isMemberDeployed(member) || Boolean(member.left),
       dead: isDead(actor, member),
-      left: !!member.left,
+      left: Boolean(member.left),
       name: actor?.name ?? game.i18n.localize("ACKS-FORMATION.app.missingActor"),
       img: actor?.img ?? "icons/svg/mystery-man.svg",
       speed: memberSpeed,
@@ -424,12 +424,12 @@ export function buildFormationView(formation) {
       enc: encFigure.enc,
       encTip: encTip(encFigure.enc, actor?.system?.encumbrance?.max ?? "—", encFigure.carried),
       encMax: actor?.system?.encumbrance?.max ?? "—",
-      stashed: !!member.tokenData,
+      stashed: Boolean(member.tokenData),
       deployed: isMemberDeployed(member),
-      camped: !!member.camped,
+      camped: Boolean(member.camped),
       // Out on their own feet rather than swept out by a combat. Only a detach
       // can be undone from here; a fighter is recalled when the fight ends.
-      detached: !!member.detached,
+      detached: Boolean(member.detached),
       // `detachRefusal` is the one reading of when the control is open and why
       // not: a detach places the member's token beside the party token, so with
       // none on the canvas the deploy returns empty. Stepping out needs a member
@@ -503,12 +503,12 @@ export function buildFormationView(formation) {
   // The strip is the play surface in every mode; it reads the travel view it
   // sits beside so the camp forecast and the city board are derived once.
   view.strip = buildStripView(formation, speed, view.travel);
-  view.campNight = campNightView(formation, { isGM: !!game.user?.isGM });
+  view.campNight = campNightView(formation, { isGM: Boolean(game.user?.isGM) });
   // The night rows are drawn in one place at a time: on the Camp tab while a camp
   // stands (a journey's or a city stay's), on the Wilderness tab's Day section
   // while a journey has none. The sheet reads them at the root.
   view.campHeads = view.travel.isJourney || campTabStands(formation)
-    ? campHeadsView(formation, travelOf(formation), { isGM: !!game.user?.isGM, gmConnected: !!game.users?.activeGM })
+    ? campHeadsView(formation, travelOf(formation), { isGM: Boolean(game.user?.isGM), gmConnected: Boolean(game.users?.activeGM) })
     : null;
 
   const burnCite = lightCite() ?? game.i18n.localize("ACKS-FORMATION.app.lightJudgeTable");
@@ -529,12 +529,12 @@ export function buildFormationView(formation) {
         : (lightCite() ?? game.i18n.localize(LIGHT_PAGE_KEY)),
       label: game.i18n.localize(LIGHT_SOURCES[light.type]?.label ?? light.type),
       bearer: bearerActor?.name ?? "?",
-      shieldable: !!LIGHT_SOURCES[light.type]?.shieldable,
-      shielded: !!light.shielded,
+      shieldable: Boolean(LIGHT_SOURCES[light.type]?.shieldable),
+      shielded: Boolean(light.shielded),
       // A player manages the lights their own character carries.
       canControl: game.user.isGM || owned,
       // Putting a light out is the bearer's owner's; a Judge's seat also clears a light whose bearer is gone.
-      canRemove: game.user.isGM || !!bearerActor?.isOwner,
+      canRemove: game.user.isGM || Boolean(bearerActor?.isOwner),
     };
   });
 
@@ -553,7 +553,7 @@ export function buildFormationView(formation) {
         ? tr(countKey(`app.spellTip.${spell.source}`, spell.remaining), { spell: spell.name, caster: casterName, remaining: spell.remaining })
         : "",
       // A spell's turns and its tracking are its caster's owner's to set; a spell with no caster is the Judge's.
-      canAdjust: game.user.isGM || !!caster?.isOwner,
+      canAdjust: game.user.isGM || Boolean(caster?.isOwner),
     };
   });
 
@@ -616,15 +616,15 @@ function mapStateView(verdict) {
  */
 function buildMapsView(formation) {
   const gm = game.user.isGM;
-  const viewing = !!formation.sceneId && canvas?.scene?.id === formation.sceneId;
+  const viewing = Boolean(formation.sceneId) && canvas?.scene?.id === formation.sceneId;
   const mapper = getMapperActor(formation);
 
   const mapping = {
-    session: !!formation.mapSession,
+    session: Boolean(formation.mapSession),
     viewing,
-    hasMapper: !!mapper,
+    hasMapper: Boolean(mapper),
     mapperName: mapper?.name ?? null,
-    canStart: viewing && !!mapper && !heldByCombat(formation),
+    canStart: viewing && Boolean(mapper) && !heldByCombat(formation),
     state: mapperMembers(formation).length ? mapStateView(mappingOf(formation)) : null,
   };
   if (gm) mapping.proficient = mapperIsProficient(formation);
@@ -645,8 +645,8 @@ function buildMapsView(formation) {
       name: item.name,
       holder: holder.name,
       sceneName: map.sceneName ?? "?",
-      anchored: !!map.anchored,
-      active: !!map.active,
+      anchored: Boolean(map.anchored),
+      active: Boolean(map.active),
       owned,
       canAnchor: !anchorReason && (gm || owned),
       anchorReason: anchorReason ? game.i18n.localize(anchorReason) : null,
@@ -704,7 +704,7 @@ export function publiclyHostileMembers(formation, scene) {
  * @param {object} changes
  * @returns {boolean}
  */
-export const hostileReadingMoved = (changes) => !!changes && typeof changes === "object" && (Object.hasOwn(changes, "disposition") || Object.hasOwn(changes, "hidden"));
+export const hostileReadingMoved = (changes) => Boolean(changes) && typeof changes === "object" && (Object.hasOwn(changes, "disposition") || Object.hasOwn(changes, "hidden"));
 
 /**
  * The warnings strip, header and strip both. A member standing publicly hostile
@@ -737,7 +737,7 @@ export function buildWarnings(formation, speed) {
     } else if (mappingNeedsLight() && !verdict.lit) {
       warnings.push(game.i18n.format("ACKS-FORMATION.warnings.mapperNoLight", { names: names(verdict.mappers.filter((m) => m.working)) }));
     }
-    if (game.user.isGM && verdict.working && !verdict.mappers.some((m) => m.working && m.proficient)) {
+    if (game.user.isGM && verdict.working && verdict.mappers.every((m) => !(m.working && m.proficient))) {
       warnings.push(game.i18n.localize("ACKS-FORMATION.warnings.mapperNoProficiency"));
     }
   }
@@ -813,12 +813,12 @@ export function buildWarnings(formation, speed) {
         )
         .join(" · ");
       warnings.push(
-        game.i18n.format("ACKS-FORMATION.warnings.carrying", {
+        `${game.i18n.format("ACKS-FORMATION.warnings.carrying", {
           names,
           stone: load.totalStone,
           carriers: load.carriers.length,
           share: load.sharePerCarrier,
-        }) + ` ${detail}`,
+        })} ${detail}`,
       );
     } else {
       warnings.push(game.i18n.format("ACKS-FORMATION.warnings.downNoCarrier", { names }));
@@ -863,7 +863,7 @@ function buildTrain(formation, partyPace) {
       setsPace: typeof pace === "number" && pace === partyPace && formation.members.length > 0,
       // A vehicle stood as a place beside the party (vehicles/deploy.mjs), and
       // whether this seat may deploy or strike it.
-      deployed: isVehicle && !!deploymentOf(carrier),
+      deployed: isVehicle && Boolean(deploymentOf(carrier)),
       canDeploy: isVehicle && carrier.isOwner,
     };
   });
@@ -889,8 +889,8 @@ export function travelReadout(formation, feet, { zoneIds = null } = {}) {
   const m = travelMultiplier({
     terrain: t.ground,
     road: t.road,
-    raining: !!t.weather?.raining,
-    snowing: !!t.weather?.snowing,
+    raining: Boolean(t.weather?.raining),
+    snowing: Boolean(t.weather?.snowing),
     conditions,
     zone: journeyTravel(formation, { zoneIds }),
   });
@@ -935,7 +935,7 @@ export function travelReadout(formation, feet, { zoneIds = null } = {}) {
     // What the mode refused or replaced, so a factor that vanished says why
     // rather than simply not appearing.
     dropped: composed.dropped,
-    grounded: !!flight?.grounded,
+    grounded: Boolean(flight?.grounded),
     ...e,
   };
 }
@@ -950,7 +950,7 @@ export function travelReadout(formation, feet, { zoneIds = null } = {}) {
  */
 export function expeditionMiles(formation) {
   const t = travelOf(formation);
-  const marching = { ...formation, travel: { ...(formation.travel ?? {}), day: { ...t.day, kind: "march" } } };
+  const marching = { ...formation, travel: { ...formation.travel, day: { ...t.day, kind: "march" } } };
   const miles = travelReadout(marching, partySpeed(marching, { dark: false })).milesPerDay;
   return miles == null ? null : Number(miles) || 0;
 }
@@ -1077,7 +1077,7 @@ export function buildStripView(formation, speed, travelView = null) {
     })),
     // A journey honours only the Judge's own pause; the turn clock's flag is
     // the one the delve and the city read.
-    paused: mode === "journey" ? clock.pausedBy === "judge" : !!clock.paused,
+    paused: mode === "journey" ? clock.pausedBy === "judge" : Boolean(clock.paused),
     // `known` is false for an order with no mouths in it, whose days are null.
     supplies: {
       known: stock.forecast.foodDays != null,
@@ -1107,7 +1107,7 @@ export function buildStripView(formation, speed, travelView = null) {
       sinceRest: clock.turnsSinceRest,
       restMax: restInterval(),
       restOn: restEnforced(),
-      winded: !!clock.winded,
+      winded: Boolean(clock.winded),
       carryFeet: clock.carryFeet,
       roundsPerTurn: roundsPerTurn(),
     };
@@ -1119,16 +1119,16 @@ export function buildStripView(formation, speed, travelView = null) {
     strip.settlement = {
       clockLine: s.clockLine ?? "",
       rateBlocks: s.rateBlocks,
-      blocksUnpriced: !!s.blocksUnpriced,
-      straggling: !!s.straggling,
+      blocksUnpriced: Boolean(s.blocksUnpriced),
+      straggling: Boolean(s.straggling),
       headcount: s.headcount,
       blocks: s.blocks,
       turns: s.turns,
-      lost: !!s.lost,
+      lost: Boolean(s.lost),
       cadenceLine: s.cadenceLine ?? "",
       cadence: s.cadence ?? null,
-      cadenceMissing: !!s.cadenceMissing,
-      unpricedIntent: !!s.unpricedIntent,
+      cadenceMissing: Boolean(s.cadenceMissing),
+      unpricedIntent: Boolean(s.unpricedIntent),
       poiTargets: s.poiTargets ?? 0,
     };
   }
@@ -1160,7 +1160,7 @@ export function buildStripView(formation, speed, travelView = null) {
       milesPerHour,
       milesPerDay: readout.milesPerDay ?? null,
       hexesPerDay: readout.hexesPerDay ?? null,
-      camp: !!readout.camp,
+      camp: Boolean(readout.camp),
       // The factors the figure was derived from, for the cell's tooltip. A ×1
       // factor says nothing, except the NOTE parts (a washed-out road),
       // whose whole point is explaining a silence. A part
@@ -1269,7 +1269,7 @@ function buildSettlementView(formation, t) {
   // cadence while the tick used the road's reads as the tick ignoring the panel.
   const { road, here } = streetUnder(formation, s);
 
-  const stationary = !!SETTLEMENT_LOCATIONS[here.where]?.stationary;
+  const stationary = Boolean(SETTLEMENT_LOCATIONS[here.where]?.stationary);
   const rate = stationary ? { blocks: 0, parts: [] } : blocksPerTurn({ pace: s.pace, headcount: heads });
   const spec = stationary
     ? { throws: false, reason: "stationary" }
@@ -1291,7 +1291,7 @@ function buildSettlementView(formation, t) {
   const district = districtHit?.behavior?.system ?? null;
   const cadence = resolveCityCadence(
     streetCadence({ where: here.where, night, intent: s.intent }),
-    { zone, district, night, intent: s.intent, entryOnly: !!zoneHit.cadence?.only },
+    { zone, district, night, intent: s.intent, entryOnly: Boolean(zoneHit.cadence?.only) },
   );
   // WHERE the rhythm came from, so a zone or district override never reads as
   // the street's own number. The same reader the turn card uses, and per
@@ -1313,8 +1313,8 @@ function buildSettlementView(formation, t) {
     districtReactionLine = reaction.scope === "any"
       ? game.i18n.format("ACKS-FORMATION.settlement.district.reaction", { place: districtName, modifier })
       : game.i18n.format("ACKS-FORMATION.settlement.district.reactionWhere", {
-        place: districtName, modifier, where: loc(SETTLEMENT_LOCATIONS[reaction.scope].label),
-      });
+          place: districtName, modifier, where: loc(SETTLEMENT_LOCATIONS[reaction.scope].label),
+        });
   }
 
   // What the party's own movement is being timed by here. The scene answers,
@@ -1334,7 +1334,7 @@ function buildSettlementView(formation, t) {
     ? (location?.scenes?.locationOfRegion?.(districtHit.region) ?? null)
     : null;
   const poiTargets = scene ? (location?.here?.placesOnScene?.(scene) ?? []).length : 0;
-  const mayView = (place) => !!place?.testUserPermission?.(game.user, "LIMITED");
+  const mayView = (place) => Boolean(place?.testUserPermission?.(game.user, "LIMITED"));
 
   // Which list the next incident is read from, by the SAME order the turn
   // walks (`pickIncidentSource`), with every list named ahead of it that no
@@ -1343,15 +1343,15 @@ function buildSettlementView(formation, t) {
   // map's list is asked of the scene the party is on.
   const listLines = game.user?.isGM
     ? incidentRouting(
-      pickIncidentSource({ district, zone: zoneAnswers(zoneHit.layers), wanted: s.wanted, city: sceneIncidents(scene) }),
-      (uuid) => docOf(uuid)?.name ?? null,
-    ).map((line) => ({
-      warn: !!line.warn,
-      text: game.i18n.format(`ACKS-FORMATION.settlement.lists.${line.key}`, {
-        ...line.data,
-        ...(line.data.list ? { list: loc(`ACKS-FORMATION.settlement.lists.source.${line.data.list}`) } : {}),
-      }),
-    }))
+        pickIncidentSource({ district, zone: zoneAnswers(zoneHit.layers), wanted: s.wanted, city: sceneIncidents(scene) }),
+        (uuid) => docOf(uuid)?.name ?? null,
+      ).map((line) => ({
+        warn: Boolean(line.warn),
+        text: game.i18n.format(`ACKS-FORMATION.settlement.lists.${line.key}`, {
+          ...line.data,
+          ...(line.data.list ? { list: loc(`ACKS-FORMATION.settlement.lists.source.${line.data.list}`) } : {}),
+        }),
+      }))
     : [];
 
   return {
@@ -1362,7 +1362,7 @@ function buildSettlementView(formation, t) {
     // Null stays null — it is the silence `timedByBlocks` reads, not a size.
     blockFeet: blockFeet == null ? null : unitFigure(blockFeet),
     turnFeet,
-    onMap: !!scene,
+    onMap: Boolean(scene),
     units: scene?.grid?.units ?? "",
     paceOptions: Object.entries(SETTLEMENT_PACES).map(([k, v]) => opt(k, loc(v.label), k === s.pace)),
     whereOptions: Object.entries(SETTLEMENT_LOCATIONS).map(([k, v]) => opt(k, loc(v.label), k === s.where)),
@@ -1406,19 +1406,19 @@ function buildSettlementView(formation, t) {
     // Whether The city section has anything for the seat: the pickers and the
     // tracker are for a seat that owns a member, the places underfoot are the
     // table's.
-    shown: !!game.user?.isGM || userOwnsMember(formation, game.user) || !!(districtName || placeHere || districtPlace),
+    shown: Boolean(game.user?.isGM) || userOwnsMember(formation, game.user) || Boolean(districtName || placeHere || districtPlace),
     // The RATE, kept apart from the tally the spread above carries.
     rateBlocks: rate.blocks,
     blocksUnpriced: rate.blocks == null,
     straggling: (rate.parts ?? []).some((p) => p.key === "straggling"),
-    throws: !!spec.throws,
+    throws: Boolean(spec.throws),
     // A suppressed throw says WHY: staying put, a known route, or a pace that
     // never gets lost.
     noThrowReason: spec.throws ? "" : loc(`ACKS-FORMATION.settlement.${NO_THROW_REASONS[spec.reason] ?? "noThrowPace"}`),
     navTarget: spec.throws ? spec.target : null,
     navModifier: spec.throws ? (spec.modifier ?? 0) : 0,
-    navUnpriced: !!spec.throws && spec.target == null,
-    unpricedIntent: !!cadence?.unpricedIntent,
+    navUnpriced: Boolean(spec.throws) && spec.target == null,
+    unpricedIntent: Boolean(cadence?.unpricedIntent),
     // What a failed throw costs, named beside the throw itself rather than
     // only after the fact on the card: a Judge deciding whether to risk the
     // throw at all needs the price up front.
@@ -1427,16 +1427,16 @@ function buildSettlementView(formation, t) {
     cadenceMissing: !cadence,
     // Blocks are timed only when the map declared a block size AND the
     // registry priced the pace; missing either falls back to walking speed.
-    timedByBlocks: !stationary && !!blockFeet && rate.blocks != null,
+    timedByBlocks: !stationary && Boolean(blockFeet) && rate.blocks != null,
     // The street the MAP says the party is on, when a road says so. The picker
     // stays on its own value — it is what the Judge typed, and a select that
     // silently re-pointed itself would hide the override rather than show it.
     whereFromRoad: here.from === "road",
     roadLine: here.from === "road"
       ? game.i18n.format(
-        `ACKS-FORMATION.settlement.road.${road.name ? "here" : "hereUnnamed"}`,
-        { road: road.name, where: loc(`ACKS-FORMATION.settlement.street.${here.where}`) },
-      )
+          `ACKS-FORMATION.settlement.road.${road.name ? "here" : "hereUnnamed"}`,
+          { road: road.name, where: loc(`ACKS-FORMATION.settlement.street.${here.where}`) },
+        )
       : "",
     // Whether the last move was counted along the streets. Null until the party
     // has moved: a tracker claiming either of two measurements before one has
@@ -1580,7 +1580,7 @@ function throwerPick(formation, t, common) {
   const eligible = throwers.map((f, n) => ({ f, n })).filter(({ f }) => f.eligible);
   if (eligible.length < 2) return null;
   const fmt = (key, data) => game.i18n.format(key, data);
-  const judge = !!game.user?.isGM;
+  const judge = Boolean(game.user?.isGM);
   const options = eligible.map(({ f, n }) => {
     const name = n === best ? fmt("ACKS-FORMATION.forageRun.best", { name: f.actor.name }) : f.actor.name;
     const figure = judge && own[n].ok ? ` · ${fmt("ACKS-FORMATION.camp.throw", { target: own[n].target, modifier: own[n].bonus })}` : "";
@@ -1644,7 +1644,7 @@ function buildCampView(formation, t, milesPerDay = 0, stock = null) {
   // well-fed beside the starving to set either by hand.
   const members = actors.map((a) => {
     const state = survivalStateOf(a);
-    const editable = !!a.isOwner;
+    const editable = Boolean(a.isOwner);
     return {
       actorId: a.id,
       name: a.name,
@@ -1822,7 +1822,7 @@ export function buildTravelView(formation, { asPlayer = !game.user?.isGM } = {})
   // seat sees it only for what it already told the table (the chips, the night
   // band, a wagon that cannot roll).
   view.skyShown = !asPlayer || userOwnsMember(formation, game.user)
-    || !!(view.weather.chips.length || view.weather.night || view.wheels.length);
+    || Boolean(view.weather.chips.length || view.weather.night || view.wheels.length);
 
   // How the order moves. The flight fields appear only for a flier, because
   // hours aloft mean nothing to a party on foot and an always-visible field
@@ -1840,7 +1840,7 @@ export function buildTravelView(formation, { asPlayer = !game.user?.isGM } = {})
     icon: DAY_KIND_ICONS[key] ?? "fa-solid fa-sun",
     pressed: key === t.day.kind,
   }));
-  view.forced = !!DAY_KINDS[t.day.kind]?.consumesAncillary;
+  view.forced = Boolean(DAY_KINDS[t.day.kind]?.consumesAncillary);
   const activityOptions = Object.entries(ANCILLARY_ACTIVITIES).filter(([, cfg]) => !cfg.declared).map(([value, cfg]) => ({
     value,
     label: game.i18n.localize(cfg.label),
@@ -1859,13 +1859,13 @@ export function buildTravelView(formation, { asPlayer = !game.user?.isGM } = {})
     // What a filled box holds, shown as a word; `kept` is a box nothing may take
     // the activity off of (a forced march spends it, a resolved one is done).
     activity: value == null ? "" : activityLabel(value),
-    done: !!t.day.done?.[index],
-    kept: view.forced || !!t.day.done?.[index],
+    done: Boolean(t.day.done?.[index]),
+    kept: view.forced || Boolean(t.day.done?.[index]),
   }));
   // Confirm the day: who called the plan settled, as a word to the table.
   const confirmed = t.day.confirmed;
   view.dayConfirm = {
-    confirmed: !!confirmed,
+    confirmed: Boolean(confirmed),
     text: confirmed
       ? game.i18n.format("ACKS-FORMATION.dayConfirm.confirmedBy", { name: game.users?.get(confirmed.by)?.name ?? "?" })
       : game.i18n.localize("ACKS-FORMATION.dayConfirm.not"),
@@ -1881,7 +1881,7 @@ export function buildTravelView(formation, { asPlayer = !game.user?.isGM } = {})
   view.lost = {
     active: phase === "astray",
     aware: phase === "aware",
-    open: !!phase,
+    open: Boolean(phase),
     // A shadow standing with no episode open: an earlier ending left it, and
     // the panel's closing buttons still retire it.
     leftover: !phase && !asPlayer ? shadowsOf(formation.id).length > 0 : false,
@@ -2002,19 +2002,19 @@ const compassName = (dir, { short = false } = {}) =>
  * otherwise.
  */
 function whereView(formation, t) {
-  const open = !!t.lost.phase;
+  const open = Boolean(t.lost.phase);
   const scene = (open ? episodeScene(formation, t.lost) : null) ?? getPartyScene(formation);
   const party = getPartyToken(formation);
   const believedToken = party && party.parent?.id === scene?.id ? party : null;
   const truthToken = (open && scene ? truePositionToken(scene, formation) : null) ?? believedToken;
   const offsetOf = (token) => (token && scene?.grid ? scene.grid.getOffset(tokenCentre(token, scene)) : null);
-  const hexed = !!scene && isHexScene(scene);
+  const hexed = Boolean(scene) && isHexScene(scene);
   const labelOf = (offset, fallback) => (offset && hexed ? hexLabelFromOffset(offset) : fallback);
   const believedHex = offsetOf(believedToken);
   const trueHex = offsetOf(truthToken);
   const believedLabel = labelOf(believedHex, t.hex.label);
   const trueLabel = labelOf(trueHex, t.hex.label);
-  const differ = !!believedHex && !!trueHex && (believedHex.i !== trueHex.i || believedHex.j !== trueHex.j);
+  const differ = Boolean(believedHex) && Boolean(trueHex) && (believedHex.i !== trueHex.i || believedHex.j !== trueHex.j);
   const dir = differ && hexed ? compassBetween(scene, believedHex, trueHex) : null;
   const mark = markOf(formation);
   const layout = open && hexed && shadowFor(scene, formation.id) ? compassPad(scene) : null;
@@ -2182,7 +2182,7 @@ function paintBrushFor(layer, key, t) {
  * a player the believed hex's, which is all a party lost without knowing it
  * could say.
  */
-function buildCountryView(formation, t, { judge = !!game.user?.isGM } = {}) {
+function buildCountryView(formation, t, { judge = Boolean(game.user?.isGM) } = {}) {
   const { provenance, mapValues } = countryOf(formation);
   const scene = getPartyScene(formation);
   const token = getPartyToken(formation);
@@ -2190,7 +2190,7 @@ function buildCountryView(formation, t, { judge = !!game.user?.isGM } = {}) {
   const card = ({ key, label, layer }) => {
     const value = key === "climate" ? t.weather.climate : t[key];
     const mapValue = mapValues[key] ?? null;
-    const paintable = !!layer && !!centre && layerValueAt(scene, centre, layer) == null;
+    const paintable = Boolean(layer) && Boolean(centre) && layerValueAt(scene, centre, layer) == null;
     return {
       key,
       judge,
@@ -2310,8 +2310,8 @@ function buildWeatherView(t, opt, climate = null) {
   const fx = weatherEffects(conditions, { terrain: t.ground });
 
   return {
-    auto: !!w.auto,
-    fronts: !!w.fronts,
+    auto: Boolean(w.auto),
+    fronts: Boolean(w.fronts),
     temperatureIcon: glyph(TEMPERATURE_BANDS, w.temperature),
     precipitationIcon: glyph(PRECIPITATION_KINDS, w.precipitation),
     windIcon: glyph(WIND_BANDS, w.wind),
@@ -2343,7 +2343,7 @@ function buildWeatherView(t, opt, climate = null) {
     })),
     footingMud: ["none", "muddy", "frozen"].map((m) =>
       opt(m, game.i18n.localize(`ACKS-FORMATION.travel.weather.mud.${m}`), m === w.footing.mud)),
-    footingSnow: !!w.footing.snow,
+    footingSnow: Boolean(w.footing.snow),
     ready: generatorReady(),
   };
 }

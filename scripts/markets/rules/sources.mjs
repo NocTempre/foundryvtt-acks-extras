@@ -53,7 +53,7 @@ export function effectiveExcluded(excluded, judgeShelves = [], judgeIncluded = [
 }
 
 /** Whether the shop may draw on a source: it is one, and the Judge has not left it out. */
-export const sourceAllowed = (source, excluded = []) => !!source && !excluded.includes(source);
+export const sourceAllowed = (source, excluded = []) => Boolean(source) && !excluded.includes(source);
 
 /**
  * The excluded list a picker's ticks write: every listed source left unticked,

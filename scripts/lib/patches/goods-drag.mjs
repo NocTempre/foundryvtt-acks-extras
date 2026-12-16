@@ -242,15 +242,15 @@ const systemId = () => gameSystem()?.id;
 export function installGoodsDrag() {
   try {
     guardBaseCoinDrop();
-  } catch (err) {
-    console.error(`${MODULE_ID} | coin drop guard failed`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | coin drop guard failed`, error);
   }
   Hooks.on("renderActorSheetV2", (app, element) => {
     try {
       if (systemId() === "acks") guardMoneySelfDrop(app);
       markGoodsDraggable(app, element);
-    } catch (err) {
-      console.error(`${MODULE_ID} | goods drag patch failed`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | goods drag patch failed`, error);
     }
   });
 }

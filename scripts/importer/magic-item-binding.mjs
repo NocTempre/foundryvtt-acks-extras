@@ -105,7 +105,7 @@ export function declarationsOf(books = BOOK_CODE) {
   const alsoKeys = {};
   for (const [bookId, contribution] of Object.entries(books ?? {})) {
     const map = contribution?.magicItemLists;
-    for (const [table, u] of Object.entries(map?.lists ?? {})) units.push({ from: bookId, table, hops: u.hops ?? null, whole: !!u.whole, columns: u.lists });
+    for (const [table, u] of Object.entries(map?.lists ?? {})) units.push({ from: bookId, table, hops: u.hops ?? null, whole: Boolean(u.whole), columns: u.lists });
     for (const [id, hashes] of Object.entries(map?.alsoKeys ?? {})) (alsoKeys[id] ??= []).push(...hashes);
   }
   return { units, alsoKeys };
@@ -179,7 +179,7 @@ export function bandOf(cell) {
 /** An item's name as the page prints it, the small-capital initials of a bracketed marker raised. */
 const itemText = (cell) => {
   const s = sentence(cell);
-  return s && s.replace(/\[([a-z]{1,3})\]/g, (m) => m.toUpperCase());
+  return s && s.replaceAll(/\[([a-z]{1,3})\]/g, (m) => m.toUpperCase());
 };
 
 /** The cell fields of a raw row, read as text; `item` is an item's name. */
@@ -421,7 +421,6 @@ function kindBands(bands, captions) {
   });
 }
 
-
 /** The raw keys of each shared list, `{<table>.<column>: [raw key]}`: the lists a cite is read for when no book's are placed. */
 const SHARED_KEYS = Object.freeze(Object.fromEntries(Object.entries(LISTS).flatMap(([table, columns]) => Object.entries(columns).map(([column, keys]) => [`${table}.${column}`, keys]))));
 
@@ -524,7 +523,7 @@ export function magicItemPlacement(raw = {}, { books = BOOK_CODE, keys = null, c
   // this runs to a fixed point (subtables, then the category and rarity lists,
   // then the type list).
   const hopsReady = (l) => leavesOf(withHops(l.bands, l.unit.hops)).every((b) => b.hop && standing.has(b.hop));
-  for (let moved = true; moved; ) {
+  for (let moved = true; moved;) {
     moved = false;
     for (const l of bookLists) {
       if (placed.has(l) || !l.bands || l.unit.whole) continue;
@@ -537,7 +536,7 @@ export function magicItemPlacement(raw = {}, { books = BOOK_CODE, keys = null, c
   // A printed grid of side-by-side lists replaces its table whole or not at all.
   for (const unit of units.filter((u) => u.from !== null && u.whole)) {
     const group = bookLists.filter((l) => l.unit === unit);
-    if (!group.length || !group.every((l) => l.bands)) continue;
+    if (!group.length || group.some((l) => !l.bands)) continue;
     for (const l of lists) if (l.unit.from === null && l.table === unit.table) standing.delete(l.id);
     for (const l of group) {
       standing.set(l.id, l);
@@ -589,7 +588,7 @@ export function magicItemPlacement(raw = {}, { books = BOOK_CODE, keys = null, c
   // A row of an item list that names an arm by its bonuses alone is linked to the grid that types it.
   const gridCaptions = armsCaptions(raw);
   if (Object.keys(gridCaptions).length) {
-    engine.captions = { ...(engine.captions ?? {}), ...gridCaptions };
+    engine.captions = { ...engine.captions, ...gridCaptions };
     const kind = engine.weaponKinds?.bands ? ARMS_KIND_ID : null;
     if (kind) engine.weaponKinds.bands = kindBands(engine.weaponKinds.bands, gridCaptions);
     for (const l of standing.values()) {
@@ -629,14 +628,14 @@ export function assembleMagicItemTables(raw = {}, options) {
 export function assembledMagicItemDoc(doc, engine, keysOf) {
   const subFrom = {};
   for (const [id, keys] of Object.entries(keysOf)) {
-    const [table, column] = id.split(".");
+    const [table, column] = id.split(".", 2);
     (subFrom[table] ??= {})[column] = keys;
   }
   const out = assembledDoc(doc, engine, PRODUCES[MAGIC_ITEM_DOC_ID], subFrom);
   // An earlier import kept each list's page in a table of its own; the pages are sub cites now.
   delete out.tables.listCites;
   delete out.cites.listCites;
-  const subCites = { ...(out.subCites ?? {}) };
+  const subCites = { ...out.subCites };
   for (const table of SINGLE_LIST_TABLES) {
     const own = subCites[table]?.bands;
     if (own) out.cites[table] = own;

@@ -70,7 +70,7 @@ export function mapperLit({ needsLight, ambient = false, reach = 0, unimportedFl
  *   mappers: object[], working: number, lit: number}}
  */
 export function formationMapping(mappers, { combat = false, hurried = false } = {}) {
-  const rows = (mappers ?? []).map((m) => ({ ...m, maps: !!m.working && !!m.lit }));
+  const rows = (mappers ?? []).map((m) => ({ ...m, maps: Boolean(m.working) && Boolean(m.lit) }));
   const working = rows.filter((m) => m.working).length;
   const lit = rows.filter((m) => m.working && m.lit).length;
   let block = null;

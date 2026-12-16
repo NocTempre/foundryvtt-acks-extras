@@ -13,7 +13,7 @@ import { registerMerchandiseSheet } from "./apps/merchandise-sheet.mjs";
 import { primeMerchandiseCatalog, invalidateMerchandiseCatalog } from "./engine/merchandise.mjs";
 
 const reprime = () =>
-  primeMerchandiseCatalog().catch((err) => console.warn(`${MODULE_ID} | merchandise: the compendium goods could not be loaded`, err));
+  primeMerchandiseCatalog().catch((error) => console.warn(`${MODULE_ID} | merchandise: the compendium goods could not be loaded`, error));
 
 /** A burst of compendium writes (an import) re-reads the packs once. */
 const reprimeSoon = foundry.utils.debounce(reprime, 250);
@@ -39,8 +39,8 @@ Hooks.once("init", () => {
     // a partial named after the type, so a sub-type with no sheet of its own
     // cannot be opened.
     registerMerchandiseSheet();
-  } catch (err) {
-    console.error(`${MODULE_ID} | merchandise item sub-type failed to register`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | merchandise item sub-type failed to register`, error);
   }
 
   // The age-band header text the importer read from the Judge's book. Runtime
@@ -54,8 +54,8 @@ Hooks.once("init", () => {
       type: Object,
       default: {},
     });
-  } catch (err) {
-    console.error(`${MODULE_ID} | merchandise age-header setting failed to register`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | merchandise age-header setting failed to register`, error);
   }
 });
 

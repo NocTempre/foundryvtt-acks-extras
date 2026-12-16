@@ -122,7 +122,7 @@ const BAND_WORDS = Object.freeze({
  * @returns {string}
  */
 function phrase([key, fallback], data = {}) {
-  return locOr(key, fallback).replace(/\{(?<name>\w+)\}/gu, (/** @type {string} */ mark, /** @type {string} */ name) => {
+  return locOr(key, fallback).replaceAll(/\{(?<name>\w+)\}/gu, (/** @type {string} */ mark, /** @type {string} */ name) => {
     const figure = data[name];
     return figure === undefined ? mark : String(figure);
   });
@@ -353,7 +353,7 @@ const DICE_TERM = /(?<![\w@.])(?<count>\d*)d(?<sides>\d+)/giu;
 export function multiplyDice(formula, times) {
   const text = formula ?? "";
   if (text.search(DICE_TERM) === -1) return null;
-  return text.replace(DICE_TERM, (/** @type {string} */ _m, /** @type {string} */ count, /** @type {string} */ sides) => `${(count === "" ? 1 : Number(count)) * times}d${sides}`);
+  return text.replaceAll(DICE_TERM, (/** @type {string} */ _m, /** @type {string} */ count, /** @type {string} */ sides) => `${(count === "" ? 1 : Number(count)) * times}d${sides}`);
 }
 
 /**

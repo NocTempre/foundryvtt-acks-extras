@@ -61,7 +61,7 @@ export function liveSeat() {
   const names = () => (listing ??= artDirectoryListing());
   return {
     canCut: regionBookCuts,
-    canMake: !!game.user?.can("FILES_UPLOAD"),
+    canMake: Boolean(game.user?.can("FILES_UPLOAD")),
     rasterHeld: regionRasterHeld,
     rasterPath: (source, file) => worldRasterShelf().entry(source, file)?.picture ?? null,
     placementOf: (source, file, entry) => (regionRasterHeld(source, file) ? regionRasterPlacement(source, file, entry) : null),
@@ -99,7 +99,7 @@ export function regionOutputOf(scene, books = data.books.values()) {
  * @returns {boolean}
  */
 export function mayShowPicture(scene, user) {
-  return !!regionOutputOf(scene, []) && !!scene.canUserModify?.(user, "update");
+  return Boolean(regionOutputOf(scene, [])) && Boolean(scene.canUserModify?.(user, "update"));
 }
 
 /**
@@ -147,8 +147,8 @@ export async function pictureWindowContext({ scene, output, books = data.books, 
   }));
   const held = (id) => {
     const file = fileOf(id);
-    if (file) return seat.rasterHeld(file.source, file.file) || !!paths[id];
-    return !!inputs[id] && (!!paths[id] || cuttable.has(id));
+    if (file) return seat.rasterHeld(file.source, file.file) || Boolean(paths[id]);
+    return Boolean(inputs[id]) && (Boolean(paths[id]) || cuttable.has(id));
   };
   const placed = new Map();
   const placementOf = (source, file, entry) => {
@@ -238,7 +238,7 @@ export async function showPicture({ scene, output, choice, label, seat = liveSea
   const { item } = choice;
   const frame = sceneFrame(outputExtraction(block), { pixelsPerPoint: output.pixelsPerPoint });
   // A map file the world does not hold has only its made picture: there is nothing to press it from.
-  const unheld = !!item.raster && !seat.rasterHeld(item.raster.source, item.raster.file);
+  const unheld = Boolean(item.raster) && !seat.rasterHeld(item.raster.source, item.raster.file);
   let path;
   let textures;
   try {
@@ -252,10 +252,10 @@ export async function showPicture({ scene, output, choice, label, seat = liveSea
       }
       ({ path, textures } = await pressOutputItem({ outputId: output.id, item, scene: block, frame, pixelsPerPoint: output.pixelsPerPoint }));
     }
-  } catch (err) {
-    if (isPixelMiss(err)) fail("regionPicture.openBook", { label });
+  } catch (error) {
+    if (isPixelMiss(error)) fail("regionPicture.openBook", { label });
     else {
-      console.error(`${MODULE_ID} | region picture ${choice.id} could not be made`, err);
+      console.error(`${MODULE_ID} | region picture ${choice.id} could not be made`, error);
       fail("regionPicture.failed", { label });
     }
     return false;
@@ -302,7 +302,7 @@ export async function openRegionPicture(scene = canvas.scene) {
   });
   if (!chosen) return null;
   const index = context.rows.findIndex((row) => row.id === chosen);
-  if (index < 0) return null;
+  if (index === -1) return null;
   return (await showPicture({ scene, output, choice: context.choices[index], label: context.rows[index].label })) ? chosen : null;
 }
 
@@ -329,8 +329,8 @@ Hooks.on("getSceneControlButtons", (controls) => {
     icon: "fa-solid fa-map",
     button: true,
     visible: mayShowPicture(canvas?.scene, game.user),
-    onChange: () => openRegionPicture().catch((err) => {
-      console.error(`${MODULE_ID} | region map picture`, err);
+    onChange: () => openRegionPicture().catch((error) => {
+      console.error(`${MODULE_ID} | region map picture`, error);
       fail("regionPicture.failed", { label: loc("regionPicture.tool") });
     }),
   };

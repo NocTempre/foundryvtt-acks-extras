@@ -65,8 +65,8 @@ if (inModulesDir && dirName !== manifest.id) {
   notes.push(`a checkout outside Data/modules — link or copy it into Data/modules/${manifest.id}`);
 }
 
-const major = Number(process.versions.node.split(".")[0]);
-const wanted = Number(String(manifest.engines?.node ?? "").replace(/\D/g, "")) || 20;
+const major = Number(process.versions.node.split(".", 1)[0]);
+const wanted = Number(String(manifest.engines?.node ?? "").replaceAll(/\D/g, "")) || 20;
 if (major < wanted) fail(`Node ${process.versions.node} is older than the required >=${wanted}`, `install Node ${wanted} or newer`);
 
 /* -------------------------------------------- */
@@ -121,7 +121,7 @@ for (const pack of manifest.packs ?? []) {
   // A compiled LevelDB pack is a directory holding data files; an empty one
   // loads happily with nothing inside, so emptiness is worth reporting.
   const entries = fs.readdirSync(path.join(ROOT, pack.path));
-  if (!entries.some((f) => /\.(ldb|log|sst)$/i.test(f) || f === "CURRENT")) {
+  if (entries.every((f) => !(/\.(ldb|log|sst)$/i.test(f) || f === "CURRENT"))) {
     fail(`the "${pack.name}" compendium is an empty directory — it would load with no documents`, "rerun this script without --check");
   } else packsOk++;
 }

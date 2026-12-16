@@ -124,4 +124,3 @@ export function compareToMarch(vesselMilesPerDay, partyMilesPerDay) {
     faster: march == null || ship == null ? null : ship > march ? "vessel" : ship < march ? "party" : "equal",
   };
 }
-

@@ -305,25 +305,25 @@ ok("an import built from the system's own compendium is not", !isWorldCopy({ ...
 {
   const src = importingSource();
   const body = (name) => src.slice(src.indexOf(`async function ${name}(`), src.indexOf("\n}\n", src.indexOf(`async function ${name}(`)));
-  ok("the held-id set leaves a library copy out", /!isWorldCopy\(d\)/.test(body("importedIdsOfType")));
-  ok("the template lookup leaves a library copy out", /game\.actors\.filter\(\(a\) => a\.type === type && !isWorldCopy\(a\)\)/.test(body("importedActorsOfType")));
+  ok("the held-id set leaves a library copy out", body("importedIdsOfType").includes("!isWorldCopy(d)"));
+  ok("the template lookup leaves a library copy out", body("importedActorsOfType").includes("game.actors.filter((a) => a.type === type && !isWorldCopy(a))"));
 
   // A presence read and a write target both pass a copy over; a link read
   // (a place, a leader, a holding, a relation's other end) still finds one.
   const orgs = body("cookbookImportFactions");
-  ok("an organisation's presence read leaves a copy out", /isRewriting\(id\) \? null : await importedActor\(id, \{ copies: false \}\)/.test(orgs));
-  ok("the strength grid is written onto the library's body, not a copy", /importedActor\(orgId, \{ copies: false \}\)/.test(orgs));
-  ok("the links an organisation carries still find a copy", /importedActor\(placeId\)/.test(orgs) && /importedActor\(r\.to\)/.test(orgs));
-  ok("a roll table's forced repair writes onto the library's table", /rewriteTable\(await importedTable\(id, \{ copies: false \}\)/.test(body("cookbookImportRollTables")));
+  ok("an organisation's presence read leaves a copy out", orgs.includes("isRewriting(id) ? null : await importedActor(id, { copies: false })"));
+  ok("the strength grid is written onto the library's body, not a copy", orgs.includes("importedActor(orgId, { copies: false })"));
+  ok("the links an organisation carries still find a copy", orgs.includes("importedActor(placeId)") && orgs.includes("importedActor(r.to)"));
+  ok("a roll table's forced repair writes onto the library's table", body("cookbookImportRollTables").includes("rewriteTable(await importedTable(id, { copies: false })"));
   // A book's Rebuild runs the step narrowed to a book that may print no table.
   ok("a narrowed roll-table run with nothing to write returns before the warning", /if \(books\) return \{ made, skipped \};[\s\S]*no roll-table entries/.test(body("cookbookImportRollTables")));
-  ok("the table lookup leaves a copy out when asked", /\(copies \|\| !isWorldCopy\(t\)\)/.test(body("importedTable")));
+  ok("the table lookup leaves a copy out when asked", body("importedTable").includes("(copies || !isWorldCopy(t))"));
   // The picker's one delete is a held character restored as the Judge answered.
   const restore = body("repairPregens");
-  ok("the picker's restore of a character leaves a copy out", /!isWorldCopy\(d\)/.test(restore));
-  ok("and a character a player owns", /!playersCharacter\(d\)/.test(restore));
+  ok("the picker's restore of a character leaves a copy out", restore.includes("!isWorldCopy(d)"));
+  ok("and a character a player owns", restore.includes("!playersCharacter(d)"));
   ok("an adventure book's repair deletes nothing", !/delete(Imported|Documents)\(/.test(body("cookbookReimportAdventure")));
-  ok("a companion slot links the library's creature, not a copy", /importedActor\(effect\.ref, \{ copies: false \}\)/.test(body("resolveCompanion")));
+  ok("a companion slot links the library's creature, not a copy", body("resolveCompanion").includes("importedActor(effect.ref, { copies: false })"));
 }
 
 /* ---------------- the picture and the geometry turn by one rule ---------------- */
@@ -704,7 +704,7 @@ for (const [id, row] of scenes) {
   const extraction = row.scene;
   ok(`${id} is an extraction a seat can build`, isSceneExtraction(row));
   check(`${id} holds over the entries compiled beside it`, extractionProblems(extraction, extractionContext(cb.entries)), []);
-  ok(`${id} carries its anchor and no authoring note`, !!extraction.placement && extraction.note === undefined);
+  ok(`${id} carries its anchor and no authoring note`, Boolean(extraction.placement) && extraction.note === undefined);
   check(`${id}'s crop is cut from its own anchor`, placementHolding([extraction.placement], extraction.crop), extraction.placement);
   ok(`${id} names no entry id of its own`, !cb.entries[id]);
 
@@ -716,7 +716,7 @@ for (const [id, row] of scenes) {
   for (const p of extraction.places) {
     const [x, y] = f.toScene(p.at[0], p.at[1]);
     if (x < 0 || y < 0 || x > f.width || y > f.height) stray.push(`${p.id} off the picture`);
-    const quarterOf = (eid) => cb.entries[eid]?.meta?.group?.split(" — ")[0];
+    const quarterOf = (eid) => cb.entries[eid]?.meta?.group?.split(" — ", 1)[0];
     const under = rings.filter((r) => pointInRing(x, y, r.ring)).map((r) => quarterOf(r.place));
     if (under.length !== 1 || under[0] !== quarterOf(p.id)) stray.push(`${p.id} under ${under.join("+") || "nothing"}`);
   }
@@ -727,7 +727,7 @@ for (const [id, row] of scenes) {
   // the tolerance. Every quarter must touch at least one other that way.
   const key = (ring, i) => `${ring[i]},${ring[i + 1]}`;
   const cornerSets = rings.map((r) => new Set(Array.from({ length: r.ring.length / 2 }, (_, i) => key(r.ring, i * 2))));
-  const alone = rings.filter((r, i) => !cornerSets.some((other, j) => j !== i && [...cornerSets[i]].some((c) => other.has(c)))).map((r) => r.place);
+  const alone = rings.filter((r, i) => cornerSets.every((other, j) => !(j !== i && [...cornerSets[i]].some((c) => other.has(c))))).map((r) => r.place);
   check(`${id}: every quarter shares a corner with a neighbour`, alone, []);
   ok(`${id}: the picture is a city's size in feet`, f.width > 1000 && f.height > 1000 && f.width < 8000 && f.height < 8000, `${f.width}x${f.height}`);
 }

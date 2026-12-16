@@ -635,7 +635,7 @@ export function statedCells(frame, recipe) {
 }
 
 /** Whether a stated cell's value is a keyed point's placeholder, `{point}` (the recipe's own index of the point), and not a terrain. */
-export const isKeyedValue = (value) => !!value && typeof value === "object";
+export const isKeyedValue = (value) => Boolean(value) && typeof value === "object";
 
 /**
  * The count of frame cells that two keyed points of a recipe both claim: the
@@ -812,7 +812,7 @@ export function voteCells(frame, { pieces, stated, fallback = new Map(), exclude
  * @returns {{cells: object[], report: object}} the read with its keyed cells resolved
  */
 export function applyKeys(read, keys) {
-  if (!read.cells.some((c) => c.by === "keyed")) return read;
+  if (read.cells.every((c) => !(c.by === "keyed"))) return read;
   const cells = [];
   const blank = [];
   for (const c of read.cells) {
@@ -826,7 +826,7 @@ export function applyKeys(read, keys) {
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const isPoint = (v) => Array.isArray(v) && v.length === 2 && v.every(isNum);
-const isObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+const isObject = (v) => Boolean(v) && typeof v === "object" && !Array.isArray(v);
 const isRing = (v) => Array.isArray(v) && v.length >= 6 && v.length % 2 === 0 && v.every(isNum);
 
 /** The keys a `country` item, each of its `fine` pairings and each of its points may carry. */

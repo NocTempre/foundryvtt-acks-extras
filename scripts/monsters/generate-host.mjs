@@ -33,7 +33,7 @@ export function carriesRecipe(template) {
  * @returns {boolean}
  */
 export function needsFactionCard({ holdsUnitsOfUnits: village, rowIsTop, hostIsFaction, joined }) {
-  return !!village && !!rowIsTop && !hostIsFaction && !joined;
+  return Boolean(village) && Boolean(rowIsTop) && !hostIsFaction && !joined;
 }
 
 /**
@@ -43,7 +43,7 @@ export function needsFactionCard({ holdsUnitsOfUnits: village, rowIsTop, hostIsF
  * @param {{host: {uuid: string}}|null} found `orgHostOf(group.uuid)`
  * @param {string} groupUuid
  */
-export const listedElsewhere = (found, groupUuid) => !!found && found.host?.uuid !== groupUuid;
+export const listedElsewhere = (found, groupUuid) => Boolean(found) && found.host?.uuid !== groupUuid;
 
 /**
  * Does the rolled tree's top unit hold units that hold units: the shape of a village,

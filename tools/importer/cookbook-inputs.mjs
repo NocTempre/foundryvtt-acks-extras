@@ -101,7 +101,7 @@ export function specifiersOf(source) {
   for (const re of [FROM_RE, SIDE_EFFECT_RE, DYNAMIC_LITERAL_RE]) {
     for (const m of source.matchAll(re)) specs.add(m[2]);
   }
-  const code = source.replace(BLOCK_COMMENT_RE, "").replace(LINE_COMMENT_RE, "$1");
+  const code = source.replaceAll(BLOCK_COMMENT_RE, "").replaceAll(LINE_COMMENT_RE, "$1");
   const dynamic = [...code.matchAll(DYNAMIC_ANY_RE)].length;
   const literal = [...code.matchAll(DYNAMIC_LITERAL_RE)].length;
   return { specs: [...specs], blind: Math.max(0, dynamic - literal) };
@@ -117,7 +117,7 @@ function resolveRelative(fromFile, spec) {
 }
 
 /** The package a bare specifier names (`@scope/name` or `name`). */
-const packageOf = (spec) => (spec.startsWith("@") ? spec.split("/").slice(0, 2).join("/") : spec.split("/")[0]);
+const packageOf = (spec) => (spec.startsWith("@") ? spec.split("/").slice(0, 2).join("/") : spec.split("/", 1)[0]);
 
 /**
  * The repo modules reachable from `entry` through import edges.

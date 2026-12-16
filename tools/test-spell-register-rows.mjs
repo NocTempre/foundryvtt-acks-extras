@@ -31,6 +31,7 @@ globalThis.Roll = class {
   constructor(formula) {
     this.formula = formula;
   }
+
   async evaluate() {
     this.total = 7;
     this.result = "7";
@@ -359,7 +360,7 @@ const keyed = (id, located) => keyedRows(rowsFor(id, located));
   });
 
   t("an option row writes a record per condition: all but prone to the bearer's following turn, prone with no clock, all carrying the row", () => {
-    const [row] = materializeEffects(specsOf(ID.command), LIST).filter((r) => r.key === "cmd2");
+    const row = materializeEffects(specsOf(ID.command), LIST).find((r) => r.key === "cmd2");
     const life = lifeOf(row, { fight: { combatId: "c1", combatantId: "k1" } });
     assert.deepEqual([life.kind, life.rounds, life.turnLife.edge, life.turnLife.count], ["followingTurn", 2, "start", 2]);
     const card = { spellUuid: "Item.s", spellName: "Invented", casterUuid: "Actor.c", castId: "x", duration: { value: 1, units: "rounds" } };
@@ -855,7 +856,7 @@ const keyed = (id, located) => keyedRows(rowsFor(id, located));
   t("leaping: a bonus on the held Acrobatics throw, and the distances a line for the Judge (they wait for formation)", () => {
     const [bonus, distances] = specsOf(ID.leaping);
     assert.deepEqual([bonus.type, bonus.mode, bonus.refs, bonus.ifHas, bonus.appliesToRoll], ["modifies", "add", ["kw:acrobatics"], undefined, undefined]);
-    assert.deepEqual([distances.type, distances.saveEffect, !!distances.noteFrom?.pattern], ["limitation", "none", true]);
+    assert.deepEqual([distances.type, distances.saveEffect, Boolean(distances.noteFrom?.pattern)], ["limitation", "none", true]);
     assert.equal(isModRow(distances), false);
     assert.equal(kindOf(distances.type), null);
     assert.equal(describeSpellEffect(asRow(distances)).text, "—");
@@ -927,7 +928,7 @@ const keyed = (id, located) => keyedRows(rowsFor(id, located));
     assert.deepEqual([keep("objects"), keep("floor"), keep("creature")], [["objects"], ["floor", "footing", "armour"], ["willing"]]);
     for (const key of ["objects", "footing", "armour"]) {
       const spec = rowOf(ID.slick, key);
-      assert.deepEqual([spec.type, spec.saveEffect, !!spec.noteFrom?.pattern, isModRow(spec)], ["limitation", "none", true, false]);
+      assert.deepEqual([spec.type, spec.saveEffect, Boolean(spec.noteFrom?.pattern), isModRow(spec)], ["limitation", "none", true, false]);
     }
     assert.deepEqual(valuesOf(ID.slick).map((v) => [v.target, v.save, (v.from ?? []).map((l) => l.into)]), [[{ model: "area", area: { shape: "cube" } }, { effect: "negates", kind: "save", perTarget: true }, ["save.category"]]]);
   });

@@ -60,7 +60,7 @@ const OUT = path.join(ROOT, "cookbook", "posts", `${ARB_SOURCE}.json`);
 const LOCAL = path.join(LIB_COMMUNITY, "Arbrethil");
 const CLASSES = path.join(ROOT, "cookbook", "classes.json");
 
-const ID = /^[a-z]+-[0-9]+$/;
+const ID = /^[a-z]+-\d+$/;
 const KEY = /^[0-9a-z]{1,7}$/;
 const CLASS_ID = /^def\.class\.[A-Za-z0-9]+$/;
 const SECTION_KEYS = ["id", "icon", "doc", "sibling", "base", "head", "end", "lines"];
@@ -86,7 +86,7 @@ function shapeProblems(row, ctx) {
   const reference = isReferenceRow(row);
   for (const k of only(row, reference ? REFERENCE_KEYS : SECTION_KEYS)) bad(`has the key ${JSON.stringify(k)}`);
   if (typeof row.id !== "string" || !ID.test(row.id)) bad("id is no ordinal label");
-  if (row.icon != null && (typeof row.icon !== "string" || !ICON_SHELVES.some((p) => row.icon.startsWith(p)))) bad("icon is no heraldic shield or banner");
+  if (row.icon != null && (typeof row.icon !== "string" || ICON_SHELVES.every((p) => !row.icon.startsWith(p)))) bad("icon is no heraldic shield or banner");
   if (row.sibling != null && (typeof row.sibling !== "string" || !CLASS_ID.test(row.sibling) || (ctx.classes && !Object.hasOwn(ctx.classes, row.sibling)))) bad("sibling is no class of the cookbook");
   if (row.doc != null) {
     if (typeof row.doc !== "string" || !CLASS_ID.test(row.doc)) bad("doc is no class id");
@@ -257,7 +257,7 @@ function pdShapeProblems(row, sectionIds) {
   if (row.end != null && (only(row.end, ["blocks"]).length || !isInt(row.end.blocks))) bad("end is not {blocks}");
   if (kind === "section") for (const p of pictureProblems(row.picture)) bad(p);
   if (row.count != null && !isInt(row.count, 1)) bad("count is no token count");
-  if (row.counts != null && (!Array.isArray(row.counts) || !row.counts.length || !row.counts.every((n) => isInt(n, 1)))) bad("counts is not a list of token counts");
+  if (row.counts != null && (!Array.isArray(row.counts) || !row.counts.length || row.counts.some((n) => !isInt(n, 1)))) bad("counts is not a list of token counts");
   if (kind === "skip") return out;
   if (!Array.isArray(row.reads) || !row.reads.length) return [...out, "has no reads"];
   row.reads.forEach((r, i) => {
@@ -358,7 +358,7 @@ for (const { slug } of PD_POSTS) {
   }
   if (body) {
     body.forEach((b, i) => {
-      if (b.bold && !sealed.some((r) => !isRuleRow(r) && r.head?.key === printKey(b.text))) fail(slug, `the bold heading at block ${i} is no row's`);
+      if (b.bold && sealed.every((r) => !(!isRuleRow(r) && r.head?.key === printKey(b.text)))) fail(slug, `the bold heading at block ${i} is no row's`);
     });
     const { refused } = extractCreatures(body, sealed, slug);
     for (const r of refused) fail(`${slug} ${r.id}`, `is refused as ${r.reason}`);

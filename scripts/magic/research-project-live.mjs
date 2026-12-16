@@ -140,7 +140,7 @@ export async function creditPassedDays() {
   const today = liveDeps().today();
   let credited = 0;
   for (const location of (game.actors ?? []).filter(isLocation)) {
-    if (!recordOf(location).projects.some((p) => p.status === "open" && p.posted.some((row) => row.day < today))) continue;
+    if (recordOf(location).projects.every((p) => !(p.status === "open" && p.posted.some((row) => row.day < today)))) continue;
     const done = await ops().credit(location);
     credited += done?.credited ?? 0;
   }
@@ -158,7 +158,7 @@ export function registerProjects() {
   if (registered) return;
   registered = true;
   void import("../lib/sockets.mjs").then(({ registerHandler }) => registerHandler(PROJECT_HANDLER, projectHandler));
-  const sweep = () => creditPassedDays().catch((err) => console.error(`${MODULE_ID} | crediting research days failed`, err));
+  const sweep = () => creditPassedDays().catch((error) => console.error(`${MODULE_ID} | crediting research days failed`, error));
   onWorldTimeAdvanced(() => void sweep());
   Hooks.once("ready", async () => {
     if (await primaryGMSettled()) void sweep();

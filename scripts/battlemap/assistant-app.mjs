@@ -14,7 +14,7 @@
 import { MODULE_ID, LANG_PREFIX, GRID_FAMILIES, GRID_TYPE, TRAVEL_MODES } from "./constants.mjs";
 import { imageToCanvas } from "./capture.mjs";
 import { session, sampleSummary } from "./session.mjs";
-import { FAIR_PX, boxSpan,feetPerSquare, hexSizeFromBox, pixelsPerUnit, roundSuggestions, outputGridSize, scaleOnlyGrid, unitsPerCentreSpacing } from "./calibrate-logic.mjs";
+import { FAIR_PX, boxSpan, feetPerSquare, hexSizeFromBox, pixelsPerUnit, roundSuggestions, outputGridSize, scaleOnlyGrid, unitsPerCentreSpacing } from "./calibrate-logic.mjs";
 import { bakeCorrectedBackground, solveGridCalibration, solveHexCalibration, solveScaleOnly, writeSetup } from "./apply.mjs";
 import { expeditionScaleOf, planSetup, resolveCellWorth } from "./setup-plan.mjs";
 import { sceneCountry, sceneSetup, systemCalledFor, writeSceneSetup, writeSceneSystem } from "./scene-setup.mjs";
@@ -400,8 +400,8 @@ export default class BattlemapAssistant extends RulesMixin(HandlebarsApplication
     const rawFeet = barFeet ?? (this.opts.mapCellFeet > 0 ? this.opts.mapCellFeet : null);
     const aligned = fit?.ok ? outputGridSize({ fittedCellPx: 1, mapCellFeet: this.mapCellFeet, outputFeet: this.outputFeet })?.aligned ?? true : true;
     const gridless = scene?.grid?.type === GRID_TYPE.GRIDLESS;
-    const hasBackground = !!backgroundTexture(scene);
-    const dropBack = !!(fit?.ok && fit.u && Math.abs(fit.skewDeg) < 0.5 && Math.abs(fit.rotationDeg) < 0.5);
+    const hasBackground = Boolean(backgroundTexture(scene));
+    const dropBack = Boolean(fit?.ok && fit.u && Math.abs(fit.skewDeg) < 0.5 && Math.abs(fit.rotationDeg) < 0.5);
     const scale = this.isScaleOnly ? this.scaleSolution : null;
     // Outside scale-only the fit fallback is not a MEASUREMENT — on a hex map
     // it averages a hex's two unequal edges — so only a real bar is reported.
@@ -425,7 +425,7 @@ export default class BattlemapAssistant extends RulesMixin(HandlebarsApplication
       solved: solved?.ok ? solved : null,
       lines: footRows.map((r) => loc("rows.line", { label: r.label, text: r.text })),
     };
-    const hexFit = this.isHex && !!fit?.ok;
+    const hexFit = this.isHex && Boolean(fit?.ok);
     const worstLine = this.#warningLines(plan);
     const applyLabel = loc(`apply.${this.isScaleOnly ? "scale" : this.isHex ? "hex" : "grid"}`);
     const applyTip = this.isScaleOnly ? loc("apply.tipScale") : loc("apply.tip");
@@ -470,7 +470,7 @@ export default class BattlemapAssistant extends RulesMixin(HandlebarsApplication
       appliedTip: loc("setup.appliedTip"),
       // A map cell's worth has a field on every family but scale-only, where
       // one is asked for only when a drawn grid is to measure it.
-      showMapCell: !this.isScaleOnly || !!fit?.ok,
+      showMapCell: !this.isScaleOnly || Boolean(fit?.ok),
       cellUnitLabel: loc(this.isHex ? "fit.pxHex" : "fit.pxCell"),
       mapCellLabel: loc(this.isHex ? "fields.mapCellHex" : "fields.mapCellFeet"),
       mapCellHint: loc(this.isHex ? "fields.mapCellHexHint" : "fields.mapCellFeetHint"),
@@ -489,8 +489,8 @@ export default class BattlemapAssistant extends RulesMixin(HandlebarsApplication
         number: i + 1,
         across: boxSpan(r, "x"),
         down: boxSpan(r, "y"),
-        oneHex: !!r.oneHex,
-        showOneHex: this.isHex && (!fit?.ok || !!r.oneHex || !!fit.boxes?.find((b) => b.index === i)?.notOneHex),
+        oneHex: Boolean(r.oneHex),
+        showOneHex: this.isHex && (!fit?.ok || Boolean(r.oneHex) || Boolean(fit.boxes?.find((b) => b.index === i)?.notOneHex)),
         label: loc("samples.square", { n: i + 1, w: px1(r.w), h: px1(r.h) }),
         tip: this.#boxTip(r, i, fit),
       })),
@@ -500,7 +500,7 @@ export default class BattlemapAssistant extends RulesMixin(HandlebarsApplication
       }),
       scaleRow: this.samples.scale ? this.#scaleRow(this.samples.scale) : null,
       fit,
-      fitOk: !!fit?.ok,
+      fitOk: Boolean(fit?.ok),
       fitAffine: fit?.ok && fit.u ? { skew: fit.skewDeg.toFixed(2), rotation: fit.rotationDeg.toFixed(2) } : null,
       affineTip: loc("fit.affineTip"),
       dropBack,
@@ -521,9 +521,9 @@ export default class BattlemapAssistant extends RulesMixin(HandlebarsApplication
       pxPerUnit: pxPerUnit ? Number(pxPerUnit.toFixed(3)) : null,
       perUnitTip: pxPerUnit ? this.#perUnitTip(fit, unitLabel) : null,
       scaleDistance: scale ? Number(scale.distance.toFixed(3)) : null,
-      scaleClamped: !!scale?.clamped,
+      scaleClamped: Boolean(scale?.clamped),
       scaleClampedTip: scale?.clamped ? this.#clampedTip(scale, pxPerUnit, unitLabel) : null,
-      scalePinned: !!scale?.pinned,
+      scalePinned: Boolean(scale?.pinned),
       notAligned: this.family === "square" && !aligned,
       // The planner's verdict: it is also what disables the button, so the
       // lines above say why whenever it is off.
@@ -544,14 +544,14 @@ export default class BattlemapAssistant extends RulesMixin(HandlebarsApplication
       // express straight: crooked, or cells that are not square. A hex fit
       // has no skew or axis pair to straighten.
       canBake:
-        !this.isScaleOnly &&
-        !this.isHex &&
-        !!fit?.ok &&
-        hasBackground &&
-        (Math.abs(fit.skewDeg ?? 0) >= 0.1 ||
-          Math.abs(fit.rotationDeg ?? 0) >= 0.1 ||
-          Math.abs(fit.sizeX - fit.sizeY) / Math.max(fit.sizeX, fit.sizeY) >= 0.005),
-      warnRepitch: this.isScaleOnly && !gridless && !!scale && scale.size !== scene?.grid?.size,
+        !this.isScaleOnly
+        && !this.isHex
+        && Boolean(fit?.ok)
+        && hasBackground
+        && (Math.abs(fit.skewDeg ?? 0) >= 0.1
+          || Math.abs(fit.rotationDeg ?? 0) >= 0.1
+          || Math.abs(fit.sizeX - fit.sizeY) / Math.max(fit.sizeX, fit.sizeY) >= 0.005),
+      warnRepitch: this.isScaleOnly && !gridless && Boolean(scale) && scale.size !== scene?.grid?.size,
       willAddGrid: gridless && !this.isScaleOnly,
       // Named for the grid the family will actually write: a hex apply
       // promising a square one is the footer describing a different button.
@@ -583,7 +583,7 @@ export default class BattlemapAssistant extends RulesMixin(HandlebarsApplication
       confidenceLabel: fit?.ok ? loc(`fit.confidence.${fit.confidence}`) : null,
       // Empty until there is a fit or a measured bar to show; the lines under
       // it say what is missing, once.
-      showCard: !!fit?.ok || !!pxPerUnit,
+      showCard: Boolean(fit?.ok) || Boolean(pxPerUnit),
       sampleSummary: sampleSummary(this.samples),
       sampleTip: this.#sampleTip(fit, plan),
       // What the toolbar's "Clear all samples" just removed, offered back until
@@ -633,7 +633,7 @@ export default class BattlemapAssistant extends RulesMixin(HandlebarsApplication
       const figures = { value: figure(worth), units: unitLabel };
       const ruler = this.isScaleOnly && !(this.opts.mapCellFeet > 0) && this.comfortableCell != null;
       // Scale-only with no drawn cell and nothing typed has no square to match: the figure is the bar's or the scene's.
-      const drawn = !this.isScaleOnly || !!this.fit?.ok || this.opts.mapCellFeet > 0;
+      const drawn = !this.isScaleOnly || Boolean(this.fit?.ok) || this.opts.mapCellFeet > 0;
       if (ruler) empty = loc("tip.outputRuler", { ...figures, px: COMFORTABLE_PX });
       else if (drawn) empty = loc("tip.outputSquare", figures);
       else empty = loc(this.scaleBarFeet > 0 ? "tip.mapCellBar" : "tip.mapCellScene", figures);
@@ -715,7 +715,7 @@ export default class BattlemapAssistant extends RulesMixin(HandlebarsApplication
       samples: {
         boxes: this.samples.squares.length,
         corners: this.samples.corners.length,
-        bar: !!this.samples.scale,
+        bar: Boolean(this.samples.scale),
         barValue: this.opts.scaleValue > 0,
       },
       fit: fit ?? null,
@@ -1129,8 +1129,8 @@ export default class BattlemapAssistant extends RulesMixin(HandlebarsApplication
       session.opts.customFeet = num(d.customFeet);
       return;
     }
-    if (present("independentXY")) session.independentXY = !!d.independentXY;
-    if (present("allowSkew")) session.allowSkew = !!d.allowSkew;
+    if (present("independentXY")) session.independentXY = Boolean(d.independentXY);
+    if (present("allowSkew")) session.allowSkew = Boolean(d.allowSkew);
     // Every slot is taken before the first notification: a listener that
     // renders on it must plan from the values this submit carries. The
     // writes run in one batch, so the session's subscribers (this window
@@ -1151,7 +1151,7 @@ export default class BattlemapAssistant extends RulesMixin(HandlebarsApplication
       // A box's One hex tick posts `boxOneHex.<index>` (a checkbox posts its
       // state, ticked or not); a box the panel did not render it on is absent,
       // and keeps its word.
-      for (const [index, on] of Object.entries(d.boxOneHex ?? {})) session.setBoxOneHex(index, !!on);
+      for (const [index, on] of Object.entries(d.boxOneHex ?? {})) session.setBoxOneHex(index, Boolean(on));
       // A statement ABOUT THE SCENE, not part of the calibration arithmetic,
       // so it lands the moment it is chosen.
       BattlemapAssistant.#writeSystem(d.mapSystem || null);
@@ -1166,7 +1166,7 @@ export default class BattlemapAssistant extends RulesMixin(HandlebarsApplication
   static #writeSystem(mapSystem) {
     const scene = canvas?.scene;
     if (!scene || !game.user.isGM) return;
-    writeSceneSystem(scene, mapSystem).catch((err) => console.error(`${MODULE_ID} | scene system write failed`, err));
+    writeSceneSystem(scene, mapSystem).catch((error) => console.error(`${MODULE_ID} | scene system write failed`, error));
   }
 
   /**
@@ -1185,7 +1185,7 @@ export default class BattlemapAssistant extends RulesMixin(HandlebarsApplication
     if (next.ground === held.ground && next.territory === held.territory && next.climate === held.climate) return;
     this.#countryDraft = next;
     writeSceneSetup(scene, { country: next })
-      .catch((err) => console.error(`${MODULE_ID} | scene country write failed`, err))
+      .catch((error) => console.error(`${MODULE_ID} | scene country write failed`, error))
       .finally(() => {
         this.#countryDraft = null;
         this.render();

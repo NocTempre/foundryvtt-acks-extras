@@ -287,23 +287,31 @@ export default class ClassData extends foundry.abstract.TypeDataModel {
 
       cleaves: levelValueField(),
 
-      /** Demi-human tables carry racial modifiers pre-applied — consumers must
-       *  never add a racial-trait save bonus on top of a factored table. */
+      /**
+       * Demi-human tables carry racial modifiers pre-applied — consumers must
+       *  never add a racial-trait save bonus on top of a factored table.
+       */
       factored: bool(),
-      /** Offered by default in the pickers; everything else sits behind the
-       *  show-all toggle. The book's six core classes ship marked. */
+      /**
+       * Offered by default in the pickers; everything else sits behind the
+       *  show-all toggle. The book's six core classes ship marked.
+       */
       core: bool(),
       racialTraits: new ArrayField(new SchemaField({ name: str(), ref: str(), html: html() })),
 
-      /** The class's pool of available abilities — every class-scoped chooser
-       *  and the constructor's browsers draw from here. */
+      /**
+       * The class's pool of available abilities — every class-scoped chooser
+       *  and the constructor's browsers draw from here.
+       */
       inventory: new SchemaField({
         classProfs: refList(),
         powers: refList(),
         skills: new ArrayField(new SchemaField({ ref: str(), ladderKey: str() })),
       }),
-      /** Printed proficiency names that matched no world document at
-       *  materialize time — surfaced by the sheet, never silently dropped. */
+      /**
+       * Printed proficiency names that matched no world document at
+       *  materialize time — surfaced by the sheet, never silently dropped.
+       */
       unresolvedProfs: refList(),
 
       /**
@@ -326,19 +334,25 @@ export default class ClassData extends foundry.abstract.TypeDataModel {
 
       casting: new ArrayField(tradition()),
 
-      /** Groups of mutually exclusive class options; a starting template is
-       *  one such group, pointed at rather than moved. See `pathGroup`. */
+      /**
+       * Groups of mutually exclusive class options; a starting template is
+       *  one such group, pointed at rather than moved. See `pathGroup`.
+       */
       paths: new ArrayField(pathGroup()),
 
       templates: new ArrayField(template()),
-      /** Uuid of the generated RollTable linking the template bundles —
+      /**
+       * Uuid of the generated RollTable linking the template bundles —
        *  a VIEW of the bands; nothing reads it, so it cannot drift into a
-       *  second authority. Same cache semantics as a row's `bundle`. */
+       *  second authority. Same cache semantics as a row's `bundle`.
+       */
       templateTable: str(),
 
-      /** The race document this class is an expression of (cookbook id or
+      /**
+       * The race document this class is an expression of (cookbook id or
        *  uuid:…). Meaningful in BOTH modes: a simple-mode imported class may
-       *  bind its race so racial traits resolve from the race document. */
+       *  bind its race so racial traits resolve from the race document.
+       */
       race: str(),
 
       /**
@@ -357,14 +371,18 @@ export default class ClassData extends foundry.abstract.TypeDataModel {
           value: int(0, { min: 0 }),
           /** The 1-point split: "a" (Crusader) or "b" (Thief); "" elsewhere. */
           sub: str(),
-          /** Damage-bonus election where the value offers one: "", "melee",
-           *  "missile", "both". Vocabulary is the table's, not an enum. */
+          /**
+           * Damage-bonus election where the value offers one: "", "melee",
+           *  "missile", "both". Vocabulary is the table's, not an enum.
+           */
           damageBonus: str(),
         }),
         thievery: new SchemaField({
           value: int(0, { min: 0 }),
-          /** Chosen thief skills (ability refs); count is checked against
-           *  the thievery value's printed allowance. */
+          /**
+           * Chosen thief skills (ability refs); count is checked against
+           *  the thievery value's printed allowance.
+           */
           skills: refList(),
         }),
         /**
@@ -378,17 +396,23 @@ export default class ClassData extends foundry.abstract.TypeDataModel {
             type: str(),
             label: str(), // display override ("Runecasting"); "" = the type's
             value: int(0, { min: 0 }),
-            /** JJ's delayed-progress option (value gains start late). Stored;
-             *  derivation flags it rather than silently ignoring it. */
+            /**
+             * JJ's delayed-progress option (value gains start late). Stored;
+             *  derivation flags it rather than silently ignoring it.
+             */
             delayed: bool(),
           }),
         ),
-        /** Racial value spent, against the bound race document's ladder; -1 is
+        /**
+         * Racial value spent, against the bound race document's ladder; -1 is
          *  a class with no racial category at all, which the derivation reads
-         *  apart from a racial class that spends none (0). */
+         *  apart from a racial class that spends none (0).
+         */
         race: new SchemaField({ value: int(-1, { min: -1 }) }),
-        /** Trade-off elections (keys of the ruledata `tradeoffs` table:
-         *  armour/weapon/style narrowings and their kin). */
+        /**
+         * Trade-off elections (keys of the ruledata `tradeoffs` table:
+         *  armour/weapon/style narrowings and their kin).
+         */
         tradeoffs: refList(),
         /** Custom powers chosen with the picks the trade-offs yield. */
         powers: new ArrayField(
@@ -421,8 +445,10 @@ export default class ClassData extends foundry.abstract.TypeDataModel {
     return data;
   }
 
-  /** A class with no progression rows yet — the sheet explains instead of
-   *  offering an empty apply. */
+  /**
+   * A class with no progression rows yet — the sheet explains instead of
+   *  offering an empty apply.
+   */
   get isStub() {
     return !(this.levels ?? []).length;
   }

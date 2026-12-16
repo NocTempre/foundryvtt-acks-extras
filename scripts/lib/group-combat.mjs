@@ -209,7 +209,7 @@ async function absorbNested(combat, group, deploy) {
   for (const row of rows) {
     const token = /** @type {TokenDocument.Implementation} */ (row.token);
     if (combatExists(fightOf(token)?.combatId)) continue;
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- a combatant of the combat's own collection; the rule reads its type as no constructor's
+
     await sendOut(row, token, /** @type {GroupDoc} */ (token.actor), deploy);
   }
 }
@@ -292,8 +292,8 @@ export async function groupGangs(combat, group, bodies, { interval = POLL_INTERV
         console.warn(`${MODULE_ID} | the tracker never stored a group for ${/** @type {GroupDoc} */ (gang).name}`);
       }
     }
-  } catch (err) {
-    console.error(`${MODULE_ID} | grouping a fight's gangs failed`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | grouping a fight's gangs failed`, error);
   }
 }
 
@@ -355,7 +355,7 @@ async function onCombatDeleted(combat, { recall }) {
     for (const token of [...scene.tokens]) {
       const fight = fightOf(token);
       if (fight?.combatId !== combat.id) continue;
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- a world scene from `game.scenes`; the rule reads its stored type as no constructor's
+
       if (isGroup(token.actor)) await recall(token.actor, { scene });
       await token.update(released(fight));
     }
@@ -375,9 +375,9 @@ export function registerGroupCombat(ops) {
   /** @param {() => Promise<void>} work */
   const inTurn = (work) => {
     combatLane(work).catch(
-      /** @param {unknown} err */
-      (err) => {
-        console.error(`${MODULE_ID} | group combat failed`, err);
+      /** @param {unknown} error */
+      (error) => {
+        console.error(`${MODULE_ID} | group combat failed`, error);
       },
     );
   };

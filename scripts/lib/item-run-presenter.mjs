@@ -252,7 +252,7 @@ async function whisperSave({ message, key, subjectToken, item, rowKey, activatio
   const row = itemRunRowsOf(item).find((r) => r?.key === rowKey);
   const w = words();
   const { target, tip } = saveFigureOf(subjectToken.actor, row, item);
-  const inFight = !!fightOf(subjectToken);
+  const inFight = Boolean(fightOf(subjectToken));
   const names = conditionNames(row).join(", ");
   const model = saveCardModel({
     title: loc(engaged ? "itemRun.card.engagedTitle" : "itemRun.card.whisperTitle", { item: item.name }), subtitle: subjectToken.name, words: w, target, targetTip: tip, ids: { itemUuid: item.uuid, rowKey, activationId }, subject: subjectToken.uuid, entryKey: key, messageId: message.id,
@@ -379,7 +379,7 @@ async function postOutcome(result) {
   const bearer = { uuid: result.actorUuid ?? "", name: result.actorName ?? "" };
   const card = {
     ...newCard({ itemUuid: result.itemUuid ?? "", rowKey: result.rowKey, activationId: result.activationId, kind: result.kind, bearer, cardId: foundry.utils.randomID() }),
-    title: result.itemName ?? "", subtitle: result.subtitle || bearer.name, ...(result.facts ?? {}), saveName: result.saveName ?? "", saveMod: result.saveMod ?? null, actorUuid: bearer.uuid,
+    title: result.itemName ?? "", subtitle: result.subtitle || bearer.name, ...result.facts, saveName: result.saveName ?? "", saveMod: result.saveMod ?? null, actorUuid: bearer.uuid,
     subjects: Object.fromEntries((result.subjects ?? []).map((s) => [safeKey(s.key), { uuid: s.key, name: s.name, state: "in", latest: "" }])), entries: {},
   };
   await ChatMessage.create({ speaker: ChatMessage.getSpeaker?.({ actor: actorOfUuid(bearer.uuid) }), content: storedContent(card.title, card.subtitle), flags: { [MODULE_ID]: { [FLAG_ITEM_RUN_CARD]: card } } });
@@ -506,7 +506,7 @@ function burstBody(message, card) {
   return renderRollCard(burstCardModel({
     title, subtitle, words: w, note: `${loc("itemRun.card.areaLine", { radius: card.radius })} (${cite})`, noteTooltip: loc("itemRun.card.areaTip", { radius: card.radius, cite }),
     rolledLine: loc(types ? "itemRun.card.rolledLineTypes" : "itemRun.card.rolledLine", { dice: card.dice, rolled: card.rolled, types }), rows, vehicles,
-    buildingsLine: loc("itemRun.card.buildingsLine", { rolled: card.rolled, cite }), canSave: !!card.saveName,
+    buildingsLine: loc("itemRun.card.buildingsLine", { rolled: card.rolled, cite }), canSave: Boolean(card.saveName),
     ids: { itemUuid: card.itemUuid, rowKey: card.rowKey ?? "", activationId: card.activationId }, messageId: message.id,
     seat: {
       judge: judgeDeclares(), ownsSubject: (key) => owns(fromUuidSync(key)),
@@ -522,7 +522,6 @@ const outcomeWords = () => ({ ...words(), ...readWords(OUTCOME_WORD_KEYS) });
 
 /** Whether this window's user owns a document, by Foundry's own test: a Judge's seat owns every one, and no role is read. */
 const ownsDoc = (doc) => doc?.isOwner === true;
-
 
 /** The text and tooltip a drinker's heal reads as: "Healed {amount}", with the dice, what they rolled and the page. */
 function healedRow({ amount, dice, rolled, cite }) {
@@ -628,7 +627,7 @@ function outcomeBody(message, card) {
   });
   return renderRollCard(outcomeCardModel({
     title: swig ? loc("itemRun.card.swigTitle", { item: card.title ?? "" }) : (card.title ?? ""), subtitle: card.subtitle || card.bearer?.name, words: w, rows,
-    ids, messageId: message.id, canSave: !!saveName, lines: [...(saveName ? [] : [w.noSaveLine]), ...(view?.lines?.(card) ?? [])],
+    ids, messageId: message.id, canSave: Boolean(saveName), lines: [...(saveName ? [] : [w.noSaveLine]), ...(view?.lines?.(card) ?? [])],
     seat: { judge: judgeDeclares(), ownsSubject: (key) => ownsDoc(fromUuidSync(key)), mayUndo: (entry, key) => mayUndoEntry(entry, game.user.id, ownerIdsOf(fromUuidSync(key))) },
   }));
 }
@@ -886,8 +885,8 @@ function whisperBody(w) {
   const names = conditionNames(row).join(", ");
   return renderRollCard(saveCardModel({
     title: loc(w.engaged ? "itemRun.card.engagedTitle" : "itemRun.card.whisperTitle", { item: item?.name ?? "" }), subtitle: token?.name ?? "", words: words(), target, targetTip: tip, ids: { itemUuid: w.itemUuid, rowKey: w.rowKey, activationId: w.activationId },
-    subject: w.subject, entryKey: w.entryKey, messageId: w.messageId, entry: card ? entry : null, canPress: mine && (entry?.state ?? "open") === "open" && !!entry,
-    ifFails: names ? loc("itemRun.card.ifFails", { names, life: lifeWord(failLife(row, !!fightOf(token))) }) : "",
+    subject: w.subject, entryKey: w.entryKey, messageId: w.messageId, entry: card ? entry : null, canPress: mine && (entry?.state ?? "open") === "open" && Boolean(entry),
+    ifFails: names ? loc("itemRun.card.ifFails", { names, life: lifeWord(failLife(row, Boolean(fightOf(token)))) }) : "",
     ...(entry?.state === "closed" ? { closedWord: loc("itemRun.card.closedBy", { name: entry.closedBy?.name ?? "" }) } : {}),
   }));
 }

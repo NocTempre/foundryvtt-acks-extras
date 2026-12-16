@@ -138,7 +138,7 @@ function advanceWeatherRuns(prior, diseaseFx) {
 
 /** The sun's damage: a rolled die or a flat figure; null when unimported. */
 async function sunburnDamage(sunburn) {
-  if (isDiceExpression(sunburn.damage)) return throwDie(String(sunburn.damage).replace(/\s+/g, ""));
+  if (isDiceExpression(sunburn.damage)) return throwDie(String(sunburn.damage).replaceAll(/\s+/g, ""));
   const flat = numOrNull(sunburn.damage);
   return flat != null && flat > 0 ? flat : null;
 }
@@ -302,8 +302,8 @@ async function walkExposure(state, { hours, band, protectedFrom, atHeatSource, w
     const step = advanceExposureHour(s, { band, protectedFrom, atHeatSource, wet, coldRoll });
     s = step.state;
     drain += step.drain;
-    unrolled = unrolled || step.unrolled;
-    worsened = worsened || step.worsened;
+    unrolled ||= step.unrolled;
+    worsened ||= step.worsened;
   }
   return { state: s, drain, unrolled, worsened };
 }
@@ -345,7 +345,7 @@ export async function runProvisionDay(formation) {
   const rows = mouthsOf(formation ?? {}).rows.filter((r) => r.actor);
   const actors = rows.map((r) => r.actor);
   const bodies = rows.map((r) => r.bodies);
-  if (!bodies.some((n) => n > 0)) return null;
+  if (bodies.every((n) => !(n > 0))) return null;
 
   const travel = travelOf(formation);
   // The days of food the press gave each row for the day being closed.
@@ -492,8 +492,8 @@ export async function runProvisionDay(formation) {
         data: { names: report.filter((r) => r.worsened).map((r) => r.name) },
         messageId: message?.id ?? null,
       });
-    } catch (err) {
-      console.error(`${MODULE_ID} | the weather's toll could not be posted; the day still ends`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | the weather's toll could not be posted; the day still ends`, error);
     }
   }
 

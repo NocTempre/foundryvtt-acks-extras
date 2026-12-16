@@ -105,8 +105,8 @@ async function placePileToken(pile, spot) {
 async function unwind({ pile, item, keepPile = false }) {
   try {
     if (item && !item.isDeleted && item.getFlag?.(MODULE_ID, SET_DOWN_FLAG)) await item.unsetFlag(MODULE_ID, SET_DOWN_FLAG);
-  } catch (err) {
-    console.error(`${MODULE_ID} | set-down could not clear the container's record`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | set-down could not clear the container's record`, error);
   }
   if (!pile) return;
   try {
@@ -116,8 +116,8 @@ async function unwind({ pile, item, keepPile = false }) {
     }
     await removePileTokens(pile);
     await pile.delete();
-  } catch (err) {
-    console.error(`${MODULE_ID} | set-down could not remove its pile`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | set-down could not remove its pile`, error);
   }
 }
 
@@ -136,17 +136,17 @@ export async function setDownRelay({ actorUuid, itemId, sceneId = null, requestU
 
   const spot = pickSpot(standingSpots(actor), sceneId);
   const plan = planSetDown({
-    seat: { judge, ownsCharacter: !!sender && !!actor.testUserPermission?.(sender, "OWNER") },
-    actor: { uuid: actor.uuid, name: actor.name, isToken: !!actor.isToken },
+    seat: { judge, ownsCharacter: Boolean(sender) && Boolean(actor.testUserPermission?.(sender, "OWNER")) },
+    actor: { uuid: actor.uuid, name: actor.name, isToken: Boolean(actor.isToken) },
     item: item && {
       id: item.id,
       name: item.name,
       isContainer: isContainer(item),
-      nested: !!containedIn(item),
+      nested: Boolean(containedIn(item)),
       worn: isWorn(item),
       slot: wornSlotOf(item),
     },
-    hasSpot: !!spot,
+    hasSpot: Boolean(spot),
   });
   if (!plan.ok) return { ok: false, reason: plan.reason };
 
@@ -171,8 +171,8 @@ export async function setDownRelay({ actorUuid, itemId, sceneId = null, requestU
     landed = true;
     // Built: from here the pile is deleted when its last item goes.
     await pile.update({ [`flags.${MODULE_ID}.${GROUND_FLAG}.building`]: false });
-  } catch (err) {
-    console.error(`${MODULE_ID} | set down failed`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | set down failed`, error);
     // Once the goods have landed the pile is theirs: deleting it would hand
     // them back through the storage cleanup. It is kept still marked building,
     // which no hook deletes.
@@ -242,7 +242,7 @@ export async function setDown(actor, item) {
  * active Judge's seat, so a hook every window hears acts once. A Player's seat
  * never writes or deletes a pile.
  */
-const writesHere = () => game.system?.id === "acks" && !!game.user?.isGM && isPrimaryGM();
+const writesHere = () => game.system?.id === "acks" && Boolean(game.user?.isGM) && isPrimaryGM();
 
 /** Piles waiting out their delay, by pile id. */
 const pending = new Map();
@@ -257,7 +257,7 @@ const pending = new Map();
 export async function sweepPile(pile) {
   const live = game.actors?.get(pile?.id) ?? null;
   if (!live || !isGroundPile(live)) return false;
-  const building = !!live.getFlag(MODULE_ID, GROUND_FLAG)?.building;
+  const building = Boolean(live.getFlag(MODULE_ID, GROUND_FLAG)?.building);
   if (!pileIsEmpty({ count: live.items.size, building })) return false;
   await removePileTokens(live);
   await live.delete();
@@ -269,7 +269,7 @@ function scheduleSweep(pile, delay) {
   clearTimeout(pending.get(pile.id)?.timer);
   const run = () => {
     pending.delete(pile.id);
-    return sweepPile(pile).catch((err) => console.error(`${MODULE_ID} | ground pile sweep failed`, err));
+    return sweepPile(pile).catch((error) => console.error(`${MODULE_ID} | ground pile sweep failed`, error));
   };
   pending.set(pile.id, {
     run,
@@ -299,8 +299,8 @@ export async function onDeleteActor(actor) {
   if (!isGroundPile(actor) || !writesHere()) return;
   try {
     await removePileTokens(actor);
-  } catch (err) {
-    console.error(`${MODULE_ID} | ground pile tokens were not removed`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | ground pile tokens were not removed`, error);
   }
 }
 
@@ -321,7 +321,7 @@ export async function onCreateItem(item) {
       parent: { uuid: parent.uuid, isProvider: isProvider(parent) },
       itemId: item.id,
       equippable: isEquippable(item),
-      nested: !!containedIn(item),
+      nested: Boolean(containedIn(item)),
       coinOrder: coinOrderOf(parent),
     });
     if (plan.wear?.slot) await wearAt(item, plan.wear.slot);
@@ -329,8 +329,8 @@ export async function onCreateItem(item) {
     else if (plan.unwear) await wearAt(item, null);
     if (plan.coinOrder) await setCoinOrder(parent, plan.coinOrder);
     if (plan.clear) await item.unsetFlag(MODULE_ID, SET_DOWN_FLAG);
-  } catch (err) {
-    console.error(`${MODULE_ID} | set-down arrival failed for "${item?.name}"`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | set-down arrival failed for "${item?.name}"`, error);
   }
 }
 

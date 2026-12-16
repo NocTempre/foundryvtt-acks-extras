@@ -37,8 +37,8 @@ export function readoutTextOn(holder, token, anchorY) {
     new Text("", {
       fontFamily: "Signika, sans-serif",
       fontSize: 14,
-      fill: 0xffffff,
-      stroke: 0x000000,
+      fill: 0xFF_FF_FF,
+      stroke: 0x00_00_00,
       strokeThickness: 4,
       align: "center",
       wordWrap: true,

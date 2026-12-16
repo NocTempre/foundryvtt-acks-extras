@@ -72,6 +72,7 @@ globalThis.Roll = class {
   constructor(formula) {
     this.formula = formula;
   }
+
   async evaluate() {
     rollLog.push(this.formula);
     const queue = rigs.get(this.formula);
@@ -118,7 +119,7 @@ const ok = async (name, fn) => {
   const left = rigSpent();
   assert.deepEqual(left, [], `${name}: rigged rolls left unthrown`);
   passed++;
-  console.log("ok   " + name);
+  console.log(`ok   ${name}`);
 };
 
 /* -------------------------------------------- */
@@ -204,7 +205,7 @@ function makeActor(name, { items = [], death = 12, con = 0, type = "character", 
     },
     async toggleStatusEffect(status, { active }) {
       const at = effects.findIndex((e) => e.statuses.has(status));
-      if (active && at < 0) {
+      if (active && at === -1) {
         const effect = {
           statuses: new Set([status]),
           flags: {},
@@ -213,7 +214,7 @@ function makeActor(name, { items = [], death = 12, con = 0, type = "character", 
           },
         };
         effects.push(effect);
-      } else if (!active && at >= 0) effects.splice(at, 1);
+      } else if (!active && at !== -1) effects.splice(at, 1);
     },
     has: (status) => effects.some((e) => e.statuses.has(status)),
   };
@@ -602,4 +603,4 @@ await ok("only a Judge runs the night, and an empty order has none", async () =>
   assert.equal(fatigueOfActor(a), undefined);
 });
 
-console.log("\ntest-rest: all " + passed + " checks passed");
+console.log(`\ntest-rest: all ${passed} checks passed`);

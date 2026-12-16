@@ -37,7 +37,7 @@ const isRole = (role) => typeof role === "string" && ROLE_KEYS.has(role);
  */
 export function cleanSubgroupName(name) {
   if (typeof name !== "string") return "";
-  return name.replace(/\s+/g, " ").trim().slice(0, SUBGROUP_NAME_MAX).trim();
+  return name.replaceAll(/\s+/g, " ").trim().slice(0, SUBGROUP_NAME_MAX).trim();
 }
 
 /**
@@ -81,7 +81,7 @@ export function subgroupOf(record, actorId) {
 export function placeRole(record, groupId) {
   const groups = subgroupsOf(record);
   const at = groups.findIndex((g) => g.id === groupId);
-  if (at < 0) return null;
+  if (at === -1) return null;
   if (at === 0) return ROLES.SCOUT;
   return at === groups.length - 1 ? ROLES.REARGUARD : null;
 }
@@ -145,7 +145,7 @@ export function renameSubgroup(draft, groupId, name) {
 export function dropSubgroup(draft, groupId) {
   const groups = listOf(draft);
   const at = groups.findIndex((g) => g.id === groupId);
-  if (at < 0) return false;
+  if (at === -1) return false;
   groups.splice(at, 1);
   return true;
 }
@@ -177,7 +177,7 @@ export function placeInSubgroup(draft, groupId, actorId, { index = null } = {}) 
   let roles = [];
   for (const group of groups) {
     const at = group.members.findIndex((m) => m.actorId === actorId);
-    if (at < 0) continue;
+    if (at === -1) continue;
     roles = group.members[at].roles;
     group.members.splice(at, 1);
   }
@@ -193,7 +193,7 @@ export function unplaceFromSubgroup(draft, actorId) {
   let found = false;
   for (const group of listOf(draft)) {
     const at = group.members.findIndex((m) => m.actorId === actorId);
-    if (at < 0) continue;
+    if (at === -1) continue;
     group.members.splice(at, 1);
     found = true;
   }

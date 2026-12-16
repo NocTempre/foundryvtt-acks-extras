@@ -81,10 +81,10 @@ export function isTrader(actor) {
  * @param {Actor} actor
  * @returns {boolean}
  */
-export const traderTabShown = (actor) => !!actor?.isOwner && isTrader(actor);
+export const traderTabShown = (actor) => Boolean(actor?.isOwner) && isTrader(actor);
 
 /** Whether the Trader flag stands on the character (the chip's state, apart from what else makes a trader). */
-const flaggedTrader = (actor) => !!actor?.getFlag?.(MODULE_ID, ITEM_FLAG)?.[TRADER_FLAG];
+const flaggedTrader = (actor) => Boolean(actor?.getFlag?.(MODULE_ID, ITEM_FLAG)?.[TRADER_FLAG]);
 
 /** The owner marks the character a trader, or not: flips the flag `isTrader` reads. */
 async function toggleTraderFlag(actor) {
@@ -158,7 +158,7 @@ export function buildTraderTab(actor, { compare = null } = {}) {
           tip: beliefTipText(b, { outcome: r.outcome, isGM, goods, day: when, assessor: assessorName }),
         })),
         // The Judge always may; a player only on a report stamped to a character they own.
-        canManage: !!item && ownsReport(item),
+        canManage: Boolean(item) && ownsReport(item),
       };
     }),
   }));
@@ -182,7 +182,7 @@ export function buildTraderTab(actor, { compare = null } = {}) {
       available: markets.length >= 2,
       optionsA: options(a),
       optionsB: options(b),
-      ready: !!(a && b),
+      ready: Boolean(a && b),
       nameA: markets.find((m) => m.uuid === a)?.name ?? "",
       nameB: markets.find((m) => m.uuid === b)?.name ?? "",
       rows: rows.map((r) => ({
@@ -209,7 +209,7 @@ export function bindTraderTab(sheet) {
     picker.dataset.wired = "1";
     picker.addEventListener("change", (event) => {
       event.stopPropagation();
-      sheet._traderCompare = { ...(sheet._traderCompare ?? {}), [picker.dataset.traderCompare]: picker.value };
+      sheet._traderCompare = { ...sheet._traderCompare, [picker.dataset.traderCompare]: picker.value };
       sheet.render();
     });
   }

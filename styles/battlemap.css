@@ -498,6 +498,7 @@
 
 .acks-extras-terrain-swatches {
   display: grid;
+
   /* minmax(0, …): a bare 1fr track never shrinks below its longest nowrap
      label, so a long kind pushes the second column past the window's edge,
      where the scroll contract clips it instead of scrolling. */
@@ -527,6 +528,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+
   /* Not rem: a rem sits off the --acks-fs-* ratios, so the glyph in this chip
      would not move in step with the panel around it. The chip's own box stays rem — it is a swatch. */
   font-size: var(--acks-fs-fine);
@@ -735,7 +737,7 @@
 .acks-extras-scene-system:focus-visible {
   background: none;
   box-shadow: none;
-  text-shadow: 0 0 4px currentColor;
+  text-shadow: 0 0 4px currentcolor;
 }
 
 .acks-extras-scene-system[data-system="none"] {
@@ -760,5 +762,5 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top right, transparent calc(50% - 1px), currentColor calc(50% - 1px), currentColor calc(50% + 1px), transparent calc(50% + 1px));
+  background: linear-gradient(to top right, transparent calc(50% - 1px), currentcolor calc(50% - 1px), currentcolor calc(50% + 1px), transparent calc(50% + 1px));
 }

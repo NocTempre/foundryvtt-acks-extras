@@ -29,10 +29,10 @@ import { bodiesFromRecord, playerLog, sessionEntries } from "./session-logic.mjs
 import { readSession, readWorld, writeSession } from "./session.mjs";
 
 const refuse = (reason, extra = {}) => ({ ok: false, reason, ...extra });
-const isGM = () => !!game.user?.isGM;
+const isGM = () => Boolean(game.user?.isGM);
 
 /** Does this seat own the actor? A player's plan request for anyone else would be dropped by the relay without an answer, so it is refused here. */
-const ownsActor = (actorId) => !!game.actors?.get(actorId)?.isOwner;
+const ownsActor = (actorId) => Boolean(game.actors?.get(actorId)?.isOwner);
 
 /** The activity key a layer name is assigned through. */
 const activityOf = (layer) => (layer === LAYER.METHODICAL ? ACTIVITY.METHODICAL : layer === LAYER.HASTY ? ACTIVITY.HASTY : null);
@@ -65,7 +65,7 @@ export function createSceneSearchApi({ plan, request, record = defaultRecord, an
 
     const fight = recordMessageId ? normalizeRecord(record(recordMessageId)) : null;
     // A card that opened a scene once deals nothing again, whoever asks: the session reopens on the record's bodies and takes back the pot its first opening dealt. A deal the caller names (`sources`) is the caller's own and runs as asked.
-    const reopening = !!fight?.opened && !Array.isArray(sources);
+    const reopening = Boolean(fight?.opened) && !Array.isArray(sources);
     // A linked table is a roll, so it is drawn once the cheap refusals are past and only when the deal is the record's own.
     const drawn = {};
     if (fight && !reopening && !Array.isArray(sources) && drawTable) {
@@ -94,7 +94,7 @@ export function createSceneSearchApi({ plan, request, record = defaultRecord, an
     const session = { sceneId, placeUuid, recordMessageId, potUuid, shown: false, bodies, lots, log: [] };
     await writeSession(formation, session);
     // `potGone` is true where the card kept a pot and it is no longer there, so a reopened scene has its bodies and nothing to find.
-    return { ok: true, session: readSession(formation), potUuid, ...(reopening ? { reopened: true, potGone: !!fight.potUuid && !potUuid } : {}) };
+    return { ok: true, session: readSession(formation), potUuid, ...(reopening ? { reopened: true, potGone: Boolean(fight.potUuid) && !potUuid } : {}) };
   }
 
   async function end(partyId) {
@@ -125,7 +125,7 @@ export function createSceneSearchApi({ plan, request, record = defaultRecord, an
     if (!key) return refuse(SESSION_REFUSAL.NOT_OFFERED);
     const world = readWorld(formation);
     if (!world) return refuse(SESSION_REFUSAL.NO_SESSION);
-    if (!seatView(world.entries, { isGM: isGM() }).some((e) => e.key === entryKey)) return refuse(SESSION_REFUSAL.UNKNOWN_ENTRY);
+    if (seatView(world.entries, { isGM: isGM() }).every((e) => !(e.key === entryKey))) return refuse(SESSION_REFUSAL.UNKNOWN_ENTRY);
     if (!formation.members?.some((m) => m.actorId === actorId)) return refuse(SESSION_REFUSAL.NOT_A_MEMBER);
     if (!isGM() && !ownsActor(actorId)) return refuse(SESSION_REFUSAL.NOT_ALLOWED);
     const turnPlan = await planOf();

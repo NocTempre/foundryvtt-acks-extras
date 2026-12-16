@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 
 globalThis.Hooks = { on() {}, once() {}, call() {}, callAll() {} };
-globalThis.foundry ={ utils: { deepClone: (v) => structuredClone(v) } };
+globalThis.foundry = { utils: { deepClone: (v) => structuredClone(v) } };
 const { manifestRows, manifestTotals, removeLoads } = await import(new URL("../scripts/markets/engine/manifest.mjs", import.meta.url));
 
 let checks = 0;
@@ -108,7 +108,7 @@ check(() => {
   assert.ok(took.removed.every((r) => !("_id" in r)), "snapshots carry no id");
   assert.deepEqual(took.removed[0].flags["acks-extras"].markets, { merchandise: true, category: "alpha" }, "the flag travels inside the snapshot");
   assert.deepEqual(holder.log.deletes, ["s1"], "the emptied stack is deleted");
-  assert.deepEqual(holder.log.updates, [{ _id: "s2", "system.quantity": 2 }], "the broken stack keeps its remainder");
+  assert.deepEqual(holder.log.updates, [{ "_id": "s2", "system.quantity": 2 }], "the broken stack keeps its remainder");
 });
 check(() => assert.equal(holder.items[0].system.quantity, 3, "the live stack data is not mutated by the snapshot"));
 
@@ -118,7 +118,7 @@ check(() => {
   assert.equal(frac.ok, true);
   assert.deepEqual(frac.removed.map((r) => r.system.quantity), [2, 2], "each snapshot counts the whole loads drawn, never a fraction");
   assert.deepEqual(fracHolder.log.deletes, ["f1"], "a stack of 2.5 drawn by 2 is emptied and deleted");
-  assert.deepEqual(fracHolder.log.updates, [{ _id: "f2", "system.quantity": 1 }], "and a broken one keeps a whole number of loads");
+  assert.deepEqual(fracHolder.log.updates, [{ "_id": "f2", "system.quantity": 1 }], "and a broken one keeps a whole number of loads");
 });
 
 const shortHolder = holderOf([load("s1", "alpha", 3), load("s3", "alpha", 2, { owner: "Actor.other" })]);

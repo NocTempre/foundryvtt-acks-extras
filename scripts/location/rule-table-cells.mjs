@@ -166,7 +166,7 @@ export function columnsFromDrafts(drafts, stored = [], i18n = globalThis.game?.i
     const key = String(d?.key ?? "").trim();
     const kept = stored.find((c) => c.key === key);
     const typed = String(d?.label ?? "").trim();
-    const column = { key, label: kept?.label && typed === labelDraft(kept, i18n) ? kept.label : typed, type: d?.type, blank: !!d?.blank };
+    const column = { key, label: kept?.label && typed === labelDraft(kept, i18n) ? kept.label : typed, type: d?.type, blank: Boolean(d?.blank) };
     if (column.type === "choice") {
       const text = String(d?.choices ?? "");
       const old = stored.find((c) => c.key === column.key);

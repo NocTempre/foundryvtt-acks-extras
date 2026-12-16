@@ -115,7 +115,7 @@ export class AbilityRollEditor extends HandlebarsApplicationMixin(ApplicationV2)
   #find() {
     const rolls = rollsOf(this.item);
     const index = rolls.findIndex((r, i) => keyOf(r, i) === this.rollKey);
-    return { rolls, index, roll: index < 0 ? null : rolls[index] };
+    return { rolls, index, roll: index === -1 ? null : rolls[index] };
   }
 
   /** @override */
@@ -147,7 +147,7 @@ export class AbilityRollEditor extends HandlebarsApplicationMixin(ApplicationV2)
       context.kind = this.#shownKind = null;
       context.isMeasure = true;
       context.choices = { ...common, rollType: choicesOf(THROW_TYPES), score: choicesOf(ATTRIBUTES) };
-      context.hasScore = !!roll.score?.key;
+      context.hasScore = Boolean(roll.score?.key);
       context.preview = this.#preview(context.roll);
       return context;
     }
@@ -173,7 +173,7 @@ export class AbilityRollEditor extends HandlebarsApplicationMixin(ApplicationV2)
     context.scaleLabel = VALUE_SCALES[scale]?.label ?? scale;
     // The multiplier only exists once a score is named, so the window has to
     // know which state it rendered in — the same reason `#shownKind` exists.
-    context.hasScore = !!roll.score?.key;
+    context.hasScore = Boolean(roll.score?.key);
     // The class list is read whole before it is offered: a class its shelf has let
     // go would otherwise leave the stored one out and the select would submit its
     // first option.
@@ -320,7 +320,7 @@ export class AbilityRollEditor extends HandlebarsApplicationMixin(ApplicationV2)
   static async #onAddStep() {
     await this.#apply((roll) => {
       const steps = roll.target.breakpoints ?? [];
-      const last = steps[steps.length - 1];
+      const last = steps.at(-1);
       // Each rung continues one step past the last, so typing a ladder means
       // typing values, not levels.
       steps.push({ atLevel: last ? Number(last.atLevel ?? 0) + 1 : 1, value: last?.value ?? null, outcome: "", text: "" });
@@ -370,7 +370,7 @@ function editRoll(event, target) {
 async function deleteRoll(event, target) {
   const rolls = readRolls(this.item);
   const index = rolls.findIndex((r, i) => keyOf(r, i) === target.dataset.rollKey);
-  if (index < 0) return;
+  if (index === -1) return;
   const name = labelOf(rolls[index]);
   const ok = await foundry.applications.api.DialogV2.confirm({
     classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
@@ -396,7 +396,7 @@ async function moveRoll(item, rollKey, delta) {
   const rolls = readRolls(item);
   const index = rolls.findIndex((r, i) => keyOf(r, i) === rollKey);
   const to = index + delta;
-  if (index < 0 || to < 0 || to >= rolls.length) return;
+  if (index === -1 || to < 0 || to >= rolls.length) return;
   for (let i = 0; i < rolls.length; i++) if (!rolls[i].key) rolls[i].key = keyOf(rolls[i], i);
   const [moved] = rolls.splice(index, 1);
   rolls.splice(to, 0, moved);

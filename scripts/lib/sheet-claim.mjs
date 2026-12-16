@@ -110,7 +110,7 @@ export async function clearForeignSheetPins() {
     if (!pins) continue;
     for (const [type, id] of Object.entries(pins)) {
       if (!type.startsWith(`${MODULE_ID}.`) || ours(id)) continue;
-      // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- the setting's object loses exactly the pin named by the loop's key
+
       delete pins[type];
       cleared.push(`${documentName}.${type} → ${id}`);
     }
@@ -149,13 +149,13 @@ export async function registerForeignDetailsFallback() {
 async function claimSheets() {
   try {
     await registerForeignDetailsFallback();
-  } catch (err) {
-    console.error(`${MODULE_ID} | the details fallback could not be registered`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | the details fallback could not be registered`, error);
   }
   try {
     if (reclaimSubtypeSheets().length) await clearForeignSheetPins();
-  } catch (err) {
-    console.error(`${MODULE_ID} | this module's sub-type sheets could not be reclaimed`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | this module's sub-type sheets could not be reclaimed`, error);
   }
 }
 

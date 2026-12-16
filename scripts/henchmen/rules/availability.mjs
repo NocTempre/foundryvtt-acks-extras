@@ -126,7 +126,7 @@ export function overrideRarity(overrides, classKey) {
  */
 export function classBlocked(blocked, classKey) {
   const wanted = String(classKey ?? "").toLowerCase().trim();
-  return !!wanted && (blocked ?? []).some((c) => String(c ?? "").toLowerCase().trim() === wanted);
+  return Boolean(wanted) && (blocked ?? []).some((c) => String(c ?? "").toLowerCase().trim() === wanted);
 }
 
 /**
@@ -151,7 +151,7 @@ export function offerableClasses(variant = "default") {
  */
 export function shiftRarity(tier, shift) {
   const idx = RARITY_TIERS.indexOf(tier);
-  if (idx < 0) return null;
+  if (idx === -1) return null;
   const next = idx + shift;
   if (next >= RARITY_TIERS.length) return null;
   return RARITY_TIERS[Math.max(0, next)];

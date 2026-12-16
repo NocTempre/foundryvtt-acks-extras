@@ -456,7 +456,7 @@ async function runRequest(formation, user, type, payload) {
       // Recompute position from live state: the requesting client's view may
       // be stale, the actor id never is.
       const index = formation.members.findIndex((m) => m.actorId === payload.actorId);
-      if (index < 0) return;
+      if (index === -1) return;
       const frontage = getFrontage(formation);
       const delta = arrowDelta(frontage, index, payload.dir);
       if (!delta) return; // an edge, or no direction
@@ -504,7 +504,7 @@ async function runRequest(formation, user, type, payload) {
     /* --- Leave a casualty where they fell, or go back for them --- */
     case "leftBehind": {
       if (!userOwnsMember(formation, user, payload.actorId)) return;
-      if (!formation.members.some((m) => m?.actorId === payload.actorId)) return;
+      if (formation.members.every((m) => !(m?.actorId === payload.actorId))) return;
       const leaving = await toggleMemberLeft(formation, payload.actorId);
       if (leaving === null) return;
       await announceDeclaration(formation, user, loc(leaving ? "request.leftBehind" : "request.wentBackFor", {

@@ -148,7 +148,7 @@ export class GroupSheet extends WatchMixin(PicksMixin(HandlebarsApplicationMixin
       stateLabel: loc(`memberState.${m.state}`),
       note: m.note,
       hp: m.delta?.system?.hp ?? null,
-      hasActor: !!m.actorUuid,
+      hasActor: Boolean(m.actorUuid),
       kit: m.state === GROUP_STATE.materialized ? (kits?.member?.(this.actor, stack, m) ?? null) : null,
     });
 
@@ -161,7 +161,7 @@ export class GroupSheet extends WatchMixin(PicksMixin(HandlebarsApplicationMixin
         img: tmpl.snapshot?.img || "",
         label: tmpl.label || "",
         type: tmpl.type || "",
-        hasTemplate: !!(tmpl.uuid || tmpl.label),
+        hasTemplate: Boolean(tmpl.uuid || tmpl.label),
         size: { current: stack.size?.current ?? 0, initial: stack.size?.initial ?? 0, pristine: sys.pristineCountOf(stack) },
         countTip: GroupSheet.#countTip(stack, sources[i]),
         chips: genChipsFor([stack], { redraw: this }),
@@ -199,7 +199,7 @@ export class GroupSheet extends WatchMixin(PicksMixin(HandlebarsApplicationMixin
 
     context.hasStacks = context.stacks.length > 0;
     context.categories = Object.fromEntries(
-      Object.entries(GROUP_CATEGORY).map(([k, label]) => [k, game.i18n.has(label) ? game.i18n.localize(label) : k])
+      Object.entries(GROUP_CATEGORY).map(([k, label]) => [k, game.i18n.has(label) ? game.i18n.localize(label) : k]),
     );
     context.employers = GroupSheet.#employerChoices(sys.unit?.employerUuid ?? "");
     context.reveal = judge && sys.reveal ? this.#revealView() : null;
@@ -231,7 +231,7 @@ export class GroupSheet extends WatchMixin(PicksMixin(HandlebarsApplicationMixin
       .filter((a) => a.type === ACTOR_TYPE.character && a.isOwner && !bases.has(a.uuid))
       .map((a) => ({ uuid: a.uuid, name: a.name }))
       .sort((a, b) => a.name.localeCompare(b.name));
-    if (stored && !rows.some((r) => r.uuid === stored)) rows.push({ uuid: stored, name: fromUuidSync(stored)?.name ?? stored });
+    if (stored && rows.every((r) => !(r.uuid === stored))) rows.push({ uuid: stored, name: fromUuidSync(stored)?.name ?? stored });
     return rows.map((r) => ({ ...r, selected: r.uuid === stored }));
   }
 

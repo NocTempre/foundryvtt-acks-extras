@@ -118,12 +118,12 @@ function tableCandidates(lines) {
   const flush = () => {
     if (run.length >= 3) {
       const xs = [...new Set(run.flatMap((l) => l.xs.map((x) => Math.round(x / 3) * 3)))].sort((a, b) => a - b);
-      out.push({ col: run[0].col, y0: run[0].y, y1: run[run.length - 1].y, rows: run.length, colX: xs });
+      out.push({ col: run[0].col, y0: run[0].y, y1: run.at(-1).y, rows: run.length, colX: xs });
     }
     run = [];
   };
   for (const l of lines) {
-    const prev = run[run.length - 1];
+    const prev = run.at(-1);
     if (prev && prev.col === l.col && aligned(prev, l) >= 2) run.push(l);
     else {
       flush();
@@ -188,7 +188,7 @@ async function main() {
       pages: Object.fromEntries(await Promise.all(pages.map(async (p) => [p, await pageOf(p)]))),
       pageText: Object.fromEntries(await Promise.all(pages.map(async (p) => [p, (await pageOf(p)).text]))),
     };
-    fs.writeFileSync(path.join(outDir, `${id}.json`), JSON.stringify(pkg, null, 2) + "\n");
+    fs.writeFileSync(path.join(outDir, `${id}.json`), `${JSON.stringify(pkg, null, 2)}\n`);
     const tables = Object.values(pkg.pages).reduce((n, p) => n + p.tableCandidates.length, 0);
     console.error(
       `wrote ${id} (${pkg.extracted.description.length} para(s), pages ${pages.join(",")}, ${tables} table candidate(s))`,
@@ -196,7 +196,7 @@ async function main() {
   }
 }
 
-main().catch((err) => {
-  console.error(err.stack || err.message);
+main().catch((error) => {
+  console.error(error.stack || error.message);
   process.exit(1);
 });

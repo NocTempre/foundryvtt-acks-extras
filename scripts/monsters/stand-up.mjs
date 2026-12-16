@@ -42,7 +42,7 @@ export function standUpFrom(cid, templates) {
  * @param {object} doc
  * @param {string[]} creatureTypes the actor types that are creatures
  */
-export const standsUp = (doc, creatureTypes) => !!doc && (doc.type === TEMPLATE_TYPE || creatureTypes.includes(doc.type));
+export const standsUp = (doc, creatureTypes) => Boolean(doc) && (doc.type === TEMPLATE_TYPE || creatureTypes.includes(doc.type));
 
 /**
  * Resolve a creature (an actor, or an index row with a `uuid`) to what the window opens on. A

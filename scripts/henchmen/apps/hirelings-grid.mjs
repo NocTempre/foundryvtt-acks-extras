@@ -116,6 +116,6 @@ export async function dismissMonster(employer, monster) {
 /** Registers the `renderActorSheetV2` hook that rebuilds a character sheet's Hirelings tab as the follower-card grid. */
 export function installHirelingsGrid() {
   Hooks.on("renderActorSheetV2", (app, element) => {
-    gridifyHirelings(app, element).catch((err) => console.warn(`${MODULE_ID} | hirelings grid failed`, err));
+    gridifyHirelings(app, element).catch((error) => console.warn(`${MODULE_ID} | hirelings grid failed`, error));
   });
 }

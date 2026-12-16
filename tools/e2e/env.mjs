@@ -45,7 +45,7 @@ export function machine() {
 /** The server's host as a directory name, for what a run writes under `aia-tmp/e2e`, so two runs on two servers share none: `none` where `CAPTURE_ORIGIN` is unset. */
 export function hostDir() {
   try {
-    return new URL(process.env.CAPTURE_ORIGIN).host.replace(/[^a-z0-9.-]/giu, "_");
+    return new URL(process.env.CAPTURE_ORIGIN).host.replaceAll(/[^a-z0-9.-]/giu, "_");
   } catch {
     return "none";
   }

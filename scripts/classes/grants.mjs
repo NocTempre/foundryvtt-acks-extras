@@ -42,17 +42,19 @@ export function ownsRef(actor, ref) {
   return heldCount(actor, ref) > 0;
 }
 
-/** How many copies of the ability carrying this ref the actor holds, each
+/**
+ * How many copies of the ability carrying this ref the actor holds, each
  *  recognised the way `ownsRef` recognises one. `source` is the definition the
  *  ref names, anything with its name and type (an index row will do); it
  *  defaults to the ref's index row, which a shelf not yet indexed does not
  *  answer, so a caller that writes on the count awaits `refsReady` first or
- *  hands the document it loaded. */
+ *  hands the document it loaded.
+ */
 export function heldCount(actor, ref, source = refRow(ref)) {
   if (!ref) return 0;
   const key = source ? nameKey(source) : null;
   return actor.items.filter(
-    (i) => refOf(i) === ref || grantedFrom(i) === ref || (!!source && i.type === source.type && nameKey(i) === key),
+    (i) => refOf(i) === ref || grantedFrom(i) === ref || (Boolean(source) && i.type === source.type && nameKey(i) === key),
   ).length;
 }
 
@@ -110,8 +112,8 @@ export async function grantAbility(actor, ref, grants, { upTo = 1, proficiencyTy
     delete data._id;
     // Stamped with where it came from, so the next apply recognises it without
     // falling back to its name.
-    data.flags = { ...(data.flags ?? {}), [MODULE_ID]: { ...(data.flags?.[MODULE_ID] ?? {}), grantedFrom: ref } };
-    if (proficiencyType && data.type === ITEM_TYPE.ability) data.system = { ...(data.system ?? {}), proficiencytype: proficiencyType };
+    data.flags = { ...data.flags, [MODULE_ID]: { ...data.flags?.[MODULE_ID], grantedFrom: ref } };
+    if (proficiencyType && data.type === ITEM_TYPE.ability) data.system = { ...data.system, proficiencytype: proficiencyType };
     return data;
   };
   // Every copy owed lands in one call: a ladder listing a later rung's count
@@ -138,22 +140,24 @@ export function rankedCopies(source, { rank = 1, selection = null, ref = null } 
     // every consumer reads it — the sheet's boxes and the equipment bridge
     // both read `extras.selections`, and a pick recorded only in the name is
     // one each of them has to parse back out of it.
-    data.flags = { ...(data.flags ?? {}), [MODULE_ID]: { ...mine, extras: { ...(mine.extras ?? {}), selections: [selection] } } };
+    data.flags = { ...data.flags, [MODULE_ID]: { ...mine, extras: { ...mine.extras, selections: [selection] } } };
     // The suffix is derived from the pick, so a template's own phrasing of
     // the pick arrives written the way the shortlist names it.
     const vocab = selectionVocabFor(source, mine.extras?.category);
     data.name = vocab ? nameWithSelections(data.name, [selection], vocab) : `${data.name} (${selection})`;
   }
-  if (ref) data.flags = { ...(data.flags ?? {}), [MODULE_ID]: { ...(data.flags?.[MODULE_ID] ?? {}), grantedFrom: ref } };
+  if (ref) data.flags = { ...data.flags, [MODULE_ID]: { ...data.flags?.[MODULE_ID], grantedFrom: ref } };
   return Array.from({ length: Math.max(1, rank || 1) }, () => foundry.utils.deepClone(data));
 }
 
 /** The cookbook ref of the proficiency every character already has. */
 export const ADVENTURING_REF = "def.prof.adventuring";
 
-/** Is this item — a world item or an actor's owned copy — the Adventuring
+/**
+ * Is this item — a world item or an actor's owned copy — the Adventuring
  *  proficiency? Matched by the importer's stamp, which an owned copy carries,
- *  and by name for a hand-made copy that carries none. */
+ *  and by name for a hand-made copy that carries none.
+ */
 export const isAdventuring = (item) =>
   refOf(item) === ADVENTURING_REF || String(item.name ?? "").trim().toLowerCase() === "adventuring";
 
@@ -191,16 +195,18 @@ export async function choiceLists({ spells = true } = {}) {
 export const choosableGenerals = (abilities) =>
   (abilities ?? []).filter(
     (i) =>
-      i.type === ITEM_TYPE.ability &&
-      i.system.proficiencytype === "general" &&
-      !templatePartOf(i) &&
-      !isAdventuring(i),
+      i.type === ITEM_TYPE.ability
+      && i.system.proficiencytype === "general"
+      && !templatePartOf(i)
+      && !isAdventuring(i),
   );
 
-/** The index row of the library's Adventuring proficiency, null if it holds
+/**
+ * The index row of the library's Adventuring proficiency, null if it holds
  *  none. Never a class's copy of it, for the reason `choosableGenerals`
  *  states. A class's copy is told by its flag, which an unindexed shelf's
- *  rows lack, so a caller that decides on the answer awaits `refsReady` first. */
+ *  rows lack, so a caller that decides on the answer awaits `refsReady` first.
+ */
 export const adventuringDoc = () =>
   libraryRows("Item", (i) => i.type === ITEM_TYPE.ability && !templatePartOf(i) && isAdventuring(i))[0] ?? null;
 
@@ -229,19 +235,19 @@ export async function grantAdventuring(actor, grants, { unattended = false } = {
 export function choosableSpells(classItem, { level = null, spells = null } = {}) {
   const lanes = spellLanes(classItem, { level });
   if (!lanes.length) return [];
-  const pool =
-    spells ??
-    [
-      ...libraryHeld("Item", isSpellRow),
-      ...openPacks("Item").flatMap((p) => [...p.contents].filter((i) => i.type === ITEM_TYPE.spell)),
-    ];
+  const pool
+    = spells
+      ?? [
+        ...libraryHeld("Item", isSpellRow),
+        ...openPacks("Item").flatMap((p) => [...p.contents].filter((i) => i.type === ITEM_TYPE.spell)),
+      ];
   const seen = new Set();
   const offered = new Set();
   // The library first, so an imported copy of a spell stands for a core-pack
   // copy of the same name: two documents of one spell are one option. A copy
   // the importer made for a name no book printed comes last: where a book has
   // since printed the spell, its document is the one offered.
-  const ranked = [...pool].sort((a, b) => Number(!!a.flags?.[MODULE_ID]?.minted) - Number(!!b.flags?.[MODULE_ID]?.minted));
+  const ranked = [...pool].sort((a, b) => Number(Boolean(a.flags?.[MODULE_ID]?.minted)) - Number(Boolean(b.flags?.[MODULE_ID]?.minted)));
   return ranked.filter((doc) => {
     if (seen.has(doc.uuid)) return false;
     seen.add(doc.uuid);
@@ -307,7 +313,7 @@ export function admitsSpell(lanes, doc) {
   const named = spellTraditions(extras, doc.system?.class);
   const ref = cookbookId(doc);
   // A spell on a lane's own list is not refused for the classes its rows name: the list is the class's own say.
-  const listedIn = (lane) => listsSpell(lane.tradition, ref) || (!!lane.narrow && (lane.narrow.uuids.has(doc.uuid) || lane.narrow.names.has(foldKey(doc.name))));
+  const listedIn = (lane) => listsSpell(lane.tradition, ref) || (Boolean(lane.narrow) && (lane.narrow.uuids.has(doc.uuid) || lane.narrow.names.has(foldKey(doc.name))));
   const mine = named.length ? lanes.filter((l) => named.some((k) => l.keys.has(k)) || listedIn(l)) : lanes;
   return mine.some((lane) => {
     const rows = (extras?.lists ?? []).filter((l) => lane.keys.has(foldKey(l?.source)));
@@ -364,15 +370,17 @@ export const awardKey = (award, index) => `${index}:${award.atLevel ?? 1}`;
 
 /** The level an `awardKey` was minted for, or null for a key of another shape. */
 export const awardKeyLevel = (key) => {
-  const level = Number(String(key ?? "").split(":")[1]);
+  const level = Number(String(key ?? "").split(":", 2)[1]);
   return Number.isFinite(level) ? level : null;
 };
 
-/** Every rung of the ladder, each carrying the key it is remembered by. The key
+/**
+ * Every rung of the ladder, each carrying the key it is remembered by. The key
  *  is positional, so it is taken from the FULL list — a caller that filters to
  *  one level must filter these rather than index its own slice. A fixed rung
  *  also carries `copy`: the Nth rung printing its ref, counted by level and
- *  then by position, owes the Nth copy of it. */
+ *  then by position, owes the Nth copy of it.
+ */
 const keyedAwards = (classItem) => {
   const awards = classItem.system.awards ?? [];
   const at = (award) => award.atLevel ?? 1;
@@ -380,13 +388,13 @@ const keyedAwards = (classItem) => {
     award,
     key: awardKey(award, index),
     copy:
-      1 +
-      awards.filter(
+      1
+      + awards.filter(
         (other, j) =>
-          award.kind === "fixed" &&
-          other.kind === "fixed" &&
-          other.ref === award.ref &&
-          (at(other) < at(award) || (at(other) === at(award) && j < index)),
+          award.kind === "fixed"
+          && other.kind === "fixed"
+          && other.ref === award.ref
+          && (at(other) < at(award) || (at(other) === at(award) && j < index)),
       ).length,
   }));
 };

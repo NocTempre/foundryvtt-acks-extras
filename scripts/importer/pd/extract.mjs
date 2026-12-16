@@ -81,7 +81,7 @@ const digitsAt = (s, i) => {
 
 /** A run of digits, with thousands commas between groups. */
 function isInt(s) {
-  if (!s || !isDigit(s[0]) || !isDigit(s[s.length - 1])) return false;
+  if (!s || !isDigit(s[0]) || !isDigit(s.at(-1))) return false;
   for (const ch of s) if (!isDigit(ch) && ch !== ",") return false;
   return true;
 }
@@ -134,7 +134,7 @@ function isDice(s) {
 }
 
 /** Letters, and the hyphens and apostrophes inside a word. */
-const isWord = (s) => !!s && isLetter(s[0]) && [...s].every((ch) => isLetter(ch) || ch === "-" || ch === "'");
+const isWord = (s) => Boolean(s) && isLetter(s[0]) && [...s].every((ch) => isLetter(ch) || ch === "-" || ch === "'");
 
 /**
  * Whether a span's text is of a kind's shape. `text` is the span as printed;
@@ -145,7 +145,7 @@ const isWord = (s) => !!s && isLetter(s[0]) && [...s].every((ch) => isLetter(ch)
  * @param {number} n the span's length in tokens
  */
 export function shapeOf(kind, text, n) {
-  const tight = String(text ?? "").split(" ").join("");
+  const tight = String(text ?? "").replaceAll(" ", "");
   switch (kind) {
     case "hd": return isHitDice(tight);
     case "int": return isInt(tight);
@@ -177,7 +177,7 @@ export const isRuleRow = (row) => Number.isInteger(row?.block) && !row?.head;
 export const isSkipRow = (row) => row?.skip === true;
 
 /** Whether a row reads a heading that introduces several creatures, each read naming its own. */
-export const isGroupRow = (row) => row?.group === true && !!row?.head;
+export const isGroupRow = (row) => row?.group === true && Boolean(row?.head);
 
 /**
  * Whether the blocks a row addresses still count the tokens the row was
@@ -188,7 +188,7 @@ export const isGroupRow = (row) => row?.group === true && !!row?.head;
  * @param {object} row
  */
 export function countsHold(blocks, row) {
-  if (isRuleRow(row)) return Number.isInteger(row.count) && !!blocks[row.block] && tokensOf(blocks[row.block].text).length === row.count;
+  if (isRuleRow(row)) return Number.isInteger(row.count) && Boolean(blocks[row.block]) && tokensOf(blocks[row.block].text).length === row.count;
   const counts = row.counts;
   if (!Array.isArray(counts) || counts.length !== blocks.length - 1) return false;
   return counts.every((n, i) => tokensOf(blocks[i + 1].text).length === n);
@@ -211,7 +211,7 @@ export function readSpans(blocks, row) {
   const group = isGroupRow(row);
   (row.reads ?? []).forEach((read, i) => {
     const where = `read ${i}`;
-    if (group !== (typeof read?.entry === "string" && !!read.entry)) return problems.push(`${where} ${group ? "names no entry, which a group row's reads each name" : "names an entry, which only a group row's reads do"}`);
+    if (group !== (typeof read?.entry === "string" && Boolean(read.entry))) return problems.push(`${where} ${group ? "names no entry, which a group row's reads each name" : "names an entry, which only a group row's reads do"}`);
     const kinds = PD_FIELDS[read?.f];
     if (!kinds) return problems.push(`${where} lands in the unknown field ${JSON.stringify(read?.f)}`);
     if (!kinds.includes(read.as)) return problems.push(`${where} is a kind its field ${read.f} does not hold`);

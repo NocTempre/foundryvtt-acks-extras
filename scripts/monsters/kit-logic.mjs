@@ -49,7 +49,7 @@ export const heldKit = (stack) => (stack?.kit?.ref && stack.kit.base && stack.ki
  */
 export function hideStackKit(member, ids) {
   if (!member?.kit?.ref) return;
-  const old = new Set(member.kit.removed ?? []);
+  const old = new Set(member.kit.removed);
   const items = (member.delta?.items ?? []).filter((i) => !(i?._tombstone && old.has(i._id)));
   items.push(...ids.map((id) => ({ _id: id, _tombstone: true })));
   member.delta ??= {};
@@ -72,7 +72,7 @@ const isNum = (n) => n !== null && n !== undefined && n !== "" && Number.isFinit
  * readers (`libraryDocsWhere`, `libraryHeld`) are handed, which see `{type, flags}` only. The flag path
  * is declared in `LIBRARY_INDEX_FIELDS`.
  */
-export const isKitRow = (row) => row?.type === "bundle" && !!row.flags?.[MODULE_ID]?.[KIT_FLAG];
+export const isKitRow = (row) => row?.type === "bundle" && Boolean(row.flags?.[MODULE_ID]?.[KIT_FLAG]);
 
 /** The id of the book a kit bundle was read from (the importer's stamp), "" for a kit made by hand. */
 export const kitBook = (item) => String(item?.flags?.[MODULE_ID]?.cookbook?.book ?? "");
@@ -165,7 +165,7 @@ export function suitReading(suits, facts) {
   const misses = [];
   if (lists.variants.length && !lists.variants.includes(facts?.variant)) misses.push("variants");
   const held = [facts?.role, ...(Array.isArray(facts?.roles) ? facts.roles : [])].map(fold).filter(Boolean);
-  if (lists.roles.length && !held.some((r) => lists.roles.includes(r))) misses.push("roles");
+  if (lists.roles.length && held.every((r) => !lists.roles.includes(r))) misses.push("roles");
   if (lists.troops.length && !lists.troops.includes(facts?.troop)) misses.push("troops");
   const unit = fold(facts?.unit).replace(/s$/, "");
   if (unit && listOf(suits?.notUnits).some((n) => n.replace(/s$/, "") === unit)) misses.push("units");
@@ -236,7 +236,7 @@ export const pickAt = (candidates, die) => (candidates.length ? candidates[(Math
 export function statPlan(stat, { role = STANDARD_ROLE, cellKit = null, current = {} } = {}) {
   const writes = {};
   if (!stat || typeof stat !== "object") return { writes, extrasKit: null, derived: null };
-  const leader = !!role && role !== STANDARD_ROLE;
+  const leader = Boolean(role) && role !== STANDARD_ROLE;
   let derived = null;
   if (isNum(stat.move)) writes["system.movement.base"] = Number(stat.move);
   if (isNum(stat.morale)) writes["system.details.morale"] = Number(stat.morale);
@@ -282,7 +282,7 @@ export function kindCounts(rows) {
 export function kitGroups(group, scope) {
   const tree = scope === "group" ? groupTree(group) : [];
   if (!tree.length) return [{ group, nested: false, owned: true }];
-  return tree.map((g, i) => ({ group: g, nested: i > 0, owned: i === 0 || !!g.isOwner }));
+  return tree.map((g, i) => ({ group: g, nested: i > 0, owned: i === 0 || Boolean(g.isOwner) }));
 }
 
 /** The stack row's name, led by its group's where the stack stands in a nested group. */
@@ -312,5 +312,5 @@ export function reach(stacks, { scope, stackKey }) {
 export function chipOf(stack) {
   const k = heldKit(stack);
   if (!k) return null;
-  return { name: k.name, by: k.by, hand: k.by === "hand", off: !!k.off, cite: k.cite };
+  return { name: k.name, by: k.by, hand: k.by === "hand", off: Boolean(k.off), cite: k.cite };
 }

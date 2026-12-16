@@ -33,8 +33,8 @@ async function buildPack(packName, docs) {
   fs.mkdirSync(srcDir, { recursive: true });
   for (const f of fs.readdirSync(srcDir).filter((f) => f.endsWith(".json"))) fs.rmSync(path.join(srcDir, f));
   for (const doc of docs) {
-    const slug = doc.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
-    fs.writeFileSync(path.join(srcDir, `${slug}.json`), JSON.stringify(doc, null, 2) + "\n");
+    const slug = doc.name.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-").replaceAll(/(^-|-$)/g, "");
+    fs.writeFileSync(path.join(srcDir, `${slug}.json`), `${JSON.stringify(doc, null, 2)}\n`);
   }
 
   fs.rmSync(dbDir, { recursive: true, force: true });

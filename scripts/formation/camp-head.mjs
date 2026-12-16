@@ -33,7 +33,7 @@ export function headOf(raw) {
   const head = blank();
   if (!raw || typeof raw !== "object") return head;
   head.hours = hoursOf(raw.hours);
-  for (const key of HEAD_FLAGS) head[key] = !!raw[key];
+  for (const key of HEAD_FLAGS) head[key] = Boolean(raw[key]);
   return head;
 }
 

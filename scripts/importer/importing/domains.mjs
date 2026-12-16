@@ -237,7 +237,7 @@ async function reconcileLinks({ rows, reads, docs, held, counts }) {
       const seeded = seededRowId(id, "vassalRows", key);
       const built = reads.has(id) ? vassalRowOf(id, key, reads.get(id).read) : null;
       const verdict = linkVerdict({
-        stored: list.find((r) => r.id === seeded), built, vassalPresent: !!vassal, vassalLiege: vassal?.system?.parentUuid ?? "", liegeUuid: liege.uuid,
+        stored: list.find((r) => r.id === seeded), built, vassalPresent: Boolean(vassal), vassalLiege: vassal?.system?.parentUuid ?? "", liegeUuid: liege.uuid,
       });
       if (verdict === "restore") {
         list = [...list, built];

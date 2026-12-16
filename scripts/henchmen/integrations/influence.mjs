@@ -164,7 +164,7 @@ export function registerInfluenceIntegration() {
         // A Hire as Group press names no one market row, so its own id keys the roll.
         const sig = [context.press?.id ?? context.candidateId ?? context.specialHireId ?? context.actorUuid ?? "", payload.mode, payload.natural, payload.total, payload.outcome].join(":");
         const nowMs = Date.now();
-        for (const [k, t] of _seenResolutions) if (nowMs - t > 15000) _seenResolutions.delete(k);
+        for (const [k, t] of _seenResolutions) if (nowMs - t > 15_000) _seenResolutions.delete(k);
         if (_seenResolutions.has(sig)) return;
         _seenResolutions.set(sig, nowMs);
         if (payload.mode === "hiring") {
@@ -229,15 +229,15 @@ export function registerInfluenceIntegration() {
         rollTotal: payload.total,
         outcome: payload.band ?? payload.outcome ?? "",
       });
-    } catch (err) {
-      console.warn(`${MODULE_ID} | acksExtras.influenceRollComplete handling failed`, err);
+    } catch (error) {
+      console.warn(`${MODULE_ID} | acksExtras.influenceRollComplete handling failed`, error);
     }
   });
   Hooks.on(HOOKS.INFLUENCE_MODIFIERS, (context) => {
     try {
       pushSlanderNotes(context);
-    } catch (err) {
-      console.error(`${MODULE_ID} | slander notes failed`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | slander notes failed`, error);
     }
   });
   console.log(`${MODULE_ID} | influence integration active`);

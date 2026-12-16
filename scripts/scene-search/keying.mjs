@@ -68,7 +68,7 @@ export function proficiencyChoices(redraw = null) {
   const byToken = new Map();
   try {
     // One pass names every token; an alias shares its target's token and never names it (`capabilityLabel`).
-    for (const row of libraryRows("Item", (r) => r.type === ITEM_TYPE.ability && !!definitionId(r), { redraw })) {
+    for (const row of libraryRows("Item", (r) => r.type === ITEM_TYPE.ability && Boolean(definitionId(r)), { redraw })) {
       const token = capabilityForId(definitionId(row));
       const named = !row.flags?.[MODULE_ID]?.extras?.aliasOf;
       const held = byToken.get(token);
@@ -215,7 +215,7 @@ async function change(app, id, what) {
     return out.edits;
   });
   if (refusal) refused(refusal);
-  return !!written;
+  return Boolean(written);
 }
 
 /** The change a control's value stands for, or null for a control the rail does not own. */

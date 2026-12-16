@@ -32,7 +32,7 @@ export const FALSE_COUNT_TRIES = 20;
 
 const isCount = (n) => Number.isInteger(n) && n >= 0;
 const validShare = (share) => typeof share === "number" && Number.isFinite(share) && share > 0 && share <= 1;
-const hasOwn = (obj, key) => !!obj && Object.hasOwn(obj, key);
+const hasOwn = (obj, key) => Boolean(obj) && Object.hasOwn(obj, key);
 
 /**
  * The key a hex's stock is stored under: `i:j` from a grid offset, else
@@ -44,7 +44,7 @@ export function hexStockKey({ offset, label } = {}) {
   if (i != null && j != null && Number.isFinite(Number(i)) && Number.isFinite(Number(j))) {
     return hexKeyOf({ i: Number(i), j: Number(j) });
   }
-  const folded = String(label ?? "").replace(/[^A-Za-z0-9]/g, "");
+  const folded = String(label ?? "").replaceAll(/[^A-Z0-9]/gi, "");
   return folded ? `label:${folded}` : null;
 }
 
@@ -109,7 +109,7 @@ export function stockHex({
   rng = uniform, budget, mintId, now = null, label = "",
 } = {}) {
   const dice = row == null ? null : (optTable(ENCOUNTERS_DOC, "lairsPerHex")?.[row] ?? null);
-  const settled = !!territory && territory !== "unsettled";
+  const settled = Boolean(territory) && territory !== "unsettled";
   const rawShare = settled ? optTable(ENCOUNTERS_DOC, "settledLairShare")?.[territory] : null;
   const share = validShare(rawShare) ? rawShare : null;
   const typed = isCount(judgeCount) ? judgeCount : null;
@@ -155,7 +155,7 @@ export function stockHex({
     ok: true,
     record: {
       label, stocked: true, stockedAt: now, terrain, territory, row, dice, rolled, share, count,
-      judgeCount: typed, substitute: !!substitute, points, searches: {}, assessments: {},
+      judgeCount: typed, substitute: Boolean(substitute), points, searches: {}, assessments: {},
     },
   };
 }

@@ -94,7 +94,7 @@ export async function postNavigationThrow(formation, { by = "step", begin = begi
   let refused = false;
   if (failed && !phase) {
     const began = here ? await begin(formation, { day: t.dayCount, anchor: here, trueOffset: here }) : null;
-    opened = !!began;
+    opened = Boolean(began);
     refused = !began;
   }
 
@@ -143,12 +143,12 @@ export async function postNavigationThrow(formation, { by = "step", begin = begi
   const message = await postToJudges({
     speaker: { alias: loc("nav.speaker") },
     content: `<div class="acks-extras-nav-card">`
-      + `<h3>${loc("nav.title")}</h3><ul>${rows.join("")}</ul>`
-      + (decided ? `<p class="hint">${decided}</p>` : "")
-      + `<p class="acks-extras-nav-verdict">${verdict}</p>`
-      + notes.map((note) => `<p class="hint">${note}</p>`).join("")
-      + (buttons.length ? `<div class="acks-extras-nav-actions">${buttons.join("")}</div>` : "")
-      + `</div>`,
+      + `<h3>${loc("nav.title")}</h3><ul>${rows.join("")}</ul>${
+        decided ? `<p class="hint">${decided}</p>` : ""
+      }<p class="acks-extras-nav-verdict">${verdict}</p>${
+        notes.map((note) => `<p class="hint">${note}</p>`).join("")
+      }${buttons.length ? `<div class="acks-extras-nav-actions">${buttons.join("")}</div>` : ""
+      }</div>`,
   });
   await addSighting(formation, { kind: "travel", summary: "nav", secret: true, messageId: message?.id ?? null, data: { verdict: verdictKey } });
 

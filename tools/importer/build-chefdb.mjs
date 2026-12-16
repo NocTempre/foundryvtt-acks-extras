@@ -210,7 +210,7 @@ if (simFile && fs.existsSync(simFile)) {
   const byNameCite = new Map();
   const all = db.prepare("SELECT id, name, cite FROM entries").all();
   for (const r of all) byNameCite.set(`${r.name}|${r.cite}`, r.id);
-  const re = /^([\d.]+) (\S+)\s+(.+?) \[\w+\/\w+ (.+?)\]  ==  (.+?) \[\w+\/\w+ (.+?)\]$/;
+  const re = /^([\d.]+) (\S+)\s+(.+?) \[\w+\/\w+ (.+?)\] {2}== {2}(.+?) \[\w+\/\w+ (.+?)\]$/;
   for (const line of fs.readFileSync(simFile, "utf8").split(/\r?\n/)) {
     const m = re.exec(line.trim());
     if (!m) continue;

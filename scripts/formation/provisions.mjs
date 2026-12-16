@@ -272,7 +272,7 @@ export const LEVEL_SHARE = Object.freeze({ full: 1, half: 0.5, none: 0 });
  */
 const bodiesOf = (mouths) => (Array.isArray(mouths)
   ? mouths.map((n) => Math.max(0, Math.floor(Number(n) || 0)))
-  : Array(Math.max(0, Math.floor(Number(mouths) || 0))).fill(1));
+  : new Array(Math.max(0, Math.floor(Number(mouths) || 0))).fill(1));
 
 /** The bodies a `bodiesOf` list adds to. */
 const sumOf = (rows) => rows.reduce((n, b) => n + b, 0);

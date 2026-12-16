@@ -1,4 +1,4 @@
-﻿/* global game, foundry, fromUuid, Hooks */
+/* global game, foundry, fromUuid, Hooks */
 /**
  * The encounter throw on the table: runs the chain for a journeying
  * formation, resolves a drawn creature against the world and the imported
@@ -71,7 +71,7 @@ export const SETTING_TRAVEL_ENCOUNTERS = "travelEncounters";
 /** Whether the world setting has the journey throw its owed encounters. */
 export const encountersOn = () => {
   try {
-    return !!game.settings.get(MODULE_ID, SETTING_TRAVEL_ENCOUNTERS);
+    return Boolean(game.settings.get(MODULE_ID, SETTING_TRAVEL_ENCOUNTERS));
   } catch {
     return false;
   }
@@ -204,7 +204,7 @@ function partyHeads(formation) {
  * closed). Resolves the chain,
  * with the card's ChatMessage as `chain.message`.
  */
-export const postEncounterThrow = formationSets.encounters.command(async function postEncounterThrow(formation, { activity = "travel", night = false, hex = null, nights = 0, rng = uniform, day = null } = {}) {
+export const postEncounterThrow = formationSets.encounters.command(async (formation, { activity = "travel", night = false, hex = null, nights = 0, rng = uniform, day = null } = {}) => {
   const t = trueTravelOf(formation);
   const terrain = encounterTerrainOf(t);
   const zones = journeyZones(formation, { night });
@@ -214,7 +214,7 @@ export const postEncounterThrow = formationSets.encounters.command(async functio
     night,
     terrain,
     restingOrKnownRoute: t.day?.kind === "camp" || activity === "rest",
-    zone: { target: zones.fields.encounterTarget, table: !!zones.fields.tableUuid, die: importedEncounterCadence().die },
+    zone: { target: zones.fields.encounterTarget, table: Boolean(zones.fields.tableUuid), die: importedEncounterCadence().die },
     rng,
   });
   const zoneDraw = chain.zoneDraw ? await drawZoneTable(zones) : null;
@@ -298,8 +298,8 @@ async function drawZoneTable(zones) {
   let table = null;
   try {
     table = (await fromUuid(zones.fields.tableUuid)) ?? null;
-  } catch (err) {
-    console.warn(`${MODULE_ID} | encounter zone table ${zones.fields.tableUuid} could not be read`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | encounter zone table ${zones.fields.tableUuid} could not be read`, error);
   }
   if (typeof table?.draw !== "function") return { missing: true, zone };
   const drawn = await drawQuietly(table);
@@ -333,9 +333,9 @@ async function drawZoneTable(zones) {
  * function's: the feed reads the believed one itself.
  * @returns the created ChatMessage
  */
-export const postEncounterCard = formationSets.encounters.command(async function postEncounterCard(formation, chain, {
+export const postEncounterCard = formationSets.encounters.command(async (formation, chain, {
   terrain, activity, night, hex = null, travel, zones = null, zoneDraw = null, nights = 0, rng = uniform, day = null,
-} = {}) {
+} = {}) => {
   const outcomeKey = chain.outcome ?? chain.territory?.outcome ?? "none";
   const creature = chain.creature?.ok ? chain.creature : null;
   const face = creature ? creatureFace(creature) : null;
@@ -355,7 +355,7 @@ export const postEncounterCard = formationSets.encounters.command(async function
     : null;
   const isNone = outcomeKey === "none";
   // A throw the registry could not answer leaves the card at its first lines.
-  const missingThrow = !!((chain.territory && !chain.territory.ok) || (chain.zone && !chain.zone.ok));
+  const missingThrow = Boolean((chain.territory && !chain.territory.ok) || (chain.zone && !chain.zone.ok));
 
   const effects = [];
   for (const kind of ["missile", "listening"]) {
@@ -394,7 +394,7 @@ export const postEncounterCard = formationSets.encounters.command(async function
       name: chain.terrainEncounter?.ok ? chain.terrainEncounter.name : "",
       table: terrainKind,
     });
-    marked = !!note;
+    marked = Boolean(note);
   }
 
   const view = {
@@ -422,9 +422,9 @@ export const postEncounterCard = formationSets.encounters.command(async function
       ? { feet: chain.distance.feet, dice: chain.distance.dice, mult: chain.distance.mult }
       : null,
     visible,
-    sight: !!sight?.ok,
+    sight: Boolean(sight?.ok),
     start: sight?.ok ? sight.feet : null,
-    startCapped: !!sight?.ok && chain.distance?.ok && sight.feet !== chain.distance.feet,
+    startCapped: Boolean(sight?.ok) && chain.distance?.ok && sight.feet !== chain.distance.feet,
     partySees: sight?.ok ? sight.partySees : null,
     monstersSee: sight?.ok ? sight.monstersSee : null,
     partySize: size,
@@ -456,7 +456,7 @@ export const postEncounterCard = formationSets.encounters.command(async function
           formationId: formation.id,
           hex: hex?.label ?? null,
           activity,
-          night: !!night,
+          night: Boolean(night),
           terrain: terrain || null,
           outcome: missingThrow ? null : outcomeKey,
           creature: creature?.name ?? null,
@@ -472,7 +472,7 @@ export const postEncounterCard = formationSets.encounters.command(async function
     },
   });
   if (!missingThrow) {
-    const seen = await addSighting(formation, { kind: "encounter", summary: "encounter", data: { night: !!night }, day });
+    const seen = await addSighting(formation, { kind: "encounter", summary: "encounter", data: { night: Boolean(night) }, day });
     if (!isNone) {
       await addSighting(formation, {
         kind: "encounter",
@@ -487,7 +487,7 @@ export const postEncounterCard = formationSets.encounters.command(async function
           distance: chain.distance?.ok ? chain.distance.feet : null,
           start: view.start,
           partySees: view.partySees,
-          night: !!night,
+          night: Boolean(night),
           publicId: seen?.id ?? null,
           resolved: null,
         },
@@ -569,7 +569,7 @@ export async function rollDayEncounters(formation, entry, opts = {}) {
 }
 
 /** The day's owed throws with the encounter chain's tables in hand: entered only for a party that journeyed with throws on, so a day that owes none loads none. */
-const rollDayWithTables = formationSets.encounters.command(async function rollDayWithTables(formation, entry, { rng = uniform } = {}) {
+const rollDayWithTables = formationSets.encounters.command(async (formation, entry, { rng = uniform } = {}) => {
   const t = trueTravelOf(formation);
   // These throws belong to the day that closed, which the record has already left.
   const closedDay = Number.isFinite(Number(entry?.day)) ? Number(entry.day) : null;

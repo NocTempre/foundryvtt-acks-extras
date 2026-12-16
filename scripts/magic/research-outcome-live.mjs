@@ -36,7 +36,6 @@ import { signed } from "../lib/frame-model.mjs";
 const RESEARCH_PREFIX = `${LANG_PREFIX}.research`;
 const loc = makeLoc(RESEARCH_PREFIX);
 
-
 /** A document of a uuid, loading a compendium's if need be; null for none. */
 const resolveAsync = (uuid) => (uuid ? fromUuid(uuid).catch(() => null) : Promise.resolve(null));
 

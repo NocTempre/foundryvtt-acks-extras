@@ -17,7 +17,7 @@ export const KIND = Object.freeze({ GRAYSCALE_1BPP: 1, RGB_24BPP: 2, RGBA_32BPP:
 const DEFAULT_PSM = 3;
 
 /** How long a page's picture object may take to arrive, in milliseconds. */
-const OBJECT_WAIT_MS = 10000;
+const OBJECT_WAIT_MS = 10_000;
 
 /* ------------------------------------------------------------------ pictures */
 
@@ -155,8 +155,14 @@ export function toGrey({ width, height, kind, data }) {
  * Bilinear integer upscale by `k`, pixel centres aligned, edges clamped.
  */
 export function scaleUp(grey, width, height, k) {
-  const W = width * k, H = height * k, d = 2 * k, dd = d * d, half = dd >> 1;
-  const xs0 = new Int32Array(W), xs1 = new Int32Array(W), xw = new Int32Array(W);
+  const W = width * k;
+  const H = height * k;
+  const d = 2 * k;
+  const dd = d * d;
+  const half = dd >> 1;
+  const xs0 = new Int32Array(W);
+  const xs1 = new Int32Array(W);
+  const xw = new Int32Array(W);
   for (let x = 0; x < W; x++) {
     const n = 2 * x + 1 - k;
     const i = Math.floor(n / d);
@@ -172,7 +178,9 @@ export function scaleUp(grey, width, height, k) {
     const r0 = Math.min(height - 1, Math.max(0, j)) * width;
     const r1 = Math.min(height - 1, Math.max(0, j + 1)) * width;
     for (let x = 0; x < W; x++) {
-      const fx = xw[x], a = xs0[x], b = xs1[x];
+      const fx = xw[x];
+      const a = xs0[x];
+      const b = xs1[x];
       const top = grey[r0 + a] * (d - fx) + grey[r0 + b] * fx;
       const bot = grey[r1 + a] * (d - fx) + grey[r1 + b] * fx;
       out[y * W + x] = (top * (d - fy) + bot * fy + half) / dd | 0;
@@ -216,7 +224,8 @@ export function cropBox(scaled, box) {
   const y0 = Math.max(0, Math.round(by * scaled.k));
   const x1 = Math.min(scaled.width, Math.round((bx + bw) * scaled.k));
   const y1 = Math.min(scaled.height, Math.round((by + bh) * scaled.k));
-  const width = x1 - x0, height = y1 - y0;
+  const width = x1 - x0;
+  const height = y1 - y0;
   if (!(width > 0 && height > 0)) throw new Error(`box ${JSON.stringify(box)} is outside the picture`);
   const grey = new Uint8Array(width * height);
   for (let y = 0; y < height; y++) grey.set(scaled.grey.subarray((y0 + y) * scaled.width + x0, (y0 + y) * scaled.width + x1), y * width);

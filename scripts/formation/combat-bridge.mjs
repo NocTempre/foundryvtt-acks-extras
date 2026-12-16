@@ -38,7 +38,6 @@ import { keyedLanes } from "../lib/lanes.mjs";
  * (the rounds to a turn, `lib/time-unit.mjs`).
  */
 
-
 const loc = makeLoc("ACKS-FORMATION");
 
 /**
@@ -47,7 +46,7 @@ const loc = makeLoc("ACKS-FORMATION");
  * (`standsElsewhere`). The deploy does not take them over.
  */
 const outOfTheFight = (formation, member, scene) =>
-  !!member?.left || (!!member?.detached && standsElsewhere(formation, member, scene));
+  Boolean(member?.left) || (Boolean(member?.detached) && standsElsewhere(formation, member, scene));
 
 /**
  * The id of the combat that took this member over (`deployedCombatId`), or
@@ -76,10 +75,10 @@ function gatheredBy(formation, member, combat) {
 
 /** Does `combat`'s end reform this party: its flag names it, or it took a member over. */
 const endsFor = (combat) => (f) =>
-  (f.combat?.active && f.combat.combatId === combat.id) ||
+  (f.combat?.active && f.combat.combatId === combat.id)
   // A member the combat took over is evidence of its deploy even when the
   // combat flag is missing.
-  f.members.some((m) => gatheredBy(f, m, combat));
+  || f.members.some((m) => gatheredBy(f, m, combat));
 
 /**
  * The combats the record ties the party to: the one its flag names, and every
@@ -248,7 +247,6 @@ async function deployFor(combatant, tokenDoc, formationId) {
   // A fight no combat still holds is over: reform as its end would have, then
   // deploy afresh.
   if (await healIfOver(formation)) {
-    // eslint-disable-next-line require-atomic-updates -- reassigned from a fresh read of the record, not from the value read before the await
     formation = getFormation(formationId);
     if (!formation) return;
   }
@@ -364,8 +362,8 @@ export async function onCombatEnd(combat) {
       if (!formation || !endsFor(combat)(formation)) return;
       try {
         await reformEntry(formation, combat);
-      } catch (err) {
-        console.error(`${MODULE_ID} | failed to reform ${formation.name}`, err);
+      } catch (error) {
+        console.error(`${MODULE_ID} | failed to reform ${formation.name}`, error);
       }
     });
   }

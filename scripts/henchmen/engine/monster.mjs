@@ -52,7 +52,7 @@ export function validateMonsterRecruit(monster, employer) {
  * or the influence-hosted Irrefusable Offer page when the monster was
  * defeated and captured (MM 351).
  */
-export const recruitMonster = henchmenSets.pay.command(async function recruitMonster(monster, employer, { captured = false } = {}) {
+export const recruitMonster = henchmenSets.pay.command(async (monster, employer, { captured = false } = {}) => {
   // The limit warning, the wage in the dialog's note and the roll's start read the wage tables.
   const check = validateMonsterRecruit(monster, employer);
   for (const w of check.warnings) notifyGuidance("warn", w);
@@ -121,7 +121,7 @@ export async function applyIrrefusableOutcome(monster, employer, outcome) {
  * fields on the monster (its `managerid` names the employer), HenchmanRecord
  * with HD-based wage (MM 351: substitute HD for level).
  */
-export const hireMonster = henchmenSets.pay.command(async function hireMonster(monster, employer, opts = {}) {
+export const hireMonster = henchmenSets.pay.command(async (monster, employer, opts = {}) => {
   const hd = adapter.getWageLevel(monster);
   const wage = henchmanWage(hd);
   // An Irrefusable Offer start is the whole start: no élan figure rides on it.
@@ -176,8 +176,8 @@ export const hireMonster = henchmenSets.pay.command(async function hireMonster(m
         chaLoyalty: adapter.getChaMod(employer),
         baseLoyaltyBonus: sumEffectModifiers(employer, "baseLoyalty"),
       },
-      adapter.loyaltyBounds(monster.type)
-    )
+      adapter.loyaltyBounds(monster.type),
+    ),
   );
 
   if (opts.irrefusableOutcome === "betrayal" || opts.irrefusableOutcome === "escape") {

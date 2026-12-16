@@ -16,7 +16,7 @@ import zlib from "node:zlib";
  * token of one character is kept only when it holds a digit.
  */
 export function tokensOf(text) {
-  return text.toLowerCase().replace(/['’]/g, "").split(/[^a-z0-9+]+/).filter((t) => t.length >= 2 || /\d/.test(t));
+  return text.toLowerCase().replaceAll(/['’]/g, "").split(/[^a-z0-9+]+/).filter((t) => t.length >= 2 || /\d/.test(t));
 }
 
 /** A superscript ordinal as the print sets it ("3rd"): a digit token the engine never reads whole. */
@@ -30,15 +30,19 @@ export const isOrdinal = (t) => /^\d+(st|nd|rd|th)$/.test(t);
  * investigation's probes did, so scores stay comparable with theirs.
  */
 export function alignTokens(want, got) {
-  const n = want.length, m = got.length, w = m + 1;
+  const n = want.length;
+  const m = got.length;
+  const w = m + 1;
   const d = new Uint16Array((n + 1) * w);
   for (let i = 1; i <= n; i++) {
     for (let j = 1; j <= m; j++) {
       d[i * w + j] = want[i - 1] === got[j - 1] ? d[(i - 1) * w + j - 1] + 1 : Math.max(d[(i - 1) * w + j], d[i * w + j - 1]);
     }
   }
-  const wantOn = new Array(n).fill(false), gotOn = new Array(m).fill(false), wantPartner = new Array(n).fill(-1);
-  for (let i = n, j = m; i > 0 && j > 0; ) {
+  const wantOn = new Array(n).fill(false);
+  const gotOn = new Array(m).fill(false);
+  const wantPartner = new Array(n).fill(-1);
+  for (let i = n, j = m; i > 0 && j > 0;) {
     if (want[i - 1] === got[j - 1]) {
       wantOn[i - 1] = gotOn[j - 1] = true;
       wantPartner[i - 1] = j - 1;
@@ -59,14 +63,16 @@ export function alignTokens(want, got) {
  */
 export function gapsOf(wantLen, gotLen, { wantOn, gotOn }) {
   const out = [];
-  let i = 0, j = 0;
+  let i = 0;
+  let j = 0;
   while (i < wantLen || j < gotLen) {
     if (i < wantLen && j < gotLen && wantOn[i] && gotOn[j]) {
       i++;
       j++;
       continue;
     }
-    const wi = i, gj = j;
+    const wi = i;
+    const gj = j;
     while (i < wantLen && !wantOn[i]) i++;
     while (j < gotLen && !gotOn[j]) j++;
     if (i > wi || j > gj) out.push({ want: [wi, i], got: [gj, j] });
@@ -88,7 +94,7 @@ export function readTokens(boxText) {
   boxText.forEach((text, box) => {
     const lines = text.split("\n").map((l) => l.split(/\s+/).filter(Boolean));
     lines.forEach((words, line) => {
-      const last = words[words.length - 1];
+      const last = words.at(-1);
       const next = lines[line + 1];
       if (last && last.length > 1 && last.endsWith("-") && next?.[0] && /^[a-z]/.test(next[0])) {
         words[words.length - 1] = last.slice(0, -1) + next.shift();
@@ -108,8 +114,11 @@ export function oracleSections(markdown) {
 /** Cosine of two token bags, for telling which section a read belongs to without reading either. */
 export function bagCosine(a, b) {
   const bag = (l) => l.reduce((m, t) => m.set(t, (m.get(t) ?? 0) + 1), new Map());
-  const x = bag(a), y = bag(b);
-  let dot = 0, nx = 0, ny = 0;
+  const x = bag(a);
+  const y = bag(b);
+  let dot = 0;
+  let nx = 0;
+  let ny = 0;
   for (const [t, c] of x) {
     nx += c * c;
     dot += c * (y.get(t) ?? 0);
@@ -131,7 +140,7 @@ export function scoreRead(oracleTokens, read) {
   const got = read.map((r) => r.t);
   const align = alignTokens(oracleTokens, got);
   const gaps = gapsOf(oracleTokens.length, got.length, align).map((g) => {
-    const first = g.got[0] < g.got[1] ? read[g.got[0]] : read[g.got[1]] ?? read[read.length - 1];
+    const first = g.got[0] < g.got[1] ? read[g.got[0]] : read[g.got[1]] ?? read.at(-1);
     const wantDigits = oracleTokens.slice(...g.want).filter((t) => /\d/.test(t)).length;
     const gotDigits = got.slice(...g.got).filter((t) => /\d/.test(t)).length;
     return { ...g, box: first?.box ?? -1, line: first?.line ?? -1, at: g.got[0] < g.got[1] ? "at" : "before", wantDigits, gotDigits };
@@ -258,7 +267,7 @@ export function proposeBoxes(lines, { width, height, tall = 1.2, minSep = 150, i
   };
   const bannerBoxes = [];
   for (const l of banners) {
-    if (group.length && l.y0 - group[group.length - 1].y1 > med) flush(bannerBoxes);
+    if (group.length && l.y0 - group.at(-1).y1 > med) flush(bannerBoxes);
     group.push(l);
   }
   flush(bannerBoxes);
@@ -287,7 +296,7 @@ const STAT_KEY = /(?:^|[\s,;(])(#\s?A[TI1l]|AC|HD|hp|HP|MV|SV|ML|AL|XP|Dmg|Save)
 
 /** The distinct stat keys a line holds. */
 export function statKeysOf(line) {
-  return new Set([...line.matchAll(STAT_KEY)].map((m) => m[1].toUpperCase().replace(/\s/g, "")));
+  return new Set([...line.matchAll(STAT_KEY)].map((m) => m[1].toUpperCase().replaceAll(/\s/g, "")));
 }
 
 /**
@@ -332,7 +341,8 @@ export function mulMatrix(m, n) {
  * before the matrix. A pixel's centre is `+0.5`.
  */
 export function pixelToPoint(top, width, height, px, py) {
-  const u = px / width, v = 1 - py / height;
+  const u = px / width;
+  const v = 1 - py / height;
   return [top[0] * u + top[2] * v + top[4], top[1] * u + top[3] * v + top[5]];
 }
 
@@ -340,7 +350,8 @@ export function pixelToPoint(top, width, height, px, py) {
 export function pointToPixel(top, width, height, x, y) {
   const det = top[0] * top[3] - top[1] * top[2];
   if (!det) throw new Error("the placement matrix is singular");
-  const dx = x - top[4], dy = y - top[5];
+  const dx = x - top[4];
+  const dy = y - top[5];
   const u = (top[3] * dx - top[2] * dy) / det;
   const v = (-top[1] * dx + top[0] * dy) / det;
   return [u * width, (1 - v) * height];
@@ -357,19 +368,21 @@ export function turnOf(top, width, height) {
   const o = pixelToPoint(top, width, height, 0, 0);
   const ex = pixelToPoint(top, width, height, width, 0);
   const ey = pixelToPoint(top, width, height, 0, height);
-  const ax = [ex[0] - o[0], ex[1] - o[1]], ay = [ey[0] - o[0], ey[1] - o[1]];
+  const ax = [ex[0] - o[0], ex[1] - o[1]];
+  const ay = [ey[0] - o[0], ey[1] - o[1]];
   const near = (v, dir, tol = 1e-6) => {
     const len = Math.hypot(v[0], v[1]);
     return len > 0 && Math.abs(v[0] / len - dir[0]) < tol && Math.abs(v[1] / len - dir[1]) < tol;
   };
   const table = [[[1, 0], [0, 1]], [[0, 1], [-1, 0]], [[-1, 0], [0, -1]], [[0, -1], [1, 0]]];
   const turn = table.findIndex(([dx, dy]) => near(ax, dx) && near(ay, dy));
-  return turn < 0 ? null : turn;
+  return turn === -1 ? null : turn;
 }
 
 /** The axis-aligned page rectangle `{x, y, w, h}` of a pixel rectangle `[x0, y0, x1, y1]` of an upright quarter-turn placement. */
 export function pixelRectToPage(top, width, height, [x0, y0, x1, y1]) {
-  const a = pixelToPoint(top, width, height, x0, y0), b = pixelToPoint(top, width, height, x1, y1);
+  const a = pixelToPoint(top, width, height, x0, y0);
+  const b = pixelToPoint(top, width, height, x1, y1);
   return { x: Math.min(a[0], b[0]), y: Math.min(a[1], b[1]), w: Math.abs(a[0] - b[0]), h: Math.abs(a[1] - b[1]) };
 }
 
@@ -380,7 +393,7 @@ const CRC_TABLE = (() => {
   const t = new Uint32Array(256);
   for (let n = 0; n < 256; n++) {
     let c = n;
-    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xED_B8_83_20 ^ (c >>> 1) : c >>> 1;
     t[n] = c >>> 0;
   }
   return t;
@@ -388,9 +401,9 @@ const CRC_TABLE = (() => {
 
 /** CRC-32 of a byte array, as an unsigned integer. */
 export function crc32(bytes) {
-  let c = 0xffffffff;
-  for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
-  return (c ^ 0xffffffff) >>> 0;
+  let c = 0xFF_FF_FF_FF;
+  for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFF_FF_FF_FF) >>> 0;
 }
 
 /** One PNG chunk: length, type, data, CRC over type and data. */
@@ -404,7 +417,7 @@ function chunk(type, data) {
 }
 
 /** The eight bytes every PNG file opens with. */
-export const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+export const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
 
 /**
  * An 8-bit RGB PNG of `rgb` (three bytes per pixel, rows top to bottom),
@@ -431,9 +444,12 @@ export function encodePng(rgb, width, height) {
  * `[x0, y0, x1, y1]` is clamped to the picture; throws when nothing is left.
  */
 export function cropRgb({ width, height, kind, data }, [x0, y0, x1, y1], scale = 2) {
-  const cx0 = Math.max(0, Math.floor(x0)), cy0 = Math.max(0, Math.floor(y0));
-  const cx1 = Math.min(width, Math.ceil(x1)), cy1 = Math.min(height, Math.ceil(y1));
-  const w = cx1 - cx0, h = cy1 - cy0;
+  const cx0 = Math.max(0, Math.floor(x0));
+  const cy0 = Math.max(0, Math.floor(y0));
+  const cx1 = Math.min(width, Math.ceil(x1));
+  const cy1 = Math.min(height, Math.ceil(y1));
+  const w = cx1 - cx0;
+  const h = cy1 - cy0;
   if (!(w > 0 && h > 0)) throw new Error("the rectangle lies outside the picture");
   const out = new Uint8Array(w * scale * h * scale * 3);
   const step = kind === 2 ? 3 : kind === 3 ? 4 : 0;

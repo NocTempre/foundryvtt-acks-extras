@@ -22,7 +22,7 @@ class Field {
   }
 }
 const fieldsProxy = new Proxy({}, { get: () => Field });
-const DAY = 86400;
+const DAY = 86_400;
 const MONTH_DAYS = 30;
 const MONTHS = 12;
 
@@ -73,10 +73,12 @@ globalThis.Roll = class {
   constructor(formula) {
     this.formula = formula;
   }
+
   async evaluate() {
     this.total = Number(this.formula);
     return this;
   }
+
   async render() {
     return "";
   }
@@ -106,7 +108,7 @@ const { marketAnchored, nextMarketRollTime } = await import("../scripts/henchmen
 const { processLocation, createPosting } = await import("../scripts/henchmen/engine/recruitment.mjs");
 const { addSpecialHire } = await import("../scripts/henchmen/engine/hire.mjs");
 
-const FIELDS = ["monthAnchorTime", "marketRolls", "marketLog", "postings", "candidates", "networkRolls", "searchLedger", "specialHires"];
+const FIELDS = new Set(["monthAnchorTime", "marketRolls", "marketLog", "postings", "candidates", "networkRolls", "searchLedger", "specialHires"]);
 
 /** A place whose market holds `market`; `update` writes into `system` as Foundry would and records each write. */
 function place(market = {}) {
@@ -133,7 +135,7 @@ function place(market = {}) {
       writes.push(data);
       for (const [path, value] of Object.entries(data)) {
         const key = path.replace("system.market.", "");
-        if (FIELDS.includes(key)) system[key] = value;
+        if (FIELDS.has(key)) system[key] = value;
       }
     },
   };

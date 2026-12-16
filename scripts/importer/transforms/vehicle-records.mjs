@@ -48,8 +48,8 @@ const countOf = (cell) => (Number.isFinite(Number(cell)) ? Number(cell) : null);
  */
 const presented = (label) =>
   String(label ?? "")
-    .replace(/\s*,\s*/g, ", ")
-    .replace(/\s+/g, " ")
+    .replaceAll(/\s*,\s*/g, ", ")
+    .replaceAll(/\s+/g, " ")
     .trim()
     .replace(/^[a-z]/, (c) => c.toUpperCase());
 
@@ -99,7 +99,7 @@ export function seaFacts(row) {
   }
   return {
     kind: "sea",
-    name: presented(row?.label).replace(/, ([a-z])/g, (_m, c) => `, ${c.toUpperCase()}`),
+    name: presented(row?.label).replaceAll(/, ([a-z])/g, (_m, c) => `, ${c.toUpperCase()}`),
     sailors: firstOf(cells.sailors),
     rowers: firstOf(cells.rowers),
     marines: firstOf(cells.marines),

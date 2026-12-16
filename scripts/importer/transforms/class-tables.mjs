@@ -66,7 +66,7 @@ export function gridLadders(grid, prefix) {
     }
     if (!values.length) continue;
     values.sort((a, b) => a.atLevel - b.atLevel);
-    out.push({ key: `${prefix}${name.replace(/[^A-Za-z0-9]/g, "")}`, label: name, values });
+    out.push({ key: `${prefix}${name.replaceAll(/[^A-Z0-9]/gi, "")}`, label: name, values });
   }
   return out;
 }

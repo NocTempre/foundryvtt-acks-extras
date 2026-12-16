@@ -23,7 +23,7 @@ import { signed } from "./frame-model.mjs";
  */
 export function isPartRow(rows, key) {
   const row = (rows ?? []).map((r) => r?.toObject?.() ?? r).find((r) => r?.key === key);
-  return !!row?.gen?.part;
+  return Boolean(row?.gen?.part);
 }
 
 /**
@@ -119,7 +119,7 @@ export const branchKeys = (view) => (view?.rows ?? []).filter((r) => r.children.
  */
 export function recallOffered(row, parent) {
   if (!row?.parentKey) return false;
-  return parent === undefined ? true : !!parent?.holderUuid;
+  return parent === undefined ? true : Boolean(parent?.holderUuid);
 }
 
 /**
@@ -134,7 +134,7 @@ export function withRecall(rows, hostRows, editable) {
     const plain = r?.toObject?.() ?? r;
     return [plain.key, plain];
   }));
-  return (rows ?? []).map((r) => ({ ...r, canRecall: !!editable && recallOffered(r, byKey.get(r.parentKey) ?? null) }));
+  return (rows ?? []).map((r) => ({ ...r, canRecall: Boolean(editable) && recallOffered(r, byKey.get(r.parentKey) ?? null) }));
 }
 
 /**
@@ -171,8 +171,8 @@ export function chartCards(roots, { collapsed = new Set(), outAt = {}, canRoll =
       out,
       isOut: out.length > 0,
       canRecall: out.length > 0 && recallOffered(node, parent),
-      canRoll: node.empty && !!canRoll(node.key),
-      canEdit: !!canEdit,
+      canRoll: node.empty && Boolean(canRoll(node.key)),
+      canEdit: Boolean(canEdit),
       children: folded ? [] : node.children.map((c) => draw(c, node)),
     };
   };
@@ -234,18 +234,18 @@ export function serviceTotal(view, rootKey) {
  * @returns {object} the fields laid over the card
  */
 export function serviceFlags(card, { isGroup, isRoot, owns }) {
-  const mayMove = !!owns && !isRoot;
+  const mayMove = Boolean(owns) && !isRoot;
   return {
     service: true,
-    root: !!isRoot,
-    lone: !!isRoot || !isGroup,
+    root: Boolean(isRoot),
+    lone: Boolean(isRoot) || !isGroup,
     role: null,
     canEdit: false,
     canRoll: false,
     editing: false,
     groupGone: false,
     canSend: mayMove,
-    canRecall: mayMove && !!card?.isOut,
+    canRecall: mayMove && Boolean(card?.isOut),
   };
 }
 
@@ -271,7 +271,7 @@ export function serviceRows(nodes, rootKey, hostUuid) {
  * @returns {object}
  */
 export function serviceRowFlags(row, owns) {
-  return { ...row, service: true, canSend: !!owns, canRecall: !!owns && !row?.inside };
+  return { ...row, service: true, canSend: Boolean(owns), canRecall: Boolean(owns) && !row?.inside };
 }
 
 /** The categories a service node's `kind` can carry: a hireling's retainer category and a hired unit's group category. */
@@ -315,7 +315,7 @@ export const CONFIRM_REMOVE_SETTING = "confirmRemoveRows";
 export function removalRows(view, key) {
   const rows = view?.rows ?? [];
   const at = rows.findIndex((r) => r.key === key);
-  if (at < 0) return [];
+  if (at === -1) return [];
   const keep = new Set([key]);
   const out = [];
   for (const r of rows.slice(at)) {
@@ -349,7 +349,7 @@ export function liftedBy(view, key) {
  * @param {{key: string}[]} lifted the rows the Remove moves up
  * @param {boolean} setting the client setting
  */
-export const asksBeforeRemoving = (lifted, setting) => !!setting && (lifted?.length ?? 0) > 0;
+export const asksBeforeRemoving = (lifted, setting) => Boolean(setting) && (lifted?.length ?? 0) > 0;
 
 /**
  * The role a card's head is framed and worded as, read from the chart's own data and from no
@@ -415,7 +415,7 @@ export function windowNames({ leaderUuid = "", rows = [] } = {}, uuid) {
  * @param {Actor|null} doc
  * @param {User} user
  */
-export const mayDeleteActor = (doc, user) => !!doc && !doc.pack && !!doc.canUserModify?.(user, "delete");
+export const mayDeleteActor = (doc, user) => Boolean(doc) && !doc.pack && Boolean(doc.canUserModify?.(user, "delete"));
 
 /**
  * Which controls an officer line offers, each by the test Foundry itself makes and none by who
@@ -431,15 +431,15 @@ export const mayDeleteActor = (doc, user) => !!doc && !doc.pack && !!doc.canUser
  * @returns {{open: boolean, clear: boolean, deleteActor: boolean, make: boolean, add: boolean, drop: boolean}} `add` is "+ Officer", offered on a line that cannot offer Make and never beside it; `drop` is whether an actor dropped on the line is taken
  */
 export function officerControls({ state, owns = false, canOpen = false, canDelete = false, canCreate = false, canMake = false, part = false } = {}) {
-  const makes = !part && !!canMake;
-  const writes = state !== "live" && !!owns && !!canCreate;
+  const makes = !part && Boolean(canMake);
+  const writes = state !== "live" && Boolean(owns) && Boolean(canCreate);
   return {
-    open: state === "live" && !!canOpen,
-    clear: state !== "empty" && !!owns,
-    deleteActor: state === "live" && !!owns && !!canDelete,
+    open: state === "live" && Boolean(canOpen),
+    clear: state !== "empty" && Boolean(owns),
+    deleteActor: state === "live" && Boolean(owns) && Boolean(canDelete),
     make: writes && makes,
     add: writes && !makes,
-    drop: !!owns,
+    drop: Boolean(owns),
   };
 }
 
@@ -450,7 +450,7 @@ export function officerControls({ state, owns = false, canOpen = false, canDelet
  * @param {{state: "empty"|"live"|"deleted", part?: boolean, offered?: boolean}} args `offered` is whether `officerControls` offers this seat `add` or `drop`
  * @returns {boolean}
  */
-export const officerLineShown = ({ state, part = false, offered = false }) => !(part && state === "empty") || !!offered;
+export const officerLineShown = ({ state, part = false, offered = false }) => !(part && state === "empty") || Boolean(offered);
 
 /**
  * The frame and word of a card's officer line. A part row names no officer role (it is picked from a
@@ -491,7 +491,7 @@ export function officerActorData({ source = null, label = "", type = "monster" }
     if (data.flags[MODULE_ID]) delete data.flags[MODULE_ID][ORG_PROTOTYPE_FLAG];
   }
   data.name = label;
-  data.prototypeToken = { ...(data.prototypeToken ?? {}), name: label };
+  data.prototypeToken = { ...data.prototypeToken, name: label };
   return data;
 }
 
@@ -670,7 +670,7 @@ export function restorableDrafts(drafts, fields) {
   const out = [];
   for (const d of drafts ?? []) {
     const at = (fields ?? []).findIndex((f) => f.card === d.card && f.stack === d.stack && f.name === d.name);
-    if (at < 0) continue;
+    if (at === -1) continue;
     const choices = fields[at].choices;
     if (choices && !choices.includes(d.value)) continue;
     out.push({ at, value: d.value });

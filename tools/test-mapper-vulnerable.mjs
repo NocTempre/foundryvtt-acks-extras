@@ -15,7 +15,7 @@ import assert from "node:assert/strict";
 import { KIT_HELD as HELD, KIT_STASHED_FLAG, kitHeld, stashedIn, stashesNow } from "../scripts/formation/mapper-kit-logic.mjs";
 
 let passed = 0;
-const test = async (name, fn) => { await fn(); passed++; console.log("ok   " + name); };
+const test = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
 
 globalThis.CONFIG = { statusEffects: [{ id: "vulnerable", name: "EFFECT.Vulnerable", img: "icons/svg/hazard.svg" }] };
 globalThis.game = { i18n: { localize: (key) => key } };
@@ -27,7 +27,7 @@ const { conditionChanges } = await import("./core-conditions-fixture.mjs");
 /* ------------------------------------------------------------------ */
 
 await test("the fixed effect id is the 16 letters and digits Foundry takes", () => {
-  assert.match(HELD.id, /^[A-Za-z0-9]{16}$/);
+  assert.match(HELD.id, /^[A-Z0-9]{16}$/i);
 });
 
 await test("the role held, with no fight, is vulnerable; the role not held is not", () => {
@@ -108,7 +108,7 @@ await test("when the combat ends the mark goes with it and the role resumes", ()
 });
 
 await test("the mark's flag key is the module's own and stays a plain word", () => {
-  assert.match(KIT_STASHED_FLAG, /^[a-zA-Z]+$/);
+  assert.match(KIT_STASHED_FLAG, /^[a-z]+$/i);
 });
 
 /* ------------------------------------------------------------------ */
@@ -125,8 +125,8 @@ function actor() {
     const effect = {
       id,
       name: data.name,
-      disabled: !!data.disabled,
-      statuses: new Set(data.statuses ?? []),
+      disabled: Boolean(data.disabled),
+      statuses: new Set(data.statuses),
       flags: data.flags ?? {},
       system: data.system,
       getFlag(scope, key) { return this.flags?.[scope]?.[key]; },

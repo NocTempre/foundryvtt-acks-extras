@@ -41,7 +41,7 @@ const potPath = `flags.${MODULE_ID}.${POT_FLAG}`;
 const cardPath = `flags.${MODULE_ID}.${CARD_FLAG}`;
 
 /** A pile that is a pot: it carries the treasure flag. */
-export const isPot = (pile) => pile?.documentName === "Cards" && pile.type === "pile" && !!pile.flags?.[MODULE_ID]?.[POT_FLAG];
+export const isPot = (pile) => pile?.documentName === "Cards" && pile.type === "pile" && Boolean(pile.flags?.[MODULE_ID]?.[POT_FLAG]);
 
 /** The pot's flag, normalized. */
 export const potOf = (pile) => normalizePot(pile?.flags?.[MODULE_ID]?.[POT_FLAG]);
@@ -493,7 +493,7 @@ export function partyFigures(pile) {
   if (!party || !partyId) return null;
   const members = (party.members(partyId) ?? []).map((row) => {
     const doc = row.document ?? null;
-    const carries = !!doc && listsGoods(doc);
+    const carries = Boolean(doc) && listsGoods(doc);
     return {
       id: row.actorId,
       uuid: carries ? doc.uuid : null,
@@ -548,8 +548,8 @@ const actorOf = (uuid) => {
  */
 export function mayGrab(pile, user) {
   const figures = partyFigures(pile);
-  const ownsMember = ownsAnyMember(figures?.members, (uuid) => !!actorOf(uuid)?.testUserPermission(user, "OWNER"));
-  return mayStartGrab({ sender: user, ownsMember, seated: !!pile.testUserPermission(user, "LIMITED") });
+  const ownsMember = ownsAnyMember(figures?.members, (uuid) => Boolean(actorOf(uuid)?.testUserPermission(user, "OWNER")));
+  return mayStartGrab({ sender: user, ownsMember, seated: Boolean(pile.testUserPermission(user, "LIMITED")) });
 }
 
 /**
@@ -560,7 +560,7 @@ export function mayGrab(pile, user) {
 export function mayDivide(pile, user) {
   if (potOf(pile).phase !== PHASE.open || !pile.testUserPermission(user, "LIMITED")) return false;
   const members = partyFigures(pile)?.members ?? [];
-  return members.length > 0 && (!!user.isGM || members.every((m) => !!m.ownerUuid && !!actorOf(m.ownerUuid)?.testUserPermission(user, "OWNER")));
+  return members.length > 0 && (Boolean(user.isGM) || members.every((m) => Boolean(m.ownerUuid) && Boolean(actorOf(m.ownerUuid)?.testUserPermission(user, "OWNER"))));
 }
 
 /**
@@ -574,7 +574,7 @@ export function findsFor(user = game.user) {
   return game.cards
     .filter((pile) => isPot(pile) && potOf(pile).phase === PHASE.open && pile.testUserPermission(user, "LIMITED"))
     .map((pile) => {
-      const { lots, faceDown } = findLots(viewOf(pile), { isGM: !!user.isGM });
+      const { lots, faceDown } = findLots(viewOf(pile), { isGM: Boolean(user.isGM) });
       const members = partyFigures(pile)?.members ?? [];
       return {
         potId: pile.id,
@@ -620,14 +620,14 @@ export function createPotRelay({ dealOffered, dealStaged } = {}) {
     writeFlip: async (id, update) => {
       await findPot(id)?.updateEmbeddedDocuments("Card", [update]);
     },
-    seated: (id, user) => !!findPot(id)?.testUserPermission(user, "LIMITED"),
-    ownsPot: (id, user) => !!findPot(id)?.testUserPermission(user, "OWNER"),
+    seated: (id, user) => Boolean(findPot(id)?.testUserPermission(user, "LIMITED")),
+    ownsPot: (id, user) => Boolean(findPot(id)?.testUserPermission(user, "OWNER")),
     closePot: (id, placeUuid) => closePot(findPot(id), { placeUuid }),
-    owns: (user, uuid) => !!actorOf(uuid)?.testUserPermission(user, "OWNER"),
-    hasActor: (uuid) => !!actorOf(uuid),
+    owns: (user, uuid) => Boolean(actorOf(uuid)?.testUserPermission(user, "OWNER")),
+    hasActor: (uuid) => Boolean(actorOf(uuid)),
     ownedByTable: (uuid) => {
       const actor = actorOf(uuid);
-      return !!actor && game.users.some((u) => !u.isGM && actor.testUserPermission(u, "OWNER"));
+      return Boolean(actor) && game.users.some((u) => !u.isGM && actor.testUserPermission(u, "OWNER"));
     },
     deliver: deliverTruth,
     setClaim: async (id, cardId, claim) => {

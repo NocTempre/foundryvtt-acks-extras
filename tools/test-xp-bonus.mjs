@@ -63,7 +63,9 @@ const bear = {
   setFlag: async (_m, k, v) => { bearFlags[k] = v; },
   getExperience: async (v) => calls.push(["Bound Bear", v]),
 };
-const keen = pc("Keen"), plain = pc("Plain"), tweaked = pc("Tweaked");
+const keen = pc("Keen");
+const plain = pc("Plain");
+const tweaked = pc("Tweaked");
 const table = new Map([
   [keen, { bonus: 8, source: "keyAttribute" }],
   [tweaked, { bonus: 8, source: "tweaks" }],

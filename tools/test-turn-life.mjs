@@ -86,6 +86,7 @@ class FakeActor {
     this.effects = [];
     this.system = {};
   }
+
   async toggleStatusEffect() {}
   rollSave() {}
   _calculateMovement() {}
@@ -94,7 +95,7 @@ class FakeActor {
     assert.equal(type, "ActiveEffect");
     for (const id of ids) {
       const at = this.effects.findIndex((e) => e.id === id);
-      assert.ok(at >= 0, `${id} is on ${this.name}`);
+      assert.ok(at !== -1, `${id} is on ${this.name}`);
       this.effects.splice(at, 1);
       log.push(`delete ${id}`);
     }
@@ -140,7 +141,7 @@ async function roll(combat, who, initiative, turn = combat.turn) {
   await tick();
 }
 
-const seen = () => log.splice(0, log.length);
+const seen = () => log.splice(0);
 const trio = (combatId = "bout") => {
   const actors = ["a1", "a2", "a3"].map((name) => new FakeActor(name));
   const combat = fight(combatId, [

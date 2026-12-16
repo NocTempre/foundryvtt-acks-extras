@@ -181,15 +181,15 @@ eq("a marked figure with no wording of its own keeps its mark", [signs["cover-wa
 
 check("the document id is the lib's", CONDITIONS_DOC_ID === CONDITIONS_DOC);
 const extraction = TABLE_EXTRACTIONS[CONDITIONS_DOC_ID];
-check("an extraction document exists", !!extraction);
+check("an extraction document exists", Boolean(extraction));
 const produced = PRODUCES[CONDITIONS_DOC_ID][CONDITIONS_TABLE];
 eq("the producer map names the one engine table", Object.keys(PRODUCES[CONDITIONS_DOC_ID]), [CONDITIONS_TABLE]);
 eq("every raw table named is an extraction", produced.filter((id) => !(id in extraction.tables)), []);
 // Tables nothing assembles: `lib/escape.mjs` reads them as stored.
-const READ_AS_STORED = ["escape"];
-eq("every extraction table is named by the map or read as stored", Object.keys(extraction.tables).filter((id) => !produced.includes(id) && !READ_AS_STORED.includes(id)), []);
+const READ_AS_STORED = new Set(["escape"]);
+eq("every extraction table is named by the map or read as stored", Object.keys(extraction.tables).filter((id) => !produced.includes(id) && !READ_AS_STORED.has(id)), []);
 
-const windowKeys = new Set(Object.entries(extraction.tables).filter(([id]) => !READ_AS_STORED.includes(id)).flatMap(([, t]) => t.values.map((v) => v.key)));
+const windowKeys = new Set(Object.entries(extraction.tables).filter(([id]) => !READ_AS_STORED.has(id)).flatMap(([, t]) => t.values.map((v) => v.key)));
 const wanted = Object.entries(CONDITION_SLOTS).flatMap(([c, slots]) => slots.map((s) => rawKey(SHARED_HEADING[c] ?? c, s)));
 eq("every slot the assembler reads has a window in an extraction", [...new Set(wanted)].filter((k) => !windowKeys.has(k)), []);
 eq("every window an extraction takes is read by the assembler", [...windowKeys].filter((k) => !wanted.includes(k)), []);
@@ -209,8 +209,8 @@ eq(
   { melee: 61, thrown: 23, missile: 37, blast: 41 },
 );
 
-for (const [id, table] of Object.entries(extraction.tables).filter(([id]) => !READ_AS_STORED.includes(id))) {
-  check(`${id}: a prose-values table on a cited page`, table.shape === "proseValues" && table.printedPage > 0 && !!table.locate);
+for (const [id, table] of Object.entries(extraction.tables).filter(([id]) => !READ_AS_STORED.has(id))) {
+  check(`${id}: a prose-values table on a cited page`, table.shape === "proseValues" && table.printedPage > 0 && Boolean(table.locate));
   for (const v of table.values) {
     check(`${id}.${v.key}: takes a window`, v.take === "window");
     check(`${id}.${v.key}: anchor is a short label`, v.find.length > 0 && v.find.length < 60);

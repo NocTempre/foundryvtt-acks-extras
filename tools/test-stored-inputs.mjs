@@ -9,7 +9,7 @@
 import assert from "node:assert/strict";
 
 let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log("ok   " + name); };
+const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
 
 const getProperty = (obj, path) => path.split(".").reduce((o, k) => (o == null ? undefined : o[k]), obj);
 const hooks = {};
@@ -31,7 +31,7 @@ function input(name, value, { type = "text", inItem = false, wrapperId = null } 
   const classes = new Set();
   const itemId = inItem ? "item0000000001" : wrapperId;
   return {
-    nodeType: 1, name, type, value: String(value), checked: !!value, dataset: {},
+    nodeType: 1, name, type, value: String(value), checked: Boolean(value), dataset: {},
     classList: { add: (c) => classes.add(c), has: (c) => classes.has(c) },
     closest: (sel) => (itemId && sel.includes("data-item-id") ? { dataset: { itemId } } : null),
   };

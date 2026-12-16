@@ -28,13 +28,13 @@ const typeText = (type) => locOr(`ACKS-HENCHMEN.troop.${type}`, type);
 /** Whether the group, or a group it stands inside, is a mercenary company's card. */
 export function inMercenaryCompany(group) {
   const isOne = (g) => g?.system?.unit?.employerUuid && g.system.unit.category === "mercenary";
-  return !!isOne(group) || groupAncestors(group).some((uuid) => isOne(fromUuidSync(uuid)));
+  return Boolean(isOne(group)) || groupAncestors(group).some((uuid) => isOne(fromUuidSync(uuid)));
 }
 
 /** Whether a stack draws a service row: not a generator's, and one that records a troop type or stands in a mercenary company. */
 export function drawsServiceRow(group, stack) {
   if (stack?.template?.snapshot?.flags?.[MODULE_ID]?.generated) return false;
-  return !!stack?.service?.type || inMercenaryCompany(group);
+  return Boolean(stack?.service?.type) || inMercenaryCompany(group);
 }
 
 /**
@@ -62,7 +62,7 @@ export function serviceRowControls(group, stack) {
   else if (each === null || each === undefined) lineTip = loc("row.tip.blank", { type, kind: loc(`kind.${kind}`), cite: loc(`row.page.${kind}`) });
   else if (read.extra !== null && read.extra !== undefined) lineTip = loc("row.tip.added", { type, kind: loc(`kind.${kind}`), base: read.base, extra: read.extra, cite: read.cite || loc("row.noCite"), extraCite: read.extraCite || loc("row.noCite") });
   else lineTip = loc("row.tip.read", { type, kind: loc(`kind.${kind}`), cite: read.cite || loc("row.noCite") });
-  const judge = !!game.user?.isGM;
+  const judge = Boolean(game.user?.isGM);
   return [
     {
       key: "service",
@@ -87,7 +87,7 @@ export function serviceRowControls(group, stack) {
  * @param {string} stackKey
  * @returns {Promise<boolean>} whether a change was written
  */
-export const openKindDialog = henchmenSets.wages.command(async function openKindDialog(group, stackKey) {
+export const openKindDialog = henchmenSets.wages.command(async (group, stackKey) => {
   if (!game.user.isGM) return false;
   const stack = group.system.stackOf(stackKey);
   if (!stack) return false;
@@ -125,7 +125,7 @@ export const openKindDialog = henchmenSets.wages.command(async function openKind
  * @param {{type: string, kind: string}} pick
  * @returns {Promise<boolean>} whether a change was written
  */
-export const setStackKind = henchmenSets.wages.command(async function setStackKind(group, stackKey, { type, kind }) {
+export const setStackKind = henchmenSets.wages.command(async (group, stackKey, { type, kind }) => {
   if (!game.user.isGM) return false;
   const held = group.system.stackOf(stackKey);
   if (!held || !TROOP_KINDS.includes(kind) || ![...troopTypes(), held.service?.type].includes(type)) {

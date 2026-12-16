@@ -31,14 +31,14 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 let acorn;
 try {
   acorn = createRequire(import.meta.url)("internal/deps/acorn/acorn/dist/acorn");
-} catch (err) {
-  console.error(`validate-macro-names: cannot reach Node's bundled acorn — ${String(err?.message ?? err).split("\n")[0]}`);
+} catch (error) {
+  console.error(`validate-macro-names: cannot reach Node's bundled acorn — ${String(error?.message ?? error).split("\n", 1)[0]}`);
   console.error("validate-macro-names: run with --expose-internals, or add acorn as a devDependency; this gate does not skip.");
   process.exit(2);
 }
 
 /** What stands in a string expression's text where a template interpolates a value. */
-const GAP = "\u0001";
+const GAP = "\u{1}";
 
 /** What sets two texts apart in one search: no name holds it, and no run of whitespace crosses it. */
 const DIVIDER = "\n\u0000\n";
@@ -92,7 +92,7 @@ export function textsOf(source) {
 
   /** From just inside a `${`, the token after its closing brace. */
   function interpolation(j) {
-    for (let depth = 1; depth; ) {
+    for (let depth = 1; depth;) {
       if (j >= tokens.length) throw new Error("an interpolation does not close");
       if (opens(j)) j = expression(j);
       else {
@@ -117,25 +117,25 @@ export function textsOf(source) {
     return next;
   }
 
-  for (let i = 0; i < tokens.length; ) i = opens(i) ? expression(i) : i + 1;
+  for (let i = 0; i < tokens.length;) i = opens(i) ? expression(i) : i + 1;
 
   const comments = [];
   let run = null;
   for (const mark of marks) {
     // A line comment on the line after the last one, with nothing between, continues it.
     if (!mark.block && run && mark.line === run.last + 1 && !source.slice(run.end, mark.start).trim()) {
-      run.text += "\n" + mark.text;
+      run.text += `\n${mark.text}`;
       run.last = mark.last;
       run.end = mark.end;
       continue;
     }
-    const comment = { line: mark.line, text: mark.block ? mark.text.replace(/^[ \t]*\*+ ?/gm, "") : mark.text, last: mark.last, end: mark.end };
+    const comment = { line: mark.line, text: mark.block ? mark.text.replaceAll(/^[ \t]*\*+ ?/gm, "") : mark.text, last: mark.last, end: mark.end };
     comments.push(comment);
     run = mark.block ? null : comment;
   }
   return {
     strings,
-    comments: comments.map(({ line, text }) => ({ line, text: text.replace(CITED, (cited) => cited.replace(/[^\n]/g, " ")) })),
+    comments: comments.map(({ line, text }) => ({ line, text: text.replaceAll(CITED, (cited) => cited.replaceAll(/[^\n]/g, " ")) })),
   };
 }
 
@@ -143,7 +143,7 @@ export function textsOf(source) {
  * The words of `text`: its runs of letters and digits. A `{placeholder}` and
  * an interpolation stand for a value and are not words.
  */
-const words = (text) => text.replace(/\{\w+\}/g, " ").replaceAll(GAP, " ").match(/[\p{L}\p{N}]+/gu) ?? [];
+const words = (text) => text.replaceAll(/\{\w+\}/g, " ").replaceAll(GAP, " ").match(/[\p{L}\p{N}]+/gu) ?? [];
 
 /** Whether `run` stands in `list` as consecutive entries. */
 const holdsRun = (list, run) => list.some((_, i) => run.every((word, j) => list[i + j] === word));
@@ -223,8 +223,8 @@ if (process.argv[1] && import.meta.url.endsWith(path.basename(process.argv[1])))
     let texts;
     try {
       texts = textsOf(fs.readFileSync(file, "utf8"));
-    } catch (err) {
-      console.error(`validate-macro-names: cannot read the strings of ${rel(file)} — ${err.message}; this gate does not skip.`);
+    } catch (error) {
+      console.error(`validate-macro-names: cannot read the strings of ${rel(file)} — ${error.message}; this gate does not skip.`);
       process.exit(2);
     }
     for (const { line, text } of texts.strings) units.push({ where: `${rel(file)}:${line}`, text });
@@ -255,7 +255,7 @@ if (process.argv[1] && import.meta.url.endsWith(path.basename(process.argv[1])))
     process.exit(1);
   }
   console.log(
-    `  ok: no retired macro is named in ${count(values, "language string")}, ${count(expressions, "string expression")} and ${count(comments, "comment")} in ${count(scripts.length, "script")} ` +
-      `or ${count(fields, "pack document field")} (${count(retired.length, "retired name")} looked for)`,
+    `  ok: no retired macro is named in ${count(values, "language string")}, ${count(expressions, "string expression")} and ${count(comments, "comment")} in ${count(scripts.length, "script")} `
+    + `or ${count(fields, "pack document field")} (${count(retired.length, "retired name")} looked for)`,
   );
 }

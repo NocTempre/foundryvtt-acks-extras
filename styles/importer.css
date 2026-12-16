@@ -13,7 +13,9 @@
    `--color-*` read nor a colour literal belongs in this file. */
 
 /* -------------------------------------------- */
+
 /*  Dialog contract                             */
+
 /* -------------------------------------------- */
 
 /* Every dialog this module opens carries `acks-extras-importer-dialog`, and this is
@@ -54,7 +56,9 @@
 .acks-extras-importer-dialog.application .dialog-content {
   flex: 1 1 auto;
   min-height: 0;
+
   --scroll-margin: 0.75rem;
+
   margin-right: calc(-1 * var(--scroll-margin));
   padding-right: var(--scroll-margin);
   overflow: hidden auto;
@@ -125,6 +129,7 @@
   padding: 0.4em 0.6em;
   border-left: var(--acks-rule-heavy) solid var(--acks-rule-color);
   background: var(--acks-tint);
+
   /* The fill brings its own ink. A panel that states an OPAQUE ground and
      borrows its text colour from whatever it was dropped into is legible only
      by luck: tint and ink inverting together is what makes the pair readable,
@@ -395,6 +400,7 @@
   margin: 2px 0 4px;
   padding-inline-start: 1.5em;
 }
+
 .acks-extras-importer-band-actions > [data-posts-paste] {
   flex: 1 1 14em;
   min-width: 0;
@@ -624,6 +630,7 @@
   text-decoration: underline dotted;
   cursor: pointer;
 }
+
 .acks-extras-importer-cite-link:hover,
 .acks-extras-importer-cite-link:focus-visible {
   text-decoration: underline;
@@ -637,6 +644,7 @@
   border-collapse: collapse;
   margin: 0 0 var(--acks-sp-2);
 }
+
 .acks-extras-importer-table th,
 .acks-extras-importer-table td {
   text-align: left;
@@ -644,18 +652,22 @@
   padding: var(--acks-sp-1) var(--acks-sp-2);
   border-bottom: var(--acks-border-soft);
 }
+
 .acks-extras-importer-table th {
   font-size: var(--acks-fs-label);
   text-transform: var(--acks-caps);
   letter-spacing: var(--acks-tracking-caps);
 }
+
 .acks-extras-importer-table td:first-child {
   white-space: nowrap;
   font-weight: bold;
 }
 
 /* -------------------------------------------- */
+
 /*  The import manager                          */
+
 /* -------------------------------------------- */
 
 /* The tab strip is a part of its own above the body, which is the scroller:
@@ -675,8 +687,7 @@
 .acks-extras-importer-manager .acks-extras-importer-manager-body {
   flex: 1 1 auto;
   min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
+  overflow: hidden auto;
   padding: var(--acks-sp-2) var(--acks-sp-3) var(--acks-sp-3);
   font-size: var(--acks-fs-body);
   overflow-wrap: anywhere;
@@ -851,8 +862,7 @@
 .acks-extras-clear-unused .acks-extras-clear-body {
   flex: 1 1 auto;
   min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
+  overflow: hidden auto;
   padding: var(--acks-sp-3);
   font-size: var(--acks-fs-body);
   overflow-wrap: anywhere;

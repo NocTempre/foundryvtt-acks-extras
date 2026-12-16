@@ -21,7 +21,7 @@ import { FILES } from "./reference-lib.mjs";
 // Classify a top-level chapter title into what its descendants seed.
 function roleOf(topTitle) {
   const t = topTitle.toLowerCase();
-  if (t.includes("listing")) return "entry";        // composite nodes (monsters)
+  if (t.includes("listing")) return "entry"; // composite nodes (monsters)
   if (t.includes("list of tables")) return "table";
   if (t.includes("overview") || t.includes("rules") || t.includes("creation")) return "definition"; // descriptor candidates
   if (t.includes("index")) return "indexPage";
@@ -81,8 +81,8 @@ if (write) {
   const dir = path.join(HERE, "..", "..", "register", "_manifest");
   fs.mkdirSync(dir, { recursive: true });
   const out = path.join(dir, `${book}.json`);
-  fs.writeFileSync(out, JSON.stringify(manifest, null, 2) + "\n");
+  fs.writeFileSync(out, `${JSON.stringify(manifest, null, 2)}\n`);
   console.error(`wrote ${entries.length} entries → ${out}`);
 }
 console.error(`${book} "${title}" ${numPages}pp — ${entries.length} outline entries: ${JSON.stringify(byRole)}`);
-if (!write) process.stdout.write(JSON.stringify(manifest, null, 2) + "\n");
+if (!write) process.stdout.write(`${JSON.stringify(manifest, null, 2)}\n`);

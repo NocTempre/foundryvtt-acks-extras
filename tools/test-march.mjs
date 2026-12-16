@@ -73,7 +73,7 @@ let r = spendMarch({}, { miles: 3, milesPerHour: 3, cadence: grid, crossed: 1 })
 assert.equal(r.hours, 1);
 assert.equal(r.seconds, 3600);
 assert.equal(r.units, 1, "a grid cadence earns one unit per counted crossing");
-let next = r.day;
+const next = r.day;
 r = spendMarch(next, { miles: 1.5, milesPerHour: 3, cadence: grid, crossed: 0 });
 assert.equal(r.units, 0, "no crossing, no unit");
 assert.equal(r.day.hours, 1.5, "hours accumulate across steps");

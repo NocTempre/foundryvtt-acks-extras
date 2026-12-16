@@ -46,9 +46,9 @@ function damageOf(raw, words) {
   const m = DAMAGE.exec(s);
   if (!m) return null;
   let rest = s.slice(m[0].length).trim();
-  const out = { dmg: m[2].replace(/\s+/g, "") };
+  const out = { dmg: m[2].replaceAll(/\s+/g, "") };
   if (m[1]) out.mult = parseInt(m[1], 10);
-  const word = /^([A-Za-z]+)\b/.exec(rest);
+  const word = /^([A-Z]+)\b/i.exec(rest);
   if (word && words[word[1].toLowerCase()]) {
     out.dmgType = words[word[1].toLowerCase()];
     rest = rest.slice(word[0].length);

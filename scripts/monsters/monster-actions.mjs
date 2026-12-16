@@ -152,8 +152,8 @@ async function dealTreasure() {
     await acksExtras.treasure?.newDealPot([
       { actorId: this.actor.id, name: this.actor.name, count: 1, letter: this.actor.system?.details?.treasure?.type ?? null },
     ]);
-  } catch (err) {
-    console.error("acks-extras | treasure pot failed", err);
+  } catch (error) {
+    console.error("acks-extras | treasure pot failed", error);
     notifyFault("error", game.i18n.localize("ACKS-TREASURE.control.failed"));
   }
 }

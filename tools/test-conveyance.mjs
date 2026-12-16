@@ -23,6 +23,7 @@ class ForcedReplacement {
   constructor(value) {
     this.value = value;
   }
+
   static create(value) {
     return new ForcedReplacement(value);
   }
@@ -224,7 +225,7 @@ const t = async (name, fn) => {
 const reading = (hour, minute = 0) => ({ hour, minute, second: 0, hoursPerDay: 24, secondsPerHour: 3600, dawn: 6 });
 
 await t("a step that lands on the dawn crossed it, and a step that stops short did not", () => {
-  assert.equal(secondsToNextDawn(reading(6)), 86400);
+  assert.equal(secondsToNextDawn(reading(6)), 86_400);
   assert.equal(dawnWithin(reading(6), 60), true);
   assert.equal(dawnWithin(reading(5, 59), 60), false);
 });
@@ -236,8 +237,8 @@ await t("a small tick past the dawn crossed it, and the next one did not", () =>
 });
 
 await t("a step of a day or more always crossed one, and a clock with no calendar never does", () => {
-  assert.equal(dawnWithin(reading(12), 86400), true);
-  assert.equal(dawnWithin(null, 86400), false);
+  assert.equal(dawnWithin(reading(12), 86_400), true);
+  assert.equal(dawnWithin(null, 86_400), false);
 });
 
 /* -------------------------------------------- */
@@ -787,9 +788,9 @@ await t("a wagon that cannot roll is no pick, while a vessel on another clock st
   const f = getFormation(id);
   assert.ok(offersFor(a, f).some((pick) => pick.carrier === stuck));
   const o = { canControl: true, load: carriedLoad(f), pool: carrierPool(), t: travelOf(f) };
-  const picks = buildMemberConveyance(f, f.members[0], a, o).options.map((row) => row.pick);
-  assert.ok(!picks.includes(stuck.uuid));
-  assert.ok(picks.includes(boat.uuid));
+  const picks = new Set(buildMemberConveyance(f, f.members[0], a, o).options.map((row) => row.pick));
+  assert.ok(!picks.has(stuck.uuid));
+  assert.ok(picks.has(boat.uuid));
 });
 
 await t("a world with a calendar leaves closing the day alone: its dawn is the clock's", async () => {

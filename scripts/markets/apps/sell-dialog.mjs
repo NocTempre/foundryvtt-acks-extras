@@ -71,7 +71,7 @@ export async function openSellDialog(location, seller, item) {
   }
   if (result?.ok) {
     ui.notifications.info(
-      game.i18n.format(`${LANG}.sale.sold`, { qty: result.qty, name: item.name, total: result.totalGp })
+      game.i18n.format(`${LANG}.sale.sold`, { qty: result.qty, name: item.name, total: result.totalGp }),
     );
   }
 }

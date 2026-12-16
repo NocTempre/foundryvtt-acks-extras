@@ -169,8 +169,8 @@ export async function loadCookbook() {
   const n = [...data.books.values()].reduce((s, cb) => s + Object.keys(cb.entries).length, 0);
   const c = [...data.content.values()].reduce((s, cb) => s + Object.keys(cb.entries).length, 0);
   console.log(
-    `${MODULE_ID} | cookbook loaded: ${n} entr(ies) across ${data.books.size} book(s)` +
-      `${c ? `, ${c} definition(s) across ${data.content.size} content type(s)` : ""}.`,
+    `${MODULE_ID} | cookbook loaded: ${n} entr(ies) across ${data.books.size} book(s)`
+    + `${c ? `, ${c} definition(s) across ${data.content.size} content type(s)` : ""}.`,
   );
   return n + c > 0;
 }
@@ -198,7 +198,7 @@ export const cookbookBookFile = (bookId) => data.books.get(bookId) ?? null;
 
 /** `<id>#<section>` -> { id, section } (section null when absent). */
 const splitId = (full) => {
-  const [id, section] = String(full ?? "").split("#");
+  const [id, section] = String(full ?? "").split("#", 2);
   return { id, section: section || null };
 };
 
@@ -282,7 +282,6 @@ export const cookbookCount = (bookId) => {
   return n;
 };
 
-
 /* -------------------------------------------- */
 /*  Binding: executor output -> acks Actor      */
 /* -------------------------------------------- */
@@ -290,7 +289,7 @@ export const cookbookCount = (bookId) => {
 /** The first integer in a value, thousands commas read through, or null. */
 export const firstInt = (v) => {
   const m = /(-?[\d,]+)/.exec(String(v ?? ""));
-  return m ? parseInt(m[1].replace(/,/g, ""), 10) : null;
+  return m ? parseInt(m[1].replaceAll(",", ""), 10) : null;
 };
 /** The first dice expression, with an optional modifier, in a value, or "". */
 export const diceOf = (v) => /\d+d\d+(?:[+-]\d+)?/.exec(String(v ?? ""))?.[0] ?? "";
@@ -363,7 +362,7 @@ export const readableHere = (id) => {
 export const offeredHere = (id) => {
   const found = cookbookEntry(id);
   const book = bookOf(found) ?? groupBookOf(id) ?? (found ? null : registryBookOf(id));
-  return !book || !!BOOKS[book];
+  return !book || Boolean(BOOKS[book]);
 };
 
 /**
@@ -381,13 +380,13 @@ export const claimsEntry = (doc, id) => {
  * deletes: a character handed to a player is that player's.
  */
 export const playersCharacter = (doc) =>
-  doc?.documentName === "Actor" && doc.type === "character" &&
-  playerOwned(doc.ownership, { isPlayer: (uid) => game.users.get(uid)?.isGM === false, owner: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER });
+  doc?.documentName === "Actor" && doc.type === "character"
+  && playerOwned(doc.ownership, { isPlayer: (uid) => game.users.get(uid)?.isGM === false, owner: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER });
 
 /** The first integer in a value, sign and thousands commas read through, or null. */
 export const intFrom = (v) => {
   const m = /-?\d[\d,]*/.exec(String(v ?? ""));
-  return m ? parseInt(m[0].replace(/,/g, ""), 10) : null;
+  return m ? parseInt(m[0].replaceAll(",", ""), 10) : null;
 };
 
 /* -------------------------------------------- */
@@ -427,7 +426,6 @@ export const NON_ABILITY_KINDS = new Set([
 /** Does this entry bind to an `ability` item? */
 export const isAbilityEntry = (entry) => !NON_ABILITY_KINDS.has(entry?.kind);
 
-
 /**
  * Every [id, entry] of one kind across a map of cookbooks (`data.content` or
  * `data.books`), in map then entry order.
@@ -452,10 +450,8 @@ export const classEntries = () => entriesOfKind(data.content, "kind.class");
 /** Every kind.vehicle [id, entry] across the content cookbooks. */
 export const vehicleEntries = () => entriesOfKind(data.content, "kind.vehicle");
 
-
 /** Every [id, entry] of one merchandise kind (`kind.merchandise`, `kind.merchandiseDemand`) across the content cookbooks. */
 export const merchandiseEntries = (kind = "kind.merchandise") => entriesOfKind(data.content, kind);
-
 
 /** Sixths of a stone, the unit the family weighs everything in (written once, in `text-spans.mjs`, which the compiler also reads). */
 export { SIXTHS_PER_STONE } from "../text-spans.mjs";
@@ -491,7 +487,7 @@ export function* abilityEntries() {
 export const cookbookAbilityIds = () => [...abilityEntries()].map(([id]) => id);
 
 /** Can this seat file animals as creatures? False before `game.actors` exists. */
-export const canImportAnimals = () => !!game.actors;
+export const canImportAnimals = () => Boolean(game.actors);
 
 /** Does this entry describe a creature rather than a thing? */
 export const isAnimalEntry = (entry) => entry?.meta?.group === "animal";

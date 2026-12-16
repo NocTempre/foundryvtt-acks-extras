@@ -123,7 +123,7 @@ function termAt(w, range) {
 /** The words of a stored cell that `at` holds positions for, or null where it is not text or has none. */
 function wordsOf(text, at) {
   if (typeof text !== "string" || !at) return null;
-  return text.replace(/[−–—]/g, "-").split(/\s+/);
+  return text.replaceAll(/[−–—]/g, "-").split(/\s+/);
 }
 
 /**

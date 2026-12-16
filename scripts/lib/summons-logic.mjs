@@ -94,8 +94,8 @@ function policyRefusal(req) {
     try {
       const reason = fn(req);
       if (typeof reason === "string" && reason) return reason;
-    } catch (err) {
-      console.error(`${MODULE_ID} | a summon policy threw and was treated as an allow`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | a summon policy threw and was treated as an allow`, error);
     }
   }
   return null;
@@ -130,7 +130,7 @@ const isSourceType = (type) => typeof type === "string" && SUMMON_SOURCE_TYPES.i
  */
 function textOf(value) {
   if (typeof value === "string") return value;
-  // eslint-disable-next-line @typescript-eslint/no-base-to-string -- a flag or a payload may hold any value, and its string form is what the callers always read
+
   return String(value ?? "");
 }
 
@@ -963,7 +963,7 @@ export function offerRows(rows, resolved) {
     const ref = textOf(row?.ref).trim();
     if (!row || !ref) return;
     const offer = offerOf(row, ref, resolved?.[i] ?? null);
-    if (offer && !out.some((o) => o.value === offer.value)) out.push(offer);
+    if (offer && out.every((o) => !(o.value === offer.value))) out.push(offer);
   });
   return out;
 }

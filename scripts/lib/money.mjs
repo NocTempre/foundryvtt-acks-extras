@@ -101,7 +101,7 @@ function scenesStoodOn(actor) {
 export function coinReach(from, to) {
   const atPlace = (actor, place) => {
     const reach = acksExtras.location?.reach?.depositReach?.(actor, place);
-    return reach ? { can: !!reach.can, reason: reach.reason ?? null, scene: reach.scene?.name ?? "" } : { can: true, reason: null };
+    return reach ? { can: Boolean(reach.can), reason: reach.reason ?? null, scene: reach.scene?.name ?? "" } : { can: true, reason: null };
   };
   if (isLocation(to)) return atPlace(from, to);
   // A till pays out under the same rule the depositor used to reach it.
@@ -175,7 +175,7 @@ function handStores(holder) {
   const items = holder?.items;
   const own = (i) => rowOwnerOf(i) === HOUSE_OWNER;
   const coins = items?.filter((i) => i.type === ITEM_TYPE.money && own(i)) ?? [];
-  const writable = !!holder?.isOwner;
+  const writable = Boolean(holder?.isOwner);
   const loose = {
     key: LOOSE_STORE, kind: "loose", name: "", actor: holder, containerId: null,
     rows: coins.filter((r) => !liveBox(r, items)), shut: false, takesCoin: true, writable, vault: false,
@@ -193,7 +193,7 @@ function handStores(holder) {
  * token's own actor: nothing is kept for a house elsewhere, and a synthetic
  * actor's uuid dies with its token.
  */
-export const keepsCoinElsewhere = (holder) => !!holder?.uuid && !holder.isToken && !isLocation(holder);
+export const keepsCoinElsewhere = (holder) => Boolean(holder?.uuid) && !holder.isToken && !isLocation(holder);
 
 /**
  * The places keeping coin for a holder (`keepsCoinElsewhere`): each provider
@@ -206,7 +206,7 @@ export const keepsCoinElsewhere = (holder) => !!holder?.uuid && !holder.isToken 
 function placeStores(holder) {
   if (!keepsCoinElsewhere(holder)) return [];
   const order = coinOrderOf(holder);
-  const named = [order.payFrom, order.receiveInto].map(readStoreKey).filter((k) => k.kind === "place").map((k) => k.uuid);
+  const named = new Set([order.payFrom, order.receiveInto].map(readStoreKey).filter((k) => k.kind === "place").map((k) => k.uuid));
   const stores = [];
   for (const place of providers()) {
     if (place.uuid === holder.uuid) continue;
@@ -216,12 +216,12 @@ function placeStores(holder) {
       const box = place.items.get(liveBox(i, place.items));
       return !box || !isShutAway(box, place.items);
     });
-    if (!rows.length && !vault && !named.includes(place.uuid)) continue;
+    if (!rows.length && !vault && !named.has(place.uuid)) continue;
     stores.push({
       key: placeStoreKey(place.uuid), kind: "place", name: place.name, actor: place, containerId: null,
       // A ground pile keeps the coin that was set down inside it and is never
       // where arriving coin lands, whatever a coin order names.
-      rows, shut: false, takesCoin: !isGroundPile(place), writable: !!place.isOwner, vault,
+      rows, shut: false, takesCoin: !isGroundPile(place), writable: Boolean(place.isOwner), vault,
     });
   }
   return stores.sort((a, b) => Number(b.vault) - Number(a.vault) || String(a.name).localeCompare(String(b.name)));
@@ -257,7 +257,7 @@ function placeWithin(place, scope) {
   if (scope === "hand") return false;
   if (scope.documentName !== "Scene") return scope.uuid === place.uuid;
   const location = acksExtras.location;
-  return location?.scenes?.sceneOfLocation?.(place)?.id === scope.id || !!location?.here?.placeStandsOn?.(scope, place);
+  return location?.scenes?.sceneOfLocation?.(place)?.id === scope.id || Boolean(location?.here?.placeStandsOn?.(scope, place));
 }
 
 /** The stores inside a reach already resolved (`scopeOf`), in their standing order: loose, containers, places. */
@@ -418,7 +418,7 @@ export async function coinTemplate({ cv = null, name = null } = {}) {
 /** Plain data for a new coin row of `count` coins, copied from `base`. */
 function coinRowData(base, count) {
   const data = arrivalOf(base);
-  data.system = { ...(data.system ?? {}), quantity: count };
+  data.system = { ...data.system, quantity: count };
   return data;
 }
 
@@ -501,10 +501,10 @@ async function credit(holder, credits, { ownerUuid = null, ownerName = "", into 
   const arrivals = [];
   for (const one of wanted) {
     const data = coinRowData(await coinBaseFor(one, kin), Math.floor(num(one.count, 0)));
-    if (landing.stamp) data.flags = { ...(data.flags ?? {}), [MODULE_ID]: { ...(data.flags?.[MODULE_ID] ?? {}), [STORAGE_KEY]: { ...landing.stamp } } };
+    if (landing.stamp) data.flags = { ...data.flags, [MODULE_ID]: { ...data.flags?.[MODULE_ID], [STORAGE_KEY]: { ...landing.stamp } } };
     arrivals.push(data);
   }
-  const landed = await landInTurn(landing.actor, arrivals, { byOwner: !!landing.stamp, coinInto: landing.containerId });
+  const landed = await landInTurn(landing.actor, arrivals, { byOwner: Boolean(landing.stamp), coinInto: landing.containerId });
   return { updates: landed.updated.length, creates: landed.created.length };
 }
 
@@ -550,7 +550,7 @@ async function takeCoin(purse, takes) {
     if (!held) continue;
     const updates = byActor.get(held.actor) ?? new Map();
     const left = updates.get(held.row.id)?.["system.quantity"] ?? coinCount(held.row);
-    updates.set(held.row.id, { _id: held.row.id, "system.quantity": Math.max(0, left - t.take) });
+    updates.set(held.row.id, { "_id": held.row.id, "system.quantity": Math.max(0, left - t.take) });
     byActor.set(held.actor, updates);
   }
   for (const [actor, updates] of byActor) {
@@ -652,7 +652,7 @@ const scopeToWire = (within) => (within == null || typeof within === "string" ? 
 /** The reach a relayed call carried, back as what `scopeOf` reads. */
 function scopeFromWire(within) {
   if (within == null || typeof within === "string") return within ?? null;
-  if (within.scene) return game.scenes?.get?.(String(within.scene).split(".")[1]) ?? "hand";
+  if (within.scene) return game.scenes?.get?.(String(within.scene).split(".", 2)[1]) ?? "hand";
   return resolveActorSync(within.actor) ?? "hand";
 }
 
@@ -685,7 +685,7 @@ async function planPayment({ from, to, needCp, scope, terms, minting }) {
   // A market that PAYS is the payer, so the change it cannot make is never
   // handed to the payee as overpayment: it refuses here and falls to the exact
   // payment below. `mintAll` is for a market that RECEIVES.
-  const marketPays = !!to && terms.mode === "market" && isLocation(from);
+  const marketPays = Boolean(to) && terms.mode === "market" && isLocation(from);
   const onShort = !to ? "mintRemainder" : terms.mode === "market" && !marketPays ? "mintAll" : "refuse";
   let settled = settleChange(plan, own, onShort);
   if (!settled && purse.slots.some((s) => s.rank)) {
@@ -769,7 +769,7 @@ async function payNow({ from, to = null, needCp, at = null, gate = true, allowMi
   } else {
     // Liquidity is minted by a seat that may write the till; no other seat's
     // plan makes a write.
-    pay = await planPayment({ from, to, needCp, scope, terms, minting: allowMint && terms.mode === "market" && isLocation(from) && !!from.isOwner });
+    pay = await planPayment({ from, to, needCp, scope, terms, minting: allowMint && terms.mode === "market" && isLocation(from) && Boolean(from.isOwner) });
     if (pay.refusal) return pay.refusal;
   }
 
@@ -797,7 +797,7 @@ registerHandler("libMoveCoin", async ({ fromUuid, toUuid = null, atUuid = null, 
   if (!senderOwns(requestUserId, from)) return { ok: false, reason: "notYours" };
   return moveCoin({
     from, to, needCp: Math.round(Number(needCp)), at: atUuid ? resolveActorSync(atUuid) : null,
-    gate: gate !== false, allowMint: !requestUserId && allowMint === true, upTo: !!upTo, within: scopeFromWire(within),
+    gate: gate !== false, allowMint: !requestUserId && allowMint === true, upTo: Boolean(upTo), within: scopeFromWire(within),
   });
 });
 
@@ -991,7 +991,7 @@ registerHandler("libExchangeCoins", async ({ actorUuid, placeUuid, requestUserId
   if (!actor || !place) return { ok: false, reason: "missing" };
   if (!senderOwns(requestUserId, actor)) return { ok: false, reason: "notYours" };
   // A Judge's window settled the reach before it relayed; a player's is asked again.
-  return exchangeCoins({ actor, place, ...rest, gate: !!requestUserId || gate !== false, judge: false });
+  return exchangeCoins({ actor, place, ...rest, gate: Boolean(requestUserId) || gate !== false, judge: false });
 });
 
 /* -------------------------------------------- */
@@ -1081,7 +1081,7 @@ async function moveGive({ from, to, coins, gate = true }) {
 }
 
 /** The refusals of `giveCoin` that carry a sentence of their own. */
-const GIVE_REFUSALS = ["shut", "notCoin", "notPlace", "nothing", "notYours"];
+const GIVE_REFUSALS = new Set(["shut", "notCoin", "notPlace", "nothing", "notYours"]);
 
 /**
  * Hand a place exact coins: those rows and those counts leave the payer and
@@ -1109,7 +1109,7 @@ export async function giveCoin({ from, to, coins, gate = true, judge = false } =
   if (outOfReach) notifyGuidance("warn", reachRefusalText(result, from, to));
   else if (result.ok && waived && !waived.can) noteJudgeOverride(waived, from, to);
   else if (result.reason === "insufficient") notifyGuidance("warn", game.i18n.format("ACKS-LIB.money.insufficient", { name: from.name, detail: "" }).trim());
-  else if (GIVE_REFUSALS.includes(result.reason)) notifyGuidance("warn", game.i18n.localize(`ACKS-LIB.money.give.${result.reason}`));
+  else if (GIVE_REFUSALS.has(result.reason)) notifyGuidance("warn", game.i18n.localize(`ACKS-LIB.money.give.${result.reason}`));
   return result;
 }
 
@@ -1122,5 +1122,5 @@ registerHandler("libGiveCoin", async ({ fromUuid, toUuid, coins = [], gate = tru
   const to = resolveActorSync(toUuid);
   if (!from || !to) return { ok: false, reason: "missing" };
   if (!senderOwns(requestUserId, from)) return { ok: false, reason: "notYours" };
-  return moveGive({ from, to, coins, gate: !!requestUserId || gate !== false });
+  return moveGive({ from, to, coins, gate: Boolean(requestUserId) || gate !== false });
 });

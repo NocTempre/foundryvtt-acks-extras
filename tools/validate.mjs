@@ -187,8 +187,8 @@ walk(path.join(ROOT, "templates"), (full) => {
   if (!full.endsWith(".hbs")) return;
   try {
     Handlebars.precompile(fs.readFileSync(full, "utf8"));
-  } catch (err) {
-    fail(rel(full), err.message.split("\n").slice(0, 2).join(" "));
+  } catch (error) {
+    fail(rel(full), error.message.split("\n").slice(0, 2).join(" "));
   }
 });
 
@@ -316,7 +316,7 @@ function tokenizeJs(src) {
         holes.push(0);
         tokens.push({ type: "template", value: src.slice(textStart, i - 2), start });
       } else tokens.push({ type: "string", value: src.slice(textStart, i - 1), start });
-    } else if (c === "}" && holes.length && holes[holes.length - 1] === 0) {
+    } else if (c === "}" && holes.length && holes.at(-1) === 0) {
       holes.pop();
       i++;
       const textStart = i;
@@ -326,7 +326,7 @@ function tokenizeJs(src) {
     } else if (c === "/" && regexMayStart() && (end = regexEnd()) >= 0) {
       i = end;
       tokens.push({ type: "regex", value: null, start });
-    } else if (/[A-Za-z_$]/.test(c)) {
+    } else if (/[A-Z_$]/i.test(c)) {
       while (/[\w$]/.test(src[i] ?? "")) i++;
       tokens.push({ type: "ident", value: src.slice(start, i), start });
     } else if (/\d/.test(c)) {
@@ -339,7 +339,7 @@ function tokenizeJs(src) {
       if (holes.length && c === "{") holes[holes.length - 1]++;
       if (holes.length && c === "}") holes[holes.length - 1]--;
       if (c === "(") {
-        const word = tokens[tokens.length - 1];
+        const word = tokens.at(-1);
         parens.push(word?.type === "ident" && HEAD_WORDS.has(word.value) && !punctAt(tokens, tokens.length - 2, "."));
       } else if (c === ")" && parens.pop()) headClose = tokens.length;
       i++;
@@ -363,7 +363,7 @@ function objectLiteralKeys(tokens, open) {
   let depth = 1;
   let expectKey = true;
   const endValue = (k) => {
-    if (values.length) values[values.length - 1].to = k;
+    if (values.length) values.at(-1).to = k;
   };
   for (let k = open + 1; k < tokens.length; k++) {
     const tk = tokens[k];
@@ -503,7 +503,7 @@ walk(path.join(ROOT, "scripts"), (full) => {
       const name = path_.parts ? path_.parts[0] : String(path_.original);
       const plain = !path_.parts || (path_.parts.length === 1 && !path_.depth && !/^\.|this\b/.test(path_.original));
       const positional = node.params?.length ?? 0;
-      const hasArgs = node.type === "SubExpression" || positional > 0 || !!node.hash;
+      const hasArgs = node.type === "SubExpression" || positional > 0 || Boolean(node.hash);
       if (path_.data || (plain && blockParams.has(name))) return;
       if (!plain) {
         if (hasArgs) contextCalls++;
@@ -557,10 +557,10 @@ walk(path.join(ROOT, "scripts"), (full) => {
   });
   if (templates) {
     console.log(
-      `validate: helpers checked ${calls} call${calls === 1 ? "" : "s"} to ${called.size} distinct helper${called.size === 1 ? "" : "s"} ` +
-        `across ${templates} template${templates === 1 ? "" : "s"}, against Foundry ${FOUNDRY_CORE_HELPERS.version} core (${FOUNDRY_CORE_HELPERS.names.size}) ` +
-        `+ ${registered.size} registered in scripts/` +
-        (contextCalls ? `; ${contextCalls} call${contextCalls === 1 ? "" : "s"} on a context path (this.x, a.b) left to the render` : ""),
+      `validate: helpers checked ${calls} call${calls === 1 ? "" : "s"} to ${called.size} distinct helper${called.size === 1 ? "" : "s"} `
+      + `across ${templates} template${templates === 1 ? "" : "s"}, against Foundry ${FOUNDRY_CORE_HELPERS.version} core (${FOUNDRY_CORE_HELPERS.names.size}) `
+      + `+ ${registered.size} registered in scripts/${
+        contextCalls ? `; ${contextCalls} call${contextCalls === 1 ? "" : "s"} on a context path (this.x, a.b) left to the render` : ""}`,
     );
   }
 }
@@ -575,16 +575,16 @@ let module_ = null;
 for (const file of ["module.json", "package.json"]) {
   try {
     const bytes = fs.readFileSync(path.join(ROOT, file));
-    if (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
+    if (bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) {
       fail(file, "starts with a UTF-8 BOM — write JSON via the Edit tool or node, never PowerShell redirection");
     }
-    if (bytes.includes(Buffer.from([0xc3, 0xa2, 0xe2, 0x82, 0xac]))) {
+    if (bytes.includes(Buffer.from([0xC3, 0xA2, 0xE2, 0x82, 0xAC]))) {
       fail(file, "carries the cp1252 double-encoding signature (c3 a2 e2 82 ac) — an em dash became â€”; rewrite from a clean source");
     }
     const parsed = readJson(file);
     if (file === "module.json") module_ = parsed;
-  } catch (err) {
-    fail(file, err.message);
+  } catch (error) {
+    fail(file, error.message);
   }
 }
 walk(path.join(ROOT, "lang"), (full) => {
@@ -601,8 +601,8 @@ walk(path.join(ROOT, "lang"), (full) => {
       const clash = [...keySet].find((other) => other !== k && other.startsWith(`${k}.`));
       if (clash) fail(rel(full), `key "${k}" is both a value and a prefix of "${clash}" — expandObject collision kills the translation file`);
     }
-  } catch (err) {
-    fail(rel(full), err.message);
+  } catch (error) {
+    fail(rel(full), error.message);
   }
 });
 walk(path.join(ROOT, "ruledata"), (full) => {
@@ -610,8 +610,8 @@ walk(path.join(ROOT, "ruledata"), (full) => {
   try {
     const doc = JSON.parse(fs.readFileSync(full, "utf8"));
     if (!doc.id) fail(rel(full), "ruledata document missing `id`");
-  } catch (err) {
-    fail(rel(full), err.message);
+  } catch (error) {
+    fail(rel(full), error.message);
   }
 });
 
@@ -643,7 +643,7 @@ for (const dir of ["scripts", "tools", "templates", "styles", "lang"]) {
 /* 4. Pack-source document invariants, including embedded documents (items /
  *    effects / results / pages, recursively — items can nest effects).
  *    Foundry's DocumentIdField requires exactly 16 alphanumerics everywhere. */
-const ID_RE = /^[A-Za-z0-9]{16}$/;
+const ID_RE = /^[A-Z0-9]{16}$/i;
 const EMBEDDED_COLLECTIONS = ["items", "effects", "results", "pages"];
 function checkDoc(fileRel, doc, ids, context) {
   if (doc._id !== undefined) {
@@ -670,8 +670,8 @@ if (fs.existsSync(sourceRoot)) {
       let doc;
       try {
         doc = JSON.parse(fs.readFileSync(full, "utf8"));
-      } catch (err) {
-        fail(rel(full), err.message);
+      } catch (error) {
+        fail(rel(full), error.message);
         return;
       }
       checkDoc(rel(full), doc, ids, "");
@@ -703,7 +703,7 @@ if (module_) {
       "module.json",
       caseHit
         ? `declared pack "${p.name}": "${caseHit}" exists only under a different case — case-sensitive CI will not find it`
-        : `declared pack "${p.name}" has neither ${p.path} nor packs/_source/${p.name}`
+        : `declared pack "${p.name}" has neither ${p.path} nor packs/_source/${p.name}`,
     );
   }
   /* Every relationships.requires entry carries a human reason; third-party
@@ -774,15 +774,15 @@ if (module_?.id && fs.existsSync(path.join(ROOT, "lang", "en.json"))) checkLangK
   if (fs.existsSync(path.join(ROOT, LIST))) {
     try {
       list = readJson(LIST);
-    } catch (err) {
-      fail(LIST, err.message);
+    } catch (error) {
+      fail(LIST, error.message);
     }
   }
   const foundryRoots = list?.foundry?.roots ?? [];
   const listed = {
-    foundry: new Set(list?.foundry?.keys ?? []),
-    acks: new Set(list?.acks?.keys ?? []),
-    unresolved: new Set(list?.unresolved ?? []),
+    foundry: new Set(list?.foundry?.keys),
+    acks: new Set(list?.acks?.keys),
+    unresolved: new Set(list?.unresolved),
   };
   const ownLang = fs.existsSync(path.join(ROOT, "lang", "en.json")) ? flattenLang(readJson("lang/en.json")) : new Set();
   const escaped = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -792,7 +792,7 @@ if (module_?.id && fs.existsSync(path.join(ROOT, "lang", "en.json"))) checkLangK
   const found = new Map();
   for (const dir of ["scripts", "templates"]) {
     walk(path.join(ROOT, dir), (full) => {
-      if (!/[.](mjs|hbs)$/.test(full)) return;
+      if (!/\.(mjs|hbs)$/.test(full)) return;
       const text = fs.readFileSync(full, "utf8");
       for (const m of text.matchAll(refRe)) {
         const key = m[2];
@@ -835,13 +835,13 @@ if (module_?.id && fs.existsSync(path.join(ROOT, "lang", "en.json"))) checkLangK
     if (foundryFile) {
       try {
         foundryLang = flattenLang(JSON.parse(fs.readFileSync(foundryFile, "utf8")));
-      } catch (err) {
-        skipped.push(`foundry (${err.message})`);
+      } catch (error) {
+        skipped.push(`foundry (${error.message})`);
       }
     } else skipped.push("foundry (no install found)");
     if (foundryLang) {
       read.push("foundry install lang");
-      const rootsSeen = new Set([...foundryLang].map((k) => k.split(".")[0]));
+      const rootsSeen = new Set([...foundryLang].map((k) => k.split(".", 1)[0]));
       for (const root of foundryRoots) if (!rootsSeen.has(root)) fail(LIST, `foundry root "${root}" is not in the installed core lang`);
       for (const key of listed.foundry) if (!defined(foundryLang, key, key.endsWith("."))) fail(LIST, `foundry key ${JSON.stringify(key)} is not in the installed core lang`);
     }
@@ -857,8 +857,8 @@ if (module_?.id && fs.existsSync(path.join(ROOT, "lang", "en.json"))) checkLangK
       try {
         if (show.status !== 0) throw new Error(`no release-${acksVersion} tag`);
         systemLang = flattenLang(JSON.parse(show.stdout));
-      } catch (err) {
-        skipped.push(`system (${err.message})`);
+      } catch (error) {
+        skipped.push(`system (${error.message})`);
       }
     }
     if (systemLang) {
@@ -867,8 +867,8 @@ if (module_?.id && fs.existsSync(path.join(ROOT, "lang", "en.json"))) checkLangK
     }
   }
   console.log(
-    `validate: foreign lang keys checked ${found.size} referenced against ${listed.foundry.size} foundry + ${listed.acks.size} system listed in ${LIST}` +
-      (list ? `; sources read: ${read.join(", ") || "none"}${skipped.length ? `; source check skipped: ${skipped.join(", ")}` : ""}` : `; ${LIST} absent`)
+    `validate: foreign lang keys checked ${found.size} referenced against ${listed.foundry.size} foundry + ${listed.acks.size} system listed in ${LIST}${
+      list ? `; sources read: ${read.join(", ") || "none"}${skipped.length ? `; source check skipped: ${skipped.join(", ")}` : ""}` : `; ${LIST} absent`}`,
   );
 }
 
@@ -1077,7 +1077,7 @@ function conditionalAt(tokens, from, to) {
 function argumentsOf(tokens, open) {
   const close = closerOf(tokens, open);
   const ranges = [];
-  for (let from = open + 1; from < close; ) {
+  for (let from = open + 1; from < close;) {
     const to = Math.min(expressionEnd(tokens, from), close);
     ranges.push([from, to]);
     from = to + 1;
@@ -1154,7 +1154,7 @@ function readTemplate(mod, at, depth) {
   const t = mod.tokens;
   let text = t[at].value;
   let complete = true;
-  for (let hole = at + 1; ; ) {
+  for (let hole = at + 1; ;) {
     let close = hole;
     for (let nested = 0; close < t.length; close++) {
       const type = t[close].type;
@@ -1211,7 +1211,7 @@ function memberOf(value, key, depth) {
   if (value.object) {
     const { mod, literal } = value.object;
     const i = literal.keys.lastIndexOf(key);
-    return i < 0 ? null : readValue(mod, literal.values[i].from, literal.values[i].to, depth);
+    return i === -1 ? null : readValue(mod, literal.values[i].from, literal.values[i].to, depth);
   }
   if (value.namespace) return readExport(value.namespace, key, depth);
   return null;
@@ -1220,7 +1220,7 @@ function memberOf(value, key, depth) {
 /* 7. Namespacing: shared-registry identifiers carry the module key. */
 if (module_?.id) {
   const id = module_.id;
-  const camelNs = id.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase());
+  const camelNs = id.replaceAll(/-([a-z0-9])/g, (_, c) => c.toUpperCase());
   const idPrefix = module_.flags?.[id]?.idPrefix;
   const warn = (file, message) => console.warn(`WARN ${file}: ${message}`);
 
@@ -1229,9 +1229,9 @@ if (module_?.id) {
   if (fs.existsSync(path.join(ROOT, "lang", "en.json"))) {
     const lang = readJson("lang/en.json");
     for (const key of Object.keys(lang)) {
-      const ok =
-        key.startsWith(LANG_FAMILY) ||
-        FOUNDRY_LANG_ROOTS.some((root) => key === root || key.startsWith(`${root}.`));
+      const ok
+        = key.startsWith(LANG_FAMILY)
+          || FOUNDRY_LANG_ROOTS.some((root) => key === root || key.startsWith(`${root}.`));
       if (!ok) fail("lang/en.json", `key "${key}" is not prefixed "${LANG_FAMILY}" (Foundry-owned roots: ${FOUNDRY_LANG_ROOTS.join(", ")})`);
     }
   }
@@ -1353,9 +1353,9 @@ if (module_?.id) {
     }
   });
   console.log(
-    `validate: global and hook namespacing checked ${globalWrites} globalThis write${globalWrites === 1 ? "" : "s"} and ` +
-      `${hookCalls} hook call${hookCalls === 1 ? "" : "s"} in scripts/ against "${camelNs}"` +
-      (hookExcused ? `; ${hookExcused} hook call${hookExcused === 1 ? "" : "s"} whose name it cannot read passed on hook-ok` : ""),
+    `validate: global and hook namespacing checked ${globalWrites} globalThis write${globalWrites === 1 ? "" : "s"} and `
+    + `${hookCalls} hook call${hookCalls === 1 ? "" : "s"} in scripts/ against "${camelNs}"${
+      hookExcused ? `; ${hookExcused} hook call${hookExcused === 1 ? "" : "s"} whose name it cannot read passed on hook-ok` : ""}`,
   );
   /* Helpers: every name 2b's reader found. A registerHelper call it cannot
    * read FAILS here, where 2b only warns: 2b's backstop is that each template
@@ -1538,10 +1538,10 @@ const isLabelable = (name, attrs) =>
 // blind spot this deliberately does not reproduce.
 const stripComments = (text) =>
   text
-    .replace(/\{\{!--[\s\S]*?--\}\}/g, (m) => m.replace(/[^\n]/g, " "))
-    .replace(/<!--[\s\S]*?-->/g, (m) => m.replace(/[^\n]/g, " "));
+    .replaceAll(/\{\{!--[\s\S]*?--\}\}/g, (m) => m.replaceAll(/[^\n]/g, " "))
+    .replaceAll(/<!--[\s\S]*?-->/g, (m) => m.replaceAll(/[^\n]/g, " "));
 
-const TAG_RE = /<(\/?)([a-zA-Z][a-zA-Z0-9-]*)((?:"[^"]*"|'[^']*'|[^>])*)>/g;
+const TAG_RE = /<(\/?)([a-z][a-z0-9-]*)((?:"[^"]*"|'[^']*'|[^>])*)>/gi;
 const tokenizeTags = (text) =>
   [...text.matchAll(TAG_RE)].map((m) => {
     const name = m[2].toLowerCase();
@@ -1567,7 +1567,7 @@ const matchingClose = (tokens, i) => {
       stack.push(tk.name);
       continue;
     }
-    if (stack[stack.length - 1] !== tk.name) return -1;
+    if (stack.at(-1) !== tk.name) return -1;
     stack.pop();
     if (stack.length === 0) return j;
   }
@@ -1604,14 +1604,14 @@ walk(path.join(ROOT, "templates"), (full) => {
         stack.push(tk.name);
         continue;
       }
-      if (stack.length === 0 || stack[stack.length - 1] !== tk.name) {
+      if (stack.length === 0 || stack.at(-1) !== tk.name) {
         sound = false;
         break;
       }
       stack.pop();
     }
     if (!sound || stack.length === 0) continue;
-    const parentName = stack[stack.length - 1];
+    const parentName = stack.at(-1);
 
     // Does the label wrap a control anywhere before its OWN close tag?
     const closeIndex = matchingClose(tokens, i);
@@ -1728,12 +1728,12 @@ function literalSpan(tokens, k) {
   let first = k;
   let last = k;
   if (tokens[k].type === "string") return [first, last];
-  for (let nested = 0; tokens[k].type !== "template" && first > 0; ) {
+  for (let nested = 0; tokens[k].type !== "template" && first > 0;) {
     const type = tokens[--first].type;
     if (type === "templateTail") nested++;
     else if (type === "template" && nested-- === 0) break;
   }
-  for (let nested = 0; tokens[k].type !== "templateTail" && last < tokens.length - 1; ) {
+  for (let nested = 0; tokens[k].type !== "templateTail" && last < tokens.length - 1;) {
     const type = tokens[++last].type;
     if (type === "template") nested++;
     else if (type === "templateTail" && nested-- === 0) break;
@@ -1769,7 +1769,7 @@ function concatenationEnd(tokens, k) {
     return punctAt(tokens, j, "(") || punctAt(tokens, j, "[") ? closerOf(tokens, j) + 1 : -1;
   };
   for (;;) {
-    for (let next; (next = memberEnd()) >= 0; ) k = next;
+    for (let next; (next = memberEnd()) >= 0;) k = next;
     if (!punctAt(tokens, k, "+")) return k;
     const operand = tokens[k + 1];
     if (operand?.type === "template") k = literalSpan(tokens, k + 1)[1] + 1;
@@ -1893,16 +1893,16 @@ function legacyKeyUses(tokens) {
       }
       tally[use.verdict]++;
       const { name, value } = LEGACY_KEYS[use.operator];
-      const found =
-        use.verdict === "written"
+      const found
+        = use.verdict === "written"
           ? `written as ${use.how}`
           : `spelled as ${use.how}, where nothing written says whether it is written or only read`;
       fail(
         file,
-        `${where}line ${lineNo}: legacy ${name} key "${use.key}" ${found} — Foundry 14 migrates the spelling wherever it merges or diffs data and logs a compatibility warning for every such key of every write. Write the bare key with the operator as its value: {key: ${value}}` +
-          (use.verdict === "written" ? "" : "; spell a key that is only tested where the test is, as `key in changes` or hasProperty(changes, key)") +
-          `; or state why not with "// legacy-key-ok: <reason>" on or just above the line` +
-          (where ? " of the command. packs/_source is what build:packs writes: change the command where tools/pack-data.mjs builds it, then rebuild" : ""),
+        `${where}line ${lineNo}: legacy ${name} key "${use.key}" ${found} — Foundry 14 migrates the spelling wherever it merges or diffs data and logs a compatibility warning for every such key of every write. Write the bare key with the operator as its value: {key: ${value}}${
+          use.verdict === "written" ? "" : "; spell a key that is only tested where the test is, as `key in changes` or hasProperty(changes, key)"
+        }; or state why not with "// legacy-key-ok: <reason>" on or just above the line${
+          where ? " of the command. packs/_source is what build:packs writes: change the command where tools/pack-data.mjs builds it, then rebuild" : ""}`,
       );
     }
   };
@@ -1948,9 +1948,9 @@ function legacyKeyUses(tokens) {
 
   const spellings = tally.written + tally.neither + tally.read + tally.excused;
   console.log(
-    `validate: legacy update keys checked ${spellings} "-=" or "==" key spelling${spellings === 1 ? "" : "s"} in ${scripts} script${scripts === 1 ? "" : "s"} under scripts/ ` +
-      `and ${commands} macro command${commands === 1 ? "" : "s"} in packs/_source: ${tally.written} written, ${tally.neither} neither written nor read where spelled, ${tally.read} read` +
-      (tally.excused ? `; ${tally.excused} passed on legacy-key-ok` : ""),
+    `validate: legacy update keys checked ${spellings} "-=" or "==" key spelling${spellings === 1 ? "" : "s"} in ${scripts} script${scripts === 1 ? "" : "s"} under scripts/ `
+    + `and ${commands} macro command${commands === 1 ? "" : "s"} in packs/_source: ${tally.written} written, ${tally.neither} neither written nor read where spelled, ${tally.read} read${
+      tally.excused ? `; ${tally.excused} passed on legacy-key-ok` : ""}`,
   );
 }
 
@@ -2056,8 +2056,8 @@ function quantityShapeUses(tokens) {
   walk(path.join(ROOT, "scripts"), check);
   walk(path.join(ROOT, "tools"), check);
   console.log(
-    `validate: quantity shape checked ${spellings} retired {value, max} spelling${spellings === 1 ? "" : "s"} in ${files} file${files === 1 ? "" : "s"} under scripts/ and tools/` +
-      (excused ? `; ${excused} passed on quantity-shape-ok` : ""),
+    `validate: quantity shape checked ${spellings} retired {value, max} spelling${spellings === 1 ? "" : "s"} in ${files} file${files === 1 ? "" : "s"} under scripts/ and tools/${
+      excused ? `; ${excused} passed on quantity-shape-ok` : ""}`,
   );
 }
 

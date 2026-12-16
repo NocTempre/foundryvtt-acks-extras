@@ -70,7 +70,7 @@ const go = (getBytes) => {
   state.pages = [];
   getBytes()
     .then(run)
-    .catch((e) => { state.status = "failed"; state.error = String(e?.stack ?? e); show(); });
+    .catch((error) => { state.status = "failed"; state.error = String(error?.stack ?? error); show(); });
 };
 document.getElementById("run").addEventListener("click", () => {
   const src = q.get("src");

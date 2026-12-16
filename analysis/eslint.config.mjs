@@ -2,7 +2,7 @@
 /**
  * The lint and style rules, as strict as the published sets go: every rule
  * ESLint core has, typescript-eslint's strict and style sets with types, the
- * stylistic set and JSDoc's. Its paths are read from the working directory, so
+ * stylistic set, JSDoc's, SonarJS's, and the Unicorn rules that fix themselves. Its paths are read from the working directory, so
  * it runs from the repository root (`gate.mjs` beside it); from here it matches nothing.
  *
  * A rule is off or loosened here for one of three reasons, named at its group:
@@ -12,6 +12,8 @@
 import js from "@eslint/js";
 import stylistic from "@stylistic/eslint-plugin";
 import jsdoc from "eslint-plugin-jsdoc";
+import sonarjs from "eslint-plugin-sonarjs";
+import unicorn from "eslint-plugin-unicorn";
 import ts from "typescript-eslint";
 
 /** @typedef {import("eslint").Linter.RulesRecord} Rules */
@@ -60,7 +62,7 @@ const FOUNDRY = {
 const HOUSE = {
   "arrow-body-style": "off",
   "capitalized-comments": "off",
-  "curly": ["error", "multi-line", "consistent"],
+  "curly": ["error", "multi-line"],
   "eqeqeq": ["error", "always", { null: "ignore" }],
   "func-style": ["error", "declaration", { allowArrowFunctions: true }],
   "id-length": "off",
@@ -76,9 +78,47 @@ const HOUSE = {
   "sort-keys": "off",
   "sort-vars": "off",
   "@stylistic/multiline-ternary": "off",
+  // Lists are packed on a line.
+  "@stylistic/list-style": "off",
+  "@stylistic/quotes": ["error", "double", { avoidEscape: true, allowTemplateLiterals: "always" }],
   "@stylistic/quote-props": ["error", "consistent-as-needed"],
   "jsdoc/tag-lines": "off",
 };
+
+const SONAR = {
+  // Each is held here already by a rule of another set.
+  "sonarjs/cognitive-complexity": "off",
+  "sonarjs/concise-regex": "off",
+  "sonarjs/no-control-regex": "off",
+  "sonarjs/no-nested-conditional": "off",
+  "sonarjs/no-regex-spaces": "off",
+  "sonarjs/no-unused-vars": "off",
+  "sonarjs/prefer-regexp-exec": "off",
+  "sonarjs/super-linear-regex": "off",
+  "sonarjs/todo-tag": "off",
+  "sonarjs/unused-import": "off",
+  // `no-void` above keeps `void` as the mark of a promise left on purpose.
+  "sonarjs/void-use": "off",
+  // Markup is built from templates inside templates.
+  "sonarjs/no-nested-template-literals": "off",
+};
+
+/**
+ * The Unicorn rules taken: each carries its own fix, and the fix cannot change a result here. The set holds
+ * others whose fix does: it reads a creature's `size` as a count, `globalThis.game` as a `game` that is
+ * always there, and Foundry's null as undefined.
+ */
+const UNICORN = [
+  "catch-error-name", "consistent-empty-array-spread", "consistent-existence-index-check", "empty-brace-spaces", "escape-case",
+  "new-for-builtins", "no-console-spaces", "no-instanceof-builtins", "no-lonely-if", "no-negated-array-predicate",
+  "no-unnecessary-array-flat-depth", "no-unnecessary-array-splice-count", "no-unnecessary-slice-end", "no-useless-collection-argument",
+  "no-useless-fallback-in-spread", "no-useless-length-check", "no-useless-promise-resolve-reject", "no-zero-fractions",
+  "number-literal-case", "numeric-separators-style", "prefer-array-find", "prefer-array-flat-map", "prefer-array-index-of", "prefer-at",
+  "prefer-date-now", "prefer-modern-math-apis", "prefer-negative-index", "prefer-node-protocol",
+  "prefer-number-properties", "prefer-optional-catch-binding", "prefer-set-has", "prefer-split-limit",
+  "prefer-string-replace-all", "prefer-string-slice", "prefer-string-trim-start-end", "prefer-unicode-code-point-escapes",
+  "text-encoding-identifier-case", "throw-new-error",
+];
 
 const TUNED = {
   "complexity": ["error", 20],
@@ -107,7 +147,7 @@ export default [
   { linterOptions: { reportUnusedDisableDirectives: "error" } },
   {
     files: ["**/*.mjs"],
-    plugins: { "@typescript-eslint": ts.plugin, "@stylistic": stylistic, jsdoc },
+    plugins: { "@typescript-eslint": ts.plugin, "@stylistic": stylistic, jsdoc, sonarjs, unicorn },
     languageOptions: { parser: ts.parser, parserOptions: { project: "./tsconfig.json", tsconfigRootDir: import.meta.dirname } },
     rules: {
       ...js.configs.all.rules,
@@ -115,9 +155,12 @@ export default [
       ...rulesOf(ts.configs.stylisticTypeChecked),
       ...stylistic.configs.customize({ semi: true, quotes: "double", indent: 2, arrowParens: true, braceStyle: "1tbs" }).rules,
       ...jsdoc.configs["flat/recommended-typescript-flavor-error"].rules,
+      ...sonarjs.configs.recommended.rules,
+      ...Object.fromEntries(UNICORN.map((rule) => [`unicorn/${rule}`, "error"])),
       ...CONTRADICTED,
       ...FOUNDRY,
       ...HOUSE,
+      ...SONAR,
       ...TUNED,
     },
   },

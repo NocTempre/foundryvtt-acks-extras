@@ -274,8 +274,8 @@ export function systemCountsAcMod(type) {
       if (holding === without) answer = false;
       else if (holding - without === PROBE_AC_MOD) answer = true;
     }
-  } catch (err) {
-    console.warn(`${MODULE_ID} | building an in-memory ${type} to read the system's Armor Class failed; its condition steps are added as terms`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | building an in-memory ${type} to read the system's Armor Class failed; its condition steps are added as terms`, error);
     answer = undefined;
   }
   if (answer === null) console.warn(`${MODULE_ID} | whether the system counts a ${type}'s Armor Class modifier could not be told; its condition steps are added as terms`);
@@ -457,8 +457,8 @@ export function itemBonusParts(item, on) {
     let entries = [];
     try {
       entries = source(item, on);
-    } catch (err) {
-      console.error(`${MODULE_ID} | an item bonus source failed; its figures are left out`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | an item bonus source failed; its figures are left out`, error);
     }
     for (const entry of Array.isArray(entries) ? entries : []) {
       const value = Number(entry?.value);
@@ -708,8 +708,8 @@ export function recordParts(actor, on, { subject = null, rollKey, save, kind, ci
     if (bare) built.value = null;
     built.spell = entry.label;
     built.refTo = refsOf(part)[0] ?? null;
-    const group =
-      on === "grant" ? `grant|${built.refTo}` : on === "throw" ? `throw|${mode === "set" || mode === "auto" || mode === "bar" ? mode : "add"}` : on === "immune" ? `immune|${groups.size}` : on;
+    const group
+      = on === "grant" ? `grant|${built.refTo}` : on === "throw" ? `throw|${mode === "set" || mode === "auto" || mode === "bar" ? mode : "add"}` : on === "immune" ? `immune|${groups.size}` : on;
     if (!groups.has(group)) groups.set(group, []);
     groups.get(group).push(built);
   }

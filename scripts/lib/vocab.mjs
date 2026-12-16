@@ -51,10 +51,10 @@ export const slug = foldName;
 export function nameVariants(raw) {
   const out = [];
   const add = (t) => {
-    const v = String(t).replace(/\s+/g, " ").trim();
+    const v = String(t).replaceAll(/\s+/g, " ").trim();
     if (v && !out.includes(v)) out.push(v);
   };
-  for (const base of [raw, String(raw).replace(/\([^)]*\)/g, " ")]) {
+  for (const base of [raw, String(raw).replaceAll(/\([^)]*\)/g, " ")]) {
     const segments = String(base).split(",").map((x) => x.trim()).filter(Boolean);
     for (const form of segments.length > 1 ? [base, [...segments].reverse().join(" ")] : [base]) {
       let combos = [[]];
@@ -78,7 +78,7 @@ export const nameKeys = (raw) => new Set(nameVariants(raw).map(slug).filter(Bool
  * cobra"), since a sentence names the kind without its family head. Foundry-free.
  */
 export function qualifierKeys(raw) {
-  const base = String(raw ?? "").replace(/\([^)]*\)/g, " ").replace(/[*†‡]/g, " ").replace(/\s+/g, " ").trim();
+  const base = String(raw ?? "").replaceAll(/\([^)]*\)/g, " ").replaceAll(/[*†‡]/g, " ").replaceAll(/\s+/g, " ").trim();
   const keys = nameKeys(base);
   const comma = base.indexOf(",");
   if (comma > 0) for (const k of nameKeys(base.slice(comma + 1))) keys.add(k);
@@ -107,7 +107,7 @@ export function singularsOf(word) {
  * catalogue's singular name. A form no name holds matches nothing.
  */
 export function creatureKeys(raw) {
-  const base = String(raw ?? "").replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim();
+  const base = String(raw ?? "").replaceAll(/\([^)]*\)/g, " ").replaceAll(/\s+/g, " ").trim();
   const words = base.split(" ");
   const last = words.pop() ?? "";
   const keys = new Set();
@@ -117,12 +117,12 @@ export function creatureKeys(raw) {
 
 /** A creature name's words with its parentheticals dropped: `{ w, abbr }`, `abbr` when a period follows the word. */
 const creatureWords = (raw) =>
-  [...String(raw ?? "").replace(/\([^)]*\)/g, " ").toLowerCase().matchAll(/([\p{L}\p{N}]+)(\.?)/gu)].map((m) => ({ w: m[1], abbr: m[2] === "." }));
+  [...String(raw ?? "").replaceAll(/\([^)]*\)/g, " ").toLowerCase().matchAll(/([\p{L}\p{N}]+)(\.?)/gu)].map((m) => ({ w: m[1], abbr: m[2] === "." }));
 
 /** Whether a cell's words are the row's first words: each equal, or with `abbreviations` a cut-short word the row's begins with. */
 const wordsStandFor = (cell, row, abbreviations) =>
-  cell.length <= row.length &&
-  cell.every((c, i) => c.w === row[i].w || (abbreviations && c.abbr && c.w.length > 1 && row[i].w.startsWith(c.w)));
+  cell.length <= row.length
+  && cell.every((c, i) => c.w === row[i].w || (abbreviations && c.abbr && c.w.length > 1 && row[i].w.startsWith(c.w)));
 
 /**
  * A catalogue's names folded for `looseCreatureName`, each fold read on first
@@ -170,16 +170,16 @@ export function looseCreatureName(raw, names) {
   const list = pool.list;
   const cell = creatureWords(raw);
   if (!cell.length) return null;
-  const headOf = String(raw).replace(/\([^)]*\)/g, " ").split(",")[0];
+  const headOf = String(raw).replaceAll(/\([^)]*\)/g, " ").split(",", 1)[0];
   const head = nameKeys(headOf);
-  const family = String(raw).includes(",") || /\(/.test(String(raw));
+  const family = String(raw).includes(",") || String(raw).includes("(");
   if (family) {
     const i = list.findIndex((_, j) => [...pool.keys(j)].some((k) => head.has(k)));
-    if (i >= 0) return i;
+    if (i !== -1) return i;
   }
-  const mine = new Set([...nameKeys(String(raw).replace(/\([^)]*\)/g, " ")), ...creatureKeys(raw)]);
+  const mine = new Set([...nameKeys(String(raw).replaceAll(/\([^)]*\)/g, " ")), ...creatureKeys(raw)]);
   const number = list.findIndex((_, j) => [...pool.singles(j)].some((k) => mine.has(k)));
-  if (number >= 0) return number;
+  if (number !== -1) return number;
   for (const [whole, abbreviations] of [[true, true], [false, false], [false, true]]) {
     const fits = [];
     list.forEach((_, i) => {
@@ -312,7 +312,7 @@ export const WIELDED_WEAPON = "weapon";
  * Whether a `naturalWeapon` mark names a natural attack. A blank mark and the
  * wielded-weapon mark do not.
  */
-export const isNaturalMark = (mark) => !!mark && mark !== WIELDED_WEAPON;
+export const isNaturalMark = (mark) => Boolean(mark) && mark !== WIELDED_WEAPON;
 
 /** Vision capabilities (MM Overview pp.12–13). */
 export const VISION_TYPES = {
@@ -433,8 +433,8 @@ const styleEntries = (aliases = {}) => Object.fromEntries(Object.entries(STYLE_L
  */
 export const SELECTION_VOCAB = {
   weaponProficiency: {
-    exact: true,
-    all: { label: "Any weapon", aliases: ["all weapons", "any weapons", "unrestricted"] },
+    "exact": true,
+    "all": { label: "Any weapon", aliases: ["all weapons", "any weapons", "unrestricted"] },
     "missile:all": {
       label: "All missile weapons",
       aliases: ["missile", "missiles", "missile weapon", "missile weapons", "all missile weapons", "any missile weapons", "ranged", "ranged weapons"],
@@ -443,16 +443,16 @@ export const SELECTION_VOCAB = {
     "melee:small": { label: "Small melee", aliases: ["small", "small melee weapon", "small melee weapons", "small weapons"] },
     "melee:medium": { label: "Medium melee", aliases: ["medium", "medium melee weapon", "medium melee weapons", "medium weapons"] },
     "melee:large": { label: "Large melee", aliases: ["large", "large melee weapon", "large melee weapons", "large weapons"] },
-    unarmed: { label: "Unarmed" },
-    axe: { label: "Axes" },
-    sworddagger: { label: "Swords & Daggers", aliases: ["swords", "daggers", "swords and daggers"] },
-    flailhammermace: {
+    "unarmed": { label: "Unarmed" },
+    "axe": { label: "Axes" },
+    "sworddagger": { label: "Swords & Daggers", aliases: ["swords", "daggers", "swords and daggers"] },
+    "flailhammermace": {
       label: "Flails, Hammers & Maces",
       aliases: ["flails", "hammers", "maces", "flails, hammers and maces", "maces, flails and hammers", "maces, flails & hammers"],
     },
-    spearpolearm: { label: "Spears & Polearms", aliases: ["spears", "polearms", "spears and polearms"] },
-    bowcrossbow: { label: "Bows & Crossbows", aliases: ["bows", "crossbows", "bows and crossbows"] },
-    other: { label: "Other weapons", aliases: ["other weapons"] },
+    "spearpolearm": { label: "Spears & Polearms", aliases: ["spears", "polearms", "spears and polearms"] },
+    "bowcrossbow": { label: "Bows & Crossbows", aliases: ["bows", "crossbows", "bows and crossbows"] },
+    "other": { label: "Other weapons", aliases: ["other weapons"] },
   },
   fightingStyle: styleEntries(),
   armorProficiency: {
@@ -595,7 +595,7 @@ export function selectionVocabFor(item, category) {
   if (own) {
     const { open, ...options } = own;
     if (!open) return options;
-    return { ...options, ...(registeredVocab(slug) ?? {}) };
+    return { ...options, ...registeredVocab(slug) };
   }
   return SELECTION_VOCAB[category] ?? null;
 }
@@ -985,7 +985,7 @@ export const CONVERSION_STATUS = {
 export function conversionTip(status, name = "") {
   const tip = CONVERSION_STATUS[status]?.tip;
   if (!tip) return "";
-  return tip.replace(/\{name\}/g, name || "This content");
+  return tip.replaceAll("{name}", name || "This content");
 }
 
 /** Roll comparison (mirror core `CONFIG.ACKS.roll_type`). */
@@ -1146,9 +1146,8 @@ const ALIGNMENT_WORDS = Object.freeze({
  * which `scopeApplies` reads as undetermined. Pure.
  */
 export function alignmentKey(text) {
-  const word = String(text ?? "")
-    .toLowerCase()
-    .match(/[a-z]+/);
+  const word = /[a-z]+/.exec(String(text ?? "")
+    .toLowerCase());
   return ALIGNMENT_WORDS[word?.[0]] ?? null;
 }
 
@@ -1157,7 +1156,7 @@ export const SCOPE_BRANCH_FIELDS = Object.freeze(["vsKinds", "vsAlignment", "vsA
 
 /** Whether a branch or effect declares a target-side clause at all. */
 const declaresClause = (scope) =>
-  (scope?.vsKinds?.length ?? 0) > 0 || !!scope?.vsAlignment || scope?.vsAlignmentOf === "source" || scope?.vsEnemy === true;
+  (scope?.vsKinds?.length ?? 0) > 0 || Boolean(scope?.vsAlignment) || scope?.vsAlignmentOf === "source" || scope?.vsEnemy === true;
 
 /**
  * Whether an effect declares a scope that is decided against its target: kinds,
@@ -1179,9 +1178,9 @@ function clauseVerdict(scope, ctx, { allowSign }) {
 
   const kinds = scope.vsKinds ?? [];
   if (kinds.length) {
-    const have = ctx.kinds instanceof Set ? ctx.kinds : new Set(ctx.kinds ?? []);
+    const have = ctx.kinds instanceof Set ? ctx.kinds : new Set(ctx.kinds);
     if (!have.size) undetermined = true;
-    else if (![...kinds].some((k) => have.has(String(k).toLowerCase()))) return { verdict: "fail", sign };
+    else if ([...kinds].every((k) => !have.has(String(k).toLowerCase()))) return { verdict: "fail", sign };
   }
 
   const ofSource = scope.vsAlignmentOf === "source";
@@ -1250,9 +1249,9 @@ export function scopeApplies(effect = {}, ctx = {}) {
 
   const branches = effect.anyOf ?? [];
   if (branches.length) {
-    const verdicts = branches.map((branch) => (declaresClause(branch) ? clauseVerdict(branch, ctx, { allowSign: false }).verdict : "undetermined"));
-    if (!verdicts.includes("pass")) {
-      if (verdicts.includes("undetermined")) undetermined = true;
+    const verdicts = new Set(branches.map((branch) => (declaresClause(branch) ? clauseVerdict(branch, ctx, { allowSign: false }).verdict : "undetermined")));
+    if (!verdicts.has("pass")) {
+      if (verdicts.has("undetermined")) undetermined = true;
       else return { applies: false, sign, undetermined: false };
     }
   }
@@ -1327,7 +1326,7 @@ export const REROLL_KEEP = {
 export function resolveReroll(results, keep = "better", rollType = "above") {
   const vals = (results ?? []).filter((n) => typeof n === "number" && !Number.isNaN(n));
   if (!vals.length) return null;
-  if (keep === "latest") return vals[vals.length - 1];
+  if (keep === "latest") return vals.at(-1);
   const rollHigh = rollType !== "below";
   const wantMax = keep === "worse" ? !rollHigh : rollHigh;
   return wantMax ? Math.max(...vals) : Math.min(...vals);
@@ -1477,7 +1476,7 @@ export const SLOT = Object.freeze(Object.fromEntries(WEAR_SLOT_ORDER.map((k) => 
 export const HAND_SLOTS = Object.freeze([SLOT.mainHand, SLOT.offHand, SLOT.bothHands]);
 
 /** Is this a slot key we know? */
-export const isWearSlot = (key) => !!WEAR_SLOTS[key];
+export const isWearSlot = (key) => Boolean(WEAR_SLOTS[key]);
 
 /** One imported slot figure as a whole number above zero, or null for anything not read. */
 function importedCapacity({ table, key }) {
@@ -1695,11 +1694,11 @@ function inferLevelKind(lv) {
  * inside; `burst` once, at a detonation.
  */
 export const REACH_PULSES = Object.freeze({
-  action: { label: "Once, at the press" },
+  "action": { label: "Once, at the press" },
   "turnStart+moveIn": { label: "At a turn start, and on moving in" },
   "turnStart+enter": { label: "At a turn start, and on entering during one's own turn" },
-  standing: { label: "While inside" },
-  burst: { label: "Once, at a burst" },
+  "standing": { label: "While inside" },
+  "burst": { label: "Once, at a burst" },
 });
 
 /**

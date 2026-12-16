@@ -31,8 +31,8 @@ import { registerHomelandFigure } from "./homeland-figure.mjs";
 Hooks.once("init", () => {
   try {
     foundry.applications.handlebars.loadTemplates([...CHARACTER_SHEET_TEMPLATES]);
-  } catch (err) {
-    console.warn(`${MODULE_ID} | character sheet template preload skipped`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | character sheet template preload skipped`, error);
   }
 
   acksExtras.characterSheet = {
@@ -83,7 +83,7 @@ Hooks.once("ready", () => {
       label: `${LANG}.sheet.label`,
     });
     console.log(`${MODULE_ID} | character sheet registered (default for ${ACTOR_TYPE.character}).`);
-  } catch (err) {
-    console.error(`${MODULE_ID} | character sheet failed to register; the system's sheet stands`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | character sheet failed to register; the system's sheet stands`, error);
   }
 });

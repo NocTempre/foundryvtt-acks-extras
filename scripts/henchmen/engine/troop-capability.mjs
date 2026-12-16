@@ -52,7 +52,7 @@ export function rankLevelOf(specialistType) {
 }
 
 /** Is the subject an actor rather than a market candidate? */
-const isActor = (subject) => subject?.documentName === "Actor" || (typeof subject?.getFlag === "function" && !!subject.system);
+const isActor = (subject) => subject?.documentName === "Actor" || (typeof subject?.getFlag === "function" && Boolean(subject.system));
 
 /** The label of a part the module makes, in the world's language. */
 const say = (key) => game.i18n.localize(`ACKS-HENCHMEN.capability.${key}`);
@@ -104,7 +104,7 @@ function actorFacts(actor) {
   }
   // A marshal trains the type his first training fixed (`special.trainsType`), else any his row names.
   if (role?.role === "marshal") return { kind: "marshal", specialistType: record.rolled.specialistType, train: { ...train, fixed: record?.special?.trainsType || null } };
-  const modifiers = collectEffectModifiers(actor, "henchmanMorale").map(({ label, value, situational, condition }) => ({ label, value, situational: !!situational, condition }));
+  const modifiers = collectEffectModifiers(actor, "henchmanMorale").map(({ label, value, situational, condition }) => ({ label, value, situational: Boolean(situational), condition }));
   return { kind: "character", level, chaMod: adapter.getChaMod(actor), modifiers, unvalued: unvaluedPowers(actor, "henchmanMorale"), train };
 }
 

@@ -71,8 +71,8 @@ export async function findGearEntry(name, { world: searchWorld = true, pack: pac
     try {
       const doc = await pack.getDocument(entry._id);
       if (doc) return { data: doc.toObject(), uuid: doc.uuid, inCompendium: true, variations: [] };
-    } catch (err) {
-      console.warn(`acks-extras | could not read ${name} from ${pack.collection}`, err);
+    } catch (error) {
+      console.warn(`acks-extras | could not read ${name} from ${pack.collection}`, error);
     }
   }
   return null;
@@ -108,8 +108,8 @@ export async function findGearByPattern(pattern) {
   if (!best) return null;
   try {
     return (await best.pack.getDocument(best.entry._id))?.toObject() ?? null;
-  } catch (err) {
-    console.warn(`acks-extras | could not read ${best.entry.name} from ${best.pack.collection}`, err);
+  } catch (error) {
+    console.warn(`acks-extras | could not read ${best.entry.name} from ${best.pack.collection}`, error);
     return null;
   }
 }
@@ -127,7 +127,7 @@ function synthesize(spec) {
     name: spec.name ?? (spec.label ? game.i18n?.localize?.(spec.label) ?? spec.label : ""),
     type: "item",
     system: { quantity: 1, cost: 0, weight6: 0 },
-    ...(spec.fallback ?? {}),
+    ...spec.fallback,
   };
 }
 

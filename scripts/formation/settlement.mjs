@@ -187,7 +187,7 @@ export function settlementOf(travel) {
     hour: HOUR_MODES[s.hour] ? s.hour : fresh.hour,
     intent: SETTLEMENT_INTENTS[s.intent] ? s.intent : fresh.intent,
     conveyance: CONVEYANCES[s.conveyance] ? s.conveyance : fresh.conveyance,
-    wanted: !!s.wanted,
+    wanted: Boolean(s.wanted),
     huntedBy: typeof s.huntedBy === "string" ? s.huntedBy : "",
     huntRegion: typeof s.huntRegion === "string" ? s.huntRegion : "",
     blocks: Number(s.blocks) || 0,
@@ -195,15 +195,15 @@ export function settlementOf(travel) {
     days: Number(s.days) || 0,
     // Never coerced: `Number(null)` is 0, a stamp the clock watcher would charge from world time zero.
     holeUpSince: numOrNull(s.holeUpSince),
-    lost: !!s.lost,
+    lost: Boolean(s.lost),
     road: s.road?.surface
       ? {
-        name: s.road.name ?? "",
-        surface: s.road.surface,
-        street: SETTLEMENT_LOCATIONS[s.road.street] ? s.road.street : null,
-      }
+          name: s.road.name ?? "",
+          surface: s.road.surface,
+          street: SETTLEMENT_LOCATIONS[s.road.street] ? s.road.street : null,
+        }
       : null,
-    measuredAlong: s.measuredAlong == null ? null : !!s.measuredAlong,
+    measuredAlong: s.measuredAlong == null ? null : Boolean(s.measuredAlong),
   };
 }
 
@@ -526,9 +526,9 @@ export function cadenceAttribution(cadence, names = {}) {
   if (byTurns === byTarget) {
     return turnsFrom
       ? {
-        key: "ACKS-FORMATION.settlement.cadenceInside",
-        data: { place: turnsFrom, turns: cadence.everyTurns, target: cadence.target },
-      }
+          key: "ACKS-FORMATION.settlement.cadenceInside",
+          data: { place: turnsFrom, turns: cadence.everyTurns, target: cadence.target },
+        }
       : null;
   }
   // A half with no name to print cannot be attributed.
@@ -633,9 +633,9 @@ export function incidentRouting(pick, nameOf = () => null) {
       lines.push(special == null
         ? { key: "bandNone", data: { ...c.band } }
         : {
-          key: c.specialAfterDark ? "bandDark" : "band",
-          data: { ...c.band, table: special, shift: signed(c.specialAfterDark) },
-        });
+            key: c.specialAfterDark ? "bandDark" : "band",
+            data: { ...c.band, table: special, shift: signed(c.specialAfterDark) },
+          });
     }
     break;
   }
@@ -747,8 +747,8 @@ export function readIncident(roll, { night = false, afterDark = 0, rows = null, 
   const after = night ? (numOrNull(afterDark) ?? 0) : 0;
   const total = base + after;
   const row = bracketRow(rows, total);
-  const special = !!band && total >= band.from && total <= band.to;
-  return { roll: base, afterDark: after, total, entry: row?.text ?? null, matched: !!row, special };
+  const special = Boolean(band) && total >= band.from && total <= band.to;
+  return { roll: base, afterDark: after, total, entry: row?.text ?? null, matched: Boolean(row), special };
 }
 
 /**
@@ -828,4 +828,3 @@ export function advanceSettlementTurn(board, {
 
   return { board: next, events };
 }
-

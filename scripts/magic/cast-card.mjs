@@ -423,7 +423,7 @@ export function castCardView(card, seat, loc) {
       rows.push(line);
     }
     // A pick row of a prompt has no target until it is pressed: one line with the caster's Roll, which takes the presser's one target.
-    if (card.recur && (card.recur.pick ?? []).includes(rowKey) && !Object.keys(card.entries ?? {}).some((id) => id.endsWith(`_${rowKey}`))) {
+    if (card.recur && (card.recur.pick ?? []).includes(rowKey) && Object.keys(card.entries ?? {}).every((id) => !id.endsWith(`_${rowKey}`))) {
       const mayRoll = seat.isGM === true || seat.ownsCaster === true;
       rows.push({
         name: loc("recur.pick"),

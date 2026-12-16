@@ -80,10 +80,10 @@ function postingField() {
         week: int(1),
         count: int(0),
         materialized: new fields.BooleanField({ initial: false }),
-      })
+      }),
     ),
     feesPaid: new fields.ArrayField(
-      new fields.SchemaField({ time: int(), gp: int(0) })
+      new fields.SchemaField({ time: int(), gp: int(0) }),
     ),
     lastProcessedTime: int(),
     status: new fields.StringField({ required: true, initial: "active", choices: ["active", "closed", "exhausted"] }),
@@ -156,7 +156,7 @@ function candidateField() {
         employerUuid: str(),
         time: int(),
         result: str(),
-      })
+      }),
     ),
     notes: str(),
   });
@@ -193,7 +193,7 @@ function marketSchema() {
         id: str(),
         classKey: str(),
         rarity: str(),
-      })
+      }),
     ),
     // Classes THIS market never offers: every class draw here rolls again on
     // one, and a search directed at one is refused (henchmen `classBlocked`).
@@ -211,7 +211,7 @@ function marketSchema() {
         id: str(),
         culture: str(),
         weight: int(1),
-      })
+      }),
     ),
     // Start of the location's current market month. The whole market (every
     // henchman level, troop type and specialist type) is rolled at each
@@ -232,7 +232,7 @@ function marketSchema() {
         // The resolution that wrote the row: what a repeated request is
         // refused on, kept off the note a reader sees.
         ref: str(),
-      })
+      }),
     ),
     // Hires accepted with no GM online and no actor-create permission —
     // materialized into real actors at the next GM connect. An entry is one
@@ -255,7 +255,7 @@ function marketSchema() {
         // A queued press: its picks as `hireAsGroup` takes them, naming the
         // rows it holds reserved; null for a single hire.
         press: new fields.ObjectField({ required: false, nullable: true, initial: null }),
-      })
+      }),
     ),
     // The location's monthly availability ledger: one entry per generic
     // segment rolled this month, shared by all recruiters (RR 162).
@@ -265,7 +265,7 @@ function marketSchema() {
         monthStartTime: int(),
         total: int(0),
         detail: str(),
-      })
+      }),
     ),
     // One employer's roll of a segment at the class their network reads the
     // market as, once per market month; what it finds beyond the town's own
@@ -279,7 +279,7 @@ function marketSchema() {
         marketClass: int(0),
         total: int(0),
         detail: str(),
-      })
+      }),
     ),
     postings: new fields.ArrayField(postingField()),
     candidates: new fields.ArrayField(candidateField()),
@@ -306,13 +306,13 @@ function marketSchema() {
             employerUuid: str(),
             time: int(),
             result: str(),
-          })
+          }),
         ),
         lastResolutionId: str(), // multi-GM-socket claim (see candidateField)
         // Caller-supplied via `addSpecialHire`; stored, not rendered.
         // See docs/location/DECISIONS.md, "Occupant and special-hire `notes` stay: they are write-only, not dead".
         notes: str(),
-      })
+      }),
     ),
     slander: new fields.ArrayField(
       new fields.SchemaField({
@@ -330,15 +330,15 @@ function marketSchema() {
         npcName: str(),
         time: int(),
         note: str(),
-      })
+      }),
     ),
     searchLedger: new fields.ArrayField(
-    new fields.SchemaField({
-      time: int(),
-      gp: int(0),
-      postingId: str(),
-      paidByUuid: str(),
-    })
+      new fields.SchemaField({
+        time: int(),
+        gp: int(0),
+        postingId: str(),
+        paidByUuid: str(),
+      }),
     ),
     // The item-market subtree, authored by the markets feature (its writers
     // live there). Non-nullable: `system.market`'s presence is the only gate,
@@ -447,33 +447,43 @@ export class LocationData extends foundry.abstract.TypeDataModel {
   get postings() {
     return this.market?.postings ?? [];
   }
+
   get candidates() {
     return this.market?.candidates ?? [];
   }
+
   get specialHires() {
     return this.market?.specialHires ?? [];
   }
+
   get marketRolls() {
     return this.market?.marketRolls ?? [];
   }
+
   get networkRolls() {
     return this.market?.networkRolls ?? [];
   }
+
   get slander() {
     return this.market?.slander ?? [];
   }
+
   get demographics() {
     return this.market?.demographics ?? [];
   }
+
   get searchLedger() {
     return this.market?.searchLedger ?? [];
   }
+
   get marketLog() {
     return this.market?.marketLog ?? [];
   }
+
   get pendingHires() {
     return this.market?.pendingHires ?? [];
   }
+
   get monthAnchorTime() {
     return this.market?.monthAnchorTime ?? 0;
   }

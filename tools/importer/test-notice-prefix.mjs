@@ -46,7 +46,7 @@ const { openBookPage } = await import("../../scripts/importer/module.mjs");
     pages: [{ type: "pdf", src: "books/rr.pdf", testUserPermission: () => false }],
   });
   const { SHELF_FLAG: flagKey } = await import("../../scripts/importer/world-write.mjs");
-  ok("the shelf flag key is found", !!flagKey);
+  ok("the shelf flag key is found", Boolean(flagKey));
   journals[0].getFlag = (_scope, key) => (key === flagKey ? { book: "rr" } : null);
   const before = notices.length;
   const opened = await openBookPage("rr", 5);
@@ -115,12 +115,12 @@ for (const path of files) {
     const open = m.index + m[0].length - 1;
     const whole = argsOf(src, open);
     // The helpers take the level first; the text is what follows it.
-    const args = whole !== null && m[0].startsWith("notify") ? whole.replace(/^\s*[^,]*,\s*/, "") : whole;
+    const args = whole !== null && m[0].startsWith("notify") ? whole.replace(/^[^,]*,\s*/, "") : whole;
     const line = src.slice(0, m.index).split("\n").length;
     ok(`${file}:${line} has a readable argument`, args !== null);
     seen++;
     const leads = LEADS.some((re) => re.test(args));
-    ok(`${file}:${line} leads with the module id (${args.slice(0, 60).replace(/\s+/g, " ")})`, leads);
+    ok(`${file}:${line} leads with the module id (${args.slice(0, 60).replaceAll(/\s+/g, " ")})`, leads);
     // A literal prefix covers the lookups inside its own template.
     ok(`${file}:${line} reads no lang string bare`, args.includes("`${MODULE_ID} | ") || !BARE_LOOKUP.test(args));
     ok(`${file}:${line} carries it once`, (args.match(/\$\{MODULE_ID\} \|/g) ?? []).length <= 1 && !/prefixed\([^)]*\$\{MODULE_ID\} \|/.test(args));

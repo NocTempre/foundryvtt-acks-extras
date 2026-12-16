@@ -139,7 +139,7 @@ function storedAxes(actor) {
  * @returns {string}
  */
 function camelKey(label) {
-  return label.replace(/[^A-Za-z0-9]+/gu, " ").trim().split(" ")
+  return label.replaceAll(/[^A-Za-z0-9]+/gu, " ").trim().split(" ")
     .map((w, i) => (i ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : w.toLowerCase()))
     .join("");
 }
@@ -249,7 +249,7 @@ export class TemplateSheet extends HandlebarsApplicationMixin(foundry.applicatio
       menuNote: hasMenu
         ? game.i18n.format("ACKS-LIB.template.menuNote", { n: String(rows.length), axis: textOr(typeof budgetAxis === "string" ? budgetAxis : "", "?") })
         : "",
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- the sheet's own actor; the rule reads the polymorphic actor type as one no constructor made
+
       biographyHTML: await enrichFor(this.actor, this.#biography()),
     };
   }
@@ -714,7 +714,7 @@ export class TemplateSheet extends HandlebarsApplicationMixin(foundry.applicatio
       return;
     }
     ui.notifications.info(game.i18n.format("ACKS-LIB.template.info.generated", { name: created.name }));
-    // eslint-disable-next-line @typescript-eslint/no-deprecated -- the created sheet may be an ApplicationV1 or V2 window, and `render(true)` is the call both take
+
     void created.sheet?.render(true);
   }
 }

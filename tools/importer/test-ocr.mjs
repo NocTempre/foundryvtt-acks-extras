@@ -16,7 +16,7 @@ const same = (label, got, want) => { assert.deepStrictEqual(got, want, label); p
 
 same("RGB: white stays white, red is its luma", [...toGrey({ width: 2, height: 1, kind: KIND.RGB_24BPP, data: Uint8Array.of(255, 255, 255, 255, 0, 0) })], [255, 76]);
 same("RGBA reads four bytes a pixel and ignores alpha", [...toGrey({ width: 2, height: 1, kind: KIND.RGBA_32BPP, data: Uint8Array.of(0, 255, 0, 7, 0, 0, 0, 255) })], [150, 0]);
-same("1-bit rows are padded to whole bytes", [...toGrey({ width: 10, height: 1, kind: KIND.GRAYSCALE_1BPP, data: Uint8Array.of(0b10100000, 0b01000000) })], [255, 0, 255, 0, 0, 0, 0, 0, 0, 255]);
+same("1-bit rows are padded to whole bytes", [...toGrey({ width: 10, height: 1, kind: KIND.GRAYSCALE_1BPP, data: Uint8Array.of(0b1010_0000, 0b0100_0000) })], [255, 0, 255, 0, 0, 0, 0, 0, 0, 255]);
 assert.throws(() => toGrey({ width: 1, height: 1, kind: 99, data: Uint8Array.of(0) }), /unsupported image kind 99/);
 pass++;
 
@@ -44,7 +44,7 @@ pass++;
   same("a box is cut at k times its coordinates", [crop.origin, crop.width, crop.height], [[2, 0], 4, 2]);
   same("the crop's samples are the scaled picture's", [...crop.pgm.subarray(crop.pgm.length - 8)], [...scaled.grey.subarray(2, 6), ...scaled.grey.subarray(10, 14)]);
   const alone = scaleUp(toGrey({ ...samples, width: 2, data: samples.data.subarray(3, 9) }), 2, 1, 2);
-  check("a box's edge pixels come from its real neighbours, not from a picture scaled alone", crop.pgm[crop.pgm.length - 8] !== alone.grey[0]);
+  check("a box's edge pixels come from its real neighbours, not from a picture scaled alone", crop.pgm.at(-8) !== alone.grey[0]);
   same("a box past the picture is clamped", [cropBox(scaled, [3, 0, 9, 9]).origin, cropBox(scaled, [3, 0, 9, 9]).width], [[6, 0], 2]);
   assert.throws(() => cropBox(scaled, [5, 0, 2, 1]), /outside the picture/);
   pass++;
@@ -103,15 +103,23 @@ function softened(img, radius) {
   let src = data;
   for (let pass = 0; pass < radius; pass++) {
     const out = new Uint8Array(src.length);
-    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) for (let c = 0; c < 3; c++) {
-      let sum = 0, n = 0;
-      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-        const xx = x + dx, yy = y + dy;
-        if (xx < 0 || yy < 0 || xx >= width || yy >= height) continue;
-        sum += src[(yy * width + xx) * 3 + c];
-        n++;
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        for (let c = 0; c < 3; c++) {
+          let sum = 0;
+          let n = 0;
+          for (let dy = -1; dy <= 1; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+              const xx = x + dx;
+              const yy = y + dy;
+              if (xx < 0 || yy < 0 || xx >= width || yy >= height) continue;
+              sum += src[(yy * width + xx) * 3 + c];
+              n++;
+            }
+          }
+          out[(y * width + x) * 3 + c] = Math.round(sum / n);
+        }
       }
-      out[(y * width + x) * 3 + c] = Math.round(sum / n);
     }
     src = out;
   }

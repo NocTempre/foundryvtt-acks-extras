@@ -41,7 +41,7 @@ const loc = makeLoc(LANG);
 const lanes = keyedLanes();
 
 /** Whether a character is dead: core's Dead status, or the Judge's mark of old age. */
-const isDead = (actor) => !!actor.statuses?.has?.(deadStatus()) || !!oldAgeStateOf(actor).dead;
+const isDead = (actor) => Boolean(actor.statuses?.has?.(deadStatus())) || Boolean(oldAgeStateOf(actor).dead);
 
 /** The category key an age falls in on a character's race row, null where the table is not imported. */
 function categoryAt(actor, age) {
@@ -102,7 +102,7 @@ async function settle(actor, now) {
  */
 export function settleBirthdays(actor, now) {
   if (!actor?.id || actor.pack || actor.type !== ACTOR_TYPE.character) return Promise.resolve();
-  return lanes(actor.id, () => settle(actor, Math.floor(Number(now)))).catch((err) => console.error(`${MODULE_ID} | the birthdays could not be counted for ${actor.name}`, err));
+  return lanes(actor.id, () => settle(actor, Math.floor(Number(now)))).catch((error) => console.error(`${MODULE_ID} | the birthdays could not be counted for ${actor.name}`, error));
 }
 
 /** Every character, one after another. */

@@ -74,10 +74,10 @@ function fixture(name, changeJson, { session = null } = {}) {
   const write = (rel, text) => fs.writeFileSync(path.join(repo, rel), text);
   write(".gitattributes", "* text=auto eol=lf\n");
   write(".gitignore", "node_modules/\n");
-  write("package.json", JSON.stringify({ scripts: { validate: "node gate.mjs validate", test: "node gate.mjs test" } }, null, 1) + "\n");
+  write("package.json", `${JSON.stringify({ scripts: { validate: "node gate.mjs validate", test: "node gate.mjs test" } }, null, 1)}\n`);
   write("gate.mjs", GATE);
-  write("a.txt", BODY.join("\n") + "\n");
-  write("b.txt", BODY.join("\n") + "\n");
+  write("a.txt", `${BODY.join("\n")}\n`);
+  write("b.txt", `${BODY.join("\n")}\n`);
   write("gone.txt", "to be removed\n");
   write("other.txt", "untouched\n");
   write("tools/validate.mjs", "// stands for gate tooling\n");
@@ -151,12 +151,12 @@ function test(name, body, group = "tree") {
   if (GROUP && GROUP !== group) return;
   const problems = [];
   const check = (what, ok, detail = "") => {
-    if (!ok) problems.push(`${what}${detail ? `\n      ${String(detail).trim().split("\n").join("\n      ")}` : ""}`);
+    if (!ok) problems.push(`${what}${detail ? `\n      ${String(detail).trim().replaceAll("\n", "\n      ")}` : ""}`);
   };
   try {
     body(check);
-  } catch (e) {
-    problems.push(`threw: ${e.stack ?? e}`);
+  } catch (error) {
+    problems.push(`threw: ${error.stack ?? error}`);
   }
   results.push(problems.length === 0);
   console.log(problems.length ? `FAIL ${name}\n  ${problems.join("\n  ")}` : `ok   ${name}`);
@@ -171,7 +171,7 @@ try {
     const base = f.head();
     const shipped = f.ship();
     check("ship exits 0", shipped.status === 0, shipped.out);
-    check("the listing names one hunk as MINE and one as left", /MINE -3,1/.test(shipped.out) && /left -20,1/.test(shipped.out), shipped.out);
+    check("the listing names one hunk as MINE and one as left", shipped.out.includes("MINE -3,1") && shipped.out.includes("left -20,1"), shipped.out);
     check("HEAD holds the change's line", f.show("a.txt").includes("line 3 MINE"));
     check("HEAD holds no peer line", !f.show("a.txt").includes("PEER"));
     check("the commit's parent is the base", f.git("rev-parse", "HEAD~1").trim() === base);
@@ -190,7 +190,7 @@ try {
     f.edit("a.txt", { 9: "line 9 PEER" });
     const shipped = f.ship();
     check("ship exits 0", shipped.status === 0, shipped.out);
-    check("the default gate ran validate and the tests through npm", /npm run validate: exit 0/.test(shipped.out) && /npm test: exit 0/.test(shipped.out), shipped.out);
+    check("the default gate ran validate and the tests through npm", shipped.out.includes("npm run validate: exit 0") && shipped.out.includes("npm test: exit 0"), shipped.out);
     const names = f.git("diff", "--name-only", "HEAD~1", "HEAD").trim().split("\n").sort().join(",");
     check("the commit writes exactly the three paths", names === "b.txt,gone.txt,new.txt", names);
     check("the peer's file is still modified and uncommitted", f.git("status", "--porcelain").trim() === "M a.txt", f.git("status", "--porcelain"));
@@ -200,7 +200,7 @@ try {
     const f = fixture("rename", { added: ["b2.txt"], removed: ["b.txt"] });
     // Rename detection is on here whatever this machine's global config says.
     f.git("config", "diff.renames", "true");
-    f.write("b2.txt", BODY.map((l, n) => (n === 4 ? "line 5 changed" : l)).join("\n") + "\n");
+    f.write("b2.txt", `${BODY.map((l, n) => (n === 4 ? "line 5 changed" : l)).join("\n")}\n`);
     fs.rmSync(path.join(f.repo, "b.txt"));
     const recorded = f.kit("record");
     check("record exits 0", recorded.status === 0, recorded.out);
@@ -218,7 +218,7 @@ try {
     f.edit("b.txt", { 5: "line 5 MINE", 25: "line 25 PEER" });
     const r = f.kit("record");
     check("record exits 1", r.status === 1, r.out);
-    check("it says a hunk does not match", /listed whole, and 1 hunk\(s\) do not match/.test(r.out), r.out);
+    check("it says a hunk does not match", r.out.includes("listed whole, and 1 hunk(s) do not match"), r.out);
   });
 
   test("a whole-listed file edited after record is refused at commit", (check) => {
@@ -228,7 +228,7 @@ try {
     f.edit("b.txt", { 6: "line 6 changed later" });
     const base = f.head();
     const r = f.kit("commit");
-    check("commit exits 1 and names the file's changed content", r.status === 1 && /b\.txt: listed whole, and its working copy is/.test(r.out), r.out);
+    check("commit exits 1 and names the file's changed content", r.status === 1 && r.out.includes("b.txt: listed whole, and its working copy is"), r.out);
     check("no commit is made", f.head() === base);
     check("nothing is left staged", f.git("diff", "--cached", "--name-only").trim() === "");
   });
@@ -249,7 +249,7 @@ try {
     const f = fixture("count", { files: { "a.txt": { own: "line", count: 1 } } });
     f.edit("a.txt", { 3: "line 3 MINE", 20: "line 20 PEER" });
     const r = f.kit("record");
-    check("record exits 1 and gives both counts", r.status === 1 && /the pattern picks 2 hunk\(s\) and 1 are this change's/.test(r.out), r.out);
+    check("record exits 1 and gives both counts", r.status === 1 && r.out.includes("the pattern picks 2 hunk(s) and 1 are this change's"), r.out);
   });
 
   test("a file with no final newline is committed byte for byte", (check) => {
@@ -266,11 +266,11 @@ try {
     f.edit("b.txt", { 5: "line 5 changed" });
     const base = f.head();
     const bare = f.kit("ship");
-    check("ship with no record lists the change and exits 1", bare.status === 1 && /== b\.txt: 1 hunk\(s\), 1 this change's, taken whole/.test(bare.out) && /read it, then run `ship` again/.test(bare.out), bare.out);
+    check("ship with no record lists the change and exits 1", bare.status === 1 && /[=]= b\.txt: 1 hunk\(s\), 1 this change's, taken whole/.test(bare.out) && bare.out.includes("read it, then run `ship` again"), bare.out);
     check("no commit is made by it", f.head() === base);
     f.edit("b.txt", { 6: "line 6 PEER, written after the listing was read" });
     const r = f.kit("ship");
-    check("ship exits 1 on the later edit", r.status === 1 && /not what the last `record` hashed/.test(r.out), r.out);
+    check("ship exits 1 on the later edit", r.status === 1 && r.out.includes("not what the last `record` hashed"), r.out);
     check("no commit is made", f.head() === base);
   });
 
@@ -290,7 +290,7 @@ try {
     f.kit("record");
     const r = f.kit("gate");
     check("gate exits 1", r.status === 1, r.out);
-    check("it names the absent line", /expected in the gate's output and absent/.test(r.out), r.out);
+    check("it names the absent line", r.out.includes("expected in the gate's output and absent"), r.out);
   });
 
   test("a base that moved under the gate is refused with exit 3", (check) => {
@@ -312,11 +312,11 @@ try {
     const moved = f.head();
     const r = f.kit("commit", "--carry");
     check("commit --carry exits 0", r.status === 0, r.out);
-    check("it ran the carry stage and asks for postgate", /node gate\.mjs test: exit 0 .*carry-1\.log/.test(r.out) && /run `postgate /.test(r.out), r.out);
+    check("it ran the carry stage and asks for postgate", /node gate\.mjs test: exit 0 .*carry-1\.log/.test(r.out) && r.out.includes("run `postgate "), r.out);
     check("the commit's parent is the moved base", f.git("rev-parse", "HEAD~1").trim() === moved);
     check("HEAD holds the change's line and no peer line", f.show("a.txt").includes("line 3 MINE") && !f.show("a.txt").includes("PEER"));
     const post = f.kit("postgate", f.head());
-    check("postgate is green on the commit", post.status === 0 && /GREEN: the full gate passes/.test(post.out), post.out);
+    check("postgate is green on the commit", post.status === 0 && post.out.includes("GREEN: the full gate passes"), post.out);
   });
 
   test("a moved base is not carried when the carry stages are red on the rebuilt tree", (check) => {
@@ -326,7 +326,7 @@ try {
     f.land("other.txt", "a peer's commit\n");
     const moved = f.head();
     const r = f.kit("commit", "--carry");
-    check("commit --carry exits 1 and says the stages are not green", r.status === 1 && /the carry stages are not green/.test(r.out), r.out);
+    check("commit --carry exits 1 and says the stages are not green", r.status === 1 && r.out.includes("the carry stages are not green"), r.out);
     check("no commit is made", f.head() === moved);
     check("nothing is left staged", f.git("diff", "--cached", "--name-only").trim() === "");
   });
@@ -339,7 +339,7 @@ try {
     const moved = f.head();
     const r = f.kit("commit", "--carry");
     check("commit --carry exits 3", r.status === 3, r.out);
-    check("it names the tooling", /writes gate tooling \(tools\/validate\.mjs\)/.test(r.out), r.out);
+    check("it names the tooling", r.out.includes("writes gate tooling (tools/validate.mjs)"), r.out);
     check("no commit is made", f.head() === moved);
   });
 
@@ -348,7 +348,7 @@ try {
     f.edit("a.txt", { 3: "line 3 MINE" });
     check("record and gate are green", f.kit("record").status === 0 && f.kit("gate").status === 0);
     const mine = fs.readFileSync(path.join(f.repo, "a.txt"), "utf8");
-    f.land("a.txt", BODY.map((l, n) => (n === 27 ? "line 28 landed" : l)).join("\n") + "\n");
+    f.land("a.txt", `${BODY.map((l, n) => (n === 27 ? "line 28 landed" : l)).join("\n")}\n`);
     f.write("a.txt", mine.replace("line 28", "line 28 landed"));
     const moved = f.head();
     const r = f.kit("commit", "--carry");
@@ -367,7 +367,7 @@ try {
     check("git reads the landed commit as a rename", /^R\d+\ttools\/validate\.mjs\tvalidate\.mjs$/m.test(status), status);
     const moved = f.head();
     const r = f.kit("commit", "--carry");
-    check("commit --carry exits 3 and names the tooling", r.status === 3 && /writes gate tooling \(tools\/validate\.mjs\)/.test(r.out), r.out);
+    check("commit --carry exits 3 and names the tooling", r.status === 3 && r.out.includes("writes gate tooling (tools/validate.mjs)"), r.out);
     check("no commit is made", f.head() === moved);
   });
 
@@ -377,7 +377,7 @@ try {
     fs.writeFileSync(path.join(f.change, "land-once.json"), JSON.stringify({ repo: f.repo, file: "other.txt" }));
     const r = f.ship();
     check("ship exits 0", r.status === 0, r.out);
-    check("it went again once", /the base moved under attempt 1; going again/.test(r.out) && /--- attempt 2 of 4/.test(r.out), r.out);
+    check("it went again once", r.out.includes("the base moved under attempt 1; going again") && r.out.includes("--- attempt 2 of 4"), r.out);
     check("the peer's commit is the parent", f.git("log", "-1", "--format=%s", "HEAD~1").trim() === "peer lands under the gate");
     check("HEAD holds the change's line", f.show("a.txt").includes("line 3 MINE"));
   });
@@ -398,7 +398,7 @@ try {
     f.kit("record");
     const r = f.kit("build");
     check("build exits 1", r.status === 1, r.out);
-    check("it names the carriage return", /a carriage return in the content to commit/.test(r.out), r.out);
+    check("it names the carriage return", r.out.includes("a carriage return in the content to commit"), r.out);
   });
 
   test("a change directory inside the repository is refused", (check) => {
@@ -407,14 +407,14 @@ try {
     // A complete change, so the directory's place is the only thing to refuse.
     fs.cpSync(f.change, path.join(f.repo, "scratch"), { recursive: true });
     const r = spawnSync(process.execPath, [KIT, "record", "--change", path.join(f.repo, "scratch")], { cwd: f.repo, encoding: "utf8" });
-    check("it exits 2 and says where the directory belongs", r.status === 2 && /lies outside the repository/.test(r.stderr), `${r.stdout}${r.stderr}`);
+    check("it exits 2 and says where the directory belongs", r.status === 2 && r.stderr.includes("lies outside the repository"), `${r.stdout}${r.stderr}`);
     check("nothing is recorded there", !fs.existsSync(path.join(f.repo, "scratch", "record.json")));
   });
 
   // --- a file's mode ---
 
   /** The mode a commit holds for a path. */
-  const modeAt = (f, rel) => f.git("ls-tree", "HEAD", "--", rel).split(/\s+/)[0];
+  const modeAt = (f, rel) => f.git("ls-tree", "HEAD", "--", rel).split(/\s+/, 1)[0];
   /**
    * Whether a working copy reads as a mode change. Where git reads a mode from
    * the file it does until the copy is given the mode the commit holds; where
@@ -429,7 +429,7 @@ try {
     const base = f.head();
     const blob = f.git("rev-parse", "HEAD:other.txt").trim();
     const bare = f.kit("ship");
-    check("ship with no record lists the mode and exits 1", bare.status === 1 && /== other\.txt: mode 100644 to 100755, with the content HEAD holds/.test(bare.out) && /read it, then run `ship` again/.test(bare.out), bare.out);
+    check("ship with no record lists the mode and exits 1", bare.status === 1 && /[=]= other\.txt: mode 100644 to 100755, with the content HEAD holds/.test(bare.out) && bare.out.includes("read it, then run `ship` again"), bare.out);
     check("no commit is made by it", f.head() === base);
     const shipped = f.kit("ship");
     check("ship exits 0 on the record that listing left", shipped.status === 0, shipped.out);
@@ -449,7 +449,7 @@ try {
     f.write("new.txt", "a new file\n");
     const shipped = f.ship();
     check("ship exits 0", shipped.status === 0, shipped.out);
-    check("the listing names both modes, and neither as HEAD's content", /== a\.txt: mode 100644 to 100755\n/.test(shipped.out) && /== new\.txt: mode 100644 to 100755\n/.test(shipped.out), shipped.out);
+    check("the listing names both modes, and neither as HEAD's content", /[=]= a\.txt: mode 100644 to 100755\n/.test(shipped.out) && /[=]= new\.txt: mode 100644 to 100755\n/.test(shipped.out), shipped.out);
     check("HEAD holds both as executable", modeAt(f, "a.txt") === "100755" && modeAt(f, "new.txt") === "100755", f.git("ls-tree", "HEAD"));
     check("HEAD holds the change's line and no peer line", f.show("a.txt").includes("line 3 MINE") && !f.show("a.txt").includes("PEER"));
     check("the peer's hunk alone is left in the working tree", f.git("diff", "-U0", "HEAD").includes("+line 20 PEER") && !f.git("diff", "-U0", "HEAD").includes("MINE") && !modeDrift(f), f.git("diff", "HEAD"));
@@ -457,21 +457,21 @@ try {
 
   test("a mode that is not a file's, one HEAD already holds, and one for a path the commit cannot hold are each refused", (check) => {
     const odd = fixture("mode-odd", { mode: { "other.txt": "755" } }).kit("record");
-    check("a mode that is not a file's exits 2", odd.status === 2 && /"mode" gives other\.txt "755"/.test(odd.out), odd.out);
+    check("a mode that is not a file's exits 2", odd.status === 2 && odd.out.includes('"mode" gives other.txt "755"'), odd.out);
     const held = fixture("mode-held", { mode: { "other.txt": "100644" } }).kit("record");
-    check("the mode HEAD holds exits 1", held.status === 1 && /other\.txt: "mode" gives 100644, the mode the commit holds for it with no word/.test(held.out), held.out);
+    check("the mode HEAD holds exits 1", held.status === 1 && held.out.includes('other.txt: "mode" gives 100644, the mode the commit holds for it with no word'), held.out);
     const gone = fixture("mode-gone", { removed: ["gone.txt"], mode: { "gone.txt": "100755" } }).kit("record");
-    check("a mode for a removed path exits 2", gone.status === 2 && /"mode" names gone\.txt, and "removed" lists it/.test(gone.out), gone.out);
+    check("a mode for a removed path exits 2", gone.status === 2 && gone.out.includes('"mode" names gone.txt, and "removed" lists it'), gone.out);
     const f = fixture("mode-untracked", { mode: { "new.txt": "100755" } });
     f.write("new.txt", "a new file\n");
     const untracked = f.kit("record");
-    check("a mode for a path HEAD does not track exits 1", untracked.status === 1 && /new\.txt: "mode" names it, and HEAD does not track it/.test(untracked.out), untracked.out);
+    check("a mode for a path HEAD does not track exits 1", untracked.status === 1 && untracked.out.includes('new.txt: "mode" names it, and HEAD does not track it'), untracked.out);
     // An entry that is a link, made in the index: no file system here is asked for one.
     const g = fixture("mode-link", { mode: { "link.txt": "100755" } });
     g.git("update-index", "--add", "--cacheinfo", `120000,${g.git("rev-parse", "HEAD:other.txt").trim()},link.txt`);
     g.git("commit", "-q", "-m", "a link");
     const linked = g.kit("record");
-    check("a mode for a path HEAD holds as a link exits 1", linked.status === 1 && /link\.txt: HEAD holds it as 120000, which is not a file's mode/.test(linked.out), linked.out);
+    check("a mode for a path HEAD holds as a link exits 1", linked.status === 1 && linked.out.includes("link.txt: HEAD holds it as 120000, which is not a file's mode"), linked.out);
     check("none of them leaves a record", !fs.existsSync(path.join(f.change, "record.json")) && !fs.existsSync(path.join(g.change, "record.json")));
   });
 
@@ -481,9 +481,9 @@ try {
     f.rechange({ mode: { "other.txt": "100755", "b.txt": "100755" } });
     const base = f.head();
     const built = f.kit("build");
-    check("build exits 1 and says the mode is not the recorded one", built.status === 1 && /"mode" is not what `record` listed/.test(built.out), built.out);
+    check("build exits 1 and says the mode is not the recorded one", built.status === 1 && built.out.includes('"mode" is not what `record` listed'), built.out);
     const r = f.kit("ship");
-    check("ship exits 1 and says the mode is not the listed one", r.status === 1 && /"mode" is not what the last `record` listed/.test(r.out), r.out);
+    check("ship exits 1 and says the mode is not the listed one", r.status === 1 && r.out.includes('"mode" is not what the last `record` listed'), r.out);
     check("no commit is made", f.head() === base);
     check("nothing is left staged", f.git("diff", "--cached", "--name-only").trim() === "");
   });
@@ -495,10 +495,10 @@ try {
     f.git("commit", "-q", "-m", "peer gives other.txt the mode");
     const moved = f.head();
     const r = f.kit("commit", "--carry");
-    check("commit --carry exits 3 and names the file", r.status === 3 && /a commit that landed writes this change's files \(other\.txt\)/.test(r.out), r.out);
+    check("commit --carry exits 3 and names the file", r.status === 3 && r.out.includes("a commit that landed writes this change's files (other.txt)"), r.out);
     check("no commit is made", f.head() === moved);
     const again = f.kit("record");
-    check("record then says the commit would hold that mode anyway", again.status === 1 && /other\.txt: "mode" gives 100755, the mode the commit holds for it with no word/.test(again.out), again.out);
+    check("record then says the commit would hold that mode anyway", again.status === 1 && again.out.includes('other.txt: "mode" gives 100755, the mode the commit holds for it with no word'), again.out);
   });
 
   // --- the leak scanner ---
@@ -526,8 +526,8 @@ try {
       twoNew(f);
       const base = f.head();
       const r = f.ship();
-      check("the gate is green and ship exits 1", r.status === 1 && /GREEN: recorded/.test(r.out), r.out);
-      check("it names the flagged path and no other", /the leak scanner flags the change set:\nleak\.txt — /.test(r.out) && !/fine\.txt — /.test(r.out), r.out);
+      check("the gate is green and ship exits 1", r.status === 1 && r.out.includes("GREEN: recorded"), r.out);
+      check("it names the flagged path and no other", r.out.includes("the leak scanner flags the change set:\nleak.txt — ") && !r.out.includes("fine.txt — "), r.out);
       check("no commit is made", f.head() === base);
       check("nothing is left staged", f.git("diff", "--cached", "--name-only").trim() === "");
     });
@@ -571,8 +571,8 @@ try {
     f.edit("lang/en.json", { 4: `  "k3": "MINE. Invented Press. ${NOTICE}",` });
     const base = f.head();
     const r = f.ship();
-    check("the gate is green and ship exits 1", r.status === 1 && /GREEN: recorded/.test(r.out), r.out);
-    check("it names the file and the key that holds the notice", /the leak scanner flags the change set:\nlang\/en\.json: k3 contains a copyright notice/.test(r.out), r.out);
+    check("the gate is green and ship exits 1", r.status === 1 && r.out.includes("GREEN: recorded"), r.out);
+    check("it names the file and the key that holds the notice", r.out.includes("the leak scanner flags the change set:\nlang/en.json: k3 contains a copyright notice"), r.out);
     check("no commit is made", f.head() === base);
     check("nothing is left staged", f.git("diff", "--cached", "--name-only").trim() === "");
   });
@@ -589,7 +589,7 @@ try {
     f.as(ME).edit("a.txt", { 27: "line 27 by me" });
     const shipped = f.kit("ship");
     check("ship exits 0 with no record made first", shipped.status === 0, shipped.out);
-    check("the listing says whose each hunk is", /MINE -3,1 \(-1 \+1\) \[me\]/.test(shipped.out) && /left -20,1 \(-1 \+1\) \[session session-\]/.test(shipped.out) && /MINE -27,1/.test(shipped.out), shipped.out);
+    check("the listing says whose each hunk is", shipped.out.includes("MINE -3,1 (-1 +1) [me]") && shipped.out.includes("left -20,1 (-1 +1) [session session-]") && shipped.out.includes("MINE -27,1"), shipped.out);
     check("HEAD holds both of this session's lines", f.show("a.txt").includes("line 3 by me") && f.show("a.txt").includes("line 27 by me"));
     check("HEAD holds no peer line", !f.show("a.txt").includes("PEER"));
     check("the peer's hunk alone is left in the working tree", working(f).includes("+line 20 PEER") && !working(f).includes("by me"), working(f));
@@ -613,7 +613,7 @@ try {
     f.edit("a.txt", { 20: "line 20 PEER, from before the ledger" });
     f.as(ME).edit("a.txt", { 3: "line 3 by me" });
     const first = f.kit("ship");
-    check("ship stops with the earlier hunk left", first.status === 1 && /MINE -3,1 \(-1 \+1\) \[me\]/.test(first.out) && /left -20,1 \(-1 \+1\) \[no record\]/.test(first.out), first.out);
+    check("ship stops with the earlier hunk left", first.status === 1 && first.out.includes("MINE -3,1 (-1 +1) [me]") && first.out.includes("left -20,1 (-1 +1) [no record]"), first.out);
     const second = f.kit("ship");
     check("ship run again commits this session's line alone", second.status === 0 && f.show("a.txt").includes("line 3 by me") && !f.show("a.txt").includes("PEER"), second.out);
   });
@@ -642,7 +642,7 @@ try {
     f.as(ME).write("new.txt", "by me\nalso by me\n");
     f.write("new.txt", "by me\nalso by me\na line by a script\n");
     const r = f.kit("record");
-    check("record exits 1 and counts the lines", r.status === 1 && /REFUSED: new\.txt: new, and 1 of its 3 line\(s\) are not this session's by the ledger/.test(r.out), r.out);
+    check("record exits 1 and counts the lines", r.status === 1 && r.out.includes("REFUSED: new.txt: new, and 1 of its 3 line(s) are not this session's by the ledger"), r.out);
     f.rechange({ added: ["new.txt"] });
     check("named under added, it is taken whole", f.kit("record").status === 0);
   });
@@ -654,10 +654,10 @@ try {
     f.as(PEER).write("a.txt", "top\nsame\nbottom\n");
     f.as(ME).write("a.txt", "top\nbottom\n");
     const r = f.kit("record");
-    check("record exits 1 and names the other session", r.status === 1 && /the pattern picks a hunk, and the ledger gives session- a line in it/.test(r.out), r.out);
+    check("record exits 1 and names the other session", r.status === 1 && r.out.includes("the pattern picks a hunk, and the ledger gives session- a line in it"), r.out);
     f.rechange({ files: { "a.txt": {} } });
     const bare = f.kit("record");
-    check("and the ledger gives this session none of it", bare.status === 1 && /the ledger gives this session none of its hunks/.test(bare.out), bare.out);
+    check("and the ledger gives this session none of it", bare.status === 1 && bare.out.includes("the ledger gives this session none of its hunks"), bare.out);
   });
 
   ledgerCase("two sessions' entries appended one after the other commit apart, each its own lines", (check) => {
@@ -665,7 +665,7 @@ try {
     f.as(PEER).append("a.txt", "## theirs\na PEER entry\n");
     f.as(ME).append("a.txt", "## mine\nmy entry\n");
     const recorded = f.kit("record");
-    check("record divides the one hunk", recorded.status === 0 && /PART -30,0 \(-0 \+4\) \[me \+ session session-\]/.test(recorded.out), recorded.out);
+    check("record divides the one hunk", recorded.status === 0 && recorded.out.includes("PART -30,0 (-0 +4) [me + session session-]"), recorded.out);
     const shipped = f.kit("ship");
     check("ship exits 0", shipped.status === 0, shipped.out);
     check("HEAD ends with this session's entry and holds no peer line", f.show("a.txt").endsWith("line 30\n## mine\nmy entry\n"), f.show("a.txt").slice(-80));
@@ -703,7 +703,7 @@ try {
     f.as(PEER).write("a.txt", "## one\nbody one\n\n## theirs\na PEER body\n\n## last\nbody last\n");
     f.as(ME).write("a.txt", "## one\nbody one\n\n## theirs\na PEER body\n\n## mine\nmy body\n\n## last\nbody last\n");
     const r = f.ship();
-    check("the hunk is not listed as this session's alone", !/MINE -\d+,0 \(-0 \+6\)/.test(r.out) && /\(-0 \+6\) \[me \+ session session-\]/.test(r.out), r.out);
+    check("the hunk is not listed as this session's alone", !/MINE -\d+,0 \(-0 \+6\)/.test(r.out) && r.out.includes("(-0 +6) [me + session session-]"), r.out);
     check("HEAD holds no peer line", !f.show("a.txt").includes("PEER"), f.show("a.txt"));
     check("the peer's section is still in the working tree", /^\+a PEER body$/m.test(working(f)), working(f));
     // This session's blank line has landed and the peer's has not, and this session's section lies between them.
@@ -716,7 +716,7 @@ try {
     g.as(ME).write("a.txt", "## one\nbody one\n\n## mine\nmy body\n\n## last\nbody last\n");
     const base = g.head();
     const left = g.kit("record");
-    check("record exits 1 with the hunk left and the peer named", left.status === 1 && /left -\d+,0 \(-0 \+3\) \[me \+ session session- \+ no record\]/.test(left.out) && /slides to 2 places the ledger cannot choose between, and at every one this session wrote a line of it beside session-'s/.test(left.out), left.out);
+    check("record exits 1 with the hunk left and the peer named", left.status === 1 && /left -\d+,0 \(-0 \+3\) \[me \+ session session- \+ no record\]/.test(left.out) && left.out.includes("slides to 2 places the ledger cannot choose between, and at every one this session wrote a line of it beside session-'s"), left.out);
     check("no commit is made", g.head() === base);
   });
 
@@ -749,18 +749,18 @@ try {
     const f = history("ledger-tie-refused", { files: { "a.txt": {} } });
     const base = f.head();
     const refused = f.kit("record", "--session", PEER);
-    check("the session that wrote the helper and its call is refused, the hunk named", refused.status === 1 && /left -5,0 \(-0 \+7\) \[me \+ session session- \+ no record\]/.test(refused.out) && /MINE -10,1 \(-1 \+1\) \[me\]/.test(refused.out) && /REFUSED: a\.txt: the hunk at -5 \(-0 \+7\) slides to 4 places the ledger cannot choose between, and at every one this session wrote a line of it beside session-'s; landing session-'s lines first can settle where it lies, or it lands under "adopt"/.test(refused.out), refused.out);
+    check("the session that wrote the helper and its call is refused, the hunk named", refused.status === 1 && refused.out.includes("left -5,0 (-0 +7) [me + session session- + no record]") && refused.out.includes("MINE -10,1 (-1 +1) [me]") && refused.out.includes('REFUSED: a.txt: the hunk at -5 (-0 +7) slides to 4 places the ledger cannot choose between, and at every one this session wrote a line of it beside session-\'s; landing session-\'s lines first can settle where it lies, or it lands under "adopt"'), refused.out);
     check("no commit is made", f.head() === base);
     // This session adopting the peer: every writer of every place is this change's.
     const g = history("ledger-tie-adopted", { files: { "a.txt": {} }, adopt: [PEER] });
     const adopted = g.ship();
-    check("with the peer adopted, ship exits 0 and the hunk is taken", adopted.status === 0 && /MINE -5,0 \(-0 \+7\) \[me\]/.test(adopted.out), adopted.out);
+    check("with the peer adopted, ship exits 0 and the hunk is taken", adopted.status === 0 && adopted.out.includes("MINE -5,0 (-0 +7) [me]"), adopted.out);
     check("HEAD defines the helper it calls", defines(g) && calls(g), g.show("a.txt"));
     check("the third session's line alone is left", /^\+ \* The tail, reworded\.$/m.test(working(g)) && !/theirHelper|mineHelper|\/\/ mine/.test(working(g)), working(g));
     // This session alone: no place gives it a line every other place does, and its own work calls on nothing in the hunk.
     const h = history("ledger-tie-left", { files: { "a.txt": {} } });
     const alone = h.ship();
-    check("this session alone ships its own lines and leaves the peer's helper", alone.status === 0 && /left -5,0 \(-0 \+7\) \[session session- \+ no record\]/.test(alone.out) && /MINE -2,1 \(-1 \+1\) \[me\]/.test(alone.out) && /MINE -18,0 \(-0 \+7\) \[me\]/.test(alone.out), alone.out);
+    check("this session alone ships its own lines and leaves the peer's helper", alone.status === 0 && alone.out.includes("left -5,0 (-0 +7) [session session- + no record]") && alone.out.includes("MINE -2,1 (-1 +1) [me]") && alone.out.includes("MINE -18,0 (-0 +7) [me]"), alone.out);
     check("HEAD holds this session's helper, and neither the peer's helper nor its call", h.show("a.txt").includes("export function mineHelper() {") && !defines(h) && !calls(h), h.show("a.txt"));
   });
 
@@ -771,7 +771,7 @@ try {
     f.as(ME).edit("a.txt", { 3: "line 3 at 28" });
     const shipped = f.kit("ship");
     check("ship exits 0 with no record made first", shipped.status === 0, shipped.out);
-    check("the listing gives the hunk to this session alone", /MINE -3,1 \(-1 \+1\) \[me\]/.test(shipped.out), shipped.out);
+    check("the listing gives the hunk to this session alone", shipped.out.includes("MINE -3,1 (-1 +1) [me]"), shipped.out);
     check("HEAD holds the line", f.show("a.txt").includes("line 3 at 28\n") && working(f) === "", f.show("a.txt").slice(0, 60));
     // Another session wrote the line back: the first one's removal was not undone by its own hand, and it is still named.
     const g = fixture("ledger-undone-by-another", { files: { "a.txt": {} } }, { session: ME });
@@ -779,7 +779,7 @@ try {
     g.as("session-other-0003").edit("a.txt", { 3: "line 3" });
     g.as(ME).edit("a.txt", { 3: "line 3 at 28" });
     const r = g.kit("record");
-    check("a line another session wrote back is still refused, the first session named", r.status === 1 && /REFUSED: a\.txt: the hunk at -3 holds this session's lines and session-'s, and they do not divide by line/.test(r.out), r.out);
+    check("a line another session wrote back is still refused, the first session named", r.status === 1 && r.out.includes("REFUSED: a.txt: the hunk at -3 holds this session's lines and session-'s, and they do not divide by line"), r.out);
   });
 
   ledgerCase("this session's line over a peer's uncommitted line is refused, both sessions being in the hunk", (check) => {
@@ -787,15 +787,15 @@ try {
     f.as(PEER).edit("a.txt", { 3: "line 3 PEER" });
     f.as(ME).edit("a.txt", { 3: "line 3 by me" });
     const r = f.kit("record");
-    check("record exits 1 and names the peer", r.status === 1 && /REFUSED: a\.txt: the hunk at -3 holds this session's lines and session-'s, and they do not divide by line/.test(r.out), r.out);
-    check("it does not say to wait for a line that is gone", /no part of it is theirs to land first by the ledger either, so it lands under "adopt"/.test(r.out) && !/it lands once theirs has/.test(r.out), r.out);
+    check("record exits 1 and names the peer", r.status === 1 && r.out.includes("REFUSED: a.txt: the hunk at -3 holds this session's lines and session-'s, and they do not divide by line"), r.out);
+    check("it does not say to wait for a line that is gone", r.out.includes('no part of it is theirs to land first by the ledger either, so it lands under "adopt"') && !r.out.includes("it lands once theirs has"), r.out);
     // A peer's entry beside this session's line, over a line the peer took out: the peer's entry can still land.
     const g = fixture("ledger-beside-peer", { files: { "a.txt": {} } }, { session: ME });
     const lines = () => fs.readFileSync(path.join(g.repo, "a.txt"), "utf8").split("\n");
     g.as(PEER).write("a.txt", lines().flatMap((l) => (l === "line 3" ? ["a PEER entry"] : [l])).join("\n"));
     g.as(ME).write("a.txt", lines().flatMap((l) => (l === "a PEER entry" ? [l, "an entry by me"] : [l])).join("\n"));
     const beside = g.kit("record");
-    check("a peer's line still standing in the hunk is waited for", beside.status === 1 && /they do not divide by line; it lands once theirs has/.test(beside.out), beside.out);
+    check("a peer's line still standing in the hunk is waited for", beside.status === 1 && beside.out.includes("they do not divide by line; it lands once theirs has"), beside.out);
   });
 
   ledgerCase("a peer's line standing where this session's stood is left for the peer, and HEAD's line is not taken out", (check) => {
@@ -805,7 +805,7 @@ try {
     f.as(ME).edit("a.txt", { 20: "line 20 by me" });
     const shipped = f.kit("ship");
     check("ship exits 0", shipped.status === 0, shipped.out);
-    check("the listing leaves the hunk and names both sessions", /left -3,1 \(-1 \+1\) \[me \+ session session-\]/.test(shipped.out) && /MINE -20,1/.test(shipped.out), shipped.out);
+    check("the listing leaves the hunk and names both sessions", shipped.out.includes("left -3,1 (-1 +1) [me + session session-]") && shipped.out.includes("MINE -20,1"), shipped.out);
     check("HEAD holds line 3 as it was, and this session's other line", f.show("a.txt").includes("line 2\nline 3\nline 4\n") && f.show("a.txt").includes("line 20 by me"), f.show("a.txt").slice(0, 60));
     check("the peer's line alone is left in the working tree", working(f).includes("+line 3 PEER") && !working(f).includes("by me"), working(f));
     // The same where this session had reworded its own line before the peer wrote over it.
@@ -815,7 +815,7 @@ try {
     g.as(PEER).edit("a.txt", { 3: "line 3 PEER" });
     g.as(ME).edit("a.txt", { 20: "line 20 by me" });
     const again = g.kit("ship");
-    check("a reworded line the peer wrote over leaves the hunk the same way", again.status === 0 && /left -3,1 \(-1 \+1\) \[me \+ session session-\]/.test(again.out) && g.show("a.txt").includes("line 2\nline 3\nline 4\n"), again.out);
+    check("a reworded line the peer wrote over leaves the hunk the same way", again.status === 0 && again.out.includes("left -3,1 (-1 +1) [me + session session-]") && g.show("a.txt").includes("line 2\nline 3\nline 4\n"), again.out);
     // The same where an adopted session reworded the line before the peer wrote over it.
     const h = fixture("ledger-under-peer-adopted", { files: { "a.txt": {} }, adopt: ["session-other-0003"] }, { session: ME });
     h.as(ME).edit("a.txt", { 3: "line 3 by me" });
@@ -823,7 +823,7 @@ try {
     h.as(PEER).edit("a.txt", { 3: "line 3 PEER" });
     h.as(ME).edit("a.txt", { 20: "line 20 by me" });
     const adopted = h.kit("record");
-    check("an adopted session's line the peer wrote over leaves it too", adopted.status === 0 && /left -3,1 \(-1 \+1\) \[me \+ session session-\]/.test(adopted.out) && /MINE -20,1/.test(adopted.out), adopted.out);
+    check("an adopted session's line the peer wrote over leaves it too", adopted.status === 0 && adopted.out.includes("left -3,1 (-1 +1) [me + session session-]") && adopted.out.includes("MINE -20,1"), adopted.out);
   });
 
   ledgerCase("a line this session took out, where a peer then put one in, is still divided: the removal lands", (check) => {
@@ -833,7 +833,7 @@ try {
     f.as(PEER).write("a.txt", lines().flatMap((l) => (l === "line 2" ? [l, "a PEER line"] : [l])).join("\n"));
     const shipped = f.kit("ship");
     check("ship exits 0", shipped.status === 0, shipped.out);
-    check("the listing divides the hunk", /PART -3,1 \(-1 \+1\) \[me \+ session session-\]/.test(shipped.out), shipped.out);
+    check("the listing divides the hunk", shipped.out.includes("PART -3,1 (-1 +1) [me + session session-]"), shipped.out);
     check("HEAD no longer holds line 3, and holds no peer line", f.show("a.txt").includes("line 2\nline 4\n") && !f.show("a.txt").includes("PEER"), f.show("a.txt").slice(0, 60));
     check("the peer's line is left in the working tree", /^\+a PEER line$/m.test(working(f)), working(f));
     // The same where this session had first reworded the line: what it wrote there went by its own hand.
@@ -843,7 +843,7 @@ try {
     g.as(ME).write("a.txt", now().filter((l) => l !== "line 3 by me").join("\n"));
     g.as(PEER).write("a.txt", now().flatMap((l) => (l === "line 2" ? [l, "a PEER line"] : [l])).join("\n"));
     const two = g.kit("record");
-    check("a line this session wrote there and took out itself leaves the hunk divided", two.status === 0 && /PART -3,1 \(-1 \+1\) \[me \+ session session-\]/.test(two.out), two.out);
+    check("a line this session wrote there and took out itself leaves the hunk divided", two.status === 0 && two.out.includes("PART -3,1 (-1 +1) [me + session session-]"), two.out);
   });
 
   ledgerCase("a peer's line over one of two lines this session wrote is still divided: the other line lands", (check) => {
@@ -853,7 +853,7 @@ try {
     f.as(PEER).write("a.txt", lines().map((l) => (l === "line 3 by me" ? "line 3 PEER" : l)).join("\n"));
     const shipped = f.kit("ship");
     check("ship exits 0", shipped.status === 0, shipped.out);
-    check("the listing divides the hunk", /PART -3,1 \(-1 \+2\) \[me \+ session session-\]/.test(shipped.out), shipped.out);
+    check("the listing divides the hunk", shipped.out.includes("PART -3,1 (-1 +2) [me + session session-]"), shipped.out);
     check("HEAD holds this session's second line where line 3 was", f.show("a.txt").includes("line 2\nand another by me\nline 4\n"), f.show("a.txt").slice(0, 80));
     check("the peer's line alone is left in the working tree", /^\+line 3 PEER$/m.test(working(f)) && !working(f).includes("by me"), working(f));
   });
@@ -904,7 +904,7 @@ try {
     f.as(ME).write("a.txt", swap(f, "a PEER line", ["a PEER line, reworded"]));
     f.as(ME).write("a.txt", swap(f, "line 20", ["line 20 by me"]));
     const shipped = f.kit("ship");
-    check("ship exits 1 at the peer's reworded line", shipped.status === 1 && /REFUSED: a\.txt: the hunk at -3 holds this session's lines and session-'s, and they do not divide by line/.test(shipped.out), shipped.out);
+    check("ship exits 1 at the peer's reworded line", shipped.status === 1 && shipped.out.includes("REFUSED: a.txt: the hunk at -3 holds this session's lines and session-'s, and they do not divide by line"), shipped.out);
     check("HEAD holds the line as it landed", f.show("a.txt").includes("line 2\na PEER line\nline 3\n"), f.show("a.txt").slice(0, 60));
     // The peer takes its landed line out; another session writes it back; this session takes it out.
     const g = fixture("ledger-landed-then-out", {}, { session: ME });
@@ -914,7 +914,7 @@ try {
     g.as(OTHER).write("a.txt", swap(g, "line 2", ["line 2", "a PEER line"]));
     g.as(ME).write("a.txt", swap(g, "a PEER line", []));
     const out = g.kit("ship");
-    check("ship exits 1 with the removal left", out.status === 1 && /left -3,1 \(-1 \+0\)/.test(out.out) && /REFUSED: nothing in the working tree is this session's to commit, by the ledger/.test(out.out), out.out);
+    check("ship exits 1 with the removal left", out.status === 1 && out.out.includes("left -3,1 (-1 +0)") && out.out.includes("REFUSED: nothing in the working tree is this session's to commit, by the ledger"), out.out);
     check("HEAD still holds the line", g.show("a.txt").includes("line 2\na PEER line\nline 3\n"), g.show("a.txt").slice(0, 60));
   });
 
@@ -929,7 +929,7 @@ try {
     check("this session's stamp lands", first.status === 0 && f.show("a.txt").includes("line 3 at 28\n"), first.out);
     f.as(OTHER).edit("a.txt", { 3: "line 3 at 29" });
     const next = f.kit("ship", "--session", OTHER);
-    check("the next stamp ships with exit 0, its hunk the third session's alone", next.status === 0 && /MINE -3,1 \(-1 \+1\) \[me\]/.test(next.out), next.out);
+    check("the next stamp ships with exit 0, its hunk the third session's alone", next.status === 0 && next.out.includes("MINE -3,1 (-1 +1) [me]"), next.out);
     check("HEAD holds the next stamp", f.show("a.txt").includes("line 3 at 29\n") && working(f) === "", f.show("a.txt").slice(0, 60));
     // The same with the peer's draft landed before it withdrew it: its withdrawal is a change it has yet to land.
     const g = fixture("ledger-landed-then-withdrawn", { files: { "a.txt": {} } }, { session: ME });
@@ -939,7 +939,7 @@ try {
     g.as(ME).edit("a.txt", { 3: "line 3 at 28" });
     g.as(OTHER).edit("a.txt", { 3: "line 3 at 29" });
     const r = g.kit("record", "--session", OTHER);
-    check("a stamp that had landed when its writer withdrew it is refused to the next writer", r.status === 1 && /REFUSED: a\.txt: the hunk at -3 holds this session's lines and/.test(r.out), r.out);
+    check("a stamp that had landed when its writer withdrew it is refused to the next writer", r.status === 1 && r.out.includes("REFUSED: a.txt: the hunk at -3 holds this session's lines and"), r.out);
     check("HEAD holds the stamp as it landed", g.show("a.txt").includes("line 3 at 28\n"), g.show("a.txt").slice(0, 60));
   });
 
@@ -948,14 +948,14 @@ try {
     f.as(ME).edit("a.txt", { 3: "line 3 by me" });
     f.as(PEER).edit("a.txt", { 20: "line 20 PEER" });
     const r = f.kit("record");
-    check("record exits 1 and names the session", r.status === 1 && /the pattern picks a hunk, and the ledger gives session- a line in it/.test(r.out), r.out);
+    check("record exits 1 and names the session", r.status === 1 && r.out.includes("the pattern picks a hunk, and the ledger gives session- a line in it"), r.out);
     f.rechange({ files: { "a.txt": { whole: true } } });
     const whole = f.kit("record");
-    check("a whole file is refused the same way", whole.status === 1 && /listed whole, and the ledger gives session- a line in it/.test(whole.out), whole.out);
+    check("a whole file is refused the same way", whole.status === 1 && whole.out.includes("listed whole, and the ledger gives session- a line in it"), whole.out);
     f.as(PEER).write("new.txt", "a new file, PEER's\n");
     f.rechange({ files: { "a.txt": { own: "by me" } }, added: ["new.txt"] });
     const added = f.kit("record");
-    check("so is a named new file", added.status === 1 && /new\.txt: added, and the ledger gives session- a line in it/.test(added.out), added.out);
+    check("so is a named new file", added.status === 1 && added.out.includes("new.txt: added, and the ledger gives session- a line in it"), added.out);
   });
 
   ledgerCase("a hunk no record accounts for is left, and ship stops for its listing to be read", (check) => {
@@ -966,7 +966,7 @@ try {
     f.as(ME).edit("a.txt", { 15: "line 15 by me" });
     const base = f.head();
     const first = f.kit("ship");
-    check("ship stops with the hunk listed as nobody's", first.status === 1 && /left -10,1 \(-1 \+1\) \[no record\]/.test(first.out) && /read it, then run `ship` again/.test(first.out), first.out);
+    check("ship stops with the hunk listed as nobody's", first.status === 1 && first.out.includes("left -10,1 (-1 +1) [no record]") && first.out.includes("read it, then run `ship` again"), first.out);
     check("no commit is made", f.head() === base);
     const second = f.kit("ship");
     check("ship run again exits 0", second.status === 0, second.out);
@@ -979,29 +979,29 @@ try {
     f.as(ME).edit("a.txt", { 3: "line 3 by me", 20: "line 20 by me" });
     f.edit("a.txt", { 4: "line 4, by a script" });
     const r = f.kit("record");
-    check("record exits 1 and says what the hunk holds", r.status === 1 && /REFUSED: a\.txt: the hunk at -3 holds this session's lines beside 2 no record accounts for/.test(r.out), r.out);
+    check("record exits 1 and says what the hunk holds", r.status === 1 && r.out.includes("REFUSED: a.txt: the hunk at -3 holds this session's lines beside 2 no record accounts for"), r.out);
     f.rechange({ files: { "a.txt": { own: "by me", count: 2 } } });
     const claimed = f.kit("record");
-    check("a pattern takes it", claimed.status === 0 && /MINE -3,2 \(-2 \+2\) \[me \+ no record\]/.test(claimed.out), claimed.out);
+    check("a pattern takes it", claimed.status === 0 && claimed.out.includes("MINE -3,2 (-2 +2) [me + no record]"), claimed.out);
     // Added lines alone: nothing of the hunk is divided off while a line in it has no writer.
     const g = fixture("ledger-beside-added", { files: { "a.txt": {} } }, { session: ME });
     g.as(ME).append("a.txt", "an entry by me\n");
     g.write("a.txt", `${fs.readFileSync(path.join(g.repo, "a.txt"), "utf8")}a line by a script\n`);
     const added = g.kit("record");
-    check("a hunk of added lines is held the same way", added.status === 1 && /REFUSED: a\.txt: the hunk at -30 holds this session's lines beside 1 no record accounts for/.test(added.out), added.out);
+    check("a hunk of added lines is held the same way", added.status === 1 && added.out.includes("REFUSED: a.txt: the hunk at -30 holds this session's lines beside 1 no record accounts for"), added.out);
   });
 
   ledgerCase("another session's records count as this one's only under adopt", (check) => {
     const f = fixture("ledger-adopt", { files: { "a.txt": {} } }, { session: ME });
     f.as(PEER).edit("a.txt", { 3: "line 3 by the session before" });
     const r = f.kit("record");
-    check("record exits 1 with none of the hunks this session's", r.status === 1 && /the ledger gives this session none of its hunks/.test(r.out), r.out);
+    check("record exits 1 with none of the hunks this session's", r.status === 1 && r.out.includes("the ledger gives this session none of its hunks"), r.out);
     f.rechange({ files: { "a.txt": {} }, adopt: ["session"] });
     const loose = f.kit("record");
-    check("a prefix under eight characters is refused", loose.status === 2 && /give eight characters or more/.test(loose.out), loose.out);
+    check("a prefix under eight characters is refused", loose.status === 2 && loose.out.includes("give eight characters or more"), loose.out);
     f.rechange({ files: { "a.txt": {} }, adopt: [PEER.slice(0, 12)] });
     const bare = f.kit("ship");
-    check("ship stops for the listing, the hunk taken", bare.status === 1 && /MINE -3,1 \(-1 \+1\) \[me\]/.test(bare.out) && /read it, then run `ship` again/.test(bare.out), bare.out);
+    check("ship stops for the listing, the hunk taken", bare.status === 1 && bare.out.includes("MINE -3,1 (-1 +1) [me]") && bare.out.includes("read it, then run `ship` again"), bare.out);
     const shipped = f.kit("ship");
     check("ship run again commits it", shipped.status === 0 && f.show("a.txt").includes("line 3 by the session before"), shipped.out);
   });
@@ -1010,13 +1010,13 @@ try {
     const f = fixture("ledger-no-session", { files: { "a.txt": { own: "by a session", count: 1 } } });
     f.as(PEER).edit("a.txt", { 3: "line 3 by a session" });
     const r = f.kit("record");
-    check("record takes the hunk and labels its writer", r.status === 0 && /MINE -3,1 \(-1 \+1\) \[session session-\]/.test(r.out), r.out);
+    check("record takes the hunk and labels its writer", r.status === 0 && r.out.includes("MINE -3,1 (-1 +1) [session session-]"), r.out);
     f.rechange({ files: { "a.txt": {} } });
     const bare = f.kit("record");
-    check("a file with no pattern is refused", bare.status === 2 && /no session id says whose edits the ledger gives/.test(bare.out), bare.out);
+    check("a file with no pattern is refused", bare.status === 2 && bare.out.includes("no session id says whose edits the ledger gives"), bare.out);
     f.rechange({});
     const none = f.kit("record");
-    check("so is a change that names no path", none.status === 2 && /change\.json names no path, and no session id/.test(none.out), none.out);
+    check("so is a change that names no path", none.status === 2 && none.out.includes("change.json names no path, and no session id"), none.out);
   });
 
   ledgerCase("a mode named alone takes none of this session's hunks, and beside `mine` it rides with them", (check) => {
@@ -1042,14 +1042,14 @@ try {
     f.write("new.txt", "a new file\n");
     f.edit("b.txt", { 5: "line 5 changed" });
     const r = f.kit("record");
-    check("record exits 2 naming the key and the accepted keys", r.status === 2 && /unknown key\(s\) "whole"/.test(r.out) && /the keys are files, added, removed, mode, mine, leave/.test(r.out), r.out);
-    check("it hints where a whole file goes", /"files": \{"<path>": \{"whole": true\}\}/.test(r.out), r.out);
+    check("record exits 2 naming the key and the accepted keys", r.status === 2 && r.out.includes('unknown key(s) "whole"') && r.out.includes("the keys are files, added, removed, mode, mine, leave"), r.out);
+    check("it hints where a whole file goes", r.out.includes('"files": {"<path>": {"whole": true}}'), r.out);
     f.rechange({ files: { "b.txt": { whole: true } }, added: ["new.txt"], colour: "red" });
     const other = f.kit("ship");
-    check("any other key is refused without the hint", other.status === 2 && /unknown key\(s\) "colour"/.test(other.out) && !/"whole": true/.test(other.out), other.out);
+    check("any other key is refused without the hint", other.status === 2 && other.out.includes('unknown key(s) "colour"') && !other.out.includes('"whole": true'), other.out);
     check("nothing is committed", f.git("log", "--oneline").trim().split("\n").length === 1);
     const landed = f.kit("land", "--no-push");
-    check("land stops on it with exit 2 and prints the reason", landed.status === 2 && /unknown key\(s\) "colour"/.test(landed.out), landed.out);
+    check("land stops on it with exit 2 and prints the reason", landed.status === 2 && landed.out.includes('unknown key(s) "colour"'), landed.out);
   });
 
   ledgerCase("a change that names paths is refused while this session's recorded lines stand in a file it does not name, unless `leave` lists it", (check) => {
@@ -1064,11 +1064,11 @@ try {
     const r = f.kit("ship");
     const listed = /does not name: (.*?)\. Name them/.exec(r.out)?.[1];
     check("ship exits 1 listing both files, and neither the peer's nor the reverted one", r.status === 1 && listed === "a.txt, fresh.txt", r.out);
-    check("the refusal says how to leave them", /"leave"/.test(r.out), r.out);
+    check("the refusal says how to leave them", r.out.includes('"leave"'), r.out);
     check("no commit is made", f.head() === base);
     f.rechange({ added: ["new.txt"], leave: ["a.txt"] });
     const half = f.kit("ship");
-    check("one file left and the other unnamed is still refused, naming the unnamed one", half.status === 1 && /does not name: fresh\.txt\. Name them/.test(half.out), half.out);
+    check("one file left and the other unnamed is still refused, naming the unnamed one", half.status === 1 && half.out.includes("does not name: fresh.txt. Name them"), half.out);
     f.rechange({ added: ["new.txt"], leave: ["a.txt", "fresh.txt"] });
     const shipped = f.ship();
     check("with both under `leave` ship exits 0", shipped.status === 0, shipped.out);
@@ -1081,13 +1081,13 @@ try {
     g.as(ME).edit("a.txt", { 3: "line 3 by me" });
     const before = g.head();
     const landed = g.kit("land", "--no-push");
-    check("land exits 1 and its output names the file left", landed.status === 1 && /does not name: a\.txt\. Name them/.test(landed.out), landed.out);
+    check("land exits 1 and its output names the file left", landed.status === 1 && landed.out.includes("does not name: a.txt. Name them"), landed.out);
     check("land makes no commit", g.head() === before);
 
     const m = fixture("mode-leaves-own", { mode: { "a.txt": "100755" } }, { session: ME });
     m.as(ME).edit("a.txt", { 3: "line 3 by me" });
     const refused = m.kit("record");
-    check("a mode path holding this session's lines is refused without `leave`", refused.status === 1 && /does not name: a\.txt\. Name them/.test(refused.out), refused.out);
+    check("a mode path holding this session's lines is refused without `leave`", refused.status === 1 && refused.out.includes("does not name: a.txt. Name them"), refused.out);
     m.rechange({ mode: { "a.txt": "100755" }, leave: ["a.txt"] });
     const ok = m.ship();
     check("and lands with the mode and the lines left, once `leave` lists it", ok.status === 0 && modeAt(m, "a.txt") === "100755" && working(m).includes("+line 3 by me"), ok.out);
@@ -1116,7 +1116,7 @@ try {
     const f = fixture("ledger-empty", {}, { session: ME });
     f.as(PEER).edit("a.txt", { 3: "line 3 PEER" });
     const r = f.kit("record");
-    check("record exits 1", r.status === 1 && /nothing in the working tree is this session's to commit/.test(r.out), r.out);
+    check("record exits 1", r.status === 1 && r.out.includes("nothing in the working tree is this session's to commit"), r.out);
   });
 } finally {
   // A clone a failed case left behind may still hold a link into its fixture's

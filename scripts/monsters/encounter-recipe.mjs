@@ -46,7 +46,7 @@ export const DEFAULT_CHOICES = Object.freeze({
 const MAX_DEPTH = 8;
 
 /** A unit word as a key: lowercase, singular. */
-export const unitWord = (word) => singular(String(word ?? "").trim().toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim());
+export const unitWord = (word) => singular(String(word ?? "").trim().toLowerCase().replaceAll(/[^\p{L}\p{N}]+/gu, " ").trim());
 
 /**
  * Roll a count formula: dice with a flat modifier ("2d4+1"), a figure, or either
@@ -56,8 +56,8 @@ export const unitWord = (word) => singular(String(word ?? "").trim().toLowerCase
  * @returns {number|null}
  */
 export function rollFormula(formula, rng = Math.random) {
-  const s = String(formula ?? "").replace(/\s+/g, "");
-  const times = /^\(?([^()*]+?)\)?\*(\d+)$/.exec(s);
+  const s = String(formula ?? "").replaceAll(/\s+/g, "");
+  const times = /^\(?([^()*]+)\)?\*(\d+)$/.exec(s);
   if (times) {
     const base = rollDice(times[1], rng);
     return base === null ? null : base * parseInt(times[2], 10);
@@ -212,7 +212,7 @@ const recordedFormula = (formula) => (formula !== "" && formula != null && rollF
  *   `reason` is `side` (the line states no count for the unit) or `noChance`
  */
 export function evaluateRecipe({ recipe = [], encounter = null, context = "wilderness", state = "wandering", unit = "", kind = "", rng = Math.random, shares = null, choices = {} } = {}) {
-  const chosen = { ...DEFAULT_CHOICES, ...choices, branch: { ...DEFAULT_CHOICES.branch, ...(choices.branch ?? {}) } };
+  const chosen = { ...DEFAULT_CHOICES, ...choices, branch: { ...DEFAULT_CHOICES.branch, ...choices.branch } };
   const steps = [];
   const missing = [];
   const roll = (formula, why) => {

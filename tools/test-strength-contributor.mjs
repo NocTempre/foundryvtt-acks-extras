@@ -31,7 +31,7 @@ globalThis.game = {
   i18n: {
     localize: lookup,
     format: (key, data) =>
-      lookup(key).replace(/\{(\w+)\}/g, (_, name) => {
+      lookup(key).replaceAll(/\{(\w+)\}/g, (_, name) => {
         assert.ok(name in data, `placeholder ${name} of ${key} is given`);
         return String(data[name]);
       }),
@@ -56,9 +56,10 @@ globalThis.Roll = class {
     this.m = /^(\d+)d(\d+)\s*([+-]\s*\d+)?$/.exec(String(formula).trim());
     if (!this.m) throw new Error(`cannot parse ${formula}`);
   }
+
   evaluateSync({ minimize = false, maximize = false } = {}) {
     const [, n, d, k] = this.m;
-    const bonus = k ? Number(k.replace(/\s+/g, "")) : 0;
+    const bonus = k ? Number(k.replaceAll(/\s+/g, "")) : 0;
     return { total: (maximize ? Number(n) * Number(d) : Number(n)) + bonus };
   }
 };

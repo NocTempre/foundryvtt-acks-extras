@@ -25,8 +25,8 @@ export function progressBar(label, total = 0) {
   let bar = null;
   try {
     bar = ui.notifications?.info?.(label, { progress: true, console: false }) ?? null;
-  } catch (err) {
-    console.warn(`${MODULE_ID} | progress bar unavailable — the job still runs`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | progress bar unavailable — the job still runs`, error);
   }
   let n = 0;
   let finished = false;
@@ -36,10 +36,10 @@ export function progressBar(label, total = 0) {
     if (!bar?.update) return;
     try {
       bar.update({ pct, message });
-    } catch (err) {
+    } catch (error) {
       // Dismissed mid-run (or a core that dislikes the update): stop trying.
       bar = null;
-      console.warn(`${MODULE_ID} | progress bar closed early — the job still runs`, err);
+      console.warn(`${MODULE_ID} | progress bar closed early — the job still runs`, error);
     }
   };
   const line = (detail) => `${label}${total ? ` ${Math.min(n, total)}/${total}` : ""}${detail ? ` — ${detail}` : ""}`;

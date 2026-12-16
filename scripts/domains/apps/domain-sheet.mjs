@@ -197,8 +197,8 @@ export class DomainSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     context.ruler = refOf(sys.rulerUuid);
     context.liege = refOf(sys.parentUuid);
     // The Overview's name fields: while an actor or domain is linked the field shows its current name and is not typed in.
-    context.rulerField = { name: rulerNameOf(actor), linked: !!sys.rulerUuid };
-    context.liegeField = { name: liegeNameOf(actor), linked: !!sys.parentUuid };
+    context.rulerField = { name: rulerNameOf(actor), linked: Boolean(sys.rulerUuid) };
+    context.liegeField = { name: liegeNameOf(actor), linked: Boolean(sys.parentUuid) };
     context.classificationOptions = [
       opt("", loc("sheet.unclassified"), !sys.classification),
       ...CLASSIFICATIONS.map((k) => opt(k, loc(`classification.${k}`), k === sys.classification)),
@@ -254,8 +254,8 @@ export class DomainSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         return {
           ...row,
           index,
-          placed: !!row.uuid,
-          missing: !!row.uuid && !doc,
+          placed: Boolean(row.uuid),
+          missing: Boolean(row.uuid) && !doc,
           shownName: doc?.name ?? (row.name || loc("sheet.unnamed")),
           placeFamilies: shownFigure(market?.urbanFamilies),
           placeMarketClass: market ? (ROMAN[(doc.system.marketClass ?? 0) - 1] ?? "—") : "—",
@@ -332,8 +332,8 @@ export class DomainSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     }
     try {
       moveBandIntoHeader(this.element);
-    } catch (err) {
-      console.error(`${MODULE_ID} | domain sheet: band failed`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | domain sheet: band failed`, error);
     }
   }
 

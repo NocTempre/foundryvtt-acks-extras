@@ -57,7 +57,7 @@ export function proficiencyOptions(actor, list, classItem = classForActor(actor)
   const choice = PROFICIENCY_LISTS[list];
   if (!choice) return [];
   if (list === "class" && !classItem) return [];
-  return rungOptions(choice, classItem ?? { system: {} }, actor, null, { lists }).filter((o) => !!refRow(o.ref));
+  return rungOptions(choice, classItem ?? { system: {} }, actor, null, { lists }).filter((o) => Boolean(refRow(o.ref)));
 }
 
 /**

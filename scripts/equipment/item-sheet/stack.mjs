@@ -56,7 +56,7 @@ function wearSlotFor(item) {
  */
 export function canSplit(item) {
   const qty = stackCountOf(item);
-  return isStackable(item) && !isEquippable(item) && Number.isFinite(qty) && qty > bundleSizeOf(item) && !!wearSlotFor(item) && !!siblingsOf(item) && !holdsVariation(item);
+  return isStackable(item) && !isEquippable(item) && Number.isFinite(qty) && qty > bundleSizeOf(item) && Boolean(wearSlotFor(item)) && Boolean(siblingsOf(item)) && !holdsVariation(item);
 }
 
 /**
@@ -196,9 +196,9 @@ async function splitNow(item, slot) {
   const data = item.toObject();
   delete data._id;
   setPath(data, q.path, taken);
-  data.flags = { ...(data.flags ?? {}), [MODULE_ID]: { ...(data.flags?.[MODULE_ID] ?? {}), [SPLIT_FROM]: item.id } };
+  data.flags = { ...data.flags, [MODULE_ID]: { ...data.flags?.[MODULE_ID], [SPLIT_FROM]: item.id } };
   // The declared slot travels with the copy, so `setWorn` has a slot to accept.
-  data.flags[MODULE_ID].gear = { ...(data.flags[MODULE_ID].gear ?? {}), slots: [slot] };
+  data.flags[MODULE_ID].gear = { ...data.flags[MODULE_ID].gear, slots: [slot] };
   const created = item.parent
     ? await createCopyBeside(item, data, copyIdFor(item, q.value))
     : await getDocumentClass("Item").create(data);

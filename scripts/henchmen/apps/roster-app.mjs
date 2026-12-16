@@ -159,7 +159,7 @@ export class RosterApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** Whether this seat may act on the roster: the Judge, or the employer's owner. */
   get #editable() {
-    return game.user.isGM || !!this.employer.isOwner;
+    return game.user.isGM || Boolean(this.employer.isOwner);
   }
 
   async _prepareContext(options) {
@@ -229,13 +229,13 @@ export class RosterApp extends HandlebarsApplicationMixin(ApplicationV2) {
    * own seat test, since a row's controls write the employer as well as the hireling.
    */
   #row(actor, mods) {
-    const owned = !!actor.isOwner;
+    const owned = Boolean(actor.isOwner);
     const record = actor.getFlag(MODULE_ID, FLAG_RECORD) ?? {};
     const retainer = adapter.getRetainer(actor);
     const category = retainer.category || "henchman";
     const henchman = keepsLoyalty(category);
     const isMonster = actor.type === ACTOR_TYPE.monster;
-    const pending = !!record.special?.pendingCalamity;
+    const pending = Boolean(record.special?.pendingCalamity);
     const open = this.#ui.open.has(actor.id);
     const terms = termsFor(actor, record, retainer);
     const clock = clockFor(record);
@@ -262,8 +262,8 @@ export class RosterApp extends HandlebarsApplicationMixin(ApplicationV2) {
           title:
             (parts.total === null
               ? blankLoyaltyCite()
-              : loc("loyaltyBreakdown", { start: parts.start, permanents: parts.permanents, cha: parts.cha, effects: parts.powers })) +
-            (pending ? ` · ${loc("pending")}` : ""),
+              : loc("loyaltyBreakdown", { start: parts.start, permanents: parts.permanents, cha: parts.cha, effects: parts.powers }))
+            + (pending ? ` · ${loc("pending")}` : ""),
         }
       : { value: "—", title: loc("noLoyalty") };
     const wage = terms.wageUnset
@@ -415,7 +415,7 @@ export class RosterApp extends HandlebarsApplicationMixin(ApplicationV2) {
    */
   #transferTargets() {
     return game.actors.filter(
-      (a) => a.type === ACTOR_TYPE.character && !adapter.isInService(a) && a.id !== this.employer.id && a.isOwner
+      (a) => a.type === ACTOR_TYPE.character && !adapter.isInService(a) && a.id !== this.employer.id && a.isOwner,
     );
   }
 
@@ -441,10 +441,10 @@ export class RosterApp extends HandlebarsApplicationMixin(ApplicationV2) {
         await adapter.delHenchman(this.employer, actor.id);
         await adapter.addHenchman(newEmployer, actor.id);
       }
-    } catch (err) {
+    } catch (error) {
       // A failed move stops here: the ownership, loyalty and event writes
       // below describe a move that did not happen.
-      console.warn(`${MODULE_ID} | transfer roster ops failed`, err);
+      console.warn(`${MODULE_ID} | transfer roster ops failed`, error);
       notifyFault("error", loc("transferFailed", { name: actor.name }));
       return;
     }
@@ -456,8 +456,8 @@ export class RosterApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!sameOwnership(actor.ownership, owners)) {
       try {
         await actor.update({ ownership: foundry.data.operators.ForcedReplacement.create(owners) });
-      } catch (err) {
-        console.warn(`${MODULE_ID} | transfer ownership write failed`, err);
+      } catch (error) {
+        console.warn(`${MODULE_ID} | transfer ownership write failed`, error);
       }
       if (!sameOwnership(actor.ownership, owners)) notifyFault("warn", loc("transferOwnershipFailed", { name: actor.name }));
     }

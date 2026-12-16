@@ -1,7 +1,553 @@
 {
+  ".claude/hooks/background-bound-guard.mjs": {
+    "no-control-regex": {
+      "count": 2
+    },
+    "regexp/no-unused-capturing-group": {
+      "count": 5
+    },
+    "regexp/no-useless-assertions": {
+      "count": 1
+    }
+  },
+  ".claude/hooks/branch-guard.mjs": {
+    "regexp/no-super-linear-backtracking": {
+      "count": 3
+    }
+  },
+  ".claude/hooks/e2e-reporter-guard.mjs": {
+    "regexp/no-unused-capturing-group": {
+      "count": 3
+    }
+  },
+  ".claude/hooks/edit-ledger.mjs": {
+    "regexp/no-super-linear-backtracking": {
+      "count": 1
+    }
+  },
+  ".claude/hooks/full-gate-guard.mjs": {
+    "regexp/no-unused-capturing-group": {
+      "count": 4
+    }
+  },
+  ".claude/hooks/ledger-guard.mjs": {
+    "regexp/no-super-linear-backtracking": {
+      "count": 5
+    },
+    "regexp/no-unused-capturing-group": {
+      "count": 1
+    },
+    "regexp/no-useless-assertions": {
+      "count": 2
+    },
+    "regexp/optimal-quantifier-concatenation": {
+      "count": 3
+    }
+  },
+  ".claude/hooks/publish-ask.mjs": {
+    "regexp/no-unused-capturing-group": {
+      "count": 8
+    }
+  },
+  ".claude/hooks/ratchet-row.mjs": {
+    "no-unsanitized/method": {
+      "count": 1
+    },
+    "regexp/no-super-linear-backtracking": {
+      "count": 1
+    }
+  },
+  ".claude/hooks/repeat-correction.mjs": {
+    "regexp/no-contradiction-with-assertion": {
+      "count": 4
+    },
+    "regexp/no-super-linear-backtracking": {
+      "count": 3
+    },
+    "regexp/no-unused-capturing-group": {
+      "count": 9
+    }
+  },
+  ".claude/hooks/shared-tree-guard.mjs": {
+    "regexp/no-contradiction-with-assertion": {
+      "count": 1
+    },
+    "regexp/no-super-linear-backtracking": {
+      "count": 2
+    },
+    "regexp/no-unused-capturing-group": {
+      "count": 1
+    }
+  },
+  ".claude/hooks/unpushed-report.mjs": {
+    "regexp/no-unused-capturing-group": {
+      "count": 1
+    }
+  },
+  ".claude/skills/acks-branch/branch.mjs": {
+    "no-unsanitized/method": {
+      "count": 1
+    }
+  },
+  ".claude/skills/acks-bug-triage/ledger.mjs": {
+    "regexp/no-super-linear-backtracking": {
+      "count": 1
+    },
+    "regexp/no-unused-capturing-group": {
+      "count": 1
+    }
+  },
+  ".claude/skills/acks-commit/commit-own-hunks.mjs": {
+    "no-unsanitized/method": {
+      "count": 1
+    },
+    "regexp/no-super-linear-backtracking": {
+      "count": 2
+    },
+    "regexp/no-unused-capturing-group": {
+      "count": 13
+    }
+  },
+  ".claude/skills/acks-hygiene-sweep/plan-sweep.mjs": {
+    "regexp/no-unused-capturing-group": {
+      "count": 4
+    }
+  },
+  "analysis/templates.mjs": {
+    "regexp/no-unused-capturing-group": {
+      "count": 1
+    }
+  },
+  "scripts/abilities/adventuring-throw.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/abilities/sheet-rolls.mjs": {
+    "no-unsanitized/property": {
+      "count": 1
+    }
+  },
+  "scripts/battlemap/module.mjs": {
+    "no-unsanitized/property": {
+      "count": 2
+    }
+  },
+  "scripts/character-sheet/pdf/entry.mjs": {
+    "no-unsanitized/property": {
+      "count": 1
+    }
+  },
+  "scripts/character-sheet/pdf/export.mjs": {
+    "regexp/no-unused-capturing-group": {
+      "count": 1
+    }
+  },
+  "scripts/character-sheet/pdf/parse.mjs": {
+    "regexp/no-obscure-range": {
+      "count": 1
+    },
+    "regexp/no-super-linear-backtracking": {
+      "count": 5
+    }
+  },
+  "scripts/classes/casting.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    },
+    "no-unsanitized/property": {
+      "count": 1
+    }
+  },
+  "scripts/classes/grants.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/classes/power-chip.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/classes/sheet-tabs.mjs": {
+    "no-unsanitized/property": {
+      "count": 1
+    }
+  },
+  "scripts/classes/stat-page.mjs": {
+    "no-unsanitized/property": {
+      "count": 1
+    }
+  },
+  "scripts/equipment/abilities-bridge.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/equipment/armour-limits.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/equipment/config.mjs": {
+    "regexp/no-unused-capturing-group": {
+      "count": 1
+    }
+  },
+  "scripts/equipment/effects.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/equipment/item-sheet/construction.mjs": {
+    "no-unsanitized/property": {
+      "count": 1
+    }
+  },
+  "scripts/equipment/locks.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/equipment/overlays/enclosing-helm.mjs": {
+    "regexp/no-unused-capturing-group": {
+      "count": 2
+    }
+  },
+  "scripts/equipment/overlays/item-loss.mjs": {
+    "regexp/no-unused-capturing-group": {
+      "count": 12
+    }
+  },
+  "scripts/equipment/proficiency.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/equipment/profiles.mjs": {
+    "regexp/no-contradiction-with-assertion": {
+      "count": 2
+    },
+    "regexp/no-unused-capturing-group": {
+      "count": 1
+    }
+  },
+  "scripts/equipment/properties.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    },
+    "regexp/no-super-linear-backtracking": {
+      "count": 1
+    }
+  },
+  "scripts/equipment/sheet.mjs": {
+    "no-unsanitized/property": {
+      "count": 6
+    }
+  },
+  "scripts/equipment/silver.mjs": {
+    "regexp/no-unused-capturing-group": {
+      "count": 1
+    }
+  },
+  "scripts/equipment/spellbook.mjs": {
+    "regexp/no-super-linear-backtracking": {
+      "count": 2
+    }
+  },
+  "scripts/equipment/training-view.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/equipment/variation-items.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/formation/audit-roll.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/formation/camp-sleep.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/formation/column.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/formation/creature-link.mjs": {
+    "regexp/no-super-linear-backtracking": {
+      "count": 1
+    }
+  },
+  "scripts/formation/crossing-logic.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/formation/crossing-rope.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/formation/crossing.mjs": {
+    "import-x/no-cycle": {
+      "count": 2
+    }
+  },
+  "scripts/formation/deployment.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/formation/door-plan.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/formation/doors.mjs": {
+    "import-x/no-cycle": {
+      "count": 2
+    }
+  },
+  "scripts/formation/encounters.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/formation/formation-model.mjs": {
+    "import-x/no-cycle": {
+      "count": 3
+    },
+    "regexp/no-dupe-disjunctions": {
+      "count": 1
+    }
+  },
+  "scripts/formation/hazard-logic.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/formation/hex-stock-run.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/formation/hex-stock.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/formation/lost-episode.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/formation/march-bar.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/formation/membership.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/formation/module.mjs": {
+    "no-unsanitized/property": {
+      "count": 1
+    }
+  },
+  "scripts/formation/monster-level-row.mjs": {
+    "no-unsanitized/property": {
+      "count": 1
+    }
+  },
+  "scripts/formation/party-rolls.mjs": {
+    "import-x/no-cycle": {
+      "count": 2
+    },
+    "regexp/no-dupe-disjunctions": {
+      "count": 2
+    }
+  },
+  "scripts/formation/poi.mjs": {
+    "import-x/no-cycle": {
+      "count": 2
+    }
+  },
+  "scripts/formation/provision-day.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/formation/provisions.mjs": {
+    "regexp/no-super-linear-backtracking": {
+      "count": 1
+    }
+  },
+  "scripts/formation/region-place-row.mjs": {
+    "no-unsanitized/property": {
+      "count": 1
+    }
+  },
+  "scripts/formation/settlement-turn.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/formation/sightings.mjs": {
+    "import-x/no-cycle": {
+      "count": 2
+    }
+  },
+  "scripts/formation/skill-audit.mjs": {
+    "no-unsanitized/property": {
+      "count": 3
+    }
+  },
+  "scripts/formation/squeezing.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/formation/trap-walls.mjs": {
+    "no-unsanitized/property": {
+      "count": 1
+    }
+  },
+  "scripts/formation/trap-zone.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/formation/travel.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/formation/turn-engine.mjs": {
+    "import-x/no-cycle": {
+      "count": 2
+    }
+  },
+  "scripts/formation/turn-plan.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/formation/turn-throw.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/henchmen/apps/hirelings-grid.mjs": {
+    "no-unsanitized/property": {
+      "count": 1
+    }
+  },
+  "scripts/henchmen/apps/recruit-dialog.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/henchmen/apps/train-dialog.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    },
+    "no-unsanitized/property": {
+      "count": 1
+    }
+  },
+  "scripts/henchmen/engine/events.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/henchmen/engine/hire-group.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/henchmen/engine/hire.mjs": {
+    "import-x/no-cycle": {
+      "count": 2
+    }
+  },
+  "scripts/henchmen/engine/monster.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/henchmen/engine/training.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/henchmen/facts.mjs": {
+    "regexp/no-super-linear-backtracking": {
+      "count": 3
+    }
+  },
+  "scripts/henchmen/integrations/influence.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/henchmen/rules/dice.mjs": {
+    "regexp/no-super-linear-backtracking": {
+      "count": 2
+    }
+  },
+  "scripts/henchmen/rules/wages.mjs": {
+    "regexp/no-unused-capturing-group": {
+      "count": 3
+    }
+  },
+  "scripts/importer/adventure-item-binding.mjs": {
+    "regexp/no-useless-non-capturing-group": {
+      "count": 1
+    }
+  },
+  "scripts/importer/apps/import-manager.mjs": {
+    "regexp/no-unused-capturing-group": {
+      "count": 1
+    }
+  },
   "scripts/importer/armor-tables.mjs": {
     "no-restricted-syntax": {
       "count": 1
+    },
+    "regexp/no-super-linear-backtracking": {
+      "count": 2
+    },
+    "regexp/optimal-quantifier-concatenation": {
+      "count": 1
+    }
+  },
+  "scripts/importer/book-adventure.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/importer/builder-binding.mjs": {
+    "regexp/no-contradiction-with-assertion": {
+      "count": 2
+    }
+  },
+  "scripts/importer/character-binding.mjs": {
+    "regexp/no-super-linear-backtracking": {
+      "count": 1
+    }
+  },
+  "scripts/importer/city-travel-binding.mjs": {
+    "regexp/no-super-linear-backtracking": {
+      "count": 3
     }
   },
   "scripts/importer/commons.mjs": {
@@ -9,8 +555,116 @@
       "count": 1
     }
   },
+  "scripts/importer/conditions-binding.mjs": {
+    "regexp/no-useless-character-class": {
+      "count": 1
+    },
+    "regexp/prefer-w": {
+      "count": 1
+    }
+  },
+  "scripts/importer/delve-encounter-binding.mjs": {
+    "regexp/no-dupe-disjunctions": {
+      "count": 1
+    },
+    "regexp/prefer-character-class": {
+      "count": 1
+    }
+  },
+  "scripts/importer/domain-record-binding.mjs": {
+    "regexp/no-super-linear-backtracking": {
+      "count": 1
+    },
+    "regexp/no-unused-capturing-group": {
+      "count": 1
+    }
+  },
+  "scripts/importer/ecology-recipe.mjs": {
+    "regexp/negation": {
+      "count": 1
+    },
+    "regexp/no-super-linear-backtracking": {
+      "count": 24
+    },
+    "regexp/no-unused-capturing-group": {
+      "count": 2
+    },
+    "regexp/no-useless-non-capturing-group": {
+      "count": 7
+    }
+  },
+  "scripts/importer/encounters-binding.mjs": {
+    "regexp/no-obscure-range": {
+      "count": 2
+    },
+    "regexp/no-super-linear-backtracking": {
+      "count": 2
+    },
+    "regexp/optimal-quantifier-concatenation": {
+      "count": 1
+    }
+  },
+  "scripts/importer/executor.mjs": {
+    "no-control-regex": {
+      "count": 1
+    },
+    "regexp/no-contradiction-with-assertion": {
+      "count": 7
+    },
+    "regexp/no-dupe-characters-character-class": {
+      "count": 10
+    },
+    "regexp/no-dupe-disjunctions": {
+      "count": 14
+    },
+    "regexp/no-super-linear-backtracking": {
+      "count": 35
+    },
+    "regexp/no-unused-capturing-group": {
+      "count": 8
+    },
+    "regexp/no-useless-lazy": {
+      "count": 1
+    },
+    "regexp/use-ignore-case": {
+      "count": 6
+    }
+  },
   "scripts/importer/extract.mjs": {
     "no-restricted-syntax": {
+      "count": 1
+    },
+    "regexp/no-super-linear-backtracking": {
+      "count": 2
+    },
+    "regexp/no-useless-lazy": {
+      "count": 1
+    }
+  },
+  "scripts/importer/foraging-binding.mjs": {
+    "regexp/no-super-linear-backtracking": {
+      "count": 3
+    },
+    "regexp/no-unused-capturing-group": {
+      "count": 2
+    },
+    "regexp/no-useless-assertions": {
+      "count": 2
+    }
+  },
+  "scripts/importer/formation-binding.mjs": {
+    "prefer-regex-literals": {
+      "count": 1
+    },
+    "regexp/no-super-linear-backtracking": {
+      "count": 3
+    }
+  },
+  "scripts/importer/gear-prices.mjs": {
+    "regexp/no-super-linear-backtracking": {
+      "count": 7
+    },
+    "regexp/no-useless-assertions": {
       "count": 1
     }
   },
@@ -19,12 +673,33 @@
       "count": 2
     }
   },
+  "scripts/importer/importing.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/importer/importing/abilities-import.mjs": {
+    "no-unsanitized/property": {
+      "count": 1
+    }
+  },
+  "scripts/importer/importing/abilities.mjs": {
+    "regexp/no-super-linear-backtracking": {
+      "count": 1
+    }
+  },
   "scripts/importer/importing/actor-import.mjs": {
     "no-restricted-syntax": {
       "count": 3
+    },
+    "regexp/no-super-linear-backtracking": {
+      "count": 4
     }
   },
   "scripts/importer/importing/adventure-maps.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 4
     }
@@ -34,23 +709,149 @@
       "count": 2
     }
   },
+  "scripts/importer/importing/classes.mjs": {
+    "regexp/no-dupe-disjunctions": {
+      "count": 2
+    },
+    "regexp/no-super-linear-backtracking": {
+      "count": 4
+    },
+    "regexp/no-unused-capturing-group": {
+      "count": 2
+    }
+  },
   "scripts/importer/importing/import-dialog.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 5
+    }
+  },
+  "scripts/importer/importing/monster.mjs": {
+    "regexp/no-super-linear-backtracking": {
+      "count": 6
+    },
+    "regexp/use-ignore-case": {
+      "count": 2
+    }
+  },
+  "scripts/importer/importing/rebuild.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/importer/leader-roles.mjs": {
+    "regexp/no-misleading-capturing-group": {
+      "count": 2
+    },
+    "regexp/no-super-linear-backtracking": {
+      "count": 5
+    },
+    "regexp/use-ignore-case": {
+      "count": 1
+    }
+  },
+  "scripts/importer/magic-item-binding.mjs": {
+    "regexp/no-super-linear-backtracking": {
+      "count": 1
     }
   },
   "scripts/importer/module.mjs": {
     "no-restricted-syntax": {
       "count": 9
+    },
+    "no-unsanitized/method": {
+      "count": 1
+    },
+    "no-unsanitized/property": {
+      "count": 2
+    }
+  },
+  "scripts/importer/place-pair.mjs": {
+    "regexp/no-contradiction-with-assertion": {
+      "count": 2
+    }
+  },
+  "scripts/importer/poi-binding.mjs": {
+    "regexp/no-super-linear-backtracking": {
+      "count": 1
+    }
+  },
+  "scripts/importer/printed-name.mjs": {
+    "regexp/no-super-linear-backtracking": {
+      "count": 2
+    }
+  },
+  "scripts/importer/produces.mjs": {
+    "regexp/no-super-linear-backtracking": {
+      "count": 1
+    }
+  },
+  "scripts/importer/prose.mjs": {
+    "regexp/no-contradiction-with-assertion": {
+      "count": 4
+    },
+    "regexp/no-super-linear-backtracking": {
+      "count": 1
     }
   },
   "scripts/importer/raster-shelf.mjs": {
     "no-restricted-syntax": {
       "count": 1
+    },
+    "regexp/no-unused-capturing-group": {
+      "count": 1
     }
   },
   "scripts/importer/region-press.mjs": {
     "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "scripts/importer/scene-binding.mjs": {
+    "regexp/no-super-linear-backtracking": {
+      "count": 2
+    }
+  },
+  "scripts/importer/searching-binding.mjs": {
+    "regexp/no-super-linear-backtracking": {
+      "count": 1
+    }
+  },
+  "scripts/importer/statline-attacks.mjs": {
+    "regexp/no-super-linear-backtracking": {
+      "count": 1
+    }
+  },
+  "scripts/importer/survival-binding.mjs": {
+    "regexp/no-misleading-capturing-group": {
+      "count": 1
+    },
+    "regexp/no-super-linear-backtracking": {
+      "count": 15
+    }
+  },
+  "scripts/importer/table-extract.mjs": {
+    "regexp/no-contradiction-with-assertion": {
+      "count": 5
+    },
+    "regexp/no-misleading-capturing-group": {
+      "count": 1
+    },
+    "regexp/no-super-linear-backtracking": {
+      "count": 9
+    },
+    "regexp/no-unused-capturing-group": {
+      "count": 1
+    },
+    "regexp/no-useless-assertions": {
+      "count": 2
+    },
+    "regexp/no-useless-character-class": {
+      "count": 4
+    },
+    "regexp/use-ignore-case": {
       "count": 1
     }
   },
@@ -69,6 +870,14 @@
       "count": 266
     }
   },
+  "scripts/importer/token-art-logic.mjs": {
+    "regexp/no-misleading-unicode-character": {
+      "count": 1
+    },
+    "regexp/no-obscure-range": {
+      "count": 1
+    }
+  },
   "scripts/importer/transforms/hex-terrain.mjs": {
     "no-restricted-syntax": {
       "count": 3
@@ -79,19 +888,786 @@
       "count": 1
     }
   },
+  "scripts/importer/treasure-binding.mjs": {
+    "regexp/no-super-linear-backtracking": {
+      "count": 4
+    }
+  },
   "scripts/importer/wall-trace.mjs": {
     "no-restricted-syntax": {
       "count": 3
     }
   },
+  "scripts/importer/weapon-binding.mjs": {
+    "regexp/no-contradiction-with-assertion": {
+      "count": 2
+    },
+    "regexp/no-super-linear-backtracking": {
+      "count": 9
+    }
+  },
   "scripts/importer/weapon-tables.mjs": {
     "no-restricted-syntax": {
       "count": 1
+    },
+    "regexp/no-super-linear-backtracking": {
+      "count": 1
+    }
+  },
+  "scripts/importer/weather-binding.mjs": {
+    "regexp/no-contradiction-with-assertion": {
+      "count": 2
+    },
+    "regexp/no-super-linear-backtracking": {
+      "count": 6
+    }
+  },
+  "scripts/influence/module.mjs": {
+    "no-unsanitized/property": {
+      "count": 1
+    }
+  },
+  "scripts/lib/attack-side.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/lib/encounter-line.mjs": {
+    "regexp/no-super-linear-backtracking": {
+      "count": 8
+    }
+  },
+  "scripts/lib/frame.mjs": {
+    "no-unsanitized/property": {
+      "count": 1
+    }
+  },
+  "scripts/lib/gear-effect-sheet.mjs": {
+    "no-unsanitized/property": {
+      "count": 1
+    }
+  },
+  "scripts/lib/item-run-card-logic.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/lib/item-run-logic.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/lib/item-run-presenter.mjs": {
+    "no-unsanitized/property": {
+      "count": 1
+    }
+  },
+  "scripts/lib/item-run-strip.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/lib/money.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/lib/patches/attack-throw.mjs": {
+    "regexp/no-contradiction-with-assertion": {
+      "count": 3
+    }
+  },
+  "scripts/lib/place.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/lib/proficiency-strip.mjs": {
+    "regexp/no-unused-capturing-group": {
+      "count": 1
+    }
+  },
+  "scripts/lib/reach-glyph.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/lib/roll-mods.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/lib/saves.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/lib/status-effects.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/lib/status-palette.mjs": {
+    "regexp/no-misleading-unicode-character": {
+      "count": 1
+    },
+    "regexp/no-obscure-range": {
+      "count": 1
+    }
+  },
+  "scripts/lib/storage.mjs": {
+    "import-x/no-cycle": {
+      "count": 2
+    }
+  },
+  "scripts/lib/wall-layers.mjs": {
+    "no-unsanitized/property": {
+      "count": 1
+    }
+  },
+  "scripts/location/apps/rule-table-sheet.mjs": {
+    "no-unsanitized/property": {
+      "count": 1
+    }
+  },
+  "scripts/location/apps/stash-dialog.mjs": {
+    "no-unsanitized/property": {
+      "count": 1
+    }
+  },
+  "scripts/location/apps/storage-tab.mjs": {
+    "no-unsanitized/property": {
+      "count": 4
+    }
+  },
+  "scripts/location/scene-link.mjs": {
+    "no-unsanitized/property": {
+      "count": 1
+    }
+  },
+  "scripts/magic/apps/sacrifice-window.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/magic/cast-apply.mjs": {
+    "import-x/no-cycle": {
+      "count": 2
+    }
+  },
+  "scripts/magic/cast-card.mjs": {
+    "no-unsanitized/property": {
+      "count": 1
+    }
+  },
+  "scripts/magic/cast-held.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/magic/cast-instances.mjs": {
+    "regexp/no-super-linear-backtracking": {
+      "count": 1
+    }
+  },
+  "scripts/magic/cast-recur.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/magic/cast-spell.mjs": {
+    "import-x/no-cycle": {
+      "count": 3
+    },
+    "regexp/no-unused-capturing-group": {
+      "count": 1
+    }
+  },
+  "scripts/magic/ceremony-tables.mjs": {
+    "regexp/no-unused-capturing-group": {
+      "count": 3
+    },
+    "regexp/no-useless-character-class": {
+      "count": 1
+    },
+    "regexp/prefer-d": {
+      "count": 1
+    }
+  },
+  "scripts/magic/power-ledger-live.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/magic/purify-card.mjs": {
+    "no-unsanitized/property": {
+      "count": 1
+    }
+  },
+  "scripts/magic/repertoire.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/magic/research-outcome-live.mjs": {
+    "import-x/no-cycle": {
+      "count": 2
+    }
+  },
+  "scripts/magic/research-project-live.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/magic/research-tables.mjs": {
+    "regexp/negation": {
+      "count": 1
+    }
+  },
+  "scripts/magic/sacrifice-live.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/magic/sacrifice-record-live.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/magic/spell-logic.mjs": {
+    "prefer-regex-literals": {
+      "count": 1
+    },
+    "regexp/no-dupe-disjunctions": {
+      "count": 1
+    },
+    "regexp/no-super-linear-backtracking": {
+      "count": 18
+    },
+    "regexp/no-useless-lazy": {
+      "count": 2
+    },
+    "regexp/no-useless-non-capturing-group": {
+      "count": 2
+    },
+    "regexp/use-ignore-case": {
+      "count": 1
+    }
+  },
+  "scripts/magic/spell-names.mjs": {
+    "regexp/no-super-linear-backtracking": {
+      "count": 10
+    },
+    "regexp/no-useless-character-class": {
+      "count": 1
+    },
+    "regexp/no-useless-lazy": {
+      "count": 1
+    },
+    "regexp/prefer-character-class": {
+      "count": 1
+    }
+  },
+  "scripts/markets/apps/trade-tab.mjs": {
+    "no-unsanitized/property": {
+      "count": 2
+    }
+  },
+  "scripts/markets/engine/gate.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/markets/engine/manifest.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/markets/engine/ventures.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    },
+    "regexp/no-unused-capturing-group": {
+      "count": 1
+    }
+  },
+  "scripts/markets/rules/reports.mjs": {
+    "regexp/no-contradiction-with-assertion": {
+      "count": 2
+    }
+  },
+  "scripts/monsters/group-generator.mjs": {
+    "no-unsanitized/property": {
+      "count": 1
+    }
+  },
+  "scripts/monsters/item-annotations.mjs": {
+    "no-unsanitized/property": {
+      "count": 1
+    }
+  },
+  "scripts/monsters/kit-service.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/monsters/kits-app.mjs": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/monsters/organisation-card.mjs": {
+    "regexp/no-unused-capturing-group": {
+      "count": 1
+    }
+  },
+  "scripts/monsters/outside-reference.mjs": {
+    "regexp/no-super-linear-backtracking": {
+      "count": 10
+    }
+  },
+  "scripts/monsters/sizes.mjs": {
+    "regexp/negation": {
+      "count": 2
+    },
+    "regexp/no-contradiction-with-assertion": {
+      "count": 2
+    },
+    "regexp/no-dupe-characters-character-class": {
+      "count": 1
+    },
+    "regexp/prefer-d": {
+      "count": 2
+    },
+    "regexp/prefer-w": {
+      "count": 1
+    }
+  },
+  "scripts/monsters/strength-attack.mjs": {
+    "regexp/no-obscure-range": {
+      "count": 1
+    }
+  },
+  "scripts/scene-search/lore-logic.mjs": {
+    "regexp/no-empty-lookarounds-assertion": {
+      "count": 1
+    }
+  },
+  "scripts/treasure/card-art.mjs": {
+    "regexp/no-unused-capturing-group": {
+      "count": 1
+    }
+  },
+  "scripts/treasure/hoard-logic.mjs": {
+    "regexp/no-misleading-capturing-group": {
+      "count": 1
+    },
+    "regexp/no-misleading-unicode-character": {
+      "count": 1
+    },
+    "regexp/no-obscure-range": {
+      "count": 1
+    },
+    "regexp/no-super-linear-backtracking": {
+      "count": 5
+    },
+    "regexp/no-unused-capturing-group": {
+      "count": 3
+    }
+  },
+  "scripts/treasure/hoard-map.mjs": {
+    "regexp/no-super-linear-backtracking": {
+      "count": 4
+    }
+  },
+  "scripts/treasure/search-deal.mjs": {
+    "no-unsanitized/property": {
+      "count": 1
+    }
+  },
+  "scripts/treasure/search-logic.mjs": {
+    "regexp/no-unused-capturing-group": {
+      "count": 1
+    }
+  },
+  "tools/e2e/classes/hp-record.spec.mjs": {
+    "regexp/no-unused-capturing-group": {
+      "count": 1
+    }
+  },
+  "tools/e2e/core-global-setup.mjs": {
+    "no-unsanitized/method": {
+      "count": 1
+    }
+  },
+  "tools/e2e/core-run.mjs": {
+    "no-control-regex": {
+      "count": 1
+    },
+    "regexp/no-unused-capturing-group": {
+      "count": 1
+    }
+  },
+  "tools/e2e/reporter.mjs": {
+    "regexp/no-unused-capturing-group": {
+      "count": 4
+    }
+  },
+  "tools/importer/build-chefdb.mjs": {
+    "regexp/no-super-linear-backtracking": {
+      "count": 1
+    }
+  },
+  "tools/importer/check-ratchet.mjs": {
+    "regexp/no-unused-capturing-group": {
+      "count": 1
+    }
+  },
+  "tools/importer/check-source-stamp.mjs": {
+    "no-unsanitized/method": {
+      "count": 1
+    },
+    "regexp/no-unused-capturing-group": {
+      "count": 1
+    }
+  },
+  "tools/importer/check-write-contract.mjs": {
+    "no-unsanitized/method": {
+      "count": 1
+    }
+  },
+  "tools/importer/compare-lines.mjs": {
+    "regexp/no-super-linear-backtracking": {
+      "count": 8
     }
   },
   "tools/importer/compile-cookbook.mjs": {
     "no-restricted-syntax": {
       "count": 3
+    },
+    "regexp/no-obscure-range": {
+      "count": 2
+    },
+    "regexp/no-super-linear-backtracking": {
+      "count": 10
+    },
+    "regexp/no-unused-capturing-group": {
+      "count": 10
+    },
+    "regexp/use-ignore-case": {
+      "count": 1
+    }
+  },
+  "tools/importer/cookbook-inputs.mjs": {
+    "regexp/no-super-linear-backtracking": {
+      "count": 2
+    }
+  },
+  "tools/importer/draft-class-spans.mjs": {
+    "regexp/no-contradiction-with-assertion": {
+      "count": 1
+    },
+    "regexp/no-super-linear-backtracking": {
+      "count": 2
+    },
+    "regexp/no-unused-capturing-group": {
+      "count": 2
+    }
+  },
+  "tools/importer/draft-hoard-spans.mjs": {
+    "regexp/no-super-linear-backtracking": {
+      "count": 1
+    }
+  },
+  "tools/importer/harvest-conversions.mjs": {
+    "regexp/no-unused-capturing-group": {
+      "count": 1
+    }
+  },
+  "tools/importer/harvest-lairs.mjs": {
+    "regexp/no-super-linear-backtracking": {
+      "count": 3
+    }
+  },
+  "tools/importer/icon-ledger.mjs": {
+    "regexp/no-unused-capturing-group": {
+      "count": 1
+    }
+  },
+  "tools/importer/lint-register.mjs": {
+    "regexp/no-unused-capturing-group": {
+      "count": 4
+    }
+  },
+  "tools/importer/ocr-kit-lib.mjs": {
+    "regexp/no-unused-capturing-group": {
+      "count": 1
+    }
+  },
+  "tools/importer/propose-icons.mjs": {
+    "regexp/no-unused-capturing-group": {
+      "count": 2
+    }
+  },
+  "tools/importer/ratchet-symbols.mjs": {
+    "regexp/no-unused-capturing-group": {
+      "count": 1
+    }
+  },
+  "tools/importer/test-book-rows.mjs": {
+    "regexp/no-unused-capturing-group": {
+      "count": 2
+    }
+  },
+  "tools/importer/test-culture-keys.mjs": {
+    "regexp/no-unused-capturing-group": {
+      "count": 3
+    }
+  },
+  "tools/importer/test-executor.mjs": {
+    "regexp/no-unused-capturing-group": {
+      "count": 1
+    }
+  },
+  "tools/importer/test-gear-prices.mjs": {
+    "regexp/no-unused-capturing-group": {
+      "count": 2
+    }
+  },
+  "tools/importer/test-import-kinds.mjs": {
+    "regexp/no-unused-capturing-group": {
+      "count": 1
+    }
+  },
+  "tools/importer/test-import-manager.mjs": {
+    "regexp/no-unused-capturing-group": {
+      "count": 1
+    }
+  },
+  "tools/importer/test-land-tables.mjs": {
+    "regexp/no-misleading-capturing-group": {
+      "count": 2
+    },
+    "regexp/no-super-linear-backtracking": {
+      "count": 9
+    }
+  },
+  "tools/importer/test-scene-binding.mjs": {
+    "regexp/no-unused-capturing-group": {
+      "count": 1
+    }
+  },
+  "tools/importer/test-stat-block-proficiencies.mjs": {
+    "regexp/no-contradiction-with-assertion": {
+      "count": 1
+    }
+  },
+  "tools/importer/validate-extra.mjs": {
+    "regexp/no-unused-capturing-group": {
+      "count": 2
+    }
+  },
+  "tools/logs.mjs": {
+    "regexp/no-super-linear-backtracking": {
+      "count": 5
+    },
+    "regexp/no-unused-capturing-group": {
+      "count": 4
+    }
+  },
+  "tools/rebuild.mjs": {
+    "regexp/no-unused-capturing-group": {
+      "count": 1
+    }
+  },
+  "tools/release-preflight.mjs": {
+    "regexp/no-unused-capturing-group": {
+      "count": 6
+    }
+  },
+  "tools/test-battlemap-controls.mjs": {
+    "no-unsanitized/method": {
+      "count": 5
+    }
+  },
+  "tools/test-held-grip.mjs": {
+    "no-unsanitized/method": {
+      "count": 5
+    }
+  },
+  "tools/test-henchmen.mjs": {
+    "no-unsanitized/method": {
+      "count": 64
+    }
+  },
+  "tools/test-item-loss.mjs": {
+    "no-unsanitized/method": {
+      "count": 7
+    }
+  },
+  "tools/test-manifest.mjs": {
+    "no-unsanitized/method": {
+      "count": 1
+    }
+  },
+  "tools/test-merchandise.mjs": {
+    "no-unsanitized/method": {
+      "count": 7
+    },
+    "regexp/no-unused-capturing-group": {
+      "count": 1
+    }
+  },
+  "tools/test-reports.mjs": {
+    "no-unsanitized/method": {
+      "count": 4
+    }
+  },
+  "tools/test-scavenged.mjs": {
+    "no-unsanitized/method": {
+      "count": 3
+    }
+  },
+  "tools/test-switch-costs.mjs": {
+    "no-unsanitized/method": {
+      "count": 6
+    }
+  },
+  "tools/test-table-docs.mjs": {
+    "regexp/no-unused-capturing-group": {
+      "count": 2
+    }
+  },
+  "tools/test-trade.mjs": {
+    "no-unsanitized/method": {
+      "count": 3
+    },
+    "regexp/no-unused-capturing-group": {
+      "count": 2
+    }
+  },
+  "tools/test-turn-activities.mjs": {
+    "no-unsanitized/method": {
+      "count": 1
+    }
+  },
+  "tools/test-weapon-damage-blank.mjs": {
+    "regexp/no-unused-capturing-group": {
+      "count": 1
+    }
+  },
+  "tools/test-weapon-rows.mjs": {
+    "no-unsanitized/method": {
+      "count": 2
+    }
+  },
+  "tools/test-weapon-sets.mjs": {
+    "no-unsanitized/method": {
+      "count": 8
+    }
+  },
+  "tools/test-weapon-source.mjs": {
+    "no-unsanitized/method": {
+      "count": 6
+    }
+  },
+  "tools/toolchain-tests/test-branch.mjs": {
+    "no-unsanitized/method": {
+      "count": 2
+    },
+    "regexp/no-unused-capturing-group": {
+      "count": 1
+    }
+  },
+  "tools/toolchain-tests/test-commit-own-hunks.mjs": {
+    "regexp/no-unused-capturing-group": {
+      "count": 1
+    }
+  },
+  "tools/toolchain-tests/test-e2e-ledger.mjs": {
+    "no-unsanitized/method": {
+      "count": 2
+    }
+  },
+  "tools/toolchain-tests/test-ip-quarantine.mjs": {
+    "regexp/no-unused-capturing-group": {
+      "count": 1
+    }
+  },
+  "tools/toolchain-tests/test-ip-scan.mjs": {
+    "no-unsanitized/method": {
+      "count": 1
+    },
+    "regexp/no-unused-capturing-group": {
+      "count": 1
+    }
+  },
+  "tools/toolchain-tests/test-landing-lease.mjs": {
+    "no-unsanitized/method": {
+      "count": 1
+    }
+  },
+  "tools/toolchain-tests/test-logs.mjs": {
+    "regexp/no-unused-capturing-group": {
+      "count": 1
+    }
+  },
+  "tools/toolchain-tests/test-release-preflight.mjs": {
+    "regexp/no-unused-capturing-group": {
+      "count": 1
+    }
+  },
+  "tools/toolchain-tests/test-shared-tree-hooks.mjs": {
+    "no-unsanitized/method": {
+      "count": 1
+    },
+    "regexp/no-unused-capturing-group": {
+      "count": 3
+    }
+  },
+  "tools/toolchain-tests/test-walk-results.mjs": {
+    "no-unsanitized/method": {
+      "count": 1
+    },
+    "regexp/no-unused-capturing-group": {
+      "count": 1
+    }
+  },
+  "tools/validate-extra.mjs": {
+    "regexp/no-super-linear-backtracking": {
+      "count": 2
+    }
+  },
+  "tools/validate-lang.mjs": {
+    "regexp/no-super-linear-backtracking": {
+      "count": 1
+    },
+    "regexp/no-unused-capturing-group": {
+      "count": 1
+    },
+    "regexp/prefer-w": {
+      "count": 2
+    }
+  },
+  "tools/validate-producers.mjs": {
+    "no-unsanitized/method": {
+      "count": 3
+    },
+    "regexp/no-super-linear-backtracking": {
+      "count": 1
+    }
+  },
+  "tools/validate.mjs": {
+    "regexp/no-super-linear-backtracking": {
+      "count": 1
+    },
+    "regexp/no-unused-capturing-group": {
+      "count": 7
+    }
+  },
+  "tools/walk-results.mjs": {
+    "regexp/no-unused-capturing-group": {
+      "count": 1
     }
   }
 }

@@ -41,7 +41,7 @@ import { ITEM_TYPE } from "../lib/vocab.mjs";
 const sign = (n) => (n > 0 ? 1 : n < 0 ? -1 : 0);
 
 /** Same cell, by top-left corner. */
-const sameCell = (a, b) => !!a && !!b && a.x === b.x && a.y === b.y;
+const sameCell = (a, b) => Boolean(a) && Boolean(b) && a.x === b.x && a.y === b.y;
 
 /**
  * The cell a token of `width`×`height` cells stands over, by its centre: the
@@ -381,7 +381,7 @@ export function bodyWides(formation) {
   const out = [];
   for (const member of formation?.members ?? []) {
     const n = cellBodies(member);
-    const wide = n === 1 && !member?.blank && !!member?.actorId && isWideBearer(getMemberActor(member));
+    const wide = n === 1 && !member?.blank && Boolean(member?.actorId) && isWideBearer(getMemberActor(member));
     for (let i = 0; i < n; i++) out.push(wide);
   }
   return out;
@@ -512,7 +512,7 @@ export function wallTest(walls, { level = null, gs, near, reach }) {
  */
 export function sceneHasColumn(scene) {
   const square = globalThis.CONST?.GRID_TYPES?.SQUARE ?? 1;
-  return !!scene && Number(scene.grid?.type) === square && Number(scene.grid?.size) > 0 && !isExpeditionScale(scene);
+  return Boolean(scene) && Number(scene.grid?.type) === square && Number(scene.grid?.size) > 0 && !isExpeditionScale(scene);
 }
 
 /**
@@ -669,7 +669,7 @@ export function spotFits(formation, tokenDoc) {
   const { close } = columnWalls(formation, scene, tokenDoc, head, gs, columnSpacing(scene));
   const bounds = sceneBounds(scene);
   return (box) => (!bounds || (box.minX >= bounds.minX && box.minY >= bounds.minY && box.maxX <= bounds.maxX + gs && box.maxY <= bounds.maxY + gs))
-    && !close.some((wall) => segmentTouchesRect(wall.c, box));
+    && close.every((wall) => !segmentTouchesRect(wall.c, box));
 }
 
 /**

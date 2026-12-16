@@ -160,11 +160,11 @@ export function qualitiesOf(special) {
       const key = read[0]?.key ? QUALITY[read[0].key] ?? null : null;
       if (key !== "cleave") return { key: read.length === 1 ? key : null, word: part };
       const plus = part.indexOf("+");
-      const before = read.slice(1).filter((w) => plus < 0 || w.to <= plus);
-      const after = plus < 0 ? [] : read.filter((w) => w.from > plus);
+      const before = read.slice(1).filter((w) => plus === -1 || w.to <= plus);
+      const after = plus === -1 ? [] : read.filter((w) => w.from > plus);
       const limit = before.length === 1 && "figure" in before[0] ? before[0].figure : null;
       const rider = after.length > 0 && RIDER[after[0].key] === "str" && after.every((w) => RIDER[w.key]);
-      if (before.length > (limit === null ? 0 : 1) || (plus >= 0 && !rider)) return { key: null, word: part };
+      if (before.length > (limit === null ? 0 : 1) || (plus !== -1 && !rider)) return { key: null, word: part };
       return { key, word: part, cleave: { ...(limit !== null ? { numeric: limit } : {}), addStrMod: rider } };
     });
 }
@@ -198,7 +198,7 @@ export function weaponRows(raw, recipe) {
       continue;
     }
     const end = label.findIndex((w) => TYPE_WORDS.has(w.key));
-    const name = label.slice(0, end < 0 ? label.length : end).filter((w) => !("figure" in w));
+    const name = label.slice(0, end === -1 ? label.length : end).filter((w) => !("figure" in w));
     const key = keysOf(name);
     if (!ROWS.has(key)) {
       noteBlank(r.entry, `p.${r.page}: its label names no weapon row, so it is left out`);
@@ -215,7 +215,7 @@ export function weaponRows(raw, recipe) {
       melee: uses.has("melee"),
       missile: uses.has("missile"),
       ammunition: uses.has("ammunition"),
-      size: at < 0 ? null : SIZE[all[at].key],
+      size: at === -1 ? null : SIZE[all[at].key],
       types: glyphTypes(r.icons),
       cells,
       block,

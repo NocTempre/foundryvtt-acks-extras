@@ -242,7 +242,7 @@ function editView(part, row, ctx) {
   const role = value("role", part.role);
   const linked = LINKED_ROLES.includes(role) ? mountBeastLink({ ...part, role }, library) : null;
   const query = text(ctx.linkQuery).trim().toLowerCase();
-  const open = !!linked && (!linked.linked || ctx.changing);
+  const open = Boolean(linked) && (!linked.linked || ctx.changing);
   const entries = !open ? [] : query ? library.filter((e) => e.name.toLowerCase().includes(query)).slice(0, LINK_LIMIT) : linked.candidates;
   const problems = mine?.problems.length ?? 0;
   return {
@@ -252,11 +252,11 @@ function editView(part, row, ctx) {
     link: linked && {
       name: linked.linked?.name ?? "",
       uuid: linked.linked?.uuid ?? "",
-      isLinked: !!linked.linked,
+      isLinked: Boolean(linked.linked),
       open,
       query: ctx.linkQuery ?? "",
       entries: entries.map((e) => ({ uuid: e.uuid, name: e.name, aria: loc(K("link.aria"), { name: e.name }) })),
-      searched: !!query,
+      searched: Boolean(query),
       none: open && !entries.length,
       openAria: loc(K("link.open"), { name: linked.linked?.name ?? "" }),
     },
@@ -280,7 +280,7 @@ function paneView(marks, { recipe, editKey, canWrite, loc }) {
     const read = m.keys.length > 0;
     paragraphs.at(-1).sentences.push({
       field: m.field, paragraph: m.paragraph, sentence: m.sentence, text: m.text, read, unread: !read,
-      selected: !!editKey && m.keys.includes(editKey),
+      selected: Boolean(editKey) && m.keys.includes(editKey),
       keys: m.keys.join(" "),
       press: canWrite,
       tip: read ? loc(K("pane.readBy"), { parts: m.keys.map(name).join(", ") }) : canWrite ? loc(K("pane.unread")) : loc(K("pane.unreadSeen")),

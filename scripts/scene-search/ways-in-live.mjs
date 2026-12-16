@@ -44,10 +44,10 @@ function ownedPartyOfCard(messageId, recordOf) {
  */
 export function createLiveWaysIn({ open, openScreen, stamp, record }) {
   return createWaysIn({
-    isGM: () => !!game.user?.isGM,
+    isGM: () => Boolean(game.user?.isGM),
     parties: () => Object.values(getFormations()),
     formationOf: (id) => getFormation(id),
-    hasSession: (formation) => !!readSession(formation),
+    hasSession: (formation) => Boolean(readSession(formation)),
     tokenOf: (formation) => getPartyToken(formation),
     around: placesAround,
     record,
@@ -88,4 +88,4 @@ export function configureWaysIn(parts) {
 export const searchSceneHere = (args) => live(args);
 
 /** Whether this seat owns a member of the party a fight-over card names: the seat that is drawn the card's Search button besides a Judge. */
-export const seatOwnsCardParty = (messageId) => !!ownedPartyOfCard(messageId, recordOfCard);
+export const seatOwnsCardParty = (messageId) => Boolean(ownedPartyOfCard(messageId, recordOfCard));

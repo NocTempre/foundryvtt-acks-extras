@@ -17,11 +17,11 @@ let passed = 0;
 const ok = async (name, fn) => {
   await fn();
   passed++;
-  console.log("ok   " + name);
+  console.log(`ok   ${name}`);
 };
 
 const lang = JSON.parse(readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
-const fill = (text, data = {}) => String(text).replace(/\{(\w+)\}/g, (mark, name) => (name in data ? String(data[name]) : mark));
+const fill = (text, data = {}) => String(text).replaceAll(/\{(\w+)\}/g, (mark, name) => (name in data ? String(data[name]) : mark));
 
 const registered = {};
 const noop = function () {};

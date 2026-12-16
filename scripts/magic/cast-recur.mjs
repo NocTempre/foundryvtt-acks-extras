@@ -411,7 +411,7 @@ async function castOf(castId) {
   const caster = card ? fromUuidSync(card.casterUuid) : null;
   if (!card || !spell || !caster) return null;
   const rows = rowsForMode(rowsOf(spell, await worldLookups(spell)).rows, card.mode, card.picks, castAt(card));
-  if (!rows.some(({ row }) => isRecurring(row))) return null;
+  if (rows.every(({ row }) => !isRecurring(row))) return null;
   const { actorsHolding } = await import("../lib/record-holders.mjs");
   const failKeys = new Set(rows.filter(({ row }) => row.recurSave === "fail").map(({ key }) => key));
   const bearers = [];
@@ -664,8 +664,8 @@ export function registerCastRecur() {
   if (registered) return;
   registered = true;
   registerCastCardHooks({ [CARD_ACTIONS.save]: pressRecurSave, [CARD_ACTIONS.roll]: pressRecurRoll, [CARD_ACTIONS.nextRound]: pressNextRound });
-  Hooks.on(TURN_BEGAN_HOOK, (combat, combatantId) => onTurn("start", combat, combatantId).catch((err) => console.error(`${MODULE_ID} | a recurring prompt could not be posted`, err)));
-  Hooks.on(TURN_ENDED_HOOK, (combat, combatantId) => onTurn("end", combat, combatantId).catch((err) => console.error(`${MODULE_ID} | a recurring prompt could not be posted`, err)));
+  Hooks.on(TURN_BEGAN_HOOK, (combat, combatantId) => onTurn("start", combat, combatantId).catch((error) => console.error(`${MODULE_ID} | a recurring prompt could not be posted`, error)));
+  Hooks.on(TURN_ENDED_HOOK, (combat, combatantId) => onTurn("end", combat, combatantId).catch((error) => console.error(`${MODULE_ID} | a recurring prompt could not be posted`, error)));
   void import("../lib/sockets.mjs").then(({ registerHandler }) => {
     registerHandler(CAST_SAVE_HANDLER, magicCastSave);
     registerHandler(CAST_ROLL_HANDLER, magicCastRoll);

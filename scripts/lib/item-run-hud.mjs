@@ -179,8 +179,8 @@ async function press(event, hud, actor, control, button) {
   button.disabled = true;
   try {
     await item.use();
-  } catch (err) {
-    console.error(`${MODULE_ID} | the HUD press of an item failed`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | the HUD press of an item failed`, error);
   } finally {
     if (hud.rendered) void hud.render();
   }

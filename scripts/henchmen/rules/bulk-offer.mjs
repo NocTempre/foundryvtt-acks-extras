@@ -58,11 +58,11 @@ export function outcomeFromTable(table, natural, adjusted) {
   if (clamps) {
     if (natural === 2 && clamps.natural2?.noBetterThan) {
       const cap = rows.findIndex((o) => o.effect === clamps.natural2.noBetterThan);
-      if (cap >= 0 && idx > cap) idx = cap;
+      if (cap !== -1 && idx > cap) idx = cap;
     }
     if (natural === 12 && clamps.natural12?.noWorseThan) {
       const floor = rows.findIndex((o) => o.effect === clamps.natural12.noWorseThan);
-      if (floor >= 0 && idx < floor) idx = floor;
+      if (floor !== -1 && idx < floor) idx = floor;
     }
   }
   return rows[idx]?.effect ?? null;

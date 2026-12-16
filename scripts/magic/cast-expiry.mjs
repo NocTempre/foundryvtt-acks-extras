@@ -177,8 +177,8 @@ export async function sweepEndedCasts(actors, deps) {
           await deps.remove?.(effect);
           out.push({ deleted: true, uuid: effect.uuid });
         } else out.push(await announceEndedCast(effect, deps));
-      } catch (err) {
-        console.error(`${MODULE_ID} | a cast's end could not be announced`, err);
+      } catch (error) {
+        console.error(`${MODULE_ID} | a cast's end could not be announced`, error);
       }
     }
   }
@@ -218,8 +218,8 @@ export async function convertEndedFight(actors, { combatId, combatantId = null, 
       try {
         if (update) await write(effect, update);
         out.push({ effect, end, wrote: Boolean(update) });
-      } catch (err) {
-        console.error(`${MODULE_ID} | a record's turns could not become a clock end`, err);
+      } catch (error) {
+        console.error(`${MODULE_ID} | a record's turns could not become a clock end`, error);
       }
     }
   }
@@ -287,13 +287,13 @@ export function endedContent(flag) {
   const kept = flag.outcome === "control" ? [] : (flag.kept ?? []);
   const line = { stays: "stays", hostile: "hostile", control: "underControl", gone: "gone" }[flag.outcome];
   return (
-    `<div class="acks-extras-cast-ended"><p>${esc(loc("text", { spell: flag.spellName ?? "", name: flag.casterName ?? "", n: flag.n ?? 0 }))}</p>` +
-    (line ? `<p ${CONTROL_LINE_ATTR}>${esc(loc(line))}</p>` : "") +
-    (line && flag.setBy ? `<p>${esc(controlLoc("setBy", { name: flag.setBy }))}</p>` : "") +
-    (left.length ? `<p>${esc(loc("leftParty", { names: left.map((l) => l.name).join(", ") }))}</p>` : "") +
-    (kept.length ? `<p>${esc(loc("keptInParty", { names: kept.map((k) => k.name).join(", ") }))}</p>` : "") +
-    (flag.outcome === "gone" ? "" : `<button type="button" ${DISMISS_ATTR}><i class="fa-solid fa-ghost" inert></i> ${esc(loc("dismiss"))}</button>`) +
-    "</div>"
+    `<div class="acks-extras-cast-ended"><p>${esc(loc("text", { spell: flag.spellName ?? "", name: flag.casterName ?? "", n: flag.n ?? 0 }))}</p>${
+      line ? `<p ${CONTROL_LINE_ATTR}>${esc(loc(line))}</p>` : ""
+    }${line && flag.setBy ? `<p>${esc(controlLoc("setBy", { name: flag.setBy }))}</p>` : ""
+    }${left.length ? `<p>${esc(loc("leftParty", { names: left.map((l) => l.name).join(", ") }))}</p>` : ""
+    }${kept.length ? `<p>${esc(loc("keptInParty", { names: kept.map((k) => k.name).join(", ") }))}</p>` : ""
+    }${flag.outcome === "gone" ? "" : `<button type="button" ${DISMISS_ATTR}><i class="fa-solid fa-ghost" inert></i> ${esc(loc("dismiss"))}</button>`
+    }</div>`
   );
 }
 
@@ -376,7 +376,7 @@ function settleFight({ combatId, combatantId = null }) {
   const now = game.time.worldTime;
   convertEndedFight(actors, { combatId, combatantId, now, roundSeconds: roundSeconds(), secondsOf: spanSeconds, write: writeClock })
     .then(() => sweepEndedCasts(actors, liveDeps(Math.floor(game.time.worldTime))))
-    .catch((err) => console.error(`${MODULE_ID} | an ended fight's records could not be settled`, err));
+    .catch((error) => console.error(`${MODULE_ID} | an ended fight's records could not be settled`, error));
 }
 
 let registered = false;
@@ -387,7 +387,7 @@ export function registerCastExpiry() {
   registered = true;
   onWorldTimeAdvanced((worldTime) => {
     // A sweep acts on a record a cast wrote, so only an actor holding one is built, a token's included.
-    sweepEndedCasts(actorsHolding((effect) => spellEffectOf(effect) !== null, { inherited: true }), liveDeps(worldTime)).catch((err) => console.error(`${MODULE_ID} | the cast-end sweep failed`, err));
+    sweepEndedCasts(actorsHolding((effect) => spellEffectOf(effect) !== null, { inherited: true }), liveDeps(worldTime)).catch((error) => console.error(`${MODULE_ID} | the cast-end sweep failed`, error));
   });
   Hooks.on("deleteCombat", (combat) => settleFight({ combatId: combat?.id }));
   Hooks.on("deleteCombatant", (combatant) => settleFight({ combatId: combatant?.parent?.id ?? combatant?.combatId, combatantId: combatant?.id }));

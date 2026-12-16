@@ -21,7 +21,7 @@ export function registerRowControlSource(fn) {
   sources.push(fn);
   return () => {
     const at = sources.indexOf(fn);
-    if (at >= 0) sources.splice(at, 1);
+    if (at !== -1) sources.splice(at, 1);
   };
 }
 
@@ -38,8 +38,8 @@ export function composeRowControls(group, stack) {
     try {
       const answer = source(group, stack);
       if (Array.isArray(answer)) lines.push(...answer);
-    } catch (err) {
-      console.warn(`${MODULE_ID} | a stack-row control source failed`, err);
+    } catch (error) {
+      console.warn(`${MODULE_ID} | a stack-row control source failed`, error);
     }
   }
   return lines;

@@ -92,8 +92,8 @@ export function installHelpLinks() {
     if (!root) return;
     try {
       injectHelpLinks(root);
-    } catch (err) {
-      console.error(`${MODULE_ID} | adding the help links to the Settings tab failed; core's buttons stand`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | adding the help links to the Settings tab failed; core's buttons stand`, error);
     }
   });
 }

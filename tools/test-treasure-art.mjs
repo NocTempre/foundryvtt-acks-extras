@@ -46,7 +46,7 @@ const eq = (a, b, msg) => {
   ok(noArt() === null, "the stub finds nothing");
 
   const asked = [];
-  const reader = (request) => (asked.push(request), request.side === "back" ? "acks-extras-art/back-" + request.pool + ".webp" : "worlds/w/face-" + request.pool + ".png");
+  const reader = (request) => (asked.push(request), request.side === "back" ? `acks-extras-art/back-${request.pool}.webp` : `worlds/w/face-${request.pool}.png`);
   const b = backArt({ backKey: POOL.gems, band: 2, kind: "weapon", artSrc: "worlds/w/own.png", auraBack: true }, reader);
   eq(asked, [{ side: "back", pool: POOL.gems, band: 2 }], "a back asks for the pool and band only, whatever else it is handed");
   eq(b, { src: "acks-extras-art/back-gems.webp", tier: ART_TIER.full, full: true, slot: false }, "the reader's picture is the back's, tiered");
@@ -88,7 +88,7 @@ const eq = (a, b, msg) => {
   eq([0, 1, 2, 3].map((n) => dress(n).corners), [false, false, true, true], "lozenge corners from the third band");
   eq([0, 1, 2, 3].map((n) => dress(n).breaks), [false, false, false, true], "lozenge breaks at the last");
   eq([0, 1, 2, 3].map((n) => dress(n).foil), ["", "", "", "prism"], "foil on the top band only");
-  eq([0, 1, 2, 3].map((n) => /acks-porphyry--rich/.test(dress(n).className)), [false, false, true, true], "the rich fleck from the third band");
+  eq([0, 1, 2, 3].map((n) => dress(n).className.includes("acks-porphyry--rich")), [false, false, true, true], "the rich fleck from the third band");
   eq([0, 1, 2, 3].map((n) => dress(n).grime), [3, 2, 1, 0], "grime falls as the band rises");
   ok(dress(0).className.split(" ").includes("acks-porphyry"), "every back is porphyry");
   ok(dress(2).className.includes("is-frame-double"), "and names its frame");
@@ -97,10 +97,10 @@ const eq = (a, b, msg) => {
   eq({ ...dress(2, { auraBack: true }), className: "", frame: "" }, { ...dress(2), className: "", frame: "" }, "and nothing else about the back changes");
   ok(backDress({ backKey: POOL.special, band: 1, auraBack: false }).notched, "a special pool's back is notched");
   ok(backDress({ backKey: POOL.special, band: 1, auraBack: false }).className.includes("is-notched"));
-  ok(![POOL.coins, POOL.gems, POOL.jewelry, POOL.item, POOL.magic].some((backKey) => backDress({ backKey, band: 1, auraBack: false }).notched), "no other pool's is");
+  ok([POOL.coins, POOL.gems, POOL.jewelry, POOL.item, POOL.magic].every((backKey) => !backDress({ backKey, band: 1, auraBack: false }).notched), "no other pool's is");
   eq(backDress({ backKey: POOL.item, band: 99, auraBack: false }).foil, "prism", "an out-of-range band is clamped");
   eq(backDress({ backKey: POOL.item, band: -4, auraBack: false }).frame, "hair");
-  ok(!JSON.stringify(dress(2, { auraBack: true })).match(/magic|curs/i), "no dressing of a back names magic or a curse");
+  ok(!(/magic|curs/i.exec(JSON.stringify(dress(2, { auraBack: true })))), "no dressing of a back names magic or a curse");
 }
 
 /* --- a face's dressing, by look, band and status --- */

@@ -38,11 +38,11 @@ import { notifyGuidance } from "./notify.mjs";
 export const DOOR_HALF = 22;
 
 /** The outline colour of a door out of reach, and its opacity. */
-const OUT_OF_REACH_COLOUR = 0x777777;
+const OUT_OF_REACH_COLOUR = 0x77_77_77;
 const OUT_OF_REACH_ALPHA = 0.5;
 
 /** The outline colour of a door in reach where the page publishes none. */
-const SPOT_FALLBACK = 0xff5500;
+const SPOT_FALLBACK = 0xFF_55_00;
 
 /**
  * Core's door-type numbers, read at the call so a host without them (a test) gets core's own.
@@ -401,8 +401,8 @@ export async function pickDoor({ caster = null, casterToken = null, rangeFeet = 
       hook = Hooks.on("canvasTearDown", () => {
         finish(null);
       });
-    } catch (err) {
-      console.error(`${MODULE_ID} | the door pick could not start`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | the door pick could not start`, error);
       finish({ skipped: true });
     }
   });

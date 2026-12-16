@@ -73,7 +73,7 @@ function scoresFromAttributes(a) {
 
 /** The per-body hit-dice die from a candidate's "1/2 HD (1d4 hp)" line, else 1d8. */
 function troopHd(candidate) {
-  const m = String(candidate?.hitDice ?? "").match(/(\d+d\d+)/i);
+  const m = /(\d+d\d+)/i.exec(String(candidate?.hitDice ?? ""));
   return m ? m[1] : "1d8";
 }
 
@@ -123,8 +123,8 @@ export async function dressStack(group, stackKey, row) {
     const bundle = await byCookbookIdAsync("Item", troopKitRef(row.key));
     // Read when a hire needs it: the kit writer stands on lib's group documents, which a hire without a kit never loads.
     if (bundle) await (await import("../../monsters/kit-give.mjs")).giveToStack(group, stackKey, bundle, { by: "roll" });
-  } catch (err) {
-    console.warn(`${MODULE_ID} | a hired stack's kit was not given`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | a hired stack's kit was not given`, error);
   }
 }
 
@@ -152,7 +152,7 @@ export function companyRows(employer) {
     const stand = (card, depth) => {
       if (seen.has(card.uuid)) return;
       seen.add(card.uuid);
-      rows.push({ key: card.uuid, label: String(card.name ?? ""), depth, officerUuid: card.system?.unit?.officerUuid ?? "", owned: !!card.isOwner });
+      rows.push({ key: card.uuid, label: String(card.name ?? ""), depth, officerUuid: card.system?.unit?.officerUuid ?? "", owned: Boolean(card.isOwner) });
       for (const inner of cards) if (inner !== card && inner.system?.unit?.parentGroupUuid === card.uuid) stand(inner, depth + 1);
     };
     stand(unit, 0);
@@ -276,7 +276,7 @@ async function createCompany(employer, location, name) {
  * @param {string} [opts.resolutionId] the claim key of a resolved roll: a second application of the same id hires nothing (`resolved`)
  * @returns {Promise<{group?:Actor|null, stacks:string[], officer?:Actor|null, officerError?:string, overCommand?:object, heads?:{offered:number, hired:number}, queued?:true, error?:string}>} `group` is null where nobody hired said yes, and where the press was queued
  */
-export const hireAsGroup = henchmenSets.pay.command(async function hireAsGroup(location, employer, { target, troops = [], officer = null, signingBonus = null, resolutionId = null } = {}) {
+export const hireAsGroup = henchmenSets.pay.command(async (location, employer, { target, troops = [], officer = null, signingBonus = null, resolutionId = null } = {}) => {
   const picks = plainPicks({ target: target ?? defaultTarget(employer), troops, officer, signingBonus, resolutionId });
   const refused = groupHireRefusal(employer, picks);
   if (refused) return { error: refused, stacks: [] };
@@ -316,7 +316,7 @@ const canHire = () => writerElsewhere() || game.user.can("ACTOR_CREATE");
  * @param {object} raw as `hireAsGroup` takes them
  * @returns {Promise<{error: string}|{picks: object, plan: object[], officerCandidateId: string|null}>}
  */
-export const settleForRoll = henchmenSets.pay.command(async function settleForRoll(location, employer, raw) {
+export const settleForRoll = henchmenSets.pay.command(async (location, employer, raw) => {
   const picks = plainPicks({ target: raw?.target ?? defaultTarget(employer), troops: raw?.troops ?? [], officer: raw?.officer ?? null });
   const refused = groupHireRefusal(employer, picks);
   if (refused) return { error: refused };
@@ -446,7 +446,7 @@ async function settleHire(location, employer, { target, officer, troops }, reque
   } else if (officer?.actorUuid) {
     officerActor = await actorAt(officer.actorUuid);
     if (!officerActor) return { error: "no-officer" };
-    if (officerActor.uuid !== employer.uuid && !rosterOf(employer).some((a) => a.uuid === officerActor.uuid)) return { error: "not-hired" };
+    if (officerActor.uuid !== employer.uuid && rosterOf(employer).every((a) => !(a.uuid === officerActor.uuid))) return { error: "not-hired" };
     if (!leadsUnit(troopCapability(officerActor).command)) return { error: "not-an-officer" };
     if (leadingUuids().has(officerActor.uuid)) return { error: "officer-leads" };
   }
@@ -474,7 +474,7 @@ const onOffer = (candidate, fromQueue) => candidate.status === "available" || (f
  * seat to show.
  * @param {string|null} requesterId the user whose ownership of the card and the officer is checked, null for a Judge's seat
  */
-const hireAsGroupHere = henchmenSets.pay.command(async function hireAsGroupHere(location, employer, picks, requesterId = null) {
+const hireAsGroupHere = henchmenSets.pay.command(async (location, employer, picks, requesterId = null) => {
   return applyPress(location, employer, picks, requesterId, writeGroupHire);
 }, { refuse: refuseGroup });
 
@@ -524,7 +524,7 @@ function queueGroupHire(location, employer, picks) {
  * @param {{id: string, userId: string, press: object}} entry the `pendingHires` entry
  * @returns {Promise<object>} what `hireAsGroupHere` answers
  */
-export const hireQueuedPress = henchmenSets.pay.command(async function hireQueuedPress(location, employer, entry) {
+export const hireQueuedPress = henchmenSets.pay.command(async (location, employer, entry) => {
   const userId = entry.userId;
   if (!userId || !game.users.get(userId)) return { error: "no-requester", stacks: [] };
   if (!senderOwns(userId, employer)) return { error: "not-yours", stacks: [] };
@@ -562,7 +562,7 @@ function readPress(picks, settled) {
     officerAnswer,
     officerHired,
     heads: rolled ? { offered, hired: standing + (officerHired ? 1 : 0) } : undefined,
-    stands: standing > 0 || officerHired || !!settled.officerActor,
+    stands: standing > 0 || officerHired || Boolean(settled.officerActor),
   };
 }
 
@@ -594,7 +594,7 @@ async function writeQueuedPress(location, employer, picks, settled, requesterId)
     const candidates = (location.system.candidates ?? []).map((c) => c.toObject?.() ?? foundry.utils.deepClone(c));
     const reserve = (id, count) => {
       const at = candidates.findIndex((c) => c.id === id && c.status === "available");
-      if (at < 0) return null;
+      if (at === -1) return null;
       const { rows, takenId } = takeFromRow(candidates[at], count, () => foundry.utils.randomID(), "reserved");
       candidates.splice(at, 1, ...rows);
       return takenId;

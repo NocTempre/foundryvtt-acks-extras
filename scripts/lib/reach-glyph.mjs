@@ -72,10 +72,10 @@ let reported = false;
 function guarded(work) {
   try {
     work();
-  } catch (err) {
+  } catch (error) {
     if (reported) return;
     reported = true;
-    console.error(`${MODULE_ID} | reach glyph failed`, err);
+    console.error(`${MODULE_ID} | reach glyph failed`, error);
   }
 }
 
@@ -187,7 +187,7 @@ function textureReady() {
  */
 function layGlyph(glyph, token, ui) {
   const slot = glyphSlot({ w: token.w, h: token.h, ui });
-  glyph.bg.clear().beginFill(0x000000, BACKING_ALPHA).lineStyle(ui, 0x000000).drawRoundedRect(slot.x + ui, slot.y + ui, slot.size - 2 * ui, slot.size - 2 * ui, 2 * ui);
+  glyph.bg.clear().beginFill(0x00_00_00, BACKING_ALPHA).lineStyle(ui, 0x00_00_00).drawRoundedRect(slot.x + ui, slot.y + ui, slot.size - 2 * ui, slot.size - 2 * ui, 2 * ui);
   glyph.icon.position.set(slot.x, slot.y);
   glyph.icon.width = slot.size;
   glyph.icon.height = slot.size;

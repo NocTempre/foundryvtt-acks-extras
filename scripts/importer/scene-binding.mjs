@@ -105,10 +105,10 @@ const WALLED_SIGHT = Object.freeze({
 const SUPPRESS_WEATHER_TYPE = "suppressWeather";
 
 /** Whether a cookbook scene row carries an extraction a seat can build. */
-export const isSceneExtraction = (row) => row?.kind === SCENE_KIND && !!row?.scene?.crop;
+export const isSceneExtraction = (row) => row?.kind === SCENE_KIND && Boolean(row?.scene?.crop);
 
 /** Whether a cookbook scene row is a zone laid over an extraction rather than an extraction. */
-export const isZoneRow = (row) => row?.kind === SCENE_ZONE_KIND && typeof row?.zone?.scene === "string" && !!row.zone.scene;
+export const isZoneRow = (row) => row?.kind === SCENE_ZONE_KIND && typeof row?.zone?.scene === "string" && Boolean(row.zone.scene);
 
 /** Whether a cookbook scene row is a link between extractions: a mode and two or more ends. */
 export const isLinkRow = (row) => row?.kind === SCENE_LINK_KIND && typeof row?.link?.mode === "string" && Array.isArray(row?.link?.ends) && row.link.ends.length >= 2;
@@ -243,7 +243,7 @@ export function pictureKey(extraction) {
   const c = extraction?.crop ?? {};
   const parts = [extraction?.page, c.x, c.y, c.w, c.h, (((Number(extraction?.turn) || 0) % 4) + 4) % 4, extraction?.feetPerPoint];
   const g = extraction?.grid;
-  if (g) parts.push(g.family, !!g.even, g.box?.w, g.box?.h, g.centre?.[0], g.centre?.[1], g.pixels);
+  if (g) parts.push(g.family, Boolean(g.even), g.box?.w, g.box?.h, g.centre?.[0], g.centre?.[1], g.pixels);
   if (extraction?.cell) parts.push(extraction.cell.distance, extraction.cell.units);
   return hash36(JSON.stringify(parts));
 }
@@ -299,7 +299,7 @@ export function bandOfSection(section) {
 
 /** The most a plain dice formula can total (`1d100`, `2d6+1`), or null for anything else. */
 export function formulaMax(formula) {
-  const m = /^\s*(\d*)d(\d+)\s*(?:([+-])\s*(\d+))?\s*$/i.exec(String(formula ?? ""));
+  const m = /^\s*(\d*)d(\d+)\s*(?:([+-])\s*(\d+)\s*)?$/i.exec(String(formula ?? ""));
   if (!m) return null;
   const dice = (Number(m[1]) || 1) * Number(m[2]);
   return dice + (m[3] ? (m[3] === "-" ? -1 : 1) * Number(m[4]) : 0);
@@ -508,7 +508,7 @@ export function lightsProblems(lights, extraction) {
  * (`isRegionInput`), or the output itself (`isRegionOutput`), is held to
  * `regionInputProblems` instead, and a region may have several.
  */
-export const isRegionExtraction = (extraction) => !!extraction?.grid && !extraction.districts?.length && !extraction.place;
+export const isRegionExtraction = (extraction) => Boolean(extraction?.grid) && !extraction.districts?.length && !extraction.place;
 
 /** The audiences a region picture may be shown to: the players' copy or the Judge's. */
 export const REGION_AUDIENCES = Object.freeze(["players", "judge"]);
@@ -521,10 +521,10 @@ const ROW_ID = /^[a-z][a-z0-9]{1,3}\.[A-Za-z0-9-]+$/;
  * of a region are laid on. It carries a `frame` (the bounding box, in page
  * points, of every picture's placed crop) and a `show` list in place of a crop.
  */
-export const isRegionOutput = (scene) => !!scene?.frame && typeof scene.frame === "object" && Array.isArray(scene?.show);
+export const isRegionOutput = (scene) => Boolean(scene?.frame) && typeof scene.frame === "object" && Array.isArray(scene?.show);
 
 /** Whether a scene block is an input of a region output: it names one in `inputOf`. */
-export const isRegionInput = (scene) => typeof scene?.inputOf === "string" && !!scene.inputOf;
+export const isRegionInput = (scene) => typeof scene?.inputOf === "string" && Boolean(scene.inputOf);
 
 /**
  * The region output a scene row belongs to: the row's own id when it is an
@@ -730,7 +730,7 @@ export const outputExtraction = (scene) => ({ crop: { ...scene.frame }, turn: sc
  * @returns {{shown: string|null, base: string|null, listed: string[]}}
  */
 export function pictureOrder(output, held, decodable = held) {
-  const test = (set) => (typeof set === "function" ? set : ((ids) => (id) => ids.has(id))(new Set(set ?? [])));
+  const test = (set) => (typeof set === "function" ? set : ((ids) => (id) => ids.has(id))(new Set(set)));
   const has = test(held);
   const can = decodable === held ? has : test(decodable);
   const listed = (output?.show ?? []).filter(has);
@@ -769,7 +769,7 @@ function anchorProblems(anchor, at) {
 export function outputProblems(scene, rasters = {}) {
   const out = [];
   const f = scene?.frame;
-  const frameOk = !!f && typeof f === "object" && ["x", "y", "w", "h"].every((k) => isNum(f[k])) && f.w > 0 && f.h > 0;
+  const frameOk = Boolean(f) && typeof f === "object" && ["x", "y", "w", "h"].every((k) => isNum(f[k])) && f.w > 0 && f.h > 0;
   if (!frameOk) out.push("frame needs numeric x, y and positive w, h");
   if (scene?.turn !== undefined && ![0, 1, 2, 3].includes(scene.turn)) out.push("turn must be 0, 1, 2 or 3 quarter turns");
   out.push(...gridProblems(scene?.grid, frameOk ? f : null));
@@ -828,12 +828,10 @@ export function inputProblems(scene) {
   out.push(...anchorProblems(scene.anchor, "anchor"));
   if (!REGION_AUDIENCES.includes(scene.audience)) out.push(`audience must be ${REGION_AUDIENCES.join(", ")}`);
   const c = scene.crop;
-  if (!c || !["x", "y", "w", "h"].every((k) => isNum(c[k])) || !(c.w > 0) || !(c.h > 0)) out.push("an input needs a crop with numeric x, y and positive w, h");
+  if (!c || ["x", "y", "w", "h"].some((k) => !isNum(c[k])) || !(c.w > 0) || !(c.h > 0)) out.push("an input needs a crop with numeric x, y and positive w, h");
   if (!scene.grid || typeof scene.grid !== "object") out.push("an input needs a grid");
   const win = scene.window;
-  if (win !== undefined) {
-    if (!win || !["x", "y", "w", "h"].every((k) => isNum(win[k])) || !(win.w > 0) || !(win.h > 0)) out.push("window needs numeric x, y and positive w, h");
-  }
+  if (win !== undefined && (!win || ["x", "y", "w", "h"].some((k) => !isNum(win[k])) || !(win.w > 0) || !(win.h > 0))) out.push("window needs numeric x, y and positive w, h");
   return out;
 }
 
@@ -927,7 +925,7 @@ export function extractionProblems(extraction, entries = {}) {
     const where = `places[${i}]`;
     const entry = entries[p?.id];
     const area = isKeyedPlace(entry, p?.id, spaces) && (!spaces.has(p?.id) || place === undefined);
-    const keyed = !!entry && ((isPoiEntry(entry) && poiGroupOf(entry.meta.group).kind !== "overview") || isRegionSite(entry) || isMapPlace(entry) || area);
+    const keyed = Boolean(entry) && ((isPoiEntry(entry) && poiGroupOf(entry.meta.group).kind !== "overview") || isRegionSite(entry) || isMapPlace(entry) || area);
     if (!keyed) return void out.push(`${where}.id "${p?.id}" is not a keyed place of this book`);
     if (seenPlaces.has(p.id)) return void out.push(`${where}.id "${p.id}" is placed twice`);
     seenPlaces.add(p.id);
@@ -1035,10 +1033,10 @@ export function sceneData({
   ];
   const indoors = walls.length
     ? [indoorRegionData({
-      name: indoorName,
-      rect: { x: 0, y: 0, width: canvas?.width ?? frame.width, height: canvas?.height ?? frame.height },
-      levels: above.length ? levels.map((l) => l._id) : [],
-    })]
+        name: indoorName,
+        rect: { x: 0, y: 0, width: canvas?.width ?? frame.width, height: canvas?.height ?? frame.height },
+        levels: above.length ? levels.map((l) => l._id) : [],
+      })]
     : [];
   return {
     name,
@@ -1052,24 +1050,24 @@ export function sceneData({
     initialLevel: level.id,
     ...(grid
       ? {
-        grid: {
-          type: gridTypeFor(grid.family, !!grid.even),
-          size: frame.gridPixels,
-          distance: Number(grid.distance),
-          units: DISTANCE_UNITS[grid.units]?.abbr ?? grid.units,
-        },
-        padding: GRID_SCENE_PADDING,
-        shiftX: Number(shiftX) || 0,
-        shiftY: Number(shiftY) || 0,
-      }
+          grid: {
+            type: gridTypeFor(grid.family, Boolean(grid.even)),
+            size: frame.gridPixels,
+            distance: Number(grid.distance),
+            units: DISTANCE_UNITS[grid.units]?.abbr ?? grid.units,
+          },
+          padding: GRID_SCENE_PADDING,
+          shiftX: Number(shiftX) || 0,
+          shiftY: Number(shiftY) || 0,
+        }
       : {
-        grid: {
-          type: 0,
-          size: GRID_PIXELS,
-          distance: cell ? Number(cell.distance) : GRID_PIXELS,
-          units: cell ? (DISTANCE_UNITS[cell.units]?.abbr ?? cell.units) : "ft",
-        },
-      }),
+          grid: {
+            type: 0,
+            size: GRID_PIXELS,
+            distance: cell ? Number(cell.distance) : GRID_PIXELS,
+            units: cell ? (DISTANCE_UNITS[cell.units]?.abbr ?? cell.units) : "ft",
+          },
+        }),
     ...(walls.length ? structuredClone(WALLED_SIGHT) : { tokenVision: false, fog: { mode: FOG_DISABLED } }),
     regions: [...regions, ...indoors],
     tokens: tokens.map((token) => ({ ...token, level: level.id })),
@@ -1087,13 +1085,13 @@ export function sceneData({
           blockFeet: extraction.blockFeet > 0 ? extraction.blockFeet : null,
           ...(incidents?.tableUuid
             ? {
-              incidents: {
-                tableUuid: incidents.tableUuid,
-                afterDark: incidents.afterDark || null,
-                bandFrom: incidents.band?.from ?? null,
-                bandTo: incidents.band?.to ?? null,
-              },
-            }
+                incidents: {
+                  tableUuid: incidents.tableUuid,
+                  afterDark: incidents.afterDark || null,
+                  bandFrom: incidents.band?.from ?? null,
+                  bandTo: incidents.band?.to ?? null,
+                },
+              }
             : {}),
         },
       },
@@ -1505,7 +1503,7 @@ export const LINK_ASK = Object.freeze({ one: `${LANG_PREFIX}.ui.sceneLinkAsk`, s
  * @returns {{choice: boolean, revealed: string|null}}
  */
 export function linkQuestion(system, n) {
-  const choice = !!system?.choice || n > 1;
+  const choice = Boolean(system?.choice) || n > 1;
   const ask = n > 1 ? LINK_ASK.several : LINK_ASK.one;
   const said = system?.dialog?.revealed ?? null;
   const theirs = said !== null && !Object.values(LINK_ASK).includes(said);
@@ -1538,17 +1536,17 @@ export function linkRegionData({ name, rect, levels = [], mode, destinations = [
   const behavior = mode === "level"
     ? { type: "changeLevel", name, system: { movementActions: [] } }
     : {
-      type: "teleportToken",
-      name,
-      system: {
-        destinations: [...destinations],
-        placement: "random",
-        snap: true,
-        choice: !!choice,
-        revealed: true,
-        dialog: { revealed: choice ? (destinations.length > 1 ? LINK_ASK.several : LINK_ASK.one) : null, unrevealed: null },
-      },
-    };
+        type: "teleportToken",
+        name,
+        system: {
+          destinations: [...destinations],
+          placement: "random",
+          snap: true,
+          choice: Boolean(choice),
+          revealed: true,
+          dialog: { revealed: choice ? (destinations.length > 1 ? LINK_ASK.several : LINK_ASK.one) : null, unrevealed: null },
+        },
+      };
   return {
     name,
     visibility: REGION_VISIBILITY_GAMEMASTER,
@@ -1594,10 +1592,10 @@ export function worldCopySource(source, worldIds, { folderId = null, sourceUuid 
   const copy = JSON.parse(JSON.stringify(source ?? {}));
   copy.folder = folderId;
   copy.ownership = { default: OWNERSHIP_NONE };
-  copy.flags = { ...(copy.flags ?? {}), [MODULE_ID]: { ...(copy.flags?.[MODULE_ID] ?? {}), worldCopy: true } };
+  copy.flags = { ...copy.flags, [MODULE_ID]: { ...copy.flags?.[MODULE_ID], worldCopy: true } };
   // A copy holds goods only once a GM says so: a library place's storage flag
   // stays behind unless something stored on it comes along.
-  if (!(copy.items ?? []).some((item) => item?.flags?.[MODULE_ID]?.storage)) delete copy.flags[MODULE_ID].storage;
+  if ((copy.items ?? []).every((item) => !item?.flags?.[MODULE_ID]?.storage)) delete copy.flags[MODULE_ID].storage;
   // A group is a world document: a copy of a lair that had rolled makes its own.
   const lair = copy.flags[MODULE_ID][LAIR_KEY];
   if (lair) {
@@ -1605,7 +1603,7 @@ export function worldCopySource(source, worldIds, { folderId = null, sourceUuid 
     copy.flags[MODULE_ID][LAIR_KEY] = lairForCopy(lair) ?? lair;
     if (held && Array.isArray(copy.system?.roster)) copy.system.roster = copy.system.roster.filter((row) => row?.uuid !== held);
   }
-  if (sourceUuid) copy._stats = { ...(copy._stats ?? {}), compendiumSource: sourceUuid };
+  if (sourceUuid) copy._stats = { ...copy._stats, compendiumSource: sourceUuid };
   const sys = copy.system ?? {};
   for (const key of ["parentUuid", "seatUuid"]) {
     if (typeof sys[key] === "string" && sys[key]) sys[key] = remap(sys[key]);

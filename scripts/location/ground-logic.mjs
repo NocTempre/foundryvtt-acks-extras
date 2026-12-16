@@ -42,7 +42,7 @@ export function pickSpot(spots, sceneId) {
  * names a container by that id).
  */
 function recordOf({ actor, item }) {
-  return { ownerUuid: actor.uuid, worn: !!item.worn, slot: item.slot ?? null, fromId: item.id };
+  return { ownerUuid: actor.uuid, worn: Boolean(item.worn), slot: item.slot ?? null, fromId: item.id };
 }
 
 /**
@@ -141,7 +141,7 @@ export function pileRowFacts({ flag, items, viewerUuid }) {
   return {
     container: carrier?.name || flag?.containerName || "",
     slot: carrier?.setDown?.slot ?? null,
-    worn: !!carrier?.setDown?.worn,
+    worn: Boolean(carrier?.setDown?.worn),
     lines,
     count: lines.length,
     atRisk: lines.length > 0,

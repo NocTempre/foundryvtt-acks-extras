@@ -41,8 +41,8 @@
   flex: 1 1 auto;
   min-height: 0;
   padding: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
+  overflow: hidden auto;
+
   /* Re-take the type from core, which pins a size on the content box that
      every panel would otherwise inherit instead of the knob's. */
   font-size: var(--acks-fs-body);
@@ -323,8 +323,7 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  column-gap: var(--acks-sp-2);
-  row-gap: 0;
+  gap: 0 var(--acks-sp-2);
   width: auto;
   height: auto;
   min-height: 0;
@@ -450,8 +449,7 @@
   gap: var(--acks-sp-5);
   flex: 1 1 auto;
   min-height: 10em;
-  overflow-x: hidden;
-  overflow-y: auto;
+  overflow: hidden auto;
   padding: var(--acks-sp-4) var(--acks-sp-4) var(--acks-sp-5);
 }
 
@@ -512,6 +510,7 @@
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 16em), 1fr));
   gap: var(--acks-sp-1) var(--acks-sp-3);
 }
+
 .acks-extras.acks-extras-domain-sheet .acks-extras-domain-field {
   display: flex;
   align-items: center;
@@ -519,24 +518,29 @@
   min-height: 1.8em;
   min-width: 0;
 }
+
 .acks-extras.acks-extras-domain-sheet .acks-extras-domain-field > input,
 .acks-extras.acks-extras-domain-sheet .acks-extras-domain-field > select {
   flex: 1 1 auto;
   min-width: 0;
 }
+
 .acks-extras.acks-extras-domain-sheet .acks-extras-domain-label {
   flex: 0 0 8em;
   font-size: var(--acks-fs-label);
   color: var(--acks-ink-soft);
 }
+
 .acks-extras.acks-extras-domain-sheet .acks-extras-domain-hint {
   font-size: var(--acks-fs-fine);
   color: var(--acks-ink-soft);
 }
+
 .acks-extras.acks-extras-domain-sheet .is-missing {
   text-decoration: line-through;
   opacity: 0.7;
 }
+
 .acks-extras.acks-extras-domain-sheet .is-hidden {
   opacity: 0.7;
   font-style: italic;
@@ -548,10 +552,12 @@
   gap: var(--acks-sp-1) var(--acks-sp-3);
   margin: 0;
 }
+
 .acks-extras.acks-extras-domain-sheet .acks-extras-domain-glance dt {
   font-size: var(--acks-fs-label);
   color: var(--acks-ink-soft);
 }
+
 .acks-extras.acks-extras-domain-sheet .acks-extras-domain-glance dd {
   margin: 0;
 }
@@ -562,27 +568,33 @@
   width: 100%;
   table-layout: auto;
 }
+
 .acks-extras.acks-extras-domain-sheet .acks-extras-domain-table input[type="text"],
 .acks-extras.acks-extras-domain-sheet .acks-extras-domain-table input[type="number"],
 .acks-extras.acks-extras-domain-sheet .acks-extras-domain-table select {
   width: 100%;
   min-width: 3em;
 }
+
 /* An auto-layout table squeezes a select to its floor; this one fits the longest role. */
 .acks-extras.acks-extras-domain-sheet .acks-extras-domain-table select {
   min-width: 9em;
 }
+
 .acks-extras.acks-extras-domain-sheet .acks-extras-domain-table .row-actions {
   white-space: nowrap;
   text-align: right;
 }
+
 .acks-extras.acks-extras-domain-sheet .acks-extras-domain-total td {
   font-weight: bold;
 }
+
 .acks-extras.acks-extras-domain-sheet .acks-extras-domain-lines .is-unset td:first-child {
   color: var(--acks-ink-soft);
   font-style: italic;
 }
+
 /* The treasury row holds a place for a figure the domain does not keep. */
 .acks-extras.acks-extras-domain-sheet .acks-extras-domain-treasury td {
   color: var(--acks-ink-soft);
@@ -597,19 +609,23 @@
   gap: var(--acks-sp-2);
   margin: 0 0 var(--acks-sp-3);
 }
+
 .acks-extras.acks-extras-domain-sheet .acks-extras-domain-hexes {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--acks-sp-2);
 }
+
 .acks-extras.acks-extras-domain-sheet .acks-extras-domain-hexes input[type="number"] {
   width: 5em;
 }
+
 .acks-extras.acks-extras-domain-sheet .acks-extras-domain-hexes input[type="text"] {
   flex: 1 1 10em;
   min-width: 0;
 }
+
 .acks-extras.acks-extras-domain-sheet .acks-extras-domain-check {
   display: inline-flex;
   align-items: center;

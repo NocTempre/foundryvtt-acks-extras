@@ -94,7 +94,7 @@ export function pickPoint({ text = {} } = {}) {
           const point = scenePoint(ev.getLocalPosition(stage));
           if (point) finish({ sceneId: scene.id, ...point });
         },
-        // eslint-disable-next-line @typescript-eslint/no-empty-function -- the catcher requires a move handler and this pick has none
+
         move: () => {},
         up: (ev) => {
           ev.stopPropagation();
@@ -110,8 +110,8 @@ export function pickPoint({ text = {} } = {}) {
       hook = Hooks.on("canvasTearDown", () => {
         finish(null);
       });
-    } catch (err) {
-      console.error(`${MODULE_ID} | the point pick could not start`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | the point pick could not start`, error);
       finish(null);
     }
   });

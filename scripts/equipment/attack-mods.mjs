@@ -206,13 +206,13 @@ function weaponContext(actor, item, attackType = null) {
   const profile = classifyWeapon(item);
   const loadout = getLoadout(actor);
   const entry = item.id ? (loadout.weapons.find((w) => w.item.id === item.id) ?? null) : null;
-  const proficient =
-    attackType === ATTACK_TYPE.melee && profile.anyoneThrows
+  const proficient
+    = attackType === ATTACK_TYPE.melee && profile.anyoneThrows
       ? isWeaponProficient(actor, profile, undefined, { attack: ATTACK_TYPE.melee })
       : entry
         ? entry.proficient
         : isWeaponProficient(actor, profile);
-  return { profile, loadout, entry, nonProficient: !!loadout.nonProficientUse || !proficient };
+  return { profile, loadout, entry, nonProficient: Boolean(loadout.nonProficientUse) || !proficient };
 }
 
 /**
@@ -346,9 +346,9 @@ function weaponThrowRows(actor, item, attackType, { maneuver = null } = {}) {
     if (attr > 0) penalty -= attr;
     if (penalty) rows.push({ label: label("nonProficient", {}, "Non-proficient"), value: penalty });
   } else if (
-    attackType === ATTACK_TYPE.melee &&
-    finesseTakes(c.profile.size) !== false &&
-    hasEffectFlag(actor, EFFECT_DOMAINS.FINESSE)
+    attackType === ATTACK_TYPE.melee
+    && finesseTakes(c.profile.size) !== false
+    && hasEffectFlag(actor, EFFECT_DOMAINS.FINESSE)
   ) {
     const str = abilityMod(actor, "str");
     const dex = abilityMod(actor, "dex");
@@ -465,10 +465,10 @@ export function attackTypesFor(item, types) {
 export function heldGrip(actor, item, attackType = ATTACK_TYPE.melee) {
   const profile = item?.type === ITEM_TYPE.weapon ? classifyWeapon(item) : null;
   const own = String(damageFormulaOf(item) ?? "").trim();
-  const base = { mode: DAMAGE_MODE.base, twoHanded: false, versatile: false, formula: own || profile?.damage || "", declared: !!own, key: profile?.key ?? null };
+  const base = { mode: DAMAGE_MODE.base, twoHanded: false, versatile: false, formula: own || profile?.damage || "", declared: Boolean(own), key: profile?.key ?? null };
   if (!profile || attackType !== ATTACK_TYPE.melee) return base;
-  const stated = !!profile.stated2h;
-  const offered = !!profile.damage2h && (canOneHand(profile) || stated);
+  const stated = Boolean(profile.stated2h);
+  const offered = Boolean(profile.damage2h) && (canOneHand(profile) || stated);
   const versatile = offered && canOneHand(profile);
   if (actor?.type !== ACTOR_TYPE.character || !item.id) return { ...base, versatile };
   const entry = getLoadout(actor).weapons.find((w) => w.item.id === item.id);

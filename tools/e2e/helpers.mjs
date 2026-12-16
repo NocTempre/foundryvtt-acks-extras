@@ -17,7 +17,7 @@ export function langFile() {
 export function label(key, data = {}) {
   const text = langFile()[key] ?? key.split(".").reduce((at, part) => at?.[part], langFile());
   if (typeof text !== "string") throw new Error(`lang/en.json has no key ${key}`);
-  return text.replace(/\{(\w+)\}/gu, (whole, name) => data[name] ?? whole);
+  return text.replaceAll(/\{(\w+)\}/gu, (whole, name) => data[name] ?? whole);
 }
 
 /** Open the sheet of the document at `uuid` and answer its window. */
@@ -156,7 +156,7 @@ export async function redrawn(page, act) {
 export function sheetSight(page, uuid) {
   return expect.poll(() => page.evaluate(async (ref) => {
     const doc = await fromUuid(ref);
-    return { found: !!doc, visible: doc?.sheet.isVisible ?? null };
+    return { found: Boolean(doc), visible: doc?.sheet.isVisible ?? null };
   }, uuid));
 }
 

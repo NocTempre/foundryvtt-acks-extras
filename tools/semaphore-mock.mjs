@@ -38,8 +38,8 @@ export class Semaphore {
     this.#active += 1;
     try {
       resolve(await fn(...args));
-    } catch (err) {
-      reject(err);
+    } catch (error) {
+      reject(error);
     }
     this.#active -= 1;
     return this.#try();

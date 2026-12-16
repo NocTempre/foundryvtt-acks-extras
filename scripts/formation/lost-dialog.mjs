@@ -172,7 +172,7 @@ function ask(title, content, yes) {
  * retires it.
  */
 export async function confirmReanchor(formation) {
-  const open = !!travelOf(formation).lost.phase;
+  const open = Boolean(travelOf(formation).lost.phase);
   const hasShadow = shadowsOf(formation.id).length > 0;
   const move = hasShadow
     ? `<label class="checkbox"><input type="checkbox" name="moveToTruth" checked> ${loc("lost.reanchorMove")}</label>`
@@ -181,7 +181,7 @@ export async function confirmReanchor(formation) {
     ? await ask(loc("lost.reanchor"), `<p>${loc("lost.reanchorBody")}</p>${move}`, "lost.reanchorConfirm")
     : await ask(loc("lost.leftoverMove"), `<p>${loc("lost.leftoverMoveHint")}</p>`, "lost.leftoverMove");
   if (!picked) return null;
-  const moveToTruth = open ? !!picked.checked.moveToTruth : true;
+  const moveToTruth = open ? Boolean(picked.checked.moveToTruth) : true;
   return reanchorEpisode(formation, { moveToTruth });
 }
 
@@ -191,7 +191,7 @@ export async function confirmReanchor(formation) {
  * the press only removes a leftover marker.
  */
 export async function confirmEnd(formation) {
-  const open = !!travelOf(formation).lost.phase;
+  const open = Boolean(travelOf(formation).lost.phase);
   const picked = open
     ? await ask(loc("lost.end"), `<p>${loc("lost.endHint")}</p>`, "lost.end")
     : await ask(loc("lost.leftoverClear"), `<p>${loc("lost.leftoverClearHint")}</p>`, "lost.leftoverClear");

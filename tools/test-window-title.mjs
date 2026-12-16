@@ -11,7 +11,7 @@ import assert from "node:assert/strict";
 import { clippedTitle, watchWindowTitle } from "../scripts/lib/window-title.mjs";
 
 let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log("ok   " + name); };
+const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
 
 /** The clock: timers queue here and run only when a test says the delay has passed. */
 const timers = new Map();
@@ -66,6 +66,7 @@ class Manager {
     // Five pixels clear above, unless that leaves the viewport: then pinned at its top, 53px tall.
     this.bottom = options.direction === "UP" ? Math.max(element.top - 5, 53) : element.top + 69;
   }
+
   deactivate() { this.deactivated++; this.element = null; }
 }
 const fresh = () => {
@@ -204,4 +205,4 @@ ok("a frameless application has no title to watch", () => {
   assert.doesNotThrow(() => watchWindowTitle(null));
 });
 
-console.log("\ntest-window-title: all " + passed + " checks passed");
+console.log(`\ntest-window-title: all ${passed} checks passed`);

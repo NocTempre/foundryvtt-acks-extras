@@ -24,13 +24,13 @@ export const STONE = 6;
  * Does this item have a cost and a weight — is it a THING, rather than a spell,
  * a language or a proficiency? Read from the schema, not a type list.
  */
-export const isPhysical = (item) => !!item?.system && "cost" in item.system && "weight6" in item.system;
+export const isPhysical = (item) => Boolean(item?.system) && "cost" in item.system && "weight6" in item.system;
 
 /** Can this item be worn or wielded? */
-export const isEquippable = (item) => !!item?.system && "equipped" in item.system;
+export const isEquippable = (item) => Boolean(item?.system) && "equipped" in item.system;
 
 /** Is it worn or wielded right now? */
-export const isEquipped = (item) => !!item?.system?.equipped;
+export const isEquipped = (item) => Boolean(item?.system?.equipped);
 
 /**
  * Is this weapon a natural attack: its `naturalWeapon` flag names one
@@ -204,7 +204,7 @@ export const isClothing = (item) => item?.type === ITEM_TYPE.item && item?.syste
  * for plain item data.
  */
 export function isMagical(item) {
-  return !!(item?.getFlag?.(MODULE_ID, "markets")?.magic ?? item?.flags?.[MODULE_ID]?.markets?.magic);
+  return Boolean(item?.getFlag?.(MODULE_ID, "markets")?.magic ?? item?.flags?.[MODULE_ID]?.markets?.magic);
 }
 
 /** The feature's derivation of an apparent value, or null until one registers. */
@@ -276,7 +276,7 @@ export function magicKindOf(item) {
  * @param {{isGM?: boolean}} [viewer] defaults to the current user's seat
  * @returns {{magical: boolean, detected: boolean, identified: "none"|"partial"|"full", known: boolean}}
  */
-export function magicKnowledge(item, { isGM = !!globalThis.game?.user?.isGM } = {}) {
+export function magicKnowledge(item, { isGM = Boolean(globalThis.game?.user?.isGM) } = {}) {
   const magical = isMagical(item);
   const flag = item?.getFlag?.(MODULE_ID, "markets") ?? item?.flags?.[MODULE_ID]?.markets ?? {};
   const detected = flag.detected !== false;
@@ -317,7 +317,7 @@ export function markIdentified(flag, state) {
  * @param {{isGM?: boolean}} [viewer] defaults to the current user's seat
  * @returns {{cursed: boolean, curseKnown: boolean, showCurse: boolean}}
  */
-export function curseKnowledge(item, { isGM = !!globalThis.game?.user?.isGM } = {}) {
+export function curseKnowledge(item, { isGM = Boolean(globalThis.game?.user?.isGM) } = {}) {
   const flag = item?.getFlag?.(MODULE_ID, "markets") ?? item?.flags?.[MODULE_ID]?.markets ?? {};
   const cursed = flag.cursed === true && isMagical(item);
   const curseKnown = flag.curseKnown === true;
@@ -450,9 +450,9 @@ async function divideNow(item, count, also) {
   let reduced;
   try {
     reduced = await item.update(write);
-  } catch (err) {
+  } catch (error) {
     await made.delete();
-    throw err;
+    throw error;
   }
   if (!reduced) {
     await made.delete();
@@ -591,8 +591,8 @@ export function equippedItems(actor) {
  * @returns {Promise<boolean>} whether anything was written
  */
 export async function setEquipped(item, equipped = true) {
-  if (!isEquippable(item) || !!item.system.equipped === !!equipped) return false;
-  await item.update({ "system.equipped": !!equipped });
+  if (!isEquippable(item) || Boolean(item.system.equipped) === Boolean(equipped)) return false;
+  await item.update({ "system.equipped": Boolean(equipped) });
   return true;
 }
 
@@ -693,8 +693,8 @@ export async function wearAt(item, slot) {
  * Is it worn or wielded right now? READ THROUGH HERE, never off one store.
  */
 export function isWorn(item) {
-  if (isEquippable(item)) return !!item.system.equipped;
-  return !!gearOf(item).wornAt;
+  if (isEquippable(item)) return Boolean(item.system.equipped);
+  return Boolean(gearOf(item).wornAt);
 }
 
 /**
@@ -752,9 +752,7 @@ export async function setWorn(item, slot = null) {
   if (slot !== null && !slotsOf(item).length && !isEquippable(item)) return false;
 
   const update = {};
-  if (isEquippable(item)) {
-    if (!!item.system.equipped !== (slot !== null)) update["system.equipped"] = slot !== null;
-  }
+  if (isEquippable(item) && Boolean(item.system.equipped) !== (slot !== null)) update["system.equipped"] = slot !== null;
   // A core-equippable item with no declared slots has no place to record, but
   // taking it off still forgets a place a sheathed weapon remembered.
   const current = gearOf(item).wornAt || "";
@@ -844,10 +842,12 @@ export function contentsOf(owner, containerId) {
 /** Everything contained in this item, wherever the item happens to live. */
 export const contentsIn = (item) => (item?.id ? contentsOf(siblingsOf(item), item.id) : []);
 
-/** A thing gear can go inside: declared capacity, or the container
- * record (which may state no capacity and still contain). */
+/**
+ * A thing gear can go inside: declared capacity, or the container
+ * record (which may state no capacity and still contain).
+ */
 export const isContainer = (item) =>
-  holdsGear(item) || !!(item?.getFlag?.(MODULE_ID, "container") ?? item?.flags?.[MODULE_ID]?.container);
+  holdsGear(item) || Boolean(item?.getFlag?.(MODULE_ID, "container") ?? item?.flags?.[MODULE_ID]?.container);
 
 /**
  * Is the container locked AND still shut? Two fields rather than one. The lock's writes stay in the
@@ -856,7 +856,7 @@ export const isContainer = (item) =>
  */
 export function isLocked(item) {
   const record = item?.getFlag?.(MODULE_ID, "container") ?? item?.flags?.[MODULE_ID]?.container ?? null;
-  return !!record?.locked && !record?.opened;
+  return Boolean(record?.locked) && !record?.opened;
 }
 
 /**

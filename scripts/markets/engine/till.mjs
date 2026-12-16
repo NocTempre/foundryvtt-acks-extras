@@ -34,9 +34,11 @@ const hasStoredTarget = (market) => {
   return Number.isFinite(stored) && stored >= 0 && market.tillTargetGp !== null;
 };
 
-/** The till target in gp — the stored field, deriving (and persisting) once
+/**
+ * The till target in gp — the stored field, deriving (and persisting) once
  * when unset and the market's urban families are stated. Returns 0, writing
- * nothing, for a place with no market or no stated families to derive from. */
+ * nothing, for a place with no market or no stated families to derive from.
+ */
 export async function tillTargetGp(location) {
   const market = location.system?.market;
   if (!market) return 0;

@@ -10,7 +10,7 @@ const check = (label, cond) => { assert.ok(cond, label); pass++; };
 const none = (label, problems) => { assert.deepEqual(problems, [], `${label}: ${problems.join(" / ")}`); pass++; };
 const flags = (label, problems, re) => { assert.ok(problems.some((p) => re.test(p)), `${label}: got ${JSON.stringify(problems)}`); pass++; };
 const rowsOf = (...rows) => new Map(rows.map((r) => [r.id, r]));
-const loc = (id, extra = {}) => ({ id, book: id.split(".")[0], kind: "kind.location", name: "x", anchor: { hash: "abc" }, ...extra });
+const loc = (id, extra = {}) => ({ id, book: id.split(".", 1)[0], kind: "kind.location", name: "x", anchor: { hash: "abc" }, ...extra });
 
 /* --- key numbers: ranges and run-in keys are keys of their own --- */
 
@@ -41,7 +41,7 @@ flags("a space that names no row", spaceProblems(rowsOf(keyed("ax1.fort9", "Fort
 flags("a space of another book", spaceProblems(rowsOf(loc("ax3.fort", { name: "Fort" }), keyed("ax1.fort9", "Fort 9", "9.", { space: "ax3.fort" }))), /another book/);
 flags("a space anchored by its words", spaceProblems(rowsOf({ ...fort, anchor: { display: "x" } }, building)), /key space anchors by hash/);
 
-const read = (id, name, heading, meta) => ({ id, book: id.split(".")[0], kind: "kind.location", name, ocr: { name: { op: "heading", box: {}, ...heading } }, ...(meta ? { meta } : {}) });
+const read = (id, name, heading, meta) => ({ id, book: id.split(".", 1)[0], kind: "kind.location", name, ocr: { name: { op: "heading", box: {}, ...heading } }, ...(meta ? { meta } : {}) });
 const readSpace = read("ax9.scenario2", "Scenario 2", { hash: "abc" });
 none("a picture-read space and area anchor by their heading", spaceProblems(rowsOf(readSpace, read("ax9.scenario2-4a", "Scenario 2 4a", { number: "4a" }, { space: "ax9.scenario2" }))));
 flags("a picture-read space with no hash", spaceProblems(rowsOf(read("ax9.scenario2", "Scenario 2", {}), read("ax9.scenario2-4", "Scenario 2 4", { number: "4" }, { space: "ax9.scenario2" }))), /key space anchors by hash/);
@@ -61,8 +61,8 @@ flags("a parent of another book", spaceProblems(rowsOf(loc("ax3.region"), loc("a
 flags("a parent that names no row", spaceProblems(rowsOf(loc("ax1.site1", { meta: { parent: "ax1.nowhere" } }))), /no row defines/);
 flags("a row parented by itself", spaceProblems(rowsOf(loc("ax1.site1", { meta: { parent: "ax1.site1" } }))), /the row itself/);
 const cycle = spaceProblems(rowsOf(loc("ax1.a", { meta: { parent: "ax1.b" } }), loc("ax1.b", { meta: { parent: "ax1.a" } }), loc("ax1.c", { meta: { parent: "ax1.a" } })));
-check("each row on a cycle reports it", cycle.filter((p) => /cycle/.test(p)).length === 2);
-check("a row leading into a cycle does not", !cycle.some((p) => p.startsWith("ax1.c:")));
+check("each row on a cycle reports it", cycle.filter((p) => p.includes("cycle")).length === 2);
+check("a row leading into a cycle does not", cycle.every((p) => !p.startsWith("ax1.c:")));
 
 /* --- a lair's monster: an ACKS II monster or template, on a keyed place --- */
 
@@ -84,7 +84,7 @@ flags("meta.of on a person", lairOfProblems(rowsOf(beast, { ...loc("ax1.npc1"), 
 const wisp = { id: "mm.wisp", book: "mm", kind: "kind.monster", name: "Wisp" };
 const swarmed = rowsOf(wisp, template, fort, { ...beast, id: "ax2.beast", book: "ax2" });
 none("a replacement of an ACKS II monster for a book with rows", replacementProblems({ "1a2b3c": { ref: "mm.wisp", books: ["ax1"] } }, swarmed));
-flags("a key that is a name", replacementProblems({ "Wisps": { ref: "mm.wisp", books: ["ax1"] } }, swarmed), /keyed by the hash/);
+flags("a key that is a name", replacementProblems({ Wisps: { ref: "mm.wisp", books: ["ax1"] } }, swarmed), /keyed by the hash/);
 flags("a row that carries a name", replacementProblems({ "1a2b3c": { ref: "mm.wisp", books: ["ax1"], name: "Wisp" } }, swarmed), /a ref and its books only \(name\)/);
 flags("a monster no row defines", replacementProblems({ "1a2b3c": { ref: "mm.nowhere", books: ["ax1"] } }, swarmed), /no row defines/);
 flags("a monster of an ACKS I book", replacementProblems({ "1a2b3c": { ref: "ax2.beast", books: ["ax1"] } }, swarmed), /no ACKS II monster row/);
@@ -120,14 +120,14 @@ flags("two rows of one book on one place", pairProblems(rowsOf(later, earlier({ 
 
 /* --- the places a market grid's columns name --- */
 
-const record = (id, meta = {}) => ({ id, book: id.split(".")[0], kind: "kind.marketRecord", meta: { market: id.split(".")[1], ...meta } });
+const record = (id, meta = {}) => ({ id, book: id.split(".", 1)[0], kind: "kind.marketRecord", meta: { market: id.split(".", 2)[1], ...meta } });
 const demandGrid = (markets, id = "ax1.marketGrid1") => ({
-  id, book: id.split(".")[0], kind: "kind.marketGrid", meta: { markets },
+  id, book: id.split(".", 1)[0], kind: "kind.marketGrid", meta: { markets },
   assists: { grids: { markets: { transpose: true, cols: [{ key: "mkt1" }, { key: "mkt2" }, { key: "mkt3" }] } } },
 });
 // A grid printed the other way round: its markets are its row bands, its columns goods.
 const bandGrid = (meta, id = "ax3.marketGrid2") => ({
-  id, book: id.split(".")[0], kind: "kind.marketGrid", meta,
+  id, book: id.split(".", 1)[0], kind: "kind.marketGrid", meta,
   assists: { grids: { markets: { rowBands: [{ key: "mkt1" }, { key: "mkt2" }], cols: [{ key: "salt" }, { key: "marketClass" }] } } },
 });
 const ownPlace = loc("ax1.home");
@@ -229,7 +229,7 @@ flags("a hash site under another ordinal's id", siteProblems({ id: "ax1.site3", 
 
 const box = { x0: 1, x1: 2, y0: 1, y1: 2 };
 const above = { x0: 1, x1: 2, y0: 21, y1: 22 };
-const scene = (id, levels) => ({ id, book: id.split(".")[0], kind: "kind.scene", scene: levels ? { crop: { x: 0, y: 0, w: 10, h: 10 }, levels } : {} });
+const scene = (id, levels) => ({ id, book: id.split(".", 1)[0], kind: "kind.scene", scene: levels ? { crop: { x: 0, y: 0, w: 10, h: 10 }, levels } : {} });
 const scenes = rowsOf(scene("ax1.fortMap"), scene("ax1.level1Map"), scene("ax3.regionMap"), scene("ax1.fort9Map", [{ x: 0, y: 20 }]),
   loc("ax1.fort9"), { id: "ax1.link9", kind: "kind.sceneLink", name: "Link 9" });
 const link = (l) => ({ id: "ax1.link1", kind: "kind.sceneLink", name: "Link 1", link: l });
@@ -256,7 +256,7 @@ flags("a confirm that is not a flag", sceneLinkProblems(link({ mode: "teleport",
 /* --- a book's one region map --- */
 
 const grid = { family: "hexCols", box: { w: 2, h: 2 }, centre: [1, 1], distance: 6, units: "mi" };
-const mapRow = (id, s) => ({ id, book: id.split(".")[0], kind: "kind.scene", scene: { crop: box, ...s } });
+const mapRow = (id, s) => ({ id, book: id.split(".", 1)[0], kind: "kind.scene", scene: { crop: box, ...s } });
 none("one region map beside plans, quarters and another book's region map", regionMapProblems(rowsOf(
   mapRow("ax1.regionMap", { grid }), mapRow("ax1.fort19Map", { grid, place: "ax1.fort19" }), mapRow("ax1.fortMap", {}),
   mapRow("ax1.cityMap", { grid, districts: [{ place: "ax1.p1" }] }), mapRow("ax3.regionMap", { grid }))));

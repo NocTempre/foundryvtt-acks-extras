@@ -116,7 +116,7 @@ function described({ feetPerCell, own, sizeKey }, feet) {
 
 /** Whether a token is ours to size, `resolveSize`'s test, which reads no table: judged and not locked. */
 function isOurs(tokenDoc, scene) {
-  return !tokenDoc?.getFlag(MODULE_ID, FLAG_FOOTPRINT_LOCK) && !!frameOf(tokenDoc, scene);
+  return !tokenDoc?.getFlag(MODULE_ID, FLAG_FOOTPRINT_LOCK) && Boolean(frameOf(tokenDoc, scene));
 }
 
 /**
@@ -376,8 +376,8 @@ class TokenSizeFigure extends StoredFigure {
   update(token, value, { stamp = false } = {}) {
     if (value === undefined) return token.getFlag(MODULE_ID, FLAG_FRONTAGE) ? { [`flags.${MODULE_ID}.${FLAG_FRONTAGE}`]: unset() } : null;
     const { size, frontage } = value ?? {};
-    const sized = !!size && (stamp || changed(token, size));
-    const stored = !!frontage && !sameFrontage(token.getFlag(MODULE_ID, FLAG_FRONTAGE), frontage);
+    const sized = Boolean(size) && (stamp || changed(token, size));
+    const stored = Boolean(frontage) && !sameFrontage(token.getFlag(MODULE_ID, FLAG_FRONTAGE), frontage);
     if (!sized && !stored) return null;
     const flags = {};
     if (sized) flags[FLAG_SIZE_STAMP] = { width: size.width, height: size.height };
@@ -386,7 +386,7 @@ class TokenSizeFigure extends StoredFigure {
   }
 
   differs(token, value) {
-    return !!value && ((!!value.size && changed(token, value.size)) || (!!value.frontage && !sameFrontage(token.getFlag(MODULE_ID, FLAG_FRONTAGE), value.frontage)));
+    return Boolean(value) && ((Boolean(value.size) && changed(token, value.size)) || (Boolean(value.frontage) && !sameFrontage(token.getFlag(MODULE_ID, FLAG_FRONTAGE), value.frontage)));
   }
 
   /** One write per scene. */
@@ -401,8 +401,8 @@ class TokenSizeFigure extends StoredFigure {
       try {
         await scene.updateEmbeddedDocuments("Token", updates);
         written += updates.length;
-      } catch (err) {
-        console.error(`${MODULE_ID} | token sizes could not be stored on scene ${scene.name ?? scene.id}`, err);
+      } catch (error) {
+        console.error(`${MODULE_ID} | token sizes could not be stored on scene ${scene.name ?? scene.id}`, error);
       }
     }
     return written;
@@ -447,8 +447,8 @@ export function installTokenAutoScale() {
     const { width, height } = doc._source ?? doc;
     try {
       await sizeAfterLoad(doc, width, height);
-    } catch (err) {
-      console.error(`${MODULE_ID} | a placed token could not be sized once the size tables loaded`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | a placed token could not be sized once the size tables loaded`, error);
     }
   });
 }

@@ -18,7 +18,7 @@ const liveSeats = new Set();
 let seatExitHooked = false;
 
 /** A host, port or session as a file-name part: lower-case letters, digits, dots and dashes, anything else an underscore. */
-const fileSafe = (s) => String(s).toLowerCase().replace(/[^a-z0-9.-]/g, "_");
+const fileSafe = (s) => String(s).toLowerCase().replaceAll(/[^a-z0-9.-]/g, "_");
 
 /**
  * Where the seat records live (`markSeat`): `acks-seats` in the repository's
@@ -220,9 +220,9 @@ export async function openSeat(browser, { name, user, role, fault = process.env.
       return performance.now() - globalThis.__acksWindows.at > ms;
     }, SETTLE_MS, { polling: 250, timeout: 30_000 });
     return { name, user: found.name, page, errors, console: ring, close };
-  } catch (e) {
+  } catch (error) {
     await close();
-    if (errors.length) e.message += `; its page's first error: ${errors[0]}`;
-    throw e;
+    if (errors.length) error.message += `; its page's first error: ${errors[0]}`;
+    throw error;
   }
 }

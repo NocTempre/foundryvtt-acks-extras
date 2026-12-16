@@ -8,7 +8,7 @@
  * byte-identical.
  */
 
-const STATS = { coreVersion: "14", createdTime: 1785551134915, modifiedTime: 1785551134915 };
+const STATS = { coreVersion: "14", createdTime: 1_785_551_134_915, modifiedTime: 1_785_551_134_915 };
 
 /**
  * Macro command: the token-controls button's own entry (scripts/treasure/deal.mjs

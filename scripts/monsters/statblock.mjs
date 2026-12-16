@@ -241,14 +241,14 @@ export function derivationTips(snapHeld, loc) {
   if (t.missing) throwTip = loc("statblock.tip.throwMissing");
   else if (t.value != null && Number(t.value) === Number(snap.attackThrow)) {
     const cite = t.cite || loc("statblock.tip.ladderOverride");
-    throwTip =
-      t.base != null && t.rows != null
+    throwTip
+      = t.base != null && t.rows != null
         ? loc("statblock.tip.throwMoved", { value: t.value, base: t.base, baseHd: t.baseHd, rows: t.rows, hd: t.hd, cite })
         : loc("statblock.tip.throwLadder", { value: t.value, hd: t.hd, cite });
   }
   const s = d.saves ?? {};
-  const savesTip =
-    s.level != null && snap.savesAs && Number(s.level) === Number(snap.saveLevel)
+  const savesTip
+    = s.level != null && snap.savesAs && Number(s.level) === Number(snap.saveLevel)
       ? loc("statblock.tip.savesMoved", { cls: snap.savesAs.cls, level: s.level, baseLevel: s.baseLevel ?? "—", baseHd: s.baseHd, hd: s.hd })
       : "";
   // Where a leader's own figures came from: its page, or the procedure with
@@ -403,7 +403,7 @@ export function statblockColumns(snap, loc) {
   // formula, and the damage bonus that takes back the grade's modifier.
   const heldGradeDie = (a) => {
     const l = snap.derived?.leader ?? {};
-    return l.source === "table" && !!l.die && l.die === a.damage && l.damage != null && (Number(a.bonusDamage) || 0) === -Number(l.damage) ? l : null;
+    return l.source === "table" && Boolean(l.die) && l.die === a.damage && l.damage != null && (Number(a.bonusDamage) || 0) === -Number(l.damage) ? l : null;
   };
   // An attack's damage tooltip: its die and the figures core adds to it (the
   // creature's modifier, named where it came from a kit's row, and the
@@ -467,7 +467,7 @@ export function statblockColumns(snap, loc) {
     const line = encLine(side);
     return row(pins, id, label, "", {
       line,
-      rollable: !!side?.formula,
+      rollable: Boolean(side?.formula),
       lineTip: line && !side?.formula ? loc("statblock.row.inUnits") : "",
     });
   };
@@ -486,7 +486,7 @@ export function statblockColumns(snap, loc) {
           ? loc("statblock.row.treasureLinked", { type: treasure.type || "—" })
           : treasure.type ? loc("statblock.row.treasureType", { type: treasure.type }) : loc("statblock.row.treasureNone"),
         post: true,
-        rollable: !!treasure.linked,
+        rollable: Boolean(treasure.linked),
       }),
     ],
   };

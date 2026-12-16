@@ -18,7 +18,7 @@ import { notifyGuidance } from "../../lib/notify.mjs";
 /** What the commission template renders: the item, the listed buyers and the workers with their plans. */
 function commissionContext(item, buyer) {
   const buyers = actingActors().map((a) => ({ id: a.uuid, name: a.name, selected: a.uuid === buyer?.uuid }));
-  if (!buyers.some((b) => b.selected) && buyers[0]) buyers[0].selected = true;
+  if (buyers.every((b) => !b.selected) && buyers[0]) buyers[0].selected = true;
   const workers = (optTable("construction", "wageAndConstructionRates")?.rows ?? []).filter((r) => !isMissingRow(r)).map((row) => {
     const plan = commissionPlan({ costCp: Math.round(item.costGp * 100), rateRow: row });
     return {
@@ -66,7 +66,7 @@ export async function openCommissionDialog(location, item, buyer = null) {
   }
   if (result?.ok) {
     ui.notifications.info(
-      game.i18n.format(`${LANG}.commissions.placed`, { name: item.name, days: result.days, wages: result.wagesGp })
+      game.i18n.format(`${LANG}.commissions.placed`, { name: item.name, days: result.days, wages: result.wagesGp }),
     );
   }
 }

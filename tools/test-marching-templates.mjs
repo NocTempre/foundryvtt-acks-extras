@@ -16,9 +16,9 @@ const test = (name, fn) => {
   try {
     fn();
     passed++;
-  } catch (err) {
+  } catch (error) {
     console.error(`FAIL ${name}`);
-    throw err;
+    throw error;
   }
 };
 
@@ -190,8 +190,8 @@ const anOrder = () => ({ id: "abc", name: "Standard", frontage: 2, cells: [{ act
 const refusal = async (fn) => {
   try {
     await fn();
-  } catch (err) {
-    return err.message;
+  } catch (error) {
+    return error.message;
   }
   return null;
 };
@@ -200,9 +200,9 @@ const atest = async (name, fn) => {
   try {
     await fn();
     passed++;
-  } catch (err) {
+  } catch (error) {
     console.error(`FAIL ${name}`);
-    throw err;
+    throw error;
   }
 };
 

@@ -113,7 +113,7 @@ async function effectListed(page, actor, name, present) {
   await shut(win);
 }
 
-const sumAc =(rows) => rows.filter((row) => row.key === AC).reduce((sum, row) => sum + Number(row.value), 0);
+const sumAc = (rows) => rows.filter((row) => row.key === AC).reduce((sum, row) => sum + Number(row.value), 0);
 
 /**
  * The Armor Class the character's sheet shows, read from its Stats tab: the figure beside the "without the shield" caption, which is the whole Armor Class

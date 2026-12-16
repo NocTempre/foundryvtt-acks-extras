@@ -202,10 +202,10 @@ async function grantRowEntries(actor, { abilities = [], items = [], spells = [] 
         await spellRows.pending;
         spellRows = libraryRows("Item", isSpell);
       }
-      const row =
-        spellRows.find((i) => fold(i.name) === f) ??
-        (f.length >= 6 ? spellRows.find((i) => fold(i.name).includes(f)) : null) ??
-        null;
+      const row
+        = spellRows.find((i) => fold(i.name) === f)
+          ?? (f.length >= 6 ? spellRows.find((i) => fold(i.name).includes(f)) : null)
+          ?? null;
       if (row?.uuid) doc = await fromUuid(row.uuid).catch(() => null);
     }
     if (doc) {
@@ -235,7 +235,7 @@ async function grantBundleRows(actor, rows, report) {
     const quantity = Math.max(1, r.quantity || 1);
     if (r.type === ITEM_TYPE.ability) {
       const mine = data.flags?.[MODULE_ID] ?? {};
-      data.flags = { ...(data.flags ?? {}), [MODULE_ID]: { ...mine, grantedFrom: mine.grantedFrom ?? refOf(r.doc) } };
+      data.flags = { ...data.flags, [MODULE_ID]: { ...mine, grantedFrom: mine.grantedFrom ?? refOf(r.doc) } };
       const copies = Array.from({ length: quantity }, () => foundry.utils.deepClone(data));
       await actor.createEmbeddedDocuments("Item", copies);
       report.granted.push(copies.length > 1 ? `${data.name} ×${copies.length}` : data.name);
@@ -328,7 +328,7 @@ export async function applyTemplate(actor, classItem, template, { generalRefs = 
     // The bonus spell is the one listed SECOND, so a shortfall removes that
     // entry rather than the last — the spellbook's first spell is the one
     // every character of the class begins with.
-    let spells = [...(template.spells ?? [])];
+    const spells = [...(template.spells ?? [])];
     if (short.spells > 0 && spells.length > 1) {
       const removed = spells.splice(1, Math.min(short.spells, spells.length - 1));
       for (const gone of removed) report.dropped.push(gone.name || gone.uuid);
@@ -484,8 +484,8 @@ export async function applyChargen(
       // loud — a silently shorter starting package reads as a missing import.
       report.dropped.length
         ? `<p><em>${game.i18n.localize(`${LANG_PREFIX}.chargen.dropped`)}</em> ${report.dropped
-            .map((n) => foundry.utils.escapeHTML(n))
-            .join(", ")}</p>`
+          .map((n) => foundry.utils.escapeHTML(n))
+          .join(", ")}</p>`
         : ""
     }${
       // A pick the package OFFERS is not a thing granted and not a thing that
@@ -493,8 +493,8 @@ export async function applyChargen(
       // to, and it is said as its own line so it is not read as either.
       report.pending.length
         ? `<p><em>${game.i18n.localize(`${LANG_PREFIX}.chargen.pending`)}</em> ${report.pending
-            .map((n) => foundry.utils.escapeHTML(n))
-            .join(", ")}</p>`
+          .map((n) => foundry.utils.escapeHTML(n))
+          .join(", ")}</p>`
         : ""
     }${
       // Granted, and not usable as the class intended: distinct from unresolved
@@ -502,8 +502,8 @@ export async function applyChargen(
       // own line rather than being folded into either.
       report.unidentified?.length
         ? `<p><em>${game.i18n.localize(`${LANG_PREFIX}.chargen.unidentified`)}</em> ${report.unidentified
-            .map((n) => foundry.utils.escapeHTML(n))
-            .join(", ")}</p>`
+          .map((n) => foundry.utils.escapeHTML(n))
+          .join(", ")}</p>`
         : ""
     }${report.unresolved.length ? `<p><em>?</em> ${report.unresolved.map((n) => foundry.utils.escapeHTML(n)).join(", ")}</p>` : ""}`,
   });

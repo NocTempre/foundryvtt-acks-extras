@@ -23,6 +23,7 @@ class Node extends EventTarget {
     this.control = control;
     this.value = value;
   }
+
   closest() {
     return this.control ? this : null;
   }

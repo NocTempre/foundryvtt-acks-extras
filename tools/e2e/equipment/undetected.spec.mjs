@@ -182,7 +182,7 @@ test("the Equipment tab's place badge counts the known magic at a place and not 
   await tab(asPlayer, "equipment");
   const place = (win) => win.locator('[data-drop="slot:neck"]');
   // The badge hover opens with the place's magic count; the rest of it is the place's capacity.
-  const count = (win, n) => place(win).locator(`[data-tooltip-text^="${label("ACKS-CHARACTER.equipment.slotUse", { magic: n }).split("{cap}")[0]}"]`);
+  const count = (win, n) => place(win).locator(`[data-tooltip-text^="${label("ACKS-CHARACTER.equipment.slotUse", { magic: n }).split("{cap}", 1)[0]}"]`);
   const wear = async (piece) => {
     await asJudge.locator(`[data-item-id="${piece.id}"]`).dragTo(place(asJudge));
     await expect(place(asJudge).locator(`[data-item-id="${piece.id}"]`)).toBeVisible();

@@ -144,7 +144,7 @@ const thresholdFigure = figureKeeper.register(new ZeroThresholdFigure());
  * it did not nothing is written and nothing is said. The figure is as old as
  * the last write of the character's experience or of the table.
  */
-export const settleZeroThreshold = classesSets.experience.command(async function settleZeroThreshold(actor) {
+export const settleZeroThreshold = classesSets.experience.command(async (actor) => {
   const data = thresholdFigure.update(actor, thresholdFigure.compute(actor));
   if (!data) return false;
   await actor.update(data);
@@ -185,7 +185,7 @@ export async function settleAdvance(actor, classItem, before) {
 }
 
 /** The dialog and its writes for the proficiencies still held: an entry of the `experience` set. */
-const settleHeld = classesSets.experience.command(async function settleHeld(actor, classItem, held) {
+const settleHeld = classesSets.experience.command(async (actor, classItem, held) => {
   // The names the settle matches on and the dialog shows come off the whole index.
   await refsReady();
   const sys = classItem.system;
@@ -206,8 +206,8 @@ const settleHeld = classesSets.experience.command(async function settleHeld(acto
     Object.values(SETTLE)
       .map((s) => `<option value="${s}"${s === answer ? " selected" : ""}>${esc(loc(`answer.${s}`))}</option>`)
       .join("");
-  const count =
-    limit == null
+  const count
+    = limit == null
       ? loc("held", { general })
       : loc("limit", { general, limit, levelPicks, intBonus: Math.max(0, intBonus), implicitSlots, over });
   const content = `
@@ -272,6 +272,6 @@ function standsBeside(actor, row, held) {
   const name = foldName(row.name);
   const ref = held.find((p) => p.id === row.id)?.ref;
   return actor.items.some(
-    (i) => i.id !== row.id && !before.has(i.id) && i.type === ITEM_TYPE.ability && (foldName(i.name) === name || (!!ref && heldRef(i) === ref)),
+    (i) => i.id !== row.id && !before.has(i.id) && i.type === ITEM_TYPE.ability && (foldName(i.name) === name || (Boolean(ref) && heldRef(i) === ref)),
   );
 }

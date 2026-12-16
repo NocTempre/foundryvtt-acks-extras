@@ -161,8 +161,8 @@ function assignOwnership() {
     let files;
     try {
       files = repoSourceFiles(root);
-    } catch (err) {
-      note(`WARN ${repo}: git ls-files failed (${err.message.split("\n")[0]}) — ownership audit skipped`);
+    } catch (error) {
+      note(`WARN ${repo}: git ls-files failed (${error.message.split("\n", 1)[0]}) — ownership audit skipped`);
       continue;
     }
     const repoClusters = CLUSTERS.filter((c) => c.repo === repo);
@@ -227,8 +227,8 @@ let state = null;
 if (!FULL && fs.existsSync(statePath)) {
   try {
     state = JSON.parse(fs.readFileSync(statePath, "utf8"));
-  } catch (err) {
-    note(`WARN state.json unreadable (${err.message}) — falling back to a full sweep`);
+  } catch (error) {
+    note(`WARN state.json unreadable (${error.message}) — falling back to a full sweep`);
   }
 }
 
@@ -237,12 +237,12 @@ for (const [repo, root] of Object.entries(REPOS)) heads[repo] = headOf(root);
 
 let selected;
 let mode;
-let changedByRepo = {};
+const changedByRepo = {};
 
 if (onlyClusters.length) {
   mode = "explicit";
   selected = CLUSTERS.filter((c) => onlyClusters.includes(c.id));
-  const unknown = onlyClusters.filter((id) => !CLUSTERS.some((c) => c.id === id));
+  const unknown = onlyClusters.filter((id) => CLUSTERS.every((c) => !(c.id === id)));
   if (unknown.length) {
     note(`ERROR unknown cluster id(s): ${unknown.join(", ")}`);
     process.exit(1);
@@ -264,8 +264,8 @@ if (onlyClusters.length) {
     let changed;
     try {
       changed = git(root, ["diff", "--name-only", `${since}`, "HEAD"]).split("\n").filter(Boolean);
-    } catch (err) {
-      note(`WARN ${repo}: git diff from ${since.slice(0, 8)} failed (${err.message.split("\n")[0]}) — sweeping all of its clusters`);
+    } catch (error) {
+      note(`WARN ${repo}: git diff from ${since.slice(0, 8)} failed (${error.message.split("\n", 1)[0]}) — sweeping all of its clusters`);
       for (const c of CLUSTERS.filter((x) => x.repo === repo)) touched.add(c.id);
       continue;
     }
@@ -352,7 +352,7 @@ const payload = {
   })),
   allClusterIds: CLUSTERS.map((c) => c.id),
   sweptClusterIds: selected.map((c) => c.id),
-  carriedClusterIds: CLUSTERS.map((c) => c.id).filter((id) => !selected.some((c) => c.id === id)),
+  carriedClusterIds: CLUSTERS.map((c) => c.id).filter((id) => selected.every((c) => !(c.id === id))),
   extractVocab: needVocab && !reuseVocab,
   vocab: reuseVocab ? vocabCache : null,
   autoOwnedFiles: autoOwned,
@@ -360,10 +360,10 @@ const payload = {
 };
 
 note(
-  `plan: mode=${mode} lens=${lensLabel} categories=${lens.categories.length}/${ALL_CATEGORY_IDS.length}` +
-    ` clusters=${selected.length}/${CLUSTERS.length}` +
-    ` (${selected.map((c) => c.id).join(",") || "none"})` +
-    ` vocab=${payload.extractVocab ? "extract" : reuseVocab ? "cached" : "not needed"}`
+  `plan: mode=${mode} lens=${lensLabel} categories=${lens.categories.length}/${ALL_CATEGORY_IDS.length}`
+  + ` clusters=${selected.length}/${CLUSTERS.length}`
+  + ` (${selected.map((c) => c.id).join(",") || "none"})`
+  + ` vocab=${payload.extractVocab ? "extract" : reuseVocab ? "cached" : "not needed"}`,
 );
 
 /* ------------------------------------------------- emit a runnable script --- */
@@ -384,7 +384,7 @@ function emitRunnable() {
   }
   // JSON is a valid JS expression except for these two raw line terminators,
   // which are legal in JSON strings but break a JS source literal.
-  const literal = JSON.stringify(payload, null, 2).replaceAll("\u2028", "\\u2028").replaceAll("\u2029", "\\u2029");
+  const literal = JSON.stringify(payload, null, 2).replaceAll("\u{2028}", "\\u2028").replaceAll("\u{2029}", "\\u2029");
   const generated = template.replace(SLOT, `const BAKED_PLAN = ${literal}`);
   const runDir = path.join(auditDir, "run");
   fs.mkdirSync(runDir, { recursive: true });
@@ -399,7 +399,7 @@ if (!selected.length) {
   note(
     lens.surfaces
       ? "No selected cluster can carry this lens's categories — widen the lens or pass --full."
-      : "Nothing changed since the last sweep — no workflow run needed."
+      : "Nothing changed since the last sweep — no workflow run needed.",
   );
   note("No runnable script written; there is nothing to sweep.");
 } else {

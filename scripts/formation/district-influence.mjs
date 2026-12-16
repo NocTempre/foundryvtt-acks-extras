@@ -16,9 +16,9 @@ export function installDistrictInfluence() {
   Hooks.on(HOOKS.INFLUENCE_MODIFIERS, (context) => {
     try {
       pushDistrictModifier(context);
-    } catch (err) {
+    } catch (error) {
       // A listener that throws must not stop the roller from opening.
-      console.error(`${MODULE_ID} | district influence modifier failed`, err);
+      console.error(`${MODULE_ID} | district influence modifier failed`, error);
     }
   });
 }

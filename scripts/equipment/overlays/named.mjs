@@ -46,7 +46,7 @@ export const overlayEnabled = overlayGate(SETTINGS.OVERLAY_NAMED);
  */
 export function trackerVisible({ isNamed: namedItem, disguised, isGM, overlayOn }) {
   if (namedItem) return isGM || !disguised;
-  return !!(overlayOn && isGM);
+  return Boolean(overlayOn && isGM);
 }
 
 /** The named-item record on an item, or null. */
@@ -56,7 +56,7 @@ export function namedOf(item) {
 
 /** Whether the item carries a named-item record. */
 export function isNamed(item) {
-  return !!namedOf(item);
+  return Boolean(namedOf(item));
 }
 
 /**
@@ -96,7 +96,7 @@ export function unlockedBonuses(item) {
 export function nameMatches(item, spoken) {
   const rec = namedOf(item);
   if (!rec?.trueName) return false;
-  const norm = (s) => String(s ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+  const norm = (s) => String(s ?? "").trim().toLowerCase().replaceAll(/\s+/g, " ");
   return norm(rec.trueName) === norm(spoken);
 }
 
@@ -123,7 +123,7 @@ export function resolveGuess(item, actor, spoken) {
   if (!canGuess(item, actor)) return { allowed: false, correct: false, updates: {} };
   const rec = namedOf(item);
   const correct = nameMatches(item, spoken);
-  const guesses = { ...(rec.guesses ?? {}) };
+  const guesses = { ...rec.guesses };
   const updates = {};
   if (correct) {
     updates[`flags.${MODULE_ID}.${ITEM_FLAGS.NAMED}.revealed`] = true;

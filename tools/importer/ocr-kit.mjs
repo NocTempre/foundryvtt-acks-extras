@@ -161,7 +161,7 @@ async function boxReadsFor(page, extraction, { fresh = false } = {}) {
       const reader = await createReader();
       try {
         const fulls = [];
-        const proxy = { readBox: async (s, b, o) => (fulls.push(await reader.readBox(s, b, o)), fulls[fulls.length - 1]) };
+        const proxy = { readBox: async (s, b, o) => (fulls.push(await reader.readBox(s, b, o)), fulls.at(-1)) };
         const reads = await readBoxReads(proxy, scaled, { read: missing });
         missing.forEach((spec, i) => {
           const { confidence, lines } = fulls[i];
@@ -172,7 +172,7 @@ async function boxReadsFor(page, extraction, { fresh = false } = {}) {
       }
     });
     ensure(path.dirname(file));
-    fs.writeFileSync(file, JSON.stringify(kept) + "\n");
+    fs.writeFileSync(file, `${JSON.stringify(kept)}\n`);
     console.log(`read ${missing.length} box(es) of p.${page} in ${secs(t0)} s`);
   }
   const held = extraction.read.map((spec) => kept.boxes[boxKey(spec)]);
@@ -196,7 +196,8 @@ const rawLineOf = (read, j) => Math.min(j, read.lines.length - 1);
 async function cmdHashes([first, last]) {
   const keys = ["samples", "scaled", "text"];
   const rows = j0Rows().filter((r) => r.page >= (Number(first) || 0) && r.page <= (Number(last) || 9999));
-  let equal = 0, total = 0;
+  let equal = 0;
+  let total = 0;
   await withPinned(async (pinned) => {
     const reader = await createReader();
     try {
@@ -255,7 +256,7 @@ async function wholeFor(page, { fresh = false } = {}) {
     }
   });
   ensure(OUT);
-  fs.writeFileSync(file, JSON.stringify(out) + "\n");
+  fs.writeFileSync(file, `${JSON.stringify(out)}\n`);
   console.log(`read p.${page} whole in ${secs(t0)} s`);
   return out;
 }
@@ -285,7 +286,7 @@ async function cmdPropose([pageArg], flags) {
   const whole = await wholeFor(page);
   const { read, notes } = proposeBoxes(geometryOf(whole), { width: whole.samples.width, height: whole.samples.height, ...(flags.tall ? { tall: flags.tall } : {}) });
   ensure(OUT);
-  fs.writeFileSync(path.join(OUT, `p${page}-propose.json`), JSON.stringify(read, null, 1) + "\n");
+  fs.writeFileSync(path.join(OUT, `p${page}-propose.json`), `${JSON.stringify(read, null, 1)}\n`);
   console.log(`${read.length} box(es) proposed for p.${page} in reading order (psm 6 each; edit freely):`);
   console.log(JSON.stringify(read));
   for (const n of notes) console.log(`note: ${n}`);
@@ -311,9 +312,10 @@ async function cmdScore([pageArg], flags) {
   console.log(`in order: ${s.matched}/${s.oracle} oracle tokens (${pct(s.matched, s.oracle)}%); read tokens ${s.read}, ${s.extra} not in the oracle's sequence (${pct(s.extra, s.read)}%); line-end hyphens joined ${joins}`);
   console.log(`digit tokens: oracle ${s.oracleDigits}, the read lacks ${s.lackingDigits} (superscript ordinals ${s.lackingOrdinals}, other ${s.lackingDigits - s.lackingOrdinals}); the read has ${s.extraDigits} the oracle lacks`);
   const lines = [`# p.${page} pairs: oracle tokens the read lacks, and read tokens the oracle lacks, with matched context`];
-  const want = oracle, got = tokens.map((t) => t.t);
+  const want = oracle;
+  const got = tokens.map((t) => t.t);
   s.gaps.forEach((g, k) => {
-    const ctx = (a, lo, hi) => a.slice(Math.max(0, lo - 3), lo).join(" ") + " | " + a.slice(hi, hi + 3).join(" ");
+    const ctx = (a, lo, hi) => `${a.slice(Math.max(0, lo - 3), lo).join(" ")} | ${a.slice(hi, hi + 3).join(" ")}`;
     lines.push(
       `gap ${k} ${g.at} box ${g.box} line ${g.line}: lack ${g.want[1] - g.want[0]} (${g.wantDigits} digit), extra ${g.got[1] - g.got[0]} (${g.gotDigits} digit)`,
       `  oracle: ${want.slice(...g.want).join(" ") || "-"}   [${ctx(want, g.want[0], g.want[1])}]`,
@@ -322,7 +324,7 @@ async function cmdScore([pageArg], flags) {
   });
   ensure(OUT);
   const pairs = path.join(OUT, `p${page}-pairs.txt`);
-  fs.writeFileSync(pairs, lines.join("\n") + "\n");
+  fs.writeFileSync(pairs, `${lines.join("\n")}\n`);
   console.log(`${s.gaps.length} gap(s), pairs in ${pairs}`);
   const shown = flags.all ? s.gaps : s.gaps.slice(0, 60);
   shown.forEach((g, k) => console.log(`  gap ${k}: ${g.at} box ${g.box} line ${g.line}: lack ${g.want[1] - g.want[0]} (${g.wantDigits} digit), extra ${g.got[1] - g.got[0]} (${g.gotDigits} digit)`));
@@ -376,7 +378,8 @@ async function cmdCrop([pageArg, ...rest], flags) {
     const read = boxReads[b];
     const raw = rawLineOf(read, l);
     if (raw < 0) throw new Error(`box ${b} read no line`);
-    let bbox = fulls[b].lines[raw].bbox, tag = `box${b}-line${l}`;
+    let bbox = fulls[b].lines[raw].bbox;
+    let tag = `box${b}-line${l}`;
     if (flags.word) {
       const words = fulls[b].lines[raw].words;
       if (!words[w]) throw new Error(`line ${l} of box ${b} has ${words.length} word(s)`);
@@ -399,7 +402,8 @@ async function cmdStat([pageArg], flags) {
   const { boxReads, fulls } = await boxReadsFor(page, extraction, { fresh: flags.fresh });
   const { boxText } = pictureRuns(boxReads, extraction);
   const out = [`# p.${page} stat blocks of the corrected read: box line tok figure bbox(source samples)`];
-  let blocks = 0, figures = 0;
+  let blocks = 0;
+  let figures = 0;
   boxText.forEach((text, b) => {
     const lines = text.split("\n");
     for (const span of statBlocks(lines)) {
@@ -427,7 +431,7 @@ async function cmdStat([pageArg], flags) {
   });
   ensure(OUT);
   const file = path.join(OUT, `p${page}-stat.txt`);
-  fs.writeFileSync(file, out.join("\n") + "\n");
+  fs.writeFileSync(file, `${out.join("\n")}\n`);
   console.log(`${blocks} stat block(s), ${figures} figure token(s); figures and bboxes in ${file}`);
 }
 
@@ -444,7 +448,8 @@ async function placementOf(pdfPage, name) {
   const ops = await pdfPage.getOperatorList();
   const stack = [];
   let ctm = [1, 0, 0, 1, 0, 0];
-  let found = null, paints = 0;
+  let found = null;
+  let paints = 0;
   for (let i = 0; i < ops.fnArray.length; i++) {
     const fn = ops.fnArray[i];
     if (fn === OPS.save) stack.push(ctm);
@@ -520,7 +525,8 @@ const FLAG_ARITY = { extraction: 1, scale: 1, box: 1, line: 2, word: 3, pt: 2, r
 
 /** Split an argument list into positionals and flags (`--box 2`, `--line 2 5`, …). */
 export function parseArgs(argv) {
-  const positional = [], flags = {};
+  const positional = [];
+  const flags = {};
   for (let i = 0; i < argv.length; i++) {
     if (!argv[i].startsWith("--")) {
       positional.push(argv[i]);
@@ -563,8 +569,8 @@ async function main() {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     await main();
-  } catch (err) {
-    console.error(err.message);
+  } catch (error) {
+    console.error(error.message);
     process.exitCode = 1;
   }
 }

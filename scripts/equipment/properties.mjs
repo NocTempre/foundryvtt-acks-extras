@@ -194,7 +194,7 @@ export async function recomputeItemFields(item, overrides = {}) {
   const itemLossAc = "itemLossAc" in overrides ? overrides.itemLossAc : itemLossAcOf(item);
   const named = "named" in overrides ? overrides.named : unlockedBonuses(item);
   const anyNamed = Object.values(named ?? {}).some((n) => n > 0);
-  const anyLayer = !!scavenged || itemLossAc > 0 || anyNamed || variationItemsOf(item).length > 0;
+  const anyLayer = Boolean(scavenged) || itemLossAc > 0 || anyNamed || variationItemsOf(item).length > 0;
 
   const stored = item.getFlag?.(MODULE_ID, PRISTINE) ?? null;
   // With no snapshot yet, the item as it stands IS pristine.

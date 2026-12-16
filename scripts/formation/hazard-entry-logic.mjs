@@ -83,7 +83,7 @@ export function figureKeysOf(kind) {
  *   conditions: Array<{key: string, hidden: boolean}>}>}
  */
 export function entryModel(places, hazardKeyOf, entered) {
-  const wanted = new Set(entered ?? []);
+  const wanted = new Set(entered);
   const model = [];
   for (const place of uniquePlaces(places)) {
     if (!wanted.has(place.uuid)) continue;

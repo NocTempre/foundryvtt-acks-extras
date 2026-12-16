@@ -53,7 +53,7 @@ check("a window before the anchor is read the same way", before?.map((r) => r.la
 /* --- a bulleted list: each bullet opens a sentence --------------------------------------- */
 
 // A symbol font hands a bullet over as a C1 control as often as U+2022.
-for (const bullet of ["\u008d", "•", ""]) {
+for (const bullet of ["\u{8D}", "•", ""]) {
   const listed = read([`The fen folk are listed below. ${bullet} Marsh Stalker: moves quietly`, `${bullet} Bog Lantern: glows when water is near`]);
   check(`an item after a bullet (U+${bullet.codePointAt(0).toString(16).toUpperCase()}) is a title, the next bullet left out of the text before it`,
     listed?.map((r) => r.label).join("|") === "Marsh Stalker|Bog Lantern" && listed[0].text === "moves quietly" && listed[1].text === "glows when water is near",

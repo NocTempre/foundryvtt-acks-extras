@@ -126,8 +126,8 @@ async function main() {
       const scanned = effectScan(paras, registers);
       if (scanned.length > got.length) {
         console.log(
-          `      note ${id}: scan had ${scanned.length} effect(s), extraction authors ${got.length}` +
-            ` — confirm the extraction is complete (it replaces the scan): ${scanned.map((e) => `${e.type}/${e.target ?? ""}`).join(", ")}`,
+          `      note ${id}: scan had ${scanned.length} effect(s), extraction authors ${got.length}`
+          + ` — confirm the extraction is complete (it replaces the scan): ${scanned.map((e) => `${e.type}/${e.target ?? ""}`).join(", ")}`,
         );
       }
     }
@@ -145,7 +145,7 @@ async function main() {
     if (apply) {
       for (const key of ["rolls", "effects", "assists", "meta"]) {
         if (!extraction[key]) continue;
-        found.row[key] = key === "meta" || key === "assists" ? { ...(found.row[key] ?? {}), ...extraction[key] } : extraction[key];
+        found.row[key] = key === "meta" || key === "assists" ? { ...found.row[key], ...extraction[key] } : extraction[key];
       }
       touched.add(found.file);
       merged++;
@@ -155,7 +155,7 @@ async function main() {
   if (apply) {
     for (const file of touched) {
       const list = [...rows.values()].filter((v) => v.file === file).map((v) => v.row);
-      fs.writeFileSync(file, JSON.stringify(list, null, 2) + "\n");
+      fs.writeFileSync(file, `${JSON.stringify(list, null, 2)}\n`);
     }
   }
   console.log(
@@ -164,7 +164,7 @@ async function main() {
   if (!apply) console.log("(dry run — pass --apply to write)");
 }
 
-main().catch((err) => {
-  console.error(err.stack || err.message);
+main().catch((error) => {
+  console.error(error.stack || error.message);
   process.exit(1);
 });

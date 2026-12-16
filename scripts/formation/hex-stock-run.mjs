@@ -54,7 +54,7 @@ export const STOCK_FLAG = "hexStock";
 const DIALOG_TEMPLATE = `modules/${MODULE_ID}/templates/formation/hex-stock-dialog.hbs`;
 
 const worldNow = () => Number(game.time?.worldTime) || 0;
-const hasOwn = (obj, key) => !!obj && Object.hasOwn(obj, key);
+const hasOwn = (obj, key) => Boolean(obj) && Object.hasOwn(obj, key);
 const flagPath = (key) => `flags.${MODULE_ID}.${STOCK_FLAG}.${key}`;
 
 /* -------------------------------------------- */
@@ -77,7 +77,7 @@ export function trueHexOf(formation) {
   if (!scene) return null;
   const lost = lostOf(travelOf(formation));
   const astray = lost.active;
-  const token = truePositionToken(scene, formation, { open: !!lost.phase });
+  const token = truePositionToken(scene, formation, { open: Boolean(lost.phase) });
   if (token && isHexScene(scene)) {
     const center = tokenCentre(token, scene);
     const offset = scene.grid.getOffset(center);
@@ -140,7 +140,7 @@ export async function stockFromInputs(formation, inputs = {}) {
 }
 
 /** The stocking with the lairs and the encounter chain's tables in hand (the `stock` set). */
-const stockWithTables = formationSets.stock.command(async function stockWithTables(formation, here, { terrain, territory, substitute, judgeCount, rng } = {}) {
+const stockWithTables = formationSets.stock.command(async (formation, here, { terrain, territory, substitute, judgeCount, rng } = {}) => {
   const result = stockHex({
     row: ENCOUNTER_TERRAINS[terrain]?.lairs ?? null,
     terrain, territory, substitute, judgeCount,
@@ -172,11 +172,11 @@ function dialogContext(values, needs) {
     territories: TERRITORY_KEYS.map((key) => ({
       key, label: loc(`travel.territory.${key}`), selected: key === values.territory,
     })),
-    substitute: !!values.substitute,
+    substitute: Boolean(values.substitute),
     count: values.judgeCount ?? "",
     dice: dicePicked,
-    countRequired: !!needs || dicePicked == null,
-    needsCount: !!needs?.needsCount,
+    countRequired: Boolean(needs) || dicePicked == null,
+    needsCount: Boolean(needs?.needsCount),
   };
 }
 
@@ -196,7 +196,7 @@ async function askStockInputs(values, needs) {
           return {
             terrain: f.terrain.value,
             territory: f.territory.value,
-            substitute: !!f.substitute?.checked,
+            substitute: Boolean(f.substitute?.checked),
             judgeCount: typed === "" ? null : Number(typed),
           };
         },
@@ -434,7 +434,7 @@ export async function surveyHex(formation, { auto = false } = {}) {
     summary: "survey",
     secret: true,
     messageId: message?.id ?? null,
-    data: { state: outcome.state, reveals: !!outcome.reveals, told },
+    data: { state: outcome.state, reveals: Boolean(outcome.reveals), told },
   });
   return { outcome: outcome.state, told, trustworthy };
 }
@@ -549,7 +549,7 @@ export function hexStockView(formation) {
     stocked: record?.stocked === true,
     points,
     unfound: unfoundPoints(record, formation.id).length,
-    canSurvey: !!surveyorOf(formation),
+    canSurvey: Boolean(surveyorOf(formation)),
     assessed: record?.assessments?.[formation.id] ?? null,
   };
 }
@@ -590,5 +590,5 @@ export function foundPointsView(formation) {
         openUuid: place?.testUserPermission?.(game.user, "LIMITED") ? p.placeUuid : null,
       };
     });
-  return { points, canSurvey: !!surveyorOf(formation), gmConnected: !!game.users?.activeGM };
+  return { points, canSurvey: Boolean(surveyorOf(formation)), gmConnected: Boolean(game.users?.activeGM) };
 }

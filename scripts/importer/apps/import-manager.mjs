@@ -185,9 +185,9 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
 
   /** @override */
   async _prepareContext() {
-    const isGM = !!game.user?.isGM;
+    const isGM = Boolean(game.user?.isGM);
     const api = host?.api ?? null;
-    const ready = !!api;
+    const ready = Boolean(api);
     const steps = isGM ? (host?.steps ?? []).map(([key]) => ({ key, label: loc(`gs.${key}`) })) : [];
     const pick = this.#rebuildPick;
     const rebuild = (ready && isGM ? api.rebuildOptions() : []).map((g) => ({
@@ -203,12 +203,12 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
     const found = ready && isGM && host.tokenArt ? await host.tokenArt.sources().catch(() => []) : [];
     this.#tokenSources = new Map(found.map((s) => [s.id, s]));
     return {
-      tokenArt: found.map((s) => ({ id: s.id, label: loc("manager.tokenArt.applyButton",{ title: s.title }) })),
-      tokenArtRestore: ready && isGM && !!(await host.tokenArt?.hasFlag()),
+      tokenArt: found.map((s) => ({ id: s.id, label: loc("manager.tokenArt.applyButton", { title: s.title }) })),
+      tokenArtRestore: ready && isGM && Boolean(await host.tokenArt?.hasFlag()),
       tabs,
       ready,
       isGM,
-      busy: !!this.#busy,
+      busy: Boolean(this.#busy),
       busyText: this.#busy,
       booksHtml: this.#panel?.html ?? "",
       steps,
@@ -351,7 +351,7 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
     return {
       ...row,
       census: this.#censusText(row.census),
-      hasAdventure: !!row.census?.adventure,
+      hasAdventure: Boolean(row.census?.adventure),
       maps: maps ? { ...maps, rows } : null,
       shelvedIds: (maps?.shelved ?? []).join(" "),
       mapsOpen: this.#mapsOpen.has(row.id),
@@ -387,9 +387,9 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
     await this.render();
     try {
       await fn();
-    } catch (err) {
-      console.error(`${MODULE_ID} | import manager: ${label}`, err);
-      notifyFault("error", `${MODULE_ID} | ${label}: ${err?.message ?? err}`);
+    } catch (error) {
+      console.error(`${MODULE_ID} | import manager: ${label}`, error);
+      notifyFault("error", `${MODULE_ID} | ${label}: ${error?.message ?? error}`);
     } finally {
       this.#busy = "";
       this.render();
@@ -462,9 +462,9 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
     await this.render();
     try {
       await fn();
-    } catch (err) {
-      console.error(`${MODULE_ID} | import manager: posts`, err);
-      notifyFault("error", `${MODULE_ID} | ${loc("posts.load")}: ${err?.message ?? err}`);
+    } catch (error) {
+      console.error(`${MODULE_ID} | import manager: posts`, error);
+      notifyFault("error", `${MODULE_ID} | ${loc("posts.load")}: ${error?.message ?? error}`);
     } finally {
       this.#busy = "";
       await this.render();

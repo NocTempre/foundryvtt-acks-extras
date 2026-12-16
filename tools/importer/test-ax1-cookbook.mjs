@@ -42,7 +42,7 @@ const sectioned = (id) => inSpace(id).filter(([, e]) => e.fields?.name?.hash != 
 
 /** The integers a key covers: "5-8" is 5 to 8, "11c-l" and "11c" are 11. */
 const integersOf = (key) => {
-  const m = /^(\d+)(?:-(\d+)(?![A-Za-z]))?/.exec(key);
+  const m = /^(\d+)(?:-(\d+)(?![A-Z]))?/i.exec(key);
   const out = [];
   for (let i = Number(m[1]); i <= Number(m[2] ?? m[1]); i++) out.push(i);
   return out;
@@ -87,7 +87,7 @@ for (const space of SPACES) {
       const key = bareKey(e.fields.name.number);
       // A lettered key ("11c") sits under the number it letters; only a key
       // with no letter, or a range, keys the number itself.
-      if (/^\d+[A-Za-z]/.test(key)) continue;
+      if (/^\d+[A-Z]/i.test(key)) continue;
       for (const i of integersOf(key)) seen.set(i, [...(seen.get(i) ?? []), id]);
     }
     const missing = [];
@@ -113,7 +113,7 @@ for (const space of SPACES) {
 
   t(`${space.id}: a lettered area stands under the area it letters`, () => {
     const wrong = numbered(space.id).filter(([, e]) => {
-      const base = /^(\d+)[A-Za-z]/.exec(bareKey(e.fields.name.number))?.[1];
+      const base = /^(\d+)[A-Z]/i.exec(bareKey(e.fields.name.number))?.[1];
       if (!base) return false;
       const parent = spaceKeyed({ id: space.id, name: row.name }, `${base}.`).id;
       return parent in entries && e.meta.parent !== parent;
@@ -142,10 +142,13 @@ t("an occupant is read by its quick-stat label: a creature, a count and its stat
   const wrong = [];
   for (const [id, e] of occupied) {
     const f = e.fields;
-    const at = Object.keys(f).filter((k) => /^occupants\.\d+\.stats$/.test(k)).map((k) => Number(k.split(".")[1])).sort((a, b) => a - b);
+    const at = Object.keys(f).filter((k) => /^occupants\.\d+\.stats$/.test(k)).map((k) => Number(k.split(".", 2)[1])).sort((a, b) => a - b);
     if (at.some((i, j) => i !== j)) wrong.push(`${id}: occupants not numbered from 0`);
     for (const i of at) {
-      const name = f[`occupants.${i}.name`], count = f[`occupants.${i}.count`], stats = f[`occupants.${i}.stats`], creature = f[`creatures.${i}`];
+      const name = f[`occupants.${i}.name`];
+      const count = f[`occupants.${i}.count`];
+      const stats = f[`occupants.${i}.stats`];
+      const creature = f[`creatures.${i}`];
       if (name?.table !== "creature" || name.op !== "value") wrong.push(`${id}.${i}: name`);
       if (count?.pattern !== "countParen") wrong.push(`${id}.${i}: count`);
       if (stats?.pattern !== "statline") wrong.push(`${id}.${i}: stats`);
@@ -166,8 +169,8 @@ t("the book's 11 inhabitants are NPC 1 to NPC 11, read off the page by key", () 
   assert.deepEqual(people.map(([id]) => id).sort(), Array.from({ length: 11 }, (_, i) => `ax1.npc${i + 1}`).sort());
   const wrong = people.filter(([id, e]) => {
     const name = e.fields?.name;
-    return e.name !== `NPC ${id.slice(7)}` || name?.op !== "heading" || !/^[0-9a-z]+$/.test(name.hash ?? "") ||
-      [name, ...(name.parts ?? [])].some((p) => "text" in p || "display" in p);
+    return e.name !== `NPC ${id.slice(7)}` || name?.op !== "heading" || !/^[0-9a-z]+$/.test(name.hash ?? "")
+      || [name, ...(name.parts ?? [])].some((p) => "text" in p || "display" in p);
   });
   assert.deepEqual(wrong.map(([id]) => id), []);
 });
@@ -225,7 +228,7 @@ t("the fort's maps are city maps, its dungeon's levels are delved, and the regio
 });
 
 t("a map is indoors exactly when its walls are traced: every building plan and both levels, and not the fort's overview, the region's two pictures or a block's drawing", () => {
-  const walled = Object.entries(cb.scenes).filter(([, row]) => row.kind === "kind.scene").map(([id, row]) => [id, !!row.scene.walls]);
+  const walled = Object.entries(cb.scenes).filter(([, row]) => row.kind === "kind.scene").map(([id, row]) => [id, Boolean(row.scene.walls)]);
   assert.deepEqual(walled.filter(([, w]) => !w).map(([id]) => id).sort(), ["ax1.fort14Map1", "ax1.fort9Map1", "ax1.fortMap", "ax1.p76Map", "ax1.regionMap"]);
 });
 
@@ -257,7 +260,7 @@ t("each dungeon level is one zone over its plan, reading its chance, interval an
 });
 
 t("the forest is a zone over part of the region map, reading its chance and its travel factor off the page with the forest's list", () => {
-  const [[id, { zone }]] = Object.entries(cb.scenes).filter(([, row]) => row.zone?.scene === "ax1.regionMap");
+  const [id, { zone }] = Object.entries(cb.scenes).find(([, row]) => row.zone?.scene === "ax1.regionMap");
   const patterns = Object.fromEntries(Object.entries(zone.fields).map(([field, f]) => [field, f.pattern]));
   assert.deepEqual(patterns, { target: "rollTarget", travel: "factor" }, id);
   const { crop } = cb.scenes[zone.scene].scene;
@@ -284,7 +287,8 @@ t("no two areas' or inhabitants' boxes meet on a page", () => {
   const meet = [];
   for (let i = 0; i < boxes.length; i++) {
     for (let j = i + 1; j < boxes.length; j++) {
-      const p = boxes[i], q = boxes[j];
+      const p = boxes[i];
+      const q = boxes[j];
       if (p.id === q.id || p.page !== q.page) continue;
       const w = Math.min(p.b.x1, q.b.x1) - Math.max(p.b.x0, q.b.x0);
       const h = Math.min(p.b.y1, q.b.y1) - Math.max(p.b.y0, q.b.y0);
@@ -331,7 +335,7 @@ t("a passage reads no text another row reads", () => {
     const mine = boxesOf(entries[row.id]?.fields?.description);
     assert.ok(mine.length > 0, `${row.id} reads paragraphs`);
     for (const [id, e] of Object.entries(entries)) {
-      if (id === row.id || !(e.pages ?? []).some((p) => row.pages.includes(p))) continue;
+      if (id === row.id || (e.pages ?? []).every((p) => !row.pages.includes(p))) continue;
       const theirs = ["description", "rows"].flatMap((k) => boxesOf(e.fields?.[k]));
       const meeting = mine.filter((o) => theirs.some((q) => q.page === o.page && meets(o.b, q.b)));
       assert.deepEqual(meeting, [], `${row.id} against ${id}`);

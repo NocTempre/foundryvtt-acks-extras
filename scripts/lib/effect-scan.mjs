@@ -388,7 +388,7 @@ function modifierOf(raw, { item, index, unaudited }, { actor, target, scope, app
   if (!isRecord(raw)) return null;
   const effect = /** @type {AbilityEffect} */ (raw);
   if (effect.type !== "modifier" || effect.target !== target) return null;
-  // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- a blank subject names none, as a missing one does
+
   if ((effect.appliesTo || "self") !== appliesTo) return null;
   const verdict = scopeApplies(effect, scope);
   if (!verdict.applies && !verdict.undetermined) return null;
@@ -397,11 +397,11 @@ function modifierOf(raw, { item, index, unaudited }, { actor, target, scope, app
   return {
     itemId: item.id,
     index,
-    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an unnamed item falls back to the target
+
     label: item.name || target,
     value,
     situational: Boolean(effect.condition) || verdict.undetermined,
-    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- a blank condition is none
+
     condition: effect.condition || null,
     tones: Array.isArray(effect.tones) ? effect.tones.map(String) : [],
     vsKinds: Array.isArray(effect.vsKinds) ? effect.vsKinds.map((kind) => String(kind).toLowerCase()) : [],

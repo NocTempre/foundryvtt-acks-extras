@@ -61,7 +61,7 @@ eq("the assembled table sits under the light table's id", Object.keys(assembleLi
 /* ------------------------------ wiring ------------------------------ */
 
 eq("the binding answers for lib's light document", LIGHT_DOC_ID, LIGHT_DOC);
-check("the assembled table is produced from the extraction's raw table", PRODUCES[LIGHT_DOC][LIGHT_TABLE] === "lightProse" && !!TABLE_EXTRACTIONS.light.tables.lightProse);
+check("the assembled table is produced from the extraction's raw table", PRODUCES[LIGHT_DOC][LIGHT_TABLE] === "lightProse" && Boolean(TABLE_EXTRACTIONS.light.tables.lightProse));
 check("every reach window the binding prices is an extraction value", Object.keys(REACH_KINDS).every((key) => TABLE_EXTRACTIONS.light.tables.lightProse.values.some((v) => v.key === key)));
 check("no import service, nothing assembled", (await applyLightImport()).assembled.length === 0);
 

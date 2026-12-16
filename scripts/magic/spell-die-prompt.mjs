@@ -42,7 +42,7 @@ const PARTS = offerParts("spell-die-offer");
 const liveLookups = () => ({ byCookbookId, fromUuidSync: (uuid) => globalThis.fromUuidSync?.(uuid) });
 
 /** Whether this seat may keep a die for every copy. */
-const mayKeepForAll = () => !!game.user?.can?.("SETTINGS_MODIFY");
+const mayKeepForAll = () => Boolean(game.user?.can?.("SETTINGS_MODIFY"));
 
 /**
  * Which keep this seat is offered for `spell`: `"all"` where it may modify world
@@ -206,7 +206,7 @@ let cardLookups = liveLookups;
 function draw(root, offer, said = "") {
   const spell = offer.spellUuid ? fromUuidSync(offer.spellUuid) : null;
   const count = spell ? blankCount(planKeepForAll(spell, offer.rowKey, { lookups: cardLookups() })) : 0;
-  const state = offerState({ count, mayKeep: mayKeepForAll(), found: !!spell });
+  const state = offerState({ count, mayKeep: mayKeepForAll(), found: Boolean(spell) });
   drawOffer(root, PARTS, { offered: state === "offered", text: said || (state === "offered" ? "" : loc(`offer.${state}`, { spell: offer.spell, die: offer.die })) });
 }
 
@@ -229,7 +229,7 @@ function bind(root, offer) {
   bindOffer(root, PARTS, {
     first: () => drawHeld(root, offer),
     refresh: () => draw(root, offer),
-    may: () => mayKeepForAll() && !!spellOf(),
+    may: () => mayKeepForAll() && Boolean(spellOf()),
     act: async () => {
       const spell = spellOf();
       await twinHeld(spell);

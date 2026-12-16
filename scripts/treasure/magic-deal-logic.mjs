@@ -125,9 +125,9 @@ export function unknownTruth(truth, placeholder = null) {
   if (truth.coin) return truth;
   const data = truth.source?.data ? structuredClone(truth.source.data) : null;
   if (data) {
-    data.flags = { ...(data.flags ?? {}) };
-    data.flags[MODULE_ID] = { ...(data.flags[MODULE_ID] ?? {}) };
-    const markets = { ...(data.flags[MODULE_ID].markets ?? {}), magic: true, identified: "none", detected: false };
+    data.flags = { ...data.flags };
+    data.flags[MODULE_ID] = { ...data.flags[MODULE_ID] };
+    const markets = { ...data.flags[MODULE_ID].markets, magic: true, identified: "none", detected: false };
     delete markets.curseKnown;
     data.flags[MODULE_ID].markets = markets;
   }

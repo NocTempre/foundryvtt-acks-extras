@@ -194,8 +194,8 @@ function git(args, opts = {}) {
   for (let attempt = 1; ; attempt++) {
     try {
       return execFileSync("git", args, { cwd: REPO, encoding: "utf8", maxBuffer: 1 << 28, stdio: ["pipe", "pipe", "pipe"], ...opts });
-    } catch (e) {
-      if (attempt >= LOCK_TRIES || !/index\.lock/.test(String(e.stderr))) throw e;
+    } catch (error) {
+      if (attempt >= LOCK_TRIES || !String(error.stderr).includes("index.lock")) throw error;
       sleep(LOCK_WAIT_MS);
     }
   }
@@ -293,9 +293,9 @@ function linesUnder(tree, specs) {
   let out;
   try {
     out = git(["grep", "-I", "-c", "-e", "", tree, "--", ...specs]);
-  } catch (e) {
-    if (e.status === 1) return 0;
-    throw e;
+  } catch (error) {
+    if (error.status === 1) return 0;
+    throw error;
   }
   return out.split("\n").reduce((sum, line) => sum + (Number(line.slice(line.lastIndexOf(":") + 1)) || 0), 0);
 }
@@ -340,7 +340,7 @@ function refuseBudget(from, to, asked) {
 }
 
 /** Whether a text holds the owner's quoted ask, whatever its line breaks. */
-const holdsAsk = (text, asked) => text.replace(/\s+/gu, " ").includes(asked.replace(/\s+/gu, " ").trim());
+const holdsAsk = (text, asked) => text.replaceAll(/\s+/gu, " ").includes(asked.replaceAll(/\s+/gu, " ").trim());
 
 /** The spec harness's value test (`worth`), which a repository with Playwright specs keeps; a repository without it has no such refusal. */
 const WORTH_FILE = "tools/e2e/results.mjs";
@@ -353,9 +353,9 @@ const WORTH_FILE = "tools/e2e/results.mjs";
 function refuseMarkedSpecs(from, to) {
   if (!inTree(WORTH_FILE)) return;
   const marked = createRequire(import.meta.url)(path.join(REPO, WORTH_FILE)).worth().filter((w) => w.remove.length);
-  const edited = git(["diff", "--name-only", "--no-renames", "--diff-filter=M", from, to]).split("\n");
+  const edited = new Set(git(["diff", "--name-only", "--no-renames", "--diff-filter=M", from, to]).split("\n"));
   for (const w of marked) {
-    if (edited.includes(`tools/e2e/${w.spec}.spec.mjs`)) refuse(`tools/e2e/${w.spec}.spec.mjs only costs (${w.remove.join("; ")}; \`node tools/e2e/results.mjs worth\`): delete it, which passes, or leave it as it is`);
+    if (edited.has(`tools/e2e/${w.spec}.spec.mjs`)) refuse(`tools/e2e/${w.spec}.spec.mjs only costs (${w.remove.join("; ")}; \`node tools/e2e/results.mjs worth\`): delete it, which passes, or leave it as it is`);
   }
 }
 
@@ -374,7 +374,7 @@ function refuseUpkeep(from, to, asked) {
   let upkeep = 0;
   let product = 0;
   for (const line of git(["diff", "--numstat", "--no-renames", from, to]).split("\n")) {
-    const [add, , file] = line.split("\t");
+    const [add, , file] = line.split("\t", 3);
     if (!file || add === "-") continue;
     if (UPKEEP.test(file)) upkeep += Number(add);
     else if (PRODUCT.test(file)) product += Number(add);
@@ -422,10 +422,10 @@ function refuseComments(from, to, asked) {
     const text = line.slice(1).trim();
     const comment = /^(\/\/|\/\*|\*)/.test(text);
     if (TYPE_LINE.test(text)) {
-      if (line[0] === "+") at++;
+      if (line.startsWith("+")) at++;
       continue;
     }
-    if (line[0] === "-") {
+    if (line.startsWith("-")) {
       if (comment) net--;
       continue;
     }
@@ -482,7 +482,7 @@ function hunksOf(file) {
     if (m) {
       hunks.push({ oldStart: Number(m[1]), oldCount: m[2] === undefined ? 1 : Number(m[2]), newStart: Number(m[3]), minus: [], plus: [] });
     } else if (hunks.length) {
-      const h = hunks[hunks.length - 1];
+      const h = hunks.at(-1);
       if (line.startsWith("-")) h.minus.push(line.slice(1));
       else if (line.startsWith("+")) h.plus.push(line.slice(1));
       else if (line.startsWith("\\")) h[side === "-" ? "headOpen" : "workOpen"] = true;
@@ -661,7 +661,7 @@ function discover(change, ledger, lenient = false) {
   const named = new Set([...Object.keys(change.files), ...change.added, ...change.removed, ...change.leave].map(keyOf));
   const paths = new Map(git(["ls-files", "-z", "--cached", "--others", "--exclude-standard"]).split("\0").filter(Boolean).map((f) => [keyOf(f), f]));
   for (const [key, list] of ledger.records) {
-    if (named.has(key) || !list.some((r) => ledger.mine.has(r.session))) continue;
+    if (named.has(key) || list.every((r) => !ledger.mine.has(r.session))) continue;
     const file = paths.get(key);
     if (!file || !inTree(file)) continue;
     if (headEntry(file)) {
@@ -756,11 +756,11 @@ function record({ pin = null } = {}) {
     // landed peer and leave it out. Elsewhere each hunk is read by the lines
     // it holds.
     const since = byLedger && blamed !== null ? soleSince(ledger.gitDir, file, workingText(file), ledger.mine, ledger.records) : null;
-    const sole =
-      byLedger &&
-      blamed !== null &&
-      ((soleWriter(blamed, ledger.mine) && committed(file, blamed.origin)) ||
-        (since !== null && [since.start, ...since.others].every((content) => atHead(file, content))));
+    const sole
+      = byLedger
+        && blamed !== null
+        && ((soleWriter(blamed, ledger.mine) && committed(file, blamed.origin))
+          || (since !== null && [since.start, ...since.others].every((content) => atHead(file, content))));
     const read = new Map(all.map((h) => [h, sole ? { whose: "mine", peers: [], mine: h.plus.length + h.minus.length, unknown: 0, keep: null } : verdictOf(ledger, blamed, h, all)]));
     let mine = all;
     if (byLedger) mine = all.filter((h) => read.get(h)?.whose === "mine" || read.get(h)?.keep);
@@ -841,7 +841,7 @@ function record({ pin = null } = {}) {
   }
   for (const [file, given] of Object.entries(change.modes)) {
     const isAdded = rec.paths.added.includes(file);
-    const held = isAdded ? "100644" : headEntry(file).split(/\s+/)[0];
+    const held = isAdded ? "100644" : headEntry(file).split(/\s+/, 1)[0];
     if (!held) refuse(`${file}: "mode" names it, and HEAD does not track it; list it under "added" as well`);
     if (held !== "100644" && held !== "100755") refuse(`${file}: HEAD holds it as ${held}, which is not a file's mode`);
     if (held === given) refuse(`${file}: "mode" gives ${given}, the mode the commit holds for it with no word`);
@@ -887,7 +887,7 @@ function build({ shared = false } = {}) {
   const leftOut = {};
   const linesLeft = {};
   for (const [file, spec] of Object.entries(change.files)) {
-    const headMode = headEntry(file).split(/\s+/)[0];
+    const headMode = headEntry(file).split(/\s+/, 1)[0];
     if (!headMode) refuse(`${file}: HEAD no longer tracks it`);
     const fileMode = change.modes[file] ?? headMode;
     let sha;
@@ -935,7 +935,7 @@ function build({ shared = false } = {}) {
   // A path named for its mode alone keeps the blob HEAD holds, so a hunk the
   // working tree has in it stays there for the session that wrote it.
   for (const file of change.modeOnly) {
-    const [headMode, , sha] = headEntry(file).split(/\s+/);
+    const [headMode, , sha] = headEntry(file).split(/\s+/, 3);
     if (!headMode) refuse(`${file}: HEAD no longer tracks it`);
     git(["update-index", "--cacheinfo", `${change.modes[file]},${sha},${file}`], { env });
   }
@@ -1251,8 +1251,8 @@ function levelModes(change) {
       const now = fs.statSync(full).mode & 0o777;
       const next = change.modes[file] === "100755" ? now | ((now & 0o444) >> 2) : now & ~0o111;
       if (next !== now) fs.chmodSync(full, next);
-    } catch (e) {
-      console.log(`${file}: the commit holds it as ${change.modes[file]} and its working copy could not be given that mode (${e.message}); \`git status\` lists it until it is`);
+    } catch (error) {
+      console.log(`${file}: the commit holds it as ${change.modes[file]} and its working copy could not be given that mode (${error.message}); \`git status\` lists it until it is`);
     }
   }
 }
@@ -1281,8 +1281,8 @@ async function commit({ carry = false } = {}) {
   const unstage = () => {
     try {
       git(["reset", "-q", "HEAD", "--", ...change.all]);
-    } catch (e) {
-      console.error(`could not unstage: ${e.stderr ?? e.message}`);
+    } catch (error) {
+      console.error(`could not unstage: ${error.stderr ?? error.message}`);
     }
   };
   // A lease is taken from a run whose heartbeat stopped, and a run that
@@ -1296,17 +1296,17 @@ async function commit({ carry = false } = {}) {
     let made;
     for (let attempt = 1; ; attempt++) {
       made = spawnSync("git", ["commit", "-F", at("commit-msg.txt")], { cwd: REPO, encoding: "utf8" });
-      if (made.status === 0 || attempt >= LOCK_TRIES || !/index\.lock/.test(made.stderr ?? "")) break;
+      if (made.status === 0 || attempt >= LOCK_TRIES || !(made.stderr ?? "").includes("index.lock")) break;
       sleep(LOCK_WAIT_MS);
     }
     process.stdout.write(made.stdout ?? "");
     process.stderr.write(made.stderr ?? "");
     if (made.status !== 0) refuse(`git commit exited ${made.status}`);
-  } catch (e) {
-    if (e instanceof Refusal && e.code === EXIT.peerStaging) throw e;
+  } catch (error) {
+    if (error instanceof Refusal && error.code === EXIT.peerStaging) throw error;
     unstage();
-    if (e instanceof Refusal) refuse(`${e.message}; unstaged again`, e.code);
-    throw e;
+    if (error instanceof Refusal) refuse(`${error.message}; unstaged again`, error.code);
+    throw error;
   }
 
   const sha = revParse("HEAD");
@@ -1368,9 +1368,9 @@ async function ship() {
         await gate();
         await commit();
         return;
-      } catch (e) {
-        if (!(e instanceof Refusal) || e.code !== EXIT.movedBase || n === attempts) throw e;
-        console.log(`${e.message}\nthe base moved under attempt ${n}; going again`);
+      } catch (error) {
+        if (!(error instanceof Refusal) || error.code !== EXIT.movedBase || n === attempts) throw error;
+        console.log(`${error.message}\nthe base moved under attempt ${n}; going again`);
       }
     }
   });
@@ -1391,7 +1391,7 @@ function land() {
   fs.closeSync(fd);
   const text = fs.readFileSync(log, "utf8");
   if (child.status !== 0) refuse(`ship stopped (exit ${child.status}); ${log} holds its run, ending:\n${lines(text).slice(-15).join("\n")}`, child.status || EXIT.refused);
-  const sha = text.match(/^commit ([0-9a-f]{40})$/m)?.[1];
+  const sha = (/^commit ([0-9a-f]{40})$/m.exec(text))?.[1];
   if (!sha) refuse(`ship exited 0 and printed no commit; read ${log}`);
   const last = text.slice(Math.max(0, text.lastIndexOf("--- attempt")));
   const stages = [...last.matchAll(/^(.+?): exit 0 in (\d+s) \(gate-/gm)].map((m) => `${m[1].replace(/^npm (run )?/, "")} ${m[2]}`);
@@ -1400,14 +1400,14 @@ function land() {
     try {
       git(["push", "origin", `${sha}:refs/heads/${git(["rev-parse", "--abbrev-ref", "HEAD"]).trim()}`]);
       pushed = "pushed";
-    } catch (e) {
-      pushed = `NOT pushed: ${lines(String(e.stderr ?? e.message)).pop()}`;
+    } catch (error) {
+      pushed = `NOT pushed: ${lines(String(error.stderr ?? error.message)).pop()}`;
     }
   }
   MODES.clean();
   console.log(`landed ${sha} ${pushed}; gate: ${stages.join(", ") || "no stages"}; ${log}`);
   // What the commit left of the working tree is said beside it, not only in the log.
-  for (const left of new Set(last.match(/^left out: .*$/gm) ?? [])) console.log(left);
+  for (const left of new Set(last.match(/^left out: .*$/gm))) console.log(left);
 }
 
 const MODES = {
@@ -1433,8 +1433,8 @@ try {
   const inside = path.relative(REPO, DIR);
   if (!inside.startsWith("..") && !path.isAbsolute(inside)) refuse("the change directory lies outside the repository", EXIT.usage);
   await MODES[mode]();
-} catch (e) {
-  if (!(e instanceof Refusal)) throw e;
-  console.error(`REFUSED: ${e.message}`);
-  process.exit(e.code);
+} catch (error) {
+  if (!(error instanceof Refusal)) throw error;
+  console.error(`REFUSED: ${error.message}`);
+  process.exit(error.code);
 }

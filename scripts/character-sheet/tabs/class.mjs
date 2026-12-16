@@ -98,7 +98,7 @@ function damageBonusRow(actor, classItem) {
   if (record?.key !== key) return null;
   const held = record.damageBonus?.class === key ? record.damageBonus.applies ?? null : null;
   return {
-    held: !!held,
+    held: Boolean(held),
     cite: sourcePageOf(classItem) || null,
     options: ["melee", "missile"].map((k) => ({ key: k, on: held === k })),
   };
@@ -133,16 +133,16 @@ export function buildClassTab(actor) {
     title: String(sys.details?.title ?? ""),
     maxLevel: levelCap(classItem?.system),
     xp: { ...xp, bonus: bonusNote(actor), share: num(sys.details?.xp?.share, 100), valueField: num(stored.details?.xp?.value), nextField: num(stored.details?.xp?.next) },
-    full: tracked && (zero ? readyForFirst(actor) : xp.full && !!classItem),
+    full: tracked && (zero ? readyForFirst(actor) : xp.full && Boolean(classItem)),
     canLevelUp: levelUpReady(actor),
     zero,
-    atCap: !!classItem && atLevelCap(classItem.system, level),
+    atCap: Boolean(classItem) && atLevelCap(classItem.system, level),
     nextLevel: level + 1,
     preview: null,
     paths: [],
     damageBonus: null,
     editable: actor.isOwner,
-    isNew: !!sys.isNew,
+    isNew: Boolean(sys.isNew),
     reserveFund: legacyFund(actor),
   };
   if (classItem) {

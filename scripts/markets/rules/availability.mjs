@@ -19,11 +19,11 @@ import { requireNumber } from "./required.mjs";
 export function parseCell(cell) {
   const t = String(cell ?? "").trim();
   if (!t || t === "-" || t === "—" || /^n\/?a$/i.test(t)) return { kind: "none" };
-  const pct = t.match(/^(\d+)\s*%$/);
+  const pct = /^(\d+)\s*%$/.exec(t);
   if (pct) return { kind: "pct", chance: parseInt(pct[1], 10) };
   // Sub-unit values (the merchandise grid's fractional stones) are not item
   // stock — floor first so "0.4" reads as none, not a zero quantity.
-  const n = Math.floor(Number(t.replace(/,/g, "")));
+  const n = Math.floor(Number(t.replaceAll(",", "")));
   if (Number.isFinite(n) && n > 0) return { kind: "qty", n };
   return { kind: "none" };
 }

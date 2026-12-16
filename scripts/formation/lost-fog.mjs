@@ -1,7 +1,7 @@
 /* global game, canvas, foundry, PIXI */
 /**
  * The faked reveal, and its undoing: while a party is astray the ground it
- * *believes* it has crossed is uncovered for the players — the art under the
+ * believes* it has crossed is uncovered for the players — the art under the
  * fog and nothing else. Tokens, pins, notes and paths are gated by vision and
  * the TRULY explored set, never by whether fog happens to be lifted, so a
  * feature that reads fog to decide what a player may see leaks straight
@@ -71,9 +71,9 @@ async function reloadEveryone(sceneId) {
  */
 function showDiscovery({ days = null, fakedHexes = 0, requestUserId = null } = {}) {
   if (requestUserId) return;
-  const content = `<p>${loc("lost.discovered.body")}</p>`
-    + (days != null ? `<p>${loc("lost.discovered.drift", { days: Number(days) || 0, hexes: Number(fakedHexes) || 0 })}</p>` : "")
-    + `<p class="hint">${loc("lost.discovered.hint")}</p>`;
+  const content = `<p>${loc("lost.discovered.body")}</p>${
+    days != null ? `<p>${loc("lost.discovered.drift", { days: Number(days) || 0, hexes: Number(fakedHexes) || 0 })}</p>` : ""
+  }<p class="hint">${loc("lost.discovered.hint")}</p>`;
   foundry.applications.api.DialogV2.prompt({
     classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
     window: { title: loc("lost.discovered.title"), icon: "fa-solid fa-compass-drafting" },
@@ -104,7 +104,7 @@ export function registerLostSocket() {
 function hexMaskTexture(scene, hexKeys, dims) {
   const rect = canvas.dimensions.sceneRect;
   const g = new PIXI.Graphics();
-  g.beginFill(0xffffff, 1);
+  g.beginFill(0xFF_FF_FF, 1);
   for (const key of hexKeys) {
     const [i, j] = String(key).split(":").map(Number);
     if (!Number.isFinite(i) || !Number.isFinite(j)) continue;

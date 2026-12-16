@@ -22,7 +22,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 let passed = 0;
-const ok = async (name, fn) => { await fn(); passed++; console.log("ok   " + name); };
+const ok = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
 
 /* --- stand-ins -------------------------------------------------------------- */
 class Stub {}
@@ -34,7 +34,7 @@ const lookup = (key) => {
   const [root, ...rest] = key.split(".");
   return rest.reduce((at, part) => at?.[part], LANG[root]);
 };
-const format = (key, data = {}) => String(lookup(key) ?? key).replace(/\{(\w+)\}/g, (_, name) => data[name] ?? `{${name}}`);
+const format = (key, data = {}) => String(lookup(key) ?? key).replaceAll(/\{(\w+)\}/g, (_, name) => data[name] ?? `{${name}}`);
 
 globalThis.foundry = {
   abstract: { DataModel: class {}, TypeDataModel: class { static defineSchema() { return {}; } } },
@@ -46,7 +46,7 @@ globalThis.foundry = {
   utils: {
     deepClone: (v) => JSON.parse(JSON.stringify(v)),
     randomID: () => "id",
-    escapeHTML: (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"),
+    escapeHTML: (s) => String(s).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;"),
   },
   applications: {
     api: { ApplicationV2: Stub, HandlebarsApplicationMixin: (B) => B, DialogV2: Stub },
@@ -122,7 +122,7 @@ await ok("a row carries the figures its kind's setup offers, blank as null", () 
   assert.deepEqual(figureKeysOf("squeeze"), ["length"]);
   assert.deepEqual(figureKeysOf("swim"), [], "the swim setup reads no length, gap or depth");
   assert.deepEqual(figureKeysOf("ropeFixed"), []);
-  const [row] = entryModel([place("P1", "Pit", [obstacle("thing-1", "sheerClimb", { length: 40, depth: "" , gap: 7 })])], hazardKeyOf, ["P1"])[0].obstacles;
+  const [row] = entryModel([place("P1", "Pit", [obstacle("thing-1", "sheerClimb", { length: 40, depth: "", gap: 7 })])], hazardKeyOf, ["P1"])[0].obstacles;
   assert.deepEqual(row.figures, [{ param: "length", value: 40 }, { param: "depth", value: null }], "a gap is no climb's figure, and a blank is null, never zero");
   const refused = entryModel([place("P1", "Pit", [obstacle("thing-1", "squeeze", { length: 0 })])], hazardKeyOf, ["P1"])[0].obstacles[0];
   assert.deepEqual(refused.figures, [{ param: "length", value: null }], "a figure the sheet's reader refuses reads as blank");
@@ -194,8 +194,10 @@ await ok("a found or sprung wall halts the move; a zone, a crossed wall and an o
   assert.equal(moveHalted({ outcome: null, results: [] }), false);
   assert.equal(moveHalted(null), false);
   assert.equal(moveHalted({ outcome: "found" }), false);
-  for (const outcome of ["found", "sprung", "crossed"]) for (const kind of ["wall", "zone"]) {
-    assert.equal(moveHalted({ results: [{ outcome, placement: { kind } }] }), stackStops({ outcome }, { kind }), `${kind} ${outcome} agrees with stackStops`);
+  for (const outcome of ["found", "sprung", "crossed"]) {
+    for (const kind of ["wall", "zone"]) {
+      assert.equal(moveHalted({ results: [{ outcome, placement: { kind } }] }), stackStops({ outcome }, { kind }), `${kind} ${outcome} agrees with stackStops`);
+    }
   }
 });
 
@@ -273,7 +275,7 @@ function stand() {
   const party = flagged({ id: "party" });
   const formation = { id: "f1", name: "Party", actorId: "party", sceneId: "s1", tokenId: "t1", travel: {} };
   globalThis.game.actors = { get: (id) => (id === "party" ? party : null) };
-  globalThis.game.scenes = { get: () => ({ tokens: { get: () => token, *[Symbol.iterator]() {} } }), *[Symbol.iterator]() {} };
+  globalThis.game.scenes = { get: () => ({ tokens: { get: () => token, * [Symbol.iterator]() {} } }), * [Symbol.iterator]() {} };
   globalThis.game.users = [{ id: "gm1", isGM: true }];
   globalThis.acksExtras = { location: { scenes: { locationOfRegion: (region) => ({ rA: placeA, rB: placeB })[region.name] ?? null } } };
   globalThis.fromUuid = async (ref) => ({ type: "acks-extras.hazard", system: { key: ref.split(".").pop() } });

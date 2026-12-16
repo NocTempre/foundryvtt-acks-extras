@@ -164,7 +164,7 @@ export class FactionData extends foundry.abstract.TypeDataModel {
 
   /** Does this faction control the region? */
   controlsRegion(regionUuid) {
-    return !!regionUuid && this.controls.includes(regionUuid);
+    return Boolean(regionUuid) && this.controls.includes(regionUuid);
   }
 
   /**
@@ -181,7 +181,7 @@ export class FactionData extends foundry.abstract.TypeDataModel {
 
   /** Is this actor affiliated: on the membership, or the holder of a row of its chart? */
   hasMember(uuid) {
-    return !!uuid && this.affiliation.some((m) => m.uuid === uuid);
+    return Boolean(uuid) && this.affiliation.some((m) => m.uuid === uuid);
   }
 
   /** This organisation's own row about another, or null when it holds none. */
@@ -193,12 +193,12 @@ export class FactionData extends foundry.abstract.TypeDataModel {
 
   /** Is this place the seat or one of the holdings? */
   holdsPlace(uuid) {
-    return !!uuid && (this.seatUuid === uuid || (this.holdings ?? []).some((h) => h.uuid === uuid));
+    return Boolean(uuid) && (this.seatUuid === uuid || (this.holdings ?? []).some((h) => h.uuid === uuid));
   }
 
   /** Every place it is behind the door of, seat first, deduped. */
   get placeUuids() {
-    return [...new Set([this.seatUuid, ...(this.holdings ?? []).map((h) => h.uuid)].filter((u) => !!u))];
+    return [...new Set([this.seatUuid, ...(this.holdings ?? []).map((h) => h.uuid)].filter((u) => Boolean(u)))];
   }
 
   /** Everyone affiliated, counted with their stacks the way a place counts its roster: a group row is the group's living bodies now, nested groups included, each body once. */

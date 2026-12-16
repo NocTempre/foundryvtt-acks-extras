@@ -56,7 +56,7 @@ export const orgChartService = {
    * A blank `key` asks for the host's own leader, which `hostGen` (the host's record) names. Sync, for a render.
    */
   canMakeLeader(rows, key, hostGen = null) {
-    return !!leaderSpecOf(rows, key, hostGen);
+    return Boolean(leaderSpecOf(rows, key, hostGen));
   },
   /**
    * Make a new leader actor for a row, by the maker the Roll's provider uses and from what the row

@@ -21,7 +21,7 @@ import { ctx, bookLabel } from "./state.mjs";
 import { noticingOwed, owePictures } from "./read.mjs";
 
 /** How long one picture may take before it counts as not found. */
-const PICTURE_MS = 30000;
+const PICTURE_MS = 30_000;
 
 /**
  * The import kind of a book's art table (`IMPORT_KINDS`, `import-kinds.mjs`):
@@ -42,7 +42,7 @@ export const BOOK_ART_SOURCE = {
   chain: "stepBookArt",
   present: (claim) => {
     const book = bookOfArtClaim(claim);
-    return !!book && Array.isArray(getLayer(BOOK_ART_DOC, PRIORITY.WORLD)?.tables?.[book]);
+    return Boolean(book) && Array.isArray(getLayer(BOOK_ART_DOC, PRIORITY.WORLD)?.tables?.[book]);
   },
 };
 
@@ -63,7 +63,7 @@ async function fetchPicture(doc, pic) {
       Promise.resolve()
         .then(() => upload(doc, { stem: pic.stem, page: pic.page, box: pic.box, size: pic.size, ...(pic.crop ? { crop: pic.crop } : {}) }))
         .then((r) => r ?? { reason: "not-found" })
-        .catch((err) => ({ reason: isPixelMiss(err) ? err.kind : "error" })),
+        .catch((error) => ({ reason: isPixelMiss(error) ? error.kind : "error" })),
       timeout,
     ]);
     return got?.path ? got : { reason: got?.reason ?? "not-found" };

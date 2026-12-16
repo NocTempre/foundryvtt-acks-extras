@@ -98,12 +98,12 @@ eq("with no list the surface draws no row of buttons", trainingShortcuts({ effec
   // The empty state is the template's: one caption row in the shortcut row's frame, the pages as its tooltip, no controls.
   const tpl = readFileSync(new URL("../templates/character-sheet/stats.hbs", import.meta.url), "utf8");
   const block = /\{\{#if st\.training\.shortcuts\.imported\}\}([\s\S]*?)\{\{else\}\}([\s\S]*?)\{\{\/if\}\}/.exec(tpl);
-  check("the shortcut block has an else branch for the unimported state", !!block);
+  check("the shortcut block has an else branch for the unimported state", Boolean(block));
   const [, imported, empty] = block;
   check("the imported branch is the button rows", /data-action="toggleTrainingShortcut"/.test(imported) && /role="group"/.test(imported));
   check("the empty branch is one shortcut-frame row with the caption, tooltipped with the pages", /<div class="acks-extras-frame__shortcuts">\s*<span class="acks-extras-frame__shortcuts-caption" data-tooltip-text="\{\{localize 'ACKS-CHARACTER\.stats\.shortcutsPages'\}\}">\{\{localize "ACKS-CHARACTER\.stats\.shortcutsCaption"\}\}<\/span>\s*<\/div>/.test(empty) && (empty.match(/shortcuts-caption/g) ?? []).length === 1);
   check("the empty row holds no control and is no group", !/<button|data-action|role=|<input/.test(empty));
-  check("the block sits in the editing branch only", /\{\{#if st\.training\.editing\}\}\s*\{\{!--[^]*?--\}\}\s*\{\{#if st\.training\.shortcuts\.imported\}\}/.test(tpl));
+  check("the block sits in the editing branch only", /\{\{#if st\.training\.editing\}\}\s*\{\{!--[\s\S]*?--\}\}\s*\{\{#if st\.training\.shortcuts\.imported\}\}/.test(tpl));
 }
 
 registerTable({ id: WEAPONS_DOC, tables: { [WEAPONS_TABLE]: GRID } }, layer);
@@ -173,7 +173,7 @@ const trained = (grant, extra = {}) => ({
   eq("its face carries the state, the count and the pressed state", [by("narrow.1").on, by("martial.1").partial, by("martial.1").count, by("narrow.1").pressed, by("martial.1").pressed, by("narrow.2").pressed], [true, true, "1/4", "true", "mixed", "false"]);
   check("its label is the printed words and its aria-label names the state and the count", by("narrow.1").label === "any zorks" && /stats\.shortcutAria\|.*any zorks.*"held":3,"total":3/.test(by("narrow.1").aria));
   check("its tooltip names the list, the marker, the page and the count", /stats\.shortcutTip\|/.test(by("martial.1").tip) && /optionList\.martial\|\{\} 1/.test(by("martial.1").tip) && /ZZ p\.1/.test(by("martial.1").tip) && /"held":1,"total":4/.test(by("martial.1").tip));
-  check("a Weapon Focus names the page of the focus table and has no marker", /ZZ p\.3/.test(by("focus.zorks").tip) && !/focus [0-9]/.test(by("focus.zorks").tip));
+  check("a Weapon Focus names the page of the focus table and has no marker", /ZZ p\.3/.test(by("focus.zorks").tip) && !/focus \d/.test(by("focus.zorks").tip));
   const twoEffects = trained("axe");
   twoEffects.effects.push({ ...trained("other").effects[0], name: "Path Training" });
   const faceOf = (a, id) => trainingShortcuts(a).rows.flatMap((r) => r.buttons).find((b) => b.id === id).state;
@@ -192,16 +192,16 @@ const trained = (grant, extra = {}) => ({
 {
   const tip = (token, ...members) => categoryTip({ token }, "Label", members.map((k) => ({ key: k })));
   const axes = tip("axe", "zorka", "zorkb", "zorkc");
-  check("a category header names the printed options that hold its weapons, each with its page", /stats\.optionsHolding\|/.test(axes) && /any zorks/.test(axes) && /zorks and blorps/.test(axes) && /ZZ p\.2/.test(axes) && /ZZ p\.1/.test(axes));
-  check("and a size-and-use option one of its weapons satisfies", /any tiny or small melee weapons/.test(axes));
+  check("a category header names the printed options that hold its weapons, each with its page", axes.includes("stats.optionsHolding|") && axes.includes("any zorks") && axes.includes("zorks and blorps") && axes.includes("ZZ p.2") && axes.includes("ZZ p.1"));
+  check("and a size-and-use option one of its weapons satisfies", axes.includes("any tiny or small melee weapons"));
   check("and not the restricted list's single picks", !/label\W+gnarl/.test(tip("other", "quuxa", "quuxb", "gnarl")) && /label\W+quuxes/.test(tip("other", "quuxa", "quuxb", "gnarl")));
   const klonks = tip("spearpolearm", "klonka");
-  check("a category no option holds says so, and that no one option holds it whole", /stats\.optionsNoneHold/.test(klonks) && /stats\.optionsNotWhole/.test(klonks));
-  check("and says how many of its weapons are in no option", /stats\.optionsLoose\|\{"count":1\}/.test(klonks));
+  check("a category no option holds says so, and that no one option holds it whole", klonks.includes("stats.optionsNoneHold") && klonks.includes("stats.optionsNotWhole"));
+  check("and says how many of its weapons are in no option", klonks.includes('stats.optionsLoose|{"count":1}'));
   check("a category some option holds whole carries neither finding", !/optionsNotWhole|optionsLoose/.test(axes));
   unregisterTable(WEAPONS_DOC, { priority: PRIORITY.WORLD });
   unregisterTable("weaponLists", { priority: PRIORITY.WORLD });
-  check("with no option imported the header is the label alone and names none", tip("axe", "zorka") === "Label" && !/optionsHolding/.test(tip("axe", "zorka")));
+  check("with no option imported the header is the label alone and names none", tip("axe", "zorka") === "Label" && !tip("axe", "zorka").includes("optionsHolding"));
 }
 
 // ----------------------------------------------------------------- the press

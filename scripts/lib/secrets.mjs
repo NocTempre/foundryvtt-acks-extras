@@ -247,7 +247,7 @@ const NAMED_ENTITIES = { amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'", nbsp
 const NBSP_CODE_POINT = 160;
 
 /** The last code point Unicode defines. */
-const MAX_CODE_POINT = 0x10ffff;
+const MAX_CODE_POINT = 0x10_FF_FF;
 
 /**
  * A text with its HTML entities decoded, the named five and a non-breaking
@@ -257,9 +257,9 @@ const MAX_CODE_POINT = 0x10ffff;
  * @returns {string}
  */
 export function decodeEntities(text) {
-  return (text ?? "").replace(/&(?<code>#x[0-9a-f]+|#\d+|[a-z]+);/giu, (/** @type {string} */ whole, /** @type {string} */ code) => {
+  return (text ?? "").replaceAll(/&(?<code>#x[0-9a-f]+|#\d+|[a-z]+);/giu, (/** @type {string} */ whole, /** @type {string} */ code) => {
     if (code.startsWith("#")) {
-      const point = /^#x/iu.test(code) ? parseInt(code.slice(2), 16) : Number(code.slice(1));
+      const point = /^#x/iu.test(code) ? Number.parseInt(code.slice(2), 16) : Number(code.slice(1));
       if (point === NBSP_CODE_POINT) return " ";
       return Number.isInteger(point) && point > 0 && point <= MAX_CODE_POINT ? String.fromCodePoint(point) : whole;
     }
@@ -278,10 +278,10 @@ export function decodeEntities(text) {
 export function htmlText(html) {
   return decodeEntities(
     (html ?? "")
-      .replace(/<br\s*\/?>|<\/(?:p|div|li|h\d|tr|td|th|blockquote)>/giu, " ")
-      .replace(/<[^>]*>/gu, ""),
+      .replaceAll(/<br\s*\/?>|<\/(?:p|div|li|h\d|tr|td|th|blockquote)>/giu, " ")
+      .replaceAll(/<[^>]*>/gu, ""),
   )
-    .replace(/\s+/gu, " ")
+    .replaceAll(/\s+/gu, " ")
     .trim();
 }
 
@@ -295,7 +295,6 @@ export function blankHTML(html) {
   return !/<img\b/iu.test(text) && htmlText(text) === "";
 }
 
-// eslint-disable-next-line jsdoc/reject-any-type -- TypeScript requires a mixin's base constructor to take `any[]` (TS2545)
 /** @typedef {new (...args: any[]) => foundry.applications.api.DocumentSheetV2.Any} SheetBase  A DocumentSheetV2 subclass. */
 
 /**

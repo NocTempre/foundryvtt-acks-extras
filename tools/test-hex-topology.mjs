@@ -13,7 +13,7 @@ import {
 } from "../scripts/battlemap/hex-topology.mjs";
 
 let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log("ok   " + name); };
+const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
 
 const S = (i, j, n) => nodeId(i, j, "side", n);
 const C = (i, j, n) => nodeId(i, j, "corner", n);
@@ -187,7 +187,7 @@ ok("a road that doubles back through a cell costs the bends", () => {
   ], fakeGrid);
   const crossing = links.find((l) => l.a === S(1, 0, 0) || l.b === S(1, 0, 0));
   assert.ok(crossing, "it still crosses into the third cell");
-  assert.ok(crossing.winding > 1, "winding " + crossing.winding + " should exceed a straight crossing");
+  assert.ok(crossing.winding > 1, `winding ${crossing.winding} should exceed a straight crossing`);
 });
 
 ok("a wall that only clips a corner declares nothing", () => {
@@ -211,4 +211,4 @@ ok("nothing drawn declares nothing, and a degenerate wall is not a road", () => 
   assert.deepEqual(linksFromRoadSegments([{ seg: [0, 0] }], fakeGrid), []);
 });
 
-console.log("\ntest-hex-topology: all " + passed + " checks passed");
+console.log(`\ntest-hex-topology: all ${passed} checks passed`);

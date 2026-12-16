@@ -17,7 +17,7 @@ import { sizeFromEcology } from "../scripts/lib/group-logic.mjs";
 import { statBlockExtras, statExtras } from "../scripts/importer/transforms/stat-block.mjs";
 
 let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log("ok   " + name); };
+const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
 
 const side = (noun, number, unit = "") => ({ noun, number, unit });
 const blank = side("", "");

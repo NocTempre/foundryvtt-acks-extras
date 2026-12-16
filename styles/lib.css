@@ -77,8 +77,7 @@
 .acks-extras-scroll.application .window-content {
   flex: 1 1 auto;
   min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
+  overflow: hidden auto;
 }
 
 /* DialogV2 nests `form.dialog-form > (.dialog-content, footer.form-footer)`
@@ -222,6 +221,7 @@
   flex-direction: column;
   gap: 0.6rem;
   padding: 0.4rem 0.6rem;
+
   /* The body is the sheet's scroller: a group holds arbitrarily many stacks,
      each with its own roster. */
   flex: 1 1 auto;
@@ -252,10 +252,12 @@
   color: var(--acks-ink-soft);
   margin: 0.2rem 0;
 }
+
 /* Core pins a button's size, so the type knob reaches one only from here. */
 .acks-ui.acks-lib-group-sheet button {
   font-size: var(--acks-fs-body);
 }
+
 /* A stack is one inventory row: the grip with its art and name, then the count
    over the row's actions, which wrap under the grip once the two cannot share a
    line. The grab cursor is the only thing that says the grip drags. */
@@ -265,6 +267,7 @@
   align-items: center;
   gap: 0.15rem 0.6rem;
 }
+
 .acks-lib-group-sheet .stack-grab {
   flex: 1 1 12em;
   min-width: 0;
@@ -272,9 +275,11 @@
   align-items: center;
   gap: 0.5rem;
 }
+
 .acks-lib-group-sheet .stack-grab.draggable {
   cursor: grab;
 }
+
 .acks-lib-group-sheet .stack-img {
   flex: 0 0 auto;
   width: 2.6em;
@@ -282,21 +287,25 @@
   object-fit: contain;
   border: none;
 }
+
 .acks-lib-group-sheet .stack-name {
   flex: 1 1 auto;
   min-width: 0;
 }
+
 .acks-ui.acks-lib-group-sheet .stack-title {
   margin: 0;
   border: none;
   font-size: var(--acks-fs-body);
 }
+
 .acks-lib-group-sheet .stack-detail {
   display: flex;
   flex-wrap: wrap;
   gap: 0 0.5rem;
   font-size: var(--acks-fs-label);
 }
+
 .acks-lib-group-sheet .stack-actions {
   flex: 0 1 21em;
   margin-left: auto;
@@ -306,6 +315,7 @@
   align-items: center;
   gap: 0.2rem 0.3rem;
 }
+
 .acks-lib-group-sheet .stack-count {
   flex: 1 0 100%;
   display: flex;
@@ -314,6 +324,7 @@
   align-items: center;
   gap: 0.25rem;
 }
+
 /* A chip that opens a creature: a button drawn as the tag beside it, at the tag's own size. */
 .acks-lib-group-sheet button.acks-extras-gen-chip,
 .acks-extras-org-card button.acks-extras-gen-chip {
@@ -325,14 +336,17 @@
   line-height: 1;
   cursor: pointer;
 }
+
 .acks-ui.acks-lib-group-sheet .stack-actions input {
   flex: 0 0 auto;
   width: 3.5em;
 }
+
 .acks-lib-group-sheet .stack-actions > button {
   flex: 0 0 auto;
   width: auto;
 }
+
 /* What hangs from a row sits under its name, past the art. */
 .acks-lib-group-sheet .stack-nest {
   display: flex;
@@ -358,9 +372,11 @@
   align-items: center;
   gap: 0.5rem;
 }
+
 .acks-lib-group-sheet .proto-label {
   font-weight: bold;
 }
+
 .acks-lib-group-sheet .proto-type {
   font-size: var(--acks-fs-label);
   color: var(--acks-ink-soft);
@@ -371,21 +387,26 @@
   align-items: baseline;
   gap: 0.35rem;
 }
+
 .acks-lib-group-sheet .size-current {
   font-size: var(--acks-fs-h1);
   font-weight: bold;
   line-height: 1;
 }
+
 .acks-lib-group-sheet .size-of {
   color: var(--acks-ink-soft);
 }
+
 .acks-lib-group-sheet .size-noun {
   font-style: italic;
 }
+
 .acks-lib-group-sheet .size-detail {
   font-size: var(--acks-fs-label);
   color: var(--acks-ink-soft);
 }
+
 .acks-lib-group-sheet .size-fields,
 .acks-lib-group-sheet .unit-fields {
   display: grid;
@@ -393,10 +414,12 @@
   gap: 0.3rem 0.6rem;
   margin-top: 0.35rem;
 }
+
 /* A hired unit's Inspect press sits above its Command lines. */
 .acks-lib-group-sheet .unit-inspect {
   margin-bottom: 0.3rem;
 }
+
 /* A hired unit's command: the label, then one line per leader; a line over its limit takes the danger ink. */
 .acks-lib-group-sheet .unit-command {
   display: flex;
@@ -405,22 +428,27 @@
   gap: 0.2rem 0.6rem;
   font-size: var(--acks-fs-label);
 }
+
 .acks-lib-group-sheet .unit-command__label {
   color: var(--acks-ink-soft);
 }
+
 .acks-lib-group-sheet .unit-command__lines {
   display: flex;
   flex-direction: column;
   gap: 0.1rem;
 }
+
 .acks-lib-group-sheet .unit-command__line.is-over {
   color: var(--acks-danger-ink);
 }
+
 .acks-lib-group-sheet label {
   display: flex;
   flex-direction: column;
   font-size: var(--acks-fs-label);
 }
+
 /* The Judge's encounter band: the reveal beside what the token shows. */
 .acks-lib-group-sheet .acks-lib-group-encounter {
   display: flex;
@@ -428,13 +456,16 @@
   align-items: flex-end;
   gap: 0.3rem 0.6rem;
 }
+
 .acks-lib-group-sheet .acks-lib-group-encounter__face {
   flex: 1 1 100%;
   margin: 0;
 }
+
 .acks-lib-group-sheet .stack-roll-note {
   margin: 0.15rem 0;
 }
+
 /* A control a feature puts on a stack's row: its line, then its press. */
 .acks-lib-group-sheet .stack-control {
   display: flex;
@@ -443,24 +474,29 @@
   gap: var(--acks-sp-1, 0.25rem) var(--acks-sp-2, 0.5rem);
   font-size: var(--acks-fs-label);
 }
+
 .acks-lib-group-sheet .stack-control-img {
   width: 1.5em;
   height: 1.5em;
   object-fit: contain;
   border: 0;
 }
+
 .acks-lib-group-sheet .stack-control-line {
   flex: 1 1 auto;
   min-width: 0;
 }
+
 .acks-lib-group-sheet .stack-control-press[aria-disabled="true"] {
   opacity: 0.55;
   cursor: not-allowed;
 }
+
 /* Destructive action: ink, not fill, so it takes the `-ink` variant. */
 .acks-lib-group-sheet button.danger {
   color: var(--acks-danger-ink);
 }
+
 .acks-lib-group-sheet button.icon {
   flex: 0 0 auto;
   width: 1.6rem;
@@ -477,6 +513,7 @@
   flex-direction: column;
   gap: 0.15rem;
 }
+
 .acks-lib-group-sheet .member {
   display: flex;
   align-items: center;
@@ -484,22 +521,27 @@
   padding: 0.15rem 0.3rem;
   border-radius: var(--acks-radius);
 }
+
 /* Banded roster: the tint IS the books' only row shading, and it inverts with
    the theme, which a flat black wash cannot. */
 .acks-lib-group-sheet .member:nth-child(odd) {
   background: var(--acks-tint);
 }
+
 /* The design system bullets every `ul > li`; a member row reads as a table row. */
 .acks-lib-group-sheet .member::before {
   display: none;
 }
+
 .acks-lib-group-sheet .member-name {
   flex: 1 1 auto;
 }
+
 .acks-lib-group-sheet .member.dead .member-name {
   text-decoration: line-through;
   color: var(--acks-ink-soft);
 }
+
 /* The badge spells its own state, so the chip carries no categorical hue: the
    resting states are caps-set metadata on a nested tint. The word IS the chip's
    entire content, so it takes full ink — a softened ink on this tint falls
@@ -513,29 +555,35 @@
   background: var(--acks-tint-2);
   color: var(--acks-ink);
 }
+
 /* Deployed is the one live state — a body is on the canvas right now — so it
    takes the reversed band idiom rather than a hue of its own. */
 .acks-lib-group-sheet .member-state.state-deployed {
   background: var(--acks-burgundy);
   color: var(--acks-on-burgundy);
 }
+
 .acks-lib-group-sheet .member-hp {
   font-variant-numeric: tabular-nums;
   font-size: var(--acks-fs-label);
 }
+
 /* A body's kit, as the kit feature words it (the group-kits service). */
 .acks-lib-group-sheet .member-kit {
   font-size: var(--acks-fs-label);
   color: var(--acks-ink-soft);
 }
+
 .acks-lib-group-sheet .acks-lib-group-strip {
   padding: var(--acks-sp-2, 0.5rem) 0;
 }
+
 .acks-lib-group-sheet .member-note {
   font-style: italic;
   font-size: var(--acks-fs-label);
   color: var(--acks-ink-soft);
 }
+
 /* A purse row is a roster row with the coin's own picture leading it, and is
    a drag source: the grab cursor is the only thing that says so. */
 .acks-lib-group-sheet .purse-img {
@@ -545,6 +593,7 @@
   object-fit: contain;
   border: none;
 }
+
 .acks-lib-group-sheet .member.draggable {
   cursor: grab;
 }
@@ -555,12 +604,14 @@
   flex-direction: column;
   gap: 0.6rem;
   padding: 0.5rem;
+
   /* `overflow-y` only bites once the body may shrink inside the column flex
      window-content. */
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
 }
+
 .acks-lib-template-sheet section > header h3 {
   font-family: var(--acks-font-banner);
   font-size: var(--acks-fs-banner);
@@ -569,36 +620,44 @@
   margin: 0 0 0.25rem;
   border-bottom: var(--acks-border-soft);
 }
+
 .acks-lib-template-sheet .hint {
   font-size: var(--acks-fs-label);
   color: var(--acks-ink-soft);
   margin: 0.15rem 0;
 }
+
 .acks-lib-template-sheet .base-row {
   display: flex;
   align-items: center;
   gap: 0.4rem;
 }
+
 .acks-lib-template-sheet .base-name {
   font-weight: bold;
 }
+
 .acks-lib-template-sheet .axis-row {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   margin: 0.2rem 0;
 }
+
 .acks-lib-template-sheet .axis-label {
   flex: 0 0 7rem;
   font-weight: bold;
 }
+
 .acks-lib-template-sheet .axis-row select {
   flex: 1;
 }
+
 .acks-lib-template-sheet .acks-lib-template-controls button {
   width: 100%;
   font-size: var(--acks-fs-body);
 }
+
 .acks-lib-template-sheet .acks-lib-template-description {
   border-top: var(--acks-border-soft);
   padding-top: 0.4rem;
@@ -609,26 +668,31 @@
   border-top: var(--acks-rule-hair) dashed var(--acks-rule-color-soft);
   padding-top: 0.4rem;
 }
+
 .acks-lib-template-sheet .editor-axis header {
   display: flex;
   gap: 0.5rem;
   align-items: center;
 }
+
 .acks-lib-template-sheet .editor-default {
   display: flex;
   gap: 0.5rem;
   align-items: center;
   margin-top: 0.2rem;
 }
+
 .acks-lib-template-sheet .editor-default select {
   flex: 1;
   min-width: 0;
 }
+
 .acks-lib-template-sheet .editor-axis ul {
   list-style: none;
   margin: 0.2rem 0 0.5rem;
   padding: 0;
 }
+
 /* The dashed outline is reserved space: it holds the row's box so revealing it
    on hover cannot reflow the list. */
 .acks-lib-template-sheet .editor-option {
@@ -639,10 +703,12 @@
   border: var(--acks-rule-hair) dashed transparent;
   border-radius: var(--acks-radius);
 }
+
 /* Hover is a focus affordance, so it takes the focus colour, not a rule tint. */
 .acks-lib-template-sheet .editor-option:hover {
   border-color: var(--acks-focus-color);
 }
+
 .acks-lib-template-sheet .editor-option.is-empty span {
   opacity: 0.7;
 }
@@ -653,6 +719,7 @@
   gap: 0.2rem 0.8rem;
   flex: 1;
 }
+
 .acks-lib-template-sheet .axis-multi-options label {
   font-size: var(--acks-fs-label);
   display: flex;
@@ -838,7 +905,9 @@ body .sheet.acks.actor-v2 .encumbrance-label {
 }
 
 /* ------------------------------------------------------------------ */
+
 /*  An open editor takes the width it needs, on every acks surface     */
+
 /* ------------------------------------------------------------------ */
 
 /* ProseMirror's toolbar wants roughly 870px of controls. Any editor embedded
@@ -955,6 +1024,7 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
   position: relative;
   flex: none;
 }
+
 .acks-lib-template-picture .picture-img {
   display: block;
   width: 100%;
@@ -962,9 +1032,11 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
   border: none;
   cursor: pointer;
 }
+
 .acks-lib-template-picture .picture-img.disabled {
   cursor: default;
 }
+
 .acks-lib-template-picture.is-none {
   min-height: 6rem;
   border: 2px dashed var(--acks-ink-soft, currentColor);
@@ -975,6 +1047,7 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
   font-size: var(--acks-fs-fine);
   color: var(--acks-ink-soft, inherit);
 }
+
 .acks-lib-template-picture.is-none .picture-img {
   position: absolute;
   inset: 0;
@@ -1103,8 +1176,7 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
 .acks-extras-repair .acks-extras-repair-body {
   flex: 1 1 auto;
   min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
+  overflow: hidden auto;
   padding: var(--acks-sp-3);
   font-size: var(--acks-fs-body);
 }
@@ -1232,8 +1304,7 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
 .acks-extras-hp .acks-extras-hp-body {
   flex: 1 1 auto;
   min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
+  overflow: hidden auto;
   padding: var(--acks-sp-3);
   font-size: var(--acks-fs-body);
 }
@@ -1637,8 +1708,7 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
 .acks-extras-palette .acks-extras-palette-body {
   flex: 1 1 auto;
   min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
+  overflow: hidden auto;
   padding: var(--acks-sp-3);
   font-size: var(--acks-fs-body);
 }
@@ -2107,6 +2177,7 @@ body .placeable-hud .control-icon.acks-extras-players-only {
   --control-hover-border-color: var(--color-level-info);
   --control-icon-color: var(--color-level-info);
   --control-hover-icon-color: var(--color-level-info);
+
   outline: none;
   text-shadow: none;
 }
@@ -2118,6 +2189,7 @@ body .acks-extras-help {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--acks-sp-1, 0.25em);
 }
+
 body .acks-extras-help > a.button {
   min-width: 0;
   justify-content: center;

@@ -117,7 +117,7 @@ export function senderOwns(requestUserId, ...documents) {
  * would beat the lead's.
  * @returns {Promise<unknown>}
  */
-// eslint-disable-next-line @typescript-eslint/no-empty-function -- a promise that never settles has no executor body to run
+
 const unanswered = () => new Promise(() => {});
 
 /**
@@ -136,9 +136,9 @@ const queryEntry = (name, fn) =>
     if (!isLeadClient()) return unanswered();
     try {
       return await runRelayed(fn, user.id, [isRecord(data) ? data["payload"] : undefined]);
-    } catch (err) {
-      console.error(`${MODULE_ID} | socket action ${name} failed`, err);
-      throw err;
+    } catch (error) {
+      console.error(`${MODULE_ID} | socket action ${name} failed`, error);
+      throw error;
     }
   };
 
@@ -331,8 +331,8 @@ export async function executeAsUser(action, userId, payload, { timeout } = {}) {
     if (!userId) return undefined;
     if (userId === gameParts().user?.id) return await handlers.get(action)?.(payload);
     return await ask(gameParts().users?.get(userId), action, payload, { timeout });
-  } catch (err) {
-    console.error(`${MODULE_ID} | socket action ${action} as ${userId} failed`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | socket action ${action} as ${userId} failed`, error);
     return undefined;
   }
 }
@@ -388,8 +388,8 @@ Hooks.once("ready", () => {
     if (!fn || !isRecord(broadcast)) return;
     try {
       await runRelayed(fn, senderId, [broadcast["payload"]]);
-    } catch (err) {
-      console.error(`${MODULE_ID} | socket broadcast ${String(name)} failed`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | socket broadcast ${String(name)} failed`, error);
     }
   });
 });

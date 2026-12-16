@@ -34,7 +34,6 @@ const FAILED = "a chat card button failed";
  * @param {CardOptions} [options]
  */
 export function bindCardButton(button, run, { busy = true, spent = () => false, failed = FAILED } = {}) {
-  // eslint-disable-next-line @typescript-eslint/no-misused-promises -- the listener returns the press's promise chain so a caller or test can await the press
   button.addEventListener("click", (event) => {
     event.preventDefault();
     if (busy) button.disabled = true;
@@ -45,8 +44,8 @@ export function bindCardButton(button, run, { busy = true, spent = () => false, 
         const used = Boolean(spent(result));
         if (busy || used) button.disabled = used;
       })
-      .catch((/** @type {unknown} */ err) => {
-        console.error(`${MODULE_ID} | ${failed}`, err);
+      .catch((/** @type {unknown} */ error) => {
+        console.error(`${MODULE_ID} | ${failed}`, error);
         if (busy) button.disabled = false;
       });
   });

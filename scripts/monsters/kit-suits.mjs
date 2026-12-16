@@ -44,7 +44,7 @@ function bundleOf(app) {
 }
 
 /** Whether this seat may write the item: Foundry's own test, and a pack that is not locked. */
-const canWrite = (item) => !item.collection?.locked && !!(item.canUserModify?.(game.user, "update") ?? item.isOwner);
+const canWrite = (item) => !item.collection?.locked && Boolean(item.canUserModify?.(game.user, "update") ?? item.isOwner);
 
 /** One element made in the sheet's own document, so a sheet in a window of its own builds it right. */
 function make(doc, tag, className, text = "") {
@@ -74,7 +74,7 @@ function build(doc, item, app) {
   const offer = make(doc, "label", `${CLASS}__check`);
   const box = make(doc, "input");
   box.type = "checkbox";
-  box.checked = !!kit;
+  box.checked = Boolean(kit);
   box.disabled = !editable;
   box.dataset.field = "offer";
   offer.append(box, doc.createTextNode(` ${say("kits.suit.offer")}`));
@@ -204,8 +204,8 @@ function bindDrop(zone, item) {
       if (out.kind === "none") notifyGuidance("warn", say("kits.suit.dropNone", { name: actor.name }));
       else if (out.kind === "have") ui.notifications.info(say("kits.suit.dropHave", { variant: out.variant }));
       else await addVariant(item, out.variant);
-    } catch (err) {
-      console.error(`${MODULE_ID} | kit variant drop failed`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | kit variant drop failed`, error);
     }
   });
 }
@@ -230,7 +230,7 @@ function wire(section, item) {
   for (const el of section.querySelectorAll("[data-field]")) {
     el.addEventListener("change", (event) => {
       event.stopPropagation();
-      write(item, el.dataset.field, el).catch((err) => console.error(`${MODULE_ID} | kit suits write failed`, err));
+      write(item, el.dataset.field, el).catch((error) => console.error(`${MODULE_ID} | kit suits write failed`, error));
     });
   }
   return section;
@@ -249,8 +249,8 @@ export function registerKitSuits() {
       const section = root?.querySelector(`.${CLASS}`);
       const scroller = section ? scrollerOf(section, root) : null;
       if (scroller) pendingScroll.set(app, scroller.scrollTop);
-    } catch (err) {
-      console.error(`${MODULE_ID} | kit suits scroll read failed`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | kit suits scroll read failed`, error);
     }
   });
 
@@ -268,8 +268,8 @@ export function registerKitSuits() {
       pendingScroll.delete(app);
       const scroller = scrollerOf(section, root);
       if (scroller && saved > scroller.scrollTop) scroller.scrollTop = saved;
-    } catch (err) {
-      console.error(`${MODULE_ID} | kit suits injection failed`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | kit suits injection failed`, error);
     }
   });
 }

@@ -20,8 +20,7 @@
   flex-direction: column;
   flex: 1 1 auto;
   min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
+  overflow: hidden auto;
   padding: 0;
   font-size: var(--acks-fs-body);
 }
@@ -33,6 +32,7 @@
 .acks-extras-ss {
   display: flex;
   flex-direction: column;
+
   /* Never shorter than its header, bar, tray and the board's floor: below that the content box scrolls. */
   flex: 1 0 auto;
   background: var(--acks-paper-pure);
@@ -105,6 +105,7 @@
 .acks-extras-ss-board {
   display: grid;
   grid-template-columns: minmax(0, 1fr) calc(290px * var(--acks-extras-k));
+
   /* Grows from nothing into the room left, never below its floor; its columns scroll inside it. */
   flex: 1 1 0;
   min-height: calc(220px * var(--acks-extras-k));
@@ -112,8 +113,7 @@
 
 .acks-extras-ss-entries {
   min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
+  overflow: hidden auto;
   padding: calc(12px * var(--acks-extras-k));
   background: var(--acks-paper-deep);
 }
@@ -123,8 +123,7 @@
   flex-direction: column;
   gap: calc(7px * var(--acks-extras-k));
   min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
+  overflow: hidden auto;
   padding: calc(10px * var(--acks-extras-k)) calc(12px * var(--acks-extras-k));
   border-left: calc(2px * var(--acks-extras-k)) solid var(--acks-burgundy);
 }
@@ -536,7 +535,7 @@
   width: calc(22px * var(--acks-extras-k));
   height: calc(22px * var(--acks-extras-k));
   transform: rotate(45deg);
-  border: 1.5px solid currentColor;
+  border: 1.5px solid currentcolor;
 }
 
 .acks-extras-ss-back.is-wait {
@@ -554,8 +553,7 @@
   flex-direction: column;
   gap: calc(8px * var(--acks-extras-k));
   min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
+  overflow: hidden auto;
   padding: calc(10px * var(--acks-extras-k)) calc(12px * var(--acks-extras-k));
   border-right: calc(2px * var(--acks-extras-k)) solid var(--acks-burgundy);
   background: var(--acks-paper-deep);

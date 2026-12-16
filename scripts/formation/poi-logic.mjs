@@ -96,7 +96,7 @@ export function poiTravelTurns(districtTravel, relation, pace) {
  * icon. A cap on the LABEL only — the whole text rides in the flag.
  */
 export function noteLabel(text, cap = 60) {
-  const s = String(text ?? "").replace(/\s+/g, " ").trim();
+  const s = String(text ?? "").replaceAll(/\s+/g, " ").trim();
   if (s.length <= cap) return s;
   const cut = s.slice(0, cap);
   const at = cut.lastIndexOf(" ");
@@ -225,9 +225,9 @@ export function promotedPlaceData({ name = "", text = "", parentUuid = "", img =
  */
 export function revealOutcome({ shown, stamped, ownership = {}, isGM = () => false } = {}) {
   if (!shown || !stamped) return null;
-  const untouched =
-    Number(ownership?.default ?? LEVEL_NONE) === LEVEL_NONE &&
-    Object.entries(ownership ?? {}).every(([who, level]) => who === "default" || Number(level) <= LEVEL_NONE || isGM(who));
+  const untouched
+    = Number(ownership?.default ?? LEVEL_NONE) === LEVEL_NONE
+      && Object.entries(ownership ?? {}).every(([who, level]) => who === "default" || Number(level) <= LEVEL_NONE || isGM(who));
   return untouched ? "open" : "clear";
 }
 

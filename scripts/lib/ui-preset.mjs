@@ -245,7 +245,7 @@ export function registerUiPresetSettings({ onLookChange } = {}) {
       if (!isPrimaryGM()) return;
       dropLadderPins()
         .then((dropped) => dropped && refreshSheetDefaults(preset))
-        .catch((/** @type {unknown} */ err) => { console.error(`${MODULE_ID} | dropping the default-sheet pins failed`, err); });
+        .catch((/** @type {unknown} */ error) => { console.error(`${MODULE_ID} | dropping the default-sheet pins failed`, error); });
     },
   });
   settingStore().register(MODULE_ID, PROMPTED_SETTING, {

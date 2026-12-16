@@ -45,7 +45,7 @@ export function collectEffectModifiers(actor, domain) {
       id: `fx-${effect.id ?? foundry.utils.randomID()}-${domain}`,
       label: meta.target ? `${meta.label} (${meta.target})` : meta.label,
       value,
-      situational: !!meta.condition,
+      situational: Boolean(meta.condition),
       condition: meta.condition,
       effectId: effect.id ?? null,
       source: "effect",
@@ -71,16 +71,18 @@ export function sumEffectModifiers(actor, domain) {
   return sumModifiers(collectEffectModifiers(actor, domain));
 }
 
-/** True when any active effect — or a bridged ability — contributes to the domain.
+/**
+ * True when any active effect — or a bridged ability — contributes to the domain.
  * A raw key scan by design (any change, even zero-valued, counts) — unlike
  * henchmen's collector-backed variant. With `elected` (a Set of effect ids), an
  * effect that carries a condition counts only when it is in the set: a mark
- * that is an election no automation makes (`conditionalEffects`). */
+ * that is an election no automation makes (`conditionalEffects`).
+ */
 export function hasEffectFlag(actor, domain, { elected = null } = {}) {
   const key = `${EFFECT_PREFIX}${domain}`;
   for (const effect of appliedEffects(actor)) {
     if (effect.disabled) continue;
-    if (!(effect.changes ?? []).some((c) => c.key === key)) continue;
+    if ((effect.changes ?? []).every((c) => !(c.key === key))) continue;
     if (elected && effectMeta(effect).condition && !elected.has(effect.id)) continue;
     return true;
   }
@@ -100,7 +102,7 @@ export function conditionalEffects(actor, domains) {
   const keys = new Set(domains.map((d) => `${EFFECT_PREFIX}${d}`));
   const out = [];
   for (const effect of appliedEffects(actor)) {
-    if (effect.disabled || !effect.id || !(effect.changes ?? []).some((c) => keys.has(c.key))) continue;
+    if (effect.disabled || !effect.id || (effect.changes ?? []).every((c) => !keys.has(c.key))) continue;
     const meta = effectMeta(effect);
     if (meta.condition) out.push({ id: effect.id, label: meta.label, condition: meta.condition });
   }
@@ -139,7 +141,7 @@ export function wearerMarkedPieces(actor) {
   const kinds = creatureKinds(actor);
   const out = [];
   for (const { effect, change } of orderedChanges(actor, `${EFFECT_PREFIX}${EFFECT_DOMAINS.NON_PROFICIENT_WEARERS}`)) {
-    if (changeType(change) === CHANGE.SUBTRACT || !csvTokens(change.value).some((t) => kinds.has(t))) continue;
+    if (changeType(change) === CHANGE.SUBTRACT || csvTokens(change.value).every((t) => !kinds.has(t))) continue;
     const piece = effect.parent && effect.parent !== actor ? effect.parent : null;
     if (!out.includes(piece)) out.push(piece);
   }
@@ -173,7 +175,7 @@ registerGate("specializedStyle", (actor, gate, ctx) => {
 function specializedIn(actor) {
   const out = new Set();
   for (const s of collectStringFlags(actor, EFFECT_DOMAINS.STYLE_PROFICIENT)) {
-    const [style, kind] = s.split(":");
+    const [style, kind] = s.split(":", 2);
     if (kind === "spec") out.add(style);
   }
   return out;
@@ -324,7 +326,7 @@ export function loadoutPart(effect, change) {
   if (!effect?.getFlag?.(MODULE_ID, LOADOUT_EFFECT_FLAG) && effect?.flags?.[MODULE_ID]?.[LOADOUT_EFFECT_FLAG] !== true) return null;
   const index = (effect.changes ?? []).indexOf(change);
   const parts = effect.flags?.[MODULE_ID]?.[LOADOUT_PARTS_FLAG];
-  return index >= 0 && Array.isArray(parts) ? (parts[index] ?? null) : null;
+  return index !== -1 && Array.isArray(parts) ? (parts[index] ?? null) : null;
 }
 
 /** Every module-managed loadout effect on an actor. There should be exactly one. */
@@ -349,9 +351,9 @@ export function findLoadoutEffect(actor) {
 async function writeUnlessRaced(write, overtaken) {
   try {
     return await write();
-  } catch (err) {
+  } catch (error) {
     if (overtaken()) return null;
-    throw err;
+    throw error;
   }
 }
 
@@ -392,7 +394,7 @@ export async function syncLoadoutEffect(actor, loadout) {
       () => actor.effects.has(LOADOUT_EFFECT_ID),
     );
     if (made) return;
-    // eslint-disable-next-line require-atomic-updates -- reassigned from a fresh read of the effect the other writer made, not from the value read before the await
+
     existing = findLoadoutEffect(actor);
   }
   const stored = existing.flags?.[MODULE_ID]?.[LOADOUT_PARTS_FLAG] ?? [];

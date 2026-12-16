@@ -170,11 +170,11 @@ export function doorState(wall) {
   const spikes = Math.max(0, Number(f.spikes) || 0);
   return {
     spikes: cap == null ? spikes : Math.min(cap, spikes),
-    wedged: !!f.wedged,
-    evil: !!f.evil,
+    wedged: Boolean(f.wedged),
+    evil: Boolean(f.evil),
     kind: doorRow(f.kind) ? f.kind : null,
     chosenKind: typeof f.kind === "string" ? f.kind : "",
-    jammed: !!f.jammed, // a pick broken off in the lock
+    jammed: Boolean(f.jammed), // a pick broken off in the lock
     batteredTurns: Math.max(0, Number(f.batteredTurns) || 0),
     // The keys that unlock it, as a container's record lists them: `{uuid, name, source}`.
     keys: (Array.isArray(f.keys) ? f.keys : []).filter((k) => k && typeof k.uuid === "string" && k.uuid).map((k) => ({ uuid: k.uuid, name: String(k.name ?? ""), source: k.source ?? null })),
@@ -249,7 +249,7 @@ export function bashPlan({ target = null, proficient = false, strMod = 0, pair =
     const wanted = target - modifier;
     needs = Math.max(dieFloor() ?? 1, proficient && succeedMin != null ? Math.min(wanted, succeedMin) : wanted);
     // An exploding die has no highest total, so no throw is hopeless while the twenties explode.
-    hopeless = !explodesTwenties() && DIE_TOP + modifier < target && isAutoSucceed(DIE_TOP, { proficient: !!proficient }) !== true;
+    hopeless = !explodesTwenties() && DIE_TOP + modifier < target && isAutoSucceed(DIE_TOP, { proficient: Boolean(proficient) }) !== true;
   }
   return { target: noThrow ? null : target, modifier, parts, missing, noThrow, ready, needs, hopeless };
 }
@@ -270,7 +270,7 @@ export async function bashThrow(actor) {
   const { PARTY_CHECKS, resolveCheck } = await import("./party-rolls.mjs");
   // The bash itemizes Strength itself, as the stronger of a pair (`bashPlan`).
   const check = resolveCheck(actor, PARTY_CHECKS.dungeonbashing, { strength: false });
-  return check && Number.isFinite(check.target) ? { target: check.target, proficient: !!check.skilled } : null;
+  return check && Number.isFinite(check.target) ? { target: check.target, proficient: Boolean(check.skilled) } : null;
 }
 
 /**
@@ -305,8 +305,8 @@ export async function setDoorTraits(wall, { kind, evil, jammed, lockMod } = {}) 
   if (!isDoor(wall)) return { ok: false, reason: "notADoor" };
   const patch = {};
   if (kind !== undefined && (kind === "" || doorRow(kind))) patch.kind = kind;
-  if (evil !== undefined) patch.evil = !!evil;
-  if (jammed !== undefined) patch.jammed = !!jammed;
+  if (evil !== undefined) patch.evil = Boolean(evil);
+  if (jammed !== undefined) patch.jammed = Boolean(jammed);
   if (lockMod !== undefined) patch.lockMod = Number(lockMod) || 0;
   if (Object.keys(patch).length) await setDoorState(wall, patch);
   return { ok: true, state: doorState(wall) };
@@ -389,7 +389,7 @@ export async function unspikeDoor(wall) {
  */
 export async function bashAttempt({ actor = null, partner = null, crowbar = false, sizeSteps = 0, spikes = 0, extra = 0 } = {}) {
   const thrown = await bashThrow(actor);
-  const plan = bashPlan({ target: thrown?.target ?? null, proficient: thrown?.proficient ?? false, strMod: bashStrength(actor, partner), pair: !!partner, crowbar, sizeSteps, spikes, extra });
+  const plan = bashPlan({ target: thrown?.target ?? null, proficient: thrown?.proficient ?? false, strMod: bashStrength(actor, partner), pair: Boolean(partner), crowbar, sizeSteps, spikes, extra });
   if (!plan.ready) return { ok: false, reason: plan.noThrow ? "noThrow" : "missing", missing: plan.missing };
 
   const { roll, natural, total } = await rollThrow({ parts: [plan.modifier] });
@@ -416,7 +416,7 @@ export async function bashCard({ actor = null, attempt, opened = null, flavor = 
   const name = actor?.name ?? game.i18n.localize(`${LANG_PREFIX}.someone`);
   const damageLine = damage
     ? `<p><strong>${game.i18n.format(`${LANG_PREFIX}.damageTo`, { name: foundry.utils.escapeHTML(name), damage })}</strong>`
-      + ` <em>${game.i18n.localize(`${LANG_PREFIX}.damageIsReported`)}</em></p>`
+    + ` <em>${game.i18n.localize(`${LANG_PREFIX}.damageIsReported`)}</em></p>`
     : "";
   await postInChatMode({
     speaker: ChatMessage.getSpeaker({ actor }),

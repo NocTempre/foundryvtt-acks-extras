@@ -89,7 +89,7 @@ check("the name and image stay", !("name" in trap.update) && !("img" in trap.upd
 check("the stamp takes the new citation", trap.update.flags[M].cookbook.cite === "XX p.9");
 check(
   "the stamp's identity is never written",
-  !["id", "merged", "printed", "book"].some((key) => key in trap.update.flags[M].cookbook),
+  ["id", "merged", "printed", "book"].every((key) => !(key in trap.update.flags[M].cookbook)),
 );
 check("the build is not changed", trapBuilt.system.level === 1 && !("saveKey" in trapBuilt.system.levels[0]));
 
@@ -401,7 +401,7 @@ const platedPlan = refreshPlan(platedHeld, platedBuilt, platedPolicy);
 check("a build that carries a plate writes it over the held one", platedPolicy.flags.join() === "plate" && platedPlan.update.flags[M].plate === "art/new-plate.png");
 const unplatedBuilt = { type: "acks-extras.template", system: {}, flags: { [M]: { cookbook: { id: "fam" } } } };
 const unplatedPlan = refreshPlan(platedHeld, unplatedBuilt, actorPolicy(unplatedBuilt));
-check("a build that read no plate leaves the held plate and writes no plate key", !("plate" in (unplatedPlan.update.flags?.[M] ?? {})) && !Object.keys(unplatedPlan.update.flags ?? {}).some((k) => k.includes("plate")));
+check("a build that read no plate leaves the held plate and writes no plate key", !("plate" in (unplatedPlan.update.flags?.[M] ?? {})) && Object.keys(unplatedPlan.update.flags ?? {}).every((k) => !k.includes("plate")));
 const tableTally = repairTally({ force: true });
 tableTally.tables = new Set(["priced"]);
 check("a tally carries the table importers a run repairs, and counts skip it", tableTally.tables.has("priced") && !("tables" in repairCounts(tableTally)));
@@ -461,7 +461,7 @@ check("a stamped block alone is no edit", decidedPolicy({ ...judgedSource, syste
   const written = (plan) => "description" in (plan.update.system ?? {});
   // What the editor does to a block without changing a word.
   const reserialized = (block) =>
-    block.replace(/<div class="([^"]*)" data-acks-entry="([^"]*)">/, '<div data-acks-entry="$2" class="$1">\n').replace(/<\/p>/g, "</p>\n").replace("Old passage.", "Old&nbsp;passage.");
+    block.replace(/<div class="([^"]*)" data-acks-entry="([^"]*)">/, '<div data-acks-entry="$2" class="$1">\n').replaceAll("</p>", "</p>\n").replace("Old passage.", "Old&nbsp;passage.");
 
   const old = page("Old passage.");
   const sums = { [KEY]: blockDigest(old) };
@@ -514,7 +514,7 @@ check("a stamped block alone is no edit", decidedPolicy({ ...judgedSource, syste
     && hand.update.flags[M].extras.description.combat === lore("New combat.") && !(FKEY in hand.update.flags[M].cookbook.sums));
 
   // A biography is two blocks under one id; both are read.
-  const bio = (text) => stamped(text) + `<div class="acks-extras-importer-book-text" data-acks-entry="def.trap.test"><p>As printed.</p></div>`;
+  const bio = (text) => `${stamped(text)}<div class="acks-extras-importer-book-text" data-acks-entry="def.trap.test"><p>As printed.</p></div>`;
   const BKEY = sumKey("system.details.biography", ID);
   const bioStored = (text, sums) => ({ type: "monster", name: "Beast", system: { details: { biography: text } }, flags: { [M]: { cookbook: { id: ID, ...(sums ? { sums } : {}) } } } });
   const bioBuilt = { type: "monster", system: { details: { biography: bio("New bio.") } }, flags: { [M]: { cookbook: { id: ID } } } };
@@ -602,20 +602,24 @@ check("a stamped block alone is no edit", decidedPolicy({ ...judgedSource, syste
       this.store = store;
       this.calls = calls;
     }
+
     #collection(name) {
       return { get: (id) => (this.store[name].find((d) => d._id === id) ? new Row(this.store[name].find((d) => d._id === id), this.calls, true) : undefined) };
     }
+
     get items() { return this.#collection("items"); }
     get effects() { return this.#collection("effects"); }
     async deleteEmbeddedDocuments(type, ids) {
       this.calls.push(["delete", type, ids]);
       for (const id of ids) this.store[type === "Item" ? "items" : "effects"].splice(this.store[type === "Item" ? "items" : "effects"].findIndex((d) => d._id === id), 1);
     }
+
     async updateEmbeddedDocuments(type, updates) {
       this.calls.push(["update", type, updates.map((u) => u._id)]);
       const list = this.store[type === "Item" ? "items" : "effects"];
       for (const { _id, ...rest } of updates) merge(list.find((d) => d._id === _id), rest);
     }
+
     async createEmbeddedDocuments(type, datas) {
       this.calls.push(["create", type, datas.map((d) => d.name)]);
       this.store[type === "Item" ? "items" : "effects"].push(...datas.map(filled));
@@ -627,6 +631,7 @@ check("a stamped block alone is no edit", decidedPolicy({ ...judgedSource, syste
       super({ effects: row.effects }, calls);
       this.row = row;
     }
+
     toObject() { return structuredClone(this.row); }
   }
   class Actor extends Holder {

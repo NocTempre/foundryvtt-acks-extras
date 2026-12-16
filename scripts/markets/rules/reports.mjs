@@ -31,7 +31,7 @@ export const shownOutcome = (outcome, isGM) => (!isGM && outcome === "false" ? "
  */
 export function heldByParty(report, { partyId = null, memberUuids = [] } = {}) {
   if (partyId != null && report.partyId === partyId) return true;
-  return !!report.assessorUuid && memberUuids.includes(report.assessorUuid);
+  return Boolean(report.assessorUuid) && memberUuids.includes(report.assessorUuid);
 }
 
 /**
@@ -197,7 +197,7 @@ export function chooseVerdict({ picks = 0, chosen = [], believed = [], catalog =
   const left = Math.max(0, Math.floor(Number(picks) || 0));
   if (!left) return { error: "noPicks" };
   const held = new Set(believed);
-  const categories = [...new Set(chosen ?? [])].filter((c) => c && !held.has(c));
+  const categories = [...new Set(chosen)].filter((c) => c && !held.has(c));
   if (!categories.length) return { error: "noneChosen" };
   const known = new Set(catalog);
   if (categories.some((c) => !known.has(c))) return { error: "unknownGood" };
@@ -231,7 +231,7 @@ export function isTraderProfile({ bargains = false, abilityNames = [], hasNetwor
  * @param {string} text
  * @returns {string}
  */
-export const notesToHtml = (text) => escape(String(text ?? "").replace(/\r\n?/g, "\n")).replaceAll("\n", "<br>");
+export const notesToHtml = (text) => escape(String(text ?? "").replaceAll(/\r\n?/g, "\n")).replaceAll("\n", "<br>");
 
 /**
  * The plain text the notes editor shows for a stored notes field: the inverse
@@ -241,7 +241,7 @@ export const notesToHtml = (text) => escape(String(text ?? "").replace(/\r\n?/g,
  */
 export const htmlToNotes = (html) =>
   String(html ?? "")
-    .replace(/<br\s*\/?>/gi, "\n")
+    .replaceAll(/<br\s*\/?>/gi, "\n")
     .replaceAll("&lt;", "<")
     .replaceAll("&gt;", ">")
     .replaceAll("&quot;", '"')

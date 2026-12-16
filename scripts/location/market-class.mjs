@@ -65,7 +65,7 @@ export const placeClassFigure = figureKeeper.register(new PlaceMarketClassFigure
  * entry of the `class` set: the settlement table loads first, and where it did
  * not load nothing is written.
  */
-const settlePlaceClass = locationSets.class.command(async function settlePlaceClass(place) {
+const settlePlaceClass = locationSets.class.command(async (place) => {
   const value = placeClassFigure.compute(place);
   if (value === undefined || !placeClassFigure.differs(place, value)) return;
   const data = placeClassFigure.update(place, value);
@@ -75,7 +75,7 @@ const settlePlaceClass = locationSets.class.command(async function settlePlaceCl
 /** Whether a place's data change touches an input of its class: the families counted or the Judge's override. */
 const touchesClass = (changes) => {
   const market = foundry.utils.getProperty(changes, "system.market");
-  return !!market && typeof market === "object" && ("urbanFamilies" in market || "marketClassOverride" in market);
+  return Boolean(market) && typeof market === "object" && ("urbanFamilies" in market || "marketClassOverride" in market);
 };
 
 /**
@@ -85,7 +85,7 @@ const touchesClass = (changes) => {
  */
 export function installPlaceClass() {
   const mine = (userId) => userId === game.userId;
-  const settle = (place) => settlePlaceClass(place).catch((err) => console.error(`${MODULE_ID} | a place's market class could not be stored`, err));
+  const settle = (place) => settlePlaceClass(place).catch((error) => console.error(`${MODULE_ID} | a place's market class could not be stored`, error));
   Hooks.on("createActor", (place, _options, userId) => {
     if (place.type === LOCATION_TYPE && mine(userId) && place.system?.market?.urbanFamilies != null) void settle(place);
   });

@@ -308,9 +308,9 @@ for (const [name, fn] of tests) {
   try {
     await fn();
     console.log(`ok    ${name}`);
-  } catch (err) {
+  } catch (error) {
     failures++;
-    console.error(`FAIL  ${name}\n      ${err.message}`);
+    console.error(`FAIL  ${name}\n      ${error.message}`);
   }
 }
 console.log(`\ntest-group-command: ${tests.length - failures}/${tests.length} passed`);

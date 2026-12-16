@@ -135,7 +135,7 @@ const memberOf = (formation, actorId) => realMembers(formation).find((m) => m.ac
  * a move already refuses, so this holds the party check's own mark.
  */
 const usedThisTurn = (formation) => (_actorId, key) =>
-  key === "listen" && !!formation.clock?.movedThisTurn && formation.clock.lastListenTurn === formation.clock.turnsTotal;
+  key === "listen" && Boolean(formation.clock?.movedThisTurn) && formation.clock.lastListenTurn === formation.clock.turnsTotal;
 
 /** Register a party check the members who chose it roll together. */
 function registerGroupCheck(checkKey, pace) {
@@ -145,7 +145,7 @@ function registerGroupCheck(checkKey, pace) {
     pace,
     ...(ROUND_GROUPS.has(checkKey) ? { length: "round" } : {}),
     label: cfg.label,
-    oncePerTurn: !!cfg.oncePerTurn,
+    oncePerTurn: Boolean(cfg.oncePerTurn),
     options: () => [{}],
     turns: () => 1,
     blocked: (actor, _option, ctx) => {
@@ -235,8 +235,8 @@ function memberState(formation, actorId) {
     actor,
     state: {
       member: actor ? member : null,
-      moved: !!formation.clock?.movedThisTurn,
-      inCombat: !!formation.combat?.active,
+      moved: Boolean(formation.clock?.movedThisTurn),
+      inCombat: Boolean(formation.combat?.active),
       down: actor ? isDown(actor, member) : false,
     },
   };
@@ -668,8 +668,8 @@ export function planView(formation) {
           value: `${row.key}|${row.option?.id ?? ""}`,
           tip: row.option?.tip ?? "",
           label: why ? `${name} — ${why}` : name,
-          disabled: (!judge && !!row.blocked) || row.turns == null,
-          selected: !!entry && entry.key === row.key && (entry.option ?? "") === (row.option?.id ?? ""),
+          disabled: (!judge && Boolean(row.blocked)) || row.turns == null,
+          selected: Boolean(entry) && entry.key === row.key && (entry.option ?? "") === (row.option?.id ?? ""),
         };
       });
       view.options = choices.filter((c) => !c.group);
@@ -730,6 +730,6 @@ export function attachPlanNotes(plan, notes, turn) {
 /** The `key|option` a column select carries, split; null for an empty pick. */
 export function parsePick(value) {
   if (typeof value !== "string" || !value.includes("|")) return null;
-  const [key, option] = value.split("|");
+  const [key, option] = value.split("|", 2);
   return key ? { key, option: option || null } : null;
 }

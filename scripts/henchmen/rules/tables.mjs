@@ -39,7 +39,7 @@ export function bandDie(rows, minKey = "min", maxKey = "max") {
 
 /** True when a ruledata document is present in the registry. */
 export function hasDoc(docId) {
-  return !!globalThis.acksExtras?.lib?.tables?.hasDoc(docId);
+  return Boolean(globalThis.acksExtras?.lib?.tables?.hasDoc(docId));
 }
 
 /** The page a table was read from (lib `citeOf`), or null where none is recorded or no registry is attached. */

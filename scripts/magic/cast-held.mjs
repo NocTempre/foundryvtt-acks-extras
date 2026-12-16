@@ -576,7 +576,7 @@ function onDeleteEffect(effect, options, userId) {
     data: effect.toObject(),
   };
   const run = endHeldCast(record, { cause, caster, deps: liveDeps() })
-    .catch((err) => console.error(`${MODULE_ID} | a concentration's end could not be carried out`, err))
+    .catch((error) => console.error(`${MODULE_ID} | a concentration's end could not be carried out`, error))
     .finally(() => funnels.delete(key));
   funnels.set(key, run);
 }
@@ -619,7 +619,7 @@ async function onSummonsDismissed({ summonerUuid, castIds = [], tokenUuids = [],
   const goneHeld = refused ? [] : held;
   const remaining = (castId) => {
     const { tokens, held: stashed } = castSummons(caster, castId, { scenes: game.scenes });
-    return tokens.filter((t) => !gone.has(t.uuid)).length + stashed.filter((h) => !goneHeld.some((d) => d.partyId === h.partyId && d.actorId === h.actorId)).length;
+    return tokens.filter((t) => !gone.has(t.uuid)).length + stashed.filter((h) => goneHeld.every((d) => !(d.partyId === h.partyId && d.actorId === h.actorId))).length;
   };
   const ids = dismissalEnds({ records, castIds, remaining });
   if (ids.length) await caster.deleteEmbeddedDocuments("ActiveEffect", ids, { [MODULE_ID]: { endCause: "dismissed" } });
@@ -801,6 +801,6 @@ export function registerCastHeld() {
   registered = true;
   Hooks.on("deleteActiveEffect", onDeleteEffect);
   Hooks.on("renderChatMessageHTML", bindCard);
-  Hooks.on(SUMMONS_DISMISSED_HOOK, (payload) => void onSummonsDismissed(payload).catch((err) => console.error(`${MODULE_ID} | a dismissal's end of a concentration could not be carried out`, err)));
+  Hooks.on(SUMMONS_DISMISSED_HOOK, (payload) => void onSummonsDismissed(payload).catch((error) => console.error(`${MODULE_ID} | a dismissal's end of a concentration could not be carried out`, error)));
   void import("../lib/sockets.mjs").then(({ registerHandler }) => registerHandler(HELD_END_HANDLER, magicHeldEnd));
 }

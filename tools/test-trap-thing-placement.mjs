@@ -24,7 +24,7 @@ import assert from "node:assert/strict";
 import { mockRegion, rect, standOnRegions } from "./region-fixture.mjs";
 
 let passed = 0;
-const ok = async (name, fn) => { await fn(); passed++; console.log("ok   " + name); };
+const ok = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
 
 /* --- stand-ins -------------------------------------------------------------- */
 class Stub {}
@@ -215,7 +215,7 @@ await ok("livePlacements adds the armed trap things of the places under the part
     "zones first; a place counts once; a discharged thing, a non-trap thing and a place the party is not in are left out; a hidden armed thing fires",
   );
   assert.deepEqual(stack.map((entry) => entry.placement.kind), ["zone", "thing", "thing", "thing"]);
-  assert.deepEqual(stack.map((entry) => [entry.haltAt, entry.approach]), Array(4).fill([null, null]), "nothing here halts");
+  assert.deepEqual(stack.map((entry) => [entry.haltAt, entry.approach]), new Array(4).fill([null, null]), "nothing here halts");
   assert.equal(stack[1].placement.region, regionA, "a place is reached through the first Region the party stands in");
 });
 

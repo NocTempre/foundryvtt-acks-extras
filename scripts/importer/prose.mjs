@@ -36,7 +36,7 @@ const BOOK_TEXT_BLOCK = /<div\b[^>]*\bdata-acks-entry=[^>]*>[\s\S]*?<\/div>/gi;
 
 /** Extracted text is never markup. */
 export const escapeText = (value) =>
-  String(value ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+  String(value ?? "").replaceAll(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
 
 /**
  * The same, plus the quote that would end an attribute early.
@@ -45,7 +45,7 @@ export const escapeText = (value) =>
  * full of quotation marks and escaping them all would litter every stored
  * description, while one unescaped quote in an attribute ends it.
  */
-const escapeAttr = (value) => escapeText(value).replace(/"/g, "&quot;");
+const escapeAttr = (value) => escapeText(value).replaceAll('"', "&quot;");
 
 /**
  * Materialized book text: the paragraphs, then the page reference.
@@ -86,7 +86,7 @@ export function bookText(paragraphs, cite, { id = "", book = "", page = null, ur
  * @returns {string}
  */
 export function creditHtml(words, parts) {
-  return escapeText(words).replace(/\{(\w+)\}/g, (whole, key) => {
+  return escapeText(words).replaceAll(/\{(\w+)\}/g, (whole, key) => {
     const part = parts?.[key];
     if (!part) return whole;
     const text = escapeText(part.text);
@@ -103,8 +103,8 @@ function citeLine(cite, book, page, url = "") {
   const reference = String(cite ?? "").trim();
   if (!reference) return "";
   const n = Number(page);
-  const inner =
-    book && Number.isInteger(n) && n > 0
+  const inner
+    = book && Number.isInteger(n) && n > 0
       ? `<a class="${CITE_LINK_CLASS}" href="#" data-book="${escapeAttr(book)}" data-page="${n}">${escapeText(reference)}</a>`
       : url
         ? `<a href="${escapeAttr(url)}" target="_blank" rel="noopener noreferrer">${escapeText(reference)}</a>`
@@ -179,7 +179,7 @@ export const entryTable = (node, id, cite, columns = []) =>
  * What is left is the Judge's own work, and callers that overwrite descriptions
  * ask this before they do.
  */
-export const stripBookText = (html) => String(html ?? "").replace(BOOK_TEXT_BLOCK, " ");
+export const stripBookText = (html) => String(html ?? "").replaceAll(BOOK_TEXT_BLOCK, " ");
 
 const NAMED_ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 
@@ -193,14 +193,14 @@ const NAMED_ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp:
  */
 export function readableText(html) {
   return String(html ?? "")
-    .replace(/<img\b[^>]*?\bsrc\s*=\s*(["'])(.*?)\1[^>]*>/gi, " [image $2] ")
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, code) => {
-      const point = /^#x/i.test(code) ? parseInt(code.slice(2), 16) : /^#/.test(code) ? Number(code.slice(1)) : null;
+    .replaceAll(/<img\b[^>]*?\bsrc\s*=\s*(["'])(.*?)\1[^>]*>/gi, " [image $2] ")
+    .replaceAll(/<[^>]*>/g, " ")
+    .replaceAll(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, code) => {
+      const point = /^#x/i.test(code) ? Number.parseInt(code.slice(2), 16) : code.startsWith("#") ? Number(code.slice(1)) : null;
       if (point === null) return NAMED_ENTITIES[code.toLowerCase()] ?? whole;
-      return Number.isInteger(point) && point > 0 && point <= 0x10ffff ? String.fromCodePoint(point) : whole;
+      return Number.isInteger(point) && point > 0 && point <= 0x10_FF_FF ? String.fromCodePoint(point) : whole;
     })
-    .replace(/\s+/g, " ")
+    .replaceAll(/\s+/g, " ")
     .trim();
 }
 
@@ -216,7 +216,7 @@ export const blockDigest = (block) => blockSum(readableText(block));
 const BLOCK_ID = /\bdata-acks-entry=(["'])(.*?)\1/i;
 
 const unescapeAttr = (value) =>
-  value.replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+  value.replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
 
 /**
  * The stamped blocks a stored string holds, by entry id: every block of one id
@@ -241,7 +241,7 @@ export function stampedBlocks(html) {
  * @param {string} path the field, as a held edit names it (`system.description`, `description`)
  * @param {string} id the block's entry id
  */
-export const sumKey = (path, id) => `${path}#${id}`.replace(/%/g, "%25").replace(/\./g, "%2E");
+export const sumKey = (path, id) => `${path}#${id}`.replaceAll("%", "%25").replaceAll(".", "%2E");
 
 /**
  * The digests (`blockDigest`) a field's text earns: one per stamped block it

@@ -120,7 +120,7 @@ export function addCorruption(state, { castId, at, points, wisdomScore, cap } = 
   const due = Math.max(s.corruption.wounds, Math.min(multiples, ceiling));
   const woundsDue = due - s.corruption.wounds;
   s.corruption.wounds = due;
-  s.corruption.log[s.corruption.log.length - 1].wounds = woundsDue;
+  s.corruption.log.at(-1).wounds = woundsDue;
   return { state: s, woundsDue, written: true };
 }
 
@@ -270,7 +270,7 @@ export function stepCorruption(state, { by, at, wisdomScore, cap, unique } = {})
   }
   if (by === -1) {
     if (!(s.corruption.points > 0)) return { state: s, removed: { points: 0, wounds: 0 }, written: false, reason: "empty" };
-    const entry = s.corruption.log[s.corruption.log.length - 1];
+    const entry = s.corruption.log.at(-1);
     if (typeof entry?.castId === "string" && entry.castId.startsWith(HAND) && entry.points > 0) {
       const wounds = Number.isFinite(entry.wounds) ? entry.wounds : 0;
       s.corruption.points = Math.max(0, s.corruption.points - entry.points);
@@ -302,7 +302,7 @@ export function unpurify(state, { entries } = {}) {
   const restore = [];
   for (const entry of wanted) {
     const at = held.findIndex((h) => same(h, entry));
-    if (at >= 0) held.splice(at, 1);
+    if (at !== -1) held.splice(at, 1);
     else restore.push({ castId: entry.castId, at: entry.at ?? null, cause: entry.cause ?? null });
   }
   if (!restore.length) return { state: s, written: false, reason: "replay" };

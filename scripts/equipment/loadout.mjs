@@ -40,7 +40,7 @@ export function weaponGrip(item) {
 
 /** Cycle a weapon's grip: auto → 1h → 2h → auto. Returns the new grip. */
 export async function cycleGrip(item) {
-  const next = { auto: "1h", "1h": "2h", "2h": "auto" }[weaponGrip(item)];
+  const next = { "auto": "1h", "1h": "2h", "2h": "auto" }[weaponGrip(item)];
   if (next === "auto") await item.unsetFlag?.(MODULE_ID, ITEM_FLAGS.GRIP);
   else await item.setFlag?.(MODULE_ID, ITEM_FLAGS.GRIP, next);
   return next;
@@ -78,7 +78,7 @@ export function heldLightHands(actor) {
  * this through the API before it asks for a spare hand.
  */
 export function roomForLight(actor, type) {
-  return !!unlitInHand(actor, type) || getLoadout(actor).handsSpare > 0;
+  return Boolean(unlitInHand(actor, type)) || getLoadout(actor).handsSpare > 0;
 }
 
 /**
@@ -143,7 +143,7 @@ export function handBudget(actor) {
  * the enforcement gate stays shut. Every style comparison here folds both sides;
  * the Training strip folds identically, and the two must not drift apart.
  */
-const styleKey = (s) => String(s ?? "").toLowerCase().replace(/[^a-z]/g, "");
+const styleKey = (s) => String(s ?? "").toLowerCase().replaceAll(/[^a-z]/g, "");
 
 /** Fighting styles the actor is TRAINED in (RAW: single + missile mandatory). */
 export function trainedStyles(actor) {
@@ -152,7 +152,7 @@ export function trainedStyles(actor) {
   if (typeof flag === "string") flag.split(",").map(styleKey).filter(Boolean).forEach((s) => set.add(s));
   else if (Array.isArray(flag)) flag.forEach((s) => set.add(styleKey(s)));
   for (const s of collectStringFlags(actor, EFFECT_DOMAINS.STYLE_PROFICIENT)) {
-    const [style, kind] = s.split(":");
+    const [style, kind] = s.split(":", 2);
     if (!kind) set.add(styleKey(style)); // base training marker
   }
   // A fighting style an imported proficiency item states trains it the way a
@@ -182,7 +182,7 @@ export function trainingDeclared(actor) {
 export function specializedStyles(actor) {
   const set = new Set();
   for (const s of collectStringFlags(actor, EFFECT_DOMAINS.STYLE_PROFICIENT)) {
-    const [style, kind] = s.split(":");
+    const [style, kind] = s.split(":", 2);
     if (kind === "spec") set.add(style);
   }
   return set;
@@ -244,7 +244,7 @@ export function shieldACInForce(actor, loadout = getLoadout(actor)) {
  */
 export function getLoadout(actor, opts = {}) {
   const budget = handBudget(actor);
-  const isEq = (i) => (opts.overrides?.has(i.id) ? opts.overrides.get(i.id) : !!i.system?.equipped);
+  const isEq = (i) => (opts.overrides?.has(i.id) ? opts.overrides.get(i.id) : Boolean(i.system?.equipped));
   const equippedWeapons = actor.items.filter((i) => i.type === ITEM_TYPE.weapon && isEq(i));
   const equippedArmor = actor.items.filter((i) => i.type === ITEM_TYPE.armor && isEq(i));
 
@@ -269,7 +269,7 @@ export function getLoadout(actor, opts = {}) {
       canTwoHand: profile.melee && handCost(profile, { twoHanded: false }) === 1 && handCost(profile, { twoHanded: true }) === 2,
       grip: weaponGrip(item), // "auto" | "1h" | "2h"
       gripBlocked: false, // wants 2H but the hands are not free
-      thrownAway: !!item.getFlag?.(MODULE_ID, ITEM_FLAGS.THROWN_STATE),
+      thrownAway: Boolean(item.getFlag?.(MODULE_ID, ITEM_FLAGS.THROWN_STATE)),
       melee: profile.melee,
       missile: profile.missile,
       proficient: isWeaponProficient(actor, profile, wprof),
@@ -295,8 +295,8 @@ export function getLoadout(actor, opts = {}) {
     .map((item) => {
       const type = lightTypeOf(item);
       const at = unabsorbed.findIndex((l) => l.type === type);
-      const record = at >= 0 ? unabsorbed.splice(at, 1)[0] : null;
-      return { item, type, lit: !!record, light: record };
+      const record = at !== -1 ? unabsorbed.splice(at, 1)[0] : null;
+      return { item, type, lit: Boolean(record), light: record };
     });
   const heldLights = unabsorbed.length;
   let handsUsed = weapons.reduce((n, w) => n + w.handsMin, 0) + handShields.length + heldLights + mappingHands;
@@ -345,9 +345,7 @@ export function getLoadout(actor, opts = {}) {
       const spare = budget - handsUsed;
       if (w.grip === "1h") {
         w.wieldTwoHanded = false;
-      } else if (w.grip === "2h" || (w.grip === "auto" && autoTwoHands)) {
-        if (spare >= twoHandDelta) { w.wieldTwoHanded = true; handsUsed += twoHandDelta; }
-      }
+      } else if ((w.grip === "2h" || (w.grip === "auto" && autoTwoHands)) && spare >= twoHandDelta) { w.wieldTwoHanded = true; handsUsed += twoHandDelta; }
     }
   }
 
@@ -408,7 +406,7 @@ export function getLoadout(actor, opts = {}) {
   }
 
   // --- Proficiency advisories (never blocking; roll penalties land in Phase 3) ---
-  const armor = suits[suits.length - 1] ?? null;
+  const armor = suits.at(-1) ?? null;
   const amax = armorMax(actor);
   const armorProficient = armor ? isArmorProficient(actor, armor, amax) : true;
   const nonProfWeapons = weapons.filter((w) => !w.proficient);
@@ -430,8 +428,8 @@ export function getLoadout(actor, opts = {}) {
   // doing and not class training, so no kill switch of the training reaches it.
   const wearerPieces = wearerMarkedPieces(actor);
   const wearerMarked = wearerPieces.length > 0;
-  const nonProficientUse =
-    wearerMarked || !!(nonProfWeapons.length > 0 || (armor && !armorProficient) || (weapons.length > 0 && !styleProficient));
+  const nonProficientUse
+    = wearerMarked || Boolean(nonProfWeapons.length > 0 || (armor && !armorProficient) || (weapons.length > 0 && !styleProficient));
   if (nonProficientUse) {
     // Offending items; when the only failure is an untrained STYLE the weapons
     // being used in that style are the offenders.

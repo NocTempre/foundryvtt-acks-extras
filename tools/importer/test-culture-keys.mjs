@@ -61,7 +61,7 @@ const run = (str, x, y, h = BODY) => ({ str, x, y, h });
   const groups = headingGroups(items, 11);
   eq("a wrapped heading is offered whole and in parts", groups.map((g) => g.text), ["Tarnic (Fen", "Tarnic (Fen Marches)", "Marches)", "Wend"]);
   eq("a group indexes the runs it joins", groups.filter((g) => g.text === "Tarnic (Fen Marches)").map((g) => [g.from, g.to]), [[1, 2]]);
-  eq("a body run ends the chain", groups.some((g) => /Wend/.test(g.text) && /Marches/.test(g.text)), false);
+  eq("a body run ends the chain", groups.some((g) => g.text.includes("Wend") && g.text.includes("Marches")), false);
   const wrapped = findHeading(items, 11, printKey("Tarnic (Fen Marches)"));
   ok("a heading wrapped over two runs is found by the key of its whole", wrapped?.from === 1 && wrapped?.to === 2);
   ok("a single-run heading is found", findHeading(items, 11, printKey("Wend"))?.from === 4);
@@ -219,7 +219,7 @@ const PAGES = [
     const sessions = new Map([["rr", { doc: await bookOf(PAGES) }]]);
     const report = await importTables(sessions, { only: ["people"] });
     const list = imported?.tables?.cultures?.list;
-    ok("the import wrote the cultures", !!list, JSON.stringify(report.missingTables));
+    ok("the import wrote the cultures", Boolean(list), JSON.stringify(report.missingTables));
     eq("a heading read off the page is the label", list.culture1.label, "Tarnic");
     eq("the second heading's label, from the same page", list.culture2.label, "Wend");
     eq("a heading the page does not print leaves the neutral label", list.culture3.label, "Culture 3");
@@ -328,12 +328,12 @@ const PAGES = [
   }
   // A phrase is generic when its only words are the copulas and the nouns of the colours' own sentences.
   const GENERIC = new Set(["hair", "eyes", "is", "are", "of", "the"]);
-  const generic = (phrase) => (String(phrase).replace(/\\[a-zA-Z]\+?/g, " ").match(/[a-z]+/gi) ?? []).every((w) => GENERIC.has(w.toLowerCase()));
+  const generic = (phrase) => (String(phrase).replaceAll(/\\[a-z]\+?/gi, " ").match(/[a-z]+/gi) ?? []).every((w) => GENERIC.has(w.toLowerCase()));
   ok("the generic test refuses a phrase that names a people", !generic("hair of the tarnic is"));
   for (const b of appearance.valueBlocks) {
     const at = `appearance ${b.id}`;
     const own = cultures.blocks.find((c) => c.cultureId === b.id);
-    ok(`${at}: a culture of the name lists`, !!own);
+    ok(`${at}: a culture of the name lists`, Boolean(own));
     ok(`${at}: no printed locate`, !("locate" in b));
     ok(`${at}: sectioned by its heading`, b.section?.key === own?.heading.key && b.printedPage === own?.heading.printedPage);
     const phrased = b.values.filter((v) => v.key !== "patronym");
@@ -363,9 +363,9 @@ const PAGES = [
   eq("no two labels share a key", new Set(labels.map((v) => v.findKey)).size, labels.length);
   for (const v of shares) {
     ok(`${v.key}: an anchor with no figure in it`, typeof v.find === "string" && !/\d/.test(v.find) && !("findKey" in v));
-    ok(`${v.key}: no anchor holds a label key`, !labels.some((l) => holdsKey(v.find, l.findKey)), v.find);
+    ok(`${v.key}: no anchor holds a label key`, labels.every((l) => !holdsKey(v.find, l.findKey)), v.find);
   }
-  ok("no locate holds a label key", !labels.some((l) => holdsKey(castes.locate, l.findKey)));
+  ok("no locate holds a label key", labels.every((l) => !holdsKey(castes.locate, l.findKey)));
 }
 
 console.log(`test-culture-keys: ${pass} checks passed.`);

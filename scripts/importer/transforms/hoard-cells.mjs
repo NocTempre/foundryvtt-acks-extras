@@ -96,9 +96,7 @@ export function hoardCellProblems(text, cell) {
       const t = runs[chance[0]].token;
       if (chance[1] - chance[0] !== 1 || !/^\d{1,3}%$/.test(t) || Number.parseInt(t, 10) > 100) problems.push(`${at} chance: not one percentage`);
     }
-    if (count != null && take(count, `${at} count`)) {
-      if (count[1] - count[0] !== 1 || countOf(runs[count[0]].token) == null) problems.push(`${at} count: not one count`);
-    }
+    if (count != null && take(count, `${at} count`) && (count[1] - count[0] !== 1 || countOf(runs[count[0]].token) == null)) problems.push(`${at} count: not one count`);
     if (noun != null && take(noun, `${at} noun`)) {
       for (let i = noun[0]; i < noun[1]; i++) if (isFigure(runs[i].token) || parseDice(runs[i].token)) problems.push(`${at} noun: a figure stands in it`);
     }

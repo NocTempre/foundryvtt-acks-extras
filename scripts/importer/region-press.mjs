@@ -80,7 +80,7 @@ export async function regionBookCuts(bookId) {
  * @param {string} file one of its files
  * @returns {boolean}
  */
-export const regionRasterHeld = (source, file) => !!worldRasterShelf().entry(source, file)?.picture;
+export const regionRasterHeld = (source, file) => Boolean(worldRasterShelf().entry(source, file)?.picture);
 
 /**
  * Where a held picture file lies on a region map, from the shelf: `{grid,
@@ -247,9 +247,9 @@ async function pictureFile(doc, id, extraction, pixelsPerPoint, listing) {
  */
 export async function pressRegionPicture({ bookId, id, extraction, pixelsPerPoint, field = "picture", listing }) {
   const doc = ctx.sessionDocs.get(bookId).doc;
-  const placements = await pageArtPlacements(doc, extraction.page).catch((err) => {
+  const placements = await pageArtPlacements(doc, extraction.page).catch((error) => {
     // A page this seat cannot read for want of the PDF is no page that failed to match.
-    if (isPixelMiss(err)) throw err;
+    if (isPixelMiss(error)) throw error;
     return [];
   });
   if (!placementMatches(placements, extraction.placement)) throw new Error(`map ${id}: the page does not match its extraction`);
@@ -289,12 +289,12 @@ export async function pressSceneWalls({ bookId, id, extraction, onNeedsPdf }) {
     }
     console.log(`${MODULE_ID} | map ${id}: walls ${saved ? "read from the saved text" : "traced"}`, traced.digest);
     return [{ source: bookId, entry: id, field: "walls", value: traced.walls, in: { page: extraction.page, crop: extraction.crop } }];
-  } catch (err) {
-    if (isPixelMiss(err)) {
+  } catch (error) {
+    if (isPixelMiss(error)) {
       onNeedsPdf?.();
       return [];
     }
-    console.warn(`${MODULE_ID} | map ${id}: its walls could not be traced; the map is made without them.`, err);
+    console.warn(`${MODULE_ID} | map ${id}: its walls could not be traced; the map is made without them.`, error);
     return [];
   }
 }
@@ -430,7 +430,7 @@ export async function pressOutputItem({ outputId, item, scene, frame, pixelsPerP
 }
 
 /** How long a page picture may take to arrive from pdf.js, in milliseconds. */
-const PICTURE_WAIT_MS = 10000;
+const PICTURE_WAIT_MS = 10_000;
 
 /** How many attempts of one saved decode are looked for; a gap in the numbers ends the run. */
 const MAX_DECODE_ATTEMPTS = 8;
@@ -448,7 +448,7 @@ const sameBox = (a, b) => ["x", "y", "w", "h"].every((k) => Math.abs(Number(a?.[
  */
 function seat() {
   return {
-    isGM: () => !!game.user?.isGM,
+    isGM: () => Boolean(game.user?.isGM),
     shelf: worldRasterShelf(),
     open: openRegionBook,
     doc: (bookId) => ctx.sessionDocs.get(bookId)?.doc ?? null,
@@ -554,8 +554,8 @@ export async function regionPagePicture(doc, input) {
   let page;
   try {
     page = await (await liveDoc(doc)).getPage(input.page);
-  } catch (err) {
-    return { why: isPixelMiss(err) ? "nopdf" : "unread" };
+  } catch (error) {
+    return { why: isPixelMiss(error) ? "nopdf" : "unread" };
   }
   const turn = (((Number(input.turn) || 0) % 4) + 4) % 4;
   // Pictures of one box stack in paint order: the topmost is the one a reader sees.
@@ -577,7 +577,7 @@ export async function regionPagePicture(doc, input) {
 }
 
 /** Whether a parsed saved decode is the one for these inputs: its inputs equal whole and its parts have the shape the assembly reads. */
-const savedHolds = (saved, stamp, base) => !!saved && typeof saved === "object" && saved.inputs === stamp && saved.base === base
+const savedHolds = (saved, stamp, base) => Boolean(saved) && typeof saved === "object" && saved.inputs === stamp && saved.base === base
   && saved.version === HEX_DECODE_VERSION && Array.isArray(saved.cells) && Array.isArray(saved.defaulted) && Array.isArray(saved.routes)
   && saved.cells.every((c) => Number.isInteger(c?.q) && Number.isInteger(c?.r)) && saved.defaulted.every((c) => Number.isInteger(c?.q) && Number.isInteger(c?.r));
 
@@ -651,8 +651,8 @@ export async function regionDecode({ outputId, row }, io = seat()) {
   try {
     const scene = row.scene;
     const { shelf } = io;
-    const rasterHeld = (source, file) => !!shelf.entry(source, file)?.picture;
-    const decodable = (id) => !!servingRecipe(scene, id) && (() => {
+    const rasterHeld = (source, file) => Boolean(shelf.entry(source, file)?.picture);
+    const decodable = (id) => Boolean(servingRecipe(scene, id)) && (() => {
       const file = (scene.rasters ?? []).find((r) => r?.key === id);
       return !file || (shelf.held(file.source, file.file) && shelf.placement(file.source, file.file, file).decodes);
     })();
@@ -698,8 +698,8 @@ export async function regionDecode({ outputId, row }, io = seat()) {
         let pixels;
         try {
           pixels = await shelf.raster(file.source, file.file);
-        } catch (err) {
-          return fail(err?.kind === "nofile" ? "nofile" : "unread", String(err?.message ?? err));
+        } catch (error) {
+          return fail(error?.kind === "nofile" ? "nofile" : "unread", String(error?.message ?? error));
         }
         image = grayOf({ width: pixels.width, height: pixels.height, data: pixels.rgba });
       } else {
@@ -724,7 +724,7 @@ export async function regionDecode({ outputId, row }, io = seat()) {
     }
     if (result?.decode) decodedHere.set(stamp, result);
     return result;
-  } catch (err) {
-    return fail("unread", String(err?.message ?? err));
+  } catch (error) {
+    return fail("unread", String(error?.message ?? error));
   }
 }

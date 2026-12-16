@@ -40,7 +40,7 @@ const GRANT_NOUNS = byPrintKey({ troops: "troops", mercs: "troops", apprentices:
 const LOYALTY_WORDS = byPrintKey({ followers: true, morale: true, and: true, loyalty: true });
 
 /** The text with its spacing collapsed: the form the spans count tokens over. */
-export const cellText = (text) => String(text ?? "").replace(/\s+/g, " ").trim();
+export const cellText = (text) => String(text ?? "").replaceAll(/\s+/g, " ").trim();
 
 const runsOf = (text) => hoardTokenRuns(cellText(text));
 const isSpan = (span, n) => Array.isArray(span) && span.length === 2 && Number.isInteger(span[0]) && Number.isInteger(span[1]) && span[0] >= 0 && span[0] < span[1] && span[1] <= n;

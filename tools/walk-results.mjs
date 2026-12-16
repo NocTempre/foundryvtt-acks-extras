@@ -62,7 +62,7 @@ export const CLASSIFIED_STATUSES = ["new", "claimed", "deferred"];
 export const ZIP_DENYLIST = [
   ".git/*", ".githooks/*", ".github/*", ".claude/*", "node_modules/*",
   "packs/_source/*", "tools/*", "register/*", "docs/*",
-  "changelog.d/*", "CHANGELOG-through-*.md",
+  "analysis/*", "changelog.d/*", "CHANGELOG-through-*.md",
   "package.json", "package-lock.json",
   ".gitignore", ".gitattributes", "CLAUDE.md", "module.zip",
 ];
@@ -98,7 +98,7 @@ const EXCLUDE = RUNTIME_EXCLUDES.map(globToRegExp);
 /** Whether a repo-relative posix path is part of the runtime tree. */
 export function isRuntimePath(rel) {
   if (rel.startsWith("packs/_source/")) return true;
-  return !DENY.some((re) => re.test(rel)) && !EXCLUDE.some((re) => re.test(rel));
+  return DENY.every((re) => !re.test(rel)) && EXCLUDE.every((re) => !re.test(rel));
 }
 
 // -- walks -------------------------------------------------------------------
@@ -183,7 +183,7 @@ function git(root, args, { input, env } = {}) {
 /** Content with no NUL byte has `\r\n` read as `\n`; binary content is left as it is. */
 function normalizeEol(buf) {
   if (buf.includes(0) || !buf.includes(13)) return buf;
-  return Buffer.from(buf.toString("latin1").replace(/\r\n/gu, "\n"), "latin1");
+  return Buffer.from(buf.toString("latin1").replaceAll("\r\n", "\n"), "latin1");
 }
 
 /** `module.json` without the keys a release writes, re-serialized; unparseable text is its normalized raw self. */
@@ -191,7 +191,7 @@ function normalizeManifest(buf) {
   const raw = normalizeEol(buf);
   let obj;
   try {
-    obj = JSON.parse(raw.toString("utf8").replace(/^﻿/u, ""));
+    obj = JSON.parse(raw.toString("utf8").replace(/^\u{FEFF}/u, ""));
   } catch {
     return raw;
   }
@@ -228,8 +228,8 @@ function workingTreeFiles(root) {
     try {
       if (!fs.statSync(abs).isFile()) continue;
       files.push({ rel, abs, content: fs.readFileSync(abs) });
-    } catch (e) {
-      if (e.code !== "ENOENT" && e.code !== "ENOTDIR") throw e;
+    } catch (error) {
+      if (error.code !== "ENOENT" && error.code !== "ENOTDIR") throw error;
     }
   }
   return files;
@@ -240,7 +240,7 @@ function commitFiles(root, at) {
   const listing = git(root, ["ls-tree", "-r", "-z", "--full-tree", at]).toString("utf8").split("\0").filter(Boolean);
   const entries = [];
   for (const row of listing) {
-    const m = /^\d+ (\w+) ([0-9a-f]{40})\t([^]*)$/u.exec(row);
+    const m = /^\d+ (\w+) ([0-9a-f]{40})\t([\s\S]*)$/u.exec(row);
     if (!m || m[1] !== "blob" || !isRuntimePath(m[3])) continue;
     entries.push({ rel: m[3], blob: m[2] });
   }
@@ -313,9 +313,9 @@ function fileBlob(root, rel, { at } = {}) {
   } else {
     try {
       content = fs.readFileSync(path.join(root, rel));
-    } catch (e) {
-      if (e.code === "ENOENT" || e.code === "ENOTDIR" || e.code === "EISDIR") return null;
-      throw e;
+    } catch (error) {
+      if (error.code === "ENOENT" || error.code === "ENOTDIR" || error.code === "EISDIR") return null;
+      throw error;
     }
   }
   return hashBuffer(root, normalizeEol(content));
@@ -328,12 +328,12 @@ export function readResults(root) {
   let text;
   try {
     text = fs.readFileSync(path.join(root, RESULT_PATH), "utf8");
-  } catch (e) {
-    return { error: e.code === "ENOENT" ? "missing" : "unreadable" };
+  } catch (error) {
+    return { error: error.code === "ENOENT" ? "missing" : "unreadable" };
   }
   let data;
   try {
-    data = JSON.parse(text.replace(/^﻿/u, ""));
+    data = JSON.parse(text.replace(/^\u{FEFF}/u, ""));
   } catch {
     return { error: "unreadable" };
   }
@@ -352,9 +352,9 @@ function writeResults(root, data) {
   try {
     fs.writeFileSync(tmp, `${JSON.stringify(sorted, null, 2)}\n`);
     fs.renameSync(tmp, file);
-  } catch (e) {
+  } catch (error) {
     fs.rmSync(tmp, { force: true });
-    throw e;
+    throw error;
   }
 }
 

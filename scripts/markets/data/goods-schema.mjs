@@ -42,7 +42,7 @@ export function goodsSchema() {
         monthStartTime: int(),
         bought: int(0),
         sold: int(0),
-      })
+      }),
     ),
     // %-cell existence rolls, cached per (party, item, month) so a re-ask
     // can never re-roll the answer.
@@ -53,7 +53,7 @@ export function goodsSchema() {
         monthStartTime: int(),
         exists: new f.BooleanField({ initial: false }),
         detail: str(), // GM-only roll record
-      })
+      }),
     ),
     // Cross-party market totals enforcing the 10× monthly cap. For %-cells
     // the market's whole stock is rolled once per item-month at ten times
@@ -69,7 +69,7 @@ export function goodsSchema() {
         pctStock: int(0),
         pctStockRolled: new f.BooleanField({ initial: false }),
         pctStockDetail: str(), // GM-only roll record
-      })
+      }),
     ),
     // Per-party month state: extended-search days spent (each grants one
     // further increment of the base per-item cap, setting-gated) and the
@@ -81,7 +81,7 @@ export function goodsSchema() {
         monthStartTime: int(),
         searchDays: int(0),
         dedicated: new f.BooleanField({ initial: false }),
-      })
+      }),
     ),
     // The Judge's-discretion gate on masterwork purchases (RR §IV.6):
     // masterwork gear enters this market's catalog only when the party has
@@ -144,7 +144,7 @@ export function goodsSchema() {
         }),
         rollDetail: str(), // GM-only roll record
         lastResolutionId: str(), // multi-GM-socket claim (candidateField precedent)
-      })
+      }),
     ),
     // Directed searches: a standing ask for one specific item, re-examined
     // at each market month's fresh availability until found (the recruiters
@@ -161,7 +161,7 @@ export function goodsSchema() {
         createdTime: int(),
         lastRolledMonth: int(0),
         status: new f.StringField({ required: true, initial: "active", choices: ["active", "found", "cancelled"] }),
-      })
+      }),
     ),
     // Item commissions (RR §IV.11): a craftsman builds the item at their
     // construction rate; wages paid up front, delivery at completion.
@@ -179,7 +179,7 @@ export function goodsSchema() {
         completionTime: int(),
         status: new f.StringField({ required: true, initial: "building", choices: ["building", "delivered"] }),
         lastResolutionId: str(),
-      })
+      }),
     ),
     // Time-queued dedicated-day venture actions (RR §VIII.6): posted now,
     // resolved by the due-work sweep when their day has passed.
@@ -224,7 +224,7 @@ export function goodsSchema() {
         // moorage and stabling the gate figured for them (0 where waived).
         stayAt: new f.StringField({ required: true, initial: "berth", choices: STAY_AT }),
         stayCpPerDay: int(0),
-      })
+      }),
     ),
     // Venture state per party-month, or per character-month where the party
     // entered separately: entered, cargo, impact, toll and tariff paid.
@@ -272,7 +272,7 @@ export function goodsSchema() {
         stayDays: int(0),
         stayPaidCp: int(0),
         staySettled: new f.BooleanField({ initial: false }),
-      })
+      }),
     ),
     // The month's rolled market price per merchandise type (step 4 — one
     // price per type per market per month).
@@ -282,7 +282,7 @@ export function goodsSchema() {
         monthStartTime: int(),
         priceCp: int(0),
         detail: str(),
-      })
+      }),
     ),
     // Solicited quantities: what a venture's days of soliciting opened up,
     // spendable until replaced by a fresh solicitation (fractions carry
@@ -295,7 +295,7 @@ export function goodsSchema() {
         category: str(),
         monthStartTime: int(),
         stones: num({ min: 0 }),
-      })
+      }),
     ),
     // The world time of the last due-work sweep that wrote this market; no reader
     // gates on it, so a sweep that resolved nothing leaves it behind.

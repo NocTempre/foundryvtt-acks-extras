@@ -51,7 +51,7 @@ function railCell({ key, icon, name, value, more = false, partial = false, parti
  */
 export function railsOf({ families, hexCount, strongholdValue, ledger, partialNote = "" }, loc) {
   const cell = (spec) => railCell(spec, loc);
-  const partial = !!ledger?.partial;
+  const partial = Boolean(ledger?.partial);
   return {
     land: [
       cell({ key: "peasant", icon: "fa-solid fa-wheat-awn", name: loc("field.peasantFamilies"), value: families?.peasant ?? 0, tab: "territory" }),
@@ -87,7 +87,7 @@ export function chipsOf({ ruler, rulerName = "", liege, liegeName = "", canEdit 
     role,
     name: ref?.name || word || none,
     uuid: ref?.uuid ?? "",
-    missing: !!ref?.missing,
+    missing: Boolean(ref?.missing),
     empty: !ref && !word,
     pick: canEdit ? pick : null,
     pickLabel,

@@ -111,7 +111,7 @@ function paceLine(formation, load, o) {
 export function buildMovementView(formation, t) {
   // The tiles, Back to automatic and Undo write the party's record, which a
   // Judge and a seat that owns a member both press.
-  const canArrange = !!game.user?.isGM || userOwnsMember(formation, game.user);
+  const canArrange = Boolean(game.user?.isGM) || userOwnsMember(formation, game.user);
   const lit = t.movement.set ?? t.movement.mode;
   return {
     pace: paceLine(formation, carriedLoad(formation), { pool: carrierPool(), t }),
@@ -123,7 +123,7 @@ export function buildMovementView(formation, t) {
     })),
     automatic: !t.movement.set,
     canArrange,
-    canUndo: canArrange && !!t.lastArrangement,
+    canUndo: canArrange && Boolean(t.lastArrangement),
   };
 }
 
@@ -165,14 +165,14 @@ export function buildMemberConveyance(formation, member, actor, { canControl, lo
     how,
     held: null,
     faster: faster ? loc("conveyance.couldRide", { name: faster.name }) : null,
-    pinOut: !!pinned && pinned !== ON_FOOT && !offers.some((offer) => offer.carrier.uuid === pinned),
+    pinOut: Boolean(pinned) && pinned !== ON_FOOT && offers.every((offer) => !(offer.carrier.uuid === pinned)),
     options: canControl
       ? [
-        { pick: AUTOMATIC, label: loc("conveyance.automatic"), figure: null, tip: null, pressed: !pinned },
-        { pick: ON_FOOT, label: loc("conveyance.onFoot"), figure: explorationSpeedOf(actor), tip: loc("conveyance.offerTip.foot"), pressed: pinned === ON_FOOT },
-        // A wagon that cannot roll would stop the party, so it is no pick. A vessel's null is another clock.
-        ...offers.filter((offer) => offer.speed !== 0).map((offer) => offerRow(offer, pinned)),
-      ]
+          { pick: AUTOMATIC, label: loc("conveyance.automatic"), figure: null, tip: null, pressed: !pinned },
+          { pick: ON_FOOT, label: loc("conveyance.onFoot"), figure: explorationSpeedOf(actor), tip: loc("conveyance.offerTip.foot"), pressed: pinned === ON_FOOT },
+          // A wagon that cannot roll would stop the party, so it is no pick. A vessel's null is another clock.
+          ...offers.filter((offer) => offer.speed !== 0).map((offer) => offerRow(offer, pinned)),
+        ]
       : null,
   };
 }

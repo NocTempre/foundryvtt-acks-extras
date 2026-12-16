@@ -10,12 +10,13 @@
  */
 import assert from "node:assert/strict";
 
-globalThis.foundry = { utils: { escapeHTML: (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]) } };
+globalThis.foundry = { utils: { escapeHTML: (s) => String(s).replaceAll(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]) } };
 globalThis.game = { i18n: { format: (key) => key, localize: (key) => key } };
 globalThis.Roll = class {
   constructor(formula) {
     this.formula = formula;
   }
+
   async evaluate() {
     this.total = 7;
     this.result = "3 + 4";

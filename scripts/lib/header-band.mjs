@@ -77,7 +77,7 @@ const defaultOf = (field) => ("defaultValue" in field ? field.defaultValue : und
  */
 function heldField(root, stale) {
   const active = root.ownerDocument.activeElement;
-  if (!isElement(active) || !isNamed(active) || !stale.some((b) => b.contains(active))) return null;
+  if (!isElement(active) || !isNamed(active) || stale.every((b) => !b.contains(active))) return null;
   const input = isInput(active) ? active : null;
   return {
     name: active.name,

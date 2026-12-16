@@ -59,7 +59,7 @@ export const OPTION_LISTS = Object.freeze(["restricted", "narrow", "broad", "mar
 expectTables(WEAPON_LISTS_DOC, WEAPON_LIST_TABLES);
 
 /** Lowercase letters only: the form two spellings of one word fold to. */
-export const fold = (s) => String(s ?? "").toLowerCase().replace(/[^a-z]/g, "");
+export const fold = (s) => String(s ?? "").toLowerCase().replaceAll(/[^a-z]/g, "");
 
 /**
  * A folded word with its singular forms: the plural of a noun of four letters
@@ -160,7 +160,7 @@ function placeAll(kinds, rows, nameOnly) {
 }
 
 /** The words of a camelCase key: `holyWater` is `holy`, `water`. */
-const keyWords = (key) => String(key).replace(/([A-Z])/g, " $1").toLowerCase().split(" ").filter(Boolean);
+const keyWords = (key) => String(key).replaceAll(/([A-Z])/g, " $1").toLowerCase().split(" ").filter(Boolean);
 
 /** The table of a lists object as the resolver reads it, or an empty one. */
 const table = (lists, name) => (lists && typeof lists[name] === "object" && lists[name] ? lists[name] : {});
@@ -476,8 +476,8 @@ export function optionVerdict(option, profile) {
     const uses = [];
     if (option.melee === true) uses.push(profile.melee);
     if (option.missile === true) uses.push(profile.missile);
-    const verdicts = uses.map((on) => (!on ? false : !sizes.length ? true : size == null ? null : sizes.includes(size)));
-    return verdicts.includes(true) ? true : verdicts.includes(null) ? null : false;
+    const verdicts = new Set(uses.map((on) => (!on ? false : !sizes.length ? true : size == null ? null : sizes.includes(size))));
+    return verdicts.has(true) ? true : verdicts.has(null) ? null : false;
   }
   if (typeof profile.key !== "string" || typeof option.id !== "string") return null;
   const row = weaponRow(profile.key);
@@ -567,7 +567,7 @@ export function weaponFocusGroup(key) {
 /** Does the source say every character throws this weapon proficiently? */
 export function weaponThrowsAsAnyone(key) {
   const row = weaponRow(key);
-  return !!row && _source?.throwsAsAnyone?.(key, row) === true;
+  return Boolean(row) && _source?.throwsAsAnyone?.(key, row) === true;
 }
 
 /**
@@ -611,13 +611,13 @@ export function optionFindings() {
   const keys = weaponKeys();
   if (!options.length || !keys.length) return { unplaced: [], notWhole: [] };
   const held = options.map((o) => new Set(optionUnits(o.id)));
-  const unplaced = keys.filter((key) => !held.some((units) => units.has(key)));
+  const unplaced = keys.filter((key) => held.every((units) => !units.has(key)));
   const byCategory = new Map();
   for (const key of keys) {
     const cat = weaponRow(key)?.cat ?? weaponRow(key)?.category;
     if (typeof cat === "string" && cat) byCategory.set(cat, [...(byCategory.get(cat) ?? []), key]);
   }
-  const notWhole = [...byCategory].filter(([, rows]) => !held.some((units) => rows.every((key) => units.has(key)))).map(([cat]) => cat);
+  const notWhole = [...byCategory].filter(([, rows]) => held.every((units) => rows.some((key) => !units.has(key)))).map(([cat]) => cat);
   return { unplaced, notWhole };
 }
 

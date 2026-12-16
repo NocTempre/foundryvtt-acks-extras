@@ -64,8 +64,8 @@ function buildGroup(actor, effect, group, labelKey, tipKey, editable) {
         // handler and submits the sheet underneath us.
         // A lit chip withdraws its class: a chip lights when any of the class
         // is granted, so left to itself it would complete rather than clear.
-        toggleTraining(actor, group, slot.key, { on: chip ? !on : null }).catch((err) => {
-          console.error(`${MODULE_ID} | toggling class training failed`, err);
+        toggleTraining(actor, group, slot.key, { on: chip ? !on : null }).catch((error) => {
+          console.error(`${MODULE_ID} | toggling class training failed`, error);
           notifyFault("error", game.i18n.localize(`${LANG_PREFIX}.modifiers.failed`));
         });
       });
@@ -131,8 +131,8 @@ function onRenderCharacterSheet(app, element) {
     const content = tab.querySelector(".effects-list-content");
     if (content?.parentElement) content.parentElement.insertBefore(section, content);
     else tab.prepend(section);
-  } catch (err) {
-    console.error(`${MODULE_ID} | class-modifiers section failed; core's effect list stands`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | class-modifiers section failed; core's effect list stands`, error);
   }
 }
 

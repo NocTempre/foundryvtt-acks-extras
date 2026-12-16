@@ -56,7 +56,7 @@ export const heldEdit = ({ uuid, name = "", path, current, page, cite = "", unst
 export function coversFigure(stored, page) {
   if (Array.isArray(page)) return Array.isArray(stored) && stored.length === page.length && page.every((row, i) => coversFigure(stored[i], row));
   if (page && typeof page === "object") {
-    return !!stored && typeof stored === "object" && Object.keys(page).every((k) => coversFigure(stored[k], page[k]));
+    return Boolean(stored) && typeof stored === "object" && Object.keys(page).every((k) => coversFigure(stored[k], page[k]));
   }
   return page === undefined || stored === page;
 }
@@ -77,10 +77,10 @@ export const sameValue = (a, b) => stableJson(a) === stableJson(b);
  * @param {string} path a dotted leaf path
  * @returns {string}
  */
-export const readKey = (path) => String(path).replace(/%/g, "%25").replace(/\./g, "%2E");
+export const readKey = (path) => String(path).replaceAll("%", "%25").replaceAll(".", "%2E");
 
 /** The dotted path a read stamp's key names (`readKey` undone). */
-export const readPath = (key) => String(key).replace(/%2E/g, ".").replace(/%25/g, "%");
+export const readPath = (key) => String(key).replaceAll("%2E", ".").replaceAll("%25", "%");
 
 /**
  * The leaves of a fragment a build merged into a document: every value that is
@@ -150,7 +150,7 @@ const stableJson = (value) => {
 export function playStamp(data) {
   const items = (data?.items ?? [])
     .map((i) => ({ name: i?.name ?? "", type: i?.type ?? "", system: i?.system ?? {} }))
-    .map((i) => ({ ...i, order: `${i.name}\u0001${i.type}\u0001${stableJson(i.system)}` }))
+    .map((i) => ({ ...i, order: `${i.name}\u{1}${i.type}\u{1}${stableJson(i.system)}` }))
     .sort((a, b) => (a.order < b.order ? -1 : a.order > b.order ? 1 : 0))
     .map(({ order: _order, ...i }) => i);
   return blockSum(stableJson({ name: data?.name ?? "", system: data?.system ?? {}, items }));
@@ -170,7 +170,7 @@ export function playStamp(data) {
  */
 export function actorChange({ stamp, data, edits }) {
   const held = (edits ?? []).filter((e) => e.path !== "name" && e.path !== "img").length;
-  const moved = !!stamp && stamp !== playStamp(data);
+  const moved = Boolean(stamp) && stamp !== playStamp(data);
   return { changed: moved || held > 0, moved, unstamped: !stamp, edits: held };
 }
 
@@ -191,10 +191,10 @@ export const pregenDefault = (pregen) => (pregen?.changed === false ? "leave" : 
  * @returns {string}
  */
 export function blockSum(text) {
-  let h = 0x811c9dc5;
+  let h = 0x81_1C_9D_C5;
   for (const ch of String(text ?? "")) {
     h ^= ch.codePointAt(0);
-    h = Math.imul(h, 0x01000193) >>> 0;
+    h = Math.imul(h, 0x01_00_01_93) >>> 0;
   }
   return h.toString(16).padStart(8, "0");
 }

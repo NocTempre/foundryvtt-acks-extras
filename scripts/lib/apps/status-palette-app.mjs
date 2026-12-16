@@ -118,7 +118,7 @@ export class StatusPaletteApp extends HandlebarsApplicationMixin(ApplicationV2) 
       img: status.img,
       sourceLabel: loc(`source.${status.source}`),
       custom,
-      carries: custom && !!status.data,
+      carries: custom && Boolean(status.data),
       key: `${name} ${status.id}`.toLowerCase(),
       aria: place == null ? loc("tile.off", { name }) : loc("tile.on", { name, place: place + 1, count: this.#layout.length }),
     };
@@ -204,7 +204,7 @@ export class StatusPaletteApp extends HandlebarsApplicationMixin(ApplicationV2) 
   #place(id, index) {
     const from = this.#layout.indexOf(id);
     let at = Math.max(0, Math.min(index, this.#layout.length));
-    if (from >= 0) {
+    if (from !== -1) {
       if (from < at) at -= 1;
       if (from === at) return null;
       this.#layout.splice(from, 1);
@@ -217,14 +217,14 @@ export class StatusPaletteApp extends HandlebarsApplicationMixin(ApplicationV2) 
   /** Move `id` one place earlier (`step` -1) or later (+1). */
   #moveBy(id, step) {
     const from = this.#layout.indexOf(id);
-    if (from < 0) return null;
+    if (from === -1) return null;
     return this.#place(id, step < 0 ? from - 1 : from + 2);
   }
 
   /** Take `id` off the palette. */
   #takeOff(id) {
     const from = this.#layout.indexOf(id);
-    if (from < 0) return null;
+    if (from === -1) return null;
     this.#layout.splice(from, 1);
     return this.#changed(id);
   }
@@ -368,7 +368,7 @@ export class StatusPaletteApp extends HandlebarsApplicationMixin(ApplicationV2) 
   /** Show only the tiles whose name or id holds the filter's text. No re-render, so the box keeps the caret. */
   #applyFilter() {
     const want = this.#filter.trim().toLowerCase();
-    for (const tile of this.element.querySelectorAll(TILE)) tile.hidden = !!want && !tile.dataset.key.includes(want);
+    for (const tile of this.element.querySelectorAll(TILE)) tile.hidden = Boolean(want) && !tile.dataset.key.includes(want);
   }
 
   #onFilter(event) {
@@ -387,7 +387,7 @@ export class StatusPaletteApp extends HandlebarsApplicationMixin(ApplicationV2) 
     const content = await foundry.applications.handlebars.renderTemplate(EDIT_TEMPLATE, {
       ...values,
       isNew,
-      carries: !!values.effect,
+      carries: Boolean(values.effect),
     });
     return DialogV2.wait({
       classes: DIALOG_CLASSES,
@@ -474,7 +474,7 @@ export class StatusPaletteApp extends HandlebarsApplicationMixin(ApplicationV2) 
   static async #onEditStatus(_event, target) {
     const id = StatusPaletteApp.#statusOf(target);
     const at = this.#custom.findIndex((status) => status.id === id);
-    if (at < 0) return;
+    if (at === -1) return;
     const edited = await this.#editCustom(this.#custom[at]);
     if (!edited) return;
     this.#custom[at] = edited;
@@ -484,7 +484,7 @@ export class StatusPaletteApp extends HandlebarsApplicationMixin(ApplicationV2) 
   static async #onDeleteStatus(_event, target) {
     const id = StatusPaletteApp.#statusOf(target);
     const at = this.#custom.findIndex((status) => status.id === id);
-    if (at < 0) return;
+    if (at === -1) return;
     const sure = await DialogV2.confirm({
       window: { title: loc("deleteTitle") },
       classes: DIALOG_CLASSES,
@@ -514,8 +514,8 @@ export class StatusPaletteApp extends HandlebarsApplicationMixin(ApplicationV2) 
     const setting = paletteSetting(entries, this.#custom, { arranged: this.#arranged });
     try {
       await game.settings.set(MODULE_ID, STATUS_PALETTE_SETTING, setting);
-    } catch (err) {
-      return void notifyFault("error", err.message);
+    } catch (error) {
+      return void notifyFault("error", error.message);
     }
     // The setting's own change handler redraws a clean window, and is not
     // called for a write that changed nothing.

@@ -50,7 +50,7 @@ const endTurn = (reason) => say({ continue: false, stopReason: reason, hookSpeci
 const words = (verbs) => `The owner pressed ${verbs.join(" and ")} for this session on the session board. ${verbs.map((verb) => ASKS[verb]).join(" ")}`;
 
 async function carry(event) {
-  const session = String(event.session_id ?? "").replace(/[^\w-]/g, "");
+  const session = String(event.session_id ?? "").replaceAll(/[^\w-]/g, "");
   if (!session) return;
   const board = path.join(commonDir(process.env.CLAUDE_PROJECT_DIR || event.cwd || process.cwd()), "acks-board");
   const orders = path.join(board, "orders", session);

@@ -20,7 +20,7 @@ const MAX_RUN = 200;
 function foldPages(pages) {
   const runs = [];
   for (const p of pages) {
-    const last = runs[runs.length - 1];
+    const last = runs.at(-1);
     if (last && p === last[1] + 1) last[1] = p;
     else runs.push([p, p]);
   }
@@ -115,19 +115,19 @@ export function extractionCite(extraction, read = null) {
  * @param {Record<string, Record<string, string|string[]>>} [subFrom] engine key → list key → the raw table key(s) the list reads
  */
 export function assembledDoc(doc, engine, from = {}, subFrom = {}) {
-  const cites = { ...(doc.cites ?? {}) };
-  const subCites = { ...(doc.subCites ?? {}) };
+  const cites = { ...doc.cites };
+  const subCites = { ...doc.subCites };
   for (const key of Object.keys(engine)) {
     const cite = joinCites([].concat(from[key] ?? []).map((raw) => doc.cites?.[raw]));
     if (cite) cites[key] = cite;
     else delete cites[key];
     const own = {};
     for (const [list, raws] of Object.entries(subFrom[key] ?? {})) {
-      const listCite = list in Object(engine[key]) ? joinCites([].concat(raws).map((raw) => doc.cites?.[raw])) : null;
+      const listCite = list in new Object(engine[key]) ? joinCites([].concat(raws).map((raw) => doc.cites?.[raw])) : null;
       if (listCite) own[list] = listCite;
     }
     if (Object.keys(own).length) subCites[key] = own;
     else delete subCites[key];
   }
-  return { id: doc.id, source: doc.source, cites, subCites, tables: { ...(doc.tables ?? {}), ...engine } };
+  return { id: doc.id, source: doc.source, cites, subCites, tables: { ...doc.tables, ...engine } };
 }

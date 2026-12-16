@@ -49,7 +49,7 @@ const MANEUVER_MNEMONIC = Object.freeze({
  */
 export function maneuverTip(mods) {
   if (mods.attackPenalty == null) {
-    const tables = [...new Set(mods.missing.map((field) => field.split(".")[0]))];
+    const tables = [...new Set(mods.missing.map((field) => field.split(".", 1)[0]))];
     return tables.map((table) => loc(`itemSheet.rolls.maneuver.page.${table}`)).join("; ");
   }
   const names = {
@@ -76,7 +76,7 @@ export function rollerFor(item) {
 }
 
 /** The three-letter mnemonic a spell name collapses to. */
-const spellMnemonic = (name) => String(name ?? "").replace(/[^a-z]/gi, "").slice(0, 3).toUpperCase() || "SPL";
+const spellMnemonic = (name) => String(name ?? "").replaceAll(/[^a-z]/gi, "").slice(0, 3).toUpperCase() || "SPL";
 
 /**
  * Build the roll groups for an item.
@@ -126,7 +126,7 @@ export function rollGroups(item, actor = rollerFor(item)) {
         line: [`${signed(bonus)} ${loc("itemSheet.rolls.throw")}`, `${heldShown} ${typeLabel}`.trim()].filter(Boolean).join(" · "),
         tip: heldDieTip(held, loc("itemSheet.rolls.dieLabel")),
         mods: twoHandedDie ? [...meleeMods, loc("itemSheet.rolls.mod.noShield")] : [...meleeMods],
-        rollable: !!actor,
+        rollable: Boolean(actor),
       });
     }
     if (item.system?.missile ?? profile.missile) {
@@ -141,7 +141,7 @@ export function rollGroups(item, actor = rollerFor(item)) {
         line: [`${signed(bonus)} ${loc("itemSheet.rolls.throw")}`, `${dieShown} ${typeLabel}`.trim(), range ? loc("itemSheet.rolls.range", { range }) : null].filter(Boolean).join(" · "),
         tip: dieTip,
         mods: [...missileMods],
-        rollable: !!actor,
+        rollable: Boolean(actor),
       });
     }
     groups.push({ key: "attackModes", name: loc("itemSheet.rolls.group.attackModes"), note: typeLabel, src: null, rows });
@@ -217,7 +217,7 @@ export function rollGroups(item, actor = rollerFor(item)) {
           label: loc("itemSheet.rolls.row.pick"),
           line: loc("itemSheet.rolls.row.pickLine"),
           mods: gloved ? [loc("itemSheet.rolls.mod.gloved")] : [],
-          rollable: !!actor && canPick(actor),
+          rollable: Boolean(actor) && canPick(actor),
         },
         {
           id: "lock:bash",
@@ -227,7 +227,7 @@ export function rollGroups(item, actor = rollerFor(item)) {
           label: loc("itemSheet.rolls.row.bash"),
           line: rec.fragile ? loc("itemSheet.rolls.row.bashFragile") : loc("itemSheet.rolls.row.bashLine"),
           mods: [loc("itemSheet.rolls.mod.loud")],
-          rollable: !!actor && canBash(actor),
+          rollable: Boolean(actor) && canBash(actor),
         },
       ],
     });
@@ -254,7 +254,7 @@ export async function rollById(item, id, { event } = {}) {
     notifyGuidance("warn", loc("itemSheet.rolls.noRoller"));
     return false;
   }
-  const [kind, key] = String(id).split(":");
+  const [kind, key] = String(id).split(":", 2);
   const skipDialog = skipDialogFor(event);
   if (kind === "atk") {
     const attackType = attackTypeOfRow(item, key);
@@ -273,7 +273,7 @@ export async function rollById(item, id, { event } = {}) {
   if (kind === "lock") {
     if (key === "pick") return (await pickLock(actor, item)).ok;
     if (key === "bash") {
-      const fragile = !!containerOf(item)?.fragile;
+      const fragile = Boolean(containerOf(item)?.fragile);
       const ok = await foundry.applications.api.DialogV2.confirm({
         classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
         window: { title: item.name },

@@ -22,7 +22,7 @@ const git = (...args) => { try { return execFileSync("git", args, { cwd: ROOT, e
 const version = () => JSON.parse(fs.readFileSync(path.join(ROOT, "module.json"), "utf8")).version;
 const specs = () => listWalks(fs.readdirSync(path.join(ROOT, "tools", "e2e"), { recursive: true }).map((f) => `tools/e2e/${f}`));
 /** The fields of one CSV record, quoted fields and doubled quotes read. */
-const fields = (text) => [...text.matchAll(/("(?:[^"]|"")*"|[^,]*)(,|$)/gu)].map((m) => m[1].replace(/^"|"$/gu, "").replaceAll("\"\"", "\"").trim());
+const fields = (text) => [...text.matchAll(/("(?:[^"]|"")*"|[^,]*)(,|$)/gu)].map((m) => m[1].replaceAll(/^"|"$/gu, "").replaceAll("\"\"", "\"").trim());
 
 function list() {
   const read = readResults(ROOT);
@@ -47,12 +47,12 @@ function classify([spec, row, as, ...rest]) {
   if (!specs().includes(spec)) refuse(`no such spec or walk: ${spec}`);
   const file = process.env.ACKS_BUG_LEDGER;
   if (!file || !fs.existsSync(file)) refuse("ACKS_BUG_LEDGER does not name the bug ledger CSV");
-  const [head, ...rows] = fs.readFileSync(file, "utf8").replace(/^﻿/u, "").split(/\r?\n(?="?T-\d{4,}"?,)/u);
+  const [head, ...rows] = fs.readFileSync(file, "utf8").replace(/^\u{FEFF}/u, "").split(/\r?\n(?="?T-\d{4,}"?,)/u);
   const hits = rows.filter((r) => fields(r)[0] === row);
   if (hits.length !== 1) refuse(`ledger row ${row} appears ${hits.length} times`);
   const status = (fields(hits[0])[fields(head).map((h) => h.toLowerCase()).indexOf("status")] ?? "").toLowerCase();
   if (!CLASSIFIED_STATUSES.includes(status)) refuse(`row ${row} is "${status}"; only a ${CLASSIFIED_STATUSES.join(", ")} row classifies a result`);
-  try { recordClassification(ROOT, spec, { row, as, status, version: version() }); } catch (e) { refuse(e.message); }
+  try { recordClassification(ROOT, spec, { row, as, status, version: version() }); } catch (error) { refuse(error.message); }
   fs.appendFileSync(runsLog(), `${JSON.stringify({ test: spec, classified: as, row, at: new Date().toISOString() })}\n`);
   console.log(`classified ${spec} as ${as}: row ${row} (${status}), v${version()}`);
 }
@@ -77,7 +77,7 @@ function classify([spec, row, as, ...rest]) {
 export function worth(file = runsLog()) {
   let lines;
   try { lines = fs.readFileSync(file, "utf8").split("\n").filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return {}; } }); } catch { return []; }
-  const specOf = (l) => String(l.test ?? "").split(" > ")[0];
+  const specOf = (l) => String(l.test ?? "").split(" > ", 1)[0];
   const tags = git("tag", "--sort=-creatordate", "-l", "v*").split("\n").filter(Boolean);
   const cut = tags[1] ? Date.parse(git("log", "-1", "--format=%cI", tags[1])) : null;
   return [...new Set(lines.filter((l) => l.state).map(specOf))].sort().map((spec) => {
@@ -93,8 +93,7 @@ export function worth(file = runsLog()) {
         if (streak.some((f) => f.spec !== r.spec)) n.repairs++;
         else if (defects.some((d) => d.at > streak[0].at && d.at < r.at)) n.catches++;
         // Classified after the red, before or after the pass: the world or the machine, not the spec.
-        else if (elsewhere.some((d) => d.at > streak[0].at)) { /* no flake */ }
-        else if (r.spec && streak.at(-1).tree !== r.tree) n.probable++;
+        else if (elsewhere.some((d) => d.at > streak[0].at)) { /* no flake */ } else if (r.spec && streak.at(-1).tree !== r.tree) n.probable++;
         else if (streak.every((f) => f.harness === r.harness && f.tree === r.tree)) n.flakes++;
         streak = [];
       }
@@ -111,7 +110,7 @@ export function worth(file = runsLog()) {
     if ((n.repairs >= 2 || n.flakes >= 2) && !caught) remove.push(`${n.repairs} repairs and ${n.flakes} flakes with no catch`);
     if (n.repairs >= 3) remove.push("a third repair");
     if (edits > stoodIn) remove.push(`${edits} edits to ${stoodIn} runs that stood in`);
-    if (cut && commits.length && commits.at(-1) < cut && !caught && !runs.some((r) => Date.parse(r.at) > cut)) remove.push("no run since the second-last release and no catch");
+    if (cut && commits.length && commits.at(-1) < cut && !caught && runs.every((r) => !(Date.parse(r.at) > cut))) remove.push("no run since the second-last release and no catch");
     return { spec, ...n, stoodIn, edits, seconds, replaces: [...new Set(replaces)], remove };
   });
 }

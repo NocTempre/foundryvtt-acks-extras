@@ -24,7 +24,7 @@ import path from "node:path";
 const NOTE = /\/\.claude\/projects\/[^/]+\/memory\/(?!MEMORY\.md$)[^/]+\.md$/i;
 const CAME_BACK = /\b(recurr(ed|s|ing|ence)|(came|comes|come) back|(happened|broke|slipped) again|again and again|(second|third|fourth|fifth|[2-9](nd|rd|th)) (time|recurrence|correction))\b/i;
 const OWNER_DATED = /\b(owner|user)\b[^\n]{0,80}\b20\d\d-\d\d-\d\d\b|\b20\d\d-\d\d-\d\d\b[^\n]{0,80}\b(owner|user)\b/i;
-const FIX = /^[\s>*-]*\**Fix:\**\s*\**(removed|enforced|attached|accepted)\b\**\s*[:,-]?\s*(.*)$/im;
+const FIX = /^[\s>*-]*Fix:\**(?:\s+\**)?(removed|enforced|attached|accepted)\b\**\s*(?:[:,-]\s*)?(.*)$/im;
 
 const chunks = [];
 for await (const chunk of process.stdin) chunks.push(chunk);
@@ -36,15 +36,15 @@ try {
 }
 const input = payload?.tool_input ?? {};
 const file = String(input.file_path ?? "");
-if (!NOTE.test(file.replace(/\\/g, "/"))) process.exit(0);
+if (!NOTE.test(file.replaceAll("\\", "/"))) process.exit(0);
 
 let standing = "";
 try {
-  standing = fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n");
+  standing = fs.readFileSync(file, "utf8").replaceAll("\r\n", "\n");
 } catch {
   // A note that does not exist yet has no standing text.
 }
-const lines = (text) => String(text ?? "").replace(/\r\n/g, "\n").split("\n");
+const lines = (text) => String(text ?? "").replaceAll("\r\n", "\n").split("\n");
 /** The lines of `after` that `before` does not hold. */
 const added = (after, before) => {
   const had = new Set(lines(before));
@@ -61,7 +61,7 @@ const fix = FIX.exec(text);
 let why = "This note records a correction that came back, and a longer note is what did not work.";
 if (fix) {
   const [, kind, where] = fix;
-  const named = [...where.matchAll(/[\w.\-/\\:]+\.[A-Za-z]+\b/g)].map((m) => m[0]);
+  const named = [...where.matchAll(/[\w.\-/\\:]+\.[A-Z]+\b/gi)].map((m) => m[0]);
   const real = named.some((n) => fs.existsSync(path.resolve(root, n)));
   if (kind.toLowerCase() === "removed" || kind.toLowerCase() === "accepted" ? where.trim().length > 3 : real) process.exit(0);
   why = `The Fix line says "${kind}" and names no file that exists, so nothing holds it yet.`;
@@ -72,9 +72,9 @@ process.stdout.write(JSON.stringify({
     hookEventName: "PreToolUse",
     permissionDecision: "deny",
     permissionDecisionReason:
-      `${why} Try these in order: remove what causes it (a contradicting rule, a step nobody needs); enforce it with a hook, a validate rule or a commit-tool limit; attach it to a moment (session start, prompt, stop, commit); or tell the owner it cannot be enforced. ` +
-      "Then write the note with a line of its own, `Fix: removed|enforced|attached|accepted: <where>`, where enforced and attached name a file that exists. " +
-      "Tell the owner in one line which it was. New tooling waits for the owner's ask (CLAUDE.md): ask for it in this turn and do not record it as done.",
+      `${why} Try these in order: remove what causes it (a contradicting rule, a step nobody needs); enforce it with a hook, a validate rule or a commit-tool limit; attach it to a moment (session start, prompt, stop, commit); or tell the owner it cannot be enforced. `
+      + "Then write the note with a line of its own, `Fix: removed|enforced|attached|accepted: <where>`, where enforced and attached name a file that exists. "
+      + "Tell the owner in one line which it was. New tooling waits for the owner's ask (CLAUDE.md): ask for it in this turn and do not record it as done.",
   },
 }));
 process.exit(0);

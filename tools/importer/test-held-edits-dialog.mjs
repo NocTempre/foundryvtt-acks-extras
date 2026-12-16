@@ -68,7 +68,7 @@ const form = (selects, copies = []) => ({
 globalThis.game = { i18n: { localize: (k) => k, format: (k, d) => (d ? `${k}${JSON.stringify(d)}` : k) } };
 const shownWithRender = async (dialog) => shown.render?.(null, { element: dialog });
 globalThis.foundry = {
-  utils: { escapeHTML: (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;") },
+  utils: { escapeHTML: (s) => String(s).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;") },
   applications: {
     api: {
       DialogV2: {
@@ -93,7 +93,7 @@ globalThis.foundry = {
   ok("the unstamped mark shows on the edit it marks alone", (shown.content.match(/acks-extras-held-unstamped/g) ?? []).length === 1);
   ok("each page value carries a tooltip naming the page it came from", shown.content.includes("ACKS-IMPORTER.ui.repairMergedChoosePageTip{&quot;cite&quot;:&quot;ZZ 4&quot;}"));
   ok("and each held value one saying it is the document's", (shown.content.match(/data-tooltip-text="ACKS-IMPORTER\.ui\.repairMergedChooseCurrentTip/g) ?? []).length === 3);
-  const rowsOf = shown.content.split('name="pregen"').slice(1).map((r) => r.split("</select>")[0]);
+  const rowsOf = shown.content.split('name="pregen"').slice(1).map((r) => r.split("</select>", 1)[0]);
   ok("a played or unstamped character's answer starts at restore, an untouched one's at leave",
     rowsOf.filter((r) => r.includes('<option value="restore" selected>')).length === 2 && rowsOf.filter((r) => r.includes('<option value="leave" selected>')).length === 1);
   ok("one select above the rows answers every actor with no record, and only those rows carry the mark",
@@ -101,8 +101,8 @@ globalThis.foundry = {
   const noteOf = (name) => shown.content.split(`<span>${name}</span>`)[1]?.match(/<span class="notes">([^<]*)<\/span>/)?.[1];
   ok("each character's note says why", noteOf("Hero") === "ACKS-IMPORTER.ui.repairMergedPregenPlayed" && noteOf("Sage") === "ACKS-IMPORTER.ui.repairMergedPregenMatches" && noteOf("Scout") === "ACKS-IMPORTER.ui.repairMergedPregenUnstamped");
   ok("a frame of actors with figures notes each by what it holds, and a pregenerated one as before",
-    actorNote({ edits: 2 }).key === "repairMergedChangedEdits" && actorNote({ edits: 2, moved: true }).key === "repairMergedChangedMoved" &&
-    actorNote({ edits: 1, unstamped: true }).key === "repairMergedChangedNoRecord" && actorNote({ edits: 1, unstamped: true }).data.n === 1 && actorNote({ changed: false }).key === "repairMergedPregenMatches");
+    actorNote({ edits: 2 }).key === "repairMergedChangedEdits" && actorNote({ edits: 2, moved: true }).key === "repairMergedChangedMoved"
+    && actorNote({ edits: 1, unstamped: true }).key === "repairMergedChangedNoRecord" && actorNote({ edits: 1, unstamped: true }).data.n === 1 && actorNote({ changed: false }).key === "repairMergedPregenMatches");
   ok("a value shows as text, never as markup", !shown.content.includes("<p>A note") && shown.content.includes("A note of the Judge's."));
 
   press = { action: "apply", form: form({ "Actor.p1": "rewrite" }) };

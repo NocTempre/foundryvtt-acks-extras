@@ -107,11 +107,11 @@ export function arrivalOf(sourceData) {
   const own = copy.flags?.[LIB_ID];
   if (copy.flags && own) {
     const kept = { ...own };
-    // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- plain stored data under the module's own scope; the keys are this file's constants
+
     delete kept[CONTAINED_IN];
-    // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- as above
+
     delete kept[STORAGE_KEY];
-    // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- as above
+
     delete kept[UNPACKED_FROM];
     copy.flags[LIB_ID] = kept;
   }

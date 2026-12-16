@@ -29,7 +29,7 @@ async function postAssessmentDay(payload) {
   const context = payload.context;
   const sig = [context.locationUuid, context.actorUuid, payload.natural, payload.total].join(":");
   const nowMs = Date.now();
-  for (const [k, t] of seen) if (nowMs - t > 15000) seen.delete(k);
+  for (const [k, t] of seen) if (nowMs - t > 15_000) seen.delete(k);
   if (seen.has(sig)) return;
   seen.set(sig, nowMs);
 
@@ -55,6 +55,6 @@ async function postAssessmentDay(payload) {
 export function registerAssessmentListener() {
   Hooks.on("acksExtras.influenceRollComplete", (payload) => {
     if (payload?.context?.module !== MODULE_ID || payload.mode !== "marketAssessment") return;
-    postAssessmentDay(payload).catch((err) => console.error(`${MODULE_ID} | posting the assessment day failed`, err));
+    postAssessmentDay(payload).catch((error) => console.error(`${MODULE_ID} | posting the assessment day failed`, error));
   });
 }

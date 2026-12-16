@@ -215,7 +215,7 @@ export function awayFromMarket(trader, location, requestUserId = null) {
   if (judgeDeclares(requestUserId)) return null;
   const reach = coinReach(trader, location);
   if (reach.can) return null;
-  const onMap = reach.reason === "notHere" && !!reach.scene;
+  const onMap = reach.reason === "notHere" && Boolean(reach.scene);
   return err(onMap ? "notAtMarket" : "noMarketAccess", { name: trader.name, market: location.name, scene: reach.scene ?? "" });
 }
 
@@ -248,14 +248,14 @@ export function availabilityFor(location, { itemName, costGp, trader = null, dir
   const key = itemKeyOf(itemName);
   const party = partyOf(trader);
   const ledgerRow = (goods.ledger ?? []).find(
-    (r) => r.partyId === party.id && r.itemKey === key && Number(r.monthStartTime) === monthStart
+    (r) => r.partyId === party.id && r.itemKey === key && Number(r.monthStartTime) === monthStart,
   );
   const totalsRow = (goods.totals ?? []).find((r) => r.itemKey === key && Number(r.monthStartTime) === monthStart);
   const partyMonth = (goods.partyMonths ?? []).find(
-    (r) => r.partyId === party.id && Number(r.monthStartTime) === monthStart
+    (r) => r.partyId === party.id && Number(r.monthStartTime) === monthStart,
   );
   const existRow = (goods.existenceRolls ?? []).find(
-    (r) => r.partyId === party.id && r.itemKey === key && Number(r.monthStartTime) === monthStart
+    (r) => r.partyId === party.id && r.itemKey === key && Number(r.monthStartTime) === monthStart,
   );
   if (cell.kind === "pct" && !existRow) return tag({ status: "pending", band: band.band, chance: cell.chance });
 
@@ -269,11 +269,11 @@ export function availabilityFor(location, { itemName, costGp, trader = null, dir
     direction,
     ledgerRow,
     totalsRow,
-    doubled: !!partyMonth?.dedicated,
+    doubled: Boolean(partyMonth?.dedicated),
     crowdMultiplier: crowd?.crowdMultiplier,
     marketTotalMultiplier: rules.marketTotalMultiplier,
     extraSearchDays: Number(partyMonth?.searchDays ?? 0),
-    exists: cell.kind === "qty" ? marketCell.kind !== "qty" : !!existRow?.exists,
+    exists: cell.kind === "qty" ? marketCell.kind !== "qty" : Boolean(existRow?.exists),
     pctStock: Number(totalsRow?.pctStock ?? 0),
   });
   return tag({ status: remaining > 0 ? "available" : "exhausted", band: band.band, remaining, capParty, capMarket });
@@ -312,8 +312,8 @@ export function shopListable(data) {
  * @param {Actor} location
  * @param {{gm?: boolean}} [seat]
  */
-export async function buildCatalog(location, { gm = !!game.user?.isGM } = {}) {
-  const contact = !!location.system.market?.goods?.masterworkContact;
+export async function buildCatalog(location, { gm = Boolean(game.user?.isGM) } = {}) {
+  const contact = Boolean(location.system.market?.goods?.masterworkContact);
   const excluded = excludedSources();
   const byKey = new Map();
   const rowOf = (data, costGp, extra = {}) => {
@@ -354,8 +354,8 @@ export async function buildCatalog(location, { gm = !!game.user?.isGM } = {}) {
     try {
       const index = await pack.getIndex({ fields: [...CATALOG_INDEX_FIELDS] });
       for (const e of index) consider(e, e.uuid ?? `Compendium.${pack.collection}.Item.${e._id}`);
-    } catch (e) {
-      console.warn(`${MODULE_ID} | catalog index failed for ${pack.collection}`, e);
+    } catch (error) {
+      console.warn(`${MODULE_ID} | catalog index failed for ${pack.collection}`, error);
     }
   }
   const held = [];
@@ -383,7 +383,7 @@ export async function buildCatalog(location, { gm = !!game.user?.isGM } = {}) {
  * magic stock and outside the monthly grid — it is a physical thing on the
  * shelf, not a roll of the market.
  */
-export const purchase = marketSets.trade.command(function purchase(location, payload) {
+export const purchase = marketSets.trade.command((location, payload) => {
   return serializeMarketWrite(location, () => writePurchase(location, payload));
 }, { refuse: refuseAnswer });
 
@@ -464,7 +464,7 @@ async function writePurchase(location, payload) {
     });
     if (monthState.error) return monthState;
     const { remaining } = monthState.room;
-    const verdict = capVerdict({ qty, remaining, enforce: !!getSetting("marketsEnforceCaps") });
+    const verdict = capVerdict({ qty, remaining, enforce: Boolean(getSetting("marketsEnforceCaps")) });
     if (verdict === "exceeded") return err("capExceeded", { remaining });
     if (verdict === "waived") capWaived = remaining;
   }
@@ -511,7 +511,7 @@ async function writePurchase(location, payload) {
           "system.market.goods.totals": goods.totals,
           "system.market.goods.partyMonths": goods.partyMonths,
           "system.market.marketLog": newLog,
-        }
+        },
   );
 
   // The receipt reaches the buyer's owners, so it carries prices only; the
@@ -523,7 +523,7 @@ async function writePurchase(location, payload) {
     `<strong>${game.i18n.format(`${LANG}.trade.totalLine`, { total: totalGp })}</strong>`,
   ].filter(Boolean);
   await postCard(buyer, lines.join("<br>"));
-  const gridFallback = !!monthState?.gridFallback;
+  const gridFallback = Boolean(monthState?.gridFallback);
   const gmLines = gmDetailLines({ existRow: monthState?.existRow });
   if (gmLines.length) await postGmNote({ trader: buyer, html: gmLines.join("<br>") });
 
@@ -564,7 +564,6 @@ export async function deliverGoods(buyer, { entry, qty }) {
   return deliverItems(buyer, goods, variations.length ? { keepId: true } : {});
 }
 
-
 /**
  * Resolve one item's monthly market state — band, party/market cells at
  * effective vs true class, this month's rows (stale months pruned), the
@@ -574,7 +573,7 @@ export async function deliverGoods(buyer, { entry, qty }) {
  * `gridFallback` is true when a magic item was banded on the equipment grid
  * because the magic transaction grid is not imported.
  */
-export const resolveMonthlyAvailability = marketSets.trade.command(async function resolveMonthlyAvailability(location, goods, { itemData, bandValueGp, magic = false, trader, direction, claimDedicated = false }) {
+export const resolveMonthlyAvailability = marketSets.trade.command(async (location, goods, { itemData, bandValueGp, magic = false, trader, direction, claimDedicated = false }) => {
   await placesReady(location);
   await ensureMarketClass(location);
   const grid = bandGridFor(magic);
@@ -607,7 +606,7 @@ export const resolveMonthlyAvailability = marketSets.trade.command(async functio
   const partyMonth = ensureRow(
     goods.partyMonths,
     (r) => r.partyId === party.id,
-    { partyId: party.id, monthStartTime: monthStart, searchDays: 0, dedicated: false }
+    { partyId: party.id, monthStartTime: monthStart, searchDays: 0, dedicated: false },
   );
 
   // The dedicated-shopping claim, checked against the printed head-count; a
@@ -626,12 +625,12 @@ export const resolveMonthlyAvailability = marketSets.trade.command(async functio
   const totalsRow = ensureRow(
     goods.totals,
     (r) => r.itemKey === key,
-    { itemKey: key, band: band.band, monthStartTime: monthStart, bought: 0, sold: 0, pctStock: 0, pctStockRolled: false, pctStockDetail: "" }
+    { itemKey: key, band: band.band, monthStartTime: monthStart, bought: 0, sold: 0, pctStock: 0, pctStockRolled: false, pctStockDetail: "" },
   );
   const ledgerRow = ensureRow(
     goods.ledger,
     (r) => r.partyId === party.id && r.itemKey === key,
-    { partyId: party.id, itemKey: key, band: band.band, monthStartTime: monthStart, bought: 0, sold: 0 }
+    { partyId: party.id, itemKey: key, band: band.band, monthStartTime: monthStart, bought: 0, sold: 0 },
   );
 
   // %-cells: the party's own find (effective class), then the market's
@@ -642,7 +641,7 @@ export const resolveMonthlyAvailability = marketSets.trade.command(async functio
     existRow = ensureRow(
       goods.existenceRolls,
       (r) => r.partyId === party.id && r.itemKey === key,
-      { partyId: party.id, itemKey: key, monthStartTime: monthStart, exists: false, detail: "" }
+      { partyId: party.id, itemKey: key, monthStartTime: monthStart, exists: false, detail: "" },
     );
     if (!existRow.detail) {
       const roll = await d100();
@@ -653,7 +652,7 @@ export const resolveMonthlyAvailability = marketSets.trade.command(async functio
   if (marketCell.kind === "pct" && !totalsRow.pctStockRolled) {
     // Party roll first (above): it floors the stock, and when the floor
     // already decides the answer no market roll is spent.
-    const partyFound = !!existRow?.exists;
+    const partyFound = Boolean(existRow?.exists);
     const { marketTotalMultiplier } = rules;
     let plan = pctMarketStock(marketCell.chance, { marketTotalMultiplier, partyFound });
     if (!plan) plan = pctMarketStock(marketCell.chance, { marketTotalMultiplier, partyFound, d100: await d100() });
@@ -668,11 +667,11 @@ export const resolveMonthlyAvailability = marketSets.trade.command(async functio
     direction,
     ledgerRow,
     totalsRow,
-    doubled: !!partyMonth.dedicated,
+    doubled: Boolean(partyMonth.dedicated),
     crowdMultiplier,
     marketTotalMultiplier: rules.marketTotalMultiplier,
     extraSearchDays: Number(partyMonth.searchDays ?? 0),
-    exists: cell.kind === "qty" ? marketCell.kind !== "qty" : !!existRow?.exists,
+    exists: cell.kind === "qty" ? marketCell.kind !== "qty" : Boolean(existRow?.exists),
     pctStock: Number(totalsRow.pctStock ?? 0),
   });
   return { band, cell, marketCell, monthStart, key, party, partyMonth, totalsRow, ledgerRow, existRow, room, gridFallback: grid.fallback };
@@ -705,7 +704,7 @@ export function salePlan(itemData, { demandSteps = 0, bargain = null, costGp: se
       baseCostGp: costGp,
       apparentValueGp: apparentValueOf(itemData) ?? 0,
       identified: flag.identified ?? "none",
-      selfMade: !!flag.selfMade,
+      selfMade: Boolean(flag.selfMade),
       direction: "sell",
       selfMadeTimes: magicPrices(["selfMadeTimes"])?.selfMadeTimes ?? null,
     });
@@ -758,7 +757,7 @@ export function bandGridFor(magic) {
   const rows = optTable("availability", "equipmentAvailability")?.rows;
   if (!rows?.length) return null;
   if (magic) noteGridFallback();
-  return { rows, fallback: !!magic };
+  return { rows, fallback: Boolean(magic) };
 }
 
 /** Warn the console once per session that magic trades are on the equipment grid. */
@@ -777,7 +776,7 @@ function noteGridFallback() {
  * the seller, and a sale over the month's cap that the world's setting allows
  * reports `capWaived` as a purchase does.
  */
-export const sell = marketSets.trade.command(function sell(location, payload) {
+export const sell = marketSets.trade.command((location, payload) => {
   return serializeMarketWrite(location, () => writeSale(location, payload));
 }, { refuse: refuseAnswer });
 
@@ -839,7 +838,7 @@ async function writeSale(location, payload) {
   });
   if (monthState.error) return monthState;
   const { existRow, ledgerRow, totalsRow, room, gridFallback } = monthState;
-  const verdict = capVerdict({ qty, remaining: room.remaining, enforce: !!getSetting("marketsEnforceCaps") });
+  const verdict = capVerdict({ qty, remaining: room.remaining, enforce: Boolean(getSetting("marketsEnforceCaps")) });
   if (verdict === "exceeded") return err("capExceeded", { remaining: room.remaining });
   const capWaived = verdict === "waived" ? room.remaining : null;
 
@@ -962,7 +961,7 @@ export async function resolveSearchDayActions(location, t = now()) {
     const partyMonth = ensureRow(
       goods.partyMonths,
       (r) => r.partyId === action.partyId,
-      { partyId: action.partyId, monthStartTime: monthStart, searchDays: 0, dedicated: false }
+      { partyId: action.partyId, monthStartTime: monthStart, searchDays: 0, dedicated: false },
     );
     partyMonth.searchDays += 1;
     goods.existenceRolls = goods.existenceRolls.filter((r) => r.partyId !== action.partyId || r.exists);

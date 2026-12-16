@@ -17,8 +17,10 @@ export const CLASS_TYPE = `${MODULE_ID}.class`;
  */
 export const CLASS_SCHEMA_VERSION = 1;
 
-/** The race Item sub-type — the racial-value ladder the builder spends and
- *  simple-mode classes bind by ref (declared in module.json alongside class). */
+/**
+ * The race Item sub-type — the racial-value ladder the builder spends and
+ *  simple-mode classes bind by ref (declared in module.json alongside class).
+ */
 export const RACE_TYPE = `${MODULE_ID}.race`;
 
 /**

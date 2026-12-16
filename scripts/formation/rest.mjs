@@ -169,8 +169,8 @@ export async function runRestNight(formation, { weather = {}, ground = "", day =
     let castings = null;
     try {
       castings = await nightCastings(member, actor, night.restful, seen);
-    } catch (err) {
-      console.error(`${MODULE_ID} | ${actor.name}'s castings could not be restored; the night goes on`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | ${actor.name}'s castings could not be restored; the night goes on`, error);
     }
 
     // A dedicated day of rest, never the night alone, is what heals the body.
@@ -179,8 +179,8 @@ export async function runRestNight(formation, { weather = {}, ground = "", day =
       try {
         healing = await healRestDay({ formation, member, actor, seen: healed, stash });
         if (healing?.rolls) rolls.push(...healing.rolls);
-      } catch (err) {
-        console.error(`${MODULE_ID} | ${actor.name}'s day of rest could not heal; the night goes on`, err);
+      } catch (error) {
+        console.error(`${MODULE_ID} | ${actor.name}'s day of rest could not heal; the night goes on`, error);
       }
     }
 

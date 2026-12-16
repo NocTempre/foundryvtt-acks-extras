@@ -358,7 +358,7 @@ const quiet = console.warn;
       return { doc: late, numPages: 7, title: "T" };
     },
   });
-  const opening = racing.live().catch((err) => err);
+  const opening = racing.live().catch((error) => error);
   await Promise.resolve();
   await racing.destroy();
   finish();

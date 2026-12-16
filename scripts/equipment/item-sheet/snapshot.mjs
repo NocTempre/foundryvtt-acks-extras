@@ -142,7 +142,7 @@ function tagsOf(item, { gm }) {
 function finesseUndecidedTip(actor, profile, loadout) {
   const pages = [];
   if (!finesseSizesImported()) pages.push(loc("itemSheet.grant.finessePage"));
-  if (profile.size == null || (!!loadout && !weaponProficiencyDecided(actor, profile))) pages.push(game.i18n.localize("ACKS-EQUIPMENT.props.weaponGridPage"));
+  if (profile.size == null || (Boolean(loadout) && !weaponProficiencyDecided(actor, profile))) pages.push(game.i18n.localize("ACKS-EQUIPMENT.props.weaponGridPage"));
   return pages.join(" · ");
 }
 
@@ -151,7 +151,7 @@ function inheritedGrants(item, actor) {
   if (!actor || actor.type !== ACTOR_TYPE.character) return [];
   const out = [];
   const melee = item.type === ITEM_TYPE.weapon && (item.system?.melee ?? true);
-  const missile = item.type === ITEM_TYPE.weapon && !!item.system?.missile;
+  const missile = item.type === ITEM_TYPE.weapon && Boolean(item.system?.missile);
   const scores = actor.system?.scores ?? {};
   const str = Number(scores.str?.mod ?? 0);
   const dex = Number(scores.dex?.mod ?? 0);
@@ -170,7 +170,7 @@ function inheritedGrants(item, actor) {
   if (melee) {
     const profile = classifyWeapon(item);
     const entry = loadout?.weapons?.find((w) => w.item?.id === item.id) ?? null;
-    const usingNonProfWeapon = !!loadout && (entry ? !entry.proficient : !isWeaponProficient(actor, profile));
+    const usingNonProfWeapon = Boolean(loadout) && (entry ? !entry.proficient : !isWeaponProficient(actor, profile));
     // Mirrors roll-wrap.mjs's Weapon Finesse gate exactly: only while roll
     // automation is on to actually apply it, the weapon is proficiently and
     // properly equipped, its size is finesse-eligible, and an effect grants
@@ -179,9 +179,9 @@ function inheritedGrants(item, actor) {
     // character's election, so the roll only takes it when Dexterity is the
     // better of the two, and a ledger that named DEX any earlier would be
     // describing a throw the roll does not make.
-    const finesse = !!loadout && game.settings.get(MODULE_ID, SETTINGS.ROLL_AUTOMATION) &&
-      !loadout.nonProficientUse && !usingNonProfWeapon && dex > str &&
-      finesseTakes(profile.size) !== false && hasEffectFlag(actor, EFFECT_DOMAINS.FINESSE);
+    const finesse = Boolean(loadout) && game.settings.get(MODULE_ID, SETTINGS.ROLL_AUTOMATION)
+      && !loadout.nonProficientUse && !usingNonProfWeapon && dex > str
+      && finesseTakes(profile.size) !== false && hasEffectFlag(actor, EFFECT_DOMAINS.FINESSE);
     // A figure the gate could not decide is taken as no refusal, and the row's
     // tooltip names the page each such figure is printed on.
     if (finesse && dex) out.push({ label: loc("itemSheet.grant.dexterity", { n: scores.dex?.value ?? "" }), detail: `${signed(dex)} ${loc("itemSheet.grant.attackMelee")}`, src: loc("itemSheet.src.attribute"), tip: finesseUndecidedTip(actor, profile, loadout) });
@@ -199,7 +199,7 @@ function inheritedGrants(item, actor) {
     if (damageMod) {
       const label = damageAttr === "str" ? loc("itemSheet.grant.strength", { n: scores.str?.value ?? "" })
         : damageAttr === "dex" ? loc("itemSheet.grant.dexterity", { n: scores.dex?.value ?? "" })
-        : loc("itemSheet.grant.attribute", { attr: game.i18n.localize(CONFIG.ACKS?.scores?.[damageAttr] ?? ""), n: scores[damageAttr]?.value ?? "" });
+          : loc("itemSheet.grant.attribute", { attr: game.i18n.localize(CONFIG.ACKS?.scores?.[damageAttr] ?? ""), n: scores[damageAttr]?.value ?? "" });
       out.push({ label, detail: `${signed(damageMod)} ${loc("itemSheet.grant.damageMelee")}`, src: loc("itemSheet.src.attribute") });
     }
   }
@@ -216,7 +216,7 @@ function inheritedGrants(item, actor) {
 }
 
 /** A style token folded to its comparison key: lowercase, letters only (the fold `loadout.mjs` trains by). */
-const styleFold = (s) => String(s ?? "").toLowerCase().replace(/[^a-z]/g, "");
+const styleFold = (s) => String(s ?? "").toLowerCase().replaceAll(/[^a-z]/g, "");
 
 /**
  * The Inherited row for the actor's active fighting style: the style's label,
@@ -417,8 +417,8 @@ export function conditionOf(item, container) {
   const physical = item.type === ITEM_TYPE.weapon || item.type === ITEM_TYPE.armor;
   const sc = scavengedOf(item);
   const material = item.getFlag(MODULE_ID, ITEM_FLAGS.MATERIAL) ?? null;
-  const destroyed = !!item.getFlag(MODULE_ID, SHEET_FLAGS.DESTROYED);
-  const lockish = !!(container?.holds || container?.locked || container?.lockMod);
+  const destroyed = Boolean(item.getFlag(MODULE_ID, SHEET_FLAGS.DESTROYED));
+  const lockish = Boolean(container?.holds || container?.locked || container?.lockMod);
   if (!physical && !sc && !material && !destroyed && !lockish) return null;
   const lost = itemLossAcOf(item);
   const deltas = layerDeltas(item, { scavenged: null, itemLossAc: 0 });
@@ -427,15 +427,15 @@ export function conditionOf(item, container) {
   const acFull = item.type === ITEM_TYPE.armor ? Math.max(0, Number(base.ac ?? 0) + deltas.ac) : null;
   return {
     labels: sc?.labels ?? [],
-    damaged: lost > 0 || (!!sc && ((sc.damage ?? 0) < 0 || (sc.attack ?? 0) < 0 || (sc.ac ?? 0) < 0 || (sc.encumbrance ?? 0) > 0 || !!sc.breaks)),
+    damaged: lost > 0 || (Boolean(sc) && ((sc.damage ?? 0) < 0 || (sc.attack ?? 0) < 0 || (sc.ac ?? 0) < 0 || (sc.encumbrance ?? 0) > 0 || Boolean(sc.breaks))),
     destroyed,
     material: materialOf(item),
-    materialDeclared: !!material,
+    materialDeclared: Boolean(material),
     acNow,
     acFull,
     acTip: acNow === null ? null : acTipOf({ full: acFull, scavenged: Number(sc?.ac ?? 0), lost }),
     itemLossAc: lost,
-    breaks: !!sc?.breaks,
+    breaks: Boolean(sc?.breaks),
     notes: [...(sc?.notes ?? []), ...(sc?.cannotSneak ? [loc("itemSheet.condition.cannotSneak")] : [])],
     // Present only while the item-loss overlay is on, the way the spells tab is
     // present only on a caster.
@@ -453,7 +453,7 @@ export function conditionOf(item, container) {
  * @param {Item|object} c the contained item
  * @param {{isGM?: boolean}} [seat]
  */
-export function contentRowOf(c, { isGM = !!game.user?.isGM } = {}) {
+export function contentRowOf(c, { isGM = Boolean(game.user?.isGM) } = {}) {
   const { qty, stack, countTip, face } = countView(c, { fill: true, isGM });
   return {
     id: c.id,
@@ -488,12 +488,12 @@ function containerSnapshot(item, { isGM }) {
     cap6: cap === null ? null : cap * STONE,
     load6,
     locked: isLocked(item),
-    lockOn: !!rec?.locked,
+    lockOn: Boolean(rec?.locked),
     lockMod: Number(rec?.lockMod ?? 0) || 0,
     quality: rec?.quality ?? "",
     keys: Array.isArray(rec?.keys) ? rec.keys : [],
-    fragile: !!rec?.fragile,
-    jammed: !!rec?.jammed,
+    fragile: Boolean(rec?.fragile),
+    jammed: Boolean(rec?.jammed),
     accepts: cleanAccepts(rec?.accepts),
     refusal: rec?.refusal ?? "",
     canSee: canSeeInside(item),
@@ -532,7 +532,7 @@ function namedSnapshot(item, gm) {
   return {
     given: rec.givenName ?? item.name,
     trueName: gm ? rec.trueName ?? "" : null,
-    revealed: !!rec.revealed,
+    revealed: Boolean(rec.revealed),
     unlocked: named.unlockedCount(item),
     unlockedRaw: Number(rec.unlocked ?? 0),
     ladderText: ladder.join(","),
@@ -610,7 +610,7 @@ export function snapshotItem(item, { gm = false, previewAsPlayer = false, descri
   return {
     id: item.id,
     uuid: item.uuid,
-    embedded: !!actor,
+    embedded: Boolean(actor),
     name: item.name,
     img: item.img,
     type: item.type,
@@ -635,14 +635,14 @@ export function snapshotItem(item, { gm = false, previewAsPlayer = false, descri
     wearable: declared || gear.slots.length > 0 || item.type === ITEM_TYPE.weapon || item.type === ITEM_TYPE.armor,
     // A stack that readies into a held weapon (a torch bundle): never worn
     // itself, so the sheet offers readying where it would offer wear.
-    readiable: !!readiedWeaponData(item),
+    readiable: Boolean(readiedWeaponData(item)),
     worn: isWorn(item),
     wornSlot,
     slotGuess,
     slotShort: slotKey ? SLOT_SHORT[slotKey] ?? wearLabel(slotKey) : null,
     slotTitle: slotKey ? loc(isWorn(item) || sheathedSlot ? "itemSheet.slot.wornAt" : "itemSheet.slot.wouldWear", { slot: wearLabel(slotKey) }) : loc("itemSheet.slot.carried"),
-    favorite: "favorite" in (item.system ?? {}) ? !!item.system.favorite : null,
-    split: !!splitFromOf(item),
+    favorite: "favorite" in (item.system ?? {}) ? Boolean(item.system.favorite) : null,
+    split: Boolean(splitFromOf(item)),
     // The checker the split press itself answers to, so the rail offers a split
     // exactly where one can act; an equippable stack is divided by its equip.
     canSplit: canSplit(item),
@@ -652,7 +652,7 @@ export function snapshotItem(item, { gm = false, previewAsPlayer = false, descri
     typeTitle: loc("itemSheet.type.title", { type: game.i18n.localize(`TYPES.Item.${item.type}`), base: baseType ? game.i18n.localize(`ACKS-EQUIPMENT.baseType.${baseType}`) : DASH_LABEL(weaponProfile) }),
     magic: magicSnapshotOf(item, markets),
     disguise: {
-      enabled: !!item.getFlag(MODULE_ID, SHEET_FLAGS.DISGUISABLE),
+      enabled: Boolean(item.getFlag(MODULE_ID, SHEET_FLAGS.DISGUISABLE)),
       active: isDisguised(item),
       trueName: disguise?.true?.name ?? item.name,
       trueCost: disguise?.true?.cost ?? null,
@@ -684,7 +684,7 @@ export function snapshotItem(item, { gm = false, previewAsPlayer = false, descri
     rolls: rollGroups(item),
     effects: { own: ownEffects(item), inherited: inheritedGrants(item, actor) },
     price: priceOf(item),
-    variations: variationItemsOf(item).map((v) => ({ id: v.id, name: v.name, key: v.system?.key ?? "", hidden: !!v.system?.hidden })),
+    variations: variationItemsOf(item).map((v) => ({ id: v.id, name: v.name, key: v.system?.key ?? "", hidden: Boolean(v.system?.hidden) })),
     examine: examine ?? { held: false, options: [] },
     acceptKinds: [...ACCEPT_KINDS],
     kinds: [...kindsOf({ type: item.type, name: item.name, baseType, clothing: isClothing(item), ammo: isAmmoItem(item), chart: isChart(item) })],

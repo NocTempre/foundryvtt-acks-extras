@@ -96,10 +96,10 @@ check("hasEnvironment tells data from none", hasEnvironment({ age1: null, hills:
 /* ------------------------- the land-revenue window ------------------------- */
 
 // A lowercased stream, small caps splitting the words; the rows are invented.
-const WINDOW =
-  "domain land revenue demand modifiers 1gp +2 d emand m odifier to 3 m erchandise types, -2 d emand m odifier to 1 m erchandise type " +
-  "2gp -3 d emand m odifier to 4 m erchandise types, +1 d emand m odifier to 1 m erchandise type " +
-  "3gp +1 d emand m odifier to 1 m erchandise type, -1 d emand m odifier to 1 m erchandise type +9 d emand m odifier to 9 m erchandise types";
+const WINDOW
+  = "domain land revenue demand modifiers 1gp +2 d emand m odifier to 3 m erchandise types, -2 d emand m odifier to 1 m erchandise type "
+    + "2gp -3 d emand m odifier to 4 m erchandise types, +1 d emand m odifier to 1 m erchandise type "
+    + "3gp +1 d emand m odifier to 1 m erchandise type, -1 d emand m odifier to 1 m erchandise type +9 d emand m odifier to 9 m erchandise types";
 same("the row's figure finds its counts", landRevenueCounts(WINDOW, 1), { plus: 3, minus: 1, plusDelta: 2, minusDelta: -2 });
 same("a row may print the lowering clause first", landRevenueCounts(WINDOW, 2), { plus: 1, minus: 4, plusDelta: 1, minusDelta: -3 });
 same("clauses after the row's two are the page's, not the row's", landRevenueCounts(WINDOW, 3), { plus: 1, minus: 1, plusDelta: 1, minusDelta: -1 });

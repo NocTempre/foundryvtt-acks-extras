@@ -111,17 +111,17 @@ export function preparePostingBoard(sheet, context) {
         label,
         state,
         tip,
-        on: !!own,
+        on: Boolean(own),
         disabled: !own && (!employer || overCap),
         postingId: own?.id ?? "",
-        isMine: !!own?.isMine,
-        playersSee: !!own?.playersSeeDetails,
+        isMine: Boolean(own?.isMine),
+        playersSee: Boolean(own?.playersSeeDetails),
       };
     }),
   }));
   context.postingBoard = {
     employers: employersOf().map((a) => ({ id: a.id, label: game.i18n.format("ACKS-HENCHMEN.posting.board.employerOption", { name: a.name, level: adapter.getLevel(a) }), selected: a.id === employer?.id })),
-    hasEmployer: !!employer,
+    hasEmployer: Boolean(employer),
     activeCount: employer ? postings.filter((p) => p.isActive && p.employerUuid === employer.uuid).length : 0,
     employerName: employer?.name ?? "",
     groups: view.filter((group) => group.tiles.length),

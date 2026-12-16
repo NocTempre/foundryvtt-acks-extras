@@ -64,7 +64,7 @@ export function placementView(shelf, source, file, expected) {
   return {
     values: { w: used.grid.box.w, h: used.grid.box.h, x: used.anchor.at[0], y: used.anchor.at[1] },
     on: [...expected.anchor.on],
-    saved: !!shelf.entry(source, file)?.hand,
+    saved: Boolean(shelf.entry(source, file)?.hand),
     byHand: used.state === "hand",
     base: { state: base.state, why: base.why },
   };

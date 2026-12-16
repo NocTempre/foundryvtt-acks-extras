@@ -92,7 +92,6 @@ export class WorldFigure extends StoredFigure {
     return [WORLD];
   }
 
-  // eslint-disable-next-line jsdoc/require-returns-check -- abstract: the base throws and a subclass returns the figure
   /**
    * The figure's value, a plain object read from the tables the keeper has loaded.
    * @returns {object}
@@ -132,8 +131,8 @@ export class WorldFigure extends StoredFigure {
       if (!data) return 0;
       await settingStore().set(MODULE_ID, worldFigureKey(this.#figureId()), data);
       return 1;
-    } catch (err) {
-      console.error(`${MODULE_ID} | the "${this.#figureId()}" figure could not be stored`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | the "${this.#figureId()}" figure could not be stored`, error);
       return 0;
     }
   }

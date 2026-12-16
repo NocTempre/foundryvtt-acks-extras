@@ -139,7 +139,7 @@ ok(() => {
   assert.equal(plan.creates.length, 1);
   assert.equal(quantityOf(plan.creates[0]).value, 2, "two come back");
   assert.equal(plan.creates[0].system.equipped, false);
-  assert.deepEqual(plan.sourceUpdates, [{ _id: "w3", "system.quantity": 1 }], "one stays stored");
+  assert.deepEqual(plan.sourceUpdates, [{ "_id": "w3", "system.quantity": 1 }], "one stays stored");
   assert.deepEqual(plan.sourceDeletes, []);
 }, "two of a stored weapon stack of three come back and one stays, by the lib's transfer plan");
 

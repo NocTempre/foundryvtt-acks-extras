@@ -20,7 +20,7 @@ import url from "node:url";
 
 const TEMPLATE_ROOT = path.dirname(path.dirname(path.dirname(url.fileURLToPath(import.meta.url))));
 const flag = process.argv.indexOf("--branch");
-const BRANCH = path.resolve(flag >= 0 ? process.argv[flag + 1] : (process.argv[2] && !process.argv[2].startsWith("--") ? process.argv[2] : path.join(TEMPLATE_ROOT, ".claude/skills/acks-branch/branch.mjs")));
+const BRANCH = path.resolve(flag !== -1 ? process.argv[flag + 1] : (process.argv[2] && !process.argv[2].startsWith("--") ? process.argv[2] : path.join(TEMPLATE_ROOT, ".claude/skills/acks-branch/branch.mjs")));
 const tool = await import(url.pathToFileURL(BRANCH).href);
 const { acquire } = await import(url.pathToFileURL(path.join(TEMPLATE_ROOT, ".claude/skills/acks-commit/lease.mjs")).href);
 
@@ -96,23 +96,23 @@ const red = gate("red", 'node -e "console.log(\'gate says no\'); process.exit(1)
 // --- open
 let r = cli(["open", "ff"]);
 check("open creates the branch, the sibling folder and the node_modules link", r.status === 0 && hasBranch("topic/ff") && fs.existsSync(wt("ff")) && fs.lstatSync(path.join(wt("ff"), "node_modules")).isSymbolicLink() && countFiles(path.join(wt("ff"), "node_modules")) === modulesCount, brief(r));
-check("open says what a session does next", /walked live/.test(r.out) && /by hand/.test(r.out) && /land ff/.test(r.out) && /build:packs/.test(r.out), brief(r));
-check("open names sync between slices and every gitignored file the worktree lacks", /sync ff/.test(r.out) && /every gitignored file/.test(r.out), brief(r));
+check("open says what a session does next", r.out.includes("walked live") && r.out.includes("by hand") && r.out.includes("land ff") && r.out.includes("build:packs"), brief(r));
+check("open names sync between slices and every gitignored file the worktree lacks", r.out.includes("sync ff") && r.out.includes("every gitignored file"), brief(r));
 check("the branch starts at main", sh(main, "rev-parse", "topic/ff") === head());
 r = cli(["open", "Bad_Slug"]);
 check("a bad slug is a usage error", r.status === 2 && !fs.existsSync(`${main}.Bad_Slug`), brief(r));
 r = cli(["open", "ff"]);
-check("open refuses an existing branch", r.status === 1 && /already exists/.test(r.err), brief(r));
+check("open refuses an existing branch", r.status === 1 && r.err.includes("already exists"), brief(r));
 fs.mkdirSync(wt("taken"));
 r = cli(["open", "taken"]);
-check("open refuses an existing folder and makes no branch", r.status === 1 && /already exists/.test(r.err) && !hasBranch("topic/taken"), brief(r));
+check("open refuses an existing folder and makes no branch", r.status === 1 && r.err.includes("already exists") && !hasBranch("topic/taken"), brief(r));
 fs.rmdirSync(wt("taken"));
 sh(main, "checkout", "-q", "--detach");
 r = cli(["open", "detached"]);
 check("open refuses while main's checkout is not on main", r.status === 1 && !hasBranch("topic/detached"), brief(r));
 sh(main, "checkout", "-q", "main");
 r = cli(["open", "ff"], { cwd: wt("ff") });
-check("a command run from inside a worktree finds the same main root", r.status === 1 && /already exists/.test(r.err), brief(r));
+check("a command run from inside a worktree finds the same main root", r.status === 1 && r.err.includes("already exists"), brief(r));
 check("usage with no mode exits 2", cli([]).status === 2);
 
 // --- land: fast-forward
@@ -121,12 +121,12 @@ const before = head();
 r = cli(["land", "ff", "--change", green]);
 check("land fast-forwards main to the tip and reads HEAD back", r.status === 0 && head() === tipFf && r.out.includes(`landed topic/ff ${tipFf}; main fast-forwarded from ${before}; not pushed`), brief(r));
 check("the gate ran on the tip, from main", (fs.existsSync(path.join(green, "branch-land.log")) ? fs.readFileSync(path.join(green, "branch-land.log"), "utf8") : "").includes(`GREEN: the full gate passes on ${tipFf}`));
-check("land says the topic stays open, to sync before the next slice and close once walked", /topic\/ff stays open: sync ff before its next slice; close ff once its feature is walked/.test(r.out), brief(r));
+check("land says the topic stays open, to sync before the next slice and close once walked", r.out.includes("topic/ff stays open: sync ff before its next slice; close ff once its feature is walked"), brief(r));
 check("land never pushes", originMain() === originAtStart && sh(remote, "branch", "--list", "topic/*") === "");
 check("the landed files are in main's tree", fs.existsSync(path.join(main, "ff.txt")));
 check("the lease is free after a landing", await leaseFree());
 r = cli(["land", "ff", "--change", green]);
-check("land refuses a topic that holds nothing new, and says to sync or close it", r.status === 1 && /holds nothing main does not/.test(r.err) && /sync ff/.test(r.err) && /close ff/.test(r.err), brief(r));
+check("land refuses a topic that holds nothing new, and says to sync or close it", r.status === 1 && r.err.includes("holds nothing main does not") && r.err.includes("sync ff") && r.err.includes("close ff"), brief(r));
 
 // --- land twice: a topic stays open between landings and lands its next slice
 cli(["open", "twice"]);
@@ -135,12 +135,12 @@ r = cli(["land", "twice", "--change", green]);
 check("a topic's first slice lands", r.status === 0 && head() === sh(main, "rev-parse", "topic/twice"), brief(r));
 const slice2 = commitIn(wt("twice"), "twice2.txt", "slice 2\n");
 r = cli(["land", "twice", "--change", green]);
-check("its second slice, committed after the first landed, lands as a fast-forward", r.status === 0 && head() === slice2 && !/rebased/.test(r.out) && fs.existsSync(path.join(main, "twice2.txt")), brief(r));
+check("its second slice, committed after the first landed, lands as a fast-forward", r.status === 0 && head() === slice2 && !r.out.includes("rebased") && fs.existsSync(path.join(main, "twice2.txt")), brief(r));
 const walkFix = commitIn(main, "walkfix.txt", "fixed on main\n");
 const slice3 = commitIn(wt("twice"), "twice3.txt", "slice 3\n");
 r = cli(["land", "twice", "--change", green]);
 const tip3 = sh(main, "rev-parse", "topic/twice");
-check("a third slice lands over a commit main gained since the second", r.status === 0 && head() === tip3 && tip3 !== slice3 && sh(main, "rev-parse", "HEAD~1") === walkFix && fs.existsSync(path.join(wt("twice"), "walkfix.txt")) && /rebased topic\/twice/.test(r.out), brief(r));
+check("a third slice lands over a commit main gained since the second", r.status === 0 && head() === tip3 && tip3 !== slice3 && sh(main, "rev-parse", "HEAD~1") === walkFix && fs.existsSync(path.join(wt("twice"), "walkfix.txt")) && r.out.includes("rebased topic/twice"), brief(r));
 check("the lease is free after the third landing", await leaseFree());
 
 // --- land: rebase onto a moved main
@@ -149,7 +149,7 @@ const oldTip = commitIn(wt("rb"), "rb.txt", "rb\n");
 const peerCommit = commitIn(main, "m1.txt", "m1\n");
 r = cli(["land", "rb", "--change", green]);
 const newTip = sh(main, "rev-parse", "topic/rb");
-check("land rebases onto a moved main and fast-forwards", r.status === 0 && head() === newTip && newTip !== oldTip && sh(main, "merge-base", "--is-ancestor", peerCommit, "HEAD") === "" && fs.existsSync(path.join(main, "rb.txt")) && /rebased topic\/rb/.test(r.out), brief(r));
+check("land rebases onto a moved main and fast-forwards", r.status === 0 && head() === newTip && newTip !== oldTip && sh(main, "merge-base", "--is-ancestor", peerCommit, "HEAD") === "" && fs.existsSync(path.join(main, "rb.txt")) && r.out.includes("rebased topic/rb"), brief(r));
 check("the rebased history is linear: main's old head is the tip's parent", sh(main, "rev-parse", "HEAD~1") === peerCommit);
 
 // --- land: a conflict stops the rebase
@@ -159,10 +159,10 @@ commitIn(main, "shared.txt", "main\n");
 const beforeConflict = head();
 r = cli(["land", "cf", "--change", green]);
 const inProgress = fs.existsSync(path.resolve(wt("cf"), sh(wt("cf"), "rev-parse", "--git-path", "rebase-merge")));
-check("a conflict refuses, leaves main untouched and the rebase in progress", r.status === 1 && head() === beforeConflict && inProgress && /rebase --continue/.test(r.err) && /land cf again/.test(r.err), brief(r));
+check("a conflict refuses, leaves main untouched and the rebase in progress", r.status === 1 && head() === beforeConflict && inProgress && r.err.includes("rebase --continue") && r.err.includes("land cf again"), brief(r));
 check("a conflict leaves the lease free", await leaseFree());
 r = cli(["land", "cf", "--change", green]);
-check("land refuses while a rebase is stopped", r.status === 1 && /rebase is in progress/.test(r.err), brief(r));
+check("land refuses while a rebase is stopped", r.status === 1 && r.err.includes("rebase is in progress"), brief(r));
 fs.writeFileSync(path.join(wt("cf"), "shared.txt"), "both\n");
 sh(wt("cf"), "add", "shared.txt");
 sh(wt("cf"), "rebase", "--continue");
@@ -175,11 +175,11 @@ commitIn(wt("dirty"), "dirty.txt", "d\n");
 fs.writeFileSync(path.join(wt("dirty"), "junk.txt"), "untracked\n");
 let h = head();
 r = cli(["land", "dirty", "--change", green]);
-check("land refuses a worktree holding an untracked file", r.status === 1 && /not clean/.test(r.err) && head() === h, brief(r));
+check("land refuses a worktree holding an untracked file", r.status === 1 && r.err.includes("not clean") && head() === h, brief(r));
 fs.rmSync(path.join(wt("dirty"), "junk.txt"));
 fs.writeFileSync(path.join(wt("dirty"), "a.txt"), "edited\n");
 r = cli(["land", "dirty", "--change", green]);
-check("land refuses a worktree holding a tracked edit", r.status === 1 && /not clean/.test(r.err) && head() === h, brief(r));
+check("land refuses a worktree holding a tracked edit", r.status === 1 && r.err.includes("not clean") && head() === h, brief(r));
 sh(wt("dirty"), "checkout", "--", "a.txt");
 
 cli(["open", "stg"]);
@@ -188,7 +188,7 @@ fs.writeFileSync(path.join(main, "stage.txt"), "peer\n");
 sh(main, "add", "stage.txt");
 h = head();
 r = cli(["land", "stg", "--change", green]);
-check("land refuses while main's index holds a staged change", r.status === 1 && /staged/.test(r.err) && head() === h, brief(r));
+check("land refuses while main's index holds a staged change", r.status === 1 && r.err.includes("staged") && head() === h, brief(r));
 check("a refusal under the lease releases it", await leaseFree());
 sh(main, "reset", "-q");
 fs.rmSync(path.join(main, "stage.txt"));
@@ -200,14 +200,14 @@ commitIn(wt("pushed"), "pushed.txt", "p\n");
 sh(main, "push", "-q", "origin", "topic/pushed");
 h = head();
 r = cli(["land", "pushed", "--change", green]);
-check("land refuses a topic that exists on origin", r.status === 1 && /on origin/.test(r.err) && head() === h, brief(r));
+check("land refuses a topic that exists on origin", r.status === 1 && r.err.includes("on origin") && head() === h, brief(r));
 
 cli(["open", "peer"]);
 commitIn(wt("peer"), "peer.txt", "topic\n");
 fs.writeFileSync(path.join(main, "peer.txt"), "peer edit\n");
 h = head();
 r = cli(["land", "peer", "--change", green]);
-check("a peer's unstaged edit to a file the topic changes: refused, nothing moved, the edit kept", r.status === 1 && /ff-only/.test(r.err) && /did not move/.test(r.err) && head() === h && fs.readFileSync(path.join(main, "peer.txt"), "utf8") === "peer edit\n", brief(r));
+check("a peer's unstaged edit to a file the topic changes: refused, nothing moved, the edit kept", r.status === 1 && r.err.includes("ff-only") && r.err.includes("did not move") && head() === h && fs.readFileSync(path.join(main, "peer.txt"), "utf8") === "peer edit\n", brief(r));
 check("that refusal releases the lease", await leaseFree());
 sh(main, "checkout", "--", "peer.txt");
 r = cli(["land", "peer", "--change", green]);
@@ -217,7 +217,7 @@ cli(["open", "red"]);
 commitIn(wt("red"), "red.txt", "r\n");
 h = head();
 r = cli(["land", "red", "--change", red]);
-check("a red gate refuses, main unmoved, the log's tail shown", r.status === 1 && /not green/.test(r.err) && /gate says no/.test(r.err) && head() === h && !fs.existsSync(path.join(main, "red.txt")), brief(r));
+check("a red gate refuses, main unmoved, the log's tail shown", r.status === 1 && r.err.includes("not green") && r.err.includes("gate says no") && head() === h && !fs.existsSync(path.join(main, "red.txt")), brief(r));
 check("a red gate releases the lease", await leaseFree());
 check("the refused topic stays open", hasBranch("topic/red") && fs.existsSync(wt("red")));
 
@@ -227,7 +227,7 @@ commitIn(wt("nolog"), "nolog.txt", "n\n");
 h = head();
 r = cli(["land", "nolog"]);
 const keptLog = /; ([^;]+?branch-land\.log) holds the run/.exec(r.err)?.[1];
-check("a refused gate with no change directory prints its log's path", r.status === 1 && /not green/.test(r.err) && Boolean(keptLog) && head() === h, brief(r));
+check("a refused gate with no change directory prints its log's path", r.status === 1 && r.err.includes("not green") && Boolean(keptLog) && head() === h, brief(r));
 check("that log is kept and holds the gate's output", Boolean(keptLog) && fs.existsSync(keptLog) && fs.readFileSync(keptLog, "utf8").trim().length > 0, String(keptLog));
 check("the kept directory holds no clone", Boolean(keptLog) && !fs.existsSync(path.join(path.dirname(keptLog), "clone")), String(keptLog));
 if (keptLog) fs.rmSync(path.dirname(keptLog), { recursive: true, force: true });
@@ -237,7 +237,7 @@ commitIn(wt("held"), "held.txt", "h\n");
 const other = await acquire(gitDir, { session: "someone-else", change: "other" }, { waitMs: 0 });
 h = head();
 r = cli(["land", "held", "--wait", "0", "--change", green]);
-check("a lease held by another run, with --wait 0, exits 5 and moves nothing", r.status === 5 && /still held/.test(r.err) && head() === h, brief(r));
+check("a lease held by another run, with --wait 0, exits 5 and moves nothing", r.status === 5 && r.err.includes("still held") && head() === h, brief(r));
 other.stop();
 r = cli(["land", "held", "--change", green]);
 check("once the lease is given up the same land succeeds", r.status === 0, brief(r));
@@ -258,8 +258,8 @@ try {
       return { status: 0, out: "", err: "" };
     },
   });
-} catch (e) {
-  caught = e;
+} catch (error) {
+  caught = error;
 }
 check("land refuses unless HEAD reads back as the tip", caught instanceof tool.Refusal && /not the tip/.test(caught.message), String(caught?.message));
 check("that refusal releases the lease", await leaseFree());
@@ -317,7 +317,7 @@ const tipMdg = commitIn(wt("mdg"), "mdg.txt", "m\n");
 const moving = scriptGate("moving", `import { execFileSync } from "node:child_process";\nexecFileSync("git", ["-C", ${JSON.stringify(main)}, "commit", "-q", "--allow-empty", "-m", "x"], { stdio: "ignore" });\n`);
 h = head();
 r = cli(["land", "mdg", "--change", moving]);
-check("a commit made to main during the gate: exit 3, nothing landed", r.status === 3 && /main moved during the gate/.test(r.err) && head() !== h && head() !== tipMdg && !fs.existsSync(path.join(main, "mdg.txt")), brief(r));
+check("a commit made to main during the gate: exit 3, nothing landed", r.status === 3 && r.err.includes("main moved during the gate") && head() !== h && head() !== tipMdg && !fs.existsSync(path.join(main, "mdg.txt")), brief(r));
 check("that refusal releases the lease", await leaseFree());
 
 cli(["open", "stolen"]);
@@ -325,7 +325,7 @@ commitIn(wt("stolen"), "stolen.txt", "s\n");
 const stealing = scriptGate("stealing", `import fs from "node:fs";\nconst file = ${JSON.stringify(leaseFile)};\nconst held = JSON.parse(fs.readFileSync(file, "utf8"));\nheld.token = "taken-by-another-run";\nfs.writeFileSync(file, JSON.stringify(held) + "\\n");\n`);
 h = head();
 r = cli(["land", "stolen", "--change", stealing]);
-check("a lease taken during the gate: exit 3, main unmoved", r.status === 3 && /lease was taken/.test(r.err) && head() === h && !fs.existsSync(path.join(main, "stolen.txt")), brief(r));
+check("a lease taken during the gate: exit 3, main unmoved", r.status === 3 && r.err.includes("lease was taken") && head() === h && !fs.existsSync(path.join(main, "stolen.txt")), brief(r));
 fs.rmSync(leaseFile, { force: true });
 check("the lease is free once the taker's file is removed", await leaseFree());
 
@@ -336,8 +336,8 @@ const sleeping = scriptGate("sleeping", `import fs from "node:fs";\nconst file =
 let beaten = null;
 try {
   beaten = await tool.land("beat", { cwd: main, say: () => {}, change: sleeping, waitMinutes: 0, beatMs: 100 });
-} catch (e) {
-  beaten = e;
+} catch (error) {
+  beaten = error;
 }
 const beats = fs.existsSync(beatLog) ? JSON.parse(fs.readFileSync(beatLog, "utf8")) : null;
 check("the lease's heartbeat beats while the gate runs", beats && beats.last - beats.first >= 300, JSON.stringify({ beats, beaten: String(beaten?.message ?? beaten) }));
@@ -348,7 +348,7 @@ check("the lease is free after that landing", await leaseFree());
 r = cli(["sync"]);
 check("sync with no slug is a usage error", r.status === 2, brief(r));
 r = cli(["sync", "nope"]);
-check("sync refuses a branch that does not exist", r.status === 1 && /does not exist/.test(r.err), brief(r));
+check("sync refuses a branch that does not exist", r.status === 1 && r.err.includes("does not exist"), brief(r));
 
 cli(["open", "sy"]);
 const tipSy0 = sh(main, "rev-parse", "topic/sy");
@@ -360,10 +360,10 @@ r = cli(["land", "sy", "--change", green]);
 check("the topic's first slice lands", r.status === 0 && head() === sh(main, "rev-parse", "topic/sy"), brief(r));
 const syPeer = commitIn(main, "sypeer.txt", "main moved\n");
 r = cli(["sync", "sy"]);
-check("sync fast-forwards a landed topic to main", r.status === 0 && sh(main, "rev-parse", "topic/sy") === syPeer && head() === syPeer && /synced topic\/sy onto main/.test(r.out) && fs.existsSync(path.join(wt("sy"), "sypeer.txt")), brief(r));
+check("sync fast-forwards a landed topic to main", r.status === 0 && sh(main, "rev-parse", "topic/sy") === syPeer && head() === syPeer && r.out.includes("synced topic/sy onto main") && fs.existsSync(path.join(wt("sy"), "sypeer.txt")), brief(r));
 const sy2 = commitIn(wt("sy"), "sy2.txt", "slice 2\n");
 r = cli(["land", "sy", "--change", green]);
-check("the next slice, written after the sync, lands as a fast-forward with no rebase", r.status === 0 && head() === sy2 && !/rebased/.test(r.out), brief(r));
+check("the next slice, written after the sync, lands as a fast-forward with no rebase", r.status === 0 && head() === sy2 && !r.out.includes("rebased"), brief(r));
 check("sync never takes the landing lease", await leaseFree());
 
 cli(["open", "sd"]);
@@ -371,7 +371,7 @@ const sdOld = commitIn(wt("sd"), "sd.txt", "sd\n");
 const sdPeer = commitIn(main, "sdpeer.txt", "peer\n");
 r = cli(["sync", "sd"]);
 const sdTip = sh(main, "rev-parse", "topic/sd");
-check("sync rebases a diverged topic onto main and leaves main where it was", r.status === 0 && sdTip !== sdOld && head() === sdPeer && sh(main, "rev-parse", "HEAD") === sdPeer && sh(main, "rev-parse", `${sdTip}~1`) === sdPeer && /synced topic\/sd onto main/.test(r.out) && fs.existsSync(path.join(wt("sd"), "sdpeer.txt")), brief(r));
+check("sync rebases a diverged topic onto main and leaves main where it was", r.status === 0 && sdTip !== sdOld && head() === sdPeer && sh(main, "rev-parse", "HEAD") === sdPeer && sh(main, "rev-parse", `${sdTip}~1`) === sdPeer && r.out.includes("synced topic/sd onto main") && fs.existsSync(path.join(wt("sd"), "sdpeer.txt")), brief(r));
 check("the synced topic then lands as a fast-forward", cli(["land", "sd", "--change", green]).status === 0 && head() === sdTip);
 
 cli(["open", "sc"]);
@@ -379,27 +379,27 @@ commitIn(wt("sc"), "shared.txt", "topic sc\n");
 const scPeer = commitIn(main, "shared.txt", "main sc\n");
 r = cli(["sync", "sc"]);
 const scStopped = fs.existsSync(path.resolve(wt("sc"), sh(wt("sc"), "rev-parse", "--git-path", "rebase-merge")));
-check("a conflicting sync refuses, leaves the rebase in progress, main untouched, and says how it ends", r.status === 1 && scStopped && head() === scPeer && /finishes the sync/.test(r.err) && /rebase --abort/.test(r.err) && !/land sc again/.test(r.err), brief(r));
+check("a conflicting sync refuses, leaves the rebase in progress, main untouched, and says how it ends", r.status === 1 && scStopped && head() === scPeer && r.err.includes("finishes the sync") && r.err.includes("rebase --abort") && !r.err.includes("land sc again"), brief(r));
 r = cli(["sync", "sc"]);
-check("sync refuses while a rebase is stopped", r.status === 1 && /rebase is in progress/.test(r.err), brief(r));
+check("sync refuses while a rebase is stopped", r.status === 1 && r.err.includes("rebase is in progress"), brief(r));
 check("a conflicting sync leaves the lease free", await leaseFree());
 sh(wt("sc"), "rebase", "--abort");
 
 cli(["open", "sdirty"]);
 fs.writeFileSync(path.join(wt("sdirty"), "junk.txt"), "untracked\n");
 r = cli(["sync", "sdirty"]);
-check("sync refuses a dirty worktree", r.status === 1 && /not clean/.test(r.err), brief(r));
+check("sync refuses a dirty worktree", r.status === 1 && r.err.includes("not clean"), brief(r));
 fs.rmSync(path.join(wt("sdirty"), "junk.txt"));
 
 cli(["open", "sdt"]);
 sh(wt("sdt"), "checkout", "-q", "--detach");
 r = cli(["sync", "sdt"]);
-check("sync refuses a worktree that is not on its topic branch", r.status === 1 && /not refs\/heads\/topic\/sdt/.test(r.err), brief(r));
+check("sync refuses a worktree that is not on its topic branch", r.status === 1 && r.err.includes("not refs/heads/topic/sdt"), brief(r));
 sh(wt("sdt"), "checkout", "-q", "topic/sdt");
 
 h = head();
 r = cli(["sync", "pushed"]);
-check("sync refuses a topic that exists on origin, and never rebases it", r.status === 1 && /on origin/.test(r.err) && /never rebased/.test(r.err) && head() === h, brief(r));
+check("sync refuses a topic that exists on origin, and never rebases it", r.status === 1 && r.err.includes("on origin") && r.err.includes("never rebased") && head() === h, brief(r));
 
 // --- close
 const modulesBefore = countFiles(modules);
@@ -410,10 +410,10 @@ check("close keeps main's node_modules intact", countFiles(modules) === modulesB
 cli(["open", "unmerged"]);
 commitIn(wt("unmerged"), "u.txt", "u\n");
 r = cli(["close", "unmerged"]);
-check("close refuses an unmerged topic and names the owner's word", r.status === 1 && /--discard-unmerged/.test(r.err) && /owner/.test(r.err) && hasBranch("topic/unmerged") && fs.existsSync(wt("unmerged")), brief(r));
+check("close refuses an unmerged topic and names the owner's word", r.status === 1 && r.err.includes("--discard-unmerged") && r.err.includes("owner") && hasBranch("topic/unmerged") && fs.existsSync(wt("unmerged")), brief(r));
 fs.writeFileSync(path.join(wt("unmerged"), "junk.txt"), "x\n");
 r = cli(["close", "unmerged", "--discard-unmerged"]);
-check("close refuses a dirty worktree even with the flag", r.status === 1 && /not clean/.test(r.err) && fs.existsSync(wt("unmerged")), brief(r));
+check("close refuses a dirty worktree even with the flag", r.status === 1 && r.err.includes("not clean") && fs.existsSync(wt("unmerged")), brief(r));
 fs.rmSync(path.join(wt("unmerged"), "junk.txt"));
 r = cli(["close", "unmerged", "--discard-unmerged"]);
 check("--discard-unmerged drops an unmerged topic", r.status === 0 && !fs.existsSync(wt("unmerged")) && !hasBranch("topic/unmerged") && countFiles(modules) === modulesCount, brief(r));
@@ -425,8 +425,8 @@ fs.symlinkSync(modules, path.join(lk, "node_modules"), "junction");
 let refused = null;
 try {
   tool.checkNoLinks(lk);
-} catch (e) {
-  refused = e;
+} catch (error) {
+  refused = error;
 }
 check("the link check refuses while a link remains", refused instanceof tool.Refusal && /node_modules/.test(refused.message), String(refused));
 const kept = tool.unlinkTopLevel(lk, () => {});
@@ -449,8 +449,8 @@ try {
       fs.mkdirSync(modules);
     },
   });
-} catch (e) {
-  caught = e;
+} catch (error) {
+  caught = error;
 }
 check("close reports an emptied main node_modules and the npm install line", caught instanceof tool.Refusal && caught.code === 1 && /npm install/.test(caught.message) && caught.message.includes(main) && /empty/.test(caught.message), String(caught?.message));
 check("the topic was closed all the same", !hasBranch("topic/nm") && !fs.existsSync(wt("nm")));
@@ -460,10 +460,10 @@ cli(["open", "failrm"]);
 caught = null;
 try {
   tool.close("failrm", { cwd: main, say: () => {}, sleep: () => {}, remove: () => { throw new tool.Refusal("removal failed"); } });
-} catch (e) {
-  caught = e;
+} catch (error) {
+  caught = error;
 }
-check("a failed removal of an intact worktree puts the link back and says the folder could not be removed", /^removal failed/.test(caught?.message ?? "") && /could not be removed/.test(caught.message) && /put back/.test(caught.message) && tool.linksIn(wt("failrm")).includes("node_modules") && countFiles(modules) === modulesCount, String(caught?.message));
+check("a failed removal of an intact worktree puts the link back and says the folder could not be removed", (caught?.message ?? "").startsWith("removal failed") && /could not be removed/.test(caught.message) && /put back/.test(caught.message) && tool.linksIn(wt("failrm")).includes("node_modules") && countFiles(modules) === modulesCount, String(caught?.message));
 r = cli(["close", "failrm"]);
 check("and the next close removes it", r.status === 0 && !fs.existsSync(wt("failrm")) && countFiles(modules) === modulesCount, brief(r));
 
@@ -486,8 +486,8 @@ try {
       sh(root, "worktree", "remove", dir);
     },
   });
-} catch (e) {
-  caught = e;
+} catch (error) {
+  caught = error;
 }
 check("the worktree holds no link at any call of the removal", linksAtRemove.length === 3 && linksAtRemove.every((n) => n === 0), linksAtRemove.join());
 check("close retries a locked removal with its backoff until it goes", !caught && tries === 3 && sleeps.join() === "5,6" && !fs.existsSync(wt("retry")) && !hasBranch("topic/retry") && countFiles(modules) === modulesCount, `${tries} tries, sleeps ${sleeps}`);
@@ -506,8 +506,8 @@ let lockedTries = 0;
 caught = null;
 try {
   tool.close("locked", { cwd: main, say: () => {}, backoff: [1, 2, 3], sleep: (ms) => lockedSleeps.push(ms), remove: (root, dir) => { lockedTries++; gitStrips(root, dir); } });
-} catch (e) {
-  caught = e;
+} catch (error) {
+  caught = error;
 }
 check("a removal that failed after git stripped the worktree is not retried through git", lockedTries === 1, `${lockedTries} tries`);
 check("a locked leftover folder is named, with the link already removed and safe to delete", caught instanceof tool.Refusal && caught.message.includes(lockedDir) && /already removed/.test(caught.message) && /safe to delete/.test(caught.message), String(caught?.message));
@@ -518,7 +518,7 @@ check("the leftover folder was retried with the backoff", lockedSleeps.join() ==
 fs.rmSync(path.join(lockedDir, "held.txt"));
 fs.symlinkSync(modules, path.join(lockedDir, "node_modules"), "junction");
 r = cli(["close", "locked"]);
-check("a re-run over a gone worktree unlinks the leftover junction, removes the folder and deletes the branch", r.status === 0 && !fs.existsSync(lockedDir) && !hasBranch("topic/locked") && /already gone/.test(r.out) && /leftover folder/.test(r.out) && /removed/.test(r.out), brief(r));
+check("a re-run over a gone worktree unlinks the leftover junction, removes the folder and deletes the branch", r.status === 0 && !fs.existsSync(lockedDir) && !hasBranch("topic/locked") && r.out.includes("already gone") && r.out.includes("leftover folder") && r.out.includes("removed"), brief(r));
 check("and main's node_modules is untouched", countFiles(modules) === modulesCount, `${countFiles(modules)} files, was ${modulesCount}`);
 
 // a re-run whose leftover folder is still locked: reported, link out, branch closed
@@ -530,7 +530,7 @@ try {
 }
 fs.symlinkSync(modules, path.join(wt("stuck"), "node_modules"), "junction");
 r = cli(["close", "stuck"]);
-check("a re-run reports a leftover folder it cannot remove, with its link unlinked", r.status === 0 && fs.existsSync(wt("stuck")) && tool.linksIn(wt("stuck")).length === 0 && /still there/.test(r.out) && /safe to delete/.test(r.out) && !hasBranch("topic/stuck") && countFiles(modules) === modulesCount, brief(r));
+check("a re-run reports a leftover folder it cannot remove, with its link unlinked", r.status === 0 && fs.existsSync(wt("stuck")) && tool.linksIn(wt("stuck")).length === 0 && r.out.includes("still there") && r.out.includes("safe to delete") && !hasBranch("topic/stuck") && countFiles(modules) === modulesCount, brief(r));
 fs.rmSync(wt("stuck"), { recursive: true });
 
 // a folder really held open (Windows refuses to delete a directory that is a process's cwd), real git
@@ -541,8 +541,8 @@ if (process.platform === "win32") {
   caught = null;
   try {
     tool.close("held", { cwd: main, say: () => {}, backoff: [] });
-  } catch (e) {
-    caught = e;
+  } catch (error) {
+    caught = error;
   }
   const heldLinks = fs.existsSync(wt("held")) ? tool.linksIn(wt("held")).length : 0;
   const heldWhole = fs.existsSync(path.join(wt("held"), ".git"));
@@ -557,16 +557,16 @@ if (process.platform === "win32") {
 
 // --- park
 r = cli(["park", "idea"]);
-check("park creates parked/<slug> at main, with no worktree", r.status === 0 && hasBranch("parked/idea") && sh(main, "rev-parse", "parked/idea") === head() && /--push/.test(r.out), brief(r));
+check("park creates parked/<slug> at main, with no worktree", r.status === 0 && hasBranch("parked/idea") && sh(main, "rev-parse", "parked/idea") === head() && r.out.includes("--push"), brief(r));
 check("park without --push pushes nothing", spawnSync("git", ["show-ref", "--verify", "--quiet", "refs/heads/parked/idea"], { cwd: remote, env: ENV }).status !== 0);
 r = cli(["park", "idea"]);
-check("park refuses an existing branch", r.status === 1 && /already exists/.test(r.err), brief(r));
+check("park refuses an existing branch", r.status === 1 && r.err.includes("already exists"), brief(r));
 r = cli(["park", "badrev", "--at", "no-such-rev"]);
 check("park refuses a revision that does not exist and makes no branch", r.status === 1 && !hasBranch("parked/badrev"), brief(r));
 r = cli(["park", "idea", "--push"]);
 check("park --push reaches the bare remote", r.status === 0 && sh(remote, "rev-parse", "refs/heads/parked/idea") === head(), brief(r));
 r = cli(["park", "idea", "--push"]);
-check("park --push refuses a branch already on origin", r.status === 1 && /already on origin/.test(r.err), brief(r));
+check("park --push refuses a branch already on origin", r.status === 1 && r.err.includes("already on origin"), brief(r));
 r = cli(["park", "never", "--push"]);
 check("park --push refuses a branch that was not parked", r.status === 1, brief(r));
 
@@ -632,30 +632,30 @@ const bump = rel.bump("2026.1.2");
 check("releaseWindow is open for a version with no tag in a repository that has tagged", showWindow(rel.window()) === '{"version":"2026.1.2"}', showWindow(rel.window()));
 rel.topic("rt2", "scripts/a.mjs", "runtime 2\n");
 r = rel.cli(["land", "rt2", "--change", green]);
-check("window open: a runtime topic is refused with exit 6, naming the version, the path and the owner's flag", r.status === 6 && /2026\.1\.2/.test(r.err) && /scripts\/a\.mjs/.test(r.err) && /--despite-release 2026\.1\.2/.test(r.err) && /live window/.test(r.err), brief(r));
+check("window open: a runtime topic is refused with exit 6, naming the version, the path and the owner's flag", r.status === 6 && r.err.includes("2026.1.2") && r.err.includes("scripts/a.mjs") && r.err.includes("--despite-release 2026.1.2") && r.err.includes("live window"), brief(r));
 check("that refusal leaves main where the release commit put it", rel.head() === bump);
 check("that refusal leaves the lease free", await rel.leaseFree());
 
 rel.topic("dc", "docs/x.md", "docs only\n");
 r = rel.cli(["land", "dc", "--change", green]);
-check("window open: a topic touching only docs/ lands, and says why", r.status === 0 && rel.head() === rel.g("rev-parse", "topic/dc") && /changes nothing the zip ships, so it lands/.test(r.out) && /release 2026\.1\.2's live window/.test(r.out), brief(r));
+check("window open: a topic touching only docs/ lands, and says why", r.status === 0 && rel.head() === rel.g("rev-parse", "topic/dc") && r.out.includes("changes nothing the zip ships, so it lands") && r.out.includes("release 2026.1.2's live window"), brief(r));
 rel.topic("cl", "CHANGELOG.md", "changelog only\n");
 r = rel.cli(["land", "cl", "--change", green]);
 check("window open: a topic touching only CHANGELOG.md lands", r.status === 0 && rel.head() === rel.g("rev-parse", "topic/cl"), brief(r));
 
 let before2 = rel.head();
 r = rel.cli(["land", "rt2", "--despite-release", "2026.1.1", "--change", green]);
-check("--despite-release naming another version: exit 1 naming the window's version, main unmoved", r.status === 1 && /2026\.1\.2/.test(r.err) && rel.head() === before2, brief(r));
+check("--despite-release naming another version: exit 1 naming the window's version, main unmoved", r.status === 1 && r.err.includes("2026.1.2") && rel.head() === before2, brief(r));
 check("that refusal leaves the lease free", await rel.leaseFree());
 r = rel.cli(["land", "rt2", "--despite-release", "2026.1.2", "--change", green]);
-check("--despite-release naming the window's version lands the runtime topic, saying it passed on the owner's word", r.status === 0 && rel.head() === rel.g("rev-parse", "topic/rt2") && /owner's word/.test(r.out), brief(r));
+check("--despite-release naming the window's version lands the runtime topic, saying it passed on the owner's word", r.status === 0 && rel.head() === rel.g("rev-parse", "topic/rt2") && r.out.includes("owner's word"), brief(r));
 
 rel.g("tag", "v2026.1.2");
 check("releaseWindow closes once the tag exists", showWindow(rel.window()) === "null", showWindow(rel.window()));
 rel.topic("rt3", "scripts/b.mjs", "runtime 3\n");
 before2 = rel.head();
 r = rel.cli(["land", "rt3", "--despite-release", "2026.1.2", "--change", green]);
-check("--despite-release while no window is open: exit 1 saying main is in no release's window, main unmoved", r.status === 1 && /no release's live window/.test(r.err) && rel.head() === before2, brief(r));
+check("--despite-release while no window is open: exit 1 saying main is in no release's window, main unmoved", r.status === 1 && r.err.includes("no release's live window") && rel.head() === before2, brief(r));
 r = rel.cli(["land", "rt3", "--change", green]);
 check("window closed by the tag: a runtime topic lands", r.status === 0 && rel.head() === rel.g("rev-parse", "topic/rt3"), brief(r));
 

@@ -30,7 +30,7 @@ const BLOCK_MARK = /data-acks-entry=/i;
 export const claimIds = (flag) => [flag?.id, ...(flag?.merged ?? [])].filter(Boolean);
 
 /** Whether a stamped document answers for `id`, as its own or a merged one. */
-export const answersFor = (flag, id) => !!id && claimIds(flag).includes(id);
+export const answersFor = (flag, id) => Boolean(id) && claimIds(flag).includes(id);
 
 /** The book id a cookbook id opens with, or "" when it has no stop. */
 const bookOfId = (id) => id.slice(0, Math.max(0, id.indexOf(".")));
@@ -255,7 +255,7 @@ export function groupJoin({ pairs, source, built, parentOf = () => "", regionOf 
 
   const printedKey = `flags.${MODULE_ID}.cookbook.printed`;
   const ownerKey = `flags.${MODULE_ID}.cookbook.printedBy`;
-  Object.assign(patch, nameClaim(source, { id: built.id, name: built.name, group, labels: placeholders, yields: !!built.market }));
+  Object.assign(patch, nameClaim(source, { id: built.id, name: built.name, group, labels: placeholders, yields: Boolean(built.market) }));
   if (takesOver && !(ownerKey in patch)) {
     // No read name arrives: the owner and its name carry forward, and where no
     // member has read one the arriving member's neutral label stands while unrenamed.
@@ -373,7 +373,7 @@ export function rowBlockPatch(target, row, { decision = null } = {}) {
     const here = block ? blockDigest(block) : "";
     // A block with no digest recorded reads as unedited.
     const unedited = !sum || here === sum || here === page;
-    const edited = block ? !unedited : !!sum || handWrittenProse(beside) || BLOCK_MARK.test(beside);
+    const edited = block ? !unedited : Boolean(sum) || handWrittenProse(beside) || BLOCK_MARK.test(beside);
     if (!(edited && held(`system.notes#${row.id}`, block ?? "", row.notes))) {
       const notes = block ? swapBookText(stored, row.id, row.notes) : insertBookTextAfter(stored, row.after ?? flag.id, row.notes);
       if (notes !== stored) update["system.notes"] = notes;

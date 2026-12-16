@@ -181,8 +181,8 @@ Hooks.once("init", () => {
       makeDefault: true,
       label: "ACKS Influence: Attitude",
     });
-  } catch (err) {
-    console.warn(`${MODULE_ID} | attitude sheet registration failed`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | attitude sheet registration failed`, error);
   }
 
   // Preload templates so first render and chat cards are instant (best-effort).
@@ -193,8 +193,8 @@ Hooks.once("init", () => {
       `modules/${MODULE_ID}/templates/influence/mode-result.hbs`,
       `modules/${MODULE_ID}/templates/influence/attitude-item.hbs`,
     ]);
-  } catch (err) {
-    console.warn(`${MODULE_ID} | template preload skipped`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | template preload skipped`, error);
   }
 });
 
@@ -245,16 +245,16 @@ function injectSheetButton(app, element) {
       ev.stopPropagation();
       try {
         void openInfluenceApp(actor);
-      } catch (err) {
-        console.error(`${MODULE_ID} | failed to open influence app`, err);
+      } catch (error) {
+        console.error(`${MODULE_ID} | failed to open influence app`, error);
       }
     });
     wrap.appendChild(btn);
 
     if (anchor.classList.contains("health-box")) anchor.insertAdjacentElement("afterend", wrap);
     else anchor.appendChild(wrap);
-  } catch (err) {
-    console.error(`${MODULE_ID} | failed to inject sheet button`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | failed to inject sheet button`, error);
   }
 }
 
@@ -275,11 +275,11 @@ function injectRelationships(app, element) {
     // failure. See docs/influence/DECISIONS.md, "Sheet injectors gate on the
     // document, never on `.actor`".
     if (!root.querySelector('section.tab[data-group="primary"]')) return;
-    const host =
-      root.querySelector('.tab[data-tab="notes"] .content .flexcol') ??
-      root.querySelector('.tab[data-tab="notes"] .flexcol') ??
-      root.querySelector('.tab[data-tab="notes"] .content') ??
-      root.querySelector('.tab[data-tab="notes"]');
+    const host
+      = root.querySelector('.tab[data-tab="notes"] .content .flexcol')
+        ?? root.querySelector('.tab[data-tab="notes"] .flexcol')
+        ?? root.querySelector('.tab[data-tab="notes"] .content')
+        ?? root.querySelector('.tab[data-tab="notes"]');
     if (!host) {
       // The core sheet's Notes-tab DOM changed shape: the attitude Items are
       // still stored on the actor, just with nowhere to render. Warn once so
@@ -351,8 +351,8 @@ function injectRelationships(app, element) {
     section.appendChild(ul);
     row.appendChild(section);
     host.insertBefore(row, host.firstChild);
-  } catch (err) {
-    console.error(`${MODULE_ID} | failed to inject relationships`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | failed to inject relationships`, error);
   }
 }
 
@@ -380,8 +380,8 @@ Hooks.on("chatMessage", (_chatLog, message) => {
   const actor = controlled ?? game.user?.character ?? null;
   try {
     void openInfluenceApp(actor);
-  } catch (err) {
-    console.error(`${MODULE_ID} | failed to open influence app`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | failed to open influence app`, error);
   }
   return false;
 });

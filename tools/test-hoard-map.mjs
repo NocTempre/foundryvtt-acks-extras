@@ -106,7 +106,7 @@ eq(figureOf(null), null, "null");
 
   const kept = run(doc(), "Z", [5, 30, 2, 1, 3, 10, 7, 5, 2, 6, 2, 1]);
   ok(kept.truths.some((t) => t.pool === "gems" && t.label === "glassy pebble"), "a gem whose special result says one of its own kind stays a gem");
-  ok(!kept.truths.some((t) => t.pool === "special"), "and no special card is made");
+  ok(kept.truths.every((t) => !(t.pool === "special")), "and no special card is made");
   eq(kept.mapped.args.tables.special.gem.keep, ["1 spark"], "the keep list is the list's own one-of-this-kind results");
   eq(kept.mapped.args.tables.special.trinket.keep, ["1 bangle"], "a plural legend kind keeps its singular result");
   eq(kept.mapped.args.tables.special.gp.per, 50, "a coin list's lot is the figure its caption gives");
@@ -194,7 +194,7 @@ eq(figureOf(null), null, "null");
   odd.special.gem = [band(1, 5, { result: "Strange phial" }), band(6, 6, { result: "1 spark [see note]", keep: true })];
   const r = run(odd, "Z", [5, 30, 2, 1, 3, 10, 7, 5, 2, 6, 6, 1]);
   ok(r.truths.some((t) => t.pool === "gems" && t.label === "glassy pebble"), "the engine leaves the gem as it was on the marked band");
-  ok(!r.truths.some((t) => t.pool === "special" && t.label === "1 spark [see note]"), "and makes no special card of it");
+  ok(r.truths.every((t) => !(t.pool === "special" && t.label === "1 spark [see note]")), "and makes no special card of it");
 }
 
 /* --- a noun printed in a coin column resolves by that column --------------------- */
@@ -207,7 +207,7 @@ eq(figureOf(null), null, "null");
 /* --- the deal toggles ------------------------------------------------------------- */
 {
   const r = run(doc(), "Z", [5, 30, 2, 1, 3, 10, 7, 2, 6, 6, 1], { toggles: { noMagic: true, forceCursed: true } });
-  ok(!r.truths.some((t) => t.pool === "magic"), "No magic leaves the magic column out");
+  ok(r.truths.every((t) => !(t.pool === "magic")), "No magic leaves the magic column out");
   eq(r.roll.left(), 0, "and throws none of its dice");
   eq(r.mapped.args.tables.type.rows.Z.magic, undefined, "the row handed to the engine has no magic cell");
   eq(doc().typeClassic.Z.magic, "10% 1 wonders", "the imported row is not touched");
@@ -234,7 +234,7 @@ eq(figureOf(null), null, "null");
   delete noLegend.gemDice;
   const r = run(noLegend, "Z", [5, 30, 2, 10, 7, 5, 2, 6, 1]);
   eq(r.mapped.errors, [{ code: "column-skipped", column: "gems", reason: "legend-missing" }], "a missing legend skips its column and says why");
-  ok(!r.truths.some((t) => t.pool === "gems"), "no gem is dealt without its dice");
+  ok(r.truths.every((t) => !(t.pool === "gems")), "no gem is dealt without its dice");
   ok(r.truths.some((t) => t.pool === "jewelry"), "the other columns are dealt");
 
   eq(run(noLegend, "Y", [3, 2]).mapped.errors, [], "a skipped column the dealt type leaves empty is not reported");
@@ -272,7 +272,7 @@ eq(figureOf(null), null, "null");
 {
   const r = run(doc(), "Z", [5, 30, 2, 1, 3, 10, 7, 5, 2, 6, 6, 1], { coins: (key) => (key === "cp" ? COINS.cp : null) });
   eq(r.errors, [{ code: "coin-missing", key: "gp" }], "a coin the world has none of is named");
-  ok(!r.truths.some((t) => t.coin?.name === "Brass"), "and its card is left out, valued at nothing");
+  ok(r.truths.every((t) => !(t.coin?.name === "Brass")), "and its card is left out, valued at nothing");
   eq(truthsFromCards([{ pool: "coins", coin: { key: "cp", count: 3 } }], { coinOf: () => ({ name: "Tin", cv: 0 }) }).errors.length, 1, "a coin with no rate is not a coin");
   eq(truthsFromCards([{ pool: "odd" }], { coinOf }).errors, [{ code: "unknown-pool", pool: "odd" }], "an unknown pool is typed");
 }

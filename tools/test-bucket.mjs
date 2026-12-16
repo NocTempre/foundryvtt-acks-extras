@@ -489,7 +489,7 @@ t("a pick-one bucket renders radios, tags the picked row Used and dims a too-low
   assert.match(html, /&#9670;&#9670;/);
   assert.match(html, /disabled/);
   assert.match(html, /Effective 1 is below invocation 2/);
-  const reason = html.match(/<span class="([^"]*)">Effective 1 is below/)[1];
+  const reason = (/<span class="([^"]*)">Effective 1 is below/.exec(html))[1];
   assert.doesNotMatch(reason, /dim/, "the reason carries no dimming class");
   const offRow = html.slice(html.indexOf('data-uuid="c"'));
   assert.match(offRow, /acks-extras-bucket__dim/);
@@ -539,7 +539,7 @@ t("the stylesheet draws no gradient and never dims an off row's reason", () => {
   const css = fs.readFileSync(new URL("../styles/lib-bucket.css", import.meta.url), "utf8");
   assert.doesNotMatch(css, /gradient/);
   const dims = css.match(/\.is-off[^{]*\{[^}]*opacity/g) ?? [];
-  assert.ok(dims.length && dims.every((d) => !/reason/.test(d)));
+  assert.ok(dims.length && dims.every((d) => !d.includes("reason")));
 });
 
 console.log(`\n${n} bucket tests passed`);

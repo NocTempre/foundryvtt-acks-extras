@@ -276,7 +276,6 @@ function mergeAuthored(base, patch) {
   for (const [key, value] of Object.entries(isPlain(patch) ? patch : {})) {
     if (value === undefined) continue;
     if (value === null) {
-      // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- the key is authored data on a plain object
       delete out[key];
     } else if (isPlain(value) && isPlain(out[key])) {
       out[key] = mergeAuthored(out[key], value);
@@ -333,7 +332,6 @@ export function reviseThings(list, edits, options = {}) {
       if (merged && Object.keys(merged).length) {
         next.layers[name] = merged;
       } else {
-        // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- `name` is one of `LAYER_NAMES`, a key of a plain object
         delete next.layers[name];
       }
     }

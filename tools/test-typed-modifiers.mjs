@@ -36,7 +36,7 @@ const kind = (spec) => modifierDisposition(spec)?.kind;
 
 /** An ability item as the importer leaves it. */
 const ability = (name, effects, { id = null, extras = {}, own = [], itemId = null, provides } = {}) => ({
-  id: itemId ?? name.replace(/\W/g, ""),
+  id: itemId ?? name.replaceAll(/\W/g, ""),
   name,
   type: "ability",
   flags: { "acks-extras": { ...(id ? { cookbook: { id } } : {}), extras: { effects, ...(provides ? { provides } : {}), ...extras } } },
@@ -919,7 +919,7 @@ check("parts from the builder stack as abilities do: a shared capability keeps t
 
 const { spellcastingRows } = await import("../scripts/lib/typed-modifiers.mjs");
 const caster = (over = {}) => ({ type: "spellcastingMod", target: "casterLevel", value: 1, schools: ["tideweaving"], ...over });
-const picked = (name, effects, selections, opts = {}) => ability(name, effects, { ...opts, extras: { ...(opts.extras ?? {}), selections } });
+const picked = (name, effects, selections, opts = {}) => ability(name, effects, { ...opts, extras: { ...opts.extras, selections } });
 
 check("spellcastingRows gathers a spellcastingMod row with its item, index, value and ref", () => {
   const lore = ability("Tide Lore", [mod(), caster({ value: 2 })], { id: "def.prof.tideLore", provides: ["kw:tides"] });

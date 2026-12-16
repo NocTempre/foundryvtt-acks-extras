@@ -263,12 +263,12 @@ export async function importCommunityClasses({ quiet = false } = {}) {
   const spellsMinted = new Set(built.flatMap((p) => (p.minted ?? []).map((m) => m.mint.ref))).size;
   console.info(`${MODULE_ID} | community classes`, built.map((p) => ({ id: p.report.id, ...p.report.compare, adjusted: p.report.adjusted, unresolved: p.report.unresolved, dropped: p.report.dropped.join(",") })));
   ui.notifications?.info(
-    `${MODULE_ID} | community classes: ${made.length} imported, ${present} already present` +
-      (priced ? `; ${priced} priced from the page's stated experience, which differs from the builder's tables` : "") +
-      (spellsMinted ? `; ${spellsMinted} spell name(s) on a printed list are in no library, so a spell was made for each` : "") +
-      (held.length ? `; ${held.length} not built, what they are built from is missing (${held.join(" | ")})` : "") +
-      (unheld.length ? `; ${unheld.length} post(s) not fetched` : "") +
-      ".",
+    `${MODULE_ID} | community classes: ${made.length} imported, ${present} already present${
+      priced ? `; ${priced} priced from the page's stated experience, which differs from the builder's tables` : ""
+    }${spellsMinted ? `; ${spellsMinted} spell name(s) on a printed list are in no library, so a spell was made for each` : ""
+    }${held.length ? `; ${held.length} not built, what they are built from is missing (${held.join(" | ")})` : ""
+    }${unheld.length ? `; ${unheld.length} post(s) not fetched` : ""
+    }.`,
   );
   return made;
 }
@@ -295,14 +295,14 @@ export async function cookbookUpdateCommunityClasses({ confirm = true, repair = 
     if (!repair) ui.notifications?.info(`${MODULE_ID} | no community class documents to update.`);
     return 0;
   }
-  const ok =
-    !confirm ||
-    (await foundry.applications.api.DialogV2.confirm({
-      classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
-      window: { title: "Update Community Classes" },
-      content: `<p>Rewrite ${targets.length} community class document(s) from the stored post records? Hand edits on them are replaced, except a description you wrote, training you edited, and a level's experience or title you typed where the build could not read one.</p>`,
-      modal: true,
-    }));
+  const ok
+    = !confirm
+      || (await foundry.applications.api.DialogV2.confirm({
+        classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
+        window: { title: "Update Community Classes" },
+        content: `<p>Rewrite ${targets.length} community class document(s) from the stored post records? Hand edits on them are replaced, except a description you wrote, training you edited, and a level's experience or title you typed where the build could not read one.</p>`,
+        modal: true,
+      }));
   if (!ok) return 0;
   let written = 0;
   for (const { item, plan } of targets) {

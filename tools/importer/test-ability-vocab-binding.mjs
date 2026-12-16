@@ -63,8 +63,8 @@ eq("an empty item is no label", pickLabel("   "), null);
 eq("a non-text item is no label", pickLabel(7), null);
 eq("an item with a figure is no label", pickLabel("2 bells"), null);
 eq("an item of punctuation alone is no label", pickLabel("..."), null);
-eq("a long item is a clause, not a label", pickLabel(Array(MAX_LABEL_WORDS + 1).fill("word").join(" ")), null);
-eq("the word cap is inclusive", pickLabel(Array(MAX_LABEL_WORDS).fill("word").join(" ")), Array(MAX_LABEL_WORDS).fill("Word").join(" "));
+eq("a long item is a clause, not a label", pickLabel(new Array(MAX_LABEL_WORDS + 1).fill("word").join(" ")), null);
+eq("the word cap is inclusive", pickLabel(new Array(MAX_LABEL_WORDS).fill("word").join(" ")), new Array(MAX_LABEL_WORDS).fill("Word").join(" "));
 
 /* ------------------------------ one family ------------------------------ */
 
@@ -110,12 +110,12 @@ eq("no raw tables, nothing assembled", assembleSelectionVocab(), { tables: {}, d
 /* ------------------------------ wiring ------------------------------ */
 
 const extraction = TABLE_EXTRACTIONS[ABILITY_VOCAB_DOC_ID];
-check("the extractions read the raw document the binding answers for", !!extraction?.tables);
+check("the extractions read the raw document the binding answers for", Boolean(extraction?.tables));
 eq("the document carries one raw table per family", Object.keys(extraction.tables), Object.keys(FAMILY_LISTS));
 for (const [family, keys] of Object.entries(FAMILY_LISTS)) {
   const table = extraction.tables[family];
   eq(`${family}: the extraction's values are the lists the binding reads`, table.values.map((v) => v.key), [...keys]);
-  check(`${family}: every list is a nounList read`, table.values.every((v) => v.take === "nounList" && !!v.until));
+  check(`${family}: every list is a nounList read`, table.values.every((v) => v.take === "nounList" && Boolean(v.until)));
   check(`${family}: the extraction names its book and page`, table.book === "rr" && Number.isInteger(table.printedPage));
 }
 eq("the produced document is the one lib/vocab.mjs reads", Object.keys(PRODUCES), [SELECTION_VOCAB_DOC]);

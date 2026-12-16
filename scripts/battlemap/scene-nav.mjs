@@ -62,8 +62,8 @@ export function sceneSystemFace(scene) {
  */
 export function declareSceneSystem(scene, mapSystem) {
   if (!scene || !game.user?.isGM) return Promise.resolve(null);
-  return writeSceneSystem(scene, mapSystem).catch((err) => {
-    console.error(`${MODULE_ID} | scene system write failed`, err);
+  return writeSceneSystem(scene, mapSystem).catch((error) => {
+    console.error(`${MODULE_ID} | scene system write failed`, error);
     return null;
   });
 }
@@ -216,8 +216,8 @@ export function installSceneNavigation() {
     if (!root) return;
     try {
       if (decorateSceneNavigation(root) > 0) bindScenePicker(root);
-    } catch (err) {
-      console.error(`${MODULE_ID} | scene navigation icons failed`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | scene navigation icons failed`, error);
     }
   });
 }

@@ -64,7 +64,7 @@ export function kitBundleData(spec, rows, { name, img, escape = (s) => s, unreso
     type: "bundle",
     img,
     system: { itemList: rows, description: spec.note ? `<p>${escape(spec.note)}${spec.cite ? ` (${escape(spec.cite)})` : ""}</p>` : "" },
-    flags: { [MODULE_ID]: { cookbook: { id: spec.id, cite: spec.cite, book: spec.book ?? KIT_BOOK }, kit: { stat: spec.stat, suits: spec.suits, cite: spec.cite, unresolved, ...(spec.kitExtra ?? {}) } } },
+    flags: { [MODULE_ID]: { cookbook: { id: spec.id, cite: spec.cite, book: spec.book ?? KIT_BOOK }, kit: { stat: spec.stat, suits: spec.suits, cite: spec.cite, unresolved, ...spec.kitExtra } } },
   };
 }
 

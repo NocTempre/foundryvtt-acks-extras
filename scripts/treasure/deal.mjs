@@ -83,7 +83,7 @@ export function newDealPot(groups = selectedMonsterGroups()) {
 export async function dealLettersIntoPot(pile, { letters, style, special, confirmLair, roller } = {}) {
   const pot = pile ? potOf(pile) : null;
   const outcome = await runLetterDeal({
-    isGM: !!game.user?.isGM,
+    isGM: Boolean(game.user?.isGM),
     pot,
     letters,
     confirmLair,
@@ -177,7 +177,7 @@ async function rollMagicCards({ letter, truths, style = "classic", roller, armsS
 }
 
 /** The magic cards' roll with the item tables in hand; `null` where they did not load. */
-const rollWithTables = magicItemSets.roll.command(async function rollWithTables({ letter, truths, style, roller, armsSetting }) {
+const rollWithTables = magicItemSets.roll.command(async ({ letter, truths, style, roller, armsSetting }) => {
   const provider = services.get(MAGIC_ITEM_ROLL_CONTRACT);
   const arms = await armsSeam().catch(() => ({}));
   return rollMagicTruths({

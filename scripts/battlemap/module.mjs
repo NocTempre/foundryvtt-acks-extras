@@ -113,13 +113,17 @@ Hooks.once("ready", () => {
     pixelsPerUnit,
     scaleOnlyGrid,
     hexSizeFromBox,
-    /** What a scene has been set up AS: the record, its declared travel
-     *  system, and which grid family it already uses (scene-setup.mjs). */
+    /**
+     * What a scene has been set up AS: the record, its declared travel
+     *  system, and which grid family it already uses (scene-setup.mjs).
+     */
     sceneSetup,
     sceneTravelSystem,
     familyOfScene,
-    /** A city map's own incident list — its table, its shift after dark and
-     *  the band it hands to the district — read and written (scene-setup.mjs). */
+    /**
+     * A city map's own incident list — its table, its shift after dark and
+     *  the band it hands to the district — read and written (scene-setup.mjs).
+     */
     sceneIncidents,
     writeSceneIncidents,
     footprintFeet: (input) => (hasOverride(input?.override) ? footprintFeet(input) : sizedFeet(input)),
@@ -129,8 +133,10 @@ Hooks.once("ready", () => {
     rescaleSceneTokens,
     applyFootprintToSelected,
     resetSelectedFootprints,
-    /** Roads as walls (roads.mjs): the layer, the network, and what a walk
-     *  along it costs — plus the hex links derived from it (hex-routes.mjs). */
+    /**
+     * Roads as walls (roads.mjs): the layer, the network, and what a walk
+     *  along it costs — plus the hex links derived from it (hex-routes.mjs).
+     */
     roads: {
       ROAD_SURFACES,
       roadSurfaceKeys: whenInHand(battlemapSets.travel, roadSurfaceKeys),
@@ -148,9 +154,11 @@ Hooks.once("ready", () => {
       nodePoint,
       stepBetweenHexes,
     },
-    /** Hex painting (terrain-paint.mjs): the map-prep brush on its layers
+    /**
+     * Hex painting (terrain-paint.mjs): the map-prep brush on its layers
      *  and the reads the journey hangs off — a value by hex, labels from
-     *  offsets. */
+     *  offsets.
+     */
     terrain: {
       paintHexAt,
       terrainAtPoint,
@@ -166,8 +174,10 @@ Hooks.once("ready", () => {
       TERRAIN_COLORS,
       TERRITORY_COLORS,
     },
-    /** What a GM's map draws over its terrain (map-modes.mjs): the modes,
-     *  a feature's own registered beside Territory, and this client's view. */
+    /**
+     * What a GM's map draws over its terrain (map-modes.mjs): the modes,
+     *  a feature's own registered beside Territory, and this client's view.
+     */
     mapModes: {
       registerMapMode,
       mapModes,
@@ -186,8 +196,10 @@ Hooks.once("ready", () => {
       armWaterPreset,
       waterFromSelection,
     },
-    /** The country under a point (country.mjs) and the scene's own default
-     *  under the brush (scene-setup.mjs), written through the setup record. */
+    /**
+     * The country under a point (country.mjs) and the scene's own default
+     *  under the brush (scene-setup.mjs), written through the setup record.
+     */
     country: {
       COUNTRY_KEYS,
       countryAt,
@@ -413,9 +425,9 @@ function installSceneConfigRow() {
     // Anchored like the location row: under the Basics tab's navName group,
     // falling back to the tab's last group so the control never vanishes.
     const basics = root.querySelector('.tab[data-tab="basics"]') ?? root;
-    const anchor =
-      root.querySelector('[name="navName"]')?.closest(".form-group") ??
-      basics.querySelector(".form-group:last-of-type");
+    const anchor
+      = root.querySelector('[name="navName"]')?.closest(".form-group")
+        ?? basics.querySelector(".form-group:last-of-type");
     if (!anchor) {
       console.warn(`${MODULE_ID} | scene config: no anchor for the battlemap row`);
       return;

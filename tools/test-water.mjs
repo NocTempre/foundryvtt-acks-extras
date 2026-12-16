@@ -11,8 +11,8 @@
 import assert from "node:assert/strict";
 
 let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log("ok   " + name); };
-const okAsync = async (name, fn) => { await fn(); passed++; console.log("ok   " + name); };
+const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
+const okAsync = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
 
 /* -------------------------------------------- */
 /*  Foundry mock                                */
@@ -21,7 +21,7 @@ const okAsync = async (name, fn) => { await fn(); passed++; console.log("ok   " 
 const ENTITIES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#x27;" };
 globalThis.foundry = {
   data: { operators: { ForcedReplacement: { create: (value) => ({ forced: value }) } } },
-  utils: { escapeHTML: (s) => String(s).replace(/[&<>"']/g, (c) => ENTITIES[c]) },
+  utils: { escapeHTML: (s) => String(s).replaceAll(/[&<>"']/g, (c) => ENTITIES[c]) },
 };
 globalThis.CONST = { EDGE_SENSE_TYPES: { NONE: 0, NORMAL: 20 }, EDGE_DOOR_TYPES: { NONE: 0, DOOR: 1, SECRET: 2 } };
 
@@ -121,7 +121,7 @@ function makeWall(c, { water = null, road = null, move = 0 } = {}) {
     },
     async setFlag(scope, key, value) {
       this.writes.push({ key, value: value?.forced ?? value });
-      this.flags[scope] = { ...(this.flags[scope] ?? {}), [key]: value?.forced ?? value };
+      this.flags[scope] = { ...this.flags[scope], [key]: value?.forced ?? value };
       return this;
     },
     async unsetFlag(scope, key) {

@@ -252,7 +252,7 @@ async function runOnce({ item, run, token, judge }) {
     const subject = { token: subjectToken, actor: subjectToken.actor };
     const verdict = reachAdmits(bearer, subject, reach.filter, { isMarker: isMarkerActor });
     const entry = { key: subjectToken.uuid, name: subjectToken.name };
-    const immune = !!recordImmunity(subject.actor, { spell: { id: kindKeyOf(item, row) } }).spell;
+    const immune = Boolean(recordImmunity(subject.actor, { spell: { id: kindKeyOf(item, row) } }).spell);
     const act = pulseAct({ pulse: reach.pulse, moment: "press", admitted: verdict, immune });
     if (act === "prompt" || act === "skip") admitted.push({ ...entry, immune: act === "skip" });
     else if (act === "undetermined") undetermined.push(entry);
@@ -428,7 +428,7 @@ async function pressHere(payload) {
   const rowKey = engagedEntry?.rowKey ?? card?.rowKey ?? payload.rowKey;
   const activationId = engagedEntry?.activationId ?? card?.activationId ?? payload.activationId;
   const subKey = safeKey(subjectUuid);
-  const waiting = !!card?.subjects?.[subKey] && !asked;
+  const waiting = Boolean(card?.subjects?.[subKey]) && !asked;
   const claim = `${messageId}|${asked || subKey}`;
   return holdOnce(writing, claim, { ok: false, reason: "applied" }, async () => {
     const item = fromUuidSync(itemUuid) ?? (outcome ? { uuid: itemUuid, name: card.title ?? "" } : null);
@@ -448,7 +448,7 @@ async function pressHere(payload) {
       { requestUserId, total, natural, target, declared },
       {
         item, row, subjectOwnerIds: ownerIdsOf(subjectToken), target: spec?.target ?? null, entryState: entryStateOf(card, key), waiting, judge: judgeDeclares(requestUserId),
-        struck: card?.kind !== "once" && !outcome && !!asked && !!card?.entries && !card.entries[asked],
+        struck: card?.kind !== "once" && !outcome && Boolean(asked) && Boolean(card?.entries) && !card.entries[asked],
         blankLasts: timed && figures.lasts === null,
       },
     );
@@ -862,7 +862,7 @@ async function countBearerIn({ itemUuid, rowKey, messageId, requestUserId = null
   const row = itemRunRowsOf(item).find((r) => r?.key === rowKey);
   const reach = readReach(row?.reach);
   if (reach?.filter.self === "count") return { ok: false, reason: "applied" };
-  const holds = !!(message && card) && reach?.pulse === "standing" && card.lowered !== true;
+  const holds = Boolean(message && card) && reach?.pulse === "standing" && card.lowered !== true;
   const token = holds ? fromUuidSync(card.bearer?.uuid ?? "") : null;
   if (holds) {
     if (!token?.actor) return { ok: false, reason: "gone" };
@@ -948,7 +948,7 @@ async function countSubjectInRaised({ messageId, message, card, item, subject })
     if (!fresh || fresh.lowered) return { ok: false, reason: "gone" };
     const held = fresh.undetermined?.[key];
     if (!held) return { ok: false, reason: "applied" };
-    if (![...(region.tokens ?? [])].some((t) => t.uuid === subject)) {
+    if ([...(region.tokens ?? [])].every((t) => !(t.uuid === subject))) {
       await patchCard(message, { [`undetermined.${key}`]: unset() });
       return { ok: false, reason: "gone" };
     }
@@ -1044,12 +1044,12 @@ export async function tickBearer(p) {
  * the act taken, or null where there was none.
  */
 export async function handleReachMoment({ moment, config, item, row, reach, subject, admitted, region, engagedBy = null, bearer = null }) {
-  const immune = !!recordImmunity(subject.actor, { spell: { id: kindKeyOf(item, row) } }).spell;
+  const immune = Boolean(recordImmunity(subject.actor, { spell: { id: kindKeyOf(item, row) } }).spell);
   const undecided = admitted === null || admitted === undefined;
   const { card } = cardOfActivation(config.activationId);
   const verdict = undecided ? admittedWithCount(admitted, card, subject.token?.uuid) : admitted;
   const counted = undecided && verdict === true;
-  const onTurn = !!subject.token?.id && fightOf(subject.token)?.combat.combatant?.tokenId === subject.token.id;
+  const onTurn = Boolean(subject.token?.id) && fightOf(subject.token)?.combat.combatant?.tokenId === subject.token.id;
   const act = pulseAct({ pulse: reach.pulse, moment, admitted: verdict, immune, onTurn });
   if (act === "none" || !subject.actor) return null;
   if (act === "refuse" && isMarkerActor(subject.actor)) return null;
@@ -1115,7 +1115,7 @@ function ownCountedStanding(actor, kindKey, exceptActivationId = "") {
       if (reach?.pulse !== "standing" || reach.filter?.self !== "count" || kindKeyOf(item, r) !== kindKey) return false;
       // A blank figure holds no part, so it takes no record over: the record is deleted instead of left on the reach that went.
       const figures = reachFigures(r);
-      return !!figures && reachParts(figures.on, figures.modifier, figures.saveWhen).length > 0;
+      return Boolean(figures) && reachParts(figures.on, figures.modifier, figures.saveWhen).length > 0;
     });
     if (row) return { config: { activationId, sourceUuid: item.uuid, rowKey: row.key }, item, row };
   }
@@ -1210,7 +1210,7 @@ function otherRaisedOfKind(tokens, { source, rowKey }, activationId) {
 export async function liftActivation({ config }) {
   const item = fromUuidSync(config.sourceUuid);
   // An always-on reach's Region has an activation id of its own and no record carries it: its records outlive it. Only a source that resolves and is always-on skips the scan, so a deleted toggle item still has its records lifted.
-  const holders = alwaysOn(item) ? [] : actorsHolding((effect) => !!config.activationId && effect?.flags?.[MODULE_ID]?.[FLAG_ITEM_RUN]?.activationId === config.activationId);
+  const holders = alwaysOn(item) ? [] : actorsHolding((effect) => Boolean(config.activationId) && effect?.flags?.[MODULE_ID]?.[FLAG_ITEM_RUN]?.activationId === config.activationId);
   const lifted = [];
   for (const actor of holders) {
     const ids = activationRecordIds([...actor.effects], config.activationId);
@@ -1239,8 +1239,8 @@ export async function liftActivation({ config }) {
   for (const fn of liftListeners) {
     try {
       await fn(config);
-    } catch (err) {
-      console.error(`${MODULE_ID} | a lifted activation's listener failed`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | a lifted activation's listener failed`, error);
     }
   }
 }
@@ -1260,7 +1260,7 @@ const isFuse = (effect) => effect?.flags?.[MODULE_ID]?.[FLAG_FUSE] !== undefined
 const isTimedRecord = (effect) => isFuse(effect) || (effect?.flags?.[MODULE_ID]?.[FLAG_ITEM_RUN]?.dueAt ?? null) !== null;
 
 /** Whether an effect is a record of the runner that counts a combatant's turns, with or without a `dueAt`: what a fight's end has to move onto the clock. */
-const isRunTurnLife = (effect) => !!effect?.flags?.[MODULE_ID]?.[FLAG_ITEM_RUN] && effect?.flags?.[MODULE_ID]?.[FLAG_TURN_LIFE] !== undefined;
+const isRunTurnLife = (effect) => Boolean(effect?.flags?.[MODULE_ID]?.[FLAG_ITEM_RUN]) && effect?.flags?.[MODULE_ID]?.[FLAG_TURN_LIFE] !== undefined;
 
 /** Every fuse effect on `actors`, once each. */
 const fuseEffects = (actors) => flaggedEffects(actors, FLAG_FUSE);
@@ -1287,8 +1287,8 @@ export async function liftFuses(combat, combatantId, kind, deps = { burst: burst
       await deleteRecords(actor, [effect.id]);
       await deps.burst({ actor, record: step.record });
       burst.push(step.record);
-    } catch (err) {
-      console.error(`${MODULE_ID} | a fuse on ${actor.name} could not be run`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | a fuse on ${actor.name} could not be run`, error);
     }
   }
   return burst;
@@ -1323,8 +1323,8 @@ export async function liftDueRecords(actors, worldTime) {
     try {
       await deleteRecords(actor, ids, managedDelete());
       lifted.push(...ids);
-    } catch (err) {
-      console.warn(`${MODULE_ID} | a timed record on ${actor?.name} could not be lifted`, err);
+    } catch (error) {
+      console.warn(`${MODULE_ID} | a timed record on ${actor?.name} could not be lifted`, error);
     }
   }
   return lifted;
@@ -1347,15 +1347,15 @@ export async function liftDueRecords(actors, worldTime) {
  */
 export async function convertTurnLives(combat, actors, clock) {
   const touched = new Set();
-  for (const actor of new Set(actors ?? [])) {
+  for (const actor of new Set(actors)) {
     for (const effect of [...(actor?.effects ?? [])]) {
       const dueAt = dueAtAfterFight(effect?.flags?.[MODULE_ID], combat?.id, clock);
       if (dueAt === null) continue;
       try {
         await effect.update({ [`flags.${MODULE_ID}.${FLAG_ITEM_RUN}.dueAt`]: dueAt, [`flags.${MODULE_ID}.${FLAG_TURN_LIFE}`]: unset() });
         touched.add(actor);
-      } catch (err) {
-        console.warn(`${MODULE_ID} | a timed record on ${actor?.name} could not leave the fight's turns`, err);
+      } catch (error) {
+        console.warn(`${MODULE_ID} | a timed record on ${actor?.name} could not leave the fight's turns`, error);
       }
     }
   }
@@ -1383,7 +1383,7 @@ export async function adoptTurnLives(combat, combatantId) {
   const seconds = roundSeconds();
   const holds = (life) => {
     const fight = [...(game.combats ?? [])].find((c) => c?.id === life.combatId);
-    return !!fight?.started && [...(fight.combatants ?? [])].some((c) => c?.id === life.combatantId);
+    return Boolean(fight?.started) && [...(fight.combatants ?? [])].some((c) => c?.id === life.combatantId);
   };
   let written = 0;
   for (const effect of [...(actor.effects ?? [])]) {
@@ -1392,8 +1392,8 @@ export async function adoptTurnLives(combat, combatantId) {
     try {
       await effect.update({ [`flags.${MODULE_ID}.${FLAG_TURN_LIFE}`]: turnLife });
       written += 1;
-    } catch (err) {
-      console.warn(`${MODULE_ID} | a timed record on ${actor.name} could not take the fight's turns`, err);
+    } catch (error) {
+      console.warn(`${MODULE_ID} | a timed record on ${actor.name} could not take the fight's turns`, error);
     }
   }
   return written;
@@ -1511,7 +1511,7 @@ async function runFuse({ item, run, actor, token, judge = false }) {
   const flag = combatant ? fuseFlag({ source, activationId, spot, combatId: fight.combat.id, combatantId: combatant.id, count }) : fuseWorldFlag({ source, activationId, spot, rounds: count, now: game.time?.worldTime, roundSeconds: roundSeconds() });
   if (!flag) return { ...result, outcome: null, blank: [...result.blank, "round"] };
   const [made] = await actor.createEmbeddedDocuments("ActiveEffect", [fuseRecordData({ name: item.name, source, flag })]);
-  return { ...result, recordId: made?.id ?? "", fuse: { count, combat: !!combatant, ...(combatant ? {} : { dueAt: flag.dueAt }), spot } };
+  return { ...result, recordId: made?.id ?? "", fuse: { count, combat: Boolean(combatant), ...(combatant ? {} : { dueAt: flag.dueAt }), spot } };
 }
 
 /* -------------------------------------------- */
@@ -1606,8 +1606,8 @@ export async function burstFuse({ actor, record }) {
   const result = { ok: true, ...base, blank: false, rowKey, ...facts, formula: blast.dice, subjects, vehicles, card };
   try {
     await consumeOne(item);
-  } catch (err) {
-    console.error(`${MODULE_ID} | the burst's item could not be consumed`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | the burst's item could not be consumed`, error);
   }
   return answer(result);
 }
@@ -2057,7 +2057,7 @@ export async function setFuseOffNow(p) {
  */
 async function dropDeletedBearerFuses(token) {
   const actor = token?.actor ?? null;
-  const linked = !!token?.actorLink && !!actor;
+  const linked = Boolean(token?.actorLink) && Boolean(actor);
   const mine = token?.uuid ?? token?.id;
   if (linked && tokensOfActor(actor).some((other) => (other?.uuid ?? other?.id) !== mine)) return;
   const holder = actor ?? { name: token?.name, uuid: token?.uuid, effects: token?.delta?.effects ?? [] };
@@ -2170,14 +2170,14 @@ export function installItemRun() {
   // An item created with its actor takes the actor's stamp and no count; one created on an actor already in the world takes the stamp and, handed on, its rolled count.
   Hooks.on("createActor", (actor) => {
     if (!isPrimaryGM()) return;
-    for (const item of actor?.items ?? []) stampConsumeItem(item, actor, { roll: false }).catch((err) => console.error(`${MODULE_ID} | a consume item could not be stamped`, err));
+    for (const item of actor?.items ?? []) stampConsumeItem(item, actor, { roll: false }).catch((error) => console.error(`${MODULE_ID} | a consume item could not be stamped`, error));
   });
   Hooks.on("createItem", (item) => {
     if (!isPrimaryGM() || item?.parent?.documentName !== "Actor") return;
-    stampConsumeItem(item, item.parent, { roll: true }).catch((err) => console.error(`${MODULE_ID} | a consume item could not be stamped`, err));
+    stampConsumeItem(item, item.parent, { roll: true }).catch((error) => console.error(`${MODULE_ID} | a consume item could not be stamped`, error));
   });
   Hooks.on("deleteToken", (token) => {
-    if (isPrimaryGM()) dropDeletedBearerFuses(token).catch((err) => console.error(`${MODULE_ID} | a deleted bearer's fuse could not be dropped`, err));
+    if (isPrimaryGM()) dropDeletedBearerFuses(token).catch((error) => console.error(`${MODULE_ID} | a deleted bearer's fuse could not be dropped`, error));
   });
   onWorldTimeAdvanced(async (worldTime) => {
     const actors = actorsHolding(isTimedRecord);

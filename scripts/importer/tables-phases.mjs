@@ -131,9 +131,9 @@ export async function assembleReadTables(docIds) {
       console.log(`${MODULE_ID} | class-builder tables assembled`, assembled);
       // The magic values and races the JJ does not print, assembled over its own.
       console.log(`${MODULE_ID} | class-builder extra values assembled`, await assembleExtraBuilderImport());
-    } catch (err) {
-      console.error(`${MODULE_ID} | class-builder assembly failed`, err);
-      notifyFault("warn", `${MODULE_ID} | class builder: ${err.message}`);
+    } catch (error) {
+      console.error(`${MODULE_ID} | class-builder assembly failed`, error);
+      notifyFault("warn", `${MODULE_ID} | class builder: ${error.message}`);
     }
   }
   for (const { id, label, apply, shown } of ASSEMBLED) {
@@ -141,9 +141,9 @@ export async function assembleReadTables(docIds) {
     try {
       const result = await apply();
       if (result.assembled.length) console.log(`${MODULE_ID} | ${label} tables assembled`, shown(result));
-    } catch (err) {
-      console.error(`${MODULE_ID} | ${label} table binding failed`, err);
-      notifyFault("warn", `${MODULE_ID} | ${label} tables: ${err.message}`);
+    } catch (error) {
+      console.error(`${MODULE_ID} | ${label} table binding failed`, error);
+      notifyFault("warn", `${MODULE_ID} | ${label} tables: ${error.message}`);
     }
   }
   for (const { id, apply } of SIMPLE_BINDINGS) {
@@ -151,9 +151,9 @@ export async function assembleReadTables(docIds) {
     try {
       const result = await apply();
       if (result.assembled.length) console.log(`${MODULE_ID} | ${id} tables assembled`, result.assembled);
-    } catch (err) {
-      console.error(`${MODULE_ID} | ${id} table binding failed`, err);
-      notifyFault("warn", `${MODULE_ID} | ${id} tables: ${err.message}`);
+    } catch (error) {
+      console.error(`${MODULE_ID} | ${id} table binding failed`, error);
+      notifyFault("warn", `${MODULE_ID} | ${id} tables: ${error.message}`);
     }
   }
 }
@@ -186,25 +186,25 @@ export async function applyReadTables(docIds, { repair = null } = {}) {
         );
       }
       console.log(`${MODULE_ID} | class-builder binding`, built);
-    } catch (err) {
-      console.error(`${MODULE_ID} | class-builder binding failed`, err);
-      notifyFault("warn", `${MODULE_ID} | class builder: ${err.message}`);
+    } catch (error) {
+      console.error(`${MODULE_ID} | class-builder binding failed`, error);
+      notifyFault("warn", `${MODULE_ID} | class builder: ${error.message}`);
     }
     // The races the JJ does not print, from the same document's raw tables.
     try {
       console.log(`${MODULE_ID} | class-builder extra races`, await applyExtraRaces({ repair }));
-    } catch (err) {
-      console.error(`${MODULE_ID} | class-builder extra races failed`, err);
-      notifyFault("warn", `${MODULE_ID} | class builder races: ${err.message}`);
+    } catch (error) {
+      console.error(`${MODULE_ID} | class-builder extra races failed`, error);
+      notifyFault("warn", `${MODULE_ID} | class builder races: ${error.message}`);
     }
     // The same document's armour limits on abilities, stamped after the builder
     // write so a failure in either leaves the other standing.
     try {
       const limited = await applyThiefLimitImport();
       console.log(`${MODULE_ID} | armour-limit binding`, limited);
-    } catch (err) {
-      console.error(`${MODULE_ID} | armour-limit binding failed`, err);
-      notifyFault("warn", `${MODULE_ID} | armour limits: ${err.message}`);
+    } catch (error) {
+      console.error(`${MODULE_ID} | armour-limit binding failed`, error);
+      notifyFault("warn", `${MODULE_ID} | armour limits: ${error.message}`);
     }
   }
   // The taxonomy is read, not shipped, so the items exist only once a seat has
@@ -219,24 +219,24 @@ export async function applyReadTables(docIds, { repair = null } = {}) {
         ui.notifications.info(`${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.tables.languagesApplied`, { created: landed })}`);
       }
       console.log(`${MODULE_ID} | language binding`, made);
-    } catch (err) {
-      console.error(`${MODULE_ID} | language binding failed`, err);
-      notifyFault("warn", `${MODULE_ID} | languages: ${err.message}`);
+    } catch (error) {
+      console.error(`${MODULE_ID} | language binding failed`, error);
+      notifyFault("warn", `${MODULE_ID} | languages: ${error.message}`);
     }
   }
   // The troops' gear is stored with the wages; the bundles link items that the equipment step has already made.
   if (named.has(WAGES_DOC_ID)) {
     try {
-      const made = await mintHumanKits({ rewrite: !!repair });
+      const made = await mintHumanKits({ rewrite: Boolean(repair) });
       const rows = Object.keys(made.unmatched);
       if (rows.length) {
         const clauses = rows.reduce((n, key) => n + made.unmatched[key], 0);
         notifyFault("warn", `${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.tables.humanKitsUnmatched`, { clauses, rows: rows.length, keys: rows.join(", ") })}`);
       }
       console.log(`${MODULE_ID} | human troop kits`, made);
-    } catch (err) {
-      console.error(`${MODULE_ID} | human troop kits failed`, err);
-      notifyFault("warn", `${MODULE_ID} | troop kits: ${err.message}`);
+    } catch (error) {
+      console.error(`${MODULE_ID} | human troop kits failed`, error);
+      notifyFault("warn", `${MODULE_ID} | troop kits: ${error.message}`);
     }
   }
   // A race Item this apply wrote takes its tongues from the classes already
@@ -244,9 +244,9 @@ export async function applyReadTables(docIds, { repair = null } = {}) {
   if (named.has(BUILDER_DOC_ID) || named.has(LANGUAGES_DOC_ID)) {
     try {
       await syncHeldRaceTongues();
-    } catch (err) {
-      console.error(`${MODULE_ID} | race tongue sync failed`, err);
-      notifyFault("warn", `${MODULE_ID} | race tongues: ${err.message}`);
+    } catch (error) {
+      console.error(`${MODULE_ID} | race tongue sync failed`, error);
+      notifyFault("warn", `${MODULE_ID} | race tongues: ${error.message}`);
     }
   }
 }

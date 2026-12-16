@@ -43,7 +43,7 @@ export function auditWindowId(formationId) {
  * core lets a seat with Configure Settings write and no other.
  */
 function mayRule() {
-  return !!game.user?.can("SETTINGS_MODIFY");
+  return Boolean(game.user?.can("SETTINGS_MODIFY"));
 }
 
 /** The world actors behind a party's real members, in marching order. */
@@ -157,7 +157,7 @@ export default class SkillAuditApp extends WatchMixin(HandlebarsApplicationMixin
       this.#roster = roster;
       return true;
     };
-    const onItem = (item) => item?.type === ITEM_TYPE.ability && !!item.parent?.id && memberActorIds(this.formation).includes(item.parent.id);
+    const onItem = (item) => item?.type === ITEM_TYPE.ability && Boolean(item.parent?.id) && memberActorIds(this.formation).includes(item.parent.id);
     return [
       ["createSetting", onSetting],
       ["updateSetting", onSetting],
@@ -193,8 +193,8 @@ export default class SkillAuditApp extends WatchMixin(HandlebarsApplicationMixin
     await super._postRender(context, options);
     try {
       this.#press.restore(this.element);
-    } catch (err) {
-      console.error(`${MODULE_ID} | ${this.constructor.name}: restoring focus failed`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | ${this.constructor.name}: restoring focus failed`, error);
     }
   }
 
@@ -374,8 +374,8 @@ const loc = makeLoc("ACKS-FORMATION");
  */
 export function isSkillItem(item) {
   const explicit = item.getFlag(MODULE_ID, "isSkill");
-  if (explicit !== undefined) return !!explicit;
-  return !!item.getFlag(MODULE_ID, "checkKey");
+  if (explicit !== undefined) return Boolean(explicit);
+  return Boolean(item.getFlag(MODULE_ID, "checkKey"));
 }
 
 /**
@@ -393,8 +393,8 @@ export function registerSkillFlagEditor() {
       const root = elementOf(element);
       if (!root) return;
       injectSkillUI(app, root, item);
-    } catch (err) {
-      console.error(`${MODULE_ID} | skill tab injection failed`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | skill tab injection failed`, error);
     }
   });
 }
@@ -404,7 +404,7 @@ function injectSkillUI(app, root, item) {
   // (it is no application part) while the nav anchor and checkbox do not.
   for (const el of root.querySelectorAll(".acks-formation-skill-anchor, .acks-formation-skill-tab, .acks-formation-skill-check")) el.remove();
 
-  const editable = !!app.isEditable;
+  const editable = Boolean(app.isEditable);
   const skill = isSkillItem(item);
 
   // "Skill" checkbox on the details pane turns the tab on and off.
@@ -431,8 +431,8 @@ function injectSkillUI(app, root, item) {
     if (app.tabGroups?.primary === TAB_ID) {
       try {
         app.changeTab("description", "primary", { force: true });
-      } catch (err) {
-        console.warn(`${MODULE_ID} | could not restore description tab`, err);
+      } catch (error) {
+        console.warn(`${MODULE_ID} | could not restore description tab`, error);
       }
     }
     return;

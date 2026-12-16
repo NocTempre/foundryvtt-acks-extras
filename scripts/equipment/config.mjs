@@ -218,7 +218,7 @@ export const CLOTHING_SLOT_PATTERNS = Object.freeze([
  * the head ahead of the garment row.
  */
 export function clothingSlotsFor(name) {
-  const head = String(name ?? "").split(/\s+with\s+/i)[0];
+  const head = String(name ?? "").split(/\s+with\s+/i, 1)[0];
   for (const { re, slots } of CLOTHING_SLOT_PATTERNS) {
     if (re.test(head)) return slots;
   }

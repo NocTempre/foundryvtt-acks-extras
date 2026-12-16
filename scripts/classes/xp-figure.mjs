@@ -30,7 +30,7 @@ import { classesSets, refuseFalse } from "./rules.mjs";
 const FLAG_PATH = `flags.${MODULE_ID}.${XP_BONUS_FLAG}`;
 
 /** Whether two stored figures say the same thing. */
-const sameFigure = (a, b) => !!a && !!b && a.attr === b.attr && a.score === b.score && a.bonus === b.bonus;
+const sameFigure = (a, b) => Boolean(a) && Boolean(b) && a.attr === b.attr && a.score === b.score && a.bonus === b.bonus;
 
 /** The experience adjustment figure; see the file header. */
 class XpBonusFigure extends StoredFigure {
@@ -99,7 +99,7 @@ export const xpBonusFigure = figureKeeper.register(new XpBonusFigure());
  * @param {Actor} actor
  * @returns {Promise<boolean>}
  */
-export const settleXpFigure = classesSets.experience.command(async function settleXpFigure(actor) {
+export const settleXpFigure = classesSets.experience.command(async (actor) => {
   await classForActorAsync(actor);
   const data = xpBonusFigure.update(actor, xpBonusFigure.compute(actor));
   if (!data) return false;
@@ -134,7 +134,7 @@ const touchesClass = (changes) => {
 export function registerXpFigure() {
   const settle = (actor) => {
     if (!actor.isOwner || !XP_BONUS_TYPES.includes(actor.type)) return;
-    settleXpFigure(actor).catch((err) => console.error(`${MODULE_ID} | an experience adjustment could not be stored`, err));
+    settleXpFigure(actor).catch((error) => console.error(`${MODULE_ID} | an experience adjustment could not be stored`, error));
   };
   Hooks.on("createActor", (actor, _options, userId) => {
     if (userId === game.userId && (actor.system?.details?.class || actor.flags?.[MODULE_ID]?.[FLAG_CLASSES])) settle(actor);

@@ -107,8 +107,8 @@ export function openCoreWindow(key, actor) {
   try {
     handler.call({ actor, document: actor, isEditable: actor.isOwner }, new Event("click"), null);
     return true;
-  } catch (err) {
-    console.error(`acks-extras | core window "${key}" failed to open`, err);
+  } catch (error) {
+    console.error(`acks-extras | core window "${key}" failed to open`, error);
     notifyGuidance("warn", loc("core.unreachable", { what: key }));
     return false;
   }

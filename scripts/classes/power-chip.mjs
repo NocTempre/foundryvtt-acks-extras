@@ -102,12 +102,12 @@ function rowHtml(row) {
     : "";
   const refused = row.undoRefused ? `<span class="acks-extras-classes-powerline is-refused">${esc(row.undoRefused)}</span>` : "";
   return (
-    `<li class="acks-extras-classes-powerrow${row.off ? " is-off" : ""}">` +
-    `<span class="acks-extras-classes-powerart">${art}</span>` +
-    `<span class="acks-extras-classes-powertext"><span class="acks-extras-classes-powername">${esc(row.name)}</span>${row.caption ? `<span class="acks-extras-classes-powerline">${row.pinned ? '<i class="fa-solid fa-thumbtack" inert></i> ' : ""}${esc(row.caption)}</span>` : ""}${refused}</span>` +
-    `<span class="acks-extras-classes-powerfig acks-nums${row.spent ? " is-spent" : ""}" data-tooltip-text="${esc(row.tip)}">${esc(row.tag)}</span>` +
-    undo +
-    `</li>`
+    `<li class="acks-extras-classes-powerrow${row.off ? " is-off" : ""}">`
+    + `<span class="acks-extras-classes-powerart">${art}</span>`
+    + `<span class="acks-extras-classes-powertext"><span class="acks-extras-classes-powername">${esc(row.name)}</span>${row.caption ? `<span class="acks-extras-classes-powerline">${row.pinned ? '<i class="fa-solid fa-thumbtack" inert></i> ' : ""}${esc(row.caption)}</span>` : ""}${refused}</span>`
+    + `<span class="acks-extras-classes-powerfig acks-nums${row.spent ? " is-spent" : ""}" data-tooltip-text="${esc(row.tip)}">${esc(row.tag)}</span>${
+      undo
+    }</li>`
   );
 }
 
@@ -119,13 +119,13 @@ function controlsHtml(k, state) {
     ? `<input type="number" min="1" step="1" class="acks-input acks-input--num acks-extras-classes-powercount acks-nums" data-power-count value="${esc(k.count.value)}" aria-label="${esc(k.count.label)}" data-tooltip-text="${esc(k.count.tip)}">`
     : "";
   return (
-    `<div class="acks-extras-classes-powerctl">` +
-    (k.stay ? stayHtml(k, onStays) : "") +
-    `<input type="number" min="1" step="1" inputmode="numeric" class="acks-input acks-input--num acks-extras-classes-poweramount acks-nums" data-power-amount data-power-kind="${k.kind}" value="${esc(amount)}" aria-label="${esc(k.amountLabel)}" data-tooltip="">` +
-    `<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm acks-extras-classes-poweract" data-power-adjust="1" data-power-kind="${k.kind}" aria-label="${esc(k.addLabel)}" data-tooltip="">${esc(k.addText)}</button>` +
-    `<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm acks-extras-classes-poweract" data-power-adjust="-1" data-power-kind="${k.kind}" data-power-label="${esc(k.removeLabel)}" data-power-label-stays="${esc(k.removeStaysLabel)}" aria-label="${esc(onStays ? k.removeStaysLabel : k.removeLabel)}" data-tooltip="">${esc(k.removeText)}</button>` +
-    count +
-    `</div>`
+    `<div class="acks-extras-classes-powerctl">${
+      k.stay ? stayHtml(k, onStays) : ""
+    }<input type="number" min="1" step="1" inputmode="numeric" class="acks-input acks-input--num acks-extras-classes-poweramount acks-nums" data-power-amount data-power-kind="${k.kind}" value="${esc(amount)}" aria-label="${esc(k.amountLabel)}" data-tooltip="">`
+    + `<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm acks-extras-classes-poweract" data-power-adjust="1" data-power-kind="${k.kind}" aria-label="${esc(k.addLabel)}" data-tooltip="">${esc(k.addText)}</button>`
+    + `<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm acks-extras-classes-poweract" data-power-adjust="-1" data-power-kind="${k.kind}" data-power-label="${esc(k.removeLabel)}" data-power-label-stays="${esc(k.removeStaysLabel)}" aria-label="${esc(onStays ? k.removeStaysLabel : k.removeLabel)}" data-tooltip="">${esc(k.removeText)}</button>${
+      count
+    }</div>`
   );
 }
 
@@ -136,10 +136,10 @@ function panelHtml(model, k, state, opener) {
     ? `<ul class="acks-extras-classes-powerlist">${k.rows.map(rowHtml).join("")}</ul>`
     : `<span class="acks-extras-classes-powerempty">${esc(model.emptyText)}</span>`;
   return (
-    `<div class="acks-extras-classes-powerpanel" id="${esc(panelId(state, k.kind))}" data-power-panel="${k.kind}"${open ? "" : " hidden"}>` +
-    `<div class="acks-extras-classes-powerhead"><span class="acks-label acks-extras-classes-powerheadtext">${esc(k.label)} <span class="acks-nums acks-extras-classes-powerbal" data-power-balance="${k.kind}" data-tooltip-text="${esc(k.tip)}">${k.balance}</span></span>${model.owns ? controlsHtml(k, state) : ""}${opener}</div>` +
-    list +
-    `</div>`
+    `<div class="acks-extras-classes-powerpanel" id="${esc(panelId(state, k.kind))}" data-power-panel="${k.kind}"${open ? "" : " hidden"}>`
+    + `<div class="acks-extras-classes-powerhead"><span class="acks-label acks-extras-classes-powerheadtext">${esc(k.label)} <span class="acks-nums acks-extras-classes-powerbal" data-power-balance="${k.kind}" data-tooltip-text="${esc(k.tip)}">${k.balance}</span></span>${model.owns ? controlsHtml(k, state) : ""}${opener}</div>${
+      list
+    }</div>`
   );
 }
 
@@ -148,8 +148,8 @@ export function openerHtml(actor, casts = false) {
   let opener = null;
   try {
     opener = openerFor(actor, casts);
-  } catch (err) {
-    console.error("acks-extras | the sacrifice button could not be read", err);
+  } catch (error) {
+    console.error("acks-extras | the sacrifice button could not be read", error);
   }
   if (!opener) return "";
   return `<button type="button" class="acks-btn acks-extras-classes-sacrifice" data-sacrifice-open="1" data-tooltip-text="${esc(opener.tip)}"><i class="fa-solid fa-droplet" inert></i> ${esc(opener.label)}</button>`;
@@ -168,8 +168,8 @@ export function powerSectionHtml(actor, casts, state = powerSwitchOf(null)) {
   let model = null;
   try {
     model = chipModelFor(actor);
-  } catch (err) {
-    console.error("acks-extras | the power ledger could not be read", err);
+  } catch (error) {
+    console.error("acks-extras | the power ledger could not be read", error);
   }
   const shown = model ? model.kinds.filter((k) => k.shown) : [];
   if (!shown.length) return "";

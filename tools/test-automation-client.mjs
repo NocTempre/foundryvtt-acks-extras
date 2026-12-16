@@ -30,9 +30,9 @@ async function test(name, fn) {
     await fn();
     passed++;
     console.log(`ok   ${name}`);
-  } catch (err) {
+  } catch (error) {
     failed++;
-    console.log(`FAIL ${name}\n     ${err?.stack ?? err}`);
+    console.log(`FAIL ${name}\n     ${error?.stack ?? error}`);
   }
 }
 
@@ -44,11 +44,11 @@ async function test(name, fn) {
 function prng(seed) {
   let a = seed >>> 0;
   return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
+    a = (a + 0x6D_2B_79_F5) >>> 0;
     let t = a;
     t = Math.imul(t ^ (t >>> 15), t | 1);
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
   };
 }
 
@@ -354,7 +354,7 @@ await test("a frozen lead's backlog thaws in order and never doubles an event", 
 });
 
 await test("a throttled follower replaces a dead lead late and never makes two", () => {
-  const seat = makeSeat(19, { throttle: 60000 });
+  const seat = makeSeat(19, { throttle: 60_000 });
   const a = seat.addWindow();
   seat.run(QUIET * 4);
   const b = seat.addWindow();
@@ -419,7 +419,7 @@ await test("a window sends nothing while disconnected and leads only after rejoi
 
 await test("random joins, closes, crashes, freezes, drops and throttles never double an event", () => {
   for (let seed = 100; seed < 260; seed++) {
-    const seat = makeSeat(seed, { throttle: seed % 3 === 0 ? 30000 : 0 });
+    const seat = makeSeat(seed, { throttle: seed % 3 === 0 ? 30_000 : 0 });
     seat.addWindow();
     for (let step = 0; step < 120; step++) {
       const r = seat.rand();
@@ -448,7 +448,7 @@ await test("random joins, closes, crashes, freezes, drops and throttles never do
       if (!w.connected) seat.reconnect(w);
       w.throttle = 0;
     }
-    if (!seat.windows.some((w) => w.alive)) seat.addWindow();
+    if (seat.windows.every((w) => !w.alive)) seat.addWindow();
     seat.run(QUIET * 2);
     const from = seat.events.length;
     for (let i = 0; i < 10; i++) {
@@ -488,7 +488,7 @@ await test("a relayed request runs on the seat's lead alone; a broadcast runs an
     addEventListener: (type, fn) => unload.push([type, fn]),
     removeEventListener: (type, fn) => {
       const at = unload.findIndex(([t, f]) => t === type && f === fn);
-      if (at >= 0) unload.splice(at, 1);
+      if (at !== -1) unload.splice(at, 1);
     },
   };
   // socket.io's own unload listener, added by the page's first connection

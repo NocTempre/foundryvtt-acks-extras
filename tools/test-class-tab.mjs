@@ -12,7 +12,7 @@ let passed = 0;
 const test = (name, fn) => {
   fn();
   passed++;
-  console.log("ok   " + name);
+  console.log(`ok   ${name}`);
 };
 
 class Stub {}

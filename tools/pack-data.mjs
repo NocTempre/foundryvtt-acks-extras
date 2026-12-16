@@ -32,10 +32,10 @@ import { packs as treasure } from "./pack-data/treasure.mjs";
 const FEATURES = { lib, abilities, equipment, formation, henchmen, influence, location, monsters, magic, magicItems, characterSheet, treasure, importer };
 
 /** Deterministic 16-char id under the module's declared idPrefix ("acks"). */
-const did = (seed) => "acks" + crypto.createHash("sha1").update(seed).digest("hex").slice(0, 12);
+const did = (seed) => `acks${crypto.createHash("sha1").update(seed).digest("hex").slice(0, 12)}`;
 
 /** Fixed, so a rebuild never churns packs/_source or the compiled packs. */
-const STATS = { coreVersion: "13", createdTime: 1785551134915, modifiedTime: 1785551134915 };
+const STATS = { coreVersion: "13", createdTime: 1_785_551_134_915, modifiedTime: 1_785_551_134_915 };
 
 const MACRO_FOLDER_ID = did("folder:macros");
 
@@ -80,5 +80,5 @@ function collect() {
 const collected = collect();
 
 export const packs = Object.fromEntries(
-  Object.entries(collected).map(([name, docs]) => [name, () => docs])
+  Object.entries(collected).map(([name, docs]) => [name, () => docs]),
 );

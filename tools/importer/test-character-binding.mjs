@@ -16,8 +16,8 @@ const t = (name, fn) => Promise.resolve(fn()).then(() => {
   console.log(`ok - ${name}`);
 });
 
-const LINE =
-  "Lampwright 5; Str 14, Int 9, Wis 10, Dex 12, Con 13, Cha 11; MV 90’, AC 6 (scale +1 & buckler), HD 5, hp 23, #AT 1, Dmg 1d8+2 (glaive) or 1d6 (sling or glaive), Save L5, ML +3, AL L, XP 300; Proficiencies: Kiln Lore, Ropecraft 2, Steady Hand (glaive); Equipment: oilskin coat, 3 candles, 12gp, 1,200sp";
+const LINE
+  = "Lampwright 5; Str 14, Int 9, Wis 10, Dex 12, Con 13, Cha 11; MV 90’, AC 6 (scale +1 & buckler), HD 5, hp 23, #AT 1, Dmg 1d8+2 (glaive) or 1d6 (sling or glaive), Save L5, ML +3, AL L, XP 300; Proficiencies: Kiln Lore, Ropecraft 2, Steady Hand (glaive); Equipment: oilskin coat, 3 candles, 12gp, 1,200sp";
 
 /* ---------------- the boxes ---------------- */
 
@@ -117,7 +117,7 @@ await t("every class, proficiency and spell name passes through rename, by kind"
 /* ---------------- a spellbook in the equipment ---------------- */
 
 const BOOK_LINE = "Lampwright 3; MV 90’, AC 0, HD 3, hp 9, #AT 1, D 1d4; Repertoire: 1st-glimmerward; Equipment: oilskin coat, Tallow spellbook (with Glimmerward, Fogstep, Tallow Sight), 3 candles";
-const LEVELS = { glimmerward: 1, fogstep: 1, "tallow sight": 2 };
+const LEVELS = { "glimmerward": 1, "fogstep": 1, "tallow sight": 2 };
 const bookOpts = {
   bookSpells: (piece) => (/spellbook \(with (.+)\)$/i.exec(piece)?.[1] ?? "").split(/,\s*/).filter(Boolean),
   spellLevel: (name) => LEVELS[name.toLowerCase()] ?? null,
@@ -229,8 +229,8 @@ await t("a player's ownership is what protects a character; a Judge's is not", (
 
 /* ---------------- a write-up ---------------- */
 
-const WRITEUP =
-  "Lampwright 5 STR 14 INT 9 WIS 10 DEX 12 CON 13 CHA 11 HP: 23 AC: 6 Attack: Claw/Claw at 7+ Damage: 1d3/1d3 Class Proficiencies: Kiln Lore, Ropecraft (11+) General Proficiencies: Adventuring, Steady Hand (glaive) Inventory: oilskin coat, 3 candles, 1,200 gp (banked)";
+const WRITEUP
+  = "Lampwright 5 STR 14 INT 9 WIS 10 DEX 12 CON 13 CHA 11 HP: 23 AC: 6 Attack: Claw/Claw at 7+ Damage: 1d3/1d3 Class Proficiencies: Kiln Lore, Ropecraft (11+) General Proficiencies: Adventuring, Steady Hand (glaive) Inventory: oilskin coat, 3 candles, 1,200 gp (banked)";
 
 await t("a write-up's proficiencies fill the rows of their own kind, with their throws", () => {
   const plan = buildPlan(sheetValuesFromStatline(parseWriteup(WRITEUP)).values);

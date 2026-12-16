@@ -83,8 +83,8 @@ export function RulesMixin(Base) {
       this.#timer = setTimeout(() => {
         this.#timer = null;
         if (!this.rendered) return;
-        Promise.resolve(this.render()).catch((/** @type {unknown} */ err) => {
-          console.error("acks-extras | a rules window could not redraw", err);
+        Promise.resolve(this.render()).catch((/** @type {unknown} */ error) => {
+          console.error("acks-extras | a rules window could not redraw", error);
         });
       }, /** @type {typeof RulesApplication} */ (this.constructor).RULES_SETTLE_MS ?? RULES_SETTLE_MS);
     }

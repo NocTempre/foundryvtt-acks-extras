@@ -105,7 +105,7 @@ export function qualityChips(registry, fields = {}) {
   return registry.map((entry) => ({
     key: entry.key,
     label: entry.label,
-    on: FIELD_QUALITIES.includes(entry.key) ? !!fields[entry.key] : !!fields.special?.[entry.key],
+    on: FIELD_QUALITIES.includes(entry.key) ? Boolean(fields[entry.key]) : Boolean(fields.special?.[entry.key]),
   }));
 }
 
@@ -114,7 +114,7 @@ export function qualityChips(registry, fields = {}) {
  * the special property's. Null for a key the registry does not offer.
  */
 export function nextQuality(registry, key, on) {
-  if (!registry.some((e) => e.key === key)) return null;
+  if (registry.every((e) => !(e.key === key))) return null;
   return FIELD_QUALITIES.includes(key) ? { [key]: on } : { special: { [key]: on } };
 }
 

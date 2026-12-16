@@ -139,8 +139,8 @@ export function layerState(entry, name) {
 function namedByUnsolvedClue(entry, entries) {
   return entries.some(
     (other) =>
-      other.key !== entry.key &&
-      LAYER_NAMES.some((name) => other.layers[name].yields.reveal.includes(entry.key) && !layerState(other, name).found),
+      other.key !== entry.key
+      && LAYER_NAMES.some((name) => other.layers[name].yields.reveal.includes(entry.key) && !layerState(other, name).found),
   );
 }
 

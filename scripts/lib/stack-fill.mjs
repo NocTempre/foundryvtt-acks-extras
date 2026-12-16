@@ -75,7 +75,7 @@ export function registerFillSource({ id, claims, read, spend, pool = null, unsiz
   }
   const entry = { id, claims, read, spend, pool: typeof pool === "function" ? pool : null, unsized: typeof unsized === "function" ? unsized : null };
   const at = sources.findIndex((s) => s.id === id);
-  if (at >= 0) sources[at] = entry;
+  if (at !== -1) sources[at] = entry;
   else sources.push(entry);
 }
 

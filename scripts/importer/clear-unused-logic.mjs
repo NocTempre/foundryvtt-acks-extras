@@ -153,7 +153,7 @@ function withoutWritten(data, written) {
   for (const [list, keys] of Object.entries(WRITTEN_ROWS)) {
     if (!written[list]?.length || !Array.isArray(system[list])) continue;
     const read = (row, key) => row?.[key] ?? (key === "hidden" ? false : "");
-    system[list] = system[list].filter((row) => !written[list].some((w) => keys.every((k) => read(row, k) === read(w, k))));
+    system[list] = system[list].filter((row) => written[list].every((w) => keys.some((k) => !(read(row, k) === read(w, k)))));
   }
   return { ...data, system };
 }
@@ -192,7 +192,7 @@ function sheetOf(type, source, written = null) {
  */
 export function differsFromBook(type, world, carried, written = null) {
   const mine = JSON.stringify(sheetOf(type, world, written));
-  return !(carried ?? []).some((copy) => JSON.stringify(sheetOf(type, copy, written)) === mine);
+  return (carried ?? []).every((copy) => !(JSON.stringify(sheetOf(type, copy, written)) === mine));
 }
 
 /* -------------------------------------------- */
@@ -242,7 +242,7 @@ function emptiedFolders(folders, gone) {
  *   `remove` and `keep` are `{uuid, type, name, book, reasons?}`; `stayed` the `only` uuids that now stay; `folders` those left empty, deepest first
  */
 export function clearPlan({ candidates = [], held = [], fixed = [], keep = [], only = null, folders = [] } = {}) {
-  const handKept = new Set(keep ?? []);
+  const handKept = new Set(keep);
   const byKey = new Map(candidates.map((c) => [c.key, c]));
   const stays = new Map();
   const queue = [];

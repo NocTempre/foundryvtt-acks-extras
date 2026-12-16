@@ -61,7 +61,7 @@ function apply(text, input) {
   return out;
 }
 
-const unix = (t) => t.replace(/\r\n/g, "\n");
+const unix = (t) => t.replaceAll("\r\n", "\n");
 
 /** Writes the denial the tool shows its agent. */
 function deny(reason) {
@@ -133,7 +133,7 @@ try {
     /* none yet */
   }
   const who = payload.agent_id ?? "-";
-  const seen = new Set(memo[who] ?? []);
+  const seen = new Set(memo[who]);
   const fresh = touched.filter((r) => !seen.has(r.id));
   if (!fresh.length) process.exit(0);
   memo[who] = [...seen, ...fresh.map((r) => r.id)];
@@ -146,10 +146,10 @@ try {
     return `  ${r.id}  ${r.path}  ${r.symbol}  (${r.reads}; ${r.note})\n    sources: ${sources}\n    source reads: ${reads}${r.transform ? `\n    transform: ${r.transform}` : ""}`;
   };
   deny(
-    `This edit changes code the importer ratchet lists (tools/importer/ratchet.jsonl):\n${fresh.map(show).join("\n")}\n` +
-      "The owner: build and repair nothing new without the migration. The book or entries this edit is for move to a staging-record transform (a file that reads no source, named in the row's `transform`) and leave the row's `sources`; the row's read counts fall where the edit removes a read. " +
-      "The ratchet is just-in-time migration (importer DECISIONS 2026-12-11): a change that reaches a listed symbol does that row's whole migration, across every book the row serves. Nothing works around it: no waiver is asked, no symbol is left alone to dodge it, no wave is waited for, no shape is bent to the gate. The commit tool refuses a listed symbol changed with its row left as it was (check-ratchet.mjs, rule `touch`) and a new entry of a kind a row reads (rule `grow`), and no quote skips either. " +
-      "This notice shows once for each row in this session; send the edit again to make it. Vocabulary: docs/importer/PIPELINE.md, \"Pipeline terms\".",
+    `This edit changes code the importer ratchet lists (tools/importer/ratchet.jsonl):\n${fresh.map(show).join("\n")}\n`
+    + "The owner: build and repair nothing new without the migration. The book or entries this edit is for move to a staging-record transform (a file that reads no source, named in the row's `transform`) and leave the row's `sources`; the row's read counts fall where the edit removes a read. "
+    + "The ratchet is just-in-time migration (importer DECISIONS 2026-12-11): a change that reaches a listed symbol does that row's whole migration, across every book the row serves. Nothing works around it: no waiver is asked, no symbol is left alone to dodge it, no wave is waited for, no shape is bent to the gate. The commit tool refuses a listed symbol changed with its row left as it was (check-ratchet.mjs, rule `touch`) and a new entry of a kind a row reads (rule `grow`), and no quote skips either. "
+    + "This notice shows once for each row in this session; send the edit again to make it. Vocabulary: docs/importer/PIPELINE.md, \"Pipeline terms\".",
   );
 } catch {
   // A hook that fails says nothing; the commit tool holds the rule.

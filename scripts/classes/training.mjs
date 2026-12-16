@@ -37,7 +37,7 @@ import { TRAINING_KEYS as KEY, trainingChanges, trainingOf, withTraining, classT
 /** The stamp a hand-made training effect carries instead of a class uuid. */
 export const MANUAL_TRAINING = "manual";
 
-const norm = (s) => String(s ?? "").toLowerCase().replace(/[^a-z]/g, "");
+const norm = (s) => String(s ?? "").toLowerCase().replaceAll(/[^a-z]/g, "");
 
 /** Every module-managed training effect on an actor: the class's, and a path option's. */
 export function trainingEffects(actor) {
@@ -72,7 +72,7 @@ export function grantedKeys(effect, group) {
   const slots = SLOT_VOCAB[group] ?? [];
   if (group === "armour") {
     const rank = slots.findIndex((s) => s.key === norm(value));
-    return new Set(rank < 0 ? [] : slots.slice(0, rank + 1).map((s) => s.key));
+    return new Set(rank === -1 ? [] : slots.slice(0, rank + 1).map((s) => s.key));
   }
   if (group === "weapons") return new Set(grantTokens(value).flatMap((t) => weaponTokenClasses(t)));
   const tokens = value.split(",").map(norm).filter(Boolean);
@@ -84,10 +84,10 @@ function withGroup(effect, group, value) {
   const changes = (effect.changes ?? []).map((c) => ({ ...c }));
   const at = changes.findIndex((c) => c.key === KEY[group]);
   if (!value) {
-    if (at >= 0) changes.splice(at, 1);
+    if (at !== -1) changes.splice(at, 1);
     return changes;
   }
-  if (at >= 0) changes[at].value = value;
+  if (at !== -1) changes[at].value = value;
   // v14 names a change by its string `type`; the numeric `mode` is a shim
   // whose setter would turn a string into NaN.
   else changes.push({ key: KEY[group], type: "add", value, priority: 20 });
@@ -231,7 +231,7 @@ const trainingSource = (item, actor, bound) => {
 export function trainingClassItem(actor) {
   const bound = boundClassUuid(actor);
   const uuid = trainingClassUuid(actor) ?? bound;
-  return uuid ? trainingSource(docOf(uuid), actor, !!bound) : null;
+  return uuid ? trainingSource(docOf(uuid), actor, Boolean(bound)) : null;
 }
 
 /** `trainingClassItem` for a caller that can wait: the class is loaded back into its pack first. */
@@ -240,7 +240,7 @@ export async function trainingClassItemAsync(actor) {
   const uuid = trainingClassUuid(actor) ?? bound;
   if (!uuid) return null;
   try {
-    return trainingSource(await fromUuid(uuid), actor, !!bound);
+    return trainingSource(await fromUuid(uuid), actor, Boolean(bound));
   } catch {
     return null;
   }
@@ -296,7 +296,7 @@ export function trainingProvenance(actor) {
   if (!actor) return out;
   for (const effect of appliedEffects(actor)) {
     if (effect.disabled) continue;
-    const fromClass = !!effect.getFlag?.(MODULE_ID, FLAG_FROM_CLASS);
+    const fromClass = Boolean(effect.getFlag?.(MODULE_ID, FLAG_FROM_CLASS));
     for (const [group, keys] of Object.entries(DOMAIN_KEYS)) {
       const tokens = (effect.changes ?? []).filter((c) => keys.includes(c.key)).flatMap((c) => csvTokens(c.value));
       if (tokens.length) out[group].push({ source: fromClass ? "class" : "effect", name: effect.name ?? "", tokens });

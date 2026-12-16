@@ -20,9 +20,11 @@
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
+
   /* Snap to content by default; scroll only when the window is manually shrunk. */
   max-height: 100%;
   overflow-y: auto;
+
   /* Dense form UI. Setting the size root to the token puts the whole em
      hierarchy below on --acks-fs-base, so Foundry's Font Size reaches
      every child; at the default base this matches Foundry's own size. */
@@ -35,6 +37,7 @@
   padding: 0.3rem 0.4rem;
   margin: 0;
 }
+
 .acks-influence-dialog fieldset legend {
   font-family: var(--acks-font-banner);
   font-variant: var(--acks-caps-variant, small-caps);
@@ -51,6 +54,7 @@
   justify-content: space-between;
   gap: 0.6rem;
 }
+
 .acks-influence-dialog .influence-party {
   display: flex;
   flex-direction: column;
@@ -58,19 +62,23 @@
   gap: 0.05rem;
   flex: 0 0 58px;
 }
+
 .acks-influence-dialog .influence-portrait {
   width: 44px;
   height: 44px;
   object-fit: cover;
   border: var(--acks-border);
   border-radius: var(--acks-radius);
+
   /* Ground behind portraits with transparency. */
   background: var(--acks-tint-2);
 }
+
 .acks-influence-dialog .influence-portrait.no-target {
   opacity: 0.45;
   filter: grayscale(0.6);
 }
+
 .acks-influence-dialog .influence-party-name {
   font-weight: bold;
   text-align: center;
@@ -80,6 +88,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 .acks-influence-dialog .influence-party-role {
   font-size: 0.7em;
   font-weight: var(--acks-caps-weight, bold);
@@ -87,6 +96,7 @@
   letter-spacing: var(--acks-tracking-caps);
   color: var(--acks-ink-soft);
 }
+
 /* Both parties are drop targets. The resting keyline is the SOFT rule so that
    hover, which promotes it to full ink, has somewhere to go — the focus colour
    and the rule colour are the same spot value at full strength. */
@@ -96,17 +106,21 @@
   border-radius: var(--acks-radius);
   padding: var(--acks-sp-1) var(--acks-sp-2);
 }
+
 .acks-influence-dialog .influence-party.drop-hover {
   border-color: var(--acks-focus-color);
   background: var(--acks-tint-2);
 }
+
 .acks-influence-dialog .influence-ladder {
   flex: 1 1 auto;
 }
+
 .acks-influence-dialog .influence-ladder-rungs {
   display: flex;
   gap: var(--acks-sp-1);
 }
+
 /* An unselected rung is a shaded chip on the paper, so its ink is stated
    rather than inherited: the tint follows the theme and the text has to
    follow it. */
@@ -121,6 +135,7 @@
   cursor: pointer;
   line-height: 1.05;
 }
+
 /* The selected rung is a band: burgundy in the SURFACE role, reversed
    lettering, and no lift — the books set no shadow behind a filled band. */
 .acks-influence-dialog .influence-rung.active {
@@ -130,6 +145,7 @@
   font-weight: bold;
   box-shadow: var(--acks-shadow);
 }
+
 /* Hover is drawn OUTSIDE the chip. The band already spends both the fill and
    the keyline, so a hover that reuses either of them leaves the selected rung
    with no feedback; an offset outline sits on the paper beyond the border and
@@ -142,6 +158,7 @@
   outline: var(--acks-rule-hair) solid var(--acks-focus-color);
   outline-offset: var(--acks-rule-hair);
 }
+
 .acks-influence-dialog .influence-ladder-hint {
   text-align: center;
   margin-top: var(--acks-sp-1);
@@ -156,14 +173,17 @@
   justify-content: space-between;
   gap: 0.5rem;
 }
+
 .acks-influence-dialog .influence-reset {
   flex: 0 0 auto;
   width: auto;
 }
+
 .acks-influence-dialog .influence-auto-legend {
   font-size: 0.85em;
   color: var(--acks-ink-soft);
 }
+
 /* The wand glyph already says "this value was derived, not typed", so the badge
    is a mark in the spot colour rather than a hue of its own. */
 .acks-influence-dialog .influence-auto-badge {
@@ -171,6 +191,7 @@
   color: var(--acks-spot);
   font-size: 0.85em;
 }
+
 /* An Active Effect is contributing here: a state icon — but an icon drawn as
    TYPE, so it takes the -ink token like any other mark that has to be read on
    the panel ground. The plain token fills bars and buttons. */
@@ -179,6 +200,7 @@
   color: var(--acks-success-ink);
   font-size: 0.85em;
 }
+
 /* An unverified machine draft. Warning rather than danger: the mechanic is
    probably right and is genuinely offered — it just has not been read against
    the page, so it must not look like a settled ruling. */
@@ -187,6 +209,7 @@
   color: var(--acks-warning-ink);
   font-size: 0.85em;
 }
+
 /* A proficiency held with no figure on its item. Soft ink, not a warning: the
    field works, it is only the Judge's to fill. */
 .acks-influence-dialog .influence-unread-badge {
@@ -201,9 +224,11 @@
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
   gap: 0.1rem 0.6rem;
 }
+
 .acks-influence-dialog .influence-group {
   min-width: 0;
 }
+
 .acks-influence-dialog .influence-mod {
   display: flex;
   align-items: center;
@@ -212,12 +237,14 @@
   font-size: 0.75em;
   line-height: 1.15;
 }
+
 /* A hand-set value keeps its row shaded. The shading is the mark, not a hue:
    the row is a shaded table row and takes the palette's row tint. */
 .acks-influence-dialog .influence-mod.overridden {
   background: var(--acks-tint);
   border-radius: var(--acks-radius);
 }
+
 .acks-influence-dialog .influence-mod-field {
   display: flex;
   align-items: center;
@@ -225,22 +252,27 @@
   flex: 0 0 4.5rem;
   width: 4.5rem;
 }
+
 .acks-influence-dialog .influence-mod-field select {
   width: 100%;
   min-width: 0;
 }
+
 .acks-influence-dialog .influence-mod-field input[type="number"] {
   width: 2.6rem;
   min-width: 0;
   text-align: center;
 }
+
 .acks-influence-dialog .influence-mod-field input[type="checkbox"] {
   margin: 0 auto 0 0;
 }
+
 .acks-influence-dialog .influence-mod-label {
   flex: 1 1 auto;
   min-width: 0;
 }
+
 /* A ladder's options are a page's own wording, wider than the control column:
    the row stacks, the choice under its name at the row's full width. */
 .acks-influence-dialog .influence-mod.influence-mod-wide {
@@ -248,10 +280,12 @@
   align-items: stretch;
   gap: 0.15rem;
 }
+
 .acks-influence-dialog .influence-mod-wide .influence-mod-field {
   flex: 0 0 auto;
   width: 100%;
 }
+
 /* The currency marker on a bribe field is a word, not a glyph, so it is set in
    ink rather than the gilt accent: gold is theme-fixed and reads at 2.34:1 on
    light paper, which no amount of weight rescues for TEXT. */
@@ -259,6 +293,7 @@
   font-weight: bold;
   color: var(--acks-spot);
 }
+
 /* Read-only externally-injected modifiers: no input to accept, so the row is
    a plain label/value pair rather than the control+label shape above. */
 .acks-influence-dialog .influence-external-list {
@@ -269,6 +304,7 @@
   flex-direction: column;
   gap: 0.15rem;
 }
+
 .acks-influence-dialog .influence-external-mod {
   display: flex;
   align-items: baseline;
@@ -277,11 +313,13 @@
   font-size: 0.75em;
   line-height: 1.15;
 }
+
 .acks-influence-dialog .influence-external-value {
   font-weight: bold;
   color: var(--acks-spot);
   flex: 0 0 auto;
 }
+
 .acks-influence-dialog .influence-masked {
   display: inline-flex;
   align-items: center;
@@ -296,12 +334,14 @@
   font-family: var(--acks-font-ui);
   font-size: var(--acks-fs-body);
 }
+
 .acks-influence-attitude-sheet .attitude-header {
   display: flex;
   gap: 0.5rem;
   align-items: center;
   margin-bottom: 0.4rem;
 }
+
 .acks-influence-attitude-sheet .attitude-portrait {
   width: 56px;
   height: 56px;
@@ -309,13 +349,16 @@
   border: var(--acks-border);
   border-radius: var(--acks-radius);
 }
+
 .acks-influence-attitude-sheet .attitude-header-fields {
   flex: 1 1 auto;
 }
+
 .acks-influence-attitude-sheet .form-group.stacked {
   flex-direction: column;
   align-items: stretch;
 }
+
 /* Draws the field boundary the replaced textarea got from the browser: a bare
    prose-mirror (and the read-only render that stands in for it) is otherwise an
    unbounded blank area on this narrow sheet. Boxed in INK, not the spot colour:
@@ -330,9 +373,11 @@
 .acks-influence-relationships .item__name {
   cursor: pointer;
 }
+
 .acks-influence-relationships .item__name:hover {
   text-shadow: 0 0 6px var(--acks-focus-color);
 }
+
 .acks-influence-relationships .ai-rel-empty {
   color: var(--acks-ink-soft);
   font-style: italic;
@@ -345,15 +390,18 @@
   gap: 0.5rem;
   flex-wrap: nowrap;
 }
+
 .acks-influence-dialog .influence-footer .influence-time-note {
   margin-right: auto;
   font-size: 0.85em;
   color: var(--acks-ink-soft);
 }
+
 .acks-influence-dialog .influence-footer .influence-total-label {
   font-weight: bold;
   flex: 0 0 auto;
 }
+
 /* The total reads one step above body, taken from the ramp rather than in rem:
    a rem measures against the document root, which is off the --acks-fs-* ratios,
    so a raised base would never move this number in step with the rest. */
@@ -364,6 +412,7 @@
   flex: 0 0 auto;
   text-align: center;
 }
+
 .acks-influence-dialog .influence-footer .influence-roll-btn {
   flex: 0 0 auto;
   width: auto;
@@ -378,37 +427,44 @@
   font-family: var(--acks-font-ui);
   font-size: var(--acks-fs-body);
 }
+
 .acks-influence.chat-card .influence-chat-header h3 {
   margin: 0;
   border: none;
   font-family: var(--acks-font-display);
   letter-spacing: var(--acks-tracking-display);
 }
+
 .acks-influence.chat-card .influence-chat-parties {
   font-size: 0.9em;
   color: var(--acks-ink-soft);
 }
+
 .acks-influence.chat-card .influence-chat-roll {
   display: flex;
   align-items: baseline;
   gap: 0.4rem;
   flex-wrap: wrap;
 }
+
 .acks-influence.chat-card .influence-chat-total {
   font-size: var(--acks-fs-h2);
   font-weight: bold;
 }
+
 .acks-influence.chat-card .influence-chat-formula,
 .acks-influence.chat-card .influence-chat-dice {
   font-size: 0.85em;
   color: var(--acks-ink-soft);
 }
+
 /* The attitude the encounter ends on — the card's result, marked in the spot
    colour the way the books mark a table figure. */
 .acks-influence.chat-card .influence-chat-new {
   font-weight: bold;
   color: var(--acks-spot);
 }
+
 /* Callout panel. The wand glyph carries the "magical" reading, so the panel is
    a tinted callout and the glyph a spot-colour mark. */
 .acks-influence.chat-card .influence-chat-bewitched {
@@ -420,48 +476,58 @@
   background: var(--acks-tint);
   border: var(--acks-border-soft);
 }
+
 .acks-influence.chat-card .influence-chat-bewitched i {
   color: var(--acks-spot);
 }
+
 .acks-influence.chat-card .influence-chat-bribe {
   display: flex;
   gap: 0.35rem;
   align-items: baseline;
 }
+
 /* Coin glyph: the gilt accent at its keyline value. Gold is theme-fixed, so a
    mark drawn in it has to clear the floor on both grounds from one value, and
    only the deep step does. */
 .acks-influence.chat-card .influence-chat-bribe i {
   color: var(--acks-gold-deep);
 }
+
 .acks-influence.chat-card .influence-chat-notes {
   margin: 0.25rem 0 0;
   padding-left: 1rem;
   font-size: 0.85em;
 }
+
 .acks-influence.chat-card .influence-chat-notes li {
   line-height: 1.3;
 }
+
 .acks-influence.chat-card .influence-chat-mods summary {
   cursor: pointer;
   font-size: 0.9em;
   color: var(--acks-ink-soft);
 }
+
 .acks-influence.chat-card .influence-chat-mods ul {
   margin: 0.25rem 0 0;
   padding-left: 0.5rem;
   list-style: none;
 }
+
 .acks-influence.chat-card .influence-chat-mods li {
   font-size: 0.9em;
   line-height: 1.35;
 }
+
 .acks-influence.chat-card .influence-chat-mods .mod-val {
   display: inline-block;
   min-width: 2.1rem;
   font-weight: bold;
   color: var(--acks-spot);
 }
+
 .acks-influence.chat-card .influence-chat-mods-none {
   font-size: 0.85em;
 }

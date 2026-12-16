@@ -37,19 +37,23 @@ const ok = (label, cond, detail = "") => {
 /* --- the world -------------------------------------------------------------------------- */
 
 class Coll extends Map {
-  *[Symbol.iterator]() {
+  * [Symbol.iterator]() {
     yield* this.values();
   }
+
   find(fn) {
     for (const v of this.values()) if (fn(v)) return v;
     return undefined;
   }
+
   filter(fn) {
     return [...this.values()].filter(fn);
   }
+
   some(fn) {
     return [...this.values()].some(fn);
   }
+
   map(fn) {
     return [...this.values()].map(fn);
   }
@@ -69,21 +73,27 @@ class MockPack {
     this.docs = new Coll();
     this.folders = new Coll();
   }
+
   get index() {
     return new Coll(this.docs.map((d) => [d.id, { _id: d.id, type: d.type, flags: d.flags }]));
   }
+
   async getIndex() {
     return this.index;
   }
+
   async getDocument(id) {
     return this.docs.get(id) ?? null;
   }
+
   async getDocuments({ _id__in: ids } = {}) {
     return ids ? ids.map((id) => this.docs.get(id)).filter(Boolean) : [...this.docs.values()];
   }
+
   has(id) {
     return this.docs.has(id);
   }
+
   get(id) {
     return this.docs.get(id);
   }
@@ -114,9 +124,11 @@ class MockItem {
     (pack ? packs.get(pack).docs : game.items).set(_id, doc);
     return doc;
   }
+
   static async createDocuments(list, opts = {}) {
     return Promise.all(list.map((d) => MockItem.create(d, opts)));
   }
+
   static async deleteDocuments(ids, { pack } = {}) {
     const target = pack ? packs.get(pack).docs : game.items;
     return ids.map((id) => {
@@ -266,7 +278,7 @@ const CLOSED = /passed over — this world holds no text of their book and its P
 
   const first = await importSpellsNamed(["Invented Lumen"], held);
   ok("a spell the library lacks, its book open, is imported once", first === 1 && onShelf("def.spell.lumen"), `${first}`);
-  ok("and the library then answers for its name, so the sheet places it", !!held("Invented Lumen"));
+  ok("and the library then answers for its name, so the sheet places it", Boolean(held("Invented Lumen")));
 
   const size = before();
   ok("a name the library now holds imports nothing", (await importSpellsNamed(["Invented Lumen"], held)) === 0 && before() === size);
@@ -275,11 +287,11 @@ const CLOSED = /passed over — this world holds no text of their book and its P
   ok("a closed book's entry is passed over and creates nothing",
     (await importSpellsNamed(["Invented Murk"], held)) === 0 && !onShelf("def.spell.murk") && before() === size);
 
-  ok("an alias authored on an entry finds it", (await importSpellsNamed(["Twain Short"], held)) === 1 && !!onShelf("def.spell.twain"));
+  ok("an alias authored on an entry finds it", (await importSpellsNamed(["Twain Short"], held)) === 1 && Boolean(onShelf("def.spell.twain")));
 
   const afterTwain = before();
   ok("a two-spell name imports the alternative the cookbook carries",
-    (await importSpellsNamed(["Invented Quill or Invented Nonesuch"], held)) === 1 && !!onShelf("def.spell.quill") && before() === afterTwain + 1);
+    (await importSpellsNamed(["Invented Quill or Invented Nonesuch"], held)) === 1 && Boolean(onShelf("def.spell.quill")) && before() === afterTwain + 1);
 
   // One spell whose write throws leaves the rest of the call standing.
   const create = MockItem.create;
@@ -292,15 +304,15 @@ const CLOSED = /passed over — this world holds no text of their book and its P
   sessions.set("ax5", { doc: {} });
   const open = await importSpellsNamed(["Invented Fizzle", "Invented Murk"], held);
   MockItem.create = create;
-  ok("the throwing spell does not stop the next one", open === 1 && !!onShelf("def.spell.murk") && !onShelf("def.spell.fizzle"), `${open}`);
+  ok("the throwing spell does not stop the next one", open === 1 && Boolean(onShelf("def.spell.murk")) && !onShelf("def.spell.fizzle"), `${open}`);
 
   ok("nothing was announced to the user", notices.length === noticed, notices.slice(noticed).map((n) => n[1]).join(" | "));
 
   const source = readFileSync(new URL("../../scripts/importer/importing/actor-import.mjs", import.meta.url), "utf8");
   const character = source.slice(source.indexOf("async function importCharacter"), source.indexOf("export async function importAbility"));
   ok("a character's import reads its spells in before the sheet import places them",
-    /importSpellsNamed\(spellNamesOf\(derived\), matchers\.matchSpell\)/.test(character) &&
-      character.indexOf("importSpellsNamed(") < character.indexOf("await importSheet("));
+    character.includes("importSpellsNamed(spellNamesOf(derived), matchers.matchSpell)")
+    && character.indexOf("importSpellsNamed(") < character.indexOf("await importSheet("));
 }
 
 delete globalThis.foundry;

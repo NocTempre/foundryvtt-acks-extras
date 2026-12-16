@@ -112,7 +112,7 @@ const scales = {
 };
 out = extractTable(scaled, extraction(scales));
 check("an unlabelled spec claims the header row with its own pattern", out.span.c1 === 2.5 && out.span.c2 === 9);
-check("the body under it reads the extraction's pattern", out.north.c1 === 7100 && out.south.c2 === 51000);
+check("the body under it reads the extraction's pattern", out.north.c1 === 7100 && out.south.c2 === 51_000);
 out = extractTable(scaled.slice(3), extraction({ ...scales, startAfter: undefined }));
 check("an unlabelled spec never claims a labelled row", out.span.__missing === true && out.north.c1 === 7100);
 
@@ -189,9 +189,9 @@ check("every class row is read, smallest market first", JSON.stringify(ranges.ma
 check("no class row reads missing", ranges.every((r) => !r.__missing));
 check("each row holds its class and two cells, nothing more", ranges.every((r) => Object.keys(r).sort().join() === "marketClass,road,water"));
 check("the road cell keeps its printed text", ranges[0].road === "23 miles (4 hexes)");
-check("each cell reads as its own row's miles", JSON.stringify(ranges.map((r) => [parseMiles(r.road), parseMiles(r.water)])) ===
-  JSON.stringify([[23, 71], [5, 140], [88, 12], [301, 47], [9, 1020], [64, 333]]));
-check("the other print column never joins a cell", !ranges.some((r) => /across/.test(r.road + r.water)));
+check("each cell reads as its own row's miles", JSON.stringify(ranges.map((r) => [parseMiles(r.road), parseMiles(r.water)]))
+=== JSON.stringify([[23, 71], [5, 140], [88, 12], [301, 47], [9, 1020], [64, 333]]));
+check("the other print column never joins a cell", ranges.every((r) => !/across/.test(r.road + r.water)));
 
 // The monster size row: the frontage extraction claims the row by any figure in
 // its bracket, and the row's unit is not read (the square is stated in source).
@@ -279,7 +279,7 @@ check("the other print column never joins a cell", !ranges.some((r) => /across/.
   check("the performance grid reads the header row and five ordinal rows",
     Object.keys(perf).join() === "columns,r1,r2,r3,r4,r5" && Object.values(perf).every((r) => !r.__missing));
   check("every row holds ten cells, a sign and its digits joined", Object.values(perf).every((r) => Object.keys(r).length === 10)
-    && perf.r1.c1 === "7+" && perf.r1.c9 === "-1+" && perf.r5.c1 === "15+" && perf.r3.c10 === "8+");
+  && perf.r1.c1 === "7+" && perf.r1.c9 === "-1+" && perf.r5.c1 === "15+" && perf.r3.c10 === "8+");
   check("the header row carries the column scale in print order", perf.columns.c1 === "1" && perf.columns.c10 === "10");
   check("a two-digit cell stays in its own column", perf.r4.c2 === "12+" && perf.r4.c3 === "11+" && perf.r5.c5 === "11+" && perf.r5.c6 === "10+");
   check("the page's prose below the grid is no row", !JSON.stringify(perf).includes("prose") && !JSON.stringify(perf).includes("more"));
@@ -348,7 +348,7 @@ check("the other print column never joins a cell", !ranges.some((r) => /across/.
   const costs = extractTable([run("Level head", 470, 245, 30), run("Cost head", 522, 245, 20),
     ...[1, 2, 3, 4, 5, 6].flatMap((n, i) => costRow(n, 259 + i * 13, `${n * 11}pp`))], g.tables.implementCosts);
   check("the implement costs read six levels as labelled ordinals", Object.keys(costs).join() === "r1,r2,r3,r4,r5,r6"
-    && costs.r1.label === 1 && costs.r6.label === 6 && costs.r4.cost === "44pp");
+  && costs.r1.label === 1 && costs.r6.label === 6 && costs.r4.cost === "44pp");
 }
 
 /* --- headerColumns: column keys minted from the printed header ----------------- */
@@ -438,7 +438,7 @@ check("the other print column never joins a cell", !ranges.some((r) => /across/.
   const leaders = extractTable(ld, T.beastmanLeaders);
   check("the leader extraction reads a rank per row from the print and a cell per header word", Object.keys(leaders).join() === "hostler,warden" && Object.keys(leaders.hostler).length === 4);
   check("a three-line cell reads whole under its column", JSON.stringify(leaders.hostler.alba) === '{"ac":13,"armour":"felt & hide","hd":"9","hp":41,"die":"1d3","dmg":null}'
-    && leaders.warden.brex.hp === 61 && leaders.warden.brex.dmg === 7 && leaders.hostler.brex.hd === "10+1");
+  && leaders.warden.brex.hp === 61 && leaders.warden.brex.dmg === 7 && leaders.hostler.brex.hd === "10+1");
   check("the second block's column reads on the rank it shares, and is null where the rank is absent", leaders.hostler.delt.hp === 70 && leaders.warden.delt === null);
 }
 

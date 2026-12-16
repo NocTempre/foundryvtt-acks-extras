@@ -26,16 +26,16 @@ const t = (name, fn) => {
 const GRID = {
   columns: { c1: "5", c2: "1-2", c3: "3", c4: "4", c5: "6+", c6: "2" },
   r1: { c1: "9+", c2: "14+", c3: "12+", c4: "10+", c5: "6+", c6: "13+" },
-  r2: { c1: "\u22123+", c2: "17+", c3: "8+", c4: "11+", c5: "2+", c6: "15+" },
-  r3: { c1: "7+", c2: "\u2014", c3: "x+", c4: "5+", c5: "\u20132+" },
+  r2: { c1: "\u{2212}3+", c2: "17+", c3: "8+", c4: "11+", c5: "2+", c6: "15+" },
+  r3: { c1: "7+", c2: "\u{2014}", c3: "x+", c4: "5+", c5: "\u{2013}2+" },
   r4: { c1: "4+", c2: "9+", c3: "9+", c4: "3+", c5: "1+", c6: "7+" },
   r5: { c1: "1+", c2: "2+", c3: "6+", c4: "8+", c5: "3+", c6: "4+" },
   r6: { __missing: true },
 };
 const PACE = {
-  r1: { pace: "Hasty", time: "2 beats (20 ticks)", throwModifier: "\u22123", automaticFailure: "1-3", mishapDegree: "By tier, less one" },
+  r1: { pace: "Hasty", time: "2 beats (20 ticks)", throwModifier: "\u{2212}3", automaticFailure: "1-3", mishapDegree: "By tier, less one" },
   r2: { pace: "the REGULAR pace*", time: "1 tide", throwModifier: "0", automaticFailure: "1", mishapDegree: "By tier" },
-  r3: { pace: "Meth odical", time: "\u2014", throwModifier: "+2", automaticFailure: "1\u20132", mishapDegree: "As the level, plus 1" },
+  r3: { pace: "Meth odical", time: "\u{2014}", throwModifier: "+2", automaticFailure: "1\u{2013}2", mishapDegree: "As the level, plus 1" },
 };
 const DEGREES = {
   r1: { min: 1, max: 2, degree: "Alpha" },
@@ -44,7 +44,7 @@ const DEGREES = {
 };
 const MISHAP = {
   r1: { label: 1, c1: "R1 D1", c2: "R1 D2", c3: "R1 D3" },
-  r2: { label: 2, c1: "R2 D1", c2: "R2 D2", c3: "\u2014" },
+  r2: { label: 2, c1: "R2 D1", c2: "R2 D2", c3: "\u{2014}" },
   r3: { label: 3, c1: "R3 D1", c2: "R3 D2", c3: "R3 D3" },
   r4: { label: "4", c1: "R4 D1", c2: "R4 D2", c3: "R4 D3" },
   r5: { label: 5, c1: "R5 D1", c2: "R5 D2", c3: "R5 D3" },
@@ -79,26 +79,26 @@ const keys = (r) => r.blocks.map((b) => b.key);
 /* ------------------------------ cell parsers ------------------------------ */
 
 t("a target reads sign forms, a trailing plus, and dash and minus characters as negative", () => {
-  const cases = [["11+", 11], ["-1+", -1], ["\u22121+", -1], ["\u20132", -2], ["\u2014 3+", -3], ["- 4", -4], ["+5", 5], ["7", 7], ["0+", 0], ["-0", 0], [12, 12], ["8+*", 8]];
+  const cases = [["11+", 11], ["-1+", -1], ["\u{2212}1+", -1], ["\u{2013}2", -2], ["\u{2014} 3+", -3], ["- 4", -4], ["+5", 5], ["7", 7], ["0+", 0], ["-0", 0], [12, 12], ["8+*", 8]];
   for (const [cell, want] of cases) assert.equal(T.parseTarget(cell), want, String(cell));
-  for (const cell of ["\u2014", "-", "", null, undefined, "x+", "1.5", "3 4", {}]) assert.equal(T.parseTarget(cell), null, String(cell));
+  for (const cell of ["\u{2014}", "-", "", null, undefined, "x+", "1.5", "3 4", {}]) assert.equal(T.parseTarget(cell), null, String(cell));
 });
 
 t("a modifier reads plus, minus and dash forms and refuses a bare dash", () => {
-  assert.deepEqual(["+3", "\u22122", "\u20132", "-1", "0", " + 4 ", 5].map(T.parseModifier), [3, -2, -2, -1, 0, 4, 5]);
-  for (const cell of ["\u2014", "-", "", "3+", "two", null]) assert.equal(T.parseModifier(cell), null, String(cell));
+  assert.deepEqual(["+3", "\u{2212}2", "\u{2013}2", "-1", "0", " + 4 ", 5].map(T.parseModifier), [3, -2, -2, -1, 0, 4, 5]);
+  for (const cell of ["\u{2014}", "-", "", "3+", "two", null]) assert.equal(T.parseModifier(cell), null, String(cell));
 });
 
 t("a band reads a range with either dash, a single face, open ends, and an ordinal suffix", () => {
   assert.deepEqual(T.parseBand("1-3"), { min: 1, max: 3 });
-  assert.deepEqual(T.parseBand("1\u20133"), { min: 1, max: 3 });
-  assert.deepEqual(T.parseBand("3 \u2212 1"), { min: 1, max: 3 });
+  assert.deepEqual(T.parseBand("1\u{2013}3"), { min: 1, max: 3 });
+  assert.deepEqual(T.parseBand("3 \u{2212} 1"), { min: 1, max: 3 });
   assert.deepEqual(T.parseBand("2"), { min: 2, max: 2 });
   assert.deepEqual(T.parseBand("6+"), { min: 6, max: null });
   assert.deepEqual(T.parseBand("6 or higher"), { min: 6, max: null });
   assert.deepEqual(T.parseBand("2 or lower"), { min: null, max: 2 });
   assert.deepEqual(T.parseBand("3rd"), { min: 3, max: 3 });
-  for (const cell of ["\u2014", "", "most", null]) assert.equal(T.parseBand(cell), null, String(cell));
+  for (const cell of ["\u{2014}", "", "most", null]) assert.equal(T.parseBand(cell), null, String(cell));
 });
 
 t("a pace cell is matched by its word, in three wordings, with split letters and decoration", () => {
@@ -114,9 +114,9 @@ t("a degree rule reads a signed number, a worded shift, or no shift; anything el
   assert.equal(T.parseShift("By tier"), 0);
   assert.equal(T.parseShift("By tier, less one"), -1);
   assert.equal(T.parseShift("As the level, plus 1"), 1);
-  assert.equal(T.parseShift("By level \u22122"), -2);
+  assert.equal(T.parseShift("By level \u{2212}2"), -2);
   assert.equal(T.parseShift("tier, 2 higher"), 2);
-  for (const cell of ["Special", "less", "level 3", "", "\u2014", null]) assert.equal(T.parseShift(cell), null, String(cell));
+  for (const cell of ["Special", "less", "level 3", "", "\u{2014}", null]) assert.equal(T.parseShift(cell), null, String(cell));
 });
 
 /* ------------------------------ the grid reader ------------------------------ */
@@ -205,7 +205,7 @@ t("the pace table reads each pace by its word with time, modifier, band and degr
 });
 
 t("a pace two rows name is ambiguous and a pace no row names is absent; a bad cell is null, not 0", () => {
-  const p = T.readPace({ r1: { ...PACE.r1 }, r2: { ...PACE.r1 }, r3: { ...PACE.r2, throwModifier: "\u2014", automaticFailure: "n/a" } });
+  const p = T.readPace({ r1: { ...PACE.r1 }, r2: { ...PACE.r1 }, r3: { ...PACE.r2, throwModifier: "\u{2014}", automaticFailure: "n/a" } });
   assert.equal(p.paces.hasty, null);
   assert.equal(p.paces.methodical, null);
   assert.equal(p.paces.regular.modifier, null);
@@ -442,7 +442,7 @@ t("a pace that is not imported blocks, and so does one whose modifier or band wi
   const r = run({ pace: "slow" });
   assert.equal(r.outcome, null);
   assert.deepEqual(r.blocks.find((b) => b.key === "paceNotImported").missing, ["row"]);
-  const bad = { ...PACE, r2: { ...PACE.r2, throwModifier: "\u2014", automaticFailure: "?" } };
+  const bad = { ...PACE, r2: { ...PACE.r2, throwModifier: "\u{2014}", automaticFailure: "?" } };
   const read = T.readCeremonyTables("gnosis", { table: (doc, id) => ({ performanceGrid: GRID, paceTable: bad, ceremonyDegree: DEGREES, mishapTable: MISHAP }[id]) });
   const r2 = resolveCeremony(base(), read);
   assert.equal(r2.outcome, null);
@@ -547,7 +547,7 @@ t("an overridden table reads with byHand set and no cite, and only its own figur
 
 t("a cell that will not parse is null, never a guess", () => {
   const prose = T.readGnosisProse(
-    { botch: { damageOnBotch: 0 }, corruption: { creates: "many" }, purification: { stigmaOnFailure: 2.5, souls: -3, rest: "\u2014", rite: 4 } },
+    { botch: { damageOnBotch: 0 }, corruption: { creates: "many" }, purification: { stigmaOnFailure: 2.5, souls: -3, rest: "\u{2014}", rite: 4 } },
     { botch: { cite: "B" }, corruption: { cite: "C" }, purification: { cite: "P" } },
   );
   assert.equal(prose.present, true);

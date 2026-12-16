@@ -314,9 +314,9 @@ async function runLevelUp(actor) {
         hp: `${oldMax} → ${newMax}`,
       })}</p>${grantNames.length ? `<p>${grantNames.map((n) => foundry.utils.escapeHTML(n)).join(", ")}</p>` : ""}`,
     });
-  } catch (err) {
-    console.error(`${MODULE_ID} | level-up of ${actor.name} stopped at ${step}`, err);
-    notifyFault("error", game.i18n.format(`${LANG_PREFIX}.levelup.failed.${step}`, { name: actor.name, error: err?.message ?? String(err) }));
+  } catch (error) {
+    console.error(`${MODULE_ID} | level-up of ${actor.name} stopped at ${step}`, error);
+    notifyFault("error", game.i18n.format(`${LANG_PREFIX}.levelup.failed.${step}`, { name: actor.name, error: error?.message ?? String(error) }));
   }
 }
 
@@ -416,7 +416,7 @@ export function guardLevelWrite(actor, changes, options) {
   const flag = actor.getFlag(MODULE_ID, FLAG_CLASSES) ?? {};
   // A class bound by an apply that its shelf has let go is not absent: its half
   // of this guard runs once it loads (`settleLevelWrite`).
-  const deferred = !classItem && !!(flag.uuid || flag.key);
+  const deferred = !classItem && Boolean(flag.uuid || flag.key);
   if (!classItem && !deferred) return;
   const held = levelOf(actor);
   // A form submits every field, so a level equal to the held one sets nothing.
@@ -496,12 +496,12 @@ function followLevel(actor, classItem, changes, level, past = null) {
   const election = standing?.class === classKey ? standing.applies : null;
   const { update, level: rowLevel } = classUpdateData(actor, classItem, level, { election });
   // `past` is the write as it stood before it landed, for a fold made after it did.
-  const own =
-    past?.own ??
-    ((path) => {
-      const written = getProperty(changes, path);
-      return written !== undefined && !sameValue(written, getProperty(actor, path));
-    });
+  const own
+    = past?.own
+      ?? ((path) => {
+        const written = getProperty(changes, path);
+        return written !== undefined && !sameValue(written, getProperty(actor, path));
+      });
   for (const [path, value] of Object.entries(update)) {
     if (path === "system.details.level" || path === "system.details.class" || own(path)) continue;
     setProperty(changes, path, value);
@@ -561,7 +561,7 @@ async function onActorUpdate(actor, changes, options, userId) {
   const token = options?.[MODULE_ID]?.[SETTLE];
   const settle = settling.get(token);
   settling.delete(token);
-  if (settle) await settleLevelWrite(actor, settle).catch((err) => console.error(`${MODULE_ID} | the level write's class half failed`, err));
+  if (settle) await settleLevelWrite(actor, settle).catch((error) => console.error(`${MODULE_ID} | the level write's class half failed`, error));
   if (!(actor instanceof Actor) || !earnsExperience(actor)) return;
   if (foundry.utils.getProperty(changes, XP_PATH) === undefined) return;
   if (isZeroLevel(actor)) {

@@ -39,7 +39,7 @@ for (const CONFIG of CONFIGS) {
   for (const line of cfg.split("\n")) {
     const body = line.slice(line.indexOf("{") + 1);
     if (!line.includes("{") || !line.includes(":")) continue;
-    for (const m of body.matchAll(/([a-zA-Z][a-zA-Z0-9_]*)\s*:/g)) {
+    for (const m of body.matchAll(/([a-z]\w*)\s*:/gi)) {
       if (!declared.has(m[1])) declared.set(m[1], `${rel}: ${line.trim()}`.slice(0, 110));
     }
   }
@@ -52,7 +52,7 @@ const walk = (dir) => {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const f = path.join(dir, e.name);
     if (e.isDirectory()) walk(f);
-    else if (f.endsWith(".mjs") && !CONFIGS.some((c) => path.resolve(f) === path.resolve(c))) {
+    else if (f.endsWith(".mjs") && CONFIGS.every((c) => !(path.resolve(f) === path.resolve(c)))) {
       sources.push([f, fs.readFileSync(f, "utf8")]);
     }
   }

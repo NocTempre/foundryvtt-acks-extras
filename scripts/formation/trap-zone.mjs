@@ -118,7 +118,6 @@ export function findTrapZone(formation) {
   return findZone(formation, TRAP_ZONE_TYPE);
 }
 
-
 /* -------------------------------------------- */
 /*  Placements                                  */
 /* -------------------------------------------- */
@@ -154,7 +153,7 @@ export function zonePlacement(zone) {
     uuid: zone.behavior.uuid,
     trapUuid: s.trapUuid ?? "",
     state: s.state,
-    known: !!s.known,
+    known: Boolean(s.known),
     repeatLock: s.repeatLock ?? {},
     searchLock: s.searchLock ?? {},
     // Objects go in as forced replacements: an update merges, so a patch
@@ -222,7 +221,7 @@ function placesUnder(token) {
   for (const region of token.parent?.regions ?? []) {
     if (!standing.has(region)) continue;
     const place = placeOfRegion(region);
-    if (place && !out.some((held) => held.place.uuid === place.uuid)) out.push({ place, region });
+    if (place && out.every((held) => !(held.place.uuid === place.uuid))) out.push({ place, region });
   }
   return out;
 }
@@ -244,7 +243,7 @@ export function wallPlacement(wall) {
     uuid: wall.uuid,
     trapUuid: t.trapUuid ?? "",
     state: t.state ?? STATES.armed,
-    known: !!t.known,
+    known: Boolean(t.known),
     repeatLock: t.repeatLock ?? {},
     searchLock: t.searchLock ?? {},
     write: (patch) => setWallTrap(wall, patch),
@@ -491,7 +490,7 @@ export async function sweepForTraps(formation, { from = null, to = null, hurried
     .map((p) => ({ ...p, distanceFeet: placementDistanceFeet(p, path) }))
     .filter((p) => p.state === STATES.armed && !p.known && p.distanceFeet <= reach);
   for (const own of included) {
-    if (own.state === STATES.armed && !own.known && !candidates.some((p) => p.uuid === own.uuid)) {
+    if (own.state === STATES.armed && !own.known && candidates.every((p) => !(p.uuid === own.uuid))) {
       candidates.push({ ...own, distanceFeet: 0 });
     }
   }
@@ -505,7 +504,7 @@ export async function sweepForTraps(formation, { from = null, to = null, hurried
 
   for (const placement of candidates) {
     const trap = await trapFor(placement);
-    const crude = !!trap?.system?.crude;
+    const crude = Boolean(trap?.system?.crude);
     let lock = placement.searchLock;
     let spotted = false;
     const ownRows = [];
@@ -1060,7 +1059,7 @@ export async function attemptDisarm(formation, actor, { mode = "methodical", ext
 
   const trap = await trapFor(target);
   if (!trap) return { ok: false, reason: "noTrap" };
-  const crude = !!trap.system.crude;
+  const crude = Boolean(trap.system.crude);
   const cfgKey = mode === "hasty" ? "trapbreakHasty" : "trapbreakMethodical";
   const check = resolveCheck(actor, PARTY_CHECKS[cfgKey]);
 
@@ -1163,8 +1162,8 @@ async function dischargeIfChosen(formation, uuid, actor, askUserId) {
     if (now?.state !== STATES.disarmed) return;
     await now.write({ state: STATES.discharged });
     await whisper(`<p>${loc("dischargedAfter", { name: foundry.utils.escapeHTML(String(actor?.name ?? "")) })}</p>`, formation);
-  } catch (err) {
-    console.error(`${MODULE_ID} | a trap's disarm-or-discharge answer could not be applied`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | a trap's disarm-or-discharge answer could not be applied`, error);
   }
 }
 

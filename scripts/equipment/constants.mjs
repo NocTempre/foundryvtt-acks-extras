@@ -237,4 +237,3 @@ export const LOADOUT_PARTS_FLAG = "loadoutParts";
  * add their own. An effect created under another id is found by its flag.
  */
 export const LOADOUT_EFFECT_ID = "acksExtLoadout00";
-

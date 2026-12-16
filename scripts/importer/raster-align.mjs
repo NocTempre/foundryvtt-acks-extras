@@ -134,9 +134,7 @@ function cellsIn(C, A, B, roi, margin, every = 1) {
     for (let r = Math.floor(Math.min(...rs)) - 1; r <= Math.ceil(Math.max(...rs)) + 1; r++) {
       const cx = C[0] + q * A[0] + r * B[0];
       const cy = C[1] + q * A[1] + r * B[1];
-      if (cx > x0 + margin && cx < x1 - margin && cy > y0 + margin && cy < y1 - margin) {
-        if (k++ % every === 0) out.push([q, r]);
-      }
+      if (cx > x0 + margin && cx < x1 - margin && cy > y0 + margin && cy < y1 - margin && k++ % every === 0) out.push([q, r]);
     }
   }
   return out;
@@ -283,7 +281,7 @@ export function findLattice(image, expect) {
     }
   }
   let f = refine(m, W, H, best[1], A0, B0, cellsIn(best[1], A0, B0, win, reach), "C", [1, 0.25, 0.06]);
-  for (const frac of [0.5, 1.0]) {
+  for (const frac of [0.5, 1]) {
     const sub = [cx - frac * cx, cy - frac * cy, cx + frac * (W - cx), cy + frac * (H - cy)];
     const cells = cellsIn(f.C, f.A, f.B, sub, 0.5 * Math.hypot(...f.B), frac === 1 ? 2 : 1);
     f = refine(m, W, H, f.C, f.A, f.B, cells, "CAB");

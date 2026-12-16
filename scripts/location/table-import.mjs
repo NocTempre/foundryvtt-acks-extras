@@ -100,9 +100,9 @@ export async function writeCodecTables(doc, entries, { decision = null, edits = 
       const out = await writeOne(doc, entry, { decision, claims, pack });
       report[out.changed ? "wrote" : "unchanged"].push(entry.tableId);
       report.held.push(...out.held);
-    } catch (err) {
-      console.error(`${MODULE_ID} | writing ${doc.id}.${entry.tableId} failed`, err);
-      notifyFault("error", game.i18n.format("ACKS-LOCATION.tables.writeFailed", { table: `${doc.id}.${entry.tableId}`, reason: err?.message ?? String(err) }));
+    } catch (error) {
+      console.error(`${MODULE_ID} | writing ${doc.id}.${entry.tableId} failed`, error);
+      notifyFault("error", game.i18n.format("ACKS-LOCATION.tables.writeFailed", { table: `${doc.id}.${entry.tableId}`, reason: error?.message ?? String(error) }));
       report.refused.push(entry.tableId);
     }
   }
@@ -195,7 +195,7 @@ async function writeOne(doc, { tableId, table, codec }, { decision, claims, pack
   let folderId = null;
   const folder = async () => {
     const hasSubs = built.some((b) => b.subKey);
-    // eslint-disable-next-line require-atomic-updates -- a memo of the folder this import found or made; nothing else writes it
+
     folderId ??= (await ensureFolderIn(pack, "RollTable", [tableLabel(doc.id), ...(hasSubs ? [tableLabel(tableId)] : [])], { claims }))?.id ?? null;
     return folderId;
   };
@@ -268,8 +268,8 @@ export async function removeCodecTables(docId) {
   if (ids.length) await RollTable.deleteDocuments(ids, { pack: pack.collection });
   const folder = [...pack.folders].find((f) => f.type === "RollTable" && !f.folder && f.name === tableLabel(docId));
   if (folder && ids.length) {
-    await Folder.deleteDocuments([folder.id], { pack: pack.collection, deleteSubfolders: true, deleteContents: false }).catch((err) =>
-      console.warn(`${MODULE_ID} | could not remove the ${docId} folder of the rules compendium`, err),
+    await Folder.deleteDocuments([folder.id], { pack: pack.collection, deleteSubfolders: true, deleteContents: false }).catch((error) =>
+      console.warn(`${MODULE_ID} | could not remove the ${docId} folder of the rules compendium`, error),
     );
   }
   await redecode(docId);

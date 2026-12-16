@@ -303,8 +303,8 @@ export function outcomeOf(result, { name, inCombat, t = say, conditionName = con
   if (!result.done) {
     const r = result.refusal ?? { kind: "unknown" };
     const set = result.plan?.key ? t(w(`set.${result.plan.key}`)) : "";
-    const reason =
-      r.kind === "violation"
+    const reason
+      = r.kind === "violation"
         ? (r.messages ?? []).join(" ")
         : r.kind === "condition"
           ? t(w("refused.condition"), { name, cost, conditions: names(r.conditions ?? []) })

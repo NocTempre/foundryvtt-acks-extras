@@ -271,7 +271,7 @@ function summonStamps({ summoner, source, spellId, cast, user }) {
   const spellName = spellId ? (summoner.items.get(spellId)?.name ?? "") : "";
   return {
     flags: summonFlags(summoner.uuid, { sourceUuid: source.uuid, name: source.name, spellId, spellName, castId: cast.castId, at: game.time.worldTime }),
-    ownership: summonOwnership(summoner.ownership, [user.id], (id) => !!game.users.get(id)?.isGM),
+    ownership: summonOwnership(summoner.ownership, [user.id], (id) => Boolean(game.users.get(id)?.isGM)),
   };
 }
 
@@ -288,7 +288,7 @@ function summonStamps({ summoner, source, spellId, cast, user }) {
  * @returns {Promise<object[]>}
  */
 async function stashTokens({ copy, scene, at, count, flags, ownership }) {
-  const rolling = copy.type === "monster" && !!game.settings.get("acks", "autoRollMonsterHP");
+  const rolling = copy.type === "monster" && Boolean(game.settings.get("acks", "autoRollMonsterHP"));
   const stashes = [];
   for (let i = 0; i < count; i++) {
     const place = { x: at.x, y: at.y, actorLink: false, hidden: false, delta: { ownership, flags } };
@@ -444,7 +444,7 @@ function heldRows(held) {
  */
 async function dismissOp({ summonerUuid, tokenUuids, held, user }) {
   const summoner = await fromUuid(summonerUuid);
-  const tokens = [...new Set(tokenUuids ?? [])].slice(0, MAX_DISMISS).map(docOf).filter((t) => t?.documentName === "Token");
+  const tokens = [...new Set(tokenUuids)].slice(0, MAX_DISMISS).map(docOf).filter((t) => t?.documentName === "Token");
   const rows = heldRows(Array.isArray(held) ? held.slice(0, Math.max(0, MAX_DISMISS - tokens.length)) : []);
   const verdict = checkDismissRequest({ user, summoner, tokens, held: rows });
   if (!verdict.ok) return refused(verdict.reason);
@@ -505,7 +505,7 @@ export async function applyControlEnd(summoner, { castId, outcome } = {}) {
   if (!summoner?.uuid || !castId) return refused("noCast");
   const { tokens, held } = castSummons(summoner, castId);
   // What a creature that turned hostile is given back: the owners a summons grants its summoner's owners, and the disposition its world copy's prototype token gives, the source `getTokenDocument` reads when a summons is made.
-  const grant = summonOwnership(summoner.ownership, [], (id) => !!game.users.get(id)?.isGM);
+  const grant = summonOwnership(summoner.ownership, [], (id) => Boolean(game.users.get(id)?.isGM));
   let dispositionUnread = 0;
   const lookOf = (actorId) => {
     const look = game.actors?.get(actorId)?.prototypeToken?.disposition;
@@ -578,7 +578,7 @@ export async function applyControlEnd(summoner, { castId, outcome } = {}) {
     const amended = answer.amended?.length ?? 0;
     done.stamped += amended;
     done.hostile += amended;
-    for (const who of answer.left ?? []) left.push({ partyId, actorId: who.actorId, name: String(who.name ?? ""), tokenUuid: who.tokenUuid ?? null, deployed: !!who.deployed });
+    for (const who of answer.left ?? []) left.push({ partyId, actorId: who.actorId, name: String(who.name ?? ""), tokenUuid: who.tokenUuid ?? null, deployed: Boolean(who.deployed) });
     for (const who of answer.kept ?? []) kept.push({ partyId, actorId: who.actorId, name: String(who.name ?? "") });
   }
   return { ok: true, outcome: plan.outcome, ...done, ...(dispositionUnread ? { dispositionUnread } : {}), ...(left.length ? { left } : {}), ...(kept.length ? { kept } : {}) };
@@ -621,8 +621,8 @@ async function variantOp({ summonerUuid, templateUuid, pins = {}, spellId = "", 
   if (template?.type !== TEMPLATE_TYPE) return refused("badSource");
   if (!sourceReadable(template, user)) return refused("unreadable");
   const { generateFromTemplate } = await import("./template-generate.mjs");
-  const made = await generateFromTemplate(template, { pins: pins && typeof pins === "object" ? pins : {} }).catch((err) => {
-    console.error(`${MODULE_ID} | a summoned family's creature could not be made`, err);
+  const made = await generateFromTemplate(template, { pins: pins && typeof pins === "object" ? pins : {} }).catch((error) => {
+    console.error(`${MODULE_ID} | a summoned family's creature could not be made`, error);
     return null;
   });
   if (!made) return refused("noCopy");
@@ -681,7 +681,7 @@ async function previewsFor(source, summoner, count) {
     // A token is placed on a level, and core defaults one to the scene's first
     // rather than the one the seat is looking at.
     if (canvas.level?.id) data.level = canvas.level.id;
-    if (images.length) data.texture = { ...(data.texture ?? {}), src: images[Math.floor(Math.random() * images.length)] };
+    if (images.length) data.texture = { ...data.texture, src: images[Math.floor(Math.random() * images.length)] };
     return data;
   });
 }
@@ -701,7 +701,7 @@ export async function summonVerdict(summoner, { sourceUuid, count = 1, spellId =
   await spellTwinReady(summoner, spellId);
   const verdict = checkPlaceRequest({ user: game.user, summoner, source, scene, count, spellId });
   // A seat that is no GM cannot tell a creature that is gone from one on a shelf closed to it: a ref its spell carries that nothing here answers reads as the second.
-  const closed = verdict.reason === "badSource" && !source && !!spellId && !!normalizeRef(sourceUuid) && !game.user.isGM;
+  const closed = verdict.reason === "badSource" && !source && Boolean(spellId) && Boolean(normalizeRef(sourceUuid)) && !game.user.isGM;
   if (!verdict.ok) return refused(closed ? "unreadable" : verdict.reason);
   if (!canvas?.ready || !scene) return refused("noCanvas");
   if (game.paused && !game.user.isGM) return refused("paused");
@@ -740,8 +740,8 @@ async function clickPlacement(summoner, { scene, source, count, preConfirm, rang
   try {
     const placed = await canvas.tokens.placeTokens(await previewsFor(source, summoner, count), { create: false, preConfirm: gate });
     return { positions: placedPositions(placed) };
-  } catch (err) {
-    console.error(`${MODULE_ID} | summon placement failed`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | summon placement failed`, error);
     return { reason: "placement" };
   }
 }
@@ -891,7 +891,7 @@ function entryToken(entry, scene) {
  * @returns {Promise<{ok: boolean, reason?: string, deleted?: number, refused?: number}>}
  */
 export async function dismissSummons(summoner, { tokens, entries, held, scene = sceneNow(), castId = "", confirm = true } = {}) {
-  const named = !!(tokens || entries || held);
+  const named = Boolean(tokens || entries || held);
   let chosen = [...(tokens ?? [])];
   let chosenHeld = [...(held ?? [])];
   for (const entry of entries ?? []) {
@@ -1032,8 +1032,8 @@ export async function pickSummon(summoner, { spell, options = [], resolveRef } =
     classes: PROMPT_CLASSES,
     window: { title },
     content:
-      `<div class="form-group"><label>${esc(loc("creature"))}</label><select name="source">${choices}</select></div>` +
-      `<div class="form-group"><label>${esc(loc("count"))}</label><input type="number" name="count" value="${opening}" min="1" max="${MAX_SUMMONS}" step="1"></div>`,
+      `<div class="form-group"><label>${esc(loc("creature"))}</label><select name="source">${choices}</select></div>`
+      + `<div class="form-group"><label>${esc(loc("count"))}</label><input type="number" name="count" value="${opening}" min="1" max="${MAX_SUMMONS}" step="1"></div>`,
     render: (_event, dialog) => {
       const root = dialog.element;
       const select = root?.querySelector?.('select[name="source"]');
@@ -1081,16 +1081,16 @@ export async function promptSummon(summoner) {
   const spells = [...summoner.items].filter((i) => i.type === "spell").sort((a, b) => a.name.localeCompare(b.name));
   const spellField = spells.length
     ? `<div class="form-group"><label>${esc(loc("spell"))}</label><select name="spell"><option value="">—</option>${spells
-        .map((i) => `<option value="${esc(i.id)}">${esc(i.name)}</option>`)
-        .join("")}</select></div>`
+      .map((i) => `<option value="${esc(i.id)}">${esc(i.name)}</option>`)
+      .join("")}</select></div>`
     : "";
   const form = await DialogV2.prompt({
     classes,
     window: { title: loc("title") },
     content:
-      `<div class="form-group"><label>${esc(loc("creature"))}</label><select name="source">${options}</select></div>` +
-      `<div class="form-group"><label>${esc(loc("count"))}</label><input type="number" name="count" value="1" min="1" max="${MAX_SUMMONS}" step="1"></div>` +
-      spellField,
+      `<div class="form-group"><label>${esc(loc("creature"))}</label><select name="source">${options}</select></div>`
+      + `<div class="form-group"><label>${esc(loc("count"))}</label><input type="number" name="count" value="1" min="1" max="${MAX_SUMMONS}" step="1"></div>${
+        spellField}`,
     ok: {
       label: loc("place"),
       callback: (_event, button) => ({

@@ -102,7 +102,7 @@ function current() {
 }
 
 /** Does every character throw this row proficiently: a throwables kind, or a thrown flask by its printed name? */
-const throwsAsAnyone = (_key, row) => !!row.throwable || (!!(row.thrown || row.missile) && IMPROVISED_THROWN.test(row.name ?? ""));
+const throwsAsAnyone = (_key, row) => Boolean(row.throwable) || (Boolean(row.thrown || row.missile) && IMPROVISED_THROWN.test(row.name ?? ""));
 
 /**
  * The source `registerWeaponSource` takes: its fields read the registry at

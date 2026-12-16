@@ -14,10 +14,10 @@ import { averageMonthDaysOf, currentCalendar } from "../../lib/world-time.mjs";
  * (solo-work) variant before the slash is the one a lone commission uses.
  */
 export function parseMoneyCp(text) {
-  const primary = String(text ?? "").split("/")[0];
+  const primary = String(text ?? "").split("/", 1)[0];
   let cp = 0;
   for (const m of primary.matchAll(/([\d,]+(?:\.\d+)?)\s*(gp|sp|cp)/gi)) {
-    const n = Number(m[1].replace(/,/g, ""));
+    const n = Number(m[1].replaceAll(",", ""));
     cp += Math.round(n * (m[2].toLowerCase() === "gp" ? 100 : m[2].toLowerCase() === "sp" ? 10 : 1));
   }
   return cp;

@@ -64,7 +64,7 @@ async function readStdin() {
 function directory(word, from) {
   if (!word || /[$`*?]/.test(word)) return null;
   let target = word;
-  const msys = /^\/([a-zA-Z])(\/.*)?$/.exec(target);
+  const msys = /^\/([a-z])(\/.*)?$/i.exec(target);
   if (process.platform === "win32" && msys) target = `${msys[1].toUpperCase()}:${msys[2] ?? "/"}`;
   if (target === "~" || target.startsWith("~/")) target = path.join(os.homedir(), target.slice(1));
   return from === null && !path.isAbsolute(target) ? null : path.resolve(from ?? "", target);
@@ -125,7 +125,7 @@ function reason(verb, rest, privateIndex) {
       return unstages ? null : "`git reset` to a commit moves the branch every session is on, and `--hard` discards their changes; `git reset -- <paths>` unstages";
     }
     case "restore": {
-      const short = rest.filter((a) => /^-[A-Za-z]+$/.test(a)).join("");
+      const short = rest.filter((a) => /^-[A-Z]+$/i.test(a)).join("");
       const indexOnly = (has("--staged") || short.includes("S")) && !has("--worktree") && !short.includes("W");
       return indexOnly ? null : "`git restore` discards changes without knowing whose they are; `git restore --staged <paths>` unstages";
     }
@@ -159,7 +159,7 @@ function skipsHooks(verb, rest, configs) {
     for (const a of rest) {
       if (a === "--") break;
       if (a === "--no-verify") return "`git commit --no-verify` skips the repository's hooks";
-      if (!/^-[A-Za-z]+$/.test(a)) continue;
+      if (!/^-[A-Z]+$/i.test(a)) continue;
       // Short flags combine; one that takes a value ends the run of flags.
       for (const letter of a.slice(1)) {
         if (letter === "n") return "`git commit -n` skips the repository's hooks";
@@ -185,8 +185,8 @@ function refuse(text, assumed) {
       hookEventName: "PreToolUse",
       permissionDecision: "deny",
       permissionDecisionReason:
-        text +
-        (assumed ? ` The command's directory is computed, so it was judged in ${assumed}; spell the path out to have it judged where it runs.` : ""),
+        text
+        + (assumed ? ` The command's directory is computed, so it was judged in ${assumed}; spell the path out to have it judged where it runs.` : ""),
     },
   }));
 }
@@ -194,9 +194,9 @@ function refuse(text, assumed) {
 /** Refuse a command that goes around the commit tool. */
 function deny(why, assumed) {
   refuse(
-    `${why}. Several sessions write in this working tree. Commit with ` +
-      `\`node ${TOOL}\` (the \`acks-commit\` skill), and undo an edit of ` +
-      `your own with the Edit tool. The rule is .claude/rules/shared-tree.md.`,
+    `${why}. Several sessions write in this working tree. Commit with `
+    + `\`node ${TOOL}\` (the \`acks-commit\` skill), and undo an edit of `
+    + `your own with the Edit tool. The rule is .claude/rules/shared-tree.md.`,
     assumed,
   );
 }
@@ -204,9 +204,9 @@ function deny(why, assumed) {
 /** Refuse a command that skips the hooks. */
 function denyHooks(why, assumed) {
   refuse(
-    `${why}, and they run the pre-commit IP quarantine (tools/ip-quarantine.mjs). ` +
-      `Commit with them armed: a bare \`git commit\` in a linked work tree, \`node ${TOOL}\` in main's tree. ` +
-      `The rule is .claude/rules/ip-doctrine.md, "Enforcement".`,
+    `${why}, and they run the pre-commit IP quarantine (tools/ip-quarantine.mjs). `
+    + `Commit with them armed: a bare \`git commit\` in a linked work tree, \`node ${TOOL}\` in main's tree. `
+    + `The rule is .claude/rules/ip-doctrine.md, "Enforcement".`,
     assumed,
   );
 }

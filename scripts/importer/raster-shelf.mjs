@@ -76,11 +76,11 @@ export function stagedHold(name, source, file) {
   if (!name.startsWith(lead)) return null;
   const rest = name.slice(lead.length);
   const dot = rest.lastIndexOf(".");
-  if (dot < 0 || !STAGED_EXTS.has(rest.slice(dot + 1).toLowerCase())) return null;
+  if (dot === -1 || !STAGED_EXTS.has(rest.slice(dot + 1).toLowerCase())) return null;
   const middle = rest.slice(0, dot);
   if (middle === "") return "";
   const token = middle.startsWith("-") ? middle.slice(1) : "";
-  return /^[A-Za-z0-9]+$/.test(token) ? token : null;
+  return /^[A-Z0-9]+$/i.test(token) ? token : null;
 }
 
 /** The name, without its extension, one hold's picture of a source's file is made under. */
@@ -155,9 +155,9 @@ const carries = (b, offset, want) => want.every((v, i) => b[offset + i] === v);
  */
 export function sniffPicture(bytes) {
   const b = octets(bytes);
-  if ([[0x49, 0x49, 0x2a, 0], [0x4d, 0x4d, 0, 0x2a], [0x49, 0x49, 0x2b, 0], [0x4d, 0x4d, 0, 0x2b]].some((magic) => carries(b, 0, magic))) return "tiff";
-  if (carries(b, 0, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return "png";
-  if (carries(b, 0, [0xff, 0xd8, 0xff])) return "jpeg";
+  if ([[0x49, 0x49, 0x2A, 0], [0x4D, 0x4D, 0, 0x2A], [0x49, 0x49, 0x2B, 0], [0x4D, 0x4D, 0, 0x2B]].some((magic) => carries(b, 0, magic))) return "tiff";
+  if (carries(b, 0, [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])) return "png";
+  if (carries(b, 0, [0xFF, 0xD8, 0xFF])) return "jpeg";
   if (carries(b, 0, codes("RIFF")) && carries(b, 8, codes("WEBP"))) return "webp";
   if (carries(b, 4, codes("ftyp"))) {
     // the file type box lists its major brand, a minor version, then compatible brands
@@ -273,12 +273,12 @@ export class RasterShelf {
 
   /** Whether this file of the source is held. */
   held(source, file) {
-    return !!this.#entry(source, file);
+    return Boolean(this.#entry(source, file));
   }
 
   /** Whether the source has a record this seat may not read, so that `held` cannot tell this seat what is held. */
   unseen(source) {
-    return !!this.#p.unseen?.(source);
+    return Boolean(this.#p.unseen?.(source));
   }
 
   /** The files of the source that are held, in the registry's order. */
@@ -299,7 +299,7 @@ export class RasterShelf {
   /** Whether this session holds the picked File of the file's current hold (so the pixels and Add to server need no pick). */
   hasFile(source, file) {
     const entry = this.#entry(source, file);
-    return !!entry && this.#files.has(this.#key(source, file, entry.hold));
+    return Boolean(entry) && this.#files.has(this.#key(source, file, entry.hold));
   }
 
   /**
@@ -446,7 +446,7 @@ export class RasterShelf {
     }
     const gone = files.filter((file) => {
       const path = this.#entry(source, file)?.path;
-      return !!path && !names.has(fileName(path));
+      return Boolean(path) && !names.has(fileName(path));
     });
     return { copies, gone };
   }
@@ -656,9 +656,9 @@ let worldShelf = null;
  */
 export function worldRasterShelf() {
   worldShelf ??= new RasterShelf({
-    isGM: () => !!game.user?.isGM,
+    isGM: () => Boolean(game.user?.isGM),
     record: (source) => readableJournal(source)?.getFlag(MODULE_ID, RASTER_FLAG) ?? null,
-    unseen: (source) => !!game.journal?.get(journalId(source)) && !readableJournal(source),
+    unseen: (source) => Boolean(game.journal?.get(journalId(source))) && !readableJournal(source),
     writeFile: (source, file, entry) => writeFile(source, file, entry, game.i18n.localize(RASTERS[source]?.labelKey ?? source)),
     dropRecord: async (source) => void (await game.journal.get(journalId(source))?.delete()),
     uploadRaw: async (name, upload, type) => {

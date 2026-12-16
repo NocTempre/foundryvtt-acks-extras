@@ -26,7 +26,7 @@ export { hash36 } from "../lib/source-stamp.mjs";
  * checks under the other.
  */
 export const foldLabel = (s) =>
-  String(s ?? "").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  String(s ?? "").normalize("NFKD").replaceAll(/\p{M}/gu, "").toLowerCase().replaceAll(/[^a-z0-9]/g, "");
 
 /**
  * The key an unnumbered printed name is located and checked by: a hash of its
@@ -44,7 +44,7 @@ export function printKey(text) {
  * dropped. A row prints its marker as small-capital initials in brackets where
  * a heading has none, so the two spellings of one item give one key.
  */
-export const itemKey = (text) => printKey(String(text ?? "").replace(/\[\s*\p{L}{1,3}\s*\]/gu, ""));
+export const itemKey = (text) => printKey(String(text ?? "").replaceAll(/\[\s*\p{L}{1,3}\s*\]/gu, ""));
 
 /** Where a text breaks into the tokens `holdsKey` tests: whitespace and the marks a list or a heading sets between words. */
 const KEY_TOKEN_BREAK = /[\s,;:()[\]{}"“”]+/u;
@@ -133,8 +133,8 @@ export const firstToken = (text) => /^\s*(\S+)/.exec(String(text ?? ""))?.[1] ??
  * the stop that closes the key, a full stop or a colon, is dropped.
  */
 const keyFold = (s) =>
-  String(s ?? "").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase()
-    .replace(/[‐‑‒–—]/gu, "-").replace(/[^a-z0-9/-]/g, "").replace(/^[-/]+|[-/]+$/g, "");
+  String(s ?? "").normalize("NFKD").replaceAll(/\p{M}/gu, "").toLowerCase()
+    .replaceAll(/[‐‑‒–—]/gu, "-").replaceAll(/[^a-z0-9/-]/g, "").replaceAll(/^[-/]+|[-/]+$/g, "");
 
 /** A key number at the head of a heading, closed by its stop and a space: "30. ", "20/20U. ", and "4c - f. " spaced. */
 const KEY_HEAD = /^\s*([A-Z]?\d+[A-Za-z]?(?:\s*[-–/]\s*[A-Z]?\d*[A-Za-z]?)*)\s*[.:](?=\s|$)/u;
@@ -143,7 +143,7 @@ const KEY_HEAD = /^\s*([A-Z]?\d+[A-Za-z]?(?:\s*[-–/]\s*[A-Z]?\d*[A-Za-z]?)*)\s
 export const leadingKey = (text) => KEY_HEAD.exec(String(text ?? ""))?.[1] ?? firstToken(text);
 
 /** Whether a heading opens with this key number — "36." is not "36U.", "3." is not "30." and "1-3." is not "13.". */
-export const opensWithNumber = (text, number) => !!keyFold(number) && keyFold(leadingKey(text)) === keyFold(number);
+export const opensWithNumber = (text, number) => Boolean(keyFold(number)) && keyFold(leadingKey(text)) === keyFold(number);
 
 /**
  * A keyed heading without its key number: what a body of people is called when
@@ -207,8 +207,8 @@ export function titleCaseHeading(text) {
  * and shipped as the heading's `caps`.
  */
 export function caseCarriesNothing(text) {
-  const words = String(text ?? "").normalize("NFC").split(/[\s\-‐‑/]+/u).map((w) => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "")).filter(Boolean);
-  if (!words.some((w) => /\p{Ll}/u.test(w))) return true;
+  const words = String(text ?? "").normalize("NFC").split(/[\s\-‐‑/]+/u).map((w) => w.replaceAll(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "")).filter(Boolean);
+  if (words.every((w) => !/\p{Ll}/u.test(w))) return true;
   return words.some((w) => /\p{Ll}.*\p{Lu}/u.test(w) || (/^\p{Ll}/u.test(w) && !SMALL_WORDS.has(w.toLocaleLowerCase())));
 }
 
@@ -226,7 +226,7 @@ export function printedNameOf(node, fallback = "") {
   const named = node.fields.name.caps === true || !/\p{Ll}/u.test(read) ? titleCaseHeading(read) : read;
   // A heading that wraps after a slash reads "A/ B": the space is the line
   // break's, so the slash is given its other one. "A/B" is left as printed.
-  return named.replace(/(\S)\/ (?=\S)/gu, "$1 / ").replace(/(\S) \/(?=\S)/gu, "$1 / ");
+  return named.replaceAll(/(\S)\/ (?=\S)/gu, "$1 / ").replaceAll(/(\S) \/(?=\S)/gu, "$1 / ");
 }
 
 /** The fewest letters a keyed word holds: a shorter piece could split a weld at a false edge. */

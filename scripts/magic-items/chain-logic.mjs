@@ -47,8 +47,8 @@ export function listAt(tables, id) {
 /** Whether bands run from 1 with no gap or overlap, every edge a whole number. */
 function tilesFromOne(bands) {
   return (
-    bands.length > 0 &&
-    bands.every((b, i) => {
+    bands.length > 0
+    && bands.every((b, i) => {
       if (!b || !Number.isInteger(b.min) || !Number.isInteger(b.max) || b.min > b.max) return false;
       return i === 0 ? b.min === 1 : b.min === bands[i - 1].max + 1;
     })

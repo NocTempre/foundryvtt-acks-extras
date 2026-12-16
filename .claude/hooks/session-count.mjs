@@ -31,9 +31,9 @@ try {
   }).length;
 
   if (active > cap) {
-    const line =
-      `${active} sessions have written this repository in the last ${windowMs / 60_000} minutes (cap ${cap}). ` +
-      "Check what they hold before taking work that may overlap.";
+    const line
+      = `${active} sessions have written this repository in the last ${windowMs / 60_000} minutes (cap ${cap}). `
+        + "Check what they hold before taking work that may overlap.";
     process.stdout.write(JSON.stringify({
       systemMessage: line,
       hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: `WARNING: ${line}` },

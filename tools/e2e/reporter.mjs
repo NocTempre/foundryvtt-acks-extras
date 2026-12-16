@@ -30,7 +30,7 @@ export const runsLog = () => path.join(commonGitDir(), "acks-e2e", "runs.jsonl")
 function harnessId() {
   const hash = crypto.createHash("sha1");
   for (const f of fs.readdirSync(E2E, { recursive: true }).sort()) {
-    if (f.endsWith(".mjs") && !f.endsWith(".spec.mjs")) hash.update(`${f}\0${fs.readFileSync(path.join(E2E, f), "utf8").replace(/\r\n/gu, "\n")}`);
+    if (f.endsWith(".mjs") && !f.endsWith(".spec.mjs")) hash.update(`${f}\0${fs.readFileSync(path.join(E2E, f), "utf8").replaceAll("\r\n", "\n")}`);
   }
   return hash.digest("hex");
 }
@@ -48,7 +48,7 @@ export default class E2eReporter {
   files = new Map();
 
   onBegin(config, suite) {
-    this.record = !config.shard && !process.env.E2E_FAULT && !process.env.E2E_DRAFT && !process.argv.some((a) => NARROWED.test(a));
+    this.record = !config.shard && !process.env.E2E_FAULT && !process.env.E2E_DRAFT && process.argv.every((a) => !NARROWED.test(a));
     this.at = new Date().toISOString();
     fs.mkdirSync(path.dirname(LOG), { recursive: true });
     fs.writeFileSync(LOG, "");

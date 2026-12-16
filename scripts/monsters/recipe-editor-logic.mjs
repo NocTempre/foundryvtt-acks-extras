@@ -48,7 +48,7 @@ const ACTOR_UUID_RX = /^(?:Actor\.[^.\s]+|Compendium\.[^.\s]+\.[^.\s]+\.Actor\.[
 const blank = (v) => v === null || v === undefined || (typeof v === "string" && !v.trim());
 const text = (v) => (v === null || v === undefined ? "" : String(v));
 const figure = (v) => (blank(v) || !Number.isFinite(Number(v)) ? null : Number(v));
-const diceOf = (v) => text(v).replace(/\s+/g, "").toLowerCase();
+const diceOf = (v) => text(v).replaceAll(/\s+/g, "").toLowerCase();
 
 /* -------------------------------------------- */
 /*  The part's shape                             */
@@ -262,10 +262,10 @@ export function validatePart(part) {
   const shape = blocks
     ? blank(c.ratioOf) || blank(c.dice) === blank(c.literal) || !blank(c.percent) || !(Number.isInteger(every) && every >= 1)
     : set > 1 || (!blank(c.ratioOf) && blank(c.percent)) || (blank(c.ratioOf) && !blank(c.percent)) || (!blank(c.percent) && !(Number.isFinite(percent) && percent >= 0));
-  const bad =
-    shape ||
-    (!blank(c.dice) && !readsAsDice(diceOf(c.dice))) ||
-    (!blank(c.literal) && !(Number.isInteger(literal) && literal >= 0));
+  const bad
+    = shape
+      || (!blank(c.dice) && !readsAsDice(diceOf(c.dice)))
+      || (!blank(c.literal) && !(Number.isInteger(literal) && literal >= 0));
   if (bad) problems.push({ field: "count", key: RECIPE_TEXT.problemCount });
   if (!blank(p.fixedHp)) {
     const n = Number(p.fixedHp);
@@ -279,7 +279,7 @@ export function validatePart(part) {
 
 /** `base` with `changes` laid over it: a plain object merges key by key, an array or a figure replaces. */
 export function laid(base, changes) {
-  const out = { ...(base ?? {}) };
+  const out = { ...base };
   for (const [k, v] of Object.entries(changes ?? {})) {
     if (v === undefined) continue;
     out[k] = v && typeof v === "object" && !Array.isArray(v) && out[k] && typeof out[k] === "object" && !Array.isArray(out[k]) ? laid(out[k], v) : v;
@@ -304,7 +304,7 @@ export function laid(base, changes) {
 export function savePart(recipe, readCopy, key, changes) {
   const list = Array.isArray(recipe) ? recipe : [];
   const at = list.findIndex((p) => p?.key === key);
-  if (at < 0) return null;
+  if (at === -1) return null;
   const { key: _key, origin: _origin, ...edits } = changes ?? {};
   const merged = laid(list[at], edits);
   if (validatePart(merged).length) return null;
@@ -328,7 +328,7 @@ export function resetPart(recipe, readCopy, key) {
   if (!copy) return null;
   const restored = { ...structuredClone(copy), origin: REGISTER_ORIGIN };
   const list = Array.isArray(recipe) ? recipe : [];
-  if (!list.some((p) => p?.key === key)) return [...list.map((p) => structuredClone(p)), restored];
+  if (list.every((p) => !(p?.key === key))) return [...list.map((p) => structuredClone(p)), restored];
   return list.map((p) => (p?.key === key ? restored : structuredClone(p)));
 }
 
@@ -488,7 +488,7 @@ const getIn = (obj, path) => path.split(".").reduce((o, k) => (o && typeof o ===
 export function recipeTarget(doc, { optionKey = "", axisKey = "variant" } = {}) {
   if (!optionKey) return { kind: "actor", path: RECIPE_FLAG, readCopyPath: COPY_FLAG };
   const axis = axesOf(doc).find((a) => a?.key === axisKey);
-  if (!(axis?.options ?? []).some((o) => o?.key === optionKey)) return null;
+  if ((axis?.options ?? []).every((o) => !(o?.key === optionKey))) return null;
   const site = `system.axes[${axisKey}].options[${optionKey}]`;
   return { kind: "option", root: "system.axes", axisKey, optionKey, path: `${site}.${RECIPE_FLAG}`, readCopyPath: `${site}.${COPY_FLAG}` };
 }

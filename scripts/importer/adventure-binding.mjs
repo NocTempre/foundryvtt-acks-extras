@@ -178,7 +178,7 @@ export function adventureRefs(type, data, map) {
       const next = /^Actor\.([A-Za-z0-9]{16})$/.exec(to(`Actor.${holder[key]}`) ?? "");
       if (next) holder[key] = next[1];
     } else if (form === "text") {
-      holder[key] = holder[key].replace(TEXT_LINK, (whole, at, attr) => {
+      holder[key] = holder[key].replaceAll(TEXT_LINK, (whole, at, attr) => {
         const uuid = at ?? attr;
         const next = toLink(uuid);
         return next === uuid ? whole : whole.replace(uuid, () => next);
@@ -203,7 +203,7 @@ export function withoutRefs(type, data) {
   const copy = JSON.parse(JSON.stringify(data ?? {}));
   for (const [holder, key, form] of slotsOf(type, copy)) {
     if (form === "list") holder[key] = [];
-    else if (form === "text") holder[key] = holder[key].replace(TEXT_LINK, (whole, at, attr) => whole.replace(at ?? attr, ""));
+    else if (form === "text") holder[key] = holder[key].replaceAll(TEXT_LINK, (whole, at, attr) => whole.replace(at ?? attr, ""));
     else holder[key] = "";
   }
   return copy;
@@ -289,7 +289,7 @@ export function withWorldIds(scene, held, seed, prior = null) {
  * world, at the saturation and value core draws a Region's random colour at.
  */
 export function seedColor(seed) {
-  const hue = (parseInt(hash36(`color|${seed}`), 36) % 360) / 60;
+  const hue = (Number.parseInt(hash36(`color|${seed}`), 36) % 360) / 60;
   const s = 0.8;
   const v = 0.8;
   const channel = (n) => {
@@ -358,7 +358,7 @@ export function mapRows(stamp, { citeOf, nameOf = () => "", worldMap }) {
       name: String(world?.name || m.name || nameOf(m.recipe) || cite),
       cite,
       worldId: world?.id ?? null,
-      inWorld: !!world,
+      inWorld: Boolean(world),
     };
   });
   return { rows, held: rows.filter((r) => r.inWorld).length };
@@ -498,14 +498,14 @@ export function withAdventureLinks({ scenes, ends, lay, keep, relative, question
       const origin = `Scene.${scene._id}.Region.${region._id}.RegionBehavior.${behavior._id}`;
       const wanted = [...(ends.get(key)?.dests ?? [])]
         .map((k) => at.get(k))
-        .filter((to) => to && !kept.some((d) => d.to === to));
+        .filter((to) => to && kept.every((d) => !(d.to === to)));
       const destinations = [...kept.map((d) => d.uuid), ...wanted.map((to) => relative(to, origin))];
       const { choice, revealed } = question(system, destinations.length);
       const changed = destinations.length !== named.length || wanted.length
-        || choice !== !!system.choice || revealed !== (system.dialog?.revealed ?? null);
+        || choice !== Boolean(system.choice) || revealed !== (system.dialog?.revealed ?? null);
       system.destinations = destinations;
       system.choice = choice;
-      system.dialog = { ...(system.dialog ?? {}), revealed };
+      system.dialog = { ...system.dialog, revealed };
       if (changed && named.length) repaired++;
     }
   }
@@ -605,8 +605,8 @@ export function isRoot(type, data, every = false) {
  * a domain is one like them, since it holds a place by its world uuid.
  */
 export const isShelvedKind = (type, data) =>
-  type === "RollTable" || type === "JournalEntry" || type === "Item" ||
-  (type === "Actor" && data?.type !== LOCATION_TYPE && data?.type !== FACTION_TYPE && data?.type !== DOMAIN_TYPE);
+  type === "RollTable" || type === "JournalEntry" || type === "Item"
+  || (type === "Actor" && data?.type !== LOCATION_TYPE && data?.type !== FACTION_TYPE && data?.type !== DOMAIN_TYPE);
 
 /** An Adventure's folders, each after its parent. */
 function parentFirst(folders) {

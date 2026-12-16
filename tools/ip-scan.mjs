@@ -3,7 +3,7 @@
  * material and a public release. A change here runs
  * tools/toolchain-tests/test-ip-scan.mjs. Runs from tools/validate.mjs (so it gates every `npm run
  * validate`, and therefore every release) and again in CI against the
- * *unpacked module.zip*, so the thing actually being published is what gets
+ * unpacked module.zip*, so the thing actually being published is what gets
  * checked — not just the working tree.
  *
  * Usage:
@@ -233,7 +233,7 @@ function blobTexts(root, from, relPaths) {
   const held = new Map();
   for (const line of listing.toString("utf8").split("\0")) {
     const tab = line.indexOf("\t");
-    if (tab < 0) continue;
+    if (tab === -1) continue;
     const fields = line.slice(0, tab).split(" ");
     const [mode, blob, stage] = from === "index" ? fields : [fields[0], fields[2], "0"];
     if (stage === "0" && !mode.startsWith("16")) held.set(line.slice(tab + 1), blob);
@@ -246,9 +246,9 @@ function blobTexts(root, from, relPaths) {
   let at = 0;
   for (const [relPath] of wanted) {
     const lineEnd = out.indexOf(10, at);
-    const header = out.toString("latin1", at, lineEnd < 0 ? out.length : lineEnd);
+    const header = out.toString("latin1", at, lineEnd === -1 ? out.length : lineEnd);
     const bytes = Number(/^[0-9a-f]+ blob (\d+)$/u.exec(header)?.[1] ?? NaN);
-    if (lineEnd < 0 || Number.isNaN(bytes)) throw new Error(`git cat-file answered "${header}" for ${relPath}`);
+    if (lineEnd === -1 || Number.isNaN(bytes)) throw new Error(`git cat-file answered "${header}" for ${relPath}`);
     texts.set(relPath, out.toString("utf8", lineEnd + 1, lineEnd + 1 + bytes));
     at = lineEnd + 1 + bytes + 1;
   }
@@ -361,7 +361,7 @@ function sourceLiterals(src) {
     }
     if (c === "/" && src[i + 1] === "*") {
       const close = src.indexOf("*/", i + 2);
-      if (close < 0) return { lost: at };
+      if (close === -1) return { lost: at };
       i = close + 2;
       continue;
     }
@@ -480,8 +480,8 @@ if (CLI) {
     } else {
       walk(ROOT);
     }
-  } catch (err) {
-    console.error(`::error::ip-scan: tooling error, not a leak verdict — ${err?.stack || err}`);
+  } catch (error) {
+    console.error(`::error::ip-scan: tooling error, not a leak verdict — ${error?.stack || error}`);
     process.exit(2);
   }
 

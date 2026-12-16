@@ -194,9 +194,9 @@ export class AcksRuleTableSheet extends RollTableSheet {
         text: kind === "boolean" ? "" : cellText(column, value),
         options: kind === "choice"
           ? [
-            ...(blankOption ? [{ value: "", label: "", selected: !stored }] : []),
-            ...(column.choices ?? []).map((c) => ({ value: c, label: c, selected: value === c })),
-          ]
+              ...(blankOption ? [{ value: "", label: "", selected: !stored }] : []),
+              ...(column.choices ?? []).map((c) => ({ value: c, label: c, selected: value === c })),
+            ]
           : [],
         shown: this.#shown(column, value),
         unfit,
@@ -276,7 +276,7 @@ export class AcksRuleTableSheet extends RollTableSheet {
     if (!typedBlank && !cellFits(column, raw)) line = unfitLine(column, { refused: validate });
     msg.textContent = line;
     msg.toggleAttribute("hidden", !line);
-    wrap.classList.toggle("is-unfit", !!line);
+    wrap.classList.toggle("is-unfit", Boolean(line));
     if (line) el.setAttribute("aria-invalid", "true");
     else el.removeAttribute("aria-invalid");
   }
@@ -285,7 +285,7 @@ export class AcksRuleTableSheet extends RollTableSheet {
   #readDrafts(root) {
     return [...(root?.querySelectorAll?.("[data-column-list] [data-column-row]") ?? [])].map((row) => {
       const field = (name) => row.querySelector(`[data-col="${name}"]`);
-      return { key: field("key")?.value, label: field("label")?.value, type: field("type")?.value, choices: field("choices")?.value, blank: !!field("blank")?.checked };
+      return { key: field("key")?.value, label: field("label")?.value, type: field("type")?.value, choices: field("choices")?.value, blank: Boolean(field("blank")?.checked) };
     });
   }
 
@@ -378,9 +378,9 @@ export class AcksRuleTableSheet extends RollTableSheet {
     const switches = {};
     for (const name of ["rolled", "validate"]) {
       const box = form?.querySelector?.(`[data-switch="${name}"]`);
-      if (box) switches[name] = !!box.checked;
+      if (box) switches[name] = Boolean(box.checked);
     }
-    const hasColumns = !!form?.querySelector?.("[data-column-list]");
+    const hasColumns = Boolean(form?.querySelector?.("[data-column-list]"));
     const drafted = hasColumns ? columnsFromDrafts(this.#readDrafts(form), columns) : null;
     this.#draft = { columns: drafted, switches, replace, problems: drafted ? [...new Set(columnProblems(drafted))] : [] };
     return data;

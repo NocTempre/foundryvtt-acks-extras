@@ -83,9 +83,9 @@ Hooks.once("init", () => {
   // Uuids carry dots, which expandObject would split; the party-config
   // form encodes them as pipes and decodes on submit.
   try {
-    Handlebars.registerHelper("acksExtrasDotsToPipes", (s) => String(s ?? "").replace(/\./g, "|"));
-  } catch (err) {
-    console.warn(`${MODULE_ID} | helper registration failed`, err);
+    Handlebars.registerHelper("acksExtrasDotsToPipes", (s) => String(s ?? "").replaceAll(".", "|"));
+  } catch (error) {
+    console.warn(`${MODULE_ID} | helper registration failed`, error);
   }
 
   game.settings.registerMenu(MODULE_ID, "marketPartiesMenu", {
@@ -123,8 +123,8 @@ Hooks.once("init", () => {
       `${T}/demand-generator.hbs`,
       `${T}/trader-tab.hbs`,
     ]);
-  } catch (err) {
-    console.warn(`${MODULE_ID} | markets template preload skipped`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | markets template preload skipped`, error);
   }
 });
 
@@ -147,8 +147,8 @@ Hooks.once("setup", () => {
     acksExtras.lib?.tables?.expectTables?.("magicItems", ["transactionsByMarketClass", "priceProse", "identifyProse"]);
     acksExtras.lib?.tables?.expectTables?.("construction", ["wageAndConstructionRates"]);
     acksExtras.lib?.tables?.expectTables?.("demand", ["landRevenueProse", "rangeOfTrade"]);
-  } catch (err) {
-    console.warn(`${MODULE_ID} | markets expectTables failed`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | markets expectTables failed`, error);
   }
 
   const api = {

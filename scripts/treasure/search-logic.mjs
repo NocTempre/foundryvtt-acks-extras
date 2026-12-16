@@ -79,7 +79,7 @@ export const isNaturalWeapon = (item, { ownerType = null } = {}) => {
 
 /** The uuid inside a `@UUID[...]{label}` link string, or null. */
 export function uuidOfLink(link) {
-  return String(link ?? "").match(/@UUID\[([^\]]+)\]/)?.[1] ?? null;
+  return (/@UUID\[([^\]]+)\]/.exec(String(link ?? "")))?.[1] ?? null;
 }
 
 /** The creature's treasure letter, or null where it carries none ("none" and blank are none). */
@@ -106,7 +106,7 @@ export function entryOf(facts, { goods = [], treasure = {} } = {}) {
 }
 
 /** Whether an entry holds anything a scene could deal a haul from. */
-export const holdsAnything = (entry) => !!(entry.goods.length || entry.letter || entry.tableUuid);
+export const holdsAnything = (entry) => Boolean(entry.goods.length || entry.letter || entry.tableUuid);
 
 /**
  * The record of a fight: its entries that hold something. Null when none does,
@@ -175,7 +175,7 @@ export function cardRows(record) {
     name: String(e.name ?? ""),
     items: Array.isArray(e.goods) ? e.goods.length : 0,
     letter: letterOf(e.letter),
-    hasTable: !!e.tableUuid,
+    hasTable: Boolean(e.tableUuid),
     tableUuid: text(e.tableUuid),
   }));
 }
@@ -192,7 +192,7 @@ export function cardRows(record) {
 export function tableExists(uuid, resolve) {
   if (typeof uuid !== "string" || !/(^|\.)RollTable\.[^.]+$/.test(uuid)) return false;
   try {
-    return !!resolve(uuid);
+    return Boolean(resolve(uuid));
   } catch {
     return false;
   }
@@ -230,7 +230,7 @@ export function actorOfDoc(doc) {
  */
 export function bodyActorOf(uuid, resolve) {
   if (typeof uuid !== "string" || !uuid) return null;
-  const token = uuid.match(/^(.*?\.Token\.[^.]+)\./)?.[1] ?? null;
+  const token = (/^(.*?\.Token\.[^.]+)\./.exec(uuid))?.[1] ?? null;
   for (const candidate of token ? [token, uuid] : [uuid]) {
     try {
       const actor = actorOfDoc(resolve(candidate));

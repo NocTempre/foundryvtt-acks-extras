@@ -22,9 +22,9 @@ const check = (label, fn) => {
   try {
     fn();
     pass++;
-  } catch (err) {
+  } catch (error) {
     console.error(`FAIL ${label}`);
-    throw err;
+    throw error;
   }
 };
 

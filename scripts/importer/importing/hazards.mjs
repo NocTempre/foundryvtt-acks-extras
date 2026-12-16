@@ -26,8 +26,8 @@ export const HAZARD_FOLDER = "Hazards";
  * and the sidebar only; it opens no shelf.
  */
 const holdsImportedItem = () =>
-  ourPacksOfType("Item").some((pack) => pack.index?.size > 0) ||
-  [...(game.items ?? [])].some((item) => item.getFlag?.(MODULE_ID, "cookbook"));
+  ourPacksOfType("Item").some((pack) => pack.index?.size > 0)
+  || [...(game.items ?? [])].some((item) => item.getFlag?.(MODULE_ID, "cookbook"));
 
 /**
  * GM: make one Hazard Item for each hazard key this world does not hold yet,

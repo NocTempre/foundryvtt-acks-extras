@@ -88,7 +88,7 @@ export class CatalogSourcesApp extends HandlebarsApplicationMixin(ApplicationV2)
 
   static async #onSubmit(_event, _form, formData) {
     const ticks = foundry.utils.expandObject(formData.object).rows ?? {};
-    const picks = this.#rows.map((row, index) => ({ key: row.key, included: !!ticks[index], judge: row.judge }));
+    const picks = this.#rows.map((row, index) => ({ key: row.key, included: Boolean(ticks[index]), judge: row.judge }));
     await game.settings.set(MODULE_ID, CATALOG_JUDGE_INCLUDED_SETTING, judgeIncludedFromPicks(picks, judgeIncludedSources()));
     await game.settings.set(MODULE_ID, CATALOG_EXCLUDED_SETTING, excludedFromPicks(picks, storedExcluded()));
     ui.notifications.info(loc(picks.some((p) => p.included) ? "catalog.saved" : "catalog.savedEmpty"));

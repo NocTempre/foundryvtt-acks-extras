@@ -262,9 +262,11 @@ export async function identifyAttempt(item, { identifier, method }) {
   return { ok: true, success, depth: success ? spec.depth : current, detail };
 }
 
-/** Candidate identifiers a user may act through: the actors they may act as
+/**
+ * Candidate identifiers a user may act through: the actors they may act as
  *  (`actingActors`), a hireling among them where the seat owns it (a sage in
- *  the retinue identifies as well as a PC). */
+ *  the retinue identifies as well as a PC).
+ */
 export function candidateIdentifiers() {
   return actingActors();
 }

@@ -139,9 +139,9 @@ let failPost = false;
 const format = (key, data = {}) => {
   const text = lang[key];
   if (typeof text !== "string") throw new Error(`no lang key ${key}`);
-  return text.replace(/\{(\w+)\}/g, (_m, name) => String(data[name] ?? ""));
+  return text.replaceAll(/\{(\w+)\}/g, (_m, name) => String(data[name] ?? ""));
 };
-globalThis.foundry = { utils: { escapeHTML: (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`) } };
+globalThis.foundry = { utils: { escapeHTML: (s) => String(s).replaceAll(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`) } };
 globalThis.ui = { notifications: { warn: (m) => notes.push(m) } };
 globalThis.ChatMessage = { create: async (data) => { if (failPost) throw new Error("refused"); posted.push(data); return { id: "m1", ...data }; } };
 const seat = { isGM: true };
@@ -161,7 +161,7 @@ const tables = {
 };
 // A list's page is the registry's sub cite for it, else its table's.
 registerTable({ id: "magicItemTables", cites: { classicType: "ZZ p.1", classic: "ZZ p.2-9" }, subCites: { classic: { kk: "ZZ p.2" } }, tables }, { priority: PRIORITY.WORLD });
-const fixed = (n) => (expr) => ({ total: n, sides: Number(String(expr).split("d")[1]) });
+const fixed = (n) => (expr) => ({ total: n, sides: Number(String(expr).split("d", 2)[1]) });
 
 seat.isGM = false;
 let out = await rollAndPost({ style: "classic", tables, roller: fixed(1) });
@@ -208,7 +208,7 @@ eq("a walk that stops before its first step posts nothing", [out.ok, out.reason,
 let calls = 0;
 const second = () => { calls++; return calls === 1 ? { total: 2, sides: 6 } : { total: 3, sides: 99 }; };
 out = await rollAndPost({ style: "classic", tables, roller: second });
-check("a walk that stops later posts what it has with its footnote", !out.ok && out.reason === "die-mismatch" && !!out.message && posted.at(-1).content.includes("Zq types") && posted.at(-1).content.includes("classic.kk"));
+check("a walk that stops later posts what it has with its footnote", !out.ok && out.reason === "die-mismatch" && Boolean(out.message) && posted.at(-1).content.includes("Zq types") && posted.at(-1).content.includes("classic.kk"));
 
 failPost = true;
 const errors = console.error;

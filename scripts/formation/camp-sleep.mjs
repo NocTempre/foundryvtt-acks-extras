@@ -24,7 +24,7 @@ export const CAMP_STATUS = "slumbering";
 export function campEffects(actor, formationId = null) {
   return [...(actor?.effects ?? [])].filter((e) => {
     const mark = e.getFlag?.(MODULE_ID, CAMP_SLEEP_FLAG);
-    return formationId ? mark === formationId : !!mark;
+    return formationId ? mark === formationId : Boolean(mark);
   });
 }
 
@@ -38,7 +38,7 @@ export function campEffects(actor, formationId = null) {
 export async function sleepBody(actor, formationId) {
   if (!actor?.effects || actor.statuses?.has?.(CAMP_STATUS)) return false;
   const data = await statusEffectData(CAMP_STATUS);
-  data.flags = { ...(data.flags ?? {}), [MODULE_ID]: { ...(data.flags?.[MODULE_ID] ?? {}), [CAMP_SLEEP_FLAG]: formationId } };
+  data.flags = { ...data.flags, [MODULE_ID]: { ...data.flags?.[MODULE_ID], [CAMP_SLEEP_FLAG]: formationId } };
   await actor.createEmbeddedDocuments("ActiveEffect", [data]);
   return true;
 }
@@ -68,6 +68,6 @@ export function campActors(member, tokens) {
   const actor = getMemberActor(member);
   if (!actor) return [];
   const stash = memberStash(member);
-  const linked = stash ? !!stash.actorLink : !!actor.prototypeToken?.actorLink;
+  const linked = stash ? Boolean(stash.actorLink) : Boolean(actor.prototypeToken?.actorLink);
   return linked ? [actor] : [];
 }

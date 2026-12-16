@@ -84,11 +84,11 @@ async function postScavengeCard(item, { rolls, cond }) {
   if (cond.breaks) mech.push(game.i18n.localize("ACKS-EQUIPMENT.itemSheet.condition.breakable"));
   if (cond.cannotSneak) mech.push("cannot sneak/hide");
   const labels = cond.labels.length ? cond.labels.join("; ") : "Serviceable";
-  const content =
-    `<div class="acks-equipment-scavenge-card"><strong>${item.name}</strong> — ` +
-    `${game.i18n.localize("ACKS-EQUIPMENT.action.scavenge")} (d20: ${rolls.join(", ")})<br>${labels}` +
-    `${mech.length ? `<br><em>${mech.join(", ")}</em>` : ""}` +
-    `<br>${Math.round(cond.valueMultiplier * 100)}% of normal value</div>`;
+  const content
+    = `<div class="acks-equipment-scavenge-card"><strong>${item.name}</strong> — `
+      + `${game.i18n.localize("ACKS-EQUIPMENT.action.scavenge")} (d20: ${rolls.join(", ")})<br>${labels}${
+        mech.length ? `<br><em>${mech.join(", ")}</em>` : ""
+      }<br>${Math.round(cond.valueMultiplier * 100)}% of normal value</div>`;
   await postInChatMode({ content, speaker: ChatMessage.getSpeaker({ actor: item.parent }) });
 }
 
@@ -101,7 +101,7 @@ async function postScavengeCard(item, { rolls, cond }) {
  */
 export function buildConstructionPanel(item, { editing = false, redraw = null } = {}) {
   const section = el("section", "acks-extras-item-sheet__props");
-  const guard = (fn) => Promise.resolve(fn()).catch((e) => console.error(`${MODULE_ID} | item property`, e));
+  const guard = (fn) => Promise.resolve(fn()).catch((error) => console.error(`${MODULE_ID} | item property`, error));
 
   const row = (labelKey, control) => {
     const g = el("div", "acks-extras-item-sheet__prop");
@@ -109,7 +109,7 @@ export function buildConstructionPanel(item, { editing = false, redraw = null } 
     // name. Half these rows carry a note or a strip of buttons instead, and a
     // `<label>` over one of those names nothing — a defect, not a style. The
     // class is what carries the look, so both tags render the same.
-    const names = control.matches?.(LABELABLE) || !!control.querySelector?.(LABELABLE);
+    const names = control.matches?.(LABELABLE) || Boolean(control.querySelector?.(LABELABLE));
     g.append(el(names ? "label" : "span", "acks-extras-item-sheet__prop-label", labelKey ? game.i18n.localize(labelKey) : ""), control);
     section.append(g);
     return g;
@@ -254,7 +254,7 @@ export function buildConstructionPanel(item, { editing = false, redraw = null } 
     const grips = { declared: profile.grips, inferred: inferredGrips(profile) };
     const gripsRow = row("ACKS-EQUIPMENT.props.grips", strip({
       chips: gripChips(grips),
-      declared: !!grips.declared,
+      declared: Boolean(grips.declared),
       labelOf: (k) => game.i18n.localize(`ACKS-EQUIPMENT.grip.${k}`),
       tooltipOf: () => loc("props.gripsHint"),
       onAuto: () => setWeaponGrips(item, SLOT_AUTO),
@@ -275,7 +275,7 @@ export function buildConstructionPanel(item, { editing = false, redraw = null } 
     const plating = platingOf(item);
     const platingSeen = platingOf(item, SEEN);
     for (const q of qualityChips(registry, item.system)) {
-      const set = q.key === SILVER.quality && !!plating;
+      const set = q.key === SILVER.quality && Boolean(plating);
       qualities.append(chip({
         label: q.label,
         state: q.on ? CHIP.ON : CHIP.OFF,
@@ -328,7 +328,7 @@ export function buildConstructionPanel(item, { editing = false, redraw = null } 
     row("ACKS-EQUIPMENT.props.masterwork", select(
       [{ value: "none", label: game.i18n.localize("ACKS-EQUIPMENT.masterwork.none") },
         ...masterworkTiersFor(item.type).map((t) => {
-          const imported = t === tier || !!libraryVariation(MASTERWORK[t], library);
+          const imported = t === tier || Boolean(libraryVariation(MASTERWORK[t], library));
           return {
             value: t,
             disabled: !imported,
@@ -397,13 +397,13 @@ export function buildConstructionPanel(item, { editing = false, redraw = null } 
   // layer (see config.mjs SILVER and `setSilvered`), and is not offered for a
   // weapon already silver or while the variation is not imported.
   if (canBeSilvered(item)) {
-    const plated = !!platingOf(item, SEEN);
+    const plated = Boolean(platingOf(item, SEEN));
     const already = item.type === ITEM_TYPE.weapon && !plated && silverOf(item);
-    const imported = plated || !!libraryVariation(SILVER.variation, heldVariations(redraw));
+    const imported = plated || Boolean(libraryVariation(SILVER.variation, heldVariations(redraw)));
     const yesTip = already ? loc("props.platedAlready") : !imported ? loc("props.platedNotImported", { cite: game.i18n.localize("ACKS-EQUIPMENT.printed.silverPage") }) : "";
     const choice = el("div", "acks-tag-group acks-extras-item-sheet__prop-strip");
     choice.append(
-      chip({ label: loc("props.platedYes"), state: plated ? CHIP.ON : CHIP.OFF, locked: !plated && !!yesTip, tooltip: yesTip, handler: () => setSilvered(item, true) }),
+      chip({ label: loc("props.platedYes"), state: plated ? CHIP.ON : CHIP.OFF, locked: !plated && Boolean(yesTip), tooltip: yesTip, handler: () => setSilvered(item, true) }),
       chip({ label: loc("props.platedNo"), state: plated ? CHIP.OFF : CHIP.ON, handler: () => setSilvered(item, false) }),
     );
     row("ACKS-EQUIPMENT.props.plated", choice);
@@ -467,7 +467,7 @@ export function buildConstructionPanel(item, { editing = false, redraw = null } 
   const places = { declared: declaresSlots(item) ? slotsOf(item) : null, inferred: inferred.slots, weapon: item.type === ITEM_TYPE.weapon };
   row("ACKS-EQUIPMENT.props.slot", strip({
     chips: placeChips(places),
-    declared: !!places.declared,
+    declared: Boolean(places.declared),
     labelOf: wearLabel,
     tooltipOf: (c) => loc(c.locked ? "props.handsLocked" : "props.slotHint"),
     onAuto: () => setGearSlotList(item, null),

@@ -69,7 +69,7 @@ fs.appendFileSync(log, "-");
 
   const missing = run([[path.join(dir, "absent.mjs")], [quick]]);
   assert.equal(missing.ended[0].status, 1, "a script node cannot load is a failure");
-  assert.match(missing.printed, /Cannot find module[^]*\nquick\n$/, "and what node said of it is shown at its place");
+  assert.match(missing.printed, /Cannot find module[\s\S]*\nquick\n$/, "and what node said of it is shown at its place");
 
   assert.deepEqual(run([]), { printed: "", ended: [], stderr: "" }, "no scripts print nothing and end at once");
 

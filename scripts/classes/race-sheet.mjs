@@ -88,9 +88,9 @@ export default class RaceSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 
   /* Fresh-row templates; the schema's initials fill the rest. */
   static #ROW_DEFAULTS = {
-    values: (sys) => ({ value: (sys.values?.at(-1)?.value ?? -1) + 1 }),
-    minimumAttributes: () => ({}),
-    traits: () => ({}),
+    "values": (sys) => ({ value: (sys.values?.at(-1)?.value ?? -1) + 1 }),
+    "minimumAttributes": () => ({}),
+    "traits": () => ({}),
     "values.N.powers": () => "",
   };
 

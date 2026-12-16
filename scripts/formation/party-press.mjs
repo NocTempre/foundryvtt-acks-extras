@@ -66,7 +66,7 @@ const HEADS_MAX = 64;
  */
 function parseCampHead(args) {
   if (!Array.isArray(args?.heads) || !args.heads.length || args.heads.length > HEADS_MAX) return null;
-  if (!args.heads.every((id) => typeof id === "string" && id && id.length <= ACTOR_ID_MAX)) return null;
+  if (args.heads.some((id) => !(typeof id === "string" && id && id.length <= ACTOR_ID_MAX))) return null;
   const patch = headPatchOf(args.patch);
   return patch ? { heads: [...new Set(args.heads)], patch } : null;
 }
@@ -84,9 +84,9 @@ export async function workTheCountry(formation, { thrower = null } = {}) {
   // `activities` is the day board's own field name; there is no `slots`. Only
   // the hours not yet spent are worked: a slot already done has had its throws.
   const day = travelOf(formation).day;
-  const slots = day.activities.map((a, n) => (day.done[n] ? null : a));
-  const kinds = slots.includes("forage") ? ["food", "water", "firewood"] : [];
-  const hunting = slots.includes("hunt");
+  const slots = new Set(day.activities.map((a, n) => (day.done[n] ? null : a)));
+  const kinds = slots.has("forage") ? ["food", "water", "firewood"] : [];
+  const hunting = slots.has("hunt");
   if (!kinds.length && !hunting) {
     const spent = day.activities.some((a, n) => (a === "forage" || a === "hunt") && day.done[n]);
     return { ok: false, refused: spent ? "worked" : "noHours" };
@@ -175,7 +175,7 @@ async function withPlaceRole(out, roleByPlace, formationId, groupId, actorId, us
   const role = fresh ? placeRole(fresh, groupId) : null;
   const member = fresh?.members.find((m) => m?.actorId === actorId);
   if (!role || !member || member.roles?.includes(role)) return out;
-  const after = await toggleRole(fresh, actorId, role, { override: !!user.isGM });
+  const after = await toggleRole(fresh, actorId, role, { override: Boolean(user.isGM) });
   if (!after.members.find((m) => m?.actorId === actorId)?.roles?.includes(role)) return out;
   return { ok: true, said: loc("request.roleOn", { name: namesOf([actorId]), role: game.i18n.localize(ROLE_LABELS[role] ?? role) }) };
 }
@@ -200,7 +200,7 @@ async function bringBack(formationId, actorIds, user) {
       if (refused === "stale") refused = no.key;
       continue;
     }
-    await addMember(fresh, actor, null, { scene: getPartyScene(fresh), judge: !!user.isGM });
+    await addMember(fresh, actor, null, { scene: getPartyScene(fresh), judge: Boolean(user.isGM) });
     if (getFormation(formationId)?.members.some((m) => m?.actorId === actorId)) brought.push(actorId);
   }
   return { brought, refused };
@@ -651,7 +651,7 @@ const PRESSES = Object.freeze({
       const spell = (formation.spells ?? []).find((s) => s.id === spellId);
       if (!spell) return { ok: false, refused: "stale" };
       // The declaring user's authority, not this client's.
-      await adjustSpell(formation, spellId, delta, { judge: !!user?.isGM });
+      await adjustSpell(formation, spellId, delta, { judge: Boolean(user?.isGM) });
       return { ok: true, said: loc("request.spellAdjust", { spell: esc(spell.name) }) };
     },
   }),

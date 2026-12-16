@@ -221,7 +221,7 @@ export const RANGE_MAX = 366;
 export function daysText(days) {
   const sorted = [...new Set(days)].sort((a, b) => a - b);
   const parts = [];
-  for (let i = 0; i < sorted.length; ) {
+  for (let i = 0; i < sorted.length;) {
     let j = i;
     while (sorted[j + 1] === sorted[j] + 1) j++;
     parts.push(j > i ? `${sorted[i]}–${sorted[j]}` : String(sorted[i]));
@@ -311,7 +311,6 @@ export function cleanCredited(raw) {
 
 /** A list of uuids, each once and none blank. */
 const uuids = (raw) => [...new Set((Array.isArray(raw) ? raw : []).map(str).filter(Boolean))];
-
 
 /**
  * What Finish came to as stored: `{result, die, total, target, day}`, or null where there is none to read. A Finish
@@ -410,7 +409,7 @@ export function facilityVerdicts(project, { facilities, projects, tables, adding
  * @returns {{ok: true, warn?: string}|{ok: false, reason: string}}
  */
 export function facilityGate(verdicts, { judge }) {
-  if (!verdicts.some((v) => v.verdict === "below")) return { ok: true };
+  if (verdicts.every((v) => !(v.verdict === "below"))) return { ok: true };
   return judge ? { ok: true, warn: "facility" } : { ok: false, reason: "facility" };
 }
 
@@ -595,7 +594,7 @@ export function progressOf(project, ctx) {
   else if (dueGp !== null && rateRead) complete = false;
   else if (project.dueDays !== null) complete = creditedDays >= project.dueDays;
   else if (dueGp !== null) complete = false;
-  const lastPosted = pending.length ? pending[pending.length - 1].day : null;
+  const lastPosted = pending.length ? pending.at(-1).day : null;
   const remainingDays = dueDays === null ? null : Math.max(0, dueDays - creditedDays - pending.length);
   const lastCredited = project.credited.reduce((n, c) => Math.max(n, c.day), -Infinity);
   const dueDay = remainingDays === null ? null : remainingDays > 0 ? Math.max(ctx.today, (lastPosted ?? ctx.today - 1) + 1) + remainingDays - 1 : (lastPosted ?? (Number.isFinite(lastCredited) ? lastCredited : null));
@@ -834,7 +833,7 @@ export function projectOps(deps) {
     if (!Number.isFinite(ctx.today)) return { ok: false, reason: "noClock" };
     const gate = joinGates(
       facilityGate(facilityVerdicts(project, { facilities: record.facilities, projects: record.projects, tables: ctx.tables }), { judge }),
-      assistantGate(weighParticipants(project, ctx), { judge })
+      assistantGate(weighParticipants(project, ctx), { judge }),
     );
     if (!gate.ok) return gate;
     const doc = await out.subject(project);
@@ -863,8 +862,8 @@ export function projectOps(deps) {
       try {
         const got = await fn();
         written.push({ what, ...(got && typeof got === "object" ? got : {}) });
-      } catch (err) {
-        failed.push({ what, error: String(err?.message ?? err) });
+      } catch (error) {
+        failed.push({ what, error: String(error?.message ?? error) });
       }
     };
     let made = null;
@@ -882,13 +881,13 @@ export function projectOps(deps) {
     let settled = null;
     try {
       settled = await out.settle(project, settlement);
-    } catch (err) {
-      failed.push({ what: "settle", error: String(err?.message ?? err) });
+    } catch (error) {
+      failed.push({ what: "settle", error: String(error?.message ?? error) });
     }
     try {
       await out.card({ project, plan, result, rolled, written, failed, settled, made });
-    } catch (err) {
-      failed.push({ what: "card", error: String(err?.message ?? err) });
+    } catch (error) {
+      failed.push({ what: "card", error: String(error?.message ?? error) });
     }
     return { ok: true, id: project.id, outcome: stamp.result, ...(waits ? { pending: PENDING.placement } : {}), die: result.die, total: result.total, target: result.target, auto: result.auto, modifier: plan.modifier, formula: plan.formula, noThrow: plan.noThrow, written, failed, settled, ...(gate.warn ? { warn: gate.warn, warns: gate.warns } : {}) };
   }
@@ -922,16 +921,16 @@ export function projectOps(deps) {
     if (args.mode !== PLACEMENT.now) {
       try {
         written = await out.place(project, args.mode, { item, entry });
-      } catch (err) {
+      } catch (error) {
         await deps.write(location, { projects: stamped(project.outcome) });
-        return { ok: false, reason: "placeFailed", error: String(err?.message ?? err) };
+        return { ok: false, reason: "placeFailed", error: String(error?.message ?? error) };
       }
     }
     const failed = [];
     try {
       await out.placeCard({ project, mode: args.mode, written });
-    } catch (err) {
-      failed.push({ what: "card", error: String(err?.message ?? err) });
+    } catch (error) {
+      failed.push({ what: "card", error: String(error?.message ?? error) });
     }
     return { ok: true, id: project.id, mode: args.mode, spell: { uuid: project.subject.uuid, name: project.subject.name }, written, failed };
   }
@@ -968,7 +967,7 @@ export function projectOps(deps) {
       const draft = cleanProject({ ...spec, id: "draft", researcher, assistants, paid, status: "open", opened: today, posted: [], credited: [], bucket: [] });
       const gate = joinGates(
         facilityGate(facilityVerdicts(draft, { facilities: record.facilities, projects: record.projects, tables: deps.tables(), adding: true }), { judge }),
-        assistantGate(weighParticipants(draft, ctxOf()), { judge })
+        assistantGate(weighParticipants(draft, ctxOf()), { judge }),
       );
       if (!gate.ok) return gate;
       const id = deps.newId();
@@ -1009,7 +1008,7 @@ export function projectOps(deps) {
       if (project.posted.some((row) => row.day === day) || project.credited.some((c) => c.day === day)) return { ok: false, reason: "duplicate" };
       const gate = joinGates(
         facilityGate(facilityVerdicts(project, { facilities: record.facilities, projects: record.projects, tables: ctx.tables }), { judge }),
-        assistantGate(weighParticipants(project, ctx), { judge })
+        assistantGate(weighParticipants(project, ctx), { judge }),
       );
       if (!gate.ok) return gate;
       const posted = cleanPosted([...project.posted, { day, pace }]);
@@ -1032,7 +1031,7 @@ export function projectOps(deps) {
       // The gates are read once for the whole range, so a warning is told once.
       const gate = joinGates(
         facilityGate(facilityVerdicts(project, { facilities: record.facilities, projects: record.projects, tables: ctx.tables }), { judge }),
-        assistantGate(weighParticipants(project, ctx), { judge })
+        assistantGate(weighParticipants(project, ctx), { judge }),
       );
       if (!gate.ok) return gate;
       const posted = cleanPosted([...project.posted, ...fresh.map((day) => ({ day, pace }))]);
@@ -1044,7 +1043,7 @@ export function projectOps(deps) {
       // A day credited is never taken back, even where a stale write left it posted too.
       const day = dayOf(args.day);
       if (project.credited.some((c) => c.day === day)) return { ok: false, reason: "credited" };
-      if (!project.posted.some((row) => row.day === day)) return { ok: false, reason: "notPosted" };
+      if (project.posted.every((row) => !(row.day === day))) return { ok: false, reason: "notPosted" };
       await deps.write(location, { projects: record.projects.map((p) => (p.id === project.id ? { ...p, posted: p.posted.filter((row) => row.day !== day) } : p)) });
       return { ok: true, id: project.id, day };
     }
@@ -1251,7 +1250,7 @@ export function panelModel({ record, tables, linked, today, loc, bucketLoc, judg
       held.flatMap((e) => {
         if (e.kind === ENTRY_KIND.power) return [[e.uuid, { caption: loc("powerCaption", { n: e.qty, held: e.cap ?? e.qty }), captionTip: loc("powerLedgerTip", { name: e.name, who: nameOf(p.researcher), n: e.cap ?? e.qty }) }]];
         return e.reason === RITUAL_BARRED ? [[e.uuid, { reason: "" }]] : [];
-      })
+      }),
     );
     const bucket = bucketView(componentPolicy(p, { loc, cite: citeOf("costs") }), held, {
       key: p.id,

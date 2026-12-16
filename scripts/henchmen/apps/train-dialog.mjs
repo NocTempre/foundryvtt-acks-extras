@@ -44,7 +44,7 @@ export async function openTrainDialog(group, stackKey) {
   const stack = group.system.stackOf(stackKey);
   const employer = employerOf(group);
   if (!stack || !employer) return false;
-  const judge = !!game.user.isGM;
+  const judge = Boolean(game.user.isGM);
   if (!employer.isOwner) {
     notifyGuidance("warn", loc("refused.owner"));
     return false;

@@ -75,7 +75,7 @@ export function wearLocation(actor, item, loadout = getLoadout(actor)) {
     if (hand === "main") return WEAR.mainHand;
     const oneHanded = loadout.weapons.filter((w) => !w.wieldTwoHanded);
     const at = oneHanded.indexOf(entry);
-    const mainTaken = oneHanded.some((w, i) => w !== entry && (w.wornHand === "main" || (w.wornHand !== "off" && at >= 0 && i < at)));
+    const mainTaken = oneHanded.some((w, i) => w !== entry && (w.wornHand === "main" || (w.wornHand !== "off" && at !== -1 && i < at)));
     if (mainTaken && !loadout.handShields?.length) return WEAR.offHand;
     return WEAR.mainHand;
   }

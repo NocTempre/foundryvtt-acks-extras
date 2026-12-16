@@ -162,8 +162,8 @@ function ask(question, args, initial, carried = null) {
     try {
       const next = c[question](...args, out);
       if (Array.isArray(next) || typeof next === "string" || typeof next === "boolean") out = next;
-    } catch (err) {
-      console.error(`${MODULE_ID} | an attack contributor failed on ${question}; its answer is left out`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | an attack contributor failed on ${question}; its answer is left out`, error);
     }
   }
   return out;
@@ -180,8 +180,8 @@ async function contributorsReady(attack = {}) {
       if (typeof c.ready !== "function") return;
       try {
         await c.ready(attack);
-      } catch (err) {
-        console.error(`${MODULE_ID} | an attack contributor failed to get ready; the attack does not wait for it`, err);
+      } catch (error) {
+        console.error(`${MODULE_ID} | an attack contributor failed to get ready; the attack does not wait for it`, error);
       }
     }),
   );
@@ -198,8 +198,8 @@ function contributorsRefuse(ctx) {
     if (typeof c.refuses !== "function") continue;
     try {
       if (c.refuses(ctx) === true) return true;
-    } catch (err) {
-      console.error(`${MODULE_ID} | an attack contributor failed to judge the attack; it does not refuse it`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | an attack contributor failed to judge the attack; it does not refuse it`, error);
     }
   }
   return false;
@@ -216,8 +216,8 @@ async function contributorsPrepare(ctx) {
     if (typeof c.prepare !== "function") continue;
     try {
       if ((await c.prepare(ctx)) === false) return false;
-    } catch (err) {
-      console.error(`${MODULE_ID} | an attack contributor failed to prepare; the attack goes ahead without it`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | an attack contributor failed to prepare; the attack goes ahead without it`, error);
     }
   }
   return true;
@@ -480,8 +480,8 @@ function readQuietly(actor, ctx, failure, read) {
   inFlight.set(actor, ctx);
   try {
     return read(ctx);
-  } catch (err) {
-    console.error(`${MODULE_ID} | ${failure}`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | ${failure}`, error);
     return null;
   } finally {
     if (prior) inFlight.set(actor, prior);
@@ -632,8 +632,8 @@ function heldUnder(uuids, byUuid) {
  */
 export function stripApplyDamage(html) {
   return String(html ?? "")
-    .replace(/<button\b[^>]*data-action="applyDamage"[^>]*>[\s\S]*?<\/button>/g, "")
-    .replace(/<div\b[^>]*class="[^"]*\bcard-buttons\b[^"]*"[^>]*>\s*<\/div>/g, "");
+    .replaceAll(/<button\b[^>]*data-action="applyDamage"[^>]*>[\s\S]*?<\/button>/g, "")
+    .replaceAll(/<div\b[^>]*class="[^"]*\bcard-buttons\b[^"]*"[^>]*>\s*<\/div>/g, "");
 }
 
 /** The key under `flags[MODULE_ID]` that holds what a weapon card's Apply press needs (`attack-apply.mjs`). */
@@ -745,7 +745,7 @@ export function cardKindOf(content, labelOf) {
   if (typeof content !== "string") return null;
   const found = /<footer[^>]*attack-throw-card__footer[^>]*>\s*<span[^>]*>([\s\S]*?)<\/span>/.exec(content);
   if (!found) return null;
-  const face = found[1].replace(/&(?:amp|lt|gt|quot|#x27|#x60|#x3D);/g, (entity) => HTML_ENTITIES[entity]).trim();
+  const face = found[1].replaceAll(/&(?:amp|lt|gt|quot|#x27|#x60|#x3D);/g, (entity) => HTML_ENTITIES[entity]).trim();
   return [...ATTACK_KINDS, MAGIC_ATTACK_TYPE].find((kind) => labelOf(kind) === face) ?? null;
 }
 
@@ -790,8 +790,8 @@ export function targetAcOf(ctx) {
       .filter((r) => r && (r.waived === true || Number.isFinite(r.value)))
       .map((r) => (r.waived === true ? { name: String(r.name ?? ""), waived: true, by: byOfRow(r) } : { name: String(r.name ?? ""), value: r.value }));
     return rows.length ? { target: String(ctx.targetName ?? ""), rows } : null;
-  } catch (err) {
-    console.error(`${MODULE_ID} | the target's Armor Class could not be read for the card; the card names none`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | the target's Armor Class could not be read for the card; the card names none`, error);
     return null;
   }
 }
@@ -877,8 +877,8 @@ function onPreCreateMessage(message) {
     const bars = held ? cardBarsOf(held, made === MAGIC_ATTACK_TYPE ? (carrierOf(held.item)?.delivery ?? null) : (made ?? asked)) : null;
     if (bars) update[`flags.${MODULE_ID}.${ATTACK_BARS_FLAG}`] = bars;
     if (Object.keys(update).length) message.updateSource(update);
-  } catch (err) {
-    console.error(`${MODULE_ID} | an attack card could not be marked; it keeps its apply button`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | an attack card could not be marked; it keeps its apply button`, error);
   }
 }
 
@@ -954,7 +954,7 @@ export function attackContext(actor, options = {}) {
     damageTerms: rows(own.damageTerms),
     damageMode: own.damageMode ?? null,
     maneuver: own.maneuver ?? null,
-    elected: new Set(own.elected ?? []),
+    elected: new Set(own.elected),
   };
 }
 
@@ -999,8 +999,8 @@ async function onMakeAttackThrow(wrapped, options = {}) {
   if (!(await contributorsPrepare(ctx))) return null;
   try {
     Hooks.callAll(PRE_ATTACK_HOOK, this, ctx);
-  } catch (err) {
-    console.error(`${MODULE_ID} | a pre-attack listener failed; the attack rolls without it`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | a pre-attack listener failed; the attack rolls without it`, error);
   }
   const prior = inFlight.get(this) ?? null;
   inFlight.set(this, ctx);
@@ -1057,8 +1057,8 @@ async function onMakeAttackThrow(wrapped, options = {}) {
   if (outcome) {
     try {
       Hooks.callAll(POST_ATTACK_HOOK, this, ctx, outcome);
-    } catch (err) {
-      console.error(`${MODULE_ID} | a post-attack listener failed`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | a post-attack listener failed`, error);
     }
   }
   return outcome;
@@ -1162,8 +1162,8 @@ function releaseExtraordinary(ctx) {
 function onWeaponDamageFormula(wrapped, mode) {
   try {
     markExtraordinary(this.parent);
-  } catch (err) {
-    console.error(`${MODULE_ID} | the extraordinary mark of an attack could not be written; the card keeps the weapon's own`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | the extraordinary mark of an attack could not be written; the card keeps the weapon's own`, error);
   }
   const own = wrapped(mode) ?? "";
   const formula = isSpellCarrier(this.parent) ? own : ask("damageFormula", [this.parent, mode], own);
@@ -1187,8 +1187,8 @@ function wrap(path, wrapper, type = "WRAPPER") {
     }
     libWrapper.register(MODULE_ID, path, wrapper, type);
     return true;
-  } catch (err) {
-    console.error(`${MODULE_ID} | could not wrap ${path}; the attack seam does not reach it`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | could not wrap ${path}; the attack seam does not reach it`, error);
     return false;
   }
 }

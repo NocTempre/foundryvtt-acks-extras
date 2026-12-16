@@ -37,7 +37,7 @@ import { isGroundPile } from "../lib/place.mjs";
 export const PINNED_PLACES_FLAG = "places";
 
 /** The place uuids a character has pinned, as a set. */
-export const pinnedPlaces = (actor) => new Set(actor?.getFlag?.(MODULE_ID, PINNED_PLACES_FLAG) ?? []);
+export const pinnedPlaces = (actor) => new Set(actor?.getFlag?.(MODULE_ID, PINNED_PLACES_FLAG));
 
 /** Pin (or unpin) a place on a character's sheet. Returns the new state. */
 export async function setPinnedPlace(actor, placeUuid, pinned = true) {
@@ -77,8 +77,8 @@ function tokenPass(actor) {
   // A token actor with no token to name matches nothing, never its base actor's id.
   const ownTokenUuid = actor?.isToken ? (actor.token?.uuid ?? null) : null;
   const isOurs = actor?.isToken
-    ? (token) => !!ownTokenUuid && token.uuid === ownTokenUuid
-    : (token) => !!actor && token.actorId === actor.id;
+    ? (token) => Boolean(ownTokenUuid) && token.uuid === ownTokenUuid
+    : (token) => Boolean(actor) && token.actorId === actor.id;
   for (const scene of game.scenes ?? []) {
     const ours = [];
     for (const token of scene.tokens ?? []) {
@@ -155,7 +155,7 @@ export function companionIds(actor) {
   try {
     for (const formation of Object.values(getFormations() ?? {})) {
       const members = formation?.members ?? [];
-      if (!members.some((m) => m?.actorId === actor.id)) continue;
+      if (members.every((m) => !(m?.actorId === actor.id))) continue;
       for (const m of members) if (m?.actorId) out.add(m.actorId);
     }
   } catch {

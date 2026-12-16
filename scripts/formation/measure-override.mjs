@@ -28,7 +28,7 @@ const AUTO = "auto";
  */
 export function buildMeasureView(formation) {
   const scene = getPartyScene(formation);
-  const usable = !!scene && (formation.members ?? []).length > 0;
+  const usable = Boolean(scene) && (formation.members ?? []).length > 0;
   const value = measureOverrideOf(scene) ?? AUTO;
   const active = value !== AUTO;
   let note = null;

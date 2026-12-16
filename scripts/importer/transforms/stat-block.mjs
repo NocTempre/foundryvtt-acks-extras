@@ -23,7 +23,7 @@ import { statBlockCells } from "./stat-block-cells.mjs";
  */
 const slotFigure = (v) => {
   const m = /\d[\d,]*(?:\.\d+)?/.exec(String(v ?? ""));
-  return m ? Number(m[0].replace(/,/g, "")) : null;
+  return m ? Number(m[0].replaceAll(",", "")) : null;
 };
 
 /**
@@ -50,7 +50,7 @@ export function statScalars(s) {
 
   const speed = String(s.speedLand ?? "");
   const nums = [...speed.matchAll(/(\d+)/g)].map((m) => parseInt(m[1], 10));
-  if (nums.length) system.movement = { base: nums[nums.length - 1] };
+  if (nums.length) system.movement = { base: nums.at(-1) };
 
   return { system, moraleNA };
 }
@@ -102,9 +102,9 @@ export function packDefenseBand(b, susceptible = false) {
     damage: [...(b.damage ?? [])],
     effects: [...(b.effects ?? [])],
     conditions: [...(b.conditions ?? [])],
-    mundane: !!b.mundane,
-    extraordinary: !!b.extraordinary,
-    silverFlaw: !!b.silverFlaw,
+    mundane: Boolean(b.mundane),
+    extraordinary: Boolean(b.extraordinary),
+    silverFlaw: Boolean(b.silverFlaw),
     ...(b.note ? { note: String(b.note) } : {}),
     ...(susceptible && figure(b.factor) !== undefined ? { factor: b.factor } : {}),
     ...(susceptible && figure(b.save) !== undefined ? { save: b.save } : {}),

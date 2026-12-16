@@ -31,8 +31,8 @@ if (!items.length) {
   }
   for (const [id, e] of items) {
     const row = rows.get(id);
-    check(`${id} has its register row`, !!row);
-    check(`${id} has a key`, typeof e.key === "string" && !!e.key);
+    check(`${id} has its register row`, Boolean(row));
+    check(`${id} has a key`, typeof e.key === "string" && Boolean(e.key));
     check(`${id}'s key is unique`, !keys.has(e.key));
     keys.add(e.key);
     check(`${id} has a name op from its row's anchor`, e.fields?.name?.op === (row?.anchor?.hash !== undefined ? "heading" : "expect"));
@@ -40,7 +40,7 @@ if (!items.length) {
     check(`${id} has values specs unless its row's are empty`, row?.values?.length === 0 ? e.fields.values === undefined : e.fields?.values?.specs?.length > 0);
     check(`${id} is in a category of the vocabulary`, MAGIC_CATEGORIES.includes(e.meta?.category));
     check(`${id} has contiguous pages`, e.pages?.length > 0 && e.pages.every((p, i) => i === 0 || p === e.pages[i - 1] + 1));
-    if (/^Item \d+$/.test(e.name)) check(`${id} is named Item <n> with its own ordinal`, e.name === `Item ${id.split(".item")[1]}`);
+    if (/^Item \d+$/.test(e.name)) check(`${id} is named Item <n> with its own ordinal`, e.name === `Item ${id.split(".item", 2)[1]}`);
   }
   console.log(`tt-cookbook: ${n} checks over ${items.length} magic-item entries OK`);
 }

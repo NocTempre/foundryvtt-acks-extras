@@ -19,7 +19,7 @@ import assert from "node:assert/strict";
 import { mockRegion, rect, standOnRegions } from "./region-fixture.mjs";
 
 let passed = 0;
-const ok = async (name, fn) => { await fn(); passed++; console.log("ok   " + name); };
+const ok = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
 
 /* --- stand-ins -------------------------------------------------------------- */
 class Stub {
@@ -107,7 +107,7 @@ const thief = { ...base, id: "Thief", name: "Thief", system: sheet({}), items: O
 skill.actor = thief;
 lockwork.actor = thief;
 const actors = [alder, bare, nothing, thief];
-for (const a of actors) Object.defineProperty(a, "isOwner", { get: () => !!game.user?.isGM || game.user?.id === "player" });
+for (const a of actors) Object.defineProperty(a, "isOwner", { get: () => Boolean(game.user?.isGM) || game.user?.id === "player" });
 game.actors = new Map(actors.map((a) => [a.id, a]));
 formation.members = actors.map((a) => ({ actorId: a.id, roles: [] }));
 
@@ -194,9 +194,9 @@ await ok("a trap thing lists by its place's name, a wall by its kind", async () 
   try {
     const { ctx } = await ctxOf("Alder");
     assert.equal(ctx.targets.length, 2);
-    const wall = ctx.targets.find((t) => /targetWall/.test(t.label));
+    const wall = ctx.targets.find((t) => t.label.includes("targetWall"));
     assert.ok(wall, JSON.stringify(ctx.targets));
-    assert.match(ctx.targets.find((t) => !/targetWall/.test(t.label)).label, /targetThing.*Guard room/);
+    assert.match(ctx.targets.find((t) => !t.label.includes("targetWall")).label, /targetThing.*Guard room/);
   } finally {
     scene.walls = [];
   }

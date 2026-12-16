@@ -62,8 +62,8 @@ async function breakGrog(actor) {
     await postToJudges({
       content: `<p><em>${loc("grog.broke", { actor: escape(actor.name ?? ""), items })}</em></p>`,
     });
-  } catch (err) {
-    console.warn(`${MODULE_ID} | grog not broken`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | grog not broken`, error);
   } finally {
     breaking.delete(actor.id);
   }

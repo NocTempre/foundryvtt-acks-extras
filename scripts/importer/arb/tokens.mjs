@@ -13,7 +13,7 @@ import { foldLabel } from "../printed-name.mjs";
 const isWordChar = (ch) => (ch >= "0" && ch <= "9") || ch.toLowerCase() !== ch.toUpperCase();
 
 /** Whether a character is whitespace, the no-break space included. */
-const isGap = (ch) => ch === " " || ch === "\u00a0" || ch === "\t" || ch === "\n" || ch === "\r";
+const isGap = (ch) => ch === " " || ch === "\u{A0}" || ch === "\t" || ch === "\n" || ch === "\r";
 
 /**
  * The tokens of a text, in order.

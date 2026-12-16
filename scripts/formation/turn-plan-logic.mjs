@@ -205,8 +205,8 @@ export async function runPlanTurn({
 export async function runPlanRound({
   plan, memberIds, turn, isRound, writePlan, actorOf, ctx = {}, flush = null,
 } = {}) {
-  const taking = new Set(memberIds ?? []);
-  const next = { ...(plan ?? {}) };
+  const taking = new Set(memberIds);
+  const next = { ...plan };
   const due = [];
   for (const [actorId, entry] of Object.entries(plan ?? {})) {
     if (entry.resolvedTurn != null || !taking.has(actorId) || !isRound(entry.key)) continue;

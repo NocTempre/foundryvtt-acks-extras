@@ -28,7 +28,7 @@ import { notifyGuidance } from "../lib/notify.mjs";
 /* ------------------------------ reads ------------------------------ */
 
 /** The actor's Charisma modifier. */
-export const getChaMod =(actor) => abilityMod(actor, "cha");
+export const getChaMod = (actor) => abilityMod(actor, "cha");
 
 /** The Charisma score's modifier, or null where the actor has no Charisma score (a monster). */
 function chaScoreMod(actor) {
@@ -90,7 +90,7 @@ export { loyaltyBounds, moraleBounds };
 export function getRetainer(actor) {
   const r = actor?.system?.retainer ?? {};
   return {
-    enabled: !!r.enabled,
+    enabled: Boolean(r.enabled),
     loyalty: typeof r.loyalty === "number" && Number.isFinite(r.loyalty) ? r.loyalty : null,
     wage: Number(r.wage ?? 0) || 0, // core stores wage as a String
     managerid: r.managerid ?? "",
@@ -154,7 +154,7 @@ export async function spendGold(actor, gp, reason, { chat = true, to = null, at 
     const r = await money.sinkCoin(actor, gp, { within });
     if (!r.ok) {
       notifyGuidance("warn",
-        game.i18n.format("ACKS-HENCHMEN.gold.insufficient", { name: actor.name, gp: gpText(gp), reason })
+        game.i18n.format("ACKS-HENCHMEN.gold.insufficient", { name: actor.name, gp: gpText(gp), reason }),
       );
       return false;
     }
@@ -218,7 +218,7 @@ export async function setHiredXpShare(actor) {
 }
 
 /** `setHiredXpShare`'s write, entered once the actor is a character: the imported share loads here, and nothing is written where it did not. */
-const writeXpShare = henchmenSets.wages.command(async function writeXpShare(actor) {
+const writeXpShare = henchmenSets.wages.command(async (actor) => {
   const share = hiredXpShare();
   if (share == null) return false;
   const field = actor.system?.schema?.getField?.("details.xp.share");

@@ -203,7 +203,7 @@ const stack = () => [
   const base = { ...w.store.loads };
   const r = await send(w, { requestUserId: "anna", assignments: [{ lotId: "c1", memberId: "m3" }], actorUuid: "Actor.m3" });
   ok(r.ok, "a seated player who owns the members starts a grab, whatever plan the payload carries");
-  ok(!w.log.delivered.some((d) => d.uuid === "Actor.m3"), "a casualty takes nothing, and a plan sent in the payload is never read");
+  ok(w.log.delivered.every((d) => !(d.uuid === "Actor.m3")), "a casualty takes nothing, and a plan sent in the payload is never read");
   eq(r.excluded.map((e) => [e.memberId, e.why]), [["m3", "casualty"]], "the casualty is named as excluded");
 
   const claimed = w.store.cards.filter((c) => c.truth.claimedBy);

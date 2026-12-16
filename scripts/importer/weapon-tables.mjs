@@ -71,7 +71,7 @@ export const WEAPON_TABLE = Object.freeze({
 export function encToWeight6(enc) {
   const s = String(enc ?? "").trim();
   if (!s || s === "-") return null;
-  const frac = s.match(/^(\d+)\s*\/\s*(\d+)$/);
+  const frac = /^(\d+)\s*\/\s*(\d+)$/.exec(s);
   if (frac) return Math.round((Number(frac[1]) / Number(frac[2])) * 6);
   const n = Number(s);
   return Number.isFinite(n) ? Math.round(n * 6) : null;
@@ -79,7 +79,7 @@ export function encToWeight6(enc) {
 
 /** A cost cell → its number; blank or a dash → null. */
 function costGp(cost) {
-  const m = String(cost ?? "").match(/(\d+(?:\.\d+)?)/);
+  const m = /(\d+(?:\.\d+)?)/.exec(String(cost ?? ""));
   return m ? Number(m[1]) : null;
 }
 
@@ -111,7 +111,7 @@ function systemCategory(key) {
 
 /** A range cell, with or without its foot mark → the feet; a dash or blank → null. */
 function rangeFt(v) {
-  const m = String(v ?? "").match(/(\d+)/);
+  const m = /(\d+)/.exec(String(v ?? ""));
   return m ? Number(m[1]) : null;
 }
 
@@ -175,7 +175,7 @@ export function damageModes(row) {
       if (attack === "missile" && grips[i] === "two-handed") return;
       const grip = attack === "missile" ? null : grips[i];
       modes.push({
-        key: [attack, grip].filter(Boolean).join("-").replace(/\s/g, ""),
+        key: [attack, grip].filter(Boolean).join("-").replaceAll(/\s/g, ""),
         label: [grip, attack].filter(Boolean).map((s) => s[0].toUpperCase() + s.slice(1)).join(" "),
         damage: die,
         attack,
@@ -199,8 +199,8 @@ export function damageModes(row) {
  */
 export function bindWeaponRow(row, id, cite) {
   const c = row.cells ?? {};
-  const melee = !!row.melee;
-  const missile = !!row.missile;
+  const melee = Boolean(row.melee);
+  const missile = Boolean(row.missile);
   // A row sold by the count is a stack of that many, each with its share of the printed weight and price.
   const count = labelCount(row.label) ?? 1;
   const printed6 = encToWeight6(c.enc);
@@ -282,8 +282,8 @@ export function bindWeaponRow(row, id, cite) {
 export function ammoLoad(row) {
   for (const text of [row?.label, row?.name]) {
     // Seams are `\s*`, never `\s+`: real extraction welds words together.
-    const m = /(\d+)\s*([A-Za-z][\w'’-]*(?:\s*[A-Za-z][\w'’-]*)?)\s*$/.exec(String(text ?? "").trim());
-    if (m) return { count: Number(m[1]), of: m[2].replace(/\s+/g, " ").trim() };
+    const m = /(\d+)\s*([A-Z][\w'’-]*(?:\s*[A-Z][\w'’-]*)?)\s*$/i.exec(String(text ?? "").trim());
+    if (m) return { count: Number(m[1]), of: m[2].replaceAll(/\s+/g, " ").trim() };
   }
   return null;
 }

@@ -20,8 +20,10 @@ import { foldName } from "../lib/name-match.mjs";
 /** Folded for comparison — a printed annotation is prose, not a key. */
 const fold = foldName;
 
-/** The stable key a template row contributes as a path option: its annotation
- *  where it prints one, else its name. */
+/**
+ * The stable key a template row contributes as a path option: its annotation
+ *  where it prints one, else its name.
+ */
 export const templateOptionKey = (row) => fold(row?.annotation || row?.name);
 
 /**
@@ -89,8 +91,10 @@ export function pathTrainingChanges(system, selections = {}) {
   return changes;
 }
 
-/** What a class needs answered before it can be applied: every group with no
- *  valid selection yet. A class stating no paths asks nothing. */
+/**
+ * What a class needs answered before it can be applied: every group with no
+ *  valid selection yet. A class stating no paths asks nothing.
+ */
 export function unansweredGroups(system, selections = {}) {
   return pathGroups(system).filter((g) => g.options.length && !chosenOption(system, g.key, selections?.[g.key]));
 }

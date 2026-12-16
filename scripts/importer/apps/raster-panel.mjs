@@ -81,7 +81,7 @@ export function carrierBooks(books = cookbook.books) {
   const scenes = [...books].map(([id, cb]) => [id, cb?.scenes]);
   const carriers = new Set();
   for (const output of regionOutputs(scenes)) {
-    if (!output.sources.some((source) => Object.hasOwn(RASTERS, source))) continue;
+    if (output.sources.every((source) => !Object.hasOwn(RASTERS, source))) continue;
     for (const id of regionCarriers(scenes, output.id)) carriers.add(id);
   }
   return Object.keys(BOOKS).filter((id) => carriers.has(id));
@@ -97,7 +97,7 @@ export function carrierBooks(books = cookbook.books) {
  */
 export function carrierLine({ held, carriers, isOpen }) {
   if (!carriers.length || carriers.some(isOpen)) return "";
-  if (!Object.keys(RASTERS).some((source) => held.heldFiles(source).length)) return "";
+  if (Object.keys(RASTERS).every((source) => !held.heldFiles(source).length)) return "";
   const names = carriers.map((id) => BOOKS[id].short ?? id);
   const last = names.pop();
   const books = names.length ? loc("carriersOr", { rest: names.join(loc("carriersSep")), last }) : last;
@@ -141,7 +141,7 @@ function placeTag(held, source, file, expected) {
  */
 export function rastersContext({ held = worldRasterShelf(), carriers = carrierBooks(), isOpen = openRegionBook, books = cookbook.books } = {}) {
   if (Object.keys(RASTERS).some((source) => held.unseen(source))) return null;
-  const isGM = !!game.user?.isGM;
+  const isGM = Boolean(game.user?.isGM);
   return {
     canAdd: isGM,
     carriers: carrierLine({ held, carriers, isOpen }),
@@ -164,7 +164,7 @@ export function rastersContext({ held = worldRasterShelf(), carriers = carrierBo
           canChoose: isGM && !isHeld,
           canReplace: isGM && isHeld,
           canPlace: isGM && isHeld,
-          onServer: !!path,
+          onServer: Boolean(path),
           serverTip: path ? loc("serverTip", { path }) : "",
           canStage: isGM && isHeld && !path,
           stageAgain: again,

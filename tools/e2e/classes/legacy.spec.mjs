@@ -26,7 +26,7 @@ const ESTATE = 400;
 const PRIOR_XP = 10_000_000;
 const ENTRIES = "flags.acks-extras.legacy.entries";
 const STARTS = "flags.acks-extras.legacy.starts";
-const SEP = "\u0001";
+const SEP = "\u{1}";
 /** The start of a card's text before the first figure or name it fills in. */
 const lead = (key, data) => L(key, { xp: SEP, player: SEP, ...data }).split(SEP)[0];
 

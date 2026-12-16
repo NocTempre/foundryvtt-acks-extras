@@ -36,7 +36,7 @@ function servedPost(text) {
 }
 
 /** The character each one-letter escape of the viewer's string form stands for. */
-const ESCAPED = Object.freeze({ "\\": "\\", '"': '"', t: "\t", n: "\n", r: "\r" });
+const ESCAPED = Object.freeze({ "\\": "\\", '"': '"', "t": "\t", "n": "\n", "r": "\r" });
 
 /** One escape of the viewer's string form, or a backslash that starts none (group 4 empty). */
 const ESCAPE = /\\(?:u\{([0-9a-fA-F]{1,6})\}|u([0-9a-fA-F]{4})|([\\"tnr]))?/g;
@@ -54,13 +54,13 @@ function unquote(shown) {
   const quote = shown[0];
   if (shown.length < 2 || !"\"'`".includes(quote) || shown.at(-1) !== quote) return null;
   const inner = shown.slice(1, -1);
-  if (inner.replace(ESCAPE, "").includes(quote)) return null;
+  if (inner.replaceAll(ESCAPE, "").includes(quote)) return null;
   let broken = false;
-  const text = inner.replace(ESCAPE, (all, point, unit, letter) => {
+  const text = inner.replaceAll(ESCAPE, (all, point, unit, letter) => {
     if (letter) return ESCAPED[letter];
-    if (unit) return String.fromCharCode(parseInt(unit, 16));
-    const code = point ? parseInt(point, 16) : NaN;
-    if (code <= 0x10ffff) return String.fromCodePoint(code);
+    if (unit) return String.fromCharCode(Number.parseInt(unit, 16));
+    const code = point ? Number.parseInt(point, 16) : NaN;
+    if (code <= 0x10_FF_FF) return String.fromCodePoint(code);
     broken = true;
     return "";
   });

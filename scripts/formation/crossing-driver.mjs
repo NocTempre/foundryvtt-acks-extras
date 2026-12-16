@@ -77,7 +77,7 @@ export async function onTurnBegan(combat, combatantId, { round }, { primary = is
 const emptyDone = () => ({ prompted: [], counted: [], breathOut: [] });
 
 /** The turn's work: an entry of the party set, whose refusal is an empty answer. */
-const driveTurn = formationSets.party.command(async function driveTurn(combat, combatant, round) {
+const driveTurn = formationSets.party.command(async (combat, combatant, round) => {
   const done = emptyDone();
   await proficiencyTermsReady();
   const turn = { combatId: combat.id, round };
@@ -137,7 +137,7 @@ const driveTurn = formationSets.party.command(async function driveTurn(combat, c
  *
  * @returns {Promise<{ok: boolean, refused?: string}>}
  */
-export const pressPrompt = formationSets.party.command(async function pressPrompt({ formationId, crossingId, actorId, step = null, event = null }) {
+export const pressPrompt = formationSets.party.command(async ({ formationId, crossingId, actorId, step = null, event = null }) => {
   const formation = getFormation(formationId);
   const crossing = formation ? readCrossing(formation) : null;
   if (!crossing) return { ok: false, refused: "closed" };
@@ -163,7 +163,7 @@ export function bindPromptCard(html) {
   if (!root) return;
   bindCardButtons(root, {
     [`[data-action="${PROMPT_ACTION}"]`]: (button, event) => pressPrompt({ formationId: button.dataset.formationId, crossingId: button.dataset.crossingId, actorId: button.dataset.actorId, step: button.dataset.step || null, event }),
-  }, { spent: (result) => !!result?.ok, failed: "a crossing prompt's throw failed" });
+  }, { spent: (result) => Boolean(result?.ok), failed: "a crossing prompt's throw failed" });
 }
 
 /**
@@ -181,7 +181,7 @@ export async function onMemberHurt(actor) {
   const marked = [];
   for (const formation of Object.values(getFormations())) {
     const crossing = readCrossing(formation);
-    if (!crossing || !crossingMembers(formation).some((e) => e.member.actorId === actor.id)) continue;
+    if (!crossing || crossingMembers(formation).every((e) => !(e.member.actorId === actor.id))) continue;
     const out = await markBalanceDue(formation, actor.id, { crossingId: crossing.id });
     if (out.ok) marked.push(formation.id);
   }
@@ -195,8 +195,8 @@ export function registerCrossingDriver() {
   if (registered) return;
   registered = true;
   // Said once for the table, whoever dealt the damage: the primary GM's client alone.
-  onHpFall((actor) => void onMemberHurt(actor).catch((err) => console.error(`${MODULE_ID} | a hurt member's balance save could not be put due`, err)), { where: () => isPrimaryGM() });
+  onHpFall((actor) => void onMemberHurt(actor).catch((error) => console.error(`${MODULE_ID} | a hurt member's balance save could not be put due`, error)), { where: () => isPrimaryGM() });
   Hooks.on(TURN_BEGAN_HOOK, (combat, combatantId, began) => onTurnBegan(combat, combatantId, began)
-    .catch((err) => console.error(`${MODULE_ID} | a swimmer's turn could not be driven`, err)));
+    .catch((error) => console.error(`${MODULE_ID} | a swimmer's turn could not be driven`, error)));
   Hooks.on("renderChatMessageHTML", (_message, html) => bindPromptCard(html));
 }

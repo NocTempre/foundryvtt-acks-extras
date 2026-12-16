@@ -52,10 +52,10 @@ function withoutBodies(command) {
     const opened = /(?<!<)<<(?!<)-?\s*(['"]?)([A-Za-z_][\w-]*)\1/u.exec(line);
     if (opened) until = opened[2];
   }
-  return out.join("\n").replace(/@(['"])[ \t]*\n[\s\S]*?\n[ \t]*\1@/gu, '""');
+  return out.join("\n").replaceAll(/@(['"])[ \t]*\n[\s\S]*?\n[ \t]*\1@/gu, '""');
 }
 
-const MARK = "\u0001";
+const MARK = "\u{1}";
 
 /**
  * Splits a command into its code, its comments and its quoted strings. Each
@@ -98,7 +98,7 @@ function scrub(command) {
 
 /** A program word's name: its last path segment, lower-cased, without a Windows executable suffix. */
 function programOf(word) {
-  return word.replace(/\\/gu, "/").split("/").pop().toLowerCase().replace(/\.(cmd|exe|bat|ps1)$/u, "");
+  return word.replaceAll("\\", "/").split("/").pop().toLowerCase().replace(/\.(cmd|exe|bat|ps1)$/u, "");
 }
 
 const DURATION = /^\d+(\.\d+)?[smhd]?$/u;
@@ -156,9 +156,9 @@ function readsStdin(args) {
  * output (`$(... | wc -l) -gt 0`, `$n -gt 0`) is a poll, not a bound.
  */
 function comparesALimit(code, strings) {
-  const text = code.replace(/(["'])\u0001(\d+)\u0001\1/gu, (_, __, n) => strings[Number(n)]);
+  const text = code.replaceAll(/(["'])\u{1}(\d+)\u{1}\1/gu, (_, __, n) => strings[Number(n)]);
   return /\bSECONDS\b/u.test(text)
-    || /\(\([^()]*[<>]=?[^()]*\)\)/u.test(text)
+    || /\(\([^()<>]*[<>][^()]*\)\)/u.test(text)
     || /(?:\$\{?[\w.:]+\}?|\$\(date[^)]*\)|\(Get-Date\)|\b\d+)"?\s+-(?:lt|le|gt|ge)\s+(?!0\b)/iu.test(text);
 }
 
@@ -168,7 +168,7 @@ function detaches(code) {
 }
 
 const LOOP = /(?:^|[;&|(){}\n]|\b(?:then|do|else)\b)[ \t]*(?:while|until)\b([^\n;]*)/gu;
-const ENDLESS_FOR = /\bfor\s*\(\(?\s*[^;()]*;\s*;/u;
+const ENDLESS_FOR = /\bfor\s*\(\(?[^;()]*;\s*;/u;
 
 /** The loops in `code` whose input is not finite: every `while` and `until` bar `while read`, and `for` with no condition. */
 function endlessLoops(code) {
@@ -189,7 +189,7 @@ function endlessLoops(code) {
  */
 function findings(command, { held, background, depth = 0 }) {
   if (depth > 3) return [];
-  const { code, comments, strings } = scrub(withoutBodies(command.replace(/\r\n/gu, "\n")));
+  const { code, comments, strings } = scrub(withoutBodies(command.replaceAll("\r\n", "\n")));
   if (comments.some((text) => /bounded:[ \t]*\S/u.test(text))) return [];
   const out = [];
   const detached = background || detaches(code);
@@ -205,7 +205,7 @@ function findings(command, { held, background, depth = 0 }) {
     if (INTERPRETER.test(program) && !held && !timed && readsStdin(args)) out.push({ kind: "stdin", what: `${program} reading stdin` });
     if (SHELL.test(program)) {
       const flag = args.findIndex((a) => /^-[A-Za-z]*c$/u.test(a) || /^-c(ommand)?$/iu.test(a));
-      const holder = flag === -1 ? null : /^["']\u0001(\d+)\u0001["']$/u.exec(args[flag + 1] ?? "");
+      const holder = flag === -1 ? null : /^["']\u{1}(\d+)\u{1}["']$/u.exec(args[flag + 1] ?? "");
       if (holder) out.push(...findings(strings[Number(holder[1])], { held: held || timed, background: detached, depth: depth + 1 }));
     }
   }
@@ -232,17 +232,17 @@ const powershell = (payload.tool_name ?? "") === "PowerShell";
 const reasons = [];
 if (loops.length) {
   reasons.push(
-    `A background command holds a loop with no bound (${loops[0].what}): nothing reads it again, so nothing ends it. ` +
-    (powershell
-      ? "Count against a limit in the loop (`$i -lt 30`, a deadline compared with `-gt`), "
-      : "Run it as `timeout <seconds> bash -c '...'`, count against a limit in the loop (`[ $i -lt 30 ]`, `$SECONDS`, a deadline compared with `-gt`), ") +
-    "or state the bound with a comment `# bounded: <how>` on the command.",
+    `A background command holds a loop with no bound (${loops[0].what}): nothing reads it again, so nothing ends it. ${
+      powershell
+        ? "Count against a limit in the loop (`$i -lt 30`, a deadline compared with `-gt`), "
+        : "Run it as `timeout <seconds> bash -c '...'`, count against a limit in the loop (`[ $i -lt 30 ]`, `$SECONDS`, a deadline compared with `-gt`), "
+    }or state the bound with a comment \`# bounded: <how>\` on the command.`,
   );
 }
 if (stdinRuns.length) {
   reasons.push(
-    `An interpreter reads its program from stdin (${stdinRuns[0].what}); a heredoc that fails to parse leaves it waiting on the tool's stdin forever. ` +
-    (powershell ? "Write the script to a file and run the file, or state the bound with a comment `# bounded: <how>`." : "Put `timeout <seconds>` in front of it, or write the script to a file and run the file."),
+    `An interpreter reads its program from stdin (${stdinRuns[0].what}); a heredoc that fails to parse leaves it waiting on the tool's stdin forever. ${
+      powershell ? "Write the script to a file and run the file, or state the bound with a comment `# bounded: <how>`." : "Put `timeout <seconds>` in front of it, or write the script to a file and run the file."}`,
   );
 }
 if (reasons.length) {

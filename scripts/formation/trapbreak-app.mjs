@@ -98,7 +98,7 @@ export default class TrapbreakApp extends WatchMixin(HandlebarsApplicationMixin(
   constructor({ formationId, actorId = "", choice = null, ...options } = {}) {
     super({ ...options, id: options.id ?? trapbreakWindowId(formationId, actorId) });
     this.#formationId = formationId;
-    this.choice = { actorId, targetUuid: "", mode: "methodical", extra: 0, ...(choice ?? {}) };
+    this.choice = { actorId, targetUuid: "", mode: "methodical", extra: 0, ...choice };
   }
 
   static DEFAULT_OPTIONS = {
@@ -167,7 +167,7 @@ export default class TrapbreakApp extends WatchMixin(HandlebarsApplicationMixin(
    * @override
    */
   _watchList() {
-    const mine = (id) => !!id && this.candidates.some((a) => a.id === id);
+    const mine = (id) => Boolean(id) && this.candidates.some((a) => a.id === id);
     const onActor = (actor, changes) => mine(actor?.id) || foundry.utils.hasProperty(changes, `flags.${MODULE_ID}`) || foundry.utils.hasProperty(changes, "ownership");
     const onItem = (item) => mine(item?.parent?.id);
     const onEffect = (effect) => mine(effect?.parent?.id) || mine(effect?.parent?.parent?.id);
@@ -261,11 +261,11 @@ export default class TrapbreakApp extends WatchMixin(HandlebarsApplicationMixin(
     };
     // A character with no throw in either column has the blank needs and the page, and nothing is said about
     // what is missing; one who throws methodically and not hastily lacks the skill, and the window says so.
-    const lacksSkill = gate.block === "cannotTry" && mode === "hasty" && !!resolveCheck(actor, PARTY_CHECKS.trapbreakMethodical);
+    const lacksSkill = gate.block === "cannotTry" && mode === "hasty" && Boolean(resolveCheck(actor, PARTY_CHECKS.trapbreakMethodical));
     const refusal = lacksSkill ? said("hastyNeedsSkill") : gate.block && gate.block !== "cannotTry" ? said(gate.block) : null;
     const warnings = gate.warnings.map(said).map((w) => ({ ...w, advice: loc("breakWarning") }));
     // The character's own state at this trap, when no refusal already says it.
-    const note = chosen && actor && !gate.warnings.concat(gate.block ?? []).some((r) => STATE_REFUSALS.has(r))
+    const note = chosen && actor && gate.warnings.concat(gate.block ?? []).every((r) => !STATE_REFUSALS.has(r))
       ? { text: loc("stateNoFailedHasty", { name: actor.name, level }), tip: page }
       : null;
 
@@ -273,7 +273,7 @@ export default class TrapbreakApp extends WatchMixin(HandlebarsApplicationMixin(
       isGM,
       formationName: formation?.name ?? "",
       actors: this.candidates.map((a) => ({ id: a.id, name: a.name, selected: a.id === actor?.id })),
-      hasActor: !!actor,
+      hasActor: Boolean(actor),
       targets: inReach.map((p) => ({
         uuid: p.uuid,
         selected: p.uuid === chosen?.uuid,
@@ -288,17 +288,17 @@ export default class TrapbreakApp extends WatchMixin(HandlebarsApplicationMixin(
       modeTip: page,
       extra,
       check,
-      hasThrow: !!check,
+      hasThrow: Boolean(check),
       needs,
       needsTip,
       throwLine: check ? { source: check.source, target: check.target, tip: loc("tipNeeds", { name: actor?.name ?? "", source: check.source, target: check.target, page: loc("pageThrow") }) } : null,
-      parts: (check?.parts ?? []).map((p) => ({ label: p.label, display: `${signed(p.value)}`, tip: partTip(p, loc("pageThrow")) })),
+      parts: (check?.parts ?? []).map((p) => ({ label: p.label, display: signed(p.value), tip: partTip(p, loc("pageThrow")) })),
       judgePart: extra ? { display: signed(extra), tip: isGM ? loc("tipJudge", { value: signed(extra) }) : TYPED_TIP() } : null,
       refusal,
       warnings,
       note,
-      canAttempt: !!actor && !!chosen && !gate.block,
-      canRearm: !!actor && chosen?.state === STATES.disarmed,
+      canAttempt: Boolean(actor) && Boolean(chosen) && !gate.block,
+      canRearm: Boolean(actor) && chosen?.state === STATES.disarmed,
       showRearm: isGM || chosen?.state === STATES.disarmed,
       reachText: reachImported ? loc("feet", { feet: reachFeet }) : "—",
       reachTip: reachImported ? loc("tipReach", { page: citeOf(FORMATION_DOC, "trapbreakReachFeet") ?? page }) : page,

@@ -165,5 +165,5 @@ export function mappersOf(formation, { needsLight = mappingNeedsLight() } = {}) 
  * `{mapping, proficient, block, mappers, working, lit}`.
  */
 export function mappingOf(formation, opts = {}) {
-  return formationMapping(mappersOf(formation, opts), { combat: !!formation.combat?.active, hurried: isHurried(formation) });
+  return formationMapping(mappersOf(formation, opts), { combat: Boolean(formation.combat?.active), hurried: isHurried(formation) });
 }

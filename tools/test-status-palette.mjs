@@ -27,7 +27,7 @@ import { LANG_PREFIX } from "../scripts/lib/constants.mjs";
 import { BROUGHT, IMPLYING_IDS, actorOf, conditionChanges, coreConditions, effectOf, implyingEffect } from "./core-conditions-fixture.mjs";
 
 let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log("ok   " + name); };
+const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
 
 const known = (id, extra = {}) => ({ id, source: "condition", name: id, img: `${id}.svg`, defaultOn: true, keep: true, ...extra });
 const KNOWN = [
@@ -173,7 +173,7 @@ ok("every source the editor groups by is one a known status can carry", () => {
 
 const stored = { value: {} };
 // The system's world settings, read by namespace and key; `unreadable` makes them throw as before they register.
-const system = { "core-status-effects": false, unreadable: false };
+const system = { "core-status-effects": false, "unreadable": false };
 globalThis.game = {
   settings: {
     get: (namespace, key) => {
@@ -190,7 +190,7 @@ const SHIPPED_BY_CATALOGUE = CONDITION_IDS.filter((id) => CONDITIONS[id].label =
 const CORE_CONDITIONS = [
   // The ids the catalogue also holds: the eleven carry changes (invented), the rest carry none.
   ...coreConditions(),
-  ...SHIPPED_BY_CATALOGUE.filter((id) => !coreConditions().some((entry) => entry.id === id)).map((id) => ({ id, name: `core.${id}`, img: `core/${id}.svg` })),
+  ...SHIPPED_BY_CATALOGUE.filter((id) => coreConditions().every((entry) => !(entry.id === id))).map((id) => ({ id, name: `core.${id}`, img: `core/${id}.svg` })),
   { id: "coreonly", name: "ACKS.conditions.coreonly", img: "sys/coreonly.svg", system: { changes: CORE_CHANGES } },
 ];
 const CORE_COMBAT_STATES = [
@@ -219,7 +219,6 @@ const fx = await import("../scripts/lib/status-effects.mjs");
 const config = (id) => CONFIG.statusEffects.find((s) => s.id === id);
 const store = (value) => { stored.value = value; return fx.applyStatusPalette(); };
 fx.registerStatusEffects();
-
 
 ok("the palette's groups: States hold the module's own marks, Conditions hold the rest, the tracker's four marks sit under Combat tracker", () => {
   const all = new Map(fx.knownStatuses().map((s) => [s.id, s]));
@@ -293,7 +292,7 @@ ok("the static id is a pure function of the status id: 16 letters and digits, pi
   }
   assert.equal(new Set(Object.values(PINNED_IDS)).size, Object.keys(PINNED_IDS).length);
   // Hyphens, one letter and a long id still give a valid document id.
-  for (const id of ["a", "a-b-c", "x".repeat(40)]) assert.match(fx.conditionEffectId(id), /^[a-zA-Z0-9]{16}$/, id);
+  for (const id of ["a", "a-b-c", "x".repeat(40)]) assert.match(fx.conditionEffectId(id), /^[a-z0-9]{16}$/i, id);
 });
 
 ok("a system condition the catalogue lacks is registered and off the HUD, with the figures it carries", () => {
@@ -328,7 +327,7 @@ ok("every catalogue id that implies another registers its closure and a static i
 
 ok("registering a state copies the system's rows: changing the registered entry leaves the system's list as it was", () => {
   const rows = config("charging").system.changes;
-  rows[0].value = 999999;
+  rows[0].value = 999_999;
   rows.push({ key: "system.invented.mod", type: "add", value: 1 });
   assert.deepEqual(CORE_CONDITIONS.find((entry) => entry.id === "charging").system.changes, conditionChanges("charging"));
   assert.deepEqual(CORE_CONDITIONS.find((entry) => entry.id === "disordered").system.changes, conditionChanges("disordered"));

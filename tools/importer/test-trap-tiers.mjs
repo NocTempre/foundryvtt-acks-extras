@@ -21,18 +21,18 @@ const check = (label, cond) => { assert.ok(cond, label); pass++; };
    whole tier run, exactly as the two `text` paragraphs materialize. */
 const BLOCKS = [
   "A contrivance is rigged above the door. Each creature nearby must make a saving throw.",
-  " 1st level: The contrivance deals 1d6  damage." +
-    " 2nd level: The contrivance deals 3d6  damage." +
-    " 3rd level: The contrivance deals 5d6  damage." +
-    " 4th level: The contrivance deals 7d6  damage." +
-    " 5th level: The contrivance deals 9d6  damage and knocks prone." +
-    " 6th level: The contrivance deals 11d6+11  damage and knocks prone.",
+  " 1st level: The contrivance deals 1d6  damage."
+  + " 2nd level: The contrivance deals 3d6  damage."
+  + " 3rd level: The contrivance deals 5d6  damage."
+  + " 4th level: The contrivance deals 7d6  damage."
+  + " 5th level: The contrivance deals 9d6  damage and knocks prone."
+  + " 6th level: The contrivance deals 11d6+11  damage and knocks prone.",
 ];
 
 const { description, levels } = splitTrapTiers(BLOCKS);
 
-check("the description keeps only what precedes the first level", /contrivance is rigged/.test(description));
-check("the description does not swallow the first level", !/1st level/.test(description));
+check("the description keeps only what precedes the first level", description.includes("contrivance is rigged"));
+check("the description does not swallow the first level", !description.includes("1st level"));
 check("six rows, always", levels.length === 6);
 check("each level keeps its own sentence", /knocks prone/.test(levels[4].text) && !/knocks prone/.test(levels[0].text));
 check("a level's text does not carry its own marker", !/2nd level/.test(levels[1].text));

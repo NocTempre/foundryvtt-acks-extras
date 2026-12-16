@@ -83,7 +83,7 @@ const SECRET_REASONS = new Set(["fanatic", "grudging"]);
  * reason is that result's name; its figure still counts.
  */
 export function ledgerRows(record) {
-  const judge = !!game.user?.isGM;
+  const judge = Boolean(game.user?.isGM);
   const shown = ledgerEntries(record).filter((e) => judge || e.track !== "loyalty" || !SECRET_REASONS.has(e.reason));
   return shown.map((e) => {
     const tampering = isTamperingEntry(e.track, e);
@@ -116,7 +116,7 @@ const DISMISSED_TYPE = "dismissed";
  * outcome and total left off, and a dismissal without the result's name.
  */
 export function eventRows(record, limit = EVENTS_SHOWN) {
-  const judge = !!game.user?.isGM;
+  const judge = Boolean(game.user?.isGM);
   return (record?.events ?? [])
     .slice(-limit)
     .reverse()
@@ -222,7 +222,7 @@ export function buildServicePanel(actor, { pins = [] } = {}) {
   const loyaltyPage = blankLoyaltyCite();
   const morale = moraleParts(record, adapter.getMorale(actor), employerMoraleBase(employer), adapter.moraleBounds(actor.type));
   const moraleValue = signed(effectiveMoraleFor(actor));
-  const pending = !!record.special?.pendingCalamity;
+  const pending = Boolean(record.special?.pendingCalamity);
 
   const standing = {
     pending,
@@ -232,11 +232,11 @@ export function buildServicePanel(actor, { pins = [] } = {}) {
       tip: loyalty.total === null
         ? loyaltyPage
         : partsTip([
-          [loc("loyaltyStart"), loyalty.start],
-          [loc("tip.permanents"), loyalty.permanents],
-          [loc("loyaltyCha"), loyalty.cha],
-          [loc("loyaltyPowers"), loyalty.powers],
-        ], loyalty.total, "tip.loyalty"),
+            [loc("loyaltyStart"), loyalty.start],
+            [loc("tip.permanents"), loyalty.permanents],
+            [loc("loyaltyCha"), loyalty.cha],
+            [loc("loyaltyPowers"), loyalty.powers],
+          ], loyalty.total, "tip.loyalty"),
       pinned: pins.includes("loyalty"),
       parts: [
         loyalty.from === null
@@ -281,7 +281,7 @@ export function buildServicePanel(actor, { pins = [] } = {}) {
     signingBonus: terms.signingOwed > 0 ? loc("signingOwedValue", { gp: terms.signingOwed }) : loc("gp", { gp: terms.signingBonus }),
     signingTip: terms.signingOwed > 0 ? loc("tip.signingOwed", { gp: terms.signingBonus || terms.signingOwed }) : loc("tip.signing"),
     signingOwed: terms.signingOwed > 0,
-    signingControls: signingControls(terms, { isOwner: !!actor.isOwner }),
+    signingControls: signingControls(terms, { isOwner: Boolean(actor.isOwner) }),
     signingWhere: record.settlementName
       ? loc(terms.signingOwed > 0 ? "signingOwedWhere" : "signingWhere", { where: record.settlementName })
       : "",
@@ -313,7 +313,7 @@ export function buildServicePanel(actor, { pins = [] } = {}) {
   const rolled = rolledOf(record);
   return {
     inService: true,
-    canCompensate: !!actor.isOwner,
+    canCompensate: Boolean(actor.isOwner),
     pending,
     badge: serviceBadge(record),
     category: game.i18n.localize(`ACKS-HENCHMEN.category.${category}`),
@@ -330,7 +330,7 @@ export function buildServicePanel(actor, { pins = [] } = {}) {
           scoresTip: rolled.scores ? scoresTip(rolled.scores) : "",
           rolledTip: rolled.judgePick ? loc("tip.judgePick") : loc("tip.rolled"),
           classLevel: [rolled.judgePick ? loc("judgePick") : rolled.classKey, rolled.level != null ? rolled.level : ""].filter((x) => x !== "").join(" · "),
-          pickClass: offersClassPick(rolled, actor.system?.details?.class, { isOwner: !!actor.isOwner }),
+          pickClass: offersClassPick(rolled, actor.system?.details?.class, { isOwner: Boolean(actor.isOwner) }),
           template: rolled.template,
           hp: hitPointsView(rolled),
         }

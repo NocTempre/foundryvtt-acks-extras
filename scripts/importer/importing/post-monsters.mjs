@@ -49,7 +49,7 @@ const leadingFigure = (s) => {
 
 /** The key of a vocabulary a word names, read as printed or as its plural. */
 function keyOfWord(vocab, word) {
-  const w = fold(word).split(" ").join("");
+  const w = fold(word).replaceAll(" ", "");
   if (!w) return null;
   return Object.keys(vocab).find((k) => {
     const key = k.toLowerCase();
@@ -81,10 +81,10 @@ function segmentsOf({ attack, damage, count }) {
   const n = Math.max(names.length, dice.length, names.length <= 1 && dice.length <= 1 ? times ?? 0 : 0);
   const out = [];
   for (let i = 0; i < n; i++) {
-    const name = names[i] ?? names[names.length - 1] ?? "";
+    const name = names[i] ?? names.at(-1) ?? "";
     out.push({
       name: name ? capitalize(name) : null,
-      damage: dice[i] ?? dice[dice.length - 1] ?? "",
+      damage: dice[i] ?? dice.at(-1) ?? "",
       naturalWeapon: name ? stemNw(name) : null,
     });
   }
@@ -110,7 +110,7 @@ export function postRule(records) {
 export function saveFigureOf(printed, hitDice, rule) {
   const words = String(printed ?? "").trim().split(" ").filter(Boolean);
   if (words.length) {
-    const level = leadingFigure(words[words.length - 1]);
+    const level = leadingFigure(words.at(-1));
     const cls = keyOfWord(SAVE_CLASSES, words.slice(0, level == null ? words.length : -1).join(" "));
     if (cls && level != null) return `${SAVE_CLASSES[cls].abbr}${level}`;
     return null;
@@ -153,7 +153,7 @@ export function communityMonster({ row, records, post }) {
   if (sizeKey) stats.size = { key: sizeKey, text: sizeText };
   const morale = one("morale");
   if (morale != null) {
-    const n = Number(String(morale).split(" ").join(""));
+    const n = Number(String(morale).replaceAll(" ", ""));
     if (Number.isInteger(n)) stats.morale = n;
   }
   if (rule.type) stats.type = { key: rule.type };
@@ -176,9 +176,9 @@ export function communityMonster({ row, records, post }) {
   const node = { id, name, book: post.source ?? "pd", page: null, url: post.url, cite: `${post.credit}: ${post.title}`, fields };
 
   const have = {
-    hitDice: !!stats.hitDice, armorClass: stats.armorClass != null, xp: stats.xp != null,
-    speed: ["speedLand", "speedSwim", "speedFly"].some((f) => stats[f]), size: !!stats.size,
-    save: !!stats.save, morale: stats.morale != null, attacks: segments.length > 0,
+    hitDice: Boolean(stats.hitDice), armorClass: stats.armorClass != null, xp: stats.xp != null,
+    speed: ["speedLand", "speedSwim", "speedFly"].some((f) => stats[f]), size: Boolean(stats.size),
+    save: Boolean(stats.save), morale: stats.morale != null, attacks: segments.length > 0,
   };
   return { id, name, node, blanks: REPORTED.filter((k) => !have[k]) };
 }

@@ -43,7 +43,7 @@ if (fs.existsSync(bookDir)) {
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const camel = (s) =>
-  s.replace(/[^A-Za-z0-9 ]/g, " ").split(/\s+/).filter(Boolean)
+  s.replaceAll(/[^A-Z0-9 ]/gi, " ").split(/\s+/).filter(Boolean)
     .map((w, i) => (i ? cap(w.toLowerCase()) : w.toLowerCase())).join("");
 
 // Composite candidates: depth-1 rows of the listings chapter with a real page.
@@ -55,7 +55,7 @@ const seen = new Set(existing);
 const out = [];
 let skippedExisting = 0;
 for (const r of rows) {
-  let slug = camel(r.title);
+  const slug = camel(r.title);
   let id = `${book}.${slug}`;
   if (existing.has(id)) {
     skippedExisting++;
@@ -76,7 +76,7 @@ for (const r of rows) {
 
 out.sort((a, b) => a.pages[0] - b.pages[0] || a.id.localeCompare(b.id));
 const pMin = out[0]?.pages[0];
-const pMax = out[out.length - 1]?.pages[0];
+const pMax = out.at(-1)?.pages[0];
 console.error(`${book}: ${rows.length} manifest monsters -> ${out.length} new rows (${skippedExisting} already registered), pages ${pMin}-${pMax}`);
 
 if (write && out.length) {
@@ -86,7 +86,7 @@ if (write && out.length) {
     process.exit(1);
   }
   fs.mkdirSync(bookDir, { recursive: true });
-  fs.writeFileSync(file, JSON.stringify(out, null, 2) + "\n");
+  fs.writeFileSync(file, `${JSON.stringify(out, null, 2)}\n`);
   console.error(`wrote ${file}`);
 } else if (!write) {
   console.error(out.slice(0, 8).map((e) => `  ${e.id} p${e.pages[0]} "${e.name}"`).join("\n"));

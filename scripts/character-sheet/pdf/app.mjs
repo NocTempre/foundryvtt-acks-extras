@@ -88,9 +88,9 @@ async function previewOf(values, actor) {
   const plan = buildPlan(values);
   const cls = matchClass(plan.className);
   const count = (list, match) => ({ found: list.filter(match).length, total: list.length });
-  const abilities = count(plan.abilities, (a) => !!matchAbility(a));
+  const abilities = count(plan.abilities, (a) => Boolean(matchAbility(a)));
   const languages = { found: (await Promise.all(plan.languages.map(matchLanguage))).filter(Boolean).length, total: plan.languages.length };
-  const spells = count([...plan.spells.known.map((s) => s.name), ...plan.spells.rituals], (n) => !!matchSpell(n));
+  const spells = count([...plan.spells.known.map((s) => s.name), ...plan.spells.rituals], (n) => Boolean(matchSpell(n)));
   const onRoster = actor ? plan.henchmen.filter((h) => h.name && matchHenchman(actor, h.name)).length : 0;
   const others = plan.henchmen.length - onRoster;
   const matched = ({ found, total }) => ({ text: loc("pdf.preview.matched", { found, total }), warn: found < total });
@@ -100,7 +100,7 @@ async function previewOf(values, actor) {
     {
       label: loc("pdf.preview.class"),
       text: cls ? [cls.name, plan.level].filter((x) => x !== null && x !== "").join(" ") : plan.className ? loc("pdf.preview.notFound", { name: plan.className }) : "—",
-      warn: !cls && !!plan.className,
+      warn: !cls && Boolean(plan.className),
     },
   ];
   if (plan.sizeText && !sizeKeyOfText(plan.sizeText)) rows.push({ label: loc("pdf.preview.size"), text: loc("pdf.preview.sizeNotFound", { name: plan.sizeText }), warn: true });
@@ -111,7 +111,7 @@ async function previewOf(values, actor) {
   if (plan.henchmen.length) rows.push({ label: loc("pdf.preview.henchmen"), text: loc("pdf.preview.henchmenCount", { roster: onRoster, other: others }) });
   const domain = Object.keys(plan.domain).length ? domainTarget(plan, actor) : null;
   if (domain) rows.push({ label: loc("pdf.preview.domain"), text: domain.text });
-  return { rows, canCreateHenchmen: others > 0 && game.user.can("ACTOR_CREATE"), canWriteDomain: !!domain?.choice };
+  return { rows, canCreateHenchmen: others > 0 && game.user.can("ACTOR_CREATE"), canWriteDomain: Boolean(domain?.choice) };
 }
 
 /** The official-sheet window. */
@@ -170,7 +170,7 @@ export class SheetPdfApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const actor = this.#actor;
     const report = this.#report;
     const books = importer();
-    const sheetOpen = !!books?.bookOpen?.(SHEET_BOOK);
+    const sheetOpen = Boolean(books?.bookOpen?.(SHEET_BOOK));
     const book = books?.BOOKS?.[SHEET_BOOK]?.label ?? "";
     return {
       importHint: actor ? loc("pdf.import.hintUpdate", { name: actor.name }) : loc("pdf.import.hintCreate"),
@@ -185,7 +185,7 @@ export class SheetPdfApp extends HandlebarsApplicationMixin(ApplicationV2) {
         counts: loc("pdf.report.counts", { written: report.written.length, granted: report.granted.length, checks: report.checks.length, unmatched: report.unmatched.length }),
         written: report.written,
         granted: report.granted.join(", "),
-        checks: report.checks.map((c, index) => ({ ...c, index, canKeep: !!c.keep && !this.#kept.has(index), kept: this.#kept.has(index) })),
+        checks: report.checks.map((c, index) => ({ ...c, index, canKeep: Boolean(c.keep) && !this.#kept.has(index), kept: this.#kept.has(index) })),
         unmatched: report.unmatched.map((u) => ({ kind: loc(`pdf.unmatched.${u.kind}`), name: u.name })),
         henchmen: report.henchmen.map((h) => ({ ...h, outcome: loc(`pdf.henchOutcome.${h.outcome}`) })),
         handsText: report.hands && loc("pdf.report.handsText", { used: report.hands.used, name: report.actor.name, budget: report.hands.budget, items: report.hands.carried.join(", ") }),
@@ -195,7 +195,7 @@ export class SheetPdfApp extends HandlebarsApplicationMixin(ApplicationV2) {
           outcome: loc(`pdf.domainOutcome.${report.domain.outcome}`),
         },
       },
-      canExport: !!actor?.isOwner,
+      canExport: Boolean(actor?.isOwner),
       sheetOpen,
       sheetNote: !books ? loc("pdf.export.noImporter") : loc(sheetOpen ? "pdf.export.sheetOpen" : "pdf.export.sheetClosed", { book }),
       canOpenBooks: typeof books?.bookStatus === "function",
@@ -245,8 +245,8 @@ export class SheetPdfApp extends HandlebarsApplicationMixin(ApplicationV2) {
     await this.render();
     try {
       await this.#readImport(file.name, new Uint8Array(await file.arrayBuffer()));
-    } catch (err) {
-      console.error(`${MODULE_ID} | official sheet`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | official sheet`, error);
       this.#readError = loc("pdf.error.unreadable", { name: file.name });
     } finally {
       this.#busy = false;
@@ -287,9 +287,9 @@ export class SheetPdfApp extends HandlebarsApplicationMixin(ApplicationV2) {
       }
       this.#preview = await previewOf(this.#read.values, this.#actor);
       ui.notifications.info(loc("pdf.report.done", { name: this.#actor.name }));
-    } catch (err) {
-      console.error(`${MODULE_ID} | official sheet import`, err);
-      notifyFault("error", err.message);
+    } catch (error) {
+      console.error(`${MODULE_ID} | official sheet import`, error);
+      notifyFault("error", error.message);
     } finally {
       this.#busy = false;
       this.render({ window: { title: this.title } });
@@ -323,12 +323,12 @@ export class SheetPdfApp extends HandlebarsApplicationMixin(ApplicationV2) {
       }
       saveExport(this.#actor, result.bytes);
       const lines = [loc("pdf.export.done", { name: this.#actor.name })];
-      for (const o of result.overflow) lines.push(loc("pdf.export.overflow", { table: loc(`pdf.table.${o.table.split(".")[0]}`), names: o.dropped.join(", ") }));
+      for (const o of result.overflow) lines.push(loc("pdf.export.overflow", { table: loc(`pdf.table.${o.table.split(".", 1)[0]}`), names: o.dropped.join(", ") }));
       if (result.moved) lines.push(loc("pdf.export.moved", { count: result.moved }));
       this.#exportNote = { error: false, lines };
-    } catch (err) {
-      console.error(`${MODULE_ID} | official sheet export`, err);
-      this.#exportNote = { error: true, text: err.message };
+    } catch (error) {
+      console.error(`${MODULE_ID} | official sheet export`, error);
+      this.#exportNote = { error: true, text: error.message };
     } finally {
       this.#busy = false;
       this.render();

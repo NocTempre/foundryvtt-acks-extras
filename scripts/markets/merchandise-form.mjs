@@ -8,7 +8,7 @@ export const raceKeyOf = (text) =>
   String(text ?? "")
     .trim()
     .toLowerCase()
-    .replace(/[^\p{L}\p{N}_-]+/gu, "");
+    .replaceAll(/[^\p{L}\p{N}_-]+/gu, "");
 
 /**
  * The racial object a submitted set of rows stands for. A row with no usable

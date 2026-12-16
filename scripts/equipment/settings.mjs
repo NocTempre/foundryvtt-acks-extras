@@ -5,7 +5,7 @@ import { ACTOR_TYPE } from "../lib/vocab.mjs";
 const L = (k) => `ACKS-EQUIPMENT.settings.${k}`;
 
 /** Reader for one overlay's on/off world setting. */
-export const overlayGate = (key) => () => !!game.settings.get(MODULE_ID, key);
+export const overlayGate = (key) => () => Boolean(game.settings.get(MODULE_ID, key));
 
 /**
  * Rebuild the loadout effect of every character this client owns. The
@@ -16,7 +16,7 @@ export const overlayGate = (key) => () => !!game.settings.get(MODULE_ID, key);
  */
 function resyncLoadouts(refreshLoadout) {
   for (const actor of game.actors?.filter?.((a) => a.type === ACTOR_TYPE.character && a.isOwner) ?? []) {
-    Promise.resolve(refreshLoadout(actor)).catch((err) => console.error(`${MODULE_ID} | overlay loadout sync failed for ${actor.name}`, err));
+    Promise.resolve(refreshLoadout(actor)).catch((error) => console.error(`${MODULE_ID} | overlay loadout sync failed for ${actor.name}`, error));
   }
 }
 

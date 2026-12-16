@@ -27,8 +27,8 @@ const warnedUnlisted = new Set();
 
 /** The press of `id`, with a read that throws logged and counted as a page that no longer matches, so one entry does not end the run. */
 const pressed = (id, spec) =>
-  pressEntry(id, { partial: spec.partial === true }).catch((err) => {
-    console.error(`${MODULE_ID} | ${id}: the read failed`, err);
+  pressEntry(id, { partial: spec.partial === true }).catch((error) => {
+    console.error(`${MODULE_ID} | ${id}: the read failed`, error);
     return { records: [], reason: "no-match", misses: 0 };
   });
 
@@ -82,8 +82,8 @@ export async function repairFromPress(doc, id, build, policy, tally = null, node
   let built;
   try {
     built = await build(read);
-  } catch (err) {
-    console.error(`${MODULE_ID} | repair ${id}: the binding failed`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | repair ${id}: the binding failed`, error);
     return "error";
   }
   return repairWrite(doc, built, policy, tally);

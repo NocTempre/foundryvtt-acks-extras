@@ -44,7 +44,7 @@ for (let p = start; p <= end; p += batchSize) {
 // keep batches for other books untouched
 const others = existing.batches.filter((b) => b.book !== book);
 const ledger = { updated: new Date().toISOString(), batches: [...others, ...batches].sort((a, b) => a.book.localeCompare(b.book) || a.start - b.start) };
-fs.writeFileSync(LEDGER, JSON.stringify(ledger, null, 2) + "\n");
+fs.writeFileSync(LEDGER, `${JSON.stringify(ledger, null, 2)}\n`);
 
 const counts = batches.reduce((m, b) => ((m[b.status] = (m[b.status] ?? 0) + 1), m), {});
 console.log(`ledger: ${book} p${start}-p${end} in ${batches.length} batch(es) of ${batchSize} — ${JSON.stringify(counts)}`);

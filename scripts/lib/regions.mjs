@@ -181,7 +181,7 @@ export function behaviorsUnder(token, type) {
  * @param {string} type the region behavior sub-type to look for
  * @returns {Array<{region: R, behavior: BehaviorOf<R>}>}
  */
-export function regionsAt(scene, point, { elevation = 0, level } = {}, type) { // eslint-disable-line default-param-last -- a caller passes undefined for `where` to take its defaults and still names the type
+export function regionsAt(scene, point, { elevation = 0, level } = {}, type) {
   /** @type {Array<{region: R, behavior: BehaviorOf<R>}>} */
   const out = [];
   for (const region of scene?.regions ?? []) {

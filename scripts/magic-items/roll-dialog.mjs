@@ -60,7 +60,7 @@ export async function openRoller({ tables } = {}) {
 }
 
 /** The roller's picks and the roll they post, with the item tables in hand (the `roll` set); a seat that is not a Judge's never loads them. */
-const pickWithTables = magicItemSets.roll.command(async function pickWithTables({ tables } = {}) {
+const pickWithTables = magicItemSets.roll.command(async ({ tables } = {}) => {
   const offered = starts(tables === undefined ? readTables() : tables);
   if (!rollable(offered)) {
     notifyGuidance("warn", refusalNotice({ reason: "not-imported" }));

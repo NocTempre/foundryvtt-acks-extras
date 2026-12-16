@@ -316,8 +316,8 @@ export function registerAttachmentIndex() {
 async function detachAllFrom(actor) {
   try {
     for (const a of attachedTo(actor)) await a.unsetFlag(MODULE_ID, ATTACH_FLAG);
-  } catch (err) {
-    console.warn(`${MODULE_ID} | attachment cleanup failed for "${actor.name}"`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | attachment cleanup failed for "${actor.name}"`, error);
   }
 }
 

@@ -48,7 +48,7 @@ export const BUILDER_DOC_ID = "acks.classBuilder";
 export const BUILDER_TABLE_IDS = ["budget", "hd", "fighting", "thievery", "magicTypes", "tradeoffs"];
 
 /** The four save/attack chassis a derived class may name. */
-const CHASSIS = ["fighter", "crusader", "mage", "thief"];
+const CHASSIS = new Set(["fighter", "crusader", "mage", "thief"]);
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 
@@ -94,9 +94,9 @@ export function xpSchedule(base, maxLevel, { smoothing, flatIncrement, flatAfter
 export function valueRow(rows, value, sub = "") {
   if (!Array.isArray(rows)) return null;
   return (
-    rows.find((r) => r.value === value && String(r.sub ?? "") === String(sub ?? "")) ??
-    rows.find((r) => r.value === value) ??
-    null
+    rows.find((r) => r.value === value && String(r.sub ?? "") === String(sub ?? ""))
+    ?? rows.find((r) => r.value === value)
+    ?? null
   );
 }
 
@@ -259,7 +259,7 @@ export function attackBands(fightRow, tables, maxLevel, chassisAttack = new Map(
     const series = grid
       .filter((r) => r.level >= 1 && r.level <= cap)
       .map((r) => ({ level: r.level, value: r.values?.[column] ?? null }));
-    if (!series.every((r) => r.value == null)) return bandify(series);
+    if (series.some((r) => !(r.value == null))) return bandify(series);
   }
   if (fightRow?.attackAs && chassisAttack.get(fightRow.attackAs)?.length) {
     return chassisAttack
@@ -302,11 +302,11 @@ export function savesChassis(builder, tables, race, issues = []) {
   const precedence = tables?.budget?.savesPrecedence ?? [];
   const rank = (key) => {
     const at = precedence.indexOf(key);
-    return at < 0 ? precedence.length : at;
+    return at === -1 ? precedence.length : at;
   };
   entries.sort((a, b) => b.value - a.value || rank(a.key) - rank(b.key));
   const winner = entries[0];
-  if (!winner || !CHASSIS.includes(winner.chassis)) {
+  if (!winner || !CHASSIS.has(winner.chassis)) {
     if (winner && winner.value > 0) issues.push({ key: "unknownSavesChassis", chassis: winner?.chassis });
     return "mage";
   }
@@ -440,9 +440,9 @@ export function deriveTradition(magicEntry, typeDef, progenitorCasting, maxLevel
     issues.push({ key: "missingMagicFraction", type: magicEntry.type, value });
     return null;
   }
-  const baseline =
-    typeDef?.values?.find((r) => r.fraction === 1 && Array.isArray(r.slots) && r.slots.length)?.slots ??
-    (progenitorCasting?.slots?.length ? progenitorCasting.slots : null);
+  const baseline
+    = typeDef?.values?.find((r) => r.fraction === 1 && Array.isArray(r.slots) && r.slots.length)?.slots
+      ?? (progenitorCasting?.slots?.length ? progenitorCasting.slots : null);
   const basePool = progenitorCasting?.pool ?? [];
   if (baseline) {
     tradition.slots = baseline.filter((r) => r.atLevel <= cap).map((r) => scaleSlots(r, fraction));
@@ -557,7 +557,7 @@ export function derivePlan({
 
   // --- hit die + mortal wounds ladder ---
   const hdRow = valueRow(tables.hd, builder?.hdValue ?? 0);
-  const die = hdRow?.die ? String(hdRow.die).replace(/[()]/g, "") : "";
+  const die = hdRow?.die ? String(hdRow.die).replaceAll(/[()]/g, "") : "";
   if (die) update.hitDie = `1${die}`;
   const ladders = [];
   if (isNum(hdRow?.mortalWounds) && hdRow.mortalWounds !== 0) {
@@ -588,10 +588,10 @@ export function derivePlan({
   // (JJ pp. 299-302).
   if (racial) {
     for (const extra of race?.postEight ?? []) {
-      const applies =
-        !extra.chassis ||
-        extra.chassis === chassis ||
-        (extra.chassis === "crusaderThief" && (chassis === "crusader" || chassis === "thief"));
+      const applies
+        = !extra.chassis
+          || extra.chassis === chassis
+          || (extra.chassis === "crusaderThief" && (chassis === "crusader" || chassis === "thief"));
       if (applies && isNum(extra.delta) && increment != null) increment += extra.delta;
     }
   }
@@ -615,23 +615,25 @@ export function derivePlan({
 
   // Rows run to the cap, so a class with none gets none: no number of rows is
   // known, and a short table written as if it were whole would read as one.
-  const thresholds =
-    maxLevel != null && (doubles || flatAfter != null)
+  const thresholds
+    = maxLevel != null && (doubles || flatAfter != null)
       ? xpSchedule(baseXp, maxLevel, { smoothing: budget.smoothing, flatIncrement: increment ?? 0, flatAfter, doubling: doubles })
       : null;
-  if (thresholds) update.levels = thresholds.map((xp, i) => {
-    const level = i + 1;
-    // The printed cell carries the CUMULATIVE flat, not the per-level rate:
-    // parseHd reads "Nd6+F" as N dice and F points, so each row past the last
-    // die level states the whole bonus earned up to it.
-    const flat = hpPerLevel != null && lastDie != null && level > lastDie ? (level - lastDie) * hpPerLevel : 0;
-    return {
-      level,
-      xp,
-      title: titles.find((r) => r.level === level)?.title ?? "",
-      hd: die && lastDie != null ? `${Math.min(level, lastDie)}${die}${flat > 0 ? `+${flat}` : ""}` : "",
-    };
-  });
+  if (thresholds) {
+    update.levels = thresholds.map((xp, i) => {
+      const level = i + 1;
+      // The printed cell carries the CUMULATIVE flat, not the per-level rate:
+      // parseHd reads "Nd6+F" as N dice and F points, so each row past the last
+      // die level states the whole bonus earned up to it.
+      const flat = hpPerLevel != null && lastDie != null && level > lastDie ? (level - lastDie) * hpPerLevel : 0;
+      return {
+        level,
+        xp,
+        title: titles.find((r) => r.level === level)?.title ?? "",
+        hd: die && lastDie != null ? `${Math.min(level, lastDie)}${die}${flat > 0 ? `+${flat}` : ""}` : "",
+      };
+    });
+  }
 
   // --- attack + cleaves + damage bonus ---
   const fightRow = valueRow(tables.fighting, builder?.fighting?.value ?? 0, builder?.fighting?.sub);
@@ -690,8 +692,7 @@ export function derivePlan({
   const thiefRow = valueRow(tables.thievery, builder?.thievery?.value ?? 0);
   // A blank row on the sheet is a placeholder, not a skill: it is neither counted nor bound.
   const skillRefs = (builder?.thievery?.skills ?? []).filter(Boolean);
-  if (isNum(thiefRow?.skills) && skillRefs.length !== thiefRow.skills)
-    issues.push({ key: "skillCountOff", chosen: skillRefs.length, expected: thiefRow.skills });
+  if (isNum(thiefRow?.skills) && skillRefs.length !== thiefRow.skills) { issues.push({ key: "skillCountOff", chosen: skillRefs.length, expected: thiefRow.skills }); }
   if (skillRefs.length) {
     update["inventory.skills"] = skillRefs.map((ref) => {
       const ladder = skillLadders.get(ref);

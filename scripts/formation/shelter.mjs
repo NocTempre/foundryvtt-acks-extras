@@ -21,7 +21,7 @@ const WORD_CHAR = String.raw`[\p{L}\p{N}]`;
 
 /** A listed word, whole, with an optional plural, anywhere in a name. */
 const SHELTER_PATTERN = new RegExp(
-  `(?<!${WORD_CHAR})(?:${SHELTER_WORDS.map((w) => w.replace(/\s+/g, String.raw`\s+`)).join("|")})s?(?!${WORD_CHAR})`,
+  `(?<!${WORD_CHAR})(?:${SHELTER_WORDS.map((w) => w.replaceAll(/\s+/g, String.raw`\s+`)).join("|")})s?(?!${WORD_CHAR})`,
   "iu",
 );
 

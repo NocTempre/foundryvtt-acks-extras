@@ -15,17 +15,17 @@ const SLAVERY_PREFIX = "ACKS-HENCHMEN.slavery";
 /** Whether the `enableSlavery` world setting is on; false when it cannot be read. */
 export function slaveryEnabled() {
   try {
-    return !!game.settings.get(MODULE_ID, "enableSlavery");
+    return Boolean(game.settings.get(MODULE_ID, "enableSlavery"));
   } catch {
     return false;
   }
 }
 
 /** Post the location's slave-market prices to GMs. Returns false if gated. */
-export const postSlaveMarketCard = henchmenSets.slavery.command(async function postSlaveMarketCard(location) {
+export const postSlaveMarketCard = henchmenSets.slavery.command(async (location) => {
   if (!slaveryEnabled()) return false;
   const types = ["laborer", "household", "pleasure", "professional"].map((t) => ({ id: t, row: commonSlave(t) }));
-  if (!types.some((t) => t.row)) return false; // tables not imported yet
+  if (types.every((t) => !t.row)) return false; // tables not imported yet
 
   const i18n = makeLoc(SLAVERY_PREFIX);
   const gp = (v) => (v == null ? "—" : `${v} gp`);

@@ -36,7 +36,7 @@ const TITLES_PER_QUERY = 50;
 
 /** How many times a refused request is retried, and the longest wait between tries, in milliseconds. */
 const TRIES = 4;
-const MAX_WAIT_MS = 20000;
+const MAX_WAIT_MS = 20_000;
 
 /** Each licence a row may name, with the address of its deed: what a credit links to. */
 export const COMMONS_LICENCES = Object.freeze({
@@ -88,14 +88,14 @@ export function artistsOf(pictures) {
   return [...by.values()].map(({ by: name, pictures: own, page }) => ({
     by: name,
     url: page ?? commonsFilePage(own[0].file),
-    artistPage: !!page,
+    artistPage: Boolean(page),
     pictures: own,
     licences: [...new Set(own.map((p) => p.licence))],
   }));
 }
 
 /** An address with its query string cut off: Commons appends tracking parameters to the ones it returns. */
-const bare = (url) => String(url ?? "").split("?")[0];
+const bare = (url) => String(url ?? "").split("?", 1)[0];
 
 /**
  * The problems of a register row's `picture`, with no request made: what the
@@ -108,8 +108,8 @@ export function pictureProblems(picture) {
   const out = [];
   const bad = (msg) => out.push(msg);
   if (!picture || typeof picture !== "object") return ["picture is not an object"];
-  const known = ["file", "sha1", "by", "page", "licence", "flip"];
-  for (const k of Object.keys(picture)) if (!known.includes(k)) bad(`picture has the key ${JSON.stringify(k)}`);
+  const known = new Set(["file", "sha1", "by", "page", "licence", "flip"]);
+  for (const k of Object.keys(picture)) if (!known.has(k)) bad(`picture has the key ${JSON.stringify(k)}`);
   const file = typeof picture.file === "string" ? picture.file : "";
   const ext = file.slice(file.lastIndexOf(".") + 1).toLowerCase();
   if (!file || /[/\\|#<>[\]{}]/.test(file) || !IMAGE_EXTENSIONS.has(ext)) bad("picture.file is no image file's name");

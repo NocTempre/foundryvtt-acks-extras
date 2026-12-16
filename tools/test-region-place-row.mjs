@@ -179,7 +179,7 @@ const actor = descriptorOf({ documentName: "Actor", type: TRAP_ITEM_TYPE, uuid: 
   eq(thingsShownTo(list, true), list, "a Judge sees every thing, hidden or not");
   eq(thingsShownTo(list, false).map((t) => t.ref), ["Item.o1", "Item.t2", "Item.c1"], "any other seat sees only what is not hidden");
   eq(countsOf(thingsShownTo(list, false)).map((r) => [r.kind, r.count]), [["trap", 1], ["obstacle", 1], ["condition", 1]], "a hidden trap is not counted off a Judge's seat");
-  ok(!countsOf(thingsShownTo(list, false), (ref) => ref).some((r) => r.names.includes("Item.t1")), "and its name is not listed");
+  ok(countsOf(thingsShownTo(list, false), (ref) => ref).every((r) => !r.names.includes("Item.t1")), "and its name is not listed");
   eq(thingsShownTo(undefined, false), [], "no list shows nothing");
   eq(thingsShownTo([null, { kind: "trap", hidden: true }], false), [null], "an entry that is not a thing is not read");
   const dropped = [thingOfDrop("trap", trap)];

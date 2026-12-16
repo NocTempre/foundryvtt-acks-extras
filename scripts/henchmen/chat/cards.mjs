@@ -43,7 +43,7 @@ export async function postThrowCard(o) {
     outcomeHint: outcomeHint(o),
     // The book's words under the name, on the card whose audience the throw chose.
     resultText: optResultText(o.throwId, o.outcome),
-    secret: !!o.secret,
+    secret: Boolean(o.secret),
   });
   const message = {
     content,
@@ -97,7 +97,7 @@ export function bindCardListeners(html) {
     /** @param {Event} event */
     const onClick = async (event) => {
       event.preventDefault();
-      const action = el.dataset[`${MODULE_ID.replace(/-([a-z])/g, (_, c) => c.toUpperCase())}Action`];
+      const action = el.dataset[`${MODULE_ID.replaceAll(/-([a-z])/g, (_, c) => c.toUpperCase())}Action`];
       const handler = _handlers.get(action);
       if (!handler) return;
       let payload = {};

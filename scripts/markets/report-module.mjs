@@ -13,7 +13,7 @@ Hooks.once("init", () => {
   try {
     CONFIG.Item.dataModels[REPORT_TYPE] = MarketReportData;
     registerReportSheet();
-  } catch (err) {
-    console.error(`${MODULE_ID} | market report item sub-type failed to register`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | market report item sub-type failed to register`, error);
   }
 });

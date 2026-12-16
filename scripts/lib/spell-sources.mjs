@@ -135,7 +135,6 @@ let reach = null;
  */
 const readies = new Map();
 
-// eslint-disable-next-line @typescript-eslint/no-empty-function -- a registration that took nothing has nothing to remove
 const NOTHING_TO_REMOVE = () => {};
 
 /**
@@ -149,8 +148,8 @@ const NOTHING_TO_REMOVE = () => {};
 function attempt(what, fn, fallback) {
   try {
     return fn();
-  } catch (err) {
-    console.error(`${MODULE_ID} | a spell ${what} failed; it is left out`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | a spell ${what} failed; it is left out`, error);
     return fallback;
   }
 }
@@ -232,8 +231,8 @@ export async function spellSourcesReady(actor, { viewer = null, kinds = null } =
     waits.map(async ([what, ready]) => {
       try {
         await ready(actor, { viewer });
-      } catch (err) {
-        console.error(`${MODULE_ID} | a spell ${what} could not load what it reads; it answers with what is held`, err);
+      } catch (error) {
+        console.error(`${MODULE_ID} | a spell ${what} could not load what it reads; it answers with what is held`, error);
       }
     }),
   );

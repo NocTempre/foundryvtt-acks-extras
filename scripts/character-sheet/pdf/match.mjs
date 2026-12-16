@@ -99,7 +99,7 @@ export function matchClass(name) {
  * @param {boolean} bound whether binding it left the class on the character
  * @returns {boolean}
  */
-export const classUnbound = (cls, bound) => !cls || !!cls.system?.isStub || !bound;
+export const classUnbound = (cls, bound) => !cls || Boolean(cls.system?.isStub) || !bound;
 
 /**
  * Load what `matchClass`, `matchAbility` and `matchSpell` read, by type off the
@@ -108,8 +108,8 @@ export const classUnbound = (cls, bound) => !cls || !!cls.system?.isStub || !bou
  * @returns {Promise<void>}
  */
 export async function matchReady() {
-  const wanted = [CLASS_TYPE, ITEM_TYPE.ability, ITEM_TYPE.spell];
-  await libraryDocsWhere("Item", (row) => wanted.includes(row.type));
+  const wanted = new Set([CLASS_TYPE, ITEM_TYPE.ability, ITEM_TYPE.spell]);
+  await libraryDocsWhere("Item", (row) => wanted.has(row.type));
 }
 
 /** The library's own definitions of a type held now — never a class's copy of one. */
@@ -172,7 +172,7 @@ export const ownedNamed = (actor, name, types = null) =>
   actor.items.find((i) => (!types || types.includes(i.type)) && slug(i.name) === slug(name)) ?? null;
 
 /** A printed bonus: a sign directly before a figure, standing apart from the word before it. */
-const BONUS_RE = /(?<![\w])[+-]\d+(?!\d)/g;
+const BONUS_RE = /\B[+-]\d+(?!\d)/g;
 
 /**
  * A weapon's identity apart from how a list words it: the name with its
@@ -184,8 +184,8 @@ const BONUS_RE = /(?<![\w])[+-]\d+(?!\d)/g;
  * @returns {string} "" where the name holds no word
  */
 export function weaponKey(name) {
-  const text = String(name ?? "").replace(/\([^)]*\)/g, " ");
-  const core = slug(text.replace(BONUS_RE, " "));
+  const text = String(name ?? "").replaceAll(/\([^)]*\)/g, " ");
+  const core = slug(text.replaceAll(BONUS_RE, " "));
   return core ? `${core}|${(text.match(BONUS_RE) ?? []).map(Number).sort((a, b) => a - b).join(",")}` : "";
 }
 
@@ -222,7 +222,7 @@ export function matchHenchman(employer, name) {
 export const COIN_METALS = Object.freeze({ pp: "platinum", ep: "electrum", gp: "gold", sp: "silver", cp: "copper" });
 
 /** Whether a coin row is the coin a box counts. */
-export const isCoinOf = (row, box) => !!COIN_METALS[box] && slug(row?.name).startsWith(COIN_METALS[box]);
+export const isCoinOf = (row, box) => Boolean(COIN_METALS[box]) && slug(row?.name).startsWith(COIN_METALS[box]);
 
 /** How many of a box's coin the actor carries on their person. */
 export const coinsHeld = (actor, box) =>

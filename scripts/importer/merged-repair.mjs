@@ -39,7 +39,7 @@ export async function mergedStep(tally, key, fn) {
 }
 
 /** Whether a tally is a merged repair's second pass: work that holds no edit runs on pass one only. */
-export const secondPass = (tally) => !!tally?.steps;
+export const secondPass = (tally) => Boolean(tally?.steps);
 
 /** The edits, one per key, the first met. */
 export function uniqueEdits(edits) {
@@ -92,7 +92,7 @@ export async function mergedRepair({ pass, choose = async () => "keep", decision
     const acts = held.some((e) => decides(chosen, e.key) === "take") || pregens.some((p) => pregenAnswer(chosen, p.uuid) !== "leave");
     if (acts) {
       // Built by `makeTally` and marked after, so a closure it holds counts into this tally.
-      second = Object.assign(makeTally(chosen), { answered: true, steps: new Set(first.edited ?? []) });
+      second = Object.assign(makeTally(chosen), { answered: true, steps: new Set(first.edited) });
       two = await pass(second, { first: false });
     }
   }

@@ -36,7 +36,7 @@ export const TRAVEL_DOC = "travel";
 /** The id of the registered `voyages` document. */
 export const VOYAGES_DOC = "voyages";
 /** The id of the registered `weather` document. */
-export const WEATHER_DOC ="weather";
+export const WEATHER_DOC = "weather";
 
 /** The Seafaring rank that makes a master mariner (RR ch. 3, RR ch. 7); null until imported. */
 export function masterMarinerRank() {
@@ -128,7 +128,7 @@ export function travelMultiplier({ terrain = "grassland", road = "none", driverP
 
   // The words a road row's `ineffectiveIf` can match: the manual
   // flags and every active condition key, one vocabulary.
-  const active = new Set(conditions ?? []);
+  const active = new Set(conditions);
   if (raining || active.has("rainy")) active.add("raining");
   if (snowing || active.has("snowy")) active.add("snowing");
 
@@ -307,7 +307,7 @@ export function seaSpeeds(vehicle, { wind = "moderate", roles = null } = {}) {
     voyageOar: cond == null ? null : round1((Number(s.voyageOar) || 0) * crew * cond * oarF),
     voyageSail: cond == null ? null : round1((Number(s.voyageSail) || 0) * cond * sailF),
     reasons,
-    becalmed: !!spec && sailF === 0,
+    becalmed: Boolean(spec) && sailF === 0,
     // Strong and worse forbid tacking to everyone EXCEPT a master mariner —
     // the difference between beating upwind slowly and not at all.
     canTack: !w.noTack || masterMariner,
@@ -364,7 +364,7 @@ export function landSpeed(vehicle, loadStone = 0, ground = null, { pull: statedP
   // The ground, and whoever is holding the reins. Driving is worth nothing off
   // a road — it buys a better road, not better country.
   const terrain = ground
-    ? travelMultiplier({ ...ground, driverProficient: !!vehicle?.driverProficient })
+    ? travelMultiplier({ ...ground, driverProficient: Boolean(vehicle?.driverProficient) })
     : { multiplier: 1, parts: [] };
   // A ×1 factor is silence — except the NOTE parts (a washed-out road, the
   // tablesMissing line), which exist to say why something is not counting.
@@ -432,7 +432,7 @@ export function canEnter(vehicle, terrain, { road = false, mud = "none", snow = 
   if (snow) return { ok: false, reason: "snowbound" };
   const roadKind = road === true ? "earth" : road;
   if (mud === "muddy" && roadKind !== "paved") return { ok: false, reason: "mudBound" };
-  const gated = !!TERRAIN[String(terrain)]?.wheelsNeedRoad;
+  const gated = Boolean(TERRAIN[String(terrain)]?.wheelsNeedRoad);
   if (gated && (!roadKind || roadKind === "none")) return { ok: false, reason: "needsRoad" };
   return { ok: true };
 }

@@ -44,7 +44,7 @@ const emptyEffects = (ok) => ({
 function addPenalty(bucket, kind, key, value) {
   const v = numOrNull(value);
   if (v == null || v === 0) return;
-  const slot = bucket[kind] ?? (bucket[kind] = { value: 0, parts: [] });
+  const slot = (bucket[kind] ??= { value: 0, parts: [] });
   slot.value += v;
   slot.parts.push({ key, value: v });
 }
@@ -59,9 +59,9 @@ function lowerCeiling(visibility, key, feet) {
 
 /** The stricter of two rest needs: needing both a fire and clothing beats either. */
 function stricterRest(a, b, key) {
-  const fire = !!(a?.fire || b?.fire);
-  const clothing = !!(a?.clothing || b?.clothing);
-  const both = !!(a?.both || b?.both);
+  const fire = Boolean(a?.fire || b?.fire);
+  const clothing = Boolean(a?.clothing || b?.clothing);
+  const both = Boolean(a?.both || b?.both);
   return { fire, clothing, both, keys: [...(a?.keys ?? []), key] };
 }
 
@@ -81,7 +81,7 @@ function stricterRest(a, b, key) {
  */
 export function weatherEffects(conditions = [], { terrain = "" } = {}) {
   const table = optTable(WEATHER_DOC, "conditionEffects");
-  const out = emptyEffects(!!table);
+  const out = emptyEffects(Boolean(table));
   if (!table) return out;
 
   for (const key of conditions ?? []) {
@@ -159,5 +159,5 @@ export function foragePenalty(effects, kind) {
 
 /** True once the registry holds the table at all. */
 export function weatherEffectsReady() {
-  return !!optTable(WEATHER_DOC, "conditionEffects");
+  return Boolean(optTable(WEATHER_DOC, "conditionEffects"));
 }

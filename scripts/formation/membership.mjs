@@ -19,7 +19,7 @@ import { summonOfData, summonRecordOf } from "../lib/summons-logic.mjs";
 import { keyedLanes } from "../lib/lanes.mjs";
 
 /** Can this actor stand in a party at all? A party cannot, and a marker's body marks a place. */
-export const canMarch = (actor) => !!actor && actor.type !== PARTY_TYPE && !isMarkerActor(actor);
+export const canMarch = (actor) => Boolean(actor) && actor.type !== PARTY_TYPE && !isMarkerActor(actor);
 
 /** Can this token join a party? Not when it already is one of a party's own. */
 export const canJoin = (tokenDoc) => canMarch(tokenDoc?.actor) && !tokenDoc.getFlag(MODULE_ID, FLAG_FORMATION_ID);
@@ -90,7 +90,7 @@ export function ownerActorOf(member) {
  * ownership question about a party's member, on a seat or in the GM's relay,
  * ends here.
  */
-export const ownsMember = (member, user) => !!ownerActorOf(member)?.testUserPermission?.(user, "OWNER");
+export const ownsMember = (member, user) => Boolean(ownerActorOf(member)?.testUserPermission?.(user, "OWNER"));
 
 /**
  * Does this user own the member this row id names, or, where no party holds
@@ -102,7 +102,7 @@ export const ownsMember = (member, user) => !!ownerActorOf(member)?.testUserPerm
  */
 export function ownsRow(actorId, user, formation = partyHolding(actorId)) {
   const member = formation?.members?.find((m) => m?.actorId === actorId);
-  return member ? ownsMember(member, user) : !!game.actors.get(actorId)?.testUserPermission?.(user, "OWNER");
+  return member ? ownsMember(member, user) : Boolean(game.actors.get(actorId)?.testUserPermission?.(user, "OWNER"));
 }
 
 /**
@@ -120,10 +120,10 @@ export function userOwnsMember(formation, user, actorId = null) {
  * own test (`ownsRow`: a summon's row id is read through its token's actor). An
  * actor that no longer exists is the Judge's alone.
  */
-export const mayActOn = (user, actorId) => !!user?.isGM || ownsRow(actorId, user);
+export const mayActOn = (user, actorId) => Boolean(user?.isGM) || ownsRow(actorId, user);
 
 /** Does this user own any member of the party (the Judge always does)? */
-export const ownsAnyMember = (formation, user) => !!user?.isGM || userOwnsMember(formation, user);
+export const ownsAnyMember = (formation, user) => Boolean(user?.isGM) || userOwnsMember(formation, user);
 
 /**
  * Why this user may not start a group, or reorder the groups, or null: the
@@ -238,7 +238,7 @@ function gatheringSummoners(formation, actorIds) {
  * a blank cell or a summon's own) that is neither deployed as a token nor out
  * as a stack. Only such a member's summons join the party.
  */
-export const marchesInside = (m) => !!m?.actorId && !m.blank && !isSummonMember(m) && !m.deployedTokenId && !m.deployedStack;
+export const marchesInside = (m) => Boolean(m?.actorId) && !m.blank && !isSummonMember(m) && !m.deployedTokenId && !m.deployedStack;
 
 /**
  * The party a caster marches inside, where a summoning of theirs may be made as
@@ -275,7 +275,7 @@ export function admitSummons(partyId, summonerUuid, stashes) {
     const fresh = partyId ? getFormation(partyId) : null;
     if (!fresh || !getPartyToken(fresh)?.parent) return { actorIds: [], reason: "noParty" };
     if (fresh.combat?.active) return { actorIds: [], reason: "inCombat" };
-    if (!(fresh.members ?? []).some((m) => marchesInside(m) && `Actor.${m.actorId}` === summonerUuid)) return { actorIds: [], reason: "notInside" };
+    if ((fresh.members ?? []).every((m) => !(marchesInside(m) && `Actor.${m.actorId}` === summonerUuid))) return { actorIds: [], reason: "notInside" };
     const kept = (Array.isArray(stashes) ? stashes : []).filter((s) => {
       const { summonedBy, summon } = summonOfData(s);
       return summon && summonedBy === summonerUuid;

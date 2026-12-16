@@ -11,7 +11,7 @@
  * @param {string | number | null | undefined} s
  * @returns {string}
  */
-export const foldName = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/gu, "");
+export const foldName = (s) => String(s ?? "").toLowerCase().replaceAll(/[^a-z0-9]/gu, "");
 
 /** English inflectional endings a printed word and a library name may differ by. */
 const INFLECTIONS = new Set(["s", "es", "ed", "er", "ers", "ing", "ings", "ion", "ions", "ation", "ment", "ance", "ence", "ist"]);

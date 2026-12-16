@@ -34,7 +34,7 @@ const plain = (value) => JSON.parse(JSON.stringify(value?.toObject?.() ?? value 
 
 const num = (value) => {
   if (value === null || value === undefined || value === "") return null;
-  const n = Number(String(value).replace(/,/g, ""));
+  const n = Number(String(value).replaceAll(",", ""));
   return Number.isFinite(n) ? n : null;
 };
 
@@ -56,11 +56,11 @@ function rowOfItem(doc, source) {
     pricePerStoneGp: num(system.pricePerStoneGp),
     priceStepGp: num(system.priceStepGp),
     dailyStones: Array.from({ length: MARKET_CLASS_COUNT }, (_, i) => num(stones[i])),
-    environment: { ...blankEnvironment(), ...(system.environment ?? {}) },
-    racial: { ...(system.racial ?? {}) },
-    random: { table: random.table || null, min: num(random.min), max: num(random.max), special: !!random.special },
-    tariffExempt: !!system.tariffExempt,
-    seasonalPrice: !!system.seasonalPrice,
+    environment: { ...blankEnvironment(), ...system.environment },
+    racial: { ...system.racial },
+    random: { table: random.table || null, min: num(random.min), max: num(random.max), special: Boolean(random.special) },
+    tariffExempt: Boolean(system.tariffExempt),
+    seasonalPrice: Boolean(system.seasonalPrice),
     lootKinds: [...(system.lootKinds ?? [])],
     itemCategories: [...(system.itemCategories ?? [])],
     aliases: [...(system.aliases ?? [])],
@@ -133,8 +133,8 @@ export async function primeMerchandiseCatalog() {
         const row = rowOfItem(doc, CATALOG_SOURCE.compendium);
         if (row) rows.push(row);
       }
-    } catch (err) {
-      console.warn(`${MODULE_ID} | merchandise: ${pack.collection} could not be read`, err);
+    } catch (error) {
+      console.warn(`${MODULE_ID} | merchandise: ${pack.collection} could not be read`, error);
     }
   }
   if (mine !== primeGeneration) return rows.length;
@@ -230,7 +230,7 @@ export const goodsFor = (actor) => merchandiseCatalog().filter((row) => mayTrade
  * what it made and what it skipped in one notification.
  * @returns {Promise<{made: string[], skipped: string[]}>}
  */
-export const buildMerchandiseFromTables = marketSets.catalogue.command(async function buildMerchandiseFromTables() {
+export const buildMerchandiseFromTables = marketSets.catalogue.command(async () => {
   if (!game.user?.can("ITEM_CREATE")) {
     notifyGuidance("warn", game.i18n.localize(`${LANG}.merchandise.migrate.noCreate`));
     return { made: [], skipped: [] };

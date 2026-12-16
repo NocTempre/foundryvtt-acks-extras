@@ -41,12 +41,12 @@ const KEEP_DAYS = 14;
 export const ledgerDir = (gitDir) => path.join(gitDir, "acks-ledger");
 
 /** A path as the ledger keys it: Windows names one file in any case. */
-export const keyOf =(file) => (process.platform === "win32" ? file.toLowerCase() : file);
+export const keyOf = (file) => (process.platform === "win32" ? file.toLowerCase() : file);
 
 /** Text as lines the way git counts them: LF ends, and no entry for the newline that ends the file. */
 export function toLines(text) {
-  const all = text.replace(/\r\n/g, "\n").split("\n");
-  if (all[all.length - 1] === "") all.pop();
+  const all = text.replaceAll("\r\n", "\n").split("\n");
+  if (all.at(-1) === "") all.pop();
   return all;
 }
 
@@ -99,14 +99,14 @@ function readBlob(gitDir, id, cache) {
 /** The pairs of positions a longest common subsequence of two line ranges matches, in order. */
 function align(a, a0, n, b, b0, m) {
   const width = m + 1;
-  const table = n < 0xffff && m < 0xffff ? new Uint16Array((n + 1) * width) : new Uint32Array((n + 1) * width);
+  const table = n < 0xFF_FF && m < 0xFF_FF ? new Uint16Array((n + 1) * width) : new Uint32Array((n + 1) * width);
   for (let i = n - 1; i >= 0; i--) {
     for (let j = m - 1; j >= 0; j--) {
       table[i * width + j] = a[a0 + i] === b[b0 + j] ? table[(i + 1) * width + j + 1] + 1 : Math.max(table[(i + 1) * width + j], table[i * width + j + 1]);
     }
   }
   const pairs = [];
-  for (let i = 0, j = 0; i < n && j < m; ) {
+  for (let i = 0, j = 0; i < n && j < m;) {
     if (a[a0 + i] === b[b0 + j]) pairs.push([a0 + i++, b0 + j++]);
     else if (table[(i + 1) * width + j] >= table[i * width + j + 1]) i++;
     else j++;
@@ -252,7 +252,7 @@ export function blame(gitDir, file, working, records = readRecords(gitDir)) {
   const removed = [[]];
   for (const e of entries) {
     if (e.by !== undefined) {
-      removed[removed.length - 1].push({ text: e.text, by: e.by, owner: e.owner, born: e.born, gone: e.gone, bornAt: e.bornAt ?? null, goneAt: e.goneAt ?? null });
+      removed.at(-1).push({ text: e.text, by: e.by, owner: e.owner, born: e.born, gone: e.gone, bornAt: e.bornAt ?? null, goneAt: e.goneAt ?? null });
     } else {
       lines.push(e.text);
       owners.push(e.owner);
@@ -395,12 +395,12 @@ function removersOf(pool, minus, stands, inHead = () => null) {
       const same = pool.filter((e) => e.text === text);
       const stood = same.filter((e) => stoodAfter(e, since));
       const taker = stood[0].by;
-      if (taker === NOBODY || same.some((e) => e.born > since) || !stood.every((e) => e.by === taker)) return;
+      if (taker === NOBODY || same.some((e) => e.born > since) || stood.some((e) => !(e.by === taker))) return;
       const before = same.filter((e) => e.gone <= since && e.by !== taker);
       const undone = (t) => t.by !== NOBODY && same.filter((e) => e.owner === t.by && e.born > t.gone).length >= before.filter((u) => u.by === t.by && u.gone >= t.gone).length;
       const landedSince = () => stood.every((e) => inHead(e.bornAt, text) === false && inHead(e.goneAt, text) === true);
       const withdrawn = (t) => inHead(t.goneAt, text) === false && landedSince();
-      if (!before.every((t) => undone(t) || withdrawn(t))) return;
+      if (before.some((t) => !(undone(t) || withdrawn(t)))) return;
       removers[i] = taker;
       held[i] = stood;
     });
@@ -423,7 +423,7 @@ function removersOf(pool, minus, stands, inHead = () => null) {
  */
 function writtenInPlace(pool, steps) {
   const chain = new Set(steps);
-  for (let grew = true; grew; ) {
+  for (let grew = true; grew;) {
     grew = false;
     for (const e of pool) {
       if (!chain.has(e.born) || chain.has(e.gone)) continue;
@@ -476,12 +476,12 @@ function besideHeadOf({ lines, owners, born, removed }, places, good, first, plu
   const shown = good.filter((p) => {
     const at = first + p.slid;
     const writer = p.added[0];
-    if (!p.added.every((who) => who === writer && who !== NOBODY)) return false;
+    if (p.added.some((who) => !(who === writer && who !== NOBODY))) return false;
     const anchors = [];
     for (let i = at; i < at + n; i++) if (sure(i)) anchors.push(born[i]);
     if (!anchors.length) return false;
     const oldest = Math.min(...anchors);
-    if (!born.slice(at, at + n).every((step, i) => sure(at + i) || step >= oldest)) return false;
+    if (born.slice(at, at + n).some((step, i) => !(sure(at + i) || step >= oldest))) return false;
     for (let i = lo; i < hi; i++) {
       if ((i >= at && i < at + n) || owners[i] === ORIGIN || owners[i] === writer) continue;
       if (owners[i] === NOBODY || !landed(i)) return false;
@@ -546,19 +546,19 @@ export function writersOf(blamed, hunk, hunks = null) {
     // Added lines the first record already held were not added since.
     const read = (at) => offer({ added: owners.slice(at, at + n), removed: [], among: new Set() }, at - first, owners.slice(at, at + n).filter((who) => who === ORIGIN).length);
     read(first);
-    for (let at = first; at > 0 && first - at < SLIDE_MAX && lines[at - 1] === lines[at + n - 1]; ) read(--at);
-    for (let at = first; at + n < lines.length && at - first < SLIDE_MAX && lines[at] === lines[at + n]; ) read(++at);
+    for (let at = first; at > 0 && first - at < SLIDE_MAX && lines[at - 1] === lines[at + n - 1];) read(--at);
+    for (let at = first; at + n < lines.length && at - first < SLIDE_MAX && lines[at] === lines[at + n];) read(++at);
   } else {
     const read = (gap, block) => {
       const gone = removersOf(removed[gap] ?? [], block, null);
       offer({ added: [], removed: gone.removers, among: gone.among, gap, block }, gap - first, gone.removers.filter((by) => by === NOBODY).length);
     };
     read(first, hunk.minus);
-    for (let gap = first, block = hunk.minus; gap > 0 && first - gap < SLIDE_MAX && lines[gap - 1] === block[block.length - 1]; ) {
+    for (let gap = first, block = hunk.minus; gap > 0 && first - gap < SLIDE_MAX && lines[gap - 1] === block.at(-1);) {
       block = [lines[gap - 1], ...block.slice(0, -1)];
       read(--gap, block);
     }
-    for (let gap = first, block = hunk.minus; gap < lines.length && gap - first < SLIDE_MAX && lines[gap] === block[0]; ) {
+    for (let gap = first, block = hunk.minus; gap < lines.length && gap - first < SLIDE_MAX && lines[gap] === block[0];) {
       block = [...block.slice(1), lines[gap]];
       read(++gap, block);
     }

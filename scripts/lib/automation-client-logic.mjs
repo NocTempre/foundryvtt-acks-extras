@@ -27,7 +27,7 @@
  */
 
 /** How long a joining window waits for a lead, and how a follower watches it, in ms. */
-export const SEAT_TIMINGS = Object.freeze({ joinWaitMs: 3000, pingEveryMs: 15000, pingWaitMs: 5000 });
+export const SEAT_TIMINGS = Object.freeze({ joinWaitMs: 3000, pingEveryMs: 15_000, pingWaitMs: 5000 });
 
 /** The election's message ops. */
 export const SEAT_OPS = Object.freeze({ HELLO: "hello", HERE: "here", CLAIM: "claim", PING: "ping", BYE: "bye" });

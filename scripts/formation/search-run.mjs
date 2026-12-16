@@ -105,7 +105,7 @@ export async function runSearchHour(formation, {
   const mode = presentMode(present);
   const elsewhere = target === "elsewhere";
   const pointTarget = target && target !== "anything" && !elsewhere ? String(target) : null;
-  const isSpecific = !!specific || elsewhere || !!pointTarget;
+  const isSpecific = Boolean(specific) || elsewhere || Boolean(pointTarget);
 
   const here = trueHexOf(formation);
   const ground = here?.astray && here.center ? (paintedTerrainAt(here.scene, here.center).ground ?? t.ground) : t.ground;
@@ -139,7 +139,7 @@ export async function runSearchHour(formation, {
       if (pointTarget) pool = pool.filter((p) => p.id === pointTarget);
     }
   }
-  const hasStock = mode === "stock" && !!record?.stocked;
+  const hasStock = mode === "stock" && Boolean(record?.stocked);
   const thereIsOne = !elsewhere && (mode === "yes" || pool.length > 0);
 
   // An hour is the turns to an hour; a faster cadence buys proportionally more throws.
@@ -177,8 +177,8 @@ export async function runSearchHour(formation, {
   let encounter = null;
   try {
     encounter = await postEncounterThrow(formation, { activity: "search" });
-  } catch (err) {
-    console.error("acks-extras | the search's encounter throw failed", err);
+  } catch (error) {
+    console.error("acks-extras | the search's encounter throw failed", error);
   }
 
   await whisperSearch({
@@ -256,12 +256,12 @@ async function whisperSearch({
   lines.push(loc("searchRun.watched"));
 
   const candidates = choices.length
-    ? `<div class="candidates"><p>${esc(loc("searchRun.candidates"))}</p><ul>`
-      + choices.map((c) => `<li><span>${esc(c.name)}</span> `
+    ? `<div class="candidates"><p>${esc(loc("searchRun.candidates"))}</p><ul>${
+      choices.map((c) => `<li><span>${esc(c.name)}</span> `
         + `<button type="button" class="acks-extras-hex-found" data-formation-id="${esc(formationId)}" data-point-id="${esc(c.id)}"`
         + ` data-scene-id="${esc(sceneId)}" data-hex-key="${esc(hexKey)}">`
         + `${esc(loc("searchRun.markFound"))}</button></li>`).join("")
-      + "</ul></div>"
+    }</ul></div>`
     : "";
 
   await postToJudges({

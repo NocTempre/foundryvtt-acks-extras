@@ -80,9 +80,9 @@ export function planStagedAct(view, { op, sender, owns }) {
     if (!lines.length) return failure(REFUSAL.empty);
     const warning = lairWarning({ letters: lines, metInLair: pot.deal.metInLair });
     if (warning && !(pot.offered && pot.offeredLair) && !sender?.isGM) return failure(REFUSAL.lairUnmet);
-    return { ok: true, action: "deal", lair: !!warning };
+    return { ok: true, action: "deal", lair: Boolean(warning) };
   }
-  const plan = planTableOpen(pot, { confirmed: !!sender?.isGM });
+  const plan = planTableOpen(pot, { confirmed: Boolean(sender?.isGM) });
   if (plan.action === "warn") return failure(REFUSAL.lairUnmet);
   return { ok: true, action: plan.action, lair: plan.lair === true };
 }
@@ -107,7 +107,7 @@ export function planTableDeal(view, { sender, seated, confirmed = false }) {
   if (pot.phase !== PHASE.staging || pot.mode !== MODE.table || !pot.offered) return failure(REFUSAL.notYours);
   const hoards = dealLines(pot.deal).length;
   if (!hoards) return failure(REFUSAL.empty);
-  return { ok: true, lair: pot.offeredLair || (!!sender?.isGM && confirmed === true), resume: listDealt(pot), hoards };
+  return { ok: true, lair: pot.offeredLair || (Boolean(sender?.isGM) && confirmed === true), resume: listDealt(pot), hoards };
 }
 
 /**
@@ -159,10 +159,10 @@ export function createRelay(deps) {
    * the roster read on this client, so the sender need not own them.
    */
   async function claimCard(potId, cardId, sender, actorUuid, { anyTarget = false } = {}) {
-    const hasTarget = !!actorUuid && deps.hasActor(actorUuid);
+    const hasTarget = Boolean(actorUuid) && deps.hasActor(actorUuid);
     const plan = planClaim(deps.readPot(potId), cardId, {
       sender,
-      seated: !!deps.seated(potId, sender),
+      seated: Boolean(deps.seated(potId, sender)),
       hasTarget,
       owns: hasTarget && (anyTarget || deps.owns(sender, actorUuid)),
       ownedByTable: hasTarget && (anyTarget || deps.ownedByTable(actorUuid)),
@@ -201,7 +201,7 @@ export function createRelay(deps) {
     const gps = valueGpsOf(deps.readPot(potId));
     let weighed = null;
     if (gps.length && deps.valueWeights6) weighed = await Promise.resolve(deps.valueWeights6(gps)).catch(() => null);
-    const start = planGrabStart(deps.readPot(potId), { sender, ownsMember, seated: !!deps.seated(potId, sender), valueWeight6: (gp) => weighed?.get(gp) ?? null });
+    const start = planGrabStart(deps.readPot(potId), { sender, ownsMember, seated: Boolean(deps.seated(potId, sender)), valueWeight6: (gp) => weighed?.get(gp) ?? null });
     if (!start.ok) return failure(start.reason);
     if (!members.length) return failure(REFUSAL.noParty);
     const byId = new Map(members.map((m) => [m.id, m]));
@@ -260,7 +260,7 @@ export function createRelay(deps) {
     const roster = party?.members ?? [];
     if (!roster.length) return failure(REFUSAL.noParty);
     // An owner that cannot be tested is not an owner: a row with no actor refuses.
-    if (!sender?.isGM && !roster.every((m) => !!m.ownerUuid && deps.owns(sender, m.ownerUuid))) return failure(REFUSAL.notAuthorized);
+    if (!sender?.isGM && roster.some((m) => !(Boolean(m.ownerUuid) && deps.owns(sender, m.ownerUuid)))) return failure(REFUSAL.notAuthorized);
     if (typeof deps.markDivided !== "function") return failure(REFUSAL.failed);
 
     const input = payload?.input && typeof payload.input === "object" ? payload.input : {};
@@ -353,7 +353,7 @@ export function createRelay(deps) {
    * Judge's client's (`deps.dealOffered`).
    */
   async function dealOffered(potId, sender, payload) {
-    const plan = planTableDeal(deps.readPot(potId), { sender, seated: !!deps.seated(potId, sender), confirmed: payload.lair === true });
+    const plan = planTableDeal(deps.readPot(potId), { sender, seated: Boolean(deps.seated(potId, sender)), confirmed: payload.lair === true });
     if (!plan.ok) return failure(plan.reason);
     if (typeof deps.dealOffered !== "function") return failure(REFUSAL.failed);
     const done = await deps.dealOffered(potId, sender, { lair: plan.lair, resume: plan.resume });
@@ -369,7 +369,7 @@ export function createRelay(deps) {
    * a reason only, never a letter, a card or an audit row.
    */
   async function staged(potId, op, sender) {
-    const plan = planStagedAct(deps.readPot(potId), { op, sender, owns: !!deps.ownsPot(potId, sender) });
+    const plan = planStagedAct(deps.readPot(potId), { op, sender, owns: Boolean(deps.ownsPot(potId, sender)) });
     if (!plan.ok) return failure(plan.reason);
     if (plan.action === "offered") return { ok: true, offered: true };
     const run = plan.action === "deal" ? deps.dealStaged : deps.openStaged;
@@ -386,7 +386,7 @@ export function createRelay(deps) {
     if (op === "deal") return dealOffered(potId, sender, payload);
     if (op === "close") return close(potId, sender, payload);
     if (op === "flip") {
-      const plan = planFlip(deps.readPot(potId), payload.cardId, { sender, seated: !!deps.seated(potId, sender) });
+      const plan = planFlip(deps.readPot(potId), payload.cardId, { sender, seated: Boolean(deps.seated(potId, sender)) });
       if (!plan.ok) return failure(plan.reason);
       await deps.writeFlip(potId, plan.update);
       return { ok: true, cardId: payload.cardId };

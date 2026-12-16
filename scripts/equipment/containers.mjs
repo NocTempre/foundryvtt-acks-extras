@@ -37,7 +37,6 @@ import { ITEM_TYPE, PHYSICAL_ITEM_TYPES } from "../lib/vocab.mjs";
 import { unset } from "../lib/util.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 
-
 /**
  * The container STATE record on an item: `flags.acks-extras.container` —
  * `{locked, opened, concealed, fragile, lockMod, jammed}`. Capacity is NOT here (see
@@ -63,10 +62,10 @@ export function capacityStone(item) {
 /* -------------------------------------------------------------------------- */
 
 /** A display-only fold. It hides nothing from anyone; it just tidies the list. */
-export const isConcealed = (item) => !!containerOf(item)?.concealed;
+export const isConcealed = (item) => Boolean(containerOf(item)?.concealed);
 
 /** Do the contents break when the container is bashed open? */
-export const isFragile = (item) => !!containerOf(item)?.fragile;
+export const isFragile = (item) => Boolean(containerOf(item)?.fragile);
 
 /**
  * May this user see what is inside? Visibility is inherited from ownership,
@@ -97,8 +96,8 @@ export const keySourceOf = (item) => item?._stats?.compendiumSource ?? item?._st
  * twice from being listed twice, and a copy of it is the key it was made from.
  */
 export function sameKey(entry, item) {
-  const ours = [entry?.uuid, entry?.source].filter(Boolean);
-  return keyIdentities(item).some((u) => ours.includes(u));
+  const ours = new Set([entry?.uuid, entry?.source].filter(Boolean));
+  return keyIdentities(item).some((u) => ours.has(u));
 }
 
 /**
@@ -121,7 +120,7 @@ export function carriesListedKey(actor, keys, { except = null } = {}) {
   const fromCompendium = (k) => [k?.uuid, k?.source].some((u) => typeof u === "string" && u.startsWith("Compendium."));
   const names = new Set(keys.filter((k) => !fromCompendium(k)).map((k) => named(k?.name)).filter(Boolean));
   const held = (i) => keys.some((k) => sameKey(k, i)) || names.has(named(i.name));
-  return !!actor?.items?.some?.((i) => i.id !== except && held(i));
+  return Boolean(actor?.items?.some?.((i) => i.id !== except && held(i)));
 }
 
 /** Does the actor carry one of this container's keys? The container is never its own key. */
@@ -147,8 +146,8 @@ export function lockBypass(actor, container, user = game.user) {
  * again — the lock is still the same lock.
  */
 export async function setLocked(item, locked = true) {
-  const c = { ...(containerOf(item) ?? {}) };
-  c.locked = !!locked;
+  const c = { ...containerOf(item) };
+  c.locked = Boolean(locked);
   if (locked) c.opened = false;
   await item.setFlag(MODULE_ID, ITEM_FLAGS.CONTAINER, c);
   return true;
@@ -156,24 +155,24 @@ export async function setLocked(item, locked = true) {
 
 /** Record that the lock has been defeated (picked, bashed, or a key used). */
 export async function setOpened(item, opened = true) {
-  const c = { ...(containerOf(item) ?? {}) };
-  c.opened = !!opened;
+  const c = { ...containerOf(item) };
+  c.opened = Boolean(opened);
   await item.setFlag(MODULE_ID, ITEM_FLAGS.CONTAINER, c);
   return true;
 }
 
 /** Record that a pick broke in the lock (or, with false, that the Judge cleared it): a jammed lock is not picked again. */
 export async function setJammed(item, jammed = true) {
-  const c = { ...(containerOf(item) ?? {}) };
-  c.jammed = !!jammed;
+  const c = { ...containerOf(item) };
+  c.jammed = Boolean(jammed);
   await item.setFlag(MODULE_ID, ITEM_FLAGS.CONTAINER, c);
   return true;
 }
 
 /** Fold or unfold the container's row. Display only. */
 export async function setConcealed(item, concealed = true) {
-  const c = { ...(containerOf(item) ?? {}) };
-  c.concealed = !!concealed;
+  const c = { ...containerOf(item) };
+  c.concealed = Boolean(concealed);
   await item.setFlag(MODULE_ID, ITEM_FLAGS.CONTAINER, c);
   return true;
 }
@@ -184,7 +183,7 @@ export async function setConcealed(item, concealed = true) {
  * record is never replaced wholesale by a caller that knew only its own field.
  */
 export async function setContainerRecord(item, patch = {}) {
-  await item.setFlag(MODULE_ID, ITEM_FLAGS.CONTAINER, { ...(containerOf(item) ?? {}), ...patch });
+  await item.setFlag(MODULE_ID, ITEM_FLAGS.CONTAINER, { ...containerOf(item), ...patch });
   return true;
 }
 
@@ -203,7 +202,7 @@ export function kindRefusal(container, item) {
     baseType: itemBaseType(item),
     clothing: isClothing(item),
     ammo: isAmmoItem(item),
-    chart: !!item?.getFlag?.(MODULE_ID, "chart")?.sceneUuid,
+    chart: Boolean(item?.getFlag?.(MODULE_ID, "chart")?.sceneUuid),
   });
   if (acceptsKinds(accepts, kinds)) return null;
   return { reason: "refused", message: rec?.refusal || "" };
@@ -364,7 +363,6 @@ function warn(key, data = {}) {
   const msg = game.i18n?.has?.(full) ? game.i18n.format(full, data) : full;
   notifyGuidance("warn", msg);
 }
-
 
 /** Is a container carrying more than its RAW capacity? */
 export function overCapacity(actor, container) {

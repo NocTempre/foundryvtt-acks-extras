@@ -43,19 +43,23 @@ const ok = (label, cond, detail = "") => {
 /* --- the world -------------------------------------------------------------------------- */
 
 class Coll extends Map {
-  *[Symbol.iterator]() {
+  * [Symbol.iterator]() {
     yield* this.values();
   }
+
   find(fn) {
     for (const v of this.values()) if (fn(v)) return v;
     return undefined;
   }
+
   filter(fn) {
     return [...this.values()].filter(fn);
   }
+
   some(fn) {
     return [...this.values()].some(fn);
   }
+
   map(fn) {
     return [...this.values()].map(fn);
   }
@@ -95,21 +99,27 @@ class MockPack {
     this.docs = new Coll();
     this.folders = new Coll();
   }
+
   get index() {
     return new Coll(this.docs.map((d) => [d.id, { _id: d.id, type: d.type, flags: d.flags }]));
   }
+
   async getIndex() {
     return this.index;
   }
+
   async getDocument(id) {
     return this.docs.get(id) ?? null;
   }
+
   async getDocuments({ _id__in: ids } = {}) {
     return ids ? ids.map((id) => this.docs.get(id)).filter(Boolean) : [...this.docs.values()];
   }
+
   has(id) {
     return this.docs.has(id);
   }
+
   get(id) {
     return this.docs.get(id);
   }
@@ -145,9 +155,11 @@ class MockItem {
     (pack ? packs.get(pack).docs : game.items).set(_id, doc);
     return doc;
   }
+
   static async createDocuments(list, opts = {}) {
     return Promise.all(list.map((d) => MockItem.create(d, opts)));
   }
+
   static async deleteDocuments(ids, { pack } = {}) {
     const target = pack ? packs.get(pack).docs : game.items;
     return ids.map((id) => {
@@ -237,7 +249,7 @@ const mine = (doc) => doc.flags?.[MODULE_ID] ?? {};
   ok("its magic mark", worn.flags[MODULE_ID].markets?.magic === true);
   ok("and its cost", worn.system.cost === 40, String(worn.system.cost));
   ok("the name is the page's, set as a title", worn.name === "Bands of Zz", worn.name);
-  ok("the description is the stamped block of the entry", worn.system.description.includes(`data-acks-entry="${ID1}"`) && /<p>Worn around/.test(worn.system.description));
+  ok("the description is the stamped block of the entry", worn.system.description.includes(`data-acks-entry="${ID1}"`) && worn.system.description.includes("<p>Worn around"));
   ok("the cookbook stamp names the entry, the book, its kind and its page", JSON.stringify(worn.flags[MODULE_ID].cookbook) === JSON.stringify({ id: ID1, book: BOOK, kind: "kind.adventureItem", cite: "ZZ 1" }));
   ok("no folder unless one is given", worn.folder === null && adventureItemData(BOOK, ID1, itemEntry(1), node("x"), "fo1").folder === "fo1");
 
@@ -279,7 +291,7 @@ const onShelf = (cbId) => shelf.docs.find((d) => d.getFlag(MODULE_ID, "cookbook"
   ok("the open book's two items are imported", first.made === 2 && first.already === 0 && first.refused === 0 && first.created.items.length === 2, JSON.stringify(first));
   const one = onShelf(ID1);
   const two = onShelf(ID2);
-  ok("each stands on the shelf under its id, in the book's folder", !!one && !!two && !!one.folder, JSON.stringify({ one: !!one, two: !!two, folder: one?.folder }));
+  ok("each stands on the shelf under its id, in the book's folder", Boolean(one) && Boolean(two) && Boolean(one.folder), JSON.stringify({ one: Boolean(one), two: Boolean(two), folder: one?.folder }));
   ok("an item built from an empty page costs 0 and carries no slot", one.system.cost === 0 && !mine(one).gear);
   ok("the notice does not claim a repair", /2 imported, 0 already present\./.test(lastNotice()), lastNotice());
 
@@ -322,7 +334,7 @@ const onShelf = (cbId) => shelf.docs.find((d) => d.getFlag(MODULE_ID, "cookbook"
   BOOKS[BOOK] = { label: "Invented" };
   confirms = 0;
   const byBook = await cookbookReimportBook(BOOK);
-  ok("the book repair asks once and runs the items step", confirms === 1 && !!byBook?.refill?.cookbookImportAdventureItems, JSON.stringify(byBook));
+  ok("the book repair asks once and runs the items step", confirms === 1 && Boolean(byBook?.refill?.cookbookImportAdventureItems), JSON.stringify(byBook));
   ok("it replaced both items, refused none and held the one edit", byBook.mode === "repair" && byBook.replaced === 2 && byBook.refused === 0 && byBook.held === 1, JSON.stringify(byBook));
   ok("with no caller's choice, the Judge is asked about the edit once, and closing it keeps the edit",
     chooserShown.length === 1 && chooserShown[0].content.includes("<code>system.description</code>") && byBook.taken === 0, `${chooserShown.length}`);
@@ -360,7 +372,7 @@ const onShelf = (cbId) => shelf.docs.find((d) => d.getFlag(MODULE_ID, "cookbook"
   ok("the confirm names the repair text and counts the two documents it will write", /repairMergedConfirmBook\|.*"n":2/.test(asked[0].content), asked[0]?.content);
   ok("and closes on what it keeps", asked[0].content.includes("ACKS-IMPORTER.ui.repairMergedKeeps"));
   ok("the Judge is offered the one edit, the second's description, with its page", offered?.length === 1 && offered[0].uuid === two.uuid && offered[0].path === "system.description"
-    && /Kept by the smith/.test(offered[0].current) && !/Kept by the smith/.test(offered[0].page), JSON.stringify(offered));
+  && /Kept by the smith/.test(offered[0].current) && !/Kept by the smith/.test(offered[0].page), JSON.stringify(offered));
   ok("keeping it runs no second pass", confirms === 1 && !("second" in kept) && kept.taken === 0 && kept.held === 1, JSON.stringify(kept));
   ok("the note stands", /Kept by the smith/.test(two.system.description));
   ok("and the price is the build's", one.system.cost === 0 && two.system.cost === 0);

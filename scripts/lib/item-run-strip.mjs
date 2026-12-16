@@ -470,7 +470,7 @@ export function reachStripFor(actor) {
   /** @type {unknown} */
   const viewed = viewedTokenOf(actor);
   if (!viewed) return null;
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- viewedTokenOf is untyped and answers the actor's TokenDocument
+
   const token = /** @type {TokenDocument} */ (viewed);
   const strip = stripModel(reachRowsOn(token, actor));
   if (!strip.count) return null;
@@ -555,7 +555,7 @@ function refreshSheets(tokenUuids) {
     const doc = actorOf(app);
     if (!app.rendered || !doc) continue;
     const mine = doc.isToken ? [doc.token?.uuid] : (doc.getActiveTokens?.(false, true) ?? []).map((t) => t.uuid);
-    if (!mine.some((uuid) => uuid !== undefined && tokenUuids.has(uuid))) continue;
+    if (mine.every((uuid) => !(uuid !== undefined && tokenUuids.has(uuid)))) continue;
     app.render();
   }
 }
@@ -588,7 +588,7 @@ function renderReaders() {
   pendingScenes.clear();
   for (const app of openApps()) {
     const doc = actorOf(app);
-    if (!app.rendered || !doc || !READER_SHEET_CLASSES.some((name) => app.options?.classes?.includes(name))) continue;
+    if (!app.rendered || !doc || READER_SHEET_CLASSES.every((name) => !app.options?.classes?.includes(name))) continue;
     const tokens = doc.isToken ? [doc.token] : (doc.getActiveTokens?.(false, true) ?? []);
     if (tokens.some((token) => sceneIds.has(token?.parent?.id ?? ""))) app.render();
   }

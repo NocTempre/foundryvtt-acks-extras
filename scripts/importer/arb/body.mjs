@@ -42,24 +42,24 @@ const WIDGET_CLASS_PARTS = ["widget", "embed", "image", "button", "captioned", "
 
 /** The named entities a post's text uses, and the common typographic ones. */
 const NAMED = Object.freeze({
-  amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00a0",
+  amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u{A0}",
   mdash: "—", ndash: "–", hellip: "…", lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”",
 });
 
 /** Whether a character code is whitespace, the no-break space included. */
-const isSpace = (c) => c === 32 || (c >= 9 && c <= 13) || c === 160 || c === 0x2028 || c === 0x2029 || c === 0xfeff;
+const isSpace = (c) => c === 32 || (c >= 9 && c <= 13) || c === 160 || c === 0x20_28 || c === 0x20_29 || c === 0xFE_FF;
 
 /** Whether a character is one a tag name is made of. */
 const isNameChar = (c) => (c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c === 45 || c === 58;
 
 /** Whether a character code is invisible: a zero-width character or the soft hyphen. */
-const isInvisible = (c) => c === 0xad || (c >= 0x200b && c <= 0x200d) || c === 0x2060;
+const isInvisible = (c) => c === 0xAD || (c >= 0x20_0B && c <= 0x20_0D) || c === 0x20_60;
 
 /** The ASCII form of a typographic quote or dash, or the character itself. */
 function ascii(code, ch) {
-  if (code === 0x2018 || code === 0x2019 || code === 0x201a || code === 0x201b) return "'";
-  if (code === 0x201c || code === 0x201d || code === 0x201e) return '"';
-  if ((code >= 0x2010 && code <= 0x2015) || code === 0x2212) return "-";
+  if (code === 0x20_18 || code === 0x20_19 || code === 0x20_1A || code === 0x20_1B) return "'";
+  if (code === 0x20_1C || code === 0x20_1D || code === 0x20_1E) return '"';
+  if ((code >= 0x20_10 && code <= 0x20_15) || code === 0x22_12) return "-";
   return ch;
 }
 
@@ -98,7 +98,7 @@ function entityChar(body) {
       if (d < 0) return null;
       n = n * (hex ? 16 : 10) + d;
     }
-    return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : null;
+    return n > 0 && n <= 0x10_FF_FF ? String.fromCodePoint(n) : null;
   }
   return Object.hasOwn(NAMED, body) ? NAMED[body] : null;
 }
@@ -191,10 +191,10 @@ function skipElement(html, from, name) {
   const raw = name === "script" || name === "style";
   while (i < html.length) {
     const lt = html.indexOf("<", i);
-    if (lt < 0) return html.length;
+    if (lt === -1) return html.length;
     if (!raw && html.startsWith("<!--", lt)) {
       const close = html.indexOf("-->", lt + 4);
-      i = close < 0 ? html.length : close + 3;
+      i = close === -1 ? html.length : close + 3;
       continue;
     }
     const tag = readTag(html, lt);
@@ -253,14 +253,14 @@ export function normaliseBody(html) {
   let i = 0;
   while (i < source.length) {
     const lt = source.indexOf("<", i);
-    if (lt < 0) {
+    if (lt === -1) {
       take(decode(source.slice(i)));
       break;
     }
     take(decode(source.slice(i, lt)));
     if (source.startsWith("<!--", lt)) {
       const close = source.indexOf("-->", lt + 4);
-      i = close < 0 ? source.length : close + 3;
+      i = close === -1 ? source.length : close + 3;
       continue;
     }
     const tag = readTag(source, lt);
@@ -399,14 +399,14 @@ export function findBoldSection(blocks, head, end = {}) {
 
 /** The SHA-256 round constants. */
 const K = Uint32Array.from([
-  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
-  0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
-  0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
-  0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
-  0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-  0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+  0x42_8A_2F_98, 0x71_37_44_91, 0xB5_C0_FB_CF, 0xE9_B5_DB_A5, 0x39_56_C2_5B, 0x59_F1_11_F1, 0x92_3F_82_A4, 0xAB_1C_5E_D5,
+  0xD8_07_AA_98, 0x12_83_5B_01, 0x24_31_85_BE, 0x55_0C_7D_C3, 0x72_BE_5D_74, 0x80_DE_B1_FE, 0x9B_DC_06_A7, 0xC1_9B_F1_74,
+  0xE4_9B_69_C1, 0xEF_BE_47_86, 0x0F_C1_9D_C6, 0x24_0C_A1_CC, 0x2D_E9_2C_6F, 0x4A_74_84_AA, 0x5C_B0_A9_DC, 0x76_F9_88_DA,
+  0x98_3E_51_52, 0xA8_31_C6_6D, 0xB0_03_27_C8, 0xBF_59_7F_C7, 0xC6_E0_0B_F3, 0xD5_A7_91_47, 0x06_CA_63_51, 0x14_29_29_67,
+  0x27_B7_0A_85, 0x2E_1B_21_38, 0x4D_2C_6D_FC, 0x53_38_0D_13, 0x65_0A_73_54, 0x76_6A_0A_BB, 0x81_C2_C9_2E, 0x92_72_2C_85,
+  0xA2_BF_E8_A1, 0xA8_1A_66_4B, 0xC2_4B_8B_70, 0xC7_6C_51_A3, 0xD1_92_E8_19, 0xD6_99_06_24, 0xF4_0E_35_85, 0x10_6A_A0_70,
+  0x19_A4_C1_16, 0x1E_37_6C_08, 0x27_48_77_4C, 0x34_B0_BC_B5, 0x39_1C_0C_B3, 0x4E_D8_AA_4A, 0x5B_9C_CA_4F, 0x68_2E_6F_F3,
+  0x74_8F_82_EE, 0x78_A5_63_6F, 0x84_C8_78_14, 0x8C_C7_02_08, 0x90_BE_FF_FA, 0xA4_50_6C_EB, 0xBE_F9_A3_F7, 0xC6_71_78_F2,
 ]);
 
 /**
@@ -423,9 +423,9 @@ export function sha256Hex(text) {
   padded.set(data);
   padded[data.length] = 0x80;
   const view = new DataView(padded.buffer);
-  view.setUint32(padded.length - 8, Math.floor((data.length * 8) / 0x100000000));
+  view.setUint32(padded.length - 8, Math.floor((data.length * 8) / 0x1_00_00_00_00));
   view.setUint32(padded.length - 4, (data.length * 8) >>> 0);
-  const h = Uint32Array.from([0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]);
+  const h = Uint32Array.from([0x6A_09_E6_67, 0xBB_67_AE_85, 0x3C_6E_F3_72, 0xA5_4F_F5_3A, 0x51_0E_52_7F, 0x9B_05_68_8C, 0x1F_83_D9_AB, 0x5B_E0_CD_19]);
   const w = new Uint32Array(64);
   const rotr = (x, n) => (x >>> n) | (x << (32 - n));
   for (let off = 0; off < padded.length; off += 64) {

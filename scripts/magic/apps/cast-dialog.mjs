@@ -131,8 +131,8 @@ export class CastDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     if (states.length) {
       try {
         await foundry.applications.handlebars.loadTemplates([BUCKET_TEMPLATE, BUCKET_ROW_TEMPLATE]);
-      } catch (err) {
-        console.error(`${MODULE_ID} | the bucket partials could not be loaded`, err);
+      } catch (error) {
+        console.error(`${MODULE_ID} | the bucket partials could not be loaded`, error);
       }
     }
     const view = dialogContext(this.#ctx, this.#answer, { modeLabel, visibilityLabel, statusImg, entries });
@@ -140,8 +140,8 @@ export class CastDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     if (view.invocation.band) {
       try {
         await foundry.applications.handlebars.loadTemplates([view.invocation.band.template]);
-      } catch (err) {
-        console.error(`${MODULE_ID} | a cast procedure's band could not be loaded`, err);
+      } catch (error) {
+        console.error(`${MODULE_ID} | a cast procedure's band could not be loaded`, error);
         view.invocation.band = null;
         view.invocation.show = view.invocation.fields.length > 0;
       }
@@ -226,7 +226,7 @@ export class CastDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     if (toggle && !toggle.disabled) a.saveMod = toggle.checked;
     const typed = {};
     for (const input of form.querySelectorAll("input[data-alloc-row]")) (typed[input.dataset.allocRow] ??= {})[input.dataset.allocUuid] = input.value;
-    for (const [row, figures] of Object.entries(typed)) a.allocation[row] = { ...(a.allocation[row] ?? {}), ...figures };
+    for (const [row, figures] of Object.entries(typed)) a.allocation[row] = { ...a.allocation[row], ...figures };
   }
 
   /** Read the bucket again after a burst of target changes, then draw. */
@@ -271,7 +271,7 @@ export class CastDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     const states = bucketsOf(this.#ctx, this.#answer);
     const lists = Object.fromEntries(states.map((s) => [s.key, s.list.map((e) => ({ ...e }))]));
     // Only the seat's own picks are held: a pick the cast opened on is read again each time, so it follows the level and the rows.
-    const picked = { ...(this.#answer.procedure?.[PICKED_KEY] ?? {}) };
+    const picked = { ...this.#answer.procedure?.[PICKED_KEY] };
     const mine = states.find((s) => s.key === key);
     if (!mine) return;
     change({ list: lists[key], lists, picked, policy: mine.policy });
@@ -383,7 +383,7 @@ export class CastDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     }
     this.#holdBucket(key, (held) => {
       const at = held.list.findIndex((e) => e.uuid === target.dataset.uuid);
-      if (at >= 0) held.list.splice(at, 1);
+      if (at !== -1) held.list.splice(at, 1);
       if (held.picked[key] === target.dataset.uuid) delete held.picked[key];
     });
   }

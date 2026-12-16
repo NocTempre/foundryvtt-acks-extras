@@ -103,7 +103,6 @@ export function withoutLadderPins(stored, rungOf, documents) {
     if (!pins) continue;
     for (const [type, id] of Object.entries(pins)) {
       if (typeof id === "string" && rungOf(id)) {
-        // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- plain stored data; the key is each pinned type
         delete pins[type];
         unpinned = true;
       }

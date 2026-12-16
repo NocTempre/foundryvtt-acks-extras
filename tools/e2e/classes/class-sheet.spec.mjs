@@ -25,7 +25,7 @@ const FLAG = "flags.acks-extras.classes";
 const S = (key, data) => label(`ACKS-CLASSES.sheet.${key}`, data);
 const C = (key, data) => label(`ACKS-CHARACTER.class.${key}`, data);
 /** What a notice's text says before the page it names, so a notice is found whatever page it cites. */
-const noticeStart = (key) => S(key, { cite: "\u0001" }).split("\u0001")[0].replace(/\(\s*$/u, "").trim();
+const noticeStart = (key) => S(key, { cite: "\u{1}" }).split("\u{1}", 1)[0].replace(/\(\s*$/u, "").trim();
 
 /** One progression row stated in full and in schema order: no experience, no title, a die of the test's own. */
 const row = (level, extra = {}) => ({ level, xp: null, title: "", hd: `${level}d4`, ...extra });

@@ -16,10 +16,10 @@ const ROOT = "systems/acks/assets/icons";
 const slug = (name) =>
   name
     .toLowerCase()
-    .replace(/\(.*?\)/g, "")
-    .replace(/[''’]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
+    .replaceAll(/\(.*?\)/g, "")
+    .replaceAll(/['’]/g, "")
+    .replaceAll(/[^a-z0-9]+/g, "-")
+    .replaceAll(/^-|-$/g, "");
 
 const FILES = Object.freeze({
   "ambushing": "ambushing.webp",

@@ -157,8 +157,8 @@ async function companionFolder() {
   if (stamped) return stamped;
   const name = L("folder");
   return (
-    game.folders.find((f) => f.type === "Actor" && f.name === name) ??
-    Folder.create({ name, type: "Actor", flags: { [MODULE_ID]: { [FLAG_COMPANION]: true } } }).catch(() => null)
+    game.folders.find((f) => f.type === "Actor" && f.name === name)
+    ?? Folder.create({ name, type: "Actor", flags: { [MODULE_ID]: { [FLAG_COMPANION]: true } } }).catch(() => null)
   );
 }
 
@@ -236,7 +236,7 @@ export function offersPicker(item, options, userId) {
 function onCreateItem(item, options, userId) {
   const slot = offersPicker(item, options, userId);
   if (!slot) return;
-  openCompanionPicker(item.parent, item, slot.index).catch((err) => console.error(`${MODULE_ID} | companion picker failed`, err));
+  openCompanionPicker(item.parent, item, slot.index).catch((error) => console.error(`${MODULE_ID} | companion picker failed`, error));
 }
 
 /** Register the socket handler and the prompt — once, at init. */

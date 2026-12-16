@@ -61,7 +61,7 @@ const CHUNK = 28;
 const args = process.argv.slice(2);
 const flag = (name) => {
   const i = args.indexOf(name);
-  return i < 0 ? null : args[i + 1];
+  return i === -1 ? null : args[i + 1];
 };
 const outFile = flag("--out");
 const decisions = flag("--decisions") ? JSON.parse(fs.readFileSync(flag("--decisions"), "utf8")) : { pairs: {}, of: {} };
@@ -77,7 +77,7 @@ function editDistance(a, b) {
   }
   return row[b.length];
 }
-const wordsOf = (s) => String(s).toLowerCase().normalize("NFKD").replace(/\p{M}/gu, "").split(/[^a-z0-9]+/).filter(Boolean);
+const wordsOf = (s) => String(s).toLowerCase().normalize("NFKD").replaceAll(/\p{M}/gu, "").split(/[^a-z0-9]+/).filter(Boolean);
 const stemWord = (w) => w.replace(/(?:es|s)$/, "");
 
 const file = FILES[BOOK];
@@ -105,9 +105,9 @@ async function walk(items, depth) {
 }
 await walk(await doc.getOutline(), 0);
 const chapterAt = outline.findIndex((o) => o.depth === 0 && /^Chapter\s*3\b/i.test(o.title));
-if (chapterAt < 0) throw new Error("harvest-lairs: no Chapter 3 in the outline");
+if (chapterAt === -1) throw new Error("harvest-lairs: no Chapter 3 in the outline");
 const nextAt = outline.findIndex((o, i) => i > chapterAt && o.depth === 0);
-const chapter = outline.slice(chapterAt + 1, nextAt < 0 ? undefined : nextAt);
+const chapter = outline.slice(chapterAt + 1, nextAt === -1 ? undefined : nextAt);
 const containers = chapter.filter((o) => o.depth === 1);
 const listed = chapter.filter((o) => o.depth === 2);
 const firstPage = chapter[0].page;
@@ -141,7 +141,7 @@ for (const h of heads) {
   h.item = byHash.get(h.hash);
 }
 const unmatched = heads.filter((h) => !h.item);
-const missing = [...byHash.values()].filter((o) => !heads.some((h) => h.item === o));
+const missing = [...byHash.values()].filter((o) => heads.every((h) => !(h.item === o)));
 console.log(`headings: ${heads.length} on the chapter's pages, ${unmatched.length} with no outline item, ${missing.length} outline items with no heading`);
 if (unmatched.length || missing.length) {
   for (const h of unmatched) console.log(`  unmatched heading ${h.hash} p.${h.page}`);
@@ -207,7 +207,7 @@ for (const q of pointers) {
   else if (sub.length === 1) [hit, q.tier] = [sub[0], "words-within"];
   else {
     const above = listings.filter((l) => order({ page: l.start, col: l.col, y: l.y }, q) <= 0);
-    [hit, q.tier] = [above[above.length - 1], "positional"];
+    [hit, q.tier] = [above.at(-1), "positional"];
   }
   q.listing = hit;
 }
@@ -225,7 +225,7 @@ const convByFold = new Map(Object.entries(conversion).filter(([, v]) => v.catego
 const STOP = new Set(["giant", "common", "greater", "lesser", "men", "man", "npc", "of", "the"]);
 for (const l of listings) {
   const props = [];
-  const add = (r, route) => r && !props.some((p) => p.id === r.id) && props.push({ id: r.id, route });
+  const add = (r, route) => r && props.every((p) => !(p.id === r.id)) && props.push({ id: r.id, route });
   add(mmByFold.get(foldLabel(l.title)), "same-name");
   const c = convByFold.get(foldLabel(l.title));
   if (c?.status === "renamed") add(mmByFold.get(foldLabel(c.to)), "conversion");
@@ -257,7 +257,7 @@ console.log(`listings with a plate: ${rows.filter((r) => r.plates.length).length
 console.log(`listings with a proposal: ${rows.filter((r) => r.proposals.some((p) => p.id)).length}; with an authored meta.of: ${rows.filter((r) => r.of).length}`);
 for (const q of pointers.filter((x) => x.tier !== "named")) console.log(`  pointer ${q.key} (${q.tier}) -> ${q.listing.id}`);
 if (outFile) {
-  fs.writeFileSync(outFile, JSON.stringify({ container: { hash: container.hash, pages: container.pages }, rows }, null, 1) + "\n");
+  fs.writeFileSync(outFile, `${JSON.stringify({ container: { hash: container.hash, pages: container.pages }, rows }, null, 1)}\n`);
   console.log(`wrote ${outFile}`);
 }
 
@@ -276,8 +276,8 @@ if (registerDir) {
         meta: { space: SPACE, parent: SPACE, ...(l.of ? { of: l.of } : {}) },
       });
     }
-    const name = `p${at === 0 ? container.pages[0] : part[0].start}-p${part[part.length - 1].last}-lairs.json`;
-    fs.writeFileSync(path.join(dir, name), JSON.stringify(out, null, 2) + "\n");
+    const name = `p${at === 0 ? container.pages[0] : part[0].start}-p${part.at(-1).last}-lairs.json`;
+    fs.writeFileSync(path.join(dir, name), `${JSON.stringify(out, null, 2)}\n`);
     written.add(name);
   }
   for (const f of fs.readdirSync(dir)) if (f.endsWith("-lairs.json") && !written.has(f)) fs.rmSync(path.join(dir, f));

@@ -84,7 +84,7 @@ const most = (doc) => Math.max(0, ...doc.reads.values());
     const extractions = Object.values(TABLE_EXTRACTIONS[id].tables);
     return extractions.length >= 3 && extractions.every(plain) && new Set(extractions.map((r) => r.book)).size === 1;
   });
-  ok("a ruledata document of several plain extractions in one book exists to drive", !!docId);
+  ok("a ruledata document of several plain extractions in one book exists to drive", Boolean(docId));
   const book = Object.values(TABLE_EXTRACTIONS[docId].tables)[0].book;
   // Long enough that every page an extraction's search radius reaches exists.
   const PAGES = Math.max(...Object.values(TABLE_EXTRACTIONS[docId].tables).map((r) => pdfGuess(r) + (r.searchRadius ?? 12))) + 1;
@@ -124,19 +124,23 @@ const most = (doc) => Math.max(0, ...doc.reads.values());
 /* --- cookbookUpdateAbilities: one cache per run -------------------------------------------- */
 
 class Coll extends Map {
-  *[Symbol.iterator]() {
+  * [Symbol.iterator]() {
     yield* this.values();
   }
+
   find(fn) {
     for (const v of this.values()) if (fn(v)) return v;
     return undefined;
   }
+
   filter(fn) {
     return [...this.values()].filter(fn);
   }
+
   some(fn) {
     return [...this.values()].some(fn);
   }
+
   map(fn) {
     return [...this.values()].map(fn);
   }
@@ -156,21 +160,27 @@ class MockPack {
     this.docs = new Coll();
     this.folders = new Coll();
   }
+
   get index() {
     return new Coll(this.docs.map((d) => [d.id, { _id: d.id, type: d.type, flags: d.flags }]));
   }
+
   async getIndex() {
     return this.index;
   }
+
   async getDocument(id) {
     return this.docs.get(id) ?? null;
   }
+
   async getDocuments({ _id__in: ids } = {}) {
     return ids ? ids.map((id) => this.docs.get(id)).filter(Boolean) : [...this.docs.values()];
   }
+
   has(id) {
     return this.docs.has(id);
   }
+
   get(id) {
     return this.docs.get(id);
   }
@@ -200,9 +210,11 @@ class MockItem {
     (pack ? packs.get(pack).docs : game.items).set(_id, doc);
     return doc;
   }
+
   static async createDocuments(list, opts = {}) {
     return Promise.all(list.map((d) => MockItem.create(d, opts)));
   }
+
   static async deleteDocuments(ids, { pack } = {}) {
     const target = pack ? packs.get(pack).docs : game.items;
     return ids.map((id) => {
@@ -385,8 +397,8 @@ function fetched(url) {
         throw new Error("read rejected");
       },
     });
-    const first = await readForImport(DELTA).catch((err) => err);
-    ok("a read that rejects rejects its caller", first instanceof Error && /read rejected/.test(first.message), String(first?.message));
+    const first = await readForImport(DELTA).catch((error) => error);
+    ok("a read that rejects rejects its caller", first instanceof Error && first.message.includes("read rejected"), String(first?.message));
     const second = await readForImport(DELTA);
     const third = await readForImport(DELTA);
     ok("the next read executes again, and its node is kept", second.node && third.node && abilityBook.reads.get(2) === 1, `${abilityBook.reads.get(2)}`);
@@ -441,7 +453,7 @@ function fetched(url) {
     return maps.get(bookId);
   };
   const { data: built, reason } = await abilityData("def.power.ladderer", { folderId: "none", pageCache });
-  ok("the ability is read", !!built && reason === null, String(reason));
+  ok("the ability is read", Boolean(built) && reason === null, String(reason));
   ok("the run's cache is asked for the ability's book and for the class's", asked.includes("rr") && asked.includes("yy"), asked.join());
   ok("the class's page is cached under the class's book", maps.get("yy")?.has(3) === true, [...(maps.get("yy")?.keys() ?? [])].join());
   ok("and not under the ability's", !maps.get("rr")?.has(3), [...(maps.get("rr")?.keys() ?? [])].join());

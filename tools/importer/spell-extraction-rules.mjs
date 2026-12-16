@@ -110,8 +110,8 @@ function locatorProblems(from, allow, label, out) {
     } else {
       try {
         new RegExp(loc.pattern, loc.flags ?? "i");
-      } catch (e) {
-        out.push(`${at}.pattern does not compile (${e.message.split(":").pop().trim()})`);
+      } catch (error) {
+        out.push(`${at}.pattern does not compile (${error.message.split(":").pop().trim()})`);
       }
     }
     for (const key of FIGURE_LOC_KEYS) if (loc?.[key] !== undefined) out.push(`${at}.${key} is a literal figure; read it from the page`);
@@ -139,8 +139,8 @@ function eachProblems(spec, each, label, out) {
   } else {
     try {
       new RegExp(each.pattern, each.flags ?? "i");
-    } catch (e) {
-      out.push(`${label}.each.pattern does not compile (${e.message.split(":").pop().trim()})`);
+    } catch (error) {
+      out.push(`${label}.each.pattern does not compile (${error.message.split(":").pop().trim()})`);
     }
   }
   if (each?.group !== undefined && !Number.isInteger(each.group)) out.push(`${label}.each.group is a capture group number`);
@@ -255,7 +255,7 @@ export function spellExtractionProblems({ effects, values } = {}) {
     const locatesConditions = (Array.isArray(from) ? from : from === undefined ? [] : [from]).some((loc) => loc?.into === "conditions");
     if (locatesConditions && spec.conditions !== undefined) out.push(`${label}.conditions is located from the page and also written in the extraction`);
     for (const into of Object.keys(LOCATABLE_FIELDS)) {
-      const head = into.split(".")[0];
+      const head = into.split(".", 1)[0];
       if (head === "conditions") continue;
       if (!into.includes(".") && spec[head] !== undefined) out.push(`${label}.${head} is located from the page, never written in the extraction`);
     }
@@ -329,7 +329,7 @@ export function spellcastingModProblems(effects, { selfId, tokenKnown } = {}) {
     const { from, ...structure } = spec;
     figureProblems(structure, label, out);
     const locators = Array.isArray(from) ? from : from === undefined ? [] : [from];
-    if (!locators.some((loc) => (loc?.into ?? "value") === "value")) out.push(`${label} locates no value; a row with no figure to read applies nothing`);
+    if (locators.every((loc) => !((loc?.into ?? "value") === "value"))) out.push(`${label} locates no value; a row with no figure to read applies nothing`);
     locatorProblems(from, (into) => into === "value", label, out);
     if (spec.onMiss !== undefined && spec.onMiss !== "blank") out.push(`${label}.onMiss is "blank" or absent`);
     for (const key of WORD_LISTS) if (spec[key] !== undefined && !isWordList(spec[key])) out.push(`${label}.${key} is a non-empty list of words`);

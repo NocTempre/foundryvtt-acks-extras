@@ -115,7 +115,7 @@ function isNonMotiveStation(sys, station) {
   if (sys?.kind !== "sea") return false;
   if (OFFICER_STATIONS.includes(station)) return false;
   const row = (sys?.crew?.roles ?? []).find((r, i) => stationKeyOf(r, i) === station);
-  return !!row && row.motive === false;
+  return Boolean(row) && row.motive === false;
 }
 
 /* -------------------------------------------------------------------- */
@@ -187,8 +187,10 @@ export function derivedSkills(vehicle) {
 /** Officer stations, re-exported where the sheet builds its drop routing. */
 export { OFFICER_STATIONS };
 
-/** Heavy-horse equivalents contributed by REAL animals in harness. A stack
- *  of four oxen pulls as four — every living body counts. */
+/**
+ * Heavy-horse equivalents contributed by REAL animals in harness. A stack
+ *  of four oxen pulls as four — every living body counts.
+ */
 export function attachedDraftPull(vehicle) {
   return attachedTo(vehicle, "draft").reduce(
     (sum, a) => sum + (draftEquivalent(draftKindOf(a)) ?? 0) * bodyCount(a),

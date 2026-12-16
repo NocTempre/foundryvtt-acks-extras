@@ -186,7 +186,7 @@ export default class VehicleSheet extends RulesMixin(HandlebarsApplicationMixin(
         holdUsed: hold.used == null ? null : round2(hold.used),
         holdCapacity: round2(hold.capacity),
         deployedAt: place.deployed ? (place.parentName || game.i18n.localize(`${LANG_PREFIX}.place.nowhere`)) : null,
-        sinking: !!hull?.sinking,
+        sinking: Boolean(hull?.sinking),
         over: hold.over,
         short: stations.some((s) => s.short),
       },
@@ -237,7 +237,7 @@ export default class VehicleSheet extends RulesMixin(HandlebarsApplicationMixin(
         value, label: game.i18n.localize(t.label), selected: value === this.#ground.terrain,
       })),
       // A cart on ground it may not enter without a road is stopped, not slow.
-      blockedByGround: !isSea && !!TERRAIN[this.#ground.terrain]?.wheelsNeedRoad && !this.#ground.road,
+      blockedByGround: !isSea && Boolean(TERRAIN[this.#ground.terrain]?.wheelsNeedRoad) && !this.#ground.road,
       roles: (sys.crew?.roles ?? []).map((r, index) => ({
         ...r, index,
         short: r.motive && r.required > 0 && (effRoles?.[index]?.aboard ?? r.aboard) < r.required,
@@ -299,7 +299,7 @@ export default class VehicleSheet extends RulesMixin(HandlebarsApplicationMixin(
       // Only an item that offers a count shows one; a sword in hand does not.
       stacks: offersCount(it),
       ownerName: storageFlagOf(it)?.ownerName || null,
-      merchandise: !!it.getFlag(MODULE_ID, MARKETS_FLAG)?.merchandise,
+      merchandise: Boolean(it.getFlag(MODULE_ID, MARKETS_FLAG)?.merchandise),
     }));
   }
 
@@ -331,7 +331,7 @@ export default class VehicleSheet extends RulesMixin(HandlebarsApplicationMixin(
         }))
       : [];
     return {
-      deployed: !!record,
+      deployed: Boolean(record),
       provider,
       parentUuid,
       parentName: parentUuid ? pathOf(parentUuid) || (fromUuidSync(parentUuid)?.name ?? "") : "",
@@ -347,7 +347,7 @@ export default class VehicleSheet extends RulesMixin(HandlebarsApplicationMixin(
           },
       noneSelected: chosen === "",
       markerScene: marker?.parent?.name ?? null,
-      markerMissing: !!record?.tokenUuid && !marker,
+      markerMissing: Boolean(record?.tokenUuid) && !marker,
       siteScene: site?.scene?.name ?? null,
       goods,
     };
@@ -438,14 +438,14 @@ export default class VehicleSheet extends RulesMixin(HandlebarsApplicationMixin(
     // drop anywhere else asks, preselecting the hold or team target so the
     // drop stays one click.
     const seat = event.target?.closest?.("[data-station]")?.dataset.station ?? null;
-    const preselect =
-      seat ??
-      (event.target?.closest?.(".acks-extras-vehicle-hold")
-        ? "passengers"
-        : event.target?.closest?.(".acks-extras-vehicle-team")
-          ? "team"
-          : null);
-    const pick = await routeActorDrop(this.actor, doc, { preselect, auto: !!seat });
+    const preselect
+      = seat
+        ?? (event.target?.closest?.(".acks-extras-vehicle-hold")
+          ? "passengers"
+          : event.target?.closest?.(".acks-extras-vehicle-team")
+            ? "team"
+            : null);
+    const pick = await routeActorDrop(this.actor, doc, { preselect, auto: Boolean(seat) });
     if (!pick) return null;
     const res = await attach(doc, this.actor, pick.role, { station: pick.station, kind: pick.kind });
     if (!res.ok) {
@@ -469,8 +469,8 @@ export default class VehicleSheet extends RulesMixin(HandlebarsApplicationMixin(
     return groups.map((g) => {
       const named = g.named.map((o) => {
         const bodies = Math.max(0, o.bodies ?? 1);
-        const base =
-          g.role === "draft"
+        const base
+          = g.role === "draft"
             ? game.i18n.localize(`${LANG_PREFIX}.draft.${o.kind}`)
             : g.role === "passenger" || g.role === "cargo"
               ? o.stone == null ? null : `${o.stone} st`
@@ -715,7 +715,7 @@ function hullState(sys, roles) {
     dockOnly: plan.dockOnly,
     repairTurns: Number.isFinite(plan.turns) ? plan.turns : null,
     crewPerPoint: plan.crewPerPoint,
-    repairMissing: !!plan.missing,
+    repairMissing: Boolean(plan.missing),
     handsAboard: aboard,
   };
 }

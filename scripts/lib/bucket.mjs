@@ -338,7 +338,7 @@ function valueTip(value, loc) {
 }
 
 /** The `[true, false, ...]` of a diamond strip: filled for what is in force, hollow for what was lost. */
-const strip = (d) => (d ? [...Array(Math.max(0, d.filled | 0)).fill(true), ...Array(Math.max(0, d.lost | 0)).fill(false)] : []);
+const strip = (d) => (d ? [...new Array(Math.max(0, d.filled | 0)).fill(true), ...new Array(Math.max(0, d.lost | 0)).fill(false)] : []);
 
 /**
  * What `templates/lib/bucket.hbs` renders. Text is assembled here through the

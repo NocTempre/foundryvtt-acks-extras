@@ -221,7 +221,7 @@ await ta("module.mjs registers the gate after the cast window's claimant, each i
   const window = source.indexOf("registerCastSpell({");
   const gate = source.indexOf("registerCastGate({");
   assert.ok(window > 0 && gate > window, "the gate is registered after the cast window");
-  assert.ok(source.slice(window, gate).includes("catch (err)"), "the cast window's try closes before the gate's");
+  assert.ok(source.slice(window, gate).includes("catch (error)"), "the cast window's try closes before the gate's");
 });
 
 console.log(`\n${n} passed`);

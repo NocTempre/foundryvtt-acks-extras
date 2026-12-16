@@ -56,19 +56,23 @@ const near = (a, b, tol = 1e-6) => Math.abs(a - b) <= tol;
 
 /** Foundry's Collection: a Map whose iteration yields values. */
 class Coll extends Map {
-  *[Symbol.iterator]() {
+  * [Symbol.iterator]() {
     yield* this.values();
   }
+
   find(fn) {
     for (const v of this.values()) if (fn(v)) return v;
     return undefined;
   }
+
   filter(fn) {
     return [...this.values()].filter(fn);
   }
+
   some(fn) {
     return [...this.values()].some(fn);
   }
+
   map(fn) {
     return [...this.values()].map(fn);
   }
@@ -197,6 +201,7 @@ class MockBehavior {
     Object.assign(this, structuredClone(data));
     this.updates = [];
   }
+
   async update(patch) {
     this.updates.push(patch);
     applyPatch(this, patch);
@@ -211,6 +216,7 @@ class MockRegion {
     this.uuid = `${scene.uuid}.Region.${this.id}`;
     this.behaviors = new Coll((data.behaviors ?? []).map((b) => [id16("bh"), new MockBehavior(b)]));
   }
+
   getFlag(scope, key) {
     return getFlag.call(this, scope, key);
   }
@@ -225,6 +231,7 @@ class MockScene {
     game.scenes.set(scene.id, scene);
     return scene;
   }
+
   constructor(data = {}) {
     this.source = structuredClone(data);
     this.id = data._id ?? id16("sc");
@@ -247,19 +254,23 @@ class MockScene {
     this.tokens = new Coll((data.tokens ?? []).map((t) => [id16("tk"), t]));
     this.walls = new Coll((data.walls ?? []).map((w) => [id16("wl"), w]));
   }
+
   getFlag(scope, key) {
     return getFlag.call(this, scope, key);
   }
+
   async setFlag(scope, key, value) {
     (this.flags[scope] ??= {})[key] = value;
     return this;
   }
+
   clone(changes = {}) {
     const data = structuredClone(this.source);
     data._id = this.id;
     for (const [k, v] of Object.entries(changes)) setPath(data, k, v);
     return new this.constructor(data);
   }
+
   getDimensions() {
     const { width, height, x, y, rows, columns } = this.grid.calculateDimensions(this.width, this.height, this.padding);
     return {
@@ -267,9 +278,11 @@ class MockScene {
       rows, columns,
     };
   }
+
   get dimensions() {
     return this.getDimensions();
   }
+
   async createEmbeddedDocuments(type, list) {
     if (type !== "Region") throw new Error(`unexpected ${type}`);
     return list.map((data) => {
@@ -278,6 +291,7 @@ class MockScene {
       return region;
     });
   }
+
   async createThumbnail() {
     return { thumb: null };
   }
@@ -293,6 +307,7 @@ class MockActor {
     MockActor.created.push(actor);
     return actor;
   }
+
   static async createDocuments(list) {
     return list.map((data) => {
       const actor = new MockActor(data, null);
@@ -300,9 +315,11 @@ class MockActor {
       return actor;
     });
   }
+
   static async updateDocuments(list) {
     for (const { _id, ...patch } of list) applyPatch(game.actors.get(_id), patch);
   }
+
   constructor(data, pack) {
     Object.assign(this, structuredClone(data));
     this.id = data._id;
@@ -310,17 +327,21 @@ class MockActor {
     this.uuid = pack ? `Compendium.${pack}.Actor.${this.id}` : `Actor.${this.id}`;
     this.system ??= {};
   }
+
   getFlag(scope, key) {
     return getFlag.call(this, scope, key);
   }
+
   async update(patch) {
     applyPatch(this, patch);
     return this;
   }
+
   toObject() {
     const { pack: _p, uuid: _u, id: _i, ...rest } = this;
     return structuredClone({ ...rest, _id: this.id });
   }
+
   async getTokenDocument(data) {
     const actorId = this.id;
     return { toObject: () => ({ ...data, actorId }) };
@@ -335,24 +356,31 @@ class MockPack {
     this.docs = new Coll();
     this.folders = new Coll();
   }
+
   put(doc) {
     this.docs.set(doc.id, doc);
   }
+
   get index() {
     return new Coll(this.docs.map((d) => [d.id, { _id: d.id, type: d.type, flags: d.flags }]));
   }
+
   async getIndex() {
     return this.index;
   }
+
   async getDocument(id) {
     return this.docs.get(id) ?? null;
   }
+
   async getDocuments({ _id__in: ids } = {}) {
     return ids ? ids.map((id) => this.docs.get(id)).filter(Boolean) : [...this.docs.values()];
   }
+
   has(id) {
     return this.docs.has(id);
   }
+
   get(id) {
     return this.docs.get(id);
   }
@@ -624,7 +652,7 @@ globalThis.Folder = {
   },
 };
 const resolve = (uuid) => {
-  const [type, id] = String(uuid ?? "").split(".");
+  const [type, id] = String(uuid ?? "").split(".", 2);
   return { RollTable: game.tables, Actor: game.actors, Scene: game.scenes }[type]?.get(id) ?? null;
 };
 globalThis.fromUuidSync = resolve;
@@ -700,7 +728,7 @@ async function seedMap({ bookId, id, extraction, ids, fallbackName = "Map" }) {
 const extraction = REGION_MAP.scene;
 {
   const plan = gridScenePlan(extraction, new MockScene({ name: "probe", padding: 0.2 }));
-  ok("a hex extraction is planned", !!plan);
+  ok("a hex extraction is planned", Boolean(plan));
   const scale = (GRID.pixels / GRID.box.h);
   ok("the scale is the probed cell over the drawn one", near(plan.pixelsPerPoint, scale, 1e-9), `${plan.pixelsPerPoint} vs ${scale}`);
   check("the frame is cut at that scale", [plan.frame.width, plan.frame.height], [Math.round(300 * scale), Math.round(240 * scale)]);
@@ -714,7 +742,7 @@ const extraction = REGION_MAP.scene;
   check("the origin is the grid map's padded corner, shifted", [plan.origin.x, plan.origin.y],
     [made.getDimensions().sceneX - plan.shiftX, made.getDimensions().sceneY - plan.shiftY]);
   check("whatever padding the asking scene carries", gridScenePlan(extraction, new MockScene({ padding: 0 })), plan);
-  ok("a grid map's padding is one core keeps", GRID_SCENE_PADDING > 0.025 && Number.isInteger(Math.round(GRID_SCENE_PADDING * 1e6) / 50000),
+  ok("a grid map's padding is one core keeps", GRID_SCENE_PADDING > 0.025 && Number.isInteger(Math.round(GRID_SCENE_PADDING * 1e6) / 50_000),
     String(GRID_SCENE_PADDING));
 
   const skew = { ...extraction, grid: { ...GRID, box: { w: 20, h: 20 } } };
@@ -765,9 +793,9 @@ const extraction = REGION_MAP.scene;
           const fault = built.padding !== GRID_SCENE_PADDING ? `padding ${built.padding}`
             : dims.sceneX !== plan.origin.x || dims.sceneY !== plan.origin.y ? `corner ${dims.sceneX},${dims.sceneY} vs plan ${plan.origin.x},${plan.origin.y}`
               : !inside(dims.sceneX, dims.sceneY) || !inside(dims.sceneX + dims.sceneWidth, dims.sceneY + dims.sceneHeight)
-                ? `picture ${dims.sceneX},${dims.sceneY} ${dims.sceneWidth}x${dims.sceneHeight} on ${dims.width}x${dims.height}`
-                : built.walls.length !== 4 || !built.walls.every(({ c }) => inside(c[0], c[1]) && inside(c[2], c[3])) ? `edge walls ${JSON.stringify(built.walls.map((x) => x.c))}`
-                  : !(near(lattice.x, at.x, 1) && near(lattice.y, at.y, 1)) ? `centre ${JSON.stringify({ at, lattice })}` : "";
+                  ? `picture ${dims.sceneX},${dims.sceneY} ${dims.sceneWidth}x${dims.sceneHeight} on ${dims.width}x${dims.height}`
+                  : built.walls.length !== 4 || built.walls.some(({ c }) => !(inside(c[0], c[1]) && inside(c[2], c[3]))) ? `edge walls ${JSON.stringify(built.walls.map((x) => x.c))}`
+                    : !(near(lattice.x, at.x, 1) && near(lattice.y, at.y, 1)) ? `centre ${JSON.stringify({ at, lattice })}` : "";
           if (fault) misses.push(`${tag}: ${fault}`);
           else laid++;
           if (!unpadded && (Math.abs(plan.shiftX) >= 2 || Math.abs(plan.shiftY) >= 2)) unpadded = sweep;
@@ -776,7 +804,7 @@ const extraction = REGION_MAP.scene;
     }
   }
   ok("every swept grid map lies whole on its canvas, centre on a Foundry centre", !misses.length, `${misses.length} of ${misses.length + laid}: ${misses.slice(0, 4).join("; ")}`);
-  ok("the sweep reached a shifted picture", !!unpadded);
+  ok("the sweep reached a shifted picture", Boolean(unpadded));
   check("a picture that would overhang an unpadded canvas is refused", unpadded && gridScenePlan(unpadded, new UnpaddedScene({ name: "bare" })), null);
 }
 
@@ -880,7 +908,7 @@ await MockActor.create({ name: "zz", type: LOCATION_TYPE, system: { notes: "", p
   const early = await cookbookImportScenes();
   check("a map the world lacks is counted on the shelf and none is made", [early.held, early.shelved, early.refused, game.scenes.size], [0, 1, 0, 0]);
   let threw = null;
-  await cookbookImportJournals().catch((err) => (threw = err));
+  await cookbookImportJournals().catch((error) => (threw = error));
   ok("region rows are no journal pages", !threw && notices.at(-1)?.[1]?.includes("no journal pages"), String(threw ?? notices.at(-1)?.[1]));
   const said = notices.length;
   const quiet = await cookbookImportJournals({ quiet: true });
@@ -890,12 +918,12 @@ await MockActor.create({ name: "zz", type: LOCATION_TYPE, system: { notes: "", p
   const before = pack.docs.size;
   const out = await cookbookImportPoiPlaces();
   const region = shelved("zz.region");
-  ok("the region's place is made once", !!region && pack.docs.filter((d) => d.flags?.[MODULE_ID]?.cookbook?.id === "zz.region").length === 1);
-  ok("its overview is its notes", !!region?.system?.notes);
+  ok("the region's place is made once", Boolean(region) && pack.docs.filter((d) => d.flags?.[MODULE_ID]?.cookbook?.id === "zz.region").length === 1);
+  ok("its overview is its notes", Boolean(region?.system?.notes));
   const market = shelved("zz.mkt3");
-  ok("a market site writes onto the market's record", !!market.system.notes && market.system.parentUuid === region.uuid);
+  ok("a market site writes onto the market's record", Boolean(market.system.notes) && market.system.parentUuid === region.uuid);
   const city = shelved("zz.adventure");
-  ok("an adventure site writes onto the settlement", !!city.system.notes && city.system.parentUuid === region.uuid);
+  ok("an adventure site writes onto the settlement", Boolean(city.system.notes) && city.system.parentUuid === region.uuid);
   const own = shelved("zz.site3");
   ok("any other site is a place under the region", own?.type === LOCATION_TYPE && own.system.parentUuid === region.uuid);
   ok("no second place is made for a bound site", !shelved("zz.site1") && !shelved("zz.site2"));
@@ -932,7 +960,7 @@ const first = await cookbookImportScenes();
   const under = map.grid.getCenterPoint(at);
   ok("on the made scene a drawn centre sits under a Foundry centre", near(under.x, at.x, 1) && near(under.y, at.y, 1), JSON.stringify({ at, under }));
   const region = game.actors.find((a) => a.getFlag(MODULE_ID, "cookbook")?.id === "zz.region");
-  ok("the region's place was brought into the world and is the map's place", !!region && map.flags[MODULE_ID].location === region.uuid);
+  ok("the region's place was brought into the world and is the map's place", Boolean(region) && map.flags[MODULE_ID].location === region.uuid);
   check("three sites set down", map.tokens.size, 3);
   const worldOf = (cbId) => game.actors.find((a) => a.getFlag(MODULE_ID, "cookbook")?.id === cbId)?.id;
   check("each token stands on the document its text went to", map.tokens.map((t) => t.actorId), [worldOf("zz.mkt3"), worldOf("zz.adventure"), worldOf("zz.site3")]);
@@ -958,9 +986,11 @@ const first = await cookbookImportScenes();
   for (let k = 0; k < ZZ_OUTLINE.length; k += 2) ring.push(...placed(ZZ_OUTLINE[k], ZZ_OUTLINE[k + 1]));
   const want = [];
   const [i0, j0, i1, j1] = map.grid.getOffsetRange({ x: dims.sceneX, y: dims.sceneY, width: dims.sceneWidth, height: dims.sceneHeight });
-  for (let i = i0; i < i1; i++) for (let j = j0; j < j1; j++) {
-    const c = map.grid.getCenterPoint({ i, j });
-    if (pointInRing(c.x, c.y, ring)) want.push({ i, j });
+  for (let i = i0; i < i1; i++) {
+    for (let j = j0; j < j1; j++) {
+      const c = map.grid.getCenterPoint({ i, j });
+      if (pointInRing(c.x, c.y, ring)) want.push({ i, j });
+    }
   }
   ok("the outline holds cells", want.length > 0);
   check("the zone is core's grid shape over the cells whose centres its outline holds", own?.shapes.map((s) => [s.type, s.offsets]), [["grid", want]]);
@@ -1038,9 +1068,11 @@ const first = await cookbookImportScenes();
   const pd = plan.getDimensions();
   const squares = [];
   const [si0, sj0, si1, sj1] = plan.grid.getOffsetRange({ x: pd.sceneX, y: pd.sceneY, width: pd.sceneWidth, height: pd.sceneHeight });
-  for (let i = si0; i < si1; i++) for (let j = sj0; j < sj1; j++) {
-    const c = plan.grid.getCenterPoint({ i, j });
-    if (c.x >= pd.sceneX && c.x <= pd.sceneX + pd.sceneWidth && c.y >= pd.sceneY && c.y <= pd.sceneY + pd.sceneHeight) squares.push({ i, j });
+  for (let i = si0; i < si1; i++) {
+    for (let j = sj0; j < sj1; j++) {
+      const c = plan.grid.getCenterPoint({ i, j });
+      if (c.x >= pd.sceneX && c.x <= pd.sceneX + pd.sceneWidth && c.y >= pd.sceneY && c.y <= pd.sceneY + pd.sceneHeight) squares.push({ i, j });
+    }
   }
   ok("the plan is on a square grid with squares on its picture", plan.grid.isSquare && squares.length > 0);
   check("the level's zone is core's grid shape over every square of the plan, drawn on the Regions layer alone",
@@ -1067,7 +1099,7 @@ const first = await cookbookImportScenes();
   await cookbookImportPoiPlaces({ books: ["uu"] });
   const site = shelved("uu.site1");
   const bound = await cookbookImportPoiPlaces({ books: ["vv"] });
-  check("the earlier row joins the later book's place", [bound.paired, !!shelved("vv.l1")], [1, false]);
+  check("the earlier row joins the later book's place", [bound.paired, Boolean(shelved("vv.l1"))], [1, false]);
   const bindShape = shape(site);
   check("the place answers for both, the later book's block first, still in its own region",
     bindShape, { id: "uu.site1", book: "uu", merged: ["vv.l1"], name: "Later", blocks: ["uu.site1", "vv.l1"], region: site.system.region, parent: "uu.region" });
@@ -1122,7 +1154,7 @@ const first = await cookbookImportScenes();
   await cookbookImportPoiPlaces({ books: ["st"] });
   const later = shelved("st.site1");
   const bound = await cookbookImportPoiPlaces({ books: ["ss"] });
-  check("an earlier book's site joins the later book's, and its own site is made", [bound.paired, bound.made, !!shelved("ss.site1")], [1, 1, false]);
+  check("an earlier book's site joins the later book's, and its own site is made", [bound.paired, bound.made, Boolean(shelved("ss.site1"))], [1, 1, false]);
   const bindShape = shape(later);
   check("the joined site answers for both, its own block first, in its own book's region",
     bindShape, { id: "st.site1", book: "st", merged: ["ss.site1"], name: "Later Site", blocks: ["st.site1", "ss.site1"], region: later.system.region, parent: "st.region" });
@@ -1162,18 +1194,18 @@ const first = await cookbookImportScenes();
   ok("while a book that made places has its folder", folderNamed("pq"));
 
   const withOverview = await cookbookImportPoiPlaces({ books: ["pb"] });
-  ok("a book with an overview makes its region place, holding the overview", !!shelved("pb.region")?.system?.notes && withOverview.regions === 1);
+  ok("a book with an overview makes its region place, holding the overview", Boolean(shelved("pb.region")?.system?.notes) && withOverview.regions === 1);
   check("and lists it", withOverview.created.places, [shelved("pb.region")?.uuid]);
   ok("the place its site joined keeps the parent it had", idOf(docOf(shelved("pq.site2").system.parentUuid)) === "pq.region");
 
   const withMap = await cookbookImportPoiPlaces({ books: ["pm"] });
-  ok("a book that carries a region map makes its region place though every site joins", !!shelved("pm.region") && withMap.paired === 1 && withMap.made === 0);
+  ok("a book that carries a region map makes its region place though every site joins", Boolean(shelved("pm.region")) && withMap.paired === 1 && withMap.made === 0);
   ok("the map's place holds no notes of an overview it does not print", !shelved("pm.region").system.notes);
 
   const own = await cookbookImportPoiPlaces({ books: ["pd"] });
   const site = shelved("pd.site2");
   ok("a book that makes a site of its own makes its region place, and the site stands under it",
-    !!shelved("pd.region") && idOf(docOf(site?.system.parentUuid)) === "pd.region");
+    Boolean(shelved("pd.region")) && idOf(docOf(site?.system.parentUuid)) === "pd.region");
   check("the run lists the region before its site, and not the joined place", own.created.places, [shelved("pd.region")?.uuid, site?.uuid]);
 
   // A joined place that holds no parent is owed the region, and the region is made for it.
@@ -1184,7 +1216,7 @@ const first = await cookbookImportScenes();
   await bare.update({ "system.parentUuid": "" });
   const filled = await cookbookImportPoiPlaces({ books: ["pa"] });
   ok("a joined place with no parent takes the book's region, which is made for it",
-    !!shelved("pa.region") && bare.system.parentUuid === shelved("pa.region").uuid && filled.created.places[0] === shelved("pa.region").uuid);
+    Boolean(shelved("pa.region")) && bare.system.parentUuid === shelved("pa.region").uuid && filled.created.places[0] === shelved("pa.region").uuid);
   for (const b of books) sessions.delete(b);
 }
 
@@ -1249,7 +1281,7 @@ const first = await cookbookImportScenes();
   const early = answering()[0];
   check("the earlier book alone makes its column's market, named by its header, with its own demand",
     [made.made, early?.name, flagOf(early).id, early?.system.market?.goods?.dmProfile?.source?.book], [1, "Alpha", "ax1.mkt1", "ax1"]);
-  check("its other columns name no market of their own here", shelf.docs.filter((d) => /^ax1\.mkt/.test(flagOf(d).id ?? "")).length, 1);
+  check("its other columns name no market of their own here", shelf.docs.filter((d) => (flagOf(d).id ?? "").startsWith("ax1.mkt")).length, 1);
   // The Judge files it in the earlier book's own place, which no column
   // wrote: the takeover leaves that parent standing.
   const home = await MockActor.create({
@@ -1414,7 +1446,7 @@ const first = await cookbookImportScenes();
     [{ blocks: ["er.site1", "er.mkt1#erratum"], ...figures }, { blocks: ["er.site2", "er.mkt2#erratum"], ...none }]);
   check("both count as updated, and nothing conflicts", [run.updated, run.made, run.conflicts], [2, 0, []]);
   const note = /<div[^>]*data-acks-entry="er\.mkt2#erratum"[\s\S]*?<\/div>/.exec(shelved("er.mkt2")?.system.notes ?? "")?.[0] ?? "";
-  ok("the note links the page the correction is read off", /data-book="er"/.test(note) && /data-page="1"/.test(note));
+  ok("the note links the page the correction is read off", note.includes('data-book="er"') && note.includes('data-page="1"'));
   await cookbookImportMarketProfiles();
   await cookbookImportPoiPlaces({ books: ["er"] });
   check("run again, nothing is written twice", [shape(shelved("er.mkt1")), shape(shelved("er.mkt2"))],
@@ -1445,7 +1477,7 @@ const first = await cookbookImportScenes();
   await load(placed(bookOf(gridOf("mkt1", { errata: { mkt1: "er-1", mkt2: "er-1" } }))));
   await cookbookImportMarketProfiles();
   check("corrected, that place is cleared and noted, and the market's own id is not made",
-    [shape(own).demand, shape(own).from, shape(own).blocks.includes("er.mkt2#erratum"), !!shelved("er.mkt2")?.system.market?.goods?.demand?.length],
+    [shape(own).demand, shape(own).from, shape(own).blocks.includes("er.mkt2#erratum"), Boolean(shelved("er.mkt2")?.system.market?.goods?.demand?.length)],
     [[], null, true, false]);
   sessions.delete("er");
   delete BOOK_FILES.er;

@@ -189,10 +189,10 @@ export function causesOf(effects, condition) {
   const causes = [];
   for (const effect of effects ?? []) {
     if (!effect || effect.disabled === true) continue;
-    if (!new Set(effect.statuses ?? []).has(condition)) continue;
+    if (!new Set(effect.statuses).has(condition)) continue;
     const own = effect.flags?.[MODULE_ID];
     const state = isRecord(own) ? own[ESCAPE_FLAG] : null;
-    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty origin is no origin
+
     causes.push({ id: effect.id ?? null, name: effect.name ?? "", origin: effect.origin || null, state: isRecord(state) ? state : {} });
   }
   return causes;
@@ -282,7 +282,6 @@ export function slipParts({ sizeShift: shift = null, contortionism = null, holde
   if (known == null) parts.push(part("size", null, sizeStep().cite, { reason: holder ? "size" : "holder" }));
   else if (known !== 0) parts.push(part("size", known, sizeStep().cite));
   if (contortionism && !contortionism.standAside) {
-    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty cite is none
     parts.push(part("contortionism", numOrNull(contortionism.value), contortionism.cite || null, { held: true }));
   }
   const mod = numOrNull(judge);
@@ -355,7 +354,7 @@ export function escapeOutcome({ condition, option, success }) {
  * @returns {boolean}
  */
 export function cutsWeb(damage) {
-  return damage?.extraordinary === true && new Set(damage.types ?? []).has(SLASHING);
+  return damage?.extraordinary === true && new Set(damage.types).has(SLASHING);
 }
 
 /**

@@ -160,8 +160,8 @@ export function skillGateAllows(item) {
  * it out).
  */
 const nameMatchHasThrow = (item) =>
-  Number(item.system?.rollTarget) > 0 ||
-  rollsOf(item).some((roll) => !measures(roll) && roll.target && typeof roll.target === "object" && (roll.target.kind ?? "flat") !== "flat");
+  Number(item.system?.rollTarget) > 0
+  || rollsOf(item).some((roll) => !measures(roll) && roll.target && typeof roll.target === "object" && (roll.target.kind ?? "flat") !== "flat");
 
 /**
  * All rollable ability items on the actor's sheet matching the check, by any of
@@ -182,7 +182,7 @@ function skillCandidates(actor, cfg) {
 
     // A check registered by capability alone carries no name pattern, and
     // matches by name nothing.
-    return !!cfg.pattern?.test?.(i.name) && nameMatchHasThrow(i);
+    return Boolean(cfg.pattern?.test?.(i.name)) && nameMatchHasThrow(i);
   });
 }
 
@@ -541,4 +541,3 @@ export async function rollPartyCheck(formation, checkKey, { only = null, spend =
   else if (cfg.consumesRound) await advanceRounds(formation, 1, { reason: "action" });
   return rows.length;
 }
-

@@ -20,15 +20,15 @@ const ok = async (name, fn) => {
   try {
     await fn();
     passed++;
-    console.log("ok   " + name);
-  } catch (err) {
+    console.log(`ok   ${name}`);
+  } catch (error) {
     failed++;
-    console.log("FAIL " + name + "\n     " + String(err?.message ?? err).split("\n")[0]);
+    console.log(`FAIL ${name}\n     ${String(error?.message ?? error).split("\n", 1)[0]}`);
   }
 };
 process.on("unhandledRejection", (err) => {
   failed++;
-  console.log("FAIL unhandled rejection: " + String(err?.message ?? err));
+  console.log(`FAIL unhandled rejection: ${String(err?.message ?? err)}`);
 });
 
 globalThis.CONFIG = { Item: { compendiumIndexFields: [] }, Actor: { compendiumIndexFields: [] } };
@@ -536,7 +536,7 @@ await ok("cookbookRow takes the world's carrier first, and the one prefer answer
   game.packs = [pack];
   game.actors = [worldDoc("w1", "World copy", "monster", "m.x")];
   assert.equal(lib.cookbookRow("Actor", "m.x")?.id, "w1");
-  assert.equal(lib.cookbookRow("Actor", "m.x", { prefer: (row) => !!row.pack })?.id, "a1");
+  assert.equal(lib.cookbookRow("Actor", "m.x", { prefer: (row) => Boolean(row.pack) })?.id, "a1");
   assert.equal(lib.cookbookRow("Actor", "m.x", { prefer: () => false })?.id, "w1", "no row preferred: the first");
   assert.equal(pack.calls.getDocuments.length, 0);
 });

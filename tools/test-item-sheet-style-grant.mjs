@@ -25,7 +25,7 @@ globalThis.game = {
   settings: { get: () => null },
   i18n: {
     localize: (k) => flat[k] ?? k,
-    format: (k, d = {}) => String(flat[k] ?? k).replace(/\{(\w+)\}/g, (_, n) => d[n] ?? ""),
+    format: (k, d = {}) => String(flat[k] ?? k).replaceAll(/\{(\w+)\}/g, (_, n) => d[n] ?? ""),
     has: (k) => k in flat,
   },
   modules: { get: () => ({ active: false }) },

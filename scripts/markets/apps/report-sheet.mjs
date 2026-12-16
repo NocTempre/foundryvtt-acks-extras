@@ -53,7 +53,7 @@ export function ownsReport(item, user = game.user) {
   if (user?.isGM) return true;
   const uuid = ownerOf(item)?.uuid;
   const actor = uuid ? resolveActorSync(uuid) : null;
-  return !!actor?.testUserPermission(user, "OWNER");
+  return Boolean(actor?.testUserPermission(user, "OWNER"));
 }
 
 /**
@@ -122,7 +122,7 @@ export default class ReportSheet extends HandlebarsApplicationMixin(ItemSheetV2)
       tip: beliefTipText(belief, { outcome: report.outcome, isGM, goods, day: context.dayLabel, assessor: context.assessorName }),
     }));
     // The Judge's one-click answer: a good awaiting, a market to read, and an outcome whose figures are not the Judge's to type.
-    context.canAnswer = isGM && report.outcome !== "false" && !!goods && context.beliefs.some((b) => b.pending);
+    context.canAnswer = isGM && report.outcome !== "false" && Boolean(goods) && context.beliefs.some((b) => b.pending);
     context.canEditNotes = canEditNotes;
     // The goods still to be chosen: every catalogue good the report holds no belief for.
     const believed = new Set(report.beliefs.map((b) => b.category));

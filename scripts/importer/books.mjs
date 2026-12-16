@@ -206,7 +206,7 @@ export const REGISTRY = {
       bodyTop: 40,
       // A stat label sits on the first line of its value, never centred on it.
       wrapAlign: "top",
-      glyphs: { "\u019F": "ti", "\u01A9": "tt", "\u019E": "tf", "\u01AB": "tti", "\u014C": "ft", "\uF0B7": "\u2022" },
+      glyphs: { "\u{19F}": "ti", "\u{1A9}": "tt", "\u{19E}": "tf", "\u{1AB}": "tti", "\u{14C}": "ft", "\u{F0B7}": "\u{2022}" },
       ligatureRuns: true,
       labelColon: true,
     },
@@ -351,7 +351,7 @@ export const offeredBookFiles = (listed, books, registry = REGISTRY) =>
  * @returns {string|null}
  */
 export const registryBookOf = (id, registry = REGISTRY) => {
-  const first = String(id ?? "").split(".")[0];
+  const first = String(id ?? "").split(".", 1)[0];
   return first && Object.hasOwn(registry, first) ? first : null;
 };
 
@@ -374,7 +374,7 @@ export const citeFor = (bookId, page) => `${REGISTRY[bookId]?.short ?? bookId} p
  * @returns {{book: string, page: number}|null}
  */
 export function parseCite(text) {
-  const m = /^\s*([A-Za-z][A-Za-z0-9]*)\s+(PDF\s+)?pp?\.?\s*(\d+)/i.exec(String(text ?? ""));
+  const m = /^\s*([A-Z][A-Z0-9]*)\s+(PDF\s+)?pp?\.?\s*(\d+)/i.exec(String(text ?? ""));
   if (!m) return null;
   const short = m[1].toUpperCase();
   const bookId = Object.keys(REGISTRY).find((id) => String(REGISTRY[id].short ?? "").toUpperCase() === short);
@@ -503,8 +503,8 @@ export function laterBook(a, b) {
   const ob = REGISTRY[b]?.seriesOrder;
   if (Number.isInteger(oa) && Number.isInteger(ob) && oa !== ob) return oa > ob ? a : b;
   // A pair the year and the series leave tied: the book that supersedes the other.
-  const aOver = !!REGISTRY[a]?.supersedes?.includes(b);
-  const bOver = !!REGISTRY[b]?.supersedes?.includes(a);
+  const aOver = Boolean(REGISTRY[a]?.supersedes?.includes(b));
+  const bOver = Boolean(REGISTRY[b]?.supersedes?.includes(a));
   if (aOver !== bOver) return aOver ? a : b;
   return null;
 }
@@ -521,7 +521,7 @@ export function keptBook(a, b) {
   if (later) return later;
   const rank = (id) => {
     const i = Object.keys(REGISTRY).indexOf(id);
-    return i < 0 ? Number.MAX_SAFE_INTEGER : i;
+    return i === -1 ? Number.MAX_SAFE_INTEGER : i;
   };
   return rank(a) < rank(b) ? a : b;
 }

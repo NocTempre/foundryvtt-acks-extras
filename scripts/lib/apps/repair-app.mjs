@@ -1,6 +1,6 @@
 // @ts-check
 /* global foundry, game, fromUuid */
-/* eslint-disable max-classes-per-file -- the settings-menu entry is the window itself with a render that hands off to the open one */
+
 /**
  * The repair window: every registered check, grouped by feature, with what its
  * last scan found and what its last fix did. It writes nothing itself — "Fix
@@ -150,7 +150,7 @@ export class RepairApp extends HandlebarsApplicationMixin(ApplicationV2) {
       findings,
       anyFixable: findings.some((f) => f.fixable),
       outcome: outcome && {
-        // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty summary falls through to the finding's detail
+
         fixed: outcome.fixed.map((f) => ({ name: f.name, text: f.summary || f.detail })),
         failed: outcome.failed.map((f) => ({ name: f.name, text: failureText(f) })),
         counts: loc("repair.report.counts", { fixed: outcome.fixed.length, failed: outcome.failed.length }),
@@ -239,8 +239,8 @@ export class RepairApp extends HandlebarsApplicationMixin(ApplicationV2) {
         this.#scans.set(result.id, result);
         this.#outcomes.delete(result.id);
       }
-    } catch (err) {
-      notifyFault("error", messageOf(err));
+    } catch (error) {
+      notifyFault("error", messageOf(error));
     } finally {
       this.#busy = false;
       void this.render();
@@ -290,8 +290,8 @@ export class RepairApp extends HandlebarsApplicationMixin(ApplicationV2) {
         outcomes.push(outcome);
       }
       if (outcomes.some((o) => o.fixed.length || o.failed.length)) await postRepairReport(outcomes);
-    } catch (err) {
-      notifyFault("error", messageOf(err));
+    } catch (error) {
+      notifyFault("error", messageOf(error));
     } finally {
       this.#picked.clear();
       this.#busy = false;
@@ -326,7 +326,6 @@ export class RepairMenu extends RepairApp {
    * @returns {Promise<this>}
    */
   async render(options, _options) {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- `this` is a real instance; the rule reads the mixin's polymorphic `this` type as one no constructor made
     if (raiseOpenSibling(this)) return this;
     return super.render(typeof options === "boolean" ? { ..._options, force: options } : options);
   }

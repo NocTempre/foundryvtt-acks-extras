@@ -130,8 +130,8 @@ export function resortCombats() {
   for (const combat of loadedCombats() ?? []) {
     try {
       combat.setupTurns();
-    } catch (err) {
-      console.warn(`${MODULE_ID} | combat ${combat.id}: sorting its turns again failed`, err);
+    } catch (error) {
+      console.warn(`${MODULE_ID} | combat ${combat.id}: sorting its turns again failed`, error);
     }
   }
   void combatTracker()?.render?.();

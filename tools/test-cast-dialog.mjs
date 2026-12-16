@@ -46,15 +46,18 @@ globalThis.foundry = {
           this.element = { nodeType: 1, querySelector: () => null, querySelectorAll: () => [] };
           this.constructor.instances.push(this);
         }
+
         async _prepareContext() {
           return {};
         }
+
         async render() {
           if (!this.rendered) await this._onFirstRender({}, {});
           this.rendered++;
           this.last = await this._prepareContext({});
           this._onRender({}, {});
         }
+
         async close() {
           if (this.closed) return;
           this.closed = true;
@@ -75,6 +78,7 @@ globalThis.Roll = class {
   constructor(formula) {
     this.formula = formula;
   }
+
   async evaluate() {
     this.total = 7;
     this.result = "3 + 4";
@@ -190,8 +194,8 @@ t("a declaring's note is in the pinned footer and names the fight and the round;
   assert.equal(view.declaring, undefined, "the body context carries no declaring line");
   const body = readFileSync(new URL("../templates/magic/cast-dialog.hbs", import.meta.url), "utf8");
   const foot = readFileSync(new URL("../templates/magic/cast-dialog-footer.hbs", import.meta.url), "utf8");
-  assert.ok(!/declaring/.test(body), "the body template draws no declaring line");
-  assert.ok(/\{\{f\.declaring\}\}/.test(foot), "the footer template draws it");
+  assert.ok(!body.includes("declaring"), "the body template draws no declaring line");
+  assert.ok(foot.includes("{{f.declaring}}"), "the footer template draws it");
   assert.match(dialogContext(baseCtx({ moment: "declare", fight: { state: "noScene", scene: "", round: null } }), {}).footer.declaring, /fightNoScene\|/, "a fight with no scene is named as one");
   assert.equal(dialogContext(baseCtx({ moment: "declare", fight: { state: "gone", scene: "", round: 2 } }), {}).footer.declaring, "", "no fight named, no note");
   assert.equal(dialogContext(baseCtx({ moment: "declare" }), {}).footer.declaring, "", "no fight read, no note");
@@ -229,13 +233,13 @@ t("the footer draws Cast now between Cancel and Declare through core's tooltip m
   const cancel = foot.indexOf('data-action="cancel"');
   const now = foot.indexOf('data-action="castNow"');
   const go = foot.indexOf('data-action="cast"');
-  assert.ok(cancel > -1 && now > cancel && go > now, "Cancel, then Cast now, then the primary button");
+  assert.ok(cancel !== -1 && now > cancel && go > now, "Cancel, then Cast now, then the primary button");
   const button = /<button[^>]*data-action="castNow"[^>]*>/.exec(foot)[0];
   assert.match(button, /data-tooltip="ACKS-MAGIC\.cast\.dialog\.castNowTip"/, "the tooltip is a lang key core's manager localizes");
   assert.match(button, /aria-label="\{\{f\.castNow\.aria\}\}"/, "named for assistive technology");
-  assert.ok(!/title=/.test(button), "never a title attribute");
-  assert.ok(/\{\{#if f\.castNow\}\}/.test(foot), "drawn only where the model offers it");
-  assert.equal(CastDialog.DEFAULT_OPTIONS.actions.castNow instanceof Function, true, "the window has the action");
+  assert.ok(!button.includes("title="), "never a title attribute");
+  assert.ok(foot.includes("{{#if f.castNow}}"), "drawn only where the model offers it");
+  assert.equal(typeof CastDialog.DEFAULT_OPTIONS.actions.castNow === "function", true, "the window has the action");
 });
 
 t("an effect row wears the sheet's cell in its tone: a condition is negative with its status image, a buff positive, anything else the spell's own", () => {
@@ -291,7 +295,7 @@ t("the save toggle (ruling 126) is one control: it carries the figure and the pa
   const on = dialogContext(ctx, { saveMod: true, situational: "2" }).saves;
   assert.deepEqual([on.toggle.checked, on.toggle.disabled], [true, false]);
   assert.match(on.toggle.tip, /tip\.saveModifier\|.*−2.*p\. 9/);
-  assert.deepEqual(on.parts.map((p) => [p.label.split("|")[0], p.value]), [["ACKS-MAGIC.cast.dialog.situational", "+2"], ["Testspell", "−2"], ["Ability", "+1"]], "the parts that stand, live");
+  assert.deepEqual(on.parts.map((p) => [p.label.split("|", 1)[0], p.value]), [["ACKS-MAGIC.cast.dialog.situational", "+2"], ["Testspell", "−2"], ["Ability", "+1"]], "the parts that stand, live");
   const off = dialogContext(ctx, { saveMod: false }).saves;
   assert.deepEqual(off.parts.map((p) => p.label), ["Ability"]);
   const blank = dialogContext({ ...ctx, saveModifier: null }, { saveMod: true }).saves;

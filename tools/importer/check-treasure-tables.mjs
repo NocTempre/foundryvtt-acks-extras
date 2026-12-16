@@ -97,10 +97,10 @@ function tilingFault(bands) {
 
 /** What is wrong with a cell's text, by shape alone; null when nothing is. */
 function cellFault(text) {
-  const s = String(text ?? "").replace(/\s+/g, " ").trim();
+  const s = String(text ?? "").replaceAll(/\s+/g, " ").trim();
   if (!s) return "empty cell";
-  if (/\s[A-Za-z]$/.test(s)) return "ends in a stranded letter";
-  if (/^[A-Za-z]\s/.test(s)) return "begins with a stranded letter";
+  if (/\s[A-Z]$/i.test(s)) return "ends in a stranded letter";
+  if (/^[A-Z]\s/i.test(s)) return "begins with a stranded letter";
   if ((s.match(/\(/g) ?? []).length !== (s.match(/\)/g) ?? []).length) return "unbalanced brackets";
   return null;
 }
@@ -156,7 +156,7 @@ async function checkSide(side) {
       for (const c of COIN_COLUMNS) if (!/^\d+%\s+\S/.test(String(row[c] ?? "").trim())) fail(at(`${key} ${letter} ${c}`), "does not open on a chance and its dice");
       const magic = String(row.magic ?? "").trim();
       if (!/^\d/.test(magic)) fail(at(`${key} ${letter} magic`), "does not open on a number (a line of the row below joined it, or its first line went to the row above)");
-      if (!/\)$/.test(magic)) fail(at(`${key} ${letter} magic`), "does not close on its average value (its last line went to another row)");
+      if (!magic.endsWith(")")) fail(at(`${key} ${letter} magic`), "does not close on its average value (its last line went to another row)");
       // The cell's stated spans read it: each token stands in one span, each span as its kind.
       for (const c of [...COIN_COLUMNS, "magic"]) for (const problem of hoardCellProblems(clean(row[c]) ?? "", row.spans?.[c])) fail(at(`${key} ${letter} ${c}`), `its stated spans do not read it: ${problem}`);
     }

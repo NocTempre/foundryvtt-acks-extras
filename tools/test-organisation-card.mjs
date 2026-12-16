@@ -53,7 +53,7 @@ t("an unlinked finding renders its own text key with the part's label and role, 
   const root = "ACKS-MONSTERS";
   const held = "organisation.card.finding.unlinked".split(".").reduce((o, k) => o?.[k], lang[root]);
   assert.equal(typeof held, "string", "the card's text key is in the lang");
-  assert.match(held, /{label}/, "and it names the part's label");
+  assert.match(held, /\{label\}/, "and it names the part's label");
 });
 
 t("the treasure line and the links belong to the roll", () => {
@@ -76,9 +76,9 @@ for (const [name, fn] of tests) {
   try {
     fn();
     console.log(`ok    ${name}`);
-  } catch (err) {
+  } catch (error) {
     failures++;
-    console.error(`FAIL  ${name}\n      ${err.message}`);
+    console.error(`FAIL  ${name}\n      ${error.message}`);
   }
 }
 console.log(`\ntest-organisation-card: ${tests.length - failures}/${tests.length} passed`);

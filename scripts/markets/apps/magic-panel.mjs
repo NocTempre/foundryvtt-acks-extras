@@ -76,13 +76,13 @@ export function buildMagicPanel(item) {
   // Kind, rarity, base cost and identification are the Judge's truth; Apparent
   // value (what a player is already shown) and Self-made (priced only once the
   // item is fully identified) are the item's owner's, who may update it.
-  const owns = !!item.isOwner;
+  const owns = Boolean(item.isOwner);
   if (game.user.isGM) {
     root.appendChild(
-      labeled("magic.kind", select(MAGIC_KINDS.map((v) => ({ v, label: loc(`magic.kinds.${v}`) })), magicKindOf(item), (v) => setFlag({ kind: v })))
+      labeled("magic.kind", select(MAGIC_KINDS.map((v) => ({ v, label: loc(`magic.kinds.${v}`) })), magicKindOf(item), (v) => setFlag({ kind: v }))),
     );
     root.appendChild(
-      labeled("magic.rarity", select(RARITIES.map((v) => ({ v, label: loc(`magic.rarities.${v}`) })), f.rarity ?? "common", (v) => setFlag({ rarity: v })))
+      labeled("magic.rarity", select(RARITIES.map((v) => ({ v, label: loc(`magic.rarities.${v}`) })), f.rarity ?? "common", (v) => setFlag({ rarity: v }))),
     );
   } else {
     const state = f.identified ?? "none";
@@ -95,13 +95,13 @@ export function buildMagicPanel(item) {
   if (owns) {
     const selfMade = document.createElement("input");
     selfMade.type = "checkbox";
-    selfMade.checked = !!f.selfMade;
+    selfMade.checked = Boolean(f.selfMade);
     selfMade.addEventListener("change", () => setFlag({ selfMade: selfMade.checked }));
     root.appendChild(labeled("magic.selfMade", selfMade));
   }
   if (game.user.isGM) {
     root.appendChild(
-      labeled("magic.identified", select(ID_STATES.map((v) => ({ v, label: loc(`magic.states.${v}`) })), f.identified ?? "none", (v) => item.setFlag(MODULE_ID, ITEM_FLAG, markIdentified(flag(), v))))
+      labeled("magic.identified", select(ID_STATES.map((v) => ({ v, label: loc(`magic.states.${v}`) })), f.identified ?? "none", (v) => item.setFlag(MODULE_ID, ITEM_FLAG, markIdentified(flag(), v)))),
     );
   }
 
@@ -120,8 +120,8 @@ export function buildMagicPanel(item) {
         methodSelect.innerHTML = "";
         gapNote.replaceChildren(
           ...methodGaps(item, chosen).filter((g) => g.why !== "table").map((g) =>
-            el("p", null, loc(`identify.gap.${g.why}`, { method: loc(`identify.method.${g.method}`), table: g.table ?? "", ability: g.ability ?? "" }))
-          )
+            el("p", null, loc(`identify.gap.${g.why}`, { method: loc(`identify.method.${g.method}`), table: g.table ?? "", ability: g.ability ?? "" })),
+          ),
         );
         for (const key of availableMethods(item, chosen)) {
           const opt = document.createElement("option");

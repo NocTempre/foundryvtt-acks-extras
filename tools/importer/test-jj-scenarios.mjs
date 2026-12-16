@@ -101,14 +101,14 @@ await t("a scenario no area names is no key space, and an area outside its scena
   const bare = new Map([["zz.scenario1", inventedRows().get("zz.scenario1")], ["zz.scenario1Map", { id: "zz.scenario1Map", kind: "kind.scene", scene: { place: "zz.scenario1", places: [] } }]]);
   one(scenarioProblems(bare), /no area names it/);
   const strayed = scenarioProblems(changed("zz.scenario1-1", (r) => ({ ...r, meta: { ...r.meta, space: undefined } })));
-  assert.ok(strayed.some((p) => /sits in its key space/.test(p)), strayed.join("\n"));
+  assert.ok(strayed.some((p) => p.includes("sits in its key space")), strayed.join("\n"));
 });
 
 await t("an area off its plan is refused unless the room it is part of is pinned", () => {
   const unpinned = changed("zz.scenario1Map", (r) => ({ ...r, scene: { ...r.scene, places: [r.scene.places[0]] } }));
   const problems = scenarioProblems(unpinned);
-  assert.deepEqual(problems.map((p) => p.split(":")[0]).sort(), ["zz.scenario1-2", "zz.scenario1-2a"]);
-  assert.ok(problems.every((p) => /is not on its plan zz\.scenario1Map/.test(p)));
+  assert.deepEqual(problems.map((p) => p.split(":", 1)[0]).sort(), ["zz.scenario1-2", "zz.scenario1-2a"]);
+  assert.ok(problems.every((p) => p.includes("is not on its plan zz.scenario1Map")));
 });
 
 await t("a pin on a row outside the scenario is refused", () => {
@@ -189,7 +189,7 @@ await t("every scenario row binds as a keyed place and none as a journal page", 
     assert.ok(isKeyedPlace(e, id, jjSpaces), `${id} is a keyed place`);
     assert.equal(journalBound(e, id, jjSpaces), false, `${id} is no journal page`);
     const parent = keyedParentId(e, "jj");
-    assert.ok(parent === adventurePlaceId("jj") ? spaceIds.includes(id) : !!JJ.entries[parent], `${id} sits in a place that exists`);
+    assert.ok(parent === adventurePlaceId("jj") ? spaceIds.includes(id) : Boolean(JJ.entries[parent]), `${id} sits in a place that exists`);
   }
 });
 
@@ -265,16 +265,19 @@ await t("the label names the page and the key exists", () => {
 
 /** Foundry's Collection: a Map whose iteration yields values. */
 class Coll extends Map {
-  *[Symbol.iterator]() {
+  * [Symbol.iterator]() {
     yield* this.values();
   }
+
   find(fn) {
     for (const v of this.values()) if (fn(v)) return v;
     return undefined;
   }
+
   filter(fn) {
     return [...this.values()].filter(fn);
   }
+
   map(fn) {
     return [...this.values()].map(fn);
   }
@@ -297,6 +300,7 @@ class MockActor {
     else game.actors.set(actor.id, actor);
     return actor;
   }
+
   constructor(source, pack) {
     Object.assign(this, structuredClone(source));
     this.id = source._id;
@@ -304,13 +308,16 @@ class MockActor {
     this.uuid = pack ? `Compendium.${pack}.Actor.${this.id}` : `Actor.${this.id}`;
     this.system ??= {};
   }
+
   getFlag(scope, key) {
     return this.flags?.[scope]?.[key];
   }
+
   async update(patch) {
     for (const [k, v] of Object.entries(patch)) setPath(this, k, v);
     return this;
   }
+
   toObject() {
     const { pack: _p, uuid: _u, id: _i, ...rest } = this;
     return structuredClone({ ...rest, _id: this.id });
@@ -325,15 +332,19 @@ class MockPack {
     this.docs = new Coll();
     this.folders = new Coll();
   }
+
   get index() {
     return new Coll(this.docs.map((d) => [d.id, { _id: d.id, type: d.type, flags: d.flags }]));
   }
+
   async getIndex() {
     return this.index;
   }
+
   async getDocument(id) {
     return this.docs.get(id) ?? null;
   }
+
   async getDocuments() {
     return [...this.docs.values()];
   }
@@ -457,7 +468,7 @@ await t("a roster link the library answers is one hidden row with no count and n
   assert.deepEqual(held("zz.scenario1").system.roster ?? [], []);
   assert.equal(first.rostered, 1);
   assert.equal(first.rosterWaiting, 2);
-  const said = notices.filter(([level]) => level === "info").at(-1)[1];
+  const said = notices.findLast(([level]) => level === "info")[1];
   assert.match(said, new RegExp(`${LANG_PREFIX}\\.ui\\.poiRosterWaiting\\|\\{"n":2\\}`));
 });
 

@@ -39,7 +39,6 @@ import { notifyFault } from "../../lib/notify.mjs";
  */
 export const folderCache = new Map();
 
-
 /* -------------------------------------------- */
 /*  Import target: world documents or compendium */
 /* -------------------------------------------- */
@@ -68,9 +67,9 @@ export const packLabel = libraryPackLabel;
 export const ourPacksOfType = (type) =>
   game.packs.filter(
     (p) =>
-      p.metadata.packageType === "world" &&
-      p.documentName === type &&
-      String(p.metadata.label ?? "").startsWith(`${FOLDER_NAME} — `),
+      p.metadata.packageType === "world"
+      && p.documentName === type
+      && String(p.metadata.label ?? "").startsWith(`${FOLDER_NAME} — `),
   );
 
 /**
@@ -115,9 +114,9 @@ export async function packFor(type, line = null) {
       const pack = await ensureLibraryPack(type, line);
       if (!pack) throw new Error(`no ${packLabel(type, line)} compendium`);
       return pack.collection;
-    })().catch((err) => {
+    })().catch((error) => {
       // The fall-back to the sidebar is announced, since it splits the library across two targets.
-      console.error(`${MODULE_ID} | could not open the ${type} compendium — those documents land in the sidebar.`, err);
+      console.error(`${MODULE_ID} | could not open the ${type} compendium — those documents land in the sidebar.`, error);
       notifyFault("error", `${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.ui.packFailed`, { type })}`);
       return null;
     });
@@ -181,7 +180,7 @@ export async function withRewrite(scope, run) {
 }
 
 /** Whether a rewrite holds the document for this cookbook id: the importers skip their "already imported" read and their art for it. */
-export const isRewriting = (id) => !!rewriteScope?.held.has(id);
+export const isRewriting = (id) => Boolean(rewriteScope?.held.has(id));
 
 /** A rewrite scope's `decision`, taken from a tally whose caller set one, else nothing. */
 export const decisionOf = (tally) => (tally && "decision" in tally ? { decision: tally.decision } : {});
@@ -211,15 +210,15 @@ export async function writeRowBlock(target, row) {
   // The places a held-only first row left uncounted, for a later row to settle.
   const unsettled = tally ? (tally.unsettled ??= new Set()) : null;
   const key = target.uuid ?? target.id;
-  const counts = first || !!unsettled?.has(key);
+  const counts = first || Boolean(unsettled?.has(key));
   try {
     if (written) await target.update(patch);
     if (counts && !heldOnly) {
       unsettled.delete(key);
       tally.replaced++;
     } else if (first && heldOnly) unsettled.add(key);
-  } catch (err) {
-    console.error(`${MODULE_ID} | repair of ${target.name} failed`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | repair of ${target.name} failed`, error);
     if (counts) {
       unsettled.delete(key);
       tally.refused++;
@@ -265,7 +264,7 @@ async function rewriteHeld(held, data) {
   const tally = rewriteScope.tally;
   const policy = { ...actorPolicy(data), retract: rewriteScope.retract ?? [] };
   if (!unrepaired(tally, held)) return held;
-  const retype = !!data?.type && !!held.type && data.type !== held.type && typeof tally.recreate === "function";
+  const retype = Boolean(data?.type) && Boolean(held.type) && data.type !== held.type && typeof tally.recreate === "function";
   let plan;
   // A scope with a decision writes a Judge's edit only where it takes it; one without follows the tally's force.
   if (!("decision" in rewriteScope)) plan = retype ? await tally.recreate(held, data) : await refreshImported(held, data, policyFor(policy, tally));
@@ -353,7 +352,7 @@ const CREATURE_LINE = /<p><strong>Creatures:<\/strong>[^<]*<\/p>/g;
  * block and the creature line are the import's own, so a page of nothing else
  * is never an edit.
  */
-const judgedPage = (stored) => handWrittenProse(String(stored ?? "").replace(CREATURE_LINE, " "));
+const judgedPage = (stored) => handWrittenProse(String(stored ?? "").replaceAll(CREATURE_LINE, " "));
 
 /** The page's cookbook stamp: its entry id and the digest of the block the import last wrote. */
 const pageStamp = (page) => page?.flags?.[MODULE_ID]?.cookbook ?? {};
@@ -372,7 +371,7 @@ export const blockDigestIn = (html, id) => {
  */
 function editedInBlock(page, stored) {
   const { id, sum } = pageStamp(page);
-  return !!sum && !!blockDigestIn(stored, id) && blockDigestIn(stored, id) !== sum;
+  return Boolean(sum) && Boolean(blockDigestIn(stored, id)) && blockDigestIn(stored, id) !== sum;
 }
 
 /**
@@ -418,7 +417,7 @@ export async function writeJournalPage(page, content, sort, cite = "") {
 }
 
 /** Whether the rewrite in progress has already written this document over (its build was accepted). */
-export const wasRewritten = (doc) => !!rewriteScope && !!doc && rewriteScope.tally.seen.has(doc.uuid ?? doc.id);
+export const wasRewritten = (doc) => Boolean(rewriteScope) && Boolean(doc) && rewriteScope.tally.seen.has(doc.uuid ?? doc.id);
 
 /** The document types already reported as created with no stamp, so the report is one line per type and never one per document. */
 const unstampedTold = new Set();
@@ -459,7 +458,7 @@ export const createDoc = async (cls, data, { line = null, ...opts } = {}) => {
   const packOptions = await packOpts(cls.documentName, lineOfData(data) ?? line);
   warnStrayFolder(cls.documentName, data, packOptions.pack ?? null);
   // A new document records the digest of each block it is written with (`withBlockSums`).
-  const [row] = itemIds([withBlockSums(data)], { type: cls.documentName, pack: packOptions.pack ?? null, keepId: !!opts.keepId });
+  const [row] = itemIds([withBlockSums(data)], { type: cls.documentName, pack: packOptions.pack ?? null, keepId: Boolean(opts.keepId) });
   return remembered(await cls.create(row, { ...opts, keepId: true, ...packOptions }));
 };
 
@@ -478,7 +477,7 @@ const deletedIdsOf = (type) => {
 
 /** Whether the collection a write lands in already holds a document id: the pack's index, else the sidebar's. */
 const holdsIn = (type, pack) => (id) =>
-  pack ? !!game.packs.get(pack)?.index?.has(id) : !!game.collections?.get(type)?.has(id);
+  pack ? Boolean(game.packs.get(pack)?.index?.has(id)) : Boolean(game.collections?.get(type)?.has(id));
 
 /**
  * Imported documents' creation data under the ids they are written with
@@ -576,15 +575,15 @@ export async function createDocs(cls, dataList, opts = {}) {
   for (const { line, entries: given } of byLine.values()) {
     const packOptions = await packOpts(cls.documentName, line);
     // Ids are settled over the whole line at once, so no two chunks hand out the same one.
-    const rows = itemIds(given.map((e) => withBlockSums(e.data)), { type: cls.documentName, pack: packOptions.pack ?? null, keepId: !!callerOpts.keepId });
+    const rows = itemIds(given.map((e) => withBlockSums(e.data)), { type: cls.documentName, pack: packOptions.pack ?? null, keepId: Boolean(callerOpts.keepId) });
     const entries = given.map((e, n) => ({ ...e, data: rows[n] }));
     for (let i = 0; i < entries.length; i += WRITE_CHUNK) {
       const chunk = entries.slice(i, i + WRITE_CHUNK);
       const made = await cls
         .createDocuments(chunk.map((e) => e.data), { ...createOpts, ...packOptions })
-        .catch((err) => {
+        .catch((error) => {
           // Falls back to one write per document, isolating the offender.
-          console.warn(`${MODULE_ID} | batched create of ${chunk.length} ${cls.documentName}(s) failed — retrying singly`, err);
+          console.warn(`${MODULE_ID} | batched create of ${chunk.length} ${cls.documentName}(s) failed — retrying singly`, error);
           return null;
         });
       if (made) {
@@ -600,7 +599,7 @@ export async function createDocs(cls, dataList, opts = {}) {
         const spare = chunk.map((e) => e.i);
         const take = (slot) => {
           const at = spare.indexOf(slot);
-          if (at >= 0) spare.splice(at, 1);
+          if (at !== -1) spare.splice(at, 1);
           return slot;
         };
         for (const doc of made) {
@@ -614,7 +613,7 @@ export async function createDocs(cls, dataList, opts = {}) {
         for (const { data, i: slot } of chunk) {
           const one = await cls
             .create(data, { ...createOpts, ...packOptions })
-            .catch((e) => (console.error(`${MODULE_ID} | create "${data?.name}"`, e), null));
+            .catch((error) => (console.error(`${MODULE_ID} | create "${data?.name}"`, error), null));
           if (one) out[slot] = remembered(one);
         }
       }
@@ -748,8 +747,8 @@ export const importedItemFor = (id) => importedItem(id);
 export async function importedItemUuid(id) {
   if (!id) return null;
   for (const pack of ourPacksOfType("Item")) {
-    const index = await shelfIndex(pack).catch((err) => {
-      console.warn(`${MODULE_ID} | importedItemUuid: index of ${pack.collection} unreadable`, err);
+    const index = await shelfIndex(pack).catch((error) => {
+      console.warn(`${MODULE_ID} | importedItemUuid: index of ${pack.collection} unreadable`, error);
       return null;
     });
     for (const row of index?.values?.() ?? []) {
@@ -830,7 +829,7 @@ export async function deleteImported(type, docs) {
   for (const [pack, ids] of byPack) {
     const gone = await cls
       .deleteDocuments(ids, pack ? { pack } : {})
-      .catch((err) => (console.warn(`${MODULE_ID} | delete ${ids.length} ${type}(s) from ${pack || "the sidebar"}`, err), null));
+      .catch((error) => (console.warn(`${MODULE_ID} | delete ${ids.length} ${type}(s) from ${pack || "the sidebar"}`, error), null));
     // What the rebuild puts back takes the id this one stood under (`itemIds`).
     for (const doc of gone ?? []) if (claimedId(doc)) deletedIdsOf(type).set(claimedId(doc), doc.id);
   }
@@ -955,7 +954,7 @@ export const targetFolder = (type, bookId, group) =>
 export async function importedIdsOfType(type, worldCollection) {
   // Never a class template's part (it inherits the definition's id) and never a
   // copy of an import (`isWorldCopy`), which would stop a rebuild restoring the library's own.
-  const part = (flags) => !!flags?.[MODULE_ID]?.[TEMPLATE_PART];
+  const part = (flags) => Boolean(flags?.[MODULE_ID]?.[TEMPLATE_PART]);
   // Every id a document answers for, a merged one included (`claimIds`).
   const ids = new Set(
     [...worldCollection]
@@ -967,10 +966,10 @@ export async function importedIdsOfType(type, worldCollection) {
     // A failed index read is loud: an empty set reads as "nothing imported yet".
     const index = await collection
       .getIndex({ fields: [`flags.${MODULE_ID}.cookbook.id`, `flags.${MODULE_ID}.cookbook.merged`, `flags.${MODULE_ID}.${TEMPLATE_PART}`] })
-      .catch((err) => {
+      .catch((error) => {
         console.warn(
           `${MODULE_ID} | importedIdsOfType: index of ${collection.collection} unreadable — imported ${type}s may be recreated`,
-          err,
+          error,
         );
         return null;
       });
@@ -1193,11 +1192,11 @@ function itemShelfPath(id) {
   const entry = cookbookEntry(id)?.entry;
   // Proficiencies split general / class / combat, from `meta.general` and the kind.
   if (shelf === "Proficiencies") {
-    const sub =
-      entry?.kind === "kind.combatProficiency" ? "Combat"
-      : entry?.meta?.general === true ? "General"
-      : entry?.meta?.general === false ? "Class"
-      : null;
+    const sub
+      = entry?.kind === "kind.combatProficiency" ? "Combat"
+        : entry?.meta?.general === true ? "General"
+          : entry?.meta?.general === false ? "Class"
+            : null;
     return [shelf, sub];
   }
   // Class powers have no authored grouping: file by letter.
@@ -1232,7 +1231,6 @@ export async function prepareItemShelves() {
   }
   for (const g of groups) await ensureFolderPath("Item", [ITEM_SHELF["def.equip"], g]);
 }
-
 
 /* -------------------------------------------- */
 /*  Same name, two books                        */

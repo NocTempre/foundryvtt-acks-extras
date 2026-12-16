@@ -85,8 +85,8 @@ const roleOfCell = (cell) => String(cell ?? "").split("|").pop();
  * @param {string} cite the table's page
  */
 export function withTableVillage(recipe, villageRows, variant, cite = "") {
-  const guards = (recipe ?? []).filter((p) => p.role === "guard");
-  const units = guards[0]?.when?.units ?? (recipe ?? []).find((p) => p.role === "captive")?.when?.units ?? [];
+  const guard = (recipe ?? []).find((p) => p.role === "guard");
+  const units = guard?.when?.units ?? (recipe ?? []).find((p) => p.role === "captive")?.when?.units ?? [];
   const fromTable = [];
   const captives = [];
   for (const row of villageRows ?? []) {
@@ -120,7 +120,7 @@ export function withTableVillage(recipe, villageRows, variant, cite = "") {
  * @returns {object} the node that stands at the root
  */
 export function lowerLoneUnit(top) {
-  const fixed = /^\d+$/.test(String(top.count?.formula ?? "").replace(/\s+/g, ""));
+  const fixed = /^\d+$/.test(String(top.count?.formula ?? "").replaceAll(/\s+/g, ""));
   if (!fixed || top.children.length !== 1) return top;
   const [only] = top.children;
   only.parentKey = null;
@@ -179,7 +179,7 @@ export function planOrganisationRoll({
   rules = {}, leaderSource = "", villageSource = "page", org = {}, library = [], choices = {}, inherit = {}, hdOf = () => null, printedHp = () => null, hasCell = () => true,
 } = {}) {
   const findings = [];
-  const on = { troops: !!rules.troops, traits: !!rules.traits, gear: !!rules.gear };
+  const on = { troops: Boolean(rules.troops), traits: Boolean(rules.traits), gear: Boolean(rules.gear) };
   const parts = villageSource === "table" && org.village?.rows?.length ? withTableVillage(recipe, org.village.rows, variant, org.village.cite ?? "") : recipe;
 
   const { shares, missing: unsplit } = splitShares({ org, rules: on });
@@ -269,7 +269,7 @@ export function planOrganisationRoll({
     const spec = prototypes[proto];
     // A mount or beast part names its creature by a link; with none it is the labelled stack, listed once however many units it applies to.
     // A word the library could not resolve already carries a `reference` finding for this part; `unlinked` is for a part with no source at all.
-    if (LINKED_ROLES.has(p.role) && spec.kind === "label" && !unlinked.has(p.part) && !findings.some((f) => f.what === "reference" && f.why === p.part)) {
+    if (LINKED_ROLES.has(p.role) && spec.kind === "label" && !unlinked.has(p.part) && findings.every((f) => !(f.what === "reference" && f.why === p.part))) {
       unlinked.add(p.part);
       findings.push({ what: "unlinked", part: p.part, label: spec.label, role: p.role });
     }
@@ -280,7 +280,7 @@ export function planOrganisationRoll({
   };
 
   // A village: the top unit holds units that hold units, and holds no body of its own, so the host can take its parts as rows.
-  const village = !!evaluated.top.children.some((c) => c.children.length > 0) && !evaluated.top.parts.some((p) => p.role === "body");
+  const village = Boolean(evaluated.top.children.some((c) => c.children.length > 0)) && evaluated.top.parts.every((p) => !(p.role === "body"));
   /** A part that is no body as a node of its own: one stack, written with its siblings at every scope. */
   const partNode = (stack, parentKey, label) => ({ key: `r${++serial}`, word: "", kind: "", parentKey, label: label || stack.label || "", camp: false, whole: true, troop: "", trait, officers: [], stacks: [stack], children: [], evalKey: "" });
 

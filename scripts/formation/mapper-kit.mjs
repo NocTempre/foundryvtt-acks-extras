@@ -21,7 +21,7 @@ import { KIT_HELD, KIT_STASHED_FLAG, STATUS_SURPRISED, kitHeld, stashedIn, stash
 function isBody(formation, member, combatant) {
   const token = combatant?.token;
   if (isMemberDeployed(member)) return standsAs(formation, member, token);
-  return !!token?.actorLink && combatant.actorId === member.actorId;
+  return Boolean(token?.actorLink) && combatant.actorId === member.actorId;
 }
 
 /** The combat whose tracker holds the member's combatant, or null: no turn can have come in any other. */
@@ -69,12 +69,12 @@ export async function syncMapperKits(formations) {
   let released = 0;
   for (const formation of formations) {
     for (const member of realMembers(formation)) {
-      const role = !!member.roles?.includes(ROLES.MAPPER);
+      const role = Boolean(member.roles?.includes(ROLES.MAPPER));
       const combat = role ? combatOf(formation, member) : null;
       const verdict = kitHeld({
         role,
         dead: isDead(getMemberActor(member), member),
-        left: !!member.left,
+        left: Boolean(member.left),
         stack: isStackMember(member),
         combat: combat ? { stashed: stashedIn(combat.getFlag(MODULE_ID, KIT_STASHED_FLAG), member.actorId) } : null,
       });
@@ -110,7 +110,7 @@ export async function syncMapperKits(formations) {
 export async function stashOnTurn(combat) {
   const combatant = combat?.combatant;
   if (!combatant) return false;
-  const surprised = !!combatant.actor?.statuses?.has?.(STATUS_SURPRISED);
+  const surprised = Boolean(combatant.actor?.statuses?.has?.(STATUS_SURPRISED));
   let marked = false;
   for (const formation of Object.values(getFormations())) {
     for (const member of realMembers(formation)) {
@@ -127,5 +127,5 @@ export async function stashOnTurn(combat) {
 /** Does this effect carry a status that can change who holds the kit: death, or the surprise the system lifts? */
 export function kitStatusChange(effect) {
   const statuses = effect?.statuses;
-  return !!(statuses?.has?.("dead") || statuses?.has?.(STATUS_SURPRISED));
+  return Boolean(statuses?.has?.("dead") || statuses?.has?.(STATUS_SURPRISED));
 }

@@ -17,6 +17,7 @@ class ForcedReplacement {
   constructor(value) {
     this.value = value;
   }
+
   static create(value) {
     return new ForcedReplacement(value);
   }
@@ -285,8 +286,8 @@ const nobody = () => [];
   let again = null;
   try {
     installRegionPlaceRow();
-  } catch (err) {
-    again = err.message;
+  } catch (error) {
+    again = error.message;
   }
   eq(/registered twice/.test(again ?? ""), true, "the handler name is registered once");
   const before = held(regionPlace);

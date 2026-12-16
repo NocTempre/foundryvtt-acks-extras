@@ -110,7 +110,7 @@ check("an empty block is an empty plan",
   bare, { kind: "other", namedAfterSeat: false, seat: "", seatQuarter: "", holdings: [], leader: "", members: [], controls: [], relations: [] });
 check("a missing entry is an empty plan", organisationPlan("bk", undefined).members, []);
 ok("the test's words are the module's", FACTION_KINDS.includes("watch") && !FACTION_KINDS.includes("coven")
-  && RELATION_STANCES.includes("hostile") && !RELATION_STANCES.includes("besotted"));
+&& RELATION_STANCES.includes("hostile") && !RELATION_STANCES.includes("besotted"));
 
 // --- an authored organisation's actor data -----------------------------------
 const org = organisationData({
@@ -231,7 +231,7 @@ ok("nothing is both a place and an organisation", entries.every(([, e]) => !(isP
 
 const isPerson = (id) => ax3.entries[id]?.kind === "kind.npc";
 const isPlace = (id) => ax3.entries[id]?.kind === "kind.location" && !isDistrictOverview(ax3.entries[id]);
-const located = (h, by) => h?.op === "heading" && typeof h[by] === "string" && h[by] && !("text" in h) && !!(h.box || h.parts?.every((p) => p.box));
+const located = (h, by) => h?.op === "heading" && typeof h[by] === "string" && h[by] && !("text" in h) && Boolean(h.box || h.parts?.every((p) => p.box));
 
 /* Who is rostered, and by whom. A person reaches a faction's roster ONE way —
  * an authored row that names them — so this map is built from the rows alone
@@ -246,7 +246,7 @@ for (const [id, e] of rows) {
 
 for (const [id, e] of rows) {
   const n = /^ax3\.org(\d+)$/u.exec(id)?.[1];
-  ok(`${id} is numbered`, !!n && e.name === `Organisation ${n}`, e.name);
+  ok(`${id} is numbered`, Boolean(n) && e.name === `Organisation ${n}`, e.name);
   const o = e.organisation;
   const plan = organisationPlan("ax3", e, ax3.entries);
   if (plan.namedAfterSeat) {
@@ -279,10 +279,10 @@ const namedByRun = rows.filter(([, e]) => !e.fields?.anchor && Array.isArray(e.f
 const namedByHeading = rows.filter(([, e]) => !e.fields?.anchor && !e.fields?.name?.parts);
 ok("a body is named by the runs the page set its name in", namedByRun.length > 0, `${namedByRun.length}`);
 for (const [id, e] of namedByRun) {
-  ok(`${id}'s name is read from boxed runs`, e.fields.name.parts.length > 0 && e.fields.name.parts.every((p) => !!p.box));
+  ok(`${id}'s name is read from boxed runs`, e.fields.name.parts.length > 0 && e.fields.name.parts.every((p) => Boolean(p.box)));
 }
 for (const [id, e] of namedByHeading) {
-  ok(`${id} is named by a heading of its own, boxed and keyed`, e.fields.name.op === "heading" && !!e.fields.name.box && !!e.fields.name.hash);
+  ok(`${id} is named by a heading of its own, boxed and keyed`, e.fields.name.op === "heading" && Boolean(e.fields.name.box) && Boolean(e.fields.name.hash));
 }
 
 /* The tripwire the group-derived path failed. A heading gathers everyone
@@ -335,16 +335,16 @@ ok("AX3 ships strength grids", gridRows.length > 0, `${gridRows.length}`);
 const orgIds = new Set(rows.map(([id]) => id));
 for (const [id, e] of gridRows) {
   const n = /^ax3\.strength(\d+)$/u.exec(id)?.[1];
-  ok(`${id} is numbered`, !!n && e.name === `Strength grid ${n}`, e.name);
+  ok(`${id} is numbered`, Boolean(n) && e.name === `Strength grid ${n}`, e.name);
   ok(`${id} is found by print key`, located(e.fields?.name, "hash"));
   const op = e.fields?.["grids.strength"];
-  ok(`${id} ships one grid op with a header band and a label span`, op?.op === "grid" && !!op.headerBand && !!op.label);
+  ok(`${id} ships one grid op with a header band and a label span`, op?.op === "grid" && Boolean(op.headerBand) && Boolean(op.label));
   const cols = new Set((op?.cols ?? []).map((c) => c.key));
   const plan = strengthPlan(e);
   ok(`${id} names an authored organisation for every counted column`, plan.owners.size > 0 && [...plan.owners.keys()].every((org) => orgIds.has(org)), [...plan.owners.keys()].join(","));
   ok(`${id} counts only columns its grid op cuts`, [...plan.owners.values()].flat().every((k) => cols.has(k)));
   ok(`${id} attributes revenue only to a single owner`, !plan.revenue || (plan.owners.size === 1 && cols.has(plan.revenue)), plan.revenue);
-  ok(`${id} ships no header word`, !(op?.cols ?? []).some((c) => typeof c.label === "string" && c.label));
+  ok(`${id} ships no header word`, (op?.cols ?? []).every((c) => !(typeof c.label === "string" && c.label)));
 }
 
 /* A concealed tie is display-gated, never access-gated, so it must survive the

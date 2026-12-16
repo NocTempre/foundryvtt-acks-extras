@@ -161,9 +161,9 @@ export function slotUnit({ recipe = [], encounter = null, context = "wilderness"
   const at = reachFor({ recipe, encounter, context, state }).map((chain) => {
     const start = Math.max(0, chain.findIndex((w) => w.word === unitWord(topKind)));
     const hit = chain[start + depth];
-    return hit ? { word: hit.word, rolls: !!hit.line } : null;
+    return hit ? { word: hit.word, rolls: Boolean(hit.line) } : null;
   });
   const [first] = at;
-  const agreed = !!first && at.every((x) => x && x.word === first.word && x.rolls);
+  const agreed = Boolean(first) && at.every((x) => x && x.word === first.word && x.rolls);
   return { word: agreed ? first.word : "", sure: agreed };
 }

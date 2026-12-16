@@ -55,7 +55,7 @@ Hooks.once("init", () => {
 
   foundry.applications.handlebars
     .loadTemplates(TEMPLATES)
-    .catch((err) => console.warn(`${MODULE_ID} | template preload skipped`, err));
+    .catch((error) => console.warn(`${MODULE_ID} | template preload skipped`, error));
 
   /**
    * A faction opens with default ownership, so a player sees it only when

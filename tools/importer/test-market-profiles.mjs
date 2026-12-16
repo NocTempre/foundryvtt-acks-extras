@@ -21,7 +21,7 @@ import {
 import { MERCHANDISE_TYPES } from "../../scripts/markets/config.mjs";
 
 let passed = 0;
-const ok = async (name, fn) => { await fn(); passed++; console.log("ok   " + name); };
+const ok = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
 
 const SOURCE = { book: "bk", page: "BK p.9" };
 

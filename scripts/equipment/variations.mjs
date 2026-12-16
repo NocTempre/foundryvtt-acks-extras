@@ -25,7 +25,7 @@ export const VARIATION_KIND = Object.freeze({
  * The family an entry belongs to: its key up to the first dot
  * (`masterwork.weaponToHit` → `masterwork`). It is the exclusivity group.
  */
-export const familyOf = (key) => String(key ?? "").split(".")[0];
+export const familyOf = (key) => String(key ?? "").split(".", 1)[0];
 
 /* -------------------------------------------- */
 /*  Reading a variation document                */
@@ -39,7 +39,7 @@ export const entryOf = (variation) => ({
   id: variation?.id ?? null,
   key: variation?.system?.key ?? "",
   data: variation?.system?.data ?? {},
-  hidden: !!variation?.system?.hidden,
+  hidden: Boolean(variation?.system?.hidden),
   read: variation?.system?.read !== false,
 });
 

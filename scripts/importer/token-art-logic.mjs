@@ -19,13 +19,13 @@ import { slug } from "../lib/vocab.mjs";
 export const ART_FIT = "contain";
 
 /** A name as the match reads it: diacritics stripped, then the family's folded slug. */
-export const foldName = (name) => slug(String(name ?? "").normalize("NFD").replace(/[̀-ͯ]/g, ""));
+export const foldName = (name) => slug(String(name ?? "").normalize("NFD").replaceAll(/[̀-ͯ]/g, ""));
 
 /** Whether a token path is a wildcard (a set of images Foundry picks from). */
 export const isWildcardPath = (path) => String(path ?? "").includes("*");
 
 /** Whether `path` lies under `modules/<packageId>/`, the package's own art. */
-export const isPackageArt = (path, packageId) => !!packageId && String(path ?? "").startsWith(`modules/${packageId}/`);
+export const isPackageArt = (path, packageId) => Boolean(packageId) && String(path ?? "").startsWith(`modules/${packageId}/`);
 
 /**
  * Index a source package's Actor rows.
@@ -50,8 +50,8 @@ export function indexSource(rows, packageId) {
       continue;
     }
     const list = art.get(key) ?? [];
-    if (!list.some((c) => c.src === row.tokenSrc)) {
-      list.push({ src: row.tokenSrc, randomImg: !!row.randomImg || isWildcardPath(row.tokenSrc), uuid: row.uuid ?? null });
+    if (list.every((c) => !(c.src === row.tokenSrc))) {
+      list.push({ src: row.tokenSrc, randomImg: Boolean(row.randomImg) || isWildcardPath(row.tokenSrc), uuid: row.uuid ?? null });
     }
     art.set(key, list);
   }
@@ -59,7 +59,7 @@ export function indexSource(rows, packageId) {
 }
 
 /** A subject's token as it stands: `{src, randomImg, fit}` read off its stored prototype. */
-const tokenOf = (subject) => ({ src: subject.tokenSrc ?? "", randomImg: !!subject.randomImg, fit: subject.fit ?? "" });
+const tokenOf = (subject) => ({ src: subject.tokenSrc ?? "", randomImg: Boolean(subject.randomImg), fit: subject.fit ?? "" });
 
 /** Whether the subject's token shows what the import left or what this feature last wrote. */
 const writable = (subject) => {
@@ -95,7 +95,7 @@ export function planApply(subjects, index, { from = null } = {}) {
       continue;
     }
     const [pick] = found;
-    if (subject.tokenSrc === pick.src && !!subject.randomImg === pick.randomImg && subject.flag?.src === pick.src) {
+    if (subject.tokenSrc === pick.src && Boolean(subject.randomImg) === pick.randomImg && subject.flag?.src === pick.src) {
       counts.current++;
       continue;
     }

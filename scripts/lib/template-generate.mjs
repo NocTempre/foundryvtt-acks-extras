@@ -33,8 +33,8 @@ import { cookbookId } from "./library.mjs";
 async function generatedFolder() {
   try {
     return await actorFolder(locOr(`${LANG_PREFIX}.template.folder`, "Generated"));
-  } catch (err) {
-    console.warn(`${MODULE_ID} | the generated folder could not be made; the creature is filed at the top level`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | the generated folder could not be made; the creature is filed at the top level`, error);
     return null;
   }
 }
@@ -65,8 +65,8 @@ async function generateReady(ctx) {
     generateReadies.map(async (fn) => {
       try {
         await fn(ctx);
-      } catch (err) {
-        console.error(`${MODULE_ID} | a generate read failed; the creature is made without it`, err);
+      } catch (error) {
+        console.error(`${MODULE_ID} | a generate read failed; the creature is made without it`, error);
       }
     }),
   );
@@ -163,7 +163,6 @@ function menuPicksOf(sys, choices) {
 function biographyOf(resolved, menuPicks) {
   const htmlParts = [...resolved.htmlParts];
   for (const pick of menuPicks) {
-    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- a blank snippet falls back to the label too
     let part = pick.html || `<p>${pick.label ?? ""}</p>`;
     const s = pick.subResult;
     if (s) part += `<p><em>${s.die}${s.twice ? " ×2" : ""} → ${s.rolls.join(", ")}: ${s.texts.join("; ")}</em></p>`;

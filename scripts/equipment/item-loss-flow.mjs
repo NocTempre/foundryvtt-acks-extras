@@ -103,7 +103,7 @@ export function planMarkup(plan, { damageType, fromRear = false, figures = itemL
   const marred = rows(plan.marred ?? [], (d) => `<li data-tooltip-text="${tip("marredTip", { weight: stoneLabel(d.weight6), left: stoneLabel(d.damage6), light: figures.lightMax })}"><b>${esc(d.item.name)}</b> <small>(${esc(d.material)})</small> ${esc(loc("itemLoss.damagedLine", { stones: stoneLabel(d.damage6) }))} <em>${esc(loc("itemLoss.noEffect"))}</em></li>`);
   const unplaced = rows(plan.unplaced, (d) => `<li data-tooltip-text="${tip("unplacedTip", { weight: stoneLabel(d.weight6), light: figures.lightMax, heavy: figures.heavyMin })}"><b>${esc(d.item.name)}</b> <small>(${esc(d.material)})</small></li>`);
   const section = (key, body) => (body ? `<h4>${esc(loc(`itemLoss.${key}`))}</h4>${body}` : "");
-  const nothing = !plan.destroyed.length && !plan.damaged.length && !(plan.marred ?? []).length && !plan.unplaced.length ?`<p><em>${esc(loc("itemLoss.nothing"))}</em></p>` : "";
+  const nothing = !plan.destroyed.length && !plan.damaged.length && !(plan.marred ?? []).length && !plan.unplaced.length ? `<p><em>${esc(loc("itemLoss.nothing"))}</em></p>` : "";
   const skipped = plan.survivors ? `<p><small>${esc(loc("itemLoss.skipped", { n: plan.survivors }))}</small></p>` : "";
   return `<div class="acks-extras-item-loss"><p><b data-tooltip-text="${risk}">${plan.stones}</b> ${esc(loc("itemLoss.atRisk", { type, rear: fromRear ? loc("itemLoss.fromRear") : "" }))}</p>`
     + `${section("destroyedHead", destroyed)}${section("damagedHead", damaged)}${section("marredHead", marred)}${section("unplacedHead", unplaced)}${nothing}${skipped}</div>`;
@@ -148,7 +148,7 @@ export async function openItemLoss(actor = defaultActor()) {
   });
   if (!form) return null;
 
-  const context = { damageType: String(form.get("dt")), fromRear: !!form.get("rear") };
+  const context = { damageType: String(form.get("dt")), fromRear: Boolean(form.get("rear")) };
   const plan = planItemLoss(actor, getLoadout(actor), { hp: Number(form.get("hp")), ...context });
   if (!plan.ready) return { plan, result: null };
   if (!plan.stones) {

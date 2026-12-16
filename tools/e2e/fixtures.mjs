@@ -22,7 +22,7 @@ export * from "./clients.mjs";
 export { expect };
 
 /** Logged errors and warnings that are not a failure, by their exact text. */
-const ALLOWED = [];
+const ALLOWED = new Set();
 /** A seat's load, with the time its page is given to settle. */
 const SEAT_MS = 300_000;
 
@@ -44,7 +44,7 @@ const faults = (page) => page.evaluate((roots) => {
   const raw = new Set([...windows, ...cards].flatMap((el) => el?.innerText.match(key) ?? []));
   const dialogs = document.querySelectorAll("dialog[open]").length;
   return [...[...raw].map((k) => `raw key ${k}`), ...(dialogs ? [`${dialogs} dialog(s) left open`] : [])];
-}, [...new Set(Object.keys(langFile()).map((k) => k.split(".")[0]).filter((k) => /^[A-Z]+-[A-Z]+$/u.test(k)))]);
+}, [...new Set(Object.keys(langFile()).map((k) => k.split(".", 1)[0]).filter((k) => /^[A-Z]+-[A-Z]+$/u.test(k)))]);
 
 /** The seats a worker holds, opened as they are asked for. */
 class Seats {
@@ -103,9 +103,9 @@ export const test = base.extend({
     await use();
     const wrong = [];
     for (const { name, page, errors, console: ring } of seats.open.values()) {
-      const logged = errors.splice(0).filter((text) => !ALLOWED.includes(text));
+      const logged = errors.splice(0).filter((text) => !ALLOWED.has(text));
       // A console warning fails a test as an error does: Foundry logs `ui.notifications` warnings there too.
-      const warned = ring.since(began.get(name) ?? 0).filter((e) => e.type === "warning" && !ALLOWED.includes(e.text)).map((e) => e.text);
+      const warned = ring.since(began.get(name) ?? 0).filter((e) => e.type === "warning" && !ALLOWED.has(e.text)).map((e) => e.text);
       wrong.push(...[...logged.map((text) => `error: ${text}`), ...warned.map((text) => `warning: ${text}`), ...await faults(page)].map((text) => `${name}: ${text}`));
     }
     // A test that ends other than expected, runs as a draft or leaves something wrong carries each seat's console since it began.

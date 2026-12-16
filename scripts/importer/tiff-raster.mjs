@@ -92,8 +92,8 @@ function open(bytes) {
   const size = u8.byteLength;
   if (size < 8) throw new TiffRefusal("notTiff");
   const order = view.getUint16(0, false);
-  if (order !== 0x4949 && order !== 0x4d4d) throw new TiffRefusal("notTiff");
-  const le = order === 0x4949;
+  if (order !== 0x49_49 && order !== 0x4D_4D) throw new TiffRefusal("notTiff");
+  const le = order === 0x49_49;
   const u16 = (at) => view.getUint16(at, le);
   const u32 = (at) => view.getUint32(at, le);
   const magic = u16(2);
@@ -135,7 +135,7 @@ function open(bytes) {
   if (one(TAG.photometric) !== 2) throw new TiffRefusal("photometric");
   if (one(TAG.samples) !== 4) throw new TiffRefusal("samples");
   const bits = tags.get(TAG.bits);
-  if (!bits || bits.length !== 4 || !bits.every((b) => b === 8)) throw new TiffRefusal("bits");
+  if (!bits || bits.length !== 4 || bits.some((b) => !(b === 8))) throw new TiffRefusal("bits");
   if (one(TAG.extraSamples) !== 1) throw new TiffRefusal("extraSamples");
   if ((one(TAG.planar) ?? 1) !== 1) throw new TiffRefusal("planar");
   if ((one(TAG.orientation) ?? 1) !== 1) throw new TiffRefusal("orientation");

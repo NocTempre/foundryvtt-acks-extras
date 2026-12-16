@@ -105,7 +105,7 @@ function checkRefs(value, entryId, path0) {
       failures++;
     } else {
       const ed = Object.values(node.editions ?? {});
-      if (node.role === "definition" && !ed.some((e) => (e.pages ?? []).length)) {
+      if (node.role === "definition" && ed.every((e) => !(e.pages ?? []).length)) {
         console.log(`STUB ${entryId}: ${path0} -> ${value.ref} has no defining pages yet (warning)`);
         warnings++;
       }
@@ -162,9 +162,9 @@ for (const file of bookFiles) {
       // A domain row reads the heading and the two figures its market record
       // reads too: the one page is two rows' by design, and a domain row shares
       // with nothing but its market record.
-      const kindOfClaim = [cb.entries[id].kind, cb.entries[claimedBy.get(item)]?.kind];
-      const shared = kindOfClaim.includes("kind.organisation")
-        || (kindOfClaim.includes("kind.domainRecord") && kindOfClaim.includes("kind.marketRecord"));
+      const kindOfClaim = new Set([cb.entries[id].kind, cb.entries[claimedBy.get(item)]?.kind]);
+      const shared = kindOfClaim.has("kind.organisation")
+        || (kindOfClaim.has("kind.domainRecord") && kindOfClaim.has("kind.marketRecord"));
       if (prev && !prev.startsWith(`${id}.`) && !shared) {
         console.log(`DUP  item claimed by both ${prev} and ${id}.${field}`);
         warnings++;
@@ -184,7 +184,7 @@ for (const file of bookFiles) {
     const kind = cb.entries[id].kind;
     const words = wordsOf(f.description);
     const statCount = Object.values(f.stats ?? {}).filter(
-      (v) => v === 0 || (!!v && (typeof v !== "object" || Object.keys(v).length) && v !== ""),
+      (v) => v === 0 || (Boolean(v) && (typeof v !== "object" || Object.keys(v).length) && v !== ""),
     ).length;
     // A name the cookbook does not carry has to come back READ, not merely
     // checked: a heading that passed and handed on no words would name the
@@ -192,12 +192,12 @@ for (const file of bookFiles) {
     // (`names: false`) leaves the row's own name standing.
     const nameField = cb.entries[id].fields?.name;
     const nameOp = nameField?.op === "ocr" ? nameField.then : nameField;
-    const nameOk = f.name?.ok && (nameOp?.op !== "heading" || nameOp.names === false || !!String(f.name?.title ?? "").trim());
+    const nameOk = f.name?.ok && (nameOp?.op !== "heading" || nameOp.names === false || Boolean(String(f.name?.title ?? "").trim()));
     // Pass criteria are KIND-shaped: a location is prose, an npc is a parsed
     // statline, a rolltable is rows; only monster kinds owe a stat block.
     const rows = Array.isArray(f.rows) ? f.rows : [];
     const sl = f.statline;
-    const slOk = !!(sl && (sl.class || sl.hp != null || sl.ac != null));
+    const slOk = Boolean(sl && (sl.class || sl.hp != null || sl.ac != null));
     const fail = (detail) => {
       console.log(`FAIL ${id}: expect=${nameOk ? "ok" : `MISMATCH(${f.name?.found ?? "none"})`} ${detail}`);
       failures++;
@@ -255,9 +255,9 @@ for (const file of bookFiles) {
       }
       checkRefs(f, id, "");
       console.log(
-        `OK   ${id}: ${f.description?.length ?? 0} paras/${words}w ` +
-          `${sl.class ? `${sl.class.name} ${sl.class.level}` : "creature"} ac=${sl.ac} hp=${sl.hp} ` +
-          `${sl.abilities ? `abil=${Object.keys(sl.abilities).length}` : ""}${sl.proficiencies ? ` profs=${sl.proficiencies.length}` : ""}${sl.equipment ? " equip" : ""}`,
+        `OK   ${id}: ${f.description?.length ?? 0} paras/${words}w `
+        + `${sl.class ? `${sl.class.name} ${sl.class.level}` : "creature"} ac=${sl.ac} hp=${sl.hp} `
+        + `${sl.abilities ? `abil=${Object.keys(sl.abilities).length}` : ""}${sl.proficiencies ? ` profs=${sl.proficiencies.length}` : ""}${sl.equipment ? " equip" : ""}`,
       );
       continue;
     }
@@ -279,7 +279,7 @@ for (const file of bookFiles) {
       }
       checkRefs(f, id, "");
       const ranges = rows.map((r) => (r.section ?? "").replace(/^r/, ""));
-      console.log(`OK   ${id}: ${rows.length} row-paras roll=${f.roll ?? "(derive)"} ranges=${ranges[0]}..${ranges[ranges.length - 1]} descWords=${words}`);
+      console.log(`OK   ${id}: ${rows.length} row-paras roll=${f.roll ?? "(derive)"} ranges=${ranges[0]}..${ranges.at(-1)} descWords=${words}`);
       continue;
     }
     if (kind === "kind.monsterTemplate") {
@@ -292,8 +292,8 @@ for (const file of bookFiles) {
         continue;
       }
       console.log(
-        `OK   ${id}: ${f.description.length} paras/${words}w ` +
-          `grids[${grids.map(([n, g]) => `${n}:${g.rows.length}`).join(" ")}]`,
+        `OK   ${id}: ${f.description.length} paras/${words}w `
+        + `grids[${grids.map(([n, g]) => `${n}:${g.rows.length}`).join(" ")}]`,
       );
       continue;
     }
@@ -369,9 +369,9 @@ for (const file of bookFiles) {
         : "no-attacks";
     const type = f.stats.type;
     console.log(
-      `OK   ${id}: ${f.description.length} paras/${words}w stats=${statCount} ac=${f.stats.armorClass} hd=${f.stats.hitDice} ` +
-        `type=${type?.key ?? type?.text ?? "?"}${type?.paren ? `(${type.paren.map((p) => p.key ?? p.text).join(",")})` : ""} ` +
-        `${atkStr} spoils=${(f.spoils ?? []).length} art=${f.art ? `${f.art.width}x${f.art.height}` : "none"}`,
+      `OK   ${id}: ${f.description.length} paras/${words}w stats=${statCount} ac=${f.stats.armorClass} hd=${f.stats.hitDice} `
+      + `type=${type?.key ?? type?.text ?? "?"}${type?.paren ? `(${type.paren.map((p) => p.key ?? p.text).join(",")})` : ""} `
+      + `${atkStr} spoils=${(f.spoils ?? []).length} art=${f.art ? `${f.art.width}x${f.art.height}` : "none"}`,
     );
   }
 

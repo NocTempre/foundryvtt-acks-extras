@@ -55,7 +55,7 @@ check("the cookbook still ships aliases", aliases.length > 0);
 
 for (const e of aliases) {
   const t = entries.get(e.aliasOf);
-  check(`${e.id}: alias target ${e.aliasOf} exists`, !!t);
+  check(`${e.id}: alias target ${e.aliasOf} exists`, Boolean(t));
   check(`${e.id}: is read from the book its text prints in (${t?.book}), not ${e.book}`, t?.book === e.book);
 }
 
@@ -119,17 +119,16 @@ for (const row of sourceRows) {
 const printedNames = new Map();
 const ambiguousNames = new Set();
 for (const row of sourceRows) {
-  const key = String(row?.name ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const key = String(row?.name ?? "").toLowerCase().replaceAll(/[^a-z0-9]/g, "");
   if (!key || !row.ref) continue;
   if (printedNames.has(key) && printedNames.get(key) !== row.ref) ambiguousNames.add(key);
   else printedNames.set(key, row.ref);
 }
 for (const key of ambiguousNames) printedNames.delete(key);
 for (const printed of ["Hardy", "Dwarf Tongues", "Elf Tongues", "Sensitivity to Rock and Stone", "Animal Friendship", "Attunement to Nature", "Connection to Nature"]) {
-  const key = printed.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const key = printed.toLowerCase().replaceAll(/[^a-z0-9]/g, "");
   check(`racial power "${printed}" resolves through the power-source register`, printedNames.has(key));
 }
-
 
 /* --- printed surfaces resolve to exactly one definition, on every path --- */
 
@@ -142,7 +141,7 @@ const { byKey, menu } = abilitySurfaceIndex([...entries].map(([id, e]) => [id, e
 
 let disagreements = 0;
 for (const [key, hit] of byKey) {
-  const row = menu.find((m) => String(m.surface).toLowerCase().replace(/[^a-z0-9]/g, "") === key);
+  const row = menu.find((m) => String(m.surface).toLowerCase().replaceAll(/[^a-z0-9]/g, "") === key);
   if (row && row.ref !== hit.ref) disagreements++;
 }
 check("the class-list path and the cell path agree about every printed surface", disagreements === 0);
@@ -151,7 +150,7 @@ const aliased = [...entries.values()].filter((e) => e.aliases?.length);
 check("the shipped cookbook carries authored aliases at all", aliased.length > 0);
 for (const e of aliased) {
   for (const a of e.aliases) {
-    const hit = byKey.get(String(a).toLowerCase().replace(/[^a-z0-9]/g, ""));
+    const hit = byKey.get(String(a).toLowerCase().replaceAll(/[^a-z0-9]/g, ""));
     check(`alias "${a}" resolves to ${e.id}`, hit?.ref === e.id);
   }
 }
@@ -161,7 +160,7 @@ for (const e of aliased) {
 // is what the printed lists mean by the name far more often than not.
 for (const [key, hit] of byKey) {
   if (!hit.ambiguous) continue;
-  const ids = menu.filter((m) => String(m.surface).toLowerCase().replace(/[^a-z0-9]/g, "") === key);
+  const ids = menu.filter((m) => String(m.surface).toLowerCase().replaceAll(/[^a-z0-9]/g, "") === key);
   if (!ids.length) continue;
   check(`the collision on "${key}" resolves deterministically`, typeof hit.ref === "string" && hit.ref.length > 0);
 }
@@ -188,7 +187,7 @@ for (const z of zones) {
     const [x, y] = [ring[i], ring[i + 1]];
     if (!inCrop(x, y)) outside.push(`(${x}, ${y})`);
   }
-  check(`${z.id}: every outline point lies inside ${z.zone.scene}'s crop${outside.length ? ` — not ${outside.slice(0, 3).join(", ")}` : ""}`, !!crop && outside.length === 0);
+  check(`${z.id}: every outline point lies inside ${z.zone.scene}'s crop${outside.length ? ` — not ${outside.slice(0, 3).join(", ")}` : ""}`, Boolean(crop) && outside.length === 0);
 }
 
 /* --- a link's every end stands on a real map's storey --- */
@@ -207,7 +206,7 @@ for (const l of links) {
     check(`${l.id}: end ${i}'s level ${level} is one of ${end.scene}'s ${storeys} storey(s)`, Number.isInteger(level) && level >= 0 && level < storeys);
     const onFirst = extraction ? linkBoxOnFirstStorey(end.box, extraction, level) : null;
     const inCrop = extraction?.crop ? inCropOf(extraction.crop) : null;
-    check(`${l.id}: end ${i}'s box lies on ${end.scene}'s storey ${level}`, !!onFirst && inCrop(onFirst.x0, onFirst.y0) && inCrop(onFirst.x1, onFirst.y1));
+    check(`${l.id}: end ${i}'s box lies on ${end.scene}'s storey ${level}`, Boolean(onFirst) && inCrop(onFirst.x0, onFirst.y0) && inCrop(onFirst.x1, onFirst.y1));
   }
 }
 
@@ -246,7 +245,7 @@ check("the compiled region pictures lie on their output's lattice and frame", tr
 for (const e of entries.values()) {
   const to = e.meta?.revisedBy;
   if (to === undefined) continue;
-  const file = `${String(to).split(".")[0]}.json`;
+  const file = `${String(to).split(".", 1)[0]}.json`;
   check(`${e.id}: revisedBy ${to} is an entry of ${file}`, idsByFile.get(file)?.has(to) === true);
 }
 
@@ -313,14 +312,14 @@ for (const e of pairs) {
 
 /* A slayer proficiency's bonus is scoped by `vsKinds` and sized off the page. */
 {
-  const MONSTER_KIND = (token) => !!MONSTER_TYPES[token] || kindOf({ type: "monster", name: token }).categories.has(token);
+  const MONSTER_KIND = (token) => Boolean(MONSTER_TYPES[token]) || kindOf({ type: "monster", name: token }).categories.has(token);
   const CHARACTER_KIND = (token) => kindOf({ type: "character", system: { details: { class: token } } }).categories.has(token);
   for (const id of ["def.prof.goblinSlaying", "def.prof.kinSlaying", "def.prof.verminSlaying"]) {
     const specs = entries.get(id)?.fields?.effects?.specs ?? [];
     const scoped = specs.filter((s) => s.type === "modifier" && s.vsKinds?.length);
     check(`${id}: carries a scoped modifier extraction`, scoped.length > 0);
     for (const s of scoped) {
-      check(`${id}: the ${s.target} modifier reads its size off the page`, !!s.from?.pattern && !("value" in s));
+      check(`${id}: the ${s.target} modifier reads its size off the page`, Boolean(s.from?.pattern) && !("value" in s));
       check(
         `${id}: every kind the ${s.target} modifier is scoped to is one a target is typed by`,
         s.vsKinds.every((token) => MONSTER_KIND(token) || CHARACTER_KIND(token)),

@@ -72,7 +72,7 @@ function drawnOver(formation, { night = false, zones: given = null } = {}) {
   return {
     zone: zones.fields,
     answer: zoneAnswers(zones.layers),
-    entryOnly: !!zones.cadence?.only,
+    entryOnly: Boolean(zones.cadence?.only),
     zoneName: zones.name || null,
     district: district?.behavior?.system ?? null,
     districtName: district?.region?.name ?? null,
@@ -82,7 +82,6 @@ function drawnOver(formation, { night = false, zones: given = null } = {}) {
     city: sceneIncidents(partyPoint(formation)?.scene ?? null),
   };
 }
-
 
 /**
  * One city turn, marked off because the party MOVED.
@@ -107,7 +106,7 @@ export async function cityTurnCompleted(formation, notes = []) {
   // Only roll what the turn will consult: a stationary party's day tick owns both throws.
   // Where the party is: the road drawn under it when there is one, else the picker.
   const { road, here } = streetUnder(formation, board);
-  const stationary = !!SETTLEMENT_LOCATIONS[here.where]?.stationary;
+  const stationary = Boolean(SETTLEMENT_LOCATIONS[here.where]?.stationary);
   const nav = stationary ? { throws: false } : citySpec({ pace: board.pace, route: board.route });
   // The hour, resolved ONCE for the turn, so the cadence and the incident agree.
   const night = isNightNow(board.hour);
@@ -115,10 +114,10 @@ export async function cityTurnCompleted(formation, notes = []) {
   const cadence = stationary
     ? null
     : resolveCityCadence(
-      streetCadence({ where: here.where, night, intent: board.intent }),
-      { zone, district, night, intent: board.intent, entryOnly },
-    );
-  const willOweEncounter = !!cadence && !cadence.entryOnly && ((board.turns + 1) % cadence.everyTurns === 0);
+        streetCadence({ where: here.where, night, intent: board.intent }),
+        { zone, district, night, intent: board.intent, entryOnly },
+      );
+  const willOweEncounter = Boolean(cadence) && !cadence.entryOnly && ((board.turns + 1) % cadence.everyTurns === 0);
 
   // The navigation throw is the game's own d20 throw (JJ p. 79), not the street's die: each is made against a target priced on its own scale.
   const navThrow = await maybeRoll(nav.throws && nav.target != null, attackDie());
@@ -154,8 +153,8 @@ export async function cityTurnCompleted(formation, notes = []) {
       zoneName, districtName, here, formation, regionUuid: districtUuid, night,
       incident: pickIncidentSource({ district, zone: answer, wanted: board.wanted, city }),
     });
-  } catch (err) {
-    console.error(`${MODULE_ID} | city turn card failed`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | city turn card failed`, error);
   }
   return { board: next, events };
 }
@@ -328,8 +327,8 @@ async function incidentTableAt(uuid) {
   if (!uuid) return null;
   try {
     return (await fromUuid(uuid)) ?? null;
-  } catch (err) {
-    console.warn(`${MODULE_ID} | settlement incident table ${uuid} could not be read`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | settlement incident table ${uuid} could not be read`, error);
     return null;
   }
 }
@@ -343,7 +342,7 @@ async function drawIncident(table, source) {
     .join("; ");
   const total = drawn.roll?.total ?? null;
   return {
-    roll: total, total, afterDark: 0, entry: text || null, matched: !!text,
+    roll: total, total, afterDark: 0, entry: text || null, matched: Boolean(text),
     dice: drawn.roll, source, table: table.name,
   };
 }
@@ -482,7 +481,7 @@ async function whisperStay(board, events, rolls, {
   }
 
   // A stay with a figure nobody imported has no tally to give.
-  if (!events.some((e) => e.kind === "unpriced")) {
+  if (events.every((e) => !(e.kind === "unpriced"))) {
     if (met.length) {
       lines.push(loc("settlement.card.interrupted", {
         count: met.length, days: met.map((e) => e.day).join(", "),
@@ -495,8 +494,8 @@ async function whisperStay(board, events, rolls, {
   // Each met day draws through the street turn's own order; no marker is left on the map.
   for (const event of met) {
     const { lines: drawn } = await drawIncidentLines(pick, { night, board, rolls });
-    lines.push(loc("settlement.card.stayDay", { day: event.day })
-      + `<ul>${drawn.map((l) => `<li>${l}</li>`).join("")}</ul>`);
+    lines.push(`${loc("settlement.card.stayDay", { day: event.day })
+    }<ul>${drawn.map((l) => `<li>${l}</li>`).join("")}</ul>`);
   }
 
   await postToJudges({
@@ -556,8 +555,8 @@ async function drawIncidentLines(pick, { night, board, rolls }) {
     let place = null;
     try {
       place = await fromUuid(uuid);
-    } catch (err) {
-      console.warn(`${MODULE_ID} | the zone's place ${uuid} could not be read`, err);
+    } catch (error) {
+      console.warn(`${MODULE_ID} | the zone's place ${uuid} could not be read`, error);
     }
     return place ? loc("settlement.card.placeMet", { place: `@UUID[${uuid}]{${foundry.utils.escapeHTML(place.name ?? "")}}` }) : loc("settlement.card.placeGone");
   };
@@ -565,9 +564,9 @@ async function drawIncidentLines(pick, { night, board, rolls }) {
   // Every named list the walk could not read, said on the card whatever then answered.
   const passed = [];
   try {
-    incident = await rollSettlementIncident({ night, ...(pick ?? {}), passed });
-  } catch (err) {
-    console.error(`${MODULE_ID} | settlement incident lookup failed`, err);
+    incident = await rollSettlementIncident({ night, ...pick, passed });
+  } catch (error) {
+    console.error(`${MODULE_ID} | settlement incident lookup failed`, error);
   }
   const lines = [];
   for (const source of passed) {
@@ -695,7 +694,7 @@ async function whisperTurn(
     lines.push(owed.met === undefined
       ? loc("settlement.card.owed", { target: owed.target })
       : loc(owed.met ? "settlement.card.met" : "settlement.card.quiet",
-        { rolled: owed.rolled, target: owed.target, die: streetDieTip(streetDie()) }));
+          { rolled: owed.rolled, target: owed.target, die: streetDieTip(streetDie()) }));
     if (owed.met) {
       const { incident, lines: drawn } = await drawIncidentLines(pick, { night, board, rolls });
       lines.push(...drawn);
@@ -706,8 +705,8 @@ async function whisperTurn(
           formation,
           { text: incident.entry, source: incident.source, table: incident.table },
           { regionUuid },
-        ).catch((err) => {
-          console.error(`${MODULE_ID} | incident marker failed`, err);
+        ).catch((error) => {
+          console.error(`${MODULE_ID} | incident marker failed`, error);
           return null;
         });
         if (note) lines.push(markerLine(note));

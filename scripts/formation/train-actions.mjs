@@ -74,7 +74,7 @@ async function placeCard(app, actorId, groupId) {
 function fightClear(formation) {
   if (!formation?.combat?.active) return true;
   notifyGuidance("warn", loc(game.user.isGM ? "train.fightJudge" : "train.fightHolds"));
-  return !!game.user.isGM;
+  return Boolean(game.user.isGM);
 }
 
 /**
@@ -123,7 +123,7 @@ export const TRAIN_ACTIONS = {
     const order = subgroupsOf(formation).map((g) => g.id);
     const at = order.indexOf(groupId);
     const to = at + (target.dataset.dir === "earlier" ? -1 : 1);
-    if (at < 0 || to < 0 || to >= order.length) return;
+    if (at === -1 || to < 0 || to >= order.length) return;
     [order[at], order[to]] = [order[to], order[at]];
     await requestPartyPress(formation, "subgroupReorder", { order });
     this.render();

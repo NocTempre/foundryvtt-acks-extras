@@ -25,7 +25,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 // proves the rule reads the table it is handed.
 {
   const { outcomeFromTable, headsOffered, headAnswers, tallyOutcomes, splitBulkRow, takeFromRow } = await import(
-    new URL("../scripts/henchmen/rules/bulk-offer.mjs", import.meta.url)
+    new URL("../scripts/henchmen/rules/bulk-offer.mjs", import.meta.url),
   );
   const TABLE = {
     outcomes: [
@@ -54,7 +54,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
   assert.deepStrictEqual(
     answers.map((a) => [a.natural, a.total, a.outcome]),
     [[6, 9, "accept"], [2, 5, "refuse"], [11, 14, "acceptElan"], [4, 7, "tryAgain"]],
-    "each further head keeps the first head's modifier and answers on its own natural"
+    "each further head keeps the first head's modifier and answers on its own natural",
   );
   assert.deepStrictEqual(tallyOutcomes(answers), { accept: 1, refuse: 1, acceptElan: 1, tryAgain: 1 }, "answers tally by outcome");
   assert.deepStrictEqual(tallyOutcomes(["accept", "nonsense", "accept"]), { accept: 2 }, "an unknown outcome is not counted");
@@ -80,18 +80,18 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
   assert.deepStrictEqual(
     split.hires.map((h) => [h.quantity, h.elan]),
     [[3, false], [1, true]],
-    "the accepting heads are hired as one group and the élan heads as another"
+    "the accepting heads are hired as one group and the élan heads as another",
   );
   assert.ok(split.hires.every((h) => split.rows.find((r) => r.id === h.id)?.status === "available"), "the rows to hire are still available to the hire");
   const whole = splitBulkRow({ ...row, quantity: 2 }, { accept: 2 }, { employerUuid: "E1", time: 99, newId });
-  assert.ok(!whole.rows.some((r) => r.id === "row1"), "an offer to every head leaves no remainder under the old id");
+  assert.ok(whole.rows.every((r) => !(r.id === "row1")), "an offer to every head leaves no remainder under the old id");
   assert.throws(() => splitBulkRow({ ...row, quantity: 2 }, { accept: 3 }, { employerUuid: "E1", time: 99, newId }), RangeError, "more answers than heads is refused");
 
   const part = takeFromRow({ id: "m1", quantity: 30, status: "available" }, 12, newId);
   assert.deepStrictEqual(
     part.rows.map((r) => [r.id === "m1", r.quantity, r.status]),
     [[true, 18, "available"], [false, 12, "hired"]],
-    "a unit taken from a row leaves the rest on the market"
+    "a unit taken from a row leaves the rest on the market",
   );
   assert.deepStrictEqual(takeFromRow({ id: "m1", quantity: 30, status: "available" }, 30, newId).rows.map((r) => [r.id, r.status]), [["m1", "hired"]], "taking every head hires the row itself");
   assert.strictEqual(takeFromRow({ id: "m1", quantity: 30, status: "available" }, 0, newId).takenId, null, "taking none changes nothing");
@@ -109,7 +109,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
   assert.deepStrictEqual(
     collectEffectModifiers(imported, "marketClass").map(({ value, situational, source }) => [value, situational, source]),
     [[7, true, "ability"]],
-    "the located value is read, situational"
+    "the located value is read, situational",
   );
   assert.deepStrictEqual(unvaluedPowers(imported, "marketClass"), [], "an imported power is not missing anything");
 }
@@ -118,7 +118,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 // The figures below are authored for the test; none is a page's.
 {
   const { collectEffectModifiers, sumEffectModifiers, hasEffectFlag, unvaluedPowers, unvaluedDialogModifiers } = await import(
-    new URL("../scripts/henchmen/effects.mjs", import.meta.url)
+    new URL("../scripts/henchmen/effects.mjs", import.meta.url),
   );
   const ability = (id, name, effects) => ({ id, type: "ability", name, effects: [], flags: effects ? { "acks-extras": { extras: { effects } } } : {} });
   const actor = (items, appliedEffects = []) => ({ items, effects: [], appliedEffects, system: { details: { level: 3 } } });
@@ -131,7 +131,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
   assert.deepStrictEqual(
     unvaluedDialogModifiers(named, "henchmanMorale").map(({ label, value, dynamicInitial, dynamicLocked }) => [label, value, dynamicInitial, dynamicLocked]),
     [["Command", 0, false, true]],
-    "a roll shows the unvalued power as a locked, unticked row at no value"
+    "a roll shows the unvalued power as a locked, unticked row at no value",
   );
 
   const imported = actor([
@@ -154,7 +154,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
   assert.deepStrictEqual(
     hiring.map(({ label, value, situational, condition }) => [label, value, situational, condition]),
     [["Diplomacy", 4, true, "ACKS-INFLUENCE.tone.diplomacy"], ["Mystic Aura", 6, false, null], ["Beast Friendship", 8, true, "animal"]],
-    "a hiring offer reads reaction modifiers; one limited to a tone or a kind of target is offered, never applied, and says what it waits on"
+    "a hiring offer reads reaction modifiers; one limited to a tone or a kind of target is offered, never applied, and says what it waits on",
   );
   talker.items.pop();
   const draftAbility = (id, name, effects) => ({ ...ability(id, name), flags: { "acks-extras": { extras: { unaudited: true, effects } } } });
@@ -165,7 +165,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
   assert.deepStrictEqual(
     collectEffectModifiers(drafted, "hiring").map(({ value, situational }) => [value, situational]),
     [[5, true]],
-    "on a roll, a draft entry's value is offered unticked"
+    "on a roll, a draft entry's value is offered unticked",
   );
   assert.strictEqual(sumEffectModifiers(drafted, "retainBonus"), 2, "a sum has no row to offer, and takes the located value");
   const reacted = actor(talker.items, [
@@ -174,7 +174,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
   assert.deepStrictEqual(
     collectEffectModifiers(reacted, "hiring").map(({ label, value, source }) => [label, value, source]),
     [["acks-extras", 2, "influence-effect"], ["Mystic Aura", 6, "ability"]],
-    "an item whose reaction effect speaks is not counted a second time from its page"
+    "an item whose reaction effect speaks is not counted a second time from its page",
   );
 
   const dominating = actor([ability("u", "Utter Domination")]);
@@ -551,7 +551,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
   // reproduced here. The figures are invented.
   const { specialistMorale } = await import(new URL("../scripts/henchmen/rules/wages.mjs", import.meta.url));
   const specialistExtraction = TABLE_EXTRACTIONS.wages.tables.specialistMorale;
-  const clause = (key) => specialistExtraction.values.find((v) => v.key === key).findRe.replace(/\\s\*/g, " ");
+  const clause = (key) => specialistExtraction.values.find((v) => v.key === key).findRe.replaceAll("\\s*", " ");
   const specialistRead = extractTable(page([
     `Badger note: the diggers ${clause("standard")} -6, the burrowers aside. The sett crew ${clause("crew")} +7; the wardens ${clause("navigators")} 5; and the rest.`,
   ]), specialistExtraction);
@@ -595,7 +595,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     const saved = globalThis.acksExtras;
     try {
       const table = rows === undefined ? null : { rows };
-      globalThis.acksExtras = { lib: { tables: { hasDoc: (doc) => doc === "availability" && !!table, getTable: (doc, id) => (id === "henchmanAvailability" ? table : null) } } };
+      globalThis.acksExtras = { lib: { tables: { hasDoc: (doc) => doc === "availability" && Boolean(table), getTable: (doc, id) => (id === "henchmanAvailability" ? table : null) } } };
       fn();
     } finally {
       globalThis.acksExtras = saved;
@@ -636,7 +636,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
       globalThis.acksExtras = {
         lib: {
           tables: {
-            hasDoc: (doc) => doc === "rarity" && !!tables,
+            hasDoc: (doc) => doc === "rarity" && Boolean(tables),
             getTable: (doc, id) => tables?.[id] ?? null,
             bracketRow: (rows, value) => rows.find((r) => value >= r.min && value <= r.max) ?? null,
           },
@@ -702,11 +702,11 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
   const { rollMonthlyPool } = await import(new URL("../scripts/henchmen/rules/availability.mjs", import.meta.url));
   const { rollProficiencyLevel, rollRandomLevel } = await import(new URL("../scripts/henchmen/rules/candidates.mjs", import.meta.url));
   const { bandDie } = await import(new URL("../scripts/lib/tables.mjs", import.meta.url));
-  const TIERS =["ubiquitous", "common", "uncommon", "rare", "veryRare", "extremelyRare", "legendary"];
+  const TIERS = ["ubiquitous", "common", "uncommon", "rare", "veryRare", "extremelyRare", "legendary"];
   const STEPS = { levelPerAbove1: 2, cpPerRank: 2, commissionedShift: 2, gpRank1: "uncommon", gpRank2: "rare", gpRank3: "veryRare", gpLevelDie: "1d6", gpZeroBand: [1, 2] };
   const tablesWith = (sqm) => ({
     classRarityTables: { variants: { default: { tiers: { common: ["Delta"], rare: ["Beta"] } } } },
-    rarityAvailability: { rows: TIERS.map((rarity, i) => ({ rarity, byMarketClass: Array(6).fill(String(10 * (i + 1))) })) },
+    rarityAvailability: { rows: TIERS.map((rarity, i) => ({ rarity, byMarketClass: new Array(6).fill(String(10 * (i + 1))) })) },
     randomHenchmanLevel: { rows: [{ max: 5, level: 1 }, { min: 6, max: 9, level: 2 }] },
     ...(sqm ? { specificQualificationMods: sqm } : {}),
   });
@@ -816,7 +816,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
   await withPeople({ dice: "2d5" }, async () => {
     const d = counted();
     assert.deepStrictEqual(await rollAttributes(d.roll), { str: 1, int: 2, wil: 3, dex: 4, con: 5, cha: 6 }, "six throws, one per attribute, in the sheet's order");
-    assert.deepStrictEqual(d.calls, Array(6).fill("2d5"), "each is the imported formula");
+    assert.deepStrictEqual(d.calls, new Array(6).fill("2d5"), "each is the imported formula");
   });
   for (const [label, table] of [["no people document", undefined], ["no such table", null], ["a table with no formula", {}], ["a formula that is not a die", { dice: "twice" }], ["a blank formula", { dice: "" }]]) {
     await withPeople(table, async () => {
@@ -879,7 +879,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 // The edges and figures are invented; what is pinned is the reading.
 {
   const { hiringOutcomeTable, hiringOfferFrom, hiringOffer, hiringOfferComplete, HIRING_OFFER_DOC, HIRING_OFFER_TABLE } = await import(
-    new URL("../scripts/henchmen/rules/hiring-offer.mjs", import.meta.url)
+    new URL("../scripts/henchmen/rules/hiring-offer.mjs", import.meta.url),
   );
   const { outcomeFromTable, headAnswers } = await import(new URL("../scripts/henchmen/rules/bulk-offer.mjs", import.meta.url));
   const BANDS = [{ min: null, max: 3 }, { min: 4, max: 4 }, { min: 5, max: 10 }, { min: 11, max: 15 }, { min: 16, max: null }];
@@ -893,7 +893,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
       { min: 11, max: 15, effect: "accept" },
       { min: 16, effect: "acceptElan" },
     ],
-    "the imported column becomes the outcome table, worst first, open at both ends"
+    "the imported column becomes the outcome table, worst first, open at both ends",
   );
   assert.strictEqual(outcomeFromTable(table, 6, 4), "refuse", "a total on a one-wide band takes it");
   assert.deepStrictEqual(headAnswers({ natural: 6, total: 9, outcome: "tryAgain" }, [10], table).map((a) => a.outcome), ["tryAgain", "accept"], "a further head answers from the same column");
@@ -913,7 +913,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
   assert.deepStrictEqual(
     [HIRING_OFFER_DOC, HIRING_OFFER_TABLE],
     [EXTERNAL_MODES.hiring.printedDoc, EXTERNAL_MODES.hiring.printed],
-    "the throw reads the table the hosted page reads"
+    "the throw reads the table the hosted page reads",
   );
   const saved = globalThis.acksExtras;
   try {
@@ -1042,7 +1042,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 // The figures below are authored for the test; none is a page's.
 {
   const { collectEffectModifiers, unvaluedPowerItems, unvaluedPowers, offeredRows, unvaluedNoteRows } = await import(
-    new URL("../scripts/henchmen/effects.mjs", import.meta.url)
+    new URL("../scripts/henchmen/effects.mjs", import.meta.url),
   );
   const ability = (id, name, effects) => ({ id, type: "ability", name, effects: [], flags: effects ? { "acks-extras": { extras: { effects } } } : {} });
   const onItem = (id, item, key, value) => ({ id, disabled: false, parent: { documentName: "Item", id: item.id }, flags: {}, changes: [{ key, type: "add", value: String(value) }] });
@@ -1063,12 +1063,12 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
   assert.deepStrictEqual(
     collectEffectModifiers(employer, "hiring").map(({ source, itemId }) => [source, itemId]),
     [["effect", "c"], ["influence-effect", "g"], ["ability", "d"]],
-    "every found modifier names the item it rides"
+    "every found modifier names the item it rides",
   );
   assert.deepStrictEqual(
     offeredRows(employer, "hiring", { sources: ["effect"] }).map(({ id, value, situational, itemId }) => ({ id, value, situational, itemId })),
     [{ id: "fx-hx-hiring", value: 3, situational: false, itemId: "c" }],
-    "a page that reads the reaction key and the page values itself is offered only the rest"
+    "a page that reads the reaction key and the page values itself is offered only the rest",
   );
   assert.strictEqual(offeredRows(employer, "hiring").length, 3, "with no filter every source is offered");
   assert.deepStrictEqual(offeredRows(null, "hiring"), [], "no employer, nothing offered");
@@ -1092,7 +1092,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     assert.deepStrictEqual(
       obedience.ctx.offeredModifiers.map(({ id, value, itemId }) => [id, value, itemId]),
       [["fx-ox-obedienceRoll", 1, "o"], ["fx-mx-henchmanMorale", 2, "m"]],
-      "obedience is offered the employer's obedience and henchman-morale powers"
+      "obedience is offered the employer's obedience and henchman-morale powers",
     );
     assert.deepStrictEqual(obedience.modifiers.map((n) => [n.note, n.itemId]), [[true, "k"]], "obedience names the morale power it cannot price");
     const hiring = openHiringViaInfluence({ employer, targetActor: null });
@@ -1118,7 +1118,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
   ns.lib = { money: { sinkCoin: async () => ({ ok: covered }) } };
   globalThis.game = {
     users: [{ id: "gm", isGM: true }, { id: "p", isGM: false }],
-    i18n: { format: (key, data) => `${key}|` + Object.entries(data).map(([k, v]) => `${k}=${v}`).join("|") },
+    i18n: { format: (key, data) => `${key}|${Object.entries(data).map(([k, v]) => `${k}=${v}`).join("|")}` },
   };
   globalThis.ui = { notifications: { warn: (text) => warned.push(text) } };
   globalThis.ChatMessage = { create: (msg) => posted.push(msg), getSpeaker: () => ({}) };
@@ -1211,7 +1211,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     money: { transferCoin: async (args) => { transfers.push(args); return { ok: covered }; }, sinkCoin: async () => ({ ok: covered }), spendableGp: () => 0 },
     tables: {
       getDoc: () => null,
-      hasDoc: (d) => (d === "influence" && !!figures) || d === "wages",
+      hasDoc: (d) => (d === "influence" && Boolean(figures)) || d === "wages",
       getTable: (d, id) => (d === "influence" && id === "loyaltyChanges" ? figures : d === "wages" ? wagesTables[id] ?? null : null),
       expectTables() {},
       optTable: () => null,
@@ -1242,7 +1242,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
       assert.ok(!hire.sameOwnership({ default: 0, playerA: 3 }, { default: 0, playerB: 3 }), "two maps with different keys differ");
       assert.ok(!hire.sameOwnership({ default: 0, playerA: 3 }, { default: 0, playerA: 3, gm: 3 }), "and so do two of different size");
     }
-    const employer =makeActor("emp", { name: "Employer", type: "character", system: { details: { level: 3 }, scores: { cha: { mod: 0 } }, retainer: {} } });
+    const employer = makeActor("emp", { name: "Employer", type: "character", system: { details: { level: 3 }, scores: { cha: { mod: 0 } }, retainer: {} } });
     employer.addHenchman = async () => {};
     const candidate = { id: "c1", status: "available", name: "Hireling", classKey: "", level: 2, wageGp: 9, attributes: { str: 10, int: 10, wil: 10, dex: 10, con: 10, cha: 10 } };
     const location = { uuid: "Actor.loc", name: "Place", system: { candidates: [candidate], postings: [], marketLog: [] }, update: async () => {} };
@@ -1272,7 +1272,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     assert.ok(errors.every((e) => /hire enrichment failed/.test(e)), "no failure but the stand-in's enrichment");
     assert.ok(!res.error, "a refused bonus never stops the hire");
     const hireling = actors.get("hire1");
-    hireling._source.system.retainer = { ...(hireling._source.system.retainer ?? {}), managerid: "emp" };
+    hireling._source.system.retainer = { ...hireling._source.system.retainer, managerid: "emp" };
     const rec = () => hireling.getFlag("acks-extras", "record");
     assert.strictEqual(rec().terms.signingBonusOwedGp, 6, "the refused bonus is owed in full");
     // The record's hired entry is the data model's, absent here for the same
@@ -1486,6 +1486,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
         constructor(d) {
           inMemory.push(d);
         }
+
         static async create(callerData) {
           handedToCore.push(callerData);
           const payload = callerData.items ? callerData : { ...callerData, system: { isNew: true, ...callerData.system } };
@@ -1657,7 +1658,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     assert.strictEqual(drawn.culture, "alpha", "the one weighted culture is the one drawn");
     assert.strictEqual(drawn.cultureLabel, "Test Culture A", "the label is the entry's own");
     assert.strictEqual(drawn.age, null, "with no age table imported the identity carries no age, and so no age-banded proficiency count");
-    assert.ok(cultures.alpha.male.includes(drawn.name.split(" ")[0]), "the given name comes from the culture's list");
+    assert.ok(cultures.alpha.male.includes(drawn.name.split(" ", 1)[0]), "the given name comes from the culture's list");
     assert.strictEqual(only("gamma").cultureLabel, "gamma", "an entry with no label falls to its id, never a stand-in word");
     assert.strictEqual(raceOfCulture("beta"), "reptile", "a culture's declared race is read from its entry");
     assert.strictEqual(raceOfCulture("alpha"), "human", "an entry that declares none is human");
@@ -1707,11 +1708,11 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
   const page = (lines) => lines.map((str, i) => ({ x: 320, y: 100 + i * 12, str }));
 
   const extraction = TABLE_EXTRACTIONS.followers.tables.arrivalLevel;
-  const anchor = extraction.values[0].findRe.replace(/\\s\*/g, " ");
+  const anchor = extraction.values[0].findRe.replaceAll("\\s*", " ");
   assert.deepStrictEqual(extractTable(page([`Badger text: ${anchor} 4 th level, a heron can begin.`]), extraction), { level: 4 }, "the extraction reads the figure after its clause, past a suffix word");
   assert.deepStrictEqual(extractTable(page(["Badger text: a heron can begin."]), extraction), {}, "a page without the clause reads nothing");
   const platoonExtraction = TABLE_EXTRACTIONS.followers.tables.platoonSize;
-  const platoonAnchor = platoonExtraction.values[0].findRe.replace(/\\s\*/g, " ").replace(/\\\(/g, "(");
+  const platoonAnchor = platoonExtraction.values[0].findRe.replaceAll("\\s*", " ").replaceAll("\\(", "(");
   assert.deepStrictEqual(extractTable(page([`Badger text: ${platoonAnchor}20 mice) or a part of one, a heron rolls.`]), platoonExtraction), { troops: 20 }, "the platoon extraction reads the figure inside the bracket after its unit's name");
   assert.deepStrictEqual(extractTable(page(["Badger text: a heron rolls once for every flock of mice."]), platoonExtraction), {}, "a page without the clause reads nothing");
 
@@ -1812,7 +1813,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     assert.strictEqual(arrivalLevel(), 4, "the reader answers the imported level");
     assert.strictEqual(arrivalLevelCite(), null, "and no page where none is recorded");
 
-    totals = { F1: 45, F2: 2, F3: 1, F4: 3, "1d100": 7, "1d6": 2 };
+    totals = { "F1": 45, "F2": 2, "F3": 1, "F4": 3, "1d100": 7, "1d6": 2 };
     await run({ followers: { ...FOUR, ...arrival } }, 4);
     assert.strictEqual(seen.chat.length, 1, "at the imported level the card posts");
     const card = seen.chat[0].content;
@@ -1835,7 +1836,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     await run({ followers: { ...FOUR, ...arrival } }, 4);
     holds(seen.chat[0].content, `companionsUnleveled\\|\\{"count":"${tip(2, "countTip", "F2")}","class":"alder","levels":""\\}`, "a roll that lands on a row printing no level leaves the level off");
 
-    totals = { F1: 45, F2: 2, F3: 1, F4: 3, "1d100": 7, "1d6": 2 };
+    totals = { "F1": 45, "F2": 2, "F3": 1, "F4": 3, "1d100": 7, "1d6": 2 };
     await run({ followers: { ...FOUR, ...arrival } }, 4);
     assert.strictEqual(seen.chat.length, 1, "the card posts without the platoon size");
     assert.doesNotMatch(seen.chat[0].content, /troopsTypes/, "no platoon types without the size");
@@ -1862,7 +1863,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     assert.strictEqual(seen.rolled.filter((f) => f === "1d100").length, 0, "no type is rolled for no troops");
 
     // The class prompt: one select per choice, each wrapped in its label, the same options on either seat.
-    totals = { F1: 45, F2: 2, F3: 1, F4: 3, "1d100": 7, "1d6": 2 };
+    totals = { "F1": 45, "F2": 2, "F3": 1, "F4": 3, "1d100": 7, "1d6": 2 };
     for (const isGM of [true, false]) {
       prompted = null;
       await run({ followers: { ...FOUR, ...arrival, ...platoon } }, 12, "TEST 1", isGM);

@@ -125,7 +125,7 @@ const grain = (key) => Number(optTable(VOYAGES_DOC, "rounding")?.[key]) || 1;
 /** Rounds a voyage speed in miles to the imported voyage grain. */
 export const roundVoyage = (miles) => Math.round((Number(miles) || 0) / grain("voyageMiles")) * grain("voyageMiles");
 /** Rounds a combat speed in feet to the imported combat grain. */
-export const roundCombat =(feet) => Math.round((Number(feet) || 0) / grain("combatFeet")) * grain("combatFeet");
+export const roundCombat = (feet) => Math.round((Number(feet) || 0) / grain("combatFeet")) * grain("combatFeet");
 
 /**
  * What it takes to put a hull back together.
@@ -162,4 +162,3 @@ export function repairPlan(points, crew = 0, { atSea = true } = {}) {
     missing,
   };
 }
-

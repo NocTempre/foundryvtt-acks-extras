@@ -67,7 +67,7 @@ function targetOf(actor, cfg) {
 /** Does the member hold the searching capability the way the party's own hasty search reads it: a skilled throw, never a stand-in? */
 const holdsSearching = (actor) => {
   try {
-    return !!seams.checks.resolveCheck(actor, seams.checks.PARTY_CHECKS.searchHasty);
+    return Boolean(seams.checks.resolveCheck(actor, seams.checks.PARTY_CHECKS.searchHasty));
   } catch {
     return false;
   }
@@ -119,7 +119,7 @@ function rollConfigOf(layer, name) {
  * with no session open offers nothing.
  * @returns {Array<{key: string, layers: object[]}>}
  */
-export function sceneOptionsFor(formation, actor, { isGM = !!game.user?.isGM } = {}) {
+export function sceneOptionsFor(formation, actor, { isGM = Boolean(game.user?.isGM) } = {}) {
   const world = readWorld(formation);
   if (!world) return [];
   const member = memberOf(actor, world.entries);
@@ -138,7 +138,7 @@ export function sceneOptionsFor(formation, actor, { isGM = !!game.user?.isGM } =
 function namedBeyondSight(formation, actor, key, entries) {
   const by = seams.planBy?.(formation, actor.id);
   const user = by ? game.users?.get(by) : null;
-  return !!user && !user.isGM && !seatView(entries, { isGM: false }).some((e) => e.key === key);
+  return Boolean(user) && !user.isGM && seatView(entries, { isGM: false }).every((e) => !(e.key === key));
 }
 
 /**
@@ -199,7 +199,7 @@ export async function resolveSceneCheck({ formation, actor, key, layer }) {
 const turnsOf = (layer, name) => (name === LAYER.HASTY ? 1 : (layer.turns ?? 1));
 
 /** Does the seat that asked see Judge-only entries? The user a lock's `ctx` names (`ctx.user`) where it names one, else the seat this runs on: a player's own client refuses a hidden entry here, and a request relayed to a Judge's client is held back at resolution (`namedBeyondSight`). */
-const askerIsJudge = (ctx) => !!(ctx?.user ?? game.user)?.isGM;
+const askerIsJudge = (ctx) => Boolean((ctx?.user ?? game.user)?.isGM);
 
 /** The registry's reason for a refusal: the `scene:` code and what the member lacks. An entry the asker cannot see is refused as unknown. */
 function blockedOf(formation, actor, optionId, name, judge) {

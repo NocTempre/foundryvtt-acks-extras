@@ -147,8 +147,8 @@ async function writeByParent(entries) {
     try {
       await parent.updateEmbeddedDocuments("ActiveEffect", updates);
       written += updates.length;
-    } catch (err) {
-      console.error(`${MODULE_ID} | condition figures could not be stored on ${parent.name ?? parent.id}'s effects`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | condition figures could not be stored on ${parent.name ?? parent.id}'s effects`, error);
     }
   }
   return written;
@@ -170,8 +170,8 @@ function onPreCreate(effect) {
   try {
     const update = updateFor(effect);
     if (update) effect.updateSource(update);
-  } catch (err) {
-    console.error(`${MODULE_ID} | a condition's figures could not be stored on its effect`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | a condition's figures could not be stored on its effect`, error);
   }
 }
 
@@ -187,8 +187,8 @@ async function onCreate(effect, _options, userId) {
     await ensureConditionTables();
     const update = updateFor(effect);
     if (update) await effect.update(update);
-  } catch (err) {
-    console.error(`${MODULE_ID} | a condition's figures could not be stored on its effect`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | a condition's figures could not be stored on its effect`, error);
   }
 }
 
@@ -205,8 +205,8 @@ async function onUpdate(effect, changes, _options, userId) {
     if (figuredOf(effect.statuses).length) await ensureConditionTables();
     const update = updateFor(effect);
     if (update) await effect.update(update);
-  } catch (err) {
-    console.error(`${MODULE_ID} | a condition's figures could not be stored on its effect`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | a condition's figures could not be stored on its effect`, error);
   }
 }
 
@@ -226,8 +226,8 @@ async function onCreateOwner(owner, _options, userId) {
     const effects = [...(owner?.effects ?? []), ...[...(owner?.items ?? [])].flatMap((item) => [...(item.effects ?? [])])];
     if (effects.some((effect) => figuredOf(effect.statuses).length)) await ensureConditionTables();
     await writeUpdates(effects);
-  } catch (err) {
-    console.error(`${MODULE_ID} | the conditions' figures could not be stored on ${owner?.name ?? "a new document"}'s effects`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | the conditions' figures could not be stored on ${owner?.name ?? "a new document"}'s effects`, error);
   }
 }
 

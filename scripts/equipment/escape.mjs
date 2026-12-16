@@ -187,7 +187,7 @@ export function holderLine(actor, entry, refs = targetRefs()) {
 
 /** One part as a card and a tooltip print it. */
 function shown(part, label, cite, valueText) {
-  return { key: part.key, label, cite, pending: !!part.pending, held: !!part.held, valueText, value: part.value };
+  return { key: part.key, label, cite, pending: Boolean(part.pending), held: Boolean(part.held), valueText, value: part.value };
 }
 
 /** The sum of a throw's parts that carry a figure and are not already on the roll. */
@@ -321,8 +321,8 @@ export function escapePresses(actor, entry, refs = targetRefs(), { figures = fal
         tip: plan ? pressTip(plan) : "",
         plan,
       });
-    } catch (err) {
-      console.error("acks-extras | an escape press could not be read", err);
+    } catch (error) {
+      console.error("acks-extras | an escape press could not be read", error);
     }
   }
   return presses;
@@ -345,7 +345,7 @@ export function escapeMenuItems(actor, { effectId = null, figures = false } = {}
   const entries = escapeEntries(actor).filter((entry) => !effectId || entry.id === effectId);
   return entries.flatMap((entry) => escapePresses(actor, entry, refs, { figures }).map((press) => {
     const kind = press.plan?.kind ?? kindOf(entry.condition, press.option);
-    const bare = press.option === "break" && press.plan?.target == null && !!effectId;
+    const bare = press.option === "break" && press.plan?.target == null && Boolean(effectId);
     return {
       kind: "escape",
       id: press.id,
@@ -465,7 +465,7 @@ async function writeOutcome(actor, effect, condition, outcome, thrown) {
   for (const status of outcome.adds) {
     if (actor.statuses?.has(status)) continue;
     const data = await statusEffectData(status);
-    await actor.createEmbeddedDocuments("ActiveEffect", [{ ...data, flags: { ...(data.flags ?? {}), [MODULE_ID]: { ...(data.flags?.[MODULE_ID] ?? {}), [ESCAPE_FLAG]: { fromWebs: true } } } }]);
+    await actor.createEmbeddedDocuments("ActiveEffect", [{ ...data, flags: { ...data.flags, [MODULE_ID]: { ...data.flags?.[MODULE_ID], [ESCAPE_FLAG]: { fromWebs: true } } } }]);
   }
   const ignited = outcome.ignites && thrown.fire ? await ignite(actor, effect, thrown.fire) : false;
   return { ignited };
@@ -491,9 +491,9 @@ async function writeFresh(held, { effectId, condition, option, outcome, thrown }
   if (!web || !entry || !entry.options.includes(option) || alight) return { ok: false, reason: "gone" };
   try {
     return { ok: true, ...(await writeOutcome(held, web, condition, outcome, thrown)) };
-  } catch (err) {
+  } catch (error) {
     if (!held.effects.has(effectId)) return { ok: false, reason: "gone" };
-    throw err;
+    throw error;
   }
 }
 
@@ -576,7 +576,7 @@ async function throwBreak(actor, entry, plan, event) {
   const check = resolveCheck(actor, PARTY_CHECKS.dungeonbashing, { auto: true });
   if (check?.auto) return { total: null, target: null, face: null, success: true, rolled: null };
   let figure = check && !check.missing ? numOrNull(check.target) : null;
-  let proficient = !!check?.skilled;
+  let proficient = Boolean(check?.skilled);
   const missing = figure == null;
   const asked = await askPress({
     title: loc("card.title", { option: optionName("break"), cause: entry.name }),
@@ -773,7 +773,7 @@ function unwrittenLine(wrote) {
 const REFUSED = Object.freeze(["barred", "notOwner", "verdict"]);
 
 /** How long the freer's seat waits for the Judge's client to answer a relayed write, in milliseconds. */
-const RELAY_TIMEOUT_MS = 30000;
+const RELAY_TIMEOUT_MS = 30_000;
 
 /**
  * Ask the Judge's client to write what a freer's throw did to a web it does not
@@ -795,8 +795,8 @@ async function relayFree({ token, freer, effectId, option, thrown }) {
     const answer = (await executeAsUser(FREE_HANDLER, game.users.activeGM.id, payload, { timeout: RELAY_TIMEOUT_MS })) ?? { ok: false, reason: "relay" };
     if (answer.ok) return { ok: true, ignited: answer.ignited };
     return { ok: false, reason: WHY.includes(answer.reason) ? answer.reason : "relay" };
-  } catch (err) {
-    console.error(`${MODULE_ID} | a web another creature freed could not be written`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | a web another creature freed could not be written`, error);
     return { ok: false, reason: "relay" };
   }
 }
@@ -840,7 +840,7 @@ export async function pressEscape(held, { effectId, condition, option }, { event
  * the conditions' rows, the size step and the Dungeonbashing figure. A press
  * whose tables did not load says so once and answers nothing.
  */
-const throwEscape = equipmentSets.escape.command(async function throwEscape(held, { effectId, condition, option }, { event, outsider, attacker, token }) {
+const throwEscape = equipmentSets.escape.command(async (held, { effectId, condition, option }, { event, outsider, attacker, token }) => {
   const heldName = token?.name ?? held?.name ?? "";
   const entry = escapeEntries(held).find((e) => e.id === effectId && e.condition === condition);
   const effect = held.effects.get(effectId);
@@ -856,7 +856,7 @@ const throwEscape = equipmentSets.escape.command(async function throwEscape(held
       return false;
     }
   }
-  const relayed = !!outsider && !held.isOwner;
+  const relayed = Boolean(outsider) && !held.isOwner;
   if (relayed && !gmReachable()) return false;
   if (relayed && option === "burn") {
     const fire = escapeFigures().web;
@@ -880,8 +880,8 @@ const throwEscape = equipmentSets.escape.command(async function throwEscape(held
       wrote = await holdOnce(freeing, effect.uuid, { ok: false, reason: "inFlight" }, async () => {
         try {
           return await writeFresh(held, { effectId, condition, option, outcome, thrown });
-        } catch (err) {
-          console.error("acks-extras | an escape's outcome could not be written", err);
+        } catch (error) {
+          console.error("acks-extras | an escape's outcome could not be written", error);
           return { ok: false, reason: "write" };
         }
       });
@@ -901,7 +901,7 @@ const throwEscape = equipmentSets.escape.command(async function throwEscape(held
  * @param {string} rest `<effectId>:<condition>:<option>`, with or without the leading `esc:`
  */
 export async function rollEscapeId(actor, rest, { event } = {}) {
-  const [effectId, condition, option] = String(rest).replace(new RegExp(`^${ESCAPE_ROLL}:`), "").split(":");
+  const [effectId, condition, option] = String(rest).replace(new RegExp(`^${ESCAPE_ROLL}:`), "").split(":", 3);
   if (!effectId || !ESCAPE_CONDITIONS.includes(condition) || !escapeOptions(condition).includes(option)) return false;
   return pressEscape(actor, { effectId, condition, option }, { event });
 }
@@ -971,7 +971,7 @@ export function freeMenuItems(freer) {
  * @param {string} rest `<tokenUuid>:<effectId>:<option>`, with or without the leading `free:`; a token's uuid holds no colon
  */
 export async function rollFreeId(freer, rest, { event } = {}) {
-  const [tokenUuid, effectId, option] = String(rest).replace(new RegExp(`^${FREE_ROLL}:`), "").split(":");
+  const [tokenUuid, effectId, option] = String(rest).replace(new RegExp(`^${FREE_ROLL}:`), "").split(":", 3);
   if (!tokenUuid || !effectId || !FREE_OPTIONS.includes(option)) return false;
   const token = docOf(tokenUuid);
   const held = token?.documentName === "Token" ? token.actor : null;
@@ -1009,7 +1009,7 @@ export function freeChip(freer) {
 }
 
 /** The Free chip's menu: an entry of the escape set, since each item names the figure of its throw. */
-const freeMenuOf = equipmentSets.escape.command(async function freeMenuOf(freer) {
+const freeMenuOf = equipmentSets.escape.command(async (freer) => {
   const items = freeMenuItems(freer);
   if (!items.length) ui.notifications?.info(loc("free.none"));
   return items;
@@ -1088,7 +1088,7 @@ export function freeWebRelay(payload = {}) {
 }
 
 /** The write of `freeWebRelay`, once the seat is a Judge's: an entry of the escape set, since the verdict reads the web's printed figures. A write whose tables did not load answers the refusal a failed relay does and changes nothing. */
-const writeFreedWeb = equipmentSets.escape.command(async function writeFreedWeb(payload) {
+const writeFreedWeb = equipmentSets.escape.command(async (payload) => {
   const token = typeof payload.tokenUuid === "string" ? await fromUuid(payload.tokenUuid).catch(() => null) : null;
   const held = token?.documentName === "Token" ? token.actor : null;
   const web = held?.effects.get(payload.effectId);
@@ -1097,14 +1097,14 @@ const writeFreedWeb = equipmentSets.escape.command(async function writeFreedWeb(
     const entry = held ? freeWebs(held).find((e) => e.id === payload.effectId) : null;
     const figures = escapeFigures();
     const verdict = checkFreeRequest(payload, {
-      ownsFreer: !!freer && senderOwns(payload.requestUserId, freer),
+      ownsFreer: Boolean(freer) && senderOwns(payload.requestUserId, freer),
       held,
       freer,
-      offered: !!entry?.options.includes(payload.option),
+      offered: Boolean(entry?.options.includes(payload.option)),
       // A Player's targets are on the scene that Player views; a Judge's own press names any token.
       // A sender whose viewed scene this client has not heard yet (a Judge's reload) is not refused for it.
       onScene: !payload.requestUserId || ((viewed) => !viewed || token?.parent?.id === viewed)(game.users.get(payload.requestUserId)?.viewedScene),
-      hidden: !!token?.hidden && !requesterOf(payload.requestUserId)?.isGM,
+      hidden: Boolean(token?.hidden) && !requesterOf(payload.requestUserId)?.isGM,
       // The sender's own seat decides block or warn, never this client's: a Player's request is refused here as it is where it was made. A cut is melee; a burn names its kind, and an unnamed or unknown one is judged as melee, the kind every press shares.
       bar: freer ? attackBarVerdict(freer, { kind: payload.option === "burn" && ATTACK_KINDS.includes(payload.kind) ? payload.kind : "melee", isGM: requesterOf(payload.requestUserId)?.isGM === true }) : null,
       ac: figures.web[payload.option === "burn" ? "burnAc" : "cutAc"],
@@ -1140,7 +1140,7 @@ function installFreeChips() {
         if (!app?.rendered || !app.options?.classes?.includes(FRAME_CLASS) || !app.actor?.isOwner || !app.constructor?.PARTS?.band) continue;
         // The Follower Card binds its card's inputs on every render, so it is drawn whole; the frame sheets wire each element once (`data-wired`), so a band-only render adds no listener.
         const options = app.constructor.PARTS.card ? {} : { parts: ["band"] };
-        Promise.resolve(app.render(options)).catch((err) => console.error(`${MODULE_ID} | the Free chip could not be redrawn`, err));
+        Promise.resolve(app.render(options)).catch((error) => console.error(`${MODULE_ID} | the Free chip could not be redrawn`, error));
       }
     }, FREE_SETTLE_MS);
   };
@@ -1167,7 +1167,7 @@ const FREE_SETTLE_MS = 80;
 const lanes = keyedLanes();
 
 /** Whether an effect is a web's cause. */
-const isWeb = (effect) => new Set(effect?.statuses ?? []).has("webbed");
+const isWeb = (effect) => new Set(effect?.statuses).has("webbed");
 
 /**
  * Bring a creature's webs and what hangs on them into step: the fire records
@@ -1191,12 +1191,12 @@ function settle(actor, { gained = false } = {}) {
       });
       if (orphans.length) await actor.deleteEmbeddedDocuments("ActiveEffect", orphans.map((e) => e.id));
       const fromWebs = effects.filter((e) => e.flags?.[MODULE_ID]?.[ESCAPE_FLAG]?.fromWebs);
-      const marked = fromWebs.filter((e) => new Set(e.statuses ?? []).has("grabbed"));
-      const helpless = fromWebs.filter((e) => new Set(e.statuses ?? []).has("helpless"));
+      const marked = fromWebs.filter((e) => new Set(e.statuses).has("grabbed"));
+      const helpless = fromWebs.filter((e) => new Set(e.statuses).has("helpless"));
       if (!webs.size && helpless.length) await actor.deleteEmbeddedDocuments("ActiveEffect", helpless.map((e) => e.id));
       if (marked.length || (gained && webs.size)) await moveGrabbed(actor, { webs: webs.size, marked, gained });
-    } catch (err) {
-      console.error(`${MODULE_ID} | the webs' Grabbed could not be kept in step on ${actor?.name}`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | the webs' Grabbed could not be kept in step on ${actor?.name}`, error);
     }
   });
 }
@@ -1206,18 +1206,18 @@ function settle(actor, { gained = false } = {}) {
  * (`websForGrabbed`). An entry of the webs set; a pass whose tables did not load
  * changes nothing and the next change of a web decides again.
  */
-const moveGrabbed = equipmentSets.webs.command(async function moveGrabbed(actor, { webs, marked, gained }) {
+const moveGrabbed = equipmentSets.webs.command(async (actor, { webs, marked, gained }) => {
   const move = websMove({ webs, threshold: websForGrabbed(), marked: marked.length, gained });
   if (move === "add") {
     const data = await statusEffectData("grabbed");
-    await actor.createEmbeddedDocuments("ActiveEffect", [{ ...data, flags: { ...(data.flags ?? {}), [MODULE_ID]: { ...(data.flags?.[MODULE_ID] ?? {}), [ESCAPE_FLAG]: { fromWebs: true } } } }]);
+    await actor.createEmbeddedDocuments("ActiveEffect", [{ ...data, flags: { ...data.flags, [MODULE_ID]: { ...data.flags?.[MODULE_ID], [ESCAPE_FLAG]: { fromWebs: true } } } }]);
   } else if (move === "drop") {
     await actor.deleteEmbeddedDocuments("ActiveEffect", marked.map((e) => e.id));
   }
 }, { refuse: refuseQuiet });
 
 /** The Follower Card's Escape chip's menu, with each throw's figure: an entry of the escape set. */
-export const escapeMenuOf = equipmentSets.escape.command(async function escapeMenuOf(actor, o = {}) {
+export const escapeMenuOf = equipmentSets.escape.command(async (actor, o = {}) => {
   return escapeMenuItems(actor, { ...o, figures: true });
 }, { refuse: refuseItems });
 
@@ -1258,7 +1258,7 @@ export function installEscape() {
     // round moves on or the fight ends. On the world clock the last fire lands
     // at the end of the last round, so the web ends with it.
     const fight = fire.combatId ? game.combats?.get(fire.combatId) : null;
-    if (fight?.started) void web.update({ [flagPath("burnsOut")]: { combatId: fight.id, round: fight.round } }).catch((err) => console.error(`${MODULE_ID} | a burning web on ${actor.name} could not be marked`, err));
+    if (fight?.started) void web.update({ [flagPath("burnsOut")]: { combatId: fight.id, round: fight.round } }).catch((error) => console.error(`${MODULE_ID} | a burning web on ${actor.name} could not be marked`, error));
     else void burnOut(actor, web);
   });
   // The Follower Card window's Escape chip: one for every way out of every cause held, while any is.
@@ -1290,7 +1290,7 @@ export function installEscape() {
 }
 
 /** End a web its fire has burnt out. */
-const burnOut = (actor, web) => endCause(web, "webbed").catch((err) => console.error(`${MODULE_ID} | a burnt-out web could not be removed from ${actor.name}`, err));
+const burnOut = (actor, web) => endCause(web, "webbed").catch((error) => console.error(`${MODULE_ID} | a burnt-out web could not be removed from ${actor.name}`, error));
 
 /** End every web on the fight's combatants marked to burn out in it, where `due` passes the round it was marked with. */
 function burnOutWebs(combat, due) {

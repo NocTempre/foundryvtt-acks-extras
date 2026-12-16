@@ -39,7 +39,7 @@ const LIMIT_CONDITION = "in some armour";
 
 /** A ladder rung as the pattern its printed words take: "veryLight" reads "very light". */
 const rungPattern = (rung) =>
-  new RegExp(`\\b${rung.replace(/([A-Z])/g, " $1").toLowerCase().replace("armored", "armou?red").replace(/ /g, "[\\s-]*")}\\b`, "g");
+  new RegExp(`\\b${rung.replaceAll(/([A-Z])/g, " $1").toLowerCase().replace("armored", "armou?red").replaceAll(" ", "[\\s-]*")}\\b`, "g");
 
 /**
  * The armour rung a limit may not be exceeded at, from the phrase naming what
@@ -75,7 +75,7 @@ export function ceilingBelow(phrase) {
  * @returns {string|null}
  */
 export function ceilingOf(phrase) {
-  let text = String(phrase ?? "").toLowerCase().replace(/\bno\s*armou?r\b/g, " unarmored ");
+  let text = String(phrase ?? "").toLowerCase().replaceAll(/\bno\s*armou?r\b/g, " unarmored ");
   let highest = -1;
   const order = ARMOR_LADDER.map((rung, i) => ({ rung, i })).sort((a, b) => b.rung.length - a.rung.length);
   for (const { rung, i } of order) {
@@ -133,7 +133,7 @@ export const isArmourLimitRow = (effect) => effect?.type === "limitation" && eff
  * says nothing about any suit, and the row editor submits the shield box with
  * every change.
  */
-const statesOwnFigures = (gate) => !!gate?.armourMax;
+const statesOwnFigures = (gate) => Boolean(gate?.armourMax);
 
 /**
  * The figures a limit row applies: its own where it states any, else the
@@ -151,12 +151,12 @@ export function resolveArmourGate(gate) {
 export const importedLimitRow = () => ({ type: "limitation", condition: LIMIT_CONDITION, gate: { kind: ARMOUR_LIMIT_KIND } });
 
 /** Whether a cookbook id is a skill's. */
-export const isSkillId = (id) => SKILL_ID.test(String(id ?? ""));
+export const isSkillId = (id) => String(id ?? "").startsWith("def.skill.");
 
 /** Whether a printed skill name is one the imported table restricts. */
 export function limitsSkill(name, limits = armourLimitsOf()) {
   const key = slug(String(name ?? "").replace(/\([^)]*\)\s*$/, ""));
-  return !!key && !!limits?.names.some((n) => slug(n) === key);
+  return Boolean(key) && Boolean(limits?.names.some((n) => slug(n) === key));
 }
 
 /**

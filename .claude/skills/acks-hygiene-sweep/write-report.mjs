@@ -61,8 +61,7 @@ function parseCsv(text) {
     const ch = text[i];
     if (quoted) {
       if (ch === '"') {
-        if (text[i + 1] === '"') { cell += '"'; i++; }
-        else quoted = false;
+        if (text[i + 1] === '"') { cell += '"'; i++; } else quoted = false;
       } else cell += ch;
       continue;
     }
@@ -97,8 +96,8 @@ if (argv.includes("--stdin")) {
 let result;
 try {
   result = JSON.parse(raw);
-} catch (err) {
-  console.error(`ERROR input is not valid JSON: ${err.message}`);
+} catch (error) {
+  console.error(`ERROR input is not valid JSON: ${error.message}`);
   process.exit(1);
 }
 
@@ -217,7 +216,7 @@ for (const prior of existing) {
 
 merged.sort((a, b) => Number(a.id) - Number(b.id));
 
-const csv = [csvRow(COLUMNS), ...merged.map((r) => csvRow(COLUMNS.map((c) => r[c])))].join("\n") + "\n";
+const csv = `${[csvRow(COLUMNS), ...merged.map((r) => csvRow(COLUMNS.map((c) => r[c])))].join("\n")}\n`;
 fs.writeFileSync(findingsPath, csv, "utf8");
 
 /* Round-trip the file we just wrote: a CSV whose quoting is wrong is worse
@@ -241,17 +240,17 @@ if (coverage.length) {
     if (c.checked === false) return "not checked this run";
     return c.clean ? "confirmed clean" : "findings";
   };
-  const covCsv = [
+  const covCsv = `${[
     csvRow(["group", "category", "hits", "verdict", "lens"]),
     ...coverage.map((c) => csvRow([c.group, c.category, c.hits === null ? "" : c.hits, verdictOf(c), lens])),
-  ].join("\n") + "\n";
+  ].join("\n")}\n`;
   fs.writeFileSync(coveragePath, covCsv, "utf8");
 }
 
 /* --- triage, vocab cache, state ----------------------------------------- */
 
-if (result.triageMarkdown) fs.writeFileSync(triagePath, result.triageMarkdown.trim() + "\n", "utf8");
-if (result.vocab?.domains?.length) fs.writeFileSync(vocabPath, JSON.stringify(result.vocab, null, 2) + "\n", "utf8");
+if (result.triageMarkdown) fs.writeFileSync(triagePath, `${result.triageMarkdown.trim()}\n`, "utf8");
+if (result.vocab?.domains?.length) fs.writeFileSync(vocabPath, `${JSON.stringify(result.vocab, null, 2)}\n`, "utf8");
 
 /* `lastSweptSha` is what the next delta diffs from, so it may only advance on
  * evidence that the full checklist was applied. Two ways that claim can be
@@ -272,7 +271,7 @@ for (const [repo, sha] of Object.entries(result.heads || {})) {
   const ranHere = (result.sweptClusterIds || []).filter((id) => id.startsWith(prefix));
   const missedHere = (result.carriedClusterIds || []).filter((id) => id.startsWith(prefix));
   if (!ranHere.length) continue; // nothing from this repo was examined at all
-  const entry = { ...(prevState[repo] || {}) };
+  const entry = { ...prevState[repo] };
   if (fullChecklist) {
     entry.lastSweptSha = sha;
     entry.sweptAt = stamp;
@@ -285,7 +284,7 @@ for (const [repo, sha] of Object.entries(result.heads || {})) {
   }
   state[repo] = entry;
 }
-fs.writeFileSync(statePath, JSON.stringify(state, null, 2) + "\n", "utf8");
+fs.writeFileSync(statePath, `${JSON.stringify(state, null, 2)}\n`, "utf8");
 
 /* --- report ------------------------------------------------------------- */
 
@@ -294,22 +293,22 @@ const cleanCount = coverage.filter((c) => c.checked !== false && c.clean).length
 const notChecked = coverage.filter((c) => c.checked === false).length;
 console.log(`wrote ${findingsPath.replaceAll("\\", "/")}   (lens: ${lens})`);
 console.log(
-  `  ${merged.length} row(s) total: ${countNew} new, ${countReconfirmed} still reproducing, ` +
-    `${countCarried} carried (cluster not re-audited), ${countCarriedByLens} carried (category not in lens), ${countResolved} newly Resolved`
+  `  ${merged.length} row(s) total: ${countNew} new, ${countReconfirmed} still reproducing, `
+  + `${countCarried} carried (cluster not re-audited), ${countCarriedByLens} carried (category not in lens), ${countResolved} newly Resolved`,
 );
 if (coverage.length) {
   console.log(`  coverage: ${cleanCount}/${checkedCount} checked categories confirmed clean${notChecked ? `, ${notChecked} not checked this run` : ""}`);
 }
 if (result.triageMarkdown) console.log(`wrote TRIAGE.md (${result.triageMarkdown.length} chars)`);
 console.log(
-  `state.json: ` +
+  `state.json: ${
     Object.entries(state)
       .map(([r, s]) => {
         const base = s.lastSweptSha ? `${String(s.lastSweptSha).slice(0, 8)}${s.partial ? " (partial)" : ""}` : "no full-checklist baseline yet";
         const lensNote = s.lastLensSweep ? ` +lens:${s.lastLensSweep.lens}@${String(s.lastLensSweep.sha).slice(0, 8)}` : "";
         return `${r.replace("foundryvtt-acks-", "")}=${base}${lensNote}`;
       })
-      .join(", ")
+      .join(", ")}`,
 );
 if (!fullChecklist) console.log(`  NOTE lens run — the delta baseline was deliberately NOT advanced, so the next full sweep still re-checks everything since ${Object.values(prevState)[0]?.lastSweptSha?.slice(0, 8) ?? "the beginning"}.`);
 const failed = (result.clusterStatus || []).filter((s) => !s.ok);

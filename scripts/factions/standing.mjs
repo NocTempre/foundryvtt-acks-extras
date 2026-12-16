@@ -25,13 +25,13 @@ import { allPlaces, placePackOf } from "../lib/place.mjs";
 export const isFaction = (doc) => doc?.documentName === "Actor" && doc?.type === FACTION_TYPE;
 
 /** May this seat write the faction's records? Foundry's ownership: a Judge always, a player where the Judge granted OWNER. */
-export const mayCurate = (faction) => isFaction(faction) && !!faction.isOwner;
+export const mayCurate = (faction) => isFaction(faction) && Boolean(faction.isOwner);
 
 /** Is this seat a Judge's, who alone reads and writes a hidden row? */
-const isJudge = () => !!game.user?.isGM;
+const isJudge = () => Boolean(game.user?.isGM);
 
 /** A stored row this seat may not touch: hidden, and the seat is not a Judge's. */
-const concealed = (row) => !!row?.hidden && !isJudge();
+const concealed = (row) => Boolean(row?.hidden) && !isJudge();
 
 /** Every faction in the world. Compendium factions are not consulted. */
 export function allFactions() {
@@ -114,7 +114,7 @@ export function subjectsOfActor(actor) {
  * world's factions however many actors are asked about.
  */
 function factionsRostering(actorUuids) {
-  const wanted = new Set((actorUuids ?? []).filter((u) => !!u));
+  const wanted = new Set((actorUuids ?? []).filter((u) => Boolean(u)));
   if (!wanted.size) return [];
   return allFactions().filter((f) => [...wanted].some((u) => f.system.hasMember(u))).map((f) => f.uuid);
 }
@@ -242,7 +242,7 @@ export async function setRelation(faction, other, { stance, note, hidden } = {})
     name: other.name ?? "",
     stance: RELATION_STANCES.includes(stance) ? stance : (current?.stance ?? "neutral"),
     note: note === undefined ? (current?.note ?? "") : String(note ?? ""),
-    hidden: hidden === undefined || !isJudge() ? !!current?.hidden : !!hidden,
+    hidden: hidden === undefined || !isJudge() ? Boolean(current?.hidden) : Boolean(hidden),
   };
   await faction.update({
     "system.relations": current ? rows.map((r) => (r.uuid === other.uuid ? next : r)) : [...rows, next],
@@ -280,7 +280,7 @@ export async function addHolding(faction, place, { note = "", hidden = false } =
   if (faction.system.holdsPlace(place.uuid)) return false;
   const rows = (faction.system.holdings ?? []).map((r) => r.toObject?.() ?? r);
   await faction.update({
-    "system.holdings": [...rows, { uuid: place.uuid, name: place.name ?? "", note: String(note ?? ""), hidden: isJudge() && !!hidden }],
+    "system.holdings": [...rows, { uuid: place.uuid, name: place.name ?? "", note: String(note ?? ""), hidden: isJudge() && Boolean(hidden) }],
   });
   return true;
 }

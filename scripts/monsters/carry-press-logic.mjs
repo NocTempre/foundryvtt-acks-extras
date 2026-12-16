@@ -115,7 +115,7 @@ function pressFor(kind, live, say) {
 export function carryControls({ stack, pristine = 0, resolve, where, live = () => null, owns = () => true, runnable, say, tr }) {
   const out = [];
   const roster = stack?.roster ?? [];
-  const generated = !!stack?.gen?.part;
+  const generated = Boolean(stack?.gen?.part);
   for (const [rowKey, raw] of Object.entries(stack?.gen?.carry ?? {})) {
     const share = shareOf(raw);
     const row = share ? resolve(rowKey) : null;

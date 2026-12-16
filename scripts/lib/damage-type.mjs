@@ -61,7 +61,7 @@ const gameNow = () => (typeof game === "undefined" ? undefined : game);
 export function damageTypeIcon(key) {
   if (!key || !Object.hasOwn(DAMAGE_TYPES, key)) return UNTYPED_ICON;
   const core = key === "varies" ? CORE_VARIES : key;
-  return `acks-icon acks-icon-${core.replace(/[A-Z]/gu, (c) => `-${c.toLowerCase()}`)}`;
+  return `acks-icon acks-icon-${core.replaceAll(/[A-Z]/gu, (c) => `-${c.toLowerCase()}`)}`;
 }
 
 /**

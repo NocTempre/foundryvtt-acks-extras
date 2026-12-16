@@ -42,7 +42,7 @@ const source = JSON.parse(fs.readFileSync(path.join(HERE, "..", "..", "register"
 
 // A printed label is "accounted for" when some award ref's own name, or a
 // printed-name alias the source matrix records for that ref, matches it.
-const key = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+const key = (s) => String(s ?? "").toLowerCase().replaceAll(/[^a-z0-9]/g, "");
 const aliasesByRef = new Map();
 for (const rows of Object.values(source.table)) {
   for (const r of rows) {
@@ -111,7 +111,7 @@ for (const [id, e] of classes) {
     if (m) known.add(key(m[1]));
     // A `from.pattern` opens with the printed label; keep its leading letters.
     const p = a.from?.pattern;
-    if (p) known.add(key((/^[A-Za-z ,'-]+/.exec(p) ?? [""])[0]));
+    if (p) known.add(key((/^[A-Z ,'-]+/i.exec(p) ?? [""])[0]));
   }
 
   const options = new Set((OPTIONS[e.meta?.key] ?? []).map(key));
@@ -160,7 +160,7 @@ for (const [id, e] of classes) {
   }
   const uniq = [...new Set(gaps)];
   missing += uniq.length;
-  console.log(`${uniq.length ? "GAP  " : "ok   "} ${id.padEnd(34)} ${(e.awards ?? []).length} award(s)${uniq.length ? "  — unaccounted: " + uniq.join(", ") : ""}`);
+  console.log(`${uniq.length ? "GAP  " : "ok   "} ${id.padEnd(34)} ${(e.awards ?? []).length} award(s)${uniq.length ? `  — unaccounted: ${uniq.join(", ")}` : ""}`);
 }
 
 console.log(`\n${classes.length} class(es); ${missing} unaccounted printed label(s).`);

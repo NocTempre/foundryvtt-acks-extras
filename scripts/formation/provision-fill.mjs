@@ -81,7 +81,7 @@ async function countAsMeal(actor, days) {
  */
 export const foodFillSource = Object.freeze({
   id: "food",
-  claims: (item) => !!sizedOf(item, EATEN),
+  claims: (item) => Boolean(sizedOf(item, EATEN)),
   read(item) {
     const provision = sizedOf(item, EATEN);
     return provision ? readDays(provision, provision.days) : null;
@@ -109,7 +109,7 @@ export const foodFillSource = Object.freeze({
  */
 export const waterFillSource = Object.freeze({
   id: "water",
-  claims: (item) => !!sizedOf(item, ["water"]),
+  claims: (item) => Boolean(sizedOf(item, ["water"])),
   read(item) {
     const provision = sizedOf(item, ["water"]);
     return provision ? readDays(provision, provision.left) : null;

@@ -54,14 +54,14 @@ check("every shared table is the shared extraction", Object.entries(MAGIC_ITEM_E
 const tables = MAGIC_ITEM_EXTRACTIONS.tables;
 for (const [id, extraction] of Object.entries(tables)) {
   const anchors = [extraction.locate, extraction.startAfter, extraction.stopAt, extraction.locateKey, extraction.locateHeadingKey].filter((a) => a != null);
-  check(`${id}: names a page by a phrase`, !!extraction.locate);
+  check(`${id}: names a page by a phrase`, Boolean(extraction.locate));
   check(`${id}: no anchor holds a figure`, anchors.every((a) => !/\d/.test(a)));
   check(`${id}: reads the Judges Journal`, extraction.book === "jj");
   if (extraction.over) {
     const over = extraction.over;
     check(`${id}: its overlay reads the Treasure Tome`, over.book === "tt");
-    check(`${id}: its overlay names a page by a phrase with no figure in it`, !!over.locate && !/\d/.test(over.locate));
-    check(`${id}: its overlay is a whole extraction`, over.shape === "gridRows" && !!over.rows && !!over.cellColumns && Number.isFinite(over.printedPage));
+    check(`${id}: its overlay names a page by a phrase with no figure in it`, Boolean(over.locate) && !/\d/.test(over.locate));
+    check(`${id}: its overlay is a whole extraction`, over.shape === "gridRows" && Boolean(over.rows) && Boolean(over.cellColumns) && Number.isFinite(over.printedPage));
   }
 }
 check("every raw key the binding names has an extraction", [...Object.values(LISTS).flatMap((c) => Object.values(c).flat()), ...Object.values(ARMS_RAW_KEYS)].every((k) => k in tables));
@@ -273,7 +273,7 @@ const place = (raw, books = zz(BLADE)) => magicItemPlacement(raw, { books });
   check("a tail's inner bands of a hopping list carry no ref", p.engine.classic.potions[1].sub.every((s) => !("ref" in s)));
   check("a row's own book decides: the same words in the other book's index do not link a placed list", p.engine.subtables.potions1[0].ref !== "jj.item9");
   const none = magicItemPlacement(raw, { books: zz(BLADE) });
-  check("with no keys passed no row is linked at all", JSON.stringify(none.engine).indexOf("\"ref\"") === -1);
+  check("with no keys passed no row is linked at all", !JSON.stringify(none.engine).includes("\"ref\""));
 }
 {
   const bands = [{ min: 1, max: 3, item: "Zz Alpha [ab]" }, { min: 4, max: 4, sub: [{ min: 1, max: 5, item: "Zz Beta" }, { min: 6, max: 9 }] }];
@@ -357,11 +357,11 @@ eq("a minus is a signed figure too, in the page's marks", [bonusNoun("Tine -1"),
   eq("the ammunition grid is refused by its key", armsOf(withTome.classic.weapons)["Pellet +1 (2d6)"], null);
 
   eq("the kind list's rows link the grid their words lead, the ammunition kind and an unnamed kind none", armsOf(withTome.weaponKinds.bands), {
-    Cleaver: { grid: "armsAxe" },
-    Pellet: null,
-    Twang: { grid: "armsBow" },
+    "Cleaver": { grid: "armsAxe" },
+    "Pellet": null,
+    "Twang": { grid: "armsBow" },
     "Odd Gear": { grid: "armsOther" },
-    Zork: null,
+    "Zork": null,
   });
   check("a row that does not link carries no arms key at all", !("arms" in withTome.classic.swords.find((b) => b.item === "Plain Tine")) && !("arms" in withTome.weaponKinds.bands.find((b) => b.item === "Pellet")));
   eq("the grid captions are kept beside the list captions, by grid id", [withTome.captions.armsSword, withTome.captions["classic.swords"]], ["Tines Kind (roll d9)", "Zz Swords"]);
@@ -379,7 +379,7 @@ eq("a minus is a signed figure too, in the page's marks", [bonusNoun("Tine -1"),
 check("PRODUCES names the arms raw tables as sources of the captions", Object.values(ARMS_RAW_KEYS).every((k) => PRODUCES[MAGIC_ITEM_DOC_ID].captions.includes(k)));
 check("PRODUCES names the Tome's kind list among its raw tables", PRODUCES[MAGIC_ITEM_DOC_ID].weaponKinds?.includes("tomeWeaponKindRaw"));
 
-eq("no book's map: no list is unplaced and no subtables table",[place(sharedRaw(), {}).unplaced, "subtables" in place(sharedRaw(), {}).engine], [[], false]);
+eq("no book's map: no list is unplaced and no subtables table", [place(sharedRaw(), {}).unplaced, "subtables" in place(sharedRaw(), {}).engine], [[], false]);
 check("PRODUCES carries the engine tables the Journal's lists make", Object.keys(PRODUCES[MAGIC_ITEM_DOC_ID]).includes("classicType"));
 
 console.log(`test-magic-item-binding: ${pass} checks passed.`);

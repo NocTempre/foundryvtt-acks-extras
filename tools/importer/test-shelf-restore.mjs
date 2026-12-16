@@ -54,7 +54,7 @@ check("an empty shelf opens nothing", registers("gm", {}), []);
 // The restore asks the predicate, with no reading of its own beside it.
 {
   const boot = readFileSync(new URL("../../scripts/importer/module.mjs", import.meta.url), "utf8");
-  const restore = boot.match(/async function restoreShelf\(\) \{[\s\S]*?\n\}/)?.[0] ?? "";
+  const restore = (/async function restoreShelf\(\) \{[\s\S]*?\n\}/.exec(boot))?.[0] ?? "";
   ok("restoreShelf is found", restore.length > 0);
   ok("restoreShelf fetches nothing", !/fetch\(|openBook\(|connectBookUrl\(|ingestBook\(|openChecked\(/.test(restore));
   ok("restoreShelf awaits nothing, so no other path can open a book while it runs", !/\bawait\b/.test(restore.replace("async function restoreShelf", "")));

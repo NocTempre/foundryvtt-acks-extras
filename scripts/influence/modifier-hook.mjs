@@ -26,8 +26,8 @@ export function collectModifiers({ actor, targetActor, mode = null, callerModifi
   const modifiers = [...(own ?? [])];
   try {
     Hooks.callAll(HOOKS.INFLUENCE_MODIFIERS, { actor, targetActor, mode, modifiers });
-  } catch (err) {
-    console.error(`${MODULE_ID} | ${HOOKS.INFLUENCE_MODIFIERS} listener failed`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | ${HOOKS.INFLUENCE_MODIFIERS} listener failed`, error);
   }
   return modifiers;
 }

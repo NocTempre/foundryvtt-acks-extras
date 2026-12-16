@@ -100,8 +100,8 @@ export class SacrificeWindow extends WatchMixin(HandlebarsApplicationMixin(Appli
     const context = await super._prepareContext(options);
     try {
       await foundry.applications.handlebars.loadTemplates([BUCKET_TEMPLATE, BUCKET_ROW_TEMPLATE, ROW_PARTIAL]);
-    } catch (err) {
-      console.error(`${MODULE_ID} | the sacrifice's partials could not be loaded`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | the sacrifice's partials could not be loaded`, error);
     }
     const caster = await casterFacts(this.#actor);
     const state = this.#shared;
@@ -233,8 +233,8 @@ export class SacrificeWindow extends WatchMixin(HandlebarsApplicationMixin(Appli
         return;
       }
       if (!result.nothing) await clearRecord(this.#actor);
-    } catch (err) {
-      console.error(`${MODULE_ID} | the sacrifice failed`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | the sacrifice failed`, error);
       notifyFault("error", game.i18n.localize(`${LANG_PREFIX}.sacrifice.refused.failed`));
     } finally {
       this.#acting = false;

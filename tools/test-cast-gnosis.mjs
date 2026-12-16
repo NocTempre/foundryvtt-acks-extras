@@ -543,8 +543,8 @@ t("a blank target and a pace not imported are findings with the table's page", (
 t("the findings are the resolver's own blocks, so a dry run adds none of its own", () => {
   const w = world();
   const direct = resolveCeremony({ ...G.gnosisInput(w.ctx(), { pace: "hasty" }, { prose: null, capAt: null, readActorState: S.readActorState }), natural: null }, tablesOf());
-  const keys = direct.blocks.map((b) => b.key);
-  assert.ok(keys.includes("noRoll") && keys.includes("noSetHighEnough"), "both are in the resolver's blocks");
+  const keys = new Set(direct.blocks.map((b) => b.key));
+  assert.ok(keys.has("noRoll") && keys.has("noSetHighEnough"), "both are in the resolver's blocks");
   assert.deepEqual(w.proc.verdicts(w.ctx(), { pace: "hasty" }), [], "and neither reaches the seam");
 });
 
@@ -570,7 +570,7 @@ const LANG = JSON.parse(fs.readFileSync(new URL("../lang/en.json", import.meta.u
 /** The live formatter's stand-in: the shipped string, every {name} it formats given, and a key that is not shipped refused. */
 const realLoc = (key, data = {}) => {
   assert.ok(Object.hasOwn(LANG, key), `a shipped string exists for ${key}`);
-  return LANG[key].replace(/\{(\w+)\}/g, (_m, name) => {
+  return LANG[key].replaceAll(/\{(\w+)\}/g, (_m, name) => {
     assert.ok(name in data, `${key} formats {${name}} and the data gives it`);
     return String(data[name]);
   });
@@ -653,7 +653,7 @@ t("the band is worded for the dialog: each pace has its word and glyph (the game
   assertClean(icons, "band");
   assert.deepEqual(icons.paces.map((p) => [p.key, p.selected, p.word]), [["hasty", false, "Hasty"], ["regular", true, "Regular"], ["methodical", false, "Methodical"]]);
   assert.ok(icons.paces.every((p) => /^modules\/game-icons-net\/blacktransparent\/[a-z-]+\.svg$/.test(p.glyph.src) && !p.glyph.fa));
-  assert.ok(plain.paces.every((p) => /^fa-/.test(p.glyph.fa) && !p.glyph.src));
+  assert.ok(plain.paces.every((p) => p.glyph.fa.startsWith("fa-") && !p.glyph.src));
   assert.ok(icons.paces.every((p) => p.tip.length > 0), "each option's tooltip names its row's page");
   assert.equal(icons.paces[0].time, "7 weeks", "the time cell is cleaned of its footnote mark");
   assert.deepEqual(icons.parts.map((p) => p.key), ["target", "wisdom", "pace", "situational", "needs"]);

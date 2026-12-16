@@ -91,7 +91,7 @@ export function costInputsFrom(data, variations = []) {
   return {
     base: Number(flags.pristine?.cost ?? data?.system?.cost ?? 0),
     variations: variations.map((v) => ({
-      hidden: !!v.system?.hidden,
+      hidden: Boolean(v.system?.hidden),
       baseMul: Number(v.system?.cost?.baseMul ?? 1),
       add: Number(v.system?.cost?.add ?? 0),
       mul: Number(v.system?.cost?.mul ?? 1),
@@ -113,7 +113,7 @@ export function costInputsFrom(data, variations = []) {
  */
 export function costSeenFrom(data, variations = [], { gm = false } = {}) {
   const current = Number(data?.system?.cost ?? 0);
-  if (gm || !variations.some((v) => v?.system?.hidden)) return current;
+  if (gm || variations.every((v) => !v?.system?.hidden)) return current;
   return priceViews({ ...costInputsFrom(data, variations), current }).seenFinal;
 }
 

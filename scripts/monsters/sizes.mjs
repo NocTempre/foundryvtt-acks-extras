@@ -77,7 +77,7 @@ export const SIZING_TABLES = Object.freeze([SIZE_TABLE, SQUARE_TABLE]);
  */
 export const ensureSizeTables = (tableIds = SIZING_TABLES) => ensure(SIZE_DOC, tableIds);
 
-const PAIR = /(\d+(?:\.\d+)?)\s*[×xX]\s*(\d+(?:\.\d+)?)/;
+const PAIR = /(\d+(?:\.\d+)?)\s*[×x]\s*(\d+(?:\.\d+)?)/i;
 const FRACTION = /(\d+)\s*\/\s*(\d+)/;
 const FIGURE = /\d+(?:\.\d+)?/;
 

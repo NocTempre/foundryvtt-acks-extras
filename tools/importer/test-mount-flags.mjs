@@ -27,7 +27,7 @@ check("an unqualified name is its own species", animalSpecies("Ox") === "ox");
 const entries = [
   { name: "Qadar, Light Riding", meta: { group: "animal" } },
   { name: "Qadar, Heavy War", meta: { group: "animal" } },
-  { name: "Zeth, War", meta: { group: "animal" } },   // a war beast with no riding form
+  { name: "Zeth, War", meta: { group: "animal" } }, // a war beast with no riding form
   { name: "Bruk, Draft", meta: { group: "animal" } },
   { name: "Not An Animal, Riding", meta: { group: "gear" } },
 ];

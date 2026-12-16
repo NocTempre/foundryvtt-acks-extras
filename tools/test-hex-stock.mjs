@@ -52,10 +52,10 @@ const BANDS = [
   { min: 8, max: 8, kind: "unique" },
 ];
 const tables = (extra = {}) => ({
-  lairsPerHex: { grassland: "1d4", forest: "2d4+1", hillsRocky: "1d6-3" },
-  settledLairShare: { civilized: 0.5, borderlands: 0.4, outlands: 0.25 },
-  lairSubstitution: BANDS,
-  rarity: {
+  "lairsPerHex": { grassland: "1d4", forest: "2d4+1", hillsRocky: "1d6-3" },
+  "settledLairShare": { civilized: 0.5, borderlands: 0.4, outlands: 0.25 },
+  "lairSubstitution": BANDS,
+  "rarity": {
     unsettled: [{ min: null, max: 10, rarity: "common" }, { min: 11, max: null, rarity: "rare" }],
     borderlands: [{ min: null, max: null, rarity: "common" }],
   },
@@ -63,7 +63,7 @@ const tables = (extra = {}) => ({
     common: [{ min: null, max: 50, name: "QQ Prowler" }, { min: 51, max: null, name: "QQ Stalker" }],
     rare: [{ min: null, max: null, name: "QQ Terror" }],
   },
-  terrainEncounters: LISTS,
+  "terrainEncounters": LISTS,
   ...extra,
 });
 const register = (extra) => {
@@ -119,7 +119,7 @@ let res = stockHex({
   mintId: counter("u"),
 });
 assert.ok(res.ok);
-let rec = res.record;
+const rec = res.record;
 assert.equal(rec.count, 3);
 assert.equal(rec.rolled, 3);
 assert.equal(rec.dice, "1d4");
@@ -275,7 +275,7 @@ assert.deepEqual(fc, { n: 3 }, "a roll equal to the truth is rolled again");
 fc = falseCount({ record: { dice: "1d4", share: 0.5 }, truth: 2, rng: rig(face(3, 4)) });
 assert.deepEqual(fc, { n: 1 }, "the share is applied to the false roll, ties down");
 let seed = 7;
-const lcg = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
+const lcg = () => { seed = (seed * 48_271) % 2_147_483_647; return seed / 2_147_483_647; };
 for (let i = 0; i < 200; i++) {
   const truth = 1 + (i % 4);
   const got = falseCount({ record: diceRecord, truth, rng: lcg });

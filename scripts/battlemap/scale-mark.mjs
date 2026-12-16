@@ -44,7 +44,7 @@ export const SCALE_MARK_NAME = "acks-extras-scale-mark";
 export const SETTING_SCALE_MARK = "scaleMark";
 
 /** The mark's colour: none of core's disposition, party or control colours. */
-const MARK_COLOR = 0xff5caa;
+const MARK_COLOR = 0xFF_5C_AA;
 
 /**
  * The render flags of a token refresh that can change what the mark says or
@@ -69,7 +69,7 @@ const KEYS = Object.freeze({
 
 /** Whether a token refresh's render flags carry one the mark answers. */
 export function carriesScaleFlag(flags) {
-  return !!flags && SCALE_FLAGS.some((flag) => flags[flag]);
+  return Boolean(flags) && SCALE_FLAGS.some((flag) => flags[flag]);
 }
 
 /**
@@ -89,7 +89,7 @@ export function markKey({ w, h, shape, verdict, ui }) {
 }
 
 /** Whether this seat draws the mark. */
-const enabled = () => !!game.settings.get(MODULE_ID, SETTING_SCALE_MARK);
+const enabled = () => Boolean(game.settings.get(MODULE_ID, SETTING_SCALE_MARK));
 
 /** The mark on a token, or null. */
 export function markOf(token) {
@@ -151,14 +151,14 @@ function drawMark(mark, token, ui) {
   const outline = thickness * 2.4;
   const rim = thickness * 1.75;
   mark.clear();
-  mark.lineStyle({ width: outline, color: 0x000000, alignment: 1 });
+  mark.lineStyle({ width: outline, color: 0x00_00_00, alignment: 1 });
   mark.drawShape(shape);
   mark.lineStyle({ width: rim, color: MARK_COLOR, alignment: 1 });
   mark.drawShape(shape);
   const from = handleAnchor(shape);
   const length = Math.max(thickness * 4, Math.min(token.w, token.h) * 0.3);
   const to = { x: from.x + length * Math.SQRT1_2, y: from.y + length * Math.SQRT1_2 };
-  mark.lineStyle({ width: outline, color: 0x000000, alignment: 0.5, cap: "round" });
+  mark.lineStyle({ width: outline, color: 0x00_00_00, alignment: 0.5, cap: "round" });
   mark.moveTo(from.x, from.y).lineTo(to.x, to.y);
   mark.lineStyle({ width: rim, color: MARK_COLOR, alignment: 0.5, cap: "round" });
   mark.moveTo(from.x, from.y).lineTo(to.x, to.y);
@@ -177,7 +177,7 @@ function removeMark(mark) {
 export function refreshMark(token) {
   if (!token || token.destroyed || !token.shape) return;
   const existing = markOf(token);
-  const here = !!canvas?.ready && !token.isPreview && token.document?.parent?.id === canvas.scene?.id;
+  const here = Boolean(canvas?.ready) && !token.isPreview && token.document?.parent?.id === canvas.scene?.id;
   const found = here && enabled() ? judge(token) : null;
   if (!found) return removeMark(existing);
   const ui = canvas.dimensions?.uiScale ?? 1;
@@ -210,10 +210,10 @@ let reported = false;
 function guarded(work) {
   try {
     work();
-  } catch (err) {
+  } catch (error) {
     if (reported) return;
     reported = true;
-    console.error(`${MODULE_ID} | scale mark failed`, err);
+    console.error(`${MODULE_ID} | scale mark failed`, error);
   }
 }
 
@@ -285,7 +285,7 @@ export function readoutLines(found, detailed) {
 function showReadout(mark, token, found) {
   const ui = canvas.dimensions?.uiScale ?? 1;
   const text = readoutTextOn(mark, token, 0);
-  text.text = readoutLines(found, !!game.user?.isGM || !!found.doc.isOwner).join("\n");
+  text.text = readoutLines(found, Boolean(game.user?.isGM) || Boolean(found.doc.isOwner)).join("\n");
   const plate = token.nameplate;
   const top = plate?.visible ? plate.y + plate.height : token.h;
   text.position.set(token.w / 2, top + 2 * ui);

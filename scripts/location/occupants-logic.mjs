@@ -34,7 +34,7 @@ export function parseAnchor(key) {
  * @param {string} text
  * @returns {number[]}
  */
-export const hpFigures = (text) => String(text ?? "").split(/[^0-9]+/).map(Number).filter((n) => Number.isInteger(n) && n >= 1);
+export const hpFigures = (text) => String(text ?? "").split(/\D+/).map(Number).filter((n) => Number.isInteger(n) && n >= 1);
 
 /**
  * Check a window's picks against the roster as it stands now. A pick naming a stored
@@ -108,7 +108,7 @@ export function planCreature(row, { count = 0, hp = null } = {}) {
 export function groupRowTerms(existing, replaced) {
   const lines = (replaced ?? []).filter((r) => String(r?.notes ?? "").trim()).map((r) => `${r.name ?? ""}: ${String(r.notes).trim()}`);
   return {
-    hidden: !!existing?.hidden || (replaced ?? []).some((r) => r?.hidden),
+    hidden: Boolean(existing?.hidden) || (replaced ?? []).some((r) => r?.hidden),
     notes: [String(existing?.notes ?? "").trim(), ...lines].filter(Boolean).join("\n"),
   };
 }
@@ -132,10 +132,10 @@ export function rosterAfter(stored, { taken, repoint, groupUuid, groupRow }) {
   stored.forEach((row, i) => {
     if (i === standing) out.push(groupRow ?? row);
     else if (taken.has(i)) {
-      if (i === first && standing < 0 && groupRow) out.push(groupRow);
+      if (i === first && standing === -1 && groupRow) out.push(groupRow);
     } else out.push(repoint.has(i) ? { ...row, ...repoint.get(i) } : row);
   });
-  if (standing < 0 && groupRow && !taken.size) out.push(groupRow);
+  if (standing === -1 && groupRow && !taken.size) out.push(groupRow);
   return out;
 }
 
@@ -196,7 +196,7 @@ export function rowView(row, index, { kind, onScene = "", stacks = [] }) {
     formula: row.formula ?? "",
     hp: [...(row.hp ?? [])],
     notes: row.notes ?? "",
-    hidden: !!row.hidden,
+    hidden: Boolean(row.hidden),
     onScene,
     stacks,
     ticked: (kind === "creature" || kind === "person") && !onScene,

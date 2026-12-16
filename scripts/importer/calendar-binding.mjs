@@ -37,7 +37,7 @@ const rowsOf = (table) => Object.values(table ?? {}).filter((r) => r && typeof r
 
 /** A printed name as text: collapsed whitespace, null when nothing is left. */
 const nameOf = (v) => {
-  const s = String(v ?? "").replace(/\s+/g, " ").trim();
+  const s = String(v ?? "").replaceAll(/\s+/g, " ").trim();
   return s || null;
 };
 
@@ -52,7 +52,7 @@ export function firstWeekdayOf(weekRow, weekdays) {
   const key = Object.entries(weekRow).find(([, cell]) => /^1(?!\d)/.test(String(cell ?? "").trim()))?.[0];
   if (!key) return null;
   const index = weekdays.findIndex((d) => [d.name, d.label].some((n) => n && slugLabel(n) === key));
-  return index >= 0 ? index : null;
+  return index !== -1 ? index : null;
 }
 
 /**

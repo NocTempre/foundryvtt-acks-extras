@@ -40,6 +40,6 @@ export async function revealOnIdentify({ item, method, depth } = {}) {
 /** Listen for identifications; the one hook handler this feature adds for the masks. */
 export function registerIdentifyReveal() {
   Hooks.on(HOOKS.IDENTIFIED, (payload) => {
-    revealOnIdentify(payload).catch((err) => console.error(`${MODULE_ID} | lifting an item's mask after identification failed`, err));
+    revealOnIdentify(payload).catch((error) => console.error(`${MODULE_ID} | lifting an item's mask after identification failed`, error));
   });
 }

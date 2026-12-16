@@ -170,7 +170,7 @@ async function effectData({ statusId, id, holder }, description) {
     ...base,
     _id: id,
     ...(description ? { description } : {}),
-    flags: { ...(base.flags ?? {}), [MODULE_ID]: { ...(base.flags?.[MODULE_ID] ?? {}), [HELD_CONDITION_FLAG]: holder } },
+    flags: { ...base.flags, [MODULE_ID]: { ...base.flags?.[MODULE_ID], [HELD_CONDITION_FLAG]: holder } },
   };
 }
 

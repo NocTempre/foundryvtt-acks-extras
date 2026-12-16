@@ -22,12 +22,12 @@ const ok = (name, fn) => {
   chain = chain.then(async () => {
     try {
       await fn();
-    } catch (err) {
-      console.error("FAIL " + name);
-      throw err;
+    } catch (error) {
+      console.error(`FAIL ${name}`);
+      throw error;
     }
     passed++;
-    console.log("ok   " + name);
+    console.log(`ok   ${name}`);
   });
 };
 
@@ -533,7 +533,7 @@ ok("a share is drawn from the member's own pack first, then from the rest of the
 });
 
 ok("what is dealt is what is spent: even half portions and triage take exactly the pool dealt", async () => {
-  const mk = (n) => Array.from({ length: n }, (_, i) => ({ ...carrying(loaf(1, 1)), name: "M" + i }));
+  const mk = (n) => Array.from({ length: n }, (_, i) => ({ ...carrying(loaf(1, 1)), name: `M${i}` }));
   for (const policy of ["even", "triage"]) {
     const order = mk(4);
     const supply = 3;
@@ -549,7 +549,7 @@ ok("what is dealt is what is spent: even half portions and triage take exactly t
 });
 
 ok("a sum of fractions that is one day reads as one day, by the pool, the deal and the forecast", () => {
-  const tenths = Array(10).fill(0.1).reduce((n, x) => n + x, 0);
+  const tenths = new Array(10).fill(0.1).reduce((n, x) => n + x, 0);
   assert.ok(tenths < 1, "float dust leaves ten tenths just under a day");
   assert.equal(provisionForecast({ mouths: 1, water: tenths }).waterDays, 1);
   assert.equal(provisionForecast({ mouths: 1, food: tenths }).foodDays, 1);
@@ -579,4 +579,4 @@ ok("a refill sets every sized vessel to full by unsetting what is left, and skip
 });
 
 await chain;
-console.log("\ntest-provisions: all " + passed + " checks passed");
+console.log(`\ntest-provisions: all ${passed} checks passed`);

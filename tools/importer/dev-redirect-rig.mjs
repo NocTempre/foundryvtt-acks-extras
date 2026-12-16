@@ -58,7 +58,7 @@ http.createServer((req, res) => {
 const proxy = http.createServer((req, res) => {
   if ((req.method === "GET" || req.method === "HEAD") && req.url.startsWith(MODULE_PATH)) {
     if (WATCHED.test(req.url)) console.log(`proxy 307 ${req.url}`);
-    res.writeHead(307, { Location: `http://127.0.0.1:${filesPort}${FILES_PATH}${req.url.slice(MODULE_PATH.length)}`, "Cache-Control": "no-store" });
+    res.writeHead(307, { "Location": `http://127.0.0.1:${filesPort}${FILES_PATH}${req.url.slice(MODULE_PATH.length)}`, "Cache-Control": "no-store" });
     res.end();
     return;
   }

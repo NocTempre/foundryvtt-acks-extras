@@ -74,7 +74,7 @@ export const nextOf = (census, entry) => census.entries[census.entries.findIndex
 /** Whether a heading's folded name is the start of another heading's on its own page: a display anchor would find that one first. */
 function prefixesAnother(census, entry) {
   const mine = foldLabel(entry.heading);
-  return !!mine && census.entries.some((o) => o.n !== entry.n && o.pdfPage === entry.pdfPage && foldLabel(o.heading).startsWith(mine));
+  return Boolean(mine) && census.entries.some((o) => o.n !== entry.n && o.pdfPage === entry.pdfPage && foldLabel(o.heading).startsWith(mine));
 }
 
 /**
@@ -91,7 +91,7 @@ export function seedRows(census, { book, pages, clear = null, spanOf = (e) => e.
     if (!MAGIC_CATEGORIES.includes(entry.category)) throw new Error(`ordinal ${entry.n}: category ${JSON.stringify(entry.category)} is outside the vocabulary`);
     const span = spanOf(entry, nextOf(census, entry));
     const row = { id: `${book}.item${entry.n}`, kind: "kind.magicItem", book };
-    const words = String(entry.heading ?? "").replace(/\s+/g, " ").trim();
+    const words = String(entry.heading ?? "").replaceAll(/\s+/g, " ").trim();
     if (clear?.has(entry.n) && words && !/\d/.test(words)) {
       Object.assign(row, { name: words });
       if (prefixesAnother(census, entry)) {
@@ -123,7 +123,7 @@ export function boundaryProblems(census, rows, pages) {
   const inBatch = new Set(entriesOn(census, pages).map((e) => e.n));
   const out = [];
   for (const row of rows) {
-    const n = +row.id.split(".item")[1];
+    const n = +row.id.split(".item", 2)[1];
     for (const p of row.pages.slice(1)) {
       if ((census.entries ?? []).some((e) => isItem(e) && e.pdfPage === p && !inBatch.has(e.n))) out.push(n);
     }
@@ -298,7 +298,7 @@ export function firstBodyLine(runs, bodyMaxH) {
 export function opensWith(line, pattern) {
   if (!line) return true;
   const m = new RegExp(pattern, "i").exec(line);
-  return !!m && line.slice(0, m.index).trim() === "";
+  return Boolean(m) && line.slice(0, m.index).trim() === "";
 }
 
 /**
@@ -309,7 +309,7 @@ export function opensWith(line, pattern) {
 export function labelAfterVariant(line, pattern) {
   if (!line) return false;
   const m = new RegExp(pattern, "i").exec(line);
-  return !!m && line.slice(0, m.index).trim() !== "";
+  return Boolean(m) && line.slice(0, m.index).trim() !== "";
 }
 
 /**
@@ -345,17 +345,17 @@ async function main(argv) {
   const variant = new Set();
   for (const entry of entriesOn(census, pages)) {
     spanOf.set(entry.n, entry.pages ?? (await spans(entry, nextOf(census, entry))));
-    if (firstLocator && (await variantBeforeLabel(ctxPdf, entry, firstLocator, !!BOOK_CODE[book]?.itemLabelsAtEnd))) variant.add(entry.n);
+    if (firstLocator && (await variantBeforeLabel(ctxPdf, entry, firstLocator, Boolean(BOOK_CODE[book]?.itemLabelsAtEnd)))) variant.add(entry.n);
   }
   const dir = path.join(REPO, "register", book);
   if (cmd === "seed") {
     const verdictPath = arg(argv, "--verdict");
-    const clear = verdictPath ? new Set(readJson(verdictPath).clear ?? []) : null;
+    const clear = verdictPath ? new Set(readJson(verdictPath).clear) : null;
     const seeded = seedRows(census, { book, pages, clear, spanOf: (e) => spanOf.get(e.n), variantLed: (e) => variant.has(e.n), named: new Date().toLocaleDateString("sv-SE") });
     const refused = boundaryProblems(census, seeded.rows, pages);
-    const ords = seeded.rows.map((r) => +r.id.split(".item")[1]);
-    console.log(`seed ${book} PDF ${pages[0]}-${pages[1]}: ${seeded.rows.length} rows, ordinals ${ords[0]}-${ords[ords.length - 1]}; cleared ${seeded.cleared.length}, flagged ${seeded.flagged.length}, hash fallback [${seeded.hashFallback}], variant-led [${seeded.variantLed}]`);
-    const multi = seeded.rows.filter((r) => r.pages.length > 1).map((r) => +r.id.split(".item")[1]);
+    const ords = seeded.rows.map((r) => +r.id.split(".item", 2)[1]);
+    console.log(`seed ${book} PDF ${pages[0]}-${pages[1]}: ${seeded.rows.length} rows, ordinals ${ords[0]}-${ords.at(-1)}; cleared ${seeded.cleared.length}, flagged ${seeded.flagged.length}, hash fallback [${seeded.hashFallback}], variant-led [${seeded.variantLed}]`);
+    const multi = seeded.rows.filter((r) => r.pages.length > 1).map((r) => +r.id.split(".item", 2)[1]);
     console.log(`spanning pages: [${multi}]`);
     if (refused.length) {
       console.error(`refused: ordinals [${refused}] span onto a page whose other headings are not in this batch; move the boundary`);
@@ -423,8 +423,8 @@ async function main(argv) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  main(process.argv.slice(2)).catch((err) => {
-    console.error(err.message);
+  main(process.argv.slice(2)).catch((error) => {
+    console.error(error.message);
     process.exit(1);
   });
 }

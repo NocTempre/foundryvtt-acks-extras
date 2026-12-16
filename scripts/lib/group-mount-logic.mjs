@@ -99,10 +99,10 @@ export function dropTokenLink(delta, flagKey) {
   const links = /** @type {Record<string, {uuid?: unknown} | undefined>} */ (own);
   const uuid = links[flagKey]?.uuid;
   if (typeof uuid !== "string" || !uuid.includes(".Token.")) return copy;
-  // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- plain stored data; the caller names the key
+
   delete links[flagKey];
   const flags = copy.flags ?? {};
-  // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- plain stored data under the module's own scope
+
   if (!Object.keys(links).length) delete flags[MODULE_ID];
   if (!Object.keys(flags).length) delete copy.flags;
   return copy;

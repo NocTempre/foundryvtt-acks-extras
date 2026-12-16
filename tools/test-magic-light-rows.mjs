@@ -46,7 +46,7 @@ t("each light row locates its bands and ships none: no figure rides in the extra
   assert.deepEqual(intoOf(lightOf(TIMED)), ["lightBands.bright", "lightBands.dim"], "the timed form prints no daylight band, so none is located");
   assert.deepEqual(intoOf(lightOf(PERPETUAL)), ["lightBands.daylight", "lightBands.bright", "lightBands.dim"]);
   for (const id of [TIMED, PERPETUAL]) {
-    assert.ok(!rowsOf(id).some((r) => "lightBands" in r), `${id}: no row states its bands`);
+    assert.ok(rowsOf(id).every((r) => !("lightBands" in r)), `${id}: no row states its bands`);
     assert.deepEqual(spellExtractionProblems({ effects: rowsOf(id) }), [], `${id} register`);
     assert.deepEqual(spellExtractionProblems({ effects: cookbook[id].fields.effects.specs }), [], `${id} cookbook`);
     assert.deepEqual(cookbook[id].fields.effects.specs, rowsOf(id), `${id}: the compiled specs are the register's`);

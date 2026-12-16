@@ -140,7 +140,7 @@ export function mockRegion({ rings = [], holes = [], shapes = [], behaviors = []
       const area = ringArea(points);
       if (!innermost || area < innermost.area) innermost = { area, isHole };
     }
-    return !!innermost && !innermost.isHole;
+    return Boolean(innermost) && !innermost.isHole;
   };
   // The nearest point of any outline, a hole's included: core's tree answers
   // with the nearest rim of the node the point stands in, which for a point off
@@ -260,7 +260,7 @@ export function gridShape(cells, { grid, hole = false }) {
 const plainShape = ({ grid: _grid, testPoint: _test, ...data }) => structuredClone(data);
 
 /** A shape's data as a shape: a `grid` one gets its `testPoint`, any other is kept as given. */
-const hydrate = (data, grid) => (data.type === "grid" ? gridShape(data.offsets ?? [], { grid, hole: !!data.hole }) : { ...data });
+const hydrate = (data, grid) => (data.type === "grid" ? gridShape(data.offsets ?? [], { grid, hole: Boolean(data.hole) }) : { ...data });
 
 /**
  * A painted Region as a document: flags, `shapes` (each a live `gridShape`),
@@ -301,7 +301,7 @@ export function paintRegion({ grid, flag, value, cells, shapes, flags = {}, id =
       for (const [path, value] of Object.entries(patch)) {
         if (path === "shapes") this.shapes = value.map((s) => hydrate(s, grid));
         else if (path.startsWith("flags.")) {
-          const [, ns, key] = path.split(".");
+          const [, ns, key] = path.split(".", 3);
           (this.flags[ns] ??= {})[key] = value;
         } else this[path] = value;
       }

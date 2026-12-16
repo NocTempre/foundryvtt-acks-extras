@@ -132,11 +132,11 @@ export class DemandGenerator extends RulesMixin(PicksMixin(HandlebarsApplication
     for (const row of profile?.rolls ?? []) a[row.category] = Number(row.a) || 0;
     return {
       ageBand: profile?.ageBand ?? null,
-      water: new Set(profile?.water ?? []),
-      biome: new Set(profile?.biome ?? []),
+      water: new Set(profile?.water),
+      biome: new Set(profile?.biome),
       elevation: profile?.elevation ?? null,
       landRevenueGp: profile?.landRevenueGp ?? null,
-      races: new Set(profile?.races ?? []),
+      races: new Set(profile?.races),
       a,
       picks: (profile?.landPicks ?? []).map((p) => ({ category: p.category, delta: Number(p.delta) || 0 })),
       pickDelta: null,
@@ -170,7 +170,7 @@ export class DemandGenerator extends RulesMixin(PicksMixin(HandlebarsApplication
     context.countsLine = counts
       ? t("counts", { plus: counts.plus, plusDelta: signed(counts.plusDelta), minus: counts.minus, minusDelta: signed(counts.minusDelta) })
       : "";
-    context.canRollPicks = !!counts && hasRandomBands(catalog);
+    context.canRollPicks = Boolean(counts) && hasRandomBands(catalog);
 
     const labelOf = new Map(catalog.map((row) => [row.key, row.label]));
     context.picks = s.picks.map((p, index) => ({ index, label: labelOf.get(p.category) ?? p.category, delta: signed(p.delta) }));

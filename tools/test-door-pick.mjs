@@ -34,12 +34,15 @@ class Node {
     this.children.push(child);
     return child;
   }
+
   removeChild(child) {
     this.children = this.children.filter((c) => c !== child);
   }
+
   on(name, fn) {
     this.handlers[name] = fn;
   }
+
   destroy() {
     this.destroyed = true;
   }
@@ -101,7 +104,7 @@ globalThis.document = {
   addEventListener: (type, fn) => listeners.push({ type, fn }),
   removeEventListener: (type, fn) => {
     const i = listeners.findIndex((l) => l.type === type && l.fn === fn);
-    if (i >= 0) listeners.splice(i, 1);
+    if (i !== -1) listeners.splice(i, 1);
   },
 };
 
@@ -196,8 +199,10 @@ await ok("a blank range is not measured; a gap that cannot be measured reads as 
 });
 
 await ok("a caster with no token on the scene reaches no door, for a Judge too, range or none", () => {
-  for (const isGM of [false, true]) for (const rangeFeet of [null, 30]) {
-    assert.deepEqual(judgeDoor({ c: nearC }, { isGM, rangeFeet, from: null, measure: () => 1 }), { ok: false, reason: "noToken" });
+  for (const isGM of [false, true]) {
+    for (const rangeFeet of [null, 30]) {
+      assert.deepEqual(judgeDoor({ c: nearC }, { isGM, rangeFeet, from: null, measure: () => 1 }), { ok: false, reason: "noToken" });
+    }
   }
 });
 
@@ -319,7 +324,7 @@ await ok("Enter skips, Escape and a right press cancel, and typing Enter in a fi
 
 await ok("a canvas torn down under the pick cancels it, and a second pick cancels the first", async () => {
   const { token } = setCanvas([control("w1", DOOR, nearC)]);
-  let picked = pickDoor({ caster: casterActor, casterToken: token, text });
+  const picked = pickDoor({ caster: casterActor, casterToken: token, text });
   for (const { name, fn } of [...hooks.values()]) if (name === "canvasTearDown") fn();
   assert.equal(await picked, null);
 

@@ -178,7 +178,7 @@ console.log("the value badge on an undetected item");
 /** The value badge for a snapshot with `magic`, price and disguise as given. */
 const badgeFor = (markets, viewer, { disguised = false } = {}) => {
   const s = snap(magicSnapshotOf(mockItem({ markets }), markets));
-  s.price = { lines: [], final: 10000, apparent: 15 };
+  s.price = { lines: [], final: 10_000, apparent: 15 };
   if (disguised) s.disguise = { enabled: true, active: true, trueName: "Test Blade", apparentName: "Old Sword" };
   return buildItemSheetModel(s, { editable: true, ...viewer }).band;
 };
@@ -215,9 +215,9 @@ const ledgerFor = (markets, viewer, { disguised = false } = {}) => {
     base: 400,
     lines: [
       { key: "listed", label: "Listed", op: null, amount: 400, running: 400 },
-      { key: "masterwork", label: "Masterwork", op: "add", amount: 9600, running: 10000 },
+      { key: "masterwork", label: "Masterwork", op: "add", amount: 9600, running: 10_000 },
     ],
-    final: 10000,
+    final: 10_000,
     apparent: 15,
   };
   if (disguised) s.disguise = { enabled: true, active: true, trueName: "Test Blade", apparentName: "Old Sword" };

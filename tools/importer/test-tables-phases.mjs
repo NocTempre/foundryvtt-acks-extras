@@ -40,19 +40,23 @@ const check = (label, cond) => {
 const writes = { create: 0, update: 0 };
 const imports = [];
 class Coll extends Map {
-  *[Symbol.iterator]() {
+  * [Symbol.iterator]() {
     yield* this.values();
   }
+
   find(fn) {
     for (const v of this.values()) if (fn(v)) return v;
     return undefined;
   }
+
   filter(fn) {
     return [...this.values()].filter(fn);
   }
+
   some(fn) {
     return [...this.values()].some(fn);
   }
+
   map(fn) {
     return [...this.values()].map(fn);
   }
@@ -76,6 +80,7 @@ class MockItem {
     game.items.set(doc.id, doc);
     return doc;
   }
+
   static async createDocuments(list) {
     return Promise.all(list.map((d) => MockItem.create(d)));
   }
@@ -185,7 +190,7 @@ const HD = "system.builder.hdValue";
 const THIEVERY = "system.builder.thievery.value";
 const RACE = "system.race";
 const BUILD_TEXT = "testclass hd 3 fighting 2 thievery 1 arcane 2 folk 1 yields a 500 xp cost";
-const isPlain = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+const isPlain = (v) => Boolean(v) && typeof v === "object" && !Array.isArray(v);
 /** A document update as Foundry applies it: dotted keys expand, objects merge, arrays replace. */
 const mergeAt = (obj, path, value) => {
   const keys = path.split(".");
@@ -245,7 +250,7 @@ const stampedClass = async () => {
   await applyBuilderImport();
   return doc;
 };
-const buildWrite = (doc) => doc.updates.filter((u) => "system.builder.enabled" in u).at(-1);
+const buildWrite = (doc) => doc.updates.findLast((u) => "system.builder.enabled" in u);
 const stampOf = (doc) => doc.flags["acks-extras"].cookbook.read?.builder;
 
 let cls = await stampedClass();

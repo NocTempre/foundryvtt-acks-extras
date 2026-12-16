@@ -75,7 +75,7 @@ export function stackEach(card, stack, read = unitWageTables) {
 
 /** Whether a card is part of a hired unit: it has an employer, or sits inside a card that has. */
 const hiredCard = (card) =>
-  !!card.system?.unit?.employerUuid || groupAncestors(card).some((uuid) => !!fromUuidSync(uuid)?.system?.unit?.employerUuid);
+  Boolean(card.system?.unit?.employerUuid) || groupAncestors(card).some((uuid) => Boolean(fromUuidSync(uuid)?.system?.unit?.employerUuid));
 
 /** The stacks' wage figure; see the file header. */
 class UnitWageFigure extends StoredFigure {
@@ -121,7 +121,7 @@ class UnitWageFigure extends StoredFigure {
 export const unitWageFigure = figureKeeper.register(new UnitWageFigure());
 
 /** Store a card's wage figures where they differ from what it holds: an entry of the `unit` set, so the tables load first and a card is never written from a table that did not. */
-const settleUnitWage = henchmenSets.unit.command(async function settleUnitWage(card) {
+const settleUnitWage = henchmenSets.unit.command(async (card) => {
   const value = unitWageFigure.compute(card);
   const data = unitWageFigure.update(card, value);
   if (data) await card.update(data);
@@ -132,7 +132,7 @@ const settleUnitWage = henchmenSets.unit.command(async function settleUnitWage(c
  * the stacks stores the wages they bill. Registered once, at `init`.
  */
 export function installUnitWage() {
-  const settle = (card) => settleUnitWage(card).catch((err) => console.error(`${MODULE_ID} | a unit's wage could not be stored`, err));
+  const settle = (card) => settleUnitWage(card).catch((error) => console.error(`${MODULE_ID} | a unit's wage could not be stored`, error));
   Hooks.on("createActor", (card, _options, userId) => {
     if (card.type === GROUP_ACTOR_TYPE && userId === game.userId && card.system?.stacks?.length) void settle(card);
   });

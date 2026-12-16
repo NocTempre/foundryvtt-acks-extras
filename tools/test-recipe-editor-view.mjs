@@ -23,7 +23,7 @@ const tests = [];
 const t = (name, fn) => tests.push([name, fn]);
 
 const LANG = JSON.parse(readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
-const format = (key, data = {}) => (LANG[key] ?? key).replace(/\{(\w+)\}/g, (_, n) => String(data[n] ?? ""));
+const format = (key, data = {}) => (LANG[key] ?? key).replaceAll(/\{(\w+)\}/g, (_, n) => String(data[n] ?? ""));
 const loc = (key, data) => format(key, data);
 const K = (key) => `${MONSTERS_LANG}.recipe.${key}`;
 const read = (name) => readFileSync(new URL(`../templates/monsters/${name}`, import.meta.url), "utf8");
@@ -31,10 +31,10 @@ const read = (name) => readFileSync(new URL(`../templates/monsters/${name}`, imp
 /** A part in the stored shape, as the import writes it. */
 const part = (key, role, over = {}) => ({
   key, origin: REGISTER_ORIGIN, label: over.label ?? key, role,
-  source: { uuid: "", templateCell: "", stat: "", name: "", ...(over.source ?? {}) },
-  count: { dice: "", literal: null, ratioOf: "", percent: null, round: "", perUnit: "", forEvery: null, ...(over.count ?? {}) },
+  source: { uuid: "", templateCell: "", stat: "", name: "", ...over.source },
+  count: { dice: "", literal: null, ratioOf: "", percent: null, round: "", perUnit: "", forEvery: null, ...over.count },
   chance: over.chance ?? null,
-  when: { state: "", place: "", units: [], ...(over.when ?? {}) },
+  when: { state: "", place: "", units: [], ...over.when },
   branch: { group: "", band: "" },
   moraleWhileAlive: over.moraleWhileAlive ?? null, fixedHp: over.fixedHp ?? null, cite: over.cite ?? "XX p. 1", basis: over.basis ?? "page",
 });
@@ -237,9 +237,9 @@ for (const [name, fn] of tests) {
   try {
     fn();
     console.log(`ok    ${name}`);
-  } catch (err) {
+  } catch (error) {
     failures++;
-    console.error(`FAIL  ${name}\n      ${err.message}`);
+    console.error(`FAIL  ${name}\n      ${error.message}`);
   }
 }
 console.log(`\ntest-recipe-editor-view: ${tests.length - failures}/${tests.length} passed`);

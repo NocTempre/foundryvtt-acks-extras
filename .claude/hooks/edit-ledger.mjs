@@ -49,7 +49,7 @@ const TOOL = ".claude/skills/acks-commit/commit-own-hunks.mjs";
 /** A file larger than this is recorded without content. */
 const MAX_BYTES = 4 * 1024 * 1024;
 
-const unix = (text) => text.replace(/\r\n/g, "\n");
+const unix = (text) => text.replaceAll("\r\n", "\n");
 const unended = (text) => (text.endsWith("\n") ? text.slice(0, -1) : text);
 /** Whether two texts hold the same lines, whatever each does at its end. */
 const sameText = (a, b) => unended(a) === unended(b);

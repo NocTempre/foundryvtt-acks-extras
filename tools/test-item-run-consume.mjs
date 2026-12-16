@@ -28,7 +28,7 @@ const notes = [];
 const gameStub = {
   i18n: { format: (key) => key, localize: (key) => key },
   users: Users.from([{ id: "owner" }, { id: "other" }, gm]),
-  user: gm, time: { worldTime: 0 }, scenes: [], actors: { get: (id) => Object.values(uuids).find((d) => d.documentName === "Actor" && d.id === id) ?? null, [Symbol.iterator]: function* () {} }, combat: null,
+  user: gm, time: { worldTime: 0 }, scenes: [], actors: { get: (id) => Object.values(uuids).find((d) => d.documentName === "Actor" && d.id === id) ?? null, * [Symbol.iterator]() {} }, combat: null,
 };
 /** The active GM as a Player's seat sees it: a query records what it was sent and answers nothing. */
 const activeGm = () => ({ id: "gm", isSelf: true, active: true, query: async (name, data) => void emitted.push({ action: name, payload: data.payload }) });
@@ -49,6 +49,7 @@ class RollStub {
     this.total = RollStub.queue.shift() + (mod ? Number(`${mod[1]}${mod[2]}`) : 0);
     return this;
   }
+
   async toMessage() { order.push(["roll", this.formula]); }
 }
 globalThis.Roll = RollStub;
@@ -139,9 +140,16 @@ run.setUsePresenter(async (result) => {
 });
 const cardAt = (id) => messages.get(id).flags["acks-extras"].itemRunCard;
 const reset = () => {
-  presented.length = 0; posted.length = 0; order.length = 0; notes.length = 0; emitted.length = 0;
-  RollStub.queue.length = 0; RollStub.made.length = 0;
-  gameStub.combats = []; gameStub.user = gm; gameStub.users.activeGM = activeGm();
+  presented.length = 0;
+  posted.length = 0;
+  order.length = 0;
+  notes.length = 0;
+  emitted.length = 0;
+  RollStub.queue.length = 0;
+  RollStub.made.length = 0;
+  gameStub.combats = [];
+  gameStub.user = gm;
+  gameStub.users.activeGM = activeGm();
 };
 
 const priorOn = globalThis.Hooks.on;

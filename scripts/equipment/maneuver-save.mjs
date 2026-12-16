@@ -37,7 +37,7 @@ const loc = makeLoc(LANG);
 export const MANEUVER_SAVE_KIND = "maneuverSave";
 
 /** Whether an actor rides a mount or carries a rider. */
-const mountedOrCarrying = (actor) => !!mountOf(actor) || !!riderOf(actor);
+const mountedOrCarrying = (actor) => Boolean(mountOf(actor)) || Boolean(riderOf(actor));
 
 /**
  * The grip a target holds its weapon in: "two" or "one" where the target is a
@@ -100,7 +100,7 @@ const partName = (part) => loc(`maneuverSave.part.${part}`);
 export function maneuverSavePost({ maneuver, isHit, target, attacker, weapon, mods } = {}) {
   const m = MANEUVERS[maneuver];
   if (isHit !== true || !target?.uuid || !m?.save) return null;
-  const read = !!mods && Number.isFinite(mods.targetSaveMod) && !(mods.unread ?? []).length;
+  const read = Boolean(mods) && Number.isFinite(mods.targetSaveMod) && !(mods.unread ?? []).length;
   const mod = read && mods.targetSaveMod !== 0 ? mods.targetSaveMod : null;
   const parts = read ? (mods.saveParts ?? []).map((p) => `${partName(p.part)} ${signed(p.value)}`).join(" · ") : "";
   const attackerName = attacker?.name ?? "";
@@ -143,10 +143,10 @@ export function settleManeuver({ actor, item, ctx, outcome }, { post = postCard,
     const targetActor = ctx?.target?.actor ?? target?.actor ?? null;
     const mods = maneuverSaveMods({ actor, weapon: item, key, target: targetActor }, mounted ? { mounted } : {});
     card = maneuverSavePost({ maneuver: key, isHit: true, target, attacker: actor, weapon: item, mods });
-  } catch (err) {
-    console.error(`${MODULE_ID} | the maneuver's save could not be read`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | the maneuver's save could not be read`, error);
   }
-  if (card) Promise.resolve(post(card)).catch((err) => console.error(`${MODULE_ID} | the maneuver save card could not be posted`, err));
+  if (card) Promise.resolve(post(card)).catch((error) => console.error(`${MODULE_ID} | the maneuver save card could not be posted`, error));
 }
 
 /** Post a card through lib's item runner, loaded when first needed. */

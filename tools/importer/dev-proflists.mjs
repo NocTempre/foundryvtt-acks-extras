@@ -38,11 +38,11 @@ for (const f of fs.readdirSync(COOKBOOK).filter((n) => n.endsWith(".json") && n 
 
 // The surface index the binder uses, so "resolves" here means what it means there.
 const { byKey } = abilitySurfaceIndex(entries.map(([id, e]) => [id, e]));
-const nameKey = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+const nameKey = (s) => String(s ?? "").toLowerCase().replaceAll(/[^a-z0-9]/g, "");
 const splitList = (s) =>
   String(s ?? "")
     .split(/,(?![^(]*\))/)
-    .map((x) => x.replace(/\s+/g, " ").trim())
+    .map((x) => x.replaceAll(/\s+/g, " ").trim())
     .filter(Boolean);
 
 const classes = entries.filter(([id, e]) => e.kind === "kind.class" && e.fields?.profList && id.includes(only));
@@ -59,7 +59,7 @@ for (const [id, e] of classes) {
   const node = await executeEntry(books.get(book), e.__cb, registers, id).catch(() => null);
   const text = String(node?.fields?.profList ?? "").replace(/^.*?Proficiency\s*List:\s*/i, "");
   const names = splitList(text);
-  const unresolved = names.filter((n) => !byKey.get(nameKey(n.replace(/\([^)]*\)/g, ""))));
+  const unresolved = names.filter((n) => !byKey.get(nameKey(n.replaceAll(/\([^)]*\)/g, ""))));
   totalUnresolved += unresolved.length;
   if (unresolved.length) dirty.push([id, unresolved]);
   const flag = unresolved.length ? "DIRTY" : "clean";

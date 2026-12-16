@@ -155,16 +155,16 @@ const DAMAGE_BONUS_OPTIONS = ["melee", "missile"];
  * @returns {Promise<"melee"|"missile"|"both"|null>} null when dismissed.
  */
 async function askDamageBonusElection(actor, classItem) {
-  const content =
-    `<p>${game.i18n.format(`${LANG_PREFIX}.damageBonus.prompt`, {
+  const content
+    = `<p>${game.i18n.format(`${LANG_PREFIX}.damageBonus.prompt`, {
       actor: foundry.utils.escapeHTML(actor.name),
       class: foundry.utils.escapeHTML(classItem.name),
-    })}</p>` +
-    `<div class="form-group"><label>${game.i18n.localize(`${LANG_PREFIX}.damageBonus.label`)}</label>` +
-    `<select name="applies">${DAMAGE_BONUS_OPTIONS.map(
+    })}</p>`
+    + `<div class="form-group"><label>${game.i18n.localize(`${LANG_PREFIX}.damageBonus.label`)}</label>`
+    + `<select name="applies">${DAMAGE_BONUS_OPTIONS.map(
       (k) => `<option value="${k}">${game.i18n.localize(`${LANG_PREFIX}.damageBonus.${k}`)}</option>`,
-    ).join("")}</select></div>` +
-    `<p class="hint">${game.i18n.localize(`${LANG_PREFIX}.damageBonus.hint`)}</p>`;
+    ).join("")}</select></div>`
+    + `<p class="hint">${game.i18n.localize(`${LANG_PREFIX}.damageBonus.hint`)}</p>`;
   return foundry.applications.api.DialogV2.prompt({
     classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
     window: { title: game.i18n.localize(`${LANG_PREFIX}.damageBonus.title`), resizable: true },
@@ -245,7 +245,7 @@ function replacingOwnFlags({ _id, data: { flags = {}, ...rest } }) {
 export function rebindsHeldClass(actor, classItem, level) {
   const held = actor?.getFlag?.(MODULE_ID, FLAG_CLASSES);
   const key = classItem?.system?.key || String(classItem?.name ?? "").toLowerCase();
-  return !!key && held?.key === key && Number(actor?.system?.details?.level) === Number(level);
+  return Boolean(key) && held?.key === key && Number(actor?.system?.details?.level) === Number(level);
 }
 
 /**
@@ -398,8 +398,8 @@ export async function applyClass(
   );
   const unmetNote = unmet.length
     ? `<p class="notification warning">${game.i18n.format(`${LANG_PREFIX}.apply.unmet`, {
-        parts: unmet.map((r) => `${r.attr.toUpperCase()} ${r.min}`).join(", "),
-      })}</p>`
+      parts: unmet.map((r) => `${r.attr.toUpperCase()} ${r.min}`).join(", "),
+    })}</p>`
     : "";
 
   // What the class owes a character who HOLDS this level, not merely one who
@@ -418,17 +418,21 @@ export async function applyClass(
   // the importer's stamp OR by name, so whether it is owed is asked of the
   // document rather than of a constant.
   const adventuring = grantAwards ? adventuringDoc() : null;
-  const owedAdventuring = !!adventuring && !ownsRef(actor, refOf(adventuring));
+  const owedAdventuring = Boolean(adventuring) && !ownsRef(actor, refOf(adventuring));
   const awardCount = owed.fixed.length + owed.choices.length + (owedAdventuring ? 1 : 0);
 
-  /** Every rung answer this call knows about, keyed by award key: what a caller
-   *  brought with it, plus whatever the dialog below collects. */
+  /**
+   * Every rung answer this call knows about, keyed by award key: what a caller
+   *  brought with it, plus whatever the dialog below collects.
+   */
   const given = { ...answers };
-  /** Path answers, keyed by group: what the character already chose (a template
+  /**
+   * Path answers, keyed by group: what the character already chose (a template
    *  may have set it), overlaid by whatever the dialog collects. A caller may
    *  pass `paths` to answer without a dialog. Chargen passes none: it clears
-   *  the stored answers first and the template sets the variant. */
-  const pathPicks = { ...actorPaths(actor), ...(paths ?? {}) };
+   *  the stored answers first and the template sets the variant.
+   */
+  const pathPicks = { ...actorPaths(actor), ...paths };
 
   // A level whose numbers already agree can still owe abilities; re-applying
   // the same class at the same level is how a character collects them.
@@ -472,10 +476,10 @@ export async function applyClass(
       .join("");
     const awardsBlock = awardCount
       ? `<p><strong>${game.i18n.localize(`${LANG_PREFIX}.apply.awards`)}</strong></p>${
-          grantedNames.length
-            ? `<ul>${grantedNames.map((n) => `<li>${foundry.utils.escapeHTML(n)}</li>`).join("")}</ul>`
-            : ""
-        }${choiceBlocks}`
+        grantedNames.length
+          ? `<ul>${grantedNames.map((n) => `<li>${foundry.utils.escapeHTML(n)}</li>`).join("")}</ul>`
+          : ""
+      }${choiceBlocks}`
       : "";
     // A PATH IS ASKED, NOT ASSUMED. Every group the class states that has no
     // valid answer yet gets a select; a group the character already answered —
@@ -486,8 +490,8 @@ export async function applyClass(
     const pathBlocks = askGroups
       .map(
         (g, index) =>
-          `<div class="form-group"><label>${foundry.utils.escapeHTML(g.label)}</label>` +
-          `<select name="path-${index}">${g.options
+          `<div class="form-group"><label>${foundry.utils.escapeHTML(g.label)}</label>`
+          + `<select name="path-${index}">${g.options
             .map(
               (o) =>
                 `<option value="${foundry.utils.escapeHTML(o.key)}"${
@@ -507,16 +511,16 @@ export async function applyClass(
     })}</p>${
       rows.length
         ? `<p>${game.i18n.localize(`${LANG_PREFIX}.apply.fields`)}</p><table class="acks-extras-classes-diff"><tr><th></th><th>${game.i18n.localize(
-            `${LANG_PREFIX}.apply.from`,
-          )}</th><th>${game.i18n.localize(`${LANG_PREFIX}.apply.to`)}</th></tr>${list}</table>`
+          `${LANG_PREFIX}.apply.from`,
+        )}</th><th>${game.i18n.localize(`${LANG_PREFIX}.apply.to`)}</th></tr>${list}</table>`
         : ""
     }${
       // The dice are shown, not just their conclusion — a rebuilt total is a
       // handful of rolls the player did not watch happen.
       hpSteps?.length
         ? `<p class="hint">${game.i18n.localize(`${LANG_PREFIX}.apply.hpRolls`)} ${hpSteps
-            .map((s) => `${s.level}: ${s.formula} → ${s.total}`)
-            .join(", ")}</p>`
+          .map((s) => `${s.level}: ${s.formula} → ${s.total}`)
+          .join(", ")}</p>`
         : ""
     }${pathsBlock}${awardsBlock}`;
     // This body is the longest in the subsystem — a change row per field, the

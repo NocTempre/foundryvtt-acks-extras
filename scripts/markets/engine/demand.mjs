@@ -37,11 +37,11 @@ export async function writeDemand(location, { layer, category, modifier }) {
   const rows = (location.system.market.goods[field] ?? []).map(plain);
   const index = rows.findIndex((row) => row.category === category);
   if (modifier == null) {
-    if (index < 0) return { ok: true };
+    if (index === -1) return { ok: true };
     rows.splice(index, 1);
   } else {
     const value = Math.trunc(Number(modifier) || 0);
-    if (index >= 0) rows[index].modifier = value;
+    if (index !== -1) rows[index].modifier = value;
     else rows.push({ category, modifier: value });
   }
   const changes = { [`system.market.goods.${field}`]: rows };

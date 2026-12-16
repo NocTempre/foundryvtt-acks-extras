@@ -113,7 +113,7 @@ export async function openFollowersDialog(actor) {
           level,
           arrival,
           cite: cite ? ` (${cite})` : "",
-        })
+        }),
       );
     } else {
       notifyGuidance("warn", game.i18n.localize("ACKS-HENCHMEN.followers.strongholdMissing"));
@@ -198,7 +198,7 @@ export async function openFollowersDialog(actor) {
                   cite: platoonCite,
                 })
               : "",
-          }
+          },
         ),
       });
     } else if (grant.kind === "companions") {
@@ -217,7 +217,7 @@ export async function openFollowersDialog(actor) {
         kind: grant.kind,
         text: game.i18n.format(
           levels.length ? "ACKS-HENCHMEN.followers.companionsResult" : "ACKS-HENCHMEN.followers.companionsUnleveled",
-          { count: shownCount, class: esc(grant.class ?? row.class), levels: levels.join(", ") }
+          { count: shownCount, class: esc(grant.class ?? row.class), levels: levels.join(", ") },
         ),
       });
     } else {
@@ -226,7 +226,7 @@ export async function openFollowersDialog(actor) {
         kind: grant.kind,
         text: game.i18n.format(
           apprenticeLevel == null ? "ACKS-HENCHMEN.followers.apprenticesUnleveled" : "ACKS-HENCHMEN.followers.apprenticesResult",
-          { count: shownCount, level: apprenticeLevel == null ? null : gridLevel(apprenticeLevel) }
+          { count: shownCount, level: apprenticeLevel == null ? null : gridLevel(apprenticeLevel) },
         ),
       });
     }
@@ -242,9 +242,9 @@ export async function openFollowersDialog(actor) {
   void postToJudges({
     content: `<div class="acks-henchmen-card event-card"><header class="card-header"><h3>${game.i18n.format(
       "ACKS-HENCHMEN.followers.cardTitle",
-      { name: esc(actor.name), class: esc(row.class) }
+      { name: esc(actor.name), class: esc(row.class) },
     )}</h3></header><div class="card-content"><ul>${lines}</ul><p class="hint">${loyaltyNote}</p><p class="hint">${game.i18n.localize(
-      "ACKS-HENCHMEN.followers.slotNote"
+      "ACKS-HENCHMEN.followers.slotNote",
     )}</p></div></div>`,
     speaker: ChatMessage.getSpeaker({ actor }),
   });

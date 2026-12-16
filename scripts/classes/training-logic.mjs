@@ -152,7 +152,7 @@ export function planTrainingSync(held, wanted) {
   const free = [...(held ?? [])];
   const pairs = (wanted ?? []).map((want) => {
     const at = free.findIndex((h) => h.name === want.name);
-    return { want, have: at < 0 ? null : free.splice(at, 1)[0] };
+    return { want, have: at === -1 ? null : free.splice(at, 1)[0] };
   });
   for (const pair of pairs) pair.have ??= free.shift() ?? null;
   const update = [];

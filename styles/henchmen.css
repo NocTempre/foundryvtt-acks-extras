@@ -1,6 +1,7 @@
 /* ACKS II — Henchmen & Hirelings */
 
 /* ----------------- hirelings tab: Follower Card grid ----------------- */
+
 /* The core character sheet's Hirelings tab, re-skinned at runtime into a grid
    of the lib subsystem's Follower Cards (scripts/henchmen/apps/hirelings-grid.mjs). */
 .acks-henchmen-follower-grid {
@@ -9,6 +10,7 @@
   gap: var(--acks-sp-4);
   padding: var(--acks-sp-3) var(--acks-sp-2);
 }
+
 /* Neutralise the system's list-row `.item` styling on the card cells. */
 .acks-henchmen-follower-grid .item {
   display: block;
@@ -17,12 +19,14 @@
   border: none;
   background: none;
 }
+
 .acks-henchmen-grid-head {
   font-variant: var(--acks-caps-variant, small-caps);
   letter-spacing: var(--acks-tracking-caps);
   font-weight: var(--acks-weight-medium);
   margin-top: var(--acks-sp-3);
   padding: var(--acks-sp-2) var(--acks-sp-1) var(--acks-sp-1);
+
   /* Heading and rule sit ON the sheet's own ground, so they are the INK role:
      --acks-spot, not --acks-burgundy. The surface token stays dark on a dark
      seat and this bar measured 1.5:1 there — the group titles were invisible.
@@ -34,6 +38,7 @@
 }
 
 /* ------------------------------ dialogs ------------------------------ */
+
 /* App roots take the family type scale so their em hierarchies ride the
    --acks-fs-base knob (the .acks-ui location sheet already does, via the
    design system's base.css; chat cards stay on Foundry's chat scale). */
@@ -41,6 +46,7 @@
 .acks-extras.posting-dialog .posting-dialog-body {
   padding: 0.5rem;
   font-size: var(--acks-fs-body);
+
   /* Both bodies are open-ended lists — a throw carries as many modifier rows as
      the effects on the actor produce — so the body is the window's scroller.
      `min-height: 0` is what lets it shrink inside window-content's column flex. */
@@ -122,6 +128,7 @@
 }
 
 /* ------------------------------ chat cards ------------------------------ */
+
 /* The card is ruled, not boxed: a soft hairline in the spot colour, no radius —
    `.secret` below re-styles this same border to dashed, so the shorthand has to
    stay a shorthand for that override to apply cleanly. */
@@ -232,6 +239,7 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
+
   /* A section head inside the sheet, not a title above it: the banner face is
      the one cut for uppercase running heads, and the caps tracking is what
      makes an inscriptional setting legible at label size. */
@@ -363,6 +371,7 @@
 }
 
 /* ------------------------------ roster app ------------------------------ */
+
 /* The roster is drawn with the lib frame's vocabulary (rules, rows, chips,
    pills, bars, controls); what follows is the roster's own geometry. The
    frame's root floor is a sheet's; a roster of rows needs less. */
@@ -376,6 +385,7 @@
 
 .acks-extras-roster {
   padding: var(--acks-sp-4) var(--acks-sp-5) var(--acks-sp-5);
+
   /* The body is its own container, so the detail grid below can answer the
      window's width: the frame's scroll wrapper is not on this window. */
   container-type: inline-size;
@@ -548,6 +558,7 @@
 }
 
 /* ------------------------------ service panel ------------------------------ */
+
 /* The Service panel (templates/henchmen/service-panel.hbs) on either sheet:
    the warning row, the breakdown sub-rows under Loyalty, the wage clock. */
 .acks-extras-service__push {
@@ -592,6 +603,7 @@
 .acks-extras.acks-extras-location-sheet tr.advert-veteran td:first-child {
   color: var(--acks-spot);
 }
+
 .acks-extras.acks-extras-location-sheet tr.advert-veteran .fa-bullhorn {
   color: var(--acks-spot);
 }
@@ -600,6 +612,7 @@
 .acks-extras.acks-extras-location-sheet section.location-tab:not(.active) {
   display: none;
 }
+
 .acks-extras.acks-extras-location-sheet section.location-tab {
   overflow-y: auto;
   flex: 1;
@@ -611,6 +624,7 @@
   color: var(--acks-spot);
   font-weight: var(--acks-weight-bold);
 }
+
 /* The star is the ONLY mark that says "your search turned this one up", so it
    has to clear the 3:1 mark floor on every ground this table draws — plain,
    striped AND hovered — in both themes. No gilt does: --acks-gold is
@@ -635,34 +649,41 @@
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto minmax(0, auto);
   gap: 0 0.5rem;
 }
+
 .acks-henchmen-hire-group .hg-lines > * {
   grid-column: 1 / -1;
 }
+
 .acks-henchmen-hire-group .hg-head,
 .acks-henchmen-hire-group .hg-line {
   display: grid;
   grid-template-columns: subgrid;
   align-items: center;
 }
+
 .acks-henchmen-hire-group .hg-head {
   margin-top: 0.25rem;
   font-size: var(--acks-fs-label);
   font-weight: var(--acks-weight-bold);
 }
+
 .acks-henchmen-hire-group .hg-line {
   padding: 0.25rem 0.1rem;
   border-bottom: var(--acks-border-soft);
 }
+
 .acks-henchmen-hire-group .hg-kind {
   width: 100%;
   min-width: 0;
 }
+
 .acks-henchmen-hire-group .hg-offer {
   display: flex;
   justify-content: flex-end;
   align-items: center;
   gap: 0.4rem;
 }
+
 .acks-henchmen-hire-group .hg-add,
 .acks-henchmen-hire-group .hg-del {
   flex: 0 0 1.6rem;
@@ -672,9 +693,11 @@
   padding: 0;
   cursor: pointer;
 }
+
 .acks-henchmen-hire-group .hg-lines-note.is-over {
   font-weight: var(--acks-weight-bold);
 }
+
 .acks-henchmen-hire-group .hg-name {
   font-weight: var(--acks-weight-bold);
   font-size: var(--acks-fs-body);
@@ -682,21 +705,25 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
 .acks-henchmen-hire-group .hg-stepper {
   display: flex;
   align-items: center;
   gap: 0.15rem;
 }
+
 .acks-henchmen-hire-group .hg-stepper input[type="number"] {
   width: 3rem;
   text-align: center;
-  -moz-appearance: textfield;
+  appearance: textfield;
 }
+
 .acks-henchmen-hire-group .hg-stepper input[type="number"]::-webkit-outer-spin-button,
 .acks-henchmen-hire-group .hg-stepper input[type="number"]::-webkit-inner-spin-button {
-  -webkit-appearance: none;
+  appearance: none;
   margin: 0;
 }
+
 .acks-henchmen-hire-group .hg-step {
   flex: 0 0 1.6rem;
   width: 1.6rem;
@@ -707,6 +734,7 @@
   font-weight: var(--acks-weight-bold);
   cursor: pointer;
 }
+
 .acks-henchmen-hire-group .hg-max {
   align-self: flex-start;
   background: none;
@@ -715,12 +743,14 @@
   width: auto;
   cursor: pointer;
   font-size: var(--acks-fs-label);
+
   /* A link-styled control on a bare button. The palette has one spot colour and
      it also rules headings here, so the underline — not the hue — is what marks
      this as clickable. */
   color: var(--acks-spot);
   text-decoration: underline;
 }
+
 .acks-henchmen-hire-group .hg-officer,
 .acks-henchmen-hire-group .hg-company {
   display: flex;
@@ -728,57 +758,68 @@
   gap: 0.2rem;
   margin-top: 0.6rem;
 }
+
 .acks-henchmen-hire-group .hg-officer select {
   width: 100%;
 }
+
 /* The Company select and the new company's Name share a line, wrapping where the window is narrow; each takes the room it is given. */
 .acks-henchmen-hire-group .hg-company {
-  flex-direction: row;
-  flex-wrap: wrap;
+  flex-flow: row wrap;
   align-items: center;
   gap: 0.4rem 0.8rem;
 }
+
 .acks-henchmen-hire-group .hg-company-row {
   display: flex;
   flex: 1 1 14rem;
   align-items: center;
   gap: 0.4rem;
 }
+
 .acks-henchmen-hire-group .hg-company-row[hidden] {
   display: none;
 }
+
 .acks-henchmen-hire-group .hg-company-row select,
 .acks-henchmen-hire-group .hg-company-row input[type="text"] {
   flex: 1 1 auto;
   min-width: 0;
 }
+
 .acks-henchmen-hire-group .hg-note {
   margin: 0;
   font-size: var(--acks-fs-fine);
 }
+
 .acks-henchmen-hire-group .hg-note[hidden] {
   display: none;
 }
+
 /* The training and inspection windows: a stepper beside the qualifying number, and the figures line under it. */
 .acks-henchmen-train .tr-stepper {
   display: flex;
   align-items: center;
   gap: 0.25rem;
 }
+
 .acks-henchmen-train .tr-stepper input[type="number"] {
   width: 3.5rem;
   text-align: center;
 }
+
 .acks-henchmen-train .tr-step {
   flex: 0 0 1.6rem;
   width: 1.6rem;
   padding: 0;
   cursor: pointer;
 }
+
 .acks-henchmen-train .tr-of {
   color: var(--acks-ink-soft);
   font-size: var(--acks-fs-label);
 }
+
 .acks-henchmen-train .tr-note {
   color: var(--acks-danger-ink);
 }

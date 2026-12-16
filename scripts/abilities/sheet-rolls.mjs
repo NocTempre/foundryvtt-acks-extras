@@ -74,8 +74,8 @@ function bindActions(root, actor) {
         return;
       }
       await rollAbility(item, hit.dataset.acksThrow, { event });
-    } catch (err) {
-      console.error(`${MODULE_ID} | rolling an ability throw failed`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | rolling an ability throw failed`, error);
       notifyFault("error", game.i18n.localize("ACKS-ABILITIES.roll.failed"));
     }
   });
@@ -167,8 +167,8 @@ export function registerSheetRolls() {
       bindActions(root, actor);
       injectCycles(root, actor);
       injectFavorites(root, actor);
-    } catch (err) {
-      console.error(`${MODULE_ID} | ability roll controls failed to inject`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | ability roll controls failed to inject`, error);
     }
   });
 }

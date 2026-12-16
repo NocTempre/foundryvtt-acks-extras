@@ -117,8 +117,8 @@ export async function openNavigationDialog(vehicleActor) {
 
   const spec = navigationThrow({
     terrain: result.terrain,
-    pathfinding: !!result.pathfinding,
-    navigation: !!result.navigation,
+    pathfinding: Boolean(result.pathfinding),
+    navigation: Boolean(result.navigation),
   });
   const thrown = spec.effective != null ? await rollThrow() : null;
   const roll = thrown?.roll ?? null;
@@ -127,7 +127,7 @@ export async function openNavigationDialog(vehicleActor) {
     roll,
     natural: thrown?.natural,
     effective: spec.effective,
-    proficient: !!result.pathfinding || !!result.navigation,
+    proficient: Boolean(result.pathfinding) || Boolean(result.navigation),
   });
   await whisperThrowCard({
     title: loc("sea.navigationTitle"),
@@ -176,9 +176,9 @@ export async function openHazardDialog(vehicleActor) {
   if (!result) return null;
 
   const spec = hazardThrow({
-    masterMariner: !!result.masterMariner,
-    halfSpeed: !!result.halfSpeed,
-    shallowDraft: !!result.shallowDraft,
+    masterMariner: Boolean(result.masterMariner),
+    halfSpeed: Boolean(result.halfSpeed),
+    shallowDraft: Boolean(result.shallowDraft),
   });
   const thrown = spec.effective != null ? await rollThrow() : null;
   const roll = thrown?.roll ?? null;
@@ -187,7 +187,7 @@ export async function openHazardDialog(vehicleActor) {
     roll,
     natural: thrown?.natural,
     effective: spec.effective,
-    proficient: seafaring > 0 || !!result.masterMariner,
+    proficient: seafaring > 0 || Boolean(result.masterMariner),
   });
 
   // A failed throw meets the hazard: state its imported effects — dice,

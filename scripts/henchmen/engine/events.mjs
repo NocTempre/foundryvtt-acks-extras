@@ -90,7 +90,7 @@ export async function adoptSheetLoyalty(actor) {
   if (start === null) return false;
   await actor.setFlag(MODULE_ID, FLAG_RECORD, {
     ...record,
-    loyalty: { ...(record.loyalty ?? {}), start, permanents: record.loyalty?.permanents ?? [] },
+    loyalty: { ...record.loyalty, start, permanents: record.loyalty?.permanents ?? [] },
   });
   return true;
 }
@@ -217,11 +217,11 @@ export async function setPermanentCompensated(actor, { track = "loyalty", index,
     return false;
   }
   if (!actor.isOwner) return false;
-  if (!!entry.compensated === !!compensated) return false;
-  permanents[index] = { ...entry, compensated: !!compensated };
+  if (Boolean(entry.compensated) === Boolean(compensated)) return false;
+  permanents[index] = { ...entry, compensated: Boolean(compensated) };
   await actor.setFlag(MODULE_ID, FLAG_RECORD, {
     ...record,
-    [track]: { ...(record[track] ?? {}), permanents },
+    [track]: { ...record[track], permanents },
   });
   if (track === "loyalty") await syncLoyalty(actor);
   await HenchmanRecord.logEvent(actor, {
@@ -231,7 +231,7 @@ export async function setPermanentCompensated(actor, { track = "loyalty", index,
       reason: locOr(reasonKey(track, entry.reason), entry.reason || ""),
     }),
   });
-  Hooks.callAll(HOOKS.LOYALTY_EVENT, { actor, delta: entry.delta, reason: entry.reason, compensated: !!compensated });
+  Hooks.callAll(HOOKS.LOYALTY_EVENT, { actor, delta: entry.delta, reason: entry.reason, compensated: Boolean(compensated) });
   return true;
 }
 
@@ -244,7 +244,7 @@ export async function setPermanentCompensated(actor, { track = "loyalty", index,
  */
 export function mayRecordPenalty(actor) {
   const employer = adapter.getManager(actor);
-  return !!actor?.isOwner && !!employer && (!!game.user?.isGM || !!employer.isOwner);
+  return Boolean(actor?.isOwner) && Boolean(employer) && (Boolean(game.user?.isGM) || Boolean(employer.isOwner));
 }
 
 /** The ledger entry a recorded wound's effect caused, or null, with its index in the loyalty ledger. */
@@ -339,7 +339,7 @@ function askJudgeForThrow(actor, { title, action, label, icon, reason }) {
     titleKey: title,
     buttons: [{ action, label, icon, payload: { actorUuid: actor.uuid, reason: reason ?? "" } }],
     actor,
-  }).catch((err) => console.error(`${MODULE_ID} | could not ask a Judge for the throw`, err));
+  }).catch((error) => console.error(`${MODULE_ID} | could not ask a Judge for the throw`, error));
 }
 
 /**
@@ -377,8 +377,8 @@ export function openLoyaltyRoll(actor, opts = {}) {
   const record = actor.getFlag(MODULE_ID, FLAG_RECORD) ?? {};
   const claimed = record.terms?.claimedEmployerLevel;
   const henchman = adapter.getRetainer(actor).category === "henchman";
-  const apparentLevelDiff =
-    henchman && claimed != null && employer ? Math.max(0, claimed - adapter.getLevel(employer)) : 0;
+  const apparentLevelDiff
+    = henchman && claimed != null && employer ? Math.max(0, claimed - adapter.getLevel(employer)) : 0;
 
   // Loyalty is secret: the page opens GM-side, and the completion hook routes
   // back through applyLoyaltyOutcome via the integration. The late lookup
@@ -429,7 +429,7 @@ export async function applyObedienceOutcome(actor, { outcome, total, note = "" }
 }
 
 /** The card that says a hireling refuses, with the insistence penalty the page prints in its button's tooltip: the obedience page's table loads here. */
-const postRefusal = henchmenSets.morale.command(async function postRefusal(actor) {
+const postRefusal = henchmenSets.morale.command(async (actor) => {
   const penalty = insistPenalty();
   const cite = optCite("morale", "hirelingObedience") ?? "RR 167";
   const tooltip = penalty === null
@@ -458,7 +458,7 @@ const postRefusal = henchmenSets.morale.command(async function postRefusal(actor
  */
 export async function recordCalamity(actor, note = "") {
   const record = actor.getFlag(MODULE_ID, FLAG_RECORD) ?? {};
-  const counters = { ...(record.counters ?? {}), calamities: (record.counters?.calamities ?? 0) + 1 };
+  const counters = { ...record.counters, calamities: (record.counters?.calamities ?? 0) + 1 };
   await actor.setFlag(MODULE_ID, FLAG_RECORD, { ...record, counters });
   await HenchmanRecord.logEvent(actor, { type: "calamity", note });
   const change = loyaltyChange("calamity");
@@ -583,10 +583,12 @@ const monthRan = (last, currentTime) => last != null && monthsBetween(last, curr
 const unitsRunOf = (employer, currentTime, reads) =>
   unitsOf(employer, reads).filter((group) => monthRan(group.getFlag(MODULE_ID, FLAG_GROUP_PAY)?.lastPaidTime, currentTime));
 
-/** The employer's paid GROUPS whose wage month has elapsed. A group is billed
+/**
+ * The employer's paid GROUPS whose wage month has elapsed. A group is billed
  *  from its own actor (linked by `unit.employerUuid`), never `henchmenList`, so
  *  it costs no PC henchman-cap slot. The clock is read before the wage, so a
- *  unit whose month has not run reads no table. `reads` is a render's memo of the units read. */
+ *  unit whose month has not run reads no table. `reads` is a render's memo of the units read.
+ */
 function dueGroups(employer, currentTime, reads) {
   const due = [];
   for (const group of unitsRunOf(employer, currentTime, reads)) {
@@ -623,7 +625,7 @@ function mayOweWages(employer, currentTime) {
  */
 async function billTablesInHand(employers, currentTime) {
   if (!wageFallbackInHand()) return false;
-  return !employers.some((employer) => unitsRunOf(employer, currentTime).length) || ensureUnitWageTables();
+  return employers.every((employer) => !unitsRunOf(employer, currentTime).length) || ensureUnitWageTables();
 }
 
 /** Every entry a payday would bill `employer` at `currentTime`: hirelings, then units. */
@@ -703,11 +705,11 @@ export async function enrollNewcomers(employer, currentTime = now()) {
       // The level at adoption is the baseline, so levels the actor already
       // held are never credited as gained in service.
       counters: {
-        ...(record.counters ?? {}),
+        ...record.counters,
         startLevel: record.counters?.startLevel ?? adapter.getLevel(actor),
         levelsGainedInService: record.counters?.levelsGainedInService ?? 0,
       },
-      terms: { ...(record.terms ?? {}), lastPaidTime: currentTime, arrearsGp: record.terms?.arrearsGp ?? 0 },
+      terms: { ...record.terms, lastPaidTime: currentTime, arrearsGp: record.terms?.arrearsGp ?? 0 },
     });
     // An adopted henchman takes the imported share as a hire does; a figure set on the sheet stays.
     if (actor.system?.retainer?.category === "henchman") await adapter.setHiredXpShare(actor);
@@ -728,11 +730,11 @@ export function allEmployers() {
   const monsterManagers = new Set(game.actors.filter((m) => m.type === ACTOR_TYPE.monster && adapter.isInService(m)).map((m) => m.system.retainer.managerid));
   return game.actors.filter(
     (a) =>
-      a.type === ACTOR_TYPE.character &&
-      !adapter.isInService(a) &&
-      (a.system?.henchmenList?.length ||
-        monsterManagers.has(a.id) ||
-        (anyGroups && hiredUnitsOf(a).length)),
+      a.type === ACTOR_TYPE.character
+      && !adapter.isInService(a)
+      && (a.system?.henchmenList?.length
+        || monsterManagers.has(a.id)
+        || (anyGroups && hiredUnitsOf(a).length)),
   );
 }
 
@@ -761,10 +763,10 @@ export async function forgiveWageDebts(employer) {
     if (!forgiven && !arrears) continue;
     await actor.setFlag(MODULE_ID, FLAG_RECORD, {
       ...record,
-      terms: { ...(record.terms ?? {}), arrearsGp: 0 },
-      loyalty: { ...(record.loyalty ?? {}), permanents: kept },
+      terms: { ...record.terms, arrearsGp: 0 },
+      loyalty: { ...record.loyalty, permanents: kept },
       counters: {
-        ...(record.counters ?? {}),
+        ...record.counters,
         calamities: Math.max(0, Number(record.counters?.calamities ?? 0) - forgiven),
       },
     });
@@ -885,7 +887,7 @@ export function installWagePayment() {
  *   (`refused` and, when only some were refused, `paid` carry them), and
  *   `reason` the refusal they share, when they share one
  */
-const runPayday = henchmenSets.pay.command(async function runPayday(employer, { markMissed = false } = {}) {
+const runPayday = henchmenSets.pay.command(async (employer, { markMissed = false } = {}) => {
   const currentTime = now();
   // A payday bills from the wage tables; one that did not load bills nothing,
   // moves nothing and leaves the month owed, and says so.
@@ -938,7 +940,7 @@ const runPayday = henchmenSets.pay.command(async function runPayday(employer, { 
     if (markMissed) {
       await actor.setFlag(MODULE_ID, FLAG_RECORD, {
         ...record,
-        terms: { ...(record.terms ?? {}), lastPaidTime: paidThrough, arrearsGp: (record.terms?.arrearsGp ?? 0) + amount },
+        terms: { ...record.terms, lastPaidTime: paidThrough, arrearsGp: (record.terms?.arrearsGp ?? 0) + amount },
       });
       await HenchmanRecord.logEvent(actor, { type: "wageMissed", note: `${amount} gp` });
       await recordCalamity(actor, game.i18n.localize("ACKS-HENCHMEN.wage.missedCalamity"));
@@ -958,7 +960,7 @@ const runPayday = henchmenSets.pay.command(async function runPayday(employer, { 
       await actor.setFlag(MODULE_ID, FLAG_RECORD, {
         ...record,
         terms: {
-          ...(record.terms ?? {}),
+          ...record.terms,
           lastPaidTime: paidThrough,
           ...(owedGp > 0 ? { arrearsGp: (record.terms?.arrearsGp ?? 0) + owedGp } : {}),
         },
@@ -1007,7 +1009,7 @@ async function checkWagesDue(currentTime) {
 }
 
 /** The reminder card and its mark, written from the pay tables the entry loads; a pass that cannot load them tries again on the next tick. */
-const remindOwing = henchmenSets.pay.command(async function remindOwing(owing, currentTime) {
+const remindOwing = henchmenSets.pay.command(async (owing, currentTime) => {
   if (!(await billTablesInHand(owing, currentTime))) return;
   for (const employer of owing) {
     // The same list and Σ amount Pay will bill, so the card can never promise
@@ -1040,17 +1042,17 @@ const wageLane = serialLane();
  * @returns {Promise<void>} settles when this tick's check has run
  */
 export function queueWagesDue(worldTime) {
-  return wageLane(() => checkWagesDue(worldTime)).catch((err) => console.error(`${MODULE_ID} | wage reminder failed`, err));
+  return wageLane(() => checkWagesDue(worldTime)).catch((error) => console.error(`${MODULE_ID} | wage reminder failed`, error));
 }
 
 /* ------------------------- watchers ------------------------- */
 
 function isManagedHireling(actor) {
-  return actor?.type !== undefined && adapter.isInService(actor) && !!adapter.getManager(actor);
+  return actor?.type !== undefined && adapter.isInService(actor) && Boolean(adapter.getManager(actor));
 }
 
 /** The permanent morale bumps a level gain crosses, read from the wages document the entry loads; null where it did not load, so none is recorded. */
-const levelBumps = henchmenSets.wages.command(async function levelBumps(known, newLevel) {
+const levelBumps = henchmenSets.wages.command(async (known, newLevel) => {
   return levelMoraleBumps(known, newLevel);
 }, { refuse: refuseQuiet });
 
@@ -1058,7 +1060,7 @@ const levelBumps = henchmenSets.wages.command(async function levelBumps(known, n
 const wageAtNewLevel = henchmenSets.pay.command(settleHirelingWage, { refuse: refuseQuiet });
 
 /** An insisted order:the penalty the obedience page prints is applied to the loyalty, and the obedience roll opens. */
-const insist = henchmenSets.morale.command(async function insist(actor) {
+const insist = henchmenSets.morale.command(async (actor) => {
   const penalty = insistPenalty();
   if (penalty > 0) await addLoyaltyPermanent(actor, -penalty, "insistence");
   openObedienceRoll(actor, { reason: game.i18n.localize("ACKS-HENCHMEN.card.insisted") });
@@ -1083,13 +1085,13 @@ async function onUpdateActor(actor, changes, options = {}) {
     if (newHp <= 0 && !pending) {
       await actor.setFlag(MODULE_ID, FLAG_RECORD, {
         ...record,
-        special: { ...(record.special ?? {}), pendingCalamity: true },
+        special: { ...record.special, pendingCalamity: true },
       });
       await recordCalamity(actor, game.i18n.localize("ACKS-HENCHMEN.card.downedNote"));
     } else if (newHp > 0 && pending) {
       await actor.setFlag(MODULE_ID, FLAG_RECORD, {
         ...record,
-        special: { ...(record.special ?? {}), pendingCalamity: false },
+        special: { ...record.special, pendingCalamity: false },
       });
     }
   }
@@ -1106,7 +1108,7 @@ async function onUpdateActor(actor, changes, options = {}) {
     const known = startLevel + (record.counters?.levelsGainedInService ?? 0);
     if (newLevel > known) {
       const counters = {
-        ...(record.counters ?? {}),
+        ...record.counters,
         levelsGainedInService: (record.counters?.levelsGainedInService ?? 0) + (newLevel - known),
       };
       let morale = record.morale ?? { base: null, permanents: [] };
@@ -1144,7 +1146,7 @@ async function onUpdateActor(actor, changes, options = {}) {
 /** Registers the actor-update watcher, the wages-due queue on world-time advance, and the engine's chat-card actions. */
 export function registerEventEngine() {
   Hooks.on("updateActor", (actor, changes, options) => {
-    onUpdateActor(actor, changes, options).catch((err) => console.error(`${MODULE_ID} | event watcher failed`, err));
+    onUpdateActor(actor, changes, options).catch((error) => console.error(`${MODULE_ID} | event watcher failed`, error));
   });
   onTimeAdvanced((worldTime) => queueWagesDue(worldTime));
 

@@ -98,7 +98,7 @@ export function composeMovement({ mode = "foot", parts = [] } = {}) {
   const spec = MOVEMENT_MODES[mode];
   if (!spec) return { multiplier: null, parts: [], dropped: [], missing: true, unknownMode: true };
 
-  const refuses = new Set(spec.refuses ?? []);
+  const refuses = new Set(spec.refuses);
   const order = spec.layers;
 
   // Supplanted only by a part that actually claims the layer; absent that,

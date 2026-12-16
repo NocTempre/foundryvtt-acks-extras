@@ -15,10 +15,10 @@ import { backgroundTexture } from "./scene-image.mjs";
 import { buildPointerCatcher } from "../lib/pointer-catcher.mjs";
 import { pointSegmentDistance } from "../lib/wall-geometry.mjs";
 
-const COLOR_SQUARE = 0xff3333;
-const COLOR_CORNER = 0x3399ff;
-const COLOR_SCALE = 0xffaa00;
-const COLOR_PREVIEW = 0xff0000;
+const COLOR_SQUARE = 0xFF_33_33;
+const COLOR_CORNER = 0x33_99_FF;
+const COLOR_SCALE = 0xFF_AA_00;
+const COLOR_PREVIEW = 0xFF_00_00;
 
 /** Smallest committed drag, in canvas px — anything shorter is a slip. */
 const MIN_DRAG = 8;
@@ -100,7 +100,7 @@ export function hexPreviewOutlines({ fit, vertices, rect, focus = null, max = HE
   const u = spacing?.u;
   const v = spacing?.v;
   if (!centre || !k || !u || !v || !finite(centre.x, centre.y, k.x, k.y, u.x, u.y, v.x, v.y)) return [];
-  if (!Array.isArray(vertices) || vertices.length < 3 || !vertices.every((p) => p && finite(p.x, p.y))) return [];
+  if (!Array.isArray(vertices) || vertices.length < 3 || vertices.some((p) => !(p && finite(p.x, p.y)))) return [];
   if (!rect || !finite(rect.x, rect.y, rect.w, rect.h) || rect.w <= 0 || rect.h <= 0) return [];
   const cap = Math.floor(max);
   if (!(cap >= 1)) return [];
@@ -216,7 +216,7 @@ export class CaptureOverlay {
   }
 
   get active() {
-    return !!this.mode;
+    return Boolean(this.mode);
   }
 
   /** Arm a capture mode ("square" | "corners" | "scale" | "eraser"), or disarm with null. */
@@ -231,7 +231,7 @@ export class CaptureOverlay {
   build() {
     const container = (this.container = canvas.stage.addChild(new PIXI.Container()));
     container.eventMode = "passive";
-    container.zIndex = 10000;
+    container.zIndex = 10_000;
 
     // The shared screen-space catcher: swallows every canvas pointer event
     // while a mode is armed, and hands a press or move over the board alone.

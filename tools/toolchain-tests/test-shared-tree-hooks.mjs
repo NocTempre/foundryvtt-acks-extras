@@ -44,8 +44,8 @@ const OTHER = "session-other";
 function patchOf(pre, next) {
   const a = pre.split("\n");
   const b = next.split("\n");
-  if (a[a.length - 1] === "") a.pop();
-  if (b[b.length - 1] === "") b.pop();
+  if (a.at(-1) === "") a.pop();
+  if (b.at(-1) === "") b.pop();
   let head = 0;
   while (head < a.length && head < b.length && a[head] === b[head]) head++;
   let tail = 0;
@@ -130,8 +130,8 @@ function fixture(name, { origin = null, tool = true } = {}) {
     for (const line of git("diff", "-U0", "--no-color", "HEAD", "--", rel).split("\n")) {
       const m = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(line);
       if (m) out.push({ newStart: Number(m[3]), plus: [], minus: [] });
-      else if (out.length && line.startsWith("+")) out[out.length - 1].plus.push(line.slice(1));
-      else if (out.length && line.startsWith("-")) out[out.length - 1].minus.push(line.slice(1));
+      else if (out.length && line.startsWith("+")) out.at(-1).plus.push(line.slice(1));
+      else if (out.length && line.startsWith("-")) out.at(-1).minus.push(line.slice(1));
     }
     return out;
   };
@@ -148,12 +148,12 @@ function fixture(name, { origin = null, tool = true } = {}) {
 function test(name, body) {
   const problems = [];
   const check = (what, ok, detail = "") => {
-    if (!ok) problems.push(`${what}${detail ? `\n      ${String(detail).trim().split("\n").join("\n      ")}` : ""}`);
+    if (!ok) problems.push(`${what}${detail ? `\n      ${String(detail).trim().replaceAll("\n", "\n      ")}` : ""}`);
   };
   try {
     body(check);
-  } catch (e) {
-    problems.push(`threw: ${e.stack ?? e}`);
+  } catch (error) {
+    problems.push(`threw: ${error.stack ?? error}`);
   }
   results.push(!problems.length);
   console.log(`${problems.length ? "FAIL" : "ok"} - ${name}`);
@@ -888,7 +888,7 @@ try {
   });
 
   test("CRLF content is read as the lines git reads", (check) => {
-    const crlf = (text) => text.replace(/\r?\n/g, "\r\n");
+    const crlf = (text) => text.replaceAll(/\r?\n/g, "\r\n");
     for (const shape of ["original", "patch"]) {
       const f = fixture(`crlf-${shape}`);
       f.unseen("a.txt", crlf(f.read("a.txt")));
@@ -1013,7 +1013,7 @@ try {
     }
     return { status: r.status, denied: decision?.permissionDecision === "deny", reason: decision?.permissionDecisionReason ?? "", out: r.stdout };
   };
-  const posix = (p) => (process.platform === "win32" ? `/${p[0].toLowerCase()}${p.slice(2).replace(/\\/g, "/")}` : p);
+  const posix = (p) => (process.platform === "win32" ? `/${p[0].toLowerCase()}${p.slice(2).replaceAll("\\", "/")}` : p);
 
   test("the guard denies the commands that write the shared index or commit it", (check) => {
     for (const command of ["git add -A", "git add a.txt", "git stage a.txt", "git commit -m x", "git commit --no-verify -m x", "git commit --amend --no-edit", "git rm a.txt", "git mv a.txt b.txt", "git -c core.autocrlf=false commit -m x", "FOO=1 git add ."]) {

@@ -56,7 +56,7 @@ export function tellResults(results, bundle = null) {
  * @returns {string}
  */
 export function nestedClauses(results) {
-  if (!results.some((r) => r.nested)) return "";
+  if (results.every((r) => !r.nested)) return "";
   const held = results.filter((r) => !r.skippedGroup && !r.result?.ok && ["out", "label", "base"].includes(r.result?.reason)).length;
   const skipped = results.filter((r) => r.skippedGroup).length;
   return [held ? say(countKey("kits.result.held", held), { n: held }) : "", skipped ? say(countKey("kits.result.skipped", skipped), { n: skipped }) : ""].filter(Boolean).map((c) => ` ${c}`).join("");
@@ -84,9 +84,9 @@ async function dropKit(group, item, { stackKey = "", memberKey = "" } = {}) {
   try {
     const results = await giveKit(group, item, { scope, stackKey: stack?.key, memberKey: member?.key ?? null, by: "hand" });
     ui.notifications.info(tellResults(results, item));
-  } catch (err) {
-    console.error(`${MODULE_ID} | a kit dropped on the group sheet failed`, err);
-    notifyFault("warn", say("kits.drop.failed", { error: err?.message ?? String(err) }));
+  } catch (error) {
+    console.error(`${MODULE_ID} | a kit dropped on the group sheet failed`, error);
+    notifyFault("warn", say("kits.drop.failed", { error: error?.message ?? String(error) }));
   }
   return true;
 }
@@ -129,7 +129,7 @@ export function kitRowControls(group, stack) {
       label: say("kits.row.press"),
       tip: say(reason ? `kits.row.held.${reason}` : "kits.row.pressTip"),
       icon: ICON,
-      disabled: !!reason,
+      disabled: Boolean(reason),
       gate: "owner",
       press: () => openKitsFor(group, { scope: "stack", stackKey: stack.key }),
     },

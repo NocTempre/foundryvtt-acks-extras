@@ -37,8 +37,8 @@ export async function runSwitch(actor, key, gesture) {
   else if (out.card) {
     try {
       await postCard(actor, out.card);
-    } catch (err) {
-      console.error(`${MODULE_ID} | the weapon switch card was not posted`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | the weapon switch card was not posted`, error);
       ui.notifications.info(out.text);
     }
   } else ui.notifications.info(out.text);
@@ -56,5 +56,5 @@ export async function runSwitch(actor, key, gesture) {
 export async function runPickUp(actor, item) {
   const done = await pickUp(actor, item);
   notifyGuidance(done ? "info" : "warn", say(`weaponSwitch.${done ? "notice.pickedUp" : "pickUpRefused"}`, { name: actor?.name ?? "", item: item?.name ?? "" }));
-  return !!done;
+  return Boolean(done);
 }

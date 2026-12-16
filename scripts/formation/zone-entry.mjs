@@ -50,9 +50,9 @@ import { regionPathReach, regionsAt, regionsUnder } from "../lib/regions.mjs";
 export function readZoneMove(tokenDoc, options = {}) {
   try {
     return readMove(tokenDoc, options);
-  } catch (err) {
+  } catch (error) {
     // The move's clock and trap check run beside this read and never wait on it.
-    console.error(`${MODULE_ID} | the zones a move crossed could not be read`, err);
+    console.error(`${MODULE_ID} | the zones a move crossed could not be read`, error);
     return null;
   }
 }
@@ -108,7 +108,7 @@ export async function runZoneEntry(formationId, move, check = null) {
   // A record that never stood in a zone gains no key.
   if (!same && (move.standing.length || before.length)) {
     await patchFormation(formationId, (record) => {
-      record.clock = { ...(record.clock ?? {}), zoneIds: [...move.standing] };
+      record.clock = { ...record.clock, zoneIds: [...move.standing] };
     });
   }
   if (!entered.length) return 0;
@@ -134,8 +134,8 @@ export async function runZoneEntry(formationId, move, check = null) {
       if (travelOf(fresh).mode === "settlement") await cityEntryThrow(fresh, zones);
       else await encounterCheck(fresh, { zones, night, entering: zones.name });
       thrown++;
-    } catch (err) {
-      console.error(`${MODULE_ID} | the entering throw failed`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | the entering throw failed`, error);
     }
   }
   return thrown;

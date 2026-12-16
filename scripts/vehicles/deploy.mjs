@@ -79,7 +79,7 @@ function markerSpot(scene, partyToken, prototype) {
   const w = (Number(prototype?.width) || 1) * gs;
   const h = (Number(prototype?.height) || 1) * gs;
   if (partyToken) {
-    const square = !!scene.grid.isSquare;
+    const square = Boolean(scene.grid.isSquare);
     const right = partyToken.x + partyToken.width * gs;
     let x = square ? Math.ceil(right / gs) * gs : right;
     if (x + w > d.sceneX + d.sceneWidth) x = square ? Math.floor((partyToken.x - w) / gs) * gs : partyToken.x - w;
@@ -141,11 +141,11 @@ async function standMarker(vehicle, scene, partyToken) {
   const spot = markerSpot(scene, partyToken, vehicle.prototypeToken);
   if (game.user.can("TOKEN_CREATE")) {
     const token = await createMarker(vehicle, scene, spot);
-    return { token, created: !!token };
+    return { token, created: Boolean(token) };
   }
   const uuid = await executeAsGM(MARKER_HANDLER, { op: "stand", vehicleUuid: vehicle.uuid, sceneId: scene.id, ...spot });
   const token = uuid ? fromUuidSync(uuid) : null;
-  return { token, created: !!token };
+  return { token, created: Boolean(token) };
 }
 
 /**
@@ -183,7 +183,7 @@ export async function deployVehicle(vehicle, { parentUuid, marker = true } = {})
   });
   const where = next ? (fromUuidSync(next)?.name ?? "") : "";
   ui.notifications?.info(game.i18n.format(`${LANG_PREFIX}.place.deployed${where ? "At" : ""}`, { name: vehicle.name, place: where }));
-  return { ok: true, parentUuid: parentUuidOf(vehicle), markerUuid, created: !!tokenUuid };
+  return { ok: true, parentUuid: parentUuidOf(vehicle), markerUuid, created: Boolean(tokenUuid) };
 }
 
 /**
@@ -204,7 +204,7 @@ export async function strikeVehicle(vehicle) {
       await token.delete();
       removed = true;
     } else {
-      removed = !!(await executeAsGM(MARKER_HANDLER, { op: "strike", vehicleUuid: vehicle.uuid, tokenUuid: record.tokenUuid }));
+      removed = Boolean(await executeAsGM(MARKER_HANDLER, { op: "strike", vehicleUuid: vehicle.uuid, tokenUuid: record.tokenUuid }));
     }
   }
   await vehicle.update({ [DEPLOYED_PATH]: unset() });

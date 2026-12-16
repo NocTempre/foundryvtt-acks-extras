@@ -12,8 +12,8 @@
 import assert from "node:assert/strict";
 
 let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log("ok   " + name); };
-const okAsync = async (name, fn) => { await fn(); passed++; console.log("ok   " + name); };
+const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
+const okAsync = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
 
 /* -------------------------------------------- */
 /*  Foundry mock                                */
@@ -86,7 +86,7 @@ function makeWall(c, { flags = {}, move = 0 } = {}) {
     },
     async setFlag(scope, key, value) {
       this.writes.push({ scope, key, value });
-      this.flags[scope] = { ...(this.flags[scope] ?? {}), [key]: value?.forced ?? value };
+      this.flags[scope] = { ...this.flags[scope], [key]: value?.forced ?? value };
       return this;
     },
     async unsetFlag(scope, key) {
@@ -306,4 +306,4 @@ await okAsync("a create the server refuses is reported as refused, not as made",
   assert.deepEqual(got, { region: null, created: false, reason: "refused" });
 });
 
-console.log("\ntest-wall-layers: all " + passed + " checks passed");
+console.log(`\ntest-wall-layers: all ${passed} checks passed`);

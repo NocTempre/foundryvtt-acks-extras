@@ -397,7 +397,7 @@ const stateOf = (parsed, bookId = "rr", refusal = null) => textState({ parsed, b
   same("a good press reports the pointer as an info", [good.ok, notes.at(-1)], [true, ["info", { bookId: "rr", pointer }]]);
 
   const error = new Error("could not read books/rr.pdf (404)");
-  const bad = await pressRead({ bookId: "rr", reread: async () => Promise.reject(error), canRead: true, reading: false, notify });
+  const bad = await pressRead({ bookId: "rr", reread: async () => { throw error; }, canRead: true, reading: false, notify });
   same("a failed press reports the error as a warning and does not throw", [bad.ok, bad.error, notes.at(-1)], [false, error, ["warn", { bookId: "rr", error }]]);
 
   const count = notes.length;

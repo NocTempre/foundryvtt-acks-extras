@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { isModuleWindow } from "../scripts/lib/window-resize.mjs";
 
 let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log("ok   " + name); };
+const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
 
 const app = (classes) => ({ options: { classes } });
 

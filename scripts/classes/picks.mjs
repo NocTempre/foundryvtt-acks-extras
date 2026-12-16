@@ -23,11 +23,13 @@ import { escape as esc, makeLoc } from "../lib/util.mjs";
 export const ANSWERED = "__answered__";
 
 /** Does this answer MATERIALIZE an ability? Every ref does; the marker does not. */
-export const grantsFrom = (answer) => !!answer && answer !== ANSWERED;
+export const grantsFrom = (answer) => Boolean(answer) && answer !== ANSWERED;
 
-/** Does this answer CLOSE the rung, so it is not asked again? Any answer but
- *  the empty one, which is what "leave it open" is. */
-export const closesRung = (answer) => !!answer;
+/**
+ * Does this answer CLOSE the rung, so it is not asked again? Any answer but
+ *  the empty one, which is what "leave it open" is.
+ */
+export const closesRung = (answer) => Boolean(answer);
 
 /** Answers that should be granted, deduped and with the markers removed. */
 export const grantableRefs = (answers) => [...new Set((answers ?? []).filter(grantsFrom))];
@@ -61,15 +63,17 @@ export function rungOptions(choice, classItem, actor = null, granted = null, { l
     .filter((o) => !isGranted(granted, o))
     .map((o) => ({
       ...o,
-      owned: !!actor && ownsRef(actor, o.ref),
+      owned: Boolean(actor) && ownsRef(actor, o.ref),
     }));
 }
 
-/** Does a chosen package already hand this option over? Matched on ref where
- *  the entry carries one and on name otherwise (template-packages.mjs). */
+/**
+ * Does a chosen package already hand this option over? Matched on ref where
+ *  the entry carries one and on name otherwise (template-packages.mjs).
+ */
 export const isGranted = (granted, option) =>
-  !!granted &&
-  ((!!option?.ref && granted.refs.has(option.ref)) || granted.names.has(String(option?.name ?? "").trim().toLowerCase()));
+  Boolean(granted)
+  && ((Boolean(option?.ref) && granted.refs.has(option.ref)) || granted.names.has(String(option?.name ?? "").trim().toLowerCase()));
 
 /**
  * One rung's `<select>`, held options grouped first.
@@ -123,7 +127,9 @@ export function rungSelectHtml({
 /** What one rung is called, falling back to the surface's generic wording. */
 export const rungLabel = (award, fallbackKey = "apply.pick") => award?.choice?.label || loc(fallbackKey);
 
-/** Read `count` rung answers off a submitted form, position-preserving: an
- *  unanswered rung holds its place as an empty string. */
+/**
+ * Read `count` rung answers off a submitted form, position-preserving: an
+ *  unanswered rung holds its place as an empty string.
+ */
 export const readRungs = (form, prefix, count) =>
   Array.from({ length: count }, (_, index) => form?.elements?.[`${prefix}${index}`]?.value ?? "");

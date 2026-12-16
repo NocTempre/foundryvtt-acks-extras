@@ -176,8 +176,8 @@ export class StoredFigure {
         if (!data) continue;
         await doc.update(data);
         written++;
-      } catch (err) {
-        console.error(`acks-extras | the "${declared(this).id}" figure could not be stored on ${docLabel(doc)}`, err);
+      } catch (error) {
+        console.error(`acks-extras | the "${declared(this).id}" figure could not be stored on ${docLabel(doc)}`, error);
       }
     }
     return written;

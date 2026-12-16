@@ -102,7 +102,7 @@ export function restorePicks(root, picks) {
   for (const control of picksUnder(root)) {
     const value = picks.get(control.dataset.pick);
     if (value === undefined) continue;
-    if (control.options && ![...control.options].some((option) => option.value === value)) continue;
+    if (control.options && [...control.options].every((option) => !(option.value === value))) continue;
     control.value = value;
   }
 }
@@ -120,7 +120,6 @@ export function isPick(target) {
 
 /** @typedef {foundry.applications.api.HandlebarsApplicationMixin.PartState & {picks?: Map<string, string>}} PicksPartState */
 
-// eslint-disable-next-line jsdoc/reject-any-type -- TypeScript requires a mixin's base constructor to take `any[]` (TS2545)
 /** @typedef {new (...args: any[]) => InstanceType<foundry.applications.api.HandlebarsApplicationMixin.Mix<typeof foundry.applications.api.ApplicationV2>>} HandlebarsBase  A class a HandlebarsApplicationMixin returns. */
 
 /**

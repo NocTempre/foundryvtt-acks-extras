@@ -94,12 +94,12 @@ export function ordinals(classified) {
 
 const CRC = new Int32Array(256).map((_, n) => {
   let c = n;
-  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xED_B8_83_20 ^ (c >>> 1) : c >>> 1;
   return c;
 });
 const crc32 = (buf) => {
   let c = -1;
-  for (const b of buf) c = CRC[(c ^ b) & 0xff] ^ (c >>> 8);
+  for (const b of buf) c = CRC[(c ^ b) & 0xFF] ^ (c >>> 8);
   return (c ^ -1) >>> 0;
 };
 const chunk = (type, data) => {
@@ -133,11 +133,12 @@ function toRgba({ width, height, kind, data }) {
     for (let i = 0, j = 0; j < out.length; i += 3, j += 4) out.set([data[i], data[i + 1], data[i + 2], 255], j);
   } else if (kind === KIND.GRAYSCALE_1BPP) {
     const row = (width + 7) >> 3;
-    for (let y = 0; y < height; y++)
+    for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) {
         const v = data[y * row + (x >> 3)] & (128 >> (x & 7)) ? 255 : 0;
         out.set([v, v, v, 255], (y * width + x) * 4);
       }
+    }
   } else return null;
   return out;
 }
@@ -149,12 +150,12 @@ const DIGITS = ["111101101101111", "010110010010111", "111001111100111", "111001
 function label(sheet, width, text, x0, y0, k = 4) {
   [...String(text)].forEach((ch, i) => {
     const bits = DIGITS[+ch];
-    for (let r = 0; r < 5; r++)
+    for (let r = 0; r < 5; r++) {
       for (let c = 0; c < 3; c++) {
         if (bits[r * 3 + c] !== "1") continue;
-        for (let dy = 0; dy < k; dy++)
-          for (let dx = 0; dx < k; dx++) sheet.set([200, 0, 0, 255], ((y0 + r * k + dy) * width + x0 + i * 4 * k + c * k + dx) * 4);
+        for (let dy = 0; dy < k; dy++) { for (let dx = 0; dx < k; dx++) sheet.set([200, 0, 0, 255], ((y0 + r * k + dy) * width + x0 + i * 4 * k + c * k + dx) * 4); }
       }
+    }
   });
 }
 
@@ -174,7 +175,7 @@ function contactSheets(items, { per = 30, cols = 6, cell = 220 } = {}) {
       const f = Math.min((cell - 8) / it.w, (cell - 8) / it.h);
       const tw = Math.max(1, Math.floor(it.w * f));
       const th = Math.max(1, Math.floor(it.h * f));
-      for (let y = 0; y < th; y++)
+      for (let y = 0; y < th; y++) {
         for (let x = 0; x < tw; x++) {
           const sx = Math.min(it.w - 1, Math.floor(x / f));
           const sy = Math.min(it.h - 1, Math.floor(y / f));
@@ -183,6 +184,7 @@ function contactSheets(items, { per = 30, cols = 6, cell = 220 } = {}) {
           const di = ((oy + 26 + y) * W + ox + 4 + x) * 4;
           for (let c = 0; c < 3; c++) sheet[di + c] = Math.round(it.rgba[si + c] * a + 255 * (1 - a));
         }
+      }
     });
     sheets.push(png(W, H, sheet));
   }
@@ -216,7 +218,7 @@ async function census(book, out) {
     const vp = pg.getViewport({ scale: 1 });
     const placements = await pageArtPlacements(doc, page);
     for (const p of placements) {
-      const img = await pageObject(pg, p.name, 10000);
+      const img = await pageObject(pg, p.name, 10_000);
       if (!img) {
         all.push({ page, pw: vp.width, ph: vp.height, x: p.x, y: p.y, w: p.w, h: p.h, width: 0, height: 0, kind: 0, hash: `missing:${page}:${p.name}` });
         continue;
@@ -224,8 +226,10 @@ async function census(book, out) {
       const hash = crypto.createHash("sha1").update(img.data ?? Buffer.alloc(0)).update(`${img.width}x${img.height}`).digest("hex");
       all.push({ page, pw: vp.width, ph: vp.height, x: p.x, y: p.y, w: p.w, h: p.h, width: img.width, height: img.height, kind: img.kind, hash, name: p.name });
     }
-    if (page % 25 === 0) process.stderr.write(`census-art: page ${page}/${doc.numPages}, ${Math.round((Date.now() - t0) / 1000)} s, ${all.filter((p) => !p.width).length} missing
+    if (page % 25 === 0) {
+      process.stderr.write(`census-art: page ${page}/${doc.numPages}, ${Math.round((Date.now() - t0) / 1000)} s, ${all.filter((p) => !p.width).length} missing
 `);
+    }
   }
   const classified = classify(all);
   const counts = {};
@@ -237,7 +241,7 @@ async function census(book, out) {
   for (const c of cands) {
     const pg = await doc.getPage(c.page);
     await pg.getOperatorList();
-    const img = await pageObject(pg, c.name, 10000);
+    const img = await pageObject(pg, c.name, 10_000);
     const rgba = img ? toRgba(img) : null;
     if (rgba) {
       fs.writeFileSync(path.join(out, "crops", `${book}-art${c.n}.png`), png(img.width, img.height, rgba));
@@ -256,7 +260,7 @@ async function census(book, out) {
     entries: byPage.get(c.page) ?? [],
   }));
   const result = { book, pages: doc.numPages, counts, candidates };
-  fs.writeFileSync(path.join(out, "census.json"), JSON.stringify(result, null, 1) + "\n");
+  fs.writeFileSync(path.join(out, "census.json"), `${JSON.stringify(result, null, 1)}\n`);
   await doc.loadingTask.destroy();
   return result;
 }
@@ -276,7 +280,7 @@ export function verdictRows(result, verdict) {
     if (!c) throw new Error(`the verdict names art${v.n}, which is no candidate`);
     lines.push(`  { n: ${c.n}, page: ${c.page}, box: { x: ${c.box.x}, y: ${c.box.y}, w: ${c.box.w}, h: ${c.box.h} }, size: { w: ${c.size.w}, h: ${c.size.h} }, uses: ${uses} },`);
   }
-  return lines.map((l) => l.replace(/"(\w+)":/g, "$1: ").replace(/,(\S)/g, ", $1").replace(/\{(\S)/g, "{ $1").replace(/(\S)\}/g, "$1 }"));
+  return lines.map((l) => l.replaceAll(/"(\w+)":/g, "$1: ").replaceAll(/,(\S)/g, ", $1").replaceAll(/\{(\S)/g, "{ $1").replaceAll(/(\S)\}/g, "$1 }"));
 }
 
 async function main(argv) {

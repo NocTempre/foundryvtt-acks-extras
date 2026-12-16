@@ -78,7 +78,7 @@ export const undoOffered = ({ canCreate = false, owns = false } = {}) => canCrea
  * @returns {{rows: OrgRow[], leader: string|null}} `leader` is the uuid to write back, null for none
  */
 export function planUndo({ snapshot, rows = [], leaderUuid = "" } = {}) {
-  const taken = new Set(snapshot?.keys ?? []);
+  const taken = new Set(snapshot?.keys);
   const now = rows.map((r) => structuredClone(r.toObject?.() ?? r));
   const nowByKey = new Map(now.map((r) => [r.key, r]));
   const before = (snapshot?.rows ?? []).map((r) => structuredClone(r));

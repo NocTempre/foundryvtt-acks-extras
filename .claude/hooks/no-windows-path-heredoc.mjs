@@ -39,11 +39,11 @@ if (hasHeredoc && hasDrivePath) {
       hookEventName: "PreToolUse",
       permissionDecision: "deny",
       permissionDecisionReason:
-        "A Windows path inside a Bash heredoc silently loses a backslash " +
-        "level (C:\\Proj\\acks-rules arrives as C:\\Projacks-rules with a BEL " +
-        "in it) and nothing errors. Write the file with the Write/Edit tools, " +
-        "or pass the path as an argument or environment variable instead of " +
-        "embedding it in the heredoc body.",
+        "A Windows path inside a Bash heredoc silently loses a backslash "
+        + "level (C:\\Proj\\acks-rules arrives as C:\\Projacks-rules with a BEL "
+        + "in it) and nothing errors. Write the file with the Write/Edit tools, "
+        + "or pass the path as an argument or environment variable instead of "
+        + "embedding it in the heredoc body.",
     },
   }));
 }

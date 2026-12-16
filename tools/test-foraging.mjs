@@ -14,7 +14,7 @@ import {
 } from "../scripts/formation/foraging.mjs";
 
 let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log("ok   " + name); };
+const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
 
 const SAMPLE = {
   id: FORAGING_DOC,
@@ -62,14 +62,16 @@ ok("an unimported forage cannot be attempted and says which table is missing", (
 });
 
 ok("a target falls back from the terrain to the general case", () => {
-  unregisterTable(FORAGING_DOC); load();
+  unregisterTable(FORAGING_DOC);
+  load();
   assert.equal(forageSpec({ kind: "firewood", terrain: "forest" }).target, 4, "the named terrain wins");
   assert.equal(forageSpec({ kind: "firewood", terrain: "swamp" }).target, 15, "anywhere else takes `any`");
   assert.equal(forageSpec({ kind: "food", terrain: "jungle" }).target, 17, "food has only the general case");
 });
 
 ok("standing water SKIPS the throw rather than easing it", () => {
-  unregisterTable(FORAGING_DOC); load();
+  unregisterTable(FORAGING_DOC);
+  load();
   const r = forageSpec({ kind: "water", terrain: "desert", standingWater: true });
   assert.equal(r.automatic, true);
   assert.equal(r.target, undefined, "there is no throw to make");
@@ -79,7 +81,8 @@ ok("standing water SKIPS the throw rather than easing it", () => {
 });
 
 ok("Survival helps, and only when someone has it", () => {
-  unregisterTable(FORAGING_DOC); load();
+  unregisterTable(FORAGING_DOC);
+  load();
   assert.equal(forageSpec({ kind: "food", terrain: "any" }).bonus, 0);
   assert.equal(forageSpec({ kind: "food", terrain: "any", survival: true }).bonus, 3);
 });
@@ -101,7 +104,8 @@ ok("a party willing to steal pays no settled-country penalty, and no other part 
 });
 
 ok("the sky taxes firewood and water, and a food forage ignores it", () => {
-  unregisterTable(FORAGING_DOC); load();
+  unregisterTable(FORAGING_DOC);
+  load();
   const wood = forageSpec({ kind: "firewood", terrain: "forest", weather: -11 });
   assert.deepEqual(wood.parts, [{ key: "weather", value: -11 }]);
   assert.equal(wood.bonus, -11);
@@ -125,7 +129,8 @@ ok("water is at hand by the Judge's word, a followed river, or a river pick", ()
 });
 
 ok("a big order throws again for each further group", () => {
-  unregisterTable(FORAGING_DOC); load();
+  unregisterTable(FORAGING_DOC);
+  load();
   assert.equal(partyThrows(1), 1);
   assert.equal(partyThrows(20), 1, "exactly a group is one throw");
   assert.equal(partyThrows(21), 2, "one over needs a second");
@@ -135,7 +140,8 @@ ok("a big order throws again for each further group", () => {
 });
 
 ok("settled country makes game scarce, and wild country plentiful", () => {
-  unregisterTable(FORAGING_DOC); load();
+  unregisterTable(FORAGING_DOC);
+  load();
   assert.equal(huntSpec({ territory: "civilized" }).bonus, -5, "scarce where people are");
   assert.equal(huntSpec({ territory: "borderlands" }).bonus, 0);
   assert.equal(huntSpec({ territory: "unsettled" }).bonus, 6);
@@ -143,7 +149,8 @@ ok("settled country makes game scarce, and wild country plentiful", () => {
 });
 
 ok("a dog pack helps itself, to a cap", () => {
-  unregisterTable(FORAGING_DOC); load();
+  unregisterTable(FORAGING_DOC);
+  load();
   assert.equal(dogPack(0), null, "no dogs, no pack");
   assert.equal(dogPack(1).bonus, 0, "a lone dog helps nobody");
   assert.equal(dogPack(1).throws, 1);
@@ -153,7 +160,8 @@ ok("a dog pack helps itself, to a cap", () => {
 });
 
 ok("a yield carries how far it goes, not just how much it is", () => {
-  unregisterTable(FORAGING_DOC); load();
+  unregisterTable(FORAGING_DOC);
+  load();
   const food = forageYield("food");
   assert.equal(food.amount, 0.5);
   assert.equal(food.feeds, 4, "one forager's success feeds several mouths");
@@ -161,7 +169,8 @@ ok("a yield carries how far it goes, not just how much it is", () => {
 });
 
 ok("barren country feeds only what already lives there", () => {
-  unregisterTable(FORAGING_DOC); load();
+  unregisterTable(FORAGING_DOC);
+  load();
   assert.equal(grazingSpec({ kind: "mule", terrain: "desert" }).canGraze, false);
   assert.equal(grazingSpec({ kind: "mule", terrain: "desert" }).reason, "barren");
   assert.equal(grazingSpec({ kind: "camel", terrain: "desert", native: true }).canGraze, true);
@@ -169,7 +178,8 @@ ok("barren country feeds only what already lives there", () => {
 });
 
 ok("some kinds graze on their spare hours and so can still travel", () => {
-  unregisterTable(FORAGING_DOC); load();
+  unregisterTable(FORAGING_DOC);
+  load();
   const mule = grazingSpec({ kind: "mule", terrain: "grassland" });
   assert.equal(mule.costsDay, true, "an ordinary animal spends the day eating");
   const donkey = grazingSpec({ kind: "donkey", terrain: "grassland" });
@@ -178,4 +188,4 @@ ok("some kinds graze on their spare hours and so can still travel", () => {
   unregisterTable(FORAGING_DOC);
 });
 
-console.log("\ntest-foraging: all " + passed + " checks passed");
+console.log(`\ntest-foraging: all ${passed} checks passed`);

@@ -31,8 +31,8 @@ export function armourOptionsFor(current) {
 export async function confirmRowDelete(target) {
   const kind = target.dataset.confirm;
   if (!kind) return true;
-  const message =
-    kind === "award"
+  const message
+    = kind === "award"
       ? game.i18n.localize(`${LANG_PREFIX}.sheet.confirm.award`)
       : game.i18n.format(`${LANG_PREFIX}.sheet.confirm.remove`, {
           what: game.i18n.localize(`${LANG_PREFIX}.sheet.what.${kind}`),
@@ -93,7 +93,7 @@ export function rowActions(defaultsOf) {
       await this.submit();
       const sys = this.item.system;
       const defaults = defaultsOf();
-      const make = defaults[path] ?? defaults[path.replace(/\.\d+\./g, ".N.")];
+      const make = defaults[path] ?? defaults[path.replaceAll(/\.\d+\./g, ".N.")];
       const update = rowListUpdate(sys.toObject(), path, (list) => list.push(make ? make(sys) : {}));
       if (update) await this.item.update(update);
     },

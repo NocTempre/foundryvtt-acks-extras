@@ -77,7 +77,7 @@ check("that tier keeps the only speed", noPair.system.speeds.tiers[0].feetPerTur
 
 /* A crew record is proven against its cell: a span that moves off its count reads no crew. */
 const withCrew = (crew) => ({ crew, movement: "40’", cargo: "20" });
-const moved = build("Barrow", withCrew("3 + 6"),{ driver: [0, 1], warriors: [3, 4] });
+const moved = build("Barrow", withCrew("3 + 6"), { driver: [0, 1], warriors: [3, 4] });
 check("a warriors span off its count leaves the crew blank", moved.system.crew === undefined);
 check("the rest of the row still binds", moved.system.cargo.capacityStone === 20);
 check("a row with no record has no crew", build("Barrow", withCrew("7"), undefined).system.crew === undefined);

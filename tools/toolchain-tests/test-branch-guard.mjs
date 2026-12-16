@@ -29,7 +29,7 @@ const HOOK = path.resolve(arg ?? path.join(TEMPLATE_ROOT, ".claude/hooks/branch-
 /** The environment with every git variable that would redirect a command removed. */
 const CLEAN_ENV = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_")));
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "acks-branch-guard-"));
-const slash = (p) => p.replace(/\\/g, "/");
+const slash = (p) => p.replaceAll("\\", "/");
 /** A path the way Git Bash writes it: `/c/dir/...` for a Windows drive. */
 const posix = (p) => (process.platform === "win32" ? `/${p[0].toLowerCase()}${slash(p).slice(2)}` : p);
 
@@ -71,12 +71,12 @@ const results = [];
 function test(name, body) {
   const problems = [];
   const check = (what, ok, detail = "") => {
-    if (!ok) problems.push(`${what}${detail ? `\n      ${String(detail).trim().split("\n").join("\n      ")}` : ""}`);
+    if (!ok) problems.push(`${what}${detail ? `\n      ${String(detail).trim().replaceAll("\n", "\n      ")}` : ""}`);
   };
   try {
     body(check);
-  } catch (e) {
-    problems.push(`threw: ${e.stack ?? e}`);
+  } catch (error) {
+    problems.push(`threw: ${error.stack ?? error}`);
   }
   results.push(!problems.length);
   console.log(`${problems.length ? "FAIL" : "ok"} - ${name}`);
@@ -227,8 +227,8 @@ try {
     check("names the branch", /topic\/x/.test(r.json?.systemMessage ?? "") && /topic\/x/.test(r.json?.hookSpecificOutput?.additionalContext ?? ""), r.out);
     check("says it is not live until landed", /not live until/i.test(r.json?.hookSpecificOutput?.additionalContext ?? "") && /live until it lands/i.test(r.json?.systemMessage ?? ""), r.out);
     check("says commit by hand", /commit by hand/i.test(r.json?.systemMessage ?? ""), r.out);
-    check("names land and close for the slug", /branch\.mjs land x/.test(both) && /branch\.mjs close x/.test(both), both);
-    check("names sync between slices, and close once the feature is walked", /branch\.mjs sync x/.test(r.json?.hookSpecificOutput?.additionalContext ?? "") && /once its feature is walked/.test(both), both);
+    check("names land and close for the slug", both.includes("branch.mjs land x") && both.includes("branch.mjs close x"), both);
+    check("names sync between slices, and close once the feature is walked", /branch\.mjs sync x/.test(r.json?.hookSpecificOutput?.additionalContext ?? "") && both.includes("once its feature is walked"), both);
     check("is a SessionStart context", r.json?.hookSpecificOutput?.hookEventName === "SessionStart", r.out);
   });
   test("session-start in a subdirectory of a linked worktree speaks the same", (check) => {
@@ -249,7 +249,7 @@ try {
     const r = run("session-start", { cwd: appTree });
     check("exits 0", r.status === 0, r.out);
     check("names the throwaway branch", /claude\/\*/.test(r.json?.systemMessage ?? ""), r.out);
-    check("points at the tool", TOOL.test(`${r.json?.systemMessage}${r.json?.hookSpecificOutput?.additionalContext}`), r.out);
+    check("points at the tool", `${r.json?.systemMessage}${r.json?.hookSpecificOutput?.additionalContext}`.includes("acks-branch/branch.mjs"), r.out);
     check("does not give the linked-worktree guidance", !/land/.test(r.json?.systemMessage ?? ""), r.out);
   });
 

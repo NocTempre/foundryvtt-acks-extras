@@ -7,22 +7,26 @@
   align-items: center;
   margin-bottom: 0.25rem;
 }
+
 .acks-extras-classes-sheet .acks-extras-classes-header .profile-img {
   width: 48px;
   height: 48px;
   object-fit: cover;
 }
+
 .acks-extras-classes-sheet .acks-extras-classes-headmain {
   flex: 1;
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
 }
+
 .acks-extras-classes-sheet .acks-extras-classes-source {
   display: flex;
   gap: 0.25rem;
   align-items: center;
 }
+
 .acks-extras-classes-sheet .acks-extras-classes-source label {
   font-size: var(--acks-fs-label);
   opacity: 0.8;
@@ -50,15 +54,18 @@
   flex-direction: column;
   min-height: 0;
 }
+
 .acks-extras-classes-root {
   flex: 1 1 auto;
   min-height: 0;
 }
+
 .acks-extras-classes-root > .acks-extras-classes-header,
 .acks-extras-classes-root > nav.tabs,
 .acks-extras-classes-root > .notification {
   flex: 0 0 auto;
 }
+
 .acks-extras-classes-body {
   flex: 1 1 auto;
   min-height: 0;
@@ -83,26 +90,32 @@
   width: 100%;
   border-collapse: collapse;
 }
+
 .acks-extras-classes-table th {
   font-size: var(--acks-fs-label);
   text-align: left;
 }
+
 .acks-extras-classes-table td {
   padding: 1px 2px;
 }
+
 .acks-extras-classes-table input[type="number"] {
   width: 3.5em;
 }
+
 /* An XP threshold runs to six digits. */
 .acks-extras-classes-table input.acks-extras-classes-num-wide {
   width: 7em;
 }
+
 /* A ladder's rungs are a table under the ladder's own header row, indented
    so the rungs read as belonging to it. */
 .acks-extras-classes-table--rungs {
   width: auto;
   margin-left: 1em;
 }
+
 .acks-extras-classes-table--rungs input[type="text"] {
   width: 12em;
 }
@@ -119,10 +132,12 @@
   align-items: center;
   margin: 2px 0;
 }
+
 .acks-extras-classes-row input[type="text"] {
   flex: 1 1 6em;
   min-width: 4em;
 }
+
 /* The number beside a name is one or two digits, and a select is as wide as
    its longest option. Core sizes every control to its container, which
    would hand the row to the digits. */
@@ -130,11 +145,13 @@
   flex: 0 0 auto;
   width: 3.5em;
 }
+
 .acks-extras-classes-row select {
   flex: 0 1 auto;
   width: auto;
   max-width: 14em;
 }
+
 .acks-extras-classes-row label.checkbox {
   flex: 0 0 auto;
   display: inline-flex;
@@ -152,20 +169,24 @@
   align-items: center;
   margin: 2px 0;
 }
+
 .acks-extras-classes-grid > input,
 .acks-extras-classes-grid > select {
   width: 100%;
   min-width: 0;
 }
+
 .acks-extras-classes-grid > label.checkbox {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   white-space: nowrap;
 }
+
 .acks-extras-classes-caps {
   margin-top: 0.4em;
 }
+
 .acks-extras-classes-caps > span {
   font-size: var(--acks-fs-label);
   color: var(--acks-ink-soft);
@@ -173,6 +194,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
 /* Trailing columns are fixed widths, never auto: the caption row above a
    list has nothing in its control cells, so an auto column collapses there
    and every caption to its left drifts off the field it names. One control
@@ -180,21 +202,27 @@
 .acks-extras-classes-grid--tplhead {
   grid-template-columns: 3.5em 3.5em minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1fr) 3.5em minmax(0, 1fr) 1.6em;
 }
+
 .acks-extras-classes-grid--tplability {
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) 3.5em minmax(0, 1fr) 4em 1.6em;
 }
+
 .acks-extras-classes-grid--tplitem {
   grid-template-columns: minmax(0, 2fr) 3.5em minmax(0, 1.4fr) minmax(0, 1fr) 1.6em;
 }
+
 .acks-extras-classes-grid--tplspell {
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.6fr) 4em 1.6em;
 }
+
 .acks-extras-classes-grid--award {
   grid-template-columns: 3.5em 7.5em minmax(0, 3fr) minmax(0, 1fr) 1.6em;
 }
+
 .acks-extras-classes-grid--racerung {
   grid-template-columns: 3.5em minmax(0, 1.5fr) 5em 5em minmax(0, 1fr) 3.5em;
 }
+
 /* The award's middle column varies with its kind — one name and its ref, or
    the offer's four controls — so it is a wrapping flex row of its own. */
 .acks-extras-classes-award-body {
@@ -204,19 +232,23 @@
   align-items: center;
   min-width: 0;
 }
+
 .acks-extras-classes-award-body > select {
   flex: 0 1 auto;
   width: auto;
   max-width: 12em;
 }
+
 .acks-extras-classes-award-body > input[type="number"] {
   flex: 0 0 auto;
   width: 3.5em;
 }
+
 .acks-extras-classes-award-body > input[type="text"] {
   flex: 1 1 6em;
   min-width: 4em;
 }
+
 .acks-extras-classes-listed {
   flex: 1 1 100%;
   display: flex;
@@ -224,6 +256,7 @@
   gap: 0.25em;
   align-items: center;
 }
+
 .acks-extras-classes-ctls {
   display: inline-flex;
   gap: 0.25em;
@@ -239,12 +272,15 @@
   gap: 0.25em;
   min-width: 0;
 }
+
 .acks-extras-classes-refbox--inline {
   display: flex;
 }
+
 .acks-extras-classes-refbox--inline > .acks-extras-classes-ref {
   flex: 1 1 4em;
 }
+
 .acks-extras-classes-refname {
   font-size: var(--acks-fs-body);
   white-space: nowrap;
@@ -252,18 +288,22 @@
   text-overflow: ellipsis;
   min-width: 0;
 }
+
 a.acks-extras-classes-refname {
   cursor: pointer;
   text-decoration: underline dotted;
 }
+
 .acks-extras-classes-refname--unresolved {
   color: var(--acks-warning-ink);
   opacity: 1;
 }
+
 .acks-extras-classes-row > .acks-extras-classes-refname,
 .acks-extras-classes-rung > .acks-extras-classes-refname {
   flex: 1 1 8em;
 }
+
 .acks-extras-classes-row > input.acks-extras-classes-ref,
 .acks-extras-classes-rung > input.acks-extras-classes-ref,
 .acks-extras-classes-grid > input.acks-extras-classes-ref,
@@ -275,6 +315,7 @@ a.acks-extras-classes-refname {
   font-size: var(--acks-fs-label);
   opacity: 0.8;
 }
+
 .acks-extras-classes-row > input.acks-extras-classes-ref:focus,
 .acks-extras-classes-rung > input.acks-extras-classes-ref:focus,
 .acks-extras-classes-grid > input.acks-extras-classes-ref:focus,
@@ -304,18 +345,22 @@ a.acks-extras-classes-refname {
   cursor: pointer;
   opacity: 0.75;
 }
+
 .acks-extras-classes-ctl:hover,
 .acks-extras-classes-ctl:focus-visible {
   opacity: 1;
   color: var(--acks-spot);
 }
+
 .acks-extras-classes-ctl--danger:hover,
 .acks-extras-classes-ctl--danger:focus-visible {
   color: var(--acks-danger-ink);
 }
+
 .acks-extras-classes-root:not(.acks-extras-classes-editable) .acks-extras-classes-ctl {
   display: none;
 }
+
 legend > .acks-extras-classes-ctl {
   vertical-align: middle;
   margin-left: 0.25em;
@@ -327,12 +372,14 @@ legend > .acks-extras-classes-ctl {
   gap: 0.25em;
   margin-left: 1em;
 }
+
 .acks-extras-classes-rung {
   display: inline-flex;
   gap: 2px;
   align-items: center;
   max-width: 100%;
 }
+
 .acks-extras-classes-rung input[type="number"] {
   width: 3em;
 }
@@ -357,6 +404,7 @@ legend > .acks-extras-classes-ctl {
   border-radius: 3px;
   transition: border-color var(--acks-duration) var(--acks-ease), background-color var(--acks-duration) var(--acks-ease);
 }
+
 .acks-extras-classes-sheet [data-accept-drop].acks-extras-classes-dropping {
   border-color: var(--acks-spot);
   border-style: solid;
@@ -372,6 +420,7 @@ legend > .acks-extras-classes-ctl {
   margin-left: 0.25rem;
   cursor: pointer;
 }
+
 .acks-extras-classes-levelup {
   color: var(--acks-success);
 }
@@ -387,24 +436,29 @@ legend > .acks-extras-classes-ctl {
   border: var(--acks-border-soft);
   border-radius: 3px;
 }
+
 .acks-extras-classes-tradition {
   display: flex;
   gap: 0.35rem;
   align-items: center;
 }
+
 .acks-extras-classes-tradition > label {
   font-size: var(--acks-fs-label);
   font-weight: bold;
 }
+
 .acks-extras-classes-slotgroup {
   display: inline-flex;
   gap: 2px;
   align-items: center;
 }
+
 .acks-extras-classes-slotgroup > label {
   font-size: var(--acks-fs-fine);
   opacity: 0.7;
 }
+
 .acks-extras-classes-pip {
   width: 9px;
   height: 9px;
@@ -413,24 +467,29 @@ legend > .acks-extras-classes-ctl {
   display: inline-block;
   cursor: pointer;
 }
+
 .acks-extras-classes-pip.spent {
   background: var(--acks-spot);
   opacity: 0.45;
 }
+
 .acks-extras-classes-rest {
   margin-left: auto;
   cursor: pointer;
 }
+
 .acks-extras-classes-pool {
   display: inline-flex;
   align-items: center;
   gap: 4px;
 }
+
 .acks-extras-classes-ptbtn {
   cursor: pointer;
   font-size: 0.8em;
   opacity: 0.8;
 }
+
 .acks-extras-classes-ptbtn:hover {
   opacity: 1;
 }
@@ -447,12 +506,14 @@ legend > .acks-extras-classes-ctl {
   border-block-start: var(--acks-border-soft);
   padding-block-start: var(--acks-sp-3);
 }
+
 .acks-extras-classes-powerchips {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--acks-sp-3) var(--acks-sp-4);
 }
+
 /* A power's icon: the button that opens its panel, with the balance as a
    badge on its corner while the balance is above zero. The hit area is at
    least 2.2em square at the user's type size, and the badge is positioned
@@ -471,15 +532,18 @@ legend > .acks-extras-classes-ctl {
   color: color-mix(in srgb, var(--acks-spot) 55%, var(--acks-ink) 45%);
   cursor: pointer;
 }
+
 .acks-extras-classes-powerdisc[aria-expanded="true"] {
   background: var(--acks-burgundy);
   border-color: var(--acks-burgundy);
   color: var(--acks-on-burgundy);
 }
+
 .acks-extras-classes-powerdisc:focus-visible {
   box-shadow: var(--acks-focus-ring);
   outline: none;
 }
+
 .acks-extras-classes-powerbadge {
   position: absolute;
   inset-block-start: -0.4em;
@@ -494,21 +558,25 @@ legend > .acks-extras-classes-ctl {
   text-align: center;
   pointer-events: none;
 }
+
 /* The blood sacrifice's button rides the end of a panel's head. */
 .acks-extras-classes-sacrifice {
   margin-inline-start: auto;
   font-size: var(--acks-fs-label);
   cursor: pointer;
 }
+
 /* Add, Remove and Undo: text buttons on the label size. */
 .acks-extras-classes-poweract {
   font-size: var(--acks-fs-label);
   cursor: pointer;
 }
+
 .acks-extras-classes-powerstay {
   display: inline-flex;
   gap: var(--acks-sp-2);
 }
+
 .acks-extras-classes-powerpill {
   min-block-size: 1.8em;
   padding: 0 var(--acks-sp-4);
@@ -518,25 +586,30 @@ legend > .acks-extras-classes-ctl {
   color: var(--acks-spot);
   cursor: pointer;
 }
+
 .acks-extras-classes-powerpill[aria-pressed="true"] {
   background: var(--acks-burgundy);
   border-color: var(--acks-burgundy);
   color: var(--acks-on-burgundy);
 }
+
 /* The pressed pill carries a lozenge, so the state does not rest on colour. */
 .acks-extras-classes-powerpill[aria-pressed="true"]::before {
   content: "\2666\00A0";
 }
+
 .acks-extras-classes-powerpill:focus-visible {
   box-shadow: var(--acks-focus-ring);
   outline: none;
 }
+
 .acks-extras-classes-powercount,
 .acks-extras-classes-poweramount {
   inline-size: 6ch;
   min-block-size: 1.8em;
   font-size: var(--acks-fs-label);
 }
+
 /* One power's panel: a tinted box that holds its heading and control line,
    then its entries. [hidden] wins over the flex display so a closed panel is
    gone, not just empty. */
@@ -549,9 +622,11 @@ legend > .acks-extras-classes-ctl {
   border: var(--acks-border-hair);
   background: var(--acks-tint);
 }
+
 .acks-extras-classes-powerpanel[hidden] {
   display: none;
 }
+
 /* The heading grows and the controls wrap under it on a narrow sheet. */
 .acks-extras-classes-powerhead {
   display: flex;
@@ -559,10 +634,12 @@ legend > .acks-extras-classes-ctl {
   align-items: center;
   gap: var(--acks-sp-3) var(--acks-sp-4);
 }
+
 .acks-extras-classes-powerheadtext {
   flex: 1 1 12em;
   min-inline-size: 0;
 }
+
 .acks-extras-classes-powerctl {
   display: flex;
   flex-wrap: wrap;
@@ -570,6 +647,7 @@ legend > .acks-extras-classes-ctl {
   gap: var(--acks-sp-3) var(--acks-sp-4);
   min-inline-size: 0;
 }
+
 .acks-extras-classes-powerlist {
   display: flex;
   flex-direction: column;
@@ -581,6 +659,7 @@ legend > .acks-extras-classes-ctl {
   overflow-y: auto;
   border: var(--acks-border-soft);
 }
+
 .acks-extras-classes-powerrow {
   display: grid;
   grid-template-columns: auto 1fr auto auto;
@@ -590,9 +669,11 @@ legend > .acks-extras-classes-ctl {
   border-block-end: var(--acks-border-soft);
   font-size: var(--acks-fs-label);
 }
+
 .acks-extras-classes-powerrow.is-off > :not(button) {
   opacity: 0.55;
 }
+
 .acks-extras-classes-powerart {
   display: inline-grid;
   place-items: center;
@@ -601,41 +682,50 @@ legend > .acks-extras-classes-ctl {
   overflow: hidden;
   border: var(--acks-border-soft);
 }
+
 .acks-extras-classes-powerart img {
   inline-size: 100%;
   block-size: 100%;
   object-fit: cover;
 }
+
 .acks-extras-classes-powertext {
   display: flex;
   flex-direction: column;
   min-inline-size: 0;
 }
+
 .acks-extras-classes-powername {
   font-weight: var(--acks-weight-medium);
 }
+
 .acks-extras-classes-powerline {
   font-size: var(--acks-fs-fine);
   color: var(--acks-ink-soft);
 }
+
 /* The line that says why Undo is refused reads at full strength: it is the only explanation on the row. */
 .acks-extras-classes-powerline.is-refused {
   color: var(--acks-ink);
 }
+
 .acks-extras-classes-powerfig {
   padding: var(--acks-sp-1) var(--acks-sp-3);
   border: var(--acks-rule-hair) solid color-mix(in srgb, var(--acks-burgundy) 45%, var(--acks-ink) 55%);
   cursor: help;
 }
+
 .acks-extras-classes-powerfig.is-spent {
   border-color: var(--acks-warning);
   background: var(--acks-warning-tint);
   color: var(--acks-warning-ink);
 }
+
 .acks-extras-classes-powerempty {
   font-size: var(--acks-fs-fine);
   color: var(--acks-ink-soft);
 }
+
 .acks-extras-classes-cattabs {
   display: flex;
   flex-wrap: wrap;
@@ -645,10 +735,12 @@ legend > .acks-extras-classes-ctl {
   border-bottom: var(--acks-rule-hair) solid var(--acks-rule-color-soft);
   font-size: 0.85em;
 }
+
 .acks-extras-classes-cattabs a {
   cursor: pointer;
   opacity: 0.7;
 }
+
 .acks-extras-classes-cattabs a.active {
   opacity: 1;
   font-weight: bold;
@@ -660,11 +752,13 @@ legend > .acks-extras-classes-ctl {
   width: 100%;
   border-collapse: collapse;
 }
+
 .acks-extras-classes-diff td,
 .acks-extras-classes-diff th {
   padding: 2px 6px;
   text-align: left;
 }
+
 .acks-extras-classes-diff tr.acks-extras-classes-hand-edited td {
   color: var(--acks-warning);
 }
@@ -677,6 +771,7 @@ legend > .acks-extras-classes-ctl {
    background, border, colour, font and padding on a select. This rule leads
    with its own module class and clears it — do not weaken the selector on the
    assumption that nothing is competing. */
+
 /* Three columns: the attributes and the rule they are rolled under, the class
    and the die read against it, then what is left to choose and what it comes
    to. Core lays its own two out with `.acks2 .row {display:flex}`, so the third
@@ -685,10 +780,12 @@ legend > .acks-extras-classes-ctl {
 .acks-extras-classes-statgen .row {
   align-items: flex-start;
 }
+
 .acks-extras-classes-statgen .row > * {
   flex: 1 1 0;
   min-width: 0;
 }
+
 .acks-extras-classes-statgen .row > *:first-child {
   flex: 1.8 1 0;
 }
@@ -699,6 +796,7 @@ legend > .acks-extras-classes-ctl {
 .acks-extras-classes-rules {
   margin-top: var(--acks-sp-3);
 }
+
 .acks-extras-classes-rules {
   margin: 0 0 var(--acks-sp-3);
 }
@@ -767,6 +865,7 @@ legend > .acks-extras-classes-ctl {
   color: var(--acks-ink-soft);
   cursor: pointer;
 }
+
 .acks-extras-classes-reset:hover {
   color: var(--acks-spot);
 }
@@ -796,6 +895,7 @@ legend > .acks-extras-classes-ctl {
 .acks-extras-classes-statgen .acks-extras-classes-scorerow {
   flex-wrap: nowrap;
 }
+
 .acks-extras-classes-statgen .acks-extras-classes-scorerow > label {
   /* One basis for all six, or each row sizes its own boxes to the length of
      its own label and the column stops reading as a column. */
@@ -804,9 +904,11 @@ legend > .acks-extras-classes-ctl {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
 .acks-extras-classes-statgen .form-fields > input[type="number"] {
   min-width: 2.5rem;
 }
+
 .acks-extras-classes-statgen .form-fields > .acks-extras-classes-reset {
   padding-inline: 0.25rem;
 }
@@ -891,6 +993,7 @@ legend > .acks-extras-classes-ctl {
   align-items: center;
   gap: 5px;
 }
+
 .acks-extras-classes-statgen .acks-extras-classes-chargen .hint {
   flex: 0 0 100%;
 }
@@ -908,6 +1011,7 @@ legend > .acks-extras-classes-ctl {
   flex-direction: column;
   gap: 0.4rem;
 }
+
 .acks-extras-classes-tabpane.active {
   display: flex;
 }
@@ -976,6 +1080,7 @@ legend > .acks-extras-classes-ctl {
   align-items: flex-start;
   gap: var(--acks-sp-3);
 }
+
 .acks-extras-classes-assigncols > .acks-extras-classes-col {
   flex: 1 1 0;
   min-width: 0;
@@ -1145,12 +1250,14 @@ legend > .acks-extras-classes-ctl {
   margin-inline-start: auto;
   font-size: var(--acks-fs-label);
 }
+
 .acks-extras-classes-handpips {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--acks-sp-1);
 }
+
 .acks-extras-classes-handpip {
   inline-size: 0.95em;
   block-size: 0.95em;
@@ -1164,18 +1271,22 @@ legend > .acks-extras-classes-ctl {
   line-height: 1;
   display: inline-block;
 }
+
 button.acks-extras-classes-handpip {
   cursor: pointer;
 }
+
 .acks-extras-classes-handpip.is-spent {
   background: var(--acks-spot);
   opacity: 0.45;
 }
+
 button.acks-extras-classes-handpip:focus-visible,
 .acks-extras-classes-pointsbtn:focus-visible {
   outline: var(--acks-rule) solid var(--acks-spot);
   outline-offset: 2px;
 }
+
 .acks-extras-classes-pointsbtn {
   min-inline-size: 0;
   min-block-size: 0;
@@ -1187,22 +1298,27 @@ button.acks-extras-classes-handpip:focus-visible,
   line-height: 1;
   cursor: pointer;
 }
+
 /* A chosen repertoire holding more spells than its places reads in the warning ink; nothing refuses the excess. */
 .acks-extras-classes-slotrow > .is-warn {
   color: var(--acks-warning-ink);
 }
+
 /* A spell kept in the spell book only reads softer than one in the repertoire. */
 .acks-extras-frame__row.is-spell.is-book .acks-extras-frame__row-name {
   color: var(--acks-ink-soft);
   font-style: italic;
 }
+
 /* A spell row wraps its name, count and controls under each other rather than forcing the sheet wider. */
 .acks-extras-frame__row.is-spell {
   flex-wrap: wrap;
 }
+
 .acks-extras-frame__row.is-spell > .acks-extras-frame__row-text {
   flex: 1 1 12em;
 }
+
 /* The reason a spell's Cast is stopped or warned stands on a line of its own under the row. */
 .acks-extras-frame__row.is-spell > .acks-extras-frame__gate {
   flex: 1 0 100%;

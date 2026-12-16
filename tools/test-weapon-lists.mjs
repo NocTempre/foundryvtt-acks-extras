@@ -35,8 +35,8 @@ const eq = (label, got, want) => {
 // The tokens the options are placed on: invented, with the catch-all under OTHER.
 const TOKENS = Object.freeze({ ZORK: "zork", BLORP_FLIB: "blorpFlib", OTHER: "other" });
 // The page marks a damage type by one icon glyph in the private-use area.
-const FIRE = String.fromCodePoint(0xe906);
-const LIGHT = String.fromCodePoint(0xe907);
+const FIRE = String.fromCodePoint(0xE9_06);
+const LIGHT = String.fromCodePoint(0xE9_07);
 
 /* ------------------------------ parsers ------------------------------ */
 
@@ -84,9 +84,9 @@ eq("the word extraordinary is read where the printing spells it", parseThrowable
 eq("a printing that marks it only by colour leaves it absent", "extraordinary" in parseThrowable(`1d3 ${FIRE} damage to it. more`), false);
 eq("nothing in the window, nothing read", parseThrowable("nothing"), {});
 
-const entries =
-  "all kits come in a box. zork, grand: a big zork, requiring two hands to use. old names include the zorks. blorp: usable with one or two hands. " +
-  "flib: flibs are two-handed things. quux: if used mounted with two hands, a quux can reach. snarf, long-reach: these require two hands when braced.";
+const entries
+  = "all kits come in a box. zork, grand: a big zork, requiring two hands to use. old names include the zorks. blorp: usable with one or two hands. "
+    + "flib: flibs are two-handed things. quux: if used mounted with two hands, a quux can reach. snarf, long-reach: these require two hands when braced.";
 eq("an entry that says it needs both hands is named as the grid names it", parseTwoHands(entries), ["grand zork", "flib", "long-reach snarf"]);
 eq("a grip among several, or a conditional one, is no such need", parseTwoHands("blorp: usable with one or two hands. quux: if used mounted with two hands, it reaches."), []);
 eq("a page that begins on an entry keeps its head", parseTwoHands("flib: flibs are two-handed things. blorp: usable with one hand."), ["flib"]);
@@ -136,13 +136,13 @@ eq("no such sentence, no prerequisite", parsePrereqs("the class can select any z
 // One window holding every level, as the page prints them: a pick count and a total ahead of each
 // list, an example paragraph after it whose own markers are no options, a table spliced into the
 // last narrow option, and the unrestricted head last.
-const LEVELS =
-  "levels: a selection can be restricted, narrow, broad, or unrestricted. the rules follow. " +
-  "restricted: the class can select any 2 of the following 3 specific weapons: (i) zork, (ii) blorp, (iii) flib. example: the standard thing took (i) zork and (ii) blorp. " +
-  "narrow: the class can select any 1 of the following 4 narrow groups: (i) any zorks; (ii) any blorps and flibs; (iii) any quuxes; " +
-  "or (iv) any combination of 3 table (hero) 4 +3 per 2 levels weapons. when selecting option iv, the class can only be proficient in snarf or quux if also proficient in zork. example: the standard foo chose (i) any zorks and (ii) any blorps. " +
-  "broad: the class can select any 2 of the following 3 broad choices: (i) any tiny or small melee weapons, (ii) all missile weapons; and (iii) any combination of 2 weapons. example: the standard bar chose (i) any tiny. " +
-  "unrestricted: the class has proficiency in all weapons. armor: more.";
+const LEVELS
+  = "levels: a selection can be restricted, narrow, broad, or unrestricted. the rules follow. "
+    + "restricted: the class can select any 2 of the following 3 specific weapons: (i) zork, (ii) blorp, (iii) flib. example: the standard thing took (i) zork and (ii) blorp. "
+    + "narrow: the class can select any 1 of the following 4 narrow groups: (i) any zorks; (ii) any blorps and flibs; (iii) any quuxes; "
+    + "or (iv) any combination of 3 table (hero) 4 +3 per 2 levels weapons. when selecting option iv, the class can only be proficient in snarf or quux if also proficient in zork. example: the standard foo chose (i) any zorks and (ii) any blorps. "
+    + "broad: the class can select any 2 of the following 3 broad choices: (i) any tiny or small melee weapons, (ii) all missile weapons; and (iii) any combination of 2 weapons. example: the standard bar chose (i) any tiny. "
+    + "unrestricted: the class has proficiency in all weapons. armor: more.";
 const levels = parseSelection(LEVELS);
 eq("every level with a list is read, and unrestricted holds none", Object.keys(levels), ["restricted", "narrow", "broad"]);
 eq("a level keeps its pick count, its printed total and its options", [levels.restricted.pick, levels.restricted.total, levels.restricted.options.length], [2, 3, 3]);
@@ -179,7 +179,7 @@ eq("a list carries the pick and total its sentence prints", [lists.options.narro
 eq("a list carries its own cite where the raw document gave one", Object.values(assembleWeaponLists(raw, TOKENS, { martialProse: "RR p.1", selectionProse: "JJ p.2" }).options).map((l) => l.cite), ["JJ p.2", "JJ p.2", "JJ p.2", "RR p.1"]);
 check("and none where it gave none", Object.values(lists.options).every((l) => !("cite" in l)));
 eq("a selection window that did not read costs its levels and the martial list stands", Object.keys(assembleWeaponLists({ ...raw, selectionProse: {} }, TOKENS).options), ["martial"]);
-eq("every level failing its self-check leaves the options to the martial list", Object.keys(assembleWeaponLists({ ...raw, selectionProse: { levels: LEVELS.replace(/following \d+/g, "following 9") } }, TOKENS).options), ["martial"]);
+eq("every level failing its self-check leaves the options to the martial list", Object.keys(assembleWeaponLists({ ...raw, selectionProse: { levels: LEVELS.replaceAll(/following \d+/g, "following 9") } }, TOKENS).options), ["martial"]);
 check("no list read, no options table", !("options" in assembleWeaponLists({ focusProse: raw.focusProse }, TOKENS)));
 eq("only a type the module names is read, with the weapons it is dealt by", lists.damageType, { fire: ["natural heat"] });
 eq("a throwable assembles from its window", lists.throwables, { oil: { damage: "1d9", types: ["fire"] }, holyWater: { damage: "1d9", types: ["luminous"] }, torch: { damage: "1d2", types: ["fire"] } });
@@ -193,7 +193,7 @@ eq("the binding answers for lib's lists document", WEAPON_LISTS_DOC_ID, WEAPON_L
 eq("every list table lib declares is produced, from a raw table the extractions read", Object.keys(PRODUCES[WEAPON_LISTS_DOC]).sort(), [...WEAPON_LIST_TABLES].sort());
 check(
   "each raw table a list is read from is an extraction of the prose document",
-  Object.values(PRODUCES[WEAPON_LISTS_DOC]).flat().every((id) => !!TABLE_EXTRACTIONS[WEAPON_PROSE_DOC_ID].tables[id]),
+  Object.values(PRODUCES[WEAPON_LISTS_DOC]).flat().every((id) => Boolean(TABLE_EXTRACTIONS[WEAPON_PROSE_DOC_ID].tables[id])),
 );
 const windowKeys = (id) => TABLE_EXTRACTIONS[WEAPON_PROSE_DOC_ID].tables[id].values.map((v) => v.key);
 eq("the extractions read the windows the binding parses", {
@@ -532,7 +532,7 @@ eq("withdrawing the import leaves none", weaponOptions(), []);
   eq("a pick naming one option's noun is that option, plural or not", [martialOption("zork"), martialOption("flibs"), martialOption("Quux")], ["martial.1", "martial.2", "martial.4"]);
   eq("a category key no option's nouns name resolves to the one option whose weapons all carry it", [martialOption("other"), martialOption("blorpFlib"), martialOption("blorpflib")], ["martial.4", "martial.2", "martial.2"]);
   eq("an empty pick and an unnamed pick are no option", [martialOption(""), martialOption(undefined), martialOption("grub")], [null, null, null]);
-  eq("a category the weapons of one option all carry is that option; one nothing carries, and an empty one, is none",[optionOfCategory("martial", "zork"), optionOfCategory("martial", "nothing"), optionOfCategory("martial", "")], ["martial.1", null, null]);
+  eq("a category the weapons of one option all carry is that option; one nothing carries, and an empty one, is none", [optionOfCategory("martial", "zork"), optionOfCategory("martial", "nothing"), optionOfCategory("martial", "")], ["martial.1", null, null]);
   registerWeaponSource({ rows: { ...rows, b1: { cat: "zork", options: ["martial.2"] }, f1: { cat: "zork", options: ["martial.2"] } } });
   eq("a category held by two options is no option", optionOfCategory("martial", "zork"), null);
   registerWeaponSource({ rows });

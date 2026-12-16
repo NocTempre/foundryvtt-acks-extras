@@ -19,9 +19,9 @@ const check = (label, fn) => {
   try {
     fn();
     pass++;
-  } catch (err) {
+  } catch (error) {
     console.error(`FAIL ${label}`);
-    throw err;
+    throw error;
   }
 };
 
@@ -177,7 +177,7 @@ check("an ability with no stored category reads as unknown, not as a proficiency
 
 check("the sheet's category select offers the blank, so a save cannot stamp the first category", () => {
   const source = fs.readFileSync(new URL("../../templates/abilities/tab-mechanics.hbs", import.meta.url), "utf8");
-  const select = /<select name="\{\{x\}\}\.category">([^]*?)<\/select>/.exec(source)?.[1] ?? "";
+  const select = /<select name="\{\{x\}\}\.category">([\s\S]*?)<\/select>/.exec(source)?.[1] ?? "";
   assert.match(select, /selectOptions choices\.category[^}]*\bblank=/);
 });
 

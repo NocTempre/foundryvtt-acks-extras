@@ -180,7 +180,6 @@ t("the buff record carries the causes its rows end on, once each, at lib's flag 
   assert.equal("endsOn" in none.flags["acks-extras"], false, "a row that ends on nothing writes no flag");
 });
 
-
 /* ---------------------------------------------------------------------- */
 /*  S5b: the row kinds a record's readers take                             */
 /* ---------------------------------------------------------------------- */

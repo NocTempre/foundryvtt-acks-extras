@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { MOVEMENT_MODES, isMode, layerOf, composeMovement } from "../scripts/lib/movement-modes.mjs";
 
 let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log("ok   " + name); };
+const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
 
 const P = (key, factor, extra = {}) => ({ key, factor, ...extra });
 
@@ -24,8 +24,8 @@ ok("a part's layer is the head of its key", () => {
 ok("the modes are structural and carry no factors", () => {
   assert.deepEqual(Object.keys(MOVEMENT_MODES), ["foot", "mounted", "vehicle", "flying", "vessel"]);
   for (const [name, spec] of Object.entries(MOVEMENT_MODES)) {
-    assert.ok(Array.isArray(spec.layers) && spec.layers.length, name + " declares its layers");
-    assert.equal("factor" in spec, false, name + " must not ship a factor");
+    assert.ok(Array.isArray(spec.layers) && spec.layers.length, `${name} declares its layers`);
+    assert.equal("factor" in spec, false, `${name} must not ship a factor`);
   }
   assert.equal(isMode("vessel"), true);
   assert.equal(isMode("teleport"), false);
@@ -88,8 +88,8 @@ ok("flight's wind REPLACES the generic one rather than doubling it", () => {
   const r = composeMovement({
     mode: "flying",
     parts: [
-      P("condition.windy", 0.75),                        // what the ground feels
-      P("aloft.windy", 0.25, { supplants: "condition.windy" }),     // what a flier feels
+      P("condition.windy", 0.75), // what the ground feels
+      P("aloft.windy", 0.25, { supplants: "condition.windy" }), // what a flier feels
       P("aloft.share", 3),
     ],
   });
@@ -121,4 +121,4 @@ ok("a missing-table marker propagates so the readout can say so", () => {
   assert.equal(r.missing, true);
 });
 
-console.log("\ntest-movement-modes: all " + passed + " checks passed");
+console.log(`\ntest-movement-modes: all ${passed} checks passed`);

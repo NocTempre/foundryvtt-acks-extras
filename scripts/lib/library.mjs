@@ -364,7 +364,7 @@ export function importedPacks() {
     if (!label.startsWith(PACK_LABEL_PREFIX)) continue;
     const rest = label.slice(PACK_LABEL_PREFIX.length);
     const cut = rest.lastIndexOf(" — ");
-    out.push({ pack, line: cut < 0 ? null : rest.slice(0, cut), type: pack.documentName });
+    out.push({ pack, line: cut === -1 ? null : rest.slice(0, cut), type: pack.documentName });
   }
   return out;
 }
@@ -393,8 +393,8 @@ const isCold = (pack) => (pack.index?.size ?? 0) > pack.size;
 function loadPack(type) {
   const cold = libraryPacks(type).filter(isCold);
   if (!cold.length) return loading.get(type) ?? Promise.resolve();
-  const started = loading.get(type) ?? Promise.all(cold.map((pack) => pack.getDocuments().catch((/** @type {unknown} */ err) => {
-    console.warn(`${MODULE_ID} | could not load the imported ${type} library`, err);
+  const started = loading.get(type) ?? Promise.all(cold.map((pack) => pack.getDocuments().catch((/** @type {unknown} */ error) => {
+    console.warn(`${MODULE_ID} | could not load the imported ${type} library`, error);
   })))
     // Cleared on settle: a shelf may go cold again when the importer creates
     // it fresh, grow rows a later import added, or arrive whole when a world
@@ -605,8 +605,8 @@ export async function libraryTwinReady(doc) {
   if (!id) return null;
   try {
     return await byCookbookIdAsync(doc.documentName ?? "", id);
-  } catch (err) {
-    warnOnce(err, `could not load the library copy of ${doc.documentName} ${id}`);
+  } catch (error) {
+    warnOnce(error, `could not load the library copy of ${doc.documentName} ${id}`);
     return null;
   }
 }
@@ -708,7 +708,7 @@ const rowOf = (source) => ({
  * @returns {Promise<DocAnswer>}
  */
 export async function libraryDocsWhere(type, match, options = {}) {
-  const except = options.except instanceof Set ? options.except : new Set(options.except ?? []);
+  const except = options.except instanceof Set ? options.except : new Set(options.except);
   const docs = [...(worldCollection(type) ?? [])].filter(wantedOf(match, { except }));
   const shelves = await packDocsWhere(libraryPacks(type), match, { except });
   docs.push(...shelves);
@@ -782,7 +782,7 @@ export function shelfIndex(pack) {
  * @returns {(source: LibraryDoc) => boolean}
  */
 function wantedOf(match, { except = null } = {}) {
-  const skip = except instanceof Set ? except : new Set(except ?? []);
+  const skip = except instanceof Set ? except : new Set(except);
   return (source) => !skip.has(idOf(source)) && match(rowOf(source));
 }
 
@@ -814,8 +814,8 @@ async function readPacks(packs, match, options = {}) {
         const index = await shelfIndex(pack);
         const hits = [...index.values()].filter(wanted).map((row) => idOf(row));
         return await loadIds(pack, hits);
-      } catch (err) {
-        console.warn(`${MODULE_ID} | could not read the imported ${pack.documentName} library from ${pack.collection}`, err);
+      } catch (error) {
+        console.warn(`${MODULE_ID} | could not read the imported ${pack.documentName} library from ${pack.collection}`, error);
         return null;
       }
     }),
@@ -857,7 +857,6 @@ export async function loadIds(pack, ids) {
   /** @type {Set<Promise<LibraryDoc[]>>} */
   const waits = new Set(absent.flatMap((id) => inFlight.get(id) ?? []));
   if (fresh.length) {
-    // eslint-disable-next-line camelcase -- `_id__in` is core's query operator for a pack read
     const load = (async () => pack.getDocuments({ _id__in: fresh }))();
     for (const id of fresh) inFlight.set(id, load);
     const release = () => {
@@ -956,8 +955,8 @@ function startIndex(pack) {
   if (recently(indexFailedAt.get(pack))) return null;
   return shelfIndex(pack).then(
     () => undefined,
-    (/** @type {unknown} */ err) => {
-      warnOnce(err, `could not read the index of the imported ${pack.documentName} library from ${pack.collection}`);
+    (/** @type {unknown} */ error) => {
+      warnOnce(error, `could not read the index of the imported ${pack.documentName} library from ${pack.collection}`);
     },
   );
 }
@@ -1030,9 +1029,9 @@ function loadHeld(pack, ids) {
         else failedAt.set(id, Date.now());
       }
     },
-    (/** @type {unknown} */ err) => {
+    (/** @type {unknown} */ error) => {
       for (const id of ids) failedAt.set(id, Date.now());
-      warnOnce(err, `could not load the imported ${pack.documentName} documents from ${pack.collection}`);
+      warnOnce(error, `could not load the imported ${pack.documentName} documents from ${pack.collection}`);
     },
   );
 }
@@ -1147,8 +1146,8 @@ export function libraryHeld(type, match, { redraw = null } = {}) {
               const ids = askable(pack, scanShelf(pack, match).missing);
               return ids.length ? loadHeld(pack, ids) : undefined;
             })
-            .catch((/** @type {unknown} */ err) => {
-              warnOnce(err, `could not read the imported ${type} library from ${pack.collection}`);
+            .catch((/** @type {unknown} */ error) => {
+              warnOnce(error, `could not read the imported ${type} library from ${pack.collection}`);
             }),
         );
       } else {
@@ -1180,16 +1179,16 @@ function redrawTarget(target) {
   /** @param {{rendered?: boolean, render?: () => unknown} | undefined} app */
   const render = (app) => {
     if (!app?.rendered || typeof app.render !== "function") return;
-    Promise.resolve(app.render()).catch((/** @type {unknown} */ err) => {
-      warnOnce(err, "could not redraw a window after a library read");
+    Promise.resolve(app.render()).catch((/** @type {unknown} */ error) => {
+      warnOnce(error, "could not redraw a window after a library read");
     });
   };
   try {
     if (typeof target === "function") target();
     else if (typeof target.render === "function") render(target);
     else for (const app of Object.values(target.apps ?? {})) render(app);
-  } catch (err) {
-    warnOnce(err, "could not redraw after a library read");
+  } catch (error) {
+    warnOnce(error, "could not redraw after a library read");
   }
 }
 

@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 
 let passed = 0;
-const ok = async (name, fn) => { await fn(); passed++; console.log("ok   " + name); };
+const ok = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
 
 class Node {
   handlers = {};
@@ -17,7 +17,7 @@ class Node {
   clear() {}
   destroy() {}
 }
-let catchers = [];
+const catchers = [];
 const board = { id: "board" };
 const palette = { id: "palette" };
 globalThis.PIXI = {

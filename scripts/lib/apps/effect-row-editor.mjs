@@ -109,108 +109,108 @@ const RUNG_ACTIONS_PARTIAL = `modules/${MODULE_ID}/templates/lib/rung-actions.hb
  * member; `levelValue` the flat / per-level pair; `list` a comma line.
  */
 const FIELD_SPECS = {
-  appliesTo: { kind: "select", choices: (domain) => V.choicesOf(V.effectSubjectsFor(domain)) },
+  "appliesTo": { kind: "select", choices: (domain) => V.choicesOf(V.effectSubjectsFor(domain)) },
   // A spellcasting row's target is one of the caster's three figures; every other row's a modifier target.
-  target: { kind: "text", list: (domain, row) => (row?.type === "spellcastingMod" ? bucketChoices() : V.choicesOf(V.MODIFIER_TARGETS)) },
-  mode: { kind: "select", choices: () => V.choicesOf(V.EFFECT_MODES) },
-  value: { kind: "levelValue" },
-  forWhat: { kind: "text" },
-  roll: { kind: "text" },
-  rollType: { kind: "select", choices: () => V.choicesOf(V.ROLL_TYPES) },
-  damage: { kind: "set", choices: () => V.choicesOf(V.DAMAGE_TYPES) },
-  effects: { kind: "set", choices: () => V.choicesOf(V.EFFECT_KEYS) },
-  conditions: { kind: "set", choices: () => V.choicesOf(V.CONDITION_KEYS) },
-  healKind: { kind: "select", choices: () => vocabChoices("healKind") },
-  summonFormat: { kind: "select", choices: () => vocabChoices("summonFormat") },
-  control: { kind: "select", choices: () => vocabChoices("controlKind") },
-  controlEnd: { kind: "select", choices: () => vocabChoices("controlEnd") },
-  ref: { kind: "text" },
-  refs: { kind: "list" },
-  amount: { kind: "number" },
-  range: { kind: "number" },
-  sense: { kind: "select", choices: () => V.choicesOf(V.SENSE_TYPES) },
-  vision: { kind: "select", choices: () => V.choicesOf(V.VISION_TYPES) },
-  movementMode: { kind: "select", choices: () => V.choicesOf(V.MOVEMENT_TYPES) },
-  spell: { kind: "text" },
-  frequency: { kind: "select", choices: () => vocabChoices("spellLikeFreq") },
-  castingTime: { kind: "text" },
-  school: { kind: "text" },
-  casterLevelDelta: { kind: "number" },
-  resource: { kind: "select", choices: () => V.choicesOf(V.RESOURCE_KINDS) },
-  action: { kind: "select", choices: () => ({ spend: loc("field.actionSpend"), gain: loc("field.actionGain") }) },
-  unit: { kind: "text" },
-  period: { kind: "text" },
-  restriction: { kind: "text" },
-  trigger: { kind: "select", choices: () => V.choicesOf(V.OUTCOME_TRIGGERS) },
-  consequence: { kind: "text" },
-  naturalMax: { kind: "number" },
-  belowFraction: { kind: "number" },
-  keep: { kind: "select", choices: () => V.choicesOf(V.REROLL_KEEP) },
-  times: { kind: "number" },
-  choose: { kind: "number" },
-  attribute: { kind: "select", choices: () => V.choicesOf(V.ATTRIBUTES) },
-  insteadOf: { kind: "select", choices: () => V.choicesOf(V.ATTRIBUTES) },
-  as: { kind: "text" },
+  "target": { kind: "text", list: (domain, row) => (row?.type === "spellcastingMod" ? bucketChoices() : V.choicesOf(V.MODIFIER_TARGETS)) },
+  "mode": { kind: "select", choices: () => V.choicesOf(V.EFFECT_MODES) },
+  "value": { kind: "levelValue" },
+  "forWhat": { kind: "text" },
+  "roll": { kind: "text" },
+  "rollType": { kind: "select", choices: () => V.choicesOf(V.ROLL_TYPES) },
+  "damage": { kind: "set", choices: () => V.choicesOf(V.DAMAGE_TYPES) },
+  "effects": { kind: "set", choices: () => V.choicesOf(V.EFFECT_KEYS) },
+  "conditions": { kind: "set", choices: () => V.choicesOf(V.CONDITION_KEYS) },
+  "healKind": { kind: "select", choices: () => vocabChoices("healKind") },
+  "summonFormat": { kind: "select", choices: () => vocabChoices("summonFormat") },
+  "control": { kind: "select", choices: () => vocabChoices("controlKind") },
+  "controlEnd": { kind: "select", choices: () => vocabChoices("controlEnd") },
+  "ref": { kind: "text" },
+  "refs": { kind: "list" },
+  "amount": { kind: "number" },
+  "range": { kind: "number" },
+  "sense": { kind: "select", choices: () => V.choicesOf(V.SENSE_TYPES) },
+  "vision": { kind: "select", choices: () => V.choicesOf(V.VISION_TYPES) },
+  "movementMode": { kind: "select", choices: () => V.choicesOf(V.MOVEMENT_TYPES) },
+  "spell": { kind: "text" },
+  "frequency": { kind: "select", choices: () => vocabChoices("spellLikeFreq") },
+  "castingTime": { kind: "text" },
+  "school": { kind: "text" },
+  "casterLevelDelta": { kind: "number" },
+  "resource": { kind: "select", choices: () => V.choicesOf(V.RESOURCE_KINDS) },
+  "action": { kind: "select", choices: () => ({ spend: loc("field.actionSpend"), gain: loc("field.actionGain") }) },
+  "unit": { kind: "text" },
+  "period": { kind: "text" },
+  "restriction": { kind: "text" },
+  "trigger": { kind: "select", choices: () => V.choicesOf(V.OUTCOME_TRIGGERS) },
+  "consequence": { kind: "text" },
+  "naturalMax": { kind: "number" },
+  "belowFraction": { kind: "number" },
+  "keep": { kind: "select", choices: () => V.choicesOf(V.REROLL_KEEP) },
+  "times": { kind: "number" },
+  "choose": { kind: "number" },
+  "attribute": { kind: "select", choices: () => V.choicesOf(V.ATTRIBUTES) },
+  "insteadOf": { kind: "select", choices: () => V.choicesOf(V.ATTRIBUTES) },
+  "as": { kind: "text" },
   // The fraction of class level a borrowed table is read at, typed as the page
   // writes it. Blank is the whole level.
-  atLevelNum: { kind: "number", step: "1", min: "1" },
-  atLevelDen: { kind: "number", step: "1", min: "1" },
-  domain: { kind: "select", choices: () => V.choicesOf(V.PROFICIENCY_DOMAINS) },
-  breadth: { kind: "select", choices: () => V.choicesOf(V.PROFICIENCY_BREADTH) },
-  group: { kind: "text" },
-  naturalWeapon: { kind: "select", choices: () => V.choicesOf(V.NATURAL_WEAPONS) },
-  routine: { kind: "text" },
-  condition: { kind: "text" },
-  note: { kind: "text" },
+  "atLevelNum": { kind: "number", step: "1", min: "1" },
+  "atLevelDen": { kind: "number", step: "1", min: "1" },
+  "domain": { kind: "select", choices: () => V.choicesOf(V.PROFICIENCY_DOMAINS) },
+  "breadth": { kind: "select", choices: () => V.choicesOf(V.PROFICIENCY_BREADTH) },
+  "group": { kind: "text" },
+  "naturalWeapon": { kind: "select", choices: () => V.choicesOf(V.NATURAL_WEAPONS) },
+  "routine": { kind: "text" },
+  "condition": { kind: "text" },
+  "note": { kind: "text" },
   // Scope: the target-side clauses `scopeApplies` decides. `anyOf` is read-only.
-  vsKinds: { kind: "list" },
-  vsAlignment: { kind: "select", choices: () => V.choicesOf(V.ALIGNMENTS) },
-  vsAlignmentOf: { kind: "select", choices: () => V.choicesOf(V.SCOPE_ALIGNMENT_REFERENCES) },
-  vsAlignmentMode: { kind: "select", choices: () => V.choicesOf(V.SCOPE_ALIGNMENT_MODES) },
-  vsEnemy: { kind: "boolean" },
-  anyOf: { kind: "readonly" },
-  key: { kind: "readonly" },
-  saveEffect: { kind: "select", choices: () => vocabChoices("saveEffect") },
-  delivery: { kind: "select", choices: () => vocabChoices("effectDelivery") },
-  extraordinary: { kind: "select", choices: () => ({ true: loc("field.extraordinaryYes"), false: loc("field.extraordinaryNo") }) },
-  lasts: { kind: "select", choices: (domain, row) => lastsChoices(row) },
-  recur: { kind: "select", choices: () => vocabChoices("effectRecur") },
-  recurAt: { kind: "select", choices: () => vocabChoices("effectRecurMoment") },
-  recurSave: { kind: "select", choices: () => vocabChoices("effectRecurSave") },
-  recurTarget: { kind: "select", choices: () => vocabChoices("effectRecurTarget") },
+  "vsKinds": { kind: "list" },
+  "vsAlignment": { kind: "select", choices: () => V.choicesOf(V.ALIGNMENTS) },
+  "vsAlignmentOf": { kind: "select", choices: () => V.choicesOf(V.SCOPE_ALIGNMENT_REFERENCES) },
+  "vsAlignmentMode": { kind: "select", choices: () => V.choicesOf(V.SCOPE_ALIGNMENT_MODES) },
+  "vsEnemy": { kind: "boolean" },
+  "anyOf": { kind: "readonly" },
+  "key": { kind: "readonly" },
+  "saveEffect": { kind: "select", choices: () => vocabChoices("saveEffect") },
+  "delivery": { kind: "select", choices: () => vocabChoices("effectDelivery") },
+  "extraordinary": { kind: "select", choices: () => ({ true: loc("field.extraordinaryYes"), false: loc("field.extraordinaryNo") }) },
+  "lasts": { kind: "select", choices: (domain, row) => lastsChoices(row) },
+  "recur": { kind: "select", choices: () => vocabChoices("effectRecur") },
+  "recurAt": { kind: "select", choices: () => vocabChoices("effectRecurMoment") },
+  "recurSave": { kind: "select", choices: () => vocabChoices("effectRecurSave") },
+  "recurTarget": { kind: "select", choices: () => vocabChoices("effectRecurTarget") },
   // The dice a `rounds` lasting counts: a formula the importer reads from the page.
-  rounds: { kind: "text" },
+  "rounds": { kind: "text" },
   // A monsters size key, offered from the size vocabulary where the client has it; free text keeps any stored key.
-  exemptSizeFrom: { kind: "text", list: () => sizeChoices() },
+  "exemptSizeFrom": { kind: "text", list: () => sizeChoices() },
   // The size key a target must be strictly above to be exempt, beside the at-or-above one.
-  exemptSizeOver: { kind: "text", list: () => sizeChoices() },
+  "exemptSizeOver": { kind: "text", list: () => sizeChoices() },
   // A modifier on the saving throw made against the spell itself.
-  ownSave: { kind: "boolean" },
+  "ownSave": { kind: "boolean" },
   // A modifier whose creature kind the caster picks at the cast, from the row's `vsKinds`.
-  pickKind: { kind: "boolean" },
+  "pickKind": { kind: "boolean" },
   // The kinds of attack a row narrows to, as the bearer defends against it or makes it; blank is every kind.
-  attackKinds: { kind: "set", choices: () => Object.fromEntries(ATTACK_KINDS.map((kind) => [kind, loc(`attackKind.${kind}`)])) },
+  "attackKinds": { kind: "set", choices: () => Object.fromEntries(ATTACK_KINDS.map((kind) => [kind, loc(`attackKind.${kind}`)])) },
   // What ends the record a row writes: the bearer's hurt or the bearer's own attack.
-  endsOn: { kind: "set", choices: () => Object.fromEntries(ENDS_ON_CAUSES.map((cause) => [cause, loc(`endsOn.${cause}`)])) },
+  "endsOn": { kind: "set", choices: () => Object.fromEntries(ENDS_ON_CAUSES.map((cause) => [cause, loc(`endsOn.${cause}`)])) },
   // The row's own conditions that are written with no clock; offered only once the row lists a condition.
-  untimed: { kind: "set", hideEmpty: true, choices: (domain, row) => untimedChoices(row) },
-  ifHas: { kind: "list" },
-  appliesToRoll: { kind: "text" },
+  "untimed": { kind: "set", hideEmpty: true, choices: (domain, row) => untimedChoices(row) },
+  "ifHas": { kind: "list" },
+  "appliesToRoll": { kind: "text" },
   // What a spellcasting row narrows on: authored words, a comma line each.
-  schools: { kind: "list" },
-  elements: { kind: "list" },
-  saveCategories: { kind: "list" },
-  bySelection: { kind: "boolean" },
-  perDie: { kind: "boolean" },
-  max: { kind: "levelValue" },
-  pick: { kind: "text" },
-  pickOption: { kind: "text" },
+  "schools": { kind: "list" },
+  "elements": { kind: "list" },
+  "saveCategories": { kind: "list" },
+  "bySelection": { kind: "boolean" },
+  "perDie": { kind: "boolean" },
+  "max": { kind: "levelValue" },
+  "pick": { kind: "text" },
+  "pickOption": { kind: "text" },
   // The invocation levels a row applies at, both inclusive; a blank side is open.
-  invocationFrom: { kind: "number", step: "1" },
-  invocationTo: { kind: "number", step: "1" },
-  reversed: { kind: "boolean" },
-  stacksWith: { kind: "list" },
-  notStacksWith: { kind: "list" },
+  "invocationFrom": { kind: "number", step: "1" },
+  "invocationTo": { kind: "number", step: "1" },
+  "reversed": { kind: "boolean" },
+  "stacksWith": { kind: "list" },
+  "notStacksWith": { kind: "list" },
   // A limitation's armour limit, written on the row's `gate`: the rung the worn
   // suit may not exceed and whether a shield breaks it. Setting either marks
   // the row an `armourCeiling` limit (`GATE_KIND`).
@@ -228,7 +228,7 @@ const FIELD_SPECS = {
   "lightBands.bright": { kind: "number", step: "1", min: "0" },
   "lightBands.dim": { kind: "number", step: "1", min: "0" },
   // The reach group of an ability's or a carried item's row: one block, built by `#reachGroup`.
-  reach: { kind: "reach" },
+  "reach": { kind: "reach" },
 };
 
 /** The three figures of a spellcasting row's `target`, each with the lang label it is offered under. */
@@ -314,7 +314,7 @@ function citeOfStore(store) {
 const SCOPE_FIELDS = ["vsKinds", "vsAlignment", "vsAlignmentOf", "vsAlignmentMode", "vsEnemy", "anyOf"];
 
 /** The radius fields of a light row, widest light level first; each is a member of the row's `lightBands`. */
-const LIGHT_BAND_FIELDS = ["lightBands.daylight", "lightBands.bright", "lightBands.dim"];
+const LIGHT_BAND_FIELDS = new Set(["lightBands.daylight", "lightBands.bright", "lightBands.dim"]);
 
 /** The fields of a kind with no entry of its own in `TYPE_FIELDS`. */
 const DEFAULT_FIELDS = ["appliesTo", "value", "range"];
@@ -367,7 +367,7 @@ const TAIL_FIELDS = ["condition", "note"];
 const SET_FIELDS = new Set(["damage", "effects", "conditions", "attackKinds", "endsOn", "untimed"]);
 const LIST_FIELDS = new Set(["refs", "vsKinds", "stacksWith", "notStacksWith", "ifHas", "schools", "elements", "saveCategories"]);
 /** The fields edited as a level value, which a merge lays over the stored one rather than replacing. */
-const LEVEL_VALUE_FIELDS = ["value", "max"];
+const LEVEL_VALUE_FIELDS = new Set(["value", "max"]);
 
 /** The choice group a row belongs to and its option within it: offered on every kind a spell's row can be. */
 const PICK_FIELDS = ["pick", "pickOption"];
@@ -433,10 +433,10 @@ export function mergeRowEdit(current, form) {
   // so a ladder the controls do not show keeps its rungs. The kind switch's invocation
   // choice becomes the conditional on that scale (`withKindChoice`).
   for (const name of LEVEL_VALUE_FIELDS) {
-    if (form[name] && typeof form[name] === "object") next[name] = { ...(current[name] ?? {}), ...withKindChoice(current[name], form[name]) };
+    if (form[name] && typeof form[name] === "object") next[name] = { ...current[name], ...withKindChoice(current[name], form[name]) };
   }
   // The radii arrive as a fragment and merge member by member into the stored ones, so a radius the controls do not carry keeps its figure.
-  if (form.lightBands && typeof form.lightBands === "object") next.lightBands = { ...(current.lightBands ?? {}), ...form.lightBands };
+  if (form.lightBands && typeof form.lightBands === "object") next.lightBands = { ...current.lightBands, ...form.lightBands };
   // The reach group arrives as the controls' values and edits the stored reach member by member (`mergeReachEdit`):
   // a reach no control changed stays as stored, and a row with none stays without one.
   if ("reach" in form) {
@@ -452,7 +452,7 @@ export function mergeRowEdit(current, form) {
   // field of it is set; a row that sets none stays a plain limitation.
   // The status gate's fields are set apart: they never ride into another kind's gate.
   const { status, occasion, ...fragment } = form.gate && typeof form.gate === "object" ? form.gate : {};
-  if (form.gate && typeof form.gate === "object" && (current.gate?.kind || fragment.armourMax || fragment.noShield)) next.gate = { ...(current.gate ?? {}), ...fragment, kind: current.gate?.kind || GATE_KIND };
+  if (form.gate && typeof form.gate === "object" && (current.gate?.kind || fragment.armourMax || fragment.noShield)) next.gate = { ...current.gate, ...fragment, kind: current.gate?.kind || GATE_KIND };
   if (form.gate && typeof form.gate === "object" && "light" in fragment) {
     const gate = lightGateOf(current.gate, fragment.light);
     if (gate) next.gate = gate;
@@ -477,7 +477,7 @@ export function mergeRowEdit(current, form) {
  */
 function lightGateOf(stored, light) {
   if (stored?.kind && stored.kind !== LIGHT_GATE_KIND) return stored;
-  const rest = { ...(stored ?? {}) };
+  const rest = { ...stored };
   delete rest.light;
   if (light) return { ...rest, kind: LIGHT_GATE_KIND, light };
   delete rest.kind;
@@ -496,7 +496,7 @@ function lightGateOf(stored, light) {
  */
 function statusGateOf(stored, status, occasion) {
   if (stored?.kind && stored.kind !== STATUS_GATE_KIND) return stored;
-  const rest = { ...(stored ?? {}) };
+  const rest = { ...stored };
   delete rest.status;
   delete rest.occasion;
   const named = String(status ?? "").trim();
@@ -685,7 +685,7 @@ export class EffectRowEditor extends HandlebarsApplicationMixin(ApplicationV2) {
       if (name === "controlEnd" && cite) field.tip = [field.tip, loc("tip.cite", { cite })].join(" · ");
       if (name === "effects" && row.type === "afflictionDelay") field.tip = [loc("tip.effectsDelay"), cite && loc("tip.cite", { cite })].filter(Boolean).join(" · ");
       // A radius says what the field is, in feet; left blank under a store that names a page it carries that page alone, with no figure and no words about one.
-      if (LIGHT_BAND_FIELDS.includes(name)) field.tip = cite && !String(field.value ?? "").trim() ? loc("tip.cite", { cite }) : loc("tip.lightBand");
+      if (LIGHT_BAND_FIELDS.has(name)) field.tip = cite && !String(field.value ?? "").trim() ? loc("tip.cite", { cite }) : loc("tip.lightBand");
       if (name === "gate.light") {
         field.disabled = Boolean(row.gate?.kind) && row.gate.kind !== LIGHT_GATE_KIND;
         field.tip = loc(field.disabled ? "lightLocked" : "lightTip");
@@ -703,7 +703,7 @@ export class EffectRowEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     });
     // A set offering nothing (conditions the row does not list) is left off the window.
     context.fields = context.fields.filter((field) => !(FIELD_SPECS[field.name]?.hideEmpty && !field.options?.length));
-    context.footer = { show: ladders.length > 0 && this.rungs.editable(),...actionsContext(this.rungs, { group: "row", keys: ladders, idBase: this.id, saveLabel: "saveRow" }) };
+    context.footer = { show: ladders.length > 0 && this.rungs.editable(), ...actionsContext(this.rungs, { group: "row", keys: ladders, idBase: this.id, saveLabel: "saveRow" }) };
     return context;
   }
 
@@ -1033,7 +1033,7 @@ export class EffectRowEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     const rows = this.store.read();
     const current = rows[this.index];
     if (!current) return this.close();
-    rows[this.index] = mergeRowEdit(current, { ...(this.#fromForm() ?? {}), ...patch });
+    rows[this.index] = mergeRowEdit(current, { ...this.#fromForm(), ...patch });
     await this.store.write(rows);
     this.render();
   }
@@ -1052,11 +1052,11 @@ export class EffectRowEditor extends HandlebarsApplicationMixin(ApplicationV2) {
   static async #onFigureKind(event, target) {
     const field = target.dataset.field;
     const kind = target.dataset.kind;
-    if (!LEVEL_VALUE_FIELDS.includes(field) || !kind) return;
+    if (!LEVEL_VALUE_FIELDS.has(field) || !kind) return;
     if (!kindAllowed(this.store.read()[this.index]?.[field], kind, this.rungs.editable())) return;
     const form = this.#fromForm() ?? {};
     this.rungs.discard([field]);
-    await this.#apply({ [field]: { ...(form[field] ?? {}), kind } });
+    await this.#apply({ [field]: { ...form[field], kind } });
   }
 
   /** The page the store cites for the row, for a rung's tooltip. */

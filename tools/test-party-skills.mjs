@@ -25,7 +25,7 @@ import fs from "node:fs";
 import { debounce } from "./debounce-mock.mjs";
 
 let passed = 0;
-const ok = async (name, fn) => { await fn(); passed++; console.log("ok   " + name); };
+const ok = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
 
 /* --- the real strings, so a key that does not exist fails here ------------- */
 const LANG = JSON.parse(fs.readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
@@ -37,7 +37,7 @@ const lookup = (key) => {
 const format = (key, data = {}) => {
   const text = lookup(key);
   assert.equal(typeof text, "string", `lang key ${key} exists`);
-  return text.replace(/\{(\w+)\}/g, (_, name) => String(data[name] ?? ""));
+  return text.replaceAll(/\{(\w+)\}/g, (_, name) => String(data[name] ?? ""));
 };
 
 /* --- stand-ins -------------------------------------------------------------- */
@@ -169,7 +169,7 @@ await ok("a held skill reads one figure on the party check, the Rolls tab, the s
   const hears = member("Birch", [listen]);
   const heard = resolveCheck(hears, PARTY_CHECKS.listen);
   assert.deepEqual([heard.target, heard.skilled, sheetOf(hears, listen, "throw1").figure, int(rowOf(hears, "adv:listening").value)], [11, true, 11, 11]);
-  assert.equal(rowOf(hears, "abl:" + listen.id + ":throw1"), undefined, "the throw behind the Adventuring row is not listed twice");
+  assert.equal(rowOf(hears, `abl:${listen.id}:throw1`), undefined, "the throw behind the Adventuring row is not listed twice");
 });
 
 await ok("the Adventuring row is the party check's figure for a member who holds no skill, and the same function resolves the disarm dialog's two checks", async () => {

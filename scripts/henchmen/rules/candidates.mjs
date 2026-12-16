@@ -91,7 +91,7 @@ async function drawClass(rollDice, variant, level) {
   const buckets = variants[variant]?.buckets ?? distribution.buckets;
   const bucketRoll = await rollDice("1d100");
   const rowRoll = await rollDice("1d100");
-  const bucket = bracketRow(buckets, bucketRoll) ?? buckets[buckets.length - 1];
+  const bucket = bracketRow(buckets, bucketRoll) ?? buckets.at(-1);
   const row = bracketRow(bucket.rows, rowRoll);
   return { classKey: row?.class ?? "special", bucket: bucket.id, rolls: [bucketRoll, rowRoll] };
 }

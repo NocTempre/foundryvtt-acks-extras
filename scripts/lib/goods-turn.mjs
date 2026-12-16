@@ -51,7 +51,7 @@ const DONE = "done";
  * leases. `leaseMs`: the keeper's wait on a holder, which outlasts the slowest
  * honest turn. `deafMs`: how long a keeper that did not answer is skipped.
  */
-export const TURN_TIMINGS = Object.freeze({ heardMs: 3000, turnMs: 30000, leaseMs: 15000, deafMs: 30000 });
+export const TURN_TIMINGS = Object.freeze({ heardMs: 3000, turnMs: 30_000, leaseMs: 15_000, deafMs: 30_000 });
 
 /** A task of its own, not a timer, which a hidden tab holds back. */
 const nextTask = () => new Promise((resolve) => {

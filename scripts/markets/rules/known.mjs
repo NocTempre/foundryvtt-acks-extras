@@ -33,11 +33,11 @@ export function visitStartDay({ ventures = [], actions = [], partyId = null, mon
     if (Number(row.enteredTime) > 0) return dayOf(Number(row.enteredTime));
     const entries = (actions ?? []).filter(
       (a) =>
-        a?.kind === "enter" &&
-        a.partyId === partyId &&
-        (a.entrantUuid ?? "") === (row.entrantUuid ?? "") &&
-        a.status !== "cancelled" &&
-        Number(a.postedTime) >= Number(monthStart)
+        a?.kind === "enter"
+        && a.partyId === partyId
+        && (a.entrantUuid ?? "") === (row.entrantUuid ?? "")
+        && a.status !== "cancelled"
+        && Number(a.postedTime) >= Number(monthStart),
     );
     if (entries.length) return dayOf(Math.max(...entries.map((a) => Number(a.postedTime))));
     return dayOf(Number(row.monthStartTime));

@@ -91,8 +91,8 @@ export default class AbilityExtras extends foundry.abstract.DataModel {
     const raw = item?.getFlag(MODULE_ID, FLAG_EXTRAS) ?? {};
     try {
       return AbilityExtras.fromSource(foundry.utils.deepClone(raw), { strict: false });
-    } catch (err) {
-      console.warn(`${MODULE_ID} | could not parse ability extras; using defaults`, err);
+    } catch (error) {
+      console.warn(`${MODULE_ID} | could not parse ability extras; using defaults`, error);
       return new AbilityExtras({});
     }
   }

@@ -19,7 +19,7 @@
 import assert from "node:assert/strict";
 
 let passed = 0;
-const test = async (name, fn) => { await fn(); passed++; console.log("ok   " + name); };
+const test = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
 const warnings = [];
@@ -77,13 +77,13 @@ const tok = (...ids) => ids.map((id) => ({ id }));
 
 /** The system's method for the part both stand-ins share: refuse a token that is no combatant, make the group, take its tokens out of the others. */
 function prepare(combat, groupTokens) {
-  const present = combat.combatants.map((c) => c.token.id);
-  if (groupTokens.some((t) => !present.includes(t.id))) return null;
-  let groups = structuredClone(combat.getFlag("acks", "groups") || []);
+  const present = new Set(combat.combatants.map((c) => c.token.id));
+  if (groupTokens.some((t) => !present.has(t.id))) return null;
+  const groups = structuredClone(combat.getFlag("acks", "groups") || []);
   const groupId = groups.length;
   groups[groupId] = { initiative: -1, initiativeBonus: 1000, tokens: groupTokens.map((t) => t.id) };
   groups.forEach((groupData, id) => {
-    if (id !== groupId) groupData.tokens = groupData.tokens.filter((tokenId) => !groupTokens.some((t) => t.id === tokenId));
+    if (id !== groupId) groupData.tokens = groupData.tokens.filter((tokenId) => groupTokens.every((t) => !(t.id === tokenId)));
   });
   return groups.filter((groupData) => groupData.tokens.length > 1);
 }
@@ -95,7 +95,7 @@ function defectiveClass() {
       const groups = prepare(this, groupTokens);
       if (!groups) return;
       groups.forEach((groupData) => {
-        groupData.initiativeBonus = 10000;
+        groupData.initiativeBonus = 10_000;
         groupTokens.forEach((t) => {
           const combatant = this.combatants.find((c) => c.token.id === t.id);
           if (combatant.actor.system.initiative.value < groupData.initiativeBonus) groupData.initiativeBonus = combatant.actor.system.initiative.value;
@@ -113,7 +113,7 @@ function fixedClass() {
       const groups = prepare(this, groupTokens);
       if (!groups) return;
       groups.forEach((groupData) => {
-        groupData.initiativeBonus = 10000;
+        groupData.initiativeBonus = 10_000;
         groupData.tokens.forEach((tokenId) => {
           const combatant = this.combatants.find((c) => c.token.id === tokenId);
           if (!combatant?.actor) return;

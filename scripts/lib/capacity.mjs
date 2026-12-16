@@ -390,8 +390,8 @@ export function movementBearing({ stone, max, mod = 0 }) {
   };
   try {
     calculate.call(stub);
-  } catch (err) {
-    console.warn(`${MODULE_ID} | the system's movement calculation could not run on a stand-in actor`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | the system's movement calculation could not run on a stand-in actor`, error);
     return null;
   }
   const speeds = stub.system.movementacks;

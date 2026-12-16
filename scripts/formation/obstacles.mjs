@@ -138,7 +138,7 @@ export function exemptFrom(unless, { held = {}, pace = null } = {}) {
     ...(unless?.gear ? [{ key: "gear", met: held?.kit === true }] : []),
     { key: "pace", met: pace == null },
   ];
-  return { exempt: !!unless && parts.every((part) => part.met), parts };
+  return { exempt: Boolean(unless) && parts.every((part) => part.met), parts };
 }
 
 /**

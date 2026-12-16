@@ -249,8 +249,8 @@ export async function liftDelayedDamage(combat, combatantId, kind, deps) {
       if (!entry) continue;
       landed.push(entry);
       await deps.post(entry);
-    } catch (err) {
-      console.error(`${MODULE_ID} | delayed damage on ${actor.name} could not be run`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | delayed damage on ${actor.name} could not be run`, error);
     }
   }
   return landed;
@@ -279,8 +279,8 @@ export async function liftWorldDelayedDamage(actors, worldTime, deps) {
       if (!entry) continue;
       landed.push(entry);
       await deps.post(entry);
-    } catch (err) {
-      console.error(`${MODULE_ID} | delayed damage on ${actor.name} could not be run`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | delayed damage on ${actor.name} could not be run`, error);
     }
   }
   return landed;
@@ -318,8 +318,8 @@ export async function convertDelayedDamage(combat, actors, { now, roundSeconds: 
         await actor.deleteEmbeddedDocuments("ActiveEffect", [effect.id]);
       }
       done.push({ name, act: step.act });
-    } catch (err) {
-      console.error(`${MODULE_ID} | delayed damage on ${actor.name} could not be moved to the world clock`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | delayed damage on ${actor.name} could not be moved to the world clock`, error);
     }
   }
   return done;
@@ -379,8 +379,8 @@ let installed = false;
 const clockLane = serialLane();
 
 /** Run `work` after the one before it, so two clock steps in quick succession never lift one record twice. A failure is logged, never thrown. */
-const queued = (/** @type {() => Promise<unknown>} */ work) => clockLane(work).catch((/** @type {unknown} */ err) => {
-  console.error(`${MODULE_ID} | delayed damage could not be run`, err);
+const queued = (/** @type {() => Promise<unknown>} */ work) => clockLane(work).catch((/** @type {unknown} */ error) => {
+  console.error(`${MODULE_ID} | delayed damage could not be run`, error);
 });
 
 /**

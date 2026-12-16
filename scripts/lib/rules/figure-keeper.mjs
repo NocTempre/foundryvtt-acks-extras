@@ -127,7 +127,7 @@ function assertKept(figure) {
   const { id, version, tables, absent } = figure;
   if (typeof id !== "string" || !id) throw new Error("FigureKeeper: a figure has a string `id`");
   if (typeof version !== "number" || !Number.isInteger(version) || version < 1) throw new Error(`FigureKeeper: "${id}" needs an integer \`version\` of 1 or more`);
-  if (!isRecord(tables) || !Object.values(tables).every((ids) => Array.isArray(ids) && ids.length)) throw new Error(`FigureKeeper: "${id}" names its \`tables\` as {docId: [tableId, …]}`);
+  if (!isRecord(tables) || Object.values(tables).some((ids) => !(Array.isArray(ids) && ids.length))) throw new Error(`FigureKeeper: "${id}" names its \`tables\` as {docId: [tableId, …]}`);
   if (typeof absent !== "string" || !ABSENT_POLICIES.includes(absent)) throw new Error(`FigureKeeper: "${id}" has an \`absent\` policy of ${ABSENT_POLICIES.join(", ")}`);
 }
 
@@ -230,8 +230,8 @@ export class FigureKeeper {
       this.#onWritten(docId, tableIds, userId);
     });
     Hooks.once("ready", () => {
-      this.catchUp().catch((/** @type {unknown} */ err) => {
-        log("the stored figures could not be caught up", err);
+      this.catchUp().catch((/** @type {unknown} */ error) => {
+        log("the stored figures could not be caught up", error);
       });
     });
   }
@@ -296,8 +296,8 @@ export class FigureKeeper {
     const now = this.#now();
     const pending = { ...pendingOf(game.user) };
     for (const figure of affected) pending[figure.id] = now;
-    game.user.setFlag(MODULE_ID, PENDING_FLAG, pending).catch((/** @type {unknown} */ err) => {
-      log("a stored figure could not be marked pending", err);
+    game.user.setFlag(MODULE_ID, PENDING_FLAG, pending).catch((/** @type {unknown} */ error) => {
+      log("a stored figure could not be marked pending", error);
     });
   }
 
@@ -315,8 +315,8 @@ export class FigureKeeper {
       this.#written = { ...this.#written, [figureId]: next };
       try {
         await settingStore().set(MODULE_ID, SETTING_FIGURE_MARKS, marks);
-      } catch (err) {
-        log(`the mark of the "${figureId}" figure could not be written`, err);
+      } catch (error) {
+        log(`the mark of the "${figureId}" figure could not be written`, error);
       }
     });
   }
@@ -381,8 +381,8 @@ export class FigureKeeper {
         return { begun, finished: Math.max(this.#now(), begun), version: figure.version };
       });
       return written;
-    } catch (err) {
-      log(`the "${figure.id}" figure could not be recomputed`, err);
+    } catch (error) {
+      log(`the "${figure.id}" figure could not be recomputed`, error);
       return 0;
     }
   }
@@ -402,8 +402,8 @@ export class FigureKeeper {
         if (!strip && value === undefined) continue;
         if (strip ? figure.read(doc) === undefined : !figure.differs(doc, value)) continue;
         pairs.push([doc, value]);
-      } catch (err) {
-        log(`the "${figure.id}" figure could not be computed for ${targetLabel(doc)}`, err);
+      } catch (error) {
+        log(`the "${figure.id}" figure could not be computed for ${targetLabel(doc)}`, error);
       }
     }
     return pairs.length ? figure.store(pairs) : 0;

@@ -13,9 +13,9 @@ const test = (name, fn) => {
   try {
     fn();
     passed++;
-  } catch (err) {
+  } catch (error) {
     console.error(`FAIL ${name}`);
-    throw err;
+    throw error;
   }
 };
 
@@ -231,8 +231,8 @@ test("regionRings returns copies, drops degenerate nodes, and tolerates no geome
 });
 
 test("regionArea is core's, holes taken out", () => {
-  assert.equal(regionArea(mockRegion({ rings: [rect(0, 0, 300, 200)] })), 60000);
-  assert.equal(regionArea(mockRegion({ rings: [rect(0, 0, 300, 200)], holes: [rect(100, 50, 100, 100)] })), 50000);
+  assert.equal(regionArea(mockRegion({ rings: [rect(0, 0, 300, 200)] })), 60_000);
+  assert.equal(regionArea(mockRegion({ rings: [rect(0, 0, 300, 200)], holes: [rect(100, 50, 100, 100)] })), 50_000);
   assert.equal(regionArea(mockRegion()), 0);
   assert.equal(regionArea(null), 0);
 });

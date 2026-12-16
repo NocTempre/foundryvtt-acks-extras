@@ -58,7 +58,7 @@ export function buildMacros() {
       img: "icons/svg/clockwork.svg",
       command: REPAIR_WORLD,
       ownership: { default: 0 },
-      _stats: { coreVersion: "13", createdTime: 1785551134915, modifiedTime: 1785551134915 },
+      _stats: { coreVersion: "13", createdTime: 1_785_551_134_915, modifiedTime: 1_785_551_134_915 },
     },
     {
       _id: "acksLibHpAdjust0",
@@ -69,7 +69,7 @@ export function buildMacros() {
       img: "icons/svg/regen.svg",
       command: ADJUST_HP,
       ownership: { default: 0 },
-      _stats: { coreVersion: "13", createdTime: 1785551134915, modifiedTime: 1785551134915 },
+      _stats: { coreVersion: "13", createdTime: 1_785_551_134_915, modifiedTime: 1_785_551_134_915 },
     },
     {
       _id: "acksLibRestore00",
@@ -80,7 +80,7 @@ export function buildMacros() {
       img: "icons/svg/book.svg",
       command: RESTORE_LIBRARY,
       ownership: { default: 0 },
-      _stats: { coreVersion: "13", createdTime: 1785551134915, modifiedTime: 1785551134915 },
+      _stats: { coreVersion: "13", createdTime: 1_785_551_134_915, modifiedTime: 1_785_551_134_915 },
     },
   ];
 }

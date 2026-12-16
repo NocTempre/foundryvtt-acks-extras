@@ -13,7 +13,7 @@
 import assert from "node:assert/strict";
 
 let passed = 0;
-const test = async (name, fn) => { await fn(); passed++; console.log("ok   " + name); };
+const test = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
 const warnings = [];

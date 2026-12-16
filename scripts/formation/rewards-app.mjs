@@ -236,7 +236,7 @@ export default class RewardsApp extends RulesMixin(WatchMixin(HandlebarsApplicat
       members,
       pots,
       draft: this.#draft,
-      seat: { isGM: game.user.isGM, gmConnected: !!game.users.activeGM },
+      seat: { isGM: game.user.isGM, gmConnected: Boolean(game.users.activeGM) },
       t: (key, data) => game.i18n.format(`${LANG_PREFIX}.${key}`, data ?? {}),
       cites: { share: loc("pageShare"), worth: game.i18n.localize("ACKS-TREASURE.cite.item") },
     });
@@ -319,8 +319,8 @@ export default class RewardsApp extends RulesMixin(WatchMixin(HandlebarsApplicat
       if (!field) return;
       field.focus({ preventScroll: true });
       if (pending.start != null && typeof field.setSelectionRange === "function") field.setSelectionRange(pending.start, pending.end);
-    } catch (err) {
-      console.error(`${MODULE_ID} | ${this.constructor.name}: restoring focus failed`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | ${this.constructor.name}: restoring focus failed`, error);
     }
   }
 
@@ -346,8 +346,8 @@ export default class RewardsApp extends RulesMixin(WatchMixin(HandlebarsApplicat
       this.#bonuses = await readBonuses(actors);
       await dealXpTotal(actors, typed, this.#bonuses);
       this.#draft.total = "";
-    } catch (err) {
-      console.error(`${MODULE_ID} | dealing experience failed`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | dealing experience failed`, error);
       notifyFault("error", loc("failed"));
     } finally {
       this.#busy = false;
@@ -405,8 +405,8 @@ export default class RewardsApp extends RulesMixin(WatchMixin(HandlebarsApplicat
       };
       // What was divided is spent: the figures typed for it do not carry to the next press.
       this.#draft = { ...freshDraft(), potId: this.#draft.potId };
-    } catch (err) {
-      console.error(`${MODULE_ID} | dividing treasure failed`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | dividing treasure failed`, error);
       notifyFault("error", loc("failed"));
     } finally {
       this.#busy = false;
@@ -417,7 +417,7 @@ export default class RewardsApp extends RulesMixin(WatchMixin(HandlebarsApplicat
   /** Post the division's card, whispered to the members' owners and the Judges; nothing is posted for a press that moved nothing. */
   async #post({ view, members, result, paid, owed, undivided }) {
     const card = divisionCard({ potName: view.pot?.name ?? "", result, paid, owed, undivided: undivided.filter(Boolean), names: view.names, t: loc });
-    if (!card.lines.some((line) => line.kind !== "undivided")) return;
+    if (card.lines.every((line) => !(line.kind !== "undivided"))) return;
     const whisper = [...new Set([...gmIds(), ...members.flatMap((m) => judgesAndOwners(m.actor))])];
     const lines = card.lines.map((line) => `<p class="acks-extras-rewards-card-${esc(line.kind)}">${esc(line.text)}</p>`).join("");
     await ChatMessage.create({ content: `<div class="acks-extras-rewards-card"><strong>${esc(card.title)}</strong>${lines}</div>`, whisper });

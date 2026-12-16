@@ -96,8 +96,8 @@ export function weaponTips(actor, item, { attackType, damageMode = null }) {
       attack: attackTipText(withEffects(actor, read.attack, "attack", attackType), held.attack, game.i18n.localize("ACKS-CHARACTER.equipment.tip.attackCite")),
       damage: damagePartsText(withEffects(actor, read.damage, "damage", attackType), held.damage),
     };
-  } catch (err) {
-    console.error("acks-extras | the parts of a weapon's attack could not be read; its row keeps its plain tooltips", err);
+  } catch (error) {
+    console.error("acks-extras | the parts of a weapon's attack could not be read; its row keeps its plain tooltips", error);
     return null;
   }
 }

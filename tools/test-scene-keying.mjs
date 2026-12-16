@@ -194,11 +194,11 @@ const layerOf = (list, id, name) => normalizeThings(list).find((x) => x.id === i
   ok(!v.behind.disabled && v.canShow, "a hidden entry can be shown, and is keyed behind a clue");
   ok(rail("thing:plain").behind.disabled, "an entry that is not hidden cannot be behind a clue");
   eq(rail("thing:plain").layers[1].turns, { value: "" }, "turns with none stored read blank: nothing stands in for a printed figure");
-  ok(!v.behind.options.some((o) => o.value.startsWith("vault:")), "no entry is offered as its own clue");
-  ok(!v.behind.options.some((o) => o.value.startsWith("d1:")), "an entry read from the map is never a clue in front: it holds no list row");
+  ok(v.behind.options.every((o) => !o.value.startsWith("vault:")), "no entry is offered as its own clue");
+  ok(v.behind.options.every((o) => !o.value.startsWith("d1:")), "an entry read from the map is never a clue in front: it holds no list row");
   eq(v.behind.options.filter((o) => o.selected).map((o) => o.value), ["fresco:methodical"], "exactly one option is selected");
   const f = rail("thing:fresco");
-  ok(!f.behind.options.some((o) => o.value.startsWith("vault:")), "a clue's own secret is not offered as the clue in front of it");
+  ok(f.behind.options.every((o) => !o.value.startsWith("vault:")), "a clue's own secret is not offered as the clue in front of it");
 
   const shown = railOf({ ...entries.find((e) => e.key === "thing:vault"), state: { shown: true } }, entries, { names, t });
   ok(!shown.canShow, "an entry already shown cannot be shown again");

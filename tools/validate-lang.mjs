@@ -76,7 +76,7 @@ export function checkLangKeys(root, fail) {
    * would attribute keys to the wrong root. */
   const CONST_RE = /(?:export\s+)?const\s+([A-Za-z_$][\w$]*)\s*=\s*(["'`])([^"'`\\\n]*)\2/g;
   const IMPORT_RE = /import\s*\{([^}]*)\}\s*from\s*["']([^"']+)["']/g;
-  const INTERP_RE = /\$\{\s*([A-Za-z_$][\w$]*)\s*\}/g;
+  const INTERP_RE = /\$\{\s*([A-Z_$][\w$]*)\s*\}/gi;
   /* The same root, one indirection further out: a factory handed a lang root
    * returns a bound localizer, and every `loc("some.key")` after it names a key
    * no literal scan can see. Matched on shape, not on the helper's name — a
@@ -100,13 +100,13 @@ export function checkLangKeys(root, fail) {
   const files = [];
   for (const dir of ["scripts", "templates", "ruledata", "tools"]) {
     walk(path.join(root, dir), (full) => {
-      if (/[.](mjs|hbs|json)$/.test(full)) files.push(full);
+      if (/\.(mjs|hbs|json)$/.test(full)) files.push(full);
     });
   }
   const sources = new Map(files.map((full) => [full, fs.readFileSync(full, "utf8")]));
 
   const substitute = (text, scope) =>
-    text.replace(INTERP_RE, (whole, name) => {
+    text.replaceAll(INTERP_RE, (whole, name) => {
       const value = scope.get(name);
       return value !== undefined && LANG_ROOT_RE.test(value) ? value : whole;
     });
@@ -125,7 +125,7 @@ export function checkLangKeys(root, fail) {
       const source = resolveSpecifier(full, m[2]);
       if (!constsOf.has(source) && !files.includes(source)) continue;
       for (const specifier of m[1].split(",")) {
-        const [imported, alias] = specifier.trim().split(/\s+as\s+/);
+        const [imported, alias] = specifier.trim().split(/\s+as\s+/, 2);
         if (imported) edges.push({ source, imported, local: alias ?? imported });
       }
     }
@@ -175,7 +175,7 @@ export function checkLangKeys(root, fail) {
    * by API contract, not a key, and keeps the dynamic-family tolerance. So is
    * the first argument of lib's `countKey(base, n)`, which appends the plural
    * category to it. */
-  const PREFIX_CTX_RE = /(?:prefix(?:es)?\s*[:=]\s*\[?|\bcountKey\(\s*)\s*$/i;
+  const PREFIX_CTX_RE = /(?:prefix(?:es)?\s*[:=]\s*\[?|\bcountKey\()\s*$/i;
   const addRef = (key, truncated, full) => {
     referenced.set(key, (referenced.get(key) ?? true) && truncated);
     const seen = where.get(key) ?? { exact: new Set(), cut: new Set() };
@@ -188,11 +188,11 @@ export function checkLangKeys(root, fail) {
   const collectRefs = (text, full) => {
     for (const match of text.matchAll(keyRe)) {
       const key = match[0].replace(/[.,]$/, "");
-      const truncated =
-        key !== match[0] ||
-        text.startsWith("${", match.index + match[0].length) ||
-        !QUOTE_RE.test(text[match.index - 1] ?? "") ||
-        PREFIX_CTX_RE.test(text.slice(Math.max(0, match.index - 64), match.index - 1));
+      const truncated
+        = key !== match[0]
+          || text.startsWith("${", match.index + match[0].length)
+          || !QUOTE_RE.test(text[match.index - 1] ?? "")
+          || PREFIX_CTX_RE.test(text.slice(Math.max(0, match.index - 64), match.index - 1));
       addRef(key, truncated, full);
     }
   };
@@ -232,18 +232,18 @@ export function checkLangKeys(root, fail) {
       : "";
     fail(
       "lang/en.json",
-      `missing key referenced in code: ${key}, in ${files.slice(0, 3).join(", ")}${files.length > 3 ? ` and ${files.length - 3} more` : ""}` +
-        (sibling ? ` (a longer sibling "${sibling}" exists, but an exact literal reference requires the exact key${asRoot})` : "")
+      `missing key referenced in code: ${key}, in ${files.slice(0, 3).join(", ")}${files.length > 3 ? ` and ${files.length - 3} more` : ""}${
+        sibling ? ` (a longer sibling "${sibling}" exists, but an exact literal reference requires the exact key${asRoot})` : ""}`,
     );
   }
   /* Always report the count. A silent OK cannot distinguish "found no problems"
    * from "found no keys", and it was the second that let a missing key ship. */
   const recovered = referenced.size - literal.size;
   console.log(
-    `validate: i18n checked ${referenced.size} referenced key${referenced.size === 1 ? "" : "s"} ` +
-      `across ${files.length} file${files.length === 1 ? "" : "s"}` +
-      (recovered > 0 ? ` (${recovered} invisible to a quoted-literal scan: constant roots and bound localizers)` : "") +
-      ` against ${langKeys.length} in lang/en.json`
+    `validate: i18n checked ${referenced.size} referenced key${referenced.size === 1 ? "" : "s"} `
+    + `across ${files.length} file${files.length === 1 ? "" : "s"}${
+      recovered > 0 ? ` (${recovered} invisible to a quoted-literal scan: constant roots and bound localizers)` : ""
+    } against ${langKeys.length} in lang/en.json`,
   );
   const familyKeys = langKeys.filter((k) => k.startsWith(LANG_FAMILY));
   if (familyKeys.length && !referenced.size) {

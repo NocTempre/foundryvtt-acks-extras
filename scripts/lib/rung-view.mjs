@@ -47,7 +47,7 @@ const shown = (n) => (typeof n === "number" && Number.isFinite(n) ? String(n) : 
  * @param {string} key
  * @returns {string}
  */
-const slug = (key) => key.replace(/[^A-Za-z0-9_-]+/gu, "-");
+const slug = (key) => key.replaceAll(/[^\w-]+/gu, "-");
 
 /**
  * An element node, told by `nodeType` since a detached window builds its own.

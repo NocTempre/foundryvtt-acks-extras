@@ -68,8 +68,8 @@ for (const [key, extraction] of Object.entries(doc.tables ?? {})) {
       try {
         const got = extractTable(found.items, sub);
         if (Object.keys(got).length) out[block.id] = got;
-      } catch (err) {
-        process.stdout.write(`ERR   ${key}/${block.id}: ${err.message}\n`);
+      } catch (error) {
+        process.stdout.write(`ERR   ${key}/${block.id}: ${error.message}\n`);
       }
     }
     if (Object.keys(out).length) raw[key] = extraction.emit?.path?.length ? { [extraction.emit.path[0]]: out } : out;
@@ -79,8 +79,8 @@ for (const [key, extraction] of Object.entries(doc.tables ?? {})) {
   if (!found) { process.stdout.write(`MISS  ${key}: page not found\n`); continue; }
   try {
     raw[key] = extractTable(found.items, extraction);
-  } catch (err) {
-    process.stdout.write(`ERR   ${key}: ${err.message}\n`);
+  } catch (error) {
+    process.stdout.write(`ERR   ${key}: ${error.message}\n`);
   }
 }
 

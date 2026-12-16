@@ -74,7 +74,7 @@ const tokenWords = (key, data) => loc(`token.${key}`, { ...data });
 export function groupNoun(group) {
   const sys = group.system;
   if (sys.noun) return sys.noun;
-  // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty category reads as a monster's
+
   const key = `ACKS-LIB.group.noun.${sys.unit?.category || "monster"}`;
   return game.i18n.has(key) ? game.i18n.localize(key) : "group";
 }
@@ -114,7 +114,7 @@ function faceOf(group) {
 const artOf = (source) => {
   const token = source?.prototypeToken;
   const src = token?.texture?.src;
-  // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty path falls through to the portrait
+
   return (token?.randomImg || (src ?? "").includes("*") ? "" : src) || source?.img || "";
 };
 
@@ -255,7 +255,7 @@ export function countTip(row, source) {
     return loc(`roll.tip.${kind}`, {
       figure: formula ? `${formula} = ${total}` : String(total),
       part: stack.gen?.part,
-      // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty cite falls through to the creature's, then to the note
+
       cite: stack.gen?.cite || citeOf(source) || loc("roll.noCite"),
     });
   }
@@ -482,8 +482,8 @@ export function registerEncounterTokens() {
     if (!faces.length) return;
     faceLane(async () => {
       for (const group of faces) await syncFace(group);
-    }).catch((/** @type {unknown} */ err) => {
-      console.error(`${MODULE_ID} | encounter token write failed`, err);
+    }).catch((/** @type {unknown} */ error) => {
+      console.error(`${MODULE_ID} | encounter token write failed`, error);
     });
   });
   // The caption reads every group in the world, and core fires `refreshToken` on

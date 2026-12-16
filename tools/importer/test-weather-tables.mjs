@@ -63,9 +63,9 @@ const rawRows = {
   "-3": { t: "Frigid (invented)" },
   "-2": { t: "Frigid (invented)" },
   "-1": { t: "-" },
-  0: { t: "Balmy (1 to 2 F)" },
-  1: { t: "Balmy (3 to 4 F)" },
-  2: { t: "Sweltering (5 F or more)" },
+  "0": { t: "Balmy (1 to 2 F)" },
+  "1": { t: "Balmy (3 to 4 F)" },
+  "2": { t: "Sweltering (5 F or more)" },
 };
 const bands = assembleBands(rawRows, "t");
 check("consecutive rows of one band merge", bands.length === 3);
@@ -78,9 +78,9 @@ check("the last band opens upward", bands[2].max === null && bands[2].key === "s
 const out = assembleWeatherTables({
   dailyWeatherRaw: {
     "-1": { tempLow: "Frigid (x)", tempHigh: "-", precipitation: "Sunbaked", wind: "s till" },
-    0: { tempLow: "Cold (x)", tempHigh: "c hilly (x)", precipitation: "c lear", wind: "s till" },
-    1: { tempLow: "Cold (x)", tempHigh: "Warm (x)", precipitation: "Drizzly", wind: "Moderate" },
-    2: { tempLow: "-", tempHigh: "Sweltering (x)", precipitation: "Rainy", wind: "Gale, Stormy" },
+    "0": { tempLow: "Cold (x)", tempHigh: "c hilly (x)", precipitation: "c lear", wind: "s till" },
+    "1": { tempLow: "Cold (x)", tempHigh: "Warm (x)", precipitation: "Drizzly", wind: "Moderate" },
+    "2": { tempLow: "-", tempHigh: "Sweltering (x)", precipitation: "Rainy", wind: "Gale, Stormy" },
   },
   climateModifiersRaw: {
     Qf: {
@@ -108,23 +108,23 @@ const out = assembleWeatherTables({
 });
 
 check("each axis assembles its bracket rows",
-  out.dailyTemperatureLow.length === 2 && out.dailyTemperatureHigh.length === 3 &&
-  out.dailyPrecipitation.length === 4 && out.dailyWind.length === 3);
+  out.dailyTemperatureLow.length === 2 && out.dailyTemperatureHigh.length === 3
+  && out.dailyPrecipitation.length === 4 && out.dailyWind.length === 3);
 check("the low column never saw the dash row's modifier",
-  out.dailyTemperatureLow[out.dailyTemperatureLow.length - 1].key === "cold");
+  out.dailyTemperatureLow.at(-1).key === "cold");
 check("a climate keeps only the seasons that parsed",
-  out.climateModifiers.Qf.winter.p === -9 && out.climateModifiers.Qf.spring.tNight === -1 &&
-  !("QQ" in out.climateModifiers));
+  out.climateModifiers.Qf.winter.p === -9 && out.climateModifiers.Qf.spring.tNight === -1
+  && !("QQ" in out.climateModifiers));
 check("condition factors map to the engine's ground names",
-  out.conditionSpeed.frigid === 0.5 && out.conditionSpeed.stormy === 0.25 &&
-  out.conditionSpeed.muddy === 0.5 && out.conditionSpeed.snowbound === 0.5);
+  out.conditionSpeed.frigid === 0.5 && out.conditionSpeed.stormy === 0.25
+  && out.conditionSpeed.muddy === 0.5 && out.conditionSpeed.snowbound === 0.5);
 check("a sentence without a speed word contributes nothing", !("windy" in out.conditionSpeed));
 check("every threshold reads its day count",
-  out.accumulation.mudFromRainy === 1 && out.accumulation.mudFromDrizzly === 5 &&
-  out.accumulation.mudDrySweltering === 2 && out.accumulation.mudDryModerate === 9 &&
-  out.accumulation.mudFreeze === 1 && out.accumulation.snowFromSnowy === 1 &&
-  out.accumulation.snowFromFlurry === 4 && out.accumulation.snowMeltModerate === 9 &&
-  out.accumulation.snowMeltSweltering === 2);
+  out.accumulation.mudFromRainy === 1 && out.accumulation.mudFromDrizzly === 5
+  && out.accumulation.mudDrySweltering === 2 && out.accumulation.mudDryModerate === 9
+  && out.accumulation.mudFreeze === 1 && out.accumulation.snowFromSnowy === 1
+  && out.accumulation.snowFromFlurry === 4 && out.accumulation.snowMeltModerate === 9
+  && out.accumulation.snowMeltSweltering === 2);
 check("empty raws assemble to nothing", Object.keys(assembleWeatherTables({})).length === 0);
 
 /* --- the frequency cells (travel doc) -------------------------------------- */
@@ -143,9 +143,9 @@ const trav = assembleTravelTables({
   },
 });
 check("the frequency grid assembles onto the travel doc",
-  trav.encounterFrequency.traveling.civilized.kind === "perHex" &&
-  trav.encounterFrequency.restingDay.civilized === null &&
-  trav.encounterFrequency.restingDay.unsettled.hours === 18);
+  trav.encounterFrequency.traveling.civilized.kind === "perHex"
+  && trav.encounterFrequency.restingDay.civilized === null
+  && trav.encounterFrequency.restingDay.unsettled.hours === 18);
 
 /* --- a condition's entry: every clause read on its own ---------------------- */
 // Invented entries shaped like the printed ones — the sentence shapes are what
@@ -231,10 +231,10 @@ const BAKED = "have clear skies. foraging proficiency throws to find water suffe
   + "protective clothing suffer 1 fire damage if they travel or work outdoors for 3 or more hours.";
 const baked = parseConditionEntry(BAKED);
 check("sunburn reads its damage, its kind and its hours", baked.forage.water === -5
-  && baked.sunburn.damage === 1 && baked.sunburn.type === "fire" && baked.sunburn.hours === 3);
+&& baked.sunburn.damage === 1 && baked.sunburn.type === "fire" && baked.sunburn.hours === 3);
 check("a damage type set as an inline glyph leaves the figure and the hours readable",
   (() => {
-    const burn = parseConditionEntry("wanderers without protective clothing suffer 2\uE906 damage if they work outdoors for five or more hours.").sunburn;
+    const burn = parseConditionEntry("wanderers without protective clothing suffer 2\u{E906} damage if they work outdoors for five or more hours.").sunburn;
     return burn.damage === 2 && burn.type === null && burn.hours === 5;
   })());
 check("the air speed factor is read wherever the sentence puts it",

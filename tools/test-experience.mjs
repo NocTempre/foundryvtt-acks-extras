@@ -39,7 +39,7 @@ for (const bad of [0, -5, NaN, "x", null, undefined]) {
 const stored = { bySource: { deal: 70 } };
 addCredit(stored, 30, "deal");
 assert.deepEqual(stored, { bySource: { deal: 70 } }, "the input store is never mutated");
-assert.deepEqual(normalizeStore({ bySource: { deal: "12", bad: "x", neg: -3, "": 9 } }), { bySource: { deal: 12 } },
+assert.deepEqual(normalizeStore({ bySource: { "deal": "12", "bad": "x", "neg": -3, "": 9 } }), { bySource: { deal: 12 } },
   "a hand-edited flag keeps only what reads as a positive tally under a name");
 assert.deepEqual(normalizeStore("garbage"), { bySource: {} });
 assert.deepEqual(normalizeStore(undefined), { bySource: {} });
@@ -145,7 +145,7 @@ assert.equal(keepsExperienceOnFlag(null), false);
     i18n: {
       has: (k) => k in strings,
       localize: (k) => strings[k] ?? k,
-      format: (k, d = {}) => (strings[k] ?? k).replace(/\{(\w+)\}/g, (_m, n) => d[n]),
+      format: (k, d = {}) => (strings[k] ?? k).replaceAll(/\{(\w+)\}/g, (_m, n) => d[n]),
     },
   };
   const { experienceView } = await import("../scripts/henchmen/service-view.mjs");

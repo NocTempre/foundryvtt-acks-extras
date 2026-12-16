@@ -108,7 +108,6 @@ t("a follower standing on no place is unplaced, standing with its employer, and 
   assert.deepEqual(out.places.find((p) => p.uuid === "P.keep").groups, [], "a place of nobody's of ours holds none of our rows");
 });
 
-
 t("the rank line names a kind in words: the retainer and the unit categories map, and an unknown or blank one draws none", () => {
   for (const k of ["henchman", "mercenary", "specialist", "monster", "follower"]) assert.equal(serviceKindKey(k), k);
   assert.equal(serviceKindKey(" Mercenary "), "mercenary", "case and padding fold");
@@ -134,9 +133,9 @@ for (const [name, fn] of tests) {
   try {
     await fn();
     console.log(`ok    ${name}`);
-  } catch (err) {
+  } catch (error) {
     failures++;
-    console.error(`FAIL  ${name}\n      ${err.message}`);
+    console.error(`FAIL  ${name}\n      ${error.message}`);
   }
 }
 console.log(`\ntest-org-service: ${tests.length - failures}/${tests.length} passed`);

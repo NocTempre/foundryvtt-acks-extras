@@ -14,15 +14,15 @@ import {
 import { composeMovement } from "../scripts/lib/movement-modes.mjs";
 
 let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log("ok   " + name); };
+const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
 
 const SAMPLE = {
   id: FLIGHT_DOC,
   source: "invented",
   tables: {
-    aloftFactor: 3,                 // invented — the real one is printed
-    windFactor: 0.25,               // invented
-    loadFactors: { heavy: 0.5 },    // invented
+    aloftFactor: 3, // invented — the real one is printed
+    windFactor: 0.25, // invented
+    loadFactors: { heavy: 0.5 }, // invented
   },
 };
 const load = () => registerTable(SAMPLE, { priority: PRIORITY.WORLD, source: "test" });
@@ -44,18 +44,21 @@ ok("an unpriced flight has no speed and names the table", () => {
 });
 
 ok("a full day aloft collapses to the factor itself", () => {
-  unregisterTable(FLIGHT_DOC); load();
+  unregisterTable(FLIGHT_DOC);
+  load();
   assert.equal(flightReady(), true);
   assert.equal(flightMultiplier({ hoursAloft: 8, dayHours: 8 }).multiplier, 3);
 });
 
 ok("a day never leaving the ground is worth exactly a march", () => {
-  unregisterTable(FLIGHT_DOC); load();
+  unregisterTable(FLIGHT_DOC);
+  load();
   assert.equal(flightMultiplier({ hoursAloft: 0, dayHours: 8 }).multiplier, 1);
 });
 
 ok("a partial day BLENDS rather than switching", () => {
-  unregisterTable(FLIGHT_DOC); load();
+  unregisterTable(FLIGHT_DOC);
+  load();
   // Half a day aloft at ×3: half the day is worth 1, half is worth 3.
   const r = flightMultiplier({ hoursAloft: 4, dayHours: 8 });
   assert.equal(r.share, 0.5);
@@ -66,12 +69,14 @@ ok("a partial day BLENDS rather than switching", () => {
 });
 
 ok("more hours aloft than the day holds is still just the whole day", () => {
-  unregisterTable(FLIGHT_DOC); load();
+  unregisterTable(FLIGHT_DOC);
+  load();
   assert.equal(flightMultiplier({ hoursAloft: 99, dayHours: 8 }).multiplier, 3);
 });
 
 ok("wind cuts the flight, and composes with the blend", () => {
-  unregisterTable(FLIGHT_DOC); load();
+  unregisterTable(FLIGHT_DOC);
+  load();
   const calm = flightMultiplier({ hoursAloft: 8, dayHours: 8 });
   const windy = flightMultiplier({ hoursAloft: 8, dayHours: 8, windy: true });
   assert.equal(windy.multiplier, calm.multiplier * 0.25);
@@ -79,7 +84,8 @@ ok("wind cuts the flight, and composes with the blend", () => {
 });
 
 ok("a storm's own air-speed factor stands in for the ground's storm", () => {
-  unregisterTable(FLIGHT_DOC); load();
+  unregisterTable(FLIGHT_DOC);
+  load();
   const calm = flightMultiplier({ hoursAloft: 8, dayHours: 8 });
   const stormy = flightMultiplier({ hoursAloft: 8, dayHours: 8, stormy: true, stormyAirSpeed: 0.4 });
   assert.equal(stormy.multiplier, calm.multiplier * 0.4);
@@ -96,7 +102,8 @@ ok("a storm's own air-speed factor stands in for the ground's storm", () => {
 });
 
 ok("a storm that names no air-speed factor adds nothing and the ground's storm stands", () => {
-  unregisterTable(FLIGHT_DOC); load();
+  unregisterTable(FLIGHT_DOC);
+  load();
   for (const stormyAirSpeed of [null, undefined, 0, -1, "x"]) {
     const r = flightMultiplier({ hoursAloft: 8, dayHours: 8, stormy: true, stormyAirSpeed });
     assert.deepEqual(r.parts.map((p) => p.key), ["aloft.share"], `a factor of ${String(stormyAirSpeed)} adds no part`);
@@ -109,7 +116,8 @@ ok("a storm that names no air-speed factor adds nothing and the ground's storm s
 });
 
 ok("a heavy load slows it, and stacks with wind", () => {
-  unregisterTable(FLIGHT_DOC); load();
+  unregisterTable(FLIGHT_DOC);
+  load();
   const r = flightMultiplier({ hoursAloft: 8, dayHours: 8, windy: true, load: "heavy" });
   assert.equal(r.multiplier, 3 * 0.25 * 0.5);
   assert.deepEqual(r.parts.map((p) => p.key), ["aloft.share", "aloft.windy", "aloft.heavy"]);
@@ -131,4 +139,4 @@ ok("the load band comes from the creature's own two figures", () => {
   assert.equal(flightLoadBand({ carried: 5 }), null, "an unstated load band is unknown, not normal");
 });
 
-console.log("\ntest-flight: all " + passed + " checks passed");
+console.log(`\ntest-flight: all ${passed} checks passed`);

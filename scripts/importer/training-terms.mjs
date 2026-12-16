@@ -35,7 +35,7 @@ import { SELECTION_VOCAB } from "../lib/vocab.mjs";
 import { foldLabel } from "./printed-name.mjs";
 
 /** Private-use glyphs (icons) the executor strips from a read value before it is used. */
-const PUA_RE = /[\ue000-\uf8ff]/g;
+const PUA_RE = /[\uE000-\uF8FF]/g;
 
 /**
  * A text's words as the executor's value yields them: private-use glyphs
@@ -47,9 +47,9 @@ const PUA_RE = /[\ue000-\uf8ff]/g;
 export function trainingWords(text) {
   return (
     String(text ?? "")
-      .replace(PUA_RE, "")
+      .replaceAll(PUA_RE, "")
       .normalize("NFKD")
-      .replace(/\p{M}/gu, "")
+      .replaceAll(/\p{M}/gu, "")
       .toLowerCase()
       .match(/[a-z0-9]+/g) ?? []
   );
@@ -228,7 +228,7 @@ const entryAt = (words, at, n) => VOCABULARY.get(words.slice(at, at + n).join(""
 /** Every vocabulary word the text holds, longest phrase first at each position, left to right: `{at, n}`. */
 function vocabularyIn(words) {
   const found = [];
-  for (let at = 0; at < words.length; ) {
+  for (let at = 0; at < words.length;) {
     let n = Math.min(MAX_WORDS, words.length - at);
     while (n > 0 && !entryAt(words, at, n)) n--;
     if (n > 0) {

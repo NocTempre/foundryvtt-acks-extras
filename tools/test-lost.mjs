@@ -12,7 +12,7 @@ import {
 } from "../scripts/formation/lost.mjs";
 
 let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log("ok   " + name); };
+const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
 
 const A = { i: 5, j: 7 };
 const B = { i: 6, j: 6 };
@@ -248,4 +248,4 @@ ok("lostOf takes the TRAVEL object, not the lost object", () => {
   assert.equal(lostOf(active).active, false, "unwrapped: silently wrong — never call it this way");
 });
 
-console.log("\ntest-lost: all " + passed + " checks passed");
+console.log(`\ntest-lost: all ${passed} checks passed`);

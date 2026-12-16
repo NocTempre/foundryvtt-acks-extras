@@ -64,7 +64,7 @@ export async function addThingTo(place, thing) {
 export async function updateThingOn(place, id, patch) {
   if (!place || !seatUser()?.isGM) return null;
   const held = thingsOf(place);
-  if (!held.some((thing) => thing.id === id)) return null;
+  if (held.every((thing) => !(thing.id === id))) return null;
   const next = patchThing(held, id, patch);
   await writeThings(place, next);
   return next;
@@ -120,7 +120,7 @@ export async function reviseThingsOn(place, revise) {
 export async function removeThingFrom(place, id) {
   if (!place || !seatUser()?.isGM) return null;
   const held = thingsOf(place);
-  if (!held.some((thing) => thing.id === id)) return null;
+  if (held.every((thing) => !(thing.id === id))) return null;
   const next = removeThing(held, id);
   await writeThings(place, next);
   return next;
@@ -139,7 +139,7 @@ export async function removeThingFrom(place, id) {
 export async function resetThingIn(place, id) {
   if (!place || !seatUser()?.isGM) return null;
   const held = thingsOf(place);
-  if (!held.some((thing) => thing.id === id)) return null;
+  if (held.every((thing) => !(thing.id === id))) return null;
   const next = resetThing(held, id);
   await writeThings(place, next);
   return next;

@@ -64,7 +64,7 @@ function ownToken(member) {
  * duplicated scene holds the same ids.
  */
 const holdsToken = (member, tokenId, sceneId) =>
-  !!tokenId && member?.deployedTokenId === tokenId && member.deployedSceneId === sceneId;
+  Boolean(tokenId) && member?.deployedTokenId === tokenId && member.deployedSceneId === sceneId;
 
 /**
  * Is `token` one of this member's bodies on the map? An individual's own token
@@ -77,7 +77,7 @@ export function standsAs(formation, member, token) {
   if (member.deployedStack) {
     const group = getMemberActor(member);
     const flag = token.getFlag?.(MODULE_ID, GROUP_FLAG);
-    return !!group?.uuid && !!flag && (flag === group.uuid || groupTree(group).some((g) => g.uuid === flag));
+    return Boolean(group?.uuid) && Boolean(flag) && (flag === group.uuid || groupTree(group).some((g) => g.uuid === flag));
   }
   return holdsToken(member, token.id, token.parent?.id);
 }
@@ -112,7 +112,7 @@ export function standsElsewhere(formation, member, scene) {
   if (!scene || !isMemberDeployed(member)) return false;
   if (!member.deployedStack) {
     const token = ownToken(member);
-    return !!token && token.parent?.id !== scene.id;
+    return Boolean(token) && token.parent?.id !== scene.id;
   }
   const actor = getMemberActor(member);
   if (deployedTree(actor, [scene]).length) return false;
@@ -353,8 +353,8 @@ export async function recallMembers(formation, { members = formation.members } =
 export async function gatherRecalled(formation, members) {
   try {
     await gatherSummons(formation, members.filter((m) => !isSummonMember(m)).map((m) => m.actorId));
-  } catch (err) {
-    console.error(`${MODULE_ID} | a recalled summoner's creatures could not be gathered`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | a recalled summoner's creatures could not be gathered`, error);
   }
 }
 

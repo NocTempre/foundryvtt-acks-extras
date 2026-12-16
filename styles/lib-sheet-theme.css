@@ -262,7 +262,7 @@ body.acks-lib-sheet-theme .acks.sheet.actor.character .encumbrance {
 }
 
 body.acks-lib-sheet-theme .acks.sheet.actor.character .encumbrance .encumbrance-bar {
-  background: rgb(from var(--acks-burgundy) r g b / 0.75);
+  background: rgb(from var(--acks-burgundy) r g b / 75%);
 }
 
 /* --- Movement speeds: the one narrow-input family core sized too tight. ---
@@ -278,5 +278,5 @@ body.acks-lib-sheet-theme .sheet.acks.actor-v2 [name^="system.movementacks."] {
 }
 
 body.acks-lib-sheet-theme .sheet.acks.actor-v2 .encumbrance-fill {
-  background-color: rgb(from var(--acks-burgundy) r g b / 0.8);
+  background-color: rgb(from var(--acks-burgundy) r g b / 80%);
 }

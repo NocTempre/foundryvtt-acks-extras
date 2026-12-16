@@ -170,7 +170,7 @@ export function escape(value) {
   const text = String(value ?? "");
   const core = bareFoundry()?.utils?.escapeHTML;
   if (typeof core === "function") return core(text);
-  return text.replace(/[&<>"']/gu, (c) => ESCAPED[c] ?? c);
+  return text.replaceAll(/[&<>"']/gu, (c) => ESCAPED[c] ?? c);
 }
 
 /**
@@ -193,14 +193,13 @@ const ID_ALPHABET = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456
 const ID_LENGTH = 16;
 
 /** The 32-bit FNV offset basis and prime, and the avalanche multiplier, that `seededId` mixes with. */
-const FNV_OFFSET = 0x811c9dc5;
-const FNV_PRIME = 0x01000193;
-const MIX_MULTIPLIER = 0x45d9f3b;
+const FNV_OFFSET = 0x81_1C_9D_C5;
+const FNV_PRIME = 0x01_00_01_93;
+const MIX_MULTIPLIER = 0x4_5D_9F_3B;
 
 /** The shift that folds a 32-bit hash's high half onto its low half. */
 const HALF_WORD = 16;
 
-/* eslint-disable no-bitwise -- the id is a 32-bit FNV-1a hash, defined on unsigned 32-bit arithmetic; stored ids depend on every bit */
 /**
  * A Foundry document id (16 letters and digits) that is a pure function of
  * `seed`: every client and every session handed one seed makes the same id.
@@ -223,7 +222,6 @@ export function seededId(seed) {
   }
   return out;
 }
-/* eslint-enable no-bitwise */
 
 /**
  * The value as a number, or `fallback` when it is not finite.
@@ -586,7 +584,7 @@ const FRACTION_TOLERANCE = 0.001;
 export function fractionLabel(f) {
   if (Math.abs(f - Math.round(f)) < FRACTION_TOLERANCE) return String(Math.round(f));
   const hit = KNOWN_FRACTIONS.find((label) => {
-    const [numerator, denominator] = label.split("/");
+    const [numerator, denominator] = label.split("/", 2);
     return Math.abs(Number(numerator) / Number(denominator) - f) < FRACTION_TOLERANCE;
   });
   return hit ?? `${Math.round(f * PERCENT)}%`;

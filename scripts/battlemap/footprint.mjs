@@ -19,7 +19,7 @@ export const SPAN_STEP = 0.25;
 export const SPAN_MIN = 0.25;
 
 /** Whether an override is usable: explicit feet on both sides. */
-export const hasOverride = (override) => !!override && override.w > 0 && override.h > 0;
+export const hasOverride = (override) => Boolean(override) && override.w > 0 && override.h > 0;
 
 /**
  * Resolve a token's footprint in feet. A size category's squares are the

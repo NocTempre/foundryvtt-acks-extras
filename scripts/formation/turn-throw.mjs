@@ -46,7 +46,7 @@ export const THROW_KEY = "abilityThrow";
 const THROW_HANDLER = "planAbilityThrow";
 
 /** How long the turn waits on the locker's seat before throwing here instead, in milliseconds. */
-const SEAT_WAIT_MS = 10000;
+const SEAT_WAIT_MS = 10_000;
 
 /**
  * Ask a seat to make a throw. A window that never answers (a seat marked
@@ -81,8 +81,8 @@ const isOneRound = ({ amount, unit }) => unit === "rounds" && amount === 1;
 /** What the formation's own surfaces take: a party check's matches, and the crossing's proficiencies. */
 const crossingQueries = [CLIMB_CHECK, ...Object.values(PROFICIENCY_QUERIES)];
 const formationTakes = (item) =>
-  boundChecks(item).length > 0 ||
-  crossingQueries.some(({ capability, token, pattern }) => answersTo(item, capability ?? token, pattern));
+  boundChecks(item).length > 0
+  || crossingQueries.some(({ capability, token, pattern }) => answersTo(item, capability ?? token, pattern));
 
 /**
  * The throws a member's held abilities offer the plan, each with the turns it

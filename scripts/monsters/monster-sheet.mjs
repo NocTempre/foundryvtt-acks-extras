@@ -195,7 +195,7 @@ function choices() {
 }
 
 /** The uuid inside a stored content link, or null. */
-const linkUuid = (link) => String(link ?? "").match(/@UUID\[([^\]]+)\]/)?.[1] ?? null;
+const linkUuid = (link) => (/@UUID\[([^\]]+)\]/.exec(String(link ?? "")))?.[1] ?? null;
 
 /**
  * Build the Full Monster sheet class extending the system's monster sheet.
@@ -343,7 +343,7 @@ export function createFullMonsterSheet(Base) {
       // The Henchman tab's loyalty input holds the range this actor's own field does.
       context.loyaltyBounds = loyaltyBounds(actor.type);
       // The Deal button beside the Treasure type field: drawn to a seat that may create Cards (the pot it opens), and idle while the sheet states no letter.
-      context.canDealTreasure = !!game.user?.can?.("CARDS_CREATE");
+      context.canDealTreasure = Boolean(game.user?.can?.("CARDS_CREATE"));
       context.dealTreasureOff = !letterOf(actor.system?.details?.treasure?.type);
       context.dealTreasureTip = localize(context.dealTreasureOff ? "ACKS-TREASURE.monster.dealNone" : "ACKS-TREASURE.monster.dealTip");
       // The Body Form select: the imported rows, or a disabled blank one.
@@ -360,9 +360,9 @@ export function createFullMonsterSheet(Base) {
       context.animal = animal
         ? {
             training: animal.training || "untrained",
-            mountable: !!animal.mountable,
+            mountable: Boolean(animal.mountable),
             trainingChoices: ANIMAL_TRAINING,
-            imported: !!actor.flags?.[MODULE_ID]?.cookbook,
+            imported: Boolean(actor.flags?.[MODULE_ID]?.cookbook),
           }
         : null;
       // Pre-localized save rows for the Classification tab; each logical save
@@ -393,7 +393,7 @@ export function createFullMonsterSheet(Base) {
         };
       });
       // A class named with no imported row for its level: the page that prints the tables, nothing in place of a figure.
-      context.noSaveProgression = !!saveAs.class && !saveRow;
+      context.noSaveProgression = Boolean(saveAs.class) && !saveRow;
       const def = extras.defenses ?? {};
       context.selected = {
         types: Array.from(extras.types ?? []),
@@ -446,7 +446,7 @@ export function createFullMonsterSheet(Base) {
       };
 
       const employer = snap.employer;
-      const pendingCalamity = !!employer && !!actor.getFlag(MODULE_ID, FLAG_RECORD)?.special?.pendingCalamity;
+      const pendingCalamity = Boolean(employer) && Boolean(actor.getFlag(MODULE_ID, FLAG_RECORD)?.special?.pendingCalamity);
       return Object.assign(context, {
         editable,
         folded,
@@ -503,7 +503,7 @@ export function createFullMonsterSheet(Base) {
       return Object.values(context.tabs ?? {}).map((t) => ({
         key: t.id,
         label: localize(t.label),
-        active: !!t.active,
+        active: Boolean(t.active),
         cssClass: t.active ? "active" : "",
         n: counts[t.id] || 0,
         p: 0,
@@ -558,7 +558,7 @@ export function createFullMonsterSheet(Base) {
         surpriseAvoid: sys.surprise?.avoidsurprise,
         encounter: { dungeon: side("dungeon", sys.details?.appearing?.d), wilderness: side("wilderness", sys.details?.appearing?.w) },
         lairChance: extras.encounter?.lairChance,
-        treasure: { type: sys.details?.treasure?.type ?? "", linked: !!sys.details?.treasure?.table },
+        treasure: { type: sys.details?.treasure?.type ?? "", linked: Boolean(sys.details?.treasure?.table) },
         saveLevel: saveAs.level,
         derived: extras.derived ?? {},
         kit: extras.kit ?? null,
@@ -575,7 +575,7 @@ export function createFullMonsterSheet(Base) {
         abilities: (context.abilities ?? []).map((a) => ({
           id: a.id,
           name: a.name,
-          rollable: !!a.system?.roll,
+          rollable: Boolean(a.system?.roll),
           target: a.system?.rollTarget ?? null,
           line: [
             flagsOf(a).abilityCategory ? String(flagsOf(a).abilityCategory) : "",
@@ -584,14 +584,14 @@ export function createFullMonsterSheet(Base) {
             .filter(Boolean)
             .join(" · "),
         })),
-        speeds: (extras.speeds ?? []).map((s) => ({ type: s.type, label: labelOf(CFG.MOVEMENT_TYPES, s.type), combat: s.combat, run: s.run, hover: !!s.hover })),
+        speeds: (extras.speeds ?? []).map((s) => ({ type: s.type, label: labelOf(CFG.MOVEMENT_TYPES, s.type), combat: s.combat, run: s.run, hover: Boolean(s.hover) })),
         vision: Array.from(extras.vision ?? []).map((k) => ({ key: k, label: labelOf(CFG.VISION_TYPES, k) })),
         lightlessRange: extras.lightlessRange,
         otherSenses: (extras.otherSenses ?? []).map((s) => ({ label: labelOf(CFG.SENSE_TYPES, s.type), range: s.range, note: s.note ?? "" })),
         // A rider with no known weight is left out of the snapshot: its row prints a figure.
         load: { stone: enc.stone, normal: enc.normal, max: enc.max, maxMultiple: enc.maxMultiple, rider: enc.rider?.stone == null ? null : enc.rider },
         defenses: { immune: band(def.immunities, true), resist: band(def.resistances, true), susceptible: band(def.susceptibilities, false) },
-        spells: { enabled: !!sys.spells?.enabled, casterClass: extras.spellcasting?.class ?? "", casterLevel: extras.spellcasting?.level, slots },
+        spells: { enabled: Boolean(sys.spells?.enabled), casterClass: extras.spellcasting?.class ?? "", casterLevel: extras.spellcasting?.level, slots },
         typeLabels: Array.from(extras.types ?? []).map((k) => labelOf(CFG.MONSTER_TYPES, k)),
         sizeLabel: labelOf(CFG.SIZES, extras.size),
         intelligenceLabel: labelOf(CFG.INTELLIGENCE, sec.intelligence),
@@ -690,7 +690,7 @@ export function createFullMonsterSheet(Base) {
     #pinBar(columns) {
       const rows = rollRows(columns).filter((r) => r.pinned);
       return {
-        rolls: rows.map((r) => ({ id: r.id, label: r.label, value: r.value, eq: false, post: !!r.post, title: r.post ? frameLoc("post") : r.value || r.line })),
+        rolls: rows.map((r) => ({ id: r.id, label: r.label, value: r.value, eq: false, post: Boolean(r.post), title: r.post ? frameLoc("post") : r.value || r.line })),
         timers: [],
         resources: [],
         any: rows.length > 0,
@@ -705,7 +705,7 @@ export function createFullMonsterSheet(Base) {
     /** Make the throw a Statblock row names. */
     async #rollById(id, event) {
       const actor = this.actor;
-      const [kind, a] = String(id).split(":");
+      const [kind, a] = String(id).split(":", 2);
       const sys = actor.system ?? {};
       const skipDialog = skipDialogFor(event);
       switch (kind) {
@@ -818,8 +818,8 @@ export function createFullMonsterSheet(Base) {
       if (!id) return;
       try {
         await this.#rollById(id, event);
-      } catch (err) {
-        console.error(`${MODULE_ID} | roll ${id} failed`, err);
+      } catch (error) {
+        console.error(`${MODULE_ID} | roll ${id} failed`, error);
         notifyFault("error", frameLoc("rollFailed"));
       }
     }
@@ -943,9 +943,9 @@ export function createFullMonsterSheet(Base) {
       const options = Object.keys(choices().alignment)
         .map((k) => `<option value="${k}" ${k === d.alignment ? "selected" : ""}>${foundry.utils.escapeHTML(k)}</option>`)
         .join("");
-      const content =
-        `<div class="form-group"><label>${game.i18n.localize("ACKS.details.alignment")}</label><div class="form-fields"><select class="acks-input" name="alignment"><option value=""></option>${options}</select></div></div>` +
-        `<div class="form-group"><label>${game.i18n.localize("ACKS.details.experience.award")}</label><div class="form-fields"><input class="acks-input" type="number" name="xp" value="${foundry.utils.escapeHTML(String(d.xp ?? ""))}"></div></div>`;
+      const content
+        = `<div class="form-group"><label>${game.i18n.localize("ACKS.details.alignment")}</label><div class="form-fields"><select class="acks-input" name="alignment"><option value=""></option>${options}</select></div></div>`
+          + `<div class="form-group"><label>${game.i18n.localize("ACKS.details.experience.award")}</label><div class="form-fields"><input class="acks-input" type="number" name="xp" value="${foundry.utils.escapeHTML(String(d.xp ?? ""))}"></div></div>`;
       const result = await Dialog.prompt({
         classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
         window: { title: loc("frame.tags.title") },
@@ -1006,8 +1006,8 @@ export function createFullMonsterSheet(Base) {
         let cleaned;
         try {
           cleaned = MonsterExtras.normalize(merged);
-        } catch (err) {
-          console.error(`${MODULE_ID} | extras normalization failed; saving merged data as-is`, err);
+        } catch (error) {
+          console.error(`${MODULE_ID} | extras normalization failed; saving merged data as-is`, error);
           cleaned = merged;
         }
         foundry.utils.setProperty(submitData, path, cleaned);

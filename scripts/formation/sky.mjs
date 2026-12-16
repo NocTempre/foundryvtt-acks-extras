@@ -27,7 +27,7 @@ export function skyKey({ day, climate = "", season = "" } = {}) {
 
 /** The day a key belongs to, for pruning. */
 export function dayOfKey(key) {
-  const n = Number(String(key).split("|")[0]);
+  const n = Number(String(key).split("|", 1)[0]);
   return Number.isFinite(n) ? n : 0;
 }
 
@@ -56,7 +56,7 @@ export function skyFrom(cache, params, generate) {
   if (hit) return { sky: hit, key, cached: true, cache };
   const sky = generate();
   if (!sky || sky.ok === false) return { sky, key, cached: false, cache };
-  return { sky, key, cached: false, cache: { ...(cache ?? {}), [key]: sky } };
+  return { sky, key, cached: false, cache: { ...cache, [key]: sky } };
 }
 
 /** Yesterday's sky for the same ground, which a fronts drift shifts toward. */

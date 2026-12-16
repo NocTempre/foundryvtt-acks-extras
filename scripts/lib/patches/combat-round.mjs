@@ -84,7 +84,7 @@ function standIn(combatants) {
 export function roundRefusal(combat, { round, turn } = {}, requestUserId = null) {
   if (!combat) return "noCombat";
   if (combat.round !== round || combat.turn !== turn) return "stale";
-  if (requestUserId && !(combat.combatant?.players ?? []).some((u) => u.id === requestUserId)) return "notYourTurn";
+  if (requestUserId && (combat.combatant?.players ?? []).every((u) => !(u.id === requestUserId))) return "notYourTurn";
   return null;
 }
 

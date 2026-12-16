@@ -71,8 +71,8 @@ export function installRollModesPatch() {
       proto[name] = function wrappedRoll(...args) {
         return onRoll.call(this, (...inner) => original.apply(this, inner), ...args);
       };
-    } catch (err) {
-      console.error(`${MODULE_ID} | could not wrap ${name}; it keeps the system's own roll-mode reads`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | could not wrap ${name}; it keeps the system's own roll-mode reads`, error);
     }
   }
 }

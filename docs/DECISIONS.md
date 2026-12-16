@@ -1211,6 +1211,22 @@ Under the same order, "Start replacing".
 
 **Cost.** The record counts by file and no longer by book id. The rules for a silo's members, closure and stylesheet go: no silo has had a member since the `ose` branch was parked, and that branch brings its own when it returns.
 
+## 2026-12-16 — The tools apply their own fixes, and four more rule sets join
+
+The owner: "I think you should check if there is a linter solution that can auto-fill that backlog as well to avoid so much time on that change block too. The point was to lean into toolchains, not just pile up work." "Writing Any unless that is design intent is not time savong." "After running the automatic fixes, add all the recommended tools (knip, no-cycle, eslint-plugin-regexp, eslint-plugin-no-unsanaitized, sonarjs, etc), and the unicorn/markdownlint should be added if the tool includes a way to auto-fix".
+
+**Ruled.**
+
+- **ESLint and stylelint wrote their fixes over the whole tree**, and `npm run analyze:fix` does it for the files a change writes. A finding a tool can fix is not fixed by hand.
+- **A fix is applied to the tree only where it cannot change a result.** Four typed rules keep their findings recorded, because their fix trusts a type most files do not state yet: `no-confusing-void-expression`, `no-unnecessary-boolean-literal-compare`, `prefer-optional-chain`, `no-meaningless-void-operator`.
+- **Unicorn is a list of rules, not its set.** Its set reads `size` as a count, where the ACKS system stores a word: it wrote `if (row.size > 0)` over the line that gives an imported weapon its size. It also drops `globalThis.` from `globalThis.game`, which throws where nothing defines `game`.
+- **SonarJS joins the strict rules.** `import-x/no-cycle`, `eslint-plugin-regexp` and `eslint-plugin-no-unsanitized` join the rules held over every file.
+- **Lists stay packed on a line, and a string may use single quotes around double ones.** Both are how the code was written, and the rule against the first added thousands of lines.
+
+**Rejected.** Filling in types with TypeScript's own "infer from usage" fix. With `any` left out it cleared 905 of 100,873 type findings on a sixth of the files: the fix cannot know what an `actor` is. Renaming `size`: the system owns the name on a weapon, and ours is stored in worlds.
+
+**Measured.** The layout fixes were proved by comparing each file's syntax tree before and after. The rest passed every unit suite, after two suites that read source text were corrected. The 56 files whose code the importer ratchet lists keep their old layout until each row is moved. Unit tests reach half the code, so the release's smoke walk is the first check on the other half.
+
 ## 2026-12-16 — Unit-test coverage is a c8 report on demand, and gates nothing — SUPERSEDED 2026-12-16 IN PART
 
 The owner: "Is a static code analysis part of the must-use tools? That should definitely be added in addition to unit tests and tests coverage report." and "Why are you writing an analyzer? These should be already mature tools".

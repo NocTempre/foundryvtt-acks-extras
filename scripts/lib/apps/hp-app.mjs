@@ -356,8 +356,8 @@ export class HpApp extends HandlebarsApplicationMixin(ApplicationV2) {
       const results = await adjustHp(entries, { mode: this.#mode, floorAtZero: this.#floorAtZero });
       this.#last = { results, mode: this.#mode, visible: this.#visible };
       await postHpReport(results, { mode: this.#mode, formula: rolled.formula, rolls: rolled.rolls, visible: this.#visible, alsoTo: [game.user.id] });
-    } catch (err) {
-      notifyFault("error", messageOf(err));
+    } catch (error) {
+      notifyFault("error", messageOf(error));
     } finally {
       this.#busy = false;
       void this.render();
@@ -376,8 +376,8 @@ export class HpApp extends HandlebarsApplicationMixin(ApplicationV2) {
       const restored = await restoreHp(this.#last.results);
       await postHpReport(restored, { mode: HP_MODE.set, visible: this.#last.visible, undone: true, alsoTo: [game.user.id] });
       this.#last = null;
-    } catch (err) {
-      notifyFault("error", messageOf(err));
+    } catch (error) {
+      notifyFault("error", messageOf(error));
     } finally {
       this.#busy = false;
       void this.render();
@@ -432,7 +432,7 @@ export class HpApp extends HandlebarsApplicationMixin(ApplicationV2) {
       notifyGuidance("warn", loc("hp.why.gone"));
       return;
     }
-    // eslint-disable-next-line @typescript-eslint/no-deprecated -- a sheet may be an ApplicationV1, whose render takes the boolean
+
     void doc.sheet.render(true);
   }
 }

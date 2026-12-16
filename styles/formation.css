@@ -38,6 +38,7 @@
   min-height: 0;
   overflow: hidden;
   padding: 6px;
+
   /* Re-take the type from core, which pins a size on the content box. */
   font-size: var(--acks-fs-body);
 }
@@ -47,8 +48,7 @@
   flex-direction: column;
   flex: 1 1 auto;
   min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
+  overflow: hidden auto;
   gap: 8px;
   padding: 4px;
 }
@@ -118,6 +118,7 @@
   --acks-extras-rail-tools: calc(32px * var(--acks-extras-k));
   --acks-extras-plate: calc(202px * var(--acks-extras-k));
   --acks-extras-fill: 0%;
+
   /* A floor, not a figure: narrower, the art row cannot hold its rails beside
      the plate. The opening width carries the ratio in party-actor.mjs. */
   min-width: 640px;
@@ -140,6 +141,7 @@
 .acks-extras.acks-extras-party-sheet.application .acks-extras-party-sheet__content {
   display: flex;
   flex-direction: column;
+
   /* The content is a <section> (core's contentTag), so the `section` rule
      above would pin it at its own height and the frame, which clips, would
      cut the panel off. It takes the frame's remaining height and gives it
@@ -147,8 +149,8 @@
   flex: 1 1 auto;
   min-height: 0;
   padding: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
+  overflow: hidden auto;
+
   /* Re-take the type from core, which pins a size on the content box that
      every panel would otherwise inherit instead of the knob's. */
   font-size: var(--acks-fs-body);
@@ -380,7 +382,7 @@
   cursor: pointer;
 }
 
-.acks-extras-party-sheet__cell:hover:not(.is-reading):not(:disabled) {
+.acks-extras-party-sheet__cell:hover:not(.is-reading, :disabled) {
   border-color: var(--acks-spot);
 }
 
@@ -491,6 +493,7 @@
   --acks-extras-plate-neutral: var(--acks-paper-warm);
   --acks-extras-plate-point: var(--acks-gold);
   --acks-extras-plate-ink: var(--acks-ink);
+
   display: block;
   width: 100%;
   height: 100%;
@@ -507,6 +510,7 @@
    a smaller box. */
 .acks-extras.acks-extras-party-sheet .acks-extras-plate:is(.acks-extras-plate--true, .acks-extras-plate--believed, .acks-extras-plate--preview) {
   --acks-extras-plate: calc(150px * var(--acks-extras-k));
+
   font-size: calc(36px * var(--acks-extras-k));
 }
 
@@ -789,8 +793,7 @@
   gap: var(--acks-sp-6);
   flex: 1 1 auto;
   min-height: calc(160px * var(--acks-extras-k));
-  overflow-x: hidden;
-  overflow-y: auto;
+  overflow: hidden auto;
   padding: var(--acks-sp-5) var(--acks-sp-5) var(--acks-sp-6);
 }
 
@@ -886,7 +889,7 @@
   flex: none;
   width: 1em;
   height: 1em;
-  fill: currentColor;
+  fill: currentcolor;
 }
 
 .acks-extras.acks-extras-party-sheet .acks-extras-party-sheet__head-pill {
@@ -1142,8 +1145,7 @@
   grid-template-columns: auto minmax(0, 1fr);
   grid-template-areas: "swatch text" "chips chips";
   align-items: center;
-  column-gap: var(--acks-sp-3);
-  row-gap: var(--acks-sp-2);
+  gap: var(--acks-sp-2) var(--acks-sp-3);
   min-width: 0;
   padding: var(--acks-sp-3);
   border: var(--acks-rule-hair) solid var(--acks-ink-faint);
@@ -1154,7 +1156,9 @@
   width: calc(40px * var(--acks-extras-k));
   height: calc(40px * var(--acks-extras-k));
   border: var(--acks-rule-hair) solid var(--acks-ink-faint);
+
   --acks-extras-country-swatch: transparent;
+
   background: var(--acks-extras-country-swatch);
 }
 
@@ -1292,8 +1296,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
-  column-gap: var(--acks-sp-3);
-  row-gap: calc(2px * var(--acks-extras-k));
+  gap: calc(2px * var(--acks-extras-k)) var(--acks-sp-3);
 }
 
 .acks-extras.acks-extras-party-sheet .acks-extras-country-hand-row label {
@@ -1469,8 +1472,7 @@
   grid-template-columns: auto minmax(0, 1fr);
   grid-template-areas: "radio label" "radio hint";
   align-items: center;
-  column-gap: var(--acks-sp-3);
-  row-gap: calc(2px * var(--acks-extras-k));
+  gap: calc(2px * var(--acks-extras-k)) var(--acks-sp-3);
   padding: var(--acks-sp-3);
   border: var(--acks-rule-hair) solid var(--acks-ink-faint);
   cursor: pointer;
@@ -1629,7 +1631,7 @@
 }
 
 .acks-extras:is(.party-sheet, .skill-audit) section h3 {
-  margin: 0 0 4px 0;
+  margin: 0 0 4px;
   font-size: var(--acks-fs-h3);
   border-bottom: var(--acks-border-soft);
 }
@@ -1901,6 +1903,7 @@
   white-space: nowrap;
   cursor: pointer;
 }
+
 /* --- end stacked occupants ------------------------------------------- */
 
 .acks-extras:is(.party-sheet, .skill-audit) .member .rank {
@@ -2528,6 +2531,7 @@
   color: var(--acks-warning-ink);
   font-size: var(--acks-fs-label);
 }
+
 .acks-extras:is(.party-sheet, .skill-audit) .down-badge {
   color: var(--acks-danger-ink);
 }
@@ -2736,6 +2740,7 @@
 
 .acks-extras-door-window.application .window-content {
   padding: 0;
+
   /* Re-take the type from core, which pins a size on the content box. */
   font-size: var(--acks-fs-body);
 }
@@ -2745,8 +2750,7 @@
   flex-direction: column;
   flex: 1 1 auto;
   min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
+  overflow: hidden auto;
   gap: var(--acks-sp-4);
   padding: var(--acks-sp-4) var(--acks-sp-5);
   font-size: var(--acks-fs-body);
@@ -2845,9 +2849,8 @@
   content: "";
   inline-size: 70%;
   block-size: 70%;
-  background: currentColor;
+  background: currentcolor;
   mask: var(--acks-extras-door-glyph) center / contain no-repeat;
-  -webkit-mask: var(--acks-extras-door-glyph) center / contain no-repeat;
 }
 
 .acks-extras-door-window .acks-extras-door-throw {
@@ -2921,6 +2924,7 @@
 
 .acks-extras-trapbreak-window.application .window-content {
   padding: 0;
+
   /* Re-take the type from core, which pins a size on the content box. */
   font-size: var(--acks-fs-body);
 }
@@ -2930,8 +2934,7 @@
   flex-direction: column;
   flex: 1 1 auto;
   min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
+  overflow: hidden auto;
   gap: var(--acks-sp-4);
   padding: var(--acks-sp-4) var(--acks-sp-5);
   font-size: var(--acks-fs-body);
@@ -3062,7 +3065,7 @@
   gap: var(--acks-sp-2);
   margin: var(--acks-sp-3) 0 0;
   padding: var(--acks-sp-2) var(--acks-sp-3);
-  border: var(--acks-rule-hair) solid currentColor;
+  border: var(--acks-rule-hair) solid currentcolor;
   background: var(--acks-paper-pure);
   font-size: var(--acks-fs-label);
 }
@@ -3110,6 +3113,7 @@
   min-height: 0;
   overflow: hidden;
   padding: 0;
+
   /* Re-take the type from core, which pins a size on the content box. */
   font-size: var(--acks-fs-body);
 }
@@ -3119,8 +3123,7 @@
   flex-direction: column;
   flex: 1 1 auto;
   min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
+  overflow: hidden auto;
   gap: var(--acks-sp-4);
   padding: var(--acks-sp-4) var(--acks-sp-5) 0;
   container-type: inline-size;
@@ -3316,8 +3319,7 @@
 .acks-extras-trap-sheet .acks-extras-trap-body {
   flex: 1 1 auto;
   min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
+  overflow: hidden auto;
   font-family: var(--acks-font-ui);
   font-size: var(--acks-fs-body);
 }
@@ -4278,6 +4280,7 @@
 
 .acks-extras-rest-prompt-window.application .window-content {
   padding: 0;
+
   /* Re-take the type from core, which pins a size on the content box. */
   font-size: var(--acks-fs-body);
 }
@@ -4287,8 +4290,7 @@
   flex-direction: column;
   flex: 1 1 auto;
   min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
+  overflow: hidden auto;
   gap: var(--acks-sp-3);
   padding: var(--acks-sp-4) var(--acks-sp-5);
   font-size: var(--acks-fs-body);
@@ -4581,6 +4583,7 @@
 .acks-extras.acks-extras-party-sheet .acks-extras-party-sheet__pill-count {
   margin-inline-start: var(--acks-sp-1);
   opacity: 0.8;
+
   /* The tab press reads the clicked element's own `data-tab`. */
   pointer-events: none;
 }

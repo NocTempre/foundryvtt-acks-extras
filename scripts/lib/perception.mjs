@@ -1,6 +1,5 @@
 // @ts-check
 /* global foundry, CONFIG */
-/* eslint-disable max-classes-per-file -- the detection modes extend core's DetectionMode, which exists only once Foundry has loaded, so each is declared inside `buildDetectionModes` */
 
 /**
  * The ACKS senses as Foundry perception modes: `senses.mjs` decides WHAT a
@@ -98,9 +97,9 @@ const srcDeaf = (visionSource) =>
  */
 const TINTS = Object.freeze({
   // Heat, not light: warm cast, colourless.
-  LIGHTLESS: { r: 1.0, g: 0.72, b: 0.55 },
+  LIGHTLESS: { r: 1, g: 0.72, b: 0.55 },
   // Hearing, scent and touch assembled into a picture: flat and cold.
-  SHADOWY: { r: 0.72, g: 0.8, b: 1.0 },
+  SHADOWY: { r: 0.72, g: 0.8, b: 1 },
   // A returned pulse: colourless and slightly harder-edged.
   ECHOLOCATION: { r: 0.85, g: 0.9, b: 0.85 },
   // Touch alone, for a blinded creature with no other sense: the dimmest, flattest picture.

@@ -131,7 +131,7 @@ export function buildTreasureView({ formationId = null, members = [], pots = [],
   const lotRows = [];
   const heldWorthy = [];
   for (const lot of pot?.lots ?? []) {
-    const claimed = !!lot.claimedBy;
+    const claimed = Boolean(lot.claimedBy);
     const holderIn = claimed && lot.holderId != null && inPlan.has(lot.holderId);
     const typed = draft.worths?.[lot.cardId];
     const typedCp = typed === undefined ? null : gpToCp(typed);
@@ -140,7 +140,7 @@ export function buildTreasureView({ formationId = null, members = [], pots = [],
       cardId: lot.cardId,
       name: lot.name,
       kind: lot.kind,
-      isCoin: !!lot.coin,
+      isCoin: Boolean(lot.coin),
       coinText: lot.coin ? `${lot.coin.count} ${lot.coin.denom ?? ""}`.trim() : "",
       worthTip: worthTip(lot, typedCp, t, cites),
       worthValue: lot.coin ? cpText(lot.coin.count * lot.coin.cpEach) : typed !== undefined ? String(typed) : lot.worth?.cp != null ? cpText(lot.worth.cp) : "",
@@ -241,7 +241,7 @@ export function buildTreasureView({ formationId = null, members = [], pots = [],
   if (pot?.faceDown) undivided.push({ text: t("faceDown", { count: pot.faceDown }), code: "faceDown" });
 
   // What the press does.
-  const needsPot = !!pot && planLots.length > 0;
+  const needsPot = Boolean(pot) && planLots.length > 0;
   const noShares = plan.undivided.some((u) => u.reason === "noShares");
   const effects = plan.gets.length + plan.settlements.length + heldWorthy.length;
   let reason = null;
@@ -310,7 +310,7 @@ function divideInput({ members, shown, shares, pot, planLots, draft, inPlan }) {
   }
   const planned = new Set(planLots.map((l) => l.id));
   for (const lot of pot?.lots ?? []) {
-    const claimed = !!lot.claimedBy;
+    const claimed = Boolean(lot.claimedBy);
     if (claimed && draft.counts?.[lot.cardId] === false) out.counts[lot.cardId] = false;
     if (!planned.has(lot.cardId)) continue;
     const cp = lot.coin ? null : gpToCp(draft.worths?.[lot.cardId]);

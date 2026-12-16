@@ -88,14 +88,14 @@ const ITEMIZE_RATIO = 1.5;
 const JSON_OUT = process.argv.includes("--json");
 
 /** Case/punctuation fold — "Goblin-Slaying" and "goblin slaying" are one name. */
-const slug = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+const slug = (s) => String(s ?? "").toLowerCase().replaceAll(/[^a-z0-9]/g, "");
 
 /**
  * The discipline-split fold: the pack ships "Craft: Bowyer", "Labor: Mining",
  * "Profession: Judge" as separate items where the register carries one entry
  * whose takes record the discipline. Structural, not a rules call.
  */
-const foldDiscipline = (name) => String(name ?? "").split(":")[0].trim();
+const foldDiscipline = (name) => String(name ?? "").split(":", 1)[0].trim();
 
 function readJson(file, fallback = null) {
   try {
@@ -194,9 +194,9 @@ function main() {
 
     const reg = new Map();
     for (const e of registerEntries(kinds)) {
-      reg.set(slug(e.name), { name: e.name, general: !!e.meta?.general });
+      reg.set(slug(e.name), { name: e.name, general: Boolean(e.meta?.general) });
       // A discipline-split pack name folds onto the register's single entry.
-      reg.set(slug(foldDiscipline(e.name)), { name: e.name, general: !!e.meta?.general });
+      reg.set(slug(foldDiscipline(e.name)), { name: e.name, general: Boolean(e.meta?.general) });
     }
 
     const resolve = (name) => {
@@ -275,15 +275,15 @@ function main() {
       // Not a finding: nothing is missing and nothing needs authoring. It is
       // printed so the difference stays visible instead of reading as coverage.
       console.log(
-        `\n  Answered by a DESCRIPTOR, not a document (${r.descriptor.length}) — the pack ships an` +
-          `\n  item where the register carries the name as a type on the creature:`,
+        `\n  Answered by a DESCRIPTOR, not a document (${r.descriptor.length}) — the pack ships an`
+        + `\n  item where the register carries the name as a type on the creature:`,
       );
       for (const d of r.descriptor) console.log(`    - ${d.name}  (${d.registry})`);
     }
     if (r.crossKind.length) {
       console.log(
-        `\n  Answered under ANOTHER KIND (${r.crossKind.length}) — present in the register, filed` +
-          `\n  where this pairing does not look. Content, not a gap:`,
+        `\n  Answered under ANOTHER KIND (${r.crossKind.length}) — present in the register, filed`
+        + `\n  where this pairing does not look. Content, not a gap:`,
       );
       for (const c of r.crossKind) console.log(`    - ${c.name}  (${c.kind})`);
     }
@@ -298,8 +298,8 @@ function main() {
         // Not counted as findings: the register simply covers far more than
         // these packs ever did, and saying so 250 times is not information.
         console.log(
-          `  postdating the pack. The register holds ${r.registerCount} against the pack's ${r.packCount},` +
-            `\n  so this direction is expected — not itemized. Run with --json for the full list.`,
+          `  postdating the pack. The register holds ${r.registerCount} against the pack's ${r.packCount},`
+          + `\n  so this direction is expected — not itemized. Run with --json for the full list.`,
         );
       }
     }
@@ -310,9 +310,9 @@ function main() {
     }
     if (r.pack === "acks-proficiencies" && !r.flagIsMeaningful) {
       console.log(
-        "\n  general/class NOT compared: every document in this pack carries the same" +
-          "\n  proficiencytype, so the field is its schema default rather than a value" +
-          "\n  anyone set. The register is the only side asserting anything here.",
+        "\n  general/class NOT compared: every document in this pack carries the same"
+        + "\n  proficiencytype, so the field is its schema default rather than a value"
+        + "\n  anyone set. The register is the only side asserting anything here.",
       );
     }
     if (!r.missing.length && !r.descriptor.length && !r.crossKind.length && !r.unmatched.length && !r.flagMismatch.length) {
@@ -321,8 +321,8 @@ function main() {
   }
 
   console.log(
-    `\nverify-against-compendium: ${findings} advisory finding(s). Nothing here fails the build —` +
-      `\n  record settled renames/splits in tools/compendium-aliases.json.`,
+    `\nverify-against-compendium: ${findings} advisory finding(s). Nothing here fails the build —`
+    + `\n  record settled renames/splits in tools/compendium-aliases.json.`,
   );
 }
 

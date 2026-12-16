@@ -195,7 +195,6 @@ const world = () => {
   const before = log.opened.length;
   const bodiesOnly = await search({ recordMessageId: "m1" });
   eq([bodiesOnly.ok, bodiesOnly.potUuid, log.opened.length - before, log.opened.at(-1).sources, log.warned.length, log.stamped, log.screens.length], [true, null, 2, [], 1, ["m1"], 1], "a deal that rolled nothing opens the scene with the bodies only, once, and stamps the card");
-
 }
 {
   // A second press while the first is still dealing waits, and the card is stamped once.

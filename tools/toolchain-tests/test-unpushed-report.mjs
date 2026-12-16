@@ -160,7 +160,7 @@ git(proj, "push", "-q", "origin", "parked/idea");
 git(proj, "branch", "-q", "-d", "wip");
 r = stopAt("e6", proj);
 check("a parked branch on origin is no longer listed", silent(r), JSON.stringify(r));
-check("the hook pushed nothing", git(remote2, "for-each-ref", "--format=%(refname:short)", "refs/heads").split("\n").join(" ") === "main parked/idea", git(remote2, "for-each-ref", "--format=%(refname:short)", "refs/heads"));
+check("the hook pushed nothing", git(remote2, "for-each-ref", "--format=%(refname:short)", "refs/heads").replaceAll("\n", " ") === "main parked/idea", git(remote2, "for-each-ref", "--format=%(refname:short)", "refs/heads"));
 
 fs.rmSync(scratch, { recursive: true, force: true });
 for (const f of fs.readdirSync(path.join(os.tmpdir(), "acks-unpushed-report")).filter((f) => f.startsWith(tag))) fs.rmSync(path.join(os.tmpdir(), "acks-unpushed-report", f), { force: true });

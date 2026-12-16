@@ -19,7 +19,7 @@ import { extractImports } from "../docs/site/tools/extract-imports.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log("ok   " + name); };
+const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
 
 const link = { source: (f, l) => `${f}:${l ?? ""}`, map: (d) => `#${d}`, api: (f) => `api/${f}`, fromIndex: (f) => f };
 const reference = renderReference(link);
@@ -66,7 +66,7 @@ ok("a key a publicApi manifest reaches is reached once: the repeat detector sees
     { key: "c", manifest: "scripts/x/api.mjs" },
   ];
   assert.deepEqual(repeatedKeys(rows), [{ key: "a", manifest: true }, { key: "b", manifest: false }]);
-  assert.ok(!api.unresolved.some((u) => /reached twice/.test(u.why)), "a manifest key has two routes");
+  assert.ok(api.unresolved.every((u) => !u.why.includes("reached twice")), "a manifest key has two routes");
 });
 
 const fake = [

@@ -25,7 +25,7 @@ const check = (label, cond) => {
 
 // A null find means the locate no longer matches this printing — the failure
 // mode that otherwise presents as "the floor quietly stopped applying".
-check("the hit-points section is located", !!found);
+check("the hit-points section is located", Boolean(found));
 
 const raw = extractTable(found.items, extraction);
 

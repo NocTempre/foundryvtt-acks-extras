@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { buildMacros } from "./pack-data/location.mjs";
 
-const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
 
 /** Run a macro's command against `api`, with nothing selected and no character, and return the notices it raised. */
 async function runWith(command, api) {
@@ -27,8 +27,8 @@ const NEWER = /needs a newer build/;
 let passed = 0;
 for (const macro of buildMacros()) {
   const ready = await runWith(macro.command, api);
-  assert.ok(!ready.some(([, text]) => NEWER.test(text)), `${macro.name}: the guard passes on this build (${JSON.stringify(ready)})`);
-  assert.ok(!ready.some(([level]) => level === "error"), `${macro.name}: no error with the module active`);
+  assert.ok(ready.every(([, text]) => !NEWER.test(text)), `${macro.name}: the guard passes on this build (${JSON.stringify(ready)})`);
+  assert.ok(ready.every(([level]) => !(level === "error")), `${macro.name}: no error with the module active`);
   const old = await runWith(macro.command, { lib: { storage: {} }, location: {} });
   assert.ok(old.some(([, text]) => NEWER.test(text)), `${macro.name}: a build without the function gets the newer-build notice`);
   const off = await runWith(macro.command, undefined);

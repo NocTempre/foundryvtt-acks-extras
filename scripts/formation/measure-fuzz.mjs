@@ -108,8 +108,8 @@ export function registerFuzzyRulers() {
   for (const target of targets) {
     try {
       libWrapper.register(MODULE_ID, target, wrap, "WRAPPER");
-    } catch (err) {
-      console.error(`${MODULE_ID} | could not wrap ${target}`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | could not wrap ${target}`, error);
     }
   }
 }

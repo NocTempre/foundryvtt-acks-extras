@@ -61,7 +61,7 @@ export function grabLots(view, { valueWeight6 = null } = {}) {
  * @param {(uuid: string) => boolean} owns whether the seat owns the actor
  * @returns {boolean}
  */
-export const ownsAnyMember = (members, owns) => (Array.isArray(members) ? members : []).some((m) => !!m?.uuid && !!owns(m.uuid));
+export const ownsAnyMember = (members, owns) => (Array.isArray(members) ? members : []).some((m) => Boolean(m?.uuid) && Boolean(owns(m.uuid)));
 
 /**
  * Whether a seat may start a grab on a pot: the Judge always, any other seat
@@ -71,7 +71,7 @@ export const ownsAnyMember = (members, owns) => (Array.isArray(members) ? member
  * @param {{sender: {id?: string, isGM?: boolean}, ownsMember: boolean, seated: boolean}} who `ownsMember` is `ownsAnyMember` over the pot's party; `seated` is the sender's LIMITED or better on the pile, read by the caller when the act arrives
  * @returns {boolean}
  */
-export const mayStartGrab = ({ sender, ownsMember, seated }) => !!sender?.isGM || (!!ownsMember && !!seated);
+export const mayStartGrab = ({ sender, ownsMember, seated }) => Boolean(sender?.isGM) || (Boolean(ownsMember) && Boolean(seated));
 
 /**
  * Whether `sender` may start a grab on this pot and what it would plan over.

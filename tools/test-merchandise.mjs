@@ -25,8 +25,8 @@ const {
   merchandiseKeyOf,
   merchandiseTierOf,
 } = await import(new URL("../scripts/markets/merchandise-keys.mjs", import.meta.url));
-const { parseQuantity, parseDemand, parseBand, parseRacialGroups, planMerchandise, bindMerchandiseRow, planDemand, describeUnmapped } =
-  await import(new URL("../scripts/importer/merchandise-binding.mjs", import.meta.url));
+const { parseQuantity, parseDemand, parseBand, parseRacialGroups, planMerchandise, bindMerchandiseRow, planDemand, describeUnmapped }
+  = await import(new URL("../scripts/importer/merchandise-binding.mjs", import.meta.url));
 const { readPriceCell, priceCellProblems, priceCellText } = await import(new URL("../scripts/importer/text-spans.mjs", import.meta.url));
 const { raceKeyOf, racialFromRows } = await import(new URL("../scripts/markets/merchandise-form.mjs", import.meta.url));
 
@@ -70,7 +70,7 @@ const VARIANTS = {
 for (const [label, key] of Object.entries(VARIANTS)) check(`"${label}" maps to ${key}`, merchandiseKeyOf(label) === key);
 check("an unknown good maps to nothing", merchandiseKeyOf("Furniture") === null);
 check("an empty label maps to nothing", merchandiseKeyOf("  ") === null && merchandiseKeyOf(null) === null);
-check("an alias never shadows a key's own pattern", MERCHANDISE_ALIASES.every((a) => !MERCHANDISE_KEYS.some((k) => new RegExp(k.labelRe, "i").test(a.labelRe.replace(/[\^?]/g, "")))));
+check("an alias never shadows a key's own pattern", MERCHANDISE_ALIASES.every((a) => MERCHANDISE_KEYS.every((k) => !new RegExp(k.labelRe, "i").test(a.labelRe.replaceAll(/[\^?]/g, "")))));
 check("the age and terrain columns make twenty", DEMAND_COLUMN_KEYS.length === 20);
 
 /* ------------------------- cell parsers ------------------------- */
@@ -288,6 +288,7 @@ check("a race named twice keeps the last row", racialFromRows([{ race: "elf", va
     constructor(value) {
       this.value = value;
     }
+
     static create(value) {
       return new ForcedReplacement(value);
     }
@@ -336,12 +337,15 @@ class FakeCollection {
   constructor(docs) {
     this.docs = docs;
   }
+
   [Symbol.iterator]() {
     return this.docs[Symbol.iterator]();
   }
+
   filter(fn) {
     return this.docs.filter(fn);
   }
+
   get size() {
     return this.docs.length;
   }
@@ -473,7 +477,7 @@ check("an unknown key answers null", merchandiseFor("nothing") === null);
   }
   check("five goods in one pack are one id query of the five, ids in index order", JSON.stringify(queries[0]) === JSON.stringify(["world.crowded", { _id__in: ["m0", "m1", "m2", "m3", "m4"] }]));
   check("a pack whose load rejects is asked once and the others still answer", queries.length === 2 && queries[1][0] === "world.broken" && count === 5);
-  check("the rejected pack is warned about once, by its collection", warned.length === 1 && /world\.broken/.test(String(warned[0][0])));
+  check("the rejected pack is warned about once, by its collection", warned.length === 1 && String(warned[0][0]).includes("world.broken"));
   check("the catalogue holds the answering pack's goods and none of the broken one's", ["key0", "key4"].every((k) => merchandiseFor(k)?.source === "compendium") && merchandiseFor("brokenKey") === null);
   game.packs = keepPacks;
   await primeMerchandiseCatalog();
@@ -489,7 +493,7 @@ rows = merchandiseCatalog();
 const winner = merchandiseFor("grainVegetables");
 check("a world item beats a compendium item of the same key", winner.source === "world" && winner.pricePerStoneGp === 300 && winner.label === "World grain");
 check("the compendium's other goods still stand", merchandiseFor("salt").source === "compendium");
-check("a blank key is ignored", !rows.some((r) => r.label === "Half-typed good"));
+check("a blank key is ignored", rows.every((r) => !(r.label === "Half-typed good")));
 check("a foreign item type is ignored even with a matching key", merchandiseFor("salt").label === "Compendium salt");
 check("one row per key", new Set(rows.map((r) => r.key)).size === rows.length);
 check("rows come in the vocabulary's order", rows.findIndex((r) => r.key === "grainVegetables") < rows.findIndex((r) => r.key === "salt") && rows.findIndex((r) => r.key === "salt") < rows.findIndex((r) => r.key === "beerAle"));

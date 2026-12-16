@@ -30,10 +30,10 @@ import { docOf } from "../lib/util.mjs";
  * carries the state; the tint only repeats it.
  */
 const MARKS = Object.freeze({
-  [STATES.armed]: { icon: "icons/svg/trap.svg", color: 0xa3312c },
-  [STATES.found]: { icon: "icons/svg/hazard.svg", color: 0xc8862a },
-  [STATES.disarmed]: { icon: "icons/svg/shield.svg", color: 0x4a7a46 },
-  [STATES.discharged]: { icon: "icons/svg/cancel.svg", color: 0x6b6b6b },
+  [STATES.armed]: { icon: "icons/svg/trap.svg", color: 0xA3_31_2C },
+  [STATES.found]: { icon: "icons/svg/hazard.svg", color: 0xC8_86_2A },
+  [STATES.disarmed]: { icon: "icons/svg/shield.svg", color: 0x4A_7A_46 },
+  [STATES.discharged]: { icon: "icons/svg/cancel.svg", color: 0x6B_6B_6B },
 });
 
 /**
@@ -45,7 +45,7 @@ const MARKS = Object.freeze({
 const EDIT_CONTROLS = Object.freeze(["walls", "regions"]);
 
 /** Is this client, right now, in a position to work a trap from its marker? */
-const canWorkTraps = () => !!game.user?.isGM && EDIT_CONTROLS.includes(ui.controls?.control?.name);
+const canWorkTraps = () => Boolean(game.user?.isGM) && EDIT_CONTROLS.includes(ui.controls?.control?.name);
 
 let layer = null;
 let label = null;
@@ -141,7 +141,7 @@ function makeTrapControl(mark, interactive) {
     hideLabel();
     placement()
       .then((p) => (p ? work(p) : null))
-      .catch((err) => console.error(`${MODULE_ID} | trap marker gesture failed`, err));
+      .catch((error) => console.error(`${MODULE_ID} | trap marker gesture failed`, error));
   };
 
   // The icon is already `static`, with core's hit area and pointer cursor.
@@ -199,8 +199,8 @@ function showLabel(control) {
       new PIXI.Text("", {
         fontFamily: "Signika, sans-serif",
         fontSize: Math.max(13, (canvas.grid?.size ?? 100) * 0.16),
-        fill: 0xffffff,
-        stroke: 0x000000,
+        fill: 0xFF_FF_FF,
+        stroke: 0x00_00_00,
         strokeThickness: 4,
         align: "center",
       }),
@@ -262,7 +262,7 @@ export function refreshTrapMarkers() {
       x: at.x,
       y: at.y,
       state: behavior.system.state,
-      known: !!behavior.system.known,
+      known: Boolean(behavior.system.known),
       trapUuid: behavior.system.trapUuid ?? "",
       target: { kind: "zone", region, behavior },
     });
@@ -302,8 +302,8 @@ export function installTrapMarkers() {
   const redraw = () => {
     try {
       refreshTrapMarkers();
-    } catch (err) {
-      console.error(`${MODULE_ID} | trap markers failed`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | trap markers failed`, error);
     }
   };
   Hooks.on("canvasReady", redraw);

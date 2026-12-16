@@ -251,10 +251,10 @@ function importedConfig() {
   if (!config) return { config: null, error: "unusable" };
   try {
     const CalendarClass = timeConfig().worldCalendarClass;
-    // eslint-disable-next-line no-new -- constructing the calendar in strict mode is the check: core throws on a config it refuses
+
     new CalendarClass(foundry.utils.deepClone(config), { strict: true });
-  } catch (err) {
-    console.error(`${MODULE_ID} | the imported calendar is not one core accepts; the world keeps its own`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | the imported calendar is not one core accepts; the world keeps its own`, error);
     return { config: null, error: "refused" };
   }
   return { config, error: null };
@@ -404,8 +404,8 @@ export function refreshImportedCalendar(o) {
  * @param {{restamp?: boolean}} [o]
  */
 const refreshQuietly = (o) => {
-  refreshImportedCalendar(o).catch((/** @type {unknown} */ err) => {
-    console.error(`${MODULE_ID} | the imported calendar could not be refreshed`, err);
+  refreshImportedCalendar(o).catch((/** @type {unknown} */ error) => {
+    console.error(`${MODULE_ID} | the imported calendar could not be refreshed`, error);
   });
 };
 
@@ -427,8 +427,8 @@ function onCalendarWritten(userId) {
     return;
   }
   if (userId === game.userId) {
-    game.user.setFlag(MODULE_ID, EDITED_FLAG, Date.now()).catch((/** @type {unknown} */ err) => {
-      console.error(`${MODULE_ID} | the calendar edit could not be marked`, err);
+    game.user.setFlag(MODULE_ID, EDITED_FLAG, Date.now()).catch((/** @type {unknown} */ error) => {
+      console.error(`${MODULE_ID} | the calendar edit could not be marked`, error);
     });
   }
 }

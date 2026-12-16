@@ -10,7 +10,7 @@
 import { MODULE_ID } from "./constants.mjs";
 import { isPrimaryGM, primaryGMSettled } from "../lib/util.mjs";
 
-const isMissing = (id) => !!id && !game.actors.get(id);
+const isMissing = (id) => Boolean(id) && !game.actors.get(id);
 
 /**
  * Dangling references held by one actor.
@@ -75,8 +75,8 @@ export async function repairWorld({ dryRun = false, actors = null } = {}) {
     try {
       const result = await repairActor(actor, { dryRun });
       if (result) repaired.push(result);
-    } catch (err) {
-      console.error(`${MODULE_ID} | repair failed for ${actor?.name}`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | repair failed for ${actor?.name}`, error);
     }
   }
   return { repaired, scanned: pool.length };
@@ -101,7 +101,7 @@ export function registerDeletionCleanup() {
   Hooks.on("deleteActor", async (actor, options) => {
     if (!isPrimaryGM()) return;
     const id = actor.id;
-    const goneWith = new Set(options?.ids ?? []);
+    const goneWith = new Set(options?.ids);
     for (const other of game.actors.contents) {
       if (goneWith.has(other.id) || !game.actors.has(other.id)) continue;
       const inList = Array.isArray(other.system?.henchmenList) && other.system.henchmenList.includes(id);
@@ -113,9 +113,9 @@ export function registerDeletionCleanup() {
       if (isManager) update["system.retainer.managerid"] = "";
       try {
         await other.update(update);
-      } catch (err) {
+      } catch (error) {
         if (!game.actors.has(other.id)) continue; // deleted while the write was in flight: nothing left to detach
-        console.error(`${MODULE_ID} | could not detach "${actor.name}" from "${other.name}"`, err);
+        console.error(`${MODULE_ID} | could not detach "${actor.name}" from "${other.name}"`, error);
       }
     }
   });

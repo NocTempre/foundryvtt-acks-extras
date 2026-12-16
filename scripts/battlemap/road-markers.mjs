@@ -17,10 +17,10 @@ import { mapView } from "./map-modes.mjs";
  * Road tints by surface. Presentation, not rules — an imported surface nobody
  * shipped a colour for draws as an earthen road.
  */
-export const ROAD_TINT = Object.freeze({ earth: 0x8a6a44, gravel: 0xa8a094, paved: 0xd8d2c6 });
+export const ROAD_TINT = Object.freeze({ earth: 0x8A_6A_44, gravel: 0xA8_A0_94, paved: 0xD8_D2_C6 });
 
 /** Water tints by kind. Presentation, ours. */
-export const WATER_TINT = Object.freeze({ river: 0x3f7fb5, coast: 0x2c5a85 });
+export const WATER_TINT = Object.freeze({ river: 0x3F_7F_B5, coast: 0x2C_5A_85 });
 
 /**
  * The controls whose tools work the map, and so want the streets visible.
@@ -30,7 +30,7 @@ export const WATER_TINT = Object.freeze({ river: 0x3f7fb5, coast: 0x2c5a85 });
 const DRAW_CONTROLS = Object.freeze(["walls", CONTROL_GROUP]);
 
 /** Is this client, right now, laying out a map, and not showing it as a handout? */
-const drawingMap = () => !!game.user?.isGM && DRAW_CONTROLS.includes(ui.controls?.control?.name) && !mapView().handout;
+const drawingMap = () => Boolean(game.user?.isGM) && DRAW_CONTROLS.includes(ui.controls?.control?.name) && !mapView().handout;
 
 let layer = null;
 
@@ -89,8 +89,8 @@ export function installRoadMarkers() {
   const redraw = () => {
     try {
       refreshRoadMarkers();
-    } catch (err) {
-      console.error(`${MODULE_ID} | road markers failed`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | road markers failed`, error);
     }
   };
   Hooks.on("canvasReady", redraw);

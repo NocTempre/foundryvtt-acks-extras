@@ -63,7 +63,7 @@ function iconIndex(root, prefix = "icons") {
       const abs = path.join(dir, e.name);
       const r = rel ? `${rel}/${e.name}` : e.name;
       if (e.isDirectory()) walk(abs, r);
-      else if (/\.(webp|svg|png|jpg)$/i.test(e.name)) out.push(`${prefix}/${r.replace(/\\/g, "/")}`);
+      else if (/\.(webp|svg|png|jpg)$/i.test(e.name)) out.push(`${prefix}/${r.replaceAll("\\", "/")}`);
     }
   };
   walk(root, "");
@@ -179,8 +179,8 @@ const hit = proposals.filter((p) => p.candidates.length);
 for (const p of proposals) {
   const top = p.candidates[0];
   console.log(
-    `${top ? String(top.s).padStart(2) : " -"}  ${p.name.padEnd(28)} ${top ? top.p : "(no candidate)"}` +
-      (p.candidates[1] ? `\n                                    alt: ${p.candidates.slice(1).map((c) => c.p).join("  ")}` : ""),
+    `${top ? String(top.s).padStart(2) : " -"}  ${p.name.padEnd(28)} ${top ? top.p : "(no candidate)"}${
+      p.candidates[1] ? `\n                                    alt: ${p.candidates.slice(1).map((c) => c.p).join("  ")}` : ""}`,
   );
 }
 console.error(`\n${hit.length}/${proposals.length} got at least one candidate at score >= ${MIN}.`);
@@ -188,6 +188,6 @@ console.error(`${proposals.length - hit.length} need a hand-picked icon.`);
 
 const jsonOut = flag("--json");
 if (jsonOut) {
-  fs.writeFileSync(path.resolve(jsonOut), JSON.stringify(proposals, null, 2) + "\n");
+  fs.writeFileSync(path.resolve(jsonOut), `${JSON.stringify(proposals, null, 2)}\n`);
   console.error(`wrote ${jsonOut}`);
 }

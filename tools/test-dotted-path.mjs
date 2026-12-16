@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { setPath } from "../scripts/lib/dotted-path.mjs";
 
 let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log("ok   " + name); };
+const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
 
 ok("creates the objects along a missing path", () => {
   assert.deepEqual(setPath({}, "a.b.c", 1), { a: { b: { c: 1 } } });

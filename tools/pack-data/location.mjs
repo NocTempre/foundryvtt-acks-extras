@@ -18,7 +18,7 @@ import crypto from "node:crypto";
 
 /** Deterministic prefixed 16-char id ("acksl" + 11 hash chars). */
 function did(seed) {
-  return "acksl" + crypto.createHash("sha1").update(seed).digest("hex").slice(0, 11);
+  return `acksl${crypto.createHash("sha1").update(seed).digest("hex").slice(0, 11)}`;
 }
 
 function macro(name, img, command) {

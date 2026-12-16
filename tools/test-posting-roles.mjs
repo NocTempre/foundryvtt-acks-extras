@@ -111,7 +111,7 @@ assert.deepStrictEqual(await post({ kind: "henchmanByProficiency", proficiencyNa
   // a document answers true for one too.
   for (const doc of [owned, foreign]) {
     const byOwnership = doc.testUserPermission;
-    doc.testUserPermission = (user, ...rest) => !!user?.isGM || byOwnership(user, ...rest);
+    doc.testUserPermission = (user, ...rest) => Boolean(user?.isGM) || byOwnership(user, ...rest);
   }
   globalThis.fromUuid = async (uuid) => (uuid === owned.uuid ? owned : uuid === foreign.uuid ? foreign : null);
   const placeOf = (employerUuid) => {
@@ -174,10 +174,12 @@ assert.deepStrictEqual(await post({ kind: "henchmanByProficiency", proficiencyNa
     constructor(formula) {
       this.formula = formula;
     }
+
     async evaluate() {
       this.total = Number(this.formula);
       return this;
     }
+
     async render() {
       return "";
     }

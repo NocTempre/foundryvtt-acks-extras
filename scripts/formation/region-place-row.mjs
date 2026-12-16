@@ -37,7 +37,7 @@ const KIND_REFUSALS = Object.freeze(["notItem", "blankHazard", "notAccepted"]);
 const warnRefused = (key) => notifyGuidance("warn", game.i18n.localize(`${LANG_PREFIX}.refused.${key}`));
 
 /** Log a rejected promise where a developer looks; the row never throws into core's render. */
-const report = (run, what) => Promise.resolve(run).catch((err) => console.error(`${MODULE_ID} | ${what} failed`, err));
+const report = (run, what) => Promise.resolve(run).catch((error) => console.error(`${MODULE_ID} | ${what} failed`, error));
 
 /**
  * The picker: a labelled select of the world's places with the region's own
@@ -57,9 +57,9 @@ const report = (run, what) => Promise.resolve(run).catch((err) => console.error(
  */
 export function placePickerOf({ region, scenes, say, cls, afterMake, afterLink }) {
   const linked = scenes.locationOfRegion(region);
-  const isGM = !!game.user?.isGM;
+  const isGM = Boolean(game.user?.isGM);
   // The "+" is drawn to the seat the location feature says may make a place for this Region.
-  const mayMake = !!scenes.mayMakePlaceFor?.(region);
+  const mayMake = Boolean(scenes.mayMakePlaceFor?.(region));
   // A seat that is not a Judge's is offered only the places it can open, so no closed place is named.
   const places = game.actors
     .filter((a) => a.type === LOCATION_TYPE && (isGM || a.testUserPermission?.(game.user, "LIMITED")))
@@ -80,7 +80,7 @@ export function placePickerOf({ region, scenes, say, cls, afterMake, afterLink }
 
   group.querySelector(`.${cls}-select`).addEventListener("change", (ev) => {
     const uuid = ev.currentTarget.value;
-    const actor = uuid ? game.actors.get(uuid.split(".")[1]) : null;
+    const actor = uuid ? game.actors.get(uuid.split(".", 2)[1]) : null;
     void report(Promise.resolve(actor ? scenes.linkRegion(region, actor) : scenes.unlinkRegion(region)).then((done) => done !== false && afterLink?.()), "place link");
   });
   group.querySelector(`.${cls}-new`)?.addEventListener("click", () => {
@@ -303,13 +303,13 @@ function mountRegionPlaceRow(app) {
   const remount = () => mountRegionPlaceRow(app);
   const say = (key) => game.i18n.localize(`${LANG_PREFIX}.${key}`);
   const place = scenes.locationOfRegion(region);
-  const isGM = !!game.user?.isGM;
+  const isGM = Boolean(game.user?.isGM);
   const show = placeRowOf({
     isGM,
-    linked: !!place,
-    canOpen: !!place?.testUserPermission?.(game.user, "LIMITED"),
-    owns: !!place?.isOwner,
-    canCreate: !!game.user?.can?.("ACTOR_CREATE"),
+    linked: Boolean(place),
+    canOpen: Boolean(place?.testUserPermission?.(game.user, "LIMITED")),
+    owns: Boolean(place?.isOwner),
+    canCreate: Boolean(game.user?.can?.("ACTOR_CREATE")),
   });
 
   const row = document.createElement("div");
@@ -383,8 +383,8 @@ export async function placeDropRelay(payload, { scenes = globalThis.acksExtras?.
   const kindRefusal = refusalOfDrop(drop, kind);
   if (kindRefusal) return refused(kindRefusal);
 
-  const owns = (doc) => !!doc?.testUserPermission?.(user, "OWNER");
-  const canCreate = !!user.can?.("ACTOR_CREATE");
+  const owns = (doc) => Boolean(doc?.testUserPermission?.(user, "OWNER"));
+  const canCreate = Boolean(user.can?.("ACTOR_CREATE"));
   let point = null;
   let place = null;
   let region = null;
@@ -399,7 +399,7 @@ export async function placeDropRelay(payload, { scenes = globalThis.acksExtras?.
     place = around(point, scene)[0]?.place ?? null;
     if (!place) region = bareRegionAt(scene, point, scenes);
   }
-  const authority = dropAuthority({ linked: !!place, owns: owns(place), regionOwns: owns(region), canCreate });
+  const authority = dropAuthority({ linked: Boolean(place), owns: owns(place), regionOwns: owns(region), canCreate });
   const target = authority === "place" ? place : authority === "create" ? await scenes.createLocationForRegion(region, { render: false }) : null;
   if (!target) return refused(none);
   await addThingTo(target, thingOfDrop(kind, drop, { point }));

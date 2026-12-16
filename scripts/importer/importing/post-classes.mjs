@@ -63,11 +63,11 @@ export const classIdOf = (row) => row.doc ?? `def.class.arb${String(row.id).slic
  */
 function newPowersOf(records, entry) {
   const ordinal = String(entry).slice(String(entry).indexOf("-") + 1);
-  const fields = ["newPowerName", "newPowerText", "newPowerLevel"];
-  const blocks = [...new Set(records.filter((r) => fields.includes(r.field)).map((r) => r.in.block))].sort((a, b) => a - b);
+  const fields = new Set(["newPowerName", "newPowerText", "newPowerLevel"]);
+  const blocks = [...new Set(records.filter((r) => fields.has(r.field)).map((r) => r.in.block))].sort((a, b) => a - b);
   const out = [];
   for (const block of blocks) {
-    const own = records.filter((r) => r.in.block === block && fields.includes(r.field));
+    const own = records.filter((r) => r.in.block === block && fields.has(r.field));
     const name = own.find((r) => r.field === "newPowerName");
     const texts = own.filter((r) => r.field === "newPowerText");
     if (!name) {
@@ -218,7 +218,7 @@ export function communityClass({ row, rows, records, slug, world }) {
       const found = raceForLetters(letters, world.races);
       race = found.race;
       builder.race = { value };
-      needs(!!race && isNum(valueRow(race.system.values, value)?.xpCost), { figure: "race", letters, value, problem: found.problem });
+      needs(Boolean(race) && isNum(valueRow(race.system.values, value)?.xpCost), { figure: "race", letters, value, problem: found.problem });
     }
   }
   if (report.missing.length) return { data: null, report };
@@ -299,7 +299,7 @@ export function communityClass({ row, rows, records, slug, world }) {
   const raceSystemEarly = race?.system ?? null;
   const progressions = [...clausesOf(of("classPowers")), ...clausesOf(of("additionalClassPowers"))].filter((g) => g.some((r) => r.as === "spellKind"));
   const statesCeremony = progressions.some((g) => g.some((r) => r.as === "ceremony"));
-  const statesEldritch = progressions.some((g) => !g.some((r) => r.as === "ceremony") && g.some((r) => foldLabel(r.value) === "eldritch"));
+  const statesEldritch = progressions.some((g) => g.every((r) => !(r.as === "ceremony")) && g.some((r) => foldLabel(r.value) === "eldritch"));
   for (const { entry, letters } of eitherEntries) {
     const options = EITHER_LETTERS[letters].filter((t) => isNum(valueRow(tables.magicTypes?.[t]?.values, entry.value)?.cost));
     const byXp = options.filter((t) => {
@@ -413,12 +413,12 @@ export function communityClass({ row, rows, records, slug, world }) {
   /* ---- a section's own power is gained at the level it states, else at the start when its block stands under the start heading and no list gave it ---- */
   const sections = of("section");
   mark(sections, "annotation");
-  const sectionAt = (block) => VOCAB.section[foldLabel(sections.filter((r) => r.in.block < block).at(-1)?.value ?? "")] ?? "";
+  const sectionAt = (block) => VOCAB.section[foldLabel(sections.findLast((r) => r.in.block < block)?.value ?? "")] ?? "";
   for (const p of newPowers) {
     mark(p.records, "bound");
     const block = Math.min(...p.records.map((r) => r.in.block));
     if (p.level != null) awards.push({ atLevel: p.level, kind: "fixed", ref: p.ref, name: "", note: "" });
-    else if (sectionAt(block) === "start" && !awards.some((a) => a.ref === p.ref)) awards.push({ atLevel: 1, kind: "fixed", ref: p.ref, name: "", note: "" });
+    else if (sectionAt(block) === "start" && awards.every((a) => !(a.ref === p.ref))) awards.push({ atLevel: 1, kind: "fixed", ref: p.ref, name: "", note: "" });
   }
 
   /* ---- proficiency picks the page states by level, the class list, and the path options ---- */

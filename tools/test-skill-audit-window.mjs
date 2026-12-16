@@ -16,7 +16,7 @@
 import assert from "node:assert/strict";
 
 let passed = 0;
-const ok = async (name, fn) => { await fn(); passed++; console.log("ok   " + name); };
+const ok = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
 
 /* --- stand-ins -------------------------------------------------------------- */
 const hooks = new Map();
@@ -56,6 +56,7 @@ class AppBase {
     this.renders = 0;
     this.element = null;
   }
+
   _initializeApplicationOptions(options) { return options; }
   async _onFirstRender() {}
   async _onClose() {}
@@ -86,7 +87,10 @@ const roster = (...ids) => ({ members: ids.map((id) => ({ actorId: id })) });
 const ability = (parent, type = "ability") => ({ type, parent });
 const setFormation = (id, record) => { formations[id] = record; };
 
-actor("alpha1"); actor("alpha2"); actor("beta1"); actor("stray");
+actor("alpha1");
+actor("alpha2");
+actor("beta1");
+actor("stray");
 setFormation("fA", roster("alpha1", "alpha2"));
 setFormation("fB", roster("beta1"));
 

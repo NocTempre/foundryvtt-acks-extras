@@ -62,7 +62,7 @@ export const isCropRow = (row) => row?.crop != null;
  * @returns {string[]}
  */
 export function cropProblems(crop, { pageW = CROP_LIMITS.pageW, pageH = CROP_LIMITS.pageH, stampLine = CROP_LIMITS.stampLine } = {}) {
-  if (!["x0", "y0", "x1", "y1"].every((k) => isNum(crop?.[k]))) return ["crop needs numbers x0, y0, x1 and y1"];
+  if (["x0", "y0", "x1", "y1"].some((k) => !isNum(crop?.[k]))) return ["crop needs numbers x0, y0, x1 and y1"];
   const out = [];
   if (!(crop.x1 > crop.x0 && crop.y1 > crop.y0)) out.push("crop must have x1 > x0 and y1 > y0");
   if (crop.x0 < 0 || crop.y0 < 0 || crop.x1 > pageW || crop.y1 > pageH) out.push("crop must lie inside the page");
@@ -108,8 +108,8 @@ export function bookArtProblems(rows, { cookbook = null, pools = [], bandCount =
     if (crop && (row.box != null || row.size != null)) out.push(`${at}: a row is a picture (box and size) or a crop, not both`);
     else if (crop) for (const p of cropProblems(row.crop, limits)) out.push(`${at}: ${p}`);
     else {
-      if (!["x", "y", "w", "h"].every((k) => isNum(row.box?.[k]))) out.push(`${at}: box needs numbers x, y, w and h`);
-      if (!["w", "h"].every((k) => Number.isInteger(row.size?.[k]) && row.size[k] > 0)) out.push(`${at}: size needs positive integers w and h`);
+      if (["x", "y", "w", "h"].some((k) => !isNum(row.box?.[k]))) out.push(`${at}: box needs numbers x, y, w and h`);
+      if (["w", "h"].some((k) => !(Number.isInteger(row.size?.[k]) && row.size[k] > 0))) out.push(`${at}: size needs positive integers w and h`);
     }
     if (!Array.isArray(row.uses) || !row.uses.length) return out.push(`${at}: uses must be a non-empty array`);
     if (crop && row.uses.some((use) => use?.side !== "texture")) out.push(`${at}: a crop's uses are textures only`);
@@ -231,10 +231,10 @@ export function bookArtRows(bookId, planned, results) {
  */
 export function bookArtDoc(layer, bookId, rows) {
   if (!rows?.length) return layer ?? null;
-  const tables = { ...(layer?.tables ?? {}), [bookId]: rows };
-  const cites = { ...(layer?.cites ?? {}), [bookId]: joinCites(rows.map((r) => r.cite)) };
+  const tables = { ...layer?.tables, [bookId]: rows };
+  const cites = { ...layer?.cites, [bookId]: joinCites(rows.map((r) => r.cite)) };
   const every = Object.values(tables).flatMap((t) => (Array.isArray(t) ? t.map((r) => r?.cite) : []));
-  return { id: BOOK_ART_DOC, source: { ...(layer?.source ?? {}), pages: joinCites(every) }, cites, tables };
+  return { id: BOOK_ART_DOC, source: { ...layer?.source, pages: joinCites(every) }, cites, tables };
 }
 
 /** The rows of `rows` that lib's row check refuses, with their problems; empty when all pass. */

@@ -221,8 +221,7 @@ function zoneProblems(walls, extraction) {
     if (!set.length) out.push(`${where} sets nothing`);
     for (const k of set) {
       if (!keys.includes(k)) out.push(`${where} has a key "${k}" that ${walls.mode} mode does not take`);
-      else if (k === "threshold" || k === "paper" || k === "ink") { if (!level(z[k]) && !(k === "paper" && z[k] === 256) && !(k === "ink" && z[k] === 0)) out.push(`${where}.${k} must be a whole gray level from 1 to 255, or 256 for paper read as floor`); }
-      else if (!isNum(z[k]) || z[k] < 0 || z[k] > 0.5) out.push(`${where}.${k} must be a share of the cell from 0 to 0.5`);
+      else if (k === "threshold" || k === "paper" || k === "ink") { if (!level(z[k]) && !(k === "paper" && z[k] === 256) && !(k === "ink" && z[k] === 0)) out.push(`${where}.${k} must be a whole gray level from 1 to 255, or 256 for paper read as floor`); } else if (!isNum(z[k]) || z[k] < 0 || z[k] > 0.5) out.push(`${where}.${k} must be a share of the cell from 0 to 0.5`);
     }
   });
   return out;
@@ -239,8 +238,10 @@ function readZones(walls, crop, scale, w, h, base) {
   const map = new Uint8Array(w * h);
   for (const z of walls.regions ?? []) {
     const k = at.push({ ...at[0], ...Object.fromEntries(Object.entries(z).filter(([key]) => key !== "within")) }) - 1;
-    const x0 = Math.max(0, Math.round((z.within[0] - crop.x) * scale)), x1 = Math.min(w, Math.round((z.within[2] - crop.x) * scale));
-    const y0 = Math.max(0, Math.round((z.within[1] - crop.y) * scale)), y1 = Math.min(h, Math.round((z.within[3] - crop.y) * scale));
+    const x0 = Math.max(0, Math.round((z.within[0] - crop.x) * scale));
+    const x1 = Math.min(w, Math.round((z.within[2] - crop.x) * scale));
+    const y0 = Math.max(0, Math.round((z.within[1] - crop.y) * scale));
+    const y1 = Math.min(h, Math.round((z.within[3] - crop.y) * scale));
     for (let y = y0; y < y1; y++) map.fill(k, y * w + x0, y * w + x1);
   }
   return { at, map };
@@ -317,8 +318,11 @@ const correctionWeight = (list) => list.reduce((n, k) => n + (k?.at !== undefine
  * page about its centre.
  */
 function rectCorners([x0, y0, x1, y1, turn = 0]) {
-  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-  const a = (turn * Math.PI) / 180, cos = Math.cos(a), sin = Math.sin(a);
+  const cx = (x0 + x1) / 2;
+  const cy = (y0 + y1) / 2;
+  const a = (turn * Math.PI) / 180;
+  const cos = Math.cos(a);
+  const sin = Math.sin(a);
   return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => [cx + (x - cx) * cos - (y - cy) * sin, cy + (x - cx) * sin + (y - cy) * cos]);
 }
 
@@ -500,11 +504,16 @@ function components(mask, w, h, value) {
     let sp = 0;
     stack[sp++] = i;
     lab[i] = id;
-    let area = 0, minx = w, miny = h, maxx = 0, maxy = 0;
+    let area = 0;
+    let minx = w;
+    let miny = h;
+    let maxx = 0;
+    let maxy = 0;
     while (sp) {
       const p = stack[--sp];
       area++;
-      const x = p % w, y = (p / w) | 0;
+      const x = p % w;
+      const y = (p / w) | 0;
       if (x < minx) minx = x;
       if (x > maxx) maxx = x;
       if (y < miny) miny = y;
@@ -584,9 +593,11 @@ function rockMask(gray, w, h, threshold, pitch, zone = null) {
   const r = Math.max(2, Math.round(0.12 * pitch));
   const rock = new Uint8Array(w * h);
   for (let y = 0; y < h; y++) {
-    const y0 = Math.max(0, y - r), y1 = Math.min(h, y + r + 1);
+    const y0 = Math.max(0, y - r);
+    const y1 = Math.min(h, y + r + 1);
     for (let x = 0; x < w; x++) {
-      const x0 = Math.max(0, x - r), x1 = Math.min(w, x + r + 1);
+      const x0 = Math.max(0, x - r);
+      const x1 = Math.min(w, x + r + 1);
       const s = I[y1 * W + x1] - I[y0 * W + x1] - I[y1 * W + x0] + I[y0 * W + x0];
       const m = s / ((x1 - x0) * (y1 - y0));
       if (zone) {
@@ -624,9 +635,11 @@ function cleanRock(rock, w, h, pitch, islands, floorCuts = []) {
     for (let i = 0; i < rock.length; i++) if (!rock[i] && kill[lab[i]]) rock[i] = 1;
   }
   for (const pts of floorCuts) paintStroke(rock, w, h, pts, 0, pitch);
-  let dropped = 0, refused = 0;
+  let dropped = 0;
+  let refused = 0;
   for (const [px, py] of islands) {
-    const x = Math.round(px), y = Math.round(py);
+    const x = Math.round(px);
+    const y = Math.round(py);
     if (x < 0 || y < 0 || x >= w || y >= h) continue;
     // Labelled again for every point, because an island an earlier point
     // flipped has joined whatever surrounded it.
@@ -646,9 +659,11 @@ function simplify(pts, eps) {
   const st = [[0, pts.length - 1]];
   while (st.length) {
     const [a, b] = st.pop();
-    const [ax, ay] = pts[a], [bx, by] = pts[b];
+    const [ax, ay] = pts[a];
+    const [bx, by] = pts[b];
     const L = Math.hypot(bx - ax, by - ay) || 1;
-    let md = 0, mi = -1;
+    let md = 0;
+    let mi = -1;
     for (let i = a + 1; i < b; i++) {
       const d = Math.abs((bx - ax) * (ay - pts[i][1]) - (ax - pts[i][0]) * (by - ay)) / L;
       if (d > md) { md = d; mi = i; }
@@ -715,13 +730,17 @@ function readCorrections(list, crop, scale) {
 
 /** The four sides of each terrain box, on the lattice lines it names. */
 const boxSides = (L, boxes) => boxes.flatMap(([c0, r0, c1, r1]) => {
-  const x0 = L.cellX(c0), y0 = L.cellY(r0), x1 = L.cellX(c1), y1 = L.cellY(r1);
+  const x0 = L.cellX(c0);
+  const y0 = L.cellY(r0);
+  const x1 = L.cellX(c1);
+  const y1 = L.cellY(r1);
   return [[x0, y0, x1, y0], [x1, y0, x1, y1], [x0, y1, x1, y1], [x0, y0, x0, y1]].map((c) => ({ c, door: DOOR.none, terrain: true }));
 });
 
 /** How far a point lies from a segment. */
 function pointToSegment(px, py, [ax, ay, bx, by]) {
-  const dx = bx - ax, dy = by - ay;
+  const dx = bx - ax;
+  const dy = by - ay;
   const len2 = dx * dx + dy * dy;
   const t = len2 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2)) : 0;
   return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
@@ -729,7 +748,8 @@ function pointToSegment(px, py, [ax, ay, bx, by]) {
 
 /** How far along a ray from `p` in unit direction `u` it meets segment `c`, or null. */
 function rayToSegment(p, u, [x1, y1, x2, y2]) {
-  const ex = x2 - x1, ey = y2 - y1;
+  const ex = x2 - x1;
+  const ey = y2 - y1;
   const den = u[0] * ey - u[1] * ex;
   if (Math.abs(den) < 1e-12) return null;
   const t = ((x1 - p[0]) * ey - (y1 - p[1]) * ex) / den;
@@ -793,8 +813,10 @@ const doorOf = (state) => (state === "secret" ? DOOR.secret : state === "door" ?
  */
 function cutBox(s, x0, y0, x1, y1) {
   const [ax, ay, bx, by] = s.c;
-  const dx = bx - ax, dy = by - ay;
-  let t0 = 0, t1 = 1;
+  const dx = bx - ax;
+  const dy = by - ay;
+  let t0 = 0;
+  let t1 = 1;
   for (const [p, q] of [[-dx, ax - x0], [dx, x1 - ax], [-dy, ay - y0], [dy, y1 - ay]]) {
     if (p === 0) {
       if (q < 0) return [s];
@@ -828,8 +850,9 @@ function correctSegments(walls, L, corr) {
     out = out.flatMap((s) => cutBox(s, L.cellX(i), L.cellY(j), L.cellX(i + 1), L.cellY(j + 1)));
   }
   for (const [key, state] of corr.edges) {
-    const [si, sj, side] = key.split(",");
-    const i = Number(si), j = Number(sj);
+    const [si, sj, side] = key.split(",", 3);
+    const i = Number(si);
+    const j = Number(sj);
     const north = side === "n";
     const seg = north ? [L.cellX(i), L.cellY(j), L.cellX(i + 1), L.cellY(j)] : [L.cellX(i), L.cellY(j), L.cellX(i), L.cellY(j + 1)];
     const line = north ? seg[1] : seg[0];
@@ -881,7 +904,8 @@ const RING_CLEAR = 0.3;
  */
 function labelRings(gray, w, h, pitch) {
   const K = 48;
-  const cs = [], sn = [];
+  const cs = [];
+  const sn = [];
   for (let k = 0; k < K; k++) {
     cs.push(Math.cos((2 * Math.PI * k) / K));
     sn.push(Math.sin((2 * Math.PI * k) / K));
@@ -900,7 +924,8 @@ function labelRings(gray, w, h, pitch) {
     }
     return n / K;
   };
-  const r0 = Math.round(0.38 * pitch), r1 = Math.round(0.58 * pitch);
+  const r0 = Math.round(0.38 * pitch);
+  const r1 = Math.round(0.58 * pitch);
   const rayHit = (cx, cy, dx, dy) => {
     for (let r = r0; r <= r1; r++) if (dk(cx + dx * r, cy + dy * r)) return true;
     return false;
@@ -921,7 +946,7 @@ function labelRings(gray, w, h, pitch) {
   }
   hits.sort((a, b) => b[3] - a[3]);
   const rings = [];
-  for (const hit of hits) if (!rings.some((r) => Math.hypot(r[0] - hit[0], r[1] - hit[1]) < 0.6 * pitch)) rings.push(hit);
+  for (const hit of hits) if (rings.every((r) => !(Math.hypot(r[0] - hit[0], r[1] - hit[1]) < 0.6 * pitch))) rings.push(hit);
   return rings;
 }
 
@@ -933,9 +958,12 @@ function labelRings(gray, w, h, pitch) {
  */
 function drawnDoorInRock(gray, w, L, i, j, ns) {
   const pad = Math.round(0.1 * L.pitch);
-  const x0 = Math.round(L.cellX(i)) - pad, x1 = Math.round(L.cellX(i + 1)) + pad;
-  const y0 = Math.round(L.cellY(j)) - pad, y1 = Math.round(L.cellY(j + 1)) + pad;
-  const W = x1 - x0, H = y1 - y0;
+  const x0 = Math.round(L.cellX(i)) - pad;
+  const x1 = Math.round(L.cellX(i + 1)) + pad;
+  const y0 = Math.round(L.cellY(j)) - pad;
+  const y1 = Math.round(L.cellY(j + 1)) + pad;
+  const W = x1 - x0;
+  const H = y1 - y0;
   const h = gray.length / w;
   if (x0 < 0 || y0 < 0 || x1 > w || y1 > h) return false;
   const seen = new Uint8Array(W * H);
@@ -947,11 +975,17 @@ function drawnDoorInRock(gray, w, L, i, j, ns) {
       if (seen[k] || !lightAt(xx, yy)) continue;
       const st = [k];
       seen[k] = 1;
-      let area = 0, mnx = W, mny = H, mxx = 0, mxy = 0, touches = false;
+      let area = 0;
+      let mnx = W;
+      let mny = H;
+      let mxx = 0;
+      let mxy = 0;
+      let touches = false;
       while (st.length) {
         const q = st.pop();
         area++;
-        const qx = q % W, qy = (q / W) | 0;
+        const qx = q % W;
+        const qy = (q / W) | 0;
         if (qx < mnx) mnx = qx;
         if (qx > mxx) mxx = qx;
         if (qy < mny) mny = qy;
@@ -966,7 +1000,8 @@ function drawnDoorInRock(gray, w, L, i, j, ns) {
         }
       }
       if (touches) continue;
-      const bw = mxx - mnx + 1, bh = mxy - mny + 1;
+      const bw = mxx - mnx + 1;
+      const bh = mxy - mny + 1;
       if (!best || area > best.area) best = { area, bw, bh };
     }
   }
@@ -988,15 +1023,23 @@ function drawnDoorInRock(gray, w, L, i, j, ns) {
  *   `start` and `len` place the opening along the wall line, in render pixels
  */
 function scanGap(gray, w, ringMask, L, i, j, ns, n = 1) {
-  const x0 = Math.round(L.cellX(i)), x1 = Math.round(L.cellX(i + (ns ? n : 1)));
-  const y0 = Math.round(L.cellY(j)), y1 = Math.round(L.cellY(j + (ns ? 1 : n)));
+  const x0 = Math.round(L.cellX(i));
+  const x1 = Math.round(L.cellX(i + (ns ? n : 1)));
+  const y0 = Math.round(L.cellY(j));
+  const y1 = Math.round(L.cellY(j + (ns ? 1 : n)));
   const h = gray.length / w;
-  const m = Math.round(0.15 * L.pitch), reach = Math.round(0.25 * L.pitch), hug = Math.max(2, Math.round(0.08 * L.pitch));
-  const lo = ns ? x0 + m : y0 + m, hi = ns ? x1 - m : y1 - m;
-  const a0 = ns ? y0 - reach : x0 - reach, a1 = ns ? y1 + reach : x1 + reach;
-  const e0 = ns ? y0 : x0, e1 = ns ? y1 : x1;
+  const m = Math.round(0.15 * L.pitch);
+  const reach = Math.round(0.25 * L.pitch);
+  const hug = Math.max(2, Math.round(0.08 * L.pitch));
+  const lo = ns ? x0 + m : y0 + m;
+  const hi = ns ? x1 - m : y1 - m;
+  const a0 = ns ? y0 - reach : x0 - reach;
+  const a1 = ns ? y1 + reach : x1 + reach;
+  const e0 = ns ? y0 : x0;
+  const e1 = ns ? y1 : x1;
   const at = (u, v) => {
-    const x = ns ? u : v, y = ns ? v : u;
+    const x = ns ? u : v;
+    const y = ns ? v : u;
     if (x < 0 || y < 0 || x >= w || y >= h) return false;
     return !ringMask[y * w + x] && gray[y * w + x] < INK;
   };
@@ -1064,7 +1107,8 @@ function splitBox(gray, w, ringMask, L, i, j, ns, n) {
     for (let v = in0 + 1; v < in1; v++) if (ink(u, v)) k++;
     return { u, bar: k / (in1 - in0 - 1) >= 0.8, two: runs.length === 2 };
   });
-  const flank = Math.round(0.2 * L.pitch), gap = Math.max(1, Math.round(0.03 * L.pitch));
+  const flank = Math.round(0.2 * L.pitch);
+  const gap = Math.max(1, Math.round(0.03 * L.pitch));
   const boxed = (u0, u1) => {
     const near = rows.filter((r) => r.u >= u0 && r.u <= u1);
     return near.length > 0 && near.filter((r) => r.two).length >= 0.6 * near.length;
@@ -1095,13 +1139,19 @@ function splitBox(gray, w, ringMask, L, i, j, ns, n) {
  */
 function partitionInk(gray, w, h, ringMask, L, { vertical, line, from, to }, { thick, band }) {
   const end = Math.round(0.1 * L.pitch);
-  const u0 = Math.round(from) + end, u1 = Math.round(to) - end;
-  const v0 = Math.round(line - band), v1 = Math.round(line + band);
-  let hit = 0, head = 0, tail = 0;
+  const u0 = Math.round(from) + end;
+  const u1 = Math.round(to) - end;
+  const v0 = Math.round(line - band);
+  const v1 = Math.round(line + band);
+  let hit = 0;
+  let head = 0;
+  let tail = 0;
   for (let u = u0; u < u1; u++) {
-    let run = 0, best = 0;
+    let run = 0;
+    let best = 0;
     for (let v = v0; v <= v1; v++) {
-      const x = vertical ? v : u, y = vertical ? u : v;
+      const x = vertical ? v : u;
+      const y = vertical ? u : v;
       const dark = x >= 0 && y >= 0 && x < w && y < h && !ringMask[y * w + x] && gray[y * w + x] < INK;
       if (dark) run++;
       else {
@@ -1126,9 +1176,12 @@ function traceGrid(gray, w, h, threshold, L, corr, opts = {}) {
   const floorCell = new Uint8Array(nx * ny);
   for (let j = 0; j < ny; j++) {
     for (let i = 0; i < nx; i++) {
-      const x0 = Math.max(0, Math.round(L.cellX(i))), x1 = Math.min(w, Math.round(L.cellX(i + 1)));
-      const y0 = Math.max(0, Math.round(L.cellY(j))), y1 = Math.min(h, Math.round(L.cellY(j + 1)));
-      let f = 0, n = 0;
+      const x0 = Math.max(0, Math.round(L.cellX(i)));
+      const x1 = Math.min(w, Math.round(L.cellX(i + 1)));
+      const y0 = Math.max(0, Math.round(L.cellY(j)));
+      const y1 = Math.min(h, Math.round(L.cellY(j + 1)));
+      let f = 0;
+      let n = 0;
       for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { n++; if (!rock[y * w + x]) f++; }
       floorCell[j * nx + i] = n && f / n >= 0.5 ? 1 : 0;
     }
@@ -1248,11 +1301,13 @@ function traceGrid(gray, w, h, threshold, L, corr, opts = {}) {
     const par = { thick: Math.max(2, Math.round(cfg.thickness * L.pitch)), band: cfg.band * L.pitch };
     const open = (i, j) => isFloor(i, j) && !passages.has(`${i},${j}`);
     // `within` is a page rect; an edge whose middle lies outside it is not read.
-    const sx = L.ppx / L.px, sy = L.ppy / L.py;
+    const sx = L.ppx / L.px;
+    const sy = L.ppy / L.py;
     const box = cfg.within ? [L.ox + (cfg.within[0] - L.x0) * sx, L.oy + (cfg.within[1] - L.y0) * sy, L.ox + (cfg.within[2] - L.x0) * sx, L.oy + (cfg.within[3] - L.y0) * sy] : null;
     const inside = (vertical, i, j) => {
       if (!box) return true;
-      const x = vertical ? L.cellX(i) : (L.cellX(i) + L.cellX(i + 1)) / 2, y = vertical ? (L.cellY(j) + L.cellY(j + 1)) / 2 : L.cellY(j);
+      const x = vertical ? L.cellX(i) : (L.cellX(i) + L.cellX(i + 1)) / 2;
+      const y = vertical ? (L.cellY(j) + L.cellY(j + 1)) / 2 : L.cellY(j);
       return x >= box[0] && x <= box[2] && y >= box[1] && y <= box[3];
     };
     partitions = 0;
@@ -1290,8 +1345,9 @@ function traceGrid(gray, w, h, threshold, L, corr, opts = {}) {
     for (let j = r0; j < r1; j++) for (const i of [c0, c1]) vEdge[j * (nx + 1) + i] ||= EDGE.terrain;
   }
   for (const [key, state] of corr.edges) {
-    const [si, sj, side] = key.split(",");
-    const i = Number(si), j = Number(sj);
+    const [si, sj, side] = key.split(",", 3);
+    const i = Number(si);
+    const j = Number(sj);
     if (side === "w") vEdge[j * (nx + 1) + i] = EDGE[state];
     else hEdge[j * nx + i] = EDGE[state];
   }
@@ -1301,7 +1357,8 @@ function traceGrid(gray, w, h, threshold, L, corr, opts = {}) {
   const walls = [];
   const kindOf = (s) => (s === EDGE.terrain ? { door: DOOR.none, terrain: true } : { door: s === EDGE.secret ? DOOR.secret : s === EDGE.door ? DOOR.door : DOOR.none });
   const runLine = (count, stateAt, seg) => {
-    let from = null, kind = EDGE.open;
+    let from = null;
+    let kind = EDGE.open;
     for (let k = 0; k <= count; k++) {
       const s = k < count ? stateAt(k) : EDGE.open;
       if (from !== null && s !== kind) {
@@ -1328,16 +1385,20 @@ function traceGrid(gray, w, h, threshold, L, corr, opts = {}) {
   let splitBoxes = 0;
   const doorAt = (i, j, ns) => {
     const t = passages.get(`${i},${j}`);
-    return !!t && t.kind === "door" && t.ns === ns;
+    return Boolean(t) && t.kind === "door" && t.ns === ns;
   };
   const middleDoor = (i, j, ns) => {
-    const cx = L.cellX(i) + L.ppx / 2, cy = L.cellY(j) + L.ppy / 2;
+    const cx = L.cellX(i) + L.ppx / 2;
+    const cy = L.cellY(j) + L.ppy / 2;
     walls.push({ c: ns ? [L.cellX(i), cy, L.cellX(i + 1), cy] : [cx, L.cellY(j), cx, L.cellY(j + 1)], door: DOOR.door });
   };
   for (const t of passages.values()) {
     kinds[t.kind] = (kinds[t.kind] ?? 0) + 1;
     if (t.kind === "open") continue;
-    const x0 = L.cellX(t.i), y0 = L.cellY(t.j), x1 = L.cellX(t.i + 1), y1 = L.cellY(t.j + 1);
+    const x0 = L.cellX(t.i);
+    const y0 = L.cellY(t.j);
+    const x1 = L.cellX(t.i + 1);
+    const y1 = L.cellY(t.j + 1);
     if (t.kind === "secret") {
       for (const c of t.ns ? [[x0, y0, x1, y0], [x0, y1, x1, y1]] : [[x0, y0, x0, y1], [x1, y0, x1, y1]]) walls.push({ c, door: DOOR.secret });
       continue;
@@ -1352,7 +1413,9 @@ function traceGrid(gray, w, h, threshold, L, corr, opts = {}) {
     const box = splitBox(gray, w, ringMask, L, t.i, t.j, t.ns, n);
     if (box) {
       splitBoxes++;
-      const a = t.ns ? x0 : y0, b = t.ns ? L.cellX(t.i + n) : L.cellY(t.j + n), v = box.line;
+      const a = t.ns ? x0 : y0;
+      const b = t.ns ? L.cellX(t.i + n) : L.cellY(t.j + n);
+      const v = box.line;
       for (const [p, q] of [[a, box.bar], [box.bar, b]]) walls.push({ c: t.ns ? [p, v, q, v] : [v, p, v, q], door: DOOR.door });
     } else {
       for (let k = 0; k < n; k++) middleDoor(t.ns ? t.i + k : t.i, t.ns ? t.j : t.j + k, t.ns);
@@ -1370,7 +1433,8 @@ function traceGrid(gray, w, h, threshold, L, corr, opts = {}) {
     while (st.length) {
       const c = st.pop();
       n++;
-      const i = c % nx, j = (c / nx) | 0;
+      const i = c % nx;
+      const j = (c / nx) | 0;
       for (const [a, b] of [[i - 1, j], [i + 1, j], [i, j - 1], [i, j + 1]]) {
         if (isFloor(a, b) && comp[b * nx + a] === -1) {
           comp[b * nx + a] = sizes.length;
@@ -1408,12 +1472,14 @@ function fillFloor(rock, w, h, fills, pitch) {
   let unplaced = 0;
   const reach = Math.max(1, Math.round(0.1 * pitch));
   for (const [fx, fy] of fills) {
-    const x = Math.round(fx), y = Math.round(fy);
+    const x = Math.round(fx);
+    const y = Math.round(fy);
     let id = -1;
     for (let d = 0; d <= reach && id < 0; d++) {
       for (let dy = -d; dy <= d && id < 0; dy++) {
         for (let dx = -d; dx <= d && id < 0; dx++) {
-          const X = x + dx, Y = y + dy;
+          const X = x + dx;
+          const Y = y + dy;
           if (X >= 0 && Y >= 0 && X < w && Y < h && lab[Y * w + X] >= 0) id = lab[Y * w + X];
         }
       }
@@ -1434,19 +1500,24 @@ function fillFloor(rock, w, h, fills, pitch) {
  */
 function restateAlong(walls, alongs, pitch) {
   if (!alongs.length) return {};
-  let restated = 0, missed = 0;
+  let restated = 0;
+  let missed = 0;
   for (const { a, b, is } of alongs) {
     const near = (p) => {
-      let best = -1, d = 0.5 * pitch;
+      let best = -1;
+      let d = 0.5 * pitch;
       walls.forEach((s, i) => { const e = pointToSegment(p[0], p[1], s.c); if (e <= d) { d = e; best = i; } });
       return best < 0 ? null : walls[best];
     };
-    const sa = near(a), sb = near(b);
+    const sa = near(a);
+    const sb = near(b);
     if (!sa || !sb || sa.loop !== sb.loop) { missed++; continue; }
     const ring = walls.filter((s) => s.loop === sa.loop).sort((p, q) => p.k - q.k);
-    const ia = ring.indexOf(sa), ib = ring.indexOf(sb);
+    const ia = ring.indexOf(sa);
+    const ib = ring.indexOf(sb);
     const len = (s) => Math.hypot(s.c[2] - s.c[0], s.c[3] - s.c[1]);
-    const fwd = [], back = [];
+    const fwd = [];
+    const back = [];
     for (let i = ia; ; i = (i + 1) % ring.length) { fwd.push(ring[i]); if (i === ib) break; }
     for (let i = ia; ; i = (i - 1 + ring.length) % ring.length) { back.push(ring[i]); if (i === ib) break; }
     const pick = fwd.reduce((n, s) => n + len(s), 0) <= back.reduce((n, s) => n + len(s), 0) ? fwd : back;
@@ -1475,11 +1546,13 @@ function floorLoops(rock, w, h) {
   for (let y = 0; y <= h; y++) {
     for (let x = 0; x <= w; x++) {
       if (x < w) {
-        const up = isFloor(x, y - 1), dn = isFloor(x, y);
+        const up = isFloor(x, y - 1);
+        const dn = isFloor(x, y);
         if (up !== dn) dn ? add(x + 1, y, x, y) : add(x, y, x + 1, y);
       }
       if (y < h) {
-        const lf = isFloor(x - 1, y), rt = isFloor(x, y);
+        const lf = isFloor(x - 1, y);
+        const rt = isFloor(x, y);
         if (lf !== rt) rt ? add(x, y, x, y + 1) : add(x, y + 1, x, y);
       }
     }
@@ -1487,10 +1560,12 @@ function floorLoops(rock, w, h) {
   const loops = [];
   for (const [k0, list0] of out) {
     while (list0.length) {
-      const sx = k0 % W, sy = (k0 / W) | 0;
+      const sx = k0 % W;
+      const sy = (k0 / W) | 0;
       const pts = [[sx, sy]];
       let [nx, ny] = list0.pop();
-      let dx = nx - sx, dy = ny - sy;
+      let dx = nx - sx;
+      let dy = ny - sy;
       let guard = 0;
       while (!(nx === sx && ny === sy) && guard++ < 1e7) {
         pts.push([nx, ny]);
@@ -1528,14 +1603,18 @@ function contourDoors(gray, rock, w, h, pitch) {
   const reach = Math.round(0.25 * pitch);
   const doors = [];
   for (const c of comps) {
-    const bw = c.maxx - c.minx + 1, bh = c.maxy - c.miny + 1;
-    const long = Math.max(bw, bh), short = Math.min(bw, bh);
+    const bw = c.maxx - c.minx + 1;
+    const bh = c.maxy - c.miny + 1;
+    const long = Math.max(bw, bh);
+    const short = Math.min(bw, bh);
     if (long < 0.3 * pitch || long > pitch || short < 0.08 * pitch || short > 0.5 * pitch) continue;
     if (long / short < 1.6 || c.area / (bw * bh) < 0.6) continue;
-    const cx = (c.minx + c.maxx) >> 1, cy = (c.miny + c.maxy) >> 1;
+    const cx = (c.minx + c.maxx) >> 1;
+    const cy = (c.miny + c.maxy) >> 1;
     if (rock[cy * w + cx]) continue;
     const horiz = bw >= bh;
-    let endA = false, endB = false;
+    let endA = false;
+    let endB = false;
     for (let d = 1; d <= reach; d++) {
       if (horiz) {
         endA ||= rockAt(c.minx - d, cy);
@@ -1566,22 +1645,31 @@ function paperDoors(gray, rock, w, h, pitch, zone, keep) {
   // where hatching mixes the two.
   const r = Math.max(1, Math.round(0.1 * pitch));
   const tint = (x, y) => {
-    let n = 0, off = 0;
-    for (let j = y - r; j <= y + r; j++) for (let i = x - r; i <= x + r; i++) {
-      n++;
-      if (i < 0 || j < 0 || i >= w || j >= h || rock[j * w + i] || light[j * w + i] || gray[j * w + i] < INK) off++;
+    let n = 0;
+    let off = 0;
+    for (let j = y - r; j <= y + r; j++) {
+      for (let i = x - r; i <= x + r; i++) {
+        n++;
+        if (i < 0 || j < 0 || i >= w || j >= h || rock[j * w + i] || light[j * w + i] || gray[j * w + i] < INK) off++;
+      }
     }
     return off <= 0.15 * n;
   };
   const reach = Math.round(0.25 * pitch);
-  const doors = [], kept = new Set();
+  const doors = [];
+  const kept = new Set();
   for (const c of comps) {
-    const bw = c.maxx - c.minx + 1, bh = c.maxy - c.miny + 1;
-    const long = Math.max(bw, bh), short = Math.min(bw, bh);
+    const bw = c.maxx - c.minx + 1;
+    const bh = c.maxy - c.miny + 1;
+    const long = Math.max(bw, bh);
+    const short = Math.min(bw, bh);
     if (long < 0.3 * pitch || long > 1.25 * pitch || short < 0.08 * pitch || short > 0.5 * pitch) continue;
     if (long / short < 1.6 || c.area / (bw * bh) < 0.5) continue;
-    const cx = (c.minx + c.maxx) >> 1, cy = (c.miny + c.maxy) >> 1, horiz = bw >= bh;
-    let endA = false, endB = false;
+    const cx = (c.minx + c.maxx) >> 1;
+    const cy = (c.miny + c.maxy) >> 1;
+    const horiz = bw >= bh;
+    let endA = false;
+    let endB = false;
     for (let d = 1; d <= reach; d++) {
       endA ||= horiz ? solid(c.minx - d, cy) : solid(cx, c.miny - d);
       endB ||= horiz ? solid(c.maxx + d, cy) : solid(cx, c.maxy + d);
@@ -1598,11 +1686,15 @@ function paperDoors(gray, rock, w, h, pitch, zone, keep) {
 
 /** Clear the rock within `depth` pixels of segment `c` on either side, between its two ends. */
 function openDoorway(rock, w, h, c, depth) {
-  const [x0, y0, x1, y1] = c, dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1;
+  const [x0, y0, x1, y1] = c;
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  const L = Math.hypot(dx, dy) || 1;
   const pad = Math.ceil(depth) + 1;
   for (let y = Math.max(0, Math.floor(Math.min(y0, y1) - pad)); y <= Math.min(h - 1, Math.ceil(Math.max(y0, y1) + pad)); y++) {
     for (let x = Math.max(0, Math.floor(Math.min(x0, x1) - pad)); x <= Math.min(w - 1, Math.ceil(Math.max(x0, x1) + pad)); x++) {
-      const u = ((x - x0) * dx + (y - y0) * dy) / L, v = ((x - x0) * dy - (y - y0) * dx) / L;
+      const u = ((x - x0) * dx + (y - y0) * dy) / L;
+      const v = ((x - x0) * dy - (y - y0) * dx) / L;
       if (u >= 0 && u <= L && Math.abs(v) <= depth) rock[y * w + x] = 0;
     }
   }
@@ -1615,7 +1707,8 @@ function openDoorway(rock, w, h, c, depth) {
  * back from that edge.
  */
 function closeRock(rock, w, h, e) {
-  const W = w + 2 * e, H = h + 2 * e;
+  const W = w + 2 * e;
+  const H = h + 2 * e;
   const pad = new Uint8Array(W * H).fill(1);
   for (let y = 0; y < h; y++) pad.set(rock.subarray(y * w, (y + 1) * w), (y + e) * W + e);
   const shut = morph(morph(pad, W, H, e, false), W, H, e, true);
@@ -1689,7 +1782,8 @@ function traceContour(gray, w, h, threshold, L, corr, { close = 0, speck = 0 } =
   for (const loop of floorLoops(rock, w, h)) {
     if (loop.length < 2 * L.pitch) continue;
     loops++;
-    let far = 0, fd = -1;
+    let far = 0;
+    let fd = -1;
     for (let i = 0; i < loop.length; i++) {
       const d = Math.hypot(loop[i][0] - loop[0][0], loop[i][1] - loop[0][1]);
       if (d > fd) { fd = d; far = i; }
@@ -1746,7 +1840,8 @@ function traceContour(gray, w, h, threshold, L, corr, { close = 0, speck = 0 } =
   // passage is closed at its sides. The outline elsewhere is left as traced.
   let unplaced = 0;
   const floorShare = (i, j) => {
-    let f = 0, n = 0;
+    let f = 0;
+    let n = 0;
     for (let y = Math.max(0, Math.round(L.cellY(j))); y < Math.min(h, Math.round(L.cellY(j + 1))); y++) {
       for (let x = Math.max(0, Math.round(L.cellX(i))); x < Math.min(w, Math.round(L.cellX(i + 1))); x++) { n++; if (!rock[y * w + x]) f++; }
     }
@@ -1762,7 +1857,10 @@ function traceContour(gray, w, h, threshold, L, corr, { close = 0, speck = 0 } =
       continue;
     }
     const ns = nsFloor > ewFloor;
-    const x0 = L.cellX(i), y0 = L.cellY(j), x1 = L.cellX(i + 1), y1 = L.cellY(j + 1);
+    const x0 = L.cellX(i);
+    const y0 = L.cellY(j);
+    const x1 = L.cellX(i + 1);
+    const y1 = L.cellY(j + 1);
     const inCell = ({ c }) => c[0] >= x0 && c[0] <= x1 && c[2] >= x0 && c[2] <= x1 && c[1] >= y0 && c[1] <= y1 && c[3] >= y0 && c[3] <= y1;
     walls = walls.filter((s) => !(s.door && inCell(s)));
     if (floorShare(i, j) < 0.5) {
@@ -1774,7 +1872,8 @@ function traceContour(gray, w, h, threshold, L, corr, { close = 0, speck = 0 } =
         : [[i, j - 1, [x0, y0, x1, y0]], [i, j + 1, [x0, y1, x1, y1]]];
       for (const [fi, fj, c] of flanks) if (floorShare(fi, fj) < 0.5) walls.push({ c, door: DOOR.none });
     }
-    const cx = x0 + L.ppx / 2, cy = y0 + L.ppy / 2;
+    const cx = x0 + L.ppx / 2;
+    const cy = y0 + L.ppy / 2;
     const across = state === "secret"
       ? (ns ? [[x0, y0, x1, y0], [x0, y1, x1, y1]] : [[x0, y0, x0, y1], [x1, y0, x1, y1]])
       : [ns ? [x0, cy, x1, cy] : [cx, y0, cx, y1]];
@@ -1799,7 +1898,8 @@ function traceContour(gray, w, h, threshold, L, corr, { close = 0, speck = 0 } =
 
 /** A square min (`erode`) or max filter of radius `e`, separable. */
 function morph(src, w, h, e, erode) {
-  const tmp = new Uint8Array(w * h), dst = new Uint8Array(w * h);
+  const tmp = new Uint8Array(w * h);
+  const dst = new Uint8Array(w * h);
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       let v = erode ? 1 : 0;
@@ -1837,8 +1937,14 @@ function thin(sk, w, h) {
       for (let y = 0; y < h; y++) {
         for (let x = 0; x < w; x++) {
           if (!sk[y * w + x]) continue;
-          const p2 = at(x, y - 1), p3 = at(x + 1, y - 1), p4 = at(x + 1, y), p5 = at(x + 1, y + 1);
-          const p6 = at(x, y + 1), p7 = at(x - 1, y + 1), p8 = at(x - 1, y), p9 = at(x - 1, y - 1);
+          const p2 = at(x, y - 1);
+          const p3 = at(x + 1, y - 1);
+          const p4 = at(x + 1, y);
+          const p5 = at(x + 1, y + 1);
+          const p6 = at(x, y + 1);
+          const p7 = at(x - 1, y + 1);
+          const p8 = at(x - 1, y);
+          const p9 = at(x - 1, y - 1);
           const B = p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9;
           if (B < 2 || B > 6) continue;
           const seq = [p2, p3, p4, p5, p6, p7, p8, p9, p2];
@@ -1892,11 +1998,14 @@ function strokeDepth(mask, w, h) {
  */
 function strokeGraph(sk, w, h) {
   const nb = (q) => {
-    const x = q % w, y = (q / w) | 0, out = [];
+    const x = q % w;
+    const y = (q / w) | 0;
+    const out = [];
     for (let dy = -1; dy <= 1; dy++) {
       for (let dx = -1; dx <= 1; dx++) {
         if (!dx && !dy) continue;
-        const X = x + dx, Y = y + dy;
+        const X = x + dx;
+        const Y = y + dy;
         if (X >= 0 && Y >= 0 && X < w && Y < h && sk[Y * w + X]) out.push(Y * w + X);
       }
     }
@@ -1918,7 +2027,8 @@ function strokeGraph(sk, w, h) {
         px.push(n);
       }
     }
-    let sx = 0, sy = 0;
+    let sx = 0;
+    let sy = 0;
     for (const p of px) {
       sx += p % w;
       sy += (p / w) | 0;
@@ -1933,7 +2043,8 @@ function strokeGraph(sk, w, h) {
       for (const n0 of nb(q)) {
         if (deg[n0] !== 2 || seen[n0]) continue;
         const pts = [[n.x, n.y]];
-        let prev = q, cur = n0;
+        let prev = q;
+        let cur = n0;
         while (deg[cur] === 2 && !seen[cur]) {
           seen[cur] = 1;
           pts.push(xy(cur));
@@ -1951,7 +2062,8 @@ function strokeGraph(sk, w, h) {
   for (let q = 0; q < sk.length; q++) {
     if (!sk[q] || deg[q] !== 2 || seen[q]) continue;
     const pts = [];
-    let prev = nb(q)[0], cur = q;
+    let prev = nb(q)[0];
+    let cur = q;
     while (!seen[cur]) {
       seen[cur] = 1;
       pts.push(xy(cur));
@@ -2021,14 +2133,16 @@ function drawnBoxes(gray, thick, w, h, cut, L) {
   const { lab, comps } = components(light, w, h, 1);
   const sums = new Map();
   for (const c of comps) {
-    const bw = c.maxx - c.minx + 1, bh = c.maxy - c.miny + 1;
+    const bw = c.maxx - c.minx + 1;
+    const bh = c.maxy - c.miny + 1;
     if (Math.max(bw, bh) < 0.15 * pitch || Math.max(bw, bh) > 2.6 * pitch || c.area > 1.2 * pitch * pitch || c.area < LEAF_AREA * pitch * pitch) continue;
     sums.set(c.id, { small: c.area < BOX_AREA * pitch * pitch, id: c.id, n: 0, sx: 0, sy: 0, sxx: 0, syy: 0, sxy: 0, px: [] });
   }
   for (let i = 0; i < lab.length; i++) {
     const m = sums.get(lab[i]);
     if (!m) continue;
-    const x = i % w, y = (i / w) | 0;
+    const x = i % w;
+    const y = (i / w) | 0;
     m.n++;
     m.sx += x;
     m.sy += y;
@@ -2039,23 +2153,32 @@ function drawnBoxes(gray, thick, w, h, cut, L) {
   }
   const shapes = [];
   for (const m of sums.values()) {
-    const cx = m.sx / m.n, cy = m.sy / m.n;
-    const vxx = m.sxx / m.n - cx * cx, vyy = m.syy / m.n - cy * cy, vxy = m.sxy / m.n - cx * cy;
+    const cx = m.sx / m.n;
+    const cy = m.sy / m.n;
+    const vxx = m.sxx / m.n - cx * cx;
+    const vyy = m.syy / m.n - cy * cy;
+    const vxy = m.sxy / m.n - cx * cy;
     const spread = Math.sqrt((vxx - vyy) ** 2 + 4 * vxy * vxy);
     const ratio = Math.sqrt((vxx + vyy + spread) / Math.max(1e-9, vxx + vyy - spread));
     const ang = 0.5 * Math.atan2(2 * vxy, vxx - vyy);
     for (const u of ratio >= 1.4 ? [[Math.cos(ang), Math.sin(ang)]] : [[1, 0], [0, 1]]) {
-      let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
+      let a0 = Infinity;
+      let a1 = -Infinity;
+      let b0 = Infinity;
+      let b1 = -Infinity;
       for (const i of m.px) {
-        const dx = (i % w) - cx, dy = ((i / w) | 0) - cy;
-        const a = dx * u[0] + dy * u[1], b = -dx * u[1] + dy * u[0];
+        const dx = (i % w) - cx;
+        const dy = ((i / w) | 0) - cy;
+        const a = dx * u[0] + dy * u[1];
+        const b = -dx * u[1] + dy * u[0];
         if (a < a0) a0 = a;
         if (a > a1) a1 = a;
         if (b < b0) b0 = b;
         if (b > b1) b1 = b;
       }
       // The erosion took a pixel off every side; it is given back here.
-      const len = a1 - a0 + 3, wid = b1 - b0 + 3;
+      const len = a1 - a0 + 3;
+      const wid = b1 - b0 + 3;
       if (len < 0.2 * pitch || len > 2.5 * pitch || wid < 0.06 * pitch || wid > 0.5 * pitch || m.n < 0.6 * (len - 2) * (wid - 2)) continue;
       const c = [cx + u[0] * (a0 + a1) / 2 - u[1] * (b0 + b1) / 2, cy + u[1] * (a0 + a1) / 2 + u[0] * (b0 + b1) / 2];
       shapes.push({ c, u, hl: len / 2, hw: wid / 2, split: false, small: m.small, comps: [m.id] });
@@ -2064,14 +2187,20 @@ function drawnBoxes(gray, thick, w, h, cut, L) {
   const merged = [];
   for (let i = 0; i < shapes.length; i++) {
     for (let j = i + 1; j < shapes.length; j++) {
-      const A = shapes[i], B = shapes[j];
+      const A = shapes[i];
+      const B = shapes[j];
       if (A.comps[0] === B.comps[0] || Math.abs(A.u[0] * B.u[0] + A.u[1] * B.u[1]) < 0.97) continue;
-      const dx = B.c[0] - A.c[0], dy = B.c[1] - A.c[1];
-      const along = dx * A.u[0] + dy * A.u[1], across = Math.abs(-dx * A.u[1] + dy * A.u[0]);
+      const dx = B.c[0] - A.c[0];
+      const dy = B.c[1] - A.c[1];
+      const along = dx * A.u[0] + dy * A.u[1];
+      const across = Math.abs(-dx * A.u[1] + dy * A.u[0]);
       const bar = Math.abs(along) - A.hl - B.hl;
       if (across > 0.1 * pitch || bar < -1 || bar > 0.15 * pitch || Math.abs(A.hw - B.hw) > 0.35 * Math.max(A.hw, B.hw)) continue;
       const s = Math.sign(along) || 1;
-      const lo = -A.hl, hi = Math.abs(along) + B.hl, mid = (lo + hi) / 2, gap = (A.hl + Math.abs(along) - B.hl) / 2;
+      const lo = -A.hl;
+      const hi = Math.abs(along) + B.hl;
+      const mid = (lo + hi) / 2;
+      const gap = (A.hl + Math.abs(along) - B.hl) / 2;
       const at = (t) => [A.c[0] + A.u[0] * s * t, A.c[1] + A.u[1] * s * t];
       merged.push({ c: at(mid), u: A.u, hl: (hi - lo) / 2, hw: Math.max(A.hw, B.hw), split: true, bar: at(gap), comps: [A.comps[0], B.comps[0]] });
     }
@@ -2132,25 +2261,31 @@ const WINDOW_SPLAY = 1.2;
  * @returns {{a: number[], b: number[]}[]} each throat's two ink ends, in render pixels
  */
 function windowThroats(thick, w, h, pitch, drops) {
-  const wmax = WINDOW_WIDTH * pitch, reach = 2 * wmax, kmax = Math.round(0.3 * pitch), jamb = WINDOW_JAMB * pitch;
+  const wmax = WINDOW_WIDTH * pitch;
+  const reach = 2 * wmax;
+  const kmax = Math.round(0.3 * pitch);
+  const jamb = WINDOW_JAMB * pitch;
   const ink = (x, y) => {
     x = Math.round(x);
     y = Math.round(y);
     return x >= 0 && y >= 0 && x < w && y < h && thick[y * w + x] === 1;
   };
-  const K = 32, dirs = [];
+  const K = 32;
+  const dirs = [];
   for (let k = 0; k < K; k++) dirs.push([Math.cos((2 * Math.PI * k) / K), Math.sin((2 * Math.PI * k) / K)]);
   // The paper run through a point along ±d to the ink on each side; null where a side has none near.
   const gap = (x, y, d) => {
     if (ink(x, y)) return null;
-    let a = 0, b = 0;
+    let a = 0;
+    let b = 0;
     while (a < reach && !ink(x - d[0] * (a + 1), y - d[1] * (a + 1))) a++;
     while (b < reach && !ink(x + d[0] * (b + 1), y + d[1] * (b + 1))) b++;
     return a >= reach || b >= reach ? null : { len: a + b + 1, a, b };
   };
   // The length of the ink run through a point along ±v.
   const band = (x, y, v) => {
-    let a = 0, b = 0;
+    let a = 0;
+    let b = 0;
     while (a < pitch && ink(x - v[0] * (a + 1), y - v[1] * (a + 1))) a++;
     while (b < pitch && ink(x + v[0] * (b + 1), y + v[1] * (b + 1))) b++;
     return a + b + 1;
@@ -2165,7 +2300,8 @@ function windowThroats(thick, w, h, pitch, drops) {
         let t = 1;
         while (t <= wmax && !ink(x + d[0] * t, y + d[1] * t)) t++;
         if (t > wmax || t < 3) continue;
-        let ja = 0, jb = 0;
+        let ja = 0;
+        let jb = 0;
         while (ja < 2 * pitch && ink(x - d[0] * (ja + 1), y - d[1] * (ja + 1))) ja++;
         while (jb < 2 * pitch && ink(x + d[0] * (t + jb), y + d[1] * (t + jb))) jb++;
         if (ja < jamb || jb < jamb) continue;
@@ -2179,7 +2315,8 @@ function windowThroats(thick, w, h, pitch, drops) {
         if (g0 === null) continue;
         // Step off the throat both ways while each side's ink moves smoothly,
         // which is to say while both jambs still stand beside the gap.
-        let widest = g0.len, least = g0.len;
+        let widest = g0.len;
+        let least = g0.len;
         for (const sgn of [-1, 1]) {
           let prev = g0;
           for (let k = 1; k <= kmax; k++) {
@@ -2197,10 +2334,11 @@ function windowThroats(thick, w, h, pitch, drops) {
   }
   found.sort((p, q) => p.t - q.t);
   const throats = [];
-  for (const f of found) if (!throats.some((g) => Math.hypot(g.m[0] - f.m[0], g.m[1] - f.m[1]) < 0.3 * pitch)) throats.push(f);
+  for (const f of found) if (throats.every((g) => !(Math.hypot(g.m[0] - f.m[0], g.m[1] - f.m[1]) < 0.3 * pitch))) throats.push(f);
   const dropped = new Set();
   for (const [px, py] of drops) {
-    let best = -1, near = 0.5 * pitch;
+    let best = -1;
+    let near = 0.5 * pitch;
     throats.forEach((g, k) => {
       const dd = Math.hypot(g.m[0] - px, g.m[1] - py);
       if (dd <= near) { near = dd; best = k; }
@@ -2214,10 +2352,12 @@ function windowThroats(thick, w, h, pitch, drops) {
 function drawBridge(mask, label, w, h, [ax, ay], [bx, by], r, id) {
   const steps = Math.max(1, Math.ceil(2 * Math.hypot(bx - ax, by - ay)));
   for (let i = 0; i <= steps; i++) {
-    const cx = ax + ((bx - ax) * i) / steps, cy = ay + ((by - ay) * i) / steps;
+    const cx = ax + ((bx - ax) * i) / steps;
+    const cy = ay + ((by - ay) * i) / steps;
     for (let dy = -r; dy <= r; dy++) {
       for (let dx = -r; dx <= r; dx++) {
-        const x = Math.round(cx + dx), y = Math.round(cy + dy);
+        const x = Math.round(cx + dx);
+        const y = Math.round(cy + dy);
         if (x < 0 || y < 0 || x >= w || y >= h || dx * dx + dy * dy > r * r || mask[y * w + x]) continue;
         mask[y * w + x] = 1;
         label[y * w + x] = id;
@@ -2236,7 +2376,7 @@ function windowRuns(pts, closed, label, w) {
   const at = ([x, y]) => label[Math.round(y) * w + Math.round(x)];
   if (closed) {
     const k = pts.findIndex((q, i) => at(q) !== at(pts[(i - 1 + pts.length) % pts.length]));
-    if (k >= 0) pts = [...pts.slice(k), ...pts.slice(0, k + 1)];
+    if (k !== -1) pts = [...pts.slice(k), ...pts.slice(0, k + 1)];
   }
   const runs = [];
   let cur = { id: at(pts[0]), pts: [pts[0]] };
@@ -2284,11 +2424,13 @@ function traceStroke(gray, w, h, threshold, L, corr, { opening = STROKE_OPENING 
   for (const pts of corr.floorCuts) paintStroke(thick, w, h, pts, 0, pitch);
   // A dropped mark is never the largest stroke network, which is the plan
   // itself. Dropping a mark only erases it, so one labelling serves every point.
-  let dropped = 0, refused = 0;
+  let dropped = 0;
+  let refused = 0;
   const strokes = components(thick, w, h, 1);
   const largest = strokes.comps.reduce((a, b) => (b.area > a.area ? b : a), { id: -1, area: 0 });
   for (const [px, py] of corr.islands) {
-    const x = Math.round(px), y = Math.round(py);
+    const x = Math.round(px);
+    const y = Math.round(py);
     if (x < 0 || y < 0 || x >= w || y >= h || !thick[y * w + x]) continue;
     if (strokes.lab[y * w + x] === largest.id) refused++;
     else if (flipComponentAt(thick, w, h, x, y)) dropped++;
@@ -2307,11 +2449,14 @@ function traceStroke(gray, w, h, threshold, L, corr, { opening = STROKE_OPENING 
   // the door hangs in, however short, and is never a tine.
   const boxEnds = doorBoxes.flatMap((b) => [-1, 1].map((s) => ({ x: b.c[0] + b.u[0] * s * b.hl, y: b.c[1] + b.u[1] * s * b.hl, ux: b.u[0] * s, uy: b.u[1] * s, hw: b.hw })));
   const intoDoor = (free, root) => {
-    const f = nodes[free], r = nodes[root];
+    const f = nodes[free];
+    const r = nodes[root];
     const len = Math.hypot(f.x - r.x, f.y - r.y) || 1;
     return boxEnds.some((e) => {
-      const ax = f.x - e.x, ay = f.y - e.y;
-      const along = ax * e.ux + ay * e.uy, across = Math.abs(-ax * e.uy + ay * e.ux);
+      const ax = f.x - e.x;
+      const ay = f.y - e.y;
+      const along = ax * e.ux + ay * e.uy;
+      const across = Math.abs(-ax * e.uy + ay * e.ux);
       return along >= -0.05 * pitch && along <= 0.33 * pitch && across <= e.hw && -((f.x - r.x) * e.ux + (f.y - r.y) * e.uy) / len >= 0.9;
     });
   };
@@ -2326,7 +2471,8 @@ function traceStroke(gray, w, h, threshold, L, corr, { opening = STROKE_OPENING 
     changed = false;
     for (const p of live) {
       if (!p.alive || p.closed) continue;
-      const freeA = ends[p.a] === 1, freeB = ends[p.b] === 1;
+      const freeA = ends[p.a] === 1;
+      const freeB = ends[p.b] === 1;
       const tine = (freeA && ends[p.b] >= 3 && p.len <= 1.5 * nodeDepth(p.b) + 0.1 * pitch && !intoDoor(p.a, p.b))
         || (freeB && ends[p.a] >= 3 && p.len <= 1.5 * nodeDepth(p.a) + 0.1 * pitch && !intoDoor(p.b, p.a));
       const mark = freeA && freeB && p.len < 0.25 * pitch;
@@ -2357,7 +2503,8 @@ function traceStroke(gray, w, h, threshold, L, corr, { opening = STROKE_OPENING 
     }
     let poly;
     if (p.closed) {
-      let far = 0, fd = -1;
+      let far = 0;
+      let fd = -1;
       for (let i = 0; i < p.pts.length; i++) {
         const dd = Math.hypot(p.pts[i][0] - p.pts[0][0], p.pts[i][1] - p.pts[0][1]);
         if (dd > fd) { fd = dd; far = i; }
@@ -2376,20 +2523,25 @@ function traceStroke(gray, w, h, threshold, L, corr, { opening = STROKE_OPENING 
     const n = [-b.u[1], b.u[0]];
     const toBox = ([x, y]) => [(x - b.c[0]) * b.u[0] + (y - b.c[1]) * b.u[1], (x - b.c[0]) * n[0] + (y - b.c[1]) * n[1]];
     const fromBox = ([a, v]) => [b.c[0] + b.u[0] * a + n[0] * v, b.c[1] + b.u[1] * a + n[1] * v];
-    const p = toBox([s.c[0], s.c[1]]), q = toBox([s.c[2], s.c[3]]);
+    const p = toBox([s.c[0], s.c[1]]);
+    const q = toBox([s.c[2], s.c[3]]);
     return cutBox({ ...s, c: [...p, ...q] }, -b.hl - padA, -b.hw - padB, b.hl + padA, b.hw + padB).map((r) => ({ ...r, c: [...fromBox([r.c[0], r.c[1]]), ...fromBox([r.c[2], r.c[3]])] }));
   };
-  const padA = Math.max(1, 0.03 * pitch), padB = Math.max(2, 0.08 * pitch);
+  const padA = Math.max(1, 0.03 * pitch);
+  const padB = Math.max(2, 0.08 * pitch);
   for (const b of doorBoxes) walls = walls.flatMap((s) => rectCut(s, b, padA, padB));
   const reach = 0.33 * pitch;
   const reachWall = (b, sgn) => {
     const end = [b.c[0] + b.u[0] * sgn * b.hl, b.c[1] + b.u[1] * sgn * b.hl];
-    let best = null, bd = Infinity;
+    let best = null;
+    let bd = Infinity;
     for (const s of walls) {
       if (s.door) continue;
       for (const p of [[s.c[0], s.c[1]], [s.c[2], s.c[3]]]) {
-        const dx = p[0] - end[0], dy = p[1] - end[1];
-        const along = sgn * (dx * b.u[0] + dy * b.u[1]), across = Math.abs(-dx * b.u[1] + dy * b.u[0]);
+        const dx = p[0] - end[0];
+        const dy = p[1] - end[1];
+        const along = sgn * (dx * b.u[0] + dy * b.u[1]);
+        const across = Math.abs(-dx * b.u[1] + dy * b.u[0]);
         if (along < -padA - 1 || along > reach || across > b.hw + 0.05 * pitch) continue;
         const dd = Math.hypot(dx, dy);
         if (dd < bd) { bd = dd; best = p; }
@@ -2399,7 +2551,8 @@ function traceStroke(gray, w, h, threshold, L, corr, { opening = STROKE_OPENING 
   };
   const kinds = { door: 0, split: 0 };
   doorBoxes.forEach((b, id) => {
-    const p0 = reachWall(b, -1), p1 = reachWall(b, 1);
+    const p0 = reachWall(b, -1);
+    const p1 = reachWall(b, 1);
     if (!b.split) {
       kinds.door++;
       walls.push({ c: [...p0, ...p1], door: DOOR.door, box: id });
@@ -2415,9 +2568,12 @@ function traceStroke(gray, w, h, threshold, L, corr, { opening = STROKE_OPENING 
   for (const [key, state] of corr.cells) {
     if (state !== "door" && state !== "secret") continue;
     const [i, j] = key.split(",").map(Number);
-    const x0 = L.cellX(i), y0 = L.cellY(j), x1 = L.cellX(i + 1), y1 = L.cellY(j + 1);
+    const x0 = L.cellX(i);
+    const y0 = L.cellY(j);
+    const x1 = L.cellX(i + 1);
+    const y1 = L.cellY(j + 1);
     const id = doorBoxes.findIndex((b) => b.c[0] >= x0 && b.c[0] < x1 && b.c[1] >= y0 && b.c[1] < y1);
-    if (id < 0) {
+    if (id === -1) {
       unplaced++;
       continue;
     }
@@ -2504,7 +2660,8 @@ export function traceStoreys(images, extraction, scale) {
   crops.forEach((crop, storey) => {
     const corrections = (extraction.walls.corrections ?? []).filter((k) => correctionPoints(k).every((p) => inCrop(p, crop)));
     const one = traceCrop(images[storey], { ...extraction, crop, levels: undefined, walls: { ...extraction.walls, corrections } }, scale);
-    const dx = crop.x - extraction.crop.x, dy = crop.y - extraction.crop.y;
+    const dx = crop.x - extraction.crop.x;
+    const dy = crop.y - extraction.crop.y;
     for (const s of one.walls) walls.push({ ...s, c: [s.c[0] - dx, s.c[1] - dy, s.c[2] - dx, s.c[3] - dy], storey });
     for (const [key, v] of Object.entries(one.digest)) if (typeof v === "number") digest[key] = (digest[key] ?? 0) + v;
   });

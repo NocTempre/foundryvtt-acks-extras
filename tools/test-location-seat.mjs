@@ -39,7 +39,7 @@ const template = fs.readFileSync("templates/location/location-sheet.hbs", "utf8"
 /* -------------------------------------------- */
 
 const ALL_TABS = ["contents", "notes", "recruitment", "henchmen", "mercenaries", "specialists", "trade", "ventures", "storage", "research", "things", "gmSettings", "gmView"];
-const MARKET_TABS = JSON.parse(source.match(/const MARKET_TABS = (\[[^\]]*\]);/)[1]);
+const MARKET_TABS = JSON.parse((/const MARKET_TABS = (\[[^\]]*\]);/.exec(source))[1]);
 const head = source.indexOf("#prepareVisibleTabs(context) {");
 assert.ok(head > 0, "the tab decision was found");
 const body = source.slice(head + "#prepareVisibleTabs(context) {".length, source.indexOf("\n  }\n", head));
@@ -48,7 +48,7 @@ const decide = new Function("game", "MARKET_TABS", `return function (context) {$
 /** A seat's tab ids for a place: `level` is the seat's permission level on it, `isGM` its role. */
 function tabsFor({ isGM = false, level = "NONE", hasMarket = true } = {}) {
   const need = { NONE: 0, LIMITED: 1, OBSERVER: 2, OWNER: 3 };
-  const actor = { testUserPermission: (user, want) => !!user.isGM || need[level] >= need[want] };
+  const actor = { testUserPermission: (user, want) => Boolean(user.isGM) || need[level] >= need[want] };
   const user = { isGM };
   const sheet = {
     // Core's `isEditable`: the seat owns the place.
@@ -62,8 +62,8 @@ function tabsFor({ isGM = false, level = "NONE", hasMarket = true } = {}) {
   return Object.keys(decide({ user }, MARKET_TABS).call(sheet, context));
 }
 
-const JUDGE_TABS = ["things", "gmView"];
-const playerTabs = ALL_TABS.filter((id) => !["storage", "gmSettings"].includes(id) && !JUDGE_TABS.includes(id));
+const JUDGE_TABS = new Set(["things", "gmView"]);
+const playerTabs = ALL_TABS.filter((id) => !["storage", "gmSettings"].includes(id) && !JUDGE_TABS.has(id));
 
 ok("a Judge's seat has every tab, in the sheet's order", () => {
   assert.deepEqual(tabsFor({ isGM: true, level: "NONE" }), ALL_TABS);
@@ -83,7 +83,7 @@ ok("a Judge's seat gets the sheet's own tab map back whole", () => {
 });
 
 ok("an owner has Storage and Settings, and keeps Things and GM View out", () => {
-  assert.deepEqual(tabsFor({ level: "OWNER" }), ALL_TABS.filter((id) => !JUDGE_TABS.includes(id)));
+  assert.deepEqual(tabsFor({ level: "OWNER" }), ALL_TABS.filter((id) => !JUDGE_TABS.has(id)));
 });
 
 ok("an observer has Storage and neither Settings nor a Judge tab", () => {
@@ -128,7 +128,7 @@ const groups = [
 ];
 
 const observer = (over = {}) => sheet({ isGM: false, editable: false, hasMarket: true, tabs: tabMap(["contents", "notes", "storage", "research"]), holdsGoods: true, canDeposit: true, groups, ...over });
-const judge = (over = {}) => sheet({ isGM: true, editable: true, hasMarket: true, tabs: tabMap(ALL_TABS), holdsGoods: true, canDeposit: true, keying: { count: 0 }, groups: groups.map((g) => ({ ...g, canTake: true, houseControls: !!g.isHouse })), ...over });
+const judge = (over = {}) => sheet({ isGM: true, editable: true, hasMarket: true, tabs: tabMap(ALL_TABS), holdsGoods: true, canDeposit: true, keying: { count: 0 }, groups: groups.map((g) => ({ ...g, canTake: true, houseControls: Boolean(g.isHouse) })), ...over });
 
 ok("an observer's render has the Storage body and no Judge body", () => {
   const sections = sectionsOf(observer());
@@ -225,11 +225,11 @@ ok("an owner's Settings keeps Remove market, and its Add market where there is n
 
 ok("Hold goods, the role select and the note edit follow the editor; the hidden toggle stays the Judge's", () => {
   const roleSelect = /<select name="system\.role">/;
-  assert.ok(has(owner(), "holdGoods") && roleSelect.test(owner()) && has(owner(), "editOccupantNote"), "an owner has all three");
+  assert.ok(has(owner(), "holdGoods") && owner().includes('<select name="system.role">') && has(owner(), "editOccupantNote"), "an owner has all three");
   assert.ok(!has(owner(), "toggleOccupantHidden"), "no hidden toggle for an owner");
   assert.ok(has(judgeFull(), "toggleOccupantHidden") && has(judgeFull(), "editOccupantNote"), "a Judge has both");
   const watcher = observer({ holdsGoods: false, occupants: occupantRows, roleTag: { icon: "fa-door", label: "Gate" } });
-  assert.ok(!has(watcher, "holdGoods") && !roleSelect.test(watcher) && !has(watcher, "editOccupantNote"), "an observer has none");
+  assert.ok(!has(watcher, "holdGoods") && !watcher.includes('<select name="system.role">') && !has(watcher, "editOccupantNote"), "an observer has none");
   assert.match(watcher, /Gate/, "the observer still reads the role as a tag");
 });
 
@@ -262,7 +262,7 @@ ok("the candidate and special-hire removals are drawn for the editor and not the
 
 /** A method's declared parameters and body, cut out of the sheet's source. */
 function bodyOf(name) {
-  const open = new RegExp(`${name.replace(/[#$]/g, "\\$&")}\\(([^)]*)\\) \\{\\n`).exec(source);
+  const open = new RegExp(`${name.replaceAll(/[#$]/g, "\\$&")}\\(([^)]*)\\) \\{\\n`).exec(source);
   assert.ok(open, `${name} was found`);
   const start = open.index + open[0].length;
   return { params: open[1], body: source.slice(start, source.indexOf("\n  }\n", start)) };
@@ -290,7 +290,7 @@ function spies() {
 ok("canSplit and canExportTable are the seat's own create rights", () => {
   // The statement that sets the field, cut out of `_prepareContext` and run over mocks.
   const read = (name, opts) => {
-    const statement = source.match(new RegExp(`context\\.${name} = [^;]*;`))[0];
+    const statement = (new RegExp(`context\\.${name} = [^;]*;`).exec(source))[0];
     const fn = new Function("Actor", "RollTable", "game", "context", statement);
     const context = {};
     fn.call({ isEditable: opts.isEditable }, { canUserCreate: () => opts.actorCreate }, { canUserCreate: () => opts.tableCreate }, { user: {} }, context);
@@ -418,7 +418,7 @@ ok("the Judge's tab bodies keep their order: Things, Storage, Settings, GM View"
 /* -------------------------------------------- */
 
 ok("the Storage controls an observer may press stay live on a sheet it cannot edit", () => {
-  const selector = source.match(/const VIEWER_CONTROLS = '([^']*)'/)[1];
+  const selector = (/const VIEWER_CONTROLS = '([^']*)'/.exec(source))[1];
   for (const action of ["depositHere", "retrieveAll", "retrieveRow"]) assert.ok(selector.includes(`[data-action="${action}"]`), action);
   assert.ok(selector.includes('[data-tab="storage"]') && selector.includes("input[data-pick]"));
   for (const kept of ['[data-tab="trade"]', "[data-research-control]", "[data-candidate-filter]"]) assert.ok(selector.includes(kept), kept);

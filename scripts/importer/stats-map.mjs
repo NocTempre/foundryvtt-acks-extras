@@ -25,7 +25,7 @@ const DAMAGE_GLYPHS = Object.fromEntries(
     e90c: "poisonous",
     e90d: "seismic",
     e910: "varies",
-  }).map(([hex, type]) => [String.fromCodePoint(parseInt(hex, 16)), type]),
+  }).map(([hex, type]) => [String.fromCodePoint(Number.parseInt(hex, 16)), type]),
 );
 
 /**

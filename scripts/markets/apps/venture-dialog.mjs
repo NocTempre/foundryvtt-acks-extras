@@ -84,7 +84,7 @@ export async function openVentureTradeDialog(location, trader) {
     stones: Number(data.stones) || 1,
     direction: data.direction === "sell" ? "sell" : "buy",
     holdUuid: data.hold || "",
-    negotiate: !!data.negotiate,
+    negotiate: Boolean(data.negotiate),
     resolutionId: foundry.utils.randomID(),
   });
   if (result?.error) {

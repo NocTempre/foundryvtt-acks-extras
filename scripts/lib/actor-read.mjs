@@ -94,17 +94,17 @@ export const ladderLevel = (actor) => {
 function parseHitDice(hd) {
   if (typeof hd === "number") return { count: hd, bonus: 0 };
   const s = String(hd ?? "").trim();
-  const bonusOf = (m) => (m ? Number(m.replace(/\s+/g, "")) : 0);
-  const frac = s.match(/^(\d+)\s*\/\s*(\d+)/);
+  const bonusOf = (m) => (m ? Number(m.replaceAll(/\s+/g, "")) : 0);
+  const frac = /^(\d+)\s*\/\s*(\d+)/.exec(s);
   if (frac) return { count: Number(frac[1]) / Number(frac[2]), bonus: 0 };
-  const dice = s.match(/^(\d+(?:\.\d+)?)\s*d\s*(\d+)\s*([+-]\s*\d+)?/i);
+  const dice = /^(\d+(?:\.\d+)?)\s*d\s*(\d+)\s*([+-]\s*\d+)?/i.exec(s);
   if (dice) {
-    const n = parseFloat(dice[1]);
+    const n = Number.parseFloat(dice[1]);
     const sides = Number(dice[2]);
     return { count: n === 1 && sides < 8 ? sides / 8 : n, bonus: bonusOf(dice[3]) };
   }
-  const m = s.match(/^(\d+(?:\.\d+)?)\s*([+-]\s*\d+)?/);
-  return m ? { count: parseFloat(m[1]), bonus: bonusOf(m[2]) } : { count: 0, bonus: 0 };
+  const m = /^(\d+(?:\.\d+)?)\s*([+-]\s*\d+)?/.exec(s);
+  return m ? { count: Number.parseFloat(m[1]), bonus: bonusOf(m[2]) } : { count: 0, bonus: 0 };
 }
 
 /**
@@ -212,8 +212,8 @@ export function kindToken(value) {
   return String(value ?? "")
     .trim()
     .toLowerCase()
-    .replace(/[\s_]+/g, "-")
-    .replace(/[^a-z0-9-]/g, "");
+    .replaceAll(/[\s_]+/g, "-")
+    .replaceAll(/[^a-z0-9-]/g, "");
 }
 
 /**
@@ -440,7 +440,7 @@ export function actorInFight(actor) {
  */
 export function inService(actor) {
   const retainer = actor?.system?.retainer;
-  return !!retainer?.enabled && !!retainer.managerid;
+  return Boolean(retainer?.enabled) && Boolean(retainer.managerid);
 }
 
 /**

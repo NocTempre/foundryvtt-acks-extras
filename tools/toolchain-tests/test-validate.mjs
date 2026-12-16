@@ -17,6 +17,8 @@ import os from "node:os";
 import path from "node:path";
 import url from "node:url";
 
+/** Half of the fixture's language root: the whole key written out reads to validate as one of this module's. */
+const FIXTURE = "FIXTURE";
 const TEMPLATE_ROOT = path.dirname(path.dirname(path.dirname(url.fileURLToPath(import.meta.url))));
 const VALIDATOR = path.join(TEMPLATE_ROOT, "tools", "validate.mjs");
 
@@ -176,7 +178,7 @@ export const BARE = { classes: ["acks-fixture"] };
     files: {
       "scripts/module.mjs": REGISTRATIONS,
       "templates/sheet.hbs": `<form class="acks-fixture-sheet">
-  <h2>{{localize "ACKS-${"FIXTURE"}.title"}}</h2>
+  <h2>{{localize "ACKS-${FIXTURE}.title"}}</h2>
   {{#if flags.open}}
     <p>{{acksFixtureShout name}}</p>
   {{else if flags.closed}}
@@ -809,7 +811,7 @@ export const next = (copy) => copy.quantity.max;
       "tools/validate-extra.mjs": 'console.log("extra: read the fixture");\n',
     },
     exit: 0,
-    out: [/validate: legacy update keys checked [^]*scan: nothing flagged\r?\nextra: read the fixture\r?\nvalidate: scripts, templates, /],
+    out: [/validate: legacy update keys checked [\s\S]*scan: nothing flagged\r?\nextra: read the fixture\r?\nvalidate: scripts, templates, /],
   },
   {
     name: "an IP scan that exits non-zero fails validation",
@@ -932,8 +934,8 @@ try {
     const failLines = output.split(/\r?\n/).filter((line) => line.startsWith("FAIL "));
     const problems = [];
     if (run.status !== testCase.exit) problems.push(`exit ${run.status}, expected ${testCase.exit}`);
-    for (const re of testCase.fails ?? []) if (!failLines.some((line) => re.test(line))) problems.push(`no FAIL line matches ${re}`);
-    for (const line of failLines) if (!(testCase.fails ?? []).some((re) => re.test(line))) problems.push(`unexpected ${line}`);
+    for (const re of testCase.fails ?? []) if (failLines.every((line) => !re.test(line))) problems.push(`no FAIL line matches ${re}`);
+    for (const line of failLines) if ((testCase.fails ?? []).every((re) => !re.test(line))) problems.push(`unexpected ${line}`);
     for (const re of testCase.out ?? []) if (!re.test(output)) problems.push(`output lacks ${re}`);
     for (const re of testCase.absent ?? []) if (re.test(output)) problems.push(`output carries ${re}`);
     for (const rel of testCase.noFiles ?? []) if (fs.existsSync(path.join(root, rel))) problems.push(`${rel} exists`);
@@ -941,7 +943,7 @@ try {
 
     if (problems.length) {
       failures++;
-      console.log(`FAIL ${testCase.name}\n  ${problems.join("\n  ")}\n  --- validator output ---\n${output.replace(/^/gm, "  | ")}`);
+      console.log(`FAIL ${testCase.name}\n  ${problems.join("\n  ")}\n  --- validator output ---\n${output.replaceAll(/^/gm, "  | ")}`);
     } else console.log(`ok   ${testCase.name}`);
   });
 } finally {

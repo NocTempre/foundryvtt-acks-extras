@@ -32,7 +32,7 @@ const census = {
   ],
 };
 const PAGES = [60, 61];
-const idsOf = (rows) => rows.map((r) => r.id.split(".item")[1]).map(Number);
+const idsOf = (rows) => rows.map((r) => r.id.split(".item", 2)[1]).map(Number);
 
 t("a seed with no verdict writes every row flagged: a hash, a category and pages, and no heading word", () => {
   const { rows, flagged, cleared } = seedRows(census, { book: "zz", pages: PAGES, named: "2026-11-17" });
@@ -40,8 +40,8 @@ t("a seed with no verdict writes every row flagged: a hash, a category and pages
   assert.deepEqual(cleared, []);
   assert.deepEqual(flagged, [1, 2, 3, 4, 5]);
   for (const r of rows) {
-    assert.equal(r.name, `Item ${r.id.split(".item")[1]}`);
-    assert.deepEqual(r.anchor, { hash: census.entries[+r.id.split(".item")[1] - 1].key, as: "display" });
+    assert.equal(r.name, `Item ${r.id.split(".item", 2)[1]}`);
+    assert.deepEqual(r.anchor, { hash: census.entries[+r.id.split(".item", 2)[1] - 1].key, as: "display" });
     assert.equal(r.named, undefined);
     assert.ok(r.pages.length >= 1 && r.pages.every((p, i) => i === 0 || p === r.pages[i - 1] + 1), "contiguous pages");
   }
@@ -142,7 +142,7 @@ t("check reports a span that differs from the PDF's, and a read name whose key d
   const result = checkRows(census, rowsMap(rows), {
     book: "zz", pages: PAGES,
     spanOf: (x) => (x.n === 3 ? [60, 61] : [x.pdfPage]),
-    readKey: (id) => (id === "zz.item4" ? "wrong" : census.entries[+id.split(".item")[1] - 1].key),
+    readKey: (id) => (id === "zz.item4" ? "wrong" : census.entries[+id.split(".item", 2)[1] - 1].key),
   });
   assert.deepEqual(result.spanDiffers, [3]);
   assert.deepEqual(result.nameKey, [4]);

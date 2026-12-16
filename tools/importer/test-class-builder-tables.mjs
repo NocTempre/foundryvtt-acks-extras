@@ -137,7 +137,7 @@ check("the class list's proficiency count reads as two integers, the total over 
 
 const caps = asm.budget.racialCaps;
 check("racial caps read their point totals off the labels, under ordinal keys", keys(raw.racialCaps).every((k) => /^r\d+$/.test(k)) && Object.values(raw.racialCaps).every((r) => isPosInt(r.label) && isPosInt(r.maxLevel)));
-check("racial caps assemble every raw row, on consecutive point totals, with a maximum level that never rises with the points", caps.length === keys(raw.racialCaps).length && Object.values(raw.racialCaps).every((r) => caps.some((c) => c.points === r.label && c.maxLevel === r.maxLevel)) &&caps.every((c, i) => i === 0 || c.points === caps[i - 1].points + 1) && caps.every((c, i) => i === 0 || c.maxLevel <= caps[i - 1].maxLevel));
+check("racial caps assemble every raw row, on consecutive point totals, with a maximum level that never rises with the points", caps.length === keys(raw.racialCaps).length && Object.values(raw.racialCaps).every((r) => caps.some((c) => c.points === r.label && c.maxLevel === r.maxLevel)) && caps.every((c, i) => i === 0 || c.points === caps[i - 1].points + 1) && caps.every((c, i) => i === 0 || c.maxLevel <= caps[i - 1].maxLevel));
 check("the human maximum level is at least every racial one", asm.budget.humanMaxLevel >= Math.max(...caps.map((c) => c.maxLevel)));
 
 check("tradeoffs assemble every raw row, each with a benefit", asm.tradeoffs.length === keys(raw.tradeoffsRaw).length && asm.tradeoffs.every((t) => isPosInt(t.powersGained)));
@@ -151,7 +151,7 @@ check("with the penalty, its fighting value or a row's benefit unread, a weapon 
   const noBenefit = assembleBuilderTables({ ...raw, tradeoffsRaw: Object.fromEntries(Object.entries(raw.tradeoffsRaw).map(([k, r]) => [k, { ...r, benefit: undefined }])) });
   return [noPenalty, noMin, noBenefit].every((a) => weapons(a).length > 0 && weapons(a).every((t) => t.xpDelta === null)
     && a.tradeoffs.filter((t) => !t.key.startsWith("weapons.")).every((t) => t.xpDelta === 0))
-    && weapons(noMin).every((t) => t.xpDeltaMinFighting === null) && weapons(noBenefit).every((t) => t.powersGained === null);
+  && weapons(noMin).every((t) => t.xpDeltaMinFighting === null) && weapons(noBenefit).every((t) => t.powersGained === null);
 })());
 
 /* --------------- races --------------- */
@@ -163,11 +163,11 @@ check("all four race ladders assemble every raw rung, whole, with a rising cost"
   return r && r.values.length === keys(raw[`${k}Raw`]).length && contiguousFromZero(r.values.map((v) => v.value)) && increasing(r.values.map((v) => v.xpCost));
 }));
 check("only the first rung of a race grants base powers, one per run-in its page prints under the ladder", races.every((r) => r.values[0].powerNames.length > 0 && r.values[0].powerNames.length === raw[`${r.key}Powers`].powers.length && r.values.slice(1).every((v) => v.powerNames.length === 0)));
-check("a race's name is its value-0 label, read off the page", races.every((r) => r.name && r.name.toLowerCase().replace(/\s+/g, "") === r.values[0].label.toLowerCase().replace(/\s+/g, "")));
-check("no race powers run-in carries the next one's bullet or an empty text", races.every((r) => raw[`${r.key}Powers`].powers.every((p) => p.text.length > 0 && !/[\u0080-\u009F•]\s*$/u.test(p.text))));
+check("a race's name is its value-0 label, read off the page", races.every((r) => r.name && r.name.toLowerCase().replaceAll(/\s+/g, "") === r.values[0].label.toLowerCase().replaceAll(/\s+/g, "")));
+check("no race powers run-in carries the next one's bullet or an empty text", races.every((r) => raw[`${r.key}Powers`].powers.every((p) => p.text.length > 0 && !/[\u{80}-\u{9F}•]\s*$/u.test(p.text))));
 check("each race's attribute floor is read twice and the two reads agree", raw.raceRequirements?.dwarfCon === raw.dwarfRules?.con && asm.races.dwarf.minimumAttributes[0]?.min === raw.dwarfRules.con && asm.races.elf.minimumAttributes[0]?.min === raw.raceRequirements?.elfInt && isPosInt(raw.raceRequirements.elfInt) && asm.races.dwarf.minimumAttributes[0].attr !== asm.races.elf.minimumAttributes[0].attr);
 check("every race's post-8 increment is a positive integer", races.every((r) => r.postEight.length > 0 && r.postEight.every((p) => isPosInt(p.delta))));
-check("a stacking discount is carried only by a race that stacks", !!raw.elfRules?.stacksWithArcane && asm.races.elf.stacksWith === "arcane" && isPosInt(asm.races.elf.stackXpDiscount) && races.every((r) => (r.stacksWith === "") === !("stackXpDiscount" in r)));
+check("a stacking discount is carried only by a race that stacks", Boolean(raw.elfRules?.stacksWithArcane) && asm.races.elf.stacksWith === "arcane" && isPosInt(asm.races.elf.stackXpDiscount) && races.every((r) => (r.stacksWith === "") === !("stackXpDiscount" in r)));
 check("the races whose pages say their value stacks with the arcane one are read as stacking", asm.races.dwarf.stacksWith === "" && asm.races.people1.stacksWith === "" && asm.races.people2.stacksWith === "arcane");
 
 check("budget assembles the hit-point rates past the last hit die, keyed as the book pairs them", isInt(asm.budget.hpPastLastDie?.crusaderMage) && isInt(asm.budget.hpPastLastDie?.fighterThief));

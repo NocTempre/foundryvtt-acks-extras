@@ -2,6 +2,7 @@
 
 .acks-extras.ruledata-browser .ruledata-browser-body {
   padding: 0.5rem;
+
   /* One row per imported table: the list is as long as the rules data is, so
      the body scrolls. It can only do that once it may shrink inside
      window-content's column flex — hence `min-height: 0`. */
@@ -9,26 +10,31 @@
   min-height: 0;
   overflow-y: auto;
 }
+
 .acks-extras.ruledata-browser .ruledata-table {
   width: 100%;
   border-collapse: collapse;
   font-size: var(--acks-fs-label);
 }
+
 .acks-extras.ruledata-browser .ruledata-table td,
 .acks-extras.ruledata-browser .ruledata-table th {
   padding: 0.15rem 0.4rem;
   text-align: left;
+
   /* Spelled out rather than the --acks-border-soft composite: that composite is
      solid, and the dotted stroke is what separates imported rows from a ruled
      table. */
   border-top: var(--acks-rule-hair) dotted var(--acks-rule-color-soft);
 }
+
 /* An overridden entry is named in spot ink and bolded — the weight carries the
    distinction where a tinted seat washes the hue out. */
 .acks-extras.ruledata-browser tr.overridden td:first-child {
   color: var(--acks-spot);
   font-weight: bold;
 }
+
 /* The badge is a filled band, so it takes the SURFACE burgundy and reversed
    lettering, never the ink token. */
 .acks-extras.ruledata-browser .override-badge {
@@ -38,31 +44,38 @@
   padding: 0 0.35rem;
   font-size: 0.85em;
 }
+
 .acks-extras.ruledata-browser .row-actions a {
   margin-right: 0.35rem;
 }
+
 /* A row's citation sits under its name, so the table stays four columns at any
    window width; a long page list wraps instead of clipping. */
 .acks-extras.ruledata-browser .ruledata-table .cite {
   display: block;
   font-size: 0.85em;
 }
+
 .acks-extras.ruledata-browser [data-entry-key]:hover {
   background: var(--acks-tint-2);
 }
+
 /* A page read takes no drop, so it takes no hover tint either (the tint says
    "drop here"); the line naming the table the engine reads instead sits under
    its name like the citation does. */
 .acks-extras.ruledata-browser [data-read-only]:hover {
   background: none;
 }
+
 .acks-extras.ruledata-browser .ruledata-table .read-by {
   display: block;
   font-size: 0.85em;
 }
+
 .acks-extras.ruledata-browser details.page-reads {
   margin-top: 0.5rem;
 }
+
 /* The one drop rendering used across this module: focus keyline plus the tint-2
    ground, with no ring and no dashed outline behind it. The keyline is declared
    whole rather than as a bare `border-color`, because the row itself carries no
@@ -74,6 +87,7 @@
   background: var(--acks-tint-2);
   border: var(--acks-rule-hair) solid var(--acks-focus-color);
 }
+
 /* The two ruledata inspectors are resizable windows, so their one big element
    takes whatever height the window has rather than a pixel cap that dragging
    the frame taller cannot beat. The floor keeps a short table readable. */
@@ -91,10 +105,15 @@
 }
 
 /* -------------------------------------------------------------------------- */
+
 /*  Storage: the location sheet, the character sheet's tab, the manager.       */
+
 /*  Everything here roots at an `acks-location*` class — the character-sheet    */
+
 /*  pieces are injected into a sheet this module does not own, so they must     */
+
 /*  not restyle anything of the system's by reaching outward.                   */
+
 /* -------------------------------------------------------------------------- */
 .acks-location-storage-body,
 .acks-location-manager-body {
@@ -113,10 +132,12 @@
   align-items: center;
   justify-content: space-between;
 }
+
 .acks-location-storage-head h3,
 .acks-location-manager-head h2 {
   margin: 0;
 }
+
 .acks-location-storage-total,
 .acks-location-coin {
   font-weight: bold;
@@ -130,27 +151,32 @@
   border: var(--acks-border-soft);
   border-radius: var(--acks-radius);
 }
+
 .acks-location-owner-head,
 .acks-location-place-head {
   display: flex;
   gap: 0.5rem;
   align-items: center;
   padding-bottom: 0.25rem;
+
   /* Dotted, so the soft-border composite (solid) cannot be used here. */
   border-bottom: var(--acks-rule-hair) dotted var(--acks-rule-color-soft);
 }
+
 .acks-location-owner-name,
 .acks-location-place-name {
   flex: 1;
   font-weight: bold;
   cursor: pointer;
 }
+
 /* A dangling owner is a text warning, not a fill, so it takes the -ink variant:
    the plain state token is tuned for bars and icons and fails AA as body text. */
 .acks-location-dangling {
   color: var(--acks-warning-ink);
   cursor: help;
 }
+
 .acks-location-place-img {
   width: 28px;
   height: 28px;
@@ -158,6 +184,7 @@
   border: none;
   border-radius: var(--acks-radius);
 }
+
 .acks-location-place-tools {
   display: flex;
   gap: 0.25rem;
@@ -168,24 +195,29 @@
   margin: 0.25rem 0 0;
   list-style: none;
 }
+
 .acks-location-row {
   display: flex;
   gap: 0.4rem;
   align-items: center;
   padding: 0.15rem 0;
 }
+
 .acks-location-row-img {
   width: 24px;
   height: 24px;
   object-fit: cover;
   border: none;
 }
+
 .acks-location-row-name {
   flex: 1;
 }
+
 .acks-location-row-qty {
   opacity: 0.75;
 }
+
 .acks-location-row-take {
   width: 4.5em;
 }
@@ -195,6 +227,7 @@
   white-space: nowrap;
   cursor: pointer;
 }
+
 /* Sized off the ramp rather than in `em`: these buttons render inside the
    character sheet and the dialogs, none of which declare an --acks-fs-*, so a
    relative size there would sit outside the type knob entirely. */
@@ -205,6 +238,7 @@
   font-size: var(--acks-fs-label);
   line-height: 1.6;
 }
+
 /* Secondary prose is muted in INK, never by opacity: an opacity mute composites
    toward whatever ground the row happens to sit on, and these strings are
    injected into sheets and dialogs this module does not own. */
@@ -223,6 +257,7 @@
   padding: 0.1rem 0.5rem 0.25rem;
   font-size: var(--acks-fs-label);
 }
+
 .acks-location-coin-summary a {
   cursor: pointer;
 }
@@ -238,12 +273,14 @@
   flex: 1 1 auto;
   min-height: 0;
 }
+
 .acks-location-pick-list {
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
   min-height: 0;
 }
+
 .acks-location-picks {
   flex: 1 1 auto;
   min-height: 8rem;
@@ -252,12 +289,14 @@
   overflow-y: auto;
   list-style: none;
 }
+
 .acks-location-pick {
   display: flex;
   gap: 0.4rem;
   align-items: center;
   padding: 0.1rem 0;
 }
+
 .acks-location-pick label {
   display: flex;
   flex: 1;
@@ -265,23 +304,29 @@
   align-items: center;
   cursor: pointer;
 }
+
 .acks-location-pick img {
   width: 24px;
   height: 24px;
   border: none;
 }
+
 .acks-location-pick-name {
   flex: 1;
 }
+
 .acks-location-pick-qty {
   opacity: 0.75;
 }
+
 .acks-location-qty {
   width: 4.5em;
 }
+
 .acks-location-pick-actor {
   margin-bottom: 0.4rem;
 }
+
 /* Pay the house: the live total is a figure, so tabular; the reach line is a
    status under the list, shown only while the payer is out of reach. */
 .acks-extras-pay-total {
@@ -289,11 +334,13 @@
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
+
 .acks-extras-pay-reach {
   margin: 0;
   padding-left: 0.4rem;
   border-left: 3px solid currentcolor;
 }
+
 .acks-extras-pay-reach[hidden] {
   display: none;
 }
@@ -304,6 +351,7 @@
   height: 100%;
   overflow: hidden;
 }
+
 .acks-location-manager-places {
   display: flex;
   flex: 0 0 200px;
@@ -313,11 +361,13 @@
   overflow-y: auto;
   border-right: var(--acks-border-soft);
 }
+
 .acks-location-manager-places ul {
   padding: 0;
   margin: 0;
   list-style: none;
 }
+
 .acks-location-manager-place {
   display: flex;
   gap: 0.35rem;
@@ -326,6 +376,7 @@
   cursor: pointer;
   border-radius: var(--acks-radius);
 }
+
 /* The selected place is a filled band: SURFACE burgundy with reversed lettering,
    which the child count/name spans inherit. Their `opacity` dimming rides on top
    of the reversed ink, so it must not be swapped for a grey ink token. */
@@ -333,17 +384,21 @@
   background: var(--acks-burgundy);
   color: var(--acks-on-burgundy);
 }
+
 .acks-location-manager-place img {
   width: 24px;
   height: 24px;
   border: none;
 }
+
 .acks-location-manager-place-name {
   flex: 1;
 }
+
 .acks-location-manager-place-count {
   opacity: 0.7;
 }
+
 .acks-location-manager-main {
   display: flex;
   flex: 1;
@@ -351,10 +406,12 @@
   min-width: 0;
   padding-left: 0.5rem;
 }
+
 .acks-location-manager-goods {
   flex: 1;
   overflow-y: auto;
 }
+
 .acks-location-manager-actions {
   display: flex;
   flex-direction: column;
@@ -362,26 +419,31 @@
   padding-top: 0.4rem;
   border-top: var(--acks-border-soft);
 }
+
 .acks-location-manager-target {
   display: flex;
   gap: 0.5rem;
   align-items: center;
 }
+
 .acks-location-manager-target label {
   display: flex;
   flex: 1;
   gap: 0.35rem;
   align-items: center;
 }
+
 .acks-location-manager-buttons {
   display: flex;
   gap: 0.35rem;
   align-items: center;
   justify-content: flex-end;
 }
+
 .acks-location-manager-picked {
   margin-right: auto;
 }
+
 .acks-location-manager-newname.hidden {
   display: none;
 }
@@ -403,13 +465,16 @@
   font-size: var(--acks-fs-label);
   opacity: 0.85;
 }
+
 .acks-extras-place-crumbs a {
   cursor: pointer;
   text-decoration: none;
 }
+
 .acks-extras-place-crumbs a:hover {
   text-decoration: underline;
 }
+
 .acks-extras-place-crumbs i {
   font-size: 0.75em;
   opacity: 0.6;
@@ -421,6 +486,7 @@
   align-items: center;
   margin-bottom: 0.5rem;
 }
+
 .acks-extras-place-idline label {
   display: flex;
   flex: 1;
@@ -434,6 +500,7 @@
   padding: 0;
   list-style: none;
 }
+
 .acks-extras-place-row {
   display: flex;
   gap: 0.4rem;
@@ -441,20 +508,24 @@
   padding: 0.15rem 0.25rem;
   border-bottom: var(--acks-border-soft);
 }
+
 .acks-extras-place-row img {
   width: 20px;
   height: 20px;
   object-fit: cover;
   border: 0;
 }
+
 /* A place is drillable, an item is not — the weight difference is the cue. */
 .acks-extras-place-row.is-place .acks-extras-place-name {
   font-weight: 600;
   cursor: pointer;
 }
+
 .acks-extras-place-name {
   flex: 1;
 }
+
 /* Row metadata and the drop prompt are the same secondary-prose role: muted in
    INK at label size. An opacity mute would composite toward the row's ground
    rather than following the theme's own soft ink. */
@@ -463,10 +534,12 @@
   font-size: var(--acks-fs-label);
   color: var(--acks-ink-soft);
 }
+
 .acks-extras-place-detach {
   cursor: pointer;
   opacity: 0.6;
 }
+
 .acks-extras-place-detach:hover {
   opacity: 1;
 }
@@ -477,24 +550,29 @@
 .acks-extras-occupant-table td.portrait {
   width: 28px;
 }
+
 .acks-extras-occupant-table td.portrait img {
   width: 24px;
   height: 24px;
   object-fit: cover;
   border: 0;
 }
+
 .acks-extras-occupant-table tr.is-derived {
   font-style: italic;
   opacity: 0.75;
 }
+
 .acks-extras-occupant-table tr.is-missing {
   text-decoration: line-through;
   opacity: 0.55;
 }
+
 .acks-extras-occupant-table td.row-actions {
   width: 1%;
   white-space: nowrap;
 }
+
 .acks-extras-occupant-table td.row-actions a {
   cursor: pointer;
   padding: 0 0.2rem;
@@ -505,10 +583,12 @@
 .acks-extras-place-stack {
   font-variant-numeric: tabular-nums;
 }
+
 .acks-extras-place-scene {
   cursor: pointer;
   text-decoration: none;
 }
+
 /* The tag is a button, so it keeps the tag's own size against core's button box. */
 button.acks-extras-place-scene {
   width: auto;
@@ -516,14 +596,17 @@ button.acks-extras-place-scene {
   min-height: 0;
   margin: 0;
 }
+
 button.acks-extras-place-scene:disabled {
   cursor: default;
   opacity: 0.5;
 }
+
 /* A map still on the Adventure's shelf: dashed, as an unbuilt slot is. */
 .acks-extras-place-scene.is-shelved {
   border-style: dashed;
 }
+
 /* A PERSISTENT CURRENT MARKER, not a hover or a focus state: "the map I am on"
    holds while nothing is being pointed at, so it never takes --acks-focus-color,
    which names the hover/focus role only. Deep gold is theme-invariant and clears
@@ -540,19 +623,23 @@ button.acks-extras-place-scene:disabled {
   align-items: center;
   margin: 0.5rem 0;
 }
+
 .acks-extras-place-nomarket {
   display: flex;
   gap: 0.6rem;
   align-items: center;
   padding: 0.6rem;
+
   /* Dashed marks an unbuilt slot, so the soft-border composite (solid) is out. */
   border: var(--acks-rule-hair) dashed var(--acks-rule-color-soft);
   border-radius: var(--acks-radius);
 }
+
 .acks-extras-place-nomarket .hint {
   flex: 1;
   margin: 0;
 }
+
 .acks-extras-place-notes {
   padding: 0.25rem;
 }
@@ -563,6 +650,7 @@ button.acks-extras-place-scene:disabled {
   gap: 0.35rem;
   align-items: center;
 }
+
 .acks-extras-scene-place-new {
   flex: 0 0 auto;
   width: 2rem;
@@ -595,14 +683,15 @@ button.acks-extras-place-scene:disabled {
 .acks-extras-occupants.application .window-content {
   padding: 0;
 }
+
 .acks-extras-occupants .acks-extras-occupants-body {
   flex: 1 1 auto;
   min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
+  overflow: hidden auto;
   padding: var(--acks-sp-3);
   font-size: var(--acks-fs-body);
 }
+
 .acks-extras-occupants .acks-extras-occupants-opts {
   display: flex;
   flex-wrap: wrap;
@@ -610,16 +699,19 @@ button.acks-extras-place-scene:disabled {
   align-items: center;
   margin-bottom: var(--acks-sp-2);
 }
+
 .acks-extras-occupants .acks-extras-occupants-opt {
   display: flex;
   gap: var(--acks-sp-1);
   align-items: center;
   min-width: 0;
 }
+
 .acks-extras-occupants .acks-extras-occupants-opt select {
   min-width: 0;
   max-width: 100%;
 }
+
 .acks-extras-occupants .acks-extras-occupants-pinrow {
   display: flex;
   flex-wrap: wrap;
@@ -627,68 +719,84 @@ button.acks-extras-place-scene:disabled {
   align-items: center;
   margin-bottom: var(--acks-sp-2);
 }
+
 .acks-extras-occupants .acks-extras-occupants-words,
 .acks-extras-occupants .acks-extras-occupants-sub,
 .acks-extras-occupants .acks-extras-occupants-note td {
   font-size: var(--acks-fs-label);
   color: var(--acks-ink-soft);
 }
+
 .acks-extras-occupants .acks-extras-occupants-note td {
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
+
 .acks-extras-occupants .acks-extras-occupants-sub {
   display: block;
 }
+
 .acks-extras-occupants .acks-extras-occupants-table {
   width: 100%;
   table-layout: fixed;
   border-collapse: collapse;
 }
+
 .acks-extras-occupants .acks-extras-occupants-table th {
   font-size: var(--acks-fs-label);
   text-align: left;
 }
+
 .acks-extras-occupants .acks-extras-occupants-table td,
 .acks-extras-occupants .acks-extras-occupants-table th {
   padding: var(--acks-sp-1) var(--acks-sp-1);
   overflow-wrap: anywhere;
   vertical-align: top;
 }
+
 .acks-extras-occupants .acks-extras-occupants-table .tick {
   width: 1.8em;
 }
+
 .acks-extras-occupants .acks-extras-occupants-table .portrait {
   width: 2.2em;
 }
+
 .acks-extras-occupants .acks-extras-occupants-table .portrait img {
   width: 2em;
   height: 2em;
   object-fit: cover;
   border: 0;
 }
+
 .acks-extras-occupants .acks-extras-occupants-table .count {
   width: 7em;
 }
+
 .acks-extras-occupants .acks-extras-occupants-table .hp {
   width: 7em;
 }
+
 .acks-extras-occupants .acks-extras-occupants-table .count input[type="number"] {
   width: 4em;
 }
+
 .acks-extras-occupants .acks-extras-occupants-table .hp input {
   width: 100%;
   min-width: 0;
 }
+
 .acks-extras-occupants .acks-extras-occupants-row.is-off {
   opacity: 0.65;
 }
+
 .acks-extras-occupants .acks-extras-occupants-die {
   width: auto;
   height: auto;
   padding: 0 var(--acks-sp-1);
   font-size: var(--acks-fs-label);
 }
+
 .acks-extras-occupants .acks-extras-occupants-footer {
   flex: 0 0 auto;
   display: flex;
@@ -700,6 +808,7 @@ button.acks-extras-place-scene:disabled {
   border-top: var(--acks-border-soft);
   font-size: var(--acks-fs-body);
 }
+
 .acks-extras-occupants .acks-extras-occupants-lines {
   display: flex;
   flex: 1 1 12em;
@@ -709,22 +818,27 @@ button.acks-extras-place-scene:disabled {
   font-size: var(--acks-fs-label);
   color: var(--acks-ink-soft);
 }
+
 .acks-extras-occupants .acks-extras-occupants-warn {
   color: var(--acks-burgundy);
 }
+
 .acks-extras-occupants .acks-extras-occupants-buttons {
   display: flex;
   flex: 0 0 auto;
   gap: var(--acks-sp-2);
 }
+
 /* Core pins a button's type size, so the window's own buttons re-take it. */
 .acks-extras-occupants .acks-extras-occupants-body button,
 .acks-extras-occupants .acks-extras-occupants-footer button {
   font-size: var(--acks-fs-body);
 }
+
 .acks-extras-occupants .acks-extras-occupants-body .acks-extras-occupants-die {
   font-size: var(--acks-fs-label);
 }
+
 .acks-extras-occupants-chip {
   display: inline-block;
   padding: 0 var(--acks-sp-1);
@@ -734,6 +848,7 @@ button.acks-extras-place-scene:disabled {
   border: var(--acks-border-soft);
   border-radius: var(--acks-radius);
 }
+
 .acks-extras-occupant-table tr.acks-extras-occupant-stack td {
   padding-left: 1.2em;
   font-size: var(--acks-fs-label);
@@ -751,29 +866,35 @@ button.acks-extras-place-scene:disabled {
   gap: 0.4em 0.75em;
   margin-block: 0.25em;
 }
+
 .acks-extras-location-sheet .acks-extras-post-board__as {
   display: flex;
   align-items: center;
   gap: 0.4em;
   font-size: var(--acks-fs-label);
 }
+
 .acks-extras-location-sheet .acks-extras-post-board__as select {
   min-width: 10em;
 }
+
 .acks-extras-location-sheet .acks-extras-post-board__grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(9em, 1fr));
   gap: 0.35em;
   margin-bottom: 0.5em;
 }
+
 .acks-extras-location-sheet .acks-extras-post-tile {
   position: relative;
   display: flex;
 }
+
 .acks-extras-location-sheet .acks-extras-post-tile__button {
   flex: 1 1 auto;
   min-width: 0;
   min-height: 3.2em;
+
   /* Core's button rule can pin a height and a nowrap line; the two lines need both free. */
   height: auto;
   white-space: normal;
@@ -782,6 +903,7 @@ button.acks-extras-place-scene:disabled {
   align-items: flex-start;
   justify-content: center;
   gap: 0.1em;
+
   /* An eye button sits over the top-right corner, so the name stays clear of it. */
   padding: 0.3em 2em 0.3em 0.6em;
   text-align: left;
@@ -790,28 +912,34 @@ button.acks-extras-place-scene:disabled {
   border-radius: var(--acks-radius);
   cursor: pointer;
 }
+
 .acks-extras-location-sheet .acks-extras-post-tile__name {
   font-size: var(--acks-fs-body);
   overflow-wrap: anywhere;
 }
+
 .acks-extras-location-sheet .acks-extras-post-tile__state {
   font-size: var(--acks-fs-fine);
   color: var(--acks-ink-soft);
 }
+
 .acks-extras-location-sheet .acks-extras-post-tile.is-on .acks-extras-post-tile__button {
   border-color: var(--acks-spot);
   background: var(--acks-tint);
   box-shadow: inset 0.25em 0 0 var(--acks-spot);
 }
+
 .acks-extras-location-sheet .acks-extras-post-tile__button[aria-disabled="true"] {
   opacity: 0.55;
   cursor: not-allowed;
 }
+
 .acks-extras-location-sheet .acks-extras-post-tile__button:focus-visible,
 .acks-extras-location-sheet .acks-extras-post-tile__eye:focus-visible {
   outline: var(--acks-rule-hair) solid var(--acks-gold-deep);
   outline-offset: 1px;
 }
+
 .acks-extras-location-sheet .acks-extras-post-tile__eye {
   position: absolute;
   top: 0.15em;
@@ -828,6 +956,7 @@ button.acks-extras-place-scene:disabled {
   border: 0;
   cursor: pointer;
 }
+
 .acks-extras-location-sheet .acks-extras-post-board__history > summary {
   cursor: pointer;
   font-size: var(--acks-fs-label);
@@ -854,9 +983,11 @@ button.acks-extras-place-scene:disabled {
   border: var(--acks-rule-hair) solid var(--acks-tint-2);
   font-size: var(--acks-fs-label);
 }
+
 .acks-extras-rule-table .acks-extras-rt-source[hidden] {
   display: none;
 }
+
 .acks-extras-rule-table .acks-extras-rt-id {
   font-family: var(--acks-font-mono);
   font-size: var(--acks-fs-fine);
@@ -865,9 +996,11 @@ button.acks-extras-place-scene:disabled {
   padding: 0;
   color: var(--acks-ink-soft);
 }
+
 .acks-extras-rule-table .acks-extras-rt-written {
   color: var(--acks-ink-soft);
 }
+
 .acks-extras-rule-table .acks-extras-rt-badge {
   grid-area: subtitle;
   justify-self: start;
@@ -891,6 +1024,7 @@ button.acks-extras-place-scene:disabled {
 .acks-extras-rule-table.edit-mode table[data-results] > tbody > tr {
   flex-wrap: wrap;
 }
+
 .acks-extras-rule-table.edit-mode table[data-results] > tbody > tr > td.acks-extras-rt-values {
   flex: 0 0 100%;
   display: flex;
@@ -900,6 +1034,7 @@ button.acks-extras-place-scene:disabled {
   padding: 0 0.5em 0.4em 52px;
   text-align: left;
 }
+
 .acks-extras-rule-table .acks-extras-rt-cell {
   flex: 1 1 10em;
   min-width: 0;
@@ -907,42 +1042,51 @@ button.acks-extras-place-scene:disabled {
   flex-direction: column;
   gap: 0.15em;
 }
+
 .acks-extras-rule-table .acks-extras-rt-cell > label {
   display: flex;
   flex-direction: column;
   gap: 0.15em;
 }
+
 .acks-extras-rule-table .acks-extras-rt-cell > label:has(input[type="checkbox"]) {
   flex-direction: row;
   align-items: center;
   gap: 0.5em;
 }
+
 .acks-extras-rule-table .acks-extras-rt-cell-label {
   font-size: var(--acks-fs-fine);
   color: var(--acks-ink-soft);
   text-transform: var(--acks-caps);
 }
+
 .acks-extras-rule-table .acks-extras-rt-cell textarea {
   min-height: 2.4em;
   font-family: var(--acks-font-mono);
   font-size: var(--acks-fs-label);
   resize: vertical;
 }
+
 .acks-extras-rule-table .acks-extras-rt-cell :is(input:not([type="checkbox"]), select, textarea) {
   width: 100%;
   min-width: 0;
 }
+
 .acks-extras-rule-table .acks-extras-rt-cell.is-unfit :is(input, select, textarea),
 .acks-extras-rule-table :is(input, select, textarea)[aria-invalid="true"] {
   border: var(--acks-rule) solid var(--acks-danger);
 }
+
 .acks-extras-rule-table .acks-extras-rt-msg {
   font-size: var(--acks-fs-fine);
   color: var(--acks-danger-ink);
 }
+
 .acks-extras-rule-table .acks-extras-rt-msg[hidden] {
   display: none;
 }
+
 .acks-extras-rule-table .acks-extras-rt-ordinal {
   color: var(--acks-ink-soft);
   font-variant-numeric: tabular-nums;
@@ -957,6 +1101,7 @@ button.acks-extras-place-scene:disabled {
   text-align: left;
   overflow-wrap: anywhere;
 }
+
 .acks-extras-rule-table.view-mode table[data-results] > tbody > tr > td.acks-extras-rt-value.is-unfit {
   border-bottom: var(--acks-rule) solid var(--acks-danger);
 }
@@ -965,9 +1110,11 @@ button.acks-extras-place-scene:disabled {
 .acks-extras-rule-table .form-footer button[hidden] {
   display: none;
 }
+
 .acks-extras-rule-table .form-footer:not(:has(button:not([hidden]))) {
   display: none;
 }
+
 .acks-extras-rule-table .acks-extras-rt-notrolled {
   margin: 0;
 }
@@ -976,20 +1123,22 @@ button.acks-extras-place-scene:disabled {
 .acks-extras-rule-table.edit-mode section.tab.active:is([data-tab="columns"], [data-tab="summary"]) {
   flex: 1 1 0;
   min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
+  overflow: hidden auto;
 }
+
 .acks-extras-rule-table.edit-mode section.tab.active.acks-extras-rt-columns {
   display: flex;
   flex-direction: column;
   gap: 0.6em;
   padding: 0.3em 0.2em;
 }
+
 .acks-extras-rule-table .acks-extras-rt-switches {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(14em, 1fr));
   gap: 0.5em;
 }
+
 .acks-extras-rule-table .acks-extras-rt-switch {
   display: flex;
   gap: 0.6em;
@@ -997,14 +1146,17 @@ button.acks-extras-place-scene:disabled {
   padding: 0.5em 0.7em;
   border: var(--acks-rule-hair) solid var(--acks-tint-2);
 }
+
 .acks-extras-rule-table .acks-extras-rt-switch > span {
   display: flex;
   flex-direction: column;
 }
+
 .acks-extras-rule-table .acks-extras-rt-hint {
   font-size: var(--acks-fs-label);
   color: var(--acks-ink-soft);
 }
+
 .acks-extras-rule-table .acks-extras-rt-notice {
   margin: 0;
   padding: 0.4em 0.7em;
@@ -1013,6 +1165,7 @@ button.acks-extras-place-scene:disabled {
   color: var(--acks-warning-ink);
   font-size: var(--acks-fs-label);
 }
+
 .acks-extras-rule-table .acks-extras-rt-problems {
   margin: 0;
   padding: 0.4em 0.7em;
@@ -1021,15 +1174,18 @@ button.acks-extras-place-scene:disabled {
   color: var(--acks-danger-ink);
   font-size: var(--acks-fs-label);
 }
+
 .acks-extras-rule-table .acks-extras-rt-problems[hidden] {
   display: none;
 }
+
 .acks-extras-rule-table .acks-extras-rt-colgrid {
   display: grid;
   grid-template-columns: minmax(6em, 9em) minmax(0, 1fr) minmax(7em, 10em) 3.5em 2em;
   gap: 0 0.5em;
   align-items: center;
 }
+
 .acks-extras-rule-table .acks-extras-rt-colhead {
   padding: 0.2em 0;
   border-bottom: var(--acks-rule-hair) solid var(--acks-spot);
@@ -1037,41 +1193,50 @@ button.acks-extras-place-scene:disabled {
   color: var(--acks-spot);
   text-transform: var(--acks-caps);
 }
+
 .acks-extras-rule-table .acks-extras-rt-colrow {
   padding: 0.35em 0;
   border-bottom: var(--acks-rule-hair) solid var(--acks-tint-2);
 }
+
 .acks-extras-rule-table .acks-extras-rt-colgrid :is(input:not([type="checkbox"]), select) {
   min-width: 0;
   width: 100%;
 }
+
 .acks-extras-rule-table .acks-extras-rt-key {
   font-family: var(--acks-font-mono);
   font-size: var(--acks-fs-label);
 }
+
 .acks-extras-rule-table .acks-extras-rt-choices,
 .acks-extras-rule-table .acks-extras-rt-read {
   margin: 0.3em 0 0 0.5em;
   font-size: var(--acks-fs-label);
   color: var(--acks-ink-soft);
 }
+
 .acks-extras-rule-table .acks-extras-rt-choices[hidden] {
   display: none;
 }
+
 .acks-extras-rule-table .acks-extras-rt-choices > label {
   display: flex;
   gap: 0.5em;
   align-items: center;
 }
+
 .acks-extras-rule-table .acks-extras-rt-choices input {
   flex: 1 1 auto;
   min-width: 0;
 }
+
 .acks-extras-rule-table .acks-extras-rt-tag {
   padding: 0 0.5em;
   border: var(--acks-rule-hair) solid var(--acks-spot);
   color: var(--acks-spot);
 }
+
 .acks-extras-rule-table .acks-extras-rt-add {
   align-self: flex-start;
   flex: 0 0 auto;

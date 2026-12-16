@@ -73,9 +73,11 @@ export function classify(red, control) {
 export function testsOf(report) {
   const out = [];
   const walk = (suite) => {
-    for (const spec of suite.specs ?? []) for (const t of spec.tests ?? []) {
-      const error = t.results?.map((r) => r.error?.message).find(Boolean) ?? "";
-      out.push({ name: `core/${path.basename(spec.file).replace(/\.spec\.mjs$/u, "")} > ${spec.title}`, status: t.status, error: error.replace(/\u001b\[[0-9;]*m/gu, "").split("\n").find((l) => l.trim()) ?? "" });
+    for (const spec of suite.specs ?? []) {
+      for (const t of spec.tests ?? []) {
+        const error = t.results?.map((r) => r.error?.message).find(Boolean) ?? "";
+        out.push({ name: `core/${path.basename(spec.file).replace(/\.spec\.mjs$/u, "")} > ${spec.title}`, status: t.status, error: error.replaceAll(/\u{1B}\[[0-9;]*m/gu, "").split("\n").find((l) => l.trim()) ?? "" });
+      }
     }
     for (const s of suite.suites ?? []) walk(s);
   };
@@ -118,7 +120,7 @@ function pass({ sha, extras, select = [], json }) {
   const r = spawnSync(process.execPath, args, { cwd: ROOT, stdio: "inherit", env: { ...process.env, CORE_E2E_SHA: sha, CORE_E2E_EXTRAS: extras, CORE_E2E_JSON: json } });
   const report = fs.existsSync(json) ? JSON.parse(fs.readFileSync(json, "utf8")) : null;
   const tests = report ? testsOf(report) : [];
-  if (!tests.length) throw new Error(`the pass reached no test (exit ${r.status}): ${report?.errors?.[0]?.message?.split("\n")[0] ?? "no report was written"}; the details are in the reporter's log under aia-tmp/e2e`);
+  if (!tests.length) throw new Error(`the pass reached no test (exit ${r.status}): ${report?.errors?.[0]?.message?.split("\n", 1)[0] ?? "no report was written"}; the details are in the reporter's log under aia-tmp/e2e`);
   return tests;
 }
 
@@ -158,11 +160,11 @@ export async function run({ ref = CORE_REF } = {}) {
     for (const f of skipped) console.log(`not run    core/${f} (calls reloadWorld; the node's system does not serve schema-version.mjs)`);
     return [...verdict.ours, ...verdict.unknown].some((name) => !BY_DESIGN[name]) ? 1 : 0;
   } finally {
-    await switchWorld(origin, "test", "on", sha).catch((err) => console.error(`the node is NOT back on world test (${err.message}): run the world switch to test once nobody is seated`));
+    await switchWorld(origin, "test", "on", sha).catch((error) => console.error(`the node is NOT back on world test (${error.message}): run the world switch to test once nobody is seated`));
   }
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const at = process.argv.indexOf("--ref");
-  run({ ref: at >= 0 ? process.argv[at + 1] : CORE_REF }).then((code) => process.exit(code), (e) => { console.error(e.message); process.exit(2); });
+  run({ ref: at !== -1 ? process.argv[at + 1] : CORE_REF }).then((code) => process.exit(code), (error) => { console.error(error.message); process.exit(2); });
 }

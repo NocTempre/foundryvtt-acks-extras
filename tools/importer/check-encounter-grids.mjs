@@ -81,7 +81,7 @@ function tilingFault(bands, faces) {
     if (cur.min > prev.max + 1) wrong.push(`gap ${prev.max + 1}-${cur.min - 1}`);
     else if (cur.min <= prev.max) wrong.push(`overlap ${cur.min}-${Math.min(prev.max, cur.max)}`);
   }
-  const last = sorted[sorted.length - 1];
+  const last = sorted.at(-1);
   if (last.max !== faces) wrong.push(`ends at ${last.max}, not ${faces}`);
   return wrong.length ? wrong.join(", ") : null;
 }
@@ -114,9 +114,9 @@ for (const key of [...THROW_KEYS, ...NAME_KEYS]) {
         fail(where, "empty cell");
         continue;
       }
-      if (/\s[A-Za-z]$/.test(name)) fail(where, "ends in a stranded letter (a neighbour's small-caps initial)");
-      if (/^[A-Za-z]\s/.test(name)) fail(where, "begins with a stranded letter");
-      if (!/^[A-Za-z0-9]/.test(name)) fail(where, "opens with punctuation (a neighbour's split bracket)");
+      if (/\s[A-Z]$/i.test(name)) fail(where, "ends in a stranded letter (a neighbour's small-caps initial)");
+      if (/^[A-Z]\s/i.test(name)) fail(where, "begins with a stranded letter");
+      if (!/^[A-Z0-9]/i.test(name)) fail(where, "opens with punctuation (a neighbour's split bracket)");
       if ((name.match(/\(/g) ?? []).length !== (name.match(/\)/g) ?? []).length) fail(where, "unbalanced brackets (a bracket torn across cells)");
       if ((name.match(/,/g) ?? []).length >= 2) fail(where, "two comma seams (a second name welded in)");
     }

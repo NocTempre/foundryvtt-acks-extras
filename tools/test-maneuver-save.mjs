@@ -57,8 +57,8 @@ const FIGURES = {
 registerTable(FIGURES, { priority: PRIORITY.WORLD, source: "test" });
 
 const weaponItem = (name, over = {}) => ({
-  id: over.id ?? name.replace(/\W/g, ""),
-  uuid: `Actor.x.Item.${over.id ?? name.replace(/\W/g, "")}`,
+  id: over.id ?? name.replaceAll(/\W/g, ""),
+  uuid: `Actor.x.Item.${over.id ?? name.replaceAll(/\W/g, "")}`,
   name,
   type: "weapon",
   system: {

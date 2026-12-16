@@ -136,8 +136,8 @@ export function announceTablesWritten({ docId, tableIds, userId = null }) {
   for (const listener of [..._writeListeners]) {
     try {
       listener({ docId, tableIds: [...tableIds], userId });
-    } catch (err) {
-      console.error("acks-extras | a tables-written listener threw", err);
+    } catch (error) {
+      console.error("acks-extras | a tables-written listener threw", error);
     }
   }
 }
@@ -153,8 +153,8 @@ function notifyChanged(docId) {
   for (const listener of [..._listeners]) {
     try {
       listener(docId);
-    } catch (err) {
-      console.error("acks-extras | a tables listener threw", err);
+    } catch (error) {
+      console.error("acks-extras | a tables listener threw", error);
     }
   }
 }
@@ -169,7 +169,7 @@ export function registerTable(doc, { priority = PRIORITY.SAMPLE, source } = {}) 
   /** @type {Map<number, TableDoc> | undefined} */
   let layers = _layers.get(doc.id);
   if (!layers) {
-    layers = new Map(/** @type {[number, TableDoc][]} */ ([]));
+    layers = new Map(/** @type {[number, TableDoc][]} */);
     _layers.set(doc.id, layers);
   }
   layers.set(priority, source ? { ...doc, _registeredBy: source } : doc);
@@ -371,8 +371,8 @@ export function held(docId, tableIds) {
   const declared = _expected.get(docId);
   if (declared?.size) return [...declared].every((id) => state(docId, id) === "held");
   const layers = _layers.get(docId);
-  if (!layers || ![...layers.keys()].some((p) => p >= PRIORITY.WORLD)) return false;
-  return !_inflight.has(loadKey(docId, null)) && ![..._inflight.keys()].some((k) => k.startsWith(`${docId}\0`));
+  if (!layers || [...layers.keys()].every((p) => !(p >= PRIORITY.WORLD))) return false;
+  return !_inflight.has(loadKey(docId, null)) && [..._inflight.keys()].every((k) => !k.startsWith(`${docId}\0`));
 }
 
 /**
@@ -466,8 +466,8 @@ export function ensure(docId, tableIds) {
       resolve(source.ensure(docId, fresh[0] == null ? undefined : loadIds));
     });
     const load = started
-      .catch((/** @type {unknown} */ err) => {
-        console.error(`acks-extras | loading "${docId}" failed`, err);
+      .catch((/** @type {unknown} */ error) => {
+        console.error(`acks-extras | loading "${docId}" failed`, error);
       })
       .finally(() => {
         for (const id of fresh) {
@@ -973,8 +973,8 @@ export function optTable(docId, tableId) {
     } else {
       missedRead(docId, tableId);
     }
-  } catch (err) {
-    if (isNotInHand(err)) throw err;
+  } catch (error) {
+    if (isNotInHand(error)) throw error;
     /* a missing table is the answer below */
   }
   // A cold table answers null now and starts loading; a reader that must not see it missing awaits `ensure` first.

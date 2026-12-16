@@ -44,6 +44,7 @@ class World extends Map {
   get contents() {
     return [...this.values()];
   }
+
   filter(fn) {
     return this.contents.filter(fn);
   }
@@ -123,7 +124,7 @@ await test("a button the template writes is the button the listener binds and ro
 
   // A root that answers the selector the listener asks with the one button the template holds.
   const dataset = {
-    [attributes[0].slice(5).replace(/-([a-z])/g, (_, c) => c.toUpperCase())]: "doThing",
+    [attributes[0].slice(5).replaceAll(/-([a-z])/g, (_, c) => c.toUpperCase())]: "doThing",
     payload: JSON.stringify({ target: "t1" }),
   };
   const clicks = [];

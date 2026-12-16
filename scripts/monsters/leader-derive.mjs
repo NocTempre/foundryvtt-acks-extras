@@ -22,7 +22,7 @@ import { getDoc, hasDoc, citeOf, isMissingRow } from "../lib/tables.mjs";
 export const LEADER_DOC = "monsters";
 
 /** The tables of `LEADER_DOC` the procedure is read from: the ladder's rungs and the per-rank steps. */
-export const LEADER_TABLES =Object.freeze({ ladder: "leaderLadder", steps: "leaderSteps" });
+export const LEADER_TABLES = Object.freeze({ ladder: "leaderLadder", steps: "leaderSteps" });
 
 /** The ranks the procedure builds, by role key. */
 export const DERIVED_ROLES = Object.freeze(["champion", "subChieftain", "chieftain"]);
@@ -42,7 +42,7 @@ const stepKey = (prefix, role) => `${prefix}${role.charAt(0).toUpperCase()}${rol
  * does not size (`plus`). Null for a cell that is no rating.
  */
 export function parseRung(text) {
-  const t = String(text ?? "").trim().replace(/½/g, "1/2");
+  const t = String(text ?? "").trim().replaceAll("½", "1/2");
   if (/^1\s*\/\s*2$/.test(t)) return { count: 0.5, bonus: null, plus: false };
   const m = /^(\d+)\s*(?:([+-])\s*(\d+)?)?$/.exec(t);
   if (!m) return null;
@@ -65,11 +65,11 @@ export function rungIndex(rungs, hd, bonusMinHd) {
   if (hd.count < 1) return parsed.findIndex((r) => r && r.count < 1);
   if (hd.bonus < 0) {
     const at = parsed.findIndex((r) => r && r.count === whole && r.bonus === hd.bonus);
-    if (at >= 0) return at;
+    if (at !== -1) return at;
   }
   if (hd.bonus > 0 && !(whole >= bonusMinHd)) {
     const at = parsed.findIndex((r) => r && r.count === whole && r.plus);
-    if (at >= 0) return at;
+    if (at !== -1) return at;
   }
   return parsed.findIndex((r) => r && r.count === whole && r.bonus == null && !r.plus);
 }
@@ -99,7 +99,7 @@ export function procedureComplete(proc) {
   if (!proc?.rungs?.length || !proc.steps) return false;
   const n = (v) => Number.isFinite(Number(v)) && v !== null && v !== "";
   if (!n(proc.steps.bonusMinHd)) return false;
-  if (!BONUS_FACTOR_ROLES.every((role) => n(proc.steps[stepKey("bonusFactor", role)]))) return false;
+  if (BONUS_FACTOR_ROLES.some((role) => !n(proc.steps[stepKey("bonusFactor", role)]))) return false;
   return DERIVED_ROLES.every((role) => ["rows", "ac", "damage"].every((p) => n(proc.steps[stepKey(p, role)])));
 }
 

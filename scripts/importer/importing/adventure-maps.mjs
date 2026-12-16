@@ -135,9 +135,9 @@ export async function cookbookImportRollTables({ books = null, repair = null } =
         results.sort((a, b) => a.range[0] - b.range[0]);
         const lows = results.map((r) => r.range[0]);
         const his = results.map((r) => r.range[1]);
-        const formula =
-          (typeof node.fields.roll === "string" && node.fields.roll) ||
-          (Math.min(...lows) === 1 ? `1d${Math.max(...his)}` : "");
+        const formula
+          = (typeof node.fields.roll === "string" && node.fields.roll)
+            || (Math.min(...lows) === 1 ? `1d${Math.max(...his)}` : "");
         for (const [result, side] of opened) result.range = openRange(result.range, side);
         if (held) {
           skipped++;
@@ -221,8 +221,8 @@ export async function rewriteTable(table, built, repair) {
     if (old.length) await table.deleteEmbeddedDocuments("TableResult", old);
     await table.createEmbeddedDocuments("TableResult", built.results);
     countRepair(repair, { keptProse: keepProse ? ["description"] : [] });
-  } catch (err) {
-    console.error(`${MODULE_ID} | repair of ${table.name} failed`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | repair of ${table.name} failed`, error);
     countRepair(repair, "error");
   }
 }
@@ -283,8 +283,8 @@ export async function cookbookImportAdventureItems({ books = null, only = null, 
         }
         continue;
       }
-      const doc = await claimImport(id, () => importAdventureItem(bookId, id, entry)).catch((err) => {
-        console.error(`${MODULE_ID} | item ${id} failed`, err);
+      const doc = await claimImport(id, () => importAdventureItem(bookId, id, entry)).catch((error) => {
+        console.error(`${MODULE_ID} | item ${id} failed`, error);
         return null;
       });
       if (doc) {
@@ -400,24 +400,24 @@ export async function cookbookImportScenes({ books = null, quiet = false } = {})
   try {
     for (const job of jobs) {
       bar.step(job.row.name);
-      await importScene(job, counts).catch((err) => {
+      await importScene(job, counts).catch((error) => {
         counts.refused++;
-        console.error(`${MODULE_ID} | map ${job.id} failed`, err);
+        console.error(`${MODULE_ID} | map ${job.id} failed`, error);
       });
     }
     // A region's output is held once however many books carry it: its pins, zones and links are repaired once per run.
     for (const job of region) {
       bar.step(job.row.name);
-      await repairOutput(job, counts).catch((err) => {
+      await repairOutput(job, counts).catch((error) => {
         counts.refused++;
-        console.error(`${MODULE_ID} | map ${job.id} failed`, err);
+        console.error(`${MODULE_ID} | map ${job.id} failed`, error);
       });
     }
     for (const job of zoneJobs) {
       bar.step(job.row.name);
-      await ensureZone(job, counts).catch((err) => {
+      await ensureZone(job, counts).catch((error) => {
         counts.zonesRefused++;
-        console.error(`${MODULE_ID} | zone ${job.id} failed`, err);
+        console.error(`${MODULE_ID} | zone ${job.id} failed`, error);
       });
     }
     // Every map this run can reach exists now, so every link can be joined.
@@ -507,12 +507,12 @@ function keyedAbove(cb, bookId, starts) {
  */
 const placedFrame = (frame, origin) => (origin && (origin.x || origin.y)
   ? {
-    ...frame,
-    toScene: (x, y) => {
-      const [u, v] = frame.toScene(x, y);
-      return [u + origin.x, v + origin.y];
-    },
-  }
+      ...frame,
+      toScene: (x, y) => {
+        const [u, v] = frame.toScene(x, y);
+        return [u + origin.x, v + origin.y];
+      },
+    }
   : frame);
 
 /**
@@ -538,9 +538,9 @@ const placedFrame = (frame, origin) => (origin && (origin.x || origin.y)
  */
 export function gridScenePlan(extraction, scene) {
   const { family, even = false, centre } = extraction?.grid ?? {};
-  const type = gridTypeFor(family, !!even);
+  const type = gridTypeFor(family, Boolean(even));
   if (type === null || !Array.isArray(centre)) return null;
-  const probe = family === "square" ? null : hexProbe(scene, family, !!even);
+  const probe = family === "square" ? null : hexProbe(scene, family, Boolean(even));
   if (family !== "square" && !probe) return null;
   const pixelsPerPoint = gridScale(extraction, probe);
   if (!(pixelsPerPoint > 0)) return null;
@@ -606,10 +606,10 @@ export async function mapCreateData({ bookId, id, extraction, ids, actors, table
   const list = extraction.incidents?.table ? await tableOf(extraction.incidents.table) : null;
   const incidents = list
     ? {
-      tableUuid: list.uuid,
-      afterDark: listAfterDark(list),
-      band: bandOfSection(extraction.incidents.band),
-    }
+        tableUuid: list.uuid,
+        afterDark: listAfterDark(list),
+        band: bandOfSection(extraction.incidents.band),
+      }
     : null;
   const city = actors.get(ids.mapPlaceId) ?? null;
   // A part of a place is named for it and its number: the place's own map keeps the place's name.
@@ -648,10 +648,10 @@ export async function mapCreateData({ bookId, id, extraction, ids, actors, table
     regions, tokens, walls: wallData, mapSystem, indoorName, textures,
     ...(grid
       ? {
-        canvas: grid.canvas,
-        grid: extraction.grid, pixelsPerPoint: grid.pixelsPerPoint, shiftX: grid.shiftX, shiftY: grid.shiftY,
-        storeys: storeys.map((path, i) => ({ src: path, name: storeyName(i + 2) })),
-      }
+          canvas: grid.canvas,
+          grid: extraction.grid, pixelsPerPoint: grid.pixelsPerPoint, shiftX: grid.shiftX, shiftY: grid.shiftY,
+          storeys: storeys.map((path, i) => ({ src: path, name: storeyName(i + 2) })),
+        }
       : {}),
   };
   let made = sceneData(sceneArgs);
@@ -695,7 +695,7 @@ function lightName(kind) {
 }
 
 /** Whether a uuid still names a document this world can reach. */
-const reachable = (uuid) => !!docOf(uuid);
+const reachable = (uuid) => Boolean(docOf(uuid));
 
 /**
  * A held map's LINKS brought up to the extraction, and nothing else of it: the
@@ -808,7 +808,7 @@ function worldPlace(id) {
  */
 function zonePlaceId(zone, extraction) {
   const k = (extraction?.places ?? []).findIndex((p) => p.id === zone.place);
-  return (k < 0 ? null : mapIds(bookOfCookbookId(zone.scene), extraction).placeIds[k]) ?? zone.place;
+  return (k === -1 ? null : mapIds(bookOfCookbookId(zone.scene), extraction).placeIds[k]) ?? zone.place;
 }
 
 /**
@@ -858,7 +858,7 @@ function liveFrame(extraction, scene) {
   let pixelsPerPoint = Number(scene.getFlag(MODULE_ID, "cookbook")?.pixelsPerPoint);
   if (!(pixelsPerPoint > 0) && extraction.grid) {
     const { family, even = false } = extraction.grid;
-    pixelsPerPoint = gridScale(extraction, family === "square" ? null : hexProbe(scene, family, !!even));
+    pixelsPerPoint = gridScale(extraction, family === "square" ? null : hexProbe(scene, family, Boolean(even)));
   }
   const frame = pixelsPerPoint > 0 ? sceneFrame(extraction, { pixelsPerPoint }) : sceneFrame(extraction);
   const dims = scene.dimensions ?? scene.getDimensions?.() ?? {};
@@ -970,9 +970,9 @@ async function repairOutput({ id, row }, counts) {
   for (const pin of pins) tokens.push((await pin.actor.getTokenDocument({ ...placeTokenAt(pin.at, placed), hidden: true })).toObject());
   if (tokens.length) counts.repaired += ((await held.createEmbeddedDocuments("Token", tokens)) ?? []).length;
   for (const zone of facts.assembled.zones) {
-    await ensureZone({ bookId: zone.book, id: zone.id, row: zone }, counts).catch((err) => {
+    await ensureZone({ bookId: zone.book, id: zone.id, row: zone }, counts).catch((error) => {
       counts.zonesRefused++;
-      console.error(`${MODULE_ID} | zone ${zone.id} failed`, err);
+      console.error(`${MODULE_ID} | zone ${zone.id} failed`, error);
     });
   }
 }
@@ -993,9 +993,9 @@ async function pressOutputPicture({ outputId, facts, plan, listing }) {
   for (const item of pictureQueue(scene, inputs, assembled.order.listed, (source, file, entry) => (regionRasterHeld(source, file) ? regionRasterPlacement(source, file, entry) : null))) {
     try {
       return await pressOutputItem({ outputId, item, scene, frame, pixelsPerPoint: plan.pixelsPerPoint, listing });
-    } catch (err) {
-      refusal = err;
-      if (!isPixelMiss(err)) console.error(`${MODULE_ID} | picture ${item.id} for ${outputId} refused`, err);
+    } catch (error) {
+      refusal = error;
+      if (!isPixelMiss(error)) console.error(`${MODULE_ID} | picture ${item.id} for ${outputId} refused`, error);
     }
   }
   throw refusal ?? new Error(`map ${outputId}: no picture of it is held`);
@@ -1396,7 +1396,7 @@ async function fillFromShelf(bookId, fill) {
   const before = new Set(game.scenes.map((s) => s.id));
   const result = await importFill(stored, { roots: taking.map((id) => `Scene.${id}`), followHeld: fill.followHeld, struck: fill.struck });
   if (result.added || result.scenes.length) {
-    await claimHeldMaps(bookId).catch((err) => console.error(`${MODULE_ID} | ${bookId}: controls after take-out`, err));
+    await claimHeldMaps(bookId).catch((error) => console.error(`${MODULE_ID} | ${bookId}: controls after take-out`, error));
   }
   return { ...result, refused: unknown, reason: result.refused, madeScenes: result.scenes.filter((id) => !before.has(id)) };
 }
@@ -1441,7 +1441,7 @@ function sayFill(bookId, fill, result) {
   if (fill.maps?.length && fill.maps.every((id) => fill.struck?.has(id))) return;
   const { reason } = result;
   if (reason === "noAdventure" || reason === "noMaps" || reason === "notRun") return say(reason);
-  const mapsAsked = !!fill.maps;
+  const mapsAsked = Boolean(fill.maps);
   const made = result.madeScenes ?? [];
   if (reason === "nothingToAdd" || (!reason && !result.added && !made.length)) {
     if (!mapsAsked) return say("restoreNothing");
@@ -1468,7 +1468,7 @@ function sayFill(bookId, fill, result) {
  *   (those this take-out made), `refused` (ids the Adventure does not carry) and `reason` where nothing ran
  */
 export function takeOutMaps(bookId, sceneIds, options = {}) {
-  return importFromShelf(bookId, { maps: [...new Set(sceneIds ?? [])], followHeld: false }, options);
+  return importFromShelf(bookId, { maps: [...new Set(sceneIds)], followHeld: false }, options);
 }
 
 /**
@@ -1531,9 +1531,9 @@ async function ensureBookAdventure(bookId, counts, { force = false } = {}) {
     }
     counts[outcome]++;
     return outcome;
-  } catch (err) {
+  } catch (error) {
     counts.failed++;
-    console.error(`${MODULE_ID} | adventure for ${bookId} not written`, err);
+    console.error(`${MODULE_ID} | adventure for ${bookId} not written`, error);
     return "failed";
   }
 }
@@ -1584,17 +1584,17 @@ const mapCite = (bookId, page) => (page ? citeFor(bookId, page) : "");
  */
 export async function adventureShelf() {
   const stamps = await shelvedStamps();
-  const open = (id) => bookIsJudges(id) && !!ctx?.sessionDocs?.has(id) && data.books.has(id);
+  const open = (id) => bookIsJudges(id) && Boolean(ctx?.sessionDocs?.has(id)) && data.books.has(id);
   const ids = new Set([...Object.keys(BOOKS).filter(open), ...stamps.keys()]);
   const rows = [];
   for (const id of ids) {
     const stamp = stamps.get(id) ?? null;
     const listed = stamp
       ? mapRows(stamp, {
-        citeOf: (page) => mapCite(id, page),
-        nameOf: (extraction) => data.books.get(id)?.scenes?.[extraction]?.name ?? "",
-        worldMap: (m) => game.scenes.get(m.scene) ?? heldMapOf(m.recipe),
-      })
+          citeOf: (page) => mapCite(id, page),
+          nameOf: (extraction) => data.books.get(id)?.scenes?.[extraction]?.name ?? "",
+          worldMap: (m) => game.scenes.get(m.scene) ?? heldMapOf(m.recipe),
+        })
       : null;
     rows.push({
       id,
@@ -1620,7 +1620,7 @@ export async function placeMap(actor) {
   const flag = actor?.flags?.[MODULE_ID]?.cookbook;
   if (!game.user.isGM || actor.pack || actor.type !== LOCATION_TYPE || !flag) return null;
   for (const [book, stamp] of await shelvedStamps()) {
-    const row = placeMapRow(stamp, flag, (extraction) => !!data.books.get(book)?.scenes?.[extraction]?.scene?.part);
+    const row = placeMapRow(stamp, flag, (extraction) => Boolean(data.books.get(book)?.scenes?.[extraction]?.scene?.part));
     if (!row) continue;
     const world = game.scenes.get(row.scene) ?? heldMapOf(row.recipe);
     const cite = mapCite(book, Number(row.page) || 0);
@@ -1718,7 +1718,7 @@ function carriedSource(type, doc, id) {
   source._id = id;
   source.ownership = { default: 0 };
   if (type === "RollTable") source.results = (source.results ?? []).map((r) => ({ ...r, drawn: false }));
-  if (from) source._stats = { ...(source._stats ?? {}), compendiumSource: from };
+  if (from) source._stats = { ...source._stats, compendiumSource: from };
   return source;
 }
 
@@ -1872,15 +1872,15 @@ async function bookAdventureSource(bookId, prior = new Map(), refused = [], trac
     let scene;
     try {
       scene = await buildMap(id, row, ids);
-    } catch (err) {
+    } catch (error) {
       // A map that cannot be built is left out alone: what the stored Adventure
       // carried of it stays as it was, and every other map is still built. One
       // whose page wants the PDF this seat lacks is owed, and the owed notice
       // names the book; any other refusal is counted and logged.
-      if (isPixelMiss(err)) owePictures(bookId);
+      if (isPixelMiss(error)) owePictures(bookId);
       else {
         refused.push(id);
-        console.error(`${MODULE_ID} | map ${id} not built for the Adventure`, err);
+        console.error(`${MODULE_ID} | map ${id} not built for the Adventure`, error);
       }
       scene = prior.get(id) ?? null;
       if (!scene) continue;
@@ -1919,8 +1919,8 @@ async function bookAdventureSource(bookId, prior = new Map(), refused = [], trac
         // The list is carried even where the zone is not laid, for the Region kept in its place.
         if (r.row.zone.table) await tableOf(r.row.zone.table);
         if (!ctx.sessionDocs.has(r.bookId)) return null;
-        return regionZoneSource(r, extraction, framed.get(id), tableOf, (cbId) => standIns.get(cbId) ?? null).catch((err) => {
-          console.error(`${MODULE_ID} | zone ${r.id} not laid for the Adventure`, err);
+        return regionZoneSource(r, extraction, framed.get(id), tableOf, (cbId) => standIns.get(cbId) ?? null).catch((error) => {
+          console.error(`${MODULE_ID} | zone ${r.id} not laid for the Adventure`, error);
           return null;
         });
       },

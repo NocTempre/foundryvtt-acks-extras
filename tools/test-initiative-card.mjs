@@ -17,7 +17,7 @@ import assert from "node:assert/strict";
 import { contractLibWrapper } from "./lib-wrapper-contract.mjs";
 
 let passed = 0;
-const test = async (name, fn) => { await fn(); passed++; console.log("ok   " + name); };
+const test = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
 
 const warnings = [];
 console.warn = (text) => warnings.push(String(text));

@@ -68,10 +68,10 @@ test("a proficiency reads its pick and its rank, and drops a throw in brackets",
 
 section("official sheet: the plan");
 const filled = {
-  name: "Wren Ashdown",
-  class: "Lamplighter",
-  level: "3",
-  xp: "2,100",
+  "name": "Wren Ashdown",
+  "class": "Lamplighter",
+  "level": "3",
+  "xp": "2,100",
   "score.str": "13",
   "score.dex": "9",
   "save.blast": "12+",
@@ -85,8 +85,8 @@ const filled = {
   "classProf.0.throw": "14+",
   "classProf.1.name": "Lockwork (Iron)",
   "generalProf.0.name": "Herb Lore",
-  features: "Kindle, Ward the Wick",
-  languages: "Common; Marsh-cant",
+  "features": "Kindle, Ward the Wick",
+  "languages": "Common; Marsh-cant",
   "coin.gp": "120",
   "coin.sp": "40 - 10 = 30",
   "gear.back.list": "Backpack",
@@ -217,7 +217,7 @@ test("no key is the start of another, so a record stored expanded flattens back 
 });
 test("a fill writes every field, clearing the ones the values leave out", async () => {
   stored.clear();
-  const bytes = await fillForm(fakeDoc(widgets), { name: "Pip", "tick.torch.0.0": false, "domain.region.0": true }, { fields: FIELDS });
+  const bytes = await fillForm(fakeDoc(widgets), { "name": "Pip", "tick.torch.0.0": false, "domain.region.0": true }, { fields: FIELDS });
   assert.deepEqual([...bytes], [1, 2, 3]);
   assert.deepEqual(Object.fromEntries(stored), { a1: "Pip", a2: "", a3: false, a4: true });
 });
@@ -343,8 +343,8 @@ test("the record takes the page's rows, its ruler and the boxes it keeps a field
   assert.deepEqual([system.tributeGp, system.morale.current, system.morale.base], [20, 1, -1]);
   assert.deepEqual([system.favors.length, system.duties.length], [2, 1]);
   assert.deepEqual(system.vassalRows.map((v) => [v.name, v.rulerName, v.tributeGp, v.duties]), [["Lowfold", "Pell", 15, "Escort"]]);
-  const labels = notes.map((r) => r.label);
-  for (const key of ["location", "investments", "hexRevenue", "table.income"]) assert.ok(labels.includes(key), `notes carry ${key}`);
+  const labels = new Set(notes.map((r) => r.label));
+  for (const key of ["location", "investments", "hexRevenue", "table.income"]) assert.ok(labels.has(key), `notes carry ${key}`);
   assert.equal(notes.find((r) => r.label === "hexRevenue").text, "0412: 11");
 });
 test("a second import of the same page adds nothing and changes nothing", () => {
@@ -504,7 +504,7 @@ test("a weapon's damage box holds the formula, whatever shape the item stores it
     };
     assert.equal(damageOf("Stub Pike"), "1d8", "the object's base formula, not [object Object]");
     assert.equal(damageOf("Stub Club"), "1d4", "a bare string passes through");
-    assert.ok(!Object.values(values).some((v) => String(v).includes("[object Object]")));
+    assert.ok(Object.values(values).every((v) => !String(v).includes("[object Object]")));
   } finally {
     globalThis.foundry = heldFoundry;
     globalThis.game = heldGame;
@@ -586,7 +586,7 @@ function gearBench(rows) {
     wearLocation: (_actor, row) => (holder(row) ? "stowed" : (row.slot ?? "carried")),
     placeItem: async (_actor, row, slot) => {
       calls.placed.push({ id: row.id, slot });
-      calls.held.push(!!flags.handsSettling);
+      calls.held.push(Boolean(flags.handsSettling));
       const count = row.system.quantity;
       if (count > 1) {
         row.system.quantity = 1;
@@ -712,7 +712,7 @@ test("every placement is made with the actor's hands held, the settle runs befor
   const bench = gearBench([daggerRow("a", 1, { effects: [{ id: "e" }] }), daggerRow("b", 1, { effects: [{ id: "e" }] })]);
   let atSettle = null;
   bench.deps.settleHands = async () => {
-    atSettle = !!bench.actor.flags.handsSettling;
+    atSettle = Boolean(bench.actor.flags.handsSettling);
     return null;
   };
   await bench.land([mainLine, offLine]);

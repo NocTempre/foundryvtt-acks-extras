@@ -146,7 +146,7 @@ async function mountTokenData({ actor, scene, rider, record, group, stackKey }) 
   const spot = { ...place, hidden: rider.hidden, elevation: rider.elevation };
   if ("level" in rider && rider.level !== undefined) spot["level"] = rider.level;
   /** @type {Record<string, unknown>} */
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- plain token source data; the rule matches the item `Uses` class by shape
+
   const data = (await actor.getTokenDocument(spot, { parent: scene })).toObject();
   delete data["_id"];
   data["actorLink"] = false;
@@ -191,8 +191,8 @@ export async function standMounts({ group, stackKey, scene, riders, resolveBase 
   try {
     const actor = await mountActor(group, mount, resolveBase);
     if (actor) left = await placeMounts({ actor, scene, going, group, stackKey });
-  } catch (err) {
-    console.warn(`${MODULE_ID} | a stack's mount could not be placed`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | a stack's mount could not be placed`, error);
   }
   if (left) notifyGuidance("warn", loc("warn.mountMissing", { name }));
 }
@@ -217,8 +217,8 @@ async function placeMounts({ actor, scene, going, group, stackKey }) {
     let paired = false;
     try {
       paired = riderActor && mountActorDoc ? (await attach(riderActor, mountActorDoc, "rider")).ok : false;
-    } catch (err) {
-      console.warn(`${MODULE_ID} | a mount could not be paired to its rider`, err);
+    } catch (error) {
+      console.warn(`${MODULE_ID} | a mount could not be paired to its rider`, error);
     }
     if (paired) continue;
     left++;
@@ -236,8 +236,8 @@ export async function unpairMounts(tokens) {
   for (const token of tokens) {
     try {
       await token.unsetFlag(MODULE_ID, MOUNT_FLAG);
-    } catch (err) {
-      console.warn(`${MODULE_ID} | could not unpair a mount token`, err);
+    } catch (error) {
+      console.warn(`${MODULE_ID} | could not unpair a mount token`, error);
     }
   }
 }

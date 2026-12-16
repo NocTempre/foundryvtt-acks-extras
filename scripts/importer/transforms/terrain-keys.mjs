@@ -101,7 +101,7 @@ export function readHint(text, hint, table) {
  */
 export function resolveKey(hints, later) {
   if (!hints.length) return { key: null, why: "unheld", books: [] };
-  const governing = hints.filter((h) => !hints.some((o) => o !== h && later(h.book, o.book) === o.book));
+  const governing = hints.filter((h) => hints.every((o) => !(o !== h && later(h.book, o.book) === o.book)));
   const books = governing.map((h) => h.book);
   if (governing.some((h) => h.read === null)) return { key: null, why: governing.length === 1 ? "unread" : "tied", books };
   const keys = new Set(governing.map((h) => h.read));

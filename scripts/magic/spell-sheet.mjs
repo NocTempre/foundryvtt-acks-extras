@@ -294,6 +294,7 @@ export function createSpellSheet(Base) {
         figureKind: AcksSpellSheet.#onFigureKind,
       },
     };
+
     static PARTS = parts;
     static TABS = { primary: { tabs: tabList, initial: tabList[0].id } };
 
@@ -419,7 +420,7 @@ export function createSpellSheet(Base) {
         exemptBelowHd: figureTip(data.save?.exemptBelowHd, data.cite),
       };
       context.areaExtent = areaExtentView(data.target?.area, data.cite);
-      const ticked = new Set(data.target?.filters ?? []);
+      const ticked = new Set(data.target?.filters);
       context.filters = Object.keys(V.TARGET_FILTERS).map((key) => ({
         key,
         label: vocabLabel("targetFilter", key),
@@ -428,11 +429,11 @@ export function createSpellSheet(Base) {
       const reverse = reverseNamed(data.reverseOf, this);
       context.reverse = {
         name: reverse?.name ?? data.reverseOf?.name ?? "",
-        resolved: !!reverse,
+        resolved: Boolean(reverse),
       };
       const id = cookbookId(this.item);
       const minted = this.item.flags?.[MODULE_ID]?.cookbook?.book === ARB_SOURCE;
-      context.provenance = { id, imported: !!id && !minted, minted, cite: data.cite ?? "" };
+      context.provenance = { id, imported: Boolean(id) && !minted, minted, cite: data.cite ?? "" };
       // A summon row names its creature as this seat reads it: the name where the seat can open the creature, the neutral label where it cannot.
       // The creature is read off the Actor index, and this sheet redraws once when an index read it started lands.
       const packOf = (uuid) => game.packs?.get?.(packIdOfUuid(uuid)) ?? null;
@@ -479,8 +480,8 @@ export function createSpellSheet(Base) {
       let clean;
       try {
         clean = SpellExtras.normalize(merged);
-      } catch (err) {
-        console.error(`${MODULE_ID} | spell extras normalization failed; saving merged data as-is`, err);
+      } catch (error) {
+        console.error(`${MODULE_ID} | spell extras normalization failed; saving merged data as-is`, error);
         foundry.utils.setProperty(submitData, FLAG_PATH, merged);
         return submitData;
       }

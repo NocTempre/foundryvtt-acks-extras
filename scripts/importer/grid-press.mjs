@@ -65,12 +65,12 @@ const MARKS = /^[*†‡]+$/;
 
 /** The cell predicates a recipe's `fit` names, by kind (`price` is the price grids'). */
 const PREDICATES = Object.freeze({
-  die: /^\d*d\d+/i,
-  digit: /\d/,
+  "die": /^\d*d\d+/i,
+  "digit": /\d/,
   "int-or-dash": /^([+-]?\d+|[-–—])$/,
-  fraction: /^(\d+(\s*\/\s*\d+)?|[-–—])$/,
-  letters: /[A-Za-z]{2}/,
-  price: PRICE_LEAD, // a cell that opens with an amount in coin units (the pattern is `gear-prices.mjs`'s)
+  "fraction": /^(\d+(\s*\/\s*\d+)?|[-–—])$/,
+  "letters": /[A-Z]{2}/i,
+  "price": PRICE_LEAD, // a cell that opens with an amount in coin units (the pattern is `gear-prices.mjs`'s)
 });
 
 /**
@@ -98,7 +98,7 @@ function bindRowCells(runs, columns) {
   const cells = {};
   for (const [key, { run }] of Object.entries(point)) cells[key] = String(run.str).trim();
   for (const [key, runs2] of Object.entries(windows)) {
-    cells[key] = runs2.sort((a, b) => a.x - b.x).map((r) => r.str).join("").replace(/\s+/g, " ").trim();
+    cells[key] = runs2.sort((a, b) => a.x - b.x).map((r) => r.str).join("").replaceAll(/\s+/g, " ").trim();
   }
   return cells;
 }
@@ -124,7 +124,7 @@ export function gridRows(items, recipe) {
   const iconsEnd = stop ? stop.x - (stop.tol ?? 0) : -Infinity;
   const out = [];
   for (const r of rowsByY(kept, recipe.rowTol ?? 3)) {
-    const label = joinRuns(r.items.filter((it) => it.x < recipe.labelMaxX)).replace(/\s+/g, " ").trim();
+    const label = joinRuns(r.items.filter((it) => it.x < recipe.labelMaxX)).replaceAll(/\s+/g, " ").trim();
     if (!label) continue;
     out.push({
       label,
@@ -218,7 +218,7 @@ export function sideLines(items, recipe) {
       const bandRuns = r.items.filter((it) => it.x >= geometry.nameX0 && it.x < geometry.nameX1);
       const priceRuns = bandRuns.filter((it) => PRICE_LEAD.test(it.str.trim()));
       const nameRuns = bandRuns.filter((it) => !priceRuns.includes(it));
-      const raw = joinRuns(dropCapitals(nameRuns), recipe.nameGap ?? NAME_GAP).replace(/\s+/g, " ").trim();
+      const raw = joinRuns(dropCapitals(nameRuns), recipe.nameGap ?? NAME_GAP).replaceAll(/\s+/g, " ").trim();
       if (!raw || raw.length < 2) return;
       const bled = TRAILING_AMOUNT.exec(raw);
       const name = tidyRowName(bled ? raw.slice(0, bled.index).replace(/[\s,]+$/, "") : raw).replace(THOUSANDS_SPLIT, "$1,");
@@ -258,8 +258,8 @@ const MIN_CELLS = 2;
  */
 const own = (row, recipe) => {
   if (!row.sides) return rowFits(row, recipe) || Object.keys(row.cells).length >= MIN_CELLS;
-  if (!row.sides.some((side) => side.lead <= CELL_TOL)) return false;
-  return row.sides.some((side) => sideFits(side, recipe)) || (Object.keys(row.cells).length >= MIN_CELLS && !row.sides.some((side) => PRICE_LEAD.test(side.cost)));
+  if (row.sides.every((side) => !(side.lead <= CELL_TOL))) return false;
+  return row.sides.some((side) => sideFits(side, recipe)) || (Object.keys(row.cells).length >= MIN_CELLS && row.sides.every((side) => !PRICE_LEAD.test(side.cost)));
 };
 
 /** Whether a row is a lone label (no bound cell): a sub-header when an own row follows it. */
@@ -267,7 +267,7 @@ const lone = (row) => Object.keys(row.cells).length === 0;
 
 /** A row's printed text, its price sides' names or its label and type band, each run of digits one mark (a folio changes page to page). */
 const lineText = (row) =>
-  (row.sides ? row.sides.map((side) => side.name).join(" ") : `${row.label} ${row.type}`).replace(/\d+/g, "#").replace(/\s+/g, " ").trim();
+  (row.sides ? row.sides.map((side) => side.name).join(" ") : `${row.label} ${row.type}`).replaceAll(/\d+/g, "#").replaceAll(/\s+/g, " ").trim();
 
 /**
  * The rows of a page a grid that began on the previous page goes on with: its

@@ -16,7 +16,7 @@ let passed = 0;
 const ok = async (name, fn) => {
   await fn();
   passed++;
-  console.log("ok   " + name);
+  console.log(`ok   ${name}`);
 };
 
 const registered = {};

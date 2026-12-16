@@ -96,9 +96,9 @@ const same = (label, a, b) => {
   check("a shelf no kind files on has no run", runSetFor({ shelf: "none" }, world).runs.length === 0);
   const book = runSetFor({ book: "x" }, world);
   check("a book scope runs what its viaBook kinds name, in the order given", book.runs.map((r) => r.run).join() === "runB,runA,runAdventureBookSteps");
-  check("and an adventure book's own rows are one run, not their own", book.runs.at(-1).kinds.join() === "C" &&book.runs.at(-1).book === "x");
+  check("and an adventure book's own rows are one run, not their own", book.runs.at(-1).kinds.join() === "C" && book.runs.at(-1).book === "x");
   check("every book's own rows are named, whatever the book is", runSetFor({ book: "x" }, world).runs.some((r) => r.run === ADVENTURE_BOOK_RUN && r.kinds.join() === "C"));
-  check("a kind read from another book is left out of this one", !book.runs.some((r) => r.kinds.includes("D")));
+  check("a kind read from another book is left out of this one", book.runs.every((r) => !r.kinds.includes("D")));
   const picked = runSetFor({ entries: ["A.1", "B.9", "C.2", "ghost.1"] }, world);
   check("a ticked claim goes to its kind's run, carrying its id", picked.runs.map((r) => `${r.run}:${r.ids}`).join() === "runA:A.1,runB:B.9,runC:C.2");
   check("a claim no kind owns is returned, not run", picked.unowned.join() === "ghost.1");
@@ -108,8 +108,8 @@ const same = (label, a, b) => {
   try {
     kindOf([kind("A", "r"), { ...kind("A2", "r"), owns: (c) => c.startsWith("A.") }], "A.1");
     check("two owners of one claim throw", false);
-  } catch (err) {
-    check("two owners of one claim throw", /owned by A, A2/.test(err.message));
+  } catch (error) {
+    check("two owners of one claim throw", /owned by A, A2/.test(error.message));
   }
   check("no owner is null", kindOf(kinds, "ghost.1") === null);
   check("a scope of no known shape throws", (() => { try { runSetFor({ x: 1 }, world); return false; } catch { return true; } })());
@@ -455,7 +455,7 @@ for (const kind of ENTRY_SOURCES) {
 {
   // The art kind's claims come from the manifest; no book declares art until its extraction lands.
   const art = ENTRY_SOURCES.find((k) => k.key === "BookArt");
-  check("the book art kind is an entry source", !!art && IMPORT_KINDS.includes(art));
+  check("the book art kind is an entry source", Boolean(art) && IMPORT_KINDS.includes(art));
   check("the book art kind writes no document and takes the books", art.type === null && art.make.takes.join() === "books" && art.chain === "stepBookArt");
   check("the book art kind re-runs through its idsRefill", art.idsRefill === "cookbookImportBookArt" && !art.refill);
   check("the book art kind is no book step and no shelf's", !art.own && !art.bookSteps && !art.shelves && !art.viaBook);
@@ -514,7 +514,7 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
   const actorsRun = source.slice(source.indexOf("async function repairActors"), source.indexOf("async function repairEntries"));
   const picker = source.slice(source.indexOf("async function repairEntries"), source.indexOf("/*  Reimport one shelf"));
   check("the entry picker imports creatures through importMany",
-    /await importMany\(missing,/.test(actorsRun) && /await importMany\(absent,/.test(picker));
+    actorsRun.includes("await importMany(missing,") && picker.includes("await importMany(absent,"));
 }
 
 /* --- the chain's order and what it calls --- */
@@ -538,7 +538,7 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
   same("everything is what the chain imports, less its tail", new Set(all.runs.map((r) => r.run)), imported);
   const rank = (run) => Math.min(...run.kinds.map((key) => chain.indexOf(IMPORT_KINDS.find((k) => k.key === key).chain)));
   check("and in the chain's order", all.runs.every((run, n) => n === 0 || rank(all.runs[n - 1]) <= rank(run)));
-  check("the chain's tail is no kind's", [...tail].every((name) => !IMPORT_KINDS.some((k) => [k.make.run, k.make.whole].includes(name))));
+  check("the chain's tail is no kind's", [...tail].every((name) => IMPORT_KINDS.every((k) => ![k.make.run, k.make.whole].includes(name))));
   check("the tables are read first", chain[0] === "stepTables");
   check("the tables' documents are written right after the classes, before the packages",
     chain.indexOf("stepTablesApply") === chain.indexOf("stepClasses") + 1 && chain.indexOf("stepTemplatePackages") === chain.indexOf("stepTablesApply") + 1);
@@ -634,7 +634,7 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
   const stub = REPAIR_RUNS.importClasses;
   const passes = [];
   REPAIR_RUNS.importClasses = async (_only, tally) => {
-    passes.push(!!tally.answered);
+    passes.push(Boolean(tally.answered));
     if (!tally.steps) tally.edits.push({ key: "Item.cls0000000001#system.notes", uuid: "Item.cls0000000001", path: "system.notes", current: "a", page: "b" });
     return [];
   };
@@ -674,7 +674,7 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
     names(made).slice(0, set.runs.length),
     ["cookbookImportAbilities", "importAllEquipment", "importVariations", "importMerchandise", "importTraps", "importSpells", "importClasses", "importVehicles"],
   );
-  check("a printed table's row is not named by a book scope", !set.runs.some((r) => r.kinds.some((k) => ["Weapons", "PriceList"].includes(k))));
+  check("a printed table's row is not named by a book scope", set.runs.every((r) => r.kinds.every((k) => !["Weapons", "PriceList"].includes(k))));
   same("each run carries the book's claims of its kinds", set.runs.find((r) => r.run === "importClasses").ids, ["def.class.alpha"]);
   same("the vehicles are a book's, and the book repair hands the run the book's vehicle entries", [
     set.runs.find((r) => r.run === "importVehicles").ids,
@@ -696,8 +696,8 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
     last.kinds,
     IMPORT_KINDS.filter((k) => k.own && k.bookSteps?.length && booksOfKind(k).includes("ax1")).map((k) => k.key),
   );
-  check("a content kind of the book is not also in the adventure run", !adventure.runs.some((r) => r.run !== ADVENTURE_BOOK_RUN && r.kinds.includes("Monsters")));
-  check("a book with no cookbook of its own has no own-rows run", !cookbookRunSet({ book: "rr" }).runs.some((r) => r.run === ADVENTURE_BOOK_RUN));
+  check("a content kind of the book is not also in the adventure run", adventure.runs.every((r) => !(r.run !== ADVENTURE_BOOK_RUN && r.kinds.includes("Monsters"))));
+  check("a book with no cookbook of its own has no own-rows run", cookbookRunSet({ book: "rr" }).runs.every((r) => !(r.run === ADVENTURE_BOOK_RUN)));
 
   // A book that is no Judge's but has a cookbook of its own (a bestiary): its own rows are the one run too.
   const bestiary = cookbookRunSet({ book: "mm" });
@@ -757,9 +757,9 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
     repaired = await cookbookReimportBook("mm");
   });
   const own = repaired?.refill?.own;
-  const ownKeys = [...(own?.steps ?? []), ...(own?.errors ?? [])].map((s) => s.key);
-  check("a bestiary repair walks its own rows", ownKeys.includes("stepMonsters"));
-  check("without its items, which the book repair wrote, or an Adventure, which is a Judge's book's", !ownKeys.includes("stepAdventureItems") && !ownKeys.includes("stepAdventures"));
+  const ownKeys = new Set([...(own?.steps ?? []), ...(own?.errors ?? [])].map((s) => s.key));
+  check("a bestiary repair walks its own rows", ownKeys.has("stepMonsters"));
+  check("without its items, which the book repair wrote, or an Adventure, which is a Judge's book's", !ownKeys.has("stepAdventureItems") && !ownKeys.has("stepAdventures"));
   const asked = await formatted(() => cookbookReimportBook("mm"));
   check("the confirm names the book's own rows", "repairMergedBookOwn" in asked);
   const judged = await formatted(() => cookbookReimportBook("ax1"));
@@ -930,7 +930,7 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
   const source = importingSource();
   const character = source.slice(source.indexOf("async function importCharacter"), source.indexOf("/** The kinds that bind to a journal page"));
   check("a character's biography write asks keepsJudgeProse under its rewrite",
-    /isRewriting\(id\) && keepsJudgeProse\(actor, "system\.details\.biography",/.test(character) && /keepBiography \? \{\} :/.test(character));
+    character.includes('isRewriting(id) && keepsJudgeProse(actor, "system.details.biography",') && character.includes("keepBiography ? {} :"));
 }
 
 /* --- an edit inside a stamped block: a character's biography, a roll table's description, a created document, an ability --- */
@@ -956,7 +956,7 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
     });
     return [kept, tally.edits.length];
   };
-  const wrapped = para("Old.").replace('<div class="acks-extras-importer-book-text" data-acks-entry="ax1.npc2">', '<div data-acks-entry="ax1.npc2" class="acks-extras-importer-book-text">\n').replace(/<\/p>/g, "</p>\n").replace(' href="#"', "");
+  const wrapped = para("Old.").replace('<div class="acks-extras-importer-book-text" data-acks-entry="ax1.npc2">', '<div data-acks-entry="ax1.npc2" class="acks-extras-importer-book-text">\n').replaceAll("</p>", "</p>\n").replace(' href="#"', "");
   same("a biography whose block reads as it was written is rewritten", await keeps(doc(para("Old."), sums)), [false, 0]);
   same("one the editor re-serialized, its words as written, is rewritten", await keeps(doc(wrapped, sums)), [false, 0]);
   same("an edit inside its block is kept and listed under a decision", await keeps(doc(para("Old, and a word the Judge added."), sums)), [true, 1]);
@@ -965,12 +965,12 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
   const upd = sumsUpdate(page, "system.details.biography");
   same("the write records the digest of the biography it wrote, as one flat key under the stamp",
     upd, { [`flags.${MODULE_ID}.cookbook.sums.${bioKey}`]: blockDigest(page) });
-  check("and its key nests nothing in an update path", Object.keys(upd).every((k) => k.slice(`flags.${MODULE_ID}.cookbook.sums.`.length).indexOf(".") === -1));
+  check("and its key nests nothing in an update path", Object.keys(upd).every((k) => !k.slice(`flags.${MODULE_ID}.cookbook.sums.`.length).includes(".")));
 
   const source = importingSource();
   const character = source.slice(source.indexOf("async function importCharacter"), source.indexOf("/** The kinds that bind to a journal page"));
   check("a character's biography write records its digest when it writes the biography",
-    /"system\.details\.biography": biography, \.\.\.sumsUpdate\(biography, "system\.details\.biography"\)/.test(character));
+    character.includes('"system.details.biography": biography, ...sumsUpdate(biography, "system.details.biography")'));
 
   // A roll table's description: its own slot, `description`.
   const tableKey = sumKey("description", "ax1.tab1");
@@ -1003,11 +1003,10 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
   same("with no stamp it reads as unedited and is rewritten",
     (await repaired(table(tablePara("Rows, a word the Judge changed."), null))).update.description, builtTable.description);
   same("a re-serialized description is rewritten",
-    (await repaired(table(tablePara("Rows.").replace(' href="#"', "").replace(/<\/p>/g, "</p>\n"), tableSums))).update.description, builtTable.description);
+    (await repaired(table(tablePara("Rows.").replace(' href="#"', "").replaceAll("</p>", "</p>\n"), tableSums))).update.description, builtTable.description);
   same("a decision taking the edit writes the page and records its digest",
     (await repaired(table(tablePara("Rows, a word the Judge changed."), tableSums), { take: new Set(["RollTable.tab0000000002#description"]) })).update[`flags.${MODULE_ID}.cookbook.sums.${tableKey}`],
     blockDigest(builtTable.description));
-
 
   // The abilities pass: an edit inside the block the import wrote is the Judge's, kept with the description it wrote.
   const abilities = source.slice(source.indexOf("const writeGenerated"), source.indexOf("// Counted first: this walks every ability"));
@@ -1015,7 +1014,7 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
     /keepProse\s*\? built\.flags\[MODULE_ID\]\.cookbook\s*: \{ \.\.\.built\.flags\[MODULE_ID\]\.cookbook, sums: blockSums\(built\.system\.description, "system\.description"\) \}/.test(abilities));
   const refresh = source.slice(source.indexOf("// Authorship of the ITEM"), source.indexOf("if (flagged && annotated && repair"));
   check("and reads an edit inside the block of a document it made as an annotated description",
-    /editedInBlocks\(doc\.flags\?\.\[MODULE_ID\]\?\.cookbook\?\.sums, "system\.description", prose\)/.test(refresh) && /handWrittenProse\(prose\) \|\| edited/.test(refresh));
+    refresh.includes('editedInBlocks(doc.flags?.[MODULE_ID]?.cookbook?.sums, "system.description", prose)') && refresh.includes("handWrittenProse(prose) || edited"));
 }
 
 /* --- a book id the registry does not know --- */
@@ -1055,7 +1054,7 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
   const KEY = "JournalEntry.jrn0000000001.JournalEntryPage.pag0000000001#text.content";
   const outcome = async (content, scope = null, { sort = 200, pageSort = 100 } = {}) => {
     const page = made(content, pageSort);
-    const tally = { ...mergedTally(scope?.decision ?? "keep"), ...(scope?.tally ?? {}) };
+    const tally = { ...mergedTally(scope?.decision ?? "keep"), ...scope?.tally };
     const run = () => writeJournalPage(page, built, sort, "ZZ 1");
     const how = scope ? await withRewrite({ held: new Map(), tally, ...(scope.decision === undefined ? {} : { decision: scope.decision }) }, run) : await run();
     return { how, writes: page.writes, edits: tally.edits.map((e) => [e.key, e.path, e.current, e.page, e.cite]) };
@@ -1065,15 +1064,15 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
     await outcome(judged), { how: "kept", writes: [{ sort: 200 }], edits: [] });
   same("an edited page already at its sort is left untouched", (await outcome(judged, null, { pageSort: 200 })).writes, []);
   same("a page of only the import's own text is written whole, however the build moved",
-    (await outcome(stamped("Old text.") + creatureLine)).writes, [{ "text.content": built, sort: 200 }]);
-  same("a page with no creature line is written whole", (await outcome(stamped("Old text."))).writes, [{ "text.content": built, sort: 200 }]);
+    (await outcome(stamped("Old text.") + creatureLine)).writes, [{ "text.content": built, "sort": 200 }]);
+  same("a page with no creature line is written whole", (await outcome(stamped("Old text."))).writes, [{ "text.content": built, "sort": 200 }]);
   same("a page already holding the build is written as it was", (await outcome(built)).how, "written");
 
   const kept = await outcome(judged, { decision: "keep" });
   same("under keep the edited page is held and listed with its text, the build's and the page reference",
     [kept.how, kept.writes, kept.edits], ["kept", [{ sort: 200 }], [[KEY, "text.content", judged, built, "ZZ 1"]]]);
   const taken = await outcome(judged, { decision: { take: new Set([KEY]) } });
-  same("under a decision taking it the build is written and nothing is listed", [taken.how, taken.writes, taken.edits], ["written", [{ "text.content": built, sort: 200 }], []]);
+  same("under a decision taking it the build is written and nothing is listed", [taken.how, taken.writes, taken.edits], ["written", [{ "text.content": built, "sort": 200 }], []]);
   same("a decision that names another page keeps this one", (await outcome(judged, { decision: { take: new Set(["Other#text.content"]) } })).how, "kept");
   same("a rewrite without a decision writes where the tally is forced", (await outcome(judged, { tally: { force: true } })).how, "written");
   same("and keeps the page where it is not", (await outcome(judged, { tally: { force: false } })).how, "kept");
@@ -1094,7 +1093,7 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
     return { how, writes: page.writes, edits: tally.edits.map((e) => [e.key, e.path]) };
   };
   const reworded = stamped("Old text, as the Judge reads it.") + creatureLine;
-  const rewrittenWhole = [{ "text.content": built, [SUM]: blockDigest(stamped("New text.")), sort: 200 }];
+  const rewrittenWhole = [{ "text.content": built, [SUM]: blockDigest(stamped("New text.")), "sort": 200 }];
 
   same("an edit inside the block is kept outside a repair: only its sort is written, the digest stays",
     await settle(sealed(reworded)).then((r) => [r.how, r.writes]), ["kept", [{ sort: 200 }]]);
@@ -1114,11 +1113,11 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
     await settle(sealed(stamped("Old text.") + creatureLine, { id: ROOM })).then((r) => r.writes), rewrittenWhole);
   same("a page already recording the written digest is not asked to record it again",
     await settle(sealed(built, { id: ROOM, sum: blockDigest(stamped("New text.")) })).then((r) => r.writes),
-    [{ "text.content": built, sort: 200 }]);
+    [{ "text.content": built, "sort": 200 }]);
 
   // A table's cells come back from the editor as paragraphs; the reading of the block ignores that.
   const table = bookTable(["Roll", "Result"], [["1", "Alpha row"], ["2", "Beta row"]], "ZZ 1", { id: ROOM, book: "zz", page: 3 });
-  const wrapped = table.replace(/<(td|th)>([^<]*)<\/\1>/g, "<$1><p>$2</p></$1>").replace("<thead>", "<thead>\n").replace(/<\/tr>/g, "</tr>\n");
+  const wrapped = table.replaceAll(/<(td|th)>([^<]*)<\/\1>/g, "<$1><p>$2</p></$1>").replace("<thead>", "<thead>\n").replaceAll("</tr>", "</tr>\n");
   check("a table block with its cells wrapped in paragraphs reads the same", blockDigest(wrapped) === blockDigest(table));
   check("a table block with a cell reworded does not", blockDigest(wrapped.replace("Beta row", "Gamma row")) !== blockDigest(table));
   check("a changed word reads differently", blockDigest(stamped("Old text.")) !== blockDigest(stamped("Old text!")));
@@ -1259,7 +1258,7 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
   same("each hands on the tally it was given (a creature's refill names force only where no decision is carried)",
     handed.filter((a) => !["repair", "tally"].includes(a)), []);
   check("a creature's refill and its leader template are written under one tally, force only where no decision is carried",
-    source2.includes('const tally = repair && "decision" in repair ? repair : { force };') && /repair: tally,/.test(source2));
+    source2.includes('const tally = repair && "decision" in repair ? repair : { force };') && source2.includes("repair: tally,"));
 }
 
 /* --- a type refusal changes the document's type where it stands --- */
@@ -1269,6 +1268,7 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
     constructor(value) {
       this.value = value;
     }
+
     static create(value) {
       return new ForcedReplacement(value);
     }
@@ -1347,14 +1347,14 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
   game.users = { get: () => ({ isGM: false }) };
   const pack = actors.shelf.collection;
   const pregen = (id, extra = {}) => ({
-    id: `pre${id.replace(/\W/g, "").slice(-10).padStart(10, "0")}`,
+    id: `pre${id.replaceAll(/\W/g, "").slice(-10).padStart(10, "0")}`,
     uuid: `Compendium.${pack}.Actor.${id}`,
     name: `Hero ${id}`,
     type: "character",
     pack,
     documentName: "Actor",
     ownership: {},
-    flags: { [MODULE_ID]: { cookbook: { id }, note: "kept" }, ...(extra.flags ?? {}) },
+    flags: { [MODULE_ID]: { cookbook: { id }, note: "kept" }, ...extra.flags },
     _stats: extra._stats ?? {},
     system: { hp: { value: 7 }, details: { biography: "<p>Invented.</p>" } },
     items: [{ _id: "itm0000000001", name: "Stick", type: "item", system: { quantity: 1 }, sort: 5 }],
@@ -1383,7 +1383,7 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
     const listing = mergedTally("keep");
     await repairPregens(["zz.npc5", "zz.npc6", "zz.npc7", "zz.npc8", "zz.npc9"], [asImported, hp, item, moved, pregen("zz.npc9")], listing);
     same("pass one marks each character changed where its play stamp moved or was never recorded",
-      listing.pregens.map((p) => [p.id, p.changed, !!p.unstamped]),
+      listing.pregens.map((p) => [p.id, p.changed, Boolean(p.unstamped)]),
       [["zz.npc5", false, false], ["zz.npc6", true, false], ["zz.npc7", true, false], ["zz.npc8", false, false], ["zz.npc9", true, true]]);
     same("and the default it offers is leave for one as imported, restore for one played, edited in an item, or unstamped",
       listing.pregens.map((p) => pregenDefault(p)), ["leave", "restore", "restore", "leave", "restore"]);

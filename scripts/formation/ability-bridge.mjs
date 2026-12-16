@@ -80,7 +80,7 @@ export async function setOverride(item, value) {
   const all = { ...overrides() };
   const key = abilityKey(item);
   if (value === null) delete all[key];
-  else all[key] = !!value;
+  else all[key] = Boolean(value);
   return game.settings.set(MODULE_ID, SETTING_ABILITY_OVERRIDES, all);
 }
 

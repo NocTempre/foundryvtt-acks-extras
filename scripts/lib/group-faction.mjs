@@ -57,7 +57,7 @@ export function factionView(group, editable) {
 function refusal(result, { fallbackName = "", verb = "join" } = {}) {
   const reason = result.reason === "failed" ? `failed.${verb}` : (result.reason ?? "other");
   const key = `${ORG_LANG_PREFIX}.refused.${reason}`;
-  // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- a refusal naming a blank document takes the fallback's name
+
   const message = game.i18n.has(key) ? game.i18n.format(key, { name: result.name || fallbackName }) : loc("refused.other");
   notifyGuidance("warn", message);
   return result;
@@ -217,7 +217,7 @@ export async function pressLeave(group) {
 export function pressOpen(group) {
   const faction = factionLineOf(group).faction;
   if (!faction) return false;
-  // eslint-disable-next-line @typescript-eslint/no-deprecated -- the card's sheet may be an ApplicationV1 or V2, and `render(true)` is the one form both take
+
   void faction.sheet?.render(true);
   return true;
 }

@@ -110,7 +110,7 @@ const isItemDoc = (doc) => isRecord(doc) && doc["documentName"] === "Item";
  * @returns {{ns: string | null, state: string, title: string}}
  */
 function packageState(type) {
-  const ns = typeof type === "string" && type.includes(".") ? (type.split(".")[0] ?? null) : null;
+  const ns = typeof type === "string" && type.includes(".") ? (type.split(".", 1)[0] ?? null) : null;
   if (!ns) return { ns: null, state: "core", title: "" };
   const { system, modules } = packages();
   if (system?.id === ns) return { ns, state: "active", title: system.title };
@@ -202,7 +202,7 @@ function rowTwoHandedDie(item) {
  * @param {string} die
  * @returns {string}
  */
-const foldDie = (die) => die.replace(/\s+/gu, "").toLowerCase();
+const foldDie = (die) => die.replaceAll(/\s+/gu, "").toLowerCase();
 
 /**
  * Every weapon the two-handed-die check reads, labelled as it prints them: the
@@ -342,7 +342,7 @@ function defaultImage(kind) {
 }
 
 /** Longest a probe waits for the server before the path counts as unknown. */
-const PROBE_TIMEOUT_MS = 10000;
+const PROBE_TIMEOUT_MS = 10_000;
 
 /** The statuses that say a file is gone for good. */
 const HTTP_NOT_FOUND = 404;

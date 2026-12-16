@@ -189,6 +189,6 @@ export default class TemplateData extends foundry.abstract.TypeDataModel {
   get isStub() {
     /** @type {unknown} */
     const axes = Reflect.get(this, "axes");
-    return !(Array.isArray(axes) ? axes : []).some((axis) => optionCount(axis) > 0);
+    return (Array.isArray(axes) ? axes : []).every((axis) => !(optionCount(axis) > 0));
   }
 }

@@ -133,7 +133,7 @@ export function mergeTierSubmit(stored = [], submitted = [], level = 1) {
   const edited = submitted?.[index] ?? submitted?.[String(index)] ?? {};
   return Array.from({ length: TRAP_LEVELS }, (_, i) => ({
     ...emptyTier(),
-    ...(stored?.[i] ?? {}),
+    ...stored?.[i],
     ...(i === index ? edited : {}),
   }));
 }
@@ -243,8 +243,8 @@ export function probeSequence(order, { pole = true, poleRanks = null, random = u
   const kindRank = (kind) => (kind === "pole" ? 1 : 0);
   return [...groups.entries()]
     .sort(([a], [b]) => {
-      const [ar, ak] = a.split(":");
-      const [br, bk] = b.split(":");
+      const [ar, ak] = a.split(":", 2);
+      const [br, bk] = b.split(":", 2);
       return Number(ar) - Number(br) || kindRank(ak) - kindRank(bk);
     })
     .flatMap(([, group]) => group);
@@ -498,7 +498,7 @@ export function lockAfterFailure(lock, actorId, level) {
   const failedAt = Number(lock?.[actorId]);
   const now = level == null || !Number.isFinite(Number(level)) ? 1 : Number(level);
   // Keeps the highest level failed at.
-  return { ...(lock ?? {}), [actorId]: Number.isFinite(failedAt) ? Math.max(failedAt, now) : now };
+  return { ...lock, [actorId]: Number.isFinite(failedAt) ? Math.max(failedAt, now) : now };
 }
 
 /* -------------------------------------------- */

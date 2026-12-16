@@ -131,7 +131,7 @@ export function writesIn(source) {
       }
     }
     const text = n.type === "Literal" && typeof n.value === "string" ? n.value : n.type === "TemplateLiteral" ? n.quasis.map((q) => q.value.cooked ?? q.value.raw).join("\u0000") : null;
-    if (text) for (const m of text.matchAll(/(?:^|[.\u0000])cookbook\.([A-Za-z_]\w*)/g)) dotted.push({ line: n.loc.start.line, key: m[1] });
+    if (text) for (const m of text.matchAll(/(?:^|[.\0])cookbook\.([A-Za-z_]\w*)/g)) dotted.push({ line: n.loc.start.line, key: m[1] });
   });
   return { literals, dotted };
 }
@@ -219,8 +219,8 @@ export function check(scan, keys, baseline, builder = BUILDER) {
 function readBaseline(root) {
   try {
     return { baseline: JSON.parse(fs.readFileSync(path.join(root, BASELINE_PATH), "utf8")), problems: [] };
-  } catch (err) {
-    return { baseline: { retiring: [], ids: {}, retired: {} }, problems: [`baseline: ${BASELINE_PATH} cannot be read — ${err.message}`] };
+  } catch (error) {
+    return { baseline: { retiring: [], ids: {}, retired: {} }, problems: [`baseline: ${BASELINE_PATH} cannot be read — ${error.message}`] };
   }
 }
 

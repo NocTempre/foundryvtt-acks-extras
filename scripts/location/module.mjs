@@ -221,8 +221,8 @@ Hooks.once("ready", () => {
   // primary GM, once known.
   void primaryGMSettled().then((primary) => {
     if (!primary) return;
-    runVaultSweep().catch((err) => console.error(`${MODULE_ID} | vault sweep failed`, err));
-    pruneEmptyLocations({ bornBefore: worldLaunchTime() }).catch((err) => console.error(`${MODULE_ID} | empty-location prune failed`, err));
+    runVaultSweep().catch((error) => console.error(`${MODULE_ID} | vault sweep failed`, error));
+    pruneEmptyLocations({ bornBefore: worldLaunchTime() }).catch((error) => console.error(`${MODULE_ID} | empty-location prune failed`, error));
   });
 });
 

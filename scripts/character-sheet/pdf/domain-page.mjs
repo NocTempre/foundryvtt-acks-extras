@@ -266,7 +266,7 @@ export function domainUpdate(page, current, { rulerUuid = "", rulerName = "", va
   if (page.morale.current !== null) rec.morale.current = page.morale.current;
   if (page.morale.base !== null) rec.morale.base = page.morale.base;
   for (const kind of ["favors", "duties"]) {
-    for (const text of page[kind]) if (!rec[kind].some((b) => slug(b.label) === slug(text))) rec[kind].push(normalizeBond({ label: text }, makeId));
+    for (const text of page[kind]) if (rec[kind].every((b) => !(slug(b.label) === slug(text)))) rec[kind].push(normalizeBond({ label: text }, makeId));
   }
 
   const actorVassals = new Set(vassalNames.map(slug));
@@ -363,7 +363,7 @@ export function domainChecks(page, { record, families, ledger, unplaced = [] }, 
         continue;
       }
       const amount = amounts.find((a) => a.key === e.key);
-      check(`line.${e.key}`, e.total, amount?.total ?? null, { atLeast: !!amount?.unknown });
+      check(`line.${e.key}`, e.total, amount?.total ?? null, { atLeast: Boolean(amount?.unknown) });
     }
   };
   lineCheck(page.revenue, "income", ledger.revenue);

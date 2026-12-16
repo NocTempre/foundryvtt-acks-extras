@@ -48,15 +48,15 @@ try {
   const require_ = createRequire(import.meta.url);
   acorn = require_("internal/deps/acorn/acorn/dist/acorn");
   walk = require_("internal/deps/acorn/acorn-walk/dist/walk");
-} catch (err) {
-  console.error(`check-write-contract: cannot reach Node's bundled acorn — ${err?.message ?? err}`);
+} catch (error) {
+  console.error(`check-write-contract: cannot reach Node's bundled acorn — ${error?.message ?? error}`);
   console.error("check-write-contract: run with --expose-internals; this gate does not skip.");
   process.exit(1);
 }
 
 /** A value any property read, call or construction of returns. */
 const anything = () =>
-  new Proxy(function () {}, {
+  new Proxy(() => {}, {
     get: (_, key) => (key === Symbol.toPrimitive ? () => "" : key === "then" ? undefined : anything()),
     apply: () => anything(),
     construct: () => anything(),
@@ -90,8 +90,8 @@ function writtenNames(file) {
   walk.full(ast, (node) => {
     if (node.type === "Property" && !node.computed) names.add(node.key.name ?? String(node.key.value));
     else if (
-      node.type === "MemberExpression" && !node.computed &&
-      node.object.type === "MemberExpression" && !node.object.computed && node.object.property.name === "system"
+      node.type === "MemberExpression" && !node.computed
+      && node.object.type === "MemberExpression" && !node.object.computed && node.object.property.name === "system"
     ) names.add(node.property.name);
     else if (node.type === "Literal" && typeof node.value === "string") {
       const m = /^system\.(\w+)/.exec(node.value);
@@ -111,8 +111,8 @@ for (const [type, row] of Object.entries(table.types ?? {})) {
   let declared;
   try {
     declared = await schemaFields(row.schema);
-  } catch (err) {
-    errors.push(`${type}: ${row.schema} — ${err.message}`);
+  } catch (error) {
+    errors.push(`${type}: ${row.schema} — ${error.message}`);
     continue;
   }
   const written = new Set();
@@ -120,8 +120,8 @@ for (const [type, row] of Object.entries(table.types ?? {})) {
     if (!fs.existsSync(path.join(ROOT, file))) errors.push(`${type}: writer ${file} does not exist`);
     else for (const name of writtenNames(file)) written.add(name);
   }
-  const hand = { ...sharedHand, ...(row.hand ?? {}) };
-  const unfed = new Set(row.unfed ?? []);
+  const hand = { ...sharedHand, ...row.hand };
+  const unfed = new Set(row.unfed);
   const fieldSet = new Set(declared);
 
   for (const field of declared) {
@@ -142,7 +142,7 @@ for (const [type, row] of Object.entries(table.types ?? {})) {
 
 for (const e of errors) console.error(`FAIL write-contract: ${e}`);
 console.log(
-  `write-contract: ${counts.types} type(s) — ${counts.written} field(s) written, ${counts.hand} set by hand, ${counts.unfed} unfed (open)` +
-    (errors.length ? `, ${errors.length} problem(s)` : ""),
+  `write-contract: ${counts.types} type(s) — ${counts.written} field(s) written, ${counts.hand} set by hand, ${counts.unfed} unfed (open)${
+    errors.length ? `, ${errors.length} problem(s)` : ""}`,
 );
 process.exit(errors.length ? 1 : 0);

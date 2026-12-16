@@ -296,7 +296,7 @@ export function columnProblems(columns) {
  * @param {string | number | null | undefined} text
  * @returns {string}
  */
-export const htmlOf = (text) => `<p>${String(text ?? "").replace(/&/gu, "&amp;").replace(/</gu, "&lt;").replace(/>/gu, "&gt;")}</p>`;
+export const htmlOf = (text) => `<p>${String(text ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")}</p>`;
 
 /**
  * The module's own flag object of a document or its data, or `{}`.
@@ -501,7 +501,7 @@ const codecs = new Map();
  * @param {TableCodec | null | undefined} codec
  */
 export function registerCodec(key, codec) {
-  if (!/^[^.]+\.[^\s]+$/u.test(key)) throw new Error(`registerCodec: "${key}" is not <docId>.<tableId>`);
+  if (!/^[^.]+\.\S+$/u.test(key)) throw new Error(`registerCodec: "${key}" is not <docId>.<tableId>`);
   const problems = columnProblems(codec?.columns);
   if (problems.length) throw new Error(`registerCodec: "${key}" columns are not valid (${[...new Set(problems)].join(", ")})`);
   if (typeof codec?.toDocs !== "function" || typeof codec.fromDocs !== "function") throw new Error(`registerCodec: "${key}" needs toDocs and fromDocs`);
@@ -740,12 +740,12 @@ export function worldLayer(docId, stored, decoded) {
   if (!decoded) return stored;
   const source = stored?.source ?? (decoded.book ? { book: decoded.book } : undefined);
   return {
-    ...(stored ?? {}),
+    ...stored,
     id: docId,
     ...(source ? { source } : {}),
-    cites: { ...(stored?.cites ?? {}), ...(decoded.cites ?? {}) },
-    subCites: { ...(stored?.subCites ?? {}), ...(decoded.subCites ?? {}) },
-    tables: { ...(stored?.tables ?? {}), ...decoded.tables },
+    cites: { ...stored?.cites, ...decoded.cites },
+    subCites: { ...stored?.subCites, ...decoded.subCites },
+    tables: { ...stored?.tables, ...decoded.tables },
   };
 }
 
@@ -792,7 +792,7 @@ function carryValues(desired, stored, keys, columns) {
   const held = rowOf(stored);
   for (const key of keys) {
     if (key in held) row[key] = held[key];
-    else delete row[key]; // eslint-disable-line @typescript-eslint/no-dynamic-delete -- a column key names a member of the row's record
+    else delete row[key];
   }
   const own = { ...ownFlags(desired), row };
   const flags = { ...desired.flags, [MODULE_ID]: own };
@@ -834,7 +834,7 @@ export function planRows({ stored, desired, columns, own = null, later = [], uui
   const plan = { create: [], update: [], remove: [], held: [] };
   /** @type {Set<string>} */
   const seen = new Set();
-  const carried = own ? columns.filter((c) => !own.some((o) => sameColumn(o, c))).map((c) => c.key) : [];
+  const carried = own ? columns.filter((c) => own.every((o) => !sameColumn(o, c))).map((c) => c.key) : [];
   for (const incomingRow of desired ?? []) {
     const part = partOf(incomingRow);
     seen.add(part);

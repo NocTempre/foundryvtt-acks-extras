@@ -63,7 +63,7 @@ let passed = 0;
 const ok = (name, fn) => {
   fn();
   passed++;
-  console.log("ok   " + name);
+  console.log(`ok   ${name}`);
 };
 
 /**
@@ -428,7 +428,7 @@ ok("a level die rolls with its modifier", () => {
 ok("an overview reading another member's stat boxes is lore; one with its own is a variant", () => {
   const box = (page, y) => ({ op: "value", page, box: { x0: 1, x1: 2, y0: y, y1: y + 1 } });
   const entries = {
-    "b.fam": { fields: { "stats.hitDice": box(9, 10), "stats.armorClass": box(9, 20), description: { page: 8 } } },
+    "b.fam": { fields: { "stats.hitDice": box(9, 10), "stats.armorClass": box(9, 20), "description": { page: 8 } } },
     "b.famA": { fields: { "stats.hitDice": box(9, 10), "stats.armorClass": box(9, 20) } },
     "b.famB": { fields: { "stats.hitDice": box(11, 10), "stats.armorClass": box(11, 20) } },
     "b.own": { fields: { "stats.hitDice": box(9, 40), "stats.armorClass": box(9, 50) } },
@@ -677,7 +677,7 @@ ok("roleAxis gives a Role axis its Standard option and default on every write, a
   const fresh = [];
   roleAxis(fresh, new Set(["champion"]), {});
   assert.equal(fresh[0].default, STANDARD_ROLE, "a new axis starts on the rank and file, as before");
-  const system = { axes: axes, cells: [] };
+  const system = { axes, cells: [] };
   const rolled = [0, 0.4, 0.99].map((r) => chooseAxes(system, { rng: () => r }).choices.role);
   assert.deepEqual(rolled, [STANDARD_ROLE, STANDARD_ROLE, STANDARD_ROLE], "the written default stands for the roll: no leader is minted");
 });

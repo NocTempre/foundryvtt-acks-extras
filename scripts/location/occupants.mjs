@@ -56,7 +56,7 @@ const say = makeLoc(OUT_PREFIX);
 const storedRoster = (place) => (place?.system?.roster ?? []).map((r) => r.toObject?.() ?? r);
 
 /** Whether an actor is a person: a character, or a creature whose prototype token is linked. */
-const isPerson = (actor) => !!actor && (actor.type === "character" || actor.prototypeToken?.actorLink === true);
+const isPerson = (actor) => Boolean(actor) && (actor.type === "character" || actor.prototypeToken?.actorLink === true);
 
 /**
  * The group that holds a place's occupants, or null before the first creature row is placed.
@@ -180,8 +180,8 @@ export function freeSquares(place, scene, anchor) {
 
 /** Whether a deployed record's token stands on the scene, and whether it is down (`bodyDown`). */
 const tokenReads = (scene) => ({
-  here: (m) => !!scene && docOf(m.tokenUuid)?.parent?.id === scene.id,
-  down: (m) => !!bodyDown(docOf(m.tokenUuid)),
+  here: (m) => Boolean(scene) && docOf(m.tokenUuid)?.parent?.id === scene.id,
+  down: (m) => Boolean(bodyDown(docOf(m.tokenUuid))),
 });
 
 /** The scene a person's token stands on, by name: the viewed one first, else any. "" where it stands on none. */
@@ -218,8 +218,8 @@ export async function occupantsState(place, { scene = null, isGM = game.user?.is
   for (const row of visibleOccupants(indexed, { isGM, ownedUuids })) {
     const actor = await fromUuid(row.uuid).catch(() => null);
     const kind = rowKind({ missing: !actor, isGroup: isGroupActor(actor), person: isPerson(actor) });
-    const stacks =
-      kind === "group"
+    const stacks
+      = kind === "group"
         ? (actor.system.toObject().stacks ?? []).map((s) => {
             const figures = stackFigures(s, reads);
             out += figures.here;
@@ -310,7 +310,7 @@ export function placeOccupants(place, options) {
 }
 
 async function placeOnce(place, { scene, picks, anchor, hidden = true, side = SIDE_OWN }) {
-  const gate = placeRefusal({ shelved: isShelved(place), scene: !!scene, owner: !!place?.isOwner, tokenCreate: !!game.user.can("TOKEN_CREATE") });
+  const gate = placeRefusal({ shelved: isShelved(place), scene: Boolean(scene), owner: Boolean(place?.isOwner), tokenCreate: Boolean(game.user.can("TOKEN_CREATE")) });
   if (gate) return refuse(gate);
   const stored = storedRoster(place);
   const checked = checkPicks(stored, picks);
@@ -363,7 +363,6 @@ async function placeOnce(place, { scene, picks, anchor, hidden = true, side = SI
         }
         const plan = planCreature(row, pick);
         if (!group) {
-          // eslint-disable-next-line require-atomic-updates -- both are this call's own locals, set once
           group = made = await createEncounterGroup({ name: place.name, img: place.img ?? "", flags: { [MODULE_ID]: { [OCCUPANTS_FLAG]: place.uuid } } });
           if (!group) return { ok: false, reason: "failed" };
         }
@@ -411,7 +410,7 @@ async function placeOnce(place, { scene, picks, anchor, hidden = true, side = SI
   const sizes = bodies.flatMap((b) => Array.from({ length: b.group ? b.n : 1 }, () => b.size));
   const { positions, shared } = layOut(scene, read, sizes);
   const disposition = side === SIDE_OWN || side == null ? {} : { disposition: Number(side) };
-  const at = (i) => ({ ...positions[i], hidden: !!hidden, ...disposition });
+  const at = (i) => ({ ...positions[i], hidden: Boolean(hidden), ...disposition });
 
   let placed = 0;
   let offset = 0;

@@ -72,7 +72,7 @@ const CARRIED_PLACES = new Set(["hidden", "backpack", "sack", "pouch"]);
 export function weaponThrow(actor, item) {
   const T = Number(actor.system?.attack?.throw);
   if (!finite(actor.system?.attack?.throw)) return null;
-  const missileOnly = !!item.system?.missile && !item.system?.melee;
+  const missileOnly = Boolean(item.system?.missile) && !item.system?.melee;
   const bonus = attackBonusOf(actor, attackTypeOfRow(item, missileOnly ? "missile" : "melee"), { item, damageMode: missileOnly ? null : heldGrip(actor, item).mode });
   return bonus ? T - bonus.total : null;
 }
@@ -185,7 +185,7 @@ function domainValues(actor, domain, record) {
     rulerName: domain.system.rulerUuid === actor.uuid ? actor.name : rulerNameOf(domain),
     families: familiesOf(domain),
     ledger: ledgerFor(domain),
-    seesSecrets: !!game.user?.isGM,
+    seesSecrets: Boolean(game.user?.isGM),
     vassalDomains: seenVassalsOf(domain).map((d) => ({ name: d.name, rulerName: rulerNameOf(d), tributeGp: figure(d.system.tributeGp) })),
     recorded: record,
   });
@@ -404,7 +404,7 @@ export async function exportSheet(actor, doc) {
 }
 
 /** The file name an export is saved under. */
-export const exportFileName = (actor) => `${String(actor.name ?? "character").replace(/[\\/:*?"<>|]+/g, "").trim() || "character"}.pdf`;
+export const exportFileName = (actor) => `${String(actor.name ?? "character").replaceAll(/[\\/:*?"<>|]+/g, "").trim() || "character"}.pdf`;
 
 /** Hand the filled form to the browser to save. */
 export function saveExport(actor, bytes) {

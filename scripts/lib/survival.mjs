@@ -286,7 +286,7 @@ export function thirstRung({ noWaterRun = 0, shortWaterRun = 0 } = {}) {
  * @returns {v is string}
  */
 export function isDiceExpression(v) {
-  return typeof v === "string" && /^\s*\d*\s*d\s*\d+/iu.test(v);
+  return typeof v === "string" && /^\s*(?:\d+\s*)?d\s*\d+/iu.test(v);
 }
 
 /**
@@ -295,7 +295,7 @@ export function isDiceExpression(v) {
  */
 export function thirstDie() {
   const cost = table("water")?.["conPerDay"];
-  return isDiceExpression(cost) ? cost.replace(/\s+/gu, "") : null;
+  return isDiceExpression(cost) ? cost.replaceAll(/\s+/gu, "") : null;
 }
 
 /**
@@ -316,7 +316,7 @@ export function exposureBites(band) {
  */
 export function coldDie() {
   const cost = table("exposure")?.["conPerHour"];
-  return isDiceExpression(cost) ? cost.replace(/\s+/gu, "") : null;
+  return isDiceExpression(cost) ? cost.replaceAll(/\s+/gu, "") : null;
 }
 
 /**

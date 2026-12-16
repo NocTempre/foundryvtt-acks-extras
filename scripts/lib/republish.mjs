@@ -77,8 +77,8 @@ export function createRepublisher({ read, apply, after = () => undefined, deboun
         } else {
           apply(docs);
         }
-      } catch (err) {
-        console.error(`${MODULE_ID} | the ${label} could not be republished`, err);
+      } catch (error) {
+        console.error(`${MODULE_ID} | the ${label} could not be republished`, error);
         for (const id of except) gone.add(id);
       }
       applied++;

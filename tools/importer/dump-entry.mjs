@@ -63,7 +63,7 @@ async function docFor(bookId) {
 
 const pageCache = new Map();
 for (const id of ids) {
-  const bookId = id.split(".")[0];
+  const bookId = id.split(".", 1)[0];
   const cb = books.get(bookId);
   if (!cb?.entries[id]) {
     console.log(`\n===== ${id}: NOT IN COOKBOOK =====`);
@@ -87,7 +87,7 @@ for (const id of ids) {
   console.log(`spoils: ${JSON.stringify(f.spoils ?? null)}`);
   console.log(`art: ${JSON.stringify(f.art ?? null)}`);
   for (const [g, out] of Object.entries(f.grids ?? {})) {
-    console.log(`grid ${g}: ${out ? out.rows.length + " row(s)" : "null"}`);
+    console.log(`grid ${g}: ${out ? `${out.rows.length} row(s)` : "null"}`);
     for (const r of out?.rows ?? []) console.log(`  [${r.key}] ${JSON.stringify(r.cells).slice(0, 220)}`);
   }
   console.log(`description (${(f.description ?? []).length} paras):`);

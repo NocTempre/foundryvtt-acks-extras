@@ -64,19 +64,19 @@ export function promptCard({ name, formationId, crossingId, actorId, target, tar
   if (result === null) {
     buttons = steps
       ? steps.map((step) => ({
-        action: PROMPT_ACTION,
-        label: loc(`crossing.squeeze.prompt.${step}`),
-        icon: "fa-solid fa-dice-d20",
-        data: { ...data, step },
-        tooltip: loc(`crossing.squeeze.escape.${step}For`, { name }),
-      }))
+          action: PROMPT_ACTION,
+          label: loc(`crossing.squeeze.prompt.${step}`),
+          icon: "fa-solid fa-dice-d20",
+          data: { ...data, step },
+          tooltip: loc(`crossing.squeeze.escape.${step}For`, { name }),
+        }))
       : [{
-        action: PROMPT_ACTION,
-        label: loc("crossing.throw"),
-        icon: "fa-solid fa-dice-d20",
-        data,
-        tooltip: loc("crossing.throwFor", { name }),
-      }];
+          action: PROMPT_ACTION,
+          label: loc("crossing.throw"),
+          icon: "fa-solid fa-dice-d20",
+          data,
+          tooltip: loc("crossing.throwFor", { name }),
+        }];
   }
   return renderRollCard({
     title: loc(steps ? "crossing.prompt.stuckTitle" : "crossing.prompt.title", { name }),

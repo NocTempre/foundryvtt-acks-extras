@@ -71,7 +71,7 @@ export const SLUG = /^[a-z0-9][a-z0-9-]{0,40}$/;
 const WAIT_MINUTES = 20;
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 /** Git variables that point a child at a repository other than the one it was given. */
-const GIT_ENV_DROP = ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES"];
+const GIT_ENV_DROP = new Set(["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES"]);
 
 /** A stop the caller can act on by its exit status; anything else thrown is a fault. */
 export class Refusal extends Error {
@@ -85,7 +85,7 @@ const refuse = (message, code = EXIT.refused) => {
 };
 
 const cleanEnv = (extra = {}) => ({
-  ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !GIT_ENV_DROP.includes(key.toUpperCase()))),
+  ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !GIT_ENV_DROP.has(key.toUpperCase()))),
   ...extra,
 });
 
@@ -197,7 +197,7 @@ function requireClean(dir, what) {
   if (status.status !== 0) refuse(`git status failed in ${dir}: ${status.err}`);
   const dirty = status.raw.split("\0").filter(Boolean).filter((entry) => {
     if (!entry.startsWith("?? ")) return true;
-    const top = entry.slice(3).split("/")[0];
+    const top = entry.slice(3).split("/", 1)[0];
     return !fs.lstatSync(path.join(dir, top), { throwIfNoEntry: false })?.isSymbolicLink();
   });
   if (dirty.length) refuse(`${what} is not clean (${dirty.length} path(s), untracked files included): ${dirty.slice(0, 5).map((e) => e.replace(/^.. /, "")).join(", ")}${dirty.length > 5 ? ", ..." : ""}`);
@@ -296,7 +296,7 @@ export function releaseWindow(root) {
   if (manifest.status !== 0) return null;
   let version;
   try {
-    version = JSON.parse(manifest.raw.charCodeAt(0) === 0xfeff ? manifest.raw.slice(1) : manifest.raw).version;
+    version = JSON.parse(manifest.raw.charCodeAt(0) === 0xFE_FF ? manifest.raw.slice(1) : manifest.raw).version;
   } catch {
     return null;
   }
@@ -377,7 +377,7 @@ export async function land(slug, { cwd, waitMinutes = WAIT_MINUTES, change = nul
   if (!lease) refuse(`the landing lease is still held by ${holderName(last)}; nothing gated, main unmoved`, EXIT.leaseHeld);
   try {
     const staged = gitOut(root, ["diff", "--cached", "--name-only"]);
-    if (staged) refuse(`main's index holds staged changes (${staged.split("\n").join(", ")}); wait for that commit, then land again`);
+    if (staged) refuse(`main's index holds staged changes (${staged.replaceAll("\n", ", ")}); wait for that commit, then land again`);
     if (!isAncestor(root, "main", tip)) {
       requireClean(dir, `the worktree ${dir}`);
       const rebased = run(dir, ["rebase", "main"], { GIT_EDITOR: "true" });
@@ -483,9 +483,9 @@ function clearLeftover(folder, { sleep, backoff }) {
     try {
       fs.rmdirSync(folder);
       return { links: removed.map((l) => l.name), gone: true, error: null };
-    } catch (e) {
-      if (e.code === "ENOENT") return { links: removed.map((l) => l.name), gone: true, error: null };
-      error = e.code ? `${e.code}: ${e.message}` : String(e.message);
+    } catch (error_) {
+      if (error_.code === "ENOENT") return { links: removed.map((l) => l.name), gone: true, error: null };
+      error = error_.code ? `${error_.code}: ${error_.message}` : String(error_.message);
     }
   }
   return { links: removed.map((l) => l.name), gone: false, error };
@@ -528,8 +528,8 @@ export function close(slug, { cwd, discard = false, say = console.log, remove = 
         remove(root, folder);
         failure = null;
         break;
-      } catch (e) {
-        failure = e;
+      } catch (error) {
+        failure = error;
         if (!worktreeIntact(root, folder)) break;
       }
     }
@@ -613,10 +613,10 @@ export async function main(argv, { cwd = process.cwd(), say = console.log } = {}
     const minutes = Number(given["--wait"] ?? WAIT_MINUTES);
     if (!(minutes >= 0)) refuse("--wait takes a number of minutes", EXIT.usage);
     return await land(slug, { cwd, say, waitMinutes: minutes, change: given["--change"] ?? null, despiteRelease: given["--despite-release"] ?? null });
-  } catch (e) {
-    if (!(e instanceof Refusal)) throw e;
-    console.error(`REFUSED: ${e.message}`);
-    return e.code;
+  } catch (error) {
+    if (!(error instanceof Refusal)) throw error;
+    console.error(`REFUSED: ${error.message}`);
+    return error.code;
   }
 }
 

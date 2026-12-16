@@ -109,7 +109,7 @@ const row = (key, parentKey = "", holderUuid = "") => ({ key, parentKey, label: 
 globalThis.Actor = {
   implementation: {
     async create(data) {
-      return makeActor(FACTION, data.name, { units: [], members: [], leaderUuid: "", ...(data.system ?? {}) });
+      return makeActor(FACTION, data.name, { units: [], members: [], leaderUuid: "", ...data.system });
     },
   },
 };
@@ -231,7 +231,7 @@ t("the picker offers Under: the top, then the chosen faction's rows indented, re
   await gesture.pressJoin(lone);
   const asked = picker.asked[0];
   const view = JSON.parse(asked.content).view;
-  assert.deepEqual(view.under.map((o) => [o.key, o.text]), [["", "ACKS-LIB.org.faction.underTop {}"], ["w", "Row w"], ["g", "\u00a0\u00a0Row g"]], "the first faction's rows, a nested row indented");
+  assert.deepEqual(view.under.map((o) => [o.key, o.text]), [["", "ACKS-LIB.org.faction.underTop {}"], ["w", "Row w"], ["g", "\u{A0}\u{A0}Row g"]], "the first faction's rows, a nested row indented");
   assert.match(view.underTip, /underTip/);
   const live = fakeDialog(one.uuid);
   asked.render(null, live.dialog);
@@ -358,9 +358,9 @@ for (const [name, fn] of tests) {
   try {
     await fn();
     console.log(`ok    ${name}`);
-  } catch (err) {
+  } catch (error) {
     failures++;
-    console.error(`FAIL  ${name}\n      ${err.stack?.split("\n").slice(0, 4).join("\n      ") ?? err.message}`);
+    console.error(`FAIL  ${name}\n      ${error.stack?.split("\n").slice(0, 4).join("\n      ") ?? error.message}`);
   }
 }
 console.log(`\ntest-group-faction: ${tests.length - failures}/${tests.length} passed`);

@@ -17,7 +17,7 @@ export const filePicker = () => foundry.applications?.apps?.FilePicker?.implemen
 
 /** Create a data directory; core refuses one that exists, which is the usual case, so a refusal is logged and not thrown. */
 export const makeDirectory = (FP, dir) =>
-  FP.createDirectory("data", dir).catch((err) => console.debug(`${MODULE_ID} | directory "${dir}" not created (it usually already exists)`, err));
+  FP.createDirectory("data", dir).catch((error) => console.debug(`${MODULE_ID} | directory "${dir}" not created (it usually already exists)`, error));
 
 /** The last segment of a served path, decoded: the file's own name. */
 export const fileName = (path) => decodeURIComponent(String(path).split("/").pop());
@@ -59,9 +59,9 @@ export async function serverFiles(dir) {
 export async function shelfFolder() {
   const name = game.i18n.localize(`${LANG_PREFIX}.ui.shelfFolder`);
   const journals = (f) => f.type === "JournalEntry";
-  const found =
-    game.folders.find((f) => journals(f) && f.getFlag(MODULE_ID, SHELF_FLAG) === true) ??
-    game.folders.find((f) => journals(f) && !f.folder && f.name === name);
+  const found
+    = game.folders.find((f) => journals(f) && f.getFlag(MODULE_ID, SHELF_FLAG) === true)
+      ?? game.folders.find((f) => journals(f) && !f.folder && f.name === name);
   if (found) return found;
   return game.folders.documentClass.create({ name, type: "JournalEntry", sorting: "a", flags: { [MODULE_ID]: { [SHELF_FLAG]: true } } });
 }

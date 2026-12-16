@@ -128,7 +128,7 @@ export const isPlace = (doc) => isLocation(doc) || isContainerItem(doc) || isPro
  * place flag, beside the parent it was set down under; the vehicles feature
  * writes it.
  */
-export const isDeployed = (doc) => isProvider(doc) && !!doc?.getFlag?.(MODULE_ID, PLACE_KEY)?.deployed;
+export const isDeployed = (doc) => isProvider(doc) && Boolean(doc?.getFlag?.(MODULE_ID, PLACE_KEY)?.deployed);
 
 /** The flag key, under `flags.acks-extras`, that marks a location as a ground pile. */
 export const GROUND_FLAG = "ground";
@@ -140,7 +140,7 @@ export const GROUND_FLAG = "ground";
  * `location/here.mjs` leaves it out of the places a map offers. Read here, on
  * the `isDeployed` precedent, so lib readers can tell one without the feature.
  */
-export const isGroundPile = (doc) => isLocation(doc) && !!doc?.getFlag?.(MODULE_ID, GROUND_FLAG);
+export const isGroundPile = (doc) => isLocation(doc) && Boolean(doc?.getFlag?.(MODULE_ID, GROUND_FLAG));
 
 /** Which of the three a document is, or null when it is not a place at all. */
 export function kindOf(doc) {
@@ -267,7 +267,7 @@ export function packPlaces(packId) {
     if (pack.indexed === false) {
       pending = shelfIndex(pack).then(
         () => undefined,
-        (err) => console.warn(`${MODULE_ID} | could not read the index of ${pack.collection}`, err),
+        (error) => console.warn(`${MODULE_ID} | could not read the index of ${pack.collection}`, error),
       );
     }
     for (const row of pack.index?.values?.() ?? []) {
@@ -409,7 +409,7 @@ export async function setParent(doc, parentUuid) {
   }
   const next = parentUuid || null;
   if (isLocation(doc)) await doc.update({ "system.parentUuid": next ?? "" });
-  else await doc.setFlag(MODULE_ID, PLACE_KEY, { ...(doc.getFlag(MODULE_ID, PLACE_KEY) ?? {}), parentUuid: next ?? "" });
+  else await doc.setFlag(MODULE_ID, PLACE_KEY, { ...doc.getFlag(MODULE_ID, PLACE_KEY), parentUuid: next ?? "" });
   Hooks.callAll(PLACE_HOOKS.REPARENTED, { uuid: doc.uuid, parentUuid: next });
   return true;
 }
@@ -564,7 +564,7 @@ export function coinRollupGC(doc, nodes = null) {
   const all = nodes ?? allPlaces();
   const counts = new Map();
   for (const node of all) {
-    const actor = game.actors?.get(node.uuid.split(".")[1]);
+    const actor = game.actors?.get(node.uuid.split(".", 2)[1]);
     if (!actor) continue;
     counts.set(node.uuid, coinAt(actor));
   }
@@ -575,7 +575,7 @@ export function coinRollupGC(doc, nodes = null) {
 const coinAt = (actor) => coinTotalGC(storedItems(actor));
 
 /** Whether any goods at this place belong to somebody — used to warn on delete. */
-export const hasStoredGoods = (doc) => storedItems(doc).some((i) => !!storageFlagOf(i));
+export const hasStoredGoods = (doc) => storedItems(doc).some((i) => Boolean(storageFlagOf(i)));
 
 /* -------------------------------------------- */
 /*  Localisation                                 */

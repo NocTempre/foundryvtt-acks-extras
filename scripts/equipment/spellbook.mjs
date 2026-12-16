@@ -56,7 +56,7 @@ function figure({ table, key, min }) {
  */
 export function spellbookFigureTip(which) {
   const spec = SPELLBOOK_TABLES[which];
-  const { state, cite } = optOrigin(RULEDATA_DOC, spec?.table, !!spec && figure(spec) !== null);
+  const { state, cite } = optOrigin(RULEDATA_DOC, spec?.table, Boolean(spec) && figure(spec) !== null);
   if (state === "missing") return game.i18n.localize(`ACKS-EQUIPMENT.spellbook.tip.printed.${which}`);
   const what = game.i18n.localize(`ACKS-EQUIPMENT.spellbook.tip.what.${which}`);
   if (state === "override") return game.i18n.format("ACKS-EQUIPMENT.spellbook.tip.judge", { what });
@@ -87,7 +87,7 @@ export function spellbookOf(item) {
  */
 export function isSpellbook(item) {
   if (item?.type !== ITEM_TYPE.item) return false;
-  return SPELLBOOK_NAME.test(item.name ?? "") || !!spellbookOf(item);
+  return SPELLBOOK_NAME.test(item.name ?? "") || Boolean(spellbookOf(item));
 }
 
 /** The spells recorded in the book: [{name, lvl}], always an array. */
@@ -141,7 +141,7 @@ export function parseSpellList(text) {
   for (const raw of String(text ?? "").split(/\r?\n/)) {
     const line = raw.trim();
     if (!line) continue;
-    const m = /^(.*?)[\s,(]*\(?(\d+)\)?\s*$/.exec(line);
+    const m = /^(.*?)[\s,(]*(\d+)\)?\s*$/.exec(line);
     if (m && m[1].trim()) out.push({ name: m[1].trim().replace(/[,(]\s*$/, "").trim(), lvl: parseInt(m[2], 10) });
     else out.push({ name: line, lvl: 1 });
   }

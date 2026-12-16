@@ -18,7 +18,7 @@ let passed = 0;
 const ok = async (name, fn) => {
   await fn();
   passed++;
-  console.log("ok   " + name);
+  console.log(`ok   ${name}`);
 };
 
 globalThis.foundry = { utils: { escapeHTML: (s) => String(s) } };
@@ -200,7 +200,7 @@ await ok("a copy with no rows reads its twin's, through one lazily built cookboo
   let reads = 0;
   const docs = [spellItem("Test Other", { id: "def.spell.other" }), twin];
   globalThis.game.items = {
-    [Symbol.iterator]: function* () {
+    * [Symbol.iterator]() {
       reads++;
       yield* docs;
     },
@@ -315,6 +315,5 @@ await ok("recordParts with entries stacks an available grant beside a recorded o
     disarm();
   }
 });
-
 
 console.log(`\n${passed} spell-sources checks passed.`);

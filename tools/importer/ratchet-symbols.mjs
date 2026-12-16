@@ -28,8 +28,8 @@ import path from "node:path";
 let acorn;
 try {
   acorn = createRequire(import.meta.url)("internal/deps/acorn/acorn/dist/acorn");
-} catch (err) {
-  console.error(`ratchet-symbols: cannot reach Node's bundled acorn — ${String(err?.message ?? err).split("\n")[0]}`);
+} catch (error) {
+  console.error(`ratchet-symbols: cannot reach Node's bundled acorn — ${String(error?.message ?? error).split("\n", 1)[0]}`);
   console.error("ratchet-symbols: run with --expose-internals; this gate does not skip.");
   process.exit(2);
 }
@@ -117,7 +117,7 @@ export const isAdapter = (rel) => ADAPTERS.test(rel);
 export const isWatched = (rel) => rel.startsWith("scripts/") && rel.endsWith(".mjs") && !EXEMPT.test(rel) && !ADAPTERS.test(rel);
 
 /** A cheap text test: whether a file could name a tap module, `.sessionDocs` or the session call. */
-const MAYBE_READS = new RegExp(`(${Object.keys(READS).map((n) => n.replace(/[.]/g, "\\.")).join("|")})|${SESSION_MEMBER}|${SESSION_CALL}`);
+const MAYBE_READS = new RegExp(`(${Object.keys(READS).map((n) => n.replaceAll(".", "\\.")).join("|")})|${SESSION_MEMBER}|${SESSION_CALL}`);
 export const mayRead = (source) => MAYBE_READS.test(source);
 
 /**
@@ -139,7 +139,7 @@ export function parseModule(source) {
     onToken: (t) => t.type.label !== "eof" && tokens.push({ start: t.start, end: t.end }),
     onComment: (block, text, start, end, from, to) =>
       comments.push({
-        text: block ? text.replace(/^[ \t]*\*+ ?/gm, "") : text,
+        text: block ? text.replaceAll(/^[ \t]*\*+ ?/gm, "") : text,
         start,
         end,
         line: from.line,
@@ -238,7 +238,7 @@ export function streamOf(parsed, symbol, skip = []) {
   const ranges = symbol ? symbol.ranges : [[0, parsed.source.length]];
   const parts = [];
   for (const t of parsed.tokens) {
-    if (!ranges.some(([a, b]) => t.start >= a && t.end <= b)) continue;
+    if (ranges.every(([a, b]) => !(t.start >= a && t.end <= b))) continue;
     if (skip.some(([a, b]) => t.start >= a && t.end <= b)) continue;
     parts.push(parsed.source.slice(t.start, t.end));
   }
@@ -357,13 +357,13 @@ export function readsOf(parsed, rel, has, symbols, listed = null) {
     }
   });
   return [...found].map(([k, n]) => {
-    const [symbol, key] = k.split("\u0000");
+    const [symbol, key] = k.split("\u0000", 2);
     return { symbol, key, n };
   });
 }
 
 /** Whether a pattern or literal carries a word: two letters in a row outside an escape and a character class. */
-export const wordBearing = (text) => /[A-Za-z]{2,}/.test(String(text).replace(/\\./g, "").replace(/\[[^\]]*\]/g, ""));
+export const wordBearing = (text) => /[A-Z]{2,}/i.test(String(text).replaceAll(/\\./g, "").replaceAll(/\[[^\]]*\]/g, ""));
 
 /**
  * The regular expressions and literal splits a file holds that carry a word:
@@ -400,7 +400,7 @@ export function excusedLines(comments) {
   let bare = false;
   for (const c of comments) {
     if (!/^\s*ratchet-ok\b/.test(c.text)) continue;
-    if (!/^\s*ratchet-ok:\s*\S/.test(c.text.replace(/\s*\n\s*/g, " "))) {
+    if (!/^\s*ratchet-ok:\s*\S/.test(c.text.replaceAll(/\s*\n\s*/g, " "))) {
       bare = true;
       continue;
     }

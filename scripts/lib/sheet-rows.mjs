@@ -138,6 +138,6 @@ export function rowListUpdate(system, path, change) {
   else parent[last] = list;
   change(list);
   const cut = keys.findIndex(isIndex);
-  const outer = cut < 0 ? [...keys, last] : keys.slice(0, cut);
+  const outer = cut === -1 ? [...keys, last] : keys.slice(0, cut);
   return { [`system.${outer.join(".")}`]: outer.reduce(memberOf, root) };
 }

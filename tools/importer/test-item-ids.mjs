@@ -129,15 +129,18 @@ class ItemMock {
       return doc;
     });
   }
+
   static async create(data, opts = {}) {
-    writes.push({ how: "one", ids: [data._id], keepId: !!opts.keepId });
+    writes.push({ how: "one", ids: [data._id], keepId: Boolean(opts.keepId) });
     return ItemMock.land([data], opts)[0];
   }
+
   static async createDocuments(list, opts = {}) {
-    writes.push({ how: "batch", ids: list.map((d) => d._id), keepId: !!opts.keepId });
+    writes.push({ how: "batch", ids: list.map((d) => d._id), keepId: Boolean(opts.keepId) });
     if (ItemMock.failBatch) throw new Error("rejected");
     return ItemMock.land(list, opts);
   }
+
   static async deleteDocuments(ids, { pack } = {}) {
     const target = pack === PACK ? shelf : null;
     return ids.map((id) => {
@@ -171,7 +174,7 @@ const actorWrites = [];
 class ActorMock {
   static documentName = "Actor";
   static async create(data, opts = {}) {
-    actorWrites.push({ ids: [data._id], keepId: !!opts.keepId, pack: opts.pack ?? null });
+    actorWrites.push({ ids: [data._id], keepId: Boolean(opts.keepId), pack: opts.pack ?? null });
     const target = opts.pack === APACK ? ashelf : null;
     const _id = opts.keepId && data._id ? data._id : mint();
     if (target?.index.has(_id)) throw new Error("duplicate _id");
@@ -233,7 +236,7 @@ globalThis.foundry = {
   const one = await createDoc(ItemMock, row("def.class.epsilon"));
   check("a single write is made with keepId, under the derived id", writes.at(-1).keepId && one.id === stableDocId("def.class.epsilon"));
   const twin = await createDoc(ItemMock, row("def.class.epsilon"));
-  check("a second document under a held id is written under core's own, not refused", !!twin && twin.id.startsWith("minted"));
+  check("a second document under a held id is written under core's own, not refused", Boolean(twin) && twin.id.startsWith("minted"));
 }
 {
   // A document created with stamped text records the digest of each block in its stamp,
@@ -246,7 +249,7 @@ globalThis.foundry = {
   check("createDoc records the digest of the description block it writes", one.flags[MODULE_ID].cookbook.sums?.[key] === blockDigest(text));
   check("and leaves the caller's data as it was", !("sums" in given.flags[MODULE_ID].cookbook));
   const [batched] = await createDocs(ItemMock, [row("def.class.sums2", { system: { description: bookText(["Another."], "ZZ 1", { id: "def.class.sums2", book: "zz", page: 1 }) } })]);
-  check("so does a batched write", !!batched.flags[MODULE_ID].cookbook.sums?.[sumKey("system.description", "def.class.sums2")]);
+  check("so does a batched write", Boolean(batched.flags[MODULE_ID].cookbook.sums?.[sumKey("system.description", "def.class.sums2")]));
   const plain = await createDoc(ItemMock, row("def.class.plain", { system: { description: "<p>No block.</p>" } }));
   check("a document with no block gains no digest", plain.flags[MODULE_ID].cookbook.sums === undefined);
 }
@@ -258,7 +261,7 @@ globalThis.foundry = {
   const made = await createDoc(ActorMock, place);
   check("an Actor is written with keepId under its derived id", actorWrites.at(-1).keepId && made.id === stableDocId("zz.district.one"));
   const twin = await createDoc(ActorMock, { ...place });
-  check("a second Actor under a held id takes core's own", !!twin && twin.id.startsWith("minted"));
+  check("a second Actor under a held id takes core's own", Boolean(twin) && twin.id.startsWith("minted"));
 }
 {
   ItemMock.failBatch = true;

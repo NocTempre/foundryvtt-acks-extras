@@ -110,13 +110,13 @@ const markedUnstarted = (combat) => combat.round === 0 && Boolean(combat.getFlag
 async function leaveUnstarted(combat) {
   try {
     if (combat.getFlag(SCOPE, KEY)) await combat.unsetFlag(SCOPE, KEY);
-  } catch (err) {
-    console.warn(`${MODULE_ID} | could not unset the combat's started flag after an abandoned start.`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | could not unset the combat's started flag after an abandoned start.`, error);
   }
   try {
     await combat.cleanupStatus(STATUS);
-  } catch (err) {
-    console.warn(`${MODULE_ID} | could not lift the Surprised status after an abandoned start.`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | could not lift the Surprised status after an abandoned start.`, error);
   }
 }
 

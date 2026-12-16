@@ -33,11 +33,11 @@
 export const EXACT_LOT_LIMIT = 12;
 
 /** The exact search gives up on a rank after this many nodes and that rank counts as not placing. */
-const NODE_LIMIT = 200000;
+const NODE_LIMIT = 200_000;
 const EPS = 1e-9;
 const PROBES = 32;
 const LEVEL_LIMIT = 256;
-const POUR_LIMIT = 50000;
+const POUR_LIMIT = 50_000;
 
 /** Why a lot, or a member, ended up unplaced. */
 export const GRAB_NOTE = Object.freeze({
@@ -178,7 +178,7 @@ export function planGrab({ members = [], lots = [], paceWith } = {}) {
         while (rest > 0 && guard++ < POUR_LIMIT) {
           const order = [...indices].sort((a, b) => remaining(b, loads, r) - remaining(a, loads, r) || a - b);
           const pos = order.findIndex((mi) => canTake(mi, loads, coin.per, r));
-          if (pos < 0) break;
+          if (pos === -1) break;
           const top = order[pos];
           const chunk = pos + 1 < order.length
             ? Math.max(1, Math.floor((remaining(top, loads, r) - remaining(order[pos + 1], loads, r)) / Math.max(coin.per, EPS)))
@@ -238,9 +238,7 @@ export function planGrab({ members = [], lots = [], paceWith } = {}) {
         if (suffix[i] > room + 1e-6 * (1 + room)) return false;
       }
       const key = exact ? `${i}|${indices.map((mi) => `${caps[mi]}:${loads[mi]}`).sort().join(",")}` : "";
-      if (exact) {
-        if (dead.has(key) || ++nodes > NODE_LIMIT) return false;
-      }
+      if (exact && (dead.has(key) || ++nodes > NODE_LIMIT)) return false;
       const w = wholeLots[i].weight6;
       let options = order(w);
       if (!options.length) return skip ? go(i + 1) : false;

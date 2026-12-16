@@ -111,7 +111,7 @@ export class RecipeEditor extends WatchMixin(HandlebarsApplicationMixin(Applicat
   #canWrite() {
     const d = this.#doc;
     if (!d || d.collection?.locked) return false;
-    return !!(d.canUserModify?.(game.user, "update") ?? d.isOwner);
+    return Boolean(d.canUserModify?.(game.user, "update") ?? d.isOwner);
   }
 
   /** @override */
@@ -316,7 +316,7 @@ export class RecipeEditor extends WatchMixin(HandlebarsApplicationMixin(Applicat
     });
     if (!landed) return;
     this.#select(key);
-    this.#scrollPane = !!sentence;
+    this.#scrollPane = Boolean(sentence);
     this.render();
   }
 

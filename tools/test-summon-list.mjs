@@ -141,7 +141,7 @@ t("the Number box's tooltip says whose figure it is for this row alone, and a bl
   assert.equal(amountTip({ amount: null }, { cite: "Book p. 9", say }), 'tip.cite {"cite":"Book p. 9"}');
   assert.equal(amountTip({ amount: "" }, { cite: "", say }), "", "no page, no words");
   assert.equal(amountTip({}, { say }), "");
-  assert.ok(!/Book p/.test(amountTip({ amount: 2, origin: "" }, { cite: "Book p. 9", say })), "a row set by hand claims no page");
+  assert.ok(!amountTip({ amount: 2, origin: "" }, { cite: "Book p. 9", say }).includes("Book p"), "a row set by hand claims no page");
 });
 
 /* ------------------------------------------------------------------ */

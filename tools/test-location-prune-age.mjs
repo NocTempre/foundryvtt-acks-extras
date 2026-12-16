@@ -35,7 +35,7 @@ ok(() => {
 }, "(b) a place a peer made after launch, before a later GM's ready, is spared");
 
 ok(() => {
-  const places = [{ name: "made last session", createdTime: at(-86400) }];
+  const places = [{ name: "made last session", createdTime: at(-86_400) }];
   assert.deepEqual(sweepsOf(places, launch), ["made last session"]);
 }, "(c) a place made before launch is swept");
 
@@ -51,7 +51,7 @@ ok(() => {
 }, "(e) with no cut nothing is spared");
 
 ok(() => {
-  for (const bad of ["", "not a date", undefined, null, 12345, {}]) assert.equal(launchTimeOf(bad), null, String(bad));
+  for (const bad of ["", "not a date", undefined, null, 12_345, {}]) assert.equal(launchTimeOf(bad), null, String(bad));
 }, "(f) an absent or unparseable lastPlayed gives null");
 
 ok(() => assert.equal(sparedByAge(at(0), launch), true), "a place made at the launch instant is spared");

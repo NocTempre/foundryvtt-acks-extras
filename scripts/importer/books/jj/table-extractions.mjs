@@ -28,7 +28,7 @@ const VARIANT_POOLS = Object.freeze({
 
 /** The Judges Journal's contribution for the documents, `{docId: {pages?, tables}}`. */
 export const tableExtractions = {
-  formation: {
+  "formation": {
     pages: "JJ 238",
     tables: {
       // JJ ch. 8 Crude Traps (JJ 238): what a crude trap is worth to a finder, a
@@ -47,7 +47,7 @@ export const tableExtractions = {
       },
     },
   },
-  weather: {
+  "weather": {
     tables: {
       // The optional weather-fronts rule (JJ 39): one window opened on its
       // label, from which the binding reads how far a day's result drifts and
@@ -62,7 +62,7 @@ export const tableExtractions = {
       },
     },
   },
-  chargen: {
+  "chargen": {
     pages: "JJ 387",
     tables: { variants: VARIANT_POOLS },
   },

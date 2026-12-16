@@ -92,7 +92,7 @@ const sideName = (side) => (isRecord(side) && typeof side["name"] === "string" ?
  */
 function apparentName(mask, wearer) {
   // A blank apparent name falls back too, which `??` would not do.
-  // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty name is no name
+
   return sideName(mask.apparent) || wearer.name;
 }
 
@@ -224,8 +224,8 @@ export async function makeDisguise(wearer, { event } = {}) {
   if (made !== null) {
     try {
       await recordDisguiseMade(wearer, made, { secret });
-    } catch (err) {
-      console.error(`${MODULE_ID} | disguise result could not be kept`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | disguise result could not be kept`, error);
       notifyFault("error", loc("disguise.failed"));
     }
   }
@@ -380,9 +380,9 @@ export async function testObserver(wearer, observer) {
   if (seen === true) {
     try {
       off = await takeOffDisguise(wearer);
-    } catch (err) {
+    } catch (error) {
       failed = true;
-      console.error(`${MODULE_ID} | disguise take off failed`, err);
+      console.error(`${MODULE_ID} | disguise take off failed`, error);
       notifyFault("error", loc("disguise.failed"));
     }
   }

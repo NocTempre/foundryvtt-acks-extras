@@ -46,9 +46,9 @@ const test = async (name, fn) => {
     await fn();
     passed++;
     console.log(`  ok ${name}`);
-  } catch (err) {
+  } catch (error) {
     console.error(`FAIL ${name}`);
-    throw err;
+    throw error;
   }
 };
 
@@ -218,7 +218,7 @@ await test("the import passes unattended to importSheet and the hand import neve
 
 await test("the Class tab row is shown only for an elected ladder, open until one is held, with the class's citation as its tooltip", () => {
   const src = readFileSync(new URL("../templates/character-sheet/class.hbs", import.meta.url), "utf8");
-  const block = /\{\{#if c\.damageBonus\}\}[\s\S]*?\n      \{\{\/if\}\}/.exec(src)?.[0];
+  const block = /\{\{#if c\.damageBonus\}\}[\s\S]*?\n {6}\{\{\/if\}\}/.exec(src)?.[0];
   assert.ok(block, "the template carries the row");
   assert.doesNotMatch(block, /\btitle=|\bid=/);
   const hb = Handlebars.create();

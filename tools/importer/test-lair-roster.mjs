@@ -40,7 +40,7 @@ same("no table has none", replacementOf("Ember Wisps", null, "zz"), null);
 
 /** A library actor the importer stamped with a cookbook id. */
 const actor = (id, name, type = "monster") => ({
-  id: id.replace(/\W/g, "_"), uuid: `Actor.${id.replace(/\W/g, "_")}`, name, img: "", type, system: {},
+  id: id.replaceAll(/\W/g, "_"), uuid: `Actor.${id.replaceAll(/\W/g, "_")}`, name, img: "", type, system: {},
   flags: { "acks-extras": { cookbook: { id } } },
   getFlag(scope, key) { return this.flags[scope]?.[key]; },
 });
@@ -104,9 +104,9 @@ libraryOf(wisp, moth, host);
 const source = importingSource();
 const body = source.slice(source.indexOf("export async function keyedOccupantRows"), source.indexOf("async function statLineCreature"));
 check("a registered label never falls back to a same-name creature",
-  /const library = replaced \?\? named \?\? \(replacement \? null :/.test(body) && /library \|\| replacement \? null :/.test(body));
-check("the roster build never reads the row's monster: it is the lair flag's", !/meta\?\.of/.test(body));
+  body.includes("const library = replaced ?? named ?? (replacement ? null :") && body.includes("library || replacement ? null :"));
+check("the roster build never reads the row's monster: it is the lair flag's", !body.includes("meta?.of"));
 check("the place is made with the monster its row names, never from a book switch",
-  /lairOf: e\.meta\?\.of \?\? ""/.test(source) && !/bookId === "le"/.test(body));
+  source.includes('lairOf: e.meta?.of ?? ""') && !body.includes('bookId === "le"'));
 
 console.log(`lair roster: ${pass} checks passed`);

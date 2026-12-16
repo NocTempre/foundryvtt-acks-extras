@@ -16,6 +16,7 @@ globalThis.Roll = class {
   constructor(formula) {
     this.formula = formula;
   }
+
   async evaluate() {
     this.total = 7;
     this.result = "7";
@@ -246,7 +247,7 @@ function runDeps({ answer, cap = null, isGM = false, declared = null, level = { 
   const calls = { notices: [], posts: [], spends: 0, records: [], applied: [], asked: null, declares: [] };
   const deps = {
     lookups: NO_TWIN,
-    read: async () => ({ actor: {}, tokens: [], casterToken: null, gaps: {}, statuses: [], capacity: { verdict: "ok" }, level, cap, ...(declared ?? {}) }),
+    read: async () => ({ actor: {}, tokens: [], casterToken: null, gaps: {}, statuses: [], capacity: { verdict: "ok" }, level, cap, ...declared }),
     ask: async (ctx) => {
       calls.asked = ctx;
       return answer;

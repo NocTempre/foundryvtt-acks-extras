@@ -22,7 +22,7 @@ import {
 import { hopRefusal } from "../scripts/formation/poi.mjs";
 
 let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log("ok   " + name); };
+const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
 
 /* ---------------- ringsTouch ---------------- */
 
@@ -344,4 +344,4 @@ ok("a place that is gone, and quarters that cannot be walked between, each name 
   assert.equal(hopRefusal(undefined), "noTarget");
 });
 
-console.log("\ntest-poi: all " + passed + " checks passed");
+console.log(`\ntest-poi: all ${passed} checks passed`);

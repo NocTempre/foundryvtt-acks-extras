@@ -483,12 +483,12 @@ standingStep = 0;
   for (const fn of ["async function importAdventureActor", "export async function cookbookImportPoiPlaces", "async function cookbookImportFactions"]) {
     const at = src.indexOf(fn);
     assert.ok(at > 0, `${fn} is still the name of the path this pins`);
-    const body = src.slice(at, at + 12000);
+    const body = src.slice(at, at + 12_000);
     assert.ok(/name: printedNameOf\(|printedNameOf\(node/.test(body), `${fn} names its document from the page`);
   }
   const transform = readFileSync(new URL("../scripts/importer/transforms/region-places.mjs", import.meta.url), "utf8");
   const build = transform.slice(transform.indexOf("export function placeBuild"), transform.indexOf("\n}\n", transform.indexOf("export function placeBuild")));
-  assert.ok(build.length > 0 && /printedNameOf\(node/.test(build), "a keyed place is named from the page");
+  assert.ok(build.length > 0 && build.includes("printedNameOf(node"), "a keyed place is named from the page");
 }
 
 // --- strength: the unnamed people, counted --------------------------------------

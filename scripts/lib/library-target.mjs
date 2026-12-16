@@ -52,12 +52,12 @@ export async function ensureLibraryPack(type, line = null) {
   try {
     const made = await makePack({ label: libraryPackLabel(type, line), type });
     if (isJudgeLine(line)) await made.configure({ ownership: { ...JUDGE_SHELF_OWNERSHIP } });
-    await fileImportedPack(made.collection, line).catch((/** @type {unknown} */ err) => {
-      console.warn(`${MODULE_ID} | could not shelve the ${made.metadata.label} compendium`, err);
+    await fileImportedPack(made.collection, line).catch((/** @type {unknown} */ error) => {
+      console.warn(`${MODULE_ID} | could not shelve the ${made.metadata.label} compendium`, error);
     });
     return made;
-  } catch (err) {
-    console.error(`${MODULE_ID} | could not open the ${libraryPackLabel(type, line)} compendium`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | could not open the ${libraryPackLabel(type, line)} compendium`, error);
     return null;
   }
 }
@@ -83,12 +83,12 @@ export function ensureRulesPack() {
   rulesPackMaking ??= (async () => {
     try {
       const made = await makePack({ name: RULES_PACK_NAME, label: RULES_PACK_LABEL, type: "RollTable" });
-      await fileImportedPack(made.collection, null).catch((/** @type {unknown} */ err) => {
-        console.warn(`${MODULE_ID} | could not shelve the rules compendium`, err);
+      await fileImportedPack(made.collection, null).catch((/** @type {unknown} */ error) => {
+        console.warn(`${MODULE_ID} | could not shelve the rules compendium`, error);
       });
       return made;
-    } catch (err) {
-      console.error(`${MODULE_ID} | could not open the rules compendium`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | could not open the rules compendium`, error);
       return null;
     } finally {
       rulesPackMaking = null;

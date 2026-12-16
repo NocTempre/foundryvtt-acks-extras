@@ -1,4 +1,4 @@
-﻿/**
+/**
  * The sky over the march: the daily weather generator, the condition
  * vocabulary, and the footing (mud and snow) that weather leaves behind.
  *
@@ -80,7 +80,7 @@ const SEASON_ALIASES = Object.freeze({ autumn: "fall" });
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** Whether `word` stands in `text` as a whole word. */
-const hasWord = (text, word) => !!word && new RegExp(`(^|[^\\p{L}])${escapeRegex(word)}($|[^\\p{L}])`, "u").test(text);
+const hasWord = (text, word) => Boolean(word) && new RegExp(`(^|[^\\p{L}])${escapeRegex(word)}($|[^\\p{L}])`, "u").test(text);
 
 /**
  * The generator season a calendar season stands for, or null when none does.
@@ -294,17 +294,17 @@ export function generateDay({ climate = "", season = "spring", prior = null, fro
  */
 export function advanceGround(footing, { temperature = "", precipitation = "", mudProne = true } = {}) {
   const th = optTable(WEATHER_DOC, "accumulation");
-  const f = { ...freshFooting(), ...(footing ?? {}) };
+  const f = { ...freshFooting(), ...footing };
   if (!th) return { ...f, missing: true };
 
   const p = PRECIPITATION_KINDS[precipitation] ?? {};
   const t = TEMPERATURE_BANDS[temperature] ?? {};
-  const fair = !!p.fair;
-  const freezing = !!t.freezing;
+  const fair = Boolean(p.fair);
+  const freezing = Boolean(t.freezing);
   const sweltering = temperature === "sweltering";
-  const moderate = !freezing && !sweltering && !!temperature;
+  const moderate = !freezing && !sweltering && Boolean(temperature);
 
-  const r = { ...(f.runs ?? {}) };
+  const r = { ...f.runs };
   const step = (key, on) => { r[key] = on ? Math.min(999, (Number(r[key]) || 0) + 1) : 0; };
   step("drizzly", precipitation === "drizzly");
   step("rainy", precipitation === "rainy");
@@ -342,15 +342,13 @@ export function advanceGround(footing, { temperature = "", precipitation = "", m
 
 /** Whether the terrain under the march takes mud at all. */
 export function terrainMudProne(terrain) {
-  return !!TERRAIN[String(terrain)]?.mudProne;
+  return Boolean(TERRAIN[String(terrain)]?.mudProne);
 }
 
 /** Whether the registry holds enough of the `weather` document to generate. */
 export function generatorReady() {
-  return !!(
-    optTable(WEATHER_DOC, "climateModifiers") &&
-    optTable(WEATHER_DOC, "dailyPrecipitation") &&
-    optTable(WEATHER_DOC, "dailyWind") &&
-    (optTable(WEATHER_DOC, "dailyTemperatureLow") || optTable(WEATHER_DOC, "dailyTemperatureHigh"))
-  );
+  return Boolean(optTable(WEATHER_DOC, "climateModifiers")
+    && optTable(WEATHER_DOC, "dailyPrecipitation")
+    && optTable(WEATHER_DOC, "dailyWind")
+    && (optTable(WEATHER_DOC, "dailyTemperatureLow") || optTable(WEATHER_DOC, "dailyTemperatureHigh")));
 }

@@ -42,7 +42,7 @@ export function editGroups(edits) {
 }
 
 /** Text with its markup taken out and its spaces run together. */
-const plain = (html) => String(html ?? "").replace(/<[^>]*>/g, " ").replace(/&nbsp;|&#160;/gi, " ").replace(/\s+/g, " ").trim();
+const plain = (html) => String(html ?? "").replaceAll(/<[^>]*>/g, " ").replaceAll(/&nbsp;|&#160;/gi, " ").replaceAll(/\s+/g, " ").trim();
 
 /**
  * How a held value shows in a cell: `empty` for nothing; `rows` with a count

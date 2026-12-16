@@ -27,7 +27,7 @@ globalThis.foundry = {
     deepClone: (value) => JSON.parse(JSON.stringify(value)),
   },
   applications: {
-    api: { HandlebarsApplicationMixin: (Base) => class extends Base {}, ApplicationV2: class { render() {} async _prepareContext() { return {}; } close() {} static *instances() { for (const app of globalThis.foundry.applications.instances?.values() ?? []) if (app instanceof this) yield app; } } },
+    api: { HandlebarsApplicationMixin: (Base) => class extends Base {}, ApplicationV2: class { render() {} async _prepareContext() { return {}; } close() {} static* instances() { for (const app of globalThis.foundry.applications.instances?.values() ?? []) if (app instanceof this) yield app; } } },
     handlebars: {
       renderTemplate: async (path, model) => {
         rendered.push({ path, model });
@@ -74,7 +74,12 @@ const say = (key, data = {}) => (Object.keys(data).length ? `${key}|${JSON.strin
 
 /* --- where the group goes --- */
 await t("the host finder answers the first Details host, in the monster annotations' order", () => {
-  const stack = el(), panel = el(), scroll = el(), part = el(), description = el(), content = el();
+  const stack = el();
+  const panel = el();
+  const scroll = el();
+  const part = el();
+  const description = el();
+  const content = el();
   const all = {
     '.acks-extras-item-sheet__panel[data-tab="details"] > .acks-extras-item-sheet__stack': stack,
     '.acks-extras-item-sheet__panel[data-tab="details"]': panel,
@@ -97,7 +102,9 @@ await t("the host finder answers the first Details host, in the monster annotati
 });
 
 await t("a Details-only search never falls outside the Details tab", () => {
-  const content = el(), description = el(), part = el();
+  const content = el();
+  const description = el();
+  const part = el();
   assert.equal(host.findItemSheetHost(el({ ".window-content": content, '[data-application-part="description"]': description }), { detailsOnly: true }), null);
   assert.equal(host.findItemSheetHost(el({ '[data-application-part="details"]': part, ".window-content": content }), { detailsOnly: true }), part);
 });
@@ -117,7 +124,7 @@ await t("the nearest vertical scroller is read through the element's own window"
 
 await t("the monster annotations keep no second copy of the lib file's host and scroller", () => {
   const source = readFileSync(new URL("../scripts/monsters/item-annotations.mjs", import.meta.url), "utf8");
-  assert.ok(!/const HOSTS\b/.test(source) && !/function scrollerOf/.test(source), "no second copy of either");
+  assert.ok(!/const HOSTS\b/.test(source) && !source.includes("function scrollerOf"), "no second copy of either");
 });
 
 /* --- the store --- */
@@ -163,7 +170,7 @@ await t("the store is writable by Foundry ownership alone, never by the seat's r
   assert.equal(game.user.isGM, true, "the stand-in seat is a GM");
   assert.equal(rows.gearEffectStore(item({ owner: false })).editable(), false, "a GM seat that does not own it is not offered the controls here");
   assert.equal(rows.gearEffectStore(item({ owner: true, locked: true })).editable(), false, "a locked pack is read-only");
-  assert.ok(!/isGM/.test(readFileSync(new URL("../scripts/lib/gear-effect-rows.mjs", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "")), "no role is read");
+  assert.ok(!readFileSync(new URL("../scripts/lib/gear-effect-rows.mjs", import.meta.url), "utf8").replaceAll(/\/\*[\s\S]*?\*\//g, "").includes("isGM"), "no role is read");
 });
 
 await t("Add row on a carried item mints a key and the editor opens on it", async () => {
@@ -353,8 +360,8 @@ await t("the template draws controls for an owner and none for any other seat", 
 
 await t("the template carries no id and no title attribute, and names its controls", () => {
   const source = readFileSync(TEMPLATE_FILE, "utf8");
-  assert.ok(!/\sid\s*=/.test(source.replace(/\{\{!--[\s\S]*?--\}\}/g, "")), "no literal id");
-  assert.ok(!/\stitle=/.test(source.replace(/\{\{!--[\s\S]*?--\}\}/g, "")), "tooltips are core's, never a title attribute");
+  assert.ok(!/\sid\s*=/.test(source.replaceAll(/\{\{!--[\s\S]*?--\}\}/g, "")), "no literal id");
+  assert.ok(!/\stitle=/.test(source.replaceAll(/\{\{!--[\s\S]*?--\}\}/g, "")), "tooltips are core's, never a title attribute");
   const it = item({ rows: [reachRow({ value: "15" })] });
   const html = draw(rows.gearRowsModel(it, { say }));
   for (const button of html.match(/<button[^>]*>/g)) assert.match(button, /aria-label="[^"]+"/, "every button is named");
@@ -367,14 +374,14 @@ await t("a figure carries its tooltip, and a blank one draws a glyph with the pa
   const blank = draw(rows.gearRowsModel(item({ rows: [reachRow({ doc: "invented-doc", table: "sizes", row: "big", figure: "radius" })] }), { say }));
   tables.resetTables();
   assert.match(blank, /acks-extras-gear-rows__blank" role="img" data-tooltip-text="ZZ p\. 3" aria-label="ZZ p\. 3"><i class="fa-solid fa-book" inert>/);
-  const line = blank.match(/acks-extras-gear-rows__line">([\s\S]*?)<\/span>\s*(?:<button|<\/div>)/)?.[1] ?? "";
-  assert.ok(!/\d/.test(line.replace(/<[^>]*>/g, "")), "no number on the line");
+  const line = (/acks-extras-gear-rows__line">([\s\S]*?)<\/span>\s*(?:<button|<\/div>)/.exec(blank))?.[1] ?? "";
+  assert.ok(!/\d/.test(line.replaceAll(/<[^>]*>/g, "")), "no number on the line");
 });
 
 await t("a reach with no page to point at draws the glyph with no tooltip attribute", () => {
   const html = draw(rows.gearRowsModel(item({ rows: [reachRow(null)] }), { say }));
   assert.match(html, /acks-extras-gear-rows__blank" role="img" aria-label="gearRows.reach"/);
-  assert.ok(!/data-tooltip-text=""/.test(html));
+  assert.ok(!html.includes('data-tooltip-text=""'));
 });
 
 /* --- the hook --- */

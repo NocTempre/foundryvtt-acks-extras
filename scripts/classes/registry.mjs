@@ -68,7 +68,7 @@ export function classSortKey(item) {
   if (sys.sortOrder) return sys.sortOrder;
   const rank = BOOK_ORDER.indexOf(sourceBookOf(item, { lookup: false }).toLowerCase());
   const page = Number(/\bp\.\s*(\d+)/i.exec(sourcePageOf(item))?.[1]);
-  return ((rank < 0 ? BOOK_ORDER.length : rank) + 1) * 1000 + (Number.isFinite(page) ? Math.min(page, 999) : 999);
+  return ((rank === -1 ? BOOK_ORDER.length : rank) + 1) * 1000 + (Number.isFinite(page) ? Math.min(page, 999) : 999);
 }
 
 /** Sort classes as the books print them, ties broken by name. */
@@ -215,7 +215,7 @@ export function classNamed(nameOrKey) {
  * passes a type test and fails on the first `.system` read, so no lookup below
  * hands one on.
  */
-const isIndexRow = (doc) => !!doc && typeof doc.documentName !== "string";
+const isIndexRow = (doc) => Boolean(doc) && typeof doc.documentName !== "string";
 
 /** Loads in flight, by uuid: repeated misses start one fetch. */
 const warming = new Map();
@@ -292,7 +292,7 @@ export function classIsApplied(actor, classItem) {
   if (!flag) return false;
   if (flag.uuid && flag.uuid === classItem.uuid) return true;
   const key = classItem.system?.key || String(classItem.name ?? "").toLowerCase();
-  return !!flag.key && flag.key === key;
+  return Boolean(flag.key) && flag.key === key;
 }
 
 /**
@@ -438,7 +438,7 @@ export const templatePartOf = (doc) => doc?.flags?.[MODULE_ID]?.[FLAG_TEMPLATE_P
  */
 export function partLeavesWithClass(doc, classGone) {
   const part = templatePartOf(doc);
-  return !!part?.classUuid && !!classGone(part.classUuid);
+  return Boolean(part?.classUuid) && Boolean(classGone(part.classUuid));
 }
 
 /* ------------------------------------------------------------------ */
@@ -577,13 +577,14 @@ export function publish(items) {
     if (saves.length) tables.saves = saves;
     if (attack.length) tables.attack = attack;
     for (const ladder of sys.ladders ?? []) {
-      if (ladder.key)
+      if (ladder.key) {
         tables[`ladder.${ladder.key}`] = (ladder.values ?? []).map((r) => ({
           atLevel: r.atLevel,
           value: r.value,
           text: r.text,
           outcome: r.outcome,
         }));
+      }
     }
     if (Object.keys(tables).length) {
       const id = `${CLASS_DOC_PREFIX}${key}`;
@@ -713,7 +714,7 @@ export function resolveLevelValue(lv, level = 1, scales = {}) {
 }
 
 /** A LevelValue that names an external table rather than carrying its own. */
-const isProgression = (lv) => !!lv && typeof lv === "object" && (lv.kind === "progression" || (!lv.kind && lv.as));
+const isProgression = (lv) => Boolean(lv) && typeof lv === "object" && (lv.kind === "progression" || (!lv.kind && lv.as));
 
 /**
  * lib `resolveLevelOutcome`, completed the same way `resolveLevelValue` is.
@@ -824,9 +825,9 @@ export function registerRegistryHooks() {
       if (incomplete) console.warn(`${MODULE_ID} | the class tables are published from the shelves that could be read; ${docs.failed.join(", ")} could not be, so the materialized tables are left as they stand until a read reaches every shelf.`);
       const count = publish(docs);
       if (count) console.log(`${MODULE_ID} | classes registry published ${count} ruledata doc(s).`);
-    } catch (err) {
+    } catch (error) {
       incomplete = true;
-      console.error(`${MODULE_ID} | the class tables could not be published`, err);
+      console.error(`${MODULE_ID} | the class tables could not be published`, error);
     } finally {
       perfMark(CLASS_MARK_PUBLISHED);
       settleFirstPublication?.();

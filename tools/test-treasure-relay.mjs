@@ -95,7 +95,7 @@ function world({ pot = {}, cards, deliver, setClaimDelay = 0, dealDelay = 0, par
     ownedByTable: (uuid) => (owners[uuid] ?? []).length > 0,
     deliver: deliver ?? (async (truth, uuid) => {
       log.delivered.push([truth.label, uuid]);
-      return { ok: true, name: "Name of " + uuid };
+      return { ok: true, name: `Name of ${uuid}` };
     }),
     setClaim: async (_id, cardId, claim) => {
       if (setClaimDelay) await new Promise((r) => setTimeout(r, setClaimDelay));
@@ -422,7 +422,7 @@ const divide = (w, who = "pat", input = FIGURES, extra = {}) => send(w, { op: "d
   // A figure the user overrides: a lot's worth, and a claimed card kept out of the count.
   const w = divided();
   const r = await divide(w, "pat", { ...FIGURES, worths: { gem: 4000, gold: 1 }, counts: { ring: false } });
-  eq(r.owed, { m1: 5600, m2: 5600, m3: 2800 },"the gem counts at its override, the coin stack ignores one, the uncounted ring is out of the total");
+  eq(r.owed, { m1: 5600, m2: 5600, m3: 2800 }, "the gem counts at its override, the coin stack ignores one, the uncounted ring is out of the total");
   eq(r.holds, { m1: 0, m2: 0, m3: 0 });
   ok(!r.marked.includes("ring") && w.store.cards.find((c) => c.id === "ring").truth.divided === false, "a card kept out of the count is not marked");
   const mercenary = await divide(divided(), "pat", { shares: { m1: 1, m2: 1, m3: 0 }, picks: { gem: "m3" } });

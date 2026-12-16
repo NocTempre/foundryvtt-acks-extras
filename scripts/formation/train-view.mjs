@@ -118,15 +118,15 @@ export function buildTrainColumns(formation, user, strip) {
         name: actor?.name ?? loc("subgroup.gone"),
         tags: tagsOf(actor),
         roles: member ? ROLE_ORDER.filter((r) => member.roles?.includes(r)).map((r) => game.i18n.localize(ROLE_LABELS[r])) : [],
-        out: !!out,
+        out: Boolean(out),
         withParty: out?.withParty ?? "",
-        canBring: !!out?.canBring,
+        canBring: Boolean(out?.canBring),
         canPlace: !placeNo,
-        canDrop: !!group && !subgroupRemoveRefusal(formation, actorId, user),
+        canDrop: Boolean(group) && !subgroupRemoveRefusal(formation, actorId, user),
         current: group?.id ?? "",
         ride: member && actor ? rideOf(actor) : "",
         rideUuid: member && actor ? attachmentOf(actor)?.uuid ?? "" : "",
-        canRide: !placeNo && !!member && (!formation.combat?.active || !!user.isGM),
+        canRide: !placeNo && Boolean(member) && (!formation.combat?.active || Boolean(user.isGM)),
         vehicleUuid: actor?.type === VEHICLE_TYPE ? actor.uuid : "",
       };
     });
@@ -139,12 +139,12 @@ export function buildTrainColumns(formation, user, strip) {
       position: group ? (at === 0 ? loc("train.front") : at === groups.length - 1 ? loc("train.rear") : "") : "",
       here: cards.filter((c) => !c.out).length,
       outCount: entry?.out.length ?? 0,
-      canEarlier: !!group && strip.canMake && at > 0,
-      canLater: !!group && strip.canMake && at < groups.length - 1,
-      canLeaveAll: !!entry?.canLeaveAll,
-      canBringAll: !!entry?.canBringAll,
-      canEdit: !!entry?.canEdit,
-      readOnly: !!entry?.readOnly,
+      canEarlier: Boolean(group) && strip.canMake && at > 0,
+      canLater: Boolean(group) && strip.canMake && at < groups.length - 1,
+      canLeaveAll: Boolean(entry?.canLeaveAll),
+      canBringAll: Boolean(entry?.canBringAll),
+      canEdit: Boolean(entry?.canEdit),
+      readOnly: Boolean(entry?.readOnly),
       names: entry?.names ?? "",
       cards,
       rows,
@@ -159,7 +159,7 @@ export function buildTrainColumns(formation, user, strip) {
       card.rides = card.canRide
         ? targets.filter((v) => v.uuid !== card.vehicleUuid).map((v) => ({ ...v, selected: v.uuid === card.rideUuid }))
         : [];
-      card.rideSelect = card.rides.length > 0 || (card.canRide && !!card.ride);
+      card.rideSelect = card.rides.length > 0 || (card.canRide && Boolean(card.ride));
     }
   }
   return {

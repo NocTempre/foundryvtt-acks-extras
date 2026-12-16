@@ -74,7 +74,7 @@ export class PartyConfigApp extends HandlebarsApplicationMixin(ApplicationV2) {
       name: String(data.parties?.[i]?.name ?? p.name ?? p.id),
       memberUuids: Object.entries(data.parties?.[i]?.members ?? {})
         .filter(([, on]) => on)
-        .map(([k]) => k.replace(/\|/g, ".")),
+        .map(([k]) => k.replaceAll("|", ".")),
     }));
   }
 

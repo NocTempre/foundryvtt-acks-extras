@@ -129,8 +129,8 @@ Hooks.once("init", () => {
   // document once the shelves load and on every change to a library weapon.
   try {
     registerWeaponRows();
-  } catch (err) {
-    console.error(`${MODULE_ID} | weapon row publication failed to register`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | weapon row publication failed to register`, error);
   }
 
   // The variation Item sub-type. Wrapped because a throw in `init` leaves the
@@ -143,8 +143,8 @@ Hooks.once("init", () => {
     // sheet cannot be opened at all — the fallback hunts for
     // `details-acks-extras.variation.hbs` and the application fails to render.
     registerVariationSheet(VARIATION_ITEM_TYPE);
-  } catch (err) {
-    console.error(`${MODULE_ID} | variation item sub-type failed to register`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | variation item sub-type failed to register`, error);
   }
 
   // The item sheet — this module's own window for weapon / armor / item /
@@ -153,8 +153,8 @@ Hooks.once("init", () => {
   // is why they are preloaded by path.
   try {
     registerItemSheet();
-  } catch (err) {
-    console.error(`${MODULE_ID} | item sheet failed to register; core's item sheet stands`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | item sheet failed to register; core's item sheet stands`, error);
   }
 
   try {
@@ -162,8 +162,8 @@ Hooks.once("init", () => {
       `modules/${MODULE_ID}/templates/equipment/loadout-summary.hbs`,
       ...ITEM_SHEET_TEMPLATES,
     ]);
-  } catch (err) {
-    console.warn(`${MODULE_ID} | template preload skipped`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | template preload skipped`, error);
   }
 });
 
@@ -180,31 +180,31 @@ Hooks.once("setup", () => {
         if (actor.type === ACTOR_TYPE.character) actor.reset();
       }
     }
-  } catch (err) {
-    console.error(`${MODULE_ID} | failed to register the encumbrance wrapper; core's load stands`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | failed to register the encumbrance wrapper; core's load stands`, error);
   }
   // A blank damage formula is asked for whatever the roll setting says.
   try {
     registerDamagePrompt();
-  } catch (err) {
-    console.error(`${MODULE_ID} | failed to register the damage-formula prompt`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | failed to register the damage-formula prompt`, error);
   }
   // The writer of the on-hit card's Save press, which runs on the GM's window
   // whatever the roll setting says.
-  installOnHit().catch((err) => console.error(`${MODULE_ID} | failed to register the on-hit outcome`, err));
+  installOnHit().catch((error) => console.error(`${MODULE_ID} | failed to register the on-hit outcome`, error));
   // The same for the maneuver save card's, which records a verdict and no more.
-  installManeuverSave().catch((err) => console.error(`${MODULE_ID} | failed to register the maneuver save outcome`, err));
+  installManeuverSave().catch((error) => console.error(`${MODULE_ID} | failed to register the maneuver save outcome`, error));
   // The webs' own Grabbed and a burning web's end follow the webs, whatever the roll setting says.
   try {
     installEscape();
-  } catch (err) {
-    console.error(`${MODULE_ID} | failed to register the escape hooks`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | failed to register the escape hooks`, error);
   }
   if (!game.settings.get(MODULE_ID, SETTINGS.ROLL_AUTOMATION)) return;
   try {
     registerRollWrap();
-  } catch (err) {
-    console.error(`${MODULE_ID} | failed to register roll wrapper`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | failed to register roll wrapper`, error);
   }
 });
 
@@ -216,8 +216,8 @@ Hooks.once("ready", async () => {
   // already reads its gear.
   try {
     registerSheet();
-  } catch (err) {
-    console.error(`${MODULE_ID} | sheet integration failed`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | sheet integration failed`, error);
   }
 
   // The party sheet fills hands: a held light, and the mapper's quill and
@@ -228,7 +228,7 @@ Hooks.once("ready", async () => {
   for (const hook of ["acksExtras.lightChanged", "acksExtras.roleChanged"]) {
     Hooks.on(hook, (actor) => {
       if (actor?.type === ACTOR_TYPE.character && actor.isOwner) {
-        refreshLoadout(actor).catch((err) => console.error(`${MODULE_ID} | ${hook} loadout sync failed`, err));
+        refreshLoadout(actor).catch((error) => console.error(`${MODULE_ID} | ${hook} loadout sync failed`, error));
       }
     });
   }
@@ -240,7 +240,7 @@ Hooks.once("ready", async () => {
   // sweep runs on the first landing of them (`onTablesChanged`), which a user's
   // first read of one brings.
   onTablesChanged((docId) => {
-    if (LOADOUT_DOC_IDS.has(docId)) sweepLoadouts().catch((err) => console.error(`${MODULE_ID} | loadout sweep failed`, err));
+    if (LOADOUT_DOC_IDS.has(docId)) sweepLoadouts().catch((error) => console.error(`${MODULE_ID} | loadout sweep failed`, error));
   });
   // A write to a table the stored loadout is computed from refreshes every character: the figure keeper's pass (loadout-figure.mjs).
   await sweepLoadouts();
@@ -248,7 +248,7 @@ Hooks.once("ready", async () => {
   // A hand hold an import left standing when its window closed (hands-settle.mjs).
   // Clearing one rebuilds that actor's loadout through the actor-flag hook.
   if (isPrimaryGM()) {
-    clearStrandedHolds().catch((err) => console.warn(`${MODULE_ID} | could not clear stranded hand holds`, err));
+    clearStrandedHolds().catch((error) => console.warn(`${MODULE_ID} | could not clear stranded hand holds`, error));
   }
 });
 
@@ -269,7 +269,7 @@ async function sweepLoadouts() {
   await rowsReady();
   const owned = game.actors.filter((a) => a.type === ACTOR_TYPE.character && a.isOwner);
   for (const actor of owned) {
-    refreshLoadout(actor).catch((err) => console.error(`${MODULE_ID} | initial loadout sync failed for ${actor.name}`, err));
+    refreshLoadout(actor).catch((error) => console.error(`${MODULE_ID} | initial loadout sync failed for ${actor.name}`, error));
   }
 }
 
@@ -280,16 +280,16 @@ async function sweepLoadouts() {
 Hooks.on("preUpdateItem", (item, changes) => {
   try {
     return onPreUpdateEquip(item, changes);
-  } catch (err) {
-    console.error(`${MODULE_ID} | preUpdateItem enforcement failed`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | preUpdateItem enforcement failed`, error);
     return true;
   }
 });
 
 Hooks.on("updateItem", (item, changes, _options, userId) => {
   holdLoadoutFor(item);
-  onUpdateItem(item, changes).catch((err) => console.error(`${MODULE_ID} | updateItem enforcement failed`, err));
-  foldOnUnequip(item, changes, userId)?.catch((err) => console.error(`${MODULE_ID} | folding a row back into its stack failed`, err));
+  onUpdateItem(item, changes).catch((error) => console.error(`${MODULE_ID} | updateItem enforcement failed`, error));
+  foldOnUnequip(item, changes, userId)?.catch((error) => console.error(`${MODULE_ID} | folding a row back into its stack failed`, error));
   // An equip toggle rebuilds inside onUpdateItem. Any other edit to a wearable
   // or a proficiency can change what the loadout reads — a Specialization's
   // style pick, a shield's strap, a declared weapon type or grip — so it
@@ -314,12 +314,12 @@ function holdLoadoutFor(item) {
 function onLoadoutItemChange(item) {
   const actor = item?.parent;
   if (
-    actor?.documentName === "Actor" &&
-    managesLoadout(actor) &&
-    primaryResponder(actor) &&
-    affectsLoadout(item)
+    actor?.documentName === "Actor"
+    && managesLoadout(actor)
+    && primaryResponder(actor)
+    && affectsLoadout(item)
   ) {
-    refreshLoadout(actor).catch((err) => console.error(`${MODULE_ID} | item loadout sync failed`, err));
+    refreshLoadout(actor).catch((error) => console.error(`${MODULE_ID} | item loadout sync failed`, error));
   }
 }
 /* A quiver or bolt case made from a name that states its count arrives holding
@@ -327,8 +327,8 @@ function onLoadoutItemChange(item) {
 Hooks.on("preCreateItem", (item) => {
   try {
     declareBundleOnCreate(item);
-  } catch (err) {
-    console.error(`${MODULE_ID} | declaring a bundle at creation failed`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | declaring a bundle at creation failed`, error);
   }
 });
 Hooks.on("createItem", holdLoadoutFor);
@@ -340,7 +340,7 @@ Hooks.on("deleteItem", onLoadoutItemChange);
  * client writes. */
 Hooks.on("deleteItem", (item, _options, userId) => {
   if (userId !== game.user?.id) return;
-  releaseContents(item).catch((err) => console.error(`${MODULE_ID} | releasing container contents failed`, err));
+  releaseContents(item).catch((error) => console.error(`${MODULE_ID} | releasing container contents failed`, error));
 });
 
 /* A level change carries the level it left, as an operation option, for the
@@ -363,12 +363,12 @@ Hooks.on("updateActor", (actor, changes, options) => {
   // A level change moves every level-scaled typed modifier the loadout writes.
   const levelled = foundry.utils.hasProperty(changes, "system.details.level");
   if (levelled || foundry.utils.hasProperty(changes, `flags.${MODULE_ID}`)) {
-    refreshLoadout(actor).catch((err) => console.error(`${MODULE_ID} | actor loadout sync failed`, err));
+    refreshLoadout(actor).catch((error) => console.error(`${MODULE_ID} | actor loadout sync failed`, error));
   }
   if (levelled) {
     const gained = levelsGained(options?.[MODULE_ID]?.[LEVEL_FROM], foundry.utils.getProperty(changes, "system.details.level"));
     if (gained > 0) {
-      advanceNamedOnLevelUp(actor, gained).catch((err) => console.error(`${MODULE_ID} | named-item advancement failed`, err));
+      advanceNamedOnLevelUp(actor, gained).catch((error) => console.error(`${MODULE_ID} | named-item advancement failed`, error));
     }
   }
 });
@@ -395,7 +395,7 @@ for (const hook of ["createActiveEffect", "updateActiveEffect", "deleteActiveEff
     if (effect?.getFlag?.(MODULE_ID, LOADOUT_EFFECT_FLAG)) return; // our managed effect
     const actor = effectActor(effect, { viaItem: true });
     if (actor && primaryResponder(actor)) {
-      refreshLoadout(actor).catch((err) => console.error(`${MODULE_ID} | effect loadout sync failed`, err));
+      refreshLoadout(actor).catch((error) => console.error(`${MODULE_ID} | effect loadout sync failed`, error));
     }
   });
 }

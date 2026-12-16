@@ -65,7 +65,7 @@ const d100 = async () => (await new Roll("1d100").evaluate()).total;
  * for its user, who must own the buyer. An order over the month's cap that the
  * world's setting allows reports `capWaived` (the room that was left).
  */
-export const placeImportOrder = marketSets.trade.command(function placeImportOrder(location, payload) {
+export const placeImportOrder = marketSets.trade.command((location, payload) => {
   return serializeMarketWrite(location, () => writeImportOrder(location, payload));
 }, { refuse: refuseAnswer });
 
@@ -125,7 +125,7 @@ async function writeImportOrder(location, payload) {
   } else {
     remaining = cell.n;
   }
-  const verdict = capVerdict({ qty, remaining, enforce: !!getSetting("marketsEnforceCaps") });
+  const verdict = capVerdict({ qty, remaining, enforce: Boolean(getSetting("marketsEnforceCaps")) });
   if (verdict === "exceeded") return err("capExceeded", { remaining });
   const capWaived = verdict === "waived" ? remaining : null;
 
@@ -177,8 +177,8 @@ async function writeImportOrder(location, payload) {
 
   await postCard(
     buyer,
-    `<strong>${game.i18n.format(`${LANG}.imports.orderedLine`, { buyer: buyer.name, qty, name: itemData.name, location: location.name })}</strong><br>` +
-      `${game.i18n.format(`${LANG}.imports.paid`, { total: totalGp })}`
+    `<strong>${game.i18n.format(`${LANG}.imports.orderedLine`, { buyer: buyer.name, qty, name: itemData.name, location: location.name })}</strong><br>${
+      game.i18n.format(`${LANG}.imports.paid`, { total: totalGp })}`,
   );
   Hooks.callAll(HOOKS.IMPORT_ORDERED, { location, buyer, itemName: itemData.name, qty, totalGp });
   return { ok: true, totalGp, etaDays: daysUntil(plan.arrivalTime, t), ...(grid.fallback ? { gridFallback: true } : {}), ...(capWaived != null ? { capWaived } : {}) };
@@ -213,16 +213,16 @@ async function sweepMarketNow(location) {
   try {
     const { refreshTill } = await import("./till.mjs");
     await refreshTill(location);
-  } catch (e) {
-    console.warn(`${MODULE_ID} | till refresh failed for ${location.name}`, e);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | till refresh failed for ${location.name}`, error);
   }
   // Extended-search days resolve FIRST, as their own write, so the rest of
   // the sweep (searches especially) reads the raised caps.
   let resolvedSearchDays = 0;
   try {
     resolvedSearchDays = await resolveSearchDayActions(location, t);
-  } catch (e) {
-    console.error(`${MODULE_ID} | search-day resolution failed for ${location.name}`, e);
+  } catch (error) {
+    console.error(`${MODULE_ID} | search-day resolution failed for ${location.name}`, error);
   }
   const log = (location.system.market.marketLog ?? []).map((r) => r.toObject?.() ?? foundry.utils.deepClone(r));
   const updates = {};
@@ -319,7 +319,7 @@ async function sweepMarketNow(location) {
  * market's write chain; a relayed request acts for its user, who must own the
  * buyer.
  */
-export const placeCommission = marketSets.commission.command(function placeCommission(location, payload) {
+export const placeCommission = marketSets.commission.command((location, payload) => {
   return serializeMarketWrite(location, () => writeCommission(location, payload));
 }, { refuse: refuseAnswer });
 
@@ -386,8 +386,8 @@ async function writeCommission(location, payload) {
   });
   await postCard(
     buyer,
-    `<strong>${game.i18n.format(`${LANG}.commissions.placedLine`, { buyer: buyer.name, qty, name: itemData.name, days: plan.days })}</strong><br>` +
-      `${game.i18n.format(`${LANG}.imports.paid`, { total: wagesGp })}`
+    `<strong>${game.i18n.format(`${LANG}.commissions.placedLine`, { buyer: buyer.name, qty, name: itemData.name, days: plan.days })}</strong><br>${
+      game.i18n.format(`${LANG}.imports.paid`, { total: wagesGp })}`,
   );
   return { ok: true, days: plan.days, wagesGp };
 }
@@ -508,8 +508,8 @@ export async function processAllImports() {
   for (const actor of game.actors.filter((a) => a.type === type && a.system.hasMarket)) {
     try {
       await sweepMarket(actor);
-    } catch (e) {
-      console.error(`${MODULE_ID} | import processing failed for ${actor.name}`, e);
+    } catch (error) {
+      console.error(`${MODULE_ID} | import processing failed for ${actor.name}`, error);
     }
   }
 }
@@ -561,7 +561,7 @@ registerHandler("marketsProcessImports", async ({ locationUuid, requestUserId = 
 async function dispatch(handler, fn, location, payload, buyerUuidField = "buyerUuid") {
   if (writerElsewhere()) return executeAsGM(handler, { locationUuid: location.uuid, ...payload });
   const target = payload[buyerUuidField] ? await fromUuid(payload[buyerUuidField]).catch(() => null) : null;
-  const canLocal = game.user.isGM || (location.isOwner && (target == null || !!target.isOwner));
+  const canLocal = game.user.isGM || (location.isOwner && (target == null || Boolean(target.isOwner)));
   if (canLocal) return fn(location, { ...payload, requestUserId: game.user.isGM ? null : game.user.id });
   return executeAsGM(handler, { locationUuid: location.uuid, ...payload });
 }

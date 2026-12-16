@@ -20,19 +20,19 @@ if (typeof api.${fn} !== "function") return ui.notifications.warn("ACKS Extras |
 // sheet's own clock advances a turn. Its id is never reissued.
 export function buildMacros() {
   return [
-  {
-    _id: "acksfmMacroSheet",
-    _key: "!macros!acksfmMacroSheet",
-    name: "Party Sheet",
-    type: "script",
-    scope: "global",
-    img: "icons/svg/combat.svg",
-    command: `// Open the exploration party sheet.
+    {
+      _id: "acksfmMacroSheet",
+      _key: "!macros!acksfmMacroSheet",
+      name: "Party Sheet",
+      type: "script",
+      scope: "global",
+      img: "icons/svg/combat.svg",
+      command: `// Open the exploration party sheet.
 ${guard("Party Sheet", "open")}
 api.open();`,
-    ownership: { default: 0 },
-    _stats: { coreVersion: "13", createdTime: 1785551134915, modifiedTime: 1785551134915 },
-  },
+      ownership: { default: 0 },
+      _stats: { coreVersion: "13", createdTime: 1_785_551_134_915, modifiedTime: 1_785_551_134_915 },
+    },
   ];
 }
 

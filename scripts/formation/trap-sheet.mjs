@@ -46,12 +46,12 @@ const pageOr = (cite, ref) => cite || ref;
 export function levelStripView(rows, level, max, loc) {
   const steps = Array.from({ length: max }, (_, i) => {
     const row = rows?.[i];
-    const stated =
-      !!row &&
-      (!!String(row.text ?? "").trim() ||
-        !!String(row.damageFormula ?? "").trim() ||
-        !!row.attackThrow ||
-        !!row.pitDepthFeet);
+    const stated
+      = Boolean(row)
+        && (Boolean(String(row.text ?? "").trim())
+          || Boolean(String(row.damageFormula ?? "").trim())
+          || Boolean(row.attackThrow)
+          || Boolean(row.pitDepthFeet));
     const current = i === (level ?? 1) - 1;
     const key = current ? (stated ? "currentFilled" : "currentBlank") : stated ? "filled" : "blank";
     return { level: i + 1, current, stated, label: loc(`ACKS-FORMATION.traps.strip.${key}`, { level: i + 1 }) };
@@ -123,8 +123,8 @@ export function triggerBandView({ own, imported, cite, loc }) {
   const ref = loc("ACKS-FORMATION.traps.ref.trap");
   const page = pageOr(cite("trapTriggerOn"), ref);
   if (own != null) {
-    const tip =
-      imported != null
+    const tip
+      = imported != null
         ? loc("ACKS-FORMATION.traps.band.ownOver", { band: imported, page })
         : loc("ACKS-FORMATION.traps.band.own", { page: ref });
     return { text: String(own), tip };
@@ -218,13 +218,13 @@ export default class TrapSheet extends RulesMixin(HandlebarsApplicationMixin(Ite
     const typed = String(tier.damageFormula ?? "").trim();
     const pitFigs = pitFigures();
     const pit = typed ? null : pitDamage(tier.pitDepthFeet, tier.spiked, pitFigs);
-    context.pitLine =
-      pit && Number(tier.pitDepthFeet) > 0
+    context.pitLine
+      = pit && Number(tier.pitDepthFeet) > 0
         ? {
             formula: pit.formula ?? "",
             tip: pitTooltip({
               depthFeet: tier.pitDepthFeet,
-              spiked: !!tier.spiked,
+              spiked: Boolean(tier.spiked),
               figures: pitFigs,
               unknown: pit.unknown,
               cite,

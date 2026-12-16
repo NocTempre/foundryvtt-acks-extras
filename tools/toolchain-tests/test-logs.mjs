@@ -148,7 +148,6 @@ const ROLL_TWICE_COMMITS = [
 /** A regex that matches exactly `text`. */
 const exact = (text) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")}$`, "u");
 
-
 const CASES = [
   // -- compile -----------------------------------------------------------------
   {
@@ -258,7 +257,7 @@ const CASES = [
     commits: ROLL_COMMITS,
     work: {
       "docs/DECISIONS.md": `${DECISIONS_TAGGED.replace("First twin.", "First twin, amended.")}\n## 2026-11-10 — After the tag\n\nNew.\n`,
-      "CHANGELOG.md": `${CHANGELOG_TAGGED.replace("## 11.14.5", "## 2026.11.12 — Public Beta\n\n- **New.**\n\n## 11.14.5")}`,
+      "CHANGELOG.md": CHANGELOG_TAGGED.replace("## 11.14.5", "## 2026.11.12 — Public Beta\n\n- **New.**\n\n## 11.14.5"),
     },
     args: ["roll"],
     status: 0,
@@ -352,7 +351,7 @@ const CASES = [
     args: ["roll"],
     status: 1,
     err: [/no v\* tag to roll from/u],
-    absent: ["docs/" + AT],
+    absent: [`docs/${AT}`],
   },
   {
     name: "roll refuses an archive that exists with other bytes and writes nothing",
@@ -361,7 +360,7 @@ const CASES = [
     args: ["roll"],
     status: 1,
     err: [/archive exists with bytes that differ from v11\.14\.5's[\s\S]*docs\/foo\/DECISIONS-through-v11\.14\.5\.md/u],
-    absent: ["docs/" + AT, "CHANGELOG-through-v11.14.5.md"],
+    absent: [`docs/${AT}`, "CHANGELOG-through-v11.14.5.md"],
   },
   {
     name: "a second roll finds the logs rolled and leaves them as they are",
@@ -469,9 +468,9 @@ try {
       for (const rel of testCase.present ?? []) if (!fs.existsSync(path.join(root, rel))) problems.push(`${rel} is missing`);
       problems.push(...(testCase.check?.(root) ?? []));
       if (problems.length) problems.push(`stdout: ${r.stdout.trim() || "(empty)"}`, `stderr: ${r.stderr.trim() || "(empty)"}`);
-    } catch (e) {
+    } catch (error) {
       // A case that throws is that case's failure, and the cases after it still run.
-      problems.push(`threw: ${String(e.stack ?? e).split("\n").slice(0, 4).join("\n  ")}`);
+      problems.push(`threw: ${String(error.stack ?? error).split("\n").slice(0, 4).join("\n  ")}`);
     }
     if (problems.length) {
       failures++;

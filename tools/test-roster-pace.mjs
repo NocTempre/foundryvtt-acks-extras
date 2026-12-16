@@ -96,7 +96,7 @@ T.registerTable({ id: "capacity", tables: { riderBody: { stone: 11 } } });
 const services = await import("../scripts/lib/services.mjs");
 const { registerAttachmentIndex } = await import("../scripts/lib/attachment.mjs");
 const { VEHICLE_TYPE } = await import("../scripts/vehicles/constants.mjs");
-const { carriedLoad, getFormation, memberPace } =await import("../scripts/formation/formation-model.mjs");
+const { carriedLoad, getFormation, memberPace } = await import("../scripts/formation/formation-model.mjs");
 const { chooseConveyance } = await import("../scripts/formation/conveyance.mjs");
 const { ROLES } = await import("../scripts/formation/constants.mjs");
 const { registerPartyRoster } = await import("../scripts/formation/party-roster.mjs");

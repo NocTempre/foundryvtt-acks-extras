@@ -28,7 +28,7 @@ const FORMULA = /^(?:\d*d\d+|\d+)(?: ?[+-] ?(?:\d*d\d+|\d+))*$/;
  */
 export function startingAgeFormula(cell) {
   if (typeof cell !== "string") return null;
-  const text = cell.replace(/[−–—]/g, "-").replace(/\s+/g, " ").trim();
+  const text = cell.replaceAll(/[−–—]/g, "-").replaceAll(/\s+/g, " ").trim();
   return FORMULA.test(text) ? text : null;
 }
 
@@ -80,7 +80,7 @@ export function planStartingAge({ table, classes }) {
     if (!hits.length) unmatched.push(label);
     for (const c of hits) {
       if (c.startingAge) held++;
-      else if (!patches.some((p) => p.id === c.id)) patches.push({ id: c.id, startingAge: formula });
+      else if (patches.every((p) => !(p.id === c.id))) patches.push({ id: c.id, startingAge: formula });
     }
   }
   return { patches, held, unmatched, read: entries.length };

@@ -16,7 +16,7 @@ const leaving = new Set();
 /** Mark a scene or a token whose delete this client has requested. */
 export function markLeaving(doc) {
   leaving.add(doc.id);
-  setTimeout(() => leaving.delete(doc.id), 10000);
+  setTimeout(() => leaving.delete(doc.id), 10_000);
 }
 
 /** Take the mark off a document whose delete the server has answered. */

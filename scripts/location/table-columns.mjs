@@ -43,8 +43,8 @@ export async function setColumns(table, columns) {
  */
 export async function setTableSwitches(table, { rolled, validate } = {}) {
   const flags = {};
-  if (rolled !== undefined) flags.rolled = !!rolled;
-  if (validate !== undefined) flags.validate = !!validate;
+  if (rolled !== undefined) flags.rolled = Boolean(rolled);
+  if (validate !== undefined) flags.validate = Boolean(validate);
   const update = { flags: { [MODULE_ID]: flags } };
   if (rolled === false && !String(table.formula ?? "").trim()) {
     const top = Math.max(1, ...[...table.results].map((r) => r.range?.[1]).filter((n) => Number.isFinite(n) && n < OPEN_END));

@@ -109,8 +109,8 @@ export function installAmbientDaylightField() {
         units: isRecord(context) && typeof context["gridUnits"] === "string" ? context["gridUnits"] : "",
         editable: app?.isEditable !== false,
       });
-    } catch (err) {
-      console.error(`${MODULE_ID} | adding the daylight radius to the light config failed; core's fields stand`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | adding the daylight radius to the light config failed; core's fields stand`, error);
     }
   });
 }

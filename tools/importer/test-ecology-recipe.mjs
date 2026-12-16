@@ -364,7 +364,7 @@ check("mutation: morale is not read from a sentence that is not about a living c
 
 /* ---- a repair clears a recipe the page no longer yields ---- */
 
-const heldExtras = { encounter: { lairChance: 10, recipe: recipe } };
+const heldExtras = { encounter: { lairChance: 10, recipe } };
 
 check("attachRecipe leaves a creature with no parts as it is, and sets the list under encounter otherwise", () => {
   const extras = { encounter: { lairChance: 10 }, description: {} };
@@ -401,7 +401,7 @@ check("the guard parts are keyed by the creature word as read, in whatever order
   assert.deepEqual(two.map((p) => p.key).sort(), ["guard-mossy-blimps", "guard-tall-zorbles"]);
   const byWord = (list) => Object.fromEntries(list.map((p) => [p.source.name, p.key]));
   assert.deepEqual(byWord(one), byWord(two), "a creature word keeps its key across the two reads");
-  assert.ok(!one.some((p) => p.key.startsWith("_")), "no key is the shape of a Judge's own row");
+  assert.ok(one.every((p) => !p.key.startsWith("_")), "no key is the shape of a Judge's own row");
 });
 
 check("a creature word named twice keeps both parts, the second under a numbered suffix", () => {
@@ -576,7 +576,7 @@ check("a member's variant is found in the cookbooks it is declared in, and an en
   class ArrayField extends Field {}
   globalThis.foundry = {
     abstract: { DataModel: class {} },
-    data: { fields: new Proxy({ SchemaField, ArrayField }, { get: (t, k) => t[k] ?? (t[k] = class extends Field {}) }) },
+    data: { fields: new Proxy({ SchemaField, ArrayField }, { get: (t, k) => t[k] ??= class extends Field {} }) },
     utils: new Proxy({}, { get: () => () => ({}) }),
   };
   const { default: MonsterExtras } = await import("../../scripts/monsters/monster-extras.mjs");

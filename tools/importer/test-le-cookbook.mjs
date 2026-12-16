@@ -89,7 +89,7 @@ const PLATES = {
   "le.lair164": [112, 225],
 };
 /** The plated lairs whose pointer stands on a page before the listing's own first page: the map is captioned inside the listing above. */
-const POINTER_BEFORE_LISTING = ["le.lair55"];
+const POINTER_BEFORE_LISTING = new Set(["le.lair55"]);
 /** The listings no ACKS II monster is the lair of, by ordinal. */
 const NO_MONSTER = [17, 21, 22, 30, 36, 65, 66, 77, 108, 109, 110, 112, 127];
 
@@ -148,7 +148,7 @@ t("a listing's text is read on its own pages and reaches its last one", () => {
     walk(e.fields);
     assert.ok(e.fields.description?.paras?.length > 0, e.name);
     assert.equal(Math.min(...read), e.pages[0], e.name);
-    assert.equal(Math.max(...read), e.pages[e.pages.length - 1], e.name);
+    assert.equal(Math.max(...read), e.pages.at(-1), e.name);
   }
 });
 
@@ -188,7 +188,7 @@ t("a plate's lair is the row whose pages hold its pointer, bar the one captioned
     const row = rows.get(id);
     assert.ok(row?.meta?.space === "le.lairs", id);
     assert.ok(plate >= 189 && plate <= 229, id);
-    if (POINTER_BEFORE_LISTING.includes(id)) assert.ok(pointer < row.pages[0], id);
+    if (POINTER_BEFORE_LISTING.has(id)) assert.ok(pointer < row.pages[0], id);
     else assert.ok(row.pages.includes(pointer), `${id}: pointer p.${pointer} is outside pages ${row.pages}`);
   }
 });
@@ -256,9 +256,9 @@ t("the plate drawn in miles is a gridless map at a tenth of a mile to the cell, 
   assert.equal(whole.turn, 1);
   // The picture is drawn at the cell's scale: a few thousand pixels, where a pixel to the foot would pass the canvas ceiling.
   const frame = sceneFrame(whole);
-  assert.ok(Math.max(frame.width, frame.height) > 1000 && Math.max(frame.width, frame.height) <= 12000, `${frame.width}x${frame.height}`);
+  assert.ok(Math.max(frame.width, frame.height) > 1000 && Math.max(frame.width, frame.height) <= 12_000, `${frame.width}x${frame.height}`);
   const footFrame = sceneFrame({ ...whole, cell: undefined });
-  assert.ok(Math.max(footFrame.width, footFrame.height) > 12000);
+  assert.ok(Math.max(footFrame.width, footFrame.height) > 12_000);
   const [one, two, other] = insetIds.map((id) => rows.get(id).scene);
   assert.deepEqual([one.part, two.part, other.part], [1, 2, undefined]);
   assert.deepEqual([one.place, two.place, other.place], ["le.lair111", "le.lair111", "le.lair112"]);
@@ -321,7 +321,7 @@ t("each scene is compiled over its plate: the placement holds the crop, and the 
     assert.equal(isRegionExtraction(extraction), false, r.id);
     // The picture is cut at the grid's scale; one past the browser's canvas ceiling is never rendered.
     const frame = extraction.grid ? sceneFrame(extraction, { pixelsPerPoint: extraction.grid.pixels / extraction.grid.box.w }) : sceneFrame(extraction);
-    assert.ok(Math.max(frame.width, frame.height) <= 12000, `${r.id}: picture ${frame.width}x${frame.height}`);
+    assert.ok(Math.max(frame.width, frame.height) <= 12_000, `${r.id}: picture ${frame.width}x${frame.height}`);
     if (extraction.grid) {
       const [cx, cy] = extraction.grid.centre;
       assert.ok(cx > extraction.crop.x && cx < extraction.crop.x + extraction.crop.w && cy > extraction.crop.y && cy < extraction.crop.y + extraction.crop.h, r.id);

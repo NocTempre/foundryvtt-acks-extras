@@ -148,7 +148,7 @@ export function clergyClass({ row, records, slug, world }) {
         // A name another book prints is that book's, so a copy of a like spell never stands for it.
         const { kind, base: followed } = follows.kind === "substitute" && world.printed?.(miss) ? { kind: "none", base: null } : follows;
         const ref = mintedSpellId(miss);
-        if (!made.has(ref)) made.set(ref, { ref, name: miss, level: Number.isFinite(at) ? at : null, kind, base: followed ? { ref: followed.ref, name: followed.name } : null, unprinted: !followed && !!world.unprinted?.(miss) });
+        if (!made.has(ref)) made.set(ref, { ref, name: miss, level: Number.isFinite(at) ? at : null, kind, base: followed ? { ref: followed.ref, name: followed.name } : null, unprinted: !followed && Boolean(world.unprinted?.(miss)) });
         put(ref);
       }
     }
@@ -184,7 +184,7 @@ export function clergyClass({ row, records, slug, world }) {
     casting,
     codeOfBehavior: code,
   };
-  if (notes.length) system.builder = { ...(system.builder ?? {}), notes: [system.builder?.notes, ...notes].filter(Boolean).join("\n") };
+  if (notes.length) system.builder = { ...system.builder, notes: [system.builder?.notes, ...notes].filter(Boolean).join("\n") };
   report.templates = Array.isArray(base.system.templates) ? base.system.templates.length : 0;
   const data = {
     name: world.label(printed),

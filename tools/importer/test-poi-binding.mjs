@@ -196,7 +196,7 @@ check("the region is described once", entries.filter(isRegionOverview).length, 1
 const keyed = Object.entries(ax3.entries ?? {}).filter(([, e]) => e.kind === "kind.location" && poiGroupOf(e.meta?.group)?.kind === "poi");
 ok("AX3 keys places in its quarters", keyed.length > 0);
 check("every keyed place ships a label built from its number", keyed.filter(([, e]) => !/^POI \d+[A-Za-z]?(?:\/\d+[A-Za-z]?)?$/.test(e.name)).map(([id]) => id), []);
-check("under an id built from its number", keyed.filter(([id, e]) => id !== `ax3.poi${e.name.slice(4).split("/")[0]}`).map(([id]) => id), []);
+check("under an id built from its number", keyed.filter(([id, e]) => id !== `ax3.poi${e.name.slice(4).split("/", 1)[0]}`).map(([id]) => id), []);
 check("and reads its printed name off the page", keyed.filter(([, e]) => e.fields?.name?.op !== "heading" || !e.fields.name.number || "text" in e.fields.name).map(([id]) => id), []);
 check("by the number its label is built from", keyed.filter(([, e]) => e.fields?.name?.number !== `${e.name.slice(4)}.`).map(([id]) => id), []);
 

@@ -84,7 +84,7 @@ function touchedRows(form, list, rows) {
   return Object.entries(rows).map(([index, row]) => {
     const prefix = `system.market.${list}.${index}.`;
     const touched = new Set(
-      [...(form?.querySelectorAll?.(`[name^="${prefix}"]`) ?? [])].filter(fieldTouched).map((el) => el.name.slice(prefix.length).split(".")[0])
+      [...(form?.querySelectorAll?.(`[name^="${prefix}"]`) ?? [])].filter(fieldTouched).map((el) => el.name.slice(prefix.length).split(".", 1)[0]),
     );
     return Object.fromEntries(Object.entries(row).filter(([key]) => key === "id" || touched.has(key)));
   });
@@ -199,7 +199,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
 
   /** Localized label for a shared-pool segment key. */
   #segmentLabel(segment) {
-    const [kind, key] = String(segment ?? "").split(":");
+    const [kind, key] = String(segment ?? "").split(":", 2);
     if (kind === "henchman") return game.i18n.format("ACKS-HENCHMEN.market.henchmanSegment", { level: key });
     if (kind === "mercenary") return game.i18n.localize(`ACKS-HENCHMEN.troop.${key}`);
     if (kind === "specialist") return game.i18n.localize(`ACKS-HENCHMEN.specialist.${key}`);
@@ -208,12 +208,12 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
 
   #specLabel(spec) {
     const kind = game.i18n.localize(`ACKS-HENCHMEN.posting.kind.${spec.kind}`);
-    const detail =
-      spec.classKey ||
-      spec.troopType ||
-      spec.specialistType ||
-      spec.proficiencyName ||
-      (spec.level != null ? game.i18n.format("ACKS-HENCHMEN.posting.levelN", { level: spec.level }) : "");
+    const detail
+      = spec.classKey
+        || spec.troopType
+        || spec.specialistType
+        || spec.proficiencyName
+        || (spec.level != null ? game.i18n.format("ACKS-HENCHMEN.posting.levelN", { level: spec.level }) : "");
     return detail ? `${kind}: ${detail}` : kind;
   }
 
@@ -261,9 +261,9 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     const tabCounts = {
       contents: context.contentRows.length + context.occupants.length,
       recruitment:
-        (context.postings?.filter((p) => p.isActive).length ?? 0) +
-        (context.directedRows?.length ?? 0) +
-        (context.specialHires?.length ?? 0),
+        (context.postings?.filter((p) => p.isActive).length ?? 0)
+        + (context.directedRows?.length ?? 0)
+        + (context.specialHires?.length ?? 0),
       henchmen: context.henchmenRows?.length ?? 0,
       mercenaries: context.mercenaryRows?.length ?? 0,
       specialists: context.specialistRows?.length ?? 0,
@@ -297,7 +297,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
       delete tabs.things;
       delete tabs.gmView;
     }
-    if (!Object.values(tabs).some((tab) => tab.active)) {
+    if (Object.values(tabs).every((tab) => !tab.active)) {
       const fallback = tabs.contents ?? Object.values(tabs)[0];
       if (fallback) {
         this.tabGroups.primary = fallback.id;
@@ -344,7 +344,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     // owner as well as this place's.
     context.contentRows = places.contentRows(actor, nodes).map((row) => ({
       ...row,
-      canDetach: row.isPlace && this.isEditable && !!docOf(row.uuid)?.isOwner,
+      canDetach: row.isPlace && this.isEditable && Boolean(docOf(row.uuid)?.isOwner),
       icon: row.isPlace ? (row.kind === "container" ? "fa-box" : "fa-map-location-dot") : "fa-cube",
     }));
 
@@ -360,8 +360,8 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     const placed = await occupantsState(actor, { scene: game.scenes.viewed ?? null, isGM: game.user.isGM, ownedUuids });
     const placedRows = new Map(placed.rows.map((r) => [r.uuid, r]));
     context.occupantsActions = {
-      place: !!actor.isOwner && !placed.shelved && placed.rows.length > 0,
-      recall: !!actor.isOwner && !placed.shelved && placed.out > 0,
+      place: Boolean(actor.isOwner) && !placed.shelved && placed.rows.length > 0,
+      recall: Boolean(actor.isOwner) && !placed.shelved && placed.out > 0,
       shelved: placed.shelved && placed.rows.length > 0,
     };
     context.occupants = places
@@ -391,7 +391,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
       }
     }
     // Unlinking writes the place and the scene it names, so the control needs both.
-    context.canUnlinkScene = this.isEditable && (!scene || !!scene.isOwner);
+    context.canUnlinkScene = this.isEditable && (!scene || Boolean(scene.isOwner));
     context.stackCount = actor.system.instanceCount;
     context.isStacked = context.stackCount > 1;
     context.coinRollupGC = places.coinRollupGC(actor, nodes);
@@ -609,14 +609,14 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     const { shown, masked: maskedFor, ownedUuids, matchesDirected: matchesMyDirected } = marketView(postings);
 
     const cultures = optTable("people", "cultures")?.list ?? {};
-    const henchKinds = ["henchman", "henchmanByClass", "henchmanByProficiency"];
+    const henchKinds = new Set(["henchman", "henchmanByClass", "henchmanByProficiency"]);
     const holderName = (uuid) => docOf(uuid)?.name ?? "?";
     const rows = candidates
       .filter(shown)
       .filter((c) => game.user.isGM || c.status !== "withdrawn")
       .map((c) => {
         const masked = maskedFor(c);
-        const isHench = henchKinds.includes(c.kind);
+        const isHench = henchKinds.has(c.kind);
         let identityLine = "";
         if (!masked) {
           if (isHench) {
@@ -643,11 +643,11 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
                 .filter(Boolean)
                 .join(" — "),
           isAggregate: (c.quantity ?? 1) > 1,
-          isPrivate: !!c.privateToUuid,
+          isPrivate: Boolean(c.privateToUuid),
           // only the holder and the Judge reach this row, so both may be told whose
           networkTip: c.networkFor ? game.i18n.format("ACKS-HENCHMEN.candidate.network", { name: holderName(c.networkFor) }) : "",
           // replaced-by-your-search: highlighted for that recruiter (and GM)
-          isHighlighted: !!c.highlightFor && (game.user.isGM || ownedUuids.includes(c.highlightFor)),
+          isHighlighted: Boolean(c.highlightFor) && (game.user.isGM || ownedUuids.includes(c.highlightFor)),
           refusalCount: (c.refusals ?? []).length,
           statusLabel: game.i18n.localize(`ACKS-HENCHMEN.candidate.status.${c.status}`),
           isAvailable: c.status === "available",
@@ -660,7 +660,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     // lands in the special bucket OR a normal one, never both.
     const isDirectedRow = (c) => c.isPrivate || c.isHighlighted || matchesMyDirected(c);
     context.directedRows = rows.filter(isDirectedRow);
-    context.henchmenRows = rows.filter((c) => henchKinds.includes(c.kind) && !isDirectedRow(c));
+    context.henchmenRows = rows.filter((c) => henchKinds.has(c.kind) && !isDirectedRow(c));
     context.mercenaryRows = rows.filter((c) => c.kind === "mercenary" && !isDirectedRow(c));
     context.specialistRows = rows.filter((c) => c.kind === "specialist" && !isDirectedRow(c));
     context.candidateCount = rows.length - context.directedRows.length;
@@ -760,8 +760,8 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
         rows.sort((a, b) => {
           const av = a.children[index]?.textContent.trim() ?? "";
           const bv = b.children[index]?.textContent.trim() ?? "";
-          const an = parseFloat(av);
-          const bn = parseFloat(bv);
+          const an = Number.parseFloat(av);
+          const bn = Number.parseFloat(bv);
           const cmp = Number.isFinite(an) && Number.isFinite(bn) ? an - bn : av.localeCompare(bv);
           return ascending ? cmp : -cmp;
         });
@@ -835,7 +835,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
       notifyGuidance("error", game.i18n.localize("ACKS-HENCHMEN.location.reloadNoTables"));
     } else {
       ui.notifications.info(
-        game.i18n.format("ACKS-HENCHMEN.location.reloaded", { layers: result.reloaded?.layers ?? 0 })
+        game.i18n.format("ACKS-HENCHMEN.location.reloaded", { layers: result.reloaded?.layers ?? 0 }),
       );
     }
   }
@@ -845,8 +845,10 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     await advanceDays(daysPerWeek());
   }
 
-  /** Take a notice down. Players relay through the GM socket (they cannot
-   *  write the location actor); ownership of the posting is enforced there. */
+  /**
+   * Take a notice down. Players relay through the GM socket (they cannot
+   *  write the location actor); ownership of the posting is enforced there.
+   */
   static async #onClosePosting(_event, target) {
     const posting = this.#posting(target);
     if (!posting) return;
@@ -914,7 +916,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
       // (`hireExistingActor` rewrites its ownership), so the seat owns it too.
       if (!actor.isOwner || !this.actor.isOwner) return;
       const existing = this.actor.system.specialHires.find(
-        (s) => s.actorUuid === actor.uuid && s.status === "available"
+        (s) => s.actorUuid === actor.uuid && s.status === "available",
       );
       if (existing) {
         ui.notifications.info(game.i18n.format("ACKS-HENCHMEN.special.already", { name: actor.name }));
@@ -1033,8 +1035,8 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
 
   /** A new blocked-class row, on the first offerable class no row names yet. */
   static async #onAddBlockedClass() {
-    const rows = [...(this.actor.system.market?.blockedClasses ?? [])];
-    const free = offerableClasses(this.actor.system.market?.classRarityTableId || "default").find((c) => !rows.includes(c));
+    const rows = new Set([...(this.actor.system.market?.blockedClasses ?? [])]);
+    const free = offerableClasses(this.actor.system.market?.classRarityTableId || "default").find((c) => !rows.has(c));
     if (!free) return;
     await writePlaceList(this.actor, "addBlocked", { value: free });
   }
@@ -1052,7 +1054,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
   async #onDropCultureTable(table) {
     const cultures = optTable("people", "cultures")?.list ?? {};
     const byLabel = Object.fromEntries(
-      Object.entries(cultures).map(([id, c]) => [String(c.label ?? id).toLowerCase(), id])
+      Object.entries(cultures).map(([id, c]) => [String(c.label ?? id).toLowerCase(), id]),
     );
     const demographics = [];
     const unknown = [];
@@ -1074,8 +1076,8 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     }
     await writePlaceList(this.actor, "setRows", { list: "demographics", rows: demographics });
     ui.notifications.info(
-      game.i18n.format("ACKS-HENCHMEN.location.mixApplied", { name: table.name, n: demographics.length }) +
-        (unknown.length ? " " + game.i18n.format("ACKS-HENCHMEN.location.mixUnknown", { list: unknown.join(", ") }) : "")
+      game.i18n.format("ACKS-HENCHMEN.location.mixApplied", { name: table.name, n: demographics.length })
+      + (unknown.length ? ` ${game.i18n.format("ACKS-HENCHMEN.location.mixUnknown", { list: unknown.join(", ") })}` : ""),
     );
   }
 
@@ -1252,8 +1254,8 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
   static async #shelfMap(actor) {
     try {
       return (await acksExtras.importer?.placeMap?.(actor)) ?? null;
-    } catch (err) {
-      console.warn(`${MODULE_ID} | no shelf map read for ${actor.name}`, err);
+    } catch (error) {
+      console.warn(`${MODULE_ID} | no shelf map read for ${actor.name}`, error);
       return null;
     }
   }
@@ -1317,10 +1319,12 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     this.render();
   }
 
-  /** Break the scene link from the place side. The scene's flag is authoritative,
+  /**
+   * Break the scene link from the place side. The scene's flag is authoritative,
    *  so BOTH ends are cleared: through `unlinkScene` where the mirror's scene
    *  resolves (it refuses a seat that does not own it and the place it names),
-   *  and by the place's own mirror alone where it does not. */
+   *  and by the place's own mirror alone where it does not.
+   */
   static async #onUnlinkScene() {
     if (!this.isEditable) return;
     const scene = await fromUuid(this.actor.system.sceneUuid).catch(() => null);
@@ -1390,10 +1394,10 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     context.holdsGoods = api.isProvider(actor);
     // The deposit button needs a character this user could stash FROM, and a
     // ground pile takes no deposit from anyone.
-    context.canDeposit =
-      context.holdsGoods &&
-      !places.isGroundPile(actor) &&
-      game.actors.some((a) => a.type === ACTOR_TYPE.character && a.isOwner);
+    context.canDeposit
+      = context.holdsGoods
+        && !places.isGroundPile(actor)
+        && game.actors.some((a) => a.type === ACTOR_TYPE.character && a.isOwner);
     // Paying the house moves coin, which is not goods the place must be set to
     // hold: it needs a character this user could pay from, and a place that is
     // not a pile on the ground nor a row on a compendium shelf, whose coin
@@ -1408,7 +1412,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
       // The house bucket is the place's OWN till and stock: the place's owner
       // takes freely; any other seat takes only rows marked retrievable, a
       // spoil row included.
-      const canTakeGroup = isHouse ? this.isEditable : game.user.isGM || !!owner?.isOwner;
+      const canTakeGroup = isHouse ? this.isEditable : game.user.isGM || Boolean(owner?.isOwner);
       groups.push({
         ownerUuid: bucket.ownerUuid,
         // A deleted owner keeps their stored name; the storage manager reassigns it.
@@ -1422,8 +1426,8 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
         coinTip: coinParts(bucket.items).map((p) => loc("storage.coinPart", p)).join(" · "),
         rows: bucket.items.map((item) => {
           const sFlag = item.flags?.[MODULE_ID]?.storage ?? {};
-          const spoil = !!item.flags?.[MODULE_ID]?.spoil;
-          const retrievable = !!sFlag.retrievable;
+          const spoil = Boolean(item.flags?.[MODULE_ID]?.spoil);
+          const retrievable = Boolean(sFlag.retrievable);
           const { stack, countTip } = countView(item);
           return {
             id: item._id,
@@ -1468,9 +1472,11 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     return { itemId: row?.dataset.itemId ?? null, ownerUuid: group?.dataset.ownerUuid ?? "" };
   }
 
-  /** A seat that does not own the place may take a house row only once its
+  /**
+   * A seat that does not own the place may take a house row only once its
    * owner marks it retrievable (a spoil row included). UI rule, like the rest
-   * of the storage surface — the manager outranks it. */
+   * of the storage surface — the manager outranks it.
+   */
   #houseRowBlocked(itemId, ownerUuid) {
     if (this.actor.isOwner || ownerUuid !== acksExtras.lib?.money?.HOUSE_OWNER) return false;
     const item = this.actor.items.get(itemId);

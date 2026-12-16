@@ -41,5 +41,5 @@ export async function placeItem(actor, item, slot) {
     await prepareTorch(actor, item, { draw: true });
     return true;
   }
-  return !!(await wearItem(item, slot));
+  return Boolean(await wearItem(item, slot));
 }

@@ -23,10 +23,10 @@ const test = async (name, fn) => {
   try {
     await fn();
     passed++;
-    console.log("ok   " + name);
-  } catch (err) {
+    console.log(`ok   ${name}`);
+  } catch (error) {
     failed++;
-    console.log(`FAIL ${name}\n     ${String(err?.message ?? err).split("\n")[0]}`);
+    console.log(`FAIL ${name}\n     ${String(error?.message ?? error).split("\n", 1)[0]}`);
   }
 };
 

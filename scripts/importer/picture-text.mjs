@@ -21,7 +21,7 @@ import { SCALE, BOX_PAD, pictureReadInputs } from "./picture-reads.mjs";
 export { SCALE, BOX_PAD };
 
 /** How long a read engine may sit unused before it and the pinned copy are closed, in milliseconds. */
-export const IDLE_MS = 30000;
+export const IDLE_MS = 30_000;
 
 /** The box `{x0, x1, y0, y1}` of an extraction as the `[x, y, w, h]` the reader cuts, padded. */
 export const sampleBox = ({ x0, x1, y0, y1 }) => [x0 - BOX_PAD, y0 - BOX_PAD, x1 - x0 + 2 * BOX_PAD, y1 - y0 + 2 * BOX_PAD];
@@ -61,8 +61,8 @@ function boxReadOf(spec, read, k, per) {
 export async function pictureScaled(pinned, page, size, box) {
   const pdfPage = await pinned.getPage(page);
   try {
-    const samples = await pictureAtBox(pdfPage, box).catch((err) => {
-      throw new Error(`p.${page}: ${err.message}`);
+    const samples = await pictureAtBox(pdfPage, box).catch((error) => {
+      throw new Error(`p.${page}: ${error.message}`);
     });
     const per = { x: samples.width / size.w, y: samples.height / size.h };
     return { samples, scaled: { ...scaledPicture(samples, SCALE), per } };
@@ -176,10 +176,10 @@ function withEngine(doc, st, task) {
     OPEN.add(st);
     try {
       return await task(await st.engine);
-    } catch (err) {
+    } catch (error) {
       // An engine that failed to start is not kept: the next read starts it again.
       if (st.engine) await st.engine.then(() => null, () => (st.engine = null));
-      throw err;
+      throw error;
     } finally {
       const token = st.token;
       st.timer = setTimeout(() => {
@@ -300,7 +300,7 @@ function deletePath(obj, path) {
     at = at?.[key];
     if (!at || typeof at !== "object") return;
   }
-  delete at[keys[keys.length - 1]];
+  delete at[keys.at(-1)];
 }
 
 /**

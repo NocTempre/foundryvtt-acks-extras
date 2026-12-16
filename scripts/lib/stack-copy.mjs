@@ -80,9 +80,9 @@ export async function createCopyBeside(item, copy, id) {
   inFlight.add(id);
   try {
     return (await holder.createEmbeddedDocuments("Item", [{ ...copy, _id: id }], { keepId: true }))[0] ?? null;
-  } catch (err) {
+  } catch (error) {
     if (holder.items.has(id)) return null;
-    throw err;
+    throw error;
   } finally {
     inFlight.delete(id);
   }

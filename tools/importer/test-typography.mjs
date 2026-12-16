@@ -37,7 +37,7 @@ const docOf = (items) => ({
 });
 const strs = (pd) => pd.items.map((i) => i.str);
 
-const LIG = { "Ɵ": "ti", "Ʃ": "tt" };
+const LIG = { Ɵ: "ti", Ʃ: "tt" };
 
 await t("an untagged document reads as before: heights and strings untouched, runs apart", async () => {
   const pd = await pageItems(docOf([run("A", 36, 100, 7), run("Ʃ", 43, 100, 8), run("acks", 51, 100, 21), run(": 3", 72, 100, 15)]), 1);

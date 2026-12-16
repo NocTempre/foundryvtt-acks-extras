@@ -234,7 +234,6 @@ function openPartySheet() {
   else ui.notifications.info(game.i18n.localize("ACKS-FORMATION.warn.noFormationYet"));
 }
 
-
 Hooks.once("init", () => {
   registerFormationRepairChecks();
   registerPartyRoster();
@@ -326,7 +325,7 @@ Hooks.once("init", () => {
     default: PARTY_TOKEN_SHAPES[0],
     onChange: () => {
       if (!isPrimaryGM()) return;
-      syncEnvironments().catch((err) => console.error(`${MODULE_ID} | environment sync failed`, err));
+      syncEnvironments().catch((error) => console.error(`${MODULE_ID} | environment sync failed`, error));
       PartySheet.refreshAll();
     },
   });
@@ -614,8 +613,8 @@ Hooks.once("init", () => {
       makeDefault: true,
       label: "ACKS-FORMATION.traps.sheet",
     });
-  } catch (err) {
-    console.error(`${MODULE_ID} | trap registration failed`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | trap registration failed`, error);
   }
 
   /* --- Hazard Item sub-type + sheet --- */
@@ -627,8 +626,8 @@ Hooks.once("init", () => {
       makeDefault: true,
       label: "ACKS-FORMATION.HAZARD.sheet",
     });
-  } catch (err) {
-    console.error(`${MODULE_ID} | hazard registration failed`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | hazard registration failed`, error);
   }
 
   /* --- Party-roll flag editor on ability item sheets --- */
@@ -809,8 +808,8 @@ Hooks.once("init", () => {
         "skill-audit",
       ].map((name) => `modules/${MODULE_ID}/templates/formation/${name}.hbs`),
     );
-  } catch (err) {
-    console.warn(`${MODULE_ID} | template preload skipped`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | template preload skipped`, error);
   }
 });
 
@@ -818,8 +817,8 @@ Hooks.once("init", () => {
 Hooks.once("setup", () => {
   try {
     registerFuzzyRulers();
-  } catch (err) {
-    console.error(`${MODULE_ID} | failed to register fuzzy rulers`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | failed to register fuzzy rulers`, error);
   }
 });
 
@@ -840,20 +839,20 @@ Hooks.once("ready", () => {
   // credited off the calendar. Idempotent: the board carries the world time
   // each stay is counted from.
   onWorldTimeAdvanced((_worldTime, dt) => {
-    creditHoledUpDays().catch((err) => console.error(`${MODULE_ID} | holed-up day failed`, err));
+    creditHoledUpDays().catch((error) => console.error(`${MODULE_ID} | holed-up day failed`, error));
     // The sky and the ground's footing move with the calendar day, however the
     // clock moved. Idempotent: each formation keeps the day it settled.
     const today = calendarDay();
     const settled = today != null
-      ? settleAllOnDayChange(today).catch((err) => console.error(`${MODULE_ID} | day change failed`, err))
+      ? settleAllOnDayChange(today).catch((error) => console.error(`${MODULE_ID} | day change failed`, error))
       : Promise.resolve();
     // Each party takes its ride for the new day once its sky is settled;
     // arranging twice moves nobody.
     if (dawnWithin(clockReading(), dt)) {
-      settled.then(arrangeAllAtDawn).catch((err) => console.error(`${MODULE_ID} | the dawn arrangement failed`, err));
+      settled.then(arrangeAllAtDawn).catch((error) => console.error(`${MODULE_ID} | the dawn arrangement failed`, error));
     }
     // An incident's marker lasts a stated number of turns of the same clock.
-    expireTransientNotes().catch((err) => console.error(`${MODULE_ID} | incident marker expiry failed`, err));
+    expireTransientNotes().catch((error) => console.error(`${MODULE_ID} | incident marker expiry failed`, error));
   });
   // The startup sync waits to learn whether this window automates.
   void primaryGMSettled().then((primary) => {
@@ -866,7 +865,7 @@ Hooks.once("ready", () => {
       .then(() => syncEnvironments())
       // A camp's sleep with no camp to answer for it is taken off.
       .then(() => sweepStrayCampSleep(readFormations()))
-      .catch((err) => console.error(`${MODULE_ID} | startup sync failed`, err));
+      .catch((error) => console.error(`${MODULE_ID} | startup sync failed`, error));
   });
 });
 
@@ -890,7 +889,7 @@ Hooks.on("deleteActor", (actor) => {
     if (!formation) return;
     (columnSpacingKnown() ? dissolveFormation : dissolveWithTables)(formation)
       .then(() => PartySheet.refreshAll())
-      .catch((err) => console.error(`${MODULE_ID} | formation cleanup failed`, err));
+      .catch((error) => console.error(`${MODULE_ID} | formation cleanup failed`, error));
     return;
   }
   const formations = Object.values(getFormations()).filter((f) => f.members.some((m) => m.actorId === actor.id));
@@ -901,7 +900,7 @@ Hooks.on("deleteActor", (actor) => {
       rec.spells = (rec.spells ?? []).filter((s) => s.casterId !== actor.id);
     })
       .then(() => PartySheet.refreshAll())
-      .catch((err) => console.error(`${MODULE_ID} | member cleanup failed`, err));
+      .catch((error) => console.error(`${MODULE_ID} | member cleanup failed`, error));
   }
 });
 
@@ -919,7 +918,7 @@ Hooks.on("updateToken", (tokenDoc, changes, options) => {
   if (!formationId || !isPrimaryGM()) return;
   const formation = getFormation(formationId);
   // Only the token the record links: a flagged copy resized changes nothing.
-  if (formation && isLinkedPartyToken(formation, tokenDoc)) syncPartyTokenSize(formation).catch((err) => console.error(`${MODULE_ID} | party size sync failed`, err));
+  if (formation && isLinkedPartyToken(formation, tokenDoc)) syncPartyTokenSize(formation).catch((error) => console.error(`${MODULE_ID} | party size sync failed`, error));
 });
 
 // The ground the party token walks, which the drawn column, its lights and a
@@ -933,14 +932,14 @@ Hooks.on("updateToken", (tokenDoc, changes, options) => {
   const formation = getFormation(formationId);
   if (!formation || !isLinkedPartyToken(formation, tokenDoc)) return;
   const flags = {
-    halt: !!options?.[HALT_OPTION],
-    travel: !!options?.[TRAVEL_OPTION],
-    truth: !!options?.[TRUTH_MOVE_OPTION],
-    resize: !!options?.[RESIZE_OPTION],
+    halt: Boolean(options?.[HALT_OPTION]),
+    travel: Boolean(options?.[TRAVEL_OPTION]),
+    truth: Boolean(options?.[TRUTH_MOVE_OPTION]),
+    resize: Boolean(options?.[RESIZE_OPTION]),
   };
   stepFinished(tokenDoc)
     .then(() => recordTrail(tokenDoc, changes, options, flags, getFormation(formationId) ?? formation))
-    .catch((err) => console.error(`${MODULE_ID} | the party's trail could not be recorded`, err));
+    .catch((error) => console.error(`${MODULE_ID} | the party's trail could not be recorded`, error));
 });
 
 Hooks.on("updateToken", (tokenDoc, changes, options, userId) => {
@@ -984,9 +983,9 @@ Hooks.on("updateToken", (tokenDoc, changes, options, userId) => {
       // The Judges' hazard card for the places the move entered, after every trap
       // card and only when no wall stopped the move. Its failure never costs the
       // move its trap answer.
-      await runEntryStep(getFormation(formationId) ?? formation, check).catch((err) => console.error(`${MODULE_ID} | the entry step failed`, err));
+      await runEntryStep(getFormation(formationId) ?? formation, check).catch((error) => console.error(`${MODULE_ID} | the entry step failed`, error));
       // The zones thrown on entry, after the places' card.
-      await runZoneEntry(formationId, zoneMove, check).catch((err) => console.error(`${MODULE_ID} | the zone entry step failed`, err));
+      await runZoneEntry(formationId, zoneMove, check).catch((error) => console.error(`${MODULE_ID} | the zone entry step failed`, error));
       return check;
     },
   })
@@ -994,7 +993,7 @@ Hooks.on("updateToken", (tokenDoc, changes, options, userId) => {
     // the Judge is asked whether the day is over. Wired here, not in the
     // tracker, since ending a day spends provisions and the calendar.
     .then(() => offerDayEnd(formationId))
-    .catch((err) => console.error(`${MODULE_ID} | movement processing failed`, err));
+    .catch((error) => console.error(`${MODULE_ID} | movement processing failed`, error));
 });
 
 // A hop to a place's pin moves the token past the hook above (it was priced
@@ -1005,7 +1004,7 @@ Hooks.on("updateToken", (tokenDoc, changes, options) => {
   const formationId = tokenDoc.getFlag(MODULE_ID, FLAG_FORMATION_ID);
   if (!formationId || !isPrimaryGM()) return;
   if (!isLinkedPartyToken(getFormation(formationId), tokenDoc)) return;
-  enterWhereStanding(formationId, tokenDoc).catch((err) => console.error(`${MODULE_ID} | the zone entry step failed`, err));
+  enterWhereStanding(formationId, tokenDoc).catch((error) => console.error(`${MODULE_ID} | the zone entry step failed`, error));
 });
 
 /**
@@ -1036,10 +1035,10 @@ Hooks.on("deleteToken", (tokenDoc, options) => {
     record.tokenId = next?.id ?? null;
     record.sceneId = next?.parent?.id ?? null;
     // The clock measures from where the party now stands.
-    if (next) record.clock = { ...(record.clock ?? {}), lastPosition: { x: next.x, y: next.y } };
+    if (next) record.clock = { ...record.clock, lastPosition: { x: next.x, y: next.y } };
   })
     .then(() => PartySheet.refreshAll())
-    .catch((err) => console.error(`${MODULE_ID} | a deleted party token's linkage could not be updated`, err));
+    .catch((error) => console.error(`${MODULE_ID} | a deleted party token's linkage could not be updated`, error));
 });
 
 /* A member's own token that core moved to another scene is still theirs: the
@@ -1055,7 +1054,7 @@ Hooks.on("deleteToken", (tokenDoc, options) => {
   if (!found) return;
   followMemberToken(found.formation.id, tokenDoc, next)
     .then(() => PartySheet.refreshAll())
-    .catch((err) => console.error(`${MODULE_ID} | a member's token moved to another scene could not be followed`, err));
+    .catch((error) => console.error(`${MODULE_ID} | a member's token moved to another scene could not be followed`, error));
 });
 
 /* A summon member's deployed token deleted by hand ends its membership: the
@@ -1072,7 +1071,7 @@ Hooks.on("deleteToken", (tokenDoc, options) => {
       if (formation) await syncPartyActorSpeed(formation);
       PartySheet.refreshAll();
     })
-    .catch((err) => console.error(`${MODULE_ID} | a deleted summon's membership could not be ended`, err));
+    .catch((error) => console.error(`${MODULE_ID} | a deleted summon's membership could not be ended`, error));
 });
 
 /* -------------------------------------------- */
@@ -1083,9 +1082,9 @@ Hooks.on("deleteToken", (tokenDoc, options) => {
 // and the creatures its new member summoned before joining.
 Hooks.on("acksExtras.memberJoined", ({ formationId, actorId }) => {
   if (!game.user.isGM) return;
-  arrangeJoined(formationId, actorId).catch((err) => console.error(`${MODULE_ID} | a joining member could not be arranged`, err));
+  arrangeJoined(formationId, actorId).catch((error) => console.error(`${MODULE_ID} | a joining member could not be arranged`, error));
   const formation = getFormation(formationId);
-  if (formation) gatherSummons(formation, [actorId]).then(() => PartySheet.refreshAll()).catch((err) => console.error(`${MODULE_ID} | a joining member's creatures could not be gathered`, err));
+  if (formation) gatherSummons(formation, [actorId]).then(() => PartySheet.refreshAll()).catch((error) => console.error(`${MODULE_ID} | a joining member's creatures could not be gathered`, error));
 });
 
 /* A summoning placed on the scene of a party its summoner marches in joins that
@@ -1095,7 +1094,7 @@ Hooks.on(SUMMONS_PLACED_HOOK, ({ summonerUuid }) => {
   const actorId = /^Actor.([^.]+)$/.exec(summonerUuid ?? "")?.[1];
   const formation = actorId ? partyHolding(actorId) : null;
   if (!formation) return;
-  gatherSummons(formation, [actorId]).then(() => PartySheet.refreshAll()).catch((err) => console.error(`${MODULE_ID} | a summoning's creatures could not be gathered`, err));
+  gatherSummons(formation, [actorId]).then(() => PartySheet.refreshAll()).catch((error) => console.error(`${MODULE_ID} | a summoning's creatures could not be gathered`, error));
 });
 
 /* A deployed summon member's creature at zero hit points ends, as a dismissal
@@ -1105,7 +1104,7 @@ Hooks.on("updateActor", (actor, changes) => {
   if (!isPrimaryGM() || !actor?.isToken || !foundry.utils.hasProperty(changes, "system.hp")) return;
   endFallenSummon(actor)
     .then((ended) => ended && PartySheet.refreshAll())
-    .catch((err) => console.error(`${MODULE_ID} | a fallen summon could not be ended`, err));
+    .catch((error) => console.error(`${MODULE_ID} | a fallen summon could not be ended`, error));
 });
 
 Hooks.on("updateActor", (actor, changes) => {
@@ -1117,13 +1116,13 @@ Hooks.on("updateActor", (actor, changes) => {
   if (!formations.length) return;
   if (ownershipChanged) {
     // A member changed hands: re-derive who sees through the party token.
-    syncEnvironments().catch((err) => console.error(`${MODULE_ID} | environment sync failed`, err));
+    syncEnvironments().catch((error) => console.error(`${MODULE_ID} | environment sync failed`, error));
   }
   if (dataChanged) {
     for (const formation of formations) {
       syncPartyActorSpeed(formation)
         .then(() => PartySheet.refreshAll())
-        .catch((err) => console.error(`${MODULE_ID} | party speed sync failed`, err));
+        .catch((error) => console.error(`${MODULE_ID} | party speed sync failed`, error));
     }
   }
 });
@@ -1138,7 +1137,7 @@ for (const hook of ["createItem", "updateItem", "deleteItem"]) {
     for (const formation of formations) {
       syncPartyActorSpeed(formation)
         .then(() => PartySheet.refreshAll())
-        .catch((err) => console.error(`${MODULE_ID} | party speed sync failed`, err));
+        .catch((error) => console.error(`${MODULE_ID} | party speed sync failed`, error));
     }
   });
 }
@@ -1163,7 +1162,7 @@ function onFormationsChanged(setting) {
   PartySheet.refreshAll();
   // Any formation change may affect fog (mapper/lights) or the party light.
   if (isPrimaryGM()) {
-    syncEnvironments().catch((err) => console.error(`${MODULE_ID} | environment sync failed`, err));
+    syncEnvironments().catch((error) => console.error(`${MODULE_ID} | environment sync failed`, error));
   }
 }
 
@@ -1189,7 +1188,7 @@ function onAtRestFigure(setting) {
     pruneFormations()
       .then(() => syncEnvironments())
       .then(() => Promise.all([...scenes].map((id) => syncNightVisionTokens(game.scenes.get(id)))))
-      .catch((err) => console.error(`${MODULE_ID} | environment sync failed`, err));
+      .catch((error) => console.error(`${MODULE_ID} | environment sync failed`, error));
   }
 }
 Hooks.on("createSetting", onAtRestFigure);
@@ -1199,7 +1198,7 @@ Hooks.on("updateSetting", onAtRestFigure);
 // parties' vision, fog and measure again from the new figures (lib re-derives
 // the tokens themselves).
 Hooks.once("ready", () =>
-  onSyncTablesMoved(() => isPrimaryGM() && syncEnvironments().catch((err) => console.error(`${MODULE_ID} | environment sync failed`, err))),
+  onSyncTablesMoved(() => isPrimaryGM() && syncEnvironments().catch((error) => console.error(`${MODULE_ID} | environment sync failed`, error))),
 );
 
 // A board following the world clock reads its hour off it, and in dungeon mode
@@ -1217,18 +1216,18 @@ Hooks.on("updateWorldTime", () => {
 
 Hooks.on("createCombatant", (combatant) => {
   if (!isPrimaryGM()) return;
-  onPartyCombatantCreated(combatant).catch((err) => console.error(`${MODULE_ID} | combat deploy failed`, err));
+  onPartyCombatantCreated(combatant).catch((error) => console.error(`${MODULE_ID} | combat deploy failed`, error));
 });
 
 Hooks.on("deleteCombat", (combat) => {
   if (!isPrimaryGM()) return;
-  onCombatEnd(combat).catch((err) => console.error(`${MODULE_ID} | combat reform failed`, err));
+  onCombatEnd(combat).catch((error) => console.error(`${MODULE_ID} | combat reform failed`, error));
 });
 
 /* Spells, lights, and rest tick live as combat rounds advance. */
 Hooks.on("updateCombat", (combat, changes) => {
   if (!isPrimaryGM() || changes.round === undefined) return;
-  onCombatRoundChange(combat).catch((err) => console.error(`${MODULE_ID} | combat round tick failed`, err));
+  onCombatRoundChange(combat).catch((error) => console.error(`${MODULE_ID} | combat round tick failed`, error));
 });
 
 Hooks.on("preDeleteScene", (scene) => markLeaving(scene));
@@ -1238,9 +1237,9 @@ Hooks.on("deleteToken", (token) => unmarkLeaving(token));
 /* The mapper's kit (mapper-kit.mjs): a turn or round change may land on a mapper
  * who is not surprised, which stashes the kit and lifts the condition. A
  * combat's end hands the kit back, so the role's condition returns. */
-const syncKit = () => syncEnvironments().catch((err) => console.error(`${MODULE_ID} | mapper kit sync failed`, err));
+const syncKit = () => syncEnvironments().catch((error) => console.error(`${MODULE_ID} | mapper kit sync failed`, error));
 const stashFor = (combat) =>
-  stashOnTurn(combat).then((marked) => marked && syncKit()).catch((err) => console.error(`${MODULE_ID} | mapper kit stash failed`, err));
+  stashOnTurn(combat).then((marked) => marked && syncKit()).catch((error) => console.error(`${MODULE_ID} | mapper kit stash failed`, error));
 
 Hooks.on("updateCombat", (combat, changes) => {
   if (!isPrimaryGM() || (changes.turn === undefined && changes.round === undefined)) return;
@@ -1254,7 +1253,7 @@ Hooks.on("deleteCombat", () => {
 /* The system lifts a surprise on its own schedule, and a death takes the kit
  * out of a mapper's hands: either, on a mapper-role member, is a fresh look. */
 const holdsMapperRole = (actor) =>
-  !!actor?.id && Object.values(getFormations()).some((f) => f.members.some((m) => m.actorId === actor.id && m.roles?.includes(ROLES.MAPPER)));
+  Boolean(actor?.id) && Object.values(getFormations()).some((f) => f.members.some((m) => m.actorId === actor.id && m.roles?.includes(ROLES.MAPPER)));
 for (const hook of ["createActiveEffect", "deleteActiveEffect"]) {
   Hooks.on(hook, (effect) => {
     if (!isPrimaryGM() || !kitStatusChange(effect)) return;
@@ -1280,12 +1279,12 @@ Hooks.on("updateActor", (actor, changes) => {
  * with a mapper on that scene, debounced to one sweep per burst. */
 const mappingParties = () =>
   Object.values(getFormations()).filter((f) => f.members.some((m) => m.roles?.includes(ROLES.MAPPER)));
-const mapsOnScene = (sceneId) => !!sceneId && mappingParties().some((f) => f.sceneId === sceneId);
-const memberHoldsMapping = (actor) => !!actor?.id && mappingParties().some((f) => f.members.some((m) => m.actorId === actor.id));
+const mapsOnScene = (sceneId) => Boolean(sceneId) && mappingParties().some((f) => f.sceneId === sceneId);
+const memberHoldsMapping = (actor) => Boolean(actor?.id) && mappingParties().some((f) => f.members.some((m) => m.actorId === actor.id));
 let lookAtMappingSoon = null;
 const lookAtMapping = () => {
   lookAtMappingSoon ??= foundry.utils.debounce(
-    () => syncEnvironments().catch((err) => console.error(`${MODULE_ID} | mapping sync failed`, err)),
+    () => syncEnvironments().catch((error) => console.error(`${MODULE_ID} | mapping sync failed`, error)),
     300,
   );
   lookAtMappingSoon();
@@ -1313,10 +1312,10 @@ Hooks.on("updateToken", (tokenDoc, changes) => {
   if (moved) lookAtMapping();
 });
 /* The two switches the verdict and its measurement answer to. */
-const MAPPING_SETTINGS = ["mapperNeedsLight", "fuzzMeasurement"].map((key) => `${MODULE_ID}.${key}`);
+const MAPPING_SETTINGS = new Set(["mapperNeedsLight", "fuzzMeasurement"].map((key) => `${MODULE_ID}.${key}`));
 // A switch's first write in a world creates its Setting document; later ones update it.
 const onMappingSetting = (setting) => {
-  if (isPrimaryGM() && MAPPING_SETTINGS.includes(setting.key)) lookAtMapping();
+  if (isPrimaryGM() && MAPPING_SETTINGS.has(setting.key)) lookAtMapping();
 };
 Hooks.on("createSetting", onMappingSetting);
 Hooks.on("updateSetting", onMappingSetting);
@@ -1324,7 +1323,6 @@ Hooks.on("updateSetting", onMappingSetting);
 /* -------------------------------------------- */
 /*  UI entry points                              */
 /* -------------------------------------------- */
-
 
 /** `/formation` chat command. */
 Hooks.on("chatMessage", (_chatLog, message) => {
@@ -1346,7 +1344,7 @@ Hooks.on("chatMessage", (_chatLog, message) => {
 async function addTokensToParty(seedToken) {
   const scene = seedToken.parent;
   const candidates = (canvas?.tokens?.controlled ?? []).map((t) => t.document).filter(canJoin);
-  if (!candidates.some((t) => t.id === seedToken.id) && canJoin(seedToken)) candidates.unshift(seedToken);
+  if (candidates.every((t) => !(t.id === seedToken.id)) && canJoin(seedToken)) candidates.unshift(seedToken);
   // The Judge's own press moves an actor out of the party holding them
   // (`addMember`, `judge`), so only one a fight, a camp or a stack holds is
   // refused here, before a formation is made for nobody.
@@ -1378,9 +1376,9 @@ async function addTokensToParty(seedToken) {
  */
 function formationOfPartyToken(tokenDoc) {
   return (
-    formationForToken(tokenDoc) ??
-    Object.values(getFormations()).find((f) => f.actorId === tokenDoc.actor.id) ??
-    null
+    formationForToken(tokenDoc)
+    ?? Object.values(getFormations()).find((f) => f.actorId === tokenDoc.actor.id)
+    ?? null
   );
 }
 
@@ -1412,7 +1410,7 @@ async function formUpFromHud(tokenDoc) {
 /** A player's own controlled tokens, and the one they pressed on, into the party. */
 async function bringTokensIn(formation, seedToken) {
   const tokens = (canvas?.tokens?.controlled ?? []).map((t) => t.document).filter((t) => canJoin(t) && t.actor.isOwner);
-  if (!tokens.some((t) => t.id === seedToken.id)) tokens.unshift(seedToken);
+  if (tokens.every((t) => !(t.id === seedToken.id))) tokens.unshift(seedToken);
   for (const token of tokens) await requestBringIn(formation, token.actor, token);
 }
 
@@ -1458,7 +1456,7 @@ Hooks.on("renderTokenHUD", (hud, html) => {
   button.addEventListener("click", (event) => {
     event.preventDefault();
     const run = isParty ? formUpFromHud(tokenDoc) : isGM ? addTokensToParty(tokenDoc) : bringTokensIn(party, tokenDoc);
-    run.catch((err) => console.error(`${MODULE_ID} | ${isParty ? "form up" : "add to party"} failed`, err));
+    run.catch((error) => console.error(`${MODULE_ID} | ${isParty ? "form up" : "add to party"} failed`, error));
   });
   (root.querySelector(".col.right") ?? root).appendChild(button);
 });
@@ -1475,7 +1473,7 @@ Hooks.on("createActor", (actor) => {
       if (Object.values(getFormations()).some((f) => f.actorId === actor.id)) return;
       return adoptPartyActor(actor);
     })
-    .catch((err) => console.error(`${MODULE_ID} | party actor adoption failed`, err));
+    .catch((error) => console.error(`${MODULE_ID} | party actor adoption failed`, error));
 });
 
 /* The country under a journeying party is the map's (`travel.map`), and it
@@ -1523,7 +1521,7 @@ Hooks.on("preCreateToken", (tokenDoc) => {
 function enterLair(scene) {
   const place = acksExtras.location?.scenes?.locationOfScene?.(scene);
   if (!place) return;
-  rollLair(place, { context: "wilderness" }).catch((err) => console.error(`${MODULE_ID} | lair roll failed`, err));
+  rollLair(place, { context: "wilderness" }).catch((error) => console.error(`${MODULE_ID} | lair roll failed`, error));
 }
 
 /* Placing a party actor's token adopts it as THE party token (also how a
@@ -1540,7 +1538,7 @@ Hooks.on("createToken", (tokenDoc) => {
     if (!tokenStands(tokenDoc)) return;
     requestCountryRefresh(tokenDoc.parent?.id);
     enterLair(tokenDoc.parent);
-    enterWhereStanding(formationId, tokenDoc).catch((err) => console.error(`${MODULE_ID} | the zone entry step failed`, err));
+    enterWhereStanding(formationId, tokenDoc).catch((error) => console.error(`${MODULE_ID} | the zone entry step failed`, error));
   };
   // Module-created tokens carry the formation flag and `ensurePartyToken`
   // records their linkage itself; adopting them here too would write back a
@@ -1557,7 +1555,7 @@ Hooks.on("createToken", (tokenDoc) => {
   adoptPartyToken(formation.id, tokenDoc)
     .then(() => tokenStands(tokenDoc) && adoptSceneSystem(formation.id, tokenDoc.parent))
     .then(() => arrived(formation.id))
-    .catch((err) => console.error(`${MODULE_ID} | party token adoption failed`, err));
+    .catch((error) => console.error(`${MODULE_ID} | party token adoption failed`, error));
 });
 
 /**
@@ -1577,10 +1575,10 @@ function adoptSceneSystem(formationId, scene) {
         game.i18n.format(source === "scale" ? "ACKS-FORMATION.travel.sceneSystemScale" : "ACKS-FORMATION.travel.sceneSystem", {
           name,
           system: game.i18n.localize(`ACKS-BATTLEMAP.system.${mode}`),
-        })
+        }),
       );
     })
-    .catch((err) => console.error(`${MODULE_ID} | scene travel system adoption failed`, err));
+    .catch((error) => console.error(`${MODULE_ID} | scene travel system adoption failed`, error));
 }
 
 /* A scene's declared system changing, or its scale (an undeclared map's system

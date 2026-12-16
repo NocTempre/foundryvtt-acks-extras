@@ -126,7 +126,7 @@ const pickedOf = (node) => ({
   ...(node.shareKind ? { shareKind: node.shareKind } : {}),
   ...(node.troop ? { troop: node.troop } : {}),
   ...(node.trait ? { trait: node.trait } : {}),
-  // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- a blank part reads as "part" too
+
   ...(node.whole ? { part: node.stacks?.[0]?.gen?.part || "part" } : {}),
   ...(node.camp || node.whole ? {} : { tier: tierOf(node) }),
   ...leaderRecord(node),
@@ -369,7 +369,7 @@ const groupFor = (ctx, node) => ctx.groupOf.get(node) ?? "";
 function refOfProto(ctx, key) {
   const spec = ctx.tree.prototypes?.[key];
   if (!spec) return null;
-  // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- a blank uuid names no entry
+
   if (spec.kind === "entry") return spec.uuid || null;
   let ref = ctx.protoRef.get(key);
   if (ref === undefined) {
@@ -388,7 +388,7 @@ function refOfProto(ctx, key) {
  */
 function nameOf(ctx, node) {
   const word = node.camp ? "camp" : node.word;
-  // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- a blank word or label falls through to the next name
+
   return (word === undefined ? undefined : ctx.labels[word]) || node.label || node.word || "";
 }
 
@@ -460,7 +460,6 @@ function addStacks(ctx, node, group) {
   for (const s of node.stacks ?? []) {
     const spec = ctx.tree.prototypes?.[s.proto];
     if (spec?.kind === "label") {
-      // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- a blank stack label falls back to the entry's
       const labelName = s.label || spec.label || "";
       /** @type {AddLabelledStackOp} */
       const labelled = { op: "addLabelledStack", group, label: labelName, count: s.count, gen: { ...s.gen, rolled: s.count } };
@@ -584,7 +583,7 @@ export function planAddUnit({ host, rows, parentKey = "", fields = {}, newKey = 
  */
 export function planDelete({ host, rows, key }) {
   const list = copyRows(rows);
-  if (!key || !list.some((r) => r.key === key)) return REFUSED("noRow");
+  if (!key || list.every((r) => !(r.key === key))) return REFUSED("noRow");
   const gone = new Set(subtreeKeys(key, nodesOf(list)));
   const kept = list.filter((r) => !gone.has(r.key));
   const holders = list.flatMap((r) => (gone.has(r.key) && r.holderUuid ? [r.holderUuid] : []));
@@ -712,7 +711,6 @@ function rowChanges(row, fields) {
     /** @type {UnitGen} */
     const next = { ...row.gen };
     for (const [k, v] of Object.entries(fields.gen)) {
-      // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- the patch names the key of the row's own record to drop
       if (v === "" || v === null || v === undefined) delete next[k];
       else next[k] = v;
     }
@@ -826,6 +824,6 @@ export function planUndoStart({ rows = [], top = "", parts = [] } = {}) {
   const hasChildren = (key) => list.some((r) => r.parentKey === key);
   const dropped = parts.filter((p) => p.drop && list.some((r) => r.key === p.key) && !hasChildren(p.key)).map((p) => p.key);
   const after = list.filter((r) => !dropped.includes(r.key));
-  const topDropped = after.some((r) => r.key === top) && !after.some((r) => r.parentKey === top);
+  const topDropped = after.some((r) => r.key === top) && after.every((r) => !(r.parentKey === top));
   return { rows: topDropped ? after.filter((r) => r.key !== top) : after, dropped, topDropped };
 }

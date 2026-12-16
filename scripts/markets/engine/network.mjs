@@ -28,8 +28,8 @@ export function networkSteps(actor) {
   const viaEffect = activeNumericChanges(actor, IMPACT_KEY);
   // An item whose own Active Effect carries the key stands aside for it.
   const effectItems = new Set(viaEffect.map(({ effect }) => (effect.parent?.documentName === "Item" ? effect.parent.id : null)).filter(Boolean));
-  const impactStep =
-    viaEffect.reduce((sum, { value }) => sum + value, 0) +
-    abilityModifiers(actor, "marketImpact", { skipItemIds: effectItems }).reduce((sum, m) => sum + m.value, 0);
+  const impactStep
+    = viaEffect.reduce((sum, { value }) => sum + value, 0)
+      + abilityModifiers(actor, "marketImpact", { skipItemIds: effectItems }).reduce((sum, m) => sum + m.value, 0);
   return { classStep: Math.max(0, classStep), impactStep: Math.max(0, impactStep), missing: unvaluedPowers(actor, "marketClass") };
 }

@@ -24,7 +24,8 @@ const docOf = (...sizes) => ({
   getPage: async () => ({
     getViewport: () => ({ height: 800 }),
     getOperatorList: async () => {
-      const fnArray = [], argsArray = [];
+      const fnArray = [];
+      const argsArray = [];
       sizes.forEach((_, i) => {
         const { x, y, w, h } = placedAt(i);
         fnArray.push(OPS.save, OPS.transform, OPS.paintImageXObject, OPS.restore);
@@ -137,7 +138,7 @@ await t("lines no entry selects are reported by run index", async () => {
 
 await t("a retired entry row is not replayed", async () => {
   const { warnings } = await compile([pictureRow(), { ...placeRow({ name: { op: "heading", box: col(0, 400, 0, 25), number: "9" } }), status: "retired" }], held());
-  assert.ok(!warnings.some((w) => /replayed/.test(w)), warnings.join("\n"));
+  assert.ok(warnings.every((w) => !/replayed/.test(w)), warnings.join("\n"));
 });
 
 console.log(`\n${n} checks passed`);

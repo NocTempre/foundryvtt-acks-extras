@@ -54,10 +54,10 @@ for (const { text } of files) {
 }
 
 /* --- 2. Collect every expectTables declaration --------------------------- */
-const declared = new Map();      // doc id -> Set of declared keys
-const declaredAt = new Map();    // doc id -> where it was declared
+const declared = new Map(); // doc id -> Set of declared keys
+const declaredAt = new Map(); // doc id -> where it was declared
 for (const { file, text } of files) {
-  const call = /expectTables\??\.?\(\s*(?:"([^"]+)"|([A-Za-z0-9_]+))\s*,\s*([\s\S]*?)\)\s*;/g;
+  const call = /expectTables\??\.?\(\s*(?:"([^"]+)"|(\w+))\s*,\s*([\s\S]*?)\)\s*;/g;
   for (const m of text.matchAll(call)) {
     const doc = m[1] ?? docIdOf.get(m[2]);
     if (!doc) continue;
@@ -66,7 +66,7 @@ for (const { file, text } of files) {
     // A list passed as a bare identifier (a shared const array) is resolved by
     // name across the tree; one that still cannot be read is noted, not failed.
     if (!keys.length) {
-      const ident = /^([A-Za-z0-9_]+)$/.exec(body.trim());
+      const ident = /^(\w+)$/.exec(body.trim());
       if (ident) {
         const arr = new RegExp(`const ${ident[1]}\\s*=\\s*(?:Object\\.freeze\\()?\\[([\\s\\S]*?)\\]`).exec(ALL);
         if (arr) for (const k of arr[1].matchAll(/"([^"]+)"/g)) keys.push(k[1]);
@@ -83,7 +83,7 @@ for (const { file, text } of files) {
 
 /* --- 3. Every doc-bound table() helper, and what it reads ---------------- */
 for (const { file, text } of files) {
-  const bind = /getDoc\(\s*([A-Za-z0-9_]+)\s*\)\s*\??\.?\s*tables\s*\?\.\s*\[/.exec(text);
+  const bind = /getDoc\(\s*(\w+)\s*\)\s*\??\.?\s*tables\s*\?\.\s*\[/.exec(text);
   if (!bind) continue;
   // Literal keys are the only checkable claim. A document read purely by a
   // computed slug — an open registry whose key set is the world's to choose —
@@ -104,7 +104,7 @@ for (const { file, text } of files) {
   // A computed read INSIDE a file that also reads literally is worth naming:
   // the declaration cannot cover what it resolves to. The helper's own
   // definition is not a call, so it is not counted.
-  for (const m of text.matchAll(/(?<!function\s)\btable\(\s*([A-Za-z_$][A-Za-z0-9_.$]*)\s*\)/g)) {
+  for (const m of text.matchAll(/(?<!function\s)\btable\(\s*([A-Za-z_$][\w.$]*)\s*\)/g)) {
     notes.push(`${rel(file)}: table(${m[1]}) is computed — not checkable statically`);
   }
   for (const key of [...missing].sort()) {
@@ -132,8 +132,8 @@ for (const { file, text } of files) {
     let lang = null;
     try {
       lang = JSON.parse(fs.readFileSync(langPath, "utf8"));
-    } catch (err) {
-      errors.push(`lang/en.json does not parse: ${err.message}`);
+    } catch (error) {
+      errors.push(`lang/en.json does not parse: ${error.message}`);
     }
     if (lang) {
       // Flatten nested objects the way Foundry does, so a conflict between a

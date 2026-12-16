@@ -85,7 +85,7 @@ const doc = (name, w6, { type = "item", cat, material = "wood", ac = 0 } = {}) =
   const system = { cost: 0, weight6: w6, quantity: 1 };
   if (type === "armor") Object.assign(system, { ac: { value: ac }, type: "heavy", equipped: false });
   return {
-    id: name.replace(/\W/g, ""), name, type, system, _flags: flags, effects: [],
+    id: name.replaceAll(/\W/g, ""), name, type, system, _flags: flags, effects: [],
     getFlag(_m, k) { return this._flags[k]; },
     async setFlag(_m, k, v) { writes++; this._flags[k] = v; },
     async unsetFlag(_m, k) { writes++; delete this._flags[k]; },
@@ -204,7 +204,7 @@ check("picking a condition keeps it too", mail._flags.itemLossAc === 2 && mail.s
 
 const view = conditionOf(mail, null);
 check("the Durability tab reads the armour as damaged, now of full, with the loss counted", view.damaged === true && view.acNow === 3 && view.acFull === 6);
-check("its AC tooltip names the full figure and each part", /acFull {"n":6}/.test(view.acTip) && /acScavenged {"n":-1}/.test(view.acTip) && /acItemLoss {"n":2,"cite":"[^"]*itemLoss\.byHand"}/.test(view.acTip));
+check("its AC tooltip names the full figure and each part", /acFull \{"n":6\}/.test(view.acTip) && /acScavenged \{"n":-1\}/.test(view.acTip) && /acItemLoss \{"n":2,"cite":"[^"]*itemLoss\.byHand"\}/.test(view.acTip));
 
 await clearScavenged(mail);
 check("clearing the scavenged condition leaves the item-loss AC and the baseline", mail._flags.scavenged === undefined && mail._flags.itemLossAc === 2 && mail.system.ac.value === 4 && mail._flags.pristine?.ac === 6);

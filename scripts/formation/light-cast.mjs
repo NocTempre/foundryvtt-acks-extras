@@ -39,8 +39,8 @@ export function lightCasterActors(formation) {
 export async function lightCastOffers(formation, read = lightOffersFor) {
   try {
     return await read(lightCasterActors(formation));
-  } catch (err) {
-    console.error("acks-extras | light cast: reading the offers failed", err);
+  } catch (error) {
+    console.error("acks-extras | light cast: reading the offers failed", error);
     return [];
   }
 }
@@ -135,7 +135,7 @@ export async function pressLightCast(app, event, target, read) {
     // The button shows a busy mark while the window is not yet open, and a second press then is ignored (`lib/busy-mark.mjs`).
     const used = typeof item.use === "function" ? useWithBusy(item, target, { skipDialog: skipDialogFor(event), ...(offer.tradition ? { tradition: offer.tradition } : {}) }) : null;
     used?.catch?.((err) => console.error("acks-extras | light cast: the cast failed", err));
-  } catch (err) {
-    console.error("acks-extras | light cast: the cast failed", err);
+  } catch (error) {
+    console.error("acks-extras | light cast: the cast failed", error);
   }
 }

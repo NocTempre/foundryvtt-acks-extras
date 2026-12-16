@@ -47,7 +47,7 @@ export async function beginEpisode(formation, { day, anchor, trueOffset, judgeNo
       lost: beginLost(t.lost, { day, anchor, fogSnapshot, judgeNote, sceneId: scene.id, level }),
     };
   });
-  return { snapshotted: !!fogSnapshot };
+  return { snapshotted: Boolean(fogSnapshot) };
 }
 
 /**
@@ -137,7 +137,7 @@ async function moveToShadow(formation, scene) {
   // already standing on its shadow keeps drawing the move that brought it.
   const at = storedPosition(party);
   await patchFormation(formation.id, (rec) => {
-    rec.clock = { ...(rec.clock ?? {}), lastPosition: at };
+    rec.clock = { ...rec.clock, lastPosition: at };
   });
   await seatJourneyHex(party, formation.id, at);
   return true;

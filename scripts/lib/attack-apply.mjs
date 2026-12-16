@@ -95,7 +95,7 @@ const FALLBACK_CITE = "RR ch. 6, Damage Type Immunity and Resistance";
  */
 const text = (key, data = {}) => {
   const raw = locOr(`${LANG_PREFIX}.attackApply.${key}`, key);
-  return raw.replace(/\{\w+\}/gu, (placeholder) => String(data[placeholder.slice(1, -1)] ?? ""));
+  return raw.replaceAll(/\{\w+\}/gu, (placeholder) => String(data[placeholder.slice(1, -1)] ?? ""));
 };
 
 /**

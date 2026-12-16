@@ -38,8 +38,8 @@ for (const l of lines) {
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const camel = (s) =>
-  s.replace(/[^A-Za-z0-9 +’']/g, " ").split(/\s+/).filter(Boolean)
-    .map((w, i) => (i ? cap(w.toLowerCase()) : w.toLowerCase())).join("").replace(/\+/g, "Plus");
+  s.replaceAll(/[^A-Z0-9 +’']/gi, " ").split(/\s+/).filter(Boolean)
+    .map((w, i) => (i ? cap(w.toLowerCase()) : w.toLowerCase())).join("").replaceAll("+", "Plus");
 
 // Extraction artifacts, not vocabulary: UNBALANCED parens (comma-split inside
 // a paren), prices, weights, leading digits. Balanced parens are legitimate
@@ -115,7 +115,7 @@ for (const [registry, list] of byReg) {
     lower.set(c.token.toLowerCase(), c.token);
     added++;
   }
-  if (added && write) fs.writeFileSync(reg.p, JSON.stringify(reg.data, null, 2) + "\n");
+  if (added && write) fs.writeFileSync(reg.p, `${JSON.stringify(reg.data, null, 2)}\n`);
   summary.push(`${registry}: +${added} row(s)${write ? " written" : " (dry-run)"}`);
 }
 

@@ -75,7 +75,7 @@ export const hasWallLayer = (wall, key) => Boolean(wallLayer(wall, key));
  * @returns {Promise<unknown>}
  */
 export async function setWallLayer(wall, key, patch) {
-  const merged = { ...(wallLayer(wall, key) ?? {}), ...patch };
+  const merged = { ...wallLayer(wall, key), ...patch };
   return wall.setFlag(MODULE_ID, key, foundry.data.operators.ForcedReplacement.create(merged));
 }
 
@@ -377,8 +377,8 @@ export function installWallLayerRow(app, element, { flag, rowClass, resolve, spe
   };
   for (const field of fields) {
     control(field)?.addEventListener("change", () => {
-      patch().catch((/** @type {unknown} */ err) => {
-        console.error(`${MODULE_ID} | ${flag} row failed`, err);
+      patch().catch((/** @type {unknown} */ error) => {
+        console.error(`${MODULE_ID} | ${flag} row failed`, error);
       });
     });
   }

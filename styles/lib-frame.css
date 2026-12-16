@@ -60,6 +60,7 @@
    * specification, scaled by a ratio". */
   width: 900px;
   min-width: 640px;
+
   /* GEOMETRY ONLY: ground, ink and frame are the `.acks-ui` dress's. */
 }
 
@@ -78,6 +79,7 @@
 .acks-extras.application > .window-header.acks-extras-band-header {
   display: flex;
   align-items: center;
+
   /* The basis, not the height: core pins the header with `flex: 0 0 36px` off
    * its own --header-height, and a flex-basis outranks `height: auto` on a flex
    * item. Without this the band is cut off at both edges — it is taller than
@@ -85,6 +87,7 @@
   flex: 0 0 auto;
   height: auto;
   color: var(--acks-ink);
+
   /* As on the content below, and for the same reason: core sizes its own
    * chrome, and the band lives inside that chrome rather than in the form. */
   font-size: var(--acks-fs-body);
@@ -129,6 +132,7 @@
 .acks-extras-frame.application .acks-extras-frame__content {
   padding: 0;
   overflow: visible;
+
   /* Re-take the type from core. `.window-content` carries a font-size of its
    * own, and it is the element every panel inherits from, so the size set on
    * the frame never reaches the body without this — the knob moved the window
@@ -229,6 +233,7 @@
   border: var(--acks-rule-hair) solid var(--acks-spot);
   background: var(--acks-tint);
   overflow: hidden;
+
   /* A reading in the header: no cursor of its own, a press drags the window. */
   user-select: none;
 }
@@ -665,8 +670,7 @@
 }
 
 .acks-extras-escape-anchor .acks-extras-frame__menu {
-  inset-inline-start: auto;
-  inset-inline-end: 0;
+  inset-inline: auto 0;
 }
 
 .acks-extras-frame__menu-item {
@@ -1344,8 +1348,10 @@ span.acks-extras-disguise__tile-btn {
 
 .acks-extras-frame__bar.is-warn { border-block-end-color: var(--acks-warning); }
 .acks-extras-frame__bar.is-warn > i { background: var(--acks-warning); }
+
 .acks-extras-frame__bar.is-bad,
 .acks-extras-frame__bar.is-neg { border-block-end-color: var(--acks-danger); }
+
 .acks-extras-frame__bar.is-bad > i,
 .acks-extras-frame__bar.is-neg > i { background: var(--acks-danger); }
 .acks-extras-frame__bar.is-pos { border-block-end-color: var(--acks-success); }

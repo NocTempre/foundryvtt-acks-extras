@@ -68,7 +68,7 @@ const fail = (msg) => {
 const walk = (d) =>
   fs.existsSync(d)
     ? fs.readdirSync(d, { withFileTypes: true }).flatMap((e) =>
-        e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]
+        e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)],
       )
     : [];
 const rel = (f) => path.relative(ROOT, f).split(path.sep).join("/");
@@ -110,7 +110,7 @@ const rel = (f) => path.relative(ROOT, f).split(path.sep).join("/");
   const aliases = (() => {
     try {
       const constants = fs.readFileSync(path.join(FOUNDRY_PUBLIC, "..", "dist", "server", "constants.mjs"), "utf8");
-      return JSON.parse(constants.match(/STATIC_FILE_ALIASES\s*=\s*(\{[^}]*\})/)[1]);
+      return JSON.parse((/STATIC_FILE_ALIASES\s*=\s*(\{[^}]*\})/.exec(constants))[1]);
     } catch {
       return {};
     }
@@ -137,7 +137,7 @@ const rel = (f) => path.relative(ROOT, f).split(path.sep).join("/");
         else if (p.startsWith("systems/acks/")) resolved = SYSTEM_SRC ? path.join(SYSTEM_SRC, p.replace("systems/acks/", "")) : null;
         else continue; // another module's path (e.g. game-icons-net) — optional by design
         if (resolved === null) {
-          skipped.add(p.split("/")[0]);
+          skipped.add(p.split("/", 1)[0]);
           continue;
         }
         if (fs.existsSync(resolved)) continue;

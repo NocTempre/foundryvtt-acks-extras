@@ -32,7 +32,7 @@
  * @returns {{shiftX: number, shiftY: number}|null}
  */
 export function hexAlignment(scene, { width, height, gridSize, type, point }) {
-  const clone = scene.clone({ width, height, shiftX: 0, shiftY: 0, "grid.size": gridSize, "grid.type": type }, { keepId: true });
+  const clone = scene.clone({ width, height, "shiftX": 0, "shiftY": 0, "grid.size": gridSize, "grid.type": type }, { keepId: true });
   const at = typeof point === "function" ? point(clone.getDimensions()) : point;
   const centre = clone.grid?.getCenterPoint?.(at);
   const shiftX = Number.isFinite(centre?.x) ? Math.round(at.x - centre.x) : null;

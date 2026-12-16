@@ -16,7 +16,7 @@ const lifted = [{ name: "Ancient prayer book with loud bang, cold hearth, and qu
 const spells = liftBookSpells(lifted);
 check("the spells come out of the book's name", spells.map((s) => s.name).join("|") === "Loud bang|Cold hearth|Quiet step");
 check("and the book is left named as a book", lifted[0].name === "Ancient prayer book");
-check("with the printed sentence kept on its note", /holds loud bang, cold hearth, and quiet step/.test(lifted[0].note));
+check("with the printed sentence kept on its note", lifted[0].note.includes("holds loud bang, cold hearth, and quiet step"));
 const choice = [{ name: "Lacquered spellbook with dim lantern and one spell of character’s choice", note: "" }];
 const picked = liftBookSpells(choice);
 check("a pick is never minted as a spell", picked.filter((s) => !s.offer).map((s) => s.name).join("|") === "Dim lantern");
@@ -27,7 +27,7 @@ const offer = picked.find((s) => s.offer);
 check("the offer names no spell and points at the class's list", offer.name === "" && offer.uuid === "" && offer.choice.from === "spellList" && offer.choice.count === 1);
 check("the offer carries a stable key, so a re-import mints one marker", typeof offer.choice.key === "string" && offer.choice.key.length > 0);
 check("the same book read twice yields the same key", liftBookSpells([{ ...choice[0], name: "Lacquered spellbook with dim lantern and one spell of character’s choice", note: "" }]).find((s) => s.offer).choice.key === offer.choice.key);
-check("but the sentence offering it survives", /one spell of character’s choice/.test(choice[0].note));
+check("but the sentence offering it survives", choice[0].note.includes("one spell of character’s choice"));
 check("a book with no pick offers nothing", liftBookSpells([{ name: "Plain spellbook with hush", note: "" }]).some((s) => s.offer) === false);
 check("a counted load is not a library", liftBookSpells([{ name: "satchel with 12 pebbles", note: "" }]).length === 0);
 
@@ -35,7 +35,7 @@ check("a counted load is not a library", liftBookSpells([{ name: "satchel with 1
 const bracketed = [{ name: "Tallow spellbook (with Glimmerward, Fogstep, and Tallow Sight)", note: "" }];
 check("a bracketed book's spells are lifted", liftBookSpells(bracketed).map((s) => s.name).join("|") === "Glimmerward|Fogstep|Tallow Sight");
 check("and the book is left named as a book", bracketed[0].name === "Tallow spellbook");
-check("with the bracket's sentence kept on its note", /holds Glimmerward, Fogstep, and Tallow Sight/.test(bracketed[0].note));
+check("with the bracket's sentence kept on its note", bracketed[0].note.includes("holds Glimmerward, Fogstep, and Tallow Sight"));
 check("a bracketed prayer book reads the same way", liftBookSpells([{ name: "Wax prayer book (with Fogstep)", note: "" }]).map((s) => s.name).join("|") === "Fogstep");
 check("a counted load in a bracket is not a library", liftBookSpells([{ name: "Tallow spellbook (with 2 candles)", note: "" }]).length === 0);
 check("a book bracket that does not open with 'with' is a note", liftBookSpells([{ name: "Tallow spellbook (blank)", note: "" }]).length === 0);
@@ -71,7 +71,6 @@ check("an empty grid is no list", classRepertoireFor(pages, "Wayfarer").length =
 check("a flat dotted field reads the same",
   classRepertoireFor({ fields: { "mudlark.divineL456": grid([4, 5, 6], ["dim lantern", "", ""]) } }, "Mudlark")[0].level === 4);
 check("no pages, no repertoire", classRepertoireFor(null, "Mudlark").length === 0);
-
 
 // The template binder: a row's spell column is the generated creature's slot
 // block, and the prose's cast-as word rides beside the row's caster level.

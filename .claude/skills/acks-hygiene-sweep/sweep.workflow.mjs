@@ -22,41 +22,41 @@
  */
 
 export const meta = {
-  name: 'acks-hygiene-sweep',
-  description: 'Audit acks-extras (importer subsystem included) against the standing hygiene checklist',
-  whenToUse: 'Invoked by the /acks-hygiene-sweep skill. Run the generated copy that plan-sweep.mjs emits.',
+  name: "acks-hygiene-sweep",
+  description: "Audit acks-extras (importer subsystem included) against the standing hygiene checklist",
+  whenToUse: "Invoked by the /acks-hygiene-sweep skill. Run the generated copy that plan-sweep.mjs emits.",
   phases: [
-    { title: 'WikiVocab', detail: 'extract canonical ACKS II rules vocabulary' },
-    { title: 'Find', detail: 'one agent per cluster' },
-    { title: 'Verify', detail: 're-read each cited line' },
-    { title: 'Escalate', detail: 'root-model re-verify of cheap-tier Criticals' },
-    { title: 'Synthesize', detail: 'normalize, convention gaps, core cross-check, vocab roll-up' },
-    { title: 'Triage', detail: 'write the report' },
+    { title: "WikiVocab", detail: "extract canonical ACKS II rules vocabulary" },
+    { title: "Find", detail: "one agent per cluster" },
+    { title: "Verify", detail: "re-read each cited line" },
+    { title: "Escalate", detail: "root-model re-verify of cheap-tier Criticals" },
+    { title: "Synthesize", detail: "normalize, convention gaps, core cross-check, vocab roll-up" },
+    { title: "Triage", detail: "write the report" },
   ],
-}
+};
 
 /* ------------------------------------------------------------------ plan --- */
 
 /* plan-sweep.mjs --emit-run replaces the next line verbatim with the resolved
  * plan as a literal. Leave it exactly as written: the generator matches it as a
  * fixed string. In this ungenerated template it stays null, so `args` is used. */
-const BAKED_PLAN = null // ACKS_SWEEP_PLAN_SLOT
+const BAKED_PLAN = null; // ACKS_SWEEP_PLAN_SLOT
 
-const PLAN = BAKED_PLAN ?? args
+const PLAN = BAKED_PLAN ?? args;
 
 if (!PLAN || !Array.isArray(PLAN.clusters)) {
   throw new Error(
-    'No sweep plan. Run `node plan-sweep.mjs` and pass the generated script it prints (RUN: <path>) as scriptPath — ' +
-      'do not run sweep.workflow.mjs directly, and do not hand-copy the JSON. Received: ' +
-      JSON.stringify(PLAN)
-  )
+    "No sweep plan. Run `node plan-sweep.mjs` and pass the generated script it prints (RUN: <path>) as scriptPath — "
+    + "do not run sweep.workflow.mjs directly, and do not hand-copy the JSON. Received: "
+    + JSON.stringify(PLAN),
+  );
 }
 if (!PLAN.clusters.length) {
-  return { rows: [], triageMarkdown: '', coverage: [], summary: { total: 0 }, vocab: PLAN.vocab ?? null, sweptClusterIds: [], carriedClusterIds: PLAN.carriedClusterIds ?? [], mode: PLAN.mode, lens: PLAN.lens ?? 'all', heads: PLAN.heads, auditDir: PLAN.auditDir, note: 'no clusters selected — nothing changed since the last sweep' }
+  return { rows: [], triageMarkdown: "", coverage: [], summary: { total: 0 }, vocab: PLAN.vocab ?? null, sweptClusterIds: [], carriedClusterIds: PLAN.carriedClusterIds ?? [], mode: PLAN.mode, lens: PLAN.lens ?? "all", heads: PLAN.heads, auditDir: PLAN.auditDir, note: "no clusters selected — nothing changed since the last sweep" };
 }
 
-const MODE = PLAN.mode
-const CLUSTERS = PLAN.clusters
+const MODE = PLAN.mode;
+const CLUSTERS = PLAN.clusters;
 
 /* Sweep agents run on a cheap tier by default (plan-sweep --model; standing
  * owner instruction). 'root' means no override — agents inherit the calling
@@ -64,8 +64,8 @@ const CLUSTERS = PLAN.clusters
  * pass below is the one place that deliberately omits it, so a Critical from
  * the cheap tier is re-judged at the root model — the cap is the root model by
  * construction, since omitting `model` inherits it. */
-const AGENT_MODEL = PLAN.agentModel === 'root' ? null : (PLAN.agentModel ?? 'sonnet')
-const MODEL_OPT = AGENT_MODEL ? { model: AGENT_MODEL } : {}
+const AGENT_MODEL = PLAN.agentModel === "root" ? null : (PLAN.agentModel ?? "sonnet");
+const MODEL_OPT = AGENT_MODEL ? { model: AGENT_MODEL } : {};
 
 /* ------------------------------------------------------- the checklist ---- */
 
@@ -83,88 +83,88 @@ const MODEL_OPT = AGENT_MODEL ? { model: AGENT_MODEL } : {}
  * silently auditing nothing. */
 const FALLBACK_GROUPS = [
   {
-    group: 'Correctness & robustness',
+    group: "Correctness & robustness",
     items: [
-      ['missing-type-guard', 'a value used before any typeof/instanceof/shape check its use requires'],
-      ['missing-null-guard', 'unguarded destructuring or property access; missing ?. / ?? where the value can be null or undefined'],
-      ['missing-default', 'an optional param/config field with no default. Family bug class §10b: `now - (anchor ?? 0)` bills from time zero — an absent anchor means "never enrolled", not "since the epoch", and must be adopted explicitly'],
-      ['silent-failure', 'empty catch, swallowed rejection, ignored failed return value, or an error logged while the flow proceeds as if it succeeded. Core itself has NO empty catches — that is the baseline to hold'],
-      ['dead-code', 'unreachable branch, permanently-false flag, or an exported symbol with zero consumers'],
+      ["missing-type-guard", "a value used before any typeof/instanceof/shape check its use requires"],
+      ["missing-null-guard", "unguarded destructuring or property access; missing ?. / ?? where the value can be null or undefined"],
+      ["missing-default", 'an optional param/config field with no default. Family bug class §10b: `now - (anchor ?? 0)` bills from time zero — an absent anchor means "never enrolled", not "since the epoch", and must be adopted explicitly'],
+      ["silent-failure", "empty catch, swallowed rejection, ignored failed return value, or an error logged while the flow proceeds as if it succeeded. Core itself has NO empty catches — that is the baseline to hold"],
+      ["dead-code", "unreachable branch, permanently-false flag, or an exported symbol with zero consumers"],
     ],
   },
   {
-    group: 'Typing & data shape',
+    group: "Typing & data shape",
     items: [
-      ['magic-string-typing', 'comparing .type/.subtype/kind against string literals where a frozen enum exists or should. Core defines ITEM_TYPE in constants.mjs and then ignores it in 44 places — do not inherit that habit'],
-      ['hardcoded-cardinality', 'a fixed-arity structure or hardcoded count where the domain is open-ended: a tuple/positional array where a named object or a derived list belongs, a literal count of something countable (number of classes, saves, tabs, attributes) instead of deriving it from the collection, a fixed-length destructure that silently drops later elements, or parallel arrays kept in sync by index instead of one array of objects'],
-      ['missing-type-annotation', 'an exported function crossing a module boundary with no JSDoc @param/@returns where the shape is not obvious from the name (destructured option bags, non-obvious return shapes)'],
-      ['rules-vocabulary-gap', "the code's enum/string set for a rules-defined domain drifts from canonical ACKS II terminology: missing values, wrong count, renamed term. Name the specific terms and cite chapter/section"],
+      ["magic-string-typing", "comparing .type/.subtype/kind against string literals where a frozen enum exists or should. Core defines ITEM_TYPE in constants.mjs and then ignores it in 44 places — do not inherit that habit"],
+      ["hardcoded-cardinality", "a fixed-arity structure or hardcoded count where the domain is open-ended: a tuple/positional array where a named object or a derived list belongs, a literal count of something countable (number of classes, saves, tabs, attributes) instead of deriving it from the collection, a fixed-length destructure that silently drops later elements, or parallel arrays kept in sync by index instead of one array of objects"],
+      ["missing-type-annotation", "an exported function crossing a module boundary with no JSDoc @param/@returns where the shape is not obvious from the name (destructured option bags, non-obvious return shapes)"],
+      ["rules-vocabulary-gap", "the code's enum/string set for a rules-defined domain drifts from canonical ACKS II terminology: missing values, wrong count, renamed term. Name the specific terms and cite chapter/section"],
     ],
   },
   {
-    group: 'Foundry platform conventions',
+    group: "Foundry platform conventions",
     items: [
-      ['appv2-v14-compat', 'ANY legacy Application V1 pattern (extends Application/FormApplication/V1 ActorSheet/ItemSheet, activateListeners, getData as a sheet method, html.find/$(html) jQuery in AppV2 code, new Dialog/Dialog.confirm/Dialog.prompt instead of DialogV2, bare mergeObject/duplicate/renderTemplate instead of the foundry.*-namespaced forms, a bare Actors/Items global instead of foundry.documents.collections.* for sheet registration). All deprecated-but-working until v16, so severity is "modernize", not "broken". ALSO: a dynamic base-class resolution (the `return class X extends Base` factory pattern, Base from CONFIG.Item.sheetClasses[...]) that could resolve wrong and fail silently rather than loudly'],
-      ['settings-scope', 'game.settings.register scope misuse: shared game state registered scope:"client" (each seat silently gets its own answer to a question the world must agree on) or a personal display preference registered scope:"world" (one seat\'s choice overwrites everyone\'s, and only a GM can change it)'],
-      ['async-sync-hook', 'an async callback (or one returning a Promise) on a boolean-returning hook — preCreate*/preUpdate*/preDelete*. Foundry does not await hook callbacks, so `return false` from an async handler blocks NOTHING and the operation proceeds'],
-      ['flag-semantics', "setFlag deep-MERGES rather than replaces, so writing a smaller object does not remove absent subkeys — deletion needs the operator as the key's value (`new foundry.data.operators.ForcedDeletion()`, which acks-extras' lib spells `unset()`) or unsetFlag, never the retired `-=key` spelling, which validate fails. Also: a flag key containing a dot gets expanded into nested structure; getFlag throws when the owning module is inactive; mutating a document/flag object in place without update()/setFlag never persists and looks correct until reload"],
-      ['data-prep-side-effect', 'a document write (update/setFlag/create) or an await inside prepareData/prepareBaseData/prepareDerivedData — risks an infinite prepare→update→prepare loop'],
-      ['hook-arg-mutation', 'reassigning a hook callback parameter instead of mutating the object it points at — the caller keeps the original and the change is silently lost'],
-      ['render-granularity', 'a full this.render() after a single-field or single-row change where AppV2 partial rendering — this.render({parts:[...]}) — is what the framework provides; also manual dragstart/dragover/drop listener wiring instead of the DragDrop helper configured via DEFAULT_OPTIONS.dragDrop'],
-      ['library-reinvention', 'reimplementing what a declared library already provides: a raw prototype monkey-patch or hand-rolled reentrancy guard instead of libWrapper.register(), a private socket channel or query bypassing the lib/sockets.mjs transport, hand-rolled deep-clone/deep-merge/debounce/throttle/random-id instead of foundry.utils.*, or hand-rolled keydown/localStorage handling instead of the Keybindings/Settings APIs'],
-      ['manifest-hygiene', 'module.json problems: a declared path that does not exist or differs in case from the file on disk (runtime lookups are case-sensitive even where the OS is not), a relationships entry missing its reason, or a dependency relied on transitively — Foundry does not resolve a dependency-of-a-dependency, so every link needs its own entry'],
-      ['cross-package-coupling', "a relative ESM import reaching across a package boundary into another module's or the system's internals, instead of consuming a published api surface (game.modules.get(id).api) — the importing package silently breaks when the other reorganizes its files"],
+      ["appv2-v14-compat", 'ANY legacy Application V1 pattern (extends Application/FormApplication/V1 ActorSheet/ItemSheet, activateListeners, getData as a sheet method, html.find/$(html) jQuery in AppV2 code, new Dialog/Dialog.confirm/Dialog.prompt instead of DialogV2, bare mergeObject/duplicate/renderTemplate instead of the foundry.*-namespaced forms, a bare Actors/Items global instead of foundry.documents.collections.* for sheet registration). All deprecated-but-working until v16, so severity is "modernize", not "broken". ALSO: a dynamic base-class resolution (the `return class X extends Base` factory pattern, Base from CONFIG.Item.sheetClasses[...]) that could resolve wrong and fail silently rather than loudly'],
+      ["settings-scope", 'game.settings.register scope misuse: shared game state registered scope:"client" (each seat silently gets its own answer to a question the world must agree on) or a personal display preference registered scope:"world" (one seat\'s choice overwrites everyone\'s, and only a GM can change it)'],
+      ["async-sync-hook", "an async callback (or one returning a Promise) on a boolean-returning hook — preCreate*/preUpdate*/preDelete*. Foundry does not await hook callbacks, so `return false` from an async handler blocks NOTHING and the operation proceeds"],
+      ["flag-semantics", "setFlag deep-MERGES rather than replaces, so writing a smaller object does not remove absent subkeys — deletion needs the operator as the key's value (`new foundry.data.operators.ForcedDeletion()`, which acks-extras' lib spells `unset()`) or unsetFlag, never the retired `-=key` spelling, which validate fails. Also: a flag key containing a dot gets expanded into nested structure; getFlag throws when the owning module is inactive; mutating a document/flag object in place without update()/setFlag never persists and looks correct until reload"],
+      ["data-prep-side-effect", "a document write (update/setFlag/create) or an await inside prepareData/prepareBaseData/prepareDerivedData — risks an infinite prepare→update→prepare loop"],
+      ["hook-arg-mutation", "reassigning a hook callback parameter instead of mutating the object it points at — the caller keeps the original and the change is silently lost"],
+      ["render-granularity", "a full this.render() after a single-field or single-row change where AppV2 partial rendering — this.render({parts:[...]}) — is what the framework provides; also manual dragstart/dragover/drop listener wiring instead of the DragDrop helper configured via DEFAULT_OPTIONS.dragDrop"],
+      ["library-reinvention", "reimplementing what a declared library already provides: a raw prototype monkey-patch or hand-rolled reentrancy guard instead of libWrapper.register(), a private socket channel or query bypassing the lib/sockets.mjs transport, hand-rolled deep-clone/deep-merge/debounce/throttle/random-id instead of foundry.utils.*, or hand-rolled keydown/localStorage handling instead of the Keybindings/Settings APIs"],
+      ["manifest-hygiene", "module.json problems: a declared path that does not exist or differs in case from the file on disk (runtime lookups are case-sensitive even where the OS is not), a relationships entry missing its reason, or a dependency relied on transitively — Foundry does not resolve a dependency-of-a-dependency, so every link needs its own entry"],
+      ["cross-package-coupling", "a relative ESM import reaching across a package boundary into another module's or the system's internals, instead of consuming a published api surface (game.modules.get(id).api) — the importing package silently breaks when the other reorganizes its files"],
     ],
   },
   {
-    group: 'Registration & structure',
+    group: "Registration & structure",
     items: [
-      ['duplicate-registration', 'the same thing registered twice: two Hooks.once/on for one purpose, two libWrapper registrations against one target, a duplicate settings.register key, a duplicate globalThis exposure. Also a hook registered per-render or in a constructor with no matching Hooks.off, which accumulates a listener on every open'],
-      ['missing-registration-gate', 'raw push/set into a shared registry or collection at multiple call sites with no single function gating the insertion — no dedupe, no collision check, no in-flight claim'],
-      ['pointless-wrapper', 'a function whose whole body forwards to exactly one other function, adding no validation, transformation, or behavior'],
-      ['duplicate-function', 'near-identical logic copy-pasted across files or subsystems instead of shared through lib/'],
-      ['inheritance-over-composition', 'a class hierarchy stretched to share unrelated behavior, or a deep chain where the family doctrine (enhance via wrapper/mixin; subclass only where it genuinely is-a) fits better'],
-      ['naming-inconsistency', 'inconsistent casing or naming for structurally similar constructs, within a file or across the subsystem'],
+      ["duplicate-registration", "the same thing registered twice: two Hooks.once/on for one purpose, two libWrapper registrations against one target, a duplicate settings.register key, a duplicate globalThis exposure. Also a hook registered per-render or in a constructor with no matching Hooks.off, which accumulates a listener on every open"],
+      ["missing-registration-gate", "raw push/set into a shared registry or collection at multiple call sites with no single function gating the insertion — no dedupe, no collision check, no in-flight claim"],
+      ["pointless-wrapper", "a function whose whole body forwards to exactly one other function, adding no validation, transformation, or behavior"],
+      ["duplicate-function", "near-identical logic copy-pasted across files or subsystems instead of shared through lib/"],
+      ["inheritance-over-composition", "a class hierarchy stretched to share unrelated behavior, or a deep chain where the family doctrine (enhance via wrapper/mixin; subclass only where it genuinely is-a) fits better"],
+      ["naming-inconsistency", "inconsistent casing or naming for structurally similar constructs, within a file or across the subsystem"],
     ],
   },
   {
-    group: 'Text, style & docs',
+    group: "Text, style & docs",
     items: [
-      ['hardcoded-ui-text', 'user-facing display text as a literal string instead of game.i18n.localize/format against a lang key — template markup, dialog titles/content/button labels, ui.notifications.*, chat card text, sheet labels. validate.mjs only checks that REFERENCED keys exist; it cannot see text that was never made a key'],
-      ['theme-inconsistency', 'CSS that renders correctly in one seat theme and wrong in the other: a hardcoded color/font value instead of var(--acks-*), a literal fallback `var(--acks-x, #hex)` (which MASKS a missing token — this shipped as a real bug), SURFACE vs INK confusion (background takes --acks-burgundy; color/border take --acks-spot; they diverge on dark seats), a raw px font-size instead of the --acks-fs-* ladder, or a derived token declared only in :root and not re-declared verbatim inside the dark block (a token containing var() freezes its substitution at <html>, and Foundry puts .theme-dark on <body>)'],
-      ['css-cascade-layer', 'specificity fighting that v13+ cascade layers made unnecessary: !important or escalating selector weight to beat core/system styles, when manifest-declared CSS already lands in the `modules` layer above both. Also CSS loaded outside the manifest styles array, which lands unlayered and silently outranks everything'],
-      ['stray-comment', 'TODO/FIXME/HACK/XXX in source (an explicit repo ban, not a style preference), or a comment carrying rationale, history, dates, or attribution that belongs in DECISIONS.md'],
-      ['missing-docstring', 'an exported function, class, or non-obvious constant with no docstring. In a single-class file the file header IS the class docstring — do not expect both'],
-      ['stale-comment', 'a comment or doc claim the current code contradicts — a described-as-pending migration that already ran, a referenced file that does not exist, a resolved problem still described as open'],
-      ['stale-reference', 'code or comments naming a pre-merge module (acks-lib, acks-monsters, acks-content, acks-abilities, acks-equipment, acks-formation, acks-henchmen, acks-influence, acks-location) as if it were still a separately installable module. All were merged into acks-extras on 2026-08-01; a guard like "if acks-monsters is installed" is dead, not defensive'],
+      ["hardcoded-ui-text", "user-facing display text as a literal string instead of game.i18n.localize/format against a lang key — template markup, dialog titles/content/button labels, ui.notifications.*, chat card text, sheet labels. validate.mjs only checks that REFERENCED keys exist; it cannot see text that was never made a key"],
+      ["theme-inconsistency", "CSS that renders correctly in one seat theme and wrong in the other: a hardcoded color/font value instead of var(--acks-*), a literal fallback `var(--acks-x, #hex)` (which MASKS a missing token — this shipped as a real bug), SURFACE vs INK confusion (background takes --acks-burgundy; color/border take --acks-spot; they diverge on dark seats), a raw px font-size instead of the --acks-fs-* ladder, or a derived token declared only in :root and not re-declared verbatim inside the dark block (a token containing var() freezes its substitution at <html>, and Foundry puts .theme-dark on <body>)"],
+      ["css-cascade-layer", "specificity fighting that v13+ cascade layers made unnecessary: !important or escalating selector weight to beat core/system styles, when manifest-declared CSS already lands in the `modules` layer above both. Also CSS loaded outside the manifest styles array, which lands unlayered and silently outranks everything"],
+      ["stray-comment", "TODO/FIXME/HACK/XXX in source (an explicit repo ban, not a style preference), or a comment carrying rationale, history, dates, or attribution that belongs in DECISIONS.md"],
+      ["missing-docstring", "an exported function, class, or non-obvious constant with no docstring. In a single-class file the file header IS the class docstring — do not expect both"],
+      ["stale-comment", "a comment or doc claim the current code contradicts — a described-as-pending migration that already ran, a referenced file that does not exist, a resolved problem still described as open"],
+      ["stale-reference", 'code or comments naming a pre-merge module (acks-lib, acks-monsters, acks-content, acks-abilities, acks-equipment, acks-formation, acks-henchmen, acks-influence, acks-location) as if it were still a separately installable module. All were merged into acks-extras on 2026-08-01; a guard like "if acks-monsters is installed" is dead, not defensive'],
     ],
   },
   {
-    group: 'Project doctrine',
+    group: "Project doctrine",
     items: [
-      ['core-flaw-inherited', 'this code repeats a flaw pattern confirmed to exist in foundryvtt-acks-core (see CORE FLAW CONTEXT). Core is read-only reference — the finding is about the copy here, never about core'],
-      ['ip-leakage', "runtime code or shipped data embedding extended descriptive prose or a complete arranged stat block, rather than the extraction instructions the family's doctrine requires. Individual enum/category names and chapter pointers are FINE and not findings. Also counts: a gap in ip-scan.mjs/lint-register.mjs coverage that would let a real leak through"],
-      ['convention-gap', "a finding about the DOCTRINE, not the code, in either of two senses — (a) SILENCE: TOOLCHAIN.md/DECISIONS.md has no rule about a flaw class this sweep keeps hitting; (b) WRONG DIRECTIVE: a documented convention actively prescribes something that runs against best practice. Label which. Use sparingly and only for patterns, not single instances"],
-      ['other', 'a clear best-practice failure that fits nothing above'],
+      ["core-flaw-inherited", "this code repeats a flaw pattern confirmed to exist in foundryvtt-acks-core (see CORE FLAW CONTEXT). Core is read-only reference — the finding is about the copy here, never about core"],
+      ["ip-leakage", "runtime code or shipped data embedding extended descriptive prose or a complete arranged stat block, rather than the extraction instructions the family's doctrine requires. Individual enum/category names and chapter pointers are FINE and not findings. Also counts: a gap in ip-scan.mjs/lint-register.mjs coverage that would let a real leak through"],
+      ["convention-gap", "a finding about the DOCTRINE, not the code, in either of two senses — (a) SILENCE: TOOLCHAIN.md/DECISIONS.md has no rule about a flaw class this sweep keeps hitting; (b) WRONG DIRECTIVE: a documented convention actively prescribes something that runs against best practice. Label which. Use sparingly and only for patterns, not single instances"],
+      ["other", "a clear best-practice failure that fits nothing above"],
     ],
   },
-]
+];
 
-const CATEGORY_GROUPS =
-  Array.isArray(PLAN.categoryGroups) && PLAN.categoryGroups.length ? PLAN.categoryGroups : FALLBACK_GROUPS
-const ALL_CATEGORIES = CATEGORY_GROUPS.flatMap((g) => g.items.map(([id]) => id))
-const LENS = PLAN.lens || 'all'
-const SKIPPED_CATEGORIES = Array.isArray(PLAN.skippedCategories) ? PLAN.skippedCategories : []
+const CATEGORY_GROUPS
+  = Array.isArray(PLAN.categoryGroups) && PLAN.categoryGroups.length ? PLAN.categoryGroups : FALLBACK_GROUPS;
+const ALL_CATEGORIES = CATEGORY_GROUPS.flatMap((g) => g.items.map(([id]) => id));
+const LENS = PLAN.lens || "all";
+const SKIPPED_CATEGORIES = Array.isArray(PLAN.skippedCategories) ? PLAN.skippedCategories : [];
 
-const CATEGORY_DOCS =
-  'CATEGORY TAXONOMY — use exactly one per finding, spelled exactly as shown:\n\n' +
-  CATEGORY_GROUPS.map(
-    (g) => `## ${g.group}\n` + g.items.map(([id, desc]) => `- ${id}: ${desc}`).join('\n')
-  ).join('\n\n') +
-  '\n\nThe taxonomy is a STANDING checklist, not a list of things known to be wrong. Most categories will find nothing in your cluster — that is the expected outcome and needs no filler. Never invent a weak finding to populate a category, and never skip a category because "this codebase probably does that right".' +
-  (LENS === 'all'
-    ? ''
-    : `\n\nLENS: this run is scoped to "${LENS}", so the list above is the COMPLETE set of categories in scope. Report ONLY these. If you notice something real that falls outside them, leave it — another lens owns it, and a finding filed under a category this run is not tracking would be recorded as if the whole checklist had been applied. The out-of-scope categories are: ${SKIPPED_CATEGORIES.join(', ')}.`)
+const CATEGORY_DOCS
+  = "CATEGORY TAXONOMY — use exactly one per finding, spelled exactly as shown:\n\n"
+    + CATEGORY_GROUPS.map(
+      (g) => `## ${g.group}\n` + g.items.map(([id, desc]) => `- ${id}: ${desc}`).join("\n"),
+    ).join("\n\n")
+    + '\n\nThe taxonomy is a STANDING checklist, not a list of things known to be wrong. Most categories will find nothing in your cluster — that is the expected outcome and needs no filler. Never invent a weak finding to populate a category, and never skip a category because "this codebase probably does that right".'
+    + (LENS === "all"
+      ? ""
+      : `\n\nLENS: this run is scoped to "${LENS}", so the list above is the COMPLETE set of categories in scope. Report ONLY these. If you notice something real that falls outside them, leave it — another lens owns it, and a finding filed under a category this run is not tracking would be recorded as if the whole checklist had been applied. The out-of-scope categories are: ${SKIPPED_CATEGORIES.join(", ")}.`);
 
 /* ------------------------------------------------------ shared context ---- */
 
@@ -181,12 +181,12 @@ const DOCTRINE_CONTEXT = `FAMILY DOCTRINE — this family of Foundry VTT modules
   10e. Cross-repo feature halves land dependency-first; a guarded read makes a missing half invisible rather than acceptable.
   10g. foundry.utils.duplicate() strips getters — a duplicated snapshot has _id but no id, and a lookup on the wrong key must not no-op silently.
 - 2026-08-01 merge: eight modules became scripts/<feature>/ subsystems of acks-extras; acks-content became acks-importer. 2026-09-01 merge: acks-importer became the scripts/importer/ subsystem of acks-extras (tools in tools/importer/, cookbook/ and register/ at the root). There is one repo and one flag scope; every former globalThis.acksExtras probe in the importer is now a static import.
-- 2026-08-04: a shared check MUST report what it checked. A green run that verified nothing is the failure mode this rule exists to prevent.`
+- 2026-08-04: a shared check MUST report what it checked. A green run that verified nothing is the failure mode this rule exists to prevent.`;
 
 const CORE_FLAW_CONTEXT = `CORE FLAW CONTEXT — foundryvtt-acks-core is read-only reference. Never report a finding against core itself; report only where THIS cluster repeats one of its patterns (category core-flaw-inherited).
 1. Core defines a real frozen enum ITEM_TYPE in src/module/constants.mjs (item/weapon/armor/spell/ability/language/money/bundle) and then never imports it in documents/actor.mjs — 26 raw \`.type === "..."\` comparisons in that file, 44 across 13 files. CONFIG.ACKS (keys: statusEffects, scores, roll_type, saves_short, saves_long, armor, colors, proficiencyType, tags, tag_icons, tag_images, hireling_categories, item_subtypes, monster_saves, base_speed) does NOT carry ITEM_TYPE or the other frozen tables, so reaching them would mean importing core internals — itself against doctrine. Does this cluster compare type/subtype fields against raw literals where a local frozen enum belongs?
 2. Core's own changelog records recurring bug classes worth re-checking here: an Active Effect applying twice / a value that grows on every re-apply; a migration/type mismatch surviving for versions; dead code left active enough to throw; a registered setting that gates nothing.
-3. Core has NO empty catch blocks anywhere in src/module. Any empty or effectively-empty catch here is worse than the reference it builds on.`
+3. Core has NO empty catch blocks anywhere in src/module. Any empty or effectively-empty catch here is worse than the reference it builds on.`;
 
 const THEMING_CONTEXT = `THEMING CONTEXT — the family's single-publisher rule for light/dark seats.
 - vendor/acks-design/tokens.css is the ONLY place --acks-* palette values are declared (:root plus one .theme-dark, [data-acks-theme="dark"] block). Every other stylesheet CONSUMES them.
@@ -194,132 +194,132 @@ const THEMING_CONTEXT = `THEMING CONTEXT — the family's single-publisher rule 
 - SURFACE vs INK: background takes --acks-burgundy; color and border take --acks-spot. They diverge on dark seats, so a mix-up is invisible in light mode and wrong in dark.
 - Inherit-as-substituted: a token whose value contains var() freezes its substitution at <html>, and Foundry puts .theme-dark on <body>. So every DERIVED token (banner, rule-color, borders, focus-ring, shapes) is re-declared verbatim inside the dark block. Do NOT report that duplication as a duplicate-function or dead-code finding — it is load-bearing. Report the opposite: a derived token missing from the dark block.
 - One font knob: the fontScale client setting pins --acks-fs-base on documentElement; all sizes derive from --acks-fs-*. A raw px font-size is a finding.
-- v13+ cascade layers: manifest-declared module CSS already outranks system and core layers, so !important and specificity escalation against core styles are obsolete anti-patterns rather than necessary evils.`
+- v13+ cascade layers: manifest-declared module CSS already outranks system and core layers, so !important and specificity escalation against core styles are obsolete anti-patterns rather than necessary evils.`;
 
 const APPV2_CONTEXT = `APPLICATIONV2 CONTEXT — what this project's own modern shape looks like, taken from core's already-migrated sheets.
 - Core's pattern: \`const { HandlebarsApplicationMixin } = foundry.applications.api; class X extends HandlebarsApplicationMixin(foundry.applications.sheets.ActorSheetV2)\`, with static DEFAULT_OPTIONS (including an actions map), static PARTS, static TABS + instance tabGroups, and overrides of _prepareContext / _preparePartContext / _onRender. Never getData, never activateListeners. Raw DOM (querySelector/addEventListener), not jQuery. Registration via foundry.documents.collections.Actors/Items.registerSheet(...).
 - Both audited modules were surveyed and currently show ZERO legacy V1 hits. That is exactly why the legacy half of the appv2-v14-compat check stays in force permanently: it is a regression gate, not a discovery exercise. Report legacy patterns if you find them; report nothing if you do not.
 - Legacy Application/FormApplication and V1 sheets are deprecated but functional through v15 and removed in v16 — so a legacy hit is "modernize before v16" (Medium), not "broken today" (High), unless something else makes it worse.
 - Known live concerns to check rather than rediscover: (a) three files build their sheet class through a factory — \`return class X extends Base\` where Base comes from CONFIG.Item.sheetClasses[...] / CONFIG.Actor.sheetClasses.monster (abilities/ability-sheet.mjs, equipment/item-sheet.mjs, monsters/monster-sheet.mjs). Check that a failed or stale resolution fails LOUDLY rather than silently yielding a wrong base — this is §10a's shape applied to a class instead of a function. (b) AppV2 ships no automatic drag-and-drop; the framework helper is configured as DEFAULT_OPTIONS.dragDrop [{dragSelector, dropSelector}], instantiated in the constructor, bound in _onRender. Manual dragover/drop listener wiring rebuilds that plumbing by hand (render-granularity / library-reinvention). ESTABLISHED FACT (verified against v14 build 365, drag-drop.mjs:82-95): DragDrop#bind assigns handlers by IDL property (element.ondrop = ...), so per-render re-binding or re-instantiation OVERWRITES the previous handler — listeners never stack, drops never duplicate. Off-lifecycle DragDrop use is a convention finding (Medium at most), never a data-corruption Critical; do not re-derive an accumulation theory. (c) Partial rendering — this.render({parts:['x']}) — is the framework answer to a one-field change; a bare this.render() re-renders and re-lays-out everything.
-- Context, not a target: core itself has NOT adopted DialogV2 and still uses jQuery in two non-sheet hook files. Do not file findings about core. It is noted so that extras' own consistent DialogV2 use reads as a deliberate improvement rather than an assumption.`
+- Context, not a target: core itself has NOT adopted DialogV2 and still uses jQuery in two non-sheet hook files. Do not file findings about core. It is noted so that extras' own consistent DialogV2 use reads as a deliberate improvement rather than an assumption.`;
 
 const LIBRARY_CONTEXT = `LIBRARY CONTEXT — extras declares lib-wrapper (>=1.12.0) in module.json relationships.requires; cross-client calls use Foundry 14's own user queries.
 - scripts/lib/sockets.mjs is the module's ONE cross-client transport: each request handler is a CONFIG.queries entry named acks-extras.<name>, asked through User#query, and broadcasts travel as game.socket messages on the module channel. It is the only place that touches CONFIG.queries or game.socket. Do NOT report its game.socket broadcast path as a violation — it is the intended design.
-- Scope note, not a defect: the importer subsystem gates 20 operations on game.user.isGM and REFUSES for non-GMs rather than routing the write to a GM seat. That is why it declares neither library. Do not report it as a missing integration.`
+- Scope note, not a defect: the importer subsystem gates 20 operations on game.user.isGM and REFUSES for non-GMs rather than routing the write to a GM seat. That is why it declares neither library. Do not report it as a missing integration.`;
 
 function vocabContext(vocab) {
   if (!vocab || !Array.isArray(vocab.domains) || !vocab.domains.length) {
-    return 'RULES VOCABULARY CONTEXT: not extracted for this run (no cluster in it can carry a rules-vocabulary finding). Do not report rules-vocabulary-gap findings.'
+    return "RULES VOCABULARY CONTEXT: not extracted for this run (no cluster in it can carry a rules-vocabulary finding). Do not report rules-vocabulary-gap findings.";
   }
   return (
-    'RULES VOCABULARY CONTEXT — canonical ACKS II closed sets, extracted from the local wiki snapshot. Compare any enum/constant/string set in your cluster that models one of these domains, and report drift as rules-vocabulary-gap: a missing value, a wrong count, a renamed or invented term. Naming specific rule terms in a finding is explicitly allowed; only verbatim extended prose or a complete arranged stat block would be an IP concern.\n\n' +
-    vocab.domains
-      .map((d) => `- ${d.domain} (${d.citation}): ${(d.canonicalTerms ?? []).join(', ')}${d.notes ? ` — ${d.notes}` : ''}`)
-      .join('\n')
-  )
+    "RULES VOCABULARY CONTEXT — canonical ACKS II closed sets, extracted from the local wiki snapshot. Compare any enum/constant/string set in your cluster that models one of these domains, and report drift as rules-vocabulary-gap: a missing value, a wrong count, a renamed or invented term. Naming specific rule terms in a finding is explicitly allowed; only verbatim extended prose or a complete arranged stat block would be an IP concern.\n\n"
+    + vocab.domains
+      .map((d) => `- ${d.domain} (${d.citation}): ${(d.canonicalTerms ?? []).join(", ")}${d.notes ? ` — ${d.notes}` : ""}`)
+      .join("\n")
+  );
 }
 
 /* ------------------------------------------------------------- schemas ---- */
 
 const FINDING_PROPS = {
-  repo: { type: 'string' },
-  file: { type: 'string', description: 'path relative to the repo root, e.g. scripts/lib/tables.mjs' },
-  line: { type: 'string', description: 'a line number, or a tight range like 120-135' },
-  category: { type: 'string', enum: ALL_CATEGORIES },
-  severity: { type: 'string', enum: ['Critical', 'High', 'Medium', 'Low'] },
-  summary: { type: 'string', description: 'one sentence stating the defect' },
-  failure_scenario: { type: 'string', description: 'concrete inputs or state leading to a wrong outcome' },
-  family_convention_ref: { type: 'string', description: 'the TOOLCHAIN/DECISIONS/CLAUDE.md rule this relates to, or an empty string' },
-  recommended_fix: { type: 'string', description: 'brief, concrete' },
-}
-const FINDING_REQUIRED = ['repo', 'file', 'line', 'category', 'severity', 'summary', 'failure_scenario', 'recommended_fix']
-const FINDING_ITEM = { type: 'object', properties: FINDING_PROPS, required: FINDING_REQUIRED }
+  repo: { type: "string" },
+  file: { type: "string", description: "path relative to the repo root, e.g. scripts/lib/tables.mjs" },
+  line: { type: "string", description: "a line number, or a tight range like 120-135" },
+  category: { type: "string", enum: ALL_CATEGORIES },
+  severity: { type: "string", enum: ["Critical", "High", "Medium", "Low"] },
+  summary: { type: "string", description: "one sentence stating the defect" },
+  failure_scenario: { type: "string", description: "concrete inputs or state leading to a wrong outcome" },
+  family_convention_ref: { type: "string", description: "the TOOLCHAIN/DECISIONS/CLAUDE.md rule this relates to, or an empty string" },
+  recommended_fix: { type: "string", description: "brief, concrete" },
+};
+const FINDING_REQUIRED = ["repo", "file", "line", "category", "severity", "summary", "failure_scenario", "recommended_fix"];
+const FINDING_ITEM = { type: "object", properties: FINDING_PROPS, required: FINDING_REQUIRED };
 
 const FINDINGS_SCHEMA = {
-  type: 'object',
-  properties: { findings: { type: 'array', items: FINDING_ITEM } },
-  required: ['findings'],
-}
+  type: "object",
+  properties: { findings: { type: "array", items: FINDING_ITEM } },
+  required: ["findings"],
+};
 
 const VERIFIED_SCHEMA = {
-  type: 'object',
+  type: "object",
   properties: {
     verified: {
-      type: 'array',
+      type: "array",
       items: {
-        type: 'object',
+        type: "object",
         properties: {
           ...FINDING_PROPS,
-          verdict: { type: 'string', enum: ['confirmed', 'adjusted', 'rejected'] },
-          verify_note: { type: 'string' },
+          verdict: { type: "string", enum: ["confirmed", "adjusted", "rejected"] },
+          verify_note: { type: "string" },
         },
-        required: [...FINDING_REQUIRED, 'verdict'],
+        required: [...FINDING_REQUIRED, "verdict"],
       },
     },
-    added: { type: 'array', items: FINDING_ITEM },
+    added: { type: "array", items: FINDING_ITEM },
   },
-  required: ['verified', 'added'],
-}
+  required: ["verified", "added"],
+};
 
 const VOCAB_SCHEMA = {
-  type: 'object',
+  type: "object",
   properties: {
     domains: {
-      type: 'array',
+      type: "array",
       items: {
-        type: 'object',
+        type: "object",
         properties: {
-          domain: { type: 'string', description: 'e.g. saving-throw-categories, damage-types, monster-types' },
-          canonicalTerms: { type: 'array', items: { type: 'string' } },
-          citation: { type: 'string', description: 'book/chapter/section, e.g. "RR ch.6 Adventures, Saving Throws"' },
-          notes: { type: 'string', description: 'grouping or validation rules, e.g. "physical vs energy split"' },
+          domain: { type: "string", description: "e.g. saving-throw-categories, damage-types, monster-types" },
+          canonicalTerms: { type: "array", items: { type: "string" } },
+          citation: { type: "string", description: 'book/chapter/section, e.g. "RR ch.6 Adventures, Saving Throws"' },
+          notes: { type: "string", description: 'grouping or validation rules, e.g. "physical vs energy split"' },
         },
-        required: ['domain', 'canonicalTerms', 'citation'],
+        required: ["domain", "canonicalTerms", "citation"],
       },
     },
   },
-  required: ['domains'],
-}
+  required: ["domains"],
+};
 
-const NORMALIZED_SCHEMA = { type: 'object', properties: { rows: { type: 'array', items: FINDING_ITEM } }, required: ['rows'] }
+const NORMALIZED_SCHEMA = { type: "object", properties: { rows: { type: "array", items: FINDING_ITEM } }, required: ["rows"] };
 const GAP_SCHEMA = {
-  type: 'object',
-  properties: { narrative: { type: 'string' }, additionalFindings: { type: 'array', items: FINDING_ITEM } },
-  required: ['narrative', 'additionalFindings'],
-}
+  type: "object",
+  properties: { narrative: { type: "string" }, additionalFindings: { type: "array", items: FINDING_ITEM } },
+  required: ["narrative", "additionalFindings"],
+};
 const CORE_SCHEMA = {
-  type: 'object',
+  type: "object",
   properties: {
-    narrative: { type: 'string' },
-    confirmedAvoided: { type: 'array', items: { type: 'string' } },
-    recurringFindings: { type: 'array', items: FINDING_ITEM },
+    narrative: { type: "string" },
+    confirmedAvoided: { type: "array", items: { type: "string" } },
+    recurringFindings: { type: "array", items: FINDING_ITEM },
   },
-  required: ['narrative', 'confirmedAvoided', 'recurringFindings'],
-}
+  required: ["narrative", "confirmedAvoided", "recurringFindings"],
+};
 
 /* -------------------------------------------------------------- prompts --- */
 
 function fileList(c) {
   if (c.partial) {
-    return `This cluster covers ONLY lines ${c.partial.startLine}-${c.partial.endLine} of ${c.root}/${c.partial.file} (${c.partial.totalLines} lines total; another cluster owns the rest). Read that range with offset/limit — issue several Read calls if needed — and do not range outside it. Cite findings as "${c.partial.file}" with the file's real absolute line numbers, not offsets into your read window.`
+    return `This cluster covers ONLY lines ${c.partial.startLine}-${c.partial.endLine} of ${c.root}/${c.partial.file} (${c.partial.totalLines} lines total; another cluster owns the rest). Read that range with offset/limit — issue several Read calls if needed — and do not range outside it. Cite findings as "${c.partial.file}" with the file's real absolute line numbers, not offsets into your read window.`;
   }
   return (
-    `Read every one of these files IN FULL:\n` +
-    c.files.map((f) => `- ${c.root}/${f}   (cite as "${f}")`).join('\n')
-  )
+    `Read every one of these files IN FULL:\n`
+    + c.files.map((f) => `- ${c.root}/${f}   (cite as "${f}")`).join("\n")
+  );
 }
 
 function surfaceHint(c) {
-  if (c.surface === 'templates') {
-    return `\nSURFACE: Handlebars templates. Weight hardcoded-ui-text heavily — every piece of visible English in markup that is not {{localize}} / {{#if}}-wrapped localized output is a candidate, including button labels, table headers, empty-state text, tooltips and aria-labels. Weight missing-provenance-tooltip the same way: every rendered figure ({{system.*}} and other numeric reads, <output>, meter and table cells) and every glyph-only control with no data-tooltip / data-tooltip-text on itself or its cell, a title="" attribute, and a data-tooltip whose value is assembled from {{…}} reads rather than a bare lang key. Also look for inline style="" attributes with hardcoded colors (theme-inconsistency), {{#each}} over a fixed-arity structure (hardcoded-cardinality), data-action attributes with no matching AppV2 actions entry (dead-code), and stale-comment in {{! }} comments. Docstring categories do not apply to templates.`
+  if (c.surface === "templates") {
+    return `\nSURFACE: Handlebars templates. Weight hardcoded-ui-text heavily — every piece of visible English in markup that is not {{localize}} / {{#if}}-wrapped localized output is a candidate, including button labels, table headers, empty-state text, tooltips and aria-labels. Weight missing-provenance-tooltip the same way: every rendered figure ({{system.*}} and other numeric reads, <output>, meter and table cells) and every glyph-only control with no data-tooltip / data-tooltip-text on itself or its cell, a title="" attribute, and a data-tooltip whose value is assembled from {{…}} reads rather than a bare lang key. Also look for inline style="" attributes with hardcoded colors (theme-inconsistency), {{#each}} over a fixed-arity structure (hardcoded-cardinality), data-action attributes with no matching AppV2 actions entry (dead-code), and stale-comment in {{! }} comments. Docstring categories do not apply to templates.`;
   }
-  if (c.surface === 'styles') {
-    return `\nSURFACE: CSS. theme-inconsistency and css-cascade-layer are the primary lenses — see THEMING CONTEXT. Also: a top-level class not starting with the module id (naming-inconsistency, validate-enforced), a selector for markup that no longer exists (dead-code — say so only if you can justify it), and duplicated rule blocks (duplicate-function). Remember the dark-block re-declaration of derived tokens is REQUIRED, not duplication. For vendor/acks-design/tokens.css specifically: it is the sanctioned single publisher, so declaring --acks-* values there is correct by design; what matters is whether every derived token also appears in the dark block.`
+  if (c.surface === "styles") {
+    return `\nSURFACE: CSS. theme-inconsistency and css-cascade-layer are the primary lenses — see THEMING CONTEXT. Also: a top-level class not starting with the module id (naming-inconsistency, validate-enforced), a selector for markup that no longer exists (dead-code — say so only if you can justify it), and duplicated rule blocks (duplicate-function). Remember the dark-block re-declaration of derived tokens is REQUIRED, not duplication. For vendor/acks-design/tokens.css specifically: it is the sanctioned single publisher, so declaring --acks-* values there is correct by design; what matters is whether every derived token also appears in the dark block.`;
   }
   if (c.toolingCluster) {
-    return `\nSURFACE: dev harness (never shipped to users, so a user-facing severity ceiling of High applies — a broken tool costs developer time, not game state). Two extra duties: (1) some of these files are the toolchain's own tools, each with a suite in tools/toolchain-tests/ — if you find a defect in validate.mjs, build-packs.mjs or ip-scan.mjs, say so in recommended_fix (fix it here and run its suite). (2) Audit the CHECKERS THEMSELVES for coverage gaps: does ip-scan.mjs / lint-register.mjs / validate-extra.mjs actually detect what it claims? A check that can silently pass having examined nothing is a finding in its own right (family canon, DECISIONS 2026-08-04) — report it as convention-gap or silent-failure with the specific blind spot named.`
+    return `\nSURFACE: dev harness (never shipped to users, so a user-facing severity ceiling of High applies — a broken tool costs developer time, not game state). Two extra duties: (1) some of these files are the toolchain's own tools, each with a suite in tools/toolchain-tests/ — if you find a defect in validate.mjs, build-packs.mjs or ip-scan.mjs, say so in recommended_fix (fix it here and run its suite). (2) Audit the CHECKERS THEMSELVES for coverage gaps: does ip-scan.mjs / lint-register.mjs / validate-extra.mjs actually detect what it claims? A check that can silently pass having examined nothing is a finding in its own right (family canon, DECISIONS 2026-08-04) — report it as convention-gap or silent-failure with the specific blind spot named.`;
   }
-  return ''
+  return "";
 }
 
 function findPrompt(c, vocab) {
@@ -348,11 +348,11 @@ HOW TO WORK
 2. Emit one finding per real issue, with the exact relative file path, an exact line number or tight range, one category, a severity, a one-sentence summary, a concrete failure_scenario (specific state or input -> specific wrong outcome), the family convention it touches if any, and a brief concrete fix.
 3. Severity: Critical = crash, data loss, or silently wrong game state a player or GM would experience (wrong dice result, wrong AC/HP, duplicated grants, money vanishing). High = a broken feature or wrong calculation the offline suite would not catch. Medium = a real robustness or maintainability risk not currently producing wrong behavior. Low = style, naming, or consistency only.
 4. Precision beats volume. A finding whose line number is wrong is worse than no finding, because a verify pass has to spend a read to disprove it. Do not report something already correctly guarded, and do not report a two-value string comparison as magic-string-typing when an enum would be genuine overkill.
-5. Most categories will legitimately find nothing here. Report only what you can point at.`
+5. Most categories will legitimately find nothing here. Report only what you can point at.`;
 }
 
 function verifyPrompt(c, findResult, vocab) {
-  const raw = (findResult && findResult.findings) || []
+  const raw = (findResult && findResult.findings) || [];
   return `You are the VERIFY pass for one cluster of a code-hygiene sweep. A first agent read these files and proposed the findings below. Re-read the same files yourself and check every claim against what the code actually says. READ-ONLY: never edit anything.
 
 CLUSTER: ${c.id} — ${c.label}  (repo ${c.repo}, root ${c.root})
@@ -381,18 +381,18 @@ HOW TO WORK
    verdict "rejected" — the citation does not support the claim, or on a closer read it is not a problem (correctly guarded elsewhere, deliberate documented design, a false positive against one of the CONTEXT blocks above); return it with verdict rejected and a verify_note explaining why.
 3. Every candidate must appear exactly once in "verified" — never silently drop one.
 4. In "added", include up to 6 genuine findings the first pass missed, strictly inside this cluster's files, same shape (no verdict needed). Do not pad this; an empty array is a fine answer.
-5. Be a real skeptic. Rejecting a plausible-but-wrong finding is the single most valuable thing you do here.`
+5. Be a real skeptic. Rejecting a plausible-but-wrong finding is the single most valuable thing you do here.`;
 }
 
 /* ---------------------------------------------------------------- run ----- */
 
-log(`${MODE} sweep: ${CLUSTERS.length} cluster(s) — ${CLUSTERS.map((c) => c.id).join(', ')}`)
+log(`${MODE} sweep: ${CLUSTERS.length} cluster(s) — ${CLUSTERS.map((c) => c.id).join(", ")}`);
 
-let vocab = PLAN.vocab ?? null
+let vocab = PLAN.vocab ?? null;
 
 if (PLAN.extractVocab) {
-  phase('WikiVocab')
-  const WIKI = 'C:/Proj/acks-reference/WIKI-SNAPSHOT'
+  phase("WikiVocab");
+  const WIKI = "C:/Proj/acks-reference/WIKI-SNAPSHOT";
   const vocabRules = `Extract canonical ACKS II closed-set vocabulary (the rules' own enumerated terms) from the local wiki snapshot, for use as a comparison oracle against module source code. READ-ONLY: never edit anything, and never copy extended prose — you are collecting TERM LISTS and section citations only, which is explicitly permitted.
 
 Read these markdown files (the pre-extracted mirror; tables survive as pipe tables, so prefer these over the html/ siblings):
@@ -403,7 +403,7 @@ Read these markdown files (the pre-extracted mirror; tables survive as pipe tabl
 - ${WIKI}/rules/md/chapter-6-adventures.md — saving throw categories, damage types (note the physical/energy split), terrain speed multipliers
 - ${WIKI}/rules/md/appendix-b-conditions.md — the named conditions/status effects
 
-For each closed set, return: a short kebab-case domain name, the complete list of canonical terms exactly as the rules spell them, a citation (book/chapter/section — never a filesystem path), and any grouping or validation rule worth knowing (e.g. "12 total, split physical vs energy"). Be exhaustive within these files; a missing term would make a later comparison wrongly report drift.`
+For each closed set, return: a short kebab-case domain name, the complete list of canonical terms exactly as the rules spell them, a citation (book/chapter/section — never a filesystem path), and any grouping or validation rule worth knowing (e.g. "12 total, split physical vs energy"). Be exhaustive within these files; a missing term would make a later comparison wrongly report drift.`;
 
   const vocabMonsters = `Extract the canonical ACKS II MONSTER taxonomy from the local wiki snapshot, for use as a comparison oracle against module source code. READ-ONLY: never edit anything, and never copy extended prose — term lists and citations only, which is explicitly permitted.
 
@@ -412,63 +412,63 @@ Read:
 - ${WIKI}/monsters/md/chapter-4-monster-creation.md — the monster-type table plus the alignment-by-type rules
 - ${WIKI}/monsters/md/chapter-3-monster-rules.md — any further enumerated sets (vision/senses, encounter groupings, size categories)
 
-Return one entry per closed set: kebab-case domain name, complete canonical term list, citation (book/chapter/section, never a path), and notes for validation rules that constrain combinations (for example which types are locked to a single alignment). Include the parenthesised subtype qualifiers that appear on real stat blocks (such as animal's wild/giant/domestic/prehistoric) as notes, since code may model those separately.`
+Return one entry per closed set: kebab-case domain name, complete canonical term list, citation (book/chapter/section, never a path), and notes for validation rules that constrain combinations (for example which types are locked to a single alignment). Include the parenthesised subtype qualifiers that appear on real stat blocks (such as animal's wild/giant/domestic/prehistoric) as notes, since code may model those separately.`;
 
   const [rulesVocab, monsterVocab] = await parallel([
-    () => agent(vocabRules, { ...MODEL_OPT, label: 'vocab:rules', phase: 'WikiVocab', schema: VOCAB_SCHEMA, effort: 'high' }),
-    () => agent(vocabMonsters, { ...MODEL_OPT, label: 'vocab:monsters', phase: 'WikiVocab', schema: VOCAB_SCHEMA, effort: 'high' }),
-  ])
-  const domains = [...((rulesVocab && rulesVocab.domains) || []), ...((monsterVocab && monsterVocab.domains) || [])]
-  vocab = { domains }
-  log(`wiki vocabulary: ${domains.length} domain(s) — ${domains.map((d) => d.domain).join(', ')}`)
+    () => agent(vocabRules, { ...MODEL_OPT, label: "vocab:rules", phase: "WikiVocab", schema: VOCAB_SCHEMA, effort: "high" }),
+    () => agent(vocabMonsters, { ...MODEL_OPT, label: "vocab:monsters", phase: "WikiVocab", schema: VOCAB_SCHEMA, effort: "high" }),
+  ]);
+  const domains = [...((rulesVocab && rulesVocab.domains) || []), ...((monsterVocab && monsterVocab.domains) || [])];
+  vocab = { domains };
+  log(`wiki vocabulary: ${domains.length} domain(s) — ${domains.map((d) => d.domain).join(", ")}`);
 } else if (vocab) {
-  log(`wiki vocabulary: reusing ${vocab.domains?.length ?? 0} cached domain(s)`)
+  log(`wiki vocabulary: reusing ${vocab.domains?.length ?? 0} cached domain(s)`);
 }
 
-phase('Find')
+phase("Find");
 const clusterResults = await pipeline(
   CLUSTERS,
-  (c) => agent(findPrompt(c, vocab), { ...MODEL_OPT, label: `find:${c.id}`, phase: 'Find', schema: FINDINGS_SCHEMA, effort: 'high' }),
+  (c) => agent(findPrompt(c, vocab), { ...MODEL_OPT, label: `find:${c.id}`, phase: "Find", schema: FINDINGS_SCHEMA, effort: "high" }),
   (findResult, c) =>
-    agent(verifyPrompt(c, findResult, vocab), { ...MODEL_OPT, label: `verify:${c.id}`, phase: 'Verify', schema: VERIFIED_SCHEMA, effort: 'high' })
-)
+    agent(verifyPrompt(c, findResult, vocab), { ...MODEL_OPT, label: `verify:${c.id}`, phase: "Verify", schema: VERIFIED_SCHEMA, effort: "high" }),
+);
 
-const collected = []
-const clusterStatus = []
+const collected = [];
+const clusterStatus = [];
 for (let i = 0; i < CLUSTERS.length; i++) {
-  const c = CLUSTERS[i]
-  const r = clusterResults[i]
+  const c = CLUSTERS[i];
+  const r = clusterResults[i];
   if (!r) {
-    log(`WARNING cluster ${c.id} (${c.label}) returned nothing — its files are UNVERIFIED this run`)
-    clusterStatus.push({ id: c.id, label: c.label, ok: false, kept: 0, rejected: 0 })
-    continue
+    log(`WARNING cluster ${c.id} (${c.label}) returned nothing — its files are UNVERIFIED this run`);
+    clusterStatus.push({ id: c.id, label: c.label, ok: false, kept: 0, rejected: 0 });
+    continue;
   }
-  const verified = Array.isArray(r.verified) ? r.verified : []
-  const added = Array.isArray(r.added) ? r.added : []
-  let kept = 0
-  let rejected = 0
+  const verified = Array.isArray(r.verified) ? r.verified : [];
+  const added = Array.isArray(r.added) ? r.added : [];
+  let kept = 0;
+  let rejected = 0;
   for (const v of verified) {
-    if (!v) continue
-    if (v.verdict === 'rejected') { rejected++; continue }
-    collected.push({ ...v, sourceCluster: c.id })
-    kept++
+    if (!v) continue;
+    if (v.verdict === "rejected") { rejected++; continue; }
+    collected.push({ ...v, sourceCluster: c.id });
+    kept++;
   }
   for (const a of added) {
-    if (!a) continue
-    collected.push({ ...a, sourceCluster: c.id, verdict: 'confirmed' })
-    kept++
+    if (!a) continue;
+    collected.push({ ...a, sourceCluster: c.id, verdict: "confirmed" });
+    kept++;
   }
-  clusterStatus.push({ id: c.id, label: c.label, ok: true, kept, rejected })
+  clusterStatus.push({ id: c.id, label: c.label, ok: true, kept, rejected });
 }
-log(`survived verification: ${collected.length} finding(s); ${clusterStatus.filter((s) => !s.ok).length} cluster(s) failed`)
+log(`survived verification: ${collected.length} finding(s); ${clusterStatus.filter((s) => !s.ok).length} cluster(s) failed`);
 
-const byKey = new Map()
+const byKey = new Map();
 for (const f of collected) {
-  const key = `${String(f.file || '').toLowerCase().trim()}|${String(f.line || '').trim()}|${f.category}`
-  if (!byKey.has(key)) byKey.set(key, f)
+  const key = `${String(f.file || "").toLowerCase().trim()}|${String(f.line || "").trim()}|${f.category}`;
+  if (!byKey.has(key)) byKey.set(key, f);
 }
-let deduped = [...byKey.values()]
-log(`deduped: ${deduped.length}`)
+let deduped = [...byKey.values()];
+log(`deduped: ${deduped.length}`);
 
 /* Escalation path: a Critical found and verified on the cheap tier is
  * re-judged ONCE at the calling session's model before it can drive a release
@@ -477,21 +477,21 @@ log(`deduped: ${deduped.length}`)
  * escalation agent deliberately omits MODEL_OPT: no `model` opt means it
  * inherits the root model, which is also the cap — there is nothing above it
  * to escalate to. Skipped entirely when the sweep already runs at root. */
-const criticals = AGENT_MODEL ? deduped.filter((f) => f.severity === 'Critical') : []
+const criticals = AGENT_MODEL ? deduped.filter((f) => f.severity === "Critical") : [];
 if (criticals.length) {
-  phase('Escalate')
-  log(`escalating ${criticals.length} Critical(s) to the root model`)
+  phase("Escalate");
+  log(`escalating ${criticals.length} Critical(s) to the root model`);
   const ESCALATION_SCHEMA = {
-    type: 'object',
+    type: "object",
     additionalProperties: false,
-    required: ['verdict', 'severity', 'reason'],
+    required: ["verdict", "severity", "reason"],
     properties: {
-      verdict: { type: 'string', enum: ['confirmed', 'downgraded', 'rejected'] },
-      severity: { type: 'string', enum: ['Critical', 'High', 'Medium', 'Low'] },
-      reason: { type: 'string' },
+      verdict: { type: "string", enum: ["confirmed", "downgraded", "rejected"] },
+      severity: { type: "string", enum: ["Critical", "High", "Medium", "Low"] },
+      reason: { type: "string" },
     },
-  }
-  const rootOf = (f) => (CLUSTERS.find((c) => c.id === f.sourceCluster) ?? {}).root ?? ''
+  };
+  const rootOf = (f) => (CLUSTERS.find((c) => c.id === f.sourceCluster) ?? {}).root ?? "";
   const verdicts = await parallel(
     criticals.map((f) => () =>
       agent(
@@ -501,34 +501,34 @@ Finding:
 - file: ${f.file} line(s): ${f.line}
 - category: ${f.category}
 - summary: ${f.summary}
-- failure scenario: ${f.failure_scenario ?? '(none given)'}
+- failure scenario: ${f.failure_scenario ?? "(none given)"}
 
 Return verdict (confirmed | downgraded | rejected), the severity you would assign (Critical only if a plausible ordinary user action corrupts data or breaks a feature), and a reason grounded in what you read.`,
-        { label: `escalate:${f.sourceCluster}:${f.category}`, phase: 'Escalate', schema: ESCALATION_SCHEMA, effort: 'high' }
-      )
-    )
-  )
-  const dropped = []
+        { label: `escalate:${f.sourceCluster}:${f.category}`, phase: "Escalate", schema: ESCALATION_SCHEMA, effort: "high" },
+      ),
+    ),
+  );
+  const dropped = [];
   for (let i = 0; i < criticals.length; i++) {
-    const f = criticals[i]
-    const v = verdicts[i]
-    if (!v) continue // escalation agent died — keep the finding as-is rather than silently losing it
-    if (v.verdict === 'rejected') {
-      dropped.push(f)
-      f.__escalationRejected = true
-      f.verify_note = `${f.verify_note ? f.verify_note + ' ' : ''}ESCALATION REJECTED (root model): ${v.reason}`
-    } else if (v.verdict === 'downgraded') {
-      f.severity = v.severity === 'Critical' ? 'High' : v.severity
-      f.verify_note = `${f.verify_note ? f.verify_note + ' ' : ''}ESCALATION downgraded from Critical (root model): ${v.reason}`
+    const f = criticals[i];
+    const v = verdicts[i];
+    if (!v) continue; // escalation agent died — keep the finding as-is rather than silently losing it
+    if (v.verdict === "rejected") {
+      dropped.push(f);
+      f.__escalationRejected = true;
+      f.verify_note = `${f.verify_note ? f.verify_note + " " : ""}ESCALATION REJECTED (root model): ${v.reason}`;
+    } else if (v.verdict === "downgraded") {
+      f.severity = v.severity === "Critical" ? "High" : v.severity;
+      f.verify_note = `${f.verify_note ? f.verify_note + " " : ""}ESCALATION downgraded from Critical (root model): ${v.reason}`;
     } else {
-      f.verify_note = `${f.verify_note ? f.verify_note + ' ' : ''}ESCALATION confirmed Critical (root model): ${v.reason}`
+      f.verify_note = `${f.verify_note ? f.verify_note + " " : ""}ESCALATION confirmed Critical (root model): ${v.reason}`;
     }
   }
-  deduped = deduped.filter((f) => !f.__escalationRejected)
-  log(`escalation: ${criticals.length - dropped.length} kept, ${dropped.length} rejected`)
+  deduped = deduped.filter((f) => !f.__escalationRejected);
+  log(`escalation: ${criticals.length - dropped.length} kept, ${dropped.length} rejected`);
 }
 
-phase('Synthesize')
+phase("Synthesize");
 const [normalized, gaps, coreCheck, vocabRollup] = await parallel([
   () =>
     agent(
@@ -546,7 +546,7 @@ FINDINGS (JSON):
 ${JSON.stringify(deduped, null, 2)}
 
 Return EXACTLY one row per input finding, in the same order, with file/line/category unchanged. You may rewrite severity, family_convention_ref, and recommended_fix for consistency and concreteness. Do not merge, drop, or add rows — other stages own that.`,
-      { ...MODEL_OPT, label: 'normalize-severity', phase: 'Synthesize', schema: NORMALIZED_SCHEMA, effort: 'high' }
+      { ...MODEL_OPT, label: "normalize-severity", phase: "Synthesize", schema: NORMALIZED_SCHEMA, effort: "high" },
     ),
   () =>
     agent(
@@ -569,7 +569,7 @@ Also flag any canon rule that is stated but structurally unenforceable, where th
 For each gap, propose the concrete rule the family should adopt, written in canon's own terse declarative present tense.
 
 Return: a narrative naming each gap with its evidence, plus additionalFindings rows (category convention-gap) ONLY for meta-patterns worth their own triage line — never duplicating a per-instance row already in the list.`,
-      { ...MODEL_OPT, label: 'convention-gap-review', phase: 'Synthesize', schema: GAP_SCHEMA, effort: 'xhigh' }
+      { ...MODEL_OPT, label: "convention-gap-review", phase: "Synthesize", schema: GAP_SCHEMA, effort: "xhigh" },
     ),
   () =>
     agent(
@@ -585,7 +585,7 @@ For each of the three numbered core patterns:
 - If it does recur, describe it in the narrative, and add a recurringFindings row ONLY as a genuinely new roll-up (e.g. "pattern 1 recurs across N files in both repos") that is not already a per-instance row.
 
 Then give an overall verdict in the narrative: is the audited modules' discipline on these specific patterns better than, equal to, or worse than the core system they build on? Be concrete about which, and cite finding counts.`,
-      { ...MODEL_OPT, label: 'core-cross-check', phase: 'Synthesize', schema: CORE_SCHEMA, effort: 'high' }
+      { ...MODEL_OPT, label: "core-cross-check", phase: "Synthesize", schema: CORE_SCHEMA, effort: "high" },
     ),
   () =>
     agent(
@@ -594,29 +594,29 @@ Then give an overall verdict in the narrative: is the audited modules' disciplin
 ${vocabContext(vocab)}
 
 FINDINGS FROM THE SWEEP (JSON, may contain zero rules-vocabulary-gap rows — that is a valid outcome):
-${JSON.stringify(deduped.filter((f) => f.category === 'rules-vocabulary-gap' || f.category === 'magic-string-typing' || f.category === 'hardcoded-cardinality'), null, 2)}
+${JSON.stringify(deduped.filter((f) => f.category === "rules-vocabulary-gap" || f.category === "magic-string-typing" || f.category === "hardcoded-cardinality"), null, 2)}
 
 Where the SAME rules domain drifts in more than one file or subsystem independently, produce ONE cross-cutting roll-up finding instead of leaving scattered duplicates — name the specific canonical terms involved and the files, and pick the file that should own the single shared enum. Naming rule terms is explicitly allowed.
 
 If there is nothing to roll up, return an empty additionalFindings array and say so plainly in the narrative. Do not invent drift to justify the stage.`,
-      { ...MODEL_OPT, label: 'rules-vocab-rollup', phase: 'Synthesize', schema: GAP_SCHEMA, effort: 'high' }
+      { ...MODEL_OPT, label: "rules-vocab-rollup", phase: "Synthesize", schema: GAP_SCHEMA, effort: "high" },
     ),
-])
+]);
 
-let finalCore = deduped
+let finalCore = deduped;
 if (normalized && Array.isArray(normalized.rows) && normalized.rows.length === deduped.length) {
   // Carry sourceCluster across: the normalizer never sees it and cannot echo it.
-  finalCore = normalized.rows.map((r, i) => ({ ...r, sourceCluster: deduped[i].sourceCluster }))
+  finalCore = normalized.rows.map((r, i) => ({ ...r, sourceCluster: deduped[i].sourceCluster }));
 } else {
-  log(`WARNING normalizer returned ${normalized?.rows?.length ?? 'nothing'} rows for ${deduped.length} inputs — keeping unnormalized severities`)
+  log(`WARNING normalizer returned ${normalized?.rows?.length ?? "nothing"} rows for ${deduped.length} inputs — keeping unnormalized severities`);
 }
 
 const extraRows = [
-  ...((gaps && gaps.additionalFindings) || []).map((r) => ({ ...r, category: 'convention-gap', sourceCluster: 'synthesis' })),
-  ...((coreCheck && coreCheck.recurringFindings) || []).map((r) => ({ ...r, category: 'core-flaw-inherited', sourceCluster: 'synthesis' })),
-  ...((vocabRollup && vocabRollup.additionalFindings) || []).map((r) => ({ ...r, category: 'rules-vocabulary-gap', sourceCluster: 'synthesis' })),
-]
-const rows = [...finalCore, ...extraRows]
+  ...((gaps && gaps.additionalFindings) || []).map((r) => ({ ...r, category: "convention-gap", sourceCluster: "synthesis" })),
+  ...((coreCheck && coreCheck.recurringFindings) || []).map((r) => ({ ...r, category: "core-flaw-inherited", sourceCluster: "synthesis" })),
+  ...((vocabRollup && vocabRollup.additionalFindings) || []).map((r) => ({ ...r, category: "rules-vocabulary-gap", sourceCluster: "synthesis" })),
+];
+const rows = [...finalCore, ...extraRows];
 
 /* Coverage is computed here, never authored by an agent: a checked category with
  * zero hits must still appear in the report as "confirmed clean", and a category
@@ -624,13 +624,13 @@ const rows = [...finalCore, ...extraRows]
  * report that omits what it found nothing about, or that lets a skipped category
  * read as a clean one, cannot be distinguished from a check that never ran
  * (DECISIONS 2026-08-04). */
-const counts = {}
-for (const cat of ALL_CATEGORIES) counts[cat] = 0
-for (const r of rows) if (r.category in counts) counts[r.category]++
+const counts = {};
+for (const cat of ALL_CATEGORIES) counts[cat] = 0;
+for (const r of rows) if (r.category in counts) counts[r.category]++;
 
-const checkedSet = new Set(ALL_CATEGORIES)
-const groupOf = {}
-for (const g of CATEGORY_GROUPS) for (const [id] of g.items) groupOf[id] = g.group
+const checkedSet = new Set(ALL_CATEGORIES);
+const groupOf = {};
+for (const g of CATEGORY_GROUPS) for (const [id] of g.items) groupOf[id] = g.group;
 
 const coverage = [
   ...CATEGORY_GROUPS.flatMap((g) =>
@@ -640,38 +640,38 @@ const coverage = [
       hits: counts[id],
       checked: true,
       clean: counts[id] === 0,
-    }))
+    })),
   ),
   ...SKIPPED_CATEGORIES.map((id) => ({
-    group: groupOf[id] ?? 'not checked this run',
+    group: groupOf[id] ?? "not checked this run",
     category: id,
     hits: null,
     checked: false,
     clean: false,
   })),
-]
+];
 
-const summary = { total: rows.length, bySeverity: {}, byCategory: counts, byRepo: {}, byCluster: {} }
+const summary = { total: rows.length, bySeverity: {}, byCategory: counts, byRepo: {}, byCluster: {} };
 for (const r of rows) {
-  summary.bySeverity[r.severity] = (summary.bySeverity[r.severity] || 0) + 1
-  summary.byRepo[r.repo] = (summary.byRepo[r.repo] || 0) + 1
-  summary.byCluster[r.sourceCluster] = (summary.byCluster[r.sourceCluster] || 0) + 1
+  summary.bySeverity[r.severity] = (summary.bySeverity[r.severity] || 0) + 1;
+  summary.byRepo[r.repo] = (summary.byRepo[r.repo] || 0) + 1;
+  summary.byCluster[r.sourceCluster] = (summary.byCluster[r.sourceCluster] || 0) + 1;
 }
 log(
-  `final: ${rows.length} finding(s); ${coverage.filter((c) => c.checked && c.clean).length} of ${ALL_CATEGORIES.length} checked categories confirmed clean` +
-    (SKIPPED_CATEGORIES.length ? `; ${SKIPPED_CATEGORIES.length} not checked (lens ${LENS})` : '')
-)
+  `final: ${rows.length} finding(s); ${coverage.filter((c) => c.checked && c.clean).length} of ${ALL_CATEGORIES.length} checked categories confirmed clean`
+  + (SKIPPED_CATEGORIES.length ? `; ${SKIPPED_CATEGORIES.length} not checked (lens ${LENS})` : ""),
+);
 
-phase('Triage')
+phase("Triage");
 const triageMarkdown = await agent(
   `Write the triage report for a code-hygiene sweep of one Foundry VTT module (foundryvtt-acks-extras, its importer subsystem included). foundryvtt-acks-core was read-only reference, checked only for inherited flaws. Output GitHub-flavored Markdown, no front matter, starting with a single H1.
 
 Run: mode=${MODE}, lens=${LENS}, clusters swept this run = ${JSON.stringify(PLAN.sweptClusterIds)}, clusters carried forward unchanged from previous runs = ${JSON.stringify(PLAN.carriedClusterIds)}.
-${LENS === 'all'
-  ? 'This run applied the COMPLETE checklist.'
+${LENS === "all"
+  ? "This run applied the COMPLETE checklist."
   : `This run was SCOPED to the "${LENS}" lens: only ${ALL_CATEGORIES.length} of ${(PLAN.allCategories || ALL_CATEGORIES).length} categories were checked. The title and the methodology paragraph must both say so plainly, and the coverage table must show the out-of-scope categories as "not checked this run" — never as clean. Do not describe this run as a full audit.`}
 Cluster outcomes (kept vs rejected-at-verify per cluster): ${JSON.stringify(clusterStatus)}
-${clusterStatus.some((s) => !s.ok) ? 'IMPORTANT: at least one cluster returned nothing — its files are UNVERIFIED this run and the report must say so explicitly by cluster id.' : ''}
+${clusterStatus.some((s) => !s.ok) ? "IMPORTANT: at least one cluster returned nothing — its files are UNVERIFIED this run and the report must say so explicitly by cluster id." : ""}
 
 Computed numbers — reproduce these EXACTLY, never recount:
 ${JSON.stringify(summary, null, 2)}
@@ -680,14 +680,14 @@ Category coverage (every category, including zero-hit ones):
 ${JSON.stringify(coverage, null, 2)}
 
 Doctrine-review narrative:
-${(gaps && gaps.narrative) || '(unavailable)'}
+${(gaps && gaps.narrative) || "(unavailable)"}
 
 Core cross-check narrative:
-${(coreCheck && coreCheck.narrative) || '(unavailable)'}
+${(coreCheck && coreCheck.narrative) || "(unavailable)"}
 Confirmed-avoided: ${JSON.stringify((coreCheck && coreCheck.confirmedAvoided) || [])}
 
 Rules-vocabulary roll-up narrative:
-${(vocabRollup && vocabRollup.narrative) || '(unavailable)'}
+${(vocabRollup && vocabRollup.narrative) || "(unavailable)"}
 
 All findings (JSON; each row's array index +1 is its id in the companion findings.csv):
 ${JSON.stringify(rows, null, 2)}
@@ -704,12 +704,12 @@ Structure, in this order:
 9. "## Tracking" — findings.csv carries a status column, default New; a delta re-run preserves the status of rows in clusters it did not re-audit, and flips a no-longer-reproducing row in a re-audited cluster to Resolved rather than deleting it.
 
 Be direct and specific. No praise, no filler, no "as an AI". Where a finding is uncertain, say so rather than overstating it.`,
-  { ...MODEL_OPT, label: 'write-triage', phase: 'Triage', effort: 'xhigh' }
-)
+  { ...MODEL_OPT, label: "write-triage", phase: "Triage", effort: "xhigh" },
+);
 
 return {
   rows,
-  triageMarkdown: triageMarkdown || '',
+  triageMarkdown: triageMarkdown || "",
   coverage,
   summary,
   clusterStatus,
@@ -723,4 +723,4 @@ return {
   sweptClusterIds: PLAN.sweptClusterIds,
   carriedClusterIds: PLAN.carriedClusterIds,
   unownedFiles: PLAN.unownedFiles ?? [],
-}
+};

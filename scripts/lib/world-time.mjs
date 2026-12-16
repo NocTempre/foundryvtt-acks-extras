@@ -709,7 +709,7 @@ export function nextMonthStartOf(t, cal) {
 export const nextMonthStart = (t) => nextMonthStartOf(t, currentCalendar());
 
 /** Most month starts `monthsBetweenOf` steps over before it stops counting. */
-const MONTHS_BETWEEN_LIMIT = 100000;
+const MONTHS_BETWEEN_LIMIT = 100_000;
 
 /**
  * How many month starts `s` fall with `t0 < s <= t1`: the calendar months that
@@ -742,7 +742,7 @@ export function monthsBetweenOf(t0, t1, cal) {
 export const monthsBetween = (t0, t1) => monthsBetweenOf(t0, t1, currentCalendar());
 
 /** Most years `birthdaysBetweenOf` walks for a month that some years lack, counted back from the last year. */
-const BIRTHDAY_YEARS_LIMIT = 100000;
+const BIRTHDAY_YEARS_LIMIT = 100_000;
 
 /**
  * A date of the year as the calendar's own components give it: the index into
@@ -823,11 +823,11 @@ export function parseDateOf(text, cal, localize = (key) => i18nNow()?.localize?.
    * @param {unknown} s
    * @returns {string}
    */
-  const fold = (s) => String(s).normalize("NFKD").replace(/\p{M}/gu, "").replace(/\s+/gu, " ").trim().toLowerCase();
+  const fold = (s) => String(s).normalize("NFKD").replaceAll(/\p{M}/gu, "").replaceAll(/\s+/gu, " ").trim().toLowerCase();
   const name = fold(label);
   const month = calendar.months.values.findIndex((mo) => mo.name && fold(localize(mo.name)) === name);
   const day = Number(digits);
-  return month >= 0 && day >= 1 && day <= (monthMaxDaysOf(calendar)[month] ?? 0) ? { month, day: day - 1 } : null;
+  return month !== -1 && day >= 1 && day <= (monthMaxDaysOf(calendar)[month] ?? 0) ? { month, day: day - 1 } : null;
 }
 /**
  * `parseDateOf` the live calendar.

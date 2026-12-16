@@ -14,62 +14,62 @@ const ok = (label, cond) => {
 };
 
 const src = readFileSync(new URL("../../scripts/importer/module.mjs", import.meta.url), "utf8");
-const fn = (head) => src.match(new RegExp(`${head}[\\s\\S]*?\\n\\}`))?.[0] ?? "";
+const fn = (head) => (new RegExp(`${head}[\\s\\S]*?\\n\\}`).exec(src))?.[0] ?? "";
 
 // "Add to server" on an open book works with the refresh bridge off.
 {
   const open = fn("async function shelveOpen\\(");
   ok("shelveOpen is found", open.length > 0);
-  ok("shelveOpen reads the bridge first", /bytesGet\(bookId\)/.test(open));
-  ok("shelveOpen falls back to the open document", /\?\? \(await openBookBytes\(bookId\)/.test(open));
-  ok("shelveOpen still refuses when neither holds bytes", /shelfNoBytes/.test(open));
-  ok("the bytes it uploads are marked already fingerprinted", /\{ verified: true \}/.test(open));
+  ok("shelveOpen reads the bridge first", open.includes("bytesGet(bookId)"));
+  ok("shelveOpen falls back to the open document", open.includes("?? (await openBookBytes(bookId)"));
+  ok("shelveOpen still refuses when neither holds bytes", open.includes("shelfNoBytes"));
+  ok("the bytes it uploads are marked already fingerprinted", open.includes("{ verified: true }"));
   const cache = fn("async function cacheBytes\\(");
-  ok("the bridge still stores nothing when its window is 0", /!cacheWindowMs\(\)\) return/.test(cache));
+  ok("the bridge still stores nothing when its window is 0", cache.includes("!cacheWindowMs()) return"));
 }
 
 // A connect or a staging opens through the one checked open and leaves the handle verified.
 {
   const checked = fn("async function openChecked\\(");
   ok("openChecked is found", checked.length > 0);
-  ok("it refuses a file that fingerprints as another book", /actualId !== bookId/.test(checked) && /err\.wrongBook = actualId/.test(checked));
-  ok("it refuses a form with no fields", /bookIsForm\(bookId\)/.test(checked) && /connectNotForm/.test(checked));
+  ok("it refuses a file that fingerprints as another book", checked.includes("actualId !== bookId") && checked.includes("err.wrongBook = actualId"));
+  ok("it refuses a form with no fields", checked.includes("bookIsForm(bookId)") && checked.includes("connectNotForm"));
   ok("a refused file's document is released", (checked.match(/await releaseDoc\(doc\)/g) ?? []).length === 2);
   ok("no importer site releases a document with doc.destroy, a silent no-op on a pdf.js proxy", !/\bdoc\??\.destroy\?\./.test(src));
   ok("it tags the document before any page is read", checked.indexOf("useTypography(doc, bookId)") > checked.indexOf("readForm"));
   const ingest = fn("async function ingestBook\\(");
-  ok("ingestBook opens through openChecked", /await openChecked\(bookId, buffer\)/.test(ingest));
-  ok("ingestBook keeps a registered handle and adopts the open document into it", /held\?\.isBookHandle \? held : handleFor\(bookId, src\)\)\.adopt\(/.test(ingest));
-  ok("the session record's document is the handle", /sessionDocs\.set\(bookId, \{ doc: handle, title \}\)/.test(ingest));
-  ok("a book opened by hand reaches the handle with no path", /async function ingestBook\(bookId, buffer, \{ silent = false, cache = null, src = null, save = true \} = \{\}\)/.test(src));
+  ok("ingestBook opens through openChecked", ingest.includes("await openChecked(bookId, buffer)"));
+  ok("ingestBook keeps a registered handle and adopts the open document into it", ingest.includes("held?.isBookHandle ? held : handleFor(bookId, src)).adopt("));
+  ok("the session record's document is the handle", ingest.includes("sessionDocs.set(bookId, { doc: handle, title })"));
+  ok("a book opened by hand reaches the handle with no path", src.includes("async function ingestBook(bookId, buffer, { silent = false, cache = null, src = null, save = true } = {})"));
 }
 
 // The character sheet's export reads the file when Export is pressed, never at join.
 {
   const blank = readFileSync(new URL("../../scripts/character-sheet/pdf/blank.mjs", import.meta.url), "utf8");
-  ok("the blank sheet is read through the importer's bookBytes on demand", /importer\?\.bookBytes\?\.\(SHEET_BOOK\)/.test(blank));
+  ok("the blank sheet is read through the importer's bookBytes on demand", blank.includes("importer?.bookBytes?.(SHEET_BOOK)"));
 }
 
 // A citation clicked in a detached window reaches the handler.
 {
   const listen = fn("function listenForCites\\(");
   ok("listenForCites is found", listen.length > 0);
-  ok("it walks every page the client draws in", /for \(const page of clientPages\(\)\)/.test(listen));
-  ok("it wires each page once", /citeListening\.has\(page\)\) continue/.test(listen) && /citeListening\.add\(page\)/.test(listen));
-  ok("the guard is a WeakSet", /const citeListening = new WeakSet\(\)/.test(src));
-  ok("the listener is the capture-phase handler", /page\.addEventListener\("click", onCiteClick, \{ capture: true \}\)/.test(listen));
+  ok("it walks every page the client draws in", listen.includes("for (const page of clientPages())"));
+  ok("it wires each page once", listen.includes("citeListening.has(page)) continue") && listen.includes("citeListening.add(page)"));
+  ok("the guard is a WeakSet", src.includes("const citeListening = new WeakSet()"));
+  ok("the listener is the capture-phase handler", listen.includes('page.addEventListener("click", onCiteClick, { capture: true })'));
   ok("it is wired at ready and as each detached window opens", /listenForCites\(\);\s*Hooks\.on\("openDetachedWindow", listenForCites\)/.test(src));
-  ok("the main page alone is never the listener's target", !/document\.addEventListener\("click", onCiteClick/.test(src));
+  ok("the main page alone is never the listener's target", !src.includes('document.addEventListener("click", onCiteClick'));
   const cite = fn("function onCiteClick\\(");
-  ok("the handler tells an element by closest, never instanceof", cite.length > 0 && !/instanceof/.test(cite + listen));
+  ok("the handler tells an element by closest, never instanceof", cite.length > 0 && !(cite + listen).includes("instanceof"));
 }
 
 // Forgetting books releases each open document's worker.
 {
   const forget = fn("async function forgetBooks\\(");
   ok("forgetBooks is found", forget.length > 0);
-  ok("it takes the open documents before clearing", forget.indexOf("[...sessionDocs]") > -1 && forget.indexOf("[...sessionDocs]") < forget.indexOf("sessionDocs.clear()"));
-  ok("it releases each one through the loading task", /await releaseDoc\(doc\)/.test(forget));
+  ok("it takes the open documents before clearing", forget.includes("[...sessionDocs]") && forget.indexOf("[...sessionDocs]") < forget.indexOf("sessionDocs.clear()"));
+  ok("it releases each one through the loading task", forget.includes("await releaseDoc(doc)"));
   ok("a document that refuses to be released is a console warning", /catch \(err\) \{\s*console\.warn\(/.test(forget.slice(forget.indexOf("releaseDoc"))));
 }
 
@@ -78,7 +78,7 @@ const fn = (head) => src.match(new RegExp(`${head}[\\s\\S]*?\\n\\}`))?.[0] ?? ""
   const apply = fn("async function applyStats\\(");
   ok("applyStats is found", apply.length > 0);
   ok("a no-match is collected", /reason === "no-match"\) \{\s*noMatch\.push\(actor\.name\)/.test(apply));
-  ok("the collected names are warned through the lang string", /applyStatsNoMatch/.test(apply));
+  ok("the collected names are warned through the lang string", apply.includes("applyStatsNoMatch"));
   const lang = JSON.parse(readFileSync(new URL("../../lang/en.json", import.meta.url), "utf8"));
   ok("the lang string exists and takes the names", /\{names\}/.test(lang["ACKS-IMPORTER.ui.applyStatsNoMatch"] ?? ""));
 }
@@ -87,8 +87,8 @@ const fn = (head) => src.match(new RegExp(`${head}[\\s\\S]*?\\n\\}`))?.[0] ?? ""
 {
   ok(
     "a book the folder opened and the waiting list holds is counted once",
-    /const opened = new Set\(\[\.\.\.folderOpened, \.\.\.gained\]\)\.size;/.test(src) &&
-      /for \(const id of waiting\) if \(sessionDocs\.has\(id\) && \(await pdfHere\(id\)\)\) gained\.push\(id\);/.test(src),
+    src.includes("const opened = new Set([...folderOpened, ...gained]).size;")
+    && src.includes("for (const id of waiting) if (sessionDocs.has(id) && (await pdfHere(id))) gained.push(id);"),
   );
   // The count's arithmetic, on the shapes the bulk button produces.
   const count = (folderOpened, pending, open) => new Set([...folderOpened, ...pending.filter((id) => open.has(id))]).size;

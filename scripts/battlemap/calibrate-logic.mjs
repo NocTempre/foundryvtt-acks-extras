@@ -213,7 +213,7 @@ export function fitGrid({ squares = [], corners = [], mode = "square", minSize =
   if (mode === "square") {
     const pooled = fitAxis(
       { deltas: [...ox.deltas, ...oy.deltas], phases: [] },
-      [...squares.map((r) => r.w / boxSpan(r, "x")), ...squares.map((r) => r.h / boxSpan(r, "y"))]
+      [...squares.map((r) => r.w / boxSpan(r, "x")), ...squares.map((r) => r.h / boxSpan(r, "y"))],
     );
     if (!pooled) return { ...base, ok: false, reason: "noSeed" };
     sizeX = sizeY = pooled.size;
@@ -473,7 +473,7 @@ export function roundSuggestions(raw) {
  * @returns {number|null}
  */
 export function solveShift({ origin, phase, factor, gridSize }) {
-  if (![origin, phase, factor, gridSize].every((v) => Number.isFinite(v))) return null;
+  if ([origin, phase, factor, gridSize].some((v) => !Number.isFinite(v))) return null;
   if (!(gridSize > 0)) return null;
   const r = mod(origin + phase * factor, gridSize);
   return Math.round(r > gridSize / 2 ? r - gridSize : r);
@@ -858,7 +858,7 @@ function solveHexLattice({ boxes, probe, scale, otherProbe }) {
     }
     if (like) info[index].like = like.index;
     // A shape admitted on the Judge's word alone says nothing of the family.
-    candidates.push({ index, aspect, stated: !!b.oneHex, votes: inRange, k: { x: b.w / ref.x, y: b.h / ref.y } });
+    candidates.push({ index, aspect, stated: Boolean(b.oneHex), votes: inRange, k: { x: b.w / ref.x, y: b.h / ref.y } });
   });
 
   // Size consensus: the largest group of boxes that agree. Two equal groups
@@ -870,15 +870,15 @@ function solveHexLattice({ boxes, probe, scale, otherProbe }) {
   const spread = Math.log(1 + HEX_SIZE_SPREAD);
   const agrees = (a, b) => Math.abs(Math.log(a.k.x / b.k.x)) <= spread && Math.abs(Math.log(a.k.y / b.k.y)) <= spread;
   const logK = (g, axis) => mean(g.map((o) => Math.log(o.k[axis])));
-  const apart = (a, b) => !a.some((o) => b.includes(o));
+  const apart = (a, b) => a.every((o) => !b.includes(o));
   const clearlySmaller = (g, than) => {
     const smallerBy = (axis) => logK(than, axis) - logK(g, axis);
-    return ["x", "y"].some((axis) => smallerBy(axis) > spread) && !["x", "y"].some((axis) => smallerBy(axis) < -spread);
+    return ["x", "y"].some((axis) => smallerBy(axis) > spread) && ["x", "y"].every((axis) => !(smallerBy(axis) < -spread));
   };
   let cluster = [];
   for (const c of candidates) {
     const group = candidates.filter((o) => agrees(o, c));
-    if (stated.length && !group.some((o) => o.stated)) continue;
+    if (stated.length && group.every((o) => !o.stated)) continue;
     const smallerApart = group.length === cluster.length && apart(group, cluster) && clearlySmaller(group, cluster);
     if (group.length > cluster.length || smallerApart) cluster = group;
   }
@@ -954,7 +954,7 @@ function solveHexLattice({ boxes, probe, scale, otherProbe }) {
     for (const outward of [-HAND_PX, -HAND_PX / 2, HAND_PX / 2, HAND_PX]) {
       if (nodes.some((n) => Math.min(n.side.x, n.side.y) <= 2 * outward)) continue;
       const tried = placeFrom(start, outward).settled;
-      if (tried.length !== placed.length || !tried.every((n) => placed.some((p) => p.index === n.index))) continue;
+      if (tried.length !== placed.length || tried.some((n) => placed.every((p) => !(p.index === n.index)))) continue;
       readAgain(tried);
       const asDrawn = tried.map((n) => ({ ...n, side: nodes.find((m) => m.index === n.index).side }));
       if (!bothSpread(asDrawn)) continue;
@@ -1165,11 +1165,11 @@ export function fitHexLattice({ boxes = [], probe = null, scale = { x: 1, y: 1 }
   // shape gate only because the stretch bent its proportions toward the other
   // family's hex, and then the honest box is the one the image reading keeps.
   const image = readHexLattice({ boxes, probe, scale: { x: 1, y: 1 }, otherProbe, lattice, read: "image" });
-  const imageStands =
-    image.ok &&
-    (!canvas.ok ||
-      (image.used > canvas.used && (!image.warnings.length || canvas.warnings.length > 0)) ||
-      (image.used === canvas.used && canvas.warnings.length > 0 && !image.warnings.length && clearlySmallerHex(image, canvas)));
+  const imageStands
+    = image.ok
+      && (!canvas.ok
+        || (image.used > canvas.used && (!image.warnings.length || canvas.warnings.length > 0))
+        || (image.used === canvas.used && canvas.warnings.length > 0 && !image.warnings.length && clearlySmallerHex(image, canvas)));
   return imageStands ? image : canvas;
 }
 
@@ -1181,7 +1181,7 @@ export function fitHexLattice({ boxes = [], probe = null, scale = { x: 1, y: 1 }
 function clearlySmallerHex(a, b) {
   const spread = Math.log(1 + HEX_SIZE_SPREAD);
   const smallerBy = (axis) => Math.log(b[axis] / a[axis]);
-  return ["sizeX", "sizeY"].some((axis) => smallerBy(axis) > spread) && !["sizeX", "sizeY"].some((axis) => smallerBy(axis) < -spread);
+  return ["sizeX", "sizeY"].some((axis) => smallerBy(axis) > spread) && ["sizeX", "sizeY"].every((axis) => !(smallerBy(axis) < -spread));
 }
 
 /** One reading of `fitHexLattice`'s boxes, in the proportions `scale` gives them; `read` names which. */

@@ -26,14 +26,14 @@ import { fileURLToPath } from "node:url";
 import { openBook, pageItems } from "../../scripts/importer/extract.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const FILE =
-  "C:\\Proj\\acks-reference\\ACKSII\\ACKSII_System_Compatibility_Guide_FINAL_r4_2nd_Printing.pdf";
+const FILE
+  = "C:\\Proj\\acks-reference\\ACKSII\\ACKSII_System_Compatibility_Guide_FINAL_r4_2nd_Printing.pdf";
 const OUT = path.join(HERE, "..", "..", "register", "_refs", "conversion.json");
 const PAGES = [8, 9, 10, 11, 12];
 const CATEGORIES = ["attribute", "class", "monster", "spell", "magicitem"];
 
-const norm = (s) => s.replace(/\s+/g, " ").trim();
-const squash = (s) => norm(s).toLowerCase().replace(/[^a-z]/g, "");
+const norm = (s) => s.replaceAll(/\s+/g, " ").trim();
+const squash = (s) => norm(s).toLowerCase().replaceAll(/[^a-z]/g, "");
 
 /** Group a page's items into rows by baseline. */
 function rowsOf(items, tol = 3) {
@@ -50,7 +50,7 @@ function rowsOf(items, tol = 3) {
 function columnStarts(items) {
   const xs = [...items].map((i) => i.x).sort((a, b) => a - b);
   const starts = [];
-  for (const x of xs) if (!starts.length || x - starts[starts.length - 1] > 30) starts.push(x);
+  for (const x of xs) if (!starts.length || x - starts.at(-1) > 30) starts.push(x);
   return starts;
 }
 
@@ -60,7 +60,7 @@ for (const p of PAGES) {
   const { items, width } = await pageItems(doc, p);
   // Table region: everything below the first "OGL <category>" heading.
   const all = rowsOf(items.filter((it) => it.h < 12 && it.y > 60));
-  const headerRows = all.filter((r) => /^ogl/.test(squash(r.items.map((i) => i.str).join(""))));
+  const headerRows = all.filter((r) => squash(r.items.map((i) => i.str).join("")).startsWith("ogl"));
   if (!headerRows.length) continue;
   // Column boundaries come from the HEADING row: its cells are compact and well
   // separated, whereas long data names split across runs and would place a
@@ -97,9 +97,9 @@ for (const p of PAGES) {
         if (/^(deleted|not\s*present)/i.test(from)) continue; // status leaked left
         if (/ACKS\s*II|Compat|^Stem\b/i.test(from)) continue; // furniture leaked left
         if (/Compat|^Stem\b/i.test(to)) continue;
-        if (!/[A-Za-z]{3}/.test(from)) continue;
+        if (!/[A-Z]{3}/i.test(from)) continue;
         const status = /not\s*present/i.test(to) ? "absent" : /deleted\s*from/i.test(to) ? "deleted" : "renamed";
-        if (status === "renamed" && (!/[A-Za-z]{3}/.test(to) || /ACKS\s*II/i.test(to))) continue;
+        if (status === "renamed" && (!/[A-Z]{3}/i.test(to) || /ACKS\s*II/i.test(to))) continue;
         rows.push({ from, to, category, status });
       }
     }
@@ -123,7 +123,7 @@ console.error(`conversions: ${Object.keys(table).length} unique — ${JSON.strin
 if (process.argv.includes("--write")) {
   fs.writeFileSync(
     OUT,
-    JSON.stringify(
+    `${JSON.stringify(
       {
         registry: "conversion",
         shape: "table",
@@ -132,7 +132,7 @@ if (process.argv.includes("--write")) {
       },
       null,
       2,
-    ) + "\n",
+    )}\n`,
   );
   console.error(`wrote ${OUT}`);
 } else {

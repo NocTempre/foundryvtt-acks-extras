@@ -77,7 +77,7 @@ function behindEdits(list, id, ref) {
   let frontId = null;
   let frontLayer = null;
   if (ref) {
-    [frontId, frontLayer] = String(ref).split(":");
+    [frontId, frontLayer] = String(ref).split(":", 2);
     const front = list.find((thing) => thing.id === frontId);
     if (!front || frontId === id || !LAYER_NAMES.includes(frontLayer)) return { edits: [], refusal: KEYING_REFUSAL.FRONT };
     const items = list.map((thing) => ({ key: `thing:${thing.id}`, layers: thing.layers }));

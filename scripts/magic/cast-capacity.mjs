@@ -72,7 +72,7 @@ export function traditionFor(casting, { extras: flag, lvl, class: systemClass, c
   const sources = new Set(spellTraditions(extras, systemClass));
   for (const tradition of casting ?? []) {
     const keys = new Set([foldKey(tradition?.key), foldKey(tradition?.label)].filter(Boolean));
-    if (![...keys].some((k) => sources.has(k))) continue;
+    if ([...keys].every((k) => !sources.has(k))) continue;
     return { tradition, spellLevel: levelUnder(extras, lvl, keys) };
   }
   return null;
@@ -109,7 +109,7 @@ export function isOffList(casting, { extras: flag, cookbook } = {}) {
   const lists = castFrom(casting);
   if (!lists.length) return false;
   const sources = spellTraditions(extrasUnder(casting, flag, cookbook), "");
-  return sources.length > 0 && !sources.some((s) => lists.some((keys) => keys.has(s)));
+  return sources.length > 0 && sources.every((s) => lists.every((keys) => !keys.has(s)));
 }
 
 /**
@@ -280,7 +280,7 @@ export function spellStanding({ casting = [], pools = [], spells = [], coreSpell
   });
   const castsFrom = new Set(traditions.flatMap((t) => [foldKey(t.key), foldKey(t.label)]).filter(Boolean));
   const rest = read
-    .filter(({ lists }) => !lists.some((l) => castsFrom.has(l.source)))
+    .filter(({ lists }) => lists.every((l) => !castsFrom.has(l.source)))
     .map(({ s, lists }) => ({ ref: s.ref, name: s.name, level: levelOf(s.lvl), lists, own: null, also: [], offList: isOffList(traditions, s) }));
   return { mode: "lists", levels: [], groups, other: bucketByLevel(rest) };
 }

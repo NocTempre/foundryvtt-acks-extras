@@ -205,7 +205,7 @@ eq("one equal to the page is stamped, holding nothing", [sameRun.edits, sameRun.
 // What the editor does to a block without changing a word: attribute order, an
 // anchor's href dropped, a reflowed line, a non-breaking space.
 const reserialized = (block) =>
-  block.replace(/<div class="([^"]*)" data-acks-entry="([^"]*)">/, '<div data-acks-entry="$2" class="$1">\n').replace(/ href="#"/g, "").replace(/<\/p>/g, "</p>\n").replace("Later opening.", "Later&nbsp;opening.");
+  block.replace(/<div class="([^"]*)" data-acks-entry="([^"]*)">/, '<div data-acks-entry="$2" class="$1">\n').replaceAll(' href="#"', "").replaceAll("</p>", "</p>\n").replace("Later opening.", "Later&nbsp;opening.");
 const reflowed = reserialized(lBlock);
 ok("the fixture's markup differs from the block but reads the same", reflowed !== lBlock && blockDigest(reflowed) === blockDigest(lBlock));
 const reflowedPlace = applied(shared, { "system.notes": swapBookText(shared.system.notes, L.id, reflowed) });

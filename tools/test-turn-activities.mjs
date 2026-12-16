@@ -23,9 +23,9 @@ const test = async (name, fn) => {
   try {
     await fn();
     passed++;
-  } catch (err) {
+  } catch (error) {
     console.error(`FAIL ${name}`);
-    throw err;
+    throw error;
   }
 };
 
@@ -508,7 +508,7 @@ await test("a harvest-shaped activity can say what it lacks and ask the Judge to
     have.add("tools");
     assert.deepEqual(lockActivity({}, { actorId: "A", actor: a, key: "gather", option: "pelt" }).missing, ["identified"]);
     have.add("identified");
-    let plan = lockActivity({}, { actorId: "A", actor: a, key: "gather", option: "pelt" }).plan;
+    const plan = lockActivity({}, { actorId: "A", actor: a, key: "gather", option: "pelt" }).plan;
     let step = advanceTurn(plan, 1);
     assert.equal(step.due.length, 0);
     step = advanceTurn(step.plan, 2);

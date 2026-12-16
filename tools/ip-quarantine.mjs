@@ -53,9 +53,9 @@ const stagedPaths = () => nulList(git(["diff", "--cached", "--name-only", "--no-
 function headPaths() {
   try {
     git(["rev-parse", "--verify", "--quiet", "HEAD^{commit}"]);
-  } catch (e) {
-    if (e.status === 1) return new Set();
-    throw e;
+  } catch (error) {
+    if (error.status === 1) return new Set();
+    throw error;
   }
   return new Set(nulList(git(["ls-tree", "-r", "-z", "--name-only", "HEAD"])));
 }
@@ -68,7 +68,7 @@ const listable = (file) => !/[\n\r]/u.test(file);
  * top of the work tree, with the characters a pattern reads as wildcards, and
  * the trailing spaces it would drop, escaped.
  */
-const ignoreLine = (file) => `/${file.replace(/[\\*?[]/gu, "\\$&").replace(/ +$/u, (spaces) => "\\ ".repeat(spaces.length))}`;
+const ignoreLine = (file) => `/${file.replaceAll(/[\\*?[]/gu, "\\$&").replace(/ +$/u, (spaces) => "\\ ".repeat(spaces.length))}`;
 
 /** Refuse the commit: a hook that exits non-zero stops it. */
 function stop(...lines) {

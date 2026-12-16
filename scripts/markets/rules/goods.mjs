@@ -24,7 +24,7 @@ export const marketsFlagOf = (itemData) => itemData?.flags?.[MODULE_ID]?.[ITEM_F
  */
 export function isMasterwork(itemData, contents = []) {
   const explicit = marketsFlagOf(itemData).masterwork;
-  if (explicit != null) return !!explicit;
+  if (explicit != null) return Boolean(explicit);
   if (variationsAmong(contents).some((v) => familyOf(v.system?.key) === "masterwork")) return true;
   return /masterwork/i.test(String(itemData?.name ?? ""));
 }
@@ -37,7 +37,7 @@ export function isMasterwork(itemData, contents = []) {
  */
 export function isTemplateCopy(itemData) {
   const bag = itemData?.flags?.[MODULE_ID];
-  return !!(bag?.skin || bag?.[FLAG_TEMPLATE_PART]);
+  return Boolean(bag?.skin || bag?.[FLAG_TEMPLATE_PART]);
 }
 
 /**

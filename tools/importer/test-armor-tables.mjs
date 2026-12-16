@@ -43,7 +43,7 @@ check("Plate Barding flagged as barding", barding?.flags["acks-extras"].armor.ba
 check("Plate Barding maps to a heavy type", barding?.system.type === "heavy");
 check("Plate Barding models size scaling, not a fake number", barding?.flags["acks-extras"].armor.sizeScales === true && barding?.system.cost === undefined);
 check("Plate Barding names its material", barding?.flags["acks-extras"].armor.material === "plate");
-check("Plate Barding's description is the stamped block alone", /data-acks-entry/.test(barding?.system.description ?? "") && !/<em>/.test(barding?.system.description ?? ""));
+check("Plate Barding's description is the stamped block alone", (barding?.system.description ?? "").includes("data-acks-entry") && !(barding?.system.description ?? "").includes("<em>"));
 const spiked = byName["barding, spiked"] && bindArmorRow(byName["barding, spiked"], "x", "y");
 check("Spiked Barding is a modifier, not a base suit", spiked?.flags["acks-extras"].armor.modifier === true && !("costMultiplier" in spiked.flags["acks-extras"].armor));
 

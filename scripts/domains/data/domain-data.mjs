@@ -174,11 +174,11 @@ export class DomainData extends foundry.abstract.TypeDataModel {
 
   /** Every place this domain holds, deduped. */
   get placeUuids() {
-    return [...new Set((this.holdings ?? []).map((h) => h.uuid).filter((u) => !!u))];
+    return [...new Set((this.holdings ?? []).map((h) => h.uuid).filter((u) => Boolean(u)))];
   }
 
   /** Is there a lord this domain answers to — a liege domain, or one the record names? */
   get hasLiege() {
-    return !!(this.parentUuid || this.liegeName);
+    return Boolean(this.parentUuid || this.liegeName);
   }
 }

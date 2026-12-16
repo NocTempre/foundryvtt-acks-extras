@@ -127,8 +127,10 @@ function dominantAlias(pd) {
   return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
 }
 
-/** The first display heading in a page's first column — a hard stop for a
- *  block continuing onto it, whatever the sub-headings say. */
+/**
+ * The first display heading in a page's first column — a hard stop for a
+ *  block continuing onto it, whatever the sub-headings say.
+ */
 function headingTop(pd, cols) {
   const head = pd.items
     .filter((it) => it.h >= HEADING_MIN_H && colOf(it.x, cols) === 0 && it.y > DEF_TOP_BAND)
@@ -235,7 +237,7 @@ function columnFlow(pd, cols, col, stopFound, isAnchor, bodyAlias = null, openDe
   const gridRow = (ln) => ln.some((it) => it.h >= 7) && isGridLine(ln);
   let yMin = DEF_TOP_BAND;
   const g = rows.findIndex(gridRow);
-  if (g >= 0 && !rows.slice(0, g).some(isProse)) {
+  if (g !== -1 && !rows.slice(0, g).some(isProse)) {
     let k = g;
     while (k < rows.length && !isProse(rows[k])) k++;
     yMin = k < rows.length ? rows[k][0].y - 2 : yStop;
@@ -278,7 +280,7 @@ function lineRight(pd, cols, col, it) {
     .sort((a, b) => a.x - b.x)
     .map((o) => o.str)
     .join("")
-    .replace(/\s+/g, " ")
+    .replaceAll(/\s+/g, " ")
     .trim();
 }
 
@@ -404,15 +406,15 @@ async function pageFlow(doc, page, assists, isStop, openDepth = 0) {
   const head2 = rows2.find((ln) => ln[0].h >= HEADING_MIN_H || (ln[0].h >= DEF_BODY_MAX_H && !ln.some(isBodyRun)));
   const stop2 = isStop ? rows2.find((ln) => Math.abs(ln[0].x - cols2[0]) < 15 && isStop(joinLine(ln))) : null;
   const section2 = firstSection(pd2, cols2, 0, rows2, dominantAlias(pd2), openDepth);
-  const yEnd =
-    Math.min(
+  const yEnd
+    = Math.min(
       head2?.[0].y ?? pd2.height,
       stop2?.[0].y ?? pd2.height,
       section2?.y ?? pd2.height,
       tableTop(rows2, DEF_TOP_BAND) ?? pd2.height,
     ) - 2;
   const kept = contiguousRows(rows2.filter((ln) => ln.some(isBodyRun)), yEnd);
-  const yKept = kept.length ? kept[kept.length - 1][0].y + 4 : -Infinity;
+  const yKept = kept.length ? kept.at(-1)[0].y + 4 : -Infinity;
   const items = rows2
     .flat()
     .filter((it) => it.h < DEF_BODY_MAX_H && it.y < Math.min(yEnd, yKept));
@@ -427,8 +429,10 @@ async function pageFlow(doc, page, assists, isStop, openDepth = 0) {
 const isGridLine = (ln) =>
   ln.length >= 3 && ln.slice(1).filter((r, i) => r.x - (ln[i].x + (ln[i].w ?? 0)) > 12).length >= 2;
 
-/** How far a table's caption and header rows reach above its first data row,
- *  and how far below a caption that row can sit. */
+/**
+ * How far a table's caption and header rows reach above its first data row,
+ *  and how far below a caption that row can sit.
+ */
 const GRID_BAND = 60;
 
 /** One column's runs, grouped into printed lines, top to bottom. */
@@ -444,7 +448,7 @@ function columnRows(pd, cols, col) {
 }
 
 /** A row's joined text, spaces squashed — extraction welds words together. */
-const joinLine = (ln) => ln.map((i) => i.str).join("").replace(/\s+/g, " ").trim();
+const joinLine = (ln) => ln.map((i) => i.str).join("").replaceAll(/\s+/g, " ").trim();
 
 /**
  * Where prose in a column gives way to a table: the first gridded line below
@@ -455,7 +459,7 @@ const joinLine = (ln) => ln.map((i) => i.str).join("").replace(/\s+/g, " ").trim
  */
 function tableTop(rows, fromY) {
   const i = rows.findIndex((ln) => ln[0].y > fromY && isGridLine(ln));
-  if (i < 0) return null;
+  if (i === -1) return null;
   let top = rows[i];
   for (let k = i - 1; k >= 0; k--) {
     if (rows[k][0].y <= fromY || top[0].y - rows[k][0].y > GRID_BAND) break;
@@ -476,7 +480,7 @@ function contiguousRows(rows, yEnd) {
   for (const ln of rows) {
     if (ln[0].y >= yEnd) break;
     if (kept.length) {
-      const gap = ln[0].y - kept[kept.length - 1][0].y;
+      const gap = ln[0].y - kept.at(-1)[0].y;
       const pitch = gaps.length ? [...gaps].sort((a, b) => a - b)[Math.floor(gaps.length / 2)] : gap;
       if (gap > pitch * 3) break;
       gaps.push(gap);
@@ -488,7 +492,7 @@ function contiguousRows(rows, yEnd) {
 
 const LABEL_RE = /^[A-Z][A-Za-z ()'/]{0,28}:$/;
 const DICE_RE = /\d*d\d+(?:[×xX]\d+)?(?:[+-]\d+)?/; // mirrors scripts/executor.mjs
-const cleanSeg = (s) => (s ?? "").replace(/[\uE000-\uF8FF′″]/g, "").replace(/\s+/g, " ").trim();
+const cleanSeg = (s) => (s ?? "").replaceAll(/[\uE000-\uF8FF′″]/g, "").replaceAll(/\s+/g, " ").trim();
 // A real damage segment: dice, a flat number, or a "by weapon" placeholder
 // (mirror of executor.isDamageSeg — must stay identical so segment COUNT
 // matches at runtime and color picks line up).
@@ -534,7 +538,7 @@ function dropCaptionLines(residual, boxes) {
   const used = new Set();
   for (const line of lines) {
     const band = bands.findIndex((b, i) => !used.has(i) && line.items.every((it) => inBoxRaw(it, b)));
-    if (band < 0) continue;
+    if (band === -1) continue;
     used.add(band);
     for (const it of line.items) dropped.add(it);
   }
@@ -611,7 +615,7 @@ function compileRegisters(refs) {
     }
     const table = {};
     for (const [token, row] of Object.entries(reg.tokens ?? {})) {
-      const key = reg.tokenEncoding === "puaHex" ? String.fromCodePoint(parseInt(token, 16)) : token;
+      const key = reg.tokenEncoding === "puaHex" ? String.fromCodePoint(Number.parseInt(token, 16)) : token;
       table[key] = row;
     }
     tables[name] = table;
@@ -736,7 +740,7 @@ function dropStatBracket(instr, pd, id) {
   const first = runsIn(pd, instr)[0];
   const cut = first ? first.str.search(/\s*\([^)]*\)\s*$/) : -1;
   if (cut < 0) throw new Error(`${id}: assists.statDropBracket, and the stat's first run ends in no bracket`);
-  instr.fixes = { ...(instr.fixes ?? {}), keepPrefix: { 0: cut } };
+  instr.fixes = { ...instr.fixes, keepPrefix: { 0: cut } };
 }
 
 /**
@@ -778,10 +782,10 @@ function paragraphBoxes(lines, x0, x1, gapMin = null) {
   const paras = [[lines[0]]];
   for (let i = 1; i < lines.length; i++) {
     if (opens(lines[i].y - lines[i - 1].y)) paras.push([]);
-    paras[paras.length - 1].push(lines[i]);
+    paras.at(-1).push(lines[i]);
   }
   return paras.map((ls) => ({
-    box: { x0, x1, y0: ls[0].y - 3, y1: ls[ls.length - 1].y + 3 },
+    box: { x0, x1, y0: ls[0].y - 3, y1: ls.at(-1).y + 3 },
   }));
 }
 
@@ -803,7 +807,7 @@ const SECTION_LABELS = {
  * a label opens its line, so a run of the same text further in (a word of a
  * sentence set as a run of its own) is prose.
  */
-const isSectionLabel = (it, x0) => !!SECTION_LABELS[it.str.trim()] && it.x - x0 < 14;
+const isSectionLabel = (it, x0) => Boolean(SECTION_LABELS[it.str.trim()]) && it.x - x0 < 14;
 
 /**
  * The columns a passage turns onto, as the body runs of each.
@@ -863,8 +867,8 @@ async function continuationColumns(doc, entryId, assists, { exclude = [], stopRu
     const ex = exclude.filter((b) => b.page === c.page);
     const items = cpd.items.filter(
       (it) =>
-        it.h < HEADING_MIN_H && inCol(it) && it.y >= from && it.y < hardEnd && it.str.trim() && !ex.some((b) => inBoxRaw(it, b.box)) &&
-        (it.y < end || it.y >= resume),
+        it.h < HEADING_MIN_H && inCol(it) && it.y >= from && it.y < hardEnd && it.str.trim() && ex.every((b) => !inBoxRaw(it, b.box))
+        && (it.y < end || it.y >= resume),
     );
     if (!items.length && !spoils) {
       warn(`${entryId}: continuation p.${c.page} column ${c.col} holds no body run`);
@@ -881,7 +885,7 @@ async function continuationColumns(doc, entryId, assists, { exclude = [], stopRu
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const camel = (s) =>
-  s.replace(/[^A-Za-z0-9 ]/g, "").split(/\s+/).filter(Boolean)
+  s.replaceAll(/[^A-Z0-9 ]/gi, "").split(/\s+/).filter(Boolean)
     .map((w, i) => (i ? cap(w.toLowerCase()) : w.toLowerCase())).join("");
 
 /**
@@ -975,9 +979,9 @@ async function compileMonster(doc, entry, kindRow, glyphChars, registers) {
     const candidates = [];
     if (assists.anchor) candidates.push(assists.anchor);
     candidates.push(entry.anchor.display);
-    const noParen = entry.anchor.display.replace(/\s*\([^)]*\)\s*/g, " ").replace(/\s+/g, " ").trim();
+    const noParen = entry.anchor.display.replaceAll(/\s*\([^)]*\)\s*/g, " ").replaceAll(/\s+/g, " ").trim();
     if (noParen && noParen !== entry.anchor.display) candidates.push(noParen);
-    const words = noParen.replace(/,/g, "").split(/\s+/).filter(Boolean);
+    const words = noParen.replaceAll(",", "").split(/\s+/).filter(Boolean);
     for (let i = 1; i < words.length; i++) candidates.push(words.slice(i).join(" "));
     for (const c of candidates) {
       anchor = anchors.find((a) => a.text.toLowerCase().startsWith(c.toLowerCase()));
@@ -1233,12 +1237,12 @@ async function compileMonster(doc, entry, kindRow, glyphChars, registers) {
     // punctuation: that box continues it, stays sectionless, and the executor
     // joins the two.
     let running = [...descParas].reverse().find((p) => p.section)?.section;
-    const prev = descParas[descParas.length - 1];
+    const prev = descParas.at(-1);
     let joins = false;
     if (prev && paras[0] && !paras[0].section) {
       const ppd = prev.page && prev.page !== page ? await pageItems(doc, prev.page) : pd;
       const prevText = joinRuns(runsIn(ppd, prev), prev.fixes, prev.dropText).trim();
-      joins = !!prevText && !/[.!?:;"”’)\]]$/.test(prevText);
+      joins = Boolean(prevText) && !/[.!?:;"”’)\]]$/.test(prevText);
     }
     paras.forEach((p, i) => {
       if (p.section) running = p.section;
@@ -1253,7 +1257,7 @@ async function compileMonster(doc, entry, kindRow, glyphChars, registers) {
 
   // Stat block ends where the column's line flow breaks after the last label.
   const statColItems = bodyIn(statPd, statX0, statX1, 0, statPd.height).sort((a, b) => a.y - b.y);
-  const lastLabelY = statLabels[statLabels.length - 1]?.y ?? 0;
+  const lastLabelY = statLabels.at(-1)?.y ?? 0;
   let statEnd = lastLabelY + 3;
   for (const it of statColItems) {
     if (it.y <= lastLabelY) continue;
@@ -1275,7 +1279,7 @@ async function compileMonster(doc, entry, kindRow, glyphChars, registers) {
   for (const line of toLines(statColItems)) {
     // Smallcaps runs join WITHOUT spaces ("secondarycharacteristics"), so
     // compare space-stripped.
-    const lineText = line.items.map((i) => i.str).join("").replace(/\s+/g, "").toLowerCase();
+    const lineText = line.items.map((i) => i.str).join("").replaceAll(/\s+/g, "").toLowerCase();
     if (/(secondarycharacteristics|primarycharacteristics|encounters)$/.test(lineText) && !lineText.includes(":")) {
       for (const it of line.items) dividerItems.add(it);
     }
@@ -1338,7 +1342,7 @@ async function compileMonster(doc, entry, kindRow, glyphChars, registers) {
     const dRuns = runsIn(statPd, { box: damageInstr.box });
     const aFixes = computeFixes(aRuns);
     const dFixes = computeFixes(dRuns);
-    const attacksText = joinRuns(aRuns, aFixes ?? {}, attacksInstr.dropText).replace(/\s+/g, " ").trim();
+    const attacksText = joinRuns(aRuns, aFixes ?? {}, attacksInstr.dropText).replaceAll(/\s+/g, " ").trim();
     const damageRaw = joinRuns(dRuns, dFixes ?? {}, damageInstr.dropText);
 
     // Names + damage are parsed at RUNTIME by the shared attackModel; the
@@ -1378,12 +1382,12 @@ async function compileMonster(doc, entry, kindRow, glyphChars, registers) {
         .filter((it) => [...it.str].some((ch) => glyphChars.has(ch)))
         .sort((a, b) => storyRank(a) - storyRank(b) || a.y - b.y || a.x - b.x);
       const runs = await glyphColorRuns(doc, statPage, [...glyphChars].map((ch) => ch.codePointAt(0)));
-      const aligned =
-        pageGlyphItems.length === runs.length &&
-        pageGlyphItems.every((it, j) => {
-          const g = [...it.str].find((ch) => glyphChars.has(ch));
-          return g && runs[j].text.includes(g);
-        });
+      const aligned
+        = pageGlyphItems.length === runs.length
+          && pageGlyphItems.every((it, j) => {
+            const g = [...it.str].find((ch) => glyphChars.has(ch));
+            return g && runs[j].text.includes(g);
+          });
       if (aligned) {
         const inDamage = pageGlyphItems
           .map((it, j) => ({ it, j }))
@@ -1709,8 +1713,8 @@ async function compileMonsterTemplate(doc, entry, kindRow, bookCtx) {
       // pi === -1: the stat block sits LEFT of every prose column (mirrored
       // pages print stats on the outer half) — span from the body's left edge
       // to the first prose column.
-      x0 = pi >= 0 ? proseCols[pi] - 8 : 42;
-      x1 = pi >= 0 ? (proseCols[pi + 1] ? proseCols[pi + 1] - 6 : pd0.width - 45) : proseCols[0] - 6;
+      x0 = pi !== -1 ? proseCols[pi] - 8 : 42;
+      x1 = pi !== -1 ? (proseCols[pi + 1] ? proseCols[pi + 1] - 6 : pd0.width - 45) : proseCols[0] - 6;
     } else {
       x0 = cols0[statColIdx] - 5;
       x1 = cols0[statColIdx + 1] ? cols0[statColIdx + 1] - 6 : pd0.width - 45;
@@ -1720,9 +1724,9 @@ async function compileMonsterTemplate(doc, entry, kindRow, bookCtx) {
     const colItems = pd0.items
       .filter((it) => it.h < HEADING_MIN_H && it.x >= x0 && it.x <= x1 && it.y > labels[0].y - 12)
       .sort((a, b) => a.y - b.y);
-    let end = labels[labels.length - 1].y + 3;
+    let end = labels.at(-1).y + 3;
     for (const it of colItems) {
-      if (it.y <= labels[labels.length - 1].y) continue;
+      if (it.y <= labels.at(-1).y) continue;
       if (it.y - end > 18) break;
       end = Math.max(end, it.y + 3);
     }
@@ -1730,11 +1734,11 @@ async function compileMonsterTemplate(doc, entry, kindRow, bookCtx) {
     // label — walk upward over divider-shaped lines only (never into prose).
     let top = labels[0].y - 12;
     const above = toLines(
-      pd0.items.filter((it) => it.h < HEADING_MIN_H && it.x >= x0 && it.x <= x1 && it.y < labels[0].y - 2)
+      pd0.items.filter((it) => it.h < HEADING_MIN_H && it.x >= x0 && it.x <= x1 && it.y < labels[0].y - 2),
     ).sort((a, b) => b.y - a.y);
     for (const line of above) {
       if (top - line.y > 22) break;
-      const text = line.items.map((i) => i.str).join("").replace(/\s+/g, "").toLowerCase();
+      const text = line.items.map((i) => i.str).join("").replaceAll(/\s+/g, "").toLowerCase();
       if (!/(primary|secondary)characteristics$|encounters$/.test(text)) break;
       top = line.y - 3;
     }
@@ -1750,7 +1754,7 @@ async function compileMonsterTemplate(doc, entry, kindRow, bookCtx) {
         .filter((it) => it.h < HEADING_MIN_H && it.x >= x0 && it.x <= x1 && it.y >= top && it.y <= end)
         .sort((a, b) => a.y - b.y);
       for (const line of toLines(colItems)) {
-        const lineText = line.items.map((i) => i.str).join("").replace(/\s+/g, "").toLowerCase();
+        const lineText = line.items.map((i) => i.str).join("").replaceAll(/\s+/g, "").toLowerCase();
         if (/(secondarycharacteristics|primarycharacteristics|encounters)$/.test(lineText) && !lineText.includes(":")) {
           for (const it of line.items) dividerItems.add(it);
         }
@@ -1802,9 +1806,9 @@ async function compileMonsterTemplate(doc, entry, kindRow, bookCtx) {
     const excluded = [...(gridBoxesByPage[p] ?? []), ...(p === page && statBox ? [statBox] : [])];
     const body = pd.items.filter(
       (it) =>
-        it.h < HEADING_MIN_H &&
-        it.y > 50 && it.x >= 45 && it.x <= pd.width - 45 &&
-        !inAnyBox(it, excluded)
+        it.h < HEADING_MIN_H
+        && it.y > 50 && it.x >= 45 && it.x <= pd.width - 45
+        && !inAnyBox(it, excluded),
     );
     // Run-in section headings, per AUTHORED column (listHeadings would
     // re-detect its own columns, and a page-wide line spans columns so the
@@ -1829,19 +1833,19 @@ async function compileMonsterTemplate(doc, entry, kindRow, bookCtx) {
         let items = line.items;
         if (items.length > 1 && /^\d+(?:\s*[–-]\s*\d+)?$/.test(items[0].str.trim())) items = items.slice(1);
         const first = items[0];
-        if (!first || !runinAnchors.some((c) => Math.abs(first.x - c) < 15)) continue;
+        if (!first || runinAnchors.every((c) => !(Math.abs(first.x - c) < 15))) continue;
         let acc = "";
         for (const it of items.slice(0, 3)) {
           // The closing colon may OPEN the next run (a run that starts with the
           // colon, JJ p143, MM p108) — that colon ends the run-in; the rest of
           // the run is body text.
           if (acc && it.str.startsWith(":")) {
-            const t2 = `${acc.trim().replace(/\s+/g, " ")}:`;
+            const t2 = `${acc.trim().replaceAll(/\s+/g, " ")}:`;
             if (runinRe.test(t2)) colRunins.push({ text: t2, y: first.y });
             break;
           }
           acc += (acc ? " " : "") + it.str;
-          const t2 = acc.trim().replace(/\s+/g, " ");
+          const t2 = acc.trim().replaceAll(/\s+/g, " ");
           if (t2.endsWith(":")) {
             if (runinRe.test(t2)) colRunins.push({ text: t2, y: first.y });
             break;
@@ -2122,10 +2126,10 @@ const AX_DIE_FUSED = /^(\s*\d+(?:\s*[-–]\s*\d+)?(?:\s*,\s*\d+(?:\s*[-–]\s*\d
 const AX_DIE_OPEN = /^(\d+)\s+or\s+(less|more)$/i;
 const axColOf = (x, cols) => colOf(x + AX_HANG, cols);
 
-const collapse = (s) => s.replace(/\s+/g, " ").trim();
+const collapse = (s) => s.replaceAll(/\s+/g, " ").trim();
 // Mirror of the executor's expect fold (NFKD + strip marks + alnum): anchor
 // FINDING must agree with runtime anchor CHECKING or a compiled entry stubs.
-const axFold = (s) => s.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+const axFold = (s) => s.normalize("NFKD").replaceAll(/\p{M}/gu, "").toLowerCase().replaceAll(/[^a-z0-9]/g, "");
 
 /**
  * A y-line of heading-height runs split into the segments that read as one
@@ -2139,7 +2143,7 @@ function axHeadSegments(ln, mid) {
     const prevEnd = items[i - 1].x + (items[i - 1].w ?? 0);
     const gap = items[i].x - prevEnd;
     if (gap > 30 || (gap > 8 && prevEnd < mid && items[i].x >= mid - 6)) segs.push([]);
-    segs[segs.length - 1].push(items[i]);
+    segs.at(-1).push(items[i]);
   }
   return segs;
 }
@@ -2158,8 +2162,8 @@ function axInlineHeads(pd) {
       const x0 = Math.min(...seg.map((i) => i.x));
       const x1 = Math.max(...seg.map((i) => i.x + (i.w ?? 0)));
       const beside = pd.items.some(
-        (i) => i.h <= AX_BODY_MAX_H && i.str.trim() && Math.abs(i.y - ln.y) < 2 &&
-          ((i.x + (i.w ?? 0) <= x0 + 3 && i.x + (i.w ?? 0) >= x0 - 6) || (i.x >= x1 - 3 && i.x <= x1 + 6)),
+        (i) => i.h <= AX_BODY_MAX_H && i.str.trim() && Math.abs(i.y - ln.y) < 2
+          && ((i.x + (i.w ?? 0) <= x0 + 3 && i.x + (i.w ?? 0) >= x0 - 6) || (i.x >= x1 - 3 && i.x <= x1 + 6)),
       );
       if (beside) seg.forEach((i) => out.add(i));
     }
@@ -2167,7 +2171,8 @@ function axInlineHeads(pd) {
   return out;
 }
 
-/** Heading LINES (runs of heading height clustered by y), with joined text.
+/**
+ * Heading LINES (runs of heading height clustered by y), with joined text.
  * AX3 prints heading-size chapter banners down the outer margins; they are
  * furniture, not headings, so the margin bands are excluded here. `geom` is a
  * row's `assists.headingLines`, for a book whose headings the defaults miss:
@@ -2177,7 +2182,8 @@ function axInlineHeads(pd) {
  * the page's top band - 5) and `x0` (the left margin, default the book's
  * `headX0`, else 30). A book whose bands say `inlineHeads` drops a segment
  * with body-size text on its baseline within a word space of it, on either
- * side: a face change inside a sentence. */
+ * side: a face change inside a sentence.
+ */
 function axHeadingLines(pd, geom = {}) {
   const minH = geom.minH ?? pd.axBands?.headMinH ?? AX_HEAD_MIN_H;
   const topY = geom.topY ?? axTop(pd) - 5;
@@ -2217,22 +2223,24 @@ const AX_STAT_CLAUSE = /\b(MV|AC|HD|hp)\s*-?\d/;
 /** Any labelled figure of a quick-stat line, so that its continuation lines (damage, morale, experience) are met as well as its first: a line that holds one is set in the abbreviations' capitals and is never a heading. */
 const AX_STAT_FIGURE = /(?:\b(?:MV|AC|HD|hp|Dmg|ML|XP)|#AT)\s*[-+]?\d/;
 
-/** Whether a line reads as a capitals heading: four letters or more, capitals
+/**
+ * Whether a line reads as a capitals heading: four letters or more, capitals
  * two fifths of them at least, and no lowercase run past four letters. Small
  * capitals extract as a scatter of case ("O cu L u S"), so a capitals heading
- * is told by its lowercase being fragments, never words. */
+ * is told by its lowercase being fragments, never words.
+ */
 function readsAsCapitals(text) {
-  const letters = text.replace(/[^\p{L}]/gu, "");
+  const letters = text.replaceAll(/\P{L}/gu, "");
   if (letters.length < 4) return false;
-  if (letters.replace(/[^\p{Lu}]/gu, "").length < letters.length * 0.4) return false;
+  if (letters.replaceAll(/\P{Lu}/gu, "").length < letters.length * 0.4) return false;
   return !/\p{Ll}{5,}/u.test(text);
 }
 
 /** Whether a title's case carries nothing: `caseCarriesNothing`, or a title set in capitals with a few small capitals among them ("TOmb OF THE"), which that test takes for a natural case. A title of three fifths capitals qualifies, and a natural title never is. */
 function axSetInCapitals(text) {
   if (caseCarriesNothing(text)) return true;
-  const letters = text.replace(/[^\p{L}]/gu, "");
-  return readsAsCapitals(text) && letters.replace(/[^\p{Lu}]/gu, "").length >= letters.length * 0.6;
+  const letters = text.replaceAll(/\P{L}/gu, "");
+  return readsAsCapitals(text) && letters.replaceAll(/\P{Lu}/gu, "").length >= letters.length * 0.6;
 }
 
 // A line-break hyphen set as a run of its own. AX3 hangs them in the gutter, a
@@ -2354,7 +2362,7 @@ export function axStopLine(pd, { cols, col, fromY, geom = {}, face } = {}) {
     .filter((l) => axColOf(l.x0, cols) === col && l.y > fromY + 2)
     .sort((a, b) => a.y - b.y);
   if (mode == null) return below[0];
-  const own = new Set(face ?? []);
+  const own = new Set(face);
   if (!own.size) throw new Error("stopFace is selected and the flow was handed no anchor face");
   return below.find((l) => Math.max(...l.items.map((it) => it.h)) > AX_BODY_MAX_H || l.items.some((it) => own.has(it.alias)));
 }
@@ -2431,9 +2439,9 @@ async function axFlow(doc, entry, assists, start, exclude = new Set(), opts = {}
     );
     const items = pd.items.filter(
       (it) =>
-        axBody(pd, it) && !exclude.has(it) && !boxedOut(it) &&
-        it.x >= x0 && it.x <= x1 && it.y > fromY && it.y < stopY &&
-        it.y > axTop(pd),
+        axBody(pd, it) && !exclude.has(it) && !boxedOut(it)
+        && it.x >= x0 && it.x <= x1 && it.y > fromY && it.y < stopY
+        && it.y > axTop(pd),
     );
     if (items.length) segs.push({ page, pd, x0, x1, items });
     if (stopHead || sibY != null || assists.descStopY || opts.stopYOnce) return segs;
@@ -2473,8 +2481,8 @@ export function axAsideBoxes(pd, lines, box) {
   const own = new Set(lines.flatMap((ln) => ln.items));
   const aside = pd.items.filter(
     (it) =>
-      !axBody(pd, it) && (it.h <= AX_BODY_MAX_H || (!own.has(it) && it.str.trim())) &&
-      it.x >= box.x0 && it.x <= box.x1 && it.y >= box.y0 && it.y <= box.y1,
+      !axBody(pd, it) && (it.h <= AX_BODY_MAX_H || (!own.has(it) && it.str.trim()))
+      && it.x >= box.x0 && it.x <= box.x1 && it.y >= box.y0 && it.y <= box.y1,
   );
   if (!aside.length) return null;
   const boxes = [];
@@ -2484,7 +2492,7 @@ export function axAsideBoxes(pd, lines, box) {
     const beside = aside.some((a) => a.y >= y0 && a.y <= y1);
     const xs = ln.items.map((it) => it.x);
     const b = beside ? { x0: Math.min(...xs) - 1, x1: Math.max(...xs) + 1, y0, y1 } : { x0: box.x0, x1: box.x1, y0, y1 };
-    const last = boxes[boxes.length - 1];
+    const last = boxes.at(-1);
     if (!beside && last && !last.beside) last.y1 = y1;
     else boxes.push({ ...b, beside });
   });
@@ -2564,14 +2572,14 @@ function axParas(segs, anchorPage, opts = {}) {
       const gap = lines[i].y - lines[i - 1].y;
       const xJump = Math.abs(lines[i].x0 - lines[i - 1].x0) > 50;
       if (opens(gap) || (xJump && gap > median * 0.8)) groups.push([]);
-      groups[groups.length - 1].push(lines[i]);
+      groups.at(-1).push(lines[i]);
     }
     const opened = paras.length;
     for (const g of groups) {
       const first = g[0].items[0];
       const tag = opts.iconTags && AX_TAG_RE.test(first.str.trim()) ? AX_FIRST_TAG.exec(first.str) : null;
       if (tag) section = AX_ICON_SECTIONS[tag[1]] ?? tag[1].toLowerCase();
-      const box = { x0: seg.x0, x1: seg.x1, y0: g[0].y - 3, y1: g[g.length - 1].y + 3 };
+      const box = { x0: seg.x0, x1: seg.x1, y0: g[0].y - 3, y1: g.at(-1).y + 3 };
       const boxes = axAsideBoxes(seg.pd, g, box);
       const para = boxes ? { boxes } : { box };
       if (seg.page !== anchorPage) para.page = seg.page;
@@ -2690,9 +2698,11 @@ async function axPickArt(doc, fields, extraBoxes = [], assists = {}) {
   return null;
 }
 
-/** Chef-authored extra skips (assists.skips = [{page?, box, reason?}]): the
+/**
+ * Chef-authored extra skips (assists.skips = [{page?, box, reason?}]): the
  * escape hatch for recorded page furniture no heuristic should learn — a
- * table's Average-XP footer row, a decorative divider. */
+ * table's Average-XP footer row, a decorative divider.
+ */
 function axAssistSkips(skipsOut, assists, defaultPage) {
   for (const s of assists.skips ?? []) {
     const p = s.page ?? defaultPage;
@@ -2700,8 +2710,10 @@ function axAssistSkips(skipsOut, assists, defaultPage) {
   }
 }
 
-/** Residue triage across EVERY page an entry's instructions touch (a location
- * flows over pages; the folio on a continuation page needs its skip too). */
+/**
+ * Residue triage across EVERY page an entry's instructions touch (a location
+ * flows over pages; the folio on a continuation page needs its skip too).
+ */
 async function axResidueAll(doc, entryId, fields, seed = {}) {
   const pages = new Set();
   for (const instr of Object.values(fields)) {
@@ -2765,8 +2777,8 @@ function axAsideLines(pd, cols, box) {
   for (let c = 0; c < cols.length; c++) {
     const colItems = pd.items.filter(
       (it) =>
-        it.h <= AX_BODY_MAX_H && !axBody(pd, it) && axColOf(it.x, cols) === c &&
-        it.x >= box.x0 && it.x <= box.x1 && it.y > axTop(pd) && it.y <= box.y1,
+        it.h <= AX_BODY_MAX_H && !axBody(pd, it) && axColOf(it.x, cols) === c
+        && it.x >= box.x0 && it.x <= box.x1 && it.y > axTop(pd) && it.y <= box.y1,
     );
     for (const ln of toLines(colItems)) {
       const items = [...ln.items].sort((x, y) => x.x - y.x);
@@ -2782,7 +2794,7 @@ function axAsideLines(pd, cols, box) {
  * a range printed with spaces, "11c - l.", or any of them closed by a colon
  * where the page printed one for the stop.
  */
-const AX_RUNIN_KEY = /^\s*(\d+(?:[A-Za-z]\s*[-–]\s*[A-Za-z]|[A-Za-z]?(?:\s*[-–]\s*\d+[A-Za-z]?)?))\s*([.:])/;
+const AX_RUNIN_KEY = /^\s*(\d+(?:[A-Z]\s*[-–]\s*[A-Z]|[A-Z]?(?:\s*[-–]\s*\d+[A-Z]?)?))\s*([.:])/i;
 
 /**
  * Every line of a page that opens a run-in keyed area: a body-size line that
@@ -2825,7 +2837,7 @@ export function axKeyLines(pd, cols) {
       const own = AX_RUNIN_KEY.exec(first.str);
       if (!own || own[0].trim() !== first.str.trim() || !second || second.alias === bodyFace) continue;
       const title = headOf(line.items.slice(1), second.alias);
-      out.push({ line, col, key: own[1].replace(/\s+/g, ""), stop: own[2], head: [first, ...title], colon: closes(title), wrap: null });
+      out.push({ line, col, key: own[1].replaceAll(/\s+/g, ""), stop: own[2], head: [first, ...title], colon: closes(title), wrap: null });
       continue;
     }
     if (!m || face === bodyFace) continue;
@@ -2838,8 +2850,8 @@ export function axKeyLines(pd, cols) {
       const more = next ? headOf(next.line.items, face) : [];
       if (more.length && closes(more)) wrap = { line: next.line, head: more };
     }
-    const colon = closes(head) || !!wrap || (m[2] === ":" && head.length < line.items.length);
-    out.push({ line, col, key: m[1].replace(/\s+/g, ""), stop: m[2], head, colon, wrap });
+    const colon = closes(head) || Boolean(wrap) || (m[2] === ":" && head.length < line.items.length);
+    out.push({ line, col, key: m[1].replaceAll(/\s+/g, ""), stop: m[2], head, colon, wrap });
   }
   return out;
 }
@@ -2865,7 +2877,7 @@ function axRuninHeads(pd, cols) {
   const out = [];
   for (const { line, col } of axRuninLines(pd, cols)) {
     const end = line.items.findIndex((it) => it.alias === bodyFace || /:\s*$/.test(it.str));
-    if (end >= 0 && line.items[end].alias !== bodyFace) {
+    if (end !== -1 && line.items[end].alias !== bodyFace) {
       out.push({ line, col, head: line.items.slice(0, end + 1) });
       continue;
     }
@@ -2879,7 +2891,7 @@ function axRuninHeads(pd, cols) {
 
 /** A run-in heading's box: from its line's start to its last run's origin, so the prose set on after it stays out. */
 function axHeadBox(line, head) {
-  return { x0: line.x0 - 3, x1: head[head.length - 1].x + 2, y0: line.y - 5, y1: line.y + 4 };
+  return { x0: line.x0 - 3, x1: head.at(-1).x + 2, y0: line.y - 5, y1: line.y + 4 };
 }
 
 /**
@@ -2906,7 +2918,7 @@ function axRuninWraps(pd, cols) {
     // A hyphen hung in the gutter is a run of its own, which the next column's line may hold.
     const hung = pd.items.find((it) => AX_LONE_HYPHEN.test(it.str) && Math.abs(it.y - above.line.y) < 2 && it.x >= above.x1 - 4 && it.x <= box.x1);
     const words = above.line.items.filter((it) => !AX_LONE_HYPHEN.test(it.str));
-    const own = !hung && /[-‐‑]\s*$/u.test(words[words.length - 1]?.str ?? "");
+    const own = !hung && /[-‐‑]\s*$/u.test(words.at(-1)?.str ?? "");
     const first = withFixes({ box: hung ? { ...box, x1: Math.min(box.x1, hung.x - 0.5) } : box }, pd);
     if (own) first.fixes = { ...first.fixes, mergeHyphen: [runsIn(pd, first).length - 1] };
     const second = withFixes({ box: axHeadBox(h.line, h.head) }, pd);
@@ -2919,7 +2931,7 @@ function axRuninWraps(pd, cols) {
 /** What a heading's parts read as, the way the executor joins them: a space between parts unless one is glued on. */
 function axPartsRead(pd, parts) {
   return parts.reduce((title, part) => {
-    const piece = joinRuns(runsIn(pd, part), part.fixes).replace(/\s+/g, " ").trim();
+    const piece = joinRuns(runsIn(pd, part), part.fixes).replaceAll(/\s+/g, " ").trim();
     return title && !part.glue ? `${title} ${piece}` : `${title}${piece}`;
   }, "");
 }
@@ -2939,7 +2951,7 @@ export function axRuninHeadKeys(pd, assists = {}) {
       const instr = withFixes({ box: axHeadBox(h.line, h.head) }, pd);
       return { y: h.line.y, x0: h.line.x0, col: h.col, hash: printKey(joinRuns(runsIn(pd, instr), instr.fixes)) };
     }),
-    ...axRuninWraps(pd, cols).map((w) => ({ y: w.line.y, x0: w.line.x0, col: w.col, hash: printKey(axPartsRead(pd, w.parts)), wrap: true, headHash: printKey(joinRuns(runsIn(pd, { box: axHeadBox(w.headLine, w.head) })).replace(/\s+/g, " ").trim()) })),
+    ...axRuninWraps(pd, cols).map((w) => ({ y: w.line.y, x0: w.line.x0, col: w.col, hash: printKey(axPartsRead(pd, w.parts)), wrap: true, headHash: printKey(joinRuns(runsIn(pd, { box: axHeadBox(w.headLine, w.head) })).replaceAll(/\s+/g, " ").trim()) })),
   ];
 }
 
@@ -2977,10 +2989,10 @@ function axOpenRuninKey(entry, page, pd, cols) {
   const read = (name.parts ?? [name])
     .map((p) => joinRuns(runsIn(pd, p), p.fixes))
     .join(" ")
-    .replace(/[-]/g, "").replace(/\s+/g, " ").trim();
-  if (!opensWithNumber(read, number) || !(/:$/.test(read) || k.stop === ":")) throw new Error(`heading box for run-in key "${number}" on p.${page} reads other text`);
+    .replaceAll(/[-]/g, "").replaceAll(/\s+/g, " ").trim();
+  if (!opensWithNumber(read, number) || !(read.endsWith(":") || k.stop === ":")) throw new Error(`heading box for run-in key "${number}" on p.${page} reads other text`);
   const head = new Set([...k.head, ...(k.wrap?.head ?? [])]);
-  return { line: k.line, col: k.col, endY: k.line.y - 6, x1: k.head[k.head.length - 1].x, head, name };
+  return { line: k.line, col: k.col, endY: k.line.y - 6, x1: k.head.at(-1).x, head, name };
 }
 
 /**
@@ -3028,7 +3040,7 @@ const AX_FUSED_KEY = /^[A-Za-z]?\d+[A-Za-z]?[.:](?=\p{L})/u;
 function axSplitFusedKey(pd, instr) {
   const runs = runsIn(pd, instr);
   const i = runs.findIndex((r) => AX_FUSED_KEY.test(r.str));
-  if (i < 0) return instr;
+  if (i === -1) return instr;
   const cut = AX_FUSED_KEY.exec(runs[i].str)[0].length;
   const range = (from, to) => Array.from({ length: Math.max(0, to - from) }, (_, k) => from + k);
   const { box, fixes = {}, ...rest } = instr;
@@ -3042,7 +3054,8 @@ function axSplitFusedKey(pd, instr) {
   };
 }
 
-/** Shared skeleton: anchor + name check + flowed prose paragraphs. Anchors
+/**
+ * Shared skeleton: anchor + name check + flowed prose paragraphs. Anchors
  * are display headings by default; a run-in anchor instead matches a BODY-size
  * standalone line — AX3 sets its notable-resident names in small-caps body
  * type ("tRibune oRen vaLe"), which fold-comparison absorbs on both
@@ -3055,14 +3068,15 @@ function axSplitFusedKey(pd, instr) {
  * box on the reference copy; where no whole run-in line
  * answers, a title closed by a colon with prose set on after it is boxed by
  * its head. `anchor.display` /
- * `anchor.runin` compare words, for the headings that are nobody's name. */
+ * `anchor.runin` compare words, for the headings that are nobody's name.
+ */
 export async function axOpen(doc, entry) {
   const assists = entry.assists ?? {};
   const page = entry.pages[0];
   const pd = await pageItems(doc, page);
   const cols = axColumns(pd, assists);
   const hash = entry.anchor?.hash != null ? String(entry.anchor.hash) : null;
-  const runin = hash ? entry.anchor.as === "runin" : !!entry.anchor?.runin;
+  const runin = hash ? entry.anchor.as === "runin" : Boolean(entry.anchor?.runin);
   // A row anchored by its key number or by a key of its letters ships no label
   // to compare against, so its name is a `heading`: proven by that here, and
   // read for the binding.
@@ -3096,7 +3110,7 @@ export async function axOpen(doc, entry) {
       const instr = withFixes({ op: "heading", page, box: axHeadBox(h.line, h.head), hash }, pd);
       const read = readOf(instr);
       if (printKey(read) !== hash) continue;
-      a = { line: h.line, col: h.col, endY: h.line.y - 6, x1: h.head[h.head.length - 1].x, head: new Set(h.head) };
+      a = { line: h.line, col: h.col, endY: h.line.y - 6, x1: h.head.at(-1).x, head: new Set(h.head) };
       name = axSetInCapitals(read) ? { ...instr, caps: true } : instr;
       break;
     }
@@ -3105,7 +3119,7 @@ export async function axOpen(doc, entry) {
     for (const w of runin && !a && !assists.aside ? axRuninWraps(pd, cols) : []) {
       const read = axPartsRead(pd, w.parts);
       if (printKey(read) !== hash) continue;
-      a = { line: w.line, col: w.col, endY: w.headLine.y - 6, x1: w.head[w.head.length - 1].x, head: new Set(w.head) };
+      a = { line: w.line, col: w.col, endY: w.headLine.y - 6, x1: w.head.at(-1).x, head: new Set(w.head) };
       name = { op: "heading", page, parts: w.parts, hash, ...(axSetInCapitals(read) ? { caps: true } : {}) };
       break;
     }
@@ -3126,11 +3140,11 @@ export async function axOpen(doc, entry) {
       // standalone line — a sentence tail must never anchor.
       const rawLine = line.items.map((i) => i.str).join(" ");
       const suffix = t.endsWith(w) && t.length <= w.length + 14 && w.length >= 6 && !/[.,;!?]/.test(rawLine);
-      const hit =
-        t === w ||
-        (t.startsWith(w) && t.length <= w.length + 6) ||
-        (w.length >= 12 && t.startsWith(w.slice(0, 12)) && Math.abs(t.length - w.length) <= 4) ||
-        suffix;
+      const hit
+        = t === w
+          || (t.startsWith(w) && t.length <= w.length + 6)
+          || (w.length >= 12 && t.startsWith(w.slice(0, 12)) && Math.abs(t.length - w.length) <= 4)
+          || suffix;
       if (hit && suffix && !t.startsWith(w)) matchedOverride = collapse(rawLine);
       return hit;
     });
@@ -3144,7 +3158,7 @@ export async function axOpen(doc, entry) {
     // The box is what a Judge's copy is read through, so prove here that it
     // opens with the number: a box that caught the tail of the entry above
     // would compile clean and stub on every import.
-    const read = readOf(name).replace(/[\uE000-\uF8FF]/g, "").replace(/\s+/g, " ").trim();
+    const read = readOf(name).replaceAll(/[\uE000-\uF8FF]/g, "").replaceAll(/\s+/g, " ").trim();
     if (!opensWithNumber(read, name.number)) throw new Error(`heading box for "${name.number}" on p.${page} opens with other text`);
     // A numbered key set in small capitals extracts as a scatter of case; whoever
     // sets the name is told here that its case carries nothing, as for a hashed one.
@@ -3270,7 +3284,7 @@ function axLabelRun(spd, entry, assists, statPage) {
         const runs = [...ln.items].sort((p, q) => p.x - q.x);
         for (let r = 1; r < runs.length; r++) {
           const c = runs[r].str.indexOf(":");
-          if (c < 0) continue;
+          if (c === -1) continue;
           for (let s = r - 1; s >= 0; s--) {
             const letters = runs.slice(s, r).map((it) => it.str).join("") + runs[r].str.slice(0, c);
             if (printKey(letters) !== want) continue;
@@ -3297,11 +3311,11 @@ function axLabelRun(spd, entry, assists, statPage) {
   const exact = spd.items.find((it) => collapse(it.str) === label);
   const merged = exact ? null : spd.items.find((it) => collapse(it.str).startsWith(label) && it.y > axTop(spd));
   const loose = exact || merged ? null : spd.items.find(
-    (it) => /:$/.test(it.str.trim()) && collapse(it.str).toLowerCase().startsWith(label.replace(/:$/, "").toLowerCase()),
+    (it) => it.str.trim().endsWith(":") && collapse(it.str).toLowerCase().startsWith(label.replace(/:$/, "").toLowerCase()),
   );
   const labelRun = exact ?? merged ?? loose;
   if (!labelRun) throw new Error(`statline label "${label}" not found on p.${statPage}`);
-  return { labelRun, merged: !!merged, labelLength: label.length, label };
+  return { labelRun, merged: Boolean(merged), labelLength: label.length, label };
 }
 
 /**
@@ -3325,7 +3339,7 @@ function axStatCluster(pd, labelRun, x0, x1) {
   const sx1 = Math.max(...items.map((i) => i.x + (i.w ?? 0)));
   return {
     items: new Set(items),
-    box: { x0: labelRun.x - 3, x1: sx1 + 3, y0: cluster[0].y - 4, y1: cluster[cluster.length - 1].y + 4 },
+    box: { x0: labelRun.x - 3, x1: sx1 + 3, y0: cluster[0].y - 4, y1: cluster.at(-1).y + 4 },
   };
 }
 
@@ -3363,7 +3377,7 @@ async function compileWriteup(doc, entry, bookCtx) {
   const bodyH = hs[Math.floor(hs.length / 2)];
   const small = new Set(items.filter((it) => it.h < bodyH * 0.75));
   const x1 = Math.max(...items.map((i) => i.x + (i.w ?? 0)));
-  const box = { x0: block[0].x0 - 3, x1: x1 + 3, y0: block[0].y - 4, y1: block[block.length - 1].y + 4 };
+  const box = { x0: block[0].x0 - 3, x1: x1 + 3, y0: block[0].y - 4, y1: block.at(-1).y + 4 };
   const fields = { name, statline: withFixes({ op: "value", page, pattern: "writeup", box }, pd, small.size ? small : null, null) };
   if (cut >= 0) {
     // `axFlow` reads from `endY + 2` down, so the label line's own y clears it
@@ -3413,10 +3427,10 @@ async function compilePregen(doc, entry, _kindRow, bookCtx) {
     const [first, next] = r.items;
     const c = first.str.indexOf(":");
     if (c > 0) return printKey(first.str.slice(0, c)) === labelKey;
-    return !!next && /^\s*:/.test(next.str) && printKey(first.str) === labelKey;
+    return Boolean(next) && /^\s*:/.test(next.str) && printKey(first.str) === labelKey;
   };
   const cut = rows.findIndex(opensProse);
-  if (cut < 0) throw new Error(`no label after the name on p.${page} answers to writeup.proseLabelKey`);
+  if (cut === -1) throw new Error(`no label after the name on p.${page} answers to writeup.proseLabelKey`);
   const block = rows.slice(0, cut);
   if (!block.length) throw new Error(`no labelled lines under the name on p.${page}`);
   const blockItems = new Set(block.flatMap((r) => r.items));
@@ -3436,11 +3450,11 @@ async function compilePregen(doc, entry, _kindRow, bookCtx) {
     // a superscript's own row among them) and closes within its paragraph; a
     // run carrying text on the far side of either parenthesis is cut there.
     const labelAt = head.findIndex((r) => r.items[0].str.includes(":") || /^\s*:/.test(r.items[1]?.str ?? ""));
-    const classRuns = head.slice(0, labelAt < 0 ? head.length : labelAt).flatMap((r) => r.items);
+    const classRuns = head.slice(0, labelAt === -1 ? head.length : labelAt).flatMap((r) => r.items);
     const open = classRuns.findIndex((it) => it.str.includes("("));
-    if (open >= 0) {
+    if (open !== -1) {
       const end = headRuns.findIndex((it, i) => i >= open && it.str.includes(")"));
-      if (end < 0) throw new Error(`the class line's bracket on p.${page} does not close within its paragraph`);
+      if (end === -1) throw new Error(`the class line's bracket on p.${page} does not close within its paragraph`);
       if (/[\p{L}\p{N}]/u.test(headRuns[end].str.slice(headRuns[end].str.indexOf(")") + 1))) {
         throw new Error(`a run carries text past the class line's bracket on p.${page}`);
       }
@@ -3465,7 +3479,7 @@ async function compilePregen(doc, entry, _kindRow, bookCtx) {
       x0: Math.min(...its.map((i) => i.x)) - 3,
       x1: Math.max(...its.map((i) => i.x + (i.w ?? 0))) + 3,
       y0: mine[0].y - 4,
-      y1: mine[mine.length - 1].y + 4,
+      y1: mine.at(-1).y + 4,
     };
     const inBox = runsIn(seg.pd, { box });
     // A run the box encloses that is not the block's (an aside, a picture's
@@ -3476,7 +3490,7 @@ async function compilePregen(doc, entry, _kindRow, bookCtx) {
     inBox.forEach((r, i) => {
       if (keep.has(r)) keepAt[i] = keep.get(r);
     });
-    if (Object.keys(keepAt).length) part.fixes = { ...(part.fixes ?? {}), keepPrefix: keepAt };
+    if (Object.keys(keepAt).length) part.fixes = { ...part.fixes, keepPrefix: keepAt };
     parts.push(part);
   }
   const fields = { name, statline: { op: "value", page, pattern: "writeup", parts } };
@@ -3590,8 +3604,8 @@ async function compileNpc(doc, entry, kindRow, bookCtx) {
     });
     if (ownName) {
       warn(
-        `${entry.id}: anchorAtStatline, but p.${statPage} prints its own name line at y${ownName.y.toFixed(1)} ` +
-          "— anchor on that runin so the intro prose is reachable",
+        `${entry.id}: anchorAtStatline, but p.${statPage} prints its own name line at y${ownName.y.toFixed(1)} `
+        + "— anchor on that runin so the intro prose is reachable",
       );
     }
     // The name IS the label as printed — always right by construction, where a
@@ -3757,8 +3771,8 @@ export function gridBandParas(gpd, g, { entryId, gpage, page, after }) {
       const cellRuns = ln.items.filter((it) => it.x >= g.cellX0 && it.x <= g.cellX1);
       if (die) rows.push({ die, lines: [ln], cellRuns: [...cellRuns] });
       else if (rows.length && cellRuns.length) {
-        rows[rows.length - 1].lines.push(ln);
-        rows[rows.length - 1].cellRuns.push(...cellRuns);
+        rows.at(-1).lines.push(ln);
+        rows.at(-1).cellRuns.push(...cellRuns);
       } else if (g.continues === true && cellRuns.length) lead.push(ln);
     }
   }
@@ -3766,7 +3780,7 @@ export function gridBandParas(gpd, g, { entryId, gpage, page, after }) {
   const paras = [];
   if (lead.length) {
     if (!after) throw new Error(`${entryId}: grid band on p.${gpage} continues a row, and no row comes before it`);
-    paras.push(withFixes({ box: { x0: g.cellX0, x1: g.cellX1, y0: lead[0].y - 4, y1: lead[lead.length - 1].y + 4 }, section: after, ...(gpage !== page ? { page: gpage } : {}) }, gpd));
+    paras.push(withFixes({ box: { x0: g.cellX0, x1: g.cellX1, y0: lead[0].y - 4, y1: lead.at(-1).y + 4 }, section: after, ...(gpage !== page ? { page: gpage } : {}) }, gpd));
   }
   for (const r of rows) {
     // No x padding: neighbouring result columns abut, and a run starting on
@@ -3775,10 +3789,10 @@ export function gridBandParas(gpd, g, { entryId, gpage, page, after }) {
     // reaches the die column whether or not the band claims its dies.
     const { label: die, fusedLen, open } = dieOf(r.die);
     const x0 = g.claimDie || fusedLen ? g.dieX0 : g.cellX0;
-    const [y0, y1] = r.band ? [r.band.y0, r.band.y1] : [r.lines[0].y - 4, r.lines[r.lines.length - 1].y + 4];
+    const [y0, y1] = r.band ? [r.band.y0, r.band.y1] : [r.lines[0].y - 4, r.lines.at(-1).y + 4];
     const para = {
       box: { x0, x1: g.cellX1, y0, y1 },
-      section: `r${die.replace(/\s*[-–]\s*/g, "-").replace(/\s*,\s*/g, ",")}`,
+      section: `r${die.replaceAll(/\s*[-–]\s*/g, "-").replaceAll(/\s*,\s*/g, ",")}`,
       ...(open ? { open } : {}),
     };
     if (gpage !== page) para.page = gpage;
@@ -3814,8 +3828,8 @@ function detailKeyOf(text) {
   // Heading words are set in capitals; a body line that happens to end a
   // sentence on a number is mostly lower case. Small capitals extract as
   // stray lower-case letters, so the test is a majority, not every letter.
-  const letters = headed[1].replace(/[^A-Za-z]/g, "");
-  const upper = letters.replace(/[^A-Z]/g, "").length;
+  const letters = headed[1].replaceAll(/[^A-Z]/gi, "");
+  const upper = letters.replaceAll(/[^A-Z]/g, "").length;
   if (letters.length < 2 || upper / letters.length < 0.6) return null;
   return { section: `r${headed[2].replace(/\s*[-–]\s*/, "-")}`, end: 0 };
 }
@@ -3942,7 +3956,7 @@ export function rollTableDetails(pages, details, rowParas, page, entryId) {
         } else if (hit.section) {
           segs.push({ lines: [ln], hit, block: hit.section });
         } else {
-          segs[segs.length - 1].lines.push(ln);
+          segs.at(-1).lines.push(ln);
         }
         if (hit.section) {
           blocks.set(hit.section, []);
@@ -3957,7 +3971,7 @@ export function rollTableDetails(pages, details, rowParas, page, entryId) {
         // An unsplit paragraph keeps the builder's box; a split one takes line
         // bands that reach half the gap to a neighbouring line, never more.
         const top = seg.lines[0].y;
-        const foot = seg.lines[seg.lines.length - 1].y;
+        const foot = seg.lines.at(-1).y;
         const prev = segs[si - 1]?.lines.at(-1).y;
         const next = segs[si + 1]?.lines[0].y;
         const bounds = axBoundsOf(built);
@@ -4050,7 +4064,7 @@ export async function compileRollTable(doc, entry, kindRow) {
     for (const g of gridList) {
       const gpage = g.page ?? page;
       const gpd = await pageItems(doc, gpage);
-      paras.push(...gridBandParas(gpd, g, { entryId: entry.id, gpage, page, after: paras[paras.length - 1]?.section }));
+      paras.push(...gridBandParas(gpd, g, { entryId: entry.id, gpage, page, after: paras.at(-1)?.section }));
       if (g.headerSkip) (skipsOut[gpage] ??= []).push({ x0: g.dieX0 - 2, x1: g.cellX1 + 2, y0: g.headerSkip[0], y1: g.headerSkip[1], reason: "table-header" });
     }
     fields.rows = { op: "text", page, paras };
@@ -4101,8 +4115,8 @@ export async function compileRollTable(doc, entry, kindRow) {
             portions: [{ seg, lines: [ln] }],
           });
         } else if (rows.length) {
-          const row = rows[rows.length - 1];
-          const last = row.portions[row.portions.length - 1];
+          const row = rows.at(-1);
+          const last = row.portions.at(-1);
           if (last.seg === seg) last.lines.push(ln);
           else row.portions.push({ seg, lines: [ln] });
         } else {
@@ -4133,7 +4147,7 @@ export async function compileRollTable(doc, entry, kindRow) {
           const para = {
             box: {
               x0: portion.seg.x0, x1: portion.seg.x1,
-              y0: portion.lines[0].y - 3, y1: portion.lines[portion.lines.length - 1].y + 3,
+              y0: portion.lines[0].y - 3, y1: portion.lines.at(-1).y + 3,
             },
             section: `r${r.range}`,
           };
@@ -4193,7 +4207,7 @@ async function compileLegacyMonster(doc, entry, kindRow) {
   // Case-insensitive: "% in Lair:" prints lowercase on some pages. A label may
   // close with a period ("Wilderness Enc.:") or weld its value onto the colon
   // ("Armor Class:0"); the welded value is read back off the label's own run.
-  const labelRe = new RegExp(`^(${Object.keys(rowsMap).map((k) => k.replace(/[%()]/g, "\\$&")).join("|")})\\.?\\s*:\\s*(\\S+)?$`, "i");
+  const labelRe = new RegExp(`^(${Object.keys(rowsMap).map((k) => k.replaceAll(/[%()]/g, "\\$&")).join("|")})\\.?\\s*:\\s*(\\S+)?$`, "i");
   const rowsMapLower = Object.fromEntries(Object.entries(rowsMap).map(([k, v]) => [k.toLowerCase(), v]));
   // A page may stack SEVERAL variant blocks under one heading (MUMMY, ANIMAL
   // prints eight variants as two four-column blocks); assists.statBlockY pins
@@ -4205,7 +4219,7 @@ async function compileLegacyMonster(doc, entry, kindRow) {
     .sort((x, y) => x.y - y.y);
   if (!labels.length) throw new Error(`no legacy stat labels under "${entry.name}" p.${page}`);
   const blockY0 = labels[0].y;
-  const blockY1 = labels[labels.length - 1].y;
+  const blockY1 = labels.at(-1).y;
 
   // Variant headers sit between the heading (or block band top) and the first
   // label row.
@@ -4214,14 +4228,14 @@ async function compileLegacyMonster(doc, entry, kindRow) {
   ).flatMap((ln) => ln.items).sort((x, y) => x.x - y.x);
   // A label the kind does not list leaves its row inside the header band, and
   // the variant bands are then cut on that row's values: name it instead.
-  const strayLabel = variantRuns.find((r) => /^[A-Za-z%][^:]{1,24}:$/.test(collapse(r.str)) && r.x < labels[0].x + 4);
+  const strayLabel = variantRuns.find((r) => /^[A-Z%][^:]{1,24}:$/i.test(collapse(r.str)) && r.x < labels[0].x + 4);
   if (strayLabel) throw new Error(`stat label "${collapse(strayLabel.str)}" above the block is not a row of ${kindRow.id} (${entry.id} p.${page})`);
   let bandX0;
   let bandX1 = bX1;
   let claimLabels = true;
   if (assists.variantCol) {
     const idx = variantRuns.findIndex((r) => collapse(r.str).toLowerCase() === assists.variantCol.toLowerCase());
-    if (idx < 0) throw new Error(`variant column "${assists.variantCol}" not found for ${entry.id}`);
+    if (idx === -1) throw new Error(`variant column "${assists.variantCol}" not found for ${entry.id}`);
     bandX0 = variantRuns[idx].x - 6;
     if (variantRuns[idx + 1]) bandX1 = variantRuns[idx + 1].x - 6;
     claimLabels = idx === 0;
@@ -4314,7 +4328,7 @@ async function compileSettingTable(doc, entry) {
   for (const ln of lines) {
     const first = ln.items[0];
     if (first.alias !== body) rows.push({ label: first, lines: [ln] });
-    else if (rows.length) rows[rows.length - 1].lines.push(ln);
+    else if (rows.length) rows.at(-1).lines.push(ln);
     else throw new Error(`${entry.id}: the rows region opens on body text, not a label (p.${page} y${ln.y})`);
   }
   if (!rows.length) throw new Error(`${entry.id}: no row labels in the rows region p.${page}`);
@@ -4329,7 +4343,7 @@ async function compileSettingTable(doc, entry) {
     const x1 = next ? (labelEnd + next.x) / 2 : labelEnd + 2;
     labels.push(withFixes({ box: { x0: r.label.x - 2, x1, y0: r.label.y - 3, y1: r.label.y + 3 }, section }, pd));
     const y0 = r.lines[0].y - 3;
-    const y1 = r.lines[r.lines.length - 1].y + 3;
+    const y1 = r.lines.at(-1).y + 3;
     texts.push(withFixes({ box: { x0: region.x0 - 2, x1: region.x1, y0, y1 }, section }, pd, new Set([r.label])));
   });
   fields.labels = { op: "text", page, paras: labels };
@@ -4385,7 +4399,6 @@ async function compileOrganisation(doc, entry, compiled) {
     if (!paras.length) throw new Error(`no body paragraphs under the organisation's heading on p.${page}`);
     fields = { name: opened.name, description: { op: "text", page, paras } };
   } else {
-
     let found = null;
     for (let c = 0; c < cols.length && !found; c++) {
       const lines = toLines(bodyOf(c)).map((ln) => [...ln.items].sort((a, b) => a.x - b.x));
@@ -4396,7 +4409,7 @@ async function compileOrganisation(doc, entry, compiled) {
           found = { col: c, parts: [{ run: single }] };
           break;
         }
-        const last = words[words.length - 1];
+        const last = words.at(-1);
         const next = lines[i + 1]?.find(isWord);
         if (!last || !next || next.y - last.y > 16 || printKey(`${last.str}${next.str}`) !== hash) continue;
         const ownHyphen = /[-‐‑]\s*$/u.test(last.str);
@@ -4417,7 +4430,7 @@ async function compileOrganisation(doc, entry, compiled) {
       return part;
     });
     const read = parts.reduce((title, part) => {
-      const piece = joinRuns(runsIn(pd, part), part.fixes).replace(/\s+/g, " ").trim();
+      const piece = joinRuns(runsIn(pd, part), part.fixes).replaceAll(/\s+/g, " ").trim();
       return title && !part.glue ? `${title} ${piece}` : `${title}${piece}`;
     }, "");
     if (printKey(read) !== hash) throw new Error(`the name's parts on p.${page} do not read back to the anchor hash`);
@@ -4430,14 +4443,14 @@ async function compileOrganisation(doc, entry, compiled) {
     const column = parasOf(found.col);
     const y = found.parts[0].run.y;
     const at = column.findIndex((p) => y >= axBoundsOf(p).y0 && y <= axBoundsOf(p).y1);
-    if (at < 0) throw new Error(`no paragraph on p.${page} holds the name`);
+    if (at === -1) throw new Error(`no paragraph on p.${page} holds the name`);
     const take = Math.max(1, Number(assists.paras) || 1);
     const paras = column.slice(at, at + take);
     // A paragraph the column ends mid-sentence goes on at the top of the next
     // one. The join is decided here, where the page can be seen, and shipped as
     // `continues`: the text op's own test for it reads a capital as a new start.
     const closes = (p) => /[.!?:;…"”’)\]]$/u.test(joinRuns(runsIn(pd, p), p.fixes).trim());
-    if (at + take >= column.length && !closes(paras[paras.length - 1])) {
+    if (at + take >= column.length && !closes(paras.at(-1))) {
       const over = found.col + 1 < cols.length ? parasOf(found.col + 1)[0] : null;
       if (!over) throw new Error(`the paragraph holding the name runs off p.${page}`);
       paras.push({ ...over, continues: true });
@@ -4488,7 +4501,7 @@ async function compileStrengthGrid(doc, entry, compiled) {
   const hash = String(entry.anchor?.hash ?? "");
   if (!a.anchorBox) throw new Error(`strength grid needs assists.anchorBox`);
   const titleRuns = runsIn(pd, { box: a.anchorBox });
-  const title = joinRuns(titleRuns).replace(/\s+/g, " ").trim();
+  const title = joinRuns(titleRuns).replaceAll(/\s+/g, " ").trim();
   if (!titleRuns.length || printKey(title) !== hash) throw new Error(`the title box on p.${page} does not read back to the anchor hash`);
   const fields = { name: { op: "heading", page, box: a.anchorBox, hash, ...(caseCarriesNothing(title) ? { caps: true } : {}) } };
   const grid = a.grids?.strength;
@@ -4510,7 +4523,7 @@ async function compileStrengthGrid(doc, entry, compiled) {
     .filter(Boolean);
   const levels = labels.filter((l) => /^\d+(?:st|nd|rd|th)$/iu.test(l)).length;
   if (!levels) throw new Error(`no level row in the label span on p.${page}`);
-  if (!labels.some((l) => /^total$/iu.test(l))) throw new Error(`no Total row in the label span on p.${page}`);
+  if (labels.every((l) => !/^total$/iu.test(l))) throw new Error(`no Total row in the label span on p.${page}`);
   return {
     kind: entry.kind, name: entry.name, cite: citeFor(entry.book, page), pages: entry.pages,
     ...(entry.meta ? { meta: entry.meta } : {}), strength: block, fields,
@@ -4532,7 +4545,7 @@ async function compileMarketRecord(doc, entry) {
   const nameRuns = runsIn(pd, { box: a.nameBox });
   const fixes = a.nameJoinSpace?.length ? { joinSpace: a.nameJoinSpace } : undefined;
   if (printKey(joinRuns(nameRuns, fixes)) !== hash) throw new Error(`the record heading on p.${page} does not read back to the anchor hash`);
-  const title = joinRuns(nameRuns, fixes).replace(/\s+/g, " ").trim();
+  const title = joinRuns(nameRuns, fixes).replaceAll(/\s+/g, " ").trim();
   const fields = { name: { op: "heading", page, box: a.nameBox, hash, ...(caseCarriesNothing(title) ? { caps: true } : {}), ...(fixes ? { fixes } : {}) } };
   for (const key of ["families", "marketClass"]) {
     const box = a[`${key}Box`];
@@ -4560,7 +4573,7 @@ async function compileDomainRecord(doc, entry, compiled, domainIds, seen) {
   const hash = String(entry.anchor?.hash ?? "");
   const nameRuns = runsIn(pd, { box: a.nameBox });
   const fixes = a.nameJoinSpace?.length ? { joinSpace: a.nameJoinSpace } : undefined;
-  const title = joinRuns(nameRuns, fixes).replace(/\s+/g, " ").trim();
+  const title = joinRuns(nameRuns, fixes).replaceAll(/\s+/g, " ").trim();
   if (printKey(title) !== hash) throw new Error(`the record heading on p.${page} does not read back to the anchor hash`);
   const fields = { name: { op: "heading", page, box: a.nameBox, hash, ...(caseCarriesNothing(title) ? { caps: true } : {}), ...(fixes ? { fixes } : {}) } };
   await emitGrids(doc, a.grids, fields, {});
@@ -4828,7 +4841,7 @@ async function compileHint(doc, entry, words, block, what) {
   const page = entry.pages[0];
   const pd = await pageItems(doc, page);
   const instr = withFixes({ op: "value", page, box: { x0: box.x0, x1: box.x1, y0: box.y0, y1: box.y1 }, pattern: "raw" }, pd);
-  const text = joinRuns(runsIn(pd, instr), instr.fixes).replace(/[\uE000-\uF8FF]/g, "").replace(/\s+/g, " ").trim();
+  const text = joinRuns(runsIn(pd, instr), instr.fixes).replaceAll(/[\uE000-\uF8FF]/g, "").replaceAll(/\s+/g, " ").trim();
   const bad = hintProblems(text, { hash, at, name }, words);
   if (bad.length) throw new Error(`${entry.id}: ${what} on p.${page}: ${bad.join("; ")}`);
   return {
@@ -4878,7 +4891,7 @@ export async function compileMapPlace(doc, entry) {
   if (!nameRuns.length) throw new Error(`${entry.id}: the name cell on p.${page} holds no run`);
   if (numberRuns.length !== 1 || numberRuns[0].str.trim() !== entry.name.slice(entry.name.lastIndexOf(" ") + 1)) throw new Error(`${entry.id}: the number cell on p.${page} does not hold the row's number`);
   const name = withFixes({ op: "heading", page, box: a.anchorBox, hash: key }, pd);
-  const title = joinRuns(nameRuns, name.fixes).replace(/\s+/g, " ").trim();
+  const title = joinRuns(nameRuns, name.fixes).replaceAll(/\s+/g, " ").trim();
   if (printKey(title) !== key) throw new Error(`${entry.id}: the name cell on p.${page} does not read back to the anchor hash`);
   if (caseCarriesNothing(title)) name.caps = true;
   const probe = { schema: "acks-cookbook/2", entries: { [entry.id]: { kind: entry.kind, fields: { name } } } };
@@ -4914,7 +4927,7 @@ async function compileClass(doc, entry, kindRow) {
   // header box short of its values, as it does for a continuation page below.
   const cols = assists.pageColumns?.[page] ?? detectColumns(pd.items);
   const fields = {};
-  const fold = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, "");
+  const fold = (s) => String(s).toLowerCase().replaceAll(/[^a-z0-9]/g, "");
 
   /* --- anchor / name --- */
   // Folded on both sides: a heading's glyph runs may join with no spaces at
@@ -4999,7 +5012,7 @@ async function compileClass(doc, entry, kindRow) {
   const rebuildCells = (row, gap = 3) => {
     const cells = [];
     for (const it of row) {
-      const prev = cells[cells.length - 1];
+      const prev = cells.at(-1);
       if (prev && it.x - (prev.x + (prev.w ?? 0)) < gap) {
         prev.str += it.str;
         prev.w = it.x + (it.w ?? 0) - prev.x;
@@ -5029,7 +5042,7 @@ async function compileClass(doc, entry, kindRow) {
         return s;
       });
       const at = acc.indexOf(target);
-      if (at < 0) continue;
+      if (at === -1) continue;
       let idx = 0;
       for (let i = 0; i < starts.length; i++) if (starts[i] <= at) idx = i;
       if (!last) return r[idx];
@@ -5052,7 +5065,7 @@ async function compileClass(doc, entry, kindRow) {
     // Barbarian Combat Proficiencies table below") has the phrase twice, and the
     // first is prose in the far column — which anchors the whole table's
     // geometry on the wrong x. `titleLast` says the heading is the later one.
-    const titleRun = findLabelRun(tpd.items, t.title, { last: !!t.titleLast });
+    const titleRun = findLabelRun(tpd.items, t.title, { last: Boolean(t.titleLast) });
     if (!titleRun) {
       warn(`${entry.id}: table title "${t.title}" not found on p.${t.page}`);
       continue;
@@ -5095,7 +5108,7 @@ async function compileClass(doc, entry, kindRow) {
     if (t.kind === "templates" || t.kind === "training") {
       const flat = rows.slice(titleIdx + 1).flat();
       const bandRe = /^\d{1,2}\s*[–-]\s*\d{1,2}$/;
-      const isBandLabel = (str) => (t.kind === "templates" ? bandRe.test(str) : /^[A-Za-z][A-Za-z' -]{1,28}$/.test(str));
+      const isBandLabel = (str) => (t.kind === "templates" ? bandRe.test(str) : /^[A-Z][A-Z' -]{1,28}$/i.test(str));
       const bandLabels = [];
       if (t.kind === "training") {
         // READ THE LABEL COLUMN OFF THE PAGE, not off the assembled rows. This
@@ -5135,7 +5148,7 @@ async function compileClass(doc, entry, kindRow) {
       // the mage's table closes with an asterisked template footnote (RR p35)
       // and no Notes prefix at all.
       const notes = flat.find(
-        (i) => i.y > bandLabels[bandLabels.length - 1].y + 4 && (/^Notes/i.test(i.str.trim()) || /^\*/.test(i.str.trim())),
+        (i) => i.y > bandLabels.at(-1).y + 4 && (/^Notes/i.test(i.str.trim()) || i.str.trim().startsWith("*")),
       );
       const yEnd = notes ? notes.y - 4 : Math.max(...flat.map((i) => i.y)) + 6;
       // Rows are vertically CENTERED on their band label (a five-line
@@ -5160,10 +5173,10 @@ async function compileClass(doc, entry, kindRow) {
         headerPool.push(...rebuildCells(r, cellGap));
       }
       const headerX = (name) => {
-        const cell =
-          headerPool.find((c) => fold(c.str) === fold(name)) ??
-          headerPool.find((c) => fold(c.str).startsWith(fold(name))) ??
-          headerPool.find((c) => fold(c.str).length >= 3 && fold(name).startsWith(fold(c.str)));
+        const cell
+          = headerPool.find((c) => fold(c.str) === fold(name))
+            ?? headerPool.find((c) => fold(c.str).startsWith(fold(name)))
+            ?? headerPool.find((c) => fold(c.str).length >= 3 && fold(name).startsWith(fold(c.str)));
         return cell?.x ?? null;
       };
       const DEFAULT_COLS = {
@@ -5251,7 +5264,7 @@ async function compileClass(doc, entry, kindRow) {
      */
     const labelFold = fold(t.labelHeader ?? "");
     const isDataFirst = (raw, row) =>
-      t.labelText ? /^[\p{L}]/u.test(raw) && !(labelFold && fold(joinRow(row)).startsWith(labelFold)) : looksLikeDataStart(raw);
+      t.labelText ? /^\p{L}/u.test(raw) && !(labelFold && fold(joinRow(row)).startsWith(labelFold)) : looksLikeDataStart(raw);
     const walk = (rowSet, startIdx) => {
       const headerCells = [];
       const dataRows = [];
@@ -5274,9 +5287,9 @@ async function compileClass(doc, entry, kindRow) {
         // A table that wraps a cell over two printed lines (`wrapped`) has a line
         // under a row that opens no row of its own: it belongs to the row above
         // while it sits within a wrap of it.
-        if (t.wrapped && dataRows.length && !isDataFirst(firstRaw, r) && r[0].y - dataRows[dataRows.length - 1][0].y <= 8) continue;
+        if (t.wrapped && dataRows.length && !isDataFirst(firstRaw, r) && r[0].y - dataRows.at(-1)[0].y <= 8) continue;
         if (!isDataFirst(firstRaw, r) || !dataShaped(r)) break;
-        if (dataRows.length && r[0].y - dataRows[dataRows.length - 1][0].y > 20) break;
+        if (dataRows.length && r[0].y - dataRows.at(-1)[0].y > 20) break;
         dataRows.push(r);
       }
       return { headerCells, dataRows };
@@ -5292,8 +5305,8 @@ async function compileClass(doc, entry, kindRow) {
         .map(
           (c) =>
             (
-              headerCells.find((h) => fold(h.str) === fold(c.header) || fold(h.str).startsWith(fold(c.header))) ??
-              headerCells.find((h) => fold(h.str).length >= 4 && fold(c.header).startsWith(fold(h.str)))
+              headerCells.find((h) => fold(h.str) === fold(c.header) || fold(h.str).startsWith(fold(c.header)))
+              ?? headerCells.find((h) => fold(h.str).length >= 4 && fold(c.header).startsWith(fold(h.str)))
             )?.x,
         )
         .filter((x) => x != null);
@@ -5323,10 +5336,10 @@ async function compileClass(doc, entry, kindRow) {
      */
     let discovered = null;
     if (t.colsFromHeader) {
-      const labelCell =
-        headerCells.find((c) => fold(c.str) === fold(t.labelHeader)) ??
-        headerCells.find((c) => fold(c.str).startsWith(fold(t.labelHeader))) ??
-        headerCells.find((c) => fold(t.labelHeader).startsWith(fold(c.str)) && fold(c.str).length >= 3);
+      const labelCell
+        = headerCells.find((c) => fold(c.str) === fold(t.labelHeader))
+          ?? headerCells.find((c) => fold(c.str).startsWith(fold(t.labelHeader)))
+          ?? headerCells.find((c) => fold(t.labelHeader).startsWith(fold(c.str)) && fold(c.str).length >= 3);
       if (!labelCell) {
         warn(`${entry.id}: table "${t.title}" — no label header to discover columns from`);
         continue;
@@ -5365,18 +5378,18 @@ async function compileClass(doc, entry, kindRow) {
       // `occurrence` picks the nth exact header match in x order — the
       // two-tradition class prints "1".."6" twice (arcane and divine spell groups).
       const exact = headerCells.filter((c) => fold(c.str) === fold(w.header)).sort((a, b) => a.x - b.x);
-      const cell =
-        (w.occurrence ? exact[w.occurrence - 1] : exact[0]) ??
-        headerCells.find((c) => fold(c.str).startsWith(fold(w.header))) ??
+      const cell
+        = (w.occurrence ? exact[w.occurrence - 1] : exact[0])
+          ?? headerCells.find((c) => fold(c.str).startsWith(fold(w.header)))
         // A wrapped header prints only its first line on the header row
         // ("Damage" for "Damage Bonus") — match the authored name's prefix.
         // The length gate admits "Hit" (for "Hit Dice") but still refuses
         // one- and two-glyph fragments that would prefix half the register.
-        headerCells.find((c) => fold(c.str).length >= 3 && fold(w.header).startsWith(fold(c.str))) ??
+          ?? headerCells.find((c) => fold(c.str).length >= 3 && fold(w.header).startsWith(fold(c.str)))
         // Tight settings can still glue a header to its neighbour into one
         // rebuilt cell, which no prefix rule reaches — as a last resort take
         // a cell that CONTAINS the authored name whole.
-        headerCells.find((c) => fold(w.header).length >= 4 && fold(c.str).includes(fold(w.header)));
+          ?? headerCells.find((c) => fold(w.header).length >= 4 && fold(c.str).includes(fold(w.header)));
       if (!cell) {
         warn(`${entry.id}: table "${t.title}" missing header "${w.header}"`);
         unmatched = true;
@@ -5412,7 +5425,7 @@ async function compileClass(doc, entry, kindRow) {
       }));
     }
     const tableX0 = groups[0].x0;
-    const tableX1 = groups[groups.length - 1].x1;
+    const tableX1 = groups.at(-1).x1;
     // A column may state its own span (`spans`, by column key, the label column
     // as `label`): a cell the data's own spread cannot place, as a title that
     // wraps past the last cell the voting rows hold, is given its edges.
@@ -5430,7 +5443,7 @@ async function compileClass(doc, entry, kindRow) {
     // reaches a wrap's distance past the first and last label.
     const wrapPad = t.wrapped ? 6 : 0;
     const y0 = dataRows[0][0].y - 4 - wrapPad;
-    const y1 = dataRows[dataRows.length - 1][0].y + 5 + wrapPad;
+    const y1 = dataRows.at(-1)[0].y + 5 + wrapPad;
     // One y-band per label row, cut midway between neighbouring labels, so a
     // wrapped cell's lines read with the row they wrap around.
     const labelYs = dataRows.map((r) => r[0].y);
@@ -5635,13 +5648,13 @@ async function compileClass(doc, entry, kindRow) {
       const listRuns = runsIn(ppd, listInstr);
       for (const r of listRuns) {
         const at = r.str.indexOf(spec.profList.label);
-        if (at >= 0 && r.str.trim().length > spec.profList.label.length) strip.set(r, at + spec.profList.label.length);
+        if (at !== -1 && r.str.trim().length > spec.profList.label.length) strip.set(r, at + spec.profList.label.length);
       }
       // A listed book's list states its spans over the names alone, so a label the page sets in
       // several runs (none of them the whole label) is dropped run by run: the leading runs whose
       // letters and digits end with the label's, whatever the line opens with ahead of it.
       const split = new Set();
-      if (CLASS_FACTS_BOOKS[entry.book] && !listRuns.some((r) => r.str.trim() === spec.profList.label.trim())) {
+      if (CLASS_FACTS_BOOKS[entry.book] && listRuns.every((r) => !(r.str.trim() === spec.profList.label.trim()))) {
         const want = fold(spec.profList.label);
         let seen = "";
         const lead = [];
@@ -5682,7 +5695,7 @@ async function compileClass(doc, entry, kindRow) {
     // book using section names outside the list needs.
     const lines = [];
     for (const i of colAll) {
-      const ln = lines[lines.length - 1];
+      const ln = lines.at(-1);
       if (ln && Math.abs(ln.y - i.y) < 3) {
         ln.str += i.str;
         ln.h = Math.max(ln.h, i.h ?? 0);
@@ -5720,7 +5733,7 @@ async function compileClass(doc, entry, kindRow) {
     // candidates in their own dominant face — a stat label set on the edge
     // in the face of emphasis is not the prose it stands above.
     const cands = colAll.filter(
-      (i) => i.h >= 7 && i.h < HEADING_MIN_H && onEdge(edge, i.x) && i.y < yStop && /[A-Za-z0-9]/.test(i.str),
+      (i) => i.h >= 7 && i.h < HEADING_MIN_H && onEdge(edge, i.x) && i.y < yStop && /[A-Z0-9]/i.test(i.str),
     );
     const face = dominantAlias({ items: cands });
     const intro = cands.filter((i) => i.alias === face);
@@ -5730,7 +5743,7 @@ async function compileClass(doc, entry, kindRow) {
       // column's first body line after the bullets, not at the first edge line.
       const firstBody = anchorLabel ? colAll.find((i) => i.h < HEADING_MIN_H && i.y < yStop) : null;
       const y0 = Math.min(intro[0].y, firstBody?.y ?? Infinity) - 6;
-      const y1 = intro[intro.length - 1].y + 6;
+      const y1 = intro.at(-1).y + 6;
       const inBand = (i) => i.y > y0 && i.y < y1;
       const right = Math.max(...colAll.filter((i) => inBand(i) && i.alias === face).map((i) => i.x + (i.w ?? 0))) + 4;
       const beside = columnRows(pd, cols, anchor.col)
@@ -5756,7 +5769,7 @@ async function compileClass(doc, entry, kindRow) {
       const gridFaces = new Set();
       for (const ln of byY.values()) {
         const row = ln.sort((a, b) => a.x - b.x);
-        if (!row.some((it) => it.h >= 7) || !isGridLine(row)) continue;
+        if (row.every((it) => !(it.h >= 7)) || !isGridLine(row)) continue;
         for (const it of row) if (it.alias !== face) gridFaces.add(it.alias);
       }
       const foreign = new Set(runsIn(pd, para).filter((r) => gridFaces.has(r.alias)));
@@ -6026,7 +6039,7 @@ async function compileClass(doc, entry, kindRow) {
     pages: entry.pages,
     ...(entry.icon ? { icon: entry.icon } : {}),
     meta: {
-      ...(entry.meta ?? {}),
+      ...entry.meta,
       key: spec.key,
       // Which race this class is an expression of, where the register says.
       // A classification, like `chassis` beside it — the tongues themselves
@@ -6160,7 +6173,7 @@ function proveListProfs(classes, entryById) {
  * merges into the name beside it. The grid closes on its last numbered row.
  */
 async function compileRepertoires(doc, entry) {
-  const fold = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, "");
+  const fold = (s) => String(s).toLowerCase().replaceAll(/[^a-z0-9]/g, "");
   const LEVELS = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6 };
   const fields = {};
   for (const page of entry.pages) {
@@ -6184,7 +6197,7 @@ async function compileRepertoires(doc, entry) {
         fields[`${classKey}.${first.tradition}L${table.bands.map((b) => b.level).join("")}`] = {
           op: "grid",
           page,
-          box: { x0: first.nameX - 40, x1: cols[cols.length - 1].x1, y0: table.y + 3, y1: table.lastY + 5 },
+          box: { x0: first.nameX - 40, x1: cols.at(-1).x1, y0: table.y + 3, y1: table.lastY + 5 },
           label: { x0: first.nameX - 40, x1: first.nameX - 6 },
           cols,
           gapMin: 2,
@@ -6231,7 +6244,7 @@ async function compileRepertoires(doc, entry) {
     book: entry.book,
     cite: citeFor(entry.book, entry.pages[0]),
     pages: entry.pages,
-    meta: { ...(entry.meta ?? {}) },
+    meta: { ...entry.meta },
     fields,
   };
 }
@@ -6250,7 +6263,7 @@ async function compileRepertoires(doc, entry) {
  * page is held.
  */
 export function invocationReads(pd, cols, sections, label, current = -1) {
-  const fold = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, "");
+  const fold = (s) => String(s).toLowerCase().replaceAll(/[^a-z0-9]/g, "");
   const lines = new Map();
   for (const it of pd.items) {
     if (!it.str.trim()) continue;
@@ -6261,7 +6274,7 @@ export function invocationReads(pd, cols, sections, label, current = -1) {
   for (const ln of lines.values()) {
     const text = fold(ln.sort((a, b) => a.x - b.x).map((i) => i.str).join(""));
     const at = sections.findIndex((s) => fold(s.heading) === text);
-    if (at >= 0) events.push({ col: colOf(ln[0].x, cols), y: ln[0].y, section: at });
+    if (at !== -1) events.push({ col: colOf(ln[0].x, cols), y: ln[0].y, section: at });
   }
   for (const title of besideHeads(pd, cols, label)) {
     events.push({ col: colOf(title.x, cols), y: title.y, title });
@@ -6332,7 +6345,7 @@ async function compileInvocationLists(doc, entry) {
     book: entry.book,
     cite: citeFor(entry.book, entry.pages[0]),
     pages: entry.pages,
-    meta: { ...(entry.meta ?? {}) },
+    meta: { ...entry.meta },
     fields,
   };
 }
@@ -6365,7 +6378,7 @@ async function compileClassUpdates(doc, entry) {
     book: entry.book,
     cite: citeFor(entry.book, page),
     pages: entry.pages,
-    meta: { ...(entry.meta ?? {}) },
+    meta: { ...entry.meta },
     updates: { lines },
     fields: { list },
   };
@@ -6399,7 +6412,7 @@ async function compilePowerIndex(doc, entry) {
     if (piece) pieces.push(piece);
   }
   // The executor's own clean-up of a value: private-use glyphs out, whitespace collapsed.
-  const text = pieces.join(" ").replace(/[-]/g, "").replace(/\s+/g, " ").trim();
+  const text = pieces.join(" ").replaceAll(/[-]/g, "").replaceAll(/\s+/g, " ").trim();
   const bad = reader.problems({ lines }, text);
   if (bad.length) throw new Error(`power index: ${bad.join("; ")}`);
   return {
@@ -6408,7 +6421,7 @@ async function compilePowerIndex(doc, entry) {
     book: entry.book,
     cite: citeFor(entry.book, entry.pages[0]),
     pages: entry.pages,
-    meta: { ...(entry.meta ?? {}) },
+    meta: { ...entry.meta },
     index: { lines },
     fields: { list: { op: "value", page: boxed[0].page, parts, pattern: "raw" } },
   };
@@ -6461,7 +6474,7 @@ async function compileClassMeta(doc, entry) {
       book: entry.book,
       cite: citeFor(entry.book, entry.pages[0]),
       pages: entry.pages,
-      meta: { ...(entry.meta ?? {}) },
+      meta: { ...entry.meta },
       ...(entry.reads ? { reads: { ...entry.reads } } : {}),
       fields,
     };
@@ -6469,7 +6482,7 @@ async function compileClassMeta(doc, entry) {
   const g = entry.grid ?? {};
   const page = g.page ?? entry.pages[0];
   const pd = await pageItems(doc, page);
-  const fold = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, "");
+  const fold = (s) => String(s).toLowerCase().replaceAll(/[^a-z0-9]/g, "");
   const lineRows = (items, tol = 3) => {
     const by = new Map();
     for (const it of items) {
@@ -6480,7 +6493,7 @@ async function compileClassMeta(doc, entry) {
   };
   const rows = lineRows(pd.items.filter((i) => i.h >= 7 && i.str.trim() && i.x <= pd.width - 45));
   const titleIdx = rows.findIndex((r) => fold(r.map((i) => i.str).join("")).includes(fold(g.title)));
-  if (titleIdx < 0) throw new Error(`grid title "${g.title}" not found on p.${page}`);
+  if (titleIdx === -1) throw new Error(`grid title "${g.title}" not found on p.${page}`);
   const headerRow = rows[titleIdx + 1] ?? [];
   const levelCells = headerRow.filter((i) => /^\d{1,2}$/.test(i.str.trim()));
   const levels = g.levels ?? 14;
@@ -6495,20 +6508,20 @@ async function compileClassMeta(doc, entry) {
   const dataRows = [];
   for (const r of rows.slice(titleIdx + 2)) {
     const first = (r[0]?.str ?? "").trim();
-    if (!/^[A-Za-z]/.test(first)) break;
-    if (dataRows.length && r[0].y - dataRows[dataRows.length - 1][0].y > 16) break;
+    if (!/^[A-Z]/i.test(first)) break;
+    if (dataRows.length && r[0].y - dataRows.at(-1)[0].y > 16) break;
     dataRows.push(r);
   }
   if (dataRows.length < 10) throw new Error(`grid resolved only ${dataRows.length} class row(s)`);
   const y0 = dataRows[0][0].y - 4;
-  const y1 = dataRows[dataRows.length - 1][0].y + 5;
+  const y1 = dataRows.at(-1)[0].y + 5;
   return {
     kind: entry.kind,
     name: entry.name,
     book: entry.book,
     cite: citeFor(entry.book, page),
     pages: entry.pages,
-    meta: { ...(entry.meta ?? {}) },
+    meta: { ...entry.meta },
     fields: {
       gains: {
         op: "grid", page,
@@ -6525,8 +6538,10 @@ async function compileClassMeta(doc, entry) {
 /*  Definition compilation (proficiency/power/skill) */
 /* -------------------------------------------- */
 
-/** Content-type cookbook filename for a definition kind (named by WHAT it
- * extracts, not the source book — a content type spans every book). */
+/**
+ * Content-type cookbook filename for a definition kind (named by WHAT it
+ * extracts, not the source book — a content type spans every book).
+ */
 // kind.class routes through compileClass before the definition branch reads
 // this map — its row here feeds only the index's content list.
 /** Kinds whose content IS a printed table: one entry, a document per row. */
@@ -6537,8 +6552,8 @@ const CONTENT_OF = { "kind.proficiency": "proficiencies", "kind.power": "powers"
 /** Definition id slug — must match the seeder so alias targets resolve. */
 const slugOf = (s) =>
   s
-    .replace(/\([^)]*\)/g, " ")
-    .replace(/[^A-Za-z0-9 ]/g, " ")
+    .replaceAll(/\([^)]*\)/g, " ")
+    .replaceAll(/[^A-Z0-9 ]/gi, " ")
     .split(/\s+/)
     .filter(Boolean)
     .map((w, i) => (i ? w[0].toUpperCase() + w.slice(1).toLowerCase() : w.toLowerCase()))
@@ -6572,18 +6587,18 @@ function defColumns(pd) {
     ln.sort((a, b) => a.x - b.x);
     const pieces = [[]];
     for (const it of ln) {
-      const prev = pieces[pieces.length - 1].at(-1);
+      const prev = pieces.at(-1).at(-1);
       if (prev && it.x - (prev.x + (prev.w ?? 0)) > 12) pieces.push([]);
-      pieces[pieces.length - 1].push(it);
+      pieces.at(-1).push(it);
     }
     for (const p of pieces) {
-      if (RUNIN_LINE_RE.test(p.map((i) => i.str).join("").replace(/\s+/g, " ").trim())) xs.push(p[0].x);
+      if (RUNIN_LINE_RE.test(p.map((i) => i.str).join("").replaceAll(/\s+/g, " ").trim())) xs.push(p[0].x);
     }
   }
   xs.sort((a, b) => a - b);
   const starts = [];
   for (const x of xs) {
-    if (!starts.length || x - starts[starts.length - 1] > 60) starts.push(x);
+    if (!starts.length || x - starts.at(-1) > 60) starts.push(x);
   }
   // Trust the proven detector whenever it found a multi-column layout. Lowering
   // its threshold globally invents columns out of table cells, indents and the
@@ -6648,7 +6663,7 @@ function marginTabs(pd) {
 
 /** Raw reading-order join of a body region (compile-time inspection only). */
 const joinBody = (items) =>
-  [...items].sort((a, b) => a.y - b.y || a.x - b.x).map((it) => it.str).join("").replace(/\s+/g, " ").trim();
+  [...items].sort((a, b) => a.y - b.y || a.x - b.x).map((it) => it.str).join("").replaceAll(/\s+/g, " ").trim();
 
 /**
  * Compile a role:definition entry (proficiency / power / skill) into
@@ -6675,7 +6690,7 @@ async function compileDefinition(doc, entry, kindRow, siblings = [], registers =
   // The run-ins of the OTHER entries printed on this page: where each of them
   // starts is where this one's block has to stop, whatever the page's indenting
   // does. Folded, because extraction welds the label to what follows it.
-  const foldRunin = (t) => String(t ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const foldRunin = (t) => String(t ?? "").toLowerCase().replaceAll(/[^a-z0-9]/g, "");
   const siblingRunins = (siblings ?? [])
     .filter((s2) => s2 && s2.id !== entry.id && (s2.pages ?? []).includes(page) && s2.anchor?.runin)
     .map((s2) => foldRunin(s2.anchor.runin))
@@ -6683,7 +6698,7 @@ async function compileDefinition(doc, entry, kindRow, siblings = [], registers =
   const startsSibling = (lineText) => {
     if (!siblingRunins.length) return false;
     const line = foldRunin(lineText);
-    return !!line && siblingRunins.some((r) => line.startsWith(r));
+    return Boolean(line) && siblingRunins.some((r) => line.startsWith(r));
   };
   const tabs = marginTabs(pd); // dropped from every paragraph (see marginTabs)
   // An entry's declared anchor style beats the kind's default: the same kind
@@ -6715,11 +6730,11 @@ async function compileDefinition(doc, entry, kindRow, siblings = [], registers =
     }
     const heads = Object.values(hlines)
       .map((arr) => arr.sort((a, b) => a.x - b.x))
-      .map((arr) => ({ text: arr.map((a) => a.str).join("").replace(/\s+/g, " ").trim(), y: arr[0].y, col: colOf(arr[0].x, hcols) }))
+      .map((arr) => ({ text: arr.map((a) => a.str).join("").replaceAll(/\s+/g, " ").trim(), y: arr[0].y, col: colOf(arr[0].x, hcols) }))
       .filter((h) => h.text.length > 2)
       .sort((a, b) => a.col - b.col || a.y - b.y);
     const want = assists.anchor ?? entry.anchor?.display ?? entry.name;
-    const noParen = want.replace(/\s*\([^)]*\)\s*/g, " ").replace(/\s+/g, " ").trim();
+    const noParen = want.replaceAll(/\s*\([^)]*\)\s*/g, " ").replaceAll(/\s+/g, " ").trim();
     // A long name WRAPS onto a second display line ("Fighting Style" /
     // "Specialization"), so the printed heading is only a PREFIX of the full
     // name. Try the whole name, then progressively shorter prefixes — the
@@ -6730,7 +6745,7 @@ async function compileDefinition(doc, entry, kindRow, siblings = [], registers =
     let anchor = null;
     let matched = want;
     // Folded compare: heading runs may join with no inter-word spaces at all.
-    const foldAnchor = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, "");
+    const foldAnchor = (s) => String(s).toLowerCase().replaceAll(/[^a-z0-9]/g, "");
     // A hashed row locates its head by what the heading's box reads back to,
     // over the one line and over the wrapped chain the block absorbs below.
     let hashed = null;
@@ -6786,10 +6801,10 @@ async function compileDefinition(doc, entry, kindRow, siblings = [], registers =
     const tableTitle = pd.items
       .filter(
         (it) =>
-          it.h < DEF_BODY_MAX_H &&
-          colOf(it.x, hcols) === anchor.col &&
-          it.y > anchor.y + 2 &&
-          /\bProgression\s*$/i.test(it.str.trim()),
+          it.h < DEF_BODY_MAX_H
+          && colOf(it.x, hcols) === anchor.col
+          && it.y > anchor.y + 2
+          && /\bProgression\s*$/i.test(it.str.trim()),
       )
       .sort((a, b) => a.y - b.y)[0];
     // A SECTION heading at body size ends a display-anchored block exactly as
@@ -6833,7 +6848,7 @@ async function compileDefinition(doc, entry, kindRow, siblings = [], registers =
     // Whether the block ended where it is: at a display head, a table, a
     // section heading, or a bound the chef stated. `descStopY` answers here as
     // it answers on the run-in path, so the two branches cannot disagree.
-    const ended = later.length > 0 || !!tableTitle || !!section || assists.descStopY != null;
+    const ended = later.length > 0 || Boolean(tableTitle) || Boolean(section) || assists.descStopY != null;
     // Bound the expect box to the heading's OWN runs. The last column runs to
     // the page edge, where the vertical chapter-tab glyphs live ("Pro/FI/c/IE"),
     // and those would otherwise join the heading text and fail the check.
@@ -6938,13 +6953,13 @@ async function compileDefinition(doc, entry, kindRow, siblings = [], registers =
     // duration label, when that label sits within the first four. It ships as
     // one raw value and never as prose, and what it says is the page's.
     if (kindRow.fields?.stat) {
-      const at = lines.findIndex((ln) => ln.items.some((it) => /^Duration:/.test(it.str.trim())));
-      if (at >= 0 && at < 4 && statRun) {
+      const at = lines.findIndex((ln) => ln.items.some((it) => it.str.trim().startsWith("Duration:")));
+      if (at !== -1 && at < 4 && statRun) {
         // The title shares its line with the stat run, so the block reads in
         // two boxes: the level tag set left of the duration label first, then
         // the stat run's line and the duration's. The tag leads, as the stat
         // block's own order has it, so the lists come before the labelled runs.
-        const duration = lines[at].items.find((it) => /^Duration:/.test(it.str.trim()));
+        const duration = lines[at].items.find((it) => it.str.trim().startsWith("Duration:"));
         const split = Math.min(statRun.x, duration.x) - 2;
         fields.stat = withFixes(
           {
@@ -6960,7 +6975,7 @@ async function compileDefinition(doc, entry, kindRow, siblings = [], registers =
           tabs,
         );
         lines = lines.slice(at + 1);
-      } else if (at >= 0 && at < 4) {
+      } else if (at !== -1 && at < 4) {
         fields.stat = withFixes(
           { op: "value", page, box: { x0: box.x0, x1: box.x1, y0: lines[0].y - 3, y1: lines[at].y + 3 }, pattern: "raw" },
           pd,
@@ -6986,7 +7001,7 @@ async function compileDefinition(doc, entry, kindRow, siblings = [], registers =
       if (beside && chunk[0] && !/[.!?:;"”’)\]]$/.test(before.trim())) chunk[0].continues = true;
       return chunk;
     };
-    const contAll = columnFlow(pd, cols, col, !!stop, sibling, null, bracketDepth(bodyText));
+    const contAll = columnFlow(pd, cols, col, Boolean(stop), sibling, null, bracketDepth(bodyText));
     const contGone = beside ? calloutRuns(contAll) : new Set();
     const cont = contAll.filter((it) => !contGone.has(it));
     if (cont.length) {
@@ -7057,7 +7072,7 @@ async function compileDefinition(doc, entry, kindRow, siblings = [], registers =
       // on that page, up to the next entry's heading or a display heading.
       if (beside && cols2.length > 1) {
         const heads2 = new Set(headsOf(pd2, cols2));
-        const nextAll = columnFlow(pd2, cols2, 0, !!stopAt || headingTop(pd2, cols2) != null, (it) => heads2.has(it), null, bracketDepth(bodyText));
+        const nextAll = columnFlow(pd2, cols2, 0, Boolean(stopAt) || headingTop(pd2, cols2) != null, (it) => heads2.has(it), null, bracketDepth(bodyText));
         const nextGone = calloutRuns(nextAll);
         const next = nextAll.filter((it) => !nextGone.has(it));
         if (next.length) {
@@ -7085,13 +7100,13 @@ async function compileDefinition(doc, entry, kindRow, siblings = [], registers =
       // the compare squashes spaces on both sides — but keeps punctuation,
       // because the trailing colon is what separates a run-in heading from a
       // body sentence that happens to open with the same words.
-      const squash = (s) => String(s).toLowerCase().replace(/\s+/g, "");
+      const squash = (s) => String(s).toLowerCase().replaceAll(/\s+/g, "");
       const bodyItems = pd.items.filter((it) => it.h < DEF_BODY_MAX_H);
       search: for (let c = 0; c < cols.length; c++) {
         const colItems = bodyItems.filter((it) => colOf(it.x, cols) === c);
         for (const ln of toLines(colItems)) {
           const sorted = [...ln.items].sort((a, b) => a.x - b.x);
-          const joined = sorted.map((i) => i.str).join("").replace(/\s+/g, " ").trim();
+          const joined = sorted.map((i) => i.str).join("").replaceAll(/\s+/g, " ").trim();
           if (squash(joined).startsWith(squash(want))) {
             anchor = sorted[0];
             break search;
@@ -7141,12 +7156,12 @@ async function compileDefinition(doc, entry, kindRow, siblings = [], registers =
       const onLine = pd.items
         .filter(
           (it) =>
-            it !== anchor &&
-            Math.abs(it.y - anchor.y) <= 2 &&
-            colOf(it.x, cols) === col &&
-            it.x > anchor.x &&
-            it.alias !== anchor.alias &&
-            bodySized(it),
+            it !== anchor
+            && Math.abs(it.y - anchor.y) <= 2
+            && colOf(it.x, cols) === col
+            && it.x > anchor.x
+            && it.alias !== anchor.alias
+            && bodySized(it),
         )
         .sort((a, b) => a.x - b.x);
       if (onLine.length) return pick(onLine);
@@ -7165,16 +7180,16 @@ async function compileDefinition(doc, entry, kindRow, siblings = [], registers =
     const stop = pd.items
       .filter(
         (it) =>
-          it !== anchor &&
+          it !== anchor
           // EITHER test alone misses a page. The anchor's face misses a sibling
           // set in another alias (BTA p98: "Firewood:" and "Refined Oil:"), and
           // "not the body face" misses a page whose run-ins ARE set in the body
           // face (JJ p310, where every see-reference shares it) — which let
           // a one-line see-reference entry swallow the entry after it and
           // quietly stop being an alias at all (JJ p308). A heading is either.
-          (it.alias === anchor.alias || (bodyAlias && it.alias !== bodyAlias)) &&
-          colOf(it.x, cols) === col &&
-          it.y > anchor.y + 2 &&
+          && (it.alias === anchor.alias || (bodyAlias && it.alias !== bodyAlias))
+          && colOf(it.x, cols) === col
+          && it.y > anchor.y + 2
           // A heading sits at the column's left edge — UNLESS the register
           // already knows an entry starts there. A spread that INDENTS its
           // run-ins (RR p29 indents the Explorer's by 21.5pt) hid every
@@ -7184,8 +7199,8 @@ async function compileDefinition(doc, entry, kindRow, siblings = [], registers =
           // reproduced Natural Stealth and a starting-equipment grid. The x
           // test is a guess about what a heading looks like; a sibling's own
           // declared run-in is not a guess, so it needs no tolerance.
-          (Math.abs(it.x - colX) < 15 || startsSibling(lineFrom(it))) &&
-          isSiblingLine(lineFrom(it)),
+          && (Math.abs(it.x - colX) < 15 || startsSibling(lineFrom(it)))
+          && isSiblingLine(lineFrom(it)),
       )
       .sort((a, b) => a.y - b.y)[0];
     // A block also ends at a SECTION heading, which is a different thing from
@@ -7247,7 +7262,7 @@ async function compileDefinition(doc, entry, kindRow, siblings = [], registers =
     // entries were starting mid-sentence for exactly this reason.
     const stripMap = new Map();
     let headEnd = anchor.x + (anchor.w ?? 60) - 1;
-    const fold = (s) => s.replace(/\s+/g, " ").trim();
+    const fold = (s) => s.replaceAll(/\s+/g, " ").trim();
     // An anchor that stops at an open parenthesis ("Master Gnosis (") is a
     // PREFIX, written that way because the level ordinal inside varies from
     // class to class. The printed heading does not stop there, so neither does
@@ -7257,7 +7272,7 @@ async function compileDefinition(doc, entry, kindRow, siblings = [], registers =
     // line of some other form still ends at the prefix rather than being eaten
     // whole.
     const HEAD_TAIL = /^[^()]{0,20}\)\s*:/;
-    const prefixOpen = /\($/.test(want);
+    const prefixOpen = want.endsWith("(");
     const covered = (s) => {
       const t = fold(s);
       if (t.length < want.length) return false;
@@ -7332,10 +7347,10 @@ async function compileDefinition(doc, entry, kindRow, siblings = [], registers =
     // the edge are what identify.
     const anchorShaped = RUNIN_LINE_RE.test(lineFrom(anchor));
     const isRunin = (it) =>
-      it.alias === anchor.alias &&
-      Math.abs(it.x - cols[colOf(it.x, cols)]) < 15 &&
-      !CALLOUT_RE.test(lineRight(pd, cols, colOf(it.x, cols), it)) &&
-      (!anchorShaped || RUNIN_LINE_RE.test(lineRight(pd, cols, colOf(it.x, cols), it)));
+      it.alias === anchor.alias
+      && Math.abs(it.x - cols[colOf(it.x, cols)]) < 15
+      && !CALLOUT_RE.test(lineRight(pd, cols, colOf(it.x, cols), it))
+      && (!anchorShaped || RUNIN_LINE_RE.test(lineRight(pd, cols, colOf(it.x, cols), it)));
     // A block only continues because it ran out of column, and a block that
     // ended at a heading did not run out of anything. `section` answers that
     // question exactly as `stop` does — leaving it out was what sent an entry
@@ -7352,11 +7367,11 @@ async function compileDefinition(doc, entry, kindRow, siblings = [], registers =
     // above that stop — the next entry starts on this page, so the column to
     // the right is the sibling's and not this one's.
     const colRows = section ? columnRows(pd, cols, col) : [];
-    const captioned =
-      !!section &&
-      colRows.filter((ln) => ln[0].y > section.y + 2 && ln[0].y < section.y + GRID_BAND && isGridLine(ln)).length >= 2;
+    const captioned
+      = Boolean(section)
+        && colRows.filter((ln) => ln[0].y > section.y + 2 && ln[0].y < section.y + GRID_BAND && isGridLine(ln)).length >= 2;
     const interrupted = captioned && !stop && !/[.!?)”’"']\s*$/.test(bodyText);
-    const ended = !!stop || (!!section && !interrupted) || assists.descStopY != null;
+    const ended = Boolean(stop) || (Boolean(section) && !interrupted) || assists.descStopY != null;
     const cont = interrupted ? [] : columnFlow(pd, cols, col, ended, isRunin, bodyAlias, bracketDepth(bodyText));
     if (interrupted) {
       // A full-width table lies across every column at one y, so the horizontal
@@ -7366,7 +7381,7 @@ async function compileDefinition(doc, entry, kindRow, siblings = [], registers =
       // stopped this column. Resuming at DEF_TOP_BAND instead would take that
       // upper table's next-column half before reaching the prose under it.
       const above = colRows.filter((ln) => ln[0].y < anchor.y && isGridLine(ln));
-      const bandTop = above.length ? above[above.length - 1][0].y + 4 : DEF_TOP_BAND;
+      const bandTop = above.length ? above.at(-1)[0].y + 4 : DEF_TOP_BAND;
       const next = col + 1;
       const band = columnRows(pd, cols, next).filter((ln) => ln[0].y > bandTop && ln[0].y < section.y - 2);
       // What ends the band early, tested by SHAPE rather than by font alias: a
@@ -7377,9 +7392,9 @@ async function compileDefinition(doc, entry, kindRow, siblings = [], registers =
       // heading.
       const endAt = band.find(
         (ln) =>
-          ln[0].h >= HEADING_MIN_H ||
-          ((Math.abs(ln[0].x - cols[next]) < 15 || startsSibling(joinLine(ln))) &&
-            isSiblingLine(joinLine(ln))),
+          ln[0].h >= HEADING_MIN_H
+          || ((Math.abs(ln[0].x - cols[next]) < 15 || startsSibling(joinLine(ln)))
+            && isSiblingLine(joinLine(ln))),
       );
       const carried = band
         .filter((ln) => !endAt || ln[0].y < endAt[0].y - 4)
@@ -7451,7 +7466,7 @@ async function compileDefinition(doc, entry, kindRow, siblings = [], registers =
   if (assists.progression) {
     const { table, column, page: tPage = page } = assists.progression;
     const tpd = tPage === page ? pd : await pageItems(doc, tPage);
-    const fold = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, "");
+    const fold = (s) => String(s).toLowerCase().replaceAll(/[^a-z0-9]/g, "");
     const head = tpd.items.find((i) => fold(i.str).startsWith(fold(table)));
     if (!head) {
       warn(`${entry.id}: progression table "${table}" not found on p.${tPage}`);
@@ -7476,7 +7491,7 @@ async function compileDefinition(doc, entry, kindRow, siblings = [], registers =
         // Header cells split across runs ("t"+"rapbreaking"), so rebuild them.
         const cells = [];
         for (const it of header) {
-          const prev = cells[cells.length - 1];
+          const prev = cells.at(-1);
           if (prev && it.x - (prev.x + (prev.w ?? 0)) < 3) prev.str += it.str;
           else cells.push({ str: it.str, x: it.x, w: it.w ?? 0 });
         }
@@ -7487,7 +7502,7 @@ async function compileDefinition(doc, entry, kindRow, siblings = [], registers =
         } else {
           const colX = dataXs.reduce((best, x) => (Math.abs(x - want.x) < Math.abs(best - want.x) ? x : best), dataXs[0]);
           const y0 = dataRows[0][0].y - 4;
-          const y1 = dataRows[dataRows.length - 1][0].y + 4;
+          const y1 = dataRows.at(-1)[0].y + 4;
           const lx = dataRows[0][0].x;
           fields.progression = {
             op: "progression", page: tPage,
@@ -7561,7 +7576,7 @@ async function compileDefinition(doc, entry, kindRow, siblings = [], registers =
     // conclude (docs/importer/PIPELINE.md, "The audit gate"): `metaCandidates` reports
     // what the text suggests so a chef can read the entry and author the
     // flag, and reports the inverse too. Only the register's own meta ships.
-    meta: { ...(entry.meta ?? {}) },
+    meta: { ...entry.meta },
     // A chef read this entry's FULL materialized output against the printed
     // page and signed it off (the register records the date; only the fact
     // ships). Until then the entry's mechanics are a machine draft — the
@@ -7597,9 +7612,9 @@ async function compileDefinition(doc, entry, kindRow, siblings = [], registers =
 /** "2 1/2" -> 2.5, "1/2" -> 0.5, "3" -> 3. */
 function parseCount(tok) {
   const t = String(tok).trim();
-  const mixed = t.match(/^(\d+)\s+(\d+)\s*\/\s*(\d+)$/);
+  const mixed = /^(\d+)\s+(\d+)\s*\/\s*(\d+)$/.exec(t);
   if (mixed) return +mixed[1] + +mixed[2] / +mixed[3];
-  const frac = t.match(/^(\d+)\s*\/\s*(\d+)$/);
+  const frac = /^(\d+)\s*\/\s*(\d+)$/.exec(t);
   if (frac) return +frac[1] / +frac[2];
   const n = parseInt(t, 10);
   return Number.isNaN(n) ? null : n;
@@ -7655,7 +7670,7 @@ function metaCandidates(id, entry, bodyText) {
   if (!bodyText) return;
   for (const [flag, re] of Object.entries(META_HINTS)) {
     const hinted = re.test(bodyText);
-    const authored = !!entry.meta?.[flag];
+    const authored = Boolean(entry.meta?.[flag]);
     // A hint is a READING PROMPT, not a finding: the pattern cannot tell
     // a repeat-selection phrase from its negation (RR p108, JJ p311), and does not see what
     // the rest of the sentence goes on to say.
@@ -7673,19 +7688,19 @@ function metaCandidates(id, entry, bodyText) {
  */
 function replacementPhrase(bodyText) {
   if (!bodyText) return null;
-  const spaced =
-    bodyText.match(/In lieu of this power,?\s*the\s*[A-Za-z]+\s*power\s*([a-z][a-z' -]{2,40}?)\s*has\s*been/i) ??
-    bodyText.match(/should be assigned the\s*([a-z][a-z' -]{2,40}?)\s*power instead/i) ??
-    bodyText.match(/Replace it with\s*(?:one rank of\s*)?([A-Za-z][A-Za-z' -]{2,40}?)\s*proficiency/i);
-  if (spaced) return spaced[1].replace(/\s+/g, " ").trim();
+  const spaced
+    = bodyText.match(/In lieu of this power,?\s*the\s*[A-Z]+\s*power\s*([a-z][a-z' -]{2,40}?)\s*has\s*been/i)
+      ?? bodyText.match(/should be assigned the\s*([a-z][a-z' -]{2,40}?)\s*power instead/i)
+      ?? bodyText.match(/Replace it with\s*(?:one rank of\s*)?([A-Z][A-Z' -]{2,40}?)\s*proficiency/i);
+  if (spaced) return spaced[1].replaceAll(/\s+/g, " ").trim();
   // The raw join can drop spaces wholesale ("Inlieuofthispower"), so retry
   // against a whitespace-free form. The squashed name still resolves, because
   // id matching compares case- and separator-folded.
-  const flat = bodyText.replace(/\s+/g, "");
-  const m =
-    flat.match(/inlieuofthispower,?the[a-z]+power([a-z][a-z'-]{2,40}?)hasbeen/i) ??
-    flat.match(/shouldbeassignedthe([a-z][a-z'-]{2,40}?)powerinstead/i) ??
-    flat.match(/replaceitwith(?:onerankof)?([a-z][a-z'-]{2,40}?)proficiency/i);
+  const flat = bodyText.replaceAll(/\s+/g, "");
+  const m
+    = flat.match(/inlieuofthispower,?the[a-z]+power([a-z][a-z'-]{2,40}?)hasbeen/i)
+      ?? flat.match(/shouldbeassignedthe([a-z][a-z'-]{2,40}?)powerinstead/i)
+      ?? flat.match(/replaceitwith(?:onerankof)?([a-z][a-z'-]{2,40}?)proficiency/i);
   return m ? m[1] : null;
 }
 
@@ -7699,13 +7714,13 @@ function replacementPhrase(bodyText) {
  * definition and is covered by its tests — keep the two in step.
  */
 const capabilityToken = (id) =>
-  "kw:" +
-  String(id ?? "")
-    .split(".")
-    .slice(2)
-    .join("")
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, "");
+  `kw:${
+    String(id ?? "")
+      .split(".")
+      .slice(2)
+      .join("")
+      .toLowerCase()
+      .replaceAll(/[^a-z0-9]/g, "")}`;
 
 /**
  * The target text of a "See X." cross-reference body, or null. Conservative:
@@ -7728,8 +7743,8 @@ function seeReference(bodyText) {
  */
 function resolveAlias(raw, entryId, ids) {
   const cleaned = raw
-    .replace(/\b(above|below|earlier|later|in this section)\b/gi, " ")
-    .replace(/\s+/g, " ")
+    .replaceAll(/\b(above|below|earlier|later|in this section)\b/gi, " ")
+    .replaceAll(/\s+/g, " ")
     .trim();
   const slug = slugOf(cleaned);
   if (!slug) return null;
@@ -7759,7 +7774,7 @@ async function main() {
   const glyphChars = new Set(Object.keys(registers.tables.damageGlyph ?? {}));
 
   fs.mkdirSync(COOKBOOK, { recursive: true });
-  fs.writeFileSync(path.join(COOKBOOK, "registers.json"), JSON.stringify(registers, null, 2) + "\n");
+  fs.writeFileSync(path.join(COOKBOOK, "registers.json"), `${JSON.stringify(registers, null, 2)}\n`);
 
   const byBook = {};
   for (const e of entries) {
@@ -7901,14 +7916,14 @@ async function main() {
       }
       if (entry.kind === "kind.class" || entry.kind === "kind.classMeta") {
         try {
-          const compiled =
-            entry.kind === "kind.class"
+          const compiled
+            = entry.kind === "kind.class"
               ? await compileClass(doc, entry, kinds[entry.kind])
               : await compileClassMeta(doc, entry);
-          (contentOut["classes"] ??= { schema: "acks-cookbook/3", content: "classes", entries: {} }).entries[entry.id] = compiled;
+          (contentOut.classes ??= { schema: "acks-cookbook/3", content: "classes", entries: {} }).entries[entry.id] = compiled;
           console.error(`OK   ${entry.id}: ${Object.keys(compiled.fields).length} instructions [classes]`);
-        } catch (err) {
-          warn(`${entry.id}: ${err.message}`);
+        } catch (error) {
+          warn(`${entry.id}: ${error.message}`);
         }
         continue;
       }
@@ -7922,8 +7937,8 @@ async function main() {
           (contentOut[content] ??= { schema: "acks-cookbook/2", content, entries: {} }).entries[entry.id] = compiled;
           const gridCount = Object.keys(compiled.fields).filter((f) => f.startsWith("grids.")).length;
           console.error(`OK   ${entry.id}: ${gridCount} grid(s) [${content}]`);
-        } catch (err) {
-          warn(`${entry.id}: ${err.message}`);
+        } catch (error) {
+          warn(`${entry.id}: ${error.message}`);
         }
         continue;
       }
@@ -7935,8 +7950,8 @@ async function main() {
           const content = CONTENT_OF[entry.kind];
           (contentOut[content] ??= { schema: "acks-cookbook/2", content, entries: {} }).entries[entry.id] = compiled;
           console.error(`OK   ${entry.id}: constant [${content}]`);
-        } catch (err) {
-          warn(`${entry.id}: ${err.message}`);
+        } catch (error) {
+          warn(`${entry.id}: ${error.message}`);
         }
         continue;
       }
@@ -7950,8 +7965,8 @@ async function main() {
           const compiled = await compileDefinition(doc, entry, kindRow, list, registers);
           (contentOut[content] ??= { schema: "acks-cookbook/2", content, entries: {} }).entries[entry.id] = compiled;
           console.error(`OK   ${entry.id}: ${compiled.fields.description.paras.length} para(s) [${content}]`);
-        } catch (err) {
-          warn(`${entry.id}: ${err.message}`);
+        } catch (error) {
+          warn(`${entry.id}: ${error.message}`);
         }
         continue;
       }
@@ -8005,8 +8020,8 @@ async function main() {
         console.error(
           `OK   ${entry.id}: ${n} instructions (${paraCount} paras${ship.fields.spoils ? ", spoils" : ""}${ship.fields.statline ? ", statline" : ""}${ship.fields.rows ? `, ${ship.fields.rows.paras.length} row-paras` : ""}${ship.fields.attacks?.colors ? ", colors" : ""})${_unmappedLabels ? ` — unmapped labels: ${_unmappedLabels.join(", ")}` : ""}${_details ? ` — details: ${_details.unmatched} unmatched opener(s), ${_details.skipped} para(s) before the first, ${_details.without} row(s) without` : ""}`,
         );
-      } catch (err) {
-        warn(`${entry.id}: ${err.message}`);
+      } catch (error) {
+        warn(`${entry.id}: ${error.message}`);
       }
     }
     // FAMILIES, from the book's own comma naming ("Cat, Lion"; "Golem, Amber"):
@@ -8053,7 +8068,7 @@ async function main() {
           const baseName = String(baseE.name ?? "").trim();
           if (!baseName || baseName.includes(",")) continue;
           const exts = plain.filter(
-            (e) => e !== baseE && String(e.name ?? "").startsWith(`${baseName} `)
+            (e) => e !== baseE && String(e.name ?? "").startsWith(`${baseName} `),
           );
           if (!exts.length || groups[baseName]) continue;
           push(baseName, baseName, baseE);
@@ -8065,16 +8080,16 @@ async function main() {
         if (members.length < 2) continue;
         const overview = list.find(
           (entry) =>
-            entry.kind === "kind.monster" &&
-            out.entries[entry.id] &&
-            (entry.anchor?.display ?? "").trim().toLowerCase() === base.toLowerCase()
+            entry.kind === "kind.monster"
+            && out.entries[entry.id]
+            && (entry.anchor?.display ?? "").trim().toLowerCase() === base.toLowerCase(),
         );
         const seen = new Set();
         const ordered = [
           ...(overview ? [{ id: overview.id, variant: base, page: overview.pages[0] }] : []),
           ...members.sort((a, b) => a.page - b.page),
         ].filter((m) => !seen.has(m.id) && seen.add(m.id));
-        const famId = `${bookId}.family${base.replace(/[^A-Za-z0-9]+/g, "")}`;
+        const famId = `${bookId}.family${base.replaceAll(/[^A-Z0-9]+/gi, "")}`;
         families[famId] = {
           name: base,
           nameFormat: "{variant}",
@@ -8086,7 +8101,7 @@ async function main() {
       if (Object.keys(families).length) {
         out.families = families;
         console.error(
-          `families: ${Object.keys(families).length} (${Object.values(families).reduce((n, f) => n + f.members.length, 0)} member entr(ies))`
+          `families: ${Object.keys(families).length} (${Object.values(families).reduce((n, f) => n + f.members.length, 0)} member entr(ies))`,
         );
       }
     }
@@ -8105,8 +8120,8 @@ async function main() {
         const named = ship.fields.anchor ?? ship.fields.name;
         const where = named.parts ? `${named.parts.length} name part(s)` : "named by its own heading";
         console.error(`OK   ${entry.id}: organisation (${ship.fields.description.paras.length} paras, ${where}${ship.fields.anchor ? ", named after its seat" : ""})`);
-      } catch (err) {
-        warn(`${entry.id}: ${err.message}`);
+      } catch (error) {
+        warn(`${entry.id}: ${error.message}`);
       }
     }
     // A relation is only as good as its other end: one that names an
@@ -8124,8 +8139,8 @@ async function main() {
         out.entries[entry.id] = ship;
         const owners = new Set(Object.values(ship.strength.columns ?? {}));
         console.error(`OK   ${entry.id}: strength grid (${Object.keys(ship.strength.columns ?? {}).length} counted column(s) for ${owners.size} organisation(s))`);
-      } catch (err) {
-        warn(`${entry.id}: ${err.message}`);
+      } catch (error) {
+        warn(`${entry.id}: ${error.message}`);
       }
     }
     {
@@ -8136,8 +8151,8 @@ async function main() {
           const ship = await compileDomainRecord(doc, entry, out.entries, domainIds, seen);
           out.entries[entry.id] = ship;
           console.error(`OK   ${entry.id}: domain record (${Object.keys(ship.fields).length - 1} instruction(s), ${Object.keys(ship.domain?.vassals ?? {}).length} vassal(s))`);
-        } catch (err) {
-          warn(`${entry.id}: ${err.message}`);
+        } catch (error) {
+          warn(`${entry.id}: ${error.message}`);
         }
       }
     }
@@ -8179,13 +8194,13 @@ async function main() {
         const scene = await compileScene(doc, entry, out.entries);
         (out.scenes ??= {})[entry.id] = scene;
         console.error(`OK   ${entry.id}: scene (${scene.scene.districts?.length ?? 0} quarter(s), ${scene.scene.places?.length ?? 0} place(s))`);
-      } catch (err) {
-        warn(`${entry.id}: ${err.message}`);
+      } catch (error) {
+        warn(`${entry.id}: ${error.message}`);
       }
     }
     if (Object.keys(out.entries).length) {
       const outPath = path.join(COOKBOOK, `${bookId}.json`);
-      fs.writeFileSync(outPath, JSON.stringify(out, null, 2) + "\n");
+      fs.writeFileSync(outPath, `${JSON.stringify(out, null, 2)}\n`);
       console.error(`wrote ${Object.keys(out.entries).length} entr(ies) -> ${outPath}`);
     }
   }
@@ -8310,20 +8325,20 @@ async function main() {
       e.meta = {
         ...(t?.meta?.powerValue != null ? { powerValue: t.meta.powerValue } : {}),
         ...(t?.meta?.deprecated ? { deprecated: true, ...(t.meta.replacedBy ? { replacedBy: t.meta.replacedBy } : {}) } : {}),
-        ...(e.meta ?? {}),
+        ...e.meta,
         notStacksWith: [target],
         // The alias and its target are one capability under two names, so both
         // declare it. A gate written against the capability is then satisfied
         // by whichever of them the character actually took.
         provides: [capabilityToken(target)],
       };
-      t.meta = { ...(t.meta ?? {}), provides: [capabilityToken(target)] };
+      t.meta = { ...t.meta, provides: [capabilityToken(target)] };
       linked++;
     }
   }
   if (linked || unresolved || dangling) {
     console.error(
-      `aliases: ${linked} linked to their text, ${unresolved} unresolved, ${dangling} dangling, ${crossBook} following their text into another book`
+      `aliases: ${linked} linked to their text, ${unresolved} unresolved, ${dangling} dangling, ${crossBook} following their text into another book`,
     );
   }
 
@@ -8350,15 +8365,15 @@ async function main() {
     const lost = prior ? Object.keys(prior).filter((k) => !data.entries[k]) : [];
     if (lost.length) {
       throw new Error(
-        `refusing to write ${outPath}: it holds ${lost.length} entr(ies) this compile did not produce ` +
-          `(e.g. ${lost.slice(0, 3).join(", ")}). A content cookbook spans every book, so compiling one ` +
-          `book alone cannot write it. Compile every book, or send this run to a scratch dir with --out.`,
+        `refusing to write ${outPath}: it holds ${lost.length} entr(ies) this compile did not produce `
+        + `(e.g. ${lost.slice(0, 3).join(", ")}). A content cookbook spans every book, so compiling one `
+        + `book alone cannot write it. Compile every book, or send this run to a scratch dir with --out.`,
       );
     }
   }
   for (const [content, data] of Object.entries(contentOut)) {
     const outPath = path.join(COOKBOOK, `${content}.json`);
-    fs.writeFileSync(outPath, JSON.stringify(data, null, 2) + "\n");
+    fs.writeFileSync(outPath, `${JSON.stringify(data, null, 2)}\n`);
     // The audit burn-down, stated at every build so nobody mistakes scan
     // coverage for verified correctness. An entry counts only when a chef has
     // read its full output against the page and set `audited` in the register.
@@ -8376,22 +8391,22 @@ async function main() {
   const contentNames = new Set(Object.values(CONTENT_OF));
   fs.writeFileSync(
     path.join(COOKBOOK, "index.json"),
-    JSON.stringify(
+    `${JSON.stringify(
       {
         books: present.map(stem).filter((s) => REGISTRY[s]),
         content: present.map(stem).filter((s) => contentNames.has(s)),
       },
       null,
       2,
-    ) + "\n",
+    )}\n`,
   );
   console.error(`compile done — ${warns.length} warning(s).`);
 }
 
 // Compiles only when run; an import (the compiler's tests) gets the exports.
 if (process.argv[1] && import.meta.url.endsWith(path.basename(process.argv[1]))) {
-  main().catch((err) => {
-    console.error(err.stack || err.message);
+  main().catch((error) => {
+    console.error(error.stack || error.message);
     process.exit(1);
   });
 }

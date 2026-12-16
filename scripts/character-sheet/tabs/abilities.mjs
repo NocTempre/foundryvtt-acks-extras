@@ -69,9 +69,9 @@ export function buildAbilitiesTab(actor, { filter = "all" } = {}) {
       cat,
       ...(homeland.has(item.id) ? homelandLine(actor, homeland.get(item.id)) : { line: item.type === ITEM_TYPE.language ? "" : String(item.system?.requirements ?? "") }),
       throws: rolls.map((r, i) => ({ id: `abl:${item.id}:${keyOf(r, i)}`, label: rolls.length > 1 ? r.label || labelOf(r) || "" : "", value: throwText(r, actor, item), tip: throwProvenance(r, actor, item) })),
-      favorite: !!item.system?.favorite,
+      favorite: Boolean(item.system?.favorite),
       profile: isProfileAbility(item),
-      erodes: !!item.getFlag(MODULE_ID, FLAG_ERODES),
+      erodes: Boolean(item.getFlag(MODULE_ID, FLAG_ERODES)),
       hidden: filter !== "all" && filter !== cat,
       editable: actor.isOwner,
     });

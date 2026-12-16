@@ -53,7 +53,7 @@ eq("nothing read, nothing assembled", assembleDelveEncounterTables({}), {});
 /* ------------------------------ wiring ------------------------------ */
 
 eq("the binding answers for the delve's document", DELVE_ENCOUNTER_DOC_ID, DELVE_ENCOUNTER_DOC);
-check("both tables are produced from the extraction's raw table", Object.values(PRODUCES[DELVE_ENCOUNTER_DOC]).every((raw) => !!TABLE_EXTRACTIONS.delveEncounters.tables[raw]));
+check("both tables are produced from the extraction's raw table", Object.values(PRODUCES[DELVE_ENCOUNTER_DOC]).every((raw) => Boolean(TABLE_EXTRACTIONS.delveEncounters.tables[raw])));
 check("the extraction reads the windows the binding parses", ["cadence", "distance"].every((key) => TABLE_EXTRACTIONS.delveEncounters.tables.cadenceProse.values.some((v) => v.key === key)));
 check("no import service, nothing assembled", (await applyDelveEncounterImport()).assembled.length === 0);
 

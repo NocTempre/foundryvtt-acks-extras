@@ -37,11 +37,11 @@ export function tileKey(spec) {
 export function postingMatchesSpec(postingSpec, tileSpec) {
   if (!postingSpec || !tileSpec || postingSpec.kind !== tileSpec.kind) return false;
   if (tileSpec.kind === "henchman") {
-    if (!!postingSpec.general !== !!tileSpec.general) return false;
-    return !!tileSpec.general || (tileSpec.level != null && (postingSpec.level ?? null) === tileSpec.level);
+    if (Boolean(postingSpec.general) !== Boolean(tileSpec.general)) return false;
+    return Boolean(tileSpec.general) || (tileSpec.level != null && (postingSpec.level ?? null) === tileSpec.level);
   }
-  if (tileSpec.kind === "mercenary") return !!tileSpec.troopType && postingSpec.troopType === tileSpec.troopType;
-  if (tileSpec.kind === "specialist") return !!tileSpec.specialistType && postingSpec.specialistType === tileSpec.specialistType;
+  if (tileSpec.kind === "mercenary") return Boolean(tileSpec.troopType) && postingSpec.troopType === tileSpec.troopType;
+  if (tileSpec.kind === "specialist") return Boolean(tileSpec.specialistType) && postingSpec.specialistType === tileSpec.specialistType;
   return false;
 }
 
@@ -101,7 +101,7 @@ export function postOptions(remembered, networkCounted) {
   const level = remembered?.presentedLevel;
   return {
     playersSeeDetails: remembered?.playersSeeDetails !== false,
-    network: !!networkCounted && remembered?.network !== false,
+    network: Boolean(networkCounted) && remembered?.network !== false,
     presentedLevel: level === "" || level == null || Number.isNaN(Number(level)) ? null : Number(level),
     domainRuler: remembered?.domainRuler === true,
   };

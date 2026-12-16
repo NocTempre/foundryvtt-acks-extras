@@ -147,8 +147,8 @@ function resolveOrder(order, caller) {
   }
   if (order && Array.isArray(order.cells)) return order;
   throw new Error(
-    `${MODULE_ID} | ${caller}: wanted a saved marching order (from marchingOrders.get/list) ` +
-      `or its id, got ${describeArg(order)}`,
+    `${MODULE_ID} | ${caller}: wanted a saved marching order (from marchingOrders.get/list) `
+    + `or its id, got ${describeArg(order)}`,
   );
 }
 
@@ -208,7 +208,7 @@ export async function saveTemplate(formation, name) {
   };
   all[template.id] = template;
   await game.settings.set(MODULE_ID, SETTING_TEMPLATES, all);
-  return { template, replaced: !!existing };
+  return { template, replaced: Boolean(existing) };
 }
 
 /**
@@ -250,7 +250,7 @@ export async function applyTemplate(formation, template) {
   assertFormation(formation, "marchingOrders.apply", template);
   const order = resolveOrder(template, "marchingOrders.apply");
   const before = new Map(
-    formation.members.filter((m) => m?.actorId).map((m) => [m.actorId, new Set(m.roles ?? [])]),
+    formation.members.filter((m) => m?.actorId).map((m) => [m.actorId, new Set(m.roles)]),
   );
   const result = reconcile(formation.members, order.cells ?? [], { roleAllowed: roleIsAvailable });
 
@@ -262,7 +262,7 @@ export async function applyTemplate(formation, template) {
   for (const member of formation.members) {
     if (!member?.actorId) continue;
     const was = before.get(member.actorId) ?? new Set();
-    const now = new Set(member.roles ?? []);
+    const now = new Set(member.roles);
     for (const role of new Set([...was, ...now])) {
       if (was.has(role) === now.has(role)) continue;
       Hooks.callAll("acksExtras.roleChanged", getMemberActor(member), {
@@ -300,7 +300,7 @@ export async function applyTemplate(formation, template) {
  * @returns {Promise<object|null>} the report, plus how many were gathered in;
  *   null when the request was declined.
  */
-export const formUp = formationSets.party.command(async function formUp(formation, template) {
+export const formUp = formationSets.party.command(async (formation, template) => {
   if (!formation || !template) return null;
   assertFormation(formation, "marchingOrders.formUp", template);
   template = resolveOrder(template, "marchingOrders.formUp");
@@ -334,7 +334,7 @@ export const formUp = formationSets.party.command(async function formUp(formatio
     // prepared corner part way along.
     else if (partyToken) formation.clock.lastPosition = storedPosition(partyToken);
     await updateFormation(formation);
-    if (partyToken) await partyToken.update({ hidden: false, ...(recall.anchor ?? {}) });
+    if (partyToken) await partyToken.update({ hidden: false, ...recall.anchor });
   }
   return { ...result, recalled: out.length, fallen };
 }, { refuse: () => (sayUnloaded(), null) });
@@ -371,7 +371,7 @@ export async function promptForOrderName(formation) {
  * @returns {Promise<{template: object, action: "apply"|"delete"}|null>}
  */
 export async function pickMarchingOrder({ forget = true } = {}) {
-  const mayForget = forget && !!game.user?.can?.("SETTINGS_MODIFY");
+  const mayForget = forget && Boolean(game.user?.can?.("SETTINGS_MODIFY"));
   const saved = listTemplates();
   if (!saved.length) {
     ui.notifications.info(game.i18n.localize("ACKS-FORMATION.marching.none"));

@@ -264,8 +264,8 @@ export class HomelandLanguagesMenu extends RulesMixin(HandlebarsApplicationMixin
     try {
       if (typeof provider?.setOverride !== "function") throw new Error("no provider can write an override");
       await provider.setOverride(PEOPLE_DOC, HOMELAND_TABLE, map, { sourceName: "homeland languages form" });
-    } catch (err) {
-      console.warn(`${MODULE_ID} | the homeland languages were not kept`, err);
+    } catch (error) {
+      console.warn(`${MODULE_ID} | the homeland languages were not kept`, error);
       notifyFault("warn", loc("homeland.saveFailed"));
       return;
     }

@@ -21,7 +21,7 @@
 export const BUSY_DELAY_MS = 200;
 
 /** Milliseconds after which a wait that never reported is ended anyway. */
-export const BUSY_LIMIT_MS = 30000;
+export const BUSY_LIMIT_MS = 30_000;
 
 /** The classes a marked control's icon carries in place of its own. */
 export const BUSY_ICON = "fa-solid fa-spinner fa-spin";
@@ -57,7 +57,7 @@ const flights = new Map();
 function showMark(flight) {
   flight.timer = null;
   const control = flight.control;
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-boolean-literal-compare -- only a control that reports it is off the page stops the mark
+
   if (!control || control.isConnected === false) return;
   let icon = control.querySelector("i");
   if (icon) {
@@ -151,13 +151,13 @@ export function endBusy(key) {
 export function useWithBusy(item, control, options = {}) {
   if (!beginBusy(item.uuid, control)) return null;
   try {
-    return Promise.resolve(item.use(options)).catch((/** @type {unknown} */ err) => {
+    return Promise.resolve(item.use(options)).catch((/** @type {unknown} */ error) => {
       endBusy(item.uuid);
-      throw err;
+      throw error;
     });
-  } catch (err) {
+  } catch (error) {
     endBusy(item.uuid);
-    throw err;
+    throw error;
   }
 }
 

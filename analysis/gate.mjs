@@ -15,6 +15,7 @@
  *   its first commit.
  *
  *   node analysis/gate.mjs [<path> ...]   the paths named, or else what the change writes
+ *   node analysis/gate.mjs --fix [...]    the same, with ESLint and stylelint applying their own fixes first
  *   node analysis/gate.mjs --tally        findings left, by subsystem
  *
  * What the change writes is the index against `ACKS_GATE_BASE` (the commit
@@ -35,6 +36,10 @@ const SUPPRESSIONS = `${HERE}/eslint-suppressions.json`;
 const SOURCE = /^(?:(?:scripts|tools|\.claude)\/(?!.*\/vendor\/).*|analysis\/[^/]+)\.mjs$/u;
 /** A file's opening line, after a shebang where one stands first. */
 const CHECKED = /^(?:#![^\n]*\n)?\/\/ @ts-check\r?\n/u;
+/** Characters of paths one command takes: Windows refuses a line past 32,767, and the type rules hold more memory with each file. */
+const LINE = 12_000;
+/** The typed rules need more than Node's own 4 GiB over a few dozen test files. */
+const HEAP = "--max-old-space-size=8192";
 /** 256 MiB of a child's output. */
 const BUFFER = 268_435_456;
 
@@ -45,7 +50,30 @@ const BUFFER = 268_435_456;
  * @returns {number} its exit status, 1 where it was killed.
  */
 function run(args) {
-  return spawnSync(process.execPath, args, { cwd: ROOT, stdio: "inherit" }).status ?? 1;
+  const { error, status } = spawnSync(process.execPath, args, { cwd: ROOT, stdio: "inherit" });
+  if (error) console.error(`analyze: ${args.find((arg) => !arg.startsWith("-"))} did not run: ${error.message}`);
+  return status ?? 1;
+}
+
+/**
+ * Split paths into lists that each fit on a command line.
+ *
+ * @param {string[]} files
+ * @returns {string[][]}
+ */
+function batches(files) {
+  /** @type {string[][]} */
+  const out = [];
+  let room = 0;
+  for (const file of files) {
+    room -= file.length + 1;
+    if (room < 0) {
+      out.push([]);
+      room = LINE - file.length;
+    }
+    out.at(-1)?.push(file);
+  }
+  return out;
 }
 
 /**
@@ -115,7 +143,8 @@ function gate() {
     console.error(`analyze: ${HERE}/node_modules is not installed; run \`npm ci\` in ${HERE}/ (Node 22.22 or later)`);
     return 1;
   }
-  const named = process.argv.slice(2);
+  const fix = process.argv.includes("--fix") ? ["--fix"] : [];
+  const named = process.argv.slice(2).filter((arg) => arg !== "--fix");
   const base = process.env["ACKS_GATE_BASE"] ?? "HEAD";
   const written = named.length ? named : git(["diff", "--cached", "--name-only", "--no-renames", "--diff-filter=AM", base]);
   const added = named.length ? [] : git(["diff", "--cached", "--name-only", "--no-renames", "--diff-filter=A", base]);
@@ -123,11 +152,11 @@ function gate() {
   const unchecked = added.filter((file) => SOURCE.test(file) && !CHECKED.test(fs.readFileSync(path.join(ROOT, file), "utf8")));
   for (const file of unchecked) console.error(`${file}: a new file opens with \`// @ts-check\``);
   console.log(`lint: ${files.length} file(s) the change writes`);
-  const lint = files.length ? run([ESLINT, "--config", `${HERE}/eslint.config.mjs`, "--suppressions-location", SUPPRESSIONS, "--pass-on-unpruned-suppressions", "--max-warnings", "0", ...files]) : 0;
+  const lint = batches(files).map((some) => run([HEAP, ESLINT, "--config", `${HERE}/eslint.config.mjs`, "--suppressions-location", SUPPRESSIONS, "--pass-on-unpruned-suppressions", "--max-warnings", "0", ...fix, ...some])).some(Boolean);
   console.log("tree rules: every file");
   const tree = run([ESLINT, "--config", `${HERE}/eslint.tree.config.mjs`, "--no-inline-config", "--suppressions-location", `${HERE}/eslint-tree-suppressions.json`, "--max-warnings", "0", "scripts", "tools", ".claude", HERE]);
   console.log("styles: every sheet");
-  const styles = run([STYLELINT, "--config", `${HERE}/stylelint.config.mjs`, "--suppress-location", `${HERE}/stylelint-suppressions.json`, "--max-warnings", "0", "styles/**/*.css", "vendor/acks-design/*.css"]);
+  const styles = run([STYLELINT, "--config", `${HERE}/stylelint.config.mjs`, "--suppress-location", `${HERE}/stylelint-suppressions.json`, "--max-warnings", "0", ...fix, "styles/**/*.css", "vendor/acks-design/*.css"]);
   console.log("templates: every template");
   const markup = templates();
   const checked = git(["ls-files", "--", "scripts", "tools", ".claude", HERE]).filter((file) => SOURCE.test(file) && fs.existsSync(path.join(ROOT, file)) && CHECKED.test(fs.readFileSync(path.join(ROOT, file), "utf8")));

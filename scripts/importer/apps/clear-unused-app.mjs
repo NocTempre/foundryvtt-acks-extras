@@ -117,8 +117,8 @@ export class ClearUnusedApp extends HandlebarsApplicationMixin(ApplicationV2) {
     ];
     const working = this.#working;
     return {
-      scanned: !!plan,
-      working: !!working,
+      scanned: Boolean(plan),
+      working: Boolean(working),
       workingText: loc(working === "remove" ? "removing" : "scanning"),
       error: this.#error,
       groups,
@@ -128,7 +128,7 @@ export class ClearUnusedApp extends HandlebarsApplicationMixin(ApplicationV2) {
       countText: counts.join(", "),
       notActive: !isActive,
       notActiveText: loc("notActive", { user: activeGM?.name ?? "" }),
-      noRemove: !!working || !total || !isActive,
+      noRemove: Boolean(working) || !total || !isActive,
       removeLabel: loc("removeButton", { n: total }),
     };
   }
@@ -200,9 +200,9 @@ export class ClearUnusedApp extends HandlebarsApplicationMixin(ApplicationV2) {
       this.#plan = plan;
       const live = new Set([...plan.remove, ...plan.keep].map((r) => r.uuid));
       for (const uuid of [...this.#keep]) if (!live.has(uuid)) this.#keep.delete(uuid);
-    } catch (err) {
-      console.error(`${MODULE_ID} | clear unused: the scan failed`, err);
-      this.#error = loc("scanFailed", { error: err?.message ?? err });
+    } catch (error) {
+      console.error(`${MODULE_ID} | clear unused: the scan failed`, error);
+      this.#error = loc("scanFailed", { error: error?.message ?? error });
     } finally {
       this.#working = "";
       await this.#draw();
@@ -264,9 +264,9 @@ export class ClearUnusedApp extends HandlebarsApplicationMixin(ApplicationV2) {
         ].join(" ");
         notifyFault(refused.length ? "warn" : "info", `${MODULE_ID} | ${text}`);
       }
-    } catch (err) {
-      console.error(`${MODULE_ID} | clear unused: the removal failed`, err);
-      notifyFault("error", `${MODULE_ID} | ${loc("removeFailed", { error: err?.message ?? err })}`);
+    } catch (error) {
+      console.error(`${MODULE_ID} | clear unused: the removal failed`, error);
+      notifyFault("error", `${MODULE_ID} | ${loc("removeFailed", { error: error?.message ?? error })}`);
     }
     await this.#scan();
   }

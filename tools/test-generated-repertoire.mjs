@@ -16,7 +16,7 @@ let passed = 0;
 const ok = async (name, fn) => {
   await fn();
   passed++;
-  console.log("ok   " + name);
+  console.log(`ok   ${name}`);
 };
 
 const MID = "acks-extras";
@@ -216,7 +216,7 @@ await ok("a caster whose level is a die rolls it, logs the roll, and carries slo
 await ok("a level the template already prints is not rolled and not logged", async () => {
   const fixed = await generateAt(casterTemplate({ class: "Glimmerer", level: 1, levelDie: "2d3+1" }), 0.999);
   assert.equal(fixed.flags[MID].extras.spellcasting.level, 1);
-  assert.ok(!fixed.flags[MID].generated.log.some((l) => l.axis === "casterLevel"));
+  assert.ok(fixed.flags[MID].generated.log.every((l) => !(l.axis === "casterLevel")));
   assert.deepEqual(slotsOfSystem(fixed.system.spells), { 1: 1 });
 });
 
@@ -256,7 +256,7 @@ await ok("a cell that gives a rating and no hit points has them rolled from the 
   assert.equal(high.system.hp.max, 25, "every die at its highest, plus the bonus");
   const fixed = await generateAt(tpl({ merge: { hp: { hd: "3d8+1", value: 14, max: 14 } } }), 0.999, { variant: "adept" });
   assert.equal(fixed.system.hp.max, 14, "printed hit points are never rolled over");
-  assert.ok(!fixed.flags[MID].generated.log.some((l) => l.axis === "hitPoints"));
+  assert.ok(fixed.flags[MID].generated.log.every((l) => !(l.axis === "hitPoints")));
 });
 
 console.log(`\n${passed} passed`);

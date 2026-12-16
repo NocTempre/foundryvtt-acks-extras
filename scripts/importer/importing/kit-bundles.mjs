@@ -82,10 +82,10 @@ function sameBundle(held, data) {
   const rows = (list) => (list ?? []).map((r) => [r.uuid, r.quantity]);
   const equal = foundry.utils.equals ?? foundry.utils.objectsEqual;
   return (
-    held.name === data.name &&
-    equal(rows(held.system?.itemList), rows(data.system.itemList)) &&
-    (held.system?.description ?? "") === data.system.description &&
-    equal(held.flags?.[MODULE_ID]?.kit ?? {}, data.flags[MODULE_ID].kit)
+    held.name === data.name
+    && equal(rows(held.system?.itemList), rows(data.system.itemList))
+    && (held.system?.description ?? "") === data.system.description
+    && equal(held.flags?.[MODULE_ID]?.kit ?? {}, data.flags[MODULE_ID].kit)
   );
 }
 
@@ -112,10 +112,10 @@ export async function mintKitBundles(specs, { rewrite = false } = {}) {
   if (specs.some((spec) => (spec.words ?? []).some((w) => !Array.isArray(w.ids) || w.byName))) {
     try {
       find = physicalNamed(await libraryNameIndex());
-    } catch (err) {
+    } catch (error) {
       // A read that threw is a fault: the notice reaches the console as one, and the error's own detail follows.
       notifyFault("warn", `${MODULE_ID} | ${game.i18n.localize(`${LANG_PREFIX}.kits.libraryUnread`)}`);
-      console.debug(`${MODULE_ID} | the kit library read threw`, err);
+      console.debug(`${MODULE_ID} | the kit library read threw`, error);
     }
   }
   const resolveWords = (words) => resolveByIds(words, find);
@@ -132,7 +132,7 @@ export async function mintKitBundles(specs, { rewrite = false } = {}) {
         left(name, resolved);
         if (sameBundle(held, data)) continue;
         await held.update({
-          name: data.name,
+          "name": data.name,
           "system.itemList": data.system.itemList,
           "system.description": data.system.description,
           [`flags.${MODULE_ID}.kit`]: data.flags[MODULE_ID].kit,
@@ -143,7 +143,7 @@ export async function mintKitBundles(specs, { rewrite = false } = {}) {
       if (held) {
         // A held bundle may carry a Judge's edit: only the words it was left
         // waiting on are looked for again, and a row found is added to it.
-        const waiting = new Set(held.flags?.[MODULE_ID]?.kit?.unresolved ?? []);
+        const waiting = new Set(held.flags?.[MODULE_ID]?.kit?.unresolved);
         if (!waiting.size) continue;
         const list = (held.system?.itemList ?? []).map((r) => foundry.utils.deepClone(r));
         const looked = await resolveWords(spec.words.filter((w) => waiting.has(w.word)));
@@ -161,8 +161,8 @@ export async function mintKitBundles(specs, { rewrite = false } = {}) {
       const folder = (await folders.get(line))?.id ?? null;
       const made = await claimImport(spec.id, () => createDoc(Item, { ...data, folder }));
       if (made) report.created.push(name);
-    } catch (err) {
-      notifyFault("error", `${MODULE_ID} | kit ${spec.id} not minted: ${err?.message ?? err}`);
+    } catch (error) {
+      notifyFault("error", `${MODULE_ID} | kit ${spec.id} not minted: ${error?.message ?? error}`);
     }
   }
   // Both lists are the Judge's to act on, so each is a notice that keeps off the console; the words themselves go to the debug log.

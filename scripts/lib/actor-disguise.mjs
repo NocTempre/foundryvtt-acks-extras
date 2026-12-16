@@ -433,7 +433,7 @@ export async function revealAllDisguises() {
 export function installDisguiseTracker() {
   Hooks.on("updateToken", (token, changes) => {
     const touched = changes.flags?.[MODULE_ID];
-    if (!touched || !Object.keys(touched).some((key) => key.endsWith(FLAG_DISGUISE))) return;
+    if (!touched || Object.keys(touched).every((key) => !key.endsWith(FLAG_DISGUISE))) return;
     const combats = loadedCombats();
     if (!combats) return;
     let reset = false;

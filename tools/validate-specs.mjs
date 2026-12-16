@@ -64,7 +64,7 @@ const FLAG_KEY = /(["'])(?:flags\.)?acks-extras(?:\.[^"']*)?\1\s*:/u;
 const hasKey = (lang, key) => typeof (lang[key] ?? key.split(".").reduce((at, part) => at?.[part], lang)) === "string";
 
 /** A file's code with its comments cut. */
-const codeOf = (text) => text.replace(/\/\*[\s\S]*?\*\//gu, "").replace(/(^|\s)\/\/.*$/gmu, "$1");
+const codeOf = (text) => text.replaceAll(/\/\*[\s\S]*?\*\//gu, "").replaceAll(/(^|\s)\/\/.*$/gmu, "$1");
 
 /** A literal's text with each `${…}` part, braces inside it included, read as `stand`. */
 function interpolated(text, stand) {
@@ -89,7 +89,7 @@ const literals = (code) => [...code.matchAll(/(["'`])((?:\\.|(?!\1)[^\\])*)\1/gu
 function tokenAt(code, at) {
   const m = /^\s*(?:(["'`])((?:\\.|(?!\1)[^\\])*)\1|\/((?:\\.|[^\\/\n])+)\/)/u.exec(code.slice(at));
   if (!m) return null;
-  return interpolated(m[2] ?? m[3], "").replace(/\\./gu, "");
+  return interpolated(m[2] ?? m[3], "").replaceAll(/\\./gu, "");
 }
 
 /** Whether a text a spec selects by is a wording: two letters running. */
@@ -98,7 +98,7 @@ const isWording = (text) => text !== null && /\p{L}{2}/u.test(text);
 /** The class a selector-like literal names, or null: `.name` outside an attribute or a quoted value. */
 function classIn(literal) {
   if (!/^(?:\.[A-Za-z_-]|[#*])|[[\]>:]/u.test(literal)) return null;
-  const bare = literal.replace(/\[[^\]]*\]/gu, "").replace(/(["'])(?:(?!\1).)*\1/gu, "");
+  const bare = literal.replaceAll(/\[[^\]]*\]/gu, "").replaceAll(/(["'])(?:(?!\1).)*\1/gu, "");
   return bare.match(/\.[A-Za-z_-][\w-]*/u)?.[0] ?? null;
 }
 
@@ -172,9 +172,9 @@ export function specProblems(file, text, e2e, lang) {
   const marked = [...code.matchAll(/\b(\w+)\s*=\s*\{\s*annotation:\s*\{\s*(type:\s*["']replaces["'][^}]*)\}/gu)].filter((m) => REPLACES.test(m[2])).map((m) => m[1]);
   for (const t of testsOf(code)) {
     const head = code.slice(t.at, code.indexOf("=>", t.at));
-    if (!REPLACES.test(head) && !marked.some((name) => new RegExp(`,\\s*${name}\\s*,`, "u").test(head))) problems.push(`a test( at offset ${t.at} has no replaces annotation naming a row or a walk`);
+    if (!REPLACES.test(head) && marked.every((name) => !new RegExp(`,\\s*${name}\\s*,`, "u").test(head))) problems.push(`a test( at offset ${t.at} has no replaces annotation naming a row or a walk`);
     if (!ASSERTS.test(t.text.slice(head.length))) problems.push(`the test "${t.title}" asserts nothing`);
-    if (/\bblocked\(\s*["'`]needs import/u.test(t.text) && !/ @corpus$/u.test(t.title)) problems.push(`the test "${t.title}" blocks on a missing import and its title does not end with " @corpus"`);
+    if (/\bblocked\(\s*["'`]needs import/u.test(t.text) && !t.title.endsWith(" @corpus")) problems.push(`the test "${t.title}" blocks on a missing import and its title does not end with " @corpus"`);
   }
   for (const [, key] of code.matchAll(/\blabel\(\s*["'`]([^"'`$]+)["'`]/gu)) if (!hasKey(lang, key)) problems.push(`label("${key}") is not a key of lang/en.json`);
   for (const literal of literals(code)) {

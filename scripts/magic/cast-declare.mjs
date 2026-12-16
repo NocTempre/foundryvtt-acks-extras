@@ -295,8 +295,8 @@ export async function stripLostItem(uuid, deps) {
     try {
       await deps.write(step);
       done.written.push(step.id);
-    } catch (err) {
-      console.error(`${MODULE_ID} | a lost item could not be struck from a declared answer`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | a lost item could not be struck from a declared answer`, error);
       done.failed.push(step.id);
     }
   }
@@ -429,7 +429,7 @@ function onLost(actor, ids, cause) {
       for (const record of lost) deps.notify("info", "declarationLost", { name: actor.name, spell: fromUuidSync(record.pending.spellUuid)?.name ?? "" });
       for (const record of lost) await procedureLost(actor, record);
     })
-    .catch((err) => console.error(`${MODULE_ID} | a lost declaration could not be recorded`, err));
+    .catch((error) => console.error(`${MODULE_ID} | a lost declaration could not be recorded`, error));
 }
 
 /**
@@ -457,7 +457,7 @@ function lostByHand(effect) {
     .then((lost) => {
       for (const record of lost) deps.notify("info", "declarationLost", { name: actor.name, spell: fromUuidSync(record.pending.spellUuid)?.name ?? "" });
     })
-    .catch((err) => console.error(`${MODULE_ID} | a lost declaration could not be recorded`, err));
+    .catch((error) => console.error(`${MODULE_ID} | a lost declaration could not be recorded`, error));
 }
 
 /**
@@ -520,7 +520,7 @@ async function lostItemHandler(payload = {}) {
 /** An item left its holder's inventory on this client's own write: it leaves the cast. */
 function onItemLeft(item, userId) {
   if (userId !== game.user?.id || !item?.uuid) return;
-  stripLostItem(item.uuid, liveStripDeps()).catch((err) => console.error(`${MODULE_ID} | a lost item could not leave the declared answers`, err));
+  stripLostItem(item.uuid, liveStripDeps()).catch((error) => console.error(`${MODULE_ID} | a lost item could not leave the declared answers`, error));
 }
 
 let registered = false;
@@ -538,8 +538,8 @@ export function registerCastDeclare() {
   Hooks.on("updateActiveEffect", (effect, changes) => {
     if (changes?.disabled === true) lostByHand(effect);
   });
-  Hooks.on(TURN_ENDED_HOOK, (combat, combatantId, ended) => onTurnEnded(combat, combatantId, ended).catch((err) => console.error(`${MODULE_ID} | a declaration's turn could not be settled`, err)));
-  Hooks.on("deleteCombat", (combat) => onDeleteCombat(combat).catch((err) => console.error(`${MODULE_ID} | a deleted fight's declarations could not be ended`, err)));
+  Hooks.on(TURN_ENDED_HOOK, (combat, combatantId, ended) => onTurnEnded(combat, combatantId, ended).catch((error) => console.error(`${MODULE_ID} | a declaration's turn could not be settled`, error)));
+  Hooks.on("deleteCombat", (combat) => onDeleteCombat(combat).catch((error) => console.error(`${MODULE_ID} | a deleted fight's declarations could not be ended`, error)));
   // An item deleted, or a stack emptied (an item's holder is fixed by its uuid, so moving it to another is a delete here), leaves the answers that name it.
   Hooks.on("deleteItem", (item, options, userId) => onItemLeft(item, userId));
   Hooks.on("updateItem", (item, changes, options, userId) => {

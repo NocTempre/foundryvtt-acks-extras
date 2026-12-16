@@ -19,7 +19,7 @@
  */
 
 // Fixed epoch: 2026-07-17T00:00:00Z. Never change casually — churns packs.
-const STATS = { coreVersion: "14", createdTime: 1784332800000, modifiedTime: 1784332800000 };
+const STATS = { coreVersion: "14", createdTime: 1_784_332_800_000, modifiedTime: 1_784_332_800_000 };
 
 /**
  * Compendium folders. Same identity rule as macros: `_id` is forever (a new id

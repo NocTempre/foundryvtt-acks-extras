@@ -75,7 +75,7 @@ export function whoMayAct(state, { warTrained = false } = {}) {
 export function vehicleTransportersMayAct({ carriage = "pulled", charged = false } = {}) {
   if (carriage === "handCarried") return false;
   if (carriage === "backCarried") return true;
-  return !!charged;
+  return Boolean(charged);
 }
 
 /* -------------------------------------------------------------------- */
@@ -183,8 +183,8 @@ export async function mountedCombatCard(actor) {
   return ChatMessage.create({
     speaker: { alias: L("speaker") },
     content:
-      `<p><b>${L("cardTitle", { rider: rider?.name ?? "?", mount: (mount === actor ? actor : mount).name })}</b></p>` +
-      `<table><tr><th>${L("state.header")}</th><th>${L("economy.header")}</th></tr>${rows}</table>` +
-      `<p class="hint">${saves.join(" ")}</p><p class="hint">${L("bonusesHint")}</p>`,
+      `<p><b>${L("cardTitle", { rider: rider?.name ?? "?", mount: (mount === actor ? actor : mount).name })}</b></p>`
+      + `<table><tr><th>${L("state.header")}</th><th>${L("economy.header")}</th></tr>${rows}</table>`
+      + `<p class="hint">${saves.join(" ")}</p><p class="hint">${L("bonusesHint")}</p>`,
   });
 }

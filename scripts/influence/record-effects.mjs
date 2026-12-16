@@ -31,7 +31,7 @@ import { moraleLine } from "../lib/item-run-card-logic.mjs";
 import { FLAG_ITEM_RUN, MODULE_ID } from "../lib/constants.mjs";
 
 /** A form-safe row key: the record's effect id and the part's key, with nothing that nests form data. */
-const rowKeyOf = (effectId, key) => `rec:${effectId}:${String(key ?? "reaction").replace(/[^A-Za-z0-9_-]/g, "_")}`;
+const rowKeyOf = (effectId, key) => `rec:${effectId}:${String(key ?? "reaction").replaceAll(/[^\w-]/g, "_")}`;
 
 /** Where each (effect, part key) sits among the bearer's records, so a tie keeps the earlier one as lib does. */
 function recordOrder(subject) {
@@ -135,7 +135,7 @@ export function getRecordReactionMods(subject, { tone = null, kinds = [], alignm
       stackPart: c,
       spell: c.spell ?? c.label,
       cite: c.cite ?? "",
-      fromItem: !!c.effect?.flags?.[MODULE_ID]?.[FLAG_ITEM_RUN],
+      fromItem: Boolean(c.effect?.flags?.[MODULE_ID]?.[FLAG_ITEM_RUN]),
       tip: [head, ...lines].join(" · "),
     };
   });

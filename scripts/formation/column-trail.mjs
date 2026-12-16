@@ -13,7 +13,7 @@ import { columnSpacingKnown, nextTrail, sceneHasColumn, trailBound, trailDecisio
 /** Whether any waypoint of a move was taken by a teleporting action. */
 function teleported(waypoints) {
   const actions = globalThis.CONFIG?.Token?.movement?.actions ?? {};
-  return (waypoints ?? []).some((w) => !!actions[w?.action]?.teleport);
+  return (waypoints ?? []).some((w) => Boolean(actions[w?.action]?.teleport));
 }
 
 /**

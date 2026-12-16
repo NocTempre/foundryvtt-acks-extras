@@ -191,9 +191,9 @@ export function roadSegmentsFromGraph(graph) {
     if (meta?.c) {
       if (seen.has(meta)) continue;
       seen.add(meta);
-      segments.push({ seg: meta.c, ...(meta.road ?? {}) });
+      segments.push({ seg: meta.c, ...meta.road });
     } else {
-      segments.push({ seg: edge?.seg, ...(meta?.road ?? {}) });
+      segments.push({ seg: edge?.seg, ...meta?.road });
     }
   }
   return segments;
@@ -246,7 +246,7 @@ export function roadDistance(scene, from, to) {
   const offRoad = walk.offRoadFrom + walk.offRoadTo;
   const roads = walk.edges.map((e) => graph.edges[e]?.meta?.road?.surface).filter(Boolean);
   // The street the walk ENDED on, because that is where the party now stands.
-  const last = graph.edges[walk.edges[walk.edges.length - 1]]?.meta?.road;
+  const last = graph.edges[walk.edges.at(-1)]?.meta?.road;
   return {
     feet: (walk.along + offRoad) * perPixel,
     along: walk.along * perPixel,

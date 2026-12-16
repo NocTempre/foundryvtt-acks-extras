@@ -229,8 +229,8 @@ async function rememberStabling(vehicles, stabled) {
     if (v.system?.kind === "sea" || !STABLED_AS.includes(as) || as === stabledAsOf(v)) continue;
     try {
       await v.update({ [`flags.${MODULE_ID}.${ITEM_FLAG}.${STABLED_FLAG}`]: as });
-    } catch (e) {
-      console.warn(`${MODULE_ID} | how ${v.name} is stabled could not be remembered`, e);
+    } catch (error) {
+      console.warn(`${MODULE_ID} | how ${v.name} is stabled could not be remembered`, error);
     }
   }
 }
@@ -270,7 +270,7 @@ async function postSmuggling(location, actor, gate) {
  * vehicle already through the gate this month enters once. Every other day
  * is posted in the venture the trader acts in (`ventureKey`).
  */
-export const postVentureAction = marketSets.venture.command(function postVentureAction(location, payload) {
+export const postVentureAction = marketSets.venture.command((location, payload) => {
   return serializeMarketWrite(location, () => writeVentureAction(location, payload));
 }, { refuse: refuseAnswer });
 
@@ -368,7 +368,7 @@ async function writeVentureAction(location, payload) {
   const total = Number.isInteger(roll?.total) ? roll.total : null;
   const tariffCp = tariff?.totalCp ?? 0;
   const stayCp = stayCpPerDayOf(gate);
-  const city = !!gate?.toll;
+  const city = Boolean(gate?.toll);
   const thrown = (tariff?.rolls ?? []).map((r) => (city ? `${r.formula} → ${r.total}%` : `${r.tier} ${r.formula} → ${r.total}%`)).join(", ");
   const detail = [
     entrants > 0 ? `separately, one of ${entrants}` : "",
@@ -404,7 +404,7 @@ async function writeVentureAction(location, payload) {
     tariffCp,
     gateToll: kind === "enter" ? (gate?.gateToll ?? null) : null,
     privilegeUuid: privilege?.uuid ?? "",
-    sneaked: !!gate?.sneaked,
+    sneaked: Boolean(gate?.sneaked),
     entrantUuid: kind === "enter" ? (entrants > 0 ? actor.uuid : "") : key.entrantUuid,
     entrants,
     stayAt: gate?.stay?.at ?? "berth",
@@ -451,8 +451,8 @@ async function writeVentureCancel(location, { actionId, requestUserId = null } =
   const actions = clone(goods.actions);
   const action = actions.find((a) => a.id === actionId);
   const user = requesterOf(requestUserId);
-  const ownsActor = (uuid) => !!actorOfUuid(uuid)?.testUserPermission?.(user, "OWNER");
-  const verdict = cancelVerdict(action, { isGM: !!user?.isGM, ownsActor });
+  const ownsActor = (uuid) => Boolean(actorOfUuid(uuid)?.testUserPermission?.(user, "OWNER"));
+  const verdict = cancelVerdict(action, { isGM: Boolean(user?.isGM), ownsActor });
   if (verdict !== "ok") return err(verdict);
   action.status = "cancelled";
   const actor = actorOfUuid(action.actorUuid);
@@ -648,7 +648,7 @@ export async function processVentureActions(location, log, t) {
  * market: its goods, the cloned `actions` and `ventures`, the `due` days and the
  * month.
  */
-const resolveDueDays = marketSets.trade.command(async function resolveDueDays(location, log, t, { goods, actions, due, ventures, monthStart }) {
+const resolveDueDays = marketSets.trade.command(async (location, log, t, { goods, actions, due, ventures, monthStart }) => {
   const merchPrices = clone(goods.merchPrices);
   const solicitations = clone(goods.solicitations);
 
@@ -826,12 +826,12 @@ const resolveDueDays = marketSets.trade.command(async function resolveDueDays(lo
       });
       await postCard(
         actor,
-        `<strong>${game.i18n.format(`${LANG}.ventures.assessedLine`, { name: actor.name })}</strong><br>` +
-          // The FALSE outcome reads as a partial assessment to the party —
-          // only the Judge's copy names it (2d6 detail stays GM-side).
-          (picks
+        `<strong>${game.i18n.format(`${LANG}.ventures.assessedLine`, { name: actor.name })}</strong><br>${
+        // The FALSE outcome reads as a partial assessment to the party —
+        // only the Judge's copy names it (2d6 detail stays GM-side).
+          picks
             ? game.i18n.format(`${LANG}.ventures.assessed.choose`, { n: picks, report: reportLink })
-            : game.i18n.format(`${LANG}.ventures.assessed.${outcome === "false" ? "partial" : outcome}`, { n: beliefs.length }))
+            : game.i18n.format(`${LANG}.ventures.assessed.${outcome === "false" ? "partial" : outcome}`, { n: beliefs.length })}`,
       );
     }
 
@@ -880,13 +880,13 @@ const resolveDueDays = marketSets.trade.command(async function resolveDueDays(lo
       });
       const pick = pickNetworkOption({ base, ...options, mode: venture.networkMode ?? "auto", stonesAt });
       const gained = stonesAt(pick.cls, pick.imp);
-      const srow =
-        solicitations.find((s) => inVenture(s, key) && s.category === action.category && Number(s.monthStartTime) === monthStart) ??
-        (() => {
-          const fresh = { partyId: action.partyId, entrantUuid: key.entrantUuid, category: action.category, monthStartTime: monthStart, stones: 0 };
-          solicitations.push(fresh);
-          return fresh;
-        })();
+      const srow
+        = solicitations.find((s) => inVenture(s, key) && s.category === action.category && Number(s.monthStartTime) === monthStart)
+          ?? (() => {
+            const fresh = { partyId: action.partyId, entrantUuid: key.entrantUuid, category: action.category, monthStartTime: monthStart, stones: 0 };
+            solicitations.push(fresh);
+            return fresh;
+          })();
       srow.stones += gained;
       log.push({
         time: t,
@@ -897,9 +897,9 @@ const resolveDueDays = marketSets.trade.command(async function resolveDueDays(lo
       });
       await postCard(
         actor,
-        `<strong>${game.i18n.format(`${LANG}.ventures.solicitedLine`, { name: actor.name, label: merch.label })}</strong><br>` +
-          game.i18n.format(`${LANG}.ventures.solicitedDetail`, { stones: Math.floor(srow.stones), price: toGp(price.priceCp) }) +
-          (pick.used === "base" ? "" : `<br>${game.i18n.format(`${LANG}.ventures.network.used.${pick.used}`, { cls: pick.cls, imp: pick.imp })}`)
+        `<strong>${game.i18n.format(`${LANG}.ventures.solicitedLine`, { name: actor.name, label: merch.label })}</strong><br>${
+          game.i18n.format(`${LANG}.ventures.solicitedDetail`, { stones: Math.floor(srow.stones), price: toGp(price.priceCp) })
+        }${pick.used === "base" ? "" : `<br>${game.i18n.format(`${LANG}.ventures.network.used.${pick.used}`, { cls: pick.cls, imp: pick.imp })}`}`,
       );
     }
   }
@@ -916,7 +916,7 @@ const resolveDueDays = marketSets.trade.command(async function resolveDueDays(lo
  * vehicle's hold refuses a purchase it has no room for, at the same line its
  * sheet's bar turns red.
  */
-export const tradeMerchandise = marketSets.trade.command(function tradeMerchandise(location, payload) {
+export const tradeMerchandise = marketSets.trade.command((location, payload) => {
   return serializeMarketWrite(location, () => writeMerchandiseTrade(location, payload));
 }, { refuse: refuseAnswer });
 
@@ -1062,7 +1062,7 @@ async function writeMerchandiseTrade(location, payload) {
       `<strong>${game.i18n.format(direction === "buy" ? `${LANG}.trade.totalLine` : `${LANG}.trade.earnedLine`, { total: totalGp })}</strong>`,
     ]
       .filter(Boolean)
-      .join("<br>")
+      .join("<br>"),
   );
   return { ok: true, stones, unitGp: toGp(unitCp), totalGp };
 }
@@ -1094,7 +1094,7 @@ async function dispatch(handler, fn, location, payload) {
   // A trade that loads a vehicle writes to it too, so its hold must be this
   // seat's to write before the trade may run here.
   const hold = payload.holdUuid ? await fromUuid(payload.holdUuid).catch(() => null) : null;
-  const owns = (doc) => doc == null || !!doc.isOwner;
+  const owns = (doc) => doc == null || Boolean(doc.isOwner);
   const canLocal = game.user.isGM || (location.isOwner && owns(target) && owns(hold));
   if (canLocal) return fn(location, { ...payload, requestUserId: game.user.isGM ? null : game.user.id });
   return executeAsGM(handler, { locationUuid: location.uuid, ...payload });

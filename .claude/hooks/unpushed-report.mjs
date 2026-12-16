@@ -71,7 +71,7 @@ function worktrees(top) {
 function age(top, ref) {
   const seconds = Number(git(top, ["log", "-1", "--format=%ct", ref]));
   if (!Number.isFinite(seconds) || !seconds) return "age unknown";
-  const days = Math.floor((Date.now() / 1000 - seconds) / 86400);
+  const days = Math.floor((Date.now() / 1000 - seconds) / 86_400);
   return days <= 0 ? "last commit today" : `last commit ${days}d ago`;
 }
 
@@ -144,7 +144,7 @@ for (const { top, upstream, commits, branches } of ahead) {
 }
 const listing = lines.join("\n");
 
-const session = String(payload.session_id || "no-session").replace(/[^\w-]/g, "_");
+const session = String(payload.session_id || "no-session").replaceAll(/[^\w-]/g, "_");
 const stateDir = path.join(os.tmpdir(), "acks-unpushed-report");
 const stateFile = path.join(stateDir, `${session}.txt`);
 const digest = crypto.createHash("sha1").update(listing).digest("hex");

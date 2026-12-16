@@ -88,12 +88,12 @@ export class StagingStore {
 
   /** Whether this seat may write: a GM seat. */
   get canWrite() {
-    return !!this.#isGM();
+    return Boolean(this.#isGM());
   }
 
   /** Whether the pointers' journal exists and this seat may not read it, so a post missing from `entry` says nothing of whether it is held. */
   get unseen() {
-    return !!this.#unseen();
+    return Boolean(this.#unseen());
   }
 
   /**
@@ -201,7 +201,7 @@ function readableJournal() {
 }
 
 /** Whether the pointers journal is in this world and this seat may not observe it. */
-const journalUnseen = () => !!game.journal?.get(journalId()) && !readableJournal();
+const journalUnseen = () => Boolean(game.journal?.get(journalId())) && !readableJournal();
 
 /** Write one post's pointer on the journal, making the journal (in the Your Books folder) when it is not there. A peer's create that wins is updated instead. */
 async function writeEntry(slug, entry) {
@@ -243,7 +243,7 @@ async function uploadTo(dir, name, text) {
  */
 export function worldStagingStore() {
   return new StagingStore({
-    isGM: () => !!game.user?.isGM,
+    isGM: () => Boolean(game.user?.isGM),
     pointers: () => readableJournal()?.getFlag(MODULE_ID, STAGING_FLAG) ?? {},
     unseen: journalUnseen,
     writeEntry,

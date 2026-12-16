@@ -322,7 +322,7 @@ export async function syncPartyTokenSize(formation) {
   const stamp = token.getFlag(MODULE_ID, FLAG_PARTY_SIZE);
   const target = partySizeTarget(stored, stamp, {
     shape: partyTokenShape(formation),
-    locked: !!token.getFlag(MODULE_ID, FLAG_FOOTPRINT_LOCK),
+    locked: Boolean(token.getFlag(MODULE_ID, FLAG_FOOTPRINT_LOCK)),
   });
   if (!target) {
     // Claim a one-cell token with no stamp, so a Judge's later resize reads as theirs.
@@ -396,7 +396,7 @@ async function runEnvironmentSync() {
   const step = async (label, fn, survives) => {
     try {
       await fn();
-    } catch (err) {
+    } catch (error) {
       // A write that lost a race with a delete is not a fault; whether the
       // TARGET is still here is asked, never the error's wording. See
       // docs/formation/DECISIONS.md, "2026-08-20 — Environment sweeps coalesce, and a vanished target is not a fault".
@@ -404,20 +404,20 @@ async function runEnvironmentSync() {
         console.debug(`${MODULE_ID} | environment sync step "${label}" skipped: its target was deleted mid-sweep`);
         return;
       }
-      console.error(`${MODULE_ID} | environment sync step "${label}" failed`, err);
+      console.error(`${MODULE_ID} | environment sync step "${label}" failed`, error);
     }
   };
 
   // Unconditional: it only clears a light the module wrote.
   for (const formation of formations) {
-    await step("token light", () => syncPartyTokenLight(formation), () => !!livePartyToken(formation));
+    await step("token light", () => syncPartyTokenLight(formation), () => Boolean(livePartyToken(formation)));
   }
 
   for (const formation of formations) {
-    await step("party ownership", () => syncPartyActorOwnership(formation), () => !!getPartyActor(formation));
-    await step("token size", () => syncPartyTokenSize(formation), () => !!livePartyToken(formation));
-    await step("party vision", () => syncPartyTokenVision(formation), () => !!livePartyToken(formation));
-    await step("member tokens", () => syncDeployedMemberTokens(formation), () => !!getPartyActor(formation));
+    await step("party ownership", () => syncPartyActorOwnership(formation), () => Boolean(getPartyActor(formation)));
+    await step("token size", () => syncPartyTokenSize(formation), () => Boolean(livePartyToken(formation)));
+    await step("party vision", () => syncPartyTokenVision(formation), () => Boolean(livePartyToken(formation)));
+    await step("member tokens", () => syncDeployedMemberTokens(formation), () => Boolean(getPartyActor(formation)));
   }
 
   // The mapper's hands (RR ch. 6): above the fog switch. The primary GM alone
@@ -456,8 +456,8 @@ async function runEnvironmentSync() {
       if (canMap(formation) && !formation.mapSession) {
         try {
           await ensureMapSession(formation);
-        } catch (err) {
-          console.error(`${MODULE_ID} | auto map session failed`, err);
+        } catch (error) {
+          console.error(`${MODULE_ID} | auto map session failed`, error);
         }
       }
     }

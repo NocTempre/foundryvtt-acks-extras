@@ -239,8 +239,8 @@ async function ensureFolder(name, parentId, { color = null, sorting = "m" } = {}
     if (now.color !== color || now.sorting !== sorting) await found.update({ color, sorting }).catch(() => null);
   }
   if (found) return found;
-  return Folder.create({ name, type: "Compendium", folder: parentId, color, sorting }).catch((/** @type {unknown} */ err) => {
-    console.error(`${MODULE_ID} | could not create the "${name}" compendium folder`, err);
+  return Folder.create({ name, type: "Compendium", folder: parentId, color, sorting }).catch((/** @type {unknown} */ error) => {
+    console.error(`${MODULE_ID} | could not create the "${name}" compendium folder`, error);
     return null;
   });
 }
@@ -337,7 +337,7 @@ async function filePacks(targets, { reset }) {
     const current = folderOf(entry);
     const restored = judges.has(collection) ? { folder: folderId, ownership: { ...JUDGE_SHELF_OWNERSHIP } } : { folder: folderId };
     const next = reset ? restored : { ...entry, folder: folderId };
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition, @typescript-eslint/no-deprecated -- a build without `equals` is compared by its older name, `objectsEqual`
+
     if (current === folderId && (foundry.utils.equals ?? foundry.utils.objectsEqual)(entry, next)) continue;
     if (current && current !== folderId) vacated.add(current);
     config[collection] = next;
@@ -375,7 +375,6 @@ async function sweepVacated(vacated, { withinOwnTree = false } = {}) {
     /** @type {Record<string, PackEntry>} */
     const config = foundry.utils.deepClone(storedConfig() ?? {});
     for (const c of orphaned) {
-      // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- the key is a pack collection id read from the stored configuration
       delete config[c];
     }
     await game.settings.set("core", "compendiumConfiguration", /** @type {CompendiumCollection.SettingData} */ (config));

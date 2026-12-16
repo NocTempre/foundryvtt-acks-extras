@@ -74,12 +74,15 @@ class PackMock {
   get size() {
     return this.docs.size;
   }
+
   has(id) {
     return this.docs.has(id);
   }
+
   get(id) {
     return this.docs.get(id) ?? null;
   }
+
   async getDocuments() {
     this.reads++;
     this.#load();
@@ -90,6 +93,7 @@ class PackMock {
   evict() {
     this.docs.clear();
   }
+
   /** What a real delete does: the row goes with the document. */
   remove(id) {
     this.docs.delete(id);
@@ -187,7 +191,7 @@ check("a definition held only as a part is not imported", (await importedItemFor
 
 // A shelf of actors on one line, asked through its index like the live one.
 const actorShelf = (label, docs) => ({
-  collection: `world.${label.toLowerCase().replace(/[^a-z]+/g, "-")}`,
+  collection: `world.${label.toLowerCase().replaceAll(/[^a-z]+/g, "-")}`,
   documentName: "Actor",
   metadata: { packageType: "world", label, type: "Actor" },
   index: new Map(docs.map((d) => [d.id, { _id: d.id }])),
@@ -229,7 +233,7 @@ game.i18n = { format: () => "" };
 game.actors = [];
 game.packs.find = (fn) => packs.find(fn) ?? undefined;
 
-packs.splice(0, packs.length);
+packs.splice(0);
 check("a world with no shelf answers null for an actor never imported", (await importedActorFor(beastId)) === null);
 check("and holds exactly the packs it held: none minted", minted === 0 && packs.length === 0);
 

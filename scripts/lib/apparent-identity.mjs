@@ -165,7 +165,7 @@ export function trueProseOf(current, flag) {
 export function maskProse(current, text, existing, makeId = newSecretId) {
   if (text == null) return { prose: undefined, secret: existing?.secret ?? null };
   const truth = trueProseOf(current, existing);
-  // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- a blank stored id is as good as none
+
   const id = existing?.secret || makeId();
   return { prose: text + secretBlock(id, blankHTML(truth) ? "<p></p>" : truth), secret: id };
 }

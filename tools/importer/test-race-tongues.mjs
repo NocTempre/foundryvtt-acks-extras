@@ -26,19 +26,23 @@ const ok = (label, cond, detail = "") => {
 /* --- the world -------------------------------------------------------------------------- */
 
 class Coll extends Map {
-  *[Symbol.iterator]() {
+  * [Symbol.iterator]() {
     yield* this.values();
   }
+
   find(fn) {
     for (const v of this.values()) if (fn(v)) return v;
     return undefined;
   }
+
   filter(fn) {
     return [...this.values()].filter(fn);
   }
+
   some(fn) {
     return [...this.values()].some(fn);
   }
+
   map(fn) {
     return [...this.values()].map(fn);
   }
@@ -58,21 +62,27 @@ class MockPack {
     this.docs = new Coll();
     this.folders = new Coll();
   }
+
   get index() {
     return new Coll(this.docs.map((d) => [d.id, { _id: d.id, type: d.type, flags: d.flags }]));
   }
+
   async getIndex() {
     return this.index;
   }
+
   async getDocument(id) {
     return this.docs.get(id) ?? null;
   }
+
   async getDocuments({ _id__in: ids } = {}) {
     return ids ? ids.map((id) => this.docs.get(id)).filter(Boolean) : [...this.docs.values()];
   }
+
   has(id) {
     return this.docs.has(id);
   }
+
   get(id) {
     return this.docs.get(id);
   }
@@ -115,9 +125,11 @@ class MockItem {
     (pack ? packs.get(pack).docs : game.items).set(doc.id, doc);
     return doc;
   }
+
   static async createDocuments(list, opts = {}) {
     return Promise.all(list.map((d) => MockItem.create(d, opts)));
   }
+
   static async deleteDocuments(ids, { pack } = {}) {
     const target = pack ? packs.get(pack).docs : game.items;
     return ids.map((id) => {
@@ -251,7 +263,7 @@ const run = async () => {
   const before = updates.map((u) => u.id);
   const made = await run();
   const fresh = made.find((d) => d.flags?.[MODULE_ID]?.cookbook?.id === "def.class.fresh");
-  ok("the run makes the one class the world lacked", made.length === 1 && !!fresh, `${made.length}`);
+  ok("the run makes the one class the world lacked", made.length === 1 && Boolean(fresh), `${made.length}`);
   ok("a class made now borrows nothing from a held sibling of its race", !(fresh?.system?.languages?.granted ?? []).includes(TONGUES[0]), (fresh?.system?.languages?.granted ?? []).join());
   ok("a held unparsed class outside the run keeps its count and its empty list", bare.system.languages.count === 3 && !bare.system.languages.granted.length);
   ok("the run wrote to no held class", updates.slice(before.length).every((u) => u.id === fresh.id), JSON.stringify(updates.slice(before.length)));

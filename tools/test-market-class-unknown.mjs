@@ -116,12 +116,12 @@ assert.strictEqual(hasMarket.call({ market: {} }), true, "a market with no class
   assert.deepStrictEqual(
     await createPosting(classless, { kind: "henchmanByClass", level: 1, classKey: "alpha" }, null, { requestUserId: "u1" }),
     { error: "no-market-class" },
-    "a player's directed search is refused"
+    "a player's directed search is refused",
   );
   assert.deepStrictEqual(
     await createPosting(classless, { kind: "henchmanByClass", classKey: "alpha" }, null, { requestUserId: null }),
     { error: "no-market-class" },
-    "a Judge's placement that leaves the level to a roll is refused"
+    "a Judge's placement that leaves the level to a roll is refused",
   );
   assert.deepStrictEqual(await createPosting({ system: { hasMarket: false } }, { kind: "henchman", level: 1 }, null), { error: "no-market" }, "no market is still its own refusal");
   assert.deepStrictEqual(await rollMonth(classless, 0), { error: "no-market-class" }, "a month is not rolled");

@@ -51,9 +51,9 @@ const STRUCTURAL = new Set(["id", "kind", "book", "pages", "meta", "icon", "note
 const fold = (s) =>
   String(s ?? "")
     .normalize("NFKD")
-    .replace(/\p{M}/gu, "")
+    .replaceAll(/\p{M}/gu, "")
     .toLowerCase()
-    .replace(/[^a-z0-9]/g, "");
+    .replaceAll(/[^a-z0-9]/g, "");
 
 /**
  * An entry is NAME-ONLY when everything it carries is its own name: no
@@ -123,8 +123,8 @@ for (const [kind, rec] of byKind) {
   if (!extractsOnlyName(kinds.get(kind))) continue;
   if (rec.count > CATALOGUE) {
     problems.push(
-      `${kind}: ${rec.count} entries carry a name and nothing else (${[...rec.files].join(", ")}) — ` +
-        `that is a transcribed list, not a locator. Read it from the seat's own book instead.`,
+      `${kind}: ${rec.count} entries carry a name and nothing else (${[...rec.files].join(", ")}) — `
+      + `that is a transcribed list, not a locator. Read it from the seat's own book instead.`,
     );
   }
 }

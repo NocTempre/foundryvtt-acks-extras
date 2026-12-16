@@ -46,20 +46,20 @@ eq("the doc is joined into the extractions under its id", TABLE_EXTRACTIONS[TREA
 const tables = TREASURE_EXTRACTIONS.tables;
 for (const [id, extraction] of Object.entries(tables)) {
   const anchors = [extraction.locate, extraction.startAfter, extraction.stopAt, extraction.locateKey, extraction.locateHeadingKey].filter((a) => a != null);
-  check(`${id}: names a page by a phrase`, !!extraction.locate);
+  check(`${id}: names a page by a phrase`, Boolean(extraction.locate));
   check(`${id}: no anchor holds a figure`, anchors.every((a) => !/\d/.test(a)));
   // A table of the Treasure Tome alone is optional; every other reads the Journal.
   check(`${id}: reads the Judges Journal, or is the Tome's own and optional`, extraction.book === "jj" || (extraction.book === "tt" && extraction.optional === true));
-  const cited = (short) => TREASURE_EXTRACTIONS.source.pages.match(new RegExp(`${short} (\\d+)-(\\d+)`)).slice(1).map(Number);
+  const cited = (short) => (new RegExp(`${short} (\\d+)-(\\d+)`).exec(TREASURE_EXTRACTIONS.source.pages)).slice(1).map(Number);
   const [from, to] = cited(extraction.book.toUpperCase());
   check(`${id}: its folio is one the document cites`, extraction.printedPage >= from && extraction.printedPage <= to);
   if (extraction.over) {
     const over = extraction.over;
     const [tFrom, tTo] = cited("TT");
     check(`${id}: its overlay reads the Treasure Tome`, over.book === "tt");
-    check(`${id}: its overlay names a page by a phrase`, !!over.locate && !/\d/.test(over.locate));
+    check(`${id}: its overlay names a page by a phrase`, Boolean(over.locate) && !/\d/.test(over.locate));
     check(`${id}: its overlay's folio is one the document cites`, over.printedPage >= tFrom && over.printedPage <= tTo);
-    check(`${id}: its overlay is a whole extraction, or empty`, over.empty === true || (over.shape === "gridRows" && !!over.rows && !!over.cellColumns));
+    check(`${id}: its overlay is a whole extraction, or empty`, over.empty === true || (over.shape === "gridRows" && Boolean(over.rows) && Boolean(over.cellColumns)));
   }
 }
 const readRaw = new Set(Object.values(PRODUCES[TREASURE_DOC_ID]).flat());
@@ -172,7 +172,7 @@ const lotRaw = {
   gemDiceRaw: legendRaw(["Zorbs", "Qux", "Plims"]),
   jewelryDiceRaw: legendRaw(["Frobs", "Wug", "Snarfs"]),
 };
-let tagged = assembleTreasureTables(lotRaw);
+const tagged = assembleTreasureTables(lotRaw);
 eq("a legend row names its list by the caption, in either number", [tagged.gemDice.legend.map((r) => r.list), tagged.jewelryDice.legend.map((r) => r.list)], [LEGEND_LISTS.gemDice, LEGEND_LISTS.jewelryDice]);
 eq("a legend row keeps its printed fields beside the list", tagged.gemDice.legend[0], { dice: "1d9", avg: "avg. 5", kind: "Zorbs", list: "ornamental" });
 eq("the band that is a lot of the list's own kind is marked, in either number, with a note or words between aside",
@@ -244,7 +244,7 @@ got = await readPlainTable(jjExtraction, new Map([["jj", { doc: jjDoc }]]), fake
 eq("without the Tome, a table stored under the Tome's citation is kept, not downgraded", [got.kept, got.table, got.absent], [true, undefined, "tt"]);
 
 got = await readPlainTable(jjExtraction, new Map([["jj", { doc: jjDoc }]]), fakeRead, "JJ p.1");
-check("a table stored under the Journal's citation is read again", !!got.table && !got.kept);
+check("a table stored under the Journal's citation is read again", Boolean(got.table) && !got.kept);
 
 got = await readPlainTable(jjExtraction, new Map([["jj", { doc: jjDoc }], ["tt", { doc: fakeBook({}) }]]), fakeRead, "TT p.2");
 eq("with the Tome open but its page not found, a stored Tome table stands", [got.kept, got.table, got.missing], [true, undefined, "page not found"]);

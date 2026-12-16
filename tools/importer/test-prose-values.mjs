@@ -67,8 +67,8 @@ check("a window with no figure yields no value", !("x" in none));
 const after = read(
   [
     "When the kettle boils, apply these:",
-    "\u008D The cook has burned 1/3 or more of the loaves -3",
-    "\u008D The cook has burned 3/4 or more of the loaves -6",
+    "\u{8D} The cook has burned 1/3 or more of the loaves -3",
+    "\u{8D} The cook has burned 3/4 or more of the loaves -6",
     "• Guests outnumber chairs by 3:1 or more +4",
     "• The cellar is dry +0",
     "Afterwards the hall is swept.",

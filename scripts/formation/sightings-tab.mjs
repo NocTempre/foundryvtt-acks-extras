@@ -41,7 +41,7 @@ function judgeControls(row) {
  * @param {object} formation
  * @param {{kind?: string, gm?: boolean}} [options]
  */
-export function buildFeedView(formation, { kind = ALL_KINDS, gm = !!game.user?.isGM } = {}) {
+export function buildFeedView(formation, { kind = ALL_KINDS, gm = Boolean(game.user?.isGM) } = {}) {
   const feed = sightingsView(formation, { gm });
   const chosen = SIGHTING_KINDS.includes(kind) ? kind : ALL_KINDS;
   const rows = feed.rows
@@ -54,7 +54,7 @@ export function buildFeedView(formation, { kind = ALL_KINDS, gm = !!game.user?.i
       secret: row.secret,
       // Passed unseen closes an entry with nothing said, so it is not "told".
       told: row.revealed && row.data?.resolved !== "unseen",
-      card: !!row.messageId && !!game.messages?.get(row.messageId)?.visible,
+      card: Boolean(row.messageId) && Boolean(game.messages?.get(row.messageId)?.visible),
       ...judgeControls(row),
     }));
   return {

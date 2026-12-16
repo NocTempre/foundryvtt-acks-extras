@@ -59,7 +59,7 @@ const log = [];
 const hooks = {};
 const fire = (name, ...args) => (hooks[name] ?? []).forEach((fn) => fn(...args));
 const tick = () => new Promise((resolve) => setTimeout(resolve, 5));
-const seen = () => log.splice(0, log.length);
+const seen = () => log.splice(0);
 
 class FakeActor {
   constructor(name, { hp = 10, statuses = [] } = {}) {
@@ -69,18 +69,20 @@ class FakeActor {
     this.effects = [];
     this.system = { hp: { value: hp } };
   }
+
   async toggleStatusEffect(id, { active }) {
     assert.equal(active, false);
     this.statuses.delete(id);
     log.push(`lift ${id}`);
   }
+
   rollSave() {}
   _calculateMovement() {}
   async deleteEmbeddedDocuments(type, ids) {
     assert.equal(type, "ActiveEffect");
     for (const id of ids) {
       const at = this.effects.findIndex((e) => e.id === id);
-      assert.ok(at >= 0, `${id} is on ${this.name}`);
+      assert.ok(at !== -1, `${id} is on ${this.name}`);
       this.effects.splice(at, 1);
       log.push(`delete ${id}`);
     }

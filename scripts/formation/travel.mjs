@@ -222,7 +222,7 @@ export function withDayKind(day, kind) {
     next.cadenceCarry = day.cadenceCarry ?? 0;
     next.carrySeconds = day.carrySeconds ?? 0;
     next.secondsAdvanced = day.secondsAdvanced ?? 0;
-    next.done = next.activities.map((_, n) => !!day.done?.[n]);
+    next.done = next.activities.map((_, n) => Boolean(day.done?.[n]));
     next.traps = trapCount(day.traps);
   }
   return next;
@@ -242,7 +242,7 @@ export function dayBudget(travel, milesPerHour) {
   return marchBudget({
     pace: kind.pace,
     travelSlots: (travel?.day?.activities ?? []).filter((a) => a === "travel").length,
-    paceConsumesSlots: !!kind.consumesAncillary,
+    paceConsumesSlots: Boolean(kind.consumesAncillary),
     milesPerHour,
   });
 }
@@ -289,7 +289,7 @@ const COUNTRY_VALID = Object.freeze({
 });
 
 /** Is `value` one a country key may take? */
-export const countryValueValid = (key, value) => !!COUNTRY_VALID[key]?.(value);
+export const countryValueValid = (key, value) => Boolean(COUNTRY_VALID[key]?.(value));
 
 /** The movement mode that carries a party on the water (`MOVEMENT_MODES.vessel`). */
 const WATER_BORNE = "vessel";
@@ -359,7 +359,7 @@ function resolveCountry(formation, t, movementMode) {
     road: t.road,
     following: t.following,
   };
-  const waterBorne = movementMode === WATER_BORNE && !!map?.water;
+  const waterBorne = movementMode === WATER_BORNE && Boolean(map?.water);
   const values = {};
   const provenance = {};
   const mapValues = {};
@@ -484,18 +484,18 @@ function travelBase(formation) {
       precipitation: "",
       wind: "",
       rolls: null,
-      ...(t.weather ?? {}),
-      footing: { ...freshFooting(), ...(t.weather?.footing ?? {}) },
+      ...t.weather,
+      footing: { ...freshFooting(), ...t.weather?.footing },
     },
     // Where day-or-night comes from (`HOUR_MODES`): the world clock unless the
     // Judge says otherwise.
     hour: Object.hasOwn(HOUR_MODES, t.hour ?? "") ? t.hour : "clock",
-    hex: { label: "", note: "", i: null, j: null, ...(t.hex ?? {}) },
+    hex: { label: "", note: "", i: null, j: null, ...t.hex },
     // `done` is one boolean per slot the day carries, however many it was made with.
     day: {
       ...freshDay(),
-      ...(t.day ?? {}),
-      done: (Array.isArray(t.day?.activities) ? t.day.activities : freshDay().activities).map((_, n) => !!t.day?.done?.[n]),
+      ...t.day,
+      done: (Array.isArray(t.day?.activities) ? t.day.activities : freshDay().activities).map((_, n) => Boolean(t.day?.done?.[n])),
       traps: trapCount(t.day?.traps),
       confirmed: dayConfirmedOf(t.day?.confirmed),
     },
@@ -503,13 +503,13 @@ function travelBase(formation) {
     // it), the night's answers one head at a time (`camp-head.mjs`), and the
     // search's two answers, kept so the selects re-draw what the Judge chose.
     camp: {
-      water: !!t.camp?.water, heads: headsOf(t.camp?.heads),
+      water: Boolean(t.camp?.water), heads: headsOf(t.camp?.heads),
       present: campPresent(t.camp?.present), target: campTarget(t.camp?.target),
     },
     // Traps declared on a day that did not make a whole batch, carried to the
     // next; and the runs the sky has kept a condition, keyed by condition.
     trapsCarry: trapCount(t.trapsCarry),
-    weatherRuns: { ...(t.weatherRuns ?? {}) },
+    weatherRuns: { ...t.weatherRuns },
     dayCount: Number(t.dayCount) || 0,
     lost: lostOf(t),
     // What a player's seat is shown of the party's hex (`SHOWN_KINDS`).
@@ -605,11 +605,11 @@ export function composeLogEntry(travel, { miles = null, hours = null, hexes = nu
       temperatureNight: travel.weather?.temperatureNight ?? "",
       precipitation: travel.weather?.precipitation ?? "",
       wind: travel.weather?.wind ?? "",
-      raining: !!travel.weather?.raining,
-      snowing: !!travel.weather?.snowing,
+      raining: Boolean(travel.weather?.raining),
+      snowing: Boolean(travel.weather?.snowing),
       conditions: conditionsOf(travel.weather ?? {}),
     },
-    lost: !!travel.lost?.active,
+    lost: Boolean(travel.lost?.active),
     miles,
     // The day's own hours tally unless the caller states another.
     hours: hours ?? Math.round((Number(travel.day?.hours) || 0) * 100) / 100,
@@ -675,7 +675,7 @@ export function setJourneyMode(formationId, journey, { sceneId = null } = {}) {
         : {}),
     };
     record.clock = {
-      ...(record.clock ?? {}),
+      ...record.clock,
       paused: false,
       pausedBy: null,
       ...(corner ? { lastPosition: { x: corner.x, y: corner.y } } : {}),
@@ -788,7 +788,7 @@ export function sceneEncounterLine(scene) {
  */
 export function sceneScaleChanged(changes) {
   const grid = changes?.grid;
-  return !!grid && typeof grid === "object" && ("distance" in grid || "units" in grid);
+  return Boolean(grid) && typeof grid === "object" && ("distance" in grid || "units" in grid);
 }
 
 /**
@@ -829,14 +829,14 @@ export function patchSettlement(formationId, patch = {}) {
       if (patch[key] !== undefined) next[key] = String(patch[key]);
     }
     if (patch.wanted !== undefined) {
-      next.wanted = !!patch.wanted;
+      next.wanted = Boolean(patch.wanted);
       // The Judge's untick outranks the ledger: the hunter's name goes with the
       // flag, and the quarter stays asked.
       if (!next.wanted) next.huntedBy = "";
     }
     if (patch.blocks !== undefined) next.blocks = Number(patch.blocks) || 0;
     if (patch.turns !== undefined) next.turns = Number(patch.turns) || 0;
-    if (patch.lost !== undefined) next.lost = !!patch.lost;
+    if (patch.lost !== undefined) next.lost = Boolean(patch.lost);
     if (patch.lastThrow !== undefined) next.lastThrow = patch.lastThrow;
     record.travel = { ...t, settlement: carryStay(t.settlement, settlementOf({ settlement: next })) };
   });
@@ -863,7 +863,7 @@ export function clearDeclaredCountry(formationId, key) {
  * Does the Judge's seat override a barred forced march? `override` is a
  * request that only a Gamemaster's seat is heard on.
  */
-const overrides = (override) => override === true && !!game.user?.isGM;
+const overrides = (override) => override === true && Boolean(game.user?.isGM);
 
 /**
  * Choose how the day is spent. Changing into a forced march is refused while
@@ -912,7 +912,7 @@ export async function setCampHeads(formationId, ids, patch) {
   let wrote = false;
   await patchFormation(formationId, (record) => {
     const keep = realMembers(record).map((m) => m.actorId);
-    if (!ids.some((id) => keep.includes(id))) return false;
+    if (ids.every((id) => !keep.includes(id))) return false;
     const t = storedTravelOf(record);
     record.travel = { ...t, camp: { ...t.camp, heads: withHeadPatch(t.camp.heads, ids, named, keep) } };
     wrote = true;
@@ -932,7 +932,7 @@ export async function setDayConfirmed(formationId, confirmed) {
   let wrote = false;
   await patchFormation(formationId, (record) => {
     const t = storedTravelOf(record);
-    if (!!t.day.confirmed === !!confirmed) return false;
+    if (Boolean(t.day.confirmed) === Boolean(confirmed)) return false;
     record.travel = { ...t, day: { ...t.day, confirmed: dayConfirmedOf(confirmed) } };
     wrote = true;
   });
@@ -987,7 +987,7 @@ export function sameReading(a, b) {
   for (const key of COUNTRY_KEYS) {
     if ((a[key] ?? null) !== (b[key] ?? null) || (a.source?.[key] ?? null) !== (b.source?.[key] ?? null)) return false;
   }
-  return (a.water?.kind ?? null) === (b.water?.kind ?? null) && !!a.water?.navigable === !!b.water?.navigable;
+  return (a.water?.kind ?? null) === (b.water?.kind ?? null) && Boolean(a.water?.navigable) === Boolean(b.water?.navigable);
 }
 
 /**
@@ -1000,7 +1000,7 @@ function stepReading(previous, { map, i, j, sceneId, ground, encounterTerrain, r
   const told = Object.entries({ ground, encounterTerrain, road }).filter(([, v]) => v !== undefined);
   if (!map && !told.length) return null;
   const base = map ?? { sceneId: sceneId ?? previous?.sceneId ?? null, at: null, water: null, source: {} };
-  const reading = { ...base, i, j, source: { ...(base.source ?? {}) } };
+  const reading = { ...base, i, j, source: { ...base.source } };
   for (const key of COUNTRY_KEYS) reading[key] ??= null;
   for (const [key, value] of told) {
     reading[key] = value == null || value === "" ? null : String(value);
@@ -1100,7 +1100,7 @@ export function trueTravelOf(formation) {
   const map = mapReadingAt(scene, tokenCentre(shadow, scene), { at: t.map?.at ?? null });
   const stored = formation.travel ?? {};
   const hex = map.i != null && map.j != null
-    ? { ...(stored.hex ?? {}), label: hexLabelFromOffset(map), i: map.i, j: map.j }
+    ? { ...stored.hex, label: hexLabelFromOffset(map), i: map.i, j: map.j }
     : stored.hex;
   return travelOf({ ...formation, sceneId: scene.id, travel: { ...stored, map, hex } });
 }
@@ -1128,7 +1128,7 @@ export async function refreshCountryOn(sceneId, { walls = true } = {}) {
       const t = storedTravelOf(record);
       if (t.mode !== "journey" || record.sceneId !== sceneId) return false;
       const held = t.map;
-      const sameHex = !!held && fresh.i != null && held.sceneId === fresh.sceneId && held.i === fresh.i && held.j === fresh.j;
+      const sameHex = Boolean(held) && fresh.i != null && held.sceneId === fresh.sceneId && held.i === fresh.i && held.j === fresh.j;
       const reading = !walls && sameHex
         ? {
             ...fresh,
@@ -1185,12 +1185,12 @@ export function countryRefresher({ wait = 250, then = null, schedule = setTimeou
     if (!sceneId || !primary()) return;
     const held = pending.get(sceneId);
     if (held) cancel(held.timer);
-    const burst = { walls: walls || !!held?.walls, timer: null };
+    const burst = { walls: walls || Boolean(held?.walls), timer: null };
     burst.timer = schedule(() => {
       pending.delete(sceneId);
       refreshCountryOn(sceneId, { walls: burst.walls })
         .then((changed) => then?.(changed))
-        .catch((err) => console.error(`${MODULE_ID} | the country under a party could not be re-read`, err));
+        .catch((error) => console.error(`${MODULE_ID} | the country under a party could not be re-read`, error));
     }, wait);
     pending.set(sceneId, burst);
   };
@@ -1290,7 +1290,7 @@ export async function rollLandNavigation(formation) {
   const bonus = (spec.competence?.bonus ?? 0) + (spec.weather ?? 0);
   const { roll, natural } = await rollThrow({ parts: [bonus] });
   const failEdge = isAutoFail(natural);
-  const auto = autoVerdict(natural, { proficient: !!(spec.competence?.navigation || spec.competence?.pathfinding) });
+  const auto = autoVerdict(natural, { proficient: Boolean(spec.competence?.navigation || spec.competence?.pathfinding) });
   return {
     ...spec,
     rolled: true,
@@ -1320,7 +1320,7 @@ export function journeyDayKey(travel) {
  * claimed under and `count` the End-day counter it was made on.
  */
 export function navigationEntry(result, { day = null, count = null, hexLabel = "", by = "step" } = {}) {
-  const rolled = !!result?.rolled;
+  const rolled = Boolean(result?.rolled);
   return navigationEntryOf({
     day,
     count,
@@ -1328,7 +1328,7 @@ export function navigationEntry(result, { day = null, count = null, hexLabel = "
     target: result?.target ?? null,
     total: rolled ? result.total : null,
     natural: rolled ? result.natural : null,
-    success: rolled ? !!result.success : null,
+    success: rolled ? Boolean(result.success) : null,
     by,
   });
 }
@@ -1470,7 +1470,7 @@ export async function applyTravelForm(formationId, tv = {}, { override = false, 
           // keep the old value; it is read explicitly.
           // `keepWanted` is a submit that never carries the Judge's box: its
           // absence is no unticking.
-          wanted: keepWanted && tv.settlement.wanted === undefined ? !!t.settlement?.wanted : !!tv.settlement.wanted,
+          wanted: keepWanted && tv.settlement.wanted === undefined ? Boolean(t.settlement?.wanted) : Boolean(tv.settlement.wanted),
         },
       });
       // Stepping back into the street ends the stay, stamp and all.
@@ -1478,7 +1478,7 @@ export async function applyTravelForm(formationId, tv = {}, { override = false, 
     }
     if (tv.weather) {
       const wv = tv.weather;
-      const w = { ...t.weather, auto: !!wv.auto, fronts: !!wv.fronts };
+      const w = { ...t.weather, auto: Boolean(wv.auto), fronts: Boolean(wv.fronts) };
       const pick = (value, vocab) => (value === "" || vocab[value] ? value : undefined);
       if (SEASONS.includes(wv.season)) w.season = wv.season;
       if (typeof wv.temperature === "string" && pick(wv.temperature, TEMPERATURE_BANDS) !== undefined) w.temperature = wv.temperature;
@@ -1487,7 +1487,7 @@ export async function applyTravelForm(formationId, tv = {}, { override = false, 
       w.footing = {
         ...w.footing,
         ...(["none", "muddy", "frozen"].includes(wv.footingMud) ? { mud: wv.footingMud } : {}),
-        snow: !!wv.footingSnow,
+        snow: Boolean(wv.footingSnow),
       };
       next.weather = w;
     }
@@ -1541,7 +1541,7 @@ export async function applyTravelForm(formationId, tv = {}, { override = false, 
     // without the marker leaves the stored word be.
     if (tv.camp) {
       next.camp = {
-        water: tv.camp.declared === undefined && tv.camp.water === undefined ? !!t.camp?.water : !!tv.camp.water,
+        water: tv.camp.declared === undefined && tv.camp.water === undefined ? Boolean(t.camp?.water) : Boolean(tv.camp.water),
         heads: t.camp.heads,
         present: tv.camp.present === undefined ? campPresent(t.camp?.present) : campPresent(tv.camp.present),
         target: tv.camp.target === undefined ? campTarget(t.camp?.target) : campTarget(tv.camp.target),
@@ -1669,7 +1669,7 @@ export function planDaySettle(record, day, { cache } = {}) {
     if (!auto) continue;
     const params = { day: d, climate, season };
     const prior = fronts ? (priorSky(cache, params)?.rolls ?? bands.rolls) : null;
-    const read = skyFrom(cache, params, () => generateDay({ climate, season, prior, fronts: !!fronts }));
+    const read = skyFrom(cache, params, () => generateDay({ climate, season, prior, fronts: Boolean(fronts) }));
     cache = read.cache;
     if (read.sky?.ok) {
       const { temperature, temperatureNight, precipitation, wind, rolls } = read.sky;
@@ -1723,16 +1723,16 @@ export function settleAllOnDayChange(today) {
   return settling(async () => {
     const day = Math.floor(Number(today));
     // One party whose record cannot be read owes nothing here and blocks no other.
-    const owed = Object.values(getFormations()).map((formation) => {
+    const owed = new Set(Object.values(getFormations()).map((formation) => {
       try {
         return daySettleDue(formation, day);
-      } catch (err) {
-        console.error(`${MODULE_ID} | the day change could not read ${formation?.id}`, err);
+      } catch (error) {
+        console.error(`${MODULE_ID} | the day change could not read ${formation?.id}`, error);
         return null;
       }
-    });
-    if (owed.includes(DAY_SETTLE.SETTLE)) return settleWithTables(day);
-    if (owed.includes(DAY_SETTLE.STAMP) && slotsKnown()) return settleNow(day);
+    }));
+    if (owed.has(DAY_SETTLE.SETTLE)) return settleWithTables(day);
+    if (owed.has(DAY_SETTLE.STAMP) && slotsKnown()) return settleNow(day);
     return undefined;
   });
 }
@@ -1750,8 +1750,8 @@ async function settleNow(day) {
       const planned = planDaySettle(formation, day, { cache });
       cache = planned.cache;
       if (planned.plan) plans.set(formation.id, planned.plan);
-    } catch (err) {
-      console.error(`${MODULE_ID} | the day change could not settle ${formation.id}`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | the day change could not settle ${formation.id}`, error);
     }
   }
   if (cache !== cache0) await writeSkyCache(cache, day);
@@ -1795,7 +1795,6 @@ export async function rollWeatherNow(formationId) {
   });
 }
 
-
 /**
  * End the day: log it, reset the board, advance the world clock to the next
  * dawn (when the module may). The caller supplies the miles and hexes the panel
@@ -1821,8 +1820,8 @@ export async function endDay(formationId, { miles = null, hours = null, hexes = 
   let provisions = null;
   try {
     provisions = await runProvisionDay(getFormation(formationId));
-  } catch (err) {
-    console.error(`${MODULE_ID} | provisioning failed; the day still ends`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | provisioning failed; the day still ends`, error);
   }
 
   const record = await patchFormation(formationId, (rec) => {

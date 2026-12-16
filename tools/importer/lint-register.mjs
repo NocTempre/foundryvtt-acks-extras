@@ -61,7 +61,7 @@ const OCR_THEN_OPS = new Set(["heading", "text", "value", "grid"]);
 const PICTURE_KEYS = new Set(["size", "box", "read", "corrections", "note"]);
 const CORRECTION_KEYS = new Set(["box", "find", "flags", "to", "hits", "pile", "glyph", "note"]);
 const CORRECTION_PILES = ["a", "r", "b", "c"];
-const UNREAD_PATH = /^[A-Za-z][A-Za-z0-9]*(?:\.[A-Za-z0-9]+)*$/;
+const UNREAD_PATH = /^[A-Z][A-Z0-9]*(?:\.[A-Z0-9]+)*$/i;
 // `printKey` output: a 32-bit hash in base 36.
 const PRINT_KEY = /^[0-9a-z]{1,7}$/;
 // The sorts of heading a hash anchor may be sought among: a display heading, a
@@ -96,8 +96,8 @@ const err = (s) => errors.push(s);
 const readJson = (p, label) => {
   try {
     return JSON.parse(fs.readFileSync(p, "utf8"));
-  } catch (e) {
-    err(`${label}: invalid JSON — ${e.message}`);
+  } catch (error) {
+    err(`${label}: invalid JSON — ${error.message}`);
     return null;
   }
 };
@@ -108,7 +108,7 @@ const DAMAGE_GLYPH_KEYS = new Set(
 );
 
 /** A box `{x0, x1, y0, y1}` of numbers that runs left to right and top to bottom. */
-const isBox = (b) => !!b && typeof b === "object" && ["x0", "x1", "y0", "y1"].every((k) => typeof b[k] === "number") && b.x0 < b.x1 && b.y0 < b.y1;
+const isBox = (b) => Boolean(b) && typeof b === "object" && ["x0", "x1", "y0", "y1"].every((k) => typeof b[k] === "number") && b.x0 < b.x1 && b.y0 < b.y1;
 
 /**
  * What each slot of a creature's `statCells` may carry: `record` the keys of a
@@ -188,7 +188,7 @@ function statedFiguresShapeProblems(e, id) {
   const v = e.statedFigures;
   if (!v || typeof v !== "object" || Array.isArray(v) || !Object.keys(v).length) return [`${id}: statedFigures is a non-empty record of figures`];
   const out = [];
-  const isRec = (r) => !!r && typeof r === "object" && !Array.isArray(r);
+  const isRec = (r) => Boolean(r) && typeof r === "object" && !Array.isArray(r);
   for (const [k, x] of Object.entries(v)) {
     const shape = STATED_FIGURE_SHAPES[k];
     if (!shape) out.push(`${id}: statedFigures has a figure that is none an equipment entry states (${Object.keys(STATED_FIGURE_SHAPES).join("|")})`);
@@ -249,14 +249,14 @@ function pictureProblems(p, shipped) {
     else {
       try {
         groups = new RegExp(`${c.find}|`, flags).exec("").length - 1;
-      } catch (e) {
-        out.push(`${at} find does not compile (${e.message.split(":").pop().trim()})`);
+      } catch (error) {
+        out.push(`${at} find does not compile (${error.message.split(":").pop().trim()})`);
       }
     }
     if (typeof c?.to !== "string" || c.to.length > MAX_STR) out.push(`${at} needs a to of at most ${MAX_STR} characters`);
     else {
       if (/[\r\n]/.test(c.to)) out.push(`${at} to carries a line break`);
-      const refs = c.to.replace(/\$\$/g, "");
+      const refs = c.to.replaceAll("$$", "");
       if (/\$(?![1-9&])/.test(refs)) out.push(`${at} to carries a "$" that is no reference ($1-$9, $&, $$)`);
       for (const [, n] of refs.matchAll(/\$([1-9])/g)) if (+n > groups) out.push(`${at} to refers to group ${n}, which find does not capture`);
     }
@@ -265,7 +265,7 @@ function pictureProblems(p, shipped) {
     if (!CORRECTION_PILES.includes(c?.pile)) out.push(`${at} needs a pile (${CORRECTION_PILES.join("|")})`);
     if (c?.glyph !== undefined) {
       if (!DAMAGE_GLYPH_KEYS.has(c.glyph)) out.push(`${at} glyph ${JSON.stringify(c.glyph)} is no damage mark`);
-      else if (typeof c.to === "string" && c.to.replace(/\$[1-9&]/g, "").trim() !== c.glyph) out.push(`${at} to, less its references, is not the glyph ${JSON.stringify(c.glyph)}`);
+      else if (typeof c.to === "string" && c.to.replaceAll(/\$[1-9&]/g, "").trim() !== c.glyph) out.push(`${at} to, less its references, is not the glyph ${JSON.stringify(c.glyph)}`);
     }
   });
   return out;
@@ -335,7 +335,7 @@ function ocrProblems(instr, pictures) {
   out.push(...instrProblems(then));
   if (instr.unread !== undefined) {
     if (then.op !== "value") out.push("unread belongs on a value");
-    if (!Array.isArray(instr.unread) || !instr.unread.length || !instr.unread.every((u) => typeof u === "string" && UNREAD_PATH.test(u))) out.push("unread is a list of dotted paths");
+    if (!Array.isArray(instr.unread) || !instr.unread.length || instr.unread.some((u) => !(typeof u === "string" && UNREAD_PATH.test(u)))) out.push("unread is a list of dotted paths");
   }
   return out;
 }
@@ -348,9 +348,9 @@ function ocrProblems(instr, pictures) {
  * not contain a long run of plain words.
  */
 function looksLikeRegex(v) {
-  if (!/[\\\[\](){}|+*?^$]/.test(v)) return false;
-  const words = v.replace(/\\[a-zA-Z]/g, " ").match(/[A-Za-z]{2,}/g) ?? [];
-  return !/(?:[A-Za-z]{2,}\s+){6,}/.test(v) && words.length <= 12;
+  if (!/[\\[\](){}|+*?^$]/.test(v)) return false;
+  const words = v.replaceAll(/\\[a-z]/gi, " ").match(/[A-Z]{2,}/gi) ?? [];
+  return !/(?:[A-Z]{2,}\s+){6,}/i.test(v) && words.length <= 12;
 }
 
 /**
@@ -494,11 +494,11 @@ function checkOrganisation(e, id, bookId) {
   const idOk = (v) => typeof v === "string" && COMPOSITE_ID.test(v) && v.startsWith(`${bookId}.`);
   // A person's place in a body may be concealed, so leader and members take an
   // id or `{id, hidden}` — nothing else, or a typo'd key reads as a public tie.
-  const personOk = (v) => idOk(v) || (!!v && typeof v === "object" && idOk(v.id)
+  const personOk = (v) => idOk(v) || (Boolean(v) && typeof v === "object" && idOk(v.id)
     && typeof v.hidden === "boolean"
     && Object.keys(v).every((k) => k === "id" || k === "hidden"));
   for (const k of ["seat"]) if (o[k] !== undefined && !idOk(o[k])) err(`${id}: organisation.${k} must be an entry id of this book`);
-  if (o.services !== undefined && (!Array.isArray(o.services) || !o.services.every((s) => ORG_SERVICES.includes(s)))) {
+  if (o.services !== undefined && (!Array.isArray(o.services) || o.services.some((s) => !ORG_SERVICES.includes(s)))) {
     err(`${id}: organisation.services must be an array drawn from ${ORG_SERVICES.join("|")}`);
   }
   if (o.leader !== undefined && !personOk(o.leader)) err(`${id}: organisation.leader must be an entry id of this book, or {id, hidden}`);
@@ -601,7 +601,7 @@ function checkRollTable(e, id) {
   if (!Array.isArray(d.regions) || !d.regions.length) return void err(`${id}: assists.details.regions is a non-empty list`);
   d.regions.forEach((r, j) => {
     if (!Number.isInteger(r?.page) || r.page < 1) err(`${id}: assists.details.regions[${j}] needs a page`);
-    if (!["x0", "x1", "y0", "y1"].every((k) => isNum(r?.[k])) || r.x0 >= r.x1 || r.y0 >= r.y1) {
+    if (["x0", "x1", "y0", "y1"].some((k) => !isNum(r?.[k])) || r.x0 >= r.x1 || r.y0 >= r.y1) {
       err(`${id}: assists.details.regions[${j}] needs a box {x0, x1, y0, y1} with x0 < x1 and y0 < y1`);
     }
   });
@@ -619,7 +619,7 @@ const seenIds = new Set();
  * to a coin toss. Only collisions touching an alias are errors.
  */
 const surfaces = new Map(); // folded surface -> [{id, what}]
-const nameFold = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+const nameFold = (s) => String(s ?? "").toLowerCase().replaceAll(/[^a-z0-9]/g, "");
 function recordSurface(key, id, what) {
   if (!key) return;
   const held = surfaces.get(key);
@@ -684,7 +684,7 @@ for (const dirent of fs.existsSync(REGISTER) ? fs.readdirSync(REGISTER, { withFi
       allRows.set(id, e);
       if (!kindIds.has(e.kind)) err(`${id}: unknown kind "${e.kind}"`);
       if (e.book !== bookId) err(`${id}: book "${e.book}" != directory "${bookId}"`);
-      if (!Array.isArray(e.pages) || !e.pages.every((p) => Number.isInteger(p) && p > 0)) err(`${id}: pages must be positive ints`);
+      if (!Array.isArray(e.pages) || e.pages.some((p) => !(Number.isInteger(p) && p > 0))) err(`${id}: pages must be positive ints`);
       if (!e.name) err(`${id}: name required`);
       // `meta.role` tags what a place is FOR and is read only off a location row;
       // a value outside the vocabulary would be carried and never acted on.
@@ -738,7 +738,7 @@ for (const dirent of fs.existsSync(REGISTER) ? fs.readdirSync(REGISTER, { withFi
         // The anchor must not contain the value it guards, or the number ships
         // in the cookbook after all. Edition names glue their digit to a letter
         // ("3E", "5E"), so only a STANDALONE number is the value leaking.
-        if (/(?:^|[^A-Za-z0-9])\d+(?![A-Za-z])/.test(a.expect?.text ?? "")) {
+        if (/(?:^|[^A-Z0-9])\d+(?![A-Z])/i.test(a.expect?.text ?? "")) {
           err(`${id}: expect text carries a standalone number — anchor on a clause without the value`);
         }
       } else if (e.kind === "kind.settingTable") {
@@ -749,7 +749,7 @@ for (const dirent of fs.existsSync(REGISTER) ? fs.readdirSync(REGISTER, { withFi
         const a = e.assists ?? {};
         if (!a.nameExpect?.box || typeof a.nameExpect.text !== "string") err(`${id}: settingTable needs assists.nameExpect {box, text}`);
         if (!a.rows || ["x0", "x1", "y0", "y1"].some((k) => typeof a.rows[k] !== "number")) err(`${id}: settingTable needs assists.rows {x0, x1, y0, y1}`);
-        if (/(?:^|[^A-Za-z0-9])\d+(?![A-Za-z])/.test(a.nameExpect?.text ?? "")) {
+        if (/(?:^|[^A-Z0-9])\d+(?![A-Z])/i.test(a.nameExpect?.text ?? "")) {
           err(`${id}: expect text carries a standalone number — anchor on a header word without the value`);
         }
       } else if (e.kind === "kind.scene") {
@@ -888,11 +888,11 @@ for (const dirent of fs.existsSync(REGISTER) ? fs.readdirSync(REGISTER, { withFi
           else if (e.meta?.space === undefined) {
             const bare = bareKey(number);
             if (e.name !== `${label} ${bare}`) err(`${id}: a row anchored by number is named "${label} ${bare}" — its printed name is read at import`);
-            if (id !== `${bookId}.${stem}${bare.split("/")[0]}`) err(`${id}: a row anchored by number has the id "${bookId}.${stem}${bare.split("/")[0]}"`);
+            if (id !== `${bookId}.${stem}${bare.split("/", 1)[0]}`) err(`${id}: a row anchored by number has the id "${bookId}.${stem}${bare.split("/", 1)[0]}"`);
           }
         }
         if (e.anchor?.hash !== undefined && !PRINT_KEY.test(String(e.anchor.hash))) err(`${id}: anchor.hash must be a printKey (base-36)`);
-        if (e.kind === "kind.location" && / — Points of Interest$/.test(e.meta?.group ?? "") && number === undefined) {
+        if (e.kind === "kind.location" && (e.meta?.group ?? "").endsWith(" — Points of Interest") && number === undefined) {
           err(`${id}: a keyed place in a "— Points of Interest" group anchors by number, never by its printed words`);
         }
         if (region?.kind === "site") for (const problem of siteProblems(e, bookId)) err(problem);
@@ -930,10 +930,8 @@ for (const dirent of fs.existsSync(REGISTER) ? fs.readdirSync(REGISTER, { withFi
       // CI has none — but a typo'd path renders as a broken image on every
       // seat, so the cheap half of the check is worth having.
       // `tools/propose-icons.mjs --search` lists real paths from an install.
-      if (e.icon !== undefined) {
-        if (typeof e.icon !== "string" || !/^(icons|systems\/acks\/assets\/icons)\/[\w./-]+\.(webp|svg|png|jpg)$/.test(e.icon)) {
-          err(`${id}: icon must be a core or acks-system path like "icons/svg/eye.svg" (got ${JSON.stringify(e.icon)})`);
-        }
+      if (e.icon !== undefined && (typeof e.icon !== "string" || !/^(icons|systems\/acks\/assets\/icons)\/[\w./-]+\.(webp|svg|png|jpg)$/.test(e.icon))) {
+        err(`${id}: icon must be a core or acks-system path like "icons/svg/eye.svg" (got ${JSON.stringify(e.icon)})`);
       }
       // The niche path points into an OPTIONAL module, so it must be a module
       // path (never a core one) and must be paired with a core `icon` — that
@@ -982,9 +980,9 @@ for (const { id, o } of orgRows) {
     if (!shape) err(`${id}: organisation.${key} names "${value}", which no row defines`);
     else if (!test(shape)) err(`${id}: organisation.${key} names "${value}", which is not ${what}`);
   };
-  const isPlace = (s) => s.kind === "kind.location" && !/ — Overview$/.test(s.group);
+  const isPlace = (s) => s.kind === "kind.location" && !s.group.endsWith(" — Overview");
   const isPerson = (s) => s.kind === "kind.npc";
-  const isQuarter = (s) => s.kind === "kind.location" && / — Overview$/.test(s.group) && !regionGroupOf(s.group);
+  const isQuarter = (s) => s.kind === "kind.location" && s.group.endsWith(" — Overview") && !regionGroupOf(s.group);
   // A person is an id or `{id, hidden}`; the id is what must resolve either way,
   // so an id hidden behind a concealed tie is checked like any other.
   const personId = (v) => (typeof v === "string" ? v : typeof v?.id === "string" ? v.id : "");

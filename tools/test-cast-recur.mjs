@@ -11,7 +11,7 @@
  */
 import assert from "node:assert/strict";
 
-globalThis.foundry = { utils: { escapeHTML: (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]) } };
+globalThis.foundry = { utils: { escapeHTML: (s) => String(s).replaceAll(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]) } };
 globalThis.game = { i18n: { format: (key) => key, localize: (key) => key } };
 
 const { keyedRows, recurringRows, resolvesAtCast, isRecurring, castersTurnRecurs, rowsForMode } = await import("../scripts/magic/cast-rows.mjs");
@@ -490,6 +490,7 @@ globalThis.Roll = class {
   constructor(formula) {
     this.formula = formula;
   }
+
   async evaluate() {
     this.total = 4;
     this.result = "4";

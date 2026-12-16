@@ -69,13 +69,13 @@ const PLACE_SLOT = Object.freeze({ armor: SLOT.body, mainHand: SLOT.mainHand, of
 /** The sheet places that are a container, by the word its name carries. */
 const PLACE_CONTAINER = Object.freeze({ backpack: ["backpack", "rucksack", "pack"], sack: ["sack"], pouch: ["pouch", "purse"] });
 /** The item types a gear line can name. */
-const GEAR_TYPES = [ITEM_TYPE.item, ITEM_TYPE.weapon, ITEM_TYPE.armor];
+const GEAR_TYPES = new Set([ITEM_TYPE.item, ITEM_TYPE.weapon, ITEM_TYPE.armor]);
 
-const same = (a, b) => String(a ?? "").replace(/\s+/g, "").toLowerCase() === String(b ?? "").replace(/\s+/g, "").toLowerCase();
+const same = (a, b) => String(a ?? "").replaceAll(/\s+/g, "").toLowerCase() === String(b ?? "").replaceAll(/\s+/g, "").toLowerCase();
 
 /** A label for a field of the sheet, in this module's words. */
 export function fieldLabel(key) {
-  const [root, sub] = key.split(".");
+  const [root, sub] = key.split(".", 2);
   if (root === "save") return saveLabel(sub);
   if (root === "saveMod" && sub) return loc("pdf.field.saveModOf", { save: saveLabel(sub) });
   if (root === "score") return loc(`pdf.score.${sub}`);
@@ -84,7 +84,7 @@ export function fieldLabel(key) {
   if (root === "move") return loc("pdf.field.move", { mode: loc(`pdf.move.${sub}`) });
   if (root === "attack") return loc("pdf.field.attackVs", { ac: sub });
   if (root === "coin") return loc(`pdf.coin.${sub}`);
-  if (root === "spells") return loc("pdf.field.perDay", { level: key.split(".")[2] });
+  if (root === "spells") return loc("pdf.field.perDay", { level: key.split(".", 3)[2] });
   return loc(`pdf.field.${key}`);
 }
 
@@ -121,7 +121,7 @@ async function bindClass(actor, cls, level, { unattended = false } = {}) {
   const sameClass = held?.uuid === cls.uuid || held?.key === key;
   if (sameClass && (!finite(level) || Number(actor.system?.details?.level) === Number(level))) return { bound: true, applied: false };
   const result = await applyClass(actor, cls, { level: finite(level) ? level : undefined, confirm: false, unattended });
-  return { bound: !!result.applied, applied: !!result.applied };
+  return { bound: Boolean(result.applied), applied: Boolean(result.applied) };
 }
 
 /**
@@ -199,7 +199,7 @@ function containerFor(actor, place) {
 function unitFor(actor, item, used, there) {
   if (!isStackable(item)) return item;
   const key = slug(item.name);
-  const rows = actor.items.filter((i) => GEAR_TYPES.includes(i.type) && slug(i.name) === key && isStackable(i) && !used.has(i.id));
+  const rows = actor.items.filter((i) => GEAR_TYPES.has(i.type) && slug(i.name) === key && isStackable(i) && !used.has(i.id));
   return rows.find(there) ?? rows.find((row) => row.id === item.id) ?? rows.find((row) => !isInUse(row)) ?? null;
 }
 
@@ -247,7 +247,7 @@ export async function landGear(actor, gear, report, deps = {}) {
   const wearAt = deps.wearLocation ?? wearLocation;
   const settle = deps.settle ?? ((holder) => oneAtATime(holder, async () => null));
   const used = new Set();
-  const answers = answerGear(gear, actor.items.filter((i) => GEAR_TYPES.includes(i.type)));
+  const answers = answerGear(gear, actor.items.filter((i) => GEAR_TYPES.has(i.type)));
   const placed = [];
   for (const [at, line] of gear.entries()) {
     const { owed, check } = answers[at];
@@ -356,7 +356,7 @@ async function landCoin(actor, coins, report) {
       if (text) report.notes.push({ label: fieldLabel(`coin.${box}`), text });
       continue;
     }
-    if (text && String(count) !== text.replace(/[,\s]/g, "")) report.notes.push({ label: fieldLabel(`coin.${box}`), text });
+    if (text && String(count) !== text.replaceAll(/[,\s]/g, "")) report.notes.push({ label: fieldLabel(`coin.${box}`), text });
     const held = coinsHeld(actor, box);
     if (count > held) {
       const source = await coinSourceFor(actor, box);
@@ -712,7 +712,7 @@ async function landDomain(character, plan, report, { writeDomain, previous }) {
     rulerName: character.name,
     vassalNames: seenVassalsOf(domain).map((d) => d.name),
     placeFamilies,
-    seesSecrets: !!game.user?.isGM,
+    seesSecrets: Boolean(game.user?.isGM),
     makeId: () => foundry.utils.randomID(),
     label: domainLabel,
   });

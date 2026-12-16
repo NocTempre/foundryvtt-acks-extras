@@ -90,7 +90,7 @@ async function main() {
       boxes,
     };
     fs.mkdirSync(path.dirname(readPath(book, page)), { recursive: true });
-    fs.writeFileSync(readPath(book, page), JSON.stringify(out) + "\n");
+    fs.writeFileSync(readPath(book, page), `${JSON.stringify(out)}\n`);
     // Only shapes leave this process: no word of the read is printed.
     console.log(`p.${page} ${samples.width}x${samples.height} samples, sha256 ${out.samples.sha256.slice(0, 12)}…, written to the local reads folder`);
     const { runs } = pictureRuns(reads, { corrections: [] });

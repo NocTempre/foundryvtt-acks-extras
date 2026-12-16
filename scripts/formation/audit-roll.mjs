@@ -166,8 +166,8 @@ export async function rollAbilityForParty(formation, { key, name }) {
       }
       if (ev.evaluated) dice.push(ev.evaluated);
       rows.push(rowFor(actor, item, ev));
-    } catch (err) {
-      console.error("acks-extras | a skill audit roll could not be made", err);
+    } catch (error) {
+      console.error("acks-extras | a skill audit roll could not be made", error);
       skipped.failed.push(actor.name);
     }
   }

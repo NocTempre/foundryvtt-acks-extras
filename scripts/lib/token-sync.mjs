@@ -88,7 +88,7 @@ function sightStep() {
 
 /** `value` rounded to the nearest multiple of `step`, as the field's own clean does. */
 function roundToStep(value, step) {
-  const decimals = (String(step).split(".")[1] ?? "").length;
+  const decimals = (String(step).split(".", 2)[1] ?? "").length;
   return Number((Math.round(value / step) * step).toFixed(decimals));
 }
 
@@ -178,7 +178,7 @@ function visionDelta(tokenDoc, profile) {
   if (!detectionDirty && current.range === sightRange && current.visionMode === visionMode) {
     // Already correct, but claimed anyway: an ordinary character derives Foundry's own
     // default, and an unstamped token's later hand edit would read as stock and be overwritten.
-    if (stamp && !!stamp.blind === blinded) return null;
+    if (stamp && Boolean(stamp.blind) === blinded) return null;
     return { update: { [`flags.${MODULE_ID}.${FLAG_VISION}`]: stampBody }, claim: true };
   }
 
@@ -288,7 +288,7 @@ export function isManagedLight(tokenDoc) {
 
 /** True once the vision pass has written or claimed this token's sight, or a hand edit released it. */
 export function visionClaimed(tokenDoc) {
-  return !!tokenDoc?.getFlag(MODULE_ID, FLAG_VISION);
+  return Boolean(tokenDoc?.getFlag(MODULE_ID, FLAG_VISION));
 }
 
 /**
@@ -321,8 +321,8 @@ export function installBlindHold() {
     proto._getVisionBlindedStates = function (...args) {
       return wrapper.call(this, (...inner) => core.apply(this, inner), ...args);
     };
-  } catch (err) {
-    console.error(`${MODULE_ID} | could not wrap _getVisionBlindedStates; a blinded token draws core's blindness`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | could not wrap _getVisionBlindedStates; a blinded token draws core's blindness`, error);
   }
 }
 
@@ -369,7 +369,7 @@ function tokenSyncDelta(tokenDoc) {
   const vision = visionDelta(tokenDoc, senseProfile(actor, { litBy }));
   const light = lightDelta(tokenDoc, shedLight(actor));
   if (!vision && !light) return null;
-  return Object.assign({}, vision?.update, light);
+  return { ...vision?.update, ...light};
 }
 
 /**
@@ -379,7 +379,7 @@ function tokenSyncDelta(tokenDoc) {
  */
 export function sceneIsDrawing(scene) {
   const c = globalThis.canvas;
-  return !!(c && scene && !c.ready && c.scene?.id === scene.id);
+  return Boolean(c && scene && !c.ready && c.scene?.id === scene.id);
 }
 
 /** Sync one token from its own actor's senses and carried lights. */
@@ -400,8 +400,8 @@ async function syncTokenBatch(scene, tokenDocs) {
     try {
       const update = tokenSyncDelta(tokenDoc);
       if (update) updates.push({ _id: tokenDoc.id, ...update });
-    } catch (err) {
-      console.error(`${MODULE_ID} | token sense sync failed for ${tokenDoc.name}`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | token sense sync failed for ${tokenDoc.name}`, error);
     }
   }
   if (updates.length) await scene.updateEmbeddedDocuments("Token", updates);
@@ -523,7 +523,7 @@ export async function migrateWorldVision({ reclaim = false } = {}) {
   report.ran = true;
 
   // A token counts once, whether its sight, its light or both were released.
-  const releasedFlags = (t) => [FLAG_VISION, FLAG_LIGHT_STAMP].filter((flag) => !!t.getFlag(MODULE_ID, flag)?.released);
+  const releasedFlags = (t) => [FLAG_VISION, FLAG_LIGHT_STAMP].filter((flag) => Boolean(t.getFlag(MODULE_ID, flag)?.released));
   const isReleased = (t) => releasedFlags(t).length > 0;
 
   for (const scene of game.scenes ?? []) {

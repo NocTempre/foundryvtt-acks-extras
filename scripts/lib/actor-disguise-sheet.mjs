@@ -208,9 +208,9 @@ async function putOn() {
   drafts.delete(this);
   try {
     await wearDisguise(actor, { kind: draft.kind, name, img: draft.img, of: draft.of });
-  } catch (err) {
+  } catch (error) {
     drafts.set(this, draft);
-    console.error(`${MODULE_ID} | disguise put on failed`, err);
+    console.error(`${MODULE_ID} | disguise put on failed`, error);
     notifyFault("error", loc("disguise.failed"));
   }
 }
@@ -224,8 +224,8 @@ async function takeOff() {
   if (!this.actor.isOwner) return;
   try {
     await takeOffDisguise(this.actor);
-  } catch (err) {
-    console.error(`${MODULE_ID} | disguise take off failed`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | disguise take off failed`, error);
     notifyFault("error", loc("disguise.failed"));
   }
 }
@@ -240,8 +240,8 @@ async function make(event) {
   if (!this.actor.isOwner) return;
   try {
     await makeDisguise(this.actor, { event });
-  } catch (err) {
-    console.error(`${MODULE_ID} | disguise make failed`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | disguise make failed`, error);
     notifyFault("error", loc("disguise.failed"));
   }
 }
@@ -302,8 +302,8 @@ async function test() {
   }
   try {
     await testObserver(this.actor, observer);
-  } catch (err) {
-    console.error(`${MODULE_ID} | disguise test failed`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | disguise test failed`, error);
     notifyFault("error", loc("disguise.failed"));
   }
 }
@@ -377,8 +377,8 @@ export function installFollowerCardDisguiseChip() {
           /** @type {unknown} */
           const full = await openFullSheet(actor);
           showSection(/** @type {DisguiseSheet | null} */ (full), tab);
-        } catch (err) {
-          console.error(`${MODULE_ID} | disguise chip could not open the full sheet`, err);
+        } catch (error) {
+          console.error(`${MODULE_ID} | disguise chip could not open the full sheet`, error);
         }
       },
     });
@@ -471,8 +471,8 @@ function bindDrop(zone, sheet, take) {
     event.preventDefault();
     event.stopPropagation();
     over(false);
-    take(sheet, /** @type {DragEvent} */ (event)).catch((/** @type {unknown} */ err) => {
-      console.error(`${MODULE_ID} | disguise drop failed`, err);
+    take(sheet, /** @type {DragEvent} */ (event)).catch((/** @type {unknown} */ error) => {
+      console.error(`${MODULE_ID} | disguise drop failed`, error);
     });
   });
 }

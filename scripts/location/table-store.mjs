@@ -50,8 +50,8 @@ function syncRegistry(store) {
     try {
       lib().tables.registerTable(entry.doc, { priority: entry.priority, source: entry.source ?? MODULE_ID });
       next.add(`${entry.doc.id}:${entry.priority}`);
-    } catch (err) {
-      console.error(`${MODULE_ID} | failed to register persisted table "${entry.doc.id}"`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | failed to register persisted table "${entry.doc.id}"`, error);
     }
   }
   for (const docId of new Set([...worldEntries.keys(), ...hydratedDocIds()])) {
@@ -59,8 +59,8 @@ function syncRegistry(store) {
     try {
       lib().tables.registerTable(worldLayerOf(docId, entry), { priority: WORLD(), source: entry?.source ?? MODULE_ID });
       next.add(`${docId}:${WORLD()}`);
-    } catch (err) {
-      console.error(`${MODULE_ID} | failed to register table layer "${docId}"`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | failed to register table layer "${docId}"`, error);
     }
   }
   for (const key of _registered) {
@@ -87,8 +87,8 @@ function refreshWorldLayer(docId) {
     } else if (_registered.delete(key)) {
       lib().tables.unregisterTable(docId, { priority: WORLD() });
     }
-  } catch (err) {
-    console.error(`${MODULE_ID} | failed to refresh table layer "${docId}"`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | failed to refresh table layer "${docId}"`, error);
   }
 }
 
@@ -97,7 +97,7 @@ function readStore() {
 }
 
 /** Whether this user may write the store: the permission Foundry asks of a world-setting write, never the role. */
-export const mayWriteStore = () => !!game.user?.can?.("SETTINGS_MODIFY");
+export const mayWriteStore = () => Boolean(game.user?.can?.("SETTINGS_MODIFY"));
 
 /** Refuse a store write from a seat Foundry would refuse it. */
 function assertMayWriteStore() {
@@ -127,12 +127,14 @@ export function registerPersisted() {
   return syncRegistry(readStore());
 }
 
-/** The contract implementation. A write to the store asks the world-settings
+/**
+ * The contract implementation. A write to the store asks the world-settings
  * permission; a table with a codec is written into the rules compendium, which
  * needs a Judge's seat and an unlocked pack; materializing and removing
  * documents stay a Judge's. Persistence triggers the setting's onChange, which
  * is what actually updates every registry; a table document's own writes reach
- * it through the source. */
+ * it through the source.
+ */
 export const ruledataImport = {
   /**
    * Persist and register one ruledata document. Its tables that have a codec
@@ -189,32 +191,38 @@ export const ruledataImport = {
     try {
       const { materializeAll } = await import("./table-docs.mjs");
       await materializeAll();
-    } catch (err) {
-      console.warn(`${MODULE_ID} | auto-materialize after import failed`, err);
+    } catch (error) {
+      console.warn(`${MODULE_ID} | auto-materialize after import failed`, error);
     }
     return report;
   },
 
-  /** Contract v1.1 (additive): materialize every imported table as a
-   *  Foundry document; consumers (cookbook macros) call this by service. */
+  /**
+   * Contract v1.1 (additive): materialize every imported table as a
+   *  Foundry document; consumers (cookbook macros) call this by service.
+   */
   async materializeDocs() {
     if (!game.user.isGM) throw new Error(`${MODULE_ID}: GM only`);
     const { materializeAll } = await import("./table-docs.mjs");
     return materializeAll();
   },
 
-  /** Contract v1.3 (additive): how many documents materialization has
+  /**
+   * Contract v1.3 (additive): how many documents materialization has
    *  created — the figure a remove-all confirm shows before deleting. v1.4
    *  adds `{sidebar: true}`: only the sidebar's, for a caller that deletes the
-   *  library's packs whole and wants what those take with them left out. */
+   *  library's packs whole and wants what those take with them left out.
+   */
   countMaterializedDocs(options = {}) {
     return countMaterialized(options);
   },
 
-  /** Contract v1.3 (additive): delete the materialized documents (tables,
+  /**
+   * Contract v1.3 (additive): delete the materialized documents (tables,
    *  folders, journal), on the shelves and in the sidebar both. Documents
    *  only — the imported table DATA in the world store stays registered, and
-   *  the next materialize rebuilds them. */
+   *  the next materialize rebuilds them.
+   */
   async removeMaterializedDocs() {
     if (!game.user.isGM) throw new Error(`${MODULE_ID}: only a GM may remove rules-table documents`);
     return removeMaterialized();
@@ -293,7 +301,7 @@ export function overrideMeta(docId, tableKey) {
 /** Does the override layer hold this table? */
 export function hasOverride(docId, tableKey) {
   const entry = readStore()[overrideKey(docId)];
-  return !!(entry?.doc?.tables && tableKey in entry.doc.tables);
+  return Boolean(entry?.doc?.tables && tableKey in entry.doc.tables);
 }
 
 /**
@@ -306,8 +314,8 @@ export async function setOverride(docId, tableId, data, meta = {}) {
   const P = lib().tables.PRIORITY.OVERRIDE;
   const store = readStore();
   const entry = store[overrideKey(docId)] ?? { doc: { id: docId, tables: {}, _meta: {} }, priority: P, source: "override" };
-  entry.doc.tables = { ...(entry.doc.tables ?? {}), [tableId]: data };
-  entry.doc._meta = { ...(entry.doc._meta ?? {}), [tableId]: { ...meta, time: Date.now() } };
+  entry.doc.tables = { ...entry.doc.tables, [tableId]: data };
+  entry.doc._meta = { ...entry.doc._meta, [tableId]: { ...meta, time: Date.now() } };
   store[overrideKey(docId)] = entry;
   await game.settings.set(MODULE_ID, SETTING, store);
   announceTablesWritten({ docId, tableIds: [tableId], userId: game.userId });

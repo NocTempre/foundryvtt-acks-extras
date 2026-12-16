@@ -79,7 +79,7 @@ const ORDERABLE = /^(0|[1-9]\d*)(\.(0|[1-9]\d*)){2}(\.[1-9]\d*)?$/u;
 /** The one shape of a live DECISIONS entry heading, after `## `. */
 const LIVE_HEADING = /^\d{4}-\d{2}-\d{2} — \S.*$/u;
 /** A fragment's file name under `changelog.d/`: date, row id or slug, category. */
-const FRAGMENT_NAME = /^(\d{4}-\d{2}-\d{2})-([A-Za-z0-9][A-Za-z0-9._-]*)\.(upgrading|added|changed|removed|fixed)\.md$/u;
+const FRAGMENT_NAME = /^(\d{4}-\d{2}-\d{2})-([A-Za-z0-9][\w.-]*)\.(upgrading|added|changed|removed|fixed)\.md$/u;
 const CATEGORIES = ["upgrading", "added", "changed", "removed", "fixed"];
 const TITLES = { upgrading: "Upgrading", added: "Added", changed: "Changed", removed: "Removed", fixed: "Fixed" };
 
@@ -107,7 +107,7 @@ const noCr = (line) => line.replace(/\r$/u, "");
 
 /** The module's version, from module.json. */
 function moduleVersion() {
-  const json = JSON.parse(fs.readFileSync(path.join(ROOT, "module.json"), "utf8").replace(/^﻿/u, ""));
+  const json = JSON.parse(fs.readFileSync(path.join(ROOT, "module.json"), "utf8").replace(/^\u{FEFF}/u, ""));
   return String(json.version);
 }
 
@@ -134,10 +134,10 @@ function walk(rel) {
 /** GitHub's heading slug: lowercase, everything but letters, numbers, spaces, hyphens and underscores dropped, spaces to hyphens. */
 function slugOf(text) {
   return text
-    .replace(/\[([^\]]*)\]\([^)]*\)/gu, "$1")
-    .replace(/[`*]/gu, "")
+    .replaceAll(/\[([^\]]*)\]\([^)]*\)/gu, "$1")
+    .replaceAll(/[`*]/gu, "")
     .toLowerCase()
-    .replace(/[^\p{L}\p{N} _-]/gu, "")
+    .replaceAll(/[^\p{L}\p{N} _-]/gu, "")
     .replaceAll(" ", "-");
 }
 
@@ -211,9 +211,9 @@ function planCompile(label) {
   if (!good.length) die(`nothing to compile — no tracked fragment under changelog.d/${untracked.length ? ` (${untracked.length} untracked; git add them first)` : ""}`);
 
   const file = path.join(ROOT, "CHANGELOG.md");
-  const original = fs.existsSync(file) ? fs.readFileSync(file, "utf8").replace(/^﻿/u, "") : "# Changelog\n";
+  const original = fs.existsSync(file) ? fs.readFileSync(file, "utf8").replace(/^\u{FEFF}/u, "") : "# Changelog\n";
   const eol = eolOf(original);
-  let lines = original.replace(/\r\n/gu, "\n").split("\n");
+  let lines = original.replaceAll("\r\n", "\n").split("\n");
 
   const versionHeading = new RegExp(`^(?:Release\\s+)?\\[?v?${escapeRe(version)}\\]?(?:\\s|$)`, "u");
   if (headings(lines).some((h) => h.level === 2 && versionHeading.test(h.text))) die(`CHANGELOG.md already has a section for ${version}`);
@@ -230,7 +230,7 @@ function planCompile(label) {
   for (const cat of CATEGORIES) {
     const group = good.filter((g) => g.m[3] === cat);
     if (!group.length) continue;
-    const text = group.map((g) => fs.readFileSync(path.join(ROOT, g.file), "utf8").replace(/^﻿/u, "").replace(/\r\n/gu, "\n").trim());
+    const text = group.map((g) => fs.readFileSync(path.join(ROOT, g.file), "utf8").replace(/^\u{FEFF}/u, "").replaceAll("\r\n", "\n").trim());
     body.push("", `### ${TITLES[cat]}`, "", text.join("\n"));
   }
   const section = [`## ${version}${label ? ` — ${label}` : ""}`, ...body];
@@ -293,13 +293,13 @@ function rollDecisions({ source, archiveName, prev, blob }) {
   const report = [];
   const livePath = path.join(ROOT, source);
   if (!fs.existsSync(livePath)) return [`${source}: not in the working tree — archive written, no live file to rewrite`];
-  const live = fs.readFileSync(livePath, "utf8").replace(/^﻿/u, "");
+  const live = fs.readFileSync(livePath, "utf8").replace(/^\u{FEFF}/u, "");
   const liveSections = sections(live);
   if (live.includes(`](${archiveName}`)) return [`${source}: already links ${archiveName} — live file left as it is`];
   // An `## In force` the live file already holds is an earlier roll's index: a later roll carries it forward.
   const carried = liveSections.entries.find((e) => e.text === "In force");
 
-  const old = sections(blob.toString("utf8").replace(/^﻿/u, ""));
+  const old = sections(blob.toString("utf8").replace(/^\u{FEFF}/u, ""));
   const liveH1 = liveSections.all.find((h) => h.level === 1);
   const h1 = liveH1 ?? old.all.find((h) => h.level === 1);
   const h1Line = h1 ? `# ${h1.text}` : "# Decisions";
@@ -329,7 +329,7 @@ function rollDecisions({ source, archiveName, prev, blob }) {
     if (inPart) review.push(`IN PART: "${e.text}"`);
     if (/supersed/iu.test(bodyText.split("\n").slice(1).join("\n"))) review.push(`body mentions superseding${supersededWhole ? " (no row drafted)" : ""}: "${e.text}"`);
     if (supersededWhole) continue;
-    const title = (d ? d.title : e.text).replace(/([[\]])/gu, "\\$1");
+    const title = (d ? d.title : e.text).replaceAll(/([[\]])/gu, "\\$1");
     rows.push(`- ${d ? d.date : "undated"} — [${title}](${archiveName}#${e.anchor})`);
   }
 
@@ -374,7 +374,7 @@ function rollDecisions({ source, archiveName, prev, blob }) {
 function rollChangelog({ source, archiveName, prev }) {
   const livePath = path.join(ROOT, source);
   if (!fs.existsSync(livePath)) return [`${source}: not in the working tree — archive written, no live file to rewrite`];
-  const live = fs.readFileSync(livePath, "utf8").replace(/^﻿/u, "");
+  const live = fs.readFileSync(livePath, "utf8").replace(/^\u{FEFF}/u, "");
   if (live.includes(`](${archiveName})`)) return [`${source}: already links ${archiveName} — live file left as it is`];
   const tags = new Set(localTags());
   const parts = sections(live);

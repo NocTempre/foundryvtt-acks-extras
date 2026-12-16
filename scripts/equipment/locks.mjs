@@ -77,7 +77,7 @@ export const heldItem = (actor, id) => [...(actor?.items ?? [])].find((item) => 
 export function jamFires(effects, mode, natural) {
   const band = (Array.isArray(effects) ? effects : []).find((row) => row?.type === "outcome" && row.trigger === "naturalBand"
     && Number.isInteger(row.naturalMax) && row.naturalMax >= 1 && (!row.appliesToRoll || row.appliesToRoll === mode));
-  return !!band && outcomeFires(band, { natural }) === true;
+  return Boolean(band) && outcomeFires(band, { natural }) === true;
 }
 
 /**
@@ -92,7 +92,7 @@ export async function pickModes(actor) {
   const { resolveCheck } = await import("../formation/party-rolls.mjs");
   return ["hasty", "methodical"].filter((mode) => {
     const check = resolveCheck(actor, PICK_CHECKS[mode]);
-    return !!check && !check.auto && Number.isFinite(check.target) && check.rollKey === mode;
+    return Boolean(check) && !check.auto && Number.isFinite(check.target) && check.rollKey === mode;
   });
 }
 
@@ -137,10 +137,10 @@ const GLOVE_NAME = /\bglove|gauntlet/i;
  * table may hand-make and no curated list would hold them all.
  */
 export function wearingGloves(actor) {
-  return !!actor?.items?.find((i) => {
+  return Boolean(actor?.items?.find((i) => {
     if (!isWorn(i)) return false;
     return declaresSlots(i) ? slotsOf(i).includes(SLOT.hands) : GLOVE_NAME.test(i.name ?? "");
-  });
+  }));
 }
 
 /**
@@ -235,7 +235,7 @@ export async function pickLock(actor, container, { mode = null } = {}) {
   let success;
   let jams = false;
   if (thrown) {
-    success = !!thrown.row.success;
+    success = Boolean(thrown.row.success);
     jams = thrown.jams;
   } else {
     // A throw the party check does not read (a flat target, a name it does not match) is rolled
@@ -296,7 +296,7 @@ export async function pickLock(actor, container, { mode = null } = {}) {
  * @param {Actor} actor
  * @param {Item} container
  */
-export const bashOpen = equipmentSets.bash.command(async function bashOpen(actor, container) {
+export const bashOpen = equipmentSets.bash.command(async (actor, container) => {
   if (!container) return { ok: false, reason: "noContainer" };
 
   const attempt = await bashAttempt({ actor });

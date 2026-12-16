@@ -105,7 +105,7 @@ export const CROSSING_STATUSES = Object.freeze(["vulnerable", "drowning", "stuck
  */
 export function crossingHeld(crossingId, statusId) {
   const slot = Math.max(0, CROSSING_STATUSES.indexOf(statusId));
-  const id = `c${slot}${String(crossingId).replace(/[^A-Za-z0-9]/g, "")}`.padEnd(16, "0").slice(0, 16);
+  const id = `c${slot}${String(crossingId).replaceAll(/[^A-Z0-9]/gi, "")}`.padEnd(16, "0").slice(0, 16);
   return { holder: `crossing:${crossingId}:${statusId}`, statusId, id };
 }
 
@@ -145,7 +145,7 @@ const CLIMBS = Object.freeze(["easyClimb", "sheerClimb", "rappel"]);
 export function settle(refusals, judge) {
   const first = (cls) => refusals.find((r) => r.cls === cls) ?? null;
   const refusal = first(REFUSAL.seat) ?? first(REFUSAL.absence) ?? first(REFUSAL.permission);
-  const over = refusal?.cls === REFUSAL.permission && !!judge;
+  const over = refusal?.cls === REFUSAL.permission && Boolean(judge);
   return { refusal, can: !refusal || over, warn: over };
 }
 
@@ -189,7 +189,7 @@ export function seatRefusals({ seat, standing, state }) {
  */
 export function paceRow({ kind, holds = false, pick = null, seat = {}, standing = null, state = "climbing" } = {}) {
   const prices = pacePrices(kind);
-  const applies = !!holds && prices !== null;
+  const applies = Boolean(holds) && prices !== null;
   const current = applies ? paceOfPick(pick) : null;
   const options = applies ? PACES.filter((id) => prices[id] !== null).map((id) => ({ id, penalty: prices[id] })) : [];
   const refusals = seatRefusals({ seat, standing, state });
@@ -214,7 +214,7 @@ export function paceStep(row, pick) {
   if (!row.applies) return { refusal: row.refusal, can: false, warn: false, patch: null };
   const ask = pick == null || pick === "" || pick === "normal" ? null : String(pick);
   if (ask !== null && !PACES.includes(ask)) return { refusal: { cls: REFUSAL.seat, reason: "paceOption" }, can: false, warn: false, patch: null };
-  if (ask !== null && !row.options.some((o) => o.id === ask)) return { refusal: { cls: REFUSAL.absence, reason: "pace" }, can: false, warn: false, patch: null };
+  if (ask !== null && row.options.every((o) => !(o.id === ask))) return { refusal: { cls: REFUSAL.absence, reason: "pace" }, can: false, warn: false, patch: null };
   if (!row.can) return { refusal: row.refusal, can: false, warn: false, patch: null };
   return { refusal: row.refusal, can: true, warn: row.warn, patch: ask === null ? { unset: ["pace"] } : { set: { pace: ask } } };
 }
@@ -243,7 +243,7 @@ export function proficiencyFor({ climbing = false, catBurglary = false, mountain
   const mountaineering = mountaineer?.holds === true && kit;
   const assisted = assist?.holds === true && assist?.kit === true && assist?.assistantKit === true;
   const route = assisted ? "assist" : climbing ? "climbing" : mountaineering ? "mountaineer" : null;
-  return { route, assisted, held: { climbing: !!climbing, mountaineering, catBurglary: !!catBurglary, kit } };
+  return { route, assisted, held: { climbing: Boolean(climbing), mountaineering, catBurglary: Boolean(catBurglary), kit } };
 }
 
 /** The obstacles Cat Burglary's traverse term applies to: the two balancing ways across. */
@@ -268,7 +268,6 @@ export const TRAVERSES = Object.freeze(["narrowLedge", "precariousLedge"]);
  * narrow or precarious ledge, whichever way in they take; a holder whose row
  * carries no figure is refused as an absence there, with no target.
  *
-
  * @param {object} o
  * @param {string} o.kind a key of OBSTACLES
  * @param {boolean} [o.ropeFixed] a rope is fixed to the face
@@ -352,7 +351,7 @@ export function memberRow({
   }
   const effective = base.effective ?? null;
   const term = traverse && TRAVERSES.includes(effective ?? kind) ? traverse : null;
-  const termBlank = !!term && !Number.isFinite(term.bonus);
+  const termBlank = Boolean(term) && !Number.isFinite(term.bonus);
   if (termBlank) {
     refusals.push({ cls: REFUSAL.absence, reason: "term" });
     unknown.push("catBurglaryTerm");
@@ -389,9 +388,9 @@ export function memberRow({
     proficiency,
     plan: can
       ? {
-        kind, effective, obstacle: base.obstacle, permitted: true, target, reason: null, overRefusal: warn, pace: pace.pick, paceSize: pace.penalty ?? 0,
-        held: proficiency.held, leaderFace: face, proficient: base.proficient,
-      }
+          kind, effective, obstacle: base.obstacle, permitted: true, target, reason: null, overRefusal: warn, pace: pace.pick, paceSize: pace.penalty ?? 0,
+          held: proficiency.held, leaderFace: face, proficient: base.proficient,
+        }
       : null,
     unknown,
   };
@@ -435,7 +434,7 @@ export function stepMember({ member = null, stretches = null, read = null, natur
       total: Number.isFinite(total) ? total : null,
       success: read?.success === true,
       botch: read?.botch === true,
-      lifted: !!read?.lifted,
+      lifted: Boolean(read?.lifted),
       caught: read?.caught === true,
       outcomeRow: read?.outcomeRow ?? null,
     },
@@ -566,7 +565,7 @@ export function balanceRow({ member = null, seat = {}, standing = null, term = n
   if (!due) refusals.push({ cls: REFUSAL.seat, reason: "notDue" });
   const figure = Number.isFinite(base) ? base : null;
   if (figure === null) refusals.push({ cls: REFUSAL.seat, reason: "noCell" });
-  const termBlank = !!term && !Number.isFinite(term.bonus);
+  const termBlank = Boolean(term) && !Number.isFinite(term.bonus);
   if (termBlank) {
     refusals.push({ cls: REFUSAL.absence, reason: "term" });
     unknown.push("catBurglaryTerm");
@@ -803,13 +802,13 @@ export function jumpRow(gapFeet, { options = {}, seat = {}, standing = null, mem
 export function landingRow(row, { precarious = false, charging = false, acrobatics = false, saveBonus = null } = {}) {
   const asked = landingSave({ precarious, charging, acrobatics, saveBonus });
   const blank = asked.needed && asked.bonus === null;
-  const can = asked.needed && !!row?.can && !blank;
+  const can = asked.needed && Boolean(row?.can) && !blank;
   return {
     ...asked,
     unknown: blank ? ["landingTerm"] : [],
     refusal: blank ? { cls: REFUSAL.absence, reason: "landingTerm" } : null,
     can,
-    warn: can && !!row?.warn,
+    warn: can && Boolean(row?.warn),
   };
 }
 
@@ -965,10 +964,10 @@ export function withFooting(result, footing, depth = null) {
 }
 
 /** Whether a stamp `{combatId, round}` is this turn's: the same fight and the same round. */
-export const sameTurn = (stamp, turn) => !!stamp && !!turn && stamp.combatId === turn.combatId && stamp.round === turn.round;
+export const sameTurn = (stamp, turn) => Boolean(stamp) && Boolean(turn) && stamp.combatId === turn.combatId && stamp.round === turn.round;
 
 /** Whether a stamp is no later than this turn: the same fight, and a round that has not moved past the stamp's. */
-export const notLater = (stamp, turn) => !!stamp && !!turn && stamp.combatId === turn.combatId && turn.round <= stamp.round;
+export const notLater = (stamp, turn) => Boolean(stamp) && Boolean(turn) && stamp.combatId === turn.combatId && turn.round <= stamp.round;
 
 /** The state of a swimmer who is afloat, with a throw to make each round. */
 export const SWIMMING = "swimming";
@@ -1063,7 +1062,7 @@ export function swimRow({
 
   const skip = exempt ? "swimSpeed" : thrown.needed === false ? "proficiency" : null;
   const { refusal, can: allowed, warn } = settle(refusals, seat?.judge);
-  const blind = carried === null || (!!hauled && hauled.stone === null);
+  const blind = carried === null || (Boolean(hauled) && hauled.stone === null);
   const needed = exempt ? false : blind ? null : thrown.needed;
   const can = allowed && needed === true && !sinking;
   const target = exempt || blind ? null : thrown.target;
@@ -1150,7 +1149,7 @@ export function swimRow({
  */
 export function swimThrowStep({ member = null, success, natural = null, total = null, turn = null } = {}) {
   const throws = Math.max(0, Number(member?.throws) || 0) + 1;
-  const set = { state: success ? SWIMMING : DROWNING, throws, last: { natural, total, success: !!success } };
+  const set = { state: success ? SWIMMING : DROWNING, throws, last: { natural, total, success: Boolean(success) } };
   const unset = [];
   if (turn) set.thrownAt = { combatId: turn.combatId, round: turn.round };
   let released = null;
@@ -1435,9 +1434,9 @@ export function squeezeRow({
  */
 export function squeezeThrowStep({ member = null, success, botch = false, natural = null, total = null, turn = null, chokepoint = false, length = null, advance = null } = {}) {
   const before = Math.max(0, Number(member?.covered) || 0);
-  const made = !!success && !botch;
+  const made = Boolean(success) && !botch;
   const end = positiveFeet(length);
-  const set = { throws: Math.max(0, Number(member?.throws) || 0) + 1, last: { kind: "squeeze", natural, total, success: made, botch: !!botch } };
+  const set = { throws: Math.max(0, Number(member?.throws) || 0) + 1, last: { kind: "squeeze", natural, total, success: made, botch: Boolean(botch) } };
   if (turn) set.thrownAt = { combatId: turn.combatId, round: turn.round };
   let state = SQUEEZING;
   let covered = before;
@@ -1478,7 +1477,7 @@ export function squeezeThrowStep({ member = null, success, botch = false, natura
  */
 export function escapeStep({ member = null, way, success, natural = null, total = null, turn = null, chokepoint = false, length = null, feet } = {}) {
   const before = Math.max(0, Number(member?.covered) || 0);
-  const set = { last: { kind: way, natural, total, success: !!success, botch: false } };
+  const set = { last: { kind: way, natural, total, success: Boolean(success), botch: false } };
   if (turn) set.thrownAt = { combatId: turn.combatId, round: turn.round };
   if (!success) {
     set.state = STUCK;

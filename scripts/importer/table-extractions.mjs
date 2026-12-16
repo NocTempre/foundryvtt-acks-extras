@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Table extractions — geometry + patterns only, NEVER values
  * (docs/importer/COOKBOOK.md, docs/importer/PIPELINE.md). Each entry says which
  * book/page a ruledata table lives on, where the row labels stop and the cells
@@ -99,7 +99,6 @@ const MERC_WAGE_ROWS = [
   { key: "wolfRider", labelRe: "^wolf\\s*rider" },
   { key: "boarRider", labelRe: "^boar\\s*rider" },
 ];
-
 
 // Specialist availability (RR): drop-caps and en dashes throughout, so every
 // multi-word label uses \\s* and [–-] (the space between a drop-cap and its word
@@ -513,7 +512,7 @@ const SHARED_TABLE_EXTRACTIONS = {
   // monster grids and the terrain-encounter sidebars, and the RR's distance and
   // evasion grids with their prose figures; `encounters-binding.mjs` assembles
   // the engine-shaped `encounters` document.
-  encounters: {
+  "encounters": {
     source: { book: "ACKS II Judges Journal + Revised Rulebook", pages: "JJ 42-69; RR 281-285" },
     tables: {
       territoryRaw: {
@@ -841,7 +840,7 @@ const SHARED_TABLE_EXTRACTIONS = {
   // indent step, and the rows come from the reader's own book. See
   // docs/importer/DECISIONS.md, "The taxonomy is read from the seat's own book,
   // and a list cannot ship".
-  languages: {
+  "languages": {
     source: { book: "ACKS II Revised Rulebook", pages: "RR 505" },
     tables: {
       tree: {
@@ -869,7 +868,7 @@ const SHARED_TABLE_EXTRACTIONS = {
   // Spelunking grids. Prose, so these are windows that open on the words before
   // each figure; formation-binding.mjs parses them into the engine shape
   // declared via expectTables.
-  formation: {
+  "formation": {
     source: { book: "ACKS II Revised Rulebook + Judges Journal", pages: "RR 265, 267-271, 288, 293; JJ 239" },
     tables: {
       // RR ch. 6 combatant frontage and interval: prose only. One sentence names
@@ -1109,7 +1108,7 @@ const SHARED_TABLE_EXTRACTIONS = {
   // figure; light-binding.mjs parses them into the `lightSources` table
   // lib/light.mjs reads. The burn sentence names its sources before its anchor,
   // so that window looks back as well as forward.
-  light: {
+  "light": {
     source: { book: "ACKS II Revised Rulebook", pages: "RR 265" },
     tables: {
       lightProse: {
@@ -1132,7 +1131,7 @@ const SHARED_TABLE_EXTRACTIONS = {
   // reaches it (MM 13), and the reach a lightless vision with no recorded range
   // has (MM 392). Each anchor is the clause naming the figure, never the figure;
   // the sense itself is lib/senses.mjs's procedure.
-  senses: {
+  "senses": {
     source: { book: "ACKS II Revised Rulebook + ACKS II Monstrous Manual", pages: "RR 265; MM 13, 392" },
     tables: {
       shadowySensesProse: {
@@ -1169,7 +1168,7 @@ const SHARED_TABLE_EXTRACTIONS = {
   // "Damage Type Immunity and Resistance"). Each anchor is the clause
   // that precedes the figure, never the figure; which damage a defense covers
   // and what immunity does are lib/defenses.mjs's procedure.
-  defenses: {
+  "defenses": {
     source: { book: "ACKS II Revised Rulebook", pages: "RR 300" },
     tables: {
       resistanceProse: {
@@ -1189,7 +1188,7 @@ const SHARED_TABLE_EXTRACTIONS = {
   // read after the clause that names the benefit, which carries no figure.
   // lib/vocab.mjs `slotCapacity` answers it for the ring place, and null
   // while it is not imported.
-  wearSlots: {
+  "wearSlots": {
     source: { book: "ACKS II Judges Journal", pages: "JJ 144" },
     tables: {
       ringCapacity: {
@@ -1203,7 +1202,7 @@ const SHARED_TABLE_EXTRACTIONS = {
     },
   },
   // Which carriers cost an action to retrieve from, and which do not (RR 294).
-  gearAccess: {
+  "gearAccess": {
     source: { book: "ACKS II Revised Rulebook", pages: "RR 294" },
     tables: {
       retrieval: {
@@ -1220,7 +1219,7 @@ const SHARED_TABLE_EXTRACTIONS = {
     },
   },
   // What a man-sized body is assumed to weigh for carrying capacity (RR 161).
-  capacity: {
+  "capacity": {
     source: { book: "ACKS II Revised Rulebook", pages: "RR 161" },
     tables: {
       riderBody: {
@@ -1240,7 +1239,7 @@ const SHARED_TABLE_EXTRACTIONS = {
   // figures; weapon-binding.mjs reads them into the `weaponLists` tables
   // lib/weapons.mjs resolves the grid's rows against. No word of the lists is
   // written here.
-  weaponProse: {
+  "weaponProse": {
     source: { book: "ACKS II Revised Rulebook + Judges Journal", pages: "RR 114, 121, 138-139, 298, 300; JJ 290" },
     tables: {
       // RR ch. 3 Martial Training: the numbered kinds a character may add.
@@ -1295,7 +1294,7 @@ const SHARED_TABLE_EXTRACTIONS = {
         locate: "Weapon Descriptions",
         locateBare: true,
         column: { xMin: 40, xMax: 590 },
-        values: [{ key: "entries", find: "weapon descriptions", take: "window", span: 12000 }],
+        values: [{ key: "entries", find: "weapon descriptions", take: "window", span: 12_000 }],
       },
       twoHandsSecond: {
         shape: "proseValues",
@@ -1304,7 +1303,7 @@ const SHARED_TABLE_EXTRACTIONS = {
         locate: "Mace: A mace is a bludgeoning weapon",
         locateBare: true,
         column: { xMin: 40, xMax: 590 },
-        values: [{ key: "entries", find: "", take: "window", span: 12000 }],
+        values: [{ key: "entries", find: "", take: "window", span: 12_000 }],
       },
       // RR ch. 6 thrown flasks and torches: each damage die with the icon of
       // its type beside it. The icon rides in the window as one private-use
@@ -1338,7 +1337,7 @@ const SHARED_TABLE_EXTRACTIONS = {
   // words before the throw's three figures and one on the distance step;
   // delve-encounter-binding.mjs parses them into the scalar tables
   // formation/constants.mjs `importedEncounterCadence` reads.
-  delveEncounters: {
+  "delveEncounters": {
     source: { book: "ACKS II Judges Journal", pages: "JJ 36" },
     tables: {
       cadenceProse: {
@@ -1359,7 +1358,7 @@ const SHARED_TABLE_EXTRACTIONS = {
   // RR ch. 6 air movement: the figures print as prose, so these are windows
   // around the phrases that carry them; flight-binding parses them into the
   // engine shape declared via expectTables.
-  flight: {
+  "flight": {
     source: { book: "ACKS II Revised Rulebook", pages: "RR 272-273" },
     tables: {
       // Air movement is three printed factors: what a full day aloft is worth,
@@ -1401,7 +1400,7 @@ const SHARED_TABLE_EXTRACTIONS = {
   // PROSE, so these are windows around the phrases that carry the figures;
   // survival-binding.mjs parses them into the engine shape declared via
   // expectTables.
-  survival: {
+  "survival": {
     source: { book: "ACKS II Revised Rulebook", pages: "RR 276-277, 279" },
     tables: {
       starvationProse: {
@@ -1505,7 +1504,7 @@ const SHARED_TABLE_EXTRACTIONS = {
   // `CONDITION_SLOTS` in lib/conditions.mjs), and `blessed` serves `inspired`,
   // which shares its heading. The four tables that lead the list read the combat
   // chapter instead (RR 294-303), in the same one-figure-per-clause way.
-  conditions: {
+  "conditions": {
     source: { book: "ACKS II Revised Rulebook", pages: "RR 294-303, 507-515" },
     tables: {
       defendProse: {
@@ -1687,7 +1686,7 @@ const SHARED_TABLE_EXTRACTIONS = {
   // Living off the country, all prose: the forage targets, the hunting target
   // and its territory modifiers, the dog pack's help, and what a success
   // yields. foraging-binding.mjs parses the windows into the engine shape.
-  foraging: {
+  "foraging": {
     source: { book: "ACKS II Revised Rulebook", pages: "RR 276-277" },
     tables: {
       firewoodProse: {
@@ -1792,7 +1791,7 @@ const SHARED_TABLE_EXTRACTIONS = {
   // Searching the wild: a grid (a ladder of daily distances to targets) plus the
   // prose modifiers around it. searching-binding.mjs brackets the ladder and
   // parses the windows.
-  searching: {
+  "searching": {
     source: { book: "ACKS II Revised Rulebook", pages: "RR 274-275, 285" },
     tables: {
       searchLadder: {
@@ -1883,7 +1882,7 @@ const SHARED_TABLE_EXTRACTIONS = {
   // the same document: how long each pace takes between two points of interest
   // in the same district versus an adjacent one. The document is `cityTravel`
   // because `settlement` is the market-class document.
-  cityTravel: {
+  "cityTravel": {
     source: { book: "ACKS II Judges Journal + AX3 Capital of the Borderlands", pages: "JJ 79-81; AX3 56, 58" },
     tables: {
       pacesProse: {
@@ -2013,7 +2012,7 @@ const SHARED_TABLE_EXTRACTIONS = {
   // Wilderness travel: raw page reads only; travel-binding.mjs assembles the
   // engine-shaped `terrainMultipliers`, `roads` and `gettingLost` tables declared
   // via expectTables.
-  travel: {
+  "travel": {
     source: { book: "ACKS II Revised Rulebook + Judges Journal", pages: "RR 151, 272, 275; JJ 41" },
     tables: {
       terrainGroups: {
@@ -2154,7 +2153,7 @@ const SHARED_TABLE_EXTRACTIONS = {
   // hazard's effects, the hull damage shares and the sinking die. Raw reads only;
   // voyages-binding.mjs assembles the engine-shaped tables on the `voyages`
   // document.
-  voyages: {
+  "voyages": {
     source: { book: "ACKS II Revised Rulebook", pages: "RR 315-322" },
     tables: {
       // The band rows: the roll spread and the band name share the label zone
@@ -2341,7 +2340,7 @@ const SHARED_TABLE_EXTRACTIONS = {
   // climate/season modifier grid, and the RR's condition factors and mud/snow
   // thresholds (prose). Raw reads only; weather-binding.mjs assembles the
   // engine-shaped tables on the `weather` document.
-  weather: {
+  "weather": {
     source: { book: "ACKS II Judges Journal + Revised Rulebook", pages: "JJ 39-41; RR 277-279" },
     tables: {
       // The modifier rows × four axis cells; a dash means the column does not
@@ -2503,7 +2502,7 @@ const SHARED_TABLE_EXTRACTIONS = {
       },
     },
   },
-  equipment: {
+  "equipment": {
     source: { book: "ACKS II Revised Rulebook + Judges Journal + Monstrous Manual", pages: "RR 15, 109, 121, 127, 140, 145, 160, 181, 296, 299, 305-306, 391; JJ 252, 398; MM 56" },
     tables: {
       // The weapon sizes the finesse proficiency takes (RR ch. 3): the size words
@@ -2764,7 +2763,7 @@ const SHARED_TABLE_EXTRACTIONS = {
       }),
     },
   },
-  rarity: {
+  "rarity": {
     source: { book: "ACKS II Judges Journal", pages: "JJ 118-119, 259" },
     tables: {
       // JJ 118 prints TWO rarity tables, in the left and right columns, which
@@ -2883,7 +2882,7 @@ const SHARED_TABLE_EXTRACTIONS = {
       },
     },
   },
-  wages: {
+  "wages": {
     source: { book: "ACKS II Revised Rulebook", pages: "RR 108, 162-171, 311" },
     tables: {
       // The henchman levels an employer's level allows (RR 168 prose): one
@@ -2907,8 +2906,8 @@ const SHARED_TABLE_EXTRACTIONS = {
         // Two side-by-side ladder halves; the facing column's prose sits
         // right of x~300 and is excluded by the part bounds.
         parts: [
-          { column: { xMin: 50, xMax: 168 }, labelMaxX: 100, rows: [0,1,2,3,4,5,6,7].map((L) => ({ key: String(L), labelRe: `^${L}$` })) },
-          { column: { xMin: 170, xMax: 300 }, labelMaxX: 215, rows: [8,9,10,11,12,13,14].map((L) => ({ key: String(L), labelRe: `^${L}$` })) },
+          { column: { xMin: 50, xMax: 168 }, labelMaxX: 100, rows: [0, 1, 2, 3, 4, 5, 6, 7].map((L) => ({ key: String(L), labelRe: `^${L}$` })) },
+          { column: { xMin: 170, xMax: 300 }, labelMaxX: 215, rows: [8, 9, 10, 11, 12, 13, 14].map((L) => ({ key: String(L), labelRe: `^${L}$` })) },
         ],
         emit: { wrap: "byLevel" },
       },
@@ -3088,7 +3087,7 @@ const SHARED_TABLE_EXTRACTIONS = {
       },
     },
   },
-  people: {
+  "people": {
     source: { book: "ACKS II Judges Journal + Revised Rulebook + By This Axe", pages: "JJ 229-231, 247-248, 252-258; RR 56, 64, 76, 495-503; BTA 22" },
     tables: {
       classPercentages: {
@@ -3245,12 +3244,12 @@ const SHARED_TABLE_EXTRACTIONS = {
         labelMaxX: 90,
         minCells: 4,
         cellColumns: [
-          { key: "noble", x: 117, pattern: "agePlus" , row: true },
-          { key: "magistrate", x: 193, pattern: "agePlus" , row: true },
-          { key: "commoner", x: 270, pattern: "agePlus" , row: true },
-          { key: "crusader", x: 345, pattern: "agePlus" , row: true },
-          { key: "mage", x: 421, pattern: "agePlus" , row: true },
-          { key: "thief", x: 498, pattern: "agePlus" , row: true },
+          { key: "noble", x: 117, pattern: "agePlus", row: true },
+          { key: "magistrate", x: 193, pattern: "agePlus", row: true },
+          { key: "commoner", x: 270, pattern: "agePlus", row: true },
+          { key: "crusader", x: 345, pattern: "agePlus", row: true },
+          { key: "mage", x: 421, pattern: "agePlus", row: true },
+          { key: "thief", x: 498, pattern: "agePlus", row: true },
         ],
         rows: Array.from({ length: 15 }, (_, i) => ({ key: String(i), labelRe: `^${i}$`, set: { level: i } })),
         emit: { container: "rows", keyField: "level" },
@@ -3266,11 +3265,11 @@ const SHARED_TABLE_EXTRACTIONS = {
         labelMaxX: 125,
         minCells: 4,
         cellColumns: [
-          { key: "human", x: 189, pattern: "ageBand" , row: true },
-          { key: "dwarf", x: 270, pattern: "ageBand" , row: true },
-          { key: "elf", x: 352, pattern: "ageBand" , row: true },
-          { key: "people1", x: 434, pattern: "ageBand" , row: true },
-          { key: "people2", x: 517, pattern: "ageBand" , row: true },
+          { key: "human", x: 189, pattern: "ageBand", row: true },
+          { key: "dwarf", x: 270, pattern: "ageBand", row: true },
+          { key: "elf", x: 352, pattern: "ageBand", row: true },
+          { key: "people1", x: 434, pattern: "ageBand", row: true },
+          { key: "people2", x: 517, pattern: "ageBand", row: true },
         ],
         rows: Array.from({ length: 8 }, (_, i) => ({ key: String(i + 1), labelRe: `^${i + 1}$`, set: { count: i + 1 } })),
         emit: { container: "rows", keyField: "count" },
@@ -3285,10 +3284,10 @@ const SHARED_TABLE_EXTRACTIONS = {
         labelMaxX: 140,
         minCells: 3,
         cellColumns: [
-          { key: "noncombatant", x: 140, w: 100, pattern: "hdCell" , row: true },
-          { key: "commoner", x: 240, w: 90, pattern: "hdCell" , row: true },
-          { key: "militia", x: 330, w: 115, pattern: "hdCell" , row: true },
-          { key: "fighter1", x: 445, w: 115, pattern: "hdCell" , row: true },
+          { key: "noncombatant", x: 140, w: 100, pattern: "hdCell", row: true },
+          { key: "commoner", x: 240, w: 90, pattern: "hdCell", row: true },
+          { key: "militia", x: 330, w: 115, pattern: "hdCell", row: true },
+          { key: "fighter1", x: 445, w: 115, pattern: "hdCell", row: true },
         ],
         rows: [
           { key: "dwarf", labelRe: "^dwarf$" },
@@ -3334,7 +3333,7 @@ const SHARED_TABLE_EXTRACTIONS = {
   // Slavery (JJ 409-410): the values behind the henchmen `enableSlavery`
   // setting. Import always materializes the doc; consumers gate USE by the
   // world setting. Common-slave economics are prose; troop prices are a grid.
-  slavery: {
+  "slavery": {
     source: { book: "ACKS II Judges Journal", pages: "JJ 409-410" },
     gatedBy: "enableSlavery",
     tables: {
@@ -3457,7 +3456,7 @@ const SHARED_TABLE_EXTRACTIONS = {
   // Settlement market class by urban families (RR 352): the label carries the
   // families band, the class column the market class. The monthly-income column
   // is domain revenue and is not extracted here.
-  settlement: {
+  "settlement": {
     source: { book: "ACKS II Revised Rulebook", pages: "RR 352" },
     tables: {
       marketClassByFamilies: {
@@ -3489,7 +3488,7 @@ const SHARED_TABLE_EXTRACTIONS = {
       },
     },
   },
-  availability: {
+  "availability": {
     source: { book: "ACKS II Revised Rulebook", pages: "RR 107, 124, 162-165, 172" },
     tables: {
       // The market's own arithmetic around the availability grid (RR 124):
@@ -3614,7 +3613,7 @@ const SHARED_TABLE_EXTRACTIONS = {
   // an item commission costs and how fast it builds. Money cells stay raw; the
   // consumer parses the primary variant. The small-caps face fuses label words,
   // so labels match with optional whitespace.
-  construction: {
+  "construction": {
     source: { book: "ACKS II Revised Rulebook", pages: "RR 174" },
     tables: {
       wageAndConstructionRates: {
@@ -3646,7 +3645,7 @@ const SHARED_TABLE_EXTRACTIONS = {
   // Magic-item market (JJ ch. 4): monthly buyers/sellers by item price and
   // market class — the same six cost bands as the RR equipment grid, so the
   // row list is shared. acks-extras markets prices magic trades on it.
-  magicItems: {
+  "magicItems": {
     source: { book: "ACKS II Judges Journal", pages: "JJ 130-131" },
     tables: {
       // What a magic item trades at against its base cost (JJ 131).
@@ -3687,12 +3686,12 @@ const SHARED_TABLE_EXTRACTIONS = {
       },
     },
   },
-  treasure: TREASURE_EXTRACTIONS,
-  magicItemTables: MAGIC_ITEM_EXTRACTIONS,
+  "treasure": TREASURE_EXTRACTIONS,
+  "magicItemTables": MAGIC_ITEM_EXTRACTIONS,
   // Mercantile-venture merchandise (RR ch. 8): the common and precious
   // merchandise grid. The markets feature reads pricePerStone / priceStep for
   // demand-step pricing; the market-class cells ride along.
-  mercantile: {
+  "mercantile": {
     source: { book: "ACKS II Revised Rulebook", pages: "RR 370-376" },
     tables: {
       // Market impact's ceiling and the largest class's family-scaled
@@ -3849,7 +3848,7 @@ const SHARED_TABLE_EXTRACTIONS = {
   // The window holds every row in print order; markets parses each row's
   // revenue figure and its two signed counts. The table spans both print
   // columns, so the page is read as one stream.
-  demand: {
+  "demand": {
     source: { book: "ACKS II Judges Journal", pages: "JJ 201, 203" },
     tables: {
       // Range of trade (JJ ch. 6): how far a market of each class trades by road
@@ -3893,7 +3892,7 @@ const SHARED_TABLE_EXTRACTIONS = {
     },
   },
   // The printed hit-point numbers, owned by hitpoint-tables.mjs.
-  hitPoints: HIT_POINTS_DOC,
+  "hitPoints": HIT_POINTS_DOC,
   // The JJ custom-class builder. Raw per-table extractions — scripts/
   // builder-binding.mjs assembles them into the shape the acks-extras
   // builder engine consumes and re-imports the assembled doc, then
@@ -4277,7 +4276,7 @@ const SHARED_TABLE_EXTRACTIONS = {
   // adjustment each earns; then the experience figures RR ch. 3 and ch. 6 and
   // JJ ch. 9 print in prose. Raw reads only; experience-binding.mjs assembles
   // the `experience` document acks-extras declares.
-  experience: {
+  "experience": {
     source: { book: "ACKS II Revised Rulebook + Judges Journal", pages: "RR 14, 101, 311, 313; JJ 259" },
     tables: {
       keyAttributeRaw: {
@@ -4359,7 +4358,7 @@ const SHARED_TABLE_EXTRACTIONS = {
   // column and the figure beside every modifier it lists, with the row's own
   // wording (`label: true`) so the roller names a rung in the reader's words.
   // The margin tab sits right of x590 and is windowed out of both.
-  morale: {
+  "morale": {
     source: { book: "ACKS II Revised Rulebook", pages: "RR 167, 307" },
     tables: {
       // Monster morale (RR 307): the result rungs and a bulleted list that
@@ -4418,7 +4417,7 @@ const SHARED_TABLE_EXTRACTIONS = {
   // throw rolls: the result column, and the two penalties the page states in
   // prose beside it, one per slander in the town and one per earlier refusal
   // of the party.
-  influence: {
+  "influence": {
     source: { book: "ACKS II Revised Rulebook + Judges Journal + ACKS II Monstrous Manual", pages: "RR 19, 115, 162, 166, 168, 287; JJ 85-87; MM 351" },
     tables: {
       // The three tone pages' bulleted modifier lists (JJ 85-87): each row
@@ -4746,7 +4745,7 @@ const SHARED_TABLE_EXTRACTIONS = {
   },
 
   // The followers rules (RR 334-335): the arrival level and the platoon size.
-  followers: {
+  "followers": {
     source: { book: "ACKS II Revised Rulebook", pages: "RR 334-335" },
     tables: {
       // The class level followers begin to arrive at (RR 334).
@@ -4774,7 +4773,7 @@ const SHARED_TABLE_EXTRACTIONS = {
   // feature's procedure runs on. Keys are the feature's own vocabulary
   // (classification, revenue and expense lines) or ordinals in printed order;
   // every edge, rate and label is read off the page with its row.
-  domain: {
+  "domain": {
     source: { book: "ACKS II Revised Rulebook", pages: "RR 338-352" },
     tables: {
       // Minimum Stronghold Value (RR 338): a row per classification and a
@@ -5244,7 +5243,7 @@ const SHARED_TABLE_EXTRACTIONS = {
 
   // Monster figures a binder works out rather than reads off the creature's
   // own block. `importer/leader-roles.mjs` keys the ladder rows.
-  monsters: {
+  "monsters": {
     source: { book: "ACKS II Revised Rulebook + AXIOMS Compendium + ACKS II Monstrous Manual", pages: "RR 20, 296, 304, 441; AXC 43-44; MM 11, 12, 13, 349, 389" },
     tables: {
       // Attack Throws by Level and HD (RR ch. 6): the Monster HD column and

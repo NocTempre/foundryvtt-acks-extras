@@ -39,19 +39,23 @@ const ok = (label, cond, detail = "") => {
 /* --- the world -------------------------------------------------------------------------- */
 
 class Coll extends Map {
-  *[Symbol.iterator]() {
+  * [Symbol.iterator]() {
     yield* this.values();
   }
+
   find(fn) {
     for (const v of this.values()) if (fn(v)) return v;
     return undefined;
   }
+
   filter(fn) {
     return [...this.values()].filter(fn);
   }
+
   some(fn) {
     return [...this.values()].some(fn);
   }
+
   map(fn) {
     return [...this.values()].map(fn);
   }
@@ -92,21 +96,27 @@ class MockPack {
     this.docs = new Coll();
     this.folders = new Coll();
   }
+
   get index() {
     return new Coll(this.docs.map((d) => [d.id, { _id: d.id, type: d.type, flags: d.flags }]));
   }
+
   async getIndex() {
     return this.index;
   }
+
   async getDocument(id) {
     return this.docs.get(id) ?? null;
   }
+
   async getDocuments({ _id__in: ids } = {}) {
     return ids ? ids.map((id) => this.docs.get(id)).filter(Boolean) : [...this.docs.values()];
   }
+
   has(id) {
     return this.docs.has(id);
   }
+
   get(id) {
     return this.docs.get(id);
   }
@@ -142,9 +152,11 @@ class MockItem {
     (pack ? packs.get(pack).docs : game.items).set(_id, doc);
     return doc;
   }
+
   static async createDocuments(list, opts = {}) {
     return Promise.all(list.map((d) => MockItem.create(d, opts)));
   }
+
   static async deleteDocuments(ids, { pack } = {}) {
     deletes.push(...ids);
     const target = pack ? packs.get(pack).docs : game.items;
@@ -183,7 +195,7 @@ globalThis.Folder = {
   },
 };
 let confirms = 0;
-let answer = true;
+const answer = true;
 const asked = [];
 const chooserShown = [];
 globalThis.foundry = {
@@ -225,7 +237,7 @@ BOOKS[BOOK] = { label: "Invented" };
 sessions.set(BOOK, { doc: {} });
 await cookbookImportAdventureItems({ books: [BOOK], only: new Set([ID1]) });
 const one = await importedItemFor(ID1);
-ok("the book's first item is on the shelf", !!one && mine(one).cookbook?.id === ID1);
+ok("the book's first item is on the shelf", Boolean(one) && mine(one).cookbook?.id === ID1);
 await one.update({ "system.cost": 99 });
 
 /* --- the entry picker, which checks `rebuildable` before anything is written -------------- */
@@ -236,6 +248,7 @@ class MockActor {
     for (const id of ids) game.actors.delete(id);
     return ids;
   }
+
   static async createDocuments(list) {
     return list.map((d) => ({ ...d, id: id16("ac") }));
   }
@@ -305,10 +318,10 @@ ok("and the handle is verified by that read", handle.verified === true);
 forgetImportedIndex();
 const leftBefore = notices.length;
 await pickAndRebuild();
-ok("control: with the file back the picker leaves no entry", !notices.slice(leftBefore).some(([, m]) => /reimportLeft/.test(m)), JSON.stringify(notices.slice(leftBefore)));
+ok("control: with the file back the picker leaves no entry", notices.slice(leftBefore).every(([, m]) => !/reimportLeft/.test(m)), JSON.stringify(notices.slice(leftBefore)));
 forgetImportedIndex();
 const made = await cookbookImportAdventureItems({ books: [BOOK] });
-ok("and the item the world lacked is imported", made.made === 1 && !!(await importedItemFor(ID2)), JSON.stringify(made));
+ok("and the item the world lacked is imported", made.made === 1 && Boolean(await importedItemFor(ID2)), JSON.stringify(made));
 await handle.destroy();
 
 /* --- a No to the repair confirm leaves the world as it was ----------------------------------- */

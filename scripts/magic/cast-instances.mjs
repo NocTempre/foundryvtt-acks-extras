@@ -41,8 +41,8 @@ const blank = () => ({ value: null, parts: [] });
  * @returns {{value: number|null, parts: Array<{key: "figure"|"level"|"cap", value: number}>}}
  */
 export function instanceCount(row, level) {
-  const unread = Array.from(row?.unread ?? []);
-  if (unread.includes("value") || unread.includes("max")) return blank();
+  const unread = new Set(Array.from(row?.unread ?? []));
+  if (unread.has("value") || unread.has("max")) return blank();
   if (!authored(row?.value)) return { value: 1, parts: [] };
   const figure = modifierFigure({ value: row.value }, level);
   if (figure === null) return blank();

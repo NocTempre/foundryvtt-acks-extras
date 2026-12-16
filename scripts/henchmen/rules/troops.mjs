@@ -80,7 +80,7 @@ export function troopRow({ type, veteran = false, loadout = "A" } = {}) {
   return {
     key: String(row.key ?? ""),
     type,
-    veteran: !!veteran,
+    veteran: Boolean(veteran),
     loadout: row.loadout ?? null,
     mounted: row.mounted === true,
     crewed: row.crewed === true,

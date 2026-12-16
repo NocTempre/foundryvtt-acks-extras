@@ -15,16 +15,16 @@
   --acks-extras-treasure-band-2: var(--acks-burgundy-mid);
   --acks-extras-treasure-band-3: var(--acks-burgundy-deep);
   --acks-extras-treasure-cursed-ink: var(--acks-danger-ink);
-  --acks-extras-treasure-magic-ink: oklch(0.42 0.09 250);
+  --acks-extras-treasure-magic-ink: oklch(42% 0.09 250deg);
 }
 
 @supports (color: oklch(from red l c h)) {
   .acks-extras-treasure {
-    --acks-extras-treasure-band-0: oklch(from var(--acks-warning) 0.52 c h);
-    --acks-extras-treasure-band-1: oklch(from var(--acks-ink-soft) 0.44 c h);
-    --acks-extras-treasure-band-2: oklch(from var(--acks-burgundy) 0.36 c h);
-    --acks-extras-treasure-band-3: oklch(from var(--acks-burgundy-deep) 0.27 c h);
-    --acks-extras-treasure-cursed-ink: oklch(from var(--acks-danger) 0.45 c h);
+    --acks-extras-treasure-band-0: oklch(from var(--acks-warning) 52% c h);
+    --acks-extras-treasure-band-1: oklch(from var(--acks-ink-soft) 44% c h);
+    --acks-extras-treasure-band-2: oklch(from var(--acks-burgundy) 36% c h);
+    --acks-extras-treasure-band-3: oklch(from var(--acks-burgundy-deep) 27% c h);
+    --acks-extras-treasure-cursed-ink: oklch(from var(--acks-danger) 45% c h);
   }
 }
 
@@ -32,10 +32,12 @@
    magic is identified wears the magic ink, and a curse once it is shown wears
    the cursed ink. No theme token is a blue, so the magic hue is the one literal. */
 .acks-extras-treasure .is-look-plain { --face-ink: var(--acks-spot); --face-bg: var(--acks-paper); }
+
 .acks-extras-treasure .is-look-magic {
   --face-ink: var(--acks-extras-treasure-magic-ink);
   --face-bg: color-mix(in srgb, var(--acks-extras-treasure-magic-ink) 12%, var(--acks-paper));
 }
+
 .acks-extras-treasure .is-look-cursed {
   --face-ink: var(--acks-extras-treasure-cursed-ink);
   --face-bg: color-mix(in srgb, var(--acks-extras-treasure-cursed-ink) 12%, var(--acks-paper));
@@ -66,8 +68,7 @@
 .acks-extras-treasure .acks-extras-treasure__root {
   flex: 1 1 auto;
   min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
+  overflow: hidden auto;
   display: flex;
   flex-direction: column;
   container-type: inline-size;
@@ -564,6 +565,7 @@
   --acks-burgundy-lit: var(--band-lit);
   --acks-tx-porphyry-opacity: 0.3;
   --notch-edge: color-mix(in srgb, var(--acks-on-burgundy) 60%, transparent);
+
   flex: 1 1 auto;
   min-height: 10em;
   display: flex;
@@ -677,6 +679,7 @@
    itself is never clipped and keeps its focus ring and glow. */
 .acks-extras-treasure .acks-extras-treasure-notch {
   --n: 1.1em;
+
   z-index: 3;
 }
 
@@ -761,7 +764,7 @@
 
 /* A static glow on the slot (the Judge's tile is its own slot): wider as the band rises. */
 .acks-extras-treasure .acks-extras-treasure-flare {
-  box-shadow: 0 0 0 1px var(--band-lit), 0 0 var(--flare, 0em) var(--band-lit);
+  box-shadow: 0 0 0 1px var(--band-lit), 0 0 var(--flare, 0) var(--band-lit);
 }
 
 /* A face-up card, and the Judge's card, which wears its truth. Its dressing is the
@@ -769,6 +772,7 @@
    that sit under the strip and the text plate. */
 .acks-extras-treasure .acks-extras-treasure-card {
   --notch-edge: var(--face-ink, var(--acks-spot));
+
   position: relative;
   flex: 1 1 auto;
   min-width: 0;

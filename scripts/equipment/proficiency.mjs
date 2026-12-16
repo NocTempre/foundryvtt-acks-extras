@@ -123,7 +123,7 @@ export function grantVerdict(token, profile) {
   const t = normalizeGrantToken(token);
   if (!t) return false;
   if (t === "all") return true;
-  if (t === "missile:all") return !!profile.missile;
+  if (t === "missile:all") return Boolean(profile.missile);
   if (t.startsWith("melee:")) {
     if (!profile.melee) return false;
     return profile.size == null ? null : String(profile.size).toLowerCase() === t.slice(6);
@@ -312,7 +312,7 @@ export function isArmorProficient(actor, armorItem, max = armorMax(actor)) {
 export function armourCeiling(loadout, { armourMax = "", noShield = null } = {}) {
   if (!armourMax || armorRank(armourMax) < 0) return null;
   const armorCat = loadout?.armor?.system?.type ?? "unarmored";
-  return armorRank(armorCat) > armorRank(armourMax) || (noShield === true && !!loadout?.shield);
+  return armorRank(armorCat) > armorRank(armourMax) || (noShield === true && Boolean(loadout?.shield));
 }
 
 /**

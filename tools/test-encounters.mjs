@@ -55,7 +55,7 @@ const face = (f, n) => (f - 1) / n;
 const SAMPLE = {
   id: ENCOUNTERS_DOC,
   tables: {
-    territory: {
+    "territory": {
       civilizedRoad: [
         { min: null, max: 15, outcome: "none" },
         { min: 16, max: null, outcome: "civilized" },
@@ -82,7 +82,7 @@ const SAMPLE = {
         { min: 15, max: null, outcome: "uniqueTerrain" },
       ],
     },
-    rarity: {
+    "rarity": {
       borderlands: [
         { min: null, max: 11, rarity: "common" },
         { min: 12, max: 18, rarity: "uncommon" },
@@ -94,7 +94,7 @@ const SAMPLE = {
         { min: 20, max: null, rarity: "veryRare" },
       ],
     },
-    civilized: {
+    "civilized": {
       grasslandScrubSparse: [
         { min: null, max: 60, name: "QQ Drover" },
         { min: 61, max: null, name: "QQ Peddler" },
@@ -107,11 +107,11 @@ const SAMPLE = {
       ],
       rare: [{ min: null, max: null, name: "QQ Terror" }],
     },
-    distance: {
+    "distance": {
       grassland: { dice: "2d6", mult: 30, avg: 210 },
       jungle: { dice: "1d4", mult: 3, avg: 8 },
     },
-    visibility: {
+    "visibility": {
       daylight: 500,
       starlight: 60,
       formationScale: [
@@ -122,15 +122,15 @@ const SAMPLE = {
       headCounts: { mounted: 2, large: 2, huge: 5, gigantic: 20, colossal: 100 },
       altitudeFraction: 0.5,
     },
-    evasion: {
+    "evasion": {
       grassland: [
         { min: null, max: 6, target: 8 },
         { min: 7, max: 14, target: 10 },
         { min: 15, max: null, target: 12 },
       ],
     },
-    evasionModifiers: { aerial: 3, explorer: 6, forlornHope: 5, movement: 3, aftermathNavigation: -3 },
-    terrainEncounters: {
+    "evasionModifiers": { aerial: 3, explorer: 6, forlornHope: 5, movement: 3, aftermathNavigation: -3 },
+    "terrainEncounters": {
       valuable: ["QQ1", "QQ2", "QQ3", "QQ4", "QQ5", "QQ6", "QQ7", "QQ8", "QQ9", "QQ10", "QQ11", "QQ12"],
     },
   },

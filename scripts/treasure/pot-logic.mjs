@@ -179,11 +179,11 @@ export function normalizeTruth(flag) {
   const f = flag && typeof flag === "object" ? flag : {};
   const apparent = f.apparent && typeof f.apparent === "object" && num(f.apparent.baseGp) > 0 && num(f.apparent.masterworkGp) > 0
     ? {
-      baseUuid: typeof f.apparent.baseUuid === "string" && f.apparent.baseUuid ? f.apparent.baseUuid : null,
-      baseGp: num(f.apparent.baseGp),
-      masterworkGp: num(f.apparent.masterworkGp),
-      ...(typeof f.apparent.type === "string" && f.apparent.type.trim() ? { type: f.apparent.type.trim() } : {}),
-    }
+        baseUuid: typeof f.apparent.baseUuid === "string" && f.apparent.baseUuid ? f.apparent.baseUuid : null,
+        baseGp: num(f.apparent.baseGp),
+        masterworkGp: num(f.apparent.masterworkGp),
+        ...(typeof f.apparent.type === "string" && f.apparent.type.trim() ? { type: f.apparent.type.trim() } : {}),
+      }
     : null;
   const coin = f.coin && typeof f.coin === "object"
     ? { name: String(f.coin.name ?? ""), cv: num(f.coin.cv, 1), count: Math.max(0, Math.floor(num(f.coin.count))) }
@@ -199,7 +199,7 @@ export function normalizeTruth(flag) {
     valueGp: f.valueGp == null ? null : num(f.valueGp),
     weight6: Math.max(0, num(f.weight6)),
     mask,
-    magical: !!f.magical,
+    magical: Boolean(f.magical),
     detected: f.detected !== false,
     identified: f.identified === "partial" || f.identified === "full" ? f.identified : "none",
     bucket: f.bucket === BUCKET.add || f.bucket === BUCKET.replace ? f.bucket : null,
@@ -527,12 +527,12 @@ export function cardView(card, { isGM = false } = {}) {
     worthGp: shows ? worthOf(truth) : null,
     weight6: shows ? truth.weight6 : null,
     aura: isGM ? truth.magical : up && truth.magical && truth.detected,
-    seed: isGM && !!truth.bucket,
+    seed: isGM && Boolean(truth.bucket),
     leaks: isGM && truth.magical && !truth.detected && !(truth.mask?.name && truth.mask?.img),
-    leaksPicture: isGM && truth.magical && !truth.detected && !!truth.mask?.name && !truth.mask?.img,
+    leaksPicture: isGM && truth.magical && !truth.detected && Boolean(truth.mask?.name) && !truth.mask?.img,
     rolledType: isGM && truth.magical && !truth.detected ? truth.apparent?.type ?? "" : "",
     armsParts: isGM ? armsParts(truth) : null,
-    claimed: !!truth.claimedBy,
+    claimed: Boolean(truth.claimedBy),
     found: isFound(card),
     claimedByName: truth.claimedBy?.actorName ?? truth.claimedBy?.placeName ?? "",
   };
@@ -609,7 +609,7 @@ export function planClaim(view, cardId, { sender, seated, hasTarget, owns, owned
   if (card.truth.claimedBy) return refuse(REFUSAL.claimed);
   if (!hasTarget) return refuse(REFUSAL.noTarget);
   if (!sender.isGM && !owns) return refuse(REFUSAL.notOwner);
-  return { ok: true, card, warn: !!sender.isGM && !ownedByTable };
+  return { ok: true, card, warn: Boolean(sender.isGM) && !ownedByTable };
 }
 
 /* -------------------------------------------- */
@@ -686,7 +686,7 @@ export function placeAdds(order, adds, rng) {
 export function setToggle(pot, key, on) {
   if (pot.phase !== PHASE.staging || !Object.values(DEAL_TOGGLE).includes(key)) return null;
   const next = normalizePot(pot);
-  next.deal.toggles[key] = !!on;
+  next.deal.toggles[key] = Boolean(on);
   return next;
 }
 
@@ -698,7 +698,7 @@ export function setToggle(pot, key, on) {
 export function setMetInLair(pot, on) {
   if (pot.phase !== PHASE.staging) return null;
   const next = normalizePot(pot);
-  next.deal.metInLair = !!on;
+  next.deal.metInLair = Boolean(on);
   return next;
 }
 
@@ -867,8 +867,8 @@ export function dealOf(view) {
         .filter((id) => byId.get(id).truth.magical && byId.get(id).truth.source.data)
         .map((id) => {
           const flags = structuredClone(byId.get(id).truth.source.data.flags ?? {});
-          flags[MODULE_ID] = { ...(flags[MODULE_ID] ?? {}) };
-          flags[MODULE_ID].markets = { ...(flags[MODULE_ID].markets ?? {}), cursed: true };
+          flags[MODULE_ID] = { ...flags[MODULE_ID] };
+          flags[MODULE_ID].markets = { ...flags[MODULE_ID].markets, cursed: true };
           if (byId.get(id).truth.identified === "full") flags[MODULE_ID].markets.curseKnown = true;
           return { id, flags };
         })
@@ -1004,9 +1004,9 @@ export function claimItemData(truth, disguise) {
   delete data._id;
   const out = truth.mask ? disguise(data, truth.mask) : data;
   if (truth.detected === false) {
-    out.flags = { ...(out.flags ?? {}) };
-    out.flags[MODULE_ID] = { ...(out.flags[MODULE_ID] ?? {}) };
-    out.flags[MODULE_ID].markets = { ...(out.flags[MODULE_ID].markets ?? {}), detected: false };
+    out.flags = { ...out.flags };
+    out.flags[MODULE_ID] = { ...out.flags[MODULE_ID] };
+    out.flags[MODULE_ID].markets = { ...out.flags[MODULE_ID].markets, detected: false };
   }
   return out;
 }

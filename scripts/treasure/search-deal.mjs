@@ -96,9 +96,9 @@ function press(message, control) {
   refocus.set(message.id, selectorOf(control));
   setCardDeal(message, ...write).then(
     (wrote) => wrote || refocus.delete(message.id),
-    (err) => {
+    (error) => {
       refocus.delete(message.id);
-      console.error(`${MODULE_ID} | search the fallen could not write a deal choice`, err);
+      console.error(`${MODULE_ID} | search the fallen could not write a deal choice`, error);
       notifyFault("error", loc("search.deal.failed"));
     },
   );
@@ -137,5 +137,5 @@ Hooks.on("renderChatMessageHTML", (message, html) => {
     const control = controlOf(event);
     if (control?.matches("[data-deal-arms]")) press(message, control);
   });
-  drawBlock(message, slot).catch((err) => console.error(`${MODULE_ID} | search the fallen could not draw its deal block`, err));
+  drawBlock(message, slot).catch((error) => console.error(`${MODULE_ID} | search the fallen could not draw its deal block`, error));
 });

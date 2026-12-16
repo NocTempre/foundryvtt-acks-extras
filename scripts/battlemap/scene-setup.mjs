@@ -26,9 +26,9 @@ const HEX_PROBE_SIZE = 100;
 export function sceneSetup(scene) {
   const flag = scene?.getFlag?.(MODULE_ID, FLAG_BATTLEMAP) ?? {};
   return {
-    calibrated: !!flag.calibrated,
+    calibrated: Boolean(flag.calibrated),
     distance: flag.distance > 0 ? flag.distance : null,
-    autoScale: !!flag.autoScale,
+    autoScale: Boolean(flag.autoScale),
     mapSystem: TRAVEL_MODES.includes(flag.mapSystem) ? flag.mapSystem : null,
     blockFeet: flag.blockFeet > 0 ? Number(flag.blockFeet) : null,
   };

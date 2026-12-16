@@ -140,7 +140,7 @@ function postPictures(post, rows, kept) {
  */
 export function postsContext({ mapOf = () => [], posts = worldStore(), kept = new Set() } = {}) {
   return {
-    canFetch: !!game.user?.isGM,
+    canFetch: Boolean(game.user?.isGM),
     scanTip: loc("scanTip", { dir: SERVER_DIR }),
     groups: POST_SOURCES.map(({ source, blog, credit, origin, subscribe, posts: list }) => ({
       source,
@@ -154,9 +154,9 @@ export function postsContext({ mapOf = () => [], posts = worldStore(), kept = ne
         const found = posts.unseen ? null : postState({ entry, map: SOURCE_PARTS[source].digest(mapOf(post.slug) ?? []) });
         const state = found === "stale" && entry?.post ? "staleSaved" : found;
         return {
-          onServer: !!entry?.post,
+          onServer: Boolean(entry?.post),
           serverTip: entry?.post ? loc("serverTip", { path: entry.post }) : "",
-          canSave: !!game.user?.isGM && !!entry && !entry.post,
+          canSave: Boolean(game.user?.isGM) && Boolean(entry) && !entry.post,
           saveTip: loc("stageTip"),
           saveLabel: loc("stageLabel", { post: post.title }), slug: post.slug, title: post.title, url: post.url, linkTip: loc("linkTip", { credit: post.credit }), dataUrl: game.user?.isGM ? post.dataUrl : "", dataTip: loc("dataTip", { credit: post.credit }), dataLabel: loc("dataLabel", { post: post.title }), readLabel: loc("readLabel", { post: post.title }), state: state && loc(`state.${state}`), chip: state && CHIP[state], tip: state && loc(`stateTip.${state}`) };
       }),

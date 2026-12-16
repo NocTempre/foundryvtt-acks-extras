@@ -91,8 +91,8 @@ Hooks.once("init", () => {
       // discovered by the part loader.
       `modules/${MODULE_ID}/templates/abilities/details-ability.hbs`,
     ]);
-  } catch (err) {
-    console.warn(`${MODULE_ID} | template preload skipped`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | template preload skipped`, error);
   }
   console.log(`${MODULE_ID} | initialised (ability effect model ready)`);
 });
@@ -117,9 +117,9 @@ Hooks.once("ready", async () => {
   const AE_PARTIAL = "systems/acks/templates/items/v2/common/item-active-effects.hbs";
   try {
     await foundry.applications.handlebars.loadTemplates([AE_PARTIAL]);
-  } catch (err) {
+  } catch (error) {
     globalThis.Handlebars?.registerPartial?.(AE_PARTIAL, "");
-    console.warn(`${MODULE_ID} | the system no longer ships ${AE_PARTIAL}; the Mechanics tab renders without the Active Effects block.`, err);
+    console.warn(`${MODULE_ID} | the system no longer ships ${AE_PARTIAL}; the Mechanics tab renders without the Active Effects block.`, error);
   }
   // Routes every core entry to an ability roll through rollAbility().
   registerRollWrap();

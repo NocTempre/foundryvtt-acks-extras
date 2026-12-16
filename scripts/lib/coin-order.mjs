@@ -84,7 +84,7 @@ export function coinOrderView(holder, { places = [] } = {}) {
    */
   const optionsFor = (chosen, fits) => {
     const options = all.filter(fits).map((s) => ({ key: s.key, label: s.kind === "loose" ? loc("money.order.loose") : s.name, selected: s.key === chosen }));
-    if (!options.some((o) => o.selected)) options.push({ key: chosen, label: loc("money.order.gone"), selected: true });
+    if (options.every((o) => !o.selected)) options.push({ key: chosen, label: loc("money.order.gone"), selected: true });
     return options;
   };
   /**
@@ -132,8 +132,8 @@ export function bindCoinOrder(root) {
       event.stopPropagation();
       const holder = holderOf();
       if (!holder?.isOwner) return;
-      setCoinOrder(holder, { [half]: target.value }).catch((/** @type {unknown} */ err) => {
-        console.error(`${MODULE_ID} | coin order not written`, err);
+      setCoinOrder(holder, { [half]: target.value }).catch((/** @type {unknown} */ error) => {
+        console.error(`${MODULE_ID} | coin order not written`, error);
       });
     });
     block.addEventListener("click", (event) => {
@@ -147,8 +147,8 @@ export function bindCoinOrder(root) {
         .then(({ merged }) => {
           notifier()?.info(loc(merged ? "money.order.gathered" : "money.order.nothingToGather", { n: merged, name: holder.name }));
         })
-        .catch((/** @type {unknown} */ err) => {
-          console.error(`${MODULE_ID} | coin not gathered`, err);
+        .catch((/** @type {unknown} */ error) => {
+          console.error(`${MODULE_ID} | coin not gathered`, error);
         });
     });
   }
@@ -179,8 +179,8 @@ export function installCoinOrder() {
   Hooks.on("renderActorSheetV2", (_app, element) => {
     try {
       bindCoinOrder(elementOf(element));
-    } catch (err) {
-      console.error(`${MODULE_ID} | coin order controls not bound`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | coin order controls not bound`, error);
     }
   });
 }

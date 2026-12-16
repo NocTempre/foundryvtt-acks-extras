@@ -156,7 +156,7 @@ function bashFigure(actor, wall = null) {
   if (!Number.isFinite(check.target)) return { block: "notImported" };
   const plan = bashPlan({
     target: check.target,
-    proficient: !!check.skilled,
+    proficient: Boolean(check.skilled),
     strMod: bashStrength(actor),
     crowbar: carries(actor, CROWBAR_ITEM),
     spikes: wall ? doorState(wall).spikes : 0,

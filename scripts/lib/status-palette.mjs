@@ -90,13 +90,13 @@ export function slugStatusId(name, taken = []) {
   let base = (name ?? "")
     .normalize("NFKD")
     // An accent is dropped, so its letter stays in the word.
-    .replace(/[̀-ͯ]/gu, "")
-    .replace(/[^A-Za-z0-9]+/gu, "-")
-    .replace(/^-+|-+$/gu, "")
+    .replaceAll(/[̀-ͯ]/gu, "")
+    .replaceAll(/[^A-Za-z0-9]+/gu, "-")
+    .replaceAll(/^-+|-+$/gu, "")
     .toLowerCase()
     .slice(0, SLUG_MAX_LENGTH);
   // Too short, or not opening on a letter: the id still needs its shape.
-  if (base.length < 2 || !/^[a-z]/u.test(base)) base = `status-${base}`.replace(/-+$/gu, "");
+  if (base.length < 2 || !/^[a-z]/u.test(base)) base = `status-${base}`.replaceAll(/-+$/gu, "");
   for (let n = 1; ; n++) {
     const id = n === 1 ? base : `${base}-${n}`;
     if (!statusIdError(id, used)) return id;

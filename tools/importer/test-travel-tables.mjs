@@ -54,20 +54,20 @@ const raw = {
 const out = assembleTravelTables(raw);
 
 check("every group fans out to its terrain keys",
-  out.terrainMultipliers.grassland === 1 &&
-  out.terrainMultipliers.scrubland === 1 &&
-  out.terrainMultipliers.desert === 0.75 &&
-  out.terrainMultipliers.mountains === 0.25 &&
-  out.terrainMultipliers.snow === 0.25);
+  out.terrainMultipliers.grassland === 1
+  && out.terrainMultipliers.scrubland === 1
+  && out.terrainMultipliers.desert === 0.75
+  && out.terrainMultipliers.mountains === 0.25
+  && out.terrainMultipliers.snow === 0.25);
 check("the fan-out map covers exactly the four grouped rows",
   Object.keys(TERRAIN_GROUP_KEYS).length === 4);
 check("the road row becomes the three road kinds",
   out.roads.earth.multiplier === 1.25 && out.roads.gravel.multiplier === 1.25 && out.roads.paved.multiplier === 1.25);
 check("each kind carries the driver's rate", out.roads.paved.drivingMultiplier === 1.75);
 check("only the earthen road is nulled by rain (RR prose; the screen refines later)",
-  out.roads.earth.ineffectiveIf.includes("raining") &&
-  out.roads.gravel.ineffectiveIf.length === 0 &&
-  out.roads.paved.ineffectiveIf.length === 0);
+  out.roads.earth.ineffectiveIf.includes("raining")
+  && out.roads.gravel.ineffectiveIf.length === 0
+  && out.roads.paved.ineffectiveIf.length === 0);
 check("getting-lost targets strip their marks", out.gettingLost.grassland === 3 && out.gettingLost.swampForested === 16);
 check("a row whose cell did not read is omitted, never zeroed", !("mountains" in out.gettingLost));
 

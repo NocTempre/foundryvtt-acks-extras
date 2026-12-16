@@ -66,8 +66,8 @@ const CONFIG_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), "led
  */
 const config = (() => {
   let raw = {};
-  try { raw = JSON.parse(fs.readFileSync(CONFIG_FILE, "utf8")); } catch (err) { if (err.code !== "ENOENT") throw err; }
-  const names = new Set(raw.agentSources ?? []);
+  try { raw = JSON.parse(fs.readFileSync(CONFIG_FILE, "utf8")); } catch (error) { if (error.code !== "ENOENT") throw error; }
+  const names = new Set(raw.agentSources);
   const patterns = (raw.agentSourcePatterns ?? []).map((p) => new RegExp(p));
   return {
     leaseMs: (raw.claimLeaseHours ?? 24) * 3_600_000,
@@ -79,9 +79,9 @@ const config = (() => {
 function usage(msg) {
   console.error(`ledger: ${msg}`);
   console.error(
-    "usage: ledger.mjs mint <ledger.csv> <rows.csv> | set <ledger.csv> <T-nnnn> <column>=<value> ... |\n" +
-      "       claim <ledger.csv> <T-nnnn> <label> [--take] | release <ledger.csv> <T-nnnn> |\n" +
-      "       ready <ledger.csv> | show <ledger.csv> <T-nnnn> | stats <ledger.csv>",
+    "usage: ledger.mjs mint <ledger.csv> <rows.csv> | set <ledger.csv> <T-nnnn> <column>=<value> ... |\n"
+    + "       claim <ledger.csv> <T-nnnn> <label> [--take] | release <ledger.csv> <T-nnnn> |\n"
+    + "       ready <ledger.csv> | show <ledger.csv> <T-nnnn> | stats <ledger.csv>",
   );
   process.exit(2);
 }
@@ -94,12 +94,10 @@ function parseLine(line) {
   for (let i = 0; i < line.length; i++) {
     const ch = line[i];
     if (quoted) {
-      if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; }
-      else if (ch === '"') quoted = false;
+      if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') quoted = false;
       else cur += ch;
     } else if (ch === '"' && cur === "") quoted = true;
-    else if (ch === ",") { out.push(cur); cur = ""; }
-    else cur += ch;
+    else if (ch === ",") { out.push(cur); cur = ""; } else cur += ch;
   }
   out.push(cur);
   return out;
@@ -107,7 +105,7 @@ function parseLine(line) {
 
 const quote = (v) => (/[",\r\n]/.test(v) ? `"${v.replaceAll('"', '""')}"` : v);
 const idNumber = (id) => Number(/^T-(\d+)$/.exec(id)?.[1] ?? 0);
-const sourceKind = (source) => source.split(":")[0].trim();
+const sourceKind = (source) => source.split(":", 1)[0].trim();
 const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
 function withLock(ledger, fn) {
@@ -117,8 +115,8 @@ function withLock(ledger, fn) {
     try {
       fs.mkdirSync(lock);
       break;
-    } catch (err) {
-      if (err.code !== "EEXIST") throw err;
+    } catch (error) {
+      if (error.code !== "EEXIST") throw error;
       let age = 0;
       try { age = Date.now() - fs.statSync(lock).mtimeMs; } catch { continue; }
       if (age > STALE_MS) {
@@ -187,10 +185,10 @@ function write(ledger, { eol, header, rows }) {
     try {
       fs.renameSync(tmp, ledger);
       return;
-    } catch (err) {
-      if (!BUSY.has(err.code) || attempt >= 25) {
-        console.error(`ledger: could not replace ${ledger} (${err.code}); the new text is in ${tmp}, the old in ${ledger}.bak`);
-        throw err;
+    } catch (error) {
+      if (!BUSY.has(error.code) || attempt >= 25) {
+        console.error(`ledger: could not replace ${ledger} (${error.code}); the new text is in ${tmp}, the old in ${ledger}.bak`);
+        throw error;
       }
       sleep(200);
     }
@@ -249,7 +247,7 @@ if (command === "mint") {
     const width = data.header.length - 1;
     const least = "notes" in data.col ? data.col.notes : width;
     const bad = incoming.findIndex((r) => r.length < least || r.length > width);
-    if (bad >= 0) usage(`row ${bad + 1} of ${rowsFile} has ${incoming[bad].length} columns, not ${least === width ? width : `${least} to ${width}`}`);
+    if (bad !== -1) usage(`row ${bad + 1} of ${rowsFile} has ${incoming[bad].length} columns, not ${least === width ? width : `${least} to ${width}`}`);
     for (const r of incoming) while (r.length < width) r.push("");
     const agentOpen = (source, status) => config.isAgentKind(sourceKind(source)) && isOpen(status);
     if ("source" in data.col && "status" in data.col && config.ceiling !== Infinity) {
@@ -260,8 +258,8 @@ if (command === "mint") {
         const open = data.rows.filter((r) => agentOpen(field(data, r, "source"), field(data, r, "status"))).length;
         if (open + adding > config.ceiling) {
           console.error(
-            `ledger: refused: ${open} open agent-sourced rows plus ${adding} new would pass the ceiling of ${config.ceiling} ` +
-              `(ledger-config.json). Triage or close open leads first; only the owner raises the ceiling. Nothing was minted.`,
+            `ledger: refused: ${open} open agent-sourced rows plus ${adding} new would pass the ceiling of ${config.ceiling} `
+            + `(ledger-config.json). Triage or close open leads first; only the owner raises the ceiling. Nothing was minted.`,
           );
           process.exit(4);
         }
@@ -385,7 +383,10 @@ if (command === "mint") {
   console.log(["source", "opened", "closed", "open", "median claim-to-close"].join("\t"));
   for (const [kind, k] of [...kinds].sort((a, b) => b[1].opened - a[1].opened)) {
     console.log([kind, k.opened, k.closed, k.open, median(k.spans)].join("\t"));
-    all.opened += k.opened; all.closed += k.closed; all.open += k.open; all.spans.push(...k.spans);
+    all.opened += k.opened;
+    all.closed += k.closed;
+    all.open += k.open;
+    all.spans.push(...k.spans);
   }
   console.log(["all", all.opened, all.closed, all.open, median(all.spans)].join("\t"));
 } else usage(`unknown command ${command ?? "(none)"}`);

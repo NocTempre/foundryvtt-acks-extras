@@ -106,7 +106,7 @@ export const DELETE_POLICY_SETTING = "storageDeletePolicy";
 /* -------------------------------------------- */
 
 /** Does this actor hold goods for other people? A flag read, never a type check. */
-export const isProvider = (actor) => !!actor?.getFlag?.(MODULE_ID, STORAGE_KEY)?.provider;
+export const isProvider = (actor) => Boolean(actor?.getFlag?.(MODULE_ID, STORAGE_KEY)?.provider);
 
 /** The character a personal vault belongs to, or null for a shared place. */
 export const vaultOwnerUuid = (actor) => actor?.getFlag?.(MODULE_ID, STORAGE_KEY)?.vaultOf ?? null;
@@ -166,7 +166,7 @@ export function resolveActorSync(uuid) {
 
 /** The goods held at a provider — all of them, or one owner's. */
 export function storedItems(provider, { ownerUuid = null } = {}) {
-  const all = provider?.items?.filter((i) => !!storageFlagOf(i)) ?? [];
+  const all = provider?.items?.filter((i) => Boolean(storageFlagOf(i))) ?? [];
   return ownerUuid == null ? [...all] : all.filter((i) => storageFlagOf(i)?.ownerUuid === ownerUuid);
 }
 
@@ -326,21 +326,21 @@ async function transfer(source, target, spec, { hook, stampOwner, preserveOwner 
         coinInto: stampOwner ? null : coinContainerOf(target),
         keepId: true,
       }));
-    } catch (err) {
-      console.error(`${MODULE_ID} | storage transfer failed before anything moved`, err, manifest);
+    } catch (error) {
+      console.error(`${MODULE_ID} | storage transfer failed before anything moved`, error, manifest);
       return { result: refuse("create") };
     }
 
     try {
       if (tidied.sourceUpdates.length) await source.updateEmbeddedDocuments("Item", tidied.sourceUpdates);
       if (tidied.sourceDeletes.length) await source.deleteEmbeddedDocuments("Item", tidied.sourceDeletes);
-    } catch (err) {
-      console.error(`${MODULE_ID} | storage transfer failed after arrival — compensating`, err, manifest);
+    } catch (error) {
+      console.error(`${MODULE_ID} | storage transfer failed after arrival — compensating`, error, manifest);
       try {
         if (created.length) await target.deleteEmbeddedDocuments("Item", created.map((d) => d.id));
-      } catch (undoErr) {
+      } catch (error) {
         // Both halves failed: the goods exist twice. Say so on the seat that wrote.
-        console.error(`${MODULE_ID} | compensation failed; goods are duplicated`, undoErr, manifest);
+        console.error(`${MODULE_ID} | compensation failed; goods are duplicated`, error, manifest);
         notifyGuidance("error", loc("storage.duplicated", { name: target.name }));
         return { result: { ok: false, reason: "duplicated" } };
       }
@@ -424,7 +424,7 @@ async function askJudge(kind, source, target, spec) {
  * own that the Judge marked retrievable.
  */
 const takeableBy = (row, claimant) =>
-  !!row && (rowOwnerOf(row) === claimant.uuid || (rowOwnerOf(row) === HOUSE_OWNER && !!storageFlagOf(row)?.retrievable));
+  Boolean(row) && (rowOwnerOf(row) === claimant.uuid || (rowOwnerOf(row) === HOUSE_OWNER && Boolean(storageFlagOf(row)?.retrievable)));
 
 /**
  * Does `claimant` stand at `pile`, a set-down pile? Only a pile answers true:
@@ -452,7 +452,7 @@ async function moveForSeat({ kind, sourceUuid, targetUuid, spec, requestUserId =
   const target = resolveActorSync(targetUuid);
   if (!source || !target) return { ok: false, reason: "missing" };
   const sender = requestUserId ? game.users.get(requestUserId) : null;
-  const owns = (actor) => !requestUserId || (!!sender && actor.testUserPermission(sender, "OWNER"));
+  const owns = (actor) => !requestUserId || (Boolean(sender) && actor.testUserPermission(sender, "OWNER"));
   const made = { quiet: true, userId: requestUserId };
 
   if (kind === "stash") {
@@ -507,7 +507,7 @@ export const handOver = (from, to, spec) =>
 export async function stockProvider(provider, goods, { ownerUuid, ownerName = "", keepId = false } = {}) {
   const stamped = (goods ?? []).map((g) => ({
     ...g,
-    flags: { ...(g.flags ?? {}), [LIB_ID]: { ...(g.flags?.[LIB_ID] ?? {}), [STORAGE_KEY]: { ownerUuid, ownerName } } },
+    flags: { ...g.flags, [LIB_ID]: { ...g.flags?.[LIB_ID], [STORAGE_KEY]: { ownerUuid, ownerName } } },
   }));
   const landed = await landGoods(provider, stamped, { byOwner: true, keepId });
   return { created: landed.created.length, merged: landed.updated.length };
@@ -623,7 +623,7 @@ export function registerStorageCleanup() {
         if (!isPrimaryGM()) return;
       } else if (userId !== game.user?.id || !isLeadClient()) return;
 
-      const goods = doc.items.filter((i) => !!storageFlagOf(i) && isGoods(i));
+      const goods = doc.items.filter((i) => Boolean(storageFlagOf(i)) && isGoods(i));
       if (!goods.length) return;
 
       const buckets = groupByOwner(goods.map((i) => i.toObject()));
@@ -654,8 +654,8 @@ export function registerStorageCleanup() {
           manifest: bucket.items,
         });
       }
-    } catch (err) {
-      console.error(`${MODULE_ID} | storage cleanup failed for "${doc?.name}"`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | storage cleanup failed for "${doc?.name}"`, error);
     }
   });
 }

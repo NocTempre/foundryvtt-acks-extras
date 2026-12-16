@@ -108,9 +108,9 @@ export function abilityDocument(entry, records, id, opts = {}) {
     : [];
   const extras = {
     category: abilityCategory(meta.category),
-    general: !!meta.general,
-    repeatable: !!meta.repeatable,
-    deprecated: !!meta.deprecated,
+    general: Boolean(meta.general),
+    repeatable: Boolean(meta.repeatable),
+    deprecated: Boolean(meta.deprecated),
     ...(meta.replacedBy ? { replacedBy: meta.replacedBy } : {}),
     ...(node.fields.powerValue != null
       ? { powerValue: node.fields.powerValue }
@@ -131,7 +131,7 @@ export function abilityDocument(entry, records, id, opts = {}) {
   for (const sp of fromLadders) {
     for (const ladder of opts.ladders?.[sp.key ?? "ladders"] ?? []) {
       borrowed.push({
-        key: `${sp.key ?? "t"}${ladder.key.replace(/[^A-Za-z0-9]/g, "")}`,
+        key: `${sp.key ?? "t"}${ladder.key.replaceAll(/[^A-Z0-9]/gi, "")}`,
         label: ladder.label,
         formula: sp.formula ?? "1d20",
         rollType: sp.rollType ?? "above",

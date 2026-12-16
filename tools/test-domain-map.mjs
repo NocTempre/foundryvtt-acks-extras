@@ -220,7 +220,7 @@ fire("updateActor", d3, { system: { classification: "outlands" } });
 fire("createActor", d5);
 fire("deleteActor", d5);
 fire("createActor", place);
-assert.deepEqual(told, Array(5).fill([PAINT_LAYER_CHANGED_HOOK, "domain"]),
+assert.deepEqual(told, new Array(5).fill([PAINT_LAYER_CHANGED_HOOK, "domain"]),
   "a rename, a new liege, a new class, a domain made or deleted each tell the map and the palette");
 
 console.log("test-domain-map: all checks passed");

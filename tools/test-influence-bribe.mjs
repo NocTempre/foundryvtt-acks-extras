@@ -48,6 +48,7 @@ class MockApplication {
   constructor(options = {}) {
     this.options = { ...this.constructor.DEFAULT_OPTIONS, ...options };
   }
+
   render() { return Promise.resolve(this); }
   async _prepareContext() { return {}; }
   get rendered() { return false; }
@@ -57,6 +58,7 @@ class MockRoll {
     this.formula = formula;
     this.modifier = Number(/\(([-\d.]+)\)/.exec(formula)?.[1] ?? 0);
   }
+
   async evaluate() {
     this.dice = [{ total: 7 }];
     this.total = 7 + this.modifier;
@@ -135,7 +137,7 @@ function makeItem(data, parent) {
 function makeActor({ id, name = id, items = [] }) {
   const actor = { id, name, type: "character", documentName: "Actor", uuid: `Actor.${id}`, isToken: false, system: {}, flags: {}, items: new Coll(), writes: 0 };
   actor.testUserPermission = () => true;
-  Object.defineProperty(actor, "isOwner", { get: () => !!game.user.isGM || actor.owned === true });
+  Object.defineProperty(actor, "isOwner", { get: () => Boolean(game.user.isGM) || actor.owned === true });
   const add = (data) => {
     const doc = makeItem(data, actor);
     actor.items.set(doc.id, doc);

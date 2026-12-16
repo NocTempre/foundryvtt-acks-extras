@@ -37,8 +37,10 @@ export function racialRefsOf(actor) {
   );
 }
 
-/** The bucket one ability item belongs to. Racial outranks powers: racial
- *  traits ARE power defs, distinguished only by how the class awards them. */
+/**
+ * The bucket one ability item belongs to. Racial outranks powers: racial
+ *  traits ARE power defs, distinguished only by how the class awards them.
+ */
 export function abilityBucket(item, racialRefs) {
   return categorize(item, racialRefs);
 }
@@ -74,8 +76,8 @@ function wireBar(app, root, doc, kind, isKind, catOf) {
   if (!panel || panel.querySelector(`.acks-extras-classes-cattabs[data-kind="${kind}"]`)) return;
   rows = rows.filter((r) => panel.contains(r));
   const present = new Set(rows.map((r) => catOf(doc.items.get(r.dataset.itemId))));
-  const cats =
-    kind === "abilities"
+  const cats
+    = kind === "abilities"
       ? ["all", ...ABILITY_ORDER.filter((c) => present.has(c))]
       : ["all", ...[...present].sort()];
   if (cats.length <= 2) return; // one bucket splits nothing

@@ -38,12 +38,10 @@ export function platoonCount(troops) {
 
 /** True where the four tables the follower roll reads beside the arrival level are imported. */
 export function followerTablesImported() {
-  return !!(
-    optTable("followers", "followersByClass")
+  return Boolean(optTable("followers", "followersByClass")
     && optTable("followers", "troopTypeTables")
     && optTable("followers", "companionLevel")
-    && optTable("followers", "followerLoyalty")
-  );
+    && optTable("followers", "followerLoyalty"));
 }
 
 /**

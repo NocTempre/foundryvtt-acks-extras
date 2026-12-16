@@ -42,7 +42,7 @@ const check = (label, cond) => {
 /** `ITEM_SHELF` as `importing/target.mjs` declares it, read from the source. */
 function shelfKeysFromSource() {
   const src = importingSource();
-  const block = src.match(/const ITEM_SHELF = \{([\s\S]*?)\n\};/);
+  const block = /const ITEM_SHELF = \{([\s\S]*?)\n\};/.exec(src);
   assert.ok(block, "ITEM_SHELF is declared under scripts/importer/importing/");
   return new Set([...block[1].matchAll(/"(def\.[a-zA-Z]+)":/g)].map((m) => m[1]));
 }
@@ -50,7 +50,7 @@ function shelfKeysFromSource() {
 /** `NON_ABILITY_KINDS` as `importing/state.mjs` declares it. */
 function nonAbilityKindsFromSource() {
   const src = importingSource();
-  const block = src.match(/const NON_ABILITY_KINDS = new Set\(\[([\s\S]*?)\]\);/);
+  const block = /const NON_ABILITY_KINDS = new Set\(\[([\s\S]*?)\]\);/.exec(src);
   assert.ok(block, "NON_ABILITY_KINDS is declared under scripts/importer/importing/");
   return new Set([...block[1].matchAll(/"(kind\.[a-zA-Z]+)"/g)].map((m) => m[1]));
 }

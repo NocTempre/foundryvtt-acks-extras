@@ -77,4 +77,4 @@ export async function onDropLanguage(item) {
 }
 
 /** The sheet actions `pickLanguage` and `clearLanguage`, keyed by action name. */
-export const LANGUAGE_ACTIONS ={ pickLanguage, clearLanguage };
+export const LANGUAGE_ACTIONS = { pickLanguage, clearLanguage };

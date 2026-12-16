@@ -85,7 +85,7 @@ function switchButton(label, total, tip, aria, onClick) {
   b.addEventListener("click", (ev) => {
     ev.preventDefault();
     ev.stopPropagation();
-    Promise.resolve(onClick()).catch((err) => console.error(`${MODULE_ID} | weapon set control failed`, err));
+    Promise.resolve(onClick()).catch((error) => console.error(`${MODULE_ID} | weapon set control failed`, error));
   });
   return b;
 }
@@ -302,7 +302,7 @@ function injectLightControls(list, actor) {
       a.addEventListener("click", (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
-        Promise.resolve(run()).catch((err) => console.error(`${MODULE_ID} | light control failed`, err));
+        Promise.resolve(run()).catch((error) => console.error(`${MODULE_ID} | light control failed`, error));
       });
       rowControls(li).append(a);
     };
@@ -341,7 +341,7 @@ function injectGripControls(list, loadout) {
       ev.preventDefault();
       ev.stopPropagation();
       // The flag change fires updateItem → the sheet re-renders → fresh buckets.
-      cycleGrip(entry.item).catch((err) => console.error(`${MODULE_ID} | grip cycle failed`, err));
+      cycleGrip(entry.item).catch((error) => console.error(`${MODULE_ID} | grip cycle failed`, error));
     });
     rowControls(li).append(a);
   }
@@ -382,7 +382,7 @@ function injectTorchReady(tab, actor) {
     a.addEventListener("click", (ev) => {
       ev.preventDefault();
       ev.stopPropagation();
-      prepareTorch(actor, item).catch((err) => console.error(`${MODULE_ID} | ready torch failed`, err));
+      prepareTorch(actor, item).catch((error) => console.error(`${MODULE_ID} | ready torch failed`, error));
     });
     rowControls(li).append(a);
   }
@@ -407,14 +407,14 @@ function injectDrawSheathe(tab, actor) {
       continue;
     }
     if (!actor?.isOwner) continue;
-    const equipped = !!item.system?.equipped;
+    const equipped = Boolean(item.system?.equipped);
     const a = el("a", `item-control acks-equipment-draw acks-equipment-draw--${equipped ? "sheathe" : "draw"}`);
     a.innerHTML = `<i class="fas ${equipped ? "fa-box-archive" : "fa-hand-fist"}"></i>`;
     a.dataset.tooltip = game.i18n.localize(`ACKS-EQUIPMENT.action.${equipped ? "sheathe" : "draw"}`);
     a.addEventListener("click", (ev) => {
       ev.preventDefault();
       ev.stopPropagation();
-      (equipped ? sheatheItem(item) : drawItem(item)).catch((err) => console.error(`${MODULE_ID} | draw/sheathe failed`, err));
+      (equipped ? sheatheItem(item) : drawItem(item)).catch((error) => console.error(`${MODULE_ID} | draw/sheathe failed`, error));
     });
     rowControls(li).append(a);
   }
@@ -446,7 +446,7 @@ function injectWearControls(tab, actor) {
     a.addEventListener("click", (ev) => {
       ev.preventDefault();
       ev.stopPropagation();
-      (worn ? removeItem(item) : wearItem(item, slot)).catch((err) => console.error(`${MODULE_ID} | wear toggle failed`, err));
+      (worn ? removeItem(item) : wearItem(item, slot)).catch((error) => console.error(`${MODULE_ID} | wear toggle failed`, error));
     });
     rowControls(li).append(a);
   }
@@ -472,12 +472,11 @@ function injectStrapControls(tab, actor) {
     a.addEventListener("click", (ev) => {
       ev.preventDefault();
       ev.stopPropagation();
-      cycleStrap(item).catch((err) => console.error(`${MODULE_ID} | strap cycle failed`, err));
+      cycleStrap(item).catch((error) => console.error(`${MODULE_ID} | strap cycle failed`, error));
     });
     rowControls(li).append(a);
   }
 }
-
 
 /**
  * Take-out control on every stowed row: the one-click form of dragging the row
@@ -500,12 +499,11 @@ function injectTakeOutControls(list, actor) {
       ev.preventDefault();
       ev.stopPropagation();
       // The flag change fires updateItem → the sheet re-renders → fresh buckets.
-      takeOut(item).catch((err) => console.error(`${MODULE_ID} | take out failed`, err));
+      takeOut(item).catch((error) => console.error(`${MODULE_ID} | take out failed`, error));
     });
     rowControls(li).append(a);
   }
 }
-
 
 /** A small icon control in a container's header. */
 function ctrl(icon, tooltipKey, onClick, extraClass = "") {
@@ -515,7 +513,7 @@ function ctrl(icon, tooltipKey, onClick, extraClass = "") {
   a.addEventListener("click", (ev) => {
     ev.preventDefault();
     ev.stopPropagation();
-    Promise.resolve(onClick()).catch((err) => console.error(`${MODULE_ID} | container control failed`, err));
+    Promise.resolve(onClick()).catch((error) => console.error(`${MODULE_ID} | container control failed`, error));
   });
   return a;
 }
@@ -854,8 +852,8 @@ function onRenderCharacterSheet(app, element) {
     injectStrapControls(tab, app.actor); // Sling a shield (overlay-gated)
     // Masterwork, the scavenged condition and a shield's variant describe what
     // the item IS; they live on the item sheet's Details tab (item-sheet/sheet.mjs).
-  } catch (err) {
-    console.error(`${MODULE_ID} | inventory regrouping failed; core's layout stands`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | inventory regrouping failed; core's layout stands`, error);
   }
 }
 
@@ -882,9 +880,9 @@ export function redrawWeaponReaders() {
   for (const app of [...foundry.applications.instances.values()]) {
     if (!app?.rendered || !readsWeaponRows(app)) continue;
     try {
-      Promise.resolve(app.render()).catch((err) => console.error(`${MODULE_ID} | weapon-row redraw failed`, err));
-    } catch (err) {
-      console.error(`${MODULE_ID} | weapon-row redraw failed`, err);
+      Promise.resolve(app.render()).catch((error) => console.error(`${MODULE_ID} | weapon-row redraw failed`, error));
+    } catch (error) {
+      console.error(`${MODULE_ID} | weapon-row redraw failed`, error);
     }
   }
 }

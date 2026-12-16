@@ -151,7 +151,7 @@ function fixture(name, { before = () => {}, base = true } = {}) {
     listed: () => {
       const lines = exclude().split("\n");
       const header = lines.findIndex((line) => line.startsWith("# ip-quarantine"));
-      return header < 0 ? [] : lines.slice(header + 1).filter(Boolean);
+      return header === -1 ? [] : lines.slice(header + 1).filter(Boolean);
     },
     /** What `git check-ignore` exits with for a path: 0 where an ignore line matches it, 1 where none does. */
     ignored: (rel) => git("check-ignore", "-q", "--", rel).status,
@@ -161,12 +161,12 @@ function fixture(name, { before = () => {}, base = true } = {}) {
 function test(name, body) {
   const problems = [];
   const check = (what, ok, detail = "") => {
-    if (!ok) problems.push(`${what}${detail ? `\n      ${String(detail).trim().split("\n").join("\n      ")}` : ""}`);
+    if (!ok) problems.push(`${what}${detail ? `\n      ${String(detail).trim().replaceAll("\n", "\n      ")}` : ""}`);
   };
   try {
     body(check);
-  } catch (e) {
-    problems.push(`threw: ${e.stack ?? e}`);
+  } catch (error) {
+    problems.push(`threw: ${error.stack ?? error}`);
   }
   results.push(problems.length === 0);
   console.log(problems.length ? `FAIL ${name}\n  ${problems.join("\n  ")}` : `ok   ${name}`);
@@ -233,7 +233,7 @@ try {
     const base = f.head();
     const made = f.commit();
     check("git commit exits 0", made.status === 0, made.out);
-    check("the quarantine names the path and counts it", /LEAK {2}ruledata\/table\.json — /u.test(made.out) && /Quarantined 1 file\(s\)/u.test(made.out), made.out);
+    check("the quarantine names the path and counts it", /LEAK {2}ruledata\/table\.json — /u.test(made.out) && made.out.includes("Quarantined 1 file(s)"), made.out);
     check("a commit is made, and it writes the clean file alone", f.head() !== base && f.written().join(", ") === "docs/note.txt", f.written().join(", "));
     check("nothing is left staged", f.staged().length === 0, f.staged().join(", "));
     check("the banned file is on disk as it was", f.read("ruledata/table.json") === "{}\n");
@@ -247,14 +247,14 @@ try {
     f.stage("ruledata/table.json");
     const base = f.head();
     const made = f.commit();
-    check("git commit exits non-zero and says nothing is left", made.status !== 0 && /Quarantined 1 file\(s\)/u.test(made.out) && /Nothing left to commit/u.test(made.out), made.out);
+    check("git commit exits non-zero and says nothing is left", made.status !== 0 && made.out.includes("Quarantined 1 file(s)") && made.out.includes("Nothing left to commit"), made.out);
     check("no commit is made, and nothing is left staged", f.head() === base && f.staged().length === 0, f.staged().join(", "));
     check("the file is on disk and on the ignore list", fs.existsSync(path.join(f.dir, "ruledata", "table.json")) && f.listed().includes("/ruledata/table.json"), f.exclude());
     // Git amends a commit with nothing staged, so only the quarantine stands in the way of this one.
     f.write("ruledata/other.json", "{}\n");
     f.stage("ruledata/other.json");
     const amended = f.commit("--amend");
-    check("git commit --amend exits non-zero, and HEAD is the commit it was", amended.status !== 0 && /Nothing left to commit/u.test(amended.out) && f.head() === base, amended.out);
+    check("git commit --amend exits non-zero, and HEAD is the commit it was", amended.status !== 0 && amended.out.includes("Nothing left to commit") && f.head() === base, amended.out);
   });
 
   test("on a repository's first commit, where HEAD does not resolve, a banned file is taken out and the rest is committed", (check) => {
@@ -263,13 +263,13 @@ try {
     f.write("keep.txt", "k\n");
     f.git("add", "-A");
     const made = f.commit();
-    check("git commit exits 0 and takes one file out", made.status === 0 && /Quarantined 1 file\(s\)/u.test(made.out), made.out);
+    check("git commit exits 0 and takes one file out", made.status === 0 && made.out.includes("Quarantined 1 file(s)"), made.out);
     check("the first commit writes everything else", f.written().join(", ") === [...CARRIED, "keep.txt"].sort().join(", "), f.written().join(", "));
     const alone = fixture("first-commit-alone", { base: false });
     alone.write("ruledata/x.json", "{}\n");
     alone.stage("ruledata/x.json");
     const none = alone.commit();
-    check("where the banned file is all that is staged, there is still no first commit", none.status !== 0 && /Nothing left to commit/u.test(none.out) && alone.head() === "" && alone.staged().length === 0, none.out);
+    check("where the banned file is all that is staged, there is still no first commit", none.status !== 0 && none.out.includes("Nothing left to commit") && alone.head() === "" && alone.staged().length === 0, none.out);
   });
 
   test("the ignore list gets its header once and a path once, and a last line with no line end is kept whole", (check) => {
@@ -288,7 +288,7 @@ try {
     f.write("three.txt", "3\n");
     f.git("add", "-f", "--", "ruledata/a.json", "three.txt");
     const third = f.commit();
-    check("each of the three commits exits 0 with one file taken out", [first, second, third].every((made) => made.status === 0 && /Quarantined 1 file\(s\)/u.test(made.out)), `${first.out}${second.out}${third.out}`);
+    check("each of the three commits exits 0 with one file taken out", [first, second, third].every((made) => made.status === 0 && made.out.includes("Quarantined 1 file(s)")), `${first.out}${second.out}${third.out}`);
     check("a listed path staged again by force is taken out again", f.written().join(", ") === "three.txt", f.written().join(", "));
     check("the list is the line it held, the header, and each path on a line of its own, once", /^mine\.tmp\n\n# ip-quarantine[^\n]*\n\/ruledata\/a\.json\n\/ruledata\/b\.json\n$/u.test(f.exclude()), JSON.stringify(f.exclude()));
     check("the line the list held still ignores its file", f.ignored("mine.tmp") === 0);
@@ -303,7 +303,7 @@ try {
     const before = f.exclude();
     const made = f.commit();
     check("git commit exits non-zero", made.status !== 0, made.out);
-    check("the stop says the file is committed already, and not that the change brings it in", /ALREADY COMMITTED/u.test(made.out) && !/HEAD holds clean/u.test(made.out), made.out);
+    check("the stop says the file is committed already, and not that the change brings it in", made.out.includes("ALREADY COMMITTED") && !made.out.includes("HEAD holds clean"), made.out);
     check("no commit is made, both files stay staged, and the ignore list is as it was", f.head() === base && f.staged().join(", ") === "docs/note.txt, ruledata/old.json" && f.exclude() === before, `${f.staged().join(", ")}\n${f.exclude()}`);
   });
 
@@ -321,9 +321,9 @@ try {
     const base = f.head();
     const before = f.exclude();
     const made = f.commit();
-    const [history, arriving = ""] = made.out.split("HEAD holds clean");
+    const [history, arriving = ""] = made.out.split("HEAD holds clean", 2);
     check("git commit exits non-zero", made.status !== 0, made.out);
-    check("the file HEAD holds with a notice is listed as committed already", /ALREADY COMMITTED[^]*\n {4}lang\/old\.json\n/u.test(history) && !/\n {4}lang\/en\.json\n/u.test(history), made.out);
+    check("the file HEAD holds with a notice is listed as committed already", /ALREADY COMMITTED[\s\S]*\n {4}lang\/old\.json\n/u.test(history) && !/\n {4}lang\/en\.json\n/u.test(history), made.out);
     check("the file HEAD holds clean is listed as brought in by the change", /\n {4}lang\/en\.json\n/u.test(arriving) && !/\n {4}lang\/old\.json\n/u.test(arriving), made.out);
     check("no commit is made, all three files stay staged, and the ignore list is as it was", f.head() === base && f.staged().length === 3 && f.exclude() === before, `${f.staged().join(", ")}\n${f.exclude()}`);
   });
@@ -356,7 +356,7 @@ try {
     const base = f.head();
     f.index(["ruledata/Table 2 — Wages.json", "{}\n"]);
     const alone = f.commit();
-    check("as the whole staged set, such a name leaves nothing to commit", alone.status !== 0 && /Nothing left to commit/u.test(alone.out) && f.head() === base && f.staged().length === 0, alone.out);
+    check("as the whole staged set, such a name leaves nothing to commit", alone.status !== 0 && alone.out.includes("Nothing left to commit") && f.head() === base && f.staged().length === 0, alone.out);
     check("a name with a colon in it is among them off Windows", WINDOWS || banned.length === 2, banned.join(", "));
   });
 
@@ -369,7 +369,7 @@ try {
     f.write("ruledata/x.json", '{ "edited": true }\n');
     f.write("lang/new.json", NOTICED("edited after staging"));
     const made = f.commit();
-    check("git commit exits 0 and both files are taken out", made.status === 0 && /Quarantined 2 file\(s\)/u.test(made.out), made.out);
+    check("git commit exits 0 and both files are taken out", made.status === 0 && made.out.includes("Quarantined 2 file(s)"), made.out);
     check("the commit writes the clean file alone, and nothing is left staged", f.written().join(", ") === "keep.txt" && f.staged().length === 0, `${f.written().join(", ")}\n${f.staged().join(", ")}`);
     check("each file on disk is as it was last written", f.read("ruledata/x.json") === '{ "edited": true }\n' && f.read("lang/new.json") === NOTICED("edited after staging"));
   });
@@ -389,7 +389,7 @@ try {
     // Staged clean beside them: the notice it gains on disk is not what the commit would hold.
     f.write("lang/later.json", NOTICED("on disk, never staged"));
     const made = f.commit();
-    check("git commit exits 0 and all four files are taken out", made.status === 0 && /Quarantined 4 file\(s\)/u.test(made.out), made.out);
+    check("git commit exits 0 and all four files are taken out", made.status === 0 && made.out.includes("Quarantined 4 file(s)"), made.out);
     check("the commit writes the one file staged clean, as it was staged", f.written().join(", ") === "lang/later.json" && f.holds("HEAD", "lang/later.json") === CLEAN("as staged"), f.written().join(", "));
     check("nothing is left staged", f.staged().length === 0, f.staged().join(", "));
   });
@@ -416,7 +416,7 @@ try {
     check("git lists the path as a change of type", /^T\tlang\/en\.json$/mu.test(listing), listing);
     const base = f.head();
     const made = f.commit();
-    check("git commit exits non-zero, and the stop says the change brings the notice in", made.status !== 0 && /HEAD holds clean/u.test(made.out), made.out);
+    check("git commit exits non-zero, and the stop says the change brings the notice in", made.status !== 0 && made.out.includes("HEAD holds clean"), made.out);
     check("no commit is made", f.head() === base);
   });
 
@@ -431,14 +431,14 @@ try {
     f.write("notes.txt", "n2\n");
     const base = f.head();
     const all = f.commit("-a");
-    check("git commit -a is stopped by a notice it would have staged", all.status !== 0 && /HEAD holds clean/u.test(all.out) && f.head() === base, all.out);
+    check("git commit -a is stopped by a notice it would have staged", all.status !== 0 && all.out.includes("HEAD holds clean") && f.head() === base, all.out);
 
     const g = fixture("commit-paths");
     g.write("ruledata/x.json", "{}\n");
     g.write("keep.txt", "k\n");
     g.stage("ruledata/x.json", "keep.txt");
     const named = g.commit("--", "ruledata/x.json", "keep.txt");
-    check("git commit -- <paths> exits 0 and commits the clean path alone", named.status === 0 && /Quarantined 1 file\(s\)/u.test(named.out) && g.written().join(", ") === "keep.txt", `${g.written().join(", ")}\n${named.out}`);
+    check("git commit -- <paths> exits 0 and commits the clean path alone", named.status === 0 && named.out.includes("Quarantined 1 file(s)") && g.written().join(", ") === "keep.txt", `${g.written().join(", ")}\n${named.out}`);
     const after = g.head();
     const next = g.commit();
     check("the commit after it holds no banned path either, and leaves none staged", next.status !== 0 && g.head() === after && g.staged().length === 0, `${g.staged().join(", ")}\n${next.out}`);
@@ -451,7 +451,7 @@ try {
     f.write("keep.txt", "k\n");
     f.stage("keep.txt");
     const made = f.commit();
-    check("git commit exits 0 and takes one file out", made.status === 0 && /LEAK {2}ruledata\/data\.json — /u.test(made.out) && /Quarantined 1 file\(s\)/u.test(made.out), made.out);
+    check("git commit exits 0 and takes one file out", made.status === 0 && /LEAK {2}ruledata\/data\.json — /u.test(made.out) && made.out.includes("Quarantined 1 file(s)"), made.out);
     check("the commit writes the removal and the clean file", f.written().join(", ") === "data.json, keep.txt" && f.holds("HEAD", "data.json") === null && f.holds("HEAD", "ruledata/data.json") === null, f.written().join(", "));
     check("the file is on disk where it was moved to, and ignored there", f.read("ruledata/data.json") === '{ "kept": true }\n' && f.ignored("ruledata/data.json") === 0);
   });
@@ -467,7 +467,7 @@ try {
     run(linked, ["add", "--", "ruledata/x.json", "keep.txt"]);
     const r = run(linked, ["commit", "-m", "a commit"]);
     const out = `${r.stdout}${r.stderr}`;
-    check("git commit exits 0 there and takes one file out", r.status === 0 && /Quarantined 1 file\(s\)/u.test(out), out);
+    check("git commit exits 0 there and takes one file out", r.status === 0 && out.includes("Quarantined 1 file(s)"), out);
     const written = sorted(run(linked, ["diff-tree", "--no-commit-id", "--name-only", "-r", "-z", "HEAD"]).stdout).join(", ");
     check("the commit writes the clean file alone", written === "keep.txt", written);
     check("the line is on the list the two checkouts share", f.listed().join("\n") === "/ruledata/x.json", f.exclude());
@@ -481,7 +481,7 @@ try {
     f.write("lang/b.json", CLEAN("a clean new file"));
     f.stage("lang/[ab].json", "lang/a.json", "lang/b.json");
     const made = f.commit();
-    check("git commit exits 0 and takes one file out", made.status === 0 && /Quarantined 1 file\(s\)/u.test(made.out), made.out);
+    check("git commit exits 0 and takes one file out", made.status === 0 && made.out.includes("Quarantined 1 file(s)"), made.out);
     check("the commit writes the two files the name matches as a pattern, and no other", f.written().join(", ") === "lang/a.json, lang/b.json", f.written().join(", "));
     check("HEAD holds both as they were staged", f.holds("HEAD", "lang/a.json") === CLEAN("a clean change") && f.holds("HEAD", "lang/b.json") === CLEAN("a clean new file"), `${f.holds("HEAD", "lang/a.json")}${f.holds("HEAD", "lang/b.json")}`);
     // Asked with no index, so that a tracked file is judged by the list's lines like any other.
@@ -507,7 +507,7 @@ try {
       const before = f.exclude();
       f.index([LINE_BREAK, "{}\n"], ["keep.txt", "k\n"]);
       const made = f.commit();
-      check("git commit exits 0 and takes one file out", made.status === 0 && /Quarantined 1 file\(s\)/u.test(made.out), made.out);
+      check("git commit exits 0 and takes one file out", made.status === 0 && made.out.includes("Quarantined 1 file(s)"), made.out);
       check("the commit writes the clean file alone, and nothing is left staged", f.written().join(", ") === "keep.txt" && f.staged().length === 0, `${f.written().join(", ")}\n${f.staged().join(", ")}`);
       check("the ignore list gains no line for it", f.exclude() === before, JSON.stringify(f.exclude()));
     });
@@ -526,7 +526,7 @@ try {
     ]) {
       f.write("tools/ip-scan.mjs", namelessScanner(flagged));
       const made = f.commit();
-      check(`where the scanner names ${what}, git commit exits non-zero and says why`, made.status !== 0 && /names no staged path/u.test(made.out), made.out);
+      check(`where the scanner names ${what}, git commit exits non-zero and says why`, made.status !== 0 && made.out.includes("names no staged path"), made.out);
       check("no commit is made, both files stay staged, and the ignore list is as it was", f.head() === base && f.staged().join(", ") === "keep.txt, ruledata/a.json" && f.exclude() === before, `${f.staged().join(", ")}\n${f.exclude()}`);
     }
   });
@@ -540,7 +540,7 @@ try {
     f.stage("one/probe.txt", "two/probe.txt", "keep.txt");
     const base = f.head();
     const made = f.commit();
-    check("git commit exits non-zero and names the path it could not take out", made.status !== 0 && /Still staged, and still flagged/u.test(made.out) && /\n {4}two\/probe\.txt — /u.test(made.out), made.out);
+    check("git commit exits non-zero and names the path it could not take out", made.status !== 0 && made.out.includes("Still staged, and still flagged") && /\n {4}two\/probe\.txt — /u.test(made.out), made.out);
     check("no commit is made", f.head() === base);
     check("the path the scanner named is out of the index, and the one it named late is still in", f.staged().join(", ") === "keep.txt, two/probe.txt", f.staged().join(", "));
   });
@@ -568,7 +568,7 @@ try {
       ["keep.txt", "k\n"],
     );
     const made = f.commit();
-    check("git commit exits 0 and all six files are taken out", made.status === 0 && /Quarantined 6 file\(s\)/u.test(made.out), made.out);
+    check("git commit exits 0 and all six files are taken out", made.status === 0 && made.out.includes("Quarantined 6 file(s)"), made.out);
     check("the commit writes the clean file alone", f.written().join(", ") === "keep.txt", f.written().join(", "));
   });
 
@@ -576,7 +576,7 @@ try {
     const f = fixture("no-parse");
     f.index(["lang/half.json", `{ "title": "half-written", "footer": "Invented Press. ${NOTICE}"\n`], ["lang/half-clean.json", '{ "title": "half-written, '], ["keep.txt", "k\n"]);
     const made = f.commit();
-    check("git commit exits 0 and takes out the one that holds a notice", made.status === 0 && /LEAK {2}lang\/half\.json — /u.test(made.out) && /Quarantined 1 file\(s\)/u.test(made.out), made.out);
+    check("git commit exits 0 and takes out the one that holds a notice", made.status === 0 && /LEAK {2}lang\/half\.json — /u.test(made.out) && made.out.includes("Quarantined 1 file(s)"), made.out);
     check("the commit writes the other two", f.written().join(", ") === "keep.txt, lang/half-clean.json", f.written().join(", "));
   });
 
@@ -597,7 +597,7 @@ try {
     for (const [rel, text] of files) f.write(rel, text);
     f.stage("lang");
     const made = f.commit();
-    check("git commit exits 0 and takes out the three that hold a notice", made.status === 0 && /Quarantined 3 file\(s\)/u.test(made.out), made.out.slice(0, 2000));
+    check("git commit exits 0 and takes out the three that hold a notice", made.status === 0 && made.out.includes("Quarantined 3 file(s)"), made.out.slice(0, 2000));
     const clean = [...files.keys()].filter((rel) => !noticed.has(rel)).sort();
     check("the commit writes every other file and no more", f.written().join(", ") === clean.join(", "), f.written().join(", "));
     check("the three are the ones left on the ignore list", f.listed().join(", ") === [...noticed].map((rel) => `/${rel}`).join(", "), f.listed().join(", "));
@@ -618,11 +618,11 @@ try {
     const names = Array.from({ length: 6000 }, (_, n) => `${deep}${String(n).padStart(5, "0")}.txt`);
     f.index(...names.map((name) => [name, "x\n"]), ["lang/en.json", CLEAN()], ["ruledata/x.json", "{}\n"]);
     const made = f.commit("-q");
-    check("git commit exits 0 and takes the banned file out", made.status === 0 && /Quarantined 1 file\(s\)/u.test(made.out), made.out.slice(0, 2000));
+    check("git commit exits 0 and takes the banned file out", made.status === 0 && made.out.includes("Quarantined 1 file(s)"), made.out.slice(0, 2000));
     check("the commit writes every other path", f.written().length === names.length + 1 && !f.written().includes("ruledata/x.json"), String(f.written().length));
     f.index(["ruledata/y.json", "{}\n"], ["keep.txt", "k\n"]);
     const next = f.commit("-q");
-    check("a commit over that HEAD exits 0 and takes its banned file out", next.status === 0 && /Quarantined 1 file\(s\)/u.test(next.out) && f.written().join(", ") === "keep.txt", next.out.slice(0, 2000));
+    check("a commit over that HEAD exits 0 and takes its banned file out", next.status === 0 && next.out.includes("Quarantined 1 file(s)") && f.written().join(", ") === "keep.txt", next.out.slice(0, 2000));
   });
 } finally {
   // A git that was still exiting may hold its directory for a moment.

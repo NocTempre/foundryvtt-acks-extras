@@ -241,11 +241,11 @@ export function campNightView(formation, { isGM }) {
   return {
     standing,
     // A city camp is made while holed up only; a camp already standing can always be broken.
-    canMake: t.mode === "journey" || !!SETTLEMENT_LOCATIONS[t.settlement?.where]?.stationary,
+    canMake: t.mode === "journey" || Boolean(SETTLEMENT_LOCATIONS[t.settlement?.where]?.stationary),
     isGM,
     rows,
     count: loc("campNight.count", { a: asleep, b: campers.length }),
-    countTip: rows.map((r) => `${r.name}: ${r.label}`).join(" · ") + ` (${loc("campNight.cite")})`,
+    countTip: `${rows.map((r) => `${r.name}: ${r.label}`).join(" · ")} (${loc("campNight.cite")})`,
     anyAsleep: rows.some((r) => r.canWake),
     endDayTip: loc("travel.endDayHint") + (standing ? ` ${loc("campNight.endDayCamp")}` : ""),
   };

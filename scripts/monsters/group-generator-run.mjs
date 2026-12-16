@@ -33,7 +33,7 @@ export function variantsOf(family) {
   return (variantAxisOf(family)?.options ?? []).map((o) => {
     const encounter = o.flags?.[MODULE_ID]?.extras?.encounter ?? null;
     const chance = encounter?.lairChance;
-    return { key: o.key, label: o.label || o.key, hasLine: !!encounter, lairChance: chance === null || chance === undefined || chance === "" || !Number.isFinite(Number(chance)) ? null : Number(chance) };
+    return { key: o.key, label: o.label || o.key, hasLine: Boolean(encounter), lairChance: chance === null || chance === undefined || chance === "" || !Number.isFinite(Number(chance)) ? null : Number(chance) };
   });
 }
 
@@ -54,7 +54,7 @@ export function openingVariant(variants, asked = "") {
  * @param {Object<string, boolean>} ticked
  * @returns {{troops: boolean, traits: boolean, gear: boolean}}
  */
-export const rulesFor = (carried, ticked) => Object.fromEntries(GENERATOR_RULES.map((k) => [k, !!carried?.[k] && ticked?.[k] !== false]));
+export const rulesFor = (carried, ticked) => Object.fromEntries(GENERATOR_RULES.map((k) => [k, Boolean(carried?.[k]) && ticked?.[k] !== false]));
 
 /**
  * The arguments of the Roll for a set of picks.
@@ -91,7 +91,7 @@ export function unavailableReason({ family, variants, variant, described }) {
 
 /** The uuids to delete after a press that made something and then failed: what the Roll says it made, and the group made for it, each once, nothing the Roll already deleted. */
 export function leftovers(run, rootUuid) {
-  const gone = new Set(run?.deleted ?? []);
+  const gone = new Set(run?.deleted);
   return [...new Set([...(run?.created ?? []), rootUuid])].filter((u) => u && !gone.has(u));
 }
 
@@ -114,8 +114,8 @@ export async function makeGroup({ family, picks, carried, host, roll, remove }) 
   let made;
   try {
     made = await host(family, { name: picks.name ?? "", folder: picks.folder ?? "" });
-  } catch (err) {
-    console.warn(`${MODULE_ID} | a group could not be made`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | a group could not be made`, error);
     return { ok: false, reason: "failed" };
   }
   if (!made?.handled || !made.actor) return { ok: false, reason: made?.handled === false ? "noRecipe" : "failed" };
@@ -124,15 +124,15 @@ export async function makeGroup({ family, picks, carried, host, roll, remove }) 
   let run;
   try {
     run = await roll({ host: root, rowKey, template: family, ...rollArgsOf(picks, carried) });
-  } catch (err) {
-    console.warn(`${MODULE_ID} | a group could not be generated`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | a group could not be generated`, error);
     run = { ok: false, reason: "failed", created: [] };
   }
   if (!run?.ok) {
     await remove(leftovers(run, root.uuid));
     return { ok: false, reason: run?.reason ?? "failed", name: run?.name ?? "" };
   }
-  return { ok: true, open: run.faction || root.uuid, faction: !!run.faction, run };
+  return { ok: true, open: run.faction || root.uuid, faction: Boolean(run.faction), run };
 }
 
 /**
@@ -153,16 +153,16 @@ export async function makeLone({ monster, picks, make, roll, remove }) {
   let group = null;
   try {
     group = await make(monster);
-  } catch (err) {
-    console.warn(`${MODULE_ID} | a group could not be made`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | a group could not be made`, error);
   }
   if (!group) return { ok: false, reason: "failed" };
   const stackKey = group.system?.stacks?.[0]?.key ?? "";
   let rolled;
   try {
     rolled = stackKey ? await roll(group, stackKey, { context: picks.context, state: picks.state }) : { ok: false, reason: "failed" };
-  } catch (err) {
-    console.warn(`${MODULE_ID} | a group could not be rolled`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | a group could not be rolled`, error);
     rolled = { ok: false, reason: "failed" };
   }
   if (!rolled?.ok) {
@@ -170,7 +170,7 @@ export async function makeLone({ monster, picks, make, roll, remove }) {
     return { ok: false, reason: rolled?.reason ?? "failed", name: rolled?.name ?? "" };
   }
   const patch = { ...(picks.name?.trim() ? { name: picks.name.trim() } : {}), ...(picks.folder ? { folder: picks.folder } : {}) };
-  if (Object.keys(patch).length) await group.update(patch).catch((err) => console.warn(`${MODULE_ID} | the group's name and folder were not set`, err));
+  if (Object.keys(patch).length) await group.update(patch).catch((error) => console.warn(`${MODULE_ID} | the group's name and folder were not set`, error));
   return { ok: true, open: group.uuid, faction: false };
 }
 
@@ -256,8 +256,8 @@ export async function fillChart({ host, keys, family, picks, carried, chart }) {
     let run;
     try {
       run = await chart.roll({ host: at, rowKey: key, template: family, ...rollArgsOf(picks, carried) });
-    } catch (err) {
-      console.warn(`${MODULE_ID} | a card could not be generated`, err);
+    } catch (error) {
+      console.warn(`${MODULE_ID} | a card could not be generated`, error);
       run = { ok: false, reason: "failed" };
     }
     if (!run?.ok) return { ok: false, filled: runs.length, host: at, runs, reason: run?.reason ?? "failed", name: run?.name ?? "" };

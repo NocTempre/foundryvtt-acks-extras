@@ -119,7 +119,7 @@ t("vocabLabel falls back to the inline label under Node and to the client's stri
  * anchors' own, so no phrase is written here.
  */
 const phrasesOf = (re) => {
-  let forms = [re.source.replace(/\\b/g, "")];
+  let forms = [re.source.replaceAll("\\b", "")];
   for (;;) {
     const next = forms.flatMap((f) => {
       const g = /\(\?:([^()]*)\)/.exec(f);
@@ -366,7 +366,7 @@ t("the Mechanics list marks each row's origin and names its blank fields without
   assert.equal(hand.unread, "", "a row with nothing blank lists nothing");
   assert.equal(effectRowView({ type: "damage" }, 0).origin, "hand", "a row with no origin is a hand's");
   const wall = effectRowView({ type: "wall", appliesTo: "area", note: "stone" }, 0);
-  assert.ok(wall.kind && !wall.text.startsWith(wall.kind + ":"), "the Mechanics list has its own kind column, so the text never repeats the kind");
+  assert.ok(wall.kind && !wall.text.startsWith(`${wall.kind}:`), "the Mechanics list has its own kind column, so the text never repeats the kind");
   assert.ok(!/import/i.test(imported.unread), "the list names fields and never says a figure was not imported");
 });
 
@@ -469,10 +469,10 @@ t("a creature's spells are read off its prose four ways, each with the frequency
   ]).has;
   const P3 = printedPhrase("printedFreq3");
   const reads = { known, freqOf: frequencyOf, phraseOf: frequencyTextOf };
-  const prose =
-    `It can perform quiet step (as the spell) ${P3}. Once per day it may cause a loud bang (as the spell loud bang). ` +
-    "It also possesses the following spell-like abilities: cure minor scrape, mend pot and pan (at will); and dim lantern (once per week). " +
-    "A chieftain has the following spells in its repertoire: 1st - quiet step, mend pot and pan; 2nd – loud bang.";
+  const prose
+    = `It can perform quiet step (as the spell) ${P3}. Once per day it may cause a loud bang (as the spell loud bang). `
+      + "It also possesses the following spell-like abilities: cure minor scrape, mend pot and pan (at will); and dim lantern (once per week). "
+      + "A chieftain has the following spells in its repertoire: 1st - quiet step, mend pot and pan; 2nd – loud bang.";
   const scan = scanMonsterSpells(prose, reads);
   assert.deepEqual(scan.named, [
     { name: "loud bang", frequency: "perDay" },
@@ -491,8 +491,8 @@ t("a creature's spells are read off its prose four ways, each with the frequency
   assert.deepEqual(scanMonsterSpells("It has no magic.").named, []);
   // A list may open on its frequency, and a creature may print several lists.
   const opened = scanMonsterSpells(
-    `It has the following spell-like abilities ${P3}: quiet step, loud bang. It has the following spell-like abilities once per week: dim lantern. ` +
-      `Its kin have several spell-like abilities, each of which can be used ${P3}: cure minor scrape, mend pot and pan. All function at caster level 9.`,
+    `It has the following spell-like abilities ${P3}: quiet step, loud bang. It has the following spell-like abilities once per week: dim lantern. `
+    + `Its kin have several spell-like abilities, each of which can be used ${P3}: cure minor scrape, mend pot and pan. All function at caster level 9.`,
     reads,
   );
   const printed = { frequency: "printedFreq3", frequencyText: P3 };
@@ -545,7 +545,7 @@ t("a repertoire is drawn to its slots, distinct per level, never past what exist
   const spell = (name, lvl) => ({ name, lvl });
   const pool = [spell("a", 1), spell("b", 1), spell("c", 1), spell("d", 2), spell("e", 3)];
   let seed = 0;
-  const random = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  const random = () => (seed = (seed * 9301 + 49_297) % 233_280) / 233_280;
   const levelOf = (s) => s.lvl;
   const drawn = drawRepertoire(pool, { 1: 2, 2: 1, 3: 4 }, { levelOf, random });
   assert.equal(drawn.filter((s) => s.lvl === 1).length, 2);
@@ -1231,7 +1231,7 @@ await ta("the ended card's flag keeps what a redraw reads (the names, the count,
   const made = [];
   const stamped = (name, uuid, isOwner) => ({ name, uuid, texture: { src: "" }, actor: { isOwner, getFlag: (scope, key) => (scope !== "acks-extras" ? undefined : key === "summonedBy" ? "Actor.c1" : key === "summon" ? { castId: "cast7" } : undefined) } });
   let standing = [stamped("Invented Wolf", "Scene.s1.Token.t1", true)];
-  globalThis.game = { i18n: { format: (key, data) => key + "|" + JSON.stringify(data ?? {}), localize: (key) => key }, users: [{ id: "gm1", isGM: true }], user: { id: "p1", isGM: false }, scenes: { *[Symbol.iterator]() { yield { tokens: standing }; } } };
+  globalThis.game = { i18n: { format: (key, data) => `${key}|${JSON.stringify(data ?? {})}`, localize: (key) => key }, users: [{ id: "gm1", isGM: true }], user: { id: "p1", isGM: false }, scenes: { * [Symbol.iterator]() { yield { tokens: standing }; } } };
   globalThis.game.users.get = (id) => globalThis.game.users.find((u) => u.id === id);
   globalThis.ChatMessage = { getSpeaker: () => ({}), create: async (data) => (made.push(data), data) };
   globalThis.fromUuidSync = (uuid) => (uuid === "Actor.c1" ? { uuid: "Actor.c1", isOwner: true } : (standing.find((t) => t.uuid === uuid) ?? null));
@@ -1416,7 +1416,7 @@ t("a normalized effect row keeps a nested scope: the schema holds exactly the br
   // The row editor declares a window class at load, so it needs the two application bases.
   const priorFoundry = globalThis.foundry;
   const priorGame = globalThis.game;
-  globalThis.foundry = { applications: { api: { HandlebarsApplicationMixin: (Base) => class extends Base {}, ApplicationV2: class { render() {} async _prepareContext() { return {}; } close() {} static *instances() { for (const app of globalThis.foundry.applications.instances?.values() ?? []) if (app instanceof this) yield app; } } } }, utils: {} };
+  globalThis.foundry = { applications: { api: { HandlebarsApplicationMixin: (Base) => class extends Base {}, ApplicationV2: class { render() {} async _prepareContext() { return {}; } close() {} static* instances() { for (const app of globalThis.foundry.applications.instances?.values() ?? []) if (app instanceof this) yield app; } } } }, utils: {} };
   globalThis.game = { i18n: { format: (key) => key, localize: (key) => key } };
   const { mergeRowEdit, anyOfText, fieldsForType, effectRowActions, EffectRowEditor } = await import("../scripts/lib/apps/effect-row-editor.mjs");
   globalThis.foundry = priorFoundry;
@@ -1583,7 +1583,7 @@ t("a normalized effect row keeps a nested scope: the schema holds exactly the br
         return (await editor._prepareContext({})).fields;
       };
       const none = await open({ type: "conditionGrant" });
-      assert.ok(!none.some((f) => f.name === "untimed"), "a row that lists no condition offers no clock pick");
+      assert.ok(none.every((f) => !(f.name === "untimed")), "a row that lists no condition offers no clock pick");
       const some = (await open({ type: "conditionGrant", conditions: ["alpha"], untimed: ["beta"] })).find((f) => f.name === "untimed");
       assert.deepEqual(some.options.map((o) => [o.key, o.checked]), [["alpha", false], ["beta", true]], "the row's conditions and what it already stores");
       const kinds = (await open({ type: "modifier", attackKinds: ["melee"] })).find((f) => f.name === "attackKinds");
@@ -1692,7 +1692,7 @@ t("a normalized effect row keeps a nested scope: the schema holds exactly the br
     assert.deepEqual(fields.slice(fields.indexOf(bands[0]), fields.indexOf(bands[0]) + 3), bands, "the radii sit together");
     assert.ok(fields.indexOf(bands[2]) < fields.indexOf("lasts"), "the radii come before lasts");
     for (const name of ["appliesTo", "value", "range", "lasts"]) assert.ok(fields.includes(name), `a light row keeps ${name}`);
-    for (const type of ["detect", "wall", "modifier", "damage"]) assert.ok(!fieldsForType(type).some((name) => name.startsWith("lightBands")), type);
+    for (const type of ["detect", "wall", "modifier", "damage"]) assert.ok(fieldsForType(type).every((name) => !name.startsWith("lightBands")), type);
   });
 
   t("an edit of one radius keeps the other two, and a cleared box stores null", () => {
@@ -1832,7 +1832,7 @@ t("a delete retires a register row's key and nothing else", () => {
   try {
     t("the editor's words are the library's own: no key of the old magic editor root remains, and the editor reads one root", () => {
       assert.deepEqual(Object.keys(lang).filter((key) => key.startsWith(["ACKS-MAGIC", "editor", ""].join("."))), []);
-      assert.ok(!/ACKS-MAGIC/.test(read("scripts/lib/apps/effect-row-editor.mjs")), "the library names no feature's lang root");
+      assert.ok(!read("scripts/lib/apps/effect-row-editor.mjs").includes("ACKS-MAGIC"), "the library names no feature's lang root");
       for (const key of ["field.ownSave", "field.gate.status", "attackKind.melee", "endsOn.damage", "bucket.save", "tip.ownSave", "tip.cite", "statusTip", "statusLocked"]) {
         assert.ok(lang[`ACKS-LIB.effectEditor.${key}`], `ACKS-LIB.effectEditor.${key}`);
       }
@@ -1893,7 +1893,7 @@ t("a delete retires a register row's key and nothing else", () => {
     });
 
     t("the Overview's Unaudited mark follows the sheet's own edit right, and no control on the Overview reads the role", () => {
-      assert.match(overview, /\{\{#if editable\}\}\s*<div class="form-group">\s*<label>\{\{localize "ACKS-MAGIC\.overview\.unauditedField"\}\}<\/label>[^]*?name="\{\{x\}\}\.unaudited"/);
+      assert.match(overview, /\{\{#if editable\}\}\s*<div class="form-group">\s*<label>\{\{localize "ACKS-MAGIC\.overview\.unauditedField"\}\}<\/label>[\s\S]*?name="\{\{x\}\}\.unaudited"/);
       assert.ok(!/\bisGM\b/.test(overview), "the overview tab tests no role");
     });
 
@@ -1912,7 +1912,7 @@ t("a delete retires a register row's key and nothing else", () => {
       assert.ok(lang["ACKS-MAGIC.overview.reversedDuration"]);
       for (const name of ["shape", "concentration", "value", "unit", "maxPerLevel", "dice", "plus.value", "plus.unit", "note"]) assert.ok(durationPartial.includes(`name="{{name}}.${name}"`), `the partial submits ${name}`);
       assert.ok(!/\bid=/.test(durationPartial) && !/\bid="(?!\{\{@root\.partId\}\})/.test(overview), "no literal id");
-      assert.ok(!/\{\{x\}\}\.duration/.test(overview), "the main duration's inputs moved into the partial whole");
+      assert.ok(!overview.includes("{{x}}.duration"), "the main duration's inputs moved into the partial whole");
     });
   } finally {
     globalThis.foundry = prior.foundry;

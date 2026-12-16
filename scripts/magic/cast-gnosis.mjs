@@ -219,8 +219,8 @@ const partTips = (result, input) =>
 /** The invocation throw's section: one row, with the target and the outcome. */
 function throwSection(result, input) {
   const { target, targetSource } = result;
-  const targetTips =
-    target === null
+  const targetTips
+    = target === null
       ? [citeFrag(targetSource.cite, "grid", targetSource.byHand)]
       : [
           citeFrag(targetSource.cite, "grid", targetSource.byHand),
@@ -228,8 +228,8 @@ function throwSection(result, input) {
           ...(result.gridIncludes.length ? [frag("tip.gridIncludes", { parts: [...result.gridIncludes] })] : []),
         ];
   const band = result.pace?.band ?? null;
-  const outcomeTips =
-    result.outcome !== "botch" ? [] : input.hurt ? [frag("tip.lost")] : [frag("tip.botchBand", { min: band?.min ?? null, max: band?.max ?? null }), citeFrag(result.pace?.cite, "pace", result.pace?.byHand)];
+  const outcomeTips
+    = result.outcome !== "botch" ? [] : input.hurt ? [frag("tip.lost")] : [frag("tip.botchBand", { min: band?.min ?? null, max: band?.max ?? null }), citeFrag(result.pace?.cite, "pace", result.pace?.byHand)];
   return {
     key: "throw",
     titleKey: `${PREFIX}.section.throw`,
@@ -345,8 +345,8 @@ export function gnosisSections({ result, input, prose = null, writes }) {
 async function attempt(fn) {
   try {
     return (await fn()) ?? { written: false, reason: "failed" };
-  } catch (err) {
-    console.error(`${MODULE_ID} | a gnosis mark could not be written`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | a gnosis mark could not be written`, error);
     return { written: false, reason: "failed" };
   }
 }
@@ -558,8 +558,8 @@ export function makeGnosisProcedure(deps) {
       const step = async (fn) => {
         try {
           await fn();
-        } catch (err) {
-          failures.push(err);
+        } catch (error) {
+          failures.push(error);
         }
       };
       if (undo?.castId && (undo.stigma > 0 || undo.corruption)) await step(() => deps.unrecordCast(ctx.actor, { castId: undo.castId }));

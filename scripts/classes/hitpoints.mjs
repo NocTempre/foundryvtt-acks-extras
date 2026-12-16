@@ -80,8 +80,8 @@ export function maximumAfter(total, previousMax, gain = importedLevelGain()) {
 /** "5d7 + 2*" → "5d7+2": the printed cell as a rollable formula. */
 export function normalizeHd(cell) {
   return String(cell ?? "")
-    .replace(/\*/g, "")
-    .replace(/\s+/g, "");
+    .replaceAll("*", "")
+    .replaceAll(/\s+/g, "");
 }
 
 /**
@@ -90,7 +90,7 @@ export function normalizeHd(cell) {
  * anything else, a formula of two dice terms included.
  */
 export function parseHd(formula) {
-  const m = /^(\d*)d(\d+)(?:([+-])(\d+))?$/i.exec(String(formula ?? "").replace(/\s+/g, ""));
+  const m = /^(\d*)d(\d+)(?:([+-])(\d+))?$/i.exec(String(formula ?? "").replaceAll(/\s+/g, ""));
   if (!m) return null;
   const dice = m[1] ? parseInt(m[1], 10) : 1;
   const sides = parseInt(m[2], 10);

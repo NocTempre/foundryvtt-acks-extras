@@ -49,8 +49,8 @@ function alive(pid) {
   try {
     process.kill(pid, 0);
     return true;
-  } catch (e) {
-    return e.code === "EPERM";
+  } catch (error) {
+    return error.code === "EPERM";
   }
 }
 
@@ -86,9 +86,9 @@ function take(gitDir, holder, now) {
   const lease = { token: crypto.randomUUID(), pid: process.pid, session: holder.session ?? null, change: holder.change ?? null, since: now };
   try {
     fs.writeFileSync(fileOf(gitDir), `${JSON.stringify(lease)}\n`, { flag: "wx" });
-  } catch (e) {
-    if (e.code === "EEXIST") return null;
-    throw e;
+  } catch (error) {
+    if (error.code === "EEXIST") return null;
+    throw error;
   }
   return lease;
 }
@@ -175,12 +175,12 @@ export async function acquire(gitDir, holder, { waitMs = 0, pollMs = 2000, onWai
     try {
       lease = take(gitDir, holder, now);
       refused = 0;
-    } catch (e) {
+    } catch (error) {
       // On Windows a create made in the moment a lease is given up or removed
       // can be refused with EPERM, where one over a lease that stands is
       // refused with EEXIST. It is asked again; a refusal that goes on is a
       // fault of its own, and is thrown.
-      if (e.code !== "EPERM" || ++refused > REFUSED_LOOKS) throw e;
+      if (error.code !== "EPERM" || ++refused > REFUSED_LOOKS) throw error;
       await pause(GONE_MS);
       continue;
     }

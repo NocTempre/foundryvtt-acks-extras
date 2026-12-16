@@ -175,9 +175,9 @@ function steerImport(adventure, options, toCreate, toUpdate) {
     // The progress bar's denominator is what core counted before the fill;
     // the caller's own array is left alone.
     options.preImport = [...(options.preImport ?? []), (importData) => { importData.documentCount = report.added; }];
-  } catch (err) {
+  } catch (error) {
     // Falling through would hand core's overwrite the whole Adventure.
-    console.error(`${MODULE_ID} | ${adventure.name}: import fill failed`, err);
+    console.error(`${MODULE_ID} | ${adventure.name}: import fill failed`, error);
     notifyFault("error", say("fillFailed"));
     settleRun(options, { ...NOTHING, refused: "fillFailed" });
     return false;
@@ -221,7 +221,7 @@ function afterImport(adventure, options, created) {
       );
     }
   })()
-    .catch((err) => console.error(`${MODULE_ID} | ${adventure.name}: links after import`, err))
+    .catch((error) => console.error(`${MODULE_ID} | ${adventure.name}: links after import`, error))
     .finally(() => {
       const { added, held, shelved, skipped } = report;
       settleRun(options, { added, held, shelved, skipped, scenes: scenes.map((s) => s.id) });

@@ -178,8 +178,8 @@ export function installPlayersOnlyTiles() {
   Hooks.on("renderTileHUD", (hud, element) => {
     try {
       dressEye(hud, elementOf(element));
-    } catch (err) {
-      console.error(`${MODULE_ID} | dressing the Tile HUD's eye button failed; core's button stands`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | dressing the Tile HUD's eye button failed; core's button stands`, error);
     }
   });
 }

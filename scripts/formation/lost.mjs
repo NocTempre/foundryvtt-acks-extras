@@ -120,7 +120,7 @@ export function walkBelieving(lost, believedOffset, trueOffset = null) {
   if (l.phase !== "astray") return l;
   const shown = hexKey(believedOffset);
   const at = trueOffset ? hexKey(trueOffset) : null;
-  const seen = at && !l.observations.some((o) => o.at === at && o.shown === shown);
+  const seen = at && l.observations.every((o) => !(o.at === at && o.shown === shown));
   return {
     ...l,
     believed: believedOffset ?? l.believed,

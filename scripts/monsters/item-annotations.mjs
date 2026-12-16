@@ -23,7 +23,7 @@ import { findItemSheetHost, scrollerOf } from "../lib/item-sheet-host.mjs";
 import { coreDamageKey, damageTypeUpdate, extraordinaryOf, ownDamageType } from "../lib/damage-type.mjs";
 
 const SECTION_CLASS = "acks-monsters-flags";
-const ANNOTATED_TYPES = [ITEM_TYPE.weapon, ITEM_TYPE.ability, ITEM_TYPE.item];
+const ANNOTATED_TYPES = new Set([ITEM_TYPE.weapon, ITEM_TYPE.ability, ITEM_TYPE.item]);
 
 /** Scroll offsets read before a re-render, re-applied once the group is back. */
 const pendingScroll = new WeakMap();
@@ -67,20 +67,20 @@ function fieldsFor(item) {
   switch (item.type) {
     case ITEM_TYPE.weapon:
       return (
-        selectField("ACKS-MONSTERS.item.naturalWeapon", "naturalWeapon", choicesOf(NATURAL_WEAPONS), flag("naturalWeapon")) +
-        selectField("ACKS-MONSTERS.item.damageType", "damageType", coreChoices(), ownDamageType(item) ?? "") +
-        checkField("ACKS-MONSTERS.item.extraordinary", "extraordinary", extraordinaryOf(item))
+        selectField("ACKS-MONSTERS.item.naturalWeapon", "naturalWeapon", choicesOf(NATURAL_WEAPONS), flag("naturalWeapon"))
+        + selectField("ACKS-MONSTERS.item.damageType", "damageType", coreChoices(), ownDamageType(item) ?? "")
+        + checkField("ACKS-MONSTERS.item.extraordinary", "extraordinary", extraordinaryOf(item))
       );
     case ITEM_TYPE.ability:
       return (
-        selectField("ACKS-MONSTERS.item.abilityCategory", "abilityCategory", choicesOf(SPECIAL_ABILITIES), flag("abilityCategory")) +
-        selectField("ACKS-MONSTERS.item.usage", "usage", choicesOf(USAGE), flag("usage"))
+        selectField("ACKS-MONSTERS.item.abilityCategory", "abilityCategory", choicesOf(SPECIAL_ABILITIES), flag("abilityCategory"))
+        + selectField("ACKS-MONSTERS.item.usage", "usage", choicesOf(USAGE), flag("usage"))
       );
     case ITEM_TYPE.item:
       return (
-        checkField("ACKS-MONSTERS.item.spoil", "spoil", item.getFlag(MODULE_ID, "spoil")) +
-        checkField("ACKS-MONSTERS.item.component", "component", item.getFlag(MODULE_ID, "component")) +
-        `
+        `${checkField("ACKS-MONSTERS.item.spoil", "spoil", item.getFlag(MODULE_ID, "spoil"))
+        + checkField("ACKS-MONSTERS.item.component", "component", item.getFlag(MODULE_ID, "component"))
+        }
         <label class="${SECTION_CLASS}__field is-wide">
           <span class="${SECTION_CLASS}__label">${game.i18n.localize("ACKS-MONSTERS.item.researchEffects")}</span>
           <input type="text" data-field="researchEffects"
@@ -126,7 +126,7 @@ function annotatedItem(app) {
   const item = app?.document;
   if (item?.documentName !== "Item") return null;
   if (item.parent?.type !== ACTOR_TYPE.monster) return null;
-  return ANNOTATED_TYPES.includes(item.type) ? item : null;
+  return ANNOTATED_TYPES.has(item.type) ? item : null;
 }
 
 /**
@@ -144,8 +144,8 @@ export function registerItemAnnotations() {
       const section = root?.querySelector(`.${SECTION_CLASS}`);
       const scroller = section ? scrollerOf(section, root) : null;
       if (scroller) pendingScroll.set(app, scroller.scrollTop);
-    } catch (err) {
-      console.error(`${MODULE_ID} | item annotation scroll read failed`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | item annotation scroll read failed`, error);
     }
   });
 
@@ -170,8 +170,8 @@ export function registerItemAnnotations() {
           // The host sheet submits its form on a bubbling change; the group's write is its own.
           event.stopPropagation();
           const t = event.currentTarget;
-          writeField(item, t.dataset.field, t).catch((err) =>
-            console.error(`${MODULE_ID} | item annotation write failed`, err),
+          writeField(item, t.dataset.field, t).catch((error) =>
+            console.error(`${MODULE_ID} | item annotation write failed`, error),
           );
         });
       }
@@ -181,8 +181,8 @@ export function registerItemAnnotations() {
       pendingScroll.delete(app);
       const scroller = scrollerOf(section, root);
       if (scroller && saved > scroller.scrollTop) scroller.scrollTop = saved;
-    } catch (err) {
-      console.error(`${MODULE_ID} | item annotation injection failed`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | item annotation injection failed`, error);
     }
   });
 }

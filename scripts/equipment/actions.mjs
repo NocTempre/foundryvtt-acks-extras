@@ -309,7 +309,7 @@ export async function sheatheAt(item, slot) {
  * anywhere (`sheatheItem` keeps the place it was drawn from).
  */
 export async function looseWeapon(item) {
-  const hanging = !!gearOf(item).wornAt;
+  const hanging = Boolean(gearOf(item).wornAt);
   if (!item?.system?.equipped && !hanging) return null;
   const update = { "system.equipped": false, [`flags.${MODULE_ID}.${ITEM_FLAGS.WORN_HAND}`]: unset() };
   if (hanging) update[`flags.${MODULE_ID}.${FLAG_GEAR}.wornAt`] = "";
@@ -722,7 +722,7 @@ export async function disguiseItem(item, apparent = {}) {
 export async function setApparent(item, change = {}) {
   if (!item) return;
   const existing = item.getFlag?.(MODULE_ID, ITEM_FLAGS.DISGUISE);
-  const apparent = { ...(existing?.apparent ?? {}), ...change };
+  const apparent = { ...existing?.apparent, ...change };
   if (!existing && apparent.description == null) apparent.description = "";
   await disguiseItem(item, apparent);
 }
@@ -745,7 +745,7 @@ export async function revealItem(item) {
 
 /** Is this item wearing an apparent identity? (GM-facing.) */
 export function isDisguised(item) {
-  return !!item?.getFlag?.(MODULE_ID, ITEM_FLAGS.DISGUISE);
+  return Boolean(item?.getFlag?.(MODULE_ID, ITEM_FLAGS.DISGUISE));
 }
 
 /* -------------------------------------------------------------------------- */

@@ -84,8 +84,8 @@ function wire(group, item) {
       event.preventDefault();
       event.stopPropagation();
       const handler = HANDLERS[control.dataset["gearRows"] ?? ""];
-      Promise.resolve(handler?.call({ document: item }, event, control)).catch((/** @type {unknown} */ err) => {
-        console.error(`${MODULE_ID} | gear effect rows press failed`, err);
+      Promise.resolve(handler?.call({ document: item }, event, control)).catch((/** @type {unknown} */ error) => {
+        console.error(`${MODULE_ID} | gear effect rows press failed`, error);
       });
     });
   }
@@ -137,15 +137,15 @@ export function installGearEffectSheet() {
       const group = root?.querySelector(`.${GEAR_ROWS_CLASS}`);
       const scroller = root && group ? scrollerOf(group, root) : null;
       if (scroller) pendingScroll.set(app, scroller.scrollTop);
-    } catch (err) {
-      console.error(`${MODULE_ID} | gear effect rows scroll read failed`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | gear effect rows scroll read failed`, error);
     }
   });
   Hooks.on("renderApplicationV2", (app, element) => {
     const root = elementOf(element);
     if (!root || !gearItem(app)) return;
-    place(app, root).catch((/** @type {unknown} */ err) => {
-      console.error(`${MODULE_ID} | gear effect rows injection failed`, err);
+    place(app, root).catch((/** @type {unknown} */ error) => {
+      console.error(`${MODULE_ID} | gear effect rows injection failed`, error);
     });
   });
 }

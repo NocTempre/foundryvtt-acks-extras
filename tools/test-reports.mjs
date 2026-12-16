@@ -94,7 +94,7 @@ same("tip: a player's waiting good", beliefTip({ ...tipBase, awaiting: true, isG
 same("tip: the Judge's waiting good names the market's demand", beliefTip({ ...tipBase, awaiting: true, isGM: true }), { key: "tip.awaitingGM", data: { truth: "+9" } });
 same("tip: the Judge's answered false figure is the Judge's own", beliefTip({ ...tipBase, outcome: "false", awaiting: false, isGM: true }).key, "tip.judgeSet");
 same("tip: the Judge's answered other figure is read from the market", beliefTip({ ...tipBase, awaiting: false, isGM: true }).key, "tip.marketNow");
-check("heldByParty: by party id",heldByParty({ partyId: "p1" }, { partyId: "p1" }));
+check("heldByParty: by party id", heldByParty({ partyId: "p1" }, { partyId: "p1" }));
 check("heldByParty: by member", heldByParty({ partyId: "px", assessorUuid: "Actor.a1" }, { partyId: "p1", memberUuids: ["Actor.a1"] }));
 check("heldByParty: a blank assessor is nobody's", !heldByParty({ partyId: "px", assessorUuid: "" }, { partyId: "p1", memberUuids: [""] }));
 
@@ -203,7 +203,7 @@ function makeActor(data) {
     async setFlag(scope, key, value) {
       (actor.flags[scope] ??= {})[key] = value;
     },
-    testUserPermission: (user) => !!user?.isGM || !!user?.owns?.includes(actor.id),
+    testUserPermission: (user) => Boolean(user?.isGM) || Boolean(user?.owns?.includes(actor.id)),
     async createEmbeddedDocuments(_type, rows) {
       return rows.map((row) => {
         const item = makeItem(actor, row);
@@ -222,7 +222,7 @@ function makeActor(data) {
 const gm = { id: "gm", isGM: true };
 const alice = { id: "alice", isGM: false, owns: [] };
 const bob = { id: "bob", isGM: false, owns: [] };
-globalThis.foundry = { utils: { deepClone: clone, randomID: rid, escapeHTML: (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#x27;" })[c]) } };
+globalThis.foundry = { utils: { deepClone: clone, randomID: rid, escapeHTML: (s) => String(s).replaceAll(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#x27;" })[c]) } };
 globalThis.ChatMessage = { create: async (message) => world.chat.push(message) };
 globalThis.CONST = { DOCUMENT_OWNERSHIP_LEVELS: { OBSERVER: 2 } };
 globalThis.Hooks = { once() {}, on() {}, callAll() {} };
@@ -247,7 +247,7 @@ globalThis.game = {
 };
 globalThis.fromUuidSync = (uuid) => world.actors.find((a) => a.uuid === uuid) ?? null;
 globalThis.fromUuid = async (uuid) => {
-  const [, actorId, , itemId] = String(uuid).split(".");
+  const [, actorId, , itemId] = String(uuid).split(".", 4);
   const actor = world.actors.find((a) => a.id === actorId);
   return itemId ? (actor?.items.find((i) => i.id === itemId) ?? null) : (actor ?? null);
 };
@@ -334,7 +334,7 @@ same("chooseVerdict: more goods than picks", chooseVerdict({ picks: 1, chosen: [
 same(
   "chooseVerdict: a good named twice or already believed costs nothing",
   chooseVerdict({ picks: 1, chosen: ["bb", "bb", "aa"], believed: ["aa"], catalog: CATALOG }),
-  { ok: true, categories: ["bb"] }
+  { ok: true, categories: ["bb"] },
 );
 
 const merchItem = (key) => ({ id: rid(), type: "acks-extras.merchandise", name: `Good ${key}`, uuid: `Item.${key}`, system: { key } });

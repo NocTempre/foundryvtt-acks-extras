@@ -51,43 +51,43 @@ import { FILES } from "./reference-lib.mjs";
 /** The tables under test, by extraction document. Each is one entry of `TABLE_EXTRACTIONS`. */
 const TABLES = {
   // Magic research, ritual casting and blood sacrifice: every table the readers in magic/research-tables.mjs parse.
-  magicResearch: [
+  "magicResearch": [
     "researchLadder", "researchLadderNote", "arcaneLifetime", "researchProse", "assistantProse", "libraryProse",
     "sampleProse", "workshopProse", "ritualCostProse", "ritualWorkshopProse", "sacrificeTraits", "divineLifetime", "powerOfSacrifice",
   ],
-  availability: ["equipmentAvailability", "marketRulesProse", "bargainingProse", "arrivalProse"], chargen: ["startingAge"],
-  magicItems: ["transactionsByMarketClass", "priceProse", "identifyProse"],
-  mercantile: [
+  "availability": ["equipmentAvailability", "marketRulesProse", "bargainingProse", "arrivalProse"], "chargen": ["startingAge"],
+  "magicItems": ["transactionsByMarketClass", "priceProse", "identifyProse"],
+  "mercantile": [
     "marketCharacteristics", "merchandiseTypes", "impactProse",
     "assessmentProse", "priceShiftProse", "negotiationProse", "tariffProse",
     "moorageRates",
   ],
-  construction: ["wageAndConstructionRates"],
+  "construction": ["wageAndConstructionRates"],
   // The trade routes' reach: a road and a water distance per market class.
-  demand: ["rangeOfTrade"],
-  settlement: ["marketClassByFamilies"],
+  "demand": ["rangeOfTrade"],
+  "settlement": ["marketClassByFamilies"],
   // The three figures lib/senses.mjs reads: the shadowy radius, Night Vision's multiple and a dark sense's default reach.
-  senses: ["shadowySensesProse", "nightVisionProse", "lightlessDefaultProse"],
+  "senses": ["shadowySensesProse", "nightVisionProse", "lightlessDefaultProse"],
   // The two figures lib/defenses.mjs reads: a resistant combatant's share of the damage and its saving throw modifier.
-  defenses: ["resistanceProse"],
+  "defenses": ["resistanceProse"],
   // The two natural results lib/throws.mjs reads: the one that fails and the one that succeeds for a proficient thrower;
   // and the size adjustment a size-adjusted saving throw takes per size category.
-  throws: ["throwProse", "sizeStep"],
+  "throws": ["throwProse", "sizeStep"],
   // What lib/escape.mjs reads for escaping a grabbed, restrained, webbed or wrestled creature, and lib/wounds.mjs for scarring and the cells of its wound tables.
-  conditions: ["escape"], wounds: ["scarring", "mortalAcid", "mortalArcane", "mortalCold", "mortalNecrotic", "mortalPiercing", "mortalPoisonous", "mortalSavage", "mortalSlashing", "tamperingLawful", "tamperingNeutral", "tamperingChaotic"],
+  "conditions": ["escape"], "wounds": ["scarring", "mortalAcid", "mortalArcane", "mortalCold", "mortalNecrotic", "mortalPiercing", "mortalPoisonous", "mortalSavage", "mortalSlashing", "tamperingLawful", "tamperingNeutral", "tamperingChaotic"],
   // The expedition speed grid and the sentences around it: the ratio, the hours of each day, the wilderness scale.
-  travel: ["expeditionRows", "expeditionProse"],
+  "travel": ["expeditionRows", "expeditionProse"],
   // The influence roller's two morale pages: a result column and a modifier
   // list each, every modifier with the wording of its own row.
-  morale: ["monsterMorale", "hirelingObedience"],
-  followers: ["arrivalLevel", "platoonSize", "classGrid", "troopTypesA", "troopTypesB", "companionProse"],
+  "morale": ["monsterMorale", "hirelingObedience"],
+  "followers": ["arrivalLevel", "platoonSize", "classGrid", "troopTypesA", "troopTypesB", "companionProse"],
   // The hiring offer: a result column and the two penalties beside it.
   // The loyalty roll's figure per level of apparent difference.
   // The three tone pages' modifier lists (diplomacy, intimidation, seduction).
   // The three tone pages' reaction tables and attitude modifiers, Hireling
   // Loyalty's and the Irrefusable Offer's result columns, the bribe tiers, the
   // Mystic Aura mark and the Character Aging grid.
-  influence: [
+  "influence": [
     "hiringOffer", "apparentLevel", "diplomacyModifiers", "intimidationModifiers", "seductionModifiers",
     "diplomacyReaction", "intimidationReaction", "seductionReaction",
     "diplomacyAttitude", "intimidationAttitude", "seductionAttitude",
@@ -101,13 +101,13 @@ const TABLES = {
   // The officer-role morale modifier: one signed figure.
   // The command ladder: three rungs, a minimum leader level and a count of each arm.
   // A mercenary officer's starting loyalty: one signed figure.
-  wages: ["henchmanLimit", "employerLevelCap", "levelMorale", "officerMorale", "specialistMorale", "treasureShare", "xpShare", "commandCapacity", "baseLoyalty", "mercenaryOfficers"],
+  "wages": ["henchmanLimit", "employerLevelCap", "levelMorale", "officerMorale", "specialistMorale", "treasureShare", "xpShare", "commandCapacity", "baseLoyalty", "mercenaryOfficers"],
   // The domain month: every table its procedure runs on.
   // The equipment document's two one-sentence figures: the sizes Weapon
   // Finesse takes and the unarmed strike's die; and item loss's six figures
   // and its materials grid; the special maneuvers' penalties, Combat
   // Trickery's figures, the weapon qualities' bonus and the hooked weapon's.
-  equipment: [
+  "equipment": [
     "weaponFinesse", "unarmedStrike", "itemLoss", "itemLossMaterials",
     "maneuverDisarm", "maneuverPenalties", "combatTrickery", "maneuverQualities", "hookedWeapon",
     "scavengedCaps",
@@ -117,15 +117,15 @@ const TABLES = {
     "weaponSwitch",
   ],
   // The ring place's capacity: one count the wear-slot reader answers from.
-  wearSlots: ["ringCapacity"],
-  gearAccess: ["retrieval"],
+  "wearSlots": ["ringCapacity"],
+  "gearAccess": ["retrieval"],
   // The four open proficiency families' example lists: what the selection picker's boxes are built from.
-  abilityVocab: ["artcraft", "labor", "performance", "profession"],
-  capacity: ["riderBody"],
-  voyages: ["voyagesProse"],
+  "abilityVocab": ["artcraft", "labor", "performance", "profession"],
+  "capacity": ["riderBody"],
+  "voyages": ["voyagesProse"],
   // The weapon lists' prose: the kinds each folio names, read into windows.
-  weaponProse: ["martialProse", "focusProse", "selectionProse", "narrowProse", "twoHandsFirst", "twoHandsSecond", "throwableProse", "damageTypeProse"],
-  domain: [
+  "weaponProse": ["martialProse", "focusProse", "selectionProse", "narrowProse", "twoHandsFirst", "twoHandsSecond", "throwableProse", "damageTypeProse"],
+  "domain": [
     "strongholdMinimum", "growth", "prestigeImmigration", "revenue", "expenses", "peace",
     "magistrateShare", "titles", "tribute", "tributeInefficiency", "baseMoraleModifiers",
     "personalAuthority", "moraleRoll", "moraleLevels", "moraleEffects",
@@ -136,28 +136,28 @@ const TABLES = {
   // default attribute score; the natural weapons each damage type is listed
   // against, the body forms, and the beastman organisation grids (village,
   // leaders, special troops, traits).
-  monsters: ["sizeFrontage", "sizeBands", "loadRule", "defaultScore", "strengthAttack", "naturalWeaponDamage", "bodyForms", "beastmanVillage", "beastmanLeaders", "beastmanSpecialTroops", "beastmanTraits", "beastmanEquipment", "beastmanTroopRules", "beastmanTraitRules", "beastmanOrganisation"],
+  "monsters": ["sizeFrontage", "sizeBands", "loadRule", "defaultScore", "strengthAttack", "naturalWeaponDamage", "bodyForms", "beastmanVillage", "beastmanLeaders", "beastmanSpecialTroops", "beastmanTraits", "beastmanEquipment", "beastmanTroopRules", "beastmanTraitRules", "beastmanOrganisation"],
   // The armour limits on abilities, and the weapon-narrowing penalty's two figures.
   "acks.classBuilder": ["thiefLimits", "tradeoffPenalty"],
   // The jumping, fall and squeezing figures, the Spelunking grids' stretch and targets
   // and their missed-throw outcomes, and the street's two dice.
   // The door grid and the bash paragraph likewise.
-  formation: ["jumpingProse", "jumpingLandingProse", "squeezingProse", "climbPaceProse", "crawlPaceProse", "balancePaceProse", "spelunkingGrid", "spelunkingOutcomeGrid", "doorGrid", "bashProse", "grappleProse", "rappelRigProse", "crawlRigProse", "belayProse"],
-  cityTravel: ["streetDieProse", "afterDarkProse"],
+  "formation": ["jumpingProse", "jumpingLandingProse", "squeezingProse", "climbPaceProse", "crawlPaceProse", "balancePaceProse", "spelunkingGrid", "spelunkingOutcomeGrid", "doorGrid", "bashProse", "grappleProse", "rappelRigProse", "crawlRigProse", "belayProse"],
+  "cityTravel": ["streetDieProse", "afterDarkProse"],
   // The cultures' name lists and appearance palettes, each read by the keys of
   // its page; a culture's name list may be in a supplement. The supplement's
   // caste split: three shares and four words, each read by key.
-  people: ["cultures", "cultureAppearance", "dwarvenCastes", "hirelingAttributes"],
+  "people": ["cultures", "cultureAppearance", "dwarvenCastes", "hirelingAttributes"],
   // The Judges Journal's treasure types, value bands and special-treasure lists.
-  treasure: Object.keys(TABLE_EXTRACTIONS.treasure.tables),
+  "treasure": Object.keys(TABLE_EXTRACTIONS.treasure.tables),
   // The Judges Journal's magic-item generation and arms-and-armour tables.
-  magicItemTables: Object.keys(TABLE_EXTRACTIONS.magicItemTables.tables),
+  "magicItemTables": Object.keys(TABLE_EXTRACTIONS.magicItemTables.tables),
   // The gnostic procedure's eight tables, all from the supplement.
-  gnosis: ["performanceGrid", "paceTable", "ceremonyDegree", "mishapTable", "implementCosts", "botchProse", "corruptionProse", "purificationProse"],
+  "gnosis": ["performanceGrid", "paceTable", "ceremonyDegree", "mishapTable", "implementCosts", "botchProse", "corruptionProse", "purificationProse"],
 };
 
 /** Whether an extraction's book is on this machine. */
-const haveBook = (book) => !!FILES[book] && fs.existsSync(FILES[book]);
+const haveBook = (book) => Boolean(FILES[book]) && fs.existsSync(FILES[book]);
 
 // The family's plate rides the overview entry as a second art instruction on the
 // register's named page, and carries no `box`: the upload falls back to a page
@@ -201,7 +201,7 @@ if (!NEEDED.length || NEEDED.some((b) => !haveBook(b))) {
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const isText = (v) => typeof v === "string" && v.trim() !== "";
 /** A dash or "n/a" cell: a market class the row never trades in. */
-const isNone = (t) => /^(?:-|—|–|n\/?a)$/i.test(String(t).trim());
+const isNone = (t) => /^(?:[\-—–]|n\/?a)$/i.test(String(t).trim());
 
 /** `take` micro-patterns whose value is one finite number. */
 const NUMERIC_TAKES = new Set(["int", "signedInt", "signed", "wordInt", "roman", "times", "pct", "sp", "gp", "num", "fractionWord"]);
@@ -258,7 +258,7 @@ function bandLadder(bands, key, fail, count) {
   if (!Array.isArray(bands)) return fail(`${key}: not an array`);
   if (bands.length !== count) return fail(`${key}: has ${bands.length} entries, expected ${count}`);
   if (bands[0]?.min !== null) fail(`${key}: first band is not open below`);
-  if (bands[bands.length - 1]?.max !== null) fail(`${key}: last band is not open above`);
+  if (bands.at(-1)?.max !== null) fail(`${key}: last band is not open above`);
   bands.forEach((b, i) => {
     const prev = bands[i - 1];
     if (prev && !(isNum(b.min) && isNum(prev.max) && b.min === prev.max + 1)) fail(`${key}: band ${i + 1} does not follow band ${i}`);
@@ -307,7 +307,7 @@ const VERIFY = {
       else if (isNum(r.pricePerStone) && !(r.priceStep < r.pricePerStone)) fail(`row ${r.type}: priceStep is not below pricePerStone`);
       classCells(r, extraction, r.type, fail, (c, w) => {
         if (!isText(c)) return fail(`${w}: empty or non-text`);
-        if (!isNone(c) && !Number.isFinite(Number(String(c).replace(/,/g, "")))) fail(`${w}: neither a dash nor a number the venture engine reads`);
+        if (!isNone(c) && !Number.isFinite(Number(String(c).replaceAll(",", "")))) fail(`${w}: neither a dash nor a number the venture engine reads`);
       });
     }
   },
@@ -344,7 +344,7 @@ const VERIFY = {
       if (r.max !== null && !isNum(r.max)) fail(`row ${r.label}: families band maximum is neither a number nor open`);
       if (!Number.isInteger(r.marketClass) || r.marketClass < 1 || r.marketClass > 6) fail(`row ${r.label}: marketClass is not a class numeral`);
     }
-    if (rows.length && rows[rows.length - 1].max !== null) fail("rows: the largest settlement band is not open above");
+    if (rows.length && rows.at(-1).max !== null) fail("rows: the largest settlement band is not open above");
   },
   "mercantile.assessmentProse": (out, extraction, fail) => {
     proseKeys(out, extraction, fail);
@@ -449,7 +449,7 @@ VERIFY["influence.irrefusableOffer"] = (out, extraction, fail) => {
 VERIFY["influence.bribeTiers"] = (out, extraction, fail) => {
   proseKeys(out, extraction, fail);
   const tiers = [out?.tier1, out?.tier2, out?.tier3];
-  if (!tiers.every((n) => Number.isInteger(n) && n > 0)) fail("tiers: not three positive whole numbers");
+  if (tiers.some((n) => !(Number.isInteger(n) && n > 0))) fail("tiers: not three positive whole numbers");
   else if (!(tiers[0] < tiers[1] && tiers[1] < tiers[2])) fail("tiers: not rising");
 };
 // The Mystic Aura mark: a roll total a 2d6 roll can reach.
@@ -647,7 +647,7 @@ VERIFY["followers.companionProse"] = (out, extraction, fail) => {
   const { engine, blank } = assembleFollowersTables(raw);
   for (const message of blank) fail(message);
   for (const key of ["followersByClass", "troopTypeTables", "companionLevel", "followerLoyalty"]) if (!engine[key]) fail(`${key}: not assembled`);
-  const letters = (text) => String(text).toLowerCase().replace(/[^\p{L}]/gu, "");
+  const letters = (text) => String(text).toLowerCase().replaceAll(/\P{L}/gu, "");
   const classes = Object.values(raw.classGrid ?? {});
   for (const rowsOfPage of [raw.troopTypesA, raw.troopTypesB]) {
     for (const row of Object.values(rowsOfPage ?? {})) {
@@ -772,7 +772,7 @@ const { codecFor, decodeTable, toDocsOf } = await import("../../scripts/lib/tabl
 await import("../../scripts/lib/wound-codecs.mjs");
 const { WOUND_FACES: FACES, woundBand: bandOf, woundTableProblems } = await import("../../scripts/importer/transforms/wound-cells.mjs");
 const { sameValue } = await import("../../scripts/importer/held-edits.mjs");
-const words = (s) => String(s ?? "").replace(/\s+/g, " ").trim();
+const words = (s) => String(s ?? "").replaceAll(/\s+/g, " ").trim();
 /** `out` as the readers parse it after the codec wrote and read it, or null with the reason told to `fail`. */
 function roundTrip(id, out, fail) {
   try {
@@ -780,7 +780,7 @@ function roundTrip(id, out, fail) {
     const back = decodeTable(`wounds.${id}`, docs.map(({ subKey, data }) => ({ subKey, doc: data })));
     if (!back.unread.length) return back.table;
     fail("round trip: a column of the table's own reads blank");
-  } catch (err) { fail(`round trip: the codec refused the table (${err?.constructor?.name ?? "Error"})`); }
+  } catch (error) { fail(`round trip: the codec refused the table (${error?.constructor?.name ?? "Error"})`); }
   return null;
 }
 VERIFY["wounds.scarring"] = (out, extraction, fail) => {
@@ -797,7 +797,7 @@ for (const id of Object.values((await import("../../scripts/lib/wounds.mjs")).WO
     for (let i = 1; table && i <= 8; i++) {
       const [was, now] = [out?.[`band${i}`], table[`band${i}`]];
       if (was?.__missing) { if (!now?.__missing) fail(`round trip: band${i} loses its missing marker`); continue; }
-      if (!was || !now) { if (!!now !== !!was) fail(`round trip: band${i} ${now ? "appears" : "is lost"}`); continue; }
+      if (!was || !now) { if (Boolean(now) !== Boolean(was)) fail(`round trip: band${i} ${now ? "appears" : "is lost"}`); continue; }
       const edges = bandOf(was.label, { first: i === 1, last: i === 8 });
       if (words(now.label) !== words(was.label)) fail(`round trip: band${i} label reads differently`);
       if (now.min !== edges?.min || now.max !== edges?.max) fail(`round trip: band${i} edges differ from its label's`);
@@ -858,7 +858,7 @@ VERIFY["monsters.sizeFrontage"] = (out, extraction, fail) => {
     else if (!parseFrontage(row[col.key])) fail(`${col.key}: parseFrontage reads no figure`);
   }
   for (const col of extraction.cellColumns) if (!SIZES[col.key]) fail(`${col.key}: not a size category the monsters feature declares`);
-  for (const key of Object.keys(SIZES)) if (!extraction.cellColumns.some((col) => col.key === key)) fail(`${key}: a declared size category the extraction does not read`);
+  for (const key of Object.keys(SIZES)) if (extraction.cellColumns.every((col) => !(col.key === key))) fail(`${key}: a declared size category the extraction does not read`);
 };
 // The size bands: a weight row and a height row, every category's cell read and
 // holding a band `parseBand` takes, each row a ladder (open below at the smallest
@@ -1041,7 +1041,7 @@ const FIGURE_KINDS = {
   outnumberedMorale: isSigned, targetCondition: isPlainText, targetBand: isPlainText, waivesCharge: isPlainText, waivesRun: isPlainText,
   outnumber: (v) => Array.isArray(v) && v.length === 2 && v.every(Number.isInteger),
   damage: (v) => Number.isInteger(v) || isDiceText(v),
-  naturalDice: (v) => !!v && typeof v === "object" && Object.values(v).every((d) => Array.isArray(d) && d.length > 0 && d.every(isText)),
+  naturalDice: (v) => Boolean(v) && typeof v === "object" && Object.values(v).every((d) => Array.isArray(d) && d.length > 0 && d.every(isText)),
   blast: (v) => Array.isArray(v) && v.length > 1 && v.every((b) => Number.isInteger(b.lb) && isDiceText(b.dice) && Number.isInteger(b.radius) && Array.isArray(b.types) && b.types.length > 0 && b.types.every((t) => DAMAGE_TYPES[t])),
 };
 const READS = {};
@@ -1122,7 +1122,7 @@ VERIFY["acks.classBuilder.thiefLimits"] = (out, extraction, fail) => {
   proseKeys(out, extraction, fail);
   const limits = parseArmourLimits(out);
   if (!limits?.names.length) fail("skills: no name read");
-  else if (limits.names.some((n) => !/^[A-Za-z][A-Za-z' -]*$/.test(n))) fail("skills: a name carries punctuation or a figure");
+  else if (limits.names.some((n) => !/^[A-Z][A-Z' -]*$/i.test(n))) fail("skills: a name carries punctuation or a figure");
   if (!limits?.armourMax) fail("forbidden: names no ladder word the consumer maps to a rung");
   if (limits?.noShield === null) fail("noShield: nothing read");
 };
@@ -1218,7 +1218,7 @@ VERIFY["formation.spelunkingOutcomeGrid"] = (out, extraction, fail) => {
     for (const which of ["fail", "botch"]) if (!table[kind]?.[which]) fail(`${kind}.${which}: the binding reads no outcome`);
   }
   const rates = assembleSpelunking({}, out).progress ?? {};
-  if (!Object.values(rates).some((rate) => rate.fail)) fail("progress: no failed-throw cell reads a rate");
+  if (Object.values(rates).every((rate) => !rate.fail)) fail("progress: no failed-throw cell reads a rate");
   // A duration is read only from a cell that counts rounds, and at least one outcome prints one.
   const counted = SPELUNKING_COLUMNS.flat().flatMap((kind) => ["fail", "botch"].map((which) => table[kind]?.[which])).filter((cell) => cell && "rounds" in cell);
   if (!counted.length) fail("rounds: no outcome cell reads a duration");
@@ -1270,7 +1270,7 @@ VERIFY["formation.grappleProse"] = (out, extraction, fail) => {
   const figures = assembleGrapple(out);
   missingFigures(figures, ["grappleRangePenalties", "grappleCounterweightAc", "grappleSlipBand"], fail);
   const bands = figures.grappleRangePenalties;
-  if (bands !== undefined && !bands.every((b, i) => [b.min, b.max, b.penalty].every(Number.isInteger) && b.penalty > 0 && (i === 0 || b.min > bands[i - 1].max))) fail("grappleRangePenalties: not ascending whole-number rows");
+  if (bands !== undefined && bands.some((b, i) => !([b.min, b.max, b.penalty].every(Number.isInteger) && b.penalty > 0 && (i === 0 || b.min > bands[i - 1].max)))) fail("grappleRangePenalties: not ascending whole-number rows");
   if (figures.grappleSlipBand !== undefined && !(figures.grappleSlipBand >= 1)) fail("grappleSlipBand: not a natural result");
 };
 // Rigging: each window must read through the binding's own parsers into its
@@ -1320,7 +1320,7 @@ for (const id of ["weaponProse.martialProse", "weaponProse.narrowProse"]) {
     nonEmptyWindow(out, extraction, fail);
     const options = parseOptions(out?.options);
     if (options.length < 2) fail("options: fewer than two numbered options read");
-    if (!options.some((nouns) => nouns.length)) fail("options: no option yields a noun");
+    if (options.every((nouns) => !nouns.length)) fail("options: no option yields a noun");
   };
 }
 // The Martial Training window must read as one contiguous marked list.
@@ -1429,8 +1429,8 @@ for (const [table, key] of [["spellBookBlank", "value"], ["spellBookScribing", "
 VERIFY["equipment.weaponSwitch"] = (out, extraction, fail) => {
   proseKeys(out, extraction, fail);
   for (const v of extraction.values) if (out?.[v.key] !== undefined && !["action", "free"].includes(out[v.key])) fail(`${v.key}: not an access cost id`);
-  const declared = extraction.values.map((v) => v.key);
-  for (const key of Object.keys(out ?? {})) if (!declared.includes(key)) fail(`${key}: a step no value declares`);
+  const declared = new Set(extraction.values.map((v) => v.key));
+  for (const key of Object.keys(out ?? {})) if (!declared.has(key)) fail(`${key}: a step no value declares`);
 };
 VERIFY["equipment.itemLossMaterials"] = (out, extraction, fail) => {
   for (const { key, row } of keyedRows(out, extraction, fail)) {
@@ -1529,7 +1529,7 @@ Object.assign(VERIFY, {
       const cells = extraction.cellColumns.map((c) => row[c.key]);
       // The header row is each column's hex across, in miles; the body rows are gp.
       const whole = key !== "hexMiles";
-      if (!cells.every((c) => isNum(c) && c > 0 && (!whole || Number.isInteger(c)))) fail(`row ${key}: a hex cell is not a positive ${whole ? "whole " : ""}number`);
+      if (cells.some((c) => !(isNum(c) && c > 0 && (!whole || Number.isInteger(c))))) fail(`row ${key}: a hex cell is not a positive ${whole ? "whole " : ""}number`);
       else ascending(cells, `row ${key} hex`, fail);
     }
   },
@@ -1658,12 +1658,12 @@ Object.assign(VERIFY, {
   },
   "domain.settlementInvestment": (out, extraction, fail) => {
     const rows = keyedRows(out, extraction, fail).map(({ row }) => row);
-    if (!rows.every((r) => Number.isInteger(r.investmentGp) && Number.isInteger(r.maxFamilies))) fail("rows: a step is not two whole numbers");
+    if (rows.some((r) => !(Number.isInteger(r.investmentGp) && Number.isInteger(r.maxFamilies)))) fail("rows: a step is not two whole numbers");
     ascending(rows.map((r) => r.investmentGp), "step investmentGp", fail);
     ascending(rows.map((r) => r.maxFamilies), "step maxFamilies", fail);
   },
   "domain.settlementRevenue": (out, extraction, fail) => {
-    const rows = keyedRows(out, extraction, fail).map(({ key, row }) => ({ key, ...row, ...(row.families ?? {}) }));
+    const rows = keyedRows(out, extraction, fail).map(({ key, row }) => ({ key, ...row, ...row.families }));
     for (const r of rows) {
       if (!isCountBand(r.families)) fail(`row ${r.key}: families is not a closed band`);
       if (!(isNum(r.tradeGp) && r.tradeGp > 0)) fail(`row ${r.key}: tradeGp is not above zero`);
@@ -1713,12 +1713,12 @@ Object.assign(VERIFY, {
   "gnosis.performanceGrid": (out, extraction, fail) => {
     const rows = keyedRows(out, extraction, fail).map(({ key, row }) => ({ key, cells: Array.from({ length: 10 }, (_, i) => row[`c${i + 1}`]) }));
     const scale = rows.find((r) => r.key === "columns")?.cells.map(Number);
-    if (!scale || !scale.every((n, i) => Number.isInteger(n) && (!i || n === scale[i - 1] + 1))) fail("columns: the header is not an ascending scale of whole numbers");
+    if (!scale || scale.some((n, i) => !(Number.isInteger(n) && (!i || n === scale[i - 1] + 1)))) fail("columns: the header is not an ascending scale of whole numbers");
     const body = rows.filter((r) => r.key !== "columns").map((r) => r.cells.map((c) => (/^-?\d+\+$/.test(String(c)) ? parseInt(c, 10) : NaN)));
     body.forEach((cells, i) => {
       if (cells.some(Number.isNaN)) fail(`row r${i + 1}: a cell is not a signed whole number and a plus`);
-      else if (!cells.every((n, j) => !j || n < cells[j - 1])) fail(`row r${i + 1}: cells do not fall along the row`);
-      else if (i && !cells.every((n, j) => n > body[i - 1][j])) fail(`row r${i + 1}: cells do not rise down the column`);
+      else if (cells.some((n, j) => !(!j || n < cells[j - 1]))) fail(`row r${i + 1}: cells do not fall along the row`);
+      else if (i && cells.some((n, j) => !(n > body[i - 1][j]))) fail(`row r${i + 1}: cells do not rise down the column`);
     });
   },
   "gnosis.paceTable": (out, extraction, fail) => {
@@ -1752,7 +1752,7 @@ Object.assign(VERIFY, {
       if (r.label !== i + 1) fail(`row r${i + 1}: the level is not the next whole number`);
       if (!/^[\d,]+gp$/.test(r.cost ?? "")) fail(`row r${i + 1}: cost is not a figure and gp`);
     });
-    ascending(rows.map((r) => parseInt(String(r.cost).replace(/,/g, ""), 10)), "cost", fail);
+    ascending(rows.map((r) => parseInt(String(r.cost).replaceAll(",", ""), 10)), "cost", fail);
   },
   // The gnostic prose figures: each count and multiplier a whole number above
   // zero (the multipliers are an amount of times, never a fraction), and the two
@@ -1950,9 +1950,7 @@ for (const [docId, ids] of Object.entries(TABLES)) {
       console.log(`  skip ${name} (${extraction.book} absent)`);
       continue;
     }
-    if (!extraction) { fail("no such extraction"); }
-    else if (!VERIFY[name]) { fail("no verifier registered for this table"); }
-    else {
+    if (!extraction) { fail("no such extraction"); } else if (!VERIFY[name]) { fail("no verifier registered for this table"); } else {
       try {
         const doc = await open(extraction.book);
         if (extraction.blocks) {
@@ -2000,8 +1998,8 @@ for (const [docId, ids] of Object.entries(TABLES)) {
             VERIFY[name](read, extraction, fail);
           }
         }
-      } catch (err) {
-        fail(`extraction threw (${err?.constructor?.name ?? "Error"})`);
+      } catch (error) {
+        fail(`extraction threw (${error?.constructor?.name ?? "Error"})`);
       }
     }
     checkedTables++;

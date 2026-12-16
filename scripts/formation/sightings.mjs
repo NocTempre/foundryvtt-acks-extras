@@ -41,7 +41,7 @@ export const ENCOUNTER_RESOLUTIONS = Object.freeze(["evaded", "parleyed", "fough
 
 const flagPath = (...keys) => ["flags", MODULE_ID, SIGHTINGS_FLAG, ...keys].join(".");
 
-const isGM = () => !!game.user?.isGM;
+const isGM = () => Boolean(game.user?.isGM);
 
 /** Every entry the party's feed holds, as copies, in no order; empty with no party actor. */
 export function sightingsOf(formation) {
@@ -97,13 +97,13 @@ export async function addSighting(formation, { kind, summary, data = {}, message
       summary,
       data: foundry.utils.deepClone(data),
       messageId: messageId || null,
-      secret: !!secret,
+      secret: Boolean(secret),
       revealed: false,
     };
     await actor.update({ [flagPath(entry.id)]: entry });
     return entry;
-  } catch (err) {
-    console.error(`${MODULE_ID} | a sighting could not be written; the card stands`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | a sighting could not be written; the card stands`, error);
     return null;
   }
 }
@@ -111,7 +111,7 @@ export async function addSighting(formation, { kind, summary, data = {}, message
 /** Merge a change into one entry; null where the entry is gone. */
 async function patchSighting(formation, id, change) {
   const actor = getPartyActor(formation ?? {});
-  if (!actor || !sightingsOf(formation).some((e) => e.id === id)) return null;
+  if (!actor || sightingsOf(formation).every((e) => !(e.id === id))) return null;
   await actor.update(Object.fromEntries(Object.entries(change).map(([key, value]) => [flagPath(id, key), value])));
   return true;
 }
@@ -171,11 +171,11 @@ export async function revealSighting(formation, id, { text = "" } = {}) {
     const { tellParty } = await import("./hex-stock-run.mjs");
     return (await tellParty(formation.id, entry.data.told, { sightingId: entry.id })) ? true : null;
   }
-  const words = String(text ?? "").replace(/\s+/g, " ").trim();
+  const words = String(text ?? "").replaceAll(/\s+/g, " ").trim();
   if (entry.summary !== "encounterJudge" || !words) return null;
   const message = await announce(formation, words);
-  const night = !!entry.data?.night;
-  const seen = { summary: "encounterSeen", "data.night": night, "data.text": words, messageId: message?.id ?? null };
+  const night = Boolean(entry.data?.night);
+  const seen = { "summary": "encounterSeen", "data.night": night, "data.text": words, "messageId": message?.id ?? null };
   const publicId = entry.data?.publicId;
   if (!(publicId && (await patchSighting(formation, publicId, seen)))) {
     await addSighting(formation, { kind: "encounter", summary: "encounterSeen", data: { night, text: words }, messageId: message?.id ?? null });
@@ -289,9 +289,9 @@ export function sightingsView(formation, { gm = isGM() } = {}) {
       meta: metaOf(e, { showHex }),
       lines: sightingLines(e).filter(Boolean),
       messageId: e.messageId ?? null,
-      secret: !!e.secret,
-      revealed: !!e.revealed,
+      secret: Boolean(e.secret),
+      revealed: Boolean(e.revealed),
       ...(gm ? { data: e.data ?? {} } : {}),
     }));
-  return { rows, count: rows.length, canClear: !!getPartyActor(formation ?? {})?.isOwner };
+  return { rows, count: rows.length, canClear: Boolean(getPartyActor(formation ?? {})?.isOwner) };
 }

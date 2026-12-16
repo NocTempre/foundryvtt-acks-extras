@@ -291,7 +291,7 @@ export async function markFell(formation, actorId, { crossingId = null } = {}) {
   // A member with a belayer named is caught or not by that throw (`belayFall`).
   const belay = await belayFall(formation, crossing, actorId);
   const caught = belay?.engaged === true && belay.held;
-  const set = caught ? { state: STALLED, "last.belayed": true } : { state: "fell", ...(belay?.engaged && belay.rope ? { belayFall: belay.rope } : {}) };
+  const set = caught ? { "state": STALLED, "last.belayed": true } : { state: "fell", ...(belay?.engaged && belay.rope ? { belayFall: belay.rope } : {}) };
   const patches = [{ id: actorId, set, unset: record?.balance?.due === true ? ["balance.due"] : [] }, ...(belay?.engaged ? belay.others : [])];
   if (!(await writeMemberPatches(formation, crossing.id, patches))) return { ok: false, refused: "stale" };
   if (!caught) await syncHeld(carriersOf(entry.member), crossing.id, []);
@@ -372,7 +372,7 @@ export function hookView(crossing, entries, { canSetup }) {
       }),
       tip: chosen ? targetTip(crossing, chosen.row) : hookCite(),
     },
-    canThrow: !!press,
+    canThrow: Boolean(press),
     label: loc(press?.row.warn ? "crossing.hook.throwAnyway" : "crossing.hook.throw"),
     said: blocked ? refusalText(blocked.row.refusal, blocked.entry.actor) : "",
     chip: chipOf(hook),
@@ -397,7 +397,7 @@ function rigRowOf(crossing, entry, seat, step = null) {
   return rigRow({
     kind: crossing.kind,
     rig: crossing.rig ?? null,
-    ropeFixed: !!crossing.ropeFixed,
+    ropeFixed: Boolean(crossing.ropeFixed),
     ropes: crossing.ropes,
     figures: rigFigures(crossing.kind),
     step,
@@ -500,7 +500,7 @@ export async function setRigger(formation, actorId, { crossingId = null } = {}) 
   if (crossingId !== null && crossingId !== crossing.id) return { ok: false, refused: "stale" };
   if (!RIG_KINDS.includes(crossing.kind)) return { ok: false, refused: "notRig" };
   if (!crossing.rig || rigNext({ kind: crossing.kind, rig: crossing.rig }) !== "done") return { ok: false, refused: "none" };
-  if (!crossingMembers(formation).some((e) => e.member.actorId === actorId)) return { ok: false, refused: "member" };
+  if (crossingMembers(formation).every((e) => !(e.member.actorId === actorId))) return { ok: false, refused: "member" };
   await getPartyActor(formation).update({ [crossingPath("rig.by")]: actorId });
   return { ok: true };
 }
@@ -529,7 +529,7 @@ function rigView(formation, crossing, entries, { canSetup }) {
   const judge = game.user.isGM;
   const crawl = crossing.kind !== "rappel";
   const next = rigNext({ kind: crossing.kind, rig: crossing.rig ?? null });
-  const rigged = !!crossing.ropeFixed || next === "done";
+  const rigged = Boolean(crossing.ropeFixed) || next === "done";
   const seated = entries
     .map((entry) => ({ entry, seat: { judge, owns: judge || (entry.actor.isOwner ?? false) } }))
     .filter(({ seat }) => seat.owns)
@@ -537,8 +537,8 @@ function rigView(formation, crossing, entries, { canSetup }) {
       entry,
       row: next === "hook" ? rowOf(crossing, entry, seat) : rigRowOf(crossing, entry, seat),
     }));
-  const open = seated.filter(({ row }) => row.can);
-  const chosen = seated.find(({ entry }) => entry.member.actorId === crossing.rig?.by) ?? open[0] ?? seated[0] ?? null;
+  const open = seated.find(({ row }) => row.can);
+  const chosen = seated.find(({ entry }) => entry.member.actorId === crossing.rig?.by) ?? open ?? seated[0] ?? null;
   const press = rigged || !chosen ? null : chosen.row;
   const blocked = !rigged && press && !press.can && press.refusal?.cls !== "absence" ? press : null;
   return {
@@ -560,10 +560,10 @@ function rigView(formation, crossing, entries, { canSetup }) {
     rigged: rigged ? { label: loc("crossing.rig.rigged"), tip: rigCite() } : null,
     button: !rigged && next && next !== "done" && press?.can
       ? {
-        step: next,
-        label: loc(press.warn ? `crossing.rig.button.${next}Anyway` : `crossing.rig.button.${next}`),
-        tip: [loc("crossing.rig.stepTip"), rigCite()].join(" · "),
-      }
+          step: next,
+          label: loc(press.warn ? `crossing.rig.button.${next}Anyway` : `crossing.rig.button.${next}`),
+          tip: [loc("crossing.rig.stepTip"), rigCite()].join(" · "),
+        }
       : null,
     said: blocked ? refusalText(blocked.refusal, chosen.entry.actor) : "",
     load: crawl ? loadChip(formation, crossing) : null,
@@ -812,7 +812,7 @@ export async function belayFall(formation, crossing, climberId) {
     const record = crossing.members?.[step.id] ?? null;
     const free = !step.by || skipped.has(step.id);
     if (!free && step.held) {
-      out.others.push({ id: step.id, set: record?.state === "across" ? { "last.belayed": true } : { state: STALLED, "last.belayed": true } });
+      out.others.push({ id: step.id, set: record?.state === "across" ? { "last.belayed": true } : { "state": STALLED, "last.belayed": true } });
       foot.push(loc("crossing.belay.stalled", { name: entry.actor.name }));
       continue;
     }
@@ -891,7 +891,7 @@ export function belayView(formation, crossing, entries, entry) {
       disabled: !row.can,
     });
   }
-  if (named && !listed.some(({ e }) => e === named)) options.push({ value: named.member.actorId, label: named.actor.name, selected: true, disabled: true });
+  if (named && listed.every(({ e }) => !(e === named))) options.push({ value: named.member.actorId, label: named.actor.name, selected: true, disabled: true });
   const last = record?.last ?? null;
   return {
     actorId: climberId,

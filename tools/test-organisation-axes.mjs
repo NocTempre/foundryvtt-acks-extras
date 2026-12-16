@@ -109,7 +109,7 @@ t.axes[0].options = t.options;
 eq("a template none of whose variants is a table column gains no axis", organisationAxes({ ...t, org, labels }), []);
 t = fresh();
 organisationAxes({ ...t, org: { ...org, equipment: { rows: [], cite: null } }, labels });
-check("no equipment rows, no gear axis", !t.axes.some((a) => a.key === GEAR_AXIS));
+check("no equipment rows, no gear axis", t.axes.every((a) => !(a.key === GEAR_AXIS)));
 
 /* --- the cells --------------------------------------------------------------------- */
 t = fresh();
@@ -173,7 +173,7 @@ const base = () => ({
 });
 const alba = variantOptions()[0];
 let resolved = base();
-let grade = applyGeneratedLeaderGrade(resolved, { variantOption: alba, org, ladder, ladderCite: "XX r" });
+const grade = applyGeneratedLeaderGrade(resolved, { variantOption: alba, org, ladder, ladderCite: "XX r" });
 check("the grade writes armour class, hit points and rating, the damage total and the throw moved by the ladder", resolved.system.ac.value === 8 && resolved.system.hp.max === 9 && resolved.system.hp.hd === "2d8" && resolved.system.damage.mod.melee === 1 && resolved.system.damage.mod.missile === 1 && resolved.system.attack.throw === 10);
 check("its saves move with the rating and its source is recorded with the armour words", resolved.system.saves != null && resolved.flags[MID].extras.derived.leader.source === "table" && resolved.flags[MID].extras.derived.leader.armour === "felt" && resolved.flags[MID].extras.derived.leader.cite === "XX p. 1");
 eq("the printed die is recorded on the grade and written as the by-weapon attack's formula, its types and mark kept", [grade.die, resolved.items.length, resolved.items[0].system.damage.base], ["1d8", 1, { formula: "1d8", types: ["slashing"], extraordinary: true }]);
@@ -234,7 +234,7 @@ g = gen({ troop: "ra", role: "drudge" });
 check("a dependant takes no troop figure", g.r.system.ac.value === 5 && g.r.system.attack.mod.melee === 0 && g.r.items.length === 0);
 let warned = "";
 g = gen({ troop: "ra", role: "standard" }, {}, { findProficiency: () => null, warn: (m) => (warned = m) });
-check("a proficiency no name answers to writes none and is reported", g.r.items.length === 1 && g.r.items[0].name === "Row A" && /no proficiency/.test(warned) && g.ex.organisation.proficiencies[0].found === false);
+check("a proficiency no name answers to writes none and is reported", g.r.items.length === 1 && g.r.items[0].name === "Row A" && warned.includes("no proficiency") && g.ex.organisation.proficiencies[0].found === false);
 g = gen({ trait: "tb", role: "standard" });
 check("a gated trait writes no damage and no morale to the actor, and records its figures", g.r.system.damage.mod.melee === 0 && g.r.system.details.morale === 0 && g.ex.organisation.trait.figures.outnumber.join() === "2,1");
 g = gen({ trait: "tc", role: "standard" });
@@ -296,7 +296,7 @@ w = withGear(["gr"]);
 eq("an armour rider writes an ability with a maneuverRider row naming the two manoeuvres and the dice", w.abilities[0].flags[MID].extras.effects, [{ type: "modifier", target: "maneuverRider", maneuvers: ["overrun", "wrestling"], dice: "1d4" }]);
 check("a rider writes no armour class part", w.r.system.ac.value === 5 && w.d === null);
 w = withGear(["gh"]);
-eq("a hooked row flags the melee weapons and leaves the missile one and the ability alone", w.items.map((i) => !!i.flags?.[MID]?.hooked), [true, false, true, false]);
+eq("a hooked row flags the melee weapons and leaves the missile one and the ability alone", w.items.map((i) => Boolean(i.flags?.[MID]?.hooked)), [true, false, true, false]);
 check("and mints no ability item", w.abilities.length === 0);
 w = withGear(["gz", "gb"]);
 check("a row whose figures are blank, a die text that is no die and a zero reduction write nothing", w.abilities.length === 0 && w.r.system.ac.value === 5 && w.d === null && w.items.length === 4 && w.items.every((i) => !i.flags));
@@ -457,7 +457,7 @@ check("two bumps from two rows sum, each row listed", (() => {
     applyGeneratedOrganisation(r, { choices: { troop: "ra", role: "standard" }, org: { ...org, troopRules: { cite: "XX p. 2", rows: [{ key: "ra", label: "Row A", figures: base }] } } });
     return r;
   })();
-  check("a troop row with the same figures writes no engaged row and lists nothing", troopRun.items.every((i) => !(i.flags?.[MID]?.extras?.effects ?? []).some((x) => x.key === "engaged")) && troopRun.flags[MID].extras.organisation.unresolved === undefined);
+  check("a troop row with the same figures writes no engaged row and lists nothing", troopRun.items.every((i) => (i.flags?.[MID]?.extras?.effects ?? []).every((x) => !(x.key === "engaged"))) && troopRun.flags[MID].extras.organisation.unresolved === undefined);
 }
 
 /* --- natural attacks ------------------------------------------------------------------ */
@@ -578,7 +578,7 @@ eq("a troop's three figures give three specs on one ability item named by the ro
 eq("the surprise part is the opponent's, ungated, with the figure's own sign", specOf(u.specs, "surprise"), { type: "modifier", target: "surprise", appliesTo: "opponent", value: -3 });
 const gateExpected = { kind: "allOf", of: [{ kind: "targetCondition", condition: "blinded" }, { kind: "rangeBand", band: ["melee", "medium"] }] };
 eq("the attack figure and the dice multiple carry the target's folded condition and melee plus the band word", [specOf(u.specs, "attackThrow"), specOf(u.specs, "damageDice")], [{ type: "modifier", target: "attackThrow", value: 5, gate: gateExpected }, { type: "modifier", target: "damageDice", value: 3, gate: gateExpected }]);
-check("the standing attack figure is never also a gated spec", u.r.system.attack.mod.melee === 1 && !u.specs.some((s) => s.value === 1));
+check("the standing attack figure is never also a gated spec", u.r.system.attack.mod.melee === 1 && u.specs.every((s) => !(s.value === 1)));
 eq("a band word that is melee gives melee alone", specOf(run({ troop: "xa" }, orgWith([{ key: "xa", label: "T", figures: { ...fullTroop, targetBand: "Melee" } }], [])).specs, "attackThrow").gate.of[1].band, ["melee"]);
 
 u = run({ troop: "xa" }, orgWith([{ key: "xa", label: "T", figures: { ...fullTroop, targetCondition: "Zzzzzz" } }], []));

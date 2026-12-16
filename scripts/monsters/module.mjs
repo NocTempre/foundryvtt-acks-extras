@@ -133,7 +133,7 @@ Hooks.once("init", () => {
   // What the group sheet's kit strip and a body's kit line say, and the press that opens the Kits window (contract `group-kits`, docs/lib/API.md).
   services.register("group-kits", groupKitsService);
   // What a kit suits, as a group on the bundle item sheet.
-  registerKitSuits();  // A beastman defeated or dead loses its grog (the defeated status, on the primary GM's window).
+  registerKitSuits(); // A beastman defeated or dead loses its grog (the defeated status, on the primary GM's window).
   installGrogBreakage();
   // A monster's entered Strength, as rows on the attack throw and the damage roll of an attack it makes (lib's attack seam asks the contributor).
   registerStrengthContributor();
@@ -147,8 +147,8 @@ Hooks.once("init", () => {
   // `init` leaves the rest of the hook dead.
   try {
     expectTables("monsters", ["attackThrowByHd", "fighterSaves", "leaderLadder", "leaderSteps", "beastmanTroops", "beastmenByType", "damageDieConversion", "beastmanVillage", "beastmanLeaders", "beastmanSpecialTroops", "beastmanTraits", "beastmanTroopRules", "beastmanEquipment", "beastmanTraitRules", "beastmanOrganisation", "beastmanLoadouts", "loadoutsPage207", "loadoutsPages217To231", "loadoutsPage244", "loadoutsLeader219", "loadoutsLeader221", "loadoutsGuard221", "loadoutsLeader225", "loadoutsLeader231"]);
-  } catch (err) {
-    console.warn(`${MODULE_ID} | monster tables not declared`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | monster tables not declared`, error);
   }
 
   // A troop or a trait choice grants proficiencies matched against the library's ability definitions, so a generation that made one loads them first.
@@ -169,13 +169,13 @@ Hooks.once("init", () => {
       const variantOption = variantOptionOf(template, choices?.variant);
       const ladder = importedThrowLadder();
       applyGeneratedLeaderGrade(resolved, { variantOption, org, ladder: ladder.rows, ladderCite: ladder.cite });
-    } catch (err) {
-      console.warn(`${MODULE_ID} | leader grade not applied`, err);
+    } catch (error) {
+      console.warn(`${MODULE_ID} | leader grade not applied`, error);
     }
     try {
       applyGeneratedKit(resolved, { kits: importedKits(), noteLine: (kit) => `<p>${loc("kit.note", { label: escape(kit.label ?? ""), note: escape(kit.note || "—"), cite: escape(kit.cite || "—") })}</p>` });
-    } catch (err) {
-      console.warn(`${MODULE_ID} | kit not applied`, err);
+    } catch (error) {
+      console.warn(`${MODULE_ID} | kit not applied`, error);
     }
     try {
       applyGeneratedOrganisation(resolved, {
@@ -189,8 +189,8 @@ Hooks.once("init", () => {
         warn: (message) => console.warn(`${MODULE_ID} | organisation: ${message}`),
         loc,
       });
-    } catch (err) {
-      console.warn(`${MODULE_ID} | organisation not applied`, err);
+    } catch (error) {
+      console.warn(`${MODULE_ID} | organisation not applied`, error);
     }
   });
 
@@ -200,8 +200,8 @@ Hooks.once("init", () => {
   // with the lib.
   try {
     foundry.applications.handlebars.loadTemplates([...MONSTER_SHEET_TEMPLATES]);
-  } catch (err) {
-    console.warn(`${MODULE_ID} | template preload skipped`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | template preload skipped`, error);
   }
 });
 
@@ -249,7 +249,7 @@ Hooks.once("ready", () => {
   // bands adopt the shared shape; capacity answers once".
   primaryGMSettled()
     .then((primary) => primary && migrateDefenseBands())
-    .catch((err) => console.error(`${MODULE_ID} | defence-band effects sweep failed`, err));
+    .catch((error) => console.error(`${MODULE_ID} | defence-band effects sweep failed`, error));
 });
 
 /** Parse one comma-joined effects string into the closed sets. */
@@ -318,7 +318,7 @@ Hooks.on("getActorContextOptions", (_directory, options) => {
   options.push({
     label: "ACKS-MONSTERS.context.openFull",
     icon: '<i class="fa-solid fa-dragon"></i>',
-    visible: (li) => !!FullMonsterSheet && sheetTypes.includes(findActor(li)?.type),
+    visible: (li) => Boolean(FullMonsterSheet) && sheetTypes.includes(findActor(li)?.type),
     onClick: (_event, li) => {
       const actor = findActor(li);
       if (!actor || !FullMonsterSheet) return;

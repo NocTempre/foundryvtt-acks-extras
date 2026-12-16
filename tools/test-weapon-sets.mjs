@@ -118,12 +118,12 @@ const item = (id, name, type, { equipped = false, flags = {}, quantity, sysType,
     update: async (change) => it.apply(change),
     delete: async () => {
       const at = it.parent.items.indexOf(it);
-      if (at >= 0) it.parent.items.splice(at, 1);
+      if (at !== -1) it.parent.items.splice(at, 1);
     },
   };
   return it;
 };
-const weapon = (id, name, over = {}) => item(id, name, "weapon", { ...over, system: { melee: !over.missile, missile: !!over.missile, ...(over.system ?? {}) } });
+const weapon = (id, name, over = {}) => item(id, name, "weapon", { ...over, system: { melee: !over.missile, missile: Boolean(over.missile), ...over.system } });
 const shield = (id, over = {}) => item(id, "Shield", "armor", { ...over, sysType: "shield" });
 const suit = (id, name, over = {}) => item(id, name, "armor", { ...over, sysType: "heavy" });
 const pack = (id, access) => item(id, "Satchel", "item", { flags: { gear: { access, holds: true, capacity: 5 } } });
@@ -177,7 +177,8 @@ const costId = (table, step) => table[step] ?? null;
 const stepsOf = (plan) => plan.steps.map((s) => s.step).join();
 const ids = (xs) => xs.map((x) => x.item?.id ?? x.id).join();
 
-const SW = "acksSw", SH = "acksSh";
+const SW = "acksSw";
+const SH = "acksSh";
 /** Sword and shield in hand; a bow and a two-handed sword resting; both sets saved. */
 const fighter = (extra = [], options = {}) => {
   const sword = weapon("sw", "Sword", { equipped: true, flags: { hand: "main" } });
@@ -297,7 +298,7 @@ for (const table of TABLES) {
   plan = planSwitch(a, "ranged", GESTURES.dropDraw);
   check("drop and draw: the sword is dropped as the bow is drawn, the shield slung", stepsOf(plan) === "drop,readyShield" && plan.outgoing.map((o) => o.how).join() === "drop,sling");
   check("the drop names the weapon out and the weapon in", same(plan.steps[0].items.map((i) => i.id), ["sw", "bw"]) && ids(plan.incoming) === "bw");
-  check("the pair reads the drop's table cost and its page, and no draw is left over", plan.steps[0].cost === costId(table, "drop") && plan.steps[0].cite === "XX p. 7" && !plan.steps.some((s) => s.step === "draw"));
+  check("the pair reads the drop's table cost and its page, and no draw is left over", plan.steps[0].cost === costId(table, "drop") && plan.steps[0].cite === "XX p. 7" && plan.steps.every((s) => !(s.step === "draw")));
   check("so the total counts the drop and the shield", plan.total === ([costId(table, "drop"), costId(table, "readyShield")].filter((c) => c === "action").length || "free"));
 
   // More weapons in than out: the pair, then a lone draw nothing printed covers.
@@ -662,7 +663,7 @@ clearTable();
   const t = (key, data = {}) => {
     const v = key.split(".").reduce((o, k) => o?.[k], T);
     if (typeof v !== "string") throw new Error(`no lang key ${key}`);
-    return v.replace(/\{(\w+)\}/g, (_, k) => data[k] ?? "");
+    return v.replaceAll(/\{(\w+)\}/g, (_, k) => data[k] ?? "");
   };
   const V = await import(new URL("equipment/weapon-set-view.mjs", S));
   const { slotChoices } = WS;
@@ -758,7 +759,7 @@ clearTable();
   check("a versatile main weapon alone offers a grip, the stored one selected", aloneRow.grip && same(aloneRow.grip.options.map((o) => o.value), ["", "1h", "2h"]) && aloneRow.grip.value === "2h" && aloneRow.grip.options.find((o) => o.selected).label === t("grip.2h"));
   const armed = () => world([weapon("sw", "Sword", { equipped: true }), weapon("dg", "Dagger"), weapon("tw", "Two-Handed Sword"), weapon("bw", "Short Bow", { missile: true }), shield("sh")], { flags: { weaponSets: { melee: { main: "sw", off: "dg" } } } });
   const offered = armed();
-  check("the main list leaves out the off hand's item, and the off list the main hand's", !slotChoices(offered, "melee").main.some((i) => i.id === "dg") && !slotChoices(offered, "melee").off.some((i) => i.id === "sw"));
+  check("the main list leaves out the off hand's item, and the off list the main hand's", slotChoices(offered, "melee").main.every((i) => !(i.id === "dg")) && slotChoices(offered, "melee").off.every((i) => !(i.id === "sw")));
   let accepted = true;
   let tried = 0;
   for (const slot of ["main", "off"]) {

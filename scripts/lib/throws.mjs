@@ -326,7 +326,7 @@ export function attackDie() {
  */
 export function explodedD20(formula) {
   if (typeof formula !== "string" || !explodesTwenties()) return formula;
-  return formula.replace(/^(?<die>\s*1d20)(?!\w)/iu, "$<die>x");
+  return formula.replace(/^(?<die>\s*1d20)\b/iu, "$<die>x");
 }
 
 /**

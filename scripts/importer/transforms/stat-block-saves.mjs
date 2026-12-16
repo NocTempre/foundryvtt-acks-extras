@@ -33,7 +33,7 @@ export function savesOf({ abbr = "", level = null, className = "", hd = null } =
     const at = String(abbr).trim().toUpperCase() === "NH" ? 0 : Number.isFinite(level) ? level : 0;
     return { saveAs: { class: cls, level: at }, saves: monsterSaveRow({ class: cls, level: at }), unmapped: false };
   }
-  const named = String(className).toLowerCase().replace(/[^a-z]/g, "");
+  const named = String(className).toLowerCase().replaceAll(/[^a-z]/g, "");
   if (named) {
     const at = Number.isFinite(level) ? level : 0;
     const key = Object.keys(SAVE_CLASSES).find((k) => k.toLowerCase() === named);

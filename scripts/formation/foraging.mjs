@@ -32,7 +32,7 @@ const table = (key) => optTable(FORAGING_DOC, key);
  * without a throw.
  */
 export function standingWaterOf(travel) {
-  return !!travel?.camp?.water
+  return Boolean(travel?.camp?.water)
     || travel?.following === "river"
     || ENCOUNTER_TERRAINS[travel?.encounterTerrain]?.ground === null;
 }
@@ -101,11 +101,11 @@ export function forageSpecsOf(common, foragers = []) {
   const price = (survival, willingToSteal) => forageSpec({ ...common, survival, willingToSteal });
   const survival = foragers.some((f) => f.survival);
   const party = price(survival, foragers.some((f) => f.willingToSteal));
-  const own = foragers.map((f) => price(party.perParty ? survival : !!f.survival, !!f.willingToSteal));
+  const own = foragers.map((f) => price(party.perParty ? survival : Boolean(f.survival), Boolean(f.willingToSteal)));
   const holds = (s, n) => foragers[n].eligible !== false && s.target === party.target && s.bonus === party.bonus;
   if (!party.ok || party.automatic) return { own, party, best: -1 };
   const skilled = own.findIndex((s, n) => foragers[n].survival && holds(s, n));
-  return { own, party, best: skilled >= 0 ? skilled : own.findIndex(holds) };
+  return { own, party, best: skilled !== -1 ? skilled : own.findIndex(holds) };
 }
 
 /**
@@ -186,5 +186,5 @@ export function grazingSpec({ kind = "", terrain = "", native = false } = {}) {
 
 /** True once the registry can resolve any of this. */
 export function foragingReady() {
-  return !!table("targets") || numOrNull(table("huntTarget")) != null;
+  return Boolean(table("targets")) || numOrNull(table("huntTarget")) != null;
 }

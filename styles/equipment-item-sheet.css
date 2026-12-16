@@ -34,10 +34,12 @@
   --acks-extras-rail-right: calc(34px * var(--acks-extras-k));
   --acks-extras-rail-editor: calc(28px * var(--acks-extras-k));
   --acks-extras-art: calc(118px * var(--acks-extras-k));
+
   /* Per-cell fill (the capacity cell writes its own percentage inline) and
      the aura ring's colour (set by the school class on the art). */
   --acks-extras-fill: 0%;
   --acks-extras-aura: var(--acks-ink-soft);
+
   /* 620px is the design's width and the floor is lower, so the window still
      fits a small display and may be dragged wider with the prose column taking
      the slack. Neither carries the ratio here: `width` is shadowed by the
@@ -48,6 +50,7 @@
      the type size. */
   width: 620px;
   min-width: 420px;
+
   /* GEOMETRY ONLY. Ground, ink and frame belong to the `.acks-ui` dress
      (vendor/acks-design/foundry.css § 2) — never to this class. The dress
      out-specifies a bare root class, so a ground named here is inert while the
@@ -66,10 +69,12 @@
 .acks-extras-item-sheet.application .acks-extras-item-sheet__content {
   padding: 0;
   overflow: visible;
+
   /* A flex column's automatic minimum is its content: without this the scroll
      region below keeps its capped height in a window resized shorter, and the
      window clips it instead of the region scrolling. */
   min-height: 0;
+
   /* Re-take the type from core: `.window-content` carries a font-size of its
      own and is what every panel below inherits from, so the size set on the
      frame stops here without this. */
@@ -78,6 +83,7 @@
 
 .acks-extras-item-sheet__scroll {
   position: relative;
+
   /* Auto-height windows cap at the viewport; a hand-resized window hands the
      scroll region its explicit height through the flex column. */
   flex: 1 1 auto;
@@ -168,7 +174,7 @@
   display: inline-flex;
   align-items: center;
   padding: var(--acks-sp-1) var(--acks-sp-3);
-  border: var(--acks-rule-hair) solid currentColor;
+  border: var(--acks-rule-hair) solid currentcolor;
   font-family: var(--acks-caps-font, var(--acks-font-display));
   font-size: calc(10px * var(--acks-extras-k));
   font-weight: var(--acks-caps-weight, var(--acks-weight-bold));

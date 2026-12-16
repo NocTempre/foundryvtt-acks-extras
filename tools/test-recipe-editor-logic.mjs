@@ -25,10 +25,10 @@ const t = (name, fn) => tests.push([name, fn]);
 /** A part in the stored shape, as the import writes it. */
 const part = (key, role, over = {}) => ({
   key, origin: REGISTER_ORIGIN, label: over.label ?? key, role,
-  source: { uuid: "", templateCell: "", stat: "", name: "", ...(over.source ?? {}) },
-  count: { dice: "", literal: null, ratioOf: "", percent: null, round: "", perUnit: "", forEvery: null, ...(over.count ?? {}) },
+  source: { uuid: "", templateCell: "", stat: "", name: "", ...over.source },
+  count: { dice: "", literal: null, ratioOf: "", percent: null, round: "", perUnit: "", forEvery: null, ...over.count },
   chance: over.chance ?? null,
-  when: { state: "", place: "", units: [], ...(over.when ?? {}) },
+  when: { state: "", place: "", units: [], ...over.when },
   branch: { group: "", band: "" },
   moraleWhileAlive: over.moraleWhileAlive ?? null, fixedHp: over.fixedHp ?? null, cite: over.cite ?? "XX p. 1", basis: over.basis ?? "page",
 });
@@ -266,7 +266,7 @@ t("a Judge's part is keyed _<id>, has a blank origin and nothing printed; one st
   let n = 0;
   const twice = addPart(plain.recipe, { newId: () => ["abc", "abc", "xyz"][n++] });
   assert.equal(twice.key, "_xyz", "a key the recipe holds is not reused");
-  assert.match(addPart([]).key, /^_[A-Za-z0-9]{16}$/, "with no maker, a random id");
+  assert.match(addPart([]).key, /^_[A-Z0-9]{16}$/i, "with no maker, a random id");
   assert.equal(IMPORT.length, 6, "the input is not edited");
 });
 
@@ -288,7 +288,7 @@ const CASTERS = "A village has a 29% chance of a shaman being present, and a 12%
 const COMBAT = [SPLIT, "A QA flag & <b> sentence no locator reads."];
 const ECOLOGY = [`${GANG} ${WARBAND} ${LAIR} ${MORALE}`, `${ENCOUNTERED} ${ESCORT} ${GUARD} ${CAPTIVES} ${CASTERS}`];
 const ENCOUNTER = { dungeon: { wandering: { noun: "pod", number: "2d7", unit: "" }, lair: { noun: "nest", number: "2d3", unit: "cells" } } };
-const stored = (paras, id = "qa-1") => bookText(paras, "XX p. 2", { id }) + "<p>A Judge's own note, outside the block.</p>";
+const stored = (paras, id = "qa-1") => `${bookText(paras, "XX p. 2", { id })}<p>A Judge's own note, outside the block.</p>`;
 
 t("the stored paragraphs are those of the stamped block, the page line left out and entities undone", () => {
   assert.deepEqual(storedParagraphs(stored(COMBAT)), COMBAT);
@@ -430,9 +430,9 @@ for (const [name, fn] of tests) {
   try {
     fn();
     console.log(`ok    ${name}`);
-  } catch (err) {
+  } catch (error) {
     failures++;
-    console.error(`FAIL  ${name}\n      ${err.message}`);
+    console.error(`FAIL  ${name}\n      ${error.message}`);
   }
 }
 console.log(`\ntest-recipe-editor-logic: ${tests.length - failures}/${tests.length} passed`);

@@ -19,7 +19,7 @@ let passed = 0;
 const ok = async (name, fn) => {
   await fn();
   passed++;
-  console.log("ok   " + name);
+  console.log(`ok   ${name}`);
 };
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 /**
@@ -27,7 +27,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  * read lands whenever the load lets its timer and shelf ticks run, so a check that
  * needs a read waits on the read's effect and never on a fixed delay.
  */
-const until = async (cond, what, ms = 10000) => {
+const until = async (cond, what, ms = 10_000) => {
   const began = Date.now();
   while (!cond()) {
     if (Date.now() - began > ms) assert.fail(`never held: ${what}`);

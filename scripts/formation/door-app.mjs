@@ -31,7 +31,6 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 /** The id every door window takes before its wall's ids are added. */
 const WINDOW_ID_ROOT = "acks-extras-door";
 
-
 /**
  * The window id of one door's window. Core keeps one element per id, so a
  * shared id would let a second door's window replace the first's element and
@@ -206,12 +205,12 @@ export default class DoorApp extends WatchMixin(HandlebarsApplicationMixin(Appli
     const state = doorState(this.wall);
     const traits = {};
     if (d.kind !== undefined && d.kind !== (state.kind ?? "")) traits.kind = d.kind;
-    if (!!d.evil !== state.evil) traits.evil = !!d.evil;
-    if (!!d.jammed !== state.jammed) traits.jammed = !!d.jammed;
+    if (Boolean(d.evil) !== state.evil) traits.evil = Boolean(d.evil);
+    if (Boolean(d.jammed) !== state.jammed) traits.jammed = Boolean(d.jammed);
     if (d.lockMod !== undefined && (Number(d.lockMod) || 0) !== state.lockMod) traits.lockMod = Number(d.lockMod) || 0;
     if (Object.keys(traits).length) await setDoorTraits(this.wall, traits);
     this.opts = {
-      crowbar: !!d.crowbar,
+      crowbar: Boolean(d.crowbar),
       sizeSteps: Number(d.sizeSteps) || 0,
       extra: Number(d.extra) || 0,
       partnerId: d.partnerId ?? "",
@@ -236,7 +235,7 @@ export default class DoorApp extends WatchMixin(HandlebarsApplicationMixin(Appli
     const thrown = await bashThrow(actor);
     const plan = bashPlan({
       crowbar: this.opts.crowbar, sizeSteps: this.opts.sizeSteps, extra: this.opts.extra,
-      target: thrown?.target ?? null, proficient: thrown?.proficient ?? false, strMod, pair: !!partner, spikes: state.spikes,
+      target: thrown?.target ?? null, proficient: thrown?.proficient ?? false, strMod, pair: Boolean(partner), spikes: state.spikes,
     });
     const batter = batterPlan(this.wall);
     const cap = maxSpikes();

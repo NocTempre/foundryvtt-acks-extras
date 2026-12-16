@@ -29,8 +29,8 @@ export async function dismissHireling(employer, hireling, { note = "" } = {}) {
   } else if (employer) {
     try {
       await adapter.delHenchman(employer, hireling.id);
-    } catch (err) {
-      console.warn(`${MODULE_ID} | delHenchman failed`, err);
+    } catch (error) {
+      console.warn(`${MODULE_ID} | delHenchman failed`, error);
     }
   }
   if (employer) Hooks.callAll(HOOKS.ROSTER_CHANGED, { employer });

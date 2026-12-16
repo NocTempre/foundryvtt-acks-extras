@@ -524,8 +524,8 @@ function conditionsOf(ctx, attackType) {
   let math = null;
   try {
     math = attackConditions(ctx.actor, ctx.targetActor, ctx.item, attackType);
-  } catch (err) {
-    console.error(`${MODULE_ID} | conditions could not read an attack; it rolls without them`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | conditions could not read an attack; it rolls without them`, error);
   }
   ctx.conditions[attackType] = math;
   if (math && !ctx.conditionsTold) {
@@ -660,8 +660,8 @@ function recordSaveShift(actor, save) {
     const mods = sheetSaveShift(actor, { save });
     tellRollMods(mods.told);
     return mods.total;
-  } catch (err) {
-    console.error(`${MODULE_ID} | a record's saving-throw figure could not be read; the throw rolls without it`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | a record's saving-throw figure could not be read; the throw rolls without it`, error);
     return 0;
   }
 }
@@ -686,8 +686,8 @@ function monsterSaveSteps(actor) {
       globalThis.ui?.notifications?.info(loc("notice.applied", { name: actor.name, roll: loc("roll.save"), rows }));
     }
     return total;
-  } catch (err) {
-    console.error(`${MODULE_ID} | a condition's saving-throw step could not be read; the throw rolls without it`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | a condition's saving-throw step could not be read; the throw rolls without it`, error);
     return 0;
   }
 }
@@ -703,8 +703,8 @@ function onRollSave(wrapped, save, ...rest) {
   let math = null;
   try {
     math = ownRoll(this, "save", { save: saveKindOf(save) });
-  } catch (err) {
-    console.error(`${MODULE_ID} | conditions could not read a saving throw; it rolls without them`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | conditions could not read a saving throw; it rolls without them`, error);
   }
   const cell = this.system?.saves?.[save];
   const steps = monsterSaveSteps(this);
@@ -735,8 +735,8 @@ export function withAdventuringConditions(actor, advKey, run, { target } = {}) {
   let math = null;
   try {
     math = ownRoll(actor, "throw");
-  } catch (err) {
-    console.error(`${MODULE_ID} | conditions could not read an adventuring throw; it rolls without them`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | conditions could not read an adventuring throw; it rolls without them`, error);
   }
   const cell = actor?.system?.adventuring;
   const shift = -(math?.total ?? 0);
@@ -763,8 +763,8 @@ export function withMoraleConditions(actor, run) {
   let math = null;
   try {
     math = ownRoll(actor, "morale");
-  } catch (err) {
-    console.error(`${MODULE_ID} | conditions could not read a morale roll; it rolls without them`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | conditions could not read a morale roll; it rolls without them`, error);
   }
   return withShift(actor?.system?.details, "morale", (math?.total ?? 0) + recordMoraleShift(actor), run);
 }
@@ -780,8 +780,8 @@ function recordMoraleShift(actor) {
     const shift = moraleShift(actor);
     tellRollMods(shift.told);
     return shift.total;
-  } catch (err) {
-    console.error(`${MODULE_ID} | a record's morale figure could not be read; the roll goes without it`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | a record's morale figure could not be read; the roll goes without it`, error);
     return 0;
   }
 }
@@ -803,8 +803,8 @@ function onCalculateMovement(wrapped, ...args) {
       if (numOrNull(speeds?.[key]) != null) speeds[key] = keep(speeds[key]);
     }
     if (numOrNull(this.system.movement?.base) != null) this.system.movement.base = keep(this.system.movement.base);
-  } catch (err) {
-    console.error(`${MODULE_ID} | conditions could not read a speed; core's value stands`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | conditions could not read a speed; core's value stands`, error);
   }
   return result;
 }
@@ -848,8 +848,8 @@ export async function withSurpriseConditions(pools, run) {
       const rows = against.left.map((n) => `${n.bearer}: ${n.source}`).join(", ");
       ui.notifications?.info(loc("notice.surpriseLeft", { rows }));
     }
-  } catch (err) {
-    console.error(`${MODULE_ID} | conditions could not read a surprise roll; it rolls without them`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | conditions could not read a surprise roll; it rolls without them`, error);
   }
   try {
     return await run();
@@ -890,8 +890,8 @@ export async function lift(actor, ids) {
       await actor.toggleStatusEffect(id, { active: false });
       const alone = holdingOnly(actor, id);
       if (alone.length) await actor.deleteEmbeddedDocuments("ActiveEffect", alone);
-    } catch (err) {
-      console.error(`${MODULE_ID} | could not lift ${id} from ${actor.name}`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | could not lift ${id} from ${actor.name}`, error);
     } finally {
       const left = (LIFTING.get(key) ?? 1) - 1;
       if (left > 0) LIFTING.set(key, left);
@@ -968,8 +968,8 @@ const awaitsRoll = (combat) => combat.combatants.some((c) => c.initiative == nul
 function tellListeners(call) {
   try {
     call();
-  } catch (err) {
-    console.error(`${MODULE_ID} | a turn listener failed`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | a turn listener failed`, error);
   }
 }
 
@@ -996,8 +996,8 @@ async function liftTurnLife(combat, combatantId, kind) {
         done.add(key);
         try {
           await actor.deleteEmbeddedDocuments("ActiveEffect", [effect.id]);
-        } catch (err) {
-          console.error(`${MODULE_ID} | could not lift a record marked for ${actor.name}'s first turn`, err);
+        } catch (error) {
+          console.error(`${MODULE_ID} | could not lift a record marked for ${actor.name}'s first turn`, error);
         }
         continue;
       }
@@ -1007,8 +1007,8 @@ async function liftTurnLife(combat, combatantId, kind) {
       try {
         if (step.lift) await actor.deleteEmbeddedDocuments("ActiveEffect", [effect.id]);
         else if (step.seen !== record.seen) await effect.setFlag(MODULE_ID, FLAG_TURN_LIFE, { ...record, seen: step.seen });
-      } catch (err) {
-        console.error(`${MODULE_ID} | could not step a record's turn count on ${actor.name}`, err);
+      } catch (error) {
+        console.error(`${MODULE_ID} | could not step a record's turn count on ${actor.name}`, error);
       }
     }
   }
@@ -1147,8 +1147,8 @@ export async function loseStates(actor, cause) {
   ui.notifications?.info(loc("notice.lost", { name: actor.name, conditions: list(ids), cause: loc(`lost.${cause}`) }));
   try {
     Hooks.callAll(STATES_LOST_HOOK, actor, ids, cause);
-  } catch (err) {
-    console.error(`${MODULE_ID} | a states-lost listener failed`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | a states-lost listener failed`, error);
   }
   return ids;
 }
@@ -1171,8 +1171,8 @@ export async function loseRecords(actor, cause) {
   const names = effects.filter((e) => ids.includes(e.id)).map((e) => e.name).filter(Boolean);
   try {
     await actor.deleteEmbeddedDocuments("ActiveEffect", ids);
-  } catch (err) {
-    console.error(`${MODULE_ID} | could not end ${actor.name}'s records on ${cause}`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | could not end ${actor.name}'s records on ${cause}`, error);
     return [];
   }
   ui.notifications?.info(loc("notice.recordsLost", { name: actor.name, records: names.join(", "), cause: loc(`lost.${cause}`) }));
@@ -1184,8 +1184,8 @@ async function loseOnFailedSave(actor, rolled, target) {
   try {
     const roll = await rolled;
     if (numOrNull(roll?.total) != null && roll.total < target) await loseStates(actor, "save");
-  } catch (err) {
-    console.error(`${MODULE_ID} | could not read a saving throw's result for ${actor?.name}`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | could not read a saving throw's result for ${actor?.name}`, error);
   }
 }
 
@@ -1215,8 +1215,8 @@ function runHpFall(actor, _changed, options, userId) {
   for (const { handler, where } of HP_FALL_LISTENERS) {
     try {
       if (where(actor, fall)) handler(actor, fall);
-    } catch (err) {
-      console.error(`${MODULE_ID} | a hit-point listener failed for ${actor?.name}`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | a hit-point listener failed for ${actor?.name}`, error);
     }
   }
 }
@@ -1254,8 +1254,8 @@ async function loseToDamage(actor) {
   try {
     await loseRecords(actor, "damage");
     await loseStates(actor, "damage");
-  } catch (err) {
-    console.error(`${MODULE_ID} | could not take away what damage costs ${actor?.name}`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | could not take away what damage costs ${actor?.name}`, error);
   }
 }
 
@@ -1312,8 +1312,8 @@ function wrapDocumentMethod(document, name, wrapper, type = "WRAPPER") {
     proto[name] = function (...args) {
       return wrapper.call(this, (...inner) => core.apply(this, inner), ...args);
     };
-  } catch (err) {
-    console.error(`${MODULE_ID} | could not wrap ${name}; conditions do not reach it`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | could not wrap ${name}; conditions do not reach it`, error);
   }
 }
 
@@ -1373,8 +1373,8 @@ function onShouldApplyChange(wrapped, ...args) {
   if (!applies) return applies;
   try {
     return countsOnce(this, args[0]);
-  } catch (err) {
-    console.error(`${MODULE_ID} | could not tell whether a change counts once; Foundry's answer stands`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | could not tell whether a change counts once; Foundry's answer stands`, error);
     return applies;
   }
 }

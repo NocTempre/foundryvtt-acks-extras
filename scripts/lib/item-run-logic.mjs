@@ -131,7 +131,7 @@ export function itemRunUsedUp(item) {
   return count !== null && count <= 0;
 }
 
-export const alwaysOn = (item) => !!item && item.type !== ITEM_TYPE.spell && !itemRunOf(item);
+export const alwaysOn = (item) => Boolean(item) && item.type !== ITEM_TYPE.spell && !itemRunOf(item);
 
 /**
  * Whether the carrier takes an item's use: the item is no spell and its
@@ -146,7 +146,7 @@ export const alwaysOn = (item) => !!item && item.type !== ITEM_TYPE.spell && !it
 export function claimsItemUse(item, runnable) {
   if (!item || item.type === ITEM_TYPE.spell) return false;
   const run = itemRunOf(item);
-  return !!run && new Set(runnable).has(run.activation.kind);
+  return Boolean(run) && new Set(runnable).has(run.activation.kind);
 }
 
 /**
@@ -200,12 +200,12 @@ export { itemCite } from "./library.mjs";
  * wrote it.
  */
 export function conditionRecordData({ statusData, source, activationId, rowKey, life = {}, id = "", cardId = "", entryKey = "" }) {
-  const own = { ...(statusData.flags?.[MODULE_ID] ?? {}) };
+  const own = { ...statusData.flags?.[MODULE_ID] };
   return {
     ...statusData,
     ...(id ? { _id: id } : {}),
     origin: source,
-    flags: { ...(statusData.flags ?? {}), [MODULE_ID]: { ...own, ...recordFlags({ source, activationId, rowKey, dueAt: life.dueAt, cardId, entryKey }, life.turnLife ? { [FLAG_TURN_LIFE]: life.turnLife } : life.mark ? { [FLAG_TURN_MARK]: { edge: "start" } } : {}) } },
+    flags: { ...statusData.flags, [MODULE_ID]: { ...own, ...recordFlags({ source, activationId, rowKey, dueAt: life.dueAt, cardId, entryKey }, life.turnLife ? { [FLAG_TURN_LIFE]: life.turnLife } : life.mark ? { [FLAG_TURN_MARK]: { edge: "start" } } : {}) } },
   };
 }
 
@@ -301,8 +301,8 @@ export function activationRecordIds(effects, activationId) {
  * @returns {{ids: string[], gone: string[], hp: Array<{uuid: string, amount: number}>}}
  */
 export function undoPlan(entry, existingIds) {
-  const have = new Set(existingIds ?? []);
-  const stored = [...new Set(entry?.recordIds ?? [])];
+  const have = new Set(existingIds);
+  const stored = [...new Set(entry?.recordIds)];
   const hp = (Array.isArray(entry?.hp) ? entry.hp : [])
     .map((taken) => ({ uuid: String(taken?.uuid ?? ""), amount: numOrNull(taken?.amount) }))
     .filter((taken) => taken.uuid && taken.amount !== null && taken.amount !== 0)
@@ -379,7 +379,7 @@ export function dueRecordIds(effects, worldTime) {
   return [...(effects ?? [])]
     .filter((e) => {
       const due = numOrNull(runFlagOf(e)?.dueAt);
-      return !!e?.id && due !== null && now >= due;
+      return Boolean(e?.id) && due !== null && now >= due;
     })
     .map((e) => e.id);
 }
@@ -476,7 +476,7 @@ export const kindKeyOf = (item, row) => String(flagsOf(item, "cookbook")?.id ?? 
  * @param {string|null|undefined} userId
  * @param {string[]} subjectOwnerIds
  */
-export const mayUndoEntry = (entry, userId, subjectOwnerIds = []) => !!entry && !!userId && (entry.presser === userId || subjectOwnerIds.includes(userId));
+export const mayUndoEntry = (entry, userId, subjectOwnerIds = []) => Boolean(entry) && Boolean(userId) && (entry.presser === userId || subjectOwnerIds.includes(userId));
 
 /** The entry a card holds under a key, or null. */
 export const entryOf = (card, key) => card?.entries?.[key] ?? null;
@@ -646,7 +646,7 @@ export function fuseStep(raw, event) {
 export function fuseDue(raw, worldTime) {
   const record = readFuse(raw);
   const now = numOrNull(worldTime);
-  return !!record && "dueAt" in record && now !== null && now >= record.dueAt;
+  return Boolean(record) && "dueAt" in record && now !== null && now >= record.dueAt;
 }
 
 /**
@@ -877,7 +877,7 @@ export function checkApplyRequest(entry, { requestUserId = null, subjectOwnerIds
  */
 export function selfCountUpdate(item, rowKey, counted = true) {
   const rows = itemRunRowsOf(item);
-  if (!rows.some((r) => r?.key === rowKey && r.reach)) return null;
-  const value = rows.map((r) => (r?.key === rowKey ? { ...r, reach: { ...r.reach, filter: { ...(r.reach.filter ?? {}), self: counted ? "count" : "no" } } } : r));
+  if (rows.every((r) => !(r?.key === rowKey && r.reach))) return null;
+  const value = rows.map((r) => (r?.key === rowKey ? { ...r, reach: { ...r.reach, filter: { ...r.reach.filter, self: counted ? "count" : "no" } } } : r));
   return { path: item?.type === ITEM_TYPE.ability ? `flags.${MODULE_ID}.extras.effects` : `flags.${MODULE_ID}.${FLAG_ITEM_RUN}.rows`, value };
 }

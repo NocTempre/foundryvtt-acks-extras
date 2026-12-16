@@ -22,11 +22,13 @@ const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
 const loc = makeLoc(LANG_PREFIX);
 
-/** The pickers OFFER core classes (plus whatever the actor is already bound
+/**
+ * The pickers OFFER core classes (plus whatever the actor is already bound
  *  to); everything else waits behind the show-all toggle, and so does the
  *  version of an ACKS I class the world's setting does not prefer (a class the
  *  actor is bound to stays). Listed as the books print them, which is the order
- *  a reader looks a class up in. */
+ *  a reader looks a class up in.
+ */
 export function offeredClasses(actor, showAll = false) {
   const bound = classForActor(actor);
   const all = classItems();
@@ -65,8 +67,10 @@ export class ClassAssignApp extends HandlebarsApplicationMixin(ApplicationV2) {
       showAll: false,
       level: Math.max(1, Number(actor.system?.details?.level) || 1),
       templateMin: null,
-      /** Rung answers keyed by award key, so a rung keeps its answer when the
-       *  level changes and the list of rungs on screen changes with it. */
+      /**
+       * Rung answers keyed by award key, so a rung keeps its answer when the
+       *  level changes and the list of rungs on screen changes with it.
+       */
       answers: {},
       bonusPicks: [],
       /** What the last render actually offered; the write reads these. */
@@ -103,14 +107,14 @@ export class ClassAssignApp extends HandlebarsApplicationMixin(ApplicationV2) {
    * set the last render offered — see where `offeredRungKeys` is recorded.
    */
   #offeredAnswers() {
-    const offered = new Set(this.binding.offeredRungKeys ?? []);
+    const offered = new Set(this.binding.offeredRungKeys);
     return Object.fromEntries(Object.entries(this.binding.answers ?? {}).filter(([key]) => offered.has(key)));
   }
 
   /** The class document currently selected, or null while the world has none. */
   get #classItem() {
     const offered = offeredClasses(this.actor, this.binding.showAll);
-    if (!offered.some((c) => c.uuid === this.binding.classUuid)) this.binding.classUuid = offered[0]?.uuid ?? "";
+    if (offered.every((c) => !(c.uuid === this.binding.classUuid))) this.binding.classUuid = offered[0]?.uuid ?? "";
     return offered.find((c) => c.uuid === this.binding.classUuid) ?? null;
   }
 
@@ -165,7 +169,7 @@ export class ClassAssignApp extends HandlebarsApplicationMixin(ApplicationV2) {
     // Every package the class prints is on offer: the template die band rule governs a
     // character being GENERATED, and nobody is rolling a template die here.
     const legal = [...templates].sort((a, b) => a.rollMin - b.rollMin);
-    if (this.binding.templateMin != null && !legal.some((t) => t.rollMin === this.binding.templateMin)) {
+    if (this.binding.templateMin != null && legal.every((t) => !(t.rollMin === this.binding.templateMin))) {
       this.binding.templateMin = null;
     }
     const template = legal.find((t) => t.rollMin === this.binding.templateMin) ?? null;
@@ -226,8 +230,10 @@ export class ClassAssignApp extends HandlebarsApplicationMixin(ApplicationV2) {
     return context;
   }
 
-  /** The character's own scores, which is what a class's minimums are read
-   *  against here — they are set, not being rolled. */
+  /**
+   * The character's own scores, which is what a class's minimums are read
+   *  against here — they are set, not being rolled.
+   */
   #scores() {
     const out = {};
     for (const [key, score] of Object.entries(this.actor.system?.scores ?? {})) {
@@ -255,9 +261,9 @@ export class ClassAssignApp extends HandlebarsApplicationMixin(ApplicationV2) {
       ${
         ladder.length
           ? `<p><strong>${esc(loc("assign.ladder"))}</strong></p>${picksPanelHtml({
-              rungs: ladder,
-              offerAnswered: true,
-            })}`
+            rungs: ladder,
+            offerAnswered: true,
+          })}`
           : `<p class="hint">${esc(loc("assign.ladderNone"))}</p>`
       }`;
   }
@@ -271,7 +277,7 @@ export class ClassAssignApp extends HandlebarsApplicationMixin(ApplicationV2) {
    */
   static async #onSubmit(event, form, formData) {
     const data = formData.object ?? {};
-    this.binding.showAll = !!data["acks-showall"];
+    this.binding.showAll = Boolean(data["acks-showall"]);
     if (data["acks-class"]) this.binding.classUuid = String(data["acks-class"]);
     if (data["acks-level"] != null && data["acks-level"] !== "") this.binding.level = Number(data["acks-level"]) || 1;
     this.binding.templateMin = data["acks-template"] === "" || data["acks-template"] == null ? null : Number(data["acks-template"]);
@@ -284,8 +290,10 @@ export class ClassAssignApp extends HandlebarsApplicationMixin(ApplicationV2) {
     await this.close();
   }
 
-  /** Write what the window was told: the class at its level with the ladder's
-   *  awards, then the package if one was chosen. */
+  /**
+   * Write what the window was told: the class at its level with the ladder's
+   *  awards, then the package if one was chosen.
+   */
   async #apply() {
     const cls = this.#classItem;
     if (!cls) return;
@@ -324,8 +332,10 @@ export class ClassAssignApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 }
 
-/** Open the class picker for one character. A world with no class documents
- *  says so rather than opening an empty window. */
+/**
+ * Open the class picker for one character. A world with no class documents
+ *  says so rather than opening an empty window.
+ */
 export async function openClassPicker(actor) {
   // Read the classes before the window, never only when a read came back empty:
   // the world sidebar answers ahead of every pack, so one homebrew class hides

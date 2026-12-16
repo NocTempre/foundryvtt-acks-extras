@@ -62,7 +62,7 @@ export function playerOf(actor) {
  * Whether this seat may write `user`'s ledger on behalf of `actor`: it owns the
  * character and Foundry lets it update that User (the User itself, or a GM).
  */
-const canLedger = (actor, user) => !!user && !!actor?.isOwner && user.canUserModify(game.user, "update");
+const canLedger = (actor, user) => Boolean(user) && Boolean(actor?.isOwner) && user.canUserModify(game.user, "update");
 
 /** A user's ledger, never null. */
 export const ledgerOf = (user) => foundry.utils.deepClone(user?.getFlag(MODULE_ID, FLAG_LEGACY) ?? { entries: [], starts: [] });
@@ -124,7 +124,7 @@ function announce(user, content, actor = null) {
  * line and records nothing.
  * @returns {Promise<object|null|undefined>} the entry, null when refused, undefined where the set did not load
  */
-export const recordLegacy = classesSets.experience.command(async function recordLegacy(actor, { kind, gp, note = "", pay = false } = {}) {
+export const recordLegacy = classesSets.experience.command(async (actor, { kind, gp, note = "", pay = false } = {}) => {
   const user = playerOf(actor);
   const rate = kind === LEGACY_KIND.funeral ? legacyRates().funeral : legacyRates().reserve;
   const amount = Math.max(0, Math.floor(Number(gp) || 0));
@@ -229,7 +229,7 @@ export async function settleWill(actor) {
 }
 
 /** The settling itself: an entry of the `experience` set, outside the lane its writes share. */
-const settleWillHere = classesSets.experience.command(function settleWillHere(actor) {
+const settleWillHere = classesSets.experience.command((actor) => {
   return serial(`will:${actor.uuid}`, async () => {
     const will = actor.getFlag(MODULE_ID, FLAG_WILL);
     const fee = legacyRates().bankFee;
@@ -312,7 +312,7 @@ export class LegacyApp extends RulesMixin(HandlebarsApplicationMixin(Application
       ...context,
       isGM,
       canLedger: canLedger(actor, user),
-      canName: !!actor.isOwner,
+      canName: Boolean(actor.isOwner),
       canWill: actor.isOwner,
       actorName: actor.name,
       player: user ? { id: user.id, name: user.name } : null,

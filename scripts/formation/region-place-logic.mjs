@@ -132,7 +132,7 @@ export function dropAuthority({ linked, owns, regionOwns, canCreate }) {
  */
 export function placeRowOf({ isGM, linked, canOpen, owns, canCreate }) {
   if (isGM) return { picker: true, name: "picker", counts: true, zone: true, hiddenNote: false };
-  if (!linked) return { picker: false, name: "none", counts: false, zone: !!canCreate, hiddenNote: !!canCreate };
+  if (!linked) return { picker: false, name: "none", counts: false, zone: Boolean(canCreate), hiddenNote: Boolean(canCreate) };
   if (owns) return { picker: false, name: "text", counts: true, zone: true, hiddenNote: true };
   if (canOpen) return { picker: false, name: "text", counts: false, zone: false, hiddenNote: false };
   return { picker: false, name: "closed", counts: false, zone: false, hiddenNote: false };

@@ -172,9 +172,9 @@ export async function promoteIncident(note, { name = "" } = {}) {
  * @returns {Promise<Actor|null>} the actor, or null when it could not be made
  */
 export async function placeTokenAt({ scene, x, y, name = "", text = "", parentUuid = "", hidden = false } = {}) {
-  const actor = await Actor.create(promotedPlaceData({ name, text, parentUuid, img: PLACE_ICON, hidden: !!hidden }));
+  const actor = await Actor.create(promotedPlaceData({ name, text, parentUuid, img: PLACE_ICON, hidden: Boolean(hidden) }));
   if (!actor) return null;
-  const tokenDoc = await actor.getTokenDocument({ hidden: !!hidden }, { parent: scene });
+  const tokenDoc = await actor.getTokenDocument({ hidden: Boolean(hidden) }, { parent: scene });
   const data = tokenDoc.toObject();
   Object.assign(data, tokenCorner({ x, y }, tokenDoc, scene));
   await scene.createEmbeddedDocuments("Token", [data]);
@@ -198,15 +198,15 @@ export function installHiddenPlaceReveal() {
     if (actor?.type !== LOCATION_TYPE) return;
     const outcome = revealOutcome({
       shown: true,
-      stamped: !!actor.getFlag(MODULE_ID, HIDDEN_PLACE_FLAG),
+      stamped: Boolean(actor.getFlag(MODULE_ID, HIDDEN_PLACE_FLAG)),
       ownership: actor._source?.ownership ?? actor.ownership,
-      isGM: (userId) => !!game.users?.get(userId)?.isGM,
+      isGM: (userId) => Boolean(game.users?.get(userId)?.isGM),
     });
     if (!outcome) return;
     (async () => {
       if (outcome === "open") await actor.update({ ownership: { ...OPENED_PLACE_OWNERSHIP } });
       await actor.unsetFlag(MODULE_ID, HIDDEN_PLACE_FLAG);
-    })().catch((err) => console.error(`${MODULE_ID} | could not open the place ${actor.uuid} on its token's reveal`, err));
+    })().catch((error) => console.error(`${MODULE_ID} | could not open the place ${actor.uuid} on its token's reveal`, error));
   });
 }
 
@@ -251,7 +251,7 @@ export function poiTargets(formation) {
 }
 
 /** Do two regions meet along a boundary, at the scene's own join tolerance? */
-export const regionsTouch = (a, b, scene) => ringsTouch(regionRings(a), regionRings(b),joinTolerance(scene));
+export const regionsTouch = (a, b, scene) => ringsTouch(regionRings(a), regionRings(b), joinTolerance(scene));
 
 /**
  * Walk the party to a point of interest for the imported price. The clock is
@@ -306,7 +306,7 @@ export async function travelToPlace(formationId, tokenId, { spend = true } = {})
   // already standing on the place keeps drawing the move that brought it.
   const corner = storedPosition(party);
   await patchFormation(formationId, (rec) => {
-    rec.clock = { ...(rec.clock ?? {}), lastPosition: corner };
+    rec.clock = { ...rec.clock, lastPosition: corner };
   });
   return { moved: true, turns: cost.turns, relation, place: target.name };
 }
@@ -376,7 +376,7 @@ export function hopRefusal(result) {
  * Judges and kept as a Judge-only entry, so its name reaches no player.
  */
 export async function announceHop(result, formation, tokenId = null) {
-  const hidden = !!(tokenId && formation && partyPoint(formation)?.scene.tokens.get(tokenId)?.hidden);
+  const hidden = Boolean(tokenId && formation && partyPoint(formation)?.scene.tokens.get(tokenId)?.hidden);
   const line = loc(result.turns > 0 ? "settlement.poi.arrived" : "settlement.poi.arrivedFree", {
     place: esc(result.place), turns: result.turns, relation: loc(`settlement.poi.relation.${result.relation}`),
   });

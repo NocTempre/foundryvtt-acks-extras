@@ -49,7 +49,7 @@ let refreshSoon = null;
  */
 export function invalidateLadders() {
   (refreshSoon ??= foundry.utils.debounce(
-    () => refreshLadders().catch((err) => console.warn("acks-extras | skill ladder refresh failed", err)),
+    () => refreshLadders().catch((error) => console.warn("acks-extras | skill ladder refresh failed", error)),
     LADDER_REFRESH_QUIET_MS,
   ))();
 }
@@ -200,7 +200,7 @@ export function skillLadderRungs(key, actor = null) {
 
 /** Every skill key this world has imported a ladder for, sorted. */
 export function importedSkillKeys() {
-  const keys = new Set(ladderCache?.keys() ?? []);
+  const keys = new Set(ladderCache?.keys());
   const sync = new Map();
   for (const item of game.items ?? []) takeLadder(sync, item);
   for (const key of sync.keys()) keys.add(key);

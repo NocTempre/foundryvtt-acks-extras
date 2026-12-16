@@ -28,16 +28,16 @@ const test = async (name, fn) => {
   try {
     await fn();
     pass++;
-  } catch (err) {
+  } catch (error) {
     console.error(`FAIL ${name}`);
-    throw err;
+    throw error;
   }
 };
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const LANG = JSON.parse(fs.readFileSync(path.join(ROOT, "lang", "en.json"), "utf8"));
 const localize = (key) => LANG[key] ?? key;
-const format = (key, data = {}) => localize(key).replace(/\{(\w+)\}/g, (_, name) => String(data[name] ?? ""));
+const format = (key, data = {}) => localize(key).replaceAll(/\{(\w+)\}/g, (_, name) => String(data[name] ?? ""));
 
 /* --- the Foundry the sheet reads, as little of it as the context needs ------------------------ */
 
@@ -45,12 +45,15 @@ class ItemSheetV2 {
   constructor(options = {}) {
     this.document = options.document;
   }
+
   get item() {
     return this.document;
   }
+
   get isEditable() {
     return true;
   }
+
   async _prepareContext() {
     return {};
   }
@@ -88,7 +91,7 @@ hb.registerHelper("localize", (key, options) => format(key, options?.hash));
 const xpLine = fs.readFileSync(path.join(ROOT, "templates", "classes", "class-sheet.hbs"), "utf8").split("\n").find((l) => l.includes('name="system.levels.{{index}}.xp"'));
 assert.ok(xpLine, "the sheet has an experience cell per level");
 const renderXpCells = hb.compile(`{{#each levels}}${xpLine}\n{{/each}}`);
-const decode = (s) => s.replace(/&#x27;/g, "'").replace(/&#x3D;/g, "=").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+const decode = (s) => s.replaceAll("&#x27;", "'").replaceAll("&#x3D;", "=").replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
 /** The text of the tooltips the experience cells carry, one per cell that has one. */
 const tipsOf = (html) => [...html.matchAll(/data-tooltip-text="([^"]*)"/g)].map((m) => decode(m[1]));
 

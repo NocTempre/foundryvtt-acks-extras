@@ -92,7 +92,7 @@ export class StorageManager extends PicksMixin(HandlebarsApplicationMixin(Applic
     const HOUSE = globalThis.acksExtras?.lib?.money?.HOUSE_OWNER;
     if (place) {
       for (const bucket of api.storesByOwner(place).values()) {
-        const isHouse = !!HOUSE && bucket.ownerUuid === HOUSE;
+        const isHouse = Boolean(HOUSE) && bucket.ownerUuid === HOUSE;
         const owner = isHouse ? null : api.resolveActorSync(bucket.ownerUuid);
         groups.push({
           ownerUuid: bucket.ownerUuid,
@@ -125,11 +125,11 @@ export class StorageManager extends PicksMixin(HandlebarsApplicationMixin(Applic
         uuid: p.uuid,
         name: p.name,
         img: p.img,
-        isVault: !!api.vaultOwnerUuid(p),
+        isVault: Boolean(api.vaultOwnerUuid(p)),
         active: p.uuid === this.#placeUuid,
         count: api.storedItems(p).length,
       })),
-      place: place ? { uuid: place.uuid, name: place.name, isVault: !!api.vaultOwnerUuid(place) } : null,
+      place: place ? { uuid: place.uuid, name: place.name, isVault: Boolean(api.vaultOwnerUuid(place)) } : null,
       groups,
       empty: !groups.length,
       targets: all.filter((p) => p.uuid !== this.#placeUuid).map((p) => ({ uuid: p.uuid, name: p.name })),
@@ -283,7 +283,7 @@ export class StorageManager extends PicksMixin(HandlebarsApplicationMixin(Applic
     await place.updateEmbeddedDocuments(
       "Item",
       spec.map(({ id }) => ({
-        _id: id,
+        "_id": id,
         "flags.acks-extras.storage": { ownerUuid: owner.uuid, ownerName: owner.name },
       })),
     );

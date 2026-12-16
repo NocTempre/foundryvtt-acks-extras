@@ -28,7 +28,7 @@ const same = (label, a, b) => {
 
 /** A string stub: the key, and the data it was given as `key{a=1|b=2}`. */
 const L = (key, data) => (data ? `${key}{${Object.entries(data).map(([k, v]) => `${k}=${v}`).join("|")}}` : key);
-const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#x27;" })[c]);
+const esc = (v) => String(v ?? "").replaceAll(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#x27;" })[c]);
 
 /* --- a store over an invented shelf ---------------------------------------------------------- */
 
@@ -63,11 +63,11 @@ const html = (view) => shelfRowHtml(view, { esc, L });
   const v = row();
   same("none: the chip, line and tip", [v.state, v.chip.text, v.line, v.chip.tip], ["none", "textChipNone", "textLineNone", "textTipNone"]);
   same("none: Open, Read now, Remove", [v.open, v.read.text, v.remove.disabled], ["j1", "textReadNow", false]);
-  ok("the Read control is named by its book for a screen reader and carries a tooltip", v.read.aria === 'textReadAria{action=textReadNow|book=Book <One>}' && v.read.tip === "textTipRead");
-  same("the file line names the staged file", v.fileLine, 'shelfHeld{name=inv-one.pdf}');
+  ok("the Read control is named by its book for a screen reader and carries a tooltip", v.read.aria === "textReadAria{action=textReadNow|book=Book <One>}" && v.read.tip === "textTipRead");
+  same("the file line names the staged file", v.fileLine, "shelfHeld{name=inv-one.pdf}");
   const h = html(v);
   ok("the markup escapes the book's name", h.includes("Book &lt;One&gt;") && !h.includes("<One>"));
-  ok("the chip class is ghost", /acks-tag acks-tag--ghost/.test(h));
+  ok("the chip class is ghost", h.includes("acks-tag acks-tag--ghost"));
 }
 
 {
@@ -79,24 +79,24 @@ const html = (view) => shelfRowHtml(view, { esc, L });
   const tip = v.chip.tip;
   ok(
     "prepared: the tip names the saved file, the PDF it was read from, the reader and the page count",
-    tip.includes('file=books/parsed/inv-one.json') && tip.includes(`src=${SRC}`) && tip.includes(`schema=${readerOf(PARSE_STAMP).schema}`) && tip.includes('count=388'),
+    tip.includes("file=books/parsed/inv-one.json") && tip.includes(`src=${SRC}`) && tip.includes(`schema=${readerOf(PARSE_STAMP).schema}`) && tip.includes("count=388"),
     tip,
   );
-  ok("prepared: the chip class is solid", /acks-tag acks-tag--solid/.test(html(v)));
+  ok("prepared: the chip class is solid", html(v).includes("acks-tag acks-tag--solid"));
 }
 
 {
   journals.one.pointer = pointer({ stamp: "p0-1.2.3" });
   const v = row();
   same("stale (reader): line and chip", [v.state, v.line], ["stale", "textLineStaleReader"]);
-  ok("stale (reader): the tip names both readers", v.chip.tip.includes('schema=0') && v.chip.tip.includes('version=1.2.3') && v.chip.tip.includes(`version=${readerOf(PARSE_STAMP).version}`), v.chip.tip);
+  ok("stale (reader): the tip names both readers", v.chip.tip.includes("schema=0") && v.chip.tip.includes("version=1.2.3") && v.chip.tip.includes(`version=${readerOf(PARSE_STAMP).version}`), v.chip.tip);
   ok("stale: Read again", v.read.text === "textReadAgain");
   ok("stale: its own chip class", html(v).includes("acks-extras-importer-tag-stale"));
 
   journals.one.pointer = pointer({ src: "books/inv-one-old.pdf" });
   const f = row();
   same("stale (file): line", f.line, "textLineStaleFile");
-  ok("stale (file): the tip names both paths", f.chip.tip.includes('was=books/inv-one-old.pdf') && f.chip.tip.includes(`now=${SRC}`), f.chip.tip);
+  ok("stale (file): the tip names both paths", f.chip.tip.includes("was=books/inv-one-old.pdf") && f.chip.tip.includes(`now=${SRC}`), f.chip.tip);
 
   journals.one.pointer = pointer({ numPages: 0 });
   same("stale (incomplete pointer): its own line", row().line, "textLineStalePointer");
@@ -104,18 +104,18 @@ const html = (view) => shelfRowHtml(view, { esc, L });
 
 {
   journals.one.pointer = pointer();
-  const size = Object.assign(new Error("size"), { kind: "size", length: 61204113, bytes: 59880402 });
+  const size = Object.assign(new Error("size"), { kind: "size", length: 61_204_113, bytes: 59_880_402 });
   const v = row({ status: status({}, size) });
   same("refused: chip, line and the one control", [v.state, v.chip.text, v.line, v.read, v.open, v.remove], ["refused", "textChipRefused", "textLineRefused", null, null, { disabled: false }]);
-  ok("refused (size): the tip quotes the server's size and the staged size", v.chip.tip.includes('length=61,204,113') && v.chip.tip.includes('bytes=59,880,402'), v.chip.tip);
+  ok("refused (size): the tip quotes the server's size and the staged size", v.chip.tip.includes("length=61,204,113") && v.chip.tip.includes("bytes=59,880,402"), v.chip.tip);
   const h = html(v);
   ok("refused: only Remove is drawn", h.includes("data-unshelve") && !h.includes("data-shelf-read") && !h.includes("data-shelf-open"));
-  ok("refused: the chip class is danger", /acks-tag--danger/.test(h));
+  ok("refused: the chip class is danger", h.includes("acks-tag--danger"));
 
   // A gone file refuses a book only where no text stands.
   journals.one.pointer = null;
   const gone = row({ status: status({}, Object.assign(new Error("gone"), { kind: "gone", status: 404 })) });
-  ok("refused (gone): its own line and tip", gone.line === "textLineRefusedGone" && gone.chip.tip.includes('status=404'));
+  ok("refused (gone): its own line and tip", gone.line === "textLineRefusedGone" && gone.chip.tip.includes("status=404"));
   same("refused (wrong book): the generic line", row({ status: status({}, Object.assign(new Error("w"), { wrongBook: "x" })) }).line, "textLineRefused");
   same("refused (anything else): the could-not-be-checked line", row({ status: status({}, new Error("odd")) }).line, "textLineRefusedOther");
 }
@@ -123,9 +123,9 @@ const html = (view) => shelfRowHtml(view, { esc, L });
 {
   journals.one.pointer = pointer();
   const v = row({ status: status({ reading: true, progress: { page: 212, total: 640 } }) });
-  same("reading: chip, line, bar", [v.state, v.chip.text, v.line, v.progress.page, v.progress.total], ["reading", "textChipReading", 'textLineReading{page=212|total=640}', 212, 640]);
+  same("reading: chip, line, bar", [v.state, v.chip.text, v.line, v.progress.page, v.progress.total], ["reading", "textChipReading", "textLineReading{page=212|total=640}", 212, 640]);
   same("reading: the button says so and is disabled, and so is Remove", [v.read.text, v.read.disabled, v.remove.disabled], ["textReading", true, true]);
-  ok("reading: the tip carries the total", v.chip.tip.includes('total=640'));
+  ok("reading: the tip carries the total", v.chip.tip.includes("total=640"));
   const h = html(v);
   ok("reading: a progressbar with its values and a name", /role="progressbar"[^>]*aria-valuemin="0"[^>]*aria-valuemax="640"[^>]*aria-valuenow="212"[^>]*aria-label="textBarLabel"/.test(h));
   ok("reading: the bar fills to the share read", h.includes("width:33%"));
@@ -156,8 +156,8 @@ const html = (view) => shelfRowHtml(view, { esc, L });
   same("a player sees Not read", row({ isGM: false }).chip.text, "textChipNone");
 
   const withheld = row({ isGM: false, shared: false, journalId: null });
-  same("a book not shared shows the withheld line and no state", [withheld.fileLine, withheld.chip, withheld.line, withheld.state], ['shelfWithheld{name=inv-one.pdf}', null, null, null]);
-  ok("and no control at all", !/<button/.test(html(withheld)));
+  same("a book not shared shows the withheld line and no state", [withheld.fileLine, withheld.chip, withheld.line, withheld.state], ["shelfWithheld{name=inv-one.pdf}", null, null, null]);
+  ok("and no control at all", !html(withheld).includes("<button"));
 }
 
 /* --- the markup's contract ------------------------------------------------------------------- */
@@ -165,10 +165,10 @@ const html = (view) => shelfRowHtml(view, { esc, L });
 {
   journals.one.pointer = pointer();
   const h = html(row());
-  ok("tooltips go through data-tooltip-text, never a title attribute", /data-tooltip-text="/.test(h) && !/\btitle=/.test(h));
+  ok("tooltips go through data-tooltip-text, never a title attribute", h.includes('data-tooltip-text="') && !/\btitle=/.test(h));
   ok("no literal id in a row", !/\sid="/.test(h));
-  ok("every button is a type=button", [...h.matchAll(/<button\b[^>]*>/g)].every((m) => /type="button"/.test(m[0])));
-  ok("no inline type size", !/font-size/.test(h));
+  ok("every button is a type=button", [...h.matchAll(/<button\b[^>]*>/g)].every((m) => m[0].includes('type="button"')));
+  ok("no inline type size", !h.includes("font-size"));
 }
 
 /* --- the fold's summary ---------------------------------------------------------------------- */
@@ -176,7 +176,7 @@ const html = (view) => shelfRowHtml(view, { esc, L });
 {
   const sum = (t) => foldSummaryHtml({ count: 6, tally: t, esc, L });
   const full = sum({ stale: 2, refused: 1 });
-  ok("the closed fold names the count, the stale and the refused", full.includes('shelfCount{count=6}') && full.includes('textCountStale{count=2}') && full.includes('textCountRefused{count=1}'));
+  ok("the closed fold names the count, the stale and the refused", full.includes("shelfCount{count=6}") && full.includes("textCountStale{count=2}") && full.includes("textCountRefused{count=1}"));
   ok("each count carries a tooltip", (full.match(/data-tooltip-text/g) ?? []).length === 3);
   ok("a zero count is left out", !sum({ stale: 0, refused: 1 }).includes("textCountStale") && !sum({ stale: 0, refused: 0 }).includes("textCountRefused"));
   ok("nothing in a summary is a control", !/<(button|a|input|select)\b/.test(full));
@@ -234,7 +234,7 @@ const html = (view) => shelfRowHtml(view, { esc, L });
   await assert.rejects(() => handle.getPage(1));
   pass++;
   const v = row({ status: textState({ parsed, bookId: "one", refusal: handle.refusal }) });
-  ok("a HEAD that answers another size draws Refused with both sizes", v.state === "refused" && v.chip.tip.includes('length=5,000') && v.chip.tip.includes('bytes=4,096'), v.chip.tip);
+  ok("a HEAD that answers another size draws Refused with both sizes", v.state === "refused" && v.chip.tip.includes("length=5,000") && v.chip.tip.includes("bytes=4,096"), v.chip.tip);
 }
 
 console.log(`test-book-rows: ${pass} checks passed`);

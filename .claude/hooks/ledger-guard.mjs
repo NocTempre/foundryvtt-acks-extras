@@ -39,10 +39,10 @@ const WRITES = [
   new RegExp(String.raw`\bopen\(\s*${P}\s*,\s*["'][wax+]`),
 ];
 
-const REASON =
-  "The bug-intake ledger is written only by .claude/skills/acks-bug-triage/ledger.mjs " +
-  "(mint, set, claim, release), which holds its lock and keeps a rolling ledger.csv.bak. " +
-  "Read it with `ledger.mjs ready` or `ledger.mjs show <T-nnnn>` rather than the whole file.";
+const REASON
+  = "The bug-intake ledger is written only by .claude/skills/acks-bug-triage/ledger.mjs "
+    + "(mint, set, claim, release), which holds its lock and keeps a rolling ledger.csv.bak. "
+    + "Read it with `ledger.mjs ready` or `ledger.mjs show <T-nnnn>` rather than the whole file.";
 
 let payload;
 try {
@@ -51,7 +51,7 @@ try {
   process.exit(0); // An unparseable payload is not a reason to block.
 }
 const input = payload?.tool_input ?? {};
-const slash = (s) => String(s ?? "").replace(/\\/g, "/");
+const slash = (s) => String(s ?? "").replaceAll("\\", "/");
 
 let denied = false;
 if (typeof input.file_path === "string") {

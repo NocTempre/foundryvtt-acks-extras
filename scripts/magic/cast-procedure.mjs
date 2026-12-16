@@ -81,8 +81,8 @@ const findingOf = (v) => ({ key: v.key, notice: String(v.notice ?? ""), ...(v.wa
 function guard(member, fn, fallback) {
   try {
     return fn();
-  } catch (err) {
-    console.error(`${MODULE_ID} | a cast procedure's ${member} threw`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | a cast procedure's ${member} threw`, error);
     return fallback;
   }
 }
@@ -358,8 +358,8 @@ export async function runPerform(procedure, ctx, answer) {
       undo: out.undo ?? null,
       failed: false,
     };
-  } catch (err) {
-    console.error(`${MODULE_ID} | a cast procedure's perform threw`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | a cast procedure's perform threw`, error);
     return { proceed: false, sections: [], rolls: [], undo: null, failed: true };
   }
 }
@@ -385,8 +385,8 @@ export async function runRevert(card, ctx) {
   try {
     await procedure.revert({ ...rest, source: SPELL_SOURCE }, done.undo);
     return { ok: true };
-  } catch (err) {
-    console.error(`${MODULE_ID} | a cast procedure's revert threw`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | a cast procedure's revert threw`, error);
     return { ok: false, reason: "threw" };
   }
 }
@@ -406,8 +406,8 @@ export async function runLost(declaration, ctx) {
   lostRan.add(castId);
   try {
     await procedure.lost({ ...ctx, source: SPELL_SOURCE }, declaration);
-  } catch (err) {
-    console.error(`${MODULE_ID} | a cast procedure's lost threw`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | a cast procedure's lost threw`, error);
   }
   return true;
 }

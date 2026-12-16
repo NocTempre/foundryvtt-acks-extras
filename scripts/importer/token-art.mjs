@@ -40,7 +40,7 @@ async function sourceRows(packs) {
         name: row.name,
         type: row.type,
         tokenSrc: row.prototypeToken?.texture?.src ?? "",
-        randomImg: !!row.prototypeToken?.randomImg,
+        randomImg: Boolean(row.prototypeToken?.randomImg),
         uuid: row.uuid ?? `Compendium.${pack.collection}.Actor.${row._id}`,
       });
     }
@@ -67,7 +67,7 @@ export async function tokenArtSources() {
 }
 
 /** Whether a document or an index row is an imported monster: the importer's stamp on a monster. */
-const isImportedMonster = (a) => a.type === ACTOR_TYPE.monster && !!cookbookId(a);
+const isImportedMonster = (a) => a.type === ACTOR_TYPE.monster && Boolean(cookbookId(a));
 
 /**
  * The imported monsters this feature writes: the world's, and each shelf's read
@@ -81,7 +81,7 @@ const subjectOf = (actor) => ({
   name: actor.name,
   img: actor.img ?? "",
   tokenSrc: actor.prototypeToken?.texture?.src ?? "",
-  randomImg: !!actor.prototypeToken?.randomImg,
+  randomImg: Boolean(actor.prototypeToken?.randomImg),
   fit: actor.prototypeToken?.texture?.fit ?? "",
   flag: actor.flags?.[MODULE_ID]?.[FLAG] ?? null,
 });
@@ -109,7 +109,7 @@ async function confirmApply(source, counts, placedCount) {
     content: `<p>${escape(loc("tokenArt.confirmBody", { title: source.title }))}</p><ul>${countLines(counts).join("")}</ul>
       <label class="acks-extras-importer-tick"><input type="checkbox" name="placed"> ${loc("tokenArt.placedTick", { n: placedCount })}</label>`,
     buttons: [
-      { action: "apply", label: loc("tokenArt.apply"), default: true, callback: (_event, button) => ({ placed: !!button.form?.elements?.placed?.checked }) },
+      { action: "apply", label: loc("tokenArt.apply"), default: true, callback: (_event, button) => ({ placed: Boolean(button.form?.elements?.placed?.checked) }) },
       { action: "cancel", label: loc("tokenArt.cancel"), callback: () => false },
     ],
   });
@@ -123,7 +123,7 @@ async function movePlaced(actor, from, to) {
   const byScene = new Map();
   for (const t of placedTokens(actor)) {
     const move = moves.find((m) => m.uuid === t.uuid);
-    if (move) byScene.set(t.scene, [...(byScene.get(t.scene) ?? []), { _id: t.id, "texture.src": move.src }]);
+    if (move) byScene.set(t.scene, [...(byScene.get(t.scene) ?? []), { "_id": t.id, "texture.src": move.src }]);
   }
   for (const [scene, updates] of byScene) await scene.updateEmbeddedDocuments("Token", updates);
   return moves.length;
@@ -155,8 +155,8 @@ export async function applyTokenArt(source) {
       });
       done.change++;
       if (asked.placed) done.placed += await movePlaced(actor, change.current, change.src);
-    } catch (err) {
-      console.warn(`${MODULE_ID} | token art: ${change.name} refused`, err);
+    } catch (error) {
+      console.warn(`${MODULE_ID} | token art: ${change.name} refused`, error);
       done.refused++;
     }
   }
@@ -180,13 +180,13 @@ export async function restoreTokenArt() {
     try {
       await actor.update({
         "prototypeToken.texture.src": r.was.src ?? "",
-        "prototypeToken.randomImg": !!r.was.randomImg,
+        "prototypeToken.randomImg": Boolean(r.was.randomImg),
         "prototypeToken.texture.fit": r.was.fit || ART_FIT,
         [`flags.${MODULE_ID}.${FLAG}`]: unset(),
       });
       done.restore++;
-    } catch (err) {
-      console.warn(`${MODULE_ID} | token art: ${r.name} refused`, err);
+    } catch (error) {
+      console.warn(`${MODULE_ID} | token art: ${r.name} refused`, error);
       done.refused++;
     }
   }
@@ -214,7 +214,7 @@ export function declareTokenArtIndexField() {
  * @returns {Promise<boolean>}
  */
 export async function hasTokenArtFlag() {
-  const marked = (row) => isImportedMonster(row) && !!row.flags?.[MODULE_ID]?.[FLAG];
+  const marked = (row) => isImportedMonster(row) && Boolean(row.flags?.[MODULE_ID]?.[FLAG]);
   let rows = libraryRows("Actor", marked);
   if (rows.pending) {
     await rows.pending;

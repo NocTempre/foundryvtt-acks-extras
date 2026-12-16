@@ -12,7 +12,7 @@ import { seasonKeyFor } from "../scripts/formation/weather.mjs";
 import { birthdaysBetweenOf, calendarDayOf, dateOfYearOf } from "../scripts/lib/world-time.mjs";
 
 let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log("ok   " + name); };
+const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
 
 const sky = (label) => ({ ok: true, label });
 
@@ -36,7 +36,7 @@ ok("the same ground on the same day is ONE roll", () => {
 
 ok("crossing into a new climate on the same day earns a new roll", () => {
   let calls = 0;
-  const gen = () => { calls++; return sky("n" + calls); };
+  const gen = () => { calls++; return sky(`n${calls}`); };
   const a = skyFrom({}, { day: 5, climate: "Cfa", season: "spring" }, gen);
   const b = skyFrom(a.cache, { day: 5, climate: "BWh", season: "spring" }, gen);
   assert.equal(calls, 2, "different ground, different weather");
@@ -47,7 +47,7 @@ ok("crossing into a new climate on the same day earns a new roll", () => {
 
 ok("a new day earns a new roll", () => {
   let calls = 0;
-  const gen = () => { calls++; return sky("d" + calls); };
+  const gen = () => { calls++; return sky(`d${calls}`); };
   const a = skyFrom({}, { day: 5, climate: "Cfa", season: "spring" }, gen);
   skyFrom(a.cache, { day: 6, climate: "Cfa", season: "spring" }, gen);
   assert.equal(calls, 2);
@@ -89,16 +89,16 @@ ok("pruning with no day is a no-op rather than a wipe", () => {
 /* --- the calendar day and the season --------------------------------------- */
 
 ok("the calendar day is whole days of the clock, and null where there is no day length", () => {
-  assert.equal(calendarDayOf(0, 86400), 0);
-  assert.equal(calendarDayOf(86399, 86400), 0, "the last second of a day is still that day");
-  assert.equal(calendarDayOf(86400, 86400), 1, "the boundary opens the next");
+  assert.equal(calendarDayOf(0, 86_400), 0);
+  assert.equal(calendarDayOf(86_399, 86_400), 0, "the last second of a day is still that day");
+  assert.equal(calendarDayOf(86_400, 86_400), 1, "the boundary opens the next");
   assert.equal(calendarDayOf(5 * 7200 + 1, 7200), 5, "a calendar with a two-hour day counts its own days");
-  assert.equal(calendarDayOf(-1, 86400), -1, "a clock before zero floors downward");
+  assert.equal(calendarDayOf(-1, 86_400), -1, "a clock before zero floors downward");
   assert.equal(calendarDayOf(100, 0), null, "a zero-length day is no calendar");
   assert.equal(calendarDayOf(100, undefined), null);
   assert.equal(calendarDayOf(100, NaN), null);
-  assert.equal(calendarDayOf(undefined, 86400), null);
-  assert.equal(calendarDayOf(Infinity, 86400), null);
+  assert.equal(calendarDayOf(undefined, 86_400), null);
+  assert.equal(calendarDayOf(Infinity, 86_400), null);
 });
 
 const LABELS = { spring: "Verdant", summer: "High Sun", fall: "Harvest", winter: "Frost" };
@@ -185,4 +185,4 @@ ok("a day a year's month lacks falls on that month's last day, a month past the 
   assert.equal(birthdaysBetweenOf(0, 1e6, { month: 0, day: 0 }, null).count, 0);
 });
 
-console.log("\ntest-sky: all " + passed + " checks passed");
+console.log(`\ntest-sky: all ${passed} checks passed`);

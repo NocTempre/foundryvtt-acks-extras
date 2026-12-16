@@ -75,11 +75,11 @@ export function settleShot({ actor, item, ctx, outcome, type, profile = classify
       weapon: item,
       now: game.time?.worldTime,
     });
-  } catch (err) {
-    console.error(`${MODULE_ID} | on-hit ammunition could not be read`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | on-hit ammunition could not be read`, error);
   }
-  Promise.resolve(spend(actor, item, profile, { type })).catch((err) => console.error(`${MODULE_ID} | ammunition consumption failed`, err));
-  if (card) Promise.resolve(post(card)).catch((err) => console.error(`${MODULE_ID} | on-hit card could not be posted`, err));
+  Promise.resolve(spend(actor, item, profile, { type })).catch((error) => console.error(`${MODULE_ID} | ammunition consumption failed`, error));
+  if (card) Promise.resolve(post(card)).catch((error) => console.error(`${MODULE_ID} | on-hit card could not be posted`, error));
 }
 
 /** Post a card through lib's item runner, loaded when first needed. */

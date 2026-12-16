@@ -45,8 +45,8 @@ export const LANGUAGES_DOC_ID = "languages";
 export function languageId(name) {
   const slug = String(name ?? "")
     .normalize("NFKD")
-    .replace(/\p{M}/gu, "")
-    .replace(/[^A-Za-z0-9 ]/g, " ")
+    .replaceAll(/\p{M}/gu, "")
+    .replaceAll(/[^A-Z0-9 ]/gi, " ")
     .trim()
     .split(/\s+/)
     .map((w, i) => (i ? w[0].toUpperCase() + w.slice(1).toLowerCase() : w.toLowerCase()))
@@ -171,7 +171,7 @@ export async function applyLanguageImport(table, { repair = null } = {}) {
     if (shipped) {
       const source = shipped.toObject();
       delete source._id;
-      creates.push({ ...source, ...data, flags: { ...(source.flags ?? {}), ...data.flags } });
+      creates.push({ ...source, ...data, flags: { ...source.flags, ...data.flags } });
       adopted++;
       continue;
     }

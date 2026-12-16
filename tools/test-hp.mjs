@@ -259,7 +259,7 @@ function actor({ id, name, hp, type = "character", token = null }) {
     type,
     img: "",
     uuid: token ? `Scene.s1.Token.${token}.Actor.${id}` : `Actor.${id}`,
-    isToken: !!token,
+    isToken: Boolean(token),
     system: { hp: { ...hp } },
     async applyDamage(amount, multiplier) {
       writes.push(["applyDamage", doc.uuid, amount, multiplier]);

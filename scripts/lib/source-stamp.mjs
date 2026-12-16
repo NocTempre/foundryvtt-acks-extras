@@ -104,7 +104,7 @@ const textOf = (value) => (typeof value === "string" || typeof value === "number
  * @param {unknown} id
  * @returns {string}
  */
-const shapeOf = (id) => textOf(id).split(".")[0] || "no id"; // eslint-disable-line @typescript-eslint/prefer-nullish-coalescing -- an empty first segment also reads as no id
+const shapeOf = (id) => textOf(id).split(".", 1)[0] || "no id";
 
 /**
  * Builds a stamp from its fields. An unknown key is logged and dropped; a
@@ -146,10 +146,10 @@ export function sourceStamp(fields = {}, { run = true, require = REQUIRED } = {}
 }
 
 /** FNV-1a's 32-bit offset basis. */
-const FNV_OFFSET_BASIS = 0x811c9dc5;
+const FNV_OFFSET_BASIS = 0x81_1C_9D_C5;
 
 /** FNV-1a's 32-bit prime. */
-const FNV_PRIME = 0x01000193;
+const FNV_PRIME = 0x01_00_01_93;
 
 /** The base `hash36` writes in. */
 const HASH_RADIX = 36;
@@ -163,7 +163,7 @@ const HASH_RADIX = 36;
 export function hash36(text) {
   const s = String(text ?? "");
   let hash = FNV_OFFSET_BASIS;
-  // eslint-disable-next-line no-bitwise -- FNV-1a is an xor-multiply hash over 32-bit words
+
   for (let i = 0; i < s.length; i++) hash = Math.imul(hash ^ s.charCodeAt(i), FNV_PRIME) >>> 0;
   return hash.toString(HASH_RADIX);
 }

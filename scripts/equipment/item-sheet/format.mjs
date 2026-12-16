@@ -16,8 +16,8 @@ export { DASH };
 export function countLabel(count) {
   const n = Number(count);
   if (count === null || count === undefined || count === "" || !Number.isFinite(n) || n <= 0) return DASH;
-  const [whole, frac] = String(Math.round(n * 100) / 100).split(".");
-  return `${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}${frac ? `.${frac}` : ""}`;
+  const [whole, frac] = String(Math.round(n * 100) / 100).split(".", 2);
+  return `${whole.replaceAll(/\B(?=(\d{3})+(?!\d))/g, ",")}${frac ? `.${frac}` : ""}`;
 }
 
 /** A signed modifier with a real minus sign: `+1`, `−2`, `+0`. */
@@ -36,4 +36,3 @@ export function pctLabel(ratio) {
 export function initialOf(name) {
   return String(name ?? "").trim().charAt(0).toUpperCase() || "?";
 }
-

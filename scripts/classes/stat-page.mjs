@@ -103,13 +103,13 @@ const loc = makeLoc(LANG_PREFIX);
 
 /** Is this the system's Scores Generator? Recognised by what it DOES. */
 const isStatPage = (root) =>
-  !!root.querySelector('button[data-action="rollTemplate"]') && !!root.querySelector('input[name="scores.template"]');
+  Boolean(root.querySelector('button[data-action="rollTemplate"]')) && Boolean(root.querySelector('input[name="scores.template"]'));
 
 /** The attribute scores as currently entered, keyed by their score key. */
 function scoresOn(root) {
   const out = {};
   for (const input of root.querySelectorAll('input[data-kind="score"]')) {
-    const key = (input.name ?? "").split(".")[1];
+    const key = (input.name ?? "").split(".", 2)[1];
     if (key) out[key] = Number.isNaN(input.valueAsNumber) ? null : input.valueAsNumber;
   }
   return out;
@@ -167,7 +167,7 @@ async function autoTemplate(cls, formula) {
   const roll = await new Roll(formula).evaluate();
   const legal = legalTemplates(templates, roll.total);
   const lowest = [...templates].sort((a, b) => a.rollMin - b.rollMin)[0];
-  return { template: legal[legal.length - 1] ?? lowest ?? null, roll: roll.total };
+  return { template: legal.at(-1) ?? lowest ?? null, roll: roll.total };
 }
 
 /* -------------------------------------------- */
@@ -267,19 +267,19 @@ function refresh(root, state) {
   const offered = judge ? all : qualified;
 
   // A class the scores no longer qualify for stops being the selection.
-  if (!offered.some((c) => c.uuid === state.classUuid)) state.classUuid = offered[0]?.uuid ?? "";
+  if (offered.every((c) => !(c.uuid === state.classUuid))) state.classUuid = offered[0]?.uuid ?? "";
   const cls = offered.find((c) => c.uuid === state.classUuid) ?? null;
 
   const templates = manual ? [] : (cls?.system?.templates ?? []);
   const legal = judge ? [...templates].sort((a, b) => a.rollMin - b.rollMin) : legalTemplates(templates, rolled ?? -1);
-  if (!legal.some((t) => t.rollMin === state.templateMin)) state.templateMin = legal[legal.length - 1]?.rollMin ?? null;
+  if (legal.every((t) => !(t.rollMin === state.templateMin))) state.templateMin = legal.at(-1)?.rollMin ?? null;
   const template = legal.find((t) => t.rollMin === state.templateMin) ?? null;
   // A refresh cannot wait: warm a package's bundle once, then draw again.
   if (template?.bundle && !state.bundlesAsked?.has(template.bundle)) {
     (state.bundlesAsked ??= new Set()).add(template.bundle);
     warmTemplateBundles([template])
       .then(() => refresh(root, state))
-      .catch((err) => console.warn(`${MODULE_ID} | the chargen page did not redraw once a package loaded`, err));
+      .catch((error) => console.warn(`${MODULE_ID} | the chargen page did not redraw once a package loaded`, error));
   }
 
   const intScore = scores.int ?? 0;
@@ -311,12 +311,12 @@ function refresh(root, state) {
        <label>${esc(loc("chargen.method"))}</label>
        <div class="form-fields">
          <select name="acks-method"${isGM ? "" : " disabled"}>${methodOptions()
-           .map((o) => `<option value="${esc(o.key)}"${o.key === method ? " selected" : ""}>${esc(o.label)}</option>`)
-           .join("")}</select>
+            .map((o) => `<option value="${esc(o.key)}"${o.key === method ? " selected" : ""}>${esc(o.label)}</option>`)
+            .join("")}</select>
        </div>
        <p class="hint"${cite ? ` data-tooltip="${esc(cite)}"` : ""}>${esc(loc(`chargen.methodHint.${!rule ? "none" : method === STANDARD_KEY ? "standard" : "variant"}`))}${
-         remaining && !judge ? ` — ${esc(loc("chargen.remaining", { parts: remaining }))}` : ""
-       }</p>
+          remaining && !judge ? ` — ${esc(loc("chargen.remaining", { parts: remaining }))}` : ""
+        }</p>
      </div>`,
   );
 
@@ -337,18 +337,18 @@ function refresh(root, state) {
       controls: isGM
         ? `<div class="form-group">
              <label class="checkbox" data-tooltip="${esc(loc("chargen.judgeUnlockHint"))}"><input type="checkbox" name="acks-judge"${
-               state.judge ? " checked" : ""
-             } /> ${esc(loc("chargen.judgeUnlock"))}</label>
+                state.judge ? " checked" : ""
+              } /> ${esc(loc("chargen.judgeUnlock"))}</label>
              ${
-               judge
-                 ? `<label class="checkbox" data-tooltip="${esc(loc("chargen.manualHint"))}"><input type="checkbox" name="acks-manual"${
-                     state.manual ? " checked" : ""
-                   } /> ${esc(loc("chargen.manual"))}</label>
+                judge
+                  ? `<label class="checkbox" data-tooltip="${esc(loc("chargen.manualHint"))}"><input type="checkbox" name="acks-manual"${
+                    state.manual ? " checked" : ""
+                  } /> ${esc(loc("chargen.manual"))}</label>
                     <label class="checkbox" data-tooltip="${esc(loc("chargen.keepHint"))}"><input type="checkbox" name="acks-keep"${
                       state.keep ? " checked" : ""
                     } /> ${esc(loc("chargen.keep"))}</label>`
-                 : ""
-             }
+                  : ""
+              }
            </div>`
         : "",
     }),
@@ -582,8 +582,8 @@ function wrapRolls(app, root) {
         refresh(root, state);
       };
     }
-  } catch (err) {
-    console.warn(`${MODULE_ID} | rolls will not refresh the chargen block`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | rolls will not refresh the chargen block`, error);
   }
 }
 
@@ -597,7 +597,7 @@ function inject(app, root, state) {
   // score also returns the dice it claimed to the campaign's allowance.
   for (const input of root.querySelectorAll('input[data-kind="score"]')) {
     const fields = input.closest(".form-fields");
-    const key = (input.name ?? "").split(".")[1];
+    const key = (input.name ?? "").split(".", 2)[1];
     // Marked so the score-row styles reach it and nothing else.
     fields?.parentElement?.classList.add(SCOREROW);
     addReset(fields, () => {
@@ -633,20 +633,20 @@ function inject(app, root, state) {
         // The campaign's rule, written to the world setting; only a Judge can.
         game.settings
           .set(MODULE_ID, METHOD_SETTING, event.target.value)
-          .catch((err) => console.warn(`${MODULE_ID} | generation rule not saved`, err));
+          .catch((error) => console.warn(`${MODULE_ID} | generation rule not saved`, error));
       } else if (name === "acks-judge") {
         state.judge = event.target.checked;
         // Remembered on the Judge's user; a failed write costs the memory, not the toggle.
         game.user
           .setFlag(MODULE_ID, JUDGE_FLAG, state.judge)
-          .catch((err) => console.warn(`${MODULE_ID} | judge unlock not remembered`, err));
+          .catch((error) => console.warn(`${MODULE_ID} | judge unlock not remembered`, error));
       } else if (name.startsWith("acks-award-")) state.awardPicks[Number(name.slice(11))] = event.target.value;
       else if (name.startsWith("acks-bonus-")) state.bonusPicks[Number(name.slice(11))] = event.target.value;
       else if (name.startsWith("scores.")) {
         // A score set by hand clears its modifier box and frees its dice allowance.
         const mod = root.querySelector(`input[name="${name}.mod"]`);
         if (mod) mod.value = "";
-        delete state.rolledWith[name.split(".")[1]];
+        delete state.rolledWith[name.split(".", 2)[1]];
         recomputeStats(root);
       }
       refresh(root, state);
@@ -663,8 +663,8 @@ function inject(app, root, state) {
         // The page as submitted is the authority on what was chosen.
         try {
           refresh(root, state);
-        } catch (err) {
-          console.error(`${MODULE_ID} | reading the chargen page at submit failed`, err);
+        } catch (error) {
+          console.error(`${MODULE_ID} | reading the chargen page at submit failed`, error);
         }
         state.bonusPicks = Array.from(root.querySelectorAll('select[name^="acks-bonus-"]'), (el) => el.value).filter(Boolean);
         state.awardPicks = Array.from(root.querySelectorAll('select[name^="acks-award-"]'), (el) => el.value).filter(Boolean);
@@ -723,8 +723,8 @@ export function registerChargenPage() {
       if (Array.isArray(app.options.classes) && !app.options.classes.includes(SCROLL_CLASS)) {
         app.options.classes.push(SCROLL_CLASS);
       }
-    } catch (err) {
-      console.warn(`${MODULE_ID} | could not make the Scores Generator resizable`, err);
+    } catch (error) {
+      console.warn(`${MODULE_ID} | could not make the Scores Generator resizable`, error);
     }
   });
 
@@ -746,7 +746,7 @@ export function registerChargenPage() {
           bonusPicks: [],
           awardPicks: [],
           rolledWith: {},
-          judge: !!game.user.getFlag(MODULE_ID, JUDGE_FLAG),
+          judge: Boolean(game.user.getFlag(MODULE_ID, JUDGE_FLAG)),
           keep: false,
           manual: false,
           manualInForce: false,
@@ -769,8 +769,8 @@ export function registerChargenPage() {
       // The pick options read these, the page redrawing from the same state.
       state.lists = lists;
       inject(app, root, state);
-    } catch (err) {
-      console.error("acks-extras | chargen page injection failed", err);
+    } catch (error) {
+      console.error("acks-extras | chargen page injection failed", error);
     }
   });
 
@@ -802,8 +802,8 @@ export function registerChargenPage() {
         gold: state.gold,
         wipe: !state.keep,
       });
-    } catch (err) {
-      console.error("acks-extras | applying chargen failed", err);
+    } catch (error) {
+      console.error("acks-extras | applying chargen failed", error);
       notifyFault("error", loc("chargen.failed"));
     }
   });

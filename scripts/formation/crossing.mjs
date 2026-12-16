@@ -463,7 +463,7 @@ export function rowFor(formation, crossing, member, options = {}) {
 
 /** One member's row, before it is told who set the Judge's modifier. */
 function rowOf(formation, crossing, { member, actor }, { judge = game.user.isGM, owns = null, load = null } = {}) {
-  owns = owns ?? (judge || (actor.isOwner ?? false));
+  owns ??= (judge || (actor.isOwner ?? false));
   const seat = { judge, owns };
   const standing = standingOf(member, actor);
   const record = crossing.members?.[member.actorId] ?? null;
@@ -485,7 +485,7 @@ function rowOf(formation, crossing, { member, actor }, { judge = game.user.isGM,
     const term = options.acrobatics ? acrobaticsTerm(actor) : null;
     const landing = {
       ...landingRow(row, {
-        precarious: !!crossing.precarious, charging: !!crossing.charging, acrobatics: options.acrobatics, saveBonus: term?.bonus ?? null,
+        precarious: Boolean(crossing.precarious), charging: Boolean(crossing.charging), acrobatics: options.acrobatics, saveBonus: term?.bonus ?? null,
       }),
       term,
     };
@@ -493,7 +493,7 @@ function rowOf(formation, crossing, { member, actor }, { judge = game.user.isGM,
     // A jumper hanging at the edge climbs up: the member's own climb figure, on the climb rows' logic.
     const figure = hanging ? resolveCheck(actor, CLIMB_CHECK) : null;
     const holds = hanging ? holdsClimbing(actor) : false;
-    const climb = hanging ? climbUpRow({ ropeFixed: !!crossing.ropeFixed, holds, figure, seat, standing, member: record }) : null;
+    const climb = hanging ? climbUpRow({ ropeFixed: Boolean(crossing.ropeFixed), holds, figure, seat, standing, member: record }) : null;
     return { actor, member, jump: true, standing, options, gapSet: gap !== null, row, landing, record, hanging, figure, holds, climb };
   }
   const figure = resolveCheck(actor, CLIMB_CHECK);
@@ -502,7 +502,7 @@ function rowOf(formation, crossing, { member, actor }, { judge = game.user.isGM,
   // A rappel and a crawl are crossed on a rope somebody rigged, and a crawl's ropes bear a load.
   const rope = crossing.kind === CRAWL_KIND ? crawlLoadFor(formation, crossing, { member, actor }, load ?? carriedLoad(formation)) : null;
   const row = memberRow({
-    kind: crossing.kind, ropeFixed: !!crossing.ropeFixed, rigged: !RIG_KINDS.includes(crossing.kind) || !!crossing.ropeFixed, overload: rope?.over === true,
+    kind: crossing.kind, ropeFixed: Boolean(crossing.ropeFixed), rigged: !RIG_KINDS.includes(crossing.kind) || Boolean(crossing.ropeFixed), overload: rope?.over === true,
     feet: positive(crossing.length), climbing: holds, figure,
     ...inputs,
     judgeMod: crossing.judgeMod, seat, standing, member: record,
@@ -682,7 +682,7 @@ function swimEntry(formation, crossing, { member, actor }, { seat, standing, rec
   const term = swimmingTerm(actor);
   // The blank-Constitution test on conMod is monster-only on purpose: a monster with none entered omits the modifier line, an animal shows 0.
   const row = markLoad(swimRow({
-    encumbrance: stone, holds: holdsSwimming(actor), bonus: term?.bonus ?? null, own: ownSwimSpeed(actor), speeds: swimSpeeds(actor, (stone ?? 0) + (hauled?.stone ?? 0), !!hauled),
+    encumbrance: stone, holds: holdsSwimming(actor), bonus: term?.bonus ?? null, own: ownSwimSpeed(actor), speeds: swimSpeeds(actor, (stone ?? 0) + (hauled?.stone ?? 0), Boolean(hauled)),
     conMod: actor.type === "monster" && enteredScore(actor, "con") === null ? null : abilityMod(actor, "con"), penalty: swimPenalty(crossing), conditions: swimConditions(crossing),
     judgeMod: crossing.judgeMod, hauled, turn: turn && { combatId: turn.combatId, round: turn.round }, seat, standing, member: record,
   }), monster);
@@ -861,7 +861,7 @@ function paceView(entry) {
   if (!pace?.applies || SETTLED.includes(row.state)) return null;
   const options = [{ value: "", label: paceName(null), selected: !pace.pick }];
   for (const { id, penalty } of pace.options) options.push({ value: id, label: loc("crossing.pace.option", { pace: paceName(id), size: penalty }), selected: pace.pick === id });
-  if (pace.pick && !pace.options.some((o) => o.id === pace.pick)) options.push({ value: pace.pick, label: paceName(pace.pick), selected: true });
+  if (pace.pick && pace.options.every((o) => !(o.id === pace.pick))) options.push({ value: pace.pick, label: paceName(pace.pick), selected: true });
   const cite = citeFor(paceTableOf(row.effective)) ?? paceRef();
   return {
     label: loc("crossing.pace.label"),
@@ -1056,9 +1056,9 @@ function leadView(entry, entries, canSetup) {
   const cap = lead?.mountaineering?.cap ?? null;
   const leads = mountaineer
     ? {
-      text: cap === null ? loc("crossing.lead.leadsBare", { n }) : loc("crossing.lead.leads", { n, cap }),
-      tip: [loc("crossing.lead.tip.leads", { n }), cap === null ? null : loc("crossing.lead.tip.cap", { cap }), cite].filter(Boolean).join(" · "),
-    }
+        text: cap === null ? loc("crossing.lead.leadsBare", { n }) : loc("crossing.lead.leads", { n, cap }),
+        tip: [loc("crossing.lead.tip.leads", { n }), cap === null ? null : loc("crossing.lead.tip.cap", { cap }), cite].filter(Boolean).join(" · "),
+      }
     : null;
   const assistedBy = lead?.leader ? lead.leader.name : "";
   // The rigger leads where no mark does: the chip says so, and the select keeps what the marks say.
@@ -1083,12 +1083,12 @@ function leadView(entry, entries, canSetup) {
     kit: mountaineer || assistable ? { checked: kit, tip: kitTip } : null,
     assist: assistable
       ? {
-        tip: cite,
-        options: [
-          { value: "", label: loc("crossing.lead.assistedNone"), selected: !markedBy },
-          ...leaders.map((e) => ({ value: e.member.actorId, label: e.actor.name, selected: !riggedBy && lead?.leader?.id === e.member.actorId })),
-        ],
-      }
+          tip: cite,
+          options: [
+            { value: "", label: loc("crossing.lead.assistedNone"), selected: !markedBy },
+            ...leaders.map((e) => ({ value: e.member.actorId, label: e.actor.name, selected: !riggedBy && lead?.leader?.id === e.member.actorId })),
+          ],
+        }
       : null,
   };
 }
@@ -1119,7 +1119,7 @@ function balanceView(crossing, entry) {
     target: due && balance.target !== null ? `${balance.target}+` : null,
     tip: balanceTooltip(balance),
     dueLabel: loc("crossing.balance.due"),
-    canSave: due && !!actor.isOwner && balance.can,
+    canSave: due && Boolean(actor.isOwner) && balance.can,
     warn: balance.warn,
     saveLabel: loc(balance.warn ? "crossing.balance.saveAnyway" : "crossing.balance.save"),
     saveAria: loc("crossing.balance.saveFor", { name: actor.name }),
@@ -1145,8 +1145,8 @@ function obstacleRowView(crossing, entry, { entries = [], canSetup = false } = {
   const fall = row.state !== "fell"
     ? null
     : Number(record?.belayFall) > 0
-    ? fallFromRope(record.belayFall)
-    : fallFromClimb({ kind: row.effective ?? crossing.kind, covered: row.covered, feet: positive(crossing.length), depth: crossing.depth });
+      ? fallFromRope(record.belayFall)
+      : fallFromClimb({ kind: row.effective ?? crossing.kind, covered: row.covered, feet: positive(crossing.length), depth: crossing.depth });
   const last = record?.last ?? null;
   // The words come from the table as it stands; a record with no row pointer shows none.
   const leading = leadView(entry, entries, canSetup);
@@ -1155,8 +1155,8 @@ function obstacleRowView(crossing, entry, { entries = [], canSetup = false } = {
   const lastTip = last?.caught === true
     ? catchTip(catBurglaryTerm(actor, "catchFall"))
     : last?.lifted === true
-    ? (lifted ? liftedTip(lifted.parts, last.outcomeRow?.which ? [last.outcomeRow.which] : lifted.covers) : citeFor("spelunking") ?? spelunkingRef())
-    : lastWords ? outcomeProvenance({ text: lastWords }) : "";
+      ? (lifted ? liftedTip(lifted.parts, last.outcomeRow?.which ? [last.outcomeRow.which] : lifted.covers) : citeFor("spelunking") ?? spelunkingRef())
+      : lastWords ? outcomeProvenance({ text: lastWords }) : "";
   const noKit = row.refusal?.reason === "noKit";
   let said = refusalText(row.refusal, actor);
   if (noKit) said = loc(game.user.isGM ? "crossing.lead.noKitJudge" : "crossing.lead.noKitPlayer");
@@ -1185,25 +1185,25 @@ function obstacleRowView(crossing, entry, { entries = [], canSetup = false } = {
     canFell: game.user.isGM && !settled,
     fellAria: loc("crossing.fellRule.for", { name: actor.name }),
     warn: row.warn,
-    blocked: !row.can && !!said,
+    blocked: !row.can && Boolean(said),
     said,
     last: last && last.total != null
       ? {
-        total: last.total,
-        natural: last.natural,
-        tip: loc("crossing.tip.lastThrow", { natural: last.natural, total: last.total }),
-        outcome: lastWords,
-        outcomeTip: lastTip,
-        success: last.success === true,
-      }
+          total: last.total,
+          natural: last.natural,
+          tip: loc("crossing.tip.lastThrow", { natural: last.natural, total: last.total }),
+          outcome: lastWords,
+          outcomeTip: lastTip,
+          success: last.success === true,
+        }
       : null,
     fall: fall
       ? {
-        feet: fall.feet,
-        damage: fall.damage ?? "",
-        tip: fallTooltip(fall),
-        text: fall.feet === null ? "" : loc(fall.damage ? "crossing.fell" : "crossing.fellNoDice", { feet: fall.feet, damage: fall.damage ?? "" }),
-      }
+          feet: fall.feet,
+          damage: fall.damage ?? "",
+          tip: fallTooltip(fall),
+          text: fall.feet === null ? "" : loc(fall.damage ? "crossing.fell" : "crossing.fellNoDice", { feet: fall.feet, damage: fall.damage ?? "" }),
+        }
       : null,
   };
 }
@@ -1243,7 +1243,7 @@ function landingTooltip(landing) {
 function landingView(entry) {
   const { landing, actor } = entry;
   if (!landing.needed) return null;
-  const owns = !!actor.isOwner;
+  const owns = Boolean(actor.isOwner);
   return {
     label: saveName(landing),
     tip: landingTooltip(landing),
@@ -1349,32 +1349,32 @@ function resultView(crossing, entry) {
     clearsLabel: loc(result.clears ? "crossing.result.clears" : "crossing.result.short"),
     save: jump.save
       ? {
-        text: loc("crossing.result.save", { total: jump.save.total, target: jump.save.target ?? "" }),
-        passed: jump.save.passed === true,
-        label: loc(jump.save.passed === true ? "crossing.result.saved" : "crossing.result.failed"),
-        tip: landingTooltip(entry.landing),
-      }
+          text: loc("crossing.result.save", { total: jump.save.total, target: jump.save.target ?? "" }),
+          passed: jump.save.passed === true,
+          label: loc(jump.save.passed === true ? "crossing.result.saved" : "crossing.result.failed"),
+          tip: landingTooltip(entry.landing),
+        }
       : null,
     pending: entry.record.state === LANDING,
     footing: !result.clears || slipped || overridden
       ? {
-        text: result.clears && !slipped
-          ? loc("crossing.result.override")
-          : loc(slipped ? "crossing.result.slip" : "crossing.result.shortBy", { feet: slipped ? result.slip : result.shortBy }),
-        outcome: climbed
-          ? loc(state === "across" ? "crossing.result.climbedUp" : "crossing.state.fell")
-          : result.outcome ? loc(`crossing.landing.outcome.${result.outcome}`) : "",
-        footing: result.footing ? loc(`crossing.footing.${result.footing}`) : "",
-        tip: [
-          loc("crossing.tip.footingParts", { distance: result.distance, gap: result.gap, slip: result.slip ?? 0 }),
-          ...(overridden ? [loc("crossing.tip.judgeSet")] : []),
-          ...(last && Number.isFinite(last.natural) && Number.isFinite(last.total)
-            ? [`${loc("crossing.climbUp.press")}: ${loc("crossing.tip.lastThrow", { natural: last.natural, total: last.total })}`]
-            : []),
-          cite,
-        ].join(" · "),
-        fall: fall ? { text: fallWords(fall, false), tip: fallTooltip(fall) } : null,
-      }
+          text: result.clears && !slipped
+            ? loc("crossing.result.override")
+            : loc(slipped ? "crossing.result.slip" : "crossing.result.shortBy", { feet: slipped ? result.slip : result.shortBy }),
+          outcome: climbed
+            ? loc(state === "across" ? "crossing.result.climbedUp" : "crossing.state.fell")
+            : result.outcome ? loc(`crossing.landing.outcome.${result.outcome}`) : "",
+          footing: result.footing ? loc(`crossing.footing.${result.footing}`) : "",
+          tip: [
+            loc("crossing.tip.footingParts", { distance: result.distance, gap: result.gap, slip: result.slip ?? 0 }),
+            ...(overridden ? [loc("crossing.tip.judgeSet")] : []),
+            ...(last && Number.isFinite(last.natural) && Number.isFinite(last.total)
+              ? [`${loc("crossing.climbUp.press")}: ${loc("crossing.tip.lastThrow", { natural: last.natural, total: last.total })}`]
+              : []),
+            cite,
+          ].join(" · "),
+          fall: fall ? { text: fallWords(fall, false), tip: fallTooltip(fall) } : null,
+        }
       : null,
   };
 }
@@ -1393,7 +1393,7 @@ function climbView(entry) {
     target: target === null ? "" : `${target}+`,
     targetTip: target === null ? spelunkingRef() : targetTooltip(figure, 0),
     said,
-    blocked: !climb.can && !!said,
+    blocked: !climb.can && Boolean(said),
   };
 }
 
@@ -1415,7 +1415,7 @@ function jumpRowView(crossing, entry) {
   const said = refusalText(row.refusal, actor);
   const range = row.min === null ? "" : `${row.min}–${row.max}`;
   const state = entry.record?.state ?? "";
-  const attempted = !!entry.record?.jump;
+  const attempted = Boolean(entry.record?.jump);
   const landing = landingView(entry);
   if (landing && attempted) landing.canRoll = false;
   return {
@@ -1432,7 +1432,7 @@ function jumpRowView(crossing, entry) {
     verdictTip: entry.gapSet && row.verdict !== "unknown" ? jumpTooltip(options, row) : jumpingRef(),
     range,
     holdsAcrobatics: options.acrobatics,
-    blocked: !!said && !row.can,
+    blocked: Boolean(said) && !row.can,
     warn: row.warn,
     said,
   };
@@ -1452,13 +1452,13 @@ function jumpRowView(crossing, entry) {
  */
 export function buildCrossingView(formation) {
   const isGM = game.user.isGM;
-  const ownsParty = !!getPartyActor(formation)?.isOwner;
+  const ownsParty = Boolean(getPartyActor(formation)?.isOwner);
   const crossing = readCrossing(formation);
   if (!crossing && !ownsParty) return null;
   const view = {
     isGM,
     canSetup: ownsParty,
-    open: !!crossing,
+    open: Boolean(crossing),
     kinds: CROSSING_KINDS.map((value) => ({ value, label: kindLabel(value) })),
     refs: { spelunking: spelunkingRef(), jumping: jumpingRef() },
   };
@@ -1474,17 +1474,17 @@ export function buildCrossingView(formation) {
     gap: crossing.gap ?? "",
     judgeMod: crossing.judgeMod ?? 0,
     judgeModTip: judgeModSetBy(crossing.judgeModBy),
-    ropeFixed: !!crossing.ropeFixed,
+    ropeFixed: Boolean(crossing.ropeFixed),
     runUp: crossing.runUp !== false,
-    precarious: !!crossing.precarious,
-    charging: !!crossing.charging,
+    precarious: Boolean(crossing.precarious),
+    charging: Boolean(crossing.charging),
   };
   const swim = crossing.kind === SWIM_KIND;
   const squeeze = crossing.kind === SQUEEZE_KIND;
   const load = jump || swim || squeeze ? carriedLoad(formation) : null;
   const entries = crossingMembers(formation).map((entry) => ({ ...entry, ...rowFor(formation, crossing, entry, { load }) }));
   // A Judge's seat throws for any member; any other seat only for a member it owns whose crossing is not already settled.
-  const mayThrow = (entry) => isGM || (!!entry.actor.isOwner && !SETTLED.includes(entry.row.state));
+  const mayThrow = (entry) => isGM || (Boolean(entry.actor.isOwner) && !SETTLED.includes(entry.row.state));
   if (swim) {
     view.swim = swimSetupView(crossing, entries);
     view.rows = entries.map((entry) => swimRowView(crossing, entry, entries));
@@ -1694,7 +1694,7 @@ async function rollStretch(formation, crossing, seen, { record, fallOf, row = se
     : await writeMemberStep(formation, crossing.id, actorId, step);
   if (!written) return { ok: false, refused: "stale" };
   // A loose hook lets go on the first failed throw made on its rope: the throw as read stands, the rope is no longer fixed and the Judges are told on the card.
-  const slipped = crossing.hook && hookSlips({ hook: crossing.hook, ropeFixed: !!crossing.ropeFixed, read: thrown }) ? await slipHook(formation, crossing.id) : false;
+  const slipped = crossing.hook && hookSlips({ hook: crossing.hook, ropeFixed: Boolean(crossing.ropeFixed), read: thrown }) ? await slipHook(formation, crossing.id) : false;
   // A Judge who throws over a due balance save puts it off: the record loses it and the Judges' waiting card says so.
   if (record?.balance?.due === true) {
     await writeMemberPatches(formation, crossing.id, [{ id: actorId, unset: ["balance.due"] }]);
@@ -1724,7 +1724,7 @@ async function rollStretch(formation, crossing, seen, { record, fallOf, row = se
  */
 export function clockOpen(formationId, fallback) {
   const live = getFormation(formationId) ?? fallback;
-  return !!live?.clock && !live.combat?.active && !live.clock.paused;
+  return Boolean(live?.clock) && !live.combat?.active && !live.clock.paused;
 }
 
 /**
@@ -1782,8 +1782,8 @@ async function payCrossing(formationId, crossingId) {
   try {
     const { cancelPlanForMove } = await import("./turn-plan.mjs");
     await cancelPlanForMove(formation);
-  } catch (err) {
-    console.error(`${MODULE_ID} | turn plan: cancelling for the crossing failed`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | turn plan: cancelling for the crossing failed`, error);
   }
   const { advanceRounds } = await import("./turn-engine.mjs");
   await advanceRounds(formation, due, { reason: "crossing" });
@@ -1892,12 +1892,12 @@ export async function setLead(formation, actorId, field, value, { crossingId = n
   if (crossingId !== null && crossingId !== crossing.id) return { ok: false, refused: "stale" };
   if (!Object.hasOwn(OBSTACLES, crossing.kind)) return { ok: false, refused: "notClimb" };
   const entries = crossingMembers(formation);
-  if (!entries.some((e) => e.member.actorId === actorId)) return { ok: false, refused: "member" };
+  if (entries.every((e) => !(e.member.actorId === actorId))) return { ok: false, refused: "member" };
   const path = `flags.${MODULE_ID}.${LEAD_FLAG}.${actorId}.${field}`;
   if (field === "kit") await party.update({ [path]: value === true ? true : unset() });
   else if (field === "assistedBy") {
     const id = typeof value === "string" ? value : "";
-    if (id && (id === actorId || !entries.some((e) => e.member.actorId === id && holdsMountaineering(e.actor)))) return { ok: false, refused: "leader" };
+    if (id && (id === actorId || entries.every((e) => !(e.member.actorId === id && holdsMountaineering(e.actor))))) return { ok: false, refused: "leader" };
     await party.update({ [path]: id || unset() });
   } else return { ok: false, refused: "stale" };
   return { ok: true };
@@ -2077,9 +2077,9 @@ function swimDrownView(row) {
   const breath = drown.rounds === null
     ? { text: "", tip: swimCite("breathRounds") }
     : {
-      text: loc("crossing.swim.breath", { left: drown.left, rounds: drown.rounds }),
-      tip: [named("breath"), named("conMod"), loc("crossing.swim.tip.elapsed", { elapsed: drown.elapsed }), swimCite("breathRounds")].filter(Boolean).join(" · "),
-    };
+        text: loc("crossing.swim.breath", { left: drown.left, rounds: drown.rounds }),
+        tip: [named("breath"), named("conMod"), loc("crossing.swim.tip.elapsed", { elapsed: drown.elapsed }), swimCite("breathRounds")].filter(Boolean).join(" · "),
+      };
   const sinks = drown.feetPerRound === null
     ? { text: "", tip: swimCite("sinkFeetPerStone") }
     : { text: loc("crossing.swim.sinks", { feet: tenths(drown.feetPerRound) }), tip: [named("encumbrance"), named("sink"), swimCite("sinkFeetPerStone")].filter(Boolean).join(" · ") };
@@ -2125,7 +2125,7 @@ function swimRescueView(entry, entries) {
     const marked = refusal !== null;
     options.push({ value: id, label: marked ? loc("crossing.swim.rescuerMarked", { label: plain, mark: markOf(e, refusal) }) : plain, selected: id === current, disabled: marked && !judge });
   }
-  if (current && named && !listed.some(({ e }) => e === named)) options.push({ value: current, label: named.actor.name, selected: true });
+  if (current && named && listed.every(({ e }) => !(e === named))) options.push({ value: current, label: named.actor.name, selected: true });
   const parts = (row.rescue?.parts ?? []).map((p) => `${loc(`swimming.rescuePart.${p.key}`)} ${p.value}`);
   return {
     canSet: listed.length > 0 && (judge || !named || owns(named)),
@@ -2144,7 +2144,7 @@ function swimRowView(crossing, entry, entries) {
   // No throw is a statement about a known figure: a row whose stone is not known (needed null) stays blank.
   const exempt = row.needed === false;
   // A holder whose Swimming row carries no figure says so where the figure would stand, as the jump's landing and the squeeze's wiggle do in their tooltips.
-  const noFigure = !sinking && !exempt && !!entry.term && row.unknown.includes("swimmingTerm");
+  const noFigure = !sinking && !exempt && Boolean(entry.term) && row.unknown.includes("swimmingTerm");
   // A drowning member's refusal is a player's to be told; a Judge reads the state and the Haul beside it.
   const said = sinking && judge ? "" : refusalText(row.refusal, actor);
   const last = record?.last ?? null;
@@ -2173,12 +2173,12 @@ function swimRowView(crossing, entry, entries) {
     said,
     last: last && last.total != null
       ? {
-        text: loc("crossing.swim.last", { total: last.total, outcome: loc(last.success ? "crossing.result.afloat" : "crossing.result.sinking") }),
-        tip: loc("crossing.tip.lastThrow", { natural: last.natural, total: last.total }),
-      }
+          text: loc("crossing.swim.last", { total: last.total, outcome: loc(last.success ? "crossing.result.afloat" : "crossing.result.sinking") }),
+          tip: loc("crossing.tip.lastThrow", { natural: last.natural, total: last.total }),
+        }
       : null,
     rescue: sinking ? swimRescueView(entry, entries) : null,
-    canHaul: sinking && !!actor.isOwner,
+    canHaul: sinking && Boolean(actor.isOwner),
   };
 }
 
@@ -2191,7 +2191,7 @@ function swimRowView(crossing, entry, entries) {
  */
 export function rescueCheck(formation, crossing, drownedId, rescuerId) {
   const members = crossingMembers(formation);
-  if (!members.some((e) => e.member.actorId === drownedId)) return "member";
+  if (members.every((e) => !(e.member.actorId === drownedId))) return "member";
   if (!rescuerId) return null;
   const rescuer = members.find((e) => e.member.actorId === rescuerId);
   if (!rescuer) return "member";
@@ -2545,7 +2545,7 @@ export async function balanceFor(formation, actorId, { event = null, judge = tru
   const entry = crossingMembers(formation).find((e) => e.member.actorId === actorId);
   if (!entry) return { ok: false, refused: "member" };
   if (!Object.hasOwn(OBSTACLES, crossing.kind)) return { ok: false, refused: "notLedge" };
-  const seen ={ ...entry, ...rowFor(formation, crossing, entry, judge ? { judge: true } : { judge: false, owns: true }) };
+  const seen = { ...entry, ...rowFor(formation, crossing, entry, judge ? { judge: true } : { judge: false, owns: true }) };
   const row = balanceOf(entry, crossing, { judge });
   if (!row.can) return { ok: false, refused: row.refusal?.cls === "absence" ? "absence" : row.refusal?.reason ?? "member" };
   const key = `${crossing.id}:${actorId}`;
@@ -2561,7 +2561,7 @@ export async function balanceFor(formation, actorId, { event = null, judge = tru
     // A member who failed the save and has a belayer named is caught or not by that throw (`belayFall`).
     const belay = success ? null : await belayFall(formation, crossing, actorId);
     const caught = belay?.engaged === true && belay.held;
-    if (belay?.engaged) step.set = caught ? { ...step.set, state: STALLED, "last.belayed": true } : { ...step.set, ...(belay.rope ? { belayFall: belay.rope } : {}) };
+    if (belay?.engaged) step.set = caught ? { ...step.set, "state": STALLED, "last.belayed": true } : { ...step.set, ...(belay.rope ? { belayFall: belay.rope } : {}) };
     if (!(await writeMemberPatches(formation, crossing.id, [{ id: actorId, ...step }, ...(belay?.engaged ? belay.others : [])]))) return { ok: false, refused: "stale" };
     // A failed save that nothing caught leaves the ledge: what the crossing held on the member comes off.
     if (!success && !caught) await syncHeld(carriersOf(seen.member), crossing.id, []);
@@ -2692,7 +2692,7 @@ export async function jumpFor(formation, actorId, { step = "attempt", player = f
     }
     await beforeRoll?.();
     if (step === "climbUp") {
-      const record = { ...(seen.record ?? {}), state: "climbing", covered: 0 };
+      const record = { ...seen.record, state: "climbing", covered: 0 };
       return await rollStretch(formation, crossing, seen, {
         record,
         row: seen.climb,
@@ -2991,19 +2991,19 @@ function squeezeRowView(crossing, entry) {
     said: stuck ? "" : said,
     last: last && last.total != null
       ? {
-        text: loc("crossing.squeeze.last", { total: last.total, outcome: loc(`crossing.squeeze.lastOutcome.${last.kind}.${last.botch ? "botch" : last.success ? "made" : "missed"}`) }),
-        tip: loc("crossing.tip.lastThrow", { natural: last.natural, total: last.total }),
-      }
+          text: loc("crossing.squeeze.last", { total: last.total, outcome: loc(`crossing.squeeze.lastOutcome.${last.kind}.${last.botch ? "botch" : last.success ? "made" : "missed"}`) }),
+          tip: loc("crossing.tip.lastThrow", { natural: last.natural, total: last.total }),
+        }
       : null,
     escape: stuck
       ? {
-        text: loc("crossing.squeeze.escape.tries", { tries: row.escape.tries }),
-        penalty: row.escape.penalty ? loc("crossing.squeeze.escape.penalty", { penalty: row.escape.penalty }) : "",
-        tip: [loc("crossing.squeeze.escape.tip"), squeezeCite("escapePenaltyStep")].join(" · "),
-        said: refusalText(row.escape.wiggle.refusal ?? row.escape.push.refusal, actor),
-        wiggle: way("wiggle"),
-        push: way("push"),
-      }
+          text: loc("crossing.squeeze.escape.tries", { tries: row.escape.tries }),
+          penalty: row.escape.penalty ? loc("crossing.squeeze.escape.penalty", { penalty: row.escape.penalty }) : "",
+          tip: [loc("crossing.squeeze.escape.tip"), squeezeCite("escapePenaltyStep")].join(" · "),
+          said: refusalText(row.escape.wiggle.refusal ?? row.escape.push.refusal, actor),
+          wiggle: way("wiggle"),
+          push: way("push"),
+        }
       : null,
   };
 }

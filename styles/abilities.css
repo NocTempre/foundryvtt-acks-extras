@@ -5,6 +5,7 @@
 
 /* Mechanics tab: structured effect rows */
 .acks-abilities-effects { list-style: none; margin: 0; padding: 0; }
+
 .acks-abilities-effects li {
   display: flex;
   flex-wrap: wrap;
@@ -13,6 +14,7 @@
   padding: var(--acks-sp-1) 0;
   border-bottom: var(--acks-border-soft);
 }
+
 /* A fieldset is as wide as its widest content by default, so one long ladder
    widened the whole tab past the window and the frame cut every row's end. */
 .acks-abilities-mechanics fieldset {
@@ -32,6 +34,7 @@
   min-width: 7.5rem;
 }
 .acks-abilities-effect-text { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
+
 /* What the sheet does with a modifier row, and whether an extraction checked it. */
 .acks-abilities-effect-chip {
   flex: 0 0 auto;
@@ -42,11 +45,13 @@
   border-radius: var(--acks-radius);
   padding: 0 var(--acks-sp-1);
 }
+
 .acks-abilities-effect-chip.is-unverified {
   color: var(--acks-warning-ink);
   border-color: var(--acks-warning);
   background: var(--acks-warning-tint);
 }
+
 /* Start / Refresh a row's quick effect: a control sized to the chips beside it. */
 .acks-abilities-effect-quick {
   flex: 0 0 auto;
@@ -80,6 +85,7 @@
 /* A per-level progression read off a printed table renders as a table. It
    scrolls sideways rather than wrapping — fourteen levels will not fit an item
    sheet, and a wrapped grid stops reading as a progression. */
+
 /* The ladder takes a line of its own under the row and scrolls within it. */
 .acks-abilities-ladder-wrap {
   flex: 1 0 100%;
@@ -189,6 +195,7 @@
    available yet". It sits where the condition sits and takes the same indent,
    because both answer "when does this apply to me"; it is emphasised because
    unlike a condition it is a statement about the character reading it. */
+
 /* A fraction typed as it is written: two boxes with the bar between them. The
    boxes stay narrow so the pair reads as one value rather than two fields. */
 .acks-abilities-fraction {
@@ -332,6 +339,7 @@
   gap: var(--acks-sp-1) 10px;
   margin-bottom: 3px;
 }
+
 .acks-abilities-pick {
   display: inline-flex;
   align-items: center;
@@ -339,6 +347,7 @@
   font-size: var(--acks-fs-label);
   white-space: nowrap;
 }
+
 .acks-abilities-pick input {
   margin: 0;
 }
@@ -351,6 +360,7 @@
    merely states must not look alike. */
 .acks-extras-abilities-throw.tag {
   cursor: pointer;
+
   /* `--acks-rule` is the stroke WIDTH, not a colour; the hover and
      default-throw rules below set only `border-color`, so this shorthand
      must resolve to a valid border on its own. See docs/lib/DECISIONS.md,
@@ -359,6 +369,7 @@
   border: var(--acks-rule-hair) solid var(--acks-rule-color);
   transition: background-color 120ms ease, border-color 120ms ease;
 }
+
 .acks-extras-abilities-throw.tag:hover {
   background: var(--acks-tint);
   border-color: var(--acks-spot);
@@ -380,6 +391,7 @@
   margin-right: var(--acks-sp-2);
   white-space: nowrap;
 }
+
 .acks-extras-abilities-fav-throw span {
   font-size: var(--acks-fs-label);
   font-family: var(--acks-font-ui);

@@ -75,34 +75,34 @@ const out = assembleVoyageTables({
 });
 
 check("wind rows carry key, spread, factors and the next-day modifier",
-  out.windStrength.length === 3 &&
-  out.windStrength[0].key === "still" && out.windStrength[0].sail === 0 && out.windStrength[0].nextDay === -3 &&
-  out.windStrength[2].sail === 0.5);
+  out.windStrength.length === 3
+  && out.windStrength[0].key === "still" && out.windStrength[0].sail === 0 && out.windStrength[0].nextDay === -3
+  && out.windStrength[2].sail === 0.5);
 check("the last wind band opens upward", out.windStrength[2].max === null);
 check("tacking reads its rate", out.tacking.multiplier === 0.25);
 check("navigation carries targets and both art bonuses out of one sentence",
   out.navigation.targets.coast === 6 && out.navigation.oneArt === 3 && out.navigation.bothArts === 6);
 check("the hazard throw reads captain and master from one sentence",
-  out.hazardThrow.captain === 9 && out.hazardThrow.masterMariner === 5 &&
-  out.hazardThrow.halfSpeed === 3 && out.hazardThrow.shallowDraft === 2);
+  out.hazardThrow.captain === 9 && out.hazardThrow.masterMariner === 5
+  && out.hazardThrow.halfSpeed === 3 && out.hazardThrow.shallowDraft === 2);
 check("the slowed passage reads its speed share and the share of damage it leaves",
   out.hazardThrow.speedShare === 0.25 && out.hazardThrow.damageShare === 0.5);
 check("a speed share of a whole or none, and a reduction worded otherwise, assemble to nothing",
   assembleVoyageTables({ voyagesProse: { hazardThrow: { speedShare: 1 }, hazardEffects: { reducedDamage: ", the damage is tripled" } } }).hazardThrow === undefined);
 check("parseHalved reads the word and nothing else", parseHalved("damage is halved") === 0.5 && parseHalved("by half") === 0.5 && parseHalved("a third") === null && parseHalved(null) === null);
 check("each hazard assembles its own dice and rates",
-  out.hazards.kelpForest.freeFormula === "2d4" && out.hazards.kelpForest.perTons === 50 &&
-  out.hazards.rockReefWreck.damage === "5d10" &&
-  out.hazards.sandbarShoal.damage === "3d10" && out.hazards.sandbarShoal.freeFormula === "2d12" &&
-  out.hazards.sandbarShoal.escapePctPerStone === 0.1 && out.hazards.sandbarShoal.perStone === 150 &&
-  out.hazards.sandbarShoal.unloadStonePerTurn === 25);
+  out.hazards.kelpForest.freeFormula === "2d4" && out.hazards.kelpForest.perTons === 50
+  && out.hazards.rockReefWreck.damage === "5d10"
+  && out.hazards.sandbarShoal.damage === "3d10" && out.hazards.sandbarShoal.freeFormula === "2d12"
+  && out.hazards.sandbarShoal.escapePctPerStone === 0.1 && out.hazards.sandbarShoal.perStone === 150
+  && out.hazards.sandbarShoal.unloadStonePerTurn === 25);
 check("repair reads its crew word and sea fraction",
   out.repair.crewPerPoint === 4 && out.repair.seaFraction === 1 / 3);
 check("the two rounding grains read out", out.rounding.voyageMiles === 5 && out.rounding.combatFeet === 20);
 check("damage shares and the sinking die assemble",
-  out.damageShares.lightBallista === 0.2 && out.damageShares.heavyThird === 0.25 &&
-  out.damageShares.spells === 0.2 && out.damageShares.aoeDivisor === 30 &&
-  out.damageShares.sinkDice === "2d8");
+  out.damageShares.lightBallista === 0.2 && out.damageShares.heavyThird === 0.25
+  && out.damageShares.spells === 0.2 && out.damageShares.aoeDivisor === 30
+  && out.damageShares.sinkDice === "2d8");
 check("an unproficient hand reads as the crew it counts missing", out.crew.unproficientMissing === 0.75);
 check("a fraction reads too", assembleVoyageTables({ voyagesProse: { crew: { unproficientMissing: "1/4 missing crew" } } }).crew.unproficientMissing === 0.25);
 check("a share past a whole hand is a misread, not a rate",
@@ -110,9 +110,9 @@ check("a share past a whole hand is a misread, not a rate",
 check("the master mariner's rank reads from its word",
   assembleVoyageTables({ voyagesProse: { master: { masterRank: 5 } } }).masterMariner.rank === 5);
 check("a rank that is none or no whole number assembles to nothing",
-  assembleVoyageTables({ voyagesProse: { master: { masterRank: 0 } } }).masterMariner === undefined &&
-  assembleVoyageTables({ voyagesProse: { master: { masterRank: 2.5 } } }).masterMariner === undefined &&
-  assembleVoyageTables({ voyagesProse: { master: {} } }).masterMariner === undefined);
+  assembleVoyageTables({ voyagesProse: { master: { masterRank: 0 } } }).masterMariner === undefined
+  && assembleVoyageTables({ voyagesProse: { master: { masterRank: 2.5 } } }).masterMariner === undefined
+  && assembleVoyageTables({ voyagesProse: { master: {} } }).masterMariner === undefined);
 check("empty raws assemble to nothing", Object.keys(assembleVoyageTables({})).length === 0);
 
 console.log(`test-voyage-tables: all ${pass} checks passed`);

@@ -35,7 +35,7 @@ const DEPOSIT_NAMES = Object.freeze({
  * it is measured in the weight the party has to carry.
  */
 function provisioning(yielded) {
-  return !!yielded && (yielded.feeds != null || yielded.unit === "days");
+  return Boolean(yielded) && (yielded.feeds != null || yielded.unit === "days");
 }
 
 /**
@@ -44,7 +44,7 @@ function provisioning(yielded) {
  */
 async function throwAgainst(target, modifier = 0, proficient = false) {
   const { roll, natural } = await rollThrow({ parts: [modifier] });
-  return { roll, total: roll.total, beat: autoVerdict(natural, { proficient: !!proficient }) ?? roll.total >= target };
+  return { roll, total: roll.total, beat: autoVerdict(natural, { proficient: Boolean(proficient) }) ?? roll.total >= target };
 }
 
 /**

@@ -31,7 +31,7 @@ function outRow(formation, actorId, user) {
     actorId,
     name: nameOf(actorId),
     withParty: holding?.name ?? "",
-    canBring: !!actor && mayActOn(user, actorId) && (!holding || !!user.isGM),
+    canBring: Boolean(actor) && mayActOn(user, actorId) && (!holding || Boolean(user.isGM)),
     canDrop: !subgroupRemoveRefusal(formation, actorId, user),
   };
 }
@@ -65,7 +65,7 @@ export function buildGroupsView(formation, user) {
       canBringAll,
       canEdit,
       names,
-      readOnly: !!names && !canLeaveAll && !canBringAll && !canEdit,
+      readOnly: Boolean(names) && !canLeaveAll && !canBringAll && !canEdit,
     };
   });
   return { show: canMake || list.length > 0, canMake, disabled: !user.isGM && !game.users?.activeGM, nameMax: SUBGROUP_NAME_MAX, list };

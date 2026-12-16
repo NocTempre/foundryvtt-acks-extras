@@ -37,15 +37,18 @@ globalThis.foundry = {
           this.element = { nodeType: 1, querySelector: () => null, querySelectorAll: () => [] };
           this.constructor.instances.push(this);
         }
+
         async _prepareContext() {
           return {};
         }
+
         async render() {
           if (!this.rendered) await this._onFirstRender({}, {});
           this.rendered++;
           this.last = await this._prepareContext({});
           this._onRender({}, {});
         }
+
         async close() {
           if (this.closed) return;
           this.closed = true;
@@ -69,6 +72,7 @@ globalThis.Roll = class {
   constructor(formula) {
     this.formula = formula;
   }
+
   async evaluate() {
     this.total = 7;
     this.result = "7";
@@ -393,7 +397,7 @@ function runDeps({ answer, isGM = false, cap = 3, declared = null, holds = async
   const calls = { posts: [], notices: [], texts: [], performs: [], asked: 0, declares: [] };
   const deps = {
     lookups: { byCookbookId: () => null, fromUuidSync: (uuid) => docs.get(uuid) ?? null },
-    read: async () => ({ actor: caster, tokens: [], casterToken: null, gaps: {}, statuses: [], capacity: { verdict: "ok" }, level: { matched: false, classLevel: 6 }, cap, ladder: LADDER, tradition, classItem, ...(declared ?? {}) }),
+    read: async () => ({ actor: caster, tokens: [], casterToken: null, gaps: {}, statuses: [], capacity: { verdict: "ok" }, level: { matched: false, classLevel: 6 }, cap, ladder: LADDER, tradition, classItem, ...declared }),
     ask: async (ctx) => (calls.asked++, (calls.ctx = ctx), answer),
     notify: (lvl, key) => calls.notices.push([lvl, key]),
     notifyText: (lvl, text) => calls.texts.push([lvl, text]),
@@ -559,7 +563,7 @@ await ta("the real template draws a summons' Summon band in the targets band's p
   const html = render(baseCtx({ summon }));
   assert.match(html, /<select name="summonRef">\s*<option value="uA" selected>Alpha<\/option><option value="uB">ACKS-LIB\.summons\.creatureN\|\{"n":2\}<\/option>/);
   assert.match(html, /<input type="number" name="summonCount" min="1" step="1" value="2">/);
-  assert.match(html, /acks-extras-cast-cap acks-nums" data-tooltip-text="ACKS-MAGIC\.cast\.tip\.summonCeiling|{"max":4,"name":"Alpha"/);
+  assert.match(html, /acks-extras-cast-cap acks-nums" data-tooltip-text="ACKS-MAGIC\.cast\.tip\.summonCeiling|\{"max":4,"name":"Alpha"/);
   assert.match(html, /summonWithin\|\{"feet":20/);
   assert.doesNotMatch(html, /acks-extras-cast-targets"/, "a summons draws no Targets band");
   assert.doesNotMatch(html, /name="summonCount"[^>]*\sid=/);

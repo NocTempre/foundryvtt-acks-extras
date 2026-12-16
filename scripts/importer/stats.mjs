@@ -50,7 +50,7 @@ export function parseHitDice(text) {
  * What class the abbreviation names is `monsters/save-progressions.mjs`'s.
  */
 export function parseSaveAs(text) {
-  const m = /^([A-Za-z]+)\s*(\d+)?/.exec(String(text ?? "").trim());
+  const m = /^([A-Z]+)\s*(\d+)?/i.exec(String(text ?? "").trim());
   if (!m) return null;
   const abbr = m[1].toUpperCase();
   return { abbr, level: abbr === "NH" ? 0 : parseInt(m[2] ?? "0", 10) || 0 };

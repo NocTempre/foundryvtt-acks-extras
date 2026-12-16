@@ -117,7 +117,7 @@ export function namesFigure(ref) {
   if (!ref || typeof ref !== "object") return false;
   const own = typeof ref.value === "string" ? ref.value.trim() : ref.value;
   if (own !== undefined && own !== null && own !== "") return true;
-  return !!(ref.doc && ref.table && ref.row && ref.figure);
+  return Boolean(ref.doc && ref.table && ref.row && ref.figure);
 }
 
 /**
@@ -189,7 +189,7 @@ const tri = (value) => (value === true ? true : value === false ? false : null);
 const groupOfToken = (token) => String(token?.getFlag?.(MODULE_ID, GROUP_FLAG) ?? token?.flags?.[MODULE_ID]?.[GROUP_FLAG] ?? "");
 
 /** Whether two token documents are one token. */
-const sameToken = (a, b) => !!a && !!b && (a === b || (!!a.uuid && a.uuid === b.uuid) || (!!a.id && a.id === b.id && a.parent === b.parent));
+const sameToken = (a, b) => Boolean(a) && Boolean(b) && (a === b || (Boolean(a.uuid) && a.uuid === b.uuid) || (Boolean(a.id) && a.id === b.id && a.parent === b.parent));
 
 /**
  * One kinds clause against what a creature answers to: `match` where any of
@@ -211,7 +211,7 @@ function unitClause(unit, bearer, subject) {
   if (unit === "any") return true;
   const mine = groupOfToken(bearer.token);
   const theirs = groupOfToken(subject.token);
-  if (unit === "own") return mine ? !!theirs && theirs === mine : null;
+  if (unit === "own") return mine ? Boolean(theirs) && theirs === mine : null;
   if (bearer.actor?.type === ACTOR_TYPE.character) return null;
   if (mine && theirs && mine === theirs) return true;
   return unitAncestry ? tri(unitAncestry(bearer.token, subject.token)) : null;
@@ -271,7 +271,7 @@ export function reachAdmits(bearer, subject, filter, deps = {}) {
  * @returns {boolean}
  */
 export function engagementHolds(bearer, subject, { conditionsOf = () => [] } = {}) {
-  const held = (side) => new Set(conditionsOf(side?.actor) ?? []);
+  const held = (side) => new Set(conditionsOf(side?.actor));
   const mine = held(bearer);
   if (mine.has("hidden") || mine.has("helpless")) return false;
   return !held(subject).has("hidden");
@@ -300,11 +300,11 @@ export const REACH_MOMENTS = Object.freeze(["press", "enter", "moveIn", "exit", 
 
 /** The moments each pulse listens to; a moment outside its list does nothing (a subject that walks in fires both `enter` and `moveIn`, and only `moveIn` prompts). */
 const PULSE_MOMENTS = Object.freeze({
-  action: ["press"],
+  "action": ["press"],
   "turnStart+moveIn": ["enter", "moveIn", "exit", "turnStart"],
   "turnStart+enter": ["enter", "turnStart"],
-  standing: ["enter", "exit"],
-  burst: ["burst"],
+  "standing": ["enter", "exit"],
+  "burst": ["burst"],
 });
 
 /**
@@ -487,7 +487,7 @@ export function snapshotRegionData(centre, range, dimensions) {
  * @param {object|null} actor the item's actor
  * @param {object|null} token a token document
  */
-export const carriesItem = (actor, token) => !!actor && !!token && (actor === token.actor || actor.uuid === token.actor?.uuid || actor.uuid === token.baseActor?.uuid);
+export const carriesItem = (actor, token) => Boolean(actor) && Boolean(token) && (actor === token.actor || actor.uuid === token.actor?.uuid || actor.uuid === token.baseActor?.uuid);
 
 /**
  * Whether a request to raise a reach goes ahead, and at what radius. The
@@ -508,7 +508,7 @@ export const carriesItem = (actor, token) => !!actor && !!token && (actor === to
 export function checkRaise(req, world) {
   if (!world?.supported) return { ok: false, reason: "unsupported" };
   if (!world.found) return { ok: false, reason: "gone" };
-  const player = !!req?.requestUserId;
+  const player = Boolean(req?.requestUserId);
   if (player && !(world.ownerIds ?? []).includes(req.requestUserId)) return { ok: false, reason: "notOwner" };
   if (!world.carries) return { ok: false, reason: "notCarried" };
   const rangeFeet = numOrNull(world.rangeFeet);

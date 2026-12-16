@@ -85,4 +85,4 @@ export function registerSettings() {
 }
 
 /** Reads the world setting `key` under the module id. */
-export const getSetting =(key) => game.settings.get(MODULE_ID, key);
+export const getSetting = (key) => game.settings.get(MODULE_ID, key);

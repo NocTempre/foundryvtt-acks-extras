@@ -72,9 +72,9 @@ const JOINERS = new Set([printKey("and"), printKey("or")]);
  */
 function readFigure(token) {
   if (typeof token !== "string") return null;
-  const t = token.replace(/[−–]/g, "-").replace(/%$/, "").replace(/,/g, "");
+  const t = token.replaceAll(/[−–]/g, "-").replace(/%$/, "").replaceAll(",", "");
   if (/^[+-]?\d+d\d+$/.test(t)) return t.replace(/^\+/, "");
-  const frac = t.match(/^([+-]?\d+)\/(\d+)$/);
+  const frac = /^([+-]?\d+)\/(\d+)$/.exec(t);
   if (frac) return Number(frac[2]) ? Number(frac[1]) / Number(frac[2]) : null;
   if (/^[+-]?\d+(?:\.\d+)?$/.test(t)) return Number(t);
   return NUMBER_WORDS.get(printKey(token)) ?? null;
@@ -263,12 +263,12 @@ export function woundParts(text, parts) {
  * @returns {{min: number|null, max: number|null}|null}
  */
 export function woundBand(label, { first = false, last = false } = {}) {
-  const t = String(label ?? "").replace(/[−–—]/g, "-").replace(/\s+/g, " ").trim();
-  let m = t.match(/^(-?\d+)\s*\+$/);
+  const t = String(label ?? "").replaceAll(/[−–—]/g, "-").replaceAll(/\s+/g, " ").trim();
+  let m = /^(-?\d+)\s*\+$/.exec(t);
   if (m) return { min: Number(m[1]), max: null };
-  m = t.match(/^(-?\d+) ?- ?(-?\d+)$/);
+  m = /^(-?\d+) ?- ?(-?\d+)$/.exec(t);
   if (m && Number(m[1]) <= Number(m[2])) return { min: Number(m[1]), max: Number(m[2]) };
-  m = t.match(/^(-?\d+)\D*$/);
+  m = /^(-?\d+)\D*$/.exec(t);
   if (m && first) return { min: null, max: Number(m[1]) };
   if (m && last) return { min: Number(m[1]), max: null };
   return null;

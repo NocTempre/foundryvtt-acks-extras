@@ -63,7 +63,7 @@ export async function publishWorldLanguages() {
     if (provider.languages[key]) continue;
     provider.languages[key] = {
       label: item.name,
-      // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty stored font means none chosen
+
       font: chosen[key]?.font || provider.defaultFont,
       rng: chosen[key]?.rng ?? "default",
     };

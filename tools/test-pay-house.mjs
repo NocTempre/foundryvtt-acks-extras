@@ -92,7 +92,7 @@ ok(() => {
   const used = [...source.matchAll(/loc\("(storage\.(?:pay|coinPart)[\w.]*)"/g)].map((m) => `ACKS-LOCATION.${m[1]}`);
   assert.ok(used.length >= 6, "the pay mode asks for its own strings");
   for (const key of new Set(used)) assert.ok(key in lang, `${key} is in the lang file`);
-  for (const reason of read("scripts/lib/money.mjs").match(/const GIVE_REFUSALS = \[(.*)\]/)[1].split(",").map((s) => s.trim().replaceAll('"', ""))) {
+  for (const reason of (/const GIVE_REFUSALS = new Set\(\[(.*)\]\)/.exec(read("scripts/lib/money.mjs")))[1].split(",").map((s) => s.trim().replaceAll('"', ""))) {
     assert.ok(`ACKS-LIB.money.give.${reason}` in lang, `giveCoin's ${reason} refusal has its sentence`);
   }
 }, "every string the pay mode asks for exists");

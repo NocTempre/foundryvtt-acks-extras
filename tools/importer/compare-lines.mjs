@@ -64,20 +64,20 @@ const AS_NOUN = new Map([["dwarven", "dwarf"], ["dwarves", "dwarf"], ["elven", "
 const args = process.argv.slice(2);
 const flag = (name) => {
   const i = args.indexOf(name);
-  return i < 0 ? null : args[i + 1];
+  return i === -1 ? null : args[i + 1];
 };
 
 /** The singular of an English plural: ies, ves, es after a sibilant, and a plain s. */
 function singular(word) {
-  if (/ies$/.test(word)) return word.replace(/ies$/, "y");
-  if (/ves$/.test(word)) return word.replace(/ves$/, "f");
+  if (word.endsWith("ies")) return word.replace(/ies$/, "y");
+  if (word.endsWith("ves")) return word.replace(/ves$/, "f");
   if (/(?:ss|x|z|ch|sh)es$/.test(word)) return word.replace(/es$/, "");
   return /[^s]s$/.test(word) ? word.slice(0, -1) : word;
 }
 
 /** A text's words, folded and made singular, role and size words dropped. */
 function creatureWords(text) {
-  return String(text ?? "").toLowerCase().normalize("NFKD").replace(/\p{M}/gu, "").split(/[^a-z0-9]+/).filter(Boolean)
+  return String(text ?? "").toLowerCase().normalize("NFKD").replaceAll(/\p{M}/gu, "").split(/[^a-z0-9]+/).filter(Boolean)
     .map((w) => AS_NOUN.get(w) ?? singular(w))
     .filter((w) => w.length > 1 && !SET_ASIDE.has(w));
 }
@@ -87,14 +87,14 @@ const sharesWord = (rowWord, labelWords) =>
   labelWords.has(rowWord) || (rowWord.length >= 4 && [...labelWords].some((w) => w.length > rowWord.length && (w.endsWith(rowWord) || w.startsWith(rowWord))));
 
 /** The minus signs and dashes a printing sets in place of a hyphen. */
-const DASHES = new RegExp("[" + String.fromCharCode(0x2212, 0x2013, 0x2014) + "]", "g");
+const DASHES = new RegExp(`[${String.fromCharCode(0x22_12, 0x20_13, 0x20_14)}]`, "g");
 
 /** Hit dice as dice and modifier: marks, spacing and a parenthetical gone, the minus sign one character, a half one figure. */
 const hitDice = (text) =>
-  String(text ?? "").toLowerCase().replace(/\([^)]*\)?/g, "").replace(/[\s*]/g, "").replace(DASHES, "-").replace(String.fromCharCode(0xbd), "1/2").replace(/\+0$/, "");
+  String(text ?? "").toLowerCase().replaceAll(/\([^)]*\)?/g, "").replaceAll(/[\s*]/g, "").replace(DASHES, "-").replace(String.fromCharCode(0xBD), "1/2").replace(/\+0$/, "");
 
 /** A damage figure as printed, spacing and case gone, a comma read as a slash: "By weapon + N" and "by weapon+N" are one. */
-const damageText = (text) => String(text ?? "").toLowerCase().replace(/\s+/g, "").replace(DASHES, "-").replace(/,/g, "/");
+const damageText = (text) => String(text ?? "").toLowerCase().replaceAll(/\s+/g, "").replace(DASHES, "-").replaceAll(",", "/");
 
 /**
  * Attack modes from the two halves a stat line prints: what attacks ("2 (a,
@@ -106,7 +106,7 @@ const damageText = (text) => String(text ?? "").toLowerCase().replace(/\s+/g, ""
 function attackModes(attackText, damage) {
   const counts = [];
   for (const group of String(attackText ?? "").split(/\)\s*or\s*/i)) {
-    const m = /^\s*(\d+(?:\s*or\s*\d+)*)\s*\(.*?(\d+)\+\s*\)?\s*$/.exec(group);
+    const m = /^\s*(\d+(?:\s*or\s*\d+)*)\s*\(.*?(\d+)\+\s*(?:\)\s*)?$/.exec(group);
     if (!m) return [];
     for (const n of m[1].split(/\s*or\s*/i)) counts.push(`${Number(n)}@${Number(m[2])}`);
   }
@@ -117,25 +117,25 @@ function attackModes(attackText, damage) {
 
 /** A line's attacks read from its own text: the half after "#AT" and the half after "Dmg". */
 function lineAttacks(text) {
-  const m = /#AT\s*(.*?),\s*Dmg\s+(.*?)(?:,|\s)\s*Save\b/i.exec(String(text ?? "").replace(/\s+/g, " "));
+  const m = /#AT\s*(.*?),\s*Dmg\s+(.*?)(?:,|\s)\s*Save\b/i.exec(String(text ?? "").replaceAll(/\s+/g, " "));
   return m ? attackModes(m[1], m[2]) : [];
 }
 
 /** A row's attacks read from its attack text, "what attacks, a dash, what they deal". */
 function rowAttacks(text) {
-  const m = new RegExp("^(.*?)\\s*[" + String.fromCharCode(0x2014, 0x2013) + "]\\s*(.*)$").exec(String(text ?? ""));
+  const m = new RegExp(`^(.*?)\\s*[${String.fromCharCode(0x20_14, 0x20_13)}]\\s*(.*)$`).exec(String(text ?? ""));
   return m ? attackModes(m[1], m[2]) : [];
 }
 
 /** A save as class letters and level: `{class, level}` or a text of the two alike. */
 function saveOf(save) {
   if (save && typeof save === "object") return `${String(save.class ?? "").toUpperCase()}${save.level ?? ""}`;
-  const m = /^([A-Za-z]+)\s*(\d+)$/.exec(String(save ?? "").trim());
+  const m = /^([A-Z]+)\s*(\d+)$/i.exec(String(save ?? "").trim());
   return m ? `${m[1].toUpperCase()}${m[2]}` : "";
 }
 
 /** The numbers of a movement text, in order. */
-const numbersOf = (text) => [...String(text ?? "").replace(/,/g, "").matchAll(/\d+/g)].map((m) => Number(m[0]));
+const numbersOf = (text) => [...String(text ?? "").replaceAll(",", "").matchAll(/\d+/g)].map((m) => Number(m[0]));
 
 /**
  * One stat line's figures reduced to what is compared, from an L&E occupant's
@@ -203,7 +203,7 @@ function gateDiffs(line, row) {
 /** The figures that gate nothing and differ: movement (the line's figure is one the row prints), experience, alignment, the asterisks. */
 function noteDiffs(line, row) {
   const out = [];
-  if (!line.mv.length || !line.mv.every((n) => row.mv.includes(n))) out.push("mv");
+  if (!line.mv.length || line.mv.some((n) => !row.mv.includes(n))) out.push("mv");
   if (line.xp !== row.xp) out.push("xp");
   if (line.al !== row.al) out.push("al");
   if (line.stars !== row.stars) out.push("stars");
@@ -330,7 +330,7 @@ for (const group of groupByKeys(made)) {
       own.forEach((d) => diffs.add(d));
       noteDiffs(o.figures, row.figures).forEach((d) => notes.add(d));
     }
-    const readable = [...diffs].filter((d) => !/attacks unread$/.test(d));
+    const readable = [...diffs].filter((d) => !d.endsWith("attacks unread"));
     result.candidates.push({
       row, diffs: [...diffs], notes: [...notes], viaOf: ofIds.has(row.id), agreeing,
       attackUnreadOnly: diffs.size > 0 && !readable.length,
@@ -379,7 +379,7 @@ lines.push("", "## No candidate row", "");
 for (const r of lead) lines.push(`- ${r.labels.join(" / ")}`);
 
 const outFile = flag("--out");
-if (outFile) fs.writeFileSync(outFile, lines.join("\n") + "\n");
+if (outFile) fs.writeFileSync(outFile, `${lines.join("\n")}\n`);
 console.log(lines.slice(2, 5).join("\n"));
 if (outFile) console.log(`wrote ${outFile}`);
 
@@ -413,6 +413,6 @@ if (registerFile) {
     }
   }
   doc.table = Object.fromEntries(Object.entries(doc.table).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
-  fs.writeFileSync(file, JSON.stringify(doc, null, 2) + "\n");
+  fs.writeFileSync(file, `${JSON.stringify(doc, null, 2)}\n`);
   console.log(`register: ${added} keys added to ${file}`);
 }

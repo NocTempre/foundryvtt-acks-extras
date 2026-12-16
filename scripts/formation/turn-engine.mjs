@@ -166,7 +166,7 @@ export function getEncounterParams(formation, { zones: given = null, night = isN
     if (importedValue != null) return [importedValue, "import"];
     return [null, null];
   };
-  const entryOnly = !!zones.cadence?.only;
+  const entryOnly = Boolean(zones.cadence?.only);
   const [every, everyFrom] = entryOnly
     ? [0, "zone"]
     : pick(zone.encounterEvery, stated(game.settings.get(MODULE_ID, "encounterEvery")), imported.every, 0);
@@ -223,8 +223,8 @@ async function zonePlaceCard(uuid) {
   let place = null;
   try {
     place = await fromUuid(uuid);
-  } catch (err) {
-    console.warn(`${MODULE_ID} | the zone's place ${uuid} could not be read`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | the zone's place ${uuid} could not be read`, error);
   }
   // The chat message enriches the link when it renders.
   const text = place
@@ -560,7 +560,7 @@ export async function advanceRounds(formation, rounds, { resting = false, reason
       const next = { ...stored };
       const board = formation.travel?.settlement;
       if (board?.measuredAlong != null) next.measuredAlong = board.measuredAlong;
-      formation.travel = { ...(formation.travel ?? {}), settlement: next };
+      formation.travel = { ...formation.travel, settlement: next };
     }
   }
 
@@ -602,8 +602,8 @@ export async function advanceRounds(formation, rounds, { resting = false, reason
     try {
       const { archiveSession } = await import("./map-items.mjs");
       await archiveSession(formation);
-    } catch (err) {
-      console.error(`${MODULE_ID} | map archive failed`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | map archive failed`, error);
     }
   }
 }
@@ -803,7 +803,7 @@ async function billMove(tokenDoc, formation, to, walked) {
     : null;
   const feet = measured?.feet ?? path ?? straight;
   if (formation.travel?.mode === "settlement" && formation.travel.settlement) {
-    formation.travel.settlement.measuredAlong = !!measured;
+    formation.travel.settlement.measuredAlong = Boolean(measured);
   }
   // How far one turn carries this party here (an exploration move, or a city
   // pace's blocks).
@@ -831,8 +831,8 @@ async function billMove(tokenDoc, formation, to, walked) {
     try {
       const { cancelPlanForMove } = await import("./turn-plan.mjs");
       await cancelPlanForMove(formation);
-    } catch (err) {
-      console.error(`${MODULE_ID} | turn plan: cancelling for the move failed`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | turn plan: cancelling for the move failed`, error);
     }
     await advanceRounds(formation, rounds, { reason: "movement" });
     if (rounds >= 3 * perTurn) {

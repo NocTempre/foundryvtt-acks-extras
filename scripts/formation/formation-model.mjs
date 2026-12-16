@@ -402,7 +402,7 @@ function takeStoredLinkage(formation, stored) {
   formation.sceneId = stored.sceneId ?? null;
   formation.tokenId = stored.tokenId ?? null;
   // The copy's baseline was measured on the token it named, not this one.
-  formation.clock = { ...(formation.clock ?? {}), lastPosition: stored.clock?.lastPosition ?? null };
+  formation.clock = { ...formation.clock, lastPosition: stored.clock?.lastPosition ?? null };
 }
 
 /**
@@ -575,7 +575,7 @@ export function memberActorById(formation, actorId) {
 }
 
 /** Is this member a summon riding in or deployed from the party, under an id of its own? */
-export const isSummonMember = (member) => !!member?.baseActorId;
+export const isSummonMember = (member) => Boolean(member?.baseActorId);
 
 /** Does this actor hold the Mapping proficiency (RR ch. 3), by its capability or an ability of that name? */
 export const actorMapsProficiently = (actor) => holdsAbility(actor, "kw:mapping", /mapping/i);
@@ -596,7 +596,7 @@ export const hasEndurance = (actor) => holdsAbility(actor, "kw:endurance", /^end
  * hands), or the member is down or dead.
  */
 export function memberCanWork(member, actor = getMemberActor(member)) {
-  return !!actor && !member?.left && !isStackMember(member) && !isCasualty(actor, member);
+  return Boolean(actor) && !member?.left && !isStackMember(member) && !isCasualty(actor, member);
 }
 
 /** The members holding the Mapper role, in marching order, working or not. */
@@ -642,9 +642,11 @@ const paceBearing = (actor, stone) => {
   return max == null ? null : explorationSpeedBearing({ stone, max, mod: actor?.system?.movement?.mod });
 };
 
-/** Exploration speed in feet/turn: a creature on the monster chassis moves at
+/**
+ * Exploration speed in feet/turn: a creature on the monster chassis moves at
  *  its own (`ownSpeeds`, the system's Move first), anyone else at the figure
- *  every seat reads (`characterSpeeds`). */
+ *  every seat reads (`characterSpeeds`).
+ */
 export function explorationSpeedOf(actor) {
   return (isMonsterChassis(actor) ? ownSpeeds(actor) : characterSpeeds(actor)).exploration ?? 0;
 }
@@ -866,15 +868,15 @@ export function carriedLoad(formation) {
   // Null until the figures are imported: a carry share nobody can compute is
   // reported as unknown rather than as zero, which would read as weightless.
   const body = carriedBody();
-  const totalStone =
-    body.stone == null || body.gearShare == null
+  const totalStone
+    = body.stone == null || body.gearShare == null
       ? null
       // A casualty's kit is hauled at what it weighs: their encumbrance is a
       // walking figure, and the carrying rules that lighten it walk nowhere
       // on a stretcher.
       : down.reduce((sum, e) => sum + body.stone + (borneWeight6(e.actor) / STONE) * body.gearShare, 0);
-  const sharePerCarrier =
-    totalStone != null && carriers.length ? tenths(totalStone / carriers.length) : null;
+  const sharePerCarrier
+    = totalStone != null && carriers.length ? tenths(totalStone / carriers.length) : null;
   return {
     down: down.map((e) => e.actor),
     carriers: carriers.map((e) => {
@@ -895,7 +897,6 @@ export function carriedLoad(formation) {
     sharePerCarrier,
   };
 }
-
 
 /**
  * A carrier's pace in the same unit the party's other speeds use (feet per
@@ -1161,8 +1162,8 @@ export function isHurried(formation) {
 export async function setHurried(formationId, hurried) {
   let changed = false;
   const record = await patchFormation(formationId, (rec) => {
-    if (isHurried(rec) === !!hurried) return false;
-    rec.stance = { ...(rec.stance ?? {}), pace: hurried ? "hurried" : "careful" };
+    if (isHurried(rec) === Boolean(hurried)) return false;
+    rec.stance = { ...rec.stance, pace: hurried ? "hurried" : "careful" };
     changed = true;
   });
   return record ? changed : false;
@@ -1207,7 +1208,7 @@ export function getPartyToken(formation) {
  * @param {TokenDocument|null} tokenDoc
  */
 export function isLinkedPartyToken(formation, tokenDoc) {
-  return !!formation?.tokenId && !!tokenDoc?.id && formation.tokenId === tokenDoc.id && formation.sceneId === tokenDoc.parent?.id;
+  return Boolean(formation?.tokenId) && Boolean(tokenDoc?.id) && formation.tokenId === tokenDoc.id && formation.sceneId === tokenDoc.parent?.id;
 }
 
 /**
@@ -1217,7 +1218,7 @@ export function isLinkedPartyToken(formation, tokenDoc) {
  * @param {TokenDocument} tokenDoc
  */
 export const tokenStands = (tokenDoc) =>
-  !isTokenLeaving(tokenDoc?.id, tokenDoc?.parent?.id) && !!game.scenes.get(tokenDoc?.parent?.id)?.tokens.has(tokenDoc.id);
+  !isTokenLeaving(tokenDoc?.id, tokenDoc?.parent?.id) && Boolean(game.scenes.get(tokenDoc?.parent?.id)?.tokens.has(tokenDoc.id));
 
 /**
  * Adopt `tokenDoc` as the party token of formation `formationId`: flag it,
@@ -1233,8 +1234,8 @@ export async function adoptPartyToken(formationId, tokenDoc) {
   if (!tokenStands(tokenDoc)) return null;
   try {
     await tokenDoc.setFlag(MODULE_ID, FLAG_FORMATION_ID, formationId);
-  } catch (err) {
-    if (tokenStands(tokenDoc)) throw err;
+  } catch (error) {
+    if (tokenStands(tokenDoc)) throw error;
     return null;
   }
   const stored = await patchFormation(formationId, (record) => {
@@ -1243,7 +1244,7 @@ export async function adoptPartyToken(formationId, tokenDoc) {
     if (linked && linked.id !== tokenDoc.id) return false;
     record.sceneId = tokenDoc.parent.id;
     record.tokenId = tokenDoc.id;
-    record.clock = { ...(record.clock ?? {}), lastPosition: { x: tokenDoc.x, y: tokenDoc.y } };
+    record.clock = { ...record.clock, lastPosition: { x: tokenDoc.x, y: tokenDoc.y } };
   });
   if (stored) await syncPartyActorSpeed(foundry.utils.deepClone(stored));
   return stored;
@@ -1314,7 +1315,7 @@ export async function ensurePartyToken(formation, scene, x, y) {
     record.sceneId = scene.id;
     record.tokenId = tokenDoc.id;
     // Seed the movement tracker so the first drag measures from here.
-    record.clock = { ...(record.clock ?? {}), lastPosition: { x: tokenDoc.x, y: tokenDoc.y } };
+    record.clock = { ...record.clock, lastPosition: { x: tokenDoc.x, y: tokenDoc.y } };
   });
   Object.assign(formation, foundry.utils.deepClone(stored ?? getFormation(formation.id) ?? {}));
   formation.sceneId = scene.id;
@@ -1340,7 +1341,7 @@ export async function syncPartyActorSpeed(formation) {
 }
 
 /** The pace written to the party actor, run with the party's tables in hand. */
-const syncSpeedWithTables = formationSets.party.command(async function syncSpeedWithTables(formation) {
+const syncSpeedWithTables = formationSets.party.command(async (formation) => {
   const actor = getPartyActor(formation);
   if (!actor) return;
   const speed = partySpeed(formation);
@@ -1429,7 +1430,7 @@ export async function addMember(formation, actor, tokenDoc = null, { scene: sear
   // A group that named this actor kept the roles it held when it left; they come
   // back where its kit allows, and the entry is emptied.
   member.roles = takeSubgroupRoles(formation, actor.id, (role) => missingRoleGear(actor, role).length === 0);
-  const inFight = !!tokenDoc && !!formation.combat?.active && !!formation.combat.combatId;
+  const inFight = Boolean(tokenDoc) && Boolean(formation.combat?.active) && Boolean(formation.combat.combatId);
   if (inFight) {
     member.deployedTokenId = tokenDoc.id;
     member.deployedSceneId = tokenDoc.parent?.id;
@@ -1438,7 +1439,7 @@ export async function addMember(formation, actor, tokenDoc = null, { scene: sear
 
   // New members fill the first empty slot in the grid, else march at the rear.
   const blankIndex = formation.members.findIndex((m) => m?.blank);
-  if (blankIndex >= 0) formation.members[blankIndex] = member;
+  if (blankIndex !== -1) formation.members[blankIndex] = member;
   else formation.members.push(member);
   // Stash before destroy: the member (and its token snapshot) hit storage now.
   await updateFormation(formation);
@@ -1531,7 +1532,7 @@ async function storeSummonMembers(formationId, members, copy) {
   const record = await patchFormation(formationId, (stored) => {
     for (const member of members) {
       const blank = stored.members.findIndex((m) => m?.blank);
-      if (blank >= 0) stored.members[blank] = member;
+      if (blank !== -1) stored.members[blank] = member;
       else stored.members.push(member);
     }
   });
@@ -1629,8 +1630,8 @@ export async function ejectSummonMembers(formationId, actorIds, edit) {
       // A creation a hook cut short places none: every row stays.
       const uuids = new Map((made ?? []).map((token) => [token.id, token.uuid]));
       if (made?.length === standing.length) standing.forEach((p, i) => placed.set(p.actorId, uuids.get(toCreate[i]._id) ?? null));
-    } catch (err) {
-      console.error(`${MODULE_ID} | a hostile summon could not be stood on the party's scene; it stays in the party`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | a hostile summon could not be stood on the party's scene; it stays in the party`, error);
       placed.clear();
     }
   }
@@ -1670,7 +1671,7 @@ const tokenSquares = (data) => ({ w: data?.width ?? 1, h: data?.height ?? 1 });
  * are checked; `deployment.mjs` re-exports it, being unable to host it (it
  * imports this file).
  */
-export const isMemberDeployed = (member) => !!(member?.deployedTokenId || member?.deployedStack);
+export const isMemberDeployed = (member) => Boolean(member?.deployedTokenId || member?.deployedStack);
 
 /**
  * Is this member standing as a body the party's running combat took over?
@@ -1693,7 +1694,7 @@ function heldByFight(formation, member) {
  * sleeps in, or a stack of bodies out on the map? Such a member stays refused
  * to the Judge as to a player until the party lets it go.
  */
-export const heldFast = (formation, member) => !!member && (heldByFight(formation, member) || !!member.camped || !!member.deployedStack);
+export const heldFast = (formation, member) => Boolean(member) && (heldByFight(formation, member) || Boolean(member.camped) || Boolean(member.deployedStack));
 
 /**
  * Bring every deployed member of `members` back inside the party token before
@@ -1720,8 +1721,8 @@ async function recallDeployed(formation, members) {
       delete member.camped;
     }
     await recallMembers(formation, { members: deployed });
-  } catch (err) {
-    console.error(`${MODULE_ID} | failed to recall deployed members before restoring their tokens`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | failed to recall deployed members before restoring their tokens`, error);
   }
 }
 
@@ -1870,7 +1871,7 @@ export async function removeMember(formation, actorId, { restore = true } = {}) 
  */
 export async function dissolveFormation(formation) {
   // A lost party's true-position markers have no episode once the record goes.
-  await clearShadows(formation.id).catch((err) => console.error(`${MODULE_ID} | failed to clear shadow tokens`, err));
+  await clearShadows(formation.id).catch((error) => console.error(`${MODULE_ID} | failed to clear shadow tokens`, error));
   try {
     await recallDeployed(formation, formation.members);
     const restored = await restoreMemberTokens(formation, formation.members, { grid: true });
@@ -1883,13 +1884,13 @@ export async function dissolveFormation(formation) {
         for (const stored of rec.members ?? []) stored.tokenData = null;
       });
     }
-  } catch (err) {
-    console.error(`${MODULE_ID} | failed to restore member tokens`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | failed to restore member tokens`, error);
   }
   try {
     await handBackLights(formation, formation.members);
-  } catch (err) {
-    console.error(`${MODULE_ID} | failed to hand the members' lights back`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | failed to hand the members' lights back`, error);
   }
   // The scene can vanish while the restoration above awaits, and its delete can
   // throw regardless; the record goes either way, or it is left orphaned. A
@@ -1901,8 +1902,8 @@ export async function dissolveFormation(formation) {
     if (live && formation.tokenId && live.tokens.get(formation.tokenId)) {
       await live.deleteEmbeddedDocuments("Token", [formation.tokenId]);
     }
-  } catch (err) {
-    console.error(`${MODULE_ID} | failed to delete the party token`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | failed to delete the party token`, error);
   } finally {
     await deleteFormationRecord(formation.id);
   }
@@ -1932,8 +1933,8 @@ export async function pruneFormations() {
     console.info(`${MODULE_ID} | pruning formation "${formation.name}" — its party actor is gone`);
     try {
       await dissolveFormation(formation);
-    } catch (err) {
-      console.error(`${MODULE_ID} | failed to prune formation "${formation.name}"`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | failed to prune formation "${formation.name}"`, error);
     }
   }
 }
@@ -2015,8 +2016,10 @@ export function arrowDelta(frontage, index, dir) {
   return 0;
 }
 
-/** Ranks deep at the current frontage. Measured in BODIES, so a stack takes up
- *  the ground it actually covers. */
+/**
+ * Ranks deep at the current frontage. Measured in BODIES, so a stack takes up
+ *  the ground it actually covers.
+ */
 export function partyDepth(formation, count = formationBodies(formation)) {
   return Math.max(1, Math.ceil(Math.max(count, 1) / getFrontage(formation)));
 }
@@ -2279,8 +2282,10 @@ export function blockOrigin(formation, scene, anchor, { count, heading = formati
   };
 }
 
-/** Scene position of one marching-order cell, measured from a block origin. For
- *  a stack this is where its FIRST body stands — see `cellPositions`. */
+/**
+ * Scene position of one marching-order cell, measured from a block origin. For
+ *  a stack this is where its FIRST body stands — see `cellPositions`.
+ */
 export function cellPosition(formation, scene, origin, cell, heading) {
   return bodyPosition(formation, scene, origin, cellBodyIndex(formation, cell), heading);
 }
@@ -2443,8 +2448,8 @@ export async function toggleRole(formation, actorId, role, { override = false } 
       try {
         spare = globalThis.acksExtras?.equipment?.spareHands?.(actor) ?? null;
         held = globalThis.acksExtras?.equipment?.heldHandsClause?.(actor) ?? "";
-      } catch (err) {
-        console.error(`${MODULE_ID} | hand count failed`, err);
+      } catch (error) {
+        console.error(`${MODULE_ID} | hand count failed`, error);
       }
       if (Number.isFinite(spare) && spare < needed) {
         notifyGuidance("warn",

@@ -93,41 +93,41 @@ const out = assembleEncounterTables({
 });
 
 check("territory columns become bracket bands with their outcomes",
-  out.territory.civilizedRoad.length === 3 &&
-  out.territory.civilizedRoad[1].outcome === "none" &&
-  out.territory.unsettled.find((b) => b.outcome === "monster").min === 6);
+  out.territory.civilizedRoad.length === 3
+  && out.territory.civilizedRoad[1].outcome === "none"
+  && out.territory.unsettled.find((b) => b.outcome === "monster").min === 6);
 check("a dashed cell contributes no band",
-  !out.territory.unsettled.some((b) => b.outcome === "civilized"));
+  out.territory.unsettled.every((b) => !(b.outcome === "civilized")));
 check("rarity bands assemble per territory", out.rarity.borderlands[1].rarity === "uncommon");
 check("the two civilized halves land on their group keys",
-  out.civilized.desertBarrens[0].name === "Camel" &&
-  out.civilized.savannaJungleRiver[1].min === 96 &&
-  out.civilized.taiga[0].name === "QQ Heron");
+  out.civilized.desertBarrens[0].name === "Camel"
+  && out.civilized.savannaJungleRiver[1].min === 96
+  && out.civilized.taiga[0].name === "QQ Heron");
 check("a monster grid lands on its sub-table id with repaired names",
-  out["monsters.swamp"].common.length === 2 &&
-  out["monsters.swamp"].veryRare[0].name === "Attercop, Hideous" &&
-  out["monsters.swamp"].common[1].max === 100);
+  out["monsters.swamp"].common.length === 2
+  && out["monsters.swamp"].veryRare[0].name === "Attercop, Hideous"
+  && out["monsters.swamp"].common[1].max === 100);
 check("all eighteen raw keys are mapped", Object.keys(MONSTER_RAW_KEYS).length === 18);
 check("distance rows parse; junk rows are omitted, never zeroed",
   out.distance.grassland.mult === 15 && !("jungle" in out.distance));
 check("evasion bands pair the header's edges with each column's target",
-  out.evasion.grassland[0].max === 5 &&
-  out.evasion.grassland[1].min === 6 && out.evasion.grassland[1].target === 11 &&
-  out.evasion.grassland[4].min === 51 && out.evasion.grassland[4].max === null);
+  out.evasion.grassland[0].max === 5
+  && out.evasion.grassland[1].min === 6 && out.evasion.grassland[1].target === 11
+  && out.evasion.grassland[4].min === 51 && out.evasion.grassland[4].max === null);
 check("the light figures land by band",
-  out.visibility.daylight === 550 && out.visibility.fullMoon === 275 &&
-  out.visibility.halfMoon === 140 && out.visibility.starlight === 70);
+  out.visibility.daylight === 550 && out.visibility.fullMoon === 275
+  && out.visibility.halfMoon === 140 && out.visibility.starlight === 70);
 check("the formation scale gains its ×1 floor and keeps the printed rows",
-  out.visibility.formationScale[0].pct === 0 && out.visibility.formationScale[0].max === 8 &&
-  out.visibility.formationScale[1].pct === 40 &&
-  out.visibility.formationScale.at(-1).max === null && out.visibility.formationScale.at(-1).pct === 300);
+  out.visibility.formationScale[0].pct === 0 && out.visibility.formationScale[0].max === 8
+  && out.visibility.formationScale[1].pct === 40
+  && out.visibility.formationScale.at(-1).max === null && out.visibility.formationScale.at(-1).pct === 300);
 check("the head ladder reads every size",
-  out.visibility.headCounts.mounted === 3 && out.visibility.headCounts.huge === 5 &&
-  out.visibility.headCounts.gigantic === 22 && out.visibility.headCounts.colossal === 110);
+  out.visibility.headCounts.mounted === 3 && out.visibility.headCounts.huge === 5
+  && out.visibility.headCounts.gigantic === 22 && out.visibility.headCounts.colossal === 110);
 check("the altitude word becomes its fraction", out.visibility.altitudeFraction === 0.5);
 check("modifier sizes store unsigned; the navigation penalty keeps its sign",
-  out.evasionModifiers.aerial === 3 && out.evasionModifiers.explorer === 6 &&
-  out.evasionModifiers.movement === 3 && out.evasionModifiers.aftermathNavigation === -3);
+  out.evasionModifiers.aerial === 3 && out.evasionModifiers.explorer === 6
+  && out.evasionModifiers.movement === 3 && out.evasionModifiers.aftermathNavigation === -3);
 check("a complete d12 list assembles in order",
   out.terrainEncounters.valuable.length === 12 && out.terrainEncounters.valuable[11] === "QQ12");
 check("empty raws assemble to nothing", Object.keys(assembleEncounterTables({})).length === 0);
@@ -156,11 +156,11 @@ const subs = assembleEncounterTables({
   ruinModifierRaw: { clearGrassScrub: { modifier: "0" }, jungleSwampOceanDesertBarren: { modifier: "+4" } },
 });
 check("a sub-table lands under its engine key, first letters raised",
-  subs.terrainSubTables.structure.length === 6 && subs.terrainSubTables.structure[0].name === "Qq hall" &&
-  subs.terrainSubTables.structure[1].name === "QQ Keepish");
+  subs.terrainSubTables.structure.length === 6 && subs.terrainSubTables.structure[0].name === "Qq hall"
+  && subs.terrainSubTables.structure[1].name === "QQ Keepish");
 check("a multi-cell result joins its cells in reading order",
-  subs.terrainSubTables.challenge[1].name === "QQ Swim — Qq river — 1d4 × 10’" &&
-  subs.terrainSubTables.challenge[1].min === 6 && subs.terrainSubTables.challenge[1].max === 10);
+  subs.terrainSubTables.challenge[1].name === "QQ Swim — Qq river — 1d4 × 10’"
+  && subs.terrainSubTables.challenge[1].min === 6 && subs.terrainSubTables.challenge[1].max === 10);
 check("a treasure cell reads as letters, its value as text",
   subs.terrainSubTables.complexMap[1].name === "Q, N — QQ2" && subs.terrainSubTables.complexMap[2].name === "O×2 — QQ3");
 check("bands with a gap assemble nothing", !("ore" in subs.terrainSubTables));
@@ -183,8 +183,8 @@ check("a plus modifier keeps its sign", parseLairDice("3d4+5") === "3d4+5");
 check("welded spaces close up", parseLairDice(" 2 d 4 + 1 ") === "2d4+1");
 check("a zero modifier drops", parseLairDice("1d6+0") === "1d6");
 check("junk and empty cells are null",
-  parseLairDice("see text") === null && parseLairDice("") === null && parseLairDice(null) === null &&
-  parseLairDice("0d6") === null && parseLairDice("1d0") === null && parseLairDice("d6") === null);
+  parseLairDice("see text") === null && parseLairDice("") === null && parseLairDice(null) === null
+  && parseLairDice("0d6") === null && parseLairDice("1d0") === null && parseLairDice("d6") === null);
 
 const FOURTEEN = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n"];
 const lairsRaw = Object.fromEntries(FOURTEEN.map((k, i) => [k, { lairs: `1d${i + 2}` }]));

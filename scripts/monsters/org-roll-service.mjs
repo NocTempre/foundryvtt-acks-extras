@@ -67,7 +67,7 @@ export const orgRollService = {
     const encounter = encounterOf(family, variant);
     if (!encounter) return null;
     const carried = rulesCarried(family);
-    const rules = Object.fromEntries(Object.keys(RULE_AXES).map((k) => [k, !!asked[k] && carried[k]]));
+    const rules = Object.fromEntries(Object.keys(RULE_AXES).map((k) => [k, Boolean(asked[k]) && carried[k]]));
     const recipe = encounter.recipe ?? [];
     const org = importedOrganisation();
     const { shares: imported } = splitShares({ org, rules });

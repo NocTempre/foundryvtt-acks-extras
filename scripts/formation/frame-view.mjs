@@ -122,7 +122,7 @@ export function bandBar(strip) {
       label: loc("bar.journey", { day: dayOf(strip), hours, budget }),
       title: loc("bar.journeyTitle"),
       pct: percent(hours, budget),
-      full: !!strip.spent,
+      full: Boolean(strip.spent),
       bad: false,
     };
   }
@@ -134,7 +134,7 @@ export function bandBar(strip) {
     title: strip?.delve?.tips?.rest ?? "",
     pct: percent(since, max),
     full: false,
-    bad: !!strip?.delve?.winded,
+    bad: Boolean(strip?.delve?.winded),
   };
 }
 
@@ -330,7 +330,7 @@ function saveCells(view, { seat, magical }) {
     title: loc("magical.title", { state }),
     keyLabel: loc("magical.name"),
     toggle: true,
-    on: !!magical,
+    on: Boolean(magical),
     cls: magical ? "is-on" : "",
   });
   return saves;
@@ -347,7 +347,7 @@ function saveCells(view, { seat, magical }) {
  */
 function toolCells(view, { seat }) {
   const journey = modeOf(view.strip?.mode) === "journey";
-  const paused = !!view.strip?.paused;
+  const paused = Boolean(view.strip?.paused);
   const tools = [
     seat.isGM && { key: "encounter", action: journey ? "travelEncounterThrow" : "encounterNow", icon: "fa-solid fa-dice-d6", title: journey ? loc("tool.encounterJourney") : loc("tool.encounter") },
     seat.ownsMember && { key: "checks", action: "partyChecks", icon: "fa-solid fa-ear-listen", title: loc("tool.checks") },
@@ -371,7 +371,7 @@ function sheetCells({ seat, keyOpen }) {
     seat.isGM && { key: "ownership", action: "configureOwnership", icon: "fa-solid fa-user-lock", title: loc("sheet.ownership") },
     seat.isGM && { key: "tweaks", action: "tweaks", icon: "fa-solid fa-sliders", title: loc("sheet.tweaks") },
   ].filter(Boolean);
-  tools.push({ key: "key", action: "toggleKey", icon: "fa-solid fa-circle-question", title: loc("sheet.key"), toggle: true, on: !!keyOpen, cls: keyOpen ? "is-on" : "" });
+  tools.push({ key: "key", action: "toggleKey", icon: "fa-solid fa-circle-question", title: loc("sheet.key"), toggle: true, on: Boolean(keyOpen), cls: keyOpen ? "is-on" : "" });
   return tools.map((t) => ({ cls: "", ...t, keyLabel: t.title }));
 }
 
@@ -485,7 +485,7 @@ function framePlate(view, { seat, mode }) {
     blank: false,
     img: view?.partyImg ?? null,
     hex: mode === "journey" ? view?.strip?.hex?.label || "" : "",
-    edit: !!(seat.ownsParty && seat.canBrowse),
+    edit: Boolean(seat.ownsParty && seat.canBrowse),
     differ: false,
     aria: "",
   };
@@ -522,8 +522,8 @@ export function buildFrameView({ view, seat = {}, headcount = 0, hitPoints = [],
     plate: framePlate(v, { seat, mode }),
     rails,
     reading: readingOf(v, { seat, headcount, clockTime }),
-    key: { open: !!keyOpen, ...keyLegend(rails) },
+    key: { open: Boolean(keyOpen), ...keyLegend(rails) },
     heads: headsOf(v, { headcount, seat }),
-    panel: { hidden: !!panelHidden, label: panelHidden ? loc("chevron.show") : loc("chevron.hide") },
+    panel: { hidden: Boolean(panelHidden), label: panelHidden ? loc("chevron.show") : loc("chevron.hide") },
   };
 }

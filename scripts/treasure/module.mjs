@@ -69,8 +69,8 @@ Hooks.on("getSceneControlButtons", (controls) => {
     button: true,
     visible: game.user.can("CARDS_CREATE"),
     onChange: () =>
-      newDealPot().catch((err) => {
-        console.error(`${MODULE_ID} | treasure pot failed`, err);
+      newDealPot().catch((error) => {
+        console.error(`${MODULE_ID} | treasure pot failed`, error);
         notifyFault("error", game.i18n.localize(`${LANG}.control.failed`));
       }),
   };

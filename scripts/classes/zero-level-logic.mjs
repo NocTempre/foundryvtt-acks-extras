@@ -50,14 +50,14 @@ export function generalLimit({ levelPicks = 0, intBonus = 0, implicitSlots = nul
 export const foldName = (name) =>
   String(name ?? "")
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
+    .replaceAll(/[^a-z0-9]+/g, " ")
     .trim();
 
 /** A test for "is this one of these", by ref or by folded name. */
 function memberOf(list) {
   const refs = new Set(list.map((x) => x.ref).filter(Boolean));
   const names = new Set(list.map((x) => foldName(x.name)).filter(Boolean));
-  return (p) => (!!p.ref && refs.has(p.ref)) || names.has(foldName(p.name));
+  return (p) => (Boolean(p.ref) && refs.has(p.ref)) || names.has(foldName(p.name));
 }
 
 /**

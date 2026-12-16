@@ -60,14 +60,14 @@ for (const [key, extraction] of Object.entries(doc.tables ?? {})) {
     const span = [found.items];
     for (let k = 1; k < extractionPages(extraction); k++) span.push((await pageItems(pdf, found.page + k)).items);
     out = extractPlain(extractionPages(extraction) > 1 ? span : found.items, extraction);
-  } catch (err) {
-    process.stdout.write(`ERR   ${key} (p${found.page}): ${err.message}\n`);
+  } catch (error) {
+    process.stdout.write(`ERR   ${key} (p${found.page}): ${error.message}\n`);
     continue;
   }
   const entries = Object.entries(out ?? {});
   const empty = entries.filter(([, v]) => v == null || v === "").map(([k]) => k);
-  process.stdout.write(`p${found.page} ${key}: ${entries.length} value(s)`
-    + (empty.length ? ` — EMPTY: ${empty.join(", ")}` : "") + "\n");
+  process.stdout.write(`p${found.page} ${key}: ${entries.length} value(s)${
+    empty.length ? ` — EMPTY: ${empty.join(", ")}` : ""}\n`);
   for (const [k, v] of entries) {
     const text = typeof v === "string" ? v : JSON.stringify(v);
     process.stdout.write(`      ${k}: ${String(text).slice(0, 600)}\n`);

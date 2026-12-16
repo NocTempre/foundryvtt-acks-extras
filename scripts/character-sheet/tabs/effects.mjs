@@ -90,7 +90,7 @@ function itemEffectTag(effect, item, bearer) {
  * sheet hides from this reader is left out here too (`effectsConcealed`).
  */
 function itemEffectRows(actor) {
-  const gm = !!game.user?.isGM;
+  const gm = Boolean(game.user?.isGM);
   const rows = [];
   for (const item of actor.items ?? []) {
     const own = [...(item.effects ?? [])].filter((e) => e.transfer && !isManagedEffect(e));
@@ -104,8 +104,8 @@ function itemEffectRows(actor) {
         img: effect.img,
         line: [item.name, changesLine(effect)].filter(Boolean).join(" · "),
         tag,
-        disabled: !!effect.disabled,
-        dim: !!effect.disabled || tag.held,
+        disabled: Boolean(effect.disabled),
+        dim: Boolean(effect.disabled) || tag.held,
       });
     }
   }
@@ -117,7 +117,7 @@ function itemEffectRows(actor) {
  * sheet shows open.
  */
 export function buildEffectsTab(actor, { openBuckets = new Set() } = {}) {
-  const pins = new Set(sheetFlag(actor).pins ?? []);
+  const pins = new Set(sheetFlag(actor).pins);
   const effects = [...(actor.effects ?? [])];
   const riderIds = new Set(saveRiders(actor).map((r) => r.id));
   const lights = bearerLights(actor);
@@ -140,7 +140,7 @@ export function buildEffectsTab(actor, { openBuckets = new Set() } = {}) {
       pct: turns > 0 && remaining != null ? Math.round((remaining / turns) * 100) : 100,
       tone: "tm",
       ...toneCue("tm"),
-      shielded: !!light.shielded,
+      shielded: Boolean(light.shielded),
       shieldable: light.type === "lantern",
       pinned: pins.has(`light:${light.id}`),
     });
@@ -161,7 +161,7 @@ export function buildEffectsTab(actor, { openBuckets = new Set() } = {}) {
       ...toneCue(tone),
       rider: riderIds.has(effect.id),
       pinned: pins.has(`timer:${effect.id}`),
-      disabled: !!effect.disabled,
+      disabled: Boolean(effect.disabled),
     });
   }
 
@@ -191,13 +191,13 @@ export function buildEffectsTab(actor, { openBuckets = new Set() } = {}) {
       const age = isAgeEffect(e);
       const scar = isScarringEffect(e);
       const line = age ? ageEffectLine(e) : scar ? scarringEffectLine(e) : changesLine(e);
-      return { id: e.id, name: e.name, img: e.img, line, tip: age ? ageEffectTip(e) : scar ? scarringEffectTip(e) : "", disabled: !!e.disabled, training: trainingIds.has(e.id) };
+      return { id: e.id, name: e.name, img: e.img, line, tip: age ? ageEffectTip(e) : scar ? scarringEffectTip(e) : "", disabled: Boolean(e.disabled), training: trainingIds.has(e.id) };
     });
 
   // A wound is listed in its own section; here it appears only for the changes it has in force, read-only.
   const modifiers = effects
     .filter((e) => !isTimer(e) && !isManagedEffect(e) && !(isWoundEffect(e) && (e.disabled || !changesLine(e))))
-    .map((e) => ({ id: e.id, name: e.name, img: e.img, line: changesLine(e), disabled: !!e.disabled, statuses: [...(e.statuses ?? [])], wound: isWoundEffect(e) }));
+    .map((e) => ({ id: e.id, name: e.name, img: e.img, line: changesLine(e), disabled: Boolean(e.disabled), statuses: [...(e.statuses ?? [])], wound: isWoundEffect(e) }));
 
   const stacks = (pattern, exclude = null) =>
     actor.items

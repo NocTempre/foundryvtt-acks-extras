@@ -43,7 +43,7 @@ export const ROUTE_KINDS = Object.freeze({
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const isPoint = (v) => Array.isArray(v) && v.length === 2 && v.every(isNum);
-const isObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+const isObject = (v) => Boolean(v) && typeof v === "object" && !Array.isArray(v);
 const isLine = (v) => Array.isArray(v) && v.length >= 2 && v.every(isPoint);
 
 /** The keys an item of each kind may carry. */
@@ -145,14 +145,13 @@ export function readRoutes({ items }) {
  * @returns {{routes: object[], report: object}}
  */
 export function applyRouteKeys(read, keys) {
-  if (!read.routes.some((r) => r.keyFrom)) return read;
+  if (read.routes.every((r) => !r.keyFrom)) return read;
   const verdict = new Map();
   const routes = [];
   for (const r of read.routes) {
     if (!r.keyFrom) { routes.push(r); continue; }
     const k = keys?.[r.item] ?? null;
-    if (k?.key === r.kind) { routes.push(r); verdict.set(r.item, { state: "written", why: k.why }); }
-    else verdict.set(r.item, { state: "refused", why: k ? (k.key === null ? k.why : `not-a-${r.kind}`) : "unheld" });
+    if (k?.key === r.kind) { routes.push(r); verdict.set(r.item, { state: "written", why: k.why }); } else verdict.set(r.item, { state: "refused", why: k ? (k.key === null ? k.why : `not-a-${r.kind}`) : "unheld" });
   }
   const entries = (read.report.routes ?? []).map((e) => (verdict.has(e.item) ? { ...e, ...verdict.get(e.item) } : e));
   return { ...read, routes, report: { ...read.report, routes: entries } };

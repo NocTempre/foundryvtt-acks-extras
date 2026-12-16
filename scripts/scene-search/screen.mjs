@@ -150,8 +150,8 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
     return formation
       ? realMembers(formation)
           .map((member) => ({ member, actor: getMemberActor(member) }))
-          .filter(({ actor }) => !!actor)
-          .map(({ actor }) => ({ actorId: actor.id, name: actor.name, owned: !!actor.isOwner }))
+          .filter(({ actor }) => Boolean(actor))
+          .map(({ actor }) => ({ actorId: actor.id, name: actor.name, owned: Boolean(actor.isOwner) }))
       : [];
   }
 
@@ -169,7 +169,7 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
         const unimported = refusal === "scene:notImported";
         // A blank figure points at the page it is read from: the search's own, or the proficiency's page its member's ability cites.
         const tip = !unimported ? "" : searched ? say(`${ROOT}assign.notImportedTip`) : layer?.data?.cite ? say(`${ROOT}assign.notImportedSkillTip`, { cite: layer.data.cite }) : "";
-        return { actorId: m.actorId, name: m.name, blocked: !!refusal, refusal: refusal ? sceneReasonText(refusal, m.name) : "", tip };
+        return { actorId: m.actorId, name: m.name, blocked: Boolean(refusal), refusal: refusal ? sceneReasonText(refusal, m.name) : "", tip };
       });
     return { ...picking, rows };
   }
@@ -178,10 +178,10 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
     const read = this.formation ? readSceneSearch(this.#partyId) : null;
-    context.open = !!read;
+    context.open = Boolean(read);
     context.isGM = game.user.isGM;
     // Ending follows Foundry's permission on the party actor that holds the session, not the Judge's seat.
-    context.canEnd = !!read && !!getPartyActor(this.formation)?.canUserModify(game.user, "update");
+    context.canEnd = Boolean(read) && Boolean(getPartyActor(this.formation)?.canUserModify(game.user, "update"));
     if (!read) return context;
     const members = this.#members();
     const entries = read.entries;
@@ -201,7 +201,7 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
     });
     // The Judge's seat alone has the rail; an entry gone from the scene closes it.
     const isGM = game.user.isGM;
-    if (!entries.some((e) => e.key === this.#selected)) this.#selected = null;
+    if (entries.every((e) => !(e.key === this.#selected))) this.#selected = null;
     const cards = isGM ? (model.cards ?? []).map((card) => ({ ...card, selected: card.key === this.#selected })) : model.cards;
     // The grime reads through the art seam: with nothing imported there is none, and a card is a plain slab.
     return Object.assign(context, model, { cards, rail: isGM ? await railFor(entries, this.#selected, this) : null, open: true, texture: textureArt(TEXTURE.grime, 1) });
@@ -234,11 +234,11 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
     const onSetting = (setting) => setting?.key === `${MODULE_ID}.${SETTING_FORMATIONS}`;
     const onActor = (actor) => {
       const formation = this.formation;
-      return !!formation && (actor?.id === getPartyActor(formation)?.id || actor?.uuid === readSceneSearch(this.#partyId)?.place.uuid);
+      return Boolean(formation) && (actor?.id === getPartyActor(formation)?.id || actor?.uuid === readSceneSearch(this.#partyId)?.place.uuid);
     };
     const onCard = (card) => {
       const potUuid = readSceneSearch(this.#partyId)?.session.potUuid;
-      return !!potUuid && card?.parent?.uuid === potUuid;
+      return Boolean(potUuid) && card?.parent?.uuid === potUuid;
     };
     return [
       ["createSetting", onSetting],
@@ -287,8 +287,8 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
     await super._postRender(context, options);
     try {
       this.#press.restore(this.element);
-    } catch (err) {
-      console.error(`${MODULE_ID} | ${this.constructor.name}: restoring focus failed`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | ${this.constructor.name}: restoring focus failed`, error);
     }
   }
 

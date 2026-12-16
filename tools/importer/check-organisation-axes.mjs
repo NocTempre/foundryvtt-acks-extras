@@ -82,9 +82,9 @@ const org = importedOrganisation();
 console.log(`rows read: troops ${org.troops.rows.length}, traits ${org.traits.rows.length}, leaders ${org.leaders.rows.length}, troop rules ${org.troopRules.rows.length}, trait rules ${org.traitRules.rows.length}, equipment ${org.equipment.rows.length}`);
 
 const fam = cb.families?.["mm.familyBeastman"];
-const variants = (fam?.members ?? []).filter((m) => !overviewIsLore(m, fam.members, fam.name, (id) => cb.entries[id])).map((m) => slugLabel(m.variant));
+const variants = new Set((fam?.members ?? []).filter((m) => !overviewIsLore(m, fam.members, fam.name, (id) => cb.entries[id])).map((m) => slugLabel(m.variant)));
 const columns = Object.keys(org.troops.rows[0]?.cells ?? {});
-const breeds = columns.filter((c) => variants.includes(c));
+const breeds = columns.filter((c) => variants.has(c));
 if (breeds.length !== columns.length) {
   console.log("a table column is no variant of the family");
   failed = true;

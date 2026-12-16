@@ -14,7 +14,7 @@ export function appliesTo(style) {
 
 /** Whether anything at all can be rolled from these starts. */
 export function rollable(starts) {
-  return !!(starts?.classicType || starts?.classic?.length || starts?.heroic?.length);
+  return Boolean(starts?.classicType || starts?.classic?.length || starts?.heroic?.length);
 }
 
 /**
@@ -29,8 +29,8 @@ export function rollable(starts) {
  *   disabled}`; a picker is off (`categoryOff`, `rarityOff`) where the open style does not use it
  */
 export function rollerContext(starts, { loc, style } = {}) {
-  const classicReady = !!(starts?.classicType || starts?.classic?.length);
-  const heroicReady = !!starts?.heroic?.length;
+  const classicReady = Boolean(starts?.classicType || starts?.classic?.length);
+  const heroicReady = Boolean(starts?.heroic?.length);
   const ready = { classic: classicReady, heroic: heroicReady, gritty: heroicReady };
   const open = STYLES.includes(style) && ready[style] ? style : STYLES.find((s) => ready[s]) ?? STYLES[0];
 
@@ -45,7 +45,7 @@ export function rollerContext(starts, { loc, style } = {}) {
   const styles = STYLES.map((s) => option(s, loc(`style.${s}`), ready[s], s === open));
 
   const categories = [
-    option("", loc("option.rollType"), !!starts?.classicType),
+    option("", loc("option.rollType"), Boolean(starts?.classicType)),
     ...(starts?.classic ?? []).map((c) => option(c.key, c.caption ?? c.id, true)),
   ];
   const firstCategory = categories.find((o) => !o.disabled);

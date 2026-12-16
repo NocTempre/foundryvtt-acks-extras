@@ -124,7 +124,7 @@ export function resolveStylePick(pick) {
 /** The category tokens that are named by their own words, each with those words. */
 const NAMED_CATEGORIES = Object.values(WEAPON_CATEGORY)
   .filter((token) => token !== WEAPON_CATEGORY.OTHER)
-  .map((token) => ({ token, words: token.replace(/([A-Z])/g, " $1").toLowerCase().split(" ").filter(Boolean) }));
+  .map((token) => ({ token, words: token.replaceAll(/([A-Z])/g, " $1").toLowerCase().split(" ").filter(Boolean) }));
 
 /** The category token whose own name holds a word of the pick, singular or plural; null unless exactly one does. */
 function categoryNamedBy(pick) {

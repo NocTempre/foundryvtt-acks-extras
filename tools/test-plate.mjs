@@ -16,7 +16,7 @@ let passed = 0;
 const ok = (name, fn) => {
   fn();
   passed++;
-  console.log("ok   " + name);
+  console.log(`ok   ${name}`);
 };
 
 /* -------------------------------------------- */
@@ -36,8 +36,8 @@ globalThis.game = {
 globalThis.Hooks = { on() {}, once() {} };
 globalThis.ui = { notifications: { info() {}, warn() {} } };
 
-const { PLATE_PIXELS, plateGeometry, HEX_DIRECTIONS, hexOrientation, compassBetween, neighbourToward, compassPad } =
-  await import("../scripts/formation/plate.mjs");
+const { PLATE_PIXELS, plateGeometry, HEX_DIRECTIONS, hexOrientation, compassBetween, neighbourToward, compassPad }
+  = await import("../scripts/formation/plate.mjs");
 
 const R = 50; // a hex's circumradius, in scene pixels
 const W = Math.sqrt(3) * R; // the distance between neighbouring centres
@@ -287,6 +287,7 @@ globalThis.Image = class {
     this.naturalWidth = 0;
     this.naturalHeight = 0;
   }
+
   set src(value) {
     this.path = value;
     setTimeout(() => {
@@ -300,6 +301,7 @@ globalThis.Image = class {
       this.onload?.();
     }, 0);
   }
+
   get src() {
     return this.path;
   }

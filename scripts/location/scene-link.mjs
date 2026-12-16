@@ -22,7 +22,7 @@ import { notifyGuidance } from "../lib/notify.mjs";
 export function locationOfScene(scene) {
   const uuid = scene?.getFlag?.(MODULE_ID, SCENE_LINK_FLAG);
   if (!uuid) return null;
-  const actor = game.actors?.get(String(uuid).split(".")[1]) ?? null;
+  const actor = game.actors?.get(String(uuid).split(".", 2)[1]) ?? null;
   return actor?.type === LOCATION_TYPE ? actor : null;
 }
 
@@ -30,7 +30,7 @@ export function locationOfScene(scene) {
  * Whether a scene is one of several of its place (`SCENE_PART_FLAG`): it names
  * the place it is at, and is never the map the place opens.
  */
-export const isScenePart = (scene) => !!scene?.getFlag?.(MODULE_ID, SCENE_PART_FLAG);
+export const isScenePart = (scene) => Boolean(scene?.getFlag?.(MODULE_ID, SCENE_PART_FLAG));
 
 /** The scene a place is, or null. Reads the mirror, verifies against the flag. */
 export function sceneOfLocation(location) {
@@ -56,7 +56,7 @@ export function sceneOfLocation(location) {
 export function locationOfRegion(region) {
   const uuid = region?.getFlag?.(MODULE_ID, SCENE_LINK_FLAG);
   if (!uuid) return null;
-  const actor = game.actors?.get(String(uuid).split(".")[1]) ?? null;
+  const actor = game.actors?.get(String(uuid).split(".", 2)[1]) ?? null;
   return actor?.type === LOCATION_TYPE ? actor : null;
 }
 
@@ -143,7 +143,7 @@ export async function unlinkScene(scene) {
  * document the place links to, and Foundry's own permission to create actors
  * is its to use.
  */
-export const mayMakePlaceFor = (document) => !!document?.isOwner && Actor.canUserCreate(game.user);
+export const mayMakePlaceFor = (document) => Boolean(document?.isOwner) && Actor.canUserCreate(game.user);
 
 /**
  * Make a place for a scene and link the two. The new place takes the scene's
@@ -257,7 +257,7 @@ export async function mirrorCreatedLinks(scene) {
   if (!scene || !game.user.isGM) return 0;
   const updates = new Map();
   const want = (uuid, key, value) => {
-    const actor = uuid ? game.actors?.get(String(uuid).split(".")[1]) : null;
+    const actor = uuid ? game.actors?.get(String(uuid).split(".", 2)[1]) : null;
     if (actor?.type !== LOCATION_TYPE || actor.system?.[key] === value) return;
     updates.set(actor.id, { ...(updates.get(actor.id) ?? { _id: actor.id }), [`system.${key}`]: value });
   };
@@ -343,7 +343,7 @@ export function registerSceneContextMenu() {
       {
         label: `${LANG_PREFIX}.place.openLocation`,
         icon: '<i class="fa-solid fa-map-location-dot"></i>',
-        visible: (li) => !!locationOfScene(sceneFor(li)),
+        visible: (li) => Boolean(locationOfScene(sceneFor(li))),
         onClick: (_event, li) => locationOfScene(sceneFor(li))?.sheet?.render(true),
       },
       {
@@ -351,7 +351,7 @@ export function registerSceneContextMenu() {
         icon: '<i class="fa-solid fa-house-circle-check"></i>',
         visible: (li) => mayMakePlaceFor(sceneFor(li)) && !locationOfScene(sceneFor(li)),
         onClick: (_event, li) => createLocationForScene(sceneFor(li)),
-      }
+      },
     );
   });
 }
@@ -375,9 +375,9 @@ export function registerSceneConfigRow() {
     root.querySelectorAll(".acks-extras-scene-place").forEach((n) => n.remove());
     // The row lands under core's `navName` group, else the tab's last group.
     const basics = root.querySelector('.tab[data-tab="basics"]') ?? root;
-    const anchor =
-      root.querySelector('[name="navName"]')?.closest(".form-group") ??
-      basics.querySelector(".form-group:last-of-type");
+    const anchor
+      = root.querySelector('[name="navName"]')?.closest(".form-group")
+        ?? basics.querySelector(".form-group:last-of-type");
     if (!anchor) {
       console.warn(`${MODULE_ID} | scene config: no anchor for the place row`);
       return;
@@ -395,8 +395,8 @@ export function registerSceneConfigRow() {
     const options = [`<option value="">${game.i18n.localize(`${LANG_PREFIX}.place.noLocation`)}</option>`]
       .concat(
         locations.map(
-          (a) => `<option value="${a.uuid}" ${linked?.uuid === a.uuid ? "selected" : ""}>${foundry.utils.escapeHTML(a.name)}</option>`
-        )
+          (a) => `<option value="${a.uuid}" ${linked?.uuid === a.uuid ? "selected" : ""}>${foundry.utils.escapeHTML(a.name)}</option>`,
+        ),
       )
       .join("");
     group.innerHTML = `
@@ -419,7 +419,7 @@ export function registerSceneConfigRow() {
 
     // Written immediately, not on form submit: a submit handler could only write the scene's half.
     const relink = async (uuid) => {
-      const actor = uuid ? game.actors.get(uuid.split(".")[1]) : null;
+      const actor = uuid ? game.actors.get(uuid.split(".", 2)[1]) : null;
       if (uuid && !actor) return;
       const done = actor ? await linkScene(scene, actor) : await unlinkScene(scene);
       if (!done) app.render();

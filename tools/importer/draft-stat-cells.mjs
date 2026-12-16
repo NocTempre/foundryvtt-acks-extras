@@ -33,7 +33,7 @@ const isWord = (ch) => ch !== undefined && /[\p{L}\p{N}]/u.test(ch);
 const isDigit = (ch) => ch !== undefined && ch >= "0" && ch <= "9";
 
 /** A slice's shape with letters as `w` and digit runs as `9`. */
-export const maskOf = (s) => String(s).replace(/\p{L}+/gu, "w").replace(/\d+/g, "9");
+export const maskOf = (s) => String(s).replaceAll(/\p{L}+/gu, "w").replaceAll(/\d+/g, "9");
 
 /** The roles a trained value's label is mapped to by the binder, by the label lower-cased. */
 const BINDER_ROLES = new Set(["war mount", "work beast", "workbeast", "guard", "mount", "hunter", "herald"]);
@@ -115,7 +115,7 @@ const cell = (stats, key) => (typeof stats?.[key] === "string" && stats[key].tri
 function draftTreasure(d, stats) {
   const t = cell(stats, "treasureType");
   if (t === null) return;
-  const m = find(/^none/id, t);
+  const m = find(/^none/di, t);
   if (!m) return;
   const span = wordSpan(d, t, m.indices[0], STAT_MARKERS, "treasureType", "none");
   if (span) d.statCells.treasureType = { marker: span };
@@ -153,7 +153,7 @@ function draftVision(d, stats) {
 function draftSupply(d, stats) {
   const t = cell(stats, STAT_CELLS.supplyCost);
   if (t === null) return;
-  const none = find(/^none/id, t);
+  const none = find(/^none/di, t);
   if (none) {
     const span = wordSpan(d, t, none.indices[0], STAT_MARKERS, "supplyCost", "none");
     if (span) d.statCells.supplyCost = { marker: span };
@@ -167,7 +167,7 @@ function draftSupply(d, stats) {
 function draftTraining(d, stats) {
   const period = cell(stats, STAT_CELLS.trainingPeriod);
   if (period !== null) {
-    const word = find(/untrainable/id, period);
+    const word = find(/untrainable/di, period);
     if (word) {
       const span = wordSpan(d, period, word.indices[0], STAT_MARKERS, "trainingPeriod", "untrainable");
       if (span) d.statCells.trainingPeriod = { marker: span };
@@ -179,7 +179,7 @@ function draftTraining(d, stats) {
   }
   const mod = cell(stats, STAT_CELLS.trainingModifier);
   if (mod !== null) {
-    const word = find(/untrainable/id, mod);
+    const word = find(/untrainable/di, mod);
     if (word) {
       const span = wordSpan(d, mod, word.indices[0], STAT_MARKERS, "trainingModifier", "untrainable");
       if (span) d.statCells.trainingModifier = { marker: span };
@@ -201,7 +201,7 @@ function draftBattle(d, stats) {
   const t = cell(stats, STAT_CELLS.battleRating);
   if (t === null) return;
   const items = [];
-  for (const [re, word] of [[/([\d.]+)\s*\((individual)\)/id, "individual"], [/([\d.]+)\s*\((unit)\)/id, "unit"]]) {
+  for (const [re, word] of [[/([\d.]+)\s*\((individual)\)/di, "individual"], [/([\d.]+)\s*\((unit)\)/di, "unit"]]) {
     const m = find(re, t);
     if (!m) continue;
     const figure = dottedSpan(m.indices[1], t);
@@ -221,7 +221,7 @@ function draftBattle(d, stats) {
 function draftReproduction(d, stats) {
   const t = cell(stats, STAT_CELLS.reproduction);
   if (t === null) return;
-  const none = find(/^none/id, t);
+  const none = find(/^none/di, t);
   if (none) {
     const span = wordSpan(d, t, none.indices[0], STAT_MARKERS, "reproduction", "none");
     if (span) d.statCells.reproduction = { marker: span };
@@ -242,7 +242,7 @@ function draftReproduction(d, stats) {
     if (span) row.young = span;
     break;
   }
-  const iv = find(/every\s+(\d+)?\s*(year|month|week|day)/id, t);
+  const iv = find(/every\s+(?:(\d+)\s*)?(year|month|week|day)/di, t);
   if (iv) {
     const unit = wordSpan(d, t, iv.indices[2], INTERVAL_WORDS, "reproduction", t.slice(...iv.indices[2]));
     if (unit) {
@@ -262,7 +262,7 @@ function draftUntrained(d, stats) {
   const t = cell(stats, STAT_CELLS.untrainedValue);
   if (t === null || find(/^none/i, t)) return;
   const items = [];
-  for (const [re, word] of [[/([\d,]+)\s*gp\s*\((A)\)/id, "A"], [/([\d,]+)\s*gp\s*\((J)\)/id, "J"], [/([\d,]+)\s*gp\s*\((B|e|egg)\)/id, "B"]]) {
+  for (const [re, word] of [[/([\d,]+)\s*gp\s*\((A)\)/di, "A"], [/([\d,]+)\s*gp\s*\((J)\)/di, "J"], [/([\d,]+)\s*gp\s*\((B|e|egg)\)/di, "B"]]) {
     const m = find(re, t);
     if (!m) continue;
     const gp = figureSpan(d, t, m.indices[1], "untrainedValue", { decimal: false });
@@ -276,7 +276,7 @@ function draftUntrained(d, stats) {
 function draftTrained(d, stats) {
   const t = cell(stats, STAT_CELLS.trainedValue);
   if (t === null) return;
-  const none = find(/^none/id, t);
+  const none = find(/^none/di, t);
   if (none) {
     const span = wordSpan(d, t, none.indices[0], STAT_MARKERS, "trainedValue", "none");
     if (span) d.statCells.trainedValue = { marker: span };
@@ -311,7 +311,7 @@ function draftSpellcasting(d, text) {
     norm += ws ? " " : text[i];
     spaced = ws;
   }
-  const m = find(/(?:casts? spells(?: and uses magic items)? as|spellcasting abilities of) (?:an? )?(\d+)(?:st|nd|rd|th)?[- ]?level ([a-z]+)/id, norm);
+  const m = find(/(?:casts? spells(?: and uses magic items)? as|spellcasting abilities of) (?:an? )?(\d+)(?:st|nd|rd|th)?[- ]?level ([a-z]+)/di, norm);
   if (!m) return;
   const back = ([a, b]) => [at[a], at[b - 1] + 1];
   d.statCells.spellcasting = { class: back(m.indices[2]), level: back(m.indices[1]) };

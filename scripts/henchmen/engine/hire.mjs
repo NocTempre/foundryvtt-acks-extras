@@ -74,7 +74,7 @@ async function paySigningBonus(employer, gp, reason, spendOpts, hireling = null)
     const record = hireling.getFlag(MODULE_ID, FLAG_RECORD) ?? {};
     await hireling.setFlag(MODULE_ID, FLAG_RECORD, {
       ...record,
-      terms: { ...(record.terms ?? {}), signingBonusGp: record.terms?.signingBonusGp ?? gp, signingBonusOwedGp: gp },
+      terms: { ...record.terms, signingBonusGp: record.terms?.signingBonusGp ?? gp, signingBonusOwedGp: gp },
     });
     await HenchmanRecord.logEvent(hireling, {
       type: "signingBonusOwed",
@@ -91,7 +91,7 @@ const owedOf = (hireling) => Number(hireling?.getFlag(MODULE_ID, FLAG_RECORD)?.t
 /** Zero the record's owed bonus and log `type` with the figure it cleared. */
 async function clearOwed(hireling, owed, type) {
   const record = hireling.getFlag(MODULE_ID, FLAG_RECORD) ?? {};
-  await hireling.setFlag(MODULE_ID, FLAG_RECORD, { ...record, terms: { ...(record.terms ?? {}), signingBonusOwedGp: 0 } });
+  await hireling.setFlag(MODULE_ID, FLAG_RECORD, { ...record, terms: { ...record.terms, signingBonusOwedGp: 0 } });
   await HenchmanRecord.logEvent(hireling, { type, note: game.i18n.format("ACKS-HENCHMEN.service.gp", { gp: gpText(owed) }) });
 }
 
@@ -203,9 +203,9 @@ function claimedLevelFor(location, candidate, employer) {
   const postings = location.system.postings ?? [];
   const posting = postings.find(
     (p) =>
-      p.status === "active" &&
-      p.employerUuid === employer.uuid &&
-      (candidate.privateToUuid ? !p.segment : p.segment === candidate.segment)
+      p.status === "active"
+      && p.employerUuid === employer.uuid
+      && (candidate.privateToUuid ? !p.segment : p.segment === candidate.segment),
   );
   const presented = posting?.presentedLevel;
   return presented != null && presented !== adapter.getLevel(employer) ? presented : null;
@@ -286,7 +286,7 @@ async function writeSpecialHire(location, actor, { origin = "gm", expiresTime = 
   await serializeMarketWrite(location, () =>
     location.update({
       "system.market.specialHires": [...(location.system.specialHires ?? []).map((s) => s.toObject?.() ?? s), entry],
-    })
+    }),
   );
   return entry;
 }
@@ -303,7 +303,7 @@ export async function hireExistingActor(location, specialHireId, employer, opts 
 }
 
 /** `hireExistingActor` on the client that holds the write chain: it never relays. */
-export const hireExistingActorHere = henchmenSets.pay.command(async function hireExistingActorHere(location, specialHireId, employer, opts = {}) {
+export const hireExistingActorHere = henchmenSets.pay.command(async (location, specialHireId, employer, opts = {}) => {
   const entry = (location.system.specialHires ?? []).find((s) => s.id === specialHireId);
   if (!entry) return { error: "no-candidate" };
   if (entry.status !== "available") return { error: "not-available" };
@@ -330,8 +330,8 @@ export const hireExistingActorHere = henchmenSets.pay.command(async function hir
       bounds: adapter.loyaltyBounds(target.type),
     });
     // Only a henchman's wage falls back to the ladder.
-    const wage =
-      Number(target.system?.retainer?.wage) || (category === "henchman" ? henchmanWage(adapter.getWageLevel(target)) : 0);
+    const wage
+      = Number(target.system?.retainer?.wage) || (category === "henchman" ? henchmanWage(adapter.getWageLevel(target)) : 0);
     // Core's field is emptied here and written with the effective score only
     // once the record holds the start, so no figure of the sheet's or of an
     // earlier employer's stands in for one.
@@ -347,8 +347,8 @@ export const hireExistingActorHere = henchmenSets.pay.command(async function hir
     if (category === "henchman") await adapter.setHiredXpShare(target);
     try {
       await adapter.addHenchman(employer, target.id);
-    } catch (err) {
-      console.warn(`${MODULE_ID} | core addHenchman failed for special hire`, err);
+    } catch (error) {
+      console.warn(`${MODULE_ID} | core addHenchman failed for special hire`, error);
     }
     const record = new HenchmanRecord({
       origin: entry.origin === "found" ? "adventure" : "manual",
@@ -374,7 +374,7 @@ export const hireExistingActorHere = henchmenSets.pay.command(async function hir
       effectiveLoyalty(record.toObject(), {
         chaLoyalty: adapter.getChaMod(employer),
         baseLoyaltyBonus: sumEffectModifiers(employer, "baseLoyalty"),
-      }, adapter.loyaltyBounds(target.type))
+      }, adapter.loyaltyBounds(target.type)),
     );
     Hooks.callAll(HOOKS.HIRED, { employer, actor: target, location, record: record.toObject(), candidate: null });
     Hooks.callAll(HOOKS.ROSTER_CHANGED, { employer });
@@ -389,8 +389,8 @@ export const hireExistingActorHere = henchmenSets.pay.command(async function hir
       // The bonus lands in the new hire's hands (they were just added to the
       // roster, which is the reach); a hire that made no actor pays the till.
       // It is paid where the hire is made: coin on hand, or kept there.
-      { to: result?.actor ?? location, at: location, within: location, judge: !!opts.judge },
-      result?.actor ?? null
+      { to: result?.actor ?? location, at: location, within: location, judge: Boolean(opts.judge) },
+      result?.actor ?? null,
     );
   }
   return result;
@@ -407,7 +407,7 @@ export const hireExistingActorHere = henchmenSets.pay.command(async function hir
  * @param {{loyalty?: number|null, morale?: number|null}} [opts]
  * @returns {Promise<{actor: Actor}>}
  */
-export const enrollHenchman = henchmenSets.pay.command(async function enrollHenchman(employer, actor, { loyalty = null, morale = null } = {}) {
+export const enrollHenchman = henchmenSets.pay.command(async (employer, actor, { loyalty = null, morale = null } = {}) => {
   await actor.update({ ownership: { ...actor.ownership, ...employerOwnership(employer) } });
   const chaLoyalty = adapter.getChaMod(employer);
   const baseLoyaltyBonus = sumEffectModifiers(employer, "baseLoyalty");
@@ -505,7 +505,7 @@ export async function hire(location, candidateId, employer, opts = {}) {
  * relayed handler and the queued-hire sweep run it without a second round trip
  * and a hire is never made twice.
  */
-export const hireHere = henchmenSets.recruit.command(async function hireHere(location, candidateId, employer, opts = {}) {
+export const hireHere = henchmenSets.recruit.command(async (location, candidateId, employer, opts = {}) => {
   const candidate = getCandidate(location, candidateId);
   if (!candidate) return { error: "no-candidate" };
   const okStatus = candidate.status === "available" || (opts.fromQueue && candidate.status === "reserved");
@@ -537,7 +537,7 @@ export const hireHere = henchmenSets.recruit.command(async function hireHere(loc
   // A mercenary officer begins where the officers' page puts it, every other
   // hire where the loyalty page does; neither read, the start is null.
   const loyaltyStart = startingLoyalty({
-    base: opts.baseLoyalty ?? hireStart({ officer: !!officerTitle(candidate.specialistType) }).figure,
+    base: opts.baseLoyalty ?? hireStart({ officer: Boolean(officerTitle(candidate.specialistType)) }).figure,
     elan: elanFigure(candidate.name, opts.elan),
     irrefusable: opts.irrefusable ?? null,
     bounds: adapter.loyaltyBounds(ACTOR_TYPE.character),
@@ -625,15 +625,15 @@ export const hireHere = henchmenSets.recruit.command(async function hireHere(loc
       if (items.length) await actor.createEmbeddedDocuments("Item", items);
       if (missing.length) console.warn(`${MODULE_ID} | unresolved proficiencies for ${actor.name}: ${missing.join(", ")}`);
     }
-  } catch (err) {
-    console.error(`${MODULE_ID} | proficiency grant failed for ${actor.name}`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | proficiency grant failed for ${actor.name}`, error);
   }
 
   // 2. Core roster (reuse, not reimplement).
   try {
     await adapter.addHenchman(employer, actor.id);
-  } catch (err) {
-    console.warn(`${MODULE_ID} | core addHenchman failed; roster link incomplete`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | core addHenchman failed; roster link incomplete`, error);
   }
 
   // Hit points (enrichment — non-fatal): a henchman of an imported class at
@@ -646,67 +646,67 @@ export const hireHere = henchmenSets.recruit.command(async function hireHere(loc
   else if (category === "henchman") {
     try {
       hp = await rollHireHitPoints(actor);
-    } catch (err) {
-      console.error(`${MODULE_ID} | hit point roll failed for ${actor.name}`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | hit point roll failed for ${actor.name}`, error);
     }
   }
 
   // 3. Module record (enrichment — non-fatal; see the commit above).
   let record;
   try {
-  record = new HenchmanRecord({
-    origin: opts.origin ?? "market",
-    locationUuid: location.uuid,
-    settlementName: location.name,
-    hiredTime: now(),
-    identity: {
-      gender: candidate.gender ?? "",
-      culture: candidate.culture ?? "",
-      age: candidate.age ?? null,
-      occupation: candidate.occupation ?? "",
-      appearance: candidate.appearance ?? "",
-    },
-    rolled: {
-      attributes: candidate.attributes ?? {},
-      classKey: candidate.classKey ?? "",
-      classRarity: candidate.classRarity ?? "",
-      specialistType: candidate.specialistType ?? "",
-      template: candidate.template ?? "",
-      level: level ?? null,
-      hpRoll: hp?.hpRoll ?? null,
-      hpSteps: hp?.hpSteps ?? [],
-      hpUnrolled: hp?.hpUnrolled ?? "",
-      doubleD100: candidate.doubleD100 ?? [],
-    },
-    terms: {
-      wageBasis: category === "mercenary" ? "mercenary" : category === "specialist" ? "specialist" : "level",
-      signingBonusGp: opts.signingBonusGp ?? null,
-      claimedEmployerLevel: claimedLevelFor(location, candidate, employer),
-      lastPaidTime: now(),
-    },
-    loyalty: { start: loyaltyStart, permanents: [] },
-    counters: { calamities: 0, levelsGainedInService: 0, startLevel: level ?? 0 },
-    special: {
-      skipCalamityLoyalty: hasEffectFlag(employer, "skipCalamityLoyalty"),
-      noSlot: !!opts.noSlot,
-      irrefusableResult: opts.irrefusableOutcome ?? "",
-    },
-  });
-  await actor.setFlag(MODULE_ID, FLAG_RECORD, record.toObject());
-  await HenchmanRecord.logEvent(actor, {
-    type: "hired",
-    note: game.i18n.format("ACKS-HENCHMEN.event.hiredNote", { employer: employer.name, location: location.name }),
-  });
+    record = new HenchmanRecord({
+      origin: opts.origin ?? "market",
+      locationUuid: location.uuid,
+      settlementName: location.name,
+      hiredTime: now(),
+      identity: {
+        gender: candidate.gender ?? "",
+        culture: candidate.culture ?? "",
+        age: candidate.age ?? null,
+        occupation: candidate.occupation ?? "",
+        appearance: candidate.appearance ?? "",
+      },
+      rolled: {
+        attributes: candidate.attributes ?? {},
+        classKey: candidate.classKey ?? "",
+        classRarity: candidate.classRarity ?? "",
+        specialistType: candidate.specialistType ?? "",
+        template: candidate.template ?? "",
+        level: level ?? null,
+        hpRoll: hp?.hpRoll ?? null,
+        hpSteps: hp?.hpSteps ?? [],
+        hpUnrolled: hp?.hpUnrolled ?? "",
+        doubleD100: candidate.doubleD100 ?? [],
+      },
+      terms: {
+        wageBasis: category === "mercenary" ? "mercenary" : category === "specialist" ? "specialist" : "level",
+        signingBonusGp: opts.signingBonusGp ?? null,
+        claimedEmployerLevel: claimedLevelFor(location, candidate, employer),
+        lastPaidTime: now(),
+      },
+      loyalty: { start: loyaltyStart, permanents: [] },
+      counters: { calamities: 0, levelsGainedInService: 0, startLevel: level ?? 0 },
+      special: {
+        skipCalamityLoyalty: hasEffectFlag(employer, "skipCalamityLoyalty"),
+        noSlot: Boolean(opts.noSlot),
+        irrefusableResult: opts.irrefusableOutcome ?? "",
+      },
+    });
+    await actor.setFlag(MODULE_ID, FLAG_RECORD, record.toObject());
+    await HenchmanRecord.logEvent(actor, {
+      type: "hired",
+      note: game.i18n.format("ACKS-HENCHMEN.event.hiredNote", { employer: employer.name, location: location.name }),
+    });
 
-  // 4. Effective loyalty (employer CHA + baseLoyalty effects) → core field so
-  //    the system's own loyalty roll button shows the right score.
-  const employerMods = {
-    chaLoyalty: adapter.getChaMod(employer),
-    baseLoyaltyBonus: sumEffectModifiers(employer, "baseLoyalty"),
-  };
-  await adapter.setLoyalty(actor, effectiveLoyalty(record.toObject(), employerMods, adapter.loyaltyBounds(actor.type)));
-  } catch (err) {
-    console.error(`${MODULE_ID} | hire enrichment failed for ${actor.name} (record/loyalty incomplete)`, err);
+    // 4. Effective loyalty (employer CHA + baseLoyalty effects) → core field so
+    //    the system's own loyalty roll button shows the right score.
+    const employerMods = {
+      chaLoyalty: adapter.getChaMod(employer),
+      baseLoyaltyBonus: sumEffectModifiers(employer, "baseLoyalty"),
+    };
+    await adapter.setLoyalty(actor, effectiveLoyalty(record.toObject(), employerMods, adapter.loyaltyBounds(actor.type)));
+  } catch (error) {
+    console.error(`${MODULE_ID} | hire enrichment failed for ${actor.name} (record/loyalty incomplete)`, error);
   }
 
   // 5. Market ledger (rollback record): who signed with whom, and when.
@@ -724,8 +724,8 @@ export const hireHere = henchmenSets.recruit.command(async function hireHere(loc
     employer,
     opts.signingBonusGp,
     game.i18n.format("ACKS-HENCHMEN.hire.signingBonusReason", { name: actor.name }),
-    { to: actor, within: location, judge: !!opts.judge },
-    actor
+    { to: actor, within: location, judge: Boolean(opts.judge) },
+    actor,
   );
 
   // The stored record, which carries a bonus left owed after it was built.
@@ -933,7 +933,7 @@ const LIST_OPS = {
     if (!Object.hasOwn(ROW_LISTS, list)) return undefined;
     const edits = new Map(Object.values(rows ?? {}).map((r) => [r?.id, r]));
     const held = marketRows(location, list);
-    if (!held.some((r) => edits.has(r.id))) return undefined;
+    if (held.every((r) => !edits.has(r.id))) return undefined;
     return writeList(location, list, held.map((row) => (edits.has(row.id) ? { ...row, ...rowFields(list, edits.get(row.id)) } : row)));
   },
   /** One list replaced by `rows`, each a new row of the fields it names (a dropped table). */
@@ -950,21 +950,21 @@ const LIST_OPS = {
   changeBlocked: (location, { from, to }) => {
     const held = blockedOf(location);
     const at = held.indexOf(from);
-    if (at < 0) return undefined;
+    if (at === -1) return undefined;
     held[at] = String(to ?? "");
     return location.update({ "system.market.blockedClasses": held });
   },
   removeBlocked: (location, { value }) => {
     const held = blockedOf(location);
     const at = held.indexOf(value);
-    if (at < 0) return undefined;
+    if (at === -1) return undefined;
     held.splice(at, 1);
     return location.update({ "system.market.blockedClasses": held });
   },
 };
 
 /** The fields of a special hire a sheet's relayed edit may set: its decision time limit and its note. */
-const SPECIAL_FIELDS = ["expiresTime", "notes"];
+const SPECIAL_FIELDS = new Set(["expiresTime", "notes"]);
 
 /**
  * Write one of a place's lists on the client that holds the market's write
@@ -986,7 +986,7 @@ async function runPlaceListWrite(location, op, args, requestUserId = null) {
   // A relayed edit that arrives after the market was removed would re-create it.
   if (!location.system?.market) return { error: "no-market" };
   if (op === "patchSpecial") {
-    const changes = Object.fromEntries(Object.entries(args.changes ?? {}).filter(([key]) => SPECIAL_FIELDS.includes(key)));
+    const changes = Object.fromEntries(Object.entries(args.changes ?? {}).filter(([key]) => SPECIAL_FIELDS.has(key)));
     await updateSpecialHire(location, args.id, changes);
   } else if (LIST_OPS[op]) {
     await serializeMarketWrite(location, () => LIST_OPS[op](location, args));
@@ -1028,7 +1028,7 @@ registerHandler("placeHire", async ({ locationUuid, kind, id, employerUuid, opts
   if (!senderOwns(requestUserId, location, employer)) return { error: "not-yours" };
   // What a Judge alone may grant is read from who sent the call, never from the payload.
   const { judge, skipLimit, fromQueue, ...plain } = opts ?? {};
-  const given = requestUserId ? { ...plain, judge: false } : { ...plain, judge: !!judge, skipLimit, fromQueue };
+  const given = requestUserId ? { ...plain, judge: false } : { ...plain, judge: Boolean(judge), skipLimit, fromQueue };
   const result = kind === "special" ? await hireExistingActorHere(location, id, employer, given) : await hireHere(location, id, employer, given);
   return result?.error ? { error: result.error } : { actorUuid: result?.actor?.uuid ?? "" };
 });

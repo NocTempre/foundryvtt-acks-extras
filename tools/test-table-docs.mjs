@@ -22,9 +22,9 @@ const test = async (name, fn) => {
   try {
     await fn();
     passed++;
-  } catch (err) {
+  } catch (error) {
     console.error(`FAIL ${name}`);
-    throw err;
+    throw error;
   }
 };
 
@@ -48,7 +48,7 @@ const mkId = () => `id${++nextId}`;
  * it silently defeated the unchanged-results comparison: two tables whose
  * wording contains "&" rebuilt themselves on every single pass.
  */
-const htmlNormalize = (s) => String(s ?? "").replace(/&(?!(?:amp|lt|gt|quot|#39);)/g, "&amp;");
+const htmlNormalize = (s) => String(s ?? "").replaceAll(/&(?!(?:amp|lt|gt|quot|#39);)/g, "&amp;");
 
 /** A document: flags read through getFlag, everything else a plain field. */
 function doc(data, extra = {}) {
@@ -62,7 +62,7 @@ function doc(data, extra = {}) {
     },
     async setFlag(scope, key, value) {
       record("setFlag");
-      this.flags[scope] = { ...(this.flags[scope] ?? {}), [key]: value };
+      this.flags[scope] = { ...this.flags[scope], [key]: value };
     },
     ...extra,
   };
@@ -75,6 +75,7 @@ class Coll extends Array {
   find(fn) {
     return Array.prototype.find.call(this, fn) ?? undefined;
   }
+
   filter(fn) {
     return Array.prototype.filter.call(this, fn);
   }
@@ -86,12 +87,15 @@ class Packs extends Map {
     for (const v of this.values()) if (fn(v)) return v;
     return undefined;
   }
+
   filter(fn) {
     return [...this.values()].filter(fn);
   }
+
   some(fn) {
     return [...this.values()].some(fn);
   }
+
   [Symbol.iterator]() {
     return this.values();
   }
@@ -197,7 +201,7 @@ function journalDoc(data, pack = null) {
     record(`page.update:${rows.length}`);
     for (const row of rows) {
       const page = [...j.pages].find((p) => p.id === row._id);
-      if (row["text.content"] !== undefined) page.text = { ...(page.text ?? {}), content: row["text.content"] };
+      if (row["text.content"] !== undefined) page.text = { ...page.text, content: row["text.content"] };
     }
   };
   j.deleteEmbeddedDocuments = async (type, ids) => {
@@ -263,8 +267,8 @@ function world({ registry = {}, expected = [], rawTables = null } = {}) {
         for (const [k, v] of Object.entries(row)) {
           if (k === "_id") continue;
           if (k.startsWith("flags.")) {
-            const [, scope, key] = k.split(".");
-            t.flags[scope] = { ...(t.flags[scope] ?? {}), [key]: v };
+            const [, scope, key] = k.split(".", 3);
+            t.flags[scope] = { ...t.flags[scope], [key]: v };
           } else if (k === "folder") {
             t.folder = v ? ([...collOf("Folder", pack)].find((f) => f.id === v) ?? null) : null;
           } else t[k] = v;
@@ -590,7 +594,7 @@ await test("a pass begun before the classes registry publishes waits for it, and
   const report = await pass;
   assert.equal(report.exported, 3, "every page is written from the published registry");
   assert.equal(journal.pages.length, 3, "none is swept");
-  assert.ok(!calls.some((c) => c.startsWith("page.delete")), `no delete call: ${calls.join(", ")}`);
+  assert.ok(calls.every((c) => !c.startsWith("page.delete")), `no delete call: ${calls.join(", ")}`);
 
   // A publication that fails still releases the pass.
   const emptied = {};
@@ -599,7 +603,7 @@ await test("a pass begun before the classes registry publishes waits for it, and
   registerRegistryHooks();
   const realPacks = game.packs;
   game.packs = { filter() { throw new Error("shelf unreadable"); }, find() { return undefined; } };
-  const waiting = materializeAll().catch((err) => err);
+  const waiting = materializeAll().catch((error) => error);
   // The failed publication is reported on the console, and the case expects the report.
   const savedError = console.error;
   const reported = [];
@@ -610,7 +614,7 @@ await test("a pass begun before the classes registry publishes waits for it, and
   const released = await Promise.race([waiting, new Promise((resolve) => setTimeout(() => resolve("hung"), 500))]);
   assert.notEqual(released, "hung", "a failed publication does not hold the pass forever");
   assert.equal(journal.pages.length, 3, "and the registry it left names nothing, yet no page is retired from it");
-  assert.ok(!calls.some((c) => c.startsWith("page.delete")), `no delete call: ${calls.join(", ")}`);
+  assert.ok(calls.every((c) => !c.startsWith("page.delete")), `no delete call: ${calls.join(", ")}`);
 
   // The next good publication sweeps as it always has.
   game.packs = realPacks;
@@ -644,7 +648,7 @@ await import("../scripts/lib/treasure-codecs.mjs");
  */
 const encounterRegistry = () => ({
   encounters: {
-    territory: {
+    "territory": {
       near: [
         { min: 1, max: 8, outcome: "none" },
         { min: 9, max: 12, outcome: "monster" },
@@ -652,8 +656,8 @@ const encounterRegistry = () => ({
       far: [{ min: 1, max: 20, outcome: "none" }],
     },
     "monsters.hills": { common: [{ min: 1, max: 100, name: "hill common beast" }] },
-    terrainEncounters: { valuable: ["Find A", "Find B"], dangerous: [], unique: [] },
-    distance: { fen: { dice: "1d6", mult: 10, avg: 35 } },
+    "terrainEncounters": { valuable: ["Find A", "Find B"], dangerous: [], unique: [] },
+    "distance": { fen: { dice: "1d6", mult: 10, avg: 35 } },
   },
 });
 
@@ -730,8 +734,8 @@ await test("treasure declares the tables its deal reads, so a world with nothing
   declareTreasureTables();
   assert.deepEqual([...EXPECTED_TABLES].sort(), Object.keys(PRODUCES[TREASURE_DOC_ID]).sort(), "every table the importer assembles is one the deal reads, and the reverse");
   world({ registry: {}, expected: expectedTables() });
-  const absent = listEntries().filter((e) => e.absent).map((e) => e.key);
-  for (const id of ["typeClassic", "typeHeroic", "typeGritty", "gemValue", "jewelryValue", "special"]) assert.ok(absent.includes(`treasure.${id}`), `${id} is listed, not supplied`);
+  const absent = new Set(listEntries().filter((e) => e.absent).map((e) => e.key));
+  for (const id of ["typeClassic", "typeHeroic", "typeGritty", "gemValue", "jewelryValue", "special"]) assert.ok(absent.has(`treasure.${id}`), `${id} is listed, not supplied`);
   resetTables();
 });
 

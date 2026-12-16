@@ -377,7 +377,7 @@ t("bindSpell stamps the leaves its values fragments wrote, a nested one and an a
   assert.equal(read["target%2Earea%2Esize%2Ekind"], "flat");
   assert.deepEqual(read["target%2Efilters"], ["living"]);
   assert.equal(read["target%2Earea%2Eshape"], "cone", "a structure leaf the extraction states is recorded too");
-  assert.ok(!Object.keys(read).some((k) => k.includes("unread")));
+  assert.ok(Object.keys(read).every((k) => !k.includes("unread")));
   const plain = bindSpell(entryFor([{ ...ROW, onMiss: "blank" }], null), nodeFor([{ ...ROW, onMiss: "blank" }], null), "def.spell.glimmerfrost");
   assert.ok(!("read" in plain.flags[MODULE_ID].cookbook), "a spell with no values extraction records no leaves");
 });
@@ -577,7 +577,6 @@ t("the extraction rules check an anyOf branch: its keys, its values, a clause, a
   assert.deepEqual(spellExtractionProblems({ effects: [{ key: "k", type: "modifier", target: "ac", vsEnemy: true, vsAlignmentOf: "source", vsAlignmentMode: "except" }] }), [], "a row's own scope keys are structure");
 });
 
-
 /* -------------------------------------------- */
 /*  a printed option list: each, conditions      */
 /* -------------------------------------------- */
@@ -710,7 +709,6 @@ t("the extraction rules hold an each row to a pick and a key, refuse its pickOpt
   has(spellExtractionProblems({ effects: [{ key: "k", type: "conditionGrant", conditions: ["berserk"], from: EACH_ROW.from }] }), "conditions is located from the page and also written");
 });
 
-
 // Invented ability prose for the spellcastingMod extractions: every word and figure is made up.
 const ABILITY = paras(
   "The bearer is a master of frost magic. When casting rime spells, the spell effects are calculated as if he were two class levels higher. Targets of his rime spells suffer a -3 penalty on their saves. He rebukes ghosts as a priest of one half his class level.",
@@ -793,7 +791,7 @@ t("the extraction rules know the record rows' narrowing keys: tokens, attack kin
 t("the extraction rules know the invocation-level keys and refuse a range that runs backwards", () => {
   const problems = (over) => spellExtractionProblems({ effects: [{ key: "k", type: "damage", ...over }] });
   const has = (list, s) => assert.ok(list.some((p) => p.includes(s)), `expected a problem naming: ${s}\n${list.join("\n")}`);
-  const lacks = (list, s) => assert.ok(!list.some((p) => p.includes(s)), `unexpected problem naming: ${s}\n${list.join("\n")}`);
+  const lacks = (list, s) => assert.ok(list.every((p) => !p.includes(s)), `unexpected problem naming: ${s}\n${list.join("\n")}`);
   // The keys are known to the extraction: neither is reported as a key an extraction does not carry.
   for (const over of [{ invocationFrom: 2 }, { invocationTo: 4 }, { invocationFrom: 2, invocationTo: 4 }, { invocationFrom: 3, invocationTo: 3 }]) {
     const list = problems(over);
@@ -919,5 +917,3 @@ const named = async (held, rows) => {
   n++;
   console.log("ok - a repair fills a summon row's name once its creature is imported, and refreshes or clears it after");
 }
-
-

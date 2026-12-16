@@ -113,7 +113,7 @@ export function isStackable(plain) {
  */
 export function isInUse(plain) {
   const own = plain?.flags?.[LIB_ID] ?? {};
-  return !!(plain?.system?.equipped || own.gear?.wornAt || own[THROWN_AWAY]);
+  return Boolean(plain?.system?.equipped || own.gear?.wornAt || own[THROWN_AWAY]);
 }
 
 /**
@@ -127,7 +127,7 @@ export function isInUse(plain) {
  */
 export function offersCount(plain) {
   if (!isStackable(plain)) return false;
-  const equippable = !!plain?.system && "equipped" in plain.system;
+  const equippable = Boolean(plain?.system) && "equipped" in plain.system;
   return equippable ? !isInUse(plain) : true;
 }
 
@@ -378,7 +378,7 @@ function coinSlotKey(plain, present, { byOwner = false } = {}) {
 /** A copy of `plain` put inside `containerId`, or made loose when there is none. */
 function inContainer(plain, containerId) {
   const copy = structuredClone(plain);
-  copy.flags = { ...(copy.flags ?? {}), [EQUIPMENT_ID]: { ...(copy.flags?.[EQUIPMENT_ID] ?? {}) } };
+  copy.flags = { ...copy.flags, [EQUIPMENT_ID]: { ...copy.flags?.[EQUIPMENT_ID] } };
   if (containerId) copy.flags[EQUIPMENT_ID][CONTAINED_IN] = containerId;
   else delete copy.flags[EQUIPMENT_ID][CONTAINED_IN];
   return copy;
@@ -526,9 +526,9 @@ export function planCoinFold(plainItems, mine = () => true) {
     merged += 1;
     if (count > 0) {
       keep.quantity += count;
-      updates.set(keep._id, { _id: keep._id, "system.quantity": keep.quantity });
+      updates.set(keep._id, { "_id": keep._id, "system.quantity": keep.quantity });
     }
-    if (banked) updates.set(row._id, { _id: row._id, "system.quantity": 0 });
+    if (banked) updates.set(row._id, { "_id": row._id, "system.quantity": 0 });
     else deletes.push(row._id);
   }
   return { updates: [...updates.values()], deletes, merged };

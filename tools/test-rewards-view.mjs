@@ -28,7 +28,7 @@ const ok = (cond, msg) => {
 };
 
 const PARTY = "party-1";
-const person = (id, share = 1, over = {}) => ({ id, name: `Member ${id}`, shareInfo: { share, reason: "full", ...(over.info ?? {}) }, reasonText: over.reasonText ?? "a full share" });
+const person = (id, share = 1, over = {}) => ({ id, name: `Member ${id}`, shareInfo: { share, reason: "full", ...over.info }, reasonText: over.reasonText ?? "a full share" });
 const lot = (cardId, over = {}) => ({ cardId, name: `Lot ${cardId}`, kind: "item", coin: null, worth: { cp: null, source: null }, claimedBy: null, holderId: null, ...over });
 const coin = (cardId, count, cpEach) => lot(cardId, { kind: "coin", coin: { denom: `d${cpEach}`, count, cpEach }, worth: { cp: count * cpEach, source: "stated" } });
 const item = (cardId, cp, source = "stated", over = {}) => lot(cardId, { worth: { cp, source }, ...over });
@@ -43,7 +43,7 @@ const row = (v, id) => v.members.find((m) => m.id === id);
 {
   eq([parseFigure("2.5"), parseFigure(" "), parseFigure("-1"), parseFigure("x"), parseFigure(null), parseFigure("0")], [2.5, null, null, null, null, 0], "a figure is a non-negative number or none");
   eq([gpToCp("1.25"), gpToCp("0.29"), gpToCp(""), gpToCp("0")], [125, 29, null, 0], "gp becomes whole copper without floating-point loss");
-  eq([cpText(0), cpText(150), cpText(5), cpText(12000)], ["0", "1.5", "0.05", "120"], "copper reads as gp to the copper");
+  eq([cpText(0), cpText(150), cpText(5), cpText(12_000)], ["0", "1.5", "0.05", "120"], "copper reads as gp to the copper");
 }
 
 /* --- an even pour: holds + also holds + gets squares to owed --- */

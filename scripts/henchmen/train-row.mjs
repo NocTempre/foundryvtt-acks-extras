@@ -37,7 +37,7 @@ export function trainRowControls(group, stack) {
   if (batch) {
     const done = batch.until !== null && batch.until !== undefined && now() >= batch.until;
     const date = batch.until == null ? loc("noDate") : dateLabel(batch.until);
-    const judge = !!game.user?.isGM;
+    const judge = Boolean(game.user?.isGM);
     controls.push({
       key: "trainFinish",
       line: loc(done ? "rowReady" : "rowLine", { count: batch.count, type: typeText(batch.type), date }),

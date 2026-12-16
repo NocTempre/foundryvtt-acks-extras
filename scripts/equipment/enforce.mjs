@@ -54,7 +54,7 @@ function mode() {
  */
 export function primaryResponder(actor) {
   if (game.users.activeGM) return isPrimaryGM();
-  return !!actor?.isOwner && isLeadClient();
+  return Boolean(actor?.isOwner) && isLeadClient();
 }
 
 /**
@@ -86,7 +86,7 @@ export function violationMessage(v) {
   const held = v.type === VIOLATION.HAND_OVERFLOW ? heldHandsClause(v.detail) : "";
   const useKey = held && game.i18n.has(`${key}Held`) ? `${key}Held` : key;
   // A type with no key of its own reads as its key, which names the violation.
-  return game.i18n.format(useKey, { items: names, held, ...(v.detail ?? {}) });
+  return game.i18n.format(useKey, { items: names, held, ...v.detail });
 }
 
 /** Items whose cancelled equip write waits on the loadout's tables: a press meanwhile is cancelled too, and schedules no second re-issue. */
@@ -112,7 +112,7 @@ function reissueAfterTables(item, changes) {
       reissuing.add(item);
       return afterTurn(item, changes);
     })
-    .catch((err) => console.error(`${MODULE_ID} | re-issuing an equip write held for the loadout tables failed`, err))
+    .catch((error) => console.error(`${MODULE_ID} | re-issuing an equip write held for the loadout tables failed`, error))
     .finally(() => {
       loading.delete(item);
       reissuing.delete(item);
@@ -158,12 +158,12 @@ export function onPreUpdateItem(item, changes) {
  */
 export function onPreUpdateEquip(item, changes) {
   if (holdsWrite(item, changes)) {
-    afterTurn(item, changes).catch((err) => console.error(`${MODULE_ID} | re-issuing a held equip write failed`, err));
+    afterTurn(item, changes).catch((error) => console.error(`${MODULE_ID} | re-issuing a held equip write failed`, error));
     return false;
   }
   if (onPreUpdateItem(item, changes) === false) return false;
   if (divertsEquip(item, changes)) {
-    takeOneToEquip(item, changes).catch((err) => console.error(`${MODULE_ID} | taking one off a stack failed`, err));
+    takeOneToEquip(item, changes).catch((error) => console.error(`${MODULE_ID} | taking one off a stack failed`, error));
     return false;
   }
   unstowOnUse(item, changes);
@@ -241,7 +241,7 @@ async function autoResolve(actor, loadout, blocking) {
   }
   if (!toUnequip.size) return;
 
-  const updates = [...toUnequip.values()].map((it) => ({ _id: it.id, "system.equipped": false }));
+  const updates = [...toUnequip.values()].map((it) => ({ "_id": it.id, "system.equipped": false }));
   await actor.updateEmbeddedDocuments("Item", updates);
   const names = [...toUnequip.values()].map((i) => i.name).join(", ");
   // SAY WHY, not just what. Naming only the item removed describes a sheet
@@ -319,7 +319,7 @@ const holds = new WeakMap();
 const queuedHolds = new WeakSet();
 
 /** Whether a change model carries a phase (v14 and later), which core's loop filters on. */
-const changesCarryPhase = () => !!foundry.documents?.ActiveEffect?.implementation?.CHANGE_PHASES;
+const changesCarryPhase = () => Boolean(foundry.documents?.ActiveEffect?.implementation?.CHANGE_PHASES);
 
 /** The hash of the loadout effect as stored; a missing effect hashes as no changes. */
 function storedHash(actor) {
@@ -361,8 +361,8 @@ function settleHold(actor) {
       holds.delete(actor);
       try {
         actor.reset();
-      } catch (err) {
-        console.warn(`${MODULE_ID} | could not prepare ${actor.name} again once its loadout hold ran out`, err);
+      } catch (error) {
+        console.warn(`${MODULE_ID} | could not prepare ${actor.name} again once its loadout hold ran out`, error);
       }
     }, LOADOUT_HOLD_MS),
   };
@@ -391,8 +391,8 @@ export function holdLoadout(actor) {
     queuedHolds.delete(actor);
     try {
       settleHold(actor);
-    } catch (err) {
-      console.error(`${MODULE_ID} | holding the loadout failed; the sync writes it`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | holding the loadout failed; the sync writes it`, error);
     }
   });
 }

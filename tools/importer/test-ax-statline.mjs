@@ -41,7 +41,7 @@ await t("a movement clause closed by a semicolon is still movement", () => {
   assert.equal(s.mv, "90");
   assert.equal(s.ac, 7);
   assert.equal(s.abilities.cha, 8);
-  assert.ok(!(s.extra ?? []).some((e) => /MV/.test(e)), "the clause is not left over as extra");
+  assert.ok((s.extra ?? []).every((e) => !/MV/.test(e)), "the clause is not left over as extra");
   assert.equal(parseStatline("MV 120’, AC 4, HD 2, hp 9; MV 30’").mv, "120’", "the core clause's MV wins over a later bare one");
 });
 
@@ -138,8 +138,8 @@ await t("a label with no count, or no digit in it, has none", async () => {
 
 /* ---------------- a write-up ---------------- */
 
-const WRITEUP =
-  "Lampwright 5 STR 14 INT 9 WIL 10 DEX 12 CON 13 CHA 11 HP: 23 AC: 6 (scale +1) Saves: Paralysis 11+, Death 10+ Attack: Claw/Claw at 7+ Damage: 1d3/1d3 Class Proficiencies: Kiln Lore, Ropecraft (11+) General Proficiencies: Adventuring (G), Steady Hand (glaive), Ledger Craft (C) Inventory: oilskin coat, 3 candles, 1,200 gp (banked) Staff: two apprentices";
+const WRITEUP
+  = "Lampwright 5 STR 14 INT 9 WIL 10 DEX 12 CON 13 CHA 11 HP: 23 AC: 6 (scale +1) Saves: Paralysis 11+, Death 10+ Attack: Claw/Claw at 7+ Damage: 1d3/1d3 Class Proficiencies: Kiln Lore, Ropecraft (11+) General Proficiencies: Adventuring (G), Steady Hand (glaive), Ledger Craft (C) Inventory: oilskin coat, 3 candles, 1,200 gp (banked) Staff: two apprentices";
 
 await t("a write-up's head is the class line and the scores", () => {
   const w = parseWriteup(WRITEUP);
@@ -190,8 +190,8 @@ await t("a write-up with no labels is a class line and scores, and nothing missi
 
 /* ---------------- a write-up set level first ---------------- */
 
-const LEVEL_FIRST =
-  "Level 3 Neutral Kiln Warden (Ash-Keeper) AC 5/6, Move 90’ (30’), HP 14, ATK Glaive or knife (9+, 1d8+1), sling (10+, 1d4) Ability Scores: STR 13 (+1), INT 9, WIS 11, DEX 15 (+1), CON 12, CHA 8 (−1) Saving Throws: Paralysis 13+, Death 12+ Class Powers: Banked fire (1/day), soot sight Proficiencies: Adventuring, Kiln Lore 2 Languages: Common Equipment: glaive; knife; sling with 20 stones; 30gp";
+const LEVEL_FIRST
+  = "Level 3 Neutral Kiln Warden (Ash-Keeper) AC 5/6, Move 90’ (30’), HP 14, ATK Glaive or knife (9+, 1d8+1), sling (10+, 1d4) Ability Scores: STR 13 (+1), INT 9, WIS 11, DEX 15 (+1), CON 12, CHA 8 (−1) Saving Throws: Paralysis 13+, Death 12+ Class Powers: Banked fire (1/day), soot sight Proficiencies: Adventuring, Kiln Lore 2 Languages: Common Equipment: glaive; knife; sling with 20 stones; 30gp";
 
 await t("a level-first class line gives the class, its title and the alignment", () => {
   const w = parseWriteup(LEVEL_FIRST);
@@ -221,8 +221,8 @@ await t("the scores sit under their own label, and Class Powers are the class ab
 
 /* ---------------- a write-up with an ordinal class line and a labelled stat line ---------------- */
 
-const ORDINAL =
-  "4th level Kiln Warden Stat Line: AC 6 (7 vs. fire), Spd 30’ / 90’, HP 21, ATK 1 (glaive +1 8+ or knife -2+), Dmg 1d8+2, 1d6+2, or 1d4 Init +1, Surprise 0 (+1 underground), ML+2, AL Neutral Attributes: STR 11, INT 9, WIL 14, DEX 13, CON 10, CHA 8 Saving Throws: Class Powers: Banked fire Proficiencies: Adventuring, Kiln Lore 2 Languages: Common Spellcasting: Caster Level 4, Spells per Day 2 1st, 1 2nd Spell Repertoire: Ember Table. Equipment: glaive, knife, 30gp Mount: Pony, saddle Holdings: A kiln-house (value 900gp). Followers/Mercenaries: Four stokers. Side Effects: Soot lung";
+const ORDINAL
+  = "4th level Kiln Warden Stat Line: AC 6 (7 vs. fire), Spd 30’ / 90’, HP 21, ATK 1 (glaive +1 8+ or knife -2+), Dmg 1d8+2, 1d6+2, or 1d4 Init +1, Surprise 0 (+1 underground), ML+2, AL Neutral Attributes: STR 11, INT 9, WIL 14, DEX 13, CON 10, CHA 8 Saving Throws: Class Powers: Banked fire Proficiencies: Adventuring, Kiln Lore 2 Languages: Common Spellcasting: Caster Level 4, Spells per Day 2 1st, 1 2nd Spell Repertoire: Ember Table. Equipment: glaive, knife, 30gp Mount: Pony, saddle Holdings: A kiln-house (value 900gp). Followers/Mercenaries: Four stokers. Side Effects: Soot lung";
 
 await t("an ordinal-first head gives the class and level, and the alignment comes from the stat line", () => {
   const w = parseWriteup(ORDINAL);

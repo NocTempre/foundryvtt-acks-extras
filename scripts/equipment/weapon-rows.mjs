@@ -90,13 +90,13 @@ export const PRODUCES = Object.freeze({ [WEAPONS_DOC]: { [WEAPONS_TABLE]: null }
 /** Does this document carry the system's structured weapon fields the row reads? */
 function hasCoreFields(sys) {
   return (
-    sys != null &&
-    typeof sys.melee === "boolean" &&
-    typeof sys.missile === "boolean" &&
-    sys.special != null &&
-    typeof sys.special === "object" &&
-    typeof sys.damage?.base?.formula === "string" &&
-    typeof sys.size === "string"
+    sys != null
+    && typeof sys.melee === "boolean"
+    && typeof sys.missile === "boolean"
+    && sys.special != null
+    && typeof sys.special === "object"
+    && typeof sys.damage?.base?.formula === "string"
+    && typeof sys.size === "string"
   );
 }
 
@@ -194,7 +194,7 @@ const republisher = createRepublisher({
 });
 
 /** The longest an action waits for the first publication, in milliseconds. */
-export const ROWS_WAIT_MS = 60000;
+export const ROWS_WAIT_MS = 60_000;
 
 /** Fire `ROWS_CHANGED_HOOK` once, `ROWS_DEBOUNCE_MS` after the last change in a burst. */
 function announceRowsChanged() {
@@ -304,8 +304,8 @@ export function registerWeaponRows() {
         if (docs.failed?.length) console.warn(`${MODULE_ID} | the weapon rows are published from the shelves that could be read; ${docs.failed.join(", ")} could not be.`);
         const count = publish(docs);
         if (count) console.log(`${MODULE_ID} | equipment published ${count} weapon row(s).`);
-      } catch (err) {
-        console.error(`${MODULE_ID} | the weapon rows could not be published`, err);
+      } catch (error) {
+        console.error(`${MODULE_ID} | the weapon rows could not be published`, error);
       } finally {
         perfMark(ROWS_MARK_PUBLISHED);
         _settled = true;

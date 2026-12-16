@@ -201,7 +201,7 @@ function passengerGroup(sys, by) {
 export function stationKeyOf(row, index) {
   const key = (row?.key ?? "").trim();
   if (key) return key;
-  const slug = (row?.label ?? "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const slug = (row?.label ?? "").trim().toLowerCase().replaceAll(/[^a-z0-9]+/g, "-").replaceAll(/^-|-$/g, "");
   return slug || `role-${index}`;
 }
 

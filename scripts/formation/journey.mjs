@@ -85,7 +85,7 @@ export async function onPartyTokenMoved(tokenDoc, formationId, to = storedPositi
  * the next move that loads bills the distance since. The load waits inside the
  * formation's queue, which keeps the moves in the order they were heard.
  */
-const spendMove = formationSets.party.command(async function spendMove(tokenDoc, formationId, to, primary, walked, afterMove) {
+const spendMove = formationSets.party.command(async (tokenDoc, formationId, to, primary, walked, afterMove) => {
   const before = getFormation(formationId)?.clock?.lastPosition;
   const from = before ? { x: before.x, y: before.y } : null;
   const result = await dispatchPartyTokenMoved(tokenDoc, formationId, to, primary, walked);
@@ -115,7 +115,7 @@ async function dispatchPartyTokenMoved(tokenDoc, formationId, to, primary, walke
   if (travelOf(formation).mode !== "journey") return onTurnClockTokenMoved(tokenDoc, formationId, to, { walked });
   if (formation.clock?.pausedBy === "judge") {
     await patchFormation(formationId, (record) => {
-      record.clock = { ...(record.clock ?? {}), lastPosition: { x: to.x, y: to.y } };
+      record.clock = { ...record.clock, lastPosition: { x: to.x, y: to.y } };
     });
     // The hex and the reading follow the token, with nothing billed.
     await seatJourneyHex(tokenDoc, formationId, to);
@@ -353,7 +353,7 @@ export async function spendJourneyMiles(formationId, miles, { scene = null, trac
   const zoneCadence = zones.fields.journeyCadence;
   const zoneIds = zones.layers.map((layer) => layer.region?.id).filter(Boolean);
   const entryId = zoneCadence === "entry" ? zones.sources.journeyCadence?.region?.id ?? null : null;
-  const zoneEntered = !!entryId && !before.includes(entryId);
+  const zoneEntered = Boolean(entryId) && !before.includes(entryId);
   const perUnit = zoneCadence !== "entry" && zoneCadence !== "periods";
 
   let spent = null;
@@ -386,9 +386,9 @@ export async function spendJourneyMiles(formationId, miles, { scene = null, trac
     }
     spent = spendMarch(travel.day, { miles, milesPerHour, cadence, crossed, secondsPerHour });
     record.travel = { ...travel, day: spent.day };
-    if (anchor) record.clock = { ...(record.clock ?? {}), lastPosition: { x: anchor.x, y: anchor.y } };
+    if (anchor) record.clock = { ...record.clock, lastPosition: { x: anchor.x, y: anchor.y } };
     // A record that never stood in a zone gains no key.
-    if (zoneIds.length || before.length) record.clock = { ...(record.clock ?? {}), zoneIds };
+    if (zoneIds.length || before.length) record.clock = { ...record.clock, zoneIds };
   });
   if (!written || !spent) return null;
 
@@ -453,7 +453,7 @@ export async function advanceJourneyClock(formationId, seconds) {
     const total = (Number(record.clock?.journeySeconds) || 0) + whole;
     const each = turnSeconds();
     const turns = Math.floor(total / each);
-    record.clock = { ...(record.clock ?? {}), journeySeconds: total - turns * each };
+    record.clock = { ...record.clock, journeySeconds: total - turns * each };
     if (turns > 0) {
       record.lights ??= [];
       burnTurns(record, turns, notes);
@@ -493,7 +493,7 @@ export function spendSearchHour(formationId) {
  * @returns {Promise<{seconds: number, notes: object[]}>}
  */
 export async function spendActivityHours(formationId, kinds, { all = false } = {}) {
-  const wanted = new Set(kinds ?? []);
+  const wanted = new Set(kinds);
   const secondsPerSlot = (clockReading()?.secondsPerHour ?? SECONDS_PER_HOUR) * SLOT_HOURS;
   let seconds = 0;
   await patchFormation(formationId, (record) => {
@@ -529,13 +529,13 @@ export async function spendActivityHours(formationId, kinds, { all = false } = {
  */
 export function hexContext(formation, scene = null) {
   const t = trueTravelOf(formation);
-  const named = t.hex.i != null || t.hex.j != null || !!t.hex.label;
+  const named = t.hex.i != null || t.hex.j != null || Boolean(t.hex.label);
   return {
     sceneId: scene?.id ?? formation?.sceneId ?? null,
     hex: named ? { i: t.hex.i, j: t.hex.j, label: t.hex.label } : null,
     ground: t.ground,
     encounterTerrain: encounterTerrainOf(t),
     territory: t.territory,
-    lost: !!t.lost?.active,
+    lost: Boolean(t.lost?.active),
   };
 }

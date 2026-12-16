@@ -19,7 +19,7 @@ let passed = 0;
 const ok = (name, fn) => {
   fn();
   passed++;
-  console.log("ok   " + name);
+  console.log(`ok   ${name}`);
 };
 
 const LADDER = { half: { throw: 31 }, oneLess: { throw: 29 }, hd1: { throw: 27 }, hd2: { throw: 25 }, hd3: { throw: 23 }, hd4: { throw: 21 }, hd5: { throw: 19 } };
@@ -78,7 +78,7 @@ ok("a type the procedure builds for gets its leaders, plain where the page print
   const built = entryLeaderTemplate({ option: creature("hulk", { count: 2, ac: 3 }), text: "It sleeps.", proc: PROC, deriveLeader, procedure: true, ladder: LADDER });
   assert.ok(built);
   assert.deepEqual(built.cells.map((c) => c.key).sort(), ["hulk|champion", "hulk|chieftain", "hulk|subChieftain"]);
-  assert.ok(!built.axes.some((a) => a.key === SOURCE_AXIS), "one source: no source axis");
+  assert.ok(built.axes.every((a) => !(a.key === SOURCE_AXIS)), "one source: no source axis");
   const system = { axes: built.axes, cells: built.cells, output: { nameFormat: built.out.nameFormat } };
   const chief = resolveActor(system, { variant: "hulk", role: "chieftain" }, { templateName: "T" });
   assert.equal(chief.system.ac.value, 8);
@@ -108,7 +108,7 @@ ok("the template's lone variant is no choice on the sheet", () => {
 
 ok("the template answers for no entry, on the entry's own book", () => {
   assert.equal(leaderTemplateId("zz.blorp"), "zz.blorp.leaders");
-  assert.equal(leaderTemplateId("zz.blorp").split(".")[0], "zz");
+  assert.equal(leaderTemplateId("zz.blorp").split(".", 1)[0], "zz");
   assert.ok(!leaderTemplateId("zz.blorp").includes("#"), "never a section id");
 });
 

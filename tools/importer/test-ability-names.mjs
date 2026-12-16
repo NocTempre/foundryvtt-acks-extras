@@ -35,7 +35,7 @@ const ENTRIES = [
 ];
 
 const { byKey, menu } = abilitySurfaceIndex(ENTRIES);
-const ref = (printed) => byKey.get(String(printed).toLowerCase().replace(/[^a-z0-9]/g, ""))?.ref ?? null;
+const ref = (printed) => byKey.get(String(printed).toLowerCase().replaceAll(/[^a-z0-9]/g, ""))?.ref ?? null;
 
 /* --- what a printed name resolves to --- */
 
@@ -53,7 +53,7 @@ check("equipment stays out of the name index", ref("Lock") === null);
 // The list path and the cell path read one index, so a cell and a list cannot
 // disagree about whether a name is the power or the proficiency.
 for (const [key, hit] of byKey) {
-  const fromMenu = menu.find((m) => String(m.surface).toLowerCase().replace(/[^a-z0-9]/g, "") === key);
+  const fromMenu = menu.find((m) => String(m.surface).toLowerCase().replaceAll(/[^a-z0-9]/g, "") === key);
   assert.equal(fromMenu?.ref, hit.ref, `the two paths disagree about "${key}"`);
 }
 pass++;
@@ -161,6 +161,6 @@ check("an update keeps a figure the Judge set",
   Object.keys(languageGrantPatch({ flags: { [MODULE]: { languageGrant: 9 } } }, builtGrant)).length === 0);
 check("an update with no figure read writes nothing, and never unsets one",
   Object.keys(languageGrantPatch({ flags: {} }, builtNone)).length === 0
-    && Object.keys(languageGrantPatch({ flags: { [MODULE]: { languageGrant: 9 } } }, builtNone)).length === 0);
+  && Object.keys(languageGrantPatch({ flags: { [MODULE]: { languageGrant: 9 } } }, builtNone)).length === 0);
 
 console.log(`test-ability-names: ${pass} checks passed.`);

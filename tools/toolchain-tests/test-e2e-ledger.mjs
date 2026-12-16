@@ -116,10 +116,9 @@ const same = (problems, what, actual, expected) => {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) problems.push(`${what}: got ${JSON.stringify(actual)}, expected ${JSON.stringify(expected)}`);
 };
 const matches = (problems, what, lines, expected) => {
-  for (const re of expected) if (!lines.some((line) => re.test(line))) problems.push(`${what}: no line matches ${re}`);
-  for (const line of lines) if (!expected.some((re) => re.test(line))) problems.push(`${what}: unexpected line: ${line}`);
+  for (const re of expected) if (lines.every((line) => !re.test(line))) problems.push(`${what}: no line matches ${re}`);
+  for (const line of lines) if (expected.every((re) => !re.test(line))) problems.push(`${what}: unexpected line: ${line}`);
 };
-
 
 const CASES = [
   {
@@ -192,7 +191,7 @@ const CASES = [
       same(problems, "own found again", { uuid: ownAgain?.uuid, built: ownAgain?.built }, { uuid: "Actor.new1", built: false });
       same(problems, "creates", world.creates.length, 1);
       let refused = null;
-      try { fixtureLedger(world.evaluate, { own: "S 2" }); } catch (err) { refused = err.message; }
+      try { fixtureLedger(world.evaluate, { own: "S 2" }); } catch (error) { refused = error.message; }
       same(problems, "a tag that is not a slug", refused, 'foundry-capture: own tag "S 2" is not lowercase letters, digits and dashes');
     },
   },
@@ -338,8 +337,8 @@ for (const testCase of CASES) {
   const problems = [];
   try {
     await testCase.run(problems);
-  } catch (err) {
-    problems.push(`threw: ${err.stack ?? err}`);
+  } catch (error) {
+    problems.push(`threw: ${error.stack ?? error}`);
   }
   if (problems.length) {
     failures++;

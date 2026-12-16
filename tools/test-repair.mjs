@@ -184,7 +184,7 @@ t("danglingRefCheck finds the references that no longer resolve, and clears only
       collect: () => refs.filter((r) => !cleared.includes(r.key)),
       live: (c) => live.has(c.ref),
       clear: async (f) => cleared.push(f.key),
-    })
+    }),
   );
   const { findings } = await scanCheck(check);
   assert.deepEqual(findings.map((f) => f.key), ["y"]);
@@ -213,7 +213,7 @@ t("an unpack's stage is read off the bundle and the items beside it", () => {
 t("the plan merges stackables and writes the journal in one call, and stamps every copy", () => {
   const goods = [arrows(10), sword(), sword()].map(arrivalOf);
   const { updates, creates } = planEmbeddedUnpack("B1", goods, [arrows(5)]);
-  assert.deepEqual(updates[0], { _id: "arrows5", "system.quantity": 15 });
+  assert.deepEqual(updates[0], { "_id": "arrows5", "system.quantity": 15 });
   const journal = updates.at(-1);
   assert.equal(journal._id, "B1");
   assert.equal(journal[`flags.${LIB_ID}.${UNPACK_JOURNAL}`].merged, true);
@@ -283,7 +283,7 @@ t("the provenance stamp never splits a stack, and does not travel with the goods
   assert.equal(stackSignature(stamped), stackSignature(arrows(3)));
   const { creates, targetUpdates } = planStackMerge([arrivalOf(arrows(2))], [stamped]);
   assert.deepEqual(creates, []);
-  assert.deepEqual(targetUpdates, [{ _id: "arrows3", "system.quantity": 5 }]);
+  assert.deepEqual(targetUpdates, [{ "_id": "arrows3", "system.quantity": 5 }]);
   assert.equal(arrivalOf(stamped).flags[LIB_ID][UNPACKED_FROM], undefined);
 });
 

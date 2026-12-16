@@ -28,7 +28,7 @@ import { DELVE_ZONE_DEFAULTS, TRAVEL_ZONE_DEFAULTS, ZONE_LAYER_KEYS, atHour, com
  */
 
 /** The region behavior type id of an encounter zone. */
-export const ENCOUNTER_ZONE_TYPE =`${MODULE_ID}.encounterZone`;
+export const ENCOUNTER_ZONE_TYPE = `${MODULE_ID}.encounterZone`;
 
 /**
  * How a zone paces its throws, besides inheriting (blank): one throw on
@@ -194,9 +194,9 @@ export function journeyTravel(formation, { zoneIds = null } = {}) {
   if (!at) return null;
   const hits = Array.isArray(zoneIds)
     ? zoneIds
-      .map((id) => at.token.parent?.regions?.get?.(id))
-      .map((region) => ({ region, behavior: region?.behaviors?.find?.((b) => b.type === ENCOUNTER_ZONE_TYPE && !b.disabled) }))
-      .filter((hit) => hit.behavior)
+        .map((id) => at.token.parent?.regions?.get?.(id))
+        .map((region) => ({ region, behavior: region?.behaviors?.find?.((b) => b.type === ENCOUNTER_ZONE_TYPE && !b.disabled) }))
+        .filter((hit) => hit.behavior)
     : regionsUnder(at.token, ENCOUNTER_ZONE_TYPE);
   const composed = composeZones(asLayers(hits), TRAVEL_ZONE_DEFAULTS);
   const layer = composed.sources.travelFactor;

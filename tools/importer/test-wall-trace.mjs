@@ -45,7 +45,8 @@ const CELL = 10;
 const crop = { x: 30, y: 40, w: 200, h: 150 };
 const grid = { family: "square", box: { w: CELL, h: CELL }, centre: [crop.x + CELL / 2, crop.y + CELL / 2], distance: 10, units: "ft" };
 const scale = TRACE_PITCH / CELL;
-const W = crop.w * scale, H = crop.h * scale;
+const W = crop.w * scale;
+const H = crop.h * scale;
 const extractionOf = (walls, extra = {}) => ({ page: 1, crop, grid, walls, ...extra });
 
 /** A gray canvas and the pens the plans are drawn with. */
@@ -114,43 +115,43 @@ check("four modes", WALL_MODES, ["grid", "contour", "stroke", "hatch"]);
 
 const fine = { mode: "grid", threshold: 160 };
 check("a plain walls block holds", wallsProblems(fine, extractionOf(fine)), []);
-ok("a hex grid cannot be traced", wallsProblems(fine, { crop, grid: { ...grid, family: "hexCols" } }).some((p) => /square grid/.test(p)));
+ok("a hex grid cannot be traced", wallsProblems(fine, { crop, grid: { ...grid, family: "hexCols" } }).some((p) => p.includes("square grid")));
 ok("an unknown mode is refused", wallsProblems({ ...fine, mode: "sketch" }, extractionOf(fine)).some((p) => /walls.mode/.test(p)));
-ok("a threshold must be a gray level", wallsProblems({ ...fine, threshold: 300 }, extractionOf(fine)).some((p) => /threshold/.test(p)));
-ok("an unknown key is named", wallsProblems({ ...fine, walls: [] }, extractionOf(fine)).some((p) => /unknown key "walls"/.test(p)));
+ok("a threshold must be a gray level", wallsProblems({ ...fine, threshold: 300 }, extractionOf(fine)).some((p) => p.includes("threshold")));
+ok("an unknown key is named", wallsProblems({ ...fine, walls: [] }, extractionOf(fine)).some((p) => p.includes('unknown key "walls"')));
 const overCap = Array.from({ length: correctionCap(wallLattice(extractionOf(fine))) + 1 }, (_, i) => ({ cell: [i % 20, Math.floor(i / 20)], is: "floor" }));
-ok("corrections past the cap are refused", wallsProblems({ ...fine, corrections: overCap }, extractionOf(fine)).some((p) => /over the cap/.test(p)));
+ok("corrections past the cap are refused", wallsProblems({ ...fine, corrections: overCap }, extractionOf(fine)).some((p) => p.includes("over the cap")));
 check("corrections at the cap hold", wallsProblems({ ...fine, corrections: overCap.slice(1) }, extractionOf(fine)), []);
-ok("a cell off the lattice is refused", wallsProblems({ ...fine, corrections: [{ cell: [20, 0], is: "floor" }] }, extractionOf(fine)).some((p) => /outside/.test(p)));
+ok("a cell off the lattice is refused", wallsProblems({ ...fine, corrections: [{ cell: [20, 0], is: "floor" }] }, extractionOf(fine)).some((p) => p.includes("outside")));
 ok("the last row's north edge is on the lattice", !wallsProblems({ ...fine, corrections: [{ edge: [0, 15, "n"], is: "wall" }] }, extractionOf(fine)).length);
-ok("an edge past the last column is refused", wallsProblems({ ...fine, corrections: [{ edge: [20, 0, "n"], is: "wall" }] }, extractionOf(fine)).some((p) => /outside/.test(p)));
-ok("stroke mode asserts no floor", wallsProblems({ mode: "stroke", threshold: 200, corrections: [{ cell: [1, 1], is: "floor" }] }, extractionOf(fine)).some((p) => /stroke mode/.test(p)));
-ok("a cell asserted twice is refused", wallsProblems({ ...fine, corrections: [{ cell: [1, 1], is: "floor" }, { cell: [1, 1], is: "solid" }] }, extractionOf(fine)).some((p) => /second time/.test(p)));
-ok("a correction names one target", wallsProblems({ ...fine, corrections: [{ cell: [1, 1], edge: [1, 1, "n"], is: "open" }] }, extractionOf(fine)).some((p) => /exactly one/.test(p)));
-ok("an island point must be inside the crop", wallsProblems({ ...fine, corrections: [{ at: [0, 0], drop: "island" }] }, extractionOf(fine)).some((p) => /outside the crop/.test(p)));
+ok("an edge past the last column is refused", wallsProblems({ ...fine, corrections: [{ edge: [20, 0, "n"], is: "wall" }] }, extractionOf(fine)).some((p) => p.includes("outside")));
+ok("stroke mode asserts no floor", wallsProblems({ mode: "stroke", threshold: 200, corrections: [{ cell: [1, 1], is: "floor" }] }, extractionOf(fine)).some((p) => p.includes("stroke mode")));
+ok("a cell asserted twice is refused", wallsProblems({ ...fine, corrections: [{ cell: [1, 1], is: "floor" }, { cell: [1, 1], is: "solid" }] }, extractionOf(fine)).some((p) => p.includes("second time")));
+ok("a correction names one target", wallsProblems({ ...fine, corrections: [{ cell: [1, 1], edge: [1, 1, "n"], is: "open" }] }, extractionOf(fine)).some((p) => p.includes("exactly one")));
+ok("an island point must be inside the crop", wallsProblems({ ...fine, corrections: [{ at: [0, 0], drop: "island" }] }, extractionOf(fine)).some((p) => p.includes("outside the crop")));
 const dropDoor = [{ at: [crop.x + 5, crop.y + 5], drop: "door" }];
-ok("grid mode drops no door by its point", wallsProblems({ ...fine, corrections: dropDoor }, extractionOf(fine)).some((p) => /drop must be "island" in grid mode/.test(p)));
+ok("grid mode drops no door by its point", wallsProblems({ ...fine, corrections: dropDoor }, extractionOf(fine)).some((p) => p.includes('drop must be "island" in grid mode')));
 check("contour mode drops a door by its point", wallsProblems({ mode: "contour", threshold: 160, corrections: dropDoor }, extractionOf(fine)), []);
 check("stroke mode drops a door by its point, and names a drawn door's kind by its cell",
   wallsProblems({ mode: "stroke", threshold: 80, corrections: [...dropDoor, { cell: [1, 1], is: "secret" }] }, extractionOf(fine)), []);
 const dropWindow = [{ at: [crop.x + 5, crop.y + 5], drop: "window" }];
 check("stroke mode drops a window by its point", wallsProblems({ mode: "stroke", threshold: 80, corrections: dropWindow }, extractionOf(fine)), []);
-ok("contour mode reads no window to drop", wallsProblems({ mode: "contour", threshold: 160, corrections: dropWindow }, extractionOf(fine)).some((p) => /drop must be/.test(p)));
+ok("contour mode reads no window to drop", wallsProblems({ mode: "contour", threshold: 160, corrections: dropWindow }, extractionOf(fine)).some((p) => p.includes("drop must be")));
 ok("extractionProblems carries the walls checks", extractionProblems({ ...extractionOf({ ...fine, mode: "sketch" }) }).some((p) => /walls.mode/.test(p)));
 
 const boxOf = (box, is = "terrain") => ({ ...fine, corrections: [{ box, is }] });
 check("a terrain box holds", wallsProblems(boxOf([2, 2, 6, 6]), extractionOf(fine)), []);
 check("a box may close on the lattice's last lines", wallsProblems(boxOf([0, 0, 20, 15]), extractionOf(fine)), []);
-ok("a box must run from a line to a later one", wallsProblems(boxOf([6, 2, 6, 6]), extractionOf(fine)).some((p) => /later one/.test(p)));
-ok("a box past the lattice is refused", wallsProblems(boxOf([2, 2, 21, 6]), extractionOf(fine)).some((p) => /later one/.test(p)));
-ok("a box names four lattice lines", wallsProblems(boxOf([2, 2, 6]), extractionOf(fine)).some((p) => /box must be/.test(p)));
-ok("a box is terrain", wallsProblems(boxOf([2, 2, 6, 6], "wall"), extractionOf(fine)).some((p) => /for a box/.test(p)));
+ok("a box must run from a line to a later one", wallsProblems(boxOf([6, 2, 6, 6]), extractionOf(fine)).some((p) => p.includes("later one")));
+ok("a box past the lattice is refused", wallsProblems(boxOf([2, 2, 21, 6]), extractionOf(fine)).some((p) => p.includes("later one")));
+ok("a box names four lattice lines", wallsProblems(boxOf([2, 2, 6]), extractionOf(fine)).some((p) => p.includes("box must be")));
+ok("a box is terrain", wallsProblems(boxOf([2, 2, 6, 6], "wall"), extractionOf(fine)).some((p) => p.includes("for a box")));
 // Six boxes weigh 24; with 36 cells the list sits at the cap of 60.
 const heavy = [[1, 1, 3, 3], [5, 1, 7, 3], [9, 1, 11, 3], [13, 1, 15, 3], [1, 5, 3, 7], [5, 5, 7, 7]].map((box) => ({ box, is: "terrain" }))
   .concat(Array.from({ length: 36 }, (_, i) => ({ cell: [i % 20, 10 + Math.floor(i / 20)], is: "floor" })));
 check("boxes weigh four against the cap", wallsProblems({ ...fine, corrections: heavy }, extractionOf(fine)), []);
 ok("a box past the cap is refused by its weight", wallsProblems({ ...fine, corrections: [...heavy, { cell: [16, 11], is: "floor" }] }, extractionOf(fine))
-  .some((p) => /weigh 61 \(a box 4\), over the cap of 60/.test(p)));
+  .some((p) => p.includes("weigh 61 (a box 4), over the cap of 60")));
 
 // The budget warns between itself and the cap, and is silent on either side.
 const cellsUpTo = (n) => Array.from({ length: n }, (_, i) => ({ cell: [i % 20, Math.floor(i / 20)], is: "floor" }));
@@ -158,30 +159,30 @@ const warnedOf = (list) => wallsWarnings({ ...fine, corrections: list }, extract
 check("corrections within the budget warn of nothing, and a point weighs nothing", warnedOf([...cellsUpTo(30), { at: [crop.x + 5, crop.y + 5], drop: "island" }]), []);
 check("corrections past the budget hold", wallsProblems({ ...fine, corrections: cellsUpTo(31) }, extractionOf(fine)), []);
 ok("corrections past the budget are warned by their weight", warnedOf(cellsUpTo(31)).length === 1
-  && /weigh 31 \(a box 4\), over the budget of 30/.test(warnedOf(cellsUpTo(31))[0]));
-ok("a box weighs four against the budget", /weigh 32 /.test(warnedOf([...cellsUpTo(28), { box: [1, 11, 3, 13], is: "terrain" }])[0] ?? ""));
+&& /weigh 31 \(a box 4\), over the budget of 30/.test(warnedOf(cellsUpTo(31))[0]));
+ok("a box weighs four against the budget", (warnedOf([...cellsUpTo(28), { box: [1, 11, 3, 13], is: "terrain" }])[0] ?? "").includes("weigh 32 "));
 check("corrections past the cap are refused, not warned", warnedOf(cellsUpTo(61)), []);
 
 const lineOf = (line, is = "door", mode = "grid") => ({ mode, threshold: 160, corrections: [{ line, is }] });
 const slant = [crop.x + 5, crop.y + 5, crop.x + 25, crop.y + 15];
 check("a line between two points in the crop holds", wallsProblems(lineOf(slant), extractionOf(fine)), []);
 check("a line asserts in stroke mode too", wallsProblems(lineOf(slant, "invisible", "stroke"), extractionOf(fine)), []);
-ok("a line's ends must lie inside the crop", wallsProblems(lineOf([0, 0, crop.x + 5, crop.y + 5]), extractionOf(fine)).some((p) => /end outside the crop/.test(p)));
-ok("a line has length", wallsProblems(lineOf([crop.x + 5, crop.y + 5, crop.x + 5, crop.y + 5]), extractionOf(fine)).some((p) => /no length/.test(p)));
-ok("a line names two points", wallsProblems(lineOf([crop.x + 5, crop.y + 5, crop.x + 25]), extractionOf(fine)).some((p) => /line must be/.test(p)));
-ok("a line is never asserted open", wallsProblems(lineOf(slant, "open"), extractionOf(fine)).some((p) => /for a line/.test(p)));
-ok("a line asserted twice is refused", wallsProblems({ ...fine, corrections: [{ line: slant, is: "door" }, { line: slant, is: "wall" }] }, extractionOf(fine)).some((p) => /second time/.test(p)));
+ok("a line's ends must lie inside the crop", wallsProblems(lineOf([0, 0, crop.x + 5, crop.y + 5]), extractionOf(fine)).some((p) => p.includes("end outside the crop")));
+ok("a line has length", wallsProblems(lineOf([crop.x + 5, crop.y + 5, crop.x + 5, crop.y + 5]), extractionOf(fine)).some((p) => p.includes("no length")));
+ok("a line names two points", wallsProblems(lineOf([crop.x + 5, crop.y + 5, crop.x + 25]), extractionOf(fine)).some((p) => p.includes("line must be")));
+ok("a line is never asserted open", wallsProblems(lineOf(slant, "open"), extractionOf(fine)).some((p) => p.includes("for a line")));
+ok("a line asserted twice is refused", wallsProblems({ ...fine, corrections: [{ line: slant, is: "door" }, { line: slant, is: "wall" }] }, extractionOf(fine)).some((p) => p.includes("second time")));
 
 const rectOf = (rect, is = "terrain") => ({ mode: "stroke", threshold: 80, corrections: [{ rect, is }] });
 const flat = [crop.x + 20, crop.y + 20, crop.x + 40, crop.y + 30];
 check("a rect between two points in the crop holds", wallsProblems(rectOf(flat), extractionOf(fine)), []);
 check("a rect may be turned", wallsProblems(rectOf([...flat, 30]), extractionOf(fine)), []);
 ok("a rect turned past the crop's edge is refused", wallsProblems(rectOf([crop.x + 1, crop.y + 1, crop.x + 41, crop.y + 11, 45]), extractionOf(fine))
-  .some((p) => /corner outside the crop/.test(p)));
-ok("a rect runs from its top-left corner", wallsProblems(rectOf([flat[2], flat[1], flat[0], flat[3]]), extractionOf(fine)).some((p) => /top-left/.test(p)));
-ok("a rect names two points and a turn at most", wallsProblems(rectOf(flat.slice(0, 3)), extractionOf(fine)).some((p) => /rect must be/.test(p)));
-ok("a rect is terrain", wallsProblems(rectOf(flat, "wall"), extractionOf(fine)).some((p) => /for a rect/.test(p)));
-ok("a rect weighs four against the budget", /weigh 32 /.test(warnedOf([...cellsUpTo(28), { rect: flat, is: "terrain" }])[0] ?? ""));
+  .some((p) => p.includes("corner outside the crop")));
+ok("a rect runs from its top-left corner", wallsProblems(rectOf([flat[2], flat[1], flat[0], flat[3]]), extractionOf(fine)).some((p) => p.includes("top-left")));
+ok("a rect names two points and a turn at most", wallsProblems(rectOf(flat.slice(0, 3)), extractionOf(fine)).some((p) => p.includes("rect must be")));
+ok("a rect is terrain", wallsProblems(rectOf(flat, "wall"), extractionOf(fine)).some((p) => p.includes("for a rect")));
+ok("a rect weighs four against the budget", (warnedOf([...cellsUpTo(28), { rect: flat, is: "terrain" }])[0] ?? "").includes("weigh 32 "));
 
 /* ---------------- grid mode ---------------- */
 
@@ -252,7 +253,7 @@ check("grid: a door asserted open is gone", opened.digest.doors, 0);
   const want = [corner(13, 3), corner(13, 6), corner(12, 6), corner(12, 3)];
   ok("grid: a turned rect stands as four terrain sides on its turned corners",
     turned.digest.terrain === d.terrain + 4 && sides.length === 4
-      && sides.every((s, i) => near(s.c, [...want[i], ...want[(i + 1) % 4]], 1e-9)), JSON.stringify(sides.map((s) => s.c)));
+    && sides.every((s, i) => near(s.c, [...want[i], ...want[(i + 1) % 4]], 1e-9)), JSON.stringify(sides.map((s) => s.c)));
 }
 
 {
@@ -278,11 +279,12 @@ check("grid: a door asserted open is gone", opened.digest.doors, 0);
   const out = traceWalls(split, extractionOf(fine), scale);
   const doors = out.walls.filter((s) => s.door === 1).map((s) => s.c);
   // The long lines are drawn at mid - 6 and mid + 5, the bar on render rows 225 and 226.
-  const x = crop.x + (mid - 0.5) / scale, bar = crop.y + 225.5 / scale;
+  const x = crop.x + (mid - 0.5) / scale;
+  const bar = crop.y + 225.5 / scale;
   ok("grid: a split box is two leaves on its centre line meeting at the bar, the cell's whole width",
     out.digest.splitBoxes === 1 && doors.length === 2
-      && near(doors[0], [x, crop.y + 4 * CELL, x, bar])
-      && near(doors[1], [x, bar, x, crop.y + 5 * CELL]), JSON.stringify(doors));
+    && near(doors[0], [x, crop.y + 4 * CELL, x, bar])
+    && near(doors[1], [x, bar, x, crop.y + 5 * CELL]), JSON.stringify(doors));
   const capped = dungeon();
   capped.rect(mid - 6, 4 * TRACE_PITCH + 12, mid + 6, 4 * TRACE_PITCH + 14, 0);
   const one = traceWalls(capped, extractionOf(fine), scale);
@@ -317,11 +319,12 @@ check("grid: a door asserted open is gone", opened.digest.doors, 0);
   const out = traceWalls(pair, asserted, scale);
   const doors = out.walls.filter((s) => s.door).map((s) => s.c);
   // The long lines' centres are render rows 265.5 and 285.5, the bar columns 199 and 200.
-  const y = crop.y + 275.5 / scale, bar = crop.x + 199.5 / scale;
+  const y = crop.y + 275.5 / scale;
+  const bar = crop.x + 199.5 / scale;
   ok("grid: a box split on two cells' shared line is two leaves meeting at the bar across both",
     out.digest.splitBoxes === 1 && doors.length === 2
-      && near(doors[0], [crop.x + 3 * CELL, y, bar, y])
-      && near(doors[1], [bar, y, crop.x + 5 * CELL, y]), JSON.stringify(doors));
+    && near(doors[0], [crop.x + 3 * CELL, y, bar, y])
+    && near(doors[1], [bar, y, crop.x + 5 * CELL, y]), JSON.stringify(doors));
 }
 
 {
@@ -345,7 +348,8 @@ check("grid: a door asserted open is gone", opened.digest.doors, 0);
   // cell below its last row.
   const P = TRACE_PITCH;
   const crop2 = { x: 33, y: 38.5, w: 200, h: 150 };
-  const ox = (40 - crop2.x) * scale, oy = (40 - crop2.y) * scale;
+  const ox = (40 - crop2.x) * scale;
+  const oy = (40 - crop2.y) * scale;
   const edged = canvas(60);
   const at = (c0, r0, c1, r1, v) => edged.rect(ox + c0 * P, oy + r0 * P, ox + (c1 + 1) * P, oy + (r1 + 1) * P, v);
   at(0, 3, 3, 6, 255);
@@ -366,7 +370,9 @@ check("grid: a door asserted open is gone", opened.digest.doors, 0);
 
 {
   const cave = canvas(50);
-  const cx = 10 * TRACE_PITCH, cy = 7.5 * TRACE_PITCH, R = 4 * TRACE_PITCH;
+  const cx = 10 * TRACE_PITCH;
+  const cy = 7.5 * TRACE_PITCH;
+  const R = 4 * TRACE_PITCH;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (Math.hypot(x - cx, y - cy) <= R) cave.gray[y * W + x] = 250;
   const out = traceWalls(cave, extractionOf({ mode: "contour", threshold: 160 }), scale);
   check("contour: one outline", out.digest.loops, 1);
@@ -470,7 +476,7 @@ check("grid: a door asserted open is gone", opened.digest.doors, 0);
   const edge = canvas(50);
   edge.cells(0, 3, 5, 7, 250);
   const cut = traceWalls(edge, extractionOf(rec), scale);
-  ok("contour: no wall runs along the crop's edge", !cut.walls.some(({ c }) => c[0] === crop.x && c[2] === crop.x));
+  ok("contour: no wall runs along the crop's edge", cut.walls.every(({ c }) => !(c[0] === crop.x && c[2] === crop.x)));
   check("contour: a room the crop cuts keeps its other three sides", cut.walls.filter(({ c }) => Math.hypot(c[2] - c[0], c[3] - c[1]) > CELL).length, 3);
 }
 
@@ -494,21 +500,22 @@ check("grid: a door asserted open is gone", opened.digest.doors, 0);
   // and a block's sliver stay floor, as on a page; the outline lies within
   // a channel and the box mean's reach of the drawn edge.
   const outside = ([x, y]) => Math.min(...rooms.map(([c0, r0, c1, r1]) => {
-    const u = (x - crop.x) / CELL, v = (y - crop.y) / CELL;
+    const u = (x - crop.x) / CELL;
+    const v = (y - crop.y) / CELL;
     return Math.max(0, c0 - u, u - c1 - 1, r0 - v, v - r1 - 1);
   }));
   const far = Math.max(...out.walls.flatMap(({ c }) => [outside([c[0], c[1]]), outside([c[2], c[3]])]));
   ok("hatch: every wall end lies within a channel's reach of a room's or the corridor's outline", far < 0.4, `${far.toFixed(3)} cell`);
   const len = wallLength(out.walls);
   ok("hatch: the outline runs the rooms' and the corridor's length", Math.abs(len - 62 * CELL) < 0.12 * 62 * CELL, `${len.toFixed(1)} vs ${62 * CELL}`);
-  ok("hatch: the hatching beside the crop's edge is rock, not floor", !out.walls.some(({ c }) => (c[0] - crop.x) * scale < P / 2 || (c[1] - crop.y) * scale < P / 2));
+  ok("hatch: the hatching beside the crop's edge is rock, not floor", out.walls.every(({ c }) => !((c[0] - crop.x) * scale < P / 2 || (c[1] - crop.y) * scale < P / 2)));
 
   // A grid of small dark marks on the second room's floor, closer together
   // than the closing reaches: each is a speck, so they never close into a block.
   for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) hatched.rect(12.5 * P + i * 16, 5.5 * P + j * 16, 12.5 * P + i * 16 + 9, 5.5 * P + j * 16 + 9, 40);
   const marked = traceWalls(hatched, extractionOf({ ...rec, mode: "hatch" }), scale);
   const deep = ([x, y]) => (x - crop.x) / CELL > 10.5 && (x - crop.x) / CELL < 16.5 && (y - crop.y) / CELL > 2.5 && (y - crop.y) / CELL < 11.5;
-  ok("hatch: marks on a floor are no wall", marked.digest.loops === 1 && !marked.walls.some(({ c }) => deep([c[0], c[1]]) || deep([c[2], c[3]])), `${marked.digest.loops} loops`);
+  ok("hatch: marks on a floor are no wall", marked.digest.loops === 1 && marked.walls.every(({ c }) => !(deep([c[0], c[1]]) || deep([c[2], c[3]]))), `${marked.digest.loops} loops`);
 }
 
 /* ---------------- stroke mode ---------------- */
@@ -535,11 +542,12 @@ check("grid: a door asserted open is gone", opened.digest.doors, 0);
   const len = wallLength(out.walls);
   ok("stroke: the walls run the drawn outline's length", Math.abs(len - 32 * CELL) < 0.08 * 32 * CELL, `${len.toFixed(1)} vs ${32 * CELL}`);
   const nearOutline = ([x, y]) => {
-    const u = (x - crop.x) / CELL, v = (y - crop.y) / CELL;
+    const u = (x - crop.x) / CELL;
+    const v = (y - crop.y) / CELL;
     return (Math.abs(u - 3) < 0.15 || Math.abs(u - 12) < 0.15 || Math.abs(v - 3) < 0.15 || Math.abs(v - 10) < 0.15);
   };
   ok("stroke: every wall end lies on the drawn outline", out.walls.every(({ c }) => nearOutline([c[0], c[1]]) && nearOutline([c[2], c[3]])));
-  ok("stroke: a compact mark is no wall", !out.walls.some(({ c }) => Math.abs((c[0] - crop.x) / CELL - 6.4) < 0.6 && Math.abs((c[1] - crop.y) / CELL - 6.26) < 0.3));
+  ok("stroke: a compact mark is no wall", out.walls.every(({ c }) => !(Math.abs((c[0] - crop.x) / CELL - 6.4) < 0.6 && Math.abs((c[1] - crop.y) / CELL - 6.26) < 0.3)));
 
   const doored = traceWalls(house, extractionOf({ ...rec, corrections: [{ edge: [3, 5, "w"], is: "door" }] }), scale);
   const doors = doored.walls.filter((s) => s.door);
@@ -574,8 +582,11 @@ check("grid: a door asserted open is gone", opened.digest.doors, 0);
   box(7.03 * P, 7.9 * P, 3 * P - 6, 3 * P + 6);
   const inCells = (x, y) => [(x - crop.x) / CELL, (y - crop.y) / CELL];
   const crosses = (walls, [u, v]) => walls.some(({ c }) => {
-    const [ax, ay] = inCells(c[0], c[1]), [bx, by] = inCells(c[2], c[3]);
-    const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+    const [ax, ay] = inCells(c[0], c[1]);
+    const [bx, by] = inCells(c[2], c[3]);
+    const dx = bx - ax;
+    const dy = by - ay;
+    const l2 = dx * dx + dy * dy;
     const k = l2 ? Math.max(0, Math.min(1, ((u - ax) * dx + (v - ay) * dy) / l2)) : 0;
     return Math.hypot(u - (ax + k * dx), v - (ay + k * dy)) < 0.1;
   });
@@ -588,7 +599,7 @@ check("grid: a door asserted open is gone", opened.digest.doors, 0);
   ok("stroke: no plain wall runs through a drawn box", !crosses(boxed.walls.filter((s) => !s.door), [6.5, 10]) && !crosses(boxed.walls.filter((s) => !s.door), [7, 3]));
   const leaves = boxed.walls.filter((s) => s.door && Math.abs(inCells(s.c[0], s.c[1])[1] - 3) < 0.3);
   ok("stroke: a split box's two leaves meet at its bar", leaves.length === 2
-    && leaves.every((s) => [inCells(s.c[0], s.c[1]), inCells(s.c[2], s.c[3])].some(([u, v]) => Math.hypot(u - 7, v - 3) < 0.08)));
+  && leaves.every((s) => [inCells(s.c[0], s.c[1]), inCells(s.c[2], s.c[3])].some(([u, v]) => Math.hypot(u - 7, v - 3) < 0.08)));
   const unhung = traceWalls(doorway, extractionOf({ ...rec, corrections: [{ at: [crop.x + 6.5 * CELL, crop.y + 10 * CELL], drop: "door" }] }), scale);
   check("stroke: a door dropped by its point leaves its opening open", [unhung.digest.doorsDropped, unhung.digest.doors, crosses(unhung.walls, [6.5, 10])], [1, 2, false]);
   const hidden = traceWalls(doorway, extractionOf({ ...rec, corrections: [{ cell: [6, 10], is: "secret" }] }), scale);
@@ -607,7 +618,9 @@ check("grid: a door asserted open is gone", opened.digest.doors, 0);
   tee.rect(8 * P - 12, 8.7 * P, 8 * P + 12, 9.5 * P, 235);
   const teed = traceWalls(tee, extractionOf(rec), scale);
   const toSeg = (x, y, [ax, ay, bx, by]) => {
-    const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+    const dx = bx - ax;
+    const dy = by - ay;
+    const l2 = dx * dx + dy * dy;
     const k = l2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2)) : 0;
     return Math.hypot(x - (ax + k * dx), y - (ay + k * dy));
   };
@@ -713,7 +726,7 @@ check("grid: a door asserted open is gone", opened.digest.doors, 0);
   const kept = traceWalls(thin, extractionOf({ ...rec, opening: 0.02 }), scale);
   ok("stroke: a stated opening of a pixel keeps both partitions, wall to wall",
     [6, 9].every((k) => Math.abs(lengthOf(partitions(kept).filter(({ c }) => Math.abs((c[0] - crop.x) / CELL - k) < 0.15)) - 7 * CELL) < 0.3 * CELL), JSON.stringify(partitions(kept).map((s) => s.c)));
-  ok("an opening is stroke mode's alone", wallsProblems({ mode: "grid", threshold: 160, opening: 0.02 }, extractionOf(fine)).some((p) => /stroke mode only/.test(p)));
+  ok("an opening is stroke mode's alone", wallsProblems({ mode: "grid", threshold: 160, opening: 0.02 }, extractionOf(fine)).some((p) => p.includes("stroke mode only")));
   ok("an opening is a small share of the cell", wallsProblems({ ...rec, opening: 0.5 }, extractionOf(fine)).some((p) => /walls.opening/.test(p)));
 }
 
@@ -784,10 +797,12 @@ check("grid: a door asserted open is gone", opened.digest.doors, 0);
   p.cells(2, 2, 6, 6, 255);
   p.cells(7, 4, 9, 4, 255);
   p.cells(10, 2, 14, 6, 255);
-  const mx = 8.5 * P, my = 4.5 * P;
+  const mx = 8.5 * P;
+  const my = 4.5 * P;
   p.rect(mx - 21, my - 21, mx + 21, my + 21, 0); // the box's outline
   p.rect(mx - 15, my - 15, mx + 15, my + 15, 255); // the box's paper
-  const lx = 12.5 * P, ly = 4.5 * P;
+  const lx = 12.5 * P;
+  const ly = 4.5 * P;
   for (let y = Math.round(ly - 30); y < ly + 30; y++) {
     for (let x = Math.round(lx - 30); x < lx + 30; x++) if (Math.abs(Math.hypot(x - lx, y - ly) - 24) < 2.2) p.gray[y * W + x] = 0;
   }
@@ -818,31 +833,31 @@ check("grid: a door asserted open is gone", opened.digest.doors, 0);
   check("storeys: a storey above is carried into the first's page points, its own correction with it",
     out.walls.filter((s) => s.storey === 1).map(({ c, door }) => ({ c, door })),
     alone(upper, [{ line: split.line.map((v, k) => v - (k % 2 ? up.y - crop.y : 0)), is: "wall" }]));
-  ok("storeys: a storey's correction is drawn on it alone", !out.walls.some((s) => s.storey === 0 && Math.abs(s.c[0] - (crop.x + 12 * CELL)) < 0.01));
+  ok("storeys: a storey's correction is drawn on it alone", out.walls.every((s) => !(s.storey === 0 && Math.abs(s.c[0] - (crop.x + 12 * CELL)) < 0.01)));
   check("storeys: the digest sums the storeys", [out.digest.storeys, out.digest.loops, out.digest.corrections], [2, 2, 1]);
   let refused = "";
   try {
     traceWalls(ground, storeyed, scale);
-  } catch (err) {
-    refused = err.message;
+  } catch (error) {
+    refused = error.message;
   }
-  ok("storeys: traceWalls refuses a plan of storeys", /storey by storey/.test(refused));
+  ok("storeys: traceWalls refuses a plan of storeys", refused.includes("storey by storey"));
   refused = "";
   try {
     traceStoreys([ground], storeyed, scale);
-  } catch (err) {
-    refused = err.message;
+  } catch (error) {
+    refused = error.message;
   }
-  ok("storeys: a render is owed for each storey", /one render of each/.test(refused));
+  ok("storeys: a render is owed for each storey", refused.includes("one render of each"));
 
-  ok("storeys: a cell names no storey", wallsProblems({ ...rec, corrections: [{ cell: [3, 3], is: "floor" }] }, storeyed).some((p) => /names no storey/.test(p)));
+  ok("storeys: a cell names no storey", wallsProblems({ ...rec, corrections: [{ cell: [3, 3], is: "floor" }] }, storeyed).some((p) => p.includes("names no storey")));
   ok("storeys: a line between two storeys' crops is refused",
-    wallsProblems({ ...rec, corrections: [{ line: [crop.x + CELL, crop.y + CELL, up.x + CELL, up.y + CELL], is: "wall" }] }, storeyed).some((p) => /no one storey's crop/.test(p)));
-  ok("storeys: two storeys' crops may not overlap", wallsProblems(rec, extractionOf(rec, { levels: [{ x: crop.x, y: crop.y + 5 * CELL }] })).some((p) => /overlap/.test(p)));
+    wallsProblems({ ...rec, corrections: [{ line: [crop.x + CELL, crop.y + CELL, up.x + CELL, up.y + CELL], is: "wall" }] }, storeyed).some((p) => p.includes("no one storey's crop")));
+  ok("storeys: two storeys' crops may not overlap", wallsProblems(rec, extractionOf(rec, { levels: [{ x: crop.x, y: crop.y + 5 * CELL }] })).some((p) => p.includes("overlap")));
   const lattice = wallLattice(storeyed);
   check("storeys: the cap counts every storey's cells", correctionCap(lattice, 2), 2 * correctionCap(lattice));
   const drawn = Array.from({ length: correctionCap(lattice) + 1 }, (_, i) => [up.x + (2 + (i % 15)) * CELL, up.y + (2 + Math.floor(i / 15)) * CELL]).map(([x, y]) => ({ line: [x, y, x + 2, y], is: "wall" }));
-  ok("storeys: corrections past one storey's cap and within two storeys' hold", !wallsProblems({ ...rec, corrections: drawn }, storeyed).some((p) => /over the cap/.test(p)));
+  ok("storeys: corrections past one storey's cap and within two storeys' hold", wallsProblems({ ...rec, corrections: drawn }, storeyed).every((p) => !p.includes("over the cap")));
 }
 
 /* ---------------- refusals ---------------- */
@@ -850,17 +865,17 @@ check("grid: a door asserted open is gone", opened.digest.doors, 0);
 let threw = "";
 try {
   traceWalls(plan, extractionOf({ mode: "grid", threshold: 0 }), scale);
-} catch (err) {
-  threw = err.message;
+} catch (error) {
+  threw = error.message;
 }
-ok("an extraction the checks refuse is not traced", /threshold/.test(threw));
+ok("an extraction the checks refuse is not traced", threw.includes("threshold"));
 threw = "";
 try {
   traceWalls({ gray: new Uint8Array(10), width: W, height: H }, extractionOf(fine), scale);
-} catch (err) {
-  threw = err.message;
+} catch (error) {
+  threw = error.message;
 }
-ok("a render of the wrong size is not traced", /stated size/.test(threw));
+ok("a render of the wrong size is not traced", threw.includes("stated size"));
 
 /* ---------------- into the scene ---------------- */
 
@@ -914,7 +929,7 @@ ok("a render of the wrong size is not traced", /stated size/.test(threw));
 
   const first = withWorldIds({ walls: [{ c: [0, 0, 100, 0], door: 0 }, { c: [0, 0, 100, 0], door: 0 }] }, null, "zz1.adventure");
   const ids = first.walls.map((w) => w._id);
-  ok("each wall takes an id, two equal walls two ids", ids.every((id) => /^[A-Za-z0-9]{16}$/.test(id)) && ids[0] !== ids[1]);
+  ok("each wall takes an id, two equal walls two ids", ids.every((id) => /^[A-Z0-9]{16}$/i.test(id)) && ids[0] !== ids[1]);
   check("the ids are the same on a rebuild", withWorldIds({ walls: [{ c: [0, 0, 100, 0], door: 0 }, { c: [0, 0, 100, 0], door: 0 }] }, null, "zz1.adventure").walls.map((w) => w._id), ids);
   const held = { _id: "heldSceneAAAAAAA", walls: [{ _id: "heldWallAAAAAAAA", c: [0, 0, 100, 0], door: 0 }] };
   check("a wall the world copy holds keeps that copy's id", withWorldIds({ walls: [{ c: [0, 0, 100, 0], door: 0 }] }, held, "zz1.adventure").walls[0]._id, "heldWallAAAAAAAA");

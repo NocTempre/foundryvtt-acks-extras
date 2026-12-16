@@ -164,7 +164,7 @@ export function priceView(price, { costMasked, figure }) {
  * @returns {{text:string, reason:string, tip:string}}
  */
 export function valueBadge({ mode, fullCost, apparentCost, hideMagic, masked, maskedForJudge, undetected = false, coin = false }) {
-  const read = ((out) => ({ ...out, tip: undetected && (out.reason === "apparent" || out.reason === "maskValue") ? "value" : out.reason }));
+  const read = (out) => ({ ...out, tip: undetected && (out.reason === "apparent" || out.reason === "maskValue") ? "value" : out.reason });
   // Currency is its own worth: nothing appraises it, and nothing is typed.
   if (coin) return read({ text: gpLabel(fullCost), reason: "coin" });
   if (mode === "unknown") return read({ text: null, reason: "unknown" });
@@ -191,7 +191,7 @@ export function concealment({ gm, magic = { is: false, aura: null, identified: "
   const know = magic.is ? (KNOW_STEPS.find((s) => s.key === magic.identified)?.n ?? 1) : 3;
   const hideMagic = !gm && magic.is && know < 3;
   const undetected = !gm && magic.is && magic.known === false;
-  const masked = !gm && !!disguise?.active;
+  const masked = !gm && Boolean(disguise?.active);
   return { know, hideMagic, undetected, masked, concealed: masked || hideMagic || undetected };
 }
 
@@ -223,10 +223,10 @@ function examineView(options) {
  * @param {boolean} [viewer.ceremonyWritable] the seat passes `mayWriteCeremony` on this item
  */
 export function buildItemSheetModel(snap, viewer = {}) {
-  const gm = !!viewer.isGM && !viewer.previewAsPlayer;
+  const gm = Boolean(viewer.isGM) && !viewer.previewAsPlayer;
   // `editable` is the permission; `editing` is the permission AND the pencil.
-  const editable = !!viewer.editable;
-  const editing = editable && !!viewer.editing;
+  const editable = Boolean(viewer.editable);
+  const editing = editable && Boolean(viewer.editing);
   const magic = snap.magic ?? { is: false, aura: null, identified: "full" };
   const { know, hideMagic, undetected, masked, concealed } = concealment({ gm, magic, disguise: snap.disguise });
   const showAura = gm || !magic.is || (know >= 2 && !undetected);
@@ -248,7 +248,7 @@ export function buildItemSheetModel(snap, viewer = {}) {
   /* ---- what exists ---------------------------------------------------- */
   const container = snap.container && !masked ? snap.container : null;
   const spellbook = snap.spellbook && !masked ? snap.spellbook : null;
-  const holds = !!(container?.holds || spellbook);
+  const holds = Boolean(container?.holds || spellbook);
   const dur = snap.condition && !masked ? snap.condition : null;
   // The implement set (a ceremonial class's gear) rides the Durability tab, which it brings with it.
   // A set shows to every seat that can see the item; the offer to make one is for a seat that may write it.
@@ -283,7 +283,7 @@ export function buildItemSheetModel(snap, viewer = {}) {
   const qty = snap.stackable && Number.isFinite(snap.qty) ? snap.qty : null;
   const coin = snap.currency ?? null;
   // A coin row is a stack at any count — none and one included.
-  const isStack = qty !== null && (qty > 1 || !!coin);
+  const isStack = qty !== null && (qty > 1 || Boolean(coin));
   // A seat that is not the Judge's (a Judge previewing as a player included) reads the price without
   // the concealed variations, and sees none of them named.
   const price = gm || !snap.price?.seen ? snap.price : { ...snap.price, ...snap.price.seen };
@@ -298,7 +298,7 @@ export function buildItemSheetModel(snap, viewer = {}) {
     masked,
     maskedForJudge,
     undetected,
-    coin: !!coin,
+    coin: Boolean(coin),
   });
   const condState = dur?.destroyed ? "destroyed" : dur?.damaged ? "damaged" : null;
   // Damage cannot be disguised: the tag reads off the real condition even
@@ -318,7 +318,7 @@ export function buildItemSheetModel(snap, viewer = {}) {
     m: r.glyph ? null : r.m,
     v: r.v ?? DASH,
     title: r.tip ? `${r.label} — ${r.line}. ${r.tip}` : `${r.label} — ${r.line}`,
-    rollable: !!r.rollable,
+    rollable: Boolean(r.rollable),
   }));
   const leftPads = Math.max(0, LEFT_CELLS - 2 - rollCells.length);
 
@@ -339,11 +339,11 @@ export function buildItemSheetModel(snap, viewer = {}) {
       } else if (isStack && snap.canSplit) {
         rightCells.push({ key: "split", m: "EQP", v: DASH, on: false, title: "splitHint" });
       } else {
-        rightCells.push({ key: "equip", m: "EQP", v: snap.worn ? snap.slotShort ?? "On" : DASH, on: !!snap.worn, title: "equipHint" });
+        rightCells.push({ key: "equip", m: "EQP", v: snap.worn ? snap.slotShort ?? "On" : DASH, on: Boolean(snap.worn), title: "equipHint" });
       }
     }
     if (snap.favorite !== null && snap.favorite !== undefined) {
-      rightCells.push({ key: "favorite", m: "PIN", v: snap.favorite ? "Yes" : DASH, on: !!snap.favorite, title: "favoriteHint" });
+      rightCells.push({ key: "favorite", m: "PIN", v: snap.favorite ? "Yes" : DASH, on: Boolean(snap.favorite), title: "favoriteHint" });
     }
     if (container?.holds) {
       const ratio = fillRatio(container);
@@ -397,9 +397,9 @@ export function buildItemSheetModel(snap, viewer = {}) {
     gm,
     editable,
     editing,
-    previewAsPlayer: !!viewer.previewAsPlayer,
+    previewAsPlayer: Boolean(viewer.previewAsPlayer),
     simple,
-    showDetails: simple && !!viewer.showDetails,
+    showDetails: simple && Boolean(viewer.showDetails),
     tabs,
     activeTab,
     band: {
@@ -443,13 +443,13 @@ export function buildItemSheetModel(snap, viewer = {}) {
       striped: maskedForJudge,
       // The mask button: a Judge who may edit the item, lit while it is disguised.
       maskOffered: gm && editable,
-      maskOn: !!dis.active,
+      maskOn: Boolean(dis.active),
     },
     art: {
       img: snap.img,
       initial: initialOf(snap.name),
       aura,
-      struck: !!snap.condition?.destroyed,
+      struck: Boolean(snap.condition?.destroyed),
       more: overflow > 0 ? `+${overflow}` : null,
     },
     rails: {
@@ -493,7 +493,7 @@ export function buildItemSheetModel(snap, viewer = {}) {
       hiddenByIdentification: hideMagic && !undetected && (snap.effects?.own?.length ?? 0) > 0,
       named: namedView,
       // A Judge may name ordinary arms or armour while the overlay is on.
-      namedOffered: gm && !named && !!snap.namedOffered,
+      namedOffered: gm && !named && Boolean(snap.namedOffered),
     },
     contents: contentsView,
     spellbook: spellbook
@@ -517,8 +517,8 @@ export function buildItemSheetModel(snap, viewer = {}) {
           cursed: magic.cursed === true,
           curseKnown: magic.curseKnown === true,
           steps: KNOW_STEPS.map((s) => ({ ...s, on: s.n === know })),
-          disguisable: !!dis.enabled,
-          disguised: !!dis.active,
+          disguisable: Boolean(dis.enabled),
+          disguised: Boolean(dis.active),
           mask: dis.active ? { name: dis.apparentName, initial: initialOf(dis.apparentName), description: dis.apparentDescription, img: dis.apparentImg } : null,
           // The typed fields: the fields a disguise masks that this type has.
           // A blank one leaves the true figure showing, which is its placeholder.
@@ -540,8 +540,8 @@ export function buildItemSheetModel(snap, viewer = {}) {
       variations,
       // Drawn on every held item the seat owns, the pencil off included, so its presence says nothing of what is concealed.
       examine: editable && snap.examine?.held ? examineView(snap.examine.options) : null,
-      holds: !!container?.holds,
-      holdsDeclared: !!container?.declared,
+      holds: Boolean(container?.holds),
+      holdsDeclared: Boolean(container?.declared),
       capacityStone: container?.capacityStone ?? null,
       capacityTip: container?.capacityTip ?? "",
       accepts: container?.accepts ?? [],
@@ -552,7 +552,7 @@ export function buildItemSheetModel(snap, viewer = {}) {
       // hides nothing from it (`concealed`), so the fieldset's absence never tells a magic item from a plain one.
       charges: snap.charges && (gm || (!concealed && snap.charges.of > 0)) ? { ...snap.charges, tip: gm && magic.is ? snap.charges.judgeTip : snap.charges.tip } : null,
       weather: snap.weather?.offered ? snap.weather : null,
-      disguisable: !!dis.enabled,
+      disguisable: Boolean(dis.enabled),
       identifyOffered: !gm && magic.is && !undetected && know < 3 && editable,
     },
     record: snap.record ?? null,

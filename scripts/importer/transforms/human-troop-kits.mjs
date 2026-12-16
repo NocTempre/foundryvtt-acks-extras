@@ -129,7 +129,7 @@ function kitOf(row, common) {
     else unmatched++;
   });
   if (row.type !== "conscript") {
-    const lists = [["all", true], ["cavalry", row.mounted], ["missile", !!launcher]];
+    const lists = [["all", true], ["cavalry", row.mounted], ["missile", Boolean(launcher)]];
     for (const [list, applies] of lists) {
       (applies ? (common?.[list] ?? []) : []).forEach((clause, i) => {
         const read = readClause(clause, COMMON[list]?.[i]);

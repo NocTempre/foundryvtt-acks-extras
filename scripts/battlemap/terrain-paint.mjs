@@ -143,7 +143,7 @@ export function registerPaintLayer({
   if (visible && regionsOnly) refuse("visible and regionsOnly cannot both hold");
   if ([...layers.values()].some((l) => l.flag === flag)) refuse("a flag is shared with another layer");
   const entry = Object.freeze({
-    key, flag, values, label, color, visible: !!visible, regionsOnly: !!regionsOnly, title, groups,
+    key, flag, values, label, color, visible: Boolean(visible), regionsOnly: Boolean(regionsOnly), title, groups,
     derives: derives ? Object.freeze({ key: derives.key, of: derives.of }) : null,
     pair: Object.freeze({ flag }),
   });
@@ -248,7 +248,7 @@ export function colorFor(key) {
 export function labelFor(key) {
   const shipped = ENCOUNTER_TERRAINS[key]?.label ?? TERRAIN[key]?.label;
   if (shipped) return game.i18n.localize(shipped);
-  return String(key ?? "").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase());
+  return String(key ?? "").replaceAll(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase());
 }
 
 /**
@@ -363,7 +363,7 @@ export function withCellsRemoved(shapes, keys) {
   let changed = false;
   const next = [];
   for (const shape of shapes ?? []) {
-    if (shape?.type !== "grid" || shape.hole || !(shape.offsets ?? []).some((o) => gone.has(hexKeyOf(o)))) {
+    if (shape?.type !== "grid" || shape.hole || (shape.offsets ?? []).every((o) => !gone.has(hexKeyOf(o)))) {
       next.push(shape);
       continue;
     }
@@ -397,7 +397,7 @@ export function withCellsAdded(shapes, keys) {
   });
   if (!offsets.length) return { shapes: list, changed: false };
   const at = list.findIndex(held);
-  if (at < 0) return { shapes: [...list, { type: "grid", hole: false, offsets }], changed: true };
+  if (at === -1) return { shapes: [...list, { type: "grid", hole: false, offsets }], changed: true };
   return {
     shapes: list.map((s, n) => (n === at ? { ...s, offsets: [...(s.offsets ?? []), ...offsets] } : s)),
     changed: true,
@@ -549,7 +549,7 @@ export function markBrushControl(root, scene) {
 export function layerRegionsOf(scene, layer = "terrain") {
   const spec = layerSpec(layer);
   if (!spec) return [];
-  return (scene?.regions ?? []).filter((r) => !!r.getFlag?.(MODULE_ID, spec.flag) && (r.shapes ?? []).some((s) => s.type === "grid"));
+  return (scene?.regions ?? []).filter((r) => Boolean(r.getFlag?.(MODULE_ID, spec.flag)) && (r.shapes ?? []).some((s) => s.type === "grid"));
 }
 
 /** Every terrain region of a scene. */
@@ -995,7 +995,7 @@ class TerrainPaintSession {
     if (!canvas?.stage) return;
     const container = (this.#container = canvas.stage.addChild(new PIXI.Container()));
     container.eventMode = "passive";
-    container.zIndex = 10000;
+    container.zIndex = 10_000;
     // The shared screen-space catcher swallows canvas pointer events while the
     // brush is armed and hands a press or move over the board alone (a swatch
     // clicked with a pixel of travel, the palette dragged by its header, never
@@ -1066,7 +1066,7 @@ class TerrainPaintSession {
     const value = this.brush === "erase" ? null : this.brush;
     const layer = this.layer;
     const radius = this.radius;
-    this.#paintLane(() => paintHexesAt(scene, point, value, layer, radius)).catch((err) => console.error(`${MODULE_ID} | terrain paint failed`, err));
+    this.#paintLane(() => paintHexesAt(scene, point, value, layer, radius)).catch((error) => console.error(`${MODULE_ID} | terrain paint failed`, error));
   }
 }
 
@@ -1150,9 +1150,9 @@ export class TerrainPaletteApp extends HandlebarsApplicationMixin(ApplicationV2)
     const by = layerSpec(layer)?.groups;
     const groups = by
       ? [...new Set(values.map((k) => by.of(k)))].map((group) => ({
-        label: by.label(group),
-        swatches: values.filter((k) => by.of(k) === group).map(swatch),
-      }))
+          label: by.label(group),
+          swatches: values.filter((k) => by.of(k) === group).map(swatch),
+        }))
       : [{ label: null, swatches: values.map(swatch) }];
     return {
       layers: [...layers.values()].filter((l) => paintableValues(l.key).length).map((l) => ({
@@ -1174,7 +1174,7 @@ export class TerrainPaletteApp extends HandlebarsApplicationMixin(ApplicationV2)
         };
       }),
       erasing: terrainPaint.brush === "erase",
-      armed: !!terrainPaint.brush,
+      armed: Boolean(terrainPaint.brush),
     };
   }
 

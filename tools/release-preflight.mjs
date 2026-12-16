@@ -147,7 +147,7 @@ function commitSource(sha) {
   const blobs = new Map();
   for (const rec of gitZ("ls-tree", "-r", "-z", "--full-tree", sha)) {
     const tab = rec.indexOf("\t");
-    const [, type, id] = rec.slice(0, tab).split(" ");
+    const [, type, id] = rec.slice(0, tab).split(" ", 3);
     if (type === "blob") blobs.set(rec.slice(tab + 1), id);
   }
   const under = (rel) => [...blobs.keys()].filter((f) => f.startsWith(`${rel}/`));
@@ -179,7 +179,7 @@ if (!src.exists("module.json")) {
   fail(`module.json is missing from the ${src.label}`);
   bail(tagArg ?? "(no tag)");
 }
-const moduleJson = JSON.parse(src.read("module.json").replace(/^﻿/u, ""));
+const moduleJson = JSON.parse(src.read("module.json").replace(/^\u{FEFF}/u, ""));
 const tag = tagArg ?? `v${moduleJson.version}`;
 if (tagArg && tagArg !== `v${moduleJson.version}`) {
   fail(`tag ${tagArg} does not match module.json version ${moduleJson.version}`);
@@ -229,7 +229,7 @@ const localTags = new Set(tagNames);
 const remoteTags = new Set();
 try {
   for (const line of execFileSync("git", ["-C", ROOT, "ls-remote", "--tags", "origin", "v*"], { encoding: "utf8" }).split("\n")) {
-    const name = line.split("\t")[1]?.replace(/^refs\/tags\//u, "").replace(/\^\{\}$/u, "");
+    const name = line.split("\t", 2)[1]?.replace(/^refs\/tags\//u, "").replace(/\^\{\}$/u, "");
     if (name) {
       remoteTags.add(name);
       tagNames.add(name);
@@ -274,11 +274,11 @@ const notes = [];
  * here is the one the release page is built from.
  */
 function sectionBullets(text, version) {
-  const lines = text.replace(/^﻿/u, "").split(/\r?\n/u);
+  const lines = text.replace(/^\u{FEFF}/u, "").split(/\r?\n/u);
   const esc = version.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
   const heading = new RegExp(`^##\\s+(?:Release\\s+)?\\[?v?${esc}\\]?(?:\\s|$)`, "u");
   const start = lines.findIndex((l) => heading.test(l));
-  if (start < 0) return null;
+  if (start === -1) return null;
   const bullets = [];
   for (let i = start + 1; i < lines.length && !/^##\s/u.test(lines[i]); i++) {
     if (/^[-*+]\s/u.test(lines[i])) bullets.push(i + 1);
@@ -311,15 +311,15 @@ if (ORDERABLE.test(releaseVersion)) {
 
 // The previous tag: the highest local v* tag by Foundry's compare, never
 // `git describe` (the nearest), and never the release's own tag.
-const prevTag =
-  [...localTags]
+const prevTag
+  = [...localTags]
     .filter((t) => ORDERABLE.test(t.slice(1)) && t !== `v${releaseVersion}`)
     .sort((a, b) => compareVersions(a.slice(1), b.slice(1)))
     .at(-1) ?? "";
 
 // changelog-compiled.
 {
-  const FRAGMENT_NAME = /^\d{4}-\d{2}-\d{2}-[A-Za-z0-9][A-Za-z0-9._-]*\.(upgrading|added|changed|removed|fixed)\.md$/u;
+  const FRAGMENT_NAME = /^\d{4}-\d{2}-\d{2}-[A-Za-z0-9][\w.-]*\.(upgrading|added|changed|removed|fixed)\.md$/u;
   const tracked = src.tracked("changelog.d");
   for (const f of src.list("changelog.d")) {
     const name = f.slice("changelog.d/".length);
@@ -376,8 +376,8 @@ function liveWalks() {
     try {
       tree = runtimeTree(ROOT, same).tree;
       for (const w of required) walkBlobs[w] = walkBlob(ROOT, w, same);
-    } catch (e) {
-      fail(`live-walks: could not take the runtime tree — ${String(e.message).split("\n")[0]}`);
+    } catch (error_) {
+      fail(`live-walks: could not take the runtime tree — ${String(error_.message).split("\n", 1)[0]}`);
       return [];
     }
   }

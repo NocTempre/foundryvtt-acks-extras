@@ -131,7 +131,7 @@ export function readStamp(raw) {
  * @returns {boolean}
  */
 export function sealHolds(stamp, currentDs) {
-  return !!readStamp(stamp) && Number(currentDs) === doorConstants().LOCKED;
+  return Boolean(readStamp(stamp)) && Number(currentDs) === doorConstants().LOCKED;
 }
 
 /**

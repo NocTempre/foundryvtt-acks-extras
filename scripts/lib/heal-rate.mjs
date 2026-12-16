@@ -34,7 +34,7 @@ export const HEAL_RATE_FLAG = "healRate";
  * @param {unknown} raw
  * @returns {string | null}
  */
-const dieOf = (raw) => (isDiceExpression(raw) ? raw.replace(/\s+/gu, "") : null);
+const dieOf = (raw) => (isDiceExpression(raw) ? raw.replaceAll(/\s+/gu, "") : null);
 
 /**
  * The die a day of rest recovers, as the Roll formula it rolls: a die as

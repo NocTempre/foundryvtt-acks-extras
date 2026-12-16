@@ -78,7 +78,7 @@ export const newCard = ({ itemUuid, rowKey, activationId, kind = "toggle", beare
 });
 
 /** Whether a raised card holds a body as counted in for its raise: the item's filter could not settle it and an owner of the item counted it. A lowered card counts nobody. */
-export const isCountedIn = (card, uuid) => card?.lowered !== true && !!card?.counted?.[safeKey(uuid)];
+export const isCountedIn = (card, uuid) => card?.lowered !== true && Boolean(card?.counted?.[safeKey(uuid)]);
 
 /** Apply a dotted patch to a card, as the message's update applies it: a value that is `unset()` deletes the key it is written to. Returns a new card. */
 export function applyPatch(card, patch) {
@@ -414,7 +414,7 @@ export function fuseCardModel({ title, subtitle, words, roll, outcome, blank = [
     if (!blank.includes(key) || (key === "throw" && roll)) continue;
     rows.push({ name: words.blankRow[key], total: "", targetText: " ", ...(blankTip({ cite }) ? { targetTooltip: blankTip({ cite }) } : {}) });
   }
-  const lit = outcome === "lit" && !!steps;
+  const lit = outcome === "lit" && Boolean(steps);
   const lines = [];
   if (outcome === "unlit") lines.push(words.unlitLine);
   if (outcome === "fumble") lines.push(words.fumbleLine);
@@ -693,7 +693,6 @@ export function outcomeCardModel({ title, subtitle, words, rows, ids, messageId,
   };
 }
 
-
 /* -------------------------------------------- */
 /*  The engaged card (T10)                       */
 /* -------------------------------------------- */
@@ -804,7 +803,7 @@ function engagedRowOf(r, { words, seat }) {
   const data = { ...r.ids, subject, entryKey: r.entryKey };
   const base = { name: r.bearerNames, ...(r.bearersTip ? { nameTooltip: r.bearersTip } : {}), total: "" };
   // A blank save is a blank cell whose tooltip is the page alone; a no-break space keeps the Save column and its tooltip without a figure.
-  const target = numOrNull(r.target) !== null ? { target: r.target, ...(r.targetTip ? { targetTooltip: r.targetTip } : {}) } : { targetText: "\u00a0", ...(r.targetTip ? { targetTooltip: r.targetTip } : {}) };
+  const target = numOrNull(r.target) !== null ? { target: r.target, ...(r.targetTip ? { targetTooltip: r.targetTip } : {}) } : { targetText: "\u{A0}", ...(r.targetTip ? { targetTooltip: r.targetTip } : {}) };
   const undo = seat.mayUndo?.(r.entry, subject) === true ? [{ action: "itemRun.undo", label: words.undo, icon: "fa-solid fa-rotate-left", data, tooltip: words.undoTip }] : [];
   switch (r.state) {
     case "open": return {

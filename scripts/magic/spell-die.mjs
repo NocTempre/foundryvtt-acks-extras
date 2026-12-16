@@ -26,7 +26,7 @@ export function isCopyOf(copy, source) {
   if (!copy || !source || copy === source) return false;
   const id = cookbookOf(source);
   if (id && cookbookOf(copy) === id) return true;
-  return !!source.uuid && copy._stats?.compendiumSource === source.uuid;
+  return Boolean(source.uuid) && copy._stats?.compendiumSource === source.uuid;
 }
 
 /** The spell's source entry: its library twin, else itself. */
@@ -35,7 +35,7 @@ export const sourceOf = (spell, lookups) => (lookups ? libraryTwin(spell, lookup
 /** Whether the effective row of `rowKey` on `item` is a damage row with no die. */
 export function rowBlankOn(item, rowKey, lookups) {
   const found = keyedRows(rowsOf(item, lookups).rows).find((keyed) => keyed.key === rowKey);
-  return !!found && damageBlank(found.row);
+  return Boolean(found) && damageBlank(found.row);
 }
 
 /** Every spell item the world holds outside a compendium and an unlinked token: world items, then each world actor's own. */
@@ -65,7 +65,7 @@ export function planKeepForAll(spell, rowKey, { lookups, items = worldSpells() }
 }
 
 /** Whether the source entry sits in a locked compendium, where it cannot be written. */
-export const entryLocked = (source) => !!source?.pack && !!game.packs?.get?.(source.pack)?.locked;
+export const entryLocked = (source) => Boolean(source?.pack) && Boolean(game.packs?.get?.(source.pack)?.locked);
 
 /** How many places a Judge's save would write: the blank copies and the entry when it is blank and can be written. */
 export const blankCount = (plan) => plan.blank.length + (plan.entryBlank && !entryLocked(plan.source) ? 1 : 0);
@@ -80,8 +80,8 @@ export async function keepOn(item, rowKey, die) {
   try {
     await item.setFlag(MODULE_ID, FLAG_SPELL_DIE, { ...keptDiceOf(item), [rowKey]: die });
     return true;
-  } catch (err) {
-    console.warn(`${MODULE_ID} | a spell's damage die was not kept`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | a spell's damage die was not kept`, error);
     return false;
   }
 }

@@ -19,6 +19,7 @@ globalThis.Roll = class {
   constructor(formula) {
     this.formula = formula;
   }
+
   async evaluate() {
     this.total = 7;
     this.result = "7";
@@ -67,15 +68,19 @@ class Coll {
   constructor(list = []) {
     this.map = new Map(list.map((x) => [x.id, x]));
   }
+
   get(id) {
     return this.map.get(id);
   }
+
   has(id) {
     return this.map.has(id);
   }
+
   delete(id) {
     this.map.delete(id);
   }
+
   [Symbol.iterator]() {
     return this.map.values();
   }

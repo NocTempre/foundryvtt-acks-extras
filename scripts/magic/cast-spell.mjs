@@ -144,8 +144,8 @@ const UUID_REF = /^(uuid:|Actor\.|Compendium\.)/;
 async function waitFor(wait) {
   try {
     await wait();
-  } catch (err) {
-    console.error(`${MODULE_ID} | a cast's wait failed; the cast does not wait for it`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | a cast's wait failed; the cast does not wait for it`, error);
   }
 }
 
@@ -791,7 +791,7 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
   const resolving = turnMoment === MOMENT.resolve && Boolean(declaration.valid);
   // A declaration stored with a tradition is read through it again; a record without one resolves under the tradition the world gave.
   const declaredThrough = resolving ? (declaration.valid.pending?.tradition ?? null) : null;
-  // eslint-disable-next-line require-atomic-updates -- a fresh read of the world under the declared tradition, not derived from the stale one
+
   if (declaredThrough && declaredThrough !== world.tradition?.key) world = await deps.read(spell, { ...options, tradition: declaredThrough });
   // A declaration being resolved answers for itself (below), invocation level included, and the context starts from it.
   const declared = resolving ? answerFromPending(declaration.valid.pending) : null;
@@ -893,7 +893,7 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
   // A declaration being resolved answers for itself, on the targets it declared: they are found again by uuid, are the seat's targets from here on (the canvas shows them) and are not read from the user's targets again unless the dialog opens. A record written before targets were stored reads the seat's targets as they stand.
   let gone = [];
   if (declared?.targets) {
-    const found = deps.declaredTargets ? await deps.declaredTargets(declared.targets, world) : { tokens: (world.tokens ?? []).filter((t) => declared.targets.includes(t.uuid)), gaps: world.gaps ?? {}, gone: declared.targets.filter((u) => !(world.tokens ?? []).some((t) => t.uuid === u)) };
+    const found = deps.declaredTargets ? await deps.declaredTargets(declared.targets, world) : { tokens: (world.tokens ?? []).filter((t) => declared.targets.includes(t.uuid)), gaps: world.gaps ?? {}, gone: declared.targets.filter((u) => (world.tokens ?? []).every((t) => !(t.uuid === u))) };
     seat = { tokens: found.tokens, gaps: found.gaps ?? {} };
     gone = found.gone ?? [];
     await deps.retarget?.(seat.tokens);
@@ -995,7 +995,7 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
   // What the seat's answer names is held to the world as the stored one is: a missing document is dropped.
   if (answer.procedure && BUCKETS_KEY in answer.procedure) answer = { ...answer, procedure: { ...answer.procedure, [BUCKETS_KEY]: await withoutMissing(answer.procedure, deps.holds) } };
   // The bucket may have changed while the dialog was open, and a cast reads the seat's targets as they stand now. A declaration that fits keeps the seat it declared.
-  // eslint-disable-next-line require-atomic-updates -- a fresh read of the bucket after the dialog, not derived from the stale seat
+
   if (!storedFits) seat = readSeat();
 
   // A summoning's pick: the answer's own, else the declaration's, else the shelf prompt. A cancel ends the cast with nothing spent.
@@ -1027,7 +1027,7 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
     return { ...judgeSummon(summonRows, picked, { source, level: casterLvl, at: invAt, refused }), conjuration: summonIsConjuration(summonRows, { source, sourceRef: picked.ref }), sourceUuid: String(source?.uuid ?? picked.ref), name: String(source?.name ?? offer.creatures.find((c) => c.value === picked.ref)?.name ?? "").trim() };
   };
 
-  const mode =modeKeys.includes(answer.mode) ? answer.mode : CAST_MODES.normal;
+  const mode = modeKeys.includes(answer.mode) ? answer.mode : CAST_MODES.normal;
   // The rows are kept at the invocation level the answer holds, and the figures the gates read are taken at it.
   const invocation = levelFor(mode, answer.invocationLevel);
   const at = { invocationLevel: invocation.value };
@@ -1100,8 +1100,8 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
   // The cast, or the declaring of it, ends what the caster holds by concentration, before any record of this cast.
   try {
     await deps.endHeld?.(caster);
-  } catch (err) {
-    console.error(`${MODULE_ID} | the caster's concentration could not be ended by a cast`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | the caster's concentration could not be ended by a cast`, error);
   }
   if (resolving) await deps.declare?.finish({ caster, record: declaration.valid, combat: world.combat, combatant: world.combatant });
   else if (moment === MOMENT.resolve && declaration.lost) await deps.declare?.finish({ caster, record: declaration.lost, combat: world.combat, combatant: world.combatant });
@@ -1197,8 +1197,8 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
     const request = { casterUuid: caster.uuid, spellUuid: spell.uuid, castId, sceneId: sealPick.sceneId, wallId: sealPick.wallId, rangeFeet: sealPick.over ? null : sealRange };
     try {
       sealed = (await stepOf(SEAL_ROW_TYPE)({ request, caster, spell, castId }, deps)) ?? { ok: false, reason: "noGm" };
-    } catch (err) {
-      console.error(`${MODULE_ID} | the seal was not written`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | the seal was not written`, error);
       sealed = { ok: false, reason: "failed" };
     }
     if (!sealed.ok) {
@@ -1325,8 +1325,8 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
       : spellEffectData(lightBands ? { ...made, light: { bands: lightBands, cite: card.cite } } : made);
     try {
       await deps.record(caster, data);
-    } catch (err) {
-      console.error(`${MODULE_ID} | the cast record was not written`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | the cast record was not written`, error);
     }
   }
 
@@ -1683,4 +1683,3 @@ export function registerCastSpell(claim = {}) {
   unregister = off;
   return off;
 }
-

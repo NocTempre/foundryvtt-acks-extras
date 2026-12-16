@@ -308,7 +308,7 @@ const CASES = [
     notErr: [/notes\.md is still on disk/u],
   }),
   fragmentCase("runtime changes with an empty section are refused", {
-    work: { "lang/en.json": "{}\n", "CHANGELOG.md": `${LOG_BASE_CHANGELOG.replace("## 11.14.5", `## ${TODAY}\n\n### Fixed\n\n## 11.14.5`)}` },
+    work: { "lang/en.json": "{}\n", "CHANGELOG.md": LOG_BASE_CHANGELOG.replace("## 11.14.5", `## ${TODAY}\n\n### Fixed\n\n## 11.14.5`) },
     stage: [],
     status: 1,
     err: [new RegExp(`FAIL changelog-compiled: runtime files changed since v11\\.14\\.5 \\(lang/en\\.json\\) but CHANGELOG\\.md holds no bullet under ${TODAY_RE}`, "u")],
@@ -580,9 +580,9 @@ try {
         if (own.length) own.push(`stdout: ${r.stdout.trim() || "(empty)"}`, `stderr: ${r.stderr.trim() || "(empty)"}`);
         problems.push(...own.map((p) => (n ? `[${run.args.join(" ")}] ${p}` : p)));
       }
-    } catch (e) {
+    } catch (error) {
       // A case that throws is that case's failure, and the cases after it still run.
-      problems.push(`threw: ${String(e.stack ?? e).split("\n").slice(0, 4).join("\n  ")}`);
+      problems.push(`threw: ${String(error.stack ?? error).split("\n").slice(0, 4).join("\n  ")}`);
     }
     if (problems.length) {
       failures++;

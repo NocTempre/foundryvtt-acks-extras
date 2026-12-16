@@ -105,7 +105,7 @@ const maps = { ...FLIGHT, ...FORMATION, ...SURVIVAL, ...SEARCHING, ...CITY, ...F
 check("thirteen documents declare what they assemble", Object.keys(maps).length === 13);
 for (const [docId, map] of Object.entries(maps)) {
   const extractions = TABLE_EXTRACTIONS[docId]?.tables;
-  check(`${docId}: an extraction document exists`, !!extractions);
+  check(`${docId}: an extraction document exists`, Boolean(extractions));
   const unknown = Object.values(map).flat().filter((raw) => !(raw in extractions));
   eq(`${docId}: every raw table named is an extraction`, unknown, []);
   const shadowed = Object.keys(map).filter((key) => key in extractions);

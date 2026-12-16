@@ -13,7 +13,7 @@
 import assert from "node:assert/strict";
 
 let passed = 0;
-const test = async (name, fn) => { await fn(); passed++; console.log("ok   " + name); };
+const test = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
 
 const GM = { id: "gm", isGM: true };
 const PLAYER = { id: "player", isGM: false };
@@ -189,7 +189,7 @@ await test("on the GM's seat an actor-less combatant is stood in for while core 
   }
   assert.deepEqual([coreRuns.length, combat.round], [1, 2]);
   assert.equal(orphan.actor, null);
-  assert.equal(Object.prototype.hasOwnProperty.call(orphan, "actor"), false);
+  assert.equal(Object.hasOwn(orphan, "actor"), false);
 });
 
 await test("the refusal reads the request alone: no combat, and the Judge's own request is not turn-checked", async () => {

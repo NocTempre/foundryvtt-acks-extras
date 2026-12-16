@@ -17,9 +17,9 @@ async function test(name, fn) {
     await fn();
     passed++;
     console.log(`ok   ${name}`);
-  } catch (err) {
+  } catch (error) {
     failed++;
-    console.log(`FAIL ${name}\n     ${err?.stack ?? err}`);
+    console.log(`FAIL ${name}\n     ${error?.stack ?? error}`);
   }
 }
 

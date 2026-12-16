@@ -260,7 +260,7 @@ check("a withdrawal of nothing announces nothing", fired.length === 0);
   await rows.rowsSettled({ timeoutMs: 25 });
   check("a publication that never lands releases the action after its bound", Date.now() - started >= 20 && Date.now() - started < 2000);
   check("and the release is reported", warned.length === 1 && String(warned[0][0]).includes("not published within 25 ms"));
-  check("the default bound is long enough for a library that loads in tens of seconds", rows.ROWS_WAIT_MS >= 30000);
+  check("the default bound is long enough for a library that loads in tens of seconds", rows.ROWS_WAIT_MS >= 30_000);
 
   // A failed publisher settles the action too.
   const savedErr = console.error;

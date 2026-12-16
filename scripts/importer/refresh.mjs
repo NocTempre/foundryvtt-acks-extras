@@ -55,10 +55,10 @@ function dropPath(node, keys) {
  * writes the stamped shape, so a second run passes over what the first settled.
  */
 export function handWrittenProse(html) {
-  return !!stripBookText(html)
-    .replace(/<\/?(?:p|br|div|span)\b[^>]*>/gi, " ")
-    .replace(/&nbsp;|&#160;/gi, " ")
-    .trim();
+  return Boolean(stripBookText(html)
+    .replaceAll(/<\/?(?:p|br|div|span)\b[^>]*>/gi, " ")
+    .replaceAll(/&nbsp;|&#160;/gi, " ")
+    .trim());
 }
 
 /**
@@ -291,7 +291,7 @@ export function actorPolicy(built) {
 /** A build's embedded document, stamped as the module's so the next repair rewrites it. */
 export const asMinted = (doc) => ({
   ...doc,
-  flags: { ...(doc.flags ?? {}), [MODULE_ID]: { ...(doc.flags?.[MODULE_ID] ?? {}), minted: true } },
+  flags: { ...doc.flags, [MODULE_ID]: { ...doc.flags?.[MODULE_ID], minted: true } },
 });
 
 /**
@@ -555,7 +555,7 @@ export function refreshPlan(source, built, policy = {}) {
   // What the write carries is what the stamp records: a field kept above was
   // dropped from the payload and keeps the sum of what the import last wrote.
   const sumsWritten = { ...fieldSums(system, STAMPED_SYSTEM, "system"), ...fieldSums(flagUpdate, MONSTER_PROSE, "flags") };
-  if (Object.keys(sumsWritten).length) flagUpdate.cookbook = { ...(flagUpdate.cookbook ?? {}), sums: sumsWritten };
+  if (Object.keys(sumsWritten).length) flagUpdate.cookbook = { ...flagUpdate.cookbook, sums: sumsWritten };
   if (Object.keys(flagUpdate).length) update.flags = { [MODULE_ID]: flagUpdate };
 
   const kept = new Set(keep);
@@ -566,7 +566,7 @@ export function refreshPlan(source, built, policy = {}) {
   const replace = {};
   for (const collection of minted) {
     const have = source?.[collection] ?? [];
-    const isMinted = (doc) => !!doc?.flags?.[MODULE_ID]?.minted;
+    const isMinted = (doc) => Boolean(doc?.flags?.[MODULE_ID]?.minted);
     // A document without `minted` stays, and stands in for the build's
     // document it matches: an effect by the changes it carries (one a Judge
     // took over no longer carries `minted`, and a second effect carrying the
@@ -625,7 +625,7 @@ export const rowTakeKey = (path, key) => `${path}[${key}]`;
 function keyedSites(path, built, stored) {
   const walk = (segs, b, s, prefix) => {
     const at = segs.indexOf("*");
-    if (at < 0) return segs.length ? [{ path: prefix + segs.join("."), built: b, stored: s, tail: segs.join(".") }] : [];
+    if (at === -1) return segs.length ? [{ path: prefix + segs.join("."), built: b, stored: s, tail: segs.join(".") }] : [];
     const head = segs.slice(0, at);
     const rest = segs.slice(at + 1);
     const rows = head.length ? getPath(b, head.join(".")) : b;
@@ -679,8 +679,8 @@ const withoutMarks = ({ origin, unread, key, ...rest } = {}) => rest;
 export function mergeRowsByOrigin(stored, fresh, { retired = [], take = new Set(), force = false } = {}) {
   const have = Array.isArray(stored) ? stored : [];
   const built = Array.isArray(fresh) ? fresh : [];
-  const gone = new Set(retired ?? []);
-  const taken = (key) => force || !!take?.has?.(key);
+  const gone = new Set(retired);
+  const taken = (key) => force || Boolean(take?.has?.(key));
   const keyOf = (row) => (typeof row?.key === "string" ? row.key : "");
   const twins = new Map(built.filter((row) => keyOf(row)).map((row) => [keyOf(row), row]));
   const kept = [];
@@ -714,7 +714,7 @@ export function mergeRowsByOrigin(stored, fresh, { retired = [], take = new Set(
     const key = keyOf(row);
     if (key && placed.has(key)) {
       const at = out.findIndex((r) => keyOf(r) === key);
-      if (at >= 0) after = at;
+      if (at !== -1) after = at;
       continue;
     }
     if (key && gone.has(key) && !taken(key)) {
@@ -807,8 +807,8 @@ export async function refreshImported(doc, built, policy = {}) {
     await policy.beforeWrite?.(doc);
     if (Object.keys(plan.update).length) await doc.update(plan.update);
     for (const [collection, replacement] of Object.entries(plan.replace)) await applyReplace(doc, collection, replacement);
-  } catch (err) {
-    console.error(`${MODULE_ID} | repair of ${doc.name} failed`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | repair of ${doc.name} failed`, error);
     return { ...plan, refused: "error" };
   }
   return plan;
@@ -916,7 +916,7 @@ export function decidedPolicy(source, built, policy, { decision = null, uuid = "
   const takeLeaves = new Set();
   // A kept row's path names its entry once each `[key]` of a keyed array is read as `.*`.
   const entryAt = (path) => {
-    const plain = path.replace(/\[[^\]]*\]/g, ".*");
+    const plain = path.replaceAll(/\[[^\]]*\]/g, ".*");
     const entry = (policy.mergeByOrigin ?? []).find((e) => (typeof e === "string" ? e : e.rows) === plain);
     return typeof entry === "object" ? entry : {};
   };
@@ -946,7 +946,7 @@ export function decidedPolicy(source, built, policy, { decision = null, uuid = "
       proseFlags: (policy.proseFlags ?? []).filter((p) => !taken.has(`flags.${p}`)),
       takeRows,
       takeLeaves,
-      ...(library ? { name: false, takeName: !!identity.name, takeImg: !!identity.img } : {}),
+      ...(library ? { name: false, takeName: Boolean(identity.name), takeImg: Boolean(identity.img) } : {}),
     },
     edits,
   };

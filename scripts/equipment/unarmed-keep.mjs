@@ -16,7 +16,7 @@ const loc = makeLoc(LANG);
 const KEEP_PERMISSION = "SETTINGS_MODIFY";
 
 /** Whether this seat may keep a die for the world. */
-export const mayKeepUnarmedDie = () => !!game.user?.can?.(KEEP_PERMISSION);
+export const mayKeepUnarmedDie = () => Boolean(game.user?.can?.(KEEP_PERMISSION));
 
 /**
  * Which keep this seat is offered for a strike by `actor`: `"world"` where it
@@ -43,8 +43,8 @@ export async function keepUnarmedDie(die) {
     if (typeof svc?.setOverride !== "function") throw new Error("no provider can write an override");
     await svc.setOverride(RULEDATA_DOC, PRINTED_FIGURE_TABLES.unarmed, { damage: die }, { sourceName: "unarmed strike prompt" });
     return true;
-  } catch (err) {
-    console.warn(`${MODULE_ID} | the unarmed die was not kept`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | the unarmed die was not kept`, error);
     notifyFault("warn", loc("damagePrompt.keepFailed"));
     return false;
   }
@@ -61,8 +61,8 @@ export async function keepCharacterDie(actor, die) {
   try {
     await actor.setFlag(MODULE_ID, ACTOR_FLAGS.UNARMED_DIE, die);
     return true;
-  } catch (err) {
-    console.warn(`${MODULE_ID} | the character's unarmed die was not kept`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | the character's unarmed die was not kept`, error);
     notifyFault("warn", loc("damagePrompt.keepCharacterFailed", { name: actor?.name ?? "" }));
     return false;
   }
@@ -78,8 +78,8 @@ export async function clearCharacterDie(actor) {
   try {
     await actor.unsetFlag(MODULE_ID, ACTOR_FLAGS.UNARMED_DIE);
     return true;
-  } catch (err) {
-    console.warn(`${MODULE_ID} | the character's unarmed die was not cleared`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | the character's unarmed die was not cleared`, error);
     return false;
   }
 }

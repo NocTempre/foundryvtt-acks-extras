@@ -42,7 +42,6 @@ export const MAP_FLAG = "map";
 
 const loc = makeLoc("ACKS-FORMATION");
 
-
 /* -------------------------------------------- */
 /*  Warp                                        */
 /* -------------------------------------------- */
@@ -158,7 +157,7 @@ export async function exploredDocs(sceneId, level, { user = null } = {}) {
  */
 export async function writeExplored(doc, explored) {
   const collection = game.collections.get("FogExploration");
-  const seat = !!collection && !collection.has(doc.id);
+  const seat = Boolean(collection) && !collection.has(doc.id);
   if (seat) collection.set(doc.id, doc);
   try {
     await doc.update({ explored, timestamp: Date.now() }, { loadFog: false });
@@ -208,12 +207,12 @@ async function refreshOwnExploration(sceneId, level) {
 /* -------------------------------------------- */
 
 function viewingScene(formation) {
-  return !!formation.sceneId && canvas?.scene?.id === formation.sceneId;
+  return Boolean(formation.sceneId) && canvas?.scene?.id === formation.sceneId;
 }
 
 /** True while a combat holds the party: its flag is up, or a member stands deployed for one. */
 export function heldByCombat(record) {
-  return !!record?.combat?.active || !!record?.members?.some((m) => m?.deployedCombatId);
+  return Boolean(record?.combat?.active) || Boolean(record?.members?.some((m) => m?.deployedCombatId));
 }
 
 /** Create the working Map item and register the session on the formation. */

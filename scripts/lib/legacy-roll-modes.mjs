@@ -202,9 +202,9 @@ function span(kind, swap, call) {
   let result;
   try {
     result = call();
-  } catch (err) {
+  } catch (error) {
     if (got) releaseSetting(kind);
-    throw err;
+    throw error;
   } finally {
     if (swap) rollModesDepth -= 1;
     if (swapping) {

@@ -54,7 +54,7 @@ export function daysUntil(t1, t0 = now()) {
  * grants the world-settings permission. Core keeps the clock apart from the
  * other world settings, so it lets a Judge write it whatever that permission says.
  */
-export const mayAdvanceTime = () => !!game.user?.isGM || !!game.user?.can?.("SETTINGS_MODIFY");
+export const mayAdvanceTime = () => Boolean(game.user?.isGM) || Boolean(game.user?.can?.("SETTINGS_MODIFY"));
 
 /**
  * Advance the shared world clock for a seat that may (`mayAdvanceTime`), gated

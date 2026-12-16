@@ -87,8 +87,8 @@ Hooks.once("init", () => {
       `${T}/chat/throw-card.hbs`,
       `${T}/chat/event-card.hbs`,
     ]);
-  } catch (err) {
-    console.warn(`${MODULE_ID} | template preload skipped`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | template preload skipped`, error);
   }
 
   // Re-skin the core character sheet's Hirelings tab as a grid of Follower
@@ -110,8 +110,8 @@ Hooks.once("setup", async () => {
   if (globalThis.acksExtras?.lib?.tables) {
     try {
       initTables(THROWS_DATA);
-    } catch (err) {
-      console.error(`${MODULE_ID} | failed to register throws automation`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | failed to register throws automation`, error);
     }
     // Declare the tables this module reads, so the materialize flow can
     // generate EMPTY placeholders for expected-but-missing ones.
@@ -123,8 +123,8 @@ Hooks.once("setup", async () => {
       globalThis.acksExtras?.lib.tables.expectTables?.("slavery", ["commonSlaves", "slaveTroopCosts", "slaveLoyalty", "soldierRules"]);
       globalThis.acksExtras?.lib.tables.expectTables?.("settlement", ["marketClassByFamilies"]);
       globalThis.acksExtras?.lib.tables.expectTables?.("followers", ["arrivalLevel", "platoonSize", "followersByClass", "troopTypeTables", "companionLevel", "followerLoyalty"]);
-    } catch (err) {
-      console.warn(`${MODULE_ID} | expectTables failed`, err);
+    } catch (error) {
+      console.warn(`${MODULE_ID} | expectTables failed`, error);
     }
   }
 
@@ -227,7 +227,7 @@ Hooks.once("ready", () => {
     if (!yes) return;
     (async () => {
       for (const employer of allEmployers()) await enrollNewcomers(employer);
-    })().catch((err) => console.error(`${MODULE_ID} | adopting pre-existing hirelings failed`, err));
+    })().catch((error) => console.error(`${MODULE_ID} | adopting pre-existing hirelings failed`, error));
   });
 
   // Hires accepted while no seat could create actors (players hiring with
@@ -235,7 +235,7 @@ Hooks.once("ready", () => {
   void primary.then((yes) => {
     if (!yes) return;
     for (const location of game.actors.filter((a) => a.type === LOCATION_TYPE)) {
-      materializePendingHires(location).catch((err) => console.error(`${MODULE_ID} | pending-hire sweep failed`, err));
+      materializePendingHires(location).catch((error) => console.error(`${MODULE_ID} | pending-hire sweep failed`, error));
     }
   });
 
@@ -263,8 +263,8 @@ Hooks.once("ready", () => {
         (locations.find((l) => l.testUserPermission?.(game.user, "OBSERVER")) ?? locations[0])?.sheet?.render(true);
       },
     });
-  } catch (err) {
-    console.warn(`${MODULE_ID} | chat command registration failed`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | chat command registration failed`, error);
   }
 });
 

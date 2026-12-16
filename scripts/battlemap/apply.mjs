@@ -143,7 +143,7 @@ export function solveGridCalibration(scene, fit, { gridSize, outputFeet, mapCell
 
   // Solved off a clone with shift zeroed, so sceneX/sceneY report the
   // pre-shift padding-rounded origin.
-  const clone = scene.clone({ width, height, shiftX: 0, shiftY: 0, "grid.size": G }, { keepId: true });
+  const clone = scene.clone({ width, height, "shiftX": 0, "shiftY": 0, "grid.size": G }, { keepId: true });
   const dims = clone.getDimensions();
   const shiftX = solveShift({ origin: dims.sceneX, phase: fit.phaseX, factor: fx, gridSize: G });
   const shiftY = solveShift({ origin: dims.sceneY, phase: fit.phaseY, factor: fy, gridSize: G });
@@ -276,7 +276,7 @@ export async function writeSetup(scene, { solution, update }, { family, autoScal
   const gridCells = options.autoReposition ? captureGridCells(scene) : null;
   await scene.update({
     ...update,
-    ...setupPatch({ calibrated: true, distance: solution.distance, autoScale: !!autoScale }),
+    ...setupPatch({ calibrated: true, distance: solution.distance, autoScale: Boolean(autoScale) }),
   }, options);
 
   const typeKept = solution.gridType == null || scene.grid.type === solution.gridType;

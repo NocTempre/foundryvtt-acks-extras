@@ -12,7 +12,7 @@ import { BOOKS } from "./books.mjs";
  * The candidate is normalized so the titles in BOOKS stay the spaced, printed
  * ones.
  */
-const spacedName = (name) => name.replace(/[_.-]+/g, " ").replace(/\s+/g, " ").trim();
+const spacedName = (name) => name.replaceAll(/[_.-]+/g, " ").replaceAll(/\s+/g, " ").trim();
 
 /**
  * Work out which picked file answers which waiting book.
@@ -41,7 +41,7 @@ export function matchFilesToBooks(files, pendingIds, records) {
   const tests = [
     (bookId, file) => {
       const name = records.get(bookId)?.name;
-      return !!name && name.toLowerCase() === file.name.toLowerCase();
+      return Boolean(name) && name.toLowerCase() === file.name.toLowerCase();
     },
     (bookId, file) => {
       const size = records.get(bookId)?.size;
@@ -53,7 +53,7 @@ export function matchFilesToBooks(files, pendingIds, records) {
     for (const bookId of pendingIds) {
       if (matched.has(bookId)) continue;
       const index = files.findIndex((file, i) => !used.has(i) && test(bookId, file));
-      if (index < 0) continue;
+      if (index === -1) continue;
       matched.set(bookId, files[index]);
       used.add(index);
     }

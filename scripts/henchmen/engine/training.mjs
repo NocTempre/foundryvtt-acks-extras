@@ -117,8 +117,8 @@ const problemText = (code) => loc(`problem.${code}`);
  * @param {{trainerUuid: string, type: string, count: number}} pick
  * @returns {Promise<{ok: boolean, reason?: string}>}
  */
-export const beginTraining = henchmenSets.wages.command(async function beginTraining(group, stackKey, { trainerUuid, type, count }) {
-  const judge = !!game.user?.isGM;
+export const beginTraining = henchmenSets.wages.command(async (group, stackKey, { trainerUuid, type, count }) => {
+  const judge = Boolean(game.user?.isGM);
   const stack = group?.system?.stackOf?.(stackKey);
   const refuse = (reason, key = reason, data) => {
     tell("warn", `refused.${key}`, data);
@@ -183,8 +183,8 @@ function trainedSnapshot(type, row, hd) {
  * @param {string} stackKey
  * @returns {Promise<{ok: boolean, reason?: string, key?: string}>}
  */
-export const finishTraining = henchmenSets.wages.command(async function finishTraining(group, stackKey) {
-  const judge = !!game.user?.isGM;
+export const finishTraining = henchmenSets.wages.command(async (group, stackKey) => {
+  const judge = Boolean(game.user?.isGM);
   const stack = group?.system?.stackOf?.(stackKey);
   const batch = stack?.service?.training;
   if (!batch) return { ok: false, reason: "stack" };
@@ -219,7 +219,7 @@ export const finishTraining = henchmenSets.wages.command(async function finishTr
     made.kit = {};
     made.inspected = { until: null, bonus: null };
     const { training, ...rest } = from.service ?? {};
-    from.service = { ...rest, trained: { ...(rest.trained ?? {}), [type]: (Number(rest.trained?.[type]) || 0) + n } };
+    from.service = { ...rest, trained: { ...rest.trained, [type]: (Number(rest.trained?.[type]) || 0) + n } };
   });
   if (!key) {
     tell("warn", "refused.count");
@@ -273,7 +273,7 @@ export function inspectable(group, inspector) {
  * @param {string} inspectorUuid
  * @returns {Promise<{ok: boolean, reason?: string, bodies?: number}>}
  */
-export const inspectUnit = henchmenSets.wages.command(async function inspectUnit(group, inspectorUuid) {
+export const inspectUnit = henchmenSets.wages.command(async (group, inspectorUuid) => {
   const inspector = docOf(inspectorUuid);
   if (!group || !inspector) return { ok: false, reason: "people" };
   if (!group.isOwner || !inspector.isOwner) {

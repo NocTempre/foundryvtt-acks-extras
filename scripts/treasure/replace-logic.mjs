@@ -13,7 +13,7 @@
  */
 
 /** The most search nodes one seed's exact subset search may visit before it keeps the best set found. */
-export const REPLACE_NODE_LIMIT = 200000;
+export const REPLACE_NODE_LIMIT = 200_000;
 
 const cents = (gp) => Math.round((Number(gp) || 0) * 100);
 const gpOf = (c) => c / 100;
@@ -30,7 +30,7 @@ function bestSet(rows, k, target) {
   const reach = rows.map((_, i) => {
     const desc = rows.slice(i).map((r) => r.c).sort((a, b) => b - a);
     const out = [0];
-    for (const c of desc) out.push(out[out.length - 1] + c);
+    for (const c of desc) out.push(out.at(-1) + c);
     return out;
   });
   let best = null;

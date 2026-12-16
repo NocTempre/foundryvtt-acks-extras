@@ -160,8 +160,8 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
     // build it came from, while it still holds the priced figure at 2nd level.
     const build = this.document.getFlag(MODULE_ID, "xpBuild");
     const second = (sys.levels ?? []).find((r) => r.level === 2)?.xp;
-    context.xpTip =
-      build && second === build.base
+    context.xpTip
+      = build && second === build.base
         ? game.i18n.format(`${LANG_PREFIX}.sheet.xpBuildTip`, {
             ...build,
             magic: build.magic || game.i18n.localize(`${LANG_PREFIX}.sheet.xpBuildNoMagic`),
@@ -214,7 +214,7 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
     const tables = builderTables();
     const b = sys.builder ?? {};
     context.builderState = b;
-    context.builderHasTables = !!tables;
+    context.builderHasTables = Boolean(tables);
     const magicTypes = tables?.magicTypes ?? {};
     context.magicTypeKeys = Object.keys(magicTypes);
     context.builderMagic = (b.magic ?? []).map((m, index) => ({
@@ -234,14 +234,14 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
     // The stored race stays an option whatever the list holds: a select with
     // none for it submits the first option and the next edit blanks the field.
     if (sys.race && !boundRace) context.builderRaces.unshift({ value: sys.race, label: sys.race, selected: true });
-    context.raceUnresolved = !!sys.race && !boundRace && !races.failed?.length;
+    context.raceUnresolved = Boolean(sys.race) && !boundRace && !races.failed?.length;
     context.builderTradeoffs = (tables?.tradeoffs ?? []).map((row) => ({
       key: row.key,
       label: row.label ?? row.key,
       checked: (b.tradeoffs ?? []).includes(row.key),
     }));
     context.builderUnknownTradeoffs = (b.tradeoffs ?? []).filter(
-      (key) => !(tables?.tradeoffs ?? []).some((row) => row.key === key),
+      (key) => (tables?.tradeoffs ?? []).every((row) => !(row.key === key)),
     );
     context.builderPowers = (b.powers ?? []).map((p, index) => ({
       index,
@@ -376,7 +376,7 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
         enc: t.enc,
         bundle: t.bundle,
         bundleName: bundleDoc?.name ?? null,
-        bundleMissing: !!t.bundle && !bundleDoc,
+        bundleMissing: Boolean(t.bundle) && !bundleDoc,
         bundleContents: (bundleDoc?.system?.itemList ?? []).map((r) =>
           (r.quantity || 1) > 1 ? `${r.name} ×${r.quantity}` : r.name,
         ),
@@ -500,21 +500,21 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
    * Nested-array paths are keyed with N standing for any index
    * ("casting.N.slots"), matched after the live path's indices are erased. */
   static #ROW_DEFAULTS = {
-    levels: (sys) => ({ level: (sys.levels?.at(-1)?.level ?? 0) + 1 }),
-    saves: (sys) => ({ minLevel: (sys.saves?.at(-1)?.maxLevel ?? 0) + 1 }),
-    attack: (sys) => ({ minLevel: (sys.attack?.at(-1)?.maxLevel ?? 0) + 1 }),
-    awards: (sys) => ({ atLevel: sys.awards?.at(-1)?.atLevel ?? 1 }),
-    requirements: () => ({}),
-    ladders: () => ({}),
-    casting: () => ({ key: "arcane", kind: "vancian" }),
-    templates: (sys) => {
+    "levels": (sys) => ({ level: (sys.levels?.at(-1)?.level ?? 0) + 1 }),
+    "saves": (sys) => ({ minLevel: (sys.saves?.at(-1)?.maxLevel ?? 0) + 1 }),
+    "attack": (sys) => ({ minLevel: (sys.attack?.at(-1)?.maxLevel ?? 0) + 1 }),
+    "awards": (sys) => ({ atLevel: sys.awards?.at(-1)?.atLevel ?? 1 }),
+    "requirements": () => ({}),
+    "ladders": () => ({}),
+    "casting": () => ({ key: "arcane", kind: "vancian" }),
+    "templates": (sys) => {
       const last = sys.templates?.at(-1);
       // The first band opens at the lowest total the imported template die can
       // roll, or at 1 with none imported; each next one follows the last.
       const min = last ? (Number(last.rollMax) || 0) + 1 : (dieSpan(templateDie())?.min ?? 1);
       return { rollMin: min, rollMax: min };
     },
-    paths: () => ({ key: "", label: "", source: "", options: [] }),
+    "paths": () => ({ key: "", label: "", source: "", options: [] }),
     "paths.N.options": () => ({ key: "", label: "", training: { weapons: [], armour: "", styles: [] } }),
     "casting.N.slots": () => ({ atLevel: 1 }),
     "casting.N.pool": () => ({ atLevel: 1 }),
@@ -626,8 +626,7 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
       }
       t.bundle = dropped.uuid;
       stripRepresented(t, dropped);
-    }
-    else if (dropped.type === ITEM_TYPE.ability) t.abilities = fill(t.abilities ?? [], "ability", { ref: refOf(dropped), name: dropped.name, rank: 1 });
+    } else if (dropped.type === ITEM_TYPE.ability) t.abilities = fill(t.abilities ?? [], "ability", { ref: refOf(dropped), name: dropped.name, rank: 1 });
     else if ([ITEM_TYPE.weapon, ITEM_TYPE.armor, ITEM_TYPE.item].includes(dropped.type)) t.items = fill(t.items ?? [], "item", { ref: refOf(dropped), name: dropped.name, qty: 1 });
     else if (dropped.type === ITEM_TYPE.spell) t.spells = fill(t.spells ?? [], "spell", { uuid: dropped.uuid, name: dropped.name });
     else return rejectDrop(dropped, "templateDrop");

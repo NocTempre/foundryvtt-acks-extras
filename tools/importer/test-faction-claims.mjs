@@ -181,7 +181,7 @@ reset();
   check("the map's quarter ids are the ones the organisations step reads", count(/districtIds = quarterPlaceIds\(bookId, extraction\)/g), 1);
   const start = src.indexOf("async function cookbookImportFactions(");
   const body = src.slice(start, src.indexOf("\n}\n", start));
-  ok("the organisations step claims from the held maps", /claimHeldMaps\(bookId\)/.test(body));
+  ok("the organisations step claims from the held maps", body.includes("claimHeldMaps(bookId)"));
   ok("and does it after the organisations exist", body.indexOf("claimHeldMaps") > body.indexOf("organisationData("));
 }
 

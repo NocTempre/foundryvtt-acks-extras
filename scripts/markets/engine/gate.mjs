@@ -139,12 +139,12 @@ export function saleCandidates(member, { gm = false } = {}) {
  * @returns {{loads: object[], smuggled: object[]}}
  */
 export function enteringLoads({ members, owners = members, vehicles = [], forSale = [], smuggled = [], sneak = false, gm = false }) {
-  const hidden = new Set(smuggled ?? []);
+  const hidden = new Set(smuggled);
   const out = { loads: [], smuggled: [] };
   const place = (row) => (sneak || hidden.has(row.key) ? out.smuggled : out.loads).push(row);
   const goodOf = (category) => {
     const good = merchandiseFor(category);
-    return { good, tier: good?.tier ?? merchandiseTierOf(category) ?? "common", exempt: !!good?.tariffExempt };
+    return { good, tier: good?.tier ?? merchandiseTierOf(category) ?? "common", exempt: Boolean(good?.tariffExempt) };
   };
   for (const row of manifestOf([...members, ...vehicles], { traderUuid: owners.map((a) => a.uuid) }).rows) {
     const { good, tier, exempt } = goodOf(row.category);
@@ -226,7 +226,7 @@ export const gateTollOf = (location) => (location?.system?.market?.goods?.gateTo
 export function gateTollSwitchOpenTo(location, user = game.user) {
   if (!location || !user) return false;
   if (user.isGM) return true;
-  return cookbookId(location) === "" && !!location.testUserPermission?.(user, "OWNER");
+  return cookbookId(location) === "" && Boolean(location.testUserPermission?.(user, "OWNER"));
 }
 
 /**
@@ -340,7 +340,7 @@ export function entryQuote(location, trader, { vehicles = [], otherSt = 0, forSa
   const ch = characteristicsFor(location.system.marketClass);
   if (!ch) return { error: "noCharacteristics" };
   const { members, owners } = gateHolders(location, trader, { separately, user: requesterOf(requestUserId) });
-  const sneaked = !!sneak;
+  const sneaked = Boolean(sneak);
   const sorted = enteringLoads({ members, owners, vehicles, forSale, smuggled, sneak: sneaked, gm: judgeDeclares(requestUserId) });
   const stay = stayOf(vehicles, { at: stayAt, animals, stabled });
   if (stay.error === "noShp") return { error: "stayNoShp", vehicle: stay.name };
@@ -373,7 +373,7 @@ export function entryQuote(location, trader, { vehicles = [], otherSt = 0, forSa
       Object.assign(quote, { dice, range: { minCp: tariffOn(quote.loads, at("min")).totalCp, maxCp: tariffOn(quote.loads, at("max")).totalCp } });
     }
   }
-  Hooks.callAll(HOOKS.GATE_QUOTE, quote, { location, trader, separately: !!separately });
+  Hooks.callAll(HOOKS.GATE_QUOTE, quote, { location, trader, separately: Boolean(separately) });
   quote.extra = judgeCharges(quote.extra);
   // The lines and the waiver stay the gate's; only the day's fee is the handler's to change.
   quote.stay = { ...stay, privilege: ruledBy, cpPerDay: Math.max(0, Math.round(Number(quote.stay?.cpPerDay) || 0)) };
@@ -417,7 +417,7 @@ export async function settleTariff(quote) {
   const rolls = [];
   for (const tier of TIERS) {
     const formula = quote.dice[tier];
-    if (!formula || !quote.loads.some((l) => tierOf(l) === tier && !l.exempt && l.stones > 0)) continue;
+    if (!formula || quote.loads.every((l) => !(tierOf(l) === tier && !l.exempt && l.stones > 0))) continue;
     const total = (await new Roll(formula).evaluate()).total;
     rates[tier] = total;
     rolls.push({ tier, formula, total });

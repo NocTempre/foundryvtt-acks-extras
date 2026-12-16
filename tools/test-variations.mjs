@@ -33,9 +33,9 @@ const test = (name, fn) => {
   try {
     fn();
     passed++;
-  } catch (err) {
+  } catch (error) {
     console.error(`FAIL ${name}`);
-    throw err;
+    throw error;
   }
 };
 

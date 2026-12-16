@@ -19,8 +19,8 @@ const check = (label, cond) => {
 const throwsWith = (fn, ...parts) => {
   try {
     fn();
-  } catch (err) {
-    return parts.every((p) => String(err.message).includes(p));
+  } catch (error) {
+    return parts.every((p) => String(error.message).includes(p));
   }
   return false;
 };

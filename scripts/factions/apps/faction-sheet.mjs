@@ -63,7 +63,7 @@ export function districtRegionOptions() {
   const out = [];
   for (const scene of game.scenes ?? []) {
     for (const region of scene.regions ?? []) {
-      if (!region.behaviors.some((b) => b.type === DISTRICT_TYPE)) continue;
+      if (region.behaviors.every((b) => !(b.type === DISTRICT_TYPE))) continue;
       out.push({ uuid: region.uuid, label: `${scene.name} › ${region.name}` });
     }
   }
@@ -152,7 +152,7 @@ export class FactionSheet extends PicksMixin(HandlebarsApplicationMixin(ActorShe
     const leader = refOf(readableLeaderUuid(sys, isGM));
     context.leader = leader && { ...leader, gone: leader.missing && !(await actorExists(leader.uuid)) };
     // "+ Make the chieftain" stands beside a deleted leader and in a blank leader line, where a village's Roll recorded the leader's role on this faction.
-    context.leaderMake = hostLeaderLine(actor, { leaderUuid: sys.leaderUuid, gone: !!context.leader?.gone });
+    context.leaderMake = hostLeaderLine(actor, { leaderUuid: sys.leaderUuid, gone: Boolean(context.leader?.gone) });
     context.parent = refOf(sys.parentUuid);
     // The parent picker offers every other faction that would not close a
     // loop. It is a named form field, so it always carries the stored value
@@ -165,11 +165,11 @@ export class FactionSheet extends PicksMixin(HandlebarsApplicationMixin(ActorShe
         .filter((f) => f.uuid !== actor.uuid && (f.uuid === sys.parentUuid || !wouldCycle(actor.uuid, f.uuid, index)))
         .map((f) => opt(f.uuid, f.name, f.uuid === sys.parentUuid)),
     ];
-    if (sys.parentUuid && !factions.some((f) => f.uuid === sys.parentUuid)) {
+    if (sys.parentUuid && factions.every((f) => !(f.uuid === sys.parentUuid))) {
       context.parentOptions.push(opt(sys.parentUuid, context.parent.name, true));
     }
 
-    const held = new Set(sys.controls ?? []);
+    const held = new Set(sys.controls);
     context.controls = (sys.controls ?? []).map((uuid) => {
       const region = fromUuidSync(uuid);
       const scene = region?.parent;
@@ -223,24 +223,24 @@ export class FactionSheet extends PicksMixin(HandlebarsApplicationMixin(ActorShe
     };
     context.strength = isGM || !strength.hidden
       ? {
-        visible: true,
-        hidden: strength.hidden,
-        note: strength.note,
-        columns: strength.columns.map((c, col) => ({ col, label: c.label })),
-        rows: strength.rows.map((r, index) => ({
-          index,
-          level: r.level,
-          label: r.label,
-          head: rowHead(r),
-          counts: r.counts.map((n, col) => ({ col, n })),
-          revenue: r.revenue,
-        })),
-        columnTotals: strengthColumnTotals(strength),
-        total: strengthTotal(strength),
-        revenue,
-        revenueShown: revenue === null ? "" : String(revenue),
-        hasRevenue: revenue !== null || context.canCurate,
-      }
+          visible: true,
+          hidden: strength.hidden,
+          note: strength.note,
+          columns: strength.columns.map((c, col) => ({ col, label: c.label })),
+          rows: strength.rows.map((r, index) => ({
+            index,
+            level: r.level,
+            label: r.label,
+            head: rowHead(r),
+            counts: r.counts.map((n, col) => ({ col, n })),
+            revenue: r.revenue,
+          })),
+          columnTotals: strengthColumnTotals(strength),
+          total: strengthTotal(strength),
+          revenue,
+          revenueShown: revenue === null ? "" : String(revenue),
+          hasRevenue: revenue !== null || context.canCurate,
+        }
       : { visible: false };
 
     // The ledger, and the running total per subject.
@@ -496,7 +496,7 @@ export class FactionSheet extends PicksMixin(HandlebarsApplicationMixin(ActorShe
    * and a blank count into zero.
    */
   async #onStrengthField(target) {
-    const [head, i, field, j] = String(target.dataset.strength ?? "").split(".");
+    const [head, i, field, j] = String(target.dataset.strength ?? "").split(".", 4);
     const s = this.#strength();
     const value = target.value;
     if (head === "note") s.note = value;
@@ -581,7 +581,7 @@ export class FactionSheet extends PicksMixin(HandlebarsApplicationMixin(ActorShe
     event.stopPropagation();
     const target = event.currentTarget;
     const uuid = target.closest("[data-uuid]")?.dataset.uuid;
-    const [array, field] = String(target.dataset.rowField ?? "").split(".");
+    const [array, field] = String(target.dataset.rowField ?? "").split(".", 2);
     if (!uuid || !field) return;
     if (array === "relations") {
       if (field !== "stance" && field !== "note") return;
@@ -629,7 +629,7 @@ export class FactionSheet extends PicksMixin(HandlebarsApplicationMixin(ActorShe
     const presetFaction = preset && isFaction(preset) ? factions.find((f) => f.uuid === preset.uuid) : null;
     const presetParty = preset && !presetFaction ? parties.find((p) => p.uuid === preset.uuid) : null;
     const presetScope = presetFaction ? "faction" : presetParty ? "party" : preset ? "character" : (parties.length ? "party" : "character");
-    if (preset && !presetFaction && !presetParty && !characters.some((c) => c.uuid === preset.uuid)) {
+    if (preset && !presetFaction && !presetParty && characters.every((c) => !(c.uuid === preset.uuid))) {
       characters.unshift({ uuid: preset.uuid, name: preset.name });
     }
     const options = (list, selected) => list.map((o) => `<option value="${esc(o.uuid)}"${o.uuid === selected ? " selected" : ""}>${esc(o.name)}</option>`).join("");

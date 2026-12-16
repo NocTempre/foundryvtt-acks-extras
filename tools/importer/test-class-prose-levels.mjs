@@ -43,7 +43,7 @@ const TABLES = {
 };
 const RACE_COST = 1111;
 const price = buildXp(spec.build, RACE_COST, TABLES, 9, "fighter");
-const EXPECTED = [0, 1406, 2812, 5624, 11248, 22496, 29000, 36000, 43000];
+const EXPECTED = [0, 1406, 2812, 5624, 11_248, 22_496, 29_000, 36_000, 43_000];
 ok(
   "every level is priced: the allocation's costs and its rung's printed cost at 2nd, doubling to the imported level, then the chassis's flat step with the smoothed level rounded",
   JSON.stringify(price?.xp) === JSON.stringify(EXPECTED),
@@ -54,7 +54,7 @@ ok("no tables in the world, no price", buildXp(spec.build, RACE_COST, null, 9, "
 ok("a race cost that is not read prices nothing", buildXp(spec.build, null, TABLES, 9, "fighter") === null);
 const noDivine = { ...TABLES, magicTypes: { arcane: TABLES.magicTypes.arcane } };
 ok("a category the tables cannot price leaves every level unread", buildXp(spec.build, RACE_COST, noDivine, 9, "fighter") === null);
-ok("a thief or crusader chassis takes their shared step", buildXp(spec.build, RACE_COST, TABLES, 9, "thief").xp[8] === 37000);
+ok("a thief or crusader chassis takes their shared step", buildXp(spec.build, RACE_COST, TABLES, 9, "thief").xp[8] === 37_000);
 {
   const { xpFlatAfter: _gone, ...budget } = TABLES.budget;
   ok("a world that imported no level for the flat step prices nothing", buildXp(spec.build, RACE_COST, { ...TABLES, budget }, 9, "thief") === null);

@@ -169,7 +169,7 @@ const lang = JSON.parse(readFileSync(new URL("../lang/en.json", import.meta.url)
   eq(stepRow(set, DEAL_LIST.monsters, "id:a1", 0.5), null, "a step that is not a whole number is refused");
   eq(stepRow(set, "letter", "id:a1", 1), null, "a section that is not listed is refused");
   eq(stepRow(normalizePot({ phase: PHASE.open, deal: { monsters: [{ name: "x", letter: "Q" }] } }), DEAL_LIST.monsters, "name:x", 1), null, "stepping is staging only");
-  const capped =normalizePot({ phase: PHASE.staging, deal: { monsters: [{ name: "x", letter: "Q", hoards: 99 }] } });
+  const capped = normalizePot({ phase: PHASE.staging, deal: { monsters: [{ name: "x", letter: "Q", hoards: 99 }] } });
   eq(stepRow(capped, DEAL_LIST.monsters, "name:x", 1).deal.monsters[0].hoards, 99, "a step up stops at 99");
   eq(removeRow(set, DEAL_LIST.monsters, "id:a1").deal.monsters.map((r) => r.name), ["Wisp"], "a row is removed at any count");
   eq(removeRow(up, DEAL_LIST.monsters, "id:a1").deal.monsters.map((r) => r.name), ["Wisp"], "including one raised above one");
@@ -470,7 +470,7 @@ const plain = () => {
   const stash = { CONST: globalThis.CONST, ChatMessage: globalThis.ChatMessage, users: globalThis.game.users, messages: globalThis.game.messages };
   globalThis.CONST = { DOCUMENT_OWNERSHIP_LEVELS: { NONE: 0, LIMITED: 1 } };
   globalThis.ChatMessage = { create: async (data) => (posted.push(data), { id: `msg${posted.length}` }) };
-  globalThis.foundry.utils = { escapeHTML: (s) => String(s).replace(/</g, "&lt;") };
+  globalThis.foundry.utils = { escapeHTML: (s) => String(s).replaceAll("<", "&lt;") };
   globalThis.foundry.applications = { handlebars: { renderTemplate: async () => "<div class=\"door\"></div>" } };
   globalThis.game.users = [{ id: "gm", isGM: true }, { id: "anna", isGM: false }, { id: "ben", isGM: false }];
   globalThis.game.messages = new Map();
@@ -546,7 +546,7 @@ const plain = () => {
 
 /* --- the deal options the rail and the card share --- */
 {
-  const format = (key, data = {}) => (lang[key] ?? key).replace(/\{(\w+)\}/g, (_, k) => data[k] ?? "");
+  const format = (key, data = {}) => (lang[key] ?? key).replaceAll(/\{(\w+)\}/g, (_, k) => data[k] ?? "");
   const loc = (key, data) => format(`ACKS-TREASURE.${key}`, data);
   const { armsField } = await import("../scripts/treasure/magic-deal-logic.mjs");
   const styleKeys = DEAL_STYLE;
@@ -599,14 +599,14 @@ const plain = () => {
   const render = (v, root = {}) => hb.compile(partial)(v, { data: { root: { partId: "seed", ...root } } });
   const html = render(view({ canBrowse: true }));
   eq((html.match(/data-action="dealStyle"/g) ?? []).length, 3, "one button per table style");
-  ok(/data-style="heroic" aria-pressed="true"/.test(html) && /data-style="classic" aria-pressed="false"/.test(html), "the chosen style is the pressed one");
-  ok(/<select class="acks-input" id="seed-arms" data-deal-arms[^>]*>/.test(html) && /<option value="s2" selected>/.test(html), "the arms select carries the per-window id and the chosen column");
-  ok(/data-action="dealSpecial" aria-pressed="true"/.test(html) && /data-action="dealLair" aria-pressed="false"/.test(html), "the two toggles carry their state");
-  ok(/data-action="dealTables"/.test(html), "the Treasure tables button is drawn when the view asks for it");
-  ok(!/data-action="dealTables"/.test(render(view())), "and not otherwise");
+  ok(html.includes('data-style="heroic" aria-pressed="true"') && html.includes('data-style="classic" aria-pressed="false"'), "the chosen style is the pressed one");
+  ok(/<select class="acks-input" id="seed-arms" data-deal-arms[^>]*>/.test(html) && html.includes('<option value="s2" selected>'), "the arms select carries the per-window id and the chosen column");
+  ok(html.includes('data-action="dealSpecial" aria-pressed="true"') && html.includes('data-action="dealLair" aria-pressed="false"'), "the two toggles carry their state");
+  ok(html.includes('data-action="dealTables"'), "the Treasure tables button is drawn when the view asks for it");
+  ok(!render(view()).includes('data-action="dealTables"'), "and not otherwise");
   ok(!/\btitle=|<summary/.test(html) && [...html.matchAll(/\sid="([^"]*)"/g)].every((m) => m[1].startsWith("seed-")), "no title attribute, no summary, no id that is not the window's own");
   const lockedHtml = render(locked);
-  ok(/A reason line/.test(lockedHtml) && !/A reason line/.test(html), "a locked view shows its reason line, and an unlocked one none");
+  ok(lockedHtml.includes("A reason line") && !html.includes("A reason line"), "a locked view shows its reason line, and an unlocked one none");
   ok(!/<select[^>]*\sdisabled/.test(html) && /<select[^>]*\sdisabled/.test(lockedHtml), "a locked view disables the select");
   eq((lockedHtml.match(/<button[^>]*data-action="dealStyle"[^>]*\sdisabled/g) ?? []).length, 3, "and every style button");
   const rail = readFileSync(new URL("../templates/treasure/pot.hbs", import.meta.url), "utf8");
@@ -627,12 +627,12 @@ const plain = () => {
   hb.registerPartial("modules/acks-extras/templates/treasure/deal-options.hbs", partial);
   const drawBlock = (context) => hb.compile(blockSource)(context, { data: { root: context } });
   const withOptions = drawBlock({ partId: "m1-deal-1", options: view({ canBrowse: true }) });
-  ok(/id="m1-deal-1-deal-title"/.test(withOptions) && /aria-labelledby="m1-deal-1-deal-title"/.test(withOptions), "the block's caption carries an id built from this draw's seed");
-  ok(/id="m1-deal-1-arms"/.test(withOptions) && /for="m1-deal-1-arms"/.test(withOptions) && /aria-describedby="m1-deal-1-arms-hint"/.test(withOptions), "the partial's ids take the card's seed");
+  ok(withOptions.includes('id="m1-deal-1-deal-title"') && withOptions.includes('aria-labelledby="m1-deal-1-deal-title"'), "the block's caption carries an id built from this draw's seed");
+  ok(withOptions.includes('id="m1-deal-1-arms"') && withOptions.includes('for="m1-deal-1-arms"') && withOptions.includes('aria-describedby="m1-deal-1-arms-hint"'), "the partial's ids take the card's seed");
   eq((withOptions.match(/data-action="dealStyle"/g) ?? []).length, 3, "the options branch draws the controls");
   const withReason = drawBlock({ partId: "m1-deal-2", reason: { text: "A reason line", tip: "Its tooltip" } });
-  ok(/A reason line/.test(withReason) && /data-tooltip-text="Its tooltip"/.test(withReason) && !/data-action="dealStyle"/.test(withReason), "the reason branch draws the visible line with its tooltip and no controls");
-  ok(![withOptions, withReason].some((h) => /\btitle=|<summary|\sid=""|undefined/.test(h)) && [...withOptions.matchAll(/\sid="([^"]*)"/g)].every((m) => m[1].startsWith("m1-deal-1-")), "no title attribute, no empty id, and every id is this draw's own");
+  ok(withReason.includes("A reason line") && withReason.includes('data-tooltip-text="Its tooltip"') && !withReason.includes('data-action="dealStyle"'), "the reason branch draws the visible line with its tooltip and no controls");
+  ok([withOptions, withReason].every((h) => !/\btitle=|<summary|\sid=""|undefined/.test(h)) && [...withOptions.matchAll(/\sid="([^"]*)"/g)].every((m) => m[1].startsWith("m1-deal-1-")), "no title attribute, no empty id, and every id is this draw's own");
 }
 
 /* --- an override of an engine table reaches the deal; an override of a page read does not --- */

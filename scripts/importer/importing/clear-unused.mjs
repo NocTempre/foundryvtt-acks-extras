@@ -70,7 +70,7 @@ async function storedAdventures() {
 /** Is there a document on a library shelf under this compendium uuid? */
 function shelfHolds(uuid) {
   const at = shelfCopyOf(uuid);
-  return !!at && !!game.packs.get(at.collection)?.index?.has(at.id);
+  return Boolean(at) && Boolean(game.packs.get(at.collection)?.index?.has(at.id));
 }
 
 /** The world's documents of a type. */
@@ -148,8 +148,8 @@ async function sceneUse(scene, facts, shelf) {
   if (reasons.length) return reasons;
   try {
     if (await exploredByPlayers(scene)) return [{ code: "explored" }];
-  } catch (err) {
-    console.warn(`${MODULE_ID} | clear unused: the fog of ${scene.name} could not be read, so the map stays`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | clear unused: the fog of ${scene.name} could not be read, so the map stays`, error);
     return [{ code: "explored", unread: true }];
   }
   const added = addedToScene(scene.toObject(), shelf.doc.toObject(), Object.values(Scene.metadata.embedded));
@@ -172,8 +172,8 @@ function documentUse(doc, type, facts, shelves) {
   if (reasons.length) return reasons;
   try {
     return differsFromBook(type, doc.toObject(), shelves.map((s) => s.doc.toObject()), type === "Actor" ? facts.writtenRows(doc) : null) ? [{ code: "differs" }] : [];
-  } catch (err) {
-    console.warn(`${MODULE_ID} | clear unused: ${doc.name} could not be compared with its Adventure, so it stays`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | clear unused: ${doc.name} could not be compared with its Adventure, so it stays`, error);
     return [{ code: "differs" }];
   }
 }
@@ -226,14 +226,14 @@ async function deleteRows(type, rows, removed, refused) {
       try {
         await live.delete();
         removed.push(row.uuid);
-      } catch (err) {
-        refused.push({ uuid: row.uuid, error: String(err?.message ?? err) });
+      } catch (error) {
+        refused.push({ uuid: row.uuid, error: String(error?.message ?? error) });
       }
     }
   }
   for (const row of rows) {
     const id = row.uuid.split(".").pop();
-    if (worldOf(type).get(id) && !refused.some((r) => r.uuid === row.uuid)) refused.push({ uuid: row.uuid, error: "not deleted" });
+    if (worldOf(type).get(id) && refused.every((r) => !(r.uuid === row.uuid))) refused.push({ uuid: row.uuid, error: "not deleted" });
   }
 }
 
@@ -322,8 +322,8 @@ export async function clearUnused({ dryRun = true, keep = [], only = null } = {}
     try {
       await folder.delete();
       removed.push(f.uuid);
-    } catch (err) {
-      refused.push({ uuid: f.uuid, error: String(err?.message ?? err) });
+    } catch (error) {
+      refused.push({ uuid: f.uuid, error: String(error?.message ?? error) });
     }
   }
   return { ...plan, removed, refused };

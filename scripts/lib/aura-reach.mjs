@@ -96,7 +96,7 @@ export function setReachTeardown(fn) {
 function foundryEnv() {
   const RegionClass = globalThis.CONFIG?.Region?.documentClass;
   return {
-    attachment: !!RegionClass?.schema?.fields?.attachment?.fields?.token,
+    attachment: Boolean(RegionClass?.schema?.fields?.attachment?.fields?.token),
     emanation: typeof globalThis.foundry?.data?.EmanationShapeData === "function",
     creator: typeof RegionClass?.createTokenEmanation === "function",
   };
@@ -214,8 +214,8 @@ function reachContext(system, subjectToken) {
 async function handOn(moment, context) {
   try {
     return await momentHandler({ moment, ...context });
-  } catch (err) {
-    console.error(`${MODULE_ID} | a reach's ${moment} could not be run`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | a reach's ${moment} could not be run`, error);
     return null;
   }
 }
@@ -275,7 +275,7 @@ async function onTurnBegan(combat, combatantId) {
   const token = combat?.combatants?.get?.(combatantId)?.token ?? null;
   if (!token) return;
   const heard = behaviorsUnder(token, AURA_BEHAVIOR_TYPE);
-  for (const own of attachedCounting(token)) if (!heard.some((h) => h.behavior === own.behavior)) heard.push(own);
+  for (const own of attachedCounting(token)) if (heard.every((h) => !(h.behavior === own.behavior))) heard.push(own);
   const engaging = heard.filter(({ behavior }) => pulseOfBehavior(behavior) === ENGAGING_PULSE);
   for (const group of groupByKind(heard.filter((h) => !engaging.includes(h)), ({ behavior }) => kindOfBehavior(behavior))) {
     for (const { behavior } of group) {
@@ -345,10 +345,10 @@ async function raiseHere({ tokenUuid, sourceUuid, rowKey, activationId, requestU
     { requestUserId },
     {
       supported: support.ok,
-      found: !!token && !!item && !!reach,
+      found: Boolean(token) && Boolean(item) && Boolean(reach),
       ownerIds: ownersOf(token),
       carries: carriesItem(item?.actor, token),
-      down: token ? !!bodyDown(token) : false,
+      down: token ? Boolean(bodyDown(token)) : false,
       rangeFeet: reach ? figureNumber(reach.radius) : null,
     },
   );
@@ -393,8 +393,8 @@ async function deleteRegions(regions) {
     try {
       await region.delete();
       done.push(region.id);
-    } catch (err) {
-      console.error(`${MODULE_ID} | a reach could not be lowered`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | a reach could not be lowered`, error);
     } finally {
       lowering.delete(region.id);
     }
@@ -428,8 +428,8 @@ async function onRegionDeleted(region) {
   for (const config of auraConfigsOf(region)) {
     try {
       await teardownHandler({ config, region });
-    } catch (err) {
-      console.error(`${MODULE_ID} | a lowered reach's records could not be lifted`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | a lowered reach's records could not be lifted`, error);
     }
   }
 }
@@ -522,8 +522,8 @@ async function tellOnce(combat, line, text) {
   told.set(combat?.id ?? "", seen.add(line));
   try {
     await postToJudges({ content: `<p><em>${foundry.utils.escapeHTML(text)}</em></p>` });
-  } catch (err) {
-    console.error(`${MODULE_ID} | a Judge line could not be posted`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | a Judge line could not be posted`, error);
   }
   return true;
 }
@@ -578,8 +578,8 @@ export async function ensureEngagedReaches(combat, { combatants = null } = {}) {
       }
       await createReachRegion({ token, item, rowKey: row.key, activationId: engagedActivationId(foundry.utils.randomID()), rangeFeet: engagementFeet(), showReach: reach.showReach });
       out.made += 1;
-    } catch (err) {
-      console.error(`${MODULE_ID} | an engaged reach could not be made`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | an engaged reach could not be made`, error);
       refused.push(loc("aura.engaged.denied", { name: token.name ?? "" }));
     } finally {
       making.delete(key);
@@ -658,8 +658,8 @@ export function reachSnapshot(scene, centre, rangeFeet) {
     const region = new CONFIG.Region.documentClass({ name: "reach", ...shape.data }, { parent: scene });
     const tokens = [...(scene.tokens ?? [])].filter((token) => token !== centre?.token && !isMarkerActor(token.actor) && token.testInsideRegion(region));
     return { ok: true, tokens };
-  } catch (err) {
-    console.error(`${MODULE_ID} | a reach snapshot could not be taken`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | a reach snapshot could not be taken`, error);
     return { ok: false, reason: "snapshot" };
   }
 }

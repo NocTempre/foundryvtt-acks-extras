@@ -17,7 +17,7 @@ import {
 } from "../scripts/lib/fatigue.mjs";
 
 let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log("ok   " + name); };
+const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
 
 const SAMPLE = {
   id: SURVIVAL_DOC,
@@ -261,4 +261,4 @@ ok("a forced march tires a body once its run of forced days reaches the imported
 });
 
 unregisterTable(SURVIVAL_DOC);
-console.log("\ntest-fatigue: all " + passed + " checks passed");
+console.log(`\ntest-fatigue: all ${passed} checks passed`);

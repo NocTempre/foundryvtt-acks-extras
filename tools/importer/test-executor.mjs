@@ -248,10 +248,10 @@ t("a ladder whose groups are all unreadable drops the effect", () => {
 /* ------------------------------------------------------------------ */
 
 // An invented count that grows: one at the start, one more at each later rung.
-const GROWTH_PROSE =
-  "Each casting of the spell summons a lantern-bolt. Adepts of 4th rank gain one extra bolt, as do adepts of the ranks that follow in steps of three (7th, 10th, 13th), the extra bolt being an additional lantern-bolt each time.";
-const GROWTH_SHARED =
-  "summons\\s*(a)\\s*lantern.*?of\\s*(\\d+)\\w*\\s*rank.*?\\((\\d+)\\w*,\\s*(\\d+)\\w*,\\s*(\\d+)\\w*\\).*?being\\s*(an)\\s*additional";
+const GROWTH_PROSE
+  = "Each casting of the spell summons a lantern-bolt. Adepts of 4th rank gain one extra bolt, as do adepts of the ranks that follow in steps of three (7th, 10th, 13th), the extra bolt being an additional lantern-bolt each time.";
+const GROWTH_SHARED
+  = "summons\\s*(a)\\s*lantern.*?of\\s*(\\d+)\\w*\\s*rank.*?\\((\\d+)\\w*,\\s*(\\d+)\\w*,\\s*(\\d+)\\w*\\).*?being\\s*(an)\\s*additional";
 
 t("an accumulating ladder adds the shared increment at each rung the page names, reading articles as one", () => {
   const [e] = materializeEffects(
@@ -630,7 +630,7 @@ await ta("number-keyed details join their rows, in row order, with the pure key 
   assert.deepEqual([unmatched, skipped], [0, 0]);
   assert.deepEqual(paras.map((p) => `${p.section}${p.detail ? "+" : ""}`), ["r2", "r2+", "r3-4", "r3-4+", "r3-4+", "r5", "r6", "r6+"]);
   const out = await readRows({ 1: pd }, paras);
-  assert.deepEqual(out.map((p) => [p.section, !!p.detail, p.text]), [
+  assert.deepEqual(out.map((p) => [p.section, Boolean(p.detail), p.text]), [
     ["r2", false, "QQ wolves"],
     ["r2", true, "QQ wolves prowl the edge of the wood and howl at night."],
     ["r3-4", false, "QQ bandits"],
@@ -880,14 +880,14 @@ await ta("a die with no cell text is an error naming the die, unless the band ke
   const pd = rowsPage(run("7", 32, 148));
   assert.throws(() => gridBandParas(pd, GRID, where), /grid row "7" on p\.1 has no cell text/);
   const rows = gridBandParas(pd, { ...GRID, keepEmpty: true }, where);
-  const last = rows[rows.length - 1];
+  const last = rows.at(-1);
   assert.equal(last.section, "r7");
   assert.equal(last.empty, true);
   assert.ok(rows.slice(0, -1).every((p) => !p.empty), "only the empty row is marked");
   const out = await readRows({ 1: pd }, rows);
-  assert.deepEqual(out[out.length - 1], { type: "paragraph", section: "r7", empty: true, text: "" });
+  assert.deepEqual(out.at(-1), { type: "paragraph", section: "r7", empty: true, text: "" });
   const claimed = gridBandParas(pd, { ...GRID, keepEmpty: true, claimDie: true }, where);
-  assert.equal(claimed[claimed.length - 1].empty, true, "a claimed die is not the row's text");
+  assert.equal(claimed.at(-1).empty, true, "a claimed die is not the row's text");
 });
 
 t("a centred die mirrors its cell's top line onto its bottom, whatever the cells' heights", () => {
@@ -1256,7 +1256,7 @@ await ta("an effects frame is read by the extraction's locators and is not the e
   const node = await executeEntry(null, cookbook, {}, "qq.stance", { pageCache: new Map([[1, pd]]) });
   assert.equal(node.fields.effects?.[0]?.value?.flat, 3);
   assert.equal(node.fields.effectsText, undefined, "the frame leaves the result");
-  assert.ok(!node.fields.description.some((p) => /heron/i.test(p.text)), "the frame is not description");
+  assert.ok(node.fields.description.every((p) => !/heron/i.test(p.text)), "the frame is not description");
 });
 t("every shipped condition is a scope's own word or two, or a neutral label with its page", () => {
   const offenders = [];

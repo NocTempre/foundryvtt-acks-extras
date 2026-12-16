@@ -59,7 +59,7 @@ const MARSHAL_WORDS = Object.freeze({
  */
 export function marshalKinds(specialistType) {
   const id = String(specialistType ?? "");
-  if (!/^marshal/.test(id)) return [];
+  if (!id.startsWith("marshal")) return [];
   return Object.entries(MARSHAL_WORDS).flatMap(([word, types]) => (id.includes(word) ? types : []));
 }
 
@@ -73,7 +73,7 @@ const whole = (v) => (Number.isInteger(v) ? v : null);
  * @param {{leads?: boolean}|null|undefined} command a capability's `command`
  * @returns {boolean}
  */
-export const leadsUnit = (command) => !!command && command.leads !== false;
+export const leadsUnit = (command) => Boolean(command) && command.leads !== false;
 
 /**
  * A mercenary officer's command: the imported row's level and morale

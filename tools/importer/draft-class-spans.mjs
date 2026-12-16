@@ -81,7 +81,7 @@ function strippedLine(raw) {
 }
 
 /** The key attributes' separators: a comma with an optional conjunction, or a conjunction welded to a code after it. */
-const ATTRIBUTE_SPLIT = /\s*,\s*(?:and\s*)?|\s+and\s*(?=[A-Za-z]{3}(?![A-Za-z]))/gi;
+const ATTRIBUTE_SPLIT = /\s*,\s*(?:and\s*)?|\s+and\s*(?=[A-Z]{3}(?![A-Z]))/gi;
 
 /** The body field a joined-body offset falls in, with the offset within that field. */
 function bodyLayout(fields) {
@@ -97,7 +97,7 @@ function bodyLayout(fields) {
 }
 
 /** The word a printed list name is looked up by: its bracketed asides dropped. */
-const bareName = (name) => name.replace(/\([^)]*\)/g, "");
+const bareName = (name) => name.replaceAll(/\([^)]*\)/g, "");
 
 /** The library row a printed name answers to, by the binder's own two lookups. */
 const resolveIn = (surfaces) => (name) => surfaces.byKey.get(slug(name)) ?? surfaces.byPrintKey.get(printKey(name)) ?? null;
@@ -112,13 +112,13 @@ function listEntries(text, from, resolve) {
     const [a, b] = trimRange(text, from + pa, from + pb);
     if (a >= b) continue;
     const open = text.indexOf("(", a);
-    const hasOpen = open >= 0 && open < b;
+    const hasOpen = open !== -1 && open < b;
     let nameEnd = hasOpen ? trimRange(text, a, open)[1] : b;
     while (nameEnd > a && !/[\p{L}\p{N}]/u.test(text[nameEnd - 1])) nameEnd--;
     const entry = { name: [a, nameEnd] };
     if (hasOpen) {
       const close = text.indexOf(")", open);
-      if (close >= 0 && close < b) {
+      if (close !== -1 && close < b) {
         const [sa, sb] = trimRange(text, open + 1, close);
         if (sa < sb) entry.selection = [sa, sb];
       }
@@ -172,7 +172,7 @@ function tokenizeAt(text, menu) {
     }
     if (!hit) {
       if (/[\p{L}\p{N}]/u.test(text[pos])) {
-        const run = skipped[skipped.length - 1];
+        const run = skipped.at(-1);
         if (run && /^\s*$/.test(text.slice(run[1], pos))) run[1] = pos + 1;
         else skipped.push([pos, pos + 1]);
       }
@@ -208,11 +208,11 @@ function tokenizeAt(text, menu) {
 /** One weapon name from a path cell's list item, as the binder folds it; "" for a fragment that is no name. */
 function weaponName(raw) {
   let s = String(raw ?? "")
-    .replace(/\([^)]*\)/g, " ")
-    .replace(/\b(?:any|all|the|a|with|and|or|of|their|its)\b/gi, " ")
-    .replace(/[^A-Za-z\s-]/g, " ")
-    .replace(/\s*-\s*/g, "-")
-    .replace(/\s+/g, " ")
+    .replaceAll(/\([^)]*\)/g, " ")
+    .replaceAll(/\b(?:any|all|the|a|with|and|or|of|their|its)\b/gi, " ")
+    .replaceAll(/[^A-Z\s-]/gi, " ")
+    .replaceAll(/\s*-\s*/g, "-")
+    .replaceAll(/\s+/g, " ")
     .trim()
     .toLowerCase();
   s = s.replace(/^(?:and|or)(?=[a-z]{3})/, "").trim();
@@ -275,7 +275,7 @@ export function draftClass({ entry, node, surfaces, readers, words = false, clea
   const requirementRows = [];
   if (!req.text) d.notes.push("the requirements line is empty");
   else if (!/^none\b/i.test(req.text)) {
-    for (const m of req.text.matchAll(/\b([A-Za-z]{3})\s*(\d+)/dg)) {
+    for (const m of req.text.matchAll(/\b([A-Z]{3})\s*(\d+)/dgi)) {
       const attr = ATTRIBUTE_TOKENS.get(printKey(m[1]));
       if (!attr) {
         d.dropped.push({ fact: "requirements", shape: maskOf(m[0]) });
@@ -296,8 +296,8 @@ export function draftClass({ entry, node, surfaces, readers, words = false, clea
   const borrowed = !entry.cleaves?.pattern && body ? cleavePatterns.find((p) => new RegExp(p, "i").test(body)) : null;
   if (borrowed) d.notes.push("cleave phrase found by a pattern another class states");
   if ((entry.cleaves?.pattern ?? borrowed) && body) {
-    const m = new RegExp(entry.cleaves?.pattern ?? borrowed, "id").exec(body);
-    const phrase = (m?.[1] ?? "").toLowerCase().replace(/\s+/g, "");
+    const m = new RegExp(entry.cleaves?.pattern ?? borrowed, "di").exec(body);
+    const phrase = (m?.[1] ?? "").toLowerCase().replaceAll(/\s+/g, "");
     if (!borrowed) {
       if (phrase.startsWith("classlevel") || phrase === "level") todayCleaves = { kind: "perLevel", base: 1, per: 1 };
       else if (phrase.includes("twoclasslevels")) todayCleaves = { kind: "perLevel", base: 0.5, per: 0.5, round: "down" };
@@ -310,12 +310,12 @@ export function draftClass({ entry, node, surfaces, readers, words = false, clea
   const start = /at\s*1\s*st\s*level\s*,?[^.]{0,40}?select\s*one[^.]{0,240}/i.exec(body) ?? /starts\s*with[^.]{0,60}?\bone\s*(?:general|class)\s*proficienc[^.]{0,80}/i.exec(body);
   const gains = { start: [], later: [] };
   if (start) {
-    for (const re of [/one\s*(class)\s*proficienc/id, /one\s*(general)\s*proficienc/id]) {
+    for (const re of [/one\s*(class)\s*proficienc/di, /one\s*(general)\s*proficienc/di]) {
       const m = re.exec(start[0]);
       if (m) gains.start.push(span("gains.start", "body", start.index + m.indices[1][0], start.index + m.indices[1][1]));
     }
   }
-  for (const m of body.matchAll(/(?:additional|\ban?)\s*(class|general)\s*proficienc\w*\s*at\s*((?:\d+\s*(?:st|nd|rd|th)\s*(?:,|and|\s)*)+)level/gid)) {
+  for (const m of body.matchAll(/(?:additional|\ban?)\s*(class|general)\s*proficienc\w*\s*at\s*((?:\d+\s*(?:st|nd|rd|th)(?:,|and|\s)*)+)level/dgi)) {
     const row = { kind: span("gains.later", "body", m.indices[1][0], m.indices[1][1]), at: [] };
     for (const g of m[2].matchAll(/\d+/g)) row.at.push(span("gains.later", "body", m.indices[2][0] + g.index, m.indices[2][0] + g.index + g[0].length));
     gains.later.push(row);
@@ -357,7 +357,7 @@ export function draftClass({ entry, node, surfaces, readers, words = false, clea
       let [a, b] = trimRange(seg, pa, pb);
       const suffix = /(tongues|languages)$/i.exec(seg.slice(a, b));
       if (suffix) [a, b] = trimRange(seg, a, b - suffix[0].length);
-      const name = seg.slice(a, b).replace(/([a-z])([A-Z])/g, "$1 $2");
+      const name = seg.slice(a, b).replaceAll(/([a-z])([A-Z])/g, "$1 $2");
       if (!/^[A-Z][A-Za-z]*(?:\s+[A-Z][A-Za-z]*)*$/.test(name)) {
         if (name) d.dropped.push({ fact: "tongues", shape: maskOf(name), why: "not shaped like a name" });
         continue;
@@ -383,7 +383,7 @@ export function draftClass({ entry, node, surfaces, readers, words = false, clea
   }
   if (tongueSpans.length) d.reads.tongues = tongueSpans;
   let bonus = null;
-  for (const re of [new RegExp(`(${COUNT_WORDS.join("|")}|\\d+)\\s*bonus\\s*languages`, "gid"), new RegExp(`additional\\s*(${COUNT_WORDS.join("|")}|\\d+)\\s*languages`, "gid")]) {
+  for (const re of [new RegExp(`(${COUNT_WORDS.join("|")}|\\d+)\\s*bonus\\s*languages`, "dgi"), new RegExp(`additional\\s*(${COUNT_WORDS.join("|")}|\\d+)\\s*languages`, "dgi")]) {
     for (const m of body.matchAll(re)) {
       const value = COUNT_WORDS.indexOf(m[1].toLowerCase()) + 1 || Number(m[1]) || 0;
       if (!bonus || value > bonus.value) bonus = { value, at: m.indices[1] };
@@ -402,7 +402,7 @@ export function draftClass({ entry, node, surfaces, readers, words = false, clea
       else row.level = null;
     } else row.level = null;
     if (a.copies?.pattern && body) {
-      const m = new RegExp(a.copies.pattern, "id").exec(body);
+      const m = new RegExp(a.copies.pattern, "di").exec(body);
       row.copies = m?.indices?.[1] ? { span: span("awardCopies", "body", m.indices[1][0], m.indices[1][1]), value: readers.takeProse(String(m[1]).toLowerCase(), a.copies.take ?? "wordInt") } : null;
     }
     d.proposed.awards.push(row);
@@ -493,11 +493,11 @@ export function draftClass({ entry, node, surfaces, readers, words = false, clea
     const weapons = String(r.cells?.weapons ?? "");
     for (const [pa, pb] of piecesOf(weapons, /,| and | or /gi)) if (weaponName(weapons.slice(pa, pb))) row.weapons.push({ at: trimRange(weapons, pa, pb), shape: maskOf(weapons.slice(...trimRange(weapons, pa, pb))) });
     const armour = String(r.cells?.armour ?? "");
-    const bare = armour.replace(/very\s*light/gi, (s) => " ".repeat(s.length));
-    const armourAt = [/all\s*(?:armor|armour)/id.exec(armour), /\bheavy\b/id.exec(bare), /\bmedium\b/id.exec(bare), /\blight\b/id.exec(bare), /very\s*light/id.exec(armour), /\bnone\b|\bno\b/id.exec(bare)].find(Boolean);
+    const bare = armour.replaceAll(/very\s*light/gi, (s) => " ".repeat(s.length));
+    const armourAt = [/all\s*(?:armor|armour)/di.exec(armour), /\bheavy\b/di.exec(bare), /\bmedium\b/di.exec(bare), /\blight\b/di.exec(bare), /very\s*light/di.exec(armour), /\bnone\b|\bno\b/di.exec(bare)].find(Boolean);
     if (armourAt) row.armour = { at: armourAt.indices[0], shape: maskOf(armour.slice(...armourAt.indices[0])) };
     const styles = String(r.cells?.styles ?? "");
-    for (const re of [/dual\s*weapon/id, /two\s*-?\s*handed\s*weapon/id, /weapon\s*and\s*shield/id]) {
+    for (const re of [/dual\s*weapon/di, /two\s*(?:-\s*)?handed\s*weapon/di, /weapon\s*and\s*shield/di]) {
       const m = re.exec(styles);
       if (m) row.styles.push({ at: m.indices[0], shape: maskOf(styles.slice(...m.indices[0])) });
     }
@@ -507,7 +507,7 @@ export function draftClass({ entry, node, surfaces, readers, words = false, clea
 
   // The proof, then the parity with the binder's readers and the register row.
   const drafted = structuredClone(d.reads);
-  const group = (message) => (message.startsWith("gains") ? "gains" : message.split(" ")[0]);
+  const group = (message) => (message.startsWith("gains") ? "gains" : message.split(" ", 1)[0]);
   for (const message of readsProblems(d.reads, texts)) {
     const g = group(message);
     (d.refused[g] ??= { problems: [] }).problems.push(message);
@@ -528,7 +528,7 @@ export function draftClass({ entry, node, surfaces, readers, words = false, clea
     const ok = !d.parity.profList.problems.length;
     const refs = ok ? readProfCell(d.listProfs.entries, profText, { resolve, nameOf: nameOfIn(surfaces) }).abilities.map((a) => a.ref) : null;
     const todayRefs = [];
-    for (const name of String(profText).slice(label ? label[0].length : 0).split(/,(?![^(]*\))/).map((x) => x.replace(/\s+/g, " ").trim()).filter(Boolean)) {
+    for (const name of String(profText).slice(label ? label[0].length : 0).split(/,(?![^(]*\))/).map((x) => x.replaceAll(/\s+/g, " ").trim()).filter(Boolean)) {
       const hit = resolve(bareName(name));
       if (hit) todayRefs.push(hit.ref);
     }

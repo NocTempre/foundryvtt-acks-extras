@@ -63,9 +63,9 @@ initCookbook({ sessionDocs: new Map() });
 ok("the invented cookbook loads", await load());
 ok("a listed, offered book's file is fetched", asked.includes(ON));
 ok("a listed book the module does not offer is never fetched", !asked.includes(OFF));
-ok("the offered book's entries are loaded", !!cookbookBookFile(ON)?.entries[`${ON}.a`]);
+ok("the offered book's entries are loaded", Boolean(cookbookBookFile(ON)?.entries[`${ON}.a`]));
 ok("the withdrawn book's entries are not", cookbookBookFile(OFF) === null);
-ok("a listed book the registry does not know is loaded", asked.includes(FREE) && !!cookbookBookFile(FREE));
+ok("a listed book the registry does not know is loaded", asked.includes(FREE) && Boolean(cookbookBookFile(FREE)));
 
 asked.length = 0;
 indexed = false;

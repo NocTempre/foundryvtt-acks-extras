@@ -81,7 +81,7 @@ const unquote = (word) => word.replace(/^(["'])(.*)\1$/, "$2");
  * a Windows drive as `/c/...`; that spelling is read back to `c:/...`.
  */
 function resolveDir(base, dir) {
-  const native = process.platform === "win32" ? dir.replace(/^\/([a-zA-Z])(\/|$)/, "$1:/") : dir;
+  const native = process.platform === "win32" ? dir.replace(/^\/([a-z])(\/|$)/i, "$1:/") : dir;
   return path.resolve(base, native);
 }
 
@@ -151,8 +151,8 @@ function parseGit(segment) {
 
 /** What a hand-made branch or worktree is told: the tool makes them. */
 function creationMessage(reason) {
-  return `${reason}. Topic branches and worktrees are made by the tool, not by hand: ` +
-    `\`${BRANCH_TOOL} open <slug>\`. See ${SECTION}.`;
+  return `${reason}. Topic branches and worktrees are made by the tool, not by hand: `
+    + `\`${BRANCH_TOOL} open <slug>\`. See ${SECTION}.`;
 }
 
 /**
@@ -170,7 +170,7 @@ function creationReason({ verb, rest }) {
     return "`git switch -c` creates a branch";
   }
   if (verb === "branch") {
-    const inspecting = rest.some((a) => NON_CREATING_BRANCH_FLAGS.has(a.split("=")[0]));
+    const inspecting = rest.some((a) => NON_CREATING_BRANCH_FLAGS.has(a.split("=", 1)[0]));
     const positional = rest.find((a) => !a.startsWith("-"));
     if (!inspecting && positional) {
       return `\`git branch ${positional}\` creates a branch`;
@@ -184,7 +184,7 @@ function creationReason({ verb, rest }) {
  * null when it stays. `dir` is main's tree; the caller has judged that.
  */
 function switchTarget({ verb, rest }, dir) {
-  const flag = (...names) => rest.some((a) => names.includes(a.split("=")[0]));
+  const flag = (...names) => rest.some((a) => names.includes(a.split("=", 1)[0]));
   if (verb === "switch") {
     if (flag("--detach", "-d", "--orphan")) return "a detached or orphan HEAD";
     if (rest.includes("-")) return "the previous branch";
@@ -215,9 +215,9 @@ function refusalOf(segment, cwd) {
   if (creates) return creationMessage(creates);
 
   if (call.verb === "worktree" && call.rest[0] === "remove") {
-    return "`git worktree remove` is refused: git's removal reaches through a worktree's node_modules " +
-      "link and empties the main checkout's node_modules. Close the worktree with the tool, which " +
-      `unlinks first: \`${BRANCH_TOOL} close <slug>\`. See ${SECTION}.`;
+    return "`git worktree remove` is refused: git's removal reaches through a worktree's node_modules "
+      + "link and empties the main checkout's node_modules. Close the worktree with the tool, which "
+      + `unlinks first: \`${BRANCH_TOOL} close <slug>\`. See ${SECTION}.`;
   }
 
   if (call.verb === "switch" || call.verb === "checkout") {
@@ -226,9 +226,9 @@ function refusalOf(segment, cwd) {
     if (treeOf(dir)?.kind !== "main") return null;
     const target = switchTarget(call, dir);
     if (target) {
-      return `\`git ${call.verb}\` would move main's tree off \`main\` (to ${target}). Main's tree stays on ` +
-        `\`main\`; other work happens in its own worktree: \`${BRANCH_TOOL} open <slug>\`, ` +
-        `or \`${BRANCH_TOOL} land <slug>\` to bring a finished line to \`main\`. See ${SECTION}.`;
+      return `\`git ${call.verb}\` would move main's tree off \`main\` (to ${target}). Main's tree stays on `
+        + `\`main\`; other work happens in its own worktree: \`${BRANCH_TOOL} open <slug>\`, `
+        + `or \`${BRANCH_TOOL} land <slug>\` to bring a finished line to \`main\`. See ${SECTION}.`;
     }
   }
   return null;
@@ -264,7 +264,7 @@ if (MODE === "pretool") {
   }
   // Chained commands hide a refusal behind a separator, so judge each part,
   // carrying the directory a `cd` moves to into the parts after it.
-  for (const segment of command.split(/&&|\|\||;|\||\n/)) {
+  for (const segment of command.split(/&&|\|\||[;|\n]/)) {
     const cd = /^\s*cd\s+(\S+)\s*$/.exec(segment);
     if (cd) {
       const moved = resolveDir(cwd, unquote(cd[1]));
@@ -284,11 +284,11 @@ if (MODE === "worktree-create") {
   process.stdout.write(JSON.stringify({
     continue: false,
     stopReason:
-      "Worktrees here are made by the branch tool, not by the app: " +
-      `\`${BRANCH_TOOL} open <slug>\`. See ${SECTION}.`,
+      "Worktrees here are made by the branch tool, not by the app: "
+      + `\`${BRANCH_TOOL} open <slug>\`. See ${SECTION}.`,
     systemMessage:
-      "Blocked a worktree: open topic work with " +
-      `\`${BRANCH_TOOL} open <slug>\`.`,
+      "Blocked a worktree: open topic work with "
+      + `\`${BRANCH_TOOL} open <slug>\`.`,
   }));
   process.exit(0);
 }
@@ -302,13 +302,13 @@ if (MODE === "session-start") {
     }));
   };
 
-  if (cwd.replace(/\\/g, "/").includes("/.claude/worktrees/")) {
+  if (cwd.replaceAll("\\", "/").includes("/.claude/worktrees/")) {
     speak(
-      "This session is running in a worktree the app made, on a throwaway claude/* branch. " +
-        `Topic work belongs in a worktree from \`${BRANCH_TOOL} open <slug>\`; main's work belongs in main's checkout on main.`,
-      "WARNING: cwd is inside .claude/worktrees/, so commits land on a claude/* branch, not main. " +
-        `Before committing, move the work to main's checkout or to a topic worktree (\`${BRANCH_TOOL} open <slug>\`), ` +
-        "or tell the user the work is stranded on a side branch.",
+      "This session is running in a worktree the app made, on a throwaway claude/* branch. "
+      + `Topic work belongs in a worktree from \`${BRANCH_TOOL} open <slug>\`; main's work belongs in main's checkout on main.`,
+      "WARNING: cwd is inside .claude/worktrees/, so commits land on a claude/* branch, not main. "
+      + `Before committing, move the work to main's checkout or to a topic worktree (\`${BRANCH_TOOL} open <slug>\`), `
+      + "or tell the user the work is stranded on a side branch.",
     );
     process.exit(0);
   }
@@ -322,20 +322,20 @@ if (MODE === "session-start") {
       if (tree.kind === "linked") {
         const slug = branch.replace(/^(topic|parked)\//, "");
         speak(
-          `This session is in a linked worktree on branch ${branch}. Nothing here is live until it lands: ` +
-            `commit by hand, then \`${BRANCH_TOOL} land ${slug}\` for each slice; \`${BRANCH_TOOL} close ${slug}\` once its feature is walked.`,
-          `You are in a linked worktree on branch ${branch}. Work here is not live until it is landed on main: ` +
-            "the dev install and the live test world read main's tree, so no live walk sees it. " +
-            `Commit by hand in this worktree and land each slice with \`${BRANCH_TOOL} land ${slug}\`. The topic stays ` +
-            `open between landings: \`${BRANCH_TOOL} sync ${slug}\` brings in what main gained before the next slice, and ` +
-            `\`${BRANCH_TOOL} close ${slug}\` closes it once its feature is walked. Never \`git worktree remove\` it. See ${SECTION}.`,
+          `This session is in a linked worktree on branch ${branch}. Nothing here is live until it lands: `
+          + `commit by hand, then \`${BRANCH_TOOL} land ${slug}\` for each slice; \`${BRANCH_TOOL} close ${slug}\` once its feature is walked.`,
+          `You are in a linked worktree on branch ${branch}. Work here is not live until it is landed on main: `
+          + "the dev install and the live test world read main's tree, so no live walk sees it. "
+          + `Commit by hand in this worktree and land each slice with \`${BRANCH_TOOL} land ${slug}\`. The topic stays `
+          + `open between landings: \`${BRANCH_TOOL} sync ${slug}\` brings in what main gained before the next slice, and `
+          + `\`${BRANCH_TOOL} close ${slug}\` closes it once its feature is walked. Never \`git worktree remove\` it. See ${SECTION}.`,
         );
       } else if (ref !== "refs/heads/main") {
         speak(
           `Main's tree is on ${branch}, not main. Put it back on main before working here.`,
-          `WARNING: this is main's checkout and HEAD is ${branch}, not refs/heads/main. Work meant for main would ` +
-            `commit to the wrong line. Switch back to main (\`git switch main\`) before committing, and open other ` +
-            `lines with \`${BRANCH_TOOL} open <slug>\`.`,
+          `WARNING: this is main's checkout and HEAD is ${branch}, not refs/heads/main. Work meant for main would `
+          + `commit to the wrong line. Switch back to main (\`git switch main\`) before committing, and open other `
+          + `lines with \`${BRANCH_TOOL} open <slug>\`.`,
         );
       }
     }

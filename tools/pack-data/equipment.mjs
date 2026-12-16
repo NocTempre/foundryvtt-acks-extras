@@ -12,7 +12,7 @@
  */
 
 const MODULE_ID = "acks-extras";
-const STAMP = 1784101908835; // fixed; matches the committed pack sources
+const STAMP = 1_784_101_908_835; // fixed; matches the committed pack sources
 const STATS = { coreVersion: "14", createdTime: STAMP, modifiedTime: STAMP };
 
 /* -------------------------------------------- */

@@ -50,8 +50,8 @@ export async function withOnlyTarget(token, run, env = liveTargeting()) {
   } finally {
     try {
       env.set(prior);
-    } catch (err) {
-      console.error("acks-extras | the seat's targets were not restored", err);
+    } catch (error) {
+      console.error("acks-extras | the seat's targets were not restored", error);
     }
   }
 }

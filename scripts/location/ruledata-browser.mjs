@@ -119,7 +119,7 @@ export class RuledataBrowser extends HandlebarsApplicationMixin(ApplicationV2) {
         new foundry.applications.ux.DragDrop.implementation({
           ...config,
           callbacks: { drop: (ev) => this.#onDrop(ev, ev.currentTarget.dataset.entryKey) },
-        })
+        }),
     );
     for (const dragDrop of this.#dragDrop) dragDrop.bind(this.element);
     // `toggle` does not bubble, so it is heard in the capture phase; what a Judge opened stays open through a re-render.
@@ -163,8 +163,8 @@ export class RuledataBrowser extends HandlebarsApplicationMixin(ApplicationV2) {
       await setOverride(entry.docId, entry.tableId, data, { sourceUuid, sourceName });
       ui.notifications.info(game.i18n.format("ACKS-LOCATION.browser.overridden", { key: entry.key, name: sourceName }));
       this.render();
-    } catch (err) {
-      notifyFault("error", `${MODULE_ID} | ${err.message}`);
+    } catch (error) {
+      notifyFault("error", `${MODULE_ID} | ${error.message}`);
     }
   }
 
@@ -176,8 +176,8 @@ export class RuledataBrowser extends HandlebarsApplicationMixin(ApplicationV2) {
       const doc = await fromUuid(uuid);
       ui.notifications.info(game.i18n.format("ACKS-LOCATION.browser.exported", { key: entry.key, kind }));
       doc?.sheet?.render(true);
-    } catch (err) {
-      notifyFault("error", `${MODULE_ID} | ${err.message}`);
+    } catch (error) {
+      notifyFault("error", `${MODULE_ID} | ${error.message}`);
     }
   }
 
@@ -198,7 +198,7 @@ export class RuledataBrowser extends HandlebarsApplicationMixin(ApplicationV2) {
       // A whole rules table serialised: only the window's own height bounds it.
       window: { title: entry.key, resizable: true },
       position: { width: 560, height: 600 },
-      content: `<pre class="acks-location-json ruledata-json">${JSON.stringify(data, null, 2).replace(/&/g, "&amp;").replace(/</g, "&lt;")}</pre>`,
+      content: `<pre class="acks-location-json ruledata-json">${JSON.stringify(data, null, 2).replaceAll("&", "&amp;").replaceAll("<", "&lt;")}</pre>`,
       ok: { label: game.i18n.localize("Close") },
     });
   }
@@ -212,8 +212,8 @@ export class RuledataBrowser extends HandlebarsApplicationMixin(ApplicationV2) {
       window: { title: game.i18n.format("ACKS-LOCATION.browser.editTitle", { key: entry.key }), resizable: true },
       position: { width: 560, height: 600 },
       content: `<textarea class="ruledata-editor" name="json" rows="20" style="width:100%;font-family:monospace;">${current
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")}</textarea>`,
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")}</textarea>`,
       ok: {
         label: game.i18n.localize("ACKS-LOCATION.browser.saveOverride"),
         callback: async (_ev, button) => {
@@ -221,8 +221,8 @@ export class RuledataBrowser extends HandlebarsApplicationMixin(ApplicationV2) {
             const parsed = JSON.parse(button.form.elements.json.value);
             await setOverride(entry.docId, entry.tableId, parsed, { sourceName: "manual edit" });
             ui.notifications.info(game.i18n.format("ACKS-LOCATION.browser.overridden", { key: entry.key, name: "edit" }));
-          } catch (err) {
-            notifyFault("error", `${MODULE_ID} | ${err.message}`);
+          } catch (error) {
+            notifyFault("error", `${MODULE_ID} | ${error.message}`);
           }
         },
       },

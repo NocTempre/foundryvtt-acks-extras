@@ -31,7 +31,7 @@ export const ARMOR_TABLE = Object.freeze({
 
 /** AC cell → ac.value: its number, or 0 for a dash or a blank. */
 function acValue(ac) {
-  const m = String(ac ?? "").match(/[+-]?\d+/);
+  const m = /[+-]?\d+/.exec(String(ac ?? ""));
   const n = m ? Number(m[0]) : 0;
   return n < 0 ? 0 : n; // a dash grants no AC
 }
@@ -45,7 +45,7 @@ function acValue(ac) {
 function costGp(cost) {
   const s = String(cost ?? "");
   if (s.includes("%")) return null;
-  const m = s.match(/\(\s*(\d+(?:\.\d+)?)[^)]*\)/) ?? s.match(/(\d+(?:\.\d+)?)/);
+  const m = (/\(\s*(\d+(?:\.\d+)?)[^)]*\)/.exec(s)) ?? (/(\d+(?:\.\d+)?)/.exec(s));
   return m ? Number(m[1]) : null;
 }
 
@@ -72,10 +72,10 @@ export function bindArmorRow(row, id, cite) {
   if (weight6 != null) system.weight6 = weight6;
   if (cost != null) system.cost = cost;
 
-  const armorFlag = { helmet: !!piece.helmet, barding: !!piece.barding, category: row.category };
+  const armorFlag = { helmet: Boolean(piece.helmet), barding: Boolean(piece.barding), category: row.category };
   if (piece.barding) {
     // Cost and encumbrance come from the mount, so the flag says so and no figure is stored.
-    armorFlag.sizeScales = !!piece.sizeScales;
+    armorFlag.sizeScales = Boolean(piece.sizeScales);
     armorFlag.material = piece.material ?? null;
     if (piece.modifier) armorFlag.modifier = true; // a rider on other barding, not a base suit
   }

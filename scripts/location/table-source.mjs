@@ -225,8 +225,8 @@ async function run(docId, wanted) {
       entry.members.set(tableId, docs.map((d) => d.doc._id));
       tellUnread(read.unread);
       changed = true;
-    } catch (err) {
-      console.error(`${MODULE_ID} | could not read the table documents of "${key}"`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | could not read the table documents of "${key}"`, error);
     }
   }
   if (entry.members.size) decoded.set(docId, entry);
@@ -373,7 +373,7 @@ async function settle() {
     }
   }
   const reads = [...jobs].map(([docId, ids]) =>
-    run(docId, [...ids].map((tableId) => `${docId}.${tableId}`)).catch((err) => console.error(`${MODULE_ID} | re-reading "${docId}" failed`, err)),
+    run(docId, [...ids].map((tableId) => `${docId}.${tableId}`)).catch((error) => console.error(`${MODULE_ID} | re-reading "${docId}" failed`, error)),
   );
   await Promise.all(reads);
   announceWrites();

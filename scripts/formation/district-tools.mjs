@@ -50,7 +50,7 @@ export function installDistrictPlaceRow() {
  * Has the server seen the District sub-type since the world launched? See
  * `.claude/rules/live-testing.md` on the relaunch requirement.
  */
-const subTypeRegistered = () => !!game.documentTypes?.RegionBehavior?.includes(DISTRICT_TYPE);
+const subTypeRegistered = () => Boolean(game.documentTypes?.RegionBehavior?.includes(DISTRICT_TYPE));
 
 /**
  * Attach a District behavior to every Region currently controlled on the
@@ -144,8 +144,8 @@ export function installDistrictControls() {
   // the Judge. Every handler below is wrapped the same way trap-walls.mjs's
   // drop handlers are: log it, and say so where the Judge is looking.
   const reportFailure = (fn) => () =>
-    fn().catch((err) => {
-      console.error(`${MODULE_ID} | district tool failed`, err);
+    fn().catch((error) => {
+      console.error(`${MODULE_ID} | district tool failed`, error);
       notifyFault("error", game.i18n.localize("ACKS-FORMATION.settlement.district.toolError"));
     });
 

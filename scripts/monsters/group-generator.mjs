@@ -61,14 +61,14 @@ function refusalText(reason, name = "") {
 async function removeAll(uuids) {
   for (const uuid of uuids) {
     const doc = await fromUuid(uuid).catch(() => null);
-    if (doc) await doc.delete().catch((err) => console.warn(`${MODULE_ID} | ${uuid} could not be deleted`, err));
+    if (doc) await doc.delete().catch((error) => console.warn(`${MODULE_ID} | ${uuid} could not be deleted`, error));
   }
 }
 
 /** What a press into a chart reads and writes on it, through lib's writers. */
 const CHART = Object.freeze({
   rows: (host) => org.unitsOf(host),
-  exists: async (uuid) => !!(await fromUuid(uuid).catch(() => null)),
+  exists: async (uuid) => Boolean(await fromUuid(uuid).catch(() => null)),
   clear: (host, key) => org.setHolder(host, key, ""),
   edit: (host, key, fields) => org.editRow(host, key, { fields }),
   // A Roll that deleted the host it began on (a root group a village took apart) hands the chart on to the faction it wrote onto.
@@ -169,7 +169,7 @@ export class GroupGenerator extends WatchMixin(HandlebarsApplicationMixin(Applic
     this.#root = root;
     this.#source = source;
     this.#variant = variant;
-    this.#fixed = !!host && !!source && fixed;
+    this.#fixed = Boolean(host) && Boolean(source) && fixed;
     if (family) {
       this.#loaded.set(family.uuid, family);
       if (family.type !== TEMPLATE_TYPE) this.#dropped.push({ uuid: family.uuid, name: family.name });
@@ -262,7 +262,7 @@ export class GroupGenerator extends WatchMixin(HandlebarsApplicationMixin(Applic
   #applyFilter() {
     const needle = this.#filter.trim().toLowerCase();
     for (const option of this.element?.querySelectorAll('select[name="source"] option') ?? []) {
-      option.hidden = !!needle && !!option.value && !option.textContent.toLowerCase().includes(needle);
+      option.hidden = Boolean(needle) && Boolean(option.value) && !option.textContent.toLowerCase().includes(needle);
     }
   }
 
@@ -290,7 +290,7 @@ export class GroupGenerator extends WatchMixin(HandlebarsApplicationMixin(Applic
     }
     const taken = stood.kind === "lone" ? stood.monster : stood.template;
     this.#loaded.set(taken.uuid, taken);
-    if (!this.#dropped.some((d) => d.uuid === taken.uuid)) this.#dropped.push({ uuid: taken.uuid, name: taken.name });
+    if (this.#dropped.every((d) => !(d.uuid === taken.uuid))) this.#dropped.push({ uuid: taken.uuid, name: taken.name });
     this.#select(taken.uuid, stood.variant ?? "");
   }
 
@@ -326,7 +326,7 @@ export class GroupGenerator extends WatchMixin(HandlebarsApplicationMixin(Applic
   /** The families the Family select lists: every template of the world and the library, by name, with a dropped one that neither holds. */
   #families() {
     const rows = libraryRows("Actor", (r) => r.type === TEMPLATE_TYPE, { redraw: this }).map((r) => ({ uuid: r.uuid, name: r.name }));
-    for (const d of this.#dropped) if (!rows.some((r) => r.uuid === d.uuid)) rows.push(d);
+    for (const d of this.#dropped) if (rows.every((r) => !(r.uuid === d.uuid))) rows.push(d);
     return rows.sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang)).map((r) => ({ ...r, selected: r.uuid === this.#source }));
   }
 
@@ -337,11 +337,11 @@ export class GroupGenerator extends WatchMixin(HandlebarsApplicationMixin(Applic
     const family = this.#family;
     const lone = this.#lone;
     const variants = variantsOf(family);
-    if (!variants.some((v) => v.key === this.#variant)) this.#variant = openingVariant(variants);
+    if (variants.every((v) => !(v.key === this.#variant))) this.#variant = openingVariant(variants);
     const variant = variants.find((v) => v.key === this.#variant) ?? null;
     const chart = this.#chartFacts(family);
     // A chart with cards but none this press can fill is not offered; the press then makes a new group.
-    const intoOffered = !lone && !!chart && (!chart.started || chart.keys.length > 0);
+    const intoOffered = !lone && Boolean(chart) && (!chart.started || chart.keys.length > 0);
     const into = this.#where === "into" && intoOffered;
     this.#into = into;
     const slots = into ? unitSlots(chart.keys, chart.rows, chart.view) : [];
@@ -358,7 +358,7 @@ export class GroupGenerator extends WatchMixin(HandlebarsApplicationMixin(Applic
       const unsure = !unit?.sure && !s.kind;
       const pick = this.#units[s.key] ?? {};
       const shared = !unsure && (described?.shares ?? []).length > 0;
-      const troops = shared && !!described.special && pick.shareKind === described.special;
+      const troops = shared && Boolean(described.special) && pick.shareKind === described.special;
       return {
         key: s.key,
         label: s.label,
@@ -383,7 +383,7 @@ export class GroupGenerator extends WatchMixin(HandlebarsApplicationMixin(Applic
     context.variants = variants.map((v) => ({ key: v.key, label: v.hasLine ? v.label : say("generator.noLineMark", { label: v.label }), selected: v.key === this.#variant }));
     const standing = lone ?? family;
     context.head = { name: standing?.name ?? say("generator.title"), plate: lone ? lone.img || "" : family?.flags?.[MODULE_ID]?.plate || family?.img || "", cite: templateCite(standing?.flags?.[MODULE_ID]?.cookbook) };
-    context.lone = !!lone;
+    context.lone = Boolean(lone);
     context.loneMake = lone ? say("generator.lone", { name: lone.name }) : "";
     context.name = this.#name;
     context.folder = this.#folder;
@@ -399,16 +399,16 @@ export class GroupGenerator extends WatchMixin(HandlebarsApplicationMixin(Applic
     context.village = organisation.village?.rows?.length ? ["page", "table"].map((key) => ({ key, label: say(`generator.village.${key}`), selected: key === this.#villageSource })) : null;
     context.rules = GENERATOR_RULES.filter((k) => carried[k]).map((key) => ({ key, label: say(`generator.rules.${key}`), checked: this.#ticked[key] !== false }));
     context.silent = described?.choices ?? [];
-    context.choicesShown = !lone && !!(context.leaders || context.village || context.silent.length || context.rules.length);
+    context.choicesShown = !lone && Boolean(context.leaders || context.village || context.silent.length || context.rules.length);
     context.make = described?.make ?? null;
     context.documents = (described?.documents ?? []).map((d) => say(`generator.doc.${d.key}`)).join("; ");
-    context.recipe = !!(family && variant?.hasLine);
+    context.recipe = Boolean(family && variant?.hasLine);
     context.unavailable = reason ? say(`generator.unavailable.${reason}`) : "";
-    const cardChoice = !!this.#host && !!this.#rowKey;
-    context.chart = !!this.#host;
+    const cardChoice = Boolean(this.#host) && Boolean(this.#rowKey);
+    context.chart = Boolean(this.#host);
     context.intoName = this.#host?.name ?? "";
     context.intoOffered = intoOffered;
-    context.noEmpty = !!chart && !intoOffered ? say("generator.noEmpty") : "";
+    context.noEmpty = Boolean(chart) && !intoOffered ? say("generator.noEmpty") : "";
     context.whereNew = !into;
     context.whereInto = into;
     context.cardChoice = cardChoice && into;
@@ -424,7 +424,7 @@ export class GroupGenerator extends WatchMixin(HandlebarsApplicationMixin(Applic
     const stopped = reason || (readOnly ? "readOnly" : "");
     context.foot = {
       note: this.#busy ? say("generator.rolling") : this.#status || (readOnly ? say("generator.readOnly") : context.unavailable) || say("generator.ready"),
-      disabled: this.#busy || !!stopped,
+      disabled: this.#busy || Boolean(stopped),
       label,
     };
     this.#carried = carried;
@@ -467,8 +467,8 @@ export class GroupGenerator extends WatchMixin(HandlebarsApplicationMixin(Applic
       if (lone) result = await makeLone({ monster: lone, picks: this.#picks(), make: makeEncounter, roll: rollEncounter, remove: removeAll });
       else if (into) result = await this.#fill(keys);
       else result = await makeGroup({ family: this.#family, picks: this.#picks(), carried: this.#carried, host: generateHost, roll: rollOrganisation, remove: removeAll });
-    } catch (err) {
-      console.warn(`${MODULE_ID} | the generator stopped`, err);
+    } catch (error) {
+      console.warn(`${MODULE_ID} | the generator stopped`, error);
       result = { ok: false, reason: "failed" };
     }
     this.#busy = false;
@@ -531,8 +531,8 @@ export class GroupGenerator extends WatchMixin(HandlebarsApplicationMixin(Applic
     let result;
     try {
       result = await this.#fill([key]);
-    } catch (err) {
-      console.warn(`${MODULE_ID} | the generator stopped`, err);
+    } catch (error) {
+      console.warn(`${MODULE_ID} | the generator stopped`, error);
       result = { ok: false, filled: 0, reason: "failed", runs: [] };
     }
     this.#busy = false;

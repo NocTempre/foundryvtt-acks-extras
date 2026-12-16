@@ -163,7 +163,7 @@ const enrich = (html, actor) =>
 const trackerTip = (t) =>
   t.kind === "record" ? loc(`cast.track.${t.state}`, { name: t.name, clock: t.clock }) : t.kind === "more" ? loc("cast.track.more", { n: t.n }) : loc("cast.track.pad");
 
-const attr = (o) =>Object.entries(o).map(([k, v]) => `data-${k}="${foundry.utils.escapeHTML(String(v))}"`).join(" ");
+const attr = (o) => Object.entries(o).map(([k, v]) => `data-${k}="${foundry.utils.escapeHTML(String(v))}"`).join(" ");
 
 /** The ACKS character sheet: the window the file header describes, registered as the default for `character`. */
 export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(PicksMixin(HandlebarsApplicationMixin(ActorSheetV2))))) {
@@ -685,7 +685,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     const cells = [cast.owner ? { ...entry, action: "castMenu", cls: "is-btn" } : { ...entry, cls: "is-pad" }];
     cast.trackers.forEach((t, i) => {
       const named = { tipText: t.tip, label: t.tip };
-      if (t.kind === "record") cells.push({ key: `cast-${t.id}`, ...effects, attrs: attr({ tab: "effects", "cast-id": t.id }), cls: "is-ts", fill: t.pct, img: t.img, icon: t.img ? null : "fa-solid fa-wand-magic-sparkles", ...named });
+      if (t.kind === "record") cells.push({ key: `cast-${t.id}`, ...effects, attrs: attr({ "tab": "effects", "cast-id": t.id }), cls: "is-ts", fill: t.pct, img: t.img, icon: t.img ? null : "fa-solid fa-wand-magic-sparkles", ...named });
       else if (t.kind === "more") cells.push({ key: "cast-more", ...effects, cls: "is-btn", sub: `+${t.n}`, ...named });
       else cells.push({ key: `cast-pad-${i}`, cls: "is-pad", ...named });
     });
@@ -732,7 +732,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
   #pinBar(rolls, effects) {
     const rows = rolls.groups.flatMap((g) => g.rows).filter((r) => r.pinned);
     return {
-      rolls: rows.map((r) => ({ id: r.id, label: r.label, value: r.value, eq: r.eq, post: !!r.post, title: r.post ? frameLoc("post") : r.value })),
+      rolls: rows.map((r) => ({ id: r.id, label: r.label, value: r.value, eq: r.eq, post: Boolean(r.post), title: r.post ? frameLoc("post") : r.value })),
       timers: effects.timers.filter((t) => t.pinned).map((t) => ({ id: t.id, label: t.name, pct: t.pct, tone: t.tone, toneIcon: t.toneIcon, toneLabel: t.toneLabel, icon: t.icon ?? null, img: t.img ?? null })),
       resources: effects.resources.filter((r) => r.pinned).map((r) => ({ id: r.id, label: r.name, count: r.count, icon: r.icon })),
       any: rows.length + effects.timers.filter((t) => t.pinned).length + effects.resources.filter((r) => r.pinned).length > 0,
@@ -807,7 +807,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
         const item = this.#itemOf(input);
         const value = input.type === "number" ? input.valueAsNumber : input.value;
         if (!item || (input.type === "number" && Number.isNaN(value))) return;
-        item.update({ [input.dataset.itemField]: value }).catch((err) => console.error(`${MODULE_ID} | item field write failed`, err));
+        item.update({ [input.dataset.itemField]: value }).catch((error) => console.error(`${MODULE_ID} | item field write failed`, error));
       });
     }
   }
@@ -825,7 +825,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
         ev.stopImmediatePropagation();
         const classItem = classForActor(this.actor);
         if (!select.value || !classItem) return;
-        electDamageBonus(this.actor, classItem, select.value).catch((err) => console.error(`${MODULE_ID} | damage bonus election failed`, err));
+        electDamageBonus(this.actor, classItem, select.value).catch((error) => console.error(`${MODULE_ID} | damage bonus election failed`, error));
       });
     }
     for (const select of this.element.querySelectorAll("select[data-path-group]")) {
@@ -833,7 +833,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       select.dataset.wired = "1";
       select.addEventListener("change", (ev) => {
         ev.stopImmediatePropagation();
-        setActorPath(this.actor, select.dataset.pathGroup, select.value).catch((err) => console.error(`${MODULE_ID} | path choice failed`, err));
+        setActorPath(this.actor, select.dataset.pathGroup, select.value).catch((error) => console.error(`${MODULE_ID} | path choice failed`, error));
       });
     }
   }
@@ -847,7 +847,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
         ev.stopImmediatePropagation();
         const effect = this.#effectOf(select);
         if (!effect || !this.isEditable) return;
-        setWoundTier(effect, select.value).catch((err) => console.error(`${MODULE_ID} | wound tier write failed`, err));
+        setWoundTier(effect, select.value).catch((error) => console.error(`${MODULE_ID} | wound tier write failed`, error));
       });
     }
   }
@@ -861,7 +861,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
         ev.stopImmediatePropagation();
         const effect = this.#effectOf(select);
         if (!effect || !this.isEditable || !select.value) return;
-        pickPrime(effect, select.value).catch((err) => console.error(`${MODULE_ID} | wound prime requisite write failed`, err));
+        pickPrime(effect, select.value).catch((error) => console.error(`${MODULE_ID} | wound prime requisite write failed`, error));
       });
     }
   }
@@ -877,8 +877,8 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
         if (!effect || !this.isEditable) return;
         try {
           if (!(await setWoundDue(effect, input.value))) this.render();
-        } catch (err) {
-          console.error(`${MODULE_ID} | wound death-save date write failed`, err);
+        } catch (error) {
+          console.error(`${MODULE_ID} | wound death-save date write failed`, error);
         }
       });
     }
@@ -913,7 +913,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
           .then((result) => {
             if (!result.ok) this.render();
           })
-          .catch((err) => console.error(`${MODULE_ID} | weapon set choice failed`, err));
+          .catch((error) => console.error(`${MODULE_ID} | weapon set choice failed`, error));
       });
     }
   }
@@ -931,7 +931,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       input.dataset.wired = "1";
       input.addEventListener("change", (ev) => {
         ev.stopImmediatePropagation();
-        this.#writeHealRate(input.value.trim()).catch((err) => console.error(`${MODULE_ID} | healing rate write failed`, err));
+        this.#writeHealRate(input.value.trim()).catch((error) => console.error(`${MODULE_ID} | healing rate write failed`, error));
       });
     }
   }
@@ -1004,7 +1004,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     if (this.actor.uuid === item.parent?.uuid) {
       const own = this.actor.items.get(item.id);
       if (!own || !zone) return null;
-      const [kind, key] = zone.split(":");
+      const [kind, key] = zone.split(":", 2);
       try {
         if (kind === "container") {
           const box = this.actor.items.get(key);
@@ -1026,8 +1026,8 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
         // queued a fold of the same two rows, so the join takes its turn after it.
         const onto = this.#itemOf(event.target);
         if (onto && onto.id !== own.id) await joinInTurn(own, onto);
-      } catch (err) {
-        console.error(`${MODULE_ID} | drop move failed`, err);
+      } catch (error) {
+        console.error(`${MODULE_ID} | drop move failed`, error);
       }
       return own;
     }
@@ -1072,8 +1072,8 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     if (!id) return;
     try {
       await rollById(this.actor, id, { event });
-    } catch (err) {
-      console.error(`${MODULE_ID} | roll ${id} failed`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | roll ${id} failed`, error);
       notifyFault("error", frameLoc("rollFailed"));
     }
   }
@@ -1149,7 +1149,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     if (!this.actor.isOwner) return;
     const items = [];
     for (const item of this.actor.items.filter((i) => i.type === ITEM_TYPE.weapon)) {
-      const equipped = !!item.system?.equipped;
+      const equipped = Boolean(item.system?.equipped);
       items.push({ item, kind: equipped ? "sheathe" : "draw", img: item.img, label: item.name, value: loc(equipped ? "grip.sheathe" : "grip.draw"), on: equipped });
     }
     const snap = snapshotFrame(this.actor);
@@ -1233,9 +1233,8 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
           return;
         case "tab":
           if (!this.folded) this.changeTab("followers", "primary");
-          return;
+
         default:
-          return;
       }
     });
   }
@@ -1291,9 +1290,8 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
         case "dismiss":
         case "dismissAll":
           await promptDismiss(this.actor, { entries: pick.entries ?? [], scene });
-          return;
+
         default:
-          return;
       }
     });
   }
@@ -1308,8 +1306,8 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
    * and the imported tables give now (`age-effect.mjs`), and says what was done.
    */
   static async #onWriteAge() {
-    const done = await writeAgeEffect(this.actor).catch((err) => {
-      console.error(`${MODULE_ID} | the age effect could not be written`, err);
+    const done = await writeAgeEffect(this.actor).catch((error) => {
+      console.error(`${MODULE_ID} | the age effect could not be written`, error);
       return null;
     });
     ui.notifications.info(loc(done === "written" ? "aging.effect.written" : done === "deleted" || done === "none" ? "aging.effect.none" : "aging.effect.notWritten"));
@@ -1382,8 +1380,8 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     if (cls && (homelandOf(this.actor).culture !== was || vitalsOf(this.actor).race !== wasRace)) {
       try {
         await settleHomelandLanguage(this.actor, { classItem: cls, replace: true });
-      } catch (err) {
-        console.warn(`${MODULE_ID} | the homeland language was not settled`, err);
+      } catch (error) {
+        console.warn(`${MODULE_ID} | the homeland language was not settled`, error);
         notifyFault("warn", loc("tags.languageFailed"));
       }
     }
@@ -1474,7 +1472,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
   static async #onToggleWear(event, target) {
     const item = this.#itemOf(target);
     if (!item) return;
-    const worn = !!item.getFlag(MODULE_ID, "gear")?.wornAt;
+    const worn = Boolean(item.getFlag(MODULE_ID, "gear")?.wornAt);
     await (worn ? removeItem(item) : wearItem(item, target.dataset.slot));
   }
 
@@ -1553,7 +1551,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     const plan = planConsolidate(this.actor, item);
     if (!plan.draws.length) return;
     if (actorInFight(this.actor)) {
-      const judge = !!game.user?.isGM;
+      const judge = Boolean(game.user?.isGM);
       notifyGuidance("warn", game.i18n.format(judge ? "ACKS-EQUIPMENT.consolidate.inFightJudge" : "ACKS-EQUIPMENT.consolidate.inFightPlayer", { name: this.actor.name }));
       if (!judge) return;
     }
@@ -1582,7 +1580,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
   static async #onContainerBash(event, target) {
     const item = this.#itemOf(target);
     if (!item) return;
-    const fragile = !!item.getFlag(MODULE_ID, "container")?.fragile;
+    const fragile = Boolean(item.getFlag(MODULE_ID, "container")?.fragile);
     const ok = await foundry.applications.api.DialogV2.confirm({
       classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
       window: { title: game.i18n.localize("ACKS-EQUIPMENT.container.bash") },
@@ -1702,8 +1700,8 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     try {
       // A character with no training effect gets one on the first hand edit.
       await toggleTraining(this.actor, group, slot, { create: true });
-    } catch (err) {
-      console.error(`${MODULE_ID} | toggling class training failed`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | toggling class training failed`, error);
       notifyFault("error", game.i18n.localize("ACKS-CLASSES.modifiers.failed"));
     }
   }
@@ -1714,8 +1712,8 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     if (!shortcut || !this.#ui.trainingEdit) return;
     try {
       await toggleTrainingShortcut(this.actor, shortcut, { create: true });
-    } catch (err) {
-      console.error(`${MODULE_ID} | pressing a training shortcut failed`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | pressing a training shortcut failed`, error);
       notifyFault("error", game.i18n.localize("ACKS-CLASSES.modifiers.failed"));
     }
   }
@@ -1747,8 +1745,8 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
   static async #onTrainingReset() {
     try {
       await resetTraining(this.actor);
-    } catch (err) {
-      console.error(`${MODULE_ID} | resetting class training failed`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | resetting class training failed`, error);
       notifyFault("error", game.i18n.localize("ACKS-CLASSES.modifiers.failed"));
     }
   }
@@ -1811,7 +1809,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
   }
 
   static async #onSpellReset() {
-    const updates = this.actor.items.filter((i) => i.type === ITEM_TYPE.spell).map((i) => ({ _id: i.id, "system.cast": 0, "system.memorized": 0 }));
+    const updates = this.actor.items.filter((i) => i.type === ITEM_TYPE.spell).map((i) => ({ "_id": i.id, "system.cast": 0, "system.memorized": 0 }));
     if (updates.length) await this.actor.updateEmbeddedDocuments("Item", updates);
   }
 

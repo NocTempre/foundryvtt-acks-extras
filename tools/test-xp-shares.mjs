@@ -27,12 +27,12 @@ const pc = (name, share = 100, extra = {}) => ({
   getFlag: () => null, ...extra,
 });
 /* A hireling in service: marked a retainer with an employer, the category its wage basis implies. */
-const UNSHARED = ["mercenary", "specialist"];
+const UNSHARED = new Set(["mercenary", "specialist"]);
 const hireling = (name, terms, share = 100) => ({
   name, type: "character",
   system: {
     details: { xp: { share } },
-    retainer: { enabled: true, managerid: "employer", category: UNSHARED.includes(terms?.wageBasis) ? terms.wageBasis : "henchman" },
+    retainer: { enabled: true, managerid: "employer", category: UNSHARED.has(terms?.wageBasis) ? terms.wageBasis : "henchman" },
   },
   getFlag: (_m, k) => (k === "record" ? { terms } : null),
 });

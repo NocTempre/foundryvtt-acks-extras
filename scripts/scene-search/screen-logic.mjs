@@ -242,7 +242,7 @@ export function buildScreen({ isGM, read, assignments, members, names, potView, 
         .filter((a) => a.entryKey === entry.key && a.layer === layerName && !a.resolved)
         .map((a) => {
           const who = byActor.get(a.actorId)?.name ?? "";
-          const removable = isGM || !!byActor.get(a.actorId)?.owned;
+          const removable = isGM || Boolean(byActor.get(a.actorId)?.owned);
           return { actorId: a.actorId, name: who, struck: false, removable, tip: removable ? t(`${ROOT}chip.unassign`, { name: who, entry: name, check: label }) : "" };
         });
       const assigned = new Set(chips.map((c) => c.actorId));
@@ -316,6 +316,6 @@ export function buildScreen({ isGM, read, assignments, members, names, potView, 
     members: partyRows,
     log: lines,
     tray,
-    potOpen: !!session.potUuid,
+    potOpen: Boolean(session.potUuid),
   };
 }

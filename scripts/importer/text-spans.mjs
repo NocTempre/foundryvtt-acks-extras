@@ -123,7 +123,7 @@ export const ATTRIBUTE_TOKENS = byPrintKey({ STR: "str", INT: "int", WIL: "wis",
  */
 export const CLEAVE_PHRASES = byPrintKey({
   "not cleave": { kind: "flat", flat: 0 },
-  level: { kind: "perLevel", base: 1, per: 1 },
+  "level": { kind: "perLevel", base: 1, per: 1 },
   "class level": { kind: "perLevel", base: 1, per: 1 },
   "two class levels": { kind: "perLevel", base: 0.5, per: 0.5, round: "down" },
 });
@@ -210,7 +210,7 @@ function weldNames(text, record) {
     const [a, b] = Array.isArray(range) ? range : [];
     const name = sliceOf(text, a, b);
     if (name === null || a < at || b > to) return refuse(`weld name ${i} is no range inside the weld after the one before it`);
-    if (!isUpper(name[0]) || ![...name].slice(1).every((ch) => isLetter(ch) && !isUpper(ch))) return refuse(`weld name ${i} is not shaped like a name`);
+    if (!isUpper(name[0]) || [...name].slice(1).some((ch) => !(isLetter(ch) && !isUpper(ch)))) return refuse(`weld name ${i} is not shaped like a name`);
     if (!gap(at, a)) return refuse(`weld gap before name ${i} is neither empty nor made of joining words`);
     names.push(name);
     at = b;
@@ -221,7 +221,7 @@ function weldNames(text, record) {
 /** The figure a slice is, where it is digits with thousands commas and its neighbours are not digits, else null. */
 function wholeFigure(text, from, to) {
   const part = sliceOf(text, from, to);
-  if (part === null || !isDigit(part[0]) || !isDigit(part[part.length - 1])) return null;
+  if (part === null || !isDigit(part[0]) || !isDigit(part.at(-1))) return null;
   for (const ch of part) if (!isDigit(ch) && ch !== ",") return null;
   if ((from > 0 && isDigit(text[from - 1])) || (to < text.length && isDigit(text[to]))) return null;
   return Number(part.replaceAll(",", ""));
@@ -394,7 +394,7 @@ export function classFacts(reads, texts) {
   const awarded = [];
   const gain = (level, kind) => {
     if ((kind !== "class" && kind !== "general") || !Number.isInteger(level) || level < 1) return void blank.add("gains");
-    if (!awarded.some((g) => g.atLevel === level && g.kind === kind)) awarded.push({ atLevel: level, kind });
+    if (awarded.every((g) => !(g.atLevel === level && g.kind === kind))) awarded.push({ atLevel: level, kind });
   };
   for (const span of reads?.gains?.start ?? []) gain(1, reader.token(span, GAIN_KINDS));
   for (const row of reads?.gains?.later ?? []) {
@@ -486,7 +486,7 @@ const isWordChar = (ch) => isLetter(ch) || isDigit(ch);
 function wholeWords(text, span) {
   if (!Array.isArray(span)) return null;
   const part = sliceOf(text, span[0], span[1]);
-  if (part === null || !isWordChar(part[0]) || !isWordChar(part[part.length - 1])) return null;
+  if (part === null || !isWordChar(part[0]) || !isWordChar(part.at(-1))) return null;
   if ((span[0] > 0 && isWordChar(text[span[0] - 1])) || (span[1] < text.length && isWordChar(text[span[1]]))) return null;
   return part;
 }
@@ -731,9 +731,9 @@ export const GEAR_JOINERS = byPrintKey({ and: "pair", under: "pair", with: "carr
 /** A span of whole text with a word character at its start and a word character or a closing bracket at its end, else null. */
 const gearSlice = (text, span) => {
   const part = Array.isArray(span) ? sliceOf(text, span[0], span[1]) : null;
-  if (part === null || !isWordChar(part[0]) || !(isWordChar(part[part.length - 1]) || part[part.length - 1] === ")")) return null;
+  if (part === null || !isWordChar(part[0]) || !(isWordChar(part.at(-1)) || part.at(-1) === ")")) return null;
   if (span[0] > 0 && isWordChar(text[span[0] - 1])) return null;
-  if (isWordChar(part[part.length - 1]) && span[1] < text.length && isWordChar(text[span[1]])) return null;
+  if (isWordChar(part.at(-1)) && span[1] < text.length && isWordChar(text[span[1]])) return null;
   return part;
 };
 
@@ -906,7 +906,7 @@ export function readGearCell(row, text) {
   return {
     items,
     coin: { gp: figure(row?.coin?.gp) ?? 0, sp: figure(row?.coin?.sp) ?? 0 },
-    enc: row?.enc ? text.slice(row.enc[0], row.enc[1]).split(".").join("") : "",
+    enc: row?.enc ? text.slice(row.enc[0], row.enc[1]).replaceAll(".", "") : "",
     companions: (row?.companions ?? []).map((c) => ({ ref: c.ref, creature: text.slice(c.creature[0], c.creature[1]) })),
   };
 }
@@ -941,7 +941,7 @@ function weaponSlice(texts, span, why = () => {}) {
   const opens = isWordChar(part[0]) || (isSign(part[0]) && part.length > 1 && isDigit(part[1]));
   const signCut = span[1] > 0 && isSign(text[span[1] - 1]) && isDigit(part[0]);
   const touches = signCut || (span[1] > 0 && isWordChar(text[span[1] - 1])) || (span[2] < text.length && isWordChar(text[span[2]]));
-  if (!opens || !isWordChar(part[part.length - 1]) || touches) return void why("is not whole words");
+  if (!opens || !isWordChar(part.at(-1)) || touches) return void why("is not whole words");
   let word = "";
   for (const ch of `${part} `) {
     if (ch === " ") {
@@ -1011,7 +1011,7 @@ const printedText = (sl) => (typeof sl?.text === "string" ? sl.text : "");
 function equipmentSlice(line, span, why = () => {}) {
   const part = Array.isArray(span) && span.length === 2 ? sliceOf(line, span[0], span[1]) : null;
   if (part === null) return void why("is not a range inside the line");
-  const last = part[part.length - 1];
+  const last = part.at(-1);
   if (!isWordChar(part[0]) || last === " " || last === "," || last === ";") return void why("does not open on a word or close on a piece's end");
   if ((span[0] > 0 && isWordChar(line[span[0] - 1])) || (span[1] < line.length && isWordChar(line[span[1]]))) return void why("is not whole words");
   let depth = 0;
@@ -1270,7 +1270,7 @@ export const AGE_MARKERS = byPrintKey({ A: "adult", J: "juvenile", B: "baby", e:
 
 /** The labels a trained value is printed against, by `printKey` to the role key (`TRAINED_ROLES`). */
 export const ROLE_WORDS = byPrintKey({
-  "war mount": "warMount", "work beast": "workbeast", workbeast: "workbeast", guard: "guard", mount: "mount", hunter: "hunter", herald: "herald",
+  "war mount": "warMount", "work beast": "workbeast", "workbeast": "workbeast", "guard": "guard", "mount": "mount", "hunter": "hunter", "herald": "herald",
 });
 
 const isPoint = (ch) => ch === "." || ch === ",";
@@ -1284,7 +1284,7 @@ const isPoint = (ch) => ch === "." || ch === ",";
 function decimalFigure(text, from, to) {
   const part = sliceOf(text, from, to);
   const bare = part !== null && part[0] === ".";
-  if (part === null || !(bare || isDigit(part[0])) || !isDigit(part[part.length - 1])) return null;
+  if (part === null || !(bare || isDigit(part[0])) || !isDigit(part.at(-1))) return null;
   let points = 0;
   for (let i = 0; i < part.length; i++) {
     const ch = part[i];
@@ -1354,7 +1354,7 @@ function lettersOf(text, span) {
  */
 function labelOfSpan(text, span) {
   const part = sliceOf(text, span[0], span[1]);
-  if (part === null || part[0].trim() === "" || part[part.length - 1].trim() === "") return null;
+  if (part === null || part[0].trim() === "" || part.at(-1).trim() === "") return null;
   for (const ch of part) if (ch === "(" || ch === ")") return null;
   return text[span[0] - 1] === "(" && text[span[1]] === ")" ? part : null;
 }

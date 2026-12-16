@@ -8,7 +8,7 @@ import fs from "node:fs";
 const target = process.argv[2];
 const TAXONOMY = JSON.parse(fs.readFileSync(new URL("./categories.json", import.meta.url), "utf8"));
 const CATEGORY_COUNT = TAXONOMY.groups.reduce((n, g) => n + g.items.length, 0);
-let src = fs.readFileSync(target, "utf8").replace(/^export const meta =/m, "const meta =");
+const src = fs.readFileSync(target, "utf8").replace(/^export const meta =/m, "const meta =");
 
 const logs = [];
 const phases = [];
@@ -73,7 +73,7 @@ const pipeline = async (items, ...stages) =>
       let acc = item;
       for (const stage of stages) acc = await stage(acc, item, i);
       return acc;
-    })
+    }),
   );
 const phase = (t) => phases.push(t);
 const log = (m) => logs.push(m);
@@ -81,7 +81,7 @@ const budget = { total: null, spent: () => 0, remaining: () => Infinity };
 
 const body = new Function(
   "args", "agent", "parallel", "pipeline", "phase", "log", "budget", "workflow",
-  `return (async () => { ${src} })()`
+  `return (async () => { ${src} })()`,
 );
 
 const result = await body(undefined, agent, parallel, pipeline, phase, log, budget, undefined);
@@ -102,16 +102,16 @@ console.log("  categories present:", [...new Set(result.rows.map((r) => r.catego
 console.log("summary.total:", result.summary.total, "| bySeverity:", JSON.stringify(result.summary.bySeverity));
 console.log("coverage rows:", result.coverage.length);
 console.log("  checked:", result.coverage.filter((c) => c.checked).length,
-            "| clean:", result.coverage.filter((c) => c.checked && c.clean).length,
-            "| NOT checked:", result.coverage.filter((c) => c.checked === false).length);
+  "| clean:", result.coverage.filter((c) => c.checked && c.clean).length,
+  "| NOT checked:", result.coverage.filter((c) => c.checked === false).length);
 console.log("checkedCategories:", result.checkedCategories.length, "| skippedCategories:", result.skippedCategories.length);
 console.log("triageMarkdown chars:", result.triageMarkdown.length);
 console.log("clusterStatus entries:", result.clusterStatus.length,
-            "| all ok:", result.clusterStatus.every((s) => s.ok));
+  "| all ok:", result.clusterStatus.every((s) => s.ok));
 console.log("auditDir:", result.auditDir);
 console.log("");
 console.log("=== log lines ===");
-for (const l of logs) console.log("  " + l);
+for (const l of logs) console.log(`  ${l}`);
 
 // Invariants that must hold or the real run would write a bad audit.
 const bad = [];
@@ -120,4 +120,4 @@ if (result.checkedCategories.length + result.skippedCategories.length !== CATEGO
 if (result.rows.some((r) => !result.checkedCategories.includes(r.category))) bad.push("a row uses a category outside the lens");
 if (result.summary.total !== result.rows.length) bad.push("summary.total disagrees with rows.length");
 console.log("");
-console.log(bad.length ? "INVARIANT FAILURES:\n  " + bad.join("\n  ") : "all invariants hold");
+console.log(bad.length ? `INVARIANT FAILURES:\n  ${bad.join("\n  ")}` : "all invariants hold");

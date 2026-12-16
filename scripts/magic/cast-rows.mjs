@@ -64,7 +64,7 @@ export const damageBlank = (row) => row?.type === "damage" && !String(row.roll ?
  */
 export function withKeptDice(rows, ...sources) {
   const kept = sources.map(keptDiceOf);
-  if (!kept.some((map) => Object.keys(map).length)) return rows;
+  if (kept.every((map) => !Object.keys(map).length)) return rows;
   return rows.map((row, i) => {
     if (!damageBlank(row)) return row;
     const die = kept.map((map) => map[rowKeyOf(row, i)]).find((value) => typeof value === "string" && value.trim());

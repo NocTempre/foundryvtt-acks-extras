@@ -53,7 +53,7 @@ export function knownSource(location, actor, { at = now(), visitStartDay = null 
   return knownRule(
     { ...record, knownMarkets: knownMarketsOf(actor) },
     { actorUuid: actor.uuid, partyId, locationUuid: location.uuid },
-    { visitStartDay: start, monthStart, dayOf: dayOfWorldTime }
+    { visitStartDay: start, monthStart, dayOf: dayOfWorldTime },
   );
 }
 
@@ -67,6 +67,6 @@ export async function setMarketKnown(actor, location, known) {
   if (!actor?.isOwner) return { error: "notYours" };
   const list = knownMarketsOf(actor).filter((u) => u !== location.uuid);
   if (known) list.push(location.uuid);
-  await actor.setFlag(MODULE_ID, FLAG, { ...(actor.getFlag(MODULE_ID, FLAG) ?? {}), knownMarkets: list });
-  return { ok: true, known: !!known };
+  await actor.setFlag(MODULE_ID, FLAG, { ...actor.getFlag(MODULE_ID, FLAG), knownMarkets: list });
+  return { ok: true, known: Boolean(known) };
 }

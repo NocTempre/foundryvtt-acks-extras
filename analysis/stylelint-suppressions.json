@@ -1,82 +1,40 @@
 {
   "styles/abilities.css": {
-    "comment-empty-line-before": {
-      "count": 6
-    },
     "no-descending-specificity": {
       "count": 1
-    },
-    "rule-empty-line-before": {
-      "count": 6
     }
   },
   "styles/battlemap.css": {
-    "comment-empty-line-before": {
-      "count": 2
-    },
     "no-descending-specificity": {
       "count": 8
-    },
-    "value-keyword-case": {
-      "count": 3
     }
   },
   "styles/character-sheet.css": {
-    "comment-empty-line-before": {
-      "count": 1
-    },
-    "declaration-block-no-redundant-longhand-properties": {
-      "count": 2
-    },
     "no-descending-specificity": {
       "count": 1
     }
   },
   "styles/classes.css": {
-    "comment-empty-line-before": {
-      "count": 17
-    },
     "no-descending-specificity": {
       "count": 14
     },
     "no-duplicate-selectors": {
       "count": 1
-    },
-    "rule-empty-line-before": {
-      "count": 99
     }
   },
   "styles/domains.css": {
-    "comment-empty-line-before": {
-      "count": 3
-    },
-    "declaration-block-no-redundant-longhand-properties": {
-      "count": 3
-    },
     "no-descending-specificity": {
       "count": 2
-    },
-    "rule-empty-line-before": {
-      "count": 16
     }
   },
   "styles/equipment-item-sheet.css": {
-    "comment-empty-line-before": {
-      "count": 6
-    },
     "no-descending-specificity": {
       "count": 2
-    },
-    "value-keyword-case": {
-      "count": 1
     }
   },
   "styles/equipment.css": {
     "no-duplicate-selectors": {
       "count": 2
-    },
-    "rule-empty-line-before": {
-      "count": 1
     }
   },
   "styles/factions.css": {
@@ -85,24 +43,9 @@
     },
     "no-descending-specificity": {
       "count": 2
-    },
-    "rule-empty-line-before": {
-      "count": 32
     }
   },
   "styles/formation.css": {
-    "comment-empty-line-before": {
-      "count": 10
-    },
-    "custom-property-empty-line-before": {
-      "count": 1
-    },
-    "declaration-block-no-redundant-longhand-properties": {
-      "count": 11
-    },
-    "declaration-empty-line-before": {
-      "count": 3
-    },
     "declaration-property-value-disallowed-list": {
       "count": 1
     },
@@ -111,69 +54,21 @@
     },
     "no-duplicate-selectors": {
       "count": 3
-    },
-    "property-no-vendor-prefix": {
-      "count": 1
-    },
-    "rule-empty-line-before": {
-      "count": 1
-    },
-    "selector-not-notation": {
-      "count": 1
-    },
-    "shorthand-property-no-redundant-values": {
-      "count": 1
-    },
-    "value-keyword-case": {
-      "count": 3
     }
   },
   "styles/henchmen.css": {
-    "comment-empty-line-before": {
-      "count": 14
-    },
-    "declaration-block-no-redundant-longhand-properties": {
-      "count": 1
-    },
     "no-descending-specificity": {
       "count": 6
-    },
-    "property-no-vendor-prefix": {
-      "count": 2
-    },
-    "rule-empty-line-before": {
-      "count": 28
     }
   },
   "styles/importer.css": {
-    "comment-empty-line-before": {
-      "count": 5
-    },
-    "custom-property-empty-line-before": {
-      "count": 1
-    },
-    "declaration-block-no-redundant-longhand-properties": {
-      "count": 2
-    },
-    "declaration-empty-line-before": {
-      "count": 1
-    },
     "no-descending-specificity": {
       "count": 3
-    },
-    "rule-empty-line-before": {
-      "count": 5
     }
   },
   "styles/influence.css": {
-    "comment-empty-line-before": {
-      "count": 20
-    },
     "no-descending-specificity": {
       "count": 1
-    },
-    "rule-empty-line-before": {
-      "count": 46
     }
   },
   "styles/lib-bucket.css": {
@@ -181,57 +76,25 @@
       "count": 4
     }
   },
-  "styles/lib-follower-card.css": {
-    "comment-empty-line-before": {
-      "count": 2
-    }
-  },
   "styles/lib-frame.css": {
-    "comment-empty-line-before": {
-      "count": 5
-    },
-    "declaration-block-no-redundant-longhand-properties": {
-      "count": 1
-    },
     "no-descending-specificity": {
       "count": 16
     },
     "no-duplicate-selectors": {
       "count": 1
-    },
-    "rule-empty-line-before": {
-      "count": 2
     }
   },
   "styles/lib-org-chart.css": {
-    "comment-empty-line-before": {
-      "count": 1
-    },
     "no-duplicate-selectors": {
       "count": 1
-    },
-    "rule-empty-line-before": {
-      "count": 3
     }
   },
   "styles/lib-sheet-theme.css": {
-    "alpha-value-notation": {
-      "count": 2
-    },
     "no-descending-specificity": {
       "count": 4
     }
   },
   "styles/lib.css": {
-    "comment-empty-line-before": {
-      "count": 21
-    },
-    "declaration-block-no-redundant-longhand-properties": {
-      "count": 4
-    },
-    "declaration-empty-line-before": {
-      "count": 1
-    },
     "declaration-property-value-disallowed-list": {
       "count": 15
     },
@@ -240,54 +103,24 @@
     },
     "no-duplicate-selectors": {
       "count": 1
-    },
-    "rule-empty-line-before": {
-      "count": 54
     }
   },
   "styles/location.css": {
-    "comment-empty-line-before": {
-      "count": 28
-    },
-    "declaration-block-no-redundant-longhand-properties": {
-      "count": 2
-    },
     "no-descending-specificity": {
       "count": 15
-    },
-    "rule-empty-line-before": {
-      "count": 139
     }
   },
   "styles/magic-gnosis.css": {
     "property-no-deprecated": {
       "count": 1
-    },
-    "property-no-vendor-prefix": {
-      "count": 1
-    },
-    "value-keyword-case": {
-      "count": 3
     }
   },
   "styles/magic.css": {
-    "comment-empty-line-before": {
-      "count": 1
-    },
-    "declaration-block-no-redundant-longhand-properties": {
-      "count": 3
-    },
-    "declaration-empty-line-before": {
-      "count": 1
-    },
     "no-descending-specificity": {
       "count": 5
     },
     "no-duplicate-selectors": {
       "count": 1
-    },
-    "rule-empty-line-before": {
-      "count": 70
     }
   },
   "styles/markets.css": {
@@ -304,60 +137,21 @@
     }
   },
   "styles/monsters.css": {
-    "comment-empty-line-before": {
-      "count": 10
-    },
-    "declaration-block-no-redundant-longhand-properties": {
-      "count": 3
-    },
     "no-descending-specificity": {
       "count": 22
-    },
-    "rule-empty-line-before": {
-      "count": 103
     }
   },
   "styles/scene-search.css": {
-    "comment-empty-line-before": {
-      "count": 2
-    },
-    "declaration-block-no-redundant-longhand-properties": {
-      "count": 4
-    },
     "no-descending-specificity": {
       "count": 5
-    },
-    "value-keyword-case": {
-      "count": 1
     }
   },
   "styles/treasure.css": {
-    "declaration-block-no-redundant-longhand-properties": {
-      "count": 1
-    },
-    "declaration-empty-line-before": {
-      "count": 3
-    },
-    "hue-degree-notation": {
-      "count": 1
-    },
-    "length-zero-no-unit": {
-      "count": 1
-    },
-    "lightness-notation": {
-      "count": 6
-    },
     "no-descending-specificity": {
       "count": 5
-    },
-    "rule-empty-line-before": {
-      "count": 2
     }
   },
   "styles/vehicles.css": {
-    "declaration-block-no-redundant-longhand-properties": {
-      "count": 1
-    },
     "no-descending-specificity": {
       "count": 4
     }

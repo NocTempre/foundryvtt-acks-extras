@@ -70,7 +70,7 @@ const DIRECTION_FRONT = "front";
 const DIRECTION_FLANK = "flank";
 
 /** The attack kinds `attackMath` reads; anything else is read as melee. */
-const KINDS = ["melee", "missile", "thrown"];
+const KINDS = new Set(["melee", "missile", "thrown"]);
 
 /**
  * The grid of a scene by its core type: `"gridless"`, `"square"`, `"hex"` (every
@@ -145,12 +145,12 @@ export function standsDown({ attackerActor, targetActor, kind, values } = {}) {
     const math = attackMath({
       attacker: subjectOf(attackerActor),
       target: subjectOf(targetActor),
-      kind: KINDS.includes(kind) ? kind : "melee",
+      kind: KINDS.has(kind) ? kind : "melee",
       values,
     });
     return math.terms.some((term) => term.condition === "vulnerable");
-  } catch (err) {
-    console.error(`${MODULE_ID} | the conditions of an attack could not be read for the side; the side is preselected as read`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | the conditions of an attack could not be read for the side; the side is preselected as read`, error);
     return false;
   }
 }
@@ -213,7 +213,7 @@ export function settleDirection(terms, picked) {
 }
 
 /** An attack kind as `attackMath` reads it: melee unless it names missile or thrown. */
-const kindOf = (kind) => (KINDS.includes(kind) ? kind : "melee");
+const kindOf = (kind) => (KINDS.has(kind) ? kind : "melee");
 
 /** The condition ids that hold a facing, or that read only at a rear. */
 const HIDDEN = "hidden";
@@ -253,7 +253,7 @@ export function holdOf({ read, kind, attacker, target, others = [], conditionsOf
   if (read?.side !== "flank" && read?.side !== "rear") return null;
   if (kindOf(kind) !== "melee") return null;
   const grid = target?.parent?.grid;
-  const held = (token) => new Set(conditionsOf(token?.actor) ?? []);
+  const held = (token) => new Set(conditionsOf(token?.actor));
   const targetBody = bodyOf(target, grid);
   const engaged = [];
   for (const other of others ?? []) {
@@ -285,7 +285,7 @@ export function holdOf({ read, kind, attacker, target, others = [], conditionsOf
  * @param {{read: object|null, kind?: string, hold?: object|null, down?: boolean, pick?: boolean}} view
  */
 export const preselects = ({ read, kind, hold = null, down = false, pick = true } = {}) =>
-  pick === true && !down && !!hold && (read?.side === "flank" || read?.side === "rear") && kindOf(kind) === "melee";
+  pick === true && !down && Boolean(hold) && (read?.side === "flank" || read?.side === "rear") && kindOf(kind) === "melee";
 
 /** The names of the bodies that engage, first two and a count; a name the viewer may not see reads as another combatant. */
 function namesFor(tokens, nameOf, loc) {
@@ -406,8 +406,8 @@ function signalChange(element, entry, control) {
 function onPickChange(event, element, entry) {
   event.stopPropagation();
   const on = event.target.checked === true;
-  Promise.resolve(game.settings.set(MODULE_ID, SETTING_ATTACK_SIDE_PICK, on)).catch((err) =>
-    console.error(`${MODULE_ID} | the attack dialog's pick could not be saved`, err));
+  Promise.resolve(game.settings.set(MODULE_ID, SETTING_ATTACK_SIDE_PICK, on)).catch((error) =>
+    console.error(`${MODULE_ID} | the attack dialog's pick could not be saved`, error));
   if (!on) return releaseFlank(element, entry);
   if (preselects({ ...entry.view, pick: true })) preselectFlank(element, entry);
 }
@@ -452,8 +452,8 @@ function onRenderApplication(app, element, context, options) {
       ctx.directionFigures = figures;
       ctx.directionPick = () => pickedDirection(element, figures);
     }
-  } catch (err) {
-    console.error(`${MODULE_ID} | the attack dialog's direction could not be bound; a picked direction is not settled against the target's conditions`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | the attack dialog's direction could not be bound; a picked direction is not settled against the target's conditions`, error);
   }
   try {
     let entry = reads.get(app);
@@ -485,8 +485,8 @@ function onRenderApplication(app, element, context, options) {
       entry.waits = true;
       releaseFlank(element, entry);
     }
-  } catch (err) {
-    console.error(`${MODULE_ID} | the attack dialog's side could not be read; the dialog stands as the system builds it`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | the attack dialog's side could not be read; the dialog stands as the system builds it`, error);
   }
 }
 

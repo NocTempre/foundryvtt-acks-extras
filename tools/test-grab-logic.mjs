@@ -211,7 +211,7 @@ t("a load at which paceWith gives no figure is never taken, whatever the sign of
 
 t("capacity is never exceeded, nothing is placed twice, and coin is conserved", () => {
   let seed = 7;
-  const rand = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  const rand = () => (seed = (seed * 48_271) % 2_147_483_647) / 2_147_483_647;
   for (let run = 0; run < 60; run++) {
     const members = Array.from({ length: 1 + Math.floor(rand() * 4) }, (_, i) => member(`m${i}`, Math.floor(rand() * 60), Math.floor(rand() * 20)));
     const lots = Array.from({ length: Math.floor(rand() * 16) }, (_, i) => (rand() < 0.3

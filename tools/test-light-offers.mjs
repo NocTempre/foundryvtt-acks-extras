@@ -28,7 +28,7 @@ const spellOf = (id, name, { lists = null, lvl = 1, rows = [{ type: "light" }] }
 /** An invented caster bound to the class with `casting` (null binds none), its pools spent as `spent` says. */
 const casterOf = (id, name, spells, { casting = [WISP, TIDE], spent = {}, owner = true, coreSlots = null } = {}) => ({
   id, name, uuid: `Actor.${id}`, type: "character", isOwner: owner, items: spells, effects: [],
-  system: { spells: { enabled: true, ...(coreSlots ?? {}) }, details: { level: 1 } },
+  system: { spells: { enabled: true, ...coreSlots }, details: { level: 1 } },
   getFlag: (m, k) => (casting && m === "acks-extras" && k === "classes" ? { uuid: "Item.cls1", pools: spent } : null),
 });
 

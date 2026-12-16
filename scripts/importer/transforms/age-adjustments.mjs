@@ -24,11 +24,11 @@ import { ATTRIBUTE_TOKENS } from "../text-spans.mjs";
  */
 export function ageDeltas(cell) {
   if (typeof cell !== "string") return null;
-  const words = cell.replace(/[−–—]/g, "-").replace(/[-+]?\d+/g, " $& ").split(/[\s,]+/).filter(Boolean);
+  const words = cell.replaceAll(/[−–—]/g, "-").replaceAll(/[-+]?\d+/g, " $& ").split(/[\s,]+/).filter(Boolean);
   const pairs = [];
   for (const word of words) {
     if (/^[-+]?\d+$/.test(word)) pairs.push([Number(word), ""]);
-    else if (pairs.length) pairs[pairs.length - 1][1] += word;
+    else if (pairs.length) pairs.at(-1)[1] += word;
     else return null;
   }
   const out = {};

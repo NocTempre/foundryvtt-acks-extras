@@ -99,14 +99,14 @@ async function itemsOf(book, page) {
 
 /** What is wrong with a cell's text, by shape alone; null when nothing is. */
 function cellFault(col, text) {
-  const s = String(text ?? "").replace(/\s+/g, " ").trim();
+  const s = String(text ?? "").replaceAll(/\s+/g, " ").trim();
   if (!s) return "empty cell";
   if ((s.match(/\(/g) ?? []).length !== (s.match(/\)/g) ?? []).length) return "unbalanced brackets";
   if ((s.match(/\[/g) ?? []).length !== (s.match(/\]/g) ?? []).length) return "unbalanced brackets";
   if (PROSE.has(col)) return null;
   if (/^[a-z]/.test(s)) return "opens on a lower-case letter (a small-capital initial not restored)";
   if (/\s[A-WYZa-z]$/.test(s)) return "ends in a stranded letter";
-  if (/^[A-Za-z]\s/.test(s)) return "begins with a stranded letter";
+  if (/^[A-Z]\s/i.test(s)) return "begins with a stranded letter";
   return null;
 }
 
@@ -115,14 +115,13 @@ const rowsOf = (table) => Object.entries(table ?? {}).filter(([k]) => k !== "cap
 
 /** The setting names of an arms grid's two header lines, `a|b|…`. */
 const settingNames = (raw, rawKey) =>
-  [raw[rawKey]?.head1, raw[rawKey]?.head2].map((r) => Array.from({ length: SETTING_COLUMNS }, (_, i) => String(r?.[`s${i + 1}`] ?? "").replace(/\s+/g, " ").trim()).join("|")).join("|");
-
+  [raw[rawKey]?.head1, raw[rawKey]?.head2].map((r) => Array.from({ length: SETTING_COLUMNS }, (_, i) => String(r?.[`s${i + 1}`] ?? "").replaceAll(/\s+/g, " ").trim()).join("|")).join("|");
 
 /** The leaf bands of a list: every band with no inner bands, and every inner band. */
 const leavesOf = (bands) => bands.flatMap((b) => (b.sub ? b.sub : [b]));
 
 /** A text as the page prints it, one line. */
-const flat = (s) => String(s ?? "").replace(/\s+/g, " ").trim();
+const flat = (s) => String(s ?? "").replaceAll(/\s+/g, " ").trim();
 
 /**
  * Reads and checks the document on one side. The Journal side reads every
@@ -198,13 +197,13 @@ async function checkSide(side) {
   for (const column of classicColumns) if (typeBands.length && !named.includes(`classic.${column}`)) fail(at(`classic.${column}`), "no Random Type row names it");
 
   const unitOf = (id) => {
-    const [table, column] = id.split(".");
+    const [table, column] = id.split(".", 2);
     return units.find((u) => u.table === table && u.columns[column] === place.keysOf[id]);
   };
   let hops = 0;
   const hopped = {};
   for (const id of Object.keys(place.keysOf)) {
-    const [table, column] = id.split(".");
+    const [table, column] = id.split(".", 2);
     const bands = assembled[table]?.[column];
     const target = bands && unitOf(id)?.hops;
     if (!target) continue;
@@ -254,7 +253,7 @@ async function checkSide(side) {
     const hasSubtables = (column) => subtableIds.some((id) => new RegExp(`^subtables\\.${column}\\d+$`).test(id));
     const complete = classicColumns.every(hasSubtables);
     for (const id of place.unplaced) {
-      const [table, column] = id.split(".");
+      const [table, column] = id.split(".", 2);
       const unit = units.find((u) => u.from && u.table === table && column in u.columns);
       if (!unit.hops) continue; // an item list or grid unplaced did not assemble, which is its own fault above
       const bands = assembleNested(unit.columns[column].map((k) => raw[k]));
@@ -303,7 +302,7 @@ async function checkSide(side) {
       if (bands.some((b) => "hop" in b)) continue;
       for (const b of leavesOf(bands)) {
         const shape = b.arms ? Object.keys(b.arms)[0] : null;
-        if (shape) armsLinks[`${shape}`] = (armsLinks[shape] ?? 0) + 1;
+        if (shape) armsLinks[shape] = (armsLinks[shape] ?? 0) + 1;
         if (b.arms?.grid && !ARMS_RAW_KEYS[b.arms.grid]) fail(at(`${table}.${column} ${b.min}-${b.max}`), "links a grid that is not an arms grid");
         if (b.arms?.kind && !assembled.weaponKinds?.bands) fail(at(`${table}.${column} ${b.min}-${b.max}`), "links a kind list that does not stand");
       }
@@ -351,10 +350,10 @@ const summary = sides
     const t = results.tt;
     const bookLists = Object.keys(t.rowsRead).filter((k) => k.includes(" (tt list)"));
     return (
-      `Tome: ${t.listsChecked} lists read and tiling their dice (${bookLists.length} of them the Tome's own). ` +
-      `Leaf hops resolved: ${Object.entries(t.hopped).map(([id, n]) => `${id} ${n}`).join(", ")}. ` +
-      `Placed (${t.placed.length}): ${t.placed.join(", ") || "none"}. Waiting on a later batch (${t.waiting.length}): ${t.waiting.join(", ") || "none"}. ` +
-      `Rows read from the Tome: ${OVERLAID.map((k) => `${k} ${t.rowsRead[k]}`).join(", ")}; ${counts(t, (k) => k.includes(" (tt list)"))}. Arms links: ${armsSummary(t)}.`
+      `Tome: ${t.listsChecked} lists read and tiling their dice (${bookLists.length} of them the Tome's own). `
+      + `Leaf hops resolved: ${Object.entries(t.hopped).map(([id, n]) => `${id} ${n}`).join(", ")}. `
+      + `Placed (${t.placed.length}): ${t.placed.join(", ") || "none"}. Waiting on a later batch (${t.waiting.length}): ${t.waiting.join(", ") || "none"}. `
+      + `Rows read from the Tome: ${OVERLAID.map((k) => `${k} ${t.rowsRead[k]}`).join(", ")}; ${counts(t, (k) => k.includes(" (tt list)"))}. Arms links: ${armsSummary(t)}.`
     );
   })
   .join(" ");

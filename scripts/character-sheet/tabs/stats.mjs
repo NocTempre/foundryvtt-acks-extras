@@ -37,7 +37,7 @@ import { saveSystemKey, saveLabel, saveModifiers } from "../snapshot.mjs";
 import { effectLines, kindWords, lineLabel } from "../../lib/roll-mods.mjs";
 
 const loc = makeLoc(LANG);
-const norm = (s) => String(s ?? "").toLowerCase().replace(/[^a-z]/g, "");
+const norm = (s) => String(s ?? "").toLowerCase().replaceAll(/[^a-z]/g, "");
 
 /**
  * The names a pill's tooltip lists as its sources, class first. A flag has
@@ -172,8 +172,8 @@ export function trainingShortcuts(actor) {
 function shortcutsOrNone(actor) {
   try {
     return trainingShortcuts(actor);
-  } catch (err) {
-    console.error("acks-extras | the training shortcuts could not be read; the pills stand alone", err);
+  } catch (error) {
+    console.error("acks-extras | the training shortcuts could not be read; the pills stand alone", error);
     return { imported: true, rows: [] };
   }
 }
@@ -189,23 +189,23 @@ function weaponGroups(actor, strips, { view, openBuckets, editing, prov, edited 
   if (view === "category") {
     try {
       tips = tipContext();
-    } catch (err) {
-      console.error("acks-extras | the printed options could not be read; the headers stand unannotated", err);
+    } catch (error) {
+      console.error("acks-extras | the printed options could not be read; the headers stand unannotated", error);
     }
   }
   const tipFor = (g, label, members) => {
     if (!tips || !g.token) return label;
     try {
       return categoryTip(g, label, members, tips);
-    } catch (err) {
-      console.error("acks-extras | a category header's printed options could not be named", err);
+    } catch (error) {
+      console.error("acks-extras | a category header's printed options could not be named", error);
       return label;
     }
   };
   return arrangeUnits(view).map((g) => {
     const members = g.members.map((u) => {
       const group = focusGroup(u.profile);
-      const pill = { key: u.key, token: u.token, label: u.name, icon: u.icon, on: unitOn(u), gold: !!group && focus.has(norm(group)), unset: !configured };
+      const pill = { key: u.key, token: u.token, label: u.name, icon: u.icon, on: unitOn(u), gold: Boolean(group) && focus.has(norm(group)), unset: !configured };
       return annotate(pill, prov.weapons, (t) => grantMatches(t, u.profile), { editing, edited: edited.weapons.has(u.key) });
     });
     const lit = members.filter((m) => m.on);
@@ -634,16 +634,16 @@ const ADJUSTMENT_ROWS = Object.freeze([
 function adjustmentsOf(actor, stored) {
   if (!actor.isOwner) return null;
   const schema = actor.system?.schema;
-  const declared = (path) => !schema?.getField || !!schema.getField(path.replace(/^system\./, ""));
+  const declared = (path) => !schema?.getField || Boolean(schema.getField(path.replace(/^system\./, "")));
   const read = (path) => path.split(".").slice(1).reduce((o, k) => o?.[k], stored);
   const rows = ADJUSTMENT_ROWS.filter((r) => declared(r.path)).map((r) => {
-    const locked = !!r.judge && !game.user.isGM;
+    const locked = Boolean(r.judge) && !game.user.isGM;
     const value = read(r.path);
     return {
       path: r.path,
       label: game.i18n.localize(r.label),
-      check: !!r.check,
-      value: r.check ? !!value : numOrNull(value),
+      check: Boolean(r.check),
+      value: r.check ? Boolean(value) : numOrNull(value),
       locked,
       tip: locked ? loc("stats.adjust.judgeTip") : r.tip ? loc(r.tip) : loc("stats.adjust.tip"),
     };
@@ -670,8 +670,8 @@ export function buildStatsTab(actor, { openBuckets = new Set(), editing = false,
     modLabel: signed(num(sys.scores?.[key]?.mod)),
   }));
 
-  const editable = !!actor.isOwner;
-  editing = editable && !!editing;
+  const editable = Boolean(actor.isOwner);
+  editing = editable && Boolean(editing);
   // The explainers never decide, so they never get to kill the sheet: a throw
   // in either leaves the pills lit by the profile's own answer, unannotated.
   let prov = { weapons: [], armour: [], styles: [] };
@@ -679,10 +679,10 @@ export function buildStatsTab(actor, { openBuckets = new Set(), editing = false,
   try {
     prov = trainingProvenance(actor);
     edited = editedSlots(actor);
-  } catch (err) {
-    console.error("acks-extras | training provenance failed; the pills stand unannotated", err);
+  } catch (error) {
+    console.error("acks-extras | training provenance failed; the pills stand unannotated", error);
   }
-  const styleKey = (t) => norm(String(t).split(":")[0]);
+  const styleKey = (t) => norm(String(t).split(":", 1)[0]);
   const styles = strips.styles.map((s) =>
     annotate({ ...s, token: s.key }, prov.styles, (t) => styleKey(t) === s.key, { editing, edited: edited.styles.has(s.key) }),
   );
@@ -735,7 +735,7 @@ export function buildStatsTab(actor, { openBuckets = new Set(), editing = false,
   };
 
   // Computed speeds render disabled and submit nothing; typed ones are inputs.
-  const moveAuto = !!sys.config?.movementAuto;
+  const moveAuto = Boolean(sys.config?.movementAuto);
   const movement = {
     auto: moveAuto,
     rows: MOVE_MODES.map((m) => ({
@@ -768,8 +768,8 @@ export function buildStatsTab(actor, { openBuckets = new Set(), editing = false,
   let hpAudit = null;
   try {
     hpAudit = hitPointAuditText(actor);
-  } catch (err) {
-    console.error("acks-extras | hit point record could not be read; the maximum stands without it", err);
+  } catch (error) {
+    console.error("acks-extras | hit point record could not be read; the maximum stands without it", error);
   }
   const vitals = {
     hp: { value: num(stored.hp?.value), max: num(stored.hp?.max), audit: hpAudit },
@@ -800,5 +800,5 @@ export function buildStatsTab(actor, { openBuckets = new Set(), editing = false,
       }
     : null;
 
-  return { scores, training, movement, vision, vitals, throws, retainer, adjustments: adjustmentsOf(actor, stored), editable, isNew: !!sys.isNew };
+  return { scores, training, movement, vision, vitals, throws, retainer, adjustments: adjustmentsOf(actor, stored), editable, isNew: Boolean(sys.isNew) };
 }

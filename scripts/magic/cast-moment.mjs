@@ -69,8 +69,8 @@ export function fightHolding(combats, { actor, token = null, scenes = null } = {
     const sceneId = standing ? combatSceneId(combat) : null;
     if (sceneId && !standing.has(sceneId)) continue;
     const all = Array.from(combat.combatants ?? []);
-    const combatant =
-      (token?.id ? all.find((c) => (c.tokenId ?? c.token?.id) === token.id) : null) ?? all.find((c) => c.actor === actor || (c.actor?.uuid && c.actor.uuid === actor?.uuid));
+    const combatant
+      = (token?.id ? all.find((c) => (c.tokenId ?? c.token?.id) === token.id) : null) ?? all.find((c) => c.actor === actor || (c.actor?.uuid && c.actor.uuid === actor?.uuid));
     if (combatant) return { combat, combatant };
   }
   return null;

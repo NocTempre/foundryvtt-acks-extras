@@ -130,8 +130,8 @@ Hooks.once("init", () => {
       makeDefault: true,
       label: "ACKS-CLASSES.race.sheetName",
     });
-  } catch (err) {
-    console.warn(`${MODULE_ID} | class sheet registration failed`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | class sheet registration failed`, error);
   }
 
   foundry.applications.handlebars
@@ -140,7 +140,7 @@ Hooks.once("init", () => {
       `modules/${MODULE_ID}/templates/classes/race-sheet.hbs`,
       `modules/${MODULE_ID}/templates/classes/assign.hbs`,
     ])
-    .catch((err) => console.warn(`${MODULE_ID} | template preload skipped`, err));
+    .catch((error) => console.warn(`${MODULE_ID} | template preload skipped`, error));
 
   acksExtras.classes = {
     /**
@@ -165,9 +165,11 @@ Hooks.once("init", () => {
     registry,
     applyClass,
     syncClassTraining,
-    /** Paths — a class's groups of mutually exclusive options.
+    /**
+     * Paths — a class's groups of mutually exclusive options.
      *  `pathGroups(system)` resolves every group with its options, a `templates`
-     *  group included; `setActorPath` records one choice. */
+     *  group included; `setActorPath` records one choice.
+     */
     paths: {
       pathGroups,
       pathOptions,
@@ -185,8 +187,10 @@ Hooks.once("init", () => {
     // read from.
     HITPOINTS_DOC,
     firstLevelDieMinimum,
-    /** Open picks: a printed offer a character has not answered yet, minted as
-     *  an owned marker and redeemed into the document the player chooses. */
+    /**
+     * Open picks: a printed offer a character has not answered yet, minted as
+     *  an owned marker and redeemed into the document the player chooses.
+     */
     pending: { pendingChoices, isOffer, mintPendingChoices, redeemChoice, openChoiceDialog },
     openClassPicker,
     openLevelUp,

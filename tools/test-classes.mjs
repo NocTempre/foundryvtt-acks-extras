@@ -54,7 +54,8 @@ import {
 } from "../scripts/classes/hitpoints.mjs";
 import { registerTable, unregisterTable, PRIORITY, getLayer, citeOf } from "../scripts/lib/tables.mjs";
 import { choiceOptions } from "../scripts/lib/choice-spec.mjs";
-import { libraryPackLabel } from "../scripts/lib/library.mjs";import { isOffer, offerKey } from "../scripts/classes/pending-choices.mjs";
+import { libraryPackLabel } from "../scripts/lib/library.mjs";
+import { isOffer, offerKey } from "../scripts/classes/pending-choices.mjs";
 import { TRAINING_KEYS, normalizeTraining, trainingChanges, trainingOf, withTraining, classTrainingEffect, trainingIsBlank, planTrainingSync } from "../scripts/classes/training-logic.mjs";
 import { readFileSync } from "node:fs";
 
@@ -63,9 +64,9 @@ const test = (name, fn) => {
   try {
     fn();
     passed++;
-  } catch (err) {
+  } catch (error) {
     console.error(`FAIL ${name}`);
-    throw err;
+    throw error;
   }
 };
 
@@ -79,7 +80,7 @@ const TABLES = {
     basePoints: 4,
     savesPrecedence: ["arcane", "divine", "fighting", "thievery"],
     smoothing: { level: 7, nearest: 5000 },
-    postEight: { crusaderThief: 100000, fighter: 120000, mage: 150000 },
+    postEight: { crusaderThief: 100_000, fighter: 120_000, mage: 150_000 },
     xpFlatAfter: 6,
     hpPastLastDie: { crusaderMage: 3, fighterThief: 5, afterLevel: 6 },
     // Invented figures: a cap per total of build points, and the one a human
@@ -155,7 +156,7 @@ const CHASSIS_ATTACK = new Map([
 const ELF = {
   stacksWith: "arcane",
   stackXpDiscount: 125,
-  postEight: [{ chassis: "", delta: 50000 }],
+  postEight: [{ chassis: "", delta: 50_000 }],
   // The elf prints no hit-point rate past the last hit die; null is the printed absence.
   hpPastLastDie: null,
   minimumAttributes: [{ attr: "int", min: 9 }],
@@ -168,8 +169,8 @@ const ELF = {
 const DWARF = {
   stacksWith: "",
   postEight: [
-    { chassis: "fighter", delta: 10000 },
-    { chassis: "crusaderThief", delta: 30000 },
+    { chassis: "fighter", delta: 10_000 },
+    { chassis: "crusaderThief", delta: 30_000 },
   ],
   hpPastLastDie: 2,
   minimumAttributes: [{ attr: "con", min: 9 }],
@@ -184,15 +185,15 @@ test("contract names are stable", () => {
 });
 
 test("xpSchedule doubles to the imported level, rounds the smoothing level's threshold, then climbs flat", () => {
-  const xp = xpSchedule(1750, 12, { smoothing: { level: 7, nearest: 5000 }, flatIncrement: 120000, flatAfter: 6 });
+  const xp = xpSchedule(1750, 12, { smoothing: { level: 7, nearest: 5000 }, flatIncrement: 120_000, flatAfter: 6 });
   // 1750 3500 7000 14000 28000 (L6) → L7 148000 rounded to 150000 → flat steps
-  assert.deepEqual(xp.slice(0, 7), [0, 1750, 3500, 7000, 14000, 28000, 150000]);
-  assert.equal(xp[7], 270000);
-  assert.equal(xp[8], 390000);
+  assert.deepEqual(xp.slice(0, 7), [0, 1750, 3500, 7000, 14_000, 28_000, 150_000]);
+  assert.equal(xp[7], 270_000);
+  assert.equal(xp[8], 390_000);
 });
 
 test("xpSchedule stops after the 2nd level where no level for the flat step was imported", () => {
-  assert.deepEqual(xpSchedule(1750, 12, { flatIncrement: 120000 }), [0, 1750]);
+  assert.deepEqual(xpSchedule(1750, 12, { flatIncrement: 120_000 }), [0, 1750]);
 });
 
 test("xpSchedule survives a base the tables never answered", () => {
@@ -201,7 +202,7 @@ test("xpSchedule survives a base the tables never answered", () => {
 
 test("roundToStep leaves values alone without a step", () => {
   assert.equal(roundToStep(123, 0), 123);
-  assert.equal(roundToStep(56000, 5000), 55000);
+  assert.equal(roundToStep(56_000, 5000), 55_000);
 });
 
 test("valueRow honours the fighting a/b split and falls back on value", () => {
@@ -253,10 +254,10 @@ test("baseXpCost sums categories, race rung, trade-offs, and the elf discount", 
 test("baseXpCost reports what the tables cannot answer", () => {
   const issues = [];
   baseXpCost({ hdValue: 9, magic: [{ type: "gnostic", value: 1 }], race: { value: 3 } }, TABLES, DWARF, issues);
-  const keys = issues.map((i) => i.key);
-  assert.ok(keys.includes("missingHdRow"));
-  assert.ok(keys.includes("unknownMagicType"));
-  assert.ok(keys.includes("missingRaceRow"));
+  const keys = new Set(issues.map((i) => i.key));
+  assert.ok(keys.has("missingHdRow"));
+  assert.ok(keys.has("unknownMagicType"));
+  assert.ok(keys.has("missingRaceRow"));
 });
 
 test("bandify compresses equal consecutive throws", () => {
@@ -388,7 +389,7 @@ test("derivePlan assembles a racial build end-to-end (the spellsword shape)", ()
   // saves ignore the racial value: fighting 2 beats arcane 1 → fighter;
   // post-8 increment = fighter 120000 + elf 50000
   assert.equal(u.saveChassis, "fighter");
-  assert.equal(u.levels[9].xp - u.levels[8].xp, 170000);
+  assert.equal(u.levels[9].xp - u.levels[8].xp, 170_000);
   assert.ok(u.attack.length > 0);
   assert.equal(u.casting.length, 1);
   assert.equal(u.casting[0].slots.length, 2); // stacked to arcane 4 → its printed grid
@@ -416,7 +417,7 @@ test("a race's hit points past the last hit die add to the chassis rate, and the
   });
   const u = plan.update;
   assert.equal(u.saveChassis, "crusader"); // fairie saves as crusader
-  assert.ok(!plan.issues.some((i) => i.key === "missingHpPastLastDie"));
+  assert.ok(plan.issues.every((i) => !(i.key === "missingHpPastLastDie")));
   // crusader -> crusaderMage fixture rate, plus the dwarf's own = 5 per level.
   assert.equal(u.levels[5].hd, "6d6");
   assert.equal(u.levels[6].hd, "6d6+5");
@@ -478,7 +479,7 @@ test("the trade-off ticks decide who a built class's damage bonus applies to", (
   assert.ok(plan([]).some((l) => l.key === "damageBonus"));
   assert.ok(plan(["damage.eliminateOne"]).some((l) => l.key === "electedDamageBonus"));
   assert.ok(plan(["damage.eliminateOne"], "missile").some((l) => l.key === "missileDamageBonus" && l.label === "Missile Damage Bonus"));
-  assert.ok(!plan(["damage.eliminateBoth"]).some((l) => /damageBonus$/i.test(l.key)));
+  assert.ok(plan(["damage.eliminateBoth"]).every((l) => !/damageBonus$/i.test(l.key)));
 });
 
 test("derivePlan copies progenitor thief-skill ladders for chosen skills", () => {
@@ -513,7 +514,7 @@ test("a blank thief-skill row is neither counted nor bound", () => {
     chassisAttack: CHASSIS_ATTACK,
   });
   // The four named skills meet the fixture's allowance of four; the blanks do not push it over.
-  assert.ok(!plan.issues.some((i) => i.key === "skillCountOff"));
+  assert.ok(plan.issues.every((i) => !(i.key === "skillCountOff")));
   assert.deepEqual(
     plan.update["inventory.skills"].map((row) => row.ref),
     ["def.skill.climbing", "def.skill.hiding", "def.skill.sneaking", "def.skill.lockpicking"],
@@ -748,7 +749,7 @@ test("a level owes every rung at or below it, not only the one just reached", ()
   );
   assert.equal(owed.choices.length, 2);
   // The rung above the held level stays unearned.
-  assert.ok(!owed.fixed.some((a) => a.ref === "def.power.stronghold"));
+  assert.ok(owed.fixed.every((a) => !(a.ref === "def.power.stronghold")));
 });
 
 test("first level owes its own rung — the case a bound character got nothing for", () => {
@@ -797,7 +798,6 @@ test("a rung parked at level 0 is owed at no level, fixed or choice", () => {
     { atLevel: 2, kind: "choice", choice: { label: "Later", from: "generalList", count: 1 } },
   ] } }, 5).choices[0].key, "4:2");
 });
-
 
 /* A world that has materialized its class templates holds one specialized copy
  * of a proficiency per class that prints a specialty — ordinary general
@@ -881,6 +881,7 @@ const scriptDie = (faces) => {
     constructor(formula) {
       this.formula = formula;
     }
+
     async evaluate() {
       const count = parseInt(/^(\d+)d/.exec(this.formula)?.[1] ?? "1", 10);
       const rolled = Array.from({ length: count }, () => faces[next++ % faces.length]);
@@ -921,9 +922,9 @@ const atest = async (name, fn) => {
   try {
     await fn();
     passed++;
-  } catch (err) {
+  } catch (error) {
     console.error(`FAIL ${name}`);
-    throw err;
+    throw error;
   }
 };
 
@@ -1049,7 +1050,7 @@ await atest("the sheet's full reroll applies Constitution on every branch and ne
   // Neither the roll nor the sheet's button calls the system's roll, and the module says why it wrote nothing.
   for (const file of ["classes/hitpoints.mjs", "classes/levelup.mjs", "character-sheet/sheet.mjs"]) {
     const src = readFileSync(new URL(`../scripts/${file}`, import.meta.url), "utf8");
-    assert.doesNotMatch(src.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ""), /\.rollHP\(/, `${file} calls the system's roll`);
+    assert.doesNotMatch(src.replaceAll(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ""), /\.rollHP\(/, `${file} calls the system's roll`);
   }
   const levelup = readFileSync(new URL("../scripts/classes/levelup.mjs", import.meta.url), "utf8");
   const en = JSON.parse(readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
@@ -1093,7 +1094,7 @@ await atest("a level-up climbs exactly one rung, keyed as the picker remembers i
   const matching = through5.choices.find((c) => c.atLevel === 5);
   assert.equal(at5.choices[0].key, matching.key, "the two surfaces key the same rung alike");
   // And with that key recorded, the picker does not ask it again.
-  assert.ok(!awardsThrough({ items: [] }, LADDERED, 5, [at5.choices[0].key]).choices.some((c) => c.atLevel === 5));
+  assert.ok(awardsThrough({ items: [] }, LADDERED, 5, [at5.choices[0].key]).choices.every((c) => !(c.atLevel === 5)));
 });
 
 await atest("a rung answered anywhere closes it; only a ref grants from it", () => {
@@ -1119,7 +1120,7 @@ await atest("an option the character already holds is offered, never removed", (
   // filtered out; `grantAbility` is what declines to double them.
   const src = readFileSync(new URL("../scripts/classes/apply.mjs", import.meta.url), "utf8");
   assert.ok(
-    !/filter\(\(o\) => !ownsRef\(/.test(src),
+    !src.includes("filter((o) => !ownsRef("),
     "apply.mjs must not filter owned options out of a rung's list",
   );
 });
@@ -1127,7 +1128,7 @@ await atest("an option the character already holds is offered, never removed", (
 await atest("every surface asks a rung through the one control", () => {
   // See docs/classes/DECISIONS.md, "three pickers were one question".
   const callers = ["apply.mjs", "levelup.mjs", "stat-page.mjs", "assign-app.mjs"].filter((f) =>
-    /optionsForChoice/.test(readFileSync(new URL(`../scripts/classes/${f}`, import.meta.url), "utf8")),
+    readFileSync(new URL(`../scripts/classes/${f}`, import.meta.url), "utf8").includes("optionsForChoice"),
   );
   assert.deepEqual(callers, [], "no surface may build a rung's options for itself");
   for (const file of ["apply.mjs", "levelup.mjs", "stat-page.mjs", "assign-app.mjs"]) {
@@ -1140,7 +1141,7 @@ await atest("the class picker never wipes what a character already owns", () => 
   // See docs/classes/DECISIONS.md, "three pickers were one question" —
   // merge, opt-in, never wipe.
   const src = readFileSync(new URL("../scripts/classes/assign-app.mjs", import.meta.url), "utf8");
-  assert.ok(!/applyChargen/.test(src), "assign-app must not route through the wiping path");
+  assert.ok(!src.includes("applyChargen"), "assign-app must not route through the wiping path");
 });
 
 await atest("a tradition's list narrows the spell offer and its grid caps it by level", () => {
@@ -1236,8 +1237,8 @@ const {
   buildGearData,
 } = await import("../scripts/classes/template-packages.mjs");
 
-const { pathGroups, pathOptions, chosenOption, pathTrainingChanges, unansweredGroups, templateSelection, templateOptionKey } =
-  await import("../scripts/classes/paths.mjs");
+const { pathGroups, pathOptions, chosenOption, pathTrainingChanges, unansweredGroups, templateSelection, templateOptionKey }
+  = await import("../scripts/classes/paths.mjs");
 
 /** A class stating one authored group and one that points at its templates. */
 const pathSystem = () => ({
@@ -1719,7 +1720,7 @@ const { grantedKeys, toggleTraining, editedSlots, trainingProvenance, classTrain
 const { FLAG_FROM_CLASS } = await import("../scripts/classes/constants.mjs");
 const { useWeaponFixture, FIXTURE_ROWS } = await import("./weapon-fixture.mjs");
 const { weaponUnits, TRAINING_VIEWS, arrangeUnits, coveredUnits, canonicalGrant, toggledGrant, nextTrainingView } = await import(
-  "../scripts/equipment/training-view.mjs"
+  "../scripts/equipment/training-view.mjs",
 );
 
 // A named weapon is placed through the weapon seam, over rows the suite
@@ -1750,12 +1751,12 @@ try {
       const placed = groups.flatMap((g) => g.members.map((m) => m.key));
       assert.equal(placed.length, weaponUnits().length, `${view.key} places every unit`);
       assert.equal(new Set(placed).size, placed.length, `${view.key} places each unit once`);
-      assert.ok(!groups.some((g) => g.key === "leftovers"), `${view.key} leaves nothing over for the invented rows`);
+      assert.ok(groups.every((g) => !(g.key === "leftovers")), `${view.key} leaves nothing over for the invented rows`);
     }
     // The staff sling is melee AND missile: its melee size claims it first.
     const bySize = arrangeUnits("size");
     assert.ok(bySize.find((g) => g.key === "melee-medium").members.some((m) => m.key === "staffsling"));
-    assert.ok(!bySize.find((g) => g.key === "missile").members.some((m) => m.key === "staffsling"));
+    assert.ok(bySize.find((g) => g.key === "missile").members.every((m) => !(m.key === "staffsling")));
     assert.ok(arrangeUnits("category").find((g) => g.key === "other").members.some((m) => m.key === "staffsling"));
     assert.equal(arrangeUnits("flat").length, 1);
     assert.equal(nextTrainingView("flat"), "category");
@@ -1829,7 +1830,7 @@ try {
     await toggleTraining(partly, "weapons", "axe", { on: false });
     const after = weaponGrant(partly).split(",");
     assert.ok(after.includes("missile:all") && after.includes("melee:tiny"), "whole clauses stand");
-    assert.ok(!after.some((t) => ["axe", "battleaxe", "handaxe", "greataxe"].includes(t)), "no axe remains");
+    assert.ok(after.every((t) => !["axe", "battleaxe", "handaxe", "greataxe"].includes(t)), "no axe remains");
     assert.ok(!after.includes("melee:small") && after.includes("shortsword"), "a clause missing one weapon names the rest");
     assert.equal(toggledGrant("melee:medium", "axe"), "melee:medium,axe");
   });
@@ -1839,7 +1840,7 @@ try {
     await toggleTraining(actor, "armour", "shield");
     assert.equal(actor.effect.changes.find((c) => c.key === "flags.acks-extras.styleProficient")?.value, "weaponShield");
     await toggleTraining(actor, "armour", "shield");
-    assert.ok(!actor.effect.changes.some((c) => c.key === "flags.acks-extras.styleProficient"));
+    assert.ok(actor.effect.changes.every((c) => !(c.key === "flags.acks-extras.styleProficient")));
   });
 
   test("provenance names each source, and the badge marks a departure from the printed grant", () => {
@@ -1866,12 +1867,15 @@ try {
       constructor(rows) {
         this.#rows = rows;
       }
+
       [Symbol.iterator]() {
         return this.#rows[Symbol.iterator]();
       }
+
       map(fn) {
         return this.#rows.map(fn);
       }
+
       filter(fn) {
         return this.#rows.filter(fn);
       }
@@ -1947,7 +1951,7 @@ try {
     const savedGame = globalThis.game;
     const savedFoundry = globalThis.foundry;
     globalThis.game = { ...savedGame, user: { isGM: false }, time: { worldTime: 0 }, i18n: { localize: (k) => k, format: (k, d) => `${k.slice(k.lastIndexOf(".") + 1)} ${JSON.stringify(d)}` } };
-    globalThis.foundry = { ...(savedFoundry ?? {}), utils: { ...(savedFoundry?.utils ?? {}), escapeHTML: (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;") } };
+    globalThis.foundry = { ...savedFoundry, utils: { ...savedFoundry?.utils, escapeHTML: (s) => String(s).replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;") } };
     const held = (cite) => {
       const doc = {
         documentName: "Item", uuid: "Item.tip1", type: CLASS_TYPE, name: 'Seer "Q"',
@@ -1969,9 +1973,9 @@ try {
       const entry = poolState(withCite).find((t) => t.key === "reach");
       assert.deepEqual(entry, { key: "reach", label: "Reach", kind: "gnosis", capacity: "two", ladder: "Reach Ladder", level: 5, className: 'Seer "Q"', cite: "RR p.1" });
       const html = stripHtml(withCite, powerSwitchOf(null));
-      assert.ok(html.includes(`data-tooltip-text="capacityTipCite ${JSON.stringify({ ladder: "Reach Ladder", rung: "two", class: 'Seer "Q"', level: 5, cite: "RR p.1" }).replace(/"/g, "&quot;")}">two</span>`), html);
+      assert.ok(html.includes(`data-tooltip-text="capacityTipCite ${JSON.stringify({ ladder: "Reach Ladder", rung: "two", class: 'Seer "Q"', level: 5, cite: "RR p.1" }).replaceAll('"', "&quot;")}">two</span>`), html);
       const plain = stripHtml(held(""), powerSwitchOf(null));
-      assert.ok(plain.includes(`data-tooltip-text="capacityTip ${JSON.stringify({ ladder: "Reach Ladder", rung: "two", class: 'Seer "Q"', level: 5 }).replace(/"/g, "&quot;")}">two</span>`), plain);
+      assert.ok(plain.includes(`data-tooltip-text="capacityTip ${JSON.stringify({ ladder: "Reach Ladder", rung: "two", class: 'Seer "Q"', level: 5 }).replaceAll('"', "&quot;")}">two</span>`), plain);
       // A slot and a pool tradition carry no capacity parts and no capacity tooltip.
       const others = poolState(withCite).filter((t) => t.key !== "reach");
       assert.equal(others.length, 2);
@@ -2043,7 +2047,7 @@ try {
     try {
       publish(globalThis.game.items);
       assert.deepEqual(getLayer(PROGRESSIONS_DOC_ID, PRIORITY.WORLD).cites, { fighter: "RR p.9" });
-      assert.deepEqual(getLayer("acks.class.fighter", PRIORITY.WORLD).cites, { saves: "RR p.9", attack: "RR p.9", "ladder.sneak": "RR p.9" });
+      assert.deepEqual(getLayer("acks.class.fighter", PRIORITY.WORLD).cites, { "saves": "RR p.9", "attack": "RR p.9", "ladder.sneak": "RR p.9" });
       assert.equal(citeOf("acks.class.fighter", "ladder.sneak"), "RR p.9");
       assert.deepEqual(getLayer("acks.class.tinkerer", PRIORITY.WORLD).cites, {});
       assert.equal(citeOf("acks.class.tinkerer", "saves"), null);
@@ -2175,7 +2179,7 @@ const heldCopy = (id, cls) => {
     transfer: false,
     start: { time: 4242, combat: null, round: null },
     _stats: { createdTime: 99 },
-    flags: { ...src.flags, "acks-extras": { ...src.flags["acks-extras"], fromClass: cls.uuid }, other: { pinned: true } },
+    flags: { ...src.flags, "acks-extras": { ...src.flags["acks-extras"], fromClass: cls.uuid }, "other": { pinned: true } },
   };
 };
 const syncedActor = (held) => {
@@ -2267,7 +2271,7 @@ foundry.abstract ??= { TypeDataModel: class {} };
 foundry.data ??= { fields: {} };
 foundry.data.operators ??= { ForcedDeletion: class ForcedDeletion {} };
 foundry.utils = {
-  ...(foundry.utils ?? {}),
+  ...foundry.utils,
   deepClone: (o) => structuredClone(o),
   getProperty: (o, p) => p.split(".").reduce((a, k) => (a == null ? a : a[k]), o),
   setProperty: (o, p, v) => { const ks = p.split("."); const last = ks.pop(); const t = ks.reduce((a, k) => (a[k] ??= {}), o); t[last] = v; return true; },
@@ -2427,7 +2431,7 @@ test("a class with no level cap has none: nothing clamps a level and no figure s
 
 test("no source stands a level cap in for a class that sets none", () => {
   for (const file of ["classes/apply.mjs", "classes/levelup.mjs", "classes/hitpoints.mjs", "classes/assign-app.mjs", "character-sheet/tabs/class.mjs", "classes/builder-logic.mjs"]) {
-    const src = readFileSync(new URL(`../scripts/${file}`, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+    const src = readFileSync(new URL(`../scripts/${file}`, import.meta.url), "utf8").replaceAll(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
     assert.doesNotMatch(src, /(maximumLevel|maxLevel|cap)\s*(\|\||\?\?)\s*\d/, `${file} falls back to a cap`);
     assert.doesNotMatch(src, /(?:let|const)\s+(?:maxLevel|cap)\s*=\s*\d/, `${file} starts a cap at a figure`);
   }
@@ -2761,7 +2765,7 @@ await atest("fixed awards through the held level are granted at the copies owed,
     const grants = await grantFixedAwards(held.actor, lampwright, 3);
     assert.deepEqual(held.made.map((d) => d.name), ["Lantern Ward", "Ember Tongue", "Lantern Ward"], "rungs through the level, a second copy where a second rung prints it");
     assert.ok(held.made.every((d) => d.flags["acks-extras"].grantedFrom), "each copy is stamped with where it came from");
-    assert.ok(!held.made.some((d) => /Distant|Parked/.test(d.name)), "a higher rung and a level-0 rung are skipped");
+    assert.ok(held.made.every((d) => !/Distant|Parked/.test(d.name)), "a higher rung and a level-0 rung are skipped");
     assert.deepEqual(grants.filter((g) => g.missing).map((g) => g.name), ["uuid:Item.absent"], "a ref the world lacks is named, not dropped");
     assert.equal(held.updates(), 0, "no actor update, no award record");
     const again = await grantFixedAwards(held.actor, lampwright, 3);
@@ -2918,7 +2922,7 @@ await atest("the stored maximum, not the prepared one, is what a hit-point chang
   assert.deepEqual([climb.oldMax, climb.newMax], [10, 12]);
   // The class apply reads the same figure, never `system.hp.max`.
   const apply = readFileSync(new URL("../scripts/classes/apply.mjs", import.meta.url), "utf8");
-  assert.ok(!/actor\.system\?\.hp\?\.max/.test(apply), "apply.mjs never reads the prepared maximum");
+  assert.ok(!apply.includes("actor.system?.hp?.max"), "apply.mjs never reads the prepared maximum");
 });
 
 await atest("the level-up roll is made once per character and level, and reopening reuses it", async () => {
@@ -3392,13 +3396,13 @@ await atest("a legacy ledger is written by the seat Foundry lets write that User
   // The adapter holds the namespace object itself, so the coin sink is set on it and put back.
   const ns = (globalThis.acksExtras ??= {});
   const savedLib = ns.lib;
-  ns.lib = { ...(savedLib ?? {}), money: { sinkCoin: async (_actor, gp) => { paid.push(gp); return { ok: true }; } } };
+  ns.lib = { ...savedLib, money: { sinkCoin: async (_actor, gp) => { paid.push(gp); return { ok: true }; } } };
   globalThis.ui = { notifications: { warn: (m) => warned.push(m) } };
   globalThis.ChatMessage = { create: () => {}, getSpeaker: () => ({}) };
   // Invented figures: the imported percentages are the Judge's own.
   registerTable({ id: "experience", tables: { reserveRate: 5, funeralRate: 10, bankFee: 2 } }, { priority: PRIORITY.WORLD });
   try {
-      const { recordLegacy, deleteLegacyEntry, startFromLegacy, ledgerOf } = await import("../scripts/classes/legacy.mjs");
+    const { recordLegacy, deleteLegacyEntry, startFromLegacy, ledgerOf } = await import("../scripts/classes/legacy.mjs");
     const user = (id, isGM = false) => ({
       id, isGM, name: id, flags: {},
       canUserModify(who) { return who.isGM || who.id === this.id; },
@@ -3578,7 +3582,7 @@ await atest("two classes printing one kit link one shared library: the plain bas
   };
   const world = [];
   const make = (data, uuid) => {
-    const doc = { ...structuredClone(data), id: uuid.split(".")[1], uuid, pack: null, toObject: () => structuredClone({ name: doc.name, type: doc.type, system: doc.system, flags: doc.flags, img: doc.img }) };
+    const doc = { ...structuredClone(data), id: uuid.split(".", 2)[1], uuid, pack: null, toObject: () => structuredClone({ name: doc.name, type: doc.type, system: doc.system, flags: doc.flags, img: doc.img }) };
     world.push(doc);
     return doc;
   };
@@ -3592,7 +3596,7 @@ await atest("two classes printing one kit link one shared library: the plain bas
     pack: null,
     isOwner: true,
     system: { key, templates: rows(items), templateTable: "" },
-    update: async function (patch) {
+    async update(patch) {
       this.system.templates = patch["system.templates"];
       this.system.templateTable = patch["system.templateTable"];
     },
@@ -3677,7 +3681,7 @@ await atest("package building loads the roll table shelf itself: the ready warm 
     pack: null,
     isOwner: true,
     system: { key: "kitx", templates: [{ name: "Kit", rollMin: 3, rollMax: 18, bundle: "", abilities: [], items: [], spells: [] }], templateTable: "", toObject() { return { templates: structuredClone(this.templates) }; } },
-    update: async function (patch) {
+    async update(patch) {
       this.system.templateTable = patch["system.templateTable"] ?? this.system.templateTable;
     },
   });

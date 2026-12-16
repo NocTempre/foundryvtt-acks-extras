@@ -117,7 +117,7 @@ export function ledgerEntries(record) {
         return {
           track,
           index,
-          compensated: !!entry.compensated,
+          compensated: Boolean(entry.compensated),
           delta,
           signed: signed(delta),
           tone: delta < 0 ? "neg" : delta > 0 ? "pos" : null,
@@ -126,7 +126,7 @@ export function ledgerEntries(record) {
           time: entry.time ?? null,
         };
       })
-      .reverse()
+      .reverse(),
   );
 }
 
@@ -189,7 +189,7 @@ export function termsOf(record, { sheetWage = null, ladder = 0, ladderStamp = nu
  */
 export function signingControls(terms, { isOwner = false } = {}) {
   const owed = num(terms?.signingOwed) > 0;
-  return { pay: owed && !!isOwner, forgive: owed && !!isOwner };
+  return { pay: owed && Boolean(isOwner), forgive: owed && Boolean(isOwner) };
 }
 
 /** The six scores a hire records, in the order `rolledOf` prints them. */
@@ -220,7 +220,7 @@ export function rolledOf(record) {
     hpRoll,
     hpSteps: hpRoll == null ? [] : (r.hpSteps ?? []),
     hpUnrolled,
-    any: !!(scores || r.classKey || r.level != null || r.template || hpRoll != null || hpUnrolled),
+    any: Boolean(scores || r.classKey || r.level != null || r.template || hpRoll != null || hpUnrolled),
   };
 }
 
@@ -255,7 +255,7 @@ export const judgePickHitPoints = () => ({ hpRoll: null, hpSteps: [], hpUnrolled
  */
 export function offersClassPick(rolled, boundClass, { isOwner = false } = {}) {
   const bound = String(boundClass ?? "").trim();
-  return !!isOwner && !!rolled?.judgePick && (!bound || bound === JUDGE_PICK_CLASS);
+  return Boolean(isOwner) && Boolean(rolled?.judgePick) && (!bound || bound === JUDGE_PICK_CLASS);
 }
 
 /**

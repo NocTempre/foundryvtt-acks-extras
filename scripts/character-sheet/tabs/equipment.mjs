@@ -71,7 +71,7 @@ function lineOf(item, held) {
 /** `{lightId: "x"}` → `data-light-id="x"`: the attributes the sheet's action reads back off `dataset`. */
 const attrsOf = (data) =>
   Object.entries(data)
-    .map(([k, v]) => `data-${k.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`)}="${foundry.utils.escapeHTML(String(v))}"`)
+    .map(([k, v]) => `data-${k.replaceAll(/[A-Z]/g, (m) => `-${m.toLowerCase()}`)}="${foundry.utils.escapeHTML(String(v))}"`)
     .join(" ");
 
 /** One control on a row. `data` becomes `data-*` attributes the sheet's action reads. */
@@ -150,12 +150,12 @@ function rowControls(actor, item, loadout, lights, run = null) {
   const keep = [];
   if (!actor.isOwner) return { roll, state, keep };
 
-  const stowed = !!containedIn(item);
+  const stowed = Boolean(containedIn(item));
   if (stowed) state.push(ctl("takeOut", "fa-solid fa-arrow-up-from-bracket", game.i18n.localize("ACKS-EQUIPMENT.container.takeOut")));
   for (const press of run?.presses ?? []) state.push(runPressCtl(press));
 
   if (item.type === ITEM_TYPE.weapon && !item.getFlag(MODULE_ID, ITEM_FLAGS.THROWN_STATE)) {
-    const equipped = !!item.system?.equipped;
+    const equipped = Boolean(item.system?.equipped);
     const title = equipped ? game.i18n.localize("ACKS-EQUIPMENT.action.sheathe") : equipTitle(item, "ACKS-EQUIPMENT.action.draw", "ACKS-EQUIPMENT.action.drawOne");
     state.push(ctl("toggleEquip", equipped ? "fa-solid fa-box-archive" : "fa-solid fa-hand-fist", title));
     const entry = loadout.weapons.find((w) => w.item.id === item.id);
@@ -168,7 +168,7 @@ function rowControls(actor, item, loadout, lights, run = null) {
       );
     }
   } else if (item.type === ITEM_TYPE.armor) {
-    const equipped = !!item.system?.equipped;
+    const equipped = Boolean(item.system?.equipped);
     const title = equipped ? game.i18n.localize("ACKS.items.Unequip") : equipTitle(item, "ACKS.items.Equip", "ACKS-EQUIPMENT.action.equipOne");
     state.push(ctl("toggleEquip", equipped ? "fa-solid fa-shirt" : "fa-regular fa-shirt", title));
     if (item.system?.type === "shield" && shieldOverlayEnabled() && !stowed) {
@@ -217,7 +217,7 @@ function rowControls(actor, item, loadout, lights, run = null) {
  * `location/ground-logic.mjs`), and only a container carried at the top level:
  * one inside another goes down with the container it is in.
  */
-export const canSetDown = (actor, item) => !!actor?.isOwner && !actor.isToken && !containedIn(item);
+export const canSetDown = (actor, item) => Boolean(actor?.isOwner) && !actor.isToken && !containedIn(item);
 
 /** The container header's own controls: fold, the lock, pick and bash, empty, set down. */
 export function containerControls(actor, report) {
@@ -272,14 +272,14 @@ function rowOf(actor, item, ctx, depth = 0) {
     name: item.name,
     img: item.img,
     line: [lineOf(item, held), kit ? loc("equipment.kitInHand") : "", away?.note ?? ""].filter(Boolean).join(" · "),
-    away: away ? { ...away, canPick: !!actor.isOwner } : null,
+    away: away ? { ...away, canPick: Boolean(actor.isOwner) } : null,
     lineTip: held ? [heldDieTip(held), tips?.damage].filter(Boolean).join(" ") : "",
     attackTip: tips?.attack ?? "",
     qty,
     stack,
     countTip,
     face,
-    filled: !!fill && !blindTo(fill),
+    filled: Boolean(fill) && !blindTo(fill),
     wielded: wieldedIds.has(item.id),
     run,
     controls: { ...rowControls(actor, item, loadout, lights, run), fill: fillControls(actor, item, ctx) },
@@ -343,7 +343,7 @@ function pileLines(actor, pile, stored, reaches) {
       stack: qty > 1,
       inName: boxId && names.has(boxId) ? names.get(boxId) : "",
       pick: pileTakePick(pile, i.id),
-      canTake: !!actor.isOwner && (api?.ownerOf?.(i)?.uuid === actor.uuid || reaches),
+      canTake: Boolean(actor.isOwner) && (api?.ownerOf?.(i)?.uuid === actor.uuid || reaches),
     };
   });
 }
@@ -433,11 +433,11 @@ function placeRow(actor, provider, items, coinGC, pinned, scan, { bystander = fa
     uuid: provider.uuid,
     name: provider.name,
     img: provider.img,
-    isVault: !!api.vaultOwnerUuid(provider),
+    isVault: Boolean(api.vaultOwnerUuid(provider)),
     count: ground && bystander ? ground.count : items.length,
     coinGC,
     canReach: reach.can,
-    canDeposit: !ground && (reach.can || !!game.user?.isGM),
+    canDeposit: !ground && (reach.can || Boolean(game.user?.isGM)),
     reachReason: reach.can || ground ? "" : game.i18n.format(`ACKS-LOCATION.storage.reach.${reach.reason}`, { scene: reach.scene?.name ?? "" }),
     pinned,
     canPin: !ground,
@@ -485,8 +485,8 @@ const MOVE_KEYS = Object.freeze(["x", "y", "elevation"]);
  * @param {object} changes the update's changes
  */
 export function movesForPiles(actor, token, changes) {
-  if (!MOVE_KEYS.some((k) => k in (changes ?? {}))) return false;
-  const ours = actor?.isToken ? token?.uuid === actor.token?.uuid : !!token?.actorId && token.actorId === actor?.id;
+  if (MOVE_KEYS.every((k) => !(k in (changes ?? {})))) return false;
+  const ours = actor?.isToken ? token?.uuid === actor.token?.uuid : Boolean(token?.actorId) && token.actorId === actor?.id;
   return ours || isGroundPile(token?.actor);
 }
 
@@ -583,7 +583,7 @@ export function buildEquipmentTab(actor, { openPiles = new Set(), loadout: readL
     // The counts shown are the viewer's: magic not yet detected is not counted
     // for a player, and `use.full` is read against the same count, so a place
     // never reads full beside a badge under its cap.
-    const use = slotUse(key, items, { viewer: { isGM: !!game.user?.isGM } });
+    const use = slotUse(key, items, { viewer: { isGM: Boolean(game.user?.isGM) } });
     const kit = items.filter((i) => loadout.mappingKit.some((k) => k.id === i.id)).length;
     if (kit) {
       use.equip += kit;
@@ -610,7 +610,7 @@ export function buildEquipmentTab(actor, { openPiles = new Set(), loadout: readL
   const kinds = [
     { key: "weapons", label: game.i18n.localize("ACKS.items.Weapons"), test: (i) => i.type === ITEM_TYPE.weapon },
     { key: "armour", label: game.i18n.localize("ACKS.items.Armors"), test: (i) => i.type === ITEM_TYPE.armor },
-    { key: "coin", label: loc("equipment.coin"), test: (i) => isCurrency(i) || !!i.system?.treasure },
+    { key: "coin", label: loc("equipment.coin"), test: (i) => isCurrency(i) || Boolean(i.system?.treasure) },
     { key: "gear", label: loc("equipment.gear"), test: () => true },
   ];
   const carried = [];

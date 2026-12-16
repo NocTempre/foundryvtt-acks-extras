@@ -648,7 +648,7 @@ const said = async (handle, n) => JSON.stringify(await pageItems(handle, n));
   w.opens = 0;
   ok("after it the player reads the new file", (await said(player, 3)).includes("ed B"));
   ok("live, since no saved text of it exists, and saving nothing", w.opens === 1 && w.gets("/rr-2.pdf") === 1 && w.uploads.length === 1 && w.pointerWrites === 1);
-  ok("the old saved file is not read", !w.log.some((l) => l.includes("books/parsed/")), w.log.join(" | "));
+  ok("the old saved file is not read", w.log.every((l) => !l.includes("books/parsed/")), w.log.join(" | "));
   const live = await pageArtPlacements(player, 3);
   ok("its placements come from the new PDF, named", live.length === 2 && live[0].name.startsWith("g_d"));
   await player.destroy();
@@ -853,12 +853,12 @@ const parseOf = (o = {}) => parseDocument(fakeDoc(7, 5), { book: "rr", src: PDF,
   const key = wallTraceInputs(base);
   ok("the inputs are a string that names the tracer's version", typeof key === "string" && key.includes(`"tracer":${WALL_TRACE_VERSION}`));
   const changed = {
-    page: { ...base, page: 6 },
-    crop: { ...base, crop: { ...base.crop, x: 31 } },
-    levels: { ...base, levels: [{ x: 30, y: 301 }] },
+    "page": { ...base, page: 6 },
+    "crop": { ...base, crop: { ...base.crop, x: 31 } },
+    "levels": { ...base, levels: [{ x: 30, y: 301 }] },
     "dropped levels": { ...base, levels: undefined },
-    grid: { ...base, grid: { ...base.grid, box: { w: 11, h: 10 } } },
-    walls: { ...base, walls: { ...base.walls, threshold: 151 } },
+    "grid": { ...base, grid: { ...base.grid, box: { w: 11, h: 10 } } },
+    "walls": { ...base, walls: { ...base.walls, threshold: 151 } },
     "correction": { ...base, walls: { ...base.walls, corrections: [{ cell: [0, 0], is: "open" }] } },
   };
   for (const [name, extraction] of Object.entries(changed)) ok(`a changed ${name} changes the inputs`, wallTraceInputs(extraction) !== key);
@@ -880,7 +880,7 @@ const parseOf = (o = {}) => parseDocument(fakeDoc(7, 5), { book: "rr", src: PDF,
 
   w.log.length = 0;
   const player = w.seat({ isGM: false }).handle();
-  ok("a player seat does not read the older file", (await said(player, 2)).includes("ed A") && !w.log.some((l) => l.includes("books/parsed/")) && w.uploads.length === 1);
+  ok("a player seat does not read the older file", (await said(player, 2)).includes("ed A") && w.log.every((l) => !l.includes("books/parsed/")) && w.uploads.length === 1);
   await player.destroy();
 
   const gm = w.seat().handle();

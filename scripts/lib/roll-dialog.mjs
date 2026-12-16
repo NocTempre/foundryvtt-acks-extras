@@ -71,7 +71,7 @@ export const situationalLabel = () => loc("situational");
 export function labelledTerm(value, label) {
   const n = Number(value);
   if (!n || !Number.isFinite(n)) return "";
-  const tag = label ? `[${String(label).replace(/[[\]]/gu, "")}]` : "";
+  const tag = label ? `[${String(label).replaceAll(/[[\]]/gu, "")}]` : "";
   return ` ${n > 0 ? "+" : "-"} ${Math.abs(n)}${tag}`;
 }
 
@@ -176,7 +176,7 @@ function chatModes() {
  */
 export async function rollDetailsDialog({ title, formula, messageMode, lockMode = false, visibilityText = "", bonus = 0, hint = "", fields = [], bonusField = true, okLabel = "" } = {}) {
   const chatMode = settingStore().get("core", "messageMode");
-  // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty mode falls back to the chat's own, as an absent one does
+
   const mode = messageMode || (typeof chatMode === "string" ? chatMode : "");
   /**
    * @param {string} k

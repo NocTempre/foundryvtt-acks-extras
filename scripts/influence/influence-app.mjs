@@ -192,7 +192,7 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
             dragleave: (ev) => ev.currentTarget.classList.remove("drop-hover"),
             drop: (ev) => this.#onDropActor(ev, ev.currentTarget.dataset.side),
           },
-        })
+        }),
     );
 
     this.#loadAttitude();
@@ -398,14 +398,14 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
         group: g.group,
         mods: g.mods
           .map((m) =>
-            m.ctxOptions ? { ...m, options: this.#ctx[m.ctxOptions] ?? [{ label: "ACKS-INFLUENCE.opt.dash", value: 0 }] } : m
+            m.ctxOptions ? { ...m, options: this.#ctx[m.ctxOptions] ?? [{ label: "ACKS-INFLUENCE.opt.dash", value: 0 }] } : m,
           )
           .map(nameAfterPower),
       }));
       // A proficiency box is worth what the ROLLER's item carries, which on a
       // page whose effects are the subject's is a second read.
-      const rollerMods =
-        subject === this.#actor
+      const rollerMods
+        = subject === this.#actor
           ? effectMods
           : [
               ...getEffectReactionMods(this.#actor),
@@ -696,8 +696,8 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
         tone,
         attempt: nextAttempt,
       });
-    } catch (err) {
-      console.error(`${MODULE_ID} | failed to save attitude`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | failed to save attitude`, error);
     }
   }
 
@@ -875,7 +875,7 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
       bribeOffer: Number(this.#modifiers[INFLUENCE_TONE.DIPLOMACY]?.bribeFee) || 0,
     };
     executeAsGM("resolveHiddenRoll", payload)
-      .catch((err) => console.error(`${MODULE_ID} | hidden roll relay failed`, err));
+      .catch((error) => console.error(`${MODULE_ID} | hidden roll relay failed`, error));
     // A seat without Foundry's query permission is refused by the relay, which says so; it is told nothing was sent.
     if (game.user.hasPermission("QUERY_USER")) ui.notifications?.info(game.i18n.localize("ACKS-INFLUENCE.hidden.sentToGm"));
   }
@@ -910,8 +910,8 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
       // A rung's tooltip says where its figure came from; with no figure it is
       // the page alone when the table is not imported, or says the page prints
       // nothing for it.
-      const tip =
-        modifier !== null
+      const tip
+        = modifier !== null
           ? `${heading}: ${signed(modifier)}. ${this.#figureTip({ docId: INFLUENCE_DOC, tableId: table }, tone)}`
           : origin.state === "missing"
             ? `${heading}: ${TONE_PAGES[tone].cite}`
@@ -987,12 +987,12 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
           // column: the row stacks so the chosen rung can be read.
           isWide: mod.byIndex === true,
           masked:
-            hidden &&
-            !isBribeGuess &&
-            (TARGET_AUTO_SOURCES.has(mod.auto) ||
-              TARGET_KEYS.has(mod.key) ||
-              mod.key === "bribe" ||
-              mod.key === "raceRelation"),
+            hidden
+            && !isBribeGuess
+            && (TARGET_AUTO_SOURCES.has(mod.auto)
+              || TARGET_KEYS.has(mod.key)
+              || mod.key === "bribe"
+              || mod.key === "raceRelation"),
           value,
           checked: mod.type === "check" ? Boolean(value) : false,
           options:
@@ -1099,7 +1099,7 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
 
     // External mode: hide the tone selector, attitude ladder, and attempt
     // tracker; the page shows only the mode's own modifier groups.
-    context.externalMode = !!this.#mode;
+    context.externalMode = Boolean(this.#mode);
     context.modeLabel = this.#mode ? game.i18n.localize(this.#mode.label) : "";
     if (this.#mode) {
       context.isContinuing = false;
@@ -1150,7 +1150,7 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
 
     // An edited target kind re-gates `vs`-scoped effects and the relations row.
     // Opposed is a plain toggle: no defaults to reconcile, no override state.
-    if (data.opposed !== undefined) this.#system.opposed = !!data.opposed;
+    if (data.opposed !== undefined) this.#system.opposed = Boolean(data.opposed);
 
     if (data.targetKind !== undefined && String(data.targetKind) !== this.#system.targetKind) {
       this.#system.targetKind = String(data.targetKind);
@@ -1398,9 +1398,9 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
       tone: this.#system.tone,
     }).filter(
       (m) =>
-        !m.situational &&
-        !m.unaudited &&
-        scopeApplies(m, { ...this.#ctx, tone: this.#system.tone, optionalRules: this.#optionalRules() }).applies,
+        !m.situational
+        && !m.unaudited
+        && scopeApplies(m, { ...this.#ctx, tone: this.#system.tone, optionalRules: this.#optionalRules() }).applies,
     );
     const effectTotal = effectMods.reduce((sum, m) => sum + (Number(m.value) || 0), 0);
     const modifier = cha + effectTotal;
@@ -1434,7 +1434,7 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
   #canCoverBribe(fee) {
     const payer = this.#actor;
     if (!payer) return true;
-    return !!payer.isOwner && spendableGp(payer) >= fee;
+    return Boolean(payer.isOwner) && spendableGp(payer) >= fee;
   }
 
   /**
@@ -1479,15 +1479,15 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
   async #moveBribeGold(fee) {
     const from = this.#actor;
     const to = this.#targetActor;
-    const lands = !!to && to !== from && (to.isOwner || !!game.users?.activeGM);
+    const lands = Boolean(to) && to !== from && (to.isOwner || Boolean(game.users?.activeGM));
     let result = null;
     try {
       if (from?.isOwner) {
         const reason = game.i18n.format("ACKS-INFLUENCE.bribe.reason", { name: to?.name ?? game.i18n.localize("ACKS-INFLUENCE.party.target"), gp: fee });
         result = lands ? await transferCoin({ from, to, gp: fee, reason, gate: false }) : await sinkCoin(from, fee);
       }
-    } catch (err) {
-      console.error(`${MODULE_ID} | bribe gold move failed`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | bribe gold move failed`, error);
     }
     if (result?.ok) {
       return { line: game.i18n.format(lands ? "ACKS-INFLUENCE.chat.bribePaidTo" : "ACKS-INFLUENCE.chat.bribePaid", { gp: fee, from: from.name, to: to?.name ?? "" }) };
@@ -1554,11 +1554,11 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
     if (clamps) {
       if (diceResult === 2 && clamps.natural2) {
         const cap = bands.findIndex((b) => b.key === clamps.natural2);
-        if (cap >= 0 && idx > cap) idx = cap;
+        if (cap !== -1 && idx > cap) idx = cap;
       }
       if (diceResult === 12 && clamps.natural12) {
         const floor = bands.findIndex((b) => b.key === clamps.natural12);
-        if (floor >= 0 && idx < floor) idx = floor;
+        if (floor !== -1 && idx < floor) idx = floor;
       }
     }
     return bands[idx]?.key ?? bands[0].key;
@@ -1595,13 +1595,13 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
       outcomeLabel: outcome ? game.i18n.format(this.#mode.bandLabels[outcome] ?? outcome, { cite: this.#mode.cite }) : "",
       // The page's words for the result, on the card whose audience the roll already chose.
       outcomeText: outcome && this.#mode.text ? printedResultText(this.#mode.text, outcome, this.#mode.printedDoc) : null,
-      secret: !!this.#mode.secret,
+      secret: Boolean(this.#mode.secret),
     };
 
     const speaker = ChatMessage.getSpeaker({ actor: this.#actor ?? this.#loneSubject() });
     const content = await foundry.applications.handlebars.renderTemplate(
       `modules/${MODULE_ID}/templates/influence/mode-result.hbs`,
-      result
+      result,
     );
     const message = {
       user: game.user.id,
@@ -1631,7 +1631,7 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
       parts: activeModifiers,
       bribe,
       context: this.#extContext,
-      hidden: !!this.#mode.secret,
+      hidden: Boolean(this.#mode.secret),
     });
     if (this.rendered) this.render();
   }

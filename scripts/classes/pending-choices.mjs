@@ -179,15 +179,15 @@ function onRenderCharacterSheet(app, element) {
         row.addEventListener("click", (ev) => {
           ev.preventDefault();
           ev.stopPropagation();
-          openChoiceDialog(actor, item).catch((err) => {
-            console.error(`${MODULE_ID} | opening a pending choice failed`, err);
+          openChoiceDialog(actor, item).catch((error) => {
+            console.error(`${MODULE_ID} | opening a pending choice failed`, error);
             notifyFault("error", game.i18n.localize(`${LANG_PREFIX}.pending.failed`));
           });
         });
       }
     }
-  } catch (err) {
-    console.error(`${MODULE_ID} | pending-choice markers failed; the sheet stands`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | pending-choice markers failed; the sheet stands`, error);
   }
 }
 

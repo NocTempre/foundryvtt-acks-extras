@@ -12,11 +12,11 @@
 const MINUS_RE = /[‒-―−]/g;
 
 /** The text of a box with its line breaks made `\n` and its ends trimmed. */
-export const clean = (text) => String(text ?? "").replace(/\r\n?/g, "\n").replace(MINUS_RE, "-").trim();
+export const clean = (text) => String(text ?? "").replaceAll(/\r\n?/g, "\n").replaceAll(MINUS_RE, "-").trim();
 
 /** Every number written in a box, in order, signs kept and thousands commas read through. */
 export function numbers(text) {
-  return [...clean(text).replace(/(\d),(?=\d{3}\b)/g, "$1").matchAll(/[+-]?\d+(?:\.\d+)?/g)].map((m) => Number(m[0]));
+  return [...clean(text).replaceAll(/(\d),(?=\d{3}\b)/g, "$1").matchAll(/[+-]?\d+(?:\.\d+)?/g)].map((m) => Number(m[0]));
 }
 
 /** The last number in a box — where a running tally ends — or null. */
@@ -28,7 +28,7 @@ export const lastNumber = (text) => numbers(text).at(-1) ?? null;
  * box someone wrote a sentence in is never read as the first figure in it.
  */
 export function wholeNumber(text) {
-  const t = clean(text).replace(/(\d),(?=\d{3}\b)/g, "$1");
+  const t = clean(text).replaceAll(/(\d),(?=\d{3}\b)/g, "$1");
   const m = /^([+-]?\d+(?:\.\d+)?)\s*[+%]?$/.exec(t);
   return m ? Number(m[1]) : null;
 }
@@ -71,7 +71,7 @@ export const listEntries = (text) => splitOutside(text);
 
 /** A count written before or after a name: "3 torches", "torches x3", "torches (3)", "3x torches". */
 const COUNT_PATTERNS = [
-  /^(\d+)\s*[x×]?\s+(.+)$/i,
+  /^(\d+)(?:\s+(?:[x×]\s+)?|[x×]\s+)(.+)$/i,
   /^(.+?)\s*[x×]\s*(\d+)$/i,
   /^(.+?)\s*\((\d+)\)$/,
 ];
@@ -111,7 +111,7 @@ export function abilityEntry(text) {
   const pick = /\(([^()]*)\)\s*$/.exec(t);
   if (pick) {
     t = t.slice(0, pick.index).trim();
-    if (!/^\s*\d+\s*\+?\s*$/.test(pick[1]) && pick[1].trim()) selection = pick[1].trim();
+    if (!/^\s*\d+\s*(?:\+\s*)?$/.test(pick[1]) && pick[1].trim()) selection = pick[1].trim();
   }
   return t ? { name: t, selection, rank: Math.max(1, rank || 1) } : null;
 }

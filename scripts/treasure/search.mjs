@@ -57,7 +57,7 @@ export function bodySheetExists(uuid) {
 
 /** Whether this seat may view an actor's sheet (the document's own LIMITED test). */
 function seatSeesBody(actor) {
-  return !!actor?.testUserPermission?.(game.user, "LIMITED");
+  return Boolean(actor?.testUserPermission?.(game.user, "LIMITED"));
 }
 
 /**
@@ -227,7 +227,7 @@ async function searchFromCard(message) {
 export async function takeOffBodies(pile, { cardIds = null } = {}) {
   const pot = potOf(pile);
   if (!needsTakeOff(pot.origin, cardIds)) return 0;
-  const has = (actorUuid, itemId) => !!actorOfUuid(actorUuid)?.items?.get(itemId);
+  const has = (actorUuid, itemId) => Boolean(actorOfUuid(actorUuid)?.items?.get(itemId));
   const plan = planTakeOff({ carried: pot.origin.carried, order: pot.order, exists: has, taken: pot.origin.taken, only: cardIds });
   if (!plan.settled.length) return 0;
   await pile.update({ [`${originPath}.taken`]: [...(Array.isArray(pot.origin.taken) ? pot.origin.taken : []), ...plan.settled] });
@@ -236,8 +236,8 @@ export async function takeOffBodies(pile, { cardIds = null } = {}) {
     try {
       await actorOfUuid(actorUuid)?.items?.get(itemId)?.delete();
       removed++;
-    } catch (err) {
-      console.error(`${MODULE_ID} | search the fallen could not take an item off a body`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | search the fallen could not take an item off a body`, error);
     }
   }
   return removed;
@@ -252,12 +252,12 @@ Hooks.on("deleteCombat", (combat) => {
   let record;
   try {
     record = recordCombat(combat);
-  } catch (err) {
-    console.error(`${MODULE_ID} | search the fallen could not read the fight`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | search the fallen could not read the fight`, error);
     return;
   }
   if (record) {
-    postSearchCard(record).catch((err) => console.error(`${MODULE_ID} | search the fallen could not post its card`, err));
+    postSearchCard(record).catch((error) => console.error(`${MODULE_ID} | search the fallen could not post its card`, error));
   }
 });
 
@@ -281,13 +281,13 @@ Hooks.on("renderChatMessageHTML", (message, html) => {
     tableButton.addEventListener("click", () => {
       Promise.resolve(fromUuid(tableButton.dataset.table))
         .then((table) => table?.sheet?.render({ force: true }))
-        .catch((err) => console.error(`${MODULE_ID} | search the fallen could not open a linked table`, err));
+        .catch((error) => console.error(`${MODULE_ID} | search the fallen could not open a linked table`, error));
     });
   }
   const button = html.querySelector('[data-action="searchScene"]');
   if (record.opened && button) button.textContent = loc("search.open");
   // The button is the Judge's and, for a card a Judge has revealed, a member-owner's of its party: removed here for any other seat, never hidden by the template.
-  const mayPress = game.user.isGM || !!acksExtras.sceneSearch?.seatOwnsCardParty?.(message.id);
+  const mayPress = game.user.isGM || Boolean(acksExtras.sceneSearch?.seatOwnsCardParty?.(message.id));
   if (!mayPress) {
     button?.remove();
     html.querySelector(".acks-extras-treasure-search__note")?.remove();
@@ -309,8 +309,8 @@ Hooks.on("renderChatMessageHTML", (message, html) => {
     );
   }
   button?.addEventListener("click", () => {
-    searchFromCard(message).catch((err) => {
-      console.error(`${MODULE_ID} | search the fallen could not open the scene search`, err);
+    searchFromCard(message).catch((error) => {
+      console.error(`${MODULE_ID} | search the fallen could not open the scene search`, error);
       notifyFault("error", loc("search.failed"));
     });
   });

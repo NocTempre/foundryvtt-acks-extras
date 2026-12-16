@@ -65,7 +65,7 @@ export function registerPreparedChanges(provider) {
   providers.push(provider);
   return () => {
     const at = providers.indexOf(provider);
-    if (at >= 0) providers.splice(at, 1);
+    if (at !== -1) providers.splice(at, 1);
   };
 }
 
@@ -81,10 +81,10 @@ function stands(actor) {
     try {
       const answer = provider(actor);
       if (answer && Array.isArray(answer.changes)) found.push(answer);
-    } catch (err) {
+    } catch (error) {
       if (reported.has(provider)) continue;
       reported.add(provider);
-      console.error(`${MODULE_ID} | a provider of prepared changes failed; the stored effect applies`, err);
+      console.error(`${MODULE_ID} | a provider of prepared changes failed; the stored effect applies`, error);
     }
   }
   return found;
@@ -145,8 +145,8 @@ function applyLoose(actor, changes) {
     try {
       const result = ActiveEffect.applyChange(actor, change, { replacementData: {} });
       if (foundry.utils.isPlainObject(result)) Object.assign(overrides, result);
-    } catch (err) {
-      console.error(`${MODULE_ID} | a held change to ${change.key} could not be applied`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | a held change to ${change.key} could not be applied`, error);
     }
   }
   foundry.utils.mergeObject(actor.overrides, foundry.utils.expandObject(overrides));

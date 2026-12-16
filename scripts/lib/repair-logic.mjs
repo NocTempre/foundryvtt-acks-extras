@@ -155,8 +155,8 @@ export async function scanCheck(check) {
   let raw;
   try {
     raw = await check.scan();
-  } catch (err) {
-    return { id: check.id, findings: [], error: message(err) || "error" };
+  } catch (error) {
+    return { id: check.id, findings: [], error: message(error) || "error" };
   }
   /** @type {Set<string>} */
   const seen = new Set();
@@ -204,8 +204,8 @@ export async function fixCheck(check, findings) {
   if (chosen.length) {
     try {
       results = (await check.fix(chosen)) ?? [];
-    } catch (err) {
-      threw = message(err) || "error";
+    } catch (error) {
+      threw = message(error) || "error";
     }
   }
   /** @type {Map<string, FixResult>} */
@@ -264,8 +264,8 @@ export async function fixEach(findings, fn) {
     try {
       const summary = await fn(f);
       results.push({ key: f.key, ok: true, summary: typeof summary === "string" ? summary : null });
-    } catch (err) {
-      results.push({ key: f.key, ok: false, error: message(err) || "error" });
+    } catch (error) {
+      results.push({ key: f.key, ok: false, error: message(error) || "error" });
     }
   }
   return results;

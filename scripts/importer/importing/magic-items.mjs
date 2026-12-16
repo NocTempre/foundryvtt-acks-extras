@@ -202,8 +202,8 @@ export async function cookbookImportMagicItems({ books = null, only = null, repa
       if (step === "defer") {
         const target = cookbookEntry(to);
         const doc = target
-          ? await claimImport(to, () => importMagicItem(to.split(".")[0], to, target.entry, passed)).catch((err) => {
-              console.error(`${MODULE_ID} | magic item ${to} failed`, err);
+          ? await claimImport(to, () => importMagicItem(to.split(".", 1)[0], to, target.entry, passed)).catch((error) => {
+              console.error(`${MODULE_ID} | magic item ${to} failed`, error);
               return null;
             })
           : null;
@@ -229,7 +229,7 @@ export async function cookbookImportMagicItems({ books = null, only = null, repa
         const laterFolder = await targetFolder("Item", bookId, category);
         // A folder of another pack is dropped by core, which leaves the item at its pack's root: the item stays filed where it is.
         const folder = laterFolder && (laterFolder.pack ?? null) === (held.pack ?? null) ? laterFolder.id : null;
-        const filedUnder = (await targetFolder("Item", from.split(".")[0], category))?.id ?? null;
+        const filedUnder = (await targetFolder("Item", from.split(".", 1)[0], category))?.id ?? null;
         const patch = takeoverPatch(held.toObject(), { id, book: bookId, folder }, { id: from, folder: filedUnder });
         if (Object.keys(patch).length) await held.update(patch);
         counts.taken++;
@@ -245,8 +245,8 @@ export async function cookbookImportMagicItems({ books = null, only = null, repa
         }
         continue;
       }
-      const doc = await claimImport(id, () => importMagicItem(bookId, id, entry, passed)).catch((err) => {
-        console.error(`${MODULE_ID} | magic item ${id} failed`, err);
+      const doc = await claimImport(id, () => importMagicItem(bookId, id, entry, passed)).catch((error) => {
+        console.error(`${MODULE_ID} | magic item ${id} failed`, error);
         return null;
       });
       if (doc) {

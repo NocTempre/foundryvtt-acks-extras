@@ -36,7 +36,7 @@ check("and the memo hands each caller its own records", (await pressGrid(WEAPON_
 check(`named every row of the table (${rows.length}/${weaponRecords.ROWS.size})`, rows.length === weaponRecords.ROWS.size);
 
 // Clean names: no weld, no type-text bleed.
-check("names are the page's words, clean", !!byName["two-handed sword"] && !!byName["net"] && !!byName["sword"]);
+check("names are the page's words, clean", Boolean(byName["two-handed sword"]) && Boolean(byName["net"]) && Boolean(byName["sword"]));
 
 // Sword: melee, 1d6, has a cost — and damage is NOT the type text.
 const swItem = byName["sword"] && bindWeaponRow(byName["sword"], "def.weapon.sword", "RR PDF p. 128");
@@ -86,7 +86,7 @@ check(`most weapons carry a damage die (${withDie}/${weaponRows.length})`, withD
 const ammoRows = rows.filter((r) => r.ammunition);
 check(`the page's Ammunition rows are read as such (${ammoRows.length})`, ammoRows.length === 4);
 check("a case of bolts is ammunition, not a missile weapon",
-  ammoRows.some((r) => /bolts/i.test(r.name)) && !ammoRows.some((r) => r.melee || r.missile));
+  ammoRows.some((r) => /bolts/i.test(r.name)) && ammoRows.every((r) => !(r.melee || r.missile)));
 
 // The load is read off the seat's own label — count and thing counted.
 const boltRow = ammoRows.find((r) => /bolts/i.test(r.name));
@@ -134,8 +134,8 @@ check("missile modes are never two-handed", handModes.every((m) => !(m.attack ==
 // sits under one, and the bound document records it beside the figures it read.
 {
   const blocks = new Set(rows.map((r) => r.block));
-  check(`every extracted row carries the sub-header it sits under (${rows.filter((r) => r.block).length}/${rows.length})`, rows.every((r) => !!r.block));
-  check(`the rows fall under ${blocks.size} sub-headers, none of them the section title`, blocks.size === 6 && ![...blocks].some((b) => printKey(b) === WEAPON_TABLE.titleKey));
+  check(`every extracted row carries the sub-header it sits under (${rows.filter((r) => r.block).length}/${rows.length})`, rows.every((r) => Boolean(r.block)));
+  check(`the rows fall under ${blocks.size} sub-headers, none of them the section title`, blocks.size === 6 && [...blocks].every((b) => !(printKey(b) === WEAPON_TABLE.titleKey)));
   const sword = bindWeaponRow(byName["sword"], "x", "y");
   check("a bound row carries its block", sword.flags["acks-extras"].weapon.block === byName["sword"].block);
   const read = sword.flags["acks-extras"].cookbook.read;

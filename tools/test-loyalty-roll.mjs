@@ -10,7 +10,7 @@
 import assert from "node:assert/strict";
 
 let passed = 0;
-const ok = async (name, fn) => { await fn(); passed++; console.log("ok   " + name); };
+const ok = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
 
 const warned = [];
 const warnings = { notifications: { warn: (m) => warned.push(m), info() {}, error() {} } };
@@ -24,6 +24,7 @@ class CoreActor {
     this.name = name;
     this.system = { retainer: { loyalty } };
   }
+
   rollLoyalty(options) {
     coreCalls.push({ options, loyalty: this.system.retainer.loyalty });
     return "core-roll";

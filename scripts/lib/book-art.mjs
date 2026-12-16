@@ -99,7 +99,7 @@ export function artRowProblems(row) {
  */
 function foldKind(kind) {
   if (kind == null) return null;
-  const folded = kind.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().trim();
+  const folded = kind.normalize("NFKD").replaceAll(/\p{M}/gu, "").toLowerCase().trim();
   return folded || null;
 }
 

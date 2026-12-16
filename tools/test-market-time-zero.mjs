@@ -17,7 +17,7 @@ class Field {
     this.options = options;
   }
 }
-const DAY = 86400;
+const DAY = 86_400;
 const MONTH_DAYS = 30;
 const MONTHS = 12;
 
@@ -142,99 +142,99 @@ const failures = [];
 const section = async (name, fn) => {
   try {
     await fn();
-  } catch (e) {
-    failures.push(`${name}: ${e.message}`);
+  } catch (error) {
+    failures.push(`${name}: ${error.message}`);
   }
 };
 
 // ---- a stored time reads as itself, and only a missing or non-numeric one falls back ----
 await section("storedTime", async () => {
-assert.strictEqual(storedTime(0, 99), 0, "0 is a real time");
-assert.strictEqual(storedTime(5, 99), 5, "a stored time reads as itself");
-assert.strictEqual(storedTime("7", 99), 7, "a numeric string reads as its number");
-assert.strictEqual(storedTime(null, 99), 99, "null is missing");
-assert.strictEqual(storedTime(undefined, 99), 99, "undefined is missing");
-assert.strictEqual(storedTime("soon", 99), 99, "a non-number is missing");
+  assert.strictEqual(storedTime(0, 99), 0, "0 is a real time");
+  assert.strictEqual(storedTime(5, 99), 5, "a stored time reads as itself");
+  assert.strictEqual(storedTime("7", 99), 7, "a numeric string reads as its number");
+  assert.strictEqual(storedTime(null, 99), 99, "null is missing");
+  assert.strictEqual(storedTime(undefined, 99), 99, "undefined is missing");
+  assert.strictEqual(storedTime("soon", 99), 99, "a non-number is missing");
 });
 
 // ---- the till: an unset watermark is never refreshed; 0 is a month's start ----
 await section("till", async () => {
-advance(0);
-const till = place({ market: { tillTargetGp: 0 } });
-assert.deepStrictEqual(await refreshTill(till), { refreshed: true, addedGp: 0 }, "an unset till refreshes in a world's first month");
-assert.strictEqual(till.system.market.tillRefreshTime, 0, "the month's start 0 is stored as the watermark");
-assert.strictEqual(till.writes.length, 1, "one write for the refresh");
-assert.deepStrictEqual(await refreshTill(till), { refreshed: false }, "a stamped 0 is a refreshed month");
-assert.strictEqual(till.writes.length, 1, "the second call writes nothing");
-advance(2 * DAY);
-assert.strictEqual((await refreshTill(till)).refreshed, false, "later in the same month, still refreshed");
-advance(MONTH_DAYS * DAY);
-assert.strictEqual((await refreshTill(till)).refreshed, true, "the next month refreshes again");
-assert.strictEqual(till.system.market.tillRefreshTime, MONTH_DAYS * DAY, "and stamps its own start");
-const undef = place({ market: { tillTargetGp: 0, tillRefreshTime: undefined } });
-advance(0);
-assert.strictEqual((await refreshTill(undef)).refreshed, true, "an undefined watermark is unset too");
-const forced = place({ market: { tillTargetGp: 0, tillRefreshTime: 0 } });
-assert.strictEqual((await refreshTill(forced, { force: true })).refreshed, true, "force refreshes a stamped month");
+  advance(0);
+  const till = place({ market: { tillTargetGp: 0 } });
+  assert.deepStrictEqual(await refreshTill(till), { refreshed: true, addedGp: 0 }, "an unset till refreshes in a world's first month");
+  assert.strictEqual(till.system.market.tillRefreshTime, 0, "the month's start 0 is stored as the watermark");
+  assert.strictEqual(till.writes.length, 1, "one write for the refresh");
+  assert.deepStrictEqual(await refreshTill(till), { refreshed: false }, "a stamped 0 is a refreshed month");
+  assert.strictEqual(till.writes.length, 1, "the second call writes nothing");
+  advance(2 * DAY);
+  assert.strictEqual((await refreshTill(till)).refreshed, false, "later in the same month, still refreshed");
+  advance(MONTH_DAYS * DAY);
+  assert.strictEqual((await refreshTill(till)).refreshed, true, "the next month refreshes again");
+  assert.strictEqual(till.system.market.tillRefreshTime, MONTH_DAYS * DAY, "and stamps its own start");
+  const undef = place({ market: { tillTargetGp: 0, tillRefreshTime: undefined } });
+  advance(0);
+  assert.strictEqual((await refreshTill(undef)).refreshed, true, "an undefined watermark is unset too");
+  const forced = place({ market: { tillTargetGp: 0, tillRefreshTime: 0 } });
+  assert.strictEqual((await refreshTill(forced, { force: true })).refreshed, true, "force refreshes a stamped month");
 });
 
 // ---- a venture entry posted at 0 is dated 0, a missing time is dated by the sweep ----
 await section("venture entry", async () => {
-const enter = (extra) => ({ id: "a1", kind: "enter", partyId: "p1", actorUuid: "Actor.trader", cargoSt: 20, vehicleUuids: [], status: "pending", resolveTime: DAY, ...extra });
-const enteredTimeOf = async (action) => {
-  const loc = place({ market: { urbanFamilies: 0 }, goods: { actions: [action] } });
-  const sweep = await processVentureActions(loc, [], 3 * DAY);
-  assert.ok(sweep, "a due entry resolves");
-  const row = sweep.ventures.find((v) => v.partyId === "p1");
-  assert.ok(row?.entered, "the party is entered");
-  return row.enteredTime;
-};
-advance(3 * DAY);
-assert.strictEqual(await enteredTimeOf(enter({ postedTime: 0 })), 0, "an entry posted at world time 0 is dated 0, not the sweep's day");
-assert.strictEqual(await enteredTimeOf(enter({ postedTime: 100 })), 100, "an entry keeps the time it was posted");
-assert.strictEqual(await enteredTimeOf(enter({})), 3 * DAY, "an entry that stores no time is dated by the sweep");
-assert.strictEqual(await enteredTimeOf(enter({ postedTime: null })), 3 * DAY, "a null posted time is missing");
-// An entered row stamped 0 reads as the month's first day, the same day its entry was posted.
-const { visitStartDay } = await import("../scripts/markets/rules/known.mjs");
-const dayOf = (t) => Math.floor(t / DAY);
-const zeroRow = [{ partyId: "p1", monthStartTime: 0, entered: true, enteredTime: 0 }];
-const zeroEntry = [{ kind: "enter", partyId: "p1", status: "done", postedTime: 0 }];
-assert.strictEqual(visitStartDay({ ventures: zeroRow, actions: zeroEntry, partyId: "p1", monthStart: 0, at: 3 * DAY, dayOf }), 0, "a visit entered at time 0 began on day 0");
+  const enter = (extra) => ({ id: "a1", kind: "enter", partyId: "p1", actorUuid: "Actor.trader", cargoSt: 20, vehicleUuids: [], status: "pending", resolveTime: DAY, ...extra });
+  const enteredTimeOf = async (action) => {
+    const loc = place({ market: { urbanFamilies: 0 }, goods: { actions: [action] } });
+    const sweep = await processVentureActions(loc, [], 3 * DAY);
+    assert.ok(sweep, "a due entry resolves");
+    const row = sweep.ventures.find((v) => v.partyId === "p1");
+    assert.ok(row?.entered, "the party is entered");
+    return row.enteredTime;
+  };
+  advance(3 * DAY);
+  assert.strictEqual(await enteredTimeOf(enter({ postedTime: 0 })), 0, "an entry posted at world time 0 is dated 0, not the sweep's day");
+  assert.strictEqual(await enteredTimeOf(enter({ postedTime: 100 })), 100, "an entry keeps the time it was posted");
+  assert.strictEqual(await enteredTimeOf(enter({})), 3 * DAY, "an entry that stores no time is dated by the sweep");
+  assert.strictEqual(await enteredTimeOf(enter({ postedTime: null })), 3 * DAY, "a null posted time is missing");
+  // An entered row stamped 0 reads as the month's first day, the same day its entry was posted.
+  const { visitStartDay } = await import("../scripts/markets/rules/known.mjs");
+  const dayOf = (t) => Math.floor(t / DAY);
+  const zeroRow = [{ partyId: "p1", monthStartTime: 0, entered: true, enteredTime: 0 }];
+  const zeroEntry = [{ kind: "enter", partyId: "p1", status: "done", postedTime: 0 }];
+  assert.strictEqual(visitStartDay({ ventures: zeroRow, actions: zeroEntry, partyId: "p1", monthStart: 0, at: 3 * DAY, dayOf }), 0, "a visit entered at time 0 began on day 0");
 });
 
 // ---- the import sweep writes a place only when something resolved ----
 await section("idle sweep", async () => {
-advance(2 * DAY);
-const idle = place();
-assert.deepStrictEqual(await processImports(idle), { resolved: 0 }, "a sweep with nothing due resolves nothing");
-assert.deepStrictEqual(idle.writes, [], "and writes no place");
-advance(4 * DAY);
-await processImports(idle);
-assert.deepStrictEqual(idle.writes, [], "an advance with nothing due writes no place, however far the clock moved");
+  advance(2 * DAY);
+  const idle = place();
+  assert.deepStrictEqual(await processImports(idle), { resolved: 0 }, "a sweep with nothing due resolves nothing");
+  assert.deepStrictEqual(idle.writes, [], "and writes no place");
+  advance(4 * DAY);
+  await processImports(idle);
+  assert.deepStrictEqual(idle.writes, [], "an advance with nothing due writes no place, however far the clock moved");
 
-// A till with a target is refreshed once, in the first month, and never again.
-advance(0);
-const stocked = place({ market: { tillTargetGp: 0 } });
-await processImports(stocked);
-assert.strictEqual(stocked.writes.length, 1, "the first sweep of a first month writes the till watermark once");
-advance(2 * DAY);
-await processImports(stocked);
-await processImports(stocked);
-assert.strictEqual(stocked.writes.length, 1, "later advances in that month write nothing");
+  // A till with a target is refreshed once, in the first month, and never again.
+  advance(0);
+  const stocked = place({ market: { tillTargetGp: 0 } });
+  await processImports(stocked);
+  assert.strictEqual(stocked.writes.length, 1, "the first sweep of a first month writes the till watermark once");
+  advance(2 * DAY);
+  await processImports(stocked);
+  await processImports(stocked);
+  assert.strictEqual(stocked.writes.length, 1, "later advances in that month write nothing");
 });
 
 // A long jump still resolves the order that came due inside it, and stamps the sweep.
 await section("long jump", async () => {
-const order = { id: "o1", buyerUuid: "Actor.gone", itemName: "Crate", qty: 1, status: "ordered", lost: true, arrivalTime: 5 * DAY, rollDetail: "" };
-const jumped = place({ goods: { imports: [order], lastProcessedTime: DAY } });
-advance(40 * DAY);
-assert.deepStrictEqual(await processImports(jumped), { resolved: 1 }, "an order due during a long jump resolves");
-assert.strictEqual(jumped.system.market.goods.imports[0].status, "lostRevealed", "its row is resolved");
-assert.strictEqual(jumped.system.market.goods.lastProcessedTime, 40 * DAY, "the sweep that resolved it stamps the clock it ran at");
-const before = jumped.writes.length;
-advance(41 * DAY);
-await processImports(jumped);
-assert.strictEqual(jumped.writes.length, before, "nothing further is due, so nothing further is written");
+  const order = { id: "o1", buyerUuid: "Actor.gone", itemName: "Crate", qty: 1, status: "ordered", lost: true, arrivalTime: 5 * DAY, rollDetail: "" };
+  const jumped = place({ goods: { imports: [order], lastProcessedTime: DAY } });
+  advance(40 * DAY);
+  assert.deepStrictEqual(await processImports(jumped), { resolved: 1 }, "an order due during a long jump resolves");
+  assert.strictEqual(jumped.system.market.goods.imports[0].status, "lostRevealed", "its row is resolved");
+  assert.strictEqual(jumped.system.market.goods.lastProcessedTime, 40 * DAY, "the sweep that resolved it stamps the clock it ran at");
+  const before = jumped.writes.length;
+  advance(41 * DAY);
+  await processImports(jumped);
+  assert.strictEqual(jumped.writes.length, before, "nothing further is due, so nothing further is written");
 });
 
 if (failures.length) {

@@ -77,12 +77,12 @@ check("a name outside a parenthesis states no duration", labelDays("One Week Loa
   const R = { rowTol: 3, sides: [{ nameX0: 40, nameX1: 240, costX: 250, encX: null }, { nameX0: 300, nameX1: 480, costX: 490, encX: null }] };
   const run = (str, x, y) => ({ str, x, y });
   const rows = extractPrices([
-    run("Clothing", 40, 10),                                    // section heading
-    run("Clothing", 40, 20), run("Cost", 250, 20),              // column heading, both sides
+    run("Clothing", 40, 10), // section heading
+    run("Clothing", 40, 20), run("Cost", 250, 20), // column heading, both sides
     run("Clothing", 300, 20), run("Cost", 490, 20),
     run("Belt/Sash, Leather", 40, 30), run("1sp", 250, 30),
     run("Loincloth", 300, 30), run("1sp", 490, 30),
-    run("Domesticated Animals", 40, 40),                        // next section
+    run("Domesticated Animals", 40, 40), // next section
     run("Animal", 40, 50), run("Cost", 250, 50),
     run("Animal", 300, 50), run("Cost", 490, 50),
     run("Cow", 40, 60), run("10gp", 250, 60),
@@ -173,7 +173,7 @@ check("a price row whose cost begins inside the name band keeps its row", priceF
 // The subtype lookup is CONFIG's, not ours — but the heading it is asked about
 // has to be the word the system's own vocabulary knows, or nothing matches and
 // every clothing row silently stays plain inventory.
-check("the clothing heading folds to the core subtype key", sectionOf("Belt/Sash, Leather").toLowerCase().replace(/[^a-z0-9]/g, "") === "clothing");
+check("the clothing heading folds to the core subtype key", sectionOf("Belt/Sash, Leather").toLowerCase().replaceAll(/[^a-z0-9]/g, "") === "clothing");
 check("both price pages were found", new Set(priced.map((r) => r.table)).size === Object.keys(PRICE_TABLES).length);
 
 console.log(`\ntest-gear-prices: all ${pass} checks passed (price map ${map.size} entries)`);

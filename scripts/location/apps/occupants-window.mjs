@@ -119,7 +119,7 @@ export class OccupantsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     const state = await occupantsState(place, { scene, isGM, ownedUuids });
 
     const anchors = scene ? anchorsOf(place, scene) : [];
-    if (!anchors.some((a) => a.key === this.#anchor)) this.#anchor = anchors[0]?.key ?? null;
+    if (anchors.every((a) => !(a.key === this.#anchor))) this.#anchor = anchors[0]?.key ?? null;
     const pins = anchors.filter((a) => a.kind === "pin");
     const anchorLabel = (a) => (a.kind === "pin" ? say("pinHere") + (pins.length > 1 ? ` (${pins.indexOf(a) + 1})` : "") : say({ region: "region", map: "wholeMap", view: "myView" }[a.kind]));
     const free = scene && this.#anchor ? freeSquares(place, scene, this.#anchor) : null;
@@ -193,10 +193,10 @@ export class OccupantsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
 
     const tokens = lines.reduce((n, l) => (l.tick && !l.disabled ? n + (l.kind === "person" ? 1 : l.count) : n), 0);
     const shared = free ? Math.max(0, tokens - free.free) : 0;
-    const refusal = placeRefusal({ shelved: state.shelved, scene: !!scene, owner: !!place.isOwner, tokenCreate: !!game.user.can("TOKEN_CREATE") });
+    const refusal = placeRefusal({ shelved: state.shelved, scene: Boolean(scene), owner: Boolean(place.isOwner), tokenCreate: Boolean(game.user.can("TOKEN_CREATE")) });
     const refusalWords = { shelved: say("shelved"), noScene: game.i18n.localize("ACKS-LIB.group.warn.noScene"), notOwner: say("noOwner"), noTokenCreate: say("noTokenCreate") }[refusal] ?? "";
     const reason = refusalWords || (tokens ? "" : say("placeNone"));
-    const noPin = !!scene && anchors.every((a) => a.kind === "view");
+    const noPin = Boolean(scene) && anchors.every((a) => a.kind === "view");
     const pinScene = noPin ? (pinScenes(place).find((s) => s.id !== scene?.id && s.testUserPermission(game.user, "OBSERVER")) ?? null) : null;
     const dispositions = Object.entries(CONST.TOKEN_DISPOSITIONS)
       .filter(([name]) => name !== "SECRET")
@@ -217,7 +217,7 @@ export class OccupantsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
       busy: this.#busy,
       tokens,
       placeLabel: say(countKey("place", tokens), { n: tokens }),
-      placeOff: !!refusalWords || !tokens || this.#busy,
+      placeOff: Boolean(refusalWords) || !tokens || this.#busy,
       reason,
       freeLine: free ? say(free.bound ? "freeMore" : "free", { n: free.free }) : "",
       freeTip: say("freeTip", { where: anchors.find((a) => a.key === this.#anchor) ? anchorLabel(anchors.find((a) => a.key === this.#anchor)) : "" }),

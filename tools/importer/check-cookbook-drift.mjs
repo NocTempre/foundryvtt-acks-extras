@@ -58,8 +58,10 @@ if (decision.skip) {
 }
 console.log(`cookbook drift: full recompile (${decision.why}).`);
 
-/** First line that differs. The fallback locator, for files that are not a
- *  map of entries (index.json, registers.json). */
+/**
+ * First line that differs. The fallback locator, for files that are not a
+ *  map of entries (index.json, registers.json).
+ */
 function firstLineDiff(a, b) {
   const la = a.split("\n");
   const lb = b.split("\n");
@@ -122,8 +124,8 @@ try {
       stdio: ["ignore", "pipe", "pipe"],
       maxBuffer: 64 * 1024 * 1024,
     });
-  } catch (err) {
-    compilerError = String(err.stderr ?? err.message).trim().split("\n").slice(-20).join("\n");
+  } catch (error) {
+    compilerError = String(error.stderr ?? error.message).trim().split("\n").slice(-20).join("\n");
   }
 
   const committed = compilerError ? [] : jsonFiles(COOKBOOK);

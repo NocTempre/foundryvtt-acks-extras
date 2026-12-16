@@ -20,7 +20,7 @@ import { payOffer, paySpec, payTotalCp, payParts } from "../pay-house-logic.mjs"
 const loc = makeLoc(LANG_PREFIX);
 
 /** Worth offering: things, and coin (which the system does not call "physical"). */
-const stowable = (actor) => actor.items.filter((i) => !!globalThis.acksExtras?.lib.itemModel.isGoods(i));
+const stowable = (actor) => actor.items.filter((i) => Boolean(globalThis.acksExtras?.lib.itemModel.isGoods(i)));
 
 /** The lib's money subsystem: where coin is paid and where a reach is read. */
 const money = () => globalThis.acksExtras?.lib.money;
@@ -29,7 +29,7 @@ const money = () => globalThis.acksExtras?.lib.money;
 const givable = (actor) => money()?.givableCoin(actor) ?? [];
 
 /** Can gear go inside this? The lib subsystem owns the answer. */
-const isContainer = (item) => !!globalThis.acksExtras?.lib.places.isContainerItem(item);
+const isContainer = (item) => Boolean(globalThis.acksExtras?.lib.places.isContainerItem(item));
 
 /**
  * One row of the picker. The count draws on `countView`'s rule (above one,
@@ -79,7 +79,7 @@ const listHTML = (actor, paying) => {
 /** The pay picker's offer for a character and what its form's picks come to. */
 function readPay(form, actor) {
   const offer = payOffer(givable(actor));
-  const picks = offer.map((o) => ({ id: o.id, checked: !!form?.elements[`pick_${o.id}`]?.checked, raw: form?.elements[`qty_${o.id}`]?.value ?? "" }));
+  const picks = offer.map((o) => ({ id: o.id, checked: Boolean(form?.elements[`pick_${o.id}`]?.checked), raw: form?.elements[`qty_${o.id}`]?.value ?? "" }));
   return { offer, spec: paySpec(offer, picks) };
 }
 
@@ -131,8 +131,8 @@ export async function openStashDialog(sources, provider, { mode = "stash" } = {}
   const paying = mode === "pay";
   const pick = (id) => characters.find((c) => c.id === id) ?? characters[0];
 
-  const chooser =
-    characters.length > 1
+  const chooser
+    = characters.length > 1
       ? `<div class="acks-location-pick-actor"><label>${loc("storage.fromCharacter")}
            <select name="source">${characters.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select>
          </label></div>`
@@ -189,13 +189,13 @@ export async function openStashDialog(sources, provider, { mode = "stash" } = {}
   if (!result?.spec?.length) return false;
   if (paying) {
     const payer = pick(result.actorId);
-    const outcome = await money().giveCoin({ from: payer, to: provider, coins: result.spec, judge: !!game.user?.isGM });
+    const outcome = await money().giveCoin({ from: payer, to: provider, coins: result.spec, judge: Boolean(game.user?.isGM) });
     if (outcome?.ok) await postPayReceipt(payer, provider, outcome);
-    return !!outcome?.ok;
+    return Boolean(outcome?.ok);
   }
   const outcome = await storage().stash(pick(result.actorId), provider, result.spec);
   if (outcome?.ok) {
     ui.notifications.info(loc("storage.stashed", { count: outcome.manifest.length, place: provider.name }));
   }
-  return !!outcome?.ok;
+  return Boolean(outcome?.ok);
 }

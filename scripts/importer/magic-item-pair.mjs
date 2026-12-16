@@ -16,7 +16,7 @@ import { MODULE_ID } from "./constants.mjs";
 import { answersFor, claimIds } from "./place-pair.mjs";
 
 /** The book a cookbook id belongs to: the part before its first dot. */
-const bookOf = (id) => String(id ?? "").split(".")[0];
+const bookOf = (id) => String(id ?? "").split(".", 1)[0];
 
 /**
  * The item pairs the cookbooks declare, reachable from either row's id. A pair
@@ -112,4 +112,4 @@ export function pairStep(pairs, id, { held, open }) {
  * @param {object|null} doc the held document's stored data
  * @param {string} id the row being written
  */
-export const writesOver = (doc, id) => !!doc && doc.flags?.[MODULE_ID]?.cookbook?.id === id;
+export const writesOver = (doc, id) => Boolean(doc) && doc.flags?.[MODULE_ID]?.cookbook?.id === id;

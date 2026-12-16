@@ -47,10 +47,10 @@ export function kitHeld({ role, dead = false, left = false, stack = false, comba
  * @param {boolean} facts.stashed the combat already marks this member
  */
 export function stashesNow({ round, mine, surprised, stashed }) {
-  return round >= 1 && !!mine && !surprised && !stashed;
+  return round >= 1 && Boolean(mine) && !surprised && !stashed;
 }
 
 /** Does the combat's stash flag mark this member? */
 export function stashedIn(flag, actorId) {
-  return !!(actorId && flag && flag[actorId]);
+  return Boolean(actorId && flag && flag[actorId]);
 }

@@ -132,12 +132,12 @@ async function until(what, ok, ms = 30_000) {
 async function test(name, body) {
   const problems = [];
   const check = (what, ok, detail = "") => {
-    if (!ok) problems.push(`${what}${detail ? `\n      ${String(detail).trim().split("\n").join("\n      ")}` : ""}`);
+    if (!ok) problems.push(`${what}${detail ? `\n      ${String(detail).trim().replaceAll("\n", "\n      ")}` : ""}`);
   };
   try {
     await body(check);
-  } catch (e) {
-    problems.push(`threw: ${e.stack ?? e}`);
+  } catch (error) {
+    problems.push(`threw: ${error.stack ?? error}`);
   }
   results.push(problems.length === 0);
   console.log(problems.length ? `FAIL ${name}\n  ${problems.join("\n  ")}` : `ok   ${name}`);
@@ -219,7 +219,7 @@ try {
 
   await test("a live holder whose heartbeat stands still is taken from only at a second look", async (check) => {
     const gitDir = gitDirOf("silent");
-    plant(gitDir, { pid: process.pid }, SILENT_MS + 5_000);
+    plant(gitDir, { pid: process.pid }, SILENT_MS + 5000);
     const { time, clock, pause } = fakeTime(Date.now());
     const once = await acquire(gitDir, { session: A }, { waitMs: 0, clock, pause });
     check("one look does not take it", once === null && readLease(gitDir)?.token === "planted");
@@ -250,7 +250,7 @@ try {
     const told = [];
     const fresh = await acquire(gitDir, { session: A }, { waitMs: 0, onWait: (held) => told.push(held) });
     check("fresh, it is held, and the asker is told so", fresh === null && told.length === 1, JSON.stringify(told));
-    plant(gitDir, "{\"token\": \"cu", SILENT_MS + 5_000);
+    plant(gitDir, "{\"token\": \"cu", SILENT_MS + 5000);
     const { clock, pause } = fakeTime(Date.now());
     const lease = await acquire(gitDir, { session: A }, { waitMs: 10 * BEAT_MS, pollMs: 1000, clock, pause });
     check("standing still, it is taken", lease !== null && holds(gitDir, lease.token));
@@ -283,7 +283,7 @@ try {
     const lease = await withFs("writeFileSync", refusing(3), () => acquire(gitDir, { session: A }, { clock, pause }));
     check("refused three times and then let through, the lease is taken", lease !== null && holds(gitDir, lease.token) && time.looks === 3, `${time.looks} look(s)`);
     lease?.stop();
-    const thrown = await withFs("writeFileSync", refusing(Infinity), () => acquire(gitDir, { session: A }, { waitMs: 60_000, clock, pause }).then(() => null, (e) => e));
+    const thrown = await withFs("writeFileSync", refusing(Infinity), () => acquire(gitDir, { session: A }, { waitMs: 60_000, clock, pause }).then(() => null, (error) => error));
     check("refused at every look, the refusal is thrown and the wait is not sat out", thrown?.code === "EPERM" && time.looks < 100, `${thrown?.code ?? thrown}, ${time.looks} look(s)`);
   });
 
@@ -306,7 +306,7 @@ try {
     const lease = await acquire(gitDir, { session: A }, { beatMs: 20 });
     const old = new Date(Date.now() - 60_000);
     fs.utimesSync(leaseFile(gitDir), old, old);
-    await until("the heartbeat to move", () => readLease(gitDir).beat > old.getTime(), 5_000);
+    await until("the heartbeat to move", () => readLease(gitDir).beat > old.getTime(), 5000);
     lease.stop();
     plant(gitDir, { pid: process.pid }, 60_000);
     const stood = readLease(gitDir).beat;
@@ -344,12 +344,12 @@ try {
     const lookThenLand = (real, file, ...rest) => {
       try {
         return real(file, ...rest);
-      } catch (e) {
+      } catch (error) {
         if (file === leaseFile(gitDir) && !landed) {
           landed = true;
           plant(gitDir, { pid: process.pid, token: "live" });
         }
-        throw e;
+        throw error;
       }
     };
     const answer = await withFs("statSync", lookThenLand, () => clear(gitDir, judged));
@@ -404,8 +404,8 @@ lease.stop();
     await until("the first gate to start", () => fs.existsSync(started));
     check("the first run holds the lease while it gates", readLease(f.gitDir)?.session === A, JSON.stringify(readLease(f.gitDir)));
     const b = f.start(B, second, "ship");
-    await until("the second run to find the lease held", () => /the landing lease is held by/.test(b.out()));
-    check("the second run names the holder and has gated nothing", /held by session aaaaaaaa/.test(b.out()) && !/attempt 1/.test(b.out()), b.out());
+    await until("the second run to find the lease held", () => b.out().includes("the landing lease is held by"));
+    check("the second run names the holder and has gated nothing", b.out().includes("held by session aaaaaaaa") && !b.out().includes("attempt 1"), b.out());
     fs.writeFileSync(go, "go\n");
     const [ra, rb] = await Promise.all([a.done, b.done]);
     check("both land", ra.status === 0 && rb.status === 0, `${ra.out}\n${rb.out}`);
@@ -438,7 +438,7 @@ lease.stop();
     check("the change records", f.kit(A, dir, "record").status === 0);
     const base = f.head();
     const r = f.kit(A, dir, "ship");
-    check("ship exits 1 and says whose the lease is", r.status === 1 && /GREEN: recorded/.test(r.out) && /REFUSED: the landing lease is no longer this run's; nothing staged/.test(r.out), `${r.status}\n${r.out}`);
+    check("ship exits 1 and says whose the lease is", r.status === 1 && r.out.includes("GREEN: recorded") && r.out.includes("REFUSED: the landing lease is no longer this run's; nothing staged"), `${r.status}\n${r.out}`);
     check("nothing is committed and nothing staged", f.head() === base && f.staged() === "");
     check("the lease that took its place still stands", readLease(f.gitDir)?.token === "another-run");
   });
@@ -448,7 +448,7 @@ lease.stop();
     const red = f.change("change-a", "a.txt", "node gate.mjs red");
     check("the change records", f.kit(A, red, "record").status === 0);
     const r = f.kit(A, red, "ship");
-    check("a red ship exits 1", r.status === 1 && /the gate is not green/.test(r.out), r.out);
+    check("a red ship exits 1", r.status === 1 && r.out.includes("the gate is not green"), r.out);
     check("and leaves no lease", readLease(f.gitDir) === null);
     const green = f.change("change-b", "b.txt");
     check("record, then gate alone", f.kit(B, green, "record").status === 0 && f.kit(B, green, "gate").status === 0);
@@ -471,7 +471,7 @@ lease.stop();
     fs.writeFileSync(go, "go\n");
     check("the killed run's lease is still there", readLease(f.gitDir)?.session === A);
     const r = f.kit(B, second, "ship", "--wait", "0");
-    check("the next run lands without waiting", r.status === 0 && f.subject() === "change-b" && !/the landing lease is held/.test(r.out), `${r.status}\n${r.out}`);
+    check("the next run lands without waiting", r.status === 0 && f.subject() === "change-b" && !r.out.includes("the landing lease is held"), `${r.status}\n${r.out}`);
     check("no lease is left", readLease(f.gitDir) === null);
   });
 } finally {

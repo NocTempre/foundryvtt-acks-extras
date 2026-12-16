@@ -44,7 +44,7 @@ const fig = (n) => String(Math.round(n * 100) / 100);
 export const sizeLabel = (key) => game.i18n.localize(SIZES[key]?.label ?? key);
 
 /** A word with case, accents and everything but letters and digits folded away. */
-const fold = (word) => String(word ?? "").normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+const fold = (word) => String(word ?? "").normalize("NFKD").toLowerCase().replaceAll(/[^\p{L}\p{N}]+/gu, "");
 
 /**
  * The size category a written word names: a size key or a size's label as the

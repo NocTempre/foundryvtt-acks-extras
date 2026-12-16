@@ -68,8 +68,8 @@ class LoadoutFigure extends StoredFigure {
       try {
         await refreshLoadout(actor, { anySeat: true });
         written++;
-      } catch (err) {
-        console.error(`${MODULE_ID} | the loadout of ${actor.name} could not be stored after a table write`, err);
+      } catch (error) {
+        console.error(`${MODULE_ID} | the loadout of ${actor.name} could not be stored after a table write`, error);
       }
     }
     return written;

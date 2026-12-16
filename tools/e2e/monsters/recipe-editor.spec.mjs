@@ -296,7 +296,7 @@ test("a part changed on an imported recipe is marked, counted and put back by Re
   // The import's own entry is never written: a world copy of it is made, as a Judge makes one, and every change is the copy's.
   const world = await copyOf(judge, ledger, await imported(judge, { inPack: true }));
   const at = world.recipe.findIndex((p) => !String(p.key).startsWith("size-"));
-  if (at < 0) blocked("needs import: a recipe with a part beside its units");
+  if (at === -1) blocked("needs import: a recipe with a part beside its units");
   const part = world.recipe[at];
   const cite = world.copy.find((p) => p?.cite)?.cite || world.recipe.find((p) => p?.cite)?.cite || "";
   const head = (hand) => (cite ? R("head.line", { cite, hand, all: world.recipe.length }) : R("head.lineNoCite", { hand, all: world.recipe.length }));
@@ -317,7 +317,7 @@ test("a part changed on an imported recipe is marked, counted and put back by Re
   // The prose the import read is drawn sentence by sentence, and a press on a read one opens the part that read it.
   const sentence = editor.locator(`${act("sentence")}:not([data-keys=""])`).first();
   await expect(sentence).toBeVisible();
-  const read1 = (await sentence.getAttribute("data-keys")).split(" ")[0];
+  const read1 = (await sentence.getAttribute("data-keys")).split(" ", 1)[0];
   await sentence.click();
   await expect(editor.locator(`li[data-key="${read1}"] ${act("editPart")}`)).toHaveAttribute("aria-pressed", "true");
   await editor.locator(`li[data-key="${read1}"] ${act("donePart")}`).click();

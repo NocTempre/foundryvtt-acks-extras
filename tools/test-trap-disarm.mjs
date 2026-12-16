@@ -24,7 +24,7 @@ import assert from "node:assert/strict";
 import { mockRegion, rect, standOnRegions } from "./region-fixture.mjs";
 
 let passed = 0;
-const ok = async (name, fn) => { await fn(); passed++; console.log("ok   " + name); };
+const ok = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
 
 /* --- stand-ins -------------------------------------------------------------- */
 class Stub {}
@@ -41,7 +41,7 @@ globalThis.foundry = {
   utils: {
     deepClone: (v) => JSON.parse(JSON.stringify(v)),
     randomID: () => "id",
-    escapeHTML: (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"),
+    escapeHTML: (s) => String(s).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;"),
   },
   applications: {
     api: {
@@ -85,6 +85,7 @@ globalThis.Roll = class {
     this.dice = [{ results: [{ result: natural }] }];
     return this;
   }
+
   async render() { return ""; }
 };
 
@@ -184,7 +185,7 @@ await ok("a disarm answer, or an answer that never comes, leaves the trap disarm
 
 /* --- the question holds nothing --------------------------------------------- */
 /** What a promise settled to, or "pending" when it had not by the time `ms` passed. */
-const settledWithin = (promise, ms = 100) => Promise.race([promise.then((v) => ({ value: v }), (e) => ({ error: e })), new Promise((r) => setTimeout(() => r("pending"), ms))]);
+const settledWithin = (promise, ms = 100) => Promise.race([promise.then((v) => ({ value: v }), (error) => ({ error })), new Promise((r) => setTimeout(() => r("pending"), ms))]);
 const stuck = () => new Promise(() => {});
 const sawDischargeNote = () => chats.some((c) => String(c.content).includes("dischargedAfter"));
 
@@ -367,7 +368,7 @@ await ok("a relayed player request asks the requesting player", async () => {
 
 await ok("a relayed request's modifier rides the throw as a finite number, else none, and never carries the Judge's authority", async () => {
   // The bonus the formula carries, signed.
-  const bonusOf = (formula) => Number(formula.replace(/^1d20\s*/, "").replace(/\s+/g, "")) || 0;
+  const bonusOf = (formula) => Number(formula.replace(/^1d20\s*/, "").replaceAll(/\s+/g, "")) || 0;
   const bonuses = [];
   for (const extra of [undefined, 2, "2", NaN, Infinity, {}]) {
     reset();
@@ -450,7 +451,6 @@ await ok("with nothing imported the target alone decides, whatever the face", as
   throwOnce(19, 10);
   assert.equal((await attemptDisarm(formation, alder, { targetUuid, spend: false })).outcome, "failed", "a high face under the target is a failure");
 });
-
 
 const lockOf = (level) => [{ id: "thing-1", kind: "trap", ref: "Item.trap", hidden: false, params: {}, state: { repeatLock: { Skilled: level } } }];
 const bare = { ...alder, id: "Bare", name: "Bare", items: [] };
@@ -537,6 +537,5 @@ await ok("the turn plan resolves a Judge's entry past a soft refusal, and a play
     assert.equal(stateNow(), resolved ?? "armed", `locked by ${by}: ${JSON.stringify(out[0])}`);
   }
 });
-
 
 console.log(`\n${passed} passed`);

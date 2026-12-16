@@ -46,7 +46,7 @@ export const BASE_TYPE_DOCUMENTS = Object.freeze({
 /** May this base type be set on a document of this type? */
 export function baseTypeAllowed(baseType, documentType) {
   const allowed = BASE_TYPE_DOCUMENTS[baseType];
-  return !!allowed && allowed.includes(documentType);
+  return Boolean(allowed) && allowed.includes(documentType);
 }
 
 /** Every base type that may sit on this document type, for a picker. */

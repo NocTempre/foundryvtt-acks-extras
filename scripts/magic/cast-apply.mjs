@@ -222,7 +222,7 @@ const isOpen = (entry) => Boolean(entry) && OPEN_STATES.includes(entry.state);
  */
 export function missingGroupKeys(card, targetKey, requests, rows) {
   const keyed = new Map(rows.map((r) => [r.key, r.row]));
-  if (!requests.some((r) => isModRow(keyed.get(r.rowKey)))) return [];
+  if (requests.every((r) => !isModRow(keyed.get(r.rowKey)))) return [];
   const named = new Set(requests.map((r) => r.rowKey));
   return rows.filter(({ row, key }) => isModRow(row) && !named.has(key) && isOpen(card.entries?.[entryId(targetKey, key)])).map(({ key }) => key);
 }
@@ -315,8 +315,8 @@ export function checkApplyRequest(req, world) {
     const noSaveHere = world.gateOf?.(null)?.noSave === true;
     // A no-save failure has no roll to bound. It stands only where this client recomputes that the target makes no save, and a rolled save never stands for a target that makes none.
     // An `auto` pass has no roll to bound either. It stands only where this client recomputes it from the target's defenses; the card's word and the request's are never enough.
-    const fits =
-      stored.noSave || asked.noSave
+    const fits
+      = stored.noSave || asked.noSave
         ? Boolean(stored.noSave) && Boolean(asked.noSave) && noSaveHere && stored.success === false && stored.total == null
         : noSaveHere
           ? false
@@ -464,7 +464,7 @@ export function checkThrowRequest(req, world) {
   if (req.targetKey) {
     if (!card.targets?.[req.targetKey]) return { refused: "badTarget" };
     const stored = storedInstances(card.entries?.[entryId(req.targetKey, req.rowKey)]);
-    if (!asked || !stored.some((i) => i?.state === "throw") || asked.length !== stored.length) return { refused: "thrown" };
+    if (!asked || stored.every((i) => !(i?.state === "throw")) || asked.length !== stored.length) return { refused: "thrown" };
     const holds = stored.every((was, i) => (was?.state === "throw" ? THROW_STATES.includes(asked[i]?.state) : canonical(was) === canonical(asked[i])));
     return holds ? { ok: true } : { refused: "thrown" };
   }

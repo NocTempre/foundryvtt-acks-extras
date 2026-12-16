@@ -125,7 +125,7 @@ const seatOwns = (actor) => seatUser()?.isGM === true || actor?.isOwner === true
 function documentTarget(actor, { name = null, partyName = "" } = {}) {
   return {
     key: actor.uuid ?? "",
-    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty name falls through to the actor's
+
     name: name || actor.name,
     img: actor.img ?? "",
     document: actor,
@@ -408,9 +408,9 @@ export async function adjustHp(entries, { mode = HP_MODE.damage, floorAtZero = f
     let outcome;
     try {
       outcome = await writeOne(target, { mode, amount, multiplier, floorAtZero });
-    } catch (err) {
-      console.error(`acks-extras | hit points for ${target.name} were not written`, err);
-      outcome = { ok: false, why: HP_WHY.failed, error: err instanceof Error ? err.message : String(err) };
+    } catch (error) {
+      console.error(`acks-extras | hit points for ${target.name} were not written`, error);
+      outcome = { ok: false, why: HP_WHY.failed, error: error instanceof Error ? error.message : String(error) };
     }
     /** @type {HpResult} */
     const result = { target, amount, multiplier, ...outcome };

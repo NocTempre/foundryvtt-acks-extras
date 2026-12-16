@@ -40,7 +40,7 @@ let passed = 0;
 const ok = (name, fn) => {
   fn();
   passed++;
-  console.log("ok   " + name);
+  console.log(`ok   ${name}`);
 };
 
 ok("a troop row's damage cell reads as the creature's own modifier", () => {
@@ -134,11 +134,11 @@ ok("a troop row dresses only its own kind, and only at the Hit Dice it prints", 
   const kits = cells.filter((c) => (c.by ?? []).includes(KIT_AXIS)).map((c) => c.key).sort();
   assert.ok(kits.includes(`printer|${STANDARD_ROLE}|lightInfantry`));
   assert.ok(kits.includes(`printer|${STANDARD_ROLE}|bowmen`));
-  assert.ok(!kits.some((k) => k.endsWith("|heavyInfantry")), "a row printing other Hit Dice than the member's dresses nobody");
+  assert.ok(kits.every((k) => !k.endsWith("|heavyInfantry")), "a row printing other Hit Dice than the member's dresses nobody");
   assert.ok(kits.includes(`binder|${STANDARD_ROLE}|lightInfantry`), "a fraction of a die matches its row");
-  assert.ok(!kits.some((k) => k.startsWith("stray|")), "a variant whose kind no table names gets no kit");
-  assert.ok(!kits.some((k) => k.endsWith("|slingers")), "another kind's row at the same Hit Dice dresses nobody");
-  assert.ok(!kits.some((k) => k.includes("|drudge|")), "a dependant takes no kit");
+  assert.ok(kits.every((k) => !k.startsWith("stray|")), "a variant whose kind no table names gets no kit");
+  assert.ok(kits.every((k) => !k.endsWith("|slingers")), "another kind's row at the same Hit Dice dresses nobody");
+  assert.ok(kits.every((k) => !k.includes("|drudge|")), "a dependant takes no kit");
   assert.ok(cells.some((c) => c.key === "printer|drudge"), "the dependant's own cell is there to be dressed");
   assert.ok(kits.includes(`printer|${STANDARD_ROLE}|${UNARMOURED}`) && kits.includes(`binder|${STANDARD_ROLE}|${UNARMOURED}`));
 });
@@ -163,7 +163,7 @@ ok("the rank and file in a kit takes the row's stat cells and no item", () => {
 ok("the kit axis is chosen last, defaults to the stat block, and leaves a creature as it is unpicked", () => {
   const { axes, system } = family();
   const kit = axes.find((a) => a.key === KIT_AXIS);
-  assert.equal(axes[axes.length - 1], kit);
+  assert.equal(axes.at(-1), kit);
   assert.equal(kit.default, OWN_KIT);
   assert.deepEqual(kit.options.map((o) => o.key), [OWN_KIT, "lightInfantry", "bowmen", UNARMOURED]);
   const { choices } = chooseAxes(system, { pinned: { variant: "printer", role: STANDARD_ROLE } });
@@ -351,14 +351,14 @@ ok("no kit table, no kit axis", () => {
   const cells = [];
   kitPresets({ options, axes, cells, kits: importedKits() });
   assert.equal(cells.length, 0);
-  assert.ok(!axes.some((a) => a.key === KIT_AXIS));
+  assert.ok(axes.every((a) => !(a.key === KIT_AXIS)));
 });
 
 ok("a merged template keeps a kit axis for the kits it carries", () => {
   const { axes } = family();
   const to = [{ key: "variant", options: [] }, { key: "role", options: [] }];
   unionKitAxis(to, axes);
-  assert.equal(to[to.length - 1].key, KIT_AXIS);
+  assert.equal(to.at(-1).key, KIT_AXIS);
   assert.deepEqual(to[2].options.map((o) => o.key), [OWN_KIT, "lightInfantry", "bowmen", UNARMOURED]);
   unionKitAxis(to, []);
   assert.equal(to.length, 3);

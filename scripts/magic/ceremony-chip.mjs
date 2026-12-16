@@ -55,7 +55,6 @@ export const STIGMA_STEP_CLASSES = Object.freeze(["acks-extras-stigma-step-1", "
 /** A figure as a finite number, else null. */
 const numeric = (v) => (v === null || v === undefined || v === "" || typeof v === "boolean" || !Number.isFinite(Number(v)) ? null : Number(v));
 
-
 /** A random id for one press, so a by-hand entry is never mistaken for an earlier one. */
 const pressId = () => globalThis.crypto?.randomUUID?.().slice(0, 8) ?? Math.random().toString(36).slice(2, 10);
 
@@ -144,7 +143,7 @@ export function paintStigmaStep(portrait, step) {
  * @param {{classItem?: object|null, loc?: Function}} [reads]
  */
 export function implementsModel(actor, { classItem = null, loc = liveLoc } = {}) {
-  const casts = !!ceremonyRowOf(classItem);
+  const casts = Boolean(ceremonyRowOf(classItem));
   const sets = carriedSets(actor);
   if (!casts && !sets.length) return null;
   const cite = ` (${loc(`${PREFIX}.cite.damageOnBotch`)})`;
@@ -172,11 +171,11 @@ export function implementsHtml(model, loc = liveLoc) {
     .map((r) => {
       const marks = "<i class=\"acks-extras-ceremony__mark-lz\"></i>".repeat(r.filled) + "<i class=\"acks-extras-ceremony__mark-lz is-lost\"></i>".repeat(r.lost);
       return (
-        `<li class="acks-extras-ceremony__set">` +
-        `<img class="acks-extras-ceremony__set-img" src="${esc(r.img)}" alt="" inert>` +
-        `<span class="acks-extras-ceremony__set-body"><span class="acks-extras-ceremony__set-name">${esc(r.name)}</span>` +
-        `<span class="acks-extras-ceremony__set-line" data-tooltip-text="${esc(r.tip)}">${esc(r.caption)}<span class="acks-extras-ceremony__set-marks" aria-hidden="true">${marks}</span></span></span>` +
-        `</li>`
+        `<li class="acks-extras-ceremony__set">`
+        + `<img class="acks-extras-ceremony__set-img" src="${esc(r.img)}" alt="" inert>`
+        + `<span class="acks-extras-ceremony__set-body"><span class="acks-extras-ceremony__set-name">${esc(r.name)}</span>`
+        + `<span class="acks-extras-ceremony__set-line" data-tooltip-text="${esc(r.tip)}">${esc(r.caption)}<span class="acks-extras-ceremony__set-marks" aria-hidden="true">${marks}</span></span></span>`
+        + `</li>`
       );
     })
     .join("");
@@ -198,34 +197,34 @@ export function ceremonyHtml(model, loc = liveLoc, list = "") {
   const { stigma: s, corruption: c, owns } = model;
   const steps = s.steps.map((on) => `<i class="acks-extras-ceremony__step${on ? " is-on" : ""}"></i>`).join("");
   const stigmaControls = owns
-    ? pressHtml('data-ceremony-step="stigma" data-by="-1"', "fa-minus", loc(`${PREFIX}.strip.stigmaDown`), { disabled: !s.canDown }) +
-      pressHtml('data-ceremony-step="stigma" data-by="1"', "fa-plus", loc(`${PREFIX}.strip.stigmaUp`)) +
-      pressHtml("data-ceremony-purify", "fa-hands-bubbles", loc(`${PREFIX}.strip.purify`), { disabled: !s.canDown })
+    ? pressHtml('data-ceremony-step="stigma" data-by="-1"', "fa-minus", loc(`${PREFIX}.strip.stigmaDown`), { disabled: !s.canDown })
+    + pressHtml('data-ceremony-step="stigma" data-by="1"', "fa-plus", loc(`${PREFIX}.strip.stigmaUp`))
+    + pressHtml("data-ceremony-purify", "fa-hands-bubbles", loc(`${PREFIX}.strip.purify`), { disabled: !s.canDown })
     : "";
   const corruptionControls = owns
-    ? pressHtml('data-ceremony-step="corruption" data-by="-1"', "fa-minus", loc(`${PREFIX}.strip.corruptionDown`), { disabled: !c.canDown }) +
-      pressHtml('data-ceremony-step="corruption" data-by="1"', "fa-plus", loc(`${PREFIX}.strip.corruptionUp`))
+    ? pressHtml('data-ceremony-step="corruption" data-by="-1"', "fa-minus", loc(`${PREFIX}.strip.corruptionDown`), { disabled: !c.canDown })
+    + pressHtml('data-ceremony-step="corruption" data-by="1"', "fa-plus", loc(`${PREFIX}.strip.corruptionUp`))
     : "";
-  const limit =
-    s.threshold === null
+  const limit
+    = s.threshold === null
       ? `<span class="acks-extras-ceremony__limit" data-tooltip-text="${esc(s.limitTip)}"></span>`
       : `<span class="acks-extras-ceremony__sep">/</span><span class="acks-extras-ceremony__limit" data-tooltip-text="${esc(s.limitTip)}">${esc(s.threshold)}</span>`;
   return (
-    `<div class="acks-extras-ceremony">` +
-    `<div class="acks-extras-ceremony__group" data-ceremony-group="stigma">` +
-    `<span class="acks-label acks-extras-ceremony__name">${esc(loc(`${PREFIX}.strip.stigma`))}</span>` +
-    `<span class="acks-extras-ceremony__badge acks-nums"><span class="acks-extras-ceremony__count" data-tooltip-text="${esc(s.countTip)}">${esc(s.count)}</span>${limit}</span>` +
-    `<span class="acks-extras-ceremony__steps" aria-hidden="true">${steps}</span>` +
-    stigmaControls +
-    `</div>` +
-    `<div class="acks-extras-ceremony__group" data-ceremony-group="corruption">` +
-    `<span class="acks-label acks-extras-ceremony__name">${esc(loc(`${PREFIX}.strip.corruption`))}</span>` +
-    `<span class="acks-extras-ceremony__badge acks-nums" data-tooltip-text="${esc(c.pointsTip)}">${esc(c.points)}</span>` +
-    `<span class="acks-extras-ceremony__wounds${c.wounds > 0 ? " is-owed" : ""}" data-tooltip-text="${esc(c.pointsTip)}"><i class="acks-extras-ceremony__mark" aria-hidden="true"></i>${esc(c.woundsText)}</span>` +
-    corruptionControls +
-    `</div>` +
-    list +
-    `</div>`
+    `<div class="acks-extras-ceremony">`
+    + `<div class="acks-extras-ceremony__group" data-ceremony-group="stigma">`
+    + `<span class="acks-label acks-extras-ceremony__name">${esc(loc(`${PREFIX}.strip.stigma`))}</span>`
+    + `<span class="acks-extras-ceremony__badge acks-nums"><span class="acks-extras-ceremony__count" data-tooltip-text="${esc(s.countTip)}">${esc(s.count)}</span>${limit}</span>`
+    + `<span class="acks-extras-ceremony__steps" aria-hidden="true">${steps}</span>${
+      stigmaControls
+    }</div>`
+    + `<div class="acks-extras-ceremony__group" data-ceremony-group="corruption">`
+    + `<span class="acks-label acks-extras-ceremony__name">${esc(loc(`${PREFIX}.strip.corruption`))}</span>`
+    + `<span class="acks-extras-ceremony__badge acks-nums" data-tooltip-text="${esc(c.pointsTip)}">${esc(c.points)}</span>`
+    + `<span class="acks-extras-ceremony__wounds${c.wounds > 0 ? " is-owed" : ""}" data-tooltip-text="${esc(c.pointsTip)}"><i class="acks-extras-ceremony__mark" aria-hidden="true"></i>${esc(c.woundsText)}</span>${
+      corruptionControls
+    }</div>${
+      list
+    }</div>`
   );
 }
 
@@ -241,8 +240,8 @@ export function ceremonySectionHtml(actor, reads = {}) {
     const loc = reads.loc ?? liveLoc;
     const model = ceremonyModel(actor, reads);
     return model ? ceremonyHtml(model, loc, implementsHtml(implementsModel(actor, reads), loc)) : "";
-  } catch (err) {
-    console.error("acks-extras | the ceremony section could not be read", err);
+  } catch (error) {
+    console.error("acks-extras | the ceremony section could not be read", error);
     return "";
   }
 }

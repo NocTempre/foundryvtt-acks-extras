@@ -23,7 +23,7 @@ const after = { name: "Lamp", img: "pictures/new.webp", system: { cost: { gp: 7 
   const leaves = leafMap(before);
   ok("name, picture and system leaves are read by dotted path, an array as one leaf", [...leaves.keys()].join() === "name,img,system.cost.gp,system.tags,system.blank,system.quantity");
   ok("an empty object is a leaf of its own", leaves.get("system.blank") && Object.keys(leaves.get("system.blank")).length === 0);
-  ok("a key with a dot in it names no path and is left out", ![...leafMap({ system: { "a.b": 1, c: 2 } }).keys()].some((k) => k.includes("a.b")));
+  ok("a key with a dot in it names no path and is left out", [...leafMap({ system: { "a.b": 1, "c": 2 } }).keys()].every((k) => !k.includes("a.b")));
 }
 
 /* --- the fields a copy is offered --- */
@@ -38,7 +38,7 @@ const after = { name: "Lamp", img: "pictures/new.webp", system: { cost: { gp: 7 
   ok("a library document the repair did not change offers nothing", sharedFields(structuredClone(before), before, structuredClone(before)).length === 0);
   ok("a leaf the library no longer holds is not offered", !sharedFields(structuredClone(before), before, { name: "Lamp", img: "pictures/old.webp", system: { quantity: 1 } }).includes("system.cost.gp"));
   const update = copyUpdate(["img", "system.tags"], after);
-  ok("the update writes the library's value at each path alone", JSON.stringify(update) === JSON.stringify({ img: "pictures/new.webp", "system.tags": ["a", "b"] }) && update["system.tags"] !== after.system.tags);
+  ok("the update writes the library's value at each path alone", JSON.stringify(update) === JSON.stringify({ "img": "pictures/new.webp", "system.tags": ["a", "b"] }) && update["system.tags"] !== after.system.tags);
 }
 
 /* --- the snapshot is taken before the write --- */
@@ -66,10 +66,10 @@ const after = { name: "Lamp", img: "pictures/new.webp", system: { cost: { gp: 7 
   ok("it brings the ticked copy after the last pass and counts it", calls.join() === "pass,offer,bring:Actor.c2" && out.brought === 1, calls.join());
   calls.length = 0;
   const none = await mergedRepair({ pass, copies, choose: async () => ({ take: new Set(), pregens: new Map(), copies: new Set() }) });
-  ok("an answer ticking none brings none", none.brought === 0 && !calls.some((c) => c.startsWith("bring")));
+  ok("an answer ticking none brings none", none.brought === 0 && calls.every((c) => !c.startsWith("bring")));
   calls.length = 0;
   const closed = await mergedRepair({ pass, copies, choose: async () => null });
-  ok("a closed dialog brings none", closed.brought === 0 && !calls.some((c) => c.startsWith("bring")));
+  ok("a closed dialog brings none", closed.brought === 0 && calls.every((c) => !c.startsWith("bring")));
   calls.length = 0;
   const told = await mergedRepair({ pass, copies, decision: "take", choose: async () => assert.fail("asked") });
   ok("a caller's word decision asks nothing and offers nothing", told.brought === 0 && !calls.includes("offer"));

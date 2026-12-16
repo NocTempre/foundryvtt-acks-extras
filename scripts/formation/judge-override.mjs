@@ -41,8 +41,8 @@ export async function supplyGear(actor, specs = [], { hands = 0 } = {}) {
 
   try {
     result.granted = (await api.grantGear?.(actor, specs)) ?? [];
-  } catch (err) {
-    console.error(`${MODULE_ID} | supplying gear to ${actor.name} failed`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | supplying gear to ${actor.name} failed`, error);
   }
 
   if (hands > 0) {
@@ -52,8 +52,8 @@ export async function supplyGear(actor, specs = [], { hands = 0 } = {}) {
         result.released = cleared.released ?? [];
         result.handsSpare = cleared.handsSpare ?? null;
       }
-    } catch (err) {
-      console.error(`${MODULE_ID} | freeing hands for ${actor.name} failed`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | freeing hands for ${actor.name} failed`, error);
     }
   }
 

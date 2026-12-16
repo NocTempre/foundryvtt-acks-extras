@@ -127,18 +127,17 @@ import { isRecord } from "./sheet-rows.mjs";
  * @param {number} seed
  * @returns {Rng}
  */
-/* eslint-disable no-bitwise, no-magic-numbers, operator-assignment -- Mulberry32 is 32-bit integer arithmetic, its constants are the algorithm's, and `t ^ (...)` does not fold into `^=` */
+
 export function seededRng(seed) {
   let a = seed >>> 0;
   return () => {
     a |= 0;
-    a = (a + 0x6d2b79f5) | 0;
+    a = (a + 0x6D_2B_79_F5) | 0;
     let t = Math.imul(a ^ (a >>> 15), 1 | a);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
   };
 }
-/* eslint-enable no-bitwise, no-magic-numbers, operator-assignment */
 
 /**
  * `text`, or `fallback` where `text` is missing or empty (`??` would keep the empty string).
@@ -177,7 +176,7 @@ export function rollDie(die, rng = Math.random) {
  * @returns {number | null}
  */
 export function rollDice(expr, rng = Math.random) {
-  const s = String(expr ?? "").replace(/\s+/gu, "");
+  const s = String(expr ?? "").replaceAll(/\s+/gu, "");
   if (/^\d+$/u.test(s)) return parseInt(s, 10);
   const m = /^(?<die>\d*d\d+)(?<modifier>[+-]\d+)?$/iu.exec(s);
   if (!m) return null;
@@ -495,7 +494,7 @@ export function chooseAxes(system, { pinned = {}, baseValues = {}, rng = Math.ra
       const keys = keysOf(pinned[axis.key]).filter((k) => (axis.options ?? []).some((o) => o.key === k));
       if (keys.length) {
         choices[axis.key] = keys;
-        const marked = keys.filter((k) => !options.some((o) => o.key === k));
+        const marked = keys.filter((k) => options.every((o) => !(o.key === k)));
         log.push({ axis: axis.key, option: keys.join("+"), source: "pinned", ...(marked.length ? { unavailable: marked } : {}) });
       }
       continue;
@@ -869,7 +868,7 @@ function applyCell(draft, cell, choices) {
 function nameOf(format, chosen, baseName, templateName) {
   let name = format;
   if (name) {
-    name = name.replace(
+    name = name.replaceAll(
       /\{(?<key>\w+)\}/gu,
       /**
        * @param {string} _
@@ -885,7 +884,7 @@ function nameOf(format, chosen, baseName, templateName) {
         return c.option.nameLabel ?? orText(c.option.label, c.option.key);
       },
     );
-    name = name.replace(/\s+/gu, " ").trim();
+    name = name.replaceAll(/\s+/gu, " ").trim();
   }
   if (!name) {
     const bits = chosen.map((c) => c.option.nameLabel ?? orText(c.option.label, c.option.key)).filter(Boolean);

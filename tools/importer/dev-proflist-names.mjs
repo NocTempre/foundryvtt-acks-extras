@@ -31,8 +31,8 @@ for (const f of fs.readdirSync(COOKBOOK).filter((n) => n.endsWith(".json") && n 
   for (const [id, e] of Object.entries(c.entries ?? {})) entries.push([id, { ...e, __cb: c }]);
 }
 const { byKey } = abilitySurfaceIndex(entries.map(([id, e]) => [id, e]));
-const nameKey = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
-const splitList = (s) => String(s ?? "").split(/,(?![^(]*\))/).map((x) => x.replace(/\s+/g, " ").trim()).filter(Boolean);
+const nameKey = (s) => String(s ?? "").toLowerCase().replaceAll(/[^a-z0-9]/g, "");
+const splitList = (s) => String(s ?? "").split(/,(?![^(]*\))/).map((x) => x.replaceAll(/\s+/g, " ").trim()).filter(Boolean);
 
 for (const [id, e] of entries.filter(([id, e]) => e.kind === "kind.class" && e.fields?.profList && id.includes(only))) {
   const { doc } = await openBook(fs.readFileSync(FILES[e.book]), { book: e.book });
@@ -40,7 +40,7 @@ for (const [id, e] of entries.filter(([id, e]) => e.kind === "kind.class" && e.f
   const text = String(node?.fields?.profList ?? "").replace(/^.*?Proficiency\s*List:\s*/i, "");
   console.log(`\n=== ${id}  (box ${JSON.stringify(e.fields.profList.box)}) ===`);
   for (const n of splitList(text)) {
-    const hit = byKey.get(nameKey(n.replace(/\([^)]*\)/g, "")));
-    console.log(`  ${hit ? "ok  " : "MISS"} ${n.slice(0, 70)}${hit ? "  -> " + hit.ref : ""}`);
+    const hit = byKey.get(nameKey(n.replaceAll(/\([^)]*\)/g, "")));
+    console.log(`  ${hit ? "ok  " : "MISS"} ${n.slice(0, 70)}${hit ? `  -> ${hit.ref}` : ""}`);
   }
 }

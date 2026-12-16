@@ -149,14 +149,14 @@ export function atHour(layers, { night = false } = {}) {
 export function atOrInside(layers, entry) {
   const order = ranked(layers);
   const at = order.findIndex((r) => r.layer === entry);
-  return at < 0 ? [] : order.slice(0, at + 1).map((r) => r.layer);
+  return at === -1 ? [] : order.slice(0, at + 1).map((r) => r.layer);
 }
 
 /** `entry` and everything larger than it, smallest first: what an entry throw composes from, never a zone inside the one entered. */
 export function outwardFrom(layers, entry) {
   const order = ranked(layers);
   const at = order.findIndex((r) => r.layer === entry);
-  return at < 0 ? [] : order.slice(at).map((r) => r.layer);
+  return at === -1 ? [] : order.slice(at).map((r) => r.layer);
 }
 
 /**
@@ -192,7 +192,7 @@ export function enteredZones({ before = [], standing = [], touched = [], enterin
  * @returns {string[]}
  */
 export function entryThrowers(entered, heldAt) {
-  return entered.filter((id, i) => !entered.slice(0, i).some((smaller) => heldAt(id).includes(smaller)));
+  return entered.filter((id, i) => entered.slice(0, i).every((smaller) => !heldAt(id).includes(smaller)));
 }
 
 /**

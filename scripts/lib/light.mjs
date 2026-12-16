@@ -251,8 +251,8 @@ export async function prepareToLight(actor, type, { override = false } = {}) {
     freeHands = equipment?.spareHands?.(actor) ?? equipment?.freeHands?.(actor);
     // Names what the sheet already shows in hand, so the refusal is not unexplained.
     held = equipment?.heldHandsClause?.(actor) ?? "";
-  } catch (err) {
-    console.error(`${MODULE_ID} | hand count failed`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | hand count failed`, error);
   }
   const noRoom = typeof room === "boolean" ? !room : Number.isFinite(freeHands) && freeHands <= 0;
   if (noRoom) {
@@ -270,7 +270,7 @@ export async function prepareToLight(actor, type, { override = false } = {}) {
   // A source already drawn is the gear it matches: a readied torch in hand is
   // the fuel, and lighting it spends nothing off the stack it was readied from.
   const gear = lightGear(type);
-  const inHandIs = (g) => !!inHand && g.pattern.test(inHand.name ?? "");
+  const inHandIs = (g) => Boolean(inHand) && g.pattern.test(inHand.name ?? "");
   const fuelGear = gear.find((g) => g.fuel);
   const fuel = inHandIs(fuelGear) ? null : findCarried(actor, fuelGear.pattern);
   const missing = gear.filter((g) => !inHandIs(g) && !findCarried(actor, g.pattern)).map((g) => locOr(g.label, g.label ?? ""));
@@ -521,7 +521,7 @@ export function lightStateOf(effect) {
  * @returns {Promise<boolean>} whether anything was written
  */
 export async function setLightShutter(effect, on) {
-  if (!effect?.isOwner || isLightShuttered(effect) === !!on) return false;
+  if (!effect?.isOwner || isLightShuttered(effect) === Boolean(on)) return false;
   if (on) await effect.setFlag(MODULE_ID, LIGHT_SHUTTER_FLAG, true);
   else await effect.unsetFlag(MODULE_ID, LIGHT_SHUTTER_FLAG);
   return true;
@@ -558,7 +558,7 @@ export function lightControl(effect, { name, bearer = "" } = {}) {
     shining: detail.state === LIGHT_STATE.SHINING,
     badge: lightText(`label.${detail.state}`),
     stateTip: lightText(`why.${why}`, args),
-    canShutter: !!effect?.isOwner,
+    canShutter: Boolean(effect?.isOwner),
     shuttered,
     actionLabel: lightText(shuttered ? "open" : "shutter"),
     actionAria: lightText(shuttered ? "openAria" : "shutterAria", args),
@@ -863,11 +863,11 @@ export const LIGHT_LEVELS = Object.freeze(["daylight", "bright", "dim", "dark"])
 export function lightAtLeast(level, floor) {
   const at = LIGHT_LEVELS.indexOf(level);
   const need = LIGHT_LEVELS.indexOf(floor);
-  return at >= 0 && need >= 0 && at <= need;
+  return at !== -1 && need !== -1 && at <= need;
 }
 
 /** Whether a Region is flagged as the indoors of a map: a place not under the sky. */
-const isIndoors = (region) => !!(region?.getFlag?.(MODULE_ID, "cookbook")?.indoors ?? region?.flags?.[MODULE_ID]?.cookbook?.indoors);
+const isIndoors = (region) => Boolean(region?.getFlag?.(MODULE_ID, "cookbook")?.indoors ?? region?.flags?.[MODULE_ID]?.cookbook?.indoors);
 
 /**
  * Whether the scene states its own darkness: a level above zero (Foundry's
@@ -912,7 +912,7 @@ export function skyIsDaylight(scene) {
  * roofs and what is placed on it.
  */
 export function sceneIsDark(scene) {
-  return !!scene && !skyIsDaylight(scene);
+  return Boolean(scene) && !skyIsDaylight(scene);
 }
 
 /** Whether the point stands in a Region flagged indoors, at `elevation`. */

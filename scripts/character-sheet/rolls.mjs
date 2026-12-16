@@ -94,7 +94,7 @@ function unarmedRowParts(actor) {
   const eq = makeLoc(UNARMED_PREFIX);
   const die = unarmedDieOf(actor);
   const source = unarmedDieSource(actor);
-  const canClear = source === "character" && !!actor.canUserModify?.(game.user, "update");
+  const canClear = source === "character" && Boolean(actor.canUserModify?.(game.user, "update"));
   const tips = {
     character: () => eq("markTip", { name: actor.name }) + (canClear ? eq("clearTip") : ""),
     import: () => eq("world", { page: unarmedDieCite() ?? "" }),
@@ -184,7 +184,7 @@ export function rollInventory(actor, { loadout: held } = {}) {
           line: [`${mode.v} ${typeLabel}`.trim(), state].filter(Boolean).join(" · "),
           lineTip: mode.tip ?? "",
           eq: wielded.has(item.id),
-          pinned: !!item.system?.favorite,
+          pinned: Boolean(item.system?.favorite),
           item: item.id,
           mods: mode.mods,
         }),
@@ -245,7 +245,7 @@ export function rollInventory(actor, { loadout: held } = {}) {
       profRows.push(
         row(`abl:${item.id}:${key}`, label, throwText(r, actor, item), {
           line: term ? scoreText(term, r) : "",
-          pinned: !!item.system?.favorite,
+          pinned: Boolean(item.system?.favorite),
           item: item.id,
           // Where a spell record moved the figure the value says so; blank keeps the row as it was.
           tip: throwProvenance(r, actor, item),
@@ -269,7 +269,7 @@ export function rollInventory(actor, { loadout: held } = {}) {
   // here rather than vanishing when its star is cleared.
   const postRows = actor.items
     .filter((i) => i.type === ITEM_TYPE.ability && !isAdventuring(i) && !rollsOf(i).length)
-    .map((item) => row(`post:${item.id}`, item.name, "", { post: true, pinned: !!item.system?.favorite, item: item.id }));
+    .map((item) => row(`post:${item.id}`, item.name, "", { post: true, pinned: Boolean(item.system?.favorite), item: item.id }));
   if (postRows.length) groups.push({ key: "post", name: loc("rolls.group.post"), rows: postRows });
 
   const morale = () => row("morale", game.i18n.localize("ACKS.details.morale"), signed(num(sys.details?.morale)));
@@ -296,7 +296,7 @@ export function rollInventory(actor, { loadout: held } = {}) {
  * Make one roll by id. Returns false when the id names nothing rollable.
  */
 export async function rollById(actor, id, { event } = {}) {
-  const [kind, a] = String(id).split(":");
+  const [kind, a] = String(id).split(":", 2);
   // What follows an item id is the item's own roll key, and a weapon's is the
   // item sheet's row id, which carries a colon of its own (`atk:missile`): it
   // is the whole remainder, never one segment. Cut to one, every weapon mode

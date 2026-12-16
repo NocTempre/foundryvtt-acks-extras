@@ -56,7 +56,7 @@ function bodyRoleOf(family) {
 const ROLE_AXIS = "role";
 
 /** The axes a minted body never rolls: a body takes the rank and file or no role at all, never a leader's. */
-export const ROLE_NO_ROLL =Object.freeze([ROLE_AXIS]);
+export const ROLE_NO_ROLL = Object.freeze([ROLE_AXIS]);
 
 /**
  * The axes a spec pins on the family template; every axis the roll decided is pinned, so a mint never rolls beside it.
@@ -98,7 +98,7 @@ export function leaderPinsOf(spec, op, family = null) {
 export async function makeLeaderActor(family, spec, op, mount = null) {
   const actor = await generateFromTemplate(family, { pins: leaderPinsOf(spec, op, family) });
   if (!actor) return null;
-  const figures = { ...(mount ? { mount } : {}), ...(op.speaksCommon != null ? { speaksCommon: !!op.speaksCommon } : {}) };
+  const figures = { ...(mount ? { mount } : {}), ...(op.speaksCommon != null ? { speaksCommon: Boolean(op.speaksCommon) } : {}) };
   if (Object.keys(figures).length) await actor.update({ [`flags.${MODULE_ID}.${LEADER_FLAG}`]: figures });
   return actor;
 }
@@ -157,7 +157,7 @@ export async function rollOrganisation({ host = null, rowKey = "", template = nu
   // What the roll that began the chart recorded, read from the nearest ancestor that holds it, else from the host's own record (a Roll whose top unit is the host has no row to carry it).
   const above = target ? rowAncestors(rowKey, nodesOf(rows)).map((k) => rows.find((r) => r.key === k)).filter(Boolean) : [];
   const began = above.find((r) => r.gen?.variant) ?? null;
-  const gen = { ...(began?.gen ?? hostGenOf(host) ?? {}) };
+  const gen = { ...began?.gen ?? hostGenOf(host) };
   const own = target?.gen ?? {};
   const use = (given, key, fallback) => given ?? gen[key] ?? fallback;
   const family = typeof template === "string" ? await fromUuid(template).catch(() => null) : template ?? (gen.template ? await fromUuid(gen.template).catch(() => null) : null);
@@ -192,7 +192,7 @@ export async function rollOrganisation({ host = null, rowKey = "", template = nu
   };
 
   // A village rolled with no host, on a Generate root group, or at the top of a faction is the faction itself: its warbands and its parts are the faction's top rows.
-  const asFaction = !!tree.village && (!hostRef || isRoot || (hostRef.kind === "faction" && !target?.parentKey));
+  const asFaction = Boolean(tree.village) && (!hostRef || isRoot || (hostRef.kind === "faction" && !target?.parentKey));
   const onFaction = asFaction && hostRef?.kind === "faction";
   let faction = null;
   if (asFaction) {
@@ -252,8 +252,8 @@ export async function rollOrganisation({ host = null, rowKey = "", template = nu
 async function makeFactionCard({ name, img = "" }) {
   try {
     return (await Actor.implementation.create({ name, type: FACTION_TYPE, ...(img ? { img } : {}) })) ?? null;
-  } catch (err) {
-    console.warn(`${MODULE_ID} | a faction card could not be made`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | a faction card could not be made`, error);
     return null;
   }
 }
@@ -275,7 +275,7 @@ export async function retireRoot(root, groups) {
   for (const placeUuid of rostersHolding(root.uuid)) {
     const place = await fromUuid(placeUuid).catch(() => null);
     const held = (place?.system?.roster ?? []).map((r) => r?.toObject?.() ?? r).find((r) => r.uuid === root.uuid) ?? {};
-    for (const g of docs) await addOccupant(place, g, { ownerUuid: held.ownerUuid ?? "", notes: held.notes ?? "", hidden: !!held.hidden });
+    for (const g of docs) await addOccupant(place, g, { ownerUuid: held.ownerUuid ?? "", notes: held.notes ?? "", hidden: Boolean(held.hidden) });
     await removeOccupant(place, root.uuid);
   }
   const holds = [...(game.actors ?? [])].some((a) => a.system?.unit?.parentGroupUuid === root.uuid);
@@ -294,7 +294,7 @@ export async function retireRoot(root, groups) {
 async function makeCardIfVillage({ host, target, rowKey, tree, hostRef }) {
   const group = host;
   if (!group || group.type === `${MODULE_ID}.faction`) return null;
-  const rowIsTop = hostRef ? !!rowKey && !target?.parentKey : true;
+  const rowIsTop = hostRef ? Boolean(rowKey) && !target?.parentKey : true;
   if (!needsFactionCard({ holdsUnitsOfUnits: holdsUnitsOfUnits(tree), rowIsTop, hostIsFaction: false, joined: listedElsewhere(orgHostOf(group.uuid), group.uuid) })) return null;
   return makeFaction(group);
 }

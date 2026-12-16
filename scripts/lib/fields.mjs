@@ -244,7 +244,7 @@ export function rollField() {
 }
 
 /** An array field of `rollField` entries. */
-export const rollsField =() => new (F().ArrayField)(rollField());
+export const rollsField = () => new (F().ArrayField)(rollField());
 
 /**
  * A pointer to a spell: the core system's spell item by uuid, the importer's
@@ -313,12 +313,12 @@ export const speedsField = () =>
     }),
   );
 /** An array of senses, each a sense type with an optional range and note. */
-export const sensesField =() =>
+export const sensesField = () =>
   new (F().ArrayField)(
     new (F().SchemaField)({ type: choice(SENSE_TYPES, { initial: "acuteHearing" }), range: num({ integer: true }), note: str() }),
   );
 /** A set of vision types. */
-export const visionField =() => choiceSet(VISION_TYPES);
+export const visionField = () => choiceSet(VISION_TYPES);
 
 /**
  * A figure a row names instead of stating: `{value, doc, table, row, figure}`.
@@ -635,4 +635,4 @@ export function effectField() {
 }
 
 /** An array field of `effectField` entries. */
-export const effectsField =() => new (F().ArrayField)(effectField());
+export const effectsField = () => new (F().ArrayField)(effectField());

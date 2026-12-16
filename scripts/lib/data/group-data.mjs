@@ -162,7 +162,7 @@ export default class GroupData extends foundry.abstract.TypeDataModel {
             }),
             // What a feature gave this one body as a kit of its own; stored and never read by lib.
             kit: new ObjectField(),
-          })
+          }),
         ),
       });
 
@@ -357,24 +357,28 @@ export default class GroupData extends foundry.abstract.TypeDataModel {
     return this.stacks.every((s) => (s.size?.current ?? 0) >= this.livingRecordedOf(s).length);
   }
 
-  /** Unit morale including the commanding officer's RR 171 modifier (skirmish
+  /**
+   * Unit morale including the commanding officer's RR 171 modifier (skirmish
    *  scale) and the part each unit above it in an organisation chart brings, each
    *  counted only while its officer is up, this group's own included
    *  (`officerMoraleOf`, `moraleFromUnitsAbove`, docs/lib/ORGANISATION.md), held to
    *  the morale range the system gives a character (`moraleBounds`), the
    *  hireling's own score. `unit.morale` carries the employer's leader modifiers
    *  (CHA, Command, led-by-5th …) that the consumer computes; a stack's own
-   *  troop-type base is added per stack. */
+   *  troop-type base is added per stack.
+   */
   get commandMorale() {
     const m = (this.unit?.morale ?? 0) + officerMoraleOf(this.parent) + moraleFromUnitsAbove(this.parent);
     return clampScore(m, moraleBounds(ACTOR_TYPE.character));
   }
 
-  /** One stack's effective morale: its troop-type base + the shared leader
+  /**
+   * One stack's effective morale: its troop-type base + the shared leader
    *  modifiers (employer + officer) + the bonus of its inspection while it
    *  stands (read against the world clock; no clock, no bonus), held to the
    *  same range (RR 166). A base not imported at hire is null and counts as
-   *  nothing. */
+   *  nothing.
+   */
   unitMoraleOf(stack) {
     const inspected = inspectionBonus(stack?.inspected, globalThis.game?.time?.worldTime);
     return clampScore((stack?.baseMorale ?? 0) + this.commandMorale + inspected, moraleBounds(ACTOR_TYPE.character));
@@ -382,9 +386,11 @@ export default class GroupData extends foundry.abstract.TypeDataModel {
 
   /* --- RR 169 command capacity (skirmish "personally led") --- */
 
-  /** Living bodies by arm: the stacks marked mounted are cavalry, the rest
+  /**
+   * Living bodies by arm: the stacks marked mounted are cavalry, the rest
    *  infantry. Each is held to its own count of the rung in force
-   *  (`commandStatus`), never converted into the other. */
+   *  (`commandStatus`), never converted into the other.
+   */
   get troopCounts() {
     return this.stacks.reduce(
       (n, s) => {
@@ -395,13 +401,15 @@ export default class GroupData extends foundry.abstract.TypeDataModel {
     );
   }
 
-  /** Whether the group is larger than its commander, by the cached commander
+  /**
+   * Whether the group is larger than its commander, by the cached commander
    *  level, can personally lead: `{over, rung}` (`group-logic.mjs`
    *  `commandStatus`), or null where `rungs` holds nothing imported. The rungs
    *  are passed in because the figures are the Judge's imported ones and this
    *  model holds none. A group with troops but no commander is over by
    *  definition. See docs/lib/DECISIONS.md, "The command capacity is read off
-   *  the page, all three rungs". */
+   *  the page, all three rungs".
+   */
   commandStatus(rungs) {
     return commandStatus(this.troopCounts, this.unit?.officerLevel ?? 0, rungs);
   }

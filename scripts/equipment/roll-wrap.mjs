@@ -74,8 +74,8 @@ function onAttackResolved(actor, ctx, outcome) {
     const type = kind === ATTACK_TYPE.melee ? "melee" : "missile";
     settleShot({ actor, item, ctx, outcome, type });
     settleManeuver({ actor, item, ctx, outcome });
-  } catch (err) {
-    console.error(`${MODULE_ID} | ammunition consumption skipped`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | ammunition consumption skipped`, error);
   }
 }
 
@@ -108,8 +108,8 @@ function onComputeEncumbrance(wrapped, ...args) {
     };
     // Core computed movement from the pre-correction weight — redo it.
     if (this.system.config?.movementAuto) this._calculateMovement();
-  } catch (err) {
-    console.error(`${MODULE_ID} | encumbrance wrap failed; core's value stands`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | encumbrance wrap failed; core's value stands`, error);
   }
   return result;
 }

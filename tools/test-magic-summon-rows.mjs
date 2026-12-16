@@ -60,7 +60,7 @@ const conjureProblems = (entries) => {
     if (rows.length !== 1) problems.push(`${e.id}: ${rows.length} summon rows, one wanted`);
     else if (rows[0].summonFormat !== "conjuration" || rows[0].controlEnd !== "hostile") problems.push(`${e.id}: its row is not a conjuration that ends hostile`);
     const source = e.meta?.readsAs;
-    if (source !== undefined && !entries.some((x) => x.id === source && /^def\.spell\.conjure[A-Z]/.test(x.id) && x.meta?.readsAs === undefined)) problems.push(`${e.id}: readsAs names no conjure entry that reads its own page`);
+    if (source !== undefined && entries.every((x) => !(x.id === source && /^def\.spell\.conjure[A-Z]/.test(x.id) && x.meta?.readsAs === undefined))) problems.push(`${e.id}: readsAs names no conjure entry that reads its own page`);
   }
   return problems;
 };
@@ -153,7 +153,7 @@ t("every conjure row locates its count and Hit Dice from the words its pattern r
     [GENIE, "Zzz conjure a widget from that sphere.", undefined],
   ];
   for (const [id, text, hd] of SHAPES) {
-    for (const sentence of [text, text.replace(/\s+/g, "")]) {
+    for (const sentence of [text, text.replaceAll(/\s+/g, "")]) {
       const row = located(id, sentence);
       assert.equal(row.amount, 1, `${id}: count`);
       assert.deepEqual(row.value, hd === undefined ? undefined : { kind: "flat", flat: hd }, `${id}: Hit Dice`);

@@ -51,14 +51,14 @@ async function reportPage(doc, page) {
   const displays = [];
   const runins = [];
   for (const a of anchors) {
-    const prose =
-      a.mode === "display" ? extractDisplay(pd, a.text) : extractRunin(pd, a.text.replace(/:\s*$/, ":"));
+    const prose
+      = a.mode === "display" ? extractDisplay(pd, a.text) : extractRunin(pd, a.text.replace(/:\s*$/, ":"));
     const rec = {
       heading: a.text,
       mode: a.mode,
       col: a.col,
       y: Math.round(a.y),
-      resolves: !!prose,
+      resolves: Boolean(prose),
       words: words(prose),
       snippet: snippet(prose),
     };
@@ -111,10 +111,10 @@ async function main() {
   for (let p = start; p <= Math.min(end, numPages); p++) {
     reports.push(await reportPage(doc, p));
   }
-  process.stdout.write(JSON.stringify(reports, null, 2) + "\n");
+  process.stdout.write(`${JSON.stringify(reports, null, 2)}\n`);
 }
 
-main().catch((err) => {
-  console.error(err.stack || err.message);
+main().catch((error) => {
+  console.error(error.stack || error.message);
   process.exit(1);
 });

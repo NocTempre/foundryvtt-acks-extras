@@ -175,7 +175,7 @@ function prototypeOf(token, group, stackKey) {
  * by hand fold through this one reading.
  */
 function foldOf(token, group, stackKey, memberKey) {
-  const locked = !!token.getFlag?.(MODULE_ID, FLAG_FOOTPRINT_LOCK);
+  const locked = Boolean(token.getFlag?.(MODULE_ID, FLAG_FOOTPRINT_LOCK));
   const stamp = token.getFlag?.(MODULE_ID, FLAG_SIZE_STAMP) ?? null;
   return {
     stackKey,
@@ -217,8 +217,8 @@ async function removeTokens(tokens) {
   for (const [scene, ids] of perScene) {
     try {
       await scene.deleteEmbeddedDocuments("Token", ids);
-    } catch (err) {
-      console.warn(`${MODULE_ID} | could not remove ${ids.length} member token(s)`, err);
+    } catch (error) {
+      console.warn(`${MODULE_ID} | could not remove ${ids.length} member token(s)`, error);
     }
   }
 }
@@ -353,7 +353,7 @@ export function registerGroupCleanup() {
     // In order, each reading what the one before it wrote: a round trip
     // deletes twice before the first write lands, and the second deletion's
     // guard is the token the first one recorded.
-    reconcileLane(() => reconcileDeletedToken(tokenDoc, next)).catch((err) => console.error(`${MODULE_ID} | group roster reconciliation failed`, err));
+    reconcileLane(() => reconcileDeletedToken(tokenDoc, next)).catch((error) => console.error(`${MODULE_ID} | group roster reconciliation failed`, error));
   });
 }
 
@@ -361,8 +361,10 @@ export function registerGroupCleanup() {
 /*  Prototype / stacks                           */
 /* -------------------------------------------- */
 
-/** The one-body stat block the GROUP token shows: mirror the source onto the
- *  representative fields. Called when the group's FIRST stack changes. */
+/**
+ * The one-body stat block the GROUP token shows: mirror the source onto the
+ *  representative fields. Called when the group's FIRST stack changes.
+ */
 function representativeMirror(source) {
   const sys = source.system ?? {};
   const mirror = {};
@@ -376,8 +378,10 @@ function representativeMirror(source) {
   return mirror;
 }
 
-/** The write that takes a stack off its group. Losing the first stack reseeds the
- *  representative block from the one that takes its place; an emptied group keeps it. */
+/**
+ * The write that takes a stack off its group. Losing the first stack reseeds the
+ *  representative block from the one that takes its place; an emptied group keeps it.
+ */
 function stackTaken(stacks, stackKey) {
   const rest = stacks.filter((s) => s.key !== stackKey);
   const update = { "system.stacks": rest };
@@ -565,7 +569,7 @@ export async function setStackPrototype(group, stackKey, source) {
  */
 export function applyStackPrototype(stacks, stackKey, source) {
   const idx = stacks.findIndex((s) => s.key === stackKey);
-  if (idx < 0 || !source) return null;
+  if (idx === -1 || !source) return null;
   stacks[idx].template = {
     uuid: source.uuid ?? null,
     type: source.type ?? "monster",
@@ -627,8 +631,8 @@ export async function moveStack(from, to, stackKey, { merge = true } = {}) {
     await to.update(gained);
     reached = true;
     await from.update(left);
-  } catch (err) {
-    console.warn(`${MODULE_ID} | a stack's move failed`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | a stack's move failed`, error);
     if (reached) await to.update(undo);
     return { ok: false, reason: "failed" };
   }
@@ -722,7 +726,7 @@ export async function resolveBaseActor(group, tmpl = {}) {
   if (source) foundry.utils.setProperty(snap, `flags.${MODULE_ID}.templateOf`, source);
   else if (snap.flags?.[MODULE_ID]) delete snap.flags[MODULE_ID].templateOf;
   const base = await Actor.implementation.create(snap);
-  return { actor: base ?? null, minted: !!base };
+  return { actor: base ?? null, minted: Boolean(base) };
 }
 
 /* -------------------------------------------- */
@@ -734,9 +738,11 @@ function stackHd(stack) {
   return stack?.template?.snapshot?.system?.hp?.hd || "1d8";
 }
 
-/** A body's hit points: the printed figure the stack carries (`fixedHp`), else its
+/**
+ * A body's hit points: the printed figure the stack carries (`fixedHp`), else its
  *  hit dice rolled as the system rolls an unlinked monster's. Falls back to a
- *  single die's worth on error. */
+ *  single die's worth on error.
+ */
 async function rollBodyHp(stack) {
   const fixed = fixedHpOf(stack?.fixedHp);
   if (fixed !== null) return fixed;
@@ -929,8 +935,8 @@ async function carriedItems(group, stackKey, rowKey) {
   let answer = null;
   try {
     answer = await carryResolver(group, stackKey, rowKey);
-  } catch (err) {
-    console.warn(`${MODULE_ID} | the carry resolver failed for ${rowKey}`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | the carry resolver failed for ${rowKey}`, error);
   }
   return (Array.isArray(answer) ? answer : [answer]).filter((item) => item && typeof item === "object" && item.type);
 }
@@ -1098,7 +1104,7 @@ export async function deploy(group, scene, { stackKey, count = 1, x = 0, y = 0, 
     }
   });
   if (created.length) {
-    await standMounts({ group, stackKey: key, scene, riders: created, resolveBase: resolveBaseActor }).catch((err) => console.warn(`${MODULE_ID} | mounts were not placed`, err));
+    await standMounts({ group, stackKey: key, scene, riders: created, resolveBase: resolveBaseActor }).catch((error) => console.warn(`${MODULE_ID} | mounts were not placed`, error));
     Hooks.callAll(GROUP_HOOKS.DEPLOYED, group, created, key);
   }
   return created;
@@ -1108,13 +1114,13 @@ export async function deploy(group, scene, { stackKey, count = 1, x = 0, y = 0, 
 export const STACK_DRAG_TYPE = `${MODULE_ID}.groupStack`;
 
 /** Whether this seat can put a group's bodies on a map. */
-export const canDeploy = (group) => !!group?.isOwner && game.user.can("TOKEN_CREATE");
+export const canDeploy = (group) => Boolean(group?.isOwner) && game.user.can("TOKEN_CREATE");
 
 /** Whether this seat can take a group's bodies off a map. */
-export const canRecall = (group) => !!group?.isOwner && game.user.can("TOKEN_DELETE");
+export const canRecall = (group) => Boolean(group?.isOwner) && game.user.can("TOKEN_DELETE");
 
 /** Whether this seat may see and press a row control: `gate: "owner"` asks the group's ownership only, any other control `canDeploy`. */
-export const canPressControl = (group, control) => (control?.gate === "owner" ? !!group?.isOwner : canDeploy(group));
+export const canPressControl = (group, control) => (control?.gate === "owner" ? Boolean(group?.isOwner) : canDeploy(group));
 
 /** The registered answer to "what controls does this stack's row carry", or null. */
 let stackRowControlFn = null;
@@ -1159,8 +1165,8 @@ export function stackRowControls(group, stack) {
   let answer = null;
   try {
     answer = stackRowControlFn(group, stack);
-  } catch (err) {
-    console.warn(`${MODULE_ID} | the stack-row control reader failed`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | the stack-row control reader failed`, error);
   }
   return (Array.isArray(answer) ? answer : []).filter((c) => c && typeof c === "object" && c.key);
 }
@@ -1212,7 +1218,7 @@ async function deployDrop(board, { group: uuid, stackKey, x, y, elevation }, eve
 export function registerStackDrop() {
   Hooks.on("dropCanvasData", (board, data, event) => {
     if (data?.type !== STACK_DRAG_TYPE) return true;
-    deployDrop(board, data, event).catch((err) => console.error(`${MODULE_ID} | stack drop failed`, err));
+    deployDrop(board, data, event).catch((error) => console.error(`${MODULE_ID} | stack drop failed`, error));
     return false;
   });
 }

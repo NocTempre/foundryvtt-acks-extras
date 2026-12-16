@@ -27,7 +27,7 @@ function purchaseContext(location, item, buyer) {
   const buyers = actingActors().map((a) => ({ id: a.uuid, name: a.name, selected: a.uuid === buyer?.uuid }));
   // The acting trader when listed, else the first listed buyer; the select's
   // default and the availability preview then name the same actor.
-  if (!buyers.some((b) => b.selected) && buyers[0]) buyers[0].selected = true;
+  if (buyers.every((b) => !b.selected) && buyers[0]) buyers[0].selected = true;
   const chosen = buyers.find((b) => b.selected);
   const first = chosen ? game.actors.find((a) => a.uuid === chosen.id) : null;
   // A magic item is banded by base cost on the magic grid and priced as
@@ -60,7 +60,7 @@ function purchaseContext(location, item, buyer) {
     buyers,
     availability: { ...avail, label: availabilityText(avail) },
     previewGp: preview.error ? 0 : toGp(preview.unitCp),
-    partyLarge: !!(first && crowd && partySize(partyOf(first).id) >= crowd.crowdSize),
+    partyLarge: Boolean(first && crowd && partySize(partyOf(first).id) >= crowd.crowdSize),
     hubWaits: { local: waitText("local"), regional: waitText("regional") },
   };
 }
@@ -93,7 +93,7 @@ export async function openPurchaseDialog(location, item, buyer = null) {
         itemName: item.name,
         sourceUuid: item.sourceUuid ?? "",
         qty: Number(data.qty) || 1,
-        dedicated: !!data.dedicated,
+        dedicated: Boolean(data.dedicated),
         merchantRanks: Number(data.merchantRanks) || 0,
         merchantCha: typedFigure(data.merchantCha),
         resolutionId: foundry.utils.randomID(),
@@ -109,7 +109,7 @@ export async function openPurchaseDialog(location, item, buyer = null) {
     ui.notifications.info(game.i18n.format(`${LANG}.imports.placed`, { name: item.name, days: result.etaDays }));
   } else {
     ui.notifications.info(
-      game.i18n.format(`${LANG}.trade.bought`, { qty: result.qty, name: item.name, total: result.totalGp })
+      game.i18n.format(`${LANG}.trade.bought`, { qty: result.qty, name: item.name, total: result.totalGp }),
     );
   }
 }

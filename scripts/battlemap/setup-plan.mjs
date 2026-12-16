@@ -162,7 +162,7 @@ const need = (id, action, hint) => (hint ? { id, action, hint } : { id, action }
 /** The sample gaps of a square fit. */
 function squareGaps({ fit, samples }) {
   if (fit?.ok) return [];
-  const barAlone = !!samples.bar && !samples.boxes && !samples.corners;
+  const barAlone = Boolean(samples.bar) && !samples.boxes && !samples.corners;
   const hint = barAlone ? "barAlone" : fit?.reason && fit.reason !== "noSamples" ? fit.reason : undefined;
   return [need("gridSample", "boxTool", hint)];
 }
@@ -178,7 +178,7 @@ function hexGaps({ fit, samples }) {
   const reason = fit?.reason ?? "noBoxes";
   if (reason === "noProbe") return [need("hexProbe", "familySelect")];
   if (reason === "noOneHex") return [need("oneHexBox", "boxTool")];
-  const barAlone = !!samples.bar && !samples.boxes;
+  const barAlone = Boolean(samples.bar) && !samples.boxes;
   return [need("hexBox", "boxTool", barAlone ? "barAlone" : undefined)];
 }
 
@@ -272,7 +272,7 @@ function planRows({ scene, solution, autoScale, expeditionScale, travelSystem })
     });
   }
 
-  const sizingBefore = !!scene.autoScale;
+  const sizingBefore = Boolean(scene.autoScale);
   if (sizingBefore !== autoScale) {
     const row = { id: "tokenSizing", before: sizingBefore, after: autoScale };
     if (expeditionScale && !autoScale) row.because = "expeditionScale";
@@ -320,7 +320,7 @@ function planRows({ scene, solution, autoScale, expeditionScale, travelSystem })
  */
 export function planSetup({ family, samples = {}, fit = null, cellWorth = null, scene = {}, solution = null, expeditionScale = false, travelSystem = null } = {}) {
   const hex = family === "hexRows" || family === "hexCols";
-  const sample = { boxes: samples.boxes ?? 0, corners: samples.corners ?? 0, bar: !!samples.bar, barValue: !!samples.barValue };
+  const sample = { boxes: samples.boxes ?? 0, corners: samples.corners ?? 0, bar: Boolean(samples.bar), barValue: Boolean(samples.barValue) };
   const needs = [];
 
   // The geometry applies refuse a scene they cannot write to; the scale-only
@@ -339,7 +339,7 @@ export function planSetup({ family, samples = {}, fit = null, cellWorth = null, 
 
   const autoScale = !expeditionScale;
   const rows = planRows({ scene, solution, autoScale, expeditionScale, travelSystem });
-  const matches = !!solution && rows.length === 0;
+  const matches = Boolean(solution) && rows.length === 0;
   return {
     family,
     needs,
@@ -347,7 +347,7 @@ export function planSetup({ family, samples = {}, fit = null, cellWorth = null, 
     warnings,
     rows,
     matches,
-    canApply: needs.length === 0 && !!solution && !matches,
+    canApply: needs.length === 0 && Boolean(solution) && !matches,
     autoScale,
   };
 }

@@ -47,16 +47,16 @@ check("nothing is not zero", parseCount("") === null && parseCount(null) === nul
 
 check(
   "an article before the count does not defeat the match",
-  countFrom("after a single day without any water, wombats wilt", /after\s+(\S+)\s*(\S+)?\s*days?\s+without\s+any\s+water/) === 1,
+  countFrom("after a single day without any water, wombats wilt", /after\s+(\S+)\s*(?:(\S+)\s*)?days?\s+without\s+any\s+water/) === 1,
 );
 check(
   "and a plain count still reads",
-  countFrom("after nine days without any water", /after\s+(\S+)\s*(\S+)?\s*days?\s+without\s+any\s+water/) === 9,
+  countFrom("after nine days without any water", /after\s+(\S+)\s*(?:(\S+)\s*)?days?\s+without\s+any\s+water/) === 9,
 );
 
 /* --- tolls keep their shape ---------------------------------------------- */
-check("a flat toll is a number", parseToll("loses 3 con each day", /loses\s+(\d+\s*d?\s*\d*)\s*con\s+each\s+day/) === 3);
-check("a rolled toll is a die", parseToll("loses 2d4 con each day", /loses\s+(\d+\s*d?\s*\d*)\s*con\s+each\s+day/) === "2d4");
+check("a flat toll is a number", parseToll("loses 3 con each day", /loses\s+(\d+\s*(?:d\s*)?\d*)\s*con\s+each\s+day/) === 3);
+check("a rolled toll is a die", parseToll("loses 2d4 con each day", /loses\s+(\d+\s*(?:d\s*)?\d*)\s*con\s+each\s+day/) === "2d4");
 check("an absent toll is null", parseToll("feels poorly", /loses\s+(\d+)\s*con/) === null);
 
 /* --- shares and hours ---------------------------------------------------- */
@@ -75,7 +75,7 @@ const STARVATION = "after four days with less than full rations, wanderers becom
 
 const food = assembleFood(STARVATION);
 check("the hunger rungs are all read", food.hungryAfter === 4 && food.underfedNoFood === 7
-  && food.underfedShort === 9 && food.starvingNoFood === 11 && food.starvingShort === 12);
+&& food.underfedShort === 9 && food.starvingNoFood === 11 && food.starvingShort === 12);
 check("hunger's toll is flat and its recovery separate", food.conPerDay === 2 && food.recoverPerDay === 3);
 check("an empty paragraph yields nothing at all", assembleFood("") === null);
 
@@ -95,7 +95,7 @@ const exposure = assembleExposure({
   cold: "(30 turns), or if he gets wet, he becomes hypothermic.",
 });
 check("each band's clock is normalized to hours", exposure.hoursUnprotected.frigid === 1.5
-  && exposure.hoursUnprotected.cold === 5);
+&& exposure.hoursUnprotected.cold === 5);
 check("the cold's toll is a die too", exposure.conPerHour === "4d4");
 
 const heat = assembleHeat("sweltering temperatures are 200 ° f and higher. a wanderer wearing nine "
@@ -146,9 +146,9 @@ const FATIGUE_PROF = " from ordinary travel or other strenuous activity. they st
   + "proficiency, he can go five additional days.";
 const fatigue = assembleFatigue({ rest: FATIGUE_REST, proficiencies: FATIGUE_PROF });
 check("the rest paragraph's four clocks are read", fatigue.sleepHours === 9 && fatigue.sleeplessDays === 3
-  && fatigue.activityDays === 11 && fatigue.forcedMarchDays === 2);
+&& fatigue.activityDays === 11 && fatigue.forcedMarchDays === 2);
 check("endurance's allowance and its two extras are read", fatigue.enduranceDays === 2
-  && fatigue.endurancePerConPoint === 3 && fatigue.enduranceLaborExtra === 5);
+&& fatigue.endurancePerConPoint === 3 && fatigue.enduranceLaborExtra === 5);
 check("an article is a count of one", assembleFatigue({ proficiencies: "can go a day without having to rest, plus" }).enduranceDays === 1);
 check("one paragraph alone still yields its own clocks",
   assembleFatigue({ rest: FATIGUE_REST }).forcedMarchDays === 2 && assembleFatigue({}) === null);
@@ -226,7 +226,7 @@ const searching = assembleSearchingTables({
 check("the two cadences are kept apart",
   searching.turnsPerThrow === 9 && searching.aerialTurnsPerThrow === 4);
 check("the penalties keep their signs", searching.specificTarget === -6
-  && searching.movingQuarry === -5 && searching.canopyPenalty === -11);
+&& searching.movingQuarry === -5 && searching.canopyPenalty === -11);
 check("the survey reads its target and its per-search bonus",
   searching.surveyTarget === 23 && searching.surveyPerSearch === 7);
 
@@ -265,7 +265,7 @@ const cadence = assembleCadence({
   alleyDay: { __missing: true },
 });
 check("day and night file under one place", cadence.avenue.day.everyTurns === 9
-  && cadence.avenue.night.everyTurns === 4);
+&& cadence.avenue.night.everyTurns === 4);
 check("a timeless row files under 'any'", cadence.holedUp.any.throw === 4);
 check("a missing row is skipped, not invented", cadence.alley === undefined);
 
@@ -309,14 +309,14 @@ check("neither die printed leaves no dice key",
    figure it is not — a fixture without that second bracket cannot exercise
    the one failure that matters: a lost sentence break letting the match
    reach back across it. */
-const districtProse =
-  "it takes about 30 seconds (2 turns) to cross one plaza tile. it takes about 5 minutes (6 turns) to "
-  + "hustle between two landmarks in the same district. it takes about 15 minutes (3 turns) to hustle "
-  + "between two landmarks in adjacent districts. characters who hustle must make a bearing check every "
-  + "turn or drift off course. at meandering speed, it takes about eight minutes (9 turns) to cross one "
-  + "plaza tile. it takes about 40 minutes (4 turns) to stroll between two landmarks in the same district. "
-  + "it takes about 3 hours (18 turns) to stroll between two landmarks in adjacent districts. characters "
-  + "who stroll never lose their bearings.";
+const districtProse
+  = "it takes about 30 seconds (2 turns) to cross one plaza tile. it takes about 5 minutes (6 turns) to "
+    + "hustle between two landmarks in the same district. it takes about 15 minutes (3 turns) to hustle "
+    + "between two landmarks in adjacent districts. characters who hustle must make a bearing check every "
+    + "turn or drift off course. at meandering speed, it takes about eight minutes (9 turns) to cross one "
+    + "plaza tile. it takes about 40 minutes (4 turns) to stroll between two landmarks in the same district. "
+    + "it takes about 3 hours (18 turns) to stroll between two landmarks in adjacent districts. characters "
+    + "who stroll never lose their bearings.";
 const districtTravel = assembleDistrictTravel(districtProse);
 check("the same-district figures read for both paces",
   districtTravel.same.commuting === 6 && districtTravel.same.meandering === 4);
@@ -390,7 +390,7 @@ const flight = assembleFlightTables({
   loadProse: { heavy: "full speed when carrying their normal load, and at quarter speed when carrying up to their maximum load" },
 });
 check("the three flight factors assemble", flight.aloftFactor === 3
-  && flight.windFactor === 0.5 && flight.loadFactors.heavy === 0.25);
+&& flight.windFactor === 0.5 && flight.loadFactors.heavy === 0.25);
 check("the fallback sentence carries the aloft factor when the first is empty",
   assembleFlightTables({ airProse: { partial: "only the portion spent in the air is doubled" } }).aloftFactor === 2);
 

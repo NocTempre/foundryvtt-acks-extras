@@ -16,7 +16,7 @@ let passed = 0;
 const ok = (name, fn) => {
   fn();
   passed++;
-  console.log("ok   " + name);
+  console.log(`ok   ${name}`);
 };
 
 const band = (min, max, base) => ({ min, max, paralysis: base, death: base + 1, blast: base + 2, implements: base + 3, spells: base + 4 });

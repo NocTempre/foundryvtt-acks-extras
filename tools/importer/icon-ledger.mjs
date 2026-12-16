@@ -152,7 +152,7 @@ function libraryIndex() {
         const abs = path.join(dir, e.name);
         const r = rel ? `${rel}/${e.name}` : e.name;
         if (e.isDirectory()) walk(abs, r);
-        else if (/\.(webp|svg|png|jpg)$/i.test(e.name)) known.add(lib.prefix + r.replace(/\\/g, "/"));
+        else if (/\.(webp|svg|png|jpg)$/i.test(e.name)) known.add(lib.prefix + r.replaceAll("\\", "/"));
       }
     };
     walk(root, "");
@@ -178,7 +178,7 @@ function registerRows() {
         }
         if (!Array.isArray(rows)) continue;
         for (const r of rows) {
-          if (typeof r?.id === "string") out.push({ ...r, _file: path.relative(REGISTER, abs).replace(/\\/g, "/") });
+          if (typeof r?.id === "string") out.push({ ...r, _file: path.relative(REGISTER, abs).replaceAll("\\", "/") });
         }
       }
     }
@@ -187,7 +187,7 @@ function registerRows() {
   return out;
 }
 
-const nameFold = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+const nameFold = (s) => String(s ?? "").toLowerCase().replaceAll(/[^a-z0-9]+/g, "");
 
 /**
  * What is wrong with each entry, one row per fault. An entry can carry more
@@ -211,7 +211,7 @@ export function audit(rows) {
     const fam = FAMILIES[r.kind];
     if (!r.icon) faults.push({ ...r, fault: "missing" });
     else if (r.icon.startsWith(PLACEHOLDER)) faults.push({ ...r, fault: "placeholder" });
-    else if (!fam.allow.some((p) => r.icon.startsWith(p))) faults.push({ ...r, fault: "off-family" });
+    else if (fam.allow.every((p) => !r.icon.startsWith(p))) faults.push({ ...r, fault: "off-family" });
     else if ((byIcon.get(r.icon)?.size ?? 0) > 1) faults.push({ ...r, fault: "shared" });
   }
   return { ledgered, faults };
@@ -282,9 +282,7 @@ if (has("--apply")) {
       if (field !== "icon" && field !== "iconNiche") errors.push(`${id}: unknown field "${field}"`);
       else if (typeof p !== "string" || !p) errors.push(`${id}: ${field} must be a path`);
       else if (field === "icon" && p.startsWith(PLACEHOLDER)) errors.push(`${id}: ${p} is a grey placeholder`);
-      else if (field === "icon" && !FAMILIES[row.kind]?.allow.some((a) => p.startsWith(a)))
-        errors.push(`${id}: ${p} is outside the ${row.kind} register (${FAMILIES[row.kind]?.allow.join(" ")})`);
-      else if (known.size && !known.has(p)) errors.push(`${id}: ${p} is not in any installed library`);
+      else if (field === "icon" && !FAMILIES[row.kind]?.allow.some((a) => p.startsWith(a))) { errors.push(`${id}: ${p} is outside the ${row.kind} register (${FAMILIES[row.kind]?.allow.join(" ")})`); } else if (known.size && !known.has(p)) errors.push(`${id}: ${p} is not in any installed library`);
     }
     if (!work.has(row._file)) work.set(row._file, []);
     work.get(row._file).push({ id, ...want });
@@ -353,7 +351,7 @@ function spliceField(text, id, field, value, file) {
   }
   const lineEnd = m.index + m[0].length;
   const comma = m[0].trimEnd().endsWith(",") ? "" : ",";
-  const head = comma ? text.slice(0, m.index) + m[0].trimEnd() + "," : text.slice(0, lineEnd);
+  const head = comma ? `${text.slice(0, m.index) + m[0].trimEnd()},` : text.slice(0, lineEnd);
   return `${head}\n${indent}"${field}": ${JSON.stringify(value)}${comma ? "" : ","}${text.slice(lineEnd)}`;
 }
 
@@ -369,7 +367,7 @@ function skipString(text, i) {
 const now = tally(rows);
 
 if (has("--update")) {
-  fs.writeFileSync(LEDGER, JSON.stringify({ updated: new Date().toISOString(), ...now }, null, 2) + "\n");
+  fs.writeFileSync(LEDGER, `${JSON.stringify({ updated: new Date().toISOString(), ...now }, null, 2)}\n`);
   console.error(`wrote ${path.relative(path.join(HERE, "..", ".."), LEDGER)} — debt ${now.debt}/${now.total}`);
   process.exit(0);
 }
@@ -379,9 +377,9 @@ const kinds = Object.entries(now.kinds).sort((a, b) => b[1].total - b[1].placed 
 console.log(`${"kind".padEnd(24)} ${"placed".padStart(9)}  ${"miss".padStart(5)} ${"grey".padStart(5)} ${"family".padStart(6)} ${"shared".padStart(6)}   register`);
 for (const [k, v] of kinds) {
   console.log(
-    `${k.replace("kind.", "").padEnd(24)} ${`${v.placed}/${v.total}`.padStart(9)}  ` +
-      `${String(v.missing || "").padStart(5)} ${String(v.placeholder || "").padStart(5)} ` +
-      `${String(v.offFamily || "").padStart(6)} ${String(v.shared || "").padStart(6)}   ${FAMILIES[k].look}`,
+    `${k.replace("kind.", "").padEnd(24)} ${`${v.placed}/${v.total}`.padStart(9)}  `
+    + `${String(v.missing || "").padStart(5)} ${String(v.placeholder || "").padStart(5)} `
+    + `${String(v.offFamily || "").padStart(6)} ${String(v.shared || "").padStart(6)}   ${FAMILIES[k].look}`,
   );
 }
 console.log(`\n${now.total - now.debt}/${now.total} placed — ${now.debt} left.`);

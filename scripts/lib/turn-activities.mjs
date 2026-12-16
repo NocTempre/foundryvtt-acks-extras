@@ -213,8 +213,8 @@ const idOf = (option) => option.id ?? null;
 function safely(def, what, fn, fallback) {
   try {
     return fn();
-  } catch (err) {
-    console.error(`${MODULE_ID} | turn activity "${def.key}" threw in ${what}`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | turn activity "${def.key}" threw in ${what}`, error);
     return fallback;
   }
 }
@@ -256,8 +256,8 @@ function evaluate(def, actor, option, ctx) {
   let turns;
   try {
     turns = normalizeTurns(def.turns(actor, option, ctx));
-  } catch (err) {
-    console.error(`${MODULE_ID} | turn activity "${def.key}" threw in turns`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | turn activity "${def.key}" threw in turns`, error);
     return { turns: null, blocked: faulted };
   }
   const { blocked: gate } = def;

@@ -95,7 +95,7 @@ export function switchWaivers(actor) {
     const name = String(item?.name ?? "").trim();
     const cite = itemCite(item);
     const held = sources[spec.waives];
-    if (!held.some((s) => s.name === name && s.cite === cite)) held.push({ name, cite });
+    if (held.every((s) => !(s.name === name && s.cite === cite))) held.push({ name, cite });
   }
   return { weapon: sources.weapon.length > 0, shield: sources.shield.length > 0, sources };
 }
@@ -121,6 +121,6 @@ export function waiverEntitlement(actor) {
   const entitled = [...(actor?.items ?? [])].some((i) => i?.type === "ability" && cookbookId(i) === WAIVER_ABILITY_ID);
   const rows = entitled ? consumedRows(actor, SWAP_WAIVER_TARGET).filter(({ item }) => cookbookId(item) === WAIVER_ABILITY_ID) : [];
   const out = {};
-  for (const kind of WAIVER_KINDS) out[kind] = { entitled, unread: entitled && !rows.some(({ spec }) => spec.waives === kind && appliesWaiver(spec)) };
+  for (const kind of WAIVER_KINDS) out[kind] = { entitled, unread: entitled && rows.every(({ spec }) => !(spec.waives === kind && appliesWaiver(spec))) };
   return out;
 }

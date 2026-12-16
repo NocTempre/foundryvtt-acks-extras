@@ -108,8 +108,8 @@ const COMPILED = [...MERCHANDISE_KEYS, ...CLASS_GOODS, ...MERCHANDISE_ALIASES].m
 /** A printed label with footnote marks dropped and whitespace collapsed. */
 export const normalizeGoodLabel = (label) =>
   String(label ?? "")
-    .replace(/[*†‡]/g, "")
-    .replace(/\s+/g, " ")
+    .replaceAll(/[*†‡]/g, "")
+    .replaceAll(/\s+/g, " ")
     .trim();
 
 /**

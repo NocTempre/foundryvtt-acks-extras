@@ -24,13 +24,13 @@ const row = (name, size, uses, damage, type, cat, extra = {}) => ({
   melee: uses.includes("m"),
   missile: uses.includes("r"),
   thrown: uses.includes("t"),
-  handy: !!extra.handy,
+  handy: Boolean(extra.handy),
   damage,
   type,
   cat,
   special: extra.special ?? [],
   ...(extra.damage2h ? { damage2h: extra.damage2h } : {}),
-  twoHandedForced: !!extra.twoHandedForced,
+  twoHandedForced: Boolean(extra.twoHandedForced),
   ...(extra.throwable ? { throwable: extra.throwable } : {}),
 });
 

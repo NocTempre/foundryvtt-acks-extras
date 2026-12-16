@@ -17,7 +17,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 let passed = 0;
-const ok = async (name, fn) => { await fn(); passed++; console.log("ok   " + name); };
+const ok = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
 
 /* --- the real strings, so a key that does not exist fails here ------------- */
 const flatten = (node, prefix = "", out = {}) => {
@@ -32,7 +32,7 @@ const LANG = flatten(JSON.parse(fs.readFileSync(new URL("../lang/en.json", impor
 const format = (key, data = {}) => {
   const text = LANG[key];
   assert.equal(typeof text, "string", `lang key ${key} exists`);
-  return text.replace(/\{(\w+)\}/g, (_, name) => String(data[name] ?? ""));
+  return text.replaceAll(/\{(\w+)\}/g, (_, name) => String(data[name] ?? ""));
 };
 
 class Stub {}

@@ -165,7 +165,6 @@ const readable = (app, root) => typeof app.close === "function" && Boolean(root.
  */
 function dropKeys(ctx, ...keys) {
   for (const key of keys) {
-    // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- the context is a bag the seam and this file key by their own constants
     delete ctx[key];
   }
 }
@@ -226,8 +225,8 @@ function onRender(app, element, context) {
     const carry = ctx[CARRY_KEY];
     dropKeys(ctx, CARRY_KEY);
     restoreCarry(app, element, carry);
-  } catch (err) {
-    console.error(`${MODULE_ID} | the attack dialog could not be followed to a new target; it keeps its first`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | the attack dialog could not be followed to a new target; it keeps its first`, error);
   }
 }
 
@@ -247,9 +246,9 @@ async function follow(ctx, app) {
     ctx[RETARGET_KEY] = true;
     following.delete(ctx);
     await app.close({ animate: false });
-  } catch (err) {
+  } catch (error) {
     dropKeys(ctx, RETARGET_KEY, CARRY_KEY);
-    console.error(`${MODULE_ID} | the attack dialog could not be followed to a new target; it keeps its first`, err);
+    console.error(`${MODULE_ID} | the attack dialog could not be followed to a new target; it keeps its first`, error);
   }
 }
 

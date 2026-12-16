@@ -174,8 +174,8 @@ export async function cookbookImportJournals({ books = null, quiet = false } = {
             : "";
           // `creatureHtml` stays what `CREATURE_LINE` matches, so an untouched page is never read as an edit.
           // A setting table's page holds the executor's label/text pairs as a table.
-          const content =
-            e.kind === "kind.settingTable" ? entryTable(node, id, e.cite, e.columns ?? []) : entryText(node, id, e.cite) + creatureHtml;
+          const content
+            = e.kind === "kind.settingTable" ? entryTable(node, id, e.cite, e.columns ?? []) : entryText(node, id, e.cite) + creatureHtml;
           const existing = journal.pages.find((p) => p.getFlag(MODULE_ID, "cookbook")?.id === id);
           if (existing) {
             if ((await writeJournalPage(existing, content, sort, e.cite ?? "")) === "kept") preserved++;
@@ -201,10 +201,8 @@ export async function cookbookImportJournals({ books = null, quiet = false } = {
   }
   // A run that refused everything is a wrong file or an unread printing, not an empty book.
   const unreadBooks = [...closed].map(([b, why]) => `${bookLabel(b)} could not be read${why ? ` (${why})` : ""}`).join("; ");
-  if (!made && !updated && !preserved && unread)
-    return notifyGuidance("warn", `${MODULE_ID} | journals: ${unreadBooks} — none written.`);
-  if (!made && !updated && !preserved && refused)
-    return notifyFault("warn", `${MODULE_ID} | journals: ${refused} page(s) did not match the cookbook (different printing?) — none written.`);
+  if (!made && !updated && !preserved && unread) { return notifyGuidance("warn", `${MODULE_ID} | journals: ${unreadBooks} — none written.`); }
+  if (!made && !updated && !preserved && refused) { return notifyFault("warn", `${MODULE_ID} | journals: ${refused} page(s) did not match the cookbook (different printing?) — none written.`); }
   if (!made && !updated && !preserved) {
     if (quiet || books) return null;
     return notifyGuidance("warn", `${MODULE_ID} | no journal pages in any open book — connect a book with keyed rooms, setting tables or passages.`);
@@ -507,7 +505,7 @@ async function statLineCreature(bookId, placeId, occ, node, run) {
       folder,
       system: {
         ...bound.system,
-        details: { ...(bound.system.details ?? {}), biography: line ? bookText([line], cite, { id: oid, book: bookId, page: node.page ?? null }) : "" },
+        details: { ...bound.system.details, biography: line ? bookText([line], cite, { id: oid, book: bookId, page: node.page ?? null }) : "" },
       },
       items: bound.items ?? [],
       flags: { [MODULE_ID]: { cookbook: stampForEntry(null, { id: oid, cite, book: bookId, kind: "kind.npc" }) } },
@@ -565,7 +563,7 @@ export async function claimControlledQuarters(bookId, scene, extraction, distric
     const region = scene.regions.find((r) => r.getFlag(MODULE_ID, "cookbook")?.place === district.place);
     if (region) regionOf.set(districtIds[i], region.uuid);
   }
-  const exists = (uuid) => !!docOf(uuid);
+  const exists = (uuid) => Boolean(docOf(uuid));
   let written = 0;
   for (const faction of game.actors.filter((a) => a.type === FACTION_TYPE && a.getFlag(MODULE_ID, "cookbook")?.book === bookId)) {
     const quarterIds = faction.getFlag(MODULE_ID, "cookbook")?.controls ?? [];
@@ -675,7 +673,7 @@ export async function cookbookImportFactions({ books = null } = {}) {
       const holdings = [];
       for (const placeId of plan.holdings) {
         const place = await importedActor(placeId);
-        if (place && !holdings.some((h) => h.uuid === place.uuid)) holdings.push({ uuid: place.uuid, name: place.name });
+        if (place && holdings.every((h) => !(h.uuid === place.uuid))) holdings.push({ uuid: place.uuid, name: place.name });
       }
       // A body a repair holds is built again and written over (`withRewrite`).
       // Presence and every write below ask the library's own document: a copy a
@@ -687,7 +685,7 @@ export async function cookbookImportFactions({ books = null } = {}) {
         if (keyed && faction.system.seatUuid === (quarter?.uuid ?? "")) patch["system.seatUuid"] = keyed.uuid;
         if (leader && !faction.system.leaderUuid) patch["system.leaderUuid"] = leader.uuid;
         const held = (faction.system.holdings ?? []).map((h) => h.toObject?.() ?? h);
-        const owed = holdings.filter((h) => !held.some((row) => row.uuid === h.uuid));
+        const owed = holdings.filter((h) => held.every((row) => !(row.uuid === h.uuid)));
         if (owed.length) patch["system.holdings"] = [...held, ...owed.map((h) => ({ ...h, note: "", hidden: false }))];
         if (Object.keys(patch).length) await faction.update(patch);
       } else {

@@ -365,7 +365,7 @@ export function woundMechanics(cell, { scores = {}, primeKeys = [], primeRequisi
   if (!cell || cell.applied === "none") return out;
   if (cell.scar) out.scar = { tier: cell.scar.tier, count: cell.scar.count };
   const label = (l) => {
-    if (!out.labels.some((o) => JSON.stringify(o) === JSON.stringify(l))) out.labels.push(l);
+    if (out.labels.every((o) => !(JSON.stringify(o) === JSON.stringify(l)))) out.labels.push(l);
   };
   const change = (key, type, value) => void out.changes.push({ key, type, value });
   if (cell.death) {
@@ -401,8 +401,7 @@ export function woundMechanics(cell, { scores = {}, primeKeys = [], primeRequisi
         else if ((p.op === "add" && some(p.figure) !== null) || (p.op === "scale" && share !== null)) {
           const added = p.op === "scale" ? share : p.figure;
           const bound = Number.isFinite(p.clamp) ? p.clamp : null;
-          if (bound === null) { if (added !== 0) change(path, "add", added); }
-          else if (Number.isFinite(stored)) {
+          if (bound === null) { if (added !== 0) change(path, "add", added); } else if (Number.isFinite(stored)) {
             const after = added < 0 ? Math.max(stored + added, bound) : Math.min(stored + added, bound);
             if (after !== stored) change(path, "add", after - stored);
           } else scoreLabel(p, { attr });
@@ -440,8 +439,7 @@ export function woundMechanics(cell, { scores = {}, primeKeys = [], primeRequisi
         else if (p.roll === "throw" && !narrowed && !p.scope?.length) {
           const adventuring = p.on ? matchProficiency(p.on, ADVENTURING_THROWS)?.name : null;
           const when = p.on ? circumstanceOf(THROW_CIRCUMSTANCES.get(printKey(p.on))) : null;
-          if (adventuring && !p.situational) { change(`system.adventuring.${adventuring}`, "add", -figure); label({ ...shown, hand: false }); }
-          else if (when && !p.situational) part({ mode: "add", when, ...scope });
+          if (adventuring && !p.situational) { change(`system.adventuring.${adventuring}`, "add", -figure); label({ ...shown, hand: false }); } else if (when && !p.situational) part({ mode: "add", when, ...scope });
           else hand();
         } else if ((p.roll === "surprise" || p.roll === "initiative") && !narrowed && !p.situational && !p.scope?.length) change(FIELDS[p.roll], "add", figure);
         else if (p.roll === "xp" && p.unit === "pct" && !p.situational && !p.scope?.length) {

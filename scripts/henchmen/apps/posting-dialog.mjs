@@ -41,7 +41,7 @@ function refusal(code) {
  */
 export function networkState(location, actor) {
   if (!hasEffectFlag(actor, "marketClass")) return { network: "", networkNote: "" };
-  const known = !!globalThis.acksExtras?.markets?.marketKnownTo?.(location, actor);
+  const known = Boolean(globalThis.acksExtras?.markets?.marketKnownTo?.(location, actor));
   const note = [game.i18n.format(`ACKS-HENCHMEN.posting.network${known ? "Counted" : "NotCounted"}`, { name: actor.name })];
   for (const power of unvaluedPowers(actor, "marketClass")) note.push(game.i18n.format("ACKS-HENCHMEN.posting.networkMissing", { power }));
   return { network: known ? "counted" : "notCounted", networkNote: note.join(" ") };
@@ -121,7 +121,7 @@ export class PostingDialog extends HandlebarsApplicationMixin(ApplicationV2) {
         return classBlocked(blocked, c)
           ? { id: c, blocked: true, label: game.i18n.format("ACKS-HENCHMEN.posting.classBlocked", { class: label }) }
           : { id: c, label };
-      })
+      }),
     );
     return context;
   }
@@ -184,7 +184,7 @@ export class PostingDialog extends HandlebarsApplicationMixin(ApplicationV2) {
       playersSeeDetails: data.playersSeeDetails !== false,
       network: data.network === true,
       presentedLevel: data.presentedLevel === "" || data.presentedLevel == null ? null : Number(data.presentedLevel),
-      domainRuler: !!data.domainRuler,
+      domainRuler: Boolean(data.domainRuler),
     };
     await game.user.setFlag(MODULE_ID, POST_OPTIONS_FLAG, { [key]: remembered });
   }
@@ -214,10 +214,10 @@ export class PostingDialog extends HandlebarsApplicationMixin(ApplicationV2) {
  * @param {boolean} [form.domainRuler]
  * @returns {Promise<object|null>} the posted specification, or null when nothing was posted
  */
-export const submitPosting = henchmenSets.recruit.command(async function submitPosting(
+export const submitPosting = henchmenSets.recruit.command(async (
   location,
-  { kind: formKind, level, classKey, proficiencyName, proficiencyRanks, commissioned, troopType, specialistType, employer = null, playersSeeDetails, network, presentedLevel, domainRuler }
-) {
+  { kind: formKind, level, classKey, proficiencyName, proficiencyRanks, commissioned, troopType, specialistType, employer = null, playersSeeDetails, network, presentedLevel, domainRuler },
+) => {
   let kind = formKind;
   const spec = {};
 
@@ -240,18 +240,18 @@ export const submitPosting = henchmenSets.recruit.command(async function submitP
     // level blank = "by class" (any level); set = "by class and level"
     const byLevel = level === "" || level == null ? null : Number(level);
     if (byLevel != null && byLevel >= 1) spec.level = byLevel;
-    spec.commissioned = !!commissioned;
+    spec.commissioned = Boolean(commissioned);
   }
   if (kind === "henchmanByClassProficiency") {
     spec.classKey = classKey ?? "";
     spec.proficiencyName = proficiencyName ?? "";
     spec.proficiencyRanks = Number(proficiencyRanks) || 1;
-    spec.commissioned = !!commissioned;
+    spec.commissioned = Boolean(commissioned);
   }
   if (kind === "henchmanByProficiency") {
     spec.proficiencyName = proficiencyName ?? "";
     spec.proficiencyRanks = Number(proficiencyRanks) || 1;
-    spec.commissioned = !!commissioned;
+    spec.commissioned = Boolean(commissioned);
   }
   if (kind === "mercenary") spec.troopType = troopType;
   if (kind === "specialist") spec.specialistType = specialistType;
@@ -281,14 +281,14 @@ export const submitPosting = henchmenSets.recruit.command(async function submitP
   // world has not imported refuses nothing.
   if (employer && (kind === "henchman" || kind === "henchmanByClass") && (spec.level ?? 0) > 0) {
     const believedLevel = presented ?? adapter.getLevel(employer);
-    const cap = maxHenchmanLevel(believedLevel, !!domainRuler);
+    const cap = maxHenchmanLevel(believedLevel, Boolean(domainRuler));
     if (cap !== null && spec.level > cap) {
       notifyGuidance("error",
         game.i18n.format("ACKS-HENCHMEN.posting.levelCapError", {
           employer: employer.name,
           level: spec.level,
           cap,
-        })
+        }),
       );
       return null;
     }
@@ -344,7 +344,7 @@ export const submitPosting = henchmenSets.recruit.command(async function submitP
     ui.notifications.info(
       result.replaced > 0
         ? game.i18n.format("ACKS-HENCHMEN.posting.replaced", { n: result.replaced, total: result.posting.totalAvailable, fee: result.fee.gp })
-        : game.i18n.format("ACKS-HENCHMEN.posting.replacedNone", { total: result.posting.totalAvailable, fee: result.fee.gp })
+        : game.i18n.format("ACKS-HENCHMEN.posting.replacedNone", { total: result.posting.totalAvailable, fee: result.fee.gp }),
     );
     return spec;
   }
@@ -352,7 +352,7 @@ export const submitPosting = henchmenSets.recruit.command(async function submitP
     game.i18n.format("ACKS-HENCHMEN.posting.created", {
       total: result.posting.totalAvailable,
       fee: result.fee.gp,
-    })
+    }),
   );
   return spec;
 }, { refuse: refuseAnswer });

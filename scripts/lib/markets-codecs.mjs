@@ -127,7 +127,7 @@ const rowsOf = (held) => {
  * @returns {TableCodec}
  */
 function gridRowsCodec(tableId, keyField, columns, { nullKeys = [] } = {}) {
-  const keys = columns.map((c) => c.key);
+  const keys = new Set(columns.map((c) => c.key));
   const base = rowListCodec(tableId, { columns: [...columns, col("missing", "boolean")], nullBlank: true });
   return {
     ...base,
@@ -140,7 +140,7 @@ function gridRowsCodec(tableId, keyField, columns, { nullKeys = [] } = {}) {
       return {
         rows: rowsOf(base.fromDocs(docs, read)).filter(isRecord).map(({ missing, ...cells }) => {
           if (missing) return { [keyField]: cells[keyField], __missing: true };
-          return Object.fromEntries(Object.entries(cells).filter(([key, value]) => !(value === null && keys.includes(key) && !nullKeys.includes(key))));
+          return Object.fromEntries(Object.entries(cells).filter(([key, value]) => !(value === null && keys.has(key) && !nullKeys.includes(key))));
         }),
       };
     },

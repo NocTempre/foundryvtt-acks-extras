@@ -15,10 +15,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 let passed = 0;
-const ok = async (name, fn) => { await fn(); passed++; console.log("ok   " + name); };
+const ok = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
 
 const LANG = JSON.parse(fs.readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
-const format = (key, data = {}) => String(LANG[key] ?? key).replace(/\{(\w+)\}/g, (_, name) => String(data[name] ?? ""));
+const format = (key, data = {}) => String(LANG[key] ?? key).replaceAll(/\{(\w+)\}/g, (_, name) => String(data[name] ?? ""));
 
 class Stub {}
 globalThis.game = {

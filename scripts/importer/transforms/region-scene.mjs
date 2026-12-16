@@ -219,7 +219,7 @@ export function regionZone({ id, bookShort, bookId, row, extraction, records, pl
  */
 export function pictureHeld(id, { rasters = [], bookHeld, rasterHeld }) {
   const file = rasters.find((r) => r?.key === id);
-  return file ? !!rasterHeld(file.source, file.file) : !!bookHeld(bookOfRow(id));
+  return file ? Boolean(rasterHeld(file.source, file.file)) : Boolean(bookHeld(bookOfRow(id)));
 }
 
 /**
@@ -291,9 +291,9 @@ export function regionContributions({ books, outputId, open }) {
     const mine = open(book);
     const places = !mine ? [] : rows.flatMap(([id, row]) => (inputs[id] && inputs[id] === row.scene
       ? (row.scene.places ?? []).map((p) => {
-        const group = groupOf(book, cb, p.id);
-        return { id: p.id, picture: id, at: p.at, sameAs: cb.entries?.[p.id]?.meta?.sameAs, ...(group ? { group } : {}) };
-      })
+          const group = groupOf(book, cb, p.id);
+          return { id: p.id, picture: id, at: p.at, sameAs: cb.entries?.[p.id]?.meta?.sameAs, ...(group ? { group } : {}) };
+        })
       : []));
     const zones = !mine ? [] : rows.filter(([, row]) => isZoneRow(row) && inputs[row.zone.scene]).map(([id, row]) => ({ ...row, id }));
     const links = rows.filter(([, row]) => isLinkRow(row) && row.link.ends.some((e) => inputs[e.scene])).map(([id, row]) => ({ ...row, id }));

@@ -370,10 +370,10 @@ async function rollWithCard(wrapped, ids, options) {
   if (captured.length) {
     try {
       await postCards(splitRows(gatherEntries(this, rolled, captured)));
-    } catch (err) {
+    } catch (error) {
       // The rolls landed on the combatants either way; a card that cannot be
       // built must not take the initiative roll down with it.
-      console.warn(`${MODULE_ID} | could not post the consolidated initiative card`, err);
+      console.warn(`${MODULE_ID} | could not post the consolidated initiative card`, error);
     }
   }
   return result;
@@ -424,9 +424,9 @@ async function onRollInitiative(wrapped, ids, options) {
     const result = await foundryRoll.call(this, ids, options);
     noticeOnce(this);
     return result;
-  } catch (err) {
+  } catch (error) {
     await releaseLock(this);
-    throw err;
+    throw error;
   }
 }
 

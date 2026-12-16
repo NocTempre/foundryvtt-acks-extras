@@ -41,10 +41,10 @@ export const BOX_SLACK = 2;
 export const placementsAt = (placements, box, slack = BOX_SLACK) =>
   placements.filter(
     (p) =>
-      Math.abs(p.x - box.x) <= slack &&
-      Math.abs(p.y - box.y) <= slack &&
-      Math.abs(p.x + p.w - (box.x + box.w)) <= slack &&
-      Math.abs(p.y + p.h - (box.y + box.h)) <= slack,
+      Math.abs(p.x - box.x) <= slack
+      && Math.abs(p.y - box.y) <= slack
+      && Math.abs(p.x + p.w - (box.x + box.w)) <= slack
+      && Math.abs(p.y + p.h - (box.y + box.h)) <= slack,
   );
 
 /** A book's committed cookbook, or one with no entries. */
@@ -102,7 +102,7 @@ export async function checkBookArt(rowsByBook, docs) {
         faults.push(`${at}: the box selects ${held.length} placements, not one`);
         continue;
       }
-      const img = await pageObject(page, held[0].name, 10000);
+      const img = await pageObject(page, held[0].name, 10_000);
       if (!img) faults.push(`${at}: the selected picture never arrived`);
       else if (img.width !== row.size?.w || img.height !== row.size?.h) faults.push(`${at}: the picture decodes at another size than the extraction's`);
     }

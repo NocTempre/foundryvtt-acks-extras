@@ -57,7 +57,7 @@ export function saveLabel(bookKey) {
 
 /** The save key a free-text `save` field names, or null. */
 export function saveKeyOf(text) {
-  const t = String(text ?? "").toLowerCase().replace(/[^a-z]/g, "");
+  const t = String(text ?? "").toLowerCase().replaceAll(/[^a-z]/g, "");
   if (!t) return null;
   if (t.startsWith("paraly")) return "paralysis";
   if (t.startsWith("death") || t.startsWith("poison")) return "death";
@@ -305,7 +305,7 @@ export function snapshotFrame(actor, { loadout = getLoadout(actor) } = {}) {
     name: actor.name,
     img: actor.img,
     cls: {
-      bound: !!classItem,
+      bound: Boolean(classItem),
       name: String(sys.details?.class ?? "") || (classItem?.name ?? ""),
       img: classItem?.img ?? null,
       level,
@@ -322,7 +322,7 @@ export function snapshotFrame(actor, { loadout = getLoadout(actor) } = {}) {
       conditions: conditions.move,
     },
     grip: {
-      weapons: loadout.weapons.map((w) => ({ id: w.item.id, name: w.item.name, twoHanded: !!w.wieldTwoHanded, canTwoHand: !!w.canTwoHand, grip: w.grip, blocked: !!w.gripBlocked })),
+      weapons: loadout.weapons.map((w) => ({ id: w.item.id, name: w.item.name, twoHanded: Boolean(w.wieldTwoHanded), canTwoHand: Boolean(w.canTwoHand), grip: w.grip, blocked: Boolean(w.gripBlocked) })),
       shieldInHand: (loadout.handShields?.length ?? 0) > 0,
       cleaves: num(sys.fight?.cleaves),
       handsUsed: loadout.handsUsed,
@@ -340,12 +340,12 @@ export function snapshotFrame(actor, { loadout = getLoadout(actor) } = {}) {
     hpConditions: conditions.hp,
     formation: formationOf(actor),
     party: partyOf(actor),
-    caster: !!sys.spells?.enabled || poolState(actor).length > 0 || castsByGnosis(classItem),
+    caster: Boolean(sys.spells?.enabled) || poolState(actor).length > 0 || castsByGnosis(classItem),
     cast: castOf(actor),
     pending: pendingChoices(actor).length + openLanguageSlots,
     followers: hirelings,
     timers,
-    hasClass: !!classItem,
+    hasClass: Boolean(classItem),
     unansweredPaths: classItem ? unansweredGroups(classItem.system, actorPaths(actor)).length : 0,
     pins: Array.isArray(sheetFlag(actor).pins) ? sheetFlag(actor).pins : [],
     retainer: inService(actor),
@@ -374,7 +374,7 @@ export function castOf(actor) {
       const { clock, remaining, total } = effectClock(e);
       return { id: e.id, name: e.name, img: e.img ?? null, clock, remaining, total, created: num(e._stats?.createdTime), ended: spellEffectOf(e).ended != null };
     });
-  return { owner: !!actor.isOwner, spells, records };
+  return { owner: Boolean(actor.isOwner), spells, records };
 }
 
 /** The party this character marches in, through the formation feature's own read. */
@@ -429,7 +429,7 @@ export function partyOf(actor) {
         type: h.type,
         onScene: mine.length > 0,
         tokenIds: mine.map((t) => t.id),
-        calamity: !!h.getFlag(MODULE_ID, FLAG_RECORD)?.special?.pendingCalamity,
+        calamity: Boolean(h.getFlag(MODULE_ID, FLAG_RECORD)?.special?.pendingCalamity),
       };
     });
   const summons = summonsOnScene(actor, scene);
@@ -443,7 +443,7 @@ export function partyOf(actor) {
     formation = {
       id: record.id,
       name: record.name ?? "",
-      onScene: !!scene && record.sceneId === scene.id,
+      onScene: Boolean(scene) && record.sceneId === scene.id,
       membersOnScene: realMembers(record).filter((m) => deployedTokens(m, scene).length > 0).length,
     };
   }

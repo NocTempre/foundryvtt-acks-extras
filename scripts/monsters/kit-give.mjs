@@ -82,7 +82,7 @@ async function cellKitOf(stack, kit) {
 async function stampedGoods(bundle, scope) {
   const { goods, missing } = await goodsOfBundle(bundle);
   const stamp = { ref: bundle.uuid, scope };
-  return { missing, goods: goods.map((g) => ({ ...g, flags: { ...(g.flags ?? {}), [MODULE_ID]: { ...(g.flags?.[MODULE_ID] ?? {}), [GIVEN_FLAG]: stamp } } })) };
+  return { missing, goods: goods.map((g) => ({ ...g, flags: { ...g.flags, [MODULE_ID]: { ...g.flags?.[MODULE_ID], [GIVEN_FLAG]: stamp } } })) };
 }
 
 /**
@@ -109,10 +109,10 @@ async function ownsBase(base, ctx, stackKey) {
   const mark = base?.flags?.[MODULE_ID]?.[KIT_BASE_FLAG];
   if (!mark) return false;
   if (mark === ownMark(group, stackKey)) return true;
-  const [groupUuid, key] = String(mark).split("#");
+  const [groupUuid, key] = String(mark).split("#", 2);
   // This group's own stacks are read from the draft, which holds what the batch has changed.
   const stacks = groupUuid === group.uuid ? ctx.stacks : ((groupUuid ? await fromUuid(groupUuid).catch(() => null) : null)?.system?.stacks ?? []);
-  return !stacks.some((s) => s.key === key && s.template?.uuid === base.uuid);
+  return stacks.every((s) => !(s.key === key && s.template?.uuid === base.uuid));
 }
 
 /**
@@ -237,14 +237,14 @@ async function takeOffIn(ctx, stackKey) {
   if (written) {
     const held = (given.itemIds ?? []).filter((id) => base.items.has(id));
     if (held.length) await base.deleteEmbeddedDocuments("Item", held);
-    const update = { ...(given.prior?.values ?? {}), [`flags.${MODULE_ID}.${KIT_BASE_FLAG}`]: ownMark(group, stackKey) };
+    const update = { ...given.prior?.values, [`flags.${MODULE_ID}.${KIT_BASE_FLAG}`]: ownMark(group, stackKey) };
     const extras = `flags.${MODULE_ID}.extras`;
     update[`${extras}.kit`] = given.prior?.extrasKit ? foundry.data.operators.ForcedReplacement.create(given.prior.extrasKit) : unset();
     update[`${extras}.derived.kit`] = given.prior?.derivedKit ? foundry.data.operators.ForcedReplacement.create(given.prior.derivedKit) : unset();
     await base.update(update);
     Object.assign(ctx.extra, applyStackPrototype(ctx.stacks, stackKey, base));
   }
-  if (given.mount) stack.gen = { ...(stack.gen ?? {}), mount: given.priorMount ?? {} };
+  if (given.mount) stack.gen = { ...stack.gen, mount: given.priorMount ?? {} };
   stack.kit = {};
   for (const m of stack.roster ?? []) hideStackKit(m, []);
   ctx.touched.add(stackKey);
@@ -305,7 +305,7 @@ async function giveIn(ctx, stackKey, bundle, { by = "hand" } = {}) {
   // The creature a troop row names as its mount is the stack's mount where the library holds it; a stack's earlier mount is put back on take-off.
   const mount = await mountOf(kit.mount);
   const priorMount = stack.gen?.mount ?? {};
-  if (mount) stack.gen = { ...(stack.gen ?? {}), mount };
+  if (mount) stack.gen = { ...stack.gen, mount };
   stack.kit = { ref: bundle.uuid, name: bundle.name, by, off, cite: kit.cite ?? "", base: base.uuid, itemIds, paths, prior, ...(kit.row ? { row: kit.row } : {}), ...(mount ? { mount: true, priorMount } : {}) };
   // A body with a kit of its own hides the stack kit's items, the new ones included.
   for (const m of stack.roster ?? []) hideStackKit(m, itemIds);
@@ -354,7 +354,7 @@ export async function giveToOfficer(group, bundle, { by = "hand" } = {}) {
 /** Take a body's own kit off: its stamped items, the tombstones it laid over the stack's kit, its stat paths. */
 function clearBodyKit(delta, own) {
   const out = foundry.utils.deepClone(delta ?? {});
-  const hidden = new Set(own.removed ?? []);
+  const hidden = new Set(own.removed);
   if (Array.isArray(out.items)) {
     out.items = out.items.filter((i) => !(i?.flags?.[MODULE_ID]?.[GIVEN_FLAG]?.scope === "body" && i.flags[MODULE_ID][GIVEN_FLAG].ref === own.ref) && !(i?._tombstone && hidden.has(i._id)));
     if (!out.items.length) delete out.items;
@@ -398,7 +398,7 @@ export async function giveToBody(group, stackKey, memberKey, bundle, { by = "han
   if (!member) return refused("noBody");
   if (member.state !== "materialized") return refused("out");
   if (member.kit?.ref) await takeOffBody(group, stackKey, member.key);
-  // eslint-disable-next-line require-atomic-updates -- a fresh read of the member after its kit came off, not a value derived from the stale one
+
   member = group.system.stackOf(stackKey).roster.find((m) => m.key === member.key);
 
   const facts = stackFacts(stack);
@@ -411,7 +411,7 @@ export async function giveToBody(group, stackKey, memberKey, bundle, { by = "han
     current: currentOf(base),
   });
   const delta = foundry.utils.deepClone(member.delta ?? {});
-  const hidden = (heldKit(stack)?.itemIds ?? []).filter((id) => !(delta.items ?? []).some((i) => i?._id === id && i._tombstone));
+  const hidden = (heldKit(stack)?.itemIds ?? []).filter((id) => (delta.items ?? []).every((i) => !(i?._id === id && i._tombstone)));
   delta.items = [...(delta.items ?? []), ...items, ...hidden.map((id) => ({ _id: id, _tombstone: true }))];
   for (const [path, value] of Object.entries(plan.writes)) foundry.utils.setProperty(delta, path, value);
   const paths = Object.keys(plan.writes);

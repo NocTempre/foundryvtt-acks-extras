@@ -364,8 +364,8 @@ export default class MonsterExtras extends foundry.abstract.DataModel {
     const raw = actor?.getFlag(MODULE_ID, FLAG_EXTRAS) ?? {};
     try {
       return MonsterExtras.fromSource(foundry.utils.deepClone(raw), { strict: false });
-    } catch (err) {
-      console.warn(`${MODULE_ID} | could not parse monster extras; using defaults`, err);
+    } catch (error) {
+      console.warn(`${MODULE_ID} | could not parse monster extras; using defaults`, error);
       return new MonsterExtras({});
     }
   }

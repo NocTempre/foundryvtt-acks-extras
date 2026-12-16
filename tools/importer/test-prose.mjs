@@ -34,13 +34,13 @@ const full = entryText(node, "mm.griffon", "MM p.171");
 ok("every paragraph lands", (full.match(/<p>/g) ?? []).length === 3);
 ok("in printed order", full.indexOf("griffon") < full.indexOf("strikes") && full.indexOf("strikes") < full.indexOf("nests"));
 ok("markup characters are escaped, never parsed", full.includes("&lt;fierce&gt; &amp; swift"));
-ok("no raw angle bracket survives from the page", !/<fierce>/.test(full));
-ok("the page reference closes the block", /<p class="acks-extras-importer-cite">MM p\.171<\/p><\/div>$/.test(full));
+ok("no raw angle bracket survives from the page", !full.includes("<fierce>"));
+ok("the page reference closes the block", full.endsWith("<p class=\"acks-extras-importer-cite\">MM p.171</p></div>"));
 ok("exactly one page reference", (full.match(/acks-extras-importer-cite/g) ?? []).length === 1);
 ok("the block is stamped with its entry", full.includes('data-acks-entry="mm.griffon"'));
 
 eq("reading the same node twice writes the same text, so a refresh finds nothing to change", entryText(node, "mm.griffon", "MM p.171"), full);
-ok("a passage with no reference writes its paragraphs and no reference line", !/acks-extras-importer-cite/.test(entryText(node, "mm.griffon", "")) && (entryText(node, "mm.griffon", "").match(/<p>/g) ?? []).length === 3);
+ok("a passage with no reference writes its paragraphs and no reference line", !entryText(node, "mm.griffon", "").includes("acks-extras-importer-cite") && (entryText(node, "mm.griffon", "").match(/<p>/g) ?? []).length === 3);
 ok("a node of blank paragraphs reads as no paragraph at all", nodeParagraphs({ fields: { description: [{ text: "" }, { text: "" }] } }).length === 0);
 
 /* --- sections --- */
@@ -51,9 +51,9 @@ eq("a node with no description yields nothing", nodeParagraphs(null).length, 0);
 eq("plain text joins a section for inline use", nodeText(node, "combat"), "It strikes twice. It nests high.");
 
 /* --- degenerate inputs --- */
-ok("a page that yielded no prose still says where it was read", /cite">RR p\.128</.test(bookText([], "RR p.128", { id: "def.weapon.staff" })));
+ok("a page that yielded no prose still says where it was read", bookText([], "RR p.128", { id: "def.weapon.staff" }).includes('cite">RR p.128<'));
 eq("nothing to say and nowhere to cite is empty, not an empty block", bookText([], ""), "");
-ok("blank paragraphs are dropped, not rendered", !/<p><\/p>/.test(bookText(["", "  ", "real"], "c")));
+ok("blank paragraphs are dropped, not rendered", !bookText(["", "  ", "real"], "c").includes("<p></p>"));
 ok("an id with a quote cannot break out of the attribute", !/data-acks-entry="[^"]*"[^>]*"/.test(bookText([], "c", { id: 'a"b' })));
 eq("escapeText leaves ordinary text alone", escapeText("plain text"), "plain text");
 
@@ -65,10 +65,10 @@ ok("two generated blocks both strip", stripBookText(full + entryText(node, "x", 
 
 /* --- the reference as a link --- */
 const linked = bookText(["A line."], "RR p.111", { id: "def.prof.familiar", book: "rr", page: 113 });
-ok("with a book and a PDF page the reference is a link carrying both", /<p class="acks-extras-importer-cite"><a class="acks-extras-importer-cite-link" href="#" data-book="rr" data-page="113">RR p\.111<\/a><\/p><\/div>$/.test(linked));
+ok("with a book and a PDF page the reference is a link carrying both", linked.endsWith("<p class=\"acks-extras-importer-cite\"><a class=\"acks-extras-importer-cite-link\" href=\"#\" data-book=\"rr\" data-page=\"113\">RR p.111</a></p></div>"));
 ok("the link names the PDF page, not the printed folio", linked.includes('data-page="113"') && !linked.includes('data-page="111"'));
-ok("without a page the reference stays plain text", !/cite-link/.test(bookText(["A line."], "RR p.111", { id: "x", book: "rr" })));
-ok("without a book the reference stays plain text", !/cite-link/.test(bookText(["A line."], "RR p.111", { id: "x", page: 113 })));
+ok("without a page the reference stays plain text", !bookText(["A line."], "RR p.111", { id: "x", book: "rr" }).includes("cite-link"));
+ok("without a book the reference stays plain text", !bookText(["A line."], "RR p.111", { id: "x", page: 113 }).includes("cite-link"));
 ok("a book id with a quote cannot break out of the attribute", bookText([], "RR p.1", { book: 'r"r', page: 1 }).includes('data-book="r&quot;r"'));
 const fromNode = entryText({ ...node, book: "mm", page: 171 }, "mm.griffon", "MM p.169");
 ok("an executed node carries its book and page into the link", fromNode.includes('data-book="mm"') && fromNode.includes('data-page="171"'));
@@ -87,8 +87,8 @@ const pairs = nodeTablePairs(tableNode);
 ok("rows pair with their labels by section, in label order", JSON.stringify(pairs) === JSON.stringify([["First", "One"], ["Second & third", "Two <b>"]]));
 const table = entryTable(tableNode, "rr.games", "RR p.111", ["Game", "Description"]);
 ok("the header words are the register's, the cells the page's, escaped", table.includes("<thead><tr><th>Game</th><th>Description</th></tr></thead>") && table.includes("<td>Second &amp; third</td><td>Two &lt;b&gt;</td>"));
-ok("the table is stamped and closes with the linked reference", table.includes('data-acks-entry="rr.games"') && /data-page="113">RR p\.111<\/a><\/p><\/div>$/.test(table));
-ok("a row with nothing in it is not rendered", !/<tr><td><\/td><td><\/td><\/tr>/.test(bookTable([], [["", ""], ["a", "b"]], "c")));
+ok("the table is stamped and closes with the linked reference", table.includes('data-acks-entry="rr.games"') && table.endsWith("data-page=\"113\">RR p.111</a></p></div>"));
+ok("a row with nothing in it is not rendered", !bookTable([], [["", ""], ["a", "b"]], "c").includes("<tr><td></td><td></td></tr>"));
 eq("no rows and nowhere to cite is empty, not an empty table", bookTable(["x"], [], ""), "");
 eq("a table block is not the Judge's writing either", stripBookText(table).trim(), "");
 
@@ -98,7 +98,6 @@ ok("a PoC citation names the PDF page itself", JSON.stringify(parseCite("MM PDF 
 ok("case and spacing do not matter", parseCite("rr p 5")?.book === "rr");
 eq("a reference to no known book names nobody", parseCite("XYZ p.4"), null);
 eq("prose is not a reference", parseCite("See page 4 of the book"), null);
-
 
 if (failed) { console.error(`\ntest-prose: ${failed} failure(s)`); process.exit(1); }
 console.log("test-prose: all checks passed");

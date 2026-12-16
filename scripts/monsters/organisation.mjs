@@ -356,7 +356,7 @@ function flagLauncherStack(items, onHit) {
     const stack = shotStack({ items: list }, weapon, classifyWeapon(weapon));
     if (!stack) continue;
     for (const other of list) if (other !== stack && other?.flags?.[MODULE_ID]) delete other.flags[MODULE_ID][ITEM_FLAGS.NOCKED];
-    stack.flags = { ...(stack.flags ?? {}), [MODULE_ID]: { ...(stack.flags?.[MODULE_ID] ?? {}), [ITEM_FLAGS.ON_HIT]: onHit, [ITEM_FLAGS.NOCKED]: true } };
+    stack.flags = { ...stack.flags, [MODULE_ID]: { ...stack.flags?.[MODULE_ID], [ITEM_FLAGS.ON_HIT]: onHit, [ITEM_FLAGS.NOCKED]: true } };
     return true;
   }
   return false;
@@ -435,7 +435,7 @@ export function gearPayloads(gear, resolved, { variant = "" } = {}) {
         const melee = w?.system?.melee === true || (w?.system?.melee == null && !w?.system?.missile);
         if (w?.type !== "weapon" || !melee) continue;
         w.flags ??= {};
-        w.flags[MODULE_ID] = { ...(w.flags[MODULE_ID] ?? {}), [ITEM_FLAGS.HOOKED]: true };
+        w.flags[MODULE_ID] = { ...w.flags[MODULE_ID], [ITEM_FLAGS.HOOKED]: true };
         out.hooked++;
       }
     }
@@ -512,7 +512,7 @@ function engagedReachRow(row, f, miss) {
   const found = printed ? matchKinds(printed, Object.keys(MONSTER_TYPES)) : null;
   const kinds = found && found.kinds.length && !found.unresolved.length ? found.kinds : null;
   const condition = text(f.condition) ? matchCondition(f.condition) : null;
-  const held = !!text(f.whileEngaged);
+  const held = Boolean(text(f.whileEngaged));
   if (!kinds) miss("subjectKinds", printed);
   if (!condition) miss("condition", text(f.condition));
   if (!held) miss("whileEngaged");
@@ -650,7 +650,7 @@ export function applyGeneratedLeaderGrade(resolved, { variantOption, org = impor
   const cell = row?.cells?.[mark.variant];
   if (!cell) return null;
   const modifier = cell.dmg ?? 0;
-  const troopKit = !!extras.kit && extras.kit.troop !== UNARMOURED;
+  const troopKit = Boolean(extras.kit) && extras.kit.troop !== UNARMOURED;
   const die = troopKit ? null : diceOf(cell.die);
   const built = leaderCell(variantOption, { ac: cell.ac, hd: cell.hd, hp: cell.hp, dmg: modifier }, {
     ladder,
@@ -667,7 +667,7 @@ export function applyGeneratedLeaderGrade(resolved, { variantOption, org = impor
 
 /** A printed damage cell as a formula, spaces stripped and minus signs plain, or null where it does not read whole as dice (a number alone, or dice with a modifier of their own, count). */
 function diceOf(text) {
-  const formula = String(text ?? "").replace(/\s+/g, "").replace(/[−–—]/g, "-");
+  const formula = String(text ?? "").replaceAll(/\s+/g, "").replaceAll(/[−–—]/g, "-");
   return /^(?:\d*d\d+(?:[+-]\d+)?|\d+)$/i.test(formula) ? formula : null;
 }
 
@@ -696,7 +696,7 @@ function writeGradeDie(items, die, modifier) {
 export function naturalAttackItems(dice, name) {
   const items = [];
   for (const text of Array.isArray(dice) ? dice : []) {
-    const formula = /^\s*(\d*d\d+(?:\s*[+-]\s*\d+)?|\d+)/i.exec(String(text))?.[1]?.replace(/\s+/g, "");
+    const formula = /^\s*(\d*d\d+(?:\s*[+-]\s*\d+)?|\d+)/i.exec(String(text))?.[1]?.replaceAll(/\s+/g, "");
     if (!formula) continue;
     items.push({
       name: name(items.length + 1),
@@ -763,7 +763,7 @@ export function applyGeneratedOrganisation(resolved, { choices = {}, org = impor
   const system = (resolved.system ??= {});
   const role = choices.role ?? STANDARD_ROLE;
   const fights = FIGHTING_ROLES.has(role) && !extras.noncombatant;
-  const record = { ...(extras.organisation ?? {}) };
+  const record = { ...extras.organisation };
   const pick = (grid, rules, key, cite) => {
     const row = org[rules].rows.find((r) => r.key === key);
     const label = org[grid].rows.find((r) => r.key === key)?.label ?? row?.label ?? key;
@@ -793,29 +793,29 @@ export function applyGeneratedOrganisation(resolved, { choices = {}, org = impor
   const built = gearPayloads(gear, resolved, { variant: typeof choices.variant === "string" ? choices.variant : "" });
   if (acBase !== null && (hasTroopAc || traitAc !== null || built.ac !== null)) {
     const value = acBase + (hasTroopAc ? troopAc : 0) + (traitAc ?? 0) + (built.ac ?? 0);
-    system.ac = { ...(system.ac ?? {}), value };
+    system.ac = { ...system.ac, value };
     parts.ac = { base: acBase, troop: hasTroopAc ? troopAc : null, trait: traitAc, ...(built.ac !== null ? { gear: built.ac } : {}), value };
   }
   if (figure(t.attack) !== null) {
     const mod = system.attack?.mod ?? {};
     const melee = addTo(mod.melee, figure(t.attack));
-    system.attack = { ...(system.attack ?? {}), mod: { ...mod, melee, missile: addTo(mod.missile, figure(t.attack)) } };
+    system.attack = { ...system.attack, mod: { ...mod, melee, missile: addTo(mod.missile, figure(t.attack)) } };
     parts.attack = { base: figure(mod.melee) ?? 0, troop: figure(t.attack), trait: null, value: melee };
   }
   if (figure(t.initiative) !== null) {
     const base = figure(system.initiative?.mod) ?? 0;
-    system.initiative = { ...(system.initiative ?? {}), mod: base + figure(t.initiative) };
+    system.initiative = { ...system.initiative, mod: base + figure(t.initiative) };
     parts.initiative = { base, troop: figure(t.initiative), trait: null, value: base + figure(t.initiative) };
   }
   if (figure(t.avoidSurprise) !== null) {
     const base = figure(system.surprise?.avoidsurprise) ?? 0;
-    system.surprise = { ...(system.surprise ?? {}), avoidsurprise: base + figure(t.avoidSurprise) };
+    system.surprise = { ...system.surprise, avoidsurprise: base + figure(t.avoidSurprise) };
     parts.avoidSurprise = { base, troop: figure(t.avoidSurprise), trait: null, value: base + figure(t.avoidSurprise) };
   }
   const moraleBase = figure(system.details?.morale);
   if (!gated && figure(r.morale) !== null && moraleBase !== null) {
     const value = clampScore(moraleBase + figure(r.morale), moraleBounds(MONSTER_TYPE));
-    system.details = { ...(system.details ?? {}), morale: value };
+    system.details = { ...system.details, morale: value };
     parts.morale = { base: moraleBase, troop: null, trait: figure(r.morale), value };
   }
   const mods = system.damage?.mod ?? {};
@@ -823,7 +823,7 @@ export function applyGeneratedOrganisation(resolved, { choices = {}, org = impor
   const meleeBase = mods.melee === null ? null : damageModOf(mods.melee);
   const missileBase = mods.missile === null ? null : damageModOf(mods.missile);
   if (!gated && typeof r.damage === "number" && meleeBase !== null && missileBase !== null) {
-    system.damage = { ...(system.damage ?? {}), mod: { ...mods, melee: meleeBase + r.damage, missile: missileBase + r.damage } };
+    system.damage = { ...system.damage, mod: { ...mods, melee: meleeBase + r.damage, missile: missileBase + r.damage } };
     parts.damage = { base: meleeBase, troop: null, trait: r.damage, value: meleeBase + r.damage };
   }
 
@@ -880,7 +880,7 @@ export function applyGeneratedOrganisation(resolved, { choices = {}, org = impor
     ...(parts.ac?.gear !== undefined ? { gear: built.armourRows } : {}),
     ...parts,
   };
-  if (Object.keys(parts).length) extras.derived = { ...(extras.derived ?? {}), organisation: derived };
+  if (Object.keys(parts).length) extras.derived = { ...extras.derived, organisation: derived };
 
   // The prose: each piece named with its page.
   let lines = "";
@@ -892,8 +892,8 @@ export function applyGeneratedOrganisation(resolved, { choices = {}, org = impor
   }
   for (const g of gear) lines += noteLine({ kind: "gear", label: g.label, cite: g.cite });
   if (lines) {
-    system.details = { ...(system.details ?? {}), biography: `${system.details?.biography ?? ""}${lines}` };
-    extras.description = { ...(extras.description ?? {}), notes: `${extras.description?.notes ?? ""}${lines}` };
+    system.details = { ...system.details, biography: `${system.details?.biography ?? ""}${lines}` };
+    extras.description = { ...extras.description, notes: `${extras.description?.notes ?? ""}${lines}` };
   }
   return Object.keys(parts).length ? derived : null;
 }

@@ -116,7 +116,6 @@ function coerceChoice(spec, value) {
  * @returns {string}
  */
 function coerceText(value) {
-  // eslint-disable-next-line @typescript-eslint/no-base-to-string -- a value that is not text keeps its string form, as an array of lines does
   return value === null || value === undefined ? "" : String(value);
 }
 

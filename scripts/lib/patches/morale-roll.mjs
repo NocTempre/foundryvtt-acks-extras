@@ -80,9 +80,9 @@ function onRollMorale(wrapped, options = {}) {
   if (!provider || !pageEnabled() || skipDialogFor(options?.event)) return core();
   try {
     return provider.open(this, options);
-  } catch (err) {
+  } catch (error) {
     // A page that cannot open must not cost the table its roll.
-    console.error(`${MODULE_ID} | the morale page failed to open; rolling the system's own`, err);
+    console.error(`${MODULE_ID} | the morale page failed to open; rolling the system's own`, error);
     return core();
   }
 }

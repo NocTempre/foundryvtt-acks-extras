@@ -141,6 +141,7 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--acks-sp-2) var(--acks-sp-4);
   padding: var(--acks-sp-3) var(--acks-sp-4);
+
   /* A callout inside the group: one tint step off the ground it opens in. */
   background: var(--acks-tint);
   border-block-end: var(--acks-rule-hair) solid var(--acks-tint-2);
@@ -346,6 +347,7 @@
   border-radius: var(--acks-radius);
   font-size: 0.78em;
   line-height: 1;
+
   /* Untrained: present but clearly inert — the slot still shows. */
   color: var(--acks-ink-faint);
   background: transparent;

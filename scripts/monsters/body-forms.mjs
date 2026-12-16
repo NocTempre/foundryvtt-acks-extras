@@ -49,7 +49,7 @@ export function bodyFormView(stored, loc) {
   if (rows.length && key && !Object.hasOwn(options, key)) options[key] = key;
   const tip = state === "missing" ? loc("bodyForm.page")
     : state === "override" ? loc("bodyForm.judge", { label: field })
-    : cite ? loc("bodyForm.read", { label: field, cite })
-    : field;
+      : cite ? loc("bodyForm.read", { label: field, cite })
+        : field;
   return { imported: rows.length > 0, options, label: rows.find((row) => row.key === key)?.label ?? "", tip };
 }

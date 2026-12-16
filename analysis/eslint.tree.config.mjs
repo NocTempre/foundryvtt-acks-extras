@@ -1,7 +1,9 @@
 // @ts-check
 /**
  * The rules held over every file, whatever the change writes: an identifier
- * nothing binds, an import of a name or a file that is not there, and the
+ * nothing binds, an import of a name or a file that is not there, files that
+ * import each other in a ring, a pattern that can hang or cannot match, markup
+ * written unescaped, and the
  * module's own refusals in `scripts/`, the importer's among them
  * (`eslint.importer.config.mjs`). Each is legal to `node --check` and
  * shows only in a running world.
@@ -12,6 +14,8 @@
  * beyond the language, and an entry is never a way to quiet a finding.
  */
 import { createNodeResolver, importX } from "eslint-plugin-import-x";
+import noUnsanitized from "eslint-plugin-no-unsanitized";
+import * as regexp from "eslint-plugin-regexp";
 import { BOOK_ROLES, folders, MAP_READERS, PARKED } from "./eslint.importer.config.mjs";
 import globals from "./globals.json" with { type: "json" };
 
@@ -52,17 +56,22 @@ const NOTICES = [
 
 export default [
   // A workflow script's body is a function's: its `return` stands at the top level.
-  { ignores: ["**/*.workflow.mjs"] },
+  // `tools/rules-tests/` is this machine's own (gitignored): it quotes the book, and no record may name it.
+  { ignores: ["**/*.workflow.mjs", "tools/rules-tests/**"] },
   {
     files: ["**/*.mjs"],
-    plugins: { "import-x": importX },
+    plugins: { "import-x": importX, "no-unsanitized": noUnsanitized, regexp },
     languageOptions: { globals: readable(globals.shared) },
     settings: { "import-x/resolver-next": [createNodeResolver()] },
     rules: {
+      ...regexp.configs["flat/recommended"].rules,
+      "no-unsanitized/method": "error",
+      "no-unsanitized/property": "error",
       "no-undef": ["error", { typeof: true }],
       "import-x/default": "error",
       "import-x/export": "error",
       "import-x/named": "error",
+      "import-x/no-cycle": "error",
       "import-x/namespace": ["error", { allowComputed: true }],
       // A path from the site's root is a URL a page loads, and no file of that path exists.
       "import-x/no-unresolved": ["error", { ignore: ["^/"] }],

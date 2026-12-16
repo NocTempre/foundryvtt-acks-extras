@@ -108,7 +108,7 @@ export function agePlan(actor, cls = null) {
 export const ageEffects = (actor) => [...(actor?.effects ?? [])].filter(isAgeEffect);
 
 /** Is this the character's age effect? */
-export const isAgeEffect = (effect) => !!effect?.getFlag?.(MODULE_ID, AGE_EFFECT_FLAG);
+export const isAgeEffect = (effect) => Boolean(effect?.getFlag?.(MODULE_ID, AGE_EFFECT_FLAG));
 
 /** The change an effect makes to one score, 0 where it makes none. */
 export function ageChangeOf(effect, score) {
@@ -258,7 +258,7 @@ function touchesRace(changes) {
   if (!flags) return false;
   if (`-=${VITALS_FLAG}` in flags) return true;
   const vitals = flags[VITALS_FLAG];
-  return !!vitals && typeof vitals === "object" && ("race" in vitals || "-=race" in vitals);
+  return Boolean(vitals) && typeof vitals === "object" && ("race" in vitals || "-=race" in vitals);
 }
 
 /** Rewrites the effect on the client that made an update that moved the age or the stated race. */
@@ -268,8 +268,8 @@ async function onActorUpdate(actor, changes, _options, userId) {
   if (!age && !touchesRace(changes)) return;
   try {
     await writeAgeEffect(actor);
-  } catch (err) {
-    console.error(`${MODULE_ID} | the age effect could not be written`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | the age effect could not be written`, error);
   }
 }
 

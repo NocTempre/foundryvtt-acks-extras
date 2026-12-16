@@ -111,7 +111,7 @@ export async function postRepairReport(outcomes) {
   for (const o of outcomes) {
     const check = getRepairCheck(o.id);
     const lines = [
-      // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty summary falls through to the finding's detail
+
       ...o.fixed.map((f) => `<li>${subject(f)}: ${esc(f.summary || f.detail)}</li>`),
       ...o.failed.map((f) => `<li class="acks-extras-repair-failed">${subject(f)}: ${esc(failureText(f))}</li>`),
     ];

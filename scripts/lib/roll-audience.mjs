@@ -58,8 +58,8 @@ export async function showDice(rolls, { whisper = null, blind = false } = {}) {
   for (const roll of [rolls].flat().filter(Boolean)) {
     try {
       await dice3d.showForRoll(roll, user, true, viewers, blind);
-    } catch (err) {
-      console.warn(`${MODULE_ID} | Dice So Nice could not show a roll`, err);
+    } catch (error) {
+      console.warn(`${MODULE_ID} | Dice So Nice could not show a roll`, error);
     }
   }
 }

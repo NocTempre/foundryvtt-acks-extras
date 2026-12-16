@@ -87,7 +87,7 @@ clear();
 
 // The extraction: four reads on the page's own folio, each an action cost, none for the sheathe step.
 const extraction = TABLE_EXTRACTIONS.equipment.tables[SWITCH_TABLE];
-check("the extraction is a prose read on book rr at the movement-actions folio", extraction?.shape === "proseValues" && extraction.book === "rr" && extraction.printedPage === 294 && !!extraction.locate);
+check("the extraction is a prose read on book rr at the movement-actions folio", extraction?.shape === "proseValues" && extraction.book === "rr" && extraction.printedPage === 294 && Boolean(extraction.locate));
 check("it reads the step keys the consumer asks for, none for sheathe", extraction.values.map((v) => v.key).join() === "sheatheDraw,pickUp,readyShield,drop");
 check("every value takes an action cost", extraction.values.every((v) => v.take === "actionCost"));
 check("the list entries are read from their list head and the parenthetical from its own clause", extraction.values.filter((v) => v.listHead).map((v) => v.key).join() === "sheatheDraw,pickUp,readyShield" && !extraction.values.find((v) => v.key === "drop").listHead);
@@ -154,10 +154,10 @@ check("the importer may locate the flag", LOCATABLE_FIELDS.waived === "flag");
 
 // The abilities bridge sets no domain for it: nothing reads a name-keyed grant.
 const bridgeSource = fs.readFileSync(new URL("equipment/abilities-bridge.mjs", S), "utf8");
-check("the abilities bridge no longer adds the free-swap domain by name", !/FREE_SWAP/.test(bridgeSource));
+check("the abilities bridge no longer adds the free-swap domain by name", !bridgeSource.includes("FREE_SWAP"));
 
 // The table is declared where the validate gate reads it from, as a literal.
 const moduleSource = fs.readFileSync(new URL("equipment/module.mjs", S), "utf8");
-check("module.mjs declares the table with expectTables", /expectTables\(RULEDATA_DOC, \["weaponSwitch"\]\)/.test(moduleSource));
+check("module.mjs declares the table with expectTables", moduleSource.includes('expectTables(RULEDATA_DOC, ["weaponSwitch"])'));
 
 console.log(`test-switch-costs: ${pass} checks passed.`);

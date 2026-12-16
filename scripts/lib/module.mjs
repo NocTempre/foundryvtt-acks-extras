@@ -418,9 +418,11 @@ const localImpl = Object.freeze({
    * harnessing and lashed-on cargo are all this one flag.
    */
   attachment,
-  /** Mount binding: mountOf / riderOf / isMounted / mountActor / dismount /
+  /**
+   * Mount binding: mountOf / riderOf / isMounted / mountActor / dismount /
    *  unseat — the rider-role FACADE over `attachment`, kept for the
-   *  mounted-combat vocabulary. */
+   *  mounted-combat vocabulary.
+   */
   mount,
   /**
    * Capacity over any document (capacity.mjs): capacity6/load6/overCapacity
@@ -537,9 +539,11 @@ const localImpl = Object.freeze({
   itemModel,
   /** System actor reads: abilityMod / classLevel / monsterHd / hitDiceOrLevel. */
   actorRead,
-  /** The printed "Follower Card": build context, render to HTML, the sheet, the
+  /**
+   * The printed "Follower Card": build context, render to HTML, the sheet, the
    *  template, and setSheet(actor, useCard) — the one sanctioned card↔full
-   *  switch (consumed by the henchmen roster's bulk buttons). */
+   *  switch (consumed by the henchmen roster's bulk buttons).
+   */
   followerCard: {
     context: followerCardContext,
     render: renderFollowerCard,
@@ -904,7 +908,7 @@ Hooks.once("init", () => {
   // other sheets include as partials by path.
   foundry.applications.handlebars
     .loadTemplates([FOLLOWER_CARD_TEMPLATE, `modules/${MODULE_ID}/templates/lib/station-chip.hbs`, COIN_ORDER_TEMPLATE, BUCKET_ROW_TEMPLATE, BUCKET_TEMPLATE, `modules/${MODULE_ID}/templates/lib/item-reach-strip.hbs`, `modules/${MODULE_ID}/templates/lib/item-run-row.hbs`, `modules/${MODULE_ID}/templates/lib/gear-effect-rows.hbs`, `modules/${MODULE_ID}/templates/lib/disguise-section.hbs`, ...FRAME_TEMPLATES])
-    .catch((err) => console.warn(`${MODULE_ID} | lib template preload skipped`, err));
+    .catch((error) => console.warn(`${MODULE_ID} | lib template preload skipped`, error));
 
   // The Surprise Matrix's results on one card (patches/surprise-card.mjs; docs/lib/DECISIONS.md,
   // "2026-08-11 — Surprise results consolidate onto one card"). Read at click
@@ -975,7 +979,7 @@ Hooks.once("init", () => {
     type: Boolean,
     default: true,
     onChange: () =>
-      syncSceneTokens(game.scenes?.current).catch((err) => console.warn(`${MODULE_ID} | scene sense sync failed`, err)),
+      syncSceneTokens(game.scenes?.current).catch((error) => console.warn(`${MODULE_ID} | scene sense sync failed`, error)),
   });
 
   // Whether this module may write to game.time (world-time.mjs). Registered
@@ -1080,7 +1084,7 @@ Hooks.once("init", () => {
   registerUiPresetSettings({ onLookChange: applyLook });
   Hooks.once("ready", () => {
     refreshSheetDefaults();
-    promptUiPreset().catch((err) => console.error(`${MODULE_ID} | the UI preset prompt failed`, err));
+    promptUiPreset().catch((error) => console.error(`${MODULE_ID} | the UI preset prompt failed`, error));
   });
 
   // A Judge is told when the world calendar's day is not the day the rules count in.
@@ -1252,8 +1256,8 @@ Hooks.on("renderApplicationV2", (app, element) => {
   if (!root?.querySelectorAll || !doc?.effects?.get) return;
   try {
     lockManagedEffectRows(doc, root);
-  } catch (err) {
-    console.error(`${MODULE_ID} | locking managed effect rows failed; core's controls stand`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | locking managed effect rows failed; core's controls stand`, error);
   }
 });
 
@@ -1445,13 +1449,13 @@ Hooks.once("ready", () => {
 // GM alone, since token updates are GM writes.
 Hooks.on("createToken", (tokenDoc) => {
   if (game.system?.id !== "acks" || !isPrimaryGM()) return;
-  syncTokenFromActor(tokenDoc).catch((err) => console.error(`${MODULE_ID} | token sense sync failed`, err));
+  syncTokenFromActor(tokenDoc).catch((error) => console.error(`${MODULE_ID} | token sense sync failed`, error));
 });
 
 for (const hook of ["createItem", "updateItem", "deleteItem"]) {
   Hooks.on(hook, (item) => {
     if (game.system?.id !== "acks" || !item?.parent?.id) return;
-    syncActorTokens(item.parent).catch((err) => console.warn(`${MODULE_ID} | actor sense sync failed`, err));
+    syncActorTokens(item.parent).catch((error) => console.warn(`${MODULE_ID} | actor sense sync failed`, error));
     if (item.effects?.size) relightPartyOf(item.parent);
   });
 }
@@ -1460,7 +1464,7 @@ for (const hook of ["createActiveEffect", "updateActiveEffect", "deleteActiveEff
   Hooks.on(hook, (effect) => {
     const actor = effect?.parent instanceof Actor ? effect.parent : effect?.parent?.parent;
     if (game.system?.id !== "acks" || !actor?.id) return;
-    syncActorTokens(actor).catch((err) => console.warn(`${MODULE_ID} | actor sense sync failed`, err));
+    syncActorTokens(actor).catch((error) => console.warn(`${MODULE_ID} | actor sense sync failed`, error));
     relightPartyOf(actor);
   });
 }
@@ -1475,14 +1479,14 @@ Hooks.on("preCreateActor", (doc) => clearNewOnModuleType(doc));
 Hooks.on("updateActor", (actor, changes) => {
   if (game.system?.id !== "acks") return;
   if (!foundry.utils.hasProperty(changes, `flags.${MODULE_ID}`)) return;
-  syncActorTokens(actor).catch((err) => console.warn(`${MODULE_ID} | actor sense sync failed`, err));
+  syncActorTokens(actor).catch((error) => console.warn(`${MODULE_ID} | actor sense sync failed`, error));
 });
 
 /* A Judge's edit of the light or senses table (an override, its clear, an
  * import) re-derives every scene's tokens from the new figures, on the primary GM. */
 Hooks.once("ready", () => {
   if (game.system?.id !== "acks") return;
-  onSyncTablesMoved(() => syncWorldTokens().catch((err) => console.error(`${MODULE_ID} | token sync after a table edit failed`, err)));
+  onSyncTablesMoved(() => syncWorldTokens().catch((error) => console.error(`${MODULE_ID} | token sync after a table edit failed`, error)));
 });
 
 /* Catch up a scene the GM was not on when any of the above happened. The first
@@ -1493,7 +1497,7 @@ Hooks.on("canvasReady", (canvas) => {
   const scene = canvas?.scene;
   primaryGMSettled()
     .then((primary) => primary && syncSceneTokens(scene))
-    .catch((err) => console.error(`${MODULE_ID} | scene sense sync failed`, err));
+    .catch((error) => console.error(`${MODULE_ID} | scene sense sync failed`, error));
 });
 
 // Night Vision's reach depends on a light nobody's sheet tracks, so these
@@ -1504,7 +1508,7 @@ const flushNightVision = foundry.utils.debounce(() => {
   const scenes = [...pendingNightVision];
   pendingNightVision.clear();
   for (const scene of scenes) {
-    syncNightVisionTokens(scene).catch((err) => console.error(`${MODULE_ID} | night vision sync failed`, err));
+    syncNightVisionTokens(scene).catch((error) => console.error(`${MODULE_ID} | night vision sync failed`, error));
   }
 }, 250);
 const relightNightVision = (scene) => {
@@ -1582,7 +1586,7 @@ Hooks.on("updateSetting", relightFormations);
 export async function setFollowerSheet(actor, useCard) {
   if (!actor || !FOLLOWER_TYPES.has(actor.type) || !actor.isOwner) return false;
   const isCard = actor.getFlag("core", "sheetClass") === FOLLOWER_SHEET_KEY;
-  if (isCard === !!useCard) return false;
+  if (isCard === Boolean(useCard)) return false;
   if (useCard) {
     await actor.setFlag("core", "sheetClass", FOLLOWER_SHEET_KEY);
     return true;
@@ -1602,7 +1606,7 @@ Hooks.on("getActorContextOptions", (application, options) => {
       icon: '<i class="fa-solid fa-address-card"></i>',
       visible: (li) => {
         const actor = actorFor(li);
-        return !!actor && actor.isOwner && FOLLOWER_TYPES.has(actor.type) && actor.getFlag("core", "sheetClass") !== FOLLOWER_SHEET_KEY;
+        return Boolean(actor) && actor.isOwner && FOLLOWER_TYPES.has(actor.type) && actor.getFlag("core", "sheetClass") !== FOLLOWER_SHEET_KEY;
       },
       onClick: (_event, li) => setFollowerSheet(actorFor(li), true),
     },
@@ -1611,7 +1615,7 @@ Hooks.on("getActorContextOptions", (application, options) => {
       icon: '<i class="fa-solid fa-file-lines"></i>',
       visible: (li) => {
         const actor = actorFor(li);
-        return !!actor && actor.isOwner && actor.getFlag("core", "sheetClass") === FOLLOWER_SHEET_KEY;
+        return Boolean(actor) && actor.isOwner && actor.getFlag("core", "sheetClass") === FOLLOWER_SHEET_KEY;
       },
       onClick: (_event, li) => setFollowerSheet(actorFor(li), false),
     },

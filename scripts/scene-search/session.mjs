@@ -128,12 +128,12 @@ export async function writeEntryState(formation, entry, patch) {
   if (!game.user?.isGM) return false;
   if (entry.source === "thing") {
     const world = readWorld(formation);
-    return !!world && !!(await updateThingOn(world.place, entry.id, { state: patch }));
+    return Boolean(world) && Boolean(await updateThingOn(world.place, entry.id, { state: patch }));
   }
   if (entry.source === "body") {
     const session = readSession(formation);
     if (!session?.bodies.some((b) => b.id === entry.id)) return false;
-    const bodies = session.bodies.map((b) => (b.id === entry.id ? { ...b, state: { ...(b.state ?? {}), ...structuredClone(patch) } } : b));
+    const bodies = session.bodies.map((b) => (b.id === entry.id ? { ...b, state: { ...b.state, ...structuredClone(patch) } } : b));
     return writeSession(formation, { ...session, bodies });
   }
   return false;
@@ -157,7 +157,7 @@ export async function logCheck(formation, row) {
 export function reachContext(formation, session) {
   const token = getPartyToken(freshOf(formation));
   const scene = token?.parent ?? null;
-  const onScene = !!scene && (!session?.sceneId || scene.id === session.sceneId);
+  const onScene = Boolean(scene) && (!session?.sceneId || scene.id === session.sceneId);
   return {
     searchReachFeet: trapFigures().searchFeet,
     feetPerPixel: sceneFeetPerPixel(scene) || null,

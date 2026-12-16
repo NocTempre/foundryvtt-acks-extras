@@ -12,6 +12,7 @@
     "validate": "node tools/validate.mjs",
     "validate:lang": "node tools/validate-lang.mjs",
     "analyze": "node analysis/gate.mjs",
+    "analyze:fix": "node analysis/gate.mjs --fix",
     "prepare": "git config core.hooksPath .githooks",
     "test": "node tools/run-tests.mjs",
     "test:tree": "node tools/run-tests.mjs --rules",

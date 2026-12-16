@@ -43,7 +43,7 @@ const uuidOf = (docOrUuid) => (typeof docOrUuid === "string" ? docOrUuid : (docO
 /** Is this place held by any domain in the world? The empty-location prune asks this before it deletes. */
 export function holdsPlace(placeOrUuid) {
   const uuid = uuidOf(placeOrUuid);
-  return !!uuid && allDomains().some((d) => d.system.holdsPlace(uuid));
+  return Boolean(uuid) && allDomains().some((d) => d.system.holdsPlace(uuid));
 }
 
 /** The domains holding exactly this place — normally one. */
@@ -111,8 +111,8 @@ export async function shelfRealmReady(domain) {
       }
     }
     await Promise.all([...byPack].map(([pack, ids]) => loadIds(pack, ids).catch(() => [])));
-  } catch (err) {
-    console.warn(`${MODULE_ID} | domain shelf: the realm could not be loaded`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | domain shelf: the realm could not be loaded`, error);
   }
 }
 

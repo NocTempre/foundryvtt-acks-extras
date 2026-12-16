@@ -61,7 +61,7 @@ globalThis.game = {
   i18n: { localize: (k) => k, format: (k) => k, has: () => true },
 };
 globalThis.fromUuidSync = (uuid) => {
-  const [kind, actorId, , itemId] = String(uuid).split(".");
+  const [kind, actorId, , itemId] = String(uuid).split(".", 4);
   return kind === "Actor" ? (worldActors.get(actorId)?.items.get(itemId) ?? null) : null;
 };
 
@@ -106,7 +106,7 @@ function makeActor({ id, name = id, type = "character", items = [] }) {
   };
   actor.getFlag = (scope, key) => actor.flags?.[scope]?.[key];
   actor.setFlag = async (scope, key, value) => {
-    actor.flags = { ...actor.flags, [scope]: { ...(actor.flags?.[scope] ?? {}), [key]: value } };
+    actor.flags = { ...actor.flags, [scope]: { ...actor.flags?.[scope], [key]: value } };
     fire("updateActor", actor, { flags: { [scope]: { [key]: value } } });
     return actor;
   };
@@ -338,7 +338,7 @@ function placeToken(base, { id, scene = "s1", bound = null }) {
     items: new Coll(),
     getFlag: (scope, key) => (own(scope, key) ? delta.flags[scope][key] : base.getFlag(scope, key)),
     setFlag: async (scope, key, value) => {
-      delta.flags = { ...delta.flags, [scope]: { ...(delta.flags[scope] ?? {}), [key]: value } };
+      delta.flags = { ...delta.flags, [scope]: { ...delta.flags[scope], [key]: value } };
       fire("updateActor", actor, { flags: { [scope]: { [key]: value } } });
       return actor;
     },

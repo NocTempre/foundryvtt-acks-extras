@@ -500,7 +500,7 @@ export async function writeKeyedRegionPlace(bookId, id, run) {
 async function nameMarketPlace(place, entryId, printed, cite, repair, pairs, market) {
   const stored = { ...place.toObject(), uuid: place.uuid };
   const flag = stored.flags?.[MODULE_ID]?.cookbook ?? {};
-  const merged = !!repair && "decision" in repair;
+  const merged = Boolean(repair) && "decision" in repair;
   let update;
   if (flag.id === entryId || flag.printedBy === entryId) {
     const planned = rowBlockPatch(stored, { id: entryId, name: printed, cite }, { decision: merged ? repair.decision : null });
@@ -687,9 +687,9 @@ export async function cookbookImportMarketProfiles({ books: only = null, repair 
             continue;
           }
           const corrected = errata[profile.market] ?? null;
-          const merged = !!repair && "decision" in repair;
-          const force = merged ? marketTakes(place, profile, source, { corrected: !!corrected, repair, cite: e.cite ?? "" }) : !!repair?.force;
-          const { update, wrote } = marketProfileUpdate(place.system?.market ?? null, profile, source, { corrected: !!corrected, force });
+          const merged = Boolean(repair) && "decision" in repair;
+          const force = merged ? marketTakes(place, profile, source, { corrected: Boolean(corrected), repair, cite: e.cite ?? "" }) : Boolean(repair?.force);
+          const { update, wrote } = marketProfileUpdate(place.system?.market ?? null, profile, source, { corrected: Boolean(corrected), force });
           if (Object.keys(update).length) {
             await place.update(update);
             // A forced or merged repair counts each place it wrote a profile onto, once.

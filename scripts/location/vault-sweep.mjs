@@ -103,9 +103,9 @@ async function depositLedger(character, ledger) {
   await character.unsetFlag(MODULE_ID, FLAG_PENDING_DEPOSIT);
 
   // A coin row that was pure bank balance is now an empty stack; drop it.
-  const spent = ledger.map((e) => e.sourceItemId);
+  const spent = new Set(ledger.map((e) => e.sourceItemId));
   const empties = character.items
-    .filter((i) => spent.includes(i.id) && i.type === ITEM_TYPE.money)
+    .filter((i) => spent.has(i.id) && i.type === ITEM_TYPE.money)
     .filter((i) => !(Number(i.system?.quantity ?? 0) > 0) && !(Number(i.system?.quantitybank ?? 0) > 0))
     .map((i) => i.id);
   if (empties.length) await character.deleteEmbeddedDocuments("Item", empties);
@@ -128,7 +128,7 @@ function carriers(only = null) {
     for (const token of scene.tokens ?? []) {
       if (token.actorLink) continue;
       const rows = token._source?.delta?.items ?? [];
-      if (!rows.some((i) => i?.type === ITEM_TYPE.money && Number(i.system?.quantitybank) > 0)) continue;
+      if (rows.every((i) => !(i?.type === ITEM_TYPE.money && Number(i.system?.quantitybank) > 0))) continue;
       if (token.actor) out.push(token.actor);
     }
   }
@@ -148,7 +148,7 @@ async function unbank(actor) {
       await actor.updateEmbeddedDocuments(
         "Item",
         ledger.map((e) => ({
-          _id: e.sourceItemId,
+          "_id": e.sourceItemId,
           "system.quantity": coinCount(actor.items.get(e.sourceItemId)) + e.quantity,
           "system.quantitybank": 0,
         })),
@@ -196,7 +196,7 @@ export async function runVaultSweep({ announce = true, only = null } = {}) {
 
 const SWEEP_HANDLER = "vaultSweep";
 registerHandler(SWEEP_HANDLER, ({ announce = true, only = null, requestUserId = null } = {}) =>
-  requestUserId ? null : queueSweep({ announce, only: only ? new Set(only) : null })
+  requestUserId ? null : queueSweep({ announce, only: only ? new Set(only) : null }),
 );
 
 /** This client's sweeps, which run one at a time. */
@@ -226,7 +226,7 @@ async function sweepNow({ announce, only }) {
     // Claim and zero in ONE write.
     await character.update({
       [`flags.${MODULE_ID}.${FLAG_PENDING_DEPOSIT}`]: ledger,
-      items: ledger.map((e) => ({ _id: e.sourceItemId, "system.quantitybank": 0 })),
+      items: ledger.map((e) => ({ "_id": e.sourceItemId, "system.quantitybank": 0 })),
     });
 
     const vault = await depositLedger(character, ledger);

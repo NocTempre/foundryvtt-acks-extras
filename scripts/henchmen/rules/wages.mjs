@@ -25,7 +25,7 @@ export function henchmanWage(level) {
 
 /** True where a table `henchmanWage` reads is imported, so its 0 is a wage and not an absence. */
 export function henchmanWageImported() {
-  return !!(optTable("wages", "henchmanWageByLevel")?.byLevel || optTable("availability", "henchmanAvailability")?.rows);
+  return Boolean(optTable("wages", "henchmanWageByLevel")?.byLevel || optTable("availability", "henchmanAvailability")?.rows);
 }
 
 /** The page of the table `henchmanWage` reads, in the same order it reads them; null where neither is imported or the layer read records none. */
@@ -133,7 +133,7 @@ export function henchmanLimitBase() {
 }
 
 /** The mercenary-officer title from a specialist type ("mercOfficerCaptain" → "captain"), "" for any other type. */
-export const officerTitle = (specialistType) => (String(specialistType ?? "").match(/^mercOfficer(.+)$/i)?.[1] ?? "").toLowerCase();
+export const officerTitle = (specialistType) => ((/^mercOfficer(.+)$/i.exec(String(specialistType ?? "")))?.[1] ?? "").toLowerCase();
 
 /**
  * The permanent morale bonuses a level gain earns (RR 166), as rungs
@@ -193,7 +193,7 @@ export function maxHenchmanLevel(employerLevel, isDomainRuler = false) {
   if (isDomainRuler) return Math.max(0, employerLevel - 1);
   const rungs = optTable("wages", "employerLevelCap")?.rungs;
   const rung = (Array.isArray(rungs) ? rungs : []).find(
-    (r) => Number.isInteger(r?.min) && Number.isInteger(r?.cap) && employerLevel >= r.min && (r.max === null || employerLevel <= r.max)
+    (r) => Number.isInteger(r?.min) && Number.isInteger(r?.cap) && employerLevel >= r.min && (r.max === null || employerLevel <= r.max),
   );
   if (!rung) return null;
   if (rung.max !== null) return rung.cap;
@@ -318,7 +318,7 @@ export function resolveShare(own, imported) {
 export function signingBonusBonuses() {
   const table = optTable("influence", "bribeTiers");
   const bonuses = [1, 2, 3].map((tier) => table?.[`tier${tier}`]);
-  if (!bonuses.every((n) => Number.isInteger(n) && n > 0) || new Set(bonuses).size !== 3) return null;
+  if (bonuses.some((n) => !(Number.isInteger(n) && n > 0)) || new Set(bonuses).size !== 3) return null;
   return { 1: bonuses[0], 2: bonuses[1], 3: bonuses[2] };
 }
 

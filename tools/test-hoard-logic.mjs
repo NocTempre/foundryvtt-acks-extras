@@ -191,7 +191,7 @@ eq(deal.audit, [
   { where: "ZZ9.jewelry", expr: "1d4", sides: 4, min: 1, max: 4, total: 3, cite: "INV thrown list", valueGp: 30, value: true },
 ], "the band throw and the value throw are both audited, the second marked as the value's");
 eq(dealThrown(3, 9).cards[0].valueGp, 9, "a dice expression alone is the worth as thrown");
-eq(dealThrown(4, 11).cards[0].valueGp, 11000, "the figure may carry a thousands comma and the sign may be an x");
+eq(dealThrown(4, 11).cards[0].valueGp, 11_000, "the figure may carry a thousands comma and the sign may be an x");
 eq(dealThrown(5, 9).cards[0].valueGp, 900, "a modifier and a star sign are read, the range running to the modifier");
 const plain = dealThrown(6);
 eq([plain.errors, plain.cards[0].valueGp, plain.audit.length], [[], 75, 1], "a plain figure beside the throws is not thrown");

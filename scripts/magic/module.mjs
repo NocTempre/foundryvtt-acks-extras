@@ -132,8 +132,8 @@ Hooks.once("init", () => {
   Hooks.on(TEMPLATE_HOOKS.RESOLVED, ({ resolved }) => {
     try {
       fillGeneratedRepertoire(resolved);
-    } catch (err) {
-      console.warn(`${MODULE_ID} | repertoire draw skipped`, err);
+    } catch (error) {
+      console.warn(`${MODULE_ID} | repertoire draw skipped`, error);
     }
   });
 
@@ -148,38 +148,38 @@ Hooks.once("init", () => {
       `modules/${MODULE_ID}/templates/lib/effect-row-editor.hbs`,
       ...RESEARCH_TEMPLATES,
     ]);
-  } catch (err) {
-    console.warn(`${MODULE_ID} | magic template preload skipped`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | magic template preload skipped`, error);
   }
   // The rules over what a summoning spell may call ride lib's summons.
   try {
     registerCastSummon();
-  } catch (err) {
-    console.error(`${MODULE_ID} | the summoning rules could not register`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | the summoning rules could not register`, error);
   }
   // A spell with effect rows, and every summoning spell, is cast through a dialog, a card and an applier.
   try {
     registerCastSpell({ classFor: classForActor, classForAsync: classForActorAsync });
-  } catch (err) {
-    console.error(`${MODULE_ID} | the spell cast could not register`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | the spell cast could not register`, error);
   }
   // The ceremonial invocation throw: the gnostic tradition's procedure on the cast, and the Mortal Wounds press of its card.
   try {
     registerGnosis({ capAt: casting.traditionCapAt, classFor: classForActor });
-  } catch (err) {
-    console.error(`${MODULE_ID} | the gnosis procedure could not register`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | the gnosis procedure could not register`, error);
   }
   // Purify's card, which draws its Undo per seat.
   try {
     registerPurifyCard();
-  } catch (err) {
-    console.error(`${MODULE_ID} | the purify card could not register`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | the purify card could not register`, error);
   }
   // A spell the cast window declines, cast by a class that casts from a list, is refused a Player and spends the list's slot.
   try {
     registerCastGate({ classFor: classForActor, classForAsync: classForActorAsync });
-  } catch (err) {
-    console.error(`${MODULE_ID} | the cast gate could not register`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | the cast gate could not register`, error);
   }
   // What a character can cast is one register in lib: the repertoire is a source, and magic decides what a cast would write on its caster.
   try {
@@ -190,60 +190,60 @@ Hooks.once("init", () => {
       makeRepertoireReady({ classForAsync: classForActorAsync }),
     );
     registerSpellReach(selfReach, selfReachReady);
-  } catch (err) {
-    console.error(`${MODULE_ID} | the castable-spell register could not be filled`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | the castable-spell register could not be filled`, error);
   }
   // A spell attack whose damage row states no die asks for one, and offers the Judge the die for every copy.
   try {
     registerSpellDiePrompt();
-  } catch (err) {
-    console.error(`${MODULE_ID} | the spell damage prompt could not register`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | the spell damage prompt could not register`, error);
   }
   // A recurring row's prompt is posted at its turn by lib's turn hooks, and its Save, Roll and Next round
   // presses are relayed to the GM's client.
   try {
     registerCastRecur();
-  } catch (err) {
-    console.error(`${MODULE_ID} | the recurring prompts could not register`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | the recurring prompts could not register`, error);
   }
   // A cast held by concentration ends in one funnel on the client that deleted the caster's
   // record; a spell declared in a fight lapses, is lost or resolves through its own hooks.
   try {
     registerCastHeld();
     registerCastDeclare();
-  } catch (err) {
-    console.error(`${MODULE_ID} | the concentration and declaration hooks could not register`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | the concentration and declaration hooks could not register`, error);
   }
   // A sealed door is unlocked by the active GM's client when its cast ends.
   try {
     registerCastSeal();
-  } catch (err) {
-    console.error(`${MODULE_ID} | the door seal could not register`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | the door seal could not register`, error);
   }
   // A summoning's cast that runs out on the world clock tells its caster's
   // owners and the GMs, with a Dismiss for what it left standing.
   try {
     registerCastExpiry();
-  } catch (err) {
-    console.error(`${MODULE_ID} | the cast-end watch could not register`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | the cast-end watch could not register`, error);
   }
   // A seat that cannot write an actor's power ledger asks the GM's client to.
   try {
     registerPower();
-  } catch (err) {
-    console.error(`${MODULE_ID} | the power ledger could not register`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | the power ledger could not register`, error);
   }
   // A seat that cannot write a location's research record asks the GM's client to.
   try {
     registerProjects();
-  } catch (err) {
-    console.error(`${MODULE_ID} | the research record could not register`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | the research record could not register`, error);
   }
   // A Player's seat asks the GM's client to mark a blood sacrifice's victims dead.
   try {
     registerSacrifice();
-  } catch (err) {
-    console.error(`${MODULE_ID} | the blood sacrifice could not register`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | the blood sacrifice could not register`, error);
   }
   console.log(`${MODULE_ID} | initialised (spell primitive ready)`);
 });
@@ -266,9 +266,9 @@ Hooks.once("ready", async () => {
   const AE_PARTIAL = "systems/acks/templates/items/v2/common/item-active-effects.hbs";
   try {
     await foundry.applications.handlebars.loadTemplates([AE_PARTIAL]);
-  } catch (err) {
+  } catch (error) {
     globalThis.Handlebars?.registerPartial?.(AE_PARTIAL, "");
-    console.warn(`${MODULE_ID} | the system no longer ships ${AE_PARTIAL}; the Mechanics tab renders without the Active Effects block.`, err);
+    console.warn(`${MODULE_ID} | the system no longer ships ${AE_PARTIAL}; the Mechanics tab renders without the Active Effects block.`, error);
   }
 
   AcksSpellSheet = createSpellSheet(Base);

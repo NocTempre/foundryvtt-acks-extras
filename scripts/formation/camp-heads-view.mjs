@@ -34,7 +34,7 @@ const LANG_PREFIX = "ACKS-FORMATION";
  */
 function hoursBite(t, fx) {
   const band = t.weather?.temperature ?? "";
-  return exposureBites(band) || heatBurden({ band }).armourAt != null || !!fx.sunburn;
+  return exposureBites(band) || heatBurden({ band }).armourAt != null || Boolean(fx.sunburn);
 }
 
 /**
@@ -67,7 +67,7 @@ export function campHeadsView(formation, t, { isGM, gmConnected }) {
       actorId: member.actorId,
       name: actor.name,
       ...head,
-      editable: !!actor.isOwner,
+      editable: Boolean(actor.isOwner),
       dawn,
     };
   });

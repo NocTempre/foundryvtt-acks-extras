@@ -189,8 +189,8 @@ async function loadCoreTables() {
   try {
     const res = await fetch(foundry.utils.getRoute(CORE_TABLES));
     return res.ok ? indexCoreTables(await res.json()) : null;
-  } catch (err) {
-    console.warn(`${MODULE_ID} | core's wound tables could not be read; wounds record without a table key`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | core's wound tables could not be read; wounds record without a table key`, error);
     return null;
   }
 }
@@ -318,7 +318,7 @@ const changeFields = (row) => (row.brought ? { system: { changes: row.changes } 
  * @param {ChatMessage} message a card flagged `flags.acks.mortalWounds`
  * @returns {Promise<ActiveEffect|null>}
  */
-export const recordWound = characterSheetSets.wounds.command(async function recordWound(actor, message) {
+export const recordWound = characterSheetSets.wounds.command(async (actor, message) => {
   const existing = woundForMessage(actor, message.uuid);
   if (existing) return existing;
   const result = message.flags?.acks?.rollResult ?? {};
@@ -347,7 +347,7 @@ export function hasRow(effect) {
   const record = woundOf(effect);
   const join = record ? woundJoin(record) : null;
   const cell = join ? woundCell(join) : null;
-  return !!cell && cell.applied !== "none";
+  return Boolean(cell) && cell.applied !== "none";
 }
 
 /** Whether a wound already carries statuses or changes, which the press would overwrite. */
@@ -362,7 +362,7 @@ export const holdsMechanics = (effect) => (effect?.statuses?.size ?? 0) > 0 || (
  * @param {ActiveEffect} effect a wound on a character
  * @returns {Promise<boolean>}
  */
-export const applyRow = characterSheetSets.wounds.command(async function applyRow(effect) {
+export const applyRow = characterSheetSets.wounds.command(async (effect) => {
   const record = isWoundEffect(effect) ? woundOf(effect) : null;
   const row = record && effect.parent ? await rowFor(effect.parent, record) : null;
   if (!row) return false;
@@ -397,7 +397,7 @@ export const applyRow = characterSheetSets.wounds.command(async function applyRo
  * @param {string} key the score picked
  * @returns {Promise<boolean>}
  */
-export const pickPrime = characterSheetSets.wounds.command(async function pickPrime(effect, key) {
+export const pickPrime = characterSheetSets.wounds.command(async (effect, key) => {
   const record = isWoundEffect(effect) ? woundOf(effect) : null;
   const join = record ? woundJoin(record) : null;
   const cell = join ? woundCell(join) : null;
@@ -415,7 +415,7 @@ export const pickPrime = characterSheetSets.wounds.command(async function pickPr
   const held = foundry.utils.deepClone(Array.from((inSystem ? effect._source.system.changes : effect._source.changes) ?? []));
   for (const gone of record.prime.changes) {
     const at = held.findIndex((c) => c.key === gone.key && c.type === gone.type && String(c.value) === String(gone.value));
-    if (at >= 0) held.splice(at, 1);
+    if (at !== -1) held.splice(at, 1);
   }
   held.push(...mech.prime.changes.map((c) => ({ ...c })));
   const base = `flags.${MODULE_ID}.${WOUND_FLAG}`;
@@ -478,7 +478,7 @@ export function labelText(label) {
       const note = [label.detail, label.situational ? one("situational") : "", label.hand ? one("byHand") : ""].filter(Boolean).join(", ");
       return `${one(`roll.${label.roll}`, { figure: figureText(label.figure, "add", label.unit) })}${note ? ` (${note})` : ""}`;
     }
-    case "score": return `${one(label.ac ? "scoreAc" : "score", { attr: SCORE_NAME(label.attr), change: figureText(label.figure, label.op) })}`;
+    case "score": return one(label.ac ? "scoreAc" : "score", { attr: SCORE_NAME(label.attr), change: figureText(label.figure, label.op) });
     case "rolled": return one("rolled", { attr: SCORE_NAME(label.attr), formula: String(label.formula).replace(/^-/, ""), result: signed(label.result) });
     case "movement": return one(label.of === "expedition" ? "expedition" : "movement", { change: figureText(label.figure, label.op) });
     case "load": return one("load", { stone: Math.round((Number(label.sixths) / 6) * 100) / 100 });
@@ -589,7 +589,7 @@ function deathCell(effect, record) {
     line: loc("wounds.death.line", { every: clock.every }),
     date: dateLabel(due.at),
     set: due.set,
-    editable: !!game.user?.isGM,
+    editable: Boolean(game.user?.isGM),
     tip: due.set
       ? loc("wounds.death.tipSet", { was: dateLabel(due.derived) })
       : [loc("wounds.death.tip", { n: due.n, recorded: dateLabel(clock.base) }), cite].filter(Boolean).join(" · "),
@@ -654,7 +654,7 @@ export function woundStanding(actor, rule = scarringRule(), { exclude = null } =
     .filter((e) => !e.disabled && e.id !== exclude)
     .flatMap((e) => {
       const { tier, scarCount } = woundOf(e);
-      return tier === "none" ? [tier] : Array(scarCount ?? 1).fill(tier);
+      return tier === "none" ? [tier] : new Array(scarCount ?? 1).fill(tier);
     });
   return scarringStanding(tiers, rule);
 }
@@ -682,10 +682,10 @@ export function buildWoundsSection(actor, { openBuckets = new Set() } = {}) {
       bucket: key,
       name: effect.name,
       img: effect.img,
-      line: woundLine(effect, { skipDeath: !!death }),
+      line: woundLine(effect, { skipDeath: Boolean(death) }),
       tier: record.tier,
       tierOptions: WOUND_TIERS.map((t) => ({ key: t, label: tierLabel(t), selected: t === record.tier })),
-      disabled: !!effect.disabled,
+      disabled: Boolean(effect.disabled),
       open: openBuckets.has(key),
       description: plainText(effect.description),
       source: woundSource(record),
@@ -777,6 +777,6 @@ export function registerWounds() {
   // The seat that deleted a mortal wound marks its loyalty entry compensated; a tampering side effect's stays for a Judge to lift.
   Hooks.on("deleteActiveEffect", (effect, _options, userId) => {
     if (userId !== game.user?.id || !isWoundEffect(effect) || !effect.parent) return;
-    compensateWoundPenalty(effect.parent, effect.id).catch((err) => console.error(`${MODULE_ID} | a deleted wound's loyalty entry could not be compensated`, err));
+    compensateWoundPenalty(effect.parent, effect.id).catch((error) => console.error(`${MODULE_ID} | a deleted wound's loyalty entry could not be compensated`, error));
   });
 }

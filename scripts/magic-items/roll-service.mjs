@@ -49,7 +49,7 @@ export function startOf({ from, style, rarity, category } = {}) {
  * the page of its table.
  */
 export function describeList(id, tables = readTables()) {
-  const [table, column] = String(id ?? "").split(".");
+  const [table, column] = String(id ?? "").split(".", 2);
   const overridden = isOverridden(MAGIC_ITEM_DOC, table);
   const cite = overridden ? null : citeOf(MAGIC_ITEM_DOC, table, column);
   return { caption: tables?.captions?.[id] ?? null, cite, overridden };
@@ -127,7 +127,7 @@ export async function linkedDocument(ref) {
  *   own noun names the arm. The type's dice are in `rolls` after the chain's, never in `steps`.
  *   The roll loads the document at its entry (`rules.mjs`) and answers reason `tables-unloaded` where it did not load.
  */
-export const rollMagicItem = magicItemSets.roll.command(async function rollMagicItem({ from, style, rarity, category, armsSetting, roller, tables } = {}) {
+export const rollMagicItem = magicItemSets.roll.command(async ({ from, style, rarity, category, armsSetting, roller, tables } = {}) => {
   const rolls = [];
   const refuse = (reason, extra = {}) => ({ ok: false, reason, start: null, steps: [], item: null, rolls, ...extra });
   const source = tables === undefined ? readTables() : tables;

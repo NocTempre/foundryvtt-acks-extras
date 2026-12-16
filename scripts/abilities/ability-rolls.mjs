@@ -47,7 +47,7 @@ const THROW_TARGET = "proficiencyThrow";
 /** Does `forWhat` name this ability? Splits the "A and B" the books write. */
 const namesActivity = (forWhat, wanted) =>
   String(forWhat)
-    .split(/\s*(?:,|\band\b|\bor\b|&|\/)\s*/i)
+    .split(/\s*(?:[,&/]|\band\b|\bor\b)\s*/i)
     .some((part) => slug(part) === wanted);
 
 /** The page an imported item's own stamp names, or the empty string: the citation a figure's tooltip points at. */
@@ -68,7 +68,7 @@ function handleOf(item, roll) {
   if (!roll) return undefined;
   if (roll.key) return roll.key;
   const index = rollsOf(item).indexOf(roll);
-  return index >= 0 ? `roll${index}` : undefined;
+  return index !== -1 ? `roll${index}` : undefined;
 }
 
 /** What `throwResolution` answers for a bearer with no record on a throw. */
@@ -152,10 +152,10 @@ export function modifiesParts(actor, subject, { roll = null, unskilled = false }
       if (effect?.type !== "modifies" || effect.target !== THROW_TARGET) continue;
       if ((effect.appliesTo ?? "self") !== "self") continue;
       if (effect.mode && effect.mode !== "add") continue;
-      if (!(effect.refs ?? []).some((token) => satisfies([subject], token))) continue;
+      if ((effect.refs ?? []).every((token) => !satisfies([subject], token))) continue;
       const needs = effect.ifHas ?? [];
       if (unskilled && needs.some((token) => satisfies([subject], token))) continue;
-      if (!needs.every((token) => hasCapability(actor, token))) continue;
+      if (needs.some((token) => !hasCapability(actor, token))) continue;
       const scoped = String(effect.appliesToRoll ?? "");
       if (scoped && roll?.key !== scoped) continue;
       const scales = scalesFor(actor, other);
@@ -402,8 +402,8 @@ export function throwOutcome(roll, actor, item, { conditions = true, level = nul
   let verdict;
   try {
     verdict = resolveLevelOutcome(target, at, scales);
-  } catch (err) {
-    console.error(`${MODULE_ID} | could not resolve a throw's target`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | could not resolve a throw's target`, error);
     return none(target?.flat ?? null);
   }
   if (verdict.outcome !== "throw") return verdict;
@@ -528,7 +528,7 @@ export function rollsOf(item) {
 
   const s = item?.system ?? {};
   const hasTarget = Number(s.rollTarget ?? 0) !== 0;
-  const hasFormula = !!s.roll && s.roll !== "1d20";
+  const hasFormula = Boolean(s.roll) && s.roll !== "1d20";
   if (!hasTarget && !hasFormula) return [];
 
   return [
@@ -584,7 +584,7 @@ export function defaultKeyOf(item) {
   if (!rolls.length) return null;
   const stored = item?.getFlag(MODULE_ID, FLAG_EXTRAS)?.defaultRoll || "";
   const found = rolls.findIndex((r, i) => keyOf(r, i) === stored);
-  return found >= 0 ? stored : keyOf(rolls[0], 0);
+  return found !== -1 ? stored : keyOf(rolls[0], 0);
 }
 
 /** Make one throw the ability's default. Writes the key, never the index, so a reorder cannot move it. */
@@ -634,8 +634,8 @@ export async function writeRolls(item, rolls) {
   let cleaned;
   try {
     cleaned = AbilityExtras.normalize(raw);
-  } catch (err) {
-    console.error(`${MODULE_ID} | roll normalization failed; saving as-is`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | roll normalization failed; saving as-is`, error);
     cleaned = raw;
   }
   const update = { [`flags.${MODULE_ID}.${FLAG_EXTRAS}`]: cleaned };
@@ -1120,8 +1120,8 @@ async function rollPicked(item, picked, { event, skipDialog, bonus = 0, messageM
         CARD_TEMPLATE,
         await cardData(item, actor, roll, { target, success, suffix, verdict, evaluated, lines }),
       );
-    } catch (err) {
-      console.error(`${MODULE_ID} | could not render ${CARD_TEMPLATE}; posting the throw without its card`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | could not render ${CARD_TEMPLATE}; posting the throw without its card`, error);
     }
   }
 
@@ -1130,8 +1130,8 @@ async function rollPicked(item, picked, { event, skipDialog, bonus = 0, messageM
     : target == null
       ? missingTargetText(target, actor)
       : `${game.i18n.localize("ACKS-ABILITIES.roll.target")} ${target}${suffix}`;
-  const word =
-    success == null ? "" : success ? game.i18n.localize("ACKS-ABILITIES.roll.success") : game.i18n.localize("ACKS-ABILITIES.roll.failure");
+  const word
+    = success == null ? "" : success ? game.i18n.localize("ACKS-ABILITIES.roll.success") : game.i18n.localize("ACKS-ABILITIES.roll.failure");
 
   await postThrow({
     secret,
@@ -1149,8 +1149,8 @@ async function rollPicked(item, picked, { event, skipDialog, bonus = 0, messageM
             flavor: `${esc(label)}${
               targetText || word
                 ? `<br><span class="acks-abilities-roll-target">${targetText}${
-                    word ? `${targetText ? " — " : ""}<strong>${word}</strong>` : ""
-                  }</span>`
+                  word ? `${targetText ? " — " : ""}<strong>${word}</strong>` : ""
+                }</span>`
                 : ""
             }${roll.condition ? `<br><em>${esc(roll.condition)}</em>` : ""}`,
           }),
@@ -1183,8 +1183,8 @@ async function postAutomatic(item, actor, roll, verdict, messageMode, secret = f
       CARD_TEMPLATE,
       await cardData(item, actor, roll, { target: null, success: true, suffix: "", verdict }),
     );
-  } catch (err) {
-    console.error(`${MODULE_ID} | could not render ${CARD_TEMPLATE}; posting the automatic result without its card`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | could not render ${CARD_TEMPLATE}; posting the automatic result without its card`, error);
   }
   const label = [item.name, roll.label].filter(Boolean).join(" — ");
   await postThrow({

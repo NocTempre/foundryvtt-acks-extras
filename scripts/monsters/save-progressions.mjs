@@ -145,7 +145,7 @@ export function saveTargetView({ held = {}, initials = {}, row = null } = {}) {
     return [key, {
       value: blank ? "" : held[key],
       blank,
-      overridden: !!row && !blank && Number.isFinite(held[key]) && held[key] !== rowValue,
+      overridden: Boolean(row) && !blank && Number.isFinite(held[key]) && held[key] !== rowValue,
       rowValue,
     }];
   }));

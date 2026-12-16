@@ -37,9 +37,9 @@ export function installFactionInfluence() {
   Hooks.on(HOOKS.INFLUENCE_MODIFIERS, (context) => {
     try {
       pushFactionModifiers(context);
-    } catch (err) {
+    } catch (error) {
       // A listener that throws must not stop the roller from opening.
-      console.error(`${MODULE_ID} | faction influence modifier failed`, err);
+      console.error(`${MODULE_ID} | faction influence modifier failed`, error);
     }
   });
 }
@@ -66,7 +66,7 @@ export function pushFactionModifiers(context, finders = {}) {
   if (!isReactionMode(mode)) return;
   const f = {
     subjectsOfActor, isFaction, factionsOfMember, factionsControlling, authoritiesRostering, standingFor, districtUnder,
-    relationBetween, isGM: () => !!game.user?.isGM,
+    relationBetween, isGM: () => Boolean(game.user?.isGM),
     isConcealedMember: (faction, uuid) => isConcealedMember(faction?.system?.affiliation ?? faction?.system?.members, uuid),
     ...finders,
   };

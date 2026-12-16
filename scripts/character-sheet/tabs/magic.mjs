@@ -314,7 +314,7 @@ export function buildMagicTab(actor) {
     };
   };
   return {
-    enabled: !!sys.spells?.enabled || pools.length > 0,
+    enabled: Boolean(sys.spells?.enabled) || pools.length > 0,
     mode: stands.mode,
     byList: stands.mode === "lists",
     levels: stands.levels.map((l) => {

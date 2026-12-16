@@ -8,7 +8,7 @@
  * byte-identical.
  */
 
-const STATS = { coreVersion: "14", createdTime: 1785551134915, modifiedTime: 1785551134915 };
+const STATS = { coreVersion: "14", createdTime: 1_785_551_134_915, modifiedTime: 1_785_551_134_915 };
 
 /** Macro command: opens the Judge's roller window (scripts/magic-items/roll-dialog.mjs). */
 const ROLL_A_MAGIC_ITEM = `// Roll a magic item from the imported tables; the card is whispered to the GM.

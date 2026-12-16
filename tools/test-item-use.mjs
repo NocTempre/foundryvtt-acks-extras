@@ -53,10 +53,12 @@ const makeItemClass = () =>
       this.systemRuns = [];
       this.spellRuns = [];
     }
+
     async use(options) {
       this.systemRuns.push(options);
       if (this.type === "spell") await this._useSpell(options);
     }
+
     async _useSpell(options) {
       this.spellRuns.push(options);
     }

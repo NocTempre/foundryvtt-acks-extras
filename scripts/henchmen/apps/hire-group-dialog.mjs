@@ -25,7 +25,7 @@ import { notifyGuidance } from "../../lib/notify.mjs";
 
 const LANG_PREFIX = "ACKS-HENCHMEN.group";
 const loc = makeLoc(LANG_PREFIX);
-const isTroop = (c) => c.kind === "mercenary" || !!c.troopType;
+const isTroop = (c) => c.kind === "mercenary" || Boolean(c.troopType);
 
 /** Localised troop-type name, falling back to the raw key; a row the seat is shown masked reads as the sheet shows it. */
 function troopLabel(c) {
@@ -33,9 +33,11 @@ function troopLabel(c) {
   return locOr(`ACKS-HENCHMEN.troop.${c.troopType}`, c.troopType || c.name || "Trooper");
 }
 
-/** Localised officer label, disambiguated by the officer's own name (several
+/**
+ * Localised officer label, disambiguated by the officer's own name (several
  *  of a type can be on the market — a bare type label repeats in a dropdown);
- *  a row the seat is shown masked reads as the sheet shows it. */
+ *  a row the seat is shown masked reads as the sheet shows it.
+ */
 function officerLabel(c) {
   if (c.masked) return game.i18n.localize("ACKS-HENCHMEN.candidate.masked");
   const base = locOr(`ACKS-HENCHMEN.specialist.${c.specialistType}`, c.specialistType || "Officer");
@@ -202,7 +204,7 @@ function wireCompany(element, officerNames) {
   const note = root.querySelector(".hg-officer .hg-note");
   const sync = () => {
     const key = company?.value ?? "";
-    if (nameField) nameField.hidden = !!key;
+    if (nameField) nameField.hidden = Boolean(key);
     const replaced = key && officer?.value ? officerNames.get(key) : "";
     if (note) {
       note.hidden = !replaced;
@@ -217,7 +219,7 @@ function wireCompany(element, officerNames) {
 /** The officer a select value names, `actor:<uuid>` for a character already hired or `market:<id>` for a market row to hire, else null. */
 function officerOf(value) {
   const at = String(value ?? "").indexOf(":");
-  if (at < 0) return null;
+  if (at === -1) return null;
   const rest = value.slice(at + 1);
   if (!rest) return null;
   return value.slice(0, at) === "actor" ? { actorUuid: rest } : value.slice(0, at) === "market" ? { candidateId: rest } : null;
@@ -263,7 +265,7 @@ export async function openHireGroupDialog(location) {
 
   // Each market row is a line with a Kind and a stepper capped at what the market has (0 = not taken);
   // [+] adds another line of the same row, which shares the row's heads.
-  const judge = !!game.user.isGM;
+  const judge = Boolean(game.user.isGM);
   const cap = (c) => Math.max(0, Number(c.quantity ?? 1));
   const typeOf = (c) => (c.troopType ? wageTroopType(c.troopType, location.system?.market?.compositeVariant) : "");
   const kindText = (k) => loc(`kind.${k}`);
@@ -351,7 +353,7 @@ export async function openHireGroupDialog(location) {
           target: { groupUuid: company || null, name: f.companyName?.value ?? "" },
           troops: chosen,
           officer: officerOf(f.officer?.value),
-          noRoll: judge && !!f.noRoll?.checked,
+          noRoll: judge && Boolean(f.noRoll?.checked),
         };
       },
     },

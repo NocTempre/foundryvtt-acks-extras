@@ -12,7 +12,7 @@
 import assert from "node:assert/strict";
 
 let passed = 0;
-const ok = async (name, fn) => { await fn(); passed++; console.log("ok   " + name); };
+const ok = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
 
 const notices = { info: [] };
 globalThis.Hooks = { on() {}, off() {} };
@@ -98,7 +98,7 @@ await ok("the matrix's roll holds each combatant's figure shifted by the other s
   await withSurpriseConditions(pools, async () => {
     for (const actor of [...party, ...warband]) seen[actor.name] = actor.system.surprise.avoidsurprise;
   });
-  assert.deepEqual(seen, { Fighter: 3, Scout: 3, Brute: 0, "Brute 2": 0, Cub: 0 }, "the party takes the most adverse carrier once; the warband takes none, its own carriers included");
+  assert.deepEqual(seen, { "Fighter": 3, "Scout": 3, "Brute": 0, "Brute 2": 0, "Cub": 0 }, "the party takes the most adverse carrier once; the warband takes none, its own carriers included");
   for (const actor of [...party, ...warband]) assert.equal(actor.system.surprise.avoidsurprise, 0, `${actor.name} is put back`);
   assert.equal(notices.info.length, 1, "told once");
   assert.match(notices.info[0], /Fighter: term\.imposedCited\|source=Banner,cite=Pg 1,value=\+3;/, "each part is named with its source and page");

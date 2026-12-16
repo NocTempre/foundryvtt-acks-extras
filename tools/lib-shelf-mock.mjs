@@ -26,7 +26,7 @@ const later = () => new Promise((resolve) => setTimeout(resolve, 0));
 /** The fields core's startup index holds: the document class's core index fields, nothing a module declared. */
 const CORE_FIELDS = ["_id", "name", "type"];
 
-const pathOf =(obj, path) => path.split(".").reduce((at, key) => at?.[key], obj);
+const pathOf = (obj, path) => path.split(".").reduce((at, key) => at?.[key], obj);
 const putPath = (obj, path, value) => {
   const keys = path.split(".");
   let at = obj;
@@ -75,7 +75,7 @@ export function shelfMock({ line = null, docs, held = [], visible = true, failIn
   let indexedFields = new Set(CORE_FIELDS);
   const label = libraryPackLabel(type, line);
   const pack = {
-    collection: `world.${label.replace(/\W+/g, "-")}`,
+    collection: `world.${label.replaceAll(/\W+/g, "-")}`,
     documentName: type,
     visible,
     metadata: { packageType: "world", label },

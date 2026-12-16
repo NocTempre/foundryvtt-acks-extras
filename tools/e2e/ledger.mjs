@@ -155,7 +155,7 @@ export function fixtureLedger(evaluate, { own = null } = {}) {
   // A recipe's `<feature>/<name>`, suffixed with the session's tag when it builds its own.
   const markerOf = (marker) => {
     const parts = typeof marker === "string" ? marker.split("/") : [];
-    if (parts.length !== 2 || !parts.every((p) => PART.test(p))) throw new Error(`foundry-capture: marker "${marker}" is not <feature>/<name> in lowercase letters, digits and dashes`);
+    if (parts.length !== 2 || parts.some((p) => !PART.test(p))) throw new Error(`foundry-capture: marker "${marker}" is not <feature>/<name> in lowercase letters, digits and dashes`);
     return own ? `${marker}@${own}` : marker;
   };
   // A fixture is a world document or one embedded in a world document; a compendium's is neither.
@@ -186,7 +186,7 @@ export function fixtureLedger(evaluate, { own = null } = {}) {
       return { uuid: `${kind}.${ref}`, kind };
     }
     const parts = ref.split(".");
-    const type = parts[parts.length - 2];
+    const type = parts.at(-2);
     if (!isTypeName(type)) throw new Error(`foundry-capture: "${ref}" is not a document uuid`);
     if (kind && kind !== type) throw new Error(`foundry-capture: uuid "${ref}" is a ${type}, not a ${kind}`);
     return { uuid: ref, kind: type };

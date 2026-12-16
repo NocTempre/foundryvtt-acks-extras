@@ -45,7 +45,7 @@ export function rowsOf(value) {
  * unrevealed, its land value are kept as stored.
  */
 const SECRETS = Object.freeze({
-  holdings: { whole: (row) => !!row.hidden, fields: () => ["hidden"] },
+  holdings: { whole: (row) => Boolean(row.hidden), fields: () => ["hidden"] },
   territory: { whole: () => false, fields: (row) => (row.revealed ? ["revealed"] : ["revealed", "landValue"]) },
 });
 
@@ -165,7 +165,7 @@ export function normalizeTerritoryRow(raw, makeId = defaultId) {
     landValue: figure(r.landValue),
     improvement: figure(r.improvement) ?? 0,
     families: count(r.families),
-    revealed: !!r.revealed,
+    revealed: Boolean(r.revealed),
     note: text(r.note),
   };
 }
@@ -188,7 +188,7 @@ export function normalizeHolding(raw, makeId = defaultId) {
     marketClass: marketClass !== null && marketClass >= 1 && marketClass <= 6 ? marketClass : null,
     investmentGp: figure(r.investmentGp) ?? 0,
     note: text(r.note),
-    hidden: !!r.hidden,
+    hidden: Boolean(r.hidden),
   };
 }
 
@@ -508,7 +508,7 @@ export function ledgerOf(record, { families, vassalDomains = [] } = {}) {
   const tributeIn = tributeInOf(rec.vassalRows, vassalDomains);
   unknown += tributeIn.unknown;
   // Tribute is owed only where there is a lord to owe it to.
-  const owed = !!(rec.parentUuid || rec.liegeName);
+  const owed = Boolean(rec.parentUuid || rec.liegeName);
   const tributeOut = { owed, gp: owed ? rec.tributeGp : 0 };
   if (owed && rec.tributeGp === null) unset += 1;
 
@@ -548,7 +548,7 @@ export function domainRecord(doc) {
 }
 
 /** Does this record hold exactly this place? */
-export const holdsIn = (record, placeUuid) => !!placeUuid && rowsOf(record?.holdings).some((h) => h?.uuid === placeUuid);
+export const holdsIn = (record, placeUuid) => Boolean(placeUuid) && rowsOf(record?.holdings).some((h) => h?.uuid === placeUuid);
 
 /**
  * The domain a place belongs to: the one holding the place itself, else the
@@ -661,7 +661,7 @@ export function domainColors(records, { base = hashedColor, step = 0.5 } = {}) {
 }
 
 const mapKeyOf = (map) => `${map?.sceneUuid ?? ""}|${map?.key ?? ""}`;
-const isMapped = (row) => !!(row?.map?.sceneUuid || row?.map?.key);
+const isMapped = (row) => Boolean(row?.map?.sceneUuid || row?.map?.key);
 
 /**
  * A domain's territory with the map read in. Every stored row comes first, in

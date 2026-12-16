@@ -151,8 +151,8 @@ export default class SpellExtras extends foundry.abstract.DataModel {
     const raw = item?.getFlag?.(MODULE_ID, FLAG_SPELL) ?? item?.flags?.[MODULE_ID]?.[FLAG_SPELL] ?? {};
     try {
       return SpellExtras.fromSource(foundry.utils.deepClone(raw), { strict: false });
-    } catch (err) {
-      console.warn(`${MODULE_ID} | could not parse spell extras; using defaults`, err);
+    } catch (error) {
+      console.warn(`${MODULE_ID} | could not parse spell extras; using defaults`, error);
       return new SpellExtras({});
     }
   }
@@ -160,7 +160,7 @@ export default class SpellExtras extends foundry.abstract.DataModel {
   /** Whether an item carries the primitive at all (a core-pack monster attack does not). */
   static has(item) {
     const raw = item?.flags?.[MODULE_ID]?.[FLAG_SPELL];
-    return !!raw && typeof raw === "object" && Object.keys(raw).length > 0;
+    return Boolean(raw) && typeof raw === "object" && Object.keys(raw).length > 0;
   }
 
   /**

@@ -52,7 +52,7 @@ function commandProblems(root) {
   ]) {
     // No repository above the tree is asked what it tracks, so the tree is walked wherever it stands.
     const r = spawnSync(process.execPath, [path.join(from, "tools", "ip-scan.mjs")], { cwd: from, encoding: "utf8", env: { ...GIT_ENV, GIT_CEILING_DIRECTORIES: path.dirname(root) } });
-    if (r.status !== 1 || !/LEAK {2}ruledata/u.test(r.stderr) || !/ip-scan: FAILED — 1 leak\(s\)/u.test(r.stderr)) problems.push(`started ${how}, it exited ${r.status} and said: ${`${r.stdout}${r.stderr}`.trim() || "nothing"}`);
+    if (r.status !== 1 || !/LEAK {2}ruledata/u.test(r.stderr) || !r.stderr.includes("ip-scan: FAILED — 1 leak(s)")) problems.push(`started ${how}, it exited ${r.status} and said: ${`${r.stdout}${r.stderr}`.trim() || "nothing"}`);
   }
   return problems;
 }
@@ -271,12 +271,12 @@ try {
         ["warning", warnings, testCase.warnings],
         ["error", errors, testCase.errors ?? []],
       ]) {
-        for (const re of expected) if (!lines.some((line) => re.test(line))) problems.push(`no ${kind} matches ${re}`);
-        for (const line of lines) if (!expected.some((re) => re.test(line))) problems.push(`unexpected ${kind}: ${line}`);
+        for (const re of expected) if (lines.every((line) => !re.test(line))) problems.push(`no ${kind} matches ${re}`);
+        for (const line of lines) if (expected.every((re) => !re.test(line))) problems.push(`unexpected ${kind}: ${line}`);
       }
-    } catch (e) {
+    } catch (error) {
       // A scan that throws is that case's failure, and the cases after it still run.
-      problems.push(`threw: ${String(e.stack ?? e).split("\n").slice(0, 4).join("\n  ")}`);
+      problems.push(`threw: ${String(error.stack ?? error).split("\n").slice(0, 4).join("\n  ")}`);
     }
     if (problems.length) {
       failures++;

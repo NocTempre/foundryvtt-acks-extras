@@ -102,7 +102,7 @@ export function storedXpBonus(actor) {
 function adjustment(actor, derived) {
   const manual = Number(actor?.system?.details?.xp?.bonus) || 0;
   const attrLabel = derived.attr ? ATTRIBUTES[derived.attr]?.label ?? derived.attr.toUpperCase() : null;
-  const base = { attr: derived.attr, attrLabel, score: derived.score, unread: !!derived.attr && derived.bonus == null };
+  const base = { attr: derived.attr, attrLabel, score: derived.score, unread: Boolean(derived.attr) && derived.bonus == null };
   if (manual) return { ...base, bonus: manual, source: "tweaks" };
   if (derived.bonus) return { ...base, bonus: derived.bonus, source: "keyAttribute" };
   return { ...base, bonus: 0, source: null };

@@ -49,7 +49,7 @@ const hostsChart = (doc) => doc?.documentName === "Actor" && Array.isArray(doc.s
 const rowOn = (host, key) => unitsOf(host).find((r) => r.key === key) ?? null;
 
 /** A place that carries a stored roster. */
-const hasRoster = (doc) => !!doc && Array.isArray(doc.system?.roster);
+const hasRoster = (doc) => Boolean(doc) && Array.isArray(doc.system?.roster);
 
 /* -------------------------------------------- */
 /*  Carrying a plan out                          */
@@ -152,7 +152,7 @@ function namedByAGroup(uuid) {
 const prototypeCandidates = (groups) => new Set(groups.flatMap((g) => (g.system?.stacks ?? []).flatMap((s) => [s.template?.uuid, s.gen?.mount?.uuid])).filter(Boolean));
 
 /** Is this actor a prototype this generator minted? */
-const isMinted = (doc) => !!doc?.flags?.[MODULE_ID]?.[ORG_PROTOTYPE_FLAG];
+const isMinted = (doc) => Boolean(doc?.flags?.[MODULE_ID]?.[ORG_PROTOTYPE_FLAG]);
 
 /** The officers of a set of groups, each once. */
 const officersOf = (groups) => [...new Set(groups.map((g) => g.system?.unit?.officerUuid).filter(Boolean))];
@@ -236,8 +236,8 @@ export async function undoDelete(host, snapshot) {
       const made = await Actor.implementation.createDocuments(structuredClone(batch), { keepId: true });
       restored += made?.length ?? 0;
     }
-  } catch (err) {
-    console.warn(`${MODULE_ID} | a Delete could not be undone`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | a Delete could not be undone`, error);
     return refused("undoFailed");
   }
   const plan = planUndo({ snapshot, rows: unitsOf(host), leaderUuid: host.system?.leaderUuid ?? "" });
@@ -246,7 +246,7 @@ export async function undoDelete(host, snapshot) {
     const place = docOf(uuid);
     if (!hasRoster(place) || !place.isOwner) continue;
     const held = (place.system.roster ?? []).map((r) => r?.toObject?.() ?? r);
-    const missing = rows.filter((r) => !held.some((h) => h.uuid === r.uuid));
+    const missing = rows.filter((r) => held.every((h) => !(h.uuid === r.uuid)));
     if (missing.length) await place.update({ "system.roster": [...held, ...structuredClone(missing)] });
   }
   return { ok: true, restored };
@@ -338,7 +338,7 @@ export async function editRow(host, key, { fields = {}, stacks = [], officer = n
   const isFaction = !isGroupActor(host);
   const plan = planEdit({
     host: { uuid: host.uuid, ...(isFaction ? { kind: "faction", leaderUuid: host.system?.leaderUuid ?? "" } : {}) }, rows: unitsOf(host), key, fields, stacks, officer,
-    onMap: !!group && isGroupActor(group) && onMap(group), currentOfficer: isGroupActor(group) ? group.system?.unit?.officerUuid ?? "" : "", employerLevel: officer ? employerLevelOf(group) : 0,
+    onMap: Boolean(group) && isGroupActor(group) && onMap(group), currentOfficer: isGroupActor(group) ? group.system?.unit?.officerUuid ?? "" : "", employerLevel: officer ? employerLevelOf(group) : 0,
   });
   if (!plan.ok) return refused(plan.reason);
   const run = await carryOut(plan);
@@ -444,7 +444,7 @@ export async function recall(host, key) {
     parentRowKey: parent?.key ?? "",
     parentHolderUuid: parentHolder?.uuid ?? "",
     parentHolderIsGroup: isGroupActor(parentHolder),
-    holdings: holder ? rostersHolding(holder.uuid, { isGM: !!game.user?.isGM }) : [],
+    holdings: holder ? rostersHolding(holder.uuid, { isGM: Boolean(game.user?.isGM) }) : [],
   });
   return carryOut(plan);
 }
@@ -491,7 +491,7 @@ export async function recallHolder(employer, holderUuid) {
   if (!employer?.isOwner) return { ...refused("notOwner"), name: employer?.name ?? "" };
   const holder = holderUuid ? docOf(holderUuid) : null;
   if (!holder) return refused("noHolder");
-  return carryOut(planRecallFollower({ holderUuid: holder.uuid, holdings: rostersHolding(holder.uuid, { isGM: !!game.user?.isGM }) }));
+  return carryOut(planRecallFollower({ holderUuid: holder.uuid, holdings: rostersHolding(holder.uuid, { isGM: Boolean(game.user?.isGM) }) }));
 }
 
 /* -------------------------------------------- */
@@ -588,7 +588,7 @@ export async function startChart(host) {
   }
   const labelOf = (s) => s.template?.label || game.i18n.localize(`${GROUP_LANG_PREFIX}.emptyStack`);
   const plan = planStartChart({
-    hostUuid: host.uuid, hostName: host.name ?? "", rows: unitsOf(host), stacks: stacks.map((s) => ({ key: s.key, label: labelOf(s) })), onChart: !!orgHostOf(host.uuid),
+    hostUuid: host.uuid, hostName: host.name ?? "", rows: unitsOf(host), stacks: stacks.map((s) => ({ key: s.key, label: labelOf(s) })), onChart: Boolean(orgHostOf(host.uuid)),
   });
   if (!plan.ok) return refused(plan.reason);
   const step = { kind: "start", hostUuid: host.uuid, label: host.name ?? "", top: plan.top, single: plan.single, parts: [] };
@@ -607,8 +607,8 @@ export async function startChart(host) {
         ...startChildData({ name: part.label, ownership: host.ownership, folder: host.folder?.id ?? "", unit: host.system.unit }),
         type: GROUP_ACTOR_TYPE,
       });
-    } catch (err) {
-      console.warn(`${MODULE_ID} | a group for a started chart could not be made`, err);
+    } catch (error) {
+      console.warn(`${MODULE_ID} | a group for a started chart could not be made`, error);
     }
     if (!child) return fail({ reason: "failed" });
     entry.groupUuid = child.uuid;
@@ -621,8 +621,8 @@ export async function startChart(host) {
   }
   try {
     await host.update({ "system.units": rows });
-  } catch (err) {
-    console.warn(`${MODULE_ID} | a started chart's rows could not be written`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | a started chart's rows could not be written`, error);
     return fail({ reason: "failed" });
   }
   return { ok: true, step };
@@ -651,8 +651,8 @@ export async function undoStart(host, step) {
   const read = step.parts.map((part) => {
     const child = part.groupUuid ? docOf(part.groupUuid) : null;
     const group = isGroupActor(child) ? child : null;
-    const idle = !!group && !(group.system.stacks ?? []).length && !group.system.unit?.officerUuid && !groupDescendants(group, nodes).length && !rostersHolding(group.uuid).length;
-    return { key: part.key, group, drop: !group || (idle && !!group.canUserModify?.(game.user, "delete")) };
+    const idle = Boolean(group) && !(group.system.stacks ?? []).length && !group.system.unit?.officerUuid && !groupDescendants(group, nodes).length && !rostersHolding(group.uuid).length;
+    return { key: part.key, group, drop: !group || (idle && Boolean(group.canUserModify?.(game.user, "delete"))) };
   });
   const rows = unitsOf(host);
   const plan = planUndoStart({ rows, top: step.top, parts: read.map(({ key, drop }) => ({ key, drop })) });
@@ -666,8 +666,8 @@ export async function undoStart(host, step) {
       try {
         await group.delete();
         continue;
-      } catch (err) {
-        console.warn(`${MODULE_ID} | a group of a started chart could not be deleted`, err);
+      } catch (error) {
+        console.warn(`${MODULE_ID} | a group of a started chart could not be deleted`, error);
       }
     }
     kept.push(group.name ?? "");
@@ -706,10 +706,10 @@ export function factionLineOf(group) {
   const base = baseOf(group);
   if (!isGroupActor(base)) return { state: "hidden", faction: null, row: null };
   const found = orgHostOf(base.uuid);
-  const hostIsFaction = !!found && !isGroupActor(found.host);
+  const hostIsFaction = Boolean(found) && !isGroupActor(found.host);
   const line = factionLine({
     ownRows: unitsOf(base).length > 0,
-    nested: !!base.system?.unit?.parentGroupUuid,
+    nested: Boolean(base.system?.unit?.parentGroupUuid),
     found: found ? { hostUuid: found.host.uuid, hostIsFaction } : null,
   });
   return { state: line.state, faction: line.hostUuid ? found.host : null, row: line.hostUuid ? found.row : null };
@@ -755,8 +755,8 @@ export async function makeFaction(group) {
       ...(base.img ? { img: base.img } : {}),
       ...(leaderUuid ? { system: { leaderUuid } } : {}),
     });
-  } catch (err) {
-    console.warn(`${MODULE_ID} | a faction card could not be made`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | a faction card could not be made`, error);
   }
   if (!faction) return refused("notMade");
   return { ...(await joinFaction(base, faction)), faction };
@@ -810,7 +810,7 @@ export function readHolder(uuid, nodes) {
  * @param {{isGM?: boolean}} [options] a reader who is no Judge is shown no hidden row
  * @returns {ReturnType<typeof orgChartView>}
  */
-export function orgChart(host, { isGM = !!game.user?.isGM } = {}) {
+export function orgChart(host, { isGM = Boolean(game.user?.isGM) } = {}) {
   const nodes = groupNodes();
   const twins = [...twinKeys(orgHosts().map((h) => ({ uuid: h.uuid, rows: liveUnitsOf(h) })))]
     .filter(([, hosts]) => hosts.includes(host?.uuid))
@@ -825,7 +825,7 @@ export function orgChart(host, { isGM = !!game.user?.isGM } = {}) {
  * @param {{isGM?: boolean}} [options]
  * @returns {{uuid: string, name: string, roster: object[]}[]}
  */
-export function placesOf({ isGM = !!game.user?.isGM } = {}) {
+export function placesOf({ isGM = Boolean(game.user?.isGM) } = {}) {
   return [...(game.actors ?? [])]
     .filter(isLocation)
     .map((place) => ({
@@ -843,7 +843,7 @@ export function placesOf({ isGM = !!game.user?.isGM } = {}) {
  * @param {{isGM?: boolean}} [options]
  * @returns {{places: object[], unplaced: object[]}}
  */
-export function locations({ isGM = !!game.user?.isGM } = {}) {
+export function locations({ isGM = Boolean(game.user?.isGM) } = {}) {
   const nodes = groupNodes();
   return locationsView({ places: placesOf({ isGM }), rows: readableChartRows(chartRows(), isGM), read: (uuid) => readHolder(uuid, nodes) });
 }

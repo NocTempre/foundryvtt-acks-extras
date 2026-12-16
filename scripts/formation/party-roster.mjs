@@ -75,7 +75,7 @@ function rosterMember(member) {
     name: own?.name || actor.name,
     document: own ? live : actor,
     stashed: !member.deployedTokenId && !member.deployedStack,
-    unlinked: !!own,
+    unlinked: Boolean(own),
     hp: memberHp(member, actor),
     down: isDown(actor, member),
     summonedBy,

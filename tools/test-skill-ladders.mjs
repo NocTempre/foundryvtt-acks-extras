@@ -14,7 +14,7 @@ import assert from "node:assert/strict";
 import { debounce } from "./debounce-mock.mjs";
 
 let passed = 0;
-const ok = async (name, fn) => { await fn(); passed++; console.log("ok   " + name); };
+const ok = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
 
 class Stub {}
 globalThis.game = {
@@ -47,7 +47,7 @@ const { registerTable, unregisterTable, PRIORITY } = await import("../scripts/li
 /* --- fixtures ---------------------------------------------------------------- */
 let serial = 0;
 /** A level ladder as the importer writes it onto a roll target. */
-const ladder = (...pairs) => ({ kind: "breakpoints", breakpoints: pairs.map(([atLevel, value, extra]) => ({ atLevel, value, ...(extra ?? {}) })) });
+const ladder = (...pairs) => ({ kind: "breakpoints", breakpoints: pairs.map(([atLevel, value, extra]) => ({ atLevel, value, ...extra })) });
 const throwOf = (key, target) => ({ key, label: key, formula: "1d20", rollType: "above", target, scale: "level" });
 
 /** An ability document keeping its flags, with `update` applying the dotted paths the module writes. */

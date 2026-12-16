@@ -78,7 +78,7 @@ export function statBlockProf(prof, book, { held = null, entry = null, records =
     delete src.sort;
     if (!prof.convertedFrom) return withTarget(src);
     const mine = src.flags?.[MODULE_ID] ?? {};
-    src.flags = { ...src.flags, [MODULE_ID]: { ...mine, extras: { ...(mine.extras ?? {}), ...renamed } } };
+    src.flags = { ...src.flags, [MODULE_ID]: { ...mine, extras: { ...mine.extras, ...renamed } } };
     return withTarget(src);
   }
 

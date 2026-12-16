@@ -8,7 +8,7 @@
  * byte-identical.
  */
 
-const STATS = { coreVersion: "14", createdTime: 1784101908835, modifiedTime: 1784101908835 };
+const STATS = { coreVersion: "14", createdTime: 1_784_101_908_835, modifiedTime: 1_784_101_908_835 };
 
 const MACROS = [
   {

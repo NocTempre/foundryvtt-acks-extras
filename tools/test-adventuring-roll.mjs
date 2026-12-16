@@ -10,7 +10,7 @@
 import assert from "node:assert/strict";
 
 let passed = 0;
-const ok = async (name, fn) => { await fn(); passed++; console.log("ok   " + name); };
+const ok = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
 
 const GM = { id: "gm1", isGM: true };
 const GM2 = { id: "gm2", isGM: true };
@@ -44,7 +44,7 @@ globalThis.ChatMessage = {
   create: async (data) => { seen.created.push(data); return data; },
 };
 globalThis.foundry = {
-  utils: { escapeHTML: (s) => String(s).replace(/</g, "&lt;") },
+  utils: { escapeHTML: (s) => String(s).replaceAll("<", "&lt;") },
   applications: {
     handlebars: {
       renderTemplate: async (template, data) => {
@@ -73,6 +73,7 @@ class CoreActor {
     this.img = "tester.webp";
     this.system = { adventuring: { listening: 18, searching: 14, climb: 8 } };
   }
+
   rollAdventuring(advKey, options) {
     seen.core.push({ advKey, options, target: this.system.adventuring[advKey] });
     return "core-roll";
@@ -205,7 +206,7 @@ await ok("a player-owned actor's secret throw posts the public line before the b
     assert.match(line.content, /<h3 class="acks-chat-title">Tester<\/h3>/);
     assert.match(line.content, /<span class="acks-chat-subtitle">ACKS\.adventuring\.searching<\/span>/);
     assert.match(line.content, /ACKS-LIB\.rollAudience\.toJudges/);
-    assert.equal(/\d/.test(line.content.replace(/<[^>]*>/g, "").replace(/ACKS[\w.-]*/g, "")), false, "no figure, no outcome");
+    assert.equal(/\d/.test(line.content.replaceAll(/<[^>]*>/g, "").replaceAll(/ACKS[\w.-]*/g, "")), false, "no figure, no outcome");
     assert.equal(post.blind, true, "the post follows after, blind from every seat");
     assert.equal(post.content, "<section>card</section>");
   }

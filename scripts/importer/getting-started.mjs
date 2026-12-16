@@ -39,7 +39,7 @@ export function registerGettingStartedSettings() {
 }
 
 /** Whether this seat has asked not to be shown the first-run band. */
-export const gettingStartedDismissed = () => !!game.settings.get(MODULE_ID, SETTING_DISMISSED);
+export const gettingStartedDismissed = () => Boolean(game.settings.get(MODULE_ID, SETTING_DISMISSED));
 
 /**
  * The GM chain, in dependency order — every importer the module ships, in the
@@ -100,7 +100,7 @@ export const GM_STEPS = [
   ["stepVariations", (api) => api.importVariations()],
   ["stepTraps", (api) => api.importTraps()],
   // The hazards are the module's own list, read from no book; inside the chain they are made only where an earlier step has left an imported item.
-  ["stepHazards", (_api, o) => importHazards({ quiet: !!o?.quiet })],
+  ["stepHazards", (_api, o) => importHazards({ quiet: Boolean(o?.quiet) })],
   ["stepVehicles", (api) => api.importVehicles()],
   // Goods read the RR table and append the JJ demand layers.
   ["stepMerchandise", (api) => api.importMerchandise()],
@@ -123,15 +123,15 @@ export const GM_STEPS = [
   // already holds, which importClasses skips.
   ["stepTemplatePackages", (api) => api.importTemplatePackages()],
   // The community posts' classes stand on the races the tables apply wrote and on the stored ACKS I classes they sit beside.
-  ["stepCommunityClasses", (_api, o) => importCommunityClasses({ quiet: !!o?.quiet })],
+  ["stepCommunityClasses", (_api, o) => importCommunityClasses({ quiet: Boolean(o?.quiet) })],
   // The official ACKS I updates add an award to the stored ACKS I classes the classes step made, after every step that writes beside them.
-  ["stepEditionUpdates", (_api, o) => importEditionUpdates({ quiet: !!o?.quiet })],
+  ["stepEditionUpdates", (_api, o) => importEditionUpdates({ quiet: Boolean(o?.quiet) })],
   // The starting ages (RR 19) land on the stored classes, which the steps above have all written; the table they read was applied after the classes.
-  ["stepStartingAge", (_api, o) => importStartingAge({ quiet: !!o?.quiet })],
+  ["stepStartingAge", (_api, o) => importStartingAge({ quiet: Boolean(o?.quiet) })],
   // Inside the chain the Judge's click on Import Everything is the consent; run alone, the step asks.
-  ["stepMonsters", (api, o) => api.cookbookImportMonsters({ confirmed: !!o?.run })],
+  ["stepMonsters", (api, o) => api.cookbookImportMonsters({ confirmed: Boolean(o?.run) })],
   // The community posts' creatures save by the progressions the tables apply wrote and size their tokens by the frontage table.
-  ["stepCommunityMonsters", (_api, o) => importCommunityMonsters({ quiet: !!o?.quiet })],
+  ["stepCommunityMonsters", (_api, o) => importCommunityMonsters({ quiet: Boolean(o?.quiet) })],
   ["stepCompanions", (api) => api.cookbookFillCompanions()],
   // The second argument is the chain's `{quiet: true}`: a step with nothing to
   // write says nothing inside the chain, and warns when it is run on its own.
@@ -201,9 +201,9 @@ export async function runImportEverything(root = null) {
         // document type.
         try {
           await run(api, { quiet: true, run: chain });
-        } catch (err) {
-          console.error(`${MODULE_ID} | getting started: ${key}`, err);
-          notifyFault("error", `${MODULE_ID} | ${t(key)}: ${err.message}`);
+        } catch (error) {
+          console.error(`${MODULE_ID} | getting started: ${key}`, error);
+          notifyFault("error", `${MODULE_ID} | ${t(key)}: ${error.message}`);
         }
         // Counted whether it succeeded or threw.
         overall.step();

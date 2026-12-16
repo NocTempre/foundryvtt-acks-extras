@@ -126,8 +126,8 @@ function onIsSuppressed(wrapped, ...args) {
   if (suppressed) return suppressed;
   try {
     return suppressedByWear(this);
-  } catch (err) {
-    console.error(`${MODULE_ID} | could not tell whether an item's effect is worn; Foundry's answer stands`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | could not tell whether an item's effect is worn; Foundry's answer stands`, error);
     return suppressed;
   }
 }

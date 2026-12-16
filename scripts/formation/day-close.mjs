@@ -44,8 +44,8 @@ export async function closeDay(formation) {
         heads: t0.camp.heads,
         dayNo: entry.day,
       });
-    } catch (err) {
-      console.error(`${MODULE_ID} | the night's rest failed; the day still ends`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | the night's rest failed; the day still ends`, error);
     }
   }
   return entry;
@@ -87,7 +87,7 @@ export async function offerDayEnd(formationId) {
 }
 
 /** The offer, run with the party's tables in hand. */
-const offerWithTables = formationSets.party.command(async function offerWithTables(formationId) {
+const offerWithTables = formationSets.party.command(async (formationId) => {
   const formation = getFormation(formationId);
   if (!formation || !game.user?.isGM) return null;
   const t = travelOf(formation);
@@ -111,8 +111,8 @@ const offerWithTables = formationSets.party.command(async function offerWithTabl
     content: `<p>${budget.hours == null
       ? loc("travel.dayEnd.bodyUnpriced", { miles: tenths(Number(t.day.miles) || 0), hours: tenths(Number(t.day.hours) || 0) })
       : loc("travel.dayEnd.body", {
-        miles: tenths(Number(t.day.miles) || 0), hours: tenths(Number(t.day.hours) || 0), budget: tenths(budget.hours),
-      })}${dark ? ` ${loc("travel.dayEnd.dark")}` : ""}</p>`,
+          miles: tenths(Number(t.day.miles) || 0), hours: tenths(Number(t.day.hours) || 0), budget: tenths(budget.hours),
+        })}${dark ? ` ${loc("travel.dayEnd.dark")}` : ""}</p>`,
     buttons: [
       { action: "end", label: loc("travel.dayEnd.end"), default: true },
       { action: "push", label: loc("travel.dayEnd.push") },

@@ -39,9 +39,9 @@ if (runsPlaywright && replacesReporter && !lists) {
       hookEventName: "PreToolUse",
       permissionDecision: "deny",
       permissionDecisionReason:
-        "This Playwright run passes --reporter, which replaces tools/e2e/reporter.mjs: the run would leave no record in " +
-        ".git/acks-e2e/runs.jsonl and no details file with the failure's stacks and each seat's console. Drop --reporter " +
-        "(the config's reporter prints each test's result). --reporter=list is for a --list run only.",
+        "This Playwright run passes --reporter, which replaces tools/e2e/reporter.mjs: the run would leave no record in "
+        + ".git/acks-e2e/runs.jsonl and no details file with the failure's stacks and each seat's console. Drop --reporter "
+        + "(the config's reporter prints each test's result). --reporter=list is for a --list run only.",
     },
   }));
 }

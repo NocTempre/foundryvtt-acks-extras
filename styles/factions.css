@@ -18,6 +18,7 @@
   gap: var(--acks-sp-3);
   align-items: flex-start;
 }
+
 .acks-extras-faction-sheet .faction-header .profile {
   flex: 0 0 auto;
   width: 5em;
@@ -27,6 +28,7 @@
   border-radius: var(--acks-radius);
   cursor: pointer;
 }
+
 .acks-extras-faction-sheet .header-fields {
   flex: 1 1 auto;
   min-width: 0;
@@ -34,17 +36,20 @@
   flex-direction: column;
   gap: var(--acks-sp-1);
 }
+
 .acks-extras-faction-sheet .faction-name {
   font-size: var(--acks-fs-h3);
   font-weight: bold;
   width: 100%;
 }
+
 .acks-extras-faction-sheet .faction-tags {
   display: flex;
   flex-wrap: wrap;
   gap: var(--acks-sp-1);
   align-items: center;
 }
+
 .acks-extras-faction-sheet .faction-kind {
   display: inline-flex;
   align-items: center;
@@ -58,21 +63,25 @@
   flex-direction: column;
   gap: var(--acks-sp-1);
 }
+
 .acks-extras-faction-sheet .faction-holding {
   display: flex;
   align-items: center;
   gap: var(--acks-sp-2);
   min-height: 1.8em;
 }
+
 .acks-extras-faction-sheet .faction-holding-label {
   flex: 0 0 7em;
   font-size: var(--acks-fs-label);
   color: var(--acks-ink-soft);
 }
+
 .acks-extras-faction-sheet .faction-holding select {
   flex: 1 1 auto;
   min-width: 0;
 }
+
 .acks-extras-faction-sheet .is-missing {
   text-decoration: line-through;
   opacity: 0.7;
@@ -88,6 +97,7 @@
 .acks-extras-faction-sheet .acks-extras-faction-table td.row-field {
   width: 40%;
 }
+
 .acks-extras-faction-sheet .acks-extras-faction-table td.row-field input,
 .acks-extras-faction-sheet .acks-extras-faction-table td.row-field select {
   width: 100%;
@@ -100,6 +110,7 @@
   margin: 0;
   padding: 0;
 }
+
 .acks-extras-faction-sheet .faction-controls li {
   display: flex;
   align-items: center;
@@ -107,12 +118,14 @@
   padding: 0.15em 0;
   border-top: var(--acks-rule-hair) dotted var(--acks-rule-color-soft);
 }
+
 .acks-extras-faction-sheet .faction-control-pick {
   display: flex;
   align-items: flex-end;
   gap: var(--acks-sp-2);
   margin-top: var(--acks-sp-1);
 }
+
 .acks-extras-faction-sheet .faction-control-pick label {
   flex: 1 1 auto;
   min-width: 0;
@@ -126,25 +139,30 @@
   border-collapse: collapse;
   font-size: var(--acks-fs-label);
 }
+
 .acks-extras-faction-sheet .acks-extras-faction-table td,
 .acks-extras-faction-sheet .acks-extras-faction-table th {
   padding: 0.15em 0.4em;
   text-align: left;
   border-top: var(--acks-rule-hair) dotted var(--acks-rule-color-soft);
 }
+
 .acks-extras-faction-sheet .acks-extras-faction-table td.portrait img {
   width: 1.8em;
   height: 1.8em;
   object-fit: cover;
   border: none;
 }
+
 .acks-extras-faction-sheet .acks-extras-faction-table td.row-actions {
   text-align: right;
   white-space: nowrap;
 }
+
 .acks-extras-faction-sheet .acks-extras-faction-table td.row-actions a {
   margin-left: 0.35em;
 }
+
 .acks-extras-faction-sheet tr.is-hidden {
   opacity: 0.6;
 }
@@ -156,44 +174,55 @@
 .acks-extras-faction-sheet .acks-extras-faction-strength th {
   vertical-align: bottom;
 }
+
 .acks-extras-faction-sheet .acks-extras-faction-strength th input {
   width: 100%;
   min-width: 4em;
   font-size: inherit;
 }
+
 .acks-extras-faction-sheet .acks-extras-faction-strength th a {
   margin-left: 0.25em;
 }
+
 .acks-extras-faction-sheet .acks-extras-faction-strength td.strength-head {
   white-space: nowrap;
 }
+
 .acks-extras-faction-sheet .acks-extras-faction-strength td.strength-head input {
   font-size: inherit;
   min-width: 0;
 }
+
 .acks-extras-faction-sheet .acks-extras-faction-strength td.strength-head input.strength-level {
   width: 3.5em;
 }
+
 .acks-extras-faction-sheet .acks-extras-faction-strength td.strength-head input[type="text"] {
   width: 7em;
 }
+
 .acks-extras-faction-sheet .acks-extras-faction-strength td.strength-count {
   text-align: right;
   white-space: nowrap;
 }
+
 .acks-extras-faction-sheet .acks-extras-faction-strength td.strength-count input {
   width: 4.5em;
   min-width: 0;
   font-size: inherit;
   text-align: right;
 }
+
 .acks-extras-faction-sheet .acks-extras-faction-strength tr.strength-total td {
   font-weight: bold;
   border-top: var(--acks-rule-hair) solid var(--acks-rule-color);
 }
+
 .acks-extras-faction-sheet .faction-control-pick label.strength-note {
   flex: 2 1 auto;
 }
+
 .acks-extras-faction-sheet tr.is-wanted td:first-child::before {
   content: "\f2f6";
   font-family: "Font Awesome 6 Free";
@@ -206,9 +235,11 @@
 .acks-extras-faction-sheet .is-good {
   color: var(--acks-success-ink);
 }
+
 .acks-extras-faction-sheet .is-bad {
   color: var(--acks-spot);
 }
+
 .acks-extras-faction-sheet .faction-totals {
   display: flex;
   flex-wrap: wrap;
@@ -220,6 +251,7 @@
   font-size: var(--acks-fs-fine);
   color: var(--acks-ink-soft);
 }
+
 .acks-extras-faction-sheet .acks-extras-faction-notes {
   min-height: 6em;
 }

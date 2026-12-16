@@ -120,7 +120,7 @@ export function swigOutcome({ drinkerKind, drink, saved } = {}) {
  * @returns {"bearer"|"human"|null}
  */
 export function drinkerKindOf(kinds, ownKind) {
-  const held = kinds instanceof Set ? kinds : new Set(kinds ?? []);
+  const held = kinds instanceof Set ? kinds : new Set(kinds);
   if (typeof ownKind === "string" && ownKind.trim() !== "" && held.has(ownKind)) return DRINKER_KIND.bearer;
   if (held.has("human") || held.has("demi-human")) return DRINKER_KIND.human;
   return null;

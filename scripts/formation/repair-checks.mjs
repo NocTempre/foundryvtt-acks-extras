@@ -39,7 +39,7 @@ const LANG_PREFIX = "ACKS-FORMATION.repair.check";
 const loc = makeLoc(LANG_PREFIX);
 
 /** A cell whose actor the world no longer holds. Blank squares are never dead. */
-const deadMember = (m) => !!m && !m.blank && !!m.actorId && !getMemberActor(m);
+const deadMember = (m) => Boolean(m) && !m.blank && Boolean(m.actorId) && !getMemberActor(m);
 
 /**
  * A shadow as a finding. `reason` names the lang key of the other way to settle
@@ -179,7 +179,7 @@ export function registerFormationRepairChecks() {
           rec.members = rec.members.filter((m) => !deadMember(m));
           rec.lights = (rec.lights ?? []).filter((l) => !dead.has(l.bearerId));
           rec.spells = (rec.spells ?? []).filter((s) => !dead.has(s.casterId));
-        })
+        }),
       );
       PartySheet.refreshAll();
       return results;
@@ -214,7 +214,7 @@ export function registerFormationRepairChecks() {
         }
         // The episode keeps the newest marker on its own scene; every other one is spare.
         const home = episodeScene(formation, lost);
-        const kept = tokens.filter((t) => t.parent === home).at(-1) ?? null;
+        const kept = tokens.findLast((t) => t.parent === home) ?? null;
         for (const t of tokens) {
           if (t === kept) continue;
           if (kept) out.push(shadowFinding(t, formation, "duplicate"));

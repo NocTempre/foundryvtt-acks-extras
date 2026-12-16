@@ -92,8 +92,8 @@ t("figure reads a number, a separated number and a signed one, and nothing else"
 
 t("parseGp reads a gold cell with a decimal, separators and a mark; anything else is null", () => {
   assert.equal(R.parseGp("7.5gp"), 7.5);
-  assert.equal(R.parseGp("12,500gp*"), 12500);
-  assert.equal(R.parseGp("12,500 gp"), 12500);
+  assert.equal(R.parseGp("12,500gp*"), 12_500);
+  assert.equal(R.parseGp("12,500 gp"), 12_500);
   assert.equal(R.parseGp("gp"), null);
   assert.equal(R.parseGp("12,500"), null);
 });
@@ -112,9 +112,9 @@ t("parseFraction reads a slashed fraction out of a window and refuses a zero den
 
 t("parseLevelCosts reads cost and level pairs past stray marks and stops at the next label", () => {
   assert.deepEqual(R.parseLevelCosts(TABLES.ritualCostProse.learnMaterial), [
-    { level: 5, gp: 31000 },
-    { level: 6, gp: 62000 },
-    { level: 7, gp: 124000 },
+    { level: 5, gp: 31_000 },
+    { level: 6, gp: 62_000 },
+    { level: 7, gp: 124_000 },
   ]);
   assert.deepEqual(R.parseLevelCosts("90gp for 5 level; 91gp for 5 level"), [{ level: 5, gp: 90 }]);
   assert.equal(R.parseLevelCosts("none"), null);
@@ -146,7 +146,7 @@ t("with nothing registered every reader says so, every figure is null and nothin
   assert.equal(R.substitutionPenalty(all.prose, { level: 3, share: 0.5 }), null);
   assert.equal(R.assistantCapacity(all.assistants, { level: 9, intBonus: 1 }), null);
   assert.equal(R.facilityMinimum(all.facilities.library, 2), null);
-  assert.equal(R.facilityBonus(all.facilities.library, { value: 55000, required: 3000 }), null);
+  assert.equal(R.facilityBonus(all.facilities.library, { value: 55_000, required: 3000 }), null);
   assert.equal(R.sacrificeBonus(all.sacrifice, [0], 100), null);
 });
 
@@ -212,8 +212,8 @@ t("a marked rung reads the printed rate for a project the footnote names and the
 
 t("the rate takes the footnote's figure and never the lesser of two: a footnote rate above the rung's is the rate", () => {
   resetTables();
-  register({ ...TABLES, researchLadderNote: { ...TABLES.researchLadderNote, otherProjectsRate: 99999 } });
-  assert.equal(R.researchRateAt(R.readLadder(), 6, { named: false }).rate, 99999, "which rungs the page marks is read, and is no function of the figures");
+  register({ ...TABLES, researchLadderNote: { ...TABLES.researchLadderNote, otherProjectsRate: 99_999 } });
+  assert.equal(R.researchRateAt(R.readLadder(), 6, { named: false }).rate, 99_999, "which rungs the page marks is read, and is no function of the figures");
 });
 
 t("without the other-projects rate a marked rung of an unnamed project is null, and an unmarked rung still answers", () => {
@@ -308,7 +308,7 @@ t("a library and a workshop read their own minimum, step and bonus, and a bonus 
   assert.equal(lib.share, 0.25);
   assert.deepEqual([shop.minimum, shop.step, shop.bonus.cap], [3500, 1700, null]);
   assert.equal(shop.share, null);
-  assert.equal(R.facilityBonus(shop, { value: 90000, required: 3500 }), null);
+  assert.equal(R.facilityBonus(shop, { value: 90_000, required: 3500 }), null);
   assert.equal(lib.cite, CITES.libraryProse);
 });
 
@@ -327,10 +327,10 @@ t("a ritual facility lists its minimums by level and answers null for a level it
   register();
   const rl = R.readFacility("ritualLibrary");
   const rw = R.readFacility("ritualWorkshop");
-  assert.equal(R.facilityMinimum(rl, 5), 13000);
-  assert.equal(R.facilityMinimum(rl, 7), 16400);
+  assert.equal(R.facilityMinimum(rl, 5), 13_000);
+  assert.equal(R.facilityMinimum(rl, 7), 16_400);
   assert.equal(R.facilityMinimum(rl, 4), null);
-  assert.equal(R.facilityMinimum(rw, 6), 13000);
+  assert.equal(R.facilityMinimum(rw, 6), 13_000);
   assert.deepEqual(rw.bonus, { step: 5000, size: 2, cap: 6 });
   assert.deepEqual(rl.bonus, { step: 9000, size: 1, cap: 2 });
 });
@@ -341,12 +341,12 @@ t("the bonus is the size for each whole step above the minimum, capped, divided 
   const lib = R.readFacility("library");
   assert.equal(R.facilityBonus(lib, { value: 3000, required: 3000 }), 0);
   assert.equal(R.facilityBonus(lib, { value: 9999, required: 3000 }), 0);
-  assert.equal(R.facilityBonus(lib, { value: 10000, required: 3000 }), 2);
-  assert.equal(R.facilityBonus(lib, { value: 24000, required: 3000 }), 5);
-  assert.equal(R.facilityBonus(lib, { value: 100000, required: 3000 }), 5);
+  assert.equal(R.facilityBonus(lib, { value: 10_000, required: 3000 }), 2);
+  assert.equal(R.facilityBonus(lib, { value: 24_000, required: 3000 }), 5);
+  assert.equal(R.facilityBonus(lib, { value: 100_000, required: 3000 }), 5);
   assert.equal(R.facilityBonus(lib, { value: 2000, required: 3000 }), 0);
-  assert.equal(R.facilityBonus(lib, { value: 20000, required: 3000, sharers: 2 }), 2);
-  assert.equal(R.facilityBonus(lib, { value: 20000, required: 3000, sharers: 0 }), null);
+  assert.equal(R.facilityBonus(lib, { value: 20_000, required: 3000, sharers: 2 }), 2);
+  assert.equal(R.facilityBonus(lib, { value: 20_000, required: 3000, sharers: 0 }), null);
 });
 
 t("a library keeps its printed share of a research's spend", () => {
@@ -364,7 +364,7 @@ t("identification reads its level, its costs and its own library bonus, and the 
   assert.deepEqual([id.minimumLevel, id.material, id.research], [4, 900, 800]);
   assert.deepEqual(id.library.bonus, { step: 8000, size: 1, cap: 2 });
   assert.equal(id.library.minimum, null);
-  assert.equal(R.facilityBonus(id.library, { value: 30000, required: 5000 }), 2);
+  assert.equal(R.facilityBonus(id.library, { value: 30_000, required: 5000 }), 2);
   assert.equal(R.readSample().bonus, 3);
 });
 
@@ -374,11 +374,11 @@ t("ritual costs read by level for learning and casting, and a level not listed i
   resetTables();
   register();
   const c = R.readRitualCosts();
-  assert.equal(R.ritualCostAt(c.learn.material, 6), 62000);
-  assert.equal(R.ritualCostAt(c.learn.research, 7), 124000);
-  assert.equal(R.ritualCostAt(c.cast.component, 5), 41000);
-  assert.equal(R.ritualCostAt(c.cast.material, 7), 172000);
-  assert.equal(R.ritualCostAt(c.cast.research, 6), 94000);
+  assert.equal(R.ritualCostAt(c.learn.material, 6), 62_000);
+  assert.equal(R.ritualCostAt(c.learn.research, 7), 124_000);
+  assert.equal(R.ritualCostAt(c.cast.component, 5), 41_000);
+  assert.equal(R.ritualCostAt(c.cast.material, 7), 172_000);
+  assert.equal(R.ritualCostAt(c.cast.research, 6), 94_000);
   assert.equal(R.ritualCostAt(c.cast.research, 9), null);
   assert.equal(R.ritualCostAt(null, 5), null);
 });

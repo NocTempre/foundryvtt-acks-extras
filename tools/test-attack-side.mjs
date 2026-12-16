@@ -21,7 +21,7 @@ import {
 import { bodyOf, gridKindOf, lineFor, preselects, readSide, standsDown } from "../scripts/lib/attack-side.mjs";
 
 let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log("ok   " + name); };
+const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
 
 const SQ = "square";
 const OX = 10;

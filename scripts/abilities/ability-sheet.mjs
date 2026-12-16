@@ -156,7 +156,7 @@ function className(key, redraw = undefined) {
 export function rollScopeChip(e, rolls) {
   if (!e?.appliesToRoll) return null;
   const i = (rolls ?? []).findIndex((r, ri) => keyOf(r, ri) === e.appliesToRoll);
-  const roll = i >= 0 ? labelOf(rolls[i]) : e.appliesToRoll;
+  const roll = i !== -1 ? labelOf(rolls[i]) : e.appliesToRoll;
   return {
     label: game.i18n.format("ACKS-ABILITIES.mech.appliesToRoll", { roll }),
     tip: game.i18n.format("ACKS-ABILITIES.mech.appliesToRollTip", { roll }),
@@ -185,7 +185,7 @@ export function describeEffect(e, V, redraw = null) {
       // the row renders the full table underneath.
       if (isDenseLadder(v.breakpoints)) {
         const first = v.breakpoints[0];
-        const last = v.breakpoints[v.breakpoints.length - 1];
+        const last = v.breakpoints.at(-1);
         return `${first.value}+ at ${Number(first.atLevel).ordinalString()} to ${last.value}+ at ${Number(last.atLevel).ordinalString()}`;
       }
       return v.breakpoints.map((b) => `${b.value} @${b.atLevel}`).join(", ");
@@ -253,8 +253,8 @@ export function describeEffect(e, V, redraw = null) {
     case "outcome": {
       // The trigger phrase leads with its number; one not yet materialized
       // (bookless seat) reads as undecidable, not absent.
-      const when =
-        e.trigger === "naturalBand"
+      const when
+        = e.trigger === "naturalBand"
           ? Number.isFinite(e.naturalMax)
             ? `natural ${e.naturalMax === 1 ? "1" : `1–${e.naturalMax}`}`
             : "natural roll in a band (number not materialized)"
@@ -273,7 +273,7 @@ export function describeEffect(e, V, redraw = null) {
     }
     case "requires":
     case "grants":
-      return { kind: label(V.EFFECT_TYPES, e.type), text: `${refs(e.refs) || refName(e.ref, redraw)}${e.choose ?` (choose ${e.choose})` : ""}` };
+      return { kind: label(V.EFFECT_TYPES, e.type), text: `${refs(e.refs) || refName(e.ref, redraw)}${e.choose ? ` (choose ${e.choose})` : ""}` };
     case "modifies": {
       // Target, figure and mode print only where the row carries them; a row
       // that names only what it modifies reads as that name alone.
@@ -281,7 +281,7 @@ export function describeEffect(e, V, redraw = null) {
       const mode = e.mode ? ` (${label(V.EFFECT_MODES, e.mode)})` : "";
       return {
         kind: label(V.EFFECT_TYPES, e.type),
-        text: `${refs(e.refs) || refName(e.ref, redraw)}${detail ?`: ${detail}` : ""}${mode}`,
+        text: `${refs(e.refs) || refName(e.ref, redraw)}${detail ? `: ${detail}` : ""}${mode}`,
       };
     }
     case "spellLike":
@@ -403,6 +403,7 @@ export function createAbilitySheet(Base) {
       actions: { ...ROLL_ACTIONS, ...LANGUAGE_ACTIONS, ...QUICK_EFFECT_ACTIONS, ...EFFECT_ACTIONS },
       dragDrop: [{ dropSelector: ".acks-abilities-languages" }],
     };
+
     static PARTS = parts;
     static TABS = { primary: { tabs: tabList, initial: tabList[0].id } };
 
@@ -437,7 +438,7 @@ export function createAbilitySheet(Base) {
       // The count shows for a repeatable ability, and for any count above 1 —
       // including on a non-repeatable ability, where it is a data fault and is
       // drawn as one (`qtyConflict`).
-      context.showQty = !!extras.repeatable || Number(extras.qty) > 1;
+      context.showQty = Boolean(extras.repeatable) || Number(extras.qty) > 1;
       context.qtyConflict = !extras.repeatable && Number(extras.qty) > 1;
       // A checkbox per canonical pick (lib's selection vocabulary), the
       // comma-separated line as fallback for picks the vocabulary does not
@@ -453,7 +454,7 @@ export function createAbilitySheet(Base) {
         ? (V.selectionOptions?.(vocab) ?? Object.entries(vocab)).map(([key, def]) => {
             const hit = picks.find((p) => V.matchSelectionKey?.(vocab, p) === key);
             if (hit) matched.add(hit);
-            return { key, label: def.label, checked: !!hit };
+            return { key, label: def.label, checked: Boolean(hit) };
           })
         : [];
       context.selectionsCSV = picks.filter((p) => !matched.has(p)).join(", ");
@@ -472,7 +473,7 @@ export function createAbilitySheet(Base) {
       const actorType = this.item.actor?.type ?? "character";
       // On a character's own copy, a row with a field offers a quick effect:
       // Start until one exists, then its state, and Refresh once it is stale.
-      const canQuick = !!this.item.actor && this.isEditable;
+      const canQuick = Boolean(this.item.actor) && this.isEditable;
       // The rows are the import's reading of the page; a seat that can edit
       // the item corrects or adds one in the effect-row editor, which writes
       // the item directly.
@@ -525,7 +526,7 @@ export function createAbilitySheet(Base) {
       // A throw's rungs, wherever they live: typed onto the throw, or borrowed
       // from a class document's published ladder. The tab shows the whole table
       // either way.
-      const borrows = (t) => (t?.kind === "progression" || (!t?.kind && t?.as)) && !!t?.table;
+      const borrows = (t) => (t?.kind === "progression" || (!t?.kind && t?.as)) && Boolean(t?.table);
       const ladderRowsFor = (r) => {
         if (measures(r)) return [];
         const t = r.target ?? {};
@@ -747,8 +748,8 @@ export function createAbilitySheet(Base) {
         }
         try {
           foundry.utils.setProperty(submitData, path, AbilityExtras.normalize(merged));
-        } catch (err) {
-          console.error(`${MODULE_ID} | extras normalization failed; saving merged data as-is`, err);
+        } catch (error) {
+          console.error(`${MODULE_ID} | extras normalization failed; saving merged data as-is`, error);
           foundry.utils.setProperty(submitData, path, merged);
         }
       }

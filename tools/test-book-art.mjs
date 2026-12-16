@@ -12,7 +12,7 @@ let passed = 0;
 const ok = (name, fn) => {
   fn();
   passed++;
-  console.log("ok   " + name);
+  console.log(`ok   ${name}`);
 };
 
 /** Register `tables` as the WORLD layer of the art document (notifies, so the index drops). */

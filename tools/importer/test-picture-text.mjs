@@ -240,7 +240,8 @@ await t("the picture is taken by where the page places it, whatever its name or 
   const page = (objs) => ({
     getViewport: () => ({ height: 800 }),
     getOperatorList: async () => {
-      const fnArray = [], argsArray = [];
+      const fnArray = [];
+      const argsArray = [];
       for (const name of Object.keys(objs)) {
         const { x, y, w, h } = name.startsWith("frame") ? { x: 0, y: 0, w: 600, h: 800 } : box;
         fnArray.push(OPS.save, OPS.transform, OPS.paintImageXObject, OPS.restore);

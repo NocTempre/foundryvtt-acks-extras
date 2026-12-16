@@ -27,7 +27,8 @@ t("the tokeniser lowercases, drops apostrophes, splits on punctuation and keeps 
 });
 
 t("the aligner finds what each side lacks, in order", () => {
-  const want = ["a1", "bb", "cc", "dd", "ee"], got = ["a1", "cc", "xx", "dd", "ee", "yy"];
+  const want = ["a1", "bb", "cc", "dd", "ee"];
+  const got = ["a1", "cc", "xx", "dd", "ee", "yy"];
   const a = alignTokens(want, got);
   assert.equal(a.length, 4);
   assert.deepEqual(a.wantOn, [true, false, true, true, true]);
@@ -41,7 +42,8 @@ t("a sequence out of order scores only its longest in-order part", () => {
 });
 
 t("gaps name each disagreement with both sides' index ranges", () => {
-  const want = ["aa", "bb", "cc", "dd", "ee"], got = ["aa", "cc", "xx", "dd", "ee", "yy"];
+  const want = ["aa", "bb", "cc", "dd", "ee"];
+  const got = ["aa", "cc", "xx", "dd", "ee", "yy"];
   const a = alignTokens(want, got);
   const gaps = gapsOf(want.length, got.length, a);
   assert.deepEqual(gaps, [
@@ -150,7 +152,8 @@ t("a line with two or more stat keys is a stat line, and a single-key line besid
 /* ------------------------------------------------------------- pixel maps */
 
 /** An invented picture of 100 x 50 samples placed on a 100 x 50 rectangle at (10, 20), as each quarter turn prints it. */
-const W = 100, H = 50;
+const W = 100;
+const H = 50;
 const PLACEMENTS = [
   { turn: 0, top: [100, 0, 0, -50, 10, 70], rect: { x: 10, y: 20, w: 100, h: 50 } },
   { turn: 1, top: [0, 100, 50, 0, 10, 20], rect: { x: 10, y: 20, w: 50, h: 100 } },
@@ -190,7 +193,7 @@ t("the scene frame's own turn puts a point back on its upright pixel", () => {
 /* --------------------------------------------------------------------- PNG */
 
 t("crc32 matches the standard check value and zlib's", () => {
-  assert.equal(crc32(Buffer.from("123456789")), 0xcbf43926);
+  assert.equal(crc32(Buffer.from("123456789")), 0xCB_F4_39_26);
   const bytes = Buffer.from([0, 1, 2, 250, 251, 255]);
   if (zlib.crc32) assert.equal(crc32(bytes), zlib.crc32(bytes));
 });
@@ -200,8 +203,9 @@ t("a PNG has the signature, an IHDR of the size, a valid CRC on every chunk and 
   const png = encodePng(rgb, 3, 2);
   assert.deepEqual([...png.subarray(0, 8)], [...PNG_SIGNATURE]);
   const chunks = [];
-  for (let at = 8; at < png.length; ) {
-    const len = png.readUInt32BE(at), type = png.toString("ascii", at + 4, at + 8);
+  for (let at = 8; at < png.length;) {
+    const len = png.readUInt32BE(at);
+    const type = png.toString("ascii", at + 4, at + 8);
     const data = png.subarray(at + 8, at + 8 + len);
     assert.equal(png.readUInt32BE(at + 8 + len), crc32(png.subarray(at + 4, at + 8 + len)), `${type} crc`);
     chunks.push({ type, data });
@@ -223,7 +227,7 @@ t("a crop repeats each source pixel, clamps to the picture and reads a 1-bit pic
   assert.deepEqual([...c.rgb.subarray(0, 6)], [20, 21, 22, 20, 21, 22]);
   assert.deepEqual([...c.rgb.subarray(2 * 3 * 2, 2 * 3 * 2 + 3)], [40, 41, 42]);
   assert.throws(() => cropRgb({ width: 2, height: 2, kind: 2, data }, [5, 5, 9, 9]), /outside/);
-  const bits = cropRgb({ width: 2, height: 1, kind: 1, data: Uint8Array.from([0b01000000]) }, [0, 0, 2, 1], 1);
+  const bits = cropRgb({ width: 2, height: 1, kind: 1, data: Uint8Array.from([0b0100_0000]) }, [0, 0, 2, 1], 1);
   assert.deepEqual([...bits.rgb], [0, 0, 0, 255, 255, 255]);
 });
 

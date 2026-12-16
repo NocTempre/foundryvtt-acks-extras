@@ -174,8 +174,8 @@ const sourceWorld = (drop = []) => ({
   const a = stableDocId("zz.map.adventure");
   ok("a derived id is a document id", /^[a-z0-9]{16}$/.test(a), a);
   check("a derived id is the same every time", stableDocId("zz.map.adventure"), a);
-  const many = new Set(Array.from({ length: 10000 }, (_, i) => stableDocId(`seed-${i}`)));
-  check("ten thousand seeds, ten thousand ids", many.size, 10000);
+  const many = new Set(Array.from({ length: 10_000 }, (_, i) => stableDocId(`seed-${i}`)));
+  check("ten thousand seeds, ten thousand ids", many.size, 10_000);
   check("a map's seed keeps the book first", adventureCookbookId("zz.map"), "zz.map.adventure");
   check("a book's Adventure keeps the book first", bookAdventureCookbookId("zz"), "zz.book");
   check("a book's Adventure's id is its cookbook id's", bookAdventureId("zz"), stableDocId("zz.book"));
@@ -336,7 +336,7 @@ const sourceWorld = (drop = []) => ({
   const pass = () => withAdventureLinks({
     scenes, ends,
     lay: (end) => linkRegionData({ name: end.key, rect: { x: 0, y: 0, width: 1, height: 1 }, mode: end.mode, end: end.key, links: ["zz.link1"], book: "zz" }),
-    keep: (uuid) => world[uuid] ?? (uuid.startsWith("rel:") ? uuid.slice(4).split(" from ")[0] : null),
+    keep: (uuid) => world[uuid] ?? (uuid.startsWith("rel:") ? uuid.slice(4).split(" from ", 1)[0] : null),
     relative: (to, from) => `rel:${to} from ${from}`,
     question: linkQuestion,
   });
@@ -466,7 +466,7 @@ const sourceWorld = (drop = []) => ({
   check("each on the world's region, or none", sceneTwin.create.Actor.map((x) => x.system.regionUuid), [`Scene.${sw}.Region.${id16("rw1")}`, ""]);
   check("the held map is reported for its links", sceneTwin.heldScenes, [sw]);
 
-  const noActors = new Set([...all].filter((x) => !x.startsWith("Actor.") && ![I.fa, I.fp, I.ff, I.fn, I.fu].some((f) => x === `Folder.${f}`)));
+  const noActors = new Set([...all].filter((x) => !x.startsWith("Actor.") && [I.fa, I.fp, I.ff, I.fn, I.fu].every((f) => !(x === `Folder.${f}`))));
   const mapOnly = fillPlan({ content, included: noActors, ...world() });
   check("actors unticked: the map, its lists and their folders, no actor", created(mapOnly),
     [k("Scene", "s"), k("RollTable", "t1"), k("RollTable", "t2"), k("Folder", "fs"), k("Folder", "ft")].sort());
@@ -614,7 +614,7 @@ const sourceWorld = (drop = []) => ({
     { type: "Actor", doc: pc, filed: pc },
     { type: "Item", doc: theirs, filed: theirs },
   ];
-  const got = adventureDropRows(rows, "zz", { ownerOf: (d) => d.owner, isWorldCopy: (d) => !!d.worldCopy, isPlayers: (d) => !!d.players });
+  const got = adventureDropRows(rows, "zz", { ownerOf: (d) => d.owner, isWorldCopy: (d) => Boolean(d.worldCopy), isPlayers: (d) => Boolean(d.players) });
   check("drop rows: the book's own, both copies of a twinned row, once each", got.map((r) => `${r.type}:${r.doc.tag}`), ["Actor:lib", "Actor:twin", "Actor:alone"]);
   check("drop rows: another book's are not offered", adventureDropRows(rows, "yy", { ownerOf: (d) => d.owner, isWorldCopy: () => false, isPlayers: () => false }).map((r) => r.doc.tag), ["theirs"]);
 }
@@ -625,9 +625,9 @@ const sourceWorld = (drop = []) => ({
   /** A top-level function's text, from its declaration to the first closing brace at column 0. */
   const body = (src, decl) => {
     const at = src.indexOf(decl);
-    if (at < 0) return "";
+    if (at === -1) return "";
     const end = src.indexOf("\n}\n", at);
-    return src.slice(at, end < 0 ? undefined : end + 2);
+    return src.slice(at, end === -1 ? undefined : end + 2);
   };
   const steer = read("scripts/importer/book-adventure.mjs");
   for (const decl of ["function steerImport(", "function fillImport(", "function worldLookups("]) {

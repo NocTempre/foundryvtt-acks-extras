@@ -36,9 +36,11 @@ import { appendMarketLog } from "../../location/data/market-log.mjs";
 import { serializeMarketWrite } from "../../markets/engine/market-writes.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
 
-/** Resolve which actor is attempting the recruitment: any the seat may act as
+/**
+ * Resolve which actor is attempting the recruitment: any the seat may act as
  *  (`actingActors`), except a group stack's base, which stands for no one.
- *  `title` names the chooser window where the caller is not hiring. */
+ *  `title` names the chooser window where the caller is not hiring.
+ */
 export async function pickEmployer(preferred, { title = game.i18n.localize("ACKS-HENCHMEN.recruit.pickEmployer") } = {}) {
   if (preferred) return preferred;
   if (game.user.character) return game.user.character;
@@ -435,7 +437,7 @@ async function deliverPress(payload) {
     ...settled.picks,
     troops: settled.picks.troops.map((line, index) => {
       const at = settled.plan.findIndex((planned) => planned.index === index);
-      return at < 0 ? { ...line, answers: [] } : { ...line, quantity: settled.plan[at].count, answers: split.lines[at] };
+      return at === -1 ? { ...line, answers: [] } : { ...line, quantity: settled.plan[at].count, answers: split.lines[at] };
     }),
     officer: settled.officerCandidateId ? { candidateId: settled.officerCandidateId, answer: split.officer } : settled.picks.officer,
     signingBonus: Number(payload.signingBonus) || 0,
@@ -445,8 +447,8 @@ async function deliverPress(payload) {
   let result;
   try {
     result = await hireAsGroup(location, employer, picks);
-  } catch (err) {
-    console.error(`${MODULE_ID} | group hire`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | group hire`, error);
     result = { error: "stopped", stacks: [] };
   }
   announceGroupHire(location, result);
@@ -510,7 +512,7 @@ export async function deliverHiringOutcome(payload) {
   }
   // With a GM connected on another client, the outcome applies there: every list it writes is that client's chain's.
   if (location && writerElsewhere()) return executeAsGM("hiringOutcome", payload);
-  const canLocal = game.user.isGM || !!location?.isOwner;
+  const canLocal = game.user.isGM || Boolean(location?.isOwner);
   if (canLocal) return handleHiringOutcomePayload(payload);
   return executeAsGM("hiringOutcome", payload);
 }
@@ -547,8 +549,8 @@ export async function materializePendingHires(location) {
       let hired;
       try {
         hired = await hireQueuedPress(location, employer, entry);
-      } catch (err) {
-        console.error(`${MODULE_ID} | queued group hire`, err);
+      } catch (error) {
+        console.error(`${MODULE_ID} | queued group hire`, error);
         hired = { error: "stopped" };
       }
       if (!hired.error || hired.error === "resolved") settled.add(entry.id);

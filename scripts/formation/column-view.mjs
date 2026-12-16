@@ -80,7 +80,7 @@ function drop(tokenId) {
  * are, or the tint. Otherwise they are only moved.
  */
 function ensureGlyphs(state, formation, token, count) {
-  const tint = hexColor(formation.columnColor) ?? token.getDispositionColor?.() ?? 0xffffff;
+  const tint = hexColor(formation.columnColor) ?? token.getDispositionColor?.() ?? 0xFF_FF_FF;
   const owners = memberCells(formation, Array.from({ length: count }, () => null)).flatMap((cells, i) => cells.map(() => i));
   const key = JSON.stringify([tint, owners, (formation.members ?? []).map((m) => m?.actorId ?? null)]);
   if (state.key === key && state.container && !state.container.destroyed) return;
@@ -113,9 +113,9 @@ function ensureGlyphs(state, formation, token, count) {
  * own width, and decide what this seat may see.
  */
 function placeGlyphs(state, points, sizes, token, gs) {
-  const gm = !!game.user?.isGM;
+  const gm = Boolean(game.user?.isGM);
   const shown = gm || token.visible;
-  state.container.visible = !!shown;
+  state.container.visible = Boolean(shown);
   if (!shown) return;
   state.bodies.forEach(({ cell, square, glyph }, i) => {
     const at = points[i];

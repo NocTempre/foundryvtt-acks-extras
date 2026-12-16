@@ -40,9 +40,9 @@
  */
 function footprint(doc, scene) {
   const grid = scene?.grid;
-  // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- NaN must read as 0
+
   const sizeX = (grid?.sizeX ?? grid?.size) || 0;
-  // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- NaN must read as 0
+
   const sizeY = (grid?.sizeY ?? grid?.size) || 0;
   return { w: ((doc?.width ?? 1) || 0) * sizeX, h: ((doc?.height ?? 1) || 0) * sizeY };
 }

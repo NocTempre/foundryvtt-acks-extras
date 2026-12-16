@@ -72,7 +72,7 @@ export const carriesMorale = (actor) => inService(actor) || actor?.hasPlayerOwne
  */
 export function gripCell({ weapons = [], shieldInHand = false, cleaves = 0 }) {
   const held = weapons.length;
-  const twoHanded = held === 1 && !!weapons[0].twoHanded && !shieldInHand;
+  const twoHanded = held === 1 && Boolean(weapons[0].twoHanded) && !shieldInHand;
   const hands = [];
   if (twoHanded) hands.push("fist", "fist");
   else {
@@ -140,7 +140,7 @@ export function partyMenuModel({ party = {}, owner = false, roster = false } = {
   const henchmen = party.henchmen ?? [];
   const summons = party.summons ?? [];
   for (const h of henchmen.filter((x) => x.onScene)) {
-    items.push({ kind: "token", tokenId: h.tokenIds?.[0], img: h.img, label: h.name, valueKey: h.calamity ? "party.calamity" : "party.henchman", on: !!h.calamity });
+    items.push({ kind: "token", tokenId: h.tokenIds?.[0], img: h.img, label: h.name, valueKey: h.calamity ? "party.calamity" : "party.henchman", on: Boolean(h.calamity) });
   }
   // A summon riding in the party token has no token on the scene to pick.
   for (const s of summons) items.push({ kind: "token", tokenId: s.tokenId, img: s.img, label: s.name, valueKey: "party.summon", ...(s.tokenId ? {} : { disabled: true }) });
@@ -301,7 +301,7 @@ export const castTrackerShape = (trackers = []) => trackers.map((c) => [c.kind, 
  */
 export function castRail(cast = {}) {
   if (!isCaster(cast)) return null;
-  return { owner: !!cast.owner, trackers: castTrackers(cast.records) };
+  return { owner: Boolean(cast.owner), trackers: castTrackers(cast.records) };
 }
 
 /* -------------------------------------------- */
@@ -407,15 +407,15 @@ export function bridgeHands(places) {
 export function buildFrameModel(snap, viewer = {}) {
   const xp = xpBar(snap.xp ?? {});
   const tabs = tabList({
-    caster: !!snap.caster,
-    trader: !!snap.trader,
-    retainer: !!snap.retainer,
+    caster: Boolean(snap.caster),
+    trader: Boolean(snap.trader),
+    retainer: Boolean(snap.retainer),
     calamity: num(snap.pendingCalamity),
     pending: num(snap.pending),
     followers: num(snap.followers),
     timers: num(snap.timers),
     full: xp.full,
-    hasClass: !!snap.hasClass,
+    hasClass: Boolean(snap.hasClass),
     unansweredPaths: num(snap.unansweredPaths),
   });
   const keys = tabs.map((t) => t.key);
@@ -431,8 +431,8 @@ export function buildFrameModel(snap, viewer = {}) {
     light: lightCell(snap.light ?? {}),
     formation: snap.formation ? { name: snap.formation.name } : null,
     party: partyCell(snap.party ?? {}),
-    cast: castRail({ ...(snap.cast ?? {}), summons: snap.party?.summons ?? [] }),
+    cast: castRail({ ...snap.cast, summons: snap.party?.summons ?? [] }),
     tools: [...TOOL_CELLS],
   };
-  return { xp, tabs, active, rails, folded: !!viewer.folded };
+  return { xp, tabs, active, rails, folded: Boolean(viewer.folded) };
 }

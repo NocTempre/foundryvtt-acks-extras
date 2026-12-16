@@ -99,7 +99,7 @@ export function wheelsEnter(carrier, t) {
   return canEnter(carrier.system, t.ground, {
     road: t.road,
     mud: t.weather.footing?.mud ?? "none",
-    snow: !!t.weather.footing?.snow,
+    snow: Boolean(t.weather.footing?.snow),
   });
 }
 
@@ -418,7 +418,7 @@ async function arrangeItself(formationId, { only = null } = {}) {
 }
 
 /** The arrangement's pass, run with the party's tables in hand. */
-const arrangeWithTables = formationSets.party.command(async function arrangeWithTables(formationId, { only = null } = {}) {
+const arrangeWithTables = formationSets.party.command(async (formationId, { only = null } = {}) => {
   const record = getFormation(formationId);
   if (!record || !selfArranging(record)) return [];
   const o = { pool: carrierPool(), t: travelOf(record) };
@@ -441,8 +441,8 @@ export async function arrangeAllAtDawn() {
   for (const formation of Object.values(getFormations())) {
     try {
       await arrangeAtDawn(formation.id);
-    } catch (err) {
-      console.error(`${MODULE_ID} | the dawn could not arrange ${formation.id}`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | the dawn could not arrange ${formation.id}`, error);
     }
   }
 }

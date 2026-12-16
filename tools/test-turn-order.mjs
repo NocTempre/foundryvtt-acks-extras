@@ -15,7 +15,7 @@
 import assert from "node:assert/strict";
 
 let passed = 0;
-const test = async (name, fn) => { await fn(); passed++; console.log("ok   " + name); };
+const test = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
 
 const HOSTILE = -1;
 const FRIENDLY = 1;
@@ -138,7 +138,8 @@ for (const init of [2, 5]) {
 const sign = (n) => Math.sign(n);
 
 await test("the system's comparator orders a tied set by the engine and the input sequence", () => {
-  const a = TIED[0], b = TIED[1];
+  const a = TIED[0];
+  const b = TIED[1];
   assert.equal(systemCompare(a, b), -1);
   assert.equal(systemCompare(b, a), -1, "two hostiles compare -1 both ways");
   assert.equal(systemCompare(TIED[2], TIED[3]), 1);
@@ -186,7 +187,8 @@ await test("a tie the system answers consistently keeps the system's sign", () =
   for (const a of GENERATED) {
     for (const b of GENERATED) {
       if (a === b || a.initiative !== b.initiative) continue;
-      const ab = systemCompare(a, b), ba = systemCompare(b, a);
+      const ab = systemCompare(a, b);
+      const ba = systemCompare(b, a);
       if (sign(ab) !== -sign(ba)) continue;
       checked++;
       assert.equal(sign(compareTied(a, b)), sign(ab), `${a.id} vs ${b.id}`);

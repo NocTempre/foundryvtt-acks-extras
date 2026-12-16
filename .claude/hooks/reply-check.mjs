@@ -27,17 +27,17 @@ const TITLE = 110;
 const TAIL = 8 << 20;
 
 const told = (words) => words.filter((w) => !STATE.has(w.toLowerCase())).length;
-const wordsIn = (text) => text.match(/[A-Za-z][A-Za-z'’-]{2,}/g) ?? [];
+const wordsIn = (text) => text.match(/[A-Z][A-Z'’-]{2,}/gi) ?? [];
 
 /** The ids `text` uses with no mention that says what they are. */
 export function unnamed(text) {
   const seen = new Map();
   for (const m of text.matchAll(ID)) {
     const before = text.slice(Math.max(0, m.index - 90), m.index).split("\n").pop();
-    const after = text.slice(m.index + m[0].length).split("\n")[0].slice(0, 120);
+    const after = text.slice(m.index + m[0].length).split("\n", 1)[0].slice(0, 120);
     const opened = before.lastIndexOf("(") > before.lastIndexOf(")");
     const inBrackets = opened && told(wordsIn(before.slice(0, before.lastIndexOf("(")))) >= 1;
-    const own = after.replace(/^[*`)\]]+/, "").split(/[;]|\.\s|\b(?:T-\d{3,5}|M-?\d{3,4})\b/)[0];
+    const own = after.replace(/^[*`)\]]+/, "").split(/;|\.\s|\b(?:T-\d{3,5}|M-?\d{3,4})\b/, 1)[0];
     const named = inBrackets || told(wordsIn(own)) >= 2;
     seen.set(m[0], (seen.get(m[0]) ?? false) || named);
   }
@@ -74,8 +74,8 @@ function key(ids, root) {
   const titles = new Map();
   try {
     const file = process.env.ACKS_BUG_LEDGER || path.join(root, "..", "acks-rules", "bug-intake", "ledger.csv");
-    const [head, ...rows] = fs.readFileSync(file, "utf8").replace(/^﻿/, "").split(/\r?\n(?="?T-\d{3,}"?,)/);
-    const cells = (row) => [...row.matchAll(/("(?:[^"]|"")*"|[^,]*)(,|$)/g)].map((m) => m[1].replace(/^"|"$/g, "").replaceAll('""', '"').trim());
+    const [head, ...rows] = fs.readFileSync(file, "utf8").replace(/^\uFEFF/, "").split(/\r?\n(?="?T-\d{3,}"?,)/);
+    const cells = (row) => [...row.matchAll(/("(?:[^"]|"")*"|[^,]*)(,|$)/g)].map((m) => m[1].replaceAll(/^"|"$/g, "").replaceAll('""', '"').trim());
     const at = cells(head).findIndex((h) => h.toLowerCase() === "title");
     for (const row of rows) {
       const id = /^"?(T-\d+)/.exec(row)[1];
@@ -89,7 +89,7 @@ function key(ids, root) {
       if (id) titles.set(id, `importer reader \`${row.symbol}\` still to migrate${row.note ? ` (${row.note})` : ""}`);
     }
   } catch { /* As above. */ }
-  return ids.map((id) => `${id}: ${(titles.get(id) ?? "(no title found; say what it is)").replace(/\s+/g, " ").slice(0, TITLE)}`);
+  return ids.map((id) => `${id}: ${(titles.get(id) ?? "(no title found; say what it is)").replaceAll(/\s+/g, " ").slice(0, TITLE)}`);
 }
 
 const chunks = [];

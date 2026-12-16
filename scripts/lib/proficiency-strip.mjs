@@ -65,7 +65,7 @@ function coveredClasses(all, tokens) {
   return covered;
 }
 
-const norm = (s) => String(s ?? "").toLowerCase().replace(/[^a-z]/g, "");
+const norm = (s) => String(s ?? "").toLowerCase().replaceAll(/[^a-z]/g, "");
 
 /**
  * Ability items that merely record one of these states — they belong in the
@@ -283,8 +283,8 @@ export function profileStrips(actor) {
   // accepts a bare "all", array or CSV, so normalise all four.
   const allWeapons = weaponProf?.all === true || norm(weaponProf) === "all";
   const rawTokens = weaponProf?.tokens ?? weaponProf;
-  const tokenList =
-    rawTokens instanceof Set
+  const tokenList
+    = rawTokens instanceof Set
       ? [...rawTokens]
       : Array.isArray(rawTokens)
         ? rawTokens
@@ -325,7 +325,7 @@ export function profileStrips(actor) {
   if (grants.has.weapons) covered.add("unarmed");
   let unarmedFocus = false;
   try {
-    unarmedFocus = !!api?.hasEffectFlag?.(actor, api.EFFECT_DOMAINS?.UNARMED ?? "unarmedFighting");
+    unarmedFocus = Boolean(api?.hasEffectFlag?.(actor, api.EFFECT_DOMAINS?.UNARMED ?? "unarmedFighting"));
   } catch {
     /* no unarmed-fighting data */
   }
@@ -341,16 +341,16 @@ export function profileStrips(actor) {
 
   // Same story: `heavy` is the equipment feature's permissive fallback, not
   // a grant.
-  const equipmentArmour =
-    flagSet("armorMax") ||
-    (() => {
-      try {
+  const equipmentArmour
+    = flagSet("armorMax")
+      || (() => {
+        try {
         // collectStringFlags answers with a Set — measure size, not length.
-        return [...(api?.collectStringFlags?.(actor, api.EFFECT_DOMAINS?.ARMOR_PROF ?? "armorTraining") ?? [])].length > 0;
-      } catch {
-        return false;
-      }
-    })();
+          return [...(api?.collectStringFlags?.(actor, api.EFFECT_DOMAINS?.ARMOR_PROF ?? "armorTraining") ?? [])].length > 0;
+        } catch {
+          return false;
+        }
+      })();
   const armourConfigured = grants.has.armour || equipmentArmour;
   const maxRank = Math.max(
     equipmentArmour ? ARMOUR.findIndex((a) => a.key === norm(armourMax)) : -1,
@@ -401,9 +401,9 @@ export function profileStripElement(actor) {
     g.append(label);
     for (const p of pills) {
       const pill = document.createElement("span");
-      pill.className =
-        `fc-pill${chip ? " chip" : ""}` +
-        (p.unset ? " unset" : `${p.on ? " on" : ""}${p.gold ? " gold" : ""}`);
+      pill.className
+        = `fc-pill${chip ? " chip" : ""}${
+          p.unset ? " unset" : `${p.on ? " on" : ""}${p.gold ? " gold" : ""}`}`;
       pill.dataset.tooltip = p.label;
       if (chip) pill.textContent = p.chip;
       else {
@@ -431,7 +431,7 @@ export function sizePips(item) {
     size = null;
   }
   const i = order.indexOf(norm(size));
-  if (i < 0) return { count: 0, label: "", pips: [] };
+  if (i === -1) return { count: 0, label: "", pips: [] };
   return {
     count: i + 1,
     label: loc(`ACKS-LIB.size.${order[i]}`, order[i]),

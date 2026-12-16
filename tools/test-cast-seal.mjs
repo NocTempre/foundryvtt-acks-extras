@@ -269,6 +269,7 @@ globalThis.Roll = class {
   constructor(formula) {
     this.formula = formula;
   }
+
   async evaluate() {
     this.total = 7;
     return this;
@@ -407,7 +408,7 @@ await ta("a refused write is a line on the card and a notice to the seat; the sp
     assert.equal(out.ok, true);
     assert.equal(r.calls.spends, 1);
     assert.deepEqual(r.calls.texts, [["warn", why]], why);
-    assert.deepEqual(r.calls.posts[0].lines, ["ACKS-MAGIC.cast.line.sealRefused|" + JSON.stringify({ reason: why }), describeSpellEffect(SEAL_ROW).text]);
+    assert.deepEqual(r.calls.posts[0].lines, [`ACKS-MAGIC.cast.line.sealRefused|${JSON.stringify({ reason: why })}`, describeSpellEffect(SEAL_ROW).text]);
     assert.equal(spellEffectOf(r.calls.records[0]).seal, undefined);
   }
   console.error = logged;

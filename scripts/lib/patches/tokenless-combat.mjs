@@ -102,7 +102,7 @@ export function noticeOnce(combat) {
 export async function releaseLock(combat) {
   try {
     if (combat.getFlag(LOCK_SCOPE, LOCK_KEY)) await combat.setFlag(LOCK_SCOPE, LOCK_KEY, false);
-  } catch (err) {
-    console.warn(`${MODULE_ID} | could not release the combat's turn-order lock`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | could not release the combat's turn-order lock`, error);
   }
 }

@@ -16,7 +16,7 @@ const TEXT = {
   [`${LIB}.rollMods.yields`]: "{name}, yielding to {to}",
   [`${INFLUENCE}.mod.withFigure`]: "{label} ({figure})",
 };
-const format = (key, data = {}) => (TEXT[key] ?? key).replace(/\{(\w+)\}/g, (_, n) => data[n] ?? "");
+const format = (key, data = {}) => (TEXT[key] ?? key).replaceAll(/\{(\w+)\}/g, (_, n) => data[n] ?? "");
 globalThis.game = { system: { id: "acks" }, user: { targets: [] }, i18n: { format, localize: (k) => k, has: () => false, translations: {} } };
 globalThis.libWrapper = { register() {} };
 globalThis.Hooks = { callAll() {}, on() {} };
@@ -31,7 +31,7 @@ let passed = 0;
 const ok = async (name, fn) => {
   await fn();
   passed++;
-  console.log("ok   " + name);
+  console.log(`ok   ${name}`);
 };
 
 /* --- Stand-ins ------------------------------------------------------------- */

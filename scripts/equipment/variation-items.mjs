@@ -61,7 +61,7 @@ export function variationsByBase(collection) {
 
 /** May this seat see the variation? The Judge sees all, a player none that is concealed. */
 export function seenByUser(variation) {
-  return !!game.user?.isGM || !variation?.system?.hidden;
+  return Boolean(game.user?.isGM) || !variation?.system?.hidden;
 }
 
 /**
@@ -194,9 +194,9 @@ export async function applyVariation(base, source, { move = false } = {}) {
  */
 export async function createVariationsInside(base, rows) {
   const data = rows.map((row) => {
-    const copy = { ...row, flags: { ...(row.flags ?? {}) } };
+    const copy = { ...row, flags: { ...row.flags } };
     delete copy._id;
-    copy.flags[MODULE_ID] = { ...(copy.flags[MODULE_ID] ?? {}), [ITEM_FLAGS.CONTAINED_IN]: base.id };
+    copy.flags[MODULE_ID] = { ...copy.flags[MODULE_ID], [ITEM_FLAGS.CONTAINED_IN]: base.id };
     return copy;
   });
   if (!data.length || !base?.id) return [];
@@ -220,7 +220,7 @@ export function withVariations(goods, variations) {
     const inside = variations.map((row) => {
       const copy = structuredClone(row);
       delete copy._id;
-      copy.flags = { ...(copy.flags ?? {}), [MODULE_ID]: { ...(copy.flags?.[MODULE_ID] ?? {}), [ITEM_FLAGS.CONTAINED_IN]: _id } };
+      copy.flags = { ...copy.flags, [MODULE_ID]: { ...copy.flags?.[MODULE_ID], [ITEM_FLAGS.CONTAINED_IN]: _id } };
       return copy;
     });
     return [{ ...good, _id }, ...inside];

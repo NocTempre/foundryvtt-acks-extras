@@ -128,8 +128,8 @@ export function parseRows(text) {
     let r;
     try {
       r = JSON.parse(line);
-    } catch (err) {
-      problems.push(`${RATCHET_PATH}:${i + 1}: not JSON — ${err.message}`);
+    } catch (error) {
+      problems.push(`${RATCHET_PATH}:${i + 1}: not JSON — ${error.message}`);
       return;
     }
     const where = `${RATCHET_PATH}:${i + 1}`;
@@ -144,7 +144,7 @@ export function parseRows(text) {
     if (typeof r.note !== "string" || r.note.length > NOTE_MAX) problems.push(`${where}: note is a string of at most ${NOTE_MAX} characters`);
     if (ids.has(r.id)) problems.push(`${where}: id ${r.id} repeats`);
     ids.add(r.id);
-    const last = rows[rows.length - 1];
+    const last = rows.at(-1);
     if (last) {
       const order = cmp(last.path, r.path) || cmp(last.symbol, r.symbol);
       if (order === 0) problems.push(`${where}: ${r.path} ${r.symbol} repeats`);
@@ -237,8 +237,8 @@ export function stateProblems(rows, tree) {
     let scan;
     try {
       scan = scanFile(source, rel, has, held ? new Set(held.keys()) : null, isWatched(rel));
-    } catch (err) {
-      problems.push(`${rel}: cannot parse — ${String(err?.message ?? err).split("\n")[0]}`);
+    } catch (error) {
+      problems.push(`${rel}: cannot parse — ${String(error?.message ?? error).split("\n", 1)[0]}`);
       continue;
     }
     scans.set(rel, scan);
@@ -255,7 +255,7 @@ export function stateProblems(rows, tree) {
     }
     const scan = scans.get(row.path);
     if (!scan) continue;
-    if (row.symbol !== "*" && !scan.symbols.some((s) => s.name === row.symbol)) {
+    if (row.symbol !== "*" && scan.symbols.every((s) => !(s.name === row.symbol))) {
       problems.push(`stale: ${row.id} ${row.path} ${row.symbol} is gone; delete the row`);
       continue;
     }
@@ -427,7 +427,7 @@ export function diffProblems({ changes, from, to, entries, note = (line) => cons
   };
 
   /* Where each base row's code stands in the tip. */
-  const pick =(s, name) => (name === "*" ? null : s.symbols.find((x) => x.name === name));
+  const pick = (s, name) => (name === "*" ? null : s.symbols.find((x) => x.name === name));
   /** The word a symbol is used by: a method's key, else its name. */
   const wordOf = (name) => name.slice(name.lastIndexOf("#") + 1);
   const words = new Map();
@@ -535,7 +535,7 @@ export function diffProblems({ changes, from, to, entries, note = (line) => cons
       if (before.has(id)) continue;
       const serving = toRows.filter((r) => r.kinds.includes(e.kind));
       if (!serving.length) continue;
-      if (![...changed.keys()].some((rel) => cleanTransform(rel)?.lits.some((l) => l === id))) problems.push(`grow: new entry ${id} (${e.kind}, ${e.book}) goes through ${serving.length} listed reader(s) of its kind (${serving.slice(0, 4).map((r) => `${r.id} ${r.symbol}`).join(", ")}${serving.length > 4 ? ", ..." : ""}). Move it to a staging-record transform in this change that reads no source and names the id`);
+      if ([...changed.keys()].every((rel) => !cleanTransform(rel)?.lits.some((l) => l === id))) problems.push(`grow: new entry ${id} (${e.kind}, ${e.book}) goes through ${serving.length} listed reader(s) of its kind (${serving.slice(0, 4).map((r) => `${r.id} ${r.symbol}`).join(", ")}${serving.length > 4 ? ", ..." : ""}). Move it to a staging-record transform in this change that reads no source and names the id`);
     }
   }
 
@@ -583,7 +583,7 @@ export function diffProblems({ changes, from, to, entries, note = (line) => cons
     const removed = unaudited(base) && same && row !== null ? [] : shedOf(base, row);
     const kindsOut = kindsShed(base, row);
     if (row !== null && same && !removed.length && !kindsOut.length) continue;
-    const label =`${base.id} ${tipPath} ${base.symbol}`;
+    const label = `${base.id} ${tipPath} ${base.symbol}`;
     const held = `its row holds ${sum(base.sourceReads)} read(s) and serves ${base.sources === null ? "sources not yet audited" : Object.keys(base.sources).join(", ") || "none"} (${base.note})`;
     // A row still in the tip is judged on the transform it names; the base's names one only for a row deleted in this change.
     const transform = (row === null ? base.transform : row.transform) ?? null;
@@ -591,7 +591,7 @@ export function diffProblems({ changes, from, to, entries, note = (line) => cons
     const homes = [...new Set(parts.map((p) => p.rel))].filter((rel) => rel !== tipPath && rowless(rel));
     // A deleted row names no transform of its own, and an emptied one cannot stay to name it (`stale`), so any rowless transform in the change may carry its sources.
     const pool = row === null ? [transform, ...homes, ...changedModules.filter(rowless)] : [transform, ...homes];
-    const loose = removed.filter((gone) => !pool.some((rel) => evidenced(rel, gone, base.kinds))).map((gone) => gone.id);
+    const loose = removed.filter((gone) => pool.every((rel) => !evidenced(rel, gone, base.kinds))).map((gone) => gone.id);
     if (row === null) {
       // A source row whose code reads nothing on either side, by the classifier this run holds, leaves with nothing to name where no source left it: it counted reads (miscounted), or was never audited (sources null or only `{"*": "*"}`) and so held a row for nothing but its reads (finished). An audited row at no reads holds one for its parser, and a row that also reads records keeps them listed.
       const misread = base.reads === "source" && (sum(base.sourceReads) > 0 || unaudited(base)) && readsIn(F, base.path, base.symbol) === 0 && parts.every((p) => readsIn(T, p.rel, p.sym?.name ?? "*") === 0);
@@ -601,7 +601,7 @@ export function diffProblems({ changes, from, to, entries, note = (line) => cons
     }
     const readsDown = sum(row.sourceReads) < sum(base.sourceReads);
     // A kind leaves a row with changed code that reads fewer sources, or with a transform in the change that names it.
-    const looseKinds = kindsOut.filter((k) => !(wasStream !== nowStream && readsDown) && !pool.some((rel) => kindEvidenced(rel, k, base)));
+    const looseKinds = kindsOut.filter((k) => !(wasStream !== nowStream && readsDown) && pool.every((rel) => !kindEvidenced(rel, k, base)));
     if (looseKinds.length) problems.push(`touch: ${label} dropped kind(s) ${looseKinds.join(", ")} from its row, and its code does not read fewer sources in this change nor does a transform in it name an entry of ${looseKinds.length > 1 ? "them" : "that kind"}; take the kind off through the transform the row names, or let the symbol's read of it go. ${held}`);
     if (loose.length && same) {
       problems.push(`touch: ${label} narrowed its sources with no code added, and ${loose.length} source(s) left without a transform in this change that names them (${loose.slice(0, 5).join(", ")}${loose.length > 5 ? ", ..." : ""}); name \`transform\` in the row. ${held}`);
@@ -631,7 +631,7 @@ export function diffProblems({ changes, from, to, entries, note = (line) => cons
     const ok = excusedLines(after.parsed.comments);
     if (ok.bare) problems.push(`parse: ${rel} holds a \`ratchet-ok\` comment with no reason`);
     const star = toIdx.get(rel)?.has("*");
-    const listed = new Set(toIdx.get(rel)?.keys() ?? []);
+    const listed = new Set(toIdx.get(rel)?.keys());
     const now = count(after);
     for (const r of tipRegexes) {
       const extra = (now.get(r.key) ?? 0) - (was.get(r.key) ?? 0);
@@ -683,7 +683,7 @@ export function diffBetween(fromRev, toRev, root = ROOT, rows = {}) {
   if (rows.to) to.rows = rows.to;
   const out = git(["diff", "--name-status", "-M", "-z", fromRev, toRev, "--", "scripts", "cookbook", "register", RATCHET_PATH], root).split("\0").filter(Boolean);
   const changes = [];
-  for (let i = 0; i < out.length; ) {
+  for (let i = 0; i < out.length;) {
     const status = out[i][0];
     if (status === "R" || status === "C") {
       changes.push({ status: "R", path: out[i + 2], old: out[i + 1] });
@@ -732,20 +732,20 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const argv = process.argv.slice(2);
   const diff = argv.indexOf("--diff");
   let problems;
-  if (diff >= 0) {
+  if (diff !== -1) {
     const [fromRev, toRev] = [argv[diff + 1], argv[diff + 2]];
     if (!fromRev || !toRev) {
       console.error("check-ratchet: --diff takes <from> <to>");
       process.exit(2);
     }
     const at = argv.indexOf("--skip");
-    const skip = at >= 0 ? String(argv[at + 1] ?? "").split(",").filter(Boolean) : [];
+    const skip = at !== -1 ? String(argv[at + 1] ?? "").split(",").filter(Boolean) : [];
     const unknown = skip.filter((r) => !DIFF_RULES.includes(r));
-    if (at >= 0 && (!skip.length || unknown.length)) {
+    if (at !== -1 && (!skip.length || unknown.length)) {
       console.error(`check-ratchet: --skip takes some of ${DIFF_RULES.join(", ")}${unknown.length ? `, not ${unknown.join(", ")}` : ""}`);
       process.exit(2);
     }
-    problems = diffBetween(fromRev, toRev).filter((p) => !skip.includes(p.split(":")[0]));
+    problems = diffBetween(fromRev, toRev).filter((p) => !skip.includes(p.split(":", 1)[0]));
   } else {
     const text = fs.existsSync(path.join(ROOT, RATCHET_PATH)) ? fs.readFileSync(path.join(ROOT, RATCHET_PATH), "utf8") : null;
     if (text === null) {
@@ -763,5 +763,5 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     console.error(`\ncheck-ratchet: ${problems.length} problem(s)`);
     process.exit(1);
   }
-  if (diff >= 0) console.log("  ok: the change leaves the ratchet shrinking");
+  if (diff !== -1) console.log("  ok: the change leaves the ratchet shrinking");
 }

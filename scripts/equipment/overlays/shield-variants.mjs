@@ -158,7 +158,7 @@ export function occupiesHand(item) {
  * no mount binding, "no".
  */
 export function mounted(actor) {
-  return !!globalThis.acksExtras?.lib?.mount?.isMounted?.(actor);
+  return Boolean(globalThis.acksExtras?.lib?.mount?.isMounted?.(actor));
 }
 
 /**
@@ -174,12 +174,12 @@ export function grantsOrdinaryAC(item, hasShieldSpec, actor = null) {
   if (strapOf(item) !== "hand") {
     // A front-strapped shield with `frontAC` still covers the front; a
     // back-strapped one protects only the rear, which is situational.
-    return strapOf(item) === "front" && !!v?.frontAC;
+    return strapOf(item) === "front" && Boolean(v?.frontAC);
   }
   // No profile is the plain shield, which grants its AC in hand.
   if (!v) return true;
-  if (v.specOnly) return !!hasShieldSpec;
-  return !!v.handAC;
+  if (v.specOnly) return Boolean(hasShieldSpec);
+  return Boolean(v.handAC);
 }
 
 /**

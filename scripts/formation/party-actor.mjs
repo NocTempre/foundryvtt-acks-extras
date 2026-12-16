@@ -105,7 +105,7 @@ export function tokenEmitsLight(token) {
  * @param {string|null} partyTokenId the formation's linked token
  */
 export function tokenStirsLight(token, changes, partyTokenId) {
-  const own = !!partyTokenId && token?.id === partyTokenId;
+  const own = Boolean(partyTokenId) && token?.id === partyTokenId;
   if (changes == null) return own || tokenEmitsLight(token);
   if (foundry.utils.hasProperty(changes, "light")) return true;
   const keys = own ? ["x", "y", "hidden", "elevation", "width", "height"] : ["x", "y", "hidden", "elevation"];
@@ -240,7 +240,7 @@ export class PartySheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
     mode: {
       template: `${T}/${MODE_TEMPLATES.journey}`,
       templates: [
-        `${T}/formation-strip.hbs`, `${T}/formation-camp-night.hbs`, `${T}/formation-camp-heads.hbs`,`${T}/formation-crossing.hbs`, `${T}/formation-country.hbs`, `${T}/formation-country-card.hbs`,
+        `${T}/formation-strip.hbs`, `${T}/formation-camp-night.hbs`, `${T}/formation-camp-heads.hbs`, `${T}/formation-crossing.hbs`, `${T}/formation-country.hbs`, `${T}/formation-country-card.hbs`,
       ],
       scrollable: [""],
     },
@@ -358,7 +358,7 @@ export class PartySheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
 
   /** Is the panel under the tab row hidden for the viewing user? */
   get panelHidden() {
-    return !!game.user.getFlag(MODULE_ID, PANEL_FLAG)?.[this.actor.id];
+    return Boolean(game.user.getFlag(MODULE_ID, PANEL_FLAG)?.[this.actor.id]);
   }
 
   /** Whether a party save is against a magical source: the saves rail's toggle, on until turned off. */
@@ -370,7 +370,7 @@ export class PartySheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
   _watchList() {
     // The primary GM's formation refresh does not reach other seats when only a
     // member's hit points or seat move, and the hurt figure and the pace read them.
-    const isMember = (actorId) => !!actorId && (this.formation?.members ?? []).some((m) => m?.actorId === actorId);
+    const isMember = (actorId) => Boolean(actorId) && (this.formation?.members ?? []).some((m) => m?.actorId === actorId);
     // An ownership change redraws too: the shutter button is drawn from the
     // effect's `isOwner`, which changes with no other write.
     // A member's spell list and class record move the light-cast row's offers and their slot lines.
@@ -381,21 +381,21 @@ export class PartySheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
     const onToken = (token, changes) => (isMember(token?.actorId) && foundry.utils.hasProperty(changes, "delta.system.hp")) || (hostileReadingMoved(changes) && isMemberToken(token));
     // A magic light's state follows where its item sits (worn, in a container),
     // and the primary GM's item refresh does not reach other seats either.
-    const onItem = (item) => !!item?.effects?.size && isMember(item.parent?.id);
+    const onItem = (item) => Boolean(item?.effects?.size) && isMember(item.parent?.id);
     // A member's spell is drawn in the light-cast row: its slot spent (`system.cast`), its list, its light row and its name. An update names what it changed; a create or a delete passes no changes.
     const onSpell = (item, changes) => {
       if (item?.type !== ITEM_TYPE.spell || !isMember(item.parent?.id)) return false;
       return !changes || ["system", "flags", "name"].some((path) => foundry.utils.hasProperty(changes, path));
     };
     // The Kit tab's Light here line reads the party scene's darkness, its placed lights, the party token's place and the light any token there carries; none of those writes the formation.
-    const onPartyScene = (sceneId) => !!sceneId && this.formation?.sceneId === sceneId;
+    const onPartyScene = (sceneId) => Boolean(sceneId) && this.formation?.sceneId === sceneId;
     const onSceneLight = (scene, changes) => onPartyScene(scene?.id) && (foundry.utils.hasProperty(changes, "environment") || foundry.utils.hasProperty(changes, "darkness"));
     // The Wilderness tab's found points read the party scene's hex stock, and its Search and Survey presses read whether a Judge's client is connected.
     const onStock = (scene, changes) => onPartyScene(scene?.id) && foundry.utils.hasProperty(changes, `flags.${MODULE_ID}.${STOCK_FLAG}`);
     // The Judge tab's ruler select and the Kit tab's chip read the party scene's measurement override, set or taken off from any Judge seat.
     const onMeasure = (scene, changes) => {
       const mine = changes?.flags?.[MODULE_ID];
-      return onPartyScene(scene?.id) && !!mine && MEASURE_OVERRIDE_FLAG in mine;
+      return onPartyScene(scene?.id) && Boolean(mine) && MEASURE_OVERRIDE_FLAG in mine;
     };
     const onPlacedLight = (light) => onPartyScene(light?.parent?.id);
     const onLightToken = (token, changes) => onPartyScene(token?.parent?.id) && tokenStirsLight(token, changes, this.formation?.tokenId);
@@ -446,12 +446,12 @@ export class PartySheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
 
   /** The part ids this seat renders for a formation: the one list the render, the tab row and the stale-part sweep share. */
   #partIds(formation) {
-    return framePartIds({ isGM: game.user.isGM, hasFormation: !!formation, camp: campTabStands(formation) });
+    return framePartIds({ isGM: game.user.isGM, hasFormation: Boolean(formation), camp: campTabStands(formation) });
   }
 
   /** Whether the description editor is open with an edit that a redraw of the frame would lose. */
   get #editorOpen() {
-    return !!this.element?.querySelector("prose-mirror.acks-extras-party-sheet__editor[open]");
+    return Boolean(this.element?.querySelector("prose-mirror.acks-extras-party-sheet__editor[open]"));
   }
 
   /**
@@ -468,7 +468,7 @@ export class PartySheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
       camp: campTabStands(formation),
       sightings: formation ? sightingsView(formation).count : 0,
     });
-    if (!tabs.some((t) => t.id === this.tabGroups.primary)) this.tabGroups.primary = tabs[0].id;
+    if (tabs.every((t) => !(t.id === this.tabGroups.primary))) this.tabGroups.primary = tabs[0].id;
     return Object.fromEntries(
       tabs.map((tab) => {
         const active = tab.id === this.tabGroups.primary;
@@ -600,7 +600,7 @@ export class PartySheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
   /** @override */
   async _onRender(context, options) {
     await super._onRender(context, options);
-    this.element.classList.toggle("is-panel-hidden", !!context.panelHidden);
+    this.element.classList.toggle("is-panel-hidden", Boolean(context.panelHidden));
     if (!this.isEditable) {
       for (const button of this.element.querySelectorAll("button[data-action]")) {
         if (VIEW_ACTIONS.has(button.dataset.action)) button.disabled = false;
@@ -618,8 +618,8 @@ export class PartySheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
     for (const [what, step] of steps) {
       try {
         step();
-      } catch (err) {
-        console.error(`${MODULE_ID} | party sheet: ${what} failed`, err);
+      } catch (error) {
+        console.error(`${MODULE_ID} | party sheet: ${what} failed`, error);
       }
     }
     // A formation change that landed after this render read the formation, and
@@ -648,8 +648,8 @@ export class PartySheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
     await super._postRender(context, options);
     try {
       this.#press.restore(this.element);
-    } catch (err) {
-      console.error(`${MODULE_ID} | party sheet: restoring focus failed`, err);
+    } catch (error) {
+      console.error(`${MODULE_ID} | party sheet: restoring focus failed`, error);
     }
   }
 
@@ -688,7 +688,7 @@ export class PartySheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
   /** @override — a redraw of the frame the Judge asked for while the editor was open keeps the text typed so far; the picks are `PicksMixin`'s. */
   _preSyncPartState(partId, newElement, priorElement, state) {
     super._preSyncPartState(partId, newElement, priorElement, state);
-    state.draft =partId === "frame" ? (priorElement.querySelector("prose-mirror.acks-extras-party-sheet__editor[open]")?.value ?? null) : null;
+    state.draft = partId === "frame" ? (priorElement.querySelector("prose-mirror.acks-extras-party-sheet__editor[open]")?.value ?? null) : null;
   }
 
   /** @override */
@@ -757,5 +757,4 @@ export class PartySheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
     this.#forceFrame = true;
     this.render();
   }
-
 }

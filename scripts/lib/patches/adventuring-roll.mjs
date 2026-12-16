@@ -133,10 +133,10 @@ async function rollSecretAdventuring(actor, advKey, { event } = {}) {
       result: { isSuccess: success, isFailure: !success, target },
       rollACKS: dice,
     });
-  } catch (err) {
+  } catch (error) {
     // A moved or renamed core template costs the throw its banner, never its
     // secrecy: the stand-in keeps the body core's hook withholds.
-    console.error(`${MODULE_ID} | could not render ${CARD_TEMPLATE}; posting the throw without its card`, err);
+    console.error(`${MODULE_ID} | could not render ${CARD_TEMPLATE}; posting the throw without its card`, error);
     const word = game.i18n.localize(success ? "ACKS.Success" : "ACKS.Failure");
     content = `<h2>${esc(title)}</h2><div class="blindable" data-blind="true"><b>${esc(word)}</b> (${esc(target)})${dice}</div>`;
   }
@@ -173,7 +173,7 @@ function onRollAdventuring(wrapped, advKey, ...rest) {
     ? () => rollSecretAdventuring(this, advKey, { event: options?.event })
     : () => withLegacyRollModes(() => wrapped(advKey, ...rest));
   const target = options?.target;
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- a stored actor is the system's own actor; the untyped callee's `@param {Actor}` names the bare class
+
   return withAdventuringConditions(this, advKey, roll, target === undefined ? {} : { target });
 }
 
@@ -203,7 +203,7 @@ export function installAdventuringRollPatch() {
     proto.rollAdventuring = function rollAdventuring(advKey, ...rest) {
       return onRollAdventuring.call(this, (key, ...inner) => original.call(this, key, ...inner), advKey, ...rest);
     };
-  } catch (err) {
-    console.error(`${MODULE_ID} | could not wrap rollAdventuring; adventuring throws stay the system's own`, err);
+  } catch (error) {
+    console.error(`${MODULE_ID} | could not wrap rollAdventuring; adventuring throws stay the system's own`, error);
   }
 }

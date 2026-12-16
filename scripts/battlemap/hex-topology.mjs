@@ -93,7 +93,8 @@ export function hubs(links) {
   };
   const union = (x, y) => {
     for (const n of [x, y]) if (!parent.has(n)) parent.set(n, n);
-    const rx = find(x); const ry = find(y);
+    const rx = find(x);
+    const ry = find(y);
     if (rx !== ry) parent.set(rx, ry);
   };
   for (const l of links ?? []) union(l.a, l.b);
@@ -125,7 +126,8 @@ export function routeCost(links, path) {
   let distance = 0;
   const roads = [];
   for (let n = 0; n < steps.length - 1; n++) {
-    const from = steps[n]; const to = steps[n + 1];
+    const from = steps[n];
+    const to = steps[n + 1];
     const link = (links ?? []).find((l) => {
       const [a, b] = [from, to].sort();
       return l.a === a && l.b === b;
@@ -201,7 +203,7 @@ export function linksFromRoadSegments(segments, grid, { step = null } = {}) {
       const offset = grid?.offsetAt?.({ x: x1 + (x2 - x1) * t, y: y1 + (y2 - y1) * t });
       if (!offset) continue;
       const key = `${offset.i}:${offset.j}`;
-      const last = runs[runs.length - 1];
+      const last = runs.at(-1);
       if (last?.key === key) {
         last.to = t * length;
         continue;

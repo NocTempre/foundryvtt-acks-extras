@@ -31,7 +31,7 @@ let passed = 0;
 const ok = (name, fn) => {
   fn();
   passed++;
-  console.log("ok   " + name);
+  console.log(`ok   ${name}`);
 };
 
 const RUNGS = ["½", "1-1", "1", "1+", "3", "5", "7", "9", "11"];
@@ -178,7 +178,7 @@ ok("a variant that prints a leader gets the procedure's under the source axis; o
   assert.ok(keys.includes(`printer|champion|${SOURCE.procedure}`));
   assert.ok(keys.includes(`printer|chieftain|${SOURCE.procedure}`));
   assert.ok(keys.includes("silent|champion") && keys.includes("silent|chieftain"), "no printed leader: the procedure's are the only ones");
-  assert.ok(!keys.some((k) => k.startsWith("silent|") && k.endsWith(SOURCE.procedure)));
+  assert.ok(keys.every((k) => !(k.startsWith("silent|") && k.endsWith(SOURCE.procedure))));
   assert.ok(cells.filter((c) => c.flags?.[MID]?.extras?.derived?.leader?.source === SOURCE.procedure).every((c) => c.rollHp === true));
 });
 
@@ -268,7 +268,7 @@ ok("the sheet names the leader's source, and the procedure's parts while they ho
   const leader = { source: SOURCE.procedure, cite: "YY p.7", rows: 2, baseHd: "4+1", baseAc: 2, acAdd: 2, baseDamage: 1, damageAdd: 2, carried: "multiplied", bonusFactor: 3, hd: "7+3", ac: 4, damage: 3 };
   const tip = derivationTips({ derived: { leader }, ac: 4, damageMod: 3 }, loc).leaderTip;
   assert.match(tip, /^statblock\.tip\.leaderDerived\|cite=YY p\.7,hd=7\+3,rows=2,baseHd=4\+1,carried=statblock\.tip\.leaderMultiplied\|factor=3,ac=4,baseAc=2,acAdd=\+2,damage=\+3,baseDamage=\+1,damageAdd=\+2$/);
-  const carriedOf = (l) => derivationTips({ derived: { leader: { ...leader, ...l } }, ac: 4, damageMod: 3 }, loc).leaderTip.match(/carried=(.*?),ac=/)[1];
+  const carriedOf = (l) => (/carried=(.*?),ac=/.exec(derivationTips({ derived: { leader: { ...leader, ...l } }, ac: 4, damageMod: 3 }, loc).leaderTip))[1];
   assert.equal(carriedOf({ carried: "carried", bonusFactor: null }), "statblock.tip.leaderCarried|");
   assert.equal(carriedOf({ carried: "multiplied", bonusFactor: undefined, baseHd: "4+1", hd: "9+5" }), "", "a record with no factor names none");
   assert.equal(carriedOf({ carried: "" }), "");

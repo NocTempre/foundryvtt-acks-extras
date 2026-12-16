@@ -10,7 +10,7 @@ export function withoutHeredocs(command) {
       continue;
     }
     out.push(line);
-    const opened = /<<-?\s*(['"]?)([A-Za-z_][\w-]*)\1/.exec(line);
+    const opened = /<<-?\s*(['"]?)([A-Z_][\w-]*)\1/i.exec(line);
     if (opened) until = opened[2];
   }
   return out.join("\n");
@@ -27,7 +27,7 @@ export function commandsOf(command, posix) {
   let word = null;
   let quote = null;
   const endWord = () => {
-    if (word !== null) commands[commands.length - 1].push(word);
+    if (word !== null) commands.at(-1).push(word);
     word = null;
   };
   for (let i = 0; i < command.length; i++) {
@@ -45,7 +45,7 @@ export function commandsOf(command, posix) {
       endWord();
     } else if (c === "\n" || c === ";" || c === "|" || c === "&" || c === "(" || c === ")" || c === "{" || c === "}") {
       endWord();
-      if (commands[commands.length - 1].length) commands.push([]);
+      if (commands.at(-1).length) commands.push([]);
     } else {
       word = (word ?? "") + c;
     }

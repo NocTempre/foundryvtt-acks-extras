@@ -10,7 +10,7 @@
  */
 import assert from "node:assert/strict";
 
-globalThis.foundry = { utils: { escapeHTML: (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]) } };
+globalThis.foundry = { utils: { escapeHTML: (s) => String(s).replaceAll(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]) } };
 const loc = (key, data = {}) => `${key.replace("ACKS-MAGIC.gnosis.", "")}${Object.keys(data).length ? `|${Object.values(data).join(",")}` : ""}`;
 globalThis.game = { i18n: { format: loc, localize: (k) => k }, time: { worldTime: 77 }, user: { isGM: false } };
 
@@ -135,7 +135,7 @@ t("every press names itself, none carries a title, and Purify and the step down 
     assert.match(b, /aria-label="/);
     assert.doesNotMatch(b, /\btitle=/);
   }
-  assert.equal(buttons.filter((b) => /disabled/.test(b)).length, 3, "stigma down, purify and corruption down");
+  assert.equal(buttons.filter((b) => b.includes("disabled")).length, 3, "stigma down, purify and corruption down");
 });
 
 /* ------------------------------ the presses ------------------------------ */
@@ -248,7 +248,7 @@ t("the card draws an Undo for an owner of the caster while it is not undone, and
 });
 
 /** A chat message stub that keeps its updates. */
-const message = (card) => ({ flags: { "acks-extras": { purifyCard: card } }, updates: [], update: async function (u) { this.updates.push(u); } });
+const message = (card) => ({ flags: { "acks-extras": { purifyCard: card } }, updates: [], async update(u) { this.updates.push(u); } });
 
 await ta("Undo puts the marks back once, stamps the card where the seat may write it, and a second press writes nothing", async () => {
   const actor = doc(stigmaOf("fail", "botch"), { items: [setItem()] });
@@ -358,7 +358,7 @@ t("a condition item keeps its facts and gains the set beside them", () => {
 /** An actor stub holding implement sets (`[level, damage, name]`) and the ceremony record. */
 const withSets = (sets, flag = stigmaOf(), extra = {}) =>
   doc(flag, { items: sets.map(([level, damage, name]) => doc({ implementLevel: level, damage, log: [] }, { name, img: `icons/${name}.webp`, uuid: `Item.${name}` })), ...extra });
-const stepsFor = (count, capFn = capAt) => C.stigmaStepOf(doc(stigmaOf(...Array(count).fill("fail"))), { classItem: classItem(), capAt: capFn, loc });
+const stepsFor = (count, capFn = capAt) => C.stigmaStepOf(doc(stigmaOf(...new Array(count).fill("fail"))), { classItem: classItem(), capAt: capFn, loc });
 
 t("the portrait step is the badge's own count of lit steps, and none when clean or the threshold is blank", () => {
   // threshold 3 at level 5: marks 1 lights step 1, 2 lights two, 3 lights all three
@@ -396,7 +396,7 @@ t("the implements list has a row for each set with its level, effective level an
   assert.match(html, /implements\.legend/);
   assert.equal((html.match(/acks-extras-ceremony__set"/g) ?? []).length, 2);
   assert.match(html, /<img class="acks-extras-ceremony__set-img" src="icons\/Alpha\.webp" alt="" inert>/);
-  const beta = html.split('class="acks-extras-ceremony__set"')[2];
+  const beta = html.split('class="acks-extras-ceremony__set"', 3)[2];
   assert.equal((beta.match(/__mark-lz"/g) ?? []).length, 1, "one filled");
   assert.equal((beta.match(/__mark-lz is-lost"/g) ?? []).length, 3, "three hollow");
   assert.match(beta, /set-marks" aria-hidden="true"/);

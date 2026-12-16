@@ -46,7 +46,7 @@ const marker = (axisKey, key) => ({ [MODULE_ID]: { extras: { organisation: { [ax
 /** Replace the axis of that key, or append it. */
 function setAxis(axes, axis) {
   const at = axes.findIndex((a) => a.key === axis.key);
-  if (at >= 0) axes[at] = axis;
+  if (at !== -1) axes[at] = axis;
   else axes.push(axis);
 }
 
@@ -159,7 +159,7 @@ function leaderGradeCells({ keys, axes, cells, org, labels, out }) {
     axis = { key: SOURCE_AXIS, label: labels.sourceAxis ?? SOURCE_AXIS, roll: "", default: SOURCE.printed, derive: { from: "", max: null }, options: [option(SOURCE.printed, labels.sourcePrinted ?? SOURCE.printed)] };
     axes.push(axis);
   }
-  if (!axis.options.some((o) => o.key === GRADE_SOURCE)) axis.options.push(option(GRADE_SOURCE, labels.sourceTable ?? GRADE_SOURCE));
+  if (axis.options.every((o) => !(o.key === GRADE_SOURCE))) axis.options.push(option(GRADE_SOURCE, labels.sourceTable ?? GRADE_SOURCE));
   return true;
 }
 
@@ -186,4 +186,3 @@ export function unionOrganisationAxes(to, from, { keys = [SOURCE_AXIS, ...ORGANI
   }
   return orderAxes(to);
 }
-

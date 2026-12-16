@@ -135,7 +135,7 @@ export function seatBodies(sizes, squares, { grid, clear = () => true }) {
   for (const { size, i } of order) {
     for (const cell of squares) {
       const footprint = grid.footprint(cell, size);
-      if (!footprint.every((c) => free.has(grid.key(c)) && !claimed.has(grid.key(c)))) continue;
+      if (footprint.some((c) => !(free.has(grid.key(c)) && !claimed.has(grid.key(c))))) continue;
       if (!clear(cell, size)) continue;
       for (const c of footprint) claimed.add(grid.key(c));
       cells[i] = cell;
@@ -171,7 +171,7 @@ export function wallTests(walls, level = null) {
     // The rectangle is drawn in by two pixels: a wall along the edge of a cell is the room's, not the body's.
     clear(rect) {
       const inner = { minX: rect.minX + WALL_INSET, minY: rect.minY + WALL_INSET, maxX: rect.maxX - WALL_INSET, maxY: rect.maxY - WALL_INSET };
-      return !stops.some((w) => overlaps(w.c, inner) && segmentTouchesRect(w.c, inner));
+      return stops.every((w) => !(overlaps(w.c, inner) && segmentTouchesRect(w.c, inner)));
     },
   };
 }
@@ -303,7 +303,7 @@ export function freeSquaresFrom(scene, read) {
  */
 function snapProbe(scene) {
   const TokenDocumentClass = CONFIG.Token.documentClass;
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- plain token source data; the rule matches the document `Uses` class by shape
+
   return /** @type {SnapProbe} */ (/** @type {unknown} */ (new TokenDocumentClass({ name: "probe" }, { parent: scene })));
 }
 

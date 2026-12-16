@@ -31,7 +31,6 @@ import { unset } from "../lib/util.mjs";
 import { worldActors } from "../lib/record-holders.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 
-
 const FLAG_PATH = `flags.${MODULE_ID}.${FLAG_SPELL}`;
 
 const carries = (item) => item.type === SPELL_TYPE && item.flags?.[MODULE_ID]?.[FLAG_SPELL] !== undefined;
@@ -60,9 +59,9 @@ async function stripCasts(actor, counts) {
   try {
     await actor.deleteEmbeddedDocuments("ActiveEffect", ids);
     counts.effects += ids.length;
-  } catch (err) {
+  } catch (error) {
     counts.failed += ids.length;
-    console.error(`${MODULE_ID} | a cast record could not be deleted from ${actor.name}`, err);
+    console.error(`${MODULE_ID} | a cast record could not be deleted from ${actor.name}`, error);
   }
 }
 

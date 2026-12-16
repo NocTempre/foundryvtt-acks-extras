@@ -61,8 +61,8 @@ export async function applySettlement(plan, resolve = (uuid) => globalThis.fromU
       }
       if (step.kind === ENTRY_KIND.item) await spend(doc, step.qty, out, step.uuid);
       else await markDead(doc, out, step.uuid);
-    } catch (err) {
-      out.failed.push({ uuid: step.uuid, error: isRecord(err) && typeof err["message"] === "string" ? err["message"] : String(err) });
+    } catch (error) {
+      out.failed.push({ uuid: step.uuid, error: isRecord(error) && typeof error["message"] === "string" ? error["message"] : String(error) });
     }
   }
   return out;

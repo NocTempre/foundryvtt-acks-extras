@@ -84,7 +84,7 @@ const BEAST_CELL = new RegExp(String.raw`^(?:(\d+)\s*%\s*chance\s*(?:for|of)?\s*
 
 /** A count as the part's `count` object: a plain figure is a literal, anything else dice. */
 const countOf = (s) => {
-  const t = String(s).replace(/\s+/g, "").toLowerCase();
+  const t = String(s).replaceAll(/\s+/g, "").toLowerCase();
   return /^\d+$/.test(t) ? { literal: parseInt(t, 10) } : { dice: t };
 };
 

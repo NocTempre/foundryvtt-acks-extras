@@ -17,6 +17,7 @@ globalThis.Roll = class {
     this.formula = formula;
     made.push(formula);
   }
+
   async evaluate() {
     this.total = 7;
     this.result = "3 + 4";
@@ -515,7 +516,7 @@ await ta("a cancelled throw leaves its instance and those after it at Throw, and
 await ta("a no-throw row rolls once for its count: the scaled formula, here and in the relay's bounds; a count needing a level none gave is blank", async () => {
   made.length = 0;
   const mend = { key: "mend", type: "heal", roll: "1d6", value: perLevel(1, 1), max: flat(4) };
-  let r = runDeps({ tokens: [], answer: { mode: "normal", picks: {} }, level: { matched: true, classLevel: 3 } });
+  const r = runDeps({ tokens: [], answer: { mode: "normal", picks: {} }, level: { matched: true, classLevel: 3 } });
   await castSpellRun(spell([mend]), () => {}, r.deps);
   assert.deepEqual(made, ["3d6"], "one roll of the count's dice");
   assert.equal(r.calls.posts[0].rows.mend.count.value, 3);

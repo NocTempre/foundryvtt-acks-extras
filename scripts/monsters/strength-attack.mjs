@@ -24,14 +24,14 @@ function tableOf() {
 }
 
 /** Every dash a band's two edges are printed between. */
-const DASH = `[-${String.fromCodePoint(0x2010)}-${String.fromCodePoint(0x2015)}${String.fromCodePoint(0x2212)}]`;
+const DASH = `[-${String.fromCodePoint(0x20_10)}-${String.fromCodePoint(0x20_15)}${String.fromCodePoint(0x22_12)}]`;
 const OR_LESS = /^(\d+(?:\.\d+)?)\s*or\s*(?:less|fewer|lower)$/i;
 const OR_MORE = /^(\d+(?:\.\d+)?)\s*or\s*(?:more|higher|greater)$/i;
 const SPAN = new RegExp(`^(\\d+(?:\\.\\d+)?)\\s*${DASH}\\s*(\\d+(?:\\.\\d+)?)$`);
 
 /** One header cell as `{min, max}` (a null edge is open), or null where it is no band. */
 function parseBand(cell) {
-  const text = String(cell ?? "").replace(/\s+/g, " ").trim();
+  const text = String(cell ?? "").replaceAll(/\s+/g, " ").trim();
   let m = OR_LESS.exec(text);
   if (m) return { min: null, max: Number(m[1]) };
   m = OR_MORE.exec(text);

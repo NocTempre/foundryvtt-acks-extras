@@ -11,7 +11,8 @@
  */
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { hirelingsOf, inService } from "../../lib/actor-read.mjs";
-import { getManager } from "../../henchmen/acks-adapter.mjs";import { getSetting } from "../settings.mjs";
+import { getManager } from "../../henchmen/acks-adapter.mjs";
+import { getSetting } from "../settings.mjs";
 
 /** The implicit whole-table party id. */
 export const DEFAULT_PARTY_ID = "default";
@@ -29,7 +30,7 @@ export function partiesConfig() {
 /** Player-owned adventuring characters (the implicit party's core). */
 function playerCharacters() {
   return game.actors.filter(
-    (a) => a.type === ACTOR_TYPE.character && a.hasPlayerOwner && !inService(a)
+    (a) => a.type === ACTOR_TYPE.character && a.hasPlayerOwner && !inService(a),
   );
 }
 

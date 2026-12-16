@@ -174,13 +174,13 @@ export async function resolveLanguage(entry) {
 
   const key = raw.toLowerCase();
   const worldLangs = await languageRows();
-  const local =
-    worldLangs.find((i) => i.name.toLowerCase() === key) ??
-    wordPrefixMatch(
-      raw,
-      worldLangs.map((i) => i.name),
-      (name) => worldLangs.find((i) => i.name === name),
-    );
+  const local
+    = worldLangs.find((i) => i.name.toLowerCase() === key)
+      ?? wordPrefixMatch(
+        raw,
+        worldLangs.map((i) => i.name),
+        (name) => worldLangs.find((i) => i.name === name),
+      );
   // The caller copies the document, so the one row that answered is loaded.
   const found = local?.uuid ? await fromUuid(local.uuid).catch(() => null) : null;
   if (found) return found;
@@ -189,9 +189,9 @@ export async function resolveLanguage(entry) {
   if (!pack) return null;
   const index = await pack.getIndex().catch(() => null);
   const names = (index ?? []).map((e) => e.name).filter(Boolean);
-  const hit =
-    index?.find((e) => e.name?.toLowerCase() === key) ??
-    wordPrefixMatch(raw, names, (name) => index.find((e) => e.name === name));
+  const hit
+    = index?.find((e) => e.name?.toLowerCase() === key)
+      ?? wordPrefixMatch(raw, names, (name) => index.find((e) => e.name === name));
   return hit ? await pack.getDocument(hit._id).catch(() => null) : null;
 }
 
@@ -260,7 +260,7 @@ export async function ensureLanguage(actor, entry, { stamp = "" } = {}) {
   data.flags = { ...data.flags, [MODULE_ID]: stamp ? { ...ours, [HOMELAND_FLAG]: stamp } : ours };
 
   const [made] = await actor.createEmbeddedDocuments("Item", [data]);
-  return { item: made ?? null, created: !!made };
+  return { item: made ?? null, created: Boolean(made) };
 }
 
 /* ------------------------------------------------------------------ */
@@ -446,10 +446,10 @@ export async function settleHomelandLanguage(actor, { classItem, replace = false
 }
 
 /** The part of the settle that reads the people tables, as an entry of the `homeland` set. */
-const fillHomelandLanguage = characterSheetSets.homeland.command(async function fillHomelandLanguage(actor, { carrier, stamped, replace }) {
+const fillHomelandLanguage = characterSheetSets.homeland.command(async (actor, { carrier, stamped, replace }) => {
   await settleHomelandFigure(actor);
   const doc = await resolveHomelandLanguage(homelandLanguageRef(actor));
-  const same = (i) => !!doc && i.name.toLowerCase() === doc.name.toLowerCase();
+  const same = (i) => Boolean(doc) && i.name.toLowerCase() === doc.name.toLowerCase();
   if (stamped.some(same) || (stamped.length && !replace)) return { ok: false, reason: "kept" };
   for (const old of stamped) await dropHomeland(actor, old);
   if (!doc) return { ok: false, reason: "unresolved" };
@@ -503,8 +503,8 @@ export async function grantLanguages(actor, classItem, log = []) {
   try {
     const settled = await settleHomelandLanguage(actor, { classItem, replace: false });
     if (settled.ok) log.push({ ref: null, name: settled.name });
-  } catch (err) {
-    console.warn(`${MODULE_ID} | the homeland language was not settled`, err);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | the homeland language was not settled`, error);
   }
   return grant;
 }
