@@ -1304,7 +1304,7 @@ The owner, asked "should tools/ and the test suites follow the same strict rules
 
 **Cost.** About 38% of the family's findings are in code that never ships, and a type added to a shared file raises findings in the suites' stand-ins, which the change re-records.
 
-## 2026-12-16 — The Playwright walks run on a self-hosted runner, and the seats load the commit under test
+## 2026-12-16 — The Playwright walks run on a self-hosted runner, and the seats load the commit under test — SUPERSEDED IN PART 2026-12-16
 
 The owner, on the plan's step 8: "Install the runner", then "If I need to do something manual must wait, work around that for now".
 
@@ -1318,3 +1318,11 @@ The owner, on the plan's step 8: "Install the runner", then "If I need to do som
 **Rejected.** Pointing the node's module folder at the runner's checkout: the runner's account cannot reach Foundry's files by design, and the node would stop serving the working tree that local walks read.
 
 **Cost.** Compendium content and templates come from the node's tree, not the commit. A job and a local walk share the node's world.
+
+## 2026-12-16 — The Playwright walks run on every push to main that changes what they load
+
+The owner, asked whether the walks may run on push with the runner machine's name in the public job log: "Yes, run on push". That answer is the new evidence; it replaces the entry above's "started by hand".
+
+**Ruled.** `live-walks.yml` runs on a push to `main` that touches the runtime tree, the pack sources, `tools/e2e` or the workflow, and still by hand.
+
+**Cost.** A push while a session walks the runner's node ends as a notice, and a session that starts a walk while a job is seated there is blocked until the job ends.

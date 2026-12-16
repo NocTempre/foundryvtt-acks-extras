@@ -7,9 +7,22 @@ name: Live walks
 # commit whose templates or manifest differ from what the node serves is not
 # judged, and neither is a run while anyone is seated there. No artifact is
 # uploaded and the reporter prints only test titles: the repository is public.
-# Started by hand until the owner rules on what the job log shows of the node.
+# Runs on a push to main that changes what a walk loads or the walks
+# themselves, and by hand.
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/**"
+      - "templates/**"
+      - "styles/**"
+      - "lang/**"
+      - "vendor/**"
+      - "module.json"
+      - "packs/_source/**"
+      - "tools/e2e/**"
+      - ".github/workflows/live-walks.yml"
   workflow_dispatch:
 
 concurrency:
