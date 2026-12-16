@@ -663,7 +663,7 @@ or by a bug report. Nothing rolls the logs by itself, so `CHANGELOG.md` and
 each DECISIONS file grow until the owner asks for a roll. A screenshot in a
 guide or the gallery goes stale with no check to say so.
 
-## 2026-11-26 — The session board is derived, by a background daemon no session runs by hand
+## 2026-11-26 — The session board is derived, by a background daemon no session runs by hand — SUPERSEDED IN PART 2026-12-15
 
 The owner, after an orchestrating session kept a hand-patched board page for a
 day: "Save the session board. It should be a background python script that is
@@ -1069,3 +1069,15 @@ The owner, of the workflow audit: "the biggest miss was "fixes" not sticking eve
 - The work queue file is deleted: its list was empty, and the board shows what is open.
 
 **Cost.** Two more processes on each shell call and one on each edit (about 0.1 s, run beside the others). The recurrence check reads words, so a recurrence described without any of them passes.
+
+## 2026-12-15 — New comments are held to the code they come with, a spec's catch is counted unasked, and the board is three lists
+
+The owner: "Work through all of the recommended actions."
+
+**Ruled.**
+
+- **Comments.** The commit tool refuses a change that adds more net comment lines under `scripts/` than 20, or than a third of the code lines it adds where that is more. Net growth had held at 60 to 67 comment lines for 100 of code across four periods while the standard stood in a note. Of December's 520 commits 173 would have been refused, most of them for one file header of 15 lines or more; a limit at half the code would have refused a fifth and cut half as much. `asked` stands it down. Example: a new file of 172 code lines with a 42-line header is refused, and the refusal names the header.
+- **Catches.** `results.mjs worth` counts a probable catch where a red spec passes unchanged on a changed runtime and nobody classified the red. It keeps such a spec from being marked for deletion as one that never caught anything. The run record cannot tell a runtime fix from a harness fix made between the same two runs, hence the word. Three runs so far qualify.
+- **The board** shows what waits on the owner, what is in progress, and what is done since the owner pressed "I've seen these". A ledger row is shown by its title on the page served on 127.0.0.1. **Supersedes in part** 2026-11-26, "The session board is derived": titles were kept off the page because an Artifact may be published from it, so the file such a publish takes still carries ids alone (`redact`).
+
+**Cost.** The comment ratio is a count and not a reading: short useless comments pass, and a change that is mostly a hard-won constraint has to quote an ask or cut.

@@ -5,7 +5,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap">
 <style>
-/* Layout: a status strip, then three lanes (working / done / on deck), then today's walks as a table. */
+/* Layout: a status strip, the three lists (waiting / in progress / done), then what nobody has started and the sessions' own detail, folded. */
 :root {
   --bg: #f3f4f6; --panel: #ffffff; --fg: #1b2230; --muted: #5b6474; --line: #d9dde4;
   --accent: #2f5bd3; --accent-soft: #e6ecfb;
@@ -37,9 +37,17 @@ h1 { font-family: var(--f-head); font-size: 1.7rem; margin: 0; letter-spacing: .
 .dot { width: .6rem; height: .6rem; border-radius: 50%; display: inline-block; }
 .dot.working { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .dot.done { background: var(--ok); }
-.dot.deck { background: var(--idle); }
+.dot.waiting { background: var(--warn); box-shadow: 0 0 0 3px var(--warn-soft); }
 .item { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: .7rem .85rem; display: grid; gap: .3rem; min-width: 0; }
 .item.working { border-left: 3px solid var(--accent); }
+.item.done h3 { font-weight: 400; font-size: .86rem; text-wrap: pretty; }
+.item.waiting { border-left: 3px solid var(--warn); }
+.item li code { font-family: var(--f-mono); font-size: .74rem; }
+.lane h2 button { margin-left: auto; font: inherit; font-size: .8rem; font-weight: 400; padding: .15rem .6rem; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); color: var(--accent); cursor: pointer; }
+details > summary { cursor: pointer; font-size: .86rem; color: var(--accent); }
+details.fold > summary { font-family: var(--f-head); font-size: 1.05rem; color: var(--fg); }
+details.fold[open] > summary { margin-bottom: .6rem; }
+.stack { display: grid; gap: .6rem; }
 .item h3 { font-size: .95rem; margin: 0; font-weight: 600; text-wrap: balance; }
 .item p { margin: 0; color: var(--muted); font-size: .86rem; }
 .item ul { margin: .1rem 0 0; padding-left: 1.1rem; color: var(--muted); font-size: .86rem; display: grid; gap: .15rem; }
@@ -68,16 +76,17 @@ td code { font-family: var(--f-mono); font-size: .82rem; }
 
 <div class="wrap">
   <header>
-    <h1>Session Board · {{REPO}}</h1>
+    <h1>What is going on · {{REPO}}</h1>
     <p class="sub"><span id="asof"></span> <span id="live" class="live off"></span></p>
   </header>
   <div class="strip" id="strip"></div>
   <div class="lanes" id="lanes"></div>
-  <section class="walks">
-    <h2>Walks today</h2>
-    <div class="tablebox"><table id="walks"><thead><tr><th>Walk</th><th>Node</th><th>Scope</th><th>Result</th><th>Pass / fail</th><th>Time</th><th>Ended</th></tr></thead><tbody></tbody></table></div>
-    <p class="note">Built from git, the landing lease, the edit ledger, the walk runner's results and running markers, the test nodes' status, the intake ledger's ids and statuses, and each session's own task list. No session writes this page.</p>
-  </section>
+  <details class="fold"><summary>Not started</summary><div class="stack" id="idle"></div></details>
+  <details class="fold"><summary>Detail for the sessions: test servers, commits, test runs</summary><div class="stack">
+    <div class="stack" id="machine"></div>
+    <div class="tablebox"><table id="walks"><thead><tr><th>Test</th><th>Node</th><th>Scope</th><th>Result</th><th>Pass / fail</th><th>Time</th><th>Ended</th></tr></thead><tbody></tbody></table></div>
+    <p class="note">Built from git, the changelog fragments, the landing lease, the edit ledger, the test runner's results, the test nodes' status, the bug ledger and each session's own task list. No session writes this page.</p>
+  </div></details>
 </div>
 
 <script>
@@ -85,26 +94,53 @@ td code { font-family: var(--f-mono); font-size: .82rem; }
 const BOARD = /*BOARD*/null;
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 const tone = { passed: "ok", failed: "bad", running: "warn", stopped: "warn" };
+const LOCAL = location.protocol === "http:" && ["127.0.0.1", "localhost"].includes(location.hostname);
+/** Read or write one value of this browser's own; a browser that refuses storage answers null. */
+const store = (key, value) => { try { return value === undefined ? localStorage.getItem(key) : localStorage.setItem(key, value); } catch { return null; } };
+/** Rows or lines past this many are folded, under a summary that counts them. */
+const SHOWN = 4;
+/** Cards a list shows before the rest are folded. */
+const CARDS = 12;
+function cardOf(it, kind, open) {
+  const card = el("article", `item ${kind}`);
+  card.append(el("h3", null, it.title));
+  if (it.body) card.append(el("p", null, it.body));
+  const lines = it.rows ? it.rows.map(([id, text]) => { const li = el("li", null, text ? `${text} ` : ""); li.append(el("code", null, id)); return li; }) : (it.list ?? []).map((t) => el("li", null, t));
+  const listed = (these) => { const ul = el("ul"); ul.append(...these); return ul; };
+  if (lines.length > SHOWN) {
+    const d = el("details"); d.dataset.key = `${kind}:${it.title.replace(/\d+/g, "")}`; d.open = open.has(d.dataset.key);
+    d.append(el("summary", null, `${lines.length} ${it.rows ? "items" : "steps"}`), listed(lines)); card.append(d);
+  } else if (lines.length) card.append(listed(lines));
+  if (it.chips && it.chips.length) { const m = el("div", "meta"); for (const [t, c] of it.chips) m.append(el("span", `chip ${c}`, t)); card.append(m); }
+  return card;
+}
 function draw(b) {
   document.getElementById("asof").textContent = `Updated ${b.asof}.`;
   const strip = document.getElementById("strip");
   strip.replaceChildren(...b.strip.map(([v, l]) => { const s = el("div", "stat"); s.append(el("b", null, v), el("span", null, l)); return s; }));
   const lanes = document.getElementById("lanes");
-  lanes.replaceChildren();
-  for (const [key, label] of [["working", "Working now"], ["done", "Done today"], ["deck", "On deck"]]) {
+  const looked = Number(store("looked")) || 0;
+  const lists = { ...b, done: b.done.filter((d) => d.ts > looked) };
+  const open = new Set([...document.querySelectorAll("details[data-key][open]")].map((d) => d.dataset.key));
+  lanes.replaceChildren(...[["waiting", "Waiting on you", "Nothing needs you."], ["working", "In progress", "No session is working."], ["done", looked ? "Done since you last looked" : "Done in the last week", "Nothing new."]].map(([key, label, none]) => {
     const lane = el("div", "lane");
-    const h = el("h2"); h.append(el("span", `dot ${key}`), document.createTextNode(label), el("span", "n", String(b[key].length)));
-    lane.append(h);
-    for (const it of b[key]) {
-      const card = el("article", `item ${key}`);
-      card.append(el("h3", null, it.title));
-      if (it.body) card.append(el("p", null, it.body));
-      if (it.list && it.list.length) { const ul = el("ul"); for (const li of it.list) ul.append(el("li", null, li)); card.append(ul); }
-      if (it.chips && it.chips.length) { const m = el("div", "meta"); for (const [t, c] of it.chips) m.append(el("span", `chip ${c}`, t)); card.append(m); }
-      lane.append(card);
+    const h = el("h2"); h.append(el("span", `dot ${key}`), document.createTextNode(label), el("span", "n", String(lists[key].length)));
+    if (key === "done" && LOCAL && lists.done.length) {
+      const seen = el("button", null, "I've seen these");
+      seen.onclick = () => { store("looked", String(Math.max(...b.done.map((d) => d.ts)))); draw(b); };
+      h.append(seen);
     }
-    lanes.append(lane);
-  }
+    const cards = lists[key].map((it) => cardOf(it, key, open));
+    lane.append(h, ...(cards.length ? cards.slice(0, CARDS) : [el("p", "note", none)]));
+    if (cards.length > CARDS) {
+      const more = el("details"); more.dataset.key = `more:${key}`; more.open = open.has(more.dataset.key);
+      const rest = el("div", "stack"); rest.append(...cards.slice(CARDS));
+      more.append(el("summary", null, `${cards.length - CARDS} more`), rest); lane.append(more);
+    }
+    return lane;
+  }));
+  document.getElementById("idle").replaceChildren(...b.idle.map((it) => cardOf(it, "idle", open)));
+  document.getElementById("machine").replaceChildren(...b.machine.map((it) => cardOf(it, "machine", open)));
   const tbody = document.querySelector("#walks tbody");
   tbody.replaceChildren(...b.walks.map(([walk, node, scope, result, checks, time, ended]) => {
     const tr = el("tr");
@@ -115,7 +151,7 @@ function draw(b) {
   }));
 }
 if (BOARD) draw(BOARD);
-if (location.protocol === "http:" && ["127.0.0.1", "localhost"].includes(location.hostname)) {
+if (LOCAL) {
   const live = document.getElementById("live");
   let last = BOARD && BOARD.asof;
   const tick = async () => {

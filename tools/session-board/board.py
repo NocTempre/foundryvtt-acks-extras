@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""The session board: one page of what is being worked, what landed and what is
-next, derived from the tools that already coordinate the work, so no session
-writes it.
+"""The session board: one page in three lists (waiting on the owner, in progress,
+done since the owner last looked), with what only the sessions need folded under
+them. It is derived from the tools that already coordinate the work, so no
+session writes it.
 
 Sources, all read and none written: the git refs (main against origin, topic
 and parked branches, worktrees, the version against its tag), the landing
@@ -15,8 +16,9 @@ session and a user and are read the same way), the test nodes (LOCAL-ONLY list, 
 else `acks-rules/test-servers/instances.json` beside the repository, read where
 it exists; each node's `/api/status` is asked at most once per REFRESH_S, and
 no node address reaches the page, only its host name), the bug-intake ledger
-(LOCAL-ONLY, read where it exists; ids, statuses and counts only reach the
-page), and each session's own task list, which the `feed` command records from
+(LOCAL-ONLY, read where it exists; its titles reach the page served on
+127.0.0.1 and never the file), the changelog fragments added on main, and each
+session's own task list, which the `feed` command records from
 a PostToolUse hook on the plan tools (`.claude/settings.json`).
 
 Commands:
@@ -31,7 +33,7 @@ Commands:
 
 State lives in `<git common dir>/acks-board/`; the page is written to
 `aia-tmp/session-board.html` in the main checkout, self-contained, so one
-Artifact publish carries it whole.
+Artifact publish carries it whole, with ledger ids alone.
 """
 from __future__ import annotations
 
@@ -67,6 +69,10 @@ GIT_TIMEOUT_S = 20
 NODE_TIMEOUT_S = 3
 #: How far back a node's last use is shown: the newest session that joined a seat on it within this long.
 USE_S = 3 * 3600
+#: How far back finished work reaches the page; the reader's own last look narrows it there.
+DONE_S = 7 * 24 * 3600
+#: The sentence of a ledger note that says what a row waits for.
+NEEDS = re.compile(r"\b(needs?|waits?|waiting|question for|unknown|owner('s)? (design )?(call|ruling|decision))\b", re.I)
 
 
 # --------------------------------------------------------------------- paths
@@ -76,7 +82,7 @@ def git(args: list[str], cwd: Path, timeout: float = GIT_TIMEOUT_S) -> str:
     env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GIT_OPTIONAL_LOCKS": "0"}
     try:
         out = subprocess.run(["git", *args], cwd=cwd, env=env, capture_output=True, text=True,
-                             timeout=timeout, stdin=subprocess.DEVNULL,
+                             encoding="utf-8", errors="replace", timeout=timeout, stdin=subprocess.DEVNULL,
                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         return out.stdout.strip() if out.returncode == 0 else ""
     except (OSError, subprocess.TimeoutExpired):
@@ -292,27 +298,49 @@ def bug_ledger_path(p: dict) -> Path:
 
 
 def read_bug_ledger(path: Path, today: str) -> dict | None:
-    """Counts and ids from the intake ledger; its titles and notes never leave this function."""
+    """Ids by status and claim from the intake ledger, with each open row's title and what a deferred one waits for. The titles are for the local page alone (`redact`)."""
     try:
-        with path.open(encoding="utf-8", newline="") as fh:
+        with path.open(encoding="utf-8-sig", newline="") as fh:
             rows = list(csv.DictReader(fh))
     except OSError:
         return None
     by_status: dict[str, list[str]] = {}
     claims: dict[str, list[str]] = {}
     opened_today, touched_today = [], []
+    text: dict[str, str] = {}
     for r in rows:
         rid, status = (r.get("id") or "").strip(), (r.get("status") or "").strip()
         if not rid:
             continue
         by_status.setdefault(status, []).append(rid)
+        if status in ("new", "claimed", "deferred", "fixed-unreleased"):
+            text[rid] = re.sub(r"\s+", " ", r.get("title") or "").strip()[:140]
+        if status == "deferred":
+            said = [x.strip() for x in re.split(r"(?<=[.?!;])\s+", r.get("notes") or "") if NEEDS.search(x)]
+            if said:
+                text[rid] += f" — {said[-1][:180]}"
         if status == "claimed" and r.get("claim"):
             claims.setdefault(r["claim"].strip(), []).append(rid)
         if (r.get("opened") or "").strip() == today:
             opened_today.append(rid)
         if f"[{today}" in (r.get("notes") or "") and status in ("fixed-unreleased", "released", "docs-only", "false-report", "duplicate", "wontfix"):
             touched_today.append(rid)
-    return {"by_status": by_status, "claims": claims, "opened_today": opened_today, "closed_today": touched_today}
+    return {"by_status": by_status, "claims": claims, "opened_today": opened_today, "closed_today": touched_today, "text": text}
+
+
+def read_shipped(root: Path, since: float) -> list[dict]:
+    """What landed on main that a user can see: the first sentence of each changelog fragment added since `since`, newest first."""
+    out, ts = [], 0.0
+    log = git(["log", "main", "--diff-filter=A", f"--since=@{int(since)}", "--format=%x01%ct", "-p", "-U0", "--no-color", "--", "changelog.d"], root)
+    for line in log.splitlines():
+        if line.startswith("\x01"):
+            ts = float(line[1:])
+        elif line.startswith("+") and not line.startswith("+++") and line[1:].lstrip().startswith("- "):
+            # The path to a control, in brackets, is for a reader at the control.
+            said = re.sub(r"\s*\([^()]*→[^()]*\)", "", line[1:].strip()[2:].replace("**", ""))
+            said = re.split(r"(?<=[.?!])\s", said, maxsplit=1)[0]
+            out.append({"ts": ts, "text": said if len(said) <= 220 else said[:217] + "…"})
+    return out
 
 
 def claim_lease_s(root: Path) -> float:
@@ -630,7 +658,7 @@ def node_card(nodes: list[dict], running: list[dict], now: float, seats: list[di
 
 
 def build(p: dict, now: float, remote_sha: str | None, nodes: list[dict] | None = None) -> dict:
-    """The board's data: strip, three lanes and the walk table, from the sources alone. `nodes` is the node list with each one's status (`Nodes.get`); None shows no node state."""
+    """The board's data: the strip, the three lists, what nobody has started, the sessions' own detail and the walk table, from the sources alone. `nodes` is the node list with each one's status (`Nodes.get`); None shows no node state."""
     nodes = nodes or []
     root, common = p["root"], p["common"]
     midnight = local_midnight(now)
@@ -670,24 +698,25 @@ def build(p: dict, now: float, remote_sha: str | None, nodes: list[dict] | None 
             sessions.append(st)
     sessions.sort(key=lambda s: s.get("updated") or 0, reverse=True)
 
-    working, done, deck = [], [], []
+    waiting, working, done, idle_rows, machine = [], [], [], [], []
     mark = {"completed": "✓ ", "in_progress": "▶ ", "pending": "· "}
+    rows_of = lambda ids: [[rid, (bugs or {}).get("text", {}).get(rid, "")] for rid in ids]
     for st in sessions:
         sid = st.get("session")
         items = st.get("items") or []
         if st.get("wrapped"):
-            if st["wrapped"] >= midnight:
-                done.append({"title": f"Session {short(sid)} wrapped up", "body": st.get("recap") or "",
-                             "list": [i["content"] for i in items][:12],
-                             "chips": [[short(sid), "sha"], [f"{age(now, st['wrapped'])} ago", ""]] + ([["asks the owner", "warn"]] if st.get("ask") else [])})
+            if st.get("ask"):
+                waiting.append({"title": st["ask"], "body": st.get("recap") or "", "chips": [[f"asked {age(now, st['wrapped'])} ago", "warn"]]})
+            else:
+                done.append({"title": st.get("recap") or "A session finished its task list", "ts": st["wrapped"],
+                             "list": [i["content"] for i in items][:12]})
             continue
         idle = now - (st.get("updated") or 0)
         current = next((i["content"] for i in items if i.get("status") == "in_progress"), None)
         step = st.get("step")
         title = current or (f"Step {step[0]} of {step[1]}" if step else "Task list unknown")
         e = edits.get(sid or "", {})
-        chips = [[short(sid), "sha"], [Path(st.get("cwd") or "").name or "?", ""],
-                 [f"moved {age(now, st.get('updated'))} ago", "warn" if idle > QUIET_S else "ok"]]
+        chips = [[f"moved {age(now, st.get('updated'))} ago", "warn" if idle > QUIET_S else "ok"]]
         if e.get("files"):
             chips.append([f"{len(e['files'])} file(s) edited in the hour", ""])
         on = next((host_label(m["host"], nodes) for m in running if sid and m["session"] == sid and m["host"]), "")
@@ -700,13 +729,13 @@ def build(p: dict, now: float, remote_sha: str | None, nodes: list[dict] | None 
             chips.append([f"last walk on {last}", ""])
         if st.get("agent"):
             chips.append([st["agent"], ""])
+        chips.append([short(sid), "sha"])
         working.append({"title": title, "body": None if items else "Its task list has not been seen yet.",
-                        "list": [mark.get(i.get("status"), "· ") + i["content"] for i in items][:14], "chips": chips,
-                        "quiet": idle > QUIET_S})
+                        "list": [mark.get(i.get("status"), "· ") + i["content"] for i in items][:14], "chips": chips})
     seen = {s.get("session") for s in sessions}
     for sid, e in edits.items():
         if sid not in seen:
-            working.append({"title": f"Session {short(sid)}: edits, no task list seen", "list": e["files"][:8],
+            machine.append({"title": f"Session {short(sid)}: edits, no task list seen", "list": e["files"][:8],
                             "chips": [[short(sid), "sha"], [f"last edit {age(now, e['last'])} ago", ""]]})
     steps = {s.get("session"): next((i["content"] for i in s.get("items") or [] if i.get("status") == "in_progress"), None) for s in sessions}
     def name_of(sid: str | None) -> str:
@@ -714,88 +743,71 @@ def build(p: dict, now: float, remote_sha: str | None, nodes: list[dict] | None 
         return f"session {short(sid)}" + (f" ({step[:48]})" if step else "")
     card = node_card(nodes, running, now, seats, used, name_of)
     if card:
-        working.insert(0, card)
+        machine.insert(0, card)
     if lease:
         since =(lease.get("since") or 0) / 1000 if (lease.get("since") or 0) > 1e11 else lease.get("since")
-        working.insert(0, {"title": "Landing lease held: a gate or a walk is running",
+        machine.insert(0, {"title": "Landing lease held: a gate or a walk is running",
                            "body": f"Change: {Path(str(lease.get('change') or '')).name or '?'}",
                            "chips": [[short(lease.get("session")), "sha"], [f"since {age(now, since)}", "warn"]]})
-    stale_claims = []
-    if bugs:
-        lease_s = claim_lease_s(root)
-        for claim, ids in sorted(bugs["claims"].items()):
-            # A claim past its lease is listed on deck as possibly abandoned.
-            if claim_stale(claim, today, now, lease_s):
-                stale_claims.append((claim, ids))
-                continue
-            working.append({"title": f"Ledger rows claimed: {claim}", "list": [", ".join(ids)], "chips": [[f"{len(ids)} row(s)", ""]]})
     for t in branches["topics"]:
+        name = t["ref"].split("/", 1)[-1].replace("-", " ")
         if t["ref"].startswith("topic/") and t["ahead"] > 0:
-            working.append({"title": f"{t['ref']}: {t['ahead']} commit(s) not on main", "body": t["worktree"] or "no worktree",
-                            "chips": [["topic", "warn"]]})
-
-    if log_today:
-        pushed = set()
-        if remote_sha:
-            pushed = {c["sha"] for c in log_today if c["sha"] not in ahead}
-        done.insert(0, {"title": f"Landed on main today: {len(log_today)} commit(s)",
-                        "list": [f"{c['sha']} {c['subject'][:140]}" for c in log_today][:25],
-                        "chips": [[f"{len(ahead)} not pushed", "warn" if ahead else "ok"], [f"{len(pushed)} pushed", "ok"]]})
-    if bugs and bugs["closed_today"]:
-        done.append({"title": f"Ledger rows fixed or closed, with a note dated today: {len(bugs['closed_today'])}",
-                     "list": [", ".join(bugs["closed_today"][:60]) + (" …" if len(bugs["closed_today"]) > 60 else "")]})
-    passed = [w for w in walks if w["state"] == "passed"]
-    if walks:
-        done.append({"title": f"Walks today: {len(passed)} of {len(walks)} passed",
-                     "list": [f"{w['walk']}: {w['state']} {w['pass']}/{w['fail']}" for w in walks if w["state"] != "passed"][:10] or None,
-                     "chips": [[f"{len(passed)} passed", "ok"], [f"{len(walks) - len(passed)} not passed", "bad" if len(walks) > len(passed) else "ok"]]})
-
-    for t in branches["topics"]:
-        if t["ref"].startswith("topic/") and t["ahead"] == 0:
-            deck.append({"title": f"{t['ref']}: landed and open", "body": "Walk what it changed, then acks-branch close.", "chips": [["close", "warn"]]})
+            working.append({"title": f"Feature branch: {name}", "body": f"{t['ahead']} commit(s) built and not on main yet.", "chips": [[t["ref"], ""]]})
+        elif t["ref"].startswith("topic/"):
+            machine.append({"title": f"{t['ref']}: landed and open", "body": "Walk what it changed, then acks-branch close.", "chips": [["close", "warn"]]})
         elif t["ref"].startswith("parked/"):
-            deck.append({"title": f"{t['ref']}: parked", "chips": [["parked", ""]]})
+            machine.append({"title": f"{t['ref']}: parked", "chips": [["parked", ""]]})
+
+    if release["version"] and not release["tagged"]:
+        waiting.insert(0, {"title": f"A release is half done: v{release['version']} has no tag", "body": "Only the release's own session lands runtime changes until it is tagged."})
+    if ahead:
+        waiting.append({"title": f"{len(ahead)} commit(s) are only on this PC", "body": "They go up in one push when you say so, or with the next release."})
     if bugs:
-        new = bugs["by_status"].get("new", [])
-        deferred = bugs["by_status"].get("deferred", [])
-        if new:
-            deck.append({"title": f"Open ledger rows: {len(new)} new", "list": [", ".join(new[:40]) + (" …" if len(new) > 40 else "")],
-                         "chips": [[f"{len(deferred)} deferred", ""]]})
         fixed = bugs["by_status"].get("fixed-unreleased", [])
         if fixed:
-            deck.append({"title": f"Fixed, waiting on a release: {len(fixed)} row(s)", "list": [", ".join(fixed[:40]) + (" …" if len(fixed) > 40 else "")]})
-        for claim, ids in stale_claims:
-            deck.append({"title": f"Claim from an earlier day: {claim}", "body": "Claimed rows with no fix yet; the claiming session may be gone.",
-                         "list": [", ".join(ids)], "chips": [[f"{len(ids)} row(s)", "warn"]]})
-    if release["version"] and not release["tagged"]:
-        deck.insert(0, {"title": f"Release window open: v{release['version']} has no tag", "body": "Only the release's own session lands runtime changes until it is tagged.", "chips": [["release", "warn"]]})
+            waiting.append({"title": f"{len(fixed)} fix(es) are built and wait for you to call a release", "rows": rows_of(fixed)})
+        deferred = bugs["by_status"].get("deferred", [])
+        if deferred:
+            waiting.append({"title": f"{len(deferred)} report(s) on hold for an answer or a decision", "rows": rows_of(deferred)})
+        lease_s = claim_lease_s(root)
+        for claim, ids in sorted(bugs["claims"].items()):
+            if claim_stale(claim, today, now, lease_s):
+                idle_rows.append({"title": f"Claimed on an earlier day and not fixed: {claim}", "body": "The session that claimed them may be gone.", "rows": rows_of(ids)})
+            else:
+                working.append({"title": f"Bug reports being worked: {claim}", "rows": rows_of(ids)})
+        if bugs["by_status"].get("new"):
+            idle_rows.insert(0, {"title": f"{len(bugs['by_status']['new'])} bug report(s) and small jobs nobody has started", "rows": rows_of(bugs["by_status"]["new"])})
 
+    done += [{"title": f["text"], "ts": f["ts"]} for f in read_shipped(root, now - DONE_S)]
+    done.sort(key=lambda d: d["ts"], reverse=True)
+    if log_today:
+        machine.append({"title": f"Commits on main today: {len(log_today)}", "list": [f"{c['sha']} {c['subject'][:140]}" for c in log_today][:25]})
+
+    passed = [w for w in walks if w["state"] == "passed"]
     strip = [
-        [str(len(ahead)) if remote_sha else "?", "commits on main, not pushed"],
-        [str(len(log_today)), "landed today"],
         [str(sum(1 for s in sessions if not s.get("wrapped") and now - (s.get("updated") or 0) <= QUIET_S)), "sessions moving"],
-        [f"{len(passed)} / {len(walks)}", "walks passed today"],
-        [str(len([t for t in branches['topics'] if t['ref'].startswith('topic/')])), "open topics"],
-        ["held" if lease else "free", "landing lease"],
+        [str(len(ahead)) if remote_sha else "?", "commits only on this PC"],
+        [f"{len(passed)} of {len(walks)}", "browser tests passed today"],
+        [release["last_tag"] or "?", "last release"],
     ]
-    if bugs:
-        strip.append([str(len(bugs["by_status"].get("new", []))), "new ledger rows"])
-        strip.append([str(len(bugs["opened_today"])), "rows opened today"])
-    strip.append([release["last_tag"] or "?", "last tag"])
 
     walk_rows = [[w["walk"], host_label(w["host"], nodes), "partial" if w["partial"] else "full", w["state"],
                   f"{w['pass']} / {w['fail']}" + (f" / {w['gap']} gap" if w.get("gap") else ""),
                   f"{w['secs']} s" if w["secs"] is not None else "",
                   dt.datetime.fromtimestamp(w["ended"]).strftime("%H:%M") if w["ended"] else ""] for w in walks]
-    for w in working:
-        w.pop("quiet", None)
     return {"asof": dt.datetime.fromtimestamp(now).strftime("%Y-%m-%d %H:%M:%S"), "repo": root.name,
-            "strip": strip, "working": working, "done": done, "deck": deck, "walks": walk_rows}
+            "strip": strip, "waiting": waiting, "working": working, "done": done, "idle": idle_rows, "machine": machine, "walks": walk_rows}
 
 
-def render(board: dict) -> str:
-    """The page with the board's data inside it: one file, nothing fetched but the fonts."""
-    data = json.dumps(board, ensure_ascii=False).replace("</", "<\\/")
+def redact(board: dict) -> dict:
+    """The board with every ledger row down to its id: what may leave this machine."""
+    cut = lambda item: {**item, "rows": [[rid, ""] for rid, _ in item["rows"]]} if item.get("rows") else item
+    return {k: [cut(i) for i in v] if k in ("waiting", "working", "idle") else v for k, v in board.items()}
+
+
+def render(board: dict, local: bool = False) -> str:
+    """The page with the board's data inside it: one file, nothing fetched but the fonts. Ledger titles stand in it only where `local`, the page this machine serves itself."""
+    data = json.dumps(board if local else redact(board), ensure_ascii=False).replace("</", "<\\/")
     return TEMPLATE.read_text(encoding="utf-8").replace("/*BOARD*/null", data).replace("{{REPO}}", html.escape(board["repo"]))
 
 
@@ -906,7 +918,7 @@ def run(p: dict) -> None:
                     board = build(p, now, remote.get(now), nodes.get(now))
                     page = render(board)
                     with holder.lock:
-                        holder.page, holder.json = page.encode("utf-8"), json.dumps(board, ensure_ascii=False).encode("utf-8")
+                        holder.page, holder.json = render(board, local=True).encode("utf-8"), json.dumps(board, ensure_ascii=False).encode("utf-8")
                     p["page"].parent.mkdir(parents=True, exist_ok=True)
                     tmp = p["page"].with_name(".session-board.html.tmp")
                     tmp.write_text(page, encoding="utf-8")

@@ -82,7 +82,8 @@
  *   asked   the owner's words asking for the checks or documents this change adds, which the
  *            commit message must hold too. Without it a tree is refused that adds a new suite,
  *            walk or document, that adds more lines of them than of product past a small
- *            allowance, or that raises `upkeep-budget.json` (`CLAUDE.md`, "Sizing the task").
+ *            allowance, that adds more comment lines to `scripts/` than its code earns, or
+ *            that raises `upkeep-budget.json` (`CLAUDE.md`, "Sizing the task").
  *            No ask lifts a count over its ceiling in that budget. It also stands down the
  *            importer ratchet's `parse` rule, and not its `touch` or `grow` rules, which
  *            nothing stands down (importer DECISIONS 2026-12-11).
@@ -127,6 +128,9 @@ const BUDGET = {
 const PRODUCT = /^((scripts|templates|styles|lang|vendor|register|cookbook)\/|tools\/pack-data|module\.json$)/;
 /** Added lines of checks and documents a change carries with no ask: a ruling's entry, a corrected case. */
 const UPKEEP_FREE = 40;
+/** Net comment lines a change may add to `scripts/` whatever its size, and the code lines that earn one more past that. */
+const COMMENTS_FREE = 20;
+const CODE_PER_COMMENT = 3;
 /** Minutes a run waits for the landing lease where `--wait` gives none. */
 const WAIT_MINUTES = 20;
 const LOCK_TRIES = 8;
@@ -358,6 +362,49 @@ function refuseUpkeep(from, to, asked) {
   }
   if (upkeep <= UPKEEP_FREE || upkeep <= product) return;
   refuse(`the change adds ${upkeep} line(s) of checks and documents (suites, walks, docs/) to ${product} of product. A check is written in scratch, run and deleted, and a document waits for the owner's ask (CLAUDE.md, "Sizing the task"). Take them out, or quote the owner's ask for them under "asked" in change.json`);
+}
+
+/**
+ * Refuse a change that adds more net comment lines to `scripts/` than its code
+ * earns, naming the longest blocks it adds. A comment moved between files nets
+ * to nothing. `asked` stands it down.
+ */
+function refuseComments(from, to, asked) {
+  if (asked) return;
+  const blocks = [];
+  let file = "";
+  let at = 0;
+  let block = null;
+  let net = 0;
+  let code = 0;
+  for (const line of git(["diff", "-U0", "--no-color", "--no-ext-diff", from, to, "--", "scripts/*.mjs"]).split("\n")) {
+    const hunk = /^@@ -\S+ \+(\d+)/.exec(line);
+    if (line.startsWith("+++ ")) file = line.slice(6);
+    if (hunk) at = Number(hunk[1]);
+    if (hunk || !/^[+-](?!\+\+ |-- )/.test(line)) {
+      block = null;
+      continue;
+    }
+    const text = line.slice(1).trim();
+    const comment = /^(\/\/|\/\*|\*)/.test(text);
+    if (line[0] === "-") {
+      if (comment) net--;
+      continue;
+    }
+    if (comment) {
+      net++;
+      if (!block) blocks.push(block = { where: `${file}:${at}`, lines: 0 });
+      block.lines++;
+    } else {
+      block = null;
+      if (text) code++;
+    }
+    at++;
+  }
+  const allowed = Math.max(COMMENTS_FREE, Math.floor(code / CODE_PER_COMMENT));
+  if (net <= allowed) return;
+  const longest = blocks.sort((a, b) => b.lines - a.lines).slice(0, 5).map((b) => `  ${b.where} (${b.lines} lines)`).join("\n");
+  refuse(`the change adds ${net} net comment line(s) under scripts/ to ${code} of code, and that much code carries ${allowed}. A docstring says what the symbol does or returns, the caller's contract and one clause for a guard; argument and history go to DECISIONS or are deleted (.claude/rules/docs-doctrine.md, "Comments and docstrings"). The longest added:\n${longest}`);
 }
 
 /** The importer ratchet's checker, which holds the diff rules. */
@@ -859,6 +906,7 @@ function build({ shared = false } = {}) {
   const changed = changedPaths("HEAD", tree).sort();
   if (JSON.stringify(changed) !== JSON.stringify(change.all)) refuse(`the tree changes [${changed.join(", ")}] and change.json names [${change.all.join(", ")}]`);
   refuseUpkeep("HEAD", tree, change.asked);
+  refuseComments("HEAD", tree, change.asked);
   refuseRatchet("HEAD", tree, change);
   // The owner's words are quoted where git keeps them, so a later reader can find who asked for what.
   const unheld = unheldQuotes(change, fs.existsSync(at("commit-msg.txt")) ? fs.readFileSync(at("commit-msg.txt"), "utf8") : "");
@@ -1233,6 +1281,7 @@ async function postgate() {
   // A topic's commits are made by hand in its worktree, so its landing is where they are counted.
   const base = git(["merge-base", "HEAD", sha]).trim();
   refuseUpkeep(base, sha, change.asked);
+  refuseComments(base, sha, change.asked);
   refuseRatchet(base, sha, change);
   const unheld = unheldQuotes(change, git(["log", "--format=%B", `${base}..${sha}`]));
   if (unheld.length) refuse(`change.json quotes the owner's words under ${unheld.map((k) => `"${k}"`).join(" and ")} and no commit message from ${base.slice(0, 8)} to ${sha.slice(0, 8)} holds them`);

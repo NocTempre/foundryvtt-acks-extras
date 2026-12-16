@@ -668,11 +668,13 @@ Full ruling and its corollaries: DECISIONS, 2026-07-19.
     branch; it reports and never pushes), wired in
     `.claude/settings.json`.
   - `tools/session-board/` — the session board (`board.py`, Python standard
-    library only): one page of what each session is working on, what landed
-    today and what is on deck. It is derived and never written by a session:
-    from git, the landing lease, the edit ledger, the e2e reporter's results,
-    the intake ledger (ids, statuses and counts only; no title or note
-    reaches the page) and each session's own task list, which a PostToolUse
+    library only): one page in three lists, what waits on the owner, what is in
+    progress and what is done since the owner last looked, with the sessions'
+    own detail folded under them. It is derived and never written by a session:
+    from git, the changelog fragments, the landing lease, the edit ledger, the
+    e2e reporter's results, the intake ledger (its titles on the page this
+    machine serves, its ids alone in the file) and each session's own task
+    list, which a PostToolUse
     hook on the plan tools records with `board.py feed`. A SessionStart hook
     runs `board.py ensure`, which starts the daemon detached and returns. The
     daemon rebuilds on any change to those sources, serves the page live on
@@ -681,7 +683,7 @@ Full ruling and its corollaries: DECISIONS, 2026-07-19.
     exits after eight hours with no change; `board.py stop` ends it sooner.
     A machine without Python gets no board and no error. Suite:
     `tools/toolchain-tests/test-session-board.py`; the ruling is DECISIONS
-    2026-11-26, "The session board is derived".
+    2026-11-26, "The session board is derived", and 2026-12-15.
   - `.claude/agents/` — the model/effort routing tier: `scout` (haiku,
     search), `implementer` (sonnet, scoped changes), `architect` (opus,
     read-only design/diagnosis), `doc-scribe` (haiku, docs chores). CLAUDE.md's "Sizing the task"

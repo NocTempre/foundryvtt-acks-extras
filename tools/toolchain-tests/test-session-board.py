@@ -4,9 +4,9 @@
   call that carries no list (an advance, a done/start, a wrap-up) and one that
   arrives before any list was seen;
 - a malformed or foreign hook payload is ignored and never raises;
-- the intake ledger reaches the board as ids, statuses and counts only: no
-  title or note text is in the page, and a claim from an earlier day is listed
-  on deck, not as work;
+- the intake ledger reaches the written page as ids, statuses and counts only,
+  its titles standing in the page this machine serves itself, and a claim from
+  an earlier day is listed as not started, not as work;
 - the walk table keeps today's walks, newest first;
 - the test-node list is read from a local file (names invented here), a host
   is labelled as a node, the local server or another server, a marker whose pid
@@ -127,19 +127,22 @@ class Build(unittest.TestCase):
                 p = board.locate(root)
                 b = board.build(p, time.time(), None)
                 page = board.render(b)
+                served = board.render(b, local=True)
             finally:
                 del os.environ["ACKS_BUG_LEDGER"]
             self.assertNotIn("SECRET", page)
             self.assertIn("T-0001", page)
+            self.assertIn("SECRET TITLE ONE", served)
+            self.assertNotIn("SECRET NOTE", served)
             titles = [i["title"] for i in b["working"]]
-            self.assertIn(f"Ledger rows claimed: {today} new-batch", titles)
-            self.assertNotIn("Ledger rows claimed: 2026-11-25 old-batch", titles)
-            self.assertIn("Claim from an earlier day: 2026-11-25 old-batch", [i["title"] for i in b["deck"]])
-            self.assertIn(["?", "commits on main, not pushed"], b["strip"])
-            self.assertIn("Release window open: v1.0.0 has no tag", [i["title"] for i in b["deck"]])
+            self.assertIn(f"Bug reports being worked: {today} new-batch", titles)
+            self.assertNotIn("Bug reports being worked: 2026-11-25 old-batch", titles)
+            self.assertIn("Claimed on an earlier day and not fixed: 2026-11-25 old-batch", [i["title"] for i in b["idle"]])
+            self.assertIn(["?", "commits only on this PC"], b["strip"])
+            self.assertIn("A release is half done: v1.0.0 has no tag", [i["title"] for i in b["waiting"]])
 
     def test_render_escapes_a_closing_script_tag(self):
-        page = board.render({"repo": "r", "asof": "x", "strip": [], "working": [{"title": "</script><b>"}], "done": [], "deck": [], "walks": []})
+        page = board.render({"repo": "r", "asof": "x", "strip": [], "working": [{"title": "</script><b>"}], "done": [], "waiting": [], "idle": [], "machine": [], "walks": []})
         self.assertNotIn("</script><b>", page)
 
 
@@ -308,7 +311,7 @@ class NodeBoard(unittest.TestCase):
                     os.environ["ACKS_BUG_LEDGER"] = saved
 
     def card(self, b):
-        return next((i for i in b["working"] if i["title"] == "Test nodes"), None)
+        return next((i for i in b["machine"] if i["title"] == "Test nodes"), None)
 
     def test_no_node_list_means_no_card(self):
         self.assertIsNone(self.card(self.build(None)))

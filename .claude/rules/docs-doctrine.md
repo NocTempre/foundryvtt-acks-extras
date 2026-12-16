@@ -55,6 +55,11 @@ None of `docs/` ships in `module.zip`.
 
 - Comments explain **mechanics**: what this does, what it guards, why the
   shape is forced. Present tense, no dates, no attribution, no change history.
+- **A docstring is short.** What the symbol does or returns, one or two
+  sentences of contract for a caller, and one clause for a guard or a forced
+  shape. The owner: "Still seeing tons of comments added in the code base". The
+  commit tool holds new comment lines under `scripts/` to the code they come
+  with (`acks-commit`).
 - Intent, rulings and rejected alternatives → `DECISIONS.md`. Unbuilt work →
   `ROADMAP.md`. **No TODO/FIXME in source.**
 - **A constraint stays in code; the incident that taught it goes to
