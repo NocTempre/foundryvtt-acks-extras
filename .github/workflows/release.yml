@@ -202,8 +202,10 @@ jobs:
       # private and no release assets are published until the leak is cleared.
       # This fires ONLY on a real leak verdict (exit 1). A scanner crash (exit 2)
       # is handled by the step below and must never take the repo private.
+      # `always()` keeps a failed test or analysis step after the tree scan
+      # from skipping it.
       - name: Quarantine repository on leak
-        if: ${{ steps.ipscan_tree.outputs.result == 'leak' || steps.ipscan_zip.outputs.result == 'leak' }}
+        if: ${{ always() && (steps.ipscan_tree.outputs.result == 'leak' || steps.ipscan_zip.outputs.result == 'leak') }}
         env:
           GH_TOKEN: ${{ secrets.IP_GATE_TOKEN }}
         run: |
@@ -225,7 +227,7 @@ jobs:
       # footgun this split exists to prevent. Skipped when a real leak already
       # fired quarantine above.
       - name: Fail release on scan tooling error
-        if: ${{ (steps.ipscan_tree.outputs.result == 'error' || steps.ipscan_zip.outputs.result == 'error') && steps.ipscan_tree.outputs.result != 'leak' && steps.ipscan_zip.outputs.result != 'leak' }}
+        if: ${{ always() && (steps.ipscan_tree.outputs.result == 'error' || steps.ipscan_zip.outputs.result == 'error') && steps.ipscan_tree.outputs.result != 'leak' && steps.ipscan_zip.outputs.result != 'leak' }}
         env:
           TREE: ${{ steps.ipscan_tree.outputs.result }}
           ARTIFACT: ${{ steps.ipscan_zip.outputs.result }}
