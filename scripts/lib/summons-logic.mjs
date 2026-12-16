@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Player summons — the pure half. A summon is a creature whose actor carries
  * the summoner's uuid in `flags["acks-extras"].summonedBy`; for an unlinked
@@ -10,7 +11,29 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 import { CONTROL_ENDS } from "./magic-vocab.mjs";
+import { isRecord } from "./sheet-rows.mjs";
 import { ownerGrant } from "./util.mjs";
+
+/** @typedef {{id?: string, isGM?: boolean, viewedScene?: string | null, can?(permission: string): boolean}} SummonUser  the duck-typed user the checks read */
+/** @typedef {{testUserPermission?(user: SummonUser, level: string): boolean}} Permitted  a document or pack that tests a user's permission */
+/** @typedef {{castId?: unknown, name?: unknown, sourceUuid?: unknown, spellId?: unknown, spellName?: unknown, at?: unknown, lost?: unknown, [key: string]: unknown}} SummonRecord  the cast record a creature carries (`SUMMON_RECORD_FLAG`) */
+/** @typedef {{x: number, y: number}} Point */
+/** @typedef {{x: number, y: number, width: number, height: number}} Rect */
+/** @typedef {Permitted & {id?: string, active?: boolean, dimensions?: {rect?: Rect | null} | null}} SceneLike */
+/** @typedef {{type?: string, name?: string}} SpellItem */
+/** @typedef {Permitted & {uuid?: string, type?: string, documentName?: string, getFlag?(scope: string, key: string): unknown, items?: {get?(id: string): SpellItem | null | undefined}}} SummonActor */
+/** @typedef {Permitted & {type?: string, compendium?: Permitted | null}} SummonSource  the creature document a summon copies */
+/** @typedef {SummonSource & {uuid?: string}} Openable  a creature document, or a compendium index entry carrying a uuid */
+/** @typedef {{castId?: unknown, casterLevel?: unknown, invocationLevel?: unknown}} CastStated  a cast as a request states it */
+/** @typedef {{castId: unknown, casterLevel: number | null, invocationLevel: number | null}} PolicyCast */
+/** @typedef {{user: SummonUser, summoner: SummonActor, source: SummonSource, count: number, spellId: string, spell: SpellItem | null, cast: PolicyCast | null, positions: Point[] | null, scene: SceneLike | null}} PolicyRequest */
+/** @typedef {(req: PolicyRequest) => unknown} SummonPolicy */
+/** @typedef {"stays" | "gone" | "hostile"} ControlEnd */
+/** @typedef {{partyId: string, actorId: string}} Member */
+/** @typedef {{uuid: string, ownership?: Record<string, number>, summon?: SummonRecord | null, member?: Member | null}} PlanToken */
+/** @typedef {{partyId: string, actorId: string, summon?: SummonRecord | null}} PlanHeld */
+/** @typedef {{kind: "token" | "held", uuid?: string, partyId?: string, actorId?: string, lost: string | null, op: string, restore?: true, drop?: string[], disposition?: number, leave?: Member}} ControlStep */
+/** @typedef {{delta?: {ownership?: Record<string, number>} | null, disposition?: number, [key: string]: unknown}} TokenData  a summoned token's plain data */
 
 /** The actor flag naming the character a creature was summoned by (an actor uuid). */
 export const SUMMON_FLAG = "summonedBy";
@@ -27,12 +50,15 @@ export const SUMMON_RECORD_FLAG = "summon";
  * own grant of token creation (`User#can("TOKEN_CREATE")`), which a GM holds
  * by role and a Player holds only where the world's permission table or the
  * user's own grant says so; no role is read here.
- * @param {{can?: (permission: string) => boolean}|null} user
+ * @param {SummonUser|null|undefined} user
  * @returns {boolean} true for a user Foundry grants token creation
  */
 export const bareSummonAllowed = (user) => user?.can?.("TOKEN_CREATE") === true;
 
-/** The registered policies, in registration order. */
+/**
+ * The registered policies, in registration order.
+ * @type {Set<SummonPolicy>}
+ */
 const policies = new Set();
 
 /**
@@ -49,7 +75,7 @@ const policies = new Set();
  * promise is not a string and allows. `source` is always the creature
  * document the request copies from. A policy that throws is logged and counts as an allow:
  * a broken feature never locks the summoner out.
- * @param {Function} fn
+ * @param {SummonPolicy} fn
  * @returns {() => boolean} unregisters it; true when it was registered
  */
 export function registerSummonPolicy(fn) {
@@ -58,7 +84,11 @@ export function registerSummonPolicy(fn) {
   return () => policies.delete(fn);
 }
 
-/** The first refusal a registered policy gives, or null. A throwing policy is logged and skipped. */
+/**
+ * The first refusal a registered policy gives, or null. A throwing policy is logged and skipped.
+ * @param {PolicyRequest} req
+ * @returns {string|null}
+ */
 function policyRefusal(req) {
   for (const fn of policies) {
     try {
@@ -80,8 +110,29 @@ export const SUMMON_COPY_FLAG = "summonCopy";
  */
 export const MAX_SUMMONS = 30;
 
-/** The actor types a summon may be made from (the system's monster and the module's animal). */
+/**
+ * The actor types a summon may be made from (the system's monster and the module's animal).
+ * @type {readonly string[]}
+ */
 export const SUMMON_SOURCE_TYPES = Object.freeze(["monster", `${MODULE_ID}.animal`]);
+
+/**
+ * Is this an actor type a summon may be made from?
+ * @param {unknown} type
+ * @returns {boolean}
+ */
+const isSourceType = (type) => typeof type === "string" && SUMMON_SOURCE_TYPES.includes(type);
+
+/**
+ * A stored or requested value as text, absent as "". A value that is not text keeps its string form.
+ * @param {unknown} value
+ * @returns {string}
+ */
+function textOf(value) {
+  if (typeof value === "string") return value;
+  // eslint-disable-next-line @typescript-eslint/no-base-to-string -- a flag or a payload may hold any value, and its string form is what the callers always read
+  return String(value ?? "");
+}
 
 /** The actor type that may summon. */
 export const SUMMONER_TYPE = "character";
@@ -92,16 +143,41 @@ const OWNER_LEVEL = 3;
 /** Token display mode NONE (`CONST.TOKEN_DISPLAY_MODES.NONE`): nothing drawn beside the token. */
 const DISPLAY_NONE = 0;
 
-/** The character a creature was summoned by, as the actor uuid its flag names, or null. */
+/**
+ * The character a creature was summoned by, as the actor uuid its flag names, or null.
+ * @param {SummonActor|null|undefined} actor
+ * @returns {unknown}
+ */
 export const summonerOf = (actor) => actor?.getFlag?.(MODULE_ID, SUMMON_FLAG) ?? null;
+
+/**
+ * A cast record: an object with a `castId`, else null (a record with no cast is no record).
+ * @param {unknown} value
+ * @returns {SummonRecord|null}
+ */
+const asRecord = (value) => (isRecord(value) && value["castId"] ? value : null);
 
 /**
  * The record the module's own summoning stamped on a creature, or null for a
  * creature bound by hand (which has a summoner and no record).
+ * @param {SummonActor|null|undefined} actor
+ * @returns {SummonRecord|null}
  */
 export function summonRecordOf(actor) {
-  const record = actor?.getFlag?.(MODULE_ID, SUMMON_RECORD_FLAG);
-  return record && typeof record === "object" && record.castId ? record : null;
+  return asRecord(actor?.getFlag?.(MODULE_ID, SUMMON_RECORD_FLAG));
+}
+
+/**
+ * The module's flags in an unlinked token's delta, or null.
+ * @param {unknown} tokenData
+ * @returns {Record<string, unknown>|null}
+ */
+function deltaFlagsOf(tokenData) {
+  if (!isRecord(tokenData) || tokenData["actorLink"]) return null;
+  const delta = tokenData["delta"];
+  const flags = isRecord(delta) ? delta["flags"] : null;
+  const mine = isRecord(flags) ? flags[MODULE_ID] : null;
+  return isRecord(mine) ? mine : null;
 }
 
 /**
@@ -112,17 +188,42 @@ export function summonRecordOf(actor) {
  * token, a token that matches its actor (`delta: null`) and anything that is
  * not an object read as neither, and a record with no `castId` is no record,
  * as in `summonRecordOf`.
- * @param {object|null} tokenData  a token's plain data
- * @returns {{summonedBy: string|null, summon: object|null}}
+ * @param {unknown} tokenData  a token's plain data
+ * @returns {{summonedBy: string|null, summon: SummonRecord|null}}
  */
 export function summonOfData(tokenData) {
-  const flags = tokenData && typeof tokenData === "object" && !tokenData.actorLink ? tokenData.delta?.flags?.[MODULE_ID] : null;
+  const flags = deltaFlagsOf(tokenData);
   const by = flags?.[SUMMON_FLAG];
-  const record = flags?.[SUMMON_RECORD_FLAG];
   return {
     summonedBy: typeof by === "string" && by ? by : null,
-    summon: record && typeof record === "object" && record.castId ? record : null,
+    summon: asRecord(flags?.[SUMMON_RECORD_FLAG]),
   };
+}
+
+/**
+ * Does this record name a document read as an actor?
+ * @param {Record<string, unknown>} subject
+ * @returns {subject is Record<string, unknown> & SummonActor}
+ */
+const isActorDocument = (subject) => subject["documentName"] === "Actor";
+
+/**
+ * Does this subject carry a `toObject` function (a token document)?
+ * @param {Record<string, unknown>} subject
+ * @returns {subject is {toObject(): unknown}}
+ */
+const hasToObject = (subject) => typeof subject["toObject"] === "function";
+
+/**
+ * The record a subject of any held shape carries, as `isTemporaryAlly` reads it.
+ * @param {Record<string, unknown>} subject
+ * @returns {unknown}
+ */
+function temporaryRecordOf(subject) {
+  if ("summon" in subject) return subject["summon"];
+  if ("tokenData" in subject) return summonOfData(subject["tokenData"]).summon;
+  if (isActorDocument(subject)) return summonRecordOf(subject);
+  return summonOfData(hasToObject(subject) ? subject.toObject() : subject).summon;
 }
 
 /**
@@ -138,17 +239,12 @@ export function summonOfData(tokenData) {
  * party's stored member (its `tokenData`, which a deployed member keeps from
  * before it was deployed), an actor (`documentName` "Actor"), or a token
  * document or its plain data.
- * @param {object|null} subject
+ * @param {unknown} subject
  * @returns {boolean}
  */
 export function isTemporaryAlly(subject) {
-  if (!subject || typeof subject !== "object") return false;
-  let record = null;
-  if ("summon" in subject) record = subject.summon;
-  else if ("tokenData" in subject) record = summonOfData(subject.tokenData).summon;
-  else if (subject.documentName === "Actor") record = summonRecordOf(subject);
-  else record = summonOfData(typeof subject.toObject === "function" ? subject.toObject() : subject).summon;
-  return !!record && typeof record === "object" && !!record.castId;
+  if (!isRecord(subject)) return false;
+  return asRecord(temporaryRecordOf(subject)) !== null;
 }
 
 /**
@@ -159,6 +255,7 @@ export function isTemporaryAlly(subject) {
  *   after the spell item is gone
  */
 export function summonFlags(summonerUuid, { sourceUuid, name = "", spellId = "", spellName = "", castId, at }) {
+  /** @type {{sourceUuid: string, name: string, castId: string, at: number, spellId?: string, spellName?: string}} */
   const summon = { sourceUuid, name, castId, at };
   if (spellId) {
     summon.spellId = spellId;
@@ -167,21 +264,30 @@ export function summonFlags(summonerUuid, { sourceUuid, name = "", spellId = "",
   return { [MODULE_ID]: { [SUMMON_FLAG]: summonerUuid, [SUMMON_RECORD_FLAG]: summon } };
 }
 
-/** A cast id as a request may name it: short, alphanumeric. Anything else is the GM's to mint. */
-export const validCastId = (id) => typeof id === "string" && /^[A-Za-z0-9]{1,32}$/.test(id);
+/**
+ * A cast id as a request may name it: short, alphanumeric. Anything else is the GM's to mint.
+ * @param {unknown} id
+ * @returns {id is string}
+ */
+export const validCastId = (id) => typeof id === "string" && /^[A-Za-z0-9]{1,32}$/u.test(id);
 
 /**
  * The token data a placement preview is drawn from: the creature's own look
  * (picture, size, shape, disposition) and nothing that acts — no light, sight,
  * flags, bars or name. The preview stands on the summoner's own actor, since
  * core's placement refuses a preview the seat does not own.
- * @param {object} prototype  the creature's prototype token, as plain data
+ * @param {object|null|undefined} prototype  the creature's prototype token, as plain data
  * @param {string} summonerActorId  the summoner's actor id
+ * @returns {Record<string, unknown>}
  */
 export function previewTokenData(prototype, summonerActorId) {
-  const proto = prototype ? JSON.parse(JSON.stringify(prototype)) : {};
+  /** @type {unknown} */
+  const parsed = prototype ? JSON.parse(JSON.stringify(prototype)) : {};
+  /** @type {Record<string, unknown>} */
+  const proto = isRecord(parsed) ? parsed : {};
+  /** @type {Record<string, unknown>} */
   const data = {
-    name: String(proto.name ?? ""),
+    name: textOf(proto["name"]),
     actorId: summonerActorId,
     actorLink: false,
     hidden: false,
@@ -196,14 +302,20 @@ export function previewTokenData(prototype, summonerActorId) {
   return data;
 }
 
+/** @typedef {{x?: unknown, y?: unknown, elevation?: unknown, rotation?: unknown, level?: unknown}} PlacedSource */
+/** @typedef {PlacedSource & {_source?: PlacedSource}} PlacedToken */
+/** @typedef {{x: number, y: number, elevation?: number, rotation?: number, level?: string}} PlacedPosition */
+
 /**
  * The positions a finished placement chose, as the plain records the relay
  * carries. A placement the user cut short yields fewer than were asked for.
- * @param {object[]} documents  the placed preview tokens
+ * @param {Iterable<PlacedToken>|null|undefined} documents  the placed preview tokens
+ * @returns {PlacedPosition[]}
  */
 export function placedPositions(documents) {
   return Array.from(documents ?? [], (d) => {
     const s = d._source ?? d;
+    /** @type {PlacedPosition} */
     const out = { x: Number(s.x), y: Number(s.y) };
     if (Number.isFinite(Number(s.elevation))) out.elevation = Number(s.elevation);
     if (Number.isFinite(Number(s.rotation))) out.rotation = Number(s.rotation);
@@ -215,9 +327,10 @@ export function placedPositions(documents) {
 /**
  * Who owns the summons of a character: every user with OWNER over it other
  * than a GM. Returned as the ownership map a token delta carries.
- * @param {object} ownership  the summoner's `ownership` map (user id → level)
+ * @param {Record<string, number>|undefined} ownership  the summoner's `ownership` map (user id → level)
  * @param {Iterable<string>} [also]  user ids to add (the requester)
  * @param {(id: string) => boolean} [isGM]  whether a user id is a GM seat
+ * @returns {Record<string, number>}
  */
 export function summonOwnership(ownership, also = [], isGM = () => false) {
   const out = ownerGrant(ownership, isGM);
@@ -230,7 +343,7 @@ export function summonOwnership(ownership, also = [], isGM = () => false) {
  * when its control ends, every entry but the map's `default`. The caller sets
  * each to NONE: an update merges objects, so an empty map would remove
  * nothing, and a forced deletion cannot lower a level the world copy grants.
- * @param {object} ownership  a summons' token delta `ownership` map
+ * @param {Record<string, number>|null|undefined} ownership  a summons' token delta `ownership` map
  * @returns {string[]} user ids
  */
 export const ownershipDrop = (ownership) => Object.keys(ownership ?? {}).filter((id) => id !== "default");
@@ -242,10 +355,19 @@ export const HOSTILE_DISPOSITION = -1;
  * The outcome a row's `controlEnd` names: a member of `CONTROL_ENDS`, else
  * `stays`. A blank key, an unknown word and a summons with no row all read as
  * the creatures staying.
- * @param {*} value
- * @returns {"stays"|"gone"|"hostile"}
+ * @param {unknown} value
+ * @returns {ControlEnd}
  */
-export const controlEndOf = (value) => (Object.hasOwn(CONTROL_ENDS, value) ? value : "stays");
+export const controlEndOf = (value) => (isControlEnd(value) ? value : "stays");
+
+/**
+ * Is this a key of `CONTROL_ENDS`?
+ * @param {unknown} value
+ * @returns {value is ControlEnd}
+ */
+function isControlEnd(value) {
+  return typeof value === "string" && Object.hasOwn(CONTROL_ENDS, value);
+}
 
 /**
  * The outcome a Judge sets by hand to put a cast's creatures back under
@@ -258,7 +380,11 @@ export const UNDER_CONTROL = "control";
 /** The outcomes a Judge may set on one cast by hand, in the order a select lists them: back under control, then each end. */
 export const CONTROL_PICKS = Object.freeze([UNDER_CONTROL, ...Object.keys(CONTROL_ENDS)]);
 
-/** Did this cast record's creature turn hostile, and so lose its owners and its look (`controlEndPlan`)? */
+/**
+ * Did this cast record's creature turn hostile, and so lose its owners and its look (`controlEndPlan`)?
+ * @param {SummonRecord|null|undefined} summon
+ * @returns {boolean}
+ */
 const turnedHostile = (summon) => summon?.lost === "hostile";
 
 /**
@@ -292,36 +418,85 @@ const turnedHostile = (summon) => summon?.lost === "hostile";
  *   creature's own disposition; a stash decides that on its own record when it
  *   is amended (`stashAfterControlEnd`).
  * @param {object} o
- * @param {string} o.outcome  a `CONTROL_ENDS` key or `UNDER_CONTROL`, anything else reads `stays`
- * @param {{uuid: string, ownership?: object, summon?: object|null, member?: {partyId: string, actorId: string}|null}[]} [o.tokens]  the cast's scene tokens, `member` set where the roster answers for the token and `summon` the cast record the token carries
- * @param {{partyId: string, actorId: string, summon?: object|null}[]} [o.held]  the cast's stashed creatures, `summon` the cast record each carries
+ * @param {string} [o.outcome]  a `CONTROL_ENDS` key or `UNDER_CONTROL`, anything else reads `stays`
+ * @param {PlanToken[]} [o.tokens]  the cast's scene tokens, `member` set where the roster answers for the token and `summon` the cast record the token carries
+ * @param {PlanHeld[]} [o.held]  the cast's stashed creatures, `summon` the cast record each carries
  * @param {boolean} [o.canRelease]  whether the roster service has a `release`
  * @param {boolean} [o.canAmend]  whether the roster service has an `amendSummons`
  * @param {boolean} [o.canEject]  whether the roster service has an `ejectSummons`
- * @returns {{outcome: string, steps: object[]}}
+ * @returns {{outcome: string, steps: ControlStep[]}}
  */
 export function controlEndPlan({ outcome, tokens = [], held = [], canRelease = true, canAmend = true, canEject = false } = {}) {
   const back = outcome === UNDER_CONTROL;
   const end = back ? UNDER_CONTROL : controlEndOf(outcome);
-  const steps = [];
-  for (const t of tokens) {
-    const step = { kind: "token", uuid: t.uuid, lost: back ? null : end };
-    if (back) steps.push({ ...step, op: "control", ...(turnedHostile(t.summon) ? { restore: true } : {}) });
-    else if (end === "gone") {
-      if (t.member?.partyId && t.member.actorId) steps.push({ ...step, op: "release", partyId: t.member.partyId, actorId: t.member.actorId });
-      else steps.push({ ...step, op: "delete" });
-    } else if (end === "hostile") {
-      const leaves = canEject && t.member?.partyId && t.member.actorId && isTemporaryAlly(t);
-      steps.push({ ...step, op: "hostile", drop: ownershipDrop(t.ownership), disposition: HOSTILE_DISPOSITION, ...(leaves ? { leave: { partyId: t.member.partyId, actorId: t.member.actorId } } : {}) });
-    } else steps.push({ ...step, op: "stamp", ...(turnedHostile(t.summon) ? { restore: true } : {}) });
-  }
-  for (const h of held) {
-    const step = { kind: "held", partyId: h.partyId, actorId: h.actorId, lost: back ? null : end };
-    if (end === "gone") steps.push({ ...step, op: canRelease ? "release" : "unapplied" });
-    else if (end === "hostile" && canEject && isTemporaryAlly(h)) steps.push({ ...step, op: "eject" });
-    else steps.push({ ...step, op: canAmend ? (back ? "control" : end === "hostile" ? "hostile" : "stamp") : "unapplied" });
-  }
+  const caps = { canRelease, canAmend, canEject };
+  const steps = [
+    ...tokens.map((t) => tokenStep(t, end, back, canEject)),
+    ...held.map((h) => heldStep(h, end, back, caps)),
+  ];
   return { outcome: end, steps };
+}
+
+/**
+ * The step for one scene token (`controlEndPlan`).
+ * @param {PlanToken} t
+ * @param {ControlEnd|"control"} end
+ * @param {boolean} back  whether a Judge's hand puts the cast back under control
+ * @param {boolean} canEject
+ * @returns {ControlStep}
+ */
+function tokenStep(t, end, back, canEject) {
+  /** @type {{kind: "token", uuid: string, lost: string|null}} */
+  const step = { kind: "token", uuid: t.uuid, lost: back ? null : end };
+  const restore = turnedHostile(t.summon) ? { restore: /** @type {const} */ (true) } : {};
+  const member = t.member;
+  if (back) return { ...step, op: "control", ...restore };
+  if (end === "gone") {
+    if (member?.partyId && member.actorId) return { ...step, op: "release", partyId: member.partyId, actorId: member.actorId };
+    return { ...step, op: "delete" };
+  }
+  if (end === "hostile") {
+    const leave = canEject && member?.partyId && member.actorId && isTemporaryAlly(t) ? { leave: { partyId: member.partyId, actorId: member.actorId } } : {};
+    return { ...step, op: "hostile", drop: ownershipDrop(t.ownership), disposition: HOSTILE_DISPOSITION, ...leave };
+  }
+  return { ...step, op: "stamp", ...restore };
+}
+
+/**
+ * The step for one stashed creature (`controlEndPlan`).
+ * @param {PlanHeld} h
+ * @param {ControlEnd|"control"} end
+ * @param {boolean} back
+ * @param {{canRelease: boolean, canAmend: boolean, canEject: boolean}} caps  what the roster service can do
+ * @returns {ControlStep}
+ */
+function heldStep(h, end, back, { canRelease, canAmend, canEject }) {
+  const step = { kind: /** @type {const} */ ("held"), partyId: h.partyId, actorId: h.actorId, lost: back ? null : end };
+  if (end === "gone") return { ...step, op: canRelease ? "release" : "unapplied" };
+  if (end === "hostile" && canEject && isTemporaryAlly(h)) return { ...step, op: "eject" };
+  return { ...step, op: canAmend ? amendOp(end) : "unapplied" };
+}
+
+/**
+ * The op an amended stash takes for an outcome.
+ * @param {ControlEnd|"control"} end
+ * @returns {string}
+ */
+function amendOp(end) {
+  if (end === UNDER_CONTROL) return "control";
+  return end === "hostile" ? "hostile" : "stamp";
+}
+
+/**
+ * A deep copy of plain data, through JSON.
+ * @template T
+ * @param {T} value
+ * @returns {T}
+ */
+function jsonCopy(value) {
+  /** @type {unknown} */
+  const copy = JSON.parse(JSON.stringify(value));
+  return /** @type {T} */ (copy);
 }
 
 /**
@@ -338,94 +513,141 @@ export function controlEndPlan({ outcome, tokens = [], held = [], canRelease = t
  * `back.ownership` (user id to level, the map `summonOwnership` answers) and
  * `back.disposition` where it is a number. A stash that was never hostile keeps
  * its owners and its look, and with no `back` nothing is given back.
- * @param {object} data  a party stash's token data
- * @param {"stays"|"hostile"|"control"} end
- * @param {{ownership?: Object<string, number>, disposition?: number|null}} [back]  what a hostile stash is given back
- * @returns {object|null}
+ * @param {TokenData} data  a party stash's token data
+ * @param {string} end  `stays`, `hostile` or `UNDER_CONTROL`; any other word returns null
+ * @param {{ownership?: Record<string, number>, disposition?: number|null}|null} [back]  what a hostile stash is given back
+ * @returns {TokenData|null}
  */
 export function stashAfterControlEnd(data, end, back = {}) {
   if ((end !== "stays" && end !== "hostile" && end !== UNDER_CONTROL) || !summonOfData(data).summon) return null;
-  const out = JSON.parse(JSON.stringify(data));
-  const record = out.delta.flags[MODULE_ID][SUMMON_RECORD_FLAG];
+  const out = jsonCopy(data);
+  const record = summonOfData(out).summon;
+  const delta = out.delta;
+  if (!record || !delta) return null;
   const wasHostile = turnedHostile(record);
   if (end === UNDER_CONTROL) delete record.lost;
   else record.lost = end;
   if (end === "hostile") {
-    for (const id of ownershipDrop(out.delta.ownership)) out.delta.ownership[id] = 0;
+    const ownership = delta.ownership ?? {};
+    for (const id of ownershipDrop(ownership)) ownership[id] = 0;
     out.disposition = HOSTILE_DISPOSITION;
   } else if (wasHostile) {
-    if (back?.ownership && Object.keys(back.ownership).length) out.delta.ownership = { ...out.delta.ownership, ...back.ownership };
-    if (Number.isFinite(back?.disposition)) out.disposition = back.disposition;
+    if (back?.ownership && Object.keys(back.ownership).length) delta.ownership = { ...delta.ownership, ...back.ownership };
+    if (typeof back?.disposition === "number" && Number.isFinite(back.disposition)) out.disposition = back.disposition;
   }
   return out;
 }
 
-/** Is a request's count one the relay will act on? */
-export const validCount = (count) => Number.isInteger(count) && count >= 1 && count <= MAX_SUMMONS;
+/**
+ * Is a request's count one the relay will act on?
+ * @param {unknown} count
+ * @returns {count is number}
+ */
+export const validCount = (count) => typeof count === "number" && Number.isInteger(count) && count >= 1 && count <= MAX_SUMMONS;
 
-/** Is the point finite, and inside the scene's rectangle when it states one? */
+/**
+ * Is the point finite, and inside the scene's rectangle when it states one?
+ * @param {unknown} p
+ * @param {Rect|null} rect
+ * @returns {boolean}
+ */
 function positionValid(p, rect) {
-  if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) return false;
+  if (!isRecord(p)) return false;
+  const { x, y } = p;
+  if (typeof x !== "number" || typeof y !== "number" || !Number.isFinite(x) || !Number.isFinite(y)) return false;
   if (!rect) return true;
-  return p.x >= rect.x && p.y >= rect.y && p.x <= rect.x + rect.width && p.y <= rect.y + rect.height;
+  return x >= rect.x && y >= rect.y && x <= rect.x + rect.width && y <= rect.y + rect.height;
 }
 
-/** Does this user own the document? A GM does. */
-const owns = (user, doc) => !!user && (user.isGM || !!doc?.testUserPermission?.(user, "OWNER"));
+/**
+ * Does this user own the document? A GM does.
+ * @param {SummonUser|null|undefined} user
+ * @param {Permitted|null|undefined} doc
+ * @returns {boolean}
+ */
+function owns(user, doc) {
+  if (!user) return false;
+  if (user.isGM) return true;
+  return Boolean(doc?.testUserPermission?.(user, "OWNER"));
+}
 
-/** Is the scene one this user can be looking at? */
+/**
+ * Is the scene one this user can be looking at?
+ * @param {SceneLike|null|undefined} scene
+ * @param {SummonUser|null|undefined} user
+ * @returns {scene is SceneLike}
+ */
 export function sceneViewable(scene, user) {
   if (!scene || !user) return false;
-  return !!(user.isGM || scene.active || user.viewedScene === scene.id || scene.testUserPermission?.(user, "LIMITED"));
+  if (user.isGM || scene.active || user.viewedScene === scene.id) return true;
+  return Boolean(scene.testUserPermission?.(user, "LIMITED"));
 }
 
 /**
  * Can this user read the document the creature is copied from? A document in
  * a compendium is read through the pack's own permission.
+ * @param {SummonSource|null|undefined} source
+ * @param {SummonUser|null|undefined} user
+ * @returns {boolean}
  */
 export function sourceReadable(source, user) {
   if (!source || !user) return false;
   if (user.isGM) return true;
-  return !!(source.compendium ?? source).testUserPermission?.(user, "OBSERVER");
+  return Boolean((source.compendium ?? source).testUserPermission?.(user, "OBSERVER"));
 }
+
+/**
+ * @typedef {object} PlaceRequest
+ * @property {SummonUser|null} [user]  the requesting user (`isGM`, `id`, `viewedScene`)
+ * @property {SummonActor|null} [summoner]  the character actor
+ * @property {SummonSource|null} [source]  the creature document to copy; none is `badSource`, and so is a document of
+ *   another type. The requesting user must observe it (`unreadable`), a Judge always does; a spell naming the
+ *   creature grants nothing
+ * @property {SceneLike|null} [scene]  the scene to place on
+ * @property {unknown} [count]
+ * @property {unknown} [positions]  the places chosen, `Point[]`; omitted where no place is chosen: the seat only asking whether it may, and a join into a party
+ * @property {string} [spellId]  the summoner's spell item the cast is made from; empty is a bare
+ *   summoning, which only a seat `bareSummonAllowed` answers true for may make (`spellRequired`)
+ * @property {CastStated|null} [cast]  the cast the request belongs to, handed to every policy as it
+ *   stands (levels not finite numbers read null)
+ */
 
 /**
  * Authorize a request to place summons, in the order a refusal is most
  * informative: the sender must own the summoner before anything else about the
  * request is weighed. Pure over duck-typed documents; the relay and the
  * requesting seat both run it, so a refusal reads the same on either side.
- * @param {object} req
- * @param {object} req.user  the requesting user (`isGM`, `id`, `viewedScene`)
- * @param {object} req.summoner  the character actor
- * @param {object|null} req.source  the creature document to copy; none is `badSource`, and so is a document of
- *   another type. The requesting user must observe it (`unreadable`), a Judge always does; a spell naming the
- *   creature grants nothing
- * @param {object} [req.scene]  the scene to place on
- * @param {number} req.count
- * @param {{x: number, y: number}[]} [req.positions]  omitted where no place is chosen: the seat only asking whether it may, and a join into a party
- * @param {string} [req.spellId]  the summoner's spell item the cast is made from; empty is a bare
- *   summoning, which only a seat `bareSummonAllowed` answers true for may make (`spellRequired`)
- * @param {{castId?: string, casterLevel?: number, invocationLevel?: number}|null} [req.cast]  the cast the
- *   request belongs to, handed to every policy as it stands (levels not finite numbers read null)
+ * @param {PlaceRequest} [req]
  * @returns {{ok: true}|{ok: false, reason: string}}
  */
-export function checkPlaceRequest({ user, summoner, source, scene = null, count, positions = null, spellId = "", cast = null } = {}) {
+export function checkPlaceRequest(req = {}) {
+  const { user, summoner, count } = req;
   if (!user) return { ok: false, reason: "noUser" };
   if (summoner?.type !== SUMMONER_TYPE) return { ok: false, reason: "notSummoner" };
   if (!owns(user, summoner)) return { ok: false, reason: "notOwner" };
   if (!validCount(count)) return { ok: false, reason: "badCount" };
+  return checkPlaceTarget(user, summoner, count, req);
+}
+
+/**
+ * The checks of `checkPlaceRequest` that follow the sender, the summoner and the count.
+ * @param {SummonUser} user
+ * @param {SummonActor} summoner
+ * @param {number} count
+ * @param {PlaceRequest} req
+ * @returns {{ok: true}|{ok: false, reason: string}}
+ */
+function checkPlaceTarget(user, summoner, count, { source, scene = null, positions = null, spellId = "", cast = null }) {
   const spell = spellId ? (summoner.items?.get?.(spellId) ?? null) : null;
-  const spellOk = spell?.type === "spell";
-  if (!source || !SUMMON_SOURCE_TYPES.includes(source.type)) return { ok: false, reason: "badSource" };
-  if (!sourceReadable(source, user)) return { ok: false, reason: "unreadable" };
-  if (spellId && !spellOk) return { ok: false, reason: "badSpell" };
-  if (!spellId && !bareSummonAllowed(user)) return { ok: false, reason: "spellRequired" };
+  if (!source || !isSourceType(source.type)) return { ok: false, reason: "badSource" };
+  const refused = sourceRefusal(user, source, spellId, spell);
+  if (refused) return { ok: false, reason: refused };
+  /** @type {Point[]|null} */
+  let places = null;
   if (positions) {
     if (!sceneViewable(scene, user)) return { ok: false, reason: "badScene" };
-    const rect = scene.dimensions?.rect ?? null;
-    if (!Array.isArray(positions) || positions.length !== count || !positions.every((p) => positionValid(p, rect))) {
-      return { ok: false, reason: "badPositions" };
-    }
+    if (!positionsValid(positions, count, scene.dimensions?.rect ?? null)) return { ok: false, reason: "badPositions" };
+    places = positions;
   }
   const refusal = policyRefusal({
     user,
@@ -434,15 +656,55 @@ export function checkPlaceRequest({ user, summoner, source, scene = null, count,
     count,
     spellId,
     spell,
-    cast: cast ? { castId: cast.castId ?? null, casterLevel: finiteOrNull(cast.casterLevel), invocationLevel: finiteOrNull(cast.invocationLevel) } : null,
-    positions: positions ?? null,
-    scene: positions ? scene : null,
+    cast: policyCastOf(cast),
+    positions: places,
+    scene: places ? scene : null,
   });
   if (refusal) return { ok: false, reason: refusal };
   return { ok: true };
 }
 
-/** A figure as a request may carry it: a finite number, else null. */
+/**
+ * The refusal reason the source and the spell earn, or null.
+ * @param {SummonUser} user
+ * @param {SummonSource} source
+ * @param {string} spellId
+ * @param {SpellItem|null} spell
+ * @returns {string|null}
+ */
+function sourceRefusal(user, source, spellId, spell) {
+  if (!sourceReadable(source, user)) return "unreadable";
+  if (spellId && spell?.type !== "spell") return "badSpell";
+  if (!spellId && !bareSummonAllowed(user)) return "spellRequired";
+  return null;
+}
+
+/**
+ * Are the places exactly `count` points, each finite and inside the rectangle?
+ * @param {unknown} positions
+ * @param {number} count
+ * @param {Rect|null} rect
+ * @returns {positions is Point[]}
+ */
+function positionsValid(positions, count, rect) {
+  return Array.isArray(positions) && positions.length === count && positions.every((p) => positionValid(p, rect));
+}
+
+/**
+ * The cast as a policy reads it: the levels only where finite numbers.
+ * @param {CastStated|null} cast
+ * @returns {PolicyCast|null}
+ */
+function policyCastOf(cast) {
+  if (!cast) return null;
+  return { castId: cast.castId ?? null, casterLevel: finiteOrNull(cast.casterLevel), invocationLevel: finiteOrNull(cast.invocationLevel) };
+}
+
+/**
+ * A figure as a request may carry it: a finite number, else null.
+ * @param {unknown} n
+ * @returns {number|null}
+ */
 const finiteOrNull = (n) => (typeof n === "number" && Number.isFinite(n) ? n : null);
 
 /**
@@ -450,7 +712,7 @@ const finiteOrNull = (n) => (typeof n === "number" && Number.isFinite(n) ? n : n
  * cast id only when well formed (else the caller's `fallbackId`), and the two
  * levels the seat stated only when finite numbers. The levels are the seat's
  * word; nothing here can recompute a level a hand set.
- * @param {{castId?: string, casterLevel?: number, invocationLevel?: number}|null} cast
+ * @param {CastStated|null|undefined} cast
  * @param {string} fallbackId  the id minted where the request names none that is well formed
  * @returns {{castId: string, casterLevel: number|null, invocationLevel: number|null}}
  */
@@ -469,7 +731,7 @@ const RANGE_SLACK = 1e-6;
  * The range a request states, as a limit in feet: a finite non-negative number,
  * else null. `null`, a blank, a string and a non-finite figure all state none,
  * and a range that states none is not measured.
- * @param {*} rangeFeet
+ * @param {unknown} rangeFeet
  * @returns {number|null}
  */
 export const rangeLimitOf = (rangeFeet) => (typeof rangeFeet === "number" && Number.isFinite(rangeFeet) && rangeFeet >= 0 ? rangeFeet : null);
@@ -482,11 +744,11 @@ export const rangeLimitOf = (rangeFeet) => (typeof rangeFeet === "number" && Num
  * caster's to bound) and a range that states none are exempt, and so is a
  * place the grid cannot measure.
  * @param {object} o
- * @param {{x: number, y: number}[]} o.positions
- * @param {{x: number, y: number}|null} o.from  the centre of the caster's token, null where none is on the scene
- * @param {number|null} o.rangeFeet
- * @param {boolean} [o.calling]
- * @param {(from: object, to: object) => number|null} o.measure  feet between two points, null where unmeasurable
+ * @param {Point[]|null|undefined} o.positions
+ * @param {Point|null} o.from  the centre of the caster's token, null where none is on the scene
+ * @param {unknown} o.rangeFeet  a request's figure, read by `rangeLimitOf`
+ * @param {unknown} [o.calling]
+ * @param {(from: Point, to: Point) => number|null|undefined} o.measure  feet between two points, null where unmeasurable
  * @returns {{ok: true}|{ok: false, reason: "noCaster"|"outOfRange"}}
  */
 export function checkPlacementRange({ positions, from, rangeFeet, calling = false, measure }) {
@@ -503,8 +765,12 @@ export function checkPlacementRange({ positions, from, rangeFeet, calling = fals
 /**
  * Does a summon named by its two facts belong to this summoner by the module's
  * own summoning? The one test both a token and a held member are held to.
+ * @param {SummonActor} summoner
+ * @param {unknown} summonedBy
+ * @param {SummonRecord|null} record
+ * @returns {boolean}
  */
-const madeFor = (summoner, summonedBy, record) => !!summonedBy && summonedBy === summoner.uuid && !!record;
+const madeFor = (summoner, summonedBy, record) => Boolean(summonedBy) && summonedBy === summoner.uuid && Boolean(record);
 
 /**
  * Authorize a request to dismiss summons: the sender must own the summoner,
@@ -518,56 +784,112 @@ const madeFor = (summoner, summonedBy, record) => !!summonedBy && summonedBy ===
  * and names only such creatures is refused `controlLost`, and one that names
  * others too has those left out and counted refused. A creature that stayed
  * is dismissed like any other.
- * @param {object} req
- * @param {object} req.user
- * @param {object} req.summoner
- * @param {object[]} [req.tokens]  the token documents named
- * @param {object[]} [req.held]  the roster rows of the held summons named
- * @returns {{ok: false, reason: string}|{ok: true, tokens: object[], held: object[], refused: number}}
+ * @template {{actor?: SummonActor|null}} T
+ * @template {{summonedBy?: unknown, summon?: unknown}} R
+ * @param {{user?: SummonUser|null, summoner?: SummonActor|null, tokens?: (T|null)[], held?: (R|null)[]}} [req]
+ *   `tokens` are the token documents named, `held` the roster rows of the held summons named
+ * @returns {{ok: false, reason: string}|{ok: true, tokens: T[], held: R[], refused: number}}
  */
 export function checkDismissRequest({ user, summoner, tokens, held } = {}) {
   if (!user) return { ok: false, reason: "noUser" };
   if (summoner?.type !== SUMMONER_TYPE) return { ok: false, reason: "notSummoner" };
   if (!owns(user, summoner)) return { ok: false, reason: "notOwner" };
+  const byToken = sortDismissals(tokens ?? [], user, summoner, (t) => [summonerOf(t.actor), summonRecordOf(t.actor)]);
+  const byRow = sortDismissals(held ?? [], user, summoner, (row) => [row.summonedBy, asRecord(row.summon)]);
+  const lost = byToken.lost + byRow.lost;
+  if (lost && !byToken.mine.length && !byRow.mine.length) return { ok: false, reason: "controlLost" };
+  return { ok: true, tokens: byToken.mine, held: byRow.mine, refused: byToken.refused + byRow.refused + lost };
+}
+
+/**
+ * Sort dismissal candidates into those that go and the counts refused and lost.
+ * @template X
+ * @param {(X|null)[]} items
+ * @param {SummonUser} user
+ * @param {SummonActor} summoner
+ * @param {(item: X) => [unknown, SummonRecord|null]} factsOf  an item's summoner uuid and cast record
+ * @returns {{mine: X[], refused: number, lost: number}}
+ */
+function sortDismissals(items, user, summoner, factsOf) {
+  /** @type {X[]} */
   const mine = [];
-  const mineHeld = [];
   let refused = 0;
   let lost = 0;
-  for (const t of tokens ?? []) {
-    if (!t || !madeFor(summoner, summonerOf(t.actor), summonRecordOf(t.actor))) refused++;
-    else if (summonRecordOf(t.actor).lost === "hostile" && !user.isGM) lost++;
-    else mine.push(t);
+  for (const item of items) {
+    const verdict = item ? dismissVerdict(user, summoner, ...factsOf(item)) : "refused";
+    if (verdict === "mine" && item) mine.push(item);
+    else if (verdict === "lost") lost++;
+    else if (verdict === "refused") refused++;
   }
-  for (const row of held ?? []) {
-    if (!row || !madeFor(summoner, row.summonedBy, row.summon?.castId ? row.summon : null)) refused++;
-    else if (row.summon.lost === "hostile" && !user.isGM) lost++;
-    else mineHeld.push(row);
-  }
-  if (lost && !mine.length && !mineHeld.length) return { ok: false, reason: "controlLost" };
-  return { ok: true, tokens: mine, held: mineHeld, refused: refused + lost };
+  return { mine, refused, lost };
 }
+
+/**
+ * How a dismissal treats one summon: `refused` where the summoner's own summoning did not make it,
+ * `lost` where its control ended hostile and the user is no GM, else `mine`.
+ * @param {SummonUser} user
+ * @param {SummonActor} summoner
+ * @param {unknown} summonedBy
+ * @param {SummonRecord|null} record
+ * @returns {"refused"|"lost"|"mine"}
+ */
+function dismissVerdict(user, summoner, summonedBy, record) {
+  if (!madeFor(summoner, summonedBy, record)) return "refused";
+  return record?.lost === "hostile" && !user.isGM ? "lost" : "mine";
+}
+
+/**
+ * @template E
+ * @typedef {{castId: string, name: string, sourceUuid: string, spellId: string, spellName: string, at: number, entries: E[]}} Cast
+ */
 
 /**
  * Group summons by the cast that made them. Entries the module's own
  * summoning did not make (no record) are returned apart as `loose`.
- * @param {{record: object|null}[]} entries  anything carrying a `record`
- * @returns {{casts: {castId: string, name: string, sourceUuid: string, spellId: string, spellName: string, at: number, entries: object[]}[], loose: object[]}}
+ * @template {{record?: SummonRecord|null}} E
+ * @param {(E|null|undefined)[]|null|undefined} entries  anything carrying a `record`
+ * @returns {{casts: Cast<E>[], loose: (E|null|undefined)[]}}
  */
 export function groupByCast(entries) {
+  /** @type {Map<unknown, Cast<E>>} */
   const byId = new Map();
+  /** @type {(E|null|undefined)[]} */
   const loose = [];
   for (const entry of entries ?? []) {
     const r = entry?.record;
-    if (!r?.castId) {
+    if (!entry || !r?.castId) {
       loose.push(entry);
       continue;
     }
-    if (!byId.has(r.castId)) {
-      byId.set(r.castId, { castId: r.castId, name: String(r.name ?? ""), sourceUuid: String(r.sourceUuid ?? ""), spellId: String(r.spellId ?? ""), spellName: String(r.spellName ?? ""), at: Number(r.at) || 0, entries: [] });
+    let cast = byId.get(r.castId);
+    if (!cast) {
+      cast = { castId: textOf(r.castId), name: textOf(r.name), sourceUuid: textOf(r.sourceUuid), spellId: textOf(r.spellId), spellName: textOf(r.spellName), at: Number(r.at) || 0, entries: [] };
+      byId.set(r.castId, cast);
     }
-    byId.get(r.castId).entries.push(entry);
+    cast.entries.push(entry);
   }
   return { casts: [...byId.values()].sort((a, b) => a.at - b.at), loose };
+}
+
+/** @typedef {{get(id: string): {name?: string}|null|undefined}} SpellMap */
+/** @typedef {SpellMap|Record<string, {name?: string}|undefined>} SpellLookup */
+
+/**
+ * Is the lookup a map answering `get`, rather than a record keyed by item id?
+ * @param {SpellLookup} lookup
+ * @returns {lookup is SpellMap}
+ */
+const isSpellMap = (lookup) => typeof Reflect.get(lookup, "get") === "function";
+
+/**
+ * The spell a lookup holds for an item id, or null.
+ * @param {SpellLookup|null|undefined} lookup
+ * @param {string} id
+ * @returns {{name?: string}|null}
+ */
+function spellFrom(lookup, id) {
+  if (!lookup) return null;
+  return (isSpellMap(lookup) ? lookup.get(id) : lookup[id]) ?? null;
 }
 
 /**
@@ -581,14 +903,16 @@ export function groupByCast(entries) {
  *   them with `groupByCast` and dismiss them;
  * - `bound`: an entry with no record at all (bound by hand), which only
  *   Release acts on.
- * @param {{record: object|null}[]} entries  anything carrying a `record`
- * @param {Map<string, {name?: string}>|Record<string, {name?: string}>} spellsById  the summoner's spells by item id
- * @returns {{casts: {spellId: string, spellName: string, castId: string, tokens: object[]}[], loose: object[], bound: object[]}}
+ * @template {{record?: SummonRecord|null}} E
+ * @param {(E|null|undefined)[]|null|undefined} entries  anything carrying a `record`
+ * @param {SpellLookup|null|undefined} spellsById  the summoner's spells by item id
+ * @returns {{casts: {spellId: string, spellName: string, castId: string, tokens: E[]}[], loose: E[], bound: E[]}}
  */
 export function groupBySpell(entries, spellsById) {
-  const spellOf = (id) => (typeof spellsById?.get === "function" ? spellsById.get(id) : spellsById?.[id]) ?? null;
+  const spellOf = (/** @type {string} */ id) => spellFrom(spellsById, id);
   const grouped = groupByCast(entries);
-  const out = { casts: [], loose: [], bound: grouped.loose.filter(Boolean) };
+  /** @type {{casts: {spellId: string, spellName: string, castId: string, tokens: E[]}[], loose: E[], bound: E[]}} */
+  const out = { casts: [], loose: [], bound: grouped.loose.filter((e) => e !== null && e !== undefined) };
   const { casts } = grouped;
   for (const cast of casts) {
     const spell = cast.spellId ? spellOf(cast.spellId) : null;
@@ -596,18 +920,24 @@ export function groupBySpell(entries, spellsById) {
       out.loose.push(...cast.entries);
       continue;
     }
-    out.casts.push({ spellId: cast.spellId, spellName: String(spell.name ?? cast.spellName ?? ""), castId: cast.castId, tokens: cast.entries });
+    out.casts.push({ spellId: cast.spellId, spellName: spell.name ?? cast.spellName, castId: cast.castId, tokens: cast.entries });
   }
   return out;
 }
 
-/** A creature ref as the request carries it: trimmed, a leading `uuid:` dropped. */
-export const normalizeRef = (ref) => String(ref ?? "").trim().replace(/^uuid:/u, "");
+/**
+ * A creature ref as the request carries it: trimmed, a leading `uuid:` dropped.
+ * @param {unknown} ref
+ * @returns {string}
+ */
+export const normalizeRef = (ref) => textOf(ref).trim().replace(/^uuid:/u, "");
 
 /**
  * Does a ref read as an id the GM's client can resolve (a document uuid or an
  * importer cookbook id, both dotted and with no space) rather than a printed
  * name? Only an id is worth passing through unresolved.
+ * @param {unknown} ref
+ * @returns {boolean}
  */
 export const refLooksLikeId = (ref) => /^[^\s.]+(?:\.[^\s.]+)+$/u.test(normalizeRef(ref));
 
@@ -622,40 +952,59 @@ export const refLooksLikeId = (ref) => /^[^\s.]+(?:\.[^\s.]+)+$/u.test(normalize
  *   own imported `name` (blank when it carries none, for the caller to label);
  * - an unresolved row whose ref is neither is dropped.
  * A creature offered twice is offered once.
- * @param {{ref?: string, name?: string, amount?: number}[]} rows
- * @param {({uuid: string, name: string}|null)[]} resolved
- * @returns {{value: string, name: string, amount: number, passed: boolean}[]}
+ * @param {({ref?: unknown, name?: unknown, amount?: unknown}|null|undefined)[]|null|undefined} rows
+ * @param {({uuid?: string, name?: unknown}|null|undefined)[]|null|undefined} resolved
+ * @returns {Offer[]}
  */
 export function offerRows(rows, resolved) {
+  /** @type {Offer[]} */
   const out = [];
   (rows ?? []).forEach((row, i) => {
-    const ref = String(row?.ref ?? "").trim();
-    if (!ref) return;
-    const doc = resolved?.[i] ?? null;
-    const amount = Number(row.amount) || 0;
-    let offer = null;
-    if (doc?.uuid) offer = { value: doc.uuid, name: String(doc.name ?? ""), amount, passed: false };
-    else if (refLooksLikeId(ref)) offer = { value: ref, name: String(row.name ?? "").trim(), amount, passed: true };
+    const ref = textOf(row?.ref).trim();
+    if (!row || !ref) return;
+    const offer = offerOf(row, ref, resolved?.[i] ?? null);
     if (offer && !out.some((o) => o.value === offer.value)) out.push(offer);
   });
   return out;
 }
 
+/** @typedef {{value: string, name: string, amount: number, passed: boolean}} Offer */
+
+/**
+ * The offer one row makes: its resolved creature, else its ref passed through where it reads as an id, else none.
+ * @param {{name?: unknown, amount?: unknown}} row
+ * @param {string} ref  the row's trimmed ref
+ * @param {{uuid?: string, name?: unknown}|null} doc  the seat's answer for the ref
+ * @returns {Offer|null}
+ */
+function offerOf(row, ref, doc) {
+  const amount = Number(row.amount) || 0;
+  if (doc?.uuid) return { value: doc.uuid, name: textOf(doc.name), amount, passed: false };
+  if (refLooksLikeId(ref)) return { value: ref, name: textOf(row.name).trim(), amount, passed: true };
+  return null;
+}
+
 /**
  * The creatures a pack's index offers as a summon, by name. An index row is
  * `{uuid, name, type}`; a row of another type is not a creature to summon.
- * @param {Iterable<{uuid: string, name: string, type: string}>} index
+ * @param {Iterable<{uuid?: string, name?: unknown, type?: string}|null|undefined>|null|undefined} index
  * @returns {{uuid: string, name: string}[]}
  */
 export function summonEntries(index) {
-  return [...(index ?? [])]
-    .filter((row) => row?.uuid && SUMMON_SOURCE_TYPES.includes(row.type))
-    .map((row) => ({ uuid: row.uuid, name: String(row.name ?? "") }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+  /** @type {{uuid: string, name: string}[]} */
+  const entries = [];
+  for (const row of index ?? []) {
+    if (row?.uuid && isSourceType(row.type)) entries.push({ uuid: row.uuid, name: textOf(row.name) });
+  }
+  return entries.sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** The compendium id a compendium document's uuid names (`Compendium.<scope>.<pack>.…`), or null for any other uuid. */
-export const packIdOfUuid = (uuid) => /^Compendium\.([^.]+\.[^.]+)\./u.exec(String(uuid ?? ""))?.[1] ?? null;
+/**
+ * The compendium id a compendium document's uuid names (`Compendium.<scope>.<pack>.…`), or null for any other uuid.
+ * @param {unknown} uuid
+ * @returns {string|null}
+ */
+export const packIdOfUuid = (uuid) => /^Compendium\.(?<pack>[^.]+\.[^.]+)\./u.exec(textOf(uuid))?.groups?.["pack"] ?? null;
 
 /**
  * Can this user open the creature? The test is Foundry's own and the one the
@@ -665,10 +1014,10 @@ export const packIdOfUuid = (uuid) => /^Compendium\.([^.]+\.[^.]+)\./u.exec(Stri
  * read from the uuid (`packOf`, which the caller binds to the world's pack
  * registry) and the user's level on the pack answers. A missing document, or an
  * index entry with no `packOf`, opens for nobody but a GM.
- * @param {object|null} doc  a document, or an index entry `{uuid, …}`
- * @param {object} user  `{isGM, …}` with whatever Foundry's `testUserPermission` reads
+ * @param {Openable|null|undefined} doc  a document, or an index entry `{uuid, …}`
+ * @param {SummonUser|null|undefined} user  `{isGM, …}` with whatever Foundry's `testUserPermission` reads
  * @param {object} [o]
- * @param {(uuid: string) => object|null} [o.packOf]  the compendium a uuid is in, as a pack with `testUserPermission`
+ * @param {(uuid: string) => Permitted|null} [o.packOf]  the compendium a uuid is in, as a pack with `testUserPermission`
  * @returns {boolean}
  */
 export function creatureOpens(doc, user, { packOf = () => null } = {}) {
@@ -676,7 +1025,7 @@ export function creatureOpens(doc, user, { packOf = () => null } = {}) {
   if (user.isGM) return true;
   if (!doc) return false;
   if (doc.compendium || typeof doc.testUserPermission === "function") return sourceReadable(doc, user);
-  return !!packOf(doc.uuid)?.testUserPermission?.(user, "OBSERVER");
+  return Boolean(packOf(doc.uuid ?? "")?.testUserPermission?.(user, "OBSERVER"));
 }
 
 /**
