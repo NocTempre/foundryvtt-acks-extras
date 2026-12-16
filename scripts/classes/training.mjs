@@ -19,9 +19,12 @@
  *
  * A character whose class states no training has no effect to edit; the first
  * hand edit creates one, stamped `fromClass: "manual"`, which applying a class
- * later replaces like any training it wrote.
+ * later replaces like any training it wrote. A character bound to a class that
+ * states training and holding none of it, or only a hand-made one, reads that
+ * class as what it prints (`trainingClassItem`), so the panel marks what
+ * differs and its reset writes the class's training.
  */
-import { MODULE_ID, FLAG_FROM_CLASS, LANG_PREFIX } from "./constants.mjs";
+import { MODULE_ID, FLAG_CLASSES, FLAG_FROM_CLASS, LANG_PREFIX } from "./constants.mjs";
 import { SLOT_VOCAB, weaponTokenClasses, abilityContributions } from "../lib/proficiency-strip.mjs";
 import { appliedEffects } from "../lib/effect-scan.mjs";
 import { docOf, unset } from "../lib/util.mjs";
@@ -196,26 +199,48 @@ function trainingClassUuid(actor) {
   return !uuid || uuid === MANUAL_TRAINING ? null : uuid;
 }
 
+/**
+ * The class the character is bound to, standing in where it holds no training
+ * a class stamped (none at all, or only a hand-made one): bound while its class
+ * stated none, or before its book's import wrote any. Only a class that states
+ * training now stands in, so a class stating none still leaves the character
+ * unrestricted and its hand training unmarked.
+ */
+const boundClassUuid = (actor) => (trainingClassUuid(actor) ? null : actor?.getFlag?.(MODULE_ID, FLAG_CLASSES)?.uuid || null);
+
+/** Does `classItem` state any training for `actor`: its own effect, or a chosen path option's? */
+const statesTraining = (classItem, actor) =>
+  Array.from(classItem.effects ?? []).some((e) => (e.changes ?? []).length) || pathTrainingChanges(classItem.system, actorPaths(actor)).length > 0;
+
 /** A class document of this module; a pack's index row (no `effects`, no `system`) is none. */
 const classDocument = (item) => (item?.type === `${MODULE_ID}.class` && typeof item.documentName === "string" ? item : null);
 
+/** `item` where it is a class document, and, standing in for an unstamped character (`bound`), states training. */
+const trainingSource = (item, actor, bound) => {
+  const classItem = classDocument(item);
+  return classItem && (!bound || statesTraining(classItem, actor)) ? classItem : null;
+};
+
 /**
- * The class document a training effect was copied from, or null (a hand-made
- * one, a class since deleted, or a class its pack has let go: `fromUuidSync`
- * answers an index row then, which carries no effects). A write reads
- * `trainingClassItemAsync`.
+ * The class document a training effect was copied from, else the bound class
+ * that stands in (`boundClassUuid`), or null (a hand-made training with no
+ * class standing in, a class since deleted, or a class its pack has let go:
+ * `fromUuidSync` answers an index row then, which carries no effects). A write
+ * reads `trainingClassItemAsync`.
  */
 export function trainingClassItem(actor) {
-  const uuid = trainingClassUuid(actor);
-  return uuid ? classDocument(docOf(uuid)) : null;
+  const bound = boundClassUuid(actor);
+  const uuid = trainingClassUuid(actor) ?? bound;
+  return uuid ? trainingSource(docOf(uuid), actor, !!bound) : null;
 }
 
 /** `trainingClassItem` for a caller that can wait: the class is loaded back into its pack first. */
 export async function trainingClassItemAsync(actor) {
-  const uuid = trainingClassUuid(actor);
+  const bound = boundClassUuid(actor);
+  const uuid = trainingClassUuid(actor) ?? bound;
   if (!uuid) return null;
   try {
-    return classDocument(await fromUuid(uuid));
+    return trainingSource(await fromUuid(uuid), actor, !!bound);
   } catch {
     return null;
   }

@@ -33,7 +33,7 @@
           {{#if st.training.editable}}
           <button type="button" class="acks-extras-frame__chip{{#if st.training.editing}} is-on{{/if}}" data-action="trainingEdit" data-tooltip="{{localize 'ACKS-CHARACTER.stats.edit'}}"><i class="fa-solid fa-pen" inert></i>{{#if st.training.editing}}{{localize "ACKS-CHARACTER.stats.done"}}{{else}}{{localize "ACKS-CHARACTER.stats.edit"}}{{/if}}</button>
           {{#if st.training.editing}}{{#if st.training.hasPrinted}}{{#if st.training.anyEdited}}
-          <button type="button" class="acks-extras-frame__chip" data-action="trainingReset" data-tooltip="{{localize 'ACKS-CHARACTER.stats.resetTip' source=st.training.source}}"><i class="fa-solid fa-rotate-left" inert></i>{{localize "ACKS-CHARACTER.stats.reset"}}</button>
+          <button type="button" class="acks-extras-frame__chip" data-action="trainingReset" data-tooltip="{{localize 'ACKS-CHARACTER.stats.resetTip' source=st.training.resetSource}}"><i class="fa-solid fa-rotate-left" inert></i>{{localize "ACKS-CHARACTER.stats.reset"}}</button>
           {{/if}}{{/if}}{{/if}}
           {{else}}
           <span class="acks-extras-frame__hint">{{localize "ACKS-CHARACTER.stats.viewOnly"}}</span>
