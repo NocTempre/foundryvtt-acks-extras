@@ -11,7 +11,7 @@ import {
   isArmourLimitRow, limitRowsFor, limitsSkill, parseArmourLimits, resolveArmourGate, withImportedLimit,
 } from "../scripts/equipment/armour-limits.mjs";
 import { armourCeiling } from "../scripts/equipment/proficiency.mjs";
-import { getLoadout, shieldACInForce, unarmouredACInForce } from "../scripts/equipment/loadout.mjs";
+import { acReadings, getLoadout, shieldACInForce, unarmouredACInForce } from "../scripts/equipment/loadout.mjs";
 import { buildLoadoutChanges } from "../scripts/equipment/effects.mjs";
 import { gateVerdict } from "../scripts/lib/typed-modifiers.mjs";
 import { PRIORITY, registerTable, resetTables } from "../scripts/lib/tables.mjs";
@@ -32,13 +32,10 @@ const INVENTED = { skills: "Gliding, Perching and Swooping", forbidden: "heavy o
 
 /* ------------------------------ ceilingBelow ------------------------------ */
 
-eq("the rung below the lowest word named", ceilingBelow("heavy armour"), "medium");
-eq("the lowest of several words decides", ceilingBelow("medium or heavy"), "light");
+eq("the rung below the lowest word named, the lowest of several deciding", [ceilingBelow("heavy armour"), ceilingBelow("medium or heavy")], ["medium", "light"]);
 eq("a two-word rung is not also its one-word suffix", ceilingBelow("very light or heavier"), "unarmored");
-eq("the same rung under the other spelling", ceilingBelow("unarmoured"), null);
-eq("nothing is below the lowest rung", ceilingBelow("unarmored or more"), null);
-eq("a phrase naming no ladder word has no rung", ceilingBelow("any armour at all"), null);
-eq("an empty phrase has no rung", ceilingBelow(""), null);
+eq("nothing is below the lowest rung, under either spelling", [ceilingBelow("unarmoured"), ceilingBelow("unarmored or more")], [null, null]);
+eq("a phrase naming no ladder word, or none, has no rung", [ceilingBelow("any armour at all"), ceilingBelow("")], [null, null]);
 
 /* -------------------------------- ceilingOf -------------------------------- */
 
@@ -46,32 +43,26 @@ eq("an empty phrase has no rung", ceilingBelow(""), null);
 eq("the heaviest word named is the rung allowed", ceilingOf("medium armour, very light armour or no armour"), "medium");
 eq("the order the words are printed in does not matter", ceilingOf("no armour, or very light, or medium"), "medium");
 eq("a two-word rung is not also its one-word suffix", ceilingOf("very light armour"), "veryLight");
-eq("no armour alone is the lowest rung", ceilingOf("no armour"), "unarmored");
-eq("the same rung under the other spelling", ceilingOf("no armor at all"), "unarmored");
-eq("a comparative is no ladder word", ceilingOf("anything lighter"), null);
-eq("a phrase naming no ladder word has no rung", ceilingOf("any armour at all"), null);
-eq("an empty phrase has no rung", ceilingOf(""), null);
+eq("no armour alone is the lowest rung, under either spelling", [ceilingOf("no armour"), ceilingOf("no armor at all")], ["unarmored", "unarmored"]);
+eq("a comparative, a phrase naming no ladder word, or none, has no rung", [ceilingOf("anything lighter"), ceilingOf("any armour at all"), ceilingOf("")], [null, null, null]);
 
 /* ---------------------------- parseArmourLimits ---------------------------- */
 
 eq("every part is read", parseArmourLimits(INVENTED), { names: ["Gliding", "Perching", "Swooping"], armourMax: "light", noShield: true });
 eq("a shield window with no shield in it reads false", parseArmourLimits({ ...INVENTED, noShield: "a wand. the" }).noShield, false);
 eq("a part that did not read leaves only itself unknown", parseArmourLimits({ skills: "Gliding" }), { names: ["Gliding"], armourMax: null, noShield: null });
-eq("a placeholder reads nothing", parseArmourLimits({}), null);
-eq("no table reads nothing", parseArmourLimits(null), null);
+eq("a placeholder or no table reads nothing", [parseArmourLimits({}), parseArmourLimits(null)], [null, null]);
 
 /* ------------------------------ armourCeiling ------------------------------ */
 
 const suit = (type) => ({ system: { type } });
 const gate = { armourMax: "light", noShield: true };
 eq("a suit over the rung breaks the limit", armourCeiling({ armor: suit("heavy") }, gate), true);
-eq("a suit at the rung does not", armourCeiling({ armor: suit("light") }, gate), false);
-eq("no suit does not", armourCeiling({ armor: null }, gate), false);
+eq("a suit at the rung, or none, does not", [armourCeiling({ armor: suit("light") }, gate), armourCeiling({ armor: null }, gate)], [false, false]);
 eq("a shield breaks a limit that refuses it", armourCeiling({ armor: suit("light"), shield: suit("shield") }, gate), true);
 eq("a shield is allowed where the limit does not refuse it", armourCeiling({ armor: suit("light"), shield: suit("shield") }, { armourMax: "light", noShield: false }), false);
 eq("a shield is allowed where the limit says nothing of it", armourCeiling({ armor: suit("light"), shield: suit("shield") }, { armourMax: "light" }), false);
-eq("no rung answers null", armourCeiling({ armor: suit("heavy") }, { noShield: true }), null);
-eq("an unknown rung answers null", armourCeiling({ armor: suit("heavy") }, { armourMax: "nonsense" }), null);
+eq("no rung, or an unknown one, answers null", [{ noShield: true }, { armourMax: "nonsense" }].map((g) => armourCeiling({ armor: suit("heavy") }, g)), [null, null]);
 
 /* ----------------------- the table, an override, the source ----------------------- */
 
@@ -85,8 +76,7 @@ eq("a row stating its own rung states its own shield rule", resolveArmourGate({ 
 eq("a shield rule alone is no figure, so the table answers", resolveArmourGate({ kind: ARMOUR_LIMIT_KIND, noShield: false }), { armourMax: "light", noShield: true });
 eq("the import's page is the source", armourLimitSource(), { cite: "XX p.1" });
 register({ skills: "Gliding", forbidden: "medium armour", noShield: "a cloak. the" }, PRIORITY.OVERRIDE, {});
-eq("an override wins", resolveArmourGate({ kind: ARMOUR_LIMIT_KIND }), { armourMax: "light", noShield: false });
-eq("an override is the Judge's, not a page's", armourLimitSource(), { judge: true });
+eq("an override wins, and is the Judge's, not a page's", [resolveArmourGate({ kind: ARMOUR_LIMIT_KIND }), armourLimitSource()], [{ armourMax: "light", noShield: false }, { judge: true }]);
 eq("an override's skills are the limited ones", [limitsSkill("Gliding"), limitsSkill("Perching")], [true, false]);
 resetTables();
 register(INVENTED);
@@ -96,15 +86,12 @@ register(INVENTED);
 eq("the imported row names no figure", importedLimitRow().gate, { kind: ARMOUR_LIMIT_KIND });
 eq("it is an armour limit row", isArmourLimitRow(importedLimitRow()), true);
 eq("a restricted skill is stamped on build", limitRowsFor("Gliding", "def.skill.gliding"), [importedLimitRow()]);
-eq("a skill the table does not name is not", limitRowsFor("Digging", "def.skill.digging"), []);
+eq("a skill the table does not name is not, and only a skill's id is stamped", [limitRowsFor("Digging", "def.skill.digging"), limitRowsFor("Gliding", "def.power.gliding")], [[], []]);
 eq("a pick suffix does not change the name", limitRowsFor("Gliding (north)", "def.skill.gliding"), [importedLimitRow()]);
-eq("only a skill's id is stamped", limitRowsFor("Gliding", "def.power.gliding"), []);
 const own = { type: "limitation", gate: { kind: ARMOUR_LIMIT_KIND, armourMax: "medium" } };
 const other = { type: "modifier", target: "ac" };
-eq("upserting adds the row once", withImportedLimit([other], true), [other, importedLimitRow()]);
-eq("upserting twice is the same list", withImportedLimit(withImportedLimit([other], true), true), [other, importedLimitRow()]);
-eq("a skill no longer named loses the imported row", withImportedLimit([other, importedLimitRow()], false), [other]);
-eq("a Judge's own row is kept either way", [withImportedLimit([own], false), withImportedLimit([own], true)], [[own], [own, importedLimitRow()]]);
+eq("upserting adds the row once, and twice is the same list", [withImportedLimit([other], true), withImportedLimit(withImportedLimit([other], true), true)], [[other, importedLimitRow()], [other, importedLimitRow()]]);
+eq("a skill no longer named loses the imported row, and a Judge's own row is kept either way", [withImportedLimit([other, importedLimitRow()], false), withImportedLimit([own], false), withImportedLimit([own], true)], [[other], [own], [own, importedLimitRow()]]);
 resetTables();
 eq("no table, no stamp", limitRowsFor("Gliding", "def.skill.gliding"), []);
 register(INVENTED);
@@ -142,22 +129,26 @@ eq("the gate cannot say without a rung", gateVerdict({}, row, { loadout: { armor
 
 // The armour class readings of a worn kit: an invented ability's bonus that does not stack with armour counts by how far it exceeds the body armour's own AC. A reading is [the shield's share, unarmoured, the bonus the loadout writes, the armour class], Dexterity 2.
 Object.assign(globalThis, {
-  game: { settings: { get: () => undefined }, i18n: { has: () => false, localize: (/** @type {string} */ k) => k } },
+  game: { settings: { get: () => undefined }, i18n: { has: () => false, localize: (/** @type {string} */ k) => k, format: (/** @type {string} */ _k, /** @type {object} */ d) => JSON.stringify(d) } },
   CONST: { ACTIVE_EFFECT_CHANGE_TYPES: { add: 20, subtract: 20 }, ACTIVE_EFFECT_CHANGE_PHASES: ["initial", "final"] },
 });
+const { acTips, summedArmour } = await import("../scripts/character-sheet/tabs/stats.mjs");
 /** @typedef {{key: string, type: string, value: string, phase?: string}} MockChange */
 /** @typedef {{documentName: string, id: string, name: string, type: string, flags: object, getFlag: () => undefined, system: {equipped: boolean, type: string, ac: {value: number}}}} MockItem */
 const piece = (/** @type {string} */ id, /** @type {string} */ type, /** @type {number} */ ac) => ({ documentName: "Item", id, name: id, type: "armor", getFlag: () => undefined, flags: {}, system: { equipped: true, type, ac: { value: ac } } });
 const bonusOf = (/** @type {number} */ flat) => ({ ...piece("ab", "", 0), type: "ability", flags: { "acks-extras": { extras: { effectsFrom: "recipe", effects: [{ type: "modifier", target: "ac", mode: "add", gate: { kind: "exceedsArmour" }, value: { kind: "flat", flat } }] } } } });
 const final = (/** @type {number} */ value, /** @type {string} */ owner = "") => ({ owner, changes: [{ key: "system.ac.value", type: "add", value: String(value), phase: "final" }] });
+/** The wearer `readings` last built. */
+let wearer = /** @type {{actor: Actor, system: object} | null} */ (null);
 /** The shield's share and the unarmoured figure of a character (Dexterity 2) wearing `items`, under core's sum and the final-phase changes of `effects`. */
 function readings(/** @type {MockItem[]} */ items, /** @type {{owner: string, changes: MockChange[]}[]} */ effects = [], /** @type {number} */ flat = 2) {
-  /** @type {{type: string, id: string, items: object[], appliedEffects: object[], getFlag: () => undefined, flags: object, system: {scores: object, ac: object}}} */
-  const me = { type: "character", id: "a", items: [], appliedEffects: [], getFlag: () => undefined, flags: {}, system: { scores: { dex: { mod: 2 } }, ac: {} } };
+  /** @type {{type: string, id: string, items: object[], effects: object[], appliedEffects: object[], getFlag: () => undefined, flags: object, system: {scores: object, ac: object}}} */
+  const me = { type: "character", id: "a", items: [], effects: [], appliedEffects: [], getFlag: () => undefined, flags: {}, system: { scores: { dex: { mod: 2 } }, ac: {} } };
   const mine = [...items, bonusOf(flat)].map((i) => ({ ...i, parent: me }));
   me.items = mine;
-  /** @type {{disabled: boolean, parent: object, changes: MockChange[]}} */
-  const loadoutEffect = { disabled: false, parent: me, changes: [] };
+  /** @type {{disabled: boolean, parent: object, changes: MockChange[], getFlag: () => boolean}} */
+  const loadoutEffect = { disabled: false, parent: me, changes: [], getFlag: () => true };
+  me.effects = [loadoutEffect];
   me.appliedEffects = [loadoutEffect, ...effects.map((e) => ({ disabled: false, changes: e.changes, parent: mine.find((i) => i.id === e.owner) ?? me }))];
   const doc = /** @type {Actor} */ (/** @type {unknown} */ (me));
   const sum = (/** @type {string} */ key, /** @type {string} */ phase) => me.appliedEffects.flatMap((e) => /** @type {{changes: MockChange[]}} */ (e).changes).filter((c) => c.key === key && (c.phase ?? "initial") === phase).reduce((n, c) => n + Number(c.value), 0);
@@ -166,11 +157,20 @@ function readings(/** @type {MockItem[]} */ items, /** @type {{owner: string, ch
     loadoutEffect.changes = buildLoadoutChanges(doc, getLoadout(doc)).map((c) => ({ key: String(c.key), type: String(c.type), value: String(c.value) }));
     me.system.ac = { naked: 2, mod: sum("system.ac.mod", "initial"), shield: worn(true), value: worn(false) + 2 + worn(true) + sum("system.ac.mod", "initial") + sum("system.ac.value", "final") };
   }
+  wearer = { actor: doc, system: me.system };
   return [shieldACInForce(doc), unarmouredACInForce(doc), Number(me.system.ac.mod), Number(me.system.ac.value)];
 }
-eq("a shield's share is its figure, and a suit above the bonus leaves it nothing", [readings([piece("s", "shield", 1)]), readings([piece("c", "medium", 3)])], [[1, 4, 2, 5], [0, 4, 0, 5]]);
-eq("a bonus of 4 under a suit of 2 gives 2, and a shield of 1 adds 1", [readings([piece("c", "light", 2)], [], 4), readings([piece("c", "light", 2), piece("s", "shield", 1)], [], 4)], [[0, 6, 2, 6], [1, 6, 2, 7]]);
-eq("a worn shield's own final-phase change is part of its share", readings([piece("s", "shield", 1)], [final(2, "s")]), [3, 4, 2, 7]);
+eq("a shield's share is its figure, a suit above the bonus leaves it nothing, a bonus of 4 under a suit of 2 gives 2, and a shield of 1 adds 1", [readings([piece("s", "shield", 1)]), readings([piece("c", "medium", 3)]), readings([piece("c", "light", 2)], [], 4), readings([piece("c", "light", 2), piece("s", "shield", 1)], [], 4)], [[1, 4, 2, 5], [0, 4, 0, 5], [0, 6, 2, 6], [1, 6, 2, 7]]);
+/** @type {(text: string) => {value: string, dex: string, stored: string}} */
+const parts = JSON.parse;
+/** The "without the shield" tooltip of `wearer`: its figure and what its listed parts add up to. */
+const noShieldTip = () => {
+  const { actor: me, system } = /** @type {{actor: Actor, system: object}} */ (wearer);
+  const r = acReadings(me);
+  const [head, ...rest] = acTips(me, system, { ac: { mod: 0 } }, { listed: [] }, summedArmour(me), { share: r.shield, loadout: r.shieldless, shieldIds: r.shieldIds, unarmoured: r.unarmoured, unarmouredLoadout: r.bare }).armour.split(" · ").map((part) => parts(part));
+  return [Number(head?.value), rest.reduce((n, part) => n + Number(part.value), Number(head?.dex) + Number(head?.stored))];
+};
+eq("a worn shield's own final-phase change is part of its share, and the tooltip without the shield lists none of it", [readings([piece("s", "shield", 1)], [final(2, "s")]), noShieldTip()], [[3, 4, 2, 7], [4, 4]]);
 eq("a change that is no worn piece's stays unarmoured", readings([piece("c", "medium", 3)], [final(1), final(1, "c")]), [0, 5, 0, 7]);
 
 console.log(`test-armour-limits: ${pass} checks passed.`);

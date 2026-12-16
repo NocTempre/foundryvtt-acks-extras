@@ -261,10 +261,10 @@ function inForceFigure(stored, inForce, lines = null) {
  * @param {string} key  the change key (`system.ac.mod`)
  * @param {number} stored  the stored value, which the effects replay from
  * @param {number} prepared  the value in force
- * @param {string} [phase]  keep only the changes written in this phase (`effectLines`)
+ * @param {{phase?: string, skip?: Set<string>}} [only]  `phase` keeps only the changes written in that phase (`effectLines`); `skip` holds ids of items whose own effects are left unlisted (their change still counts in the figure the lines add up to)
  * @returns {string[]}
  */
-function effectBreakdown(actor, key, stored, prepared, phase) {
+function effectBreakdown(actor, key, stored, prepared, { phase, skip = new Set() } = {}) {
   let lines = [];
   try {
     lines = effectLines(actor, key, { base: stored, phase });
@@ -274,6 +274,10 @@ function effectBreakdown(actor, key, stored, prepared, phase) {
   const loadout = findLoadoutEffect(actor);
   const out = lines
     .filter((line) => !loadout || line.effect !== loadout)
+    .filter((line) => {
+      const parent = /** @type {{parent?: {documentName?: string, id?: string} | null}} */ (line.effect).parent;
+      return !(parent?.documentName === "Item" && skip.has(String(parent.id)));
+    })
     .map((line) =>
       line.kinds.length
         ? loc("stats.partKind", { label: lineLabel(line), kind: kindWords(line.kinds), value: signed(line.value) })
@@ -393,9 +397,11 @@ export function summedArmour(actor, held) {
  * @param {object} stored the stored system data
  * @param {object} typed the typed modifiers (`standingModifiers`)
  * @param {{name: string, value: number}[]} [armour] the armour core sums, read from the actor by default
- * @param {{share?: number, loadout?: object|null, unarmoured?: number, unarmouredLoadout?: import("../../equipment/loadout.mjs").Loadout|null}} [bare] the shield's share of the
+ * @param {{share?: number, loadout?: object|null, shieldIds?: string[], unarmoured?: number, unarmouredLoadout?: import("../../equipment/loadout.mjs").Loadout|null}} [bare] the shield's share of the
  *   value and the loadout without the shields (null where none is equipped); by
  *   default core's shield figure and the stored loadout effect's parts. The
+ *   shields' item ids leave their own effects' lines out of the reading without
+ *   them (the share already takes those changes off). The
  *   unarmoured reading's figure and the loadout without any armour, by default
  *   core's Dexterity-only figure and the stored loadout effect's parts
  * @returns {{shield: string, armour: string, naked: string}}
@@ -419,19 +425,22 @@ export function acTips(actor, sys, stored, typed, armour = summedArmour(actor), 
   // A final-phase change on `ac.value` itself (a worn item's bonus, written after derived data) is part of core's
   // total that its sum does not name; `effectBreakdown` takes the value before it as its stored figure. A change
   // in the first phase is not listed: core's own sum overwrites the field of a character.
-  let valueLines = [];
-  try {
-    const net = effectLines(actor, "system.ac.value", { base: total, phase: "final" }).reduce((sum, line) => sum + line.value, 0);
-    valueLines = net ? effectBreakdown(actor, "system.ac.value", total - net, total, "final") : [];
-  } catch {
-    valueLines = []; // a record whose effects cannot be read has no lines
-  }
-  const others = [...effectBreakdown(actor, "system.ac.mod", storedMod, num(sys.ac?.mod)), ...valueLines];
+  const effectParts = (/** @type {Set<string>} */ skip) => {
+    let valueLines = /** @type {string[]} */ ([]);
+    try {
+      const net = effectLines(actor, "system.ac.value", { base: total, phase: "final" }).reduce((sum, line) => sum + line.value, 0);
+      valueLines = net ? effectBreakdown(actor, "system.ac.value", total - net, total, { phase: "final", skip }) : [];
+    } catch {
+      valueLines = []; // a record whose effects cannot be read has no lines
+    }
+    return [...effectBreakdown(actor, "system.ac.mod", storedMod, num(sys.ac?.mod), { skip }), ...valueLines];
+  };
+  const others = effectParts(new Set());
   const lines = [...others, ...typedLines(actor, ["system.ac.mod"], "ac", typed)];
   let bareLines = lines;
   if (bare.loadout) {
     const { changes, parts: written } = buildLoadoutParts(actor, bare.loadout);
-    bareLines = [...others, ...typedLines(actor, ["system.ac.mod"], "ac", typedFor(actor, bare.loadout), changes.map((change, i) => ({ change, part: written[i] })))];
+    bareLines = [...effectParts(new Set(bare.shieldIds)), ...typedLines(actor, ["system.ac.mod"], "ac", typedFor(actor, bare.loadout), changes.map((change, i) => ({ change, part: written[i] })))];
   }
   let nakedLines = lines;
   if (bare.unarmouredLoadout) {
@@ -769,10 +778,11 @@ export function buildStatsTab(actor, { openBuckets = new Set(), editing = false,
   ];
 
   const typed = typedFor(actor, loadout);
-  const { shield: shieldShare, shieldless, unarmoured: unarmouredAC, bare } = acReadings(actor, loadout);
+  const { shield: shieldShare, shieldIds, shieldless, unarmoured: unarmouredAC, bare } = acReadings(actor, loadout);
   const acTip = acTips(actor, sys, stored, typed, summedArmour(actor, loadout), {
     share: shieldShare,
     loadout: shieldless,
+    shieldIds,
     unarmoured: unarmouredAC,
     unarmouredLoadout: bare,
   });

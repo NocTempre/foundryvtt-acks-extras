@@ -333,16 +333,18 @@ export function shieldACInForce(actor, loadout = getLoadout(actor)) {
 /**
  * The armour class readings of a loadout in one read: the shield's share, the
  * unarmoured figure, and the loadouts without the shields and without any
- * armour (null where nothing is equipped to take off).
+ * armour (null where nothing is equipped to take off), and the ids of the
+ * shields whose own effects the shield's share takes off.
  * @param {Actor} actor
  * @param {Loadout} [loadout]
- * @returns {{shield: number, unarmoured: number, shieldless: Loadout | null, bare: Loadout | null}}
+ * @returns {{shield: number, shieldIds: string[], unarmoured: number, shieldless: Loadout | null, bare: Loadout | null}}
  */
 export function acReadings(actor, loadout = getLoadout(actor)) {
   const shieldless = loadoutWithoutShields(actor, loadout);
   const bare = loadoutWithoutArmour(actor, loadout);
   return {
     shield: shieldACInForce(actor, loadout),
+    shieldIds: shieldsOf(loadout).map((piece) => piece.id),
     unarmoured: unarmouredACInForce(actor, loadout),
     shieldless: shieldless === loadout ? null : shieldless,
     bare: bare === loadout ? null : bare,
