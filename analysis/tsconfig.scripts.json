@@ -1,0 +1,6 @@
+{
+  // The program ESLint types the module's own code with. The suites under tools/ assign `globalThis.game` and the like as
+  // mocks, and in a program that holds them TypeScript 6 (typescript-eslint's) takes those for Foundry's globals.
+  "extends": "./tsconfig.json",
+  "include": ["../scripts/**/*.mjs", "*.mjs", "types/*.d.ts"]
+}

@@ -91,6 +91,8 @@ const TUNED = {
   "no-magic-numbers": ["error", { ignore: [-1, 0, 1, 2, 10, 100, 1000], ignoreArrayIndexes: true, ignoreDefaultValues: true, enforceConst: true }],
   "no-shadow": ["error", { allow: ["event", "name", "status"] }],
   "no-use-before-define": ["error", { functions: false, classes: false, variables: false }],
+  // A property written after an await, on an object the function built (a context, a card), is the rule's known false report; a variable written from a read taken before the await stays an error.
+  "require-atomic-updates": ["error", { allowProperties: true }],
   "@typescript-eslint/no-unused-vars": ["error", { args: "after-used", argsIgnorePattern: "^_", varsIgnorePattern: "^_", ignoreRestSiblings: true, caughtErrorsIgnorePattern: "^_" }],
   "@typescript-eslint/restrict-template-expressions": ["error", { allowNumber: true, allowBoolean: true }],
   "@typescript-eslint/ban-ts-comment": ["error", { "ts-expect-error": "allow-with-description", "ts-ignore": true, "ts-nocheck": true, "minimumDescriptionLength": 10 }],
@@ -119,6 +121,7 @@ export default [
       ...TUNED,
     },
   },
+  { files: ["scripts/**/*.mjs", "analysis/*.mjs"], languageOptions: { parserOptions: { project: "./tsconfig.scripts.json", tsconfigRootDir: import.meta.dirname } } },
   { files: ["tools/**/*.mjs", ".claude/**/*.mjs", "analysis/*.mjs"], rules: { "no-console": "off" } },
   // A rule's limit is the figure it is given.
   { files: ["analysis/eslint.config.mjs"], rules: { "no-magic-numbers": "off" } },
