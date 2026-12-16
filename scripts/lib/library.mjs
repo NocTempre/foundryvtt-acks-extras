@@ -19,11 +19,11 @@ import { stampOf } from "./source-stamp.mjs";
  * @property {string | null | undefined} [uuid]
  * @property {string | undefined} [name]
  * @property {string | undefined} [type]
- * @property {string | undefined} [img]
+ * @property {string | null | undefined} [img]
  * @property {string | undefined} [documentName]
  * @property {{"acks-extras"?: Record<string, unknown>} | undefined} [flags]
  * @property {{compendiumSource?: string | null, duplicateSource?: string | null} | undefined} [_stats]
- * @property {((scope: string, key: string) => unknown) | undefined} [getFlag]
+ * @property {((scope: "acks-extras", key: "cookbook" | "extras") => unknown) | undefined} [getFlag]
  */
 
 /**
@@ -47,7 +47,7 @@ import { stampOf } from "./source-stamp.mjs";
  * @property {string | null} uuid
  * @property {string | undefined} [name]
  * @property {string | undefined} [type]
- * @property {string | undefined} [img]
+ * @property {string | null | undefined} [img]
  * @property {LibraryDoc["flags"]} flags
  * @property {string | null} pack
  */

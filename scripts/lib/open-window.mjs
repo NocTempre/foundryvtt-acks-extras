@@ -8,10 +8,16 @@
  */
 
 /**
+ * @template {foundry.applications.api.ApplicationV2.Any} T
+ * @typedef {(new (options: object) => T) & {DEFAULT_OPTIONS: {id?: string | undefined}}} WindowClass  A window class built from its options.
+ */
+
+/**
  * The rendered window `AppClass` has open under its fixed id, or null.
  *
- * @param {typeof foundry.applications.api.ApplicationV2} AppClass  A class whose `DEFAULT_OPTIONS.id` is fixed.
- * @returns {foundry.applications.api.ApplicationV2.Any | null}
+ * @template {foundry.applications.api.ApplicationV2.Any} T
+ * @param {WindowClass<T>} AppClass  A class whose `DEFAULT_OPTIONS.id` is fixed.
+ * @returns {T | null}
  */
 export function openWindowOf(AppClass) {
   const id = AppClass.DEFAULT_OPTIONS.id;
@@ -23,10 +29,11 @@ export function openWindowOf(AppClass) {
  * Opens the window a class keeps one of: the open one is passed to `whenOpen`
  * (to aim it at what this call asks for) and raised, otherwise a new one is
  * built from `options` and rendered.
- * @param {typeof foundry.applications.api.ApplicationV2} AppClass  A class whose `DEFAULT_OPTIONS.id` is fixed.
+ * @template {foundry.applications.api.ApplicationV2.Any} T
+ * @param {WindowClass<T>} AppClass  A class whose `DEFAULT_OPTIONS.id` is fixed.
  * @param {object} [options]  Constructor options for a new window.
- * @param {((open: foundry.applications.api.ApplicationV2.Any) => void) | null} [whenOpen]  Applied to an open window before it is raised.
- * @returns {foundry.applications.api.ApplicationV2.Any | InstanceType<typeof foundry.applications.api.ApplicationV2>} The window, rendering when it is new.
+ * @param {((open: T) => void) | null} [whenOpen]  Applied to an open window before it is raised.
+ * @returns {T} The window, rendering when it is new.
  */
 export function openSingleton(AppClass, options = {}, whenOpen = null) {
   const open = openWindowOf(AppClass);

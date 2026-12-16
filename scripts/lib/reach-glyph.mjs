@@ -1,3 +1,4 @@
+// @ts-check
 /* global game, canvas, Hooks, PIXI, foundry, CONST */
 /**
  * The glyph on a body inside a reach (canvas 4, board 4c, "on the map"): one
@@ -43,14 +44,31 @@ import { GLYPH_ICON, REACH_GLYPH_NAME, changesMembership, glyphKey, glyphSlot, s
 
 export { REACH_GLYPH_NAME };
 
+/** @typedef {foundry.canvas.placeables.Token} PlacedToken */
+/** @typedef {import("./token-readout.mjs").ReadoutHolder} ReadoutHolder */
+/** @typedef {ReadoutHolder & {bg: PIXI.Graphics, icon: PIXI.Sprite, acksKey?: string, acksReaches?: string[]}} Glyph The glyph child of a token, with the parts it is drawn from and what it was built from. */
+/** @typedef {{key: string}} ReachRow The member of a `reachRowsOn` row this file reads. */
+/** @typedef {{visibility?: number, testUserPermission?: (user: unknown, level: number) => boolean}} ReachRegion */
+/** @typedef {{regions?: Iterable<{behaviors?: Iterable<{type?: string}> | null}> | null}} ReachScene */
+
 /** The milliseconds a burst of document writes is gathered for before the scene is re-worked. */
 const SETTLE_MS = 120;
 
+/** The opacity of the backing behind the glyph's icon. */
+const BACKING_ALPHA = 0.4;
+
+/** How far the readout stands above the token's top edge, in interface-scale pixels. */
+const READOUT_LIFT = 2;
+
+/** @type {PIXI.Texture | null} */
 let texture = null;
 let loading = false;
 let reported = false;
 
-/** Run a pass, logging a failure once rather than on every refresh it recurs. */
+/**
+ * Run a pass, logging a failure once rather than on every refresh it recurs.
+ * @param {() => void} work
+ */
 function guarded(work) {
   try {
     work();
@@ -61,19 +79,55 @@ function guarded(work) {
   }
 }
 
-/** The glyph on a token, or null. */
+/**
+ * The seat's user, or null before the game has one.
+ * @returns {typeof game.user | null}
+ */
+function seatUser() {
+  return typeof game === "undefined" ? null : game.user;
+}
+
+/**
+ * The canvas, or undefined before Foundry has built it.
+ * @returns {typeof canvas | undefined}
+ */
+function liveCanvas() {
+  return typeof canvas === "undefined" ? undefined : canvas;
+}
+
+/**
+ * Whether a placeable child is a token's reach glyph.
+ * @param {PIXI.DisplayObject | null | undefined} child
+ * @returns {child is Glyph}
+ */
+const isGlyph = (child) => child?.name === REACH_GLYPH_NAME && !child.destroyed;
+
+/**
+ * The glyph on a token, or null.
+ * @param {PlacedToken | null | undefined} token
+ * @returns {Glyph | null}
+ */
 export function glyphOf(token) {
-  return token?.children?.find((child) => child?.name === REACH_GLYPH_NAME && !child.destroyed) ?? null;
+  /** @type {PIXI.DisplayObject[] | null | undefined} */
+  const children = token?.children;
+  return children?.find(isGlyph) ?? null;
 }
 
-/** Whether this seat is a Gamemaster, and whether it holds Observer permission on a Region. */
+/**
+ * Whether this seat is a Gamemaster, and whether it holds Observer permission on a Region.
+ * @returns {{isGM: boolean, observes: (region: ReachRegion | null | undefined) => boolean}}
+ */
 function seat() {
-  const user = game.user;
+  const user = seatUser();
   const observer = CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER;
-  return { isGM: !!user?.isGM, observes: (region) => region?.testUserPermission?.(user, observer) === true };
+  return { isGM: user?.isGM ?? false, observes: (region) => region?.testUserPermission?.(user, observer) === true };
 }
 
-/** Whether a scene holds any Region carrying the aura behavior. */
+/**
+ * Whether a scene holds any Region carrying the aura behavior.
+ * @param {ReachScene | null | undefined} scene
+ * @returns {boolean}
+ */
 export function sceneHasReach(scene) {
   for (const region of scene?.regions ?? []) {
     for (const behavior of region.behaviors ?? []) if (behavior.type === AURA_BEHAVIOR_TYPE) return true;
@@ -85,18 +139,28 @@ export function sceneHasReach(scene) {
  * The rows of the reaches a token's body is shown by this seat: the strip's
  * rows, read after the visibility filter.
  * @param {TokenDocument} doc
- * @returns {object[]}
+ * @returns {ReachRow[]}
  */
 function rowsFor(doc) {
-  return doc?.actor ? reachRowsOn(doc, doc.actor, (found) => shownReaches(found, seat())) : [];
+  return doc.actor ? /** @type {ReachRow[]} */ (reachRowsOn(doc, doc.actor, (found) => shownReaches(found, seat()))) : [];
 }
 
-/** The texture, loaded once; a pass that finds it missing starts the load and runs again when it lands. */
+/**
+ * The texture a load answered, or null where it is not a plain texture.
+ * @param {PIXI.Texture | PIXI.Spritesheet | null | undefined} found
+ * @returns {PIXI.Texture | null}
+ */
+const textureOf = (found) => (found instanceof PIXI.Texture ? found : null);
+
+/**
+ * The texture, loaded once; a pass that finds it missing starts the load and runs again when it lands.
+ * @returns {boolean}
+ */
 function textureReady() {
   if (texture) return true;
   if (loading) return false;
   loading = true;
-  const known = foundry.canvas.getTexture?.(GLYPH_ICON);
+  const known = textureOf(foundry.canvas.getTexture(GLYPH_ICON));
   if (known) {
     texture = known;
     loading = false;
@@ -105,7 +169,7 @@ function textureReady() {
   foundry.canvas
     .loadTexture(GLYPH_ICON)
     .then((tex) => {
-      texture = tex ?? null;
+      texture = textureOf(tex);
       if (texture) refreshAllGlyphs();
     })
     .catch(() => null)
@@ -115,26 +179,41 @@ function textureReady() {
   return false;
 }
 
-/** Lay the backing and the icon in the token's slot. */
+/**
+ * Lay the backing and the icon in the token's slot.
+ * @param {Glyph} glyph
+ * @param {PlacedToken} token
+ * @param {number} ui  The canvas's interface scale.
+ */
 function layGlyph(glyph, token, ui) {
   const slot = glyphSlot({ w: token.w, h: token.h, ui });
-  glyph.bg.clear().beginFill(0x000000, 0.4).lineStyle(ui, 0x000000).drawRoundedRect(slot.x + ui, slot.y + ui, slot.size - 2 * ui, slot.size - 2 * ui, 2 * ui);
+  glyph.bg.clear().beginFill(0x000000, BACKING_ALPHA).lineStyle(ui, 0x000000).drawRoundedRect(slot.x + ui, slot.y + ui, slot.size - 2 * ui, slot.size - 2 * ui, 2 * ui);
   glyph.icon.position.set(slot.x, slot.y);
-  glyph.icon.width = glyph.icon.height = slot.size;
+  glyph.icon.width = slot.size;
+  glyph.icon.height = slot.size;
 }
 
-/** A new glyph on the token: backing, icon, deaf to pointer events. */
+/**
+ * A new glyph on the token: backing, icon, deaf to pointer events.
+ * @param {PlacedToken} token
+ * @returns {Glyph}
+ */
 function addGlyph(token) {
-  const glyph = new PIXI.Container();
+  const bg = new PIXI.Graphics();
+  const icon = new PIXI.Sprite(texture ?? undefined);
+  const glyph = Object.assign(new PIXI.Container(), { bg, icon });
   glyph.name = REACH_GLYPH_NAME;
   glyph.eventMode = "none";
-  glyph.bg = glyph.addChild(new PIXI.Graphics());
-  glyph.icon = glyph.addChild(new PIXI.Sprite(texture));
+  glyph.addChild(bg);
+  glyph.addChild(icon);
   token.addChild(glyph);
   return glyph;
 }
 
-/** Take the glyph, readout included, away from a token. */
+/**
+ * Take the glyph, readout included, away from a token.
+ * @param {Glyph | null | undefined} glyph
+ */
 function removeGlyph(glyph) {
   if (glyph && !glyph.destroyed) glyph.destroy({ children: true });
 }
@@ -142,19 +221,26 @@ function removeGlyph(glyph) {
 /**
  * Bring a token's glyph into line with the world: drawn, redrawn or removed.
  * Cheap where nothing changed, since a glyph is redrawn only when its key does.
- * @param {Token} token  The placeable.
+ * @param {PlacedToken | null | undefined} token  The placeable.
  * @param {boolean} [reach]  Whether the token's scene holds a reach, where the caller has already scanned it; read here when omitted.
  */
 export function refreshGlyph(token, reach) {
   if (!token || token.destroyed || token.isPreview) return;
   const existing = glyphOf(token);
   const doc = token.document;
-  const here = !!canvas?.ready && doc?.parent?.id === canvas.scene?.id;
-  if (!here || !(reach ?? sceneHasReach(doc.parent))) return removeGlyph(existing);
+  const live = liveCanvas();
+  const here = Boolean(live?.ready) && doc.parent?.id === live?.scene?.id;
+  if (!live || !here || !(reach ?? sceneHasReach(doc.parent))) {
+    removeGlyph(existing);
+    return;
+  }
   if (!textureReady()) return;
   const rows = rowsFor(doc);
-  if (!rows.length) return removeGlyph(existing);
-  const ui = canvas.dimensions?.uiScale ?? 1;
+  if (!rows.length) {
+    removeGlyph(existing);
+    return;
+  }
+  const ui = live.dimensions?.uiScale ?? 1;
   const key = glyphKey({ w: token.w, h: token.h, ui, reachKeys: rows.map((r) => r.key) });
   if (existing?.acksKey === key) return;
   removeGlyph(existing);
@@ -167,33 +253,53 @@ export function refreshGlyph(token, reach) {
 
 /** Re-work every token on the viewed scene, scanning the scene's Regions once for the pass. */
 export function refreshAllGlyphs() {
-  if (!canvas?.ready) return;
-  const reach = sceneHasReach(canvas.scene);
-  for (const token of canvas.tokens?.placeables ?? []) guarded(() => refreshGlyph(token, reach));
+  const live = liveCanvas();
+  if (!live?.ready) return;
+  const reach = sceneHasReach(live.scene);
+  for (const token of live.tokens.placeables) {
+    guarded(() => {
+      refreshGlyph(token, reach);
+    });
+  }
 }
 
 /* -------------------------------------------- */
 /*  The hover readout                           */
 /* -------------------------------------------- */
 
-/** The readout's lines for a token: one per row, the state added for the Gamemaster and the body's owner. */
+/**
+ * The readout's lines for a token: one per row, the state added for the Gamemaster and the body's owner.
+ * @param {PlacedToken} token
+ * @returns {string[]}
+ */
 function readoutLines(token) {
   const rows = rowsFor(token.document);
-  const withTag = !!game.user?.isGM || token.document.isOwner === true;
+  const withTag = Boolean(seatUser()?.isGM) || token.document.isOwner;
   return rows.map((row) => reachLineOf(row, { withTag }));
 }
 
-/** Put the readout over the token, building its text on first use. */
+/**
+ * Put the readout over the token, building its text on first use.
+ * @param {Glyph} glyph
+ * @param {PlacedToken} token
+ */
 function showReadout(glyph, token) {
-  const ui = canvas.dimensions?.uiScale ?? 1;
+  const ui = liveCanvas()?.dimensions?.uiScale ?? 1;
   const text = readoutTextOn(glyph, token, 1);
   const lines = readoutLines(token);
-  if (!lines.length) return hideReadout(glyph);
+  if (!lines.length) {
+    hideReadout(glyph);
+    return;
+  }
   text.text = lines.join("\n");
-  text.position.set(token.w / 2, -2 * ui);
+  text.position.set(token.w / 2, -READOUT_LIFT * ui);
 }
 
-/** A token hovered or left: the readout follows the pointer. */
+/**
+ * A token hovered or left: the readout follows the pointer.
+ * @param {PlacedToken} token
+ * @param {boolean} hovered
+ */
 export function onHover(token, hovered) {
   const glyph = glyphOf(token);
   if (!glyph) return;
@@ -209,17 +315,24 @@ export function onHover(token, hovered) {
  * The refresh listener. A redraw re-adds the glyph core destroyed with the
  * token's children; a size change moves it. Position and state alone leave it
  * as it is, since a token refreshes on every frame of a move.
+ * @param {PlacedToken} token
+ * @param {{redraw?: boolean, refreshSize?: boolean} | null | undefined} flags
  */
 export function onRefreshToken(token, flags) {
   if (!flags) return;
-  if (flags.redraw) return guarded(() => refreshGlyph(token));
+  if (flags.redraw) {
+    guarded(() => {
+      refreshGlyph(token);
+    });
+    return;
+  }
   if (!flags.refreshSize) return;
   const glyph = glyphOf(token);
   if (!glyph) return;
   guarded(() => {
-    const ui = canvas.dimensions?.uiScale ?? 1;
+    const ui = liveCanvas()?.dimensions?.uiScale ?? 1;
     layGlyph(glyph, token, ui);
-    glyph.acksKey = glyphKey({ w: token.w, h: token.h, ui, reachKeys: glyph.acksReaches });
+    glyph.acksKey = glyphKey({ w: token.w, h: token.h, ui, reachKeys: glyph.acksReaches ?? [] });
   });
 }
 
@@ -227,19 +340,33 @@ export function onRefreshToken(token, flags) {
  * Register the hooks. Called once, at `init`.
  */
 export function installReachGlyph() {
-  const settle = foundry.utils.debounce(() => guarded(refreshAllGlyphs), SETTLE_MS);
+  const settle = foundry.utils.debounce(() => {
+    guarded(refreshAllGlyphs);
+  }, SETTLE_MS);
+  // @ts-expect-error -- fvtt-types declares the refresh hook with the object alone; core also passes the render flags
   Hooks.on("refreshToken", onRefreshToken);
-  Hooks.on("hoverToken", (token, hovered) => guarded(() => onHover(token, hovered)));
-  Hooks.on("canvasReady", () => guarded(refreshAllGlyphs));
+  Hooks.on("hoverToken", (token, hovered) => {
+    guarded(() => {
+      onHover(token, hovered);
+    });
+  });
+  Hooks.on("canvasReady", () => {
+    guarded(refreshAllGlyphs);
+  });
   // A token placed inside a reach already standing fires none of the changes
   // below: its first draw works its own glyph, and the settled pass follows
   // for a membership the scene learns just after the creation.
-  Hooks.on("drawToken", (token) => guarded(() => refreshGlyph(token)));
+  Hooks.on("drawToken", (token) => {
+    guarded(() => {
+      refreshGlyph(token);
+    });
+  });
   Hooks.on("createToken", settle);
   Hooks.on("updateToken", (_doc, change) => {
     if (changesMembership(change)) settle();
   });
-  for (const name of ["createRegion", "updateRegion", "deleteRegion", "createRegionBehavior", "updateRegionBehavior", "deleteRegionBehavior", "updateActor", "createActiveEffect", "updateActiveEffect", "deleteActiveEffect"]) {
+  const settling = /** @type {const} */ (["createRegion", "updateRegion", "deleteRegion", "createRegionBehavior", "updateRegionBehavior", "deleteRegionBehavior", "updateActor", "createActiveEffect", "updateActiveEffect", "deleteActiveEffect"]);
+  for (const name of settling) {
     Hooks.on(name, settle);
   }
 }

@@ -1,4 +1,6 @@
-/* global foundry, game, CONFIG */
+// @ts-check
+/* global foundry, CONFIG */
+/* eslint-disable max-classes-per-file -- the detection modes extend core's DetectionMode, which exists only once Foundry has loaded, so each is declared inside `buildDetectionModes` */
 
 /**
  * The ACKS senses as Foundry perception modes: `senses.mjs` decides WHAT a
@@ -46,23 +48,71 @@ export const DETECTION_MODES = Object.freeze({
  * ("Scaly Hide") is never read as the skill.
  */
 const CAP_HIDING = "kw:hiding";
-const HIDING_PATTERN = /^hid(e|ing)\b/i;
+const HIDING_PATTERN = /^hid(?:e|ing)\b/iu;
 
-/** Is this actor's Hiding good enough to beat lightless vision (RULES §4: proficient only)? */
+/** @typedef {foundry.canvas.sources.PointVisionSource.Any} VisionSource */
+/** @typedef {foundry.canvas.groups.CanvasVisibility.TestObject | undefined} DetectTarget */
+/** @typedef {InstanceType<typeof foundry.canvas.placeables.Token>} TokenObject */
+
+/**
+ * Is this actor's Hiding good enough to beat lightless vision (RULES §4: proficient only)?
+ * @param {Actor.Implementation | null} actor
+ * @returns {boolean}
+ */
 function hidesFromLightless(actor) {
   return holdsAbility(actor, CAP_HIDING, HIDING_PATTERN);
 }
 
-/** Does the perceiving token currently carry this status? */
-const srcHas = (visionSource, status) => !!visionSource?.object?.document?.hasStatusEffect?.(status);
+/**
+ * The token a vision source belongs to, or null for a source that is none's.
+ * @param {VisionSource | null | undefined} visionSource
+ * @returns {TokenObject | null}
+ */
+const sourceToken = (visionSource) => {
+  const object = visionSource?.object;
+  return object instanceof foundry.canvas.placeables.Token ? object : null;
+};
 
-/** Is the perceiving token deafened, by that condition or by one that carries it? */
+/**
+ * Does the perceiving token currently carry this status?
+ * @param {VisionSource | null | undefined} visionSource
+ * @param {string} status
+ * @returns {boolean}
+ */
+const srcHas = (visionSource, status) => sourceToken(visionSource)?.document.hasStatusEffect(status) ?? false;
+
+/**
+ * Is the perceiving token deafened, by that condition or by one that carries it?
+ * @param {VisionSource | null | undefined} visionSource
+ * @returns {boolean}
+ */
 const srcDeaf = (visionSource) =>
-  srcHas(visionSource, STATUS_DEAFENED) || conditionSet(visionSource?.object?.actor?.statuses).has(STATUS_DEAFENED);
+  srcHas(visionSource, STATUS_DEAFENED) || conditionSet(sourceToken(visionSource)?.actor?.statuses).has(STATUS_DEAFENED);
 
 /* -------------------------------------------- */
 /*  Vision modes — how each sense looks          */
 /* -------------------------------------------- */
+
+/**
+ * The colour cast of each dim-light sense, as red, green and blue shares from 0 to 1.
+ */
+const TINTS = Object.freeze({
+  // Heat, not light: warm cast, colourless.
+  LIGHTLESS: { r: 1.0, g: 0.72, b: 0.55 },
+  // Hearing, scent and touch assembled into a picture: flat and cold.
+  SHADOWY: { r: 0.72, g: 0.8, b: 1.0 },
+  // A returned pulse: colourless and slightly harder-edged.
+  ECHOLOCATION: { r: 0.85, g: 0.9, b: 0.85 },
+  // Touch alone, for a blinded creature with no other sense: the dimmest, flattest picture.
+  BLINDED: { r: 0.6, g: 0.6, b: 0.66 },
+});
+
+/**
+ * A tint as the `[r, g, b]` triple core's shaders take.
+ * @param {{r: number, g: number, b: number}} tint
+ * @returns {[number, number, number]}
+ */
+const rgbOf = ({ r, g, b }) => [r, g, b];
 
 function buildVisionModes() {
   const { VisionMode } = foundry.canvas.perception;
@@ -72,6 +122,11 @@ function buildVisionModes() {
    * The shared shape of a "sees without light, as dim light" mode. Never
    * remaps DIM to BRIGHT, unlike core's darkvision. `tint` is the only thing
    * that varies.
+   * @param {string} id
+   * @param {string} label
+   * @param {[number, number, number]} tint
+   * @param {number} [saturation]
+   * @returns {InstanceType<typeof VisionMode>}
    */
   const dimSense = (id, label, tint, saturation = -1) =>
     new VisionMode({
@@ -90,14 +145,10 @@ function buildVisionModes() {
     });
 
   return {
-    // Heat, not light: warm cast, colourless.
-    [VISION_MODES.LIGHTLESS]: dimSense(VISION_MODES.LIGHTLESS, "ACKS-LIB.vision.lightless", [1.0, 0.72, 0.55]),
-    // Hearing, scent and touch assembled into a picture: flat and cold.
-    [VISION_MODES.SHADOWY]: dimSense(VISION_MODES.SHADOWY, "ACKS-LIB.vision.shadowy", [0.72, 0.8, 1.0]),
-    // A returned pulse: colourless and slightly harder-edged.
-    [VISION_MODES.ECHOLOCATION]: dimSense(VISION_MODES.ECHOLOCATION, "ACKS-LIB.vision.echolocation", [0.85, 0.9, 0.85]),
-    // Touch alone, for a blinded creature with no other sense: the dimmest, flattest picture.
-    [VISION_MODES.BLINDED]: dimSense(VISION_MODES.BLINDED, "ACKS-LIB.vision.blinded", [0.6, 0.6, 0.66], -1),
+    [VISION_MODES.LIGHTLESS]: dimSense(VISION_MODES.LIGHTLESS, "ACKS-LIB.vision.lightless", rgbOf(TINTS.LIGHTLESS)),
+    [VISION_MODES.SHADOWY]: dimSense(VISION_MODES.SHADOWY, "ACKS-LIB.vision.shadowy", rgbOf(TINTS.SHADOWY)),
+    [VISION_MODES.ECHOLOCATION]: dimSense(VISION_MODES.ECHOLOCATION, "ACKS-LIB.vision.echolocation", rgbOf(TINTS.ECHOLOCATION)),
+    [VISION_MODES.BLINDED]: dimSense(VISION_MODES.BLINDED, "ACKS-LIB.vision.blinded", rgbOf(TINTS.BLINDED), -1),
     // The one light-based sense: promotes dim to bright like core's
     // lightAmplification, without its green cast.
     [VISION_MODES.NIGHT]: new VisionMode({
@@ -126,8 +177,15 @@ function buildDetectionModes() {
 
   /** Lightless vision: real sight, and Hiding proficiency defeats it. */
   class LightlessVisionDetection extends DetectionMode {
-    /** @override */
+    /**
+     * @override
+     * @param {VisionSource} visionSource
+     * @param {DetectTarget} target
+     * @param {unknown} [level]  The level of the target, which core passes since v14 and fvtt-types does not declare.
+     * @returns {boolean}
+     */
     _canDetect(visionSource, target, level) {
+      // @ts-expect-error -- fvtt-types declares core's `_canDetect` with two arguments; v14 core takes the target's level as a third
       if (!super._canDetect(visionSource, target, level)) return false;
       // RULES §4: Hiding proficiency alone defeats it; blind/invisible are
       // already handled by core's SIGHT-mode base.
@@ -145,8 +203,15 @@ function buildDetectionModes() {
    * darkness bail); survives blindness and invisibility.
    */
   class ShadowySensesDetection extends DetectionMode {
-    /** @override */
+    /**
+     * @override
+     * @param {VisionSource} visionSource
+     * @param {DetectTarget} target
+     * @param {unknown} [level]  The level of the target, which core passes since v14 and fvtt-types does not declare.
+     * @returns {boolean}
+     */
     _canDetect(visionSource, target, level) {
+      // @ts-expect-error -- fvtt-types declares core's `_canDetect` with two arguments; v14 core takes the target's level as a third
       if (!super._canDetect(visionSource, target, level)) return false;
       if (srcDeaf(visionSource)) return false;
       if (srcHas(visionSource, STATUS_RUNNING)) return false;
@@ -160,10 +225,14 @@ function buildDetectionModes() {
    * keys to `walls` rather than to type.
    */
   class EcholocationDetection extends DetectionMode {
-    /** @override */
-    _canDetect(visionSource, target, level) {
-      const src = visionSource?.object?.document;
-      if (src?.hasStatusEffect(CONFIG.specialStatusEffects.BURROW)) return false;
+    /**
+     * @override
+     * @param {VisionSource} visionSource
+     * @param {DetectTarget} target
+     * @returns {boolean}
+     */
+    _canDetect(visionSource, target) {
+      if (srcHas(visionSource, CONFIG.specialStatusEffects.BURROW)) return false;
       if (srcDeaf(visionSource)) return false;
       if (target instanceof foundry.canvas.placeables.Token && target.document.hasStatusEffect(CONFIG.specialStatusEffects.BURROW)) {
         return false;
@@ -180,10 +249,14 @@ function buildDetectionModes() {
    * invisibility are all irrelevant; walls are not.
    */
   class MechanoreceptionDetection extends DetectionMode {
-    /** @override */
-    _canDetect(visionSource, target, level) {
-      const src = visionSource?.object?.document;
-      if (src?.hasStatusEffect(CONFIG.specialStatusEffects.BURROW)) return false;
+    /**
+     * @override
+     * @param {VisionSource} visionSource
+     * @param {DetectTarget} target
+     * @returns {boolean}
+     */
+    _canDetect(visionSource, target) {
+      if (srcHas(visionSource, CONFIG.specialStatusEffects.BURROW)) return false;
       const burrowed = target instanceof foundry.canvas.placeables.Token && target.document.hasStatusEffect(CONFIG.specialStatusEffects.BURROW);
       return !burrowed;
     }

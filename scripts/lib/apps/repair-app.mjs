@@ -1,4 +1,6 @@
-/* global foundry, game, ui, fromUuid */
+// @ts-check
+/* global foundry, game, fromUuid */
+/* eslint-disable max-classes-per-file -- the settings-menu entry is the window itself with a render that hands off to the open one */
 /**
  * The repair window: every registered check, grouped by feature, with what its
  * last scan found and what its last fix did. It writes nothing itself — "Fix
@@ -13,12 +15,56 @@ import { openSingleton, raiseOpenSibling } from "../open-window.mjs";
 import { failureText, fixRepairs, postRepairReport, repairChecks, scanRepairs } from "../repair.mjs";
 import { notifyFault, notifyGuidance } from "../notify.mjs";
 
+/** @typedef {import("../repair.mjs").ScanResult} ScanResult */
+/** @typedef {Awaited<ReturnType<typeof fixRepairs>>} FixOutcome */
+/** @typedef {import("../repair.mjs").Finding} Finding */
+/** @typedef {import("../repair-logic.mjs").RepairCheck} RepairCheck */
+/** @typedef {{only?: string[] | null, scan?: boolean}} RepairOptions What the window is opened with: the checks it shows, and whether it scans at once. */
+/** @typedef {foundry.applications.api.ApplicationV2.RenderContext} RenderContext */
+/** @typedef {NonNullable<Parameters<RepairApp["render"]>[1]>} RenderArg The render options Foundry's `render` takes. */
+/** @typedef {{name: string, text: string}} OutcomeLine one finding fixed or failed, as the template prints it */
+/** @typedef {{id: string, label: string, hint: string, reportOnly: boolean, scanned: boolean, error: string | null, findings: Array<Finding & {pick: string, checked: boolean}>, anyFixable: boolean, outcome: {fixed: OutcomeLine[], failed: OutcomeLine[], counts: string} | null}} RepairRow one check as the template prints it */
+/** @typedef {{label: string, checks: RepairRow[]}} RepairGroup */
+
 const { HandlebarsApplicationMixin, ApplicationV2, DialogV2 } = foundry.applications.api;
 const loc = makeLoc(LANG_PREFIX);
 
-/** A pick names a finding across checks. Check ids hold no `|`, so the first one splits it. */
+/**
+ * A pick names a finding across checks. Check ids hold no `|`, so the first one splits it.
+ * @param {string} checkId
+ * @param {string} key
+ * @returns {string}
+ */
 const pickOf = (checkId, key) => `${checkId}|${key}`;
+
+/**
+ * The check id and the finding key a pick names.
+ * @param {string} pick
+ * @returns {[string, string]}
+ */
 const splitPick = (pick) => [pick.slice(0, pick.indexOf("|")), pick.slice(pick.indexOf("|") + 1)];
+
+/** @returns {typeof game.user | null} the seat's user, null before the game has one */
+function seatUser() {
+  return typeof game === "undefined" ? null : game.user;
+}
+
+/**
+ * Whether an event target is a checkbox input.
+ * @param {EventTarget | null} node
+ * @returns {node is HTMLInputElement}
+ */
+function isCheckbox(node) {
+  const element = /** @type {Element | null} */ (node);
+  return element?.nodeType === 1 && element.matches("input[type=checkbox]");
+}
+
+/**
+ * What a thrown value says, as notification text.
+ * @param {unknown} err
+ * @returns {string}
+ */
+const messageOf = (err) => (err instanceof Error ? err.message : String(err));
 
 /** The repair window. */
 export class RepairApp extends HandlebarsApplicationMixin(ApplicationV2) {
@@ -42,103 +88,148 @@ export class RepairApp extends HandlebarsApplicationMixin(ApplicationV2) {
     footer: { template: `modules/${MODULE_ID}/templates/lib/repair-footer.hbs` },
   };
 
-  /** check id → its last scan `{findings, error}`. */
+  /** @type {Map<string, ScanResult>} check id → its last scan `{findings, error}`. */
   #scans = new Map();
-  /** check id → its last fix outcome. */
+  /** @type {Map<string, FixOutcome>} check id → its last fix outcome. */
   #outcomes = new Map();
-  /** Picked findings, as `pickOf` spells them. */
+  /** @type {Set<string>} Picked findings, as `pickOf` spells them. */
   #picked = new Set();
-  /** The check ids this window shows, or null for all. */
+  /** @type {string[] | null} The check ids this window shows, or null for all. */
   #only = null;
   #busy = false;
   /** Whether the first render scans what it shows (a launcher's opening). */
   #scanOnOpen = false;
 
+  /** @param {NonNullable<ConstructorParameters<typeof foundry.applications.api.ApplicationV2>[0]> & RepairOptions} [options] */
   constructor(options = {}) {
     super(options);
     this.#only = Array.isArray(options.only) && options.only.length ? [...options.only] : null;
-    this.#scanOnOpen = !!options.scan;
+    this.#scanOnOpen = Boolean(options.scan);
   }
 
-  /** Limit the window to `only` (null for every check) and redraw it. */
+  /**
+   * Limit the window to `only` (null for every check) and redraw it.
+   * @param {string[] | null | undefined} only
+   * @returns {Promise<this>}
+   */
   showOnly(only) {
     this.#only = Array.isArray(only) && only.length ? [...only] : null;
-    return this.render(true);
+    return this.render({ force: true });
   }
 
-  /** Scan `ids` (null: every check this window shows) as the Scan buttons do. */
+  /**
+   * Scan `ids` (null: every check this window shows) as the Scan buttons do.
+   * @param {string[] | null} [ids]
+   * @returns {Promise<void>}
+   */
   scan(ids = null) {
     return this.#scan(ids);
   }
 
-  /** @override */
-  async _prepareContext() {
+  /**
+   * One check's row of the window: its findings with their picks, and what its last fix did.
+   * @param {RepairCheck} check
+   * @param {Set<string>} live  Gains the pick of each fixable finding.
+   * @returns {RepairRow}
+   */
+  #rowOf(check, live) {
+    const scan = this.#scans.get(check.id) ?? null;
+    const outcome = this.#outcomes.get(check.id) ?? null;
+    const findings = (scan?.findings ?? []).map((f) => {
+      const pick = pickOf(check.id, f.key);
+      if (f.fixable) live.add(pick);
+      return { ...f, pick, checked: this.#picked.has(pick) };
+    });
+    return {
+      id: check.id,
+      label: game.i18n.localize(check.label),
+      hint: check.hint ? game.i18n.localize(check.hint) : "",
+      reportOnly: !check.fix,
+      scanned: Boolean(scan),
+      error: scan?.error ?? null,
+      findings,
+      anyFixable: findings.some((f) => f.fixable),
+      outcome: outcome && {
+        // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty summary falls through to the finding's detail
+        fixed: outcome.fixed.map((f) => ({ name: f.name, text: f.summary || f.detail })),
+        failed: outcome.failed.map((f) => ({ name: f.name, text: failureText(f) })),
+        counts: loc("repair.report.counts", { fixed: outcome.fixed.length, failed: outcome.failed.length }),
+      },
+    };
+  }
+
+  /**
+   * @override
+   * @returns {Promise<RenderContext & {groups: RepairGroup[], busy: boolean, nonePicked: boolean, pickedLabel: string}>}
+   */
+  _prepareContext() {
+    /** @type {Set<string>} */
     const live = new Set();
+    /** @type {Map<string, RepairGroup>} */
     const groups = new Map();
     for (const check of repairChecks({ only: this.#only })) {
-      const scan = this.#scans.get(check.id) ?? null;
-      const outcome = this.#outcomes.get(check.id) ?? null;
-      const findings = (scan?.findings ?? []).map((f) => {
-        const pick = pickOf(check.id, f.key);
-        if (f.fixable) live.add(pick);
-        return { ...f, pick, checked: this.#picked.has(pick) };
-      });
-      const row = {
-        id: check.id,
-        label: game.i18n.localize(check.label),
-        hint: check.hint ? game.i18n.localize(check.hint) : "",
-        reportOnly: !check.fix,
-        scanned: !!scan,
-        error: scan?.error ?? null,
-        findings,
-        anyFixable: findings.some((f) => f.fixable),
-        outcome: outcome && {
-          fixed: outcome.fixed.map((f) => ({ name: f.name, text: f.summary || f.detail })),
-          failed: outcome.failed.map((f) => ({ name: f.name, text: failureText(f) })),
-          counts: loc("repair.report.counts", { fixed: outcome.fixed.length, failed: outcome.failed.length }),
-        },
-      };
-      if (!groups.has(check.feature)) groups.set(check.feature, { label: loc(`repair.feature.${check.feature}`), checks: [] });
-      groups.get(check.feature).checks.push(row);
+      const row = this.#rowOf(check, live);
+      const group = groups.get(check.feature) ?? { label: loc(`repair.feature.${check.feature}`), checks: [] };
+      group.checks.push(row);
+      groups.set(check.feature, group);
     }
     // A pick outlives its finding once a rescan stops reporting it.
     for (const pick of [...this.#picked]) if (!live.has(pick)) this.#picked.delete(pick);
-    return {
+    return Promise.resolve({
       groups: [...groups.values()],
       busy: this.#busy,
       nonePicked: !this.#picked.size || this.#busy,
       pickedLabel: loc("repair.picked", { count: this.#picked.size }),
-    };
+    });
   }
 
-  /** @override */
+  /**
+   * @override
+   * @param {RenderContext} context
+   * @param {foundry.applications.api.ApplicationV2.RenderOptions} options
+   */
   async _onFirstRender(context, options) {
     await super._onFirstRender(context, options);
-    this.element.addEventListener("change", (event) => this.#onPick(event));
+    this.element.addEventListener("change", (event) => {
+      this.#onPick(event);
+    });
     if (this.#scanOnOpen) {
       this.#scanOnOpen = false;
-      this.#scan(null);
+      void this.#scan(null);
     }
   }
 
-  /** A checkbox changed: one finding, or every fixable finding of a check. */
+  /**
+   * A checkbox changed: one finding, or every fixable finding of a check.
+   * @param {Event} event
+   */
   #onPick(event) {
     const box = event.target;
-    if (!box?.matches?.("input") || box.type !== "checkbox") return;
-    if (box.dataset.pick) {
-      if (box.checked) this.#picked.add(box.dataset.pick);
-      else this.#picked.delete(box.dataset.pick);
-    } else if (box.dataset.pickAll) {
-      for (const row of this.element.querySelectorAll(`[data-check="${box.dataset.pickAll}"] input[data-pick]`)) {
+    if (!isCheckbox(box)) return;
+    const { pick, pickAll } = box.dataset;
+    if (pick) {
+      if (box.checked) this.#picked.add(pick);
+      else this.#picked.delete(pick);
+    } else if (pickAll) {
+      for (const row of this.element.querySelectorAll(`[data-check="${pickAll}"] input[data-pick]`)) {
+        if (!isCheckbox(row)) continue;
         row.checked = box.checked;
-        if (box.checked) this.#picked.add(row.dataset.pick);
-        else this.#picked.delete(row.dataset.pick);
+        const { pick: rowPick } = row.dataset;
+        if (!rowPick) continue;
+        if (box.checked) this.#picked.add(rowPick);
+        else this.#picked.delete(rowPick);
       }
-    } else return;
-    this.render({ parts: ["footer"] });
+    } else {
+      return;
+    }
+    void this.render({ parts: ["footer"] });
   }
 
-  /** Scan `ids` (null: every check this window shows), then redraw. */
+  /**
+   * Scan `ids` (null: every check this window shows), then redraw.
+   * @param {string[] | null} ids
+   * @returns {Promise<void>}
+   */
   async #scan(ids) {
     if (this.#busy) return;
     this.#busy = true;
@@ -149,23 +240,32 @@ export class RepairApp extends HandlebarsApplicationMixin(ApplicationV2) {
         this.#outcomes.delete(result.id);
       }
     } catch (err) {
-      notifyFault("error", err.message);
+      notifyFault("error", messageOf(err));
     } finally {
       this.#busy = false;
-      this.render();
+      void this.render();
     }
   }
 
+  /** @this {RepairApp} */
   static async #onScanAll() {
     await this.#scan(null);
   }
 
+  /**
+   * @this {RepairApp}
+   * @param {PointerEvent} _event
+   * @param {HTMLElement} target
+   */
   static async #onScanOne(_event, target) {
-    await this.#scan([target.dataset.check]);
+    const { check } = target.dataset;
+    if (check) await this.#scan([check]);
   }
 
+  /** @this {RepairApp} */
   static async #onFixSelected() {
     if (this.#busy || !this.#picked.size) return;
+    /** @type {Map<string, string[]>} */
     const byCheck = new Map();
     for (const pick of this.#picked) {
       const [id, key] = splitPick(pick);
@@ -180,6 +280,7 @@ export class RepairApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!confirmed) return;
     this.#busy = true;
     await this.render({ parts: ["footer"] });
+    /** @type {FixOutcome[]} */
     const outcomes = [];
     try {
       for (const [id, keys] of byCheck) {
@@ -190,26 +291,44 @@ export class RepairApp extends HandlebarsApplicationMixin(ApplicationV2) {
       }
       if (outcomes.some((o) => o.fixed.length || o.failed.length)) await postRepairReport(outcomes);
     } catch (err) {
-      notifyFault("error", err.message);
+      notifyFault("error", messageOf(err));
     } finally {
       this.#picked.clear();
       this.#busy = false;
-      this.render();
+      void this.render();
     }
   }
 
+  /**
+   * @this {RepairApp}
+   * @param {PointerEvent} _event
+   * @param {HTMLElement} target
+   */
   static async #onOpenSubject(_event, target) {
-    const doc = await fromUuid(target.dataset.uuid).catch(() => null);
-    if (!doc?.sheet) return notifyGuidance("warn", loc("repair.subjectGone"));
-    doc.sheet.render(true);
+    const { uuid } = target.dataset;
+    /** @type {{documentName?: string, sheet?: {render: (force: boolean) => unknown} | null} | null} */
+    const doc = await fromUuid(uuid ?? "").catch(() => null);
+    const sheet = doc?.sheet;
+    if (!sheet) {
+      notifyGuidance("warn", loc("repair.subjectGone"));
+      return;
+    }
+    void sheet.render(true);
   }
 }
 
 /** The settings-menu entry: Foundry builds its own instance, which hands off to the open one. */
 export class RepairMenu extends RepairApp {
-  async render(...args) {
+  /**
+   * @override
+   * @param {boolean | RenderArg} [options]
+   * @param {RenderArg} [_options]
+   * @returns {Promise<this>}
+   */
+  async render(options, _options) {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- `this` is a real instance; the rule reads the mixin's polymorphic `this` type as one no constructor made
     if (raiseOpenSibling(this)) return this;
-    return super.render(...args);
+    return super.render(typeof options === "boolean" ? { ..._options, force: options } : options);
   }
 }
 
@@ -217,15 +336,16 @@ export class RepairMenu extends RepairApp {
  * Open the repair window, showing every check or only those in `only`, and
  * with `scan` scanning what it shows at once. GM only; a second call raises
  * the open window instead of making another.
+ * @param {RepairOptions} [options]
  * @returns {RepairApp|null}
  */
 export function openRepairTool({ only = null, scan = false } = {}) {
-  if (!game.user?.isGM) {
+  if (!seatUser()?.isGM) {
     notifyGuidance("warn", loc("repair.gmOnly"));
     return null;
   }
   return openSingleton(RepairApp, { only, scan }, (open) => {
-    open.showOnly(only);
-    if (scan) open.scan(null);
+    void open.showOnly(only);
+    if (scan) void open.scan(null);
   });
 }
