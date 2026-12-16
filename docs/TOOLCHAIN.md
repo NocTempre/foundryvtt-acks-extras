@@ -424,7 +424,7 @@ get on screen. A gap is named, never passed over.
   Large data may live in sibling files (e.g. `<feature>-data.mjs`)
   re-exported through the map. Documents carry 16-char alphanumeric `_id` and a
   `_key` ending in that `_id`.
-- `tools/validate.mjs` checks: JS syntax of `scripts/**` + `tools/**`,
+- `tools/validate.mjs` checks:
   Handlebars compilation of `templates/**`, JSON validity of `module.json` /
   `package.json` / `lang/*.json` / `ruledata/**` / `packs/_source/**`,
   pack `_id`/`_key` invariants, `module.json` invariants (version shape, paths exist,
@@ -502,8 +502,8 @@ get on screen. A gap is named, never passed over.
   `npm run analyze`, the gate's stage after `validate:lang`, fails a lint
   finding in a `.mjs` file the change writes that `eslint-suppressions.json`
   does not hold, and a type finding in a file that opens with `// @ts-check`,
-  as a new one must. Over every file, `eslint.tree.config.mjs` fails a name
-  nothing binds and a broken import, with nothing recorded or waived, and
+  as a new one must. Over every file, `eslint.tree.config.mjs` fails a syntax
+  error, a name nothing binds, a broken import and the module's own refusals, and
   stylelint's standard set holds every stylesheet to its own record. The release
   workflow runs the stage too. `--tally` counts what is left. Run it from the root.
 - **Local live testing:** `C:\Proj\acks-rules\TEST_ENVIRONMENT.md` defines this

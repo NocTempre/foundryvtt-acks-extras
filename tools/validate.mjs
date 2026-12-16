@@ -7,7 +7,6 @@
  * `npm run validate` stays the single canonical entry point everywhere.
  *
  * Checks (each section skips cleanly when the dir/file doesn't exist):
- *   1. JS syntax (node --check) of every .mjs under scripts/ and tools/.
  *   2. Handlebars compilation of every .hbs under templates/ (parse errors
  *      otherwise only surface at render time inside Foundry).
  *   2b. Handlebars helpers: every helper a template calls is one Foundry core
@@ -83,9 +82,8 @@
  *
  * Usage:  npm run validate
  */
-import { execFile, spawn, spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import url from "node:url";
 import Handlebars from "handlebars";
@@ -187,36 +185,6 @@ const extraValidator = path.join(ROOT, "tools", "validate-extra.mjs");
 const scanStandsDown = process.env.ACKS_IP_SCAN_VERDICT === "clean";
 const scanning = fs.existsSync(ipScan) && !scanStandsDown ? runApart(ipScan) : null;
 const validatingExtra = fs.existsSync(extraValidator) ? runApart(extraValidator) : null;
-
-/* 1. JS syntax of every script/tool module. Each file is checked by a node of
- *    its own, several at a time, and a failure is reported in the order the
- *    files were walked, whichever check ended first. */
-{
-  const modules = [];
-  for (const dir of ["scripts", "tools"]) {
-    walk(path.join(ROOT, dir), (full) => {
-      if (full.endsWith(".mjs")) modules.push(full);
-    });
-  }
-  const problems = new Array(modules.length).fill(null);
-  const check = (full) =>
-    new Promise((resolve) => {
-      execFile(process.execPath, ["--check", full], (err, _stdout, stderr) => {
-        resolve(err ? String(stderr || err.message).trim().split("\n")[0] : null);
-      });
-    });
-  let next = 0;
-  const worker = async () => {
-    while (next < modules.length) {
-      const n = next++;
-      problems[n] = await check(modules[n]);
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(8, os.availableParallelism(), modules.length) }, worker));
-  modules.forEach((full, n) => {
-    if (problems[n] !== null) fail(rel(full), problems[n]);
-  });
-}
 
 /* 2. Handlebars templates precompile. */
 walk(path.join(ROOT, "templates"), (full) => {
@@ -1454,24 +1422,12 @@ if (module_?.id) {
  *       element. `{{@root.partId}}` (Foundry sets it to `<app id>-<part id>`
  *       on every HandlebarsApplicationMixin part context) is the fix for the
  *       cases that genuinely need an explicit id, such as a <datalist>.
- *    g. A DOM node told by `instanceof`. Core builds a window's frame with the
- *       document of the browser window that hosts it, so a window first
- *       rendered inside a detached one has a root that window's document
- *       built: an instance of THAT window's `HTMLElement` and of none in the
- *       main one, as is every node reached through it and the target of every
- *       event inside it. `element instanceof HTMLElement ? element :
- *       element?.[0]` then takes its second arm, which is nothing for most
- *       roots and a form's first control for a `<form>`, since a form indexes
- *       its controls. The hook that asked passes the window by or works on
- *       one of its controls, and reports neither. An element is told by
- *       `nodeType === 1` and a control by `matches`.
  *
  *    A window that must sit outside the contract says so where it is declared:
  *    `// no-scroll: <reason>` on or just above its `classes:` line; d/e/f each carry
  *    their own escape, on or just above the offending line:
  *    `{{!-- summary-ok: <reason> --}}`, `{{!-- label-ok: <reason> --}}`,
- *    `{{!-- id-ok: <reason> --}}`; a node only the window the script runs in
- *    can have built says `// realm-ok: <reason>` on or just above its test.
+ *    `{{!-- id-ok: <reason> --}}`.
  *
  *    d/e/f strip Handlebars ({{!-- … --}}) and HTML (<!-- … -->) comments
  *    before matching — an existing family gate's known blind spot is matching
@@ -1778,55 +1734,6 @@ walk(path.join(ROOT, "templates"), (full) => {
     );
   }
 });
-
-// 8g. No `instanceof` against a DOM node interface in scripts/ (.mjs and .js),
-// read from 2b's tokens, so a test written in a comment or a string is not
-// one. The right-hand side is read as written: an interface named bare, or
-// off `window`, `globalThis` or `self`. A file that binds the bare name
-// itself, by an import, a declaration or a parameter, is testing a class of
-// its own and is passed by. `Document` is not on the list: in a module the
-// bare word is the document base class far more often than the DOM's.
-const DOM_NODE_INTERFACE = /^(?:Node|Element|CharacterData|Text|Comment|DocumentFragment|ShadowRoot|MathMLElement|(?:HTML|SVG)\w*Element)$/;
-const WINDOW_GLOBALS = new Set(["window", "globalThis", "self"]);
-let instanceofTests = 0;
-let realmExcused = 0;
-walk(path.join(ROOT, "scripts"), (full) => {
-  if (!/\.m?js$/.test(full)) return;
-  const mod = jsModule(full);
-  if (!mod) return;
-  const t = mod.tokens;
-  const lines = mod.src.split("\n");
-  const bindsItself = (name) =>
-    mod.consts.has(name) ||
-    mod.imports.has(name) ||
-    mod.bound.has(name) ||
-    t.some((tk, k) => tk.type === "ident" && tk.value === name && t[k - 1]?.type === "ident" && ["class", "function"].includes(t[k - 1].value));
-  for (let k = 0; k < t.length; k++) {
-    if (t[k].type !== "ident" || t[k].value !== "instanceof" || punctAt(t, k - 1, ".")) continue;
-    instanceofTests++;
-    const qualified = t[k + 1]?.type === "ident" && WINDOW_GLOBALS.has(t[k + 1].value) && punctAt(t, k + 2, ".");
-    const at = qualified ? k + 3 : k + 1;
-    const name = t[at];
-    if (name?.type !== "ident" || !DOM_NODE_INTERFACE.test(name.value) || punctAt(t, at + 1, ".")) continue;
-    if (!qualified && bindsItself(name.value)) continue;
-    const lineNo = mod.src.slice(0, t[k].start).split("\n").length;
-    // The line above excuses the test only as a comment of its own: a comment
-    // trailing the code there is about that line.
-    const above = lines[lineNo - 2] ?? "";
-    if (lines[lineNo - 1].includes("realm-ok:") || (/^\s*(?:\/\/|\/\*|\*)/.test(above) && above.includes("realm-ok:"))) {
-      realmExcused++;
-      continue;
-    }
-    fail(
-      rel(full),
-      `line ${lineNo}: instanceof ${name.value} — false for a node another browser window's document built, which is every node of a window first rendered inside a detached one, so the test passes that window by with nothing to say so. Tell an element by nodeType === 1 and a control by matches(), or state why not with "// realm-ok: <reason>" on or just above the test`,
-    );
-  }
-});
-console.log(
-  `validate: node tests checked ${instanceofTests} instanceof test${instanceofTests === 1 ? "" : "s"} in scripts/ against the DOM node interfaces` +
-    (realmExcused ? `; ${realmExcused} passed on realm-ok` : ""),
-);
 
 /* 9. Legacy update keys. Foundry 14 retires two spellings of an update key:
  *    `{"-=key": null}`, a forced deletion, and `{"==key": value}`, a forced
@@ -2223,94 +2130,9 @@ function quantityShapeUses(tokens) {
   );
 }
 
-/* 9c. No call of the library's whole-shelf readers in scripts/ outside the
- *    library itself and the importer: `libraryItems`, `libraryActors`,
- *    `libraryDocs` and `whenReady` answer what a shelf holds (or, for
- *    `whenReady`, load every shelf), and nothing loads a shelf on a read, so a
- *    feature reads the index (`libraryRows`, `libraryHeld`) or awaits
- *    `libraryDocsWhere`. The template packages stand beside the importer: their
- *    actions await `loadLibrary` first, as does `resolveBaseDoc`. Read from 2b's
- *    tokens, so a call in a comment or a string is not one. */
-const WHOLE_SHELF_READERS = new Set(["libraryItems", "libraryActors", "libraryDocs", "whenReady"]);
-const WHOLE_SHELF_OWNERS = /^scripts\/(?:lib\/library\.mjs|importer\/|classes\/template-packages\.mjs$)/;
-let wholeShelfCalls = 0;
-walk(path.join(ROOT, "scripts"), (full) => {
-  if (!/\.m?js$/.test(full) || WHOLE_SHELF_OWNERS.test(rel(full))) return;
-  const mod = jsModule(full);
-  if (!mod) return;
-  const t = mod.tokens;
-  for (let k = 0; k < t.length; k++) {
-    if (t[k].type !== "ident" || !WHOLE_SHELF_READERS.has(t[k].value) || !punctAt(t, k + 1, "(")) continue;
-    wholeShelfCalls++;
-    const lineNo = mod.src.slice(0, t[k].start).split("\n").length;
-    fail(
-      rel(full),
-      `line ${lineNo}: ${t[k].value}() is a whole-shelf reader, and nothing loads a shelf on a read. Read the index (libraryRows, libraryHeld) or await libraryDocsWhere; a file whose actions await loadLibrary before each read joins WHOLE_SHELF_OWNERS`,
-    );
-  }
-});
-console.log(`validate: whole-shelf library readers called ${wholeShelfCalls} time${wholeShelfCalls === 1 ? "" : "s"} outside the library and the importer`);
-
-/* 9d. No warning or error notification raised straight on `ui.notifications`
- *    in scripts/ outside `lib/notify.mjs`. Foundry's `Notifications#notify`
- *    also writes each one to the console unless it passes `console: false`,
- *    and the e2e gate fails a test on a console warning or error, so every
- *    such toast goes through `notifyGuidance` (a refusal or guidance: off the
- *    console) or `notifyFault` (a fault: kept on it). Read from 2b's tokens, so
- *    a mention in a comment or a string is not one. Flagged: `.warn` and
- *    `.error` on `notifications` (a call, a reference, a `.call` ternary) and
- *    any computed member (`notifications[level]`, `notifications?.[level]`),
- *    which can name either. `.info` and a bare `notifications` read are free;
- *    an alias (`const notes = ui.notifications`) is not followed. A call inside
- *    a symbol `tools/importer/ratchet.jsonl` lists passes, found from that
- *    file's (path, symbol) by `tools/importer/ratchet-held.mjs`: the ratchet
- *    refuses any change to a listed symbol that does not carry its row's whole
- *    migration, so the call converts with that row, and the rule covers the
- *    file once the row leaves. The same split binds a Macro's command text in
- *    packs/_source, stated there as the call's `console` option (below). */
-const NOTIFY_OWNER = "scripts/lib/notify.mjs";
-const RATCHET_ROWS = path.join(ROOT, "tools", "importer", "ratchet.jsonl");
-const RATCHET_HELD = path.join(ROOT, "tools", "importer", "ratchet-held.mjs");
-const ratchetPaths =
-  fs.existsSync(RATCHET_ROWS) && fs.existsSync(RATCHET_HELD)
-    ? new Set(fs.readFileSync(RATCHET_ROWS, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line).path))
-    : new Set();
-let rawNotifications = 0;
-const notifyHeld = new Map();
-walk(path.join(ROOT, "scripts"), (full) => {
-  if (!/\.m?js$/.test(full) || rel(full) === NOTIFY_OWNER) return;
-  const mod = jsModule(full);
-  if (!mod) return;
-  const t = mod.tokens;
-  const hits = [];
-  for (let k = 0; k < t.length; k++) {
-    if (t[k].type !== "ident" || t[k].value !== "notifications") continue;
-    let j = k + 1;
-    if (punctAt(t, j, "?")) j++;
-    const dotted = punctAt(t, j, ".");
-    if (dotted) j++;
-    const computed = punctAt(t, j, "[");
-    const level = dotted && t[j]?.type === "ident" && (t[j].value === "warn" || t[j].value === "error");
-    if (computed || level) hits.push(t[k].start);
-  }
-  if (!hits.length) return;
-  const holders = ratchetPaths.has(rel(full))
-    ? spawnSync(process.execPath, [RATCHET_HELD, rel(full), ...hits], { encoding: "utf8" }).stdout.split(/\r?\n/)
-    : [];
-  hits.forEach((at, n) => {
-    const row = holders[n] && holders[n] !== "-" ? holders[n] : null;
-    if (row) {
-      notifyHeld.set(row, (notifyHeld.get(row) ?? 0) + 1);
-      return;
-    }
-    rawNotifications++;
-    const lineNo = mod.src.slice(0, at).split("\n").length;
-    fail(
-      rel(full),
-      `line ${lineNo}: a warning or error raised on ui.notifications also writes the console, which the e2e gate fails on. Use notifyGuidance (a refusal or guidance, kept off the console) or notifyFault (a fault, kept on it) from scripts/lib/notify.mjs. A call inside a symbol tools/importer/ratchet.jsonl lists converts with that row's migration and passes here`,
-    );
-  });
-});
+/* 9d. A warning or error notification in a Macro's command says whether it
+ *    also writes the console, which Foundry's `Notifications#notify` does
+ *    unless it passes `console: false`. ESLint (`analysis/`) holds scripts/. */
 // A Macro's command runs in a world as its own text and cannot import notify.mjs,
 // so its call states the same split in Foundry's own option: `{console: false}`
 // is guidance, `{console: true}` a fault. A call with no `console` option, a
@@ -2360,10 +2182,6 @@ walk(sourceRoot, (full) => {
   visit(doc);
 });
 console.log(`validate: macro commands' ui.notifications warn or error calls that state no console option: ${rawMacroNotifications}`);
-console.log(
-  `validate: raw ui.notifications warn, error or computed calls outside scripts/lib/notify.mjs: ${rawNotifications}` +
-    (notifyHeld.size ? `; ${[...notifyHeld.values()].reduce((a, c) => a + c, 0)} inside ${notifyHeld.size} ratchet-listed symbols, which convert with their rows` : ""),
-);
 
 /* 10. IP leak scan — licensed book material must never reach a public repo or a
  *    release artifact. The release workflow scans the tree as a step of its own

@@ -1173,6 +1173,19 @@ Under the same order, "Start replacing".
 
 **Cost.** Sixteen declarations read a design token with a fallback today, against "One token publisher", and are recorded, not fixed: some may draw outside the element that declares the token. stylelint calls its suppressions file experimental. Classes no sheet styles are still found by `audit-styles.mjs`.
 
+## 2026-12-16 — ESLint holds four more of validate's JavaScript checks
+
+Under the same order, "Start replacing".
+
+**Ruled.**
+
+- **`eslint.tree.config.mjs`** refuses, through ESLint's `no-restricted-syntax`, an `instanceof` against a DOM node interface, a whole-shelf library reader outside its owners, and a warning or error raised straight on `ui.notifications`. `validate.mjs` 8g, 9c, the `scripts/` half of 9d and `ratchet-held.mjs` are deleted.
+- **The syntax check is deleted** (`validate.mjs` §1, one `node --check` for each file): the whole-tree pass parses every file and fails one that does not parse.
+- **23 notification calls are recorded** in `analysis/eslint-tree-suppressions.json`. Each stands in a symbol the importer ratchet lists and converts with its row. ESLint fails while the record holds more than is there, so the change that converts one prunes it (`--prune-suppressions`).
+- **`realm-ok` is gone.** Nothing used it, and the pass ignores comments that waive.
+
+**Cost.** A class a file declares under a DOM interface's name is refused too; none does. A new raw call in one of the five recorded files passes where the same change removes another there.
+
 ## 2026-12-16 — Unit-test coverage is a c8 report on demand, and gates nothing — SUPERSEDED 2026-12-16 IN PART
 
 The owner: "Is a static code analysis part of the must-use tools? That should definitely be added in addition to unit tests and tests coverage report." and "Why are you writing an analyzer? These should be already mature tools".

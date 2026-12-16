@@ -1,0 +1,27 @@
+{
+  "scripts/importer/importing/actor-import.mjs": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "scripts/importer/importing/adventure-maps.mjs": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "scripts/importer/importing/book-art.mjs": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "scripts/importer/importing/import-dialog.mjs": {
+    "no-restricted-syntax": {
+      "count": 5
+    }
+  },
+  "scripts/importer/module.mjs": {
+    "no-restricted-syntax": {
+      "count": 9
+    }
+  }
+}
