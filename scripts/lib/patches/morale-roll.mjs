@@ -25,6 +25,7 @@ import { MODULE_ID } from "../constants.mjs";
 import * as services from "../services.mjs";
 import { skipDialogFor } from "../roll-dialog.mjs";
 import { withMoraleConditions } from "../status-effects.mjs";
+import { withLegacyRollModes } from "../legacy-roll-modes.mjs";
 
 /** Contract name a feature registers its morale page under. */
 export const MORALE_ROLL_CONTRACT = "morale-roll";
@@ -45,7 +46,7 @@ function pageEnabled() {
  * declines it falls through to core's.
  */
 function onRollMorale(wrapped, options = {}) {
-  const core = () => withMoraleConditions(this, () => wrapped(options));
+  const core = () => withMoraleConditions(this, () => withLegacyRollModes(() => wrapped(options)));
   const provider = services.get(MORALE_ROLL_CONTRACT);
   if (typeof provider?.open !== "function" || !pageEnabled() || skipDialogFor(options?.event)) return core();
   try {

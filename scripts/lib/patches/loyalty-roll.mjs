@@ -15,11 +15,12 @@
  */
 import { MODULE_ID } from "../constants.mjs";
 import { notifyGuidance } from "../notify.mjs";
+import { withLegacyRollModes } from "../legacy-roll-modes.mjs";
 
 /** MIXED form: a hireling whose field holds no number is refused, every other call is core's. */
 function onRollLoyalty(wrapped, options = {}) {
   const score = this.system?.retainer?.loyalty;
-  if (typeof score === "number" && Number.isFinite(score)) return wrapped(options);
+  if (typeof score === "number" && Number.isFinite(score)) return withLegacyRollModes(() => wrapped(options));
   notifyGuidance("warn", game.i18n.format("ACKS-LIB.loyaltyRoll.blank", { name: this.name }));
   return undefined;
 }

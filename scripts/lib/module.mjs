@@ -152,8 +152,10 @@ import { installGroupInitiativePatch } from "./patches/group-initiative.mjs";
 import { installMoraleRollPatch, SETTING_MORALE_PAGE } from "./patches/morale-roll.mjs";
 import { installLoyaltyRollPatch } from "./patches/loyalty-roll.mjs";
 import { installAdventuringRollPatch } from "./patches/adventuring-roll.mjs";
+import { installRollModesPatch } from "./patches/roll-modes.mjs";
 import { installStoredInputs } from "./patches/stored-inputs.mjs";
 import { installTokenLightPaddingPatch } from "./patches/token-light-padding.mjs";
+import { installPackBufferOrphan } from "./patches/pack-buffer-orphan.mjs";
 import { installCompendiumEmptyLoadPatch } from "./patches/compendium-empty-load.mjs";
 import { installWornEffectsPatch } from "./patches/worn-effects.mjs";
 import { installPreparedChangesPatch } from "./patches/prepared-changes.mjs";
@@ -824,6 +826,8 @@ Hooks.once("init", () => {
   capacity.declareCapacityTables();
   // Before any canvas builds a token's light source.
   installTokenLightPaddingPatch();
+  // Core's fog readback reuses a pack buffer the browser has fenced; see patches/pack-buffer-orphan.mjs.
+  installPackBufferOrphan();
   // Before the first write to a compendium document.
   installCompendiumEmptyLoadPatch();
   // Before the first actor prepares: a transferred effect asks the wrapped getter as it applies.
@@ -1362,6 +1366,11 @@ Hooks.once("ready", () => {
   // the Judge makes in secret are posted blind by the adventuring throw's one
   // wrapper".
   installAdventuringRollPatch();
+
+  // The system's dice rolls no other patch of ours wraps (reaction, check, hit
+  // dice, healing rate, appearing, damage): the legacy roll vocabulary answered
+  // without core's deprecated accessors; see patches/roll-modes.mjs.
+  installRollModesPatch();
 
   // The system's sheets show a field's stored value where an effect changes
   // it, so a save cannot write the effect back into the base; see

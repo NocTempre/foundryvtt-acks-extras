@@ -27,6 +27,7 @@
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { gmIds, makeLoc } from "../util.mjs";
 import { renderRollCard } from "../roll-card.mjs";
+import { withUnsetRollMode } from "../legacy-roll-modes.mjs";
 import { tokenlessNames, foundryCombatMethod, noticeOnce, releaseLock } from "./tokenless-combat.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
@@ -91,6 +92,7 @@ function initiativeCapture(combat, rolledIds, pattern) {
       tokenId,
       formula: formulaOf(message, data),
       whisper: Array.isArray(data.whisper) ? data.whisper : [],
+      blind: data.blind === true,
     });
     return false; // captured — core's own message never reaches the log
   };
@@ -129,6 +131,7 @@ function gatherEntries(combat, rolledIds, captured) {
         total: null,
         formula: "",
         whisper: [],
+        blind: false,
       };
       entries.set(key, entry);
     }
@@ -144,6 +147,7 @@ function gatherEntries(combat, rolledIds, captured) {
     if (message) {
       if (!entry.formula) entry.formula = message.formula;
       entry.whisper.push(...message.whisper);
+      entry.blind = entry.blind || message.blind;
     }
   }
 
@@ -153,11 +157,16 @@ function gatherEntries(combat, rolledIds, captured) {
 /**
  * The two audiences' rows. A group contributes a row to each audience that has a
  * member it may be told about; a lone combatant goes wholly to one or the other.
+ * The open card goes where core's own messages for its rows went: `openWhisper`
+ * is the recipients those messages carried, empty for a public roll, and
+ * `openBlind` whether they were blind.
  */
 function splitRows(entries) {
   const open = [];
   const secret = [];
   const whisper = new Set();
+  const openWhisper = new Set();
+  let openBlind = false;
 
   const rowFor = (entry, members) => ({
     name: entry.label ?? members[0].name,
@@ -169,7 +178,11 @@ function splitRows(entries) {
   for (const entry of entries) {
     const shown = entry.members.filter((m) => !m.hidden);
     const hidden = entry.members.filter((m) => m.hidden);
-    if (shown.length) open.push(rowFor(entry, shown));
+    if (shown.length) {
+      open.push(rowFor(entry, shown));
+      for (const id of entry.whisper) openWhisper.add(id);
+      openBlind = openBlind || entry.blind;
+    }
     if (hidden.length) {
       secret.push(rowFor(entry, hidden));
       for (const id of entry.whisper) whisper.add(id);
@@ -180,7 +193,7 @@ function splitRows(entries) {
   const byInitiative = (a, b) => Number(b.total) - Number(a.total);
   open.sort(byInitiative);
   secret.sort(byInitiative);
-  return { open, secret, whisper: [...whisper] };
+  return { open, secret, whisper: [...whisper], openWhisper: [...openWhisper], openBlind };
 }
 
 /** The whole card for one audience, or "" when that audience has no rows. */
@@ -193,9 +206,14 @@ function cardHtml(rows, { hidden = false } = {}) {
 }
 
 /** Post the public card, and the Judges-only card for rows core kept private. */
-async function postCards({ open, secret, whisper }) {
+async function postCards({ open, secret, whisper, openWhisper, openBlind }) {
   const openHtml = cardHtml(open);
-  if (openHtml) await ChatMessage.create({ content: openHtml });
+  if (openHtml) {
+    const data = { content: openHtml };
+    if (openWhisper.length) data.whisper = openWhisper;
+    if (openBlind) data.blind = true;
+    await ChatMessage.create(data);
+  }
 
   const secretHtml = cardHtml(secret, { hidden: true });
   if (secretHtml) {
@@ -262,6 +280,11 @@ async function rollWithCard(wrapped, ids, options) {
  * before Foundry's roll runs, since the system's `setupTurns` ignores a combat
  * while it is set and no system roll runs here to clear it.
  *
+ * The system's roll runs inside `withUnsetRollMode`, which answers its
+ * `core.rollMode` read with nothing until the roll settles, so its messages are
+ * made with no `rollMode` option and take core's `core.messageMode`. Foundry's
+ * own roll, taken for a combat holding a tokenless row, never reads it.
+ *
  * A throw out of either path sets the turn-order lock back to false, where the
  * system's roll left it set, and the error goes on to the caller.
  */
@@ -271,7 +294,7 @@ async function onRollInitiative(wrapped, ids, options) {
   const foundryRoll = foundryCombatMethod("rollInitiative");
   const names = foundryRoll ? tokenlessNames(this) : [];
   try {
-    if (!names.length) return await rollWithCard.call(this, wrapped, ids, options);
+    if (!names.length) return await rollWithCard.call(this, (i, o) => withUnsetRollMode(() => wrapped(i, o)), ids, options);
     await releaseLock(this);
     const result = await foundryRoll.call(this, ids, options);
     noticeOnce(this);

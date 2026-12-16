@@ -57,6 +57,7 @@ import {
 import { isArranged, normalizePalette, resolvePalette } from "./status-palette.mjs";
 import { sideOfPool, sumOfParts, surpriseAgainst } from "./surprise-parts.mjs";
 import { notifyGuidance } from "./notify.mjs";
+import { withLegacyRollModes } from "./legacy-roll-modes.mjs";
 
 /** The system's own marker for a defeated combatant, kept as Foundry names it. */
 export const STATUS_DEAD = "dead";
@@ -709,7 +710,7 @@ function onRollSave(wrapped, save, ...rest) {
   const steps = monsterSaveSteps(this);
   const shift = -((math?.total ?? 0) + recordSaveShift(this, save) + steps);
   const target = numOrNull(cell?.value) == null ? null : Number(cell.value) + shift;
-  const rolled = withShift(this.system?.save, "mod", -steps, () => withShift(cell, "value", shift, () => wrapped(save, ...rest)));
+  const rolled = withShift(this.system?.save, "mod", -steps, () => withShift(cell, "value", shift, () => withLegacyRollModes(() => wrapped(save, ...rest))));
   if (target != null && lostTo(this.statuses, "save").length) void loseOnFailedSave(this, rolled, target);
   return rolled;
 }

@@ -9,7 +9,8 @@
  * arrive at `rollAbility()`, the same call the Rolls tab makes.
  *
  * Touches `ability` items only; every other item type falls through to
- * `wrapped()` untouched. No other feature wraps these two methods: anything
+ * `wrapped()`, called inside `withLegacyRollModes` so the system's roll reads
+ * no deprecated accessor. No other feature wraps these two methods: anything
  * that needs to influence an ability roll goes through the API. Ownership,
  * and the condition under which this file is deleted: see
  * docs/abilities/DECISIONS.md, "2026-07-24 — this module owns core's ability
@@ -19,6 +20,7 @@ import { MODULE_ID, ABILITY_TYPE } from "./constants.mjs";
 import { rollAbility, rollsOf, keyOf, defaultKeyOf, throwText, throwProvenance } from "./ability-rolls.mjs";
 import { THROW_TAG_CLASS, THROW_DEFAULT_CLASS } from "./sheet-rolls.mjs";
 import { escape as esc } from "../lib/util.mjs";
+import { withLegacyRollModes } from "../lib/legacy-roll-modes.mjs";
 
 /**
  * Route an ability's roll through the multi-roll roller, with the gesture that
@@ -30,7 +32,7 @@ import { escape as esc } from "../lib/util.mjs";
  * to "1d20" and is never empty, so "has a roll" is read from the store instead.
  */
 async function onRollFormula(wrapped, options = {}) {
-  if (this.type !== ABILITY_TYPE) return wrapped(options);
+  if (this.type !== ABILITY_TYPE) return withLegacyRollModes(() => wrapped(options));
 
   const rolls = rollsOf(this);
   if (!rolls.length) return this.showChatCard();

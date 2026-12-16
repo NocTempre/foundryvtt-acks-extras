@@ -28,6 +28,7 @@ import { rollDetailsDialog, skipDialogFor, situationalLabel } from "../roll-dial
 import { postSecretThrow } from "../roll-audience.mjs";
 import { rollThrow } from "../throws.mjs";
 import { withAdventuringConditions } from "../status-effects.mjs";
+import { withLegacyRollModes } from "../legacy-roll-modes.mjs";
 import { escape as esc } from "../util.mjs";
 
 /** The `system.adventuring` keys whose throw is the Judge's to make in secret (RR 265). */
@@ -112,7 +113,7 @@ async function rollSecretAdventuring(actor, advKey, { event } = {}) {
 function onRollAdventuring(wrapped, advKey, ...rest) {
   const roll = SECRET_ADVENTURING.includes(advKey)
     ? () => rollSecretAdventuring(this, advKey, { event: rest[0]?.event })
-    : () => wrapped(advKey, ...rest);
+    : () => withLegacyRollModes(() => wrapped(advKey, ...rest));
   return withAdventuringConditions(this, advKey, roll, { target: rest[0]?.target });
 }
 
