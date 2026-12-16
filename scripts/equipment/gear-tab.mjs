@@ -6,51 +6,56 @@
  * rather than worn under Stowed, and what is kept at a place under Kept
  * elsewhere. The Load bar is the one place encumbrance is written.
  *
+ * Its handlers and drops are `gear-tab-actions.mjs`.
+ *
  * Every fact is read through the equipment feature's own model — the loadout
  * for the hands, `wearLocation` for where a thing sits, the container report
  * for what is inside what — so this tab and the item sheet cannot disagree.
  */
-import { MODULE_ID, LANG } from "../constants.mjs";
-import { loadBar, bridgeHands, slotBadge } from "../view-model.mjs";
-import { makeLoc } from "../../lib/util.mjs";
-import { companionSlots } from "../../abilities/companions.mjs";
-import { carriedWeight6, capacity6, load6, riderBodyTip, seatLacksDerived } from "../../lib/capacity.mjs";
-import { mountOf } from "../../lib/mount.mjs";
-import { getLoadout, heldHandsClause } from "../../equipment/loadout.mjs";
-import { attackTypeOfRow, heldGrip } from "../../equipment/attack-mods.mjs";
-import { heldDieTip } from "../../equipment/weapon-figures.mjs";
-import { weaponTips } from "../attack-tips.mjs";
-import { setRows, awayView } from "../../equipment/weapon-set-view.mjs";
-import { wearLocation, wearLabel } from "../../equipment/wear.mjs";
-import { WEAR, WEAR_ICONS } from "../../equipment/config.mjs";
-import { containerReport, containedIn, contentsOf, isContainer, lockBypass } from "../../equipment/containers.mjs";
-import { canPick, canBash } from "../../equipment/locks.mjs";
-import { capacityTip } from "../../equipment/printed-layers.mjs";
-import { ITEM_FLAGS } from "../../equipment/constants.mjs";
-import { strapOf, overlayEnabled as shieldOverlayEnabled } from "../../equipment/overlays/shield-variants.mjs";
-import { lightTypeOf } from "../../equipment/sheet.mjs";
-import { bearerLights } from "../../lib/light.mjs";
-import { canSplit, divertsEquip } from "../../equipment/item-sheet/stack.mjs";
-import { stoneLabel, gpLabel } from "../../lib/figure-text.mjs";
-import { isEquippable, isWorn, weight6Of, isGoods, isClothing, isCurrency, stackCountOf, slotUse, STONE } from "../../lib/item-model.mjs";
-import { offersCount } from "../../lib/storage-logic.mjs";
-import { countView } from "../../lib/stack-count.mjs";
-import { blindTo, fillOf } from "../../lib/stack-fill.mjs";
-import { actorInFight } from "../../lib/actor-read.mjs";
-import { planConsolidate, identityIndex } from "../../equipment/consolidate.mjs";
-import { wearableSlots } from "../../equipment/profiles.mjs";
-import { coinTotalGC } from "../../lib/money-logic.mjs";
-import { coinOrderView } from "../../lib/coin-order.mjs";
-import { WEAR_SLOT_ORDER, WEAR_SLOTS, ITEM_TYPE, slotCapacitySource } from "../../lib/vocab.mjs";
-import { libStorage, toNum as num } from "../../lib/util.mjs";
-import { depositReach, listsWhenEmpty, pinnedPlaces, reachScan } from "../../location/reach.mjs";
-import { GROUND_FLAG, isGroundPile } from "../../lib/place.mjs";
-import { SET_DOWN_FLAG } from "../../location/ground.mjs";
-import { pileRowFacts } from "../../location/ground-logic.mjs";
-import { spendPicks } from "../../lib/picks.mjs";
-import { itemRunRowFor } from "../../lib/item-run-row-view.mjs";
+import { MODULE_ID, ITEM_FLAGS } from "./constants.mjs";
+import { LANG } from "../character-sheet/constants.mjs";
+import { loadBar, bridgeHands, slotBadge } from "../lib/frame-model.mjs";
+import { makeLoc } from "../lib/util.mjs";
+import { companionSlots } from "../abilities/companions.mjs";
+import { carriedWeight6, capacity6, load6, riderBodyTip, seatLacksDerived } from "../lib/capacity.mjs";
+import { mountOf } from "../lib/mount.mjs";
+import { getLoadout, heldHandsClause } from "./loadout.mjs";
+import { attackTypeOfRow, heldGrip } from "./attack-mods.mjs";
+import { heldDieTip } from "./weapon-figures.mjs";
+import { weaponTips } from "../character-sheet/attack-tips.mjs";
+import { setRows, awayView } from "./weapon-set-view.mjs";
+import { wearLocation, wearLabel } from "./wear.mjs";
+import { WEAR, WEAR_ICONS } from "./config.mjs";
+import { containerReport, containedIn, contentsOf, isContainer, lockBypass } from "./containers.mjs";
+import { canPick, canBash } from "./locks.mjs";
+import { capacityTip } from "./printed-layers.mjs";
+import { strapOf, overlayEnabled as shieldOverlayEnabled } from "./overlays/shield-variants.mjs";
+import { lightTypeOf } from "./sheet.mjs";
+import { bearerLights } from "../lib/light.mjs";
+import { canSplit, divertsEquip } from "./item-sheet/stack.mjs";
+import { stoneLabel, gpLabel } from "../lib/figure-text.mjs";
+import { isEquippable, isWorn, weight6Of, isGoods, isClothing, isCurrency, stackCountOf, slotUse, STONE } from "../lib/item-model.mjs";
+import { offersCount } from "../lib/storage-logic.mjs";
+import { countView } from "../lib/stack-count.mjs";
+import { blindTo, fillOf } from "../lib/stack-fill.mjs";
+import { actorInFight } from "../lib/actor-read.mjs";
+import { planConsolidate, identityIndex } from "./consolidate.mjs";
+import { wearableSlots } from "./profiles.mjs";
+import { coinTotalGC } from "../lib/money-logic.mjs";
+import { coinOrderView } from "../lib/coin-order.mjs";
+import { WEAR_SLOT_ORDER, WEAR_SLOTS, ITEM_TYPE, slotCapacitySource } from "../lib/vocab.mjs";
+import { libStorage, toNum as num } from "../lib/util.mjs";
+import { depositReach, listsWhenEmpty, pinnedPlaces, reachScan } from "../location/reach.mjs";
+import { GROUND_FLAG, isGroundPile } from "../lib/place.mjs";
+import { SET_DOWN_FLAG } from "../location/ground.mjs";
+import { pileRowFacts } from "../location/ground-logic.mjs";
+import { spendPicks } from "../lib/picks.mjs";
+import { itemRunRowFor } from "../lib/item-run-row-view.mjs";
 
 const loc = makeLoc(LANG);
+
+/** The partials the tab includes, which a sheet showing it preloads. */
+export const GEAR_TAB_TEMPLATES = Object.freeze(["gear-tab", "gear-row"].map((n) => `modules/${MODULE_ID}/templates/equipment/${n}.hbs`));
 
 /** The suffix of the system's own word (`ACKS.EncumbranceTitle.*`) for each load state the Load note names. */
 const SYSTEM_LOAD_WORD = Object.freeze({ unencumbered: "Unencumbered", light: "Low", loaded: "Medium", heavy: "High", overburdened: "Overburdened" });

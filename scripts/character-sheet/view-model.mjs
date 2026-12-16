@@ -1,13 +1,13 @@
 /**
  * The character sheet's view-model — every decision about what the band, the
- * rails, the tab strip and the folded bar show, and the Equipment tab's Load
- * bar and hand places, made once, on plain data, with no Foundry in reach.
+ * rails, the tab strip and the folded bar show, made once, on plain data,
+ * with no Foundry in reach.
  *
  * The frame's own decisions — the bar, the heart, the AC readings, the
  * movement cell, the save cells, the party cell, the surviving tab, the pins
  * and the load bar — are `lib/frame-model.mjs`, re-exported here; this file
- * adds the cells only a character has (the grip, the light), the tab list,
- * the hands on the body map and the whole frame.
+ * adds the cells only a character has (the grip, the light), the tab list
+ * and the whole frame.
  *
  * `snapshot.mjs` reads the actor into the snapshot shape this file consumes;
  * `sheet.mjs` hands the result to the templates. Keeping the decisions here
@@ -329,69 +329,6 @@ export function tabList({ caster = false, trader = false, retainer = false, cala
     if (key === "effects" && timers > 0) tab.n = timers;
     return tab;
   });
-}
-
-/* -------------------------------------------- */
-/*  The Equipment tab                            */
-/* -------------------------------------------- */
-
-/**
- * A place's count badge and what it says on hover. A capped place shows its
- * larger count against the cap, and gives its two counts, plus — where the cap
- * is an imported figure — the page it was read from or that the Judge set it.
- * An imported cap not read yet leaves the figure after the slash blank and the
- * hover names the pages that print it; an uncapped place has no badge.
- * @param {string} key a wear-slot key
- * @param {{magic:number, equip:number, used:number, cap:number|null}} use `slotUse`'s answer
- * @param {{state:string, cite:string|null}|null} source `slotCapacitySource`'s answer
- * @param {(key:string, data?:object) => string} loc the Equipment tab's localizer
- * @returns {{capacity: string|null, capacityHint: string}}
- */
-export function slotBadge(key, use, source, loc) {
-  if (use.cap === Infinity) return { capacity: null, capacityHint: "" };
-  if (use.cap === null) return { capacity: `${use.used} /`, capacityHint: loc(`equipment.slotCap.none.${key}`) };
-  const counts = loc("equipment.slotUse", { magic: use.magic, cap: use.cap, equip: use.equip });
-  let hint = counts;
-  if (source?.state === "override") hint = `${counts} ${loc("equipment.slotCap.judge")}`;
-  else if (source?.state === "imported" && source.cite) hint = `${counts} ${loc("equipment.slotCap.page", { cite: source.cite })}`;
-  return { capacity: `${use.used} / ${use.cap}`, capacityHint: hint };
-}
-
-/**
- * The hands on the body map. A weapon held in both hands has no place of its
- * own: it spans the main and off hand, so those two places fold into one row
- * carrying both labels and whatever is held. With nothing held in both hands
- * the two stay separate, each its own drop target, and the both-hands place
- * is not listed at all.
- * @param {{key:string, rows:object[]}[]} places in slot order
- * @returns {object[]} the places with the fold applied. The folded row keeps
- *   the main hand's key (a drop on it draws), carries `span` — the two hands'
- *   key, label and icon — and lists the both-hands rows first.
- */
-export function bridgeHands(places) {
-  const both = places.find((p) => p.key === "bothHands");
-  const rest = places.filter((p) => p.key !== "bothHands");
-  if (!both?.rows?.length) return rest;
-  const main = rest.find((p) => p.key === "mainHand");
-  const off = rest.find((p) => p.key === "offHand");
-  if (!main || !off) return [...rest, both];
-  const rows = [...both.rows, ...main.rows, ...off.rows];
-  // What is held in both hands takes both; the row is over once the hands it
-  // spans hold more equipment than two hands can.
-  const equip = (both.equip ?? both.rows.length) * 2 + (main.equip ?? 0) + (off.equip ?? 0);
-  const joined = {
-    ...main,
-    label: both.label,
-    rows,
-    empty: false,
-    full: equip > 2,
-    capacity: null,
-    capacityHint: "",
-    equip,
-    magic: (both.magic ?? 0) + (main.magic ?? 0) + (off.magic ?? 0),
-    span: [main, off].map(({ key, label, icon }) => ({ key, label, icon })),
-  };
-  return rest.filter((p) => p !== off).map((p) => (p === main ? joined : p));
 }
 
 /* -------------------------------------------- */

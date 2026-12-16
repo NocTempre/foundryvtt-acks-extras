@@ -51,25 +51,6 @@
       "count": 12
     }
   },
-  "templates/character-sheet/equipment.hbs": {
-    "biome/noUndeclaredClasses": {
-      "count": 1
-    },
-    "multiple-labeled-controls": {
-      "count": 1
-    },
-    "no-inline-style": {
-      "count": 3
-    },
-    "text-content": {
-      "count": 9
-    }
-  },
-  "templates/character-sheet/gear-row.hbs": {
-    "no-inline-style": {
-      "count": 2
-    }
-  },
   "templates/character-sheet/homeland-languages.hbs": {
     "biome/noUndeclaredClasses": {
       "count": 1
@@ -176,6 +157,25 @@
       "count": 1
     },
     "void-style": {
+      "count": 9
+    }
+  },
+  "templates/equipment/gear-row.hbs": {
+    "no-inline-style": {
+      "count": 2
+    }
+  },
+  "templates/equipment/gear-tab.hbs": {
+    "biome/noUndeclaredClasses": {
+      "count": 1
+    },
+    "multiple-labeled-controls": {
+      "count": 1
+    },
+    "no-inline-style": {
+      "count": 3
+    },
+    "text-content": {
       "count": 9
     }
   },

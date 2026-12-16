@@ -22,14 +22,14 @@
  */
 import { docOf, isPrimaryGM, makeLoc } from "../lib/util.mjs";
 import { combatantDown } from "../lib/hp-logic.mjs";
-import { isGoods } from "../lib/item-model.mjs";
+import { isGoods, isNaturalWeapon } from "../lib/item-model.mjs";
 import { drawQuietly, postToJudges } from "../lib/roll-audience.mjs";
 import { acksExtras } from "../namespace.mjs";
 import { ARMS_LAST_FLAG, LANG, MODULE_ID, POT_FLAG } from "./constants.mjs";
 import { potOf, truthsFromItem } from "./pot.mjs";
 import { seedDeal } from "./pot-logic.mjs";
 import {
-  DRAW_REQUEST, SEARCH_FLAG, bodyActorOf, cardRows, entryOf, fallenOf, heldDraw, isNaturalWeapon, needsTakeOff, normalizeRecord, planTakeOff, recordOf, settleSheetButtons,
+  DRAW_REQUEST, SEARCH_FLAG, bodyActorOf, cardRows, entryOf, fallenOf, heldDraw, needsTakeOff, normalizeRecord, planTakeOff, recordOf, settleSheetButtons,
   settleTableButtons, specOfResult,
 } from "./search-logic.mjs";
 import { notifyFault, notifyGuidance } from "../lib/notify.mjs";

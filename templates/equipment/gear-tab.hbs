@@ -1,6 +1,6 @@
 {{!-- Equipment: the Load bar as the header's underline, places on the left,
       loose gear on the right, stowed containers and what is kept elsewhere. --}}
-{{#with panels.equipment as |eq|}}
+{{#with this as |eq|}}
 <div class="acks-extras-frame__stack">
   <div>
     <div class="acks-extras-frame__rule is-bar">
@@ -81,7 +81,7 @@
           {{#if place.empty}}
           <span class="acks-extras-frame__drop">{{place.hint}}</span>
           {{else}}
-          {{#each place.rows}}{{> "modules/acks-extras/templates/character-sheet/gear-row.hbs" this}}{{/each}}
+          {{#each place.rows}}{{> "modules/acks-extras/templates/equipment/gear-row.hbs" this}}{{/each}}
           {{/if}}
         </div>
         {{#if place.capacity}}<span class="acks-extras-frame__slot-cap acks-nums"{{#if place.capacityHint}} data-tooltip-text="{{place.capacityHint}}"{{/if}}>{{place.capacity}}</span>{{/if}}
@@ -102,7 +102,7 @@
       {{/if}}
       {{#each eq.carried as |kind|}}
       <div class="acks-extras-frame__subhead"><span>{{kind.label}}</span>{{#if kind.note}}<span class="acks-extras-frame__subhead-note">{{kind.note}}</span>{{/if}}</div>
-      {{#each kind.rows}}{{> "modules/acks-extras/templates/character-sheet/gear-row.hbs" this}}{{/each}}
+      {{#each kind.rows}}{{> "modules/acks-extras/templates/equipment/gear-row.hbs" this}}{{/each}}
       {{/each}}
       {{#unless eq.carriedCount}}<div class="acks-extras-frame__hint">{{localize "ACKS-CHARACTER.equipment.nothingLoose"}}</div>{{/unless}}
       {{#if eq.editable}}
@@ -174,7 +174,7 @@
         <span class="acks-extras-frame__rule-title">{{localize "ACKS-CHARACTER.equipment.stowed"}}</span>
         <span class="acks-extras-frame__rule-note">{{localize "ACKS-CHARACTER.equipment.stowedNote"}}</span>
       </div>
-      {{#each eq.stowed}}{{> "modules/acks-extras/templates/character-sheet/gear-row.hbs" this}}{{/each}}
+      {{#each eq.stowed}}{{> "modules/acks-extras/templates/equipment/gear-row.hbs" this}}{{/each}}
       {{#unless eq.stowed.length}}<div class="acks-extras-frame__hint">{{#if eq.hasContainers}}{{localize "ACKS-CHARACTER.equipment.allWorn"}}{{else}}{{localize "ACKS-EQUIPMENT.wear.noContainers"}}{{/if}}</div>{{/unless}}
 
       <div class="acks-extras-frame__rule is-spaced">

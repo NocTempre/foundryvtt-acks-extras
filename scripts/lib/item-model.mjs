@@ -5,8 +5,8 @@
  * rather than a per-module type list.
  */
 
-import { MODULE_ID, FLAG_GEAR, VARIATION_TYPE } from "./constants.mjs";
-import { WEAR_SLOTS, HAND_SLOTS, slotCapacity, ITEM_TYPE, PHYSICAL_ITEM_TYPES, isNaturalMark } from "./vocab.mjs";
+import { MODULE_ID, FLAG_GEAR, VARIATION_TYPE, ANIMAL_TYPE } from "./constants.mjs";
+import { WEAR_SLOTS, HAND_SLOTS, slotCapacity, ITEM_TYPE, PHYSICAL_ITEM_TYPES, WIELDED_WEAPON, isNaturalMark } from "./vocab.mjs";
 import { containedInOf, quantityOf, isStackable, stackSignature } from "./storage-logic.mjs";
 import { setPath } from "./dotted-path.mjs";
 import { copyIdFor, createCopyBeside } from "./stack-copy.mjs";
@@ -37,6 +37,25 @@ export const isEquipped = (item) => Boolean(item?.system?.equipped);
  * (`isNaturalMark`), not the wielded-weapon mark or nothing?
  */
 export const isNaturalAttack = (item) => item?.type === ITEM_TYPE.weapon && isNaturalMark(item.flags?.[MODULE_ID]?.naturalWeapon);
+
+/**
+ * Whether an item is the creature's own body rather than something it carries:
+ * a weapon the monster sheet marks as a natural weapon
+ * (`flags["acks-extras"].naturalWeapon`), or, on a creature on the monster
+ * chassis, a weapon that carries no mark and states no cost, since an imported
+ * attack row carries no flag and taking it off a linked actor would strip the
+ * creature's attack. A weapon marked as the wielded kind (`WIELDED_WEAPON`) is a
+ * manufactured one the creature holds, whatever its cost: it is loot. Such an
+ * item never becomes a card and is never taken off its owner.
+ * @param {object} item
+ * @param {{ownerType?: string}} [o] the owning actor's type
+ */
+export const isNaturalWeapon = (item, { ownerType = null } = {}) => {
+  if (item?.type !== "weapon") return false;
+  const mark = item.flags?.[MODULE_ID]?.naturalWeapon;
+  if (isNaturalMark(mark)) return true;
+  return (ownerType === "monster" || ownerType === ANIMAL_TYPE) && mark !== WIELDED_WEAPON && !(Number(item.system?.cost) > 0);
+};
 
 /**
  * How many units one stated `weight6` covers. 1 for everything that does not

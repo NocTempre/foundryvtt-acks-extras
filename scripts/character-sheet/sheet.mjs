@@ -36,11 +36,11 @@ import { buildFrameModel, signed, nextAcMode, partyMenuModel, castMenuModel, cas
 import { rollInventory, rollById } from "./rolls.mjs";
 import { characterSheetSets } from "./rules.mjs";
 import { escapeEntries, escapeMenuOf, freeChip, freeMenuAction } from "../equipment/escape.mjs";
-import { buildEquipmentTab, takeFromPile, movesForPiles, pileReachKey } from "./tabs/equipment.mjs";
+import { buildEquipmentTab, movesForPiles, pileReachKey, GEAR_TAB_TEMPLATES } from "../equipment/gear-tab.mjs";
+import { GEAR_TAB_ACTIONS, GEAR_TAB_VIEW_ACTIONS, bindGearTab, dropOnGearTab, openPilesOf } from "../equipment/gear-tab-actions.mjs";
 import { PicksMixin } from "../lib/picks.mjs";
 import { WatchMixin } from "../lib/watch-mixin.mjs";
 import { SecretsMixin, seesSecrets } from "../lib/secrets.mjs";
-import { companionSlots, openCompanionPicker, releaseCompanion } from "../abilities/companions.mjs";
 import { buildStatsTab } from "./tabs/stats.mjs";
 import { buildClassTab } from "./tabs/class.mjs";
 import { buildAbilitiesTab } from "./tabs/abilities.mjs";
@@ -60,25 +60,13 @@ import { raceDocuments } from "../classes/builder.mjs";
 import { settleHomelandLanguage } from "../classes/languages.mjs";
 import { homelandOf, vitalsOf } from "../lib/vitals.mjs";
 import { openCoreWindow } from "../lib/core-windows.mjs";
-import { drawItem, sheatheItem, looseWeapon, wearItem, removeItem, prepareTorch } from "../equipment/actions.mjs";
+import { drawItem, sheatheItem, prepareTorch } from "../equipment/actions.mjs";
 import { clearCharacterDie } from "../equipment/unarmed-keep.mjs";
-import { placeItem } from "../equipment/placement.mjs";
-import { wearLabel } from "../equipment/wear.mjs";
 import { cycleGrip, getLoadout } from "../equipment/loadout.mjs";
-import { rememberSet, setSlot } from "../equipment/weapon-sets.mjs";
-import { runSwitch, runPickUp } from "../equipment/weapon-set-actions.mjs";
+import { runSwitch } from "../equipment/weapon-set-actions.mjs";
 import { menuEntries } from "../equipment/weapon-set-view.mjs";
-import { cycleStrap } from "../equipment/overlays/shield-variants.mjs";
 import { declareLightAction, lightTypeOf } from "../equipment/sheet.mjs";
-import { takeOut, storeIn, setConcealed, setLocked, setOpened, emptyContainer, containedIn, isContainer } from "../equipment/containers.mjs";
-import { pickLock, bashOpen, passLock } from "../equipment/locks.mjs";
-import { annotateItem } from "../equipment/api.mjs";
-import { splitOne } from "../equipment/item-sheet/stack.mjs";
-import { isEquippable, isGoods, isCurrency, isLocked, joinInTurn } from "../lib/item-model.mjs";
-import { promptDivide, promptUse } from "../lib/stack-prompt.mjs";
-import { blindTo, fillOf } from "../lib/stack-fill.mjs";
-import { consolidate, planConsolidate } from "../equipment/consolidate.mjs";
-import { dropBundle, landCoin } from "../lib/bundles.mjs";
+import { containedIn } from "../equipment/containers.mjs";
 import { skipDialogFor } from "../lib/roll-dialog.mjs";
 import { useWithBusy } from "../lib/busy-mark.mjs";
 import { openClassPicker } from "../classes/assign-app.mjs";
@@ -107,13 +95,11 @@ import { marketSets } from "../markets/rules.mjs";
 import { serviceNodes, serviceReads } from "../henchmen/engine/service-tree.mjs";
 import { ORG_ACTIONS, serviceChartContext, serviceLocationsContext } from "../lib/org-chart-ui.mjs";
 import { getManager } from "../henchmen/acks-adapter.mjs";
-import { actorInFight, hirelingRoster, inService } from "../lib/actor-read.mjs";
+import { hirelingRoster, inService } from "../lib/actor-read.mjs";
 import { spellSourcesReady } from "../lib/spell-sources.mjs";
-import { openStashDialog } from "../location/apps/stash-dialog.mjs";
-import { setPinnedPlace, pinnedPlaces } from "../location/reach.mjs";
-import { setDown } from "../location/ground.mjs";
+import { setPinnedPlace } from "../location/reach.mjs";
 import { isGroundPile } from "../lib/place.mjs";
-import { mountOf, ride, dismount } from "../lib/mount.mjs";
+import { mountOf, ride } from "../lib/mount.mjs";
 import { ITEM_TYPE, ACTOR_TYPE } from "../lib/vocab.mjs";
 import { reachStripFor, pressStripSave } from "../lib/item-run-strip.mjs";
 import { ensureEquipmentTables } from "../equipment/tables.mjs";
@@ -126,8 +112,9 @@ const { ActorSheetV2 } = foundry.applications.sheets;
 const T = `modules/${MODULE_ID}/templates/character-sheet`;
 /** Every template the body includes as a partial, preloaded at init; the frame's own are the lib's. */
 export const CHARACTER_SHEET_TEMPLATES = Object.freeze([
-  "body", "rolls", "abilities", "equipment", "gear-row", "stats", "class", "magic", "spell-row", "service", "followers", "notes", "effects",
-].map((n) => `${T}/${n}.hbs`));
+  ...["body", "rolls", "abilities", "stats", "class", "magic", "spell-row", "service", "followers", "notes", "effects"].map((n) => `${T}/${n}.hbs`),
+  ...GEAR_TAB_TEMPLATES,
+]);
 
 const loc = makeLoc(LANG);
 
@@ -206,44 +193,9 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       modifiers: AcksCharacterSheet.#onModifiers,
       generateScores: AcksCharacterSheet.#onGenerateScores,
       rollHitDice: AcksCharacterSheet.#onRollHitDice,
-      itemEdit: AcksCharacterSheet.#onItemEdit,
-      itemDelete: AcksCharacterSheet.#onItemDelete,
-      itemShow: AcksCharacterSheet.#onItemShow,
+      ...GEAR_TAB_ACTIONS,
       itemCreate: AcksCharacterSheet.#onItemCreate,
       proficiencyCreate: AcksCharacterSheet.#onProficiencyCreate,
-      itemFavorite: AcksCharacterSheet.#onItemFavorite,
-      toggleEquip: AcksCharacterSheet.#onToggleEquip,
-      toggleWear: AcksCharacterSheet.#onToggleWear,
-      cycleGrip: AcksCharacterSheet.#onCycleGrip,
-      weaponSetRemember: AcksCharacterSheet.#onWeaponSetRemember,
-      weaponSetSwitch: AcksCharacterSheet.#onWeaponSetSwitch,
-      pickUpItem: AcksCharacterSheet.#onPickUpItem,
-      cycleStrap: AcksCharacterSheet.#onCycleStrap,
-      lightAction: AcksCharacterSheet.#onLightAction,
-      readyTorch: AcksCharacterSheet.#onReadyTorch,
-      takeOut: AcksCharacterSheet.#onTakeOut,
-      splitStack: AcksCharacterSheet.#onSplitStack,
-      divideStack: AcksCharacterSheet.#onDivideStack,
-      useStack: AcksCharacterSheet.#onUseStack,
-      consolidateStack: AcksCharacterSheet.#onConsolidateStack,
-      containerToggle: AcksCharacterSheet.#onContainerToggle,
-      containerLock: AcksCharacterSheet.#onContainerLock,
-      containerPick: AcksCharacterSheet.#onContainerPick,
-      containerBash: AcksCharacterSheet.#onContainerBash,
-      containerEmpty: AcksCharacterSheet.#onContainerEmpty,
-      containerSetDown: AcksCharacterSheet.#onContainerSetDown,
-      annotateAll: AcksCharacterSheet.#onAnnotateAll,
-      companionOpen: AcksCharacterSheet.#onCompanionOpen,
-      companionChoose: AcksCharacterSheet.#onCompanionChoose,
-      companionRelease: AcksCharacterSheet.#onCompanionRelease,
-      placeOpen: AcksCharacterSheet.#onPlaceOpen,
-      placeDeposit: AcksCharacterSheet.#onPlaceDeposit,
-      placeRetrieveAll: AcksCharacterSheet.#onPlaceRetrieveAll,
-      placeFold: AcksCharacterSheet.#onPlaceFold,
-      pileTake: AcksCharacterSheet.#onPileTake,
-      placePin: AcksCharacterSheet.#onPlacePin,
-      mountOpen: AcksCharacterSheet.#onMountOpen,
-      mountDismount: AcksCharacterSheet.#onMountDismount,
       toggleTraining: AcksCharacterSheet.#onToggleTraining,
       toggleTrainingShortcut: AcksCharacterSheet.#onToggleTrainingShortcut,
       toggleBucket: AcksCharacterSheet.#onToggleBucket,
@@ -298,9 +250,9 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
    * tab change, and so stay live on a sheet the viewer cannot edit.
    */
   static VIEW_ACTIONS = new Set([
-    ...FRAME_VIEW_ACTIONS, ...DISGUISE_VIEW_ACTIONS,
+    ...FRAME_VIEW_ACTIONS, ...DISGUISE_VIEW_ACTIONS, ...GEAR_TAB_VIEW_ACTIONS,
     "roll", "moveMenu", "escapeMenu", "cycleAc", "abilityFilter", "toggleBucket", "trainingView", "formation", "partyMenu", "influence",
-    "placeOpen", "placeFold", "companionOpen", "mountOpen", "itemEdit", "hirelingShow", "relationshipOpen", "classOpen", "legacy", "effectEdit", "source",
+    "hirelingShow", "relationshipOpen", "classOpen", "legacy", "effectEdit", "source",
     "serviceEmployer", "followersView", ...FOLLOWERS_ORG_VIEW_ACTIONS,
   ]);
 
@@ -312,7 +264,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
   tabGroups = { primary: "rolls" };
 
   /** Sheet-local state that survives the re-render every form change causes. */
-  #ui = { moveMode: "exploration", abilityFilter: "all", openBuckets: new Set(), openPiles: new Set(), trainingEdit: false, followersView: "cards" };
+  #ui = { moveMode: "exploration", abilityFilter: "all", openBuckets: new Set(), trainingEdit: false, followersView: "cards" };
 
   /** The roll inventory of the last render — what the folded bar and the row ids read against. */
   #rolls = null;
@@ -456,7 +408,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     const panels = {};
     panels.rolls = { columns: this.#rollColumns(rolls.groups) };
     panels.abilities = buildAbilitiesTab(actor, { filter: this.#ui.abilityFilter });
-    panels.equipment = buildEquipmentTab(actor, { openPiles: this.#ui.openPiles, loadout });
+    panels.equipment = buildEquipmentTab(actor, { openPiles: openPilesOf(this), loadout });
     panels.stats = buildStatsTab(actor, { openBuckets: this.#ui.openBuckets, editing: this.#ui.trainingEdit, view: this.#trainingView(), loadout });
     panels.class = buildClassTab(actor);
     if (tabs.magic) panels.magic = buildMagicTab(actor);
@@ -750,14 +702,13 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     this._renderSteps([
       ["casting", () => this.#mountCasting()],
       ["trader", () => bindTraderTab(this)],
-      ["drops", () => this.#markDropZones()],
+      ["gearTab", () => bindGearTab(this)],
       ["itemInputs", () => this.#bindItemInputs()],
       ["paths", () => this.#bindPathSelects()],
       ["woundTiers", () => this.#bindWoundTiers()],
       ["woundPrimes", () => this.#bindWoundPrimes()],
       ["woundLoyalty", () => this.#bindWoundLoyalty()],
       ["woundDue", () => this.#bindWoundDue()],
-      ["weaponSets", () => this.#bindWeaponSetSelects()],
       ["healRate", () => this.#bindHealRate()],
       ["overrides", () => this.#markOverriddenInputs()],
       ["runRows", () => bindItemRunRows(this.element)],
@@ -785,16 +736,6 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     if (!mount || mount.children.length) return;
     const strip = castingStripElement(this.actor, this, { traditions: false });
     if (strip) mount.append(strip);
-  }
-
-  #markDropZones() {
-    for (const zone of this.element.querySelectorAll("[data-drop]")) {
-      if (zone.dataset.wired) continue;
-      zone.dataset.wired = "1";
-      zone.addEventListener("dragenter", () => zone.classList.add("is-over"));
-      zone.addEventListener("dragleave", () => zone.classList.remove("is-over"));
-      zone.addEventListener("drop", () => zone.classList.remove("is-over"));
-    }
   }
 
   /** Inputs that write an ITEM field: `data-item-field` inside a `[data-item-id]` row. */
@@ -898,27 +839,6 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
   }
 
   /**
-   * A Weapon sets select records its choice on the set (`setSlot`), not on the
-   * form. A choice the set refuses leaves the select as it was: the redraw
-   * restores the stored value.
-   */
-  #bindWeaponSetSelects() {
-    for (const select of this.element.querySelectorAll("select[data-weapon-set-slot]")) {
-      if (select.dataset.wired) continue;
-      select.dataset.wired = "1";
-      select.addEventListener("change", (ev) => {
-        ev.stopImmediatePropagation();
-        const { set, slot } = select.dataset;
-        setSlot(this.actor, set, slot, select.value || null)
-          .then((result) => {
-            if (!result.ok) this.render();
-          })
-          .catch((error) => console.error(`${MODULE_ID} | weapon set choice failed`, error));
-      });
-    }
-  }
-
-  /**
    * The Healing Rate input writes the typed-rate flag, not the system's field
    * (core derives that one and would revert a typed value). A dice expression
    * or a whole number above zero is stored; an empty value clears the flag;
@@ -990,55 +910,13 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
   }
 
   /**
-   * An item of this actor's dropped on a zone moves it: onto a place it is
-   * worn there, onto a container it is stored, onto the loose column it is
-   * taken off or out. A stack dropped on another row of the same thing joins
-   * it (`joinInTurn`). A bundle arrives as the goods it lists (`dropBundle`),
-   * never as a bundle this sheet cannot show. Coin is never copied: off
-   * another actor it is handed over, and from nobody it lands on the row of
-   * its own kind (`landCoin`). Anything else is the ordinary arrival.
+   * The Equipment tab's drops (`dropOnGearTab`) first; anything else is the
+   * ordinary arrival.
    */
   async _onDropItem(event, item) {
     if (!this.actor.isOwner) return null;
-    const zone = event.target?.closest?.("[data-drop]")?.dataset.drop ?? null;
-    if (this.actor.uuid === item.parent?.uuid) {
-      const own = this.actor.items.get(item.id);
-      if (!own || !zone) return null;
-      const [kind, key] = zone.split(":", 2);
-      try {
-        if (kind === "container") {
-          const box = this.actor.items.get(key);
-          if (box && box.id !== own.id && isContainer(box)) await storeIn(this.actor, own, box);
-        } else if (kind === "slot") {
-          // The spanning row is keyed by the main hand and draws there. A
-          // refused wear says so: the model declines gear that declares no
-          // place, or not this one, and a drop that bounces in silence reads as
-          // a sheet that ignored it.
-          if (!(await placeItem(this.actor, own, key))) notifyGuidance("warn", loc("equipment.notWearable", { name: own.name, slot: wearLabel(key) }));
-        } else if (kind === "loose") {
-          if (containedIn(own)) await takeOut(own);
-          else if (own.type === ITEM_TYPE.weapon) await looseWeapon(own);
-          else if (isEquippable(own) && own.system?.equipped) await own.update({ "system.equipped": false });
-          else await removeItem(own);
-        }
-        // A stack let go on another row of the same thing joins it, once the
-        // move above has put the two in the same place. The move may have
-        // queued a fold of the same two rows, so the join takes its turn after it.
-        const onto = this.#itemOf(event.target);
-        if (onto && onto.id !== own.id) await joinInTurn(own, onto);
-      } catch (error) {
-        console.error(`${MODULE_ID} | drop move failed`, error);
-      }
-      return own;
-    }
-    if (item.type === ITEM_TYPE.bundle) {
-      return dropBundle(this.actor, item);
-    }
-    if (isCurrency(item)) {
-      await landCoin(this.actor, item);
-      return null;
-    }
-    return super._onDropItem(event, item);
+    const drop = await dropOnGearTab(this, event, item);
+    return drop ? drop.result : super._onDropItem(event, item);
   }
 
   /**
@@ -1430,21 +1308,6 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
   /*  Actions — items                              */
   /* -------------------------------------------- */
 
-  static #onItemEdit(event, target) {
-    this.#itemOf(target)?.sheet?.render(true);
-  }
-
-  static async #onItemDelete(event, target) {
-    const item = this.#itemOf(target);
-    if (!item) return;
-    if (!(await confirmDelete({ name: item.name }))) return;
-    await item.delete();
-  }
-
-  static #onItemShow(event, target) {
-    this.#itemOf(target)?.showChatCard?.();
-  }
-
   static async #onItemCreate(event, target) {
     const type = target.dataset.type;
     if (!type) return;
@@ -1455,239 +1318,6 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
   /** The Abilities tab's per-list add: a class or general proficiency, picked from the list or made blank. */
   static async #onProficiencyCreate(event, target) {
     await addProficiency(this.actor, target.dataset.list);
-  }
-
-  static async #onItemFavorite(event, target) {
-    const item = this.#itemOf(target);
-    if (item && "favorite" in (item.system ?? {})) await item.update({ "system.favorite": !item.system.favorite });
-  }
-
-  static async #onToggleEquip(event, target) {
-    const item = this.#itemOf(target);
-    if (!item) return;
-    if (item.type === ITEM_TYPE.weapon) await (item.system?.equipped ? sheatheItem(item) : drawItem(item));
-    else await item.update({ "system.equipped": !item.system?.equipped });
-  }
-
-  static async #onToggleWear(event, target) {
-    const item = this.#itemOf(target);
-    if (!item) return;
-    const worn = Boolean(item.getFlag(MODULE_ID, "gear")?.wornAt);
-    await (worn ? removeItem(item) : wearItem(item, target.dataset.slot));
-  }
-
-  static async #onCycleGrip(event, target) {
-    const item = this.#itemOf(target);
-    if (item) await cycleGrip(item);
-  }
-
-  /** Save what is in the character's hands as the set the button names. */
-  static async #onWeaponSetRemember(event, target) {
-    if (!this.actor.isOwner) return;
-    await rememberSet(this.actor, target.dataset.set);
-  }
-
-  /** Switch to the set the button names, by the gesture it names, and tell the table. */
-  static async #onWeaponSetSwitch(event, target) {
-    if (!this.actor.isOwner) return;
-    await runSwitch(this.actor, target.dataset.set, target.dataset.gesture);
-  }
-
-  /** Pick an away weapon up from its row. */
-  static async #onPickUpItem(event, target) {
-    const item = this.#itemOf(target);
-    if (item && this.actor.isOwner) await runPickUp(this.actor, item);
-  }
-
-  static async #onCycleStrap(event, target) {
-    const item = this.#itemOf(target);
-    if (item) await cycleStrap(item);
-  }
-
-  static async #onLightAction(event, target) {
-    const { light, lightId, lightType } = target.dataset;
-    const payload = light === "light" ? { lightType, bearerId: this.actor.id } : { lightId };
-    await declareLightAction(this.actor, light, payload);
-  }
-
-  static async #onReadyTorch(event, target) {
-    const item = this.#itemOf(target);
-    if (item) await prepareTorch(this.actor, item);
-  }
-
-  static async #onTakeOut(event, target) {
-    const item = this.#itemOf(target);
-    if (item) await takeOut(item);
-  }
-
-  static async #onSplitStack(event, target) {
-    const item = this.#itemOf(target);
-    if (!item) return;
-    const created = await splitOne(item);
-    if (created) ui.notifications.info(game.i18n.format("ACKS-EQUIPMENT.itemSheet.equip.splitDone", { name: created.name }));
-  }
-
-  static async #onDivideStack(event, target) {
-    await promptDivide(this.#itemOf(target));
-  }
-
-  /** Use… on a row: ask how much and spend it through the stack's own store, in a fight or out of one. */
-  static async #onUseStack(event, target) {
-    const item = this.#itemOf(target);
-    if (!item || !this.actor.isOwner) return;
-    const fill = fillOf(item);
-    if (fill?.unseen && !game.user?.isGM) return;
-    await promptUse(item, { omitCount: blindTo(fill) });
-  }
-
-  /**
-   * Consolidate on a row. In a fight a player is told it waits and nothing is
-   * written; the Judge is warned and it goes ahead, as does a draw from a locked
-   * container the seat holds no key to (`passLock`).
-   */
-  static async #onConsolidateStack(event, target) {
-    const item = this.#itemOf(target);
-    if (!item || !this.actor.isOwner) return;
-    const plan = planConsolidate(this.actor, item);
-    if (!plan.draws.length) return;
-    if (actorInFight(this.actor)) {
-      const judge = Boolean(game.user?.isGM);
-      notifyGuidance("warn", game.i18n.format(judge ? "ACKS-EQUIPMENT.consolidate.inFightJudge" : "ACKS-EQUIPMENT.consolidate.inFightPlayer", { name: this.actor.name }));
-      if (!judge) return;
-    }
-    for (const box of plan.bypassed) await passLock(this.actor, box, "consolidate");
-    await consolidate(this.actor, item);
-  }
-
-  static async #onContainerToggle(event, target) {
-    const item = this.#itemOf(target);
-    if (item) await setConcealed(item, !item.getFlag(MODULE_ID, "container")?.concealed);
-  }
-
-  static async #onContainerLock(event, target) {
-    const item = this.#itemOf(target);
-    if (!item) return;
-    const locked = isLocked(item);
-    if (locked && !(await passLock(this.actor, item, "unlock"))) return;
-    await (locked ? setOpened(item, true) : setLocked(item, true));
-  }
-
-  static async #onContainerPick(event, target) {
-    const item = this.#itemOf(target);
-    if (item) await pickLock(this.actor, item);
-  }
-
-  static async #onContainerBash(event, target) {
-    const item = this.#itemOf(target);
-    if (!item) return;
-    const fragile = Boolean(item.getFlag(MODULE_ID, "container")?.fragile);
-    const ok = await foundry.applications.api.DialogV2.confirm({
-      classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
-      window: { title: game.i18n.localize("ACKS-EQUIPMENT.container.bash") },
-      content: `<p>${game.i18n.format(fragile ? "ACKS-EQUIPMENT.container.bashConfirmFragile" : "ACKS-EQUIPMENT.container.bashConfirm", { name: item.name })}</p>`,
-    });
-    if (ok) await bashOpen(this.actor, item);
-  }
-
-  static async #onContainerEmpty(event, target) {
-    const item = this.#itemOf(target);
-    if (!item) return;
-    if (!(await passLock(this.actor, item, "empty"))) return;
-    const n = await emptyContainer(this.actor, item);
-    if (n) ui.notifications.info(game.i18n.format("ACKS-EQUIPMENT.container.emptied", { n, name: item.name }));
-  }
-
-  // `setDown` says how it went itself (a refusal, or the Judge's warning), so
-  // nothing is notified here.
-  static async #onContainerSetDown(event, target) {
-    const item = this.#itemOf(target);
-    if (item) await setDown(this.actor, item);
-  }
-
-  static async #onAnnotateAll() {
-    let n = 0;
-    for (const item of this.actor.items) {
-      if (!isGoods(item)) continue;
-      if (await annotateItem(item)) n++;
-    }
-    ui.notifications.info(game.i18n.format("ACKS-EQUIPMENT.container.annotated", { n }));
-  }
-
-  #placeOf(target) {
-    const uuid = target?.closest?.("[data-place-uuid]")?.dataset.placeUuid;
-    return uuid ? libStorage()?.resolveActorSync?.(uuid) ?? null : null;
-  }
-
-  /** The companion slot a row names: its ability and the effect's index. */
-  #companionSlotOf(target) {
-    const row = target.closest("[data-ability-id]");
-    const item = this.actor.items.get(row?.dataset.abilityId ?? "");
-    return item ? { item, index: Number(row.dataset.slot) } : null;
-  }
-
-  static #onCompanionOpen(event, target) {
-    const slot = this.#companionSlotOf(target);
-    const found = slot && companionSlots(this.actor).find((s) => s.item.id === slot.item.id && s.index === slot.index);
-    found?.companion?.sheet?.render(true);
-  }
-
-  static async #onCompanionChoose(event, target) {
-    const slot = this.#companionSlotOf(target);
-    if (slot) await openCompanionPicker(this.actor, slot.item, slot.index);
-  }
-
-  static async #onCompanionRelease(event, target) {
-    const slot = this.#companionSlotOf(target);
-    if (slot) await releaseCompanion(this.actor, slot.item, slot.index);
-  }
-
-  static #onPlaceOpen(event, target) {
-    this.#placeOf(target)?.sheet?.render(true);
-  }
-
-  static async #onPlaceDeposit(event, target) {
-    const place = this.#placeOf(target);
-    if (place) await openStashDialog(this.actor, place);
-  }
-
-  static async #onPlaceRetrieveAll(event, target) {
-    const place = this.#placeOf(target);
-    const api = libStorage();
-    if (!place || !api) return;
-    const spec = api.storedItems(place, { ownerUuid: this.actor.uuid }).map((i) => ({ id: i.id }));
-    if (spec.length) await api.retrieve(place, this.actor, spec);
-  }
-
-  /** Unfold or fold the list of what lies in a pile. */
-  static #onPlaceFold(event, target) {
-    const uuid = target.closest("[data-place-uuid]")?.dataset.placeUuid;
-    if (!uuid) return;
-    if (this.#ui.openPiles.has(uuid)) this.#ui.openPiles.delete(uuid);
-    else this.#ui.openPiles.add(uuid);
-    this.render();
-  }
-
-  /** Take one line of a pile onto this character, loose (`takeFromPile`). */
-  static async #onPileTake(event, target) {
-    const line = target.closest("[data-pile-line]");
-    const pile = this.#placeOf(target);
-    if (!line || !pile) return;
-    await takeFromPile(this.actor, pile, line.dataset.pileLine, line);
-  }
-
-  static async #onPlacePin(event, target) {
-    const place = this.#placeOf(target);
-    if (!place) return;
-    await setPinnedPlace(this.actor, place.uuid, !pinnedPlaces(this.actor).has(place.uuid));
-    this.render();
-  }
-
-  static #onMountOpen() {
-    mountOf(this.actor)?.sheet?.render(true);
-  }
-
-  static async #onMountDismount() {
-    await dismount(this.actor);
   }
 
   /* -------------------------------------------- */

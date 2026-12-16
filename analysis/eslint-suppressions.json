@@ -3130,71 +3130,6 @@
       "count": 4
     }
   },
-  "scripts/character-sheet/tabs/equipment.mjs": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 25
-    },
-    "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 3
-    },
-    "@typescript-eslint/no-unsafe-argument": {
-      "count": 29
-    },
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 63
-    },
-    "@typescript-eslint/no-unsafe-call": {
-      "count": 18
-    },
-    "@typescript-eslint/no-unsafe-class-instance-assignment": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unsafe-member-access": {
-      "count": 122
-    },
-    "@typescript-eslint/no-unsafe-return": {
-      "count": 7
-    },
-    "@typescript-eslint/prefer-nullish-coalescing": {
-      "count": 3
-    },
-    "@typescript-eslint/restrict-plus-operands": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 4
-    },
-    "logical-assignment-operators": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "max-params": {
-      "count": 1
-    },
-    "max-statements": {
-      "count": 1
-    },
-    "no-duplicate-imports": {
-      "count": 1
-    },
-    "no-magic-numbers": {
-      "count": 4
-    },
-    "no-nested-ternary": {
-      "count": 8
-    },
-    "require-unicode-regexp": {
-      "count": 1
-    },
-    "sonarjs/different-types-comparison": {
-      "count": 1
-    },
-    "sonarjs/no-alphabetical-sort": {
-      "count": 1
-    }
-  },
   "scripts/character-sheet/tabs/followers.mjs": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
@@ -5700,6 +5635,71 @@
     },
     "require-unicode-regexp": {
       "count": 4
+    },
+    "sonarjs/different-types-comparison": {
+      "count": 1
+    },
+    "sonarjs/no-alphabetical-sort": {
+      "count": 1
+    }
+  },
+  "scripts/equipment/gear-tab.mjs": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 25
+    },
+    "@typescript-eslint/no-unnecessary-type-conversion": {
+      "count": 3
+    },
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 29
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 63
+    },
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 18
+    },
+    "@typescript-eslint/no-unsafe-class-instance-assignment": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 122
+    },
+    "@typescript-eslint/no-unsafe-return": {
+      "count": 7
+    },
+    "@typescript-eslint/prefer-nullish-coalescing": {
+      "count": 3
+    },
+    "@typescript-eslint/restrict-plus-operands": {
+      "count": 1
+    },
+    "complexity": {
+      "count": 4
+    },
+    "logical-assignment-operators": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "max-params": {
+      "count": 1
+    },
+    "max-statements": {
+      "count": 1
+    },
+    "no-duplicate-imports": {
+      "count": 1
+    },
+    "no-magic-numbers": {
+      "count": 4
+    },
+    "no-nested-ternary": {
+      "count": 8
+    },
+    "require-unicode-regexp": {
+      "count": 1
     },
     "sonarjs/different-types-comparison": {
       "count": 1

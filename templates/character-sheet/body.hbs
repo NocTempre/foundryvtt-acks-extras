@@ -16,7 +16,7 @@
     <section class="tab acks-tab-panel acks-extras-frame__panel{{#if active}} active{{/if}}" data-group="primary" data-tab="{{key}}">
       {{#if (eq key "rolls")}}{{> "modules/acks-extras/templates/character-sheet/rolls.hbs" ../this}}{{/if}}
       {{#if (eq key "abilities")}}{{> "modules/acks-extras/templates/character-sheet/abilities.hbs" ../this}}{{/if}}
-      {{#if (eq key "equipment")}}{{> "modules/acks-extras/templates/character-sheet/equipment.hbs" ../this}}{{/if}}
+      {{#if (eq key "equipment")}}{{> "modules/acks-extras/templates/equipment/gear-tab.hbs" ../panels.equipment}}{{/if}}
       {{#if (eq key "stats")}}{{> "modules/acks-extras/templates/character-sheet/stats.hbs" ../this}}{{/if}}
       {{#if (eq key "class")}}{{> "modules/acks-extras/templates/character-sheet/class.hbs" ../this}}{{/if}}
       {{#if (eq key "magic")}}{{> "modules/acks-extras/templates/character-sheet/magic.hbs" ../this}}{{/if}}

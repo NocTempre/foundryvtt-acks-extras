@@ -6,9 +6,10 @@
  */
 import assert from "node:assert/strict";
 import {
-  DRAW_REQUEST, actorOfDoc, bodyActorOf, cardRows, entryOf, fallenOf, heldDraw, holdsAnything, isHostile, isNaturalWeapon, letterOf, needsTakeOff,
+  DRAW_REQUEST, actorOfDoc, bodyActorOf, cardRows, entryOf, fallenOf, heldDraw, holdsAnything, isHostile, letterOf, needsTakeOff,
   dealChoicesOf, normalizeRecord, planTakeOff, recordOf, settleSheetButtons, settleTableButtons, specOfResult, tableExists, uuidOfLink,
 } from "../scripts/treasure/search-logic.mjs";
+import { isNaturalWeapon } from "../scripts/lib/item-model.mjs";
 import { DEAL_STYLE, normalizePot, seedDeal } from "../scripts/treasure/pot-logic.mjs";
 import { cardDealChoice, dealBlockOf, dealOfRecord, hasTreasureType } from "../scripts/treasure/search-deal-logic.mjs";
 
