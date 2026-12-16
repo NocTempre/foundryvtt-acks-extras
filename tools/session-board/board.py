@@ -497,7 +497,7 @@ def read_coverage(root: Path) -> dict | None:
     try:
         at = iso_ts(data["at"])
         return {"pct": float(data["total"]["pct"]), "when": dt.datetime.fromtimestamp(at).strftime("%Y-%m-%d %H:%M"),
-                "failed": data.get("passed") is False,
+                "failed": data.get("passed") is False, "changed": int(data.get("changed") or 0),
                 "subsystems": [[str(name), float(g["pct"])] for name, g in data["subsystems"].items()]}
     except (KeyError, TypeError, ValueError, AttributeError, OverflowError, OSError):
         return None

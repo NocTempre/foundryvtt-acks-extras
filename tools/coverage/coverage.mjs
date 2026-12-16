@@ -20,7 +20,7 @@ import path from "node:path";
 /**
  * @typedef {{ lines: number, covered: number, pct: number }} Count
  * @typedef {Record<string, { lines: { total: number, covered: number } }>} C8Summary
- * @typedef {{ at: string, sha: string, dirty: boolean, passed: boolean, seconds: number, total: Count, files: number, unloaded: number, subsystems: Record<string, Count> }} Summary
+ * @typedef {{ at: string, sha: string, dirty: boolean, changed: number, passed: boolean, seconds: number, total: Count, files: number, unloaded: number, subsystems: Record<string, Count> }} Summary
  */
 
 const HERE = import.meta.dirname;
@@ -153,7 +153,15 @@ function print(summary) {
   row("total", summary.total);
   const tree = `${summary.sha.slice(0, SHORT_SHA)}${summary.dirty ? " with uncommitted changes in scripts/" : ""}`;
   console.log(`  ${summary.files} files, ${summary.unloaded} run by no suite, ${summary.seconds} s, ${tree}`);
+  if (summary.changed) console.log(`  ${summary.changed} file(s) changed while the suites ran: their lines may be miscounted`);
   console.log(`  ${OUT}/summary.json`);
+}
+
+/** The blob of every measured file in the working tree as it stands. */
+function treeBlobs() {
+  return blobsOf(git(["ls-files", "--cached", "--others", "--exclude-standard", "--", "scripts"])
+    .split("\n")
+    .filter((file) => measurable(file) && fs.existsSync(path.join(ROOT, file))));
 }
 
 /** Run the suites, write the report and print it. */
@@ -162,17 +170,19 @@ function report() {
   for (const name of ["coverage-summary.json", "lcov.info"]) fs.rmSync(at(name), { force: true });
   const sha = git(["rev-parse", "HEAD"]);
   const dirty = git(["status", "--porcelain", "--", "scripts"]) !== "";
-  const measured = blobsOf(git(["ls-files", "--cached", "--others", "--exclude-standard", "--", "scripts"])
-    .split("\n")
-    .filter((file) => measurable(file) && fs.existsSync(path.join(ROOT, file))));
+  const before = treeBlobs();
 
   const started = Date.now();
   const status = runSuites();
   if (!fs.existsSync(at("coverage-summary.json"))) die("c8 wrote no report");
 
   const seconds = Math.round((Date.now() - started) / 1000);
+  // A file written while the suites ran is counted against lines it did not run with.
+  const after = treeBlobs();
+  const measured = [...before].filter(([file, blob]) => after.get(file) === blob);
+  const changed = before.size - measured.length;
   /** @type {Summary} */
-  const summary = { at: new Date().toISOString(), sha, dirty, passed: status === 0, seconds, ...summed() };
+  const summary = { at: new Date().toISOString(), sha, dirty: dirty || changed > 0, changed, passed: status === 0, seconds, ...summed() };
   fs.writeFileSync(at("measured.json"), JSON.stringify(Object.fromEntries(measured)));
   fs.writeFileSync(at("summary.json"), `${JSON.stringify(summary, null, 1)}\n`);
   print(summary);

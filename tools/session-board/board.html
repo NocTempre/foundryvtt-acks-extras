@@ -225,7 +225,7 @@ function draw(b) {
     const list = el("ul", "cov");
     list.append(...cov.subsystems.map(([name, pct]) => { const li = el("li"), bar = el("i"); bar.style.setProperty("--pct", `${pct}%`); li.append(el("span", null, name), el("b", null, `${pct}%`), bar); return li; }));
     box.replaceChildren(el("h2", null, `Unit-test coverage: ${cov.pct}% of lines in scripts/`),
-      el("p", "note", `Measured ${cov.when}. Comments and blank lines count as lines; browser tests are not counted.${cov.failed ? " Some suites failed in that run, so the figures are short." : ""}`), list);
+      el("p", "note", `Measured ${cov.when}. Comments and blank lines count as lines; browser tests are not counted.${cov.failed ? " Some suites failed in that run, so the figures are short." : ""}${cov.changed ? ` ${cov.changed} file(s) changed while it ran, so their lines may be miscounted.` : ""}`), list);
   }
   document.getElementById("machine").replaceChildren(...b.machine.map((it) => cardOf(it, "machine", open)));
   const tbody = document.querySelector("#walks tbody");
