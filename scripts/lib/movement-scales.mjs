@@ -1,3 +1,4 @@
+// @ts-check
 /* global game */
 
 /**
@@ -30,6 +31,7 @@
  */
 import { citeOf, expectTables, optTable } from "./tables.mjs";
 import { positiveFigure } from "./util.mjs";
+import { isRecord } from "./sheet-rows.mjs";
 import { getMonsterExtras } from "./senses.mjs";
 
 /** The registered document the expedition figures arrive in. */
@@ -38,9 +40,15 @@ export const TRAVEL_DOC = "travel";
 export const EXPEDITION_TABLE = "expedition";
 
 /** The keys of the `expedition` table, each a positive number when read. */
-export const EXPEDITION_KEYS = Object.freeze([
-  "feetPerMilePerDay", "dedicatedHours", "forcedHours", "ancillaryHours", "wildernessFactor",
-]);
+export const EXPEDITION_KEYS = Object.freeze(/** @type {const} */ ([
+  "feetPerMilePerDay",
+  "dedicatedHours",
+  "forcedHours",
+  "ancillaryHours",
+  "wildernessFactor",
+]));
+
+/** @typedef {Record<typeof EXPEDITION_KEYS[number], number|null>} ExpeditionFigures */
 
 /** Declare the expedition table, so an import names it as missing until it lands. */
 export function declareMovementTables() {
@@ -51,12 +59,12 @@ export function declareMovementTables() {
  * The expedition figures the world's table gives (the Judge's override over
  * the import), each null where nothing registered says. Nothing is defaulted:
  * a world with no expedition table prices no day's march.
- * @returns {Record<typeof EXPEDITION_KEYS[number], number|null>}
+ * @returns {ExpeditionFigures}
  */
 export function expeditionFigures() {
   const row = optTable(TRAVEL_DOC, EXPEDITION_TABLE);
-  const read = row && typeof row === "object" ? row : {};
-  return Object.fromEntries(EXPEDITION_KEYS.map((key) => [key, positiveFigure(read[key])]));
+  const read = isRecord(row) ? row : {};
+  return /** @type {ExpeditionFigures} */ (Object.fromEntries(EXPEDITION_KEYS.map((key) => [key, positiveFigure(read[key])])));
 }
 
 /**
@@ -75,13 +83,16 @@ export function expeditionCite() {
  * (its first row where it has none). Each figure that is no positive number is
  * null, so a blank cell never reads as a stationary creature.
  *
- * @param {Actor} actor
+ * @param {{system?: {movement?: {base?: unknown, encounter?: unknown} | null} | null} | null | undefined} actor
  * @returns {{exploration: number|null, combat: number|null, run: number|null}}
  *   exploration per turn, combat and run per round
  */
 export function ownSpeeds(actor) {
-  const rows = getMonsterExtras(actor)?.speeds;
+  /** @type {unknown} */
+  const extras = getMonsterExtras(actor);
+  const rows = /** @type {Array<{type?: unknown, run?: unknown, combat?: unknown} | null> | undefined} */ (isRecord(extras) ? extras["speeds"] : undefined);
   const row = Array.isArray(rows) ? rows.find((r) => r?.type === "land") ?? rows[0] : null;
+  /** @type {{base?: unknown, encounter?: unknown}} */
   const core = actor?.system?.movement ?? {};
   const run = positiveFigure(core.base) ?? positiveFigure(row?.run);
   return { exploration: run, combat: positiveFigure(core.encounter) ?? positiveFigure(row?.combat), run };
@@ -100,11 +111,20 @@ export const SCALES = Object.freeze({
  * the `expedition` table key that holds each one's hours of marching
  * (`hoursKey`). What each costs the character belongs to exhaustion, not here.
  */
-export const TRAVEL_PACE = Object.freeze({
+export const TRAVEL_PACE = /** @type {Readonly<Record<"dedicated" | "forced" | "ancillary", {label: string, hoursKey: "dedicatedHours" | "forcedHours" | "ancillaryHours"}>>} */ (Object.freeze({
   dedicated: { label: "ACKS-LIB.pace.dedicated", hoursKey: "dedicatedHours" },
   forced: { label: "ACKS-LIB.pace.forced", hoursKey: "forcedHours" },
   ancillary: { label: "ACKS-LIB.pace.ancillary", hoursKey: "ancillaryHours" },
-});
+}));
+
+/**
+ * The pace a key names, the dedicated one for an unknown key.
+ * @param {string | null | undefined} pace a key of TRAVEL_PACE
+ * @returns {typeof TRAVEL_PACE[keyof typeof TRAVEL_PACE]}
+ */
+function paceSpec(pace) {
+  return Object.entries(TRAVEL_PACE).find(([key]) => key === pace)?.[1] ?? TRAVEL_PACE.dedicated;
+}
 
 /**
  * What one pace marches: `hours`, and `multiplier` on the dedicated day's
@@ -112,15 +132,16 @@ export const TRAVEL_PACE = Object.freeze({
  * table's own basis, so its multiplier is one whatever is imported; every other
  * pace's is its hours over the dedicated day's. An unknown pace answers as the
  * dedicated one.
+ * @param {string | null | undefined} pace a key of TRAVEL_PACE
  * @returns {{hours: number|null, multiplier: number|null}}
  */
 export function paceFigures(pace) {
-  const spec = Object.hasOwn(TRAVEL_PACE, pace ?? "") ? TRAVEL_PACE[pace] : TRAVEL_PACE.dedicated;
+  const spec = paceSpec(pace);
   const figures = expeditionFigures();
   const hours = figures[spec.hoursKey];
-  const multiplier = spec === TRAVEL_PACE.dedicated
-    ? 1
-    : hours != null && figures.dedicatedHours != null ? hours / figures.dedicatedHours : null;
+  let multiplier = null;
+  if (spec === TRAVEL_PACE.dedicated) multiplier = 1;
+  else if (hours !== null && figures.dedicatedHours !== null) multiplier = hours / figures.dedicatedHours;
   return { hours, multiplier };
 }
 
@@ -131,7 +152,7 @@ export function paceFigures(pace) {
  * pace other than the dedicated one), the miles per hour need the pace's hours
  * as well.
  *
- * @param {number} explorationFeetPerTurn
+ * @param {number | string | null | undefined} explorationFeetPerTurn
  * @param {object} [o]
  * @param {number} [o.multiplier] terrain, road and the like, already combined
  * @param {string} [o.pace] a key of TRAVEL_PACE
@@ -149,7 +170,7 @@ export function expeditionFrom(explorationFeetPerTurn, { multiplier = 1, pace = 
   return {
     explorationFeetPerTurn: round(feet),
     milesPerDay: milesPerDay == null ? null : round(milesPerDay),
-    hexesPerDay: milesPerDay != null && milesPerHex > 0 ? round(milesPerDay / milesPerHex) : null,
+    hexesPerDay: milesPerDay != null && milesPerHex !== null && milesPerHex > 0 ? round(milesPerDay / milesPerHex) : null,
     // Per hour of MARCHING, not per hour of the day — a forced march goes
     // longer, not faster, which dividing by that day's own hours keeps true.
     milesPerHour: milesPerDay != null && spec.hours != null ? round(milesPerDay / spec.hours) : null,
@@ -159,33 +180,59 @@ export function expeditionFrom(explorationFeetPerTurn, { multiplier = 1, pace = 
 /**
  * Exploration speed back out of a day's march — the table read rightwards;
  * null while the feet-to-miles ratio is not imported.
+ * @param {number | string | null | undefined} milesPerDay
+ * @returns {number | null}
  */
 export const explorationFromExpedition = (milesPerDay) => {
   const { feetPerMilePerDay } = expeditionFigures();
   return feetPerMilePerDay == null ? null : Math.max(0, Number(milesPerDay) || 0) * feetPerMilePerDay;
 };
 
-/** Combat and running speeds outdoors, where the ground is open; null while the wilderness scale is not imported. */
+/**
+ * Combat and running speeds outdoors, where the ground is open; null while the wilderness scale is not imported.
+ * @param {number | string | null | undefined} feetPerRound
+ * @returns {number | null}
+ */
 export const inWilderness = (feetPerRound) => {
   const { wildernessFactor } = expeditionFigures();
   return wildernessFactor == null ? null : Math.max(0, Number(feetPerRound) || 0) * wildernessFactor;
 };
 
-/** A lang string from the scale keys, or the key itself where no i18n stands. */
+/** @typedef {{i18n?: {has?: (key: string) => boolean, format?: (key: string, data?: Record<string, unknown>) => string, localize?: (key: string) => string}}} I18nHost */
+
+/**
+ * The game as far as its i18n goes, undefined before the game exists.
+ * @returns {I18nHost | undefined}
+ */
+function i18nHost() {
+  return typeof game === "undefined" ? undefined : /** @type {I18nHost} */ (/** @type {unknown} */ (game));
+}
+
+/**
+ * A lang string from the scale keys, or the key itself where no i18n stands.
+ * @param {string} key
+ * @param {Record<string, unknown>} [data]
+ * @returns {string}
+ */
 function scaleText(key, data) {
   const full = `ACKS-LIB.scale.${key}`;
+  const i18n = i18nHost()?.i18n;
   try {
-    return game?.i18n?.has?.(full) ? game.i18n.format(full, data) : full;
+    return i18n?.has?.(full) ? i18n.format?.(full, data) ?? full : full;
   } catch {
     return full;
   }
 }
 
-/** A pace's name, localized where i18n stands. */
+/**
+ * A pace's name, localized where i18n stands.
+ * @param {string | null | undefined} pace a key of TRAVEL_PACE
+ * @returns {string}
+ */
 function paceName(pace) {
-  const spec = Object.hasOwn(TRAVEL_PACE, pace ?? "") ? TRAVEL_PACE[pace] : TRAVEL_PACE.dedicated;
+  const spec = paceSpec(pace);
   try {
-    return game?.i18n?.localize?.(spec.label) ?? spec.label;
+    return i18nHost()?.i18n?.localize?.(spec.label) ?? spec.label;
   } catch {
     return spec.label;
   }
@@ -203,6 +250,7 @@ function paceName(pace) {
 export function expeditionTip({ pace = "dedicated" } = {}) {
   const { feetPerMilePerDay } = expeditionFigures();
   const { hours } = paceFigures(pace);
+  /** @type {string[]} */
   const parts = [];
   if (feetPerMilePerDay != null) parts.push(scaleText("tip.ratio", { feet: feetPerMilePerDay }));
   if (hours != null) parts.push(scaleText("tip.pace", { pace: paceName(pace), hours }));
@@ -211,5 +259,9 @@ export function expeditionTip({ pace = "dedicated" } = {}) {
   return parts.join(" · ");
 }
 
-/* Two decimals: a speed per hour is rarely whole. */
+/**
+ * Two decimals: a speed per hour is rarely whole.
+ * @param {number} n
+ * @returns {number}
+ */
 const round = (n) => Math.round(n * 100) / 100;

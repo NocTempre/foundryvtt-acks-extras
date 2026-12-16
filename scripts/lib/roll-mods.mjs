@@ -356,6 +356,7 @@ export function kindWords(types) {
  * builds from a step (`status-effects.mjs`).
  * @param {string} label
  * @param {string} [type]  a step's change type (`conditionSteps`)
+ * @returns {string}
  */
 export function kindedLabel(label, type) {
   if (!namesKind(type)) return label;
@@ -372,6 +373,7 @@ export function kindedLabel(label, type) {
  * @param {object} effect
  * @param {string|null} condition
  * @param {string} [type]  the step's change type (`conditionSteps`)
+ * @returns {string}
  */
 export function stepLabel(effect, condition, type) {
   return kindedLabel(lineLabel(stepName(effect, condition)), type);

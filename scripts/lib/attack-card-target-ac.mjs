@@ -1,4 +1,5 @@
-/* global game, Hooks */
+// @ts-check
+/* global Hooks */
 /**
  * The attack card's line naming a condition inside a character target's Armor
  * Class. The system folds a character's condition effects into its prepared
@@ -77,40 +78,64 @@ const text = makeLoc(TARGET_AC_PREFIX);
  * does count come before them as they do on a character. Any other type has
  * none.
  *
- * @param {Actor|null} actor  the target's actor
- * @returns {Array<{name: string, value: number}|{name: string, waived: true, by: Array<{name: string, cite: string}>}>}
+ * @param {import("./conditions.mjs").ActorLike | null} actor  the target's actor
+ * @returns {Array<CountedRow | {name: string, waived: true, by: import("./conditions.mjs").WaiverSource[]}>}
  */
 export function targetAcRows(actor) {
+  if (!actor) return [];
   if (acStepsCounted(actor)) {
     const read = conditionSteps(actor, CONDITION_STEP_KEYS.ac);
     return [...read.steps, ...read.waived].map((step) => ({ name: stepLabel(step.effect, step.condition, step.type), value: step.value }));
   }
-  if (actor?.type !== ACTOR_TYPE.monster) return [];
+  if (actor.type !== ACTOR_TYPE.monster) return [];
   const read = conditionSteps(actor, CONDITION_STEP_KEYS.ac);
   if (!read.waived.length) return [];
   const sources = acWaiverSources(actor);
+  /** @param {{condition: string, effect?: {statuses?: Iterable<string> | null} | null}} step */
   const byOf = (step) => {
     const ids = [step.condition, ...(step.effect?.statuses ?? [])];
     const found = ids.find((id) => sources.get(id)?.length);
-    return (sources.get(found) ?? []).map((s) => ({ ...s }));
+    return (found === undefined ? [] : sources.get(found) ?? []).map((s) => ({ ...s }));
   };
   return [
     ...read.steps.map((step) => ({ name: stepLabel(step.effect, step.condition, step.type), value: step.value })),
-    ...read.waived.map((step) => ({ name: stepLabel(step.effect, step.condition), waived: true, by: byOf(step) })),
+    ...read.waived.map((step) => ({ name: stepLabel(step.effect, step.condition), waived: /** @type {const} */ (true), by: byOf(step) })),
   ];
 }
 
-/** Whether a stamped row is a waived step, which names no figure. */
-const isWaived = (row) => row.waived === true;
+/**
+ * One row of the stamp on a card: a figure, or a waived step with the abilities that waive it. A stamp is stored data, so a source or a row may be null.
+ * @typedef {{name: string, value?: number, waived?: boolean, by?: Array<{name: string, cite?: string} | null>}} StampRow
+ */
 
-/** The abilities a waived row names, each with its page where it has one, as text. */
+/** @typedef {{name: string, value: number}} CountedRow */
+
+/** Whether a stamped row is a waived step, which names no figure. */
+const isWaived = (/** @type {StampRow} */ row) => row.waived === true;
+
+/**
+ * Whether a stamped row is a counted step, with its figure.
+ * @param {StampRow} row
+ * @returns {row is CountedRow}
+ */
+const isCounted = (row) => !isWaived(row) && typeof row.value === "number";
+
+/**
+ * The abilities a waived row names, each with its page where it has one, as text.
+ * @param {StampRow} row
+ * @returns {string}
+ */
 const byText = (row) =>
   (Array.isArray(row.by) ? row.by : [])
-    .filter((b) => b && typeof b.name === "string" && b.name)
+    .flatMap((b) => (b && typeof b.name === "string" && b.name ? [{ name: b.name, cite: b.cite }] : []))
     .map((b) => (b.cite ? text("waivedBy", { name: b.name, cite: b.cite }) : b.name))
     .join(", ");
 
-/** A waived row as the line says it: its name and what waived it, or the name alone where nothing is named. */
+/**
+ * A waived row as the line says it: its name and what waived it, or the name alone where nothing is named.
+ * @param {StampRow} row
+ * @returns {string}
+ */
 const waivedText = (row) => {
   const by = byText(row);
   return by ? text("waivedRow", { name: row.name, by }) : row.name;
@@ -124,23 +149,29 @@ const waivedText = (row) => {
  * without a figure, with what waived it and that ability's page. A stamp that
  * is not `{target, rows}` with at least one usable row draws nothing.
  *
- * @param {{target?: string, rows?: Array<{name: string, value?: number, waived?: boolean, by?: Array<{name: string, cite?: string}>}>}|null} stamp
+ * @param {{target?: string, rows?: Array<StampRow | null>}|null|undefined} stamp
  * @returns {{shown: {text: string, tip: string}, hidden: {text: string, tip: string}}|null}
  */
 export function targetAcLine(stamp) {
-  const rows = (Array.isArray(stamp?.rows) ? stamp.rows : []).filter((r) => r && typeof r.name === "string" && (isWaived(r) || Number.isFinite(r.value)));
+  /** @type {StampRow[]} */
+  const rows = [];
+  for (const r of Array.isArray(stamp?.rows) ? stamp.rows : []) if (r && typeof r.name === "string" && (isWaived(r) || Number.isFinite(r.value))) rows.push(r);
   if (!rows.length) return null;
-  const target = String(stamp.target ?? "");
-  const counted = rows.filter((r) => !isWaived(r));
+  const target = stamp?.target ?? "";
+  const counted = rows.filter(isCounted);
   const waived = rows.filter(isWaived);
   const names = counted.map((r) => r.name).join(", ");
   const waivedLine = waived.length ? text("waived", { rows: waived.map(waivedText).join("; ") }) : "";
-  /** The two sections of one span's text: what the Armor Class counts, then what it does not. */
+  /**
+   * The two sections of one span's text: what the Armor Class counts, then what it does not.
+   * @param {string} countedRows
+   */
   const lineOf = (countedRows) => {
     if (!counted.length) return text("lineAlone", { waived: waivedLine });
     const head = text("line", { rows: countedRows });
     return waived.length ? text("lineJoin", { counted: head, waived: waivedLine }) : head;
   };
+  /** @param {StampRow} row */
   const waivedTip = (row) => {
     const by = byText(row);
     return by ? text("tipWaivedRow", { name: row.name, target, by }) : text("tipWaivedBare", { name: row.name, target });
@@ -165,11 +196,16 @@ export function targetAcLine(stamp) {
   };
 }
 
-/** A span of the line: its class, its visibility mark and its tooltip. */
+/**
+ * A span of the line: its class, its visibility mark and its tooltip.
+ * @param {string} visibility
+ * @param {{text: string, tip: string}} content
+ * @returns {HTMLElement}
+ */
 function span(visibility, { text: face, tip }) {
   const node = el("span", TARGET_AC_CLASS, face);
-  node.dataset.acksVisibility = visibility;
-  node.dataset.tooltipText = tip;
+  node.dataset["acksVisibility"] = visibility;
+  node.dataset["tooltipText"] = tip;
   return node;
 }
 
@@ -178,12 +214,17 @@ function span(visibility, { text: face, tip }) {
  * this element left, then append both spans to the card's footer, making the
  * footer where the card has none. A card with no stamp, or none the stamp
  * draws, is left as it is.
+ *
+ * @param {ChatMessage | null | undefined} message
+ * @param {Element | ArrayLike<Element> | null | undefined} html
  */
 function onRender(message, html) {
-  const flag = message?.flags?.[MODULE_ID]?.[TARGET_AC_FLAG];
+  /** @type {Record<string, Record<string, unknown> | undefined> | undefined} */
+  const flags = message?.flags;
+  const flag = /** @type {Parameters<typeof targetAcLine>[0]} */ (flags?.[MODULE_ID]?.[TARGET_AC_FLAG]);
   const root = elementOf(html);
   const line = targetAcLine(flag);
-  const card = root?.querySelector?.(".attack-throw-card");
+  const card = root?.querySelector(".attack-throw-card");
   if (!line || !card) return;
   for (const old of card.querySelectorAll(`.${TARGET_AC_CLASS}`)) old.remove();
   cardFooter(card).append(span(TARGET_AC_VISIBILITY.shown, line.shown), span(TARGET_AC_VISIBILITY.hidden, line.hidden));
