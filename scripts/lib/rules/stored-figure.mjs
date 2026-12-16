@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * A figure an object at rest stores, computed from rules tables by an update
  * and never by the reader (`docs/lib/DECISIONS.md`, 2026-12-11): the base class
@@ -32,10 +33,49 @@ import { RuleSet } from "./rule-set.mjs";
  */
 export const ABSENT = Object.freeze({ STRIP: "strip", KEEP: "keep", BLANK: "blank" });
 
-/** Throw for a method a subclass must define. */
+/**
+ * A world document a figure lives on: it names itself for a log line and takes an update.
+ *
+ * @typedef {object} FigureDoc
+ * @property {string} [name]
+ * @property {string | null} [id]
+ * @property {(data: object) => Promise<unknown>} update
+ */
+
+/**
+ * What a subclass declares beside the methods.
+ *
+ * @typedef {object} FigureDeclared
+ * @property {string} id
+ * @property {Record<string, string[]>} [tables]
+ */
+
+/**
+ * The figure as its subclass declares it.
+ *
+ * @param {StoredFigure} figure
+ * @returns {StoredFigure & FigureDeclared}
+ */
+const declared = (figure) => /** @type {StoredFigure & FigureDeclared} */ (figure);
+
+/**
+ * Throw for a method a subclass must define.
+ *
+ * @param {StoredFigure} figure
+ * @param {string} name
+ * @returns {never}
+ */
 const abstract = (figure, name) => {
   throw new Error(`StoredFigure: ${figure.constructor.name} does not define ${name}`);
 };
+
+/**
+ * The words a log line calls a document by.
+ *
+ * @param {{name?: string, id?: string | null} | null | undefined} doc
+ * @returns {string}
+ */
+const docLabel = (doc) => doc?.name ?? doc?.id ?? "a document";
 
 /**
  * The abstract figure. `compute` answers `undefined` for a target the figure
@@ -48,11 +88,16 @@ export class StoredFigure {
 
   /** The rules documents `compute` reads: the documents of `tables`, unless the subclass names its own. */
   get set() {
-    this.#set ??= RuleSet.of(Object.keys(this.tables ?? {}), this.id);
+    const { id, tables } = declared(this);
+    this.#set ??= RuleSet.of(Object.keys(tables ?? {}), id);
     return this.#set;
   }
 
-  /** The world documents the figure lives on, as an array or iterable; read again at every pass. */
+  /**
+   * The world documents the figure lives on, as an array or iterable; read again at every pass.
+   *
+   * @returns {Iterable<FigureDoc>}
+   */
   targets() {
     return abstract(this, "targets()");
   }
@@ -61,13 +106,21 @@ export class StoredFigure {
    * The figure `doc` should store, read from the tables synchronously (the
    * keeper has loaded the set), or `undefined` where the figure does not apply
    * to it.
+   *
+   * @param {FigureDoc} _doc
+   * @returns {unknown}
    */
-  compute(doc) {
+  compute(_doc) {
     return abstract(this, "compute(doc)");
   }
 
-  /** The figure `doc` stores now, or `undefined` where it stores none. */
-  read(doc) {
+  /**
+   * The figure `doc` stores now, or `undefined` where it stores none.
+   *
+   * @param {FigureDoc} _doc
+   * @returns {unknown}
+   */
+  read(_doc) {
     return abstract(this, "read(doc)");
   }
 
@@ -77,15 +130,31 @@ export class StoredFigure {
    * `doc` already stores it. `value` `undefined` is the update that removes the
    * figure. Pure: it writes nothing, so an update that writes for another
    * reason merges it into its own write.
+   *
+   * @param {FigureDoc} _doc
+   * @param {unknown} _value
+   * @returns {object | null}
    */
-  update(doc, value) {
+  update(_doc, _value) {
     return abstract(this, "update(doc, value)");
   }
 
-  /** Awaited once at the start of a pass, after the set loads and before any `compute`; for what `compute` needs beyond the tables. */
-  async prepare() {}
+  /**
+   * Awaited once at the start of a pass, after the set loads and before any `compute`; for what `compute` needs beyond the tables.
+   *
+   * @returns {Promise<void>}
+   */
+  prepare() {
+    return Promise.resolve();
+  }
 
-  /** Whether `doc`'s stored figure differs from `value`; by default a comparison of `read(doc)` with it, `undefined` and absent alike. */
+  /**
+   * Whether `doc`'s stored figure differs from `value`; by default a comparison of `read(doc)` with it, `undefined` and absent alike.
+   *
+   * @param {FigureDoc} doc
+   * @param {unknown} value
+   * @returns {boolean}
+   */
   differs(doc, value) {
     return JSON.stringify(this.read(doc) ?? null) !== JSON.stringify(value ?? null);
   }
@@ -96,7 +165,7 @@ export class StoredFigure {
    * one is logged and blocks no other. A figure that writes through something
    * other than one document's update (an effect created or deleted, a batch per
    * parent) overrides it. Resolves to how many targets it wrote.
-   * @param {Array<[object, unknown]>} pairs
+   * @param {Array<[FigureDoc, unknown]>} pairs
    * @returns {Promise<number>}
    */
   async store(pairs) {
@@ -108,7 +177,7 @@ export class StoredFigure {
         await doc.update(data);
         written++;
       } catch (err) {
-        console.error(`acks-extras | the "${this.id}" figure could not be stored on ${doc?.name ?? doc?.id ?? "a document"}`, err);
+        console.error(`acks-extras | the "${declared(this).id}" figure could not be stored on ${docLabel(doc)}`, err);
       }
     }
     return written;

@@ -1,3 +1,5 @@
+// @ts-check
+/* global game */
 /**
  * The rules documents an update reads, and the entry that loads them. A feature
  * names them once, as data (`<feature>/rule-sets.mjs`, turned into sets by
@@ -10,15 +12,41 @@
  */
 import { COMMAND_FRAME, commandRunning, ensure, hasFailed, inHand, missedEntries, TableNotInHand } from "../tables.mjs";
 import { notifyGuidance } from "../notify.mjs";
+import { isRecord } from "../sheet-rows.mjs";
 
-/** Whether a thrown value is a `TableNotInHand`, whichever copy of the registry made it. */
-const isNotInHand = (err) => err instanceof TableNotInHand || err?.name === "TableNotInHand";
+/**
+ * A command as a feature writes it: any function. A wrapped command takes
+ * whatever its caller passes and answers what the command or the refusal does.
+ * @typedef {(...args: never[]) => unknown} Command
+ */
+/** @typedef {(...args: unknown[]) => Promise<unknown>} WrappedCommand */
+
+/**
+ * Whether a thrown value is a `TableNotInHand`, whichever copy of the registry made it.
+ * @param {unknown} err
+ * @returns {err is TableNotInHand}
+ */
+const isNotInHand = (err) => err instanceof TableNotInHand || (isRecord(err) && err["name"] === "TableNotInHand");
+
+/**
+ * Foundry's localizer, or undefined where `game` is not defined (offline tooling).
+ * @returns {typeof game.i18n | undefined}
+ */
+function localizer() {
+  return typeof game === "undefined" ? undefined : game.i18n;
+}
 
 /** `"<set name>\0<docId>\0<site>"` of every census report made, so a call site is reported once per session. */
 const _reported = new Set();
 
 /** How many sets have been made: the last serial given. */
 let _serials = 0;
+
+/**
+ * @param {unknown} id
+ * @returns {id is string}
+ */
+const isDocId = (id) => typeof id === "string" && id !== "";
 
 /**
  * What a refusal carries: the set that refused and the documents that were not
@@ -52,8 +80,7 @@ export function resetRefusals() {
  * @param {RefusalInfo} info
  */
 function warnUnloaded({ docIds }) {
-  const i18n = globalThis.game?.i18n;
-  const text = i18n?.format?.("ACKS-LIB.tables.unloaded", { docs: docIds.join(", ") });
+  const text = localizer()?.format("ACKS-LIB.tables.unloaded", { docs: docIds.join(", ") });
   notifyGuidance("warn", text ?? `acks-extras | the rules tables did not load: ${docIds.join(", ")}`);
 }
 
@@ -82,12 +109,12 @@ export class RuleSet {
   #serial = String(++_serials);
 
   /**
-   * @param {{docs: string[]}} definition the rules document ids the set reads
+   * @param {{docs?: unknown} | null | undefined} definition the rules document ids the set reads
    * @param {string} [name] what a log line calls the set; defaults to the ids joined with `+`
    */
   constructor(definition, name) {
     const docs = definition?.docs;
-    if (!Array.isArray(docs) || !docs.length || docs.some((id) => typeof id !== "string" || !id)) {
+    if (!Array.isArray(docs) || !docs.length || !docs.every(isDocId)) {
       throw new Error("RuleSet: a set names its rules documents as `{ docs: [id, …] }`");
     }
     this.#docs = Object.freeze([...new Set(docs)]);
@@ -114,7 +141,11 @@ export class RuleSet {
     return this.#docs;
   }
 
-  /** Whether the set names `docId`. */
+  /**
+   * Whether the set names `docId`.
+   * @param {string} docId
+   * @returns {boolean}
+   */
   includes(docId) {
     return this.#docs.includes(docId);
   }
@@ -153,21 +184,30 @@ export class RuleSet {
    * frame: a read made beside the command while it awaits, by a hook or a
    * timer, is not charged to it, and an engine that keeps no async frames
    * reports only the reads made before `fn`'s first `await`.
-   * @param {Function} fn the command
+   * @param {Command} fn the command
    * @param {{refuse?: (info: RefusalInfo) => unknown}} [options] `refuse` is the feature's refusal (an `err("tablesUnloaded")` answer, a notification); omitted, a warning with the module's own words and `undefined`
-   * @returns {(...args: any[]) => Promise<any>}
+   * @returns {WrappedCommand}
    */
   command(fn, { refuse = warnUnloaded } = {}) {
+    // eslint-disable-next-line consistent-this, @typescript-eslint/no-this-alias -- the wrapper below is a method whose own `this` is the caller's, so the set is held apart
     const set = this;
     const frame = `${COMMAND_FRAME}${set.#serial}`;
-    return {
+    /** @type {Record<string, WrappedCommand>} */
+    const named = {
+      /**
+       * @this {unknown}
+       * @param {unknown[]} args
+       * @returns {Promise<unknown>}
+       */
       async [frame](...args) {
         await set.load();
         const absent = set.missing();
         if (absent.length) return set.#refuse(refuse, { set, docIds: absent });
         commandRunning(1);
         try {
-          return await fn.apply(this, args);
+          /** @type {unknown} */
+          const outcome = Reflect.apply(fn, this, args);
+          return await outcome;
         } catch (err) {
           if (isNotInHand(err)) return set.#refuse(refuse, { set, docIds: [err.docId] });
           throw err;
@@ -176,17 +216,20 @@ export class RuleSet {
           set.#audit();
         }
       },
-    }[frame];
+    };
+    return /** @type {WrappedCommand} */ (named[frame]);
   }
 
   /**
    * An ApplicationV2 `actions` map with every handler wrapped by `command`. Core
    * calls an action with `this` the application and `(event, target)`; an entry
    * may be a function or `{handler, buttons}`, and its other keys are kept.
-   * @param {Record<string, Function|{handler: Function}>} map
+   * @param {Record<string, Command | {handler: Command}>} map
    * @param {{refuse?: (info: RefusalInfo) => unknown}} [options] as `command`
+   * @returns {Record<string, WrappedCommand | {handler: WrappedCommand}>}
    */
   actions(map, options) {
+    /** @type {Record<string, WrappedCommand | {handler: WrappedCommand}>} */
     const wrapped = {};
     for (const [action, entry] of Object.entries(map)) {
       wrapped[action] = typeof entry === "function" ? this.command(entry, options) : { ...entry, handler: this.command(entry.handler, options) };
@@ -194,7 +237,12 @@ export class RuleSet {
     return wrapped;
   }
 
-  /** Count one refusal (a debug line, never a warning) and answer the feature's own. */
+  /**
+   * Count one refusal (a debug line, never a warning) and answer the feature's own.
+   * @param {(info: RefusalInfo) => unknown} refuse
+   * @param {RefusalInfo} info
+   * @returns {unknown}
+   */
   #refuse(refuse, info) {
     _refusals.push({ set: this.#name, docIds: [...info.docIds] });
     console.debug(`acks-extras | rule set "${this.#name}" refused: not in hand: ${info.docIds.join(", ")}`);
@@ -231,15 +279,22 @@ export function ruleSets(definitions) {
  * would retry it on every draw, and only an explicit load retries one. Keeps
  * `this`.
  * @param {RuleSet} set
- * @param {Function} fn
- * @returns {(...args: any[]) => any}
+ * @param {Command} fn
+ * @returns {(...args: unknown[]) => unknown}
  */
 export function whenInHand(set, fn) {
-  return function (...args) {
+  /**
+   * @this {unknown}
+   * @param {unknown[]} args
+   * @returns {unknown}
+   */
+  return function whenSetInHand(...args) {
     if (!set.inHand()) {
-      if (!set.docs.some(hasFailed)) set.load();
+      if (!set.docs.some(hasFailed)) void set.load();
       return null;
     }
-    return fn.apply(this, args);
+    /** @type {unknown} */
+    const answer = Reflect.apply(fn, this, args);
+    return answer;
   };
 }

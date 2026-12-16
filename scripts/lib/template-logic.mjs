@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * The Foundry-FREE half of the `acks-extras.template` generator: choice rolling
  * and patch resolution, split out so they import under Node and are unit-tested
@@ -28,8 +29,105 @@
 
 import { bandDie, bracketRow } from "./tables.mjs";
 import { setPath } from "./dotted-path.mjs";
+import { isRecord } from "./sheet-rows.mjs";
 
-/** Mulberry32 — a tiny seedable PRNG so tests are deterministic. */
+/** @typedef {Record<string, unknown>} Patch  an importer-built patch or the object it merges into */
+
+/**
+ * One selectable option of an axis, as the template's `system` stores it.
+ * @typedef {object} TemplateOption
+ * @property {string} key
+ * @property {string} [label]
+ * @property {string | null} [nameLabel]
+ * @property {number | null} [rollMin]
+ * @property {number | null} [rollMax]
+ * @property {number | null} [menuBudget]
+ * @property {string} [art]
+ * @property {string} [tint]
+ * @property {Patch} [merge]
+ * @property {(Patch | null)[]} [items]
+ * @property {string} [html]
+ * @property {Patch} [flags]
+ * @property {Patch} [token]
+ */
+
+/**
+ * One axis of a template, as the template's `system` stores it.
+ * @typedef {object} TemplateAxis
+ * @property {string} key
+ * @property {string} [label]
+ * @property {string} [roll]
+ * @property {boolean} [multi]
+ * @property {{from?: string, max?: number | null}} [derive]
+ * @property {string} [default]
+ * @property {{doc?: string, table?: string, by?: string}} [bandsFrom]
+ * @property {TemplateOption[]} [options]
+ */
+
+/**
+ * One cell of a template: the patch for one combination of chosen options.
+ * @typedef {object} TemplateCell
+ * @property {string[]} [by]
+ * @property {string} [key]
+ * @property {Patch} [merge]
+ * @property {(Patch | null)[]} [items]
+ * @property {Patch} [flags]
+ * @property {boolean} [rollHp]
+ * @property {string[]} [dropItemTypes]
+ */
+
+/**
+ * One row of a template's special-ability menu.
+ * @typedef {object} MenuRow
+ * @property {number | null} [min]
+ * @property {number | null} [max]
+ * @property {string} [label]
+ * @property {string} [html]
+ * @property {number | null} [cost]
+ * @property {SubRoll} [sub]
+ */
+
+/**
+ * The GENERATION sub-roll a menu row's own prose enumerates.
+ * @typedef {object} SubRoll
+ * @property {string} [die]
+ * @property {boolean} [twice]
+ * @property {{min?: number | null, max?: number | null, text?: string}[]} [outcomes]
+ */
+
+/**
+ * A template's or family's `system` as these functions read it.
+ * @typedef {object} TemplateSystem
+ * @property {TemplateAxis[]} [axes]
+ * @property {TemplateCell[]} [cells]
+ * @property {{merge?: Patch, flags?: Patch}} [base]
+ * @property {{nameFormat?: string}} [output]
+ * @property {{die?: string, rows?: MenuRow[]}} [menu]
+ */
+
+/** @typedef {Record<string, string | string[]>} Choices  the option key chosen on each axis, the keys on a multi axis */
+/** @typedef {{min: number, max: number}} Band */
+/**
+ * One line of `chooseAxes`' log: `option` is absent where the axis stayed unchosen.
+ * @typedef {object} LogEntry
+ * @property {string} axis
+ * @property {string} [option]
+ * @property {string} source
+ * @property {boolean | string[]} [unavailable]
+ * @property {number} [roll]
+ * @property {string} [die]
+ */
+/** @typedef {() => number} Rng */
+/** @typedef {{bandOf?: BandOf | null | undefined, carryOf?: CarryOf | null | undefined}} Resolvers  the registry's band and carry resolvers */
+/** @typedef {(axis: TemplateAxis, option: TemplateOption, choices: Choices) => Band | null} BandOf */
+/** @typedef {(axis: TemplateAxis, option: TemplateOption, choices: Choices) => boolean | null} CarryOf */
+
+/**
+ * Mulberry32 — a tiny seedable PRNG so tests are deterministic.
+ * @param {number} seed
+ * @returns {Rng}
+ */
+/* eslint-disable no-bitwise, no-magic-numbers, operator-assignment -- Mulberry32 is 32-bit integer arithmetic, its constants are the algorithm's, and `t ^ (...)` does not fold into `^=` */
 export function seededRng(seed) {
   let a = seed >>> 0;
   return () => {
@@ -40,13 +138,31 @@ export function seededRng(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+/* eslint-enable no-bitwise, no-magic-numbers, operator-assignment */
 
-/** Roll a "NdM" die string. Unparseable → null (caller falls back to uniform). */
+/**
+ * `text`, or `fallback` where `text` is missing or empty (`??` would keep the empty string).
+ * @param {string | null | undefined} text
+ * @param {string} fallback
+ * @returns {string}
+ */
+const orText = (text, fallback) => (text == null || text === "" ? fallback : text);
+
+/** A "NdM" die string: the count (optional) and the faces. */
+const DIE_PATTERN = /^(?<count>\d*)d(?<faces>\d+)$/iu;
+
+/**
+ * Roll a "NdM" die string. Unparseable → null (caller falls back to uniform).
+ * @param {string | null | undefined} die
+ * @param {Rng} [rng]
+ * @returns {number | null}
+ */
 export function rollDie(die, rng = Math.random) {
-  const m = /^(\d*)d(\d+)$/i.exec(String(die ?? "").trim());
+  const m = DIE_PATTERN.exec((die ?? "").trim());
   if (!m) return null;
-  const count = Math.max(1, parseInt(m[1] || "1", 10));
-  const faces = parseInt(m[2], 10);
+  const [, countText, facesText] = m;
+  const count = Math.max(1, countText ? parseInt(countText, 10) : 1);
+  const faces = parseInt(facesText ?? "", 10);
   if (!faces) return null;
   let sum = 0;
   for (let i = 0; i < count; i++) sum += 1 + Math.floor(rng() * faces);
@@ -56,23 +172,36 @@ export function rollDie(die, rng = Math.random) {
 /**
  * Roll a die with an optional flat modifier ("1d4+1", "2d4", "3"). A bare
  * whole number is itself. Unparseable → null.
+ * @param {string | number | null | undefined} expr
+ * @param {Rng} [rng]
+ * @returns {number | null}
  */
 export function rollDice(expr, rng = Math.random) {
-  const s = String(expr ?? "").replace(/\s+/g, "");
-  if (/^\d+$/.test(s)) return parseInt(s, 10);
-  const m = /^(\d*d\d+)([+-]\d+)?$/i.exec(s);
+  const s = String(expr ?? "").replace(/\s+/gu, "");
+  if (/^\d+$/u.test(s)) return parseInt(s, 10);
+  const m = /^(?<die>\d*d\d+)(?<modifier>[+-]\d+)?$/iu.exec(s);
   if (!m) return null;
   const v = rollDie(m[1], rng);
   return v == null ? null : v + (m[2] ? parseInt(m[2], 10) : 0);
 }
 
-/** The faces of a "NdM" string ("1d100" → 100); null when unparseable. */
+/**
+ * The faces of a "NdM" string ("1d100" → 100); null when unparseable.
+ * @param {string | null | undefined} die
+ * @returns {number | null}
+ */
 const facesOf = (die) => {
-  const m = /^(\d*)d(\d+)$/i.exec(String(die ?? "").trim());
-  return m ? parseInt(m[2], 10) : null;
+  const faces = DIE_PATTERN.exec((die ?? "").trim())?.[2];
+  return faces === undefined ? null : parseInt(faces, 10);
 };
 
-/** Does a printed band {rollMin, rollMax} contain v? Open ends are open. */
+/**
+ * Does a printed band {rollMin, rollMax} contain v? Open ends are open.
+ * @param {TemplateOption} opt
+ * @param {number} v
+ * @param {number | null} faces
+ * @returns {boolean}
+ */
 const inBand = (opt, v, faces) => {
   const min = opt.rollMin ?? 1;
   const max = opt.rollMax ?? faces ?? Infinity;
@@ -83,10 +212,13 @@ const inBand = (opt, v, faces) => {
  * Pick one option of one axis: the axis die over the options' bands when both
  * exist, else uniform. Returns
  * `{option, roll}` (roll null for uniform picks). Empty axes return null.
+ * @param {TemplateAxis | null | undefined} axis
+ * @param {Rng} [rng]
+ * @returns {{option: TemplateOption | undefined, roll: number | null} | null}
  */
 export function rollOption(axis, rng = Math.random) {
   const options = axis?.options ?? [];
-  if (!options.length) return null;
+  if (!axis || !options.length) return null;
   const banded = options.some((o) => o.rollMin != null || o.rollMax != null);
   if (axis.roll && banded) {
     const v = rollDie(axis.roll, rng);
@@ -115,10 +247,12 @@ export const ROLL_PIN = "$roll";
  * to an invented uniform roll. The schema fills every axis with blank strings,
  * and all-blank is "not banded". Written once so no caller tests the object's
  * truthiness.
+ * @param {TemplateAxis | null | undefined} axis
+ * @returns {boolean}
  */
 export function axisIsBanded(axis) {
   const from = axis?.bandsFrom;
-  return !!(from && (String(from.doc ?? "").trim() || String(from.table ?? "").trim() || String(from.by ?? "").trim()));
+  return Boolean(from && ((from.doc ?? "").trim() || (from.table ?? "").trim() || (from.by ?? "").trim()));
 }
 
 /** The key the importer gives the Role axis (`roleAxis` in importer/leader-roles.mjs). */
@@ -129,13 +263,20 @@ const ROLE_AXIS_KEY = "role";
  * axis that names a default offers it where a table banded the options, or where
  * it is the Role axis, which has no table and rolls an even pick among the roles
  * that stand for the chosen variant, the default included.
+ * @param {TemplateAxis | null | undefined} axis
+ * @returns {boolean}
  */
 export function axisOffersRoll(axis) {
-  return !axis?.multi && !!axis?.default && (axisIsBanded(axis) || axis?.key === ROLE_AXIS_KEY);
+  return !axis?.multi && Boolean(axis?.default) && (axisIsBanded(axis) || axis?.key === ROLE_AXIS_KEY);
 }
 
-/** A band as a resolver may hand it back: whole numbers, `min <= max`. */
-const validBand = (band) => !!band && Number.isInteger(band.min) && Number.isInteger(band.max) && band.min <= band.max;
+/**
+ * A band as a resolver may hand it back: whole numbers, `min <= max`.
+ * @param {{min?: unknown, max?: unknown} | null | undefined} band
+ * @returns {band is Band}
+ */
+const validBand = (band) =>
+  band != null && typeof band.min === "number" && Number.isInteger(band.min) && typeof band.max === "number" && Number.isInteger(band.max) && band.min <= band.max;
 
 /**
  * Roll one axis whose options take per-variant bands (`bandsFrom`): a die over
@@ -147,13 +288,19 @@ const validBand = (band) => !!band && Number.isInteger(band.min) && Number.isInt
  * (`roll` and `die` null when no band and no die give one). Never the uniform
  * fallback, which would invent a distribution the page does not print. The
  * caller applies the axis's default to a gap.
+ * @param {TemplateAxis} axis
+ * @param {TemplateOption[] | null | undefined} options
+ * @param {Choices} choices
+ * @param {BandOf | null | undefined} bandOf
+ * @param {Rng} [rng]
+ * @returns {{option: TemplateOption | null, roll: number | null, die: string | null}}
  */
 export function rollBandedOption(axis, options, choices, bandOf, rng = Math.random) {
-  const named = String(axis?.roll ?? "").trim();
-  const bands = (axis?.options ?? []).map((o) => bandOf?.(axis, o, choices)).filter(validBand);
-  const die = named || bandDie(bands);
+  const named = (axis.roll ?? "").trim();
+  const bands = (axis.options ?? []).map((o) => bandOf?.(axis, o, choices)).filter(validBand);
+  const die = named === "" ? bandDie(bands) : named;
   const roll = rollDie(die, rng);
-  if (roll == null) return { option: null, roll: null, die: die || null };
+  if (roll == null) return { option: null, roll: null, die: die === "" ? null : die };
   const option = (options ?? []).find((o) => {
     const band = bandOf?.(axis, o, choices);
     return validBand(band) && roll >= band.min && roll <= band.max;
@@ -166,27 +313,34 @@ export function rollBandedOption(axis, options, choices, bandOf, rng = Math.rand
  * which base value it reads (`derive.from`, e.g. "hd") and its cap; options
  * with numeric keys are matched to the clamped value, taking the closest
  * option that does not exceed it.
+ * @param {TemplateAxis | null | undefined} axis
+ * @param {Record<string, unknown> | null | undefined} baseValues
+ * @returns {TemplateOption | null}
  */
 export function deriveOption(axis, baseValues) {
   const from = axis?.derive?.from;
-  if (!from) return null;
+  if (!axis || !from) return null;
   const raw = baseValues?.[from];
   if (raw == null || Number.isNaN(Number(raw))) return null;
-  const max = axis.derive.max ?? Infinity;
+  const max = axis.derive?.max ?? Infinity;
   const value = Math.min(Number(raw), max);
   const numeric = (axis.options ?? [])
     .map((o) => ({ o, n: Number(o.key) }))
     .filter((x) => !Number.isNaN(x.n))
     .sort((a, b) => a.n - b.n);
-  if (!numeric.length) return null;
-  let best = numeric[0].o;
+  const [first] = numeric;
+  if (!first) return null;
+  let best = first.o;
   for (const { o, n } of numeric) if (n <= value) best = o;
   return best;
 }
 
-/** Does an option carry a patch of its own (merge, items or flags)? */
-const hasOwnPatch = (o) =>
-  Object.keys(o?.merge ?? {}).length > 0 || (o?.items ?? []).length > 0 || Object.keys(o?.flags ?? {}).length > 0;
+/**
+ * Does an option carry a patch of its own (merge, items or flags)?
+ * @param {TemplateOption} o
+ * @returns {boolean}
+ */
+const hasOwnPatch = (o) => Object.keys(o.merge ?? {}).length > 0 || (o.items ?? []).length > 0 || Object.keys(o.flags ?? {}).length > 0;
 
 /**
  * Can this option be chosen beside the choices already made? An option that
@@ -200,19 +354,25 @@ const hasOwnPatch = (o) =>
  * resolver, no table or no choice on the `by` axis yet, only the default stands.
  * The band gate comes first, so an option's own patch never defeats a blank
  * band; an option with a band then meets the cell rule above as any other.
+ * @param {TemplateSystem | null | undefined} system
+ * @param {TemplateAxis} axis
+ * @param {TemplateOption | null | undefined} option
+ * @param {Choices} [choices]
+ * @param {BandOf | null} [bandOf]
+ * @returns {boolean}
  */
 export function optionAvailable(system, axis, option, choices = {}, bandOf = null) {
   if (!option) return false;
-  if (axis?.default && option.key === axis.default) return true;
+  if (axis.default && option.key === axis.default) return true;
   if (axisIsBanded(axis) && !validBand(bandOf?.(axis, option, choices))) return false;
   if (hasOwnPatch(option)) return true;
   const cells = (system?.cells ?? []).filter((c) => (c.by ?? []).includes(axis.key));
   if (!cells.length) return true;
   return cells.some((cell) => {
-    const parts = String(cell.key ?? "").split("|");
+    const parts = (cell.key ?? "").split("|");
     return (cell.by ?? []).every((axisKey, i) => {
       if (axisKey === axis.key) return parts[i] === option.key;
-      const chosen = choices?.[axisKey];
+      const chosen = choices[axisKey];
       return chosen == null || chosen === "" || parts[i] === chosen;
     });
   });
@@ -223,6 +383,11 @@ export function optionAvailable(system, axis, option, choices = {}, bandOf = nul
  * most one of its options is available there (`optionAvailable`), so the sheet
  * leaves the axis out. A multi axis and an axis that derives from a base
  * always offer one.
+ * @param {TemplateSystem | null | undefined} system
+ * @param {TemplateAxis | null | undefined} axis
+ * @param {Choices} [choices]
+ * @param {BandOf | null} [bandOf]
+ * @returns {boolean}
  */
 export function axisOffersChoice(system, axis, choices = {}, bandOf = null) {
   if (!axis || axis.multi || axis.derive?.from) return true;
@@ -236,13 +401,19 @@ export function axisOffersChoice(system, axis, choices = {}, bandOf = null) {
  * alone (its default aside). Either way a `carryOf` that answers `false` for
  * the option (see `carryOf` in `chooseAxes`) takes it out. An option that does
  * not stand is MARKED to a Judge and never rolled; it is not refused.
+ * @param {TemplateSystem | null | undefined} system
+ * @param {TemplateAxis} axis
+ * @param {TemplateOption | null | undefined} option
+ * @param {Choices} [choices]
+ * @param {Resolvers} [resolvers]
+ * @returns {boolean}
  */
 export function optionStands(system, axis, option, choices = {}, { bandOf = null, carryOf = null } = {}) {
   if (!option) return false;
-  const gated = axis?.multi
-    ? !axisIsBanded(axis) || (axis.default && option.key === axis.default) || validBand(bandOf?.(axis, option, choices))
+  const gated = axis.multi
+    ? !axisIsBanded(axis) || (Boolean(axis.default) && option.key === axis.default) || validBand(bandOf?.(axis, option, choices))
     : optionAvailable(system, axis, option, choices, bandOf);
-  return !!gated && carryOf?.(axis, option, choices) !== false;
+  return gated && carryOf?.(axis, option, choices) !== false;
 }
 
 /**
@@ -254,11 +425,17 @@ export function optionStands(system, axis, option, choices = {}, { bandOf = null
  * Each row also carries `tip`: `cite` (the template's page reference, see
  * `templateCite`) on an unavailable row and "" on any other, so a pin control
  * that can host a tooltip says where the missing figures print.
+ * @param {TemplateSystem | null | undefined} system
+ * @param {TemplateAxis | null | undefined} axis
+ * @param {Choices} [choices]
+ * @param {Resolvers & {mark?: (label: string) => string, cite?: string}} [listing]
+ * @returns {{key: string, label: string, unavailable: boolean, tip: string}[]}
  */
 export function pinOptionRows(system, axis, choices = {}, { bandOf = null, carryOf = null, mark = (label) => label, cite = "" } = {}) {
-  return (axis?.options ?? []).map((o) => {
+  if (!axis) return [];
+  return (axis.options ?? []).map((o) => {
     const unavailable = !optionStands(system, axis, o, choices, { bandOf, carryOf });
-    const label = o.label || o.key;
+    const label = orText(o.label, o.key);
     return { key: o.key, label: unavailable ? mark(label) : label, unavailable, tip: unavailable ? cite : "" };
   });
 }
@@ -268,9 +445,12 @@ export function pinOptionRows(system, axis, choices = {}, { bandOf = null, carry
  * `flags["acks-extras"].cookbook` value: the trimmed `cite`, or "" when the
  * template was built by hand or the value is not text. Shown as a tooltip and
  * never composed into a sentence.
+ * @param {unknown} cookbook
+ * @returns {string}
  */
 export function templateCite(cookbook) {
-  return typeof cookbook?.cite === "string" ? cookbook.cite.trim() : "";
+  const cite = isRecord(cookbook) ? cookbook["cite"] : null;
+  return typeof cite === "string" ? cite.trim() : "";
 }
 
 /**
@@ -298,19 +478,21 @@ export function templateCite(cookbook) {
  * offers its default alone. `carryOf(axis, option, choices)` answers `false` for
  * an option the variant's tables say the choices cannot carry, and `true` or
  * null otherwise; it marks and never removes a pin.
+ * @param {TemplateSystem | null | undefined} system
+ * @param {{pinned?: Record<string, string | string[] | null | undefined>, baseValues?: Record<string, unknown>, rng?: Rng, bandOf?: BandOf | null, carryOf?: CarryOf | null, noRoll?: string[]}} [options]
+ * @returns {{choices: Choices, log: LogEntry[]}}
  */
 export function chooseAxes(system, { pinned = {}, baseValues = {}, rng = Math.random, bandOf = null, carryOf = null, noRoll = [] } = {}) {
+  /** @type {Choices} */
   const choices = {};
+  /** @type {LogEntry[]} */
   const log = [];
   for (const axis of system?.axes ?? []) {
-    const banded = axisIsBanded(axis);
-    const stands = (o) => optionStands(system, axis, o, choices, { bandOf, carryOf });
-    const options = (axis.options ?? []).filter(stands);
+    const options = (axis.options ?? []).filter((o) => optionStands(system, axis, o, choices, { bandOf, carryOf }));
     // Multi-select axes are OPT-IN add-ons: apply exactly what was pinned
     // (a known key, standing or not), never roll a default.
     if (axis.multi) {
-      const pins = Array.isArray(pinned[axis.key]) ? pinned[axis.key] : pinned[axis.key] != null ? [pinned[axis.key]] : [];
-      const keys = pins.filter((k) => (axis.options ?? []).some((o) => o.key === k));
+      const keys = keysOf(pinned[axis.key]).filter((k) => (axis.options ?? []).some((o) => o.key === k));
       if (keys.length) {
         choices[axis.key] = keys;
         const marked = keys.filter((k) => !options.some((o) => o.key === k));
@@ -318,58 +500,105 @@ export function chooseAxes(system, { pinned = {}, baseValues = {}, rng = Math.ra
       }
       continue;
     }
-    let option = null;
-    let source = null;
-    let roll = null;
-    let die = null;
-    let marked = false;
-    const mustRoll = pinned[axis.key] === ROLL_PIN;
-    if (pinned[axis.key] != null && !mustRoll) {
-      option = (axis.options ?? []).find((o) => o.key === pinned[axis.key]) ?? null;
-      if (option) {
-        source = "pinned";
-        marked = !options.includes(option);
-      }
-    }
-    if (!options.length && !option) continue;
-    if (!option && !mustRoll) {
-      option = deriveOption({ ...axis, options }, baseValues);
-      if (option) source = "derived";
-    }
-    if (!option && axis.default && !mustRoll) {
-      option = options.find((o) => o.key === axis.default) ?? null;
-      if (option) source = "default";
-    }
-    if (!option && !mustRoll && noRoll.includes(axis.key)) {
-      log.push({ axis: axis.key, source: "none" });
-      continue;
-    }
-    if (!option && banded) {
-      const r = rollBandedOption(axis, options, choices, bandOf, rng);
-      roll = r.roll;
-      die = r.die;
-      option = r.option;
-      if (option) source = "rolled";
-      else {
-        // A gap: the default when the axis names one, else the axis stays unchosen.
-        option = axis.default ? options.find((o) => o.key === axis.default) ?? null : null;
-        if (!option) {
-          log.push({ axis: axis.key, source: "gap", ...(roll != null ? { roll } : {}), ...(die ? { die } : {}) });
-          continue;
-        }
-        source = "gap";
-      }
-    } else if (!option) {
-      const r = rollOption({ ...axis, options }, rng);
-      option = r?.option ?? null;
-      roll = r?.roll ?? null;
-      if (option) source = roll != null ? "rolled" : "uniform";
-    }
-    if (!option) continue;
-    choices[axis.key] = option.key;
-    log.push({ axis: axis.key, option: option.key, source, ...(marked ? { unavailable: true } : {}), ...(roll != null ? { roll } : {}), ...(die ? { die } : {}) });
+    const entry = chooseSingleAxis(axis, options, pinned[axis.key], choices, { baseValues, rng, bandOf, noRoll });
+    if (!entry) continue;
+    log.push(entry);
+    if (entry.option !== undefined) choices[axis.key] = entry.option;
   }
   return { choices, log };
+}
+
+/**
+ * The option keys a pin names: a multi axis's array, a single key as a one-key
+ * list, nothing as an empty one.
+ * @param {string | string[] | null | undefined} pin
+ * @returns {string[]}
+ */
+function keysOf(pin) {
+  if (Array.isArray(pin)) return pin;
+  return pin == null ? [] : [pin];
+}
+
+/**
+ * One log entry of `chooseAxes`: the axis, the option when one was chosen, how
+ * it was chosen, and the roll and die where they were thrown.
+ * @param {string} axis
+ * @param {TemplateOption | null} option
+ * @param {string} source
+ * @param {{roll?: number | null, die?: string | null, unavailable?: boolean}} [extra]
+ * @returns {LogEntry}
+ */
+function entryOf(axis, option, source, { roll = null, die = null, unavailable = false } = {}) {
+  return {
+    axis,
+    ...(option ? { option: option.key } : {}),
+    source,
+    ...(unavailable ? { unavailable } : {}),
+    ...(roll != null ? { roll } : {}),
+    ...(die ? { die } : {}),
+  };
+}
+
+/**
+ * The option an unrolled axis settles on: derived off the base actor's values,
+ * else the axis's default, among the options that stand.
+ * @param {TemplateAxis} axis
+ * @param {TemplateOption[]} options
+ * @param {Record<string, unknown>} baseValues
+ * @returns {{option: TemplateOption, source: string} | null}
+ */
+function settledOption(axis, options, baseValues) {
+  const derived = deriveOption({ ...axis, options }, baseValues);
+  if (derived) return { option: derived, source: "derived" };
+  const named = axis.default ? options.find((o) => o.key === axis.default) : undefined;
+  return named ? { option: named, source: "default" } : null;
+}
+
+/**
+ * Roll an axis over the options that stand: its printed bands where it takes
+ * them per variant (a roll outside every band takes the default, else leaves
+ * the axis unchosen and logs the gap), else the axis die or uniform.
+ * @param {TemplateAxis} axis
+ * @param {TemplateOption[]} options
+ * @param {Choices} choices
+ * @param {{rng: Rng, bandOf: BandOf | null}} dice
+ * @returns {LogEntry | null}
+ */
+function rollAxis(axis, options, choices, { rng, bandOf }) {
+  if (axisIsBanded(axis)) {
+    const r = rollBandedOption(axis, options, choices, bandOf, rng);
+    if (r.option) return entryOf(axis.key, r.option, "rolled", r);
+    const fallback = axis.default ? (options.find((o) => o.key === axis.default) ?? null) : null;
+    return entryOf(axis.key, fallback, "gap", r);
+  }
+  const r = rollOption({ ...axis, options }, rng);
+  if (!r?.option) return null;
+  return entryOf(axis.key, r.option, r.roll != null ? "rolled" : "uniform", r);
+}
+
+/**
+ * Choose one single-pick axis: pinned > derived > default > rolled. A pin of an
+ * unknown key falls through; `ROLL_PIN` skips derive and default; an axis key in
+ * `noRoll` that nothing settles is logged `none`. Null where the axis has no
+ * option that stands and no pin, or no roll gave an option.
+ * @param {TemplateAxis} axis
+ * @param {TemplateOption[]} options  the options that stand beside `choices`
+ * @param {string | string[] | null | undefined} pin
+ * @param {Choices} choices
+ * @param {{baseValues: Record<string, unknown>, rng: Rng, bandOf: BandOf | null, noRoll: string[]}} ctx
+ * @returns {LogEntry | null}
+ */
+function chooseSingleAxis(axis, options, pin, choices, { baseValues, rng, bandOf, noRoll }) {
+  const mustRoll = pin === ROLL_PIN;
+  const pinnedOption = pin != null && !mustRoll ? (axis.options ?? []).find((o) => o.key === pin) : undefined;
+  if (pinnedOption) return entryOf(axis.key, pinnedOption, "pinned", { unavailable: !options.includes(pinnedOption) });
+  if (!options.length) return null;
+  if (!mustRoll) {
+    const settled = settledOption(axis, options, baseValues);
+    if (settled) return entryOf(axis.key, settled.option, settled.source);
+    if (noRoll.includes(axis.key)) return { axis: axis.key, source: "none" };
+  }
+  return rollAxis(axis, options, choices, { rng, bandOf });
 }
 
 /**
@@ -378,11 +607,16 @@ export function chooseAxes(system, { pinned = {}, baseValues = {}, rng = Math.ra
  * enumerated outcome per roll. Returns `{die, twice, rolls, texts}` or null (no
  * sub, unmatched roll — graceful, the Judge reads the prose). Never recurses:
  * an outcome that itself calls for a further roll stays text.
+ * @param {SubRoll | null | undefined} sub
+ * @param {Rng} [rng]
+ * @returns {{die: string, twice: boolean, rolls: number[], texts: string[]} | null}
  */
 export function resolveSubRoll(sub, rng = Math.random) {
   const outcomes = Array.isArray(sub?.outcomes) ? sub.outcomes : [];
   if (!sub?.die || !outcomes.length) return null;
+  /** @type {number[]} */
   const rolls = [];
+  /** @type {string[]} */
   const texts = [];
   for (let i = 0; i < (sub.twice ? 2 : 1); i++) {
     const v = rollDie(sub.die, rng);
@@ -391,30 +625,57 @@ export function resolveSubRoll(sub, rng = Math.random) {
     const hit = outcomes.find((o) => v >= (o.min ?? 1) && v <= (o.max ?? o.min ?? Infinity));
     if (hit?.text) texts.push(hit.text);
   }
-  return texts.length ? { die: sub.die, twice: !!sub.twice, rolls, texts } : null;
+  return texts.length ? { die: sub.die, twice: Boolean(sub.twice), rolls, texts } : null;
 }
+
+/**
+ * The slots a menu row costs: one where it names none.
+ * @param {MenuRow} r
+ * @returns {number}
+ */
+const costOf = (r) => (r.cost == null || r.cost === 0 ? 1 : r.cost);
+
+/**
+ * Whether a row not yet chosen still fits what is left of the budget.
+ * @param {MenuRow[]} rows
+ * @param {MenuRow[]} chosen
+ * @param {number} spent
+ * @param {number} budget
+ * @returns {boolean}
+ */
+const anyAffordable = (rows, chosen, spent, budget) => rows.some((r) => !chosen.includes(r) && spent + costOf(r) <= budget);
+
+/** How many rolls `rollMenu` spends looking for rows that fit its budget. */
+const MENU_ATTEMPTS = 60;
 
 /**
  * Roll the special-ability MENU: its die over the rows' bands when the menu
  * carries one, else uniform, spending `budget` slots against each row's slot
  * cost (default 1, and a cost may be fractional). Distinct rows only. Returns `{picks, rolls}` — each pick is a COPY of its
  * row, carrying `subResult` when the row's own sub-roll resolved.
+ * @param {TemplateSystem["menu"] | null | undefined} menu
+ * @param {number} budget
+ * @param {Rng} [rng]
+ * @returns {{picks: (MenuRow & {subResult?: ReturnType<typeof resolveSubRoll>})[], rolls: (number | null)[]}}
  */
 export function rollMenu(menu, budget, rng = Math.random) {
   const rows = menu?.rows ?? [];
+  /** @type {MenuRow[]} */
   const chosen = [];
+  /** @type {(MenuRow & {subResult?: ReturnType<typeof resolveSubRoll>})[]} */
   const picks = [];
+  /** @type {(number | null)[]} */
   const rolls = [];
-  if (!rows.length || !(budget > 0)) return { picks, rolls };
-  const costOf = (r) => (r.cost == null || r.cost === 0 ? 1 : r.cost);
+  if (!menu || !rows.length || !(budget > 0)) return { picks, rolls };
   let spent = 0;
   const banded = menu.die && rows.some((r) => r.min != null || r.max != null);
-  for (let attempts = 0; attempts < 60 && spent < budget; attempts++) {
-    let row = null;
+  for (let attempts = 0; attempts < MENU_ATTEMPTS && spent < budget; attempts++) {
+    /** @type {MenuRow | null | undefined} */
+    let row;
     if (banded) {
       const v = rollDie(menu.die, rng);
       rolls.push(v);
-      row = bracketRow(rows, v) ?? null;
+      row = v == null ? null : /** @type {MenuRow | null | undefined} */ (bracketRow(rows, v));
     } else {
       const unpicked = rows.filter((r) => !chosen.includes(r));
       if (!unpicked.length) break;
@@ -427,19 +688,25 @@ export function rollMenu(menu, budget, rng = Math.random) {
     picks.push({ ...row, ...(subResult ? { subResult } : {}) });
     spent += costOf(row);
     // Nothing affordable remains → stop instead of burning attempts.
-    if (!rows.some((r) => !chosen.includes(r) && spent + costOf(r) <= budget)) break;
+    if (!anyAffordable(rows, chosen, spent, budget)) break;
   }
   return { picks, rolls };
 }
-
-const isPlain = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 
 /**
  * A RELATIVE leaf: `{"$add": -1}` adjusts the existing numeric value instead
  * of replacing it, for a modifier template applied to a base actor. A
  * non-numeric existing value takes the delta as its value.
+ * @param {unknown} v
+ * @returns {v is {$add: number}}
  */
-const isRelative = (v) => isPlain(v) && Object.keys(v).length === 1 && typeof v.$add === "number";
+const isRelative = (v) => isRecord(v) && Object.keys(v).length === 1 && typeof v["$add"] === "number";
+
+/**
+ * @param {unknown} existing
+ * @param {{$add: number}} v
+ * @returns {number}
+ */
 const applyRelative = (existing, v) => {
   const base = Number(existing);
   return (Number.isFinite(base) ? base : 0) + v.$add;
@@ -450,31 +717,49 @@ const applyRelative = (existing, v) => {
  * keys ("details.morale") expand; plain objects merge recursively; scalars and
  * arrays REPLACE (later axes are more specific); `{"$add": n}` leaves adjust.
  * Pure — no foundry.utils.
+ * @param {Patch} target
+ * @param {Patch | null | undefined} patch
+ * @returns {Patch} `target`
  */
 export function mergePatch(target, patch) {
   for (const [k, v] of Object.entries(patch ?? {})) {
+    const existing = target[k];
     if (k.includes(".")) {
-      const parts = k.split(".");
-      if (isRelative(v)) {
-        let cur = target;
-        for (const p of parts.slice(0, -1)) {
-          if (typeof cur[p] !== "object" || cur[p] === null || Array.isArray(cur[p])) cur[p] = {};
-          cur = cur[p];
-        }
-        const last = parts[parts.length - 1];
-        cur[last] = applyRelative(cur[last], v);
-      } else {
-        setPath(target, k, structuredClone(v));
-      }
+      if (isRelative(v)) addAtPath(target, k, v);
+      else setPath(target, k, structuredClone(v));
     } else if (isRelative(v)) {
-      target[k] = applyRelative(target[k], v);
-    } else if (isPlain(v) && isPlain(target[k])) {
-      mergePatch(target[k], v);
+      target[k] = applyRelative(existing, v);
+    } else if (isRecord(v) && isRecord(existing)) {
+      mergePatch(existing, v);
     } else {
       target[k] = structuredClone(v);
     }
   }
   return target;
+}
+
+/**
+ * Apply a relative leaf at a dotted path, making a plain object of any step that is not one.
+ * @param {Patch} target
+ * @param {string} path
+ * @param {{$add: number}} v
+ */
+function addAtPath(target, path, v) {
+  const parts = path.split(".");
+  const last = parts.pop() ?? path;
+  let cur = target;
+  for (const p of parts) {
+    const next = cur[p];
+    if (isRecord(next)) {
+      cur = next;
+    } else {
+      /** @type {Patch} */
+      const fresh = {};
+      cur[p] = fresh;
+      cur = fresh;
+    }
+  }
+  cur[last] = applyRelative(cur[last], v);
 }
 
 /**
@@ -488,77 +773,152 @@ export function mergePatch(target, patch) {
  * carry (sheet extras and token size). A matching cell's `dropItemTypes` takes
  * every item of those types out of the payload, whichever axis or cell added
  * it.
+ * @param {TemplateSystem | null | undefined} system
+ * @param {Choices | null | undefined} choices
+ * @param {{baseName?: string, templateName?: string}} [names]
+ * @returns {{name: string, system: Patch, items: (Patch | null)[], htmlParts: string[], art: string, tint: string, flags: Patch, token: Patch, rollHp: boolean}}
  */
 export function resolveActor(system, choices, { baseName = "", templateName = "" } = {}) {
   // The template's FIXED foundation first (printed plain rows), then axes.
-  const merged = mergePatch({}, system?.base?.merge);
-  const items = [];
-  const htmlParts = [];
-  const flags = mergePatch({}, system?.base?.flags);
-  const token = {};
-  let art = "";
-  let tint = "";
-  let rollHp = false;
-  const drop = new Set();
-  const chosen = [];
-  for (const axis of system?.axes ?? []) {
-    // A multi axis contributes EVERY selected option, in option-list order
-    // (stacked add-ons); a single axis contributes exactly one.
-    const raw = choices?.[axis.key];
-    const keys = Array.isArray(raw) ? raw : raw != null ? [raw] : [];
-    const picked = (axis.options ?? []).filter((o) => keys.includes(o.key));
-    for (const option of picked) {
-      chosen.push({ axis, option });
-      mergePatch(merged, option.merge);
-      for (const item of option.items ?? []) items.push(structuredClone(item));
-      if (option.html) htmlParts.push(option.html);
-      if (option.art) art = option.art;
-      if (option.tint) tint = option.tint;
-      // Actor-level channels (preset options are complete creatures).
-      mergePatch(flags, option.flags);
-      mergePatch(token, option.token);
-    }
-  }
-  for (const cell of system?.cells ?? []) {
-    const key = (cell.by ?? []).map((axisKey) => choices?.[axisKey] ?? "").join("|");
-    if (key && key === cell.key) {
-      mergePatch(merged, cell.merge);
-      for (const item of cell.items ?? []) items.push(structuredClone(item));
-      // A cell's actor-level channel: what the sheet reads beside `system`.
-      mergePatch(flags, cell.flags);
-      // A cell that gives a rating and no hit points asks for them rolled from
-      // the rating; a later cell writing hit points of its own settles them.
-      if (cell.rollHp || cell.merge?.hp) rollHp = !!cell.rollHp;
-      for (const type of cell.dropItemTypes ?? []) drop.add(type);
-    }
-  }
-  if (drop.size) items.splice(0, items.length, ...items.filter((item) => !drop.has(item?.type)));
-  let name = system?.output?.nameFormat || "";
-  if (name) {
-    name = name.replace(/\{(\w+)\}/g, (_, key) => {
-      if (key === "base") return baseName || templateName;
-      const c = chosen.find((x) => x.axis.key === key);
-      if (!c) return "";
-      // A null nameLabel falls back to the label; the empty string is an
-      // explicit "no name piece".
-      return c.option.nameLabel ?? (c.option.label || c.option.key);
-    });
-    name = name.replace(/\s+/g, " ").trim();
-  }
-  if (!name) {
-    const bits = chosen.map((c) => c.option.nameLabel ?? (c.option.label || c.option.key)).filter(Boolean);
-    name = bits.length ? `${templateName} (${bits.join(", ")})` : templateName;
-  }
-  return { name, system: merged, items, htmlParts, art, tint, flags, token, rollHp };
+  /** @type {Draft} */
+  const draft = {
+    merged: mergePatch({}, system?.base?.merge),
+    items: [],
+    htmlParts: [],
+    flags: mergePatch({}, system?.base?.flags),
+    token: {},
+    art: "",
+    tint: "",
+    rollHp: false,
+    drop: new Set(),
+    chosen: [],
+  };
+  for (const axis of system?.axes ?? []) applyAxis(draft, axis, choices);
+  for (const cell of system?.cells ?? []) applyCell(draft, cell, choices);
+  const { items, drop, chosen } = draft;
+  if (drop.size) items.splice(0, items.length, ...items.filter((item) => !drop.has(item?.["type"])));
+  const name = nameOf(system?.output?.nameFormat ?? "", chosen, baseName, templateName);
+  return { name, system: draft.merged, items, htmlParts: draft.htmlParts, art: draft.art, tint: draft.tint, flags: draft.flags, token: draft.token, rollHp: draft.rollHp };
 }
 
-/** The axes of a template or family document's `system`, as plain stored data. */
+/**
+ * What `resolveActor` accumulates as it applies axes and cells.
+ * @typedef {object} Draft
+ * @property {Patch} merged
+ * @property {(Patch | null)[]} items
+ * @property {string[]} htmlParts
+ * @property {Patch} flags
+ * @property {Patch} token
+ * @property {string} art
+ * @property {string} tint
+ * @property {boolean} rollHp
+ * @property {Set<unknown>} drop  item types a matching cell takes out
+ * @property {{axis: TemplateAxis, option: TemplateOption}[]} chosen
+ */
+
+/**
+ * A multi axis contributes EVERY selected option, in option-list order (stacked
+ * add-ons); a single axis contributes exactly one.
+ * @param {Draft} draft
+ * @param {TemplateAxis} axis
+ * @param {Choices | null | undefined} choices
+ */
+function applyAxis(draft, axis, choices) {
+  const keys = keysOf(choices?.[axis.key]);
+  for (const option of (axis.options ?? []).filter((o) => keys.includes(o.key))) {
+    draft.chosen.push({ axis, option });
+    mergePatch(draft.merged, option.merge);
+    for (const item of option.items ?? []) draft.items.push(structuredClone(item));
+    if (option.html) draft.htmlParts.push(option.html);
+    if (option.art) draft.art = option.art;
+    if (option.tint) draft.tint = option.tint;
+    // Actor-level channels (preset options are complete creatures).
+    mergePatch(draft.flags, option.flags);
+    mergePatch(draft.token, option.token);
+  }
+}
+
+/**
+ * Apply a cell when the choices made on its axes, joined with "|", are its key.
+ * @param {Draft} draft
+ * @param {TemplateCell} cell
+ * @param {Choices | null | undefined} choices
+ */
+function applyCell(draft, cell, choices) {
+  const key = (cell.by ?? []).map((axisKey) => choices?.[axisKey] ?? "").join("|");
+  if (!key || key !== cell.key) return;
+  mergePatch(draft.merged, cell.merge);
+  for (const item of cell.items ?? []) draft.items.push(structuredClone(item));
+  // A cell's actor-level channel: what the sheet reads beside `system`.
+  mergePatch(draft.flags, cell.flags);
+  // A cell that gives a rating and no hit points asks for them rolled from
+  // the rating; a later cell writing hit points of its own settles them.
+  if (cell.rollHp || cell.merge?.["hp"]) draft.rollHp = Boolean(cell.rollHp);
+  for (const type of cell.dropItemTypes ?? []) draft.drop.add(type);
+}
+
+/**
+ * The generated creature's name: the template's format with each `{axis}` and
+ * `{base}` filled in, else the template's name with the chosen labels.
+ * @param {string} format
+ * @param {Draft["chosen"]} chosen
+ * @param {string} baseName
+ * @param {string} templateName
+ * @returns {string}
+ */
+function nameOf(format, chosen, baseName, templateName) {
+  let name = format;
+  if (name) {
+    name = name.replace(
+      /\{(?<key>\w+)\}/gu,
+      /**
+       * @param {string} _
+       * @param {string} key
+       * @returns {string}
+       */
+      (_, key) => {
+        if (key === "base") return orText(baseName, templateName);
+        const c = chosen.find((x) => x.axis.key === key);
+        if (!c) return "";
+        // A null nameLabel falls back to the label; the empty string is an
+        // explicit "no name piece".
+        return c.option.nameLabel ?? orText(c.option.label, c.option.key);
+      },
+    );
+    name = name.replace(/\s+/gu, " ").trim();
+  }
+  if (!name) {
+    const bits = chosen.map((c) => c.option.nameLabel ?? orText(c.option.label, c.option.key)).filter(Boolean);
+    name = bits.length ? `${templateName} (${bits.join(", ")})` : templateName;
+  }
+  return name;
+}
+
+/**
+ * A template or family document as these reads take it: its `system` as a data model or as plain data.
+ * @typedef {{system?: {toObject?: () => {axes?: TemplateAxis[]}, axes?: TemplateAxis[]}} | null | undefined} TemplateDoc
+ */
+
+/**
+ * The axes of a template or family document's `system`, as plain stored data.
+ * @param {TemplateDoc} doc
+ * @returns {TemplateAxis[]}
+ */
 export const axesOf = (doc) => doc?.system?.toObject?.().axes ?? doc?.system?.axes ?? [];
 
-/** The `variant` axis of a template or family document, or null where it has none. */
+/**
+ * The `variant` axis of a template or family document, or null where it has none.
+ * @param {TemplateDoc} doc
+ * @returns {TemplateAxis | null}
+ */
 export const variantAxisOf = (doc) => axesOf(doc).find((a) => a.key === "variant") ?? null;
 
-/** The option of a template or family's `variant` axis that `variant` names, or null. */
+/**
+ * The option of a template or family's `variant` axis that `variant` names, or null.
+ * @param {TemplateDoc} doc
+ * @param {string} variant
+ * @returns {TemplateOption | null}
+ */
 export const variantOptionOf = (doc, variant) => variantAxisOf(doc)?.options?.find((o) => o.key === variant) ?? null;
 
 /**
@@ -566,11 +926,15 @@ export const variantOptionOf = (doc, variant) => variantAxisOf(doc)?.options?.fi
  * or one that names none of the axis's options, clears the default, so a dead
  * default is never stored. A multi axis is returned unchanged: its options are
  * opt-in add-ons and `chooseAxes` never reads a default for it.
+ * @param {TemplateAxis[] | null | undefined} axes
+ * @param {string} axisKey
+ * @param {string} optionKey
+ * @returns {TemplateAxis[]}
  */
 export function setAxisDefault(axes, axisKey, optionKey) {
   return (axes ?? []).map((axis) => {
     if (axis.key !== axisKey || axis.multi) return { ...axis };
-    const stands = !!optionKey && (axis.options ?? []).some((o) => o.key === optionKey);
+    const stands = Boolean(optionKey) && (axis.options ?? []).some((o) => o.key === optionKey);
     return { ...axis, default: stands ? optionKey : "" };
   });
 }
@@ -578,6 +942,10 @@ export function setAxisDefault(axes, axisKey, optionKey) {
 /**
  * A copy of `axes` with one option removed from one axis. The axis's `default`
  * is cleared when it named the removed option.
+ * @param {TemplateAxis[] | null | undefined} axes
+ * @param {string} axisKey
+ * @param {string} optionKey
+ * @returns {TemplateAxis[]}
  */
 export function removeAxisOption(axes, axisKey, optionKey) {
   return (axes ?? []).map((axis) => {

@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Core seam: the one wrapper on the system's `Item#_useSpell`, which the
  * system's and this module's cast buttons and macros end in, and the registry
@@ -36,7 +37,13 @@
 import { endBusy } from "../busy-mark.mjs";
 import { createClaimantSeam } from "./claimant-seam.mjs";
 
-/** The one gate on a cast no claimant takes, or null. */
+/** @typedef {(item: Item, options: object) => boolean | void | Promise<boolean | void>} CastGate */
+
+/**
+ * The one gate on a cast no claimant takes, or null.
+ *
+ * @type {CastGate | null}
+ */
 let unclaimedGate = null;
 
 const seam = createClaimantSeam({
@@ -49,7 +56,7 @@ const seam = createClaimantSeam({
   withReady: true,
   unclaimed: (item, options) => unclaimedGate?.(item, options),
   settled() {
-    endBusy(this.uuid);
+    if (this.uuid) endBusy(this.uuid);
   },
 });
 
@@ -64,7 +71,7 @@ const seam = createClaimantSeam({
  *   test of whether this claimant takes this cast. The first to answer exactly
  *   `true` wins and the rest are not asked; any other answer, a promise
  *   included, declines.
- * @param {(item: Item, options: object, spend: () => Promise<boolean>) => *} claimant.cast
+ * @param {(item: Item, options: object, spend: () => Promise<boolean>) => unknown} claimant.cast
  *   Runs the cast, awaited. Calls `spend()` before it returns when the cast is
  *   to count; never calling it spends nothing. `spend()` resolves true when the
  *   system's method ran and false when it was called too late to run it.
@@ -80,7 +87,7 @@ export const addSpellUseClaimant = seam.add;
  * `_useSpell` runs, and answering `false` leaves the spell uncast and unspent.
  * One gate; a later call replaces it, and a non-function removes it. A gate that
  * throws is logged and the cast goes on.
- * @param {((item: Item, options: object) => boolean|void|Promise<boolean|void>)|null} gate
+ * @param {CastGate | null} gate
  */
 export function setUnclaimedCastGate(gate) {
   unclaimedGate = typeof gate === "function" ? gate : null;

@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * A character's vitals: where they are from, what size they are, what they
  * weigh, how tall they stand and what race they state (RR ch. 1, Homeland and
@@ -20,6 +21,7 @@
  * and for a window that loaded the set as it opened.
  */
 import { MODULE_ID } from "./constants.mjs";
+import { isRecord } from "./sheet-rows.mjs";
 import { optOrigin, optTable } from "./tables.mjs";
 
 /** The key under the module's flags where a character's vitals are stored. */
@@ -54,24 +56,55 @@ export const PRODUCES = Object.freeze({ [PEOPLE_DOC]: { [HOMELAND_LANGUAGES_TABL
  */
 export const HOMELAND_FIGURE_FLAG = "homeland";
 
+/** @type {Readonly<Record<"override"|"imported"|"missing", "judge"|"import"|"">>} */
+const ORIGIN_OF_STATE = Object.freeze({ override: "judge", imported: "import", missing: "" });
+
+/**
+ * What these reads need of an actor: its flags, which a plain object or no actor at all may lack.
+ * @typedef {{flags?: object} | null | undefined} FlagBearer
+ */
+
+/**
+ * @param {unknown} value
+ * @returns {string}
+ */
 const text = (value) => (typeof value === "string" ? value.trim() : "");
+
+/**
+ * @param {unknown} value
+ * @returns {Record<string, unknown>} the value where it is a plain object, else an empty one
+ */
+const recordOf = (value) => (isRecord(value) ? value : {});
+
+/**
+ * One of the module's flags on an actor, as stored.
+ * @param {FlagBearer} actor
+ * @param {string} key
+ * @returns {unknown}
+ */
+function moduleFlag(actor, key) {
+  return recordOf(recordOf(actor?.flags)[MODULE_ID])[key];
+}
 
 /**
  * An actor's stored vitals, cleaned: `{homeland: {culture, place}, size, stone,
  * height, race}`. A blank text is the empty string, `stone` is a number above
  * nothing or null, and `race` is a lowercase key. An actor with no vitals reads
  * all blank.
+ * @param {FlagBearer} actor
+ * @returns {{homeland: {culture: string, place: string}, size: string, stone: number | null, height: string, race: string}}
  */
 export function vitalsOf(actor) {
-  const stored = actor?.flags?.[MODULE_ID]?.[VITALS_FLAG];
-  const raw = stored && typeof stored === "object" ? stored : {};
-  const stone = raw.stone === null || raw.stone === undefined || raw.stone === "" ? NaN : Number(raw.stone);
+  const raw = recordOf(moduleFlag(actor, VITALS_FLAG));
+  const rawStone = raw["stone"];
+  const stone = rawStone === null || rawStone === undefined || rawStone === "" ? NaN : Number(rawStone);
+  const homeland = recordOf(raw["homeland"]);
   return {
-    homeland: { culture: text(raw.homeland?.culture), place: text(raw.homeland?.place) },
-    size: text(raw.size),
+    homeland: { culture: text(homeland["culture"]), place: text(homeland["place"]) },
+    size: text(raw["size"]),
     stone: Number.isFinite(stone) && stone > 0 ? stone : null,
-    height: text(raw.height),
-    race: text(raw.race).toLowerCase(),
+    height: text(raw["height"]),
+    race: text(raw["race"]).toLowerCase(),
   };
 }
 
@@ -79,10 +112,12 @@ export function vitalsOf(actor) {
  * Where an actor is from, `{culture, place}`, each the empty string where
  * unstated. The vitals' own culture wins; a hireling with none stated reads the
  * culture its hiring rolled (its record's identity), so no stored data moves.
+ * @param {FlagBearer} actor
+ * @returns {{culture: string, place: string}}
  */
 export function homelandOf(actor) {
   const { homeland } = vitalsOf(actor);
-  const rolled = text(actor?.flags?.[MODULE_ID]?.[HIRELING_RECORD]?.identity?.culture);
+  const rolled = text(recordOf(recordOf(moduleFlag(actor, HIRELING_RECORD))["identity"])["culture"]);
   return { culture: homeland.culture || rolled, place: homeland.place };
 }
 
@@ -96,23 +131,24 @@ export function homelandOf(actor) {
  * the page it was read from (null for a Judge's). Null where the actor stores
  * none or the stored figure is for another people than the vitals state now (a
  * write that did not reach the figure's entries), so a stale label is never drawn.
- * @param {Actor} actor
+ * @param {FlagBearer} actor
  * @returns {{culture: string, label: string, language: {entry: string, key: string, from: "judge"|"import"}|null, origin: "judge"|"import"|"", cite: string|null}|null}
  */
 export function homelandFigureOf(actor) {
-  const stored = actor?.flags?.[MODULE_ID]?.[HOMELAND_FIGURE_FLAG];
-  if (!stored || typeof stored !== "object") return null;
-  const culture = text(stored.culture);
+  const stored = moduleFlag(actor, HOMELAND_FIGURE_FLAG);
+  if (!isRecord(stored)) return null;
+  const culture = text(stored["culture"]);
   if (!culture || culture !== homelandOf(actor).culture) return null;
-  const tongue = stored.language;
-  const entry = text(tongue?.entry);
-  const key = text(tongue?.key);
+  const tongue = recordOf(stored["language"]);
+  const entry = text(tongue["entry"]);
+  const key = text(tongue["key"]);
+  const origin = stored["origin"];
   return {
     culture,
-    label: text(stored.label),
-    language: entry || key ? { entry, key, from: tongue.from === "judge" ? "judge" : "import" } : null,
-    origin: stored.origin === "judge" || stored.origin === "import" ? stored.origin : "",
-    cite: text(stored.cite) || null,
+    label: text(stored["label"]),
+    language: entry || key ? { entry, key, from: tongue["from"] === "judge" ? "judge" : "import" } : null,
+    origin: origin === "judge" || origin === "import" ? origin : "",
+    cite: text(stored["cite"]) || null,
   };
 }
 
@@ -122,11 +158,13 @@ export function homelandFigureOf(actor) {
  * entry or a window that loaded the `homeland` set.
  */
 export function peopleRows() {
-  const list = optTable(PEOPLE_DOC, CULTURES_TABLE)?.list;
-  if (!list || typeof list !== "object") return [];
-  return Object.entries(list)
-    .filter(([, row]) => row && typeof row === "object")
-    .map(([id, row]) => ({ id, label: String(row.label ?? id) }));
+  const list = recordOf(optTable(PEOPLE_DOC, CULTURES_TABLE))["list"];
+  if (!isRecord(list)) return [];
+  return Object.entries(list).flatMap(([id, row]) => {
+    if (!isRecord(row)) return [];
+    const label = row["label"];
+    return [{ id, label: typeof label === "string" || typeof label === "number" ? String(label) : id }];
+  });
 }
 
 /**
@@ -137,7 +175,7 @@ export function peopleRows() {
  */
 export function peopleOrigin() {
   const { state, cite } = optOrigin(PEOPLE_DOC, CULTURES_TABLE);
-  return { origin: state === "override" ? "judge" : state === "imported" ? "import" : "", cite };
+  return { origin: ORIGIN_OF_STATE[state], cite };
 }
 
 /**
@@ -161,7 +199,7 @@ export function homelandLanguageRef(actor) {
   if (!culture) return null;
   const judged = judgedHomelandLanguages();
   if (Object.hasOwn(judged, culture)) {
-    const entry = judged[culture].trim();
+    const entry = (judged[culture] ?? "").trim();
     return entry ? { culture, entry, key: "", from: "judge" } : null;
   }
   const key = importedLanguageKey(culture);
@@ -172,12 +210,17 @@ export function homelandLanguageRef(actor) {
  * The Judge's own entries of the `people.homelandLanguages` table, `{cultureId:
  * "uuid:…" | ""}`, with every entry that is not text left out. An empty object
  * where the Judge has set none.
- * @returns {Object<string, string>}
+ * @returns {Record<string, string>}
  */
 export function judgedHomelandLanguages() {
   const table = optTable(PEOPLE_DOC, HOMELAND_LANGUAGES_TABLE);
-  if (!table || typeof table !== "object") return {};
-  return Object.fromEntries(Object.entries(table).filter(([, entry]) => typeof entry === "string"));
+  if (!isRecord(table)) return {};
+  /** @type {Record<string, string>} */
+  const judged = {};
+  for (const [culture, entry] of Object.entries(table)) {
+    if (typeof entry === "string") judged[culture] = entry;
+  }
+  return judged;
 }
 
 /**
@@ -189,5 +232,6 @@ export function judgedHomelandLanguages() {
  * @returns {string}
  */
 export function importedLanguageKey(culture) {
-  return text(optTable(PEOPLE_DOC, CULTURES_TABLE)?.list?.[culture]?.languageKey);
+  const list = recordOf(recordOf(optTable(PEOPLE_DOC, CULTURES_TABLE))["list"]);
+  return text(recordOf(list[culture])["languageKey"]);
 }

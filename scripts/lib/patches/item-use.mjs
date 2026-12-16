@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Core seam: the one wrapper on the system's `Item#use`, which every door that
  * uses an item ends in (the system's sheets and hotbar macro, the monster
@@ -40,7 +41,7 @@ const seam = createClaimantSeam({
  * @param {string} claimant.key Names the claimant; unique per feature.
  * @param {(item: Item, options: object) => boolean} claimant.claims Synchronous
  *   test; the first to answer exactly `true` wins, any other answer declines.
- * @param {(item: Item, options: object, system: () => Promise<boolean>) => *} claimant.run
+ * @param {(item: Item, options: object, system: () => Promise<boolean>) => unknown} claimant.run
  *   Runs the use, awaited. `system()` runs the system's own use once.
  */
 export const addItemUseClaimant = seam.add;

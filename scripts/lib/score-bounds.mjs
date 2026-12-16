@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * The range the acks system holds a loyalty or morale score to, read off its
  * data model, and the clamp that holds a computed score inside it.
@@ -7,19 +8,41 @@
  * not bound, or a system that does not carry the field, is null, and the
  * score stays open on that side; no range is written here.
  */
+import { isRecord } from "./sheet-rows.mjs";
 import { citeOf } from "./tables.mjs";
+
+/**
+ * The part of `CONFIG` read here: each actor type's data model and the schema field it answers for a path.
+ * @typedef {{Actor?: {dataModels?: Record<string, {schema?: {getField?: (path: string) => object | undefined}} | undefined>}}} ModelConfig
+ */
+
+/**
+ * `CONFIG` where Foundry has defined it, else undefined (offline tooling imports this file).
+ * @returns {ModelConfig | undefined}
+ */
+function modelConfig() {
+  return typeof CONFIG === "undefined" ? undefined : CONFIG;
+}
+
+/**
+ * Whether a bound is a finite number.
+ * @param {unknown} n
+ * @returns {n is number}
+ */
+const isBound = (n) => typeof n === "number" && Number.isFinite(n);
 
 /**
  * The `{min, max}` the system's data model for an actor `type` holds the field
  * at `path` (relative to `system`) to.
- * @param {string} type
+ * @param {string | null | undefined} type
  * @param {string} path
  * @returns {{min: number|null, max: number|null}}
  */
 export function schemaBounds(type, path) {
-  const field = globalThis.CONFIG?.Actor?.dataModels?.[type]?.schema?.getField?.(path);
-  const bound = (n) => (Number.isFinite(n) ? n : null);
-  return { min: bound(field?.min), max: bound(field?.max) };
+  const model = type == null ? undefined : modelConfig()?.Actor?.dataModels?.[type];
+  const field = model?.schema?.getField?.(path);
+  const { min, max } = isRecord(field) ? field : { min: null, max: null };
+  return { min: isBound(min) ? min : null, max: isBound(max) ? max : null };
 }
 
 /**
@@ -31,10 +54,13 @@ export function schemaBounds(type, path) {
  */
 export function boundOptions(bounds) {
   const { min, max } = bounds ?? {};
-  return { ...(Number.isFinite(min) ? { min } : {}), ...(Number.isFinite(max) ? { max } : {}) };
+  return { ...(isBound(min) ? { min } : {}), ...(isBound(max) ? { max } : {}) };
 }
 
-/** The range the system holds a hireling's loyalty score to, for an actor `type`. */
+/**
+ * The range the system holds a hireling's loyalty score to, for an actor `type`.
+ * @param {string | null | undefined} type
+ */
 export const loyaltyBounds = (type) => schemaBounds(type, "retainer.loyalty");
 
 /**
@@ -50,7 +76,10 @@ export const LOYALTY_FIGURES = Object.freeze({ docId: "influence", tableId: "loy
  */
 export const blankLoyaltyCite = () => citeOf(LOYALTY_FIGURES.docId, LOYALTY_FIGURES.tableId) ?? LOYALTY_FIGURES.cite;
 
-/** The range the system holds a morale score to, for an actor `type`; a monster's differs from a character's. */
+/**
+ * The range the system holds a morale score to, for an actor `type`; a monster's differs from a character's.
+ * @param {string | null | undefined} type
+ */
 export const moraleBounds = (type) => schemaBounds(type, "details.morale");
 
 /**
@@ -63,7 +92,7 @@ export const moraleBounds = (type) => schemaBounds(type, "details.morale");
 export function clampScore(v, bounds) {
   const { min, max } = bounds ?? {};
   let score = Math.round(v);
-  if (Number.isFinite(min)) score = Math.max(min, score);
-  if (Number.isFinite(max)) score = Math.min(max, score);
+  if (isBound(min)) score = Math.max(min, score);
+  if (isBound(max)) score = Math.min(max, score);
   return score;
 }

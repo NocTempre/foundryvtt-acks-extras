@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Foundry-side ruledata loader (contracts: docs/lib/API.md). Fetches a module's shipped
  * `ruledata/<id>.json` files and registers each into the tables registry. A missing
@@ -17,8 +18,9 @@ export async function loadRuledata(moduleId, ids, { priority = PRIORITY.SAMPLE }
   const missing = [];
   for (const id of ids) {
     try {
+      /** @type {unknown} */
       const doc = await foundry.utils.fetchJsonWithTimeout(`modules/${moduleId}/ruledata/${id}.json`);
-      registerTable(doc, { priority, source: moduleId });
+      registerTable(/** @type {import("./tables.mjs").TableDoc} */ (doc), { priority, source: moduleId });
       loaded.push(id);
     } catch {
       missing.push(id);
@@ -44,7 +46,7 @@ export function missingTablesList(docIds) {
     if (missing.length || (!expected.length && !incomplete.length)) {
       items.push(
         present.length
-          ? game.i18n.format("ACKS-LIB.tables.partialDoc", { doc: docId, have: present.length, total: expected.length, missing: missing.join("/") })
+          ? game.i18n.format("ACKS-LIB.tables.partialDoc", { doc: docId, have: String(present.length), total: String(expected.length), missing: missing.join("/") })
           : docId,
       );
     }
@@ -53,7 +55,7 @@ export function missingTablesList(docIds) {
         game.i18n.format("ACKS-LIB.tables.partialRows", {
           doc: docId,
           tables: incomplete.map((t) => t.tableId).join("/"),
-          count: incomplete.reduce((n, t) => n + t.rows.length, 0),
+          count: String(incomplete.reduce((n, t) => n + t.rows.length, 0)),
         }),
       );
     }

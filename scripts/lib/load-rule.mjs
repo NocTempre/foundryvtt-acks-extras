@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * The two printed figures the monster sheet's load readings and attribute
  * fields lean on, read from the Judge's own Monstrous Manual (MM ch. 3,
@@ -18,10 +19,16 @@ export const LOAD_DOC = "monsters";
 // literals because the producers gate reads this call from source.
 expectTables(LOAD_DOC, ["loadRule", "defaultScore"]);
 
-/** One stored table of the document, or null where it is absent or unread. */
+/** @typedef {{maxMultiple?: unknown, speedShare?: unknown, score?: unknown}} LoadTable */
+
+/**
+ * One stored table of the document, or null where it is absent or unread.
+ * @param {string} id
+ * @returns {LoadTable | null}
+ */
 function tableOf(id) {
   if (!hasDoc(LOAD_DOC)) return null;
-  const table = getDoc(LOAD_DOC)?.tables?.[id];
+  const table = getDoc(LOAD_DOC).tables?.[id];
   return table && typeof table === "object" && !isMissingRow(table) ? table : null;
 }
 
@@ -61,13 +68,13 @@ export function loadRuleCite() {
  *
  * @param {object} o
  * @param {number} o.stone the load carried
- * @param {number|null} o.normal the normal load, null where none is recorded
+ * @param {number} o.normal the normal load
  * @param {number|null} [o.max] the creature's own maximum load
  * @param {number|null} [o.maxMultiple] `loadRule().maxMultiple`
  * @returns {{ceiling: number|null, denom: number, state: string}}
  */
 export function loadStanding({ stone, normal, max = null, maxMultiple = null }) {
-  const ceiling = max != null ? Number(max) : maxMultiple != null ? normal * maxMultiple : null;
+  const ceiling = max ?? (maxMultiple != null ? normal * maxMultiple : null);
   const denom = (ceiling != null && ceiling > 0 ? ceiling : Math.max(stone, normal)) || 1;
   let state = "unencumbered";
   if (stone > normal) state = ceiling != null && stone > ceiling ? "overloaded" : "encumbered";

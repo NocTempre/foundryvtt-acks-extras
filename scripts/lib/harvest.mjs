@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * The chapter-level figures of the Monstrous Manual's special-component rules, as
  * the world's `harvest` document holds them: what ruins each kind of component,
@@ -32,6 +33,8 @@ export function declareHarvestTables() {
 /**
  * The page a harvest table was read from, or null when it is the Judge's own or
  * nothing is registered (`citeOf`).
+ * @param {string} tableId
+ * @returns {string | null}
  */
 export function harvestCite(tableId) {
   return citeOf(HARVEST_DOC, tableId);

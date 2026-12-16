@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * A window that loads its rules tables when it opens and writes nothing: an
  * explanation, or a procedure console. A window that stores something is a
@@ -17,17 +18,33 @@ export const RULES_SETTLE_MS = 60;
 /**
  * Add the rules wait and redraw to a window. `Base` is a
  * `HandlebarsApplicationMixin` over an ApplicationV2.
- * @param {Function} Base
+ * @template {import("../picks.mjs").HandlebarsBase} TBase
+ * @param {TBase} Base
  */
 export function RulesMixin(Base) {
   return class RulesApplication extends Base {
-    /** The `RuleSet`s of every window of the class; an instance with state overrides `_ruleSets()` instead. */
+    /**
+     * The `RuleSet`s of every window of the class; an instance with state overrides `_ruleSets()` instead.
+     * @type {import("./rule-set.mjs").RuleSet[]}
+     */
     static RULE_SETS = [];
 
-    /** Ends the `onTablesChanged` subscription while the window is open. */
+    /**
+     * The settle a window with its own figure sets.
+     * @type {number | undefined}
+     */
+    static RULES_SETTLE_MS;
+
+    /**
+     * Ends the `onTablesChanged` subscription while the window is open.
+     * @type {(() => boolean) | null}
+     */
     #unsubscribe = null;
 
-    /** The timer of the coalesced redraw. */
+    /**
+     * The timer of the coalesced redraw.
+     * @type {ReturnType<typeof setTimeout> | null}
+     */
     #timer = null;
 
     /** Whether the window's own load is running: a change landing in it is already in the context that follows. */
@@ -38,10 +55,13 @@ export function RulesMixin(Base) {
      * @returns {import("./rule-set.mjs").RuleSet[]}
      */
     _ruleSets() {
-      return this.constructor.RULE_SETS ?? [];
+      return /** @type {typeof RulesApplication} */ (this.constructor).RULE_SETS;
     }
 
-    /** @override */
+    /**
+     * @override
+     * @param {foundry.applications.api.ApplicationV2.RenderOptions} options
+     */
     async _prepareContext(options) {
       const sets = this._ruleSets();
       this.#loading = true;
@@ -50,7 +70,9 @@ export function RulesMixin(Base) {
       } finally {
         this.#loading = false;
       }
-      const context = (await super._prepareContext(options)) ?? {};
+      const context = /** @type {foundry.applications.api.ApplicationV2.RenderContext & {rulesUnloaded?: {set: import("./rule-set.mjs").RuleSet, docIds: string[]}[]}} */ (
+        await super._prepareContext(options)
+      );
       context.rulesUnloaded = sets.filter((set) => !set.inHand()).map((set) => ({ set, docIds: set.missing() }));
       return context;
     }
@@ -61,25 +83,34 @@ export function RulesMixin(Base) {
       this.#timer = setTimeout(() => {
         this.#timer = null;
         if (!this.rendered) return;
-        Promise.resolve(this.render()).catch((err) => console.error("acks-extras | a rules window could not redraw", err));
-      }, this.constructor.RULES_SETTLE_MS ?? RULES_SETTLE_MS);
+        Promise.resolve(this.render()).catch((/** @type {unknown} */ err) => {
+          console.error("acks-extras | a rules window could not redraw", err);
+        });
+      }, /** @type {typeof RulesApplication} */ (this.constructor).RULES_SETTLE_MS ?? RULES_SETTLE_MS);
     }
 
-    /** @override */
+    /**
+     * @override
+     * @param {foundry.applications.api.ApplicationV2.RenderContext} context
+     * @param {foundry.applications.api.ApplicationV2.RenderOptions} options
+     */
     async _onFirstRender(context, options) {
-      await super._onFirstRender?.(context, options);
+      await super._onFirstRender(context, options);
       this.#unsubscribe ??= onTablesChanged((docId) => {
         if (!this.#loading && this._ruleSets().some((set) => set.includes(docId))) this.#soon();
       });
     }
 
-    /** @override */
+    /**
+     * @override
+     * @param {foundry.applications.api.ApplicationV2.RenderOptions} options
+     */
     async _onClose(options) {
       this.#unsubscribe?.();
       this.#unsubscribe = null;
-      clearTimeout(this.#timer);
+      if (this.#timer) clearTimeout(this.#timer);
       this.#timer = null;
-      await super._onClose?.(options);
+      await super._onClose(options);
     }
   };
 }

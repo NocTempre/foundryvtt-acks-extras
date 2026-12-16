@@ -12,6 +12,9 @@ declare global {
   interface AssumeHookRan { ready: never }
 
   /** The lib-wrapper module's API, undefined where that module is not active. */
+  /** This module's public API, set at init; each surface under `lib` is read and narrowed where it is used. */
+  var acksExtras: { lib: Record<string, unknown> } | undefined;
+
   // A var, so `globalThis.libWrapper` reads it too.
   var libWrapper:
     | {
@@ -35,6 +38,13 @@ declare module "fvtt-types/configuration" {
     interface HookConfig {
       /** The Polyglot module, once its language provider is set up. */
       "polyglot.languageProvider.ready": () => void;
+      /** Core's ApplicationV2 `_doEvent` before every render; fvtt-types declares only the render hooks. */
+      preRenderApplicationV2: (
+        app: foundry.applications.api.ApplicationV2.Any,
+        context: unknown,
+        // Core's render options carry the frame's `resizable` too, which fvtt-types leaves out.
+        options: foundry.applications.api.ApplicationV2.RenderOptions & { window?: { resizable?: boolean } },
+      ) => void;
     }
   }
   interface RequiredModules { "acks-extras": true }

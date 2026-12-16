@@ -1,3 +1,4 @@
+// @ts-check
 /* global game */
 /**
  * The pin prompt's half of marking an option the variant's tables do not give
@@ -10,9 +11,39 @@ import { pinOptionRows } from "./template-logic.mjs";
 import { registryBands, registryCarry } from "./template-bands.mjs";
 
 /**
+ * The resolvers and the marking words a pin control labels its options with.
+ *
+ * @typedef {object} PinContext
+ * @property {ReturnType<typeof registryBands>} bandOf
+ * @property {ReturnType<typeof registryCarry>} carryOf
+ * @property {(label: string) => string} mark
+ */
+
+/**
+ * The value of the field a form names, whichever of a control or a radio group it is.
+ *
+ * @param {Element | RadioNodeList | null} field
+ * @returns {string | undefined}
+ */
+const valueOf = (field) => (field && "value" in field && typeof field.value === "string" ? field.value : undefined);
+
+/**
+ * The options of the select a form names, or undefined where the field has none.
+ *
+ * @param {Element | RadioNodeList | null} field
+ * @returns {HTMLOptionsCollection | undefined}
+ */
+const optionsOf = (field) => {
+  if (!field || !("options" in field)) return undefined;
+  /** @type {unknown} */
+  const options = field.options;
+  return /** @type {HTMLOptionsCollection | null | undefined} */ (options) ?? undefined;
+};
+
+/**
  * The resolvers and the marking words a pin control labels its options with,
  * read from the registry as it stands now: build one per prompt.
- * @returns {{bandOf: Function, carryOf: Function, mark: (label: string) => string}}
+ * @returns {PinContext}
  */
 export function pinContext() {
   return {
@@ -28,27 +59,27 @@ export function pinContext() {
  * options are relabelled by `pinOptionRows` against the other selects' values,
  * so a banded axis follows the variant picked in the same form. The option
  * values and the selection are never touched: a marked option stays pickable.
- * @param {HTMLElement|null} root the element holding the form
+ * @param {HTMLElement | null | undefined} root the element holding the form
  * @param {object} system the template's system data
- * @param {object[]} axes the axes the form has a select for
- * @param {{bandOf?: Function, carryOf?: Function, mark?: Function}} context as `pinContext` returns
+ * @param {{key: string}[]} axes the axes the form has a select for
+ * @param {PinContext} context as `pinContext` returns
  */
 export function bindPinLabels(root, system, axes, context) {
-  const form = root?.querySelector?.("form");
+  const form = root?.querySelector("form");
   if (!form) return;
   const relabel = () => {
+    /** @type {Record<string, string>} */
     const picked = {};
     for (const axis of axes) {
-      const value = form.elements.namedItem(axis.key)?.value;
+      const value = valueOf(form.elements.namedItem(axis.key));
       if (value) picked[axis.key] = value;
     }
     for (const axis of axes) {
-      const select = form.elements.namedItem(axis.key);
-      if (!select?.options) continue;
-      const others = { ...picked };
-      delete others[axis.key];
+      const options = optionsOf(form.elements.namedItem(axis.key));
+      if (!options) continue;
+      const { [axis.key]: _own, ...others } = picked;
       const rows = pinOptionRows(system, axis, others, context);
-      for (const option of select.options) {
+      for (const option of options) {
         const row = rows.find((r) => r.key === option.value);
         if (row) option.textContent = row.label;
       }

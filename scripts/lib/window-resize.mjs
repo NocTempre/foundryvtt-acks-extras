@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Every window this module opens has a drag corner. Core gives one only to a
  * window that asks, and `DialogV2.prompt` and `.confirm` do not, so the ask is
@@ -11,6 +12,9 @@ import { MODULE_ID } from "./constants.mjs";
 /**
  * Did this application declare a class of this module? `options.classes` is
  * read and not the root's class list, which also holds what a render added.
+ *
+ * @param {{ options?: { classes?: string[] } } | null | undefined} app
+ * @returns {boolean}
  */
 export function isModuleWindow(app) {
   const classes = app?.options?.classes;
@@ -18,8 +22,16 @@ export function isModuleWindow(app) {
   return classes.some((c) => c === MODULE_ID || c.startsWith(`${MODULE_ID}-`));
 }
 
-/** Is this core's window over a compendium's contents? */
-const isCompendiumWindow = (app) => !!app?.options?.classes?.includes?.("compendium-directory");
+/**
+ * Is this core's window over a compendium's contents?
+ *
+ * @param {{ options?: { classes?: string[] } } | null | undefined} app
+ * @returns {boolean}
+ */
+const isCompendiumWindow = (app) => {
+  const classes = app?.options?.classes;
+  return Array.isArray(classes) && classes.includes("compendium-directory");
+};
 
 /**
  * Ask for the corner on a window's first render. Core builds the handle
@@ -28,9 +40,16 @@ const isCompendiumWindow = (app) => !!app?.options?.classes?.includes?.("compend
  * both, so it sets both. A frameless window has no corner to ask for.
  */
 export function installWindowResize() {
-  Hooks.on("preRenderApplicationV2", (app, _context, options) => {
-    if (!options?.isFirstRender || !app.hasFrame || !(isModuleWindow(app) || isCompendiumWindow(app))) return;
-    app.options.window.resizable = true;
-    if (options.window) options.window.resizable = true;
-  });
+  Hooks.on("preRenderApplicationV2", askForCorner);
+}
+
+/**
+ * @param {foundry.applications.api.ApplicationV2.Any} app
+ * @param {unknown} _context
+ * @param {{isFirstRender?: boolean, window?: {resizable?: boolean}} | undefined} options  the render options; core's type lacks the frame's `resizable`
+ */
+function askForCorner(app, _context, options) {
+  if (!options?.isFirstRender || !app.hasFrame || !(isModuleWindow(app) || isCompendiumWindow(app))) return;
+  app.options.window.resizable = true;
+  if (options.window) options.window.resizable = true;
 }
