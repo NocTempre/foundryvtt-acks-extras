@@ -57,7 +57,9 @@ import survival from "./catalog/survival.mjs";
 import throws from "./catalog/throws.mjs";
 import travel from "./catalog/travel.mjs";
 import treasure from "./catalog/treasure.mjs";
+import voyages from "./catalog/voyages.mjs";
 import wages from "./catalog/wages.mjs";
+import weather from "./catalog/weather.mjs";
 
 /** @typedef {import("../table-codecs.mjs").TableCodec} TableCodec */
 /** @typedef {import("../table-codecs.mjs").Column} Column */
@@ -83,7 +85,7 @@ import wages from "./catalog/wages.mjs";
 /** @typedef {RowBase & {shape: "bands", band: BandRow, columns?: ColumnSpec[], wrap?: string}} BandsRow */
 /** @typedef {RowBase & {shape: "grid", band: BandRow, columns?: ColumnSpec[], ownDie?: boolean}} GridRow */
 /** @typedef {RowBase & {shape: "lines", columns: ColumnSpec[]}} LinesRow */
-/** @typedef {RowBase & {shape: "ladder", columns: ColumnSpec[]}} LadderRow */
+/** @typedef {RowBase & {shape: "ladder", columns: ColumnSpec[], optional?: string[]}} LadderRow */
 /** @typedef {RowBase & {shape: "lists"}} ListsRow */
 /** @typedef {RowBase & {shape: "jsonMap"}} JsonMapRow */
 /** @typedef {RowBase & {shape: "jsonList"}} JsonListRow */
@@ -188,7 +190,7 @@ const SHAPES = {
   bands: (id, row) => bandListCodec(id, { band: bandOf(row.band), columns: columnsOf(row.columns, row.choices), wrap: row.wrap ?? null }),
   grid: (id, row) => gridCodec(id, { band: bandOf(row.band), columns: columnsOf(row.columns, row.choices), ownDie: row.ownDie ?? false }),
   lines: (id, row) => linesCodec(id, columnsOf(row.columns, row.choices)),
-  ladder: (id, row) => ladderCodec(id, columnsOf(row.columns, row.choices)),
+  ladder: (id, row) => ladderCodec(id, columnsOf(row.columns, row.choices), row.optional),
   lists: (id) => listsCodec(id),
   jsonMap: (id) => jsonMapCodec(id),
   jsonList: (id) => jsonListCodec(id),
@@ -239,6 +241,6 @@ function idsOf(key, each) {
 /** The catalog of this module's rules documents. */
 export const tableCatalog = new TableCatalog();
 
-for (const file of [availability, cityTravel, conditions, construction, delveEncounters, demand, encounters, equipment, experience, flight, followers, foraging, formation, harvest, magicItemTables, mercantile, monsters, morale, people, searching, settlement, slavery, survival, throws, travel, treasure, wages]) {
+for (const file of [availability, cityTravel, conditions, construction, delveEncounters, demand, encounters, equipment, experience, flight, followers, foraging, formation, harvest, magicItemTables, mercantile, monsters, morale, people, searching, settlement, slavery, survival, throws, travel, treasure, voyages, wages, weather]) {
   tableCatalog.add(file);
 }

@@ -790,13 +790,14 @@ export function jsonListCodec(tableId) {
 }
 
 /**
- * A bare list of typed rows (the table data is the array itself), a row per entry; blank cells read null.
+ * A bare list of typed rows (the table data is the array itself), a row per entry; blank cells read null, absent where `optional` names the key.
  * @param {string} tableId
  * @param {Column[]} columns
+ * @param {string[]} [optional]
  * @returns {TableCodec}
  */
-export function ladderCodec(tableId, columns) {
-  const rows = rowListCodec(tableId, { columns, nullBlank: true });
+export function ladderCodec(tableId, columns, optional = []) {
+  const rows = nullRowsCodec(tableId, columns, optional);
   return {
     ...rows,
     /** @param {unknown} list */
