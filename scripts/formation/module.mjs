@@ -681,7 +681,7 @@ Hooks.once("init", () => {
      * publishes one feature's pure pieces and live surface so a consumer reads
      * the rule from here rather than deriving it a second time.
      */
-    apiVersion: 37,
+    apiVersion: 38,
     travel: { ...travel, ...journey, closeDay, offerDayEnd },
     weather,
     settlement,
