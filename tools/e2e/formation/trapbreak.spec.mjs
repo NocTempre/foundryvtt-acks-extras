@@ -10,7 +10,7 @@
  * off the surface. Every figure but those is the test's own, and every
  * document here is the test's and is swept at its end.
  */
-import { test, expect, live, blocked, label, openSheet, opens, tab, dialog, sidebarTab, rig, card, stored, shut } from "../fixtures.mjs";
+import { test, expect, live, blocked, label, openSheet, opens, tab, dialog, sidebarTab, rig, card, stored, shut, tagOf } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -18,6 +18,13 @@ const OWNER = 3;
 const OBSERVER = 2;
 const NONE = 0;
 const T = (key, data) => label(`ACKS-FORMATION.traps.${key}`, data);
+/**
+ * A whole number from `low` up to but not including `high`, from the platform's crypto.
+ * @param {number} low
+ * @param {number} high
+ * @returns {number}
+ */
+const randomInt = (low, high) => low + ((crypto.getRandomValues(new Uint32Array(1))[0] ?? 0) % (high - low));
 
 /**
  * A party of two standing in a Trap Zone, built the way a Judge builds one: the
@@ -26,12 +33,12 @@ const T = (key, data) => label(`ACKS-FORMATION.traps.${key}`, data);
  * nothing springs when the party is placed; the window's Rebuild arms it.
  */
 async function ground(judge, ledger) {
-  const tag = Math.random().toString(36).slice(2, 8);
+  const tag = tagOf();
   // The thrower's own target, which the window shows as the figure the die must reach.
-  const figure = 12 + Math.floor(Math.random() * 6);
+  const figure = randomInt(12, 18);
   // The character's level, which the window names in what it says of a hasty try.
-  const level = 2 + Math.floor(Math.random() * 5);
-  const scene = await ledger.create("Scene", { name: `Trapbreak scene ${tag}`, width: 2000, height: 2000, ownership: { default: OBSERVER } });
+  const level = randomInt(2, 7);
+  const scene = await ledger.create("Scene", { name: `Trapbreak scene ${tag}`, width: 2000, height: 2000, tokenVision: false, ownership: { default: OBSERVER } });
   const trap = await ledger.create("Item", { name: `Trapbreak trap ${tag}`, type: "acks-extras.trap" });
   const fighter = await ledger.create("Actor", { name: `Trapbreak fighter ${tag}`, type: "character", system: { details: { level }, adventuring: { trapbreaking: figure } }, ownership: { default: OWNER } });
   const hand = await ledger.create("Actor", { name: `Trapbreak hand ${tag}`, type: "character", system: { adventuring: { trapbreaking: figure + 1 } }, ownership: { default: NONE } });
@@ -132,7 +139,7 @@ test("the Judge's window rebuilds, marks, warns and works on the trap", { annota
   await expect(attempt).toBeEnabled();
 
   // A typed modifier lowers what the die must show.
-  const extra = 1 + Math.floor(Math.random() * 3);
+  const extra = randomInt(1, 4);
   await typeModifier(win, extra);
   await expect(win.getByText(`${figure - extra}+`, { exact: true })).toBeVisible();
 
@@ -191,7 +198,7 @@ test("a player's window lists what the party found and carries the player's modi
   await expect(pwin.getByText(T("refuse.noTools", { name: fighter.name }))).toHaveCount(0);
 
   // The modifier typed on this seat lowers the die's figure.
-  const extra = 1 + Math.floor(Math.random() * 3);
+  const extra = randomInt(1, 4);
   await typeModifier(pwin, extra);
   await expect(pwin.getByText(`${figure - extra}+`, { exact: true })).toBeVisible();
 
@@ -234,7 +241,7 @@ test("the window's figures hover the source they were read off @corpus", { annot
   await expect(parts).toHaveAttribute("data-tooltip-text", throwTip);
 
   // The Judge's modifier is a part of its own and rides the needs figure's hover.
-  const extra = 1 + Math.floor(Math.random() * 3);
+  const extra = randomInt(1, 4);
   await typeModifier(win, extra);
   const judgeTip = T("tipJudge", { value: `+${extra}` });
   await expect(parts.filter({ hasText: label("ACKS-FORMATION.doors.judgeMod") })).toHaveAttribute("data-tooltip-text", judgeTip);
