@@ -34,6 +34,7 @@ import { elementOf, escape as esc, makeLoc } from "../lib/util.mjs";
 import { associateLabels } from "../lib/a11y.mjs";
 import { citeOf } from "../lib/tables.mjs";
 import { notifyFault } from "../lib/notify.mjs";
+import { withLegacyRollModes } from "../lib/legacy-roll-modes.mjs";
 
 const PAGE_CLASS = "acks-extras-classes-statgen";
 const COLUMN = "acks-extras-classes-col";
@@ -547,19 +548,30 @@ function recomputeStats(root) {
  * rebuild, after the write has landed. The handlers live on the instance's
  * options, frozen only at the top level.
  *
+ * Core's handler is called inside `withLegacyRollModes`: the roll it posts
+ * reads `core.rollMode`, which core 14 answers with a deprecation warning. The
+ * handlers are private statics of a class this module cannot reach, so the
+ * instance's options are the one place a wrapper can stand, and this is the one
+ * owner of that wrap. It is made for every seat's page, whoever owns the actor;
+ * the chargen bookkeeping after the roll runs only where the page has a state
+ * (`states`, made for an owner). Remove the span when the system reads
+ * `core.messageMode` (see `lib/legacy-roll-modes.mjs`).
+ *
  * Runs on the first render, ahead of the library wait, so a roll thrown before
  * the injected controls arrive still counts against the dice allowance; until
- * `inject` has built the boxes, `refresh` does nothing. Idempotent per state.
+ * `inject` has built the boxes, `refresh` does nothing. Idempotent per page.
  */
-function wrapRolls(app, root, state) {
-  if (state.wrapped) return;
-  state.wrapped = true;
+function wrapRolls(app, root) {
+  if (wrappedPages.has(app)) return;
+  wrappedPages.add(app);
   try {
     for (const action of ["rollScore", "rollGold", "rollTemplate"]) {
       const original = app.options?.actions?.[action];
       if (typeof original !== "function") continue;
       app.options.actions[action] = async function wrapped(event, target) {
-        await original.call(this, event, target);
+        await withLegacyRollModes(() => original.call(this, event, target));
+        const state = states.get(app);
+        if (!state) return;
         if (action === "rollScore") {
           const { score, formula } = target.dataset;
           state.rolledWith[score] = formula;
@@ -606,7 +618,6 @@ function inject(app, root, state) {
     });
   }
 
-  wrapRolls(app, root, state);
   state.redraw = () => refresh(root, state);
 
   if (!root.dataset.acksChargenBound) {
@@ -679,6 +690,8 @@ function inject(app, root, state) {
 
 /** Per-application state, so two open generators do not share a selection. */
 const states = new WeakMap();
+/** The pages whose roll actions are wrapped. */
+const wrappedPages = new WeakSet();
 
 /** The chargen state of an open Scores Generator, or undefined when none is tracked for `app`. */
 export const chargenStateOf = (app) => states.get(app);
@@ -720,9 +733,10 @@ export function registerChargenPage() {
       if (game.system?.id !== "acks") return;
       const root = elementOf(element);
       if (!root || !isStatPage(root)) return;
+      wrapRolls(app, root);
       const actor = app.options?.actor ?? app.actor ?? null;
       if (!actor?.isOwner) return;
-      // The state and the roll wrap come before the wait; `inject` arrives late.
+      // The state comes before the wait; `inject` arrives late.
       let state = states.get(app);
       if (!state) {
         state = {
@@ -743,11 +757,9 @@ export function registerChargenPage() {
           lists: null,
           templateStamp: "",
           templateFormula: "",
-          wrapped: false,
         };
         states.set(app, state);
       }
-      wrapRolls(app, root, state);
       // Read the classes unconditionally; never gate it on the library reading
       // empty. See docs/classes/DECISIONS.md, "the library is warmed
       // unconditionally, because emptiness is not coldness".
