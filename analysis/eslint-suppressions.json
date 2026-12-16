@@ -2537,7 +2537,7 @@
       "count": 6
     },
     "@typescript-eslint/no-unsafe-member-access": {
-      "count": 293
+      "count": 292
     },
     "@typescript-eslint/no-unsafe-return": {
       "count": 14
@@ -2665,7 +2665,7 @@
       "count": 41
     },
     "@typescript-eslint/no-unsafe-member-access": {
-      "count": 173
+      "count": 172
     },
     "@typescript-eslint/no-unsafe-return": {
       "count": 16
@@ -2995,7 +2995,7 @@
       "count": 3
     },
     "@typescript-eslint/no-unsafe-member-access": {
-      "count": 108
+      "count": 107
     },
     "@typescript-eslint/no-unsafe-return": {
       "count": 6
@@ -3186,16 +3186,16 @@
       "count": 1
     },
     "@typescript-eslint/no-unsafe-argument": {
-      "count": 30
+      "count": 29
     },
     "@typescript-eslint/no-unsafe-assignment": {
-      "count": 66
+      "count": 63
     },
     "@typescript-eslint/no-unsafe-call": {
       "count": 25
     },
     "@typescript-eslint/no-unsafe-member-access": {
-      "count": 136
+      "count": 135
     },
     "@typescript-eslint/no-unsafe-return": {
       "count": 14
@@ -3213,9 +3213,6 @@
       "count": 1
     },
     "max-params": {
-      "count": 1
-    },
-    "max-statements": {
       "count": 1
     },
     "no-nested-ternary": {
@@ -6272,7 +6269,7 @@
       "count": 1
     },
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 10
+      "count": 9
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 1
@@ -22863,7 +22860,7 @@
       "count": 2
     },
     "@typescript-eslint/no-unsafe-member-access": {
-      "count": 58
+      "count": 56
     },
     "@typescript-eslint/no-unsafe-return": {
       "count": 3
@@ -46787,9 +46784,6 @@
     "@typescript-eslint/no-unsafe-call": {
       "count": 8
     },
-    "@typescript-eslint/no-unsafe-class-instance-assignment": {
-      "count": 4
-    },
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 42
     },
@@ -47333,7 +47327,7 @@
       "count": 27
     },
     "@typescript-eslint/no-unsafe-class-instance-assignment": {
-      "count": 30
+      "count": 29
     },
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 114
