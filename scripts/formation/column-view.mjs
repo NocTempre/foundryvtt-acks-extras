@@ -25,8 +25,7 @@ import { AT_REST_SETTINGS } from "./at-rest.mjs";
 import { columnFor, memberCells, pathCells } from "./column.mjs";
 import { destroyColumnLights, syncColumnLights } from "./column-light.mjs";
 import { getFormationForActor, getMemberActor, isLinkedPartyToken, partyTokenShape, readFormations, SETTING_FORMATIONS } from "./formation-model.mjs";
-import { LIGHT_DOC } from "../lib/light.mjs";
-import { onTablesChanged, peeking } from "../lib/tables.mjs";
+import { peeking } from "../lib/tables.mjs";
 
 /** Opacity of a body's tint square. */
 const TINT_ALPHA = 0.28;
@@ -143,7 +142,7 @@ function placeGlyphs(state, points, sizes, token, gs) {
  * @param {Token} token the placeable
  */
 export function refreshColumn(token) {
-  // A canvas hook has no entry to load the formation's tables at: the column draws what is held and again when they land (`onTablesChanged`).
+  // A canvas hook has no entry to load the formation's tables at: the column draws what is held and again when a stored figure lands (`AT_REST_SETTINGS`).
   return peeking(() => drawColumn(token));
 }
 
@@ -218,12 +217,6 @@ export function installColumnView() {
   };
   Hooks.on("createSetting", onSetting);
   Hooks.on("updateSetting", onSetting);
-  // The light figures come from the lib subsystem's table registry, which
-  // changes without touching any setting named above; the frontage figures are
-  // the stored ones (`AT_REST_SETTINGS`), read without a table.
-  onTablesChanged((docId) => {
-    if (docId === LIGHT_DOC) refreshAllColumns();
-  });
   // A member's effect light is read off their actor, not the record: an effect
   // or an item with effects changing on a member lays the columns again.
   const relightMember = (actor) => {

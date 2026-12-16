@@ -17,7 +17,8 @@ import {
   linkBoxOnFirstStorey, linkEndKey, linkRect, linkRegionData, compassOf, spanOf, linkQuestion, lightSources,
   isRegionOutput, regionCarriers, outputExtraction,
 } from "../scene-binding.mjs";
-import { lightFigures, LIGHT_SOURCES } from "../../lib/light.mjs";
+import { LIGHT_DOC, lightTableFigures, LIGHT_SOURCES } from "../../lib/light.mjs";
+import { ensure } from "../../lib/tables.mjs";
 import { lightBorrow } from "../../lib/light-kinds.mjs";
 import { feetToUnits } from "../../lib/distance-units.mjs";
 import { answersFor, claimIds } from "../place-pair.mjs";
@@ -581,7 +582,7 @@ export function gridScenePlan(extraction, scene) {
  * picture. Without a plan the data is exactly a settlement map's. An extraction's
  * `travel` is the travel system the map declares, and a `part` is named for
  * its place and number. Its `lights` become the scene's ambient lights, each
- * radius read through `lightFigures` from the world's imported light table,
+ * radius read through `lightTableFigures` from the world's imported light table (loaded first),
  * for a drawn kind through the source it borrows at that source's multiple
  * (`lightBorrow`, lib's light-kinds.mjs), 0 where none is imported, and
  * written in the scene's own distance units; a
@@ -603,6 +604,7 @@ export function gridScenePlan(extraction, scene) {
  * @param {typeof outputTerrain} [p.terrainOf] a region output's terrain Regions and route walls (`outputTerrain`); a harness hands its own
  */
 export async function mapCreateData({ bookId, id, extraction, ids, actors, tableOf, src, folderId, fallbackName, grid = null, walls = null, storeys = [], textures = null, name: given = null, terrainOf = outputTerrain }) {
+  await ensure(LIGHT_DOC);
   const list = extraction.incidents?.table ? await tableOf(extraction.incidents.table) : null;
   const incidents = list
     ? {
@@ -666,7 +668,7 @@ export async function mapCreateData({ bookId, id, extraction, ids, actors, table
     extraction,
     radius: (kind) => {
       const { of = kind, times = 1 } = lightBorrow(kind) ?? {};
-      const { bright, dim } = lightFigures(of);
+      const { bright, dim } = lightTableFigures(of);
       return {
         bright: bright === null ? null : feetToUnits(bright * times, made.grid.units),
         dim: dim === null ? null : feetToUnits(dim * times, made.grid.units),

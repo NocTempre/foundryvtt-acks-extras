@@ -21,6 +21,7 @@ import { MODULE_ID } from "../lib/constants.mjs";
 import { inHand, optTable } from "../lib/tables.mjs";
 import { positiveFigure } from "../lib/util.mjs";
 import { storedWorldFigure } from "../lib/rules/world-figure.mjs";
+import { LIGHT_SENSE_SETTINGS } from "../lib/token-sync.mjs";
 import { FORMATION_DOC_ID } from "../importer/formation-binding.mjs";
 import { EXPEDITION_TABLE, TRAVEL_DOC, expeditionFigures } from "../lib/movement-scales.mjs";
 
@@ -39,8 +40,8 @@ export const SETTING_FORMATION_AT_REST = "figureFormationAtRest";
 /** The setting of the expedition figure, `worldFigureKey(EXPEDITION_FIGURE)` written out. */
 export const SETTING_EXPEDITION_AT_REST = "figureExpeditionAtRest";
 
-/** The full keys of the two settings, as a `createSetting`/`updateSetting` hook names them. */
-export const AT_REST_SETTINGS = Object.freeze([SETTING_FORMATION_AT_REST, SETTING_EXPEDITION_AT_REST].map((key) => `${MODULE_ID}.${key}`));
+/** The full keys of the stored figures a column or a day reads, as a `createSetting`/`updateSetting` hook names them: the two above and the light and sense figures (`lib/token-sync.mjs`). */
+export const AT_REST_SETTINGS = Object.freeze([...[SETTING_FORMATION_AT_REST, SETTING_EXPEDITION_AT_REST].map((key) => `${MODULE_ID}.${key}`), ...LIGHT_SENSE_SETTINGS]);
 
 /**
  * One stored formation figure: a positive number, or null where the table is

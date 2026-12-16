@@ -130,7 +130,7 @@ import { recordTrail } from "./column-trail.mjs";
 import { installColumnView } from "./column-view.mjs";
 import { carriedLightPoints } from "./column-light.mjs";
 import { columnSpacingKnown } from "./column.mjs";
-import { onSyncTablesMoved, syncNightVisionTokens } from "../lib/token-sync.mjs";
+import { syncNightVisionTokens } from "../lib/token-sync.mjs";
 import { AT_REST_SETTINGS } from "./at-rest.mjs";
 // Registers the figures the keeper stores for the column and the day (their settings are made at init).
 import "./at-rest-figures.mjs";
@@ -775,7 +775,7 @@ Hooks.once("init", () => {
     // lib/light.mjs's brightestLightReaching reads the column's lights through
     // this: they stand on no token, so a token sweep never sees them.
     carriedLightPoints: (scene) => (columnSpacingKnown() ? carriedLightPoints(scene) : null),
-    addLight,
+    addLight: formationSets.party.command(addLight),
     toggleLight,
     removeLight,
     toggleShield,
@@ -1168,7 +1168,7 @@ Hooks.on("createSetting", onFormationsChanged);
 Hooks.on("updateSetting", onFormationsChanged);
 
 /**
- * A stored figure of the column or the day landed (`at-rest.mjs`): the open
+ * A stored figure of the column, the day or the light and senses landed (`at-rest.mjs`): the open
  * sheets redraw, and the primary GM sweeps again, since a sweep that ran before
  * the figure was known swept nothing. Driven by the setting's hook, never by
  * the pass that wrote it, so every seat sees the same landing.
@@ -1189,13 +1189,6 @@ function onAtRestFigure(setting) {
 }
 Hooks.on("createSetting", onAtRestFigure);
 Hooks.on("updateSetting", onAtRestFigure);
-
-// A Judge's edit of the light or senses table: the primary GM sweeps the
-// parties' vision, fog and measure again from the new figures (lib re-derives
-// the tokens themselves).
-Hooks.once("ready", () =>
-  onSyncTablesMoved(() => isPrimaryGM() && syncEnvironments().catch((error) => console.error(`${MODULE_ID} | environment sync failed`, error))),
-);
 
 // A board following the world clock reads its hour off it, and in dungeon mode
 // the frame's overline alone does, so every client redraws what reads the clock

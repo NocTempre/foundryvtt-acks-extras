@@ -25,7 +25,7 @@ import { cityTurnCompleted, creditHoledUpDays } from "./settlement-turn.mjs";
 import { sceneBlockFeet } from "../battlemap/scene-setup.mjs";
 import { roadDistance } from "../battlemap/roads.mjs";
 import { feetPerUnit, isExpeditionScale, sceneFeetPerCell, sceneMilesPerCell } from "../lib/distance-units.mjs";
-import { lightFigures, prepareToLight } from "../lib/light.mjs";
+import { lightTableFigures, prepareToLight } from "../lib/light.mjs";
 import { suppressedByWear } from "../lib/patches/worn-effects.mjs";
 import { EPSILON, tidy } from "./provisions.mjs";
 import { fedPartOf, markFed, spendFood, spendShares } from "./provision-spend.mjs";
@@ -878,7 +878,7 @@ export async function addLight(formation, type, bearerId, { override = false } =
     id: foundry.utils.randomID(),
     type,
     bearerId,
-    remaining: lightFigures(type).turns,
+    remaining: lightTableFigures(type).turns,
     lit: true,
   };
   formation.lights.push(light);

@@ -6,9 +6,10 @@ import { FLAG_FOOTPRINT_LOCK } from "../battlemap/constants.mjs";
 import { ensureMapSession } from "./map-items.mjs";
 import { syncMapperKits } from "./mapper-kit.mjs";
 import { measureModeFor } from "./mapper-logic.mjs";
-import { mappingOf } from "./mapping.mjs";
+import { mappingNeedsLight, mappingOf } from "./mapping.mjs";
 import { MEASURE_FLAG, MEASURE_OVERRIDE_FLAG, measureOverrideOf } from "./measure-fuzz.mjs";
-import { VISION_MODES, senseProfile } from "../lib/senses.mjs";
+import { VISION_MODES, senseFiguresKnown, senseProfile } from "../lib/senses.mjs";
+import { lightFiguresKnown } from "../lib/light.mjs";
 import { SETTING_MANAGE_VISION, applyTokenLight, applyTokenVision, syncTokenFromActor, visionClaimed } from "../lib/token-sync.mjs";
 import { uniform } from "../lib/dice-random.mjs";
 import { isPrimaryGM, unset } from "../lib/util.mjs";
@@ -212,6 +213,8 @@ async function syncPartyTokenVision(formation) {
   // Written directly, not through syncTokenFromActor (the party actor has no
   // senses), so the vision-pass switch is honoured here.
   if (!game.settings.get(MODULE_ID, SETTING_MANAGE_VISION)) return;
+  // A sense reach not yet known reads as a blank, and the party would be written sightless; the figure's setting hook sweeps again once it lands.
+  if (!senseFiguresKnown()) return;
   let best = { seesInDark: false, sightRange: 0, visionMode: VISION_MODES.BASIC };
   for (const member of formation.members) {
     if (!member?.actorId || member.blank || isDeployed(formation, member.actorId)) continue;
@@ -435,8 +438,10 @@ async function runEnvironmentSync() {
   // switch; a scene the formations have left lets go of it here. Ids, not held
   // documents: the scene is re-resolved per step, since a scene deleted
   // mid-sweep still reads its flags and only the write fails.
+  // The mapping verdict reads a flame's reach, and a reach not yet known reads as a lit flame, so measurement, fog and a map session wait until the light figure is known (its setting hook sweeps again).
+  const lightPending = mappingNeedsLight() && !lightFiguresKnown();
   for (const [sceneId, group] of byScene) {
-    if (!game.scenes.has(sceneId)) continue;
+    if (!game.scenes.has(sceneId) || lightPending) continue;
     await step("measurement", () => withLiveScene(sceneId, (scene) => syncMeasureFlag(scene, group)), () => game.scenes.has(sceneId));
   }
   for (const sceneId of [...game.scenes].map((s) => s.id)) {
@@ -447,7 +452,7 @@ async function runEnvironmentSync() {
   if (!game.settings.get(MODULE_ID, "manageFog")) return;
 
   for (const [sceneId, group] of byScene) {
-    if (!game.scenes.has(sceneId)) continue;
+    if (!game.scenes.has(sceneId) || lightPending) continue;
     await step("scene fog", () => withLiveScene(sceneId, (scene) => syncSceneFog(scene, group)), () => game.scenes.has(sceneId));
     // Assigning a Mapper IS "start mapping": open a session automatically.
     for (const held of group) {

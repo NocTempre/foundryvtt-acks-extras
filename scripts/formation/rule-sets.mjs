@@ -2,9 +2,9 @@
  * The rules documents the formation's updates read, as data: `party` is every
  * document a press, a relay, an engine pass or a window of the party reads (the
  * journey's, the city's, the delve's, foraging, searching, hunger and thirst,
- * flight, the day's weather, and the vessel figures a train's stations and
- * holds read), `monsters`, whose organisation tables a deploy of a stack that
- * carries gear reads (`lib/group.mjs` `planCarry`, through the carry resolver)
+ * flight, the day's weather, the vessel figures a train's stations and
+ * holds read, and the light table a strike reads the burn time of), `monsters`,
+ * whose organisation tables a deploy of a stack that carries gear reads (`lib/group.mjs` `planCarry`, through the carry resolver)
  * in the combat bridge's deploy and a camp's, and `conditions`, whose blinded
  * row the pace of a party with a member who cannot see in the dark is cut by
  * (`formation-model.mjs` `blindedSpeedShare`). `encounters` is an encounter
@@ -17,5 +17,5 @@
 export default {
   encounters: { docs: ["encounters", "travel", "delveEncounters", "weather"] },
   stock: { docs: ["encounters"] },
-  party: { docs: ["travel", "cityTravel", "formation", "foraging", "searching", "delveEncounters", "survival", "flight", "monsters", "conditions", "weather", "voyages"] },
+  party: { docs: ["travel", "cityTravel", "formation", "foraging", "searching", "delveEncounters", "survival", "flight", "monsters", "conditions", "weather", "voyages", "light"] },
 };
