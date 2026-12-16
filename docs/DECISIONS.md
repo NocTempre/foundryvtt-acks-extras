@@ -1293,3 +1293,13 @@ The owner, of the plan for the missing test tools: "Adopt this plan", and on its
 **Rejected.** Dropping `--pass-on-unpruned-suppressions` from the commit gate: every change would rewrite the shared record from a tree that holds other sessions' hunks.
 
 **Cost.** Nothing has run yet: the first run is the next push. The typed lint over every file took 24 minutes on this machine, shared with other sessions. Without `IP_GATE_TOKEN` a leak only prints that the repository must be taken private by hand.
+
+## 2026-12-16 — Tools and test suites keep the full set of rules against untyped values
+
+The owner, asked "should tools/ and the test suites follow the same strict rules against untyped values as the module itself?": "yes".
+
+**Ruled.** `tools/`, `.claude/`, `analysis/` and every suite take typescript-eslint's `no-unsafe-*` rules as the module's code does. Their findings stand recorded in `analysis/eslint-suppressions.json` and are cleared by typing, stand-ins for Foundry included. The suites' six relaxed rules (magic numbers, the length and complexity limits, console) are not these, and stay off for the reason beside them in `analysis/eslint.config.mjs`.
+
+**Rejected.** Turning the family off for the suites (45,410 findings on 2026-12-16) or for the suites, tools and hooks together (about 68,800).
+
+**Cost.** About 38% of the family's findings are in code that never ships, and a type added to a shared file raises findings in the suites' stand-ins, which the change re-records.
