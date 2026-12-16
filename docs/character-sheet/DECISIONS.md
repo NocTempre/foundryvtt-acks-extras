@@ -632,7 +632,7 @@ Supersedes in part "A Disguise throw's window asks whether it is an impersonatio
 
 *Cost:* a throw routed through `evaluateThrow` (a party audit or a turn throw of a Disguise ability) reads the worn mask's bonus and has no window and no bar refusal. A mask-read throw that is automatic posts with no window, so a Judge cannot untick it.
 
-## 2026-12-09 — A homeland's language is set on a Judge's form and named on the sheet (slice S3 of homeland-language)
+## 2026-12-09 — A homeland's language is set on a Judge's form and named on the sheet (slice S3 of homeland-language) — SUPERSEDED IN PART 2026-12-15
 
 Supersedes in part the 2026-12-08 V2 entry's "Not built" line. The owner, 2026-12-09: "Add the homeland language". The new evidence is that ask, and what the key check of the people rows found: each of eleven human culture keys matches exactly one leaf row of the RR p. 505 tree (docs/importer/DECISIONS.md, 2026-12-09), so the page's own spelling pairs a people with a language where V2 saw no printed table, and the importer's "Reference (`sameAs`)" (docs/importer/PIPELINE.md) says a row ships a reference to another record and not its content, which is what `languageKey` is: the key of a language row, never its name. Slices S1 and S2 built the pairing and the fill (docs/classes/DECISIONS.md, 2026-12-09). The picks and the board below were ruled by the phase orchestrator under the owner's standing approval of boards, not by the owner, who may overrule.
 
