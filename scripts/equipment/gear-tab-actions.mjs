@@ -432,9 +432,9 @@ export function bindGearTab(sheet) {
   for (const zone of /** @type {NodeListOf<HTMLElement>} */ (sheet.element.querySelectorAll("[data-drop]"))) {
     if (zone.dataset["wired"]) continue;
     zone.dataset["wired"] = "1";
-    zone.addEventListener("dragenter", () => zone.classList.add("is-over"));
-    zone.addEventListener("dragleave", () => zone.classList.remove("is-over"));
-    zone.addEventListener("drop", () => zone.classList.remove("is-over"));
+    zone.addEventListener("dragenter", () => { zone.classList.add("is-over"); });
+    zone.addEventListener("dragleave", () => { zone.classList.remove("is-over"); });
+    zone.addEventListener("drop", () => { zone.classList.remove("is-over"); });
   }
   for (const select of /** @type {NodeListOf<HTMLSelectElement>} */ (sheet.element.querySelectorAll("select[data-weapon-set-slot]"))) {
     if (select.dataset["wired"]) continue;
@@ -446,7 +446,7 @@ export function bindGearTab(sheet) {
         .then((result) => {
           if (!result.ok) sheet.render();
         })
-        .catch((/** @type {unknown} */ error) => console.error(`${MODULE_ID} | weapon set choice failed`, error));
+        .catch((/** @type {unknown} */ error) => { console.error(`${MODULE_ID} | weapon set choice failed`, error); });
     });
   }
 }

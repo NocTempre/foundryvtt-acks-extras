@@ -8,7 +8,7 @@
 import { MODULE_ID, FLAG_GEAR, VARIATION_TYPE, ANIMAL_TYPE } from "./constants.mjs";
 import { WEAR_SLOTS, HAND_SLOTS, slotCapacity, ITEM_TYPE, PHYSICAL_ITEM_TYPES, WIELDED_WEAPON, isNaturalMark } from "./vocab.mjs";
 import { containedInOf, quantityOf, isStackable, stackSignature } from "./storage-logic.mjs";
-import { setPath } from "./dotted-path.mjs";
+import { getPath, setPath } from "./dotted-path.mjs";
 import { copyIdFor, createCopyBeside } from "./stack-copy.mjs";
 import { inGoodsTurn } from "./goods-turn.mjs";
 import { keyedLanes } from "./lanes.mjs";
@@ -47,14 +47,15 @@ export const isNaturalAttack = (item) => item?.type === ITEM_TYPE.weapon && isNa
  * creature's attack. A weapon marked as the wielded kind (`WIELDED_WEAPON`) is a
  * manufactured one the creature holds, whatever its cost: it is loot. Such an
  * item never becomes a card and is never taken off its owner.
- * @param {object} item
- * @param {{ownerType?: string}} [o] the owning actor's type
+ * @param {object | null | undefined} item
+ * @param {{ownerType?: string | null}} [o] the owning actor's type
  */
 export const isNaturalWeapon = (item, { ownerType = null } = {}) => {
-  if (item?.type !== "weapon") return false;
-  const mark = item.flags?.[MODULE_ID]?.naturalWeapon;
+  if (getPath(item, "type") !== "weapon") return false;
+  const mark = getPath(item, `flags.${MODULE_ID}.naturalWeapon`);
   if (isNaturalMark(mark)) return true;
-  return (ownerType === "monster" || ownerType === ANIMAL_TYPE) && mark !== WIELDED_WEAPON && !(Number(item.system?.cost) > 0);
+  const cost = Number(getPath(item, "system.cost"));
+  return (ownerType === "monster" || ownerType === ANIMAL_TYPE) && mark !== WIELDED_WEAPON && (Number.isNaN(cost) || cost <= 0);
 };
 
 /**
@@ -921,7 +922,7 @@ export function itemsInSlot(actor, slot) {
  *   count only the magic that viewer knows (`magicKnowledge`), and `full` is
  *   read against that same count, so a place never reads full beside a badge
  *   that is under the cap; without a `viewer` every count is the truth
- * @returns {{equip:number, magic:number, cap:number, used:number, full:boolean}}
+ * @returns {{equip:number, magic:number, cap:number | null, used:number, full:boolean}}
  *   `cap` the magic capacity (Infinity when uncapped, null while an imported
  *   figure is not read); `used` the larger of the two counts, for a badge;
  *   `full` when either rule is broken, and never while `cap` is null

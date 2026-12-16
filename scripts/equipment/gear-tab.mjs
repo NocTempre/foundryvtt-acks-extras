@@ -93,7 +93,7 @@ const SYSTEM_LOAD_WORD = Object.freeze({ unencumbered: "Unencumbered", light: "L
 function lineOf(item, held) {
   const parts = [];
   if (item.type === ITEM_TYPE.weapon) parts.push(held?.formula ?? "");
-  if (item.type === ITEM_TYPE.armor) parts.push(`AC ${num(item.system?.ac?.value)}`);
+  if (item.type === ITEM_TYPE.armor) parts.push(`AC ${num(getPath(item, "system.ac.value"))}`);
   if (isCurrency(item)) parts.push(gpLabel(coinTotalGC([item])));
   // `weight6Of` already weighs the whole stack (it reads the bundle size, and
   // a coin's count against how many make a stone).
@@ -167,10 +167,16 @@ const attackKeyOf = (item) => (getPath(item, "system.melee") || !getPath(item, "
 
 /**
  * A figure as a tooltip prints it: at most two decimals, no trailing zeros.
- * @param {number} n
+ * @param {unknown} n
  * @returns {string}
  */
 const shown = (n) => String(Math.round(Number(n) * 100) / 100);
+
+/**
+ * Whether this seat's user is the Judge; false while `game.user` is not set.
+ * @returns {boolean}
+ */
+export const seatIsGM = () => Boolean(getPath(game, "user.isGM"));
 
 /**
  * The stack controls of a row, drawn first and apart from the rest: Use… on a
@@ -190,7 +196,7 @@ function fillControls(actor, item, ctx) {
   if (!actor.isOwner) return out;
   const fill = fillOf(item);
   // A seat not told the item counts anything at all is offered nothing on it.
-  if (!fill || (fill.unseen && !game.user?.isGM)) return out;
+  if (!fill || (fill.unseen && !seatIsGM())) return out;
   // A seat not told the count is offered Use… whatever is left: its absence would tell an empty stack.
   if (fill.left > 0 || blindTo(fill)) out.push(ctl("useStack", "fa-solid fa-hand-holding", game.i18n.localize("ACKS-LIB.stack.use")));
   const plan = planConsolidate(actor, item, { identity: ctx.identity });
@@ -201,9 +207,28 @@ function fillControls(actor, item, ctx) {
     places.set(place, (places.get(place) ?? 0) + (fillOf(draw.item)?.left ?? draw.take));
   }
   const list = [...places].map(([place, n]) => game.i18n.format("ACKS-EQUIPMENT.consolidate.line", { n: shown(n), place })).join(" · ");
-  const waits = !game.user?.isGM && actorInFight(actor);
+  const waits = !seatIsGM() && actorInFight(actor);
   const press = ctl("consolidateStack", "fa-solid fa-layer-group", game.i18n.format("ACKS-EQUIPMENT.consolidate.tip", { list }), {}, waits ? "is-off" : "");
   out.push(waits ? { ...press, attrs: `${press.attrs} aria-disabled="true"` } : press);
+  return out;
+}
+
+/**
+ * The light controls of a row: the source itself, never a stowed one (the
+ * caller leaves those out); a torch STACK readies a torch instead.
+ * @param {Item.Stored} item
+ * @param {BearerLight[]} lights
+ * @returns {Ctl[]}
+ */
+function lightControls(item, lights) {
+  const lightType = lightTypeOf(item);
+  if (!lightType) return [];
+  if (lightType === "torch" && item.type === ITEM_TYPE.item) return [ctl("readyTorch", "fa-solid fa-fire-flame-simple", game.i18n.localize("ACKS-EQUIPMENT.action.readyHint"))];
+  const lit = lights.find((l) => l.type === lightType && l.lit);
+  const held = lit || lights.find((l) => l.type === lightType && l.shielded);
+  if (!held) return [ctl("lightAction", "fa-solid fa-fire-flame-curved", game.i18n.localize("ACKS-EQUIPMENT.light.light"), { light: "light", lightType })];
+  const out = [ctl("lightAction", "fa-solid fa-fire", game.i18n.localize("ACKS-EQUIPMENT.light.douse"), { light: "lightToggle", lightId: held.id })];
+  if (lightType === "lantern") out.push(ctl("lightAction", "fa-solid fa-lightbulb", game.i18n.localize("ACKS-EQUIPMENT.light.shutter"), { light: "lightShield", lightId: held.id }));
   return out;
 }
 
@@ -258,23 +283,7 @@ function rowControls(actor, item, loadout, lights, run = null) {
     state.push(ctl("toggleWear", worn ? "fa-solid fa-circle-minus" : "fa-solid fa-circle-plus", game.i18n.format(`ACKS-EQUIPMENT.action.${worn ? "remove" : "wear"}`, { slot: wearLabel(slot) }), { slot }));
   }
 
-  // Light controls: the source itself, never a stowed one; a torch STACK
-  // readies a torch instead.
-  const lightType = lightTypeOf(item);
-  if (lightType && !stowed) {
-    if (lightType === "torch" && item.type === ITEM_TYPE.item) {
-      state.push(ctl("readyTorch", "fa-solid fa-fire-flame-simple", game.i18n.localize("ACKS-EQUIPMENT.action.readyHint")));
-    } else {
-      const lit = lights.find((l) => l.type === lightType && l.lit);
-      const held = lit || lights.find((l) => l.type === lightType && l.shielded);
-      if (held) {
-        state.push(ctl("lightAction", "fa-solid fa-fire", game.i18n.localize("ACKS-EQUIPMENT.light.douse"), { light: "lightToggle", lightId: held.id }));
-        if (lightType === "lantern") state.push(ctl("lightAction", "fa-solid fa-lightbulb", game.i18n.localize("ACKS-EQUIPMENT.light.shutter"), { light: "lightShield", lightId: held.id }));
-      } else {
-        state.push(ctl("lightAction", "fa-solid fa-fire-flame-curved", game.i18n.localize("ACKS-EQUIPMENT.light.light"), { light: "light", lightType }));
-      }
-    }
-  }
+  if (!stowed) state.push(...lightControls(item, lights));
 
   // A stack with somewhere to be worn splits ONE out to wear it; any other
   // stack divides, a count of the owner's choosing into a row of its own.
@@ -369,7 +378,7 @@ function rowOf(actor, item, ctx, depth = 0) {
     name: item.name,
     img: item.img,
     line: [lineOf(item, held), kit ? loc("equipment.kitInHand") : "", away?.note ?? ""].filter(Boolean).join(" · "),
-    away: away ? { ...away, canPick: Boolean(actor.isOwner) } : null,
+    away: away ? { ...away, canPick: actor.isOwner } : null,
     lineTip: held ? [heldDieTip(held), tips?.damage].filter(Boolean).join(" ") : "",
     attackTip: tips?.attack ?? "",
     qty,
@@ -443,7 +452,7 @@ function pileLines(actor, pile, stored, reaches) {
       stack: qty > 1,
       inName: boxId && names.has(boxId) ? names.get(boxId) : "",
       pick: pileTakePick(pile, i.id),
-      canTake: Boolean(actor.isOwner) && (api?.ownerOf?.(i)?.uuid === actor.uuid || reaches),
+      canTake: actor.isOwner && (api?.ownerOf(i)?.uuid === actor.uuid || reaches),
     };
   });
 }
@@ -468,7 +477,7 @@ function pileLines(actor, pile, stored, reaches) {
  */
 export function groundRowOf(actor, provider, items, { stored = [], bystander = false, reaches = false } = {}) {
   const api = libStorage();
-  const flag = /** @type {{ownerUuid: string, ownerName?: string, containerName: string} | null} */ (provider.getFlag?.(MODULE_ID, GROUND_FLAG) ?? null);
+  const flag = /** @type {{ownerUuid: string, ownerName?: string, containerName: string} | null} */ (provider.getFlag(MODULE_ID, GROUND_FLAG) ?? null);
   /**
    * @param {Item[]} list
    * @param {string | null} viewerUuid
@@ -479,8 +488,8 @@ export function groundRowOf(actor, provider, items, { stored = [], bystander = f
       items: list.map((i) => ({
         name: i.name,
         quantity: stackCountOf(i) ?? 1,
-        ownerUuid: api?.ownerOf?.(i)?.uuid ?? null,
-        setDown: i.getFlag?.(MODULE_ID, SET_DOWN_FLAG) ?? null,
+        ownerUuid: api?.ownerOf(i)?.uuid ?? null,
+        setDown: i.getFlag(MODULE_ID, SET_DOWN_FLAG) ?? null,
       })),
       viewerUuid: /** @type {string} */ (viewerUuid),
     });
@@ -491,7 +500,7 @@ export function groundRowOf(actor, provider, items, { stored = [], bystander = f
   if (bystander) {
     // The container is read as the owner's view of the pile reads it.
     const facts = factsOf(stored, flag?.ownerUuid ?? null);
-    const owner = api?.resolveActorSync?.(flag?.ownerUuid)?.name || flag?.ownerName || "";
+    const owner = api?.resolveActorSync(flag?.ownerUuid)?.name || flag?.ownerName || "";
     return {
       ...base,
       label: owner
@@ -539,7 +548,7 @@ function placeRow(actor, provider, items, coinGC, pinned, scan, { bystander = fa
   const reach = depositReach(actor, provider, { scan });
   /** @type {GroundRow | null} */
   const ground = isGroundPile(provider)
-    ? groundRowOf(actor, provider, items, { stored: (api?.storedItems?.(provider) ?? []).filter(isGoods), bystander, reaches: reach.can })
+    ? groundRowOf(actor, provider, items, { stored: api.storedItems(provider).filter(isGoods), bystander, reaches: reach.can })
     : null;
   return {
     uuid: provider.uuid,
@@ -549,8 +558,8 @@ function placeRow(actor, provider, items, coinGC, pinned, scan, { bystander = fa
     count: ground && bystander ? ground.count : items.length,
     coinGC,
     canReach: reach.can,
-    canDeposit: !ground && (reach.can || Boolean(game.user?.isGM)),
-    reachReason: reach.can || ground ? "" : game.i18n.format(`ACKS-LOCATION.storage.reach.${reach.reason}`, { scene: String(getPath(reach.scene, "name") ?? "") }),
+    canDeposit: !ground && (reach.can || seatIsGM()),
+    reachReason: reach.can || ground ? "" : game.i18n.format(`ACKS-LOCATION.storage.reach.${reach.reason}`, { scene: String(/** @type {string | null | undefined} */ (getPath(reach.scene, "name")) ?? "") }),
     pinned,
     canPin: !ground,
     canOpen: !ground || provider.testUserPermission(game.user, "OBSERVER"),
@@ -612,11 +621,11 @@ export function movesForPiles(actor, token, changes) {
  */
 export function pileReachKey(actor, scan = null) {
   const storage = libStorage();
-  const piles = (storage?.providers?.() ?? []).filter(isGroundPile);
+  const piles = (storage?.providers() ?? []).filter(isGroundPile);
   if (!piles.length) return "";
   const pass = scan ?? reachScan(actor);
   return piles
-    .filter((p) => depositReach(actor, p, { scan: pass }).can && (storage?.storedItems?.(p) ?? []).some(isGoods))
+    .filter((p) => depositReach(actor, p, { scan: pass }).can && (storage?.storedItems(p) ?? []).some(isGoods))
     .map((p) => p.uuid)
     .sort()
     .join("|");
@@ -696,7 +705,7 @@ export function buildEquipmentTab(actor, { openPiles = new Set(), loadout: readL
     // The counts shown are the viewer's: magic not yet detected is not counted
     // for a player, and `use.full` is read against the same count, so a place
     // never reads full beside a badge under its cap.
-    const use = slotUse(key, items, { viewer: { isGM: Boolean(game.user?.isGM) } });
+    const use = slotUse(key, items, { viewer: { isGM: seatIsGM() } });
     const kit = items.filter((i) => loadout.mappingKit.some((k) => k.id === i.id)).length;
     if (kit) {
       use.equip += kit;
@@ -738,7 +747,7 @@ export function buildEquipmentTab(actor, { openPiles = new Set(), loadout: readL
   }
 
   const storage = libStorage();
-  const held = storage?.providersFor?.(actor) ?? [];
+  const held = storage?.providersFor(actor) ?? [];
   const pinned = pinnedPlaces(actor);
   // One token pass for every place on the tab (reach.mjs `reachScan`).
   const scan = reachScan(actor);
@@ -746,14 +755,14 @@ export function buildEquipmentTab(actor, { openPiles = new Set(), loadout: readL
   // A place with nothing of this character's at it is listed on the narrow
   // rule (`reach.mjs` `listsWhenEmpty`): their vault, their pins, and where
   // they are standing. Anything wider puts a whole imported city on the tab.
-  for (const p of storage?.providers?.() ?? []) {
+  for (const p of storage?.providers() ?? []) {
     if (elsewhere.some((e) => e.uuid === p.uuid)) continue;
     // A pile is never pinned and never listed on the narrow rule: it is listed
     // for the character whose goods are in it (above) and for one that reaches
     // it while it holds anything, as a bystander's row, where Take is offered
     // on every line.
     if (isGroundPile(p)) {
-      if (depositReach(actor, p, { scan }).can && (storage?.storedItems?.(p) ?? []).some(isGoods)) {
+      if (depositReach(actor, p, { scan }).can && (storage?.storedItems(p) ?? []).some(isGoods)) {
         elsewhere.push(placeRow(actor, p, [], 0, false, scan, { bystander: true }));
       }
       continue;
