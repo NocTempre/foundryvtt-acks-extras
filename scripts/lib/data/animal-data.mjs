@@ -1,3 +1,4 @@
+// @ts-check
 /* global foundry */
 /**
  * `acks-extras.animal` — the bridge between an animal and a monster. See
@@ -29,10 +30,17 @@ export const ANIMAL_TRAINING = Object.freeze({
   herding: "ACKS-LIB.animal.training.herding",
 });
 
-/** The data model for the animal actor sub-type. */
+/**
+ * The data model for the animal actor sub-type.
+ * @augments {foundry.abstract.TypeDataModel<ReturnType<typeof AnimalData.defineSchema>, Actor.Implementation>}
+ */
 export default class AnimalData extends foundry.abstract.TypeDataModel {
   static defineSchema() {
     const { BooleanField, NumberField, SchemaField, StringField } = foundry.data.fields;
+    /**
+     * @param {number} initial
+     * @param {{min?: number, max?: number}} [opts]
+     */
     const int = (initial, opts = {}) => new NumberField({ required: true, integer: true, initial, ...opts });
 
     return {
@@ -160,13 +168,21 @@ export default class AnimalData extends foundry.abstract.TypeDataModel {
     };
   }
 
-  /** The attack throw's modifiers from this animal: its Tweaks adjustment for the attack's kind, then the attack seam's. */
+  /**
+   * The attack throw's modifiers from this animal: its Tweaks adjustment for the attack's kind, then the attack seam's.
+   * @param {string} attackType
+   */
   getAttackThrowModifiers(attackType) {
+    // @ts-expect-error -- SideMods (actor-compat.mjs) does not admit the null a NumberField without `nullable: false` holds
     return attackThrowModifiersFor(this, attackType, creatureAttackModifiers(this, attackType).attack);
   }
 
-  /** The damage roll's modifiers from this animal: its Tweaks adjustment for the attack's kind, then the attack seam's. */
+  /**
+   * The damage roll's modifiers from this animal: its Tweaks adjustment for the attack's kind, then the attack seam's.
+   * @param {string} attackType
+   */
   getDamageModifiers(attackType) {
+    // @ts-expect-error -- SideMods (actor-compat.mjs) does not admit the null a NumberField without `nullable: false` holds
     return damageModifiersFor(this, attackType, creatureAttackModifiers(this, attackType).damage);
   }
 }
