@@ -1,3 +1,4 @@
+// @ts-check
 /* global CONFIG */
 /**
  * Where bodies stand on a scene: the one answer to "which free squares lie round
@@ -20,28 +21,86 @@ import { movementWalls, segmentTouchesRect, stepCrosses } from "./wall-geometry.
 /** The most squares a flood fill gathers. Past it tokens share squares. */
 export const SQUARE_BOUND = 200;
 
+/** How many cells the fill visits for each square it may list, where a crowd of tokens holds it back. */
+const VISITS_PER_SQUARE = 12;
+
+/** How far a cell's rectangle is drawn in, in pixels, before a wall is tested against it. */
+const WALL_INSET = 2;
+
+/** @typedef {{x: number, y: number}} Point */
+/** @typedef {{i: number, j: number}} Offset */
+/** @typedef {{w: number, h: number}} Size a body's size in squares */
+/** @typedef {import("./wall-geometry.mjs").Rect} Rect */
+/** @typedef {import("./wall-geometry.mjs").WallLike} WallLike */
+
+/**
+ * What the flood fill reads of a grid; the cell is whatever the grid makes.
+ * @template Cell
+ * @typedef {{key(cell: Cell): string, neighbours(cell: Cell): Cell[]}} FloodGrid
+ */
+
+/**
+ * What seating bodies reads of a grid.
+ * @template Cell
+ * @typedef {{key(cell: Cell): string, footprint(cell: Cell, size: Size): Cell[]}} SeatGrid
+ */
+
+/**
+ * A scene's grid as the flood reads one: pixel sizes, and cells, their centres and the squares a body covers.
+ * @template Cell
+ * @typedef {{
+ *   gs: number,
+ *   sx: number,
+ *   sy: number,
+ *   key(cell: Cell): string,
+ *   neighbours(cell: Cell): Cell[],
+ *   centre(cell: Cell): Point,
+ *   cellAt(point: Point): Cell,
+ *   cornerCell(point: Point, size: Size): Cell,
+ *   footprint(cell: Cell, size: Size): Cell[],
+ *   topLeft(cell: Cell, size: Size): Point,
+ * }} SceneGrid
+ */
+
+/**
+ * What a layout reads on a scene.
+ * @template Cell
+ * @typedef {object} SceneRead
+ * @property {SceneGrid<Cell>} grid `sceneGrid`'s
+ * @property {Cell} start the cell the fill begins on
+ * @property {{testPoint(point: {x: number, y: number, elevation: number}): boolean} | null} [region] the Region that holds the bodies
+ * @property {string | null} [level]
+ * @property {number} [elevation]
+ * @property {string | null} [last] the key of a cell listed after all the rest
+ */
+
+/** @typedef {Scene.Implementation} SceneDoc */
+
 /**
  * The squares a flood fill reaches from a start cell, nearest first: a step is taken only
  * where `open` allows it and `held` holds the cell it lands on, and a cell with a token underfoot
  * (`taken`) is crossed but never listed. Stops at `limit` squares, or at a visit count a few
  * times it where a crowd of tokens holds the fill back. `last` names a cell (a pin's own) that is
  * listed after all the rest.
- * @param {*} start the first cell
+ * @template Cell
+ * @param {Cell} start the first cell
  * @param {object} o
- * @param {{key: (cell: *) => string, neighbours: (cell: *) => *[]}} o.grid
- * @param {(from: *, to: *) => boolean} [o.open] whether a step between two cells is free of walls
- * @param {(cell: *) => boolean} [o.held] whether a cell is inside the Region that holds the bodies
- * @param {(cell: *) => boolean} [o.taken] whether a token stands on the cell
+ * @param {FloodGrid<Cell>} o.grid
+ * @param {(from: Cell, to: Cell) => boolean} [o.open] whether a step between two cells is free of walls
+ * @param {(cell: Cell) => boolean} [o.held] whether a cell is inside the Region that holds the bodies
+ * @param {(cell: Cell) => boolean} [o.taken] whether a token stands on the cell
  * @param {number} [o.limit]
  * @param {string|null} [o.last] the key of the cell listed last
- * @returns {*[]} the free cells in the order bodies take them
+ * @returns {Cell[]} the free cells in the order bodies take them
  */
 export function floodSquares(start, { grid, open = () => true, held = () => true, taken = () => false, limit = SQUARE_BOUND, last = null }) {
   const seen = new Set([grid.key(start)]);
   const queue = [start];
+  /** @type {Cell[]} */
   const seats = [];
-  for (let at = 0; at < queue.length && seats.length < limit && at < limit * 12; at++) {
-    const cell = queue[at];
+  let visits = 0;
+  for (const cell of queue) {
+    if (seats.length >= limit || visits++ >= limit * VISITS_PER_SQUARE) break;
     if (!taken(cell)) seats.push(cell);
     for (const next of grid.neighbours(cell)) {
       const key = grid.key(next);
@@ -59,23 +118,25 @@ export function floodSquares(start, { grid, open = () => true, held = () => true
  * Give each body a cell: the first of the squares whose whole footprint is free, no other body's
  * and clear of walls (`clear`); the largest bodies choose first, so a small one does not shut a
  * large one out. A body no square fits gets null, and shares one.
- * @param {{w: number, h: number}[]} sizes the bodies' sizes in squares, in the order they are placed
- * @param {*[]} squares from `floodSquares`
+ * @template Cell
+ * @param {Size[]} sizes the bodies' sizes in squares, in the order they are placed
+ * @param {Cell[]} squares from `floodSquares`
  * @param {object} o
- * @param {{key: (cell: *) => string, footprint: (cell: *, size: {w: number, h: number}) => *[]}} o.grid
- * @param {(cell: *, size: {w: number, h: number}) => boolean} [o.clear] whether the footprint at a cell is clear of walls
- * @returns {{cells: (*|null)[], shared: number}} a cell or null for each body, and how many got none
+ * @param {SeatGrid<Cell>} o.grid
+ * @param {(cell: Cell, size: Size) => boolean} [o.clear] whether the footprint at a cell is clear of walls
+ * @returns {{cells: (Cell|null)[], shared: number}} a cell or null for each body, and how many got none
  */
 export function seatBodies(sizes, squares, { grid, clear = () => true }) {
   const free = new Set(squares.map((c) => grid.key(c)));
   const claimed = new Set();
-  const cells = new Array(sizes.length).fill(null);
-  const order = sizes.map((_, i) => i).sort((a, b) => sizes[b].w * sizes[b].h - sizes[a].w * sizes[a].h || a - b);
-  for (const i of order) {
+  /** @type {(Cell | null)[]} */
+  const cells = Array.from({ length: sizes.length }, () => null);
+  const order = sizes.map((size, i) => ({ size, i })).sort((a, b) => b.size.w * b.size.h - a.size.w * a.size.h || a.i - b.i);
+  for (const { size, i } of order) {
     for (const cell of squares) {
-      const footprint = grid.footprint(cell, sizes[i]);
+      const footprint = grid.footprint(cell, size);
       if (!footprint.every((c) => free.has(grid.key(c)) && !claimed.has(grid.key(c)))) continue;
-      if (!clear(cell, sizes[i])) continue;
+      if (!clear(cell, size)) continue;
       for (const c of footprint) claimed.add(grid.key(c));
       cells[i] = cell;
       break;
@@ -88,23 +149,29 @@ export function seatBodies(sizes, squares, { grid, clear = () => true }) {
  * The step test of a scene's walls on one level: whether a straight step between two points crosses
  * a wall that stops movement, as core decides it (`stepCrosses`). Walls are read once, and each step
  * tests only those whose box it overlaps.
- * @param {Iterable<object>} walls wall documents or their data
+ * @param {Iterable<WallLike | null | undefined> | null | undefined} walls wall documents or their data
  * @param {string|null} [level]
- * @returns {{open: (a: {x: number, y: number}, b: {x: number, y: number}) => boolean, clear: (rect: {minX: number, minY: number, maxX: number, maxY: number}) => boolean}}
+ * @returns {{open: (a: Point, b: Point) => boolean, clear: (rect: Rect) => boolean}}
  *   `open` is true where a step is free; `clear` is true where no wall runs through a body's footprint
  */
 export function wallTests(walls, level = null) {
   const stops = movementWalls(walls, level);
-  const overlaps = (c, minX, minY, maxX, maxY) => Math.max(c[0], c[2]) >= minX && Math.min(c[0], c[2]) <= maxX && Math.max(c[1], c[3]) >= minY && Math.min(c[1], c[3]) <= maxY;
+  /**
+   * @param {import("./wall-geometry.mjs").Segment} c a wall's segment
+   * @param {Rect} box
+   * @returns {boolean} whether the segment's own box meets `box`
+   */
+  const overlaps = (c, box) => Math.max(c[0], c[2]) >= box.minX && Math.min(c[0], c[2]) <= box.maxX && Math.max(c[1], c[3]) >= box.minY && Math.min(c[1], c[3]) <= box.maxY;
   return {
     open(a, b) {
-      const close = stops.filter((w) => overlaps(w.c, Math.min(a.x, b.x), Math.min(a.y, b.y), Math.max(a.x, b.x), Math.max(a.y, b.y)));
+      const stepBox = { minX: Math.min(a.x, b.x), minY: Math.min(a.y, b.y), maxX: Math.max(a.x, b.x), maxY: Math.max(a.y, b.y) };
+      const close = stops.filter((w) => overlaps(w.c, stepBox));
       return !close.length || !stepCrosses(close, a, b);
     },
     // The rectangle is drawn in by two pixels: a wall along the edge of a cell is the room's, not the body's.
     clear(rect) {
-      const inner = { minX: rect.minX + 2, minY: rect.minY + 2, maxX: rect.maxX - 2, maxY: rect.maxY - 2 };
-      return !stops.some((w) => overlaps(w.c, inner.minX, inner.minY, inner.maxX, inner.maxY) && segmentTouchesRect(w.c, inner));
+      const inner = { minX: rect.minX + WALL_INSET, minY: rect.minY + WALL_INSET, maxX: rect.maxX - WALL_INSET, maxY: rect.maxY - WALL_INSET };
+      return !stops.some((w) => overlaps(w.c, inner) && segmentTouchesRect(w.c, inner));
     },
   };
 }
@@ -112,11 +179,13 @@ export function wallTests(walls, level = null) {
 /**
  * The cell a token that no square holds takes: one of the squares in turn, else the start. Bodies
  * past the squares pile up on the squares already taken rather than off the room.
- * @param {*[]} squares
+ * @template Cell
+ * @param {Cell[]} squares
  * @param {number} i the body's place in the order
- * @param {*} start
+ * @param {Cell} start
+ * @returns {Cell}
  */
-export const sharedCell = (squares, i, start) => (squares.length ? squares[i % squares.length] : start);
+export const sharedCell = (squares, i, start) => (squares.length ? squares[i % squares.length] ?? start : start);
 
 /**
  * A scene's grid as the flood reads one: a cell is an offset `{i, j}` on a square or hex
@@ -124,31 +193,46 @@ export const sharedCell = (squares, i, start) => (squares.length ? squares[i % s
  * steps one `grid.size` apart stand in for it). `topLeft` is where a token of a size stands for a
  * cell, before the scene snaps it; `cornerCell` is the cell a token whose top-left corner is at a
  * point, of a size, stands on.
- * @param {Scene} scene
+ * @param {SceneDoc} scene
+ * @returns {SceneGrid<Point> | SceneGrid<Offset>}
  */
 export function sceneGrid(scene) {
-  const grid = scene.grid;
+  return scene.grid.isGridless ? gridlessGrid(scene.grid) : offsetGrid(scene.grid);
+}
+
+/**
+ * The grid of a gridless scene: cells are points, and eight steps one `grid.size` apart stand in for core's empty neighbour list.
+ * @param {SceneDoc["grid"]} grid
+ * @returns {SceneGrid<Point>}
+ */
+function gridlessGrid(grid) {
   const gs = grid.size;
-  if (grid.isGridless) {
-    const steps = [-1, 0, 1].flatMap((dx) => [-1, 0, 1].filter((dy) => dx || dy).map((dy) => [dx, dy]));
-    return {
-      gs,
-      sx: gs,
-      sy: gs,
-      key: (c) => `${Math.round(c.x)},${Math.round(c.y)}`,
-      neighbours: (c) => steps.map(([dx, dy]) => ({ x: c.x + dx * gs, y: c.y + dy * gs })),
-      centre: (c) => c,
-      cellAt: (p) => ({ x: Math.round(p.x), y: Math.round(p.y) }),
-      cornerCell: (p, size) => ({ x: Math.round(p.x + (size.w * gs) / 2), y: Math.round(p.y + (size.h * gs) / 2) }),
-      footprint: (c) => [c],
-      topLeft: (c, size) => ({ x: c.x - (size.w * gs) / 2, y: c.y - (size.h * gs) / 2 }),
-    };
-  }
-  const square = !!grid.isSquare;
-  const sx = grid.sizeX ?? gs;
-  const sy = grid.sizeY ?? gs;
+  const steps = [-1, 0, 1].flatMap((dx) => [-1, 0, 1].filter((dy) => dx || dy).map((dy) => ({ dx, dy })));
   return {
     gs,
+    sx: gs,
+    sy: gs,
+    key: (c) => `${Math.round(c.x)},${Math.round(c.y)}`,
+    neighbours: (c) => steps.map(({ dx, dy }) => ({ x: c.x + dx * gs, y: c.y + dy * gs })),
+    centre: (c) => c,
+    cellAt: (p) => ({ x: Math.round(p.x), y: Math.round(p.y) }),
+    cornerCell: (p, size) => ({ x: Math.round(p.x + (size.w * gs) / 2), y: Math.round(p.y + (size.h * gs) / 2) }),
+    footprint: (c) => [c],
+    topLeft: (c, size) => ({ x: c.x - (size.w * gs) / 2, y: c.y - (size.h * gs) / 2 }),
+  };
+}
+
+/**
+ * The grid of a square or hex scene: cells are offsets `{i, j}`.
+ * @param {SceneDoc["grid"]} grid
+ * @returns {SceneGrid<Offset>}
+ */
+function offsetGrid(grid) {
+  const square = grid.isSquare;
+  const sx = grid.sizeX;
+  const sy = grid.sizeY;
+  return {
+    gs: grid.size,
     sx,
     sy,
     key: (c) => `${c.i},${c.j}`,
@@ -159,6 +243,7 @@ export function sceneGrid(scene) {
     // A body wider than a square covers a block of them; on a hex grid it stands on the one hex it is placed at.
     footprint: (c, size) => {
       if (!square) return [c];
+      /** @type {Offset[]} */
       const cells = [];
       for (let a = 0; a < Math.max(1, Math.ceil(size.h)); a++) for (let b = 0; b < Math.max(1, Math.ceil(size.w)); b++) cells.push({ i: c.i + a, j: c.j + b });
       return cells;
@@ -167,7 +252,13 @@ export function sceneGrid(scene) {
   };
 }
 
-/** Whether a token stands where a body would: its box (`tokenSize`, which counts a hex token's cells as the grid lays them) holds the cell's centre. A marker (a pin, a faction's banner) is a point of interest and holds none. */
+/**
+ * Whether a token stands where a body would: its box (`tokenSize`, which counts a hex token's cells as the grid lays them) holds the cell's centre. A marker (a pin, a faction's banner) is a point of interest and holds none.
+ * @template Cell
+ * @param {SceneDoc} scene
+ * @param {SceneGrid<Cell>} grid
+ * @returns {(cell: Cell) => boolean}
+ */
 function underfoot(scene, grid) {
   const boxes = [...scene.tokens]
     .filter((t) => !isMarkerActor(t.actor))
@@ -181,18 +272,19 @@ function underfoot(scene, grid) {
 /**
  * The free squares from a start read on a scene: nearest first, the scene's walls on the read's
  * level, a Region and the tokens underfoot, and never off the playable map; at most `SQUARE_BOUND`.
- * @param {Scene} scene
- * @param {{grid: object, start: *, region?: ?RegionDocument, level?: ?string, elevation?: number, last?: ?string}} read
- *   `grid` is `sceneGrid`'s, `start` the cell the fill begins on, `region` the Region that holds the bodies,
- *   `last` the key of a cell listed after all the rest
- * @returns {*[]}
+ * @template Cell
+ * @param {SceneDoc} scene
+ * @param {SceneRead<Cell>} read
+ * @returns {Cell[]}
  */
 export function freeSquaresFrom(scene, read) {
   const { grid, region = null, level = null, elevation = 0 } = read;
   const walls = wallTests(scene.walls, level);
+  /** @type {(c: Cell) => Point} */
   const centre = (c) => grid.centre(c);
-  const rect = scene.dimensions?.sceneRect;
-  const onMap = (c) => !rect || (centre(c).x >= rect.x && centre(c).x <= rect.x + rect.width && centre(c).y >= rect.y && centre(c).y <= rect.y + rect.height);
+  const rect = scene.dimensions.sceneRect;
+  /** @type {(c: Cell) => boolean} */
+  const onMap = (c) => centre(c).x >= rect.x && centre(c).x <= rect.x + rect.width && centre(c).y >= rect.y && centre(c).y <= rect.y + rect.height;
   return floodSquares(read.start, {
     grid,
     open: (a, b) => walls.open(centre(a), centre(b)),
@@ -202,12 +294,26 @@ export function freeSquaresFrom(scene, read) {
   });
 }
 
+/** @typedef {{getSnappedPosition(position: {x: number, y: number, width: number, height: number, elevation: number}): {x: number, y: number, elevation: number}}} SnapProbe */
+
+/**
+ * A throwaway token document on the scene, which snaps a position as the scene's grid does; `getSnappedPosition` is core's and `fvtt-types` lacks it.
+ * @param {SceneDoc} scene
+ * @returns {SnapProbe}
+ */
+function snapProbe(scene) {
+  const TokenDocumentClass = CONFIG.Token.documentClass;
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- plain token source data; the rule matches the document `Uses` class by shape
+  return /** @type {SnapProbe} */ (/** @type {unknown} */ (new TokenDocumentClass({ name: "probe" }, { parent: scene })));
+}
+
 /**
  * Where each body stands: a cell for each size from the squares round a start, a position the scene
  * snaps, and the level and elevation the read names.
- * @param {Scene} scene
- * @param {object} read as `freeSquaresFrom` takes it
- * @param {{w: number, h: number}[]} sizes the bodies' sizes in squares
+ * @template Cell
+ * @param {SceneDoc} scene
+ * @param {SceneRead<Cell>} read as `freeSquaresFrom` takes it
+ * @param {Size[]} sizes the bodies' sizes in squares
  * @returns {{positions: {x: number, y: number, elevation: number, level?: string}[], shared: number, free: number}}
  *   `shared` counts bodies that found no free square, `free` the squares the fill found
  */
@@ -215,6 +321,11 @@ export function layOut(scene, read, sizes) {
   const { grid } = read;
   const squares = freeSquaresFrom(scene, read);
   const walls = wallTests(scene.walls, read.level ?? null);
+  /**
+   * @param {Cell} cell
+   * @param {Size} size
+   * @returns {Rect}
+   */
   const rectOf = (cell, size) => {
     const at = grid.topLeft(cell, size);
     return { minX: at.x, minY: at.y, maxX: at.x + size.w * grid.sx, maxY: at.y + size.h * grid.sy };
@@ -223,7 +334,7 @@ export function layOut(scene, read, sizes) {
     grid,
     clear: (cell, size) => (size.w > 1 || size.h > 1 ? walls.clear(rectOf(cell, size)) : true),
   });
-  const probe = new CONFIG.Token.documentClass({ name: "probe" }, { parent: scene });
+  const probe = snapProbe(scene);
   const elevation = read.elevation ?? 0;
   const positions = sizes.map((size, i) => {
     const cell = cells[i] ?? sharedCell(squares, i, read.start);
@@ -238,20 +349,19 @@ export function layOut(scene, read, sizes) {
  * The positions of a crowd set down round an anchor, for a caller that has its own token data and
  * wants only where each stands: the first body on the square its top-left corner is at, the rest
  * on the free squares round it (`layOut`: walls, the tokens standing and each body's size read).
- * @param {Scene} scene
+ * @param {SceneDoc} scene
  * @param {{x: number, y: number, elevation?: number, level?: string}} anchor the top-left corner of the first body
- * @param {{w: number, h: number}[]} sizes the bodies' sizes in squares, in the order they are placed
+ * @param {Size[]} sizes the bodies' sizes in squares, in the order they are placed
  * @returns {{x: number, y: number, elevation?: number, level?: string}[]} one position per body; `elevation` and `level` only where the anchor names them
  */
 export function placeBodies(scene, anchor, sizes) {
-  if (!sizes.length) return [];
+  const first = sizes[0];
+  if (!first) return [];
   const grid = sceneGrid(scene);
   // An anchor off the playable map starts the fill at the nearest point on it, where the fill can reach squares.
-  const rect = scene.dimensions?.sceneRect;
-  const corner = rect
-    ? { x: Math.max(rect.x, Math.min(anchor.x, rect.x + rect.width - grid.sx)), y: Math.max(rect.y, Math.min(anchor.y, rect.y + rect.height - grid.sy)) }
-    : anchor;
-  const { positions } = layOut(scene, { grid, start: grid.cornerCell(corner, sizes[0]), level: anchor.level ?? null, elevation: anchor.elevation ?? 0 }, sizes);
+  const rect = scene.dimensions.sceneRect;
+  const corner = { x: Math.max(rect.x, Math.min(anchor.x, rect.x + rect.width - grid.sx)), y: Math.max(rect.y, Math.min(anchor.y, rect.y + rect.height - grid.sy)) };
+  const { positions } = layOut(scene, { grid, start: grid.cornerCell(corner, first), level: anchor.level ?? null, elevation: anchor.elevation ?? 0 }, sizes);
   return positions.map(({ x, y, elevation, level }) => ({
     x,
     y,

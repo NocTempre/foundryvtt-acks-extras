@@ -1,3 +1,4 @@
+// @ts-check
 /* global game, foundry, Hooks */
 /**
  * A group's token in a fight. Adding it to a combat sends out every body its stacks
@@ -21,6 +22,7 @@ import { postToJudges } from "./roll-audience.mjs";
 import { isPrimaryGM, makeLoc, unset } from "./util.mjs";
 import { noticeOnce, tokenlessNames } from "./patches/tokenless-combat.mjs";
 import { serialLane } from "./lanes.mjs";
+import { isRecord } from "./sheet-rows.mjs";
 
 const loc = makeLoc(GROUP_LANG_PREFIX);
 
@@ -39,18 +41,76 @@ const FORMATIONS_SETTING = "formations";
 /** The bodies a deploy lays out abreast before it starts a new rank. */
 const ABREAST = 5;
 
+/** How often, in ms, `groupGangs` reads the stored list, and how long it waits for a group to appear there. */
+const POLL_INTERVAL = 10;
+const POLL_TIMEOUT = 3000;
+
+/** @typedef {{key: string, size?: {current?: number} | null}} StackRow */
+/** @typedef {{id: string | null, uuid: string | null, name: string, type: string, system: {stacks?: StackRow[] | null}}} GroupDoc a group actor, as far as this file reads it */
+/** @typedef {Combat.Implementation & {manageGroup?: (tokens: TokenDocument[]) => unknown}} GroupCombat a combat, with the system's tracker call */
+/** @typedef {(group: GroupDoc, scene: Scene.Implementation, options: {stackKey: string, count: number, place: (index: number) => {x: number, y: number}}) => Promise<unknown[]>} Deploy */
+/** @typedef {(group: GroupDoc, options: {scene: Scene.Implementation}) => Promise<unknown>} Recall */
+/** @typedef {{combatId: string | null, wasHidden: boolean}} Fight what the combat flag records */
+
+/**
+ * Whether an actor is a group; the type test only.
+ * @param {unknown} actor
+ * @returns {actor is GroupDoc}
+ */
+const isGroup = (actor) => isGroupActor(actor);
+
+/**
+ * The flag a group token carries while its bodies fight, or null.
+ * @param {{getFlag(scope: string, key: string): unknown}} token
+ * @returns {Fight | null}
+ */
+function fightOf(token) {
+  const flag = token.getFlag(MODULE_ID, COMBAT_FLAG);
+  if (!isRecord(flag)) return null;
+  const { combatId, wasHidden } = flag;
+  return { combatId: typeof combatId === "string" ? combatId : null, wasHidden: Boolean(wasHidden) };
+}
+
+/**
+ * Whether a combat is running in this world.
+ * @param {string | null | undefined} id
+ * @returns {boolean}
+ */
+const combatExists = (id) => typeof id === "string" && game.combats.has(id);
+
 /**
  * Does a party own this group? Its own token is the party's, and an actor a
  * formation records as a member is deployed and fought by that formation.
+ * @param {TokenDocument.Implementation} token
+ * @param {{id: string | null}} group
+ * @returns {boolean}
  */
 function belongsToParty(token, group) {
   if (token.getFlag(MODULE_ID, PARTY_TOKEN_FLAG)) return true;
-  if (!game.settings?.settings?.has(`${MODULE_ID}.${FORMATIONS_SETTING}`)) return false;
-  const formations = game.settings.get(MODULE_ID, FORMATIONS_SETTING) ?? {};
-  return Object.values(formations).some((f) => f?.members?.some((m) => m?.actorId === group.id));
+  if (!settingStore().settings.has(`${MODULE_ID}.${FORMATIONS_SETTING}`)) return false;
+  /** @type {unknown} */
+  const formations = settingStore().get(MODULE_ID, FORMATIONS_SETTING) ?? {};
+  if (!isRecord(formations)) return false;
+  return Object.values(formations).some((f) => {
+    const members = isRecord(f) ? f["members"] : undefined;
+    return Array.isArray(members) && members.some((m) => isRecord(m) && m["actorId"] === group.id);
+  });
 }
 
-/** One whispered line to the GMs, spoken by the group. */
+/**
+ * The world's settings as this file reads them: the module's own keys are not in Foundry's setting types.
+ * @returns {{get: (scope: string, key: string) => unknown, settings: {has: (key: string) => boolean}}}
+ */
+function settingStore() {
+  return /** @type {ReturnType<typeof settingStore>} */ (/** @type {unknown} */ (game.settings));
+}
+
+/**
+ * One whispered line to the GMs, spoken by the group.
+ * @param {{name: string}} group
+ * @param {string} text
+ * @returns {Promise<void>}
+ */
 export async function whisperJudges(group, text) {
   await postToJudges({
     content: `<p><em>${foundry.utils.escapeHTML(text)}</em></p>`,
@@ -58,21 +118,32 @@ export async function whisperJudges(group, text) {
   });
 }
 
-/** The token's write that ends its fight: back to the visibility it had, flag gone. */
-const released = (fight) => ({ hidden: !!fight.wasHidden, [`flags.${MODULE_ID}.${COMBAT_FLAG}`]: unset() });
+/**
+ * The token's write that ends its fight: back to the visibility it had, flag gone.
+ * @param {Fight} fight
+ * @returns {Record<string, unknown>}
+ */
+const released = (fight) => ({ hidden: fight.wasHidden, [`flags.${MODULE_ID}.${COMBAT_FLAG}`]: unset() });
 
 /**
  * Put every body the group's stacks hold, and every body of every group inside
  * it, on the group token's scene, from the token's square, five abreast and one
  * stack after another. A body already out stays where it stands.
+ * @param {TokenDocument.Implementation} token
+ * @param {GroupDoc} group
+ * @param {Deploy} deploy
  * @returns {Promise<number>} how many bodies were placed
  */
 async function placeBodies(token, group, deploy) {
-  const scene = token.parent;
-  const step = scene.grid?.size ?? 100;
+  const scene = /** @type {Scene.Implementation} */ (token.parent);
+  const step = scene.grid.size;
+  /**
+   * @param {number} i
+   * @returns {{x: number, y: number}}
+   */
   const spot = (i) => ({ x: token.x + (i % ABREAST) * step, y: token.y + Math.floor(i / ABREAST) * step });
   let placed = 0;
-  for (const owner of groupTree(group)) {
+  for (const owner of groupTree(group).filter(isGroup)) {
     const keys = (owner.system.stacks ?? []).filter((s) => (s.size?.current ?? 0) > 0).map((s) => s.key);
     for (const stackKey of keys) {
       const first = placed;
@@ -88,10 +159,15 @@ async function placeBodies(token, group, deploy) {
  * out, one combatant each, and take the group's own combatant and the token off the
  * field. The token is flagged before the combatants exist, so a failure part way
  * still leaves the combat's end something to gather the bodies by.
+ * @param {Combatant.Implementation} combatant
+ * @param {TokenDocument.Implementation} token
+ * @param {GroupDoc} group
+ * @param {Deploy} deploy
+ * @returns {Promise<void>}
  */
 async function sendOut(combatant, token, group, deploy) {
-  const combat = combatant.parent;
-  const scene = token.parent;
+  const combat = /** @type {GroupCombat} */ (combatant.parent);
+  const scene = /** @type {Scene.Implementation} */ (token.parent);
   await placeBodies(token, group, deploy);
   const bodies = deployedTree(group, [scene]);
   if (!bodies.length) {
@@ -101,14 +177,14 @@ async function sendOut(combatant, token, group, deploy) {
 
   await token.update({
     hidden: true,
-    flags: { [MODULE_ID]: { [COMBAT_FLAG]: { combatId: combat.id, wasHidden: !!token.hidden } } },
+    flags: { [MODULE_ID]: { [COMBAT_FLAG]: { combatId: combat.id, wasHidden: token.hidden } } },
   });
   const fighting = new Set([...combat.combatants].map((c) => c.tokenId));
   const created = bodies
     .filter((b) => !fighting.has(b.id))
     .map((b) => ({ tokenId: b.id, actorId: b.actorId, sceneId: scene.id, hidden: combatant.hidden }));
   if (created.length) await combat.createEmbeddedDocuments("Combatant", created);
-  if (combat.combatants.has(combatant.id)) await combatant.delete();
+  if (combatant.id !== null && combat.combatants.has(combatant.id)) await combatant.delete();
   await absorbNested(combat, group, deploy);
   await groupGangs(combat, group, deployedTree(group, [scene]));
 }
@@ -118,36 +194,65 @@ async function sendOut(combatant, token, group, deploy) {
  * of the joining group's gangs: it goes out the way a token added to the combat does,
  * which leaves it no entry of its own. A token fighting in another combat is left to
  * it, and so is a party's.
+ * @param {GroupCombat} combat
+ * @param {GroupDoc} group
+ * @param {Deploy} deploy
+ * @returns {Promise<void>}
  */
 async function absorbNested(combat, group, deploy) {
-  const inside = new Set(groupTree(group).slice(1).map((g) => g.uuid));
+  const inside = new Set(groupTree(group).slice(1).map((g) => /** @type {GroupDoc} */ (g).uuid));
   if (!inside.size) return;
   const rows = [...combat.combatants].filter((c) => {
     const token = c.token;
-    return inside.has(token?.actor?.uuid) && !token.getFlag(MODULE_ID, MEMBER_FLAG) && !belongsToParty(token, token.actor);
+    return token !== null && inside.has(token.actor?.uuid ?? null) && !token.getFlag(MODULE_ID, MEMBER_FLAG) && !belongsToParty(token, /** @type {{id: string | null}} */ (token.actor));
   });
   for (const row of rows) {
-    const token = row.token;
-    const fight = token.getFlag(MODULE_ID, COMBAT_FLAG);
-    if (fight && game.combats.has(fight.combatId)) continue;
-    await sendOut(row, token, token.actor, deploy);
+    const token = /** @type {TokenDocument.Implementation} */ (row.token);
+    if (combatExists(fightOf(token)?.combatId)) continue;
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- a combatant of the combat's own collection; the rule reads its type as no constructor's
+    await sendOut(row, token, /** @type {GroupDoc} */ (token.actor), deploy);
   }
 }
 
-/** The groups the system's tracker holds for `combat`; a plain read, since the namespace is the system's. */
-const storedGroups = (combat) => combat.flags?.acks?.groups ?? [];
-
-/** Does the stored list hold a group of exactly these token ids? */
-function holdsGroup(combat, ids) {
-  return storedGroups(combat).some((g) => g?.tokens?.length === ids.length && ids.every((id) => g.tokens.includes(id)));
+/**
+ * The groups the system's tracker holds for `combat`; a plain read, since the namespace is the system's.
+ * @param {GroupCombat} combat
+ * @returns {unknown[]}
+ */
+function storedGroups(combat) {
+  /** @type {unknown} */
+  const flags = combat.flags;
+  const acks = isRecord(flags) ? flags["acks"] : undefined;
+  const groups = isRecord(acks) ? acks["groups"] : undefined;
+  return Array.isArray(groups) ? groups : [];
 }
 
-/** Poll `test` every `interval` ms until it holds or `timeout` ms pass; says whether it held. */
+/**
+ * Does the stored list hold a group of exactly these token ids?
+ * @param {GroupCombat} combat
+ * @param {(string | null)[]} ids
+ * @returns {boolean}
+ */
+function holdsGroup(combat, ids) {
+  return storedGroups(combat).some((g) => {
+    const tokens = isRecord(g) ? g["tokens"] : undefined;
+    return Array.isArray(tokens) && tokens.length === ids.length && ids.every((id) => tokens.includes(id));
+  });
+}
+
+/**
+ * Poll `test` every `interval` ms until it holds or `timeout` ms pass; says whether it held.
+ * @param {() => boolean} test
+ * @param {{interval: number, timeout: number}} timing
+ * @returns {Promise<boolean>}
+ */
 async function until(test, { interval, timeout }) {
   const end = Date.now() + timeout;
   while (!test()) {
     if (Date.now() >= end) return false;
-    await new Promise((resolve) => setTimeout(resolve, interval));
+    await new Promise((resolve) => {
+      setTimeout(resolve, interval);
+    });
   }
   return true;
 }
@@ -164,23 +269,27 @@ async function until(test, { interval, timeout }) {
  * where that patch stands down and the system's call returns nothing. That wait writes
  * nothing. Where the list never holds the group the wait ends at `timeout` and the next
  * gang goes on.
- * @param {Combat} combat
- * @param {object} group the group actor whose token joined
+ * @param {GroupCombat} combat
+ * @param {GroupDoc} group the group actor whose token joined
  * @param {Iterable<TokenDocument>} bodies the tokens of the group's tree on the scene
  * @param {{interval?: number, timeout?: number}} [options] polling step and limit, in ms
+ * @returns {Promise<void>}
  */
-export async function groupGangs(combat, group, bodies, { interval = 10, timeout = 3000 } = {}) {
-  if (typeof combat?.manageGroup !== "function") return;
+export async function groupGangs(combat, group, bodies, { interval = POLL_INTERVAL, timeout = POLL_TIMEOUT } = {}) {
+  if (typeof combat.manageGroup !== "function") return;
   // The group control is refused while the combat holds a combatant with no token; the Judge sees its notice once.
-  if (tokenlessNames(combat).length) return noticeOnce(combat);
+  if (tokenlessNames(combat).length) {
+    noticeOnce(combat);
+    return;
+  }
   try {
     const fighting = new Set([...combat.combatants].map((c) => c.tokenId));
-    for (const { group: gang, tokens } of gangPartition(group, bodies, fighting)) {
+    for (const { group: gang, tokens } of gangPartition(group, bodies, /** @type {Set<string>} */ (fighting))) {
       const ids = tokens.map((t) => t.id);
       if (holdsGroup(combat, ids)) continue;
       await combat.manageGroup(tokens);
       if (!(await until(() => holdsGroup(combat, ids), { interval, timeout }))) {
-        console.warn(`${MODULE_ID} | the tracker never stored a group for ${gang.name}`);
+        console.warn(`${MODULE_ID} | the tracker never stored a group for ${/** @type {GroupDoc} */ (gang).name}`);
       }
     }
   } catch (err) {
@@ -192,46 +301,62 @@ export async function groupGangs(combat, group, bodies, { interval = 10, timeout
  * The group token joined the combat its bodies already fight in: bring them back.
  * Their combatants leave the combat first, the bodies fold into their stacks and the
  * token is put back. The combatant just added stays, so the group fights as one token.
+ * @param {Combatant.Implementation} combatant
+ * @param {TokenDocument.Implementation} token
+ * @param {GroupDoc} group
+ * @param {Recall} recall
+ * @param {Fight} fight the token's flag, which names this combat
+ * @returns {Promise<void>}
  */
-async function gather(combatant, token, group, recall) {
-  const combat = combatant.parent;
-  const scene = token.parent;
+async function gather(combatant, token, group, recall, fight) {
+  const combat = /** @type {GroupCombat} */ (combatant.parent);
+  const scene = /** @type {Scene.Implementation} */ (token.parent);
   const ids = new Set(deployedTree(group, [scene]).map((b) => b.id));
   const held = [...combat.combatants].filter((c) => ids.has(c.tokenId)).map((c) => c.id);
   if (held.length) await combat.deleteEmbeddedDocuments("Combatant", held);
   await recall(group, { scene });
-  await token.update(released(token.getFlag(MODULE_ID, COMBAT_FLAG)));
+  await token.update(released(fight));
 }
 
 /**
  * A combatant was created: act on it if it is a group's own token. Bodies carry the
  * member flag, a body's actor is no group, and a party's group is the party's.
+ * @param {Combatant.Implementation} combatant
+ * @param {{deploy: Deploy, recall: Recall}} ops
+ * @returns {Promise<void>}
  */
 async function onCombatantCreated(combatant, { deploy, recall }) {
   const token = combatant.token;
   const group = token?.actor;
-  if (!isGroupActor(group) || token.getFlag(MODULE_ID, MEMBER_FLAG) || belongsToParty(token, group)) return;
+  if (!token || !isGroup(group) || token.getFlag(MODULE_ID, MEMBER_FLAG) || belongsToParty(token, group)) return;
 
-  const fight = token.getFlag(MODULE_ID, COMBAT_FLAG);
-  if (fight?.combatId === combatant.parent.id) return gather(combatant, token, group, recall);
-  if (fight && game.combats.has(fight.combatId)) {
+  const fight = fightOf(token);
+  if (fight?.combatId === combatant.parent.id) {
+    await gather(combatant, token, group, recall, fight);
+    return;
+  }
+  if (combatExists(fight?.combatId)) {
     await combatant.delete();
     await whisperJudges(group, loc("combat.elsewhere", { name: group.name }));
     return;
   }
-  return sendOut(combatant, token, group, deploy);
+  await sendOut(combatant, token, group, deploy);
 }
 
 /**
  * A combat ended: every group token its flag names recalls its bodies and goes back
  * as it was. A token whose group is gone only loses the flag.
+ * @param {Combat.Implementation} combat
+ * @param {{recall: Recall}} ops
+ * @returns {Promise<void>}
  */
 async function onCombatDeleted(combat, { recall }) {
-  for (const scene of game.scenes ?? []) {
+  for (const scene of game.scenes) {
     for (const token of [...scene.tokens]) {
-      const fight = token.getFlag(MODULE_ID, COMBAT_FLAG);
+      const fight = fightOf(token);
       if (fight?.combatId !== combat.id) continue;
-      if (isGroupActor(token.actor)) await recall(token.actor, { scene });
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- a world scene from `game.scenes`; the rule reads its stored type as no constructor's
+      if (isGroup(token.actor)) await recall(token.actor, { scene });
       await token.update(released(fight));
     }
   }
@@ -244,16 +369,24 @@ const combatLane = serialLane();
  * Install the combat hooks. `ops` carries the lifecycle `deploy` and `recall` of
  * group.mjs. Each runs in turn on the primary GM's window, which the trigger reads
  * once: a deploy, an early gather and an end never overlap.
- * @param {{deploy: Function, recall: Function}} ops
+ * @param {{deploy: Deploy, recall: Recall}} ops
  */
 export function registerGroupCombat(ops) {
+  /** @param {() => Promise<void>} work */
   const inTurn = (work) => {
-    combatLane(work).catch((err) => console.error(`${MODULE_ID} | group combat failed`, err));
+    combatLane(work).catch(
+      /** @param {unknown} err */
+      (err) => {
+        console.error(`${MODULE_ID} | group combat failed`, err);
+      },
+    );
   };
   Hooks.on("createCombatant", (combatant) => {
     if (!isPrimaryGM()) return;
     // A row with no token joining a combat that already holds a group: the Judge sees the combat's one notice.
-    if (!combatant.token && combatant.parent?.getFlag?.("acks", "groups")?.length) noticeOnce(combatant.parent);
+    const parent = combatant.parent;
+    const groups = parent.getFlag("acks", "groups");
+    if (!combatant.token && Array.isArray(groups) && groups.length) noticeOnce(parent);
     inTurn(() => onCombatantCreated(combatant, ops));
   });
   Hooks.on("deleteCombat", (combat) => {

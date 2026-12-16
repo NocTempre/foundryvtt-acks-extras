@@ -1,3 +1,4 @@
+// @ts-check
 /* global game, Hooks */
 /**
  * One actor attached to another, in a stated role — a rider, a passenger, a
@@ -20,10 +21,31 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 import { resolveActorSync } from "./storage.mjs";
+import { isRecord } from "./sheet-rows.mjs";
 import { isPrimaryGM } from "./util.mjs";
 
 /** The flag an attached actor carries: `{uuid, role, station, kind}`. */
 export const ATTACH_FLAG = "attachedTo";
+
+/** The most carriers a chain walk follows. */
+const CHAIN_LIMIT = 10;
+
+/** @typedef {"rider" | "passenger" | "draft" | "crew" | "cargo"} AttachRole */
+/** @typedef {{uuid: string, role: AttachRole, station: string | null, kind: string | null}} Attachment */
+/** @typedef {{uuid?: string | null | undefined} | null | undefined} MaybeCarrier */
+
+/** @typedef {{uuid?: string | null, getFlag?(scope: string, key: string): unknown}} AttachActor the part of an actor that carries a binding */
+/** @typedef {AttachActor & {setFlag(scope: string, key: string, value: unknown): Promise<unknown>, unsetFlag(scope: string, key: string): Promise<unknown>}} FlagActor an actor whose binding is written */
+/** @typedef {AttachActor | null | undefined} MaybeActor */
+/** @typedef {{uuid: string | null, actorId: string | null, actorLink: boolean, _source: {delta?: {flags?: unknown} | null}}} BoundToken a token document as the index reads it */
+
+/**
+ * The world's actors, or undefined before there is a world to read.
+ * @returns {typeof game.actors | undefined}
+ */
+function worldActors() {
+  return typeof game === "undefined" ? undefined : game.actors;
+}
 
 /**
  * The five ways one actor rides on, in, or ahead of another.
@@ -43,21 +65,43 @@ export const ATTACH_ROLES = Object.freeze({
   cargo: { label: "ACKS-LIB.attach.cargo", bearsWeight: true, setsPace: true },
 });
 
+/**
+ * @param {MaybeCarrier} doc
+ * @returns {string | null}
+ */
 const uuidOf = (doc) => doc?.uuid ?? null;
 
-/** The raw binding on this actor, or null. */
+/**
+ * Whether a stored role names one of ATTACH_ROLES.
+ * @param {unknown} role
+ * @returns {role is AttachRole}
+ */
+const isAttachRole = (role) => typeof role === "string" && Object.hasOwn(ATTACH_ROLES, role);
+
+/**
+ * The raw binding on this actor, or null.
+ * @param {MaybeActor} actor
+ * @returns {Attachment | null}
+ */
 export function attachmentOf(actor) {
+  /** @type {unknown} */
   const f = actor?.getFlag?.(MODULE_ID, ATTACH_FLAG);
-  if (!f?.uuid) return null;
+  if (!isRecord(f)) return null;
+  const { uuid, role, station, kind } = f;
+  if (typeof uuid !== "string" || !uuid) return null;
   return {
-    uuid: f.uuid,
-    role: ATTACH_ROLES[f.role] ? f.role : "passenger",
-    station: typeof f.station === "string" && f.station ? f.station : null,
-    kind: typeof f.kind === "string" && f.kind ? f.kind : null,
+    uuid,
+    role: isAttachRole(role) ? role : "passenger",
+    station: typeof station === "string" && station ? station : null,
+    kind: typeof kind === "string" && kind ? kind : null,
   };
 }
 
-/** The actor this one is attached to, or null. */
+/**
+ * The actor this one is attached to, or null.
+ * @param {MaybeActor} actor
+ * @returns {Actor.Implementation | null}
+ */
 export function carrierOf(actor) {
   const a = attachmentOf(actor);
   if (!a) return null;
@@ -68,12 +112,16 @@ export function carrierOf(actor) {
  * The chain of carriers above this actor, nearest first: the horse, then the
  * wagon the horse is harnessed to. Bounded and cycle-safe — a hand-edited
  * world cannot hang a render loop here.
+ * @param {MaybeActor} actor
+ * @returns {Actor.Implementation[]}
  */
 export function carrierChain(actor) {
+  /** @type {Actor.Implementation[]} */
   const chain = [];
+  /** @type {Set<string | null>} */
   const seen = new Set();
   let cur = carrierOf(actor);
-  while (cur && !seen.has(cur.uuid) && chain.length < 10) {
+  while (cur && !seen.has(cur.uuid) && chain.length < CHAIN_LIMIT) {
     chain.push(cur);
     seen.add(cur.uuid);
     cur = carrierOf(cur);
@@ -85,16 +133,22 @@ export function carrierChain(actor) {
  * The carrier whose own legs, wheels or hull actually move: the top of the
  * chain. A rider whose horse is in a wagon's traces travels at the WAGON's
  * pace, and this is the one answer that says so.
+ * @param {MaybeActor} actor
+ * @returns {Actor.Implementation | null}
  */
 export function rootCarrierOf(actor) {
-  const chain = carrierChain(actor);
-  return chain.length ? chain[chain.length - 1] : null;
+  return carrierChain(actor).at(-1) ?? null;
 }
 
-/** Is this actor attached at all, or in a particular role? */
+/**
+ * Is this actor attached at all, or in a particular role?
+ * @param {MaybeActor} actor
+ * @param {AttachRole | null} [role]
+ * @returns {boolean}
+ */
 export function isAttached(actor, role = null) {
   const a = attachmentOf(actor);
-  return !!a && (!role || a.role === role);
+  return a !== null && (!role || a.role === role);
 }
 
 /* -------------------------------------------------------------------- */
@@ -107,35 +161,72 @@ export function isAttached(actor, role = null) {
  * against it, so a stale index costs a wasted lookup, never a wrong answer.
  * Invalidated whole whenever an attachment may have appeared; rebuilt lazily
  * on the next read.
+ * @type {Map<string, Set<string | null>> | null}
  */
 let index = null;
+
+/**
+ * This module's scope inside a `flags` object, or undefined.
+ * @param {unknown} flags
+ * @returns {unknown}
+ */
+function scopeIn(flags) {
+  return isRecord(flags) ? flags[MODULE_ID] : undefined;
+}
+
+/**
+ * The attachment flag inside a `flags` object, or undefined.
+ * @param {unknown} flags
+ * @returns {unknown}
+ */
+function ownFlag(flags) {
+  const mine = scopeIn(flags);
+  return isRecord(mine) ? mine[ATTACH_FLAG] : undefined;
+}
 
 /**
  * The carrier an unlinked token's OWN delta binds its actor to, or null. A
  * flag the token only inherits from its base actor is the base's binding, and
  * the base is the one body attached by it, however many copies are placed.
  * Read from the delta's source, so no synthetic actor is built to answer.
+ * @param {BoundToken | null | undefined} token
+ * @returns {string | null}
  */
 function tokenBinding(token) {
   if (!token || token.actorLink) return null;
-  return token._source?.delta?.flags?.[MODULE_ID]?.[ATTACH_FLAG]?.uuid ?? null;
+  const flag = ownFlag(token._source.delta?.flags);
+  return isRecord(flag) && typeof flag["uuid"] === "string" ? flag["uuid"] : null;
 }
 
-/** The uuid an unlinked token's actor carries. */
+/**
+ * The uuid an unlinked token's actor carries.
+ * @param {BoundToken} token
+ * @returns {string}
+ */
 const tokenActorUuid = (token) => `${token.uuid}.Actor.${token.actorId}`;
 
+/**
+ * Every carrier uuid with the uuids bound to it, read from the world's actors and its scenes' unlinked tokens.
+ * @returns {Map<string, Set<string | null>>}
+ */
 function buildIndex() {
+  /** @type {Map<string, Set<string | null>>} */
   const map = new Map();
+  /**
+   * @param {string} carrierUuid
+   * @param {string | null} uuid
+   */
   const add = (carrierUuid, uuid) => {
-    if (!map.has(carrierUuid)) map.set(carrierUuid, new Set());
-    map.get(carrierUuid).add(uuid);
+    const bound = map.get(carrierUuid) ?? new Set();
+    bound.add(uuid);
+    map.set(carrierUuid, bound);
   };
-  for (const a of game.actors ?? []) {
+  for (const a of game.actors) {
     const at = attachmentOf(a);
     if (at) add(at.uuid, a.uuid);
   }
-  for (const scene of game.scenes ?? []) {
-    for (const token of scene.tokens ?? []) {
+  for (const scene of game.scenes) {
+    for (const token of scene.tokens) {
       const carrierUuid = tokenBinding(token);
       if (carrierUuid) add(carrierUuid, tokenActorUuid(token));
     }
@@ -152,20 +243,23 @@ const invalidateIndex = () => {
  * actors, then unlinked tokens' own actors. Derived by asking the attached
  * rather than reading a stored list, so the two can never disagree; the index
  * only says where to look.
- * @param {{uuid?: string | null} | null | undefined} carrier
- * @param {string | null} [role]
+ * @param {MaybeCarrier} carrier
+ * @param {AttachRole | null} [role]
+ * @returns {Actor.Implementation[]}
  */
 export function attachedTo(carrier, role = null) {
   const uuid = uuidOf(carrier);
-  if (!uuid || !game?.actors) return [];
+  if (!uuid || !worldActors()) return [];
   index ??= buildIndex();
   const keys = index.get(uuid);
   if (!keys?.size) return [];
+  /** @type {Actor.Implementation[]} */
   const out = [];
   for (const key of keys) {
     const a = resolveActorSync(key);
     // A token linked since resolves to its base actor, which answers for itself.
-    const at = a?.uuid === key ? attachmentOf(a) : null; // verify: the flag is the truth
+    if (a?.uuid !== key) continue;
+    const at = attachmentOf(a); // verify: the flag is the truth
     if (at?.uuid === uuid && (!role || at.role === role)) out.push(a);
   }
   return out;
@@ -187,9 +281,13 @@ export function attachedTo(carrier, role = null) {
  *    reused, and it dirties every scan until then.
  */
 export function registerAttachmentIndex() {
+  /**
+   * @param {unknown} changed
+   * @returns {boolean}
+   */
   const touchesFlag = (changed) => {
-    const f = changed?.flags?.[MODULE_ID];
-    return !!f && ATTACH_FLAG in f;
+    const mine = isRecord(changed) ? scopeIn(changed["flags"]) : undefined;
+    return isRecord(mine) && ATTACH_FLAG in mine;
   };
   Hooks.on("createActor", invalidateIndex);
   Hooks.on("updateActor", (_actor, changed) => {
@@ -199,22 +297,28 @@ export function registerAttachmentIndex() {
     if (tokenBinding(token)) invalidateIndex();
   });
   Hooks.on("createScene", (scene) => {
-    for (const token of scene?.tokens ?? []) {
-      if (tokenBinding(token)) return invalidateIndex();
-    }
+    if (scene.tokens.some((token) => tokenBinding(token) !== null)) invalidateIndex();
   });
   Hooks.on("updateToken", (_token, changed) => {
-    if ("actorLink" in changed || "actorId" in changed || touchesFlag(changed?.delta)) invalidateIndex();
+    if ("actorLink" in changed || "actorId" in changed || touchesFlag(changed.delta)) invalidateIndex();
   });
-  Hooks.on("deleteActor", async (actor) => {
+  Hooks.on("deleteActor", (actor) => {
     invalidateIndex();
-    if (!isPrimaryGM()) return;
-    try {
-      for (const a of attachedTo(actor)) await a.unsetFlag(MODULE_ID, ATTACH_FLAG);
-    } catch (err) {
-      console.warn(`${MODULE_ID} | attachment cleanup failed for "${actor?.name}"`, err);
-    }
+    if (isPrimaryGM()) void detachAllFrom(actor);
   });
+}
+
+/**
+ * Detach everyone attached to a deleted carrier; a failure is warned, never thrown.
+ * @param {Actor.Implementation} actor
+ * @returns {Promise<void>}
+ */
+async function detachAllFrom(actor) {
+  try {
+    for (const a of attachedTo(actor)) await a.unsetFlag(MODULE_ID, ATTACH_FLAG);
+  } catch (err) {
+    console.warn(`${MODULE_ID} | attachment cleanup failed for "${actor.name}"`, err);
+  }
 }
 
 /* -------------------------------------------------------------------- */
@@ -228,40 +332,57 @@ export function registerAttachmentIndex() {
  * anything it is carrying, however many levels down — a wagon does not ride
  * in the canoe it carries, even via a horse.
  *
+ * @param {FlagActor | null | undefined} actor
+ * @param {MaybeActor} carrier
+ * @param {string} [role] one of ATTACH_ROLES
  * @param {object} [extra]
- * @param {string} [extra.station] the job at the carrier ("driver", "rowers", …)
- * @param {string} [extra.kind] draft equivalence class for an animal in harness
+ * @param {string | null} [extra.station] the job at the carrier ("driver", "rowers", …)
+ * @param {string | null} [extra.kind] draft equivalence class for an animal in harness
+ * @returns {Promise<{ok: true, role: AttachRole} | {ok: false, reason: string}>}
  */
 export async function attach(actor, carrier, role = "passenger", { station = null, kind = null } = {}) {
   const uuid = uuidOf(carrier);
   if (!actor || !uuid) return { ok: false, reason: "missing" };
   if (actor.uuid === uuid) return { ok: false, reason: "itself" };
-  if (!ATTACH_ROLES[role]) return { ok: false, reason: "unknownRole" };
+  if (!isAttachRole(role)) return { ok: false, reason: "unknownRole" };
   if (carrierChain(carrier).some((c) => c.uuid === actor.uuid)) return { ok: false, reason: "circular" };
   await actor.setFlag(MODULE_ID, ATTACH_FLAG, { uuid, role, station, kind });
   return { ok: true, role };
 }
 
-/** Detach one actor. */
+/**
+ * Detach one actor.
+ * @param {FlagActor | null | undefined} actor
+ * @returns {Promise<{ok: true} | {ok: false, reason: string}>}
+ */
 export async function detach(actor) {
-  if (!isAttached(actor)) return { ok: false, reason: "notAttached" };
+  if (!actor || !isAttached(actor)) return { ok: false, reason: "notAttached" };
   await actor.unsetFlag(MODULE_ID, ATTACH_FLAG);
   return { ok: true };
 }
+
+/** @typedef {Attachment & {actor: string | null}} ArrangementRow */
 
 /**
  * The arrangement, as a plain record — who was attached to what, in which
  * role, at which station. Stored so it can be put back exactly (see
  * `restoreArrangement`).
+ * @param {Iterable<AttachActor> | null} [actors] the actors to read; the world's by default
+ * @returns {ArrangementRow[]}
  */
 export function snapshotArrangement(actors = null) {
-  const pool = actors ?? game.actors ?? [];
-  return [...pool]
-    .map((a) => ({ actor: a.uuid, ...attachmentOf(a) }))
-    .filter((r) => r.uuid);
+  const pool = actors ?? worldActors() ?? [];
+  return [...pool].flatMap((a) => {
+    const at = attachmentOf(a);
+    return at ? [{ actor: a.uuid ?? null, ...at }] : [];
+  });
 }
 
-/** Put a snapshot back. Actors that have since vanished are skipped. */
+/**
+ * Put a snapshot back. Actors that have since vanished are skipped.
+ * @param {{actor: string, uuid: string, role: string, station?: string | null, kind?: string | null}[]} [snapshot] rows from `snapshotArrangement`, which may predate `station` and `kind`
+ * @returns {Promise<number>} how many were put back
+ */
 export async function restoreArrangement(snapshot = []) {
   let restored = 0;
   for (const row of snapshot) {

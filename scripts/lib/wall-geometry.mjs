@@ -35,9 +35,9 @@ const RING_POINTS_TO_CLOSE = 3;
  * A wall document, or its data, as far as this module reads it.
  * @typedef {object} WallLike
  * @property {ReadonlyArray<number>} [c]
- * @property {number} [move]
- * @property {number} [door]
- * @property {number} [ds]
+ * @property {number | null} [move]
+ * @property {number | null} [door]
+ * @property {number | null} [ds]
  * @property {Iterable<string> | null} [levels]
  * @property {unknown} [dir]
  */
