@@ -1,4 +1,4 @@
-/* global game */
+/* global game, Hooks */
 
 /**
  * Writing an actor's senses and carried light onto its TOKEN.
@@ -20,10 +20,9 @@
 import { MODULE_ID } from "./constants.mjs";
 import { actorTokens, isActiveGMSeat, isPrimaryGM, unset } from "./util.mjs";
 import { feetPerUnit, feetToUnits } from "./distance-units.mjs";
-import { hasNightVision, senseProfile, SENSES_DOC, NIGHT_VISION_TABLE, SHADOWY_SENSES_TABLE, LIGHTLESS_DEFAULT_TABLE } from "./senses.mjs";
+import { hasNightVision, senseFiguresKnown, senseProfile, SETTING_SENSE_REACH } from "./senses.mjs";
 import { DETECTION_MODES } from "./perception.mjs";
-import { brightestLightReaching, shedLight, LIGHT_DOC, LIGHT_TABLE } from "./light.mjs";
-import { inHand, onTablesChanged, optTable } from "./tables.mjs";
+import { brightestLightReaching, lightFiguresKnown, shedLight, SETTING_LIGHT_KINDS } from "./light.mjs";
 import { LIGHT_KIND_KEYS, lightLook } from "./light-kinds.mjs";
 import { isMarkerActor } from "./place.mjs";
 
@@ -361,6 +360,8 @@ export async function applyTokenLight(tokenDoc, light) {
 function tokenSyncDelta(tokenDoc) {
   const actor = tokenDoc?.actor;
   if (!actor || actor.type === PARTY_ACTOR_TYPE) return null;
+  // A figure not yet known reads as a blank, and the sync would store that blank on the token; the figures' setting hook syncs again once they land.
+  if (!figuresKnown()) return null;
   // A marker has no senses and carries no light: its token keeps whatever the Judge gave it.
   if (isMarkerActor(actor)) return null;
   // Only Night Vision reads the light around the token, and finding it scans the scene.
@@ -429,55 +430,45 @@ export async function syncActorTokens(actor) {
   for (const [scene, tokens] of tokensOf(actor)) await syncTokenBatch(scene, tokens);
 }
 
-/** The tables a token's derived sight and light read, `[docId, tableId]`. */
-const SYNC_TABLES = [
-  [SENSES_DOC, NIGHT_VISION_TABLE],
-  [SENSES_DOC, SHADOWY_SENSES_TABLE],
-  [SENSES_DOC, LIGHTLESS_DEFAULT_TABLE],
-  [LIGHT_DOC, LIGHT_TABLE],
-];
+/** The full keys of the two figure settings a token's derived sight and light read, as a `createSetting`/`updateSetting` hook names them. */
+export const LIGHT_SENSE_SETTINGS = Object.freeze([SETTING_LIGHT_KINDS, SETTING_SENSE_REACH].map((key) => `${MODULE_ID}.${key}`));
 
 /**
- * Whether a table the derivation reads is not in hand, still loading or failed.
- * The writer rule (`lib/tables.mjs` `inHand`): a sweep that runs at load writes
- * only from tables that are decoded or that nothing can supply, and starts no
- * load, since a table not in hand reads as a blank and the sweep would store
- * that blank on every token.
+ * Whether the figures a token's sight and light are derived from are known:
+ * stored by the keeper, or their tables in hand (`lightFiguresKnown`,
+ * `senseFiguresKnown`), neither of which starts a load.
+ * @returns {boolean}
  */
-const tablesNotInHand = () => SYNC_TABLES.some(([docId, tableId]) => !inHand(docId, [tableId]));
+const figuresKnown = () => lightFiguresKnown() && senseFiguresKnown();
 
-/** Re-sync every token on a scene — used at canvas ready and after a sweep. Writes nothing while a table it reads is not in hand. */
+/** Re-sync every token on a scene — used at canvas ready and after a sweep. Writes nothing while a figure it reads is not known. */
 export async function syncSceneTokens(scene) {
-  if (!scene || !isPrimaryGM() || !enabled() || tablesNotInHand()) return;
+  if (!scene || !isPrimaryGM() || !enabled()) return;
   await syncTokenBatch(scene, [...scene.tokens]);
 }
 
-/** The tables the derivation reads, as one string: what a write of them is compared by. */
-const syncTablesKey = () => JSON.stringify(SYNC_TABLES.map(([docId, tableId]) => optTable(docId, tableId) ?? null));
-
 /**
- * Call `listener` when a table a token's sight or light is derived from moves:
- * a Judge's override of the light or senses table, its clear, or an import.
- * It runs once the registrations of one write have settled, and only when the
- * tables read differently, since a write of the imported-tables setting
- * registers every layer again. Every seat hears it; a writer tests its own
- * seat. Answers the function that unsubscribes.
+ * Call `listener` when a figure a token's sight or light is derived from is
+ * stored or changes: a Judge's override of the light or senses table, its
+ * clear, or an import, once the figure keeper has recomputed it. It runs once
+ * the writes of one pass have settled. Every seat hears it; a writer tests its
+ * own seat. Answers the function that unsubscribes.
  * @param {() => void} listener
  * @returns {() => void}
  */
 export function onSyncTablesMoved(listener) {
-  let last = tablesNotInHand() ? null : syncTablesKey();
   const { debounce } = globalThis.foundry.utils;
-  const settle = debounce(() => {
-    if (tablesNotInHand()) return;
-    const key = syncTablesKey();
-    if (key === last) return;
-    last = key;
-    listener();
-  }, 250);
-  return onTablesChanged((docId) => {
-    if (docId === SENSES_DOC || docId === LIGHT_DOC) settle();
-  });
+  const settle = debounce(listener, 250);
+  /** @param {{key?: string}} setting */
+  const heard = (setting) => {
+    if (LIGHT_SENSE_SETTINGS.includes(setting.key ?? "")) settle();
+  };
+  Hooks.on("createSetting", heard);
+  Hooks.on("updateSetting", heard);
+  return () => {
+    Hooks.off("createSetting", heard);
+    Hooks.off("updateSetting", heard);
+  };
 }
 
 /** Re-sync every scene's tokens, one scene after another: the primary GM's answer to a moved table. */

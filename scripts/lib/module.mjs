@@ -37,6 +37,8 @@ import { RuleSet, ruleSets, whenInHand } from "./rules/rule-set.mjs";
 import { RulesMixin } from "./rules/rules-mixin.mjs";
 import { StoredFigure } from "./rules/stored-figure.mjs";
 import { figureKeeper } from "./rules/figure-keeper.mjs";
+import "./light-figure.mjs";
+import "./senses-figure.mjs";
 import "./wound-codecs.mjs";
 import "./encounter-codecs.mjs";
 import "./people-codecs.mjs";

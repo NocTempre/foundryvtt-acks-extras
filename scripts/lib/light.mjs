@@ -26,7 +26,9 @@ import { feetToUnits } from "./distance-units.mjs";
 import { appliedEffects, CHANGE } from "./effect-scan.mjs";
 import { canWear, containedIn, findCarried, isEquippable, isPhysical, isWorn, siblingsOf } from "./item-model.mjs";
 import { isStackable, takeFromCount } from "./storage-logic.mjs";
-import { citeOf, expectTables, getDoc, hasDoc } from "./tables.mjs";
+import { citeOf, expectTables, getDoc, hasDoc, inHand as tablesInHand } from "./tables.mjs";
+import { RuleSet } from "./rules/rule-set.mjs";
+import { storedWorldFigure } from "./rules/world-figure.mjs";
 import { tokenCentre } from "./token-centre.mjs";
 import { locOr, positiveFigure } from "./util.mjs";
 import { ITEM_TYPE } from "./vocab.mjs";
@@ -120,20 +122,60 @@ export function declareLightTables() {
   expectTables(LIGHT_DOC, [LIGHT_TABLE]);
 }
 
+/** The id of the world figure that stores every kind's light figures (`light-figure.mjs`). */
+export const LIGHT_FIGURE = "lightKinds";
+
+/** The setting of that figure, `worldFigureKey(LIGHT_FIGURE)` written out. */
+export const SETTING_LIGHT_KINDS = "figureLightKinds";
+
+/**
+ * One kind's figures from a row of the table or of the stored figure.
+ * @param {unknown} row
+ * @returns {{bright: number|null, dim: number|null, turns: number|null}}
+ */
+function figuresOfRow(row) {
+  if (!row || typeof row !== "object") return { bright: null, dim: null, turns: null };
+  const { bright, dim, turns } = /** @type {Record<string, unknown>} */ (row);
+  return { bright: positiveFigure(bright), dim: positiveFigure(dim), turns: positiveFigure(turns) };
+}
+
+/**
+ * One kind's figures read from the light table itself: what the figure keeper
+ * stores, and what a command that loaded the table (the strike, a lone
+ * actor's light, the map import) writes from. Reads a table, so it is for a
+ * caller with the table in hand; `lightFigures` is the reader at rest.
+ * @returns {{bright: number|null, dim: number|null, turns: number|null}}
+ */
+export function lightTableFigures(type) {
+  if (!LIGHT_SOURCES[type] || !hasDoc(LIGHT_DOC)) return figuresOfRow(null);
+  return figuresOfRow(getDoc(LIGHT_DOC)?.tables?.[LIGHT_TABLE]?.[type]);
+}
+
+/**
+ * Whether the light figures are known: the keeper has stored them, or the table
+ * is in hand to read them from (`inHand`, which starts no load). A writer
+ * derived from a light figure writes nothing while this is false, since a null
+ * then means "not computed yet" and not "not imported".
+ * @returns {boolean}
+ */
+export function lightFiguresKnown() {
+  return Boolean(storedWorldFigure(LIGHT_FIGURE)) || tablesInHand(LIGHT_DOC, [LIGHT_TABLE]);
+}
+
 /**
  * How far one kind of light reaches and how long it burns, as the world's
- * table gives it (the Judge's override over the import): `{bright, dim}` in
- * feet and `turns`, each null when nothing registered says. Nothing is
- * defaulted: a world that has imported no light table carries lights that
- * shed nothing and never burn down.
+ * table gave it when the keeper last stored it (the Judge's override over the
+ * import): `{bright, dim}` in feet and `turns`, each null when nothing
+ * registered says. Nothing is defaulted: a world that has imported no light
+ * table carries lights that shed nothing and never burn down. Reads no table
+ * once the figure is stored; before that it answers from the table where it is
+ * in hand and with nulls where it is not.
  * @returns {{bright: number|null, dim: number|null, turns: number|null}}
  */
 export function lightFigures(type) {
-  const none = { bright: null, dim: null, turns: null };
-  if (!LIGHT_SOURCES[type] || !hasDoc(LIGHT_DOC)) return none;
-  const row = getDoc(LIGHT_DOC)?.tables?.[LIGHT_TABLE]?.[type];
-  if (!row || typeof row !== "object") return none;
-  return { bright: positiveFigure(row.bright), dim: positiveFigure(row.dim), turns: positiveFigure(row.turns) };
+  const stored = storedWorldFigure(LIGHT_FIGURE);
+  if (stored) return figuresOfRow(stored[type]);
+  return tablesInHand(LIGHT_DOC, [LIGHT_TABLE]) ? lightTableFigures(type) : figuresOfRow(null);
 }
 
 /**
@@ -309,16 +351,24 @@ export async function writeActorLights(actor, lights) {
 }
 
 /**
- * Strike a new light the actor carries. Refused when the gear check refuses.
+ * The light document's set: a lone actor's strike loads it before it reads the burn time.
+ * @type {RuleSet}
+ */
+const lightSet = RuleSet.of([LIGHT_DOC], "light");
+
+/**
+ * Strike a new light the actor carries, with the light table loaded first. Refused when the gear check refuses.
+ * @param {object} actor
+ * @param {string} type
  * @returns {Promise<object|null>} the light record, or null if nothing was lit.
  */
-export async function addActorLight(actor, type) {
+export const addActorLight = lightSet.command(async (actor, type) => {
   if (!(await prepareToLight(actor, type))) return null;
   // With no burn time imported the light carries none and never burns down.
-  const light = { id: randomId(), type, bearerId: actor.id, remaining: lightFigures(type).turns, lit: true };
+  const light = { id: randomId(), type, bearerId: actor.id, remaining: lightTableFigures(type).turns, lit: true };
   await writeActorLights(actor, [...actorFlagLights(actor), light]);
   return light;
-}
+});
 
 /** Douse a lit source, or re-light a doused one. */
 export async function toggleActorLight(actor, lightId) {

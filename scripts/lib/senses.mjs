@@ -10,7 +10,8 @@ import { hasCapability, holdsAbility } from "./capabilities.mjs";
 import { DETECTION_MODES, STATUS_RUNNING, VISION_MODES } from "./perception.mjs";
 import { conditionSet } from "./conditions.mjs";
 import { engagementFeet } from "./distance-units.mjs";
-import { citeOf, expectTables, getDoc, hasDoc } from "./tables.mjs";
+import { citeOf, expectTables, getDoc, hasDoc, inHand } from "./tables.mjs";
+import { storedWorldFigure } from "./rules/world-figure.mjs";
 import { isRecord } from "./sheet-rows.mjs";
 
 /** @typedef {import("./capabilities.mjs").AbilityItem} AbilityItem */
@@ -52,18 +53,67 @@ export function declareSenseTables() {
   expectTables(SENSES_DOC, [NIGHT_VISION_TABLE, SHADOWY_SENSES_TABLE, LIGHTLESS_DEFAULT_TABLE]);
 }
 
+/** The id of the world figure that stores the three reaches (`senses-figure.mjs`). */
+export const SENSES_FIGURE = "senseReach";
+
+/** The setting of that figure, `worldFigureKey(SENSES_FIGURE)` written out. */
+export const SETTING_SENSE_REACH = "figureSenseReach";
+
+/** The figure's members, each with the table that holds it: `{member: tableId}`. */
+const SENSE_TABLES = Object.freeze({
+  indoorFactor: NIGHT_VISION_TABLE,
+  shadowyReach: SHADOWY_SENSES_TABLE,
+  defaultReach: LIGHTLESS_DEFAULT_TABLE,
+});
+
+/** @typedef {keyof typeof SENSE_TABLES} SenseMember */
+
 /**
- * One figure of a senses table as a positive number, or null for anything not read.
- * @param {string} tableId
- * @param {string} key
+ * A stored or read figure as a positive number, or null for anything not read.
+ * @param {unknown} value
  * @returns {number | null}
  */
-function senseFigure(tableId, key) {
-  if (!hasDoc(SENSES_DOC)) return null;
-  const table = getDoc(SENSES_DOC).tables?.[tableId];
-  const value = isRecord(table) ? table[key] : undefined;
+function positiveSense(value) {
   const n = Number(value);
   return value != null && value !== "" && Number.isFinite(n) && n > 0 ? n : null;
+}
+
+/**
+ * One member of the senses figure read from its table, or null where it is not imported. Reads a table, so it is for a caller with the table in hand (`senseTableFigures`).
+ * @param {SenseMember} member
+ * @returns {number | null}
+ */
+function senseTableFigure(member) {
+  if (!hasDoc(SENSES_DOC)) return null;
+  const table = getDoc(SENSES_DOC).tables?.[SENSE_TABLES[member]];
+  return positiveSense(isRecord(table) ? table[member] : undefined);
+}
+
+/**
+ * The three reaches read from the senses tables themselves, which the figure keeper stores: `{indoorFactor, shadowyReach, defaultReach}`, each null where not imported. A reader at rest reads the stored figure through `nightLightFactor` and its two siblings.
+ * @returns {{indoorFactor: number | null, shadowyReach: number | null, defaultReach: number | null}}
+ */
+export function senseTableFigures() {
+  return { indoorFactor: senseTableFigure("indoorFactor"), shadowyReach: senseTableFigure("shadowyReach"), defaultReach: senseTableFigure("defaultReach") };
+}
+
+/**
+ * Whether the sense figures are known: the keeper has stored them, or every table is in hand to read them from (`inHand`, which starts no load). A writer derived from a sense figure writes nothing while this is false, since a null then means "not computed yet" and not "not imported".
+ * @returns {boolean}
+ */
+export function senseFiguresKnown() {
+  return Boolean(storedWorldFigure(SENSES_FIGURE)) || inHand(SENSES_DOC, Object.values(SENSE_TABLES));
+}
+
+/**
+ * One member of the senses figure as a reader at rest reads it: the stored figure, else the table where it is in hand, else null.
+ * @param {SenseMember} member
+ * @returns {number | null}
+ */
+function senseFigure(member) {
+  const stored = storedWorldFigure(SENSES_FIGURE);
+  if (stored) return positiveSense(/** @type {Record<string, unknown>} */ (stored)[member]);
+  return inHand(SENSES_DOC, [SENSE_TABLES[member]]) ? senseTableFigure(member) : null;
 }
 
 /**
@@ -74,7 +124,7 @@ function senseFigure(tableId, key) {
  * @returns {number | null}
  */
 export function nightLightFactor() {
-  return senseFigure(NIGHT_VISION_TABLE, "indoorFactor");
+  return senseFigure("indoorFactor");
 }
 
 /**
@@ -84,7 +134,7 @@ export function nightLightFactor() {
  * @returns {number | null}
  */
 export function shadowySenseRange() {
-  return senseFigure(SHADOWY_SENSES_TABLE, "shadowyReach");
+  return senseFigure("shadowyReach");
 }
 
 /**
@@ -94,7 +144,7 @@ export function shadowySenseRange() {
  * @returns {number | null}
  */
 export function lightlessDefaultRange() {
-  return senseFigure(LIGHTLESS_DEFAULT_TABLE, "defaultReach");
+  return senseFigure("defaultReach");
 }
 
 /**
