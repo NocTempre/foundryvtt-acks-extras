@@ -146,7 +146,7 @@ function tally() {
 /** Run the stage; answer its exit status. */
 function gate() {
   if (!fs.existsSync(ESLINT) || !fs.existsSync(TSC)) {
-    console.error(`analyze: ${HERE}/node_modules is not installed; run \`npm ci\` in ${HERE}/ (Node 22.22 or later)`);
+    console.error(`analyze: ${HERE}/node_modules is not installed; run \`npm ci\` in ${HERE}/ (Node 24 or later)`);
     return 1;
   }
   const fix = process.argv.includes("--fix") ? ["--fix"] : [];

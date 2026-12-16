@@ -6,7 +6,7 @@ description: Work with the static analysis of acks-extras - clear recorded lint 
 `npm run analyze` is the gate's stage: `analysis/gate.mjs` runs the published
 tools and its header lists them. The rulings are in `docs/DECISIONS.md`,
 2026-12-16. Commands run from the root, with `npm ci --prefix analysis` done
-once on Node 22.22 or later.
+once on Node 24 or later.
 
 **A check nobody here has is found, not written.** A published rule or plugin
 comes first, then a setting of one, then `no-restricted-syntax` with a

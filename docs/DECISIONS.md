@@ -1245,6 +1245,14 @@ The owner: "We are using git so you don't have to spin copies to try something, 
 
 **Cost.** Reading an old version whole, or probing a gate that needs a fresh history, takes a worktree now. A copy a script makes, or one whose source the shell computes, is not seen. The commit tool's gate clone is unaffected.
 
+## 2026-12-16 — Everything runs on Node 24
+
+The owner, asked whether the release and the workflows should leave Node 20: "Move to node 24."
+
+**Ruled.** Every workflow pins Node 24, and `package.json` and `analysis/package.json` ask for it. The release sets Node up once: the analysis tools had needed a later one than the build. Node 20 is past its end of life.
+
+**Cost.** A contributor on Node 20 or 22 is warned at install. The Release and Docs site workflows have not run on 24 yet; a hand-started Release run is the dry run.
+
 ## 2026-12-16 — Unit-test coverage is a c8 report on demand, and gates nothing — SUPERSEDED 2026-12-16 IN PART
 
 The owner: "Is a static code analysis part of the must-use tools? That should definitely be added in addition to unit tests and tests coverage report." and "Why are you writing an analyzer? These should be already mature tools".

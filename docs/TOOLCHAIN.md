@@ -497,7 +497,7 @@ get on screen. A gap is named, never passed over.
   it beside its own and fails on its non-zero exit. It chains the importer's
   gate (`tools/importer/validate-extra.mjs`: the IP-safety register lint, the
   icon ledger, cookbook drift).
-- **Static analysis** (`analysis/`, `npm ci --prefix analysis` on Node 22.22+):
+- **Static analysis** (`analysis/`, `npm ci --prefix analysis`; Node 24, as every workflow):
   ESLint 10, typescript-eslint and SonarJS at their strictest, TypeScript 7 strict.
   `npm run analyze`, the gate's stage after `validate:lang`, fails a lint
   finding in a `.mjs` file the change writes that `eslint-suppressions.json`

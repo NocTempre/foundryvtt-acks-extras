@@ -4,13 +4,13 @@
   "type": "module",
   "description": "Static analysis of the source: ESLint and TypeScript at their strictest. Installed apart from the root package, so a release build carries none of it.",
   "engines": {
-    "node": ">=22.22.2"
+    "node": ">=24"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
     "@eslint/js": "10.0.1",
     "@stylistic/eslint-plugin": "6.1.0",
-    "@types/node": "22.20.8",
+    "@types/node": "24.19.5",
     "eslint": "10.17.0",
     "eslint-plugin-import-x": "4.20.3",
     "eslint-plugin-jsdoc": "65.8.4",
