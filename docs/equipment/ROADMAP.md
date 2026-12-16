@@ -131,4 +131,5 @@ What is not built. Rulings are [DECISIONS.md](DECISIONS.md).
   the escape slip save reads it against the holder's size. The maneuver card
   would read it the same way against the attacker's, reversed where the
   maneuver says so.
+- **The canonical untrained.** No training record is null and unrestricted (DECISIONS, 2026-12-15). A record that says a creature is trained in nothing, such as a non-combatant, has no form: an empty record reads as none.
 - **A Helpless creature's own Slip and Break** read no Helpless bar, and the Web spell's line about attacking into the webbing with natural weapons is not built for a freer.

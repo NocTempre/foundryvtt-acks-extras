@@ -326,9 +326,9 @@ every term in it read on one card.
 the STR Modifier row the system adds and the Non-proficient row this module
 adds, summed in the formula above them.*
 
-Weapon and armour lists stay **permissive** when absent: no list means
-proficient, so an unconfigured character is not punished. It is the *style* that
-is required.
+A character with no training recorded at all (Stats tab, Training block) is
+not restricted: every weapon, armour and style reads as trained. Once anything
+is recorded, it is enforced, the fighting styles included.
 
 Configure a character's class training (character sheet → Stats tab → Training
 block), or give it imported proficiency abilities, and the gate is correct. The

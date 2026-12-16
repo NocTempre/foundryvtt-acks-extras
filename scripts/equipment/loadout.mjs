@@ -161,6 +161,23 @@ export function trainedStyles(actor) {
   return set;
 }
 
+/**
+ * Does the actor carry any training record: a weapon grant, an armour grant or
+ * a fighting style, on its profile flags or as an effect's training marker? A
+ * character with none (a hand-entered one, or one whose class states no
+ * training) is unrestricted in its styles as it is in its weapons and armour,
+ * so no style it wields reads as untrained. An imported proficiency item widens
+ * a record and never makes one, as with weapons and armour. A recorded
+ * restriction, a class's training that names no style included, is enforced.
+ */
+export function trainingDeclared(actor) {
+  if (weaponProficiency(actor).tokens.size) return true;
+  if (collectStringFlags(actor, EFFECT_DOMAINS.ARMOR_PROF).size || actor.getFlag?.(MODULE_ID, ACTOR_FLAGS.ARMOR_MAX)) return true;
+  const flag = actor.getFlag?.(MODULE_ID, ACTOR_FLAGS.STYLES);
+  if ((Array.isArray(flag) ? flag : String(flag ?? "").split(",")).some((s) => styleKey(s))) return true;
+  return collectStringFlags(actor, EFFECT_DOMAINS.STYLE_PROFICIENT).size > 0;
+}
+
 /** Fighting styles the actor is SPECIALIZED in (Fighting Style Specialization). */
 export function specializedStyles(actor) {
   const set = new Set();
@@ -292,12 +309,15 @@ export function getLoadout(actor, opts = {}) {
   const handsCommitted = handsUsed;
 
   const trained = trainedStyles(actor);
+  // Styles are held to the record only while enforcement is on and the actor
+  // has a training record to hold them to (`trainingDeclared`).
+  const stylesHeld = enforcementActive() && trainingDeclared(actor);
   // The default grip is the character's best option under the rules: "auto"
   // widens to two hands for the better die when the two-handed style is
-  // trained or nothing is enforced, and stays in one hand otherwise, where
+  // trained or styles are not held, and stays in one hand otherwise, where
   // the wider grip would buy the whole non-proficient package for holding a
   // single sword. An explicit "2h" is the player's call and is honoured.
-  const autoTwoHands = !enforcementActive() || trained.has(styleKey(STYLE.TWO_HANDED));
+  const autoTwoHands = !stylesHeld || trained.has(styleKey(STYLE.TWO_HANDED));
 
   // HELD IN BOTH HANDS is a fact of the weapon before it is a choice of grip.
   // A bow, a crossbow, a great sword, a staff-sling: the minimum cost is two,
@@ -345,15 +365,15 @@ export function getLoadout(actor, opts = {}) {
 
   const spec = specializedStyles(actor);
   // RR ch.3 (Fighting Styles): without the Weapon & Shield style a character
-  // gains no benefit from a shield. False only while enforcement is live and
-  // a shield is in hand without the style — the loadout effect then cancels
-  // the shield's AC, and the advisory below says so.
-  const shieldStyled = !hasShield || !enforcementActive() || canUseShieldStyle(actor, trained);
+  // gains no benefit from a shield. False only while styles are held and a
+  // shield is in hand without the style — the loadout effect then cancels the
+  // shield's AC, and the advisory below says so.
+  const shieldStyled = !hasShield || !stylesHeld || canUseShieldStyle(actor, trained);
   // Style training reads the same module-owned flags as weapon/armour
   // proficiency, so it falls under the same kill switch: with the abilities
   // feature active those flags are absent on a correctly built character and every
   // style would read as untrained, triggering Non-Proficient Use.
-  const styleProficient = !enforcementActive() || trained.has(styleKey(activeStyle));
+  const styleProficient = !stylesHeld || trained.has(styleKey(activeStyle));
 
   // --- Violations -------------------------------------------------------
   const violations = [];

@@ -151,10 +151,11 @@ async function readers(item, actor) {
   check("the row is the one-handed row", rowOf(sw, a).twoHanded === false && rowOf(sw, a).m === "1H");
 }
 
-// The auto grip stays one-handed while the style is untrained.
+// The auto grip stays one-handed while the style is untrained: a training
+// record that names other styles. An actor with no record holds no style to it.
 {
   const sw = weapon("Sword");
-  const r = await readers(sw, actorOf([sw]));
+  const r = await readers(sw, actorOf([sw], { flags: { styles: "weaponShield" } }));
   eq("untrained, the auto grip is one-handed everywhere", [r.held.mode, r.shown, r.sent, r.first], [DAMAGE_MODE.base, ROW.damage, DAMAGE_MODE.base, DAMAGE_MODE.base]);
 }
 
