@@ -101,7 +101,7 @@ const storedSets = (actor) => actor?.getFlag?.(MODULE_ID, ACTOR_FLAGS.WEAPON_SET
  * The character's two sets as ids: `{melee, ranged}`, each `{main, off, grip}`
  * with an id the actor still holds or null, and `grip` `"1h"`, `"2h"` or null.
  * Nothing is written.
- * @param {Actor} actor
+ * @param {Actor.Stored} actor
  */
 export function weaponSets(actor) {
   const stored = storedSets(actor);
@@ -112,7 +112,7 @@ export function weaponSets(actor) {
  * The set whose every named item is equipped now, or null. A set that names
  * nothing is never active, and where two sets are both met the first in
  * `SET_KEYS` order answers.
- * @param {Actor} actor
+ * @param {Actor.Stored} actor
  * @returns {"melee"|"ranged"|null}
  */
 export function activeSet(actor) {
@@ -132,7 +132,7 @@ export function activeSet(actor) {
  * both hands),
  * `offBoth` is true where the main weapon takes both hands, and `gripOffered`
  * where a grip may be chosen (a versatile main weapon with the off hand empty).
- * @param {Actor} actor
+ * @param {Actor.Stored} actor
  * @param {"melee"|"ranged"} key
  */
 export function slotChoices(actor, key) {
@@ -157,12 +157,12 @@ async function writeSet(actor, key, set) {
  * main hand, the item at the off hand (a weapon or a shield), and, for a
  * versatile main weapon alone in the hands, the grip it is held in when that is
  * a stated one.
- * @param {Actor} actor
+ * @param {Actor.Stored} actor
  * @param {"melee"|"ranged"} key
  * @returns {Promise<{ok: boolean, reason?: string, set?: object}>}
  */
 export async function rememberSet(actor, key) {
-  if (!actor?.isOwner) return { ok: false, reason: "notOwner" };
+  if (!actor.isOwner) return { ok: false, reason: "notOwner" };
   if (!SET_KEYS.includes(key)) return { ok: false, reason: "unknownSet" };
   const loadout = getLoadout(actor);
   const raw = { main: null, off: null, grip: null };
@@ -189,14 +189,14 @@ export async function rememberSet(actor, key) {
  * hands, and a grip where the main weapon is not versatile or the off hand is
  * full. Naming a main weapon that takes both hands empties the off hand; a new
  * main weapon or an off hand clears a grip that no longer applies.
- * @param {Actor} actor
+ * @param {Actor.Stored} actor
  * @param {"melee"|"ranged"} key
  * @param {"main"|"off"|"grip"} slot
  * @param {string|null} value an item id, or a grip for `"grip"`
  * @returns {Promise<{ok: boolean, reason?: string, set?: object}>}
  */
 export async function setSlot(actor, key, slot, value) {
-  if (!actor?.isOwner) return { ok: false, reason: "notOwner" };
+  if (!actor.isOwner) return { ok: false, reason: "notOwner" };
   if (!SET_KEYS.includes(key)) return { ok: false, reason: "unknownSet" };
   const now = weaponSets(actor)[key];
   const next = { ...now };
@@ -324,12 +324,12 @@ function totalOf(steps) {
  *
  * The end state is proved with the loadout (`loadoutOf`, as `settleHands` takes
  * it): `violations` is every blocking violation the planned hands would carry.
- * @param {Actor} actor
+ * @param {Actor.Stored} actor
  * @param {"melee"|"ranged"} key
  * @param {"sheatheDraw"|"dropDraw"} gesture
  * @param {object} [options]
- * @param {(actor: Actor, opts?: object) => object} [options.loadoutOf] stand-in for `getLoadout`, for the unit suite
- * @param {(actor: Actor, away: Item) => Item|null} [options.twinOf] stand-in for the resting-twin lookup
+ * @param {(actor: Actor.Stored, opts?: object) => object} [options.loadoutOf] stand-in for `getLoadout`, for the unit suite
+ * @param {(actor: Actor.Stored, away: Item.Stored) => Item.Stored|null} [options.twinOf] stand-in for the resting-twin lookup
  * @returns {{key: string, gesture: string, valid: boolean, empty: boolean, outgoing: {item: Item, how: "sheathe"|"drop"|"sling"}[],
  *   incoming: {item: Item, slot: string, away: boolean, hand: string|null, grip: string|null|undefined}[],
  *   stays: object[], rebinds: {slot: string, from: string, to: string}[], steps: object[], total: number|"free"|null,
@@ -444,13 +444,13 @@ const inFlight = new Set();
  * let through, and the warning is in `warnings`. Where nothing changes, nothing
  * is written. The report to the table (a card in combat, else a notice) is the
  * caller's.
- * @param {Actor} actor
+ * @param {Actor.Stored} actor
  * @param {"melee"|"ranged"} key
  * @param {"sheatheDraw"|"dropDraw"} gesture
  */
 export async function switchWeaponSet(actor, key, gesture) {
   const refuse = (kind, extra = {}, plan = null) => ({ done: false, refusal: { kind, ...extra }, warnings: [], plan });
-  if (!actor?.isOwner) return refuse("notOwner");
+  if (!actor.isOwner) return refuse("notOwner");
   const guard = actor.uuid ?? actor.id;
   return holdOnce(inFlight, guard, refuse("busy"), async () => {
     await rowsSettled();
@@ -512,12 +512,12 @@ function handRows(w) {
  * Pick an away item (a weapon dropped or thrown) up: the mark is cleared and the
  * item is carried again, folding back into the stack it was drawn from. The
  * path "Recover Thrown Weapons" takes for every away item at once.
- * @param {Actor} actor
- * @param {Item} item a row `actor` holds
+ * @param {Actor.Stored} actor
+ * @param {Item.Stored} item a row `actor` holds
  * @returns {Promise<boolean>} false where the seat does not own the actor or the item is not away
  */
 export async function pickUp(actor, item) {
-  if (!actor?.isOwner || !item || item.parent?.id !== actor.id || !isThrownAway(item)) return false;
+  if (!actor.isOwner || !item || item.parent?.id !== actor.id || !isThrownAway(item)) return false;
   await recoverItem(item);
   return true;
 }

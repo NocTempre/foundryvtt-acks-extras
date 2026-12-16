@@ -21,8 +21,8 @@ import { ITEM_TYPE } from "../lib/vocab.mjs";
 
 /**
  * Where does this item sit?
- * @param {Actor} actor
- * @param {Item} item
+ * @param {Actor.Stored} actor
+ * @param {Item.Stored} item
  * @param {Loadout} [loadout] pass one in when bucketing a whole sheet
  * @returns {string} a WEAR key
  */

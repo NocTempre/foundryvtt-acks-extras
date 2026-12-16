@@ -20,8 +20,8 @@ export const HAND_PLACES = HAND_SLOTS;
  * anything else is worn at the slot. Core-equippable gear leaves its container
  * in the equip write itself (`unstowOnUse`), so a stack of it keeps the rest
  * where they were while one is taken out.
- * @param {Actor} actor the item's owner
- * @param {Item} item an item `actor` carries
+ * @param {Actor.Stored} actor the item's owner
+ * @param {Item.Stored} item an item `actor` carries
  * @param {string} slot a WEAR_SLOTS key
  * @returns {Promise<boolean>} false when the item cannot be worn there (nothing
  *   is written); the caller says so

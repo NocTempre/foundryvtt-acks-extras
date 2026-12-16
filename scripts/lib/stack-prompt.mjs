@@ -22,8 +22,8 @@ const FIGURE_DUST = 1e-9;
  * their own (`divideStack`). A prompt dismissed writes nothing and says
  * nothing; a count that does not fall strictly inside the stack — none, all
  * of it, or more — is refused with a warning.
- * @param {Item | null | undefined} item
- * @returns {Promise<Item|null>} the new row, or null when nothing was divided
+ * @param {Item.Stored | null | undefined} item
+ * @returns {Promise<Item.Stored|null>} the new row, or null when nothing was divided
  */
 export async function promptDivide(item) {
   const have = stackCountOf(item) ?? 0;
@@ -54,7 +54,7 @@ export async function promptDivide(item) {
  * that is not above none, is above what is left, or is a fraction of a count is
  * refused with a warning. Counts and charges are whole numbers, days may be
  * fractions.
- * @param {Item} item
+ * @param {Item.Stored} item
  * @param {{omitCount?: boolean}} [opts]
  * @returns {Promise<{spent: number, left: number}|null>} null where nothing was spent
  */

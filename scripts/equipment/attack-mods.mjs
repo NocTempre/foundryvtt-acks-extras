@@ -452,8 +452,8 @@ export function attackTypesFor(item, types) {
  * Pure: reads the documents and returns data; the tooltip is worded apart
  * (`heldDieTip`).
  *
- * @param {Actor|null} actor
- * @param {Item} item the weapon
+ * @param {Actor.Stored|null} actor
+ * @param {Item.Stored} item the weapon
  * @param {string} [attackType] only a melee attack takes the two-handed die
  * @returns {{mode: string, twoHanded: boolean, versatile: boolean, formula: string,
  *   declared: boolean, key: string|null}}
@@ -484,8 +484,8 @@ export function heldGrip(actor, item, attackType = ATTACK_TYPE.melee) {
  * mode asked for goes first, and a caller that asks for none gets the grip
  * the weapon is held in (`heldGrip`).
  *
- * @param {Actor|null} actor
- * @param {Item} item
+ * @param {Actor.Stored|null} actor
+ * @param {Item.Stored} item
  * @param {string} attackType
  * @param {string[]} modes  the system's answer
  * @param {string|null} [preferred]  the mode a caller asked to open on

@@ -292,7 +292,7 @@ export function magicKindOf(item) {
  * the same write; a Judge's `toggleDetected` afterwards is the one write that
  * leaves an identified item undetected. Display code gates on `known`;
  * enforcement keeps reading `isMagical`.
- * @param {Item} item
+ * @param {Item.Stored} item
  * @param {{isGM?: boolean}} [viewer] defaults to the current user's seat
  * @returns {{magical: boolean, detected: boolean, identified: "none"|"partial"|"full", known: boolean}}
  */
@@ -441,12 +441,12 @@ export function canDivide(item) {
  * writes nothing, the other seat's divide standing. The stack is read and
  * written in the goods turn (`inGoodsTurn`), so this is never called from
  * inside one.
- * @param {Item} item the stack
+ * @param {Item.Stored} item the stack
  * @param {number} count how many go to the new row
  * @param {{also?: object}} [opts] `also` is a pending change to the stack
  *   itself, written in the same update that reduces it, so the row the caller
  *   holds ends up reduced and changed in one write
- * @returns {Promise<Item|null>} the new row, or null when nothing was divided
+ * @returns {Promise<Item.Stored|null>} the new row, or null when nothing was divided
  */
 export function divideStack(item, count, { also = null } = {}) {
   return inGoodsTurn(() => divideNow(item, count, also));
@@ -532,8 +532,8 @@ async function joinNow(item, onto) {
  * joined one into the other. This is the way for a caller outside a turn, such
  * as a sheet's drop, to join two rows. A task inside a turn calls `joinStacks`
  * directly, since waiting on a turn from inside one never resolves.
- * @param {Item} item the row to join
- * @param {Item} onto the row that takes its count
+ * @param {Item.Stored} item the row to join
+ * @param {Item.Stored} onto the row that takes its count
  * @returns {Promise<Item|null>} what `joinStacks` resolves to, or null when
  *   either row was gone by its turn
  */
@@ -556,8 +556,8 @@ export function joinInTurn(item, onto) {
  * one holder run one at a time (`oneAtATime`), each choosing its partner when
  * its turn comes: two identical rows taken out of use together would otherwise
  * each pick the other and delete both.
- * @param {Item} item the row just taken out of use
- * @returns {Promise<Item|null>} `item`, or null when nothing folded
+ * @param {Item.Stored} item the row just taken out of use
+ * @returns {Promise<Item.Stored|null>} `item`, or null when nothing folded
  */
 export function foldIntoRest(item) {
   if (!item?.parent?.items) return Promise.resolve(null);
@@ -917,7 +917,7 @@ export function itemsInSlot(actor, slot) {
  * cap; clothing and plain gear count against neither. A full magic count is a state rather than a refused write, so
  * what it MEANS is the caller's to decide.
  * @param {string} slot a wear-slot key
- * @param {Item[]} items what is at that place, as the caller resolved it
+ * @param {Item.Stored[]} items what is at that place, as the caller resolved it
  * @param {{viewer?: {isGM?: boolean}}} [opts] with a `viewer`, `magic` and `used`
  *   count only the magic that viewer knows (`magicKnowledge`), and `full` is
  *   read against that same count, so a place never reads full beside a badge

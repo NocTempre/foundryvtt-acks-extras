@@ -81,8 +81,8 @@ function withEffects(actor, rows, question, attackType) {
  * button sends. Null when the parts cannot be read, so the row keeps its plain
  * tooltips: a convenience never takes the tab down.
  *
- * @param {Actor} actor
- * @param {Item} item  the weapon
+ * @param {Actor.Stored} actor
+ * @param {Item.Stored} item  the weapon
  * @param {{attackType: string, damageMode?: string|null}} how  as the button sends them
  * @returns {{attack: string, damage: string}|null} `attack` is the button's whole tooltip;
  *   `damage` is what follows the die's own sentence ("" when the roll carries nothing)

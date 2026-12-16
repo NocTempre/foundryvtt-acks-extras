@@ -424,7 +424,7 @@ export function fightOf(token) {
  * Is the actor in a started fight? True when `fightsOf` finds one for any token
  * of the actor on any scene: a synthetic actor's own token, a world actor's
  * linked ones (an unlinked copy is another body).
- * @param {Actor|null} actor
+ * @param {Actor.Stored|null} actor
  */
 export function actorInFight(actor) {
   const tokens = actor?.getDependentTokens?.({ linked: true, concreteOnly: true }) ?? [];

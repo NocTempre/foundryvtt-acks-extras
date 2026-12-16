@@ -188,7 +188,7 @@ export async function applyVariation(base, source, { move = false } = {}) {
  * Create copies of variations (plain data) inside `base`: beside it where it is
  * held by an actor, in the world where it is loose, each flagged `containedIn`
  * at it. A purchase's copy is made from the plain data kept of the variations.
- * @param {Item} base the item they go inside
+ * @param {Item.Stored} base the item they go inside
  * @param {object[]} rows variation data
  * @returns {Promise<Item[]>} the documents made
  */
@@ -233,8 +233,8 @@ export function withVariations(goods, variations) {
  * none of them: whoever makes a copy from that data calls this with the
  * original and the copy it made, and the copy's own fields, already restated by
  * the variations, are left as they are.
- * @param {Item} original the item copied from
- * @param {Item} copy the item made from its data
+ * @param {Item.Stored} original the item copied from
+ * @param {Item.Stored} copy the item made from its data
  * @returns {Promise<Item[]>} the variation documents made
  */
 export function copyVariations(original, copy) {

@@ -200,8 +200,8 @@ async function postPickCard(actor, container, { roll, row }, outcome, emphasis, 
  * (the lock then cannot be picked again until the Judge clears it). An ability
  * with one throw and no method is rolled as it stands, and so is a throw the party
  * check does not read, with the lock's modifier on the die. No clock time is spent.
- * @param {Actor} actor
- * @param {Item} container
+ * @param {Actor.Stored} actor
+ * @param {Item.Stored} container
  * @param {object} [opts]
  * @param {"hasty"|"methodical"} [opts.mode] the method, where the caller already knows it
  * @returns {Promise<{ok:boolean, reason?:string, success?:boolean|null, jammed?:boolean}>}

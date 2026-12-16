@@ -193,7 +193,7 @@ export function specializedStyles(actor) {
 /**
  * The loadout the actor would hold with every equipped shield taken off, or
  * `loadout` itself where none is equipped.
- * @param {Actor} actor
+ * @param {Actor.Stored} actor
  * @param {Loadout} [loadout]
  * @returns {Loadout}
  */
@@ -318,7 +318,7 @@ function loadoutAC(actor, loadout) {
  * shield's own AC. A bonus a worn shield's own effects write (a magic shield's
  * change to the total) is part of it. Subtracting it from the value gives the
  * armour reading.
- * @param {Actor} actor
+ * @param {Actor.Stored} actor
  * @param {Loadout} [loadout]
  * @returns {number}
  */
@@ -369,7 +369,7 @@ export function unarmouredACInForce(actor, loadout = getLoadout(actor)) {
 
 /**
  * Compute the full loadout for an actor from its equipped items.
- * @param {Actor} actor
+ * @param {Actor.Stored} actor
  * @param {object} [opts]
  * @param {Map<string, boolean>} [opts.overrides] itemId → equipped, letting a
  *   caller resolve the loadout a pending equip/unequip *would* produce before

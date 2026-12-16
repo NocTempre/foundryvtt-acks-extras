@@ -272,7 +272,7 @@ function storesOf(holder, scope) {
  * Every store a holder's coin is kept in, in the standing order a payment
  * falls back on: carried loose, each carried container, then the places — the
  * vault first.
- * @param {Actor} holder
+ * @param {Actor.Stored} holder
  * @param {{within?: "all"|"hand"|Actor|Scene|null}} [opts] how far to look;
  *   unstated, the world's standing reach
  * @returns {CoinStore[]}

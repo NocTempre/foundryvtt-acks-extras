@@ -24,7 +24,7 @@ async function postCard(actor, card) {
 
 /**
  * Switch the character to one of its sets and tell the table what happened.
- * @param {Actor} actor
+ * @param {Actor.Stored} actor
  * @param {"melee"|"ranged"} key
  * @param {"sheatheDraw"|"dropDraw"} gesture
  * @returns {Promise<{done: boolean}>} the model's result
@@ -49,8 +49,8 @@ export async function runSwitch(actor, key, gesture) {
 /**
  * Pick an away weapon up and say so. A seat that does not own the character, or
  * a weapon that is not away, is told it could not.
- * @param {Actor} actor
- * @param {Item} item
+ * @param {Actor.Stored} actor
+ * @param {Item.Stored} item
  * @returns {Promise<boolean>}
  */
 export async function runPickUp(actor, item) {

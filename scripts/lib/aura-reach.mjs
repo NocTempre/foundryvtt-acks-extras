@@ -492,7 +492,7 @@ const hasEngagedReach = (token, item, rowKey) => reachesOf(token).some((region) 
  * left out. A row that reads no reach has no ring.
  *
  * @param {TokenDocument|null} token the bearer's token
- * @param {Item} item
+ * @param {Item.Stored} item
  * @param {object} row an item row (`itemRunRowsOf`)
  * @returns {{stands: boolean, count: number}}
  */

@@ -8,7 +8,7 @@
  * character or monster sheet) ask it here. A Judge is never hidden from.
  */
 
-/** @typedef {(item: Item.Implementation, viewer: { gm: boolean }) => boolean} Conceals */
+/** @typedef {(item: Item.Stored, viewer: { gm: boolean }) => boolean} Conceals */
 
 /**
  * Answers whether an item's effects are hidden from a viewer; null until a feature registers one.
@@ -29,7 +29,7 @@ export function registerGearConcealment(fn) {
 /**
  * Is this item's working hidden from the current user: disguised, or its magic
  * not yet identified for a player? False while nothing is registered.
- * @param {Item.Implementation} item
+ * @param {Item.Stored} item
  * @returns {boolean}
  */
 export function gearConcealed(item) {

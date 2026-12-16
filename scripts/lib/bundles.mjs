@@ -49,7 +49,7 @@ export const refuseGoods = (actor) => notifyGuidance("warn", game.i18n.format(`$
  * stackable into an identical stack it already carries (`landGoods`). Coin
  * among them goes where the actor keeps arriving coin on their person. `opts`
  * are `landGoods`': `keepId` where goods carry ids that other goods point at.
- * @param {Actor} actor
+ * @param {Actor.Stored} actor
  * @param {object[]} goods
  * @param {{byOwner?: boolean, coinInto?: string | null, keepId?: boolean}} [opts]
  * @returns {Promise<{created: Item[], updated: Item[]}>}
@@ -58,7 +58,7 @@ export const deliverItems = (actor, goods, opts = {}) => landGoods(actor, goods,
 
 /**
  * An item's data as a copy made of it would carry it, compendium bookkeeping cleared.
- * @param {Item} item
+ * @param {Item.Stored} item
  * @returns {ItemData}
  */
 const copyDataOf = (item) => (item.inCompendium ? game.items.fromCompendium(item, { clearFolder: true }) : item.toObject());
@@ -66,7 +66,7 @@ const copyDataOf = (item) => (item.inCompendium ? game.items.fromCompendium(item
 /**
  * What an item dropped from outside any actor — a compendium, the sidebar —
  * delivers: the stack it is (`goodsForDrop`), arrival-shaped.
- * @param {Item} item
+ * @param {Item.Stored} item
  * @returns {object[]} plain item data, one entry per document to deliver
  */
 export const droppedGoods = (item) => goodsForDrop(copyDataOf(item));
@@ -76,8 +76,8 @@ export const droppedGoods = (item) => goodsForDrop(copyDataOf(item));
  * folding into an identical stack the actor already carries rather than
  * making a second row. A place that keeps goods for owners takes the same
  * goods through `stockProvider`, which stamps whose they are.
- * @param {Actor} actor
- * @param {Item} item
+ * @param {Actor.Stored} actor
+ * @param {Item.Stored} item
  * @returns {Promise<{created: Item[], updated: Item[]}>}
  */
 export const deliverDrop = (actor, item) => deliverItems(actor, droppedGoods(item));
@@ -87,8 +87,8 @@ export const deliverDrop = (actor, item) => deliverItems(actor, droppedGoods(ite
  * (`unpackBundle`), and the rows nothing resolved are said once; every other
  * row was delivered. The one answer to a dropped bundle, for every sheet that
  * carries goods.
- * @param {Actor} actor
- * @param {Item} bundle
+ * @param {Actor.Stored} actor
+ * @param {Item.Stored} bundle
  * @returns {Promise<Item[]>} the documents created or updated
  */
 export async function dropBundle(actor, bundle) {
@@ -104,8 +104,8 @@ export async function dropBundle(actor, bundle) {
  * compendium purse, a pile in the sidebar — it is an arrival with nobody to
  * debit, and lands on the row of its own kind where the seat owns the sheet.
  * Coin is never copied.
- * @param {Actor} actor
- * @param {Item} item
+ * @param {Actor.Stored} actor
+ * @param {Item.Stored} item
  * @returns {Promise<void>}
  */
 export async function landCoin(actor, item) {
@@ -117,7 +117,7 @@ export async function landCoin(actor, item) {
 /**
  * Whether a resolved document is an item.
  * @param {unknown} doc
- * @returns {doc is Item}
+ * @returns {doc is Item.Stored}
  */
 const isItemDoc = (doc) => isRecord(doc) && doc["documentName"] === "Item";
 
@@ -126,7 +126,7 @@ const isItemDoc = (doc) => isRecord(doc) && doc["documentName"] === "Item";
  * name and type (a shelf re-imported under new ids), else null. A bundle is
  * never the answer; core refuses to nest one.
  * @param {BundleRow} row
- * @returns {Promise<Item | null>}
+ * @returns {Promise<Item.Stored | null>}
  */
 export async function resolveBundleRow(row) {
   const byUuid = row.uuid ? await foundry.utils.fromUuid(row.uuid).catch(() => null) : null;
@@ -146,7 +146,7 @@ export async function resolveBundleRow(row) {
 
 /**
  * The goods every row of `bundle` names, and the rows nothing resolved.
- * @param {Item} bundle
+ * @param {Item.Stored} bundle
  * @returns {Promise<{goods: object[], missing: string[]}>}
  */
 export async function goodsOfBundle(bundle) {
@@ -167,8 +167,8 @@ export async function goodsOfBundle(bundle) {
  * Open `bundle` onto `actor`: every row it lists arrives as the goods it names.
  * The bundle is read, never consumed; one in the sidebar or a compendium stays
  * where it is, as core's own drop leaves it.
- * @param {Actor} actor
- * @param {Item} bundle
+ * @param {Actor.Stored} actor
+ * @param {Item.Stored} bundle
  * @returns {Promise<{created: Item[], updated: Item[], missing: string[]}>}
  *   `missing` names the rows nothing resolved; every other row was delivered.
  */
@@ -185,7 +185,7 @@ export async function unpackBundle(actor, bundle) {
  * is finished by the next and nothing arrives twice (`unpackStage`). A bundle
  * with a row nothing resolves is left whole. The rows it folds into are read
  * and written in the goods turn.
- * @param {Item} bundle
+ * @param {Item.Stored} bundle
  * @returns {Promise<{ok: boolean, stage: string|null, created: Item.Stored[], missing: string[]}>}
  */
 export async function unpackEmbeddedBundle(bundle) {

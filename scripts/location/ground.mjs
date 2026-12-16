@@ -221,8 +221,8 @@ function speak(answer, { name }) {
 /**
  * Set a carried container, and everything inside it, down on the ground at the
  * character's spot. The Judge's seat makes it; this seat says how it went.
- * @param {Actor} actor the character
- * @param {Item} item the container
+ * @param {Actor.Stored} actor the character
+ * @param {Item.Stored} item the container
  * @returns {Promise<{ok: boolean, reason?: string, pileUuid?: string, warn?: string}>}
  */
 export async function setDown(actor, item) {

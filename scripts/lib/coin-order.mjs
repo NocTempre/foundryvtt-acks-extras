@@ -63,7 +63,7 @@ export const COIN_ORDER_TEMPLATE = `modules/${MODULE_ID}/templates/lib/coin-orde
  * be sent to any that takes coin. A stated key whose store is gone stays an
  * option of its own, so the control shows what the flag says.
  *
- * @param {Actor.Implementation} holder
+ * @param {Actor.Stored} holder
  * @param {{places?: ({uuid?: string | null, name: string} | null | undefined)[]}} [opts]
  * @returns {CoinOrderView}
  */

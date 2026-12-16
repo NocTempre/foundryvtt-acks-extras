@@ -65,7 +65,7 @@ export function canSplit(item) {
  * `canDivide` accepts (two or more, nothing stored inside it), where the write
  * does not touch the count itself: `takeOneToEquip`'s own write carries
  * quantity 1, so it is never diverted again.
- * @param {Item} item the row about to be updated
+ * @param {Item.Stored} item the row about to be updated
  * @param {object} changes the pending update, expanded
  */
 export function divertsEquip(item, changes) {

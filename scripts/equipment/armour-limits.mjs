@@ -188,8 +188,8 @@ export function limitRowsFor(name, id) {
  * those whose limit cannot be judged for want of an imported rung
  * (`undecided`), by ability name. An ability with no armour limit row is in
  * neither; a row the table has not supplied is never answered from a default.
- * @param {Actor} actor
- * @param {{armor?: Item|null, shield?: Item|null}} loadout
+ * @param {Actor.Stored} actor
+ * @param {{armor?: Item.Stored|null, shield?: Item.Stored|null}} loadout
  * @returns {{blocked: string[], undecided: string[]}}
  */
 export function armourLimitedAbilities(actor, loadout) {

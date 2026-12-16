@@ -52,8 +52,8 @@ import { elementOf } from "../util.mjs";
 import { isRecord } from "../sheet-rows.mjs";
 import { copyVariations } from "../../equipment/variation-items.mjs";
 
-/** @typedef {Item.Implementation} DroppedItem */
-/** @typedef {{actor: Actor.Implementation, _onSortItem?: (event: Event, item: DroppedItem) => unknown}} DropSheet */
+/** @typedef {Item.Stored} DroppedItem */
+/** @typedef {{actor: Actor.Stored, _onSortItem?: (event: Event, item: DroppedItem) => unknown}} DropSheet */
 /** @typedef {(this: DropSheet, event: Event, item: DroppedItem, ...rest: unknown[]) => Promise<unknown>} DropItem */
 
 /**
@@ -74,7 +74,7 @@ const isDropItem = (value) => typeof value === "function";
 /**
  * Whether a value is an Item document, by its `documentName`.
  * @param {unknown} value
- * @returns {value is Item.Implementation}
+ * @returns {value is Item.Stored}
  */
 const isItemDoc = (value) => isRecord(value) && value["documentName"] === "Item";
 

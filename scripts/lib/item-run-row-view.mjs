@@ -75,7 +75,7 @@ function litOf(item) {
  * yet identified for a player) has no row, its owner included: a Raise or Use
  * button would name the item's hidden working. A Judge still has it.
  *
- * @param {Item} item
+ * @param {Item.Stored} item
  * @returns {object|null} an `itemRunRowModel`
  */
 export function itemRunRowFor(item) {

@@ -27,7 +27,7 @@ import { ENTRY_KIND, SETTLE } from "./bucket.mjs";
 /**
  * Whether a resolved row can be spent as an Item document: it can be deleted.
  * @param {unknown} doc
- * @returns {doc is Item}
+ * @returns {doc is Item.Stored}
  */
 const isItemDoc = (doc) => isRecord(doc) && typeof doc["delete"] === "function";
 

@@ -137,7 +137,7 @@ function optionsOf(items, current, t) {
  * `{both: true}` and no options where the main weapon takes both hands), `grip`
  * is null unless a grip may be chosen, and `gestures` lists the two switches
  * (each with its total and tooltip) for a set that is neither in hand nor empty.
- * @param {Actor} actor
+ * @param {Actor.Stored} actor
  * @param {object} [options]
  * @param {Function} [options.t]
  * @param {Function} [options.planner] stand-in for `planSwitch`, for the suite
@@ -178,7 +178,7 @@ export function setRows(actor, { t = say, planner = planSwitch } = {}) {
  * mark's word, and `gestures` is `setRows`' list (empty for a set in hand or a
  * set naming nothing). Null while no set names anything, which is when the strip
  * is not drawn at all.
- * @param {Actor} actor
+ * @param {Actor.Stored} actor
  * @param {object} [options]
  * @param {Function} [options.t]
  * @param {Function} [options.planner] stand-in for `planSwitch`, for the suite
@@ -204,7 +204,7 @@ function namesOf(plan) {
  * The grip-cell menu's entries for switching: one per gesture of each set that
  * is neither in hand nor empty, `{kind: "switch", key, gesture, label, value,
  * tip}`. `value` is the total's figure, null (nothing shown) where it is blank.
- * @param {Actor} actor
+ * @param {Actor.Stored} actor
  * @param {object} [options]
  * @param {Function} [options.t]
  * @param {Function} [options.planner] stand-in for `planSwitch`, for the suite
@@ -239,7 +239,7 @@ export function menuEntries(actor, { t = say, planner = planSwitch } = {}) {
  * (`On the ground` for a dropped one, `Thrown` for a thrown one), the note that
  * it is not counted, and its Pick up with the cost the table gives that step
  * (empty where nothing was read) and a tooltip naming the step and its page.
- * @param {Item} item
+ * @param {Item.Stored} item
  * @param {Function} [t]
  */
 export function awayView(item, t = say) {
@@ -261,7 +261,7 @@ export function awayView(item, t = say) {
 /**
  * Is this actor a combatant in a combat that has started? A switch is told to
  * the table as a card then, and as a notice otherwise.
- * @param {Actor} actor
+ * @param {Actor.Stored} actor
  * @param {Iterable<Combat>} combats `game.combats`
  */
 export function inStartedCombat(actor, combats) {

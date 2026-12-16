@@ -100,7 +100,7 @@ const isFlagged = (doc) => isRecord(doc) && typeof doc["unsetFlag"] === "functio
 /**
  * Whether a resolved document is an item.
  * @param {unknown} doc
- * @returns {doc is Item}
+ * @returns {doc is Item.Stored}
  */
 const isItemDoc = (doc) => isRecord(doc) && doc["documentName"] === "Item";
 

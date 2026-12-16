@@ -33,7 +33,7 @@ import { findItemSheetHost, scrollerOf } from "./item-sheet-host.mjs";
 import { isRecord } from "./sheet-rows.mjs";
 import { elementOf, makeLoc } from "./util.mjs";
 
-/** @typedef {(this: {document: Item.Implementation}, event: Event, control: Element) => unknown} RowHandler an editor handler over the item the sheet shows */
+/** @typedef {(this: {document: Item.Stored}, event: Event, control: Element) => unknown} RowHandler an editor handler over the item the sheet shows */
 
 const loc = makeLoc(LANG_PREFIX);
 
@@ -57,14 +57,14 @@ const renders = new WeakMap();
 /**
  * Whether a sheet's document is an item of type `item`.
  * @param {unknown} doc
- * @returns {doc is Item.Implementation}
+ * @returns {doc is Item.Stored}
  */
 const isGearItem = (doc) => isRecord(doc) && doc["documentName"] === "Item" && doc["type"] === ITEM_TYPE.item;
 
 /**
  * The sheet's item when it is an item of type `item`, else null.
  * @param {object | null | undefined} app
- * @returns {Item.Implementation | null}
+ * @returns {Item.Stored | null}
  */
 function gearItem(app) {
   const item = isRecord(app) ? app["document"] : undefined;
@@ -74,7 +74,7 @@ function gearItem(app) {
 /**
  * Wire a built group's controls to the editor's handlers for `item`.
  * @param {Element} group
- * @param {Item.Implementation} item
+ * @param {Item.Stored} item
  */
 function wire(group, item) {
   /** @type {NodeListOf<HTMLElement>} */

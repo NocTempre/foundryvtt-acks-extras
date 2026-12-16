@@ -290,7 +290,7 @@ export async function sheatheItem(item) {
  * `wornAt` the place, which a later draw keeps and a sheathe returns to. A
  * weapon that declares its slots is refused a place it does not declare, and
  * one that declares none hangs anywhere.
- * @param {Item} item a weapon
+ * @param {Item.Stored} item a weapon
  * @param {string} slot a WEAR_SLOTS key that is not a hand
  * @returns {Promise<boolean>} false when the weapon declares slots without this one; nothing is written
  */

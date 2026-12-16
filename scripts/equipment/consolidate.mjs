@@ -81,14 +81,14 @@ const mayBeTwin = (item) => isStackable(item) && !isThrownAway(item) && !content
 
 /**
  * What consolidating `item` would move, read and not written.
- * @param {Actor} actor the holder of the rows
- * @param {Item} item the pressed row
+ * @param {Actor.Stored} actor the holder of the rows
+ * @param {Item.Stored} item the pressed row
  * @param {object} [opts]
  * @param {(item: object) => string|null} [opts.identity] the twin identity reader, `identityIndex()` for a pass
- * @param {(container: Item) => {allowed: boolean, warn: boolean}} [opts.bypass] whether the seat may draw
+ * @param {(container: Item.Stored) => {allowed: boolean, warn: boolean}} [opts.bypass] whether the seat may draw
  *   from a locked container; `lockBypass` for the viewing user by default
- * @returns {{mode: "pour"|"topUp"|null, draws: {item: Item, take: number, whole: boolean, container: Item|null}[],
- *   total: number, bypassed: Item[]}} `mode` is how the row is consolidated (null where it is not at all),
+ * @returns {{mode: "pour"|"topUp"|null, draws: {item: Item.Stored, take: number, whole: boolean, container: Item.Stored|null}[],
+ *   total: number, bypassed: Item.Stored[]}} `mode` is how the row is consolidated (null where it is not at all),
  *   each draw the amount taken from one twin (`whole` where it empties it and the twin is deleted),
  *   `total` the sum and `bypassed` the locked containers only the Judge's seat draws from
  */
@@ -148,8 +148,8 @@ export function planConsolidate(actor, item, { identity = twinIdentity, bypass =
  * Consolidate `item`: re-plan in the holder's turn and the goods turn, then raise
  * the pressed row by each draw and lower or delete the twin it came from. A twin
  * is lowered with `moved` set, so food moved between rows counts as no meal.
- * @param {Actor} actor
- * @param {Item} item the pressed row
+ * @param {Actor.Stored} actor
+ * @param {Item.Stored} item the pressed row
  * @param {object} [opts] as `planConsolidate`
  * @returns {Promise<ReturnType<typeof planConsolidate>|null>} the plan written, or null where the row is gone
  */

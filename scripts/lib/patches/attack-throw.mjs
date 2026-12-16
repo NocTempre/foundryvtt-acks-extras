@@ -448,8 +448,8 @@ const TOLD_ALREADY = Object.freeze({ has: () => true, add() {} });
  * `getDamageFormula` is never asked, so the dice are the caller's. The rows a
  * pre-attack listener would place through `ctx.terms` are left out.
  *
- * @param {Actor} actor  the attacker
- * @param {Item} item  the weapon
+ * @param {Actor.Stored} actor  the attacker
+ * @param {Item.Stored} item  the weapon
  * @param {{attackType: string, damageMode?: string|null}} how  the kind of attack the button sends, and the grip it opens on
  * @returns {{attack: Array<{label: string, value: string}>, damage: Array<{label: string, value: string}>, ctx: object}|null}
  *   signed, nonzero rows as the throw's breakdown lists them, and the context
@@ -506,7 +506,7 @@ function bareRows(actor, attackType, failure) {
  * offers it and a missile attack otherwise. The one answer the roll and every
  * surface that names its parts or its bonus read.
  *
- * @param {Item} item the weapon
+ * @param {Item.Stored} item the weapon
  * @param {string} key the row's mode, `melee` or `missile` (the part of `atk:<mode>` after the colon)
  * @returns {string} `melee`, `missile` or `thrown`
  */
@@ -927,7 +927,7 @@ export function firstTargetDoc() {
  * to every hook and contributor for that attack. `token` is the attacker's
  * TokenDocument, or null where none can be found.
  *
- * @param {Actor} actor
+ * @param {Actor.Stored} actor
  * @param {object} options  `makeAttackThrow`'s own `{item, attackType, skipDialog}`,
  *   plus an optional `acksLib: {terms, damageTerms, damageMode, maneuver, elected}` a
  *   caller adds for this one attack: rows for the throw and the damage, the

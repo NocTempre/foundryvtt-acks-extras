@@ -141,7 +141,7 @@ export async function recoverThrown(actor) {
  * Bring one away item (thrown or dropped) back to being carried: the mark is
  * cleared, then a row drawn from a stack folds back into it. The one path
  * `recoverThrown` and a pick-up share.
- * @param {Item} item
+ * @param {Item.Stored} item
  */
 export async function recoverItem(item) {
   await item.unsetFlag(MODULE_ID, ITEM_FLAGS.THROWN_STATE);
