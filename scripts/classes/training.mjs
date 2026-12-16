@@ -208,9 +208,6 @@ function trainingClassUuid(actor) {
  */
 const boundClassUuid = (actor) => (trainingClassUuid(actor) ? null : actor?.getFlag?.(MODULE_ID, FLAG_CLASSES)?.uuid || null);
 
-/** Whether the character is bound to a class and holds no class-stamped training (`boundClassUuid`). */
-export const hasBoundClass = (actor) => Boolean(boundClassUuid(actor));
-
 /** Does `classItem` state any training for `actor`: its own effect, or a chosen path option's? */
 const statesTraining = (classItem, actor) =>
   Array.from(classItem.effects ?? []).some((e) => (e.changes ?? []).length) || pathTrainingChanges(classItem.system, actorPaths(actor)).length > 0;
@@ -229,13 +226,21 @@ const trainingSource = (item, actor, bound) => {
  * that stands in (`boundClassUuid`), or null (a hand-made training with no
  * class standing in, a class since deleted, or a class its pack has let go:
  * `fromUuidSync` answers an index row then, which carries no effects). A write
- * reads `trainingClassItemAsync`.
+ * reads `trainingClassItemAsync`. A bound class stands in only where it
+ * states training, unless `stated` is false.
  */
-export function trainingClassItem(actor) {
+export function trainingClassItem(actor, { stated = true } = {}) {
   const bound = boundClassUuid(actor);
   const uuid = trainingClassUuid(actor) ?? bound;
-  return uuid ? trainingSource(docOf(uuid), actor, Boolean(bound)) : null;
+  return uuid ? trainingSource(docOf(uuid), actor, Boolean(bound) && stated) : null;
 }
+
+/**
+ * Whether the character is bound to a class that can be read and holds no class-stamped training.
+ * @param {object} actor
+ * @returns {boolean}
+ */
+export const hasBoundClass = (actor) => Boolean(boundClassUuid(actor)) && trainingClassItem(actor, { stated: false }) !== null;
 
 /** `trainingClassItem` for a caller that can wait: the class is loaded back into its pack first. */
 export async function trainingClassItemAsync(actor) {
