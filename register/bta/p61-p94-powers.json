@@ -368,7 +368,23 @@
   ],
   "meta": {
    "category": "classPower"
-  }
+  },
+  "effects": [
+   {
+    "type": "modifier",
+    "target": "ac",
+    "mode": "add",
+    "gate": {
+     "kind": "unarmoured"
+    },
+    "notStacksWith": [
+     "kw:fleshrunes"
+    ],
+    "from": {
+     "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*AC"
+    }
+   }
+  ]
  },
  {
   "id": "def.power.delverRenown",
