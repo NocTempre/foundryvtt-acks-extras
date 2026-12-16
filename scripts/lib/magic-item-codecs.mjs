@@ -21,8 +21,8 @@
  *   whose result links its own rolled table, `<list>.tail<part>`
  *   (`tailedBandList`), so core's Draw follows the link;
  * - the arms grids (`armsArmor` and the rest) are a grid of the seven setting
- *   columns, each a rolled band table on its own die; `captions` and
- *   `armsSettings` are keyed rows holding the printed words.
+ *   columns, each a rolled band table on its own die. `captions` and
+ *   `armsSettings` are catalog rows (`rules/catalog/magicItemTables.mjs`).
  *
  * Whether a list hops is not stored. The data holds a `hop` key (null where the
  * row named no list) on every band of a hopping list, and `chain-logic.mjs`

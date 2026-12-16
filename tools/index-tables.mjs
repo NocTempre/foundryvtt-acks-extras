@@ -13,6 +13,7 @@ import formation from "../scripts/formation/rule-sets.mjs";
 import henchmen from "../scripts/henchmen/rule-sets.mjs";
 import { TABLE_EXTRACTIONS } from "../scripts/importer/table-extractions.mjs";
 import influence from "../scripts/influence/rule-sets.mjs";
+import "../scripts/lib/calendar-codecs.mjs";
 import "../scripts/lib/encounter-codecs.mjs";
 import "../scripts/lib/equipment-codecs.mjs";
 import "../scripts/lib/harvest-codecs.mjs";

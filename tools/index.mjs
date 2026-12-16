@@ -9,8 +9,8 @@
  *                                        and what it exports
  *   node tools/index.mjs --find <word>   the same line for every file whose
  *                                        path, header or exports hold the word
- *   node tools/index.mjs --tables <doc>  a rules document's tables: shape,
- *                                        columns, extraction, loading sets
+ *   node tools/index.mjs --tables <doc>  a rules document's tables: catalog or
+ *                                        code, columns, extraction, loading sets
  *
  * A file's description is the first sentence of its header comment, so a file
  * with no header prints none.

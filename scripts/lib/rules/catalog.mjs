@@ -217,23 +217,6 @@ export class TableCatalog {
   }
 
   /**
-   * The document ids the catalog holds.
-   * @returns {string[]}
-   */
-  docIds() {
-    return [...this.#docs.keys()];
-  }
-
-  /**
-   * One document's catalog file, or undefined.
-   * @param {string} docId
-   * @returns {DocCatalog | undefined}
-   */
-  docOf(docId) {
-    return this.#docs.get(docId);
-  }
-
-  /**
    * The ids of the document's tables the catalog registers, `each` expanded.
    * @param {string} docId
    * @returns {string[]}

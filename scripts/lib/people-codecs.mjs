@@ -6,13 +6,14 @@
  * an engine table and stays in the setting.
  *
  * Shapes are those of `table-shapes.mjs`: keyed rows (`rarityAvailability`,
- * `classRestrictions`, `cultureAppearance`, the age and proficiency rows,
- * `hirelingAttributes`, `specificQualificationMods`), a rolled band list
+ * `cultureAppearance`, the age and proficiency rows,
+ * `specificQualificationMods`), a rolled band list
  * (`randomHenchmanLevel`, `dwarvenCastes`), and an index with sub-tables where
  * the data nests (`classRarityTables`, `classDistribution`, `classPercentages`,
  * `occupationTypes`, `occupationSubTables`, `cultures`). Where a key is the
  * page's own words folded (`occupationPackages`) the row's part is a hash of
- * it and the words sit in a `nameKey` column.
+ * it and the words sit in a `nameKey` column. `classRestrictions` and
+ * `hirelingAttributes` are catalog rows (`rules/catalog/people.mjs`).
  *
  * `fromDocs` returns the JSON the henchmen, character and vitals readers
  * parse. A name or list entry is the result's `description`; a key the engine
