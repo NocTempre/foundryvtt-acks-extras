@@ -380,7 +380,7 @@ export function boundChecks(item) {
  * success and an automatic failure (`lib/throws.mjs`, each absent until
  * imported) decide the throw, and otherwise the total against the target does.
  *
- * @param {Actor} actor
+ * @param {Actor.Stored} actor
  * @param {object} cfg a `PARTY_CHECKS` entry, or a caller's own config of the same shape
  * @param {object} [opts]
  * @param {number} [opts.extra] a bonus the caller adds to the die, beyond the check's own

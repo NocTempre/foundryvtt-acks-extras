@@ -7692,7 +7692,7 @@
       "count": 3
     },
     "@typescript-eslint/no-unsafe-class-instance-assignment": {
-      "count": 2
+      "count": 1
     },
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 42
@@ -10231,9 +10231,6 @@
     },
     "@typescript-eslint/no-unsafe-call": {
       "count": 14
-    },
-    "@typescript-eslint/no-unsafe-class-instance-assignment": {
-      "count": 1
     },
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 60
