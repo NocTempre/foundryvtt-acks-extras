@@ -284,7 +284,7 @@ export function naturalDecidedLine(throwRead = {}) {
  * The natural die of a roll whose first die is a single d20, else null: a throw
  * whose formula is its own (2d6, 1d6) is not read by the d20 general rule.
  *
- * @param {{dice?: Array<{number?: number, faces?: number, results?: Array<{result?: number}>}>}|null} roll
+ * @param {{dice?: Array<{number?: number | undefined, faces?: number | undefined, results?: Array<{result?: number}>}>}|null} roll
  * @returns {number|null}
  */
 export function d20Natural(roll) {

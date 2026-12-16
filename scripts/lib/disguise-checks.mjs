@@ -1,3 +1,4 @@
+// @ts-check
 /* global game, ui, ChatMessage */
 /**
  * The two throws a person's disguise runs on (RR p. 109).
@@ -30,19 +31,100 @@ import { postToJudges } from "./roll-audience.mjs";
 import { auditLine } from "./roll-dialog.mjs";
 import { autoVerdict, d20Natural, naturalDecidedLine, rollThrow } from "./throws.mjs";
 import { notifyFault } from "./notify.mjs";
+import { isRecord } from "./sheet-rows.mjs";
+
+/** @typedef {import("./roll-card.mjs").RollCardRow} RollCardRow */
+/** @typedef {NonNullable<ReturnType<typeof disguiseOf>>} Mask */
+/** @typedef {Awaited<ReturnType<typeof rollThrow>>["roll"]} Rolled an evaluated throw */
+
+/**
+ * One ability throw's result as the abilities API returns it; `evaluated`,
+ * `ticked` and `lines` come only from a throw rolled with `post: false`.
+ * @typedef {object} AbilityAnswer
+ * @property {string} outcome
+ * @property {number | null} [total]
+ * @property {number | null} [target]
+ * @property {boolean | null} [success]
+ * @property {boolean} [secret]
+ * @property {Roll | null} [evaluated]
+ * @property {string[]} [ticked]
+ * @property {string[]} [lines]
+ */
+
+/**
+ * The abilities feature's API as far as this file calls it.
+ * @typedef {object} AbilitiesApi
+ * @property {(item: object, key: string | undefined, opts: {event?: Event | undefined, post: boolean, audience: string}) => Promise<AbilityAnswer | null>} [rollAbility]
+ * @property {(item: object) => object[]} [rollsOf]
+ */
 
 const loc = makeLoc(LANG_PREFIX);
 
 /** The Disguise ability's name, for the one holder whose copy carries no capability token. */
-const DISGUISE_NAME = /^disguise\b/i;
+const DISGUISE_NAME = /^disguise\b/iu;
 
-/** The abilities feature's API, or null where that feature is not up. */
-const abilitiesApi = () => globalThis.acksExtras?.abilities ?? globalThis.game?.modules?.get("acks-extras")?.api?.abilities ?? null;
+/**
+ * The abilities feature's API, or null where that feature is not up.
+ * @returns {AbilitiesApi | null}
+ */
+function abilitiesApi() {
+  /** @type {unknown} */
+  const surface = globalThis.acksExtras;
+  if (isRecord(surface) && isRecord(surface["abilities"])) return /** @type {AbilitiesApi} */ (surface["abilities"]);
+  /** @type {unknown} */
+  const module = typeof game === "undefined" ? null : game.modules.get(MODULE_ID);
+  const api = isRecord(module) ? module["api"] : null;
+  return isRecord(api) && isRecord(api["abilities"]) ? /** @type {AbilitiesApi} */ (api["abilities"]) : null;
+}
+
+/**
+ * A mask side's name, where it states one.
+ * @param {unknown} side the mask's `true` or `apparent` identity
+ * @returns {string | undefined}
+ */
+const sideName = (side) => (isRecord(side) && typeof side["name"] === "string" ? side["name"] : undefined);
+
+/**
+ * The name the mask shows: its apparent identity's, or the wearer's own where that is blank.
+ * @param {Mask} mask
+ * @param {Actor.Stored} wearer
+ * @returns {string}
+ */
+function apparentName(mask, wearer) {
+  // A blank apparent name falls back too, which `??` would not do.
+  // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty name is no name
+  return sideName(mask.apparent) || wearer.name;
+}
+
+/** @returns {typeof game.user | null} the seat's user, null before the game has one */
+function seatUser() {
+  return typeof game === "undefined" ? null : game.user;
+}
+
+/**
+ * The figures `naturalDecidedLine` reads; a figure that is not there is left out.
+ * @param {number | null} natural
+ * @param {number | null | undefined} total
+ * @param {number | null | undefined} target
+ * @param {boolean | null | undefined} success
+ * @returns {{natural: number | null, total?: number, target?: number, success?: boolean}}
+ */
+function decidedRead(natural, total, target, success) {
+  return {
+    natural,
+    ...(typeof total === "number" ? { total } : {}),
+    ...(typeof target === "number" ? { target } : {}),
+    ...(typeof success === "boolean" ? { success } : {}),
+  };
+}
 
 /**
  * The words of the circumstances a Make was rolled under, for the card's detail
  * line: each ticked word's label, and Impersonating where the mask names a real
  * person and the throw did not tick it.
+ * @param {string[]} ticked
+ * @param {Mask} mask
+ * @returns {string}
  */
 function detailOf(ticked, mask) {
   const labels = ticked.map((word) => {
@@ -58,26 +140,29 @@ function detailOf(ticked, mask) {
  * The card of one Make: the verdict as a sentence, then one row with the
  * total, the target and the verdict, the natural die where it decided, and the
  * circumstance lines of the roll window.
+ * @param {Actor.Stored} wearer
+ * @param {Mask} mask
+ * @param {AbilityAnswer} answer
+ * @returns {string}
  */
 function makeCard(wearer, mask, answer) {
   const { evaluated, total, target, success, outcome } = answer;
   const auto = outcome === "auto";
-  const names = { true: mask.true?.name ?? wearer.name, apparent: mask.apparent?.name || wearer.name };
+  const names = { true: sideName(mask.true) ?? wearer.name, apparent: apparentName(mask, wearer) };
   const told = game.i18n.localize("ACKS-ABILITIES.roll.autoShort");
-  const verdict = typeof success === "boolean"
-    ? { outcome: game.i18n.localize(success ? "ACKS-ABILITIES.roll.success" : "ACKS-ABILITIES.roll.failure"), emphasis: success ? "success" : "failure" }
-    : {};
+  const verdict = verdictFields(success ?? null);
   const detail = detailOf(answer.ticked ?? [], mask);
+  /** @type {RollCardRow} */
   const row = auto
     ? { name: names.true, detail, total: told, targetText: told, ...verdict }
     : {
         name: names.true,
         detail,
-        total,
+        total: total ?? "",
         ...(target == null ? {} : { target, targetSuffix: "+" }),
         ...verdict,
         tooltipText: auditLine(evaluated),
-        decided: naturalDecidedLine({ natural: d20Natural(evaluated), total, target, success }) ?? "",
+        decided: naturalDecidedLine(decidedRead(d20Natural(evaluated ?? null), total, target, success)) ?? "",
       };
   return renderRollCard({
     title: loc("disguise.title"),
@@ -90,25 +175,36 @@ function makeCard(wearer, mask, answer) {
 }
 
 /**
+ * The verdict a Make's answer records: made on an automatic success, the
+ * throw's own verdict otherwise, null where the throw judged nothing.
+ * @param {AbilityAnswer} answer
+ * @returns {boolean | null}
+ */
+function answerMade(answer) {
+  if (answer.outcome === "auto") return true;
+  return typeof answer.success === "boolean" ? answer.success : null;
+}
+
+/**
  * Make the disguise: roll the wearer's Disguise throw with its window's boxes
  * set from the mask, post the card, and keep the verdict on the mask. A throw
  * with no target judges nothing and records nothing; a closed window, a refused
  * bar and an unavailable rung end the press with nothing posted or recorded.
  *
- * @param {Actor} wearer an actor wearing a mask
- * @param {{event?: Event}} [opts] the press, read for the roll window's skip key
+ * @param {Actor.Stored} wearer an actor wearing a mask
+ * @param {{event?: Event | undefined}} [opts] the press, read for the roll window's skip key
  * @returns {Promise<{made: boolean|null}|null>} the verdict recorded (null where none was), or null where nothing was rolled
  */
 export async function makeDisguise(wearer, { event } = {}) {
   const mask = disguiseOf(wearer);
-  if (!wearer?.isOwner || !mask) return null;
+  if (!wearer.isOwner || !mask) return null;
   const item = heldAbility(wearer, "kw:disguise", DISGUISE_NAME);
   if (!item) {
     ui.notifications.info(loc("disguise.noAbility"));
     return null;
   }
   const api = abilitiesApi();
-  if (!api?.rollAbility || !api.rollsOf?.(item)?.length) {
+  if (!api?.rollAbility || !api.rollsOf?.(item).length) {
     ui.notifications.info(loc("disguise.noThrow"));
     return null;
   }
@@ -124,8 +220,8 @@ export async function makeDisguise(wearer, { event } = {}) {
     ...(secret ? { blind: true } : { alsoTo: judgesAndOwners(wearer) }),
   });
 
-  const made = answer.outcome === "auto" ? true : typeof answer.success === "boolean" ? answer.success : null;
-  if (made != null) {
+  const made = answerMade(answer);
+  if (made !== null) {
     try {
       await recordDisguiseMade(wearer, made, { secret });
     } catch (err) {
@@ -147,9 +243,91 @@ export async function makeDisguise(wearer, { event } = {}) {
 const OBSERVER_PROFICIENT = false;
 
 /**
+ * What the see-through throw left: the roll and its card row (null where none
+ * was rolled), the verdict, and whether the target figure was missing.
+ * @typedef {object} SeeThrough
+ * @property {Rolled | null} roll
+ * @property {RollCardRow | null} row
+ * @property {boolean | null} seen
+ * @property {boolean} [missing]
+ */
+
+/**
+ * The row's verdict fields for a throw's success, none where it judged nothing.
+ * @param {boolean | null} success
+ * @returns {Partial<RollCardRow>}
+ */
+function verdictFields(success) {
+  if (typeof success !== "boolean") return {};
+  return { outcome: game.i18n.localize(success ? "ACKS-ABILITIES.roll.success" : "ACKS-ABILITIES.roll.failure"), emphasis: success ? "success" : "failure" };
+}
+
+/**
+ * Roll the observer's see-through throw against the wearer's mask.
+ * @param {Actor.Stored} wearer
+ * @param {Actor.Stored} observer
+ * @param {string} observerName the name on the card's row
+ * @returns {Promise<SeeThrough>}
+ */
+async function rollSeeThrough(wearer, observer, observerName) {
+  const rule = disguiseRule();
+  const item = heldAbility(wearer, "kw:disguise", DISGUISE_NAME);
+  // The page counts the ranks of whoever made the disguise. A person makes
+  // only their own here, so the wearer's ranks are the maker's; a disguise
+  // made for someone else reads its maker's ranks instead.
+  const further = item ? rankOf(wearer, item) - 1 : 0;
+  const rate = rule?.seePerRank ?? null;
+  const target = rule?.seeTarget ?? null;
+  const missing = target === null || (further > 0 && rate === null);
+  const rolled = await rollThrow({
+    parts: [
+      { value: abilityMod(observer, "wis"), label: loc("disguise.will") },
+      { value: further !== 0 && rate !== null ? rate * further : null, label: loc("disguise.title") },
+    ],
+  });
+  const { roll, natural, total } = rolled;
+  const seen = autoVerdict(natural, { proficient: OBSERVER_PROFICIENT }) ?? (missing ? null : total >= target);
+  const aimed = missing ? null : target;
+  /** @type {RollCardRow} */
+  const row = {
+    name: observerName,
+    total,
+    ...(aimed === null ? {} : { target: aimed, targetSuffix: "+" }),
+    ...verdictFields(seen),
+    tooltipText: auditLine(roll),
+    decided: naturalDecidedLine(decidedRead(natural, total, aimed, seen)) ?? "",
+  };
+  return { roll, row, seen, missing };
+}
+
+/**
+ * The sentence under a see-through card's banner.
+ * @param {boolean | null} seen
+ * @param {boolean} off whether the mask came off
+ * @param {Record<string, string>} names
+ * @returns {string}
+ */
+function seeNote(seen, off, names) {
+  if (seen === true) return loc(off ? "disguise.seenOff" : "disguise.seen", names);
+  return seen === false ? loc("disguise.notSeen", names) : loc("disguise.noTarget");
+}
+
+/**
+ * The lang key, under `disguise.`, of a see-through card's title.
+ * @param {boolean | null} seen
+ * @returns {string}
+ */
+function seeTitleKey(seen) {
+  if (seen === true) return "seenTitle";
+  return seen === false ? "notSeenTitle" : "seeThroughTitle";
+}
+
+/**
  * The see-through card: the sentence, then, where a throw was rolled, one row of
  * the observer, the total, the target and the verdict. `lines` are the card's
  * small print above the page reference.
+ * @param {{title: string, subtitle: string, note: string, row: RollCardRow | null, lines: string[]}} card
+ * @returns {string}
  */
 function seeCard({ title, subtitle, note, row, lines }) {
   return renderRollCard({
@@ -172,58 +350,29 @@ function seeCard({ title, subtitle, note, row, lines }) {
  * observer's and the wearer's owners; every other card goes to the Judges alone.
  * Runs only on a Judge's seat, with a worn mask, and never on the wearer.
  *
- * @param {Actor} wearer the actor wearing the mask
- * @param {Actor} observer the actor trying to see through it
+ * @param {Actor.Stored} wearer the actor wearing the mask
+ * @param {Actor.Stored | null | undefined} observer the actor trying to see through it
  * @returns {Promise<{seen: boolean|null, off: boolean}|null>} the verdict (null where none was reached) and whether the mask came off, or null where nothing was tested
  */
 export async function testObserver(wearer, observer) {
-  if (!game.user?.isGM) return null;
+  if (!seatUser()?.isGM) return null;
   const mask = disguiseOf(wearer);
   if (!mask || !observer || observer.uuid === wearer.uuid) return null;
-  const names = { observer: observer.name, apparent: mask.apparent?.name || wearer.name, true: mask.true?.name ?? wearer.name };
+  const names = { observer: observer.name, apparent: apparentName(mask, wearer), true: sideName(mask.true) ?? wearer.name };
   const speaker = ChatMessage.getSpeaker({ actor: observer });
-  const unmade = mask.made === null || mask.made === undefined;
+  const unmade = typeof mask.made !== "boolean";
+  /** @type {string[]} */
   const lines = [];
-  let roll = null;
-  let row = null;
-  let seen;
-  let missing = false;
+  /** @type {SeeThrough} */
+  let thrown = { roll: null, row: null, seen: true };
 
   if (mask.made === false) {
-    seen = true;
     lines.push(loc("disguise.makeFailedLine"));
   } else {
-    const rule = disguiseRule();
-    const item = heldAbility(wearer, "kw:disguise", DISGUISE_NAME);
-    // The page counts the ranks of whoever made the disguise. A person makes
-    // only their own here, so the wearer's ranks are the maker's; a disguise
-    // made for someone else reads its maker's ranks instead.
-    const further = item ? rankOf(wearer, item) - 1 : 0;
-    const rate = rule?.seePerRank ?? null;
-    const target = rule?.seeTarget ?? null;
-    missing = target == null || (further > 0 && rate == null);
-    const rolled = await rollThrow({
-      parts: [
-        { value: abilityMod(observer, "wis"), label: loc("disguise.will") },
-        { value: further && rate != null ? rate * further : null, label: loc("disguise.title") },
-      ],
-    });
-    roll = rolled.roll;
-    const { natural, total } = rolled;
-    seen = autoVerdict(natural, { proficient: OBSERVER_PROFICIENT }) ?? (missing ? null : total >= target);
-    const verdict = typeof seen === "boolean"
-      ? { outcome: game.i18n.localize(seen ? "ACKS-ABILITIES.roll.success" : "ACKS-ABILITIES.roll.failure"), emphasis: seen ? "success" : "failure" }
-      : {};
-    row = {
-      name: names.observer,
-      total,
-      ...(missing ? {} : { target, targetSuffix: "+" }),
-      ...verdict,
-      tooltipText: auditLine(roll),
-      decided: naturalDecidedLine({ natural, total, target: missing ? undefined : target, success: seen ?? undefined }) ?? "",
-    };
-    if (missing && typeof seen === "boolean") lines.push(loc("disguise.noTarget"));
+    thrown = await rollSeeThrough(wearer, observer, names.observer);
+    if (thrown.missing && typeof thrown.seen === "boolean") lines.push(loc("disguise.noTarget"));
   }
+  const { roll, row, seen } = thrown;
   if (unmade) lines.push(loc("disguise.notMadeLine"));
 
   let off = false;
@@ -237,14 +386,13 @@ export async function testObserver(wearer, observer) {
       notifyFault("error", loc("disguise.failed"));
     }
   }
-  const title = seen === true ? "seenTitle" : seen === false ? "notSeenTitle" : "seeThroughTitle";
-  const note = seen === true ? loc(off ? "disguise.seenOff" : "disguise.seen", names) : seen === false ? loc("disguise.notSeen", names) : loc("disguise.noTarget");
-  const content = seeCard({ title: loc(`disguise.${title}`), subtitle: names.true, note, row, lines });
+  const note = seeNote(seen, off, names);
+  const content = seeCard({ title: loc(`disguise.${seeTitleKey(seen)}`), subtitle: names.true, note, row, lines });
   const everyone = seen === true && !failed;
   await postToJudges({
     speaker,
     content,
-    rolls: [roll],
+    rolls: roll ? [roll] : [],
     ...(everyone ? { alsoTo: [...new Set([...judgesAndOwners(observer), ...judgesAndOwners(wearer)])] } : {}),
   });
   return { seen, off };

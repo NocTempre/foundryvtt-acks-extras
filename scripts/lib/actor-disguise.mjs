@@ -217,7 +217,7 @@ export function wearDisguise(actor, { kind = DISGUISE_KIND.persona, name = "", i
  * captured truth, a field it never wrote keeps the owner's later edits, and
  * the flag goes. A token made while the mask was on has no flag of its own and
  * comes back from the actor's captured prototype truth.
- * @param {Actor} actor
+ * @param {Actor.Stored} actor
  * @returns {Promise<boolean>} whether a mask was lifted
  */
 export function takeOffDisguise(actor) {
@@ -239,7 +239,7 @@ export function takeOffDisguise(actor) {
  * take off ends the result with the mask. `secret` is kept beside it
  * (`madeSecret`), so a seat the Make's card was kept from can be shown that a
  * Make happened without its verdict; a null result keeps no secret.
- * @param {Actor} actor
+ * @param {Actor.Stored} actor
  * @param {boolean|null} made
  * @param {{secret?: boolean}} [opts] `secret` where the Make's card went to the Judges alone
  * @returns {Promise<boolean>} whether a result was written
@@ -260,7 +260,7 @@ export function recordDisguiseMade(actor, made, { secret = false } = {}) {
 /**
  * The mask a person wears, or null where none is worn. A synthetic actor reads
  * its own delta's mask, never the base actor's.
- * @param {Actor} actor
+ * @param {Actor.Stored} actor
  * @returns {{true:object, apparent:object, secret:null, kind:string, of:string|null, made:boolean|null, madeSecret:boolean|null}|null}
  */
 export function disguiseOf(actor) {

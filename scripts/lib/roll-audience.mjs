@@ -15,8 +15,9 @@ import { MODULE_ID } from "./constants.mjs";
 import { renderRollCard } from "./roll-card.mjs";
 import { gmIds } from "./util.mjs";
 
-/** @typedef {{showForRoll?: (roll: Roll, user: NonNullable<typeof game.user>, synchronize: boolean, viewers: string[] | null, blind: boolean) => Promise<unknown>, waitFor3DAnimationByMessageID?: (id: string) => Promise<unknown>}} DiceSoNice */
-/** @typedef {Omit<ChatMessage.CreateData, "rolls" | "whisper" | "blind"> & {rolls?: (Roll | null | undefined)[], whisper?: string[], blind?: boolean | undefined}} CardData */
+/** @typedef {Roll | Roll.Evaluated<Roll<Record<string, unknown>>>} CardRoll a roll a card carries, as built or as evaluated */
+/** @typedef {{showForRoll?: (roll: CardRoll, user: NonNullable<typeof game.user>, synchronize: boolean, viewers: string[] | null, blind: boolean) => Promise<unknown>, waitFor3DAnimationByMessageID?: (id: string) => Promise<unknown>}} DiceSoNice */
+/** @typedef {Omit<ChatMessage.CreateData, "rolls" | "whisper" | "blind"> & {rolls?: (CardRoll | null | undefined)[], whisper?: string[], blind?: boolean | undefined}} CardData */
 
 /** @returns {typeof game.user | null} the seat's user, null before the game has one */
 function seatUser() {
@@ -46,7 +47,7 @@ function diceSoNice() {
  * sees them; an empty or missing list means every seat, because Dice So Nice
  * reads an empty list as nobody.
  *
- * @param {Roll|Roll[]} rolls
+ * @param {CardRoll | CardRoll[]} rolls
  * @param {{whisper?: string[]|null, blind?: boolean | undefined}} [opts]
  */
 export async function showDice(rolls, { whisper = null, blind = false } = {}) {

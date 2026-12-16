@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Coin arithmetic, Foundry-free (unit-tested offline; money.mjs owns the
  * document writes). Everything is INTEGER COPPER internally — coppervalue ×
@@ -21,10 +22,51 @@
  * holder states their order".
  */
 import { MODULE_ID } from "./constants.mjs";
+import { isRecord } from "./sheet-rows.mjs";
 import { toNum as num } from "./util.mjs";
 import { ITEM_TYPE } from "./vocab.mjs";
 
-const isCoin = (plain) => plain?.type === ITEM_TYPE.money;
+/**
+ * A spendable slot: one coin row's rate (`cv`, copper per coin) and count
+ * (`qty`), with the `rank` of the store its row is in where one is stated.
+ * @typedef {object} CoinSlot
+ * @property {string | undefined} id
+ * @property {number} cv
+ * @property {number} qty
+ * @property {string | undefined} [kind]
+ * @property {string | undefined} [name]
+ * @property {number | undefined} [rank]
+ */
+
+/** @typedef {{id: string | undefined, cv: number, take: number}} CoinTake coins of one slot a plan takes */
+
+/** @typedef {{takes: CoinTake[], paidCp: number, shortCp: number}} CoinPayUpTo */
+
+/** @typedef {{kind: "loose"} | {kind: "container", id: string} | {kind: "place", uuid: string}} StoreKeyRead */
+
+/**
+ * A document's or plain object's fields, or none: a row reader's entry.
+ * @param {unknown} plain
+ * @returns {Record<string, unknown>}
+ */
+const fieldsOf = (plain) => (isRecord(plain) ? plain : {});
+
+/**
+ * A coin row's `system` fields.
+ * @param {unknown} plain
+ * @returns {Record<string, unknown>}
+ */
+const systemOf = (plain) => fieldsOf(fieldsOf(plain)["system"]);
+
+/**
+ * @param {unknown} plain
+ * @returns {boolean}
+ */
+const isCoin = (plain) => fieldsOf(plain)["type"] === ITEM_TYPE.money;
+
+/** The prefix of a store key that names a container, and of one that names a place. */
+const CONTAINER_PREFIX = "item:";
+const PLACE_PREFIX = "place:";
 
 /* -------------------------------------------- */
 /*  Where coin is kept                           */
@@ -39,21 +81,30 @@ export const COIN_ORDER_FLAG = "coinOrder";
 /** The key of coin carried loose: the store every holder has, and what both orders default to. */
 export const LOOSE_STORE = "";
 
-/** The key of coin kept inside a container the holder carries. */
-export const containerStoreKey = (itemId) => `item:${itemId}`;
+/**
+ * The key of coin kept inside a container the holder carries.
+ * @param {string} itemId
+ * @returns {string}
+ */
+export const containerStoreKey = (itemId) => `${CONTAINER_PREFIX}${itemId}`;
 
-/** The key of coin a place keeps for the holder. */
-export const placeStoreKey = (actorUuid) => `place:${actorUuid}`;
+/**
+ * The key of coin a place keeps for the holder.
+ * @param {string} actorUuid
+ * @returns {string}
+ */
+export const placeStoreKey = (actorUuid) => `${PLACE_PREFIX}${actorUuid}`;
 
 /**
  * What a store key names. A key that reads as nothing names coin carried
  * loose, so a flag left pointing at a store that is gone still answers.
- * @returns {{kind: "loose"}|{kind: "container", id: string}|{kind: "place", uuid: string}}
+ * @param {unknown} key
+ * @returns {StoreKeyRead}
  */
 export function readStoreKey(key) {
   const text = typeof key === "string" ? key : "";
-  if (text.startsWith("item:") && text.length > 5) return { kind: "container", id: text.slice(5) };
-  if (text.startsWith("place:") && text.length > 6) return { kind: "place", uuid: text.slice(6) };
+  if (text.startsWith(CONTAINER_PREFIX) && text.length > CONTAINER_PREFIX.length) return { kind: "container", id: text.slice(CONTAINER_PREFIX.length) };
+  if (text.startsWith(PLACE_PREFIX) && text.length > PLACE_PREFIX.length) return { kind: "place", uuid: text.slice(PLACE_PREFIX.length) };
   return { kind: "loose" };
 }
 
@@ -61,12 +112,18 @@ export function readStoreKey(key) {
  * The order a holder states: the store a payment draws on first, and the store
  * arriving coin lands in. Reads a document or its plain data; a holder that
  * states neither answers loose for both.
+ * @param {unknown} holder
  * @returns {{payFrom: string, receiveInto: string}}
  */
 export function coinOrderOf(holder) {
-  const stated = holder?.flags?.[MODULE_ID]?.[COIN_ORDER_FLAG] ?? null;
+  const flags = fieldsOf(fieldsOf(holder)["flags"]);
+  const stated = fieldsOf(fieldsOf(flags[MODULE_ID])[COIN_ORDER_FLAG]);
+  /**
+   * @param {unknown} value
+   * @returns {string}
+   */
   const key = (value) => (typeof value === "string" ? value : LOOSE_STORE);
-  return { payFrom: key(stated?.payFrom), receiveInto: key(stated?.receiveInto) };
+  return { payFrom: key(stated["payFrom"]), receiveInto: key(stated["receiveInto"]) };
 }
 
 /* -------------------------------------------- */
@@ -76,19 +133,38 @@ export function coinOrderOf(holder) {
 /**
  * The key a coin of this name and rate stacks under. Kind comes before rate:
  * two mints struck to the same value are still two stacks.
+ * @param {unknown} name
+ * @param {unknown} cv
+ * @returns {string}
  */
-export const coinKindKey = (name, cv) => `${String(name ?? "").trim().toLowerCase()}|${num(cv, 1)}`;
+export const coinKindKey = (name, cv) => `${(typeof name === "string" ? name : "").trim().toLowerCase()}|${num(cv, 1)}`;
 
-/** A coin row's identity — THE merge key every path that lands coin shares. */
-export const coinKind = (plain) => coinKindKey(plain?.name, plain?.system?.coppervalue);
+/**
+ * A coin row's identity — THE merge key every path that lands coin shares.
+ * @param {unknown} plain
+ * @returns {string}
+ */
+export const coinKind = (plain) => coinKindKey(fieldsOf(plain)["name"], systemOf(plain)["coppervalue"]);
 
-/** How many coins a row holds. */
-export const coinCount = (plain) => Math.max(0, num(plain?.system?.quantity, 0));
+/**
+ * How many coins a row holds.
+ * @param {unknown} plain
+ * @returns {number}
+ */
+export const coinCount = (plain) => Math.max(0, num(systemOf(plain)["quantity"], 0));
 
-/** What one coin of this row is worth, in copper. */
-export const coinRate = (plain) => num(plain?.system?.coppervalue, 1);
+/**
+ * What one coin of this row is worth, in copper.
+ * @param {unknown} plain
+ * @returns {number}
+ */
+export const coinRate = (plain) => num(systemOf(plain)["coppervalue"], 1);
 
-/** What a set of rows is worth, in copper. Rows that are not coin count for nothing. */
+/**
+ * What a set of rows is worth, in copper. Rows that are not coin count for nothing.
+ * @param {Iterable<unknown> | null | undefined} plainItems
+ * @returns {number}
+ */
 export function coinTotalCp(plainItems) {
   let copper = 0;
   for (const it of plainItems ?? []) {
@@ -97,20 +173,35 @@ export function coinTotalCp(plainItems) {
   return copper;
 }
 
-/** The same worth in gold, the way the system counts it (100cp = 1gp). */
+/**
+ * The same worth in gold, the way the system counts it (100cp = 1gp).
+ * @param {Iterable<unknown> | null | undefined} plainItems
+ * @returns {number}
+ */
 export const coinTotalGC = (plainItems) => coinTotalCp(plainItems) / 100;
 
 /**
  * Spendable slots from plain item data, one per coin row. Order is NOT applied
  * here — the planner sorts by its own policy.
+ * @param {Iterable<unknown> | null | undefined} plainItems
+ * @returns {CoinSlot[]}
  */
 export function coinSlots(plainItems) {
+  /** @type {CoinSlot[]} */
   const slots = [];
   for (const it of plainItems ?? []) {
     if (!isCoin(it)) continue;
     const cv = coinRate(it);
     if (cv <= 0) continue;
-    slots.push({ id: it._id ?? it.id, cv, qty: coinCount(it), kind: coinKind(it), name: it.name });
+    const fields = fieldsOf(it);
+    const id = fields["_id"] ?? fields["id"];
+    slots.push({
+      id: typeof id === "string" ? id : undefined,
+      cv,
+      qty: coinCount(it),
+      kind: coinKind(it),
+      name: typeof fields["name"] === "string" ? fields["name"] : undefined,
+    });
   }
   return slots;
 }
@@ -119,6 +210,8 @@ export function coinSlots(plainItems) {
  * The slots a spend may draw on, in the order it draws: a lower `rank` before a
  * higher one, and the smallest coin first within a rank. Slots that state no
  * rank share one, which is smallest first across all of them.
+ * @param {CoinSlot[]} slots
+ * @returns {CoinSlot[]}
  */
 const spendOrder = (slots) => slots.filter((s) => s.cv > 0 && s.qty > 0).sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0) || a.cv - b.cv);
 
@@ -128,15 +221,17 @@ const spendOrder = (slots) => slots.filter((s) => s.cv > 0 && s.qty > 0).sort((a
  * the remainder. What a purse can cover does not depend on the order; which
  * coins leave it does.
  *
- * @returns {{takes: Array<{id,cv,take}>, paidCp: number,
- *            changeCp: number, shortfallCp: number}}
- *   `takes` empty when short — a spend that cannot complete plans nothing.
+ * `takes` is empty when short — a spend that cannot complete plans nothing.
+ * @param {CoinSlot[]} slots
+ * @param {number} cpWanted
+ * @returns {{takes: CoinTake[], paidCp: number, changeCp: number, shortfallCp: number}}
  */
-export function planCoinSpend(slots, needCp) {
-  needCp = Math.max(0, Math.round(needCp));
+export function planCoinSpend(slots, cpWanted) {
+  const needCp = Math.max(0, Math.round(cpWanted));
   if (!needCp) return { takes: [], paidCp: 0, changeCp: 0, shortfallCp: 0 };
   const pool = spendOrder(slots);
 
+  /** @type {CoinTake[]} */
   const takes = [];
   let remaining = needCp;
   for (const slot of pool) {
@@ -157,8 +252,14 @@ export function planCoinSpend(slots, needCp) {
   return { takes, paidCp: needCp, changeCp: Math.abs(remaining), shortfallCp: 0 };
 }
 
-/** Whole coins up to `capCp`, drawn from `pool` in the order given; none is broken. */
+/**
+ * Whole coins up to `capCp`, drawn from `pool` in the order given; none is broken.
+ * @param {CoinSlot[]} pool
+ * @param {number} capCp
+ * @returns {CoinPayUpTo}
+ */
 function payWhole(pool, capCp) {
+  /** @type {CoinTake[]} */
   const takes = [];
   let paid = 0;
   for (const slot of pool) {
@@ -183,13 +284,15 @@ function payWhole(pool, capCp) {
  * weighed against it: smallest first across every rank, then largest first
  * (`planChange` over the same stacks). Whichever pays most is the plan, the
  * earlier pick where two pay the same.
- * @returns {{takes: Array<{id,cv,take}>, paidCp: number, shortCp: number}}
+ * @param {CoinSlot[]} slots
+ * @param {number} cpWanted
+ * @returns {CoinPayUpTo}
  */
-export function planCoinPayUpTo(slots, capCp) {
-  capCp = Math.max(0, Math.round(capCp));
+export function planCoinPayUpTo(slots, cpWanted) {
+  const capCp = Math.max(0, Math.round(cpWanted));
   const pool = spendOrder(slots);
   let best = payWhole(pool, capCp);
-  if (best.shortCp > 0 && pool.some((s) => s.rank)) {
+  if (best.shortCp > 0 && pool.some((s) => s.rank !== undefined && s.rank !== 0 && !Number.isNaN(s.rank))) {
     const flat = payWhole([...pool].sort((a, b) => a.cv - b.cv), capCp);
     if (flat.paidCp > best.paidCp) best = flat;
   }
@@ -218,11 +321,14 @@ export function planCoinPayUpTo(slots, capCp) {
  * Largest-first finds the exact amount wherever each rate divides the next
  * larger one. Among rates that do not, it can leave a remainder a different
  * pick would not have; the caller treats that as change nobody can make.
- * @param {Array<{kind: string, cv: number, qty?: number}>} kinds
- * @returns {{credits: Array<{kind, cv, count}>, remainderCp: number}}
+ * @template K
+ * @param {Array<{kind: K, cv: number, qty?: number | null}>} kinds
+ * @param {number} cpWanted
+ * @returns {{credits: Array<{kind: K, cv: number, count: number}>, remainderCp: number}}
  */
-export function planChange(kinds, changeCp) {
-  changeCp = Math.max(0, Math.round(changeCp));
+export function planChange(kinds, cpWanted) {
+  const changeCp = Math.max(0, Math.round(cpWanted));
+  /** @type {Array<{kind: K, cv: number, count: number}>} */
   const credits = [];
   let owed = changeCp;
   for (const k of [...kinds].sort((a, b) => b.cv - a.cv)) {
@@ -243,10 +349,10 @@ export function planChange(kinds, changeCp) {
  * physical; four rulings land at once"). `terms` come from the place
  * (money.mjs derives them; a GM override field wins when present).
  *
- * @returns {number|null} copper value, or null when conversion is refused.
+ * @param {number} cp
+ * @param {unknown} terms
+ * @returns {number | null} copper value, or null when conversion is refused.
  */
 export function convertCp(cp, terms) {
-  if (!terms || terms.mode === "none") return null;
-  if (terms.mode === "market") return Math.round(cp);
-  return null;
+  return isRecord(terms) && terms["mode"] === "market" ? Math.round(cp) : null;
 }

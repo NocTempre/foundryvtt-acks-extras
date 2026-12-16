@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * The castable-spell register: ONE answer to "what can this character cast,
  * and what would a cast on itself write on it". Nothing here knows a spell's
@@ -21,14 +22,69 @@ import { MODULE_ID } from "./constants.mjs";
 import { cookbookId } from "./library.mjs";
 import { actorAlignment } from "./actor-read.mjs";
 import { foldName } from "./name-match.mjs";
+import { isRecord } from "./sheet-rows.mjs";
 
 /** A name's folded form for matching, `name-match.mjs`'s fold, re-exported for the callers that import it from here. */
 export { foldName };
 
-/** The verdicts a source gives of whether a spell can be cast now, best first. */
+/** @typedef {import("./library.mjs").LibraryDoc} SpellDoc a spell document or index row */
+
+/** @typedef {"ok" | "unknown" | "none"} SpellCapacity what a cast would find now */
+
+/** @typedef {Record<string, unknown>} CasterLevel a source's `{value, source, parts}`, or what it resolves */
+
+/** @typedef {Record<string, unknown>} SpellCall the one object every source and the reach share for one `castableSpells` call */
+
+/** @typedef {object | null} SpellViewer who is asking: a source decides what that seat may be told */
+
+/** @typedef {{cookbookId: string, uuid: string, uuids: string[], name: string, key: string}} SpellRef a spell's identity; `name` is the spell's own, `key` its folded form */
+
+/**
+ * What a source answers for one spell it holds.
+ * @typedef {object} SpellHolding
+ * @property {SpellDoc} spell
+ * @property {string | null} itemId the item that holds the spell
+ * @property {CasterLevel | null} casterLevel
+ * @property {SpellCapacity} capacity
+ * @property {string} cite
+ * @property {SpellDoc | null} twin the library document the spell is a copy of, where the source has read it
+ */
+
+/** @typedef {(actor: Actor.Stored, options: {viewer: SpellViewer, call: SpellCall}) => unknown} SpellSource answers a list of what the source holds; `readHolding` reads each row */
+
+/** @typedef {(actor: Actor.Stored, options: {viewer: SpellViewer}) => Promise<unknown>} SpellReady */
+
+/** @typedef {{spell: SpellDoc, itemId: string | null, casterLevel: CasterLevel | null, capacity: SpellCapacity, source: string, cite: string}} ReachEntry the merged spell a reach is asked about */
+
+/** @typedef {{onSelf: boolean | null, selfParts: object[]}} ReachAnswer */
+
+/** @typedef {(actor: Actor.Stored, entry: ReachEntry, call: SpellCall) => ReachAnswer | null | undefined} SpellReach */
+
+/**
+ * One castable spell, merged over the sources that hold it.
+ * @typedef {object} SpellEntry
+ * @property {string} key
+ * @property {{cookbookId: string, uuid: string, name: string}} spellRef
+ * @property {string} source the kind that speaks for the spell
+ * @property {string[]} sources every kind that holds it
+ * @property {string | null} itemId
+ * @property {CasterLevel | null} casterLevel
+ * @property {SpellCapacity} capacity
+ * @property {string} cite
+ * @property {boolean | null} onSelf whether a cast lands on the caster, null where that cannot be told
+ * @property {object[]} selfParts the roll-mod parts a cast on itself would write
+ */
+
+/**
+ * The verdicts a source gives of whether a spell can be cast now, best first.
+ * @type {Readonly<{ok: "ok", unknown: "unknown", none: "none"}>}
+ */
 export const SPELL_CAPACITY = Object.freeze({ ok: "ok", unknown: "unknown", none: "none" });
 
-/** How much a capacity is worth when two sources see one spell: the better one speaks for the spell. */
+/**
+ * How much a capacity is worth when two sources see one spell: the better one speaks for the spell.
+ * @type {Readonly<Record<SpellCapacity, number>>}
+ */
 const CAPACITY_RANK = Object.freeze({ ok: 2, unknown: 1, none: 0 });
 
 /**
@@ -36,23 +92,27 @@ const CAPACITY_RANK = Object.freeze({ ok: 2, unknown: 1, none: 0 });
  * copy's own, else its library twin's), then the uuids (its own, the compendium
  * document it was copied from, the twin's), then the folded name.
  *
- * @param {object} spell
- * @param {object|null} [twin]  the library document the spell is a copy of, where the caller has read it
- * @returns {{cookbookId: string, uuid: string, uuids: string[], name: string, key: string}}
- *   `name` is the spell's own, `key` its folded form
+ * @param {SpellDoc | null | undefined} spell
+ * @param {SpellDoc | null} [twin]  the library document the spell is a copy of, where the caller has read it
+ * @returns {SpellRef}
  */
 export function spellRefOf(spell, twin = null) {
-  const uuids = [spell?.uuid, spell?._stats?.compendiumSource, twin?.uuid].map((u) => String(u ?? "")).filter(Boolean);
+  const uuids = [spell?.uuid, spell?._stats?.compendiumSource, twin?.uuid].map((u) => u ?? "").filter(Boolean);
   return {
     cookbookId: cookbookId(spell) || cookbookId(twin),
-    uuid: String(spell?.uuid ?? ""),
+    uuid: spell?.uuid ?? "",
     uuids: [...new Set(uuids)],
-    name: String(spell?.name ?? ""),
+    name: spell?.name ?? "",
     key: foldName(spell?.name),
   };
 }
 
-/** Whether two refs are one spell, by the same order a row names one: cookbook id, else uuid, else folded name. */
+/**
+ * Whether two refs are one spell, by the same order a row names one: cookbook id, else uuid, else folded name.
+ * @param {SpellRef} a
+ * @param {SpellRef} b
+ * @returns {boolean}
+ */
 function sameSpell(a, b) {
   if (a.cookbookId && b.cookbookId) return a.cookbookId === b.cookbookId;
   if (a.uuids.length && b.uuids.length) return a.uuids.some((u) => b.uuids.includes(u));
@@ -63,13 +123,29 @@ function sameSpell(a, b) {
 /*  The registry                                 */
 /* -------------------------------------------- */
 
+/** @type {Map<string, SpellSource>} */
 const sources = new Map();
+
+/** @type {SpellReach | null} */
 let reach = null;
 
-/** The awaited loads each source and the reach declared (`registerSpellSource`, `registerSpellReach`), by the function they belong to. */
+/**
+ * The awaited loads each source and the reach declared (`registerSpellSource`, `registerSpellReach`), by the function they belong to.
+ * @type {Map<SpellSource | SpellReach, SpellReady>}
+ */
 const readies = new Map();
 
-/** A provider's call, with a throw reported and its answer left out. */
+// eslint-disable-next-line @typescript-eslint/no-empty-function -- a registration that took nothing has nothing to remove
+const NOTHING_TO_REMOVE = () => {};
+
+/**
+ * A provider's call, with a throw reported and its answer left out.
+ * @template T
+ * @param {string} what
+ * @param {() => T} fn
+ * @param {T} fallback
+ * @returns {T}
+ */
 function attempt(what, fn, fallback) {
   try {
     return fn();
@@ -96,12 +172,12 @@ function attempt(what, fn, fallback) {
  * it asks, and a source with nothing to load gives none.
  *
  * @param {string} kind
- * @param {(actor: object, options: {viewer: object|null, call: object}) => object[]} source
- * @param {((actor: object, options: {viewer: object|null}) => Promise<unknown>)|null} [ready]
+ * @param {SpellSource | null | undefined} source
+ * @param {SpellReady | null} [ready]
  * @returns {() => void}
  */
 export function registerSpellSource(kind, source, ready = null) {
-  if (!kind || typeof source !== "function") return () => {};
+  if (!kind || typeof source !== "function") return NOTHING_TO_REMOVE;
   sources.set(kind, source);
   if (typeof ready === "function") readies.set(source, ready);
   return () => {
@@ -119,12 +195,12 @@ export function registerSpellSource(kind, source, ready = null) {
  * `ready(actor, {viewer})` is what the reach reads that a caller must await
  * (`spellSourcesReady`). Returns the function that removes it.
  *
- * @param {(actor: object, entry: object, call: object) => {onSelf: boolean|null, selfParts: object[]}} fn
- * @param {((actor: object, options: {viewer: object|null}) => Promise<unknown>)|null} [ready]
+ * @param {SpellReach | null | undefined} fn
+ * @param {SpellReady | null} [ready]
  * @returns {() => void}
  */
 export function registerSpellReach(fn, ready = null) {
-  if (typeof fn !== "function") return () => {};
+  if (typeof fn !== "function") return NOTHING_TO_REMOVE;
   reach = fn;
   if (typeof ready === "function") readies.set(fn, ready);
   return () => {
@@ -138,17 +214,20 @@ export function registerSpellReach(fn, ready = null) {
  * `castableSpells` and `availableRollMods` answer whole. A load that rejects is
  * reported and does not hold the others.
  *
- * @param {object} actor
- * @param {{viewer?: object|null, kinds?: string[]|null}} [options] the same narrowing `castableSpells` takes
+ * @param {Actor.Stored} actor
+ * @param {{viewer?: SpellViewer, kinds?: string[]|null}} [options] the same narrowing `castableSpells` takes
  * @returns {Promise<void>}
  */
 export async function spellSourcesReady(actor, { viewer = null, kinds = null } = {}) {
+  /** @type {Array<[string, SpellReady]>} */
   const waits = [];
   for (const [kind, source] of sources) {
     if (kinds && !kinds.includes(kind)) continue;
-    if (readies.has(source)) waits.push([`source (${kind})`, readies.get(source)]);
+    const load = readies.get(source);
+    if (load) waits.push([`source (${kind})`, load]);
   }
-  if (reach && readies.has(reach)) waits.push(["reach", readies.get(reach)]);
+  const reachLoad = reach ? readies.get(reach) : undefined;
+  if (reachLoad) waits.push(["reach", reachLoad]);
   await Promise.all(
     waits.map(async ([what, ready]) => {
       try {
@@ -160,8 +239,43 @@ export async function spellSourcesReady(actor, { viewer = null, kinds = null } =
   );
 }
 
-/** A capacity word the register knows, else `unknown`. */
-const capacityOf = (value) => (value in CAPACITY_RANK ? value : SPELL_CAPACITY.unknown);
+/**
+ * A capacity word the register knows, else `unknown`.
+ * @param {unknown} value
+ * @returns {SpellCapacity}
+ */
+function capacityOf(value) {
+  if (value === SPELL_CAPACITY.ok || value === SPELL_CAPACITY.none) return value;
+  return SPELL_CAPACITY.unknown;
+}
+
+/**
+ * One row a source answered, read into what the register keeps; null where it holds no spell.
+ * @param {unknown} raw
+ * @returns {SpellHolding | null}
+ */
+function readHolding(raw) {
+  if (!isRecord(raw) || !isRecord(raw["spell"])) return null;
+  const { itemId, casterLevel, twin, cite } = raw;
+  return {
+    spell: /** @type {SpellDoc} */ (raw["spell"]),
+    itemId: typeof itemId === "string" ? itemId : null,
+    casterLevel: isRecord(casterLevel) ? casterLevel : null,
+    capacity: capacityOf(raw["capacity"]),
+    cite: typeof cite === "string" ? cite : "",
+    twin: isRecord(twin) ? /** @type {SpellDoc} */ (twin) : null,
+  };
+}
+
+/**
+ * What a reach said of whether a cast lands on the caster, true or false, null where it could not tell.
+ * @param {ReachAnswer | null | undefined} asked
+ * @returns {boolean | null}
+ */
+function onSelfOf(asked) {
+  const onSelf = asked?.onSelf;
+  return typeof onSelf === "boolean" ? onSelf : null;
+}
 
 /**
  * Every spell the actor can cast, from every registered source, one entry per
@@ -175,55 +289,76 @@ const capacityOf = (value) => (value in CAPACITY_RANK ? value : SPELL_CAPACITY.u
  * slot returns. A spell the actor cannot cast at all is never returned: its
  * source leaves it out.
  *
- * @param {object} actor
+ * @param {Actor.Stored} actor
  * @param {object} [options]
- * @param {object|null} [options.viewer]  who is asking; a source decides what that seat may be told
- * @param {string[]} [options.kinds]  only these sources
- * @returns {Array<{key: string, spellRef: {cookbookId: string, uuid: string, name: string}, source: string, sources: string[], itemId: string|null, casterLevel: object|null, capacity: string, cite: string, onSelf: boolean|null, selfParts: object[]}>}
+ * @param {SpellViewer} [options.viewer]  who is asking; a source decides what that seat may be told
+ * @param {string[] | null} [options.kinds]  only these sources
+ * @returns {SpellEntry[]}
  */
 export function castableSpells(actor, { viewer = null, kinds = null } = {}) {
+  /** @type {SpellCall} */
   const call = {};
+  /** @type {Array<{ref: SpellRef, members: Member[]}>} */
   const groups = [];
   for (const [kind, source] of sources) {
     if (kinds && !kinds.includes(kind)) continue;
+    /** @type {unknown} */
     const answered = attempt(`source (${kind})`, () => source(actor, { viewer, call }), []);
     for (const raw of Array.isArray(answered) ? answered : []) {
-      if (!raw?.spell) continue;
-      const ref = spellRefOf(raw.spell, raw.twin ?? null);
-      const entry = {
-        kind,
-        ref,
-        spell: raw.spell,
-        itemId: raw.itemId ?? null,
-        casterLevel: raw.casterLevel ?? null,
-        capacity: capacityOf(raw.capacity),
-        cite: String(raw.cite ?? ""),
-      };
+      const held = readHolding(raw);
+      if (!held) continue;
+      const ref = spellRefOf(held.spell, held.twin);
+      /** @type {Member} */
+      const entry = { kind, ref, spell: held.spell, itemId: held.itemId, casterLevel: held.casterLevel, capacity: held.capacity, cite: held.cite };
       const group = groups.find((g) => sameSpell(g.ref, ref));
       if (group) group.members.push(entry);
       else groups.push({ ref, members: [entry] });
     }
   }
-  return groups.map(({ members }) => {
-    const winner = members.reduce((best, m) => (CAPACITY_RANK[m.capacity] > CAPACITY_RANK[best.capacity] ? m : best));
-    const asked = reach
-      ? attempt("reach", () => reach(actor, { spell: winner.spell, itemId: winner.itemId, casterLevel: winner.casterLevel, capacity: winner.capacity, source: winner.kind, cite: winner.cite }, call), null)
-      : null;
-    const onSelf = asked?.onSelf === true ? true : asked?.onSelf === false ? false : null;
-    return {
-      key: winner.ref.cookbookId || winner.ref.uuid || winner.ref.key,
-      spellRef: { cookbookId: winner.ref.cookbookId, uuid: winner.ref.uuid, name: winner.ref.name },
-      source: winner.kind,
-      sources: [...new Set(members.map((m) => m.kind))],
-      itemId: winner.itemId,
-      casterLevel: winner.casterLevel,
-      capacity: winner.capacity,
-      cite: winner.cite,
-      onSelf,
-      selfParts: onSelf === true && Array.isArray(asked?.selfParts) ? asked.selfParts : [],
-    };
-  });
+  return groups.map(({ members }) => entryOf(actor, call, members));
 }
+
+/**
+ * One source's holding of a spell, tagged with the kind that answered.
+ * @typedef {Omit<SpellHolding, "twin"> & {kind: string, ref: SpellRef}} Member
+ */
+
+/**
+ * The merged entry of one spell: the member with the best capacity speaks for it, and the reach is asked once of that member.
+ * @param {Actor.Stored} actor
+ * @param {SpellCall} call
+ * @param {Member[]} members the holdings of one spell, at least one
+ * @returns {SpellEntry}
+ */
+function entryOf(actor, call, members) {
+  const winner = members.reduce((best, m) => (CAPACITY_RANK[m.capacity] > CAPACITY_RANK[best.capacity] ? m : best));
+  const asked = reach
+    ? attempt(
+        "reach",
+        () => reach?.(actor, { spell: winner.spell, itemId: winner.itemId, casterLevel: winner.casterLevel, capacity: winner.capacity, source: winner.kind, cite: winner.cite }, call),
+        null,
+      )
+    : null;
+  const onSelf = onSelfOf(asked);
+  return {
+    key: winner.ref.cookbookId || winner.ref.uuid || winner.ref.key,
+    spellRef: { cookbookId: winner.ref.cookbookId, uuid: winner.ref.uuid, name: winner.ref.name },
+    source: winner.kind,
+    sources: [...new Set(members.map((m) => m.kind))],
+    itemId: winner.itemId,
+    casterLevel: winner.casterLevel,
+    capacity: winner.capacity,
+    cite: winner.cite,
+    onSelf,
+    selfParts: onSelf === true && Array.isArray(asked?.selfParts) ? asked.selfParts : [],
+  };
+}
+
+/**
+ * The `ALIGNMENTS` key an actor's sheet names, or null; `actor-read.mjs` carries no types, so its answer is stated here.
+ * @type {(actor: Actor.Stored) => string | null}
+ */
+const alignmentOf = actorAlignment;
 
 /**
  * The parts a cast on itself would write on the actor, for every castable spell
@@ -232,23 +367,20 @@ export function castableSpells(actor, { viewer = null, kinds = null } = {}) {
  * `entries` after the recorded ones: a record that exists wins a tie, and an
  * available part never displaces one.
  *
- * @param {object} actor
- * @param {{viewer?: object|null, kinds?: string[]}} [options]
+ * @param {Actor.Stored} actor
+ * @param {{viewer?: SpellViewer, kinds?: string[] | null}} [options]
  * @returns {Array<{effect: null, id: string|null, label: string, cite: string, sourceAlignment: string|null, part: object, source: string}>}
  */
 export function availableRollMods(actor, { viewer = null, kinds = null } = {}) {
-  const sourceAlignment = actorAlignment(actor) || null;
-  return castableSpells(actor, { viewer, kinds })
-    .filter((entry) => entry.onSelf === true)
-    .flatMap((entry) =>
-      entry.selfParts.map((part) => ({
-        effect: null,
-        id: entry.spellRef.cookbookId || null,
-        label: entry.spellRef.name,
-        cite: entry.cite,
-        sourceAlignment,
-        part,
-        source: entry.source,
-      })),
-    );
+  const sourceAlignment = alignmentOf(actor) ?? null;
+  const landing = castableSpells(actor, { viewer, kinds }).filter((entry) => entry.onSelf === true);
+  return landing.flatMap((entry) => entry.selfParts.map((part) => ({
+    effect: null,
+    id: entry.spellRef.cookbookId || null,
+    label: entry.spellRef.name,
+    cite: entry.cite,
+    sourceAlignment,
+    part,
+    source: entry.source,
+  })));
 }
