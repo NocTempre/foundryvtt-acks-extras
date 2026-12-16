@@ -1,3 +1,4 @@
+// @ts-check
 /* global game, CONFIG, ActiveEffect */
 /**
  * A status condition the module holds on a creature on behalf of something it
@@ -28,10 +29,67 @@ export const HELD_CONDITION_FLAG = "heldCondition";
  * @property {string} id       the effect's fixed `_id`: 16 letters and digits, unique per holder
  */
 
-/** The effects on `actor` the holder put there, whatever else carries the same status. */
+/**
+ * The effects on `actor` the holder put there, whatever else carries the same status.
+ *
+ * @param {Actor.Implementation | null | undefined} actor
+ * @param {{holder: string}} held
+ * @returns {Actor.Implementation["effects"]["contents"]}
+ */
 export function heldEffects(actor, { holder }) {
-  return [...(actor?.effects ?? [])].filter((e) => e.getFlag?.(MODULE_ID, HELD_CONDITION_FLAG) === holder);
+  const effects = actor?.effects;
+  if (!effects) return [];
+  return [...effects].filter((e) => e.getFlag(MODULE_ID, HELD_CONDITION_FLAG) === holder);
 }
+
+/**
+ * The ids of stored effects.
+ *
+ * @param {{id: string | null}[]} effects
+ * @returns {string[]}
+ */
+const idsOf = (effects) => effects.map((e) => e.id).filter((id) => id !== null);
+
+/**
+ * The effect data a held status carries.
+ *
+ * @typedef {object} StatusData
+ * @property {string} name
+ * @property {string | undefined} [img]
+ * @property {string[]} statuses
+ * @property {{changes?: object[]}} [system]
+ * @property {string} [_id]
+ * @property {string} [description]
+ * @property {Record<string, Record<string, unknown> | undefined>} [flags]
+ */
+
+/**
+ * One entry of `CONFIG.statusEffects` as this file reads it.
+ *
+ * @typedef {object} StatusConfig
+ * @property {string} id
+ * @property {string | undefined} [name]
+ * @property {string | null | undefined} [img]
+ * @property {string | undefined} [icon]
+ * @property {Iterable<string> | null | undefined} [statuses]
+ * @property {object | undefined} [system]
+ */
+
+/**
+ * The registered status entries, as plain config objects (fvtt-types types
+ * their `statuses` as the effect document's assignment form); undefined while
+ * none are registered.
+ *
+ * @returns {StatusConfig[] | undefined}
+ */
+const statusConfigs = () => /** @type {StatusConfig[] | undefined} */ (/** @type {unknown} */ (CONFIG.statusEffects));
+
+/**
+ * Core's `ActiveEffect.fromStatusEffect`, absent where the world lacks it.
+ *
+ * @returns {{fromStatusEffect?: (statusId: string) => Promise<{toObject?: () => unknown} | undefined>}}
+ */
+const effectClass = () => ActiveEffect;
 
 /**
  * The data an Active Effect for status `statusId` takes from Foundry: what
@@ -47,27 +105,43 @@ export function heldEffects(actor, { holder }) {
  * leaving a change out.
  *
  * @param {string} statusId  a status id of `CONFIG.statusEffects`
- * @returns {Promise<{name: string, img?: string, statuses: string[], system?: {changes?: object[]}}>}
+ * @returns {Promise<StatusData>}
  */
 export async function statusEffectData(statusId) {
-  let base = null;
-  try {
-    const made = await ActiveEffect.fromStatusEffect?.(statusId);
-    base = made?.toObject?.() ?? null;
-  } catch {
-    base = null;
-  }
-  if (!base) {
-    const config = CONFIG.statusEffects?.find?.((s) => s.id === statusId);
-    base = {
-      name: config?.name ? game.i18n.localize(config.name) : statusId,
-      img: config?.img ?? config?.icon,
-      statuses: [...new Set([statusId, ...(config?.statuses ?? [])])],
-      ...(config?.system ? { system: structuredClone(config.system) } : {}),
-    };
-  }
+  const base = (await builtData(statusId)) ?? fromConfig(statusId);
   const { _id: _static, ...data } = base;
   return data;
+}
+
+/**
+ * What `ActiveEffect.fromStatusEffect` builds for `statusId`, or null where it is absent or throws.
+ *
+ * @param {string} statusId
+ * @returns {Promise<StatusData | null>}
+ */
+async function builtData(statusId) {
+  try {
+    const made = await effectClass().fromStatusEffect?.(statusId);
+    return /** @type {StatusData | null | undefined} */ (made?.toObject?.()) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The registered entry for `statusId` read as effect data; an id with no entry yields its own status.
+ *
+ * @param {string} statusId
+ * @returns {StatusData}
+ */
+function fromConfig(statusId) {
+  const config = statusConfigs()?.find((s) => s.id === statusId);
+  return {
+    name: config?.name ? game.i18n.localize(config.name) : statusId,
+    img: config?.img ?? config?.icon,
+    statuses: [...new Set([statusId, ...(config?.statuses ?? [])])],
+    ...(config?.system ? { system: structuredClone(config.system) } : {}),
+  };
 }
 
 /**
@@ -79,11 +153,17 @@ export async function statusEffectData(statusId) {
  * @returns {string[]}
  */
 export function impliedStatuses(statusId) {
-  const config = CONFIG.statusEffects?.find?.((s) => s.id === statusId);
+  const config = statusConfigs()?.find((s) => s.id === statusId);
   return Array.from(config?.statuses ?? []).filter((id) => id !== statusId);
 }
 
-/** The effect data for a held status: `statusEffectData` under the holder's fixed id and marker. */
+/**
+ * The effect data for a held status: `statusEffectData` under the holder's fixed id and marker.
+ *
+ * @param {HeldCondition} held
+ * @param {string} description
+ * @returns {Promise<StatusData>}
+ */
 async function effectData({ statusId, id, holder }, description) {
   const base = await statusEffectData(statusId);
   return {
@@ -99,7 +179,7 @@ async function effectData({ statusId, id, holder }, description) {
  * stands, restore its status when an edit dropped it, leave a disabled one
  * disabled, and delete every copy past the first.
  *
- * @param {Actor} actor a world actor, or the actor of an unlinked token
+ * @param {Actor.Implementation | null | undefined} actor a world actor, or the actor of an unlinked token
  * @param {HeldCondition} held
  * @param {{description?: string}} [options] the effect's description, for a new one
  * @returns {Promise<boolean>} whether anything was written
@@ -111,20 +191,20 @@ export async function holdCondition(actor, held, { description = "" } = {}) {
   const extras = mine.filter((e) => e !== keep);
   let wrote = false;
   if (extras.length) {
-    await actor.deleteEmbeddedDocuments("ActiveEffect", extras.map((e) => e.id), managedDelete());
+    await actor.deleteEmbeddedDocuments("ActiveEffect", idsOf(extras), managedDelete());
     wrote = true;
   }
   if (!keep) {
     const data = await effectData(held, description);
     // A free `_id` stands; an id some other effect already holds cannot be
     // claimed, and the effect takes a fresh one.
-    if (actor.effects.has?.(held.id)) delete data._id;
+    if (actor.effects.has(held.id)) delete data._id;
     await actor.createEmbeddedDocuments("ActiveEffect", [data], data._id ? { keepId: true } : {});
     return true;
   }
   // A disabled one is a hand's answer ("not on this character"), and stays so. The restore writes the
   // status list the entry builds, the statuses it brings included.
-  if (!keep.disabled && !keep.statuses?.has?.(held.statusId)) {
+  if (!keep.disabled && !keep.statuses.has(held.statusId)) {
     await keep.update({ statuses: (await statusEffectData(held.statusId)).statuses });
     wrote = true;
   }
@@ -142,6 +222,6 @@ export async function holdCondition(actor, held, { description = "" } = {}) {
 export async function releaseCondition(actor, held) {
   const mine = heldEffects(actor, held);
   if (!mine.length) return false;
-  await actor.deleteEmbeddedDocuments("ActiveEffect", mine.map((e) => e.id), managedDelete());
+  await actor.deleteEmbeddedDocuments("ActiveEffect", idsOf(mine), managedDelete());
   return true;
 }

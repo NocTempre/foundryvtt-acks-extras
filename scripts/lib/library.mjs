@@ -1,4 +1,5 @@
-/* global game, console */
+// @ts-check
+/* global game, console, CONFIG */
 /**
  * The imported library, wherever it lives: a read is world sidebar PLUS every
  * shelf, in that order, and it is SYNCHRONOUS because its callers are sheet
@@ -9,18 +10,142 @@ import { MODULE_ID } from "./constants.mjs";
 import { stampOf } from "./source-stamp.mjs";
 
 /**
+ * A world document, a held shelf document or an index row as this file reads
+ * it; a bare stand-in may carry only some of it.
+ *
+ * @typedef {object} LibraryDoc
+ * @property {string} [_id]
+ * @property {string} [id]
+ * @property {string | null | undefined} [uuid]
+ * @property {string | undefined} [name]
+ * @property {string | undefined} [type]
+ * @property {string | undefined} [img]
+ * @property {string | undefined} [documentName]
+ * @property {{"acks-extras"?: Record<string, unknown>} | undefined} [flags]
+ * @property {{compendiumSource?: string | null, duplicateSource?: string | null} | undefined} [_stats]
+ * @property {((scope: string, key: string) => unknown) | undefined} [getFlag]
+ */
+
+/**
+ * What a `libraryDocsWhere` test is handed: the one shape a world document and an index row share.
+ *
+ * @typedef {object} MatchRow
+ * @property {string} _id
+ * @property {string} id
+ * @property {string | null | undefined} [uuid]
+ * @property {string | undefined} [name]
+ * @property {string | undefined} [type]
+ * @property {LibraryDoc["flags"]} flags
+ */
+
+/**
+ * What a held read is handed and answers: a `MatchRow` with the picture and the shelf.
+ *
+ * @typedef {object} LibraryRow
+ * @property {string} _id
+ * @property {string} id
+ * @property {string | null} uuid
+ * @property {string | undefined} [name]
+ * @property {string | undefined} [type]
+ * @property {string | undefined} [img]
+ * @property {LibraryDoc["flags"]} flags
+ * @property {string | null} pack
+ */
+
+/**
+ * A compendium collection as this file reads it; a bare stand-in may lack the optional members.
+ *
+ * @typedef {object} LibraryPack
+ * @property {string} collection
+ * @property {string} documentName
+ * @property {{packageType: string, label?: string}} metadata
+ * @property {boolean} [visible]
+ * @property {boolean} [indexed]
+ * @property {number} size
+ * @property {{size: number, values?: () => Iterable<LibraryDoc>}} [index]
+ * @property {LibraryDoc[]} [contents]
+ * @property {(id: string) => LibraryDoc | undefined} get
+ * @property {(id: string) => string} [getUuid]
+ * @property {() => Promise<Map<string, LibraryDoc>>} getIndex
+ * @property {(query?: {_id__in?: string[]}) => Promise<LibraryDoc[]>} getDocuments
+ */
+
+/**
+ * The packs and the sidebar collections as a bare runtime has them: `game.packs` is absent before setup.
+ *
+ * @typedef {object} PackShelf
+ * @property {(test: (pack: LibraryPack) => boolean) => LibraryPack[]} filter
+ * @property {(test: (pack: LibraryPack) => boolean) => LibraryPack | undefined} find
+ * @property {(id: string) => LibraryPack | undefined} [get]
+ */
+
+/** @typedef {LibraryDoc[] & {failed: string[]}} DocAnswer  A document list with the collection ids of the shelves left out. */
+
+/** @typedef {((row: LibraryRow) => boolean)} RowTest */
+
+/** @typedef {(() => void) | {rendered?: boolean, render?: () => unknown, apps?: Record<string, {rendered?: boolean, render?: () => unknown}>}} RedrawTarget  A function, an application, or a document with rendered applications. */
+
+/**
+ * `game.packs` as this file reads it.
+ *
+ * @returns {(PackShelf & Iterable<LibraryPack>) | undefined}
+ */
+const packShelf = () => /** @type {(PackShelf & Iterable<LibraryPack>) | undefined} */ (/** @type {unknown} */ (game.packs));
+
+/**
+ * The module's flag object on a document, or undefined.
+ *
+ * @param {LibraryDoc | null | undefined} doc
+ * @returns {Record<string, unknown> | undefined}
+ */
+const moduleFlags = (doc) => doc?.flags?.[MODULE_ID];
+
+/**
+ * The id of a document or an index row; a bare stand-in may carry only `id`.
+ *
+ * @param {LibraryDoc} source
+ * @returns {string}
+ */
+const idOf = (source) => source._id ?? source.id ?? "";
+
+/**
  * The definition id the importer stamped on a document, or the empty string;
  * the ONE read of that stamp. It runs per index row in a library scan, so it
  * reads the stamp in place (`stampOf`): no copy, no book lookup.
+ *
+ * @param {LibraryDoc | null | undefined} doc
+ * @returns {string}
  */
-export const cookbookId = (doc) => String(stampOf(doc)?.id ?? "");
+export const cookbookId = (doc) => textOf(stampOf(doc)?.["id"]);
+
+/**
+ * A stamp value as text: a string or a number as written, anything else "".
+ *
+ * @param {unknown} value
+ * @returns {string}
+ */
+const textOf = (value) => (typeof value === "string" || typeof value === "number" ? String(value) : "");
 
 /**
  * The page reference the importer stamped on a document (`cookbook.cite`),
  * trimmed, or the empty string; the ONE read of that stamp. A document that
  * exposes only `getFlag` is read through it.
+ *
+ * @param {LibraryDoc | null | undefined} doc
+ * @returns {string}
  */
-export const itemCite = (doc) => String(stampOf(doc)?.cite ?? doc?.getFlag?.(MODULE_ID, "cookbook")?.cite ?? "").trim();
+export const itemCite = (doc) => textOf(stampOf(doc)?.["cite"] ?? flagCite(doc)).trim();
+
+/**
+ * The `cite` of the `cookbook` flag a document's own `getFlag` answers, for a stand-in that carries no `flags`.
+ *
+ * @param {LibraryDoc | null | undefined} doc
+ * @returns {unknown}
+ */
+const flagCite = (doc) => {
+  const cookbook = /** @type {Record<string, unknown> | undefined} */ (doc?.getFlag?.(MODULE_ID, "cookbook"));
+  return cookbook?.["cite"];
+};
 
 /**
  * Is this world document a copy of an imported one, rather than an import? A
@@ -30,11 +155,15 @@ export const itemCite = (doc) => String(stampOf(doc)?.cite ?? doc?.getFlag?.(MOD
  * `duplicateSource`. A group's base actor (`templateFor`) is a copy too: it
  * keeps the stamp of the document it was made from. The importer writes none of
  * these on an import.
+ *
+ * @param {LibraryDoc | null | undefined} doc
+ * @returns {boolean}
  */
 export function isWorldCopy(doc) {
-  if (doc?.flags?.[MODULE_ID]?.worldCopy || doc?.flags?.[MODULE_ID]?.templateFor) return true;
+  const flags = moduleFlags(doc);
+  if (flags?.["worldCopy"] || flags?.["templateFor"]) return true;
   const stats = doc?._stats ?? {};
-  return String(stats.compendiumSource ?? "").startsWith("Compendium.world.") || !!stats.duplicateSource;
+  return (stats.compendiumSource ?? "").startsWith("Compendium.world.") || Boolean(stats.duplicateSource);
 }
 
 /** How the importer labels its packs — the one place the prefix is spelled. */
@@ -45,6 +174,10 @@ const PACK_LABEL_PREFIX = "ACKS Cookbook — ";
  * library's own shelf carries no line. Every writer that mints a pack and
  * every reader that matches one builds the label here, so the two cannot
  * drift.
+ *
+ * @param {string} type
+ * @param {string | null} [line]
+ * @returns {string}
  */
 export const libraryPackLabel = (type, line = null) =>
   line ? `${PACK_LABEL_PREFIX}${line} — ${type}` : `${PACK_LABEL_PREFIX}${type}`;
@@ -59,15 +192,26 @@ const JUDGE_SHELF = "Judge";
  * they go to shelves no player seat is shown, where one pack setting answers
  * for all of them. The marker rides in the LABEL because the label is the one
  * thing every reader of a shelf already has (`importedPacks`).
+ *
+ * @param {string | null} [line]
+ * @returns {string}
  */
 export const judgeLine = (line = null) => (line ? `${line} — ${JUDGE_SHELF}` : JUDGE_SHELF);
 
-/** Whether a line is a Judge's own (`judgeLine`). */
-export const isJudgeLine = (line) => line === JUDGE_SHELF || String(line ?? "").endsWith(` — ${JUDGE_SHELF}`);
+/**
+ * Whether a line is a Judge's own (`judgeLine`).
+ *
+ * @param {string | null | undefined} line
+ * @returns {boolean}
+ */
+export const isJudgeLine = (line) => line === JUDGE_SHELF || (line ?? "").endsWith(` — ${JUDGE_SHELF}`);
 
 /**
  * The series a line belongs to, its Judge's segment taken off: `judgeLine`
  * read backwards. Null for the ACKS library, Judge's shelf or not.
+ *
+ * @param {string | null | undefined} line
+ * @returns {string | null}
  */
 export const seriesOfLine = (line) => {
   if (!line || line === JUDGE_SHELF) return null;
@@ -89,6 +233,9 @@ export const JUDGE_SHELF_OWNERSHIP = Object.freeze({ GAMEMASTER: "OWNER", ASSIST
  * Whether this seat can open a pack: core's `visible`, the test its sidebar
  * lists a pack by. Never read as whether the seat can READ the pack, which the
  * server answers for every seat.
+ *
+ * @param {Pick<LibraryPack, "visible"> | null | undefined} pack
+ * @returns {boolean}
  */
 export const seatOpens = (pack) => pack?.visible !== false;
 
@@ -96,14 +243,23 @@ export const seatOpens = (pack) => pack?.visible !== false;
  * Every pack of a document type this seat can open, in `game.packs` order. A
  * scan of the packs for content goes through here, so a seat is never handed
  * a document from a pack it is not shown.
+ *
+ * @param {string} type
+ * @returns {LibraryPack[]}
  */
-export const openPacks = (type) => (game.packs ?? []).filter((p) => p.documentName === type && seatOpens(p));
+export const openPacks = (type) => packShelf()?.filter((p) => p.documentName === type && seatOpens(p)) ?? [];
 
-/** The shelf for one type and line, or null when this world has none yet. */
+/**
+ * The shelf for one type and line, or null when this world has none yet.
+ *
+ * @param {string} type
+ * @param {string | null} [line]
+ * @returns {LibraryPack | null}
+ */
 export function findLibraryPack(type, line = null) {
   const label = libraryPackLabel(type, line);
   return (
-    (game.packs ?? []).find(
+    packShelf()?.find(
       (p) => p.metadata.packageType === "world" && p.documentName === type && p.metadata.label === label,
     ) ?? null
   );
@@ -127,21 +283,30 @@ export const RULES_PACK_LABEL = "ACKS-LOCATION.tables.packLabel";
  * its first table import, or after Remove ALL imports). It is a RollTable pack
  * that holds codec tables only (`table-codecs.mjs`), read one table at a time
  * (`location/table-source.mjs`), and is no library shelf.
+ *
+ * @returns {LibraryPack | null}
  */
 export function rulesPack() {
-  const packs = game.packs;
-  const found = typeof packs?.get === "function" ? packs.get(RULES_PACK_ID) : null;
-  return found && found.documentName === "RollTable" ? found : null;
+  const found = typeof packShelf()?.get === "function" ? packShelf()?.get?.(RULES_PACK_ID) : null;
+  return found?.documentName === "RollTable" ? found : null;
 }
 
-/** Is this pack collection id one of the library's own shelves? */
+/**
+ * Is this pack collection id one of the library's own shelves?
+ *
+ * @param {string | null | undefined} collection
+ * @returns {boolean}
+ */
 export const isLibraryPack = (collection) =>
-  !!collection && importedPacks().some(({ pack }) => pack.collection === collection);
+  Boolean(collection) && importedPacks().some(({ pack }) => pack.collection === collection);
 
 /**
  * The line a library shelf holds, read off its label; null for the ACKS
  * shelf, and null for a collection that is not a library shelf at all — a
  * document in a foreign compendium belongs to no line.
+ *
+ * @param {string | null | undefined} collection
+ * @returns {string | null}
  */
 export const lineOfPack = (collection) =>
   importedPacks().find(({ pack }) => pack.collection === collection)?.line ?? null;
@@ -149,9 +314,17 @@ export const lineOfPack = (collection) =>
 /** Document types the importer keeps a pack for. */
 export const LIBRARY_TYPES = ["Item", "Actor", "JournalEntry", "RollTable"];
 
-/** The world collection a type's sidebar documents live in. */
-const worldCollection = (type) =>
-  ({ Item: game.items, Actor: game.actors, JournalEntry: game.journal, RollTable: game.tables })[type] ?? null;
+/**
+ * The world collection a type's sidebar documents live in.
+ *
+ * @param {string} type
+ * @returns {Iterable<LibraryDoc> | null}
+ */
+const worldCollection = (type) => {
+  /** @type {Record<string, unknown>} */
+  const collections = { Item: game.items, Actor: game.actors, JournalEntry: game.journal, RollTable: game.tables };
+  return /** @type {Iterable<LibraryDoc> | null} */ (collections[type] ?? null);
+};
 
 /**
  * Every shelf the importer has minted for a document type that this seat can
@@ -159,18 +332,19 @@ const worldCollection = (type) =>
  * a whole label, and found by
  * label rather than by collection id, because the id differs between worlds.
  * The unlined shelf sorts FIRST.
+ *
+ * @param {string} type
+ * @returns {LibraryPack[]}
  */
 export function libraryPacks(type) {
   const own = `${PACK_LABEL_PREFIX}${type}`;
   return openPacks(type)
-    .filter((p) => p.metadata.packageType === "world" && String(p.metadata.label ?? "").startsWith(PACK_LABEL_PREFIX))
-    .sort((a, b) =>
-      a.metadata.label === own
-        ? -1
-        : b.metadata.label === own
-          ? 1
-          : String(a.metadata.label).localeCompare(String(b.metadata.label)),
-    );
+    .filter((p) => p.metadata.packageType === "world" && (p.metadata.label ?? "").startsWith(PACK_LABEL_PREFIX))
+    .sort((a, b) => {
+      if (a.metadata.label === own) return -1;
+      if (b.metadata.label === own) return 1;
+      return String(a.metadata.label).localeCompare(String(b.metadata.label));
+    });
 }
 
 /**
@@ -179,13 +353,14 @@ export function libraryPacks(type) {
  * none). Read by the sidebar organizer (`compendium-folders.mjs`), which files
  * each pack under the line it holds.
  *
- * @returns {{pack: object, line: string|null, type: string}[]}
+ * @returns {{pack: LibraryPack, line: string|null, type: string}[]}
  */
 export function importedPacks() {
+  /** @type {{pack: LibraryPack, line: string|null, type: string}[]} */
   const out = [];
-  for (const pack of game.packs ?? []) {
+  for (const pack of packShelf() ?? []) {
     if (pack.metadata.packageType !== "world") continue;
-    const label = String(pack.metadata.label ?? "");
+    const label = pack.metadata.label ?? "";
     if (!label.startsWith(PACK_LABEL_PREFIX)) continue;
     const rest = label.slice(PACK_LABEL_PREFIX.length);
     const cut = rest.lastIndexOf(" — ");
@@ -194,32 +369,39 @@ export function importedPacks() {
   return out;
 }
 
-/** Per-type load promise, so a pack is instantiated once and not per read. */
+/**
+ * Per-type load promise, so a pack is instantiated once and not per read.
+ *
+ * @type {Map<string, Promise<unknown>>}
+ */
 const loading = new Map();
 
-/** Has this pack rows the collection has not instantiated yet? */
-const isCold = (pack) => pack.index.size > pack.size;
+/**
+ * Has this pack rows the collection has not instantiated yet?
+ *
+ * @param {LibraryPack} pack
+ * @returns {boolean}
+ */
+const isCold = (pack) => (pack.index?.size ?? 0) > pack.size;
 
+/**
+ * Start (or join) the whole load of one type's cold shelves.
+ *
+ * @param {string} type
+ * @returns {Promise<unknown>}
+ */
 function loadPack(type) {
   const cold = libraryPacks(type).filter(isCold);
   if (!cold.length) return loading.get(type) ?? Promise.resolve();
-  if (!loading.has(type)) {
-    loading.set(
-      type,
-      Promise.all(
-        cold.map((pack) =>
-          pack
-            .getDocuments()
-            .catch((err) => console.warn(`${MODULE_ID} | could not load the imported ${type} library`, err)),
-        ),
-      )
-        // Cleared on settle: a shelf may go cold again when the importer creates
-        // it fresh, grow rows a later import added, or arrive whole when a world
-        // imports its first book of a line that had no shelf at all.
-        .finally(() => loading.delete(type)),
-    );
-  }
-  return loading.get(type);
+  const started = loading.get(type) ?? Promise.all(cold.map((pack) => pack.getDocuments().catch((/** @type {unknown} */ err) => {
+    console.warn(`${MODULE_ID} | could not load the imported ${type} library`, err);
+  })))
+    // Cleared on settle: a shelf may go cold again when the importer creates
+    // it fresh, grow rows a later import added, or arrive whole when a world
+    // imports its first book of a line that had no shelf at all.
+    .finally(() => loading.delete(type));
+  loading.set(type, started);
+  return started;
 }
 
 /**
@@ -233,6 +415,7 @@ function loadPack(type) {
  * as a smaller one, never as a broken sheet.
  *
  * @param {string[]} [types] document types, every type the importer keeps a shelf for by default
+ * @returns {Promise<unknown[]>}
  */
 export const loadLibrary = (types = LIBRARY_TYPES) => Promise.all(types.map(loadPack));
 
@@ -241,6 +424,8 @@ export const loadLibrary = (types = LIBRARY_TYPES) => Promise.all(types.map(load
  * and `libraryDocs(type)` after it are complete. Kept for an outside caller of
  * `lib.library`; nothing in this module awaits it, and a reader that wants a few
  * documents names them with `libraryDocsWhere`.
+ *
+ * @returns {Promise<unknown[]>}
  */
 export const whenReady = () => loadLibrary();
 
@@ -249,6 +434,7 @@ export const whenReady = () => loadLibrary();
  * a synchronous read below would answer with less than the library holds.
  *
  * @param {string[]} [types] document types, every type the importer keeps a shelf for by default
+ * @returns {boolean}
  */
 export const libraryCold = (types = LIBRARY_TYPES) => types.some((type) => libraryPacks(type).some(isCold));
 
@@ -258,14 +444,21 @@ export const libraryCold = (types = LIBRARY_TYPES) => types.some((type) => libra
  * shelf answers with the documents it holds. A caller reads the index
  * (`libraryRows`, `libraryHeld`), awaits a narrow read (`libraryDocsWhere`), or
  * awaits `loadLibrary` (any whole shelf) before it calls this.
+ *
+ * @param {string} type
+ * @returns {LibraryDoc[]}
  */
 export function libraryDocs(type) {
   const docs = [...(worldCollection(type) ?? [])];
-  for (const pack of libraryPacks(type)) docs.push(...pack.contents);
+  for (const pack of libraryPacks(type)) docs.push(...(pack.contents ?? []));
   return docs;
 }
 
-/** Every library Item — the read that replaced `game.items` across this module. */
+/**
+ * Every library Item — the read that replaced `game.items` across this module.
+ *
+ * @returns {LibraryDoc[]}
+ */
 export const libraryItems = () => libraryDocs("Item");
 
 /**
@@ -273,6 +466,8 @@ export const libraryItems = () => libraryDocs("Item");
  * instantiated. It loads nothing and answers short on a cold shelf; a reader that needs the creatures reads the index
  * (`libraryRows`, `cookbookRow`) or awaits a narrow read (`libraryDocsWhere`,
  * `byCookbookIdAsync`).
+ *
+ * @returns {LibraryDoc[]}
  */
 export const libraryActors = () => libraryDocs("Actor");
 
@@ -287,17 +482,21 @@ export const libraryActors = () => libraryDocs("Actor");
  * true for, and the first of all where it answers for none. It is the predicate
  * of every stamp reader below, so the synchronous and the awaited answer cannot
  * disagree.
- * @param {object[]} docs
+ * @template {LibraryDoc} Doc
+ * @param {Doc[]} docs
  * @param {string} id
- * @param {{original?: boolean, prefer?: ((doc: object) => boolean)|null}} [options]
+ * @param {{original?: boolean, prefer?: ((doc: Doc) => boolean) | null}} [options]
+ * @returns {Doc | null}
  */
 export function pickCarrier(docs, id, { original = false, prefer = null } = {}) {
   if (!id) return null;
+  /** @type {(d: Doc) => boolean} */
   const carries = (d) =>
-    cookbookId(d) === id &&
-    !d.flags?.[MODULE_ID]?.templatePart &&
-    !(original && isWorldCopy(d));
+    cookbookId(d) === id
+    && !moduleFlags(d)?.["templatePart"]
+    && !(original && isWorldCopy(d));
   if (typeof prefer !== "function") return docs.find(carries) ?? null;
+  /** @type {Doc | null} */
   let first = null;
   for (const d of docs) {
     if (!carries(d)) continue;
@@ -310,11 +509,29 @@ export function pickCarrier(docs, id, { original = false, prefer = null } = {}) 
 /** The path of the importer's stamp in an index row's flags. */
 const STAMP_PATH = `flags.${MODULE_ID}.cookbook.id`;
 
-/** Whether this type's index rows carry the stamp (`LIBRARY_INDEX_FIELDS`), so a read can test it on a row. */
-const declaresStamp = (type) => LIBRARY_INDEX_FIELDS[type]?.includes(STAMP_PATH) === true;
+/**
+ * Whether this type's index rows carry the stamp (`LIBRARY_INDEX_FIELDS`), so a read can test it on a row.
+ *
+ * @param {string} type
+ * @returns {boolean}
+ */
+const declaresStamp = (type) => indexFieldsOf(type)?.includes(STAMP_PATH) === true;
 
-/** The test for a stamp's definition on a row: its id, and not a class-template part, which a reader never takes. */
-const stampMatch = (id) => (row) => cookbookId(row) === id && !row.flags?.[MODULE_ID]?.templatePart;
+/**
+ * The index fields declared for a type, or undefined for a type with none.
+ *
+ * @param {string} type
+ * @returns {ReadonlyArray<string> | undefined}
+ */
+const indexFieldsOf = (type) => /** @type {Record<string, ReadonlyArray<string> | undefined>} */ (LIBRARY_INDEX_FIELDS)[type];
+
+/**
+ * The test for a stamp's definition on a row: its id, and not a class-template part, which a reader never takes.
+ *
+ * @param {string} id
+ * @returns {(row: LibraryDoc) => boolean}
+ */
+const stampMatch = (id) => (row) => cookbookId(row) === id && !moduleFlags(row)?.["templatePart"];
 
 /**
  * The library document carrying this importer cookbook id (`pickCarrier`), or
@@ -328,7 +545,8 @@ const stampMatch = (id) => (row) => cookbookId(row) === id && !row.flags?.[MODUL
  * load this ask started has landed.
  * @param {string} type
  * @param {string} id
- * @param {{original?: boolean, prefer?: ((doc: object) => boolean)|null, redraw?: Function|object|null}} [options] see `pickCarrier`
+ * @param {{original?: boolean, prefer?: ((doc: LibraryDoc) => boolean) | null, redraw?: RedrawTarget | null}} [options] see `pickCarrier`
+ * @returns {LibraryDoc | null}
  */
 export function byCookbookId(type, id, options = {}) {
   if (!id) return null;
@@ -345,8 +563,8 @@ export function byCookbookId(type, id, options = {}) {
  * (`loadLibrary`).
  * @param {string} type
  * @param {string} id
- * @param {{original?: boolean, prefer?: ((doc: object) => boolean)|null}} [options] see `pickCarrier`
- * @returns {Promise<object|null>}
+ * @param {{original?: boolean, prefer?: ((doc: LibraryDoc) => boolean) | null}} [options] see `pickCarrier`
+ * @returns {Promise<LibraryDoc | null>}
  */
 export async function byCookbookIdAsync(type, id, options = {}) {
   if (!id) return null;
@@ -364,9 +582,9 @@ export async function byCookbookIdAsync(type, id, options = {}) {
  * @param {string} type
  * @param {string} id
  * @param {object} [options]
- * @param {Function|object|null} [options.redraw] what to re-render when a read this ask started lands
- * @param {((row: object) => boolean)|null} [options.prefer] the row to take among several carriers
- * @returns {{_id: string, id: string, uuid: string, name: string, type: string, img: string, flags: object, pack: string|null}|null}
+ * @param {RedrawTarget | null} [options.redraw] what to re-render when a read this ask started lands
+ * @param {((row: LibraryRow) => boolean) | null} [options.prefer] the row to take among several carriers
+ * @returns {LibraryRow | null}
  */
 export function cookbookRow(type, id, { redraw = null, prefer = null } = {}) {
   if (!id) return null;
@@ -377,8 +595,8 @@ export function cookbookRow(type, id, { redraw = null, prefer = null } = {}) {
  * Resolves once the library twin of an imported document is held, for a caller
  * that can wait and then reads it synchronously (`byCookbookId`). A no-op for a
  * document carrying no cookbook stamp.
- * @param {object} doc a document carrying the importer's stamp (a spell, a creature)
- * @returns {Promise<object|null>} the twin, or null where there is none to find
+ * @param {LibraryDoc} doc a document carrying the importer's stamp (a spell, a creature)
+ * @returns {Promise<LibraryDoc | null>} the twin, or null where there is none to find
  *   and where the load failed (reported once): a cast whose copy carries its own
  *   rows goes on without it, so a caller never needs a catch of its own
  */
@@ -386,7 +604,7 @@ export async function libraryTwinReady(doc) {
   const id = cookbookId(doc);
   if (!id) return null;
   try {
-    return await byCookbookIdAsync(doc.documentName, id);
+    return await byCookbookIdAsync(doc.documentName ?? "", id);
   } catch (err) {
     warnOnce(err, `could not load the library copy of ${doc.documentName} ${id}`);
     return null;
@@ -403,7 +621,8 @@ export async function libraryTwinReady(doc) {
 export function cookbookCite(id) {
   if (!id) return "";
   try {
-    return String(globalThis.acksExtras?.importer?.cookbookCite?.(id) ?? "");
+    const api = /** @type {{importer?: {cookbookCite?: (id: string) => unknown}} | undefined} */ (/** @type {unknown} */ (globalThis.acksExtras));
+    return textOf(api?.importer?.cookbookCite?.(id));
   } catch {
     return "";
   }
@@ -433,17 +652,25 @@ export const LIBRARY_INDEX_FIELDS = Object.freeze({
  * starts at the core fields), so a reader that needs the field awaits one.
  */
 export function declareLibraryIndexFields() {
+  /** @type {unknown} */
+  const raw = typeof CONFIG === "undefined" ? undefined : CONFIG;
+  const config = /** @type {Record<string, {compendiumIndexFields?: unknown} | undefined> | undefined} */ (raw);
   for (const [type, fields] of Object.entries(LIBRARY_INDEX_FIELDS)) {
-    const declared = globalThis.CONFIG?.[type]?.compendiumIndexFields;
+    const declared = config?.[type]?.compendiumIndexFields;
     if (!Array.isArray(declared)) continue;
     for (const field of fields) if (!declared.includes(field)) declared.push(field);
   }
 }
 
-/** What a `libraryDocsWhere` test is handed: the one shape a world document and an index row share. */
+/**
+ * What a `libraryDocsWhere` test is handed: the one shape a world document and an index row share.
+ *
+ * @param {LibraryDoc} source
+ * @returns {MatchRow}
+ */
 const rowOf = (source) => ({
-  _id: source._id ?? source.id,
-  id: source._id ?? source.id,
+  _id: idOf(source),
+  id: idOf(source),
   uuid: source.uuid,
   name: source.name,
   type: source.type,
@@ -476,10 +703,9 @@ const rowOf = (source) => ({
  * The shelves' half is `packDocsWhere` over `libraryPacks(type)`.
  *
  * @param {string} type a document type the importer keeps a shelf for
- * @param {(row: {_id: string, id: string, uuid?: string, name: string, type: string, flags: object}) => boolean} match
- * @param {object} [options]
- * @param {Iterable<string>} [options.except] document ids to leave out
- * @returns {Promise<object[] & {failed: string[]}>}
+ * @param {(row: MatchRow) => boolean} match
+ * @param {{except?: Iterable<string>}} [options] `except`: document ids to leave out
+ * @returns {Promise<DocAnswer>}
  */
 export async function libraryDocsWhere(type, match, options = {}) {
   const except = options.except instanceof Set ? options.except : new Set(options.except ?? []);
@@ -500,17 +726,20 @@ export async function libraryDocsWhere(type, match, options = {}) {
  * non-enumerable `failed` (the collection ids of the packs that could not be
  * read), and `except` drops document ids as it does there.
  *
- * @param {object[]} packs compendium collections
- * @param {(row: {_id: string, id: string, uuid?: string, name: string, type: string, flags: object}) => boolean} match
- * @param {object} [options]
- * @param {Iterable<string>} [options.except] document ids to leave out
- * @returns {Promise<object[] & {failed: string[]}>}
+ * @param {LibraryPack[]} packs compendium collections
+ * @param {(row: MatchRow) => boolean} match
+ * @param {{except?: Iterable<string> | null}} [options] `except`: document ids to leave out
+ * @returns {Promise<DocAnswer>}
  */
 export function packDocsWhere(packs, match, options = {}) {
   return readPacks(packs, match, options);
 }
 
-/** The index reads in flight, by pack: one server pass is shared by every reader that arrives while it runs. */
+/**
+ * The index reads in flight, by pack: one server pass is shared by every reader that arrives while it runs.
+ *
+ * @type {Map<LibraryPack, Promise<Map<string, LibraryDoc>>>}
+ */
 const indexReads = new Map();
 
 /**
@@ -523,15 +752,15 @@ const indexReads = new Map();
  * stamped with the clock (`libraryRows` and `libraryHeld` leave that shelf
  * alone for `HELD_RETRY_MS`).
  *
- * @param {object} pack a compendium collection
- * @returns {Promise<Map<string, object>>}
+ * @param {LibraryPack} pack a compendium collection
+ * @returns {Promise<Map<string, LibraryDoc>>}
  */
 export function shelfIndex(pack) {
   let read = indexReads.get(pack);
   if (!read) {
     read = (async () => pack.getIndex())();
     indexReads.set(pack, read);
-    read.then(
+    void read.then(
       () => {
         indexReads.delete(pack);
         indexFailedAt.delete(pack);
@@ -545,26 +774,45 @@ export function shelfIndex(pack) {
   return read;
 }
 
-/** The test a source (a world document or an index row) must pass: not excluded, and `match` over its projection. */
+/**
+ * The test a source (a world document or an index row) must pass: not excluded, and `match` over its projection.
+ *
+ * @param {(row: MatchRow) => boolean} match
+ * @param {{except?: Iterable<string> | null}} [options]
+ * @returns {(source: LibraryDoc) => boolean}
+ */
 function wantedOf(match, { except = null } = {}) {
   const skip = except instanceof Set ? except : new Set(except ?? []);
-  return (source) => !skip.has(source._id ?? source.id) && match(rowOf(source));
+  return (source) => !skip.has(idOf(source)) && match(rowOf(source));
 }
 
-/** A document list with the non-enumerable `failed` array that `libraryDocsWhere` and `packDocsWhere` answer with. */
+/**
+ * A document list with the non-enumerable `failed` array that `libraryDocsWhere` and `packDocsWhere` answer with.
+ *
+ * @param {LibraryDoc[]} docs
+ * @param {string[]} failed
+ * @returns {DocAnswer}
+ */
 function answerOf(docs, failed) {
   Object.defineProperty(docs, "failed", { value: failed, enumerable: false });
-  return docs;
+  return /** @type {DocAnswer} */ (docs);
 }
 
-/** `packDocsWhere`'s read: every pack's matching documents, a pack that cannot be read left out and named. */
+/**
+ * `packDocsWhere`'s read: every pack's matching documents, a pack that cannot be read left out and named.
+ *
+ * @param {LibraryPack[]} packs
+ * @param {(row: MatchRow) => boolean} match
+ * @param {{except?: Iterable<string> | null}} [options]
+ * @returns {Promise<DocAnswer>}
+ */
 async function readPacks(packs, match, options = {}) {
   const wanted = wantedOf(match, options);
   const perShelf = await Promise.all(
     packs.map(async (pack) => {
       try {
         const index = await shelfIndex(pack);
-        const hits = [...index.values()].filter(wanted).map((row) => row._id);
+        const hits = [...index.values()].filter(wanted).map((row) => idOf(row));
         return await loadIds(pack, hits);
       } catch (err) {
         console.warn(`${MODULE_ID} | could not read the imported ${pack.documentName} library from ${pack.collection}`, err);
@@ -579,7 +827,11 @@ async function readPacks(packs, match, options = {}) {
   );
 }
 
-/** The loads in flight, by pack and then by document id: each id maps to the one load that is fetching it. */
+/**
+ * The loads in flight, by pack and then by document id: each id maps to the one load that is fetching it.
+ *
+ * @type {WeakMap<LibraryPack, Map<string, Promise<LibraryDoc[]>>>}
+ */
 const idLoads = new WeakMap();
 
 /**
@@ -591,28 +843,31 @@ const idLoads = new WeakMap();
  * releases its ids, so the next call asks again, and the rejection reaches every
  * caller that waited on it.
  *
- * @param {object} pack a compendium collection
+ * @param {LibraryPack} pack a compendium collection
  * @param {Iterable<string>} ids document ids
- * @returns {Promise<object[]>} the documents of `ids` the pack holds once the loads settle, in the order of `ids`, a repeated id once and an id the pack does not hold left out
+ * @returns {Promise<LibraryDoc[]>} the documents of `ids` the pack holds once the loads settle, in the order of `ids`, a repeated id once and an id the pack does not hold left out
  */
 export async function loadIds(pack, ids) {
   const wanted = [...new Set(ids)];
-  let inFlight = idLoads.get(pack);
-  if (!inFlight) idLoads.set(pack, (inFlight = new Map()));
+  /** @type {Map<string, Promise<LibraryDoc[]>>} */
+  const inFlight = idLoads.get(pack) ?? new Map();
+  idLoads.set(pack, inFlight);
   const absent = wanted.filter((id) => !pack.get(id));
   const fresh = absent.filter((id) => !inFlight.has(id));
-  const waits = new Set(absent.filter((id) => inFlight.has(id)).map((id) => inFlight.get(id)));
+  /** @type {Set<Promise<LibraryDoc[]>>} */
+  const waits = new Set(absent.flatMap((id) => inFlight.get(id) ?? []));
   if (fresh.length) {
+    // eslint-disable-next-line camelcase -- `_id__in` is core's query operator for a pack read
     const load = (async () => pack.getDocuments({ _id__in: fresh }))();
     for (const id of fresh) inFlight.set(id, load);
     const release = () => {
       for (const id of fresh) if (inFlight.get(id) === load) inFlight.delete(id);
     };
-    load.then(release, release);
+    void load.then(release, release);
     waits.add(load);
   }
   await Promise.all(waits);
-  return wanted.map((id) => pack.get(id)).filter(Boolean);
+  return wanted.map((id) => pack.get(id)).filter(/** @returns {doc is LibraryDoc} */ (doc) => Boolean(doc));
 }
 
 /**
@@ -623,19 +878,41 @@ export async function loadIds(pack, ids) {
  */
 export const HELD_RETRY_MS = 30_000;
 
-/** Whether a failure stamped at `at` is still inside the pause. */
+/**
+ * Whether a failure stamped at `at` is still inside the pause.
+ *
+ * @param {number | undefined} at
+ * @returns {boolean}
+ */
 const recently = (at) => at !== undefined && Date.now() - at < HELD_RETRY_MS;
 
-/** When each pack's index read last failed (`shelfIndex` writes it). */
+/**
+ * When each pack's index read last failed (`shelfIndex` writes it).
+ *
+ * @type {WeakMap<LibraryPack, number>}
+ */
 const indexFailedAt = new WeakMap();
 
-/** When each document's load last failed or came back empty, by pack and then id. */
+/**
+ * When each document's load last failed or came back empty, by pack and then id.
+ *
+ * @type {WeakMap<LibraryPack, Map<string, number>>}
+ */
 const loadFailedAt = new WeakMap();
 
-/** Errors already warned of: concurrent readers share a failed read, and it is reported once. */
+/**
+ * Errors already warned of: concurrent readers share a failed read, and it is reported once.
+ *
+ * @type {WeakSet<object>}
+ */
 const warnedErrors = new WeakSet();
 
-/** Report a failed read once however many readers shared it. */
+/**
+ * Report a failed read once however many readers shared it.
+ *
+ * @param {unknown} err
+ * @param {string} message
+ */
 function warnOnce(err, message) {
   if (err !== null && typeof err === "object") {
     if (warnedErrors.has(err)) return;
@@ -648,9 +925,13 @@ function warnOnce(err, message) {
  * The one shape a reader here is handed for a world document, an index row or a
  * held shelf document: core fields and module flags, never `system`. A row's
  * `uuid` is its own where the index gives one, else the pack's.
+ *
+ * @param {LibraryDoc} source
+ * @param {LibraryPack | null} [pack]
+ * @returns {LibraryRow}
  */
 function projectionOf(source, pack = null) {
-  const id = source._id ?? source.id;
+  const id = idOf(source);
   return {
     _id: id,
     id,
@@ -667,16 +948,26 @@ function projectionOf(source, pack = null) {
  * Start one shelf's index read for a reader that cannot wait, as a promise that
  * never rejects. A shelf whose read failed within `HELD_RETRY_MS` starts nothing
  * and answers null, which the caller names on `failed`.
+ *
+ * @param {LibraryPack} pack
+ * @returns {Promise<void> | null}
  */
 function startIndex(pack) {
   if (recently(indexFailedAt.get(pack))) return null;
   return shelfIndex(pack).then(
     () => undefined,
-    (err) => warnOnce(err, `could not read the index of the imported ${pack.documentName} library from ${pack.collection}`),
+    (/** @type {unknown} */ err) => {
+      warnOnce(err, `could not read the index of the imported ${pack.documentName} library from ${pack.collection}`);
+    },
   );
 }
 
-/** Whether a pack's rows carry every declared index field. A pack with no flag to say is read as indexed. */
+/**
+ * Whether a pack's rows carry every declared index field. A pack with no flag to say is read as indexed.
+ *
+ * @param {LibraryPack} pack
+ * @returns {boolean}
+ */
 const isIndexed = (pack) => pack.indexed !== false;
 
 /**
@@ -684,14 +975,21 @@ const isIndexed = (pack) => pack.indexed !== false;
  * the ids of the passing rows it does not hold, in index order. Where the shelf
  * is not indexed its rows cannot test a flag, so a document it holds is tested
  * itself, and only a row it does not hold is tested as it stands.
+ *
+ * @param {LibraryPack} pack
+ * @param {RowTest} match
+ * @returns {{held: LibraryDoc[], missing: string[]}}
  */
 function scanShelf(pack, match) {
+  /** @type {Map<string | undefined, boolean>} */
   const heldPasses = new Map();
-  if (!isIndexed(pack)) for (const doc of pack.contents ?? []) heldPasses.set(doc.id, !!match(projectionOf(doc, pack)));
+  if (!isIndexed(pack)) for (const doc of pack.contents ?? []) heldPasses.set(doc.id, match(projectionOf(doc, pack)));
+  /** @type {LibraryDoc[]} */
   const held = [];
+  /** @type {string[]} */
   const missing = [];
   for (const entry of pack.index?.values?.() ?? []) {
-    const id = entry._id;
+    const id = idOf(entry);
     if (!(heldPasses.get(id) ?? match(projectionOf(entry, pack)))) continue;
     const doc = pack.get(id);
     if (doc) held.push(doc);
@@ -700,7 +998,13 @@ function scanShelf(pack, match) {
   return { held, missing };
 }
 
-/** The ids of `ids` not inside the pause of a failed or empty load. */
+/**
+ * The ids of `ids` not inside the pause of a failed or empty load.
+ *
+ * @param {LibraryPack} pack
+ * @param {string[]} ids
+ * @returns {string[]}
+ */
 const askable = (pack, ids) => {
   const failedAt = loadFailedAt.get(pack);
   return ids.filter((id) => !recently(failedAt?.get(id)));
@@ -710,10 +1014,15 @@ const askable = (pack, ids) => {
  * Load `ids` of one pack (`loadIds`) as a promise that never rejects. A load
  * that fails, and an id the pack still does not hold once the load lands (a
  * document that cannot be instantiated), is left alone for `HELD_RETRY_MS`.
+ *
+ * @param {LibraryPack} pack
+ * @param {string[]} ids
+ * @returns {Promise<void>}
  */
 function loadHeld(pack, ids) {
-  let failedAt = loadFailedAt.get(pack);
-  if (!failedAt) loadFailedAt.set(pack, (failedAt = new Map()));
+  /** @type {Map<string, number>} */
+  const failedAt = loadFailedAt.get(pack) ?? new Map();
+  loadFailedAt.set(pack, failedAt);
   return loadIds(pack, ids).then(
     () => {
       for (const id of ids) {
@@ -721,22 +1030,32 @@ function loadHeld(pack, ids) {
         else failedAt.set(id, Date.now());
       }
     },
-    (err) => {
+    (/** @type {unknown} */ err) => {
       for (const id of ids) failedAt.set(id, Date.now());
       warnOnce(err, `could not load the imported ${pack.documentName} documents from ${pack.collection}`);
     },
   );
 }
 
-/** Give a read's answer its non-enumerable `failed` and `pending`, and wire `redraw`. */
+/**
+ * Give a read's answer its non-enumerable `failed` and `pending`, and wire `redraw`.
+ *
+ * @template {object[]} List
+ * @param {List} list
+ * @param {Promise<void>[]} reads
+ * @param {string[]} failed
+ * @param {RedrawTarget | null} redraw
+ * @returns {List & {pending: Promise<void> | null, failed: string[]}}
+ */
 function heldAnswer(list, reads, failed, redraw) {
   const pending = reads.length ? Promise.all(reads).then(() => undefined) : null;
   Object.defineProperties(list, {
     failed: { value: failed, enumerable: false },
     pending: { value: pending, enumerable: false },
   });
-  if (redraw) redrawOnRead(list, redraw);
-  return list;
+  const answer = /** @type {List & {pending: Promise<void> | null, failed: string[]}} */ (list);
+  if (redraw) redrawOnRead(answer, redraw);
+  return answer;
 }
 
 /**
@@ -758,18 +1077,20 @@ function heldAnswer(list, reads, failed, redraw) {
  * left as they stand and start no read. `redraw` is handed to `redrawOnRead`.
  *
  * @param {string} type a document type the importer keeps a shelf for
- * @param {(row: {_id: string, id: string, uuid: string, name: string, type: string, img: string, flags: object, pack: string|null}) => boolean} match
- * @param {object} [options]
- * @param {Function|object|null} [options.redraw] what to re-render when a read this ask started lands
- * @returns {object[] & {pending: Promise<void>|null, failed: string[]}}
+ * @param {RowTest} match
+ * @param {{redraw?: RedrawTarget | null}} [options] `redraw`: what to re-render when a read this ask started lands
+ * @returns {LibraryRow[] & {pending: Promise<void>|null, failed: string[]}}
  */
 export function libraryRows(type, match, { redraw = null } = {}) {
+  /** @type {LibraryRow[]} */
   const rows = [];
   for (const doc of worldCollection(type) ?? []) {
     const row = projectionOf(doc);
     if (match(row)) rows.push(row);
   }
+  /** @type {Promise<void>[]} */
   const reads = [];
+  /** @type {string[]} */
   const failed = [];
   for (const pack of libraryPacks(type)) {
     if (!isIndexed(pack)) {
@@ -803,15 +1124,17 @@ export function libraryRows(type, match, { redraw = null } = {}) {
  * are `libraryRows`'.
  *
  * @param {string} type a document type the importer keeps a shelf for
- * @param {(row: {_id: string, id: string, uuid: string, name: string, type: string, img: string, flags: object, pack: string|null}) => boolean} match
- * @param {object} [options]
- * @param {Function|object|null} [options.redraw] what to re-render when a read this ask started lands
- * @returns {object[] & {pending: Promise<void>|null, failed: string[]}}
+ * @param {RowTest} match
+ * @param {{redraw?: RedrawTarget | null}} [options] `redraw`: what to re-render when a read this ask started lands
+ * @returns {LibraryDoc[] & {pending: Promise<void>|null, failed: string[]}}
  */
 export function libraryHeld(type, match, { redraw = null } = {}) {
+  /** @type {LibraryDoc[]} */
   const docs = [];
   for (const doc of worldCollection(type) ?? []) if (match(projectionOf(doc))) docs.push(doc);
+  /** @type {Promise<void>[]} */
   const reads = [];
+  /** @type {string[]} */
   const failed = [];
   for (const pack of libraryPacks(type)) {
     if (!isIndexed(pack)) {
@@ -824,7 +1147,9 @@ export function libraryHeld(type, match, { redraw = null } = {}) {
               const ids = askable(pack, scanShelf(pack, match).missing);
               return ids.length ? loadHeld(pack, ids) : undefined;
             })
-            .catch((err) => warnOnce(err, `could not read the imported ${type} library from ${pack.collection}`)),
+            .catch((/** @type {unknown} */ err) => {
+              warnOnce(err, `could not read the imported ${type} library from ${pack.collection}`);
+            }),
         );
       } else {
         failed.push(pack.collection);
@@ -839,14 +1164,25 @@ export function libraryHeld(type, match, { redraw = null } = {}) {
   return heldAnswer(docs, reads, failed, redraw);
 }
 
-/** The redraws waiting, by target: the reads each is waiting on. */
+/**
+ * The redraws waiting, by target: the reads each is waiting on.
+ *
+ * @type {WeakMap<object, Set<Promise<void>>>}
+ */
 const redrawQueue = new WeakMap();
 
-/** Re-render one target: a function, an application, or a document's rendered applications. */
+/**
+ * Re-render one target: a function, an application, or a document's rendered applications.
+ *
+ * @param {RedrawTarget} target
+ */
 function redrawTarget(target) {
+  /** @param {{rendered?: boolean, render?: () => unknown} | undefined} app */
   const render = (app) => {
     if (!app?.rendered || typeof app.render !== "function") return;
-    Promise.resolve(app.render()).catch((err) => warnOnce(err, "could not redraw a window after a library read"));
+    Promise.resolve(app.render()).catch((/** @type {unknown} */ err) => {
+      warnOnce(err, "could not redraw a window after a library read");
+    });
   };
   try {
     if (typeof target === "function") target();
@@ -867,8 +1203,8 @@ function redrawTarget(target) {
  * object across asks for that to hold. An answer with nothing pending redraws
  * nothing.
  *
- * @param {{pending?: Promise<void>|null}} answer a `libraryRows` or `libraryHeld` answer
- * @param {Function|object} target
+ * @param {{pending?: Promise<void>|null} | null | undefined} answer a `libraryRows` or `libraryHeld` answer
+ * @param {RedrawTarget | null | undefined} target
  */
 export function redrawOnRead(answer, target) {
   const pending = answer?.pending;
@@ -880,7 +1216,8 @@ export function redrawOnRead(answer, target) {
   }
   const reads = new Set([pending]);
   redrawQueue.set(target, reads);
-  (async () => {
+  void (async () => {
+    /** @type {number} */
     let seen;
     do {
       seen = reads.size;
@@ -899,7 +1236,21 @@ export function redrawOnRead(answer, target) {
  * @returns {() => void}
  */
 export const redrawOpen = (predicate) => () => {
-  for (const app of globalThis.foundry?.applications?.instances?.values?.() ?? []) {
-    if (app?.rendered && app.document && predicate(app.document)) app.render();
+  for (const app of openApps()?.values?.() ?? []) {
+    if (app.rendered && app.document && predicate(app.document)) void app.render();
   }
 };
+
+/**
+ * Core's open applications as a bare runtime has them: the registry may be absent.
+ *
+ * @returns {{values?: () => Iterable<{rendered?: boolean, document?: object, render: () => unknown}>} | undefined}
+ */
+const openApps = () => coreView()?.applications?.instances;
+
+/**
+ * The `foundry` namespace as a bare runtime has it: absent, or without its application registry.
+ *
+ * @returns {{applications?: {instances?: {values?: () => Iterable<{rendered?: boolean, document?: object, render: () => unknown}>}}} | undefined}
+ */
+const coreView = () => globalThis.foundry;

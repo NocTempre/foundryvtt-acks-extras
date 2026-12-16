@@ -57,7 +57,7 @@ const REQUIRED = STAMP_KEYS.identity;
  * A document or an index row as the readers see it: its flags, and the
  * `system.source` a Judge types the page and book into.
  * @typedef {object} Stamped
- * @property {{"acks-extras"?: {cookbook?: unknown}}} [flags]
+ * @property {{"acks-extras"?: {cookbook?: unknown}} | undefined} [flags]
  * @property {{source?: Record<string, unknown>}} [system]
  */
 
