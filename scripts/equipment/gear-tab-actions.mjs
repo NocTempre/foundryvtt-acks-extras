@@ -419,7 +419,8 @@ async function moveOwn(actor, own, zone) {
  * it (`joinInTurn`). A bundle arrives as the goods it lists (`dropBundle`),
  * never as a bundle this sheet cannot show. Coin is never copied: off
  * another actor it is handed over, and from nobody it lands on the row of
- * its own kind (`landCoin`). Anything else is the ordinary arrival.
+ * its own kind (`landCoin`). A weapon a creature is given arrives marked a
+ * wielded weapon, as its Add button marks one. Anything else is the ordinary arrival.
  * @param {GearSheet} sheet
  * @param {DragEvent} event
  * @param {Item.Stored} item the dropped item
@@ -447,6 +448,12 @@ export async function dropOnGearTab(sheet, event, item) {
   if (isCurrency(item)) {
     await landCoin(actor, item);
     return { result: null };
+  }
+  if (isCreature(actor) && item.type === ITEM_TYPE.weapon) {
+    const data = item.toObject();
+    const flags = { ...data.flags, [MODULE_ID]: { ...data.flags[MODULE_ID], naturalWeapon: WIELDED_WEAPON } };
+    const [created] = await actor.createEmbeddedDocuments("Item", [/** @type {never} */ ({ ...data, flags })]);
+    return { result: created };
   }
   return null;
 }
