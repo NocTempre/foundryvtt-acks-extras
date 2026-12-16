@@ -301,7 +301,7 @@ function detail(coverage, outcome, figures, why = null) {
  * types, source, cite}`, and a judge stage a `why`.
  *
  * @param {Array<{name: string, bands: object}>} sources  `actorDefenses`
- * @param {{types?: Iterable<string>, extraordinary?: boolean, silver?: boolean}} damage
+ * @param {{types?: Iterable<string>, extraordinary?: boolean|null, silver?: boolean}} damage
  * @param {{fraction?: number|null, cite?: string|null}} [figures]  `defenseFigures()`
  * @returns {object|null}
  */
@@ -333,7 +333,7 @@ export const REDUCTION_GATES = Object.freeze(["weaponMundane", "weaponMagical"])
  * null; a row with no positive figure, or not per die, is left out, and a gate
  * of another kind is kept as `gate: "?"` for `reductionStage` to refuse.
  *
- * @param {object} actor
+ * @param {object | null | undefined} actor
  * @param {{resolve?: Function}} [options]
  */
 export function actorReductions(actor, options = {}) {
