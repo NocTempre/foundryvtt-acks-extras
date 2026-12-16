@@ -942,7 +942,7 @@ export function windowLeft({ dueAt, worldTime, turnSeconds, roundSeconds, turnLi
  * `more` and `moreNames`, the others' count and names. A body no reach meets has
  * no rows, and the strip is absent.
  *
- * @param {Array<{key: string, name: string, tag: string, source: string, feet?: number|null, feetTip?: string, radius?: number|null, radiusTip?: string, cite?: string, target?: number|null, targetTip?: string|null, left?: number|null, leftUnit?: "rounds", leftTip?: string, part?: {value: number, tip: string}|null, press?: object|null, more?: number, moreNames?: string[]}>} reaches
+ * @param {Array<{key: string, name: string, tag: string, source: string, feet?: number|null, feetTip?: string, radius?: number|null, radiusTip?: string, cite?: string, target?: number|null, targetTip?: string|null, left?: number|null, leftUnit?: string, leftTip?: string, part?: {value: string, tip: string}|null, press?: object|null, more?: number, moreNames?: string[]}>} reaches
  */
 export function stripModel(reaches) {
   const list = (reaches ?? []).filter((r) => STRIP_ORDER.includes(r?.tag));

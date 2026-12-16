@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * What a creature can PERCEIVE — the one place ACKS senses are read, and the
  * one place they become Foundry token vision. Read raw from the Full Monster
@@ -10,6 +11,28 @@ import { DETECTION_MODES, STATUS_RUNNING, VISION_MODES } from "./perception.mjs"
 import { conditionSet } from "./conditions.mjs";
 import { engagementFeet } from "./distance-units.mjs";
 import { citeOf, expectTables, getDoc, hasDoc } from "./tables.mjs";
+import { isRecord } from "./sheet-rows.mjs";
+
+/** @typedef {import("./capabilities.mjs").AbilityItem} AbilityItem */
+
+/** @typedef {{name: string, disabled?: boolean, isSuppressed?: boolean}} SenseEffect  An active effect, as the name matcher reads it. */
+
+/**
+ * An actor, or a stand-in carrying only what the senses read of one.
+ * @typedef {null | undefined | {
+ *   items?: Iterable<AbilityItem>;
+ *   effects?: Iterable<SenseEffect>;
+ *   statuses?: Set<string> | string[];
+ *   getFlag?(scope: string, key: string): unknown;
+ *   allApplicableEffects?(): Iterable<SenseEffect>
+ * }} SenseHolder
+ */
+
+/** @typedef {"lightless" | "shadowy" | "echolocation" | "mechTerrestrial" | "mechAerial" | "mechAquatic" | "mechWebbed"} SenseKey */
+
+/** @typedef {{key: SenseKey, range: number | null, rangeSource: "stat" | "table"}} Sense  One sense an actor has, its range null where the figure is not imported. */
+
+/** @typedef {{seesInDark: boolean, sightRange: number | null, rangeSource: "stat" | "table" | null, visionMode: string, detection: Record<string, number>, suppressed: boolean, blinded: boolean}} SenseProfile */
 
 /** Re-exported so callers name a mode from the file that produced the profile. */
 export { VISION_MODES, DETECTION_MODES };
@@ -29,10 +52,16 @@ export function declareSenseTables() {
   expectTables(SENSES_DOC, [NIGHT_VISION_TABLE, SHADOWY_SENSES_TABLE, LIGHTLESS_DEFAULT_TABLE]);
 }
 
-/** One figure of a senses table as a positive number, or null for anything not read. */
+/**
+ * One figure of a senses table as a positive number, or null for anything not read.
+ * @param {string} tableId
+ * @param {string} key
+ * @returns {number | null}
+ */
 function senseFigure(tableId, key) {
   if (!hasDoc(SENSES_DOC)) return null;
-  const value = getDoc(SENSES_DOC)?.tables?.[tableId]?.[key];
+  const table = getDoc(SENSES_DOC).tables?.[tableId];
+  const value = isRecord(table) ? table[key] : undefined;
   const n = Number(value);
   return value != null && value !== "" && Number.isFinite(n) && n > 0 ? n : null;
 }
@@ -42,6 +71,7 @@ function senseFigure(tableId, key) {
  * from the world's `senses` table (the Judge's override over the import), or
  * null when no figure is imported. Nothing is defaulted: with none, Night
  * Vision has no multiplied reach to give.
+ * @returns {number | null}
  */
 export function nightLightFactor() {
   return senseFigure(NIGHT_VISION_TABLE, "indoorFactor");
@@ -51,6 +81,7 @@ export function nightLightFactor() {
  * The radius in feet the shadowy senses see out to, from the world's `senses`
  * table (the Judge's override over the import), or null when none is
  * imported: the sense is then present with no radius.
+ * @returns {number | null}
  */
 export function shadowySenseRange() {
   return senseFigure(SHADOWY_SENSES_TABLE, "shadowyReach");
@@ -60,6 +91,7 @@ export function shadowySenseRange() {
  * The reach in feet a dark sense has when the creature's own stat line records
  * none, from the world's `senses` table (the Judge's override over the import),
  * or null when none is imported: the sense is then present with no reach.
+ * @returns {number | null}
  */
 export function lightlessDefaultRange() {
   return senseFigure(LIGHTLESS_DEFAULT_TABLE, "defaultReach");
@@ -69,10 +101,12 @@ export function lightlessDefaultRange() {
  * The page a senses table was read from, or null when it is the Judge's own
  * or nothing is registered (`citeOf`).
  * @param {"night"|"shadowy"|"lightless"} sense
+ * @returns {string | null}
  */
 export function senseCite(sense) {
-  const table = sense === "night" ? NIGHT_VISION_TABLE : sense === "lightless" ? LIGHTLESS_DEFAULT_TABLE : SHADOWY_SENSES_TABLE;
-  return citeOf(SENSES_DOC, table);
+  if (sense === "night") return citeOf(SENSES_DOC, NIGHT_VISION_TABLE);
+  if (sense === "lightless") return citeOf(SENSES_DOC, LIGHTLESS_DEFAULT_TABLE);
+  return citeOf(SENSES_DOC, SHADOWY_SENSES_TABLE);
 }
 
 /** The monsters feature's flag scope, holding the `MonsterExtras` stat block. */
@@ -94,30 +128,55 @@ const DARK_SENSES = new Set(["echolocation", "mechAerial", "mechAquatic", "mechT
  * split by range: the two ACKS senses do not reach equally far, so one
  * pattern per sense keeps the range distinguishable.
  */
-const SHADOWY_PATTERN = /shadowy\s*sense/i;
-const LIGHTLESS_PATTERN = /lightless\s*vision|infravision|darkvision|dark\s*sight/i;
+const SHADOWY_PATTERN = /shadowy\s*sense/iu;
+const LIGHTLESS_PATTERN = /lightless\s*vision|infravision|darkvision|dark\s*sight/iu;
 
 /* -------------------------------------------- */
 /*  Reading the sheet                           */
 /* -------------------------------------------- */
 
 /**
+ * Does this stand-in read flags, as a document does?
+ * @param {object | null | undefined} actor
+ * @returns {actor is {getFlag(scope: string, key: string): unknown}}
+ */
+const readsFlags = (actor) => actor !== null && actor !== undefined && "getFlag" in actor && typeof actor.getFlag === "function";
+
+/**
  * The monster's extended stat block, or null if it has no Full Monster Sheet.
  * Reads the flag off the document and touches nothing else global, so this file
  * stays importable by the offline tests.
+ * @param {object | null | undefined} actor
+ * @returns {Record<string, unknown> | null}
  */
 export function getMonsterExtras(actor) {
-  const extras = actor?.getFlag?.(MONSTERS_ID, FLAG_EXTRAS);
-  if (!extras || typeof extras !== "object") return null;
+  const extras = readsFlags(actor) ? actor.getFlag(MONSTERS_ID, FLAG_EXTRAS) : undefined;
+  if (!isRecord(extras)) return null;
   return Object.keys(extras).length ? extras : null;
 }
 
-/** True if the actor carries any structured senses/vision data. */
+/**
+ * A stat block's list field as an array, empty where it holds anything else.
+ * @param {unknown} value
+ * @returns {unknown[]}
+ */
+const listOf = (value) => (Array.isArray(value) ? value : []);
+
+/**
+ * True if the actor carries any structured senses/vision data.
+ * @param {Record<string, unknown>} extras
+ * @returns {boolean}
+ */
 function hasSenseData(extras) {
-  return Array.from(extras?.vision ?? []).length > 0 || (extras?.otherSenses ?? []).length > 0;
+  return listOf(extras["vision"]).length > 0 || listOf(extras["otherSenses"]).length > 0;
 }
 
-/** Does an ability item (never gear) or an applying effect (enabled, not expired, not held back by wear) on this actor match `pattern` by name? */
+/**
+ * Does an ability item (never gear) or an applying effect (enabled, not expired, not held back by wear) on this actor match `pattern` by name?
+ * @param {SenseHolder} actor
+ * @param {RegExp} pattern
+ * @returns {boolean}
+ */
 function matchesByName(actor, pattern) {
   if (holdsAbility(actor, null, pattern)) return true;
   const effects = typeof actor?.allApplicableEffects === "function" ? actor.allApplicableEffects() : actor?.effects;
@@ -132,6 +191,8 @@ function matchesByName(actor, pattern) {
  * Can this actor operate without light? One reading of the sheet, shared with
  * token vision, so a creature is never blind to the movement rules and
  * sighted on canvas (or the reverse).
+ * @param {SenseHolder} actor
+ * @returns {boolean}
  */
 export function canSeeInDark(actor) {
   return actor ? senseProfile(actor).seesInDark : false;
@@ -156,7 +217,11 @@ const BLINDING_CONDITION = "blinded";
 /** The senses that are sight, which blindness switches off; the rest do not depend on the eyes. */
 const SIGHT_SENSES = new Set(["lightless"]);
 
-/** Status ids currently on an actor, as a Set (empty for a plain object). */
+/**
+ * Status ids currently on an actor, as a Set (empty for a plain object).
+ * @param {SenseHolder} actor
+ * @returns {Set<string>}
+ */
 function statusesOf(actor) {
   const statuses = actor?.statuses;
   if (statuses instanceof Set) return statuses;
@@ -177,8 +242,20 @@ const SENSE_MODES = Object.freeze({
   mechWebbed: { detect: DETECTION_MODES.MECHANORECEPTION, vision: VISION_MODES.ECHOLOCATION },
 });
 
-/** Longest range first; a sense with no range (not imported) after every one that has one. */
+/**
+ * Longest range first; a sense with no range (not imported) after every one that has one.
+ * @param {Sense} a
+ * @param {Sense} b
+ * @returns {number}
+ */
 const byRange = (a, b) => (b.range ?? -1) - (a.range ?? -1);
+
+/**
+ * Is this a stat-block `otherSenses` type that stands in for sight in the dark?
+ * @param {unknown} type
+ * @returns {type is Exclude<SenseKey, "lightless" | "shadowy">}
+ */
+const isDarkSense = (type) => typeof type === "string" && DARK_SENSES.has(type);
 
 /**
  * Every sense this actor has, as `[{ key, range, rangeSource }]`, longest first.
@@ -186,20 +263,24 @@ const byRange = (a, b) => (b.range ?? -1) - (a.range ?? -1);
  * shadowy radius, or the reach a dark sense takes when the stat line records
  * none): the creature still has the sense, with no radius to give it.
  * `rangeSource` is whose figure the range is: `"stat"` or `"table"`.
+ * @param {SenseHolder} actor
+ * @returns {Sense[]}
  */
 function sensesOf(actor) {
+  /** @type {Sense[]} */
   const found = [];
   const extras = getMonsterExtras(actor);
   if (extras && hasSenseData(extras)) {
-    for (const mode of Array.from(extras.vision ?? [])) {
-      if (mode === "lightless") found.push(statSense("lightless", extras.lightlessRange));
+    const vision = listOf(extras["vision"]);
+    for (const mode of vision) {
+      if (mode === "lightless") found.push(statSense("lightless", extras["lightlessRange"]));
     }
-    for (const sense of extras.otherSenses ?? []) {
-      if (DARK_SENSES.has(sense?.type)) found.push(statSense(sense.type, sense.range));
+    for (const sense of listOf(extras["otherSenses"])) {
+      if (isRecord(sense) && isDarkSense(sense["type"])) found.push(statSense(sense["type"], sense["range"]));
     }
     // Blind with nothing else recorded still navigates — it simply has no
     // number on its sheet, which is not the same as being helpless.
-    if (!found.length && Array.from(extras.vision ?? []).includes("blind")) {
+    if (!found.length && vision.includes("blind")) {
       found.push({ key: "shadowy", range: shadowySenseRange(), rangeSource: "table" });
     }
     return found.sort(byRange);
@@ -216,28 +297,46 @@ function sensesOf(actor) {
   return found.sort(byRange);
 }
 
-/** A dark sense off a stat block, at its recorded reach or the senses table's default. */
+/**
+ * A dark sense off a stat block, at its recorded reach or the senses table's default.
+ * @param {SenseKey} key
+ * @param {unknown} recorded
+ * @returns {Sense}
+ */
 function statSense(key, recorded) {
   const own = Number(recorded);
   return own ? { key, range: own, rangeSource: "stat" } : { key, range: lightlessDefaultRange(), rangeSource: "table" };
 }
 
-/** Is this sense switched off by a condition the creature is currently under? */
+/**
+ * Is this sense switched off by a condition the creature is currently under?
+ * @param {SenseKey} key
+ * @param {Set<string>} statuses
+ * @returns {boolean}
+ */
 function suppressed(key, statuses) {
   if (key !== "shadowy") return false;
   return statuses.has(STATUS_RUNNING) || conditionSet(statuses).has(SHADOWY_SUPPRESSOR);
 }
 
-/** What Night Vision sees by `litBy` feet of light: nothing where none reaches, null where the multiple is not imported. */
+/**
+ * What Night Vision sees by `litBy` feet of light: nothing where none reaches, null where the multiple is not imported.
+ * @param {number} litBy
+ * @returns {number | null}
+ */
 function nightReach(litBy) {
   if (!(litBy > 0)) return 0;
   const factor = nightLightFactor();
-  return factor == null ? null : factor * litBy;
+  return factor === null ? null : factor * litBy;
 }
 
-/** Does this creature's stat block record Night Vision? */
+/**
+ * Does this creature's stat block record Night Vision?
+ * @param {SenseHolder} actor
+ * @returns {boolean}
+ */
 export function hasNightVision(actor) {
-  return Array.from(getMonsterExtras(actor)?.vision ?? []).includes("night");
+  return listOf(getMonsterExtras(actor)?.["vision"]).includes("night");
 }
 
 /**
@@ -260,39 +359,24 @@ export function hasNightVision(actor) {
  * shadowy senses' radius, the default reach of a dark sense whose stat line
  * records none, or Night Vision's multiple with light reaching the creature. A sense with no radius adds no detection range.
  *
+ * @param {SenseHolder} actor
  * @param {object} [context]
  * @param {number} [context.litBy] the bright radius, in scene units, of the
  *   strongest light reaching this creature — the number Night Vision
  *   multiplies. Omitted (0) yields the total-dark reading.
+ * @returns {SenseProfile}
  */
 export function senseProfile(actor, { litBy = 0 } = {}) {
   const statuses = statusesOf(actor);
   const blinded = conditionSet(statuses).has(BLINDING_CONDITION);
   const senses = sensesOf(actor).filter((s) => !(blinded && SIGHT_SENSES.has(s.key)));
   const live = senses.filter((s) => !suppressed(s.key, statuses));
+  const detection = detectionOf(live);
 
-  const detection = {};
-  for (const { key, range } of live) {
-    const mode = SENSE_MODES[key]?.detect;
-    if (mode && range != null) detection[mode] = Math.max(detection[mode] ?? 0, range);
-  }
+  if (blinded) return blindedProfile(live, senses.length > 0, detection);
 
-  if (blinded) {
-    const touch = engagementFeet();
-    detection[DETECTION_MODES.TOUCH] = touch;
-    const view = live[0]?.range >= touch ? live[0] : null;
-    return {
-      seesInDark: live.length > 0,
-      sightRange: view ? view.range : touch,
-      rangeSource: view ? view.rangeSource : null,
-      visionMode: view ? SENSE_MODES[view.key]?.vision ?? VISION_MODES.LIGHTLESS : VISION_MODES.BLINDED,
-      detection,
-      suppressed: senses.length > 0 && !live.length,
-      blinded: true,
-    };
-  }
-
-  if (!live.length) {
+  const best = live[0];
+  if (!best) {
     // Night Vision multiplies nearby light and grants nothing of its own;
     // unlit means 0, and seesInDark stays false — that flag means "without
     // light at all". Light with no imported multiple has no multiplied reach.
@@ -308,14 +392,51 @@ export function senseProfile(actor, { litBy = 0 } = {}) {
     };
   }
 
-  const best = live[0];
   return {
     seesInDark: true,
     sightRange: best.range,
     rangeSource: best.rangeSource,
-    visionMode: SENSE_MODES[best.key]?.vision ?? VISION_MODES.LIGHTLESS,
+    visionMode: SENSE_MODES[best.key].vision,
     detection,
     suppressed: false,
     blinded: false,
+  };
+}
+
+/**
+ * Each live sense's detection mode at its own range, the longest where two share a mode; a sense with no range adds none.
+ * @param {Sense[]} live
+ * @returns {Record<string, number>}
+ */
+function detectionOf(live) {
+  /** @type {Record<string, number>} */
+  const detection = {};
+  for (const { key, range } of live) {
+    const mode = SENSE_MODES[key].detect;
+    if (range !== null) detection[mode] = Math.max(detection[mode] ?? 0, range);
+  }
+  return detection;
+}
+
+/**
+ * The profile of a blinded creature: touch joins `detection` at the engagement reach, and the view is the longest kept sense's where it reaches a touch, else touch's own.
+ * @param {Sense[]} live  The senses that survive blindness and their suppressors.
+ * @param {boolean} anySense  Whether the creature had any sense before suppression.
+ * @param {Record<string, number>} detection  The live senses' detection, added to.
+ * @returns {SenseProfile}
+ */
+function blindedProfile(live, anySense, detection) {
+  const touch = engagementFeet();
+  detection[DETECTION_MODES.TOUCH] = touch;
+  const first = live[0];
+  const view = first && first.range !== null && first.range >= touch ? first : null;
+  return {
+    seesInDark: live.length > 0,
+    sightRange: view ? view.range : touch,
+    rangeSource: view ? view.rangeSource : null,
+    visionMode: view ? SENSE_MODES[view.key].vision : VISION_MODES.BLINDED,
+    detection,
+    suppressed: anySense && !live.length,
+    blinded: true,
   };
 }

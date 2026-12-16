@@ -224,8 +224,8 @@ function unitClause(unit, bearer, subject) {
  * `self` is `count`, in which case its other clauses decide. A false from any clause wins;
  * otherwise a null from any clause is null.
  *
- * @param {{token: object, actor: object}} bearer
- * @param {{token: object, actor: object}} subject
+ * @param {{token: object, actor: object | null}} bearer
+ * @param {{token: object, actor: object | null}} subject
  * @param {object} filter a stored filter (`readFilter` reads it)
  * @param {{kindsOf?: Function, enemies?: Function, isMarker?: Function}} [deps]
  *   `kindsOf(actor)` the kind set, `enemies(tokenA, tokenB)` the disposition

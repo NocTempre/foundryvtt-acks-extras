@@ -34,6 +34,7 @@
  * Foundry-free: every call goes through a document passed in.
  */
 import { segmentDistance } from "./wall-geometry.mjs";
+import { getPath } from "./dotted-path.mjs";
 
 /** The fewest coordinates of a ring that encloses ground: three points. */
 const MIN_RING_COORDS = 6;
@@ -286,15 +287,16 @@ export function regionArea(region) {
  *
  * @template T
  * @param {{
- *   attachment?: {token?: string | {id?: string} | null},
- *   _source?: {attachment?: {token?: string | null}},
+ *   attachment?: {token?: string | {id?: string | null} | null},
+ *   _source?: object,
  *   parent?: {tokens?: {get: (id: string) => T | undefined}} | null,
  * } | null | undefined} region
  * @returns {T | null}
  */
 export function attachedToken(region) {
   const ref = region?.attachment?.token;
-  const id = typeof ref === "string" ? ref : (ref?.id ?? region?._source?.attachment?.token ?? null);
+  const stored = getPath(region?._source, "attachment.token");
+  const id = typeof ref === "string" ? ref : (ref?.id ?? (typeof stored === "string" ? stored : null));
   return id ? (region?.parent?.tokens?.get(id) ?? null) : null;
 }
 

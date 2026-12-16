@@ -44,6 +44,11 @@ declare module "fvtt-types/configuration" {
       /** This module's own, `lib/mount.mjs`: a rider has mounted, or dismounted (the mount null once it is gone). */
       acksLibMounted: (rider: Actor.Implementation, mount: Actor.Implementation) => void;
       acksLibDismounted: (rider: Actor.Implementation, mount: Actor.Implementation | null) => void;
+      /** This module's own, `lib/follower-card.mjs`: a Follower Card's context, for a feature to add what only it knows. */
+      acksExtrasFollowerCardContext: (actor: Actor.Implementation, ctx: { interactive?: boolean; bandChips: object[]; [field: string]: unknown }) => void;
+      /** This module's own, `lib/status-effects.mjs`: a combatant's turn began, or ended, once per real turn. */
+      "acksExtras.turnBegan": (combat: Combat.Implementation, combatantId: string, details: { round: number }) => void;
+      "acksExtras.turnEnded": (combat: Combat.Implementation, combatantId: string, details: { round: number }) => void;
       /** This module's own, `lib/template-generate.mjs`: a template's creature is resolved and not yet written. */
       "acksExtras.templateResolved": (ctx: import("../../scripts/lib/template-generate.mjs").GenerateContext) => void;
       "aa.getRequiredData": (data: Record<string, unknown> | null | undefined) => void;

@@ -1,4 +1,5 @@
-/* global game, Hooks, ui */
+// @ts-check
+/* global game, Hooks, CONFIG */
 /**
  * The module's ONE cross-client transport. A request to a GM's seat or to one
  * user is a Foundry user query (`User#query`): each handler registered here is
@@ -13,14 +14,47 @@ import { MODULE_ID } from "./constants.mjs";
 import { automationSettled, isLeadClient, joinSeatElection } from "./automation-client.mjs";
 import { joinGoodsTurns } from "./goods-turn.mjs";
 import { notifyGuidance } from "./notify.mjs";
+import { isRecord } from "./sheet-rows.mjs";
+
+/**
+ * A registered handler. Declared as a method so a handler typed for its own
+ * payload is accepted, and the wire calls it with what arrived.
+ * @typedef {{ handle(payload?: unknown, ...rest: unknown[]): unknown }["handle"]} SocketHandler
+ */
+
+/** @typedef {(data: unknown, context: {user: {id: string}}) => Promise<unknown>} QueryEntry  A `CONFIG.queries` entry: the call's data and the sender Foundry attested. */
+
+/** @typedef {{query(name: string, data: {payload: unknown}): Promise<unknown>}} AskableUser  A user's `query`, whose name Foundry's types limit to core's own two entries. */
+
+/** @typedef {{testUserPermission?(user: User.Stored, permission: "OWNER"): boolean} | null | undefined} OwnableDoc  A document that can tell whether a user owns it. */
 
 const CHANNEL = `module.${MODULE_ID}`;
+/** @type {Map<string, SocketHandler>} */
 const handlers = new Map();
+/** @type {Set<string>} */
 const broadcasts = new Set();
+/** @type {Set<string>} */
 const queryNames = new Set();
 
-/** The `CONFIG.queries` key for a handler: its name under the module's prefix, once. */
+/**
+ * The game as far as it is built: a part is absent in a headless context.
+ * @returns {Partial<typeof game>}
+ */
+const gameParts = () => game;
+
+/**
+ * The `CONFIG.queries` key for a handler: its name under the module's prefix, once.
+ * @param {string} name
+ */
 const queryName = (name) => (name.startsWith(`${MODULE_ID}.`) ? name : `${MODULE_ID}.${name}`);
+
+/**
+ * The `CONFIG.queries` registry, absent where Foundry is not loaded (offline tooling imports this file).
+ * @returns {Record<string, QueryEntry> | undefined}
+ */
+function queryRegistry() {
+  return typeof CONFIG === "undefined" ? undefined : /** @type {Record<string, QueryEntry> | undefined} */ (CONFIG.queries);
+}
 
 /**
  * Runs a handler for a call another client sent. An object payload's
@@ -28,15 +62,16 @@ const queryName = (name) => (name.startsWith(`${MODULE_ID}.`) ? name : `${MODULE
  * for a GM, the sender's id for anyone else — the shape a seat's own dispatch
  * passes. A handler authorizes on who sent the call, never on what the payload
  * claims; a call from no known user does not run.
- * @param {Function} fn      The registered handler.
+ * @param {SocketHandler} fn      The registered handler.
  * @param {string} senderId  The user id the server stamped on the message.
- * @param {Array} args       The call's arguments as sent.
+ * @param {readonly unknown[]} args       The call's arguments as sent.
+ * @returns {unknown}
  */
 export function runRelayed(fn, senderId, args) {
   const sender = game.users.get(senderId);
   if (!sender) return undefined;
   const [payload, ...rest] = args;
-  if (payload && typeof payload === "object" && !Array.isArray(payload)) {
+  if (isRecord(payload)) {
     return fn({ ...payload, requestUserId: sender.isGM ? null : sender.id }, ...rest);
   }
   return fn(...args);
@@ -49,8 +84,9 @@ export function runRelayed(fn, senderId, args) {
  * none. A surface the Judge acts through passes the answer to the gate it
  * would otherwise meet; a sweep no user declared passes nothing.
  * @param {string|null} [requestUserId]  The relayed sender, as `runRelayed` stamps it.
+ * @returns {boolean}
  */
-export const judgeDeclares = (requestUserId = null) => !requestUserId && !!game.user?.isGM;
+export const judgeDeclares = (requestUserId = null) => !requestUserId && gameParts().user?.isGM === true;
 
 /**
  * The user a relayed write acts for: the sender `runRelayed` stamped, else this
@@ -64,12 +100,14 @@ export const requesterOf = (requestUserId = null) => (requestUserId ? game.users
  * (Foundry's OWNER test; a GM passes it)? A call from a GM's seat carries no
  * sender and passes; a sender no user holds does not.
  * @param {string|null} requestUserId  The relayed sender, as `runRelayed` stamps it.
- * @param {...Document} documents      The documents the call writes; a missing one fails the test.
+ * @param {...OwnableDoc} documents      The documents the call writes; a missing one fails the test.
+ * @returns {boolean}
  */
 export function senderOwns(requestUserId, ...documents) {
   if (!requestUserId) return true;
   const user = game.users.get(requestUserId);
-  return !!user && documents.every((doc) => doc?.testUserPermission?.(user, "OWNER"));
+  if (!user) return false;
+  return documents.every((doc) => doc?.testUserPermission?.(user, "OWNER"));
 }
 
 /**
@@ -77,7 +115,9 @@ export function senderOwns(requestUserId, ...documents) {
  * that never settles. The server hands a query to every socket of the user and
  * keeps the first answer, so any answer from a follower, a throw included,
  * would beat the lead's.
+ * @returns {Promise<unknown>}
  */
+// eslint-disable-next-line @typescript-eslint/no-empty-function -- a promise that never settles has no executor body to run
 const unanswered = () => new Promise(() => {});
 
 /**
@@ -86,13 +126,16 @@ const unanswered = () => new Promise(() => {});
  * hands the entry the sender it attested (`user`), and `runRelayed` stamps it.
  * Foundry sends back only a thrown error's message, so the error is logged here
  * with its stack before it is rethrown.
+ * @param {string} name
+ * @param {SocketHandler} fn
+ * @returns {QueryEntry}
  */
 const queryEntry = (name, fn) =>
   async function relayed(data, { user }) {
     await automationSettled();
     if (!isLeadClient()) return unanswered();
     try {
-      return await runRelayed(fn, user.id, [data?.payload]);
+      return await runRelayed(fn, user.id, [isRecord(data) ? data["payload"] : undefined]);
     } catch (err) {
       console.error(`${MODULE_ID} | socket action ${name} failed`, err);
       throw err;
@@ -105,10 +148,11 @@ const queryEntry = (name, fn) =>
  * from it, is a programming error and throws rather than silently rebinding. A
  * relayed call reaches the handler through `runRelayed`.
  * @param {string} name  Unique handler name.
- * @param {Function} fn  Handler; its return value reaches the asking client.
+ * @param {SocketHandler} fn  Handler; its return value reaches the asking client.
  * @param {{broadcast?: boolean}} [o]  `broadcast` for a handler sent to every
  *   window (`executeForEveryone` / `executeForOthers`), which every window
  *   runs; a request runs on the asked user's elected window alone.
+ * @returns {void}
  */
 export function registerHandler(name, fn, { broadcast = false } = {}) {
   const query = queryName(name);
@@ -121,8 +165,17 @@ export function registerHandler(name, fn, { broadcast = false } = {}) {
     broadcasts.add(name);
     return;
   }
-  const queries = globalThis.CONFIG?.queries;
+  const queries = queryRegistry();
   if (queries) queries[query] = queryEntry(name, fn);
+}
+
+/**
+ * The connected GM when it is another user, else null.
+ * @returns {User.Stored | null}
+ */
+function otherGM() {
+  const gm = gameParts().users?.activeGM;
+  return gm && gm.id !== gameParts().user?.id ? gm : null;
 }
 
 /**
@@ -133,8 +186,7 @@ export function registerHandler(name, fn, { broadcast = false } = {}) {
  * @returns {boolean}
  */
 export function writerElsewhere() {
-  const gm = game.users?.activeGM;
-  return !!gm && gm.id !== game.user?.id;
+  return otherGM() !== null;
 }
 
 /**
@@ -145,11 +197,11 @@ export function writerElsewhere() {
  * so the `userConnected` hook ends the wait), and, where `timeout` is given,
  * when no answer came in that many milliseconds; only a caller whose late
  * answer is harmless gives one. A throw in the handler rejects.
- * @param {User} user       The user whose client answers.
+ * @param {User.Stored | undefined} user  The user whose client answers.
  * @param {string} action   The registered handler's name.
- * @param {*} payload
- * @param {{timeout?: number}} [o]
- * @returns {Promise<*>}
+ * @param {unknown} payload
+ * @param {{timeout?: number | undefined}} [o]
+ * @returns {Promise<unknown>}
  */
 async function ask(user, action, payload, { timeout } = {}) {
   if (!user?.active) return undefined;
@@ -157,17 +209,19 @@ async function ask(user, action, payload, { timeout } = {}) {
     notifyGuidance("warn", game.i18n.format("ACKS-LIB.socket.noQuery", { permission: game.i18n.localize("PERMISSION.QueryUser") }));
     return undefined;
   }
-  let leave;
-  let timer;
-  const gone = new Promise((resolve) => {
-    leave = (who, connected) => {
-      if (who?.id === user.id && !connected) resolve(undefined);
-    };
-    Hooks.on("userConnected", leave);
-    if (timeout) timer = setTimeout(resolve, timeout);
-  });
+  /** @type {PromiseWithResolvers<undefined>} */
+  const { promise: gone, resolve } = Promise.withResolvers();
+  /**
+   * @param {User.Stored | undefined} who
+   * @param {boolean} connected
+   */
+  const leave = (who, connected) => {
+    if (who?.id === user.id && !connected) resolve(undefined);
+  };
+  Hooks.on("userConnected", leave);
+  const timer = timeout ? setTimeout(resolve, timeout) : undefined;
   try {
-    return await Promise.race([user.query(queryName(action), { payload }), gone]);
+    return await Promise.race([/** @type {AskableUser} */ (user).query(queryName(action), { payload }), gone]);
   } finally {
     Hooks.off("userConnected", leave);
     clearTimeout(timer);
@@ -184,20 +238,24 @@ async function ask(user, action, payload, { timeout } = {}) {
  * seat that may not query users, a world with no GM connected, and an active
  * GM who leaves before answering answer undefined, with nothing run twice; a
  * Player's call rethrows a throw in the handler.
- * @returns {Promise<*>} the handler's result, or undefined.
+ * @param {string} action   The registered handler's name.
+ * @param {unknown} payload
+ * @returns {Promise<unknown>} the handler's result, or undefined.
  */
 export async function executeAsGM(action, payload) {
   if (game.user.isGM) {
-    if (writerElsewhere()) return executeAsUser(action, game.users.activeGM.id, payload);
+    const other = otherGM();
+    if (other) return executeAsUser(action, other.id, payload);
     const handler = handlers.get(action);
     if (handler) return handler(payload);
-    return;
+    return undefined;
   }
-  if (!game.users.activeGM) {
+  const gm = game.users.activeGM;
+  if (!gm) {
     notifyGuidance("warn", game.i18n.localize("ACKS-LIB.socket.noGm"));
-    return;
+    return undefined;
   }
-  return ask(game.users.activeGM, action, payload);
+  return ask(gm, action, payload);
 }
 
 /**
@@ -205,9 +263,9 @@ export async function executeAsGM(action, payload) {
  * on its own window when one is given, and a relay that came back with no answer
  * (no GM connected, or the active GM's window silent) is the refusal `relay`.
  * @param {string} action   The registered handler's name.
- * @param {*} payload
- * @param {(payload: *) => Promise<*>} [here] The handler's body, for a GM seat to run itself.
- * @returns {Promise<*>}
+ * @param {unknown} payload
+ * @param {SocketHandler | null} [here] The handler's body, for a GM seat to run itself.
+ * @returns {Promise<unknown>}
  */
 export async function relayToGM(action, payload, here = null) {
   if (here && game.user.isGM) return here(payload);
@@ -242,9 +300,9 @@ export function gmReachable() {
  * reads the answer as its own default (a record left listed, a write reported
  * as not made).
  * @param {string} action   The registered handler's name.
- * @param {*} payload
- * @param {*} [none]        What a GM seat, or a world with no GM connected, answers (undefined when omitted).
- * @returns {Promise<*>}
+ * @param {unknown} payload
+ * @param {unknown} [none]        What a GM seat, or a world with no GM connected, answers (undefined when omitted).
+ * @returns {Promise<unknown>}
  */
 export async function askActiveGM(action, payload, none) {
   if (game.user.isGM || !game.users.activeGM) return none;
@@ -263,16 +321,16 @@ export async function askActiveGM(action, payload, none) {
  * path an object payload's `requestUserId` is stamped by `runRelayed`, so a
  * payload never carries it.
  * @param {string} action   The registered handler's name.
- * @param {string} userId   The user whose client answers.
- * @param {*} [payload]
- * @param {{timeout?: number}} [o]  Milliseconds to wait before answering undefined; none by default.
- * @returns {Promise<*>} The handler's result, or undefined.
+ * @param {string | null | undefined} userId   The user whose client answers.
+ * @param {unknown} [payload]
+ * @param {{timeout?: number | undefined}} [o]  Milliseconds to wait before answering undefined; none by default.
+ * @returns {Promise<unknown>} The handler's result, or undefined.
  */
 export async function executeAsUser(action, userId, payload, { timeout } = {}) {
   try {
     if (!userId) return undefined;
-    if (userId === game.user?.id) return await handlers.get(action)?.(payload);
-    return await ask(game.users?.get(userId), action, payload, { timeout });
+    if (userId === gameParts().user?.id) return await handlers.get(action)?.(payload);
+    return await ask(gameParts().users?.get(userId), action, payload, { timeout });
   } catch (err) {
     console.error(`${MODULE_ID} | socket action ${action} as ${userId} failed`, err);
     return undefined;
@@ -284,7 +342,8 @@ export async function executeAsUser(action, userId, payload, { timeout } = {}) {
  * with the sender Foundry attested (`runRelayed`). The others are told through
  * the module's channel; a window that does not run the game never hears it.
  * @param {string} name  A handler registered with `broadcast: true`.
- * @param {*} [payload]
+ * @param {unknown} [payload]
+ * @returns {Promise<void>}
  */
 export async function executeForEveryone(name, payload) {
   executeForOthers(name, payload);
@@ -295,35 +354,42 @@ export async function executeForEveryone(name, payload) {
 /**
  * Run a broadcast handler on every client but this one.
  * @param {string} name  A handler registered with `broadcast: true`.
- * @param {*} [payload]
+ * @param {unknown} [payload]
+ * @returns {void}
  */
 export function executeForOthers(name, payload) {
-  game.socket?.emit(CHANNEL, { broadcast: { name, payload } });
+  gameParts().socket?.emit(CHANNEL, { broadcast: { name, payload } });
 }
 
 // This window joins its seat's election on the module's channel. At `ready`,
 // not before: the events a page receives while it loads are replayed to it
 // just before `ready`, and a window that led before then would answer for
 // events the seat's lead already handled.
-Hooks.once("ready", () => joinSeatElection({ channel: CHANNEL }));
+Hooks.once("ready", () => {
+  joinSeatElection({ channel: CHANNEL });
+});
 
 // The goods turn rides the same channel and asks the keeper, which is a seat's
 // lead window (`goods-turn.mjs`).
-Hooks.once("ready", () => joinGoodsTurns({ channel: CHANNEL }));
+Hooks.once("ready", () => {
+  joinGoodsTurns({ channel: CHANNEL });
+});
 
 // Every window runs a broadcast, the sender's id being the server's. Only a
 // name registered as a broadcast runs; a context with no native socket is
 // headless.
 Hooks.once("ready", () => {
-  if (typeof game.socket?.on !== "function") return;
-  game.socket.on(CHANNEL, async (message, senderId) => {
-    const broadcast = message?.broadcast;
-    const fn = broadcast && broadcasts.has(broadcast.name) ? handlers.get(broadcast.name) : null;
-    if (!fn) return;
+  const socket = gameParts().socket;
+  if (typeof socket?.on !== "function") return;
+  socket.on(CHANNEL, async (/** @type {unknown} */ message, /** @type {string} */ senderId) => {
+    const broadcast = isRecord(message) ? message["broadcast"] : undefined;
+    const name = isRecord(broadcast) ? broadcast["name"] : undefined;
+    const fn = typeof name === "string" && broadcasts.has(name) ? handlers.get(name) : null;
+    if (!fn || !isRecord(broadcast)) return;
     try {
-      await runRelayed(fn, senderId, [broadcast.payload]);
+      await runRelayed(fn, senderId, [broadcast["payload"]]);
     } catch (err) {
-      console.error(`${MODULE_ID} | socket broadcast ${broadcast.name} failed`, err);
+      console.error(`${MODULE_ID} | socket broadcast ${String(name)} failed`, err);
     }
   });
 });

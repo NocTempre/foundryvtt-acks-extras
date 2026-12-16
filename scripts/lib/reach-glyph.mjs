@@ -47,7 +47,7 @@ export { REACH_GLYPH_NAME };
 /** @typedef {foundry.canvas.placeables.Token} PlacedToken */
 /** @typedef {import("./token-readout.mjs").ReadoutHolder} ReadoutHolder */
 /** @typedef {ReadoutHolder & {bg: PIXI.Graphics, icon: PIXI.Sprite, acksKey?: string, acksReaches?: string[]}} Glyph The glyph child of a token, with the parts it is drawn from and what it was built from. */
-/** @typedef {{key: string}} ReachRow The member of a `reachRowsOn` row this file reads. */
+/** @typedef {import("./item-run-strip.mjs").ReachRow} ReachRow */
 /** @typedef {{visibility?: number, testUserPermission?: (user: unknown, level: number) => boolean}} ReachRegion */
 /** @typedef {{regions?: Iterable<{behaviors?: Iterable<{type?: string}> | null}> | null}} ReachScene */
 
@@ -142,7 +142,7 @@ export function sceneHasReach(scene) {
  * @returns {ReachRow[]}
  */
 function rowsFor(doc) {
-  return doc.actor ? /** @type {ReachRow[]} */ (reachRowsOn(doc, doc.actor, (found) => shownReaches(found, seat()))) : [];
+  return doc.actor ? reachRowsOn(doc, doc.actor, (found) => shownReaches(found, seat())) : [];
 }
 
 /**
