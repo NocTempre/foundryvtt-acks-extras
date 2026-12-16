@@ -187,7 +187,10 @@ import { notifyGuidance } from "../lib/notify.mjs";
 /** An encounter-chain reader of the `encounters` document, answered through `whenInHand`: null until the throw's set is in hand. */
 const inEncounters = (fn) => whenInHand(formationSets.encounters, fn);
 
-/** The sky's readers answer null, and start the load, where the weather tables are not in hand (the vehicles' `travel` set holds them with the travel document). */
+/**
+ * The sky's readers answer null, and start the load, where the weather tables are not in hand (the vehicles' `travel` set holds them with the travel document).
+ * @param {import("../lib/rules/rule-set.mjs").Command} fn
+ */
 const inWeather = (fn) => whenInHand(vehicleSets.travel, fn);
 
 /** The zone entry of an arrival, run through the party's rules set. */

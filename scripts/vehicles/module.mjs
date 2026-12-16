@@ -96,9 +96,9 @@ Hooks.on("updateActor", (actor, changes) => {
 
 /**
  * The named exports of a published module, each answering through `whenInHand` over the `sea` set.
- * @param {Record<string, Function>} source the module's exports
+ * @param {Record<string, import("../lib/rules/rule-set.mjs").Command>} source the module's exports
  * @param {string[]} names the exports that read the voyage tables
- * @returns {Record<string, Function>}
+ * @returns {Record<string, (...args: unknown[]) => unknown>}
  */
 const inSea = (source, names) => Object.fromEntries(names.map((name) => [name, whenInHand(vehicleSets.sea, source[name])]));
 
