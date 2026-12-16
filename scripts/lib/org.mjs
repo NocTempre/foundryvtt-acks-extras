@@ -808,7 +808,7 @@ export function readHolder(uuid, nodes) {
  * sheet to draw; it writes nothing.
  * @param {Actor} host a faction or a group hosting a chart
  * @param {{isGM?: boolean}} [options] a reader who is no Judge is shown no hidden row
- * @returns {{roots: object[], rows: object[], total: number, empty: number}}
+ * @returns {ReturnType<typeof orgChartView>}
  */
 export function orgChart(host, { isGM = !!game.user?.isGM } = {}) {
   const nodes = groupNodes();

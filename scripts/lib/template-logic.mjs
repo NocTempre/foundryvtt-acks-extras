@@ -45,7 +45,7 @@ import { isRecord } from "./sheet-rows.mjs";
  * @property {string} [art]
  * @property {string} [tint]
  * @property {Patch} [merge]
- * @property {(Patch | null)[]} [items]
+ * @property {Patch[]} [items]
  * @property {string} [html]
  * @property {Patch} [flags]
  * @property {Patch} [token]
@@ -70,7 +70,7 @@ import { isRecord } from "./sheet-rows.mjs";
  * @property {string[]} [by]
  * @property {string} [key]
  * @property {Patch} [merge]
- * @property {(Patch | null)[]} [items]
+ * @property {Patch[]} [items]
  * @property {Patch} [flags]
  * @property {boolean} [rollHp]
  * @property {string[]} [dropItemTypes]
@@ -776,7 +776,7 @@ function addAtPath(target, path, v) {
  * @param {TemplateSystem | null | undefined} system
  * @param {Choices | null | undefined} choices
  * @param {{baseName?: string, templateName?: string}} [names]
- * @returns {{name: string, system: Patch, items: (Patch | null)[], htmlParts: string[], art: string, tint: string, flags: Patch, token: Patch, rollHp: boolean}}
+ * @returns {{name: string, system: Patch, items: Patch[], htmlParts: string[], art: string, tint: string, flags: Patch, token: Patch, rollHp: boolean}}
  */
 export function resolveActor(system, choices, { baseName = "", templateName = "" } = {}) {
   // The template's FIXED foundation first (printed plain rows), then axes.
@@ -796,7 +796,7 @@ export function resolveActor(system, choices, { baseName = "", templateName = ""
   for (const axis of system?.axes ?? []) applyAxis(draft, axis, choices);
   for (const cell of system?.cells ?? []) applyCell(draft, cell, choices);
   const { items, drop, chosen } = draft;
-  if (drop.size) items.splice(0, items.length, ...items.filter((item) => !drop.has(item?.["type"])));
+  if (drop.size) items.splice(0, items.length, ...items.filter((item) => !drop.has(item["type"])));
   const name = nameOf(system?.output?.nameFormat ?? "", chosen, baseName, templateName);
   return { name, system: draft.merged, items, htmlParts: draft.htmlParts, art: draft.art, tint: draft.tint, flags: draft.flags, token: draft.token, rollHp: draft.rollHp };
 }
@@ -805,7 +805,7 @@ export function resolveActor(system, choices, { baseName = "", templateName = ""
  * What `resolveActor` accumulates as it applies axes and cells.
  * @typedef {object} Draft
  * @property {Patch} merged
- * @property {(Patch | null)[]} items
+ * @property {Patch[]} items
  * @property {string[]} htmlParts
  * @property {Patch} flags
  * @property {Patch} token

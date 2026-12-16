@@ -137,7 +137,7 @@ export function creatureAttackModifiers(system, attackType) {
   };
 }
 
-/** @typedef {{melee?: number, missile?: number}} SideMods  A Tweaks adjustment for each kind of attack. */
+/** @typedef {{melee?: number | null, missile?: number | null}} SideMods  A Tweaks adjustment for each kind of attack, null where the field holds none. */
 
 /**
  * The game's localizer, null while the game or its i18n is not loaded.

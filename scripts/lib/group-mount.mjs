@@ -68,7 +68,6 @@ const rollsHp = (actor) => "rollHP" in actor && typeof actor.rollHP === "functio
  * @param {DeltaSource} delta an ActorDelta source
  * @returns {object}
  */
-// eslint-disable-next-line @typescript-eslint/no-unsafe-return -- cleanDelta (group-logic.mjs) is untyped
 export const storableDelta = (delta) => cleanDelta(dropTokenLink(delta, ATTACH_FLAG));
 
 /**
@@ -207,7 +206,6 @@ async function placeMounts({ actor, scene, going, group, stackKey }) {
   /** @type {Record<string, unknown>[]} */
   const data = [];
   for (const { rider, record } of going) data.push(await mountTokenData({ actor, scene, rider, record, group, stackKey }));
-  // @ts-expect-error -- the module's own operation option is read by its token hooks and is not in Foundry's operation type
   const made = await scene.createEmbeddedDocuments("Token", data, { [KEEP_HIT_POINTS_OPTION]: true });
   let left = going.length - made.length;
   for (const mounted of made) {

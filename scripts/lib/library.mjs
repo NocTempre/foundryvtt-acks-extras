@@ -113,7 +113,7 @@ const idOf = (source) => source._id ?? source.id ?? "";
  * the ONE read of that stamp. It runs per index row in a library scan, so it
  * reads the stamp in place (`stampOf`): no copy, no book lookup.
  *
- * @param {LibraryDoc | null | undefined} doc
+ * @param {Parameters<typeof stampOf>[0]} doc
  * @returns {string}
  */
 export const cookbookId = (doc) => textOf(stampOf(doc)?.["id"]);

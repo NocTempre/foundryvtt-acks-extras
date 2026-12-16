@@ -210,8 +210,9 @@ t("join writes the faction chosen, says so, and a world with no faction opens no
 function fakeDialog(factionValue) {
   const options = [];
   const listeners = [];
-  const faction = { value: factionValue, addEventListener: (type, fn) => listeners.push([type, fn]) };
+  const faction = { value: factionValue, matches: (selector) => selector === "select", addEventListener: (type, fn) => listeners.push([type, fn]) };
   const under = {
+    matches: (selector) => selector === "select",
     ownerDocument: { createElement: () => ({}) },
     replaceChildren: (...kids) => options.splice(0, options.length, ...kids),
   };

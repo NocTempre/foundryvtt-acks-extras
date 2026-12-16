@@ -44,6 +44,8 @@ declare module "fvtt-types/configuration" {
       /** This module's own, `lib/mount.mjs`: a rider has mounted, or dismounted (the mount null once it is gone). */
       acksLibMounted: (rider: Actor.Implementation, mount: Actor.Implementation) => void;
       acksLibDismounted: (rider: Actor.Implementation, mount: Actor.Implementation | null) => void;
+      /** This module's own, `lib/template-generate.mjs`: a template's creature is resolved and not yet written. */
+      "acksExtras.templateResolved": (ctx: import("../../scripts/lib/template-generate.mjs").GenerateContext) => void;
       "aa.getRequiredData": (data: Record<string, unknown> | null | undefined) => void;
       /** Core's ApplicationV2 `_doEvent` before every render; fvtt-types declares only the render hooks. */
       preRenderApplicationV2: (
@@ -78,5 +80,16 @@ declare module "fvtt-types/configuration" {
     Token: ModuleFlags;
     User: ModuleFlags;
     Wall: ModuleFlags;
+  }
+}
+
+/** The token create option this module's hooks read (`KEEP_HIT_POINTS_OPTION`, constants.mjs); fvtt-types has no configuration interface for operation keys, so the document's own is merged. */
+declare global {
+  namespace TokenDocument {
+    namespace Database {
+      interface CreateOperation {
+        "acks-extras.keepHitPoints"?: boolean;
+      }
+    }
   }
 }

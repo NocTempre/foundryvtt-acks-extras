@@ -432,11 +432,11 @@ function stackFromSource(source, { count = 0, key, gen = null, fixedHp = null } 
  * troop type — swordsmen, then spearmen. If it becomes the FIRST stack, the
  * group's representative-individual block (the token's bar) is seeded from it.
  *
- * @param {Actor} group
- * @param {Actor} source
+ * @param {Actor.Stored} group
+ * @param {Actor.Stored} source
  * @param {object} [opts]
  * @param {number} [opts.count] living bodies to start with
- * @param {{part: string, cite: string, mount?: object, carry?: object, speakers?: number, rolled?: number, formula?: string, thrown?: number[]}} [opts.gen] the recipe part and its page, and the figures the generator wrote for its bodies: the count it rolled, the expression that count was thrown from and the dice of a later throw
+ * @param {{part?: string, cite?: string, mount?: object, carry?: object, speakers?: number, rolled?: number, formula?: string, thrown?: number[]}} [opts.gen] the recipe part and its page, and the figures the generator wrote for its bodies: the count it rolled, the expression that count was thrown from and the dice of a later throw
  * @param {number} [opts.fixedHp] the printed hit points every body of this stack takes in place of a roll
  * @returns {Promise<string|null>} the new stack's key, or null
  */
@@ -497,11 +497,11 @@ export async function splitStack(group, stackKey, count, shape = null) {
  * (`setStackPrototype`), and every send to the map says so in a whisper to the
  * Judges. It never seeds the representative block.
  *
- * @param {Actor} group
+ * @param {Actor.Stored} group
  * @param {object} stack
  * @param {string} stack.label the word, as the import read it
  * @param {number} [stack.count] living bodies
- * @param {{part: string, cite: string}} [stack.gen] the recipe part and its page
+ * @param {{part?: string, cite?: string}} [stack.gen] the recipe part and its page
  * @param {number} [stack.fixedHp] the printed hit points every body of this stack takes in place of a roll, once a creature is given to it
  * @returns {Promise<string|null>} the new stack's key, or null
  */
@@ -527,7 +527,7 @@ export async function addLabelledStack(group, { label, count = 0, gen = null, fi
  * writer of `unit.parentGroupUuid`: a loop is refused, since the walk over it
  * could not end, and so is a seat that cannot write the group.
  *
- * @param {Actor} group
+ * @param {Actor.Stored} group
  * @param {string|null} parentUuid the group it stands inside
  * @returns {Promise<{ok: boolean, reason?: "notGroup"|"notOwner"|"missing"|"cycle"|"same"}>}
  */

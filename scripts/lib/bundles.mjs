@@ -13,7 +13,7 @@ import { LIB_ID } from "./storage-logic.mjs";
 import { coinContainerOf, handOver, landGoods } from "./storage.mjs";
 import { inGoodsTurn } from "./goods-turn.mjs";
 import { libraryRows } from "./library.mjs";
-import { UNPACK_JOURNAL, bundleRows, goodsForDrop, goodsForRow, planEmbeddedUnpack, unpackStage } from "./bundles-logic.mjs";
+import { UNPACK_JOURNAL, bundleRows, goodsForDrop, goodsForRow, journaledCreates, planEmbeddedUnpack, unpackStage } from "./bundles-logic.mjs";
 import { notifyGuidance } from "./notify.mjs";
 import { isRecord } from "./sheet-rows.mjs";
 
@@ -193,7 +193,6 @@ export async function unpackEmbeddedBundle(bundle) {
   const bundleId = bundle.id;
   if (!actor || !bundleId || bundle.type !== ITEM_TYPE.bundle) return { ok: false, stage: null, created: [], missing: [] };
   const { goods, missing } = await goodsOfBundle(bundle);
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-return -- inGoodsTurn (goods-turn.mjs) is typed `Promise<*>`
   return inGoodsTurn(async () => {
     const held = actor.items.map((i) => i.toObject());
     const stage = unpackStage(bundle.toObject(), held);
@@ -203,14 +202,9 @@ export async function unpackEmbeddedBundle(bundle) {
       if (missing.length) return { ok: false, stage, created, missing };
       const plan = planEmbeddedUnpack(bundleId, goods, held, { coinInto: coinContainerOf(actor) });
       await actor.updateEmbeddedDocuments("Item", plan.updates);
-      // @ts-expect-error -- planEmbeddedUnpack (bundles-logic) answers plain object[], not Foundry create data
       if (plan.creates.length) created = await actor.createEmbeddedDocuments("Item", plan.creates);
     } else if (stage === "create") {
-      const journal = bundle.getFlag(LIB_ID, UNPACK_JOURNAL);
-      const held2 = isRecord(journal) ? journal["creates"] : null;
-      /** @type {unknown[]} */
-      const creates = Array.isArray(held2) ? held2 : [];
-      // @ts-expect-error -- the journal's `creates` are plain item data stored by planEmbeddedUnpack
+      const creates = journaledCreates(bundle.getFlag(LIB_ID, UNPACK_JOURNAL));
       if (creates.length) created = await actor.createEmbeddedDocuments("Item", creates);
     }
     await actor.deleteEmbeddedDocuments("Item", [bundleId]);

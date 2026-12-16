@@ -205,7 +205,7 @@ export function hazardStamp(key) {
 
 /**
  * The stamp a document or an index row holds, or null.
- * @param {Stamped | null | undefined} doc
+ * @param {{flags?: Stamped["flags"]} | null | undefined} doc
  * @returns {Stamp | null}
  */
 export const stampOf = (doc) => {

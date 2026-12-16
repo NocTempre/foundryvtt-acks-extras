@@ -45,14 +45,14 @@ const HALF = 0.5;
 /**
  * @typedef {object} ActorLike  An actor as a document or as its source data.
  * @property {string} [type]
- * @property {{hp?: HitPoints | null} | null} [system]
+ * @property {object | null | undefined} [system]  a data model or source data; its `hp` is read by `hpOf`
  * @property {{has?: (status: string) => boolean} | null} [statuses]
  * @property {Iterable<EffectDataLike> | null} [effects]
  */
 
 /**
  * @typedef {object} DeltaLike  A token's own changes to its base actor.
- * @property {{hp?: HitPoints | null} | null} [system]
+ * @property {object | null | undefined} [system]
  * @property {Iterable<EffectDataLike> | null} [effects]
  * @property {() => DeltaLike} [toObject]
  */
@@ -72,6 +72,17 @@ const HALF = 0.5;
  * @property {TokenLike | null} [token]
  * @property {ActorLike | null} [actor]
  */
+
+/**
+ * The hit points a system holds, a data model's or source data's; none where it holds no object there.
+ * @param {object | null | undefined} system
+ * @returns {HitPoints | null | undefined}
+ */
+function hpOf(system) {
+  if (!system || !("hp" in system)) return undefined;
+  const hp = system.hp;
+  return typeof hp === "object" ? hp : undefined;
+}
 
 /**
  * @param {unknown} n
@@ -271,7 +282,7 @@ export function hpEligibility(actor) {
   if (actor.type === GROUP_TYPE) return HP_REASON.stack;
   if (actor.type === TEMPLATE_TYPE) return HP_REASON.template;
   if (actor.type === VEHICLE_TYPE) return HP_REASON.vehicle;
-  const hp = actor.system?.hp;
+  const hp = hpOf(actor.system);
   return isNumber(hp?.value) && isNumber(hp.max) ? null : HP_REASON.noHp;
 }
 
@@ -284,7 +295,7 @@ export function hpEligibility(actor) {
  * @returns {{value: number, max: number|null}|null} null when no value is known
  */
 export function tokenHitPoints(token, baseActor = null) {
-  const base = baseActor?.system?.hp;
+  const base = hpOf(baseActor?.system);
   const held = !token || token.actorLink ? base : unlinkedHitPoints(token, base);
   const value = held?.value;
   const max = held?.max;
@@ -299,9 +310,9 @@ export function tokenHitPoints(token, baseActor = null) {
  * @returns {HitPoints}
  */
 function unlinkedHitPoints(token, base) {
-  const live = token.actor?.system?.hp;
-  if (isNumber(live?.value)) return live;
-  const own = deltaOf(token)?.system?.hp;
+  const live = hpOf(token.actor?.system);
+  if (live && isNumber(live.value)) return live;
+  const own = hpOf(deltaOf(token)?.system);
   return { value: isNumber(own?.value) ? own.value : base?.value, max: isNumber(own?.max) ? own.max : base?.max };
 }
 
@@ -356,8 +367,8 @@ export function keepsOwnHitPoints(options) {
  */
 export function recreatedHitPointsPatch(data, options, pendingDelta, baseActor = null) {
   if (!keepsOwnHitPoints(options) || !data || data.actorLink) return null;
-  const carried = data.delta?.system?.hp;
-  const now = pendingDelta?.system?.hp;
+  const carried = hpOf(data.delta?.system);
+  const now = hpOf(pendingDelta?.system);
   if (carried?.value === now?.value && carried?.max === now?.max) return null;
   return ownHitPointsPatch(data, baseActor);
 }

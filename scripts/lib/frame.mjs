@@ -437,7 +437,7 @@ export function FrameMixin(Base) {
       if (!id) return;
       const doc = flagDocOf(this);
       const flag = foundry.utils.deepClone(sheetFlag(doc));
-      flag.pins = /** @type {string[]} */ (togglePin(flag.pins, id));
+      flag.pins = togglePin(flag.pins, id);
       await doc.setFlag(MODULE_ID, SHEET_FLAG, flag);
     }
   };

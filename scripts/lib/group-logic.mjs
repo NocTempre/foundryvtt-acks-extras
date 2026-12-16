@@ -227,6 +227,7 @@ export function ownBodies(actor) {
  * formation cell, a headcount and a marching block all agree.
  * @param {object} actor
  * @param {{uuid: string, parentUuid: string}[]} [nodes] the groups to walk, default every group in the world
+ * @returns {number}
  */
 export function bodyCount(actor, nodes = null) {
   if (!isGroupActor(actor)) return actor ? 1 : 0;
@@ -541,7 +542,11 @@ export function isDerivedEffect(effectData) {
   return derived;
 }
 
-/** Strip derived effects out of an ActorDelta source object (returns a copy). */
+/**
+ * Strip derived effects out of an ActorDelta source object (returns a copy).
+ * @param {import("./group-mount-logic.mjs").DeltaSource | null | undefined} delta
+ * @returns {import("./group-mount-logic.mjs").DeltaSource}
+ */
 export function cleanDelta(delta) {
   const copy = structuredClone(delta ?? {});
   if (Array.isArray(copy.effects)) {

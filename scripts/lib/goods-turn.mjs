@@ -67,7 +67,7 @@ const nextTask = () => new Promise((resolve) => {
  * every window of that user, this one included.
  * @param {{lane: Function, newId: () => string, keeper: () => *, send: Function,
  *   schedule?: Function, cancel?: Function, clock?: () => number, timings?: object}} o
- * @returns {{run: (run: () => Promise<*>) => Promise<*>, gone: (userId: string) => void,
+ * @returns {{run: <T>(run: () => Promise<T>) => Promise<T>, gone: (userId: string) => void,
  *   receive: (message: object, senderId: string, leads: boolean) => void}}
  */
 export function createGoodsTurns({ lane, newId, keeper, send, schedule = setTimeout, cancel = clearTimeout, clock = Date.now, timings = TURN_TIMINGS }) {
@@ -161,8 +161,9 @@ const turns = createGoodsTurns({
  * Run `run` after every write of goods or coin in flight on every client that
  * answers the keeper. A read that decides a write belongs inside `run`. A write
  * that throws leaves the queue running for the next.
- * @param {() => Promise<*>} run
- * @returns {Promise<*>} what `run` answered
+ * @template T
+ * @param {() => Promise<T>} run
+ * @returns {Promise<T>} what `run` answered
  */
 export function inGoodsTurn(run) {
   return turns.run(run);

@@ -173,7 +173,6 @@ export default class AnimalData extends foundry.abstract.TypeDataModel {
    * @param {string} attackType
    */
   getAttackThrowModifiers(attackType) {
-    // @ts-expect-error -- SideMods (actor-compat.mjs) does not admit the null a NumberField without `nullable: false` holds
     return attackThrowModifiersFor(this, attackType, creatureAttackModifiers(this, attackType).attack);
   }
 
@@ -182,7 +181,6 @@ export default class AnimalData extends foundry.abstract.TypeDataModel {
    * @param {string} attackType
    */
   getDamageModifiers(attackType) {
-    // @ts-expect-error -- SideMods (actor-compat.mjs) does not admit the null a NumberField without `nullable: false` holds
     return damageModifiersFor(this, attackType, creatureAttackModifiers(this, attackType).damage);
   }
 }

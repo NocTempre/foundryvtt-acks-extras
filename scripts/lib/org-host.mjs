@@ -199,7 +199,6 @@ export function officerPartOf(group) {
   const unit = isRecord(system) ? system["unit"] : null;
   const bonus = isRecord(unit) ? unit["officerMoraleBonus"] : null;
   const officer = isRecord(unit) ? unit["officerUuid"] : null;
-  // @ts-expect-error -- ActorLike (hp-logic) does not admit the index entry a uuid can resolve to
   const up = isOfficerUp(typeof officer === "string" ? docOf(officer) : null);
   return { bonus: typeof bonus === "number" ? bonus : null, up };
 }

@@ -144,13 +144,12 @@ function sideBodies(combat, attacker) {
   let opposing = 0;
   for (const combatant of combat.combatants) {
     const token = combatant.token;
-    // @ts-expect-error -- ActorLike (hp-logic) types a document's items too narrowly for a Combatant
     if (!token || combatantDown(combatant)) continue;
     const enemies = areEnemies(attacker, token);
     if (enemies === null) continue;
     /** @type {Actor | null} */
     const actor = combatant.actor ?? token.actor ?? null;
-    const bodies = actor ? Number(bodyCount(actor)) : 1;
+    const bodies = actor ? bodyCount(actor) : 1;
     if (enemies) opposing += bodies;
     else own += bodies;
   }

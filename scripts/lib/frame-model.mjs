@@ -310,10 +310,10 @@ export function effectivePins(pins, available) {
  * Toggle one pin; order of pinning is the order of the bar.
  * @param {unknown} pins
  * @param {string} id
- * @returns {unknown[]}
+ * @returns {string[]}
  */
 export function togglePin(pins, id) {
-  const cur = [...listOf(pins)];
+  const cur = listOf(pins).filter(/** @returns {pin is string} */ (pin) => typeof pin === "string");
   const at = cur.indexOf(id);
   if (at !== -1) cur.splice(at, 1);
   else cur.push(id);

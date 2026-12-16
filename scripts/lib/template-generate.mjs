@@ -1,4 +1,5 @@
-/* global game, foundry, Actor, Hooks */
+// @ts-check
+/* global foundry, Actor, Hooks */
 /**
  * One concrete actor from a template: the Foundry half of the generator, shared
  * by the template's own sheet and a family dropped on a group sheet.
@@ -8,24 +9,37 @@ import { MODULE_ID, LANG_PREFIX, TEMPLATE_HOOKS } from "./constants.mjs";
 import { chooseAxes, mergePatch, resolveActor, rollDice, rollMenu } from "./template-logic.mjs";
 import { registryBands, registryCarry } from "./template-bands.mjs";
 import { hitDiceOrLevel } from "./actor-read.mjs";
-import { actorFolder } from "./util.mjs";
+import { getPath } from "./dotted-path.mjs";
+import { isRecord } from "./sheet-rows.mjs";
+import { actorFolder, locOr } from "./util.mjs";
 import { cookbookId } from "./library.mjs";
+
+/** @typedef {import("./template-logic.mjs").TemplateSystem} TemplateSystem */
+/** @typedef {import("./template-logic.mjs").Patch} Patch */
+/** @typedef {import("./template-logic.mjs").Choices} Choices */
+/** @typedef {import("./template-logic.mjs").LogEntry} LogEntry */
+/** @typedef {ReturnType<typeof resolveActor>} Resolved */
+/** @typedef {ReturnType<typeof rollMenu>["picks"]} MenuPicks */
+/** @typedef {{resolved: Resolved, template: Actor.Stored, type: string, choices: Choices}} GenerateContext the resolved hook's own payload */
+/** @typedef {(ctx: GenerateContext) => Promise<void> | void} GenerateRead */
 
 /**
  * Where a generated creature goes: a top-level folder of its own, never the
  * template's, since a template in a compendium has a folder id the sidebar
  * cannot resolve. A seat that may create an actor and not a folder files at
  * the top level instead of failing the generation.
+ * @returns {Promise<Awaited<ReturnType<typeof actorFolder>> | null>}
  */
 async function generatedFolder() {
   try {
-    return await actorFolder(game.i18n?.localize?.(`${LANG_PREFIX}.template.folder`) ?? "Generated");
+    return await actorFolder(locOr(`${LANG_PREFIX}.template.folder`, "Generated"));
   } catch (err) {
     console.warn(`${MODULE_ID} | the generated folder could not be made; the creature is filed at the top level`, err);
     return null;
   }
 }
 
+/** @type {GenerateRead[]} */
 const generateReadies = [];
 
 /**
@@ -35,13 +49,17 @@ const generateReadies = [];
  * returns what to await; it loads only what this creature needs and answers at
  * once for one that needs nothing. A `fn` that throws is reported and does not
  * hold the generation. The same function registers once.
- * @param {(ctx: {resolved: object, template: Actor, type: string, choices: object}) => Promise<void>|void} fn
+ * @param {GenerateRead} fn
  */
 export function addGenerateReady(fn) {
   if (typeof fn === "function" && !generateReadies.includes(fn)) generateReadies.push(fn);
 }
 
-/** Wait for every registered read; a failed one is reported and the others still count. */
+/**
+ * Wait for every registered read; a failed one is reported and the others still count.
+ * @param {GenerateContext} ctx
+ * @returns {Promise<void>}
+ */
 async function generateReady(ctx) {
   await Promise.all(
     generateReadies.map(async (fn) => {
@@ -54,133 +72,232 @@ async function generateReady(ctx) {
   );
 }
 
-/** The actor type a template's creatures are made as: the template's own output type, else a monster. */
-export const outputActorType = (system) => system?.output?.actorType || "monster";
+/**
+ * The actor type a template's creatures are made as: the template's own output type, else a monster.
+ * @param {TemplateSystem | null | undefined} system
+ * @returns {string}
+ */
+export const outputActorType = (system) => {
+  const actorType = getPath(system, "output.actorType");
+  return typeof actorType === "string" && actorType ? actorType : "monster";
+};
 
 /**
- * Build one concrete actor from a template, in the generated folder.
- *
- * @param {Actor} template
- * @param {object} [opts]
- * @param {object} [opts.pins] the Judge's choice per axis key; an axis left out is rolled
- * @param {Actor|null} [opts.base] an actor that seeds generation, the template's patches on top
- * @param {string[]} [opts.noRoll] axis keys that stay unchosen rather than roll where no pin, derive or default settles them
- * @returns {Promise<Actor|null>} null when core refused the create
+ * Whether a type is one an actor takes: a core type, or a module's `<module>.<type>`.
+ * @param {string} type
+ * @returns {type is Actor.SubType}
  */
-export async function generateFromTemplate(template, { pins = {}, base = null, noRoll = [] } = {}) {
-  const sys = template.system;
+const isActorType = (type) => ["base", "character", "monster"].includes(type) || /^[^.]+\.[^.]+$/u.test(type);
 
-  // Values an axis may derive from a dropped base.
-  const baseValues = {};
+/**
+ * A template actor's system, as the generator reads it.
+ * @param {Actor.Stored} template
+ * @returns {TemplateSystem}
+ */
+function systemOf(template) {
+  /** @type {unknown} */
+  const system = template.system;
+  return isRecord(system) ? system : {};
+}
+
+/**
+ * Values an axis may derive from a dropped base.
+ * @param {Actor.Stored | null} base
+ * @returns {Record<string, unknown>}
+ */
+function baseValuesOf(base) {
+  /** @type {Record<string, unknown>} */
+  const values = {};
   if (base) {
-    const hd = hitDiceOrLevel(base);
-    if (hd != null) baseValues.hd = hd;
+    const hd = /** @type {number | null | undefined} */ (hitDiceOrLevel(base));
+    if (hd != null) values["hd"] = hd;
   }
+  return values;
+}
 
-  const { choices, log } = chooseAxes(sys, { pinned: pins, baseValues, bandOf: registryBands(), carryOf: registryCarry(), noRoll });
-  const resolved = resolveActor(sys, choices, { baseName: base?.name ?? "", templateName: template.name });
+/**
+ * A dropped base actor seeds generation (full system/items/flags), the
+ * template's patches layered on top: what makes templates compose.
+ * @param {Resolved} resolved
+ * @param {Actor.Stored} base
+ */
+function seedFromBase(resolved, base) {
+  /** @type {unknown} */
+  const source = base.toObject().system;
+  /** @type {Patch} */
+  const seeded = isRecord(source) ? source : {};
+  mergePatch(seeded, resolved.system);
+  resolved.system = seeded;
+  resolved.items = [...base.items.map((i) => i.toObject()), ...resolved.items];
+  /** @type {Patch} */
+  const stackedFlags = foundry.utils.deepClone(base.flags);
+  delete stackedFlags["core"];
+  const own = stackedFlags[MODULE_ID];
+  if (isRecord(own)) delete own["generated"];
+  mergePatch(stackedFlags, resolved.flags);
+  resolved.flags = stackedFlags;
+  if (!resolved.art && base.img) resolved.art = base.img;
+}
 
-  // A dropped base actor seeds generation (full system/items/flags), the
-  // template's patches layered on top — what makes templates compose.
-  if (base) {
-    const seeded = base.system.toObject();
-    mergePatch(seeded, resolved.system);
-    resolved.system = seeded;
-    resolved.items = [...base.items.map((i) => i.toObject()), ...resolved.items];
-    const baseFlags = foundry.utils.deepClone(base.flags ?? {});
-    delete baseFlags.core;
-    if (baseFlags[MODULE_ID]) delete baseFlags[MODULE_ID].generated;
-    const stackedFlags = baseFlags;
-    mergePatch(stackedFlags, resolved.flags ?? {});
-    resolved.flags = stackedFlags;
-    if (!resolved.art && base.img) resolved.art = base.img;
-  }
+/**
+ * The rolled ability menu: the budget printed on the budget axis's chosen row.
+ * @param {TemplateSystem} sys
+ * @param {Choices} choices
+ * @returns {MenuPicks}
+ */
+function menuPicksOf(sys, choices) {
+  if (!(sys.menu?.rows ?? []).length) return [];
+  const budgetAxis = getPath(sys.menu, "budgetAxis");
+  const axis = (sys.axes ?? []).find((a) => a.key === budgetAxis);
+  const option = axis?.options?.find((o) => o.key === choices[axis.key]);
+  return rollMenu(sys.menu, option?.menuBudget ?? 0).picks;
+}
 
-  // The rolled ability menu: budget printed on the budget axis's chosen row.
-  let menuPicks = [];
-  if ((sys.menu?.rows ?? []).length) {
-    const axis = (sys.axes ?? []).find((a) => a.key === sys.menu.budgetAxis);
-    const option = axis?.options?.find((o) => o.key === choices[axis.key]);
-    const budget = option?.menuBudget ?? 0;
-    menuPicks = rollMenu(sys.menu, budget).picks;
-  }
-
-  // Description: the option snippets, then the rolled abilities. A resolved
-  // sub-roll rides its ability as a rolled note.
+/**
+ * The description: the option snippets, then the rolled abilities. A resolved
+ * sub-roll rides its ability as a rolled note.
+ * @param {Resolved} resolved
+ * @param {MenuPicks} menuPicks
+ * @returns {string}
+ */
+function biographyOf(resolved, menuPicks) {
   const htmlParts = [...resolved.htmlParts];
   for (const pick of menuPicks) {
-    let part = pick.html || `<p>${pick.label}</p>`;
-    if (pick.subResult) {
-      const s = pick.subResult;
-      part += `<p><em>${s.die}${s.twice ? " ×2" : ""} → ${s.rolls.join(", ")}: ${s.texts.join("; ")}</em></p>`;
-    }
+    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- a blank snippet falls back to the label too
+    let part = pick.html || `<p>${pick.label ?? ""}</p>`;
+    const s = pick.subResult;
+    if (s) part += `<p><em>${s.die}${s.twice ? " ×2" : ""} → ${s.rolls.join(", ")}: ${s.texts.join("; ")}</em></p>`;
     htmlParts.push(part);
   }
-  const biography = htmlParts.join("");
+  return htmlParts.join("");
+}
 
-  const type = outputActorType(sys);
-  const system = resolved.system;
-  if (biography) {
-    system.details = { ...(system.details ?? {}), biography: `${system.details?.biography ?? ""}${biography}` };
-  }
+/**
+ * Append rolled text to the payload's biography.
+ * @param {Patch} system
+ * @param {string} biography
+ */
+function appendBiography(system, biography) {
+  const details = isRecord(system["details"]) ? system["details"] : {};
+  const prior = details["biography"];
+  system["details"] = { ...details, biography: `${typeof prior === "string" ? prior : ""}${biography}` };
+}
 
-  // Actor-level channels from preset options: sheet-extras flags and
-  // prototype-token fragments ride the resolved payload; the provenance flag
-  // is ours and always wins its own key.
-  const prototypeToken = {
+/**
+ * The prototype token's fragments: the art and tint a preset option carries, under the options' own token channel.
+ * @param {Resolved} resolved
+ * @returns {Patch}
+ */
+function prototypeTokenOf(resolved) {
+  return {
     ...(resolved.art || resolved.tint
       ? { texture: { ...(resolved.art ? { src: resolved.art } : {}), ...(resolved.tint ? { tint: resolved.tint } : {}) } }
       : {}),
-    ...(resolved.token ?? {}),
+    ...resolved.token,
   };
-  // A caster level given as a die is rolled here, before the repertoire
-  // listener reads the level, and logged beside the axis choices.
-  const casting = resolved.flags?.[MODULE_ID]?.extras?.spellcasting;
-  if (casting?.levelDie && !Number.isInteger(casting.level)) {
-    const level = rollDice(casting.levelDie);
-    if (level != null) {
-      casting.level = level;
-      log.push({ axis: "casterLevel", option: String(level), source: "rolled", roll: level, die: casting.levelDie });
-    }
-  }
+}
 
-  // A cell that gives a rating and no hit points has them rolled from the
-  // rating, logged like the caster's level.
-  if (resolved.rollHp && system.hp?.hd) {
-    const hp = rollDice(system.hp.hd);
-    if (hp != null) {
-      system.hp = { ...system.hp, value: hp, max: hp };
-      log.push({ axis: "hitPoints", option: String(hp), source: "rolled", roll: hp, die: system.hp.hd });
-    }
-  }
+/**
+ * A caster level given as a die is rolled here, before the repertoire
+ * listener reads the level, and logged beside the axis choices.
+ * @param {Resolved} resolved
+ * @param {LogEntry[]} log
+ */
+function rollCasterLevel(resolved, log) {
+  const casting = getPath(resolved.flags, [MODULE_ID, "extras", "spellcasting"]);
+  if (!isRecord(casting)) return;
+  const levelDie = casting["levelDie"];
+  if (!levelDie || (typeof levelDie !== "string" && typeof levelDie !== "number") || Number.isInteger(casting["level"])) return;
+  const level = rollDice(levelDie);
+  if (level === null) return;
+  casting["level"] = level;
+  log.push({ axis: "casterLevel", option: String(level), source: "rolled", roll: level, die: String(levelDie) });
+}
 
-  // What a generated creature carries beyond its patches is a listener's
-  // to add before the write — a repertoire drawn onto its slot block.
-  const hook = { resolved, template, type, choices };
-  await generateReady(hook);
-  Hooks.callAll(TEMPLATE_HOOKS.RESOLVED, hook);
-  const created = await Actor.create({
+/**
+ * A cell that gives a rating and no hit points has them rolled from the
+ * rating, logged like the caster's level.
+ * @param {Resolved} resolved
+ * @param {LogEntry[]} log
+ */
+function rollHitPoints(resolved, log) {
+  const system = resolved.system;
+  const hp = isRecord(system["hp"]) ? system["hp"] : {};
+  const die = hp["hd"];
+  if (!resolved.rollHp || !die || (typeof die !== "string" && typeof die !== "number")) return;
+  const rolled = rollDice(die);
+  if (rolled === null) return;
+  system["hp"] = { ...hp, value: rolled, max: rolled };
+  log.push({ axis: "hitPoints", option: String(rolled), source: "rolled", roll: rolled, die: String(die) });
+}
+
+/**
+ * The data the generated actor is created from: the resolved payload, filed in the generated folder, with its provenance flag.
+ * @param {{resolved: Resolved, template: Actor.Stored, type: Actor.SubType, choices: Choices, log: LogEntry[], menuPicks: MenuPicks, prototypeToken: Patch}} parts
+ * @returns {Promise<Actor.CreateData>}
+ */
+async function creationData({ resolved, template, type, choices, log, menuPicks, prototypeToken }) {
+  const own = getPath(resolved.flags, MODULE_ID);
+  const templateRef = cookbookId(template);
+  return {
     name: resolved.name || template.name,
     type,
     folder: (await generatedFolder())?.id ?? null,
     ...(resolved.art ? { img: resolved.art } : {}),
     ...(Object.keys(prototypeToken).length ? { prototypeToken } : {}),
-    system,
+    system: resolved.system,
     items: resolved.items,
     flags: {
-      ...(resolved.flags ?? {}),
+      ...resolved.flags,
       [MODULE_ID]: {
-        ...(resolved.flags?.[MODULE_ID] ?? {}),
+        ...(isRecord(own) ? own : {}),
         generated: {
           templateUuid: template.uuid,
           // The family's importer id, so a summoning row that names the family names every creature made from it.
-          ...(cookbookId(template) ? { templateRef: cookbookId(template) } : {}),
+          ...(templateRef ? { templateRef } : {}),
           choices,
           log,
           menu: menuPicks.map((p) => p.label),
         },
       },
     },
-  });
+  };
+}
+
+/**
+ * Build one concrete actor from a template, in the generated folder.
+ *
+ * @param {Actor.Stored} template
+ * @param {object} [opts]
+ * @param {Record<string, string | string[] | null | undefined>} [opts.pins] the Judge's choice per axis key; an axis left out is rolled
+ * @param {Actor.Stored | null} [opts.base] an actor that seeds generation, the template's patches on top
+ * @param {string[]} [opts.noRoll] axis keys that stay unchosen rather than roll where no pin, derive or default settles them
+ * @returns {Promise<Actor.Stored | null>} null when core refused the create
+ */
+export async function generateFromTemplate(template, { pins = {}, base = null, noRoll = [] } = {}) {
+  const sys = systemOf(template);
+  const { choices, log } = chooseAxes(sys, { pinned: pins, baseValues: baseValuesOf(base), bandOf: registryBands(), carryOf: registryCarry(), noRoll });
+  const resolved = resolveActor(sys, choices, { baseName: base?.name ?? "", templateName: template.name });
+  if (base) seedFromBase(resolved, base);
+
+  const menuPicks = menuPicksOf(sys, choices);
+  const biography = biographyOf(resolved, menuPicks);
+  const type = outputActorType(sys);
+  if (biography) appendBiography(resolved.system, biography);
+
+  // Actor-level channels from preset options: sheet-extras flags and
+  // prototype-token fragments ride the resolved payload; the provenance flag
+  // is ours and always wins its own key.
+  const prototypeToken = prototypeTokenOf(resolved);
+  rollCasterLevel(resolved, log);
+  rollHitPoints(resolved, log);
+
+  // What a generated creature carries beyond its patches is a listener's
+  // to add before the write — a repertoire drawn onto its slot block.
+  const hook = { resolved, template, type, choices };
+  await generateReady(hook);
+  Hooks.callAll(TEMPLATE_HOOKS.RESOLVED, hook);
+  if (!isActorType(type)) return null;
+  const created = await Actor.create(await creationData({ resolved, template, type, choices, log, menuPicks, prototypeToken }));
   return created ?? null;
 }

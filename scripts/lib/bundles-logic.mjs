@@ -172,14 +172,25 @@ export function goodsForDrop(sourceData) {
  * `data` with the bundle it came out of stamped on it.
  * @param {object} data
  * @param {string} bundleId
- * @returns {Record<string, unknown>}
+ * @returns {Item.CreateData}
  */
 function stampFrom(data, bundleId) {
-  const copy = /** @type {Record<string, unknown>} */ (structuredClone(data));
-  const flags = isRecord(copy["flags"]) ? copy["flags"] : {};
+  const copy = /** @type {Item.CreateData} */ (structuredClone(data));
+  const flags = isRecord(copy.flags) ? copy.flags : {};
   const own = isRecord(flags[LIB_ID]) ? flags[LIB_ID] : {};
-  copy["flags"] = { ...flags, [LIB_ID]: { ...own, [UNPACKED_FROM]: bundleId } };
+  copy.flags = { ...flags, [LIB_ID]: { ...own, [UNPACKED_FROM]: bundleId } };
   return copy;
+}
+
+/**
+ * The copies an embedded bundle's journal holds, as `planEmbeddedUnpack` wrote
+ * them; none where the journal holds no list.
+ * @param {unknown} journal the bundle's stored journal flag
+ * @returns {Item.CreateData[]}
+ */
+export function journaledCreates(journal) {
+  const held = isRecord(journal) ? journal["creates"] : null;
+  return Array.isArray(held) ? /** @type {Item.CreateData[]} */ (held) : [];
 }
 
 /**
@@ -220,7 +231,7 @@ export function unpackStage(bundle, actorItems) {
  * @param {object[]} goods
  * @param {object[]} actorItems
  * @param {{coinInto?: string | null}} [options]
- * @returns {{updates: object[], creates: object[]}}
+ * @returns {{updates: object[], creates: Item.CreateData[]}}
  */
 export function planEmbeddedUnpack(bundleId, goods, actorItems, { coinInto = null } = {}) {
   const { creates, targetUpdates } = planStackMerge(goods, actorItems, { coinInto });

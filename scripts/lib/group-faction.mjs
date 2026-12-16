@@ -1,3 +1,4 @@
+// @ts-check
 /* global game, foundry, ui */
 /**
  * The faction line of a group's sheet (docs/lib/ORGANISATION.md, "A group's own
@@ -15,8 +16,12 @@ import { MODULE_ID, ORG_LANG_PREFIX } from "./constants.mjs";
 import { factionLineOf, joinFaction, leaveFaction, makeFaction, orgChart, worldFactions } from "./org.mjs";
 import { rankOf } from "./org-chart-ui-logic.mjs";
 import { underOptions } from "./org-tree-logic.mjs";
+import { getPath } from "./dotted-path.mjs";
+import { isRecord } from "./sheet-rows.mjs";
 import { makeLoc } from "./util.mjs";
 import { notifyGuidance } from "./notify.mjs";
+
+/** @typedef {{ok: boolean, reason?: string, name?: string}} Outcome a write of `org.mjs`: its refusal names the document it stopped at, where it has one */
 
 const loc = makeLoc(ORG_LANG_PREFIX);
 
@@ -26,7 +31,7 @@ export const FACTION_DIALOG_CLASSES = ["acks-ui", "acks-extras", "acks-extras-sc
 /**
  * The faction line as the sheet's template reads it, or null where the sheet shows
  * none (a group listed in another group's chart, or inside a group that hosts none).
- * @param {Actor} group
+ * @param {Actor.Implementation} group
  * @param {boolean} editable whether this seat may edit the group, which is what shows the presses
  * @returns {{joined: boolean, name: string, rowLabel: string, canEdit: boolean}|null}
  */
@@ -34,7 +39,8 @@ export function factionView(group, editable) {
   const line = factionLineOf(group);
   if (line.state === "hidden") return null;
   const joined = line.state === "joined";
-  return { joined, name: joined ? (line.faction?.name ?? "") : "", rowLabel: joined ? (line.row?.label ?? "") : "", canEdit: !!editable };
+  const label = getPath(line.row, "label");
+  return { joined, name: joined ? (line.faction?.name ?? "") : "", rowLabel: joined && typeof label === "string" ? label : "", canEdit: editable };
 }
 
 /**
@@ -43,10 +49,15 @@ export function factionView(group, editable) {
  * `notOwner` is the faction's, refused before any plan is made). `verb` is the
  * press, `join` or `leave`, since a write that stopped partway reads differently
  * for each.
+ * @template {Outcome} T
+ * @param {T} result
+ * @param {{fallbackName?: string, verb?: string}} [options]
+ * @returns {T}
  */
 function refusal(result, { fallbackName = "", verb = "join" } = {}) {
-  const reason = result.reason === "failed" ? `failed.${verb}` : result.reason;
+  const reason = result.reason === "failed" ? `failed.${verb}` : (result.reason ?? "other");
   const key = `${ORG_LANG_PREFIX}.refused.${reason}`;
+  // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- a refusal naming a blank document takes the fallback's name
   const message = game.i18n.has(key) ? game.i18n.format(key, { name: result.name || fallbackName }) : loc("refused.other");
   notifyGuidance("warn", message);
   return result;
@@ -55,22 +66,31 @@ function refusal(result, { fallbackName = "", verb = "join" } = {}) {
 /**
  * The Under choices for a faction: its rows as this seat reads them (a hidden row is a Judge's alone),
  * in the chart's reading order, each named as its card names it, with "At the top" first.
- * @param {Actor|undefined} faction
+ * @param {Actor.Implementation|undefined} faction
  */
 function underChoicesOf(faction) {
   return underOptions(faction ? orgChart(faction).rows.map((r) => ({ ...r, rank: rankOf(r) })) : [], loc("faction.underTop"));
 }
 
 /**
+ * Whether a named form control is a select, told by what it is and never by `instanceof`.
+ * @param {Element | RadioNodeList | null | undefined} node
+ * @returns {node is HTMLSelectElement}
+ */
+const isSelect = (node) => Boolean(node && "matches" in node && node.matches("select"));
+
+/**
  * Bind the Faction select to the Under select: a change refills Under with the new faction's rows,
  * "At the top" chosen. Controls are told by what they are, never by `instanceof`, since the dialog may
  * be built by a detached window's document.
+ * @param {{element: HTMLElement}} dialog
+ * @param {Actor.Implementation[]} factions
  */
 function bindUnder(dialog, factions) {
-  const form = dialog?.element?.querySelector?.("form");
-  const faction = form?.elements?.namedItem?.("faction");
-  const under = form?.elements?.namedItem?.("under");
-  if (!faction || !under) return;
+  const form = dialog.element.querySelector("form");
+  const faction = form?.elements.namedItem("faction");
+  const under = form?.elements.namedItem("under");
+  if (!isSelect(faction) || !isSelect(under)) return;
   faction.addEventListener("change", () => {
     const doc = under.ownerDocument;
     under.replaceChildren(
@@ -93,13 +113,21 @@ function bindUnder(dialog, factions) {
  * @returns {{faction: string, under: string}|null}
  */
 export function joinChoiceOf(result) {
-  if (!result || typeof result !== "object" || typeof result.faction !== "string" || !result.faction) return null;
-  return { faction: result.faction, under: typeof result.under === "string" ? result.under : "" };
+  if (!isRecord(result)) return null;
+  const { faction, under } = result;
+  if (typeof faction !== "string" || !faction) return null;
+  return { faction, under: typeof under === "string" ? under : "" };
 }
 
-/** The faction picker's choice, `{faction, under}` (`under` blank for the top), or null where it was cancelled or closed. */
+/**
+ * The faction picker's choice, `{faction, under}` (`under` blank for the top), or null where it was cancelled or closed.
+ * @param {Actor.Implementation[]} factions
+ * @param {string} preselected
+ * @param {Actor.Implementation | undefined} group
+ * @returns {Promise<{faction: string, under: string}|null>}
+ */
 async function askFaction(factions, preselected, group) {
-  const first = factions.find((f) => f.uuid === preselected) ?? factions[0];
+  const first = factions.find((f) => f.uuid === preselected) ?? factions.at(0);
   const content = await foundry.applications.handlebars.renderTemplate(`modules/${MODULE_ID}/templates/lib/group-faction.hbs`, {
     factions: factions.map((f) => ({ uuid: f.uuid, name: f.name, selected: f.uuid === preselected })),
     under: underChoicesOf(first),
@@ -116,13 +144,17 @@ async function askFaction(factions, preselected, group) {
         label: loc("faction.pickPress"),
         default: true,
         callback: (_event, button) => {
-          const uuid = button.form.elements.namedItem("faction")?.value || "";
-          return uuid ? { faction: uuid, under: button.form.elements.namedItem("under")?.value || "" } : { cancelled: true };
+          const faction = button.form?.elements.namedItem("faction");
+          const under = button.form?.elements.namedItem("under");
+          const uuid = isSelect(faction) ? faction.value : "";
+          return uuid ? { faction: uuid, under: isSelect(under) ? under.value : "" } : { cancelled: true };
         },
       },
       { action: "cancel", label: game.i18n.localize("COMMON.Cancel"), callback: () => ({ cancelled: true }) },
     ],
-    render: (_event, dialog) => bindUnder(dialog, factions),
+    render: (_event, dialog) => {
+      bindUnder(dialog, factions);
+    },
   });
   return joinChoiceOf(picked);
 }
@@ -132,7 +164,7 @@ async function askFaction(factions, preselected, group) {
  * dialog's Under select names. A world with none says so and
  * opens nothing; a closed dialog writes nothing. A group a stopped join already
  * wrote to offers that faction first, so a second press completes it.
- * @param {Actor} group
+ * @param {Actor.Implementation} group
  * @returns {Promise<{ok: boolean, reason?: string}|null>} null where nothing was asked or the dialog closed
  */
 export async function pressJoin(group) {
@@ -142,7 +174,8 @@ export async function pressJoin(group) {
     return null;
   }
   const picked = await askFaction(factions, factionLineOf(group).faction?.uuid ?? "", group);
-  const faction = picked ? factions.find((f) => f.uuid === picked.faction) : null;
+  if (!picked) return null;
+  const faction = factions.find((f) => f.uuid === picked.faction);
   if (!faction) return null;
   const result = await joinFaction(group, faction, picked.under);
   if (!result.ok) return refusal(result);
@@ -153,19 +186,19 @@ export async function pressJoin(group) {
 /**
  * Make a faction card from the group and join it. The card is named from the group
  * and its leader is the group's officer where one is set.
- * @param {Actor} group
- * @returns {Promise<{ok: boolean, reason?: string, faction?: Actor}>}
+ * @param {Actor.Implementation} group
+ * @returns {Promise<{ok: boolean, reason?: string, faction?: Actor.Implementation}>}
  */
 export async function pressMakeOwn(group) {
   const result = await makeFaction(group);
   if (!result.ok) return refusal(result);
-  ui.notifications.info(loc("faction.made", { name: group.name, faction: result.faction.name }));
+  ui.notifications.info(loc("faction.made", { name: group.name, faction: result.faction?.name ?? "" }));
   return result;
 }
 
 /**
  * Take the group out of the faction that lists it.
- * @param {Actor} group
+ * @param {Actor.Implementation} group
  * @returns {Promise<{ok: boolean, reason?: string}>}
  */
 export async function pressLeave(group) {
@@ -178,12 +211,13 @@ export async function pressLeave(group) {
 
 /**
  * Open the faction card that lists the group.
- * @param {Actor} group
+ * @param {Actor.Implementation} group
  * @returns {boolean} whether a card was there to open
  */
 export function pressOpen(group) {
   const faction = factionLineOf(group).faction;
   if (!faction) return false;
-  faction.sheet?.render(true);
+  // eslint-disable-next-line @typescript-eslint/no-deprecated -- the card's sheet may be an ApplicationV1 or V2, and `render(true)` is the one form both take
+  void faction.sheet?.render(true);
   return true;
 }

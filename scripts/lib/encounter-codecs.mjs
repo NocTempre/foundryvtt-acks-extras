@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * The codecs of the `encounters` document's engine tables as RollTables of the rules compendium
  * (`table-codecs.mjs`), registered when this file is imported, before `init`.
@@ -27,13 +28,62 @@
  */
 import { MONSTER_RAW_KEYS } from "../importer/encounters-binding.mjs";
 import { hash36 } from "../importer/printed-name.mjs";
+import { isRecord } from "./sheet-rows.mjs";
 import { registerCodec } from "./table-codecs.mjs";
 import {
-  assertUniqueParts, bandResults, bySub, col, dieOf, gridCodec, humanize, indexTable, keyedResults, listsCodec, mainOf, readBands, readCols,
-  readIndex, recordsCodec, resultData, scalarCodec, stampedIn, subName, tableData, tableName, topOf, uuidOf,
+  assertUniqueParts,
+  bandResults,
+  bySub,
+  col,
+  dieOf,
+  gridCodec,
+  humanize,
+  indexTable,
+  keyedResults,
+  listsCodec,
+  mainOf,
+  readBands,
+  readCols,
+  readIndex,
+  recordsCodec,
+  resultData,
+  scalarCodec,
+  stampedIn,
+  subName,
+  tableData,
+  tableName,
+  topOf,
+  uuidOf,
 } from "./table-shapes.mjs";
 
+/** @typedef {import("./table-codecs.mjs").TableCodec} TableCodec */
+/** @typedef {import("./table-codecs.mjs").CodecDoc} CodecDoc */
+/** @typedef {import("./table-codecs.mjs").CodecContext} CodecContext */
+/** @typedef {import("./table-shapes.mjs").Band} Band */
+/** @typedef {import("./table-shapes.mjs").BandSpec} BandSpec */
+/** @typedef {import("./table-shapes.mjs").Row} Row */
+/** @typedef {import("./table-shapes.mjs").ResultOut} ResultOut */
+
 const ENCOUNTERS_DOC = "encounters";
+
+/**
+ * The bands a table member holds, or null where it holds no list.
+ * @param {unknown} held
+ * @returns {Band[] | null}
+ */
+function bandsOf(held) {
+  if (!Array.isArray(held)) return null;
+  /** @type {unknown[]} */
+  const list = held;
+  return /** @type {Band[]} */ (list);
+}
+
+/**
+ * A record of a table's JSON, or an empty one where the member is no record.
+ * @param {unknown} held
+ * @returns {Record<string, unknown>}
+ */
+const recordIn = (held) => (isRecord(held) ? held : {});
 
 /** The outcomes a territory throw lands on: the keys of `ENCOUNTER_OUTCOMES` in `formation/encounters.mjs`. */
 export const OUTCOME_KEYS = Object.freeze(["columnShift", "none", "civilized", "monster", "dangerousTerrain", "valuableTerrain", "uniqueTerrain"]);
@@ -49,19 +99,31 @@ export const MONSTER_TERRAINS = Object.freeze(Object.values(MONSTER_RAW_KEYS));
 
 /* ------------------------- evasion and visibility ------------------------- */
 
+/** @type {BandSpec} */
 const EVASION_BAND = { cols: ["target"], nullOpen: true };
 
-/** `evasion`: a table per terrain of the party's size bands and the target each sets, none rolled, under an index. */
+/**
+ * `evasion`: a table per terrain of the party's size bands and the target each sets, none rolled, under an index.
+ * @type {TableCodec}
+ */
 const evasionCodec = {
   columns: [col("target", "integer")],
   rolled: false,
+  /**
+   * @param {unknown} table
+   * @param {CodecContext} [ctx]
+   */
   toDocs(table, ctx = {}) {
     const name = tableName("evasion");
-    const keys = Object.keys(table ?? {}).filter((k) => Array.isArray(table[k]));
-    const subs = keys.map((k) => ({ subKey: k, data: tableData({ name: subName(name, k), formula: dieOf(topOf(table[k])), results: bandResults(table[k], EVASION_BAND) }) }));
-    return [...subs, indexTable({ name, entries: keys.map((key) => ({ key })), uuidFor: (key) => uuidOf(ctx, key) })];
+    const lists = Object.entries(recordIn(table)).flatMap(([key, held]) => {
+      const bands = bandsOf(held);
+      return bands ? [{ key, bands }] : [];
+    });
+    const subs = lists.map(({ key, bands }) => ({ subKey: key, data: tableData({ name: subName(name, key), formula: dieOf(topOf(bands)), results: bandResults(bands, EVASION_BAND) }) }));
+    return [...subs, indexTable({ name, entries: lists.map(({ key }) => ({ key })), uuidFor: (key) => uuidOf(ctx, key) })];
   },
   fromDocs(docs, read) {
+    /** @type {Record<string, unknown>} */
     const out = {};
     for (const { part, sub } of readIndex(docs)) out[part] = readBands(sub, read, EVASION_BAND);
     return out;
@@ -71,23 +133,34 @@ const evasionCodec = {
 /** The `visibility` keys held as band and as keyed sub-tables; every other key is a figure of the main table. */
 const VISIBILITY_BANDS = Object.freeze(["formationScale"]);
 const VISIBILITY_KEYED = Object.freeze(["headCounts"]);
+/** @type {BandSpec} */
 const VISIBILITY_BAND = { cols: ["pct"], nullOpen: true };
 
+/**
+ * Whether a table member is a single figure, not a list or a record.
+ * @param {unknown} v
+ * @returns {boolean}
+ */
 const isFigure = (v) => !Array.isArray(v) && !(v && typeof v === "object");
 
+/** @type {TableCodec} */
 const visibilityCodec = {
   columns: [col("value", "number"), col("pct", "integer")],
   rolled: false,
+  /** @param {unknown} table */
   toDocs(table) {
     const name = tableName("visibility");
-    const figures = Object.entries(table ?? {}).filter(([, v]) => isFigure(v)).map(([key, value]) => ({ key, row: { value } }));
+    const held = recordIn(table);
+    const figures = Object.entries(held).filter(([, v]) => isFigure(v)).map(([key, value]) => ({ key, row: { value } }));
+    /** @type {CodecDoc[]} */
     const out = [{ subKey: null, data: tableData({ name, formula: dieOf(figures.length), results: keyedResults(figures) }) }];
     for (const key of VISIBILITY_BANDS) {
-      if (Array.isArray(table?.[key])) out.push({ subKey: key, data: tableData({ name: subName(name, key), formula: dieOf(topOf(table[key])), results: bandResults(table[key], VISIBILITY_BAND) }) });
+      const bands = bandsOf(held[key]);
+      if (bands) out.push({ subKey: key, data: tableData({ name: subName(name, key), formula: dieOf(topOf(bands)), results: bandResults(bands, VISIBILITY_BAND) }) });
     }
     for (const key of VISIBILITY_KEYED) {
-      const v = table?.[key];
-      if (!v || typeof v !== "object" || Array.isArray(v)) continue;
+      const v = held[key];
+      if (!isRecord(v)) continue;
       const entries = Object.entries(v).map(([k, value]) => ({ key: k, row: { value } }));
       out.push({ subKey: key, data: tableData({ name: subName(name, key), formula: dieOf(entries.length), results: keyedResults(entries) }) });
     }
@@ -96,6 +169,7 @@ const visibilityCodec = {
   fromDocs(docs, read) {
     const subs = bySub(docs);
     const main = subs.get(null);
+    /** @type {Record<string, unknown>} */
     const out = {};
     for (const { part, result } of stampedIn(main)) out[part] = read.cell(main, result, "value");
     for (const key of VISIBILITY_BANDS) if (subs.has(key)) out[key] = readBands(subs.get(key), read, VISIBILITY_BAND);
@@ -110,22 +184,39 @@ const visibilityCodec = {
 
 /* ------------------------- single-table shapes ------------------------- */
 
-/** `lairSubstitution`: a rolled band list, the kind a lair throw becomes. */
-const LAIR_BAND = { text: (b) => humanize(b.kind), cols: ["kind"] };
+/**
+ * A band's field as the words of its row.
+ * @param {Band} band
+ * @param {string} field
+ * @returns {string}
+ */
+const wordsOf = (band, field) => humanize(band?.[field]);
+
+/**
+ * `lairSubstitution`: a rolled band list, the kind a lair throw becomes.
+ * @type {BandSpec}
+ */
+const LAIR_BAND = { text: (b) => wordsOf(b, "kind"), cols: ["kind"] };
+/** @type {TableCodec} */
 const lairSubstitutionCodec = {
-  columns: [col("kind", "choice", LAIR_KINDS)],
+  columns: [col("kind", "choice", [...LAIR_KINDS])],
   rolled: true,
+  /** @param {unknown} table */
   toDocs(table) {
-    const bands = Array.isArray(table) ? table : [];
+    const bands = bandsOf(table) ?? [];
     return [{ subKey: null, data: tableData({ name: tableName("lairSubstitution"), formula: dieOf(topOf(bands)), results: bandResults(bands, LAIR_BAND) }) }];
   },
   fromDocs: (docs, read) => readBands(mainOf(docs), read, LAIR_BAND),
 };
 
-/** `lesserTerrainShare`: a bare integer, one row whose part is `value`. */
+/**
+ * `lesserTerrainShare`: a bare integer, one row whose part is `value`.
+ * @type {TableCodec}
+ */
 const lesserTerrainShareCodec = {
   columns: [col("value", "integer")],
   rolled: false,
+  /** @param {unknown} table */
   toDocs: (table) => [{ subKey: null, data: tableData({ name: tableName("lesserTerrainShare"), formula: dieOf(1), results: keyedResults([{ key: "value", row: { value: table } }]) }) }],
   fromDocs(docs, read) {
     const main = mainOf(docs);
@@ -136,16 +227,20 @@ const lesserTerrainShareCodec = {
 
 /** `monsterStandIns`: one row per (terrain, label), the label in `nameKey` and the row's part a hash of the pair. */
 const STAND_IN_FIELDS = ["as", "die", "elsewhere"];
+/** @type {TableCodec} */
 const monsterStandInsCodec = {
-  columns: [col("terrain", "choice", MONSTER_TERRAINS), col("nameKey", "string"), col("as", "string"), col("die", "integer"), col("elsewhere", "boolean")],
+  columns: [col("terrain", "choice", [...MONSTER_TERRAINS]), col("nameKey", "string"), col("as", "string"), col("die", "integer"), col("elsewhere", "boolean")],
   rolled: false,
+  /** @param {unknown} table */
   toDocs(table) {
+    /** @type {ResultOut[]} */
     const results = [];
     let at = 0;
-    for (const [terrain, labels] of Object.entries(table ?? {})) {
-      for (const [nameKey, stand] of Object.entries(labels ?? {})) {
+    for (const [terrain, labels] of Object.entries(recordIn(table))) {
+      for (const [nameKey, stand] of Object.entries(recordIn(labels))) {
         at += 1;
-        results.push(resultData({ part: hash36(`${terrain}|${nameKey}`), range: [at, at], row: { terrain, nameKey, ...Object.fromEntries(STAND_IN_FIELDS.map((f) => [f, stand?.[f]])) } }));
+        const fields = recordIn(stand);
+        results.push(resultData({ part: hash36(`${terrain}|${nameKey}`), range: [at, at], row: { terrain, nameKey, ...Object.fromEntries(STAND_IN_FIELDS.map((f) => [f, fields[f]])) } }));
       }
     }
     assertUniqueParts("encounters.monsterStandIns", results);
@@ -153,11 +248,12 @@ const monsterStandInsCodec = {
   },
   fromDocs(docs, read) {
     const main = mainOf(docs);
+    /** @type {Record<string, Record<string, Row>>} */
     const out = {};
     for (const { result } of stampedIn(main)) {
       const terrain = read.cell(main, result, "terrain");
       const nameKey = read.cell(main, result, "nameKey");
-      if (terrain === null || nameKey === null) continue;
+      if (typeof terrain !== "string" || typeof nameKey !== "string") continue;
       (out[terrain] ??= {})[nameKey] = readCols(main, result, read, STAND_IN_FIELDS);
     }
     return out;
@@ -166,11 +262,25 @@ const monsterStandInsCodec = {
 
 /* ------------------------- registration ------------------------- */
 
-const reg = (tableId, codec) => registerCodec(`${ENCOUNTERS_DOC}.${tableId}`, codec);
+/**
+ * Register one encounters table's codec.
+ * @param {string} tableId
+ * @param {TableCodec} codec
+ */
+const reg = (tableId, codec) => {
+  registerCodec(`${ENCOUNTERS_DOC}.${tableId}`, codec);
+};
 
-reg("territory", gridCodec("territory", { band: { text: (b) => humanize(b.outcome), cols: ["outcome"] }, columns: [col("outcome", "choice", OUTCOME_KEYS)] }));
-reg("rarity", gridCodec("rarity", { band: { text: (b) => humanize(b.rarity), cols: ["rarity"] }, columns: [col("rarity", "choice", MONSTER_RARITY_KEYS)] }));
-const NAMED = { text: (b) => b.name, textKey: "name" };
+reg("territory", gridCodec("territory", { band: { text: (b) => wordsOf(b, "outcome"), cols: ["outcome"] }, columns: [col("outcome", "choice", [...OUTCOME_KEYS])] }));
+reg("rarity", gridCodec("rarity", { band: { text: (b) => wordsOf(b, "rarity"), cols: ["rarity"] }, columns: [col("rarity", "choice", [...MONSTER_RARITY_KEYS])] }));
+/** @type {BandSpec} */
+const NAMED = {
+  text: (b) => {
+    const name = b?.["name"];
+    return typeof name === "string" ? name : "";
+  },
+  textKey: "name",
+};
 reg("civilized", gridCodec("civilized", { band: NAMED }));
 for (const terrain of MONSTER_TERRAINS) reg(`monsters.${terrain}`, gridCodec(`monsters.${terrain}`, { band: NAMED }));
 reg("terrainSubTables", gridCodec("terrainSubTables", { band: NAMED, ownDie: true }));
