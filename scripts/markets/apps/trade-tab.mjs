@@ -625,8 +625,9 @@ export function gateQuoteHtml(location, trader, declaration) {
  * those in the holds of `vehicles`, each hold's rows shown only while its
  * vehicle is ticked, and another member's packs only while the trader enters
  * as the party (`gateHolders`). Each load can be marked smuggled. It also
- * lists the items those members carry that can be brought to sell
- * (`saleCandidates`), each declared for sale or smuggled in to sell. One tick
+ * lists, in a closed group of their own, the items those members carry that
+ * can be brought to sell (`saleCandidates`), each declared for sale or
+ * smuggled in to sell. One tick
  * sneaks the whole party in.
  */
 function goodsFieldset(location, trader, vehicles, aboard, separately) {
@@ -643,6 +644,7 @@ function goodsFieldset(location, trader, vehicles, aboard, separately) {
     return `<div class="acks-extras-markets-good"${where}>${inner}</div>`;
   };
   const rows = [];
+  const gear = [];
   for (const r of manifestOf([...members, ...vehicles], { traderUuid: members.map((a) => a.uuid) }).rows) {
     const key = goodKey(r.holderUuid, r.itemId);
     rows.push(row(`<span>${esc(r.label)}, ${Math.round(r.stones * 100) / 100} st <span class="hint">${esc(r.holderName)}</span></span>${smuggle(key, r.label)}`, r.holderUuid));
@@ -651,11 +653,15 @@ function goodsFieldset(location, trader, vehicles, aboard, separately) {
     for (const c of saleCandidates(member)) {
       const key = goodKey(member.uuid, c.itemId);
       const sale = `<label class="checkbox"><input type="checkbox" name="forSale" value="${key}" aria-label="${esc(loc("ventures.goods.forSaleLabel", { label: c.name }))}"> ${loc("ventures.goods.forSale")}</label>`;
-      rows.push(row(`<span>${esc(c.name)}${c.quantity > 1 ? ` ×${c.quantity}` : ""} <span class="hint">${esc(member.name)}</span></span>${sale}${smuggle(key, c.name)}`, member.uuid));
+      gear.push(row(`<span>${esc(c.name)}${c.quantity > 1 ? ` ×${c.quantity}` : ""} <span class="hint">${esc(member.name)}</span></span>${sale}${smuggle(key, c.name)}`, member.uuid));
     }
   }
+  // Carried gear sits in its own closed group, so the block reads as trade goods first.
+  const gearGroup = gear.length
+    ? `<details class="acks-extras-markets-gear"><summary>${loc("ventures.goods.gearLegend")}</summary><p class="hint">${loc("ventures.goods.gearHint")}</p>${gear.join("")}</details>`
+    : "";
   return `<fieldset class="acks-extras-markets-goods"><legend>${loc("ventures.goods.legend")}</legend>
-    <p class="hint">${loc("ventures.goods.hint")}</p>${rows.join("") || `<p class="hint">${loc("ventures.goods.none")}</p>`}
+    <p class="hint">${loc("ventures.goods.hint")}</p>${rows.join("") || `<p class="hint">${loc("ventures.goods.none")}</p>`}${gearGroup}
     <label class="checkbox"><input type="checkbox" name="sneak"> ${loc("ventures.goods.sneak")}</label></fieldset>`;
 }
 

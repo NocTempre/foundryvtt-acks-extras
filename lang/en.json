@@ -11161,6 +11161,8 @@
   "ACKS-MARKETS.ventures.goods.smuggleLabel": "{label}: smuggled",
   "ACKS-MARKETS.ventures.goods.forSale": "Brought to sell",
   "ACKS-MARKETS.ventures.goods.forSaleLabel": "{label}: brought to sell",
+  "ACKS-MARKETS.ventures.goods.gearLegend": "Gear to sell",
+  "ACKS-MARKETS.ventures.goods.gearHint": "Carried gear a member may declare for sale here.",
   "ACKS-MARKETS.ventures.goods.sneak": "The party sneaks in: no toll, and everything it brings is smuggled",
   "ACKS-MARKETS.ventures.quote.legend": "At the gate",
   "ACKS-MARKETS.ventures.quote.toll": "Toll: {gp}gp on {stone} st of capacity",
