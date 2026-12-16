@@ -103,7 +103,7 @@ export function openPilesOf(sheet) {
  * @param {Element | null | undefined} target
  * @returns {Item.Stored | null}
  */
-export function gearItemOf(sheet, target) {
+function gearItemOf(sheet, target) {
   const id = near(target, "[data-item-id]")?.dataset["itemId"];
   return id ? (sheet.actor.items.get(id) ?? null) : null;
 }

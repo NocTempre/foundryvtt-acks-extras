@@ -193,14 +193,14 @@ export const asItem = (item) => /** @type {Item} */ (/** @type {unknown} */ (ite
  * @param {Item.Stored[]} items
  * @returns {Item[]}
  */
-export const asItems = (items) => /** @type {Item[]} */ (/** @type {unknown} */ (items));
+const asItems = (items) => /** @type {Item[]} */ (/** @type {unknown} */ (items));
 
 /**
  * The seat's user as the class instance a permission test takes (`asActor`).
  * @param {User.Stored} user
  * @returns {User}
  */
-export const asUser = (user) => /** @type {User} */ (/** @type {unknown} */ (user));
+const asUser = (user) => /** @type {User} */ (/** @type {unknown} */ (user));
 
 /**
  * Whether this seat's user is the Judge; false while `game.user` is not set.

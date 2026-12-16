@@ -41,7 +41,7 @@ import { clampPct, xpBar, hpCell, acCell, moveCell, partyCell, saveCells, resolv
 import { groupByCast, groupBySpell } from "../lib/summons-logic.mjs";
 
 export {
-  RAIL_ROWS, signed, xpBar, hpCell, nextAcMode, acCell, slowedTone, moveCell, partyCell, saveCells, resolveTab, effectivePins, togglePin, loadBar,
+  RAIL_ROWS, signed, xpBar, hpCell, nextAcMode, acCell, slowedTone, moveCell, partyCell, saveCells, resolveTab, effectivePins, togglePin,
 } from "../lib/frame-model.mjs";
 
 /**
