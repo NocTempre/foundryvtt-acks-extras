@@ -1,3 +1,4 @@
+// @ts-check
 /* global CONFIG */
 /**
  * Core patch: `AcksCombat#manageGroup`, the tracker's group control, keeps each
@@ -55,6 +56,14 @@
  */
 import { MODULE_ID } from "../constants.mjs";
 import { tokenlessNames, noticeOnce } from "./tokenless-combat.mjs";
+import { isRecord } from "../sheet-rows.mjs";
+
+/** @typedef {{token?: {id?: string | null} | null, tokenId?: string | null, actor?: {system?: {initiative?: {value?: unknown}}} | null} | null | undefined} GroupCombatant */
+/** @typedef {(scope: string, key: string, value: unknown, ...rest: unknown[]) => unknown} SetFlag */
+/** @typedef {{id?: string | null, combatants?: (Iterable<GroupCombatant> & {values?: () => Iterable<GroupCombatant>}) | null, setFlag: SetFlag}} GroupCombat A combat as the group control reads it. */
+/** @typedef {{id?: string} | null | undefined} PassedToken */
+/** @typedef {(this: GroupCombat, ...args: ManageGroupArgs) => unknown} ManageGroup */
+/** @typedef {[tokens?: PassedToken[], ...rest: unknown[]]} ManageGroupArgs */
 
 /** The wrapped method's path, as libWrapper takes it. */
 const TARGET = "CONFIG.Combat.documentClass.prototype.manageGroup";
@@ -63,16 +72,44 @@ const TARGET = "CONFIG.Combat.documentClass.prototype.manageGroup";
 const SCOPE = "acks";
 const KEY = "groups";
 
-/** The combat classes already patched, so a second install adds no second layer. */
+/** @type {WeakSet<object>} The combat classes already patched, so a second install adds no second layer. */
 const installed = new WeakSet();
 
-/** `combatant.actor.system.initiative.value`, or null when the combatant has no such number. */
+/**
+ * Core's config, read for the Combat document class, which is absent before the system sets it.
+ * @returns {{Combat?: {documentClass?: {prototype?: Combat}}}}
+ */
+function combatConfig() {
+  return CONFIG;
+}
+
+/**
+ * A stored group's `tokens` list, or null when the entry is not a group with one.
+ * @param {unknown} group
+ * @returns {unknown[] | null}
+ */
+function tokenListOf(group) {
+  if (!isRecord(group)) return null;
+  const tokens = group["tokens"];
+  return Array.isArray(tokens) ? tokens : null;
+}
+
+/**
+ * `combatant.actor.system.initiative.value`, or null when the combatant has no such number.
+ * @param {GroupCombatant} combatant
+ * @returns {number | null}
+ */
 function initiativeOf(combatant) {
   const value = combatant?.actor?.system?.initiative?.value;
   return typeof value === "number" ? value : null;
 }
 
-/** The lowest initiative value among the combatants standing for these token ids, or null when none resolves. */
+/**
+ * The lowest initiative value among the combatants standing for these token ids, or null when none resolves.
+ * @param {GroupCombatant[]} combatants
+ * @param {Iterable<unknown>} tokenIds
+ * @returns {number | null}
+ */
 function lowestOf(combatants, tokenIds) {
   const ids = new Set(tokenIds);
   const values = combatants
@@ -88,20 +125,24 @@ function lowestOf(combatants, tokenIds) {
  * for a group): the same array when nothing is stale, else a copy. A group with no
  * dead id keeps its place, its initiative and its bonus, whatever its token count;
  * a group of any other shape is passed through.
- * @param {Combat} combat
- * @param {Array} groups the list the system is writing
+ * @param {GroupCombat} combat
+ * @param {unknown[]} groups the list the system is writing
+ * @returns {unknown[]}
  */
 function pruned(combat, groups) {
+  /** @type {Set<unknown>} */
   const held = new Set(Array.from(combat.combatants ?? []).map((c) => c?.token?.id ?? c?.tokenId));
   let changed = false;
+  /** @type {unknown[]} */
   const out = [];
   for (const g of groups) {
-    if (!g || !Array.isArray(g.tokens) || g.tokens.every((id) => held.has(id))) {
+    const all = tokenListOf(g);
+    if (!isRecord(g) || !all || all.every((id) => held.has(id))) {
       out.push(g);
       continue;
     }
     changed = true;
-    const tokens = g.tokens.filter((id) => held.has(id));
+    const tokens = all.filter((id) => held.has(id));
     if (tokens.length > 1) out.push({ ...g, tokens });
   }
   return changed ? out : groups;
@@ -110,23 +151,23 @@ function pruned(combat, groups) {
 /**
  * The stored list with each group's bonus put right: the same array when no
  * group needs it, else a copy with only the corrected groups replaced.
- * @param {Combat} combat
- * @param {Array} groups the list the system is writing
- * @param {Array<{id: string}>} passed the tokens the call was made with
+ * @param {GroupCombat} combat
+ * @param {unknown[]} groups the list the system is writing
+ * @param {PassedToken[]} passed the tokens the call was made with
+ * @returns {unknown[]}
  */
 function corrected(combat, groups, passed) {
   const combatants = Array.from(combat.combatants ?? []);
   const lowestPassed = lowestOf(combatants, passed.map((t) => t?.id));
   if (lowestPassed === null) return groups;
-  let changed = false;
   const out = groups.map((g) => {
-    if (!g || !Array.isArray(g.tokens) || !("initiativeBonus" in g) || g.initiativeBonus !== lowestPassed) return g;
-    const own = lowestOf(combatants, g.tokens);
-    if (own === null || own === g.initiativeBonus) return g;
-    changed = true;
+    const all = tokenListOf(g);
+    if (!isRecord(g) || !all || !("initiativeBonus" in g) || g["initiativeBonus"] !== lowestPassed) return g;
+    const own = lowestOf(combatants, all);
+    if (own === null || own === g["initiativeBonus"]) return g;
     return { ...g, initiativeBonus: own };
   });
-  return changed ? out : groups;
+  return out.some((g, i) => g !== groups[i]) ? out : groups;
 }
 
 /**
@@ -141,6 +182,10 @@ function corrected(combat, groups, passed) {
  * system's own refusals do. The initiative wrap sends such a combat's rolls to
  * Foundry's roll, which makes no groups, so a group made there would never be
  * rolled as one.
+ * @this {GroupCombat}
+ * @param {(...args: ManageGroupArgs) => unknown} wrapped
+ * @param {ManageGroupArgs} args
+ * @returns {unknown}
  */
 function onManageGroup(wrapped, ...args) {
   if (tokenlessNames(this).length) {
@@ -149,22 +194,25 @@ function onManageGroup(wrapped, ...args) {
   }
   const real = this.setFlag;
   const prior = Object.getOwnPropertyDescriptor(this, "setFlag");
+  /** @type {unknown} */
   let written = null;
   Object.defineProperty(this, "setFlag", {
     configurable: true,
     writable: true,
+    /** @type {SetFlag} */
     value: (scope, key, value, ...rest) => {
       if (scope !== SCOPE || key !== KEY || !Array.isArray(value)) return real.call(this, scope, key, value, ...rest);
       written = real.call(this, scope, key, corrected(this, pruned(this, value), args[0] ?? []), ...rest);
       return written;
     },
   });
+  /** @type {unknown} */
   let out;
   try {
     out = wrapped(...args);
   } finally {
     if (prior) Object.defineProperty(this, "setFlag", prior);
-    else delete this.setFlag;
+    else Reflect.deleteProperty(this, "setFlag");
   }
   return written ? Promise.resolve(out).then(() => written) : out;
 }
@@ -175,7 +223,7 @@ function onManageGroup(wrapped, ...args) {
  * a toggle for the broken state. A second call adds no second layer.
  */
 export function installGroupInitiativePatch() {
-  const proto = CONFIG.Combat?.documentClass?.prototype;
+  const proto = /** @type {{manageGroup?: ManageGroup} | undefined} */ (combatConfig().Combat?.documentClass?.prototype);
   if (typeof proto?.manageGroup !== "function") {
     console.warn(`${MODULE_ID} | no Combat#manageGroup to wrap; a second group may take the first's initiative modifier and a caller cannot wait on the group control.`);
     return;
@@ -187,7 +235,12 @@ export function installGroupInitiativePatch() {
     return;
   }
   const original = proto.manageGroup;
-  proto.manageGroup = function (...args) {
+  /**
+   * @this {GroupCombat}
+   * @param {ManageGroupArgs} args
+   * @returns {unknown}
+   */
+  proto.manageGroup = function manageGroup(...args) {
     return onManageGroup.call(this, (...a) => original.apply(this, a), ...args);
   };
 }

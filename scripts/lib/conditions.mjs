@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Conditions: the catalogue, and the math it performs. The catalogue is
  * Appendix B (RR 507-515) and the states a combatant declares or takes up in a
@@ -45,7 +46,16 @@ export const CONDITIONS_TABLE = "modifiers";
  * the single things a rule withholds while leaving the others.
  */
 export const ACTS = Object.freeze([
-  "act", "attack", "missile", "cast", "move", "speak", "run", "charge", "forceMarch", "naturalHealing",
+  "act",
+  "attack",
+  "missile",
+  "cast",
+  "move",
+  "speak",
+  "run",
+  "charge",
+  "forceMarch",
+  "naturalHealing",
 ]);
 
 /** The three ways an attack throw is made, as a modifier's `scope` names them. */
@@ -93,8 +103,57 @@ const CAST_FAIL_ARCANE = Object.freeze({ kind: "arcane", die: CAST_FAIL_DIE, edg
  *             applied.
  *  - `unless` a condition that supersedes this row: on the same creature,
  *             or on whoever gave the creature the state.
+ *
+ * @param {string} on
+ * @param {string} slot
+ * @param {Omit<ConditionMod, "on" | "slot">} [extra]
+ * @returns {Readonly<ConditionMod>}
  */
 const row = (on, slot, extra = {}) => Object.freeze({ on, slot, ...extra });
+
+/** @typedef {"melee"|"missile"|"thrown"} AttackKind */
+
+/**
+ * One `row` of a condition's `mods`.
+ * @typedef {object} ConditionMod
+ * @property {string} on
+ * @property {string} slot
+ * @property {"against"} [side]
+ * @property {readonly string[]} [scope]
+ * @property {readonly string[]} [saves]
+ * @property {"stack"|"extraCause"} [per]
+ * @property {string} [when]
+ * @property {string} [unless]
+ */
+
+/**
+ * A condition's `castFail` spec.
+ * @typedef {object} CastFailSpec
+ * @property {string} kind
+ * @property {string} die
+ * @property {string} edge
+ * @property {string} raw
+ */
+
+/**
+ * One catalogue row, by the fields documented on `CONDITIONS`.
+ * @typedef {object} Condition
+ * @property {string} [label]
+ * @property {string} [img]
+ * @property {boolean} [state]
+ * @property {readonly string[]} [implies]
+ * @property {readonly string[]} [forbids]
+ * @property {readonly string[]} [shuts]
+ * @property {string} [exposes]
+ * @property {"turn"|"combat"} [ends]
+ * @property {boolean} [given]
+ * @property {readonly string[]} [lost]
+ * @property {readonly string[]} [shields]
+ * @property {readonly string[]} [autoHit]
+ * @property {boolean} [noMorale]
+ * @property {Readonly<CastFailSpec>} [castFail]
+ * @property {readonly Readonly<ConditionMod>[]} [mods]
+ */
 
 /**
  * The conditions, keyed by status id. An id the system ships in
@@ -132,64 +191,82 @@ const row = (on, slot, extra = {}) => Object.freeze({ on, slot, ...extra });
  *             highest result on which the spell fails (`castFailOf`); `raw`
  *             is the importer's raw table the two are read from, whose
  *             recorded page is the figures' page.
+ *
+ * @type {Readonly<Record<string, Readonly<Condition>>>}
  */
 export const CONDITIONS = Object.freeze({
-  beholding: {},
-  berserk: {
-    shuts: ["cowering", "faltering", "frightened"], noMorale: true, ends: "combat",
+  "beholding": {},
+  "berserk": {
+    shuts: ["cowering", "faltering", "frightened"],
+    noMorale: true,
+    ends: "combat",
     // The melee and missile throws are core's Active Effect; the thrown throw is the module's.
     mods: [row("attack", "attack", { scope: THROWN })],
   },
-  bewitched: {},
-  blessed: {
+  "bewitched": {},
+  "blessed": {
     mods: [row("morale", "all"), row("save", "all", { when: "fear" })],
   },
-  blinded: {
+  "blinded": {
     shuts: ["beholding"],
     forbids: ["missile"],
     mods: [
-      row("surprise", "surprise"), row("throw", "proficiency", { when: "sight" }), row("speedFactor", "speedFactor"),
+      row("surprise", "surprise"),
+      row("throw", "proficiency", { when: "sight" }),
+      row("speedFactor", "speedFactor"),
     ],
   },
-  burning: {},
+  "burning": {},
   // A spell declared before initiative (RR 291, 293). Declaring one ends what
   // a Defend action gave (RR 294), which is the `unless` on those rows.
-  casting: { label: "Casting", img: "icons/svg/book.svg", state: true, ends: "turn", lost: HURT_OR_FAILED },
-  charging: { implies: ["disordered"], ends: "turn" },
-  choking: { forbids: ["act", "speak"] },
-  clambering: {
+  "casting": { label: "Casting", img: "icons/svg/book.svg", state: true, ends: "turn", lost: HURT_OR_FAILED },
+  "charging": { implies: ["disordered"], ends: "turn" },
+  "choking": { forbids: ["act", "speak"] },
+  "clambering": {
     exposes: "vulnerable",
     mods: [row("attack", "attack", { when: "source" }), row("attack", "against", { side: "against", when: "source" })],
   },
-  concentrating: { lost: HURT_OR_FAILED },
+  "concentrating": { lost: HURT_OR_FAILED },
   "concentrating-and-stationary": { lost: HURT_OR_FAILED },
   // A readied attack made against a charge (RR 295). It leaves its maker
   // Disordered, whose Armor Class figure is the system's effect.
-  countercharging: {
-    label: "Countercharging", img: "icons/svg/jump.svg", state: true, implies: ["disordered"], ends: "turn",
+  "countercharging": {
+    label: "Countercharging",
+    img: "icons/svg/jump.svg",
+    state: true,
+    implies: ["disordered"],
+    ends: "turn",
     mods: [row("attack", "attack")],
   },
   // Cover comes in two grades (RR 297, 303); the chest-high grade supersedes the waist-high.
   "cover-waist-high": {
-    label: "Cover, waist-high", img: "icons/svg/wall-direction.svg", state: true,
+    label: "Cover, waist-high",
+    img: "icons/svg/wall-direction.svg",
+    state: true,
     mods: [
       row("attack", "against", { side: "against", scope: MISSILE_THROWN, unless: "cover-chest-high" }),
       row("save", "blast", { saves: BLAST, unless: "cover-chest-high" }),
     ],
   },
   "cover-chest-high": {
-    label: "Cover, chest-high", img: "icons/svg/castle.svg", state: true,
+    label: "Cover, chest-high",
+    img: "icons/svg/castle.svg",
+    state: true,
     mods: [row("attack", "against", { side: "against", scope: MISSILE_THROWN }), row("save", "blast", { saves: BLAST })],
   },
-  cowering: { implies: ["vulnerable"], forbids: ["act"] },
-  deafened: {
+  "cowering": { implies: ["vulnerable"], forbids: ["act"] },
+  "deafened": {
     mods: [row("surprise", "surprise"), row("throw", "proficiency", { when: "voice" })],
   },
   // The Defend action (RR 294), on whoever it protects: the defender, or the
   // ally it stands beside. The melee figure is the action's own; the other
   // three wait on a shield, read at the roll (`shieldOf`).
-  defending: {
-    label: "Defending", img: "icons/svg/tower.svg", state: true, ends: "turn", given: true,
+  "defending": {
+    label: "Defending",
+    img: "icons/svg/tower.svg",
+    state: true,
+    ends: "turn",
+    given: true,
     mods: [
       row("ac", "melee", { scope: MELEE, unless: "casting" }),
       row("ac", "thrown", { scope: THROWN, when: "shield", unless: "casting" }),
@@ -197,122 +274,127 @@ export const CONDITIONS = Object.freeze({
       row("save", "blast", { saves: BLAST, when: "shield", unless: "casting" }),
     ],
   },
-  dehydrated: { forbids: ["forceMarch", "naturalHealing"] },
+  "dehydrated": { forbids: ["forceMarch", "naturalHealing"] },
   // Holding an initiative for later in the round (RR 292). The system's
   // tracker sets and clears it.
-  delayed: {},
+  "delayed": {},
   // `diseased` and `frostbitten` are marks the weather leaves (RR 277-279), not
   // Appendix B entries: they carry no figures and forbid nothing, and name a
   // body the Judge resolves from the book.
-  diseased: { label: "Diseased", img: "icons/svg/pill.svg", state: true },
-  disfavored: { castFail: CAST_FAIL_DIVINE },
-  disordered: { ends: "turn" },
-  dominated: {},
-  drowning: { implies: ["vulnerable"], forbids: ["act"] },
-  enervated: {},
-  engaged: { forbids: ["charge"] },
-  enlarged: { mods: [row("attack", "attack", { scope: MELEE })] },
-  enslaved: {},
-  enthralled: { forbids: ["attack", "cast", "speak"] },
-  faltering: {
+  "diseased": { label: "Diseased", img: "icons/svg/pill.svg", state: true },
+  "disfavored": { castFail: CAST_FAIL_DIVINE },
+  "disordered": { ends: "turn" },
+  "dominated": {},
+  "drowning": { implies: ["vulnerable"], forbids: ["act"] },
+  "enervated": {},
+  "engaged": { forbids: ["charge"] },
+  "enlarged": { mods: [row("attack", "attack", { scope: MELEE })] },
+  "enslaved": {},
+  "enthralled": { forbids: ["attack", "cast", "speak"] },
+  "faltering": {
     mods: [
-      row("attack", "all", { when: "source" }), row("throw", "all", { when: "source" }),
+      row("attack", "all", { when: "source" }),
+      row("throw", "all", { when: "source" }),
       row("save", "all", { when: "source" }),
     ],
   },
-  fatigued: {
+  "fatigued": {
     mods: [
-      row("attack", "all", { per: "stack" }), row("throw", "all", { per: "stack" }),
-      row("save", "all", { per: "stack" }), row("damage", "all", { per: "stack" }),
+      row("attack", "all", { per: "stack" }),
+      row("throw", "all", { per: "stack" }),
+      row("save", "all", { per: "stack" }),
+      row("damage", "all", { per: "stack" }),
     ],
   },
   // The bonus for attacking a flanked creature is the system's own: the attack
   // dialog's direction choice carries it, so the status marks the state and
   // puts no row of its own on the throw.
-  flanked: {},
-  forgetful: { castFail: CAST_FAIL_ARCANE },
-  frightened: { forbids: ["attack", "cast", "speak"] },
-  frostbitten: { label: "Frostbitten", img: "icons/svg/frozen.svg", state: true },
-  grabbed: { implies: ["vulnerable"], forbids: ["attack", "cast", "move"] },
-  helpless: { implies: ["vulnerable"], forbids: ["act"], autoHit: MELEE },
-  hidden: {
+  "flanked": {},
+  "forgetful": { castFail: CAST_FAIL_ARCANE },
+  "frightened": { forbids: ["attack", "cast", "speak"] },
+  "frostbitten": { label: "Frostbitten", img: "icons/svg/frozen.svg", state: true },
+  "grabbed": { implies: ["vulnerable"], forbids: ["attack", "cast", "move"] },
+  "helpless": { implies: ["vulnerable"], forbids: ["act"], autoHit: MELEE },
+  "hidden": {
     shields: ["missile", "thrown"],
     mods: [row("attack", "against", { side: "against", scope: MELEE })],
   },
-  hungry: {
+  "hungry": {
     mods: [row("throw", "all")],
   },
-  hypothermic: { forbids: ["forceMarch", "naturalHealing"] },
-  immune: { label: "Immune", img: "icons/svg/shield.svg" },
-  incapacitated: {
+  "hypothermic": { forbids: ["forceMarch", "naturalHealing"] },
+  "immune": { label: "Immune", img: "icons/svg/shield.svg" },
+  "incapacitated": {
     forbids: ["attack", "cast", "run", "forceMarch"],
     mods: [row("speedFactor", "speedFactor")],
   },
-  infuriated: { shuts: ["cowering", "frightened"], noMorale: true, forbids: ["speak"] },
-  inspired: {
+  "infuriated": { shuts: ["cowering", "frightened"], noMorale: true, forbids: ["speak"] },
+  "inspired": {
     mods: [row("morale", "all"), row("save", "all", { when: "fear" })],
   },
-  mad: {},
-  mesmerized: { implies: ["mute"], forbids: ["act"] },
-  mute: { forbids: ["speak", "cast"] },
-  paralyzed: { implies: ["helpless", "mute"] },
-  petrified: { implies: ["helpless"] },
-  prone: { implies: ["vulnerable"], forbids: ["run", "charge"] },
-  queasy: {
+  "mad": {},
+  "mesmerized": { implies: ["mute"], forbids: ["act"] },
+  "mute": { forbids: ["speak", "cast"] },
+  "paralyzed": { implies: ["helpless", "mute"] },
+  "petrified": { implies: ["helpless"] },
+  "prone": { implies: ["vulnerable"], forbids: ["run", "charge"] },
+  "queasy": {
     mods: [row("throw", "all")],
   },
   // An action held for a trigger (RR 295): it lasts until the creature's own
   // initiative comes round again.
-  readied: { ends: "turn", lost: LOSSES },
-  resistant: { label: "Resistant", img: "icons/svg/mage-shield.svg" },
-  restrained: {
-    implies: ["vulnerable"], forbids: ["move"],
+  "readied": { ends: "turn", lost: LOSSES },
+  "resistant": { label: "Resistant", img: "icons/svg/mage-shield.svg" },
+  "restrained": {
+    implies: ["vulnerable"],
+    forbids: ["move"],
     mods: [row("attack", "perCause", { per: "extraCause" })],
   },
   // The two defensive movements, declared before initiative (RR 291, 293-294).
-  retreating: { label: "Retreating", img: "icons/svg/door-exit.svg", state: true, implies: ["disordered"], ends: "turn" },
-  shaken: {
+  "retreating": { label: "Retreating", img: "icons/svg/door-exit.svg", state: true, implies: ["disordered"], ends: "turn" },
+  "shaken": {
     mods: [row("morale", "all"), row("save", "all", { when: "fear" })],
   },
-  shrunk: {
+  "shrunk": {
     mods: [row("attack", "attack", { scope: MELEE }), row("damageFactor", "damageFactor")],
   },
-  slumbering: {
+  "slumbering": {
     implies: ["helpless", "blinded", "deafened", "mute"],
     lost: ["damage", "moved"],
   },
-  sneaking: {},
-  starving: {
+  "sneaking": {},
+  "starving": {
     implies: ["hungry"],
     forbids: ["forceMarch", "naturalHealing"],
   },
-  stuck: { implies: ["vulnerable"], forbids: ["attack", "cast", "move"] },
+  "stuck": { implies: ["vulnerable"], forbids: ["attack", "cast", "move"] },
   // A subjacent target's modifier is the attack dialog's own checkbox, as the
   // flank's bonus is its direction choice.
-  subjacent: { label: "Subjacent", img: "icons/svg/mountain.svg" },
-  surprised: {
+  "subjacent": { label: "Subjacent", img: "icons/svg/mountain.svg" },
+  "surprised": {
     implies: ["vulnerable"],
     forbids: ["act"],
   },
-  unconscious: {
+  "unconscious": {
     implies: ["helpless", "blinded", "deafened", "mute"],
   },
-  underfed: {
+  "underfed": {
     implies: ["hungry"],
     forbids: ["forceMarch", "naturalHealing"],
   },
-  vexed: {},
-  vomiting: { forbids: ["act", "speak"] },
-  vulnerable: {
+  "vexed": {},
+  "vomiting": { forbids: ["act", "speak"] },
+  "vulnerable": {
     mods: [row("attack", "against", { side: "against" })],
   },
-  webbed: {
-    implies: ["vulnerable"], forbids: ["move"],
+  "webbed": {
+    implies: ["vulnerable"],
+    forbids: ["move"],
     mods: [row("attack", "perCause", { per: "extraCause" })],
   },
-  winded: { forbids: ["run", "charge"] },
-  withdrawing: { label: "Withdrawing", img: "icons/svg/door-open-outline.svg", state: true, ends: "turn" },
-  wrestled: { implies: ["vulnerable"], forbids: ["attack", "cast", "move"] },
+  "winded": { forbids: ["run", "charge"] },
+  "withdrawing": { label: "Withdrawing", img: "icons/svg/door-open-outline.svg", state: true, ends: "turn" },
+  "wrestled": { implies: ["vulnerable"], forbids: ["attack", "cast", "move"] },
 });
 
 /** Every condition key, in catalogue order. */
@@ -326,7 +408,7 @@ export const CONDITION_IDS = Object.freeze(Object.keys(CONDITIONS));
  */
 const CONDITION_NAMES = Object.freeze(Object.fromEntries(CONDITION_IDS.map((id) => [
   id,
-  [id, ...String(CONDITIONS[id].label ?? "").split("/")].map((name) => name.trim()).filter(Boolean).map((name) => ({ name })),
+  [id, ...(CONDITIONS[id]?.label ?? "").split("/")].map((name) => name.trim()).filter(Boolean).map((name) => ({ name })),
 ])));
 
 /**
@@ -336,16 +418,19 @@ const CONDITION_NAMES = Object.freeze(Object.fromEntries(CONDITION_IDS.map((id) 
  * `matchProficiency`, which answers only when exactly one entry qualifies (an
  * entry contributes several names and counts once). A word no entry answers, or
  * that two answer inflected, gets null: the caller writes nothing on a guess.
+ *
+ * @param {string | number | null | undefined} word
+ * @returns {string | null}
  */
 export function matchCondition(word) {
   const raw = String(word ?? "").trim();
   if (Object.hasOwn(CONDITIONS, raw)) return raw;
   const target = foldName(raw);
   if (!target) return null;
-  const exact = CONDITION_IDS.find((id) => CONDITION_NAMES[id].some((c) => foldName(c.name) === target));
+  const exact = CONDITION_IDS.find((id) => CONDITION_NAMES[id]?.some((c) => foldName(c.name) === target));
   if (exact) return exact;
   const hits = CONDITION_IDS.filter((id) => matchProficiency(raw, CONDITION_NAMES[id]));
-  return hits.length === 1 ? hits[0] : null;
+  return hits.length === 1 ? (hits[0] ?? null) : null;
 }
 
 /**
@@ -357,8 +442,8 @@ export function matchCondition(word) {
 export const CIRCUMSTANCES = Object.freeze([
   ...new Set(
     Object.values(CONDITIONS)
-      .flatMap((condition) => (condition.mods ?? []).map((mod) => mod.when))
-      .filter((when) => when && when !== "source" && when !== "shield"),
+      .flatMap((condition) => (condition.mods ?? []).flatMap((mod) => (mod.when ? [mod.when] : [])))
+      .filter((when) => when !== "source" && when !== "shield"),
   ),
 ]);
 
@@ -366,10 +451,29 @@ export const CIRCUMSTANCES = Object.freeze([
  * The circumstance word a printed word names, or null: a word folds to letters
  * only and must equal a `CIRCUMSTANCES` word. No inflection and no near match,
  * so a word that is not one writes nothing on a guess.
+ *
+ * @param {string | number | null | undefined} word
+ * @returns {string | null}
  */
 export function circumstanceOf(word) {
-  const folded = String(word ?? "").toLowerCase().replace(/[^a-z]/g, "");
+  const folded = String(word ?? "").toLowerCase().replace(/[^a-z]/gu, "");
   return CIRCUMSTANCES.find((circumstance) => circumstance.toLowerCase() === folded) ?? null;
+}
+
+/** @typedef {{id: string, name?: string, img?: string}} SystemCondition */
+
+/** @typedef {Iterable<SystemCondition | null | undefined> | null | undefined} SystemConditionList */
+
+/** @returns {{conditions?: SystemConditionList, combatStates?: SystemConditionList} | undefined} the system's `CONFIG.ACKS`, where it is loaded */
+function acksConfig() {
+  /** @type {unknown} */
+  const config = typeof CONFIG === "undefined" ? undefined : CONFIG;
+  return /** @type {{ACKS?: {conditions?: SystemConditionList, combatStates?: SystemConditionList}} | undefined} */ (config)?.ACKS;
+}
+
+/** @returns {{localize?: (key: string) => string} | undefined} the game's i18n, where the game exists */
+function i18nNow() {
+  return typeof game === "undefined" ? undefined : game.i18n;
 }
 
 /**
@@ -378,10 +482,10 @@ export function circumstanceOf(word) {
  * ships no such id (or is not loaded).
  *
  * @param {string} id
- * @returns {{id: string, name?: string, img?: string}|undefined}
+ * @returns {SystemCondition|undefined}
  */
 export function systemEntryOf(id) {
-  const acks = globalThis.CONFIG?.ACKS;
+  const acks = acksConfig();
   for (const list of [acks?.conditions, acks?.combatStates]) {
     for (const entry of list ?? []) if (entry?.id === id) return entry;
   }
@@ -396,6 +500,7 @@ export function systemEntryOf(id) {
  * @param {string} id
  * @returns {string}
  */
+// eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty system name falls through to the module's key
 export const conditionNameKey = (id) => systemEntryOf(id)?.name || `${LANG_PREFIX}.condition.${id}`;
 
 /**
@@ -409,9 +514,9 @@ export const conditionNameKey = (id) => systemEntryOf(id)?.name || `${LANG_PREFI
  */
 export function conditionLabel(id) {
   const key = conditionNameKey(id);
-  const word = globalThis.game?.i18n?.localize?.(key);
+  const word = i18nNow()?.localize?.(key);
   if (typeof word === "string" && word && word !== key) return word;
-  return CONDITIONS[id]?.label ?? String(id);
+  return CONDITIONS[id]?.label ?? id;
 }
 
 /**
@@ -419,16 +524,24 @@ export function conditionLabel(id) {
  * importer's binding fills. Derived from the catalogue, so a row added there
  * is asked for here without a second list.
  */
-export const CONDITION_SLOTS = Object.freeze(
-  Object.fromEntries(
-    Object.entries(CONDITIONS)
-      .map(([key, c]) => [key, [...(c.mods ?? []).map((m) => m.slot), ...(c.castFail ? [c.castFail.die, c.castFail.edge] : [])]])
-      .filter(([, slots]) => slots.length)
-      .map(([key, slots]) => [key, Object.freeze([...new Set(slots)])]),
-  ),
-);
+export const CONDITION_SLOTS = Object.freeze(slotTable());
 
-/** A registered figure as a whole number of at least one, else null. */
+/** @returns {Record<string, readonly string[]>} each condition that reads slots, with the distinct slots it reads */
+function slotTable() {
+  /** @type {Record<string, readonly string[]>} */
+  const table = {};
+  for (const [key, c] of Object.entries(CONDITIONS)) {
+    const slots = new Set([...(c.mods ?? []).map((m) => m.slot), ...(c.castFail ? [c.castFail.die, c.castFail.edge] : [])]);
+    if (slots.size) table[key] = Object.freeze([...slots]);
+  }
+  return table;
+}
+
+/**
+ * A registered figure as a whole number of at least one, else null.
+ * @param {unknown} value
+ * @returns {number | null}
+ */
 const wholeOrNull = (value) => {
   const n = numOrNull(value);
   return n != null && Number.isInteger(n) && n >= 1 ? n : null;
@@ -441,9 +554,9 @@ const wholeOrNull = (value) => {
  * where the registry holds none, and a caller makes the throw only when both
  * are numbers.
  *
- * @param {Iterable<string>} set  the creature's conditions (`conditionSet`)
+ * @param {Iterable<string> | null | undefined} set  the creature's conditions (`conditionSet`)
  * @param {string|null} castKind  the cast's magic kind (`divine`, `arcane`); null where it cannot be told
- * @param {object} [values]  the caster's stored rows (`subjectOf`'s `values`); none stored reads as unpriced
+ * @param {ConditionValues} [values]  the caster's stored rows (`subjectOf`'s `values`); none stored reads as unpriced
  * @returns {{condition: string, die: number|null, edge: number|null, raw: string}|null}
  *   `die` is the size of the die rolled, `edge` the highest result on which the spell fails, `raw` the importer's raw table the figures are read from
  */
@@ -451,8 +564,8 @@ export function castFailOf(set, castKind, values) {
   if (!castKind) return null;
   const held = new Set(set ?? []);
   for (const key of CONDITION_IDS) {
-    const spec = CONDITIONS[key].castFail;
-    if (!spec || spec.kind !== castKind || !held.has(key)) continue;
+    const spec = CONDITIONS[key]?.castFail;
+    if (spec?.kind !== castKind || !held.has(key)) continue;
     return { condition: key, die: wholeOrNull(values?.[key]?.[spec.die]), edge: wholeOrNull(values?.[key]?.[spec.edge]), raw: spec.raw };
   }
   return null;
@@ -463,7 +576,7 @@ export function castFailOf(set, castKind, values) {
  * name a condition, plus everything they imply, less whatever one of them
  * shuts out. Ids that name no condition are dropped.
  *
- * @param {Iterable<string>} statuses
+ * @param {Iterable<string> | null | undefined} statuses
  * @returns {Set<string>}
  */
 export function conditionSet(statuses) {
@@ -472,7 +585,7 @@ export function conditionSet(statuses) {
   // retaken from the seeds that survive rather than pruned in place.
   for (;;) {
     const out = closure(seeds);
-    const shut = new Set([...out].flatMap((key) => CONDITIONS[key].shuts ?? []));
+    const shut = new Set([...out].flatMap((key) => CONDITIONS[key]?.shuts ?? []));
     const kept = seeds.filter((s) => !shut.has(s));
     if (kept.length === seeds.length) {
       for (const key of shut) out.delete(key);
@@ -482,15 +595,20 @@ export function conditionSet(statuses) {
   }
 }
 
-/** `seeds` and everything they imply, in catalogue order so every reader lists them alike. */
+/**
+ * `seeds` and everything they imply, in catalogue order so every reader lists them alike.
+ * @param {Iterable<string>} seeds
+ * @returns {Set<string>}
+ */
 function closure(seeds) {
+  /** @type {Set<string>} */
   const found = new Set();
   const queue = [...seeds];
   while (queue.length) {
     const key = queue.pop();
-    if (found.has(key)) continue;
+    if (key === undefined || found.has(key)) continue;
     found.add(key);
-    for (const implied of CONDITIONS[key].implies ?? []) queue.push(implied);
+    for (const implied of CONDITIONS[key]?.implies ?? []) queue.push(implied);
   }
   return new Set(CONDITION_IDS.filter((key) => found.has(key)));
 }
@@ -501,7 +619,7 @@ function closure(seeds) {
  * status that implies others carries the whole closure (`knownStatuses`), so
  * what it was made for is what is left. Ids that name no condition are kept.
  *
- * @param {Iterable<string>} statuses  the status ids of one effect
+ * @param {Iterable<string> | null | undefined} statuses  the status ids of one effect
  * @returns {string[]}
  */
 export function ownStatuses(statuses) {
@@ -519,7 +637,7 @@ export function ownStatuses(statuses) {
  * change of the effect's, so the wound or hand change beside it is never put
  * to its name.
  *
- * @param {Iterable<string>} statuses  the status ids of one effect
+ * @param {Iterable<string> | null | undefined} statuses  the status ids of one effect
  * @returns {string[]}
  */
 export function attributableStatuses(statuses) {
@@ -538,10 +656,13 @@ export function attributableStatuses(statuses) {
  * penalty), or the figure keeper's pass and the figure writers behind their
  * `held` test. No roll's math reads it: a condition's figures ride on its effect
  * (`condition-figures.mjs`).
+ *
+ * @returns {ConditionValues}
  */
 export function conditionValues() {
+  /** @type {unknown} */
   const table = optTable(CONDITIONS_DOC, CONDITIONS_TABLE);
-  return table && typeof table === "object" ? table : {};
+  return table && typeof table === "object" ? /** @type {ConditionValues} */ (table) : {};
 }
 
 /**
@@ -553,6 +674,8 @@ export function conditionValues() {
  */
 export const ensureConditionTables = () => ensure(CONDITIONS_DOC, [CONDITIONS_TABLE]);
 
+/** @typedef {Record<string, Record<string, number>>} ConditionValues  `{<condition>: {<slot>: figure}}` */
+
 /**
  * A subject as the readers below take it.
  *
@@ -560,12 +683,48 @@ export const ensureConditionTables = () => ensure(CONDITIONS_DOC, [CONDITIONS_TA
  * @property {Iterable<string>} statuses  status ids on the creature; from `subjectOf`, a Set that leaves out those carried only beside a status implying them (`implied`)
  * @property {Record<string, number>} [counts]  causes per condition, where more than one
  * @property {Record<string, string[]>} [sources]  the origin uuid of each effect imposing a condition
- * @property {Record<string, {statuses: Iterable<string>, shield?: boolean|null}>} [gifts]  for a state another combatant gave, that giver's statuses and `shieldOf`
- * @property {string} [id]  the creature's own uuid, matched against another's `sources`
+ * @property {Record<string, ConditionGift>} [gifts]  for a state another combatant gave, that giver's statuses and `shieldOf`
+ * @property {string | null} [id]  the creature's own uuid, matched against another's `sources`
  * @property {string[]} [acWaived]  condition ids whose Armor Class figure the creature does not suffer (`AC_WAIVER_TARGET`)
  * @property {string[]} [implied]  condition ids carried only by effects that also carry a status implying them
  * @property {boolean|null} [shield]  `shieldOf` for the creature; absent reads as unknown
- * @property {Record<string, Record<string, number>>} [values]  the condition rows the creature's enabled effects store, `{<condition>: {<slot>: figure}}` (`figureValuesOf`); what every reader's math takes its figures from
+ * @property {ConditionValues} [values]  the condition rows the creature's enabled effects store (`figureValuesOf`); what every reader's math takes its figures from
+ */
+
+/** @typedef {{statuses: Iterable<string> | null | undefined, shield?: boolean | null}} ConditionGift */
+
+/** @typedef {import("./library.mjs").LibraryDoc} LibraryDoc */
+
+/** @typedef {import("./condition-figure-keys.mjs").FigureEffect} FigureEffect */
+
+/**
+ * An item as the readers here take it: the library document's fields, and the system's own.
+ * @typedef {LibraryDoc & {system?: {type?: string, equipped?: boolean}}} ItemLike
+ */
+
+/** @typedef {{id?: string, actor?: ActorLike | null}} CombatantLike */
+
+/** @typedef {Iterable<CombatantLike | null | undefined> & {get?: (id: string) => CombatantLike | undefined, values?: () => Iterable<CombatantLike | null | undefined>}} CombatantsLike */
+
+/**
+ * An active effect as the readers here take it.
+ * @typedef {FigureEffect & {
+ *   flags?: Record<string, Record<string, unknown> | undefined>,
+ *   statuses?: Iterable<string> | null,
+ *   origin?: string | null,
+ *   start?: {initiative?: number | null, combatant?: string, combat?: {combatants?: CombatantsLike} | null} | null,
+ * }} EffectLike
+ */
+
+/**
+ * An actor as the readers here take it.
+ * @typedef {object} ActorLike
+ * @property {string} [type]
+ * @property {string | null} [uuid]
+ * @property {Iterable<ItemLike | null | undefined> | null} [items]
+ * @property {Iterable<string> | null} [statuses]
+ * @property {Iterable<EffectLike | null | undefined> | null} [appliedEffects]
+ * @property {Iterable<EffectLike | null | undefined> | null} [effects]
  */
 
 /** Flag key under `flags["acks-extras"]` on an effect: how many causes it stands for. */
@@ -585,15 +744,17 @@ export const AC_WAIVER_TARGET = "acWaiver";
  * once in the order the rows name them, catalogue conditions only, with the
  * abilities that name each: `Map<id, [{name, cite}]>`. An ability with no name
  * names its condition and no source.
+ *
+ * @param {ActorLike | null | undefined} actor
+ * @returns {Map<string, WaiverSource[]>}
  */
 function waiverRows(actor) {
+  /** @type {Map<string, WaiverSource[]>} */
   const out = new Map();
   for (const item of actor?.items ?? []) {
     if (item?.type !== "ability") continue;
-    const extras = item.getFlag?.(MODULE_ID, "extras") ?? item.flags?.[MODULE_ID]?.extras;
-    const name = String(item.name ?? "").trim();
-    for (const spec of Array.isArray(extras?.effects) ? extras.effects : []) {
-      if (spec?.type !== "modifier" || spec.target !== AC_WAIVER_TARGET || spec.gate?.kind || spec.condition) continue;
+    const name = (item.name ?? "").trim();
+    for (const spec of waiverSpecs(item)) {
       for (const id of Array.from(spec.conditions ?? [])) {
         if (!CONDITIONS[id]) continue;
         const sources = out.get(id) ?? [];
@@ -606,7 +767,32 @@ function waiverRows(actor) {
   return out;
 }
 
-/** The condition ids an actor's abilities waive the Armor Class figure of, each once, catalogue conditions only. */
+/** @typedef {{name: string, cite: string}} WaiverSource */
+
+/** @typedef {{type?: unknown, target?: unknown, gate?: {kind?: unknown} | null, condition?: unknown, conditions?: Iterable<string> | null}} WaiverSpec */
+
+/**
+ * The Armor Class waiver rows an ability's extras hold: modifier rows on the waiver target, under no gate and no free-text condition.
+ * @param {ItemLike} item
+ * @returns {WaiverSpec[]}
+ */
+function waiverSpecs(item) {
+  /** @type {unknown} */
+  const extras = item.getFlag?.(MODULE_ID, "extras") ?? item.flags?.[MODULE_ID]?.["extras"];
+  const effects = /** @type {{effects?: unknown} | null | undefined} */ (extras)?.effects;
+  /** @type {unknown[]} */
+  const rows = Array.isArray(effects) ? effects : [];
+  return rows.flatMap((entry) => {
+    const spec = /** @type {WaiverSpec | null | undefined} */ (entry);
+    return spec?.type === "modifier" && spec.target === AC_WAIVER_TARGET && !spec.gate?.kind && !spec.condition ? [spec] : [];
+  });
+}
+
+/**
+ * The condition ids an actor's abilities waive the Armor Class figure of, each once, catalogue conditions only.
+ * @param {ActorLike | null | undefined} actor
+ * @returns {string[]}
+ */
 function waivedBy(actor) {
   return [...waiverRows(actor).keys()];
 }
@@ -619,8 +805,8 @@ function waivedBy(actor) {
  * (`acWaivedSet`) spares it with that one. Read from the same rows as
  * `subjectOf`'s `acWaived`, so a row that is not read there names no source here.
  *
- * @param {object|null} actor
- * @returns {Map<string, Array<{name: string, cite: string}>>}
+ * @param {ActorLike | null | undefined} actor
+ * @returns {Map<string, WaiverSource[]>}
  */
 export function acWaiverSources(actor) {
   const named = waiverRows(actor);
@@ -634,6 +820,13 @@ export function acWaiverSources(actor) {
     }
   }
   return out;
+}
+
+/** @returns {((item: ItemLike) => unknown) | undefined} the equipment module's `shieldDefends`, where it is loaded */
+function shieldDefendsFn() {
+  /** @type {unknown} */
+  const api = globalThis.acksExtras;
+  return /** @type {{equipment?: {shieldDefends?: (item: ItemLike) => unknown}} | undefined} */ (api)?.equipment?.shieldDefends;
 }
 
 /**
@@ -655,12 +848,12 @@ export function acWaiverSources(actor) {
  * reads this catalogue at load, so this file imports nothing that reaches it,
  * and `item-model.mjs` does.
  *
- * @param {object|null} actor
+ * @param {ActorLike | null | undefined} actor
  * @returns {boolean|null}
  */
 export function shieldOf(actor) {
   if (!actor) return null;
-  const defends = globalThis.acksExtras?.equipment?.shieldDefends;
+  const defends = shieldDefendsFn();
   for (const item of actor.items ?? []) {
     if (item?.type === "armor" && item.system?.type === "shield" && item.system.equipped && defends?.(item) !== false) return true;
   }
@@ -681,19 +874,31 @@ export function shieldOf(actor) {
  * object or the same non-null uuid, which also reads an unlinked token's
  * synthetic actor.
  *
- * @returns {{id: string, actor: object}|null} the giver's combatant
+ * @param {EffectLike | null | undefined} effect
+ * @param {ActorLike | null | undefined} actor
+ * @returns {(CombatantLike & {actor: ActorLike}) | null} the giver's combatant
  */
 export function giverOf(effect, actor) {
   const start = effect?.start;
   if (start?.initiative == null) return null;
   const combatants = start.combat?.combatants;
-  const giver = combatants?.get?.(start.combatant) ?? null;
-  if (!giver?.actor || !actor) return null;
+  const giver = (start.combatant === undefined ? undefined : combatants?.get?.(start.combatant)) ?? null;
+  if (!combatants || !hasActor(giver) || !actor) return null;
+  /**
+   * @param {ActorLike | null | undefined} other
+   * @returns {boolean}
+   */
   const same = (other) => other === actor || (other?.uuid != null && other.uuid === actor.uuid);
   if (same(giver.actor)) return null;
   for (const combatant of combatants.values?.() ?? combatants) if (same(combatant?.actor)) return giver;
   return null;
 }
+
+/**
+ * @param {CombatantLike | null | undefined} combatant
+ * @returns {combatant is CombatantLike & {actor: ActorLike}}
+ */
+const hasActor = (combatant) => Boolean(combatant?.actor);
 
 /**
  * An actor as a subject: its statuses, how many enabled effects carry each
@@ -705,39 +910,60 @@ export function giverOf(effect, actor) {
  * implied with it, which the carried copy would otherwise keep standing. Null
  * for no actor. `values` is the rows its enabled effects store.
  *
+ * @param {ActorLike | null | undefined} actor
  * @returns {ConditionSubject|null}
  */
 export function subjectOf(actor) {
   if (!actor) return null;
-  const counts = {};
-  const sources = {};
-  const gifts = {};
+  /** @type {SubjectTally} */
+  const tally = { counts: {}, sources: {}, gifts: {}, ownRight: new Set(), held: new Set() };
   const own = new Set(actor.statuses ?? []);
-  const ownRight = new Set();
-  const held = new Set();
   for (const effect of actor.appliedEffects ?? actor.effects ?? []) {
-    if (effect?.disabled) continue;
-    const stacks = Math.max(1, Math.floor(numOrNull(effect.flags?.[MODULE_ID]?.[STACKS_FLAG]) ?? 1));
-    const carried = [...(effect.statuses ?? [])].filter((status) => CONDITIONS[status]);
-    const brought = new Set(carried.flatMap((status) => CONDITIONS[status].implies ?? []));
-    for (const status of carried) {
-      const entry = CONDITIONS[status];
-      (brought.has(status) ? held : ownRight).add(status);
-      counts[status] = (counts[status] ?? 0) + stacks;
-      if (effect.origin) (sources[status] ??= []).push(String(effect.origin));
-      const giver = entry.given ? giverOf(effect, actor) : null;
-      if (!giver) continue;
-      const gift = { statuses: giver.actor.statuses ?? [], shield: shieldOf(giver.actor) };
-      gifts[status] = gift;
-      // What a given state implies came with it, unless the creature has that in its own right.
-      for (const implied of entry.implies ?? []) if (CONDITIONS[implied]?.given && !own.has(implied)) gifts[implied] = gift;
-    }
+    if (!effect || effect.disabled) continue;
+    tallyEffect(effect, actor, own, tally);
   }
-  const implied = [...held].filter((status) => !ownRight.has(status));
+  const { counts, sources, gifts } = tally;
+  const implied = [...tally.held].filter((status) => !tally.ownRight.has(status));
   const statuses = new Set([...(actor.statuses ?? [])].filter((status) => !implied.includes(status)));
   return { statuses, counts, sources, gifts, id: actor.uuid ?? null, acWaived: waivedBy(actor), implied, shield: shieldOf(actor), values: figureValuesOf(actor) };
 }
 
+/** @typedef {{counts: Record<string, number>, sources: Record<string, string[]>, gifts: Record<string, ConditionGift>, ownRight: Set<string>, held: Set<string>}} SubjectTally */
+
+/**
+ * Adds one enabled effect's conditions to `tally`: the causes it stands for, its origin, and what its giver gave.
+ * @param {EffectLike} effect
+ * @param {ActorLike} actor
+ * @param {Set<string>} own  the actor's own `statuses`
+ * @param {SubjectTally} tally
+ */
+function tallyEffect(effect, actor, own, tally) {
+  const stacks = Math.max(1, Math.floor(numOrNull(effect.flags?.[MODULE_ID]?.[STACKS_FLAG]) ?? 1));
+  const carried = [...(effect.statuses ?? [])].filter((status) => CONDITIONS[status]);
+  const brought = new Set(carried.flatMap((status) => CONDITIONS[status]?.implies ?? []));
+  for (const status of carried) {
+    const entry = CONDITIONS[status];
+    (brought.has(status) ? tally.held : tally.ownRight).add(status);
+    tally.counts[status] = (tally.counts[status] ?? 0) + stacks;
+    if (effect.origin) (tally.sources[status] ??= []).push(effect.origin);
+    const giver = entry?.given ? giverOf(effect, actor) : null;
+    if (!giver) continue;
+    const gift = { statuses: giver.actor.statuses ?? [], shield: shieldOf(giver.actor) };
+    tally.gifts[status] = gift;
+    // What a given state implies came with it, unless the creature has that in its own right.
+    for (const implied of entry?.implies ?? []) if (CONDITIONS[implied]?.given && !own.has(implied)) tally.gifts[implied] = gift;
+  }
+}
+
+/** @typedef {{condition: string, value: number, side: "own"|"target"}} Part */
+
+/** @typedef {{condition: string, value: number, when: string}} Pending */
+
+/** @typedef {{condition: string, value: number}} Waived */
+
+/** @typedef {{total?: number, parts: Part[], pending: Pending[], unpriced: string[], waived?: Waived[]}} Tally  what `collect` appends to */
+
+/** @returns {Tally & {waived: Waived[]}} an empty tally */
 const emptyMath = () => ({ total: 0, parts: [], pending: [], unpriced: [], waived: [] });
 
 /**
@@ -754,7 +980,7 @@ const emptyMath = () => ({ total: 0, parts: [], pending: [], unpriced: [], waive
  * reader (`conditionSteps`, `roll-mods.mjs`) for a monster's `system.ac.mod`
  * steps.
  *
- * @param {ConditionSubject|null} subject
+ * @param {ConditionSubject | null | undefined} subject
  * @returns {Set<string>}
  */
 export function acWaivedSet(subject) {
@@ -767,7 +993,13 @@ export function acWaivedSet(subject) {
   return new Set([...carried].filter((id) => named.includes(id) || !standing.has(id)));
 }
 
-/** How many times a `per` row counts. */
+/**
+ * How many times a `per` row counts.
+ * @param {Readonly<ConditionMod>} mod
+ * @param {string} key
+ * @param {ConditionSubject | null | undefined} subject
+ * @returns {number}
+ */
 function multiplier(mod, key, subject) {
   const causes = Math.max(1, Math.floor(numOrNull(subject?.counts?.[key]) ?? 1));
   if (mod.per === "stack") return causes;
@@ -779,6 +1011,11 @@ function multiplier(mod, key, subject) {
  * Does a `when: "source"` row reach this opponent? With no source recorded it
  * does: a condition toggled by hand names nobody, and a row that then never
  * applied would be a condition with no effect.
+ *
+ * @param {string} key
+ * @param {ConditionSubject | null | undefined} subject
+ * @param {ConditionSubject | null | undefined} opponent
+ * @returns {boolean}
  */
 function reaches(key, subject, opponent) {
   const sources = subject?.sources?.[key];
@@ -792,6 +1029,10 @@ function reaches(key, subject, opponent) {
  * combatant gave, else the creature's own. A subject or gift that records none
  * is unknown, and so is a gift whose giver's shield is unknown: the creature's
  * own is never read in its place.
+ *
+ * @param {ConditionSubject | null | undefined} subject
+ * @param {ConditionGift | undefined} gift
+ * @returns {boolean | null}
  */
 function shieldAt(subject, gift) {
   const held = gift ? gift.shield : subject?.shield;
@@ -803,14 +1044,14 @@ function shieldAt(subject, gift) {
  *
  * @param {object} p
  * @param {Set<string>} p.set  the creature's conditions, already closed
- * @param {ConditionSubject} p.subject
+ * @param {ConditionSubject | null | undefined} p.subject
  * @param {string} p.on  the roll
  * @param {"own"|"against"} p.side
- * @param {string} [p.kind]  the attack kind, for `scope`; a scoped row waits on one
- * @param {string} [p.save]  the saving throw, for `saves`; a row naming saves waits on one
- * @param {ConditionSubject} [p.opponent]  for `when: "source"`
- * @param {object} [p.values]  the rows the figures are read from; the subject's own stored rows when omitted
- * @param {object} p.out  `{parts, pending, unpriced}` appended to
+ * @param {string | undefined} [p.kind]  the attack kind, for `scope`; a scoped row waits on one
+ * @param {string | undefined} [p.save]  the saving throw, for `saves`; a row naming saves waits on one
+ * @param {ConditionSubject | null | undefined} [p.opponent]  for `when: "source"`
+ * @param {ConditionValues | null | undefined} [p.values]  the rows the figures are read from; the subject's own stored rows when omitted
+ * @param {Tally} p.out  appended to
  * @param {number} [p.sign]  -1 turns a figure on a creature's AC into one on its attacker's roll
  */
 function collect({ set, subject, on, side, kind, save, opponent, values, out, sign = 1 }) {
@@ -820,49 +1061,91 @@ function collect({ set, subject, on, side, kind, save, opponent, values, out, si
     // A state another gave is superseded by what its giver does, not its bearer.
     const gift = subject?.gifts?.[key];
     const superseding = gift ? conditionSet(gift.statuses) : set;
-    for (const mod of CONDITIONS[key].mods ?? []) {
-      if (mod.on !== on) continue;
-      if ((mod.side === "against") !== (side === "against")) continue;
-      if (mod.scope && !mod.scope.includes(kind)) continue;
-      if (mod.saves && !mod.saves.includes(save)) continue;
-      if (mod.unless && superseding.has(mod.unless)) continue;
+    for (const mod of CONDITIONS[key]?.mods ?? []) {
+      if (!rowAsked(mod, { on, side, kind, save }, superseding)) continue;
       const shield = mod.when === "shield" ? shieldAt(subject, gift) : undefined;
       if (shield === false) continue;
-      const figure = numOrNull(rows?.[key]?.[mod.slot]);
+      const figure = numOrNull(rows[key]?.[mod.slot]);
       if (figure == null) {
         out.unpriced.push(key);
         continue;
       }
       const value = figure * multiplier(mod, key, subject) * sign;
-      if (!value) continue;
-      if (waived?.has(key)) {
-        (out.waived ??= []).push({ condition: key, value });
-        continue;
-      }
-      if (mod.when && mod.when !== "source" && shield !== true) {
-        out.pending.push({ condition: key, value, when: mod.when });
-        continue;
-      }
-      // A source-bound row on a roll that names no opponent cannot be placed.
-      if (mod.when === "source") {
-        if (side !== "against" && !opponent && on !== "attack") {
-          out.pending.push({ condition: key, value, when: "source" });
-          continue;
-        }
-        if (!reaches(key, subject, opponent)) continue;
-      }
-      out.parts.push({ condition: key, value, side: side === "against" || sign < 0 ? "target" : "own" });
+      if (value) place({ mod, key, value, shield, waived, side, sign, on, subject, opponent }, out);
     }
   }
 }
 
+/**
+ * Does a catalogue row belong to the roll asked for: its roll, its side, the attack kind and saving throw it names, and no superseding condition held.
+ * @param {Readonly<ConditionMod>} mod
+ * @param {{on: string, side: "own"|"against", kind?: string | undefined, save?: string | undefined}} asked
+ * @param {Set<string>} superseding  the conditions that supersede a row naming `unless`
+ * @returns {boolean}
+ */
+function rowAsked(mod, { on, side, kind, save }, superseding) {
+  if (mod.on !== on || (mod.side === "against") !== (side === "against")) return false;
+  if (mod.scope && !(kind && mod.scope.includes(kind))) return false;
+  if (mod.saves && !(save && mod.saves.includes(save))) return false;
+  return !(mod.unless && superseding.has(mod.unless));
+}
+
+/**
+ * @typedef {object} PricedRow  one priced, non-zero figure of a row, with what decides where it lands
+ * @property {Readonly<ConditionMod>} mod
+ * @property {string} key  the condition
+ * @property {number} value
+ * @property {boolean | null | undefined} shield  `shieldAt` for a `shield` row, else undefined
+ * @property {Set<string> | null} waived  the Armor Class figures waived (`acWaivedSet`), on an own `ac` roll
+ * @property {"own"|"against"} side
+ * @property {number} sign
+ * @property {string} on
+ * @property {ConditionSubject | null | undefined} subject
+ * @property {ConditionSubject | null | undefined} opponent
+ */
+
+/**
+ * Files a priced figure as waived, pending on a circumstance, or applied; a source-bound row that does not reach the opponent is dropped.
+ * @param {PricedRow} f
+ * @param {Tally} out
+ */
+function place({ mod, key, value, shield, waived, side, sign, on, subject, opponent }, out) {
+  if (waived?.has(key)) {
+    (out.waived ??= []).push({ condition: key, value });
+    return;
+  }
+  if (mod.when && mod.when !== "source" && shield !== true) {
+    out.pending.push({ condition: key, value, when: mod.when });
+    return;
+  }
+  // A source-bound row on a roll that names no opponent cannot be placed.
+  if (mod.when === "source") {
+    if (side !== "against" && !opponent && on !== "attack") {
+      out.pending.push({ condition: key, value, when: "source" });
+      return;
+    }
+    if (!reaches(key, subject, opponent)) return;
+  }
+  out.parts.push({ condition: key, value, side: side === "against" || sign < 0 ? "target" : "own" });
+}
+
+/**
+ * @param {readonly {value: number}[]} parts
+ * @returns {number}
+ */
 const total = (parts) => parts.reduce((sum, p) => sum + p.value, 0);
 
-/** The conditions in `set` that take `act` away. */
+/**
+ * The conditions in `set` that take `act` away.
+ * @param {Iterable<string>} set
+ * @param {string} act
+ * @returns {string[]}
+ */
 export function forbiddenBy(set, act) {
+  /** @type {string[]} */
   const out = [];
   for (const key of set) {
-    const forbids = CONDITIONS[key].forbids ?? [];
+    const forbids = CONDITIONS[key]?.forbids ?? [];
     if (forbids.includes("act") || forbids.includes(act)) out.push(key);
   }
   return out;
@@ -874,7 +1157,7 @@ export function forbiddenBy(set, act) {
  * since a thrown attack counts as a missile one (RR ch. 6, Missile Attacks).
  *
  * @param {Iterable<string>} set  condition ids, as `conditionSet` gives them
- * @param {"melee"|"missile"|"thrown"} kind
+ * @param {string} kind  one of `ATTACK_KINDS`
  * @returns {string[]}
  */
 export function attackForbiddenBy(set, kind) {
@@ -889,17 +1172,18 @@ export function attackForbiddenBy(set, kind) {
  * and `refused` says the attack cannot be made at all: the requested kind is
  * ruled out, or no offered kind is left.
  *
- * @param {Iterable<string>} statuses  the creature's status ids
+ * @param {Iterable<string> | null | undefined} statuses  the creature's status ids
  * @param {object} [p]
- * @param {string[]} [p.offered]  the kinds the attack offers; every kind where none is named
+ * @param {ReadonlyArray<string> | null} [p.offered]  the kinds the attack offers; every kind where none is named
  * @param {string|null} [p.requested]  the kind already asked for, or null where the dialog still picks
  * @returns {{left: string[], barred: Record<string, string[]>, refused: boolean, kind: string|null}}
  */
 export function attackBars(statuses, { offered = ATTACK_KINDS, requested = null } = {}) {
   const set = conditionSet(statuses);
-  const kind = ATTACK_KINDS.includes(requested) ? requested : null;
+  const kind = requested !== null && ATTACK_KINDS.includes(requested) ? requested : null;
   const asked = [...new Set(offered ?? [])].filter((k) => ATTACK_KINDS.includes(k));
   const given = asked.length ? asked : [...ATTACK_KINDS];
+  /** @type {Record<string, string[]>} */
   const barred = {};
   for (const k of new Set([...given, ...(kind ? [kind] : [])])) {
     const by = attackForbiddenBy(set, k);
@@ -907,6 +1191,27 @@ export function attackBars(statuses, { offered = ATTACK_KINDS, requested = null 
   }
   const left = given.filter((k) => !barred[k]);
   return { left, barred, refused: (kind !== null && Boolean(barred[kind])) || left.length === 0, kind };
+}
+
+/**
+ * Adds to `theirs` each state the attacker's own conditions put on the target, and returns the attacker's stored rows for them. A state the attacker's condition puts on the target has no effect on the target to store it, so the attacker's row for it stands for the target's side; the target's own row for the same state wins.
+ * @param {Set<string>} own  the attacker's conditions
+ * @param {ConditionSubject | null} attacker
+ * @param {ConditionSubject} target
+ * @param {Set<string>} theirs  the target's conditions, added to
+ * @returns {ConditionValues}
+ */
+function exposeStates(own, attacker, target, theirs) {
+  /** @type {ConditionValues} */
+  const exposed = {};
+  for (const key of own) {
+    const state = CONDITIONS[key]?.exposes;
+    if (!state || !reaches(key, attacker, target)) continue;
+    theirs.add(state);
+    const stored = attacker?.values?.[state];
+    if (stored) exposed[state] = stored;
+  }
+  return exposed;
 }
 
 /**
@@ -918,16 +1223,16 @@ export function attackBars(statuses, { offered = ATTACK_KINDS, requested = null 
  * moved AC would not.
  *
  * @param {object} p
- * @param {ConditionSubject} p.attacker
+ * @param {ConditionSubject | null} p.attacker
  * @param {ConditionSubject|null} [p.target]
- * @param {"melee"|"missile"|"thrown"} p.kind
+ * @param {AttackKind} [p.kind]  `melee` where none is named
  * @param {number|null} [p.attackerSize]  ordinal; with `targetSize`, decides `autoHit`
  * @param {number|null} [p.targetSize]
- * @param {object} [p.values]  the rows both sides' figures are read from; each creature's own stored rows when omitted
- * @returns {{terms: Array<{condition: string, value: number, side: "own"|"target"}>,
+ * @param {ConditionValues} [p.values]  the rows both sides' figures are read from; each creature's own stored rows when omitted
+ * @returns {{terms: Part[],
  *   damage: Array<{condition: string, value: number}>, damageFactor: number,
  *   damageFactorBy: string[], forbidden: string[], shielded: string[],
- *   autoHit: string|null, pending: object[], unpriced: string[], waived: Array<{condition: string, value: number}>}}
+ *   autoHit: string|null, pending: Pending[], unpriced: string[], waived: Waived[]}}
  *   `autoHit` is the target's condition that waives the throw; `damageFactorBy`
  *   the attacker's conditions that scaled the damage; `waived` the target's
  *   Armor Class rows it does not suffer (`acMath`), left out of `terms`, each
@@ -936,18 +1241,10 @@ export function attackBars(statuses, { offered = ATTACK_KINDS, requested = null 
 export function attackMath({ attacker, target = null, kind = "melee", attackerSize = null, targetSize = null, values }) {
   const own = conditionSet(attacker?.statuses);
   const theirs = new Set(target ? conditionSet(target.statuses) : []);
-  // A state the attacker's own condition puts on the target has no effect on the target to store it, so the attacker's stored row for it stands for the target's side; the target's own row for the same state wins.
-  const exposed = {};
-  if (target) {
-    for (const key of own) {
-      const state = CONDITIONS[key].exposes;
-      if (!state || !reaches(key, attacker, target)) continue;
-      theirs.add(state);
-      if (attacker?.values?.[state]) exposed[state] = attacker.values[state];
-    }
-  }
+  const exposed = target ? exposeStates(own, attacker, target, theirs) : {};
   const theirValues = values ?? (Object.keys(exposed).length ? { ...exposed, ...(target?.values ?? {}) } : target?.values);
 
+  /** @type {Tally} */
   const out = { parts: [], pending: [], unpriced: [] };
   collect({ set: own, subject: attacker, on: "attack", side: "own", kind, opponent: target, values, out });
   if (target) {
@@ -955,15 +1252,19 @@ export function attackMath({ attacker, target = null, kind = "melee", attackerSi
     collect({ set: theirs, subject: target, on: "ac", side: "own", kind, values: theirValues, out, sign: -1 });
   }
 
+  /** @type {Tally} */
   const dmg = { parts: [], pending: [], unpriced: [] };
   collect({ set: own, subject: attacker, on: "damage", side: "own", values, out: dmg });
+  /** @type {Tally} */
   const factor = { parts: [], pending: [], unpriced: [] };
   collect({ set: own, subject: attacker, on: "damageFactor", side: "own", values, out: factor });
 
   const forbidden = attackForbiddenBy(own, kind);
-  const shielded = [...theirs].filter((key) => CONDITIONS[key].shields?.includes(kind));
-  const sized = numOrNull(attackerSize) != null && numOrNull(targetSize) != null && attackerSize >= targetSize;
-  const autoHit = sized ? ([...theirs].find((key) => CONDITIONS[key].autoHit?.includes(kind)) ?? null) : null;
+  const shielded = [...theirs].filter((key) => CONDITIONS[key]?.shields?.includes(kind));
+  const attackerRank = numOrNull(attackerSize);
+  const targetRank = numOrNull(targetSize);
+  const sized = attackerRank != null && targetRank != null && attackerRank >= targetRank;
+  const autoHit = sized ? ([...theirs].find((key) => CONDITIONS[key]?.autoHit?.includes(kind)) ?? null) : null;
 
   return {
     terms: out.parts,
@@ -987,8 +1288,8 @@ export function attackMath({ attacker, target = null, kind = "melee", attackerSi
  * is read when `save` names one of them, and left out when no save is named.
  *
  * @param {"save"|"throw"|"morale"|"surprise"} on
- * @param {ConditionSubject} subject
- * @param {object} [values]  the rows the figures are read from; the subject's own stored rows when omitted
+ * @param {ConditionSubject | null | undefined} subject
+ * @param {ConditionValues} [values]  the rows the figures are read from; the subject's own stored rows when omitted
  * @param {{save?: string}} [options]  `save`: which of `SAVE_KINDS` is rolled
  * @returns {{total: number, parts: Array<{condition: string, value: number}>,
  *   pending: Array<{condition: string, value: number, when: string}>,
@@ -1003,7 +1304,7 @@ export function rollMath(on, subject, values, { save } = {}) {
     parts: out.parts.map(({ condition, value }) => ({ condition, value })),
     pending: out.pending,
     unpriced: [...new Set(out.unpriced)],
-    exempt: on === "morale" ? [...set].filter((key) => CONDITIONS[key].noMorale) : [],
+    exempt: on === "morale" ? [...set].filter((key) => CONDITIONS[key]?.noMorale) : [],
   };
 }
 
@@ -1022,9 +1323,9 @@ export function rollMath(on, subject, values, { save } = {}) {
  * it. Only the Armor Class figure is waived; the caller still reads the
  * condition's other rows and what it forbids.
  *
- * @param {ConditionSubject} subject
- * @param {object} [values]  the rows the figures are read from; the subject's own stored rows when omitted
- * @param {{kind?: "melee"|"missile"|"thrown"}} [options]
+ * @param {ConditionSubject | null | undefined} subject
+ * @param {ConditionValues} [values]  the rows the figures are read from; the subject's own stored rows when omitted
+ * @param {{kind?: AttackKind}} [options]
  * @returns {{total: number, parts: Array<{condition: string, value: number}>, unpriced: string[],
  *   waived: Array<{condition: string, value: number}>}}
  */
@@ -1043,6 +1344,8 @@ export function acMath(subject, values, { kind } = {}) {
  * The share of its speed a creature keeps. Several reductions do not compound:
  * the slowest governs.
  *
+ * @param {ConditionSubject | null | undefined} subject
+ * @param {ConditionValues} [values]  the rows the figures are read from; the subject's own stored rows when omitted
  * @returns {{factor: number, parts: Array<{condition: string, value: number}>, unpriced: string[]}}
  */
 export function speedMath(subject, values) {
@@ -1055,8 +1358,9 @@ export function speedMath(subject, values) {
 /**
  * Which of a combatant's conditions the tracker lifts at this moment.
  *
- * @param {Iterable<string>} statuses  the ids on the creature's effects (`actor.statuses`), not closed under `implies` by `conditionSet`
+ * @param {Iterable<string> | null | undefined} statuses  the ids on the creature's effects (`actor.statuses`), not closed under `implies` by `conditionSet`
  * @param {"turn"|"combat"} moment
+ * @returns {string[]}
  */
 export function endingAt(statuses, moment) {
   return [...(statuses ?? [])].filter((s) => CONDITIONS[s]?.ends === moment);
@@ -1072,16 +1376,18 @@ export function endingAt(statuses, moment) {
  * @param {string} p.self    the creature's own combatant id
  * @param {string} p.acting  the combatant whose turn begins
  * @param {Record<string, string>} [p.givers]  for a state another gave, the giver's combatant id
+ * @returns {string[]}
  */
 export function endingAtTurn(statuses, { self, acting, givers = {} }) {
-  return endingAt(statuses, "turn").filter((s) => ((CONDITIONS[s].given && givers[s]) || self) === acting);
+  return endingAt(statuses, "turn").filter((s) => ((CONDITIONS[s]?.given ? givers[s] : undefined) ?? self) === acting);
 }
 
 /**
  * Which of a creature's states `cause` takes away.
  *
- * @param {Iterable<string>} statuses  the ids actually on the creature
+ * @param {Iterable<string> | null | undefined} statuses  the ids actually on the creature
  * @param {"damage"|"save"|"moved"} cause  one of `LOSSES`
+ * @returns {string[]}
  */
 export function lostTo(statuses, cause) {
   return [...(statuses ?? [])].filter((s) => CONDITIONS[s]?.lost?.includes(cause));

@@ -1,3 +1,4 @@
+// @ts-check
 /* global game, CONFIG, Hooks, foundry */
 /**
  * The world calendar an import sets: the `calendarConfig` table a Judge's own
@@ -38,6 +39,11 @@ import { citeOf, ensure, expectTables, getLayer, held, onTablesWritten, PRIORITY
 import { packHoldsTable } from "./table-codecs.mjs";
 import { rulesPack } from "./library.mjs";
 import { sameValue } from "../importer/held-edits.mjs";
+import { isRecord } from "./sheet-rows.mjs";
+
+/** @typedef {Record<string, unknown>} CalendarConfig Core's calendar config as this file builds and reads it; each key is checked where it is read. */
+/** @typedef {{months?: unknown, weekdays?: unknown, firstWeekday?: unknown, seasons?: unknown} | null | undefined} CalendarTable The imported `calendarConfig` table as the registry holds it. */
+/** @typedef {{worldCalendarClass: new (config: CalendarConfig, options: {strict: boolean}) => unknown, worldCalendarConfig: CalendarConfig}} TimeConfig */
 
 /** The document the imported calendar is registered under. */
 export const CALENDAR_DOC = "calendar";
@@ -50,31 +56,64 @@ export const SETTING_APPLY_IMPORTED_CALENDAR = "applyImportedCalendar";
 /** World setting: the projection of the imported table in core's calendar keys, or null; a derived cache that is never edited by hand. */
 export const SETTING_IMPORTED_CALENDAR = "importedCalendar";
 
-/** A positive integer, else null. */
-const count = (n) => (Number.isInteger(n) && n > 0 ? n : null);
+/**
+ * A positive integer, else null.
+ * @param {unknown} n
+ * @returns {number | null}
+ */
+const count = (n) => (typeof n === "number" && Number.isInteger(n) && n > 0 ? n : null);
+
+/**
+ * A member of a plain object, undefined where the value is not one.
+ * @param {unknown} row
+ * @param {string} key
+ * @returns {unknown}
+ */
+const fieldOf = (row, key) => (isRecord(row) ? row[key] : undefined);
+
+/**
+ * The value where it is an array, else an empty one.
+ * @param {unknown} value
+ * @returns {unknown[]}
+ */
+const listOf = (value) => (Array.isArray(value) ? value : []);
+
+/**
+ * One imported season, or null where it is not a season of the calendar's months.
+ * @param {unknown} s
+ * @param {number} monthCount
+ * @returns {{name: string, monthStart: number, monthEnd: number, dayStart: null, dayEnd: null} | null}
+ */
+function seasonOf(s, monthCount) {
+  const name = fieldOf(s, "name");
+  const monthStart = count(fieldOf(s, "monthStart"));
+  const monthEnd = count(fieldOf(s, "monthEnd"));
+  if (typeof name !== "string" || !name || !monthStart || !monthEnd) return null;
+  if (monthStart > monthCount || monthEnd > monthCount) return null;
+  return { name, monthStart, monthEnd, dayStart: null, dayEnd: null };
+}
 
 /**
  * The part of core's calendar config an imported `calendarConfig` table
  * supplies, in core's keys, or null when the table cannot make a calendar:
  * `{description, years: {firstWeekday}, months: {values}, days: {values},
  * seasons: {values}}`. This is the cache `importedCalendar` holds. Pure.
- * @param {object} table the `calendarConfig` table
+ * @param {CalendarTable} table the `calendarConfig` table
  * @param {object} [o]
  * @param {string|null} [o.description] the page reference
- * @returns {object|null}
+ * @returns {CalendarConfig|null}
  */
 export function importedCalendarOf(table, { description = null } = {}) {
-  const months = (Array.isArray(table?.months) ? table.months : []).map((m, i) => ({ name: m?.name, ordinal: i + 1, days: count(m?.days) }));
-  const days = (Array.isArray(table?.weekdays) ? table.weekdays : []).map((d, i) => ({ name: d?.name, ordinal: i + 1 }));
+  const months = listOf(table?.months).map((m, i) => ({ name: fieldOf(m, "name"), ordinal: i + 1, days: count(fieldOf(m, "days")) }));
+  const days = listOf(table?.weekdays).map((d, i) => ({ name: fieldOf(d, "name"), ordinal: i + 1 }));
   if (!months.length || !days.length) return null;
   if (months.some((m) => typeof m.name !== "string" || !m.name || !m.days)) return null;
   if (days.some((d) => typeof d.name !== "string" || !d.name)) return null;
-  const firstWeekday = table.firstWeekday;
-  if (!Number.isInteger(firstWeekday) || firstWeekday < 0 || firstWeekday >= days.length) return null;
-  const seasons = (Array.isArray(table.seasons) ? table.seasons : [])
-    .filter((s) => typeof s?.name === "string" && s.name && count(s.monthStart) && count(s.monthEnd))
-    .filter((s) => s.monthStart <= months.length && s.monthEnd <= months.length)
-    .map((s) => ({ name: s.name, monthStart: s.monthStart, monthEnd: s.monthEnd, dayStart: null, dayEnd: null }));
+  const firstWeekday = table?.firstWeekday;
+  if (typeof firstWeekday !== "number" || !Number.isInteger(firstWeekday) || firstWeekday < 0 || firstWeekday >= days.length) return null;
+  const seasons = listOf(table?.seasons)
+    .map((s) => seasonOf(s, months.length))
+    .filter((s) => s !== null);
   return {
     description: description ?? "",
     years: { firstWeekday },
@@ -90,33 +129,36 @@ export function importedCalendarOf(table, { description = null } = {}) {
  * trusted). The months, the week, the weekday the year opens on and the seasons
  * are the cache's; the day's division and the year numbering are `own`'s, and
  * the year's length is the months'. Pure.
- * @param {object} own the world's own calendar config
- * @param {object|null} cache the `importedCalendar` setting's value
+ * @param {CalendarConfig | null | undefined} own the world's own calendar config
+ * @param {unknown} cache the `importedCalendar` setting's value
  * @param {object} [o]
  * @param {string} [o.name] the calendar's name, as core shows it
- * @returns {object|null}
+ * @returns {CalendarConfig|null}
  */
 export function calendarFromImported(own, cache, { name = "ACKS-LIB.calendar.importedName" } = {}) {
-  const months = cache?.months?.values;
-  const weekdays = cache?.days?.values;
-  if (!Array.isArray(months) || !months.length || !Array.isArray(weekdays) || !weekdays.length) return null;
-  if (months.some((m) => !count(m?.days))) return null;
-  const firstWeekday = cache.years?.firstWeekday;
-  if (!Number.isInteger(firstWeekday) || firstWeekday < 0 || firstWeekday >= weekdays.length) return null;
-  const ownDays = own?.days ?? {};
+  const months = listOf(fieldOf(fieldOf(cache, "months"), "values"));
+  const weekdays = listOf(fieldOf(fieldOf(cache, "days"), "values"));
+  if (!months.length || !weekdays.length) return null;
+  if (months.some((m) => !count(fieldOf(m, "days")))) return null;
+  const firstWeekday = fieldOf(fieldOf(cache, "years"), "firstWeekday");
+  if (typeof firstWeekday !== "number" || !Number.isInteger(firstWeekday) || firstWeekday < 0 || firstWeekday >= weekdays.length) return null;
+  const ownDays = fieldOf(own, "days");
+  const dayParts = isRecord(ownDays) ? ownDays : {};
+  const yearZero = fieldOf(fieldOf(own, "years"), "yearZero");
+  const description = fieldOf(cache, "description");
   return {
     name,
-    description: typeof cache.description === "string" ? cache.description : "",
-    years: { yearZero: Number.isInteger(own?.years?.yearZero) ? own.years.yearZero : 0, firstWeekday, leapYear: null },
+    description: typeof description === "string" ? description : "",
+    years: { yearZero: typeof yearZero === "number" && Number.isInteger(yearZero) ? yearZero : 0, firstWeekday, leapYear: null },
     months: { values: structuredClone(months) },
     days: {
       values: structuredClone(weekdays),
-      daysPerYear: months.reduce((n, m) => n + m.days, 0),
-      hoursPerDay: ownDays.hoursPerDay,
-      minutesPerHour: ownDays.minutesPerHour,
-      secondsPerMinute: ownDays.secondsPerMinute,
+      daysPerYear: months.reduce((/** @type {number} */ n, m) => n + (count(fieldOf(m, "days")) ?? 0), 0),
+      hoursPerDay: dayParts["hoursPerDay"],
+      minutesPerHour: dayParts["minutesPerHour"],
+      secondsPerMinute: dayParts["secondsPerMinute"],
     },
-    seasons: { values: structuredClone(Array.isArray(cache.seasons?.values) ? cache.seasons.values : []) },
+    seasons: { values: structuredClone(listOf(fieldOf(fieldOf(cache, "seasons"), "values"))) },
   };
 }
 
@@ -124,51 +166,93 @@ export function calendarFromImported(own, cache, { name = "ACKS-LIB.calendar.imp
  * Core's calendar config from the world's own and an imported `calendarConfig`
  * table, or null when the table cannot make one: the two halves,
  * `importedCalendarOf` then `calendarFromImported`. Pure.
- * @param {object} own the world's own calendar config
- * @param {object} table the `calendarConfig` table
+ * @param {CalendarConfig | null | undefined} own the world's own calendar config
+ * @param {CalendarTable} table the `calendarConfig` table
  * @param {object} [o]
  * @param {string} [o.name] the calendar's name, as core shows it
  * @param {string|null} [o.description] its description; the page reference
- * @returns {object|null}
+ * @returns {CalendarConfig|null}
  */
 export function calendarConfigOf(own, table, { name, description = null } = {}) {
-  return calendarFromImported(own, importedCalendarOf(table, { description }), { name });
+  return calendarFromImported(own, importedCalendarOf(table, { description }), name === undefined ? {} : { name });
 }
 
-/** The world's own calendar config, as every `init` left it; null until `i18nInit`. */
+/**
+ * The world's settings as this file reads them: the module's own keys are not in Foundry's setting types.
+ * @returns {{get: (scope: string, key: string) => unknown, set: (scope: string, key: string, value: unknown) => Promise<unknown>, register: (scope: string, key: string, data: object) => unknown}}
+ */
+function settingStore() {
+  return /** @type {ReturnType<typeof settingStore>} */ (/** @type {unknown} */ (game.settings));
+}
+
+/**
+ * Core's time config, whose calendar config this file builds loosely.
+ * @returns {TimeConfig}
+ */
+function timeConfig() {
+  return /** @type {TimeConfig} */ (/** @type {unknown} */ (CONFIG.time));
+}
+
+/** @returns {{initializeCalendar?: () => unknown} | undefined} core's clock, undefined before it is built */
+function gameClock() {
+  return typeof game === "undefined" ? undefined : game.time;
+}
+
+/** @returns {typeof game.user | null} the seat's user, null before the game exists */
+function seatUser() {
+  return typeof game === "undefined" ? null : game.user;
+}
+
+/** @returns {boolean} whether the game has finished loading */
+function gameReady() {
+  return typeof game !== "undefined" && game.ready;
+}
+
+/** @type {CalendarConfig | null} The world's own calendar config, as every `init` left it; null until `i18nInit`. */
 let _own = null;
-/** The config this client last set, compared by its JSON, so an unchanged calendar is not rebuilt. */
+/** @type {string | null} The config this client last set, compared by its JSON, so an unchanged calendar is not rebuilt. */
 let _setKey = null;
-/** Why the imported calendar does not stand, when it was asked to and could not; null otherwise. */
+/** @type {string | null} Why the imported calendar does not stand, when it was asked to and could not; null otherwise. */
 let _refused = null;
 
-/** Whether the switch is on; false where the setting is not registered yet. */
+/**
+ * Whether the switch is on; false where the setting is not registered yet.
+ * @returns {boolean}
+ */
 function switchedOn() {
   try {
-    return game.settings.get(MODULE_ID, SETTING_APPLY_IMPORTED_CALENDAR) === true;
+    return settingStore().get(MODULE_ID, SETTING_APPLY_IMPORTED_CALENDAR) === true;
   } catch {
     return false;
   }
 }
 
-/** The cache the world holds, or null with none (or where the setting is not registered yet). */
+/**
+ * The cache the world holds, or null with none (or where the setting is not registered yet).
+ * @returns {Record<string, unknown> | null}
+ */
 function cacheOf() {
   try {
-    const value = game.settings.get(MODULE_ID, SETTING_IMPORTED_CALENDAR);
-    return value && typeof value === "object" ? value : null;
+    const value = settingStore().get(MODULE_ID, SETTING_IMPORTED_CALENDAR);
+    return isRecord(value) ? value : null;
   } catch {
     return null;
   }
 }
 
-/** The config the cache makes and core accepts, or `{config: null, error}`. Reads no table. */
+/**
+ * The config the cache makes and core accepts, or `{config: null, error}`. Reads no table.
+ * @returns {{config: CalendarConfig | null, error: string | null}}
+ */
 function importedConfig() {
   const cache = cacheOf();
   if (!cache) return { config: null, error: null };
   const config = calendarFromImported(_own, cache, { name: game.i18n.localize("ACKS-LIB.calendar.importedName") });
   if (!config) return { config: null, error: "unusable" };
   try {
-    new CONFIG.time.worldCalendarClass(foundry.utils.deepClone(config), { strict: true });
+    const CalendarClass = timeConfig().worldCalendarClass;
+    // eslint-disable-next-line no-new -- constructing the calendar in strict mode is the check: core throws on a config it refuses
+    new CalendarClass(foundry.utils.deepClone(config), { strict: true });
   } catch (err) {
     console.error(`${MODULE_ID} | the imported calendar is not one core accepts; the world keeps its own`, err);
     return { config: null, error: "refused" };
@@ -195,8 +279,8 @@ export function applyWorldCalendar() {
   const key = JSON.stringify(next);
   if (key === _setKey) return;
   _setKey = key;
-  CONFIG.time.worldCalendarConfig = next;
-  game.time?.initializeCalendar?.();
+  timeConfig().worldCalendarConfig = next;
+  gameClock()?.initializeCalendar?.();
 }
 
 /**
@@ -212,36 +296,53 @@ export function applyWorldCalendar() {
  */
 export function worldCalendarState() {
   const cache = cacheOf();
-  const imported = !!cache;
+  const imported = Boolean(cache);
   const on = switchedOn();
-  const length = (list) => (Array.isArray(list) ? list.length : 0);
+  /**
+   * @param {unknown} list
+   * @returns {number}
+   */
+  const length = (list) => listOf(list).length;
+  const description = fieldOf(cache, "description");
   const counts = cache
     ? {
-        months: length(cache.months?.values),
-        week: length(cache.days?.values),
-        days: (Array.isArray(cache.months?.values) ? cache.months.values : []).reduce((n, m) => n + (Number(m?.days) || 0), 0),
-        seasons: length(cache.seasons?.values),
+        months: length(fieldOf(cache["months"], "values")),
+        week: length(fieldOf(cache["days"], "values")),
+        days: listOf(fieldOf(cache["months"], "values")).reduce((/** @type {number} */ n, m) => n + (Number(fieldOf(m, "days")) || 0), 0),
+        seasons: length(fieldOf(cache["seasons"], "values")),
       }
     : null;
-  return { imported, on, applied: on && !_refused && imported, refused: on ? _refused : null, cite: cache?.description || null, counts };
+  return { imported, on, applied: on && !_refused && imported, refused: on ? _refused : null, cite: typeof description === "string" && description ? description : null, counts };
 }
 
-/** Turn the imported calendar on or off for the world; every client rebuilds its clock from the setting's change. Needs the permission to modify world settings. */
-export const useImportedCalendar = (on) => game.settings.set(MODULE_ID, SETTING_APPLY_IMPORTED_CALENDAR, !!on);
+/**
+ * Turn the imported calendar on or off for the world; every client rebuilds its clock from the setting's change. Needs the permission to modify world settings.
+ * @param {unknown} on
+ * @returns {Promise<unknown>}
+ */
+export const useImportedCalendar = (on) => settingStore().set(MODULE_ID, SETTING_APPLY_IMPORTED_CALENDAR, Boolean(on));
 
-/** Whether this seat may write the cache: a ready world, a Judge, and the permission Foundry asks of a world-setting write. */
-const mayWriteCache = () => !!game.ready && !!game.user?.isGM && !!game.user?.can?.("SETTINGS_MODIFY");
+/**
+ * Whether this seat may write the cache: a ready world, a Judge, and the permission Foundry asks of a world-setting write.
+ * @returns {boolean}
+ */
+const mayWriteCache = () => gameReady() && Boolean(seatUser()?.isGM) && Boolean(seatUser()?.can("SETTINGS_MODIFY"));
 
-/** The refreshes in line, so two signals for one write run one after the other and the second finds the first's write. */
+/** @type {Promise<unknown>} The refreshes in line, so two signals for one write run one after the other and the second finds the first's write. */
 let _line = Promise.resolve();
 
 /** The user flag a seat that may not write settings sets when it writes the calendar table with no seat online that may: the time of the write. */
 const EDITED_FLAG = "calendarEditedAt";
 
-/** The cache without `builtAt`, the time it was written, which is no part of the calendar. */
+/**
+ * The cache without `builtAt`, the time it was written, which is no part of the calendar.
+ * @param {Record<string, unknown> | null} cache
+ * @returns {Record<string, unknown> | null}
+ */
 const contentOf = (cache) => {
   if (!cache) return null;
-  const { builtAt, ...content } = cache;
+  const content = { ...cache };
+  delete content["builtAt"];
   return content;
 };
 
@@ -259,6 +360,8 @@ const lastOfflineEdit = () => Math.max(0, ...game.users.map((u) => Number(u.getF
  * One refresh; see `refreshImportedCalendar`. With `restamp` a cache whose
  * calendar is unchanged is still written, with a new `builtAt`, so an offline
  * edit that changed nothing is not read again at every Judge's `ready`.
+ * @param {{restamp?: boolean}} [o]
+ * @returns {Promise<boolean>}
  */
 async function refresh({ restamp = false } = {}) {
   if (!mayWriteCache()) return false;
@@ -271,7 +374,7 @@ async function refresh({ restamp = false } = {}) {
     next = table ? importedCalendarOf(table, { description: citeOf(CALENDAR_DOC, CALENDAR_TABLE) }) : null;
   }
   if (sameValue(next, contentOf(cacheOf())) && !(restamp && next)) return false;
-  await game.settings.set(MODULE_ID, SETTING_IMPORTED_CALENDAR, next && { ...next, builtAt: Date.now() });
+  await settingStore().set(MODULE_ID, SETTING_IMPORTED_CALENDAR, next && { ...next, builtAt: Date.now() });
   return true;
 }
 
@@ -292,20 +395,28 @@ async function refresh({ restamp = false } = {}) {
 export function refreshImportedCalendar(o) {
   const once = () => refresh(o);
   const run = _line.then(once, once);
-  _line = run.catch(() => {});
+  _line = run.catch(() => false);
   return run;
 }
 
-/** Refreshes from a hook, where a failure is logged and goes no further. */
-const refreshQuietly = (o) => refreshImportedCalendar(o).catch((err) => console.error(`${MODULE_ID} | the imported calendar could not be refreshed`, err));
+/**
+ * Refreshes from a hook, where a failure is logged and goes no further.
+ * @param {{restamp?: boolean}} [o]
+ */
+const refreshQuietly = (o) => {
+  refreshImportedCalendar(o).catch((/** @type {unknown} */ err) => {
+    console.error(`${MODULE_ID} | the imported calendar could not be refreshed`, err);
+  });
+};
 
 /**
  * The seat a write of the calendar table falls to: the writer where it may
  * write settings; else the `rebuilderId` seat; else, with none online, the
  * writer marks its own user with the time, for the next such seat's `ready`.
+ * @param {string | null} userId
  */
 function onCalendarWritten(userId) {
-  const writer = game.users.get(userId);
+  const writer = userId ? game.users.get(userId) : undefined;
   if (writer?.can("SETTINGS_MODIFY")) {
     if (userId === game.userId) refreshQuietly();
     return;
@@ -315,14 +426,18 @@ function onCalendarWritten(userId) {
     if (rebuilder === game.userId) refreshQuietly();
     return;
   }
-  if (userId === game.userId) game.user.setFlag(MODULE_ID, EDITED_FLAG, Date.now()).catch((err) => console.error(`${MODULE_ID} | the calendar edit could not be marked`, err));
+  if (userId === game.userId) {
+    game.user.setFlag(MODULE_ID, EDITED_FLAG, Date.now()).catch((/** @type {unknown} */ err) => {
+      console.error(`${MODULE_ID} | the calendar edit could not be marked`, err);
+    });
+  }
 }
 
 /** At `ready`, the `rebuilderId` seat rebuilds a cache older than a write made while no seat that may write settings was online. Reads users only, and no table unless one is newer. */
 function catchUpCalendar() {
   if (!mayWriteCache() || rebuilderId() !== game.userId) return;
   const edited = lastOfflineEdit();
-  if (edited && edited > (Number(cacheOf()?.builtAt) || 0)) refreshQuietly({ restamp: true });
+  if (edited && edited > (Number(cacheOf()?.["builtAt"]) || 0)) refreshQuietly({ restamp: true });
 }
 
 /**
@@ -335,19 +450,23 @@ function catchUpCalendar() {
  */
 export function installWorldCalendar() {
   expectTables(CALENDAR_DOC, [CALENDAR_TABLE]);
-  game.settings.register(MODULE_ID, SETTING_APPLY_IMPORTED_CALENDAR, {
+  settingStore().register(MODULE_ID, SETTING_APPLY_IMPORTED_CALENDAR, {
     scope: "world",
     config: false,
     type: Boolean,
     default: false,
-    onChange: () => applyWorldCalendar(),
+    onChange: () => {
+      applyWorldCalendar();
+    },
   });
-  game.settings.register(MODULE_ID, SETTING_IMPORTED_CALENDAR, {
+  settingStore().register(MODULE_ID, SETTING_IMPORTED_CALENDAR, {
     scope: "world",
     config: false,
     type: Object,
     default: null,
-    onChange: () => applyWorldCalendar(),
+    onChange: () => {
+      applyWorldCalendar();
+    },
   });
   onTablesWritten(({ docId, tableIds, userId }) => {
     if (docId === CALENDAR_DOC && tableIds.includes(CALENDAR_TABLE)) onCalendarWritten(userId);
@@ -358,7 +477,7 @@ export function installWorldCalendar() {
     if (cacheOf() && !rulesPack()) refreshQuietly();
   });
   Hooks.once("i18nInit", () => {
-    _own = foundry.utils.deepClone(CONFIG.time.worldCalendarConfig);
+    _own = foundry.utils.deepClone(timeConfig().worldCalendarConfig);
     _setKey = JSON.stringify(_own);
     applyWorldCalendar();
   });

@@ -1,3 +1,4 @@
+// @ts-check
 /* global game, Hooks */
 /**
  * The one subscriber that recomputes stored figures when a rules table is
@@ -39,6 +40,22 @@ import { onTablesWritten } from "../tables.mjs";
 import { packHoldsTable } from "../table-codecs.mjs";
 import { serialLane } from "../lanes.mjs";
 import { ABSENT } from "./stored-figure.mjs";
+import { isRecord } from "../sheet-rows.mjs";
+
+/** @typedef {import("./stored-figure.mjs").StoredFigure} StoredFigure */
+/** @typedef {import("./stored-figure.mjs").FigureDoc} FigureDoc */
+/** @typedef {{begun?: number, finished?: number, version?: number}} Mark One figure's mark; a stored one may lack any member. */
+/** @typedef {Record<string, Mark>} Marks */
+/** @typedef {StoredFigure & {id?: unknown, version?: unknown, tables?: unknown, absent?: unknown, install?: () => void}} FigureInput A figure as a feature registers it, before the keeper checks what it declares. */
+/** @typedef {StoredFigure & {id: string, version: number, tables: Record<string, string[]>, absent: string, install?: () => void}} KeptFigure */
+
+/**
+ * The world's setting store as this file reads it: the module's own keys are not in Foundry's setting types.
+ * @typedef {object} SettingStore
+ * @property {(scope: string, key: string, data: object) => unknown} register
+ * @property {(scope: string, key: string) => unknown} get
+ * @property {(scope: string, key: string, value: unknown) => Promise<unknown>} set
+ */
 
 /** The world setting that holds the marks. */
 export const SETTING_FIGURE_MARKS = "figureMarks";
@@ -46,11 +63,77 @@ export const SETTING_FIGURE_MARKS = "figureMarks";
 /** The user flag a writer sets, with no GM online, to the time of each write that needs a pass: `{figureId: time}`. */
 const PENDING_FLAG = "figuresPending";
 
-const log = (message, err) => console.error(`${MODULE_ID} | ${message}`, err);
+/** @type {string[]} */
+const ABSENT_POLICIES = Object.values(ABSENT);
+
+/**
+ * @param {string} message
+ * @param {unknown} err
+ */
+const log = (message, err) => {
+  console.error(`${MODULE_ID} | ${message}`, err);
+};
+
+/** @returns {SettingStore} the game's settings */
+function settingStore() {
+  return /** @type {SettingStore} */ (/** @type {unknown} */ (game.settings));
+}
+
+/** @returns {typeof game.users | undefined} the world's users, undefined before the game holds them */
+function loadedUsers() {
+  return typeof game === "undefined" ? undefined : game.users;
+}
+
+/** @returns {typeof game.user | null} the seat's user, null before the game exists */
+function seatUser() {
+  return typeof game === "undefined" ? null : game.user;
+}
+
+/**
+ * The words a log line calls a target by.
+ * @param {{name?: string, id?: string | null} | null | undefined} doc
+ * @returns {string}
+ */
+const targetLabel = (doc) => doc?.name ?? doc?.id ?? "a target";
+
+/**
+ * A copy of marks as stored, by a JSON round trip.
+ * @param {unknown} value
+ * @returns {Marks}
+ */
+function copyMarks(value) {
+  /** @type {unknown} */
+  const copy = JSON.parse(JSON.stringify(value ?? {}));
+  return /** @type {Marks} */ (copy);
+}
+
+/**
+ * The pending marks a user's seat has set: `{figureId: time}`, empty where none.
+ * @param {NonNullable<typeof game.user>} user
+ * @returns {Record<string, unknown>}
+ */
+function pendingOf(user) {
+  const flag = user.getFlag(MODULE_ID, PENDING_FLAG);
+  return isRecord(flag) ? flag : {};
+}
+
+/**
+ * Throws unless the figure declares what a pass needs.
+ * @param {FigureInput | null | undefined} figure
+ * @returns {asserts figure is KeptFigure}
+ */
+function assertKept(figure) {
+  if (!figure) throw new Error("FigureKeeper: a figure has a string `id`");
+  const { id, version, tables, absent } = figure;
+  if (typeof id !== "string" || !id) throw new Error("FigureKeeper: a figure has a string `id`");
+  if (typeof version !== "number" || !Number.isInteger(version) || version < 1) throw new Error(`FigureKeeper: "${id}" needs an integer \`version\` of 1 or more`);
+  if (!isRecord(tables) || !Object.values(tables).every((ids) => Array.isArray(ids) && ids.length)) throw new Error(`FigureKeeper: "${id}" names its \`tables\` as {docId: [tableId, …]}`);
+  if (typeof absent !== "string" || !ABSENT_POLICIES.includes(absent)) throw new Error(`FigureKeeper: "${id}" has an \`absent\` policy of ${ABSENT_POLICIES.join(", ")}`);
+}
 
 /** The active GM with the lowest id, or null with none online. */
 const lowestGMId = () =>
-  [...(game.users ?? [])]
+  [...(loadedUsers() ?? [])]
     .filter((user) => user.active && user.isGM)
     .map((user) => user.id)
     .sort()[0] ?? null;
@@ -66,7 +149,7 @@ const SEAT = Object.freeze({ RUN: "run", MARK: "mark", SKIP: "skip" });
  * @returns {"run"|"mark"|"skip"}
  */
 function seatFor(userId) {
-  const writer = userId ? game.users?.get(userId) : null;
+  const writer = userId ? loadedUsers()?.get(userId) : null;
   if (writer?.isGM) return userId === game.userId ? SEAT.RUN : SEAT.SKIP;
   const lowest = lowestGMId();
   if (lowest) return lowest === game.userId ? SEAT.RUN : SEAT.SKIP;
@@ -75,26 +158,34 @@ function seatFor(userId) {
 
 /** The keeper of stored figures. One instance, `figureKeeper`, is the only figure subscriber to `onTablesWritten`. */
 export class FigureKeeper {
-  /** @type {Map<string, import("./stored-figure.mjs").StoredFigure>} */
+  /** @type {Map<string, KeptFigure>} */
   #figures = new Map();
 
-  /** Per figure: `{tail, queued}`, the pass chain and the pass waiting behind the one running. */
+  /**
+   * Per figure: `{tail, queued}`, the pass chain and the pass waiting behind the one running.
+   * @type {Map<string, {tail: Promise<unknown>, queued: Promise<number> | null}>}
+   */
   #slots = new Map();
 
   /** The marks lane: every mark write is read-modify-write of one setting object. */
   #markLane = serialLane();
 
-  /** The marks this keeper last wrote, laid over the setting's value so two writes in a row never lose one. */
+  /**
+   * The marks this keeper last wrote, laid over the setting's value so two writes in a row never lose one.
+   * @type {Marks}
+   */
   #written = {};
 
-  /** The ids of the figures whose `install` ran: a figure registered after `install()` installs at once, and one registered again installs once. */
+  /** @type {Set<string>} The ids of the figures whose `install` ran: a figure registered after `install()` installs at once, and one registered again installs once. */
   #installed = new Set();
 
   /** Whether `install()` ran. */
   #started = false;
 
+  /** @type {(docId: string, tableId: string) => boolean} */
   #holds;
 
+  /** @type {() => number} */
   #now;
 
   /**
@@ -109,21 +200,20 @@ export class FigureKeeper {
    * Register a figure; the keeper recomputes it when a write names one of its
    * tables and at `ready` when its mark asks. Registering the same id again
    * replaces the figure.
-   * @param {import("./stored-figure.mjs").StoredFigure} figure
-   * @returns {import("./stored-figure.mjs").StoredFigure} the figure
+   * @param {FigureInput | null | undefined} figure
+   * @returns {KeptFigure} the figure
    */
   register(figure) {
-    const { id, version, tables, absent } = figure ?? {};
-    if (typeof id !== "string" || !id) throw new Error("FigureKeeper: a figure has a string `id`");
-    if (!Number.isInteger(version) || version < 1) throw new Error(`FigureKeeper: "${id}" needs an integer \`version\` of 1 or more`);
-    if (!tables || !Object.values(tables).every((ids) => Array.isArray(ids) && ids.length)) throw new Error(`FigureKeeper: "${id}" names its \`tables\` as {docId: [tableId, …]}`);
-    if (!Object.values(ABSENT).includes(absent)) throw new Error(`FigureKeeper: "${id}" has an \`absent\` policy of ${Object.values(ABSENT).join(", ")}`);
-    this.#figures.set(id, figure);
+    assertKept(figure);
+    this.#figures.set(figure.id, figure);
     if (this.#started) this.#installFigure(figure);
     return figure;
   }
 
-  /** The ids of the registered figures. */
+  /**
+   * The ids of the registered figures.
+   * @returns {string[]}
+   */
   get ids() {
     return [...this.#figures.keys()];
   }
@@ -133,70 +223,109 @@ export class FigureKeeper {
    * catch-up. Call once, during `init`.
    */
   install() {
-    game.settings.register(MODULE_ID, SETTING_FIGURE_MARKS, { scope: "world", config: false, type: Object, default: {} });
+    settingStore().register(MODULE_ID, SETTING_FIGURE_MARKS, { scope: "world", config: false, type: Object, default: {} });
     this.#started = true;
     for (const figure of this.#figures.values()) this.#installFigure(figure);
-    onTablesWritten(({ docId, tableIds, userId }) => this.#onWritten(docId, tableIds, userId));
-    Hooks.once("ready", () => this.catchUp().catch((err) => log("the stored figures could not be caught up", err)));
+    onTablesWritten(({ docId, tableIds, userId }) => {
+      this.#onWritten(docId, tableIds, userId);
+    });
+    Hooks.once("ready", () => {
+      this.catchUp().catch((/** @type {unknown} */ err) => {
+        log("the stored figures could not be caught up", err);
+      });
+    });
   }
 
-  /** Run a figure's own `install` (a world figure registers its setting there), once. */
+  /**
+   * Run a figure's own `install` (a world figure registers its setting there), once.
+   * @param {KeptFigure} figure
+   */
   #installFigure(figure) {
     if (this.#installed.has(figure.id)) return;
     this.#installed.add(figure.id);
     figure.install?.();
   }
 
-  /** The marks: `{figureId: {begun, finished, version}}`, a copy. What this keeper wrote last stands over the setting's value for a figure unless the setting's mark began later (another seat's). */
+  /**
+   * The marks: `{figureId: {begun, finished, version}}`, a copy. What this keeper wrote last stands over the setting's value for a figure unless the setting's mark began later (another seat's).
+   * @returns {Marks}
+   */
   marks() {
-    const marks = JSON.parse(JSON.stringify(game.settings.get(MODULE_ID, SETTING_FIGURE_MARKS) ?? {}));
+    const marks = copyMarks(settingStore().get(MODULE_ID, SETTING_FIGURE_MARKS));
     for (const [id, mine] of Object.entries(this.#written)) {
-      if (!marks[id] || (mine.begun ?? 0) >= (marks[id].begun ?? 0)) marks[id] = JSON.parse(JSON.stringify(mine));
+      const stored = marks[id];
+      if (!stored || (mine.begun ?? 0) >= (stored.begun ?? 0)) marks[id] = copyMarks(mine);
     }
     return marks;
   }
 
-  /** The latest time any user's seat marked `figureId` pending, or 0. */
+  /**
+   * The latest time any user's seat marked `figureId` pending, or 0.
+   * @param {string} figureId
+   * @returns {number}
+   */
   #pendingAt(figureId) {
-    return Math.max(0, ...[...(game.users ?? [])].map((user) => Number(user.getFlag(MODULE_ID, PENDING_FLAG)?.[figureId]) || 0));
+    return Math.max(0, ...[...(loadedUsers() ?? [])].map((user) => Number(pendingOf(user)[figureId]) || 0));
   }
 
-  /** The figures a write of `tableIds` of `docId` recomputes. */
+  /**
+   * The figures a write of `tableIds` of `docId` recomputes.
+   * @param {string} docId
+   * @param {string[]} tableIds
+   * @returns {KeptFigure[]}
+   */
   #affected(docId, tableIds) {
     return [...this.#figures.values()].filter((figure) => figure.tables[docId]?.some((id) => tableIds.includes(id)));
   }
 
-  /** A write of rules tables: this seat runs, marks or leaves each affected figure, by `seatFor`. */
+  /**
+   * A write of rules tables: this seat runs, marks or leaves each affected figure, by `seatFor`.
+   * @param {string} docId
+   * @param {string[]} tableIds
+   * @param {string | null} userId
+   */
   #onWritten(docId, tableIds, userId) {
     const affected = this.#affected(docId, tableIds);
     if (!affected.length) return;
     const seat = seatFor(userId);
     if (seat === SEAT.SKIP) return;
     if (seat === SEAT.RUN) {
-      for (const figure of affected) this.run(figure.id);
+      for (const figure of affected) void this.run(figure.id);
       return;
     }
     const now = this.#now();
-    const pending = { ...(game.user.getFlag(MODULE_ID, PENDING_FLAG) ?? {}) };
+    const pending = { ...pendingOf(game.user) };
     for (const figure of affected) pending[figure.id] = now;
-    game.user.setFlag(MODULE_ID, PENDING_FLAG, pending).catch((err) => log("a stored figure could not be marked pending", err));
+    game.user.setFlag(MODULE_ID, PENDING_FLAG, pending).catch((/** @type {unknown} */ err) => {
+      log("a stored figure could not be marked pending", err);
+    });
   }
 
-  /** Write one figure's mark: `change(previous)` gives the new one. A failed write is logged and never stops a pass. */
+  /**
+   * Write one figure's mark: `change(previous)` gives the new one. A failed write is logged and never stops a pass.
+   * @param {string} figureId
+   * @param {(previous: Mark | null) => Mark} change
+   * @returns {Promise<void>}
+   */
   #mark(figureId, change) {
     return this.#markLane(async () => {
       const marks = this.marks();
-      marks[figureId] = change(marks[figureId] ?? null);
-      this.#written = { ...this.#written, [figureId]: marks[figureId] };
+      const next = change(marks[figureId] ?? null);
+      marks[figureId] = next;
+      this.#written = { ...this.#written, [figureId]: next };
       try {
-        await game.settings.set(MODULE_ID, SETTING_FIGURE_MARKS, marks);
+        await settingStore().set(MODULE_ID, SETTING_FIGURE_MARKS, marks);
       } catch (err) {
         log(`the mark of the "${figureId}" figure could not be written`, err);
       }
     });
   }
 
-  /** Whether the compendium holds any of a figure's tables. */
+  /**
+   * Whether the compendium holds any of a figure's tables.
+   * @param {KeptFigure} figure
+   * @returns {boolean}
+   */
   #holdsAny(figure) {
     return Object.entries(figure.tables).some(([docId, ids]) => ids.some((id) => this.#holds(docId, id)));
   }
@@ -224,7 +353,11 @@ export class FigureKeeper {
     return result;
   }
 
-  /** One pass of `figure`; see the file header. */
+  /**
+   * One pass of `figure`; see the file header.
+   * @param {KeptFigure} figure
+   * @returns {Promise<number>} how many targets it wrote
+   */
   async #pass(figure) {
     try {
       await this.#mark(figure.id, (previous) => ({
@@ -243,7 +376,10 @@ export class FigureKeeper {
         await figure.prepare();
         written = await this.#sweep(figure, !holds && figure.absent === ABSENT.STRIP);
       }
-      await this.#mark(figure.id, (previous) => ({ begun: previous.begun, finished: Math.max(this.#now(), previous.begun), version: figure.version }));
+      await this.#mark(figure.id, (previous) => {
+        const begun = previous?.begun ?? 0;
+        return { begun, finished: Math.max(this.#now(), begun), version: figure.version };
+      });
       return written;
     } catch (err) {
       log(`the "${figure.id}" figure could not be recomputed`, err);
@@ -251,8 +387,14 @@ export class FigureKeeper {
     }
   }
 
-  /** Find the targets whose stored figure differs and store them; `strip` removes the figure from every target that carries one. */
+  /**
+   * Find the targets whose stored figure differs and store them; `strip` removes the figure from every target that carries one.
+   * @param {KeptFigure} figure
+   * @param {boolean} strip
+   * @returns {Promise<number>} how many targets it wrote
+   */
   async #sweep(figure, strip) {
+    /** @type {Array<[FigureDoc, unknown]>} */
     const pairs = [];
     for (const doc of figure.targets()) {
       try {
@@ -261,13 +403,18 @@ export class FigureKeeper {
         if (strip ? figure.read(doc) === undefined : !figure.differs(doc, value)) continue;
         pairs.push([doc, value]);
       } catch (err) {
-        log(`the "${figure.id}" figure could not be computed for ${doc?.name ?? doc?.id ?? "a target"}`, err);
+        log(`the "${figure.id}" figure could not be computed for ${targetLabel(doc)}`, err);
       }
     }
     return pairs.length ? figure.store(pairs) : 0;
   }
 
-  /** Whether a figure's mark asks for a rerun at `ready`. */
+  /**
+   * Whether a figure's mark asks for a rerun at `ready`.
+   * @param {KeptFigure} figure
+   * @param {Marks} marks
+   * @returns {boolean}
+   */
   #stale(figure, marks) {
     const mark = marks[figure.id];
     if ((mark?.version ?? 1) !== figure.version) return true;
@@ -282,8 +429,9 @@ export class FigureKeeper {
    * @returns {Promise<Record<string, number>>} how many targets each rerun figure wrote
    */
   async catchUp() {
+    /** @type {Record<string, number>} */
     const done = {};
-    if (!game.user?.isGM || lowestGMId() !== game.userId) return done;
+    if (!seatUser()?.isGM || lowestGMId() !== game.userId) return done;
     const marks = this.marks();
     for (const figure of this.#figures.values()) {
       if (this.#stale(figure, marks)) done[figure.id] = await this.run(figure.id);

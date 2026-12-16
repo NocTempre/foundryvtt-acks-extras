@@ -1,3 +1,4 @@
+// @ts-check
 /* global game, Hooks, ChatMessage, CONFIG */
 /**
  * Core patch: a round's initiative, gathered onto ONE chat card.
@@ -28,7 +29,18 @@ import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { gmIds, makeLoc } from "../util.mjs";
 import { renderRollCard } from "../roll-card.mjs";
 import { withUnsetRollMode } from "../legacy-roll-modes.mjs";
+import { isRecord } from "../sheet-rows.mjs";
 import { tokenlessNames, foundryCombatMethod, noticeOnce, releaseLock } from "./tokenless-combat.mjs";
+
+/** @typedef {import("../roll-card.mjs").RollCardRow} RollCardRow */
+/** @typedef {string | Iterable<string> | null | undefined} InitiativeIds The combatants a press rolls. */
+/** @typedef {(ids?: InitiativeIds, options?: unknown) => Promise<unknown>} RollInitiative */
+/** @typedef {{rollInitiative?: RollInitiative}} CombatProto */
+/** @typedef {ChatMessage.CreateData} CreateData A chat message's source data as the hook hands it. */
+/** @typedef {string} Recipient A whisper recipient as core's message carried it: a user id. */
+/** @typedef {{tokenId: string, formula: string, whisper: Recipient[], blind: boolean}} CapturedRoll */
+/** @typedef {{name: string, hidden: boolean}} Member */
+/** @typedef {{label: string | null, members: Member[], total: number | null, formula: string, whisper: Recipient[], blind: boolean}} Entry One roll of the round: a lone combatant or a whole group. */
 
 const loc = makeLoc(LANG_PREFIX);
 
@@ -41,7 +53,34 @@ export const SETTING_INITIATIVE_CARD = "initiativeCard";
  */
 const NAME_MARK = String.fromCharCode(1);
 
-const escapeRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/**
+ * @param {string} s
+ * @returns {string}
+ */
+const escapeRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+
+/**
+ * The world's setting store as this file reads it: the module's own keys are not in Foundry's setting types.
+ * @returns {{get: (scope: string, key: string) => unknown}} the game's settings
+ */
+function settingStore() {
+  return /** @type {{get: (scope: string, key: string) => unknown}} */ (/** @type {unknown} */ (game.settings));
+}
+
+/**
+ * Core's config, read for the Combat document class, which is absent before the system sets it.
+ * @returns {{Combat?: {documentClass?: {prototype?: Combat}}}}
+ */
+function combatConfig() {
+  return CONFIG;
+}
+
+/**
+ * The first roll of a message's `rolls`, or undefined.
+ * @param {unknown} rolls
+ * @returns {unknown}
+ */
+const firstRoll = (rolls) => (Array.isArray(rolls) ? rolls[0] : undefined);
 
 /**
  * Recognizer for core's initiative flavor, built from the very template that
@@ -53,16 +92,23 @@ const escapeRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 function flavorPattern() {
   const probe = game.i18n.format("ACKS.roll.individualInit", { name: NAME_MARK });
   if (!probe) return null;
-  return new RegExp(`^${escapeRx(probe).replace(NAME_MARK, "[\\s\\S]*")}$`);
+  return new RegExp(`^${escapeRx(probe).replace(NAME_MARK, "[\\s\\S]*")}$`, "u");
 }
 
-/** The dice formula behind a message, from the document or its source data. */
+/**
+ * The dice formula behind a message, from the document or its source data.
+ * @param {{rolls?: unknown} | null | undefined} message
+ * @param {CreateData} data
+ * @returns {string}
+ */
 function formulaOf(message, data) {
-  const raw = message?.rolls?.[0] ?? data?.rolls?.[0];
+  const raw = firstRoll(message?.rolls) ?? firstRoll(data.rolls);
   if (!raw) return "";
   try {
+    /** @type {unknown} */
     const roll = typeof raw === "string" ? JSON.parse(raw) : raw;
-    return roll?.formula ?? "";
+    const formula = isRecord(roll) ? roll["formula"] : undefined;
+    return typeof formula === "string" ? formula : "";
   } catch {
     return "";
   }
@@ -74,24 +120,30 @@ function formulaOf(message, data) {
  *
  * The capture is deliberately narrow — this user's own message, speaking for a
  * token being rolled right now, carrying core's initiative sentence.
+ * @param {Combat.Implementation} combat
+ * @param {string[]} rolledIds
+ * @param {RegExp} pattern
+ * @returns {{captured: CapturedRoll[], capture: (message: {rolls?: unknown} | null | undefined, data: CreateData) => boolean}}
  */
 function initiativeCapture(combat, rolledIds, pattern) {
+  /** @type {Set<unknown>} */
   const tokenIds = new Set();
   for (const id of rolledIds) {
     const tokenId = combat.combatants.get(id)?.token?.id;
     if (tokenId) tokenIds.add(tokenId);
   }
 
+  /** @type {CapturedRoll[]} */
   const captured = [];
-  const capture = (message, data) => {
-    if (data?.author !== game.user.id) return true;
-    const tokenId = data?.speaker?.token;
-    if (!tokenIds.has(tokenId)) return true;
-    if (!pattern.test(data?.flavor ?? "")) return true;
+  const capture = (/** @type {{rolls?: unknown} | null | undefined} */ message, /** @type {CreateData} */ data) => {
+    if (data.author !== game.user.id) return true;
+    const tokenId = data.speaker?.token;
+    if (typeof tokenId !== "string" || !tokenIds.has(tokenId)) return true;
+    if (!pattern.test(data.flavor ?? "")) return true;
     captured.push({
       tokenId,
       formula: formulaOf(message, data),
-      whisper: Array.isArray(data.whisper) ? data.whisper : [],
+      whisper: Array.isArray(data.whisper) ? data.whisper.filter((id) => typeof id === "string") : [],
       blind: data.blind === true,
     });
     return false; // captured — core's own message never reaches the log
@@ -101,26 +153,52 @@ function initiativeCapture(combat, rolledIds, pattern) {
 }
 
 /**
+ * The combat's stored groups, as core keeps them in its own flag scope.
+ * @param {Combat.Implementation} combat
+ * @returns {unknown[]}
+ */
+function storedGroups(combat) {
+  const groups = combat.flags.acks?.["groups"];
+  return Array.isArray(groups) ? groups : [];
+}
+
+/**
+ * Whether a stored group lists the token.
+ * @param {unknown} group
+ * @param {string} tokenId
+ * @returns {boolean}
+ */
+function groupHolds(group, tokenId) {
+  const tokens = isRecord(group) ? group["tokens"] : null;
+  return Array.isArray(tokens) && tokens.includes(tokenId);
+}
+
+/**
  * One entry per roll that happened: a combat group collapses to a single entry
  * holding every member of it that was rolled, and everybody else stands alone.
  *
  * Read off the combatants AFTER core has updated them, so a member whose number
  * came from the group's roll — and about whom core printed nothing — is on the
  * card with the rest.
+ * @param {Combat.Implementation} combat
+ * @param {string[]} rolledIds
+ * @param {CapturedRoll[]} captured
+ * @returns {Entry[]}
  */
 function gatherEntries(combat, rolledIds, captured) {
   // Read straight off the document, not through the flag accessors: this is
   // core's namespace, not ours. See docs/lib/DECISIONS.md, "Initiative reuses
   // the roll CARD, not an invented grouping".
-  const groups = combat.flags?.acks?.groups ?? [];
+  const groups = storedGroups(combat);
   const byToken = new Map(captured.map((c) => [c.tokenId, c]));
+  /** @type {Map<string, Entry>} */
   const entries = new Map();
 
   for (const id of rolledIds) {
     const combatant = combat.combatants.get(id);
     if (!combatant) continue;
     const tokenId = combatant.token?.id ?? null;
-    const index = tokenId ? groups.findIndex((g) => g?.tokens?.includes(tokenId)) : -1;
+    const index = tokenId ? groups.findIndex((g) => groupHolds(g, tokenId)) : -1;
     const key = index >= 0 ? `g${index}` : `c${combatant.id}`;
 
     let entry = entries.get(key);
@@ -136,22 +214,31 @@ function gatherEntries(combat, rolledIds, captured) {
       entries.set(key, entry);
     }
 
-    entry.members.push({
-      name: combatant.token?.name ?? combatant.name ?? "",
-      hidden: !!(combatant.hidden || combatant.token?.hidden),
-    });
-    const initiative = Number(combatant.initiative);
-    if (entry.total === null && Number.isFinite(initiative)) entry.total = initiative;
-
-    const message = byToken.get(tokenId);
-    if (message) {
-      if (!entry.formula) entry.formula = message.formula;
-      entry.whisper.push(...message.whisper);
-      entry.blind = entry.blind || message.blind;
-    }
+    addRoll(entry, combatant, tokenId === null ? undefined : byToken.get(tokenId));
   }
 
   return [...entries.values()];
+}
+
+/**
+ * Put one combatant's roll into its entry: its member row, its number if the entry has none, and the captured message's formula and audience.
+ * @param {Entry} entry
+ * @param {NonNullable<ReturnType<Combat.Implementation["combatants"]["get"]>>} combatant
+ * @param {CapturedRoll | undefined} message
+ */
+function addRoll(entry, combatant, message) {
+  entry.members.push({
+    name: combatant.token?.name ?? combatant.name ?? "",
+    hidden: Boolean(combatant.hidden || combatant.token?.hidden),
+  });
+  const initiative = Number(combatant.initiative);
+  if (entry.total === null && Number.isFinite(initiative)) entry.total = initiative;
+
+  if (message) {
+    if (!entry.formula) entry.formula = message.formula;
+    entry.whisper.push(...message.whisper);
+    entry.blind ||= message.blind;
+  }
 }
 
 /**
@@ -160,20 +247,32 @@ function gatherEntries(combat, rolledIds, captured) {
  * The open card goes where core's own messages for its rows went: `openWhisper`
  * is the recipients those messages carried, empty for a public roll, and
  * `openBlind` whether they were blind.
+ * @param {Entry[]} entries
+ * @returns {{open: RollCardRow[], secret: RollCardRow[], whisper: Recipient[], openWhisper: Recipient[], openBlind: boolean}}
  */
 function splitRows(entries) {
+  /** @type {RollCardRow[]} */
   const open = [];
+  /** @type {RollCardRow[]} */
   const secret = [];
+  /** @type {Set<Recipient>} */
   const whisper = new Set();
+  /** @type {Set<Recipient>} */
   const openWhisper = new Set();
   let openBlind = false;
 
-  const rowFor = (entry, members) => ({
-    name: entry.label ?? members[0].name,
-    detail: entry.label ? members.map((m) => m.name).join(", ") : undefined,
-    total: entry.total ?? "",
-    tooltip: entry.formula || undefined,
-  });
+  /**
+   * @param {Entry} entry
+   * @param {Member[]} members
+   * @returns {RollCardRow}
+   */
+  const rowFor = (entry, members) => {
+    /** @type {RollCardRow} */
+    const row = { name: entry.label ?? members.at(0)?.name ?? "", total: entry.total ?? "" };
+    if (entry.label) row.detail = members.map((m) => m.name).join(", ");
+    if (entry.formula) row.tooltip = entry.formula;
+    return row;
+  };
 
   for (const entry of entries) {
     const shown = entry.members.filter((m) => !m.hidden);
@@ -181,7 +280,7 @@ function splitRows(entries) {
     if (shown.length) {
       open.push(rowFor(entry, shown));
       for (const id of entry.whisper) openWhisper.add(id);
-      openBlind = openBlind || entry.blind;
+      openBlind ||= entry.blind;
     }
     if (hidden.length) {
       secret.push(rowFor(entry, hidden));
@@ -190,25 +289,40 @@ function splitRows(entries) {
   }
 
   // Highest first — the card IS the order of battle.
+  /**
+   * @param {RollCardRow} a
+   * @param {RollCardRow} b
+   * @returns {number}
+   */
   const byInitiative = (a, b) => Number(b.total) - Number(a.total);
   open.sort(byInitiative);
   secret.sort(byInitiative);
   return { open, secret, whisper: [...whisper], openWhisper: [...openWhisper], openBlind };
 }
 
-/** The whole card for one audience, or "" when that audience has no rows. */
+/**
+ * The whole card for one audience, or "" when that audience has no rows.
+ * @param {RollCardRow[]} rows
+ * @param {{hidden?: boolean}} [audience]
+ * @returns {string}
+ */
 function cardHtml(rows, { hidden = false } = {}) {
   return renderRollCard({
     title: game.i18n.localize("ACKS.Initiative"),
-    subtitle: hidden ? loc("initiative.hiddenNote") : undefined,
+    ...(hidden ? { subtitle: loc("initiative.hiddenNote") } : {}),
     sections: [{ rows }],
   });
 }
 
-/** Post the public card, and the Judges-only card for rows core kept private. */
+/**
+ * Post the public card, and the Judges-only card for rows core kept private.
+ * @param {ReturnType<typeof splitRows>} cards
+ * @returns {Promise<void>}
+ */
 async function postCards({ open, secret, whisper, openWhisper, openBlind }) {
   const openHtml = cardHtml(open);
   if (openHtml) {
+    /** @type {{content: string, whisper?: Recipient[], blind?: boolean}} */
     const data = { content: openHtml };
     if (openWhisper.length) data.whisper = openWhisper;
     if (openBlind) data.blind = true;
@@ -230,9 +344,14 @@ async function postCards({ open, secret, whisper, openWhisper, openBlind }) {
  * Nothing is posted when core printed nothing (every combatant already carried
  * its group's number): a card where core was silent is noise this patch has no
  * business adding.
+ * @this {Combat.Implementation}
+ * @param {RollInitiative} wrapped
+ * @param {InitiativeIds} ids
+ * @param {unknown} options
+ * @returns {Promise<unknown>}
  */
 async function rollWithCard(wrapped, ids, options) {
-  if (!game.settings.get(MODULE_ID, SETTING_INITIATIVE_CARD)) return wrapped(ids, options);
+  if (!settingStore().get(MODULE_ID, SETTING_INITIATIVE_CARD)) return wrapped(ids, options);
   const pattern = flavorPattern();
   if (!pattern) return wrapped(ids, options);
 
@@ -240,6 +359,7 @@ async function rollWithCard(wrapped, ids, options) {
   const { captured, capture } = initiativeCapture(this, rolled, pattern);
 
   Hooks.on("preCreateChatMessage", capture);
+  /** @type {unknown} */
   let result;
   try {
     result = await wrapped(ids, options);
@@ -287,6 +407,11 @@ async function rollWithCard(wrapped, ids, options) {
  *
  * A throw out of either path sets the turn-order lock back to false, where the
  * system's roll left it set, and the error goes on to the caller.
+ * @this {Combat.Implementation}
+ * @param {RollInitiative} wrapped
+ * @param {InitiativeIds} ids
+ * @param {unknown} options
+ * @returns {Promise<unknown>}
  */
 async function onRollInitiative(wrapped, ids, options) {
   if (!game.user.isGM) return wrapped(ids, options);
@@ -294,7 +419,7 @@ async function onRollInitiative(wrapped, ids, options) {
   const foundryRoll = foundryCombatMethod("rollInitiative");
   const names = foundryRoll ? tokenlessNames(this) : [];
   try {
-    if (!names.length) return await rollWithCard.call(this, (i, o) => withUnsetRollMode(() => wrapped(i, o)), ids, options);
+    if (!foundryRoll || !names.length) return await rollWithCard.call(this, (i, o) => withUnsetRollMode(() => wrapped(i, o)), ids, options);
     await releaseLock(this);
     const result = await foundryRoll.call(this, ids, options);
     noticeOnce(this);
@@ -315,7 +440,7 @@ async function onRollInitiative(wrapped, ids, options) {
  * unregisters a `WRAPPER` that does.
  */
 export function installInitiativeCardPatch() {
-  const proto = CONFIG.Combat?.documentClass?.prototype;
+  const proto = /** @type {CombatProto | undefined} */ (combatConfig().Combat?.documentClass?.prototype);
   if (typeof proto?.rollInitiative !== "function") {
     console.warn(`${MODULE_ID} | no Combat#rollInitiative to wrap; initiative stays on core's messages.`);
     return;
@@ -330,7 +455,13 @@ export function installInitiativeCardPatch() {
     return;
   }
   const original = proto.rollInitiative;
-  proto.rollInitiative = function (ids, options) {
+  /**
+   * @this {Combat.Implementation}
+   * @param {InitiativeIds} [ids]
+   * @param {unknown} [options]
+   * @returns {Promise<unknown>}
+   */
+  proto.rollInitiative = function rollInitiative(ids, options) {
     return onRollInitiative.call(this, (i, o) => original.call(this, i, o), ids, options);
   };
 }

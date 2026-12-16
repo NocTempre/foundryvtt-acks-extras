@@ -1,3 +1,4 @@
+// @ts-check
 /* global CONFIG, game */
 /**
  * Core patch: a combat begun and then abandoned at the declaration prompt is
@@ -62,21 +63,49 @@ const SCOPE = "acks";
 const KEY = "initDone";
 const STATUS = "surprised";
 
-/** The combat classes already patched, so a second install adds no second layer. */
+/** @typedef {Combat.Implementation & {cleanupStatus: (status: string) => Promise<unknown>}} AcksCombat A combat with the system's status cleanup. */
+/** @typedef {(this: AcksCombat, ...args: unknown[]) => Promise<unknown>} StartMethod */
+/** @typedef {{startCombat?: StartMethod, internalStartCombat?: StartMethod}} CombatProto */
+
+/** @type {WeakSet<object>} The combat classes already patched, so a second install adds no second layer. */
 const installed = new WeakSet();
 
-/** Starts of each combat in flight on this seat, by combat id. */
+/** @type {Map<string | null, number>} Starts of each combat in flight on this seat, by combat id. */
 const inFlight = new Map();
 
-/** Whether this seat runs the Judge's half. */
-const isGM = () => game.user?.isGM === true;
+/** @returns {typeof game.user | null} the seat's user, null before the game exists */
+function seatUser() {
+  return typeof game === "undefined" ? null : game.user;
+}
 
-/** Whether the combat is at round 0 with the system's flag set: begun by the system's own account, and not yet round 1. */
+/** @returns {{has: (id: string) => boolean} | undefined} the world's combats, undefined before the game holds them */
+function loadedCombats() {
+  return typeof game === "undefined" ? undefined : game.combats;
+}
+
+/**
+ * Core's config, read for the Combat document class, which is absent before the system sets it.
+ * @returns {{Combat?: {documentClass?: {prototype?: Combat}}}}
+ */
+function combatConfig() {
+  return CONFIG;
+}
+
+/** Whether this seat runs the Judge's half. */
+const isGM = () => seatUser()?.isGM === true;
+
+/**
+ * Whether the combat is at round 0 with the system's flag set: begun by the system's own account, and not yet round 1.
+ * @param {AcksCombat} combat
+ * @returns {boolean}
+ */
 const markedUnstarted = (combat) => combat.round === 0 && Boolean(combat.getFlag(SCOPE, KEY));
 
 /**
  * Unset the flag and lift the status from every combatant. Each step is tried
  * apart, so a failed write leaves the other to run, and a failure is warned.
+ * @param {AcksCombat} combat
+ * @returns {Promise<void>}
  */
 async function leaveUnstarted(combat) {
   try {
@@ -91,10 +120,17 @@ async function leaveUnstarted(combat) {
   }
 }
 
-/** The system's start, counted; the cleanup runs after it fulfils and only for the last start of the combat to finish. */
+/**
+ * The system's start, counted; the cleanup runs after it fulfils and only for the last start of the combat to finish.
+ * @this {AcksCombat}
+ * @param {(...args: unknown[]) => Promise<unknown>} wrapped
+ * @param {unknown[]} args
+ * @returns {Promise<unknown>}
+ */
 async function onInternalStartCombat(wrapped, ...args) {
   const id = this.id;
   inFlight.set(id, (inFlight.get(id) ?? 0) + 1);
+  /** @type {unknown} */
   let result;
   try {
     result = await wrapped(...args);
@@ -103,7 +139,7 @@ async function onInternalStartCombat(wrapped, ...args) {
     if (left > 0) inFlight.set(id, left);
     else inFlight.delete(id);
   }
-  if (isGM() && game.combats?.has(id) && !inFlight.has(id) && this.round === 0) await leaveUnstarted(this);
+  if (isGM() && id !== null && loadedCombats()?.has(id) && !inFlight.has(id) && this.round === 0) await leaveUnstarted(this);
   return result;
 }
 
@@ -115,6 +151,10 @@ async function onInternalStartCombat(wrapped, ...args) {
  * without the first: `flags.acks.initDone` is set true, and `flags.acks.lock-turns`
  * is set false where a failed roll left it set. Then `rollAll`, the system's
  * override, rolls every row, and the initiative wrap hands that roll to Foundry's.
+ * @param {AcksCombat} combat
+ * @param {import("./tokenless-combat.mjs").CombatMethod} foundryStart
+ * @param {unknown[]} args
+ * @returns {Promise<unknown>}
  */
 async function startOnFoundry(combat, foundryStart, args) {
   const result = await foundryStart.apply(combat, args);
@@ -125,7 +165,13 @@ async function startOnFoundry(combat, foundryStart, args) {
   return result;
 }
 
-/** The tracker's Begin Combat: an abandoned start is cleared before the matrix opens. */
+/**
+ * The tracker's Begin Combat: an abandoned start is cleared before the matrix opens.
+ * @this {AcksCombat}
+ * @param {(...args: unknown[]) => Promise<unknown>} wrapped
+ * @param {unknown[]} args
+ * @returns {Promise<unknown>}
+ */
 async function onStartCombat(wrapped, ...args) {
   const foundryStart = isGM() && tokenlessNames(this).length ? foundryCombatMethod("startCombat") : null;
   if (foundryStart) return startOnFoundry(this, foundryStart, args);
@@ -139,8 +185,8 @@ async function onStartCombat(wrapped, ...args) {
  * the broken state. A second call adds no second layer.
  */
 export function installCombatStartPatch() {
-  const proto = CONFIG.Combat?.documentClass?.prototype;
-  if (typeof proto?.startCombat !== "function" || typeof proto?.internalStartCombat !== "function") {
+  const proto = /** @type {CombatProto | undefined} */ (combatConfig().Combat?.documentClass?.prototype);
+  if (typeof proto?.startCombat !== "function" || typeof proto.internalStartCombat !== "function") {
     console.warn(`${MODULE_ID} | no Combat#startCombat and #internalStartCombat to wrap; a combat abandoned at its declaration prompt keeps its started flag and its Surprised statuses.`);
     return;
   }
@@ -153,10 +199,20 @@ export function installCombatStartPatch() {
   }
   const internal = proto.internalStartCombat;
   const start = proto.startCombat;
-  proto.internalStartCombat = function (...args) {
+  /**
+   * @this {AcksCombat}
+   * @param {unknown[]} args
+   * @returns {Promise<unknown>}
+   */
+  proto.internalStartCombat = function internalStartCombat(...args) {
     return onInternalStartCombat.call(this, (...a) => internal.apply(this, a), ...args);
   };
-  proto.startCombat = function (...args) {
+  /**
+   * @this {AcksCombat}
+   * @param {unknown[]} args
+   * @returns {Promise<unknown>}
+   */
+  proto.startCombat = function startCombat(...args) {
     return onStartCombat.call(this, (...a) => start.apply(this, a), ...args);
   };
 }

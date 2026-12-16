@@ -32,7 +32,7 @@ const LOCK_KEY = "lock-turns";
 /** The combats this client has already shown the notice for, by id. */
 const noticed = /** @type {Set<string | null | undefined>} */ (new Set());
 
-/** @typedef {{token?: unknown, name?: string | null} | null | undefined} CombatantLike */
+/** @typedef {{token?: unknown, name?: string | null | undefined} | null | undefined} CombatantLike */
 
 /** @typedef {{combatants?: {values?: () => Iterable<CombatantLike>} | null}} CombatLike A combat, or a stand-in holding the same collection. */
 
