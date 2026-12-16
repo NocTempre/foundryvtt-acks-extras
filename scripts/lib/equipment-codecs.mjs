@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * The codecs of the `equipment` document's engine tables as RollTables of the
  * rules compendium (`table-codecs.mjs`), registered when this file is imported,
@@ -30,15 +31,45 @@
  */
 import { SHIELD_VARIANTS_DOC_ID } from "../importer/transforms/shield-variants.mjs";
 import { rangeFor, rangeOf, registerCodec } from "./table-codecs.mjs";
+import { isRecord } from "./sheet-rows.mjs";
 import { ACCESS_COSTS } from "./vocab.mjs";
 import {
-  MISSING_COLUMN, assertUniqueParts, col, dieOf, isMissingResult, mainOf, missingResult, readCols, recordCodec, recordsCodec, resultData, stampedIn, tableData, tableName, topOf,
+  MISSING_COLUMN,
+  assertUniqueParts,
+  col,
+  dieOf,
+  isMissingResult,
+  mainOf,
+  missingResult,
+  readCols,
+  recordCodec,
+  recordsCodec,
+  resultData,
+  stampedIn,
+  tableData,
+  tableName,
+  topOf,
 } from "./table-shapes.mjs";
+
+/** @typedef {import("./table-codecs.mjs").TableCodec} TableCodec */
+
+/** @typedef {[string, "string" | "integer" | "number" | "boolean" | "choice" | "json"]} Figure a figure's key and its column type */
 
 /** The document id of the equipment tables. */
 export const EQUIPMENT_DOC_ID = SHIELD_VARIANTS_DOC_ID;
 
-/** The sentence-read tables, each with the figures it holds as `[key, column type]`. */
+/**
+ * The figures of the keys, all of one column type.
+ * @param {string[]} keys
+ * @param {Figure[1]} type
+ * @returns {Figure[]}
+ */
+const figuresOf = (keys, type) => keys.map((key) => [key, type]);
+
+/**
+ * The sentence-read tables, each with the figures it holds.
+ * @type {Readonly<Record<string, Figure[]>>}
+ */
 const FIGURES = Object.freeze({
   weaponFinesse: [["sizes", "json"]],
   unarmedStrike: [["damage", "string"]],
@@ -46,17 +77,17 @@ const FIGURES = Object.freeze({
   zeroLevelAttackThrow: [["attackThrow", "integer"]],
   dualWeaponStyle: [["attack", "integer"]],
   heavyHelm: [["surprise", "integer"], ["listening", "integer"], ["mortalWounds", "integer"]],
-  itemLoss: ["threshold", "step", "clothingStones", "lightMax", "heavyMin", "acPerStone"].map((key) => [key, "integer"]),
+  itemLoss: figuresOf(["threshold", "step", "clothingStones", "lightMax", "heavyMin", "acPerStone"], "integer"),
   maneuverDisarm: [["disarm", "integer"], ["twoHandedSave", "integer"]],
-  maneuverPenalties: ["forceBack", "incapacitate", "knockDown", "overrun", "sunderShaft", "sunder", "wrestling"].map((key) => [key, "integer"]),
+  maneuverPenalties: figuresOf(["forceBack", "incapacitate", "knockDown", "overrun", "sunderShaft", "sunder", "wrestling"], "integer"),
   combatTrickery: [["reduction", "integer"], ["saveMod", "integer"], ["noSaveReduction", "integer"]],
-  maneuverQualities: ["entangling", "flexible", "incapacitating"].map((key) => [key, "integer"]),
+  maneuverQualities: figuresOf(["entangling", "flexible", "incapacitating"], "integer"),
   hookedWeapon: [["reduction", "integer"], ["saveMod", "integer"]],
   scavengedCaps: [["penalty", "integer"]],
   spellBookPages: [["pages", "integer"]],
   spellBookBlank: [["value", "number"]],
   spellBookScribing: [["perLevel", "number"]],
-  weaponSwitch: ["sheatheDraw", "sheathe", "drop", "pickUp", "readyShield"].map((key) => [key, "choice"]),
+  weaponSwitch: figuresOf(["sheatheDraw", "sheathe", "drop", "pickUp", "readyShield"], "choice"),
 });
 
 /** The four scavenged condition grids. */
@@ -65,9 +96,32 @@ const SCAVENGED_TABLES = Object.freeze(["scavengedPiercingSlashing", "scavengedB
 /** The tables of the document that have a codec, for a caller that loads them all. */
 export const EQUIPMENT_TABLE_IDS = Object.freeze([...Object.keys(FIGURES), "itemLossMaterials", ...SCAVENGED_TABLES, "shieldVariants"]);
 
+/**
+ * The column of a figure.
+ * @param {Figure} figure
+ * @returns {import("./table-codecs.mjs").Column}
+ */
 const columnOf = ([key, type]) => col(key, type, type === "choice" ? Object.keys(ACCESS_COSTS) : undefined);
 
-/** One scavenged grid: a rolled band table, a result per row of the d20, keyed by the row's own key. */
+/**
+ * A band edge as a number, or null where the row holds none.
+ * @param {unknown} edge
+ * @returns {number | null}
+ */
+const edgeOf = (edge) => (typeof edge === "number" ? edge : null);
+
+/**
+ * A row's category as the words of its result.
+ * @param {unknown} category
+ * @returns {string | number}
+ */
+const wordsOf = (category) => (typeof category === "string" || typeof category === "number" ? category : "");
+
+/**
+ * One scavenged grid: a rolled band table, a result per row of the d20, keyed by the row's own key.
+ * @param {string} tableId
+ * @returns {TableCodec}
+ */
 function scavengedCodec(tableId) {
   const name = tableName(tableId);
   const columns = [col("effect", "string"), col("value", "string"), MISSING_COLUMN];
@@ -75,17 +129,25 @@ function scavengedCodec(tableId) {
     columns,
     rolled: true,
     toDocs(table) {
-      const entries = Object.entries(table ?? {}).filter(([, row]) => row && typeof row === "object");
-      const rows = entries.filter(([, row]) => !row.__missing);
-      const results = entries.map(([key, row]) => (row.__missing ? missingResult(key) : resultData({ part: key, text: row.category ?? "", range: rangeFor(row.min, row.max), row: { effect: row.effect, value: row.value } })));
+      /** @type {[string, Record<string, unknown>][]} */
+      const entries = [];
+      for (const [key, row] of Object.entries(isRecord(table) ? table : {})) {
+        if (isRecord(row)) entries.push([key, row]);
+      }
+      const rows = entries.filter(([, row]) => !row["__missing"]);
+      const results = entries.map(([key, row]) => (row["__missing"] ? missingResult(key) : resultData({ part: key, text: wordsOf(row["category"]), range: rangeFor(edgeOf(row["min"]), edgeOf(row["max"])), row: { effect: row["effect"], value: row["value"] } })));
       assertUniqueParts(`${EQUIPMENT_DOC_ID}.${tableId}`, results);
-      return [{ subKey: null, data: tableData({ name, formula: dieOf(topOf(rows.map(([, row]) => row))), results }) }];
+      return [{ subKey: null, data: tableData({ name, formula: dieOf(topOf(rows.map(([, row]) => ({ min: edgeOf(row["min"]), max: edgeOf(row["max"]) })))), results }) }];
     },
     fromDocs(docs, read) {
       const main = mainOf(docs);
+      /** @type {Record<string, unknown>} */
       const out = {};
       for (const { part, result } of stampedIn(main)) {
-        if (isMissingResult(main, result, read)) { out[part] = { __missing: true }; continue; }
+        if (isMissingResult(main, result, read)) {
+          out[part] = { __missing: true };
+          continue;
+        }
         const { min, max } = rangeOf(result);
         const category = read.text(result);
         out[part] = { ...(category ? { category } : {}), ...readCols(main, result, read, ["effect", "value"]), ...(min !== null ? { min } : {}), ...(max !== null ? { max } : {}) };
@@ -95,30 +157,64 @@ function scavengedCodec(tableId) {
   };
 }
 
+/**
+ * What a materials row decodes to: the missing mark, the words, or nothing.
+ * @param {Record<string, unknown>} cells
+ * @returns {Record<string, unknown>}
+ */
+function materialsOf(cells) {
+  if (cells["missing"]) return { __missing: true };
+  return cells["materials"] === undefined ? {} : { materials: cells["materials"] };
+}
+
 /** The material words of each damage type: keyed rows, a missing row marked. */
 const MATERIALS = recordsCodec("itemLossMaterials", {
   columns: [col("materials", "json"), col("missing", "boolean")],
-  encode: (record) => (record?.__missing ? { missing: true } : { materials: record?.materials }),
-  decode: (cells) => (cells.missing ? { __missing: true } : cells.materials !== undefined ? { materials: cells.materials } : {}),
+  encode(record) {
+    const held = isRecord(record) ? record : {};
+    return held["__missing"] ? { missing: true } : { materials: held["materials"] };
+  },
+  decode: materialsOf,
 });
 
 const PROFILE_COLUMNS = Object.freeze([
-  col("handAC", "integer"), col("enc", "number"), col("encItem", "boolean"), col("spec", "boolean"), col("specOnly", "boolean"),
-  col("mountEnc", "number"), col("noMount", "boolean"), col("noBack", "boolean"), col("frontAC", "integer"), col("frontEnc", "number"),
-  col("defendHand", "boolean"), col("defendFront", "boolean"),
+  col("handAC", "integer"),
+  col("enc", "number"),
+  col("encItem", "boolean"),
+  col("spec", "boolean"),
+  col("specOnly", "boolean"),
+  col("mountEnc", "number"),
+  col("noMount", "boolean"),
+  col("noBack", "boolean"),
+  col("frontAC", "integer"),
+  col("frontEnc", "number"),
+  col("defendHand", "boolean"),
+  col("defendFront", "boolean"),
 ]);
 
 /** The shield form profiles: keyed rows, `defend` flattened into its two positions. */
 const SHIELD_VARIANTS = recordsCodec("shieldVariants", {
   columns: [...PROFILE_COLUMNS],
-  encode: ({ defend, ...rest } = {}) => ({ ...rest, defendHand: defend?.hand, defendFront: defend?.front }),
+  encode(record) {
+    /** @type {Record<string, unknown>} */
+    const held = isRecord(record) ? record : {};
+    const { defend, ...rest } = held;
+    return { ...rest, defendHand: isRecord(defend) ? defend["hand"] : undefined, defendFront: isRecord(defend) ? defend["front"] : undefined };
+  },
   decode: ({ defendHand, defendFront, ...rest }) => ({
     ...rest,
     ...(defendHand !== undefined || defendFront !== undefined ? { defend: { ...(defendHand !== undefined ? { hand: defendHand } : {}), ...(defendFront !== undefined ? { front: defendFront } : {}) } } : {}),
   }),
 });
 
-const reg = (tableId, codec) => registerCodec(`${EQUIPMENT_DOC_ID}.${tableId}`, codec);
+/**
+ * Registers a codec under the equipment document.
+ * @param {string} tableId
+ * @param {TableCodec} codec
+ */
+const reg = (tableId, codec) => {
+  registerCodec(`${EQUIPMENT_DOC_ID}.${tableId}`, codec);
+};
 
 for (const [tableId, figures] of Object.entries(FIGURES)) reg(tableId, recordCodec(tableId, { columns: figures.map(columnOf) }));
 reg("itemLossMaterials", MATERIALS);

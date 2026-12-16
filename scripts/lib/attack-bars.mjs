@@ -1,3 +1,4 @@
+// @ts-check
 /* global game, Hooks */
 /**
  * What the seats see of a condition that rules an attack out (RR 507-515): the
@@ -27,6 +28,15 @@ import { ATTACK_BARS_FLAG, attackInFlight } from "./patches/attack-throw.mjs";
 import { barredKindsOf } from "./status-effects.mjs";
 import { cardFooter } from "./attack-card-target-ac.mjs";
 import { el, elementOf, makeLoc } from "./util.mjs";
+import { isRecord } from "./sheet-rows.mjs";
+
+/** @typedef {{key: string, conditions: string[], target?: string, kind?: string, judge?: boolean}} AttackBar one bar of a card's stamp */
+
+/**
+ * `attackInFlight` as this file reads it: the attack's context, whose `weapon` a dialog render tests.
+ * @type {(actor: unknown) => ({weapon?: unknown} & object) | null}
+ */
+const flightOf = attackInFlight;
 
 /** The class on a card line, the mark a re-render removes it by. */
 export const ATTACK_BAR_CLASS = "acks-extras-attack-bar";
@@ -41,10 +51,26 @@ const DIALOG_CLASS = "attack-throw-dialog";
 const BAR_PREFIX = `${LANG_PREFIX}.conditionRoll.attackBar`;
 const text = makeLoc(BAR_PREFIX);
 
-const namesOf = (ids) => [...new Set(ids)].map(conditionLabel).join(", ");
+/**
+ * The condition ids as their labels, each once.
+ * @param {Iterable<string>} ids
+ * @returns {string}
+ */
+const namesOf = (ids) => [...new Set(ids)].map((id) => conditionLabel(id)).join(", ");
 
-/** The label core gives a kind of attack. */
+/**
+ * The label core gives a kind of attack.
+ * @param {string} kind
+ * @returns {string}
+ */
 const kindName = (kind) => game.i18n.localize(`ACKS.throw.attackType.${kind}`);
+
+/**
+ * Whether a stamp row is a bar that names conditions.
+ * @param {unknown} bar
+ * @returns {bar is AttackBar}
+ */
+const isBar = (bar) => isRecord(bar) && Array.isArray(bar["conditions"]) && bar["conditions"].length > 0;
 
 /**
  * The lines a card's stamp draws, in the stamp's order: for a `forbidden` bar
@@ -53,17 +79,22 @@ const kindName = (kind) => game.i18n.localize(`ACKS.throw.attackType.${kind}`);
  * for a `shielded` bar the target and the conditions that rule this kind of
  * attack out against it. A row that is not `{key, conditions}` draws nothing.
  *
- * @param {Array<{key: string, conditions: string[], target?: string, kind?: string, judge?: boolean}>|null} stamp
+ * @param {unknown} stamp the card's flag: a list of `AttackBar` rows where the card has one
  * @returns {string[]}
  */
 export function attackBarLines(stamp) {
+  /** @type {string[]} */
   const out = [];
-  for (const bar of Array.isArray(stamp) ? stamp : []) {
-    if (!bar || !Array.isArray(bar.conditions) || !bar.conditions.length) continue;
+  /** @type {unknown[]} */
+  const bars = Array.isArray(stamp) ? stamp : [];
+  for (const bar of bars) {
+    if (!isBar(bar)) continue;
     if (bar.key === "forbidden") {
       if (bar.judge === true) out.push(text("forbidden", { conditions: namesOf(bar.conditions) }));
       else if (typeof bar.kind === "string" && bar.kind) out.push(text("forbiddenKind", { kind: kindName(bar.kind), conditions: namesOf(bar.conditions) }));
-    } else if (bar.key === "shielded") out.push(text("shielded", { target: String(bar.target ?? ""), conditions: namesOf(bar.conditions) }));
+    } else if (bar.key === "shielded") {
+      out.push(text("shielded", { target: bar.target ?? "", conditions: namesOf(bar.conditions) }));
+    }
   }
   return out;
 }
@@ -72,11 +103,12 @@ export function attackBarLines(stamp) {
  * The dialog's line for the kinds a weapon's attack dropped: kinds that share
  * their conditions are one sentence, in the order given. Empty for none.
  *
- * @param {Map<string, string[]>} barred  kind to the conditions ruling it out
+ * @param {Map<string, string[]> | null | undefined} barred  kind to the conditions ruling it out
  * @param {(kind: string) => string} nameOfKind  the kind as the dialog labels it
  * @returns {string}
  */
 export function attackBarNote(barred, nameOfKind) {
+  /** @type {Map<string, string[]>} */
   const groups = new Map();
   for (const [kind, ids] of barred ?? []) {
     const by = namesOf(ids);
@@ -85,10 +117,14 @@ export function attackBarNote(barred, nameOfKind) {
   return [...groups].map(([conditions, kinds]) => text(kinds.length > 1 ? "noteMany" : "noteOne", { kinds: kinds.join(", "), conditions })).join(" ");
 }
 
-/** Draw the card's lines: remove what an earlier render left, then append them to the footer, making it where the card has none. */
+/**
+ * Draw the card's lines: remove what an earlier render left, then append them to the footer, making it where the card has none.
+ * @param {ChatMessage.Implementation} message
+ * @param {HTMLElement} html
+ */
 function onRenderMessage(message, html) {
-  const lines = attackBarLines(message?.flags?.[MODULE_ID]?.[ATTACK_BARS_FLAG]);
-  const card = elementOf(html)?.querySelector?.(".attack-throw-card");
+  const lines = attackBarLines(message.flags[MODULE_ID]?.[ATTACK_BARS_FLAG]);
+  const card = elementOf(html)?.querySelector(".attack-throw-card");
   if (!lines.length || !card) return;
   for (const old of card.querySelectorAll(`.${ATTACK_BAR_CLASS}`)) old.remove();
   const footer = cardFooter(card);
@@ -97,24 +133,42 @@ function onRenderMessage(message, html) {
 
 let warned = false;
 
-/** The one console warning for a dialog shape this file does not read. */
+/**
+ * The one console warning for a dialog shape this file does not read.
+ * @param {string} why
+ */
 function warnOnce(why) {
   if (warned) return;
   warned = true;
   console.warn(`${MODULE_ID} | ${why}; the attack dialog shows no note of the kinds its conditions rule out.`);
 }
 
-/** Write the dialog's note, or disable the radios, for the attack in flight; every options render writes it again. */
+/**
+ * Whether a found node is a form input.
+ * @param {Element | null} node
+ * @returns {node is HTMLInputElement}
+ */
+const isInput = (node) => node?.matches("input") === true;
+
+/**
+ * Write the dialog's note, or disable the radios, for the attack in flight; every options render writes it again.
+ * @param {foundry.applications.api.ApplicationV2.Any} app
+ * @param {HTMLElement} element
+ * @param {unknown} context
+ */
 function onRenderDialog(app, element, context) {
-  if (!app?.options?.classes?.includes?.(DIALOG_CLASS) || element?.nodeType !== 1) return;
+  if (!app.options.classes.includes(DIALOG_CLASS) || element.nodeType !== 1) return;
   try {
-    const ctx = attackInFlight(context?.actor);
+    const ctx = flightOf(isRecord(context) ? context["actor"] : undefined);
     if (!ctx) return;
     for (const old of element.querySelectorAll(`.${ATTACK_BAR_NOTE_CLASS}`)) old.remove();
     const barred = barredKindsOf(ctx, { offeredOnly: true });
     if (!barred.size) return;
     const options = element.querySelector(".attack-throw-options");
-    if (!options) return warnOnce("the attack dialog has no options section");
+    if (!options) {
+      warnOnce("the attack dialog has no options section");
+      return;
+    }
     if (ctx.weapon) {
       const note = attackBarNote(barred, kindName);
       if (note) options.prepend(el("p", ATTACK_BAR_NOTE_CLASS, note));
@@ -122,7 +176,7 @@ function onRenderDialog(app, element, context) {
     }
     for (const [kind, ids] of barred) {
       const radio = element.querySelector(`input[name="attackType"][value="${kind}"]`);
-      if (!radio) continue;
+      if (!isInput(radio)) continue;
       radio.disabled = true;
       radio.closest("label")?.setAttribute("data-tooltip-text", text("tip", { kind: kindName(kind), conditions: namesOf(ids) }));
     }

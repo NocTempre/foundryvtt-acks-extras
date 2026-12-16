@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Capability matching — "does this actor hold an ability that provides X?"
  * See docs/lib/API.md, "Capabilities — the gate pattern".
@@ -13,6 +14,21 @@
 
 import { satisfies, slug, ITEM_TYPE, CAPABILITY_PREFIX } from "./vocab.mjs";
 import { cookbookId } from "./library.mjs";
+import { isRecord } from "./sheet-rows.mjs";
+
+/** @typedef {import("./library.mjs").LibraryDoc} AbilityItem an item, or a stand-in carrying only some of its fields */
+
+/** @typedef {{items?: Iterable<AbilityItem>} | null | undefined} AbilityHolder an actor, or a stand-in carrying only its items */
+
+/** @typedef {{id: string | null, provides: unknown[]}} AbilityRef an ability as `satisfies` reads it */
+
+/** @typedef {RegExp | ((name: string) => boolean) | null} NameTest */
+
+/**
+ * `vocab.mjs`' `satisfies` with the shapes this file passes it.
+ * @type {(abilities: AbilityRef[], token: string) => boolean}
+ */
+const satisfiesToken = satisfies;
 
 /** The abilities feature's own flag scope, holding the abilities effect model. */
 const ABILITIES_ID = "acks-extras";
@@ -21,6 +37,8 @@ const ABILITIES_ID = "acks-extras";
  * The register definition id stamped on an imported item ("def.power.longeval"),
  * or null for a hand-made one. Delegates to `library.mjs`'s `cookbookId`, the
  * ONE read of that stamp.
+ * @param {AbilityItem | null | undefined} item
+ * @returns {string | null}
  */
 export function definitionId(item) {
   return cookbookId(item) || null;
@@ -30,16 +48,26 @@ export function definitionId(item) {
  * One ability item as the `{id, provides}` shape this module reasons over.
  * An item with neither is a hand-made ability and has no capability — a
  * caller's name path still covers it.
+ * @param {AbilityItem | null | undefined} item
+ * @returns {AbilityRef | null}
  */
 function abilityRef(item) {
   const id = definitionId(item);
-  const provides = item?.getFlag?.(ABILITIES_ID, "extras")?.provides ?? [];
+  const extras = item?.getFlag?.(ABILITIES_ID, "extras");
+  const held = isRecord(extras) ? extras["provides"] : undefined;
+  /** @type {unknown[]} */
+  const provides = Array.isArray(held) ? held : [];
   if (!id && !provides.length) return null;
   return { id, provides };
 }
 
-/** Every capability-bearing ability item on this actor. */
+/**
+ * Every capability-bearing ability item on this actor.
+ * @param {AbilityHolder} actor
+ * @returns {AbilityRef[]}
+ */
 export function abilityRefs(actor) {
+  /** @type {AbilityRef[]} */
   const out = [];
   for (const item of actor?.items ?? []) {
     if (item.type !== ITEM_TYPE.ability) continue;
@@ -52,40 +80,65 @@ export function abilityRefs(actor) {
 /**
  * Does this actor hold an ability satisfying `token` (e.g. "kw:alertness")?
  * A falsy token matches nothing (checks without a capability use names only).
+ * @param {AbilityHolder} actor
+ * @param {string | null | undefined} token
+ * @returns {boolean}
  */
 export function hasCapability(actor, token) {
   if (!token) return false;
-  return satisfies(abilityRefs(actor), token);
+  return satisfiesToken(abilityRefs(actor), token);
 }
 
-/** Does this specific item satisfy `token`? Used to pick roll candidates. */
+/**
+ * Does this specific item satisfy `token`? Used to pick roll candidates.
+ * @param {AbilityItem | null | undefined} item
+ * @param {string | null | undefined} token
+ * @returns {boolean}
+ */
 export function itemHasCapability(item, token) {
   if (!token) return false;
   const ref = abilityRef(item);
-  return ref ? satisfies([ref], token) : false;
+  return ref ? satisfiesToken([ref], token) : false;
 }
 
-/** The actor's ability items, never its gear: a gear item named like a proficiency is not one. */
+/**
+ * The actor's ability items, never its gear: a gear item named like a proficiency is not one.
+ * @param {AbilityHolder} actor
+ * @returns {AbilityItem[]}
+ */
 const abilityItems = (actor) => [...(actor?.items ?? [])].filter((item) => item.type === ITEM_TYPE.ability);
 
-/** Does this ability item's name read as `name`: the slug-folded bare name, or "Name (…)" or "Name: …"? */
+/**
+ * Does this ability item's name read as `name`: the slug-folded bare name, or "Name (…)" or "Name: …"?
+ * @param {AbilityItem} item
+ * @param {string} name
+ * @returns {boolean}
+ */
 function namedAs(item, name) {
-  const n = String(item.name ?? "").trim().toLowerCase();
-  const head = String(name).trim().toLowerCase();
+  const n = (item.name ?? "").trim().toLowerCase();
+  const head = name.trim().toLowerCase();
   return slug(n) === slug(head) || n.startsWith(`${head} (`) || n.startsWith(`${head}:`);
 }
 
-/** The name test `heldAbility` takes (a RegExp, or a function of the name) as a function. */
-const nameTest = (test) => (typeof test === "function" ? test : (n) => !!test?.test(n));
+/**
+ * The name test `heldAbility` takes (a RegExp, or a function of the name) as a function.
+ * @param {NameTest | undefined} test
+ * @returns {(name: string) => boolean}
+ */
+const nameTest = (test) => (typeof test === "function" ? test : (n) => Boolean(test?.test(n)));
 
 /**
  * Does this one item answer to `token`, or to the name `test`, as an ability?
  * The per-item form of `heldAbility`, for a caller that already walks an
  * actor's items. Gear never answers.
+ * @param {AbilityItem | null | undefined} item
+ * @param {string | null | undefined} token
+ * @param {NameTest} [test]
+ * @returns {boolean}
  */
 export function answersTo(item, token, test = null) {
   if (item?.type !== ITEM_TYPE.ability) return false;
-  return !!(token && itemHasCapability(item, token)) || nameTest(test)(String(item.name ?? ""));
+  return Boolean(token && itemHasCapability(item, token)) || nameTest(test)(item.name ?? "");
 }
 
 /**
@@ -94,36 +147,59 @@ export function answersTo(item, token, test = null) {
  * null. The ONE reading of "does this actor hold that proficiency"; a
  * renamed import answers to its token, core's own proficiency to its name.
  * Gear never answers.
+ * @param {AbilityHolder} actor
+ * @param {string | null | undefined} token
+ * @param {NameTest} [test]
+ * @returns {AbilityItem | null}
  */
 export function heldAbility(actor, token, test = null) {
   const items = abilityItems(actor);
   const accepts = nameTest(test);
   return items.find((item) => token && itemHasCapability(item, token))
-    ?? items.find((item) => accepts(String(item.name ?? "")))
+    ?? items.find((item) => accepts(item.name ?? ""))
     ?? null;
 }
 
-/** Does this actor hold an ability answering to `token` or to the name `test` (see `heldAbility`)? */
-export const holdsAbility = (actor, token, test = null) => !!heldAbility(actor, token, test);
+/**
+ * Does this actor hold an ability answering to `token` or to the name `test` (see `heldAbility`)?
+ * @param {AbilityHolder} actor
+ * @param {string | null | undefined} token
+ * @param {NameTest} [test]
+ * @returns {boolean}
+ */
+export const holdsAbility = (actor, token, test = null) => Boolean(heldAbility(actor, token, test));
 
 /**
  * Every ability item of this actor that answers to `name` (`namedAs`) or to
  * `token`, which defaults to the capability the name spells. A proficiency
  * taken three times is three items.
+ * @param {AbilityHolder} actor
+ * @param {string} name
+ * @param {string | null | undefined} [token]
+ * @returns {AbilityItem[]}
  */
 export function abilitiesNamed(actor, name, token = `${CAPABILITY_PREFIX}${slug(name)}`) {
-  return abilityItems(actor).filter((item) => namedAs(item, String(name)) || (token && itemHasCapability(item, token)));
+  return abilityItems(actor).filter((item) => namedAs(item, name) || (token && itemHasCapability(item, token)));
 }
 
-/** How many ability items answer to `name` (`abilitiesNamed`): the actor's rank in the family. */
+/**
+ * How many ability items answer to `name` (`abilitiesNamed`): the actor's rank in the family.
+ * @param {AbilityHolder} actor
+ * @param {string} name
+ * @param {string | null | undefined} [token]
+ * @returns {number}
+ */
 export const abilityRank = (actor, name, token) => abilitiesNamed(actor, name, token).length;
 
 /**
  * An actor's rank in the one ability `item` is: the count of same-named
  * ability items it carries (rank N is N copies), at least 1.
+ * @param {AbilityHolder} actor
+ * @param {AbilityItem | null | undefined} item
+ * @returns {number}
  */
 export function rankOf(actor, item) {
   if (!actor || !item) return 1;
   const mine = slug(item.name);
-  return Math.max(1, [...actor.items].filter((i) => i.type === item.type && slug(i.name) === mine).length);
+  return Math.max(1, [...(actor.items ?? [])].filter((i) => i.type === item.type && slug(i.name) === mine).length);
 }

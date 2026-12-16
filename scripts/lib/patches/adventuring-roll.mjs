@@ -1,3 +1,4 @@
+// @ts-check
 /* global CONFIG, ChatMessage, foundry, game */
 /**
  * Core patch: the adventuring throws the Judge makes in secret (RR 265) are
@@ -30,12 +31,63 @@ import { rollThrow } from "../throws.mjs";
 import { withAdventuringConditions } from "../status-effects.mjs";
 import { withLegacyRollModes } from "../legacy-roll-modes.mjs";
 import { escape as esc } from "../util.mjs";
+import { isRecord } from "../sheet-rows.mjs";
 
-/** The `system.adventuring` keys whose throw is the Judge's to make in secret (RR 265). */
+/** @typedef {"listening" | "searching"} SecretKey */
+
+/** @typedef {{event?: Event | undefined, target?: number | undefined}} RollOptions what the system's adventuring throw is given */
+
+/** @typedef {[RollOptions?, ...unknown[]]} RollArgs the arguments after the key */
+
+/** @typedef {(advKey: string, ...rest: RollArgs) => unknown} WrappedRoll the method wrapped, bound to its actor */
+
+/** @typedef {(this: Actor.Stored, advKey: string, ...rest: RollArgs) => unknown} RollAdventuring */
+
+/** @typedef {{rollAdventuring?: RollAdventuring}} ActorProto */
+
+/**
+ * The `system.adventuring` keys whose throw is the Judge's to make in secret (RR 265).
+ * @type {readonly SecretKey[]}
+ */
 export const SECRET_ADVENTURING = Object.freeze(["listening", "searching"]);
 
 /** The system's own throw card; its `.blindable` body is what core's render hook withholds. */
 const CARD_TEMPLATE = "systems/acks/templates/chat/roll-result.hbs";
+
+/**
+ * Whether a throw's key is one made in secret.
+ * @param {string} advKey
+ * @returns {advKey is SecretKey}
+ */
+const isSecretKey = (advKey) => SECRET_ADVENTURING.some((key) => key === advKey);
+
+/**
+ * Core's config, read for the Actor document class, which is absent before the system sets it.
+ * @returns {{Actor?: {documentClass?: {prototype?: Actor}}}}
+ */
+function actorConfig() {
+  return CONFIG;
+}
+
+/**
+ * The figure an actor throws an adventuring check against, as the system stores it.
+ * @param {Actor.Stored} actor
+ * @param {SecretKey} advKey
+ * @returns {number | null | undefined}
+ */
+function storedTarget(actor, advKey) {
+  const system = actor.system;
+  /** @type {unknown} */
+  const adventuring = "adventuring" in system ? system.adventuring : undefined;
+  const stored = isRecord(adventuring) ? adventuring[advKey] : undefined;
+  return typeof stored === "number" || stored === null ? stored : undefined;
+}
+
+/**
+ * Whether Dice So Nice has put its dice box on the game.
+ * @returns {boolean}
+ */
+const hasDiceBox = () => "dice3d" in game && Boolean(game.dice3d);
 
 /**
  * Make one secret adventuring throw and post it blind. The target is read
@@ -46,15 +98,15 @@ const CARD_TEMPLATE = "systems/acks/templates/chat/roll-result.hbs";
  * The wrapper's own route for a secret key. A figure stated by the caller
  * reaches it through the wrapper, which holds it on the stored field.
  *
- * @param {Actor} actor
- * @param {string} advKey one of `SECRET_ADVENTURING`
+ * @param {Actor.Stored} actor
+ * @param {SecretKey} advKey one of `SECRET_ADVENTURING`
  * @param {object} [opts]
- * @param {Event} [opts.event]    the gesture that asked, read for the skip key
- * @returns {Promise<Roll|undefined>} the Roll, or undefined when the dialog is
+ * @param {Event | undefined} [opts.event]    the gesture that asked, read for the skip key
+ * @returns {Promise<Awaited<ReturnType<typeof rollThrow>>["roll"] | undefined>} the Roll, or undefined when the dialog is
  *   closed — what core's own roll answers
  */
 async function rollSecretAdventuring(actor, advKey, { event } = {}) {
-  const target = actor.system?.adventuring?.[advKey];
+  const target = storedTarget(actor, advKey);
   const title = game.i18n.format("ACKS.roll.adventuring", { adventuring: game.i18n.localize(`ACKS.adventuring.${advKey}`) });
   let bonus = 0;
   if (!skipDialogFor(event)) {
@@ -67,10 +119,10 @@ async function rollSecretAdventuring(actor, advKey, { event } = {}) {
   // The system's own adventuring throw rolls the plain die and so does its open twin.
   const { roll, total } = await rollThrow({
     formula: "1d20",
-    parts: [{ value: Math.trunc(Number(bonus)) || 0, label: situationalLabel() }],
+    parts: [{ value: Math.trunc(bonus) || 0, label: situationalLabel() }],
     data: rollData,
   });
-  const success = total >= target;
+  const success = target !== undefined && total >= (target ?? 0);
   const dice = await roll.render();
 
   let content;
@@ -95,9 +147,9 @@ async function rollSecretAdventuring(actor, advKey, { event } = {}) {
     speaker: ChatMessage.getSpeaker({ actor }),
     content,
     // The dice are shown through Dice So Nice; the card carries no Roll.
-    rolls: [roll],
+    rolls: [/** @type {Roll} */ (/** @type {unknown} */ (roll))],
     // Core's own cue when no dice box plays one.
-    ...(game.dice3d ? {} : { sound: CONFIG.sounds?.dice }),
+    ...(hasDiceBox() ? {} : { sound: CONFIG.sounds.dice }),
   });
   return roll;
 }
@@ -109,12 +161,20 @@ async function rollSecretAdventuring(actor, advKey, { event } = {}) {
  * of the stored one, before conditions: it is held on the stored field with the
  * conditions applied, so core's roll and the secret roll both read it there and
  * the conditions count once.
+ * @this {Actor.Stored}
+ * @param {WrappedRoll} wrapped
+ * @param {string} advKey
+ * @param {RollArgs} rest
+ * @returns {unknown}
  */
 function onRollAdventuring(wrapped, advKey, ...rest) {
-  const roll = SECRET_ADVENTURING.includes(advKey)
-    ? () => rollSecretAdventuring(this, advKey, { event: rest[0]?.event })
+  const [options] = rest;
+  const roll = isSecretKey(advKey)
+    ? () => rollSecretAdventuring(this, advKey, { event: options?.event })
     : () => withLegacyRollModes(() => wrapped(advKey, ...rest));
-  return withAdventuringConditions(this, advKey, roll, { target: rest[0]?.target });
+  const target = options?.target;
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- a stored actor is the system's own actor; the untyped callee's `@param {Actor}` names the bare class
+  return withAdventuringConditions(this, advKey, roll, target === undefined ? {} : { target });
 }
 
 /**
@@ -123,7 +183,7 @@ function onRollAdventuring(wrapped, advKey, ...rest) {
  * else.
  */
 export function installAdventuringRollPatch() {
-  const proto = CONFIG.Actor?.documentClass?.prototype;
+  const proto = /** @type {ActorProto | undefined} */ (actorConfig().Actor?.documentClass?.prototype);
   if (typeof proto?.rollAdventuring !== "function") {
     console.warn(`${MODULE_ID} | no Actor#rollAdventuring to wrap; adventuring throws stay the system's own.`);
     return;
@@ -134,8 +194,14 @@ export function installAdventuringRollPatch() {
       return;
     }
     const original = proto.rollAdventuring;
-    proto.rollAdventuring = function (...args) {
-      return onRollAdventuring.call(this, (...inner) => original.apply(this, inner), ...args);
+    /**
+     * @this {Actor.Stored}
+     * @param {string} advKey
+     * @param {RollArgs} rest
+     * @returns {unknown}
+     */
+    proto.rollAdventuring = function rollAdventuring(advKey, ...rest) {
+      return onRollAdventuring.call(this, (key, ...inner) => original.call(this, key, ...inner), advKey, ...rest);
     };
   } catch (err) {
     console.error(`${MODULE_ID} | could not wrap rollAdventuring; adventuring throws stay the system's own`, err);

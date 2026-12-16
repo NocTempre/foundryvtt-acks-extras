@@ -1,3 +1,4 @@
+// @ts-check
 /* global CONFIG */
 /**
  * Core patch: an Active Effect a wearable item transfers applies only while
@@ -37,17 +38,36 @@ import { ANIMAL_TYPE, FLAG_WHILE_CARRIED, MODULE_ID } from "../constants.mjs";
 import { canWear, isWorn } from "../item-model.mjs";
 import { writesMagicLight } from "../light.mjs";
 import { ACTOR_TYPE } from "../vocab.mjs";
+import { isRecord } from "../sheet-rows.mjs";
+
+/** @typedef {ActiveEffect.Implementation | null | undefined} Effect an effect, or the nothing a reader may be handed */
 
 /** The wrapped getter's path, as libWrapper takes it. */
 const TARGET = "CONFIG.ActiveEffect.documentClass.prototype.isSuppressed";
 
-/** The actor kinds a piece of gear is worn on. */
+/**
+ * The actor kinds a piece of gear is worn on.
+ * @type {Set<string>}
+ */
 const WEARERS = new Set([ACTOR_TYPE.character, ACTOR_TYPE.monster, ANIMAL_TYPE]);
 
-/** Whether the effect carries the mark that exempts it from the wear rule. */
-export const isMarkedCarried = (effect) => !!effect?.flags?.[MODULE_ID]?.[FLAG_WHILE_CARRIED];
+/**
+ * Whether the effect carries the mark that exempts it from the wear rule.
+ * @param {{flags?: unknown} | null | undefined} effect
+ * @returns {boolean}
+ */
+export function isMarkedCarried(effect) {
+  const flags = effect?.flags;
+  const own = isRecord(flags) ? flags[MODULE_ID] : undefined;
+  return isRecord(own) && Boolean(own[FLAG_WHILE_CARRIED]);
+}
 
-/** Put the mark on an effect, or take it off (the flag is unset, never stored false). */
+/**
+ * Put the mark on an effect, or take it off (the flag is unset, never stored false).
+ * @param {ActiveEffect.Implementation} effect
+ * @param {boolean} on
+ * @returns {Promise<unknown>}
+ */
 export function setMarkedCarried(effect, on) {
   return on ? effect.setFlag(MODULE_ID, FLAG_WHILE_CARRIED, true) : effect.unsetFlag(MODULE_ID, FLAG_WHILE_CARRIED);
 }
@@ -59,7 +79,7 @@ export function setMarkedCarried(effect, on) {
  * is of a wearing kind. With `holderless`, an item no actor holds (a world
  * item) is asked as well, since it is asked the moment an actor of a wearing
  * kind takes it; a place's or a party's item never is.
- * @param {ActiveEffect} effect
+ * @param {Effect} effect
  * @param {{holderless?: boolean}} [options]
  * @returns {boolean}
  */
@@ -69,8 +89,8 @@ export function wearIsAsked(effect, { holderless = false } = {}) {
   if (item?.documentName !== "Item") return false;
   const holder = item.parent;
   if (!(holder ? WEARERS.has(holder.type) : holderless)) return false;
-  const own = item.flags?.[MODULE_ID];
-  if (own?.naturalWeapon || Number(own?.attackMode) > 0) return false;
+  const own = item.flags[MODULE_ID];
+  if (own?.["naturalWeapon"] || Number(own?.["attackMode"]) > 0) return false;
   if (writesMagicLight(effect)) return false;
   return canWear(item);
 }
@@ -80,20 +100,27 @@ export function wearIsAsked(effect, { holderless = false } = {}) {
  * (`wearIsAsked`), it carries no mark, and the item is not worn. The cheap
  * tests run first, since the getter is read for every effect on every
  * preparation.
- * @param {ActiveEffect} effect
+ * @param {Effect} effect
  * @returns {boolean}
  */
 export function suppressedByWear(effect) {
   if (!effect?.transfer) return false;
   const item = effect.parent;
   if (item?.documentName !== "Item") return false;
-  if (!WEARERS.has(item.parent?.type)) return false;
+  const holderType = item.parent?.type;
+  if (holderType === undefined || !WEARERS.has(holderType)) return false;
   if (isMarkedCarried(effect)) return false;
   if (isWorn(item)) return false;
   return wearIsAsked(effect);
 }
 
-/** WRAPPER form: Foundry's answer stands when it is true, else the wear rule decides. */
+/**
+ * WRAPPER form: Foundry's answer stands when it is true, else the wear rule decides.
+ * @this {ActiveEffect.Implementation}
+ * @param {(...args: unknown[]) => boolean} wrapped
+ * @param {...unknown} args
+ * @returns {boolean}
+ */
 function onIsSuppressed(wrapped, ...args) {
   const suppressed = wrapped(...args);
   if (suppressed) return suppressed;
@@ -105,13 +132,29 @@ function onIsSuppressed(wrapped, ...args) {
   }
 }
 
-/** The accessor descriptor for `name` along `proto`'s chain, with the object that owns it. */
+/**
+ * The accessor descriptor for `name` along `proto`'s chain, with the object that owns it.
+ * @param {object} proto
+ * @param {string} name
+ * @returns {{owner: object, descriptor: PropertyDescriptor} | null}
+ */
 function accessorOf(proto, name) {
-  for (let o = proto; o; o = Object.getPrototypeOf(o)) {
-    const descriptor = Object.getOwnPropertyDescriptor(o, name);
-    if (descriptor) return { owner: o, descriptor };
+  /** @type {object | null} */
+  let owner = proto;
+  while (owner) {
+    const descriptor = Object.getOwnPropertyDescriptor(owner, name);
+    if (descriptor) return { owner, descriptor };
+    owner = Reflect.getPrototypeOf(owner);
   }
   return null;
+}
+
+/**
+ * Core's config, read for the ActiveEffect document class, which is absent before the system sets it.
+ * @returns {{ActiveEffect?: {documentClass?: {prototype?: object}}} | undefined}
+ */
+function effectConfig() {
+  return CONFIG;
 }
 
 let installed = false;
@@ -123,9 +166,11 @@ let installed = false;
  */
 export function installWornEffectsPatch() {
   if (installed) return;
-  const proto = CONFIG?.ActiveEffect?.documentClass?.prototype;
+  const proto = effectConfig()?.ActiveEffect?.documentClass?.prototype;
   const found = proto ? accessorOf(proto, "isSuppressed") : null;
-  if (typeof found?.descriptor?.get !== "function") {
+  /** @type {(() => boolean) | undefined} */
+  const getter = found?.descriptor.get;
+  if (!found || typeof getter !== "function") {
     console.warn(`${MODULE_ID} | no ActiveEffect#isSuppressed getter to wrap; a worn item's effects apply whether or not it is worn.`);
     return;
   }
@@ -134,11 +179,11 @@ export function installWornEffectsPatch() {
     globalThis.libWrapper.register(MODULE_ID, TARGET, onIsSuppressed, "WRAPPER");
     return;
   }
-  const { owner, descriptor } = found;
-  Object.defineProperty(owner, "isSuppressed", {
-    ...descriptor,
+  Object.defineProperty(found.owner, "isSuppressed", {
+    ...found.descriptor,
+    /** @this {ActiveEffect.Implementation} */
     get() {
-      return onIsSuppressed.call(this, () => descriptor.get.call(this));
+      return onIsSuppressed.call(this, () => getter.call(this));
     },
   });
 }

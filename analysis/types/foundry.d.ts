@@ -39,6 +39,8 @@ declare module "fvtt-types/configuration" {
       /** The Polyglot module, once its language provider is set up. */
       "polyglot.languageProvider.ready": () => void;
       /** Automated Animations, before it plays: its gathered data, which a handler may amend. */
+      /** Core's render hook for the token HUD; fvtt-types declares the render hooks of AppV2 sheets, not of the HUD. */
+      renderTokenHUD: (hud: foundry.applications.hud.TokenHUD, html: HTMLElement, context: unknown, options: unknown) => void;
       "aa.getRequiredData": (data: Record<string, unknown> | null | undefined) => void;
       /** Core's ApplicationV2 `_doEvent` before every render; fvtt-types declares only the render hooks. */
       preRenderApplicationV2: (

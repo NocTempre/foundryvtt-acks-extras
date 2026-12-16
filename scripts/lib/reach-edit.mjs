@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * The reach group of the effect-row editor, as data: what its controls read
  * off a row's stored `reach`, and the edit a submitted group makes to it.
@@ -24,63 +25,114 @@
  * it) and leaves any other stored pulse alone.
  */
 import { ITEM_RUN_ACTIVATIONS } from "./vocab.mjs";
+import { isRecord } from "./sheet-rows.mjs";
+
+/** @typedef {Record<string, unknown>} Reach a stored reach: any member may be absent or foreign */
+
+/** @typedef {{mode?: string, side?: string, kinds?: string[], exceptKinds?: string[], showReach?: unknown}} ReachFragment the controls as a form submits them: a flag counts only as literal `true` */
 
 /** The pulse an engaged reach acts on (`aura-reach.mjs` tests the engagement on it). */
 export const ENGAGED_PULSE = "turnStart+enter";
 
-/** The options of "Who counts", each mapped to the `REACH_SIDES` key it writes to `reach.filter.side`. */
+/**
+ * The options of "Who counts", each mapped to the `REACH_SIDES` key it writes to `reach.filter.side`.
+ * @type {Readonly<Record<string, string>>}
+ */
 export const SIDE_OPTIONS = Object.freeze({ foe: "opposing", side: "own", all: "any" });
 
 /** The options of "How it is used", in the order shown. */
 export const USE_OPTIONS = Object.freeze(["toggle", "spent", "always"]);
 
-/** The activation kinds "Used up" stands for: every kind that is not a toggle. */
+/**
+ * The activation kinds "Used up" stands for: every kind that is not a toggle.
+ * @type {readonly string[]}
+ */
 const SPENT_KINDS = Object.freeze(Object.keys(ITEM_RUN_ACTIVATIONS).filter((kind) => kind !== "toggle"));
 
 /**
  * The "How it is used" option a stored activation kind reads as: `toggle`
  * raised and lowered, `spent` for any of `once`, `fuse` and `consume`, and
  * `always` where there is no kind the runner knows.
+ * @param {unknown} kind
+ * @returns {string}
  */
-export const useOptionOf = (kind) => (kind === "toggle" ? "toggle" : SPENT_KINDS.includes(kind) ? "spent" : "always");
+export function useOptionOf(kind) {
+  if (kind === "toggle") return "toggle";
+  return typeof kind === "string" && SPENT_KINDS.includes(kind) ? "spent" : "always";
+}
 
 /**
  * The activation kind an option writes, given the kind stored now: `toggle`;
  * for `spent` the stored kind where it is already one of the spent kinds, else
  * `once`; null for `always`, which removes the activation.
+ * @param {string} option
+ * @param {unknown} stored
  * @returns {string|null}
  */
 export function useKindFor(option, stored) {
   if (option === "toggle") return "toggle";
-  if (option === "spent") return SPENT_KINDS.includes(stored) ? stored : "once";
+  if (option === "spent") return typeof stored === "string" && SPENT_KINDS.includes(stored) ? stored : "once";
   return null;
 }
 
-/** The "Who counts" option a stored `filter.side` reads as; any value but the two sides reads as Everyone. */
+/**
+ * The "Who counts" option a stored `filter.side` reads as; any value but the two sides reads as Everyone.
+ * @param {unknown} side
+ * @returns {string}
+ */
 export const sideOptionOf = (side) => Object.keys(SIDE_OPTIONS).find((option) => SIDE_OPTIONS[option] === side) ?? "all";
 
-/** A stored word list as trimmed lowercase words, none blank. */
-const wordsOf = (list) => (Array.isArray(list) ? list : []).map((word) => String(word ?? "").trim().toLowerCase()).filter(Boolean);
+/**
+ * A stored word list as trimmed lowercase words, none blank.
+ * @param {unknown} list
+ * @returns {string[]}
+ */
+function wordsOf(list) {
+  /** @type {unknown[]} */
+  const stored = Array.isArray(list) ? list : [];
+  return stored.map((word) => (typeof word === "string" || typeof word === "number" ? String(word) : "").trim().toLowerCase()).filter(Boolean);
+}
 
-/** A word a checkbox name can carry: the shape `kindToken` folds a key to. */
-const offerable = (word) => /^[a-z0-9-]+$/.test(word);
+/**
+ * A word a checkbox name can carry: the shape `kindToken` folds a key to.
+ * @param {string} word
+ * @returns {boolean}
+ */
+const offerable = (word) => /^[a-z0-9-]+$/u.test(word);
 
-/** Whether two word lists hold the same words. */
+/**
+ * Whether two word lists hold the same words.
+ * @param {string[]} a
+ * @param {string[]} b
+ * @returns {boolean}
+ */
 const sameWords = (a, b) => a.length === b.length && a.every((word) => b.includes(word));
+
+/**
+ * The filter member of a stored reach, or an empty filter.
+ * @param {unknown} stored
+ * @returns {Record<string, unknown>}
+ */
+function filterOf(stored) {
+  const filter = isRecord(stored) ? stored["filter"] : undefined;
+  return isRecord(filter) ? filter : {};
+}
 
 /**
  * What the group's controls show for a stored reach (any shape, null for none):
  * the neutral position for a row with no reach.
+ * @param {unknown} stored
  * @returns {{engaged: boolean, side: string, kinds: string[], exceptKinds: string[], showReach: boolean}}
  */
 export function reachControls(stored) {
-  const reach = stored && typeof stored === "object" ? stored : {};
+  const reach = isRecord(stored) ? stored : {};
+  const filter = filterOf(stored);
   return {
-    engaged: reach.engaged === true,
-    side: sideOptionOf(reach.filter?.side),
-    kinds: wordsOf(reach.filter?.kinds),
-    exceptKinds: wordsOf(reach.filter?.exceptKinds),
-    showReach: reach.showReach === true,
+    engaged: reach["engaged"] === true,
+    side: sideOptionOf(filter["side"]),
+    kinds: wordsOf(filter["kinds"]),
+    exceptKinds: wordsOf(filter["exceptKinds"]),
+    showReach: reach["showReach"] === true,
   };
 }
 
@@ -90,6 +142,7 @@ export function reachControls(stored) {
  * instead of being dropped by the first tick.
  * @param {string[]} closed `kindKeys(types)`
  * @param {...string[]} stored the stored word lists the pick must keep offering
+ * @returns {string[]}
  */
 export function kindOptions(closed, ...stored) {
   const extra = stored.flatMap(wordsOf).filter((word) => offerable(word) && !closed.includes(word));
@@ -97,35 +150,49 @@ export function kindOptions(closed, ...stored) {
 }
 
 /**
+ * Sets a draft reach engaged or at a distance. Engaged writes its pulse; a distance takes
+ * the engaged pulse back off, since the runtime engages on it, and leaves any other pulse.
+ * @param {Reach} reach
+ * @param {boolean} engaged
+ */
+function setEngaged(reach, engaged) {
+  reach["engaged"] = engaged;
+  if (engaged) reach["pulse"] = ENGAGED_PULSE;
+  else if (reach["pulse"] === ENGAGED_PULSE) delete reach["pulse"];
+}
+
+/**
  * The reach a submitted group leaves on a row.
  *
- * @param {object|null|undefined} stored the row's stored reach, as it is stored
- * @param {{mode?: string, side?: string, kinds?: string[], exceptKinds?: string[], showReach?: boolean}} fragment
+ * @param {Reach | null | undefined} stored the row's stored reach, as it is stored
+ * @param {ReachFragment | null | undefined} fragment
  *   the controls as submitted; a control the window did not submit is absent and changes nothing
- * @returns {object|null|undefined} `stored` itself where no control differs from what it shows
+ * @returns {Reach | null | undefined} `stored` itself where no control differs from what it shows
  */
 export function mergeReachEdit(stored, fragment) {
-  if (!fragment || typeof fragment !== "object") return stored;
+  if (!isRecord(fragment)) return stored;
   const shown = reachControls(stored);
-  let next = null;
-  const edit = () => (next ??= { ...(stored && typeof stored === "object" ? stored : {}), filter: { ...(stored?.filter ?? {}) } });
-  if ("mode" in fragment && (fragment.mode === "engaged") !== shown.engaged) {
-    const reach = edit();
-    reach.engaged = fragment.mode === "engaged";
-    // Engaged writes its pulse; a distance takes the engaged pulse back off, since the runtime engages on it. Any other stored pulse stays.
-    if (reach.engaged) reach.pulse = ENGAGED_PULSE;
-    else if (reach.pulse === ENGAGED_PULSE) delete reach.pulse;
+  const filter = { ...filterOf(stored) };
+  let next = /** @type {Reach | null} */ (null);
+  const edit = () => (next ??= { ...(isRecord(stored) ? stored : {}), filter });
+  if ("mode" in fragment && (fragment.mode === "engaged") !== shown.engaged) setEngaged(edit(), fragment.mode === "engaged");
+  const { side } = fragment;
+  if (typeof side === "string" && side in SIDE_OPTIONS && side !== shown.side) {
+    edit();
+    filter["side"] = SIDE_OPTIONS[side];
   }
-  if (fragment.side in SIDE_OPTIONS && fragment.side !== shown.side) edit().filter.side = SIDE_OPTIONS[fragment.side];
-  for (const name of ["kinds", "exceptKinds"]) {
-    if (!Array.isArray(fragment[name])) continue;
-    const want = [...new Set(wordsOf(fragment[name]))];
+  for (const name of /** @type {("kinds" | "exceptKinds")[]} */ (["kinds", "exceptKinds"])) {
+    const submitted = fragment[name];
+    if (!Array.isArray(submitted)) continue;
+    const want = [...new Set(wordsOf(submitted))];
     // A stored word no checkbox can name is not the pick's to drop.
     if (sameWords(want, shown[name].filter(offerable))) continue;
-    edit().filter[name] = [...want, ...shown[name].filter((word) => !offerable(word))];
+    edit();
+    filter[name] = [...want, ...shown[name].filter((word) => !offerable(word))];
   }
-  if ("showReach" in fragment && (fragment.showReach === true) !== shown.showReach) edit().showReach = fragment.showReach === true;
+  if ("showReach" in fragment && (fragment.showReach === true) !== shown.showReach) edit()["showReach"] = fragment.showReach === true;
   if (!next) return stored;
-  if (stored?.filter === undefined && !Object.keys(next.filter).length) delete next.filter;
+  const storedFilter = isRecord(stored) ? stored["filter"] : undefined;
+  if (storedFilter === undefined && !Object.keys(filter).length) delete next["filter"];
   return next;
 }

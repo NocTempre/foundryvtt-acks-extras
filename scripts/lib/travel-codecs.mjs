@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * The codecs of the travel group's engine tables as RollTables of the rules
  * compendium (`table-codecs.mjs`), registered when this file is imported,
@@ -24,7 +25,10 @@
  * `docs/lib/DECISIONS.md`, "R4: the formation's eight documents refuse a read no entry loaded".
  */
 import { registerCodec } from "./table-codecs.mjs";
+import { isRecord } from "./sheet-rows.mjs";
 import { col, recordCodec, recordsCodec, rowListCodec, scalarCodec } from "./table-shapes.mjs";
+
+/** @typedef {import("./table-codecs.mjs").TableCodec} TableCodec */
 
 /** The documents these codecs answer for. */
 export const TRAVEL_DOC_ID = "travel";
@@ -36,41 +40,86 @@ export const DELVE_ENCOUNTER_DOC_ID = "delveEncounters";
 export const SURVIVAL_DOC_ID = "survival";
 export const FLIGHT_DOC_ID = "flight";
 
-/** One row holding one figure; the table data is the bare figure. */
+/**
+ * One row holding one figure; the table data is the bare figure.
+ * @param {string} tableId
+ * @param {"string" | "number"} type
+ * @returns {TableCodec}
+ */
 function figureCodec(tableId, type) {
   const row = recordCodec(tableId, { columns: [col("value", type)] });
   return {
     ...row,
-    toDocs: (figure) => row.toDocs({ value: figure }),
-    fromDocs: (docs, read) => row.fromDocs(docs, read).value ?? null,
+    /** @param {unknown} figure */
+    toDocs: (figure, ctx) => row.toDocs({ value: figure }, ctx),
+    fromDocs(docs, read) {
+      const cells = row.fromDocs(docs, read);
+      return (isRecord(cells) ? cells["value"] : undefined) ?? null;
+    },
   };
 }
 
 /** The columns of an entry that is anything JSON holds: a figure, a record or a list under `value`, a bare string under `text` (a `json` column never holds a bare string). */
 const ENTRY_COLUMNS = [col("value", "json"), col("text", "string")];
-const entryRow = (entry) => (typeof entry === "string" ? { text: entry } : { value: entry });
-const entryOf = (cells) => cells.text ?? cells.value;
 
-/** A keyed map whose values are anything JSON holds: a row per key, the value in `value` or, as a string, in `text`. */
+/**
+ * The cells of one entry.
+ * @param {unknown} entry
+ * @returns {Record<string, unknown>}
+ */
+const entryRow = (entry) => (typeof entry === "string" ? { text: entry } : { value: entry });
+
+/**
+ * The entry a row's cells hold.
+ * @param {Record<string, unknown>} cells
+ * @returns {unknown}
+ */
+const entryOf = (cells) => cells["text"] ?? cells["value"];
+
+/**
+ * A keyed map whose values are anything JSON holds: a row per key, the value in `value` or, as a string, in `text`.
+ * @param {string} tableId
+ * @returns {TableCodec}
+ */
 const jsonMapCodec = (tableId) => recordsCodec(tableId, { columns: ENTRY_COLUMNS, encode: entryRow, decode: entryOf });
 
-/** A list of anything JSON holds: a row per entry in order, the entry in `value` or, as a string, in `text`. */
+/**
+ * The rows list a row-list codec read back.
+ * @param {unknown} read
+ * @returns {unknown[]}
+ */
+function rowsOf(read) {
+  const rows = isRecord(read) ? read["rows"] : undefined;
+  return Array.isArray(rows) ? rows : [];
+}
+
+/**
+ * A list of anything JSON holds: a row per entry in order, the entry in `value` or, as a string, in `text`.
+ * @param {string} tableId
+ * @returns {TableCodec}
+ */
 function jsonListCodec(tableId) {
   const rows = rowListCodec(tableId, { columns: ENTRY_COLUMNS });
   return {
     ...rows,
-    toDocs: (list) => rows.toDocs({ rows: (list ?? []).map(entryRow) }),
-    fromDocs: (docs, read) => rows.fromDocs(docs, read).rows.map(entryOf),
+    /** @param {unknown} list */
+    toDocs: (list, ctx) => rows.toDocs({ rows: (Array.isArray(list) ? list : []).map(entryRow) }, ctx),
+    fromDocs: (docs, read) => rowsOf(rows.fromDocs(docs, read)).map((cells) => entryOf(isRecord(cells) ? cells : {})),
   };
 }
 
-/** The search ladder: a row per rung, its distance edges and the target. */
+/**
+ * The search ladder: a row per rung, its distance edges and the target.
+ * @param {string} tableId
+ * @returns {TableCodec}
+ */
 function ladderCodec(tableId) {
   const rows = rowListCodec(tableId, { columns: [col("min", "number"), col("max", "number"), col("target", "number")], nullBlank: true });
   return {
     ...rows,
-    toDocs: (list) => rows.toDocs({ rows: list ?? [] }),
-    fromDocs: (docs, read) => rows.fromDocs(docs, read).rows,
+    /** @param {unknown} list */
+    toDocs: (list, ctx) => rows.toDocs({ rows: Array.isArray(list) ? list : [] }, ctx),
+    fromDocs: (docs, read) => rowsOf(rows.fromDocs(docs, read)),
   };
 }
 
@@ -85,11 +134,47 @@ const SHAPES = Object.freeze({
   },
   [FORMATION_DOC_ID]: {
     numbers: [
-      "restInterval", "carriedBodyStone", "carriedGearShare", "swimSpeedShare", "sinkFeetPerStone", "breathRounds", "marchFrontageFeet", "wideFrontageFeet", "rankIntervalFeet",
-      "searchReachFeet", "poleSearchReachFeet", "poleLeadFeet", "trapTriggerOn", "trapbreakHastyBotch", "trapbreakMethodicalBotch", "trapbreakMethodicalBonus", "trapbreakReachFeet",
-      "crudeFindRemoveBonus", "crudeAttackPenalty", "crudeSaveBonus", "contortionismBonus", "chokepointFeet", "escapeFeet", "escapePenaltyStep", "squeezeBotchBand",
-      "bashStrengthFactor", "bashPairBonus", "bashCrowbarBonus", "bashSizeBonus", "bashSizePenalty", "bashSpikePenalty", "doorSpikeMax", "bashBotchBand", "bashReboundDamage",
-      "grappleSlipBand", "rappelSecureRounds", "traverseSecureRounds", "traverseTightenRounds", "traverseLoadPerRope", "belayDangerBand", "belayDangerMargin",
+      "restInterval",
+      "carriedBodyStone",
+      "carriedGearShare",
+      "swimSpeedShare",
+      "sinkFeetPerStone",
+      "breathRounds",
+      "marchFrontageFeet",
+      "wideFrontageFeet",
+      "rankIntervalFeet",
+      "searchReachFeet",
+      "poleSearchReachFeet",
+      "poleLeadFeet",
+      "trapTriggerOn",
+      "trapbreakHastyBotch",
+      "trapbreakMethodicalBotch",
+      "trapbreakMethodicalBonus",
+      "trapbreakReachFeet",
+      "crudeFindRemoveBonus",
+      "crudeAttackPenalty",
+      "crudeSaveBonus",
+      "contortionismBonus",
+      "chokepointFeet",
+      "escapeFeet",
+      "escapePenaltyStep",
+      "squeezeBotchBand",
+      "bashStrengthFactor",
+      "bashPairBonus",
+      "bashCrowbarBonus",
+      "bashSizeBonus",
+      "bashSizePenalty",
+      "bashSpikePenalty",
+      "doorSpikeMax",
+      "bashBotchBand",
+      "bashReboundDamage",
+      "grappleSlipBand",
+      "rappelSecureRounds",
+      "traverseSecureRounds",
+      "traverseTightenRounds",
+      "traverseLoadPerRope",
+      "belayDangerBand",
+      "belayDangerMargin",
     ],
     strings: ["trapTriggerDie", "pitSpikeCount", "pitSpikeDie"],
     numberMaps: ["grappleCounterweightAc"],
@@ -122,6 +207,10 @@ export const DELVE_ENCOUNTER_TABLE_IDS = Object.freeze(Object.values(SHAPES[DELV
 export const SURVIVAL_TABLE_IDS = Object.freeze(Object.values(SHAPES[SURVIVAL_DOC_ID]).flat());
 export const FLIGHT_TABLE_IDS = Object.freeze(Object.values(SHAPES[FLIGHT_DOC_ID]).flat());
 
+/**
+ * The codec each shape names, built from a table id.
+ * @type {Readonly<Record<string, (tableId: string) => TableCodec>>}
+ */
 const BUILDERS = Object.freeze({
   numbers: (id) => figureCodec(id, "number"),
   strings: (id) => figureCodec(id, "string"),
@@ -133,5 +222,9 @@ const BUILDERS = Object.freeze({
 });
 
 for (const [docId, shapes] of Object.entries(SHAPES)) {
-  for (const [shape, tableIds] of Object.entries(shapes)) for (const tableId of tableIds) registerCodec(`${docId}.${tableId}`, BUILDERS[shape](tableId));
+  for (const [shape, tableIds] of Object.entries(shapes)) {
+    const build = BUILDERS[shape];
+    if (!build) continue;
+    for (const tableId of tableIds) registerCodec(`${docId}.${tableId}`, build(tableId));
+  }
 }
