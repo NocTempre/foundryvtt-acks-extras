@@ -1,3 +1,4 @@
+// @ts-check
 /* global game, foundry, window */
 /**
  * This window's part in its seat's election (`automation-client-logic.mjs`):
@@ -9,18 +10,37 @@
  * import from anywhere.
  */
 import { createSeatElection } from "./automation-client-logic.mjs";
+import { isRecord } from "./sheet-rows.mjs";
+
+/** @typedef {ReturnType<typeof createSeatElection>} SeatElection */
 
 /** The envelope key on the module's channel, beside the broadcast envelope (`broadcast`). */
 const SEAT_KEY = "seatElection";
 
+/** @type {SeatElection | null} */
 let election = null;
+/** @type {(() => void) | null} */
 let resolveJoined = null;
-const joined = new Promise((resolve) => (resolveJoined = resolve));
+/** @type {Promise<void>} */
+const joined = new Promise((resolve) => {
+  resolveJoined = resolve;
+});
+
+/**
+ * The game's socket, absent in a context with none.
+ * @returns {typeof game.socket | null | undefined}
+ */
+function gameSocket() {
+  return typeof game === "undefined" ? null : game.socket;
+}
 
 /** A context with no socket listener is headless (the offline suites), and leads. */
-const headless = () => typeof game?.socket?.on !== "function";
+const headless = () => typeof gameSocket()?.on !== "function";
 
-/** Whether this window runs its seat's automation. False while it is still joining. */
+/**
+ * Whether this window runs its seat's automation. False while it is still joining.
+ * @returns {boolean}
+ */
 export const isLeadClient = () => (election ? election.isLead() : headless());
 
 /**
@@ -31,7 +51,10 @@ export const isLeadClient = () => (election ? election.isLead() : headless());
  */
 export const automationSettled = () => (election || !headless() ? joined : Promise.resolve());
 
-/** This window's view of its seat's election, for a diagnostic read; null before it joined. */
+/**
+ * This window's view of its seat's election, for a diagnostic read; null before it joined.
+ * @returns {ReturnType<SeatElection["census"]> | null}
+ */
 export const automationCensus = () => election?.census() ?? null;
 
 /**
@@ -41,10 +64,10 @@ export const automationCensus = () => election?.census() ?? null;
  * @param {{channel: string}} o  the module's socket event name
  */
 export function joinSeatElection({ channel }) {
-  if (election || headless() || game.view !== "game") return;
-  const socket = game.socket;
+  const socket = gameSocket();
+  if (election || !socket || headless() || game.view !== "game") return;
   const selfId = foundry.utils.randomID();
-  election = createSeatElection({
+  const own = createSeatElection({
     selfId,
     send: (op) => {
       // socket.io queues an emit made while disconnected and delivers it on
@@ -54,23 +77,52 @@ export function joinSeatElection({ channel }) {
       return true;
     },
   });
-  election.settled.then(() => resolveJoined());
-  socket.on(channel, (message, senderId) => {
-    const seat = message?.[SEAT_KEY];
-    if (seat && senderId === game.user.id) election.receive(seat);
+  election = own;
+  void own.settled.then(() => resolveJoined?.());
+  socket.on(channel, (/** @type {unknown} */ message, /** @type {string} */ senderId) => {
+    const seat = isRecord(message) ? message[SEAT_KEY] : null;
+    if (isRecord(seat) && senderId === game.user.id) own.receive(/** @type {import("./automation-client-logic.mjs").SeatMessage} */ (seat));
   });
-  const leave = () => election.leave();
-  socket.on("disconnect", () => election.disconnected());
+  const leave = () => {
+    own.leave();
+  };
+  socket.on("disconnect", () => {
+    own.disconnected();
+  });
   socket.on("connect", () => {
     sayByeOnClose(socket, leave);
-    election.join();
+    own.join();
   });
   // The listener is the path for a socket that does not close on unload.
   window.addEventListener("beforeunload", leave);
   sayByeOnClose(socket, leave);
-  election.join();
+  own.join();
 }
 
+/** @typedef {NonNullable<typeof game.socket>} GameSocket */
+
+/**
+ * The connection's engine, which does not exist before the socket first opens.
+ * @param {GameSocket} socket
+ * @returns {GameSocket["io"]["engine"] | undefined}
+ */
+function engineOf(socket) {
+  return socket.io.engine;
+}
+
+/**
+ * The connection's transport, absent while the engine has none.
+ * @param {GameSocket} socket
+ * @returns {GameSocket["io"]["engine"]["transport"] | undefined}
+ */
+function transportOf(socket) {
+  return engineOf(socket)?.transport;
+}
+
+/**
+ * The transports already wrapped.
+ * @type {WeakSet<object>}
+ */
 const byeOnClose = new WeakSet();
 
 /**
@@ -81,14 +133,16 @@ const byeOnClose = new WeakSet();
  * lands in the buffer of a closed transport. Each connection's transport is
  * wrapped as it opens; a transport with no `close` is left alone, and its
  * lead's departure is found by a follower's ping.
+ * @param {GameSocket} socket
+ * @param {() => void} leave
  */
 function sayByeOnClose(socket, leave) {
-  const transport = socket.io?.engine?.transport;
+  const transport = transportOf(socket);
   if (!transport || typeof transport.close !== "function" || byeOnClose.has(transport)) return;
-  const close = transport.close;
-  transport.close = function closeAfterBye(...args) {
+  const original = transport.close;
+  transport.close = function close(...args) {
     leave();
-    return close.apply(this, args);
+    return original.apply(this, args);
   };
   byeOnClose.add(transport);
 }

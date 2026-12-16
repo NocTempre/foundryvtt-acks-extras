@@ -1,3 +1,16 @@
+// @ts-check
+/** @typedef {HTMLElement & {value: string}} ChangedField  A form control a change was made on. */
+
+/**
+ * The control a pointer or change event was dispatched on: the events this
+ * module binds are only fired on elements.
+ * @param {Event} event
+ * @returns {ChangedField | null}
+ */
+function targetOf(event) {
+  return /** @type {ChangedField | null} */ (event.target);
+}
+
 /**
  * A field that writes on `change` loses the click that blurred it. Pressing a
  * button blurs the field, the field's write re-renders the window, and the
@@ -13,21 +26,27 @@
  *
  * Nodes are told by `closest`, never by `instanceof`. Foundry-free.
  * @param {EventTarget & {ownerDocument?: EventTarget}} root the window element
- * @param {(field: object) => void} write the change's write
+ * @param {(field: ChangedField) => void} write the change's write
  * @param {string} [controls] the selector a pressed control matches
  */
 export function writeOnChange(root, write, controls = "button, [data-action]") {
+  /** @type {ChangedField | null} */
   let held = null;
+  /** @type {AbortController | null} */
   let press = null;
   const release = () => {
     press?.abort();
     press = null;
     const field = held;
     held = null;
-    if (field) setTimeout(() => write(field), 0);
+    if (field) {
+      setTimeout(() => {
+        write(field);
+      }, 0);
+    }
   };
   root.addEventListener("pointerdown", (event) => {
-    if (!event.target?.closest?.(controls)) return;
+    if (!targetOf(event)?.closest(controls)) return;
     press?.abort();
     press = new AbortController();
     const doc = root.ownerDocument ?? root;
@@ -36,7 +55,9 @@ export function writeOnChange(root, write, controls = "button, [data-action]") {
     }
   }, true);
   root.addEventListener("change", (event) => {
-    if (press) held = event.target;
-    else write(event.target);
+    const field = targetOf(event);
+    if (!field) return;
+    if (press) held = field;
+    else write(field);
   });
 }

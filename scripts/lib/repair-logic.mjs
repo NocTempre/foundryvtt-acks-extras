@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * The repair registry and its runner, Foundry-free. A feature registers each
  * kind of damaged data it knows how to find; the runner scans a check, fixes
@@ -6,6 +7,58 @@
  * the Foundry half: the world walks, the report, the entry points.
  */
 
+/**
+ * @typedef {object} RawFinding  What a scan reports; any further members ride along.
+ * @property {string | number | null} [key]  unique within the check
+ * @property {string | null} [uuid]
+ * @property {string | number | null} [name]
+ * @property {string | number | null} [detail]
+ * @property {boolean} [fixable]
+ * @property {string | number | null} [reason]
+ */
+
+/**
+ * @typedef {object} Finding  A scanned finding as the runner holds it.
+ * @property {string} key
+ * @property {string | null} uuid
+ * @property {string} name
+ * @property {string} detail
+ * @property {boolean} fixable
+ * @property {string | null} reason
+ */
+
+/**
+ * @typedef {object} FixResult  What a fix reports per finding it was handed.
+ * @property {string | number | null} [key]
+ * @property {boolean} [ok]
+ * @property {string | number | null} [summary]
+ * @property {string | number | null} [error]
+ */
+
+/**
+ * @typedef {object} RepairSpec
+ * @property {string} id  `<feature>.<name>`
+ * @property {string | null} [label]  i18n key naming what the check looks for
+ * @property {string | null} [hint]  i18n key saying what its fix does
+ * @property {() => Promise<(RawFinding | null | undefined)[]> | (RawFinding | null | undefined)[]} scan  read-only; findings `{key, uuid, name, detail, fixable?, reason?}`, `key` unique within the check
+ * @property {((findings: Finding[]) => Promise<(FixResult | null | undefined)[] | null | undefined>) | null} [fix]  resolves to `{key, ok, summary?, error?}` per finding it was handed
+ * @property {number} [order]  sort position inside its feature
+ * @property {() => boolean | undefined} [requires]  false hides the check
+ */
+
+/**
+ * @typedef {object} RepairCheck  A registered check.
+ * @property {string} id
+ * @property {string} feature
+ * @property {string} label
+ * @property {string} hint
+ * @property {RepairSpec["scan"]} scan
+ * @property {NonNullable<RepairSpec["fix"]> | null} fix
+ * @property {number} order
+ * @property {() => boolean | undefined} requires
+ */
+
+/** @type {Map<string, RepairCheck>} */
 const _checks = new Map();
 
 /** Why a chosen finding was not fixed. */
@@ -20,33 +73,34 @@ export const FAILURE = Object.freeze({
   unverified: "unverified",
 });
 
-const message = (err) => String(err?.message ?? err ?? "");
+/**
+ * The text of a thrown value.
+ * @param {unknown} err
+ * @returns {string}
+ */
+function message(err) {
+  const carried = typeof err === "object" && err !== null && "message" in err ? err.message : undefined;
+  const shown = carried ?? err ?? "";
+  if (typeof shown === "string" || typeof shown === "number" || typeof shown === "boolean" || typeof shown === "bigint") return String(shown);
+  return Object.prototype.toString.call(shown);
+}
 
 /**
  * Register one check. Ids are unique; a second registration of an id throws.
  * A check with no `fix` is report-only: its findings are listed, never offered.
  *
- * @param {object} spec
- * @param {string} spec.id `<feature>.<name>`
- * @param {string} spec.label i18n key naming what the check looks for
- * @param {string} [spec.hint] i18n key saying what its fix does
- * @param {() => Promise<object[]>} spec.scan read-only; resolves to findings
- *   `{key, uuid, name, detail, fixable?, reason?}`, `key` unique within the check
- * @param {(findings: object[]) => Promise<object[]>} [spec.fix] resolves to
- *   `{key, ok, summary?, error?}` per finding it was handed
- * @param {number} [spec.order] sort position inside its feature
- * @param {() => boolean} [spec.requires] false hides the check
- * @returns {object} the registered check
+ * @param {RepairSpec} spec
+ * @returns {RepairCheck} the registered check
  */
-export function registerRepairCheck({ id, label, hint = "", scan, fix = null, order = 0, requires = () => true } = {}) {
-  if (typeof id !== "string" || !/^[\w-]+\.[\w-]+$/.test(id)) throw new Error(`repair: check id "${id}" is not <feature>.<name>`);
+export function registerRepairCheck({ id, label, hint = "", scan, fix = null, order = 0, requires = () => true }) {
+  if (typeof id !== "string" || !/^[\w-]+\.[\w-]+$/u.test(id)) throw new Error(`repair: check id "${id}" is not <feature>.<name>`);
   if (_checks.has(id)) throw new Error(`repair: check "${id}" is already registered`);
   if (typeof scan !== "function") throw new Error(`repair: check "${id}" has no scan`);
   const check = Object.freeze({
     id,
-    feature: id.split(".")[0],
-    label: String(label ?? id),
-    hint: String(hint ?? ""),
+    feature: id.slice(0, id.indexOf(".")),
+    label: label ?? id,
+    hint: hint ?? "",
     scan,
     fix: typeof fix === "function" ? fix : null,
     order: Number.isFinite(order) ? order : 0,
@@ -56,13 +110,19 @@ export function registerRepairCheck({ id, label, hint = "", scan, fix = null, or
   return check;
 }
 
-/** The check registered under `id`, or null. */
+/**
+ * The check registered under `id`, or null.
+ * @param {string} id
+ * @returns {RepairCheck | null}
+ */
 export const getRepairCheck = (id) => _checks.get(id) ?? null;
 
 /**
  * Every check whose `requires` holds, by feature, then order, then id.
  * `only` limits the list to those ids: a list of them, or one id as a string
  * (a string is never spread into its characters).
+ * @param {{only?: string | Iterable<string> | null}} [options]
+ * @returns {RepairCheck[]}
  */
 export function repairChecks({ only = null } = {}) {
   const wanted = only ? new Set(typeof only === "string" ? [only] : only) : null;
@@ -87,18 +147,24 @@ export function resetRepairChecks() {
  * Scan one check. A scan that throws reports its error with no findings, so one
  * broken check never takes the others down. Keys are strings and unique; a
  * finding of a report-only check is never fixable.
- * @returns {Promise<{id: string, findings: object[], error: string|null}>}
+ * @param {RepairCheck} check
+ * @returns {Promise<{id: string, findings: Finding[], error: string|null}>}
  */
 export async function scanCheck(check) {
+  /** @type {unknown} */
   let raw;
   try {
     raw = await check.scan();
   } catch (err) {
     return { id: check.id, findings: [], error: message(err) || "error" };
   }
+  /** @type {Set<string>} */
   const seen = new Set();
+  /** @type {Finding[]} */
   const findings = [];
-  for (const f of Array.isArray(raw) ? raw : []) {
+  /** @type {(RawFinding | null | undefined)[]} */
+  const scanned = Array.isArray(raw) ? raw : [];
+  for (const f of scanned) {
     if (f?.key == null) continue;
     const key = String(f.key);
     if (seen.has(key)) continue;
@@ -109,7 +175,7 @@ export async function scanCheck(check) {
       uuid: f.uuid ?? null,
       name: String(f.name ?? ""),
       detail: String(f.detail ?? ""),
-      fixable: !!check.fix && f.fixable !== false,
+      fixable: Boolean(check.fix) && f.fixable !== false,
       reason: f.reason ? String(f.reason) : null,
     });
   }
@@ -122,13 +188,18 @@ export async function scanCheck(check) {
  * still reports has failed, whatever the fix said. Unfixable findings are
  * never handed to the fix.
  *
- * @returns {Promise<{id: string, fixed: object[], failed: object[], rescan: object}>}
+ * @param {RepairCheck} check
+ * @param {(Finding | null | undefined)[] | null | undefined} findings
+ * @returns {Promise<{id: string, fixed: object[], failed: object[], rescan: Awaited<ReturnType<typeof scanCheck>>}>}
  *   `failed` entries carry `why` (a FAILURE value) and `error`
  */
 export async function fixCheck(check, findings) {
   if (!check.fix) throw new Error(`repair: check "${check.id}" is report-only`);
-  const chosen = (findings ?? []).filter((f) => f?.fixable);
+  /** @type {Finding[]} */
+  const chosen = (findings ?? []).filter(isFixable);
+  /** @type {(FixResult | null | undefined)[]} */
   let results = [];
+  /** @type {string | null} */
   let threw = null;
   if (chosen.length) {
     try {
@@ -137,28 +208,57 @@ export async function fixCheck(check, findings) {
       threw = message(err) || "error";
     }
   }
-  const byKey = new Map((Array.isArray(results) ? results : []).filter((r) => r?.key != null).map((r) => [String(r.key), r]));
+  /** @type {Map<string, FixResult>} */
+  const byKey = new Map();
+  for (const r of Array.isArray(results) ? results : []) {
+    if (r?.key != null) byKey.set(String(r.key), r);
+  }
   const rescan = await scanCheck(check);
   const still = new Set(rescan.findings.map((f) => f.key));
+  /** @type {object[]} */
   const fixed = [];
+  /** @type {object[]} */
   const failed = [];
   for (const f of chosen) {
     const r = byKey.get(f.key);
     if (rescan.error) failed.push({ ...f, why: FAILURE.unverified, error: rescan.error });
     else if (!still.has(f.key)) fixed.push({ ...f, summary: r?.summary ? String(r.summary) : null });
-    else if (threw && !r) failed.push({ ...f, why: FAILURE.threw, error: threw });
-    else if (r && r.ok === false) failed.push({ ...f, why: FAILURE.refused, error: r.error ? String(r.error) : null });
-    else failed.push({ ...f, why: FAILURE.still, error: null });
+    else failed.push(failureOf(f, r, threw));
   }
   return { id: check.id, fixed, failed, rescan };
 }
 
 /**
+ * A finding the rescan still reports, with why it failed.
+ * @param {Finding} f
+ * @param {FixResult | undefined} r  what the fix reported for it
+ * @param {string | null} threw  what the fix threw, if it did
+ * @returns {object}
+ */
+function failureOf(f, r, threw) {
+  if (threw && !r) return { ...f, why: FAILURE.threw, error: threw };
+  if (r?.ok === false) return { ...f, why: FAILURE.refused, error: r.error ? String(r.error) : null };
+  return { ...f, why: FAILURE.still, error: null };
+}
+
+/**
+ * Whether a handed finding is one the fix is offered.
+ * @param {Finding | null | undefined} f
+ * @returns {f is Finding}
+ */
+function isFixable(f) {
+  return Boolean(f?.fixable);
+}
+
+/**
  * Run `fn` on each finding in turn, turning a throw into a refused result, so
  * one bad document leaves the rest of the batch to run.
- * @returns {Promise<{key: string, ok: boolean, summary?: string, error?: string}[]>}
+ * @param {Finding[]} findings
+ * @param {(finding: Finding) => unknown} fn
+ * @returns {Promise<{key: string, ok: boolean, summary?: string | null, error?: string}[]>}
  */
 export async function fixEach(findings, fn) {
+  /** @type {{key: string, ok: boolean, summary?: string | null, error?: string}[]} */
   const results = [];
   for (const f of findings) {
     try {
@@ -177,16 +277,18 @@ export async function fixEach(findings, fn) {
  * `live` says whether one still resolves, and `clear` unlinks one that does
  * not.
  *
- * @param {object} spec the `registerRepairCheck` fields other than scan and fix
- * @param {() => Promise<object[]>|object[]} spec.collect candidate findings
- * @param {(candidate: object) => Promise<boolean>|boolean} spec.live
- * @param {(finding: object) => Promise<unknown>} spec.clear
- * @returns {object} a spec for `registerRepairCheck`
+ * @param {Omit<RepairSpec, "scan" | "fix"> & {
+ *   collect: () => Promise<RawFinding[] | null | undefined> | RawFinding[] | null | undefined,
+ *   live: (candidate: RawFinding) => Promise<boolean> | boolean,
+ *   clear: (finding: Finding) => Promise<unknown>
+ * }} spec the `registerRepairCheck` fields other than scan and fix, and `collect` (candidate findings), `live`, `clear`
+ * @returns {RepairSpec} a spec for `registerRepairCheck`
  */
 export function danglingRefCheck({ collect, live, clear, ...spec }) {
   return {
     ...spec,
     scan: async () => {
+      /** @type {RawFinding[]} */
       const out = [];
       for (const candidate of (await collect()) ?? []) {
         if (!(await live(candidate))) out.push(candidate);

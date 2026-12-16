@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * The apparent-identity mask's field mechanics, as plain data: which fields a
  * disguise overwrites, which it captures as the truth, which a take-off puts
@@ -31,23 +32,62 @@
  */
 import { getPath, setPath } from "./dotted-path.mjs";
 import { newSecretId, secretBlock, secretInner, blankHTML } from "./secrets.mjs";
+import { isRecord } from "./sheet-rows.mjs";
 
-/** An apparent value was given: neither absent nor blank. */
+/** @typedef {{type: string, [key: string]: unknown}} MaskSource  Source data, the shape of `document.toObject()`. */
+
+/** @typedef {{true?: MaskValues, apparent?: MaskValues, secret?: string | null}} MaskFlag  The flag a mask stores. */
+
+/**
+ * @typedef {object} MaskField  One field spec of a mask.
+ * @property {string} key
+ * @property {string} path
+ * @property {(doc: unknown) => unknown} [read]
+ * @property {(v: unknown) => boolean} [given]
+ * @property {(v: unknown) => unknown} [coerce]
+ * @property {(type: string) => boolean} [has]
+ * @property {boolean} [always]
+ */
+
+/** @typedef {Record<string, unknown>} MaskValues  Values by field key. */
+
+/**
+ * An apparent value was given: neither absent nor blank.
+ * @param {unknown} v
+ * @returns {boolean}
+ */
 export const givenValue = (v) => v != null && v !== "";
 
+/**
+ * @param {MaskField} f
+ * @param {unknown} doc
+ * @returns {unknown}
+ */
 const readOf = (f, doc) => (f.read ? f.read(doc) : getPath(doc, f.path));
+
+/**
+ * @param {MaskField} f
+ * @param {string} type
+ * @returns {boolean}
+ */
 const appliesTo = (f, type) => !f.has || f.has(type);
+
+/**
+ * @param {MaskField} f
+ * @returns {(v: unknown) => boolean}
+ */
 const guardOf = (f) => f.given ?? givenValue;
 
 /**
  * What a document (or its source data) truly is, in every field of the mask
  * whatever the type: a field the type lacks still reads its fallback, so the
  * captured truth has one shape.
- * @param {object[]} fields the mask's field specs
- * @param {object} doc
- * @returns {Object<string, *>} the true values by field key, in spec order
+ * @param {MaskField[]} fields the mask's field specs
+ * @param {unknown} doc
+ * @returns {MaskValues} the true values by field key, in spec order
  */
 export function truthOf(fields, doc) {
+  /** @type {MaskValues} */
   const truth = {};
   for (const f of fields) truth[f.key] = readOf(f, doc);
   return truth;
@@ -58,13 +98,14 @@ export function truthOf(fields, doc) {
  * `apparent`, in spec order. An `always` field takes the apparent value or
  * falls back to the truth's own; any other is written only where its guard
  * passes. `takeOffPatch` mirrors these guards.
- * @param {object[]} fields the mask's field specs
+ * @param {MaskField[]} fields the mask's field specs
  * @param {string} type the document's type
- * @param {Object<string, *>} apparent
- * @param {Object<string, *>} truth the captured true values
- * @returns {Object<string, *>}
+ * @param {MaskValues} apparent
+ * @param {MaskValues} truth the captured true values
+ * @returns {MaskValues}
  */
 export function wearPatch(fields, type, apparent, truth) {
+  /** @type {MaskValues} */
   const update = {};
   for (const f of fields) {
     if (!appliesTo(f, type)) continue;
@@ -78,14 +119,15 @@ export function wearPatch(fields, type, apparent, truth) {
  * The update, as dotted paths, that restores the fields a stored mask actually
  * wrote: each guard is `wearPatch`'s, tested against the stored `apparent`.
  * An `always` field always comes back.
- * @param {object[]} fields the mask's field specs
+ * @param {MaskField[]} fields the mask's field specs
  * @param {string} type the document's type
- * @param {{true:object, apparent?:object}} flag the stored flag
- * @returns {Object<string, *>}
+ * @param {{true: MaskValues, apparent?: MaskValues}} flag the stored flag
+ * @returns {MaskValues}
  */
 export function takeOffPatch(fields, type, flag) {
   const t = flag.true;
   const ap = flag.apparent ?? {};
+  /** @type {MaskValues} */
   const update = {};
   for (const f of fields) {
     if (!appliesTo(f, type)) continue;
@@ -98,7 +140,7 @@ export function takeOffPatch(fields, type, flag) {
  * The true prose a masked document holds: the Secret block's inner HTML by the
  * flag's id, blank where the Judge deleted the block, and the whole prose where
  * it was never masked.
- * @param {string} current the prose field now
+ * @param {string | null | undefined} current the prose field now
  * @param {{secret?: string|null}|null} flag the stored flag, or null
  * @returns {string}
  */
@@ -114,7 +156,7 @@ export function trueProseOf(current, flag) {
  * already holds so a re-mask never nests or loses the truth. With none given,
  * an already masked document keeps its prose and flag value, and one not yet
  * masked keeps its prose unmasked.
- * @param {string} current the prose field now
+ * @param {string | null | undefined} current the prose field now
  * @param {string|null|undefined} text the apparent text
  * @param {{secret?: string|null}|null} existing the stored flag, or null
  * @param {() => string} [makeId] the block id's source
@@ -123,6 +165,7 @@ export function trueProseOf(current, flag) {
 export function maskProse(current, text, existing, makeId = newSecretId) {
   if (text == null) return { prose: undefined, secret: existing?.secret ?? null };
   const truth = trueProseOf(current, existing);
+  // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- a blank stored id is as good as none
   const id = existing?.secret || makeId();
   return { prose: text + secretBlock(id, blankHTML(truth) ? "<p></p>" : truth), secret: id };
 }
@@ -131,8 +174,8 @@ export function maskProse(current, text, existing, makeId = newSecretId) {
  * The prose a take-off puts back: the Secret block's inner HTML, and
  * `undefined` (leave it alone) where the prose was never masked or the Judge
  * deleted the block.
- * @param {string} current the prose field now
- * @param {{secret?: string|null}} flag the stored flag
+ * @param {string | null | undefined} current the prose field now
+ * @param {{secret?: string|null} | null | undefined} flag the stored flag
  * @returns {string|undefined}
  */
 export function revealedProse(current, flag) {
@@ -148,24 +191,28 @@ export function revealedProse(current, flag) {
  * `{ true, apparent, secret }`. A source already carrying a mask keeps the
  * truth it captured, so a second mask never loses the first's. Never mutates
  * `data`.
- * @param {object[]} fields the mask's field specs
- * @param {object} data source data, the shape of `document.toObject()`
- * @param {object} [apparent] the apparent values; its `description` is the apparent prose, written into the prose field and not stored
+ * @param {MaskField[]} fields the mask's field specs
+ * @param {MaskSource} data source data, the shape of `document.toObject()`
+ * @param {MaskValues | undefined} apparent the apparent values; its `description` is the apparent prose, written into the prose field and not stored
  * @param {object} where
  * @param {string} where.flagPath dotted path of the flag
  * @param {string} [where.prosePath] dotted path of the prose field; none leaves prose unmasked
  * @param {() => string} [where.makeId] the block id's source
- * @returns {object}
+ * @returns {MaskSource}
  */
-export function dressSource(fields, data, apparent = {}, { flagPath, prosePath, makeId = newSecretId }) {
+export function dressSource(fields, data, apparent, { flagPath, prosePath, makeId = newSecretId }) {
   const out = structuredClone(data);
-  const existing = getPath(out, flagPath);
+  const found = getPath(out, flagPath);
+  /** @type {MaskFlag | null} */
+  const existing = isRecord(found) ? /** @type {MaskFlag} */ (found) : null;
   const truth = existing?.true ?? truthOf(fields, data);
-  const { description: text, ...stored } = apparent;
+  const { description, ...stored } = apparent ?? {};
+  const text = typeof description === "string" ? description : null;
   for (const [path, value] of Object.entries(wearPatch(fields, out.type, stored, truth))) setPath(out, path, value);
   let secret = existing?.secret ?? null;
   if (prosePath) {
-    const masked = maskProse(getPath(data, prosePath) ?? "", text, existing, makeId);
+    const prose = getPath(data, prosePath);
+    const masked = maskProse(typeof prose === "string" ? prose : "", text, existing, makeId);
     if (masked.prose !== undefined) setPath(out, prosePath, masked.prose);
     secret = masked.secret;
   }

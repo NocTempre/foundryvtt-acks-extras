@@ -1,3 +1,4 @@
+// @ts-check
 /* global Hooks, foundry */
 /**
  * A window that draws again when other documents change. The window lists the
@@ -13,16 +14,35 @@
 export const WATCH_SETTLE_MS = 60;
 
 /**
+ * @typedef {(...args: never[]) => unknown} WatchTest  Written against the arguments of the one hook it is listed under.
+ * @typedef {[Hooks.HookName, WatchTest | null | undefined, "close"?]} WatchEntry
+ */
+
+/**
  * Watch hooks for a window. `Base` is a `HandlebarsApplicationMixin` over an
  * ApplicationV2. The window overrides `_watchList`, and where a render is not
  * the answer to a change, `_watchDraw` and `_watchLive`.
+ * @template {import("./picks.mjs").HandlebarsBase} TBase
+ * @param {TBase} Base
  */
 export function WatchMixin(Base) {
   return class WatchApplication extends Base {
-    /** The hook ids the window holds, as `[hook, id]`. */
+    /**
+     * The settle a window with its own figure sets.
+     * @type {number | undefined}
+     */
+    static WATCH_SETTLE_MS;
+
+    /**
+     * The hook ids the window holds, as `[hook, id]`.
+     * @type {Array<[Hooks.HookName, number]>}
+     */
     #hooks = [];
 
-    /** The debounced draw a matching change calls, made when the watch starts. */
+    /**
+     * The debounced draw a matching change calls, made when the watch starts.
+     * @type {(() => void) | null}
+     */
     #soon = null;
 
     /**
@@ -32,18 +52,24 @@ export function WatchMixin(Base) {
      * it may also note state the draw reads. `act` is absent to draw after the
      * settle, or `"close"` to close the window at once, for a document it shows
      * that is gone.
-     * @returns {Array<[string, ((...args: any[]) => unknown)|null|undefined, ("close")?]>}
+     * @returns {WatchEntry[]}
      */
     _watchList() {
       return [];
     }
 
-    /** What a settled burst does while the window is live: draw again. */
+    /**
+     * What a settled burst does while the window is live: draw again.
+     * @returns {Promise<unknown>}
+     */
     _watchDraw() {
       return this.render();
     }
 
-    /** Whether the window is open to draw. */
+    /**
+     * Whether the window is open to draw.
+     * @returns {boolean}
+     */
     _watchLive() {
       return this.rendered;
     }
@@ -55,28 +81,41 @@ export function WatchMixin(Base) {
      */
     _watchStart() {
       if (this.#hooks.length) return;
+      const settle = /** @type {typeof WatchApplication} */ (this.constructor).WATCH_SETTLE_MS ?? WATCH_SETTLE_MS;
       this.#soon ??= foundry.utils.debounce(() => {
-        if (this._watchLive()) this._watchDraw();
-      }, this.constructor.WATCH_SETTLE_MS ?? WATCH_SETTLE_MS);
+        if (this._watchLive()) void this._watchDraw();
+      }, settle);
+      const soon = this.#soon;
       for (const [hook, test, act] of this._watchList()) {
-        const respond = act === "close" ? () => this.close() : this.#soon;
-        this.#hooks.push([hook, Hooks.on(hook, (...args) => {
-          if (!test || test(...args)) respond();
+        const respond = act === "close" ? () => {
+          void this.close();
+        } : soon;
+        // The hook hands the test the arguments it was written against.
+        const matches = /** @type {((...args: unknown[]) => unknown) | null | undefined} */ (test);
+        this.#hooks.push([hook, Hooks.on(hook, (/** @type {unknown[]} */ ...args) => {
+          if (!matches || matches(...args)) respond();
         })]);
       }
     }
 
-    /** @override */
+    /**
+     * @override
+     * @param {foundry.applications.api.ApplicationV2.RenderContext} context
+     * @param {foundry.applications.api.ApplicationV2.RenderOptions} options
+     */
     async _onFirstRender(context, options) {
-      await super._onFirstRender?.(context, options);
+      await super._onFirstRender(context, options);
       this._watchStart();
     }
 
-    /** @override */
+    /**
+     * @override
+     * @param {foundry.applications.api.ApplicationV2.RenderOptions} options
+     */
     async _onClose(options) {
       for (const [hook, id] of this.#hooks) Hooks.off(hook, id);
       this.#hooks = [];
-      await super._onClose?.(options);
+      await super._onClose(options);
     }
   };
 }

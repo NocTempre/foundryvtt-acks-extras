@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Where a token's centre is: the ONE reading, for every surface that measures,
  * lights or maps from a token's middle (light, mapping, the turn clock, the
@@ -16,12 +17,34 @@
  * inverse for a caller holding a centre it must write back as a position.
  */
 
-/** The footprint of a token in pixels, one axis at a time, from the grid it stands on. */
+/** @typedef {{x: number, y: number}} Point */
+
+/** @typedef {{grid?: {size?: number, sizeX?: number, sizeY?: number} | null}} SceneLike  A scene, or the part of one that holds its grid. */
+
+/**
+ * @typedef {object} TokenLike  A token document, or `{x, y, width, height}` data.
+ * @property {number} x
+ * @property {number} y
+ * @property {number} [width]  in grid units; a cell when missing
+ * @property {number} [height]  in grid units; a cell when missing
+ * @property {SceneLike | null} [parent]
+ * @property {() => {width: number, height: number} | null | undefined} [getSize]
+ * @property {() => Point | null | undefined} [getCenterPoint]
+ */
+
+/**
+ * The footprint of a token in pixels, one axis at a time, from the grid it stands on.
+ * @param {TokenLike | null | undefined} doc
+ * @param {SceneLike | null | undefined} scene
+ * @returns {{w: number, h: number}}
+ */
 function footprint(doc, scene) {
   const grid = scene?.grid;
-  const sizeX = Number(grid?.sizeX ?? grid?.size) || 0;
-  const sizeY = Number(grid?.sizeY ?? grid?.size) || 0;
-  return { w: (Number(doc?.width ?? 1) || 0) * sizeX, h: (Number(doc?.height ?? 1) || 0) * sizeY };
+  // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- NaN must read as 0
+  const sizeX = (grid?.sizeX ?? grid?.size) || 0;
+  // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- NaN must read as 0
+  const sizeY = (grid?.sizeY ?? grid?.size) || 0;
+  return { w: ((doc?.width ?? 1) || 0) * sizeX, h: ((doc?.height ?? 1) || 0) * sizeY };
 }
 
 /**
@@ -29,14 +52,14 @@ function footprint(doc, scene) {
  * itself (core's own, which counts a hex token's cells as the grid lays them), a
  * plain object takes the grid's `sizeX` / `sizeY`.
  *
- * @param {object} doc    a token document, or `{width, height}` in grid units
- * @param {object} [scene]  the scene whose grid sizes the footprint (default `doc.parent`)
+ * @param {TokenLike | null | undefined} doc    a token document, or `{width, height}` in grid units
+ * @param {SceneLike | null | undefined} [scene]  the scene whose grid sizes the footprint (default `doc.parent`)
  * @returns {{w: number, h: number}}
  */
 export function tokenSize(doc, scene = doc?.parent) {
   if (typeof doc?.getSize === "function") {
     const size = doc.getSize();
-    if (Number.isFinite(size?.width) && Number.isFinite(size?.height)) return { w: size.width, h: size.height };
+    if (size && Number.isFinite(size.width) && Number.isFinite(size.height)) return { w: size.width, h: size.height };
   }
   return footprint(doc, scene);
 }
@@ -44,14 +67,14 @@ export function tokenSize(doc, scene = doc?.parent) {
 /**
  * The offset from a token's top-left corner to its centre, in pixels.
  *
- * @param {object} doc    a token document, or `{width, height}` in grid units
- * @param {object} [scene]  the scene whose grid sizes the footprint (default `doc.parent`)
+ * @param {TokenLike | null | undefined} doc    a token document, or `{width, height}` in grid units
+ * @param {SceneLike | null | undefined} [scene]  the scene whose grid sizes the footprint (default `doc.parent`)
  * @returns {{dx: number, dy: number}}
  */
 export function centreOffset(doc, scene = doc?.parent) {
   if (typeof doc?.getCenterPoint === "function") {
     const c = doc.getCenterPoint();
-    if (Number.isFinite(c?.x) && Number.isFinite(c?.y)) return { dx: c.x - doc.x, dy: c.y - doc.y };
+    if (c && Number.isFinite(c.x) && Number.isFinite(c.y)) return { dx: c.x - doc.x, dy: c.y - doc.y };
   }
   const { w, h } = footprint(doc, scene);
   return { dx: w / 2, dy: h / 2 };
@@ -61,12 +84,12 @@ export function centreOffset(doc, scene = doc?.parent) {
  * A token's centre in scene pixels, with its corner at `at` (default: where the
  * document stands).
  *
- * @param {object} doc
- * @param {object} [scene]  default `doc.parent`
- * @param {{x: number, y: number}} [at]  the top-left corner to measure from
- * @returns {{x: number, y: number}}
+ * @param {TokenLike} doc
+ * @param {SceneLike | null | undefined} [scene]  default `doc.parent`
+ * @param {Point} [at]  the top-left corner to measure from
+ * @returns {Point}
  */
-export function tokenCentre(doc, scene = doc?.parent, at = doc) {
+export function tokenCentre(doc, scene = doc.parent, at = doc) {
   const { dx, dy } = centreOffset(doc, scene);
   return { x: at.x + dx, y: at.y + dy };
 }
@@ -75,7 +98,10 @@ export function tokenCentre(doc, scene = doc?.parent, at = doc) {
  * The top-left corner of a token whose centre is at `centre`: what to write to
  * `x` / `y` to put the token's middle there. The inverse of `tokenCentre`.
  *
- * @returns {{x: number, y: number}}
+ * @param {Point} centre
+ * @param {TokenLike | null | undefined} doc
+ * @param {SceneLike | null | undefined} [scene]  default `doc.parent`
+ * @returns {Point}
  */
 export function tokenCorner(centre, doc, scene = doc?.parent) {
   const { dx, dy } = centreOffset(doc, scene);

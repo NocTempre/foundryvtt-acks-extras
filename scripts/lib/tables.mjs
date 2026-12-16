@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Layered rules-table registry (see docs/lib/API.md, "`tables`"). Pure module:
  * no Foundry imports; Node tooling and tests import it directly.
@@ -30,14 +31,56 @@
  * `report` counts it by call site and answers blank, `refuse` throws
  * `TableNotInHand`, and `peeking` is the scope in which neither happens.
  */
+import { isRecord } from "./sheet-rows.mjs";
 
 /** The registry's priority layers, lowest first; a read takes the highest layer that holds the table. */
 export const PRIORITY = Object.freeze({ SAMPLE: 0, CATALOG: 10, WORLD: 20, OVERRIDE: 30 });
 
-/** docId → Map<priority, doc> */
+/**
+ * One layer of a rules document, plain JSON.
+ * @typedef {object} TableDoc
+ * @property {string} id
+ * @property {{book?: string, pages?: string}} [source]  where the import read it
+ * @property {Record<string, object>} [tables]  each table as stored, of whatever shape
+ * @property {Record<string, object>} [throws]
+ * @property {Record<string, string>} [cites]  `{tableId: "RR p. 505"}`
+ * @property {Record<string, Record<string, string>>} [subCites]  `{tableId: {subKey: cite}}`
+ * @property {string} [_registeredBy]
+ */
+
+/** @typedef {"held"|"pending"|"failed"|"absent"} TableState */
+
+/**
+ * The provider a registry asks for a table it does not hold.
+ * @typedef {object} TableProvider
+ * @property {(docId: string, tableId?: string) => unknown} present
+ * @property {(docId: string, tableIds?: string[]) => unknown} ensure
+ * @property {(docId: string, tableId: string) => unknown} [decoded]
+ * @property {(docId: string) => string[]} [tableIds]
+ */
+
+/**
+ * The reads a registry offers; a shared copy attached by another module may lack the optional ones.
+ * @typedef {object} TableRegistry
+ * @property {(docId: string) => boolean} hasDoc
+ * @property {(docId: string, tableId: string) => object | null | undefined} getTable
+ * @property {(docId: string, priority: number) => TableDoc | null} [getLayer]
+ * @property {(docId: string, tableId: string, subKey?: string | null) => string | null} [citeOf]
+ * @property {(docId: string, tableId: string) => TableState} [state]
+ * @property {(docId: string, tableIds?: string[]) => Promise<void>} [ensure]
+ * @property {typeof PRIORITY} [PRIORITY]
+ */
+
+/**
+ * docId → Map<priority, doc>
+ * @type {Map<string, Map<number, TableDoc>>}
+ */
 const _layers = new Map();
 
-/** Subscribers told which document changed, in subscription order. */
+/**
+ * Subscribers told which document changed, in subscription order.
+ * @type {Set<(docId: string) => void>}
+ */
 const _listeners = new Set();
 
 /**
@@ -48,13 +91,18 @@ const _listeners = new Set();
  * sees an override or an import only when something redraws. A throwing
  * listener is logged and never blocks the registration or the other listeners.
  * `resetTables` is silent. Returns the function that unsubscribes.
+ * @param {(docId: string) => void} listener
+ * @returns {() => boolean}
  */
 export function onTablesChanged(listener) {
   _listeners.add(listener);
   return () => _listeners.delete(listener);
 }
 
-/** Subscribers told a table document of the rules compendium was written. */
+/**
+ * Subscribers told a table document of the rules compendium was written.
+ * @type {Set<(write: {docId: string, tableIds: string[], userId: string|null}) => void>}
+ */
 const _writeListeners = new Set();
 
 /**
@@ -80,7 +128,10 @@ export function onTablesWritten(listener) {
   return () => _writeListeners.delete(listener);
 }
 
-/** Tell every `onTablesWritten` subscriber of one document's write; the table source raises it. */
+/**
+ * Tell every `onTablesWritten` subscriber of one document's write; the table source raises it.
+ * @param {{docId: string, tableIds: Iterable<string>, userId?: string|null}} write
+ */
 export function announceTablesWritten({ docId, tableIds, userId = null }) {
   for (const listener of [..._writeListeners]) {
     try {
@@ -91,9 +142,14 @@ export function announceTablesWritten({ docId, tableIds, userId = null }) {
   }
 }
 
-/** Tell every subscriber that `docId` changed. */
+/**
+ * Tell every subscriber that `docId` changed.
+ * @param {string} docId
+ */
 function notifyChanged(docId) {
-  for (const key of [..._failed]) if (key.startsWith(`${docId}\0`)) _failed.delete(key);
+  for (const key of [..._failed]) {
+    if (key.startsWith(`${docId}\0`)) _failed.delete(key);
+  }
   for (const listener of [..._listeners]) {
     try {
       listener(docId);
@@ -103,21 +159,37 @@ function notifyChanged(docId) {
   }
 }
 
-/** Register one parsed ruledata document (must carry `id`). */
+/**
+ * Register one parsed ruledata document (must carry `id`).
+ * @param {TableDoc | null | undefined} doc
+ * @param {{priority?: number, source?: string}} [options]  `source` names who registered the layer
+ */
 export function registerTable(doc, { priority = PRIORITY.SAMPLE, source } = {}) {
   if (!doc?.id) throw new Error("registerTable: document must carry `id`");
+  /** @type {Map<number, TableDoc> | undefined} */
   let layers = _layers.get(doc.id);
-  if (!layers) _layers.set(doc.id, (layers = new Map()));
+  if (!layers) {
+    layers = new Map(/** @type {[number, TableDoc][]} */ ([]));
+    _layers.set(doc.id, layers);
+  }
   layers.set(priority, source ? { ...doc, _registeredBy: source } : doc);
   notifyChanged(doc.id);
 }
 
-/** Register one document at the default priority: `registerTable(doc)`. */
+/**
+ * Register one document at the default priority: `registerTable(doc)`.
+ * @param {TableDoc} doc
+ */
 export function initTables(doc) {
   registerTable(doc);
 }
 
-/** Remove one layer of a document (or every layer when no priority given). */
+/**
+ * Remove one layer of a document (or every layer when no priority given).
+ * @param {string} docId
+ * @param {{priority?: number}} [options]
+ * @returns {boolean}
+ */
 export function unregisterTable(docId, { priority } = {}) {
   const layers = _layers.get(docId);
   if (!layers) return false;
@@ -156,13 +228,22 @@ export function resetTables() {
  * provider without `decoded` is read through the layers it registered, and one
  * without `tableIds` cannot be asked for a document's tables. Null while no
  * provider is set, and then no read asks anything and no table is supplied.
+ * @type {TableProvider | null}
  */
 let _source = null;
 
-/** Loads in flight, `"<docId>\0<tableId>"` (`"<docId>\0*"` for a whole document) → the promise every waiter shares. */
+/**
+ * Loads in flight, `"<docId>\0<tableId>"` (`"<docId>\0*"` for a whole document) → the promise every waiter shares.
+ * @type {Map<string, Promise<unknown>>}
+ */
 const _inflight = new Map();
 
-/** The key one load is held under. */
+/**
+ * The key one load is held under.
+ * @param {string} docId
+ * @param {string | null | undefined} tableId
+ * @returns {string}
+ */
 const loadKey = (docId, tableId) => `${docId}\0${tableId ?? "*"}`;
 
 /**
@@ -172,6 +253,7 @@ const loadKey = (docId, tableId) => `${docId}\0${tableId ?? "*"}`;
  * `ensure` retries it, and a layer of the document registering clears it. A
  * table the provider cannot supply is never kept here: it reads as absent, and
  * becomes pending again once the provider can supply it (an import wrote it).
+ * @type {Set<string>}
  */
 const _failed = new Set();
 
@@ -179,40 +261,60 @@ const _failed = new Set();
  * Whether a layer the source supplies (WORLD, or the OVERRIDE above it) holds
  * `tableId` right now. A sample or catalog layer beneath does not count: a read
  * would answer from it while the imported table is still unloaded.
+ * @param {string} docId
+ * @param {string} tableId
+ * @returns {boolean}
  */
 function holds(docId, tableId) {
   const layers = _layers.get(docId);
   if (!layers) return false;
-  for (const [priority, doc] of layers) if (priority >= PRIORITY.WORLD && doc?.tables?.[tableId] != null) return true;
+  for (const [priority, doc] of layers) {
+    if (priority >= PRIORITY.WORLD && doc.tables?.[tableId] != null) return true;
+  }
   return false;
 }
 
-/** Whether the provider can supply `tableId` of `docId` (or the document when no table is named); false with no provider. */
+/**
+ * Whether the provider can supply `tableId` of `docId` (or the document when no table is named); false with no provider.
+ * @param {string} docId
+ * @param {string} [tableId]
+ * @returns {boolean}
+ */
 function supplies(docId, tableId) {
   try {
-    return !!_source?.present?.(docId, tableId);
+    return Boolean(_source?.present(docId, tableId));
   } catch {
     return false;
   }
 }
 
-/** Whether the provider has decoded `tableId` of `docId`: its own answer, else what a layer holds where it keeps none. */
+/**
+ * Whether the provider has decoded `tableId` of `docId`: its own answer, else what a layer holds where it keeps none.
+ * @param {string} docId
+ * @param {string} tableId
+ * @returns {boolean}
+ */
 function isDecoded(docId, tableId) {
   try {
-    return _source?.decoded ? !!_source.decoded(docId, tableId) : holds(docId, tableId);
+    return _source?.decoded ? Boolean(_source.decoded(docId, tableId)) : holds(docId, tableId);
   } catch {
     return false;
   }
 }
 
-/** Whether an `ensure` has a load to start for `tableId`: the provider supplies it and has not decoded it, or a layer does not hold it. */
+/**
+ * Whether an `ensure` has a load to start for `tableId`: the provider supplies it and has not decoded it, or a layer does not hold it.
+ * @param {string} docId
+ * @param {string} tableId
+ * @returns {boolean}
+ */
 const needsLoad = (docId, tableId) => (supplies(docId, tableId) ? !isDecoded(docId, tableId) : !holds(docId, tableId));
 
 /**
  * Set the provider that loads tables a read finds absent (see `_source`'s
  * contract above); `null` removes it. One provider at a time: setting a second
  * replaces the first.
- * @param {{present: Function, ensure: Function, decoded?: Function, tableIds?: Function}|null} source
+ * @param {TableProvider|null} source
  */
 export function setTableSource(source) {
   _source = source ?? null;
@@ -239,7 +341,9 @@ export function present(docId, tableId) {
  * flight), `failed` (the provider can supply it and a load ended without it: a
  * read answers blank, starts no load, and is never a missed entry; an `ensure`
  * retries it), `absent` (nothing can supply it).
- * @returns {"held"|"pending"|"failed"|"absent"}
+ * @param {string} docId
+ * @param {string} tableId
+ * @returns {TableState}
  */
 export function state(docId, tableId) {
   if (holds(docId, tableId)) return "held";
@@ -279,7 +383,9 @@ export function held(docId, tableIds) {
  * @returns {boolean}
  */
 export function hasFailed(docId) {
-  for (const key of _failed) if (key.startsWith(`${docId}\0`)) return true;
+  for (const key of _failed) {
+    if (key.startsWith(`${docId}\0`)) return true;
+  }
   return false;
 }
 
@@ -332,7 +438,8 @@ export function inHand(docId, tableIds) {
  */
 export function ensure(docId, tableIds) {
   const source = _source;
-  if (!source?.ensure || !docId) return Promise.resolve();
+  if (!source || !docId) return Promise.resolve();
+  /** @type {string[] | null} */
   let named = tableIds == null ? null : [...tableIds];
   if (named == null && typeof source.tableIds === "function") {
     try {
@@ -341,8 +448,11 @@ export function ensure(docId, tableIds) {
       named = null;
     }
   }
+  /** @type {(string | null)[]} */
   const wanted = Array.isArray(named) ? [...new Set(named)].filter((id) => needsLoad(docId, id)) : [null];
+  /** @type {Promise<unknown>[]} */
   const waits = [];
+  /** @type {(string | null)[]} */
   const fresh = [];
   for (const id of wanted) {
     const running = _inflight.get(loadKey(docId, id)) ?? (id == null ? null : _inflight.get(loadKey(docId, null)));
@@ -350,17 +460,22 @@ export function ensure(docId, tableIds) {
     else fresh.push(id);
   }
   if (fresh.length) {
-    let started;
-    try {
-      started = Promise.resolve(source.ensure(docId, fresh[0] == null ? undefined : fresh));
-    } catch (err) {
-      started = Promise.reject(err);
-    }
+    const loadIds = fresh.filter((id) => id != null);
+    // The executor turns a synchronous throw of the provider into a rejection.
+    const started = new Promise((resolve) => {
+      resolve(source.ensure(docId, fresh[0] == null ? undefined : loadIds));
+    });
     const load = started
-      .catch((err) => console.error(`acks-extras | loading "${docId}" failed`, err))
+      .catch((/** @type {unknown} */ err) => {
+        console.error(`acks-extras | loading "${docId}" failed`, err);
+      })
       .finally(() => {
-        for (const id of fresh) if (_inflight.get(loadKey(docId, id)) === load) _inflight.delete(loadKey(docId, id));
-        for (const id of fresh) if (id != null && supplies(docId, id) && !isDecoded(docId, id)) _failed.add(loadKey(docId, id));
+        for (const id of fresh) {
+          if (_inflight.get(loadKey(docId, id)) === load) _inflight.delete(loadKey(docId, id));
+        }
+        for (const id of fresh) {
+          if (id != null && supplies(docId, id) && !isDecoded(docId, id)) _failed.add(loadKey(docId, id));
+        }
       });
     for (const id of fresh) {
       _failed.delete(loadKey(docId, id));
@@ -379,10 +494,13 @@ export async function settled() {
 /**
  * A read found `tableId` of `docId` missing: start its load when it is pending,
  * which a `failed` table is not. The read still answers as missing.
+ * @param {TableRegistry} reg
+ * @param {string} docId
+ * @param {string} tableId
  */
 function askSource(reg, docId, tableId) {
   try {
-    if (reg.state?.(docId, tableId) === "pending") reg.ensure?.(docId, [tableId]);
+    if (reg.state?.(docId, tableId) === "pending") void reg.ensure?.(docId, [tableId]);
   } catch {
     /* a read never fails for want of a load */
   }
@@ -396,7 +514,10 @@ const READ_MODES = Object.freeze(["report", "refuse"]);
 /** The read mode of a document no one set: a single constant a rollout flips. */
 export const DEFAULT_READ_MODE = "report";
 
-/** docId → the read mode set for it. */
+/**
+ * docId → the read mode set for it.
+ * @type {Map<string, "report"|"refuse">}
+ */
 const _readModes = new Map();
 
 /**
@@ -409,7 +530,10 @@ export function setReadMode(docId, mode) {
   _readModes.set(docId, mode);
 }
 
-/** @returns {"report"|"refuse"} how a document's reads answer a missed entry */
+/**
+ * @param {string} docId
+ * @returns {"report"|"refuse"} how a document's reads answer a missed entry
+ */
 export function readMode(docId) {
   return _readModes.get(docId) ?? DEFAULT_READ_MODE;
 }
@@ -421,6 +545,10 @@ export function readMode(docId) {
  * refusal does.
  */
 export class TableNotInHand extends Error {
+  /**
+   * @param {string} docId
+   * @param {string} tableId
+   */
   constructor(docId, tableId) {
     super(`table "${tableId}" of "${docId}" is not in hand: its load did not run at the entry`);
     this.name = "TableNotInHand";
@@ -429,8 +557,12 @@ export class TableNotInHand extends Error {
   }
 }
 
-/** Whether a thrown value is a `TableNotInHand`, whichever copy of this module made it. */
-const isNotInHand = (err) => err instanceof TableNotInHand || err?.name === "TableNotInHand";
+/**
+ * Whether a thrown value is a `TableNotInHand`, whichever copy of this module made it.
+ * @param {unknown} err
+ * @returns {boolean}
+ */
+const isNotInHand = (err) => err instanceof TableNotInHand || (isRecord(err) && err["name"] === "TableNotInHand");
 
 /** Depth of the `peeking` scopes open now. */
 let _peeking = 0;
@@ -455,10 +587,18 @@ export function peeking(fn) {
   }
 }
 
-/** `"<docId>\0<tableId>\0<site>"` → `{docId, tableId, site, count, commands}`: the missed entries of `report` documents. */
+/** @typedef {{docId: string, tableId: string, site: string, count: number, commands: Record<string, number>}} MissedEntry */
+
+/**
+ * `"<docId>\0<tableId>\0<site>"` → `{docId, tableId, site, count, commands}`: the missed entries of `report` documents.
+ * @type {Map<string, MissedEntry>}
+ */
 const _missed = new Map();
 
-/** `"<docId>\0<tableId>"` → how many of its misses had their call site read. */
+/**
+ * `"<docId>\0<tableId>"` → how many of its misses had their call site read.
+ * @type {Map<string, number>}
+ */
 const _sited = new Map();
 
 /**
@@ -484,37 +624,51 @@ export const COMMAND_FRAME = "acksExtrasRuleCommand";
 /** How many commands are running. While one is, every missed read takes its stack, so the commands it was read under are found. */
 let _running = 0;
 
-/** Count a command in (`1`) or out (`-1`); `lib/rules/rule-set.mjs`'s wrapper alone calls it. */
+/**
+ * Count a command in (`1`) or out (`-1`); `lib/rules/rule-set.mjs`'s wrapper alone calls it.
+ * @param {number} delta
+ */
 export function commandRunning(delta) {
   _running += delta;
 }
 
-/** The current stack, `STACK_FRAMES` deep. */
+/**
+ * The current stack, `STACK_FRAMES` deep.
+ * @returns {string}
+ */
 function readStack() {
   const limit = Error.stackTraceLimit;
   Error.stackTraceLimit = STACK_FRAMES;
   try {
-    return String(new Error().stack ?? "");
+    return new Error().stack ?? "";
   } finally {
     Error.stackTraceLimit = limit;
   }
 }
 
-/** The first frame of `stack` outside the registry and its source: where the read was made from. */
+/**
+ * The first frame of `stack` outside the registry and its source: where the read was made from.
+ * @param {string} stack
+ * @returns {string}
+ */
 function siteIn(stack) {
   const lines = stack.split("\n").slice(1);
-  const frame = lines.find((line) => !/\/(?:lib\/tables|location\/table-source)\.mjs[:)]/.test(line.replaceAll("\\", "/")));
-  return frame ? frame.trim().replace(/^at\s+/, "") : "unknown";
+  const frame = lines.find((line) => !/\/(?:lib\/tables|location\/table-source)\.mjs[:)]/u.test(line.replaceAll("\\", "/")));
+  return frame ? frame.trim().replace(/^at\s+/u, "") : "unknown";
 }
 
-/** The serials of the commands whose wrapper frames `stack` holds. */
-const commandsIn = (stack) => new Set([...stack.matchAll(new RegExp(`${COMMAND_FRAME}(\\d+)`, "g"))].map((match) => match[1]));
+/**
+ * The serials of the commands whose wrapper frames `stack` holds.
+ * @param {string} stack
+ * @returns {Set<string>}
+ */
+const commandsIn = (stack) => new Set([...stack.matchAll(new RegExp(`${COMMAND_FRAME}(\\d+)`, "gu"))].flatMap((match) => match[1] ?? []));
 
 /**
  * The missed entries counted so far, one per document, table and call site:
  * `{docId, tableId, site, count, commands}`, `commands` the reads of `count`
  * made inside a command, by the serial of its set (`COMMAND_FRAME`).
- * @returns {{docId: string, tableId: string, site: string, count: number, commands: Record<string, number>}[]}
+ * @returns {MissedEntry[]}
  */
 export function missedEntries() {
   return [..._missed.values()].map((entry) => ({ ...entry, commands: { ...entry.commands } }));
@@ -533,6 +687,9 @@ export function resetMissedEntries() {
  * and by the commands it was read under while one is running. Any other state,
  * a failed table included, is not a missed entry. Throws before the caller
  * starts a load. `stackOf` is a stack shared by one call's reads.
+ * @param {string} docId
+ * @param {string} tableId
+ * @param {() => string} [stackOf]
  */
 function missedRead(docId, tableId, stackOf = readStack) {
   if (_peeking || state(docId, tableId) !== "pending") return;
@@ -546,11 +703,18 @@ function missedRead(docId, tableId, stackOf = readStack) {
   let entry = _missed.get(key);
   if (!entry) _missed.set(key, (entry = { docId, tableId, site, count: 0, commands: {} }));
   entry.count++;
-  if (_running) for (const serial of commandsIn(stack)) entry.commands[serial] = (entry.commands[serial] ?? 0) + 1;
+  if (_running && stack != null) {
+    for (const serial of commandsIn(stack)) entry.commands[serial] = (entry.commands[serial] ?? 0) + 1;
+  }
 }
 
-/** The tables of `docId` the provider can supply that are pending, in the provider's order; none with no provider or one that cannot list. */
+/**
+ * The tables of `docId` the provider can supply that are pending, in the provider's order; none with no provider or one that cannot list.
+ * @param {string} docId
+ * @returns {string[]}
+ */
 function pendingTables(docId) {
+  /** @type {string[]} */
   let ids;
   try {
     ids = _source?.tableIds?.(docId) ?? [];
@@ -561,13 +725,18 @@ function pendingTables(docId) {
 }
 
 /* ------------------------- expectations ------------------------- */
-/** docId → Set<tableId> that consumer modules declare they will read. */
+/**
+ * docId → Set<tableId> that consumer modules declare they will read.
+ * @type {Map<string, Set<string>>}
+ */
 const _expected = new Map();
 
 /**
  * Declare tables a consumer expects a document to carry. Import/materialize
  * UX uses this to name what is missing and to generate EMPTY placeholder
  * tables (first of their kind) that a GM can fill or replace by drag-drop.
+ * @param {string} docId
+ * @param {Iterable<string>} [tableIds]
  */
 export function expectTables(docId, tableIds = []) {
   if (!docId) return;
@@ -576,7 +745,10 @@ export function expectTables(docId, tableIds = []) {
   for (const id of tableIds) set.add(id);
 }
 
-/** Everything declared via expectTables: [{docId, tableIds}]. */
+/**
+ * Everything declared via expectTables: [{docId, tableIds}].
+ * @returns {{docId: string, tableIds: string[]}[]}
+ */
 export function expectedTables() {
   return [..._expected.entries()].map(([docId, set]) => ({ docId, tableIds: [...set] }));
 }
@@ -599,8 +771,11 @@ export function expectedTables() {
  * A table the source can supply but no layer holds yet (unread in the rules
  * compendium) counts as supplied: it is imported, only not loaded. Its rows are
  * checked for gaps once it is held.
+ * @param {Iterable<string>} [docIds]
+ * @returns {{docId: string, expected: string[], present: string[], missing: string[], incomplete: {tableId: string, rows: string[]}[]}[]}
  */
 export function missingCoverage(docIds = []) {
+  /** @type {ReturnType<typeof missingCoverage>} */
   const out = [];
   for (const docId of docIds) {
     const expected = [...(_expected.get(docId) ?? [])];
@@ -613,12 +788,14 @@ export function missingCoverage(docIds = []) {
       if (incomplete.length) out.push({ docId, expected, present: [], missing: [], incomplete });
       continue;
     }
+    /** @type {Record<string, object>} */
     let tables = {};
     try {
       tables = mergedDoc(docId).tables ?? {};
     } catch {
       tables = {}; // unregistered: an expected table the source cannot supply is missing
     }
+    /** @param {string} id */
     const isSupplied = (id) => tables[id] != null || present(docId, id);
     const supplied = expected.filter(isSupplied);
     const incomplete = incompleteOf(docId, supplied.filter((id) => tables[id] != null));
@@ -628,7 +805,12 @@ export function missingCoverage(docIds = []) {
   return out;
 }
 
-/** `{tableId, rows}` for each of `tableIds` holding rows an import could not read. */
+/**
+ * `{tableId, rows}` for each of `tableIds` holding rows an import could not read.
+ * @param {string} docId
+ * @param {string[]} tableIds
+ * @returns {{tableId: string, rows: string[]}[]}
+ */
 function incompleteOf(docId, tableIds) {
   return tableIds.map((tableId) => ({ tableId, rows: incompleteRows(docId, tableId) })).filter((t) => t.rows.length);
 }
@@ -638,18 +820,25 @@ function incompleteOf(docId, tableIds) {
  * registered, or, for a document in `refuse` mode, the provider can supply it,
  * so the read that follows (`getDoc`) is the one that refuses a table not in
  * hand. Never counts a missed entry.
+ * @param {string} docId
  * @returns {boolean}
  */
 export function hasDoc(docId) {
   return _layers.has(docId) || (readMode(docId) === "refuse" && supplies(docId));
 }
 
-/** Every registered layer, for missing-tables UX and diagnostics. */
+/**
+ * Every registered layer, for missing-tables UX and diagnostics.
+ * @returns {{id: string, priority: number, source: string | null}[]}
+ */
 export function docInfo() {
+  /** @type {ReturnType<typeof docInfo>} */
   const out = [];
-  for (const [id, layers] of _layers)
-    for (const [priority, doc] of layers)
+  for (const [id, layers] of _layers) {
+    for (const [priority, doc] of layers) {
       out.push({ id, priority, source: doc._registeredBy ?? doc.source?.book ?? null });
+    }
+  }
   return out.sort((a, b) => a.id.localeCompare(b.id) || a.priority - b.priority);
 }
 
@@ -662,13 +851,16 @@ export function docInfo() {
  * supplies, with no layer and no table pending (every load failed), answers
  * `{id, tables: {}}`: the blank a failed table reads, not an unregistered
  * document.
- * @returns {object}
+ * @param {string} docId
+ * @returns {TableDoc}
  */
 export function getDoc(docId) {
   const pending = _peeking ? [] : pendingTables(docId);
-  if (pending.length) {
-    if (readMode(docId) === "refuse") throw new TableNotInHand(docId, pending[0]);
+  const [firstPending] = pending;
+  if (firstPending !== undefined) {
+    if (readMode(docId) === "refuse") throw new TableNotInHand(docId, firstPending);
     // One stack read for the call, shared by its tables.
+    /** @type {string | null} */
     let stack = null;
     const stackOf = () => (stack ??= readStack());
     for (const tableId of pending) missedRead(docId, tableId, stackOf);
@@ -677,22 +869,32 @@ export function getDoc(docId) {
   return mergedDoc(docId);
 }
 
-/** The merged document without the read contract: the registry's own reads use it, and none of them is a missed entry. */
+/**
+ * The merged document without the read contract: the registry's own reads use it, and none of them is a missed entry.
+ * @param {string} docId
+ * @returns {TableDoc}
+ */
 function mergedDoc(docId) {
   const layers = _layers.get(docId);
   if (!layers?.size) throw new Error(`getDoc: ruledata "${docId}" not registered`);
-  const priorities = [...layers.keys()].sort((a, b) => a - b);
-  if (priorities.length === 1) return layers.get(priorities[0]);
-  const out = { tables: {}, throws: {} };
-  for (const p of priorities) {
-    const doc = layers.get(p);
+  const ordered = [...layers].sort(([a], [b]) => a - b);
+  const [only] = ordered;
+  if (ordered.length === 1 && only) return only[1];
+  /** @type {Record<string, object>} */
+  const tables = {};
+  /** @type {Record<string, object>} */
+  const throwDefs = {};
+  /** @type {{tables: Record<string, object>, throws?: Record<string, object>, [key: string]: unknown}} */
+  const out = { tables, throws: throwDefs };
+  for (const [, doc] of ordered) {
+    Object.assign(tables, doc.tables);
+    Object.assign(throwDefs, doc.throws);
     for (const [k, v] of Object.entries(doc)) {
-      if (k === "tables" || k === "throws") Object.assign(out[k], v ?? {});
-      else out[k] = v;
+      if (k !== "tables" && k !== "throws") out[k] = v;
     }
   }
-  if (!Object.keys(out.throws).length) delete out.throws;
-  return out;
+  if (!Object.keys(throwDefs).length) delete out.throws;
+  return { ...out, id: docId };
 }
 
 /**
@@ -700,12 +902,20 @@ function mergedDoc(docId) {
  * import that merges into what it imported before reads its own layer this
  * way, since `getDoc` would carry a GM's override or a shipped sample down into
  * the import.
+ * @param {string} docId
+ * @param {number} priority
+ * @returns {TableDoc | null}
  */
 export function getLayer(docId, priority) {
   return _layers.get(docId)?.get(priority) ?? null;
 }
 
-/** Whether a Judge's override layer holds the table: the one test a "where did this figure come from" reader makes before asking `citeOf` for a page. */
+/**
+ * Whether a Judge's override layer holds the table: the one test a "where did this figure come from" reader makes before asking `citeOf` for a page.
+ * @param {string} docId
+ * @param {string} tableId
+ * @returns {boolean}
+ */
 export function isOverridden(docId, tableId) {
   return getLayer(docId, PRIORITY.OVERRIDE)?.tables?.[tableId] != null;
 }
@@ -717,6 +927,8 @@ export function isOverridden(docId, tableId) {
  * load where the provider can supply it, and a caller that cannot accept the
  * throw awaits `ensure(docId, [tableId])` first. A `failed` table throws as an
  * absent one does and starts nothing.
+ * @param {string} docId
+ * @param {string} tableId
  * @returns {object}
  */
 export function getTable(docId, tableId) {
@@ -733,9 +945,11 @@ export function getTable(docId, tableId) {
 /**
  * The registry a read goes through, resolved at call time: the family's shared
  * `acksExtras.lib.tables` where one is attached, else this module's own.
+ * @returns {TableRegistry}
  */
 function registry() {
-  return globalThis.acksExtras?.lib?.tables ?? { hasDoc, getTable, getLayer, citeOf, state, ensure, PRIORITY };
+  const shared = /** @type {{acksExtras?: {lib?: {tables?: TableRegistry}}}} */ (globalThis).acksExtras?.lib?.tables;
+  return shared ?? { hasDoc, getTable, getLayer, citeOf, state, ensure, PRIORITY };
 }
 
 /**
@@ -746,6 +960,8 @@ function registry() {
  * whatever shape, so a caller that wants an object checks it. A pending table
  * is a missed entry as `getTable` has it, and `TableNotInHand` is the one
  * throw this does not turn into `null`.
+ * @param {string} docId
+ * @param {string} tableId
  * @returns {object|null}
  */
 export function optTable(docId, tableId) {
@@ -754,7 +970,9 @@ export function optTable(docId, tableId) {
     if (reg.hasDoc(docId)) {
       const found = reg.getTable(docId, tableId) ?? null;
       if (found != null) return found;
-    } else missedRead(docId, tableId);
+    } else {
+      missedRead(docId, tableId);
+    }
   } catch (err) {
     if (isNotInHand(err)) throw err;
     /* a missing table is the answer below */
@@ -771,7 +989,9 @@ export function optTable(docId, tableId) {
  * so the layer is asked first. A caller whose figure is narrower than the
  * table (a table that holds the rest of its page but not this figure) passes
  * `read` false for `missing`.
- * @param {boolean} [read=true] whether the figure itself was read
+ * @param {string} docId
+ * @param {string} tableId
+ * @param {boolean} [read] whether the figure itself was read; true when left out
  * @returns {{state: "override"|"imported"|"missing", cite: string|null}}
  */
 export function optOrigin(docId, tableId, read = true) {
@@ -781,7 +1001,11 @@ export function optOrigin(docId, tableId, read = true) {
   return { state: "imported", cite: reg.citeOf?.(docId, tableId) ?? null };
 }
 
-/** @returns {object} one throw definition of a ruledata document */
+/**
+ * @param {string} docId
+ * @param {string} throwId
+ * @returns {object} one throw definition of a ruledata document
+ */
 export function getThrowDef(docId, throwId) {
   const doc = mergedDoc(docId);
   const def = doc.throws?.[throwId];
@@ -794,12 +1018,20 @@ export function getThrowDef(docId, throwId) {
  * row (`{__missing: true}`, plus whatever key it was emitted under). The
  * placeholder stays in the stored table so a later import can see the gap, and
  * no read may treat it as a row: it carries no bounds and no values.
+ * @param {unknown} row
+ * @returns {row is Record<string, unknown> & {__missing: true}}
  */
 export function isMissingRow(row) {
-  return row != null && typeof row === "object" && row.__missing === true;
+  return row != null && typeof row === "object" && "__missing" in row && row.__missing === true;
 }
 
-/** The first row of `rows` satisfying `test`, never a missing-row placeholder. */
+/**
+ * The first row of `rows` satisfying `test`, never a missing-row placeholder.
+ * @template T
+ * @param {ReadonlyArray<T> | null | undefined} rows
+ * @param {(row: T) => boolean} test
+ * @returns {T | undefined}
+ */
 export function findRow(rows, test) {
   return (rows ?? []).find((r) => !isMissingRow(r) && test(r));
 }
@@ -808,9 +1040,18 @@ export function findRow(rows, test) {
  * Find the row of a bracket table whose [min, max] contains `value`.
  * Rows with a null/undefined max are open-ended; a missing-row placeholder
  * (no bounds) never matches.
+ * @param {ReadonlyArray<Record<string, unknown> | null | undefined> | null | undefined} rows
+ * @param {number} value
+ * @param {string} [minKey]
+ * @param {string} [maxKey]
+ * @returns {Record<string, unknown> | null | undefined}
  */
 export function bracketRow(rows, value, minKey = "min", maxKey = "max") {
-  return findRow(rows, (r) => value >= (r[minKey] ?? -Infinity) && (r[maxKey] == null || value <= r[maxKey]));
+  return findRow(rows, (r) => {
+    const lo = r?.[minKey];
+    const hi = r?.[maxKey];
+    return value >= Number(lo ?? -Infinity) && (hi == null || value <= Number(hi));
+  });
 }
 
 /**
@@ -818,9 +1059,13 @@ export function bracketRow(rows, value, minKey = "min", maxKey = "max") {
  * its own rows: as many faces as its highest band edge reaches. It holds for a
  * table whose bands run up from 1, or from a lowest band open below, which is
  * what a modifier applied to the throw needs. Null when no row carries an edge.
+ * @param {ReadonlyArray<Record<string, unknown> | null | undefined> | null | undefined} rows
+ * @param {string} [minKey]
+ * @param {string} [maxKey]
+ * @returns {string | null}
  */
 export function bandDie(rows, minKey = "min", maxKey = "max") {
-  const edges = (rows ?? []).filter((r) => r && !isMissingRow(r)).flatMap((r) => [r[maxKey], r[minKey]]).map(Number).filter(Number.isInteger);
+  const edges = (rows ?? []).flatMap((r) => (r && !isMissingRow(r) ? [r[maxKey], r[minKey]] : [])).map(Number).filter(Number.isInteger);
   const top = edges.length ? Math.max(...edges) : 0;
   return top > 0 ? `1d${top}` : null;
 }
@@ -834,20 +1079,29 @@ const INCOMPLETE_DEPTH = 6;
  * field (the key field the extractor emits first) or its index, nested rows their
  * dotted path. Never row content beyond that key.
  *
- * @param {*} table - one table exactly as stored
+ * @param {unknown} table - one table exactly as stored
  * @returns {string[]}
  */
 export function missingRowKeys(table) {
+  /** @type {string[]} */
   const out = [];
+  /**
+   * @param {unknown} node
+   * @param {(string | number)[]} path
+   * @param {number} depth
+   */
   const walk = (node, path, depth) => {
     if (node == null || typeof node !== "object" || depth > INCOMPLETE_DEPTH) return;
     const isArray = Array.isArray(node);
-    const entries = isArray ? node.map((v, i) => [i, v]) : Object.entries(node);
+    /** @type {[string | number, unknown][]} */
+    const entries = isArray ? node.map((/** @type {unknown} */ v, /** @type {number} */ i) => [i, v]) : Object.entries(node);
     for (const [k, v] of entries) {
       if (isMissingRow(v)) {
         const key = isArray ? Object.values(v).find((x) => typeof x === "string" || typeof x === "number") : null;
-        out.push([...path, key ?? k].join("."));
-      } else walk(v, [...path, k], depth + 1);
+        out.push([...path, typeof key === "string" || typeof key === "number" ? key : k].join("."));
+      } else {
+        walk(v, [...path, k], depth + 1);
+      }
     }
   };
   walk(table, [], 0);
@@ -859,6 +1113,8 @@ export function missingRowKeys(table) {
  * `missingRowKeys`). Reads the merged document, so the layer a read would take
  * the table from decides. Empty for an unregistered document or table.
  *
+ * @param {string} docId
+ * @param {string} tableId
  * @returns {string[]}
  */
 export function incompleteRows(docId, tableId) {
@@ -880,14 +1136,18 @@ export function incompleteRows(docId, tableId) {
  * when that layer is a Judge's override or a module's sample: neither holds a
  * page's rows, so neither has a page to point at. A table no layer holds starts
  * its load where the provider can supply it, and answers null meanwhile.
+ * @param {string} docId
+ * @param {string} tableId
+ * @param {string | null} [subKey]
+ * @returns {string | null}
  */
 export function citeOf(docId, tableId, subKey = null) {
   const layers = _layers.get(docId);
   const top = layers?.size ? [...layers.keys()].sort((a, b) => b - a).find((p) => layers.get(p)?.tables?.[tableId] != null) : null;
   if (top == null) askSource(registry(), docId, tableId);
-  if (top == null || top === PRIORITY.OVERRIDE || top === PRIORITY.SAMPLE) return null;
+  if (!layers || top == null || top === PRIORITY.OVERRIDE || top === PRIORITY.SAMPLE) return null;
   const doc = layers.get(top);
-  return (subKey == null ? null : doc.subCites?.[tableId]?.[subKey]) ?? doc.cites?.[tableId] ?? doc.source?.pages ?? null;
+  return (subKey == null ? null : doc?.subCites?.[tableId]?.[subKey]) ?? doc?.cites?.[tableId] ?? doc?.source?.pages ?? null;
 }
 
 /* ------------------------- a printed result's words ------------------------- */
@@ -898,13 +1158,13 @@ export function citeOf(docId, tableId, subKey = null) {
  * read (a missing row, a blank, any other kind), so a card names the result
  * alone and no empty block stands in its place.
  *
- * @param {object|null|undefined} table the table's JSON
+ * @param {Record<string, unknown>|null|undefined} table the table's JSON
  * @param {string} key the result's key in it
  * @returns {string|null}
  */
 export function resultText(table, key) {
   const cell = table?.[key];
-  const text = typeof cell === "string" ? cell : cell?.text;
+  const text = isRecord(cell) ? cell["text"] : cell;
   return typeof text === "string" && text.trim() ? text.trim() : null;
 }
 
@@ -917,21 +1177,26 @@ export function resultText(table, key) {
  * value is counted out in, once per unit. Null for anything holding no
  * number, so a reader refuses instead of reading 0.
  *
+ * @param {unknown} x
  * @returns {{value: number, atLeast: boolean, per: string|null}|null}
  */
 export function quantity(x) {
   if (typeof x === "number") return Number.isFinite(x) ? { value: x, atLeast: false, per: null } : null;
-  if (x == null || typeof x !== "object" || x.value == null || x.value === "") return null;
-  const value = Number(x.value);
+  if (!isRecord(x) || x["value"] == null || x["value"] === "") return null;
+  const value = Number(x["value"]);
   if (!Number.isFinite(value)) return null;
-  const per = typeof x.per === "string" && x.per.trim() ? x.per.trim() : null;
-  return { value, atLeast: x.atLeast === true, per };
+  const rawPer = x["per"];
+  const per = typeof rawPer === "string" && rawPer.trim() ? rawPer.trim() : null;
+  return { value, atLeast: x["atLeast"] === true, per };
 }
 
 /**
  * Whether `amount` meets a quantity read as a threshold: its value or more
  * when it is a floor, exactly its value otherwise. False when either side
  * holds no number.
+ * @param {unknown} q
+ * @param {unknown} amount
+ * @returns {boolean}
  */
 export function meetsQuantity(q, amount) {
   const n = quantity(q);
@@ -944,6 +1209,9 @@ export function meetsQuantity(q, amount) {
  * A quantity counted out: its value once per unit of `count` when it names a
  * `per` unit, its value alone when it does not. Null when it holds no number,
  * or names a unit and `count` is not a number.
+ * @param {unknown} q
+ * @param {unknown} [count]
+ * @returns {number | null}
  */
 export function scaleQuantity(q, count = 1) {
   const n = quantity(q);

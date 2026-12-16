@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Dividing found treasure among a party by shares (RR ch. 4): the plan that
  * says who is owed what, what each already holds, which unclaimed lots and
@@ -19,26 +20,130 @@
 /** Precision a share is scaled to before the division, so a decimal share never floors wrongly. */
 const SHARE_SCALE = 1e9;
 
-/** A figure as whole copper, or null where it is no non-negative finite number. */
+/**
+ * A stack of coins a lot carries.
+ * @typedef {object} CoinInfo
+ * @property {string | null} [denom]
+ * @property {unknown} [count]
+ * @property {unknown} [cpEach]
+ */
+
+/**
+ * A counted card in the pot.
+ * @typedef {object} Lot
+ * @property {string | null | undefined} [id]
+ * @property {unknown} [worthCp]
+ * @property {string | null | undefined} [holderId]
+ * @property {string | null | undefined} [pick]
+ * @property {CoinInfo | null | undefined} [coin]
+ */
+
+/** @typedef {Lot & {id: string}} IdLot */
+/** @typedef {{id: string | null | undefined, share: number | null | undefined}} Member */
+/** @typedef {{denom: string | null, count: number, cpEach: number}} Stack */
+/** @typedef {Record<string, number>} Ledger  memberId to copper */
+/** @typedef {{lotId: string, memberId: string, count?: number}} Get */
+/** @typedef {{from: string, to: string, cp: number}} Settlement */
+/** @typedef {{reason: string, memberId?: string, lotId?: string, holderId?: string, worthCp?: number, cp?: number, count?: number}} UndividedRow */
+/** @typedef {{remainder: UndividedRow[], coinLeft: UndividedRow[], noWorth: UndividedRow[], leftInPot: UndividedRow[], other: UndividedRow[], noShare: UndividedRow[]}} UndividedBook */
+/** @typedef {{lot: IdLot, worth: number}} Counted */
+/** @typedef {Counted & {memberId: string}} Handed */
+/** @typedef {Counted & {stack: Stack}} Pour */
+
+/**
+ * What a division works out.
+ * @typedef {object} ShareOutPlan
+ * @property {Ledger} owed
+ * @property {Ledger} holds
+ * @property {Ledger} after
+ * @property {Get[]} gets
+ * @property {Settlement[]} settlements
+ * @property {UndividedRow[]} undivided
+ */
+
+/**
+ * Whether a lot exists and carries an id.
+ * @param {Lot | null | undefined} lot
+ * @returns {lot is IdLot}
+ */
+const hasId = (lot) => lot?.id != null;
+
+/**
+ * A figure as whole copper, or null where it is no non-negative finite number.
+ * @param {unknown} v
+ * @returns {number | null}
+ */
 const cpOf = (v) => {
   if (v == null || v === "") return null;
   const n = Number(v);
   return Number.isFinite(n) && n >= 0 ? Math.floor(n) : null;
 };
 
-/** The coin stack a lot carries as `{denom, count, cpEach}`, or null where it is not a usable stack. */
+/**
+ * The coin stack a lot carries as `{denom, count, cpEach}`, or null where it is not a usable stack.
+ * @param {Lot} lot
+ * @returns {Stack | null}
+ */
 function stackOf(lot) {
-  const count = cpOf(lot?.coin?.count);
-  const cpEach = cpOf(lot?.coin?.cpEach);
-  return count && cpEach ? { denom: lot.coin.denom ?? null, count, cpEach } : null;
+  const { coin } = lot;
+  const count = cpOf(coin?.count);
+  const cpEach = cpOf(coin?.cpEach);
+  return count && cpEach ? { denom: coin?.denom ?? null, count, cpEach } : null;
 }
 
-/** A lot's worth in whole copper: its stated worth, else its coin stack's, else null. */
+/**
+ * A lot's worth in whole copper: its stated worth, else its coin stack's, else null.
+ * @param {Lot} lot
+ * @returns {number | null}
+ */
 function worthOfLot(lot) {
-  const stated = cpOf(lot?.worthCp);
+  const stated = cpOf(lot.worthCp);
   if (stated) return stated;
   const stack = stackOf(lot);
   return stack ? stack.count * stack.cpEach : stated;
+}
+
+/**
+ * Add copper to one member's line of a ledger.
+ * @param {Ledger} ledger
+ * @param {string} id
+ * @param {number} cp
+ */
+function credit(ledger, id, cp) {
+  ledger[id] = (ledger[id] ?? 0) + cp;
+}
+
+/**
+ * A ledger with a zero line for each member.
+ * @param {string[]} order
+ * @returns {Ledger}
+ */
+const ledgerOf = (order) => Object.fromEntries(order.map((id) => [id, 0]));
+
+/**
+ * The entry of a map with the largest figure; the earlier one on a tie.
+ * @param {Map<string, number>} map
+ * @returns {[string, number] | undefined}
+ */
+function largest(map) {
+  /** @type {[string, number] | undefined} */
+  let best;
+  for (const entry of map) {
+    if (!best || entry[1] > best[1]) best = entry;
+  }
+  return best;
+}
+
+/**
+ * Take `cp` off one line of a map of what is owed, dropping the line once it is spent.
+ * @param {Map<string, number>} map
+ * @param {string} id
+ * @param {number} cp
+ */
+function spend(map, id, cp) {
+  const left = (map.get(id) ?? 0) - cp;
+  if (left) map.set(id, left);
+  else map.delete(id);
 }
 
 /**
@@ -46,27 +151,31 @@ function worthOfLot(lot) {
  * short pays that one, then the most-over member pays the member most short
  * (an exact match first). Greedy, so at most one transfer fewer than the
  * members out of balance; the fewest possible is not proven.
+ * @param {string[]} order
+ * @param {Map<string, number>} balance
+ * @returns {Settlement[]}
  */
 function settle(order, balance) {
+  /** @type {Map<string, number>} */
   const over = new Map();
+  /** @type {Map<string, number>} */
   const short = new Map();
   for (const id of order) {
-    const b = balance.get(id);
+    const b = balance.get(id) ?? 0;
     if (b < 0) over.set(id, -b);
     else if (b > 0) short.set(id, b);
   }
+  /** @type {Settlement[]} */
   const out = [];
+  /**
+   * @param {string} from
+   * @param {string} to
+   * @param {number} cp
+   */
   const move = (from, to, cp) => {
     out.push({ from, to, cp });
-    over.set(from, over.get(from) - cp);
-    short.set(to, short.get(to) - cp);
-    if (!over.get(from)) over.delete(from);
-    if (!short.get(to)) short.delete(to);
-  };
-  const largest = (map) => {
-    let best = null;
-    for (const [id, cp] of map) if (best === null || cp > map.get(best)) best = id;
-    return best;
+    spend(over, from, cp);
+    spend(short, to, cp);
   };
 
   for (const [from, cp] of [...over]) {
@@ -74,12 +183,122 @@ function settle(order, balance) {
     if (match) move(from, match[0], cp);
   }
   while (over.size && short.size) {
-    const from = largest(over);
-    const exact = [...short].find(([, s]) => s === over.get(from));
-    const to = exact ? exact[0] : largest(short);
-    move(from, to, Math.min(over.get(from), short.get(to)));
+    const top = largest(over);
+    const exact = top && [...short].find(([, s]) => s === top[1]);
+    const low = exact ?? largest(short);
+    if (!top || !low) break;
+    move(top[0], low[0], Math.min(top[1], low[1]));
   }
   return out;
+}
+
+/**
+ * The members that take part, in order, their shares scaled to whole numbers, and the total.
+ * @param {(Member | null | undefined)[]} members
+ * @returns {{roster: {id: string, share: number | null | undefined}[], order: string[], scaled: Map<string, number>, shareTotal: number}}
+ */
+function rosterOf(members) {
+  const roster = members.flatMap((m) => (m?.id == null ? [] : [{ id: m.id, share: m.share }]));
+  const scaled = new Map(roster.map((m) => {
+    const s = Number(m.share);
+    return [m.id, Number.isFinite(s) && s > 0 ? Math.round(s * SHARE_SCALE) : 0];
+  }));
+  const shareTotal = [...scaled.values()].reduce((a, b) => a + b, 0);
+  return { roster, order: roster.map((m) => m.id), scaled, shareTotal };
+}
+
+/**
+ * What each member holds outside the pot; a figure for someone who is no member is listed as undivided.
+ * @param {string[]} order
+ * @param {Record<string, unknown>} alsoHolds
+ * @param {UndividedBook} undivided
+ * @returns {Ledger}
+ */
+function outsideHolds(order, alsoHolds, undivided) {
+  const holds = ledgerOf(order);
+  for (const id of order) credit(holds, id, cpOf(alsoHolds[id]) ?? 0);
+  for (const id of Object.keys(alsoHolds)) {
+    const cp = cpOf(alsoHolds[id]);
+    if (!order.includes(id) && cp) undivided.other.push({ reason: "outsideHolds", memberId: id, cp });
+  }
+  return holds;
+}
+
+/**
+ * Sort the pot's lots: a held lot counts against its holder, an unclaimed one
+ * goes whole to its pick, a coin stack with no pick is poured, the rest stay.
+ * @param {IdLot[]} lots
+ * @param {string[]} order
+ * @param {Ledger} holds  credited with what members already hold
+ * @param {UndividedBook} undivided
+ * @returns {{picks: Handed[], pours: Pour[]}}
+ */
+function sortLots(lots, order, holds, undivided) {
+  /** @type {Handed[]} */
+  const picks = [];
+  /** @type {Pour[]} */
+  const pours = [];
+  for (const lot of lots) {
+    const worth = worthOfLot(lot);
+    const stack = stackOf(lot);
+    if (!worth) {
+      undivided.noWorth.push({ reason: "noWorth", lotId: lot.id });
+    } else if (lot.holderId != null) {
+      if (order.includes(lot.holderId)) credit(holds, lot.holderId, worth);
+      else undivided.other.push({ reason: "outsideHolder", lotId: lot.id, holderId: lot.holderId, worthCp: worth });
+    } else if (lot.pick != null && order.includes(lot.pick)) {
+      picks.push({ lot, worth, memberId: lot.pick });
+    } else if (lot.pick == null && stack) {
+      pours.push({ lot, worth, stack });
+    } else {
+      undivided.leftInPot.push({ reason: "leftInPot", lotId: lot.id, worthCp: worth });
+    }
+  }
+  return { picks, pours };
+}
+
+/**
+ * Each member's owed value: the total times their share over all shares, floored to whole copper.
+ * @param {string[]} order
+ * @param {Map<string, number>} scaled
+ * @param {number} shareTotal
+ * @param {number} total
+ * @returns {Ledger}
+ */
+function owedOf(order, scaled, shareTotal, total) {
+  return Object.fromEntries(order.map((id) => [id, Number((BigInt(total) * BigInt(scaled.get(id) ?? 0)) / BigInt(shareTotal))]));
+}
+
+/**
+ * Pour coin stacks by whole coins, the larger denomination first, each time to
+ * the member with the largest balance that still covers one coin.
+ * @param {string[]} order
+ * @param {Pour[]} pours
+ * @param {object} books  the plan's records, written as coin is poured
+ * @param {Map<string, number>} books.balance  what each member is still owed
+ * @param {Ledger} books.after  credited with the coin poured
+ * @param {Get[]} books.gets  appended with each pour
+ * @param {UndividedBook} books.undivided
+ */
+function pourCoin(order, pours, { balance, after, gets, undivided }) {
+  const larger = [...pours].sort((a, b) => b.stack.cpEach - a.stack.cpEach);
+  for (const { lot, stack } of larger) {
+    let left = stack.count;
+    while (left > 0) {
+      const candidates = new Map(order.flatMap((id) => {
+        const cp = balance.get(id) ?? 0;
+        return cp >= stack.cpEach ? [[id, cp]] : [];
+      }));
+      const best = largest(candidates);
+      if (!best) break;
+      const count = Math.min(left, Math.floor(best[1] / stack.cpEach));
+      gets.push({ lotId: lot.id, memberId: best[0], count });
+      balance.set(best[0], best[1] - count * stack.cpEach);
+      credit(after, best[0], count * stack.cpEach);
+      left -= count;
+    }
+    if (left > 0) undivided.coinLeft.push({ reason: "coinLeft", lotId: lot.id, count: left, cp: left * stack.cpEach });
+  }
 }
 
 /**
@@ -108,103 +327,70 @@ function settle(order, balance) {
  * `outsideHolds`, `noShare` or `noShares`.
  *
  * @param {object} input
- * @param {{id: string, share: number|null}[]} input.members
- * @param {object[]} input.lots
- * @param {object[]} [input.coin]
- * @param {Object<string, number>} [input.alsoHolds]
- * @returns {{owed: object, holds: object, after: object, gets: object[], settlements: object[], undivided: object[]}}
+ * @param {(Member | null | undefined)[] | undefined} [input.members]
+ * @param {(Lot | null | undefined)[] | undefined} [input.lots]
+ * @param {(Lot | null | undefined)[] | undefined} [input.coin]
+ * @param {Record<string, unknown> | null | undefined} [input.alsoHolds]
+ * @returns {ShareOutPlan}
  */
 export function planShareOut({ members = [], lots = [], coin = [], alsoHolds = {} } = {}) {
-  const roster = members.filter((m) => m && m.id != null);
-  const order = roster.map((m) => m.id);
-  const isMember = new Set(order);
-  const scaled = new Map(roster.map((m) => {
-    const s = Number(m.share);
-    return [m.id, Number.isFinite(s) && s > 0 ? Math.round(s * SHARE_SCALE) : 0];
-  }));
-  const shareTotal = [...scaled.values()].reduce((a, b) => a + b, 0);
-
+  const { roster, order, scaled, shareTotal } = rosterOf(members);
+  /** @type {UndividedBook} */
   const undivided = { remainder: [], coinLeft: [], noWorth: [], leftInPot: [], other: [], noShare: [] };
-  for (const m of roster) if (m.share == null) undivided.noShare.push({ reason: "noShare", memberId: m.id });
-
-  const holds = Object.fromEntries(order.map((id) => [id, 0]));
-  for (const id of order) holds[id] += cpOf(alsoHolds?.[id]) ?? 0;
-  for (const id of Object.keys(alsoHolds ?? {})) {
-    if (!isMember.has(id) && cpOf(alsoHolds[id])) undivided.other.push({ reason: "outsideHolds", memberId: id, cp: cpOf(alsoHolds[id]) });
+  for (const m of roster) {
+    if (m.share == null) undivided.noShare.push({ reason: "noShare", memberId: m.id });
   }
 
-  const all = [...lots, ...coin].filter((l) => l && l.id != null);
-  const picks = []; // unclaimed lots whole to a member
-  const pours = []; // coin stacks to pour
-  for (const lot of all) {
-    const worth = worthOfLot(lot);
-    if (!worth) {
-      undivided.noWorth.push({ reason: "noWorth", lotId: lot.id });
-      continue;
-    }
-    if (lot.holderId != null) {
-      if (isMember.has(lot.holderId)) holds[lot.holderId] += worth;
-      else undivided.other.push({ reason: "outsideHolder", lotId: lot.id, holderId: lot.holderId, worthCp: worth });
-      continue;
-    }
-    if (lot.pick != null && isMember.has(lot.pick)) picks.push({ lot, worth });
-    else if (lot.pick == null && stackOf(lot)) pours.push({ lot, stack: stackOf(lot), worth });
-    else undivided.leftInPot.push({ reason: "leftInPot", lotId: lot.id, worthCp: worth });
-  }
+  const holds = outsideHolds(order, alsoHolds ?? {}, undivided);
+  const { picks, pours } = sortLots([...lots, ...coin].filter(hasId), order, holds, undivided);
 
-  const owed = Object.fromEntries(order.map((id) => [id, 0]));
   if (!shareTotal) {
     // Nobody shares: nothing is handed over, and every lot that would have been stays.
-    for (const { lot, worth } of [...picks, ...pours]) undivided.leftInPot.push({ reason: "leftInPot", lotId: lot.id, worthCp: worth });
+    for (const { lot, worth } of [...picks, ...pours]) {
+      undivided.leftInPot.push({ reason: "leftInPot", lotId: lot.id, worthCp: worth });
+    }
     return {
-      owed, holds, after: { ...holds }, gets: [], settlements: [],
+      owed: ledgerOf(order),
+      holds,
+      after: { ...holds },
+      gets: [],
+      settlements: [],
       undivided: [{ reason: "noShares" }, ...undivided.noShare, ...undivided.noWorth, ...undivided.leftInPot, ...undivided.other],
     };
   }
 
   const after = { ...holds };
+  /** @type {Get[]} */
   const gets = [];
-  for (const { lot, worth } of picks) {
-    after[lot.pick] += worth;
-    gets.push({ lotId: lot.id, memberId: lot.pick });
+  for (const { lot, worth, memberId } of picks) {
+    credit(after, memberId, worth);
+    gets.push({ lotId: lot.id, memberId });
   }
 
   // Everything counted: what members hold, what is handed whole, and the coin to pour.
   const total = Object.values(holds).reduce((a, b) => a + b, 0)
     + picks.reduce((a, p) => a + p.worth, 0)
     + pours.reduce((a, p) => a + p.worth, 0);
-  let given = 0;
-  for (const id of order) {
-    owed[id] = Number((BigInt(total) * BigInt(scaled.get(id))) / BigInt(shareTotal));
-    given += owed[id];
-  }
+  const owed = owedOf(order, scaled, shareTotal, total);
+  const given = order.reduce((a, id) => a + (owed[id] ?? 0), 0);
   if (total - given) undivided.remainder.push({ reason: "remainder", cp: total - given });
 
-  const balance = new Map(order.map((id) => [id, owed[id] - after[id]]));
-  const larger = [...pours].sort((a, b) => b.stack.cpEach - a.stack.cpEach);
-  for (const { lot, stack } of larger) {
-    let left = stack.count;
-    while (left > 0) {
-      let best = null;
-      for (const id of order) {
-        if (balance.get(id) >= stack.cpEach && (best === null || balance.get(id) > balance.get(best))) best = id;
-      }
-      if (best === null) break;
-      const count = Math.min(left, Math.floor(balance.get(best) / stack.cpEach));
-      gets.push({ lotId: lot.id, memberId: best, count });
-      balance.set(best, balance.get(best) - count * stack.cpEach);
-      after[best] += count * stack.cpEach;
-      left -= count;
-    }
-    if (left > 0) undivided.coinLeft.push({ reason: "coinLeft", lotId: lot.id, count: left, cp: left * stack.cpEach });
-  }
+  const balance = new Map(order.map((id) => [id, (owed[id] ?? 0) - (after[id] ?? 0)]));
+  pourCoin(order, pours, { balance, after, gets, undivided });
 
   return {
-    owed, holds, after, gets,
+    owed,
+    holds,
+    after,
+    gets,
     settlements: settle(order, balance),
     undivided: [
-      ...undivided.remainder, ...undivided.coinLeft, ...undivided.noWorth,
-      ...undivided.leftInPot, ...undivided.other, ...undivided.noShare,
+      ...undivided.remainder,
+      ...undivided.coinLeft,
+      ...undivided.noWorth,
+      ...undivided.leftInPot,
+      ...undivided.other,
+      ...undivided.noShare,
     ],
   };
 }

@@ -2080,8 +2080,10 @@ Spread `acksCompatStubs()` into any module actor sub-type's `defineSchema()`.
 One definition serves every sub-type: a system patch several features
 maintain separately is one system update away from some of them being wrong.
 
-`savingThrowFields()` is separate, for a sub-type that genuinely saves — same
-field paths and initials as the system's own `SavingThrowsTemplate`.
+`savingThrowFields()` is separate, for a sub-type that genuinely saves: the
+system monster's own `saves` and `save` fields, built by its `defineSchema()`,
+so the paths and initials are the system's. With no monster model registered
+it gives none.
 
 ### `acks-extras.animal` — the animal/monster bridge
 

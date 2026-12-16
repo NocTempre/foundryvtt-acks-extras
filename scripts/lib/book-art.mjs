@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Book art: the pictures an import cut from the Judge's own books, read for a
  * treasure card's back, its face, or a texture laid over it (see
@@ -9,6 +10,7 @@
  * count are the treasure feature's.
  */
 import { getDoc, hasDoc, onTablesChanged } from "./tables.mjs";
+import { isRecord } from "./sheet-rows.mjs";
 
 /** The registry document that holds every book's art rows. */
 export const BOOK_ART_DOC = "bookArt";
@@ -16,77 +18,183 @@ export const BOOK_ART_DOC = "bookArt";
 /** What a row pictures: a card's back, its face, or a texture over it. */
 export const ART_SIDES = Object.freeze(["back", "face", "texture"]);
 
+/**
+ * One art row as the index reads it.
+ * @typedef {object} ArtRow
+ * @property {string} side
+ * @property {string | null | undefined} pool
+ * @property {number | null | undefined} band
+ * @property {string} src
+ * @property {string | null} cite
+ * @property {string} [licence]
+ */
+
+/**
+ * A row with its kind folded for matching.
+ * @typedef {{row: ArtRow, kind: string | null}} ArtEntry
+ */
+
+/** @typedef {(entry: ArtEntry) => boolean} ArtTest */
+/** @typedef {() => ArtEntry | false | null | undefined} ArtStep */
+/** @typedef {{pool: string | null, band: number | null, kind: string | null}} ArtQuery */
+
+/**
+ * Whether a value names a side of a card.
+ * @param {unknown} value
+ * @returns {value is string}
+ */
+const isSide = (value) => typeof value === "string" && ART_SIDES.includes(value);
+
+/**
+ * @param {unknown} v
+ * @returns {boolean}
+ */
 const nonEmpty = (v) => typeof v === "string" && v.length > 0;
+
+/**
+ * What is wrong with an art row's kind and pool.
+ * @param {Record<string, unknown>} row
+ * @returns {string[]}
+ */
+function placementProblems(row) {
+  if (row["side"] === "texture") {
+    return [
+      ...(row["pool"] != null ? ["a texture has pool null"] : []),
+      ...(nonEmpty(row["kind"]) ? [] : ["a texture needs a kind"]),
+    ];
+  }
+  return [
+    ...(nonEmpty(row["pool"]) ? [] : ["pool must be a non-empty string"]),
+    ...(row["kind"] != null && !nonEmpty(row["kind"]) ? ["kind must be null or a non-empty string"] : []),
+    ...(row["side"] === "back" && row["kind"] != null ? ["a back has kind null"] : []),
+  ];
+}
 
 /**
  * What is wrong with one art row, as short messages; empty when it is sound.
  * A back and a face need a pool and a texture has none; a back has no kind and
  * a texture needs one. Band is null or an integer of 0 or more, never 1-based.
  *
- * @param {object} row
+ * @param {unknown} row
  * @returns {string[]}
  */
 export function artRowProblems(row) {
   if (!row || typeof row !== "object") return ["row is not an object"];
-  const out = [];
-  if (!ART_SIDES.includes(row.side)) out.push(`side must be one of ${ART_SIDES.join(", ")}`);
-  if (row.side === "texture") {
-    if (row.pool != null) out.push("a texture has pool null");
-    if (!nonEmpty(row.kind)) out.push("a texture needs a kind");
-  } else {
-    if (!nonEmpty(row.pool)) out.push("pool must be a non-empty string");
-    if (row.kind != null && !nonEmpty(row.kind)) out.push("kind must be null or a non-empty string");
-    if (row.side === "back" && row.kind != null) out.push("a back has kind null");
-  }
-  if (row.band != null && !(Number.isInteger(row.band) && row.band >= 0)) out.push("band must be null or an integer of 0 or more");
-  if (!nonEmpty(row.src)) out.push("src must be a non-empty string");
-  if (row.cite != null && typeof row.cite !== "string") out.push("cite must be a string or null");
-  if (row.licence != null && typeof row.licence !== "string") out.push("licence must be a string when present");
-  return out;
+  const fields = /** @type {Record<string, unknown>} */ (row);
+  const band = fields["band"];
+  return [
+    ...(isSide(fields["side"]) ? [] : [`side must be one of ${ART_SIDES.join(", ")}`]),
+    ...placementProblems(fields),
+    ...(band != null && !(typeof band === "number" && Number.isInteger(band) && band >= 0) ? ["band must be null or an integer of 0 or more"] : []),
+    ...(nonEmpty(fields["src"]) ? [] : ["src must be a non-empty string"]),
+    ...(fields["cite"] != null && typeof fields["cite"] !== "string" ? ["cite must be a string or null"] : []),
+    ...(fields["licence"] != null && typeof fields["licence"] !== "string" ? ["licence must be a string when present"] : []),
+  ];
 }
 
-/** A kind folded for matching: accents dropped, lower case, trimmed; null when empty. */
+/**
+ * A kind folded for matching: accents dropped, lower case, trimmed; null when empty.
+ * @param {string | null | undefined} kind
+ * @returns {string | null}
+ */
 function foldKind(kind) {
   if (kind == null) return null;
-  const folded = String(kind).normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().trim();
+  const folded = kind.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().trim();
   return folded || null;
 }
 
-/** side → rows `{row, kind}` in book-key then row order; null until first read or after a change. */
+/**
+ * side → rows `{row, kind}` in book-key then row order; null until first read or after a change.
+ * @type {Map<string, ArtEntry[]> | null}
+ */
 let _index = null;
 let _subscribed = false;
 
-/** The index, built from the registered document on first need. */
+/**
+ * One stored row as an index entry; null for anything that is not a row of a known side with a text `src`.
+ * @param {unknown} raw
+ * @returns {ArtEntry | null}
+ */
+function entryOf(raw) {
+  if (!isRecord(raw) || !isSide(raw["side"]) || typeof raw["src"] !== "string") return null;
+  const { pool, band, cite, licence, kind } = raw;
+  /** @type {ArtRow} */
+  const row = {
+    side: raw["side"],
+    pool: typeof pool === "string" || pool === null ? pool : undefined,
+    band: typeof band === "number" || band === null ? band : undefined,
+    src: raw["src"],
+    cite: typeof cite === "string" ? cite : null,
+  };
+  if (typeof licence === "string") row.licence = licence;
+  return { row, kind: foldKind(typeof kind === "string" ? kind : null) };
+}
+
+/**
+ * The index, built from the registered document on first need.
+ * @returns {Map<string, ArtEntry[]>}
+ */
 function index() {
   if (_index) return _index;
-  _index = new Map(ART_SIDES.map((side) => [side, []]));
+  /** @type {Map<string, ArtEntry[]>} */
+  const built = new Map(ART_SIDES.map((side) => [side, []]));
   const tables = getDoc(BOOK_ART_DOC).tables ?? {};
   for (const book of Object.keys(tables).sort()) {
     const rows = tables[book];
     if (!Array.isArray(rows)) continue;
-    for (const row of rows) _index.get(row?.side)?.push({ row, kind: foldKind(row.kind) });
+    for (const raw of rows) {
+      const entry = entryOf(raw);
+      if (entry) built.get(entry.row.side)?.push(entry);
+    }
   }
-  return _index;
+  _index = built;
+  return built;
 }
 
-/** An entry's answer: `{src, cite}`, plus `licence` when the row carries one. */
+/**
+ * An entry's answer: `{src, cite}`, plus `licence` when the row carries one.
+ * @param {ArtEntry} entry
+ * @returns {{src: string, cite: string | null, licence?: string}}
+ */
 function answer(entry) {
-  if (!entry) return null;
-  const { src, cite = null, licence } = entry.row;
+  const { src, cite, licence } = entry.row;
   return licence != null ? { src, cite, licence } : { src, cite };
 }
 
 // Every step that is not the kind step reads kind-null rows only, so a miss
 // never answers with a picture keyed to another thing.
+/** @type {ArtTest} */
 const generic = (e) => e.kind === null;
+/**
+ * @param {string | null} pool
+ * @returns {ArtTest}
+ */
 const atPool = (pool) => (e) => e.row.pool === pool;
+/**
+ * @param {number | null} band
+ * @returns {ArtTest}
+ */
 const atBand = (band) => (e) => e.row.band === band;
+/**
+ * @param {string} kind
+ * @returns {ArtTest}
+ */
 const ofKind = (kind) => (e) => e.kind === kind;
 
-/** The first entry of `rows` passing every test. */
+/**
+ * The first entry of `rows` passing every test.
+ * @param {ArtEntry[]} rows
+ * @param {...ArtTest} tests
+ * @returns {ArtEntry | undefined}
+ */
 const first = (rows, ...tests) => rows.find((e) => tests.every((t) => t(e)));
 
-/** A back: pool at the band, then pool at band null. */
+/**
+ * A back: pool at the band, then pool at band null.
+ * @param {ArtEntry[]} rows
+ * @param {ArtQuery} query
+ * @returns {ArtStep[]}
+ */
 function backSteps(rows, { pool, band }) {
   return [
     () => band != null && first(rows, generic, atPool(pool), atBand(band)),
@@ -94,20 +202,47 @@ function backSteps(rows, { pool, band }) {
   ];
 }
 
-/** A face: the kind at any pool, then the back's two steps, then the pool at its lowest band. */
+/**
+ * The generic entry of `pool` with the lowest band, if any has one.
+ * @param {ArtEntry[]} rows
+ * @param {string | null} pool
+ * @returns {ArtEntry | null}
+ */
+function lowestBand(rows, pool) {
+  /** @type {ArtEntry | null} */
+  let low = null;
+  let lowBand = Infinity;
+  for (const e of rows) {
+    const { band } = e.row;
+    if (generic(e) && atPool(pool)(e) && band != null && band < lowBand) {
+      low = e;
+      lowBand = band;
+    }
+  }
+  return low;
+}
+
+/**
+ * A face: the kind at any pool, then the back's two steps, then the pool at its lowest band.
+ * @param {ArtEntry[]} rows
+ * @param {ArtQuery} query
+ * @returns {ArtStep[]}
+ */
 function faceSteps(rows, { pool, band, kind }) {
   return [
     () => kind != null && first(rows, ofKind(kind)),
     () => band != null && first(rows, generic, atPool(pool), atBand(band)),
     () => first(rows, generic, atPool(pool), atBand(null)),
-    () =>
-      rows
-        .filter((e) => generic(e) && atPool(pool)(e) && e.row.band != null)
-        .reduce((low, e) => (low && low.row.band <= e.row.band ? low : e), null),
+    () => lowestBand(rows, pool),
   ];
 }
 
-/** A texture: the kind at the band, then the kind at band null; never another kind. */
+/**
+ * A texture: the kind at the band, then the kind at band null; never another kind.
+ * @param {ArtEntry[]} rows
+ * @param {ArtQuery} query
+ * @returns {ArtStep[]}
+ */
 function textureSteps(rows, { band, kind }) {
   return [
     () => kind != null && band != null && first(rows, ofKind(kind), atBand(band)),
@@ -115,6 +250,7 @@ function textureSteps(rows, { band, kind }) {
   ];
 }
 
+/** @type {Record<string, (rows: ArtEntry[], query: ArtQuery) => ArtStep[]>} */
 const STEPS = { back: backSteps, face: faceSteps, texture: textureSteps };
 
 /**
@@ -124,7 +260,7 @@ const STEPS = { back: backSteps, face: faceSteps, texture: textureSteps };
  * with no reload. Band 0 is a band, distinct from null. A face with no kind
  * (a masked face not yet public) never reaches a kind-keyed row.
  *
- * @param {{side: string, pool?: string|null, band?: number|null, kind?: string|null}} query
+ * @param {{side?: string, pool?: string|null, band?: number|null, kind?: string|null}} [query]
  * @returns {{src: string, cite: string|null, licence?: string}|null}
  */
 export function treasureArt({ side, pool = null, band = null, kind = null } = {}) {
@@ -134,9 +270,10 @@ export function treasureArt({ side, pool = null, band = null, kind = null } = {}
       if (docId === BOOK_ART_DOC) _index = null;
     });
   }
+  if (!isSide(side)) return null;
   const steps = STEPS[side];
   if (!steps || !hasDoc(BOOK_ART_DOC)) return null;
-  const rows = index().get(side);
+  const rows = index().get(side) ?? [];
   for (const step of steps(rows, { pool, band, kind: foldKind(kind) })) {
     const hit = step();
     if (hit) return answer(hit);

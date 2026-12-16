@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * The rules documents whose reads refuse a table no entry loaded
  * (`lib/tables.mjs` `setReadMode`): a read of one of their tables that is still
@@ -7,19 +8,34 @@
  */
 export default [
   // The formation's eight documents: the journey, the city, the delve, foraging, searching, survival and flight.
-  "travel", "cityTravel", "formation", "foraging", "searching", "delveEncounters", "survival", "flight",
+  "travel",
+  "cityTravel",
+  "formation",
+  "foraging",
+  "searching",
+  "delveEncounters",
+  "survival",
+  "flight",
   // The markets' goods and rates: the mercantile catalogue and rules, the trade-route table and the construction rates.
-  "mercantile", "demand", "construction",
+  "mercantile",
+  "demand",
+  "construction",
   // The follower roll's tables (read by the followers window alone) and the slave market's.
-  "followers", "slavery",
+  "followers",
+  "slavery",
   // The henchmen's wage ladder and troop grids, the hiring grids, the settlement table a market class derives from and the obedience page.
-  "wages", "availability", "settlement", "morale",
+  "wages",
+  "availability",
+  "settlement",
+  "morale",
   // The wounds document: the eleven wound tables and the scarring row.
   "wounds",
   // The conditions' modifier rows (the blinded share, the web's penalty) and the escape figures.
   "conditions",
   // The hoard tables, the magic-item tables a roll walks, and the special-component figures (which nothing reads yet).
-  "treasure", "magicItemTables", "harvest",
+  "treasure",
+  "magicItemTables",
+  "harvest",
   // The wilderness encounter chain's tables and the hex stocking's lairs.
   "encounters",
   // The class rarity tiers and distribution, the rarity of an availability row and the qualification modifiers.

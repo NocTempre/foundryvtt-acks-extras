@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Keyboard reach for Foundry's tab bar. Core's `generic/tab-navigation.hbs`
  * draws each tab as `<a data-action="tab" data-group data-tab>` with no `href`
@@ -25,24 +26,29 @@
  * Make every tab of a tab bar under `root` reachable and pressable from the
  * keyboard. Answers with nothing done for a `root` that is not an element.
  *
- * @param {Element|null|undefined} root  The window's element (or any ancestor of its `nav.tabs`).
+ * @param {{querySelectorAll?: Element["querySelectorAll"]}|null|undefined} root  The window's element (or any ancestor of its `nav.tabs`).
  */
 export function keyboardTabs(root) {
   if (!root || typeof root.querySelectorAll !== "function") return;
-  for (const tab of root.querySelectorAll('nav.tabs [data-action="tab"]')) {
-    if (String(tab.tagName).toLowerCase() === "button" || tab.hasAttribute("tabindex")) continue;
+  /** @type {NodeListOf<HTMLElement>} */
+  const tabs = root.querySelectorAll("nav.tabs [data-action=\"tab\"]");
+  for (const tab of tabs) {
+    if (tab.tagName.toLowerCase() === "button" || tab.hasAttribute("tabindex")) continue;
     tab.tabIndex = 0;
     tab.setAttribute("role", "button");
     tab.setAttribute("data-keyboard-focus", "true");
-    tab.addEventListener("keydown", event => {
+    tab.addEventListener("keydown", (event) => {
       if (event.key !== "Enter" && event.key !== " ") return;
       event.preventDefault();
-      event.currentTarget.click();
+      tab.click();
     });
   }
 }
 
-/** The windows `keyboardButtons` already listens on, so a second call over one root adds no second listener. */
+/**
+ * The windows `keyboardButtons` already listens on, so a second call over one root adds no second listener.
+ * @type {WeakSet<object>}
+ */
 const GUARDED_ROOTS = new WeakSet();
 
 /**
@@ -53,14 +59,14 @@ const GUARDED_ROOTS = new WeakSet();
  * window root covers every redraw of its parts; a second call over the same
  * root adds nothing.
  *
- * @param {Element|null|undefined} root  The window's element, which outlives its parts' redraws.
+ * @param {{addEventListener?: Element["addEventListener"]}|null|undefined} root  The window's element, which outlives its parts' redraws.
  */
 export function keyboardButtons(root) {
   if (!root || typeof root.addEventListener !== "function" || GUARDED_ROOTS.has(root)) return;
   GUARDED_ROOTS.add(root);
-  root.addEventListener("focusin", event => {
-    const el = event.target;
-    if (String(el?.tagName).toLowerCase() !== "button" || el.hasAttribute("data-keyboard-focus")) return;
+  root.addEventListener("focusin", (event) => {
+    const el = /** @type {Element | null} */ (event.target);
+    if (el?.tagName.toLowerCase() !== "button" || el.hasAttribute("data-keyboard-focus")) return;
     el.setAttribute("data-keyboard-focus", "true");
   });
 }

@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * The token palette as the Judge arranged it: which statuses a token's HUD
  * offers, in what order, and the ones the Judge added.
@@ -12,6 +13,7 @@
  * Foundry-free: `status-effects.mjs` gathers what is known and writes the
  * result to `CONFIG.statusEffects`; `apps/status-palette-app.mjs` edits it.
  */
+import { isRecord } from "./sheet-rows.mjs";
 
 /** Where a known status comes from, in the order the editor groups them. */
 export const PALETTE_SOURCES = Object.freeze(["condition", "state", "custom", "system", "foreign"]);
@@ -19,9 +21,30 @@ export const PALETTE_SOURCES = Object.freeze(["condition", "state", "custom", "s
 /** The fields of an Active Effect a Judge-made status keeps from one dropped on the editor. */
 export const CUSTOM_EFFECT_FIELDS = Object.freeze(["system", "duration", "description", "tint"]);
 
-const ID_SHAPE = /^[A-Za-z][A-Za-z0-9-]{1,39}$/;
+const ID_SHAPE = /^[A-Za-z][A-Za-z0-9-]{1,39}$/u;
 
-const strings = (list) => [...new Set((Array.isArray(list) ? list : []).filter((s) => typeof s === "string" && s))];
+/** How many characters of a name a slug keeps. */
+const SLUG_MAX_LENGTH = 32;
+
+/**
+ * Whether a stored entry is a non-empty string.
+ * @param {unknown} s
+ * @returns {s is string}
+ */
+function isFilled(s) {
+  return typeof s === "string" && s !== "";
+}
+
+/**
+ * The distinct non-empty strings of a stored list; anything else gives none.
+ * @param {unknown} list
+ * @returns {string[]}
+ */
+function strings(list) {
+  /** @type {unknown[]} */
+  const stored = Array.isArray(list) ? list : [];
+  return [...new Set(stored.filter(isFilled))];
+}
 
 /**
  * A known status, as `resolvePalette` takes it.
@@ -32,7 +55,7 @@ const strings = (list) => [...new Set((Array.isArray(list) ? list : []).filter((
  * @property {string} name     an i18n key or plain text
  * @property {string} img
  * @property {boolean} defaultOn  on the palette until the Judge says otherwise
- * @property {boolean} keep       stays registered while off the palette, because code toggles it by id
+ * @property {boolean} [keep]     stays registered while off the palette, because code toggles it by id
  * @property {object} [data]      further status-effect fields, passed through
  */
 
@@ -42,7 +65,7 @@ const strings = (list) => [...new Set((Array.isArray(list) ? list : []).filter((
  * `CONFIG.statusEffects` is built on already answers to), or `taken`.
  *
  * @param {string} id
- * @param {Iterable<string>} taken  ids already known
+ * @param {Iterable<string>} [taken]  ids already known
  * @returns {"shape"|"reserved"|"taken"|null}
  */
 export function statusIdError(id, taken = []) {
@@ -58,21 +81,22 @@ export function statusIdError(id, taken = []) {
  * A free status id made from a name: its letters and digits, hyphenated, with
  * a number appended until nothing known carries it.
  *
- * @param {string} name
- * @param {Iterable<string>} taken
+ * @param {string | null | undefined} name
+ * @param {Iterable<string>} [taken]
+ * @returns {string}
  */
 export function slugStatusId(name, taken = []) {
   const used = new Set(taken);
-  let base = String(name ?? "")
+  let base = (name ?? "")
     .normalize("NFKD")
     // An accent is dropped, so its letter stays in the word.
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[^A-Za-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
+    .replace(/[̀-ͯ]/gu, "")
+    .replace(/[^A-Za-z0-9]+/gu, "-")
+    .replace(/^-+|-+$/gu, "")
     .toLowerCase()
-    .slice(0, 32);
+    .slice(0, SLUG_MAX_LENGTH);
   // Too short, or not opening on a letter: the id still needs its shape.
-  if (base.length < 2 || !/^[a-z]/.test(base)) base = `status-${base}`.replace(/-+$/g, "");
+  if (base.length < 2 || !/^[a-z]/u.test(base)) base = `status-${base}`.replace(/-+$/gu, "");
   for (let n = 1; ; n++) {
     const id = n === 1 ? base : `${base}-${n}`;
     if (!statusIdError(id, used)) return id;
@@ -80,19 +104,36 @@ export function slugStatusId(name, taken = []) {
 }
 
 /**
+ * @typedef {object} CustomStatus  A Judge-made status as stored.
+ * @property {string} id
+ * @property {string} name
+ * @property {string} img
+ * @property {Record<string, unknown>} [effect]  only `CUSTOM_EFFECT_FIELDS`
+ */
+
+/**
  * One Judge-made status as it is stored, or null when it has no usable id,
  * name or icon. `effect` keeps only `CUSTOM_EFFECT_FIELDS`.
+ * @param {unknown} raw
+ * @returns {CustomStatus | null}
  */
 export function normalizeCustom(raw) {
-  if (!raw || typeof raw !== "object") return null;
-  const id = typeof raw.id === "string" ? raw.id.trim() : "";
-  const name = typeof raw.name === "string" ? raw.name.trim() : "";
-  const img = typeof raw.img === "string" ? raw.img.trim() : "";
+  /** @type {{id?: unknown, name?: unknown, img?: unknown, effect?: unknown} | null} */
+  const stored = isRecord(raw) ? raw : null;
+  if (!stored) return null;
+  const id = typeof stored.id === "string" ? stored.id.trim() : "";
+  const name = typeof stored.name === "string" ? stored.name.trim() : "";
+  const img = typeof stored.img === "string" ? stored.img.trim() : "";
   if (statusIdError(id) || !name || !img) return null;
+  /** @type {CustomStatus} */
   const out = { id, name, img };
-  if (raw.effect && typeof raw.effect === "object") {
+  const kept = stored.effect;
+  if (isRecord(kept)) {
+    /** @type {Record<string, unknown>} */
     const effect = {};
-    for (const field of CUSTOM_EFFECT_FIELDS) if (raw.effect[field] !== undefined) effect[field] = raw.effect[field];
+    for (const field of CUSTOM_EFFECT_FIELDS) {
+      if (kept[field] !== undefined) effect[field] = kept[field];
+    }
     if (Object.keys(effect).length) out.effect = effect;
   }
   return out;
@@ -101,27 +142,34 @@ export function normalizeCustom(raw) {
 /**
  * The stored arrangement in its one shape, whatever was stored.
  *
- * @param {object} raw
- * @returns {{layout: string[], off: string[], custom: object[]}} `layout`: the
+ * @param {unknown} raw
+ * @returns {{layout: string[], off: string[], custom: CustomStatus[]}} `layout`: the
  *   ids on the palette, in order; `off`: ids the Judge took off it; `custom`:
  *   the statuses the Judge made, one per id.
  */
 export function normalizePalette(raw) {
+  /** @type {{custom?: unknown, layout?: unknown, off?: unknown}} */
+  const stored = isRecord(raw) ? raw : {};
+  /** @type {CustomStatus[]} */
   const custom = [];
   const seen = new Set();
-  for (const entry of Array.isArray(raw?.custom) ? raw.custom : []) {
+  /** @type {unknown[]} */
+  const entries = Array.isArray(stored.custom) ? stored.custom : [];
+  for (const entry of entries) {
     const one = normalizeCustom(entry);
     if (!one || seen.has(one.id)) continue;
     seen.add(one.id);
     custom.push(one);
   }
-  const layout = strings(raw?.layout);
-  return { layout, off: strings(raw?.off).filter((id) => !layout.includes(id)), custom };
+  const layout = strings(stored.layout);
+  return { layout, off: strings(stored.off).filter((id) => !layout.includes(id)), custom };
 }
 
 /**
  * True when the Judge has put the palette in an order. Until then the palette
  * carries no places and a token's HUD lists it by name.
+ * @param {unknown} setting
+ * @returns {boolean}
  */
 export const isArranged = (setting) => normalizePalette(setting).layout.length > 0;
 
@@ -134,15 +182,18 @@ export const isArranged = (setting) => normalizePalette(setting).layout.length >
  * the order it was given. `registered` is false only for a status that is off
  * and that nothing needs by id.
  *
- * @param {object} setting  the stored arrangement, in any state
- * @param {KnownStatus[]} known  first one wins where two share an id
+ * @param {unknown} setting  the stored arrangement, in any state
+ * @param {(KnownStatus | null | undefined)[] | null | undefined} known  first one wins where two share an id
  * @returns {Array<KnownStatus & {on: boolean, order: number|null, registered: boolean}>}
  *   on-palette entries first, in palette order, then the rest as given
  */
 export function resolvePalette(setting, known) {
   const { layout, off } = normalizePalette(setting);
+  /** @type {Map<string, KnownStatus>} */
   const byId = new Map();
-  for (const entry of known ?? []) if (entry?.id && !byId.has(entry.id)) byId.set(entry.id, entry);
+  for (const entry of known ?? []) {
+    if (entry?.id && !byId.has(entry.id)) byId.set(entry.id, entry);
+  }
 
   const offSet = new Set(off);
   const placed = layout.filter((id) => byId.has(id));
@@ -151,9 +202,14 @@ export function resolvePalette(setting, known) {
   const onIds = [...placed, ...fresh];
   const onSet = new Set(onIds);
 
-  const out = onIds.map((id, order) => ({ ...byId.get(id), on: true, order, registered: true }));
+  /** @type {Array<KnownStatus & {on: boolean, order: number|null, registered: boolean}>} */
+  const out = [];
+  for (const [order, id] of onIds.entries()) {
+    const entry = byId.get(id);
+    if (entry) out.push({ ...entry, on: true, order, registered: true });
+  }
   for (const entry of byId.values()) {
-    if (!onSet.has(entry.id)) out.push({ ...entry, on: false, order: null, registered: !!entry.keep });
+    if (!onSet.has(entry.id)) out.push({ ...entry, on: false, order: null, registered: Boolean(entry.keep) });
   }
   return out;
 }
@@ -162,12 +218,13 @@ export function resolvePalette(setting, known) {
  * The arrangement to store for an edited palette. `off` lists only the
  * statuses that would otherwise come back on by default.
  *
- * @param {Array<{id: string, on: boolean, defaultOn?: boolean}>} entries  on-palette entries in palette order
- * @param {object[]} custom  the Judge-made statuses
+ * @param {Array<{id: string, on: boolean, defaultOn?: boolean}> | null | undefined} entries  on-palette entries in palette order
+ * @param {unknown[]} [custom]  the Judge-made statuses
  * @param {object} [options]
  * @param {boolean} [options.arranged]  false to store no order; a status that
  *   is on only because the Judge put it there then needs one, so it is stored
  *   regardless
+ * @returns {ReturnType<typeof normalizePalette>}
  */
 export function paletteSetting(entries, custom = [], { arranged = true } = {}) {
   const list = entries ?? [];
@@ -179,7 +236,11 @@ export function paletteSetting(entries, custom = [], { arranged = true } = {}) {
   });
 }
 
-/** True when the stored arrangement changes nothing: every status sits at its source's default. */
+/**
+ * True when the stored arrangement changes nothing: every status sits at its source's default.
+ * @param {unknown} setting
+ * @returns {boolean}
+ */
 export function isDefaultPalette(setting) {
   const { layout, off, custom } = normalizePalette(setting);
   return !layout.length && !off.length && !custom.length;

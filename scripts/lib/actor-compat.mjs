@@ -1,3 +1,4 @@
+// @ts-check
 /* global foundry, game */
 /**
  * System compatibility stubs for module-provided actor sub-types, and the
@@ -25,7 +26,13 @@
  */
 
 import { MODULE_ID } from "./constants.mjs";
+import { isRecord } from "./sheet-rows.mjs";
 const F = () => foundry.data.fields;
+
+/**
+ * A required integer field.
+ * @param {number} initial
+ */
 const int = (initial) => new (F().NumberField)({ required: true, integer: true, initial });
 
 /**
@@ -35,8 +42,6 @@ const int = (initial) => new (F().NumberField)({ required: true, integer: true, 
  * for one of these (an animal genuinely has movement and an Armor Class) should
  * spread this first and then declare its own — later keys win, so the stub is
  * only ever a floor.
- *
- * @returns {object} schema fields
  */
 export function acksCompatStubs() {
   const { BooleanField, NumberField, SchemaField } = F();
@@ -74,9 +79,12 @@ export function acksCompatStubs() {
  * @param {Actor} doc  the actor about to be created
  */
 export function clearNewOnModuleType(doc) {
-  if (!String(doc?.type ?? "").startsWith(`${MODULE_ID}.`)) return;
-  if (doc._source?.system?.isNew !== true) return;
-  doc.updateSource({ "system.isNew": false });
+  if (!doc.type.startsWith(`${MODULE_ID}.`)) return;
+  /** @type {unknown} */
+  const source = doc._source;
+  const system = isRecord(source) ? source["system"] : null;
+  if (!isRecord(system) || system["isNew"] !== true) return;
+  doc.updateSource({ system: { isNew: false } });
 }
 
 /**
@@ -85,23 +93,27 @@ export function clearNewOnModuleType(doc) {
  * Separate from the stubs above because most module actors (a domain, a party,
  * a location) never save and should not pretend to — but a creature does, and
  * it needs the same field paths the system's own monsters use so anything
- * reading a monster's saves reads an animal's identically.
+ * reading a monster's saves reads an animal's identically. The fields are the
+ * system monster's own, built fresh by its `defineSchema`, so their defaults are
+ * the system's; with no monster model registered there are none.
  *
- * @returns {object} schema fields
+ * @returns {Record<string, foundry.data.fields.DataField.Any>}
  */
 export function savingThrowFields() {
-  const { NumberField, SchemaField } = F();
-  const save = (initial) => new SchemaField({ value: new NumberField({ required: true, initial }) });
-  return {
-    saves: new SchemaField({
-      paralysis: save(13),
-      death: save(14),
-      blast: save(15),
-      implements: save(16),
-      spell: save(17),
-    }),
-    save: new SchemaField({ mod: new NumberField({ initial: 0 }) }),
-  };
+  const schema = monsterModel()?.defineSchema?.();
+  if (!schema) return {};
+  const { saves, save } = schema;
+  return saves && save ? { saves, save } : {};
+}
+
+/**
+ * The system's monster data model, or undefined before the system registers it.
+ *
+ * @returns {{ defineSchema?: () => Record<string, foundry.data.fields.DataField.Any | undefined> } | undefined}
+ */
+function monsterModel() {
+  const models = /** @type {Record<string, unknown> | undefined} */ (CONFIG.Actor.dataModels);
+  return /** @type {{ defineSchema?: () => Record<string, foundry.data.fields.DataField.Any | undefined> } | undefined} */ (models?.["monster"]);
 }
 
 /**
@@ -110,18 +122,29 @@ export function savingThrowFields() {
  * `CharacterData` and `MonsterData` answer it. Missile and thrown attacks take
  * the missile adjustment.
  *
- * @param {object} system  a data model carrying `attack.mod` and `damage.mod`
+ * @param {{attack?: {mod?: SideMods}, damage?: {mod?: SideMods}} | null | undefined} system  a data model carrying `attack.mod` and `damage.mod`
  * @param {string} attackType  `melee`, `missile` or `thrown`
  * @returns {{attack: Array<{label: string, value: number}>, damage: Array<{label: string, value: number}>}}
  */
 export function creatureAttackModifiers(system, attackType) {
   const missile = attackType === "missile" || attackType === "thrown";
   const side = missile ? "missile" : "melee";
-  const L = (key) => (game?.i18n?.localize ? game.i18n.localize(key) : key);
+  /** @param {string} key */
+  const L = (key) => gameI18n()?.localize(key) ?? key;
   return {
-    attack: [{ label: L(missile ? "ACKS.MissileBonus" : "ACKS.MeleeBonus"), value: Number(system?.attack?.mod?.[side] ?? 0) }],
-    damage: [{ label: L(missile ? "ACKS.MissileDamageBonus" : "ACKS.MeleeDamageBonus"), value: Number(system?.damage?.mod?.[side] ?? 0) }],
+    attack: [{ label: L(missile ? "ACKS.MissileBonus" : "ACKS.MeleeBonus"), value: system?.attack?.mod?.[side] ?? 0 }],
+    damage: [{ label: L(missile ? "ACKS.MissileDamageBonus" : "ACKS.MeleeDamageBonus"), value: system?.damage?.mod?.[side] ?? 0 }],
   };
+}
+
+/** @typedef {{melee?: number, missile?: number}} SideMods  A Tweaks adjustment for each kind of attack. */
+
+/**
+ * The game's localizer, null while the game or its i18n is not loaded.
+ * @returns {typeof game.i18n | null}
+ */
+function gameI18n() {
+  return typeof game === "undefined" ? null : game.i18n;
 }
 
 /* ------------------------------------------------------------------ */
@@ -147,13 +170,15 @@ export const RELEASED_SAVE_KEYS = Object.freeze(["paralysis", "death", "blast", 
  * The keys an earlier system schema spelled otherwise, and the key each is
  * now. Blast was stored as `breath`; wands folded into Implements.
  */
-export const LEGACY_SAVE_KEYS = Object.freeze({ breath: "blast", wand: "implements" });
+export const LEGACY_SAVE_KEYS = /** @type {Readonly<Record<string, string>>} */ (Object.freeze({ breath: "blast", wand: "implements" }));
 
 /**
  * The saving throw a save key rolls, as the conditions name it (`conditions.mjs`
  * `SAVE_KINDS`): a current key answers itself, and an earlier schema's `breath`
  * or `wand` reaches the Blast or Implements rows, so a stored effect or a world
  * not yet migrated still lands on the right throw.
+ * @param {string} systemKey
+ * @returns {string}
  */
 export const saveKindOf = (systemKey) => LEGACY_SAVE_KEYS[systemKey] ?? systemKey;
 
@@ -162,10 +187,11 @@ export const saveKindOf = (systemKey) => LEGACY_SAVE_KEYS[systemKey] ?? systemKe
  * values are skipped (a band that does not print a cell must not zero the
  * actor), so the result is always safe to spread into a larger update.
  *
- * @param {object} book - `{paralysis, death, blast, implements, spells}`
- * @returns {object} `{"system.saves.<systemKey>.value": number, …}`
+ * @param {Record<string, unknown>} [book] - `{paralysis, death, blast, implements, spells}`
+ * @returns {Record<string, number>} `{"system.saves.<systemKey>.value": number, …}`
  */
 export function savesUpdateData(book = {}) {
+  /** @type {Record<string, number>} */
   const update = {};
   for (const [bookKey, systemKey] of Object.entries(BOOK_TO_RELEASED_SAVES)) {
     const value = book[bookKey];

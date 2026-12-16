@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * The pure half of the reach glyph (`reach-glyph.mjs`): which reaches a token
  * shows to one seat, where the glyph sits on the token, and what a drawn glyph
@@ -20,26 +21,36 @@ export const REACH_GLYPH_NAME = "acks-extras-reach-glyph";
 const EFFECT_ICON_EDGE = 20;
 
 /**
+ * Core's `REGION_VISIBILITY` where the game is loaded, else nothing.
+ * @returns {{ALWAYS?: number, OBSERVER?: number}}
+ */
+function coreVisibility() {
+  return /** @type {{CONST?: {REGION_VISIBILITY?: {ALWAYS?: number, OBSERVER?: number}}}} */ (globalThis).CONST?.REGION_VISIBILITY ?? {};
+}
+
+/**
  * Which of the reaches a token stands in a seat is shown a glyph for. A
  * Gamemaster seat is shown every one; any other seat only those whose Region
  * core shows it (`ALWAYS`, or `OBSERVER` where the seat observes that Region).
  * A visibility this function does not know is not shown, so a value core adds
  * later fails closed.
  *
- * @param {Array<{region: {visibility: number}, behavior: object}>} found  What
- *   `behaviorsUnder` answered for the token.
- * @param {object} seat
- * @param {boolean} seat.isGM  Whether this seat is a Gamemaster.
- * @param {(region: object) => boolean} [seat.observes]  Whether this seat holds
+ * @template {{visibility?: number}} R
+ * @template {{region?: R | null}} T
+ * @param {T[]} found  What `behaviorsUnder` answered for the token.
+ * @param {object} [seat]
+ * @param {boolean} [seat.isGM]  Whether this seat is a Gamemaster.
+ * @param {(region: R) => unknown} [seat.observes]  Whether this seat holds
  *   Observer permission on a Region document.
- * @param {Record<string, number>} [V]  Core's `REGION_VISIBILITY`.
- * @returns {Array<{region: object, behavior: object}>} The pairs shown, in order.
+ * @param {{ALWAYS?: number, OBSERVER?: number}} [V]  Core's `REGION_VISIBILITY`.
+ * @returns {T[]} The pairs shown, in order.
  */
-export function shownReaches(found, { isGM = false, observes = () => false } = {}, V = globalThis.CONST?.REGION_VISIBILITY ?? {}) {
+export function shownReaches(found, { isGM = false, observes = () => false } = {}, V = coreVisibility()) {
   const list = Array.isArray(found) ? found : [];
   if (isGM) return [...list];
   return list.filter(({ region }) => {
-    const visibility = region?.visibility;
+    if (!region) return false;
+    const visibility = region.visibility;
     if (!Number.isInteger(visibility)) return false;
     if (visibility === V.ALWAYS) return true;
     if (visibility === V.OBSERVER) return observes(region) === true;
@@ -58,8 +69,8 @@ export function shownReaches(found, { isGM = false, observes = () => false } = {
  * @returns {{x: number, y: number, size: number}}
  */
 export function glyphSlot({ w, h, ui }) {
-  const size = EFFECT_ICON_EDGE * (Number(ui) || 1);
-  return { x: Number(w) - size, y: (Number(h) - size) / 2, size };
+  const size = EFFECT_ICON_EDGE * (ui || 1);
+  return { x: w - size, y: (h - size) / 2, size };
 }
 
 /**
@@ -71,7 +82,8 @@ export function glyphSlot({ w, h, ui }) {
  * @returns {string}
  */
 export function glyphKey({ w, h, ui, reachKeys }) {
-  const n = (v) => Number(v).toFixed(2);
+  /** @param {number} v */
+  const n = (v) => v.toFixed(2);
   return [n(w), n(h), n(ui), [...reachKeys].sort().join(",")].join("|");
 }
 
@@ -80,7 +92,7 @@ export function glyphKey({ w, h, ui, reachKeys }) {
  * resize, a hidden flag or a change of the Regions the token holds (core's
  * `_regions`).
  *
- * @param {object} change  An `updateToken` change.
+ * @param {object | null | undefined} change  An `updateToken` change.
  * @returns {boolean}
  */
 export function changesMembership(change) {

@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * The press binder for a chat card's buttons: chat content is markup, so a
  * handler is attached to the element core builds from it, on
@@ -15,25 +16,36 @@ import { MODULE_ID } from "./constants.mjs";
 
 const FAILED = "a chat card button failed";
 
+/** @typedef {HTMLElement & {disabled: boolean}} CardButton  A `<button>`, or whatever the card lays out as one. */
+
+/** @typedef {(button: CardButton, event: Event) => unknown} CardPress  A press; its result is what `spent` reads. */
+
+/**
+ * @typedef {object} CardOptions
+ * @property {boolean} [busy]  default true: disables the button while the press runs, then enables it again unless `spent` says the press used it up; with false the button is only disabled once `spent` says so
+ * @property {(result: unknown) => unknown} [spent]  whether a press's result used the button up
+ * @property {string} [failed]  the line logged after the module id when the press throws, which also enables a button the press held
+ */
+
 /**
  * Bind one button's click.
- * @param {HTMLElement} button
- * @param {(button: HTMLElement, event: Event) => unknown} run  the press; its result is what `spent` reads
- * @param {{busy?: boolean, spent?: (result: unknown) => boolean, failed?: string}} [options]
- *   `busy` (default true) disables the button while the press runs, then enables it again unless `spent` says the
- *   press used it up; with `busy` false the button is only disabled once `spent` says so. `failed` is the line
- *   logged after the module id when the press throws, which also enables a button the press held.
+ * @param {CardButton} button
+ * @param {CardPress} run
+ * @param {CardOptions} [options]
  */
 export function bindCardButton(button, run, { busy = true, spent = () => false, failed = FAILED } = {}) {
+  // eslint-disable-next-line @typescript-eslint/no-misused-promises -- the listener returns the press's promise chain so a caller or test can await the press
   button.addEventListener("click", (event) => {
     event.preventDefault();
     if (busy) button.disabled = true;
-    return new Promise((resolve) => resolve(run(button, event)))
+    return new Promise((resolve) => {
+      resolve(run(button, event));
+    })
       .then((result) => {
-        const used = !!spent(result);
+        const used = Boolean(spent(result));
         if (busy || used) button.disabled = used;
       })
-      .catch((err) => {
+      .catch((/** @type {unknown} */ err) => {
         console.error(`${MODULE_ID} | ${failed}`, err);
         if (busy) button.disabled = false;
       });
@@ -42,14 +54,16 @@ export function bindCardButton(button, run, { busy = true, spent = () => false, 
 
 /**
  * Bind every button under `root` that a selector names.
- * @param {{querySelectorAll?: Function}|null} root  an element, or anything with `querySelectorAll`
- * @param {Record<string, Function|{run: Function, busy?: boolean, spent?: Function, failed?: string}>} handlers
+ * @param {{querySelectorAll?: ParentNode["querySelectorAll"]}|null} root  an element, or anything with `querySelectorAll`
+ * @param {Record<string, CardPress | (CardOptions & {run: CardPress})>} handlers
  *   selector to the press that runs for each match, or to `{run, ...options}` where one selector differs from `defaults`
- * @param {{busy?: boolean, spent?: Function, failed?: string}} [defaults]  `bindCardButton`'s options for every selector
+ * @param {CardOptions} [defaults]  `bindCardButton`'s options for every selector
  */
 export function bindCardButtons(root, handlers, defaults = {}) {
   for (const [selector, entry] of Object.entries(handlers)) {
     const { run, ...own } = typeof entry === "function" ? { run: entry } : entry;
-    for (const button of root?.querySelectorAll?.(selector) ?? []) bindCardButton(button, run, { ...defaults, ...own });
+    /** @type {NodeListOf<CardButton> | never[]} */
+    const buttons = root?.querySelectorAll?.(selector) ?? [];
+    for (const button of buttons) bindCardButton(button, run, { ...defaults, ...own });
   }
 }

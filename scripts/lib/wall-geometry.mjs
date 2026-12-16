@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Segments, and the graph a set of them draws.
  *
@@ -15,6 +16,46 @@
  * a paved street — belongs to whoever flagged it.
  */
 
+/** Pixels within which two endpoints are one node, unless a caller names another. */
+const DEFAULT_TOLERANCE = 8;
+
+/** How many numbers a wall's `c` holds. */
+const SEGMENT_LENGTH = 4;
+
+/** A chain of more points than this can be a closed ring. */
+const RING_POINTS_TO_CLOSE = 3;
+
+/** @typedef {readonly [number, number, number, number]} Segment `[x1, y1, x2, y2]` */
+/** @typedef {readonly [number, number, number, number, ...number[]]} LongSegment at least the four of a segment */
+/** @typedef {{x: number, y: number}} Point */
+/** @typedef {{minX: number, minY: number, maxX: number, maxY: number}} Rect */
+/** @typedef {{c: Segment, dir: number}} MovementWall */
+
+/**
+ * A wall document, or its data, as far as this module reads it.
+ * @typedef {object} WallLike
+ * @property {ReadonlyArray<number>} [c]
+ * @property {number} [move]
+ * @property {number} [door]
+ * @property {number} [ds]
+ * @property {Iterable<string> | null} [levels]
+ * @property {unknown} [dir]
+ */
+
+/**
+ * Whether a value is the four coordinates of a segment.
+ * @param {unknown} c
+ * @returns {c is Segment}
+ */
+const isSegment = (c) => Array.isArray(c) && c.length === SEGMENT_LENGTH;
+
+/**
+ * Whether a value holds at least the four coordinates of a segment.
+ * @param {unknown} c
+ * @returns {c is LongSegment}
+ */
+const isLongSegment = (c) => Array.isArray(c) && c.length >= SEGMENT_LENGTH;
+
 /* -------------------------------------------- */
 /*  Points and segments                         */
 /* -------------------------------------------- */
@@ -23,7 +64,9 @@
  * The point on a segment closest to `(x, y)`, and how far off it is. Clamped to
  * the ends, so a point past one end projects onto that end.
  *
- * @param {number[]} seg `[x1, y1, x2, y2]`
+ * @param {number} x
+ * @param {number} y
+ * @param {Segment} seg `[x1, y1, x2, y2]`
  * @returns {{x: number, y: number, t: number, distance: number}} `t` is the
  *   fraction along the segment, so a caller can split it at the projection.
  */
@@ -41,6 +84,10 @@ export function nearestPointOnSegment(x, y, seg) {
 
 /**
  * Distance from a point to a segment `[x1,y1,x2,y2]`, clamped to the segment's ends.
+ * @param {number} x
+ * @param {number} y
+ * @param {Segment} seg
+ * @returns {number}
  */
 export function pointSegmentDistance(x, y, seg) {
   return nearestPointOnSegment(x, y, seg).distance;
@@ -49,6 +96,10 @@ export function pointSegmentDistance(x, y, seg) {
 /**
  * Where a movement path crosses a segment, or null: the crossing POINT, so a
  * caller can halt the mover where it happened.
+ * @param {Point} from
+ * @param {Point} to
+ * @param {Segment} seg
+ * @returns {{x: number, y: number, t: number} | null}
  */
 export function segmentCrossing(from, to, seg) {
   const [x1, y1, x2, y2] = seg;
@@ -70,8 +121,9 @@ export function segmentCrossing(from, to, seg) {
  * a crossing of its edge, and a graze of its boundary all count, so a segment
  * lying along an edge touches it.
  *
- * @param {number[]} seg `[x1, y1, x2, y2]`
- * @param {{minX: number, minY: number, maxX: number, maxY: number}} rect
+ * @param {Segment} seg `[x1, y1, x2, y2]`
+ * @param {Rect} rect
+ * @returns {boolean}
  */
 export function segmentTouchesRect(seg, rect) {
   const [x1, y1, x2, y2] = seg;
@@ -80,6 +132,11 @@ export function segmentTouchesRect(seg, rect) {
   let t0 = 0;
   let t1 = 1;
   // Liang–Barsky: clip the parameter range against each of the four edges.
+  /**
+   * @param {number} p
+   * @param {number} q
+   * @returns {boolean}
+   */
   const clip = (p, q) => {
     if (p === 0) return q >= 0;
     const r = q / p;
@@ -104,36 +161,74 @@ export function segmentTouchesRect(seg, rect) {
  * that restricts movement, but an open door, and only those standing on the
  * level (a wall naming no level stands on every one). Core's constants are
  * read at call time; the numbers beside them are v14's, for the offline suite.
- * @param {Iterable<object>} walls wall documents, or their data
+ * @param {Iterable<WallLike | null | undefined> | null | undefined} walls wall documents, or their data
  * @param {string|null} [level] the mover's level id
- * @returns {{c: number[], dir: number}[]}
+ * @returns {MovementWall[]}
  */
 export function movementWalls(walls, level = null) {
-  const none = globalThis.CONST?.WALL_MOVEMENT_TYPES?.NONE ?? 0;
-  const open = globalThis.CONST?.WALL_DOOR_STATES?.OPEN ?? 1;
+  const none = coreConstants().WALL_MOVEMENT_TYPES?.NONE ?? 0;
+  const open = coreConstants().WALL_DOOR_STATES?.OPEN ?? 1;
+  /** @type {MovementWall[]} */
   const out = [];
   for (const wall of walls ?? []) {
-    if (!Array.isArray(wall?.c) || wall.c.length !== 4) continue;
-    if ((wall.move ?? none) === none) continue;
-    if (wall.door && wall.ds === open) continue;
-    const levels = wall.levels ? [...wall.levels] : [];
-    if (levels.length && level && !levels.includes(level)) continue;
-    out.push({ c: wall.c, dir: Number(wall.dir) || 0 });
+    const c = wall?.c;
+    if (wall && isSegment(c) && stopsMovement(wall, none, open) && standsOn(wall, level)) {
+      out.push({ c, dir: Number(wall.dir) || 0 });
+    }
   }
   return out;
 }
 
-/** Which side of a wall's line a point is on, as core names it: 0 on it, 1 left, 2 right. */
+/**
+ * Core's wall constants where the game is loaded, else nothing.
+ * @returns {{WALL_MOVEMENT_TYPES?: {NONE?: number}, WALL_DOOR_STATES?: {OPEN?: number}}}
+ */
+function coreConstants() {
+  return /** @type {{CONST?: {WALL_MOVEMENT_TYPES?: {NONE?: number}, WALL_DOOR_STATES?: {OPEN?: number}}}} */ (globalThis).CONST ?? {};
+}
+
+/**
+ * Whether a wall restricts movement and is not an open door.
+ * @param {WallLike} wall
+ * @param {number} none  the movement type that restricts nothing
+ * @param {number} open  the door state that is open
+ * @returns {boolean}
+ */
+function stopsMovement(wall, none, open) {
+  return (wall.move ?? none) !== none && !(wall.door && wall.ds === open);
+}
+
+/**
+ * Whether a wall stands on a level: a wall naming no level stands on every one.
+ * @param {WallLike} wall
+ * @param {string | null} level
+ * @returns {boolean}
+ */
+function standsOn(wall, level) {
+  const levels = wall.levels ? [...wall.levels] : [];
+  return !(levels.length && level && !levels.includes(level));
+}
+
+/**
+ * Which side of a wall's line a point is on, as core names it: 0 on it, 1 left, 2 right.
+ * @param {Segment} c
+ * @param {Point} p
+ * @returns {number}
+ */
 function sideOf(c, p) {
   const o = (c[1] - p.y) * (c[2] - p.x) - (c[0] - p.x) * (c[3] - p.y);
-  return o === 0 ? 0 : o < 0 ? 1 : 2;
+  if (o === 0) return 0;
+  return o < 0 ? 1 : 2;
 }
 
 /**
  * Whether a straight step between two points crosses one of `walls`, decided
  * as core's movement collision decides it: a wall whose line runs through the
  * start is passed, and a one-way wall stops only a step from its shut side.
- * @param {{c: number[], dir: number}[]} walls from `movementWalls`
+ * @param {MovementWall[]} walls from `movementWalls`
+ * @param {Point} from
+ * @param {Point} to
+ * @returns {boolean}
  */
 export function stepCrosses(walls, from, to) {
   for (const { c, dir } of walls) {
@@ -149,8 +244,12 @@ export function stepCrosses(walls, from, to) {
 /**
  * The walls that stop movement on `level` whose bounding box lies within `reach`
  * pixels of `near`, as `movementWalls` gives them.
+ * @param {Iterable<WallLike | null | undefined> | null | undefined} walls
+ * @param {{level?: string | null, near: Point, reach: number}} where
+ * @returns {MovementWall[]}
  */
 export function nearWalls(walls, { level = null, near, reach }) {
+  /** @param {Segment} c */
   const inReach = (c) => Math.min(c[0], c[2]) <= near.x + reach && Math.max(c[0], c[2]) >= near.x - reach
     && Math.min(c[1], c[3]) <= near.y + reach && Math.max(c[1], c[3]) >= near.y - reach;
   return movementWalls(walls, level).filter((w) => inReach(w.c));
@@ -161,6 +260,9 @@ export function nearWalls(walls, { level = null, near, reach }) {
  *
  * Crossing segments are zero apart; otherwise the closest approach is at one of
  * the four endpoints, which is what the four point tests cover.
+ * @param {Segment} a
+ * @param {Segment} b
+ * @returns {number}
  */
 export function segmentDistance(a, b) {
   if (segmentCrossing({ x: a[0], y: a[1] }, { x: a[2], y: a[3] }, b)) return 0;
@@ -179,53 +281,65 @@ export function segmentDistance(a, b) {
  * to whichever unused segment shares its endpoint, with endpoints compared
  * within a tolerance.
  *
- * @param {Array<{c: number[]}>} walls
+ * @param {Array<{c: ReadonlyArray<number>}> | null | undefined} walls
  * @param {number} [tolerance] pixels within which two endpoints are the same
  * @returns {{points: number[], closed: boolean}} flat [x,y,x,y,…]
  */
-export function chainWalls(walls, tolerance = 8) {
+export function chainWalls(walls, tolerance = DEFAULT_TOLERANCE) {
+  /** @type {[Point, Point][]} */
   const segments = (walls ?? [])
     .map((w) => w.c)
-    .filter((c) => Array.isArray(c) && c.length >= 4)
+    .filter(isLongSegment)
     .map((c) => [
       { x: c[0], y: c[1] },
       { x: c[2], y: c[3] },
     ]);
-  if (!segments.length) return { points: [], closed: false };
+  const [firstSegment] = segments;
+  if (!firstSegment) return { points: [], closed: false };
 
+  /**
+   * @param {Point} a
+   * @param {Point} b
+   * @returns {boolean}
+   */
   const near = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) <= tolerance;
 
-  /** Grow a ring from one starting segment, consuming whatever connects. */
-  const ringFrom = (start) => {
-    const used = new Array(segments.length).fill(false);
-    used[start] = true;
-    const ring = [segments[start][0], segments[start][1]];
-    for (let guard = 0; guard < segments.length; guard++) {
-      const tail = ring[ring.length - 1];
-      let advanced = false;
-      for (let i = 0; i < segments.length; i++) {
-        if (used[i]) continue;
-        const [a, b] = segments[i];
-        if (near(tail, a)) {
-          ring.push(b);
-        } else if (near(tail, b)) {
-          ring.push(a);
-        } else continue;
+  /**
+   * Grow a ring from one starting segment, consuming whatever connects.
+   * @param {number} start
+   * @param {[Point, Point]} startSegment
+   * @returns {Point[]}
+   */
+  const ringFrom = (start, startSegment) => {
+    const used = segments.map((_, i) => i === start);
+    const ring = [...startSegment];
+    let tail = startSegment[1];
+    let advanced = true;
+    while (advanced) {
+      advanced = false;
+      for (const [i, [a, b]] of segments.entries()) {
+        const next = used[i] ? null : joinEnd(near, tail, a, b);
+        if (!next) continue;
+        ring.push(next);
+        tail = next;
         used[i] = true;
         advanced = true;
         break;
       }
-      if (!advanced) break;
     }
     return ring;
   };
 
   // Try every segment as the start and keep the BIGGEST closed ring found, so a
   // stray extra wall in the selection cannot decide the answer is "not a shape".
+  /** @type {Point[] | null} */
   let best = null;
-  for (let start = 0; start < segments.length; start++) {
-    const ring = ringFrom(start);
-    if (ring.length > 3 && near(ring[0], ring[ring.length - 1]) && (!best || ring.length > best.length)) {
+  for (const [start, segment] of segments.entries()) {
+    const ring = ringFrom(start, segment);
+    const [head] = ring;
+    const last = ring.at(-1);
+    const closes = head !== undefined && last !== undefined && near(head, last);
+    if (ring.length > RING_POINTS_TO_CLOSE && closes && (!best || ring.length > best.length)) {
       best = ring;
     }
   }
@@ -233,7 +347,20 @@ export function chainWalls(walls, tolerance = 8) {
   // A closed ring repeats its first point at the end; a Region polygon does
   // not want the duplicate.
   if (best) return { points: best.slice(0, -1).flatMap((p) => [p.x, p.y]), closed: true };
-  return { points: ringFrom(0).flatMap((p) => [p.x, p.y]), closed: false };
+  return { points: ringFrom(0, firstSegment).flatMap((p) => [p.x, p.y]), closed: false };
+}
+
+/**
+ * The far end of a segment `a`-`b` whose other end meets `tail`, or null where neither does.
+ * @param {(p: Point, q: Point) => boolean} near
+ * @param {Point} tail
+ * @param {Point} a
+ * @param {Point} b
+ * @returns {Point | null}
+ */
+function joinEnd(near, tail, a, b) {
+  if (near(tail, a)) return b;
+  return near(tail, b) ? a : null;
 }
 
 /* -------------------------------------------- */
@@ -244,6 +371,9 @@ export function chainWalls(walls, tolerance = 8) {
  * Where two segments meet, or null — symmetric in its two arguments. Unlike
  * `segmentCrossing` it accepts `t = 0`, so a segment whose first endpoint sits
  * on another counts as a junction.
+ * @param {Segment} p
+ * @param {Segment} q
+ * @returns {{x: number, y: number} | null}
  */
 function segmentMeeting(p, q) {
   const [px1, py1, px2, py2] = p;
@@ -258,6 +388,303 @@ function segmentMeeting(p, q) {
   const u = ((qx1 - px1) * ry - (qy1 - py1) * rx) / denom;
   if (t < 0 || t > 1 || u < 0 || u > 1) return null;
   return { x: px1 + t * rx, y: py1 + t * ry };
+}
+
+/** @typedef {{c: ReadonlyArray<number>}} SegmentEntry */
+/** @typedef {{x: number, y: number, edges: number[]}} GraphNode */
+/** @typedef {{t: number, node: number}} Split where along a segment a node lies */
+
+/**
+ * @template M
+ * @typedef {object} GraphEdge
+ * @property {number} a
+ * @property {number} b
+ * @property {number} length
+ * @property {Segment} seg
+ * @property {M} meta
+ */
+
+/**
+ * @template M
+ * @typedef {object} Graph
+ * @property {GraphNode[]} nodes
+ * @property {GraphEdge<M>[]} edges
+ * @property {number} tolerance
+ */
+
+/**
+ * One kept segment: its ends as nodes, and the nodes found lying on it.
+ * @template M
+ * @typedef {object} Item
+ * @property {number} index
+ * @property {Segment} c
+ * @property {number} a
+ * @property {number} b
+ * @property {M} meta
+ * @property {Split[]} splits
+ */
+
+/** @typedef {Map<string, Item<unknown>[]>} SegmentGrid */
+
+/** The coarse grid is at least this many cells across the drawing's extent. */
+const COARSE_DIVISIONS = 64;
+
+/** Distances within this of each other are the same to the search. */
+const DISTANCE_EPSILON = 1e-9;
+
+/**
+ * The key of one grid cell.
+ * @param {number} cx
+ * @param {number} cy
+ * @returns {string}
+ */
+const cellKey = (cx, cy) => `${cx}:${cy}`;
+
+/**
+ * Nodes found by position: endpoints within `tolerance` are one node.
+ * @param {number} tolerance
+ * @param {number} cell  width of a bucket
+ * @returns {{nodes: GraphNode[], nodeAt: (x: number, y: number) => number}}
+ */
+function nodeIndex(tolerance, cell) {
+  /** @type {GraphNode[]} */
+  const nodes = [];
+  /** @type {Map<string, {index: number, node: GraphNode}[]>} */
+  const buckets = new Map();
+  /**
+   * @param {number} x
+   * @param {number} y
+   * @returns {number}
+   */
+  const nodeAt = (x, y) => {
+    const cx = Math.floor(x / cell);
+    const cy = Math.floor(y / cell);
+    /** @type {{n: number, d: number} | null} */
+    let best = null;
+    for (let ox = -1; ox <= 1; ox++) {
+      for (let oy = -1; oy <= 1; oy++) {
+        for (const { index, node } of buckets.get(cellKey(cx + ox, cy + oy)) ?? []) {
+          const d = Math.hypot(node.x - x, node.y - y);
+          if (d <= tolerance && (best == null || d < best.d)) best = { n: index, d };
+        }
+      }
+    }
+    if (best) return best.n;
+    const index = nodes.length;
+    const node = { x, y, edges: [] };
+    nodes.push(node);
+    const key = cellKey(cx, cy);
+    const bucket = buckets.get(key) ?? [];
+    bucket.push({ index, node });
+    buckets.set(key, bucket);
+    return index;
+  };
+  return { nodes, nodeAt };
+}
+
+/**
+ * Whether a drawn entry is bare coordinates, not an object carrying them as `c`.
+ * @param {unknown} entry
+ * @returns {entry is ReadonlyArray<number>}
+ */
+const isCoords = (entry) => Array.isArray(entry);
+
+/**
+ * The segments worth keeping, and their ends registered as nodes; the bounds of what was kept.
+ * @template {SegmentEntry} M
+ * @param {ReadonlyArray<ReadonlyArray<number> | M | null | undefined> | null | undefined} segments
+ * @param {(x: number, y: number) => number} nodeAt
+ * @returns {{items: Item<M | Record<string, never>>[], bounds: Rect}}
+ */
+function collectItems(segments, nodeAt) {
+  /** @type {Item<M | Record<string, never>>[]} */
+  const items = [];
+  const bounds = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
+  for (const entry of segments ?? []) {
+    const c = isCoords(entry) ? entry : entry?.c;
+    if (!isLongSegment(c)) continue;
+    const [x1, y1, x2, y2] = c;
+    if (![x1, y1, x2, y2].every(Number.isFinite)) continue;
+    const a = nodeAt(x1, y1);
+    const b = nodeAt(x2, y2);
+    // A segment shorter than the tolerance has both ends merged into one node:
+    // kept, it would be a self-loop. The merged node stays registered, so a stub
+    // dropped on a street still cuts that street.
+    if (a === b) continue;
+    const meta = isCoords(entry) || !entry ? {} : entry;
+    items.push({ index: items.length, c: [x1, y1, x2, y2], a, b, meta, splits: [] });
+    bounds.minX = Math.min(bounds.minX, x1, x2);
+    bounds.minY = Math.min(bounds.minY, y1, y2);
+    bounds.maxX = Math.max(bounds.maxX, x1, x2);
+    bounds.maxY = Math.max(bounds.maxY, y1, y2);
+  }
+  return { items, bounds };
+}
+
+/**
+ * Register a segment in every cell its traversal covers, walked column by
+ * column: within one column the cells it covers are one contiguous run. Each
+ * run is widened by `cell` on every side, which absorbs the rounding of a
+ * crossing that lands on a cell edge.
+ *
+ * Pass two rests on one invariant: two segments that cross share at least one
+ * cell of this index. Sampled points along the line do not hold it. See
+ * docs/battlemap/DECISIONS.md, "The road graph is planar, because a city is
+ * not a chain".
+ * @param {Segment} c
+ * @param {{cell: number, coarse: number}} widths
+ * @param {(key: string) => void} add
+ */
+function coverCells([x1, y1, x2, y2], { cell, coarse }, add) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const firstCol = Math.floor((Math.min(x1, x2) - cell) / coarse);
+  const lastCol = Math.floor((Math.max(x1, x2) + cell) / coarse);
+  for (let cx = firstCol; cx <= lastCol; cx++) {
+    let ya;
+    let yb;
+    if (!dx) {
+      ya = Math.min(y1, y2);
+      yb = Math.max(y1, y2);
+    } else {
+      // The stretch of the line inside this column, clamped to the segment's
+      // own ends so the padding column past each end reads that end's y.
+      let t0 = (cx * coarse - cell - x1) / dx;
+      let t1 = ((cx + 1) * coarse + cell - x1) / dx;
+      if (t0 > t1) [t0, t1] = [t1, t0];
+      t0 = Math.max(0, Math.min(1, t0));
+      t1 = Math.max(0, Math.min(1, t1));
+      ya = Math.min(y1 + t0 * dy, y1 + t1 * dy);
+      yb = Math.max(y1 + t0 * dy, y1 + t1 * dy);
+    }
+    const firstRow = Math.floor((ya - cell) / coarse);
+    const lastRow = Math.floor((yb + cell) / coarse);
+    for (let cy = firstRow; cy <= lastRow; cy++) add(cellKey(cx, cy));
+  }
+}
+
+/**
+ * The coarse grid: each cell lists the items covering it, in item order.
+ * @param {Item<unknown>[]} items
+ * @param {number} cell
+ * @param {number} coarse
+ * @returns {SegmentGrid}
+ */
+function buildGrid(items, cell, coarse) {
+  /** @type {SegmentGrid} */
+  const grid = new Map();
+  for (const item of items) {
+    coverCells(item.c, { cell, coarse }, (key) => {
+      const list = grid.get(key) ?? [];
+      list.push(item);
+      grid.set(key, list);
+    });
+  }
+  return grid;
+}
+
+/**
+ * Pass two: crossings, registered as nodes through `nodeAt`, so a crossing
+ * that lands on an existing end (a T) resolves to that end. A cell lists its
+ * items in item order, so each pair is met as `(lower, higher)`.
+ * @param {SegmentGrid} grid
+ * @param {number} count  how many items there are
+ * @param {(x: number, y: number) => number} nodeAt
+ */
+function noteCrossings(grid, count, nodeAt) {
+  /** @type {Set<number>} */
+  const tested = new Set();
+  for (const list of grid.values()) {
+    for (const [p, first] of list.entries()) {
+      for (const second of list.slice(p + 1)) {
+        const pair = first.index * count + second.index;
+        if (tested.has(pair)) continue;
+        tested.add(pair);
+        const hit = segmentMeeting(first.c, second.c);
+        if (hit) nodeAt(hit.x, hit.y);
+      }
+    }
+  }
+}
+
+/**
+ * The items listed in the nine cells around one cell, column by column.
+ * @param {SegmentGrid} grid
+ * @param {number} cx
+ * @param {number} cy
+ * @returns {Item<unknown>[]}
+ */
+function itemsAround(grid, cx, cy) {
+  /** @type {Item<unknown>[]} */
+  const found = [];
+  for (let ox = -1; ox <= 1; ox++) {
+    for (let oy = -1; oy <= 1; oy++) found.push(...grid.get(cellKey(cx + ox, cy + oy)) ?? []);
+  }
+  return found;
+}
+
+/**
+ * Pass three: which nodes lie ON which segment, walked from the nodes out.
+ * Each item's `splits` collects where along it a node lies.
+ * @param {object} scan
+ * @param {GraphNode[]} scan.nodes
+ * @param {SegmentGrid} scan.grid
+ * @param {number} scan.coarse
+ * @param {number} scan.tolerance
+ */
+function attachSplits({ nodes, grid, coarse, tolerance }) {
+  for (const [n, node] of nodes.entries()) {
+    const seen = new Set();
+    for (const item of itemsAround(grid, Math.floor(node.x / coarse), Math.floor(node.y / coarse))) {
+      if (seen.has(item)) continue;
+      seen.add(item);
+      const at = nearestPointOnSegment(node.x, node.y, item.c);
+      if (at.distance <= tolerance) item.splits.push({ t: at.t, node: n });
+    }
+  }
+}
+
+/**
+ * Pass four: cut each segment at its nodes, in order along it, and emit one
+ * edge per span. Span ends are taken from the original line, not the node
+ * coordinates, so the pieces stay collinear with the wall.
+ * @template M
+ * @param {Item<M>[]} items
+ * @param {GraphNode[]} nodes  each given the edges that end on it
+ * @returns {GraphEdge<M>[]}
+ */
+function emitEdges(items, nodes) {
+  /** @type {GraphEdge<M>[]} */
+  const edges = [];
+  for (const it of items) {
+    const [x1, y1, x2, y2] = it.c;
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const along = [...it.splits, { t: 0, node: it.a }, { t: 1, node: it.b }].sort((p, q) => p.t - q.t);
+    // One appearance per node, at the smallest `t` it was found at, so every
+    // emitted span runs between two distinct nodes (not distinct positions).
+    /** @type {Split[]} */
+    const cut = [];
+    const placed = new Set();
+    for (const s of along) {
+      if (placed.has(s.node)) continue;
+      placed.add(s.node);
+      cut.push(s);
+    }
+    for (const [k, to] of cut.entries()) {
+      const from = cut[k - 1];
+      if (!from) continue;
+      const ax = x1 + from.t * dx;
+      const ay = y1 + from.t * dy;
+      const bx = x1 + to.t * dx;
+      const by = y1 + to.t * dy;
+      const index = edges.length;
+      edges.push({ a: from.node, b: to.node, length: Math.hypot(bx - ax, by - ay), seg: [ax, ay, bx, by], meta: it.meta });
+      nodes[from.node]?.edges.push(index);
+      nodes[to.node]?.edges.push(index);
+    }
+  }
+  return edges;
 }
 
 /**
@@ -281,195 +708,32 @@ function segmentMeeting(p, q) {
  *
  * Pass `{c, …}` objects and the rest rides along on each edge's `meta`.
  *
- * @param {Array<number[]|{c: number[]}>} segments
+ * @template {SegmentEntry} M
+ * @param {ReadonlyArray<ReadonlyArray<number> | M | null | undefined> | null | undefined} segments
  * @param {number} [tolerance] pixels within which two endpoints are one node
- * @returns {{nodes: Array<{x: number, y: number, edges: number[]}>,
- *   edges: Array<{a: number, b: number, length: number, seg: number[], meta: object}>,
- *   tolerance: number}}
+ * @returns {Graph<M | Record<string, never>>}
  */
-export function joinSegments(segments, tolerance = 8) {
-  const nodes = [];
-  const edges = [];
+export function joinSegments(segments, tolerance = DEFAULT_TOLERANCE) {
   // Endpoints are bucketed by a grid one tolerance wide, so finding the node a
   // point belongs to reads nine buckets, not every node.
   const cell = Math.max(tolerance, 1);
-  const buckets = new Map();
-  const key = (cx, cy) => `${cx}:${cy}`;
-
-  const nodeAt = (x, y) => {
-    const cx = Math.floor(x / cell);
-    const cy = Math.floor(y / cell);
-    let best = null;
-    for (let ox = -1; ox <= 1; ox++) {
-      for (let oy = -1; oy <= 1; oy++) {
-        for (const n of buckets.get(key(cx + ox, cy + oy)) ?? []) {
-          const d = Math.hypot(nodes[n].x - x, nodes[n].y - y);
-          if (d <= tolerance && (best == null || d < best.d)) best = { n, d };
-        }
-      }
-    }
-    if (best) return best.n;
-    const index = nodes.length;
-    nodes.push({ x, y, edges: [] });
-    const k = key(cx, cy);
-    if (!buckets.has(k)) buckets.set(k, []);
-    buckets.get(k).push(index);
-    return index;
-  };
+  const { nodes, nodeAt } = nodeIndex(tolerance, cell);
 
   // Pass one: the segments worth keeping, and their ends as nodes.
-  const items = [];
-  let minX = Infinity;
-  let minY = Infinity;
-  let maxX = -Infinity;
-  let maxY = -Infinity;
-  for (const entry of segments ?? []) {
-    const c = Array.isArray(entry) ? entry : entry?.c;
-    if (!Array.isArray(c) || c.length < 4) continue;
-    const [x1, y1, x2, y2] = c.map(Number);
-    if (![x1, y1, x2, y2].every(Number.isFinite)) continue;
-    const a = nodeAt(x1, y1);
-    const b = nodeAt(x2, y2);
-    // A segment shorter than the tolerance has both ends merged into one node:
-    // kept, it would be a self-loop. The merged node stays registered, so a stub
-    // dropped on a street still cuts that street.
-    if (a === b) continue;
-    items.push({ c: [x1, y1, x2, y2], a, b, meta: Array.isArray(entry) ? {} : entry });
-    minX = Math.min(minX, x1, x2);
-    minY = Math.min(minY, y1, y2);
-    maxX = Math.max(maxX, x1, x2);
-    maxY = Math.max(maxY, y1, y2);
-  }
-  if (!items.length) return { nodes, edges, tolerance };
+  const { items, bounds } = collectItems(segments, nodeAt);
+  if (!items.length) return { nodes, edges: [], tolerance };
 
   // A second, coarser grid holding segments rather than points, for the two
   // passes that ask "what is near here". The cell is at least two tolerances
   // wide, so a point within a tolerance of a segment is found in the nine cells
   // around it, and it grows with the drawing's extent.
-  const span = Math.max(maxX - minX, maxY - minY, 1);
-  const coarse = Math.max(2 * cell, span / 64);
-  const grid = new Map();
+  const span = Math.max(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY, 1);
+  const coarse = Math.max(2 * cell, span / COARSE_DIVISIONS);
+  const grid = buildGrid(items, cell, coarse);
 
-  // A segment is registered in every cell its traversal covers, walked column
-  // by column: within one column the cells it covers are one contiguous run.
-  // Each run is widened by `cell` on every side, which absorbs the rounding of
-  // a crossing that lands on a cell edge.
-  //
-  // Pass two rests on one invariant: two segments that cross share at least one
-  // cell of this index. Sampled points along the line do not hold it. See
-  // docs/battlemap/DECISIONS.md, "The road graph is planar, because a city is
-  // not a chain".
-  const coverCells = (x1, y1, x2, y2, add) => {
-    const dx = x2 - x1;
-    const dy = y2 - y1;
-    const firstCol = Math.floor((Math.min(x1, x2) - cell) / coarse);
-    const lastCol = Math.floor((Math.max(x1, x2) + cell) / coarse);
-    for (let cx = firstCol; cx <= lastCol; cx++) {
-      let ya;
-      let yb;
-      if (!dx) {
-        ya = Math.min(y1, y2);
-        yb = Math.max(y1, y2);
-      } else {
-        // The stretch of the line inside this column, clamped to the segment's
-        // own ends so the padding column past each end reads that end's y.
-        let t0 = (cx * coarse - cell - x1) / dx;
-        let t1 = ((cx + 1) * coarse + cell - x1) / dx;
-        if (t0 > t1) [t0, t1] = [t1, t0];
-        t0 = Math.max(0, Math.min(1, t0));
-        t1 = Math.max(0, Math.min(1, t1));
-        ya = Math.min(y1 + t0 * dy, y1 + t1 * dy);
-        yb = Math.max(y1 + t0 * dy, y1 + t1 * dy);
-      }
-      const firstRow = Math.floor((ya - cell) / coarse);
-      const lastRow = Math.floor((yb + cell) / coarse);
-      for (let cy = firstRow; cy <= lastRow; cy++) add(key(cx, cy));
-    }
-  };
-
-  for (let i = 0; i < items.length; i++) {
-    const [x1, y1, x2, y2] = items[i].c;
-    coverCells(x1, y1, x2, y2, (k) => {
-      if (!grid.has(k)) grid.set(k, []);
-      grid.get(k).push(i);
-    });
-  }
-
-  // Pass two: crossings, registered as nodes through `nodeAt`, so a crossing
-  // that lands on an existing end (a T) resolves to that end.
-  const tested = new Set();
-  for (const list of grid.values()) {
-    for (let p = 0; p < list.length; p++) {
-      for (let q = p + 1; q < list.length; q++) {
-        const i = Math.min(list[p], list[q]);
-        const j = Math.max(list[p], list[q]);
-        const pair = i * items.length + j;
-        if (tested.has(pair)) continue;
-        tested.add(pair);
-        const hit = segmentMeeting(items[i].c, items[j].c);
-        if (hit) nodeAt(hit.x, hit.y);
-      }
-    }
-  }
-
-  // Pass three: which nodes lie ON which segment, walked from the nodes out.
-  const splits = items.map(() => []);
-  for (let n = 0; n < nodes.length; n++) {
-    const cx = Math.floor(nodes[n].x / coarse);
-    const cy = Math.floor(nodes[n].y / coarse);
-    const seen = new Set();
-    for (let ox = -1; ox <= 1; ox++) {
-      for (let oy = -1; oy <= 1; oy++) {
-        for (const i of grid.get(key(cx + ox, cy + oy)) ?? []) {
-          if (seen.has(i)) continue;
-          seen.add(i);
-          const at = nearestPointOnSegment(nodes[n].x, nodes[n].y, items[i].c);
-          if (at.distance <= tolerance) splits[i].push({ t: at.t, node: n });
-        }
-      }
-    }
-  }
-
-  // Pass four: cut each segment at its nodes, in order along it, and emit one
-  // edge per span. Span ends are taken from the original line, not the node
-  // coordinates, so the pieces stay collinear with the wall.
-  for (let i = 0; i < items.length; i++) {
-    const it = items[i];
-    const [x1, y1, x2, y2] = it.c;
-    const dx = x2 - x1;
-    const dy = y2 - y1;
-    const along = splits[i];
-    along.push({ t: 0, node: it.a }, { t: 1, node: it.b });
-    along.sort((p, q) => p.t - q.t);
-    // One appearance per node, at the smallest `t` it was found at, so every
-    // emitted span runs between two distinct nodes (not distinct positions).
-    const cut = [];
-    const placed = new Set();
-    for (const s of along) {
-      if (placed.has(s.node)) continue;
-      placed.add(s.node);
-      cut.push(s);
-    }
-    for (let k = 0; k + 1 < cut.length; k++) {
-      const a = cut[k].node;
-      const b = cut[k + 1].node;
-      const ax = x1 + cut[k].t * dx;
-      const ay = y1 + cut[k].t * dy;
-      const bx = x1 + cut[k + 1].t * dx;
-      const by = y1 + cut[k + 1].t * dy;
-      const index = edges.length;
-      edges.push({
-        a,
-        b,
-        length: Math.hypot(bx - ax, by - ay),
-        seg: [ax, ay, bx, by],
-        meta: it.meta,
-      });
-      nodes[a].edges.push(index);
-      nodes[b].edges.push(index);
-    }
-  }
-  return { nodes, edges, tolerance };
+  noteCrossings(grid, items.length, nodeAt);
+  attachSplits({ nodes, grid, coarse, tolerance });
+  return { nodes, edges: emitEdges(items, nodes), tolerance };
 }
 
 /**
@@ -478,31 +742,34 @@ export function joinSegments(segments, tolerance = 8) {
  * Several sources, because a point off the network enters it part-way along an
  * edge, from both ends of that edge at their own distances.
  *
- * @param {object} graph from `joinSegments`
- * @param {Array<{node: number, dist: number}>} sources
+ * @param {Graph<unknown>} graph from `joinSegments`
+ * @param {ReadonlyArray<{node: number, dist: number}> | null | undefined} sources
  * @returns {{dist: Map<number, number>, via: Map<number, number>}} `via` is the
  *   edge each node was reached by, which is what rebuilds the route.
  */
 export function reachFrom(graph, sources) {
+  /** @type {Map<number, number>} */
   const dist = new Map();
+  /** @type {Map<number, number>} */
   const via = new Map();
-  // A linear scan for the nearest unsettled node; a street network is small.
+  /** @type {Set<number>} */
   const open = new Set();
   for (const s of sources ?? []) {
-    if (!graph?.nodes?.[s?.node]) continue;
-    const d = Number(s.dist) || 0;
-    if (!dist.has(s.node) || d < dist.get(s.node)) dist.set(s.node, d);
+    if (!graph.nodes[s.node]) continue;
+    const d = s.dist || 0;
+    const known = dist.get(s.node);
+    if (known === undefined || d < known) dist.set(s.node, d);
     open.add(s.node);
   }
-  while (open.size) {
-    let at = null;
-    for (const n of open) if (at == null || dist.get(n) < dist.get(at)) at = n;
-    open.delete(at);
-    for (const e of graph.nodes[at].edges) {
+  for (let at = cheapest(open, dist); at; at = cheapest(open, dist)) {
+    open.delete(at.node);
+    for (const e of graph.nodes[at.node]?.edges ?? []) {
       const edge = graph.edges[e];
-      const far = edge.a === at ? edge.b : edge.a;
-      const d = dist.get(at) + edge.length;
-      if (!dist.has(far) || d < dist.get(far) - 1e-9) {
+      if (!edge) continue;
+      const far = farEnd(edge, at.node);
+      const d = at.dist + edge.length;
+      const known = dist.get(far);
+      if (known === undefined || d < known - DISTANCE_EPSILON) {
         dist.set(far, d);
         via.set(far, e);
         open.add(far);
@@ -513,16 +780,45 @@ export function reachFrom(graph, sources) {
 }
 
 /**
+ * The unsettled node with the least distance (the earlier on a tie), or null when none is left.
+ * A linear scan: a street network is small.
+ * @param {Set<number>} open
+ * @param {Map<number, number>} dist
+ * @returns {{node: number, dist: number} | null}
+ */
+function cheapest(open, dist) {
+  /** @type {{node: number, dist: number} | null} */
+  let best = null;
+  for (const node of open) {
+    const d = dist.get(node) ?? Infinity;
+    if (!best || d < best.dist) best = { node, dist: d };
+  }
+  return best;
+}
+
+/**
+ * The node at the other end of an edge.
+ * @param {{a: number, b: number}} edge
+ * @param {number} at  one end of it
+ * @returns {number}
+ */
+const farEnd = (edge, at) => (edge.a === at ? edge.b : edge.a);
+
+/**
  * The cheapest walk between two nodes of the graph, or null when they are not
  * connected: two networks that do not meet have no walk between them.
  *
+ * @param {Graph<unknown>} graph
+ * @param {number} from
+ * @param {number} to
  * @returns {{nodes: number[], edges: number[], length: number}|null}
  */
 export function shortestPath(graph, from, to) {
-  if (!graph?.nodes?.[from] || !graph?.nodes?.[to]) return null;
+  if (!graph.nodes[from] || !graph.nodes[to]) return null;
   if (from === to) return { nodes: [from], edges: [], length: 0 };
   const { dist, via } = reachFrom(graph, [{ node: from, dist: 0 }]);
-  if (!dist.has(to)) return null;
+  const length = dist.get(to);
+  if (length === undefined) return null;
 
   const path = [to];
   const used = [];
@@ -531,25 +827,28 @@ export function shortestPath(graph, from, to) {
   // was reached from a strictly cheaper one.
   while (at !== from) {
     const e = via.get(at);
-    if (e == null) return null;
+    const edge = e === undefined ? undefined : graph.edges[e];
+    if (e === undefined || !edge) return null;
     used.unshift(e);
-    const edge = graph.edges[e];
-    at = edge.a === at ? edge.b : edge.a;
+    at = farEnd(edge, at);
     path.unshift(at);
   }
-  return { nodes: path, edges: used, length: dist.get(to) };
+  return { nodes: path, edges: used, length };
 }
 
 /**
  * The nearest place on the network to a point: which edge, where along it, and
  * how far off the lines the point is.
  *
+ * @param {Graph<unknown>} graph
+ * @param {Point} point
  * @returns {{edge: number, x: number, y: number, t: number, distance: number}|null}
  */
 export function nearestOnGraph(graph, point) {
+  /** @type {{edge: number, x: number, y: number, t: number, distance: number} | null} */
   let best = null;
-  for (let e = 0; e < (graph?.edges?.length ?? 0); e++) {
-    const at = nearestPointOnSegment(point.x, point.y, graph.edges[e].seg);
+  for (const [e, edge] of graph.edges.entries()) {
+    const at = nearestPointOnSegment(point.x, point.y, edge.seg);
     if (!best || at.distance < best.distance) best = { edge: e, ...at };
   }
   return best;
@@ -567,21 +866,27 @@ export function nearestOnGraph(graph, point) {
  * (stepping onto the road, or off it). Null too when the two ends attach to
  * networks that do not meet.
  *
- * @param {object} graph from `joinSegments`
- * @param {object} o
- * @param {{x: number, y: number}} o.from / @param {{x: number, y: number}} o.to
- * @param {number} o.reach how far off the lines still counts as on them
+ * @param {Graph<unknown>} graph from `joinSegments`
+ * @param {object} ends
+ * @param {Point} ends.from
+ * @param {Point} ends.to
+ * @param {number} [ends.reach] how far off the lines still counts as on them
  * @returns {{along: number, offRoadFrom: number, offRoadTo: number,
  *   edges: number[]}|null}
  */
-export function pathLengthAlong(graph, { from, to, reach = 0 } = {}) {
-  const a = nearestOnGraph(graph, from ?? {});
-  const b = nearestOnGraph(graph, to ?? {});
+export function pathLengthAlong(graph, { from, to, reach = 0 }) {
+  const a = nearestOnGraph(graph, from);
+  const b = nearestOnGraph(graph, to);
   if (!a || !b) return null;
   if (a.distance > reach && b.distance > reach) return null;
 
   const edgeA = graph.edges[a.edge];
   const edgeB = graph.edges[b.edge];
+  if (!edgeA || !edgeB) return null;
+  /**
+   * @param {number} along
+   * @param {number[]} edges
+   */
   const result = (along, edges) => ({
     along,
     offRoadFrom: a.distance,
@@ -597,27 +902,27 @@ export function pathLengthAlong(graph, { from, to, reach = 0 } = {}) {
     { node: edgeA.a, dist: a.t * edgeA.length },
     { node: edgeA.b, dist: (1 - a.t) * edgeA.length },
   ]);
-  const ends = [
+  const exits = [
     { node: edgeB.a, tail: b.t * edgeB.length },
     { node: edgeB.b, tail: (1 - b.t) * edgeB.length },
-  ].filter((e) => dist.has(e.node));
-  if (!ends.length) return null;
+  ].flatMap((e) => {
+    const reached = dist.get(e.node);
+    return reached === undefined ? [] : [{ node: e.node, total: reached + e.tail }];
+  });
+  const [firstExit, ...otherExits] = exits;
+  if (!firstExit) return null;
 
   // Whichever end of the exit edge is cheaper to reach.
-  let winner = null;
-  for (const e of ends) {
-    const total = dist.get(e.node) + e.tail;
-    if (!winner || total < winner.total) winner = { ...e, total };
-  }
+  const winner = otherExits.reduce((best, e) => (e.total < best.total ? e : best), firstExit);
 
   // The edges actually followed, entry and exit included.
   const edges = [b.edge];
   let at = winner.node;
-  while (via.has(at)) {
-    const e = via.get(at);
+  for (let e = via.get(at); e !== undefined; e = via.get(at)) {
     edges.unshift(e);
     const edge = graph.edges[e];
-    at = edge.a === at ? edge.b : edge.a;
+    if (!edge) break;
+    at = farEnd(edge, at);
   }
   edges.unshift(a.edge);
   return result(winner.total, [...new Set(edges)]);
