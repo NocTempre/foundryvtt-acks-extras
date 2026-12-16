@@ -24,16 +24,17 @@
  * which animates, so the redraw key carries both.
  *
  * **The hover readout** is canvas text inside the mark, under the nameplate,
- * since the canvas has no tooltip manager. Every figure is read from the world
- * at render.
+ * since the canvas has no tooltip manager. Every figure is read from the
+ * documents and from what the token stores of the size tables
+ * (`footprintAtRest`): a hover is not an update, so nothing here reads a size
+ * table or asks for one.
  */
 
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
-import { footprintOf } from "./token-scale.mjs";
+import { footprintAtRest } from "./token-scale.mjs";
 import { scaleMismatch } from "./footprint.mjs";
-import { SIZE_DOC, SIZE_TABLE, ensureSizeTables, sizeCite, sizeSquares, sizeSquareFeet } from "../monsters/sizes.mjs";
+import { SQUARE_FEET, frontageOf } from "../monsters/sizes.mjs";
 import { SIZES } from "../monsters/config.mjs";
-import { onTablesChanged, state } from "../lib/tables.mjs";
 import { hideReadout, readoutTextOn } from "../lib/token-readout.mjs";
 
 /** The name of the mark's child on a token, which is how a page script finds it. */
@@ -96,14 +97,15 @@ export function markOf(token) {
 }
 
 /**
- * Judge a token: its footprint against its stored size. Null where the token
- * is not judged, has no footprint, or is drawn to scale.
+ * Judge a token: its footprint at rest (what it stores of the size tables)
+ * against its stored size. Null where the token is not judged, has no
+ * footprint, or is drawn to scale.
  */
 function judge(token) {
   const doc = token?.document;
   const scene = doc?.parent;
   if (!doc || !scene) return null;
-  const fp = footprintOf(doc, scene);
+  const fp = footprintAtRest(doc, scene);
   if (!fp.judged || !fp.feet) return null;
   const stored = doc._source ?? doc;
   const verdict = scaleMismatch({ feet: fp.feet, feetPerCell: fp.feetPerCell, width: stored.width, height: stored.height });
@@ -224,11 +226,12 @@ const fmt = (n) => String(Number(Number(n).toFixed(2)));
 
 /**
  * The page reference of the figures behind a footprint: the page the frontage
- * table was imported from, else the reference the module ships for the size
- * table. The module ships that reference, so the line always has a page to name.
+ * table was imported from (`cite`), else the reference the module ships for the
+ * size table. The module ships that reference, so the line always has a page to name.
+ * @param {string|null} cite
  */
-export function citeText() {
-  return ` ${game.i18n.format(KEYS.cite, { cite: sizeCite() ?? game.i18n.localize(KEYS.sizesCite) })}`;
+export function citeText(cite) {
+  return ` ${game.i18n.format(KEYS.cite, { cite: cite ?? game.i18n.localize(KEYS.sizesCite) })}`;
 }
 
 /**
@@ -236,18 +239,23 @@ export function citeText() {
  * the setup panel's size chips.
  * @param {{source: string|null, sizeKey: string|null}} fp  A `footprintOf`
  *   answer, or the same two fields for a size category alone.
+ * @param {{squares: {w:number,h:number}|null, squareFeet: number, cite: string|null}|null} [held]
+ *   The size tables' answer for the category, as a token stores it. Left out,
+ *   it is read from the tables held (a console that loaded them); the readout
+ *   passes what the token stores, or null where it stores none.
  */
-export function sourceLine(fp) {
+export function sourceLine(fp, held = frontageOf(fp.sizeKey)) {
   const { source, sizeKey } = fp;
   if (source === "token") return game.i18n.localize(KEYS.sourceToken);
   if (source === "actor") return game.i18n.localize(KEYS.sourceActor);
-  const feet = sizeSquareFeet();
+  const feet = held?.squareFeet ?? SQUARE_FEET;
+  const cite = citeText(held?.cite ?? null);
   if (source === "size") {
-    const squares = sizeSquares(sizeKey);
+    const squares = held?.squares;
     const size = game.i18n.localize(SIZES[sizeKey]?.label ?? sizeKey);
-    return game.i18n.format(KEYS.sourceSize, { size, w: fmt(squares?.w), h: fmt(squares?.h), feet: fmt(feet) }) + citeText();
+    return game.i18n.format(KEYS.sourceSize, { size, w: fmt(squares?.w), h: fmt(squares?.h), feet: fmt(feet) }) + cite;
   }
-  return game.i18n.format(KEYS.sourceSquare, { feet: fmt(feet) }) + citeText();
+  return game.i18n.format(KEYS.sourceSquare, { feet: fmt(feet) }) + cite;
 }
 
 /**
@@ -268,7 +276,7 @@ export function readoutLines(found, detailed) {
   ];
   if (detailed) {
     lines.push(game.i18n.format(KEYS.footprint, { w: fmt(fp.feet.w), h: fmt(fp.feet.h) }));
-    lines.push(sourceLine(fp));
+    lines.push(sourceLine(fp, fp.frontage));
   }
   return lines;
 }
@@ -283,10 +291,8 @@ function showReadout(mark, token, found) {
   text.position.set(token.w / 2, top + 2 * ui);
 }
 
-/** A token hovered or left: the readout follows the pointer. */
+/** A token hovered or left: the readout follows the pointer, and reads what the token stores. */
 export function onHover(token, hovered) {
-  // The marks are judged from what is held and nothing loads the size tables at page load: the first hover asks for them, and the marks draw when they land (`onTablesChanged` below).
-  if (hovered && state(SIZE_DOC, SIZE_TABLE) === "pending") void ensureSizeTables();
   const mark = markOf(token);
   if (!mark) return;
   if (!hovered) return hideReadout(mark);
@@ -326,9 +332,8 @@ export function registerScaleMarkSetting() {
 /**
  * Register the setting and the hooks. Called once, at `init`. The mark is
  * re-judged when a token's or an actor's flags change (a footprint set or
- * cleared), when the scene's grid changes (what a cell is worth), when the
- * monsters tables change (the imported frontage) and when the
- * setting changes.
+ * cleared, the stored frontage written), when the scene's grid changes (what a
+ * cell is worth) and when the setting changes.
  */
 export function installScaleMark() {
   registerScaleMarkSetting();
@@ -343,8 +348,5 @@ export function installScaleMark() {
   });
   Hooks.on("updateScene", (scene, changes) => {
     if (changes?.grid !== undefined && scene?.id === canvas?.scene?.id) refreshAllMarks();
-  });
-  onTablesChanged((docId) => {
-    if (docId === SIZE_DOC) refreshAllMarks();
   });
 }

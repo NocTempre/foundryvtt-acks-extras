@@ -133,6 +133,20 @@ export function sizeCite() {
   return hasDoc(SIZE_DOC) ? citeOf(SIZE_DOC, SIZE_TABLE) : null;
 }
 
+/**
+ * What the size tables say of one category, as a token at rest stores it:
+ * `{sizeKey, squares, squareFeet, cite}`, the category's frontage in squares
+ * (null where its cell is not read), what a square is worth in feet and the
+ * page the frontage came from. Null where nothing is imported for the
+ * document, so nothing stands in for a table that is not there.
+ * @param {string|null} sizeKey
+ * @returns {{sizeKey: string|null, squares: {w:number,h:number}|null, squareFeet: number, cite: string|null}|null}
+ */
+export function frontageOf(sizeKey) {
+  if (!hasDoc(SIZE_DOC)) return null;
+  return { sizeKey: sizeKey ?? null, squares: sizeSquares(sizeKey), squareFeet: sizeSquareFeet(), cite: sizeCite() };
+}
+
 const BAND_FIGURE = "(\\d+(?:\\.\\d+)?)";
 const BAND_RANGE = new RegExp(`${BAND_FIGURE}[^\\d\\w]*(?:\\bto\\b|[-–—])\\s*${BAND_FIGURE}`, "i");
 const BAND_OR_LESS = new RegExp(`${BAND_FIGURE}[^\\d]*?\\bor\\s+(?:less|fewer)\\b`, "i");

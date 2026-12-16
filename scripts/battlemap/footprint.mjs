@@ -36,11 +36,24 @@ export const hasOverride = (override) => !!override && override.w > 0 && overrid
  *   frontage is not imported.
  */
 export function footprintFeet({ override = null, sizeKey = null } = {}) {
+  if (hasOverride(override)) return feetFrom({ override });
+  return feetFrom({ sizeKey, squares: sizeKey ? sizeSquares(sizeKey) : null, squareFeet: sizeSquareFeet() });
+}
+
+/**
+ * `footprintFeet`'s arithmetic over figures already read, which reads no
+ * table: what a stored frontage and an actor's flags answer at rest.
+ * @param {object} input
+ * @param {{w:number,h:number}|null} [input.override]  Explicit feet, which win outright.
+ * @param {string|null} [input.sizeKey]  The size-category key.
+ * @param {{w:number,h:number}|null} [input.squares]  The category's frontage in squares.
+ * @param {number} [input.squareFeet]  What one square is worth in feet.
+ * @returns {{w:number,h:number}|null} feet, or null where the category has no frontage.
+ */
+export function feetFrom({ override = null, sizeKey = null, squares = null, squareFeet } = {}) {
   if (hasOverride(override)) return { w: override.w, h: override.h };
-  const feetPerSquare = sizeSquareFeet();
-  if (!sizeKey) return { w: feetPerSquare, h: feetPerSquare };
-  const squares = sizeSquares(sizeKey);
-  return squares ? { w: squares.w * feetPerSquare, h: squares.h * feetPerSquare } : null;
+  if (!sizeKey) return { w: squareFeet, h: squareFeet };
+  return squares ? { w: squares.w * squareFeet, h: squares.h * squareFeet } : null;
 }
 
 /**

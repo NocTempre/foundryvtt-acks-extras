@@ -35,6 +35,15 @@ export const FLAG_BATTLEMAP = "battlemap";
  */
 export const FLAG_FOOTPRINT = "footprint";
 
+/**
+ * Token flag holding what the size tables said of the token's category when
+ * the module last sized or refit it: `{sizeKey, squares, squareFeet, cite}`
+ * (`monsters/sizes.mjs` `frontageOf`). It is what the hover readout reads at
+ * rest, so no table is read to draw it; `FLAG_FOOTPRINT` above is the
+ * Judge's override and a different thing.
+ */
+export const FLAG_FRONTAGE = "frontage";
+
 // The lock and the size stamp live in lib, where a group deploy writes them.
 export { FLAG_FOOTPRINT_LOCK, FLAG_SIZE_STAMP } from "../lib/constants.mjs";
 

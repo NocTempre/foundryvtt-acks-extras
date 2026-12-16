@@ -6,13 +6,13 @@
  * never has two size owners.
  */
 
-import { MODULE_ID, FLAG_FOOTPRINT, FLAG_FOOTPRINT_LOCK, FLAG_SIZE_STAMP } from "./constants.mjs";
+import { MODULE_ID, FLAG_FOOTPRINT, FLAG_FOOTPRINT_LOCK, FLAG_FRONTAGE, FLAG_SIZE_STAMP } from "./constants.mjs";
 import { sceneSetup } from "./scene-setup.mjs";
-import { footprintFeet, hasOverride, tokenSpan } from "./footprint.mjs";
+import { feetFrom, footprintFeet, hasOverride, tokenSpan } from "./footprint.mjs";
 import { battlemapSets, refuseQuiet } from "./rules.mjs";
 import { sceneFeetPerCell } from "../lib/distance-units.mjs";
 import { FLAG_EXTRAS } from "../monsters/constants.mjs";
-import { SIZE_DOC, SIZING_TABLES, sizeSquares } from "../monsters/sizes.mjs";
+import { SIZE_DOC, SIZING_TABLES, SQUARE_FEET, frontageOf, sizeSquares } from "../monsters/sizes.mjs";
 import { FLAG_FORMATION_ID, PARTY_TYPE } from "../formation/constants.mjs";
 import { unset } from "../lib/util.mjs";
 import { isMarkerActor } from "../lib/place.mjs";
@@ -75,6 +75,38 @@ function frameOf(tokenDoc, scene) {
   const own = hasOverride(override) ? (tokenFlag != null ? "token" : "actor") : null;
   const sizeKey = tokenDoc.actor?.getFlag(MODULE_ID, FLAG_EXTRAS)?.size ?? null;
   return { feetPerCell, override, own, sizeKey };
+}
+
+/**
+ * What the token stores of the size tables' answer for its category
+ * (`FLAG_FRONTAGE`), while it is for the category the actor holds now: a
+ * stored figure of another category, or none, is no figure.
+ */
+function storedFrontage(tokenDoc, sizeKey) {
+  const held = tokenDoc.getFlag(MODULE_ID, FLAG_FRONTAGE);
+  return held && (held.sizeKey ?? null) === (sizeKey ?? null) ? held : null;
+}
+
+/**
+ * The footprint of a token as it is at rest: `footprintOf`'s answer built from
+ * the documents and the frontage the token stores, with no table read and no
+ * load. A token that stores none for its category has no footprint unless an
+ * override or the lack of a category answers it (a square's stated worth).
+ * `frontage` is the stored figure the answer stands on, or null.
+ * @returns {ReturnType<typeof footprintOf> & {frontage: object|null}}
+ */
+export function footprintAtRest(tokenDoc, scene = tokenDoc?.parent) {
+  const frame = frameOf(tokenDoc, scene);
+  if (!frame) return { ...UNJUDGED, frontage: null };
+  const frontage = storedFrontage(tokenDoc, frame.sizeKey);
+  const feet = feetFrom({ override: frame.override, sizeKey: frame.sizeKey, squares: frontage?.squares ?? null, squareFeet: frontage?.squareFeet ?? SQUARE_FEET });
+  return { ...described(frame, feet), frontage };
+}
+
+/** What the size tables say of the token's category, to be stored (`frontageOf`), or null where the token is not judged or nothing is imported. */
+function frontageFor(tokenDoc, scene) {
+  const frame = frameOf(tokenDoc, scene);
+  return frame ? frontageOf(frame.sizeKey) : null;
 }
 
 /** A `footprintOf` answer for a judged token whose footprint, in feet, is `feet`. */
@@ -152,13 +184,6 @@ const changed = (tokenDoc, size) => {
 };
 
 /**
- * The change that records a size as the module's own: the stamp a gather reads
- * to tell this size from a hand's. It is nested, so `updateSource` and `update`
- * both take it, and it rides in the write of the size it names.
- */
-const stampOf = ({ width, height }) => ({ flags: { [MODULE_ID]: { [FLAG_SIZE_STAMP]: { width, height } } } });
-
-/**
  * Resize every token on the scene to its footprint at the scene's scale.
  * Cheap when nothing changed: only differing tokens are written. An entry of
  * the `sizing` set: it loads the size tables first and, where they did not
@@ -169,7 +194,7 @@ export const rescaleSceneTokens = battlemapSets.sizing.command(async (scene) => 
   if (!scene) return 0;
   const updates = [];
   for (const token of scene.tokens) {
-    const data = tokenSizeFigure.update(token, sizeForToken(token, scene));
+    const data = tokenSizeFigure.update(token, { size: sizeForToken(token, scene), frontage: frontageFor(token, scene) });
     if (data) updates.push({ _id: token.id, ...data });
   }
   if (updates.length) await scene.updateEmbeddedDocuments("Token", updates);
@@ -210,10 +235,10 @@ export const resetSelectedFootprints = battlemapSets.sizing.command(async () => 
     const token = placeable.document;
     if (token.getFlag(MODULE_ID, FLAG_FORMATION_ID)) continue;
     await token.update({ [`flags.${MODULE_ID}.${FLAG_FOOTPRINT}`]: unset(), [`flags.${MODULE_ID}.${FLAG_FOOTPRINT_LOCK}`]: unset() });
-    const size = sizeForToken(token);
     const stored = token._source ?? token;
-    const ends = size ?? { width: stored.width, height: stored.height };
-    const write = tokenSizeFigure.update(token, size) ?? (Number.isFinite(ends.width) && Number.isFinite(ends.height) ? stampOf(ends) : null);
+    const ends = sizeForToken(token) ?? { width: stored.width, height: stored.height };
+    const size = Number.isFinite(ends.width) && Number.isFinite(ends.height) ? { width: ends.width, height: ends.height } : null;
+    const write = tokenSizeFigure.update(token, { size, frontage: frontageFor(token, token.parent) }, { stamp: true });
     if (write) await token.update(write);
     count++;
   }
@@ -279,45 +304,88 @@ function moduleSized(token) {
   return same(stored, (token.baseActor ?? game.actors?.get?.(token.actorId))?.prototypeToken);
 }
 
+/** Whether two frontage figures say the same thing. */
+const sameFrontage = (a, b) => {
+  const key = (f) => JSON.stringify([f?.sizeKey ?? null, f?.squares?.w ?? null, f?.squares?.h ?? null, f?.squareFeet ?? null, f?.cite ?? null]);
+  return key(a) === key(b);
+};
+
 /**
- * A token's size on a scene that auto-scales: core's `width` and `height`,
- * stamped (`sizeStamp`) so a later write tells the module's size from a hand's.
- * A write of a size table (`frontage` or the square's worth) fits again the
- * tokens the module sized (`moduleSized`), on every auto-scaling scene (the
- * figure keeper); a token a hand sized, or one the module does not size, keeps its size, and
- * with the tables gone every token keeps the size it has.
+ * A token's size on a scene that auto-scales, and what the size tables said of
+ * its category. The value is `{size, frontage}`.
+ *
+ * `size` is core's `width` and `height`, stamped (`sizeStamp`) so a later write
+ * tells the module's size from a hand's. A write of a size table (`frontage`
+ * or the square's worth) fits again the tokens the module sized
+ * (`moduleSized`), on every auto-scaling scene (the figure keeper); a token a
+ * hand sized, or one the module does not size, keeps its size (`size` null).
+ *
+ * `frontage` is `FLAG_FRONTAGE`: the category's frontage, a square's worth and
+ * the page, which the not-to-scale mark's hover readout reads at rest
+ * (`footprintAtRest`), so a hover reads no table. It is stored for every judged
+ * token of an auto-scaling scene, a hand-sized one included, since that is the
+ * token the mark is for; a token of another scene stores none. With the tables
+ * gone every token keeps the size it has and the frontage is removed.
  */
 class TokenSizeFigure extends StoredFigure {
   id = "tokenSize";
 
-  version = 1;
+  /** The value carries the frontage, so a token stored before the figure had one draws none until the next GM `ready` stores it (the keeper reruns a figure whose version moved). */
+  version = 2;
 
   tables = { [SIZE_DOC]: [...SIZING_TABLES] };
 
-  absent = ABSENT.KEEP;
+  absent = ABSENT.STRIP;
+
+  /** The `sizing` set: the one document the figure reads. */
+  get set() {
+    return battlemapSets.sizing;
+  }
 
   targets() {
     return [...(game.scenes ?? [])].filter(autoScaleEnabled).flatMap((scene) => [...scene.tokens]);
   }
 
-  /** The size to fit the token to, or undefined where it keeps the one it has. */
+  /** The size to fit the token to (null where it keeps the one it has) and its frontage, or undefined where the token is not judged. */
   compute(token) {
-    const size = sizeForToken(token, token.parent);
-    return size && moduleSized(token) ? size : undefined;
+    const scene = token.parent;
+    if (!frameOf(token, scene)) return undefined;
+    return { size: moduleSized(token) ? sizeForToken(token, scene) : null, frontage: frontageFor(token, scene) };
   }
 
+  /** The size the token stores and its frontage, or undefined where it stores no frontage. */
   read(token) {
+    const frontage = token.getFlag(MODULE_ID, FLAG_FRONTAGE);
+    if (!frontage) return undefined;
     const { width, height } = token._source ?? token;
-    return { width, height };
+    return { size: { width, height }, frontage };
   }
 
-  /** The write of the size and its stamp, or null where `value` is none or the token stores it already. */
-  update(token, value) {
-    return value && changed(token, value) ? { ...value, ...stampOf(value) } : null;
+  /**
+   * The write of the size, its stamp (the nested flag a gather reads to tell
+   * the module's size from a hand's, which `updateSource` and `update` both
+   * take) and the frontage, or null where the token
+   * stores what `value` carries. `value` `undefined` removes the frontage and
+   * leaves the size. `stamp` writes the size's stamp though the size is stored
+   * already (a reset is the Judge saying "auto").
+   * @param {object} token
+   * @param {{size: {width: number, height: number}|null, frontage: object|null}|undefined} value
+   * @param {{stamp?: boolean}} [options]
+   */
+  update(token, value, { stamp = false } = {}) {
+    if (value === undefined) return token.getFlag(MODULE_ID, FLAG_FRONTAGE) ? { [`flags.${MODULE_ID}.${FLAG_FRONTAGE}`]: unset() } : null;
+    const { size, frontage } = value ?? {};
+    const sized = !!size && (stamp || changed(token, size));
+    const stored = !!frontage && !sameFrontage(token.getFlag(MODULE_ID, FLAG_FRONTAGE), frontage);
+    if (!sized && !stored) return null;
+    const flags = {};
+    if (sized) flags[FLAG_SIZE_STAMP] = { width: size.width, height: size.height };
+    if (stored) flags[FLAG_FRONTAGE] = frontage;
+    return { ...(sized ? { width: size.width, height: size.height } : {}), flags: { [MODULE_ID]: flags } };
   }
 
   differs(token, value) {
-    return !!value && changed(token, value);
+    return !!value && ((!!value.size && changed(token, value.size)) || (!!value.frontage && !sameFrontage(token.getFlag(MODULE_ID, FLAG_FRONTAGE), value.frontage)));
   }
 
   /** One write per scene. */
@@ -370,7 +438,7 @@ export function installTokenAutoScale() {
       if (options && isOurs(doc, scene)) options[MODULE_ID] = { ...options[MODULE_ID], [SIZE_LATER]: true };
       return;
     }
-    const data = tokenSizeFigure.update(doc, createdFit(doc, scene));
+    const data = tokenSizeFigure.update(doc, { size: createdFit(doc, scene), frontage: frontageFor(doc, scene) });
     if (data) doc.updateSource(data);
   });
   Hooks.on("createToken", async (doc, options, userId) => {
@@ -395,7 +463,7 @@ const sizeAfterLoad = battlemapSets.sizing.command(
     const stored = doc._source ?? doc;
     if (!scene?.tokens?.get(doc.id) || !autoScaleEnabled(scene)) return;
     if (stored.width !== width || stored.height !== height) return;
-    const data = tokenSizeFigure.update(doc, createdFit(doc, scene));
+    const data = tokenSizeFigure.update(doc, { size: createdFit(doc, scene), frontage: frontageFor(doc, scene) });
     if (data) await doc.update(data);
   },
   { refuse: refuseQuiet },
