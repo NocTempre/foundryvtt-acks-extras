@@ -882,14 +882,14 @@ export const TRADE_TAB_ACTIONS = {
   /** Open the purchase dialog for a catalog row. */
   async openPurchase(_event, target) {
     const row = catalogRow(this, target?.dataset?.key);
-    if (row) openPurchaseDialog(this.actor, row, actingTrader(this));
+    if (row) void openPurchaseDialog(this.actor, row, actingTrader(this));
   },
 
   /** Open the sell dialog for one of the acting trader's carried items. */
   async openSell(_event, target) {
     const trader = requireTrader(this);
     const item = trader?.items.get(target?.dataset?.itemId);
-    if (trader && item) openSellDialog(this.actor, trader, item);
+    if (trader && item) void openSellDialog(this.actor, trader, item);
   },
 
   /** Spend a further dedicated day searching this market. */
@@ -947,7 +947,7 @@ export const TRADE_TAB_ACTIONS = {
   /** Commission a catalog item's construction. */
   async openCommission(_event, target) {
     const row = catalogRow(this, target?.dataset?.key);
-    if (row) openCommissionDialog(this.actor, row, actingTrader(this));
+    if (row) void openCommissionDialog(this.actor, row, actingTrader(this));
   },
 
   /** Post a directed search for a catalog item the market cannot supply now. */
@@ -1065,7 +1065,7 @@ export const TRADE_TAB_ACTIONS = {
   /** Trade merchandise a solicitation opened. */
   async ventureTrade() {
     const trader = requireTrader(this);
-    if (trader) openVentureTradeDialog(this.actor, trader);
+    if (trader) void openVentureTradeDialog(this.actor, trader);
   },
 
   /**

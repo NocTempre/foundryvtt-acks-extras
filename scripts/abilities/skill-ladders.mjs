@@ -125,7 +125,7 @@ let installed = false;
 export function initLadders() {
   if (installed) return;
   installed = true;
-  refreshLadders();
+  void refreshLadders();
   for (const hook of ["createItem", "updateItem", "deleteItem"]) Hooks.on(hook, onItemChange);
   Hooks.on("ready", invalidateLadders);
 }

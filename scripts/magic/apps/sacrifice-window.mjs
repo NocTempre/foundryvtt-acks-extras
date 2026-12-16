@@ -124,10 +124,11 @@ export class SacrificeWindow extends WatchMixin(HandlebarsApplicationMixin(Appli
 
   /** @override */
   _onClose(options) {
-    super._onClose?.(options);
+    const closed = super._onClose?.(options);
     // Leave the registry, so the next press opens a window of its own.
     openWindows.delete(this.#actor.uuid);
     if (this.#actor.isOwner) void clearRecord(this.#actor);
+    return closed;
   }
 
   /* -------------------------------------------- */

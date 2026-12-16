@@ -612,7 +612,7 @@ function onRenderCharacterSheet(app, element) {
   btn.innerHTML = '<i class="fa-solid fa-arrow-up-right-dots"></i>';
   btn.addEventListener("click", (event) => {
     event.preventDefault();
-    openLevelUp(doc);
+    void openLevelUp(doc);
   });
   pick.insertAdjacentElement("afterend", btn);
 }

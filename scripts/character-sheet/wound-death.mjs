@@ -167,5 +167,7 @@ async function resolved({ card, actor }) {
  */
 export function registerWoundDeath() {
   registerWoundCards({ pressed: resolved, died: resolved });
-  onWorldTimeAdvanced(() => settleAll());
+  onWorldTimeAdvanced(() => {
+    void settleAll();
+  });
 }

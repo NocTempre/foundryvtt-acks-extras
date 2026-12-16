@@ -573,7 +573,7 @@ async function answerRefusals(location, employer, { lines, officerAnswer, office
   if (officerAnswer && !officerHired) refusalsOf.set(settled.officerCandidateId, [officerAnswer]);
   for (const [row, outcomes] of refusalsOf) await answerRow(location, employer, row, outcomes);
   if ([...refusalsOf.values()].some((outcomes) => outcomes.includes("tryAgain"))) {
-    ChatMessage.create({ content: tryAgainContent(employer), speaker: ChatMessage.getSpeaker({ actor: employer }) });
+    void ChatMessage.create({ content: tryAgainContent(employer), speaker: ChatMessage.getSpeaker({ actor: employer }) });
   }
 }
 
@@ -629,7 +629,7 @@ async function writeQueuedPress(location, employer, picks, settled, requesterId)
     return true;
   });
   if (!written) return { error: "not-available", stacks: [] };
-  ChatMessage.create({
+  void ChatMessage.create({
     content: game.i18n.format("ACKS-HENCHMEN.group.queuedChat", { employer: employer.name }),
     speaker: ChatMessage.getSpeaker({ actor: employer }),
   });
@@ -761,7 +761,7 @@ async function writeGroupHire(location, employer, picks, settled, requesterId) {
   }
 
   Hooks.callAll(HOOKS.ROSTER_CHANGED, { employer });
-  ChatMessage.create({
+  void ChatMessage.create({
     content: stacks.length || !officer
       ? game.i18n.format("ACKS-HENCHMEN.group.hiredChat", { employer: employer.name, group: group.name, stacks: stacks.length, total: group.system.totalCurrent })
       : game.i18n.format("ACKS-HENCHMEN.group.ledChat", { employer: employer.name, group: group.name, officer: officer.name }),

@@ -856,7 +856,7 @@ Hooks.once("ready", () => {
     expireTransientNotes().catch((err) => console.error(`${MODULE_ID} | incident marker expiry failed`, err));
   });
   // The startup sync waits to learn whether this window automates.
-  primaryGMSettled().then((primary) => {
+  void primaryGMSettled().then((primary) => {
     if (!primary) return;
     // Prune formations whose party actor is gone first, then sync the
     // environments of what remains.
@@ -1244,11 +1244,11 @@ const stashFor = (combat) =>
 
 Hooks.on("updateCombat", (combat, changes) => {
   if (!isPrimaryGM() || (changes.turn === undefined && changes.round === undefined)) return;
-  stashFor(combat);
+  void stashFor(combat);
 });
 
 Hooks.on("deleteCombat", () => {
-  if (isPrimaryGM()) syncKit();
+  if (isPrimaryGM()) void syncKit();
 });
 
 /* The system lifts a surprise on its own schedule, and a death takes the kit
@@ -1260,17 +1260,17 @@ for (const hook of ["createActiveEffect", "deleteActiveEffect"]) {
     if (!isPrimaryGM() || !kitStatusChange(effect)) return;
     const actor = effect.parent;
     if (!holdsMapperRole(actor)) return;
-    syncKit();
+    void syncKit();
     // From round 2 on, a lifted surprise is the cue to look again: it can land
     // after the new round's first turn is already the mapper's.
     if (effect.statuses.has(STATUS_SURPRISED)) {
-      for (const combat of game.combats ?? []) if ((combat.round ?? 0) >= 2 && combat.combatant?.actor === actor) stashFor(combat);
+      for (const combat of game.combats ?? []) if ((combat.round ?? 0) >= 2 && combat.combatant?.actor === actor) void stashFor(combat);
     }
   });
 }
 Hooks.on("updateActor", (actor, changes) => {
   if (!isPrimaryGM() || !foundry.utils.hasProperty(changes, "system.hp") || !holdsMapperRole(actor)) return;
-  syncKit();
+  void syncKit();
 });
 
 /* Whether a party is mapping reads the light where the mapper stands
@@ -1590,7 +1590,7 @@ Hooks.on("updateScene", (scene, changes) => {
   if (!isPrimaryGM()) return;
   if (!foundry.utils.hasProperty(changes, `flags.${MODULE_ID}.battlemap`) && !travel.sceneScaleChanged(changes)) return;
   for (const formation of Object.values(getFormations())) {
-    if (formation.sceneId === scene.id) adoptSceneSystem(formation.id, scene);
+    if (formation.sceneId === scene.id) void adoptSceneSystem(formation.id, scene);
   }
 });
 

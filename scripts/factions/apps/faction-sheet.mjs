@@ -565,7 +565,7 @@ export class FactionSheet extends PicksMixin(HandlebarsApplicationMixin(ActorShe
     for (const el of this.element.querySelectorAll("[data-strength]")) {
       el.addEventListener("change", (event) => {
         event.stopPropagation();
-        this.#onStrengthField(event.currentTarget);
+        void this.#onStrengthField(event.currentTarget);
       });
     }
   }

@@ -81,10 +81,10 @@ export function placePickerOf({ region, scenes, say, cls, afterMake, afterLink }
   group.querySelector(`.${cls}-select`).addEventListener("change", (ev) => {
     const uuid = ev.currentTarget.value;
     const actor = uuid ? game.actors.get(uuid.split(".")[1]) : null;
-    report(Promise.resolve(actor ? scenes.linkRegion(region, actor) : scenes.unlinkRegion(region)).then((done) => done !== false && afterLink?.()), "place link");
+    void report(Promise.resolve(actor ? scenes.linkRegion(region, actor) : scenes.unlinkRegion(region)).then((done) => done !== false && afterLink?.()), "place link");
   });
   group.querySelector(`.${cls}-new`)?.addEventListener("click", () => {
-    report(Promise.resolve(scenes.createLocationForRegion(region)).then((made) => made && afterMake?.()), "place create");
+    void report(Promise.resolve(scenes.createLocationForRegion(region)).then((made) => made && afterMake?.()), "place create");
   });
   return group;
 }
@@ -340,7 +340,7 @@ function mountRegionPlaceRow(app) {
     ev.stopPropagation();
     over(false);
     const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(ev);
-    report(dropOnRegionPlace({ region, scenes, data }).then(remount), "region place drop");
+    void report(dropOnRegionPlace({ region, scenes, data }).then(remount), "region place drop");
   });
 
   const anchor = tab.querySelector('[name="name"]')?.closest(".form-group");
@@ -417,7 +417,7 @@ export function installRegionPlaceRow() {
   Hooks.on("renderRegionConfig", (app) => mountRegionPlaceRow(app));
   Hooks.on("dropCanvasData", (canvasRef, data) => {
     if (data?.type === "Item" && data.uuid) {
-      report(dropOnMapPlace({ scene: canvasRef?.scene, data }), "map place drop");
+      void report(dropOnMapPlace({ scene: canvasRef?.scene, data }), "map place drop");
     }
     return true;
   });

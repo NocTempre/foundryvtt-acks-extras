@@ -555,7 +555,7 @@ export async function materializePendingHires(location) {
       else if (hired.error === "no-lib-groups") console.warn(`${MODULE_ID} | queued group hire failed (${hired.error}) — keeping in queue`, entry);
       else {
         drop(entry);
-        postToJudges({
+        void postToJudges({
           content: game.i18n.format("ACKS-HENCHMEN.group.queuedRefused", { employer: employer.name, reason: reasonText(hired.error) }),
           speaker: ChatMessage.getSpeaker({ actor: employer }),
         });
@@ -615,7 +615,7 @@ async function hireOrQueue({ location, candidateId, specialHireId, employer, out
       await location.update({ "system.market.pendingHires": queue, "system.market.marketLog": log });
     });
     if (candidateId) await updateCandidate(location, candidateId, { status: "reserved" });
-    ChatMessage.create({
+    void ChatMessage.create({
       content: game.i18n.format("ACKS-HENCHMEN.hire.queuedChat", { employer: employer.name }),
       speaker: ChatMessage.getSpeaker({ actor: employer }),
     });
@@ -635,7 +635,7 @@ async function handleBulkOutcome({ location, candidateId, employer, result, sign
   if (!applied) return;
   const { tally, split } = applied;
   if (tally.tryAgain) {
-    ChatMessage.create({
+    void ChatMessage.create({
       content: tryAgainContent(employer),
       speaker: ChatMessage.getSpeaker({ actor: employer }),
     });
@@ -677,7 +677,7 @@ async function handleOutcome({ location, candidateId, specialHireId, employer, r
     }
     case "tryAgain": {
       await pushRefusal("tryAgain");
-      ChatMessage.create({
+      void ChatMessage.create({
         content: tryAgainContent(employer),
         speaker: ChatMessage.getSpeaker({ actor: employer }),
       });

@@ -94,7 +94,8 @@ export function bindCardListeners(html) {
   const root = elementOf(html);
   if (!root) return;
   root.querySelectorAll(`[data-${MODULE_ID}-action]`).forEach((el) => {
-    el.addEventListener("click", async (event) => {
+    /** @param {Event} event */
+    const onClick = async (event) => {
       event.preventDefault();
       const action = el.dataset[`${MODULE_ID.replace(/-([a-z])/g, (_, c) => c.toUpperCase())}Action`];
       const handler = _handlers.get(action);
@@ -106,6 +107,9 @@ export function bindCardListeners(html) {
         /* leave empty */
       }
       await handler(payload, event);
+    };
+    el.addEventListener("click", (event) => {
+      void onClick(event);
     });
   });
 }

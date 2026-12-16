@@ -244,7 +244,7 @@ function injectSheetButton(app, element) {
       ev.preventDefault();
       ev.stopPropagation();
       try {
-        openInfluenceApp(actor);
+        void openInfluenceApp(actor);
       } catch (err) {
         console.error(`${MODULE_ID} | failed to open influence app`, err);
       }
@@ -330,9 +330,11 @@ function injectRelationships(app, element) {
         del.className = "item-control";
         del.innerHTML = '<i class="fas fa-trash"></i>';
         del.dataset.tooltip = game.i18n.localize("ACKS.Delete");
-        del.addEventListener("click", async (ev) => {
+        del.addEventListener("click", (ev) => {
           ev.stopPropagation();
-          if (await confirmDelete({ name: item.name })) item.delete();
+          void confirmDelete({ name: item.name }).then((confirmed) => {
+            if (confirmed) void item.delete();
+          });
         });
         controls.appendChild(del);
         row2.appendChild(controls);
@@ -377,7 +379,7 @@ Hooks.on("chatMessage", (_chatLog, message) => {
   const controlled = canvas?.tokens?.controlled?.[0]?.actor ?? null;
   const actor = controlled ?? game.user?.character ?? null;
   try {
-    openInfluenceApp(actor);
+    void openInfluenceApp(actor);
   } catch (err) {
     console.error(`${MODULE_ID} | failed to open influence app`, err);
   }

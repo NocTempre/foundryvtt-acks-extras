@@ -295,7 +295,7 @@ export async function recallMembers(formation, { members = formation.members } =
     // Collected while the bodies still stand, before the markers naming them
     // are cleared below: a stack's on the party's scene, all the anchor
     // reads; an individual's on whichever scene their token stands.
-    const bodies = member.deployedStack ? await deployedTokens(member, scene) : [ownToken(member)].filter(Boolean);
+    const bodies = member.deployedStack ? deployedTokens(member, scene) : [ownToken(member)].filter(Boolean);
     const wasStack = member.deployedStack;
     // A camp's sleep comes off first, so the token stashed below and the folded
     // deltas of a stack's bodies carry none of it, and a body inside the party

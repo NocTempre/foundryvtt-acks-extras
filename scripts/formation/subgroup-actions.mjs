@@ -144,7 +144,7 @@ export function bindGroups(app) {
     input.addEventListener("keydown", (event) => {
       if (event.key !== "Enter") return;
       event.preventDefault();
-      createFrom(app, input);
+      void createFrom(app, input);
     });
   }
 }

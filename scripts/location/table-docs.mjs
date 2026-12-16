@@ -269,7 +269,7 @@ function placeholderContent() {
  *
  * The single-entry path, for the browser's per-row Export button;
  * `materializeAll` batches the same decisions.
- * @returns {{uuid: string, kind: "journal", blank?: true}}
+ * @returns {Promise<{uuid: string, kind: "journal", blank?: true}>}
  */
 export async function exportEntry(entry) {
   // A table the engine wants but nothing has supplied exports as a BLANK page
@@ -327,7 +327,7 @@ export async function exportEntry(entry) {
  * sidebar holds materialized documents to rebuild there; an empty registry
  * gains no empty JournalEntry pack.
  * See docs/location/DECISIONS.md, "Materializing tables batches its writes, and stops saying `text`".
- * @returns {{exported: number, placeholders: number}}
+ * @returns {Promise<{exported: number, placeholders: number}>}
  */
 export async function materializeAll() {
   await classesPublished();

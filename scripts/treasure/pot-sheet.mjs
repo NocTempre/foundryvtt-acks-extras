@@ -481,17 +481,18 @@ export default class PotSheet extends RulesMixin(HandlebarsApplicationMixin(Docu
 
   /** @override */
   _onFirstRender(context, options) {
-    super._onFirstRender(context, options);
+    const rendered = super._onFirstRender(context, options);
     this.#userHook = Hooks.on("userConnected", () => {
       if (this.rendered) this.render();
     });
+    return rendered;
   }
 
   /** @override */
   _onClose(options) {
     if (this.#userHook !== null) Hooks.off("userConnected", this.#userHook);
     this.#userHook = null;
-    super._onClose(options);
+    return super._onClose(options);
   }
 
   /** @override */
@@ -530,8 +531,8 @@ export default class PotSheet extends RulesMixin(HandlebarsApplicationMixin(Docu
     if (root.dataset.choiceBound) return;
     root.dataset.choiceBound = "1";
     writeOnChange(root, (field) => {
-      if (field?.matches?.("[data-pot-party]")) setPotParty(this.document, field.value);
-      else if (this.document.isOwner && field?.matches?.("[data-deal-arms]")) setDealOption(this.document, "armsSetting", field.value);
+      if (field?.matches?.("[data-pot-party]")) void setPotParty(this.document, field.value);
+      else if (this.document.isOwner && field?.matches?.("[data-deal-arms]")) void setDealOption(this.document, "armsSetting", field.value);
     });
   }
 
@@ -561,8 +562,8 @@ export default class PotSheet extends RulesMixin(HandlebarsApplicationMixin(Docu
           // Zones nest and a drop bubbles through each: only the innermost answers.
           const zone = event.target.closest?.(ZONES);
           if (!zone || zone !== event.currentTarget) return;
-          if (zone.dataset.memberDrop) this.#onMemberDrop(event, zone.dataset.actorUuid);
-          else if (zone.dataset.acceptDrop === "deal" ? this.document.isOwner : game.user.isGM) this.#onDrop(event, zone.dataset.acceptDrop);
+          if (zone.dataset.memberDrop) void this.#onMemberDrop(event, zone.dataset.actorUuid);
+          else if (zone.dataset.acceptDrop === "deal" ? this.document.isOwner : game.user.isGM) void this.#onDrop(event, zone.dataset.acceptDrop);
         },
       },
     });

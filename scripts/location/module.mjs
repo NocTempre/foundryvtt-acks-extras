@@ -219,7 +219,7 @@ Hooks.once("ready", () => {
   if (game.system?.id !== "acks") return;
   // One window sweeps, since it creates actors and moves coin: the elected
   // primary GM, once known.
-  primaryGMSettled().then((primary) => {
+  void primaryGMSettled().then((primary) => {
     if (!primary) return;
     runVaultSweep().catch((err) => console.error(`${MODULE_ID} | vault sweep failed`, err));
     pruneEmptyLocations({ bornBefore: worldLaunchTime() }).catch((err) => console.error(`${MODULE_ID} | empty-location prune failed`, err));

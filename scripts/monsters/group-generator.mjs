@@ -598,7 +598,9 @@ export function installGroupGenerator() {
     button.className = "acks-extras-generator-open";
     button.innerHTML = `<i class="fa-solid fa-people-group" aria-hidden="true"></i> ${game.i18n.localize("ACKS-MONSTERS.generator.open")}`;
     button.dataset.tooltip = game.i18n.localize("ACKS-MONSTERS.generator.openTip");
-    button.addEventListener("click", () => openGroupGenerator());
+    button.addEventListener("click", () => {
+      void openGroupGenerator();
+    });
     (root.querySelector(".header-actions") ?? root.querySelector(".directory-header") ?? root).append(button);
   });
 

@@ -873,7 +873,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
 
   static async #onRecruit(_event, target) {
     const candidate = this.#candidate(target);
-    if (candidate) openRecruitDialog(this.actor, candidate.id);
+    if (candidate) void openRecruitDialog(this.actor, candidate.id);
   }
 
   /** Assemble available troops + an officer into one group. */
@@ -968,7 +968,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
 
   static async #onRecruitSpecial(_event, target) {
     const entry = this.#specialHire(target);
-    if (entry) openRecruitSpecial(this.actor, entry.id);
+    if (entry) void openRecruitSpecial(this.actor, entry.id);
   }
 
   static async #onRemoveSpecial(_event, target) {
@@ -1101,7 +1101,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
       results,
     });
     ui.notifications.info(game.i18n.format("ACKS-HENCHMEN.location.mixExported", { name: table.name }));
-    table.sheet.render(true);
+    void table.sheet.render({ force: true });
   }
 
   /* ====================================================================== */

@@ -136,7 +136,7 @@ export class RecipeEditor extends WatchMixin(HandlebarsApplicationMixin(Applicat
   /** @override */
   _onClose(options) {
     for (const [key, app] of OPEN) if (app === this) OPEN.delete(key);
-    super._onClose?.(options);
+    return super._onClose?.(options);
   }
 
   /** @override */

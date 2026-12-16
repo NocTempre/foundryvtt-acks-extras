@@ -415,9 +415,9 @@ function injectSkillUI(app, root, item) {
     group.innerHTML = `
       <label class="form-group__label" data-tooltip="${loc("audit.isSkillHint")}">${loc("audit.isSkill")}</label>
       <div class="form-group__fields"><input type="checkbox" ${skill ? "checked" : ""}/></div>`;
-    group.querySelector("input").addEventListener("change", async (event) => {
+    group.querySelector("input").addEventListener("change", (event) => {
       event.stopPropagation();
-      await item.setFlag(MODULE_ID, "isSkill", event.currentTarget.checked);
+      void item.setFlag(MODULE_ID, "isSkill", event.currentTarget.checked);
     });
     fieldSet.appendChild(group);
   }

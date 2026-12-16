@@ -117,5 +117,7 @@ async function settleAll(now) {
  * client. Called once at init.
  */
 export function registerBirthdays() {
-  onWorldTimeAdvanced((now) => settleAll(now));
+  onWorldTimeAdvanced((now) => {
+    void settleAll(now);
+  });
 }

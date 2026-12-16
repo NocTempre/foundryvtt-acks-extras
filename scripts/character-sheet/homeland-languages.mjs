@@ -235,7 +235,7 @@ export class HomelandLanguagesMenu extends RulesMixin(HandlebarsApplicationMixin
       if (select?.nodeType !== 1 || !select.matches("select[data-people]")) return;
       this.#draft.set(select.dataset.people, select.value);
       this.#focus = select.dataset.people;
-      this.render();
+      void this.render();
     });
   }
 

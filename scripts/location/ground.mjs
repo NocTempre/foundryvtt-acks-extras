@@ -271,7 +271,12 @@ function scheduleSweep(pile, delay) {
     pending.delete(pile.id);
     return sweepPile(pile).catch((err) => console.error(`${MODULE_ID} | ground pile sweep failed`, err));
   };
-  pending.set(pile.id, { run, timer: setTimeout(run, delay) });
+  pending.set(pile.id, {
+    run,
+    timer: setTimeout(() => {
+      void run();
+    }, delay),
+  });
 }
 
 /** Run every waiting sweep now. For a caller that must see the outcome of a delete. */

@@ -318,7 +318,7 @@ export function wireAge(element, actor) {
   const box = root?.querySelector('[name="age"]');
   const formula = button?.dataset.formula;
   if (!button || !box || !formula) return;
-  button.addEventListener("click", async () => {
+  const roll = async () => {
     button.disabled = true;
     try {
       const age = await rollStartingAge(actor, formula);
@@ -326,6 +326,9 @@ export function wireAge(element, actor) {
     } finally {
       button.disabled = false;
     }
+  };
+  button.addEventListener("click", () => {
+    void roll();
   });
 }
 

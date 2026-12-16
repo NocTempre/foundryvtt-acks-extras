@@ -155,7 +155,7 @@ export const beginTraining = henchmenSets.wages.command(async function beginTrai
   if (roleOfType(record?.rolled?.specialistType)?.role === "marshal" && record?.special?.trainsType !== type) {
     await trainer.setFlag(MODULE_ID, FLAG_RECORD, { special: { trainsType: type } });
   }
-  ChatMessage.create({
+  void ChatMessage.create({
     content: loc("beganChat", { trainer: trainer.name, count, type: typeText(type), group: group.name, until: until === null ? loc("noDate") : dateLabel(until) }),
     speaker: ChatMessage.getSpeaker({ actor: employer }),
   });
@@ -227,7 +227,7 @@ export const finishTraining = henchmenSets.wages.command(async function finishTr
   }
   await dressStack(group, key, row);
   const employer = employerOf(group);
-  ChatMessage.create({
+  void ChatMessage.create({
     content: loc("finishedChat", { count: n, type: typeText(type), group: group.name }),
     speaker: ChatMessage.getSpeaker({ actor: employer ?? undefined }),
   });
@@ -300,7 +300,7 @@ export const inspectUnit = henchmenSets.wages.command(async function inspectUnit
     await card.update({ "system.stacks": stacks });
   }
   const employer = employerOf(group);
-  ChatMessage.create({
+  void ChatMessage.create({
     content: loc("inspectedChat", { name: inspector.name, bodies: countText("troops", bodies), group: group.name, turns: countText("turns", figures.turns), bonus: figures.bonus > 0 ? `+${figures.bonus}` : String(figures.bonus), until: dateLabel(until) }),
     speaker: ChatMessage.getSpeaker({ actor: employer ?? undefined }),
   });

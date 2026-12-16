@@ -124,13 +124,13 @@ export function buildConstructionPanel(item, { editing = false, redraw = null } 
   const onChange = (node, handler) =>
     node.addEventListener("change", (ev) => {
       ev.stopPropagation();
-      guard(handler);
+      void guard(handler);
     });
   const onClick = (node, handler) =>
     node.addEventListener("click", (ev) => {
       ev.preventDefault();
       ev.stopPropagation();
-      guard(handler);
+      void guard(handler);
     });
 
   /** A dropdown — the control for "which ONE of these is it?". An option may be `disabled`. */

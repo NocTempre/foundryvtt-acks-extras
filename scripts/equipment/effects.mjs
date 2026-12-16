@@ -392,6 +392,7 @@ export async function syncLoadoutEffect(actor, loadout) {
       () => actor.effects.has(LOADOUT_EFFECT_ID),
     );
     if (made) return;
+    // eslint-disable-next-line require-atomic-updates -- reassigned from a fresh read of the effect the other writer made, not from the value read before the await
     existing = findLoadoutEffect(actor);
   }
   const stored = existing.flags?.[MODULE_ID]?.[LOADOUT_PARTS_FLAG] ?? [];

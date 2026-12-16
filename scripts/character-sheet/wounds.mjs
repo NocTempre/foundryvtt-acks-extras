@@ -184,16 +184,20 @@ export function indexCoreTables(json) {
 /** The index of core's tables, fetched once per client; null where the file could not be read. */
 let coreIndex;
 
-/** Fetch core's table file once and index it; a failure is remembered as null. */
-async function coreTables() {
-  if (coreIndex !== undefined) return coreIndex;
+/** Fetch core's table file and index it; a failure answers null. */
+async function loadCoreTables() {
   try {
     const res = await fetch(foundry.utils.getRoute(CORE_TABLES));
-    coreIndex = res.ok ? indexCoreTables(await res.json()) : null;
+    return res.ok ? indexCoreTables(await res.json()) : null;
   } catch (err) {
     console.warn(`${MODULE_ID} | core's wound tables could not be read; wounds record without a table key`, err);
-    coreIndex = null;
+    return null;
   }
+}
+
+/** Core's table index, loaded once; the load is shared, so two callers never fetch twice. */
+function coreTables() {
+  coreIndex ??= loadCoreTables();
   return coreIndex;
 }
 

@@ -932,12 +932,14 @@ export async function materializeTemplates(
   // Imports takes only the shelves. Built on first need, kept current by
   // `writeRow`.
   let sharedKeys = null;
-  const heldKeys = async () => (sharedKeys ??= await sharedPartKeys(!!shelves.items));
-  let sharedShelf;
-  const sharedHome = async () =>
-    sharedShelf === undefined
-      ? (sharedShelf = sharedFolder ?? (await defaultFolder(sharedFolderName(), shelves.items)))
-      : sharedShelf;
+  let sharedKeysLoad = null;
+  const heldKeys = () =>
+    (sharedKeysLoad ??= sharedPartKeys(!!shelves.items).then((keys) => {
+      sharedKeys = keys;
+      return keys;
+    }));
+  let sharedShelf = null;
+  const sharedHome = () => (sharedShelf ??= Promise.resolve(sharedFolder ?? defaultFolder(sharedFolderName(), shelves.items)));
 
   /**
    * The outcome of `planKitEntry` as a plan: a `reuse` becomes the document its

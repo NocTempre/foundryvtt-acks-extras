@@ -277,7 +277,7 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
         event.preventDefault();
         event.stopPropagation();
         const actorId = memberDropOf(event.dataTransfer?.getData("text/plain") ?? "");
-        if (actorId) this.#dropOn(actorId, zone.dataset.dropEntry, zone.dataset.dropLayer ?? null);
+        if (actorId) void this.#dropOn(actorId, zone.dataset.dropEntry, zone.dataset.dropLayer ?? null);
       });
     }
   }

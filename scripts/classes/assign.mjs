@@ -50,7 +50,7 @@ function onRenderCharacterSheet(app, element) {
         // The same window the picker opens, on the class that was dropped —
         // a drop is a choice of class, not a choice to skip every question
         // binding one asks.
-        openClassPickerFor(doc, dropped);
+        void openClassPickerFor(doc, dropped);
       },
       { capture: true },
     );
@@ -64,7 +64,7 @@ function onRenderCharacterSheet(app, element) {
   btn.innerHTML = '<i class="fa-solid fa-graduation-cap"></i>';
   btn.addEventListener("click", (event) => {
     event.preventDefault();
-    openClassPicker(doc);
+    void openClassPicker(doc);
   });
   input.insertAdjacentElement("afterend", btn);
 }

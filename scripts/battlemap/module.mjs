@@ -381,7 +381,7 @@ export function installSceneControls() {
       activeTool: TOOL_OFF,
       tools,
       onChange: (_event, active) => {
-        if (active) openAssistant();
+        if (active) void openAssistant();
         else session.disarm();
       },
     };
@@ -448,7 +448,9 @@ function installSceneConfigRow() {
       <p class="hint">${game.i18n.localize(`${LANG_PREFIX}.sceneConfig.${city ? "blockHint" : "hint"}`)}</p>`;
     anchor.after(group);
 
-    group.querySelector(".acks-extras-battlemap-open").addEventListener("click", () => openAssistant(scene));
+    group.querySelector(".acks-extras-battlemap-open").addEventListener("click", () => {
+      void openAssistant(scene);
+    });
     if (city) group.after(incidentsRow(scene));
   });
 }

@@ -353,7 +353,7 @@ function syncPrompt(formation) {
 export function evaluateRestPrompts() {
   const formations = getFormations();
   for (const formation of Object.values(formations)) syncPrompt(formation);
-  for (const app of foundry.applications.instances.values()) if (app instanceof RestPromptApp && !formations[app.formationId]) app.closeAuto();
+  for (const app of foundry.applications.instances.values()) if (app instanceof RestPromptApp && !formations[app.formationId]) void app.closeAuto();
 }
 
 /**

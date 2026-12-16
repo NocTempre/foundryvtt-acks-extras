@@ -312,18 +312,18 @@ export function castingStripElement(actor, app, { traditions = true } = {}) {
     const pip = event.target.closest(".acks-extras-classes-pip");
     if (pip) {
       event.preventDefault();
-      adjustPool(actor, pip.dataset.tradition, pip.dataset.slot, pip.classList.contains("spent") ? -1 : 1);
+      void adjustPool(actor, pip.dataset.tradition, pip.dataset.slot, pip.classList.contains("spent") ? -1 : 1);
       return;
     }
     const pt = event.target.closest(".acks-extras-classes-ptbtn");
     if (pt) {
       event.preventDefault();
-      adjustPool(actor, pt.dataset.tradition, "points", Number(pt.dataset.delta) || 0);
+      void adjustPool(actor, pt.dataset.tradition, "points", Number(pt.dataset.delta) || 0);
       return;
     }
     if (event.target.closest(".acks-extras-classes-rest")) {
       event.preventDefault();
-      bedRest(actor);
+      void bedRest(actor);
     }
   });
   return strip;

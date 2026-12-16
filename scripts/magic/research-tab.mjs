@@ -414,7 +414,7 @@ export function bindResearchTab(sheet) {
   for (const box of root.querySelectorAll("[data-research-facility]")) {
     box.addEventListener("change", (event) => {
       event.stopPropagation();
-      if (FACILITY_KEYS.includes(box.dataset.researchFacility)) write(researchApi.setFacility(location, box.dataset.researchFacility, numberOf(box.value)));
+      if (FACILITY_KEYS.includes(box.dataset.researchFacility)) void write(researchApi.setFacility(location, box.dataset.researchFacility, numberOf(box.value)));
     });
   }
   for (const box of root.querySelectorAll("[data-research-field]")) {
@@ -424,7 +424,7 @@ export function bindResearchTab(sheet) {
       if (!id) return;
       const path = box.dataset.researchField;
       const value = box.type === "checkbox" ? box.checked : box.type === "number" ? numberOf(box.value) : box.value.trim();
-      write(researchApi.update(location, id, foundry.utils.expandObject({ [path]: value })));
+      void write(researchApi.update(location, id, foundry.utils.expandObject({ [path]: value })));
     });
   }
   for (const box of root.querySelectorAll("[data-research-power-amount]")) {
@@ -449,7 +449,7 @@ export function bindResearchTab(sheet) {
       const id = projectIdOf(pick);
       const project = recordOf(location).projects.find((p) => p.id === id);
       if (!project || !pick.value) return;
-      write(researchApi.update(location, id, { assistants: [...project.assistants, pick.value] }));
+      void write(researchApi.update(location, id, { assistants: [...project.assistants, pick.value] }));
     });
   }
 

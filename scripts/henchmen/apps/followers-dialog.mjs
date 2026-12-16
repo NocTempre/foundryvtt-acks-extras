@@ -239,7 +239,7 @@ export async function openFollowersDialog(actor) {
     : game.i18n.localize("ACKS-HENCHMEN.followers.loyaltyDefault");
 
   const lines = results.map((r) => `<li>${r.text}</li>`).join("");
-  postToJudges({
+  void postToJudges({
     content: `<div class="acks-henchmen-card event-card"><header class="card-header"><h3>${game.i18n.format(
       "ACKS-HENCHMEN.followers.cardTitle",
       { name: esc(actor.name), class: esc(row.class) }

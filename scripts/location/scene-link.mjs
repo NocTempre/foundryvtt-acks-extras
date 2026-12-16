@@ -418,16 +418,21 @@ export function registerSceneConfigRow() {
     associateLabels(group);
 
     // Written immediately, not on form submit: a submit handler could only write the scene's half.
-    group.querySelector(".acks-extras-scene-place-select").addEventListener("change", async (ev) => {
-      const uuid = ev.currentTarget.value;
+    const relink = async (uuid) => {
       const actor = uuid ? game.actors.get(uuid.split(".")[1]) : null;
       if (uuid && !actor) return;
       const done = actor ? await linkScene(scene, actor) : await unlinkScene(scene);
       if (!done) app.render();
-    });
-    group.querySelector(".acks-extras-scene-place-new")?.addEventListener("click", async () => {
+    };
+    const createPlace = async () => {
       const made = await createLocationForScene(scene);
       if (made) app.render();
+    };
+    group.querySelector(".acks-extras-scene-place-select").addEventListener("change", (ev) => {
+      void relink(ev.currentTarget.value);
+    });
+    group.querySelector(".acks-extras-scene-place-new")?.addEventListener("click", () => {
+      void createPlace();
     });
   });
 }

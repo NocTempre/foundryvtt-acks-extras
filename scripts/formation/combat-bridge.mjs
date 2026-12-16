@@ -248,6 +248,7 @@ async function deployFor(combatant, tokenDoc, formationId) {
   // A fight no combat still holds is over: reform as its end would have, then
   // deploy afresh.
   if (await healIfOver(formation)) {
+    // eslint-disable-next-line require-atomic-updates -- reassigned from a fresh read of the record, not from the value read before the await
     formation = getFormation(formationId);
     if (!formation) return;
   }

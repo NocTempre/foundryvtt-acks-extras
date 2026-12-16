@@ -157,7 +157,7 @@ export function queueGroup(ctx, group, actorId) {
  * @param {(actorId: string) => boolean} [turn.endures] Who owes no rest.
  * @param {boolean} [turn.forcedRest] The Judge's own Rest: the turn rests whatever the plan says.
  * @param {(opts: {resting: boolean}) => Promise<*>} turn.spendTurn
- * @param {() => number} turn.turnOf The clock's turn after the spend.
+ * @param {() => number | Promise<number>} turn.turnOf The clock's turn after the spend.
  * @param {(plan: object) => Promise<*>} turn.writePlan
  * @param {(actorId: string) => object|null} turn.actorOf
  * @param {object} [turn.ctx] Passed to every activity; collects `groups`.

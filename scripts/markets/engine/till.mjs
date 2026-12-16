@@ -56,7 +56,7 @@ export const tillCoinCp = (location) => coinTotalCp(ownCoin(location));
  * Top the till up to its target, once per market month (watermarked). A till
  * ABOVE target is left alone — trade drains and gluts are real state, and
  * next month's refresh is the economy replenishing, not a reset.
- * @returns {{refreshed: boolean, addedGp?: number}}
+ * @returns {Promise<{refreshed: boolean, addedGp?: number}>}
  */
 export async function refreshTill(location, { force = false } = {}) {
   const market = location.system?.market;

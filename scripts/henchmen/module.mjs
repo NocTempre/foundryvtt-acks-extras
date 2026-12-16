@@ -214,7 +214,7 @@ Hooks.once("ready", () => {
   installUnitWage();
   registerInfluenceIntegration();
 
-  if (getSetting("autoRepairReferences")) sweepAtReady();
+  if (getSetting("autoRepairReferences")) void sweepAtReady();
 
   // The ready-time writers below run on the one window that automates, once
   // this window knows whether that is itself.
@@ -223,7 +223,7 @@ Hooks.once("ready", () => {
   // Adopt pre-existing henchmen the moment the module can see them, not on
   // the first time-advance: their wage clocks start from install day, so the
   // first prompt they ever appear in is an honest one month from now.
-  primary.then((yes) => {
+  void primary.then((yes) => {
     if (!yes) return;
     (async () => {
       for (const employer of allEmployers()) await enrollNewcomers(employer);
@@ -232,7 +232,7 @@ Hooks.once("ready", () => {
 
   // Hires accepted while no seat could create actors (players hiring with
   // no GM online) — materialize their queued actors now.
-  primary.then((yes) => {
+  void primary.then((yes) => {
     if (!yes) return;
     for (const location of game.actors.filter((a) => a.type === LOCATION_TYPE)) {
       materializePendingHires(location).catch((err) => console.error(`${MODULE_ID} | pending-hire sweep failed`, err));
@@ -298,8 +298,8 @@ Hooks.on("renderActorSheetV2", (app, element) => {
     button.addEventListener("click", (event) => {
       event.preventDefault();
       event.stopPropagation();
-      if (button.dataset.signing === "pay") payOwedSigningBonus(actor);
-      else if (button.dataset.signing === "forgive") forgiveSigningBonus(actor);
+      if (button.dataset.signing === "pay") void payOwedSigningBonus(actor);
+      else if (button.dataset.signing === "forgive") void forgiveSigningBonus(actor);
     });
   }
   // Pick class: a class roll that left the class to the Judge opens the
@@ -308,12 +308,14 @@ Hooks.on("renderActorSheetV2", (app, element) => {
   for (const button of root.querySelectorAll(".acks-extras-service [data-pick-class]")) {
     if (button.dataset.wired) continue;
     button.dataset.wired = "1";
-    button.addEventListener("click", async (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      if (!actor.isOwner) return;
+    const pickClass = async () => {
       const { openClassPicker } = await import("../classes/assign-app.mjs");
       await openClassPicker(actor);
+    };
+    button.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (actor.isOwner) void pickClass();
     });
   }
 });

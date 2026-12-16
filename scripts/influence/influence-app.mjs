@@ -1612,7 +1612,7 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
       flags: { [MODULE_ID]: { mode: this.#modeId, outcome, rollResult: result } },
     };
     if (this.#mode.secret) await postSecretThrow(message);
-    else postInChatMode(message);
+    else void postInChatMode(message);
 
     // The bribe a page priced, for the opener to collect: a gold row never
     // moves the roll, and an external page never moves the gold.
@@ -1743,10 +1743,10 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
         flags: { [MODULE_ID]: { influence: true, rollResult: result } },
       });
       const reveal = await foundry.applications.handlebars.renderTemplate(template, { ...result, attitudeOnly: true });
-      ChatMessage.create({ user: game.user.id, speaker, content: reveal, style: CONST.CHAT_MESSAGE_STYLES.OTHER });
+      void ChatMessage.create({ user: game.user.id, speaker, content: reveal, style: CONST.CHAT_MESSAGE_STYLES.OTHER });
     } else {
       const content = await foundry.applications.handlebars.renderTemplate(template, result);
-      postInChatMode({
+      void postInChatMode({
         user: game.user.id,
         speaker,
         content,

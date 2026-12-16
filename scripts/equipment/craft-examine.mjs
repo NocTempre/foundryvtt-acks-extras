@@ -72,7 +72,7 @@ export function examineThrowKey(copy, ar) {
 
 /** The abilities roller, loaded when first asked: its module needs Foundry's globals, which the readers above do not. */
 let rollerModule = null;
-const roller = async () => (rollerModule ??= await import("../abilities/ability-rolls.mjs"));
+const roller = () => (rollerModule ??= import("../abilities/ability-rolls.mjs"));
 
 /** Where in a sort a throw stands: an automatic one first, then the lowest figure of an "above" throw or the highest of a "below" one. */
 const orderOf = (verdict, type) => (verdict.outcome === "auto" ? -Infinity : type === "below" ? -verdict.target : verdict.target);

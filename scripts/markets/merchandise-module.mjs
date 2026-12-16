@@ -60,6 +60,6 @@ Hooks.once("init", () => {
 });
 
 Hooks.once("ready", () => {
-  reprime();
+  void reprime();
   for (const hook of ["createItem", "updateItem", "deleteItem"]) Hooks.on(hook, onMerchandiseChange);
 });

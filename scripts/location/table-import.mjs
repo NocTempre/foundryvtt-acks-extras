@@ -195,6 +195,7 @@ async function writeOne(doc, { tableId, table, codec }, { decision, claims, pack
   let folderId = null;
   const folder = async () => {
     const hasSubs = built.some((b) => b.subKey);
+    // eslint-disable-next-line require-atomic-updates -- a memo of the folder this import found or made; nothing else writes it
     folderId ??= (await ensureFolderIn(pack, "RollTable", [tableLabel(doc.id), ...(hasSubs ? [tableLabel(tableId)] : [])], { claims }))?.id ?? null;
     return folderId;
   };

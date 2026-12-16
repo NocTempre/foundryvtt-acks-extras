@@ -87,9 +87,9 @@ export function installPlaceClass() {
   const mine = (userId) => userId === game.userId;
   const settle = (place) => settlePlaceClass(place).catch((err) => console.error(`${MODULE_ID} | a place's market class could not be stored`, err));
   Hooks.on("createActor", (place, _options, userId) => {
-    if (place.type === LOCATION_TYPE && mine(userId) && place.system?.market?.urbanFamilies != null) settle(place);
+    if (place.type === LOCATION_TYPE && mine(userId) && place.system?.market?.urbanFamilies != null) void settle(place);
   });
   Hooks.on("updateActor", (place, changes, _options, userId) => {
-    if (place.type === LOCATION_TYPE && mine(userId) && touchesClass(changes)) settle(place);
+    if (place.type === LOCATION_TYPE && mine(userId) && touchesClass(changes)) void settle(place);
   });
 }

@@ -81,7 +81,7 @@ import { heldDieTip } from "./weapon-figures.mjs";
  * Core already ships all of these items, so we annotate in place rather than
  * duplicate them into our own packs.
  *
- * @returns {string|null} the profile key applied, or null if nothing was stamped
+ * @returns {Promise<string|null>} the profile key applied, or null if nothing was stamped
  */
 export async function annotateItem(item) {
   if (!item) return null;

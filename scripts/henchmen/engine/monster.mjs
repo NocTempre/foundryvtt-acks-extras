@@ -182,12 +182,12 @@ export const hireMonster = henchmenSets.pay.command(async function hireMonster(m
 
   if (opts.irrefusableOutcome === "betrayal" || opts.irrefusableOutcome === "escape") {
     // GM-only truth: the acceptance is feigned; blind from a Player's seat, which the roll can be made on.
-    postToJudges({
+    void postToJudges({
       content: game.i18n.format(`ACKS-HENCHMEN.monster.feigned.${opts.irrefusableOutcome}`, { name: monster.name }),
       blind: !game.user.isGM,
     });
   }
-  ChatMessage.create({
+  void ChatMessage.create({
     content: game.i18n.format("ACKS-HENCHMEN.hire.hiredChat", {
       name: monster.name,
       employer: employer.name,

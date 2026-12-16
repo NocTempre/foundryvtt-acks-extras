@@ -53,7 +53,7 @@ function onRenderCharacterSheet(app, element) {
   btn.innerHTML = '<i class="fa-solid fa-dice"></i>';
   btn.addEventListener("click", (event) => {
     event.preventDefault();
-    reopenChargen(doc);
+    void reopenChargen(doc);
   });
   // Placed after the picker and any level-up control: the destructive one is last.
   const row = pick.parentElement;

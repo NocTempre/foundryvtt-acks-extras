@@ -960,11 +960,13 @@ async function processLocationNow(location, currentTime) {
         }
       }
     }
+    /* eslint-disable require-atomic-updates -- the anchor is set from the clock, never from the value read before the awaits */
     if (!anchored) {
       monthAnchorTime = calStart ?? currentTime;
     } else if (calStart != null) {
       monthAnchorTime = calStart;
     }
+    /* eslint-enable require-atomic-updates */
     const month = await rollMonth(location, monthAnchorTime, currentTime);
     // Replaced directed results (monthLong) belong to the ENDED month and
     // expire with it: the new month's pool is the whole market.

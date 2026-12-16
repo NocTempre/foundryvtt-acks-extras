@@ -236,13 +236,16 @@ function changeOf(control) {
 export function bindKeyingRail(app) {
   const rail = app.element?.querySelector?.(".acks-extras-keying");
   if (!rail) return;
-  writeOnChange(rail, async (control) => {
+  const writeField = async (control) => {
     const what = changeOf(control);
     if (!what) return;
     const id = idOf(control);
     const wrote = await change(app, id, what);
     spendPicks(rail, [control.dataset.pick]);
     if (!wrote) app.render();
+  };
+  writeOnChange(rail, (control) => {
+    void writeField(control);
   });
   for (const zone of rail.querySelectorAll("[data-key-drop]")) {
     zone.addEventListener("dragover", (event) => {

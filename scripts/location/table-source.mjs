@@ -382,7 +382,9 @@ async function settle() {
 /** Starts (or restarts) the debounce. */
 const later = () => {
   clearTimeout(timer);
-  timer = setTimeout(settle, DEBOUNCE_MS);
+  timer = setTimeout(() => {
+    void settle();
+  }, DEBOUNCE_MS);
 };
 
 /**

@@ -176,7 +176,7 @@ export function isVulnerable(material, damageType, materials = itemLossMaterials
  */
 export function categoryOf(item, loadout) {
   const explicit = item.getFlag?.(MODULE_ID, ITEM_FLAGS.LOSS_CATEGORY);
-  if (explicit) return String(explicit);
+  if (explicit && typeof explicit === "string") return explicit;
 
   if ((loadout.handShields ?? []).some((s) => s.id === item.id)) return "shieldInHand";
   if (loadout.armor?.id === item.id) return "armour";

@@ -809,7 +809,7 @@ export function createFullMonsterSheet(Base) {
       const item = id ? this.actor.items.get(id) : null;
       if (typeof item?.use !== "function") return;
       const options = { skipDialog: skipDialogFor(event) };
-      if (item.type === "spell") useWithBusy(item, target, options);
+      if (item.type === "spell") void useWithBusy(item, target, options);
       else void item.use(options);
     }
 

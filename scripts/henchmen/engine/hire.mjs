@@ -731,7 +731,7 @@ export const hireHere = henchmenSets.recruit.command(async function hireHere(loc
   // The stored record, which carries a bonus left owed after it was built.
   Hooks.callAll(HOOKS.HIRED, { employer, actor, location, record: actor.getFlag(MODULE_ID, FLAG_RECORD) ?? null, candidate });
   Hooks.callAll(HOOKS.ROSTER_CHANGED, { employer });
-  ChatMessage.create({
+  void ChatMessage.create({
     content: game.i18n.format("ACKS-HENCHMEN.hire.hiredChat", {
       name: actor.name,
       employer: employer.name,

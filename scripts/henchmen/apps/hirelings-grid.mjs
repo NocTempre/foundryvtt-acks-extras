@@ -98,7 +98,7 @@ function onMonsterAction(ev, employer) {
       actor.rollMorale?.({ event: ev });
       break;
     case "acksHmMonDelete":
-      dismissMonster(employer, actor);
+      void dismissMonster(employer, actor);
       break;
   }
 }

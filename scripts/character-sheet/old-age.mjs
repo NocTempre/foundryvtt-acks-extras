@@ -381,10 +381,14 @@ const settlesOnStep = (actor) => {
  */
 export function registerOldAge() {
   Hooks.on("updateActor", (actor, changes) => {
-    if (touchesAge(changes)) settleOldAge(actor);
+    if (touchesAge(changes)) void settleOldAge(actor);
   });
-  Hooks.on("createActor", (actor) => settleOldAge(actor));
-  onWorldTimeAdvanced(() => settleAll(settlesOnStep));
+  Hooks.on("createActor", (actor) => {
+    void settleOldAge(actor);
+  });
+  onWorldTimeAdvanced(() => {
+    void settleAll(settlesOnStep);
+  });
   Hooks.once("ready", async () => {
     try {
       await installOldAge();

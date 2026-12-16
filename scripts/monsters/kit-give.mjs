@@ -398,6 +398,7 @@ export async function giveToBody(group, stackKey, memberKey, bundle, { by = "han
   if (!member) return refused("noBody");
   if (member.state !== "materialized") return refused("out");
   if (member.kit?.ref) await takeOffBody(group, stackKey, member.key);
+  // eslint-disable-next-line require-atomic-updates -- a fresh read of the member after its kit came off, not a value derived from the stale one
   member = group.system.stackOf(stackKey).roster.find((m) => m.key === member.key);
 
   const facts = stackFacts(stack);

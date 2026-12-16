@@ -791,6 +791,7 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
   const resolving = turnMoment === MOMENT.resolve && Boolean(declaration.valid);
   // A declaration stored with a tradition is read through it again; a record without one resolves under the tradition the world gave.
   const declaredThrough = resolving ? (declaration.valid.pending?.tradition ?? null) : null;
+  // eslint-disable-next-line require-atomic-updates -- a fresh read of the world under the declared tradition, not derived from the stale one
   if (declaredThrough && declaredThrough !== world.tradition?.key) world = await deps.read(spell, { ...options, tradition: declaredThrough });
   // A declaration being resolved answers for itself (below), invocation level included, and the context starts from it.
   const declared = resolving ? answerFromPending(declaration.valid.pending) : null;
@@ -994,6 +995,7 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
   // What the seat's answer names is held to the world as the stored one is: a missing document is dropped.
   if (answer.procedure && BUCKETS_KEY in answer.procedure) answer = { ...answer, procedure: { ...answer.procedure, [BUCKETS_KEY]: await withoutMissing(answer.procedure, deps.holds) } };
   // The bucket may have changed while the dialog was open, and a cast reads the seat's targets as they stand now. A declaration that fits keeps the seat it declared.
+  // eslint-disable-next-line require-atomic-updates -- a fresh read of the bucket after the dialog, not derived from the stale seat
   if (!storedFits) seat = readSeat();
 
   // A summoning's pick: the answer's own, else the declaration's, else the shelf prompt. A cancel ends the cast with nothing spent.

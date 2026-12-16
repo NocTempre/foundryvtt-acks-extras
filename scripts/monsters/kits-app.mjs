@@ -122,7 +122,7 @@ export class KitsWindow extends WatchMixin(HandlebarsApplicationMixin(Applicatio
   /** @override */
   _onClose(options) {
     OPEN.delete(this.#group.uuid);
-    super._onClose?.(options);
+    return super._onClose?.(options);
   }
 
   /** What a change in the window's own fields sets; the window draws again from it. */

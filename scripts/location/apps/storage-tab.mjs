@@ -167,7 +167,9 @@ function injectTab(app, root, actor, html, picks) {
   section.innerHTML = html;
   restorePicks(section, picks);
   sections[sections.length - 1].after(section);
-  section.addEventListener("click", (event) => onAction(event, actor));
+  section.addEventListener("click", (event) => {
+    void onAction(event, actor);
+  });
 }
 
 /** The tab is gone this render; if it was showing, put the sheet somewhere real. */

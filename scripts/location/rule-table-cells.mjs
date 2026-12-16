@@ -53,7 +53,8 @@ export function cellText(column, value) {
   if (isBlank(value)) return "";
   if (column?.type === "json") return typeof value === "string" && !parsesAsJson(value) ? value : JSON.stringify(value);
   if (typeof value === "string") return value;
-  return typeof value === "object" ? JSON.stringify(value) : String(value);
+  if (typeof value === "object") return JSON.stringify(value);
+  return typeof value === "number" || typeof value === "boolean" || typeof value === "bigint" ? String(value) : "";
 }
 
 /**

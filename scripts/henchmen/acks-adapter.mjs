@@ -160,7 +160,7 @@ export async function spendGold(actor, gp, reason, { chat = true, to = null, at 
     }
   }
   if (chat) {
-    postToJudges({
+    void postToJudges({
       content: game.i18n.format("ACKS-HENCHMEN.gold.spent", { name: actor.name, gp: gpText(gp), reason }),
       speaker: ChatMessage.getSpeaker({ actor }),
     });

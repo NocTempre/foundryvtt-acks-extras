@@ -134,9 +134,9 @@ const settleUnitWage = henchmenSets.unit.command(async function settleUnitWage(c
 export function installUnitWage() {
   const settle = (card) => settleUnitWage(card).catch((err) => console.error(`${MODULE_ID} | a unit's wage could not be stored`, err));
   Hooks.on("createActor", (card, _options, userId) => {
-    if (card.type === GROUP_ACTOR_TYPE && userId === game.userId && card.system?.stacks?.length) settle(card);
+    if (card.type === GROUP_ACTOR_TYPE && userId === game.userId && card.system?.stacks?.length) void settle(card);
   });
   Hooks.on("updateActor", (card, changes, _options, userId) => {
-    if (card.type === GROUP_ACTOR_TYPE && userId === game.userId && changes?.system && ("stacks" in changes.system || "unit" in changes.system)) settle(card);
+    if (card.type === GROUP_ACTOR_TYPE && userId === game.userId && changes?.system && ("stacks" in changes.system || "unit" in changes.system)) void settle(card);
   });
 }

@@ -1102,11 +1102,12 @@ export default class BattlemapAssistant extends RulesMixin(HandlebarsApplication
   }
 
   _onClose(options) {
-    super._onClose(options);
+    const closed = super._onClose(options);
     this.#unsubscribe?.();
     this.#unsubscribe = null;
     // Nothing is disarmed here — closing the panel is not a statement about
     // the canvas; leaving the Battlemap control group is what disarms.
+    return closed;
   }
 
   /* -------------------------------------------- */

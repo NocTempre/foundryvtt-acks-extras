@@ -481,7 +481,7 @@ export class PartySheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
   _onClickTab(event) {
     const tab = event.target?.dataset?.tab;
     if (tab && this.panelHidden) {
-      this.#showTab(tab);
+      void this.#showTab(tab);
       return;
     }
     super._onClickTab(event);

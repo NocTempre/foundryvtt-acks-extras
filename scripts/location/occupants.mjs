@@ -363,6 +363,7 @@ async function placeOnce(place, { scene, picks, anchor, hidden = true, side = SI
         }
         const plan = planCreature(row, pick);
         if (!group) {
+          // eslint-disable-next-line require-atomic-updates -- both are this call's own locals, set once
           group = made = await createEncounterGroup({ name: place.name, img: place.img ?? "", flags: { [MODULE_ID]: { [OCCUPANTS_FLAG]: place.uuid } } });
           if (!group) return { ok: false, reason: "failed" };
         }

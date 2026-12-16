@@ -109,7 +109,7 @@ function refuse(key, data) {
 
 /** Whisper a line to the Judges and the player it concerns. */
 function announce(user, content, actor = null) {
-  ChatMessage.create({
+  void ChatMessage.create({
     content,
     speaker: actor ? ChatMessage.getSpeaker({ actor }) : undefined,
     whisper: [...new Set([...gmIds(), user?.id].filter(Boolean))],

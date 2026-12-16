@@ -1754,11 +1754,11 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
   }
 
   static #onClassPick() {
-    openClassPicker(this.actor);
+    void openClassPicker(this.actor);
   }
 
   static #onClassReopen() {
-    reopenChargen(this.actor);
+    void reopenChargen(this.actor);
   }
 
   static #onClassOpen() {
@@ -1766,7 +1766,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
   }
 
   static #onLevelUp() {
-    openLevelUp(this.actor);
+    void openLevelUp(this.actor);
   }
 
   static #onLegacy() {
@@ -1790,7 +1790,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     if (typeof item?.use !== "function") return;
     // The system's `use` on a spell counts the casting and shows its card. A row under a list's heading names that list, so a spell on two lists spends the slot of the one it was pressed under. The control shows a busy mark while the cast window is not yet open, and a second press then is ignored.
     const tradition = target.closest("[data-item-id]")?.dataset?.tradition;
-    useWithBusy(item, target, { skipDialog: skipDialogFor(event), ...(tradition ? { tradition } : {}) });
+    void useWithBusy(item, target, { skipDialog: skipDialogFor(event), ...(tradition ? { tradition } : {}) });
   }
 
   /** A summoning spell's Dismiss: every creature its casts left standing on the scene the party cell counts on, riding in a party token included. */
