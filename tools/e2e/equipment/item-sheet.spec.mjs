@@ -137,8 +137,8 @@ test("a container's Contents tab counts a stack above one and a coin always", QU
 });
 
 /** A character holding two equipped melee weapons, which is fighting with two weapons; the first weapon is answered. */
-async function twoWeapons(ledger, tag, details = {}) {
-  const owner = await ledger.create("Actor", { name: `Style owner ${tag}`, type: "character", system: Object.keys(details).length ? { details } : {} });
+async function twoWeapons(ledger, tag, details = {}, effects = []) {
+  const owner = await ledger.create("Actor", { name: `Style owner ${tag}`, type: "character", system: Object.keys(details).length ? { details } : {}, effects });
   const blade = (n) => ledger.create("Item", { name: `Style blade ${n} ${tag}`, type: "weapon", system: { melee: true, equipped: true } }, { parent: owner.uuid });
   const weapon = await blade("one");
   await blade("two");
@@ -162,10 +162,12 @@ async function styleRow(judge, weapon) {
 
 test("the style row names the style by its label and its source by what trains it", STYLE, async ({ judge, ledger }) => {
   const tag = tagOf();
-  const { owner, weapon } = await twoWeapons(ledger, tag);
+  // A character with no training record is unrestricted, so the record trains one weapon alone.
+  const single = { name: `Single training ${tag}`, changes: [{ key: `${FLAGS}.styleProficient`, type: "add", value: "single", priority: 20 }] };
+  const { owner, weapon } = await twoWeapons(ledger, tag, {}, [single]);
   const { sheet, says } = await styleRow(judge, weapon);
 
-  // Nothing trains two weapons: untrained, and no class grants it.
+  // A record that does not train two weapons: untrained, and no class grants it.
   await says("styleUntrained", label(`${SHEET}src.noClass`));
 
   // An effect that trains the style: trained, tagged Proficiency.
