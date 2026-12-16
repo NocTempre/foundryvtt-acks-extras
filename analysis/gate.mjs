@@ -1,0 +1,128 @@
+// @ts-check
+/**
+ * The static-analysis stage of the commit gate, run from the repository root
+ * (`npm run analyze`). It runs the tools as they come and judges nothing itself:
+ *
+ * - ESLint over the `.mjs` files the change writes, where a finding the bulk
+ *   suppressions file records for that file and rule passes and a new one fails.
+ * - The TypeScript type check over the whole program, which reports every file
+ *   that opens with `// @ts-check`.
+ * - A file the change adds opens with `// @ts-check`, so it is checked from
+ *   its first commit.
+ *
+ *   node analysis/gate.mjs [<path> ...]   the paths named, or else what the change writes
+ *   node analysis/gate.mjs --tally        findings left, by subsystem
+ *
+ * What the change writes is the index against `ACKS_GATE_BASE` (the commit
+ * tool sets it to the base it gates on), or against HEAD.
+ */
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+
+const ROOT = path.resolve(import.meta.dirname, "..");
+const HERE = path.relative(ROOT, import.meta.dirname).replaceAll("\\", "/");
+const ESLINT = path.join(import.meta.dirname, "node_modules/eslint/bin/eslint.js");
+const TSC = path.join(import.meta.dirname, "node_modules/typescript-native/bin/tsc");
+const SUPPRESSIONS = `${HERE}/eslint-suppressions.json`;
+/** The trees ESLint and the type check read; `vendor/` is code the module ships and did not write. */
+const SOURCE = /^(?:(?:scripts|tools|\.claude)\/(?!.*\/vendor\/).*|analysis\/[^/]+)\.mjs$/u;
+/** A file's opening line, after a shebang where one stands first. */
+const CHECKED = /^(?:#![^\n]*\n)?\/\/ @ts-check\r?\n/u;
+/** 256 MiB of a child's output. */
+const BUFFER = 268_435_456;
+
+/**
+ * Run a command from the root, its output passed through.
+ *
+ * @param {string[]} args
+ * @returns {number} its exit status, 1 where it was killed.
+ */
+function run(args) {
+  return spawnSync(process.execPath, args, { cwd: ROOT, stdio: "inherit" }).status ?? 1;
+}
+
+/**
+ * Run git from the root.
+ *
+ * @param {string[]} args
+ */
+function git(args) {
+  return spawnSync("git", args, { cwd: ROOT, encoding: "utf8", maxBuffer: BUFFER }).stdout.split("\n").filter(Boolean);
+}
+
+/**
+ * The type check's findings, by the path it names.
+ *
+ * @param {string} config
+ * @returns {Map<string, number>}
+ */
+function typeFindings(config) {
+  const out = spawnSync(process.execPath, [TSC, "-p", config, "--pretty", "false"], { cwd: ROOT, encoding: "utf8", maxBuffer: BUFFER }).stdout;
+  /** @type {Map<string, number>} */
+  const counts = new Map();
+  for (const match of out.matchAll(/^(?<file>[^(\n]+)\(\d+,\d+\): error TS/gmu)) {
+    const file = path.relative(ROOT, path.resolve(ROOT, match.groups?.["file"] ?? "")).replaceAll("\\", "/");
+    counts.set(file, (counts.get(file) ?? 0) + 1);
+  }
+  return counts;
+}
+
+/**
+ * Add a count to its subsystem's total: `scripts/<feature>`, else the top folder.
+ *
+ * @param {Map<string, number>} totals
+ * @param {string} file
+ * @param {number} count
+ */
+function addTo(totals, file, count) {
+  const parts = file.split("/");
+  const key = parts[0] === "scripts" && parts.length > 2 ? `${parts[0]}/${parts[1]}` : (parts[0] ?? file);
+  totals.set(key, (totals.get(key) ?? 0) + count);
+}
+
+/** Print the findings left: the lint findings recorded, and every type finding the strict whole-program check reports. */
+function tally() {
+  /** @type {unknown} */
+  const parsed = JSON.parse(fs.readFileSync(path.join(ROOT, SUPPRESSIONS), "utf8"));
+  const recorded = /** @type {Record<string, Record<string, { count: number }>>} */ (parsed);
+  /** @type {Map<string, number>} */
+  const lint = new Map();
+  for (const [file, rules] of Object.entries(recorded)) {
+    addTo(lint, file, Object.values(rules).reduce((sum, rule) => sum + rule.count, 0));
+  }
+  const tracked = new Set(git(["ls-files", "--", "scripts", "tools", ".claude", HERE]));
+  /** @type {Map<string, number>} */
+  const types = new Map();
+  for (const [file, count] of typeFindings(`${HERE}/tsconfig.full.json`)) {
+    if (SOURCE.test(file) && tracked.has(file)) addTo(types, file, count);
+  }
+  const keys = [...new Set([...lint.keys(), ...types.keys()])].sort();
+  for (const key of keys) console.log(`${key}\tlint ${lint.get(key) ?? 0}\ttypes ${types.get(key) ?? 0}`);
+  const sum = (/** @type {Map<string, number>} */ map) => [...map.values()].reduce((a, b) => a + b, 0);
+  console.log(`total\tlint ${sum(lint)}\ttypes ${sum(types)}`);
+}
+
+/** Run the stage; answer its exit status. */
+function gate() {
+  if (!fs.existsSync(ESLINT) || !fs.existsSync(TSC)) {
+    console.error(`analyze: ${HERE}/node_modules is not installed; run \`npm ci\` in ${HERE}/ (Node 22.22 or later)`);
+    return 1;
+  }
+  const named = process.argv.slice(2);
+  const base = process.env["ACKS_GATE_BASE"] ?? "HEAD";
+  const written = named.length ? named : git(["diff", "--cached", "--name-only", "--no-renames", "--diff-filter=AM", base]);
+  const added = named.length ? [] : git(["diff", "--cached", "--name-only", "--no-renames", "--diff-filter=A", base]);
+  const files = written.filter((file) => SOURCE.test(file));
+  const unchecked = added.filter((file) => SOURCE.test(file) && !CHECKED.test(fs.readFileSync(path.join(ROOT, file), "utf8")));
+  for (const file of unchecked) console.error(`${file}: a new file opens with \`// @ts-check\``);
+  console.log(`lint: ${files.length} file(s) the change writes`);
+  const lint = files.length ? run([ESLINT, "--config", `${HERE}/eslint.config.mjs`, "--suppressions-location", SUPPRESSIONS, "--pass-on-unpruned-suppressions", "--max-warnings", "0", ...files]) : 0;
+  const checked = git(["ls-files", "--", "scripts", "tools", ".claude", HERE]).filter((file) => SOURCE.test(file) && fs.existsSync(path.join(ROOT, file)) && CHECKED.test(fs.readFileSync(path.join(ROOT, file), "utf8")));
+  console.log(`types: ${checked.length} file(s) open with // @ts-check`);
+  const types = run([TSC, "-p", `${HERE}/tsconfig.json`, "--pretty", "false"]);
+  return unchecked.length || lint || types ? 1 : 0;
+}
+
+if (process.argv[2] === "--tally") tally();
+else process.exitCode = gate();

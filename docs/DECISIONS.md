@@ -1109,3 +1109,20 @@ The owner: "It would be nice to be able to manage (start stop pause check commit
 **Rejected.** A link that opens one session: the app's only such link imports the transcript as a second session, so two would write one file. Keeping each session's message token on disk so the daemon could wake it: a credential outside the process it was given to.
 
 **Cost.** One more process on every tool call, about 0.2 s measured on a busy machine. A command already running is not interrupted by Pause or Stop.
+
+## 2026-12-16 — Static analysis is a gate stage, at the tools' strictest, with today's findings recorded
+
+The owner: "Even style static analysis should be run. Full variable typing. Basically as strict as possible." "No shortcuts, this is an audit, trying to clean up tech debt. Once everything is analyzed and correctly typed it should be much faster." "These should be already mature tools."
+
+**Ruled.**
+
+- **The tools** are ESLint 10 with every core rule, typescript-eslint's strict and stylistic sets with types, `@stylistic` and `eslint-plugin-jsdoc`, and TypeScript 7 strict over the JavaScript, with Foundry's community types (`fvtt-types`) and types generated from the ACKS system's schemas. They live in `analysis/` with their own install, since the release runs `npm ci` on Node 20 and the JSDoc plugin needs 22.22. The code stays `.mjs`, typed in JSDoc. A rule is loosened in `analysis/eslint.config.mjs` only where it contradicts another rule or what Foundry makes a module write, and the group says which.
+- **The gate** runs `npm run analyze` as its own stage after `validate:lang`. ESLint reads the `.mjs` files the change writes, and a finding passes only while the file's count for that rule stays within what `analysis/eslint-suppressions.json` records. The type check reads the whole program and reports each file that opens with `// @ts-check`, and a file a change adds must open with it. Example: a change that adds an unawaited promise to `importer/importing/target.mjs` is refused, and so is a new file without `// @ts-check`.
+- **The record is the clean-up's list.** Each file that is cleaned leaves it and gains `// @ts-check`. The record is deleted once it is empty. A finding is closed by a correct type or a correct fix, never by `any`, a cast that hides it, or a disable comment without a reason.
+- **Every variable is typed.** This supersedes the doctrine line that asked for `@param` and `@returns` "only where the type is not obvious" (`.claude/rules/docs-doctrine.md`). A line that only types something is not counted against the comment limit.
+
+**Measured.** There are 305,134 lint findings in 1,774 of 1,857 files, recorded in 322 s, and 98,521 type findings with every file checked (`node analysis/gate.mjs --tally`). The whole-program check did not finish before `importedActor`'s return was typed and takes 18 s after. Of 20 sampled December commits that wrote source, 18 would have been refused, 17 of them by a rule outside the `no-unsafe-*` family that typing clears, and 5 added a file without `// @ts-check`.
+
+**Rejected.** A home-made analyzer: "Why are you writing an analyzer? These should be already mature tools". Converting to TypeScript. `// @ts-nocheck` on every file not yet clean, which writes 1,300 files other sessions are changing. Linting the whole tree in the gate, which takes 322 s.
+
+**Cost.** A finding is counted, not located, so a new one passes where the same change fixes another of the same rule in the same file. Lint reads only the files a change writes, so a better type in one file can raise a count in a file that imports it and the next change there pays for it; the clean-up records those importers again. Most commits written the way December's were would now be refused.

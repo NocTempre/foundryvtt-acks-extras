@@ -165,7 +165,7 @@ jobs:
           # fragments and its archives are repo-only for the same reason.
           zip -r module.zip . \
             -x '.git/*' '.githooks/*' '.github/*' '.claude/*' 'node_modules/*' \
-               'packs/_source/*' 'tools/*' 'register/*' 'docs/*' \
+               'packs/_source/*' 'tools/*' 'analysis/*' 'register/*' 'docs/*' \
                'changelog.d/*' 'CHANGELOG-through-*.md' \
                'package.json' 'package-lock.json' \
                '.gitignore' '.gitattributes' 'CLAUDE.md' 'module.zip'

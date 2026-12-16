@@ -71,9 +71,12 @@ None of `docs/` ships in `module.zip`.
 - Every exported symbol carries a docstring, including classes and
   non-obvious constants. Prose first. In a single-class file the file header
   *is* the class docstring — do not write both.
-- `@param`/`@returns` only where the type is not obvious from the name:
-  destructured option bags, non-obvious return shapes, anything crossing a
-  module boundary (a shared library, the public `api`). Elsewhere prose.
+- **Every variable is typed.** The owner: "Full variable typing." A
+  parameter, a return and a value the type check cannot infer carry a JSDoc
+  type (`@param {T} name`, `@returns {T}`, `@type {T}`) in a file that opens
+  with `// @ts-check`. The tag's description is written only where the name
+  and the type do not say it. A line that only types is not counted against
+  the comment limit (`acks-commit`).
 - **Treat existing comments and docs as unverified.** They drift: a
   "deferred migration" that already happened, a referenced test file that
   does not exist, a resolved collision still described as open. Check the

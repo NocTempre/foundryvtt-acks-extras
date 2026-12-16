@@ -1,0 +1,26 @@
+{
+  // The gate's type check: the whole program, with a file's findings reported where it opens with `// @ts-check`.
+  "compilerOptions": {
+    "target": "ES2024",
+    "lib": ["ES2024", "ESNext", "DOM", "DOM.Iterable"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "allowJs": true,
+    "checkJs": false,
+    "noEmit": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noUnusedLocals": true,
+    "allowUnreachableCode": false,
+    "allowUnusedLabels": false,
+    "maxNodeModuleJsDepth": 0,
+    "types": ["node"]
+  },
+  "include": ["../scripts/**/*.mjs", "../tools/**/*.mjs", "../.claude/**/*.mjs", "*.mjs", "types/*.d.ts"],
+  "exclude": ["../**/vendor/**", "../**/node_modules/**"]
+}

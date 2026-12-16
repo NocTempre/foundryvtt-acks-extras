@@ -71,12 +71,13 @@
  *            session's: the session before a `/clear`, or one whose work this one finishes
  *   gate     stages run in the clone, in order; a stage is one command line or a list of
  *            command lines run side by side. Default: `npm run validate:lang`, then
- *            `npm run build:packs`, then `npm run validate` beside `npm test`, each where
- *            package.json names the script
+ *            `npm run analyze`, then `npm run build:packs`, then `npm run validate` beside
+ *            `npm test`, each where package.json names the script
  *   carry    the stages a carried base runs on the rebuilt tree. Default: the gate without
  *            validate, or the whole gate where that leaves nothing
  *   expect   strings the gate's output must hold, for a check that exits 0 where it cannot run
- *   link     untracked directories joined into the clone by a link. Default: ["node_modules"]
+ *   link     untracked directories joined into the clone by a link. Default: ["node_modules",
+ *            "analysis/node_modules"]
  *   tooling  a regex over paths whose change makes a gate result stale for every file
  *   timeoutMinutes  per command line, default 30
  *   asked   the owner's words asking for the checks or documents this change adds, which the
@@ -131,6 +132,8 @@ const UPKEEP_FREE = 40;
 /** Net comment lines a change may add to `scripts/` whatever its size, and the code lines that earn one more past that. */
 const COMMENTS_FREE = 20;
 const CODE_PER_COMMENT = 3;
+/** A comment line that only types something, or only frames a block: it carries no prose, so the limit does not count it. */
+const TYPE_LINE = /^(\/\*\*|\*\/|\*|\/\/ @ts-check|(\/\*)?\*+ *@(type|typedef|param|returns|property|template|this|extends|implements|satisfies|import|override)\b *(\{.*\})?( *[\w$.[\]=]+)?( from "[^"]+")?;? *(\*\/)?)$/;
 /** Minutes a run waits for the landing lease where `--wait` gives none. */
 const WAIT_MINUTES = 20;
 const LOCK_TRIES = 8;
@@ -141,7 +144,7 @@ const LOCK_WAIT_MS = 1500;
  * base is never carried over it. The test runner is absent because the carry
  * runs it again.
  */
-const GATE_TOOLING = /^(tools\/(validate[^/]*|ip-[^/]*|build-packs)\.mjs$|tools\/importer\/(check|ratchet)-[^/]*\.mjs$|docs\/site\/tools\/|\.githooks\/|\.claude\/|\.gitattributes$|package(-lock)?\.json$)/;
+const GATE_TOOLING = /^(tools\/(validate[^/]*|ip-[^/]*|build-packs)\.mjs$|tools\/importer\/(check|ratchet)-[^/]*\.mjs$|docs\/site\/tools\/|analysis\/(?!node_modules\/)|\.githooks\/|\.claude\/|\.gitattributes$|package(-lock)?\.json$)/;
 /**
  * Where a repository keeps the leak scanner its pre-commit hook runs. The
  * first that holds one is asked: a module's is in tools/, and the template
@@ -262,7 +265,7 @@ function readChange({ resolved = true } = {}) {
     gate: raw.gate ?? null,
     carry: raw.carry ?? null,
     expect: raw.expect ?? [],
-    link: raw.link ?? ["node_modules"],
+    link: raw.link ?? ["node_modules", "analysis/node_modules"],
     tooling: raw.tooling ? new RegExp(raw.tooling) : GATE_TOOLING,
     timeoutMs: (raw.timeoutMinutes ?? 30) * 60_000,
     asked: raw.asked ?? null,
@@ -367,7 +370,8 @@ function refuseUpkeep(from, to, asked) {
 /**
  * Refuse a change that adds more net comment lines to `scripts/` than its code
  * earns, naming the longest blocks it adds. A comment moved between files nets
- * to nothing. `asked` stands it down.
+ * to nothing, and a line that only types something is not counted. `asked`
+ * stands it down.
  */
 function refuseComments(from, to, asked) {
   if (asked) return;
@@ -387,6 +391,10 @@ function refuseComments(from, to, asked) {
     }
     const text = line.slice(1).trim();
     const comment = /^(\/\/|\/\*|\*)/.test(text);
+    if (TYPE_LINE.test(text)) {
+      if (line[0] === "+") at++;
+      continue;
+    }
     if (line[0] === "-") {
       if (comment) net--;
       continue;
@@ -1014,12 +1022,17 @@ function killTree(child) {
   }
 }
 
+/** The commit `postgate` reads a landed range from; the clone's HEAD is the base everywhere else. */
+let GATE_BASE = null;
+
 /** Run one command line in the clone, keep its output in a log beside the change, and answer how it ended. */
 function start(cmd, logName, timeoutMs) {
   return new Promise((resolve) => {
     const started = Date.now();
     // ACKS_MAIN_TREE names the tree the clone was made from: validate's checks that read a sibling repo resolve it beside that tree, since none exists beside the clone.
-    const child = spawn(cmd, { cwd: at("clone"), shell: true, windowsHide: true, detached: process.platform !== "win32", env: { ...process.env, ACKS_MAIN_TREE: REPO } });
+    // ACKS_GATE_BASE is the commit the change is read against where the clone's HEAD is not it: `analyze` lints the files between.
+    const base = GATE_BASE ? { ACKS_GATE_BASE: GATE_BASE } : {};
+    const child = spawn(cmd, { cwd: at("clone"), shell: true, windowsHide: true, detached: process.platform !== "win32", env: { ...process.env, ACKS_MAIN_TREE: REPO, ...base } });
     let output = "";
     let timedOut = false;
     const timer = setTimeout(() => {
@@ -1063,15 +1076,15 @@ async function runStages(stages, label, timeoutMs) {
 
 /**
  * The gate package.json names: validate's seconds-long lang check first, so a
- * missing key is refused before minutes go on the rest, then packs, then
- * validate beside the tests.
+ * missing key is refused before minutes go on the rest, then the static
+ * analysis on its own, then packs, then validate beside the tests.
  */
 function defaultStages({ carry = false } = {}) {
   const pkgFile = path.join(at("clone"), "package.json");
   const scripts = fs.existsSync(pkgFile) ? (JSON.parse(fs.readFileSync(pkgFile, "utf8")).scripts ?? {}) : {};
   const side = [!carry && scripts.validate && "npm run validate", scripts.test && "npm test"].filter(Boolean);
   const fast = !carry && scripts.validate && scripts["validate:lang"] && "npm run validate:lang";
-  const stages = [fast, scripts["build:packs"] && "npm run build:packs", side.length > 1 ? side : side[0]].filter(Boolean);
+  const stages = [fast, scripts.analyze && "npm run analyze", scripts["build:packs"] && "npm run build:packs", side.length > 1 ? side : side[0]].filter(Boolean);
   if (carry && !scripts.test) return defaultStages();
   if (!stages.length) refuse('package.json names none of build:packs, validate, test; give "gate" in change.json', EXIT.usage);
   return stages;
@@ -1287,9 +1300,11 @@ async function postgate() {
   if (unheld.length) refuse(`change.json quotes the owner's words under ${unheld.map((k) => `"${k}"`).join(" and ")} and no commit message from ${base.slice(0, 8)} to ${sha.slice(0, 8)} holds them`);
   freshClone(change, sha, null);
   let run;
+  GATE_BASE = base;
   try {
     run = await runStages(change.gate ?? defaultStages(), "postgate", change.timeoutMs);
   } finally {
+    GATE_BASE = null;
     dropLinks(change);
   }
   const output = run.results.map((r) => r.output).join("\n");

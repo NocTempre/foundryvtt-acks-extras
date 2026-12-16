@@ -47,6 +47,7 @@ acks-<feature>/
   packs/<pack>/            Compiled LevelDB — BUILD OUTPUT: gitignored,
                            rebuilt by CI, shipped in the zip
   (no ruledata/ — `ip-scan.mjs` hard-FAILS on a tracked one; see §6)
+  analysis/                ESLint and TypeScript, installed apart (§5) — NOT shipped
   tools/                   Dev harness — NOT shipped
     build-packs.mjs        Pack harness (needs tools/pack-data.mjs)
     pack-data.mjs          Module-owned document content; exports `packs` map
@@ -502,8 +503,12 @@ get on screen. A gap is named, never passed over.
   target, template paths present) and chains the importer subsystem's own
   gate from it (`tools/importer/validate-extra.mjs`: the IP-safety register
   lint, the icon ledger, cookbook drift).
-- **Foundry dev install:** junction, not copy:
-  `New-Item -ItemType Junction -Path "$env:LOCALAPPDATA\FoundryVTT\Data\modules\<id>" -Target "C:\Proj\<id>"`
+- **Static analysis** (`analysis/`, `npm ci --prefix analysis` on Node 22.22+):
+  ESLint 10 and typescript-eslint at their strictest, TypeScript 7 strict.
+  `npm run analyze`, the gate's stage after `validate:lang`, fails a lint
+  finding in a `.mjs` file the change writes that `eslint-suppressions.json`
+  does not hold, and a type finding in a file that opens with `// @ts-check`,
+  as a new one must. `--tally` counts what is left. Run it from the root.
 - **Local live testing:** `C:\Proj\acks-rules\TEST_ENVIRONMENT.md` defines this
   machine's Foundry test server (URL, world, users, drive-it-by-API notes). It
   is machine-specific and LOCAL-ONLY — every developer defines their own, or

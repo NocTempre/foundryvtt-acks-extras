@@ -1,0 +1,5 @@
+{
+  // Every file checked, `// @ts-check` or not: the count of what is left (`node analysis/gate.mjs --tally`).
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "checkJs": true }
+}

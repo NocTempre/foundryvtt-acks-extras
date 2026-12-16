@@ -904,6 +904,10 @@ export const importedItem = async (id) => {
  *
  * A read, never a write: the own shelf is found (`findLibraryPack`), never
  * opened through `packFor`, which mints the pack it is asked for.
+ *
+ * @param {string} id
+ * @param {{ copies?: boolean }} [options]
+ * @returns {Promise<Actor.Implementation | null>}
  */
 export async function importedActor(id, { copies = true } = {}) {
   // A place another book took over answers for the id it was made under too (`merged`).

@@ -38,8 +38,9 @@ repo's own voice (`git log` shows it), and `change.json`:
   finished, or raise the ceiling in the same change with the owner's ask.
   Where it names a lower ceiling to set, set it and run again.
 - **New comments under `scripts/` are held to the code they come with**: 20
-  net lines, or one for every three lines of code where that is more. The
-  refusal names the longest blocks; cut those.
+  net lines, or one for every three lines of code where that is more. A line
+  that only types something (`@param {T} name`, `@type {T}`, `// @ts-check`)
+  is not counted. The refusal names the longest blocks; cut those.
 
 Finish the wording first; every edit after the gate costs another gate.
 

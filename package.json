@@ -11,6 +11,7 @@
     "build:packs": "node tools/build-packs.mjs",
     "validate": "node tools/validate.mjs",
     "validate:lang": "node tools/validate-lang.mjs",
+    "analyze": "node analysis/gate.mjs",
     "prepare": "git config core.hooksPath .githooks",
     "test": "node tools/run-tests.mjs",
     "test:tree": "node tools/run-tests.mjs --rules",

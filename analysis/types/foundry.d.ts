@@ -1,0 +1,42 @@
+/**
+ * What this module's world looks like to the type check: Foundry's own types
+ * (`fvtt-types`), the game loaded, and the ACKS system's document data.
+ */
+import "fvtt-types";
+import type { AcksSystemData } from "./acks-system.js";
+
+type Flags = Record<string, unknown>;
+interface ModuleFlags { "acks-extras"?: Flags; "acks"?: Flags }
+
+declare global {
+  interface AssumeHookRan { ready: never }
+}
+
+declare module "fvtt-types/configuration" {
+  interface SystemNameConfig { name: "acks" }
+  interface RequiredModules { "acks-extras": true }
+  interface DataConfig { Actor: AcksSystemData["Actor"]; Item: AcksSystemData["Item"] }
+  interface SourceConfig { Actor: AcksSystemData["Actor"]; Item: AcksSystemData["Item"] }
+  interface FlagConfig {
+    ActiveEffect: ModuleFlags;
+    Actor: ModuleFlags;
+    AmbientLight: ModuleFlags;
+    ChatMessage: ModuleFlags;
+    Combat: ModuleFlags;
+    Combatant: ModuleFlags;
+    Drawing: ModuleFlags;
+    Folder: ModuleFlags;
+    Item: ModuleFlags;
+    JournalEntry: ModuleFlags;
+    JournalEntryPage: ModuleFlags;
+    Macro: ModuleFlags;
+    Note: ModuleFlags;
+    Region: ModuleFlags;
+    RollTable: ModuleFlags;
+    Scene: ModuleFlags;
+    Tile: ModuleFlags;
+    Token: ModuleFlags;
+    User: ModuleFlags;
+    Wall: ModuleFlags;
+  }
+}
