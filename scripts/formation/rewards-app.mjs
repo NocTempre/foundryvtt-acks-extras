@@ -11,6 +11,8 @@ import { dealXpTotal, readBonuses, xpSection } from "./xp-app.mjs";
 import { buildTreasureView, cpText, divisionCard, payTransfers, transfersOf, undividedLines } from "./rewards-view.mjs";
 import { WatchMixin } from "../lib/watch-mixin.mjs";
 import { henchmenSets } from "../henchmen/rules.mjs";
+import { classesSets } from "../classes/rules.mjs";
+import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
 import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -59,7 +61,10 @@ export function openRewards(formation) {
  * What is typed is held on the window and never in the page: every draw
  * replaces the part's HTML, and the focused field is found again by its name.
  */
-export default class RewardsApp extends WatchMixin(HandlebarsApplicationMixin(ApplicationV2)) {
+export default class RewardsApp extends RulesMixin(WatchMixin(HandlebarsApplicationMixin(ApplicationV2))) {
+  /** The wage ladder (a henchman's share) and the experience bands (each member's adjustment) load as the window opens; it writes nothing while opening. */
+  static RULE_SETS = [henchmenSets.wages, classesSets.experience];
+
   #formationId;
 
   /** What the user has typed or chosen; absent keys are the figures the world gives. */
@@ -99,7 +104,8 @@ export default class RewardsApp extends WatchMixin(HandlebarsApplicationMixin(Ap
     // The canvas width; `_initializeApplicationOptions` scales it to the seat's type size.
     position: { width: 820, height: 760 },
     actions: {
-      dealExperience: RewardsApp.#dealExperience,
+      // An entry of the `experience` set: the adjustment each member takes is computed from the bands, so a deal never runs on tables that did not load.
+      dealExperience: classesSets.experience.command(RewardsApp.#dealExperience),
       divideTreasure: RewardsApp.#divideTreasure,
     },
   };
@@ -240,7 +246,6 @@ export default class RewardsApp extends WatchMixin(HandlebarsApplicationMixin(Ap
   /** @override */
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
-    await henchmenSets.wages.load();
     // The field focused now, found again after the draw replaces it.
     this.#field = this.#focusOf(this.element);
     const formation = this.formation;

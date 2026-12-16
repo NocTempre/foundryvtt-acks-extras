@@ -28,6 +28,7 @@ import * as casting from "./casting.mjs";
 import { openLevelUp, registerLevelUp, parseHd } from "./levelup.mjs";
 import { registerHitPointExpectations, firstLevelDieMinimum, HITPOINTS_DOC } from "./hitpoints.mjs";
 import { registerXpBonusExpectations, xpBonusFor } from "./xp-bonus.mjs";
+import { registerXpFigure } from "./xp-figure.mjs";
 import * as legacy from "./legacy.mjs";
 import { registerPendingChoices, pendingChoices, isOffer, mintPendingChoices, redeemChoice, openChoiceDialog } from "./pending-choices.mjs";
 import { reopenChargen, registerReopenChargen } from "./reopen-chargen.mjs";
@@ -257,6 +258,8 @@ Hooks.once("init", () => {
 registerAssignUi();
 casting.registerCastingUi();
 registerLevelUp();
+// A character's experience adjustment is stored when its scores or class are written, and drawn from there.
+registerXpFigure();
 registerReopenChargen();
 registerChargen();
 registerChargenPage();

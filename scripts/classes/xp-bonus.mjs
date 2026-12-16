@@ -7,13 +7,27 @@
  * derived adjustment, never a remembered one. A percentage the Judge typed into
  * the character sheet's Adjustments group (`system.details.xp.bonus`) outranks the derived
  * one, because core applies that field itself on every gain.
+ *
+ * The derived part is the character's own state at rest: `xp-figure.mjs` stores
+ * it (`flags["acks-extras"].xpBonus`) when the scores or the class change and
+ * when the bands are written, and `xpBonusFor` reads that and no table. Only
+ * `xpBonusForAsync` computes from the tables, for the caller that writes on its
+ * answer.
  */
 import { ensure, getDoc, hasDoc, expectTables, bracketRow } from "../lib/tables.mjs";
 import { ATTRIBUTES } from "../lib/vocab.mjs";
+import { MODULE_ID } from "./constants.mjs";
 import { classForActor, classForActorAsync } from "./registry.mjs";
+import { classesSets } from "./rules.mjs";
 
 /** The registered tables document the adjustment reads. */
 export const EXPERIENCE_DOC = "experience";
+
+/** The actor flag the derived adjustment is stored under: `{attr, score, bonus}`. */
+export const XP_BONUS_FLAG = "xpBonus";
+
+/** The actor types whose key attributes earn an adjustment. */
+export const XP_BONUS_TYPES = Object.freeze(["character", "monster"]);
 
 /** Declare what is read — here and by `legacy.mjs` — so import UX can name the gap. */
 export function registerXpBonusExpectations() {
@@ -21,16 +35,15 @@ export function registerXpBonusExpectations() {
 }
 
 /**
- * Load tables of the experience document before a read that must not see them
- * missing. Never rejects. The readers below read what is held and start no
- * load: a table the compendium holds and the registry has not loaded reads as
- * an absent one.
+ * Load tables of the experience document. Never rejects. The readers below
+ * read what is held and start no load; the character sheet's prepare is the one
+ * caller left.
  * @param {string[]} tableIds
  * @returns {Promise<void>}
  */
 export const ensureExperienceTables = (tableIds) => ensure(EXPERIENCE_DOC, tableIds);
 
-/** The imported band rows, or null where no book has been read. */
+/** The imported band rows, or null where no book has been read; read where the document is in hand. */
 export function keyAttributeRows() {
   if (!hasDoc(EXPERIENCE_DOC)) return null;
   const rows = getDoc(EXPERIENCE_DOC)?.tables?.keyAttributeXp;
@@ -56,22 +69,38 @@ export function deriveXpBonus(scores, keys, rows) {
   return { ...low, bonus: Number(bracketRow(rows, low.score)?.bonus) || 0 };
 }
 
+/** What an actor with no key attribute derives. */
+const NONE = Object.freeze({ attr: null, score: null, bonus: null });
+
 /**
- * The adjustment an actor's experience takes, and where it comes from.
- * @returns {{bonus: number, source: "tweaks"|"keyAttribute"|null, attr: string|null,
- *   attrLabel: string|null, score: number|null, unread: boolean}}
- *   `source` "tweaks" when the system's own field is set (core applies it);
- *   `unread` when the class names key attributes but no table is imported.
+ * The adjustment an actor's key attributes earn, computed from the bands and
+ * the class as loaded now. Reads the bands, so the experience document is in
+ * hand: a pass of the figure keeper, an entry, or `xpBonusForAsync`.
+ * @returns {{attr: string|null, score: number|null, bonus: number|null}} as `deriveXpBonus`
  */
-export function xpBonusFor(actor) {
-  const manual = Number(actor?.system?.details?.xp?.bonus) || 0;
+export function computeXpBonus(actor) {
+  if (!XP_BONUS_TYPES.includes(actor?.type)) return NONE;
   const keys = classForActor(actor)?.system?.keyAttributes;
-  const scores = Object.fromEntries(
-    Object.keys(ATTRIBUTES).map((k) => [k, actor?.system?.scores?.[k]?.value]),
-  );
-  const derived = actor?.type === "character" || actor?.type === "monster"
-    ? deriveXpBonus(scores, keys, keyAttributeRows())
-    : { attr: null, score: null, bonus: null };
+  const scores = Object.fromEntries(Object.keys(ATTRIBUTES).map((k) => [k, actor?.system?.scores?.[k]?.value]));
+  return deriveXpBonus(scores, keys, keyAttributeRows());
+}
+
+/**
+ * The adjustment an actor stores, or null where it stores none. It counts only
+ * while the score it was read from is the character's now (an effect can move a
+ * score with no write of the actor), so a figure the world has left behind draws
+ * as none and never as a wrong percentage.
+ * @returns {{attr: string, score: number, bonus: number}|null}
+ */
+export function storedXpBonus(actor) {
+  const stored = actor?.flags?.[MODULE_ID]?.[XP_BONUS_FLAG];
+  if (!stored?.attr || !Number.isFinite(stored.bonus)) return null;
+  return Number(actor?.system?.scores?.[stored.attr]?.value) === stored.score ? stored : null;
+}
+
+/** The answer of `xpBonusFor` for a derived adjustment, the manual one standing over it. */
+function adjustment(actor, derived) {
+  const manual = Number(actor?.system?.details?.xp?.bonus) || 0;
   const attrLabel = derived.attr ? ATTRIBUTES[derived.attr]?.label ?? derived.attr.toUpperCase() : null;
   const base = { attr: derived.attr, attrLabel, score: derived.score, unread: !!derived.attr && derived.bonus == null };
   if (manual) return { ...base, bonus: manual, source: "tweaks" };
@@ -80,13 +109,29 @@ export function xpBonusFor(actor) {
 }
 
 /**
- * `xpBonusFor` once the actor's class is loaded: a class its shelf has let go
- * reads as no key attributes and the band table may be unloaded, so a caller
- * that writes on the answer awaits it.
+ * The adjustment an actor's experience takes, and where it comes from, read
+ * from what the actor stores and no table.
+ * @returns {{bonus: number, source: "tweaks"|"keyAttribute"|null, attr: string|null,
+ *   attrLabel: string|null, score: number|null, unread: boolean}}
+ *   `source` "tweaks" when the system's own field is set (core applies it).
+ *   `unread` is never true here: a character that stores none (no table was
+ *   read, or the figure is not written yet) draws no key-attribute note, and
+ *   `xpBonusForAsync` is what says a table is unread.
+ */
+export function xpBonusFor(actor) {
+  return adjustment(actor, storedXpBonus(actor) ?? NONE);
+}
+
+/**
+ * `xpBonusFor` computed from the tables once the experience set and the
+ * actor's class are loaded: a class its shelf has let go reads as no key
+ * attributes, and the bands may be unloaded, so a caller that writes on the
+ * answer awaits it. `unread` is true where the class names key attributes and
+ * no table is imported.
  */
 export async function xpBonusForAsync(actor) {
-  await Promise.all([classForActorAsync(actor), ensureExperienceTables(["keyAttributeXp"])]);
-  return xpBonusFor(actor);
+  await Promise.all([classForActorAsync(actor), classesSets.experience.load()]);
+  return adjustment(actor, computeXpBonus(actor));
 }
 
 /** `amount` with an adjustment of `bonus` percent applied, rounded down as core rounds. */
