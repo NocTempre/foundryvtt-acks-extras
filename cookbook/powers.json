@@ -13528,6 +13528,26 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "ac",
+              "mode": "add",
+              "gate": {
+                "kind": "unarmoured"
+              },
+              "from": [
+                {
+                  "on": "level",
+                  "pairs": true,
+                  "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*AC[\\s\\S]{0,120}?At\\s*(\\d+)\\w*\\s*level[\\s\\S]{0,60}?to\\s*\\+\\s*(\\d+)\\s*AC[\\s\\S]{0,120}?At\\s*(\\d+)\\w*\\s*level[\\s\\S]{0,60}?to\\s*\\+\\s*(\\d+)\\s*AC"
+                }
+              ]
+            }
+          ]
         }
       }
     },
@@ -19869,6 +19889,26 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "ac",
+              "mode": "add",
+              "gate": {
+                "kind": "unarmoured"
+              },
+              "from": [
+                {
+                  "on": "level",
+                  "pairs": true,
+                  "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*AC[\\s\\S]{0,120}?At\\s*(\\d+)\\w*\\s*level[\\s\\S]{0,60}?to\\s*\\+\\s*(\\d+)\\s*AC[\\s\\S]{0,120}?At\\s*(\\d+)\\w*\\s*level[\\s\\S]{0,60}?to\\s*\\+\\s*(\\d+)\\s*AC"
+                }
+              ]
+            }
+          ]
         }
       },
       "aliasOf": "def.power.fleshRunes"
@@ -22520,6 +22560,26 @@
                   0
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "ac",
+              "mode": "add",
+              "gate": {
+                "kind": "unarmoured"
+              },
+              "from": [
+                {
+                  "on": "level",
+                  "pairs": true,
+                  "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*AC[\\s\\S]{0,120}?At\\s*(\\d+)\\w*\\s*level[\\s\\S]{0,60}?to\\s*\\+\\s*(\\d+)\\s*AC[\\s\\S]{0,120}?At\\s*(\\d+)\\w*\\s*level[\\s\\S]{0,60}?to\\s*\\+\\s*(\\d+)\\s*AC"
+                }
+              ]
             }
           ]
         }

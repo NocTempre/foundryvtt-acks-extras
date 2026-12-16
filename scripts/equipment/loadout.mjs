@@ -17,6 +17,8 @@ import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { abilityGrants } from "../lib/proficiency-strip.mjs";
 import { bearerLights, lightTypeOf } from "../lib/light.mjs";
 import { containedIn } from "../lib/item-model.mjs";
+import { netNumericChange } from "../lib/effect-scan.mjs";
+import { AC_CHANGE_PHASE } from "./grant-changes.mjs";
 
 /** Violation type keys (for i18n + auto-resolve). */
 export const VIOLATION = Object.freeze({
@@ -196,8 +198,99 @@ export function specializedStyles(actor) {
  * @returns {Loadout}
  */
 export function loadoutWithoutShields(actor, loadout = getLoadout(actor)) {
-  const shields = loadout.shields ?? [];
-  return shields.length ? getLoadout(actor, { overrides: new Map(shields.map((s) => [s.id, false])) }) : loadout;
+  return loadoutWithout(actor, loadout, shieldsOf(loadout));
+}
+
+/** @typedef {{id: string}} Piece An equipped item, as the armour class readings name it. */
+
+/**
+ * The equipped shields of a loadout.
+ * @param {Loadout} loadout
+ * @returns {Piece[]}
+ */
+function shieldsOf(loadout) {
+  return /** @type {Piece[]} */ (loadout.shields);
+}
+
+/**
+ * The loadout the actor would hold with `pieces` taken off, or `loadout` itself where there are none.
+ * @param {Actor} actor
+ * @param {Loadout} loadout
+ * @param {Piece[]} pieces
+ * @returns {Loadout}
+ */
+function loadoutWithout(actor, loadout, pieces) {
+  return pieces.length ? getLoadout(actor, { overrides: new Map(pieces.map((p) => [p.id, false])) }) : loadout;
+}
+
+/**
+ * The loadout the actor would hold with every suit, helmet and shield taken off,
+ * or `loadout` itself where none is equipped.
+ * @param {Actor} actor
+ * @param {Loadout} [loadout]
+ * @returns {Loadout}
+ */
+export function loadoutWithoutArmour(actor, loadout = getLoadout(actor)) {
+  return loadoutWithout(actor, loadout, wornArmour(loadout));
+}
+
+/**
+ * Every equipped piece of armour in the loadout: suits, helmets and shields.
+ * @param {Loadout} loadout
+ * @returns {Piece[]}
+ */
+function wornArmour(loadout) {
+  const suits = /** @type {Piece[]} */ ([...loadout.extraArmor, ...(loadout.armor ? [loadout.armor] : []), ...loadout.helmets]);
+  return [...suits, ...shieldsOf(loadout)];
+}
+
+/**
+ * The armour class figures as core prepared them.
+ * @param {Actor} actor
+ * @returns {{mod: number, value: number, naked: number}}
+ */
+function acFigures(actor) {
+  const ac = /** @type {{ac?: {mod?: unknown, value?: unknown, naked?: unknown}}} */ (actor.system).ac;
+  return { mod: Number(ac?.mod) || 0, value: Number(ac?.value) || 0, naked: Number(ac?.naked) || 0 };
+}
+
+/**
+ * The net shift the pieces' own effects make to `key` in `phase` (`owned`) and
+ * every other change makes (`rest`), replayed from the value before the phase.
+ * @param {Actor} actor
+ * @param {string} key
+ * @param {number} now the field's prepared value
+ * @param {string} phase
+ * @param {Piece[]} pieces
+ * @returns {{owned: number, rest: number}}
+ */
+function pieceChanges(actor, key, now, phase, pieces) {
+  const ids = new Set(pieces.map((p) => p.id));
+  /** @type {(effect: {parent?: {documentName?: string, id?: string} | null}, change: {phase?: unknown}) => boolean} */
+  const inPhase = (effect, change) => (change.phase ?? "initial") === phase;
+  const base = now - netNumericChange(actor, key, now, { admit: inPhase });
+  const all = netNumericChange(actor, key, base, { admit: inPhase });
+  const rest = netNumericChange(actor, key, base, {
+    admit: (effect, change) => {
+      const parent = /** @type {{documentName?: string, id?: string} | null | undefined} */ (effect.parent);
+      return inPhase(effect, change) && !(parent?.documentName === "Item" && ids.has(String(parent.id)));
+    },
+  });
+  return { owned: all - rest, rest };
+}
+
+/**
+ * The armour class the pieces' own effects write: a bonus a worn item carries on
+ * the stored bonus (initial phase) or on the total (the final phase).
+ * @param {Actor} actor
+ * @param {Piece[]} pieces
+ * @returns {{mod: number, value: number, restValue: number}}
+ */
+function pieceAC(actor, pieces) {
+  const ac = acFigures(actor);
+  const mod = pieceChanges(actor, "system.ac.mod", ac.mod, "initial", pieces);
+  const value = pieceChanges(actor, "system.ac.value", ac.value, AC_CHANGE_PHASE, pieces);
+  return { mod: mod.owned, value: value.owned, restValue: value.rest };
 }
 
 /** What the loadout effect built for `loadout` adds to `system.ac.mod`. */
@@ -222,7 +315,9 @@ function loadoutAC(actor, loadout) {
  * gated on carrying one. The figure is the difference between the loadout
  * effect's AC changes now and those of the loadout without the shields, so it
  * can be negative (a shield that costs more than it gives) or exceed the
- * shield's own AC. Subtracting it from the value gives the armour reading.
+ * shield's own AC. A bonus a worn shield's own effects write (a magic shield's
+ * change to the total) is part of it. Subtracting it from the value gives the
+ * armour reading.
  * @param {Actor} actor
  * @param {Loadout} [loadout]
  * @returns {number}
@@ -230,7 +325,44 @@ function loadoutAC(actor, loadout) {
 export function shieldACInForce(actor, loadout = getLoadout(actor)) {
   const shield = Number(actor.system?.ac?.shield) || 0;
   const without = loadoutWithoutShields(actor, loadout);
-  return without === loadout ? shield : shield + loadoutAC(actor, loadout) - loadoutAC(actor, without);
+  const own = pieceAC(actor, shieldsOf(loadout));
+  const share = without === loadout ? shield : shield + loadoutAC(actor, loadout) - loadoutAC(actor, without);
+  return share + own.mod + own.value;
+}
+
+/**
+ * The armour class readings of a loadout in one read: the shield's share, the
+ * unarmoured figure, and the loadouts without the shields and without any
+ * armour (null where nothing is equipped to take off).
+ * @param {Actor} actor
+ * @param {Loadout} [loadout]
+ * @returns {{shield: number, unarmoured: number, shieldless: Loadout | null, bare: Loadout | null}}
+ */
+export function acReadings(actor, loadout = getLoadout(actor)) {
+  const shieldless = loadoutWithoutShields(actor, loadout);
+  const bare = loadoutWithoutArmour(actor, loadout);
+  return {
+    shield: shieldACInForce(actor, loadout),
+    unarmoured: unarmouredACInForce(actor, loadout),
+    shieldless: shieldless === loadout ? null : shieldless,
+    bare: bare === loadout ? null : bare,
+  };
+}
+
+/**
+ * The armour class with every suit, helmet and shield taken off: Dexterity,
+ * the stored bonus and every part that holds with nothing worn. A creature
+ * answers `ac.naked` as it stands.
+ * @param {Actor} actor
+ * @param {Loadout} [loadout]
+ * @returns {number}
+ */
+export function unarmouredACInForce(actor, loadout = getLoadout(actor)) {
+  const ac = acFigures(actor);
+  if (actor.type !== "character") return ac.naked;
+  const bare = loadoutWithoutArmour(actor, loadout);
+  const own = pieceAC(actor, wornArmour(loadout));
+  return ac.naked + ac.mod - own.mod - loadoutAC(actor, loadout) + loadoutAC(actor, bare) + own.restValue;
 }
 
 /**
@@ -517,6 +649,7 @@ function canUseShieldStyle(actor, trained = trainedStyles(actor)) {
  * @property {number} mappingUnlisted kit hands no listed row explains
  * @property {object[]} weapons
  * @property {object|null} armor
+ * @property {object[]} extraArmor every equipped suit but the last
  * @property {object[]} shields
  * @property {object|null} shield
  * @property {object|null} helmet

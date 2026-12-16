@@ -21,7 +21,7 @@ import { FLAG_RECORD } from "../henchmen/constants.mjs";
 import { getFormation, realMembers } from "../formation/formation-model.mjs";
 import { deployedTokens } from "../formation/deployment.mjs";
 import { heldSummonsOf, summonsOf } from "../lib/summons.mjs";
-import { getLoadout, shieldACInForce } from "../equipment/loadout.mjs";
+import { getLoadout, shieldACInForce, unarmouredACInForce } from "../equipment/loadout.mjs";
 import { bearerLights, LIGHT_SOURCES, lightCite, lightFigures, lightLevelOf, skyIsDaylight } from "../lib/light.mjs";
 import { senseCite, senseProfile, VISION_MODES } from "../lib/senses.mjs";
 import { itemCite } from "../lib/item-run-logic.mjs";
@@ -313,7 +313,7 @@ export function snapshotFrame(actor, { loadout = getLoadout(actor) } = {}) {
     },
     xp: { value: num(sys.details?.xp?.value), next: threshold ?? num(sys.details?.xp?.next), bonus: num(sys.details?.xp?.bonus) },
     hp: { value: num(sys.hp?.value), max: num(sys.hp?.max) },
-    ac: { value: num(sys.ac?.value), shield: shieldACInForce(actor, loadout), naked: num(sys.ac?.naked), shielded: (loadout.shields?.length ?? 0) > 0, conditions: { defending: defendReading(actor) } },
+    ac: { value: num(sys.ac?.value), shield: shieldACInForce(actor, loadout), naked: unarmouredACInForce(actor, loadout), shielded: (loadout.shields?.length ?? 0) > 0, conditions: { defending: defendReading(actor) } },
     acMode: sheetFlag(actor).acMode ?? "shield",
     move: {
       modes: Object.fromEntries(Object.entries(sys.movementacks ?? {}).map(([k, v]) => [k, num(v)])),

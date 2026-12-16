@@ -13463,7 +13463,7 @@
   "ACKS-CHARACTER.stats.initiativeTip": "Stored {stored}, Dexterity {dex}, effects {effects}: Rolls adds {value}",
   "ACKS-CHARACTER.stats.acTip": "{armour}, Dexterity {dex}, shield {shield}, stored bonus {stored}: AC {value} (RR ch. 1, Armor Class)",
   "ACKS-CHARACTER.stats.acTipNoShield": "{armour}, Dexterity {dex}, stored bonus {stored}: AC {value} (RR ch. 1, Armor Class)",
-  "ACKS-CHARACTER.stats.acNakedTip": "Dexterity {dex}: AC {value} (RR ch. 1, Armor Class)",
+  "ACKS-CHARACTER.stats.acNakedTip": "Dexterity {dex}, stored bonus {stored}: AC {value} (RR ch. 1, Armor Class)",
   "ACKS-CHARACTER.stats.acBaseNamed": "Armour {value} ({items})",
   "ACKS-CHARACTER.stats.acBaseItem": "{name} {value}",
   "ACKS-CHARACTER.stats.acBaseNone": "No armour",

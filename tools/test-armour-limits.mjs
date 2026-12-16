@@ -11,6 +11,8 @@ import {
   isArmourLimitRow, limitRowsFor, limitsSkill, parseArmourLimits, resolveArmourGate, withImportedLimit,
 } from "../scripts/equipment/armour-limits.mjs";
 import { armourCeiling } from "../scripts/equipment/proficiency.mjs";
+import { getLoadout, shieldACInForce, unarmouredACInForce } from "../scripts/equipment/loadout.mjs";
+import { buildLoadoutChanges } from "../scripts/equipment/effects.mjs";
 import { gateVerdict } from "../scripts/lib/typed-modifiers.mjs";
 import { PRIORITY, registerTable, resetTables } from "../scripts/lib/tables.mjs";
 import { BUILDER_DOC_ID } from "../scripts/classes/builder-logic.mjs";
@@ -137,5 +139,38 @@ eq("the gate says it does not within the rung", gateVerdict({}, row, { loadout: 
 eq("the gate cannot say without a loadout", gateVerdict({}, row, {}), null);
 resetTables();
 eq("the gate cannot say without a rung", gateVerdict({}, row, { loadout: { armor: suit("heavy") } }), null);
+
+// The armour class readings of a worn kit: an invented ability's +2 stands only while no suit or helmet is worn.
+Object.assign(globalThis, {
+  game: { settings: { get: () => undefined }, i18n: { has: () => false, localize: (/** @type {string} */ k) => k } },
+  CONST: { ACTIVE_EFFECT_CHANGE_TYPES: { add: 20, subtract: 20 }, ACTIVE_EFFECT_CHANGE_PHASES: ["initial", "final"] },
+});
+/** @typedef {{key: string, type: string, value: string, phase?: string}} MockChange */
+/** @typedef {{documentName: string, id: string, name: string, type: string, flags: object, getFlag: () => undefined, system: {equipped: boolean, type: string, ac: {value: number}}}} MockItem */
+const piece = (/** @type {string} */ id, /** @type {string} */ type, /** @type {number} */ ac) => ({ documentName: "Item", id, name: id, type: "armor", getFlag: () => undefined, flags: {}, system: { equipped: true, type, ac: { value: ac } } });
+const bare = { ...piece("ab", "", 0), type: "ability", flags: { "acks-extras": { extras: { effectsFrom: "recipe", effects: [{ type: "modifier", target: "ac", mode: "add", gate: { kind: "unarmoured" }, value: { kind: "flat", flat: 2 } }] } } } };
+const final = (/** @type {number} */ value, /** @type {string} */ owner = "") => ({ owner, changes: [{ key: "system.ac.value", type: "add", value: String(value), phase: "final" }] });
+/** The shield's share and the unarmoured figure of a character (Dexterity 2) wearing `items`, under core's sum and the final-phase changes of `effects`. */
+function readings(/** @type {MockItem[]} */ items, /** @type {{owner: string, changes: MockChange[]}[]} */ effects = []) {
+  /** @type {{type: string, id: string, items: object[], appliedEffects: object[], getFlag: () => undefined, flags: object, system: {scores: object, ac: object}}} */
+  const me = { type: "character", id: "a", items: [], appliedEffects: [], getFlag: () => undefined, flags: {}, system: { scores: { dex: { mod: 2 } }, ac: {} } };
+  const mine = [...items, bare].map((i) => ({ ...i, parent: me }));
+  me.items = mine;
+  /** @type {{disabled: boolean, parent: object, changes: MockChange[]}} */
+  const loadoutEffect = { disabled: false, parent: me, changes: [] };
+  me.appliedEffects = [loadoutEffect, ...effects.map((e) => ({ disabled: false, changes: e.changes, parent: mine.find((i) => i.id === e.owner) ?? me }))];
+  const doc = /** @type {Actor} */ (/** @type {unknown} */ (me));
+  const sum = (/** @type {string} */ key, /** @type {string} */ phase) => me.appliedEffects.flatMap((e) => /** @type {{changes: MockChange[]}} */ (e).changes).filter((c) => c.key === key && (c.phase ?? "initial") === phase).reduce((n, c) => n + Number(c.value), 0);
+  const worn = (/** @type {boolean} */ shield) => mine.filter((i) => i.type === "armor" && (i.system.type === "shield") === shield).reduce((_n, i) => i.system.ac.value, 0);
+  for (let round = 0; round < 2; round++) {
+    loadoutEffect.changes = buildLoadoutChanges(doc, getLoadout(doc)).map((c) => ({ key: String(c.key), type: String(c.type), value: String(c.value) }));
+    me.system.ac = { naked: 2, mod: sum("system.ac.mod", "initial"), shield: worn(true), value: worn(false) + 2 + worn(true) + sum("system.ac.mod", "initial") + sum("system.ac.value", "final") };
+  }
+  return [shieldACInForce(doc), unarmouredACInForce(doc)];
+}
+eq("a shield's share is its figure, and the bonus stands unarmoured", readings([piece("s", "shield", 1)]), [1, 4]);
+eq("a worn suit gates the bonus off, and unarmoured still reads it", readings([piece("c", "medium", 3)]), [0, 4]);
+eq("a worn shield's own final-phase change is part of its share", readings([piece("s", "shield", 1)], [final(2, "s")]), [3, 4]);
+eq("a change that is no worn piece's stays unarmoured", readings([piece("c", "medium", 3)], [final(1), final(1, "c")]), [0, 5]);
 
 console.log(`test-armour-limits: ${pass} checks passed.`);

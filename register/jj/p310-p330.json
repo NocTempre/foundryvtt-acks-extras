@@ -2203,7 +2203,24 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "ac",
+        "mode": "add",
+        "gate": {
+          "kind": "unarmoured"
+        },
+        "from": [
+          {
+            "on": "level",
+            "pairs": true,
+            "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*AC[\\s\\S]{0,120}?At\\s*(\\d+)\\w*\\s*level[\\s\\S]{0,60}?to\\s*\\+\\s*(\\d+)\\s*AC[\\s\\S]{0,120}?At\\s*(\\d+)\\w*\\s*level[\\s\\S]{0,60}?to\\s*\\+\\s*(\\d+)\\s*AC"
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "def.power.flying",

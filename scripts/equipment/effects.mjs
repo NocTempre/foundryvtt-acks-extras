@@ -155,6 +155,18 @@ registerGate("lightlyEquipped", (actor, gate, ctx) => (ctx.loadout ? lightlyEqui
 // An armour limit's verdict is "the limit stands now": true is a loadout over
 // the ceiling, the answer `armourLimitedAbilities` collects per ability.
 registerGate("armourCeiling", (actor, gate, ctx) => (ctx.loadout ? armourCeiling(ctx.loadout, resolveArmourGate(gate)) : null));
+/**
+ * The `unarmoured` gate: a bonus that does not stack with armour stands while no suit and no helmet is worn; a shield is not body armour.
+ * @param {object} _actor
+ * @param {object} _gate
+ * @param {{loadout?: import("./loadout.mjs").Loadout | null}} ctx
+ * @returns {boolean | null} null without a loadout
+ */
+function unarmouredVerdict(_actor, _gate, ctx) {
+  const held = ctx.loadout;
+  return held ? !held.armor && held.extraArmor.length === 0 && held.helmets.length === 0 : null;
+}
+registerGate("unarmoured", unarmouredVerdict);
 registerGate("activeStyle", (actor, gate, ctx) => {
   if (!gate.style || !ctx.loadout) return null;
   return String(ctx.loadout.activeStyle ?? "").toLowerCase() === String(gate.style).toLowerCase();

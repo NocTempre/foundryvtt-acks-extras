@@ -17,7 +17,7 @@ import { EFFECT_DOMAINS } from "../../equipment/constants.mjs";
 import { weaponProficiency, isWeaponProficient, armorMax, grantMatches } from "../../equipment/proficiency.mjs";
 import { focusGroup } from "../../equipment/profiles.mjs";
 import { buildLoadoutParts, collectStringFlags, findLoadoutEffect, loadoutPart, partSource } from "../../equipment/effects.mjs";
-import { getLoadout, loadoutWithoutShields, shieldACInForce } from "../../equipment/loadout.mjs";
+import { acReadings, getLoadout } from "../../equipment/loadout.mjs";
 import { armourTrainingRows } from "../../equipment/abilities-bridge.mjs";
 import { standingModifiers } from "../../lib/typed-modifiers.mjs";
 import { SHORTCUT_LISTS, TRAINING_VIEWS, arrangeUnits, coverageOf, coveredUnits, shortcuts } from "../../equipment/training-view.mjs";
@@ -392,9 +392,11 @@ export function summedArmour(actor, held) {
  * @param {object} stored the stored system data
  * @param {object} typed the typed modifiers (`standingModifiers`)
  * @param {{name: string, value: number}[]} [armour] the armour core sums, read from the actor by default
- * @param {{share?: number, loadout?: object|null}} [bare] the shield's share of the
+ * @param {{share?: number, loadout?: object|null, unarmoured?: number, unarmouredLoadout?: import("../../equipment/loadout.mjs").Loadout|null}} [bare] the shield's share of the
  *   value and the loadout without the shields (null where none is equipped); by
- *   default core's shield figure and the stored loadout effect's parts
+ *   default core's shield figure and the stored loadout effect's parts. The
+ *   unarmoured reading's figure and the loadout without any armour, by default
+ *   core's Dexterity-only figure and the stored loadout effect's parts
  * @returns {{shield: string, armour: string, naked: string}}
  */
 export function acTips(actor, sys, stored, typed, armour = summedArmour(actor), bare = {}) {
@@ -430,10 +432,15 @@ export function acTips(actor, sys, stored, typed, armour = summedArmour(actor), 
     const { changes, parts: written } = buildLoadoutParts(actor, bare.loadout);
     bareLines = [...others, ...typedLines(actor, ["system.ac.mod"], "ac", typedFor(actor, bare.loadout), changes.map((change, i) => ({ change, part: written[i] })))];
   }
+  let nakedLines = lines;
+  if (bare.unarmouredLoadout) {
+    const { changes, parts: written } = buildLoadoutParts(actor, bare.unarmouredLoadout);
+    nakedLines = typedLines(actor, ["system.ac.mod"], "ac", typedFor(actor, bare.unarmouredLoadout), changes.map((change, i) => ({ change, part: written[i] })));
+  }
   return {
     shield: withLines(loc("stats.acTip", { ...parts, shield: signed(shield), value: total }), lines),
     armour: withLines(loc("stats.acTipNoShield", { ...parts, value: total - share }), bareLines),
-    naked: loc("stats.acNakedTip", { dex: signed(dex), value: num(sys.ac?.naked) }),
+    naked: withLines(loc("stats.acNakedTip", { dex: signed(dex), stored: signed(storedMod), value: bare.unarmoured ?? num(sys.ac?.naked) }), nakedLines),
   };
 }
 
@@ -760,9 +767,13 @@ export function buildStatsTab(actor, { openBuckets = new Set(), editing = false,
   ];
 
   const typed = typedFor(actor, loadout);
-  const shieldShare = shieldACInForce(actor, loadout);
-  const shieldless = loadoutWithoutShields(actor, loadout);
-  const acTip = acTips(actor, sys, stored, typed, summedArmour(actor, loadout), { share: shieldShare, loadout: shieldless === loadout ? null : shieldless });
+  const { shield: shieldShare, shieldless, unarmoured: unarmouredAC, bare } = acReadings(actor, loadout);
+  const acTip = acTips(actor, sys, stored, typed, summedArmour(actor, loadout), {
+    share: shieldShare,
+    loadout: shieldless,
+    unarmoured: unarmouredAC,
+    unarmouredLoadout: bare,
+  });
   // The maximum's provenance (classes `hitPointAuditText`); a throw there leaves
   // the field without it rather than the tab unrendered.
   let hpAudit = null;
@@ -777,7 +788,7 @@ export function buildStatsTab(actor, { openBuckets = new Set(), editing = false,
     ac: [
       { icon: "fa-solid fa-shield-halved", label: loc("vitals.acShield"), value: num(sys.ac?.value), tip: acTip.shield, shown: num(sys.ac?.shield) > 0 },
       { icon: "fa-solid fa-shirt", label: loc("vitals.acArmour"), value: num(sys.ac?.value) - shieldShare, tip: acTip.armour, shown: true },
-      { icon: "fa-regular fa-square", label: loc("vitals.acNaked"), value: num(sys.ac?.naked), tip: acTip.naked, shown: true },
+      { icon: "fa-regular fa-square", label: loc("vitals.acNaked"), value: unarmouredAC, tip: acTip.naked, shown: true },
     ].filter((r) => r.shown),
     acMod: num(stored.ac?.mod),
     cleaves: num(stored.fight?.cleaves),
