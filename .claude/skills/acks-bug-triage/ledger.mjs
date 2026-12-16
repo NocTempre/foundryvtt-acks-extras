@@ -248,6 +248,8 @@ if (command === "mint") {
     const least = "notes" in data.col ? data.col.notes : width;
     const bad = incoming.findIndex((r) => r.length < least || r.length > width);
     if (bad !== -1) usage(`row ${bad + 1} of ${rowsFile} has ${incoming[bad].length} columns, not ${least === width ? width : `${least} to ${width}`}`);
+    const echo = incoming.findIndex((r) => r.every((c, i) => c === data.header[i + 1]));
+    if (echo !== -1) usage(`row ${echo + 1} of ${rowsFile} is the ledger's header: a rows file holds rows only`);
     for (const r of incoming) while (r.length < width) r.push("");
     const agentOpen = (source, status) => config.isAgentKind(sourceKind(source)) && isOpen(status);
     if ("source" in data.col && "status" in data.col && config.ceiling !== Infinity) {
