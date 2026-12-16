@@ -45,12 +45,14 @@ import followers from "./catalog/followers.mjs";
 import foraging from "./catalog/foraging.mjs";
 import formation from "./catalog/formation.mjs";
 import harvest from "./catalog/harvest.mjs";
+import light from "./catalog/light.mjs";
 import magicItemTables from "./catalog/magicItemTables.mjs";
 import mercantile from "./catalog/mercantile.mjs";
 import monsters from "./catalog/monsters.mjs";
 import morale from "./catalog/morale.mjs";
 import people from "./catalog/people.mjs";
 import searching from "./catalog/searching.mjs";
+import senses from "./catalog/senses.mjs";
 import settlement from "./catalog/settlement.mjs";
 import slavery from "./catalog/slavery.mjs";
 import survival from "./catalog/survival.mjs";
@@ -241,6 +243,6 @@ function idsOf(key, each) {
 /** The catalog of this module's rules documents. */
 export const tableCatalog = new TableCatalog();
 
-for (const file of [availability, cityTravel, conditions, construction, delveEncounters, demand, encounters, equipment, experience, flight, followers, foraging, formation, harvest, magicItemTables, mercantile, monsters, morale, people, searching, settlement, slavery, survival, throws, travel, treasure, voyages, wages, weather]) {
+for (const file of [availability, cityTravel, conditions, construction, delveEncounters, demand, encounters, equipment, experience, flight, followers, foraging, formation, harvest, light, magicItemTables, mercantile, monsters, morale, people, searching, senses, settlement, slavery, survival, throws, travel, treasure, voyages, wages, weather]) {
   tableCatalog.add(file);
 }
