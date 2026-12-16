@@ -1037,7 +1037,7 @@ and terrain walls, which keep core's colour, so the Judge reads the boundary
 from the normal walls around them. Medium and not high because doors are short
 runs between normal walls: in the AX2 kit, 7,582 of 7,695 walls are door 0.
 
-## 2026-12-10 — A token is sized from tables in hand and resized once after the load (T4e) — SUPERSEDED IN PART 2026-12-11
+## 2026-12-10 — A token is sized from tables in hand and resized once after the load (T4e) — SUPERSEDED IN PART 2026-12-11, IN PART 2026-12-15
 
 The `monsters` document's `sizeFrontage`, `sizeSquare` and `sizeBands` tables are RollTables of the rules compendium (`lib/monster-size-codecs.mjs`), loaded on demand. Under the rule-tables plan, a figure is computed where its table is in hand and never from a pending one (`lib/tables.mjs` `held`).
 
@@ -1059,3 +1059,7 @@ The owner's word 4, 2026-12-10: "Seems like compendium, should only need to reco
 ## 2026-12-11 — A write of a size table refits the tokens the module sized (R3)
 
 Extends 2026-12-10 "A token is sized from tables in hand and resized once after the load" (its creation and `createToken` pair stand unchanged). The new evidence: R3 builds the figure keeper (`docs/lib/DECISIONS.md`, 2026-12-11). Token size is the figure `tokenSize` (`token-scale.mjs`): core's `width` and `height` with the sizing stamp, recomputed on a write of `sizeFrontage` or `sizeSquare` for the tokens of every scene with auto-scale, on one seat. A token whose stored size is neither the stamp's nor, with no stamp, its prototype's keeps its size (`moduleSized`, stricter than the creation's `keepsCreatedSize`: a stamped token a hand resized back to the prototype's size keeps it), and with the tables gone every token keeps the size it has. The writers of the figure (`rescaleSceneTokens`, `resetSelectedFootprints`, the creation pair) store it through the figure's `update`. Example: a Judge corrects the Large frontage; every token the module sized Large on an auto-scaling scene is refit, and a Large token the Judge dragged to another size is not. **Cost:** a token that was never stamped and sits at its prototype's size is refit too, as a fresh placement would be.
+
+## 2026-12-15 — The size tables load at the battle map's entries, and a token stores their answer
+
+The ruling is `docs/lib/DECISIONS.md`, "2026-12-15 — R9 battlemap". Example: the not-to-scale mark's hover readout, when it returns, reads the token's `frontage` flag and loads nothing; Map setup loads the size tables as it opens.
