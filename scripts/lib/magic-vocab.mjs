@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * The magic vocabulary — the enums the spell primitive, the cast engine and
  * the spell builder branch on. FOUNDRY-FREE and Node-importable, like
@@ -283,7 +284,7 @@ export const REGISTER_ORIGIN = "register";
  * The shape of a register row's authored `key` (a module word). A row a Judge
  * adds is keyed `_` plus a random id, so it never matches.
  */
-export const REGISTER_KEY = /^[a-z][A-Za-z0-9]*$/;
+export const REGISTER_KEY = /^[a-z][A-Za-z0-9]*$/u;
 
 /** What a `heal` effect restores — the heal executor's branch. */
 export const HEAL_KINDS = Object.freeze({
@@ -393,30 +394,47 @@ export const MAGIC_VOCAB = Object.freeze({
   corruptionKind: CORRUPTION_KINDS,
 });
 
+/** @typedef {Readonly<Record<string, {label: string, printed?: boolean} | undefined>>} Members  One family's descriptor map, read by an arbitrary key. */
+
+/** @type {Readonly<Record<string, Members | undefined>>} */
+const FAMILIES = MAGIC_VOCAB;
+
 /**
  * The label a window shows for one member of a magic family: the lang string
  * when the running client has it, else the member's inline label, else the
  * key itself. Empty for a blank key. Safe under Node, where there is no
  * `game`.
+ * @param {string} family   A key of `MAGIC_VOCAB`.
+ * @param {string | number | null | undefined} key
+ * @returns {string}
  */
 export function vocabLabel(family, key) {
   if (key == null || key === "") return "";
   const full = `ACKS-LIB.enum.${family}.${key}`;
-  const i18n = globalThis.game?.i18n;
+  /** @type {{has?: (id: string) => boolean, localize: (id: string) => string} | undefined} */
+  const i18n = typeof game === "undefined" ? undefined : game.i18n;
   if (i18n?.has?.(full)) return i18n.localize(full);
-  return MAGIC_VOCAB[family]?.[key]?.label ?? String(key);
+  return FAMILIES[family]?.[key]?.label ?? `${key}`;
 }
 
 /**
  * The phrase to show for a frequency: the text the importer read from the
  * Judge's copy, when `key` is a `printed` member and the row holds one, else
  * "". A caller falls back to the member's label.
+ * @param {string | null | undefined} key
+ * @param {string | number | null | undefined} phrase
+ * @returns {string}
  */
 export function printedFrequencyText(key, phrase) {
-  return SPELL_LIKE_FREQ[key]?.printed ? String(phrase ?? "").trim() : "";
+  const member = key == null ? undefined : /** @type {Members} */ (SPELL_LIKE_FREQ)[key];
+  return member?.printed ? String(phrase ?? "").trim() : "";
 }
 
-/** `{ key: label }` for one magic family, labelled through `vocabLabel` — what a `<select>` renders. */
+/**
+ * `{ key: label }` for one magic family, labelled through `vocabLabel` — what a `<select>` renders.
+ * @param {string} family   A key of `MAGIC_VOCAB`.
+ * @returns {Record<string, string>}
+ */
 export function vocabChoices(family) {
-  return Object.fromEntries(Object.keys(MAGIC_VOCAB[family] ?? {}).map((k) => [k, vocabLabel(family, k)]));
+  return Object.fromEntries(Object.keys(FAMILIES[family] ?? {}).map((k) => [k, vocabLabel(family, k)]));
 }

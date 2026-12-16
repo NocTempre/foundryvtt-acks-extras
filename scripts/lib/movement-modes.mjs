@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * How a thing moves decides which modifiers it meets. Each movement mode
  * declares the ordered layers it consumes and what it replaces or refuses.
@@ -5,12 +6,28 @@
  */
 
 /**
+ * One movement mode: the layers it consumes, and what it refuses or is gated by.
+ *
+ * @typedef {{ label: string, layers: string[], gates?: string[], refuses?: string[], independent?: boolean }} Mode
+ */
+
+/**
+ * One contributed factor, keyed `layer.detail`. `supplants` names a layer it
+ * replaces, `note` and `missing` mark a part that carries no factor.
+ *
+ * @typedef {{ key: string, factor?: number, supplants?: string, note?: string, missing?: boolean }} Part
+ */
+
+/**
  * The layer a part belongs to, from its key. Parts are keyed `layer.detail`
  * (`terrain.forest`, `condition.muddy`) or bare (`aloft`, `windy`), so the
  * layer is the head.
+ *
+ * @param {string | null | undefined} key
+ * @returns {string}
  */
 export function layerOf(key) {
-  const s = String(key ?? "");
+  const s = key ?? "";
   const dot = s.indexOf(".");
   return dot === -1 ? s : s.slice(0, dot);
 }
@@ -19,6 +36,8 @@ export function layerOf(key) {
  * The modes, and what each consumes. `layers` is ORDERED to the rules' own
  * sequence. Superseding is declared per-part (`supplants`), not here — only
  * the special-case layer knows which general case it replaces.
+ *
+ * @type {Readonly<Record<string, Mode>>}
  */
 export const MOVEMENT_MODES = Object.freeze({
   foot: {
@@ -54,7 +73,12 @@ export const MOVEMENT_MODES = Object.freeze({
   },
 });
 
-/** Is this a mode the family knows? */
+/**
+ * Is this a mode the family knows?
+ *
+ * @param {unknown} mode
+ * @returns {boolean}
+ */
 export function isMode(mode) {
   return Object.hasOwn(MOVEMENT_MODES, String(mode));
 }
@@ -65,10 +89,10 @@ export function isMode(mode) {
  * Parts a mode refuses are dropped and reported, never silently ignored.
  * Ordering follows the mode's `layers`, not the caller's array order.
  *
- * @param {object} o
- * @param {string} o.mode a key of `MOVEMENT_MODES`
- * @param {Array<{key: string, factor: number}>} o.parts contributed factors
- * @returns {{multiplier: number|null, parts: Array, dropped: Array, missing: boolean}}
+ * @param {object} [o]
+ * @param {string} [o.mode] a key of `MOVEMENT_MODES`
+ * @param {(Part | null | undefined)[]} [o.parts] contributed factors
+ * @returns {{multiplier: number|null, parts: Part[], dropped: (Part & {why: string})[], missing: boolean, unknownMode?: boolean}}
  */
 export function composeMovement({ mode = "foot", parts = [] } = {}) {
   const spec = MOVEMENT_MODES[mode];
@@ -80,18 +104,26 @@ export function composeMovement({ mode = "foot", parts = [] } = {}) {
   // Supplanted only by a part that actually claims the layer; absent that,
   // the general case still applies.
   const supplanted = new Set(
-    parts.filter((p) => p?.supplants).map((p) => String(p.supplants)),
+    parts.flatMap((p) => (p?.supplants ? [p.supplants] : [])),
   );
-  const isSupplanted = (part) =>
+  const isSupplanted = (/** @type {Part} */ part) =>
     !part.supplants && (supplanted.has(part.key) || supplanted.has(layerOf(part.key)));
 
+  /** @type {Part[]} */
   const kept = [];
+  /** @type {(Part & {why: string})[]} */
   const dropped = [];
   for (const part of parts) {
     if (!part?.key) continue;
     const layer = layerOf(part.key);
-    if (refuses.has(layer)) { dropped.push({ ...part, why: "refused" }); continue; }
-    if (isSupplanted(part)) { dropped.push({ ...part, why: "replaced" }); continue; }
+    if (refuses.has(layer)) {
+      dropped.push({ ...part, why: "refused" });
+      continue;
+    }
+    if (isSupplanted(part)) {
+      dropped.push({ ...part, why: "replaced" });
+      continue;
+    }
     if (!order.includes(layer) && !part.note && !part.missing) {
       dropped.push({ ...part, why: "unused" });
       continue;

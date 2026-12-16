@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Which side of a combatant an attacker stands on: front, flank or rear (RR ch. 6,
  * "Facing, Field of View and Line of Sight", p. 289).
@@ -34,6 +35,18 @@ const ADJACENT_BELOW = 1.5;
 
 const S = Math.SQRT1_2;
 
+/** Degrees between one facing step and the next. */
+const STEP_DEGREES = 45;
+
+/** Half a cell: a cell's centre lies this far in from its edge. */
+const HALF_CELL = 0.5;
+
+/**
+ * A body in cells: the top-left corner and the extent.
+ *
+ * @typedef {{ x: number, y: number, w: number, h: number }} Body
+ */
+
 /**
  * The eight facings in the order the rotation runs through them, a step being
  * 45 degrees: the key, and the forward vector in canvas axes (x east, y south),
@@ -51,6 +64,9 @@ const FACINGS = Object.freeze([
   Object.freeze({ key: "southeast", x: S, y: S }),
 ]);
 
+/** The number of facing steps in a full turn. */
+const STEP_COUNT = FACINGS.length;
+
 /** The compass key of each facing step, in step order (`"south"`, `"southwest"`, ...). */
 export const FACING_KEYS = Object.freeze(FACINGS.map((f) => f.key));
 
@@ -59,12 +75,12 @@ export const FACING_KEYS = Object.freeze(FACINGS.map((f) => f.key));
  * Null where the rotation is not a finite number: no facing is guessed, since a
  * guess would preselect a bonus.
  *
- * @param {number} rotation degrees; anything but a finite number is null
+ * @param {unknown} rotation degrees; anything but a finite number is null
  * @returns {number|null}
  */
 export function facingStep(rotation) {
   if (typeof rotation !== "number" || !Number.isFinite(rotation)) return null;
-  return (((Math.round(rotation / 45) % 8) + 8) % 8);
+  return (((Math.round(rotation / STEP_DEGREES) % STEP_COUNT) + STEP_COUNT) % STEP_COUNT);
 }
 
 /**
@@ -79,13 +95,25 @@ export function facingVector(step) {
   return facing ? { x: facing.x, y: facing.y } : null;
 }
 
-/** The span of cell centres a body covers on one axis; a body narrower than a cell is its centre. */
+/**
+ * The span of cell centres a body covers on one axis; a body narrower than a cell is its centre.
+ *
+ * @param {number | undefined} origin
+ * @param {number | undefined} size
+ * @returns {[number, number] | null}
+ */
 function centres(origin, size) {
-  if (!Number.isFinite(origin) || !Number.isFinite(size) || size <= 0) return null;
-  return size <= 1 ? [origin + size / 2, origin + size / 2] : [origin + 0.5, origin + size - 0.5];
+  if (origin === undefined || size === undefined || !Number.isFinite(origin) || !Number.isFinite(size) || size <= 0) return null;
+  return size <= 1 ? [origin + size / 2, origin + size / 2] : [origin + HALF_CELL, origin + size - HALF_CELL];
 }
 
-/** The gap between two spans, positive where `a` lies past `b`'s far end, negative before its near end, 0 on overlap. */
+/**
+ * The gap between two spans, positive where `a` lies past `b`'s far end, negative before its near end, 0 on overlap.
+ *
+ * @param {[number, number]} a
+ * @param {[number, number]} b
+ * @returns {number}
+ */
 function gap(a, b) {
   if (a[0] > b[1]) return a[0] - b[1];
   if (a[1] < b[0]) return a[1] - b[0];
@@ -96,6 +124,10 @@ function gap(a, b) {
  * The vector from the target's cell nearest the attacker to the attacker's cell
  * nearest the target, in cells. Null where either body is unreadable or the two
  * overlap; a vector with zero on an axis is level with the target on it.
+ *
+ * @param {Partial<Body> | null | undefined} attacker
+ * @param {Partial<Body> | null | undefined} target
+ * @returns {{ x: number, y: number } | null}
  */
 function offset(attacker, target) {
   const ax = centres(attacker?.x, attacker?.w);
@@ -113,12 +145,12 @@ function offset(attacker, target) {
  * cells is under a cell and a half on both axes, so a diagonal neighbour is next
  * to it and a knight's move is not. Overlapping or unreadable bodies are not.
  *
- * @param {{attacker: object, target: object}} bodies `{x, y, w, h}` in cells
+ * @param {{attacker?: Partial<Body> | null, target?: Partial<Body> | null}} [bodies] `{x, y, w, h}` in cells
  * @returns {boolean}
  */
 export function isAdjacent({ attacker, target } = {}) {
   const d = offset(attacker, target);
-  return !!d && Math.max(Math.abs(d.x), Math.abs(d.y)) < ADJACENT_BELOW;
+  return d !== null && Math.max(Math.abs(d.x), Math.abs(d.y)) < ADJACENT_BELOW;
 }
 
 /**
@@ -130,10 +162,10 @@ export function isAdjacent({ attacker, target } = {}) {
  * front where the edge is front's, and as flank where it is rear's.
  *
  * @param {object} args
- * @param {{x: number, y: number, w: number, h: number}} args.attacker in cells
- * @param {{x: number, y: number, w: number, h: number}} args.target in cells
- * @param {number} args.rotation the target's rotation, degrees
- * @param {"square"|"gridless"|"hex"} args.grid
+ * @param {Partial<Body> | null} [args.attacker] in cells
+ * @param {Partial<Body> | null} [args.target] in cells
+ * @param {number} [args.rotation] the target's rotation, degrees
+ * @param {"square"|"gridless"|"hex"} [args.grid]
  * @returns {"front"|"flank"|"rear"|null}
  */
 export function attackSide({ attacker, target, rotation, grid } = {}) {
@@ -143,6 +175,7 @@ export function attackSide({ attacker, target, rotation, grid } = {}) {
   const d = offset(attacker, target);
   if (!d) return null;
   const f = FACINGS[step];
+  if (!f) return null;
   const ahead = d.x * f.x + d.y * f.y;
   const aside = Math.abs(d.x * f.y - d.y * f.x);
   const slack = grid === "gridless" ? EDGE_EPSILON : 0;

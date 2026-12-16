@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * The module's one way to raise a warning or an error notification, in two
  * kinds. Foundry's `Notifications#notify` also writes a notification to the
@@ -22,16 +23,25 @@
 const CONSOLE_LEVELS = new Set(["warn", "error"]);
 
 /**
+ * Core's notifications app, or null before `ui` holds it: `ui.notifications` is
+ * set during setup, which the platform's types do not allow for.
+ * @returns {foundry.applications.ui.Notifications | null}
+ */
+function notices() {
+  return typeof ui === "undefined" ? null : ui.notifications;
+}
+
+/**
  * Raise a guidance or refusal notification: shown on screen, kept off the
  * console. An `info` level passes through with the options as given.
  * @param {"info"|"warn"|"error"} level
  * @param {string} message
- * @param {object} [options]   Foundry's notification options; `console` is forced to false.
+ * @param {foundry.applications.ui.Notifications.NotifyOptions} [options]   Foundry's notification options; `console` is forced to false.
  * @returns {unknown} Whatever the notifications app returns, or undefined with no `ui`.
  */
 export function notifyGuidance(level, message, options) {
   const shown = CONSOLE_LEVELS.has(level) ? { ...options, console: false } : options;
-  return globalThis.ui?.notifications?.[level]?.(message, shown);
+  return notices()?.[level](message, shown);
 }
 
 /**
@@ -39,9 +49,11 @@ export function notifyGuidance(level, message, options) {
  * Foundry's default, so a gate that reads the console sees it.
  * @param {"info"|"warn"|"error"} level
  * @param {string} message
- * @param {object} [options]   Foundry's notification options, passed through untouched.
+ * @param {foundry.applications.ui.Notifications.NotifyOptions} [options]   Foundry's notification options, passed through untouched.
  * @returns {unknown} Whatever the notifications app returns, or undefined with no `ui`.
  */
 export function notifyFault(level, message, options) {
-  return options === undefined ? globalThis.ui?.notifications?.[level]?.(message) : globalThis.ui?.notifications?.[level]?.(message, options);
+  const app = notices();
+  if (!app) return undefined;
+  return options === undefined ? app[level](message) : app[level](message, options);
 }

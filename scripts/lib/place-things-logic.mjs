@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * The Foundry-free half of a place's THINGS: the one list of what stands at a
  * place, in the one shape every feature reads, and the registry that says which
@@ -35,21 +36,63 @@ export const THING_KINDS = Object.freeze({
   FLOOR: "floor",
 });
 
+/** @type {Set<string>} */
 const KIND_VALUES = new Set(Object.values(THING_KINDS));
 
 /** The layer names a thing may carry. */
 export const LAYER_NAMES = Object.freeze(["hasty", "methodical"]);
 
+/** The prefix of an id this file assigns. */
+const THING_ID_PREFIX = "thing-";
+
+/** @typedef {Record<string, unknown>} Plain  Plain data a registrant owns; its keys are the registrant's. */
+
+/**
+ * @typedef {object} Thing
+ * @property {string} id
+ * @property {string} kind  One of `THING_KINDS`.
+ * @property {string | null} ref
+ * @property {boolean} hidden
+ * @property {string | null} hint
+ * @property {{x: number, y: number} | null} point
+ * @property {Plain} params
+ * @property {Record<string, Plain>} layers
+ * @property {Plain} state
+ */
+
+/** @typedef {readonly ({id?: string | null} | null | undefined)[]} IdHolders  A list whose entries may carry an id. */
+
+/** @typedef {Partial<Record<"id" | "kind" | "ref" | "hidden" | "hint" | "point" | "params" | "state" | "layers", unknown>>} RawThing  A stored entry, whatever it holds. */
+
+/** @typedef {(layer: Plain, name: string, thing: Thing) => Plain | null} LayerNormalizer */
+
+/** @typedef {{layer?: LayerNormalizer | null | undefined}} ThingOptions */
+
+/**
+ * @param {unknown} value
+ * @returns {value is Plain}
+ */
 const isPlain = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
-/** A deep copy of plain data, so a returned list shares nothing with its input. */
+/**
+ * A deep copy of plain data, so a returned list shares nothing with its input.
+ * @template T
+ * @param {T} value
+ * @returns {T}
+ */
 const copy = (value) => structuredClone(value);
 
-/** `{x, y}` from two finite numbers, else null. */
+/**
+ * `{x, y}` from two finite numbers, else null.
+ * @param {unknown} raw
+ * @returns {{x: number, y: number} | null}
+ */
 function pointOf(raw) {
   if (!isPlain(raw)) return null;
-  const x = raw.x === null || raw.x === "" ? NaN : Number(raw.x);
-  const y = raw.y === null || raw.y === "" ? NaN : Number(raw.y);
+  /** @type {Partial<Record<"x" | "y", unknown>>} */
+  const at = raw;
+  const x = at.x === null || at.x === "" ? NaN : Number(at.x);
+  const y = at.y === null || at.y === "" ? NaN : Number(at.y);
   return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
 }
 
@@ -58,28 +101,34 @@ function pointOf(raw) {
  * object, or a kind this module does not name). A missing id reads as "" and
  * `normalizeThings` / `addThing` assign one.
  *
- * @param {object} raw
+ * @param {unknown} raw
  * @param {object} [options]
- * @param {(layer: object, name: string, thing: object) => object|null} [options.layer]
+ * @param {LayerNormalizer | null | undefined} [options.layer]
  *   the feature's normalizer for one authored layer; absent, a layer is kept as given.
  *   Returning null drops that layer.
+ * @returns {Thing | null}
  */
 export function normalizeThing(raw, { layer = null } = {}) {
-  if (!isPlain(raw) || !KIND_VALUES.has(raw.kind)) return null;
-  const hint = typeof raw.hint === "string" ? raw.hint.trim() : "";
+  if (!isPlain(raw)) return null;
+  /** @type {RawThing} */
+  const stored = raw;
+  const { kind } = stored;
+  if (typeof kind !== "string" || !KIND_VALUES.has(kind)) return null;
+  const hint = typeof stored.hint === "string" ? stored.hint.trim() : "";
+  /** @type {Thing} */
   const thing = {
-    id: typeof raw.id === "string" ? raw.id.trim() : "",
-    kind: raw.kind,
-    ref: typeof raw.ref === "string" && raw.ref ? raw.ref : null,
-    hidden: raw.hidden === true,
+    id: typeof stored.id === "string" ? stored.id.trim() : "",
+    kind,
+    ref: typeof stored.ref === "string" && stored.ref ? stored.ref : null,
+    hidden: stored.hidden === true,
     hint: hint || null,
-    point: pointOf(raw.point),
-    params: isPlain(raw.params) ? copy(raw.params) : {},
+    point: pointOf(stored.point),
+    params: isPlain(stored.params) ? copy(stored.params) : {},
     layers: {},
-    state: isPlain(raw.state) ? copy(raw.state) : {},
+    state: isPlain(stored.state) ? copy(stored.state) : {},
   };
   for (const name of LAYER_NAMES) {
-    const authored = raw.layers?.[name];
+    const authored = isPlain(stored.layers) ? stored.layers[name] : undefined;
     if (!isPlain(authored)) continue;
     const kept = layer ? layer(copy(authored), name, thing) : copy(authored);
     if (isPlain(kept)) thing.layers[name] = kept;
@@ -91,14 +140,16 @@ export function normalizeThing(raw, { layer = null } = {}) {
  * The next id a list has no use for: `thing-<n>` past the highest `thing-<n>`
  * already in it. An id is never reused below the highest, so a reference to a
  * removed thing does not land on a later one unless the highest was removed.
+ * @param {IdHolders | null | undefined} list
+ * @returns {string}
  */
 export function nextThingId(list) {
   let top = 0;
   for (const thing of list ?? []) {
-    const match = /^thing-(\d+)$/.exec(thing?.id ?? "");
-    if (match) top = Math.max(top, Number(match[1]));
+    const id = thing?.id ?? "";
+    if (/^thing-\d+$/u.test(id)) top = Math.max(top, Number(id.slice(THING_ID_PREFIX.length)));
   }
-  return `thing-${top + 1}`;
+  return `${THING_ID_PREFIX}${top + 1}`;
 }
 
 /**
@@ -108,20 +159,28 @@ export function nextThingId(list) {
  * earlier one holds. A missing id is assigned, never dropped. Unknown keys
  * inside `params` and `state` are kept.
  *
- * @param {object[]} list
- * @param {object} [options] see `normalizeThing`
+ * @param {unknown} list  a stored list; anything that is not an array reads as empty
+ * @param {ThingOptions} [options] see `normalizeThing`
+ * @returns {Thing[]}
  */
 export function normalizeThings(list, options = {}) {
+  /** @type {Thing[]} */
   const out = [];
+  /** @type {Set<string>} */
   const taken = new Set();
+  /** @type {Thing[]} */
   const unnamed = [];
-  for (const raw of Array.isArray(list) ? list : []) {
+  /** @type {unknown[]} */
+  const entries = Array.isArray(list) ? list : [];
+  for (const raw of entries) {
     const thing = normalizeThing(raw, options);
     if (!thing) continue;
     if (thing.id) {
       if (taken.has(thing.id)) continue;
       taken.add(thing.id);
-    } else unnamed.push(thing);
+    } else {
+      unnamed.push(thing);
+    }
     out.push(thing);
   }
   for (const thing of unnamed) {
@@ -137,22 +196,30 @@ export function normalizeThings(list, options = {}) {
  * `nextThingId`). A kind this module does not name, or an id the list already
  * holds, throws: both are a caller's bug and a silent drop would lose the drop.
  *
- * @param {object[]} list
- * @param {object} thing
- * @param {object} [options] `layer` as in `normalizeThing`, and
- *   `makeId(list)` for the id of a thing that has none
+ * @param {unknown} list
+ * @param {unknown} thing
+ * @param {object} [options]
+ * @param {LayerNormalizer | null | undefined} [options.layer] as in `normalizeThing`
+ * @param {(list: Thing[]) => string} [options.makeId] the id of a thing that has none
+ * @returns {Thing[]}
  */
 export function addThing(list, thing, { layer = null, makeId = nextThingId } = {}) {
   const next = normalizeThings(list, { layer });
   const added = normalizeThing(thing, { layer });
   if (!added) throw new TypeError("addThing: not a thing of a known kind");
-  added.id = added.id || makeId(next);
+  added.id ||= makeId(next);
   if (next.some((held) => held.id === added.id)) throw new RangeError(`addThing: id ${added.id} is taken`);
   next.push(added);
   return next;
 }
 
-/** The list without the thing of this id: a NEW list, the input untouched. */
+/**
+ * The list without the thing of this id: a NEW list, the input untouched.
+ * @param {unknown} list
+ * @param {string} id
+ * @param {ThingOptions} [options] see `normalizeThing`
+ * @returns {Thing[]}
+ */
 export function removeThing(list, id, options = {}) {
   return normalizeThings(list, options).filter((thing) => thing.id !== id);
 }
@@ -161,6 +228,10 @@ export function removeThing(list, id, options = {}) {
  * The list with one thing's `state` cleared: a NEW list, the input untouched.
  * Its authored fields (`hidden`, `hint`, `point`, `params`, `layers`) stay, and
  * so does every other thing. An id the list does not hold changes nothing.
+ * @param {unknown} list
+ * @param {string} id
+ * @param {ThingOptions} [options] see `normalizeThing`
+ * @returns {Thing[]}
  */
 export function resetThing(list, id, options = {}) {
   return normalizeThings(list, options).map((thing) => (thing.id === id ? { ...thing, state: {} } : thing));
@@ -174,10 +245,11 @@ export function resetThing(list, id, options = {}) {
  * name stays. Nothing else is writable here. An id the list does not hold
  * changes nothing.
  *
- * @param {object[]} list
+ * @param {unknown} list
  * @param {string} id
- * @param {{hidden?: boolean, state?: object}} patch
- * @param {object} [options] see `normalizeThing`
+ * @param {{hidden?: boolean, state?: Plain} | null | undefined} patch
+ * @param {ThingOptions} [options] see `normalizeThing`
+ * @returns {Thing[]}
  */
 export function patchThing(list, id, patch, options = {}) {
   return normalizeThings(list, options).map((thing) => {
@@ -194,15 +266,25 @@ export function patchThing(list, id, patch, options = {}) {
  * `base` with `patch` merged over it, key by key: a plain object merges one
  * level down, a `null` removes the key, `undefined` is skipped and anything
  * else (an array included) replaces the stored value whole. A new object.
+ * @param {unknown} base
+ * @param {unknown} patch
+ * @returns {Plain}
  */
 function mergeAuthored(base, patch) {
+  /** @type {Plain} */
   const out = isPlain(base) ? copy(base) : {};
   for (const [key, value] of Object.entries(isPlain(patch) ? patch : {})) {
     if (value === undefined) continue;
-    if (value === null) delete out[key];
-    else if (isPlain(value) && isPlain(out[key])) out[key] = mergeAuthored(out[key], value);
-    else if (isPlain(value)) out[key] = mergeAuthored({}, value);
-    else out[key] = copy(value);
+    if (value === null) {
+      // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- the key is authored data on a plain object
+      delete out[key];
+    } else if (isPlain(value) && isPlain(out[key])) {
+      out[key] = mergeAuthored(out[key], value);
+    } else if (isPlain(value)) {
+      out[key] = mergeAuthored({}, value);
+    } else {
+      out[key] = copy(value);
+    }
   }
   return out;
 }
@@ -223,16 +305,24 @@ function mergeAuthored(base, patch) {
  * caller holding an overlaid view (a feature's runtime keys laid over the
  * authored layer) writes only the keys it names.
  *
- * @param {object[]} list
- * @param {Array<{id: string, patch: {hidden?: boolean, hint?: string|null, layers?: object, params?: object}}>} edits
- * @param {object} [options] see `normalizeThing`
+ * @param {unknown} list
+ * @param {unknown} edits  an array of `{id: string, patch: {hidden?: boolean, hint?: string|null, layers?: object, params?: object}}`; anything else reads as no edits
+ * @param {ThingOptions} [options] see `normalizeThing`
+ * @returns {Thing[]}
  */
 export function reviseThings(list, edits, options = {}) {
+  /** @type {Map<string, unknown>} */
   const byId = new Map();
-  for (const edit of Array.isArray(edits) ? edits : []) if (isPlain(edit) && typeof edit.id === "string") byId.set(edit.id, edit.patch);
+  /** @type {unknown[]} */
+  const entries = Array.isArray(edits) ? edits : [];
+  for (const edit of entries) {
+    if (isPlain(edit) && typeof edit["id"] === "string") byId.set(edit["id"], edit["patch"]);
+  }
   return normalizeThings(list, options).map((thing) => {
     if (!byId.has(thing.id)) return thing;
-    const patch = isPlain(byId.get(thing.id)) ? byId.get(thing.id) : {};
+    const given = byId.get(thing.id);
+    /** @type {Partial<Record<"hidden" | "hint" | "layers" | "params", unknown>>} */
+    const patch = isPlain(given) ? given : {};
     const next = { ...thing, layers: { ...thing.layers } };
     if (typeof patch.hidden === "boolean") next.hidden = patch.hidden;
     if (patch.hint === null || typeof patch.hint === "string") next.hint = (patch.hint ?? "").trim() || null;
@@ -240,8 +330,12 @@ export function reviseThings(list, edits, options = {}) {
     for (const name of LAYER_NAMES) {
       if (!isPlain(patch.layers) || !(name in patch.layers) || patch.layers[name] === undefined) continue;
       const merged = patch.layers[name] === null ? null : mergeAuthored(next.layers[name], patch.layers[name]);
-      if (merged && Object.keys(merged).length) next.layers[name] = merged;
-      else delete next.layers[name];
+      if (merged && Object.keys(merged).length) {
+        next.layers[name] = merged;
+      } else {
+        // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- `name` is one of `LAYER_NAMES`, a key of a plain object
+        delete next.layers[name];
+      }
     }
     return next;
   });
@@ -251,6 +345,7 @@ export function reviseThings(list, edits, options = {}) {
 /*  What a drop becomes                          */
 /* -------------------------------------------- */
 
+/** @type {Map<string, {accepts: (drop: object) => boolean}>} */
 const KIND_TABLE = new Map();
 
 /**
@@ -261,7 +356,8 @@ const KIND_TABLE = new Map();
  *
  * @param {string} kind one of `THING_KINDS`
  * @param {object} spec
- * @param {(drop: object) => boolean} spec.accepts
+ * @param {((drop: object) => boolean) | undefined} spec.accepts  required; a registration without it throws
+ * @returns {() => void}
  */
 export function registerThingKind(kind, { accepts }) {
   if (!KIND_VALUES.has(kind)) throw new RangeError(`registerThingKind: ${kind} is not a thing kind`);
@@ -274,8 +370,13 @@ export function registerThingKind(kind, { accepts }) {
   };
 }
 
-/** Every registered kind that accepts this drop, in the order they registered. */
+/**
+ * Every registered kind that accepts this drop, in the order they registered.
+ * @param {object} drop
+ * @returns {string[]}
+ */
 export function kindsAccepting(drop) {
+  /** @type {string[]} */
   const kinds = [];
   for (const [kind, { accepts }] of KIND_TABLE) if (accepts(drop)) kinds.push(kind);
   return kinds;
@@ -285,8 +386,10 @@ export function kindsAccepting(drop) {
  * The one kind this drop becomes, or null when no kind accepts it or more than
  * one does (an ambiguous drop is the caller's to ask about, from
  * `kindsAccepting`).
+ * @param {object} drop
+ * @returns {string | null}
  */
 export function kindOfDrop(drop) {
   const kinds = kindsAccepting(drop);
-  return kinds.length === 1 ? kinds[0] : null;
+  return kinds.length === 1 ? (kinds[0] ?? null) : null;
 }

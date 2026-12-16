@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Keyboard focus across a press that re-renders its window. ApplicationV2
  * replaces a part's HTML wholesale, so the control a user just pressed is
@@ -30,8 +31,19 @@ const ACTIONABLE = "[data-action]";
 /** A row that takes focus when the control pressed inside it is gone: keyed by its `data-press-home` value. */
 const HOME = "[data-press-home]";
 
-/** An element node, whichever window's document built it. */
-const isElement = (node) => !!node && node.nodeType === 1;
+/**
+ * An element node, whichever window's document built it.
+ *
+ * @param {Node | null | undefined} node
+ * @returns {node is HTMLElement}
+ */
+const isElement = (node) => node?.nodeType === 1;
+
+/**
+ * A control that may be disabled.
+ *
+ * @typedef {HTMLElement & { disabled?: boolean }} Control
+ */
 
 /**
  * The attributes that name a control among its siblings: its `data-*` set,
@@ -39,21 +51,35 @@ const isElement = (node) => !!node && node.nodeType === 1;
  * between the press and its re-render, and `keyboardFocus`, which lib/tab-keys
  * sets on a control as it takes focus and so is on the pressed control and not
  * on its fresh successor. Sorted into one string so two controls compare by `===`.
+ *
+ * @param {HTMLElement} el
+ * @returns {string}
  */
 function identity(el) {
-  return Object.entries(el.dataset ?? {})
+  return Object.entries(el.dataset)
     .filter(([key]) => !key.startsWith("tooltip") && key !== "keyboardFocus")
-    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .sort(([a], [b]) => (a < b ? -1 : 1))
     .map(([key, value]) => `${key}=${value}`)
     .join("\u0000");
 }
 
-/** The action controls under `root` that share `id` as their identity, in document order. */
-const matching = (root, id) => [...root.querySelectorAll(ACTIONABLE)].filter((el) => identity(el) === id);
+/**
+ * The action controls under `root` that share `id` as their identity, in document order.
+ *
+ * @param {HTMLElement} root
+ * @param {string} id
+ * @returns {Control[]}
+ */
+const matching = (root, id) => /** @type {Control[]} */ ([...root.querySelectorAll(ACTIONABLE)]).filter((el) => identity(el) === id);
 
-/** Focus sits nowhere: nothing holds it, or the document's body does (what a detached control leaves). */
+/**
+ * Focus sits nowhere: nothing holds it, or the document's body does (what a detached control leaves).
+ *
+ * @param {Document} doc
+ * @returns {boolean}
+ */
 function focusIsLost(doc) {
-  const active = doc?.activeElement;
+  const active = doc.activeElement;
   return !active || active === doc.body || active === doc.documentElement;
 }
 
@@ -62,6 +88,7 @@ function focusIsLost(doc) {
  * press replaces the last.
  */
 export class PressFocus {
+  /** @type {{ id: string, index: number, count: number, at: number, home: string | null } | null} */
   #pending = null;
 
   /**
@@ -76,17 +103,20 @@ export class PressFocus {
    */
   note(target, root, now = Date.now()) {
     this.#pending = null;
-    if (!isElement(root) || !isElement(target) || typeof target.closest !== "function") return;
+    if (!isElement(root) || !isElement(target)) return;
     const control = target.closest(ACTIONABLE);
-    if (!control || !root.contains(control)) return;
-    const active = root.ownerDocument?.activeElement;
+    if (!isElement(control) || !root.contains(control)) return;
+    const active = root.ownerDocument.activeElement;
     if (!isElement(active) || !root.contains(active)) return;
     const id = identity(control);
     const same = matching(root, id);
     const home = control.closest(HOME);
     this.#pending = {
-      id, index: same.indexOf(control), count: same.length, at: now,
-      home: home && root.contains(home) ? (home.dataset?.pressHome ?? null) : null,
+      id,
+      index: same.indexOf(control),
+      count: same.length,
+      at: now,
+      home: isElement(home) && root.contains(home) ? (home.dataset["pressHome"] ?? null) : null,
     };
   }
 
@@ -124,8 +154,9 @@ export class PressFocus {
       return control;
     }
     // The control did not survive: the row it sat in takes focus, if it has a home.
-    const home = pending.home === null ? null : [...root.querySelectorAll(HOME)].find((el) => el.dataset?.pressHome === pending.home);
-    if (!home || typeof home.focus !== "function") return null;
+    const homes = /** @type {HTMLElement[]} */ ([...root.querySelectorAll(HOME)]);
+    const home = pending.home === null ? null : homes.find((el) => el.dataset["pressHome"] === pending.home);
+    if (!home) return null;
     home.focus({ preventScroll: true });
     return home;
   }

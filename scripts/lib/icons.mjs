@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * The one reader of whether the optional `game-icons-net` module draws this
  * world's module icons. Where it is active an icon is that module's file,
@@ -14,11 +15,16 @@ const ICON_MODULE = "game-icons-net";
 /** Where the icon module keeps its files. */
 const ICON_DIR = `modules/${ICON_MODULE}/blacktransparent`;
 
-/** The game-icons file path for one icon's name (`"wooden-door"`). */
+/**
+ * The game-icons file path for one icon's name (`"wooden-door"`).
+ *
+ * @param {string} name
+ * @returns {string}
+ */
 const gameIconPath = (name) => `${ICON_DIR}/${name}.svg`;
 
 /** Whether the icon module is active in this world. The one test for it. */
-const gameIconsActive = () => globalThis.game?.modules?.get?.(ICON_MODULE)?.active === true;
+const gameIconsActive = () => typeof game !== "undefined" && game.modules.get(ICON_MODULE)?.active === true;
 
 /**
  * What to draw for an icon in this world: `{src}` (an image path) or `{fa}` (a

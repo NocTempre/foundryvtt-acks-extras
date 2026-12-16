@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * The system's roll vocabulary, answered without touching Foundry's
  * deprecated accessors.
@@ -41,34 +42,66 @@
  * drops the two accessors.
  */
 
-/** The system's key for each of core's current chat modes. */
+/** @typedef {[namespace: string, key: string, options?: {document?: boolean}]} SettingsGetArgs */
+
+/** @typedef {(this: unknown, ...args: SettingsGetArgs) => unknown} SettingsGet  `game.settings.get` as this patch calls and replaces it. */
+
+/** @typedef {{get?: SettingsGet}} SettingsHost  `game.settings`, whose `get` this patch replaces and may remove. */
+
+/** @typedef {{own: boolean, original: SettingsGet, active: boolean, answering: SettingsGet}} Override  The override while any span is open. */
+
+/** @typedef {{label: string}} ModeEntry  One chat mode of `CONFIG.ChatMessage.modes`. */
+
+/** @typedef {"public" | "gm" | "blind" | "self"} ChatMode  The current chat modes the legacy keys stand for. */
+
+/** @typedef {{ChatMessage?: {modes?: Partial<Record<ChatMode, ModeEntry>>}, Dice?: {rollModes?: unknown}}} ConfigView  The parts of `CONFIG` this patch reads and swaps. */
+
+/**
+ * The current mode each legacy key stands for.
+ * @type {Readonly<Record<string, ChatMode>>}
+ */
+const CURRENT_OF_LEGACY = Object.freeze({ publicroll: "public", gmroll: "gm", blindroll: "blind", selfroll: "self" });
+
+/**
+ * The system's key for each of core's current chat modes.
+ * @type {Readonly<Record<string, string>>}
+ */
 const LEGACY_KEY = Object.freeze({ public: "publicroll", gm: "gmroll", blind: "blindroll", self: "selfroll" });
 
-/** The legacy key for a current mode; a mode with no legacy spelling answers as itself. */
+/**
+ * The legacy key for a current mode; a mode with no legacy spelling answers as itself.
+ * @param {unknown} mode
+ * @returns {unknown}
+ */
 function legacyKey(mode) {
-  return LEGACY_KEY[mode] || mode;
+  return typeof mode === "string" ? (LEGACY_KEY[mode] ?? mode) : mode;
 }
 
 /** Nesting depth of the synchronous swap of `CONFIG.Dice.rollModes`. */
 let rollModesDepth = 0;
-/** The original `CONFIG.Dice.rollModes` while the swap is held. */
+/** @type {unknown} The original `CONFIG.Dice.rollModes` while the swap is held. */
 let originalRollModes = null;
 
 /** Spans whose promise has not settled, by kind. */
 const open = { dice: 0, unset: 0 };
-/** The override while any span is open: `{ own, original, active }`, or null. */
+/** @type {Override | null} */
 let held = null;
 
 /**
  * The plain object the system's dialog lists: the four legacy keys, each
  * carrying its mode's label. Built from `CONFIG.ChatMessage.modes` alone.
+ * @returns {Record<string, ModeEntry>}
  */
 function plainRollModes() {
-  const modes = globalThis.CONFIG?.ChatMessage?.modes ?? {};
+  /** @type {ConfigView | undefined} */
+  const config = typeof CONFIG === "undefined" ? undefined : CONFIG;
+  const modes = config?.ChatMessage?.modes ?? {};
+  /** @type {Record<string, ModeEntry>} */
   const plain = {};
-  for (const [legacy, current] of Object.entries({ publicroll: "public", gmroll: "gm", blindroll: "blind", selfroll: "self" })) {
-    if (!modes[current]) continue;
-    const entry = { ...modes[current] };
+  for (const [legacy, current] of Object.entries(CURRENT_OF_LEGACY)) {
+    const mode = modes[current];
+    if (!mode) continue;
+    const entry = { ...mode };
     // Code that stringifies an entry gets its label, as before core 13 changed them to objects.
     Object.defineProperty(entry, "toString", { value: () => entry.label, enumerable: false });
     plain[legacy] = entry;
@@ -76,22 +109,40 @@ function plainRollModes() {
   return plain;
 }
 
-/** Take one open span of `kind`; false where `game.settings.get` is not there to override. */
+/**
+ * `game.settings` as this patch uses it, or undefined where there is no game yet. Core's `get` is typed
+ * for registered keys only; the patch hands every read on to it unchanged, so it is held as taking any.
+ * @returns {SettingsHost | undefined}
+ */
+function settingsHost() {
+  return typeof game === "undefined" ? undefined : /** @type {SettingsHost} */ (game.settings);
+}
+
+/**
+ * Take one open span of `kind`; false where `game.settings.get` is not there to override.
+ * @param {"dice" | "unset"} kind
+ * @returns {boolean}
+ */
 function holdSetting(kind) {
-  const settings = globalThis.game?.settings;
+  const settings = settingsHost();
   if (typeof settings?.get !== "function") return false;
   if (!held) {
-    const state = { own: Object.hasOwn(settings, "get"), original: settings.get, active: true };
-    /** The `game.settings.get` stand-in: answers `core.rollMode` while a span is open, everything else is core's. */
-    const answering = function (...args) {
+    /**
+     * The `game.settings.get` stand-in: answers `core.rollMode` while a span is open, everything else is core's.
+     * @this {unknown}
+     * @param {SettingsGetArgs} args
+     * @returns {unknown}
+     */
+    function answering(...args) {
       const [namespace, key, options] = args;
       if (state.active && namespace === "core" && key === "rollMode" && !options?.document) {
         if (open.dice === 0) return "";
         return legacyKey(state.original.call(this, "core", "messageMode"));
       }
       return state.original.apply(this, args);
-    };
-    state.answering = answering;
+    }
+    /** @type {Override} */
+    const state = { own: Object.hasOwn(settings, "get"), original: settings.get, active: true, answering };
     held = state;
     settings.get = answering;
   }
@@ -99,34 +150,55 @@ function holdSetting(kind) {
   return true;
 }
 
-/** Give back one open span of `kind`; the last one out restores `get`. */
+/**
+ * Give back one open span of `kind`; the last one out restores `get`.
+ * @param {"dice" | "unset"} kind
+ */
 function releaseSetting(kind) {
   open[kind] -= 1;
   if (open.dice + open.unset > 0) return;
   const state = held;
   held = null;
+  if (!state) return;
   state.active = false;
-  const settings = globalThis.game?.settings;
+  const settings = settingsHost();
   // Another owner of `get` that wrapped ours stays in place; ours is then a pass-through.
-  if (settings && settings.get === state.answering) {
+  if (settings?.get === state.answering) {
     if (state.own) settings.get = state.original;
     else delete settings.get;
   }
 }
 
 /**
+ * Whether a value is a promise or thenable.
+ * @param {unknown} value
+ * @returns {value is PromiseLike<unknown>}
+ */
+function isThenable(value) {
+  return (typeof value === "object" || typeof value === "function") && value !== null && "then" in value && typeof value.then === "function";
+}
+
+/**
  * One span: run `call`, hold the setting answer until its promise settles.
  * `swap` also holds the plain `CONFIG.Dice.rollModes` for the synchronous call.
+ * @template T
+ * @param {"dice" | "unset"} kind
+ * @param {boolean} swap
+ * @param {() => T} call
+ * @returns {T}
  */
 function span(kind, swap, call) {
-  const dice = globalThis.CONFIG?.Dice;
-  const swapping = swap && Boolean(dice) && "rollModes" in dice && rollModesDepth === 0;
+  /** @type {ConfigView | undefined} */
+  const config = typeof CONFIG === "undefined" ? undefined : CONFIG;
+  const dice = config?.Dice;
+  const swapping = swap && dice !== undefined && "rollModes" in dice && rollModesDepth === 0;
   const got = holdSetting(kind);
   if (swapping) {
     originalRollModes = dice.rollModes;
     dice.rollModes = plainRollModes();
   }
   if (swap) rollModesDepth += 1;
+  /** @type {T} */
   let result;
   try {
     result = call();
@@ -141,21 +213,24 @@ function span(kind, swap, call) {
     }
   }
   if (!got) return result;
-  if (typeof result?.then !== "function") {
+  if (!isThenable(result)) {
     releaseSetting(kind);
     return result;
   }
   // Released on a detached chain, so the caller's promise and its rejection are untouched.
-  const release = () => releaseSetting(kind);
-  Promise.resolve(result).then(release, release);
+  const release = () => {
+    releaseSetting(kind);
+  };
+  void Promise.resolve(result).then(release, release);
   return result;
 }
 
 /**
  * Run one of the system's dice rolls with the legacy roll vocabulary answered.
  *
- * @param {() => *} run the call into the system's roll; called once, synchronously
- * @returns {*} what `run` returns, unchanged: a rejection reaches the caller as it was
+ * @template T
+ * @param {() => T} run the call into the system's roll; called once, synchronously
+ * @returns {T} what `run` returns, unchanged: a rejection reaches the caller as it was
  */
 export function withLegacyRollModes(run) {
   return span("dice", true, run);
@@ -166,8 +241,9 @@ export function withLegacyRollModes(run) {
  * the `toMessage` it feeds carries no `rollMode` and core applies
  * `core.messageMode` itself.
  *
- * @param {() => *} run the call into the system's roll; called once, synchronously
- * @returns {*} what `run` returns, unchanged: a rejection reaches the caller as it was
+ * @template T
+ * @param {() => T} run the call into the system's roll; called once, synchronously
+ * @returns {T} what `run` returns, unchanged: a rejection reaches the caller as it was
  */
 export function withUnsetRollMode(run) {
   return span("unset", false, run);

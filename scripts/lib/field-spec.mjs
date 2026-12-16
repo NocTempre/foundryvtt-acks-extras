@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Field specs — a shape a form can be built from, described as data.
  *
@@ -41,13 +42,18 @@ export const FIELD_KIND = Object.freeze({
  * @property {number} [min]    numbers only
  * @property {number} [max]
  * @property {Array<{value: string, label: string}>} [choices] select only
- * @property {*} [initial]
+ * @property {unknown} [initial]
  */
 
-/** Is this a spec this version knows how to render and coerce? */
+/**
+ * Is this a spec this version knows how to render and coerce?
+ *
+ * @param {Partial<FieldSpec> | null | undefined} spec
+ * @returns {spec is FieldSpec}
+ */
 export function isUsableSpec(spec) {
   if (!spec || typeof spec.key !== "string" || !spec.key) return false;
-  if (!Object.hasOwn(FIELD_KIND, spec.kind)) return false;
+  if (spec.kind === undefined || !Object.hasOwn(FIELD_KIND, spec.kind)) return false;
   if (spec.kind === FIELD_KIND.select) return Array.isArray(spec.choices) && spec.choices.length > 0;
   return true;
 }
@@ -61,10 +67,13 @@ export function isUsableSpec(spec) {
  * with no explanation, so the unusable ones come back named and the caller says
  * so on the sheet.
  *
+ * @param {ReadonlyArray<Partial<FieldSpec> | null | undefined> | null | undefined} specs
  * @returns {{fields: FieldSpec[], unusable: string[]}}
  */
 export function usableSpecs(specs) {
+  /** @type {FieldSpec[]} */
   const fields = [];
+  /** @type {string[]} */
   const unusable = [];
   for (const spec of specs ?? []) {
     if (isUsableSpec(spec)) fields.push(spec);
@@ -74,30 +83,66 @@ export function usableSpecs(specs) {
 }
 
 /**
+ * A number field's value, clamped to the spec's own bounds; the initial (or 0) where it is no number.
+ *
+ * @param {Partial<FieldSpec>} spec
+ * @param {unknown} value
+ * @returns {unknown}
+ */
+function coerceNumber(spec, value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return Number.isFinite(spec.initial) ? spec.initial : 0;
+  const lo = typeof spec.min === "number" && Number.isFinite(spec.min) ? Math.max(n, spec.min) : n;
+  return typeof spec.max === "number" && Number.isFinite(spec.max) ? Math.min(lo, spec.max) : lo;
+}
+
+/**
+ * A select field's value: itself where it is one of the choices, else the initial or the first choice.
+ *
+ * @param {Partial<FieldSpec>} spec
+ * @param {unknown} value
+ * @returns {unknown}
+ */
+function coerceChoice(spec, value) {
+  /** @type {unknown[]} */
+  const allowed = (spec.choices ?? []).map((c) => c.value);
+  return allowed.includes(value) ? value : (spec.initial ?? allowed[0] ?? "");
+}
+
+/**
+ * A text field's value as a string; blank for nothing.
+ *
+ * @param {unknown} value
+ * @returns {string}
+ */
+function coerceText(value) {
+  // eslint-disable-next-line @typescript-eslint/no-base-to-string -- a value that is not text keeps its string form, as an array of lines does
+  return value === null || value === undefined ? "" : String(value);
+}
+
+/**
  * Coerce one submitted value to what its spec asked for.
  *
  * A form hands back strings for everything. Clamping happens here rather than
  * at the input, because an imported spec's `min`/`max` are the book's and a
  * value outside them is a data error worth correcting once, not a validation
  * message per keystroke.
+ *
+ * @param {Partial<FieldSpec> | null | undefined} spec
+ * @param {unknown} value
+ * @returns {unknown}
  */
 export function coerceField(spec, value) {
   switch (spec?.kind) {
-    case FIELD_KIND.number: {
-      const n = Number(value);
-      if (!Number.isFinite(n)) return Number.isFinite(spec.initial) ? spec.initial : 0;
-      const lo = Number.isFinite(spec.min) ? Math.max(n, spec.min) : n;
-      return Number.isFinite(spec.max) ? Math.min(lo, spec.max) : lo;
-    }
+    case FIELD_KIND.number:
+      return coerceNumber(spec, value);
     case FIELD_KIND.boolean:
       return value === true || value === "true" || value === "on" || value === 1;
-    case FIELD_KIND.select: {
-      const allowed = (spec.choices ?? []).map((c) => c.value);
-      return allowed.includes(value) ? value : (spec.initial ?? allowed[0] ?? "");
-    }
+    case FIELD_KIND.select:
+      return coerceChoice(spec, value);
     case FIELD_KIND.text:
     case FIELD_KIND.prose:
-      return value == null ? "" : String(value);
+      return coerceText(value);
     default:
       return value;
   }
@@ -110,6 +155,10 @@ export function coerceField(spec, value) {
  * field from a definition must not thereby delete what a Judge already recorded
  * under it — the data outlives the spec that described it, and a later import
  * may bring the field back.
+ *
+ * @param {ReadonlyArray<Partial<FieldSpec> | null | undefined> | null | undefined} specs
+ * @param {Record<string, unknown>} [data]
+ * @returns {Record<string, unknown>}
  */
 export function coerceData(specs, data = {}) {
   const out = { ...data };
@@ -120,5 +169,10 @@ export function coerceData(specs, data = {}) {
   return out;
 }
 
-/** A blank payload for a spec list — every field at its declared initial. */
+/**
+ * A blank payload for a spec list — every field at its declared initial.
+ *
+ * @param {ReadonlyArray<Partial<FieldSpec> | null | undefined> | null | undefined} specs
+ * @returns {Record<string, unknown>}
+ */
 export const blankData = (specs) => coerceData(specs, {});

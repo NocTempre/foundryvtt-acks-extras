@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Where a module's own group goes inside an item sheet, and the scroller that
  * holds it. Two sheets are met: the extras item sheet (equipment's
@@ -15,10 +16,10 @@
  * sheet's body when it has no tabs, and the system's `details` part.
  */
 export const DETAILS_HOSTS = Object.freeze([
-  '.acks-extras-item-sheet__panel[data-tab="details"] > .acks-extras-item-sheet__stack',
-  '.acks-extras-item-sheet__panel[data-tab="details"]',
+  ".acks-extras-item-sheet__panel[data-tab=\"details\"] > .acks-extras-item-sheet__stack",
+  ".acks-extras-item-sheet__panel[data-tab=\"details\"]",
   ".acks-extras-item-sheet__scroll",
-  '[data-application-part="details"]',
+  "[data-application-part=\"details\"]",
 ]);
 
 /**
@@ -26,18 +27,21 @@ export const DETAILS_HOSTS = Object.freeze([
  * `description` part (the abilities sheet, whose Description tab holds the
  * properties that are not rolls) and `.window-content` for any other sheet.
  */
-export const ITEM_SHEET_HOSTS = Object.freeze([...DETAILS_HOSTS, '[data-application-part="description"]', ".window-content"]);
+export const ITEM_SHEET_HOSTS = Object.freeze([...DETAILS_HOSTS, "[data-application-part=\"description\"]", ".window-content"]);
 
 /**
  * The element a group is appended to inside an item sheet's root.
  *
- * @param {Element} root the sheet's root element
+ * @param {Element | null | undefined} root the sheet's root element
  * @param {{detailsOnly?: boolean}} [options] `detailsOnly` limits the search to `DETAILS_HOSTS` and answers null where none is present, so a group that belongs on the Details tab is never placed outside it
  * @returns {Element|null} the host; the root itself where nothing matches and `detailsOnly` is not set
  */
 export function findItemSheetHost(root, { detailsOnly = false } = {}) {
-  const found = (detailsOnly ? DETAILS_HOSTS : ITEM_SHEET_HOSTS).reduce((hit, selector) => hit ?? root?.querySelector(selector), null);
-  return found ?? (detailsOnly ? null : (root ?? null));
+  for (const selector of detailsOnly ? DETAILS_HOSTS : ITEM_SHEET_HOSTS) {
+    const hit = root?.querySelector(selector);
+    if (hit) return hit;
+  }
+  return detailsOnly ? null : (root ?? null);
 }
 
 /**
@@ -50,8 +54,10 @@ export function findItemSheetHost(root, { detailsOnly = false } = {}) {
  * @returns {Element|null}
  */
 export function scrollerOf(el, root) {
-  const view = el.ownerDocument?.defaultView;
-  for (let node = el; node && node !== root.parentElement; node = node.parentElement) {
+  const view = el.ownerDocument.defaultView;
+  /** @type {Element | null} */
+  let node = el;
+  for (; node && node !== root.parentElement; node = node.parentElement) {
     const overflowY = view?.getComputedStyle(node).overflowY;
     if (overflowY === "auto" || overflowY === "scroll") return node;
   }

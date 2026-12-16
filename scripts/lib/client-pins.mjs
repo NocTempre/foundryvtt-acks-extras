@@ -1,14 +1,20 @@
+// @ts-check
 /* global document, foundry */
 /**
  * The marks a page of this client carries, on every page the client draws in:
  * its look, and core's own mark on a detached page.
  */
 
-/** The detached browser windows core lists, less any that has closed. */
+/**
+ * The detached browser windows core lists, less any that has closed.
+ *
+ * @returns {(Window & typeof globalThis)[]}
+ */
 function detachedWindows() {
+  /** @type {(Window & typeof globalThis)[]} */
   const open = [];
-  for (const { window: win } of foundry.applications.detached?.windows.values() ?? []) {
-    if (!win.closed) open.push(win);
+  for (const { window: win } of foundry.applications.detached.windows.values()) {
+    if (!win.closed) open.push(/** @type {Window & typeof globalThis} */ (win));
   }
   return open;
 }
@@ -27,17 +33,21 @@ export function clientPages() {
  * Mark every page as drawn in the `core` look, or release the mark: the
  * `data-acks-look` attribute on `<html>`, and the `acks-lib-sheet-theme`
  * class on `<body>`, which holds while the attribute does not.
+ *
+ * @param {boolean} core
  */
 export function pinLook(core) {
   for (const page of clientPages()) {
     if (core) page.documentElement.setAttribute("data-acks-look", "core");
     else page.documentElement.removeAttribute("data-acks-look");
-    page.body?.classList.toggle("acks-lib-sheet-theme", !core);
+    // A page still loading has no body yet, which the DOM's types do not allow for.
+    const body = /** @type {HTMLElement | null} */ (page.body);
+    body?.classList.toggle("acks-lib-sheet-theme", !core);
   }
 }
 
 /** Each detached `<body>` already under watch for core's mark. */
-const watched = new WeakSet();
+const watched = /** @type {WeakSet<HTMLElement>} */ (new WeakSet());
 
 /**
  * Keep core's own `detached` class on the `<body>` of every detached page.
@@ -51,7 +61,7 @@ const watched = new WeakSet();
  */
 export function keepDetachedMarks() {
   for (const win of detachedWindows()) {
-    const { body } = win.document;
+    const body = /** @type {HTMLElement | null} */ (win.document.body);
     if (!body || watched.has(body)) continue;
     watched.add(body);
     const mark = () => {

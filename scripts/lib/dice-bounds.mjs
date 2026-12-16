@@ -1,3 +1,4 @@
+// @ts-check
 /* global Roll */
 /**
  * The extremes and the mean of a dice formula, by Foundry's own `Roll`
@@ -10,7 +11,7 @@
  * The lowest and highest total a formula can roll, or null where the formula is
  * empty, one `Roll` cannot parse or evaluate, or either extreme is no finite
  * number.
- * @param {string} formula
+ * @param {string | null | undefined} formula
  * @returns {{min: number, max: number}|null}
  */
 export function formulaBounds(formula) {
@@ -30,17 +31,17 @@ export function formulaBounds(formula) {
  * Null where `times` is not a whole number of at least one, where the formula is
  * one `formulaBounds` cannot read, or where the product's extremes are not `times`
  * the formula's own (a term multiplied in place, as in "4d6*2", is no sum of throws).
- * @param {string} formula
+ * @param {string | null | undefined} formula
  * @param {number} times
  * @returns {string|null}
  */
 export function scaleFormula(formula, times) {
   const own = Number.isInteger(times) && times >= 1 ? formulaBounds(formula) : null;
-  if (!own) return null;
+  if (!own || typeof formula !== "string") return null;
   try {
     const scaled = new Roll(formula).alter(times, 0, { multiplyNumeric: true }).formula;
     const bounds = formulaBounds(scaled);
-    return bounds && bounds.min === own.min * times && bounds.max === own.max * times ? scaled : null;
+    return bounds?.min === own.min * times && bounds.max === own.max * times ? scaled : null;
   } catch {
     return null;
   }
@@ -49,7 +50,7 @@ export function scaleFormula(formula, times) {
 /**
  * The average of a formula's lowest and highest totals, or null wherever
  * `formulaBounds` is.
- * @param {string} formula
+ * @param {string | null | undefined} formula
  * @returns {number|null}
  */
 export function formulaAverage(formula) {

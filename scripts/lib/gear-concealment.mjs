@@ -1,3 +1,4 @@
+// @ts-check
 /* global game */
 /**
  * Whether an item's own working is hidden from the user reading it. Lib cannot
@@ -7,13 +8,19 @@
  * character or monster sheet) ask it here. A Judge is never hidden from.
  */
 
-/** Answers whether an item's effects are hidden from a viewer; null until a feature registers one. */
+/** @typedef {(item: Item.Implementation, viewer: { gm: boolean }) => boolean} Conceals */
+
+/**
+ * Answers whether an item's effects are hidden from a viewer; null until a feature registers one.
+ *
+ * @type {Conceals | null}
+ */
 let concealsFrom = null;
 
 /**
  * Lets the feature that keeps an item's disguise and identification say when
  * its effects are hidden from the reading user.
- * @param {((item: Item, viewer: {gm: boolean}) => boolean)|null} fn
+ * @param {Conceals | null} fn
  */
 export function registerGearConcealment(fn) {
   concealsFrom = fn ?? null;
@@ -22,7 +29,7 @@ export function registerGearConcealment(fn) {
 /**
  * Is this item's working hidden from the current user: disguised, or its magic
  * not yet identified for a player? False while nothing is registered.
- * @param {Item} item
+ * @param {Item.Implementation} item
  * @returns {boolean}
  */
 export function gearConcealed(item) {

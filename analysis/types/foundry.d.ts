@@ -10,10 +10,33 @@ interface ModuleFlags { "acks-extras"?: Flags; "acks"?: Flags }
 
 declare global {
   interface AssumeHookRan { ready: never }
+
+  /** The lib-wrapper module's API, undefined where that module is not active. */
+  // A var, so `globalThis.libWrapper` reads it too.
+  var libWrapper:
+    | {
+        register(
+          packageId: string,
+          target: string,
+          fn: (...args: never[]) => unknown,
+          type?: "WRAPPER" | "MIXED" | "OVERRIDE",
+          options?: { chain?: boolean; perf_mode?: "NORMAL" | "FAST" | "AUTO"; bind?: unknown[] },
+        ): number;
+        unregister(packageId: string, target: string | number, fail?: boolean): void;
+        unregister_all(packageId: string): void;
+      }
+    | undefined;
 }
 
 declare module "fvtt-types/configuration" {
   interface SystemNameConfig { name: "acks" }
+  namespace Hooks {
+    /** Hooks other modules call that this module listens for. */
+    interface HookConfig {
+      /** The Polyglot module, once its language provider is set up. */
+      "polyglot.languageProvider.ready": () => void;
+    }
+  }
   interface RequiredModules { "acks-extras": true }
   interface DataConfig { Actor: AcksSystemData["Actor"]; Item: AcksSystemData["Item"] }
   interface SourceConfig { Actor: AcksSystemData["Actor"]; Item: AcksSystemData["Item"] }

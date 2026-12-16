@@ -1,3 +1,4 @@
+// @ts-check
 /** This module's id, the key of its flag scope and the prefix of its sub-types. */
 export const MODULE_ID = "acks-extras";
 
@@ -130,11 +131,24 @@ export const KEEP_HIT_POINTS_OPTION = `${MODULE_ID}.keepHitPoints`;
  */
 export const UNATTENDED_OPTION = "unattended";
 
-/** The operation options for a create: the unattended marker when `unattended`, else none. */
+/**
+ * The operation options for a create: the unattended marker when `unattended`, else none.
+ *
+ * @param {boolean} [unattended]
+ * @returns {Record<string, Record<string, boolean>>}
+ */
 export const unattendedOperation = (unattended) => (unattended ? { [MODULE_ID]: { [UNATTENDED_OPTION]: true } } : {});
 
-/** Do these operation options mark the create as unattended? */
-export const isUnattended = (options) => options?.[MODULE_ID]?.[UNATTENDED_OPTION] === true;
+/**
+ * Do these operation options mark the create as unattended?
+ *
+ * @param {object | null | undefined} options
+ * @returns {boolean}
+ */
+export function isUnattended(options) {
+  const byModule = /** @type {Record<string, Record<string, unknown> | undefined> | null | undefined} */ (options);
+  return byModule?.[MODULE_ID]?.[UNATTENDED_OPTION] === true;
+}
 
 /** The prefix every custom hook this module fires is named under. */
 const NAMESPACE = "acksExtras";

@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * The one-press claim: a press that finds its key already held is refused, not
  * queued. The check, the claim and the release (on a return, a refusal or a

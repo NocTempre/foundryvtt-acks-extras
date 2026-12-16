@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * How a weight and a sum of gold print — pure, Foundry-free. Every surface that
  * shows one of these figures reads through here, so a badge, a chat line, a
@@ -11,6 +12,7 @@ export const DASH = "—";
 
 /** The six sixths of a stone as the books print them. Index = sixths. */
 const SIXTHS = ["", "¹⁄₆", "¹⁄₃", "¹⁄₂", "²⁄₃", "⁵⁄₆"];
+const SIXTHS_PER_STONE = 6;
 
 /**
  * A weight in sixths of a stone as it prints: `4`, `¹⁄₆`, `2¹⁄₂`, and a dash for
@@ -18,20 +20,20 @@ const SIXTHS = ["", "¹⁄₆", "¹⁄₃", "¹⁄₂", "²⁄₃", "⁵⁄₆"]
  * 0.25) falls back to two decimals so it is never silently rounded to a
  * fraction it is not; a weight too small to print still weighs something and
  * reads `<0.01`.
- * @param {number} weight6 sixths of a stone
+ * @param {number | string | null | undefined} weight6 sixths of a stone
  * @returns {string}
  */
 export function stoneLabel(weight6) {
   const w = Number(weight6);
   if (!Number.isFinite(w) || w <= 0) return DASH;
   if (!Number.isInteger(w)) {
-    const stone = Math.round((w / 6) * 100) / 100;
+    const stone = Math.round((w / SIXTHS_PER_STONE) * 100) / 100;
     return stone > 0 ? String(stone) : "<0.01";
   }
-  const whole = Math.floor(w / 6);
-  const rest = w % 6;
+  const whole = Math.floor(w / SIXTHS_PER_STONE);
+  const rest = w % SIXTHS_PER_STONE;
   if (!rest) return String(whole);
-  return `${whole || ""}${SIXTHS[rest]}`;
+  return `${whole || ""}${SIXTHS[rest] ?? ""}`;
 }
 
 /**
@@ -39,7 +41,7 @@ export function stoneLabel(weight6) {
  * trailing zeros dropped, no grouping (`0.03`, `0.5`, `1200`), so a sum under a
  * gold piece never reads as nothing. An unreadable sum reads `0`. The unit is
  * the caller's, since the sentences that carry this figure write their own.
- * @param {number|string} gp
+ * @param {number | string | null | undefined} gp
  * @returns {string}
  */
 export function gpText(gp) {

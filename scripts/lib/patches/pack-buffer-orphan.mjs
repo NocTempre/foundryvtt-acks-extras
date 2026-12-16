@@ -1,3 +1,4 @@
+// @ts-check
 /* global Hooks */
 /**
  * Core patch: a pixel read into a reused pack buffer starts from a buffer that
@@ -29,7 +30,15 @@
 /** Contexts already patched; a context is never wrapped twice. */
 const PATCHED = new WeakSet();
 
-/** The READ usages of a buffer; a buffer a read fills is one of these. */
+/** The number of arguments of the `readPixels` form that reads into a bound pack buffer. */
+const PACK_READ_ARGS = 7;
+
+/**
+ * The READ usages of a buffer; a buffer a read fills is one of these.
+ *
+ * @param {WebGL2RenderingContext} gl
+ * @returns {number[]}
+ */
 function readUsages(gl) {
   return [gl.STREAM_READ, gl.STATIC_READ, gl.DYNAMIC_READ];
 }
@@ -38,30 +47,37 @@ function readUsages(gl) {
  * Wrap `readPixels` on a WebGL2 context. A context with no pixel-pack buffer
  * target (WebGL1) is left alone, and so is one already wrapped.
  *
- * @param {WebGL2RenderingContext} gl
+ * @param {WebGL2RenderingContext | WebGLRenderingContext | null | undefined} gl
  * @returns {boolean} whether this call wrapped it
  */
 export function orphanPackBuffer(gl) {
   if (!gl || PATCHED.has(gl) || typeof gl.readPixels !== "function") return false;
-  if (gl.PIXEL_PACK_BUFFER === undefined || gl.PIXEL_PACK_BUFFER_BINDING === undefined) return false;
+  if (!("PIXEL_PACK_BUFFER" in gl) || !("PIXEL_PACK_BUFFER_BINDING" in gl)) return false;
   PATCHED.add(gl);
-  const original = gl.readPixels;
-  gl.readPixels = function readPixels(...args) {
-    if (args.length === 7 && args[6] === 0 && gl.getParameter(gl.PIXEL_PACK_BUFFER_BINDING)) {
-      const usage = gl.getBufferParameter(gl.PIXEL_PACK_BUFFER, gl.BUFFER_USAGE);
-      if (readUsages(gl).includes(usage)) {
-        gl.bufferData(gl.PIXEL_PACK_BUFFER, gl.getBufferParameter(gl.PIXEL_PACK_BUFFER, gl.BUFFER_SIZE), usage);
+  const ctx = gl;
+  const original = ctx.readPixels;
+  /**
+   * The wrapper: a pack-buffer read re-specifies its buffer first, every other call passes through.
+   *
+   * @param {unknown[]} args
+   */
+  function readPixels(...args) {
+    if (args.length === PACK_READ_ARGS && args[6] === 0 && ctx.getParameter(ctx.PIXEL_PACK_BUFFER_BINDING)) {
+      const usage = Number(ctx.getBufferParameter(ctx.PIXEL_PACK_BUFFER, ctx.BUFFER_USAGE));
+      if (readUsages(ctx).includes(usage)) {
+        ctx.bufferData(ctx.PIXEL_PACK_BUFFER, Number(ctx.getBufferParameter(ctx.PIXEL_PACK_BUFFER, ctx.BUFFER_SIZE)), usage);
       }
     }
-    return original.apply(this, args);
-  };
+    Reflect.apply(original, gl, args);
+  }
+  ctx.readPixels = /** @type {typeof original} */ (readPixels);
   return true;
 }
 
 /** Install at `init`: the renderer's context is patched when a canvas initializes. */
 export function installPackBufferOrphan() {
   Hooks.on("canvasInit", () => {
-    const gl = globalThis.canvas?.app?.renderer?.gl;
-    if (gl) orphanPackBuffer(gl);
+    const renderer = canvas.app?.renderer;
+    if (renderer instanceof PIXI.Renderer) orphanPackBuffer(renderer.gl);
   });
 }

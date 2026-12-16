@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Serial queues on Foundry's `foundry.utils.Semaphore`: work that reads a
  * document, awaits, and writes it back runs one task at a time, each task
@@ -20,15 +21,17 @@
 /**
  * Queue `task` on `gate`: the Semaphore is handed a wrapper that yields once
  * before the task and runs `after` once the task has settled either way.
- * @param {Semaphore} gate a `Semaphore(1)`
- * @param {Function} task
- * @param {Array} args
+ * @template {unknown[]} A
+ * @template R
+ * @param {foundry.utils.Semaphore} gate a `Semaphore(1)`
+ * @param {(...args: A) => R | PromiseLike<R>} task
+ * @param {A} args
  * @param {() => void} [after]
- * @returns {Promise<*>} the task's own result or rejection
+ * @returns {Promise<R>} the task's own result or rejection
  */
 function enter(gate, task, args, after) {
   return gate.add(async () => {
-    await null;
+    await Promise.resolve();
     try {
       return await task(...args);
     } finally {
@@ -40,9 +43,11 @@ function enter(gate, task, args, after) {
 /**
  * One serial queue. The returned function queues `task(...args)` and answers
  * its result.
- * @returns {(task: Function, ...args: *) => Promise<*>}
+ *
+ * @returns {<A extends unknown[], R>(task: (...args: A) => R | PromiseLike<R>, ...args: A) => Promise<R>}
  */
 export function serialLane() {
+  /** @type {foundry.utils.Semaphore | null} */
   let gate = null;
   return (task, ...args) => {
     gate ??= new foundry.utils.Semaphore(1);
@@ -56,10 +61,20 @@ export function serialLane() {
  * identity), and its queue is dropped once nothing is queued or running on it.
  * The returned function queues `task(...args)` under a key and answers its
  * result; its `size` is the number of keys holding work.
- * @returns {((key: *, task: Function, ...args: *) => Promise<*>) & {readonly size: number}}
+ *
+ * @returns {(<A extends unknown[], R>(key: unknown, task: (...args: A) => R | PromiseLike<R>, ...args: A) => Promise<R>) & {readonly size: number}}
  */
 export function keyedLanes() {
+  /** @type {Map<unknown, { gate: foundry.utils.Semaphore, count: number }>} */
   const lanes = new Map();
+  /**
+   * @template {unknown[]} A
+   * @template R
+   * @param {unknown} key
+   * @param {(...args: A) => R | PromiseLike<R>} task
+   * @param {A} args
+   * @returns {Promise<R>}
+   */
   const queue = (key, task, ...args) => {
     let lane = lanes.get(key);
     if (!lane) {
@@ -72,6 +87,5 @@ export function keyedLanes() {
       if (!lane.count && lanes.get(key) === lane) lanes.delete(key);
     });
   };
-  Object.defineProperty(queue, "size", { get: () => lanes.size });
-  return queue;
+  return /** @type {typeof queue & { readonly size: number }} */ (Object.defineProperty(queue, "size", { get: () => lanes.size }));
 }

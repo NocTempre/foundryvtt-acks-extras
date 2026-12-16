@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * The uniform random source every game-chance draw of the module defaults to.
  * Foundry's own `CONFIG.Dice.randomUniform` is read at each call, so a world's
@@ -12,6 +13,6 @@
  * @returns {number}
  */
 export function uniform() {
-  const source = globalThis.CONFIG?.Dice?.randomUniform;
-  return typeof source === "function" ? source.call(globalThis.CONFIG.Dice) : Math.random();
+  const dice = typeof CONFIG === "undefined" ? undefined : CONFIG.Dice;
+  return typeof dice?.randomUniform === "function" ? dice.randomUniform() : Math.random();
 }
