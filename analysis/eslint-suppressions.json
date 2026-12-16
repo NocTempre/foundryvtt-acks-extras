@@ -14742,7 +14742,7 @@
       "count": 1
     },
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 15
+      "count": 17
     },
     "@typescript-eslint/no-unsafe-argument": {
       "count": 3
@@ -14751,10 +14751,10 @@
       "count": 1
     },
     "@typescript-eslint/no-unsafe-call": {
-      "count": 12
+      "count": 11
     },
     "@typescript-eslint/no-unsafe-member-access": {
-      "count": 13
+      "count": 10
     },
     "@typescript-eslint/no-unused-vars": {
       "count": 3
@@ -25363,32 +25363,6 @@
       "count": 6
     }
   },
-  "scripts/lib/people-codecs.mjs": {
-    "@stylistic/list-style": {
-      "count": 22
-    },
-    "@typescript-eslint/no-confusing-void-expression": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unsafe-argument": {
-      "count": 45
-    },
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 58
-    },
-    "@typescript-eslint/no-unsafe-call": {
-      "count": 24
-    },
-    "@typescript-eslint/no-unsafe-member-access": {
-      "count": 90
-    },
-    "@typescript-eslint/no-unsafe-return": {
-      "count": 9
-    },
-    "@typescript-eslint/restrict-plus-operands": {
-      "count": 8
-    }
-  },
   "scripts/lib/place.mjs": {
     "@typescript-eslint/no-confusing-void-expression": {
       "count": 1
@@ -25487,65 +25461,6 @@
     },
     "require-unicode-regexp": {
       "count": 3
-    }
-  },
-  "scripts/lib/repair-checks.mjs": {
-    "@stylistic/comma-dangle": {
-      "count": 1
-    },
-    "@stylistic/space-infix-ops": {
-      "count": 1
-    },
-    "@typescript-eslint/no-confusing-void-expression": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 23
-    },
-    "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unsafe-argument": {
-      "count": 3
-    },
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 17
-    },
-    "@typescript-eslint/no-unsafe-call": {
-      "count": 5
-    },
-    "@typescript-eslint/no-unsafe-class-instance-assignment": {
-      "count": 18
-    },
-    "@typescript-eslint/no-unsafe-member-access": {
-      "count": 31
-    },
-    "@typescript-eslint/no-unsafe-return": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 1
-    },
-    "jsdoc/require-yields": {
-      "count": 2
-    },
-    "max-depth": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "no-implicit-coercion": {
-      "count": 1
-    },
-    "no-magic-numbers": {
-      "count": 2
-    },
-    "no-useless-assignment": {
-      "count": 1
-    },
-    "require-unicode-regexp": {
-      "count": 1
     }
   },
   "scripts/lib/roll-mods.mjs": {
