@@ -14,8 +14,8 @@ import { FLAG_ERODES } from "../../classes/zero-level.mjs";
 import { rollsOf, keyOf, throwText, throwProvenance, labelOf } from "../../abilities/ability-rolls.mjs";
 import { isProfileAbility } from "../../lib/proficiency-strip.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
-import { homelandLanguageRef } from "../../lib/vitals.mjs";
-import { languageSourceText, peopleRows } from "../vitals-form.mjs";
+import { homelandFigureOf } from "../../lib/vitals.mjs";
+import { languageSourceText } from "../vitals-form.mjs";
 
 const loc = makeLoc(LANG);
 
@@ -23,17 +23,19 @@ const bucketLabel = (cat) => game.i18n.localize(`ACKS-CLASSES.cattabs.${cat}`);
 
 /**
  * The line and tooltip of a language row the homeland filled: the people it was
- * filled for (the stamp's id) and where its pairing was matched. A people the
- * world no longer lists leaves the bare word and no tooltip.
+ * filled for (the stamp's id) and where its pairing was matched. The name is
+ * the one the actor stores for its homeland (`homelandFigureOf`), so a stamp
+ * for any other people, a people the world no longer lists and a character the
+ * figure has not reached leave the bare word and no tooltip.
  * @param {Actor} actor
  * @param {string} stamp the id of the people the item was filled for
  * @returns {{line: string, lineTip: string}}
  */
 function homelandLine(actor, stamp) {
-  const people = peopleRows().find((row) => row.id === stamp)?.label ?? "";
+  const figure = homelandFigureOf(actor);
+  const people = figure?.culture === stamp ? figure.label : "";
   if (!people) return { line: loc("abilities.homelandBare"), lineTip: "" };
-  const ref = homelandLanguageRef(actor);
-  const tip = [loc("abilities.homelandTip", { people, cite: loc("vitals.page.homeland") }), ref?.culture === stamp ? languageSourceText(ref.from) : ""];
+  const tip = [loc("abilities.homelandTip", { people, cite: loc("vitals.page.homeland") }), figure.language ? languageSourceText(figure.language.from) : ""];
   return { line: loc("abilities.homeland", { people }), lineTip: tip.filter(Boolean).join(" · ") };
 }
 

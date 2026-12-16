@@ -16,17 +16,22 @@
  * (`resolveHomelandLanguage`); a row is the import's when the language it holds
  * has the imported one's name, whichever document carries it.
  *
- * The draft lives on the window and nothing is written until Save. With no
- * people imported the body is one line naming the book to import from.
+ * The window loads the `homeland` set (the people document) as it opens and
+ * reads the Judge's table from it once, so the draft holds what the table held
+ * then; a Save writes the table, which the figure keeper takes as a write of the
+ * people and answers by storing each character's homeland again. The draft lives
+ * on the window and nothing is written until Save. With no people imported the
+ * body is one line naming the book to import from.
  */
 import { LANG, MODULE_ID } from "./constants.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { raiseOpenSibling } from "../lib/open-window.mjs";
 import { citeOf } from "../lib/tables.mjs";
-import { ensureHomelandTables, importedLanguageKey, judgedHomelandLanguages } from "../lib/vitals.mjs";
+import { importedLanguageKey, judgedHomelandLanguages, peopleRows } from "../lib/vitals.mjs";
 import { offeredLanguages, resolveHomelandLanguage } from "../classes/languages.mjs";
-import { peopleRows } from "./vitals-form.mjs";
 import { notifyFault } from "../lib/notify.mjs";
+import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
+import { characterSheetSets } from "./rules.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 const loc = makeLoc(LANG);
@@ -117,7 +122,10 @@ const sameTable = (a, b) => {
 };
 
 /** The window itself; Foundry builds its own instance for the settings menu, which hands off to the open one. */
-export class HomelandLanguagesMenu extends HandlebarsApplicationMixin(ApplicationV2) {
+export class HomelandLanguagesMenu extends RulesMixin(HandlebarsApplicationMixin(ApplicationV2)) {
+  /** The people document, loaded as the window draws. */
+  static RULE_SETS = [characterSheetSets.homeland];
+
   static DEFAULT_OPTIONS = {
     id: "acks-extras-homeland-languages",
     classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-homeland"],
@@ -136,9 +144,9 @@ export class HomelandLanguagesMenu extends HandlebarsApplicationMixin(Applicatio
     footer: { template: `modules/${MODULE_ID}/templates/character-sheet/homeland-languages-footer.hbs` },
   };
 
-  /** The table as last read or written, and the picks made since, by people id. */
-  #stored = judgedHomelandLanguages();
-  #draft = new Map(Object.entries(this.#stored));
+  /** The table as last read or written, and the picks made since, by people id; null until a draw finds the people document in hand. */
+  #stored = null;
+  #draft = new Map();
 
   /** The rows the last render drew, which Save writes from. */
   #rows = [];
@@ -158,8 +166,14 @@ export class HomelandLanguagesMenu extends HandlebarsApplicationMixin(Applicatio
 
   /** @override */
   async _prepareContext(options) {
-    await ensureHomelandTables();
     const context = await super._prepareContext(options);
+    if (context.rulesUnloaded.length) {
+      return { ...context, empty: true, emptyLine: loc("homeland.unloaded"), clean: true, rows: [] };
+    }
+    if (this.#stored === null) {
+      this.#stored = judgedHomelandLanguages();
+      this.#draft = new Map(Object.entries(this.#stored));
+    }
     const peoples = peopleRows();
     const peopleCite = citeOf(PEOPLE_DOC, "cultures") ?? loc("vitals.page.people");
     const languageCite = loc("homeland.page.languages");
@@ -244,6 +258,7 @@ export class HomelandLanguagesMenu extends HandlebarsApplicationMixin(Applicatio
 
   /** Write the Judge's table; a failure is said and the draft stays. */
   static async #onSave() {
+    if (this.#stored === null) return;
     const map = overrideMap(this.#rows, this.#stored);
     const provider = globalThis.acksExtras?.lib?.services?.get?.("ruledata-import");
     try {

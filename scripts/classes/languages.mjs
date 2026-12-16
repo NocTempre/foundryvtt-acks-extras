@@ -18,8 +18,10 @@
 import { MODULE_ID } from "./constants.mjs";
 import { abilityMod } from "../lib/actor-read.mjs";
 import { libraryRows, byCookbookIdAsync } from "../lib/library.mjs";
-import { ensureHomelandTables, homelandLanguageRef, homelandOf, vitalsOf } from "../lib/vitals.mjs";
+import { homelandLanguageRef, homelandOf, vitalsOf } from "../lib/vitals.mjs";
 import { printKey } from "../importer/printed-name.mjs";
+import { characterSheetSets } from "../character-sheet/rules.mjs";
+import { settleHomelandFigure } from "../character-sheet/homeland-figure.mjs";
 
 /** The system's item type for a language. */
 export const LANGUAGE_TYPE = "language";
@@ -418,6 +420,12 @@ async function dropHomeland(actor, item) {
  * drop is a hand pick. With `replace`, a character no longer owed the language
  * loses its stamped item and the slot frees.
  *
+ * What is owed is tested from the actor and the class alone; only a character
+ * that is owed the language enters the `homeland` set, which loads the people
+ * document, stores the homeland figure and reads the pairing. Where the document
+ * did not load the answer is `{ok: false, reason: "tablesUnloaded"}`, with
+ * nothing written and nothing logged.
+ *
  * @param {Actor} actor
  * @param {object} opts
  * @param {Item} opts.classItem the character's class
@@ -432,8 +440,12 @@ export async function settleHomelandLanguage(actor, { classItem, replace = false
     if (replace) for (const old of stamped) await dropHomeland(actor, old);
     return { ok: false, reason: "notOwed" };
   }
+  return fillHomelandLanguage(actor, { carrier, stamped, replace });
+}
 
-  await ensureHomelandTables();
+/** The part of the settle that reads the people tables, as an entry of the `homeland` set. */
+const fillHomelandLanguage = characterSheetSets.homeland.command(async function fillHomelandLanguage(actor, { carrier, stamped, replace }) {
+  await settleHomelandFigure(actor);
   const doc = await resolveHomelandLanguage(homelandLanguageRef(actor));
   const same = (i) => !!doc && i.name.toLowerCase() === doc.name.toLowerCase();
   if (stamped.some(same) || (stamped.length && !replace)) return { ok: false, reason: "kept" };
@@ -443,7 +455,7 @@ export async function settleHomelandLanguage(actor, { classItem, replace = false
   if (!carrier) return { ok: false, reason: "noSlot" };
   const spent = await fillSlot(carrier, { uuid: doc.uuid, stamp: homelandOf(actor).culture });
   return spent.ok ? { ok: true, name: doc.name } : spent;
-}
+}, { refuse: () => ({ ok: false, reason: "tablesUnloaded" }) });
 
 /**
  * Give a character the tongues their class and race owe them, and the empty

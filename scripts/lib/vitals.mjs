@@ -8,12 +8,19 @@
  * free text and `race` a race key. Every field is optional and blank when
  * unstated.
  *
- * Pure reads of the plain flag object and, for a homeland's language, of the
- * people tables through `tables.mjs`, Foundry-free. Nothing here supplies a
- * default: a blank vital is blank, and the caller keeps its own fallback.
+ * Pure reads of the plain flag object and of the people tables through
+ * `tables.mjs`, Foundry-free. Nothing here supplies a default: a blank vital is
+ * blank, and the caller keeps its own fallback.
+ *
+ * A reader that draws never reads the people tables: it reads the homeland as
+ * the actor stores it (`homelandFigureOf`), which an entry of the character
+ * sheet's `homeland` set computes from them (`character-sheet/homeland-figure.mjs`).
+ * `peopleRows`, `homelandLanguageRef`, `judgedHomelandLanguages`,
+ * `importedLanguageKey` and `peopleOrigin` are the table reads, for that entry
+ * and for a window that loaded the set as it opened.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { ensure, optTable } from "./tables.mjs";
+import { optOrigin, optTable } from "./tables.mjs";
 
 /** The key under the module's flags where a character's vitals are stored. */
 export const VITALS_FLAG = "vitals";
@@ -40,15 +47,14 @@ const HOMELAND_LANGUAGES_TABLE = "homelandLanguages";
 export const PRODUCES = Object.freeze({ [PEOPLE_DOC]: { [HOMELAND_LANGUAGES_TABLE]: null } });
 
 /**
- * Loads the two tables a homeland reference reads (the culture rows and the
- * Judge's homeland languages), so `homelandLanguageRef` and its helpers answer
- * from them and not from a table still loading. A surface or a writer awaits it
- * before it reads a reference. Never rejects.
- * @returns {Promise<void>}
+ * The key under the module's flags where a character's homeland is stored as
+ * the sheet draws it (`homelandFigureOf`). The same key on a language ITEM
+ * (`classes/languages.mjs` `HOMELAND_FLAG`) is the id of the people the item was
+ * filled for; the two live on different document types.
  */
-export const ensureHomelandTables = () => ensure(PEOPLE_DOC, [CULTURES_TABLE, HOMELAND_LANGUAGES_TABLE]);
+export const HOMELAND_FIGURE_FLAG = "homeland";
 
-const text =(value) => (typeof value === "string" ? value.trim() : "");
+const text = (value) => (typeof value === "string" ? value.trim() : "");
 
 /**
  * An actor's stored vitals, cleaned: `{homeland: {culture, place}, size, stone,
@@ -81,6 +87,60 @@ export function homelandOf(actor) {
 }
 
 /**
+ * A character's homeland as the actor stores it, which every drawing reads in
+ * place of the people tables: `{culture, label, language, origin, cite}`.
+ * `label` is the people's name as the import wrote it ("" where it was not read),
+ * `language` the paired language's reference `{entry, key, from}` of
+ * `homelandLanguageRef` or null, `origin` whether the cultures table is the
+ * Judge's (`"judge"`), the import's (`"import"`) or not read (`""`), and `cite`
+ * the page it was read from (null for a Judge's). Null where the actor stores
+ * none or the stored figure is for another people than the vitals state now (a
+ * write that did not reach the figure's entries), so a stale label is never drawn.
+ * @param {Actor} actor
+ * @returns {{culture: string, label: string, language: {entry: string, key: string, from: "judge"|"import"}|null, origin: "judge"|"import"|"", cite: string|null}|null}
+ */
+export function homelandFigureOf(actor) {
+  const stored = actor?.flags?.[MODULE_ID]?.[HOMELAND_FIGURE_FLAG];
+  if (!stored || typeof stored !== "object") return null;
+  const culture = text(stored.culture);
+  if (!culture || culture !== homelandOf(actor).culture) return null;
+  const tongue = stored.language;
+  const entry = text(tongue?.entry);
+  const key = text(tongue?.key);
+  return {
+    culture,
+    label: text(stored.label),
+    language: entry || key ? { entry, key, from: tongue.from === "judge" ? "judge" : "import" } : null,
+    origin: stored.origin === "judge" || stored.origin === "import" ? stored.origin : "",
+    cite: text(stored.cite) || null,
+  };
+}
+
+/**
+ * The peoples the world imported as `[{id, label}]`, each labelled with its
+ * imported row's name; empty where nothing is imported. A table read: inside an
+ * entry or a window that loaded the `homeland` set.
+ */
+export function peopleRows() {
+  const list = optTable(PEOPLE_DOC, CULTURES_TABLE)?.list;
+  if (!list || typeof list !== "object") return [];
+  return Object.entries(list)
+    .filter(([, row]) => row && typeof row === "object")
+    .map(([id, row]) => ({ id, label: String(row.label ?? id) }));
+}
+
+/**
+ * Where the culture rows come from: `{origin, cite}`, `origin` `"judge"` where
+ * a Judge's layer holds them, `"import"` with the page they were read from, and
+ * `""` with nothing read. A table read, as `peopleRows` is.
+ * @returns {{origin: "judge"|"import"|"", cite: string|null}}
+ */
+export function peopleOrigin() {
+  const { state, cite } = optOrigin(PEOPLE_DOC, CULTURES_TABLE);
+  return { origin: state === "override" ? "judge" : state === "imported" ? "import" : "", cite };
+}
+
+/**
  * The language a character's homeland people speaks, as the reference that
  * names it, or null where none is stated: `{culture, entry, key, from}`.
  * `culture` is the homeland's id (`homelandOf`). A Judge's entry in the
@@ -91,7 +151,8 @@ export function homelandOf(actor) {
  * with `from: "import"`. Never a name: a caller resolves the reference to a
  * document and writes nothing where it resolves to none. A blank homeland, an
  * unpaired people, a Judge's `""` and a world with nothing imported all read
- * null.
+ * null. A table read, as `peopleRows` is; what a sheet draws is the stored
+ * `homelandFigureOf(actor).language`.
  * @param {Actor} actor
  * @returns {{culture: string, entry: string, key: string, from: "judge"|"import"}|null}
  */

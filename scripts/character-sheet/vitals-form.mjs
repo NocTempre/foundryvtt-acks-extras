@@ -5,8 +5,10 @@
  * `flags["acks-extras"].vitals` through `lib/vitals.mjs`; the homeland tag's
  * tooltip names the language the people is paired with, resolved by
  * `classes/languages.mjs`; the size bands come
- * from `monsters/sizes.mjs`, the man-sized body weight from `lib/capacity.mjs`
- * and the peoples from the imported `people.cultures` table. Nothing printed is
+ * from `monsters/sizes.mjs` and the man-sized body weight from `lib/capacity.mjs`.
+ * The tags read the homeland the actor stores (`homeland-figure.mjs`) and no
+ * people table; the dialog's People select reads the imported `people.cultures`
+ * table, so its opener loads the `homeland` set first. Nothing printed is
  * held here: with nothing imported a figure's slot shows its page reference
  * alone, and no stand-in figure is written.
  *
@@ -24,9 +26,9 @@ import { sizeBandsCite, sizeHeightBand, sizeWeightBand, weightOutsideBand } from
 import { sizeKeyOf } from "../lib/actor-read.mjs";
 import { riderBody6, riderBodyTip } from "../lib/capacity.mjs";
 import { STONE } from "../lib/item-model.mjs";
-import { citeOf, optOrigin, optTable } from "../lib/tables.mjs";
+import { citeOf } from "../lib/tables.mjs";
 import { elementOf, escape as esc, makeLoc } from "../lib/util.mjs";
-import { VITALS_FLAG, homelandLanguageRef, homelandOf, vitalsOf } from "../lib/vitals.mjs";
+import { VITALS_FLAG, homelandFigureOf, homelandOf, peopleRows, vitalsOf } from "../lib/vitals.mjs";
 import { resolveHomelandLanguage } from "../classes/languages.mjs";
 
 const loc = makeLoc(LANG);
@@ -57,18 +59,6 @@ export function sizeKeyOfText(text) {
 
 /** The page the size bands were read from, else the page the module ships as the citation. */
 const sizePage = () => sizeBandsCite() ?? loc("vitals.page.size");
-
-/**
- * The peoples the world imported as `[{id, label}]`, each labelled with its
- * imported row's name; empty where nothing is imported.
- */
-export function peopleRows() {
-  const list = optTable(PEOPLE_DOC, CULTURES_TABLE)?.list;
-  if (!list || typeof list !== "object") return [];
-  return Object.entries(list)
-    .filter(([, row]) => row && typeof row === "object")
-    .map(([id, row]) => ({ id, label: String(row.label ?? id) }));
-}
 
 /** One end-bounded band as words: `{min, max, minExclusive, maxExclusive}` to "a to b", "a or more", "less than b" and so on. */
 function rangeText(band) {
@@ -115,11 +105,13 @@ export const languageSourceText = (from) => loc(from === "judge" ? "vitals.tip.l
 
 /**
  * The language a character's homeland people is paired with, `{name, from}`
- * (`from` is `"judge"` or `"import"`), or null where none is stated or the
- * pairing names no language the world holds. Never throws.
+ * (`from` is `"judge"` or `"import"`), or null where none is stored or the
+ * pairing names no language the world holds. The reference is the stored
+ * figure's, so no people table is read; resolving it to a name is a document
+ * read. Never throws.
  */
 export async function homelandLanguageNote(actor) {
-  const ref = homelandLanguageRef(actor);
+  const ref = homelandFigureOf(actor)?.language;
   if (!ref) return null;
   try {
     const doc = await resolveHomelandLanguage(ref);
@@ -129,11 +121,11 @@ export async function homelandLanguageNote(actor) {
   }
 }
 
-/** The tooltip on a homeland tag: the people with where its name was read, the language it is paired with and where that was matched, then the place as written. */
-function homelandTip(label, place, language) {
+/** The tooltip on a homeland tag: the people with where its name was read, the language it is paired with and where that was matched, then the place as written. `figure` is the stored homeland. */
+function homelandTip(figure, place, language) {
+  const label = figure?.label ?? "";
   if (!label) return loc("vitals.tip.placeOnly");
-  const { state, cite } = optOrigin(PEOPLE_DOC, CULTURES_TABLE);
-  const from = state === "override" ? loc("vitals.tip.judge") : loc("vitals.tip.read", { cite: cite ?? loc("vitals.page.people") });
+  const from = figure.origin === "judge" ? loc("vitals.tip.judge") : loc("vitals.tip.read", { cite: figure.cite ?? loc("vitals.page.people") });
   const tongue = language
     ? loc("vitals.tip.language", { language: language.name, cite: loc("vitals.page.homeland"), from: languageSourceText(language.from) })
     : "";
@@ -153,10 +145,10 @@ export function vitalsTags(actor, { language = null } = {}) {
   const v = vitalsOf(actor);
   const tags = [];
 
-  const { culture, place } = homelandOf(actor);
-  const people = culture ? peopleRows().find((row) => row.id === culture)?.label ?? "" : "";
-  const where = [people, place].filter(Boolean).join(" · ");
-  if (where) tags.push({ label: where, tip: homelandTip(people, place, language) });
+  const { place } = homelandOf(actor);
+  const figure = homelandFigureOf(actor);
+  const where = [figure?.label, place].filter(Boolean).join(" · ");
+  if (where) tags.push({ label: where, tip: homelandTip(figure, place, language) });
 
   const sizeKey = sizeKeyOf(actor);
   if (sizeKey && Object.hasOwn(SIZES, sizeKey)) {
@@ -198,7 +190,9 @@ const input = (id, name, value, attrs = "") =>
  * markup. People offers the imported peoples after a blank option and holds the
  * homeland the tag reads; Size holds the size the tag shows; Weight's
  * placeholder is the imported man-sized body weight. `seed` makes the ids
- * unique to the window.
+ * unique to the window. The peoples are a table read: the caller loads the
+ * `homeland` set before it draws the dialog, and `readVitals` reads them again
+ * when it is saved.
  */
 export function vitalsFields(actor, seed) {
   const v = vitalsOf(actor);
