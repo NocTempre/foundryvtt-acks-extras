@@ -668,23 +668,18 @@ Full ruling and its corollaries: DECISIONS, 2026-07-19.
     branch; it reports and never pushes), wired in
     `.claude/settings.json`.
   - `tools/session-board/` — the session board (`board.py`, Python standard
-    library only): one page in three lists, what waits on the owner, what is in
-    progress and what is done since the owner last looked, the to-do list under
-    them (the ledger's new rows and every ROADMAP's open entries), and the sessions'
-    own detail folded. It is derived and never written by a session:
-    from git, the changelog fragments, the roadmaps, the landing lease, the edit ledger, the
-    e2e reporter's results, the intake ledger (its titles on the page this
-    machine serves, its ids alone in the file) and each session's own task
-    list, which a PostToolUse
-    hook on the plan tools records with `board.py feed`. A SessionStart hook
-    runs `board.py ensure`, which starts the daemon detached and returns. The
-    daemon rebuilds on any change to those sources, serves the page live on
-    127.0.0.1 (`board.py status` gives the address) and writes it whole to
-    `aia-tmp/session-board.html`, the file an Artifact publish takes. It
-    exits after eight hours with no change; `board.py stop` ends it sooner.
-    A machine without Python gets no board and no error. Suite:
-    `tools/toolchain-tests/test-session-board.py`; the ruling is DECISIONS
-    2026-11-26, "The session board is derived", and 2026-12-15.
+    library only; its header lists the sources and the commands): what waits
+    on the owner, what is in progress, what is done, the to-do list, and the
+    sessions' own detail folded. It is derived and never written by a session.
+    A SessionStart hook starts its daemon, which serves the page on 127.0.0.1
+    (`board.py status` gives the address) and writes a copy without ledger
+    titles or buttons to `aia-tmp/session-board.html` for an Artifact publish.
+    On the served page, `session-orders.mjs` (a hook on every tool call and at
+    a turn's end) carries pause, resume, stop, check, commit and report to one
+    session or all; Start, Release and Push open a new session with its
+    message filled in and not sent. Suite:
+    `tools/toolchain-tests/test-session-board.py`; rulings: DECISIONS
+    2026-11-26, 2026-12-15 and 2026-12-16.
   - `.claude/agents/` — the model/effort routing tier: `scout` (haiku,
     search), `implementer` (sonnet, scoped changes), `architect` (opus,
     read-only design/diagnosis), `doc-scribe` (haiku, docs chores). CLAUDE.md's "Sizing the task"

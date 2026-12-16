@@ -76,6 +76,16 @@ td code { font-family: var(--f-mono); font-size: .82rem; }
 .live { font-family: var(--f-mono); font-size: .78rem; }
 .live.on { color: var(--ok); }
 .live.off { color: var(--muted); }
+.acts { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+.acts button, .acts a, .item li a.go { font: inherit; font-size: .8rem; line-height: 1.4; padding: .15rem .6rem; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); color: var(--accent); cursor: pointer; text-decoration: none; }
+.item li a.go { padding: 0 .4rem; font-size: .74rem; white-space: nowrap; }
+.acts button:hover:not(:disabled), .acts a:hover, .item li a.go:hover { border-color: var(--accent); }
+.acts button:focus-visible, .acts a:focus-visible, .item li a.go:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.acts button:disabled { color: var(--muted); cursor: not-allowed; opacity: .6; }
+.acts button.stop { color: var(--bad); }
+.acts .said { color: var(--muted); font-size: .8rem; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: .75rem 1rem; display: grid; gap: .4rem; }
+[hidden] { display: none !important; }
 </style>
 
 <div class="wrap">
@@ -84,6 +94,10 @@ td code { font-family: var(--f-mono); font-size: .82rem; }
     <p class="sub"><span id="asof"></span> <span id="live" class="live off"></span></p>
   </header>
   <div class="strip" id="strip"></div>
+  <div class="panel" id="controls" hidden>
+    <div class="acts" id="all"></div>
+    <p class="note">A button reaches a session while it is working; nothing wakes one that has finished its turn, so write to that one in Claude. New session, Release and Push open Claude with the message filled in, and nothing happens until you send it.</p>
+  </div>
   <div class="lanes" id="lanes"></div>
   <section class="lane" id="list-todo"><h2><span class="dot idle"></span>To do, not started<span class="n" id="todo"></span></h2><div class="todo" id="idle"></div></section>
   <details class="fold"><summary>Detail for the sessions: test servers, commits, test runs</summary><div class="stack">
@@ -105,20 +119,70 @@ const store = (key, value) => { try { return value === undefined ? localStorage.
 const SHOWN = 4;
 /** Cards a list shows before the rest are folded. */
 const CARDS = 12;
+const TOKEN = "{{TOKEN}}";
+let root = "";
+/** What the last press came to, by session, kept across redraws. */
+const said = new Map();
+/** Send one button's order, and say under the button what became of it. */
+async function order(verb, session) {
+  const note = { pause: "Pausing at its next step", resume: "Going on", stop: "Stopping at its next step", check: "Asked to check", commit: "Asked to commit", report: "Asked to report" };
+  try {
+    const answer = await (await fetch("order", { method: "POST", headers: { "Content-Type": "application/json", "X-Board-Token": TOKEN }, body: JSON.stringify({ verb, session }) })).json();
+    if (answer.error) throw new Error(answer.error);
+    said.set(session, answer.took.length ? `${note[verb]}${session === "all" ? `: ${answer.took.length} session(s)` : ""}` : "No session could take that: none is working.");
+  } catch (err) { said.set(session, `Not sent: ${err.message}. Reload the page and try again.`); }
+  for (const n of document.querySelectorAll(".said")) if (n.dataset.session === session) n.textContent = said.get(session);
+}
+const button = (label, verb, session, off) => { const n = el("button", verb, label); n.type = "button"; n.disabled = Boolean(off); n.onclick = () => order(verb, session); return n; };
+/** A link that opens a new session in the app, with `text` in its message box and not sent. */
+const start = (label, text, cls) => { const a = el("a", cls, label); a.href = `claude://code/new?folder=${encodeURIComponent(root)}${text ? `&q=${encodeURIComponent(text)}` : ""}`; return a; };
+const outcome = (session) => { const n = el("span", "said", said.get(session) ?? ""); n.dataset.session = session; n.setAttribute("role", "status"); return n; };
+const RELEASE = "/acks-release";
+const PUSH = "Push main's local commits to origin. List the commits first, other sessions' included, then push.";
+const OPENS = {
+  bug: ([id, text]) => `/acks-bug-triage Work on ${id}: ${text}`,
+  roadmap: ([id, text], it) => `Build this roadmap row from ${it.chips[0][0]}${id ? ` (${id})` : ""}: ${text}`,
+};
+function actsOf(it) {
+  const acts = el("div", "acts");
+  if (it.start === "release") acts.append(start("Release", RELEASE));
+  if (it.start === "push") acts.append(start("Push", PUSH));
+  if (it.session) {
+    const s = it.session, idle = it.state === "idle", held = it.orders.includes("pause");
+    acts.append(held ? button("Resume", "resume", s) : button("Pause", "pause", s, idle), button("Stop", "stop", s, idle),
+      button("Check", "check", s, idle), button("Commit", "commit", s, idle), button("Report", "report", s, idle));
+    acts.append(outcome(s));
+  }
+  return acts.childNodes.length ? acts : null;
+}
 function cardOf(it, kind, open) {
   const card = el("article", `item ${kind}`);
   card.append(el("h3", null, it.title));
   if (it.body) card.append(el("p", null, it.body));
-  const lines = it.rows ? it.rows.map(([id, text]) => { const li = el("li", null, text ? `${text} ` : ""); if (id) li.append(el("code", null, id)); return li; }) : (it.list ?? []).map((t) => el("li", null, t));
+  const lines = it.rows ? it.rows.map(([id, text]) => { const li = el("li", null, text ? `${text} ` : ""); if (id) li.append(el("code", null, id)); if (LOCAL && OPENS[it.start]) li.append(" ", start("Start", OPENS[it.start]([id, text], it), "go")); return li; }) : (it.list ?? []).map((t) => el("li", null, t));
   const listed = (these) => { const ul = el("ul"); ul.append(...these); return ul; };
   if (lines.length > SHOWN) {
     const d = el("details"); d.dataset.key = `${kind}:${it.title.replace(/\d+/g, "")}`; d.open = open.has(d.dataset.key);
     d.append(el("summary", null, `${lines.length} ${it.rows ? "items" : "steps"}`), listed(lines)); card.append(d);
   } else if (lines.length) card.append(listed(lines));
+  if (LOCAL && it.state) card.append(el("p", null, { working: "Working now.", paused: "Paused.", idle: "Its turn is over: it waits for you." }[it.state]));
+  const acts = LOCAL ? actsOf(it) : null;
+  if (acts) card.append(acts);
   if (it.chips && it.chips.length) { const m = el("div", "meta"); for (const [t, c] of it.chips) m.append(el("span", `chip ${c}`, t)); card.append(m); }
   return card;
 }
 function draw(b) {
+  if (LOCAL) {
+    root = b.root;
+    const running = b.working.filter((it) => it.state && it.state !== "idle");
+    const none = !running.length;
+    const waits = el("a", null, "Sessions waiting for me"); waits.href = "claude://code/needs-input";
+    document.getElementById("controls").hidden = false;
+    document.getElementById("all").replaceChildren(
+      button("Pause all", "pause", "all", none), button("Resume all", "resume", "all", !b.working.some((it) => it.orders?.includes("pause"))),
+      button("Stop all", "stop", "all", none), button("Check all", "check", "all", none), button("Commit all", "commit", "all", none), button("Report all", "report", "all", none),
+      waits, start("New session", ""), start("Release", RELEASE), start("Push", PUSH), outcome("all"));
+  }
   document.getElementById("asof").textContent = `Updated ${b.asof}.`;
   const strip = document.getElementById("strip");
   strip.replaceChildren(...b.strip.map(([v, l]) => { const s = el("div", "stat"); s.append(el("b", null, v), el("span", null, l)); return s; }));

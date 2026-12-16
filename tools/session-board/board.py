@@ -31,6 +31,12 @@ Commands:
   stop    stop the daemon
   status  print the daemon's pid, url and page path
 
+The page this machine serves carries buttons, and a published copy none. A
+button on a running session writes an order file that the session's own hook
+reads (`.claude/hooks/session-orders.mjs`); the daemon runs nothing itself.
+Start, Release and Push open a new session in the app with its prompt filled in
+and not sent, so each is the owner's own message.
+
 State lives in `<git common dir>/acks-board/`; the page is written to
 `aia-tmp/session-board.html` in the main checkout, self-contained, so one
 Artifact publish carries it whole, with ledger ids alone.
@@ -44,6 +50,7 @@ import http.server
 import json
 import os
 import re
+import secrets
 import subprocess
 import sys
 import threading
@@ -71,6 +78,8 @@ NODE_TIMEOUT_S = 3
 USE_S = 3 * 3600
 #: How far back finished work reaches the page; the reader's own last look narrows it there.
 DONE_S = 7 * 24 * 3600
+#: The orders a button writes for a running session, and those that clear one.
+ORDERS = {"pause", "stop", "check", "commit", "report"}
 #: The sentence of a ledger note that says what a row waits for.
 NEEDS = re.compile(r"\b(needs?|waits?|waiting|question for|unknown|owner('s)? (design )?(call|ruling|decision))\b", re.I)
 
@@ -274,6 +283,44 @@ def feed(p: dict, raw: str) -> None:
         ensure(p)
     except Exception:  # noqa: BLE001 - the hook must exit cleanly whatever happens
         pass
+
+
+# -------------------------------------------------------------------- orders
+
+def session_state(p: dict, sid: str) -> str:
+    """How a session stands for the buttons: its hook's last word, or `idle` where it has left none."""
+    try:
+        return (p["state"] / "alive" / sid).read_text(encoding="utf-8").strip() or "idle"
+    except OSError:
+        return "idle"
+
+
+def pending_orders(p: dict, sid: str) -> list[str]:
+    folder = p["state"] / "orders" / sid
+    return sorted(f.name for f in folder.iterdir() if f.name in ORDERS) if folder.is_dir() else []
+
+
+def give_order(p: dict, verb: str, session: str) -> list[str]:
+    """Write one button's order for a session, or for every session with a turn running where `session` is `all`, and answer which took it. `stop` and the asks go only to a running turn, since nothing wakes an idle session."""
+    if verb not in ORDERS | {"resume"}:
+        raise ValueError("no such order")
+    known = [f.stem for f in p["sessions"].glob("*.json")] if p["sessions"].is_dir() else []
+    alive = p["state"] / "alive"
+    known += [f.name for f in alive.iterdir() if f.name not in known] if alive.is_dir() else []
+    if session != "all" and session not in known:
+        raise ValueError("no such session")
+    took = []
+    for sid in known if session == "all" else [session]:
+        folder = p["state"] / "orders" / sid
+        if verb == "resume":
+            if (folder / "pause").exists():
+                (folder / "pause").unlink(missing_ok=True)
+                took.append(sid)
+        elif session_state(p, sid) != "idle":
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder / verb).write_text("", encoding="utf-8")
+            took.append(sid)
+    return took
 
 
 # ------------------------------------------------------------------- sources
@@ -732,6 +779,7 @@ def build(p: dict, now: float, remote_sha: str | None, nodes: list[dict] | None 
             if idle > DROP_S:
                 try:
                     f.unlink()
+                    (p["state"] / "alive" / f.stem).unlink(missing_ok=True)
                 except OSError:
                     pass
                 continue
@@ -770,7 +818,7 @@ def build(p: dict, now: float, remote_sha: str | None, nodes: list[dict] | None 
         if st.get("agent"):
             chips.append([st["agent"], ""])
         chips.append([short(sid), "sha"])
-        working.append({"title": title, "body": None if items else "Its task list has not been seen yet.",
+        working.append({"session": sid, "state": session_state(p, sid), "orders": pending_orders(p, sid), "title": title, "body": None if items else "Its task list has not been seen yet.",
                         "list": [mark.get(i.get("status"), "· ") + i["content"] for i in items][:14], "chips": chips})
     seen = {s.get("session") for s in sessions}
     for sid, e in edits.items():
@@ -801,11 +849,11 @@ def build(p: dict, now: float, remote_sha: str | None, nodes: list[dict] | None 
     if release["version"] and not release["tagged"]:
         waiting.insert(0, {"title": f"A release is half done: v{release['version']} has no tag", "body": "Only the release's own session lands runtime changes until it is tagged."})
     if ahead:
-        waiting.append({"title": f"{len(ahead)} commit(s) are only on this PC", "body": "They go up in one push when you say so, or with the next release."})
+        waiting.append({"title": f"{len(ahead)} commit(s) are only on this PC", "body": "They go up in one push when you say so, or with the next release.", "start": "push"})
     if bugs:
         fixed = bugs["by_status"].get("fixed-unreleased", [])
         if fixed:
-            waiting.append({"title": f"{len(fixed)} fix(es) are built and wait for you to call a release", "rows": rows_of(fixed)})
+            waiting.append({"title": f"{len(fixed)} fix(es) are built and wait for you to call a release", "rows": rows_of(fixed), "start": "release"})
         deferred = bugs["by_status"].get("deferred", [])
         if deferred:
             waiting.append({"title": f"{len(deferred)} report(s) on hold for an answer or a decision", "rows": rows_of(deferred)})
@@ -816,13 +864,13 @@ def build(p: dict, now: float, remote_sha: str | None, nodes: list[dict] | None 
             else:
                 working.append({"title": f"Bug reports being worked: {claim}", "rows": rows_of(ids)})
         if bugs["by_status"].get("new"):
-            idle_rows.insert(0, {"title": f"{len(bugs['by_status']['new'])} bug report(s) and small jobs nobody has started", "rows": rows_of(bugs["by_status"]["new"])})
+            idle_rows.insert(0, {"title": f"{len(bugs['by_status']['new'])} bug report(s) and small jobs nobody has started", "rows": rows_of(bugs["by_status"]["new"]), "start": "bug"})
 
     for f in roadmap_files(root):
         todo = read_roadmap(f)
         if todo:
             name = "whole module" if f.parent.name == "docs" else f.parent.name.replace("-", " ")
-            idle_rows.append({"title": f"Roadmap, {name}: {len(todo)}", "rows": todo, "chips": [[f.relative_to(root).as_posix(), ""]]})
+            idle_rows.append({"title": f"Roadmap, {name}: {len(todo)}", "rows": todo, "chips": [[f.relative_to(root).as_posix(), ""]], "start": "roadmap"})
 
     done += [{"title": f["text"], "ts": f["ts"]} for f in read_shipped(root, now - DONE_S)]
     done.sort(key=lambda d: d["ts"], reverse=True)
@@ -841,14 +889,15 @@ def build(p: dict, now: float, remote_sha: str | None, nodes: list[dict] | None 
                   f"{w['pass']} / {w['fail']}" + (f" / {w['gap']} gap" if w.get("gap") else ""),
                   f"{w['secs']} s" if w["secs"] is not None else "",
                   dt.datetime.fromtimestamp(w["ended"]).strftime("%H:%M") if w["ended"] else ""] for w in walks]
-    return {"asof": dt.datetime.fromtimestamp(now).strftime("%Y-%m-%d %H:%M:%S"), "repo": root.name,
+    return {"asof": dt.datetime.fromtimestamp(now).strftime("%Y-%m-%d %H:%M:%S"), "repo": root.name, "root": str(root),
             "strip": strip, "waiting": waiting, "working": working, "done": done, "idle": idle_rows, "machine": machine, "walks": walk_rows}
 
 
 def redact(board: dict) -> dict:
-    """The board with every ledger row down to its id: what may leave this machine."""
-    cut = lambda item: {**item, "rows": [[rid, "" if re.fullmatch(r"[TM]-\d+", rid) else text] for rid, text in item["rows"]]} if item.get("rows") else item
-    return {k: [cut(i) for i in v] if k in ("waiting", "working", "idle") else v for k, v in board.items()}
+    """The board with every ledger row down to its id, and without what its buttons need: what may leave this machine."""
+    bare = lambda item: {k: v for k, v in item.items() if k not in ("session", "state", "orders", "start")}
+    cut = lambda item: {**bare(item), "rows": [[rid, "" if re.fullmatch(r"[TM]-\d+", rid) else text] for rid, text in item["rows"]]} if item.get("rows") else bare(item)
+    return {k: [cut(i) for i in v] if k in ("waiting", "working", "idle") else v for k, v in board.items() if k != "root"}
 
 
 def render(board: dict, local: bool = False) -> str:
@@ -872,7 +921,8 @@ def fingerprint(p: dict) -> tuple:
             newest_edit, newest_session, mt(root / "aia-tmp" / "live" / "walk-results.json"),
             mt(bug_ledger_path(p)), max(map(mt, roadmap_files(root)), default=0.0), mt(root / "module.json"), mt(common / "refs" / "tags"),
             mt(root / "aia-tmp" / "live" / "running"),
-            mt(common / "acks-seats" / "seats"), mt(common / "acks-seats" / "nodes"))
+            mt(common / "acks-seats" / "seats"), mt(common / "acks-seats" / "nodes"),
+            tuple(sorted((f.name, session_state(p, f.name), *pending_orders(p, f.name)) for f in (p["state"] / "alive").glob("*"))))
 
 
 # -------------------------------------------------------------------- daemon
@@ -880,11 +930,41 @@ def fingerprint(p: dict) -> tuple:
 class Holder:
     def __init__(self):
         self.page, self.json, self.lock = b"", b"{}", threading.Lock()
+        self.token = secrets.token_urlsafe(24)
 
 
-def serve(holder: Holder, port: int) -> http.server.ThreadingHTTPServer:
+def serve(holder: Holder, port: int, order=None) -> http.server.ThreadingHTTPServer:
+    """Serve the page, its data and, where `order` is given, its buttons. A request is answered only under this machine's own name, so no other site's page can read the board through the browser, and a button also needs the page's token."""
     class Handler(http.server.BaseHTTPRequestHandler):
+        def here(self) -> bool:
+            if self.headers.get("Host", "").rsplit(":", 1)[0] in ("127.0.0.1", "localhost"):
+                return True
+            self.send_error(403)
+            return False
+
+        def do_POST(self):  # noqa: N802 - the stdlib's name
+            if not self.here():
+                return
+            origin = self.headers.get("Origin")
+            size = int(self.headers.get("Content-Length") or 0)
+            if order is None or self.path != "/order" or size > 1000 or (origin and origin != f"http://{self.headers.get('Host')}") \
+                    or not secrets.compare_digest(self.headers.get("X-Board-Token", ""), holder.token):
+                self.send_error(403)
+                return
+            try:
+                asked = json.loads(self.rfile.read(size) or b"{}")
+                body, status = json.dumps({"took": order(str(asked.get("verb")), str(asked.get("session")))}).encode(), 200
+            except (ValueError, AttributeError, OSError) as err:
+                body, status = json.dumps({"error": str(err)}).encode(), 400
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
         def do_GET(self):  # noqa: N802 - the stdlib's name
+            if not self.here():
+                return
             with holder.lock:
                 body, kind = (holder.json, "application/json") if self.path.startswith("/board.json") else (holder.page, "text/html; charset=utf-8")
             self.send_response(200)
@@ -946,7 +1026,7 @@ def run(p: dict) -> None:
         prior = read_json(p["daemon"], {}) or {}
         port = int(os.environ.get("ACKS_BOARD_PORT") or prior.get("port") or 0)
         holder = Holder()
-        server = serve(holder, port)
+        server = serve(holder, port, lambda verb, session: give_order(p, verb, session))
         url = f"http://127.0.0.1:{server.server_address[1]}/"
         write_json(p["daemon"], {"pid": os.getpid(), "port": server.server_address[1], "url": url,
                                  "page": str(p["page"]), "started": time.time()})
@@ -964,7 +1044,7 @@ def run(p: dict) -> None:
                     board = build(p, now, remote.get(now), nodes.get(now))
                     page = render(board)
                     with holder.lock:
-                        holder.page, holder.json = render(board, local=True).encode("utf-8"), json.dumps(board, ensure_ascii=False).encode("utf-8")
+                        holder.page, holder.json = render(board, local=True).replace("{{TOKEN}}", holder.token).encode("utf-8"), json.dumps(board, ensure_ascii=False).encode("utf-8")
                     p["page"].parent.mkdir(parents=True, exist_ok=True)
                     tmp = p["page"].with_name(".session-board.html.tmp")
                     tmp.write_text(page, encoding="utf-8")

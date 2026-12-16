@@ -1095,3 +1095,17 @@ The owner: "Work through all of the recommended actions."
 **Dropped.** A performance investigation at each release's close-out, said of one release on 2026-11-25: TOOLCHAIN §4's gates, ruled since, do not list one.
 
 **Cost.** About 100 lines load with every session or with every session that reads runtime code. `map-readers` goes by names, so a solver under another name passes.
+
+## 2026-12-16 — The session board has buttons, and none of them pushes or releases
+
+The owner: "It would be nice to be able to manage (start stop pause check commit release etc) from the session board", and "Both global controls and per item/line".
+
+**Ruled.**
+
+- **Pause, Stop, Check, Commit, Report** reach a session through a hook that reads the order at its next tool call or at the end of its turn. Pause holds the call up to 55 minutes and Resume lets it go on. The verbs are a fixed list and their words are in the hook, so the page carries no text into a session.
+- **Start, Release and Push are links** that open a new session with the message filled in. The owner sends it. The daemon runs no git and starts no session, because any process on this machine can press a button and a push waits for the owner's own word.
+- **An idle session is not woken.** Claude Code documents no way for a page to do it. Its buttons are off, and the card says it waits for the owner.
+
+**Rejected.** A link that opens one session: the app's only such link imports the transcript as a second session, so two would write one file. Keeping each session's message token on disk so the daemon could wake it: a credential outside the process it was given to.
+
+**Cost.** One more process on every tool call, about 0.2 s measured on a busy machine. A command already running is not interrupted by Pause or Stop.
