@@ -1440,6 +1440,13 @@ export function setProficiencyReader(fn) {
   proficiencyReader = typeof fn === "function" ? fn : readProficiency;
 }
 
+/**
+ * `toMessage`'s options for a roll posted in the asking seat's chat mode; none where no seat asked.
+ * @param {string|null|undefined} mode
+ * @returns {{messageMode?: string}}
+ */
+const modeOptions = (mode) => (mode ? { messageMode: messageModeOr(mode) } : {});
+
 /** The spot at a token's centre: `{sceneId, x, y, elevation, level}`, or null for a token on no scene. */
 function spotAt(token) {
   const centre = tokenCentre(token, token?.parent);
@@ -1488,7 +1495,7 @@ async function runFuse({ item, run, actor, token, judge = false, mode = /** @typ
   const word = resolveFigure(a.proficiency);
   const prof = await proficiencyReader(actor, word);
   const { roll: die, natural, total } = await rollThrow();
-  await die.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), flavor: item.name }, mode ? { messageMode: messageModeOr(mode) } : {});
+  await die.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), flavor: item.name }, modeOptions(mode));
   const effective = target === null ? null : target - (prof?.bonus ?? 0);
   result.light = fuseLight({ natural, total, target: effective, fumble, proficient: prof?.proficient === true });
   result.roll = { natural, total, formula: attackDie(), target: effective, base: target, modifiers: prof?.parts ?? [], proficient: prof?.proficient === true, proficiencyRead: prof != null && prof.read !== false, proficiency: word === null ? "" : String(word) };
@@ -1497,13 +1504,13 @@ async function runFuse({ item, run, actor, token, judge = false, mode = /** @typ
   if (result.light === "fumble") {
     if (!spot) return { ...result, outcome: null, blank: [...result.blank, "spot"] };
     await presenter?.(result);
-    const burst = await burstFuse({ actor, record: { source: item.uuid, activationId: result.activationId, spot } });
+    const burst = await burstFuse({ actor, record: { source: item.uuid, activationId: result.activationId, spot }, mode });
     return { ...result, burst, presented: true };
   }
   if (result.light !== "lit") return result;
   const dice = resolveFigure(a.fuseDice);
   if (dice === null || !Roll.validate(String(dice))) return { ...result, outcome: null, blank: [...result.blank, "fuseDice"] };
-  const count = Math.floor(Number((await plainRoll(actor, String(dice), {}, item.name)).total));
+  const count = Math.floor(Number((await plainRoll(actor, String(dice), {}, item.name, modeOptions(mode))).total));
   if (!(count >= 1) || !spot) return { ...result, outcome: null, blank: [...result.blank, count >= 1 ? "spot" : "fuseDice"] };
   const fight = fightOf(token);
   const combatant = fight?.combatant ?? null;
@@ -1570,7 +1577,7 @@ const burstRow = (item) => itemRunRowsOf(item).find((r) => readReach(r?.reach)?.
  *   token on any scene, so nothing bursts and the Judge is told which fuse),
  *   "noScene" (the spot's scene is gone, likewise) or "snapshot".
  */
-export async function burstFuse({ actor, record }) {
+export async function burstFuse({ actor, record, mode = /** @type {string|null} */ (null) }) {
   const item = record?.source ? fromUuidSync(record.source) : null;
   const base = fuseFacts({ actor, record, itemName: item?.name });
   const answer = async (result) => {
@@ -1589,7 +1596,7 @@ export async function burstFuse({ actor, record }) {
   if (!Roll.validate(blast.dice)) return blank("dice");
   const snap = reachSnapshot(scene, { point: record.spot }, blast.radius);
   if (!snap.ok) return answer({ ok: false, ...base, reason: snap.reason });
-  const rolled = Number((await plainRoll(actor, blast.dice, {}, item.name)).total);
+  const rolled = Number((await plainRoll(actor, blast.dice, {}, item.name, modeOptions(mode))).total);
   const subjects = [];
   const vehicles = [];
   for (const token of snap.tokens) {
@@ -1743,13 +1750,13 @@ const diceOf = (value) => {
  * with `why` "figure" (blank or invalid dice), "several" (the token stands for
  * several bodies), a `HP_REASON`, a `HP_WHY`, "gone" or "failed".
  */
-async function healDrinker({ actor, token = null, dice, flavor = "" }) {
+async function healDrinker({ actor, token = null, dice, flavor = "", mode = /** @type {string|null} */ (null) }) {
   const formula = diceOf(dice);
   if (!formula) return { ok: false, judge: true, why: "figure" };
   const targets = resolveTargets(token ? { tokens: [token] } : { actors: [actor] });
   const target = targets.length === 1 ? targets[0] : null;
   if (!target || target.reason) return { ok: false, judge: true, why: targets.length > 1 ? "several" : (target?.reason ?? "gone") };
-  const total = Number((await plainRoll(actor, formula, {}, flavor)).total);
+  const total = Number((await plainRoll(actor, formula, {}, flavor, modeOptions(mode))).total);
   const rolled = Number.isFinite(total) ? Math.max(0, Math.floor(total)) : 0;
   const [written] = await adjustHp([{ target, amount: rolled }], { mode: HP_MODE.heal });
   if (!written?.ok) return { ok: false, judge: true, why: written?.why ?? "failed" };
@@ -1787,7 +1794,7 @@ async function healDrinker({ actor, token = null, dice, flavor = "" }) {
  *   actually healed), else null;
  * - `why` is "" where `outcome` is not "judge".
  */
-async function runConsume({ item, run, actor, token }) {
+async function runConsume({ item, run, actor, token, mode = /** @type {string|null} */ (null) }) {
   const a = run.activation;
   const before = a.left;
   if (before !== null && before <= 0) return { ok: false, reason: "spent" };
@@ -1799,7 +1806,7 @@ async function runConsume({ item, run, actor, token }) {
   const drinkerKind = drinkerKindOf(creatureKinds(actor), drink.ownKind);
   const out = swigOutcome({ drinkerKind, drink });
   if (out?.kind === "heal") {
-    const healed = await healDrinker({ actor, token, dice: out.dice, flavor: item.name });
+    const healed = await healDrinker({ actor, token, dice: out.dice, flavor: item.name, mode });
     if (!healed.ok) return { ...result, why: healed.why };
     return { ...result, outcome: "heal", heal: { dice: healed.dice, rolled: healed.rolled, amount: healed.amount } };
   }
@@ -2015,13 +2022,13 @@ async function moveSpotHere({ activationId, spot, requestUserId = null }) {
  * (`burstFuse`). Answers `{ok: true, burst}`, `burst` the burst's result, or
  * `{ok: false, reason}` with `gone` or `notOwner`.
  */
-async function setOffHere({ activationId, requestUserId = null }) {
+async function setOffHere({ activationId, requestUserId = null, mode = /** @type {string|null} */ (null) }) {
   const found = await findFuse(activationId);
   if (!found) return { ok: false, reason: "gone" };
   if (!found.actor.testUserPermission?.(requesterOf(requestUserId), "OWNER")) return { ok: false, reason: "notOwner" };
   const record = readFuse(found.raw);
   await deleteRecords(found.actor, [found.effect.id]);
-  return { ok: true, burst: await burstFuse({ actor: found.actor, record }) };
+  return { ok: true, burst: await burstFuse({ actor: found.actor, record, mode }) };
 }
 
 /**
@@ -2043,7 +2050,7 @@ export async function moveFuseSpot(p) {
  * @returns {Promise<{ok: boolean, burst?: object, reason?: string}>}
  */
 export async function setFuseOffNow(p) {
-  const payload = { activationId: p.activationId };
+  const payload = { activationId: p.activationId, mode: seatMessageMode() };
   return relayToGM(HANDLER.setOff, payload, setOffHere);
 }
 
