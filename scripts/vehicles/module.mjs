@@ -95,14 +95,6 @@ Hooks.on("updateActor", (actor, changes) => {
 });
 
 /**
- * The named exports of a published module, each answering through `whenInHand` over the `sea` set.
- * @param {Record<string, import("../lib/rules/rule-set.mjs").Command>} source the module's exports
- * @param {string[]} names the exports that read the voyage tables
- * @returns {Record<string, (...args: unknown[]) => unknown>}
- */
-const inSea = (source, names) => Object.fromEntries(names.map((name) => [name, whenInHand(vehicleSets.sea, source[name])]));
-
-/**
  * Published because `landSpeed`/`seaSpeeds` are what another module (a
  * caravan cost, a wagon train's day) wants rather than its own reading of
  * the tables. Trap to note: `voyageDay` counts a vessel's day where a
@@ -134,14 +126,41 @@ acksExtras.vehicles = {
   // `deploySite`.
   ...deploy,
   // The voyage readers answer null, and start the load, where the voyage tables are not in hand; its commands load them and then run.
-  ...inSea(speed, ["masterMarinerRank", "isMasterMariner", "windSpec", "windFor", "conditionMultiplier", "stowedMastFeet", "seaSpeeds", "cargoRemaining"]),
-  ...inSea(damage, ["spellAreaFactor", "damageToVessel", "sinkFormula", "repairPlan", "roundVoyage", "roundCombat"]),
-  ...inSea(navigation, ["navigationThrow", "reducedSpeed", "hazardThrow", "hazardSpec", "kelpHours", "lightenChance"]),
-  ...inSea(voyage, ["voyageHours", "milesPerHour", "voyageDay", "compareToMarch"]),
-  ...inSea(berths, ["berthStone", "crewTradeCredit"]),
-  ...inSea(occupants, ["seatQualification", "derivedSkills", "occupantsOf"]),
-  ...inSea(stations, ["unproficientHand", "handsOf", "effectiveCrewRoles", "stationsFor"]),
-  ...inSea(hold, ["holdFrom", "holdOf"]),
+  masterMarinerRank: whenInHand(vehicleSets.sea, speed.masterMarinerRank),
+  isMasterMariner: whenInHand(vehicleSets.sea, speed.isMasterMariner),
+  windSpec: whenInHand(vehicleSets.sea, speed.windSpec),
+  windFor: whenInHand(vehicleSets.sea, speed.windFor),
+  conditionMultiplier: whenInHand(vehicleSets.sea, speed.conditionMultiplier),
+  stowedMastFeet: whenInHand(vehicleSets.sea, speed.stowedMastFeet),
+  seaSpeeds: whenInHand(vehicleSets.sea, speed.seaSpeeds),
+  cargoRemaining: whenInHand(vehicleSets.sea, speed.cargoRemaining),
+  spellAreaFactor: whenInHand(vehicleSets.sea, damage.spellAreaFactor),
+  damageToVessel: whenInHand(vehicleSets.sea, damage.damageToVessel),
+  sinkFormula: whenInHand(vehicleSets.sea, damage.sinkFormula),
+  repairPlan: whenInHand(vehicleSets.sea, damage.repairPlan),
+  roundVoyage: whenInHand(vehicleSets.sea, damage.roundVoyage),
+  roundCombat: whenInHand(vehicleSets.sea, damage.roundCombat),
+  navigationThrow: whenInHand(vehicleSets.sea, navigation.navigationThrow),
+  reducedSpeed: whenInHand(vehicleSets.sea, navigation.reducedSpeed),
+  hazardThrow: whenInHand(vehicleSets.sea, navigation.hazardThrow),
+  hazardSpec: whenInHand(vehicleSets.sea, navigation.hazardSpec),
+  kelpHours: whenInHand(vehicleSets.sea, navigation.kelpHours),
+  lightenChance: whenInHand(vehicleSets.sea, navigation.lightenChance),
+  voyageHours: whenInHand(vehicleSets.sea, voyage.voyageHours),
+  milesPerHour: whenInHand(vehicleSets.sea, voyage.milesPerHour),
+  voyageDay: whenInHand(vehicleSets.sea, voyage.voyageDay),
+  compareToMarch: whenInHand(vehicleSets.sea, voyage.compareToMarch),
+  berthStone: whenInHand(vehicleSets.sea, berths.berthStone),
+  crewTradeCredit: whenInHand(vehicleSets.sea, berths.crewTradeCredit),
+  seatQualification: whenInHand(vehicleSets.sea, occupants.seatQualification),
+  derivedSkills: whenInHand(vehicleSets.sea, occupants.derivedSkills),
+  occupantsOf: whenInHand(vehicleSets.sea, occupants.occupantsOf),
+  unproficientHand: whenInHand(vehicleSets.sea, stations.unproficientHand),
+  handsOf: whenInHand(vehicleSets.sea, stations.handsOf),
+  effectiveCrewRoles: whenInHand(vehicleSets.sea, stations.effectiveCrewRoles),
+  stationsFor: whenInHand(vehicleSets.sea, stations.stationsFor),
+  holdFrom: whenInHand(vehicleSets.sea, hold.holdFrom),
+  holdOf: whenInHand(vehicleSets.sea, hold.holdOf),
   openNavigationDialog: vehicleSets.sea.command(seaThrows.openNavigationDialog),
   openHazardDialog: vehicleSets.sea.command(seaThrows.openHazardDialog),
   startSinkingClock: vehicleSets.sea.command(seaThrows.startSinkingClock),
