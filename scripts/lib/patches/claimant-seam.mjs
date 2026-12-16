@@ -1,3 +1,4 @@
+// @ts-check
 /* global CONFIG */
 /**
  * The shared half of the two claimant seams on the system's Item class
@@ -19,6 +20,48 @@
  */
 import { MODULE_ID } from "../constants.mjs";
 
+/** @typedef {{register: (owner: string, path: string, wrapper: (...args: never[]) => unknown, kind: "MIXED" | "WRAPPER") => unknown}} LibWrapper */
+/** @typedef {(options: object) => unknown} Wrapped */
+/** @typedef {(item: Item, options: object) => unknown} Claims */
+/** @typedef {(item: Item, options: object, door: () => Promise<boolean>) => unknown} Run */
+/** @typedef {{key: string, claims: Claims, run: Run, ready: Claims | null}} StoredClaimant */
+/** @typedef {Item & Record<string, unknown>} ItemProto */
+
+/**
+ * The libWrapper API, or undefined where the module is not active.
+ * @returns {LibWrapper | undefined}
+ */
+function libWrapperApi() {
+  return /** @type {{libWrapper?: LibWrapper}} */ (globalThis).libWrapper;
+}
+
+/**
+ * Core's config, read for the Item document class, which is absent before the system sets it.
+ * @returns {{Item?: {documentClass?: {prototype?: Item}}}}
+ */
+function itemConfig() {
+  return CONFIG;
+}
+
+/**
+ * The first claimant that claims this call, or null; one that throws is passed over.
+ * @param {Iterable<StoredClaimant>} claimants
+ * @param {{name: string, noun: string}} seam What the seam is called in logs, and what it takes over.
+ * @param {Item} item
+ * @param {object} options
+ * @returns {StoredClaimant | null}
+ */
+function claimantFor(claimants, { name, noun }, item, options) {
+  for (const claimant of claimants) {
+    try {
+      if (claimant.claims(item, options) === true) return claimant;
+    } catch (err) {
+      console.error(`${MODULE_ID} | ${name} claimant "${claimant.key}" threw in claims; offering the ${noun} on`, err);
+    }
+  }
+  return null;
+}
+
 /**
  * Build a claimant seam over one method of the system's Item class.
  * @param {object} spec
@@ -31,21 +74,23 @@ import { MODULE_ID } from "../constants.mjs";
  * @param {boolean} [spec.withReady] Whether a claimant may declare `ready`: a promise-returning
  *   wait for what its `claims` reads synchronously, awaited for every claimant before any `claims`
  *   runs. A wait that throws is logged and does not hold the call.
- * @param {(item: Item, options: object) => unknown} [spec.unclaimed] Awaited when no claimant takes a call,
+ * @param {((item: Item, options: object) => unknown) | null} [spec.unclaimed] Awaited when no claimant takes a call,
  *   before the system's method runs; answering `false` stops the call, which then runs nothing. A step that
  *   throws is logged and the call goes on.
- * @param {(this: Item) => void} [spec.settled] Runs, on the item, once the call ends however it ends.
- * @returns {{add: Function, remove: Function, install: Function}} `add({key, claims, [verb], ready?})`
- *   registers (a key already registered is replaced in place, keeping its position), `remove(key)`
- *   returns whether one was registered, and `install()` wraps the method once per prototype.
+ * @param {((this: Item) => void) | null} [spec.settled] Runs, on the item, once the call ends however it ends.
+ * @returns {{add: (claimant?: Record<string, unknown>) => void, remove: (key: string) => boolean, install: () => void}}
+ *   `add({key, claims, [verb], ready?})` registers (a key already registered is replaced in place, keeping
+ *   its position), `remove(key)` returns whether one was registered, and `install()` wraps the method once
+ *   per prototype.
  */
 export function createClaimantSeam({ name, addName, method, noun, verb, door, withReady = false, unclaimed = null, settled = null }) {
   const target = `CONFIG.Item.documentClass.prototype.${method}`;
-  /** Registered claimants by key; a Map iterates in insertion order. */
+  /** @type {Map<string, StoredClaimant>} Registered claimants by key; a Map iterates in insertion order. */
   const claimants = new Map();
-  /** The prototypes already wrapped, so a second install adds no second layer. */
+  /** @type {WeakSet<object>} The prototypes already wrapped, so a second install adds no second layer. */
   const installed = new WeakSet();
 
+  /** @param {Record<string, unknown>} [claimant] */
   function add(claimant = {}) {
     const { key, claims, ready } = claimant;
     const run = claimant[verb];
@@ -53,14 +98,24 @@ export function createClaimantSeam({ name, addName, method, noun, verb, door, wi
     if (typeof claims !== "function" || typeof run !== "function") {
       throw new TypeError(`${addName}: claimant "${key}" needs claims and ${verb} functions`);
     }
-    claimants.set(key, { key, claims, run, ready: withReady && typeof ready === "function" ? ready : null });
+    claimants.set(key, {
+      key,
+      claims: /** @type {Claims} */ (claims),
+      run: /** @type {Run} */ (run),
+      ready: withReady && typeof ready === "function" ? /** @type {Claims} */ (ready) : null,
+    });
   }
 
+  /** @param {string} key */
   function remove(key) {
     return claimants.delete(key);
   }
 
-  /** Resolves once every claimant that declares `ready` says its `claims` can answer. */
+  /**
+   * Resolves once every claimant that declares `ready` says its `claims` can answer.
+   * @param {Item} item
+   * @param {object} options
+   */
   async function claimantsReady(item, options) {
     await Promise.all(
       [...claimants.values()].map(async (claimant) => {
@@ -74,22 +129,16 @@ export function createClaimantSeam({ name, addName, method, noun, verb, door, wi
     );
   }
 
-  /** The first claimant that claims this call, or null; one that throws is passed over. */
-  function claimantFor(item, options) {
-    for (const claimant of claimants.values()) {
-      try {
-        if (claimant.claims(item, options) === true) return claimant;
-      } catch (err) {
-        console.error(`${MODULE_ID} | ${name} claimant "${claimant.key}" threw in claims; offering the ${noun} on`, err);
-      }
-    }
-    return null;
-  }
-
-  /** MIXED form: a claimant's run replaces the system's, which runs only through the door. */
+  /**
+   * MIXED form: a claimant's run replaces the system's, which runs only through the door.
+   * @this {Item}
+   * @param {Wrapped} wrapped
+   * @param {object} [options]
+   * @returns {Promise<unknown>}
+   */
   async function dispatch(wrapped, options = {}) {
     if (withReady) await claimantsReady(this, options);
-    const claimant = claimantFor(this, options);
+    const claimant = claimantFor(claimants.values(), { name, noun }, this, options);
     if (!claimant) {
       if (unclaimed) {
         try {
@@ -100,14 +149,20 @@ export function createClaimantSeam({ name, addName, method, noun, verb, door, wi
       }
       return wrapped(options);
     }
-    let ran = null;
-    let closed = false;
+    // The door and the catch below read these after `claimant.run` has changed them, which flow analysis cannot see.
+    let ran = /** @type {Promise<boolean> | null} */ (null);
+    let closed = /** @type {boolean} */ (false);
+    /** @returns {Promise<boolean>} */
     const gate = () => {
       if (closed) {
         console.error(`${MODULE_ID} | ${name} claimant "${claimant.key}" called ${door} after its ${verb} returned; nothing ran`);
         return Promise.resolve(false);
       }
-      return (ran ??= (async () => { await wrapped(options); return true; })());
+      ran ??= (async () => {
+        await wrapped(options);
+        return true;
+      })();
+      return ran;
     };
     try {
       await claimant.run(this, options, gate);
@@ -119,32 +174,46 @@ export function createClaimantSeam({ name, addName, method, noun, verb, door, wi
       // libWrapper invalidates the chained call once this promise settles.
       closed = true;
     }
+    return undefined;
   }
 
-  const onCall = settled
-    ? async function (wrapped, options) {
-        try {
-          return await dispatch.call(this, wrapped, options);
-        } finally {
-          settled.call(this);
-        }
-      }
-    : dispatch;
+  /**
+   * `dispatch`, then the seam's `settled` step on the item whichever way the call ends.
+   * @this {Item}
+   * @param {Wrapped} wrapped
+   * @param {object} options
+   * @returns {Promise<unknown>}
+   */
+  async function dispatchThenSettle(wrapped, options) {
+    try {
+      return await dispatch.call(this, wrapped, options);
+    } finally {
+      settled?.call(this);
+    }
+  }
+
+  const onCall = settled ? dispatchThenSettle : dispatch;
 
   function install() {
-    const proto = CONFIG?.Item?.documentClass?.prototype;
+    const proto = /** @type {ItemProto | undefined} */ (itemConfig().Item?.documentClass?.prototype);
     if (typeof proto?.[method] !== "function") {
       console.warn(`${MODULE_ID} | no Item#${method} to wrap; a feature that takes the ${noun} over cannot.`);
       return;
     }
     if (installed.has(proto)) return;
     installed.add(proto);
-    if (globalThis.libWrapper?.register) {
-      globalThis.libWrapper.register(MODULE_ID, target, onCall, "MIXED");
+    const lib = libWrapperApi();
+    if (lib?.register) {
+      lib.register(MODULE_ID, target, onCall, "MIXED");
       return;
     }
-    const original = proto[method];
-    proto[method] = function (options) {
+    const original = /** @type {Wrapped} */ (proto[method]);
+    /**
+     * @this {Item}
+     * @param {object} options
+     * @returns {Promise<unknown>}
+     */
+    proto[method] = function wrappedMethod(options) {
       return onCall.call(this, (o) => original.call(this, o), options);
     };
   }

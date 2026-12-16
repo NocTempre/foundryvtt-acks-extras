@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Hit-point arithmetic and reads, Foundry-free. `planHpChange` computes what
  * core's `AcksActor#applyDamage` would write, so a preview states the write
@@ -28,7 +29,61 @@ const CORE_FLOOR = -99;
 
 const VEHICLE_TYPE = `${MODULE_ID}.vehicle`;
 
+/** Rounding lands on a half exactly when the fractional part equals this. */
+const HALF = 0.5;
+
+/** @typedef {{value?: unknown, max?: unknown}} HitPoints  An actor's hit points as stored; a figure may be missing or no number. */
+
+/**
+ * @typedef {object} EffectDataLike  An effect as a document or as its source data.
+ * @property {string | null} [id]
+ * @property {string | null} [_id]
+ * @property {boolean} [disabled]
+ * @property {Set<string> | string[] | null} [statuses]
+ */
+
+/**
+ * @typedef {object} ActorLike  An actor as a document or as its source data.
+ * @property {string} [type]
+ * @property {{hp?: HitPoints | null} | null} [system]
+ * @property {{has?: (status: string) => boolean} | null} [statuses]
+ * @property {Iterable<EffectDataLike> | null} [effects]
+ */
+
+/**
+ * @typedef {object} DeltaLike  A token's own changes to its base actor.
+ * @property {{hp?: HitPoints | null} | null} [system]
+ * @property {Iterable<EffectDataLike> | null} [effects]
+ * @property {() => DeltaLike} [toObject]
+ */
+
+/**
+ * @typedef {object} TokenLike  A TokenDocument, or plain token data.
+ * @property {boolean} [actorLink]
+ * @property {ActorLike | null} [actor]
+ * @property {ActorLike | null} [baseActor]
+ * @property {DeltaLike | null} [delta]
+ */
+
+/**
+ * @typedef {object} CombatantLike
+ * @property {boolean} [isDefeated]
+ * @property {boolean} [defeated]
+ * @property {TokenLike | null} [token]
+ * @property {ActorLike | null} [actor]
+ */
+
+/**
+ * @param {unknown} n
+ * @returns {n is number}
+ */
 const isNumber = (n) => typeof n === "number" && Number.isFinite(n);
+
+/**
+ * @param {unknown} mode
+ * @returns {mode is "damage" | "heal" | "set"}
+ */
+const isHpMode = (mode) => Object.values(HP_MODE).some((known) => known === mode);
 
 /**
  * What a change would do to `hp`, computed the way core's `applyDamage`
@@ -38,8 +93,8 @@ const isNumber = (n) => typeof n === "number" && Number.isFinite(n);
  * held the same way. `floorAtZero` stops damage at 0 and never raises a value
  * that is already below it.
  *
- * @param {{value: number, max: number}} hp
- * @param {{mode?: string, amount?: number|string, multiplier?: number, floorAtZero?: boolean}} [change]
+ * @param {{value?: number|string|null, max?: number|string|null}|null|undefined} hp
+ * @param {{mode?: string, amount?: number|string, multiplier?: number|string, floorAtZero?: boolean}} [change]
  * @returns {{before: number, after: number, max: number, delta: number,
  *   crossedDown: boolean, crossedUp: boolean, clamped: boolean}|null}
  *   null when the hit points or the amount are not numbers
@@ -48,7 +103,7 @@ export function planHpChange(hp, { mode = HP_MODE.damage, amount = 0, multiplier
   const before = Number(hp?.value);
   const max = Number(hp?.max);
   if (!Number.isFinite(before) || !Number.isFinite(max)) return null;
-  const n = parseInt(amount, 10);
+  const n = parseInt(String(amount), 10);
   const factor = Number(multiplier);
   if (!Number.isFinite(n) || !Number.isFinite(factor)) return null;
 
@@ -74,34 +129,61 @@ export function planHpChange(hp, { mode = HP_MODE.damage, amount = 0, multiplier
  * each checked. A Judge's client builds its write from this and never from what
  * a seat sent, so an unknown mode (which `planHpChange` reads as damage) or a
  * non-number is refused here.
- * @param {object} raw
- * @returns {{mode: string, amount: number, multiplier: number, floorAtZero: boolean}|null}
+ * @param {unknown} raw
+ * @returns {{mode: "damage"|"heal"|"set", amount: number, multiplier: number, floorAtZero: boolean}|null}
  *   null when the mode is none of `HP_MODE` or the amount or multiplier is no number
  */
 export function hpChangeOf(raw) {
-  if (!raw || typeof raw !== "object" || !Object.values(HP_MODE).includes(raw.mode)) return null;
-  const amount = parseInt(raw.amount, 10);
-  const multiplier = raw.multiplier === undefined ? 1 : Number(raw.multiplier);
+  if (!raw || typeof raw !== "object") return null;
+  const change = /** @type {{mode?: unknown, amount?: unknown, multiplier?: unknown, floorAtZero?: unknown}} */ (raw);
+  const mode = change.mode;
+  if (!isHpMode(mode)) return null;
+  const amount = parseInt(String(change.amount), 10);
+  const multiplier = change.multiplier === undefined ? 1 : Number(change.multiplier);
   if (!isNumber(amount) || !isNumber(multiplier)) return null;
-  return { mode: raw.mode, amount, multiplier, floorAtZero: raw.floorAtZero === true };
+  return { mode, amount, multiplier, floorAtZero: change.floorAtZero === true };
 }
 
 /**
  * A number rounded to the nearest whole, a half to the even whole (`2.5` is 2,
  * `3.5` is 4, `-2.5` is -2). `planHpChange` rounds up as core does; this is
  * the rounding an amount a spell applies takes.
+ * @param {unknown} x
+ * @returns {number} NaN or an infinity comes back as it is
  */
 export function roundHalfEven(x) {
   const n = Number(x);
   if (!Number.isFinite(n)) return n;
   const floor = Math.floor(n);
   const rest = n - floor;
-  if (rest < 0.5) return floor;
-  if (rest > 0.5) return floor + 1;
+  if (rest < HALF) return floor;
+  if (rest > HALF) return floor + 1;
   return Math.abs(floor) % 2 === 0 ? floor : floor + 1;
 }
 
-/** The fields of a stage that its step keeps, so a card can say what the stage was (`defenses.mjs` writes them). */
+/**
+ * The fields of a stage that its step keeps, so a card can say what the stage
+ * was (`defenses.mjs` writes them).
+ * @typedef {object} StageDetail
+ * @property {string} [band]
+ * @property {Iterable<string>} [types]
+ * @property {string} [source]
+ * @property {string | null} [cite]
+ * @property {string} [why]
+ * @property {number} [per]
+ * @property {number} [dice]
+ */
+
+/**
+ * A stage that is not a function.
+ * @typedef {StageDetail & {key?: string, label?: string, factor?: number | null, minus?: number | null, judge?: boolean}} AmountStage
+ */
+
+/** @typedef {StageDetail & {key: string, label?: string, before: number, after: number}} AmountStep */
+
+/** @typedef {(amount: number) => unknown} AmountStageFn  A stage that is a function of the amount so far; its answer is read as a number. */
+
+/** @type {Array<keyof StageDetail>} */
 const STEP_DETAIL = ["band", "types", "source", "cite", "why", "per", "dice"];
 
 /**
@@ -118,18 +200,25 @@ const STEP_DETAIL = ["band", "types", "source", "cite", "why", "per", "dice"];
  * the steps taken so far and the stage as `judge`, and nothing is rounded.
  * No floor is applied: the amount may come out zero.
  *
- * @param {number} rolled  the dice's total
- * @param {{fraction?: number, stages?: Array<Function|{key?: string, label?: string, factor?: number, judge?: boolean}|null>}} [how]
- * @returns {{rolled: number, applied: number|null, steps: Array<{key: string, label?: string, before: number, after: number}>, judge?: object}}
- *   `steps` lists each stage that changed the amount, then the rounding when it moved it; `applied` is null for a rolled amount that is no number, and for a judge stage
+ * @param {number|string|null|undefined} rolled  the dice's total
+ * @param {{fraction?: number|string|null, stages?: Array<AmountStageFn|AmountStage|null>}} [how]
+ * @returns {{rolled: number|string|null|undefined, applied: number|null, steps: AmountStep[], judge?: AmountStage}}
+ *   `rolled` is the figure as given when it is no number; `steps` lists each stage that changed the amount, then the rounding when it moved it; `applied` is null for a rolled amount that is no number, and for a judge stage
  */
 export function amountAfter(rolled, { fraction = 1, stages = [] } = {}) {
   const start = Number(rolled);
   if (!Number.isFinite(start)) return { rolled, applied: null, steps: [] };
+  /** @type {AmountStep[]} */
   const steps = [];
   let amount = start;
+  /**
+   * @param {string} key
+   * @param {number} next
+   * @param {string} [label]
+   * @param {AmountStage|null} [stage]
+   */
   const apply = (key, next, label, stage = null) => {
-    const kept = stage?.band || stage?.minus != null ? Object.fromEntries(STEP_DETAIL.filter((k) => stage[k] != null).map((k) => [k, stage[k]])) : null;
+    const kept = keptDetail(stage);
     if (next !== amount || kept) steps.push({ key, ...(label ? { label } : {}), ...(kept ?? {}), before: amount, after: next });
     amount = next;
   };
@@ -137,13 +226,36 @@ export function amountAfter(rolled, { fraction = 1, stages = [] } = {}) {
   if (Number.isFinite(factor)) apply("fraction", amount * factor);
   for (const [i, stage] of stages.entries()) {
     if (!stage) continue;
-    if (stage.judge) return { rolled: start, applied: null, steps, judge: stage };
-    const next =
-      typeof stage === "function" ? Number(stage(amount)) : stage?.minus != null ? Math.max(0, amount - Number(stage.minus)) : amount * Number(stage?.factor);
-    if (Number.isFinite(next)) apply(stage?.key ?? `stage${i}`, next, stage?.label, typeof stage === "function" ? null : stage);
+    const named = typeof stage === "function" ? null : stage;
+    if (named?.judge) return { rolled: start, applied: null, steps, judge: named };
+    const next = stageResult(stage, amount);
+    if (Number.isFinite(next)) apply(named?.key ?? `stage${i}`, next, named?.label, named);
   }
   apply("round", roundHalfEven(amount));
   return { rolled: start, applied: amount, steps };
+}
+
+/**
+ * What a stage leaves of the amount: NaN where it names no usable figure.
+ * @param {AmountStageFn|AmountStage} stage
+ * @param {number} amount
+ * @returns {number}
+ */
+function stageResult(stage, amount) {
+  if (typeof stage === "function") return Number(stage(amount));
+  if (stage.minus != null) return Math.max(0, amount - stage.minus);
+  return amount * Number(stage.factor);
+}
+
+/**
+ * The detail a step keeps from its stage: those of `STEP_DETAIL` it carries, or
+ * null for a stage that names no `band` and takes no `minus`.
+ * @param {AmountStage|null} stage
+ * @returns {StageDetail|null}
+ */
+function keptDetail(stage) {
+  if (!stage || !(stage.band || stage.minus != null)) return null;
+  return Object.fromEntries(STEP_DETAIL.filter((k) => stage[k] != null).map((k) => [k, stage[k]]));
 }
 
 /**
@@ -151,6 +263,7 @@ export function amountAfter(rolled, { fraction = 1, stages = [] } = {}) {
  * A group holds a representative body rather than the stack's own, a template
  * is a generator, and a vehicle's hit points are kept on a field of its own.
  * An actor with no numeric value and maximum has no hit points.
+ * @param {ActorLike|null|undefined} actor
  * @returns {string|null} a key of `HP_REASON`
  */
 export function hpEligibility(actor) {
@@ -159,39 +272,55 @@ export function hpEligibility(actor) {
   if (actor.type === TEMPLATE_TYPE) return HP_REASON.template;
   if (actor.type === VEHICLE_TYPE) return HP_REASON.vehicle;
   const hp = actor.system?.hp;
-  return isNumber(hp?.value) && isNumber(hp?.max) ? null : HP_REASON.noHp;
+  return isNumber(hp?.value) && isNumber(hp.max) ? null : HP_REASON.noHp;
 }
 
 /**
  * The hit points a token holds for itself. A live token's are its synthetic
  * actor's. For token data kept off the canvas, each figure comes from the
  * delta, else from the base actor. A linked token's are the base actor's.
- * @param {object} token a TokenDocument, or plain token data
- * @param {object} [baseActor] the actor the token was made from
+ * @param {TokenLike|null|undefined} token a TokenDocument, or plain token data
+ * @param {ActorLike|null} [baseActor] the actor the token was made from
  * @returns {{value: number, max: number|null}|null} null when no value is known
  */
 export function tokenHitPoints(token, baseActor = null) {
   const base = baseActor?.system?.hp;
-  let value;
-  let max;
-  if (!token || token.actorLink) {
-    value = base?.value;
-    max = base?.max;
-  } else if (isNumber(token.actor?.system?.hp?.value)) {
-    ({ value, max } = token.actor.system.hp);
-  } else {
-    const delta = token.delta?.toObject?.() ?? token.delta;
-    const own = delta?.system?.hp;
-    value = isNumber(own?.value) ? own.value : base?.value;
-    max = isNumber(own?.max) ? own.max : base?.max;
-  }
+  const held = !token || token.actorLink ? base : unlinkedHitPoints(token, base);
+  const value = held?.value;
+  const max = held?.max;
   return isNumber(value) ? { value, max: isNumber(max) ? max : null } : null;
+}
+
+/**
+ * An unlinked token's hit points: its live actor's where that holds a value,
+ * else each figure from the delta, else from the base actor's.
+ * @param {TokenLike} token
+ * @param {HitPoints|null|undefined} base
+ * @returns {HitPoints}
+ */
+function unlinkedHitPoints(token, base) {
+  const live = token.actor?.system?.hp;
+  if (isNumber(live?.value)) return live;
+  const own = deltaOf(token)?.system?.hp;
+  return { value: isNumber(own?.value) ? own.value : base?.value, max: isNumber(own?.max) ? own.max : base?.max };
+}
+
+/**
+ * A token's delta as plain data: a document's `toObject()`, or the data itself.
+ * @param {TokenLike} token
+ * @returns {DeltaLike|null|undefined}
+ */
+function deltaOf(token) {
+  return token.delta?.toObject?.() ?? token.delta;
 }
 
 /**
  * The delta patch that puts token data's own hit points (`tokenHitPoints`)
  * onto a token being created from it: `{system: {hp: {value, max}}}`, or null
  * for a linked token or one with no hit points to read.
+ * @param {TokenLike|null|undefined} data
+ * @param {ActorLike|null} [baseActor]
+ * @returns {{system: {hp: {value: number, max?: number}}}|null}
  */
 export function ownHitPointsPatch(data, baseActor = null) {
   if (!data || data.actorLink) return null;
@@ -205,9 +334,12 @@ export function ownHitPointsPatch(data, baseActor = null) {
  * `keepId` only for a token that already existed: moved to another scene, cut
  * and pasted between scenes, or brought back by an undo. A caller making a
  * token for a creature it already holds passes `KEEP_HIT_POINTS_OPTION`.
+ * @param {{keepId?: unknown, [option: string]: unknown}|null|undefined} options
+ * @returns {boolean}
  */
 export function keepsOwnHitPoints(options) {
-  return !!(options?.keepId || options?.[KEEP_HIT_POINTS_OPTION]);
+  // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an explicit `keepId: false` must fall through to the module's own option
+  return Boolean(options?.keepId || options?.[KEEP_HIT_POINTS_OPTION]);
 }
 
 /**
@@ -216,10 +348,11 @@ export function keepsOwnHitPoints(options) {
  * keep them (`keepsOwnHitPoints`), for a linked token, and where the pending
  * delta's hit points still match the data's, so only a write made during the
  * create (the system's roll for an unlinked monster) is undone.
- * @param {object} data the creation data the create was asked for
- * @param {object} [options] the create operation's options
- * @param {object} [pendingDelta] the pending token's delta source, after `_preCreate`
- * @param {object} [baseActor] the actor the token was made from
+ * @param {TokenLike|null|undefined} data the creation data the create was asked for
+ * @param {{keepId?: unknown, [option: string]: unknown}|null|undefined} options the create operation's options
+ * @param {DeltaLike|null|undefined} pendingDelta the pending token's delta source, after `_preCreate`
+ * @param {ActorLike|null} [baseActor] the actor the token was made from
+ * @returns {{system: {hp: {value: number, max?: number}}}|null}
  */
 export function recreatedHitPointsPatch(data, options, pendingDelta, baseActor = null) {
   if (!keepsOwnHitPoints(options) || !data || data.actorLink) return null;
@@ -229,7 +362,12 @@ export function recreatedHitPointsPatch(data, options, pendingDelta, baseActor =
   return ownHitPointsPatch(data, baseActor);
 }
 
-/** Does an effect's `statuses` (a Set on a document, an array in data) hold `status`? */
+/**
+ * Does an effect's `statuses` (a Set on a document, an array in data) hold `status`?
+ * @param {Set<string>|string[]|null|undefined} statuses
+ * @param {string} status
+ * @returns {boolean}
+ */
 const holds = (statuses, status) =>
   statuses instanceof Set ? statuses.has(status) : Array.isArray(statuses) && statuses.includes(status);
 
@@ -238,17 +376,18 @@ const holds = (statuses, status) =>
  * its synthetic actor. For token data kept off the canvas, the delta's
  * effects replace the base actor's of the same id and add to the rest, as
  * Foundry merges them. A linked token answers through the base actor.
- * @param {object} token a TokenDocument, or plain token data
- * @param {object} [baseActor]
+ * @param {TokenLike|null|undefined} token a TokenDocument, or plain token data
+ * @param {ActorLike|null|undefined} baseActor
  * @param {string} status a status id, such as "dead"
+ * @returns {boolean}
  */
 export function tokenHasStatus(token, baseActor, status) {
-  if (!token || token.actorLink) return !!baseActor?.statuses?.has?.(status);
-  if (token.actor) return !!token.actor.statuses?.has?.(status);
+  if (!token || token.actorLink) return Boolean(baseActor?.statuses?.has?.(status));
+  if (token.actor) return Boolean(token.actor.statuses?.has?.(status));
+  /** @type {Map<string|null|undefined, EffectDataLike>} */
   const merged = new Map();
   for (const e of baseActor?.effects ?? []) merged.set(e.id ?? e._id, e);
-  const delta = token.delta?.toObject?.() ?? token.delta;
-  for (const e of delta?.effects ?? []) merged.set(e._id, e);
+  for (const e of deltaOf(token)?.effects ?? []) merged.set(e._id, e);
   for (const e of merged.values()) if (!e.disabled && holds(e.statuses, status)) return true;
   return false;
 }
@@ -258,12 +397,20 @@ export function tokenHasStatus(token, baseActor, status) {
  * else `defeated` where the defeated status is on it. Hit points come first, so
  * a body that is both reads `hp`.
  *
- * @param {{hp: number|null, defeated: boolean}} body
+ * @param {{hp?: number|null, defeated?: boolean}} [body]
  * @returns {"hp"|"defeated"|null}
  */
 export function downCause({ hp, defeated } = {}) {
   if (isNumber(hp) && hp <= 0) return "hp";
   return defeated === true ? "defeated" : null;
+}
+
+/**
+ * Core's special status ids, or undefined where `CONFIG` or the table is not there (an offline suite).
+ * @returns {{DEFEATED?: string}|undefined}
+ */
+function specialStatuses() {
+  return typeof CONFIG === "undefined" ? undefined : CONFIG.specialStatusEffects;
 }
 
 /**
@@ -273,12 +420,12 @@ export function downCause({ hp, defeated } = {}) {
  * core names none). The one test of a body being down; core's
  * `Combatant#isDefeated` reads the status alone, so a body at zero hit points
  * and unmarked is down here and not there.
- * @param {object|null} token a TokenDocument, plain token data, or null for an actor on no token
- * @param {object|null} [baseActor] the actor the token was made from, or the actor itself with no token; the token's own when omitted
+ * @param {TokenLike|null} token a TokenDocument, plain token data, or null for an actor on no token
+ * @param {ActorLike|null} [baseActor] the actor the token was made from, or the actor itself with no token; the token's own when omitted
  * @returns {"hp"|"defeated"|null} null when it stands
  */
 export function bodyDown(token, baseActor = token?.baseActor ?? null) {
-  const status = globalThis.CONFIG?.specialStatusEffects?.DEFEATED ?? "dead";
+  const status = specialStatuses()?.DEFEATED ?? "dead";
   return downCause({ hp: tokenHitPoints(token, baseActor)?.value ?? null, defeated: tokenHasStatus(token, baseActor, status) });
 }
 
@@ -286,7 +433,8 @@ export function bodyDown(token, baseActor = token?.baseActor ?? null) {
  * Whether a combatant is out of the fight: the tracker marks it defeated
  * (`isDefeated`, which core derives from the defeated status) or its body is
  * down (`bodyDown`).
- * @param {object|null} combatant
+ * @param {CombatantLike|null} combatant
+ * @returns {boolean}
  */
 export function combatantDown(combatant) {
   if (!combatant) return false;

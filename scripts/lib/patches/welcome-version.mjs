@@ -1,3 +1,4 @@
+// @ts-check
 /* global foundry, game */
 /**
  * Core patch: a seat that may not modify settings no longer sends the system's
@@ -37,14 +38,58 @@ const WELCOME_KEY = "welcomeMessageVersion";
 /** Whether this wrapper is already in place, so a second install adds no layer. */
 let installed = false;
 
-/** Whether a `set` call is the system's welcome-version write from a seat that may not write a setting. */
+/** @typedef {{register: (owner: string, path: string, wrapper: (...args: never[]) => unknown, kind: "MIXED" | "WRAPPER") => unknown}} LibWrapper */
+/** @typedef {{document?: boolean}} SetOptions */
+/** @typedef {(namespace: string, key: string, value: unknown, options?: SetOptions) => Promise<unknown>} SetSetting */
+/** @typedef {(namespace: string, key: string, options?: SetOptions) => unknown} GetSetting */
+/** @typedef {{set?: SetSetting, get?: GetSetting}} SettingsProto */
+
+/**
+ * The libWrapper API, or undefined where the module is not active.
+ * @returns {LibWrapper | undefined}
+ */
+function libWrapperApi() {
+  return /** @type {{libWrapper?: LibWrapper}} */ (globalThis).libWrapper;
+}
+
+/**
+ * The seat's user, or null before the game has one.
+ * @returns {typeof game.user | null}
+ */
+function seatUser() {
+  return typeof game === "undefined" ? null : game.user;
+}
+
+/**
+ * The settings class's prototype, or undefined where core does not expose it.
+ * @returns {SettingsProto | undefined}
+ */
+function settingsProto() {
+  /** @type {{helpers?: {ClientSettings?: {prototype?: object}}} | undefined} */
+  const core = typeof foundry === "undefined" ? undefined : foundry;
+  return /** @type {SettingsProto | undefined} */ (core?.helpers?.ClientSettings?.prototype);
+}
+
+/**
+ * Whether a `set` call is the system's welcome-version write from a seat that may not write a setting.
+ * @param {string} namespace
+ * @param {string} key
+ * @returns {boolean}
+ */
 function isRefusedWelcomeWrite(namespace, key) {
-  return namespace === SYSTEM_NAMESPACE && key === WELCOME_KEY && !game.user?.can("SETTINGS_MODIFY");
+  return namespace === SYSTEM_NAMESPACE && key === WELCOME_KEY && !seatUser()?.can("SETTINGS_MODIFY");
 }
 
 /**
  * MIXED form: the refused welcome-version write resolves to what `set` would
  * return for the stored value, read at call time; anything else is Foundry's.
+ * @this {{get: GetSetting}}
+ * @param {SetSetting} wrapped
+ * @param {string} namespace
+ * @param {string} key
+ * @param {unknown} value
+ * @param {SetOptions} [options]
+ * @returns {Promise<unknown>}
  */
 function onSet(wrapped, namespace, key, value, options) {
   if (!isRefusedWelcomeWrite(namespace, key)) return wrapped(namespace, key, value, options);
@@ -58,17 +103,23 @@ function onSet(wrapped, namespace, key, value, options) {
  */
 export function installWelcomeVersionPatch() {
   if (installed) return;
-  const proto = foundry?.helpers?.ClientSettings?.prototype;
-  if (typeof proto?.set !== "function" || typeof proto?.get !== "function") {
+  const proto = settingsProto();
+  if (typeof proto?.set !== "function" || typeof proto.get !== "function") {
     console.warn(`${MODULE_ID} | no ClientSettings#set to wrap; a Player's welcome-version write still reaches the server.`);
     return;
   }
   installed = true;
-  if (globalThis.libWrapper?.register) {
-    globalThis.libWrapper.register(MODULE_ID, TARGET, onSet, "MIXED");
+  const lib = libWrapperApi();
+  if (lib?.register) {
+    lib.register(MODULE_ID, TARGET, onSet, "MIXED");
   } else {
     const original = proto.set;
-    proto.set = function (...args) {
+    /**
+     * @this {{get: GetSetting}}
+     * @param {Parameters<SetSetting>} args
+     * @returns {Promise<unknown>}
+     */
+    proto.set = function set(...args) {
       return onSet.call(this, (...a) => original.apply(this, a), ...args);
     };
   }

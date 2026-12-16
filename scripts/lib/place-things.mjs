@@ -1,3 +1,4 @@
+// @ts-check
 /* global game, foundry */
 /**
  * The Foundry half of a place's THINGS: read the list off a place actor and
@@ -9,12 +10,27 @@
 import { MODULE_ID } from "./constants.mjs";
 import { addThing, normalizeThings, patchThing, removeThing, resetThing, reviseThings } from "./place-things-logic.mjs";
 
+/** @typedef {import("./place-things-logic.mjs").Thing} Thing */
+/** @typedef {import("./place-things-logic.mjs").Plain} Plain */
+
 /** The flag key, under the module's scope, holding a place's list of things. */
 export const THINGS_FLAG = "things";
 
-/** A place's things in their signed shape: a new list, empty when the place has none. */
+/**
+ * The seat's user, or null before the game has one.
+ * @returns {typeof game.user | null}
+ */
+function seatUser() {
+  return typeof game === "undefined" ? null : game.user;
+}
+
+/**
+ * A place's things in their signed shape: a new list, empty when the place has none.
+ * @param {Actor.Implementation | null | undefined} place
+ * @returns {Thing[]}
+ */
 export function thingsOf(place) {
-  return normalizeThings(place?.getFlag?.(MODULE_ID, THINGS_FLAG));
+  return normalizeThings(place?.getFlag(MODULE_ID, THINGS_FLAG));
 }
 
 /**
@@ -22,14 +38,14 @@ export function thingsOf(place) {
  * the moment of the write, so two drops in a row both land. A GM client is the
  * only writer: any other seat is refused and nothing is written.
  *
- * @param {Actor} place the location actor
+ * @param {Actor.Implementation | null | undefined} place the location actor
  * @param {object} thing a thing without an id, as `addThing` takes it
- * @returns {Promise<object[]|null>} the written list, or null when refused
+ * @returns {Promise<Thing[]|null>} the written list, or null when refused
  */
 export async function addThingTo(place, thing) {
-  if (!place || !game.user?.isGM) return null;
+  if (!place || !seatUser()?.isGM) return null;
   const next = addThing(thingsOf(place), thing);
-  await place.update({ [`flags.${MODULE_ID}.${THINGS_FLAG}`]: foundry.data.operators.ForcedReplacement.create(next) });
+  await writeThings(place, next);
   return next;
 }
 
@@ -40,23 +56,30 @@ export async function addThingTo(place, thing) {
  * client is the only writer; any other seat, a missing place or an id the place
  * no longer holds writes nothing.
  *
- * @param {Actor} place the location actor
+ * @param {Actor.Implementation | null | undefined} place the location actor
  * @param {string} id the thing's id
- * @param {{hidden?: boolean, state?: object}} patch as `patchThing` takes it
- * @returns {Promise<object[]|null>} the written list, or null when nothing was written
+ * @param {{hidden?: boolean, state?: Plain}} patch as `patchThing` takes it
+ * @returns {Promise<Thing[]|null>} the written list, or null when nothing was written
  */
 export async function updateThingOn(place, id, patch) {
-  if (!place || !game.user?.isGM) return null;
+  if (!place || !seatUser()?.isGM) return null;
   const held = thingsOf(place);
   if (!held.some((thing) => thing.id === id)) return null;
   const next = patchThing(held, id, patch);
-  await place.update({ [`flags.${MODULE_ID}.${THINGS_FLAG}`]: foundry.data.operators.ForcedReplacement.create(next) });
+  await writeThings(place, next);
   return next;
 }
 
-/** Write a list whole, replacing what the flag held rather than merging into it. */
+/**
+ * Write a list whole, replacing what the flag held rather than merging into it.
+ * @param {Actor.Implementation} place
+ * @param {Thing[]} list
+ * @returns {Promise<Actor.Implementation | undefined>}
+ */
 function writeThings(place, list) {
-  return place.update({ [`flags.${MODULE_ID}.${THINGS_FLAG}`]: foundry.data.operators.ForcedReplacement.create(list) });
+  /** @type {Record<string, unknown>} */
+  const changes = { [`flags.${MODULE_ID}.${THINGS_FLAG}`]: foundry.data.operators.ForcedReplacement.create(list) };
+  return place.update(changes);
 }
 
 /**
@@ -67,12 +90,12 @@ function writeThings(place, list) {
  * A GM client is the only writer; any other seat, a missing place, or no edit
  * writes nothing.
  *
- * @param {Actor} place the location actor
- * @param {(list: object[]) => Array<{id: string, patch: object}>} revise the edits, from the list as stored
- * @returns {Promise<object[]|null>} the written list, or null when nothing was written
+ * @param {Actor.Implementation | null | undefined} place the location actor
+ * @param {(list: Thing[]) => Array<{id: string, patch: object}>} revise the edits, from the list as stored
+ * @returns {Promise<Thing[]|null>} the written list, or null when nothing was written
  */
 export async function reviseThingsOn(place, revise) {
-  if (!place || !game.user?.isGM) return null;
+  if (!place || !seatUser()?.isGM) return null;
   const held = thingsOf(place);
   const edits = revise(held);
   if (!Array.isArray(edits) || !edits.length) return null;
@@ -90,12 +113,12 @@ export async function reviseThingsOn(place, revise) {
  * at the moment of the write. A GM client is the only writer; any other seat, a
  * missing place or an id the place no longer holds writes nothing.
  *
- * @param {Actor} place the location actor
+ * @param {Actor.Implementation | null | undefined} place the location actor
  * @param {string} id the thing's id
- * @returns {Promise<object[]|null>} the written list, or null when nothing was written
+ * @returns {Promise<Thing[]|null>} the written list, or null when nothing was written
  */
 export async function removeThingFrom(place, id) {
-  if (!place || !game.user?.isGM) return null;
+  if (!place || !seatUser()?.isGM) return null;
   const held = thingsOf(place);
   if (!held.some((thing) => thing.id === id)) return null;
   const next = removeThing(held, id);
@@ -109,12 +132,12 @@ export async function removeThingFrom(place, id) {
  * A GM client is the only writer; any other seat, a missing place or an id the
  * place no longer holds writes nothing.
  *
- * @param {Actor} place the location actor
+ * @param {Actor.Implementation | null | undefined} place the location actor
  * @param {string} id the thing's id
- * @returns {Promise<object[]|null>} the written list, or null when nothing was written
+ * @returns {Promise<Thing[]|null>} the written list, or null when nothing was written
  */
 export async function resetThingIn(place, id) {
-  if (!place || !game.user?.isGM) return null;
+  if (!place || !seatUser()?.isGM) return null;
   const held = thingsOf(place);
   if (!held.some((thing) => thing.id === id)) return null;
   const next = resetThing(held, id);

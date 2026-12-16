@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Scene Regions, read through core.
  *
@@ -34,15 +35,78 @@
  */
 import { segmentDistance } from "./wall-geometry.mjs";
 
+/** The fewest coordinates of a ring that encloses ground: three points. */
+const MIN_RING_COORDS = 6;
+
+/**
+ * A Region behavior as the finders read it.
+ * @typedef {object} BehaviorLike
+ * @property {string} type
+ * @property {boolean} [disabled]
+ */
+
+/**
+ * A Region as the finders read it; a Region document answers to it.
+ * @typedef {object} RegionLike
+ * @property {boolean} [hidden]
+ * @property {Iterable<BehaviorLike> | null} [behaviors]
+ */
+
+/**
+ * The behavior type a Region's `behaviors` hold.
+ * @template {RegionLike} R
+ * @typedef {NonNullable<R["behaviors"]> extends Iterable<infer B> ? B : never} BehaviorOf
+ */
+
+/**
+ * A token as the finders read it: the Regions it stands in, and its scene's.
+ * @template {RegionLike} R
+ * @typedef {object} StandingToken
+ * @property {Set<R> | null} [regions]
+ * @property {{regions?: Iterable<R> | null} | null} [parent]
+ */
+
+/** @typedef {{x: number, y: number}} Pixel */
+
+/** @typedef {Iterable<{isHole: boolean, points?: number[]}> & {testPoint: (point: Pixel) => boolean, findClosestPoint: (point: Pixel) => Pixel | null}} PolygonTreeLike  A Region's polygon tree: its nodes, and core's point tests. */
+
+/** @typedef {[number, number, number, number]} Segment  A segment of canvas pixels, `[x1, y1, x2, y2]`. */
+
 /**
  * Whether a behavior of a Region acts: it is not disabled and its Region is not
  * hidden. Core's `RegionBehavior#active` is the same test; it is restated here
  * so the finders stay Foundry-free.
+ * @param {RegionLike} region
+ * @param {BehaviorLike} behavior
+ * @returns {boolean}
  */
 const live = (region, behavior) => !behavior.disabled && !region.hidden;
 
-/** The first live behavior of `type` on a Region, or undefined. */
-const behaviorOf = (region, type) => region.behaviors?.find((b) => b.type === type && live(region, b));
+/**
+ * Every live behavior of `type` on a Region, in the Region's own order.
+ * @template {RegionLike} R
+ * @param {R} region
+ * @param {string} type
+ * @yields {BehaviorOf<R>}
+ * @returns {Generator<BehaviorOf<R>>}
+ */
+function* liveBehaviors(region, type) {
+  for (const behavior of region.behaviors ?? []) {
+    if (behavior.type === type && live(region, behavior)) yield /** @type {BehaviorOf<R>} */ (behavior);
+  }
+}
+
+/**
+ * The first live behavior of `type` on a Region, or undefined.
+ * @template {RegionLike} R
+ * @param {R} region
+ * @param {string} type
+ * @returns {BehaviorOf<R> | undefined}
+ */
+function behaviorOf(region, type) {
+  const first = liveBehaviors(region, type).next();
+  return first.done ? undefined : first.value;
+}
 
 /**
  * The Regions a token stands in that carry a live behavior of `type`.
@@ -55,15 +119,17 @@ const behaviorOf = (region, type) => region.behaviors?.find((b) => b.type === ty
  * a moment later, in a write of its own. The answer is ordered by the scene's
  * Regions, since the Set is ordered by arrival.
  *
- * @param {TokenDocument} token a token placed on a scene
+ * @template {RegionLike} R
+ * @param {StandingToken<R> | null | undefined} token a token placed on a scene
  * @param {string} type the region behavior sub-type to look for
- * @returns {Array<{region: RegionDocument, behavior: RegionBehavior}>}
+ * @returns {Array<{region: R, behavior: BehaviorOf<R>}>}
  */
 export function regionsUnder(token, type) {
   const standing = token?.regions;
   if (!standing?.size) return [];
+  /** @type {Array<{region: R, behavior: BehaviorOf<R>}>} */
   const out = [];
-  for (const region of token.parent?.regions ?? []) {
+  for (const region of token?.parent?.regions ?? []) {
     if (!standing.has(region)) continue;
     const behavior = behaviorOf(region, type);
     if (behavior) out.push({ region, behavior });
@@ -78,19 +144,19 @@ export function regionsUnder(token, type) {
  * scene's Regions and then by each Region's own behaviors; membership is
  * `regionsUnder`'s.
  *
- * @param {TokenDocument} token a token placed on a scene
+ * @template {RegionLike} R
+ * @param {StandingToken<R> | null | undefined} token a token placed on a scene
  * @param {string} type the region behavior sub-type to look for
- * @returns {Array<{region: RegionDocument, behavior: RegionBehavior}>}
+ * @returns {Array<{region: R, behavior: BehaviorOf<R>}>}
  */
 export function behaviorsUnder(token, type) {
   const standing = token?.regions;
   if (!standing?.size) return [];
+  /** @type {Array<{region: R, behavior: BehaviorOf<R>}>} */
   const out = [];
-  for (const region of token.parent?.regions ?? []) {
+  for (const region of token?.parent?.regions ?? []) {
     if (!standing.has(region)) continue;
-    for (const behavior of region.behaviors ?? []) {
-      if (behavior.type === type && live(region, behavior)) out.push({ region, behavior });
-    }
+    for (const behavior of liveBehaviors(region, type)) out.push({ region, behavior });
   }
   return out;
 }
@@ -106,14 +172,16 @@ export function behaviorsUnder(token, type) {
  * a scene with no Levels. With no `level` the Level test is skipped, since
  * core's `includedInLevel` takes an id or a Level and throws on neither.
  *
- * @param {Scene} scene
- * @param {{x: number, y: number}} point canvas pixels
- * @param {{elevation?: number, level?: string}} [where] the point's elevation
+ * @template {RegionLike & {includedInLevel: (level: string) => boolean, testPoint: (point: {x: number, y: number, elevation: number}) => boolean}} R
+ * @param {{regions?: Iterable<R> | null} | null | undefined} scene
+ * @param {Pixel} point canvas pixels
+ * @param {{elevation?: number, level?: string | undefined} | undefined} where the point's elevation
  *   (default 0, the scene's ground) and, where known, the Level it is on
  * @param {string} type the region behavior sub-type to look for
- * @returns {Array<{region: RegionDocument, behavior: RegionBehavior}>}
+ * @returns {Array<{region: R, behavior: BehaviorOf<R>}>}
  */
-export function regionsAt(scene, point, { elevation = 0, level } = {}, type) {
+export function regionsAt(scene, point, { elevation = 0, level } = {}, type) { // eslint-disable-line default-param-last -- a caller passes undefined for `where` to take its defaults and still names the type
+  /** @type {Array<{region: R, behavior: BehaviorOf<R>}>} */
   const out = [];
   for (const region of scene?.regions ?? []) {
     const behavior = behaviorOf(region, type);
@@ -132,18 +200,30 @@ export function regionsAt(scene, point, { elevation = 0, level } = {}, type) {
  * hole cut out, the wall restriction applied). Holes are left out. An island
  * standing inside a hole is solid again and is a ring of its own.
  *
- * @param {RegionDocument} region
+ * @param {{polygonTree?: Iterable<{isHole: boolean, points?: number[]}> | null} | null | undefined} region
  * @returns {number[][]} one ring per solid node; empty for a Region with no
  *   geometry
  */
 export function regionRings(region) {
+  /** @type {number[][]} */
   const rings = [];
   for (const node of region?.polygonTree ?? []) {
     if (node.isHole) continue;
     const points = node.points ?? [];
-    if (points.length >= 6) rings.push([...points]);
+    if (points.length >= MIN_RING_COORDS) rings.push([...points]);
   }
   return rings;
+}
+
+/**
+ * The edge from point `i` to the next point of a ring, wrapping at its end.
+ * @param {number[]} points `[x, y, x, y, …]`
+ * @param {number} i the index of the edge's first point
+ * @returns {Segment}
+ */
+function ringEdge(points, i) {
+  const next = (i + 1) % (points.length / 2);
+  return [points[i * 2] ?? 0, points[i * 2 + 1] ?? 0, points[next * 2] ?? 0, points[next * 2 + 1] ?? 0];
 }
 
 /**
@@ -161,29 +241,25 @@ export function regionRings(region) {
  * The test is planar: the Region's elevation range and Levels are not applied,
  * which is what a distance sweep over a scene's traps measures.
  *
- * @param {RegionDocument} region
- * @param {number[]} seg `[x1, y1, x2, y2]` canvas pixels
+ * @param {{polygonTree?: PolygonTreeLike | null} | null | undefined} region
+ * @param {Segment} seg canvas pixels
  * @returns {number} Infinity for a Region with no geometry
  */
 export function regionDistance(region, seg) {
   const tree = region?.polygonTree;
   if (!tree) return Infinity;
+  const [x1, y1, x2, y2] = seg;
   let best = Infinity;
-  for (const p of [
-    { x: seg[0], y: seg[1] },
-    { x: seg[2], y: seg[3] },
-  ]) {
+  for (const p of [{ x: x1, y: y1 }, { x: x2, y: y2 }]) {
     if (tree.testPoint(p)) return 0;
     const near = tree.findClosestPoint(p);
     if (near) best = Math.min(best, Math.hypot(near.x - p.x, near.y - p.y));
   }
-  if (seg[0] === seg[2] && seg[1] === seg[3]) return best;
+  if (x1 === x2 && y1 === y2) return best;
   for (const node of tree) {
     const pts = node.points ?? [];
-    const n = pts.length / 2;
-    for (let i = 0; i < n; i++) {
-      const j = (i + 1) % n;
-      best = Math.min(best, segmentDistance(seg, [pts[i * 2], pts[i * 2 + 1], pts[j * 2], pts[j * 2 + 1]]));
+    for (let i = 0; i < pts.length / 2; i++) {
+      best = Math.min(best, segmentDistance(seg, ringEdge(pts, i)));
       if (best === 0) return 0;
     }
   }
@@ -195,7 +271,7 @@ export function regionDistance(region, seg) {
  * combined polygons' area less its holes. Shapes drawn over one another count
  * once, since core has merged them before measuring.
  *
- * @param {RegionDocument} region
+ * @param {{area?: number} | null | undefined} region
  * @returns {number}
  */
 export function regionArea(region) {
@@ -208,13 +284,18 @@ export function regionArea(region) {
  * the TokenDocument core's client prepares from it. A deleted token answers
  * null since the scene no longer holds it.
  *
- * @param {RegionDocument} region
- * @returns {TokenDocument|null}
+ * @template T
+ * @param {{
+ *   attachment?: {token?: string | {id?: string} | null},
+ *   _source?: {attachment?: {token?: string | null}},
+ *   parent?: {tokens?: {get: (id: string) => T | undefined}} | null,
+ * } | null | undefined} region
+ * @returns {T | null}
  */
 export function attachedToken(region) {
   const ref = region?.attachment?.token;
   const id = typeof ref === "string" ? ref : (ref?.id ?? region?._source?.attachment?.token ?? null);
-  return id ? (region?.parent?.tokens?.get?.(id) ?? null) : null;
+  return id ? (region?.parent?.tokens?.get(id) ?? null) : null;
 }
 
 /**
@@ -224,11 +305,13 @@ export function attachedToken(region) {
  * is in the answer the moment the document says so; no polygon is built and
  * nothing is cached here (core keeps the offsets as a set of its own).
  *
- * @param {RegionDocument} region
+ * @param {{shapes?: Iterable<{type: string, hole?: boolean, offsets?: Iterable<{i: number, j: number}>}> | null} | null | undefined} region
  * @returns {Array<{i: number, j: number}>}
  */
 export function gridCellsOf(region) {
+  /** @type {Set<string>} */
   const seen = new Set();
+  /** @type {Array<{i: number, j: number}>} */
   const out = [];
   for (const shape of region?.shapes ?? []) {
     if (shape.type !== "grid" || shape.hole) continue;
@@ -243,6 +326,22 @@ export function gridCellsOf(region) {
 }
 
 /**
+ * The ENTER segment type, or undefined where the world exposes no segment types.
+ * @returns {number | undefined}
+ */
+function enterSegment() {
+  return worldConstants()?.REGION_MOVEMENT_SEGMENTS?.ENTER;
+}
+
+/**
+ * Core's constants, or undefined where no world is loaded (an offline suite).
+ * @returns {{REGION_MOVEMENT_SEGMENTS?: {ENTER?: number}} | undefined}
+ */
+function worldConstants() {
+  return globalThis.CONST;
+}
+
+/**
  * Which Regions of a type a token's path went into, read through core's own
  * segments (`TokenDocument#segmentizeRegionMovementPath`), so a drag straight
  * through a Region is met though the token ends outside it.
@@ -254,16 +353,22 @@ export function gridCellsOf(region) {
  * path of fewer than two waypoints and a scene with no Regions answer empty,
  * and so does a world that exposes no segment types.
  *
- * @param {TokenDocument} token a token placed on a scene
+ * @template {RegionLike & {id: string}} R
+ * @template W
+ * @param {{
+ *   segmentizeRegionMovementPath?: (region: R, waypoints: W[]) => {type: number, to: {x: number, y: number, elevation: number}}[],
+ *   parent?: {regions?: Iterable<R> | null} | null,
+ * } | null | undefined} token a token placed on a scene
  * @param {string} type the region behavior sub-type to look for
- * @param {object[]} waypoints `[movement.origin, ...movement.passed.waypoints]`
+ * @param {W[]} waypoints `[movement.origin, ...movement.passed.waypoints]`
  * @returns {{touched: string[], entered: string[], at: Map<string, {x: number, y: number, elevation?: number}>}}
  */
 export function regionPathReach(token, type, waypoints) {
+  /** @type {{touched: string[], entered: string[], at: Map<string, {x: number, y: number, elevation?: number}>}} */
   const out = { touched: [], entered: [], at: new Map() };
-  const enter = globalThis.CONST?.REGION_MOVEMENT_SEGMENTS?.ENTER;
-  if (typeof token?.segmentizeRegionMovementPath !== "function" || enter == null) return out;
-  if (!Array.isArray(waypoints) || waypoints.length < 2) return out;
+  const enter = enterSegment();
+  if (typeof token?.segmentizeRegionMovementPath !== "function" || enter === undefined) return out;
+  if (waypoints.length < 2) return out;
   for (const region of token.parent?.regions ?? []) {
     if (!behaviorOf(region, type)) continue;
     const segments = token.segmentizeRegionMovementPath(region, waypoints);

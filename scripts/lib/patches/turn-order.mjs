@@ -1,4 +1,5 @@
-/* global CONFIG, game, ui */
+// @ts-check
+/* global CONFIG, CONST, game, ui */
 /**
  * Core patch: combatants tied on initiative sort into one order on every seat.
  *
@@ -22,14 +23,67 @@ import { MODULE_ID } from "../constants.mjs";
 /** The wrapped method's path, as libWrapper takes it. */
 const TARGET = "CONFIG.Combat.documentClass.prototype.sortCombatantsACKS";
 
-/** Whether the combatant sits on the side the system flagged as outnumbering. */
-function isOutnumbering(combatant) {
-  return !!combatant?.flags?.acks?.outnumbering;
+/** @typedef {{register: (owner: string, path: string, wrapper: (...args: never[]) => unknown, kind: "MIXED" | "WRAPPER") => unknown}} LibWrapper */
+/** @typedef {{id?: string | null, initiative?: number | null, flags?: {acks?: {outnumbering?: unknown}}, token?: {disposition?: number} | null}} TiedCombatant */
+/** @typedef {(a: TiedCombatant | null | undefined, b: TiedCombatant | null | undefined, ...rest: unknown[]) => number} SortCombatants */
+/** @typedef {{sortCombatantsACKS?: SortCombatants}} CombatProto */
+
+/**
+ * The libWrapper API, or undefined where the module is not active.
+ * @returns {LibWrapper | undefined}
+ */
+function libWrapperApi() {
+  return /** @type {{libWrapper?: LibWrapper}} */ (globalThis).libWrapper;
 }
 
-/** Whether the combatant's token is hostile. */
+/**
+ * Core's config, read for the Combat document class, which is absent before the system sets it.
+ * @returns {{Combat?: {documentClass?: {prototype?: Combat}}}}
+ */
+function combatConfig() {
+  return CONFIG;
+}
+
+/**
+ * The world's combats, or undefined before the game holds them.
+ * @returns {Iterable<Combat> | undefined}
+ */
+function loadedCombats() {
+  return typeof game === "undefined" ? undefined : game.combats;
+}
+
+/**
+ * The combat tracker, or null before it is drawn.
+ * @returns {{render?: () => unknown} | null | undefined}
+ */
+function combatTracker() {
+  return typeof ui === "undefined" ? undefined : ui.combat;
+}
+
+/**
+ * The token disposition constants, or undefined before core defines them.
+ * @returns {{TOKEN_DISPOSITIONS?: {HOSTILE?: number}} | undefined}
+ */
+function coreConstants() {
+  return typeof CONST === "undefined" ? undefined : CONST;
+}
+
+/**
+ * Whether the combatant sits on the side the system flagged as outnumbering.
+ * @param {TiedCombatant | null | undefined} combatant
+ * @returns {boolean}
+ */
+function isOutnumbering(combatant) {
+  return Boolean(combatant?.flags?.acks?.outnumbering);
+}
+
+/**
+ * Whether the combatant's token is hostile.
+ * @param {TiedCombatant | null | undefined} combatant
+ * @returns {boolean}
+ */
 function isHostile(combatant) {
-  const hostile = globalThis.CONST?.TOKEN_DISPOSITIONS?.HOSTILE ?? -1;
+  const hostile = coreConstants()?.TOKEN_DISPOSITIONS?.HOSTILE ?? -1;
   return combatant?.token?.disposition === hostile;
 }
 
@@ -37,8 +91,8 @@ function isHostile(combatant) {
  * The tied-initiative order: negative when `a` sorts first, positive when `b`
  * does, zero only for the same combatant. A total order on the combatants of
  * one combat: it compares the tuple (outnumbering, not hostile, id).
- * @param {Combatant} a
- * @param {Combatant} b
+ * @param {TiedCombatant | null | undefined} a
+ * @param {TiedCombatant | null | undefined} b
  * @returns {number}
  */
 export function compareTied(a, b) {
@@ -46,14 +100,20 @@ export function compareTied(a, b) {
   if (out) return out;
   const hostile = Number(isHostile(b)) - Number(isHostile(a));
   if (hostile) return hostile;
-  const ids = [String(a?.id ?? ""), String(b?.id ?? "")];
-  if (ids[0] === ids[1]) return 0;
-  return ids[0] < ids[1] ? -1 : 1;
+  const idA = a?.id ?? "";
+  const idB = b?.id ?? "";
+  if (idA === idB) return 0;
+  return idA < idB ? -1 : 1;
 }
 
 /**
  * MIXED form: the system's comparator answers a pair with different
  * initiative, and this answers a tie without calling it.
+ * @param {SortCombatants} wrapped
+ * @param {TiedCombatant | null | undefined} a
+ * @param {TiedCombatant | null | undefined} b
+ * @param {...unknown} rest
+ * @returns {number}
  */
 function onSort(wrapped, a, b, ...rest) {
   if ((a?.initiative ?? null) !== (b?.initiative ?? null)) return wrapped(a, b, ...rest);
@@ -67,14 +127,14 @@ function onSort(wrapped, a, b, ...rest) {
  * `setupTurns` leaves it.
  */
 export function resortCombats() {
-  for (const combat of game.combats ?? []) {
+  for (const combat of loadedCombats() ?? []) {
     try {
       combat.setupTurns();
     } catch (err) {
-      console.warn(`${MODULE_ID} | combat ${combat?.id}: sorting its turns again failed`, err);
+      console.warn(`${MODULE_ID} | combat ${combat.id}: sorting its turns again failed`, err);
     }
   }
-  ui.combat?.render?.();
+  void combatTracker()?.render?.();
 }
 
 /**
@@ -83,16 +143,22 @@ export function resortCombats() {
  * wrapped method.
  */
 export function installTurnOrderPatch() {
-  const proto = CONFIG.Combat?.documentClass?.prototype;
+  const proto = /** @type {CombatProto | undefined} */ (combatConfig().Combat?.documentClass?.prototype);
   if (typeof proto?.sortCombatantsACKS !== "function") {
     console.warn(`${MODULE_ID} | no Combat#sortCombatantsACKS to wrap; combatants tied on initiative may order differently on each seat.`);
     return;
   }
-  if (globalThis.libWrapper?.register) {
-    globalThis.libWrapper.register(MODULE_ID, TARGET, onSort, "MIXED");
+  const lib = libWrapperApi();
+  if (lib?.register) {
+    lib.register(MODULE_ID, TARGET, onSort, "MIXED");
   } else {
     const original = proto.sortCombatantsACKS;
-    proto.sortCombatantsACKS = function (...args) {
+    /**
+     * @this {CombatProto}
+     * @param {Parameters<SortCombatants>} args
+     * @returns {number}
+     */
+    proto.sortCombatantsACKS = function sortCombatantsACKS(...args) {
       return onSort.call(this, (...a) => original.apply(this, a), ...args);
     };
   }

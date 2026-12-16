@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * The one shape of the source stamp, `flags["acks-extras"].cookbook`, that every
  * document the importer writes carries, and the readers of it. The stamp names
@@ -47,16 +48,39 @@ export const ALL_STAMP_KEYS = new Set(Object.values(STAMP_KEYS).flat());
 /** The keys a document stamp is required to carry (`STAMP_KEYS.identity`). */
 const REQUIRED = STAMP_KEYS.identity;
 
-/** The module version, or null where no Foundry world is loaded (an offline suite). */
+/**
+ * A stamp: the `cookbook` object, keys as `STAMP_KEYS` names them.
+ * @typedef {Record<string, unknown>} Stamp
+ */
+
+/**
+ * A document or an index row as the readers see it: its flags, and the
+ * `system.source` a Judge types the page and book into.
+ * @typedef {object} Stamped
+ * @property {{"acks-extras"?: {cookbook?: unknown}}} [flags]
+ * @property {{source?: Record<string, unknown>}} [system]
+ */
+
+/**
+ * The module version, or null where no Foundry world is loaded (an offline suite).
+ * @returns {string | null}
+ */
 export const moduleVersion = () => {
-  const version = globalThis.game?.modules?.get?.(MODULE_ID)?.version;
+  const world = /** @type {{game?: {modules?: {get?: (id: string) => {version?: unknown} | undefined}}}} */ (globalThis);
+  const version = world.game?.modules?.get?.(MODULE_ID)?.version;
   return typeof version === "string" && version ? version : null;
 };
 
-/** The messages already logged this session: a stamp problem is told once per shape, never once per document. */
+/**
+ * The messages already logged this session: a stamp problem is told once per shape, never once per document.
+ * @type {Set<string>}
+ */
 const told = new Set();
 
-/** Logs `message` once per session as a warning. */
+/**
+ * Logs `message` once per session as a warning.
+ * @param {string} message
+ */
 function tell(message) {
   if (told.has(message)) return;
   told.add(message);
@@ -64,10 +88,23 @@ function tell(message) {
 }
 
 /** Forgets what was logged, so a scratch check can see a message again. */
-export const forgetStampWarnings = () => told.clear();
+export const forgetStampWarnings = () => {
+  told.clear();
+};
 
-/** The first segment of an id: the shape of a stamp for a log line, never its entry. */
-const shapeOf = (id) => String(id ?? "").split(".")[0] || "no id";
+/**
+ * A stamp value as text: a string or a number as written, anything else "".
+ * @param {unknown} value
+ * @returns {string}
+ */
+const textOf = (value) => (typeof value === "string" || typeof value === "number" ? String(value) : "");
+
+/**
+ * The first segment of an id: the shape of a stamp for a log line, never its entry.
+ * @param {unknown} id
+ * @returns {string}
+ */
+const shapeOf = (id) => textOf(id).split(".")[0] || "no id"; // eslint-disable-line @typescript-eslint/prefer-nullish-coalescing -- an empty first segment also reads as no id
 
 /**
  * Builds a stamp from its fields. An unknown key is logged and dropped; a
@@ -77,15 +114,16 @@ const shapeOf = (id) => String(id ?? "").split(".")[0] || "no id";
  * module version, unless `run` is passed or no version can be read. Keys keep
  * the order given.
  *
- * @param {object} fields the stamp's keys; an `undefined` value is left out
- * @param {{run?: boolean, require?: string[]}} [options] `run: false` leaves `run` to the write
+ * @param {Record<string, unknown> | null} [fields] the stamp's keys; an `undefined` value is left out
+ * @param {{run?: boolean, require?: readonly string[]}} [options] `run: false` leaves `run` to the write
  *   that creates the document (`createDoc`); `require` names the keys whose absence is logged
  *   (default `STAMP_KEYS.identity`), which a writer not yet complete narrows to what it writes
- * @returns {object}
+ * @returns {Stamp}
  */
 export function sourceStamp(fields = {}, { run = true, require = REQUIRED } = {}) {
+  /** @type {Stamp} */
   const out = {};
-  const shape = shapeOf(fields?.id);
+  const shape = shapeOf(fields?.["id"]);
   for (const [key, value] of Object.entries(fields ?? {})) {
     if (value === undefined) continue;
     if (!ALL_STAMP_KEYS.has(key)) {
@@ -95,27 +133,39 @@ export function sourceStamp(fields = {}, { run = true, require = REQUIRED } = {}
     out[key] = value;
   }
   if ("part" in out) {
-    delete out.run;
+    delete out["run"];
     return out;
   }
   if (run && !("run" in out)) {
     const version = moduleVersion();
-    if (version) out.run = version;
+    if (version) out["run"] = version;
   }
   const missing = require.filter((key) => !(key in out) && !(key === "run" && !moduleVersion()));
   if (missing.length) tell(`${shape}: missing ${missing.join(", ")}`);
   return out;
 }
 
+/** FNV-1a's 32-bit offset basis. */
+const FNV_OFFSET_BASIS = 0x811c9dc5;
+
+/** FNV-1a's 32-bit prime. */
+const FNV_PRIME = 0x01000193;
+
+/** The base `hash36` writes in. */
+const HASH_RADIX = 36;
+
 /**
  * FNV-1a over a string's UTF-16 units, in base 36: a short key, not a secret.
  * It is what an id built from a name holds in place of the name.
+ * @param {string | number | null | undefined} text
+ * @returns {string}
  */
 export function hash36(text) {
   const s = String(text ?? "");
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < s.length; i++) hash = Math.imul(hash ^ s.charCodeAt(i), 0x01000193) >>> 0;
-  return hash.toString(36);
+  let hash = FNV_OFFSET_BASIS;
+  // eslint-disable-next-line no-bitwise -- FNV-1a is an xor-multiply hash over 32-bit words
+  for (let i = 0; i < s.length; i++) hash = Math.imul(hash ^ s.charCodeAt(i), FNV_PRIME) >>> 0;
+  return hash.toString(HASH_RADIX);
 }
 
 /** The `kind` of a folder's stamp. */
@@ -153,10 +203,14 @@ export function hazardStamp(key) {
   return sourceStamp({ id: `${HAZARD_CLAIM}${key}`, kind: "kind.hazard", cite: "" }, { run: false, require: ["id", "kind", "cite"] });
 }
 
-/** The stamp a document or an index row holds, or null. */
+/**
+ * The stamp a document or an index row holds, or null.
+ * @param {Stamped | null | undefined} doc
+ * @returns {Stamp | null}
+ */
 export const stampOf = (doc) => {
   const stamp = doc?.flags?.[MODULE_ID]?.cookbook;
-  return stamp && typeof stamp === "object" ? stamp : null;
+  return stamp && typeof stamp === "object" ? /** @type {Stamp} */ (stamp) : null;
 };
 
 /** The identity and optional keys a row takes from its table's stamp where it states none. */
@@ -171,30 +225,36 @@ const INHERITED = [...STAMP_KEYS.identity, ...STAMP_KEYS.optional];
  * unless `lookup` is false: a read that runs per index row passes it, and
  * never triggers a lookup.
  *
- * @param {object|null} doc a document or an index row
- * @param {object|null} [parent] the table document or row a table row belongs to
+ * @param {Stamped|null} doc a document or an index row
+ * @param {Stamped|null} [parent] the table document or row a table row belongs to
  * @param {{lookup?: boolean}} [options]
- * @returns {object}
+ * @returns {Stamp}
  */
 export function sourceOf(doc, parent = null, { lookup = true } = {}) {
   const own = stampOf(doc);
   const up = parent ? stampOf(parent) : null;
+  /** @type {Stamp} */
   const out = {};
   if (up) for (const key of INHERITED) if (up[key] !== undefined) out[key] = up[key];
   if (own) Object.assign(out, own);
-  if (lookup && out.book === undefined && out.id) {
+  if (lookup && out["book"] === undefined && out["id"]) {
+    const world = /** @type {{acksExtras?: {importer?: {claimBook?: (id: unknown) => unknown}}}} */ (globalThis);
     let book;
     try {
-      book = globalThis.acksExtras?.importer?.claimBook?.(out.id);
+      book = world.acksExtras?.importer?.claimBook?.(out["id"]);
     } catch {
       book = undefined;
     }
-    if (book) out.book = book;
+    if (book) out["book"] = book;
   }
   return out;
 }
 
-/** The text a hand-set field holds, trimmed; "" where it holds none. */
+/**
+ * The text a hand-set field holds, trimmed; "" where it holds none.
+ * @param {unknown} value
+ * @returns {string}
+ */
 const handSet = (value) => (typeof value === "string" ? value.trim() : "");
 
 /**
@@ -204,12 +264,12 @@ const handSet = (value) => (typeof value === "string" ? value.trim() : "");
  * repair never writes the field, so what a Judge typed always wins, and clearing
  * it brings the import's page back.
  *
- * @param {object|null} doc a document or a plain row with `system` and `flags`
+ * @param {Stamped|null} doc a document or a plain row with `system` and `flags`
  * @param {{field?: string}} [options] `field` the `system.source` key a Judge types the page in
  * @returns {string}
  */
 export function sourcePageOf(doc, { field = "cite" } = {}) {
-  return handSet(doc?.system?.source?.[field]) || String(sourceOf(doc, null, { lookup: false }).cite ?? "");
+  return handSet(doc?.system?.source?.[field]) || textOf(sourceOf(doc, null, { lookup: false })["cite"]);
 }
 
 /**
@@ -217,12 +277,12 @@ export function sourcePageOf(doc, { field = "cite" } = {}) {
  * non-empty, else the stamp's `book` (computed through the importer's
  * `claimBook` where the stamp names none, unless `lookup` is false), else "".
  *
- * @param {object|null} doc a document or a plain row with `system` and `flags`
+ * @param {Stamped|null} doc a document or a plain row with `system` and `flags`
  * @param {{lookup?: boolean}} [options] as `sourceOf`
  * @returns {string}
  */
 export function sourceBookOf(doc, { lookup = true } = {}) {
-  return handSet(doc?.system?.source?.book) || String(sourceOf(doc, null, { lookup }).book ?? "");
+  return handSet(doc?.system?.source?.["book"]) || textOf(sourceOf(doc, null, { lookup })["book"]);
 }
 
 /**
@@ -231,14 +291,15 @@ export function sourceBookOf(doc, { lookup = true } = {}) {
  * names a `run` or carries `part` (a table row's, which never does), or where
  * no version can be read.
  *
- * @param {object} data a document's creation data
+ * @template {Stamped} T
+ * @param {T} data a document's creation data
  * @param {string|null} [run] the version; the module's own by default
- * @returns {object}
+ * @returns {T}
  */
 export function withRun(data, run = moduleVersion()) {
   const stamp = stampOf(data);
-  if (!stamp || !run || stamp.run !== undefined || "part" in stamp) return data;
-  return { ...data, flags: { ...data.flags, [MODULE_ID]: { ...data.flags[MODULE_ID], cookbook: { ...stamp, run } } } };
+  if (!stamp || !run || stamp["run"] !== undefined || "part" in stamp) return data;
+  return { ...data, flags: { ...data.flags, [MODULE_ID]: { ...data.flags?.[MODULE_ID], cookbook: { ...stamp, run } } } };
 }
 
 /**
@@ -247,8 +308,9 @@ export function withRun(data, run = moduleVersion()) {
  * document changed reads it through this. Path-exact; no other key named `run`
  * is touched. The object itself is returned where it has no `run`.
  *
- * @param {object} flags a document's `flags`
- * @returns {object}
+ * @template {NonNullable<Stamped["flags"]>} F
+ * @param {F | undefined} flags a document's `flags`
+ * @returns {F | undefined}
  */
 export function withoutRun(flags) {
   const stamp = flags?.[MODULE_ID]?.cookbook;

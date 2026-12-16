@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * The default-sheet ladder — pure, so the harness can assert it.
  *
@@ -23,18 +24,27 @@ export const RUNG = Object.freeze({ extras: "extras", core: "core", foundry: "fo
 /** The fall-through order, richest first. */
 export const LADDER = Object.freeze([RUNG.extras, RUNG.core, RUNG.foundry]);
 
+/** @type {Readonly<Record<string, string | undefined>>} The rung each preset names, by the preset's stored value. */
 const PRESET_RUNG = Object.freeze({
   [UI_PRESET.foundry]: RUNG.foundry,
   [UI_PRESET.core]: RUNG.core,
   [UI_PRESET.extras]: RUNG.extras,
 });
 
-/** The look a preset carries: `foundry` hands the tokens back; the other two keep the ACKS look. */
+/**
+ * The look a preset carries: `foundry` hands the tokens back; the other two keep the ACKS look.
+ * @param {string} preset
+ * @returns {"core" | "book"}
+ */
 export function presetLook(preset) {
   return preset === UI_PRESET.foundry ? "core" : "book";
 }
 
-/** The rungs a preset tries, preferred first, then the ladder's own order. */
+/**
+ * The rungs a preset tries, preferred first, then the ladder's own order.
+ * @param {string} preset
+ * @returns {string[]}
+ */
 export function rungOrder(preset) {
   const first = PRESET_RUNG[preset] ?? RUNG.extras;
   return [first, ...LADDER.filter((r) => r !== first)];
@@ -80,15 +90,21 @@ export function chooseDefault(sheets, preset, declared = {}, type = "") {
  * as a copy, and whether anything was removed. `rungOf` maps a sheet id to
  * its rung (null outside the ladder); `documents` names the document types
  * the ladder governs. A pin naming a third-party sheet stays.
- * @returns {{stored: object, unpinned: boolean}}
+ * @param {Record<string, Record<string, unknown>> | null | undefined} stored
+ * @param {(id: string) => string | null} rungOf
+ * @param {Iterable<string>} documents
+ * @returns {{stored: Record<string, Record<string, unknown>>, unpinned: boolean}}
  */
 export function withoutLadderPins(stored, rungOf, documents) {
   const out = structuredClone(stored ?? {});
   let unpinned = false;
   for (const doc of documents) {
-    for (const [type, id] of Object.entries(out[doc] ?? {})) {
+    const pins = out[doc];
+    if (!pins) continue;
+    for (const [type, id] of Object.entries(pins)) {
       if (typeof id === "string" && rungOf(id)) {
-        delete out[doc][type];
+        // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- plain stored data; the key is each pinned type
+        delete pins[type];
         unpinned = true;
       }
     }
@@ -96,8 +112,13 @@ export function withoutLadderPins(stored, rungOf, documents) {
   return { stored: out, unpinned };
 }
 
-/** Each rung's own declared default, read from the flags as the registry stands. */
+/**
+ * Each rung's own declared default, read from the flags as the registry stands.
+ * @param {Array<{id: string, rung?: string | null, default?: boolean}>} sheets
+ * @returns {Record<string, string>}
+ */
 export function declaredDefaults(sheets) {
+  /** @type {Record<string, string>} */
   const out = {};
   for (const s of sheets) if (s.default && s.rung) out[s.rung] = s.id;
   return out;

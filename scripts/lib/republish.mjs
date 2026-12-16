@@ -1,3 +1,4 @@
+// @ts-check
 /* global console */
 /**
  * Republish a derived document from the library when a library document changes.
@@ -29,7 +30,7 @@ import { MODULE_ID } from "./constants.mjs";
  * Build a republisher.
  *
  * @param {object} options
- * @param {(except: Set<string>) => Promise<object[]>} options.read the library read, `libraryDocsWhere` with its test
+ * @param {(except: Set<string>) => Promise<object[] & {failed: string[]}>} options.read the library read, `libraryDocsWhere` with its test
  * @param {(docs: object[]) => void} options.apply publish one answer of `read`
  * @param {() => Promise<unknown>|undefined} [options.after] resolves once the feature's first publication has landed
  * @param {number} options.debounceMs how long the hooks of a burst settle before the read
@@ -41,13 +42,18 @@ import { MODULE_ID } from "./constants.mjs";
  *   after the change has been applied (or has failed)
  */
 export function createRepublisher({ read, apply, after = () => undefined, debounceMs, maxWaitMs, label }) {
+  /** @type {ReturnType<typeof setTimeout> | null} */
   let timer = null;
+  /** @type {number | null} */
   let burstStart = null;
+  /** @type {Promise<void> | null} */
   let reading = null;
   let dirty = false;
   let started = 0;
   let applied = 0;
+  /** @type {Set<string>} */
   const gone = new Set();
+  /** @type {{target: number, resolve: () => void}[]} */
   let waiters = [];
 
   const release = (all = false) => {
@@ -65,10 +71,12 @@ export function createRepublisher({ read, apply, after = () => undefined, deboun
       started++;
       try {
         const docs = await read(except);
-        if (docs?.failed?.length) {
+        if (docs.failed.length) {
           console.warn(`${MODULE_ID} | the ${label} were kept as published: ${docs.failed.join(", ")} could not be read.`);
           for (const id of except) gone.add(id);
-        } else apply(docs);
+        } else {
+          apply(docs);
+        }
       } catch (err) {
         console.error(`${MODULE_ID} | the ${label} could not be republished`, err);
         for (const id of except) gone.add(id);
@@ -77,6 +85,12 @@ export function createRepublisher({ read, apply, after = () => undefined, deboun
       release();
     }
   }
+
+  /** @returns {number | null} the read a waiting change is covered by, or null when none is waiting */
+  const nextTarget = () => {
+    if (dirty) return started + 1;
+    return reading ? started : null;
+  };
 
   const fire = () => {
     timer = null;
@@ -94,14 +108,16 @@ export function createRepublisher({ read, apply, after = () => undefined, deboun
       dirty = true;
       const now = Date.now();
       burstStart ??= now;
-      clearTimeout(timer);
+      if (timer !== null) clearTimeout(timer);
       timer = setTimeout(fire, Math.max(0, Math.min(debounceMs, burstStart + maxWaitMs - now)));
     },
     whenCurrent() {
       // A change not yet read waits for the next read to start; one a read in flight already took waits for that read.
-      const target = dirty ? started + 1 : reading ? started : null;
+      const target = nextTarget();
       if (target === null || applied >= target) return undefined;
-      return new Promise((resolve) => waiters.push({ target, resolve }));
+      return new Promise((resolve) => {
+        waiters.push({ target, resolve });
+      });
     },
   };
 }

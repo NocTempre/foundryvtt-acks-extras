@@ -1,3 +1,4 @@
+// @ts-check
 /* global CONFIG */
 /**
  * Core patch: the system's reaction, ability-check, hit-dice, bonus-to-hit,
@@ -18,25 +19,56 @@ import { MODULE_ID } from "../constants.mjs";
 import { withLegacyRollModes } from "../legacy-roll-modes.mjs";
 
 /** The actor methods wrapped here; one that the system lacks is skipped. */
-export const ROLL_MODE_METHODS = Object.freeze(["rollReaction", "rollCheck", "rollHitDice", "rollBHR", "rollAppearing", "rollDamage"]);
+export const ROLL_MODE_METHODS = Object.freeze(/** @type {const} */ (["rollReaction", "rollCheck", "rollHitDice", "rollBHR", "rollAppearing", "rollDamage"]));
 
-/** WRAPPER form: core's roll, called synchronously inside the legacy vocabulary. */
+/** @typedef {{register: (owner: string, path: string, wrapper: (...args: never[]) => unknown, kind: "MIXED" | "WRAPPER") => unknown}} LibWrapper */
+/** @typedef {(...args: unknown[]) => unknown} RollMethod */
+/** @typedef {Actor & {[K in (typeof ROLL_MODE_METHODS)[number]]?: RollMethod}} RollActor */
+
+/**
+ * The libWrapper API, or undefined where the module is not active.
+ * @returns {LibWrapper | undefined}
+ */
+function libWrapperApi() {
+  return /** @type {{libWrapper?: LibWrapper}} */ (globalThis).libWrapper;
+}
+
+/**
+ * Core's config, read for the Actor document class, which is absent before the system sets it.
+ * @returns {{Actor?: {documentClass?: {prototype?: Actor}}}}
+ */
+function actorConfig() {
+  return CONFIG;
+}
+
+/**
+ * WRAPPER form: core's roll, called synchronously inside the legacy vocabulary.
+ * @param {RollMethod} wrapped
+ * @param {...unknown} args
+ * @returns {unknown}
+ */
 function onRoll(wrapped, ...args) {
   return withLegacyRollModes(() => wrapped(...args));
 }
 
 /** Install at `ready`, when the system's Actor class is final. */
 export function installRollModesPatch() {
-  const proto = CONFIG.Actor?.documentClass?.prototype;
+  const proto = /** @type {RollActor | undefined} */ (actorConfig().Actor?.documentClass?.prototype);
   for (const name of ROLL_MODE_METHODS) {
     if (typeof proto?.[name] !== "function") continue;
     try {
-      if (globalThis.libWrapper?.register) {
-        globalThis.libWrapper.register(MODULE_ID, `CONFIG.Actor.documentClass.prototype.${name}`, onRoll, "WRAPPER");
+      const lib = libWrapperApi();
+      if (lib?.register) {
+        lib.register(MODULE_ID, `CONFIG.Actor.documentClass.prototype.${name}`, onRoll, "WRAPPER");
         continue;
       }
       const original = proto[name];
-      proto[name] = function (...args) {
+      /**
+       * @this {RollActor}
+       * @param {...unknown} args
+       * @returns {unknown}
+       */
+      proto[name] = function wrappedRoll(...args) {
         return onRoll.call(this, (...inner) => original.apply(this, inner), ...args);
       };
     } catch (err) {

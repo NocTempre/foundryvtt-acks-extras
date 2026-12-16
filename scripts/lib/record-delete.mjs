@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * The one way item-run writes its records (ActiveEffects) on an actor. Two
  * paths end the same record when a reach goes, its exit moment and its
@@ -15,8 +16,16 @@ import { keyedLanes } from "./lanes.mjs";
 /** Each actor's writes on this client, one at a time. */
 const turns = keyedLanes();
 
-/** Whether an actor still holds an effect, for a collection or a plain list of effects. */
+/** @typedef {{has?: (id: string) => boolean, get?: (id: string) => unknown} & Iterable<{id?: string | null} | null | undefined>} EffectHolder */
+
+/**
+ * Whether an actor still holds an effect, for a collection or a plain list of effects.
+ * @param {Actor | null | undefined} actor
+ * @param {string} id
+ * @returns {boolean}
+ */
 function holds(actor, id) {
+  /** @type {EffectHolder | null | undefined} */
   const effects = actor?.effects;
   if (typeof effects?.has === "function") return effects.has(id);
   if (typeof effects?.get === "function" && effects.get(id)) return true;
@@ -28,9 +37,10 @@ function holds(actor, id) {
  * it. A read of the actor that decides a write belongs inside `run`, since the
  * actor is only current once the writes before it have come back. A write that
  * throws leaves the actor's queue running for the next.
+ * @template T
  * @param {Actor} actor
- * @param {() => Promise<*>} run
- * @returns {Promise<*>} what `run` answered
+ * @param {() => Promise<T>} run
+ * @returns {Promise<T>} what `run` answered
  */
 export function inTurn(actor, run) {
   return turns(actor, run);

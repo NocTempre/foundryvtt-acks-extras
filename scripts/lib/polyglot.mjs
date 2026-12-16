@@ -1,3 +1,4 @@
+// @ts-check
 /* global game, Hooks */
 /**
  * Telling Polyglot about the languages a world imported from its own books.
@@ -13,6 +14,33 @@ import { worldLanguages } from "../classes/languages.mjs";
 const PROVIDER_READY = "polyglot.languageProvider.ready";
 
 /**
+ * The part of Polyglot's language provider this reads and writes.
+ * @typedef {object} PolyglotProvider
+ * @property {Record<string, {label: string, font: string | undefined, rng: string}>} [languages]
+ * @property {boolean} [replaceLanguages]
+ * @property {string} [defaultFont]
+ * @property {() => void} [loadLanguages]
+ * @property {() => void} [reloadLanguages]
+ */
+
+/**
+ * Polyglot's provider, or undefined where the module is not active.
+ * @returns {PolyglotProvider | undefined}
+ */
+function polyglotProvider() {
+  return /** @type {Game & {polyglot?: {languageProvider?: PolyglotProvider}}} */ (game).polyglot?.languageProvider;
+}
+
+/**
+ * What the GM stored for each language under Polyglot's own setting.
+ * @returns {Record<string, {font?: string, rng?: string} | undefined>}
+ */
+function chosenLanguages() {
+  const settings = /** @type {{get: (scope: string, key: string) => unknown}} */ (game.settings);
+  return /** @type {Record<string, {font?: string, rng?: string} | undefined> | null | undefined} */ (settings.get("polyglot", "Languages")) ?? {};
+}
+
+/**
  * Add every language document the world holds to Polyglot's list, keeping
  * any font and rng the GM already chose. An entry the provider already
  * knows is left as it is.
@@ -21,20 +49,21 @@ const PROVIDER_READY = "polyglot.languageProvider.ready";
  * @returns {Promise<number>} how many were added.
  */
 export async function publishWorldLanguages() {
-  if (!game.polyglot?.languageProvider?.languages) return 0;
+  if (!polyglotProvider()?.languages) return 0;
   const languages = await worldLanguages();
-  const provider = game.polyglot?.languageProvider;
+  const provider = polyglotProvider();
   if (!provider?.languages) return 0;
   // The GM asked for their own list and nothing else. Honour it.
   if (provider.replaceLanguages) return 0;
 
-  const chosen = game.settings.get("polyglot", "Languages") ?? {};
+  const chosen = chosenLanguages();
   let added = 0;
   for (const item of languages) {
     const key = item.name;
     if (provider.languages[key]) continue;
     provider.languages[key] = {
       label: item.name,
+      // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty stored font means none chosen
       font: chosen[key]?.font || provider.defaultFont,
       rng: chosen[key]?.rng ?? "default",
     };
@@ -52,15 +81,16 @@ export async function publishWorldLanguages() {
  * simply never fires.
  */
 export function installPolyglotBridge() {
-  Hooks.on(PROVIDER_READY, async () => {
-    const added = await publishWorldLanguages();
-    if (added) console.log(`${MODULE_ID} | told Polyglot about ${added} imported language(s)`);
+  Hooks.on(PROVIDER_READY, () => {
+    void publishWorldLanguages().then((added) => {
+      if (added) console.info(`${MODULE_ID} | told Polyglot about ${added} imported language(s)`);
+    });
   });
 
   // Reached without a reload for a mid-session import. Adding only — see
   // docs/lib/DECISIONS.md, "The same day — telling Polyglot what the world
   // imported".
   Hooks.on("createItem", (item) => {
-    if (item?.type === "language" && !item.parent) publishWorldLanguages();
+    if (item.type === "language" && !item.parent) void publishWorldLanguages();
   });
 }

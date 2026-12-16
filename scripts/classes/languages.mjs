@@ -121,6 +121,8 @@ async function languageRows() {
  * Every language the library holds as an index row (`{uuid, name, …}`, never a
  * document), one per name, sorted by name. Waits for the shelves' indexes, so
  * the list is whole on a page that has not read them yet.
+ *
+ * @returns {Promise<{ uuid: string, name: string }[]>}
  */
 export async function worldLanguages() {
   const seen = new Map();
