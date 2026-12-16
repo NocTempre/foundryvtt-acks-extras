@@ -25,8 +25,8 @@ A UI element is designed and approved before a line of it is written. Creating
 or changing anything a user sees — a window, a sheet or a tab of one, a
 dialog, a control, a chat card, a HUD, a canvas overlay — starts with
 `/design`. `/design` is a built-in command, so no session's skill list shows
-it: it makes a new Artifact from the Design type, which the Artifact tool
-reaches with `action: "quickstart"`, `intent: "design"`.
+it: it makes a new Artifact from the Design type. Where the command is not
+offered, the artifacts server's `guide` tool with `intent: "design"` starts one.
 
 **The session that runs the work approves the board**, against this page,
 `ui-tooltips.md` and the design system, and builds it. The owner, 2026-11-25:
