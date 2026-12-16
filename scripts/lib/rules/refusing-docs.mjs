@@ -47,4 +47,7 @@ export default [
   // The voyages (the sea speeds, the crew seats, the navigation and hazard throws, the hull rates) and the weather (the day's bands, the conditions' speed and effects, the fronts and the ground's accumulation).
   "voyages",
   "weather",
+  // The light sources' reach and burn time and the senses' reaches: read at rest through the stored figures, and from the tables only by the strike, a lone actor's light, the map import and the figure keeper.
+  "light",
+  "senses",
 ];
