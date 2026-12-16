@@ -1,3 +1,4 @@
+// @ts-check
 /* global foundry, game, ui */
 /**
  * What a sheet does with the Equipment tab the gear-tab builder draws
@@ -11,6 +12,7 @@
 import { MODULE_ID } from "./constants.mjs";
 import { LANG } from "../character-sheet/constants.mjs";
 import { libStorage, makeLoc } from "../lib/util.mjs";
+import { getPath } from "../lib/dotted-path.mjs";
 import { confirmDelete } from "../lib/confirm-delete.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
@@ -39,12 +41,45 @@ import { openStashDialog } from "../location/apps/stash-dialog.mjs";
 import { dismount, mountOf } from "../lib/mount.mjs";
 import { takeFromPile } from "./gear-tab.mjs";
 
+/**
+ * A sheet showing the Equipment tab, as these handlers read one.
+ * @typedef {object} GearSheet
+ * @property {Actor.Stored} actor
+ * @property {HTMLElement} element
+ * @property {() => unknown} render
+ */
+
+/** @typedef {(this: GearSheet, event: Event, target: HTMLElement) => unknown} GearAction */
+
+/** @typedef {{item: {id: string}, index: number, companion: {sheet?: {render(force: boolean): unknown}} | null}} CompanionSlot */
+
+/** @typedef {{storedItems(provider: object, opts?: {ownerUuid?: string | null}): {id: string}[], retrieve(provider: object, target: object, spec: {id: string}[]): Promise<unknown>}} PileStorage */
+
 const loc = makeLoc(LANG);
 
-/** The piles each sheet has unfolded: sheet-local state that survives the re-render every change causes. */
+/**
+ * Write dotted fields on an item: the document types do not list every system field a row's control reaches.
+ * @param {Item.Stored} item
+ * @param {Record<string, unknown>} changes
+ */
+const writeItem = (item, changes) => item.update(/** @type {never} */ (changes));
+
+/**
+ * The nearest element at or above `target` that matches `selector`, or null.
+ * @param {Element | null | undefined} target
+ * @param {string} selector
+ * @returns {HTMLElement | null}
+ */
+const near = (target, selector) => /** @type {HTMLElement | null} */ (target?.closest(selector) ?? null);
+
+/** @type {WeakMap<object, Set<string>>} The piles each sheet has unfolded: sheet-local state that survives the re-render every change causes. */
 const OPEN_PILES = new WeakMap();
 
-/** The uuids of the piles this sheet's tab lists unfolded; the set the builder reads and `placeFold` writes. */
+/**
+ * The uuids of the piles this sheet's tab lists unfolded; the set the builder reads and `placeFold` writes.
+ * @param {object} sheet
+ * @returns {Set<string>}
+ */
 export function openPilesOf(sheet) {
   let open = OPEN_PILES.get(sheet);
   if (!open) {
@@ -54,23 +89,35 @@ export function openPilesOf(sheet) {
   return open;
 }
 
-/** The item of the sheet's actor that the row holding `target` names, or null. */
+/**
+ * The item of the sheet's actor that the row holding `target` names, or null.
+ * @param {{actor: Actor.Stored}} sheet
+ * @param {Element | null | undefined} target
+ * @returns {Item.Stored | null}
+ */
 export function gearItemOf(sheet, target) {
-  const id = target?.closest?.("[data-item-id]")?.dataset.itemId;
-  return id ? sheet.actor.items.get(id) : null;
+  const id = near(target, "[data-item-id]")?.dataset["itemId"];
+  return id ? (sheet.actor.items.get(id) ?? null) : null;
 }
 
-/** The place a control's row names (`data-place-uuid`), resolved without awaiting, or null. */
+/**
+ * The place a control's row names (`data-place-uuid`), resolved without awaiting, or null.
+ * @param {Element | null | undefined} target
+ */
 function placeOf(target) {
-  const uuid = target?.closest?.("[data-place-uuid]")?.dataset.placeUuid;
+  const uuid = near(target, "[data-place-uuid]")?.dataset["placeUuid"];
   return uuid ? libStorage()?.resolveActorSync?.(uuid) ?? null : null;
 }
 
-/** The companion slot a row names: its ability and the effect's index. */
+/**
+ * The companion slot a row names: its ability and the effect's index.
+ * @param {GearSheet} sheet
+ * @param {HTMLElement} target
+ */
 function companionSlotOf(sheet, target) {
-  const row = target.closest("[data-ability-id]");
-  const item = sheet.actor.items.get(row?.dataset.abilityId ?? "");
-  return item ? { item, index: Number(row.dataset.slot) } : null;
+  const row = near(target, "[data-ability-id]");
+  const item = sheet.actor.items.get(row?.dataset["abilityId"] ?? "");
+  return item && row ? { item, index: Number(row.dataset["slot"]) } : null;
 }
 
 /**
@@ -79,99 +126,99 @@ function companionSlotOf(sheet, target) {
  */
 export const GEAR_TAB_VIEW_ACTIONS = Object.freeze(["placeOpen", "placeFold", "companionOpen", "mountOpen", "itemEdit"]);
 
-/** The Equipment tab's handlers, keyed by their `data-action` names. Each is invoked by AppV2 with the sheet as `this`. */
+/** @type {Record<string, GearAction>} The Equipment tab's handlers, keyed by their `data-action` names. Each is invoked by AppV2 with the sheet as `this`. */
 export const GEAR_TAB_ACTIONS = {
-  itemEdit(event, target) {
+  itemEdit(_event, target) {
     gearItemOf(this, target)?.sheet?.render(true);
   },
 
-  async itemDelete(event, target) {
+  async itemDelete(_event, target) {
     const item = gearItemOf(this, target);
     if (!item) return;
     if (!(await confirmDelete({ name: item.name }))) return;
     await item.delete();
   },
 
-  itemShow(event, target) {
-    gearItemOf(this, target)?.showChatCard?.();
+  itemShow(_event, target) {
+    /** @type {{showChatCard?: () => unknown} | null} */ (gearItemOf(this, target))?.showChatCard?.();
   },
 
-  async itemFavorite(event, target) {
+  async itemFavorite(_event, target) {
     const item = gearItemOf(this, target);
-    if (item && "favorite" in (item.system ?? {})) await item.update({ "system.favorite": !item.system.favorite });
+    if (item && "favorite" in item.system) await writeItem(item, { "system.favorite": !getPath(item, "system.favorite") });
   },
 
-  async toggleEquip(event, target) {
-    const item = gearItemOf(this, target);
-    if (!item) return;
-    if (item.type === ITEM_TYPE.weapon) await (item.system?.equipped ? sheatheItem(item) : drawItem(item));
-    else await item.update({ "system.equipped": !item.system?.equipped });
-  },
-
-  async toggleWear(event, target) {
+  async toggleEquip(_event, target) {
     const item = gearItemOf(this, target);
     if (!item) return;
-    const worn = Boolean(item.getFlag(MODULE_ID, "gear")?.wornAt);
-    await (worn ? removeItem(item) : wearItem(item, target.dataset.slot));
+    if (item.type === ITEM_TYPE.weapon) await (getPath(item, "system.equipped") ? sheatheItem(item) : drawItem(item));
+    else await writeItem(item, { "system.equipped": !getPath(item, "system.equipped") });
   },
 
-  async cycleGrip(event, target) {
+  async toggleWear(_event, target) {
+    const item = gearItemOf(this, target);
+    if (!item) return;
+    const worn = Boolean(getPath(item.getFlag(MODULE_ID, "gear"), "wornAt"));
+    await (worn ? removeItem(item) : wearItem(item, target.dataset["slot"]));
+  },
+
+  async cycleGrip(_event, target) {
     const item = gearItemOf(this, target);
     if (item) await cycleGrip(item);
   },
 
   /** Save what is in the character's hands as the set the button names. */
-  async weaponSetRemember(event, target) {
+  async weaponSetRemember(_event, target) {
     if (!this.actor.isOwner) return;
-    await rememberSet(this.actor, target.dataset.set);
+    await rememberSet(this.actor, /** @type {"melee" | "ranged"} */ (target.dataset["set"]));
   },
 
   /** Switch to the set the button names, by the gesture it names, and tell the table. */
-  async weaponSetSwitch(event, target) {
+  async weaponSetSwitch(_event, target) {
     if (!this.actor.isOwner) return;
-    await runSwitch(this.actor, target.dataset.set, target.dataset.gesture);
+    await runSwitch(this.actor, /** @type {"melee" | "ranged"} */ (target.dataset["set"]), /** @type {"sheatheDraw" | "dropDraw"} */ (target.dataset["gesture"]));
   },
 
   /** Pick an away weapon up from its row. */
-  async pickUpItem(event, target) {
+  async pickUpItem(_event, target) {
     const item = gearItemOf(this, target);
     if (item && this.actor.isOwner) await runPickUp(this.actor, item);
   },
 
-  async cycleStrap(event, target) {
+  async cycleStrap(_event, target) {
     const item = gearItemOf(this, target);
     if (item) await cycleStrap(item);
   },
 
-  async lightAction(event, target) {
-    const { light, lightId, lightType } = target.dataset;
+  async lightAction(_event, target) {
+    const { light = "", lightId, lightType } = target.dataset;
     const payload = light === "light" ? { lightType, bearerId: this.actor.id } : { lightId };
     await declareLightAction(this.actor, light, payload);
   },
 
-  async readyTorch(event, target) {
+  async readyTorch(_event, target) {
     const item = gearItemOf(this, target);
     if (item) await prepareTorch(this.actor, item);
   },
 
-  async takeOut(event, target) {
+  async takeOut(_event, target) {
     const item = gearItemOf(this, target);
     if (item) await takeOut(item);
   },
 
-  async splitStack(event, target) {
+  async splitStack(_event, target) {
     const item = gearItemOf(this, target);
     if (!item) return;
     const created = await splitOne(item);
     if (created) ui.notifications.info(game.i18n.format("ACKS-EQUIPMENT.itemSheet.equip.splitDone", { name: created.name }));
   },
 
-  async divideStack(event, target) {
+  async divideStack(_event, target) {
     await promptDivide(gearItemOf(this, target));
   },
 
   /** Use… on a row: ask how much and spend it through the stack's own store, in a fight or out of one. */
-  async useStack(event, target) {
+  async useStack(_event, target) {
     const item = gearItemOf(this, target);
     if (!item || !this.actor.isOwner) return;
     const fill = fillOf(item);
@@ -184,7 +231,7 @@ export const GEAR_TAB_ACTIONS = {
    * written; the Judge is warned and it goes ahead, as does a draw from a locked
    * container the seat holds no key to (`passLock`).
    */
-  async consolidateStack(event, target) {
+  async consolidateStack(_event, target) {
     const item = gearItemOf(this, target);
     if (!item || !this.actor.isOwner) return;
     const plan = planConsolidate(this.actor, item);
@@ -198,12 +245,12 @@ export const GEAR_TAB_ACTIONS = {
     await consolidate(this.actor, item);
   },
 
-  async containerToggle(event, target) {
+  async containerToggle(_event, target) {
     const item = gearItemOf(this, target);
-    if (item) await setConcealed(item, !item.getFlag(MODULE_ID, "container")?.concealed);
+    if (item) await setConcealed(item, !getPath(item.getFlag(MODULE_ID, "container"), "concealed"));
   },
 
-  async containerLock(event, target) {
+  async containerLock(_event, target) {
     const item = gearItemOf(this, target);
     if (!item) return;
     const locked = isLocked(item);
@@ -211,15 +258,15 @@ export const GEAR_TAB_ACTIONS = {
     await (locked ? setOpened(item, true) : setLocked(item, true));
   },
 
-  async containerPick(event, target) {
+  async containerPick(_event, target) {
     const item = gearItemOf(this, target);
     if (item) await pickLock(this.actor, item);
   },
 
-  async containerBash(event, target) {
+  async containerBash(_event, target) {
     const item = gearItemOf(this, target);
     if (!item) return;
-    const fragile = Boolean(item.getFlag(MODULE_ID, "container")?.fragile);
+    const fragile = Boolean(getPath(item.getFlag(MODULE_ID, "container"), "fragile"));
     const ok = await foundry.applications.api.DialogV2.confirm({
       classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
       window: { title: game.i18n.localize("ACKS-EQUIPMENT.container.bash") },
@@ -228,7 +275,7 @@ export const GEAR_TAB_ACTIONS = {
     if (ok) await bashOpen(this.actor, item);
   },
 
-  async containerEmpty(event, target) {
+  async containerEmpty(_event, target) {
     const item = gearItemOf(this, target);
     if (!item) return;
     if (!(await passLock(this.actor, item, "empty"))) return;
@@ -238,7 +285,7 @@ export const GEAR_TAB_ACTIONS = {
 
   // `setDown` says how it went itself (a refusal, or the Judge's warning), so
   // nothing is notified here.
-  async containerSetDown(event, target) {
+  async containerSetDown(_event, target) {
     const item = gearItemOf(this, target);
     if (item) await setDown(this.actor, item);
   },
@@ -249,45 +296,45 @@ export const GEAR_TAB_ACTIONS = {
       if (!isGoods(item)) continue;
       if (await annotateItem(item)) n++;
     }
-    ui.notifications.info(game.i18n.format("ACKS-EQUIPMENT.container.annotated", { n }));
+    ui.notifications.info(game.i18n.format("ACKS-EQUIPMENT.container.annotated", { n: String(n) }));
   },
 
-  companionOpen(event, target) {
+  companionOpen(_event, target) {
     const slot = companionSlotOf(this, target);
-    const found = slot && companionSlots(this.actor).find((s) => s.item.id === slot.item.id && s.index === slot.index);
+    const found = slot && /** @type {CompanionSlot[]} */ (companionSlots(this.actor)).find((s) => s.item.id === slot.item.id && s.index === slot.index);
     found?.companion?.sheet?.render(true);
   },
 
-  async companionChoose(event, target) {
+  async companionChoose(_event, target) {
     const slot = companionSlotOf(this, target);
     if (slot) await openCompanionPicker(this.actor, slot.item, slot.index);
   },
 
-  async companionRelease(event, target) {
+  async companionRelease(_event, target) {
     const slot = companionSlotOf(this, target);
     if (slot) await releaseCompanion(this.actor, slot.item, slot.index);
   },
 
-  placeOpen(event, target) {
+  placeOpen(_event, target) {
     placeOf(target)?.sheet?.render(true);
   },
 
-  async placeDeposit(event, target) {
+  async placeDeposit(_event, target) {
     const place = placeOf(target);
     if (place) await openStashDialog(this.actor, place);
   },
 
-  async placeRetrieveAll(event, target) {
+  async placeRetrieveAll(_event, target) {
     const place = placeOf(target);
-    const api = libStorage();
+    const api = /** @type {PileStorage | undefined} */ (libStorage());
     if (!place || !api) return;
     const spec = api.storedItems(place, { ownerUuid: this.actor.uuid }).map((i) => ({ id: i.id }));
     if (spec.length) await api.retrieve(place, this.actor, spec);
   },
 
   /** Unfold or fold the list of what lies in a pile. */
-  placeFold(event, target) {
-    const uuid = target.closest("[data-place-uuid]")?.dataset.placeUuid;
+  placeFold(_event, target) {
+    const uuid = near(target, "[data-place-uuid]")?.dataset["placeUuid"];
     if (!uuid) return;
     const open = openPilesOf(this);
     if (open.has(uuid)) open.delete(uuid);
@@ -296,14 +343,14 @@ export const GEAR_TAB_ACTIONS = {
   },
 
   /** Take one line of a pile onto this character, loose (`takeFromPile`). */
-  async pileTake(event, target) {
-    const line = target.closest("[data-pile-line]");
+  async pileTake(_event, target) {
+    const line = near(target, "[data-pile-line]");
     const pile = placeOf(target);
     if (!line || !pile) return;
-    await takeFromPile(this.actor, pile, line.dataset.pileLine, line);
+    await takeFromPile(this.actor, pile, line.dataset["pileLine"] ?? "", line);
   },
 
-  async placePin(event, target) {
+  async placePin(_event, target) {
     const place = placeOf(target);
     if (!place) return;
     await setPinnedPlace(this.actor, place.uuid, !pinnedPlaces(this.actor).has(place.uuid));
@@ -327,15 +374,18 @@ export const GEAR_TAB_ACTIONS = {
  * never as a bundle this sheet cannot show. Coin is never copied: off
  * another actor it is handed over, and from nobody it lands on the row of
  * its own kind (`landCoin`). Anything else is the ordinary arrival.
- * @returns {Promise<{result: *}|null>} what the sheet's drop answers, or null where the drop is not the tab's and goes on to core
+ * @param {GearSheet} sheet
+ * @param {DragEvent} event
+ * @param {Item.Stored} item the dropped item
+ * @returns {Promise<{result: unknown}|null>} what the sheet's drop answers, or null where the drop is not the tab's and goes on to core
  */
 export async function dropOnGearTab(sheet, event, item) {
   const actor = sheet.actor;
-  const zone = event.target?.closest?.("[data-drop]")?.dataset.drop ?? null;
+  const zone = near(/** @type {Element | null} */ (event.target), "[data-drop]")?.dataset["drop"] ?? null;
   if (actor.uuid === item.parent?.uuid) {
     const own = actor.items.get(item.id);
     if (!own || !zone) return { result: null };
-    const [kind, key] = zone.split(":", 2);
+    const [kind, key = ""] = zone.split(":", 2);
     try {
       if (kind === "container") {
         const box = actor.items.get(key);
@@ -349,13 +399,13 @@ export async function dropOnGearTab(sheet, event, item) {
       } else if (kind === "loose") {
         if (containedIn(own)) await takeOut(own);
         else if (own.type === ITEM_TYPE.weapon) await looseWeapon(own);
-        else if (isEquippable(own) && own.system?.equipped) await own.update({ "system.equipped": false });
+        else if (isEquippable(own) && getPath(own, "system.equipped")) await writeItem(own, { "system.equipped": false });
         else await removeItem(own);
       }
       // A stack let go on another row of the same thing joins it, once the
       // move above has put the two in the same place. The move may have
       // queued a fold of the same two rows, so the join takes its turn after it.
-      const onto = gearItemOf(sheet, event.target);
+      const onto = gearItemOf(sheet, /** @type {Element | null} */ (event.target));
       if (onto && onto.id !== own.id) await joinInTurn(own, onto);
     } catch (error) {
       console.error(`${MODULE_ID} | drop move failed`, error);
@@ -376,26 +426,27 @@ export async function dropOnGearTab(sheet, event, item) {
  * (`setSlot`), not on the form. A choice the set refuses leaves the select as
  * it was: the redraw restores the stored value. Each is wired once
  * (`data-wired`), so a band-only render, which keeps them, adds no second listener.
+ * @param {GearSheet} sheet the sheet, after a render
  */
 export function bindGearTab(sheet) {
-  for (const zone of sheet.element.querySelectorAll("[data-drop]")) {
-    if (zone.dataset.wired) continue;
-    zone.dataset.wired = "1";
+  for (const zone of /** @type {NodeListOf<HTMLElement>} */ (sheet.element.querySelectorAll("[data-drop]"))) {
+    if (zone.dataset["wired"]) continue;
+    zone.dataset["wired"] = "1";
     zone.addEventListener("dragenter", () => zone.classList.add("is-over"));
     zone.addEventListener("dragleave", () => zone.classList.remove("is-over"));
     zone.addEventListener("drop", () => zone.classList.remove("is-over"));
   }
-  for (const select of sheet.element.querySelectorAll("select[data-weapon-set-slot]")) {
-    if (select.dataset.wired) continue;
-    select.dataset.wired = "1";
+  for (const select of /** @type {NodeListOf<HTMLSelectElement>} */ (sheet.element.querySelectorAll("select[data-weapon-set-slot]"))) {
+    if (select.dataset["wired"]) continue;
+    select.dataset["wired"] = "1";
     select.addEventListener("change", (ev) => {
       ev.stopImmediatePropagation();
       const { set, slot } = select.dataset;
-      setSlot(sheet.actor, set, slot, select.value || null)
+      setSlot(sheet.actor, /** @type {"melee" | "ranged"} */ (set), /** @type {"main" | "off" | "grip"} */ (slot), select.value || null)
         .then((result) => {
           if (!result.ok) sheet.render();
         })
-        .catch((error) => console.error(`${MODULE_ID} | weapon set choice failed`, error));
+        .catch((/** @type {unknown} */ error) => console.error(`${MODULE_ID} | weapon set choice failed`, error));
     });
   }
 }

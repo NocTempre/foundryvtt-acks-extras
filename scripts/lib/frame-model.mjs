@@ -354,6 +354,17 @@ export function loadBar({ value6, true6, max6, pct, breakpoints }) {
 /* -------------------------------------------- */
 
 /**
+ * One place on the body map: its key, and the figures and words a row of the Equipment tab adds to it.
+ * @typedef {object} BodyPlace
+ * @property {string} key
+ * @property {string} [label]
+ * @property {string} [icon]
+ * @property {object[]} rows
+ * @property {number} [equip]
+ * @property {number} [magic]
+ */
+
+/**
  * A place's count badge and what it says on hover. A capped place shows its
  * larger count against the cap, and gives its two counts, plus — where the cap
  * is an imported figure — the page it was read from or that the Judge set it.
@@ -362,7 +373,7 @@ export function loadBar({ value6, true6, max6, pct, breakpoints }) {
  * @param {string} key a wear-slot key
  * @param {{magic:number, equip:number, used:number, cap:number|null}} use `slotUse`'s answer
  * @param {{state:string, cite:string|null}|null} source `slotCapacitySource`'s answer
- * @param {(key:string, data?:object) => string} loc the Equipment tab's localizer
+ * @param {(key:string, data?:Record<string, unknown>) => string} loc the Equipment tab's localizer
  * @returns {{capacity: string|null, capacityHint: string}}
  */
 export function slotBadge(key, use, source, loc) {
@@ -381,7 +392,7 @@ export function slotBadge(key, use, source, loc) {
  * carrying both labels and whatever is held. With nothing held in both hands
  * the two stay separate, each its own drop target, and the both-hands place
  * is not listed at all.
- * @param {{key:string, rows:object[]}[]} places in slot order
+ * @param {BodyPlace[]} places in slot order
  * @returns {object[]} the places with the fold applied. The folded row keeps
  *   the main hand's key (a drop on it draws), carries `span` — the two hands'
  *   key, label and icon — and lists the both-hands rows first.

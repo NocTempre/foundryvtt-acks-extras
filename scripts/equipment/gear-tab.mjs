@@ -1,3 +1,4 @@
+// @ts-check
 /* global game, foundry */
 /**
  * The Equipment tab's data: the printed sheet's body map made a list. Places
@@ -16,6 +17,7 @@ import { MODULE_ID, ITEM_FLAGS } from "./constants.mjs";
 import { LANG } from "../character-sheet/constants.mjs";
 import { loadBar, bridgeHands, slotBadge } from "../lib/frame-model.mjs";
 import { makeLoc } from "../lib/util.mjs";
+import { getPath } from "../lib/dotted-path.mjs";
 import { companionSlots } from "../abilities/companions.mjs";
 import { carriedWeight6, capacity6, load6, riderBodyTip, seatLacksDerived } from "../lib/capacity.mjs";
 import { mountOf } from "../lib/mount.mjs";
@@ -54,13 +56,38 @@ import { itemRunRowFor } from "../lib/item-run-row-view.mjs";
 
 const loc = makeLoc(LANG);
 
+/** @typedef {import("./loadout.mjs").Loadout} Loadout */
+
+/** @typedef {{item: Item.Stored, canTwoHand?: boolean, gripBlocked?: boolean, wieldTwoHanded?: boolean, grip: string}} LoadoutWeapon */
+
+/** @typedef {Omit<Loadout, "weapons"> & {weapons: LoadoutWeapon[]}} GearLoadout  The loadout, its weapons as a row reads them. */
+
+/** @typedef {ReturnType<typeof heldGrip>} Held */
+
+/** @typedef {{action: string, icon: string, title: string, cls: string, attrs: string}} Ctl  One control on a row. */
+
+/** @typedef {{action: string, icon: string, label: string, tip: string, itemUuid: string, disabled?: boolean}} RunPress */
+
+/** @typedef {ReturnType<typeof containerReport>[number]} ContainerReport */
+
+/** @typedef {{loadout: GearLoadout, lights: BearerLight[], reports: Map<string, ContainerReport>, wieldedIds: Set<string>, identity: ReturnType<typeof identityIndex>}} RowContext  What every row of one build reads. */
+
+/** @typedef {ReturnType<typeof groundRowOf> & {open?: boolean, foldLabel?: string}} GroundRow */
+
+/** @typedef {{item: Item.Stored, index: number, companion: Actor.Stored | null}} CompanionRow */
+
+/** @typedef {{id: string, type: string, lit?: boolean, shielded?: boolean}} BearerLight */
+
 /** The partials the tab includes, which a sheet showing it preloads. */
 export const GEAR_TAB_TEMPLATES = Object.freeze(["gear-tab", "gear-row"].map((n) => `modules/${MODULE_ID}/templates/equipment/${n}.hbs`));
 
 /** The suffix of the system's own word (`ACKS.EncumbranceTitle.*`) for each load state the Load note names. */
 const SYSTEM_LOAD_WORD = Object.freeze({ unencumbered: "Unencumbered", light: "Low", loaded: "Medium", heavy: "High", overburdened: "Overburdened" });
 
-/** What a row says under its name: damage for a weapon, AC for armour, worth for coin, weight for goods. */
+/** What a row says under its name: damage for a weapon, AC for armour, worth for coin, weight for goods. * @param {Item.Stored} item
+ * @param {Held | null} held
+ * @returns {string}
+ */
 function lineOf(item, held) {
   const parts = [];
   if (item.type === ITEM_TYPE.weapon) parts.push(held?.formula ?? "");
@@ -73,16 +100,26 @@ function lineOf(item, held) {
   return parts.filter(Boolean).join(" · ");
 }
 
-/** `{lightId: "x"}` → `data-light-id="x"`: the attributes the sheet's action reads back off `dataset`. */
+/** `{lightId: "x"}` → `data-light-id="x"`: the attributes the sheet's action reads back off `dataset`. * @param {Record<string, unknown>} data
+ * @returns {string}
+ */
 const attrsOf = (data) =>
   Object.entries(data)
     .map(([k, v]) => `data-${k.replaceAll(/[A-Z]/g, (m) => `-${m.toLowerCase()}`)}="${foundry.utils.escapeHTML(String(v))}"`)
     .join(" ");
 
-/** One control on a row. `data` becomes `data-*` attributes the sheet's action reads. */
+/** One control on a row. `data` becomes `data-*` attributes the sheet's action reads. * @param {string} action
+ * @param {string} icon
+ * @param {string} title
+ * @param {Record<string, unknown>} [data]
+ * @param {string} [cls]
+ * @returns {Ctl}
+ */
 const ctl = (action, icon, title, data = {}, cls = "") => ({ action, icon, title, cls, attrs: attrsOf(data) });
 
-/** One of an item's run presses as a state control: its uuid is the one attribute the sheet's action reads, and a press that is off says so to assistive technology. */
+/** One of an item's run presses as a state control: its uuid is the one attribute the sheet's action reads, and a press that is off says so to assistive technology. * @param {RunPress} press
+ * @returns {Ctl}
+ */
 const runPressCtl = (press) => {
   const c = ctl(press.action, press.icon, `${press.label}: ${press.tip}`, { itemUuid: press.itemUuid }, press.disabled ? "is-off" : "");
   return press.disabled ? { ...c, attrs: `${c.attrs} aria-disabled="true"` } : c;
@@ -93,6 +130,8 @@ const runPressCtl = (press) => {
  * the press takes none off a stack. It asks the very test the equip write
  * itself is diverted by (`divertsEquip`), so a tooltip never promises a divide
  * the press will not make.
+ * @param {Item.Stored} item
+ * @returns {number | null}
  */
 function stackKeptOnEquip(item) {
   return divertsEquip(item, { system: { equipped: true } }) ? (stackCountOf(item) ?? 0) - 1 : null;
@@ -101,16 +140,24 @@ function stackKeptOnEquip(item) {
 /**
  * One state control's tooltip: `plain` where the press takes nothing off a
  * stack, `one` (which names what the stack keeps) where it takes one.
+ * @param {Item.Stored} item
+ * @param {string} plain
+ * @param {string} one
+ * @returns {string}
  */
 function equipTitle(item, plain, one) {
   const rest = stackKeptOnEquip(item);
-  return rest === null ? game.i18n.localize(plain) : game.i18n.format(one, { rest });
+  return rest === null ? game.i18n.localize(plain) : game.i18n.format(one, { rest: String(rest) });
 }
 
-/** The mode of a weapon's attack row, `melee` or `missile`: the part of its roll id (`atk:<mode>`) after the colon. */
-const attackKeyOf = (item) => (item.system?.melee || !item.system?.missile ? "melee" : "missile");
+/** The mode of a weapon's attack row, `melee` or `missile`: the part of its roll id (`atk:<mode>`) after the colon. * @param {Item.Stored} item
+ * @returns {"melee" | "missile"}
+ */
+const attackKeyOf = (item) => (getPath(item, "system.melee") || !getPath(item, "system.missile") ? "melee" : "missile");
 
-/** A figure as a tooltip prints it: at most two decimals, no trailing zeros. */
+/** A figure as a tooltip prints it: at most two decimals, no trailing zeros. * @param {number} n
+ * @returns {string}
+ */
 const shown = (n) => String(Math.round(Number(n) * 100) / 100);
 
 /**
@@ -120,8 +167,13 @@ const shown = (n) => String(Math.round(Number(n) * 100) / 100);
  * with all the drawn rows there hold, not only the part a top-up takes. A player's Consolidate in a fight is drawn greyed (`is-off`) and
  * stays pressable, since the press says why it does nothing; the Judge's looks as
  * usual. Nothing is offered a viewer who does not own the actor.
+ * @param {Actor.Stored} actor
+ * @param {Item.Stored} item
+ * @param {RowContext} ctx
+ * @returns {Ctl[]}
  */
 function fillControls(actor, item, ctx) {
+  /** @type {Ctl[]} */
   const out = [];
   if (!actor.isOwner) return out;
   const fill = fillOf(item);
@@ -148,10 +200,18 @@ function fillControls(actor, item, ctx) {
  * toggles, and the housekeeping. An item the carrier runs adds its presses
  * (`run`, `itemRunRowFor`) to the state toggles: Raise, Lower and Card for a
  * toggle, Use for a used-up kind, the last off once nothing is left.
+ * @param {Actor.Stored} actor
+ * @param {Item.Stored} item
+ * @param {GearLoadout} loadout
+ * @param {BearerLight[]} lights
+ * @param {{presses?: RunPress[]} | null} [run]
+ * @returns {{roll: string | null, state: Ctl[], keep: Ctl[]}}
  */
 function rowControls(actor, item, loadout, lights, run = null) {
   const roll = item.type === ITEM_TYPE.weapon ? `wpn:${item.id}:atk:${attackKeyOf(item)}` : null;
+  /** @type {Ctl[]} */
   const state = [];
+  /** @type {Ctl[]} */
   const keep = [];
   if (!actor.isOwner) return { roll, state, keep };
 
@@ -160,7 +220,7 @@ function rowControls(actor, item, loadout, lights, run = null) {
   for (const press of run?.presses ?? []) state.push(runPressCtl(press));
 
   if (item.type === ITEM_TYPE.weapon && !item.getFlag(MODULE_ID, ITEM_FLAGS.THROWN_STATE)) {
-    const equipped = Boolean(item.system?.equipped);
+    const equipped = Boolean(getPath(item, "system.equipped"));
     const title = equipped ? game.i18n.localize("ACKS-EQUIPMENT.action.sheathe") : equipTitle(item, "ACKS-EQUIPMENT.action.draw", "ACKS-EQUIPMENT.action.drawOne");
     state.push(ctl("toggleEquip", equipped ? "fa-solid fa-box-archive" : "fa-solid fa-hand-fist", title));
     const entry = loadout.weapons.find((w) => w.item.id === item.id);
@@ -173,10 +233,10 @@ function rowControls(actor, item, loadout, lights, run = null) {
       );
     }
   } else if (item.type === ITEM_TYPE.armor) {
-    const equipped = Boolean(item.system?.equipped);
+    const equipped = Boolean(getPath(item, "system.equipped"));
     const title = equipped ? game.i18n.localize("ACKS.items.Unequip") : equipTitle(item, "ACKS.items.Equip", "ACKS-EQUIPMENT.action.equipOne");
     state.push(ctl("toggleEquip", equipped ? "fa-solid fa-shirt" : "fa-regular fa-shirt", title));
-    if (item.system?.type === "shield" && shieldOverlayEnabled() && !stowed) {
+    if (getPath(item, "system.type") === "shield" && shieldOverlayEnabled() && !stowed) {
       const strap = strapOf(item);
       state.push(ctl("cycleStrap", strap === "hand" ? "fa-solid fa-hand" : "fa-solid fa-shield-halved", game.i18n.localize("ACKS-EQUIPMENT.strap.cycle"), {}, `is-${strap}`));
     }
@@ -208,8 +268,9 @@ function rowControls(actor, item, loadout, lights, run = null) {
   // stack divides, a count of the owner's choosing into a row of its own.
   if (canSplit(item)) state.push(ctl("splitStack", "fa-solid fa-scissors", loc("equipment.split")));
   else if (offersCount(item) && (stackCountOf(item) ?? 0) > 1) state.push(ctl("divideStack", "fa-solid fa-scissors", game.i18n.localize("ACKS-LIB.stack.divide")));
-  if ("favorite" in (item.system ?? {})) {
-    state.push(ctl("itemFavorite", item.system.favorite ? "fa-solid fa-star" : "fa-regular fa-star", game.i18n.localize(item.system.favorite ? "ACKS.items.RemoveFromFavorites" : "ACKS.items.AddToFavorites"), {}, item.system.favorite ? "is-on" : ""));
+  if ("favorite" in item.system) {
+    const favorite = Boolean(getPath(item, "system.favorite"));
+    state.push(ctl("itemFavorite", favorite ? "fa-solid fa-star" : "fa-regular fa-star", game.i18n.localize(favorite ? "ACKS.items.RemoveFromFavorites" : "ACKS.items.AddToFavorites"), {}, favorite ? "is-on" : ""));
   }
   keep.push(ctl("itemEdit", "fa-solid fa-pen-to-square", game.i18n.localize("ACKS.Edit")));
   keep.push(ctl("itemDelete", "fa-solid fa-trash", game.i18n.localize("ACKS.Delete")));
@@ -221,11 +282,18 @@ function rowControls(actor, item, loadout, lights, run = null) {
  * character's own actor (an unlinked token's actor is refused for every seat,
  * `location/ground-logic.mjs`), and only a container carried at the top level:
  * one inside another goes down with the container it is in.
+ * @param {Actor.Stored | null | undefined} actor
+ * @param {Item.Stored} item
+ * @returns {boolean}
  */
-export const canSetDown = (actor, item) => Boolean(actor?.isOwner) && !actor.isToken && !containedIn(item);
+export const canSetDown = (actor, item) => Boolean(actor?.isOwner) && !actor?.isToken && !containedIn(item);
 
-/** The container header's own controls: fold, the lock, pick and bash, empty, set down. */
+/** The container header's own controls: fold, the lock, pick and bash, empty, set down. * @param {Actor.Stored} actor
+ * @param {ContainerReport} report
+ * @returns {Ctl[]}
+ */
 export function containerControls(actor, report) {
+  /** @type {Ctl[]} */
   const out = [];
   // Unlock and Empty open a locked container in one click: the key's holder
   // has them, and a Judge has them with a warning on press (`passLock`).
@@ -249,13 +317,21 @@ export function containerControls(actor, report) {
 /**
  * What the attack button of a weapon row sends the system, as `rollById` does:
  * the kind of attack and, on a melee attack, the grip the weapon is held in.
+ * @param {Item.Stored} item
+ * @param {Held} held
+ * @returns {{attackType: string, damageMode: string | null}}
  */
 function tipHow(item, held) {
   const key = attackKeyOf(item);
   return { attackType: attackTypeOfRow(item, key), damageMode: key === "melee" ? held.mode : null };
 }
 
-/** One gear row. A container row carries its contents and its capacity bar. */
+/** One gear row. A container row carries its contents and its capacity bar. * @param {Actor.Stored} actor
+ * @param {Item.Stored} item
+ * @param {RowContext} ctx
+ * @param {number} [depth]
+ * @returns {Record<string, unknown>}
+ */
 function rowOf(actor, item, ctx, depth = 0) {
   const { loadout, lights, reports, wieldedIds } = ctx;
   // The mapper's quill and parchment are listed at the hands while the role is
@@ -272,7 +348,7 @@ function rowOf(actor, item, ctx, depth = 0) {
   // would carry for a front attack. Only wielded rows ask: each read asks the
   // seam's questions, and the loadout under them is rebuilt per question.
   const tips = held && wieldedIds.has(item.id) ? weaponTips(actor, item, tipHow(item, held)) : null;
-  const row = {
+  const row = /** @type {Record<string, unknown> & {container: object | null}} */ ({
     id: item.id,
     name: item.name,
     img: item.img,
@@ -290,12 +366,12 @@ function rowOf(actor, item, ctx, depth = 0) {
     controls: { ...rowControls(actor, item, loadout, lights, run), fill: fillControls(actor, item, ctx) },
     isMoney: isCurrency(item),
     container: null,
-  };
+  });
   const report = reports.get(item.id);
   if (report && depth < 3) {
     const stated = report.capacityStone !== null;
     const cap6 = stated ? report.capacityStone * STONE : 0;
-    const rows = report.visible && !report.concealed ? report.contents.map((c) => rowOf(actor, c, ctx, depth + 1)) : [];
+    const rows = report.visible && !report.concealed ? report.contents.map((/** @type {Item.Stored} */ c) => rowOf(actor, c, ctx, depth + 1)) : [];
     row.container = {
       pct: cap6 > 0 ? Math.min(100, Math.round((report.load6 / cap6) * 100)) : report.over ? 100 : 0,
       ticks: cap6 > 0 ? [25, 50, 75] : [],
@@ -321,6 +397,9 @@ function rowOf(actor, item, ctx, depth = 0) {
  * The staging-pick key of one line on a pile. It carries the pile's id and the
  * item's, so two piles listing like-named rows never share a typed amount
  * across a redraw (`lib/picks.mjs`).
+ * @param {{id: string | null} | null | undefined} pile
+ * @param {string | null} itemId
+ * @returns {string}
  */
 export const pileTakePick = (pile, itemId) => `take-${pile?.id}-${itemId}`;
 
@@ -330,7 +409,7 @@ export const pileTakePick = (pile, itemId) => `take-${pile?.id}-${itemId}`;
  * to the viewer, who takes their own goods from anywhere, or the viewer
  * reaches the pile, where anyone standing at it takes any row.
  * A row inside a container names it.
- * @param {Actor} actor the viewer's character
+ * @param {Actor.Stored} actor the viewer's character
  * @param {Actor} pile the pile
  * @param {Item[]} stored the goods on the pile, as `storedItems` lists them
  * @param {boolean} reaches whether the viewer reaches the pile
@@ -363,7 +442,7 @@ function pileLines(actor, pile, stored, reaches) {
  * The owner's row (`bystander` false) speaks of the viewer's goods; a
  * bystander's row, a pile at which the viewer stands holding none of theirs,
  * names whose pack it is and speaks of everything on it.
- * @param {Actor} actor the viewer's character
+ * @param {Actor.Stored} actor the viewer's character
  * @param {Actor} provider the pile
  * @param {Item[]} items what the pile holds of the viewer's, as `providersFor` lists it; empty for a bystander
  * @param {object} [opts]
@@ -373,7 +452,11 @@ function pileLines(actor, pile, stored, reaches) {
  */
 export function groundRowOf(actor, provider, items, { stored = [], bystander = false, reaches = false } = {}) {
   const api = libStorage();
-  const flag = provider.getFlag?.(MODULE_ID, GROUND_FLAG) ?? null;
+  const flag = /** @type {{ownerUuid: string, ownerName?: string, containerName: string} | null} */ (provider.getFlag?.(MODULE_ID, GROUND_FLAG) ?? null);
+  /**
+   * @param {Item[]} list
+   * @param {string | null} viewerUuid
+   */
   const factsOf = (list, viewerUuid) =>
     pileRowFacts({
       flag,
@@ -427,10 +510,18 @@ export function groundRowOf(actor, provider, items, { stored = [], bystander = f
  * anywhere. Its Open needs OBSERVER on the pile, and its own sheet's Storage tab
  * then lists its goods. `items` is what the place holds of the viewer's; a
  * pile row with none (`bystander`) is one the viewer stands at.
+ * @param {Actor.Stored} actor
+ * @param {Actor.Stored} provider
+ * @param {Item.Stored[]} items
+ * @param {number} coinGC
+ * @param {boolean} pinned
+ * @param {ReturnType<typeof reachScan>} scan
+ * @param {{bystander?: boolean}} [opts]
  */
 function placeRow(actor, provider, items, coinGC, pinned, scan, { bystander = false } = {}) {
-  const api = libStorage();
+  const api = /** @type {NonNullable<ReturnType<typeof libStorage>>} */ (libStorage());
   const reach = depositReach(actor, provider, { scan });
+  /** @type {GroundRow | null} */
   const ground = isGroundPile(provider)
     ? groundRowOf(actor, provider, items, { stored: (api?.storedItems?.(provider) ?? []).filter(isGoods), bystander, reaches: reach.can })
     : null;
@@ -443,7 +534,7 @@ function placeRow(actor, provider, items, coinGC, pinned, scan, { bystander = fa
     coinGC,
     canReach: reach.can,
     canDeposit: !ground && (reach.can || Boolean(game.user?.isGM)),
-    reachReason: reach.can || ground ? "" : game.i18n.format(`ACKS-LOCATION.storage.reach.${reach.reason}`, { scene: reach.scene?.name ?? "" }),
+    reachReason: reach.can || ground ? "" : game.i18n.format(`ACKS-LOCATION.storage.reach.${reach.reason}`, { scene: String(getPath(reach.scene, "name") ?? "") }),
     pinned,
     canPin: !ground,
     canOpen: !ground || provider.testUserPermission(game.user, "OBSERVER"),
@@ -461,7 +552,7 @@ function placeRow(actor, provider, items, coinGC, pinned, scan, { bystander = fa
  * is storage's own `retrieve`, which relays to the Judge's seat where this seat
  * does not own the pile, and lands what it takes loose (what a container held
  * goes with it, whole).
- * @param {Actor} actor the character taking
+ * @param {Actor.Stored} actor the character taking
  * @param {Actor} pile the pile
  * @param {string} itemId the line's row on the pile
  * @param {ParentNode|null} row the element holding the line's pick
@@ -471,9 +562,9 @@ export async function takeFromPile(actor, pile, itemId, row = null) {
   const api = libStorage();
   if (!api || !pile || !itemId) return null;
   const pick = pileTakePick(pile, itemId);
-  const raw = row?.querySelector?.(`input[data-pick="${pick}"]`)?.value ?? "";
+  const raw = /** @type {HTMLInputElement | null | undefined} */ (row?.querySelector(`input[data-pick="${pick}"]`))?.value ?? "";
   const quantity = raw === "" || !Number.isFinite(Number(raw)) ? null : Number(raw);
-  spendPicks(row, [pick]);
+  spendPicks(row ?? undefined, [pick]);
   return api.retrieve(pile, actor, [{ id: itemId, quantity }]);
 }
 
@@ -485,7 +576,7 @@ const MOVE_KEYS = Object.freeze(["x", "y", "elevation"]);
  * change which piles the character stands at; every other token's move is
  * answered with nothing, so a live scene's steps cost an open sheet one
  * comparison each.
- * @param {Actor} actor the sheet's character
+ * @param {Actor.Stored} actor the sheet's character
  * @param {TokenDocument} token the token updated
  * @param {object} changes the update's changes
  */
@@ -501,7 +592,7 @@ export function movesForPiles(actor, token, changes) {
  * is offered on both follow it, so a move that leaves it unchanged changes
  * nothing the tab draws.
  * @param {Actor} actor
- * @param {object} [scan] a `reachScan` already taken
+ * @param {ReturnType<typeof reachScan> | null} [scan] a `reachScan` already taken
  */
 export function pileReachKey(actor, scan = null) {
   const storage = libStorage();
@@ -520,6 +611,7 @@ export function pileReachKey(actor, scan = null) {
  * foot. Its line is what it bears, the rider and their kit included, against
  * what it can where that is stated. The load is blank where the rider's body
  * weight is not known; the line's tooltip names where that weight is read from.
+ * @param {Actor.Stored} actor
  */
 function mountRow(actor) {
   const mount = mountOf(actor);
@@ -543,9 +635,10 @@ function mountRow(actor) {
  * The companion slots the character's abilities confer, as rows: the creature
  * in the slot or the empty slot, and the ability that confers it. The slot and
  * its pointer are the abilities feature's (`abilities/companions.mjs`).
+ * @param {Actor.Stored} actor
  */
 function companionRows(actor) {
-  return companionSlots(actor).map((s) => ({
+  return /** @type {CompanionRow[]} */ (companionSlots(actor)).map((s) => ({
     abilityId: s.item.id,
     index: s.index,
     empty: !s.companion,
@@ -557,17 +650,16 @@ function companionRows(actor) {
 
 /**
  * Build the tab's data.
- * @param {Actor} actor
+ * @param {Actor.Stored} actor
  * @param {object} [opts]
  * @param {Set<string>} [opts.openPiles] the uuids of the piles whose list the sheet has unfolded
- * @param {object} [opts.loadout] the actor's loadout, when the caller holds one for this read
+ * @param {Loadout} [opts.loadout] the actor's loadout, when the caller holds one for this read
  */
 export function buildEquipmentTab(actor, { openPiles = new Set(), loadout: readLoadout } = {}) {
   const companions = companionRows(actor);
-  const sys = actor.system ?? {};
-  const loadout = readLoadout ?? getLoadout(actor);
+  const loadout = /** @type {GearLoadout} */ (readLoadout ?? getLoadout(actor));
   const lights = bearerLights(actor);
-  const reports = new Map(containerReport(actor).map((r) => [r.item.id, r]));
+  const reports = new Map(containerReport(actor).map((/** @type {ContainerReport} */ r) => [r.item.id, r]));
   const wieldedIds = new Set(loadout.weapons.map((w) => w.item.id));
   const ctx = { loadout, lights, reports, wieldedIds, identity: identityIndex() };
 
@@ -598,7 +690,7 @@ export function buildEquipmentTab(actor, { openPiles = new Set(), loadout: readL
     return {
       key,
       label: wearLabel(key),
-      icon: `fa-solid ${WEAR_ICONS[key] ?? WEAR_SLOTS[key]?.icon ?? "fa-circle"}`,
+      icon: `fa-solid ${/** @type {Record<string, string | undefined>} */ (WEAR_ICONS)[key] ?? /** @type {Record<string, {icon?: string} | undefined>} */ (WEAR_SLOTS)[key]?.icon ?? "fa-circle"}`,
       rows: items.map((i) => rowOf(actor, i, ctx)),
       empty: !items.length,
       hint: loc(`equipment.slotHint.${key}`),
@@ -612,10 +704,11 @@ export function buildEquipmentTab(actor, { openPiles = new Set(), loadout: readL
   const loose = actor.items.filter((i) => where.get(i.id) === WEAR.carried);
   const stowedContainers = loose.filter(isContainer);
   const carriedItems = loose.filter((i) => !isContainer(i));
+  /** @type {{key: string, label: string, test: (i: Item.Stored) => boolean}[]} */
   const kinds = [
     { key: "weapons", label: game.i18n.localize("ACKS.items.Weapons"), test: (i) => i.type === ITEM_TYPE.weapon },
     { key: "armour", label: game.i18n.localize("ACKS.items.Armors"), test: (i) => i.type === ITEM_TYPE.armor },
-    { key: "coin", label: loc("equipment.coin"), test: (i) => isCurrency(i) || Boolean(i.system?.treasure) },
+    { key: "coin", label: loc("equipment.coin"), test: (i) => isCurrency(i) || Boolean(getPath(i, "system.treasure")) },
     { key: "gear", label: loc("equipment.gear"), test: () => true },
   ];
   const carried = [];
@@ -670,8 +763,8 @@ export function buildEquipmentTab(actor, { openPiles = new Set(), loadout: readL
 
   // The Load figure leaves out the character's own set-down packs; a pile of
   // someone else's they stand at was never counted in it.
-  const setDownNames = elsewhere.filter((e) => e.ground?.count && !e.ground.bystander).map((e) => e.ground.container);
-  const enc = sys.encumbrance ?? {};
+  const setDownNames = elsewhere.flatMap((e) => (e.ground?.count && !e.ground.bystander ? [e.ground.container] : []));
+  const enc = /** @type {{pct?: unknown, max6?: unknown, breakpoints?: {low?: unknown, mid?: unknown, high?: unknown}, encumbered?: boolean}} */ (getPath(actor, "system.encumbrance") ?? {});
   const pct = num(enc.pct);
   const bp = enc.breakpoints ?? {};
   // The burden is the one reader's (`load6`), so a seat core derived nothing
@@ -721,7 +814,7 @@ export function buildEquipmentTab(actor, { openPiles = new Set(), loadout: readL
     mount: mountRow(actor),
     companions,
     companionsNote: companions.length
-      ? game.i18n.format("ACKS-EQUIPMENT.companion.count", { n: companions.filter((c) => !c.empty).length, of: companions.length })
+      ? game.i18n.format("ACKS-EQUIPMENT.companion.count", { n: String(companions.filter((c) => !c.empty).length), of: String(companions.length) })
       : "",
     hasContainers: reports.size > 0,
     unarmed: !loadout.weapons.length,
