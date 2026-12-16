@@ -10243,7 +10243,6 @@
       "page": "MM ch. 3"
     },
     "enc": {
-      "carried": "Carried",
       "speed": "speed",
       "unencumbered": "Unencumbered — full speed",
       "encumbered": "Encumbered — over the Normal Load (MM p.13)",
@@ -10252,7 +10251,16 @@
       "setLoad": "set Normal Load in Classification",
       "rider": "Rider {name}: {stone} st (body + gear)",
       "riderBlank": "Rider {name} (body + gear)",
-      "barTip": "Carried weight against the Max Load; the tick marks the Normal Load (MM p.13)."
+      "barTip": "Carried weight against the Max Load; the tick marks the Normal Load (MM p.13).",
+      "loadCarried": "{stone} st carried",
+      "loadUnknown": "load unknown",
+      "loadNormal": "normal load {n}",
+      "loadMax": "maximum {n}",
+      "noRule": "No maximum or speed figure is drawn until the monster load rule is imported; it is printed at {cite}.",
+      "ruleCite": "MM p.13"
+    },
+    "gear": {
+      "empty": "Nothing carried. Add an item here, or drop one on the tab."
     },
     "section": {
       "classification": "Classification",
@@ -10262,7 +10270,6 @@
       "movement": "Movement",
       "attacks": "Attacks",
       "abilities": "Proficiencies & Special Abilities",
-      "inventory": "Carried Inventory",
       "spoils": "Spoils & Harvestable Parts",
       "immunities": "Immunities",
       "resistances": "Resistances",
@@ -10339,8 +10346,6 @@
       "dungeonLair": "Dungeon — Lair",
       "wildernessWander": "Wilderness — Wandering",
       "wildernessLair": "Wilderness — Lair",
-      "item": "Item",
-      "armor": "Armor",
       "variantLabel": "Label",
       "variantUuid": "Actor UUID",
       "isRetainer": "Is a hireling / retainer",
@@ -10375,7 +10380,6 @@
     "empty": {
       "attacks": "No attacks yet — add weapon items.",
       "abilities": "No proficiencies or special abilities yet.",
-      "inventory": "No carried inventory yet.",
       "spoils": "No spoils yet."
     },
     "new": {
@@ -10390,7 +10394,6 @@
       "subtype": "e.g. wild, Demon",
       "attacks": "Monster attacks are weapon items. Open a weapon to set its damage type & natural weapon in the ACKS Monster section of its Details tab.",
       "abilities": "Proficiencies and special abilities are ability items — drag them from the ACKS Proficiencies / Monster Abilities compendia.",
-      "inventory": "Gear the monster carries: generic items, armor, and clothing. Mark an item as a Spoil (in its ACKS Monster section) to move it to the Spoils tab. Armor Class is the value typed on the header and is not changed by anything carried here; a Defend action reads an equipped shield.",
       "spoils": "Harvestable parts (weight in 1/6-stone, gp cost, component & research-effect flags). Use the + to add a pre-flagged spoil.",
       "effectKeywords": "comma-separated, e.g. enchantment, all death effects",
       "silverFlaw": "Marks the silver flaw on this defence (RR ch. 6).",

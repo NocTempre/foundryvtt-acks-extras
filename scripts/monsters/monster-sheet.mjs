@@ -20,9 +20,8 @@ import { MODULE_ID, FLAG_EXTRAS } from "./constants.mjs";
 import MonsterExtras from "./monster-extras.mjs";
 import { ACTIONS } from "./monster-actions.mjs";
 import * as CFG from "./config.mjs";
-import { loadStone, capacityStone, borneBy6, riderBodyTip } from "../lib/capacity.mjs";
-import { loadRule, loadStanding, defaultScore } from "../lib/load-rule.mjs";
-import { riderOf } from "../lib/mount.mjs";
+import { creatureLoad } from "../lib/capacity.mjs";
+import { defaultScore } from "../lib/load-rule.mjs";
 import { letterOf } from "../treasure/search-logic.mjs";
 import { hdFormula, inService } from "../lib/actor-read.mjs";
 import { countView } from "../lib/stack-count.mjs";
@@ -39,7 +38,7 @@ import { statblockColumns, rollRows, attackReading, attackRowOf, hdRating, bodyF
 import { bodyFormView } from "./body-forms.mjs";
 import { importedKits } from "./kits.mjs";
 import { openHpTool } from "../lib/apps/hp-app.mjs";
-import { makeLoc, numOrNull, plainRoll, tenths, toNum as num } from "../lib/util.mjs";
+import { makeLoc, numOrNull, plainRoll, toNum as num } from "../lib/util.mjs";
 import { skipDialogFor } from "../lib/roll-dialog.mjs";
 import { itemCite } from "../lib/library.mjs";
 import { loyaltyBounds } from "../lib/score-bounds.mjs";
@@ -52,8 +51,12 @@ import { blankedFigures, blankUnreadRows } from "./unread-figures.mjs";
 import { monsterSaveCite, monsterSaveRow, saveTargetView, saveTargetWrites } from "./save-progressions.mjs";
 import { reachStripFor, pressStripSave } from "../lib/item-run-strip.mjs";
 import { escapeEntries, escapeMenuOf, freeChip, freeMenuAction, holderLine, rollEscapeId } from "../equipment/escape.mjs";
-import { bindItemRunRows, itemRunRowFor, openItemRunCard, pressItemRun } from "../lib/item-run-row-view.mjs";
+import { bindItemRunRows, openItemRunCard, pressItemRun } from "../lib/item-run-row-view.mjs";
 import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
+import { buildEquipmentTab, GEAR_TAB_TEMPLATES } from "../equipment/gear-tab.mjs";
+import { GEAR_TAB_ACTIONS, GEAR_TAB_VIEW_ACTIONS, bindGearTab, dropOnGearTab, openPilesOf } from "../equipment/gear-tab-actions.mjs";
+import { ensureEquipmentTables } from "../equipment/tables.mjs";
+import { rollById as itemRollById } from "../equipment/item-sheet/rolls.mjs";
 
 const T = `modules/${MODULE_ID}/templates/monsters`;
 const loc = makeLoc("ACKS-MONSTERS");
@@ -67,7 +70,7 @@ export const MONSTER_SHEET_TEMPLATES = Object.freeze([
   `${T}/tab-animal.hbs`,
   `${T}/tab-attacks.hbs`,
   `${T}/tab-abilities.hbs`,
-  `${T}/tab-inventory.hbs`,
+  ...GEAR_TAB_TEMPLATES,
   `${T}/tab-spoils.hbs`,
   `${T}/tab-defenses.hbs`,
   `${T}/tab-ecology.hbs`,
@@ -126,50 +129,13 @@ function saveInitials(actor) {
 }
 
 /**
- * Derived monster encumbrance, read through lib's capacity primitive (the
- * system's computeEncumbrance early-returns for non-characters). The load is
- * what the creature carries — items, coin, and a mounted rider at body weight
- * plus carried encumbrance — compared against its normal load (full speed)
- * and its maximum. An unknown rider body weight leaves the load blank.
+ * The creature's load for the Statblock: `creatureLoad`'s figures with the word
+ * for where the load stands.
+ * @param {Actor} actor
  */
-function computeEncumbrance(actor, extras) {
-  const stone = loadStone(actor);
-  const rider = riderOf(actor);
-
-  const normal = extras.load?.normal;
-  const max = capacityStone(actor);
-  const { maxMultiple, speedShare } = loadRule();
-  let state = "unknown";
-  let speedFactor = null;
-  let pct = null;
-  let normalPct = null;
-  if (normal != null && stone !== null) {
-    const standing = loadStanding({ stone, normal, max, maxMultiple });
-    state = standing.state;
-    pct = Math.min(100, Math.max(0, (stone / standing.denom) * 100));
-    normalPct = Math.min(100, (normal / standing.denom) * 100);
-    // The speed share above normal is the imported one; none imported, none shown.
-    speedFactor = state === "unencumbered" ? 1 : state === "overloaded" ? 0 : speedShare;
-  }
-  return {
-    stone: stone === null ? null : tenths(stone),
-    normal,
-    max,
-    maxMultiple,
-    pct,
-    normalPct,
-    state,
-    speedFactor,
-    stateLabel: stone === null ? "" : game.i18n.localize(`ACKS-MONSTERS.enc.${state}`),
-    // The rider's line is body weight plus kit, not the rider's own encumbrance.
-    rider: rider ? riderLine(rider) : null,
-  };
-}
-
-/** The rider's line: name, body and gear in stone (null where unknown) and a provenance tooltip. */
-function riderLine(rider) {
-  const borne = borneBy6(rider);
-  return { name: rider.name, stone: borne === null ? null : tenths(borne / 6), tip: riderBodyTip(rider) };
+function computeEncumbrance(actor) {
+  const load = creatureLoad(actor);
+  return { ...load, stateLabel: load.stone === null ? "" : game.i18n.localize(`ACKS-MONSTERS.enc.${load.state}`) };
 }
 
 /** { key: label } choices maps consumed by templates. */
@@ -216,6 +182,7 @@ export function createFullMonsterSheet(Base) {
       actions: {
         ...ACTIONS,
         ...DISGUISE_ACTIONS,
+        ...GEAR_TAB_ACTIONS,
         roll: FullMonsterSheet.#onRoll,
         itemUse: FullMonsterSheet.#onItemUse,
         reachStripSave: (_event, target) => pressStripSave(target),
@@ -242,7 +209,7 @@ export function createFullMonsterSheet(Base) {
     };
 
     /** Actions a read-only seat keeps: the frame's, the rolls and the menus, and what only opens or shows. */
-    static VIEW_ACTIONS = new Set([...FRAME_VIEW_ACTIONS, ...DISGUISE_VIEW_ACTIONS, "roll", "moveMenu", "escapeMenu", "senseMenu", "groupSelect", "employer", "serviceEmployer", "itemShow", "toggleSummary", "dealTreasure", "organisation"]);
+    static VIEW_ACTIONS = new Set([...FRAME_VIEW_ACTIONS, ...DISGUISE_VIEW_ACTIONS, ...GEAR_TAB_VIEW_ACTIONS, "roll", "moveMenu", "escapeMenu", "senseMenu", "groupSelect", "employer", "serviceEmployer", "itemShow", "toggleSummary", "dealTreasure", "organisation"]);
 
     /** The folded card is narrower than a character's: the rails and the portrait alone. */
     static FRAME_WIDTHS = Object.freeze({ open: 900, folded: 348 });
@@ -256,11 +223,12 @@ export function createFullMonsterSheet(Base) {
 
     tabGroups = { primary: "statblock" };
 
-    /** The frame's pass first, then the wiring of each inventory row's "Swigs left" box. */
+    /** The frame's pass first, then the wiring of each inventory row's "Swigs left" box and of the Inventory tab's drop zones and weapon-set selects. */
     async _onRender(context, options) {
       await super._onRender(context, options);
       this._renderSteps([
         ["runRows", () => bindItemRunRows(this.element)],
+        ["gearTab", () => { bindGearTab(this); }],
         ["disguise", () => bindDisguiseSection(this)],
       ]);
     }
@@ -305,6 +273,8 @@ export function createFullMonsterSheet(Base) {
 
     /** @override */
     async _prepareContext(options) {
+      // The Inventory tab's rows read the equipment tables (its weapon-set costs and the figures a draw is weighed by).
+      await ensureEquipmentTables();
       let context = await super._prepareContext(options);
       const actor = this.actor;
       const editable = this.isEditable;
@@ -326,19 +296,13 @@ export function createFullMonsterSheet(Base) {
           ]),
         ),
       );
-      // Split generic items into carried inventory vs. flagged spoils so the
-      // two lists live on separate tabs (a monster can carry gear AND drop parts).
+      // Flagged spoils live on their own tab (a monster can carry gear AND drop parts); what it carries is the Inventory tab's, which lists its goods and not its body or spoils.
       const items = context.owned?.items ?? [];
       context.spoilItems = items.filter((i) => i.getFlag(MODULE_ID, "spoil"));
-      context.carriedItems = items.filter((i) => !i.getFlag(MODULE_ID, "spoil"));
-      // Each carried row's count view by item id: a row prints `×N` only above one.
-      context.carriedCounts = Object.fromEntries(context.carriedItems.map((i) => [i._id, countView(i)]));
+      context.gear = buildEquipmentTab(actor, { openPiles: openPilesOf(this) });
       // The Attacks tab's weapon rows take the same count view: a stack of several weapons prints `×N` beside its name.
       context.weaponCounts = Object.fromEntries((context.owned?.weapons ?? []).map((i) => [i._id, countView(i)]));
-      // Each inventory row's run state by item id: the tag, the line and, for an owner, the presses (`item-run-row-view.mjs`).
-      const runRows = [...context.carriedItems, ...(context.owned?.armors ?? []), ...(context.owned?.clothes ?? [])];
-      context.carriedRuns = Object.fromEntries(runRows.map((i) => [i._id, itemRunRowFor(i)]).filter(([, row]) => row));
-      context.encumbrance = computeEncumbrance(actor, extras);
+      context.encumbrance = computeEncumbrance(actor);
       context.choices = choices();
       // The Henchman tab's loyalty input holds the range this actor's own field does.
       context.loyaltyBounds = loyaltyBounds(actor.type);
@@ -496,7 +460,7 @@ export function createFullMonsterSheet(Base) {
       const counts = {
         attacks: context.owned?.weapons?.length ?? 0,
         abilities: context.abilities?.length ?? 0,
-        inventory: (context.carriedItems?.length ?? 0) + (context.owned?.armors?.length ?? 0) + (context.owned?.clothes?.length ?? 0),
+        inventory: context.gear?.count ?? 0,
         spoils: context.spoilItems?.length ?? 0,
         effects: Object.values(context.effects ?? {}).reduce((n, c) => n + (c?.effects?.length ?? 0), 0),
       };
@@ -768,6 +732,16 @@ export function createFullMonsterSheet(Base) {
         case "hd":
           await actor.rollHitDice({ event });
           return true;
+        case "wpn": {
+          // A weapon row of the Inventory tab: the item's own roll key is the whole remainder of the id.
+          const key = String(id).split(":").slice(2).join(":");
+          if (key.startsWith("atk:") && numOrNull(sys.attack?.throw) == null) {
+            notifyGuidance("warn", game.i18n.localize("ACKS-MONSTERS.notify.noAttackThrow"));
+            return false;
+          }
+          const item = actor.items.get(a);
+          return item ? itemRollById(item, key, { event }) : false;
+        }
         case "atk":
         case "abl": {
           // Core builds an attack's target from the actor's own throw, so an
@@ -963,6 +937,17 @@ export function createFullMonsterSheet(Base) {
         "system.details.alignment": result.alignment,
         ...(Number.isFinite(result.xp) ? { "system.details.xp": result.xp } : {}),
       });
+    }
+
+    /**
+     * A drop on the Inventory tab is the tab's (`dropOnGearTab`); a seat that
+     * does not own the creature is refused, and any other drop is the system's.
+     * @override
+     */
+    async _onDropItem(event, item) {
+      if (!this.actor.isOwner) return null;
+      const drop = event.target?.closest?.('[data-tab="inventory"]') ? await dropOnGearTab(this, event, item) : null;
+      return drop ? drop.result : super._onDropItem(event, item);
     }
 
     /* -------------------------------------------- */

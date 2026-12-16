@@ -48,3 +48,5 @@ Work that is designed but absent, deliberately. Why it is shaped that way is [DE
   a penalty on the escape throw, or the damage that cuts a restrained creature free. The monster import reads
   neither, so an escape press takes the Judge's modifier and a figure typed at the press (RR p. 507). Read from the
   entry, each would be a part named with the entry's own page.
+- **A creature's weapon grip has no control.** `heldGrip` answers the base die for every actor that is not a character, so a two-handed grip is neither offered on a monster's Inventory row nor rolled. Widening it changes what monsters roll.
+- **A priced-at-nothing weapon dropped on a monster lists as its attack.** The Inventory tab reads a weapon of no cost on the monster chassis as the creature's body unless it carries the wielded-weapon mark, which its Add buttons stamp and a drop does not.

@@ -280,7 +280,7 @@ the marker, as before. The Follower Card's shown damage now includes a
 weapon's own bonus on every body, which changes a figure a character's card
 showed.
 
-## 2026-11-24 — A beastman's equipment rows write by figure key, as abilities, a stat bump and an item flag — SUPERSEDED IN PART 2026-11-30
+## 2026-11-24 — A beastman's equipment rows write by figure key, as abilities, a stat bump and an item flag — SUPERSEDED IN PART 2026-11-30, 2026-12-16 (a monster reads a loadout, with no effect)
 
 **Ruled.** A chosen equipment row writes what its figures say, branching on the
 figure keys and `figuresFrom`, never on the row key (`gearPayloads`). A marking
@@ -1262,7 +1262,7 @@ template's axes or cells: a loadout is a bundle, given by the Kits window as any
 - *Example:* dropping a creature that was generated as a given variant on a kit that lists none adds that variant;
   dropping it again says it is already listed, and dropping a creature no generation made says it carries no variant.
 
-## 2026-11-30 — A row that states a wearer's level also mints the armour its penalty rides on (T-0729)
+## 2026-11-30 — A row that states a wearer's level also mints the armour its penalty rides on (T-0729) — SUPERSEDED IN PART 2026-12-16 (a monster reads a loadout, with no effect)
 
 Supersedes in part 2026-11-24 ("A beastman's equipment rows write by figure
 key"): the rejected "armour as an inventory item" and the cost line that the
@@ -1478,3 +1478,17 @@ An empty input submits nothing. **Rejected:** locking the inputs while a row res
 off the page), and writing the row on render (a render never writes). **Cost:** a creature whose real targets equal core's
 initial row reads blank; a creature imported before this keeps its stored fighter targets, which read as hand-set against its
 Saves As row until reset. Completes the sheet half named above.
+
+## 2026-12-16 — A monster's Inventory tab is the character's Equipment tab, and it reads a loadout (T-1371)
+
+**Ruled (owner), 2026-12-15.** "The intent was to bring the inventory from full characters over to monsters if they have an inventory, not to create a new tab type". With the 2026-11-28 ruling ("Humanoids, including beastmen, should have an (optional, not used for basic entries, used for advanced beastmen rules) equipment inventory"), the Inventory tab is `equipment/gear-tab.mjs` over the monster's actor: the same builder, rows, controls and drops (worn places, containers, stacks, Draw and Sheathe, weapon sets, the attack card), no list of its own. Every monster that had the tab keeps it, and an empty one shows its load note, the Add buttons and a hint: the Add buttons are the Judge's entry point for a first item ("every value has a control, everything has a manual override or entry point, and nothing is buried in a hidden table"). Nothing is gated by creature type.
+
+**What is listed.** A creature's goods: its goods items less its body (`isNaturalWeapon`: a natural mark, or an unmarked weapon with no cost on the monster chassis) and less its spoils. *Example:* an orc with a sword, a shield, a sack and its imported claws lists the first three; the claws stay on Attacks. A weapon the Add button makes on a creature is marked a wielded weapon (`naturalWeapon: WIELDED_WEAPON`), so a cost-less new weapon never reads as a claw; the Attacks tab's own "+" makes none of that.
+
+**The loadout is read, never enforced.** Supersedes in part 2026-11-24 and 2026-11-30, whose "a monster has no loadout" now means no effect and no enforcement: `getLoadout` answers for a creature with its body weapons left out of the hands, so Draw, Sheathe, the hands badge and weapon sets read the goods only; `managesLoadout` still keeps the loadout effect and the equip limits to characters. *Example:* the same orc drawing its sword shows Main hand, 1 of 2, with its claws drawn or not, and its armour class is untouched.
+
+**Left off a monster:** the Unarmed row (its strike is its own natural weapon), the Mount section (a monster is ridden, and its rider shows in the load note), the favourite star, the grip control (`heldGrip` answers the base die for every non-character; widening it changes what monsters roll, so it is on the ROADMAP), and, until its own slice, the purse and Kept elsewhere.
+
+**The load note** is the creature's own: its load against its own normal load and maximum, with a tick at normal load. The multiple and the speed share are the imported load rule's (`creatureLoad`); with none imported no maximum and no speed figure is drawn, and the note's tooltip names the page. A rider of unknown weight leaves the load blank, never 0.
+
+**Rejected:** putting the shared code in `lib` (it imports no feature); adding `.item` to gear rows to suit the system's handlers (the system styles `.item`); gating the tab by type. **Cost:** the sheet's `itemEdit`, `itemDelete` and `itemShow` are replaced by handlers that read `[data-item-id]`, which still serve the Attacks, Abilities and Spoils rows; a priced-at-nothing weapon dropped on a monster still lists as its attack (ROADMAP).

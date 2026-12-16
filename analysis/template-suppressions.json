@@ -806,17 +806,6 @@
       "count": 4
     }
   },
-  "templates/monsters/tab-inventory.hbs": {
-    "attr-quotes": {
-      "count": 8
-    },
-    "no-inline-style": {
-      "count": 2
-    },
-    "void-style": {
-      "count": 3
-    }
-  },
   "templates/monsters/tab-spoils.hbs": {
     "attr-quotes": {
       "count": 3

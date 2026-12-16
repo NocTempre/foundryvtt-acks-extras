@@ -26,9 +26,9 @@ import {
 import { riderOf } from "./mount.mjs";
 import { bodyCount } from "./group-logic.mjs";
 import { expectTables, getDoc, hasDoc, optOrigin } from "./tables.mjs";
-import { loadRule } from "./load-rule.mjs";
+import { loadRule, loadStanding } from "./load-rule.mjs";
 import { speedMath, subjectOf } from "./conditions.mjs";
-import { positiveFigure } from "./util.mjs";
+import { positiveFigure, tenths } from "./util.mjs";
 import { isRecord } from "./sheet-rows.mjs";
 import { vitalsOf } from "./vitals.mjs";
 
@@ -305,6 +305,53 @@ export function load6(doc) {
     sum += borne;
   }
   return sum;
+}
+
+/** @typedef {{name: string, stone: number | null, tip: string}} RiderLine a rider's body and kit in stone, null where the body's weight is unknown */
+/** @typedef {{stone: number | null, normal: number | null, max: number | null, maxMultiple: number | null, pct: number | null, normalPct: number | null, state: string, speedFactor: number | null, rider: RiderLine | null}} CreatureLoad a creature's load as its sheet reads it */
+
+/**
+ * The rider's line: name, body and gear in stone (null where unknown) and a
+ * provenance tooltip. It is body weight plus kit, not the rider's own encumbrance.
+ * @param {LoadActor & {name: string}} rider
+ * @returns {RiderLine}
+ */
+function riderLine(rider) {
+  const borne = borneBy6(rider);
+  return { name: rider.name, stone: borne === null ? null : tenths(borne / STONE), tip: riderBodyTip(rider) };
+}
+
+/**
+ * What a creature carries against its own normal load and maximum, as figures:
+ * the load in stone (a mounted rider at body weight plus kit; null where that
+ * weight is unknown), the creature's own normal load and maximum, the bar's
+ * fill and tick, where the load stands, and the speed share it leaves. The
+ * multiple and the speed share are the imported load rule's, null where none is
+ * imported, and the bar then fills against the larger of the load and the
+ * normal load. An unstated normal load leaves the standing unknown.
+ * @param {LoadActor} actor
+ * @returns {CreatureLoad}
+ */
+export function creatureLoad(actor) {
+  const stone = loadStone(actor);
+  const rider = riderOf(actor);
+  const normal = finiteOrNull(monsterLoadSpec(actor)["normal"]);
+  const max = capacityStone(actor);
+  const { maxMultiple, speedShare } = loadRule();
+  let state = "unknown";
+  let speedFactor = null;
+  let pct = null;
+  let normalPct = null;
+  if (normal !== null && stone !== null) {
+    const standing = loadStanding({ stone, normal, max, maxMultiple });
+    state = standing.state;
+    pct = Math.min(100, Math.max(0, (stone / standing.denom) * 100));
+    normalPct = Math.min(100, (normal / standing.denom) * 100);
+    if (state === "unencumbered") speedFactor = 1;
+    else if (state === "overloaded") speedFactor = 0;
+    else speedFactor = speedShare;
+  }
+  return { stone: stone === null ? null : tenths(stone), normal, max, maxMultiple, pct, normalPct, state, speedFactor, rider: rider ? riderLine(rider) : null };
 }
 
 /**

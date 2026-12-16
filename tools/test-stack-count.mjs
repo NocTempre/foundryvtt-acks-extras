@@ -8,8 +8,7 @@
  * Covered here: `countView`; the three storage lists' templates
  * (the location sheet's Storage tab, the character sheet's Storage tab, the
  * Storage manager) and the stash picker's row, each rendered over rows built
- * the way their sources build them; the monster Inventory's `×N`; and the
- * source pins that keep each list reading `countView` apart from `offersCount`.
+ * the way their sources build them; and the source pins that keep each list reading `countView` apart from `offersCount`.
  * The handlers that read the take field are the lib's `buildTransferPayload`,
  * pinned here for a stored weapon stack.
  *
@@ -142,16 +141,5 @@ ok(() => {
   assert.deepEqual(plan.sourceUpdates, [{ "_id": "w3", "system.quantity": 1 }], "one stays stored");
   assert.deepEqual(plan.sourceDeletes, []);
 }, "two of a stored weapon stack of three come back and one stays, by the lib's transfer plan");
-
-ok(() => {
-  const template = hb.compile(read("templates/monsters/tab-inventory.hbs"));
-  const carried = [plain("m3", "item", 3), plain("m1", "item", 1), plain("m0", "item", 0)];
-  const html = template({ owner: true, owned: {}, encumbrance: {}, carriedItems: carried, carriedCounts: Object.fromEntries(carried.map((i) => [i._id, countView(i)])) });
-  const li = (id) => html.split("</li>").find((chunk) => chunk.includes(`data-item-id="${id}"`)) ?? "";
-  assert.match(li("m3"), /gp · <span data-tooltip-text="ACKS-LIB\.stack\.countTip:3">×3<\/span><\/div>/);
-  assert.doesNotMatch(li("m1"), /×/, "one prints no ×1");
-  assert.doesNotMatch(li("m0"), /×/, "nor does none");
-  assert.match(li("m1"), /gp<\/div>/);
-}, "the monster Inventory prints ×N above one, in its meta line, with the Quantity's tooltip");
 
 console.log(`test-stack-count: ${passed} passed`);

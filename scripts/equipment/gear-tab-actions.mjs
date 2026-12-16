@@ -15,7 +15,7 @@ import { libStorage, makeLoc } from "../lib/util.mjs";
 import { getPath } from "../lib/dotted-path.mjs";
 import { confirmDelete } from "../lib/confirm-delete.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
-import { ITEM_TYPE } from "../lib/vocab.mjs";
+import { ITEM_TYPE, WIELDED_WEAPON } from "../lib/vocab.mjs";
 import { companionSlots, openCompanionPicker, releaseCompanion } from "../abilities/companions.mjs";
 import { drawItem, sheatheItem, looseWeapon, wearItem, removeItem, prepareTorch } from "./actions.mjs";
 import { placeItem } from "./placement.mjs";
@@ -29,7 +29,7 @@ import { takeOut, storeIn, setConcealed, setLocked, setOpened, emptyContainer, c
 import { pickLock, bashOpen, passLock } from "./locks.mjs";
 import { annotateItem } from "./api.mjs";
 import { splitOne } from "./item-sheet/stack.mjs";
-import { isEquippable, isGoods, isCurrency, isLocked, joinInTurn } from "../lib/item-model.mjs";
+import { isEquippable, isCurrency, isLocked, joinInTurn } from "../lib/item-model.mjs";
 import { promptDivide, promptUse } from "../lib/stack-prompt.mjs";
 import { blindTo, fillOf } from "../lib/stack-fill.mjs";
 import { consolidate, planConsolidate } from "./consolidate.mjs";
@@ -39,7 +39,7 @@ import { setPinnedPlace, pinnedPlaces } from "../location/reach.mjs";
 import { setDown } from "../location/ground.mjs";
 import { openStashDialog } from "../location/apps/stash-dialog.mjs";
 import { dismount, mountOf } from "../lib/mount.mjs";
-import { seatIsGM, takeFromPile } from "./gear-tab.mjs";
+import { isCreature, isListed, seatIsGM, takeFromPile } from "./gear-tab.mjs";
 
 /**
  * A sheet showing the Equipment tab, as these handlers read one.
@@ -138,6 +138,16 @@ export const GEAR_TAB_VIEW_ACTIONS = Object.freeze(["placeOpen", "placeFold", "c
 export const GEAR_TAB_ACTIONS = {
   itemEdit(_event, target) {
     openSheet(gearItemOf(this, target));
+  },
+
+  /** Add a blank item of the button's type and open it. A weapon a creature is given is marked a wielded weapon, so it never reads as a claw of its body. */
+  async gearCreate(_event, target) {
+    const type = target.dataset["type"];
+    if (!type) return;
+    const marked = isCreature(this.actor) && type === ITEM_TYPE.weapon;
+    const data = { name: loc(`items.new.${type}`), type, ...(marked ? { flags: { [MODULE_ID]: { naturalWeapon: WIELDED_WEAPON } } } : {}) };
+    const [created] = await this.actor.createEmbeddedDocuments("Item", [/** @type {never} */ (data)]);
+    openSheet(created);
   },
 
   async itemDelete(_event, target) {
@@ -303,7 +313,7 @@ export const GEAR_TAB_ACTIONS = {
   async annotateAll() {
     let n = 0;
     for (const item of this.actor.items) {
-      if (!isGoods(item)) continue;
+      if (!isListed(this.actor, item)) continue;
       if (await annotateItem(item)) n++;
     }
     ui.notifications.info(game.i18n.format("ACKS-EQUIPMENT.container.annotated", { n: String(n) }));

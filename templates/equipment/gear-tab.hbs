@@ -20,6 +20,7 @@
       <span class="acks-extras-frame__rule-note acks-nums"{{#if eq.load.tip}} data-tooltip-text="{{eq.load.tip}}"{{/if}}>{{eq.load.label}}{{#if eq.load.state}} · {{eq.load.state}}{{/if}}</span>
     </div>
     <div class="acks-extras-frame__bar is-thin{{#if eq.load.tone}} is-{{eq.load.tone}}{{/if}}"{{#if eq.load.hint}} data-tooltip="{{eq.load.hint}}"{{/if}}><i style="width: {{eq.load.pct}}%"></i>{{#if eq.load.phantom}}<s style="left: {{eq.load.pct}}%; width: {{eq.load.phantom}}%"></s>{{/if}}{{#each eq.load.ticks}}<u style="left: {{this}}%"></u>{{/each}}</div>
+    {{#if eq.load.rider}}<div class="acks-extras-frame__hint"{{#if eq.load.rider.tip}} data-tooltip-text="{{eq.load.rider.tip}}"{{/if}}>{{eq.load.rider.line}}</div>{{/if}}
   </div>
 
   <section class="acks-extras-wset" aria-label="{{localize 'ACKS-EQUIPMENT.weaponSwitch.section'}}">
@@ -104,13 +105,13 @@
       <div class="acks-extras-frame__subhead"><span>{{kind.label}}</span>{{#if kind.note}}<span class="acks-extras-frame__subhead-note">{{kind.note}}</span>{{/if}}</div>
       {{#each kind.rows}}{{> "modules/acks-extras/templates/equipment/gear-row.hbs" this}}{{/each}}
       {{/each}}
-      {{#unless eq.carriedCount}}<div class="acks-extras-frame__hint">{{localize "ACKS-CHARACTER.equipment.nothingLoose"}}</div>{{/unless}}
+      {{#unless eq.carriedCount}}<div class="acks-extras-frame__hint">{{#if eq.creature}}{{localize "ACKS-MONSTERS.gear.empty"}}{{else}}{{localize "ACKS-CHARACTER.equipment.nothingLoose"}}{{/if}}</div>{{/unless}}
       {{#if eq.editable}}
       <div class="acks-extras-frame__actions">
-        <button type="button" class="acks-extras-frame__chip" data-action="itemCreate" data-type="weapon"><i class="fa-solid fa-plus" inert></i>{{localize "ACKS.items.Weapons"}}</button>
-        <button type="button" class="acks-extras-frame__chip" data-action="itemCreate" data-type="armor"><i class="fa-solid fa-plus" inert></i>{{localize "ACKS.items.Armors"}}</button>
-        <button type="button" class="acks-extras-frame__chip" data-action="itemCreate" data-type="item"><i class="fa-solid fa-plus" inert></i>{{localize "ACKS-CHARACTER.equipment.gear"}}</button>
-        <button type="button" class="acks-extras-frame__chip" data-action="itemCreate" data-type="money"><i class="fa-solid fa-plus" inert></i>{{localize "ACKS-CHARACTER.equipment.coin"}}</button>
+        <button type="button" class="acks-extras-frame__chip" data-action="gearCreate" data-type="weapon"><i class="fa-solid fa-plus" inert></i>{{localize "ACKS.items.Weapons"}}</button>
+        <button type="button" class="acks-extras-frame__chip" data-action="gearCreate" data-type="armor"><i class="fa-solid fa-plus" inert></i>{{localize "ACKS.items.Armors"}}</button>
+        <button type="button" class="acks-extras-frame__chip" data-action="gearCreate" data-type="item"><i class="fa-solid fa-plus" inert></i>{{localize "ACKS-CHARACTER.equipment.gear"}}</button>
+        <button type="button" class="acks-extras-frame__chip" data-action="gearCreate" data-type="money"><i class="fa-solid fa-plus" inert></i>{{localize "ACKS-CHARACTER.equipment.coin"}}</button>
       </div>
       {{/if}}
 
@@ -148,6 +149,7 @@
       {{/each}}
       {{/if}}
 
+      {{#unless eq.creature}}
       <div class="acks-extras-frame__rule is-spaced" data-mount-drop>
         <span class="acks-extras-frame__rule-title">{{localize "ACKS-CHARACTER.equipment.mount"}}</span>
         <span class="acks-extras-frame__rule-note">{{localize "ACKS-CHARACTER.equipment.mountNote"}}</span>
@@ -169,6 +171,7 @@
       {{else}}
       <div class="acks-extras-frame__hint" data-mount-drop>{{localize "ACKS-CHARACTER.equipment.onFoot"}}</div>
       {{/if}}
+      {{/unless}}
 
       <div class="acks-extras-frame__rule is-spaced">
         <span class="acks-extras-frame__rule-title">{{localize "ACKS-CHARACTER.equipment.stowed"}}</span>
@@ -177,6 +180,7 @@
       {{#each eq.stowed}}{{> "modules/acks-extras/templates/equipment/gear-row.hbs" this}}{{/each}}
       {{#unless eq.stowed.length}}<div class="acks-extras-frame__hint">{{#if eq.hasContainers}}{{localize "ACKS-CHARACTER.equipment.allWorn"}}{{else}}{{localize "ACKS-EQUIPMENT.wear.noContainers"}}{{/if}}</div>{{/unless}}
 
+      {{#unless eq.creature}}
       <div class="acks-extras-frame__rule is-spaced">
         <span class="acks-extras-frame__rule-title">{{localize "ACKS-CHARACTER.equipment.elsewhere"}}</span>
         <span class="acks-extras-frame__rule-note">{{localize "ACKS-CHARACTER.equipment.elsewhereNote"}}</span>
@@ -229,6 +233,7 @@
       </div>
       {{/each}}
       {{#unless eq.elsewhere.length}}<div class="acks-extras-frame__hint">{{localize "ACKS-CHARACTER.equipment.nowhere"}}</div>{{/unless}}
+      {{/unless}}
     </div>
   </div>
 </div>

@@ -6,7 +6,7 @@
  */
 
 import { MODULE_ID, FLAG_GEAR, VARIATION_TYPE, ANIMAL_TYPE } from "./constants.mjs";
-import { WEAR_SLOTS, HAND_SLOTS, slotCapacity, ITEM_TYPE, PHYSICAL_ITEM_TYPES, WIELDED_WEAPON, isNaturalMark } from "./vocab.mjs";
+import { WEAR_SLOTS, HAND_SLOTS, slotCapacity, ITEM_TYPE, PHYSICAL_ITEM_TYPES, ACTOR_TYPE, WIELDED_WEAPON, isNaturalMark } from "./vocab.mjs";
 import { containedInOf, quantityOf, isStackable, stackSignature } from "./storage-logic.mjs";
 import { getPath, setPath } from "./dotted-path.mjs";
 import { copyIdFor, createCopyBeside } from "./stack-copy.mjs";
@@ -56,6 +56,17 @@ export const isNaturalWeapon = (item, { ownerType = null } = {}) => {
   if (isNaturalMark(mark)) return true;
   const cost = Number(getPath(item, "system.cost"));
   return (ownerType === "monster" || ownerType === ANIMAL_TYPE) && mark !== WIELDED_WEAPON && (Number.isNaN(cost) || cost <= 0);
+};
+
+/**
+ * Whether an item is the body of the creature holding it: a natural weapon of
+ * an actor that is not a character. A character's own weapons are never its body.
+ * @param {object | null | undefined} actor
+ * @param {object | null | undefined} item
+ */
+export const isBodyWeapon = (actor, item) => {
+  const type = getPath(actor, "type");
+  return type !== ACTOR_TYPE.character && isNaturalWeapon(item, { ownerType: type });
 };
 
 /**

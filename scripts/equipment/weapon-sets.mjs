@@ -32,7 +32,7 @@ import { isThrownAway, recoverItem } from "./ammo.mjs";
 import { SWITCH_STEPS, switchCost, switchCostSource, switchWaivers, waiverEntitlement } from "./switch-costs.mjs";
 import { rowsSettled } from "./weapon-rows.mjs";
 import { forbiddenBy, conditionSet } from "../lib/conditions.mjs";
-import { containedIn, gearOf, stackCountOf } from "../lib/item-model.mjs";
+import { containedIn, gearOf, isBodyWeapon, stackCountOf } from "../lib/item-model.mjs";
 import { stackSignature } from "../lib/storage-logic.mjs";
 import { ACCESS_COSTS, ITEM_TYPE } from "../lib/vocab.mjs";
 import { makeLoc, unset } from "../lib/util.mjs";
@@ -139,7 +139,7 @@ export function slotChoices(actor, key) {
   const set = weaponSets(actor)[key] ?? { main: null, off: null, grip: null };
   const main = set.main ? actor.items.get(set.main) : null;
   const offBoth = Boolean(main) && handsOf(main).both;
-  const items = [...(actor?.items ?? [])];
+  const items = [...(actor?.items ?? [])].filter((i) => !isBodyWeapon(actor, i));
   return {
     main: items.filter((i) => i.id !== set.off && offered(i, "main")),
     off: offBoth ? [] : items.filter((i) => i.id !== set.main && offered(i, "off")),

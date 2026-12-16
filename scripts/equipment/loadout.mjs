@@ -16,7 +16,7 @@ import { occupiesHand } from "./overlays/shield-variants.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { abilityGrants } from "../lib/proficiency-strip.mjs";
 import { bearerLights, lightTypeOf } from "../lib/light.mjs";
-import { containedIn } from "../lib/item-model.mjs";
+import { containedIn, isBodyWeapon } from "../lib/item-model.mjs";
 import { netNumericChange } from "../lib/effect-scan.mjs";
 import { AC_CHANGE_PHASE } from "./grant-changes.mjs";
 
@@ -379,7 +379,8 @@ export function unarmouredACInForce(actor, loadout = getLoadout(actor)) {
 export function getLoadout(actor, opts = {}) {
   const budget = handBudget(actor);
   const isEq = (i) => (opts.overrides?.has(i.id) ? opts.overrides.get(i.id) : Boolean(i.system?.equipped));
-  const equippedWeapons = actor.items.filter((i) => i.type === ITEM_TYPE.weapon && isEq(i));
+  // A creature's own attacks are its body, never a weapon in its hands.
+  const equippedWeapons = actor.items.filter((i) => i.type === ITEM_TYPE.weapon && isEq(i) && !isBodyWeapon(actor, i));
   const equippedArmor = actor.items.filter((i) => i.type === ITEM_TYPE.armor && isEq(i));
 
   const shields = equippedArmor.filter(isShield);
