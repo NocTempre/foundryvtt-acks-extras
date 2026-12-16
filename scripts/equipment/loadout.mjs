@@ -214,7 +214,7 @@ function shieldsOf(loadout) {
 
 /**
  * The loadout the actor would hold with `pieces` taken off, or `loadout` itself where there are none.
- * @param {Actor} actor
+ * @param {Actor.Stored} actor
  * @param {Loadout} loadout
  * @param {Piece[]} pieces
  * @returns {Loadout}
@@ -226,7 +226,7 @@ function loadoutWithout(actor, loadout, pieces) {
 /**
  * The loadout the actor would hold with every suit, helmet and shield taken off,
  * or `loadout` itself where none is equipped.
- * @param {Actor} actor
+ * @param {Actor.Stored} actor
  * @param {Loadout} [loadout]
  * @returns {Loadout}
  */
@@ -246,7 +246,7 @@ function wornArmour(loadout) {
 
 /**
  * The armour class figures as core prepared them.
- * @param {Actor} actor
+ * @param {Actor.Stored} actor
  * @returns {{mod: number, value: number, naked: number}}
  */
 function acFigures(actor) {
@@ -257,7 +257,7 @@ function acFigures(actor) {
 /**
  * The net shift the pieces' own effects make to `key` in `phase` (`owned`) and
  * every other change makes (`rest`), replayed from the value before the phase.
- * @param {Actor} actor
+ * @param {Actor.Stored} actor
  * @param {string} key
  * @param {number} now the field's prepared value
  * @param {string} phase
@@ -282,7 +282,7 @@ function pieceChanges(actor, key, now, phase, pieces) {
 /**
  * The armour class the pieces' own effects write: a bonus a worn item carries on
  * the stored bonus (initial phase) or on the total (the final phase).
- * @param {Actor} actor
+ * @param {Actor.Stored} actor
  * @param {Piece[]} pieces
  * @returns {{mod: number, value: number, restValue: number}}
  */
@@ -335,7 +335,7 @@ export function shieldACInForce(actor, loadout = getLoadout(actor)) {
  * unarmoured figure, and the loadouts without the shields and without any
  * armour (null where nothing is equipped to take off), and the ids of the
  * shields whose own effects the shield's share takes off.
- * @param {Actor} actor
+ * @param {Actor.Stored} actor
  * @param {Loadout} [loadout]
  * @returns {{shield: number, shieldIds: string[], unarmoured: number, shieldless: Loadout | null, bare: Loadout | null}}
  */
@@ -355,7 +355,7 @@ export function acReadings(actor, loadout = getLoadout(actor)) {
  * The armour class with every suit, helmet and shield taken off: Dexterity,
  * the stored bonus and every part that holds with nothing worn. A creature
  * answers `ac.naked` as it stands.
- * @param {Actor} actor
+ * @param {Actor.Stored} actor
  * @param {Loadout} [loadout]
  * @returns {number}
  */
