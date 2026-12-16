@@ -508,7 +508,9 @@ get on screen. A gap is named, never passed over.
   `npm run analyze`, the gate's stage after `validate:lang`, fails a lint
   finding in a `.mjs` file the change writes that `eslint-suppressions.json`
   does not hold, and a type finding in a file that opens with `// @ts-check`,
-  as a new one must. `--tally` counts what is left. Run it from the root.
+  as a new one must. Over every file, `eslint.tree.config.mjs` fails a name
+  nothing binds and a broken import, with nothing recorded or waived. The release
+  workflow runs the stage too. `--tally` counts what is left. Run it from the root.
 - **Local live testing:** `C:\Proj\acks-rules\TEST_ENVIRONMENT.md` defines this
   machine's Foundry test server (URL, world, users, drive-it-by-API notes). It
   is machine-specific and LOCAL-ONLY — every developer defines their own, or

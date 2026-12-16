@@ -1,0 +1,40 @@
+{
+  "shared": [
+    "$", "AbortController", "AbortSignal", "ActiveEffect", "Actor", "ActorDelta", "ActorSheet", "Actors", "Adventure",
+    "AmbientLight", "AmbientSound", "Application", "ApplicationV2", "Audio", "AudioHelper", "Blob", "CONFIG", "CONST",
+    "CSS", "Card", "Cards", "ChatMessage", "ClientKeybindings", "ClientSettings", "ClipboardEvent", "Collection",
+    "Color", "Combat", "Combatant", "CombatantGroup", "Comment", "CompendiumCollection", "ContextMenu", "CustomEvent",
+    "DOMParser", "DOMPurify", "DataTransfer", "Dialog", "DialogV2", "DiceTerm", "Die", "DocumentCollection",
+    "DocumentFragment", "DocumentSheet", "DragEvent", "Draggable", "Drawing", "DrawingDocument", "Element",
+    "EmbeddedCollection", "Event", "File", "FileList", "FilePicker", "FileReader", "FocusEvent", "Folder",
+    "FormApplication", "FormData", "HTMLAnchorElement", "HTMLButtonElement", "HTMLCanvasElement", "HTMLDialogElement",
+    "HTMLElement", "HTMLFormElement", "HTMLImageElement", "HTMLInputElement", "HTMLSelectElement",
+    "HTMLTextAreaElement", "Handlebars", "Headers", "Hooks", "Image", "ImageData", "ImageHelper", "InputEvent",
+    "IntersectionObserver", "Item", "ItemSheet", "Items", "Journal", "JournalEntry", "JournalEntryPage",
+    "JournalSheet", "KeyboardEvent", "KeyboardManager", "Macro", "Macros", "MeasuredTemplate", "MouseEvent",
+    "MutationObserver", "Node", "NodeList", "Note", "NoteDocument", "OffscreenCanvas", "Option", "PIXI", "Playlist",
+    "PlaylistSound", "PointerEvent", "ProseMirror", "Range", "Ray", "Request", "ResizeObserver", "Response", "Roll",
+    "RollTable", "SVGElement", "Scene", "SearchFilter", "Selection", "Semaphore", "Setting", "SortingHelpers",
+    "Storage", "TableResult", "Tabs", "Text", "TextDecoder", "TextEditor", "TextEncoder", "Tile", "TileDocument",
+    "Token", "TokenDocument", "TouchEvent", "URL", "URLSearchParams", "User", "Users", "Wall", "WallDocument",
+    "WebSocket", "WheelEvent", "Worker", "XMLHttpRequest", "XMLSerializer", "alert", "atob", "btoa", "caches",
+    "cancelAnimationFrame", "canvas", "clearInterval", "clearTimeout", "confirm", "console", "createImageBitmap",
+    "crypto", "debounce", "document", "duplicate", "expandObject", "fetch", "fetchJsonWithTimeout", "flattenObject",
+    "foundry", "fromUuid", "fromUuidSync", "game", "getComputedStyle", "getDocumentClass", "getProperty",
+    "getTemplate", "getTexture", "hasProperty", "history", "indexedDB", "invertObject", "io", "isEmpty",
+    "isNewerVersion", "jQuery", "libWrapper", "loadTemplates", "loadTexture", "localStorage", "location",
+    "matchMedia", "mergeObject", "navigator", "performance", "prompt", "queueMicrotask", "randomID",
+    "readTextFromFile", "renderTemplate", "requestAnimationFrame", "requestIdleCallback", "saveDataToFile", "screen",
+    "sessionStorage", "setInterval", "setProperty", "setTimeout", "showdown", "srcExists", "structuredClone", "ui",
+    "window"
+  ],
+  "scripts": [
+    "ChatLog", "Region", "RegionDocument"
+  ],
+  "tools": [
+    "BroadcastChannel", "Buffer", "ByteLengthQueuingStrategy", "CompressionStream", "CountQueuingStrategy",
+    "DecompressionStream", "EventTarget", "MessageChannel", "MessagePort", "ReadableStream", "TextDecoderStream",
+    "TextEncoderStream", "TransformStream", "WritableStream", "acksExtras", "clearImmediate", "global", "process",
+    "setImmediate"
+  ]
+}

@@ -60,7 +60,7 @@ session reads a file under the paths above.
   waiver asked, no symbol left alone to dodge it, no wave waited for, no
   shape bent to the gate). Importer DECISIONS 2026-12-11.
 - **A feature's helper** is imported from the feature, never copied here; a
-  broken import name fails `audit-imports.mjs`.
+  broken import name fails `npm run analyze`.
 
 ## Where parallel sessions meet
 

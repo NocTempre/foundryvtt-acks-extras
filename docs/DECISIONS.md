@@ -21,7 +21,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - undated — [14. The site's stale sections, and the two guards that end them](DECISIONS-through-v11.14.5.md#14-the-sites-stale-sections-and-the-two-guards-that-end-them)
 - undated — [15. Domains at War: Battles is out of scope — interop, not resolution](DECISIONS-through-v11.14.5.md#15-domains-at-war-battles-is-out-of-scope--interop-not-resolution)
 - undated — [16. The importer joins — RESOLVED (2026-09-01)](DECISIONS-through-v11.14.5.md#16-the-importer-joins--resolved-2026-09-01) — superseded in part by "2026-11-13 — Only what the module and the current system write is served"
-- undated — [17. A free variable fails validate (2026-09-17)](DECISIONS-through-v11.14.5.md#17-a-free-variable-fails-validate-2026-09-17)
+- undated — [17. A free variable fails validate (2026-09-17)](DECISIONS-through-v11.14.5.md#17-a-free-variable-fails-validate-2026-09-17) — superseded in part by "2026-12-16 — ESLint holds the whole tree's names, and two home-made checks go"
 - undated — [18. A guide links another by its file, and the site re-points the link (2026-10-01)](DECISIONS-through-v11.14.5.md#18-a-guide-links-another-by-its-file-and-the-site-re-points-the-link-2026-10-01)
 - undated — [19. The settings reference names every feature that registers a setting (2026-10-01)](DECISIONS-through-v11.14.5.md#19-the-settings-reference-names-every-feature-that-registers-a-setting-2026-10-01)
 - undated — [20. Prose names a compendium pack only while the manifest declares it (2026-10-01)](DECISIONS-through-v11.14.5.md#20-prose-names-a-compendium-pack-only-while-the-manifest-declares-it-2026-10-01)
@@ -1142,6 +1142,21 @@ The owner: "Asked for static analysis tools and coverage using the mature toolin
 **Measured.** Of 1,501 commits since 2026-11-28, 17 add such a script and would have had to say so, the coverage script's and `gate.mjs`'s among them.
 
 **Cost.** The tool checks that the statement is made, not that it is true, and does not see lines added to a script that exists. `tools/importer/` is outside it. Home-made checks from before this date still stand.
+
+## 2026-12-16 — ESLint holds the whole tree's names, and two home-made checks go
+
+The owner, asked whether to replace the older home-made checks: "Start replacing". This supersedes the script of "17. A free variable fails validate" and the `audit-imports.mjs` line of the entry that put it in validate.
+
+**Ruled.**
+
+- **`analysis/eslint.tree.config.mjs`** runs `no-undef` and `eslint-plugin-import-x` (`named`, `default`, `namespace`, `export`, `no-unresolved`) over `scripts/`, `tools/`, `.claude/` and `analysis/`, inside `npm run analyze`. It records no finding and ignores disable comments. `free-variables.mjs`, its two lists and `audit-imports.mjs` are deleted. The globals are in `analysis/globals.json`, without the language's own and CommonJS's.
+- **The release workflow runs `npm run analyze`**, on Node 22, because it ran the two scripts through `validate`.
+
+**Why now.** Entry 17 rejected ESLint because the repository had no lint step. It has had one since today.
+
+**Measured.** Of 15 planted faults the scripts caught 9 and ESLint 14: also an import through `export *`, a namespace's missing member, a missing default, and a missing file, imported statically or dynamically. Neither sees a missing name taken from a dynamic import. The tree has no finding, and the run takes about 15 s.
+
+**Cost.** `npm run validate` alone no longer holds names, and the check needs `npm ci --prefix analysis`.
 
 ## 2026-12-16 — Unit-test coverage is a c8 report on demand, and gates nothing — SUPERSEDED 2026-12-16 IN PART
 

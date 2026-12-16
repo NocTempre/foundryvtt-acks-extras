@@ -190,7 +190,7 @@ if (errors.length) {
 console.log(`  ok: every registry read is declared (${declared.size} document(s)); no i18n path conflicts`);
 
 /* §1–§4b run in this process: the declared-table gate (§1–§3), the i18n
-   leaf/parent check (§4) and the spec rules (§4b). §5–§11 are
+   leaf/parent check (§4) and the spec rules (§4b). §5–§10e are
    processes of their own. Each reads the repository and none reads what
    another writes, so they are listed here and run side by side below, every
    one to its end. §12 runs in this process just before them and only reports. */
@@ -208,17 +208,6 @@ apart.push([path.join(ROOT, "tools", "importer", "validate-extra.mjs")]);
    already covers this; that is only true while this chain is here. */
 apart.push([path.join(ROOT, "docs", "site", "tools", "sync.mjs")]);
 
-/* --- 7. Free variables in the runtime and the tooling ----------------------
-   An identifier no enclosing scope binds. `node --check` (§1) parses and is
-   satisfied, because a free variable is legal JavaScript that throws only
-   when its line is reached — so the defect ships inside an uncalled branch
-   and dies in a world. Node's bundled acorn is reachable only behind
-   `--expose-internals`, which NODE_OPTIONS refuses, so it arrives by one
-   re-exec per tree. */
-for (const [dir, allow] of [["scripts", "free-variables-browser.json"], ["tools", "free-variables-node.json"]]) {
-  apart.push(["--expose-internals", path.join(ROOT, "tools", "free-variables.mjs"), path.join(ROOT, dir), `--allow=${path.join(ROOT, "tools", allow)}`]);
-}
-
 /* --- 8. Every ruledata read has a producer --------------------------------
    §1–3 prove a read is declared; a declaration nothing keeps is the same
    always-null reader arriving one step later. `validate-producers.mjs` proves
@@ -230,8 +219,9 @@ apart.push([path.join(ROOT, "tools", "validate-producers.mjs")]);
    §6 holds prose to the macro pack's names; `validate-macro-names.mjs` holds
    the language strings, the strings and the comments in scripts/ and the pack
    documents' own fields to them. It reads a script's strings and comments
-   from a parse, so it re-execs behind `--expose-internals` as §7 does. Where
-   git has no history of the pack source to read, as in a shallow checkout, it
+   from a parse by Node's bundled acorn, reachable only behind
+   `--expose-internals`, which NODE_OPTIONS refuses, so it re-execs. Where git
+   has no history of the pack source to read, as in a shallow checkout, it
    prints a note and passes. */
 apart.push(["--expose-internals", path.join(ROOT, "tools", "validate-macro-names.mjs")]);
 
@@ -241,14 +231,14 @@ apart.push(["--expose-internals", path.join(ROOT, "tools", "validate-macro-names
    other file to seven rules (imports, literals, closure, agreement, book-roles,
    book-imports, book-manifest) against `tools/importer/silo-baseline.json`,
    which only shrinks. It parses
-   with the same bundled acorn as §7, so it re-execs behind `--expose-internals`. */
+   with the same bundled acorn as §9, so it re-execs behind `--expose-internals`. */
 apart.push(["--expose-internals", path.join(ROOT, "tools", "importer", "check-silos.mjs")]);
 
 /* --- 10b. The importer ratchet only shrinks --------------------------------
    `tools/importer/ratchet.jsonl` lists the code that still reads a book outside
    a source adapter; `check-ratchet.mjs` fails a read it does not list and a row
    whose reads have gone (`read`, `stale`). Its diff rules run in the commit
-   tool, which has a base. It parses with the same bundled acorn as §7. */
+   tool, which has a base. It parses with the same bundled acorn as §9. */
 apart.push(["--expose-internals", path.join(ROOT, "tools", "importer", "check-ratchet.mjs")]);
 
 /* --- 10c. Each lang root is one block -------------------------------------
@@ -260,7 +250,7 @@ apart.push([path.join(ROOT, "tools", "lang-groups.mjs")]);
    `tools/importer/write-contract.json` names, per sub-type the importer
    creates, the files that write it and the fields set some other way;
    `check-write-contract.mjs` fails a field neither covers and a table row the
-   code no longer agrees with. It parses with the same bundled acorn as §7. */
+   code no longer agrees with. It parses with the same bundled acorn as §9. */
 apart.push(["--expose-internals", path.join(ROOT, "tools", "importer", "check-write-contract.mjs")]);
 
 /* --- 10e. Every key under a `cookbook` flag is a key of the source stamp ---
@@ -268,14 +258,8 @@ apart.push(["--expose-internals", path.join(ROOT, "tools", "importer", "check-wr
    `check-source-stamp.mjs` fails a key it does not list, a stamp literal
    carrying `id` outside the builder and a retiring key written, the last two
    past `tools/importer/source-stamp-baseline.json`, which only shrinks. It
-   parses with the same bundled acorn as §7. */
+   parses with the same bundled acorn as §9. */
 apart.push(["--expose-internals", path.join(ROOT, "tools", "importer", "check-source-stamp.mjs")]);
-
-/* --- 11. Every named import exists in the module it names -----------------
-   A wrong name throws at load in the browser and nowhere else; `node --check`
-   (§1) parses an import it cannot resolve and is satisfied. A failure here
-   fails validation. */
-apart.push([path.join(ROOT, "tools", "audit-imports.mjs")]);
 
 {
   const { sideBySide } = await import("./side-by-side.mjs");

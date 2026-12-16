@@ -30,7 +30,7 @@ const rulesOf = (configs) => {
 };
 
 const CONTRADICTED = {
-  // free-variables.mjs and the type check resolve names, with Foundry's globals known.
+  // eslint.tree.config.mjs holds it over every file, with Foundry's globals known.
   "no-undef": "off",
   // no-useless-assignment refuses the starting value this one asks for.
   "init-declarations": "off",

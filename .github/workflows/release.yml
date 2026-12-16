@@ -137,6 +137,19 @@ jobs:
       - name: Run logic tests
         run: npm run test --if-present
 
+      # The names check and the type check over the whole tree. The tools are
+      # installed apart (`analysis/`, left out of the zip) and need a later Node
+      # than the build, so the packs are built before the switch.
+      - name: Setup Node for static analysis
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Static analysis
+        run: |
+          npm ci --prefix analysis
+          npm run analyze
+
       - name: Verify every declared pack exists
         run: |
           node -e '
