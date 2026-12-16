@@ -84,7 +84,9 @@ export const GEAR_TAB_TEMPLATES = Object.freeze(["gear-tab", "gear-row"].map((n)
 /** The suffix of the system's own word (`ACKS.EncumbranceTitle.*`) for each load state the Load note names. */
 const SYSTEM_LOAD_WORD = Object.freeze({ unencumbered: "Unencumbered", light: "Low", loaded: "Medium", heavy: "High", overburdened: "Overburdened" });
 
-/** What a row says under its name: damage for a weapon, AC for armour, worth for coin, weight for goods. * @param {Item.Stored} item
+/**
+ * What a row says under its name: damage for a weapon, AC for armour, worth for coin, weight for goods.
+ * @param {Item.Stored} item
  * @param {Held | null} held
  * @returns {string}
  */
@@ -100,7 +102,9 @@ function lineOf(item, held) {
   return parts.filter(Boolean).join(" · ");
 }
 
-/** `{lightId: "x"}` → `data-light-id="x"`: the attributes the sheet's action reads back off `dataset`. * @param {Record<string, unknown>} data
+/**
+ * `{lightId: "x"}` → `data-light-id="x"`: the attributes the sheet's action reads back off `dataset`.
+ * @param {Record<string, unknown>} data
  * @returns {string}
  */
 const attrsOf = (data) =>
@@ -108,7 +112,9 @@ const attrsOf = (data) =>
     .map(([k, v]) => `data-${k.replaceAll(/[A-Z]/g, (m) => `-${m.toLowerCase()}`)}="${foundry.utils.escapeHTML(String(v))}"`)
     .join(" ");
 
-/** One control on a row. `data` becomes `data-*` attributes the sheet's action reads. * @param {string} action
+/**
+ * One control on a row. `data` becomes `data-*` attributes the sheet's action reads.
+ * @param {string} action
  * @param {string} icon
  * @param {string} title
  * @param {Record<string, unknown>} [data]
@@ -117,7 +123,9 @@ const attrsOf = (data) =>
  */
 const ctl = (action, icon, title, data = {}, cls = "") => ({ action, icon, title, cls, attrs: attrsOf(data) });
 
-/** One of an item's run presses as a state control: its uuid is the one attribute the sheet's action reads, and a press that is off says so to assistive technology. * @param {RunPress} press
+/**
+ * One of an item's run presses as a state control: its uuid is the one attribute the sheet's action reads, and a press that is off says so to assistive technology.
+ * @param {RunPress} press
  * @returns {Ctl}
  */
 const runPressCtl = (press) => {
@@ -150,12 +158,16 @@ function equipTitle(item, plain, one) {
   return rest === null ? game.i18n.localize(plain) : game.i18n.format(one, { rest: String(rest) });
 }
 
-/** The mode of a weapon's attack row, `melee` or `missile`: the part of its roll id (`atk:<mode>`) after the colon. * @param {Item.Stored} item
+/**
+ * The mode of a weapon's attack row, `melee` or `missile`: the part of its roll id (`atk:<mode>`) after the colon.
+ * @param {Item.Stored} item
  * @returns {"melee" | "missile"}
  */
 const attackKeyOf = (item) => (getPath(item, "system.melee") || !getPath(item, "system.missile") ? "melee" : "missile");
 
-/** A figure as a tooltip prints it: at most two decimals, no trailing zeros. * @param {number} n
+/**
+ * A figure as a tooltip prints it: at most two decimals, no trailing zeros.
+ * @param {number} n
  * @returns {string}
  */
 const shown = (n) => String(Math.round(Number(n) * 100) / 100);
@@ -269,8 +281,8 @@ function rowControls(actor, item, loadout, lights, run = null) {
   if (canSplit(item)) state.push(ctl("splitStack", "fa-solid fa-scissors", loc("equipment.split")));
   else if (offersCount(item) && (stackCountOf(item) ?? 0) > 1) state.push(ctl("divideStack", "fa-solid fa-scissors", game.i18n.localize("ACKS-LIB.stack.divide")));
   if ("favorite" in item.system) {
-    const favorite = Boolean(getPath(item, "system.favorite"));
-    state.push(ctl("itemFavorite", favorite ? "fa-solid fa-star" : "fa-regular fa-star", game.i18n.localize(favorite ? "ACKS.items.RemoveFromFavorites" : "ACKS.items.AddToFavorites"), {}, favorite ? "is-on" : ""));
+    const on = getPath(item, "system.favorite");
+    state.push(ctl("itemFavorite", on ? "fa-solid fa-star" : "fa-regular fa-star", game.i18n.localize(on ? "ACKS.items.RemoveFromFavorites" : "ACKS.items.AddToFavorites"), {}, on ? "is-on" : ""));
   }
   keep.push(ctl("itemEdit", "fa-solid fa-pen-to-square", game.i18n.localize("ACKS.Edit")));
   keep.push(ctl("itemDelete", "fa-solid fa-trash", game.i18n.localize("ACKS.Delete")));
@@ -288,7 +300,9 @@ function rowControls(actor, item, loadout, lights, run = null) {
  */
 export const canSetDown = (actor, item) => Boolean(actor?.isOwner) && !actor?.isToken && !containedIn(item);
 
-/** The container header's own controls: fold, the lock, pick and bash, empty, set down. * @param {Actor.Stored} actor
+/**
+ * The container header's own controls: fold, the lock, pick and bash, empty, set down.
+ * @param {Actor.Stored} actor
  * @param {ContainerReport} report
  * @returns {Ctl[]}
  */
@@ -326,7 +340,9 @@ function tipHow(item, held) {
   return { attackType: attackTypeOfRow(item, key), damageMode: key === "melee" ? held.mode : null };
 }
 
-/** One gear row. A container row carries its contents and its capacity bar. * @param {Actor.Stored} actor
+/**
+ * One gear row. A container row carries its contents and its capacity bar.
+ * @param {Actor.Stored} actor
  * @param {Item.Stored} item
  * @param {RowContext} ctx
  * @param {number} [depth]
@@ -459,14 +475,14 @@ export function groundRowOf(actor, provider, items, { stored = [], bystander = f
    */
   const factsOf = (list, viewerUuid) =>
     pileRowFacts({
-      flag,
+      flag: /** @type {{ownerUuid: string, containerName: string}} */ (flag),
       items: list.map((i) => ({
         name: i.name,
         quantity: stackCountOf(i) ?? 1,
         ownerUuid: api?.ownerOf?.(i)?.uuid ?? null,
         setDown: i.getFlag?.(MODULE_ID, SET_DOWN_FLAG) ?? null,
       })),
-      viewerUuid,
+      viewerUuid: /** @type {string} */ (viewerUuid),
     });
   const lines = pileLines(actor, provider, stored, reaches);
   const listed = lines.map((l) => `${l.name} ×${l.qty}`).join(" · ");

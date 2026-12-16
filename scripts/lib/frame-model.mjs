@@ -400,7 +400,7 @@ export function slotBadge(key, use, source, loc) {
 export function bridgeHands(places) {
   const both = places.find((p) => p.key === "bothHands");
   const rest = places.filter((p) => p.key !== "bothHands");
-  if (!both?.rows?.length) return rest;
+  if (!both?.rows.length) return rest;
   const main = rest.find((p) => p.key === "mainHand");
   const off = rest.find((p) => p.key === "offHand");
   if (!main || !off) return [...rest, both];

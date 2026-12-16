@@ -129,7 +129,7 @@ export const GEAR_TAB_VIEW_ACTIONS = Object.freeze(["placeOpen", "placeFold", "c
 /** @type {Record<string, GearAction>} The Equipment tab's handlers, keyed by their `data-action` names. Each is invoked by AppV2 with the sheet as `this`. */
 export const GEAR_TAB_ACTIONS = {
   itemEdit(_event, target) {
-    gearItemOf(this, target)?.sheet?.render(true);
+    void gearItemOf(this, target)?.sheet?.render(true);
   },
 
   async itemDelete(_event, target) {
@@ -302,7 +302,7 @@ export const GEAR_TAB_ACTIONS = {
   companionOpen(_event, target) {
     const slot = companionSlotOf(this, target);
     const found = slot && /** @type {CompanionSlot[]} */ (companionSlots(this.actor)).find((s) => s.item.id === slot.item.id && s.index === slot.index);
-    found?.companion?.sheet?.render(true);
+    void found?.companion?.sheet?.render(true);
   },
 
   async companionChoose(_event, target) {
@@ -316,7 +316,7 @@ export const GEAR_TAB_ACTIONS = {
   },
 
   placeOpen(_event, target) {
-    placeOf(target)?.sheet?.render(true);
+    void placeOf(target)?.sheet?.render(true);
   },
 
   async placeDeposit(_event, target) {
@@ -358,7 +358,7 @@ export const GEAR_TAB_ACTIONS = {
   },
 
   mountOpen() {
-    mountOf(this.actor)?.sheet?.render(true);
+    void mountOf(this.actor)?.sheet?.render(true);
   },
 
   async mountDismount() {
