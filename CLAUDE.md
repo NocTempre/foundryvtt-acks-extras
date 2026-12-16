@@ -42,6 +42,10 @@ chores).
   spec before it ships (`.claude/rules/live-testing.md`).
 - Any change a user can see → read `.claude/rules/ui-layout.md`, "Design before build", first.
 - Offloading work to a script or a local model → read `.claude/rules/delegation.md` first.
+- **Published tools measure, ours present.** The owner: "I want the content to use
+  tools, consuming/presenting/dispatching can be new scripts/llm work". Code is
+  measured by standard tools "on strict setting"; a script of ours that measures is
+  "the nogo", asked for or not. `acks-commit` asks a new script for its source tool.
 - **A check is used and thrown away; a document waits for the owner's ask.**
   The owner: "I said STOP WASTE producing more". The check that shows a change
   works is written in scratch, run, reported by its output and deleted. No new

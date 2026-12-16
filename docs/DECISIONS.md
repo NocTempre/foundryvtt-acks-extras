@@ -1127,6 +1127,22 @@ The owner: "Even style static analysis should be run. Full variable typing. Basi
 
 **Cost.** A finding is counted, not located, so a new one passes where the same change fixes another of the same rule in the same file. Lint reads only the files a change writes, so a better type in one file can raise a count in a file that imports it and the next change there pays for it; the clean-up records those importers again. Most commits written the way December's were would now be refused.
 
+## 2026-12-16 — Published tools measure the code; scripts of ours consume, present and dispatch
+
+The owner: "Asked for static analysis tools and coverage using the mature tooling and instead started building custom scripts to mock that behavior." "The report can have it's own UI, but the tool should be standard tooling on strict setting". "Said another way, I want the content to use tools, consuming/presenting/dispatching can be new scripts/llm work". Of a script that measures by itself, on approval: "no that's the part that's the nogo".
+
+**What was found.** The coverage brief quoted the ruling and then listed outputs c8 does not print, so the script was the only way to meet it (the coverage entries below). The ruling stood in that brief and under "Rejected" in the static-analysis entry above, which nobody reads before writing code. The commit tool held new suites and documents to an ask and did not look at a new script.
+
+**Ruled.**
+
+- **What measures code is a published tool at its strictest, and no ask lifts that** (`CLAUDE.md`, "Published tools measure"). What reads, shows or dispatches its findings may be a new script or a model's work. The session board's coverage panel, which sums c8's figures by folder, stays; `coverage.mjs`, which counted lines itself, went.
+- **`acks-commit` refuses a change that adds a script** under `tools/`, `analysis/` or `.claude/` until `"script"` and the commit message say which tool its content comes from and what it does with it. `"asked"` does not serve: the coverage change held a true ask, for a report.
+- **`analysis/gate.mjs` stays.** It dispatches ESLint and the type check and tallies what they print.
+
+**Measured.** Of 1,501 commits since 2026-11-28, 17 add such a script and would have had to say so, the coverage script's and `gate.mjs`'s among them.
+
+**Cost.** The tool checks that the statement is made, not that it is true, and does not see lines added to a script that exists. `tools/importer/` is outside it. Home-made checks from before this date still stand.
+
 ## 2026-12-16 — Unit-test coverage is a c8 report on demand, and gates nothing — SUPERSEDED 2026-12-16 IN PART
 
 The owner: "Is a static code analysis part of the must-use tools? That should definitely be added in addition to unit tests and tests coverage report." and "Why are you writing an analyzer? These should be already mature tools".

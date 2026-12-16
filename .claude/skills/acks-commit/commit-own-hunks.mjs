@@ -89,6 +89,9 @@
  *            importer ratchet's `parse` rule, and not its `touch` or `grow` rules, which
  *            nothing stands down (importer DECISIONS 2026-12-11).
  *            `postgate` holds a landed topic's commits to the same rules
+ *   script  for a new tool script: the published tool its content comes from and what the script
+ *            does with it (reads, shows, dispatches). One that measures by itself is never added.
+ *            Held in the commit message as `asked` is, and `asked` does not serve for it
  *
  * Exit status: 0 done, 1 refused, 2 usage, 3 the base moved (gate again), 4 the shared index
  * holds another session's staging (wait for its commit), 5 the landing lease was still held
@@ -104,7 +107,9 @@ import { acquire, holds } from "./lease.mjs";
 
 const EXIT = { refused: 1, usage: 2, movedBase: 3, peerStaging: 4, leaseHeld: 5 };
 /** The keys change.json accepts; any other is refused, since a key the tool ignores commits less than the change says. */
-const CHANGE_KEYS = ["files", "added", "removed", "mode", "mine", "leave", "adopt", "gate", "carry", "expect", "link", "tooling", "timeoutMinutes", "asked"];
+const CHANGE_KEYS = ["files", "added", "removed", "mode", "mine", "leave", "adopt", "gate", "carry", "expect", "link", "tooling", "timeoutMinutes", "asked", "script"];
+/** The keys whose words the commit message holds too. */
+const QUOTES = ["asked", "script"];
 /**
  * Paths whose added lines are checks and documents. `CHANGELOG.md` is
  * compiled, the site under `docs/site/` is code, and `docs/releases/` holds
@@ -112,6 +117,12 @@ const CHANGE_KEYS = ["files", "added", "removed", "mode", "mine", "leave", "adop
  * ceiling and waits for no ask; the harness beside it has both.
  */
 const UPKEEP = /^(tools\/(.*\/)?test-[^/]*$|tools\/toolchain-tests\/|tools\/e2e\/(?!.*\.spec\.mjs$)|docs\/(?!site\/|releases\/)|(?!CHANGELOG\.md$)[^/]+\.md$)/;
+/**
+ * Tool scripts, the work a published tool may already do. A published tool's
+ * own config and a type declaration are not, and neither is `tools/importer/`, which reads
+ * the books and has no published counterpart; `UPKEEP` holds the suites.
+ */
+const TOOL_SCRIPT = /^(?:tools|analysis|\.claude)\/(?!importer\/|pack-data|.*\.(?:config|spec)\.[cm]?js$|.*\.d\.ts$).*\.(?:[cm]?[jt]s|py|sh|ps1)$/u;
 /** The standing budget, read from the tree a change commits. A repository without one has none. */
 const BUDGET_FILE = ".claude/skills/acks-commit/upkeep-budget.json";
 /**
@@ -249,7 +260,11 @@ function readChange({ resolved = true } = {}) {
     const taken = JSON.parse(fs.readFileSync(at("record.json"), "utf8")).paths;
     if (taken) ({ files, added } = taken);
   }
-  if (raw.asked !== undefined && (typeof raw.asked !== "string" || !raw.asked.trim())) refuse(`"asked" quotes the owner's words, as a string`, EXIT.usage);
+  const quoted = /** @type {Record<string, unknown>} */ (raw);
+  for (const key of QUOTES) {
+    const words = quoted[key];
+    if (words !== undefined && (typeof words !== "string" || !words.trim())) refuse(`"${key}" is words the commit message holds too, as a string`, EXIT.usage);
+  }
   const modeOnly = Object.keys(modes).filter((f) => !(f in files) && !added.includes(f));
   const all = [...Object.keys(files), ...added, ...removed, ...modeOnly].sort();
   return {
@@ -268,7 +283,8 @@ function readChange({ resolved = true } = {}) {
     link: raw.link ?? ["node_modules", "analysis/node_modules"],
     tooling: raw.tooling ? new RegExp(raw.tooling) : GATE_TOOLING,
     timeoutMs: (raw.timeoutMinutes ?? 30) * 60_000,
-    asked: raw.asked ?? null,
+    asked: quoted["asked"] ?? null,
+    script: quoted["script"] ?? null,
   };
 }
 
@@ -368,6 +384,20 @@ function refuseUpkeep(from, to, asked) {
 }
 
 /**
+ * Refuse a change that adds a tool script where change.json does not say which
+ * published tool its content comes from. A renamed script is not a new one.
+ *
+ * @param {string} from
+ * @param {string} to
+ * @param {string | null} script
+ */
+function refuseScripts(from, to, script) {
+  if (script) return;
+  const born = git(["diff", "--name-only", "--find-renames", "--diff-filter=A", from, to]).split("\n").filter((file) => TOOL_SCRIPT.test(file) && !UPKEEP.test(file));
+  if (born.length) refuse(`the change adds ${born.length} new tool script(s): ${born.join(", ")}. A script may read, show or dispatch what a published tool finds, and never measures in a tool's place (CLAUDE.md, "Sizing the task"). Say under "script" in change.json, and in the commit message, which tool its content comes from and what it does with it. One that measures by itself is dropped for a published tool's config, reporters and plugins; no ask lifts that`);
+}
+
+/**
  * Refuse a change that adds more net comment lines to `scripts/` than its code
  * earns, naming the longest blocks it adds. A comment moved between files nets
  * to nothing, and a line that only types something is not counted. `asked`
@@ -435,7 +465,7 @@ function refuseRatchet(from, to, { asked }) {
 }
 
 /** The quote keys of a change that the commit message text does not hold, whatever its line breaks. */
-const unheldQuotes = (change, text) => ["asked"].filter((key) => change[key] && !holdsAsk(text, change[key]));
+const unheldQuotes = (change, text) => QUOTES.filter((key) => change[key] && !holdsAsk(text, change[key]));
 
 /**
  * The working tree's zero-context hunks against HEAD for one text file.
@@ -914,11 +944,12 @@ function build({ shared = false } = {}) {
   const changed = changedPaths("HEAD", tree).sort();
   if (JSON.stringify(changed) !== JSON.stringify(change.all)) refuse(`the tree changes [${changed.join(", ")}] and change.json names [${change.all.join(", ")}]`);
   refuseUpkeep("HEAD", tree, change.asked);
+  refuseScripts("HEAD", tree, change.script);
   refuseComments("HEAD", tree, change.asked);
   refuseRatchet("HEAD", tree, change);
   // The owner's words are quoted where git keeps them, so a later reader can find who asked for what.
   const unheld = unheldQuotes(change, fs.existsSync(at("commit-msg.txt")) ? fs.readFileSync(at("commit-msg.txt"), "utf8") : "");
-  if (unheld.length) refuse(`change.json quotes the owner's words under ${unheld.map((k) => `"${k}"`).join(" and ")} and commit-msg.txt does not hold them; quote them in the commit message too`);
+  if (unheld.length) refuse(`change.json gives words under ${unheld.map((k) => `"${k}"`).join(" and ")} and commit-msg.txt does not hold them; write them in the commit message too`);
   return { tree, head: revParse("HEAD"), leftOut, linesLeft };
 }
 
@@ -1294,10 +1325,11 @@ async function postgate() {
   // A topic's commits are made by hand in its worktree, so its landing is where they are counted.
   const base = git(["merge-base", "HEAD", sha]).trim();
   refuseUpkeep(base, sha, change.asked);
+  refuseScripts(base, sha, change.script);
   refuseComments(base, sha, change.asked);
   refuseRatchet(base, sha, change);
   const unheld = unheldQuotes(change, git(["log", "--format=%B", `${base}..${sha}`]));
-  if (unheld.length) refuse(`change.json quotes the owner's words under ${unheld.map((k) => `"${k}"`).join(" and ")} and no commit message from ${base.slice(0, 8)} to ${sha.slice(0, 8)} holds them`);
+  if (unheld.length) refuse(`change.json gives words under ${unheld.map((k) => `"${k}"`).join(" and ")} and no commit message from ${base.slice(0, 8)} to ${sha.slice(0, 8)} holds them`);
   freshClone(change, sha, null);
   let run;
   GATE_BASE = base;

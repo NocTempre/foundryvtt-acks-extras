@@ -37,6 +37,12 @@ repo's own voice (`git log` shows it), and `change.json`:
   its ceiling in `upkeep-budget.json` whatever is quoted: delete what is
   finished, or raise the ceiling in the same change with the owner's ask.
   Where it names a lower ceiling to set, set it and run again.
+- **A new tool script says where its content comes from**, under `"script"` and
+  in the commit message: the published tool, and what the script does with its
+  output (reads, shows, dispatches). One that measures by itself is never added,
+  and no ask lifts that. The tool reads `tools/`, `analysis/` and `.claude/`,
+  not a config file or `tools/importer/`, and does not see lines added to a
+  script that exists (`CLAUDE.md`, "Published tools measure").
 - **New comments under `scripts/` are held to the code they come with**: 20
   net lines, or one for every three lines of code where that is more. A line
   that only types something (`@param {T} name`, `@type {T}`, `// @ts-check`)

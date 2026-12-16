@@ -268,12 +268,6 @@ unread, waiting on the domain work that would give them somewhere to be spent.
 
 ---
 
-## The free-variable gate, family-wide
-
-`tools/free-variables.mjs` (DECISIONS §17) is started from `validate-extra`.
-Once a release has proven the gate on the Node version CI runs, `validate.mjs`
-calls it itself.
-
 ## Printed option lists are imported
 
 The lists of options a page prints still ship as lang labels, as named row sets
