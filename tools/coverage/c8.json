@@ -1,0 +1,11 @@
+{
+  "experimental-monocart": true,
+  "all": true,
+  "src": ["scripts"],
+  "include": ["scripts/**/*.mjs"],
+  "exclude": ["**/vendor/**"],
+  "extension": [".mjs"],
+  "reporter": ["json-summary", "lcovonly", "html", "text-summary"],
+  "reports-dir": "aia-tmp/coverage",
+  "temp-directory": "aia-tmp/coverage/raw"
+}

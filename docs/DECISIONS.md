@@ -1127,7 +1127,7 @@ The owner: "Even style static analysis should be run. Full variable typing. Basi
 
 **Cost.** A finding is counted, not located, so a new one passes where the same change fixes another of the same rule in the same file. Lint reads only the files a change writes, so a better type in one file can raise a count in a file that imports it and the next change there pays for it; the clean-up records those importers again. Most commits written the way December's were would now be refused.
 
-## 2026-12-16 — Unit-test coverage is a c8 report on demand, and gates nothing
+## 2026-12-16 — Unit-test coverage is a c8 report on demand, and gates nothing — SUPERSEDED 2026-12-16 IN PART
 
 The owner: "Is a static code analysis part of the must-use tools? That should definitely be added in addition to unit tests and tests coverage report." and "Why are you writing an analyzer? These should be already mature tools".
 
@@ -1138,3 +1138,16 @@ The owner: "Is a static code analysis part of the must-use tools? That should de
 - **It runs on demand and at a release** (`acks-release`), shows on the session board, and blocks nothing: no threshold was ruled. It stays out of the commit gate, which holds a lease other sessions wait on.
 
 **Measured.** A run takes 360 s against 64 s plain. `tools/importer/test-wall-trace.mjs` alone takes 342 s covered against 34 s, likely V8's block counters in the tracer's pixel loops (not profiled). Turning off the optimising compilers or inlining did not help, and running that suite uncounted would drop what it covers, so it is left.
+
+## 2026-12-16 — Coverage counts code lines only, from tool configuration and no script of ours
+
+The owner, on the first report: "I don't know any coverage that would consider comment lines either total or covered." and "Why are you using a custom script? All these languages are mature and have analysis tools". Both are new against the entry above, which took c8's count as it came and wrapped c8 in a script.
+
+**Ruled.**
+
+- **The count** is c8's Monocart mode, which leaves out comments, blank lines and lines that only close or continue a statement.
+- **The tools** are c8 run from `tools/coverage/c8.json` and, for the lines a release added, `diff-cover`. `coverage.mjs` is deleted. The session board sums c8's per-file summary by folder, since no report of either tool gives folder figures as data.
+
+**Cost.** Nothing now says that a file changed while the suites ran or that a suite failed; the run's exit status carries the second. `diff-cover` is a Python package, installed once per machine.
+
+**Measured.** 49.34% of 134,368 lines on 2026-12-16, against 41.9% when assessed: that count wanted every character of a line run. The run took 614 s on a shared machine, 64 s of it writing the report.

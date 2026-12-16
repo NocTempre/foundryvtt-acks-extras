@@ -5,10 +5,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "coverage": "node coverage.mjs"
+    "coverage": "cd ../.. && c8 --config tools/coverage/c8.json node tools/run-tests.mjs"
   },
   "dependencies": {
-    "c8": "10.1.3"
+    "c8": "10.1.3",
+    "monocart-coverage-reports": "2.13.2"
   },
   "overrides": {
     "glob": "14.0.9",

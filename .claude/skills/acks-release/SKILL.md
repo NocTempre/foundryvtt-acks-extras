@@ -203,11 +203,14 @@ the full pipeline (build + validate, no publish) is available anytime:
     `gh release view` instead and note it.
 11. **Coverage, a figure and never a gate.** With no gate, walk or analysis
     running (this machine holds one heavy job at a time), run in the background
-    `node tools/coverage/coverage.mjs` and then
-    `node tools/coverage/coverage.mjs --added $(git describe --tags --abbrev=0 <sha>^)..<sha>`
-    (once per machine first: `npm ci --prefix tools/coverage`). The report
-    goes to the session board, and step 12 quotes its total, its subsystem
-    lines and the first line of the second command. No figure holds a release
+    `npm run coverage --prefix tools/coverage` and then
+    `python -m diff_cover.diff_cover_tool aia-tmp/coverage/lcov.info --compare-branch=$(git describe --tags --abbrev=0 <sha>^) --ignore-staged --ignore-unstaged`
+    (once per machine first: `npm ci --prefix tools/coverage` and
+    `python -m pip install -r tools/coverage/requirements.txt`). The first fails
+    if a suite failed, and its figures are then short. The second reads to
+    `HEAD`; a file with uncommitted changes is measured as it stands on disk, so
+    its lines can be off. The report goes to the session board, and step 12
+    quotes its total and the second command's totals. No figure holds a release
     back, and no test is written to move one.
 12. **Report:** version, release URL, the release commit's sha, the status of
     every triggered workflow, the coverage figures, and anything skipped. The shape is

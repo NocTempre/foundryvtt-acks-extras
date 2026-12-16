@@ -18,8 +18,8 @@ it exists; each node's `/api/status` is asked at most once per REFRESH_S, and
 no node address reaches the page, only its host name), the bug-intake ledger
 (LOCAL-ONLY, read where it exists; its titles reach the page served on
 127.0.0.1 and never the file), the changelog fragments added on main, the last
-unit-test coverage report (`aia-tmp/coverage/summary.json`, written by
-`tools/coverage/coverage.mjs`; with none, the page shows none), and each
+unit-test coverage report (`aia-tmp/coverage/coverage-summary.json`, written
+by c8 under `tools/coverage/`; with none, the page shows none), and each
 session's own task list, which the `feed` command records from
 a PostToolUse hook on the plan tools (`.claude/settings.json`).
 
@@ -488,17 +488,26 @@ def read_running(root: Path) -> list[dict]:
 
 
 def coverage_path(root: Path) -> Path:
-    return root / "aia-tmp" / "coverage" / "summary.json"
+    return root / "aia-tmp" / "coverage" / "coverage-summary.json"
 
 
 def read_coverage(root: Path) -> dict | None:
-    """The last coverage report as the page shows it: the total, when it was measured, and each subsystem as [name, percent] in the report's order. None where there is no report or it does not read as one."""
-    data = read_json(coverage_path(root))
+    """The last coverage report as the page shows it: the total, when it was written, and each folder under `scripts/` as [name, percent], lowest first. None where there is no report or it does not read as one."""
+    path = coverage_path(root)
+    data = read_json(path)
     try:
-        at = iso_ts(data["at"])
-        return {"pct": float(data["total"]["pct"]), "when": dt.datetime.fromtimestamp(at).strftime("%Y-%m-%d %H:%M"),
-                "failed": data.get("passed") is False, "changed": int(data.get("changed") or 0),
-                "subsystems": [[str(name), float(g["pct"])] for name, g in data["subsystems"].items()]}
+        groups: dict[str, list[int]] = {}
+        for file, entry in data.items():
+            if file == "total":
+                continue
+            parts = file.replace("\\", "/").split("/")
+            group = groups.setdefault(parts[1] if len(parts) > 2 else "(top level)", [0, 0])
+            group[0] += entry["lines"]["covered"]
+            group[1] += entry["lines"]["total"]
+        subsystems = [[name, round(100 * covered / total, 1) if total else 0.0] for name, (covered, total) in groups.items()]
+        return {"pct": float(data["total"]["lines"]["pct"]),
+                "when": dt.datetime.fromtimestamp(path.stat().st_mtime).strftime("%Y-%m-%d %H:%M"),
+                "subsystems": sorted(subsystems, key=lambda s: s[1])}
     except (KeyError, TypeError, ValueError, AttributeError, OverflowError, OSError):
         return None
 

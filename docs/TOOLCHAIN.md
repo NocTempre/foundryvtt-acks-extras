@@ -490,9 +490,9 @@ get on screen. A gap is named, never passed over.
   through a differently named alias is not seen.
 - **Unit suites:** `npm test` (`tools/run-tests.mjs`) finds and runs
   `tools/test-*.mjs` and `tools/importer/test-*.mjs` on mocked globals.
-- **Coverage:** `node tools/coverage/coverage.mjs` runs them under c8, installed
-  apart (`npm ci --prefix tools/coverage`). It holds no threshold and stays out
-  of the gate.
+- **Coverage:** `npm run coverage --prefix tools/coverage` runs them under c8
+  (install: `npm ci --prefix tools/coverage`), for code lines only. It holds no
+  threshold and stays out of the gate.
 - Optional `tools/validate-extra.mjs` (module-owned): an extra check that must
   run as PART of validation (not just `npm test`). `validate.mjs`
   starts it, where present, beside its own checks, prints what it printed
