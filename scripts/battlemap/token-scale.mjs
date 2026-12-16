@@ -323,9 +323,10 @@ const sameFrontage = (a, b) => {
  * `frontage` is `FLAG_FRONTAGE`: the category's frontage, a square's worth and
  * the page, which the not-to-scale mark's hover readout reads at rest
  * (`footprintAtRest`), so a hover reads no table. It is stored for every judged
- * token of every scene, a hand-sized one and one of a scene that does not scale
- * its tokens included, since those are the tokens the mark is for. With the
- * tables gone every token keeps the size it has and the frontage is removed.
+ * token of an auto-scaling scene, a hand-sized one included; a scene that does
+ * not scale its tokens stores none, and its tokens draw no footprint for a
+ * category. With the tables gone every token keeps the size it has and the
+ * frontage is removed.
  */
 class TokenSizeFigure extends StoredFigure {
   id = "tokenSize";
@@ -343,7 +344,7 @@ class TokenSizeFigure extends StoredFigure {
   }
 
   targets() {
-    return [...(game.scenes ?? [])].flatMap((scene) => [...scene.tokens]);
+    return [...(game.scenes ?? [])].filter(autoScaleEnabled).flatMap((scene) => [...scene.tokens]);
   }
 
   /** The size to fit the token to (null where it keeps the one it has) and its frontage, or undefined where the token is not judged. */
