@@ -53,6 +53,8 @@ import { applyCalendarImport, CALENDAR_DOC_ID } from "./calendar-binding.mjs";
 import { syncHeldRaceTongues, keysByBook } from "./importing.mjs";
 import { mintHumanKits } from "./importing/human-kit-bundles.mjs";
 import { ensure, getDoc } from "../lib/tables.mjs";
+import { pageReadsOf } from "../lib/table-codecs.mjs";
+import "./raw-tables.mjs";
 import { notifyFault } from "../lib/notify.mjs";
 
 /**
@@ -117,6 +119,19 @@ const ASSEMBLED = Object.freeze([
 ]);
 
 /**
+ * Loads the tables the two phases read: each document's page reads by name, then the document whole.
+ * @param {string[]} docIds
+ * @returns {Promise<void>}
+ */
+async function loadReadTables(docIds) {
+  for (const docId of docIds) {
+    const reads = pageReadsOf(docId);
+    if (reads.length) await ensure(docId, reads);
+    await ensure(docId);
+  }
+}
+
+/**
  * Assemble the engine tables of every document in `docIds` and register them.
  * Store only: no world document is created or updated, and no page is read.
  *
@@ -125,6 +140,7 @@ const ASSEMBLED = Object.freeze([
  */
 export async function assembleReadTables(docIds) {
   const named = new Set(docIds);
+  await loadReadTables(docIds);
   if (named.has(BUILDER_DOC_ID)) {
     try {
       const assembled = await assembleBuilderImport();
@@ -173,6 +189,7 @@ export async function assembleReadTables(docIds) {
  */
 export async function applyReadTables(docIds, { repair = null } = {}) {
   const named = new Set(docIds);
+  await loadReadTables(docIds);
   // The class-builder tables carry world writes of their own: race Items and
   // builder state on the imported classes.
   if (named.has(BUILDER_DOC_ID)) {

@@ -332,6 +332,49 @@ export function applyCellPattern(text, pattern = "raw") {
 }
 
 /**
+ * What a value an extraction reads is: a scalar, a record of named fields
+ * (`{min: "integer"}`), or `"list"`, which no column holds.
+ * @typedef {"string" | "integer" | "number" | "boolean" | "list" | {[field: string]: ValueType}} ValueType
+ */
+
+/** The type each cell pattern (`applyCellPattern`) reads, by name; a pattern not named here has no declared type. */
+export const PATTERN_TYPES = Object.freeze(/** @type {Record<string, ValueType>} */ ({
+  raw: "string", rawCapital: "string", tidyNames: "string", dashNull: "string", wagePeriod: "string", diceFormula: "string", hdCell: "string",
+  int: "integer", intDash: "integer", dashZero: "integer", agePlus: "integer", romanClass: "integer", num: "number",
+  rollBand: { min: "integer", max: "integer" },
+  rollBandNested: { min: "integer", max: "integer", parent: "integer", sub: { min: "integer", max: "integer" } },
+  spreadBand: { min: "integer", max: "integer" }, milesBand: { min: "integer", max: "integer" }, countBand: { min: "integer", max: "integer" }, familiesBand: { min: "integer", max: "integer" },
+  costBand: { minCost: "integer", maxCost: "integer" },
+  labelText: { label: "string" }, labelInt: { label: "integer" }, parenthetical: { note: "string" },
+  gpRate: { min: "number", max: "number", per: "string" }, gpPerUnit: { wage: "number", wageUnit: "string" },
+  leaderStats: { ac: "integer", armour: "string", hd: "string", hp: "integer", die: "string", dmg: "integer" },
+  refListLower: "list", wordList: "list", signedList: "list", ageBand: "list",
+}));
+
+/** The type each `proseValues` take (`takeProse`, `rowTake`) reads, by name; a take not named here has no declared type. */
+export const TAKE_TYPES = Object.freeze(/** @type {Record<string, ValueType>} */ ({
+  int: "integer", signedInt: "integer", signed: "integer", pct: "integer", gp: "integer", sp: "integer", wordInt: "integer", times: "integer", roman: "integer", ordinalWord: "integer",
+  num: "number", fractionWord: "number",
+  window: "string", phrase: "string", text: "string", printed: "string", anchor: "string", passage: "string", dice: "string", rollFormula: "string", wagePeriod: "string",
+  rarityTier: "string", sexWord: "string", alignmentWord: "string", roundWord: "string", cite: "string",
+  gpRange: { min: "integer", max: "integer" }, patronym: { male: "string", female: "string" }, quantity: { value: "integer", atLeast: "boolean", per: "string" },
+  band: "list", pct2: "list", bandEdges: "list", nounList: "list", commaList: "list", colorList: "list", sizeList: "list", runins: "list", ratio: "list",
+}));
+
+/**
+ * The cell pattern one grid cell is read by: the row's own, the column's, then
+ * a point column's extraction default (`intDash`) or a windowed column's `raw`.
+ * @param {{cellPattern?: string}} spec the row spec
+ * @param {{pattern?: string, w?: number | null}} column the cell column
+ * @param {{cellPattern?: string}} extraction
+ * @returns {string}
+ */
+export function cellPatternOf(spec, column, extraction) {
+  if (column.w != null) return spec.cellPattern ?? column.pattern ?? "raw";
+  return spec.cellPattern ?? column.pattern ?? extraction.cellPattern ?? "intDash";
+}
+
+/**
  * A windowed grid cell that holds several figures, cut into named cells:
  * `[key, value]` pairs, one per part of `split.parts` (`{key, pattern}`, each
  * part read by its own cell pattern). `split.at` is the cut as a pattern (a
@@ -673,7 +716,7 @@ export function extractGridRows(items, extraction) {
         if (!prev || best.d < prev.d) pointCands[best.col.key] = { col: best.col, d: best.d, run };
       }
       for (const { col, run } of Object.values(pointCands)) {
-        const v = applyCellPattern(run.str, spec.cellPattern ?? col.pattern ?? extraction.cellPattern ?? "intDash");
+        const v = applyCellPattern(run.str, cellPatternOf(spec, col, extraction));
         if (v == null && extraction.omitNullCells && !col.row) continue;
         if (col.row) row[col.key] = v;
         else obj[col.key] = v;
@@ -697,7 +740,7 @@ export function extractGridRows(items, extraction) {
         // A column with `split` stores each of its figures as a cell of its own (`splitCell`).
         const read = col.split
           ? splitCell(joined, col.split, spec.set)
-          : [[col.key, applyCellPattern(joined, spec.cellPattern ?? col.pattern ?? "raw")]];
+          : [[col.key, applyCellPattern(joined, cellPatternOf(spec, col, extraction))]];
         for (const [key, v] of read) {
           if (col.row) row[key] = v;
           else obj[key] = v;

@@ -211,6 +211,18 @@ const SHAPES = {
 };
 
 /**
+ * The codec one catalog row builds for the table `id`.
+ * @param {string} id
+ * @param {TableRow} row
+ * @returns {TableCodec}
+ */
+export function codecOfRow(id, row) {
+  const build = /** @type {((id: string, row: TableRow) => TableCodec) | undefined} */ (SHAPES[row.shape]);
+  if (!build) throw new Error(`catalog: ${id} has no shape "${row.shape}"`);
+  return { ...build(id, row), ...(row.later ? { later: [...row.later] } : {}) };
+}
+
+/**
  * Turns catalog files into registered codecs, and answers what they hold.
  */
 export class TableCatalog {
@@ -224,11 +236,7 @@ export class TableCatalog {
   add(catalog) {
     this.#docs.set(catalog.doc, catalog);
     for (const [key, row] of Object.entries(catalog.tables)) {
-      const build = /** @type {((id: string, row: TableRow) => TableCodec) | undefined} */ (SHAPES[row.shape]);
-      if (!build) throw new Error(`catalog: ${catalog.doc}.${key} has no shape "${row.shape}"`);
-      for (const id of idsOf(key, row.each)) {
-        registerCodec(`${catalog.doc}.${id}`, { ...build(id, row), ...(row.later ? { later: [...row.later] } : {}) }, catalog.doc);
-      }
+      for (const id of idsOf(key, row.each)) registerCodec(`${catalog.doc}.${id}`, codecOfRow(id, row), catalog.doc);
     }
   }
 

@@ -5525,3 +5525,20 @@ The owner: "Both of those answers are wrong. The app v2 allows loading async. It
 - **A window with only `RULE_SETS` is not yet moved.** Until it declares parts it awaits its sets before its first frame, since its `_prepareContext` reads tables after `super` and a frame drawn before the load would read blank. Every such window moves to parts in the window slices: "3) B" holds for all of them.
 - **The first-render hook** of the base runs on the first frame that holds a real part, and a window's own `_onFirstRender` still runs at the first frame, so a window moves its element binders to part listeners when it moves to parts.
 - **Cost.** A part reads no table before its waits settle, so a window splits into parts to show anything from stored data; one that does not stays one outline until its tables land. A part that reads a document its waits do not name is logged once, and reads it blank until that document is named.
+
+## 2026-12-17 — Page-read tables are typed from their extraction spec
+
+The owner, 2026-12-17, on how a raw grid row is stored: "5) neither, want B with type safety". B is a row per entry; the answer rules out one JSON value per row and rules out text. Also: "One row per cell was not the ruling" (one result per spec row), "Your "fix" is to ignore the entire design migration?" (every table migrates; 414 tables had no codec, not 443), "Why is this not a build once architecture that just needs pointed at the relevant (moved) table?" (one derivation, pointed at each spec), "a calculator that demands on load is not sequencing correctly" (a page read stays out of a whole-document load).
+
+**Ruled.**
+
+- **A typed column per value, from the spec.** `PATTERN_TYPES` and `TAKE_TYPES` (`importer/table-extract.mjs`) name the type each cell pattern and each prose take reads, and `cellPatternOf` is the one place a cell's pattern is resolved, for the reader and the derivation alike. `importer/derived-catalog.mjs` `catalogRowOf` turns an extraction into a catalog row (`lines`, `gridRows`, `record`, `records`, `scalar`, `rows`); `registerDerivedCodecs` registers it at the foot of `table-extractions.mjs`, after every codec written by hand, for each table with none. A pattern or take with no declared type, or a column read as two types that do not unite (integer and number do), throws at module import.
+- **A record a cell reads becomes columns joined by `_`** and is nested again on read. A row spec's literal that is structure and no value (an object it sets, an `emit.merge`) is rebuilt from the spec on read, never stored.
+- **A key the page's words fold to** (`keyByLabel`) goes in a `nameKey` column and the result's part is its ordinal.
+- **Columns the page names** (`calendar.weekStartRaw`) are written with the table: `TableCodec.columnsFor(table)`, used by `toDocsOf` and the writer in `location/table-import.mjs` in place of `columns`.
+- **Page reads are marked.** `markPageReads` (`lib/table-codecs.mjs`) names the derived tables a binding's `PRODUCES` reads; `location/table-source.mjs` leaves them out of `tableIds`, `present` and a whole-document load, and `assembleReadTables` and `applyReadTables` load them by name first. A raw table a runtime reader also reads keeps an explicit row and loads with its document (`conditions`' two prose reads).
+- **Left uncoded, as `UNCODED` names them:** a table whose column would hold a list (17: the list columns wait on the owner), and a table whose spec states structure that cannot be rebuilt from a row's key (2: a minted key, or two readings that state different structure).
+
+**Rejected.** A `key / value(json) / text` codec for every table (a JSON value per row); a result per cell.
+
+**Cost.** A blank reads back absent where the page read it as null in 20 tables (an empty record where a rate did not read); a reader that tests `=== null` on one of those sees `undefined`. A table in the world before this change is not carried (nothing repairs what an earlier version wrote): Import Everything writes the new tables. 427 column keys gain a label in `lang/en.json`.

@@ -28,7 +28,7 @@ import { ensureFolderIn, ensureRulesPack } from "../lib/library-target.mjs";
 import { rulesPack, shelfIndex } from "../lib/library.mjs";
 import { STAMP_KEYS, sourceStamp } from "../lib/source-stamp.mjs";
 import {
-  codecFor, columnsDigest, columnsOf, decodeTable, planColumns, planRows, rowSourcesMoved, sameColumn, tableDocId, tableStampId, toDocsOf, unfitRows,
+  codecFor, columnsDigest, columnsOf, columnsOfCodec, decodeTable, planColumns, planRows, rowSourcesMoved, sameColumn, tableDocId, tableStampId, toDocsOf, unfitRows,
 } from "../lib/table-codecs.mjs";
 import { replaced } from "../lib/util.mjs";
 import { htmlText } from "../lib/secrets.mjs";
@@ -152,6 +152,7 @@ async function writeOne(doc, { tableId, table, codec }, { decision, claims, pack
     return { cite: own, book: own === cite ? book : (bookOfCite(own) ?? undefined) };
   };
   const made = toDocsOf(codec, table, { idFor, uuidFor });
+  const codecColumns = columnsOfCodec(codec, table);
   // A key of `subCites` that names no sub-table is a row of the main table: its stamp carries the page where it differs from the table's.
   const subKeys = new Set(made.map((b) => b.subKey).filter(Boolean));
   const rowCites = new Map(Object.entries(subCites).filter(([key]) => !subKeys.has(key)));
@@ -186,7 +187,7 @@ async function writeOne(doc, { tableId, table, codec }, { decision, claims, pack
     const want = sourceOf(t.parsed.subKey ?? null);
     return (stamp.cite ?? undefined) === (want.cite ?? undefined) && (stamp.book ?? undefined) === (want.book ?? undefined);
   }) && built.every((b) => !rowSourcesMoved(bySub.get(b.subKey ?? null)?.results, b.data.results));
-  const wanted = columnsDigest(codec.columns);
+  const wanted = columnsDigest(codecColumns);
   const sameColumns = existing.every((t) => columnsDigest(columnsOf(t.data)) === wanted);
   if (current && sameSource && sameColumns && sameValue(current.table, table)) return { changed: false, held: [] };
 
@@ -212,18 +213,18 @@ async function writeOne(doc, { tableId, table, codec }, { decision, claims, pack
   for (const { subKey, data } of built) {
     const stored = bySub.get(subKey ?? null);
     if (!stored) {
-      misfit(subKey, data, codec.columns);
-      creates.push({ ...data, _id: idFor(subKey), folder: await folder(), flags: { ...data.flags, core: { ...data.flags?.core, sheetClass: RULE_TABLE_SHEET }, [MODULE_ID]: { ...data.flags[MODULE_ID], cookbook: stampFor(subKey, columnsDigest(codec.columns)) } } });
+      misfit(subKey, data, codecColumns);
+      creates.push({ ...data, _id: idFor(subKey), folder: await folder(), flags: { ...data.flags, core: { ...data.flags?.core, sheetClass: RULE_TABLE_SHEET }, [MODULE_ID]: { ...data.flags[MODULE_ID], cookbook: stampFor(subKey, columnsDigest(codecColumns)) } } });
       continue;
     }
     const live = liveBySub.get(subKey ?? null);
     if (!live) continue;
     const stamp = stored.flags?.[MODULE_ID]?.cookbook ?? {};
     const src = sourceOf(subKey);
-    const cols = planColumns({ stored: columnsOf(stored), sum: stamp.sum, columns: codec.columns, uuid: live.uuid, name: stored.name, cite: src.cite ?? "", decision });
-    const own = cols.write ? codec.columns : columnsOf(stored);
-    misfit(subKey, data, codec.columns.filter((c) => own.some((o) => sameColumn(o, c))));
-    const rows = planRows({ stored: stored.results, desired: data.results, columns: codec.columns, own, later: codec.later, uuid: live.uuid, name: stored.name, cite: src.cite ?? "", decision });
+    const cols = planColumns({ stored: columnsOf(stored), sum: stamp.sum, columns: codecColumns, uuid: live.uuid, name: stored.name, cite: src.cite ?? "", decision });
+    const own = cols.write ? codecColumns : columnsOf(stored);
+    misfit(subKey, data, codecColumns.filter((c) => own.some((o) => sameColumn(o, c))));
+    const rows = planRows({ stored: stored.results, desired: data.results, columns: codecColumns, own, later: codec.later, uuid: live.uuid, name: stored.name, cite: src.cite ?? "", decision });
     held.push(...rows.held, ...(cols.held ? [cols.held] : []));
     const options = { [IMPORT_WRITE]: true };
     const patch = {};
@@ -231,8 +232,8 @@ async function writeOne(doc, { tableId, table, codec }, { decision, claims, pack
     if (htmlText(stored.description) !== htmlText(data.description)) patch.description = data.description;
     const citeMoved = (stamp.cite ?? undefined) !== (src.cite ?? undefined) || (stamp.book ?? undefined) !== (src.book ?? undefined);
     if (Object.keys(patch).length || cols.write || citeMoved) {
-      const sum = cols.write ? columnsDigest(codec.columns) : (stamp.sum ?? columnsDigest(codec.columns));
-      const flags = { [MODULE_ID]: { ...(cols.write ? { columns: structuredClone(codec.columns) } : {}), cookbook: replaced(stampFor(subKey, sum)) } };
+      const sum = cols.write ? columnsDigest(codecColumns) : (stamp.sum ?? columnsDigest(codecColumns));
+      const flags = { [MODULE_ID]: { ...(cols.write ? { columns: structuredClone(codecColumns) } : {}), cookbook: replaced(stampFor(subKey, sum)) } };
       await live.update({ ...patch, flags }, options);
       changed = true;
     }

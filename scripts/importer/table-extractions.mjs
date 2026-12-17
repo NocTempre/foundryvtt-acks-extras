@@ -22,6 +22,7 @@ import { TREASURE_EXTRACTIONS } from "./table-extractions-treasure.mjs";
 import { MAGIC_ITEM_EXTRACTIONS } from "./table-extractions-magic-items.mjs";
 import { BOOK_CODE } from "./books/index.mjs";
 import { mergeBookTableExtractions } from "./books/merge.mjs";
+import { registerDerivedCodecs } from "./derived-catalog.mjs";
 
 // Henchman/mercenary availability rows share the RR market-class grid: a label
 // column, six market-class cells (dice strings kept raw), and — for henchmen —
@@ -5554,3 +5555,6 @@ SHARED_TABLE_EXTRACTIONS.encounters.tables.monsterNotesProse = monsterNotes(SHAR
  * engine-shaped documents from them.
  */
 export const TABLE_EXTRACTIONS = mergeBookTableExtractions(SHARED_TABLE_EXTRACTIONS, BOOK_CODE);
+
+// Every table no codec was written for is stored typed, derived from its extraction here, after the codecs written by hand.
+registerDerivedCodecs(TABLE_EXTRACTIONS);

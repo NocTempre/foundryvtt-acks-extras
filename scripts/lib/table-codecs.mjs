@@ -459,6 +459,7 @@ export function unfitRows(columns, results) {
  * missing row.
  * @typedef {object} TableCodec
  * @property {Column[]} columns
+ * @property {(table: object) => Column[]} [columnsFor] the columns of a table whose page names them, where `columns` cannot
  * @property {boolean} [rolled] true where the codec names none
  * @property {(table: object, ctx: CodecContext) => CodecDoc[] | undefined} toDocs
  * @property {(docs: {subKey: string | null, doc: {name?: string, flags?: unknown}}[], read: Reader) => unknown} fromDocs
@@ -508,8 +509,65 @@ export function registerCodec(key, codec, docId = key.slice(0, Math.max(key.inde
   if (typeof codec?.toDocs !== "function" || typeof codec.fromDocs !== "function") throw new Error(`registerCodec: "${key}" needs toDocs and fromDocs`);
   codecs.set(key, { rolled: true, ...codec });
   docOfKey.set(key, docId);
+  derived.delete(key);
   byDoc.clear();
 }
+
+/**
+ * The codec keys registered from an extraction rather than written by hand.
+ * @type {Set<string>}
+ */
+const derived = new Set();
+
+/**
+ * Registers the codec of a table no codec was written for, derived from its extraction. A later `registerCodec` of the key replaces it and clears the mark.
+ * @param {string} key
+ * @param {TableCodec} codec
+ * @param {string} docId
+ */
+export function registerDerivedCodec(key, codec, docId) {
+  registerCodec(key, codec, docId);
+  derived.add(key);
+}
+
+/**
+ * Whether the codec of `key` was derived from its extraction.
+ * @param {string} key
+ * @returns {boolean}
+ */
+export const isDerivedCodec = (key) => derived.has(key);
+
+/**
+ * docId → the ids of the tables only an importer reads: loaded by name, never with their document.
+ * @type {Map<string, Set<string>>}
+ */
+const pageReads = new Map();
+
+/**
+ * Marks tables of `docId` as page reads: a whole-document load leaves them out, and a load that names one still reads it.
+ * @param {string} docId
+ * @param {Iterable<string>} ids
+ */
+export function markPageReads(docId, ids) {
+  const held = pageReads.get(docId) ?? new Set();
+  for (const id of ids) held.add(id);
+  if (held.size) pageReads.set(docId, held);
+}
+
+/**
+ * Whether a table is marked a page read.
+ * @param {string} docId
+ * @param {string} tableId
+ * @returns {boolean}
+ */
+export const isPageRead = (docId, tableId) => pageReads.get(docId)?.has(tableId) === true;
+
+/**
+ * The ids of the page reads of `docId` the registry has a codec for.
+ * @param {string} docId
+ * @returns {string[]}
+ */
+export const pageReadsOf = (docId) => [...(pageReads.get(docId) ?? [])].filter((id) => codecFor(`${docId}.${id}`));
 
 /**
  * codec key → the document id it belongs to.
@@ -661,38 +719,48 @@ export const stampedTableId = (table) => {
  */
 export function toDocsOf(codec, table, ctx = {}) {
   const out = codec.toDocs(table, ctx) ?? [];
-  return out.map((doc) => stampDoc(codec, doc));
+  const columns = columnsOfCodec(codec, table);
+  return out.map((doc) => stampDoc(codec, columns, doc));
 }
+
+/**
+ * The columns a codec writes `table` with: what its page names where the codec says so, else its own.
+ * @param {TableCodec} codec
+ * @param {object} table
+ * @returns {Column[]}
+ */
+export const columnsOfCodec = (codec, table) => codec.columnsFor?.(table) ?? codec.columns;
 
 /**
  * One document of `toDocsOf`: the table's switches and columns on its flags, every result stamped.
  * @param {TableCodec} codec
+ * @param {Column[]} columns the columns this table is written with
  * @param {CodecDoc} doc
  * @returns {{subKey: string|null, data: CodecDoc["data"]}}
  */
-function stampDoc(codec, { subKey = null, data }) {
+function stampDoc(codec, columns, { subKey = null, data }) {
   const own = ownFlags(data);
   const { rolled } = own;
   return {
     subKey,
     data: {
       ...data,
-      flags: { ...data.flags, [MODULE_ID]: { ...own, columns: structuredClone(codec.columns), rolled: rolled ?? codec.rolled !== false, validate: true } },
-      results: (data.results ?? []).map((r, i) => stampResult(codec, r, i)),
+      flags: { ...data.flags, [MODULE_ID]: { ...own, columns: structuredClone(columns), rolled: rolled ?? codec.rolled !== false, validate: true } },
+      results: (data.results ?? []).map((r, i) => stampResult(columns, r, i)),
     },
   };
 }
 
 /**
  * One result with its stamp `{part, sum, book, cite}`, the part its ordinal where the codec named none.
- * @param {TableCodec} codec
+ * @param {Column[]} columns
  * @param {ResultData} r
  * @param {number} i the result's place in its table
  * @returns {ResultData}
  */
-function stampResult(codec, r, i) {
+function stampResult(columns, r, i) {
   const { part, book, cite } = rowStamp(r);
-  const sum = rowDigest(r, codec.columns);
+  const sum = rowDigest(r, columns);
   return { ...r, flags: { ...r.flags, [MODULE_ID]: { ...ownFlags(r), cookbook: sourceStamp({ part: part ?? String(i + 1), sum, book, cite }) } } };
 }
 

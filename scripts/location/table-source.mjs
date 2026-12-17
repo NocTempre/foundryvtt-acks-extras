@@ -38,7 +38,7 @@
  * table per session, and only once the world is ready.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { codecDocId, codecIds, codecKeysOf, codecTableId, decodeTable, parseTableId, stampedTableId, tableDocId } from "../lib/table-codecs.mjs";
+import { codecDocId, codecIds, codecKeysOf, codecTableId, decodeTable, isPageRead, parseTableId, stampedTableId, tableDocId } from "../lib/table-codecs.mjs";
 import { loadIds, RULES_PACK_ID, rulesPack, shelfIndex } from "../lib/library.mjs";
 import { announceTablesWritten } from "../lib/tables.mjs";
 import { notifyFault } from "../lib/notify.mjs";
@@ -65,6 +65,9 @@ const mainIdOf = (key) => tableDocId(`table.${key}`);
 
 /** The codec keys of one document id. */
 const keysOf = codecKeysOf;
+
+/** The codec keys of a whole-document load: a page read waits to be named. */
+const wholeKeysOf = (/** @type {string} */ docId) => keysOf(docId).filter((key) => !isPageRead(docId, codecTableId(key)));
 
 /** Drops every decoded layer, as the registry's source for a pack that is gone. */
 function dropAll() {
@@ -181,7 +184,7 @@ async function run(docId, wanted) {
   if (!pack) return;
   if (!pack.indexed) await shelfIndex(pack);
   const groups = groupMembers(pack, docId);
-  const own = new Set(keysOf(docId));
+  const own = new Set(wholeKeysOf(docId));
   const keys = wanted ?? [...groups.keys()].filter((key) => own.has(key) && !isDecoded(docId, codecTableId(key)));
   if (!keys.length) return;
   const ids = keys.flatMap((key) => [...(groups.get(key)?.values() ?? [])].map((row) => row._id));
@@ -242,13 +245,13 @@ export const tableSource = Object.freeze({
     const pack = livePack();
     if (!pack) return false;
     if (tableId != null) return pack.index.has(mainIdOf(`${docId}.${tableId}`));
-    return keysOf(docId).some((key) => pack.index.has(mainIdOf(key)));
+    return wholeKeysOf(docId).some((key) => pack.index.has(mainIdOf(key)));
   },
   decoded: isDecoded,
   tableIds(docId) {
     const pack = livePack();
     if (!pack) return [];
-    return keysOf(docId).filter((key) => pack.index.has(mainIdOf(key))).map(codecTableId);
+    return wholeKeysOf(docId).filter((key) => pack.index.has(mainIdOf(key))).map(codecTableId);
   },
   ensure(docId, tableIds) {
     const names = tableIds ? [...new Set(tableIds)].map((t) => `${docId}.${t}`) : [`${docId}.*`];
