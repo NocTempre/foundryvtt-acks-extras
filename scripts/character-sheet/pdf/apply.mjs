@@ -754,7 +754,7 @@ async function landDomain(character, plan, report, { writeDomain, previous }) {
  * @returns {Promise<object>} the report: `{actor, created, written, checks, unmatched, notes, henchmen, granted, domain, hands}`,
  *   with `noted` (the notes rows besides the unmatched) when `record` is false
  */
-export const importSheet = characterSheetSets.aging.command(async ({ actor = null, values, createHenchmen = false, writeDomain = true, unattended = false, record = true, fixedAwards = false } = {}) => {
+async function importSheetNow({ actor = null, values, createHenchmen = false, writeDomain = true, unattended = false, record = true, fixedAwards = false } = {}) {
   await matchReady();
   const plan = buildPlan(values);
   let target = actor;
@@ -840,7 +840,10 @@ export const importSheet = characterSheetSets.aging.command(async ({ actor = nul
     });
   }
   return report;
-}, { refuse: refuseThrow });
+}
+
+/** `importSheetNow` behind the `aging` set's load; unloaded, it throws before anything is written. */
+export const importSheet = characterSheetSets.aging.command(importSheetNow, { refuse: refuseThrow });
 
 /** Write the sheet's value over the one in force, for a check the reader chose to keep. */
 export async function keepSheetValue(actor, { path, value } = {}) {
