@@ -382,9 +382,14 @@
       "count": 4
     }
   },
+  "templates/formation/trap-figures.hbs": {
+    "biome/noUndeclaredClasses": {
+      "count": 1
+    }
+  },
   "templates/formation/trap-item.hbs": {
     "biome/noUndeclaredClasses": {
-      "count": 2
+      "count": 1
     },
     "void-style": {
       "count": 10

@@ -141,8 +141,8 @@ export function triggerBandView({ own, imported, cite, loc }) {
  * See docs/formation/DECISIONS.md, "A trap is one document at six levels, not six documents".
  */
 export default class TrapSheet extends RulesMixin(HandlebarsApplicationMixin(ItemSheetV2)) {
-  /** An explanation of the trap's figures: loaded when the sheet opens, and it writes none. */
-  static RULE_SETS = [formationSets.party];
+  /** The form draws from the item; the figures strip reads the imported trap and pit figures (`trapFigures`, `pitFigures`) and the pages they cite. */
+  static RULE_PARTS = { figures: [formationSets.party] };
 
   static DEFAULT_OPTIONS = {
     // no-scroll: this sheet submits on change, so it scrolls at its form PART
@@ -159,6 +159,7 @@ export default class TrapSheet extends RulesMixin(HandlebarsApplicationMixin(Ite
 
   static PARTS = {
     form: { template: `modules/${MODULE_ID}/templates/formation/trap-item.hbs`, scrollable: [""] },
+    figures: { template: `modules/${MODULE_ID}/templates/formation/trap-figures.hbs` },
   };
 
   /**
@@ -212,6 +213,19 @@ export default class TrapSheet extends RulesMixin(HandlebarsApplicationMixin(Ite
     context.isSave = tier.resolution === RESOLUTIONS.save;
     context.isAttack = tier.resolution === RESOLUTIONS.attack;
     context.isArea = system.scope === SCOPES.area;
+    return context;
+  }
+
+  /**
+   * The figures strip, once the tables have settled; one that did not load says so where the figures would be.
+   * @override
+   * @param {string} partId
+   * @param {object} context
+   */
+  _prepareRulesPart(partId, context) {
+    if (partId !== "figures") return Promise.resolve(context);
+    if (context.rulesUnloaded?.length) return Promise.resolve({ ...context, partNotImported: context.rulesNotImported });
+    const tier = context.tier;
     const cite = (table) => citeOf(FORMATION_DOC, table);
     // The pit's derived damage; no line when a typed formula has won or there is no depth.
     // The line stays with no fall imported: blank, its tooltip the page reference.
@@ -238,7 +252,24 @@ export default class TrapSheet extends RulesMixin(HandlebarsApplicationMixin(Ite
     context.triggerMax = figures.triggerFaces;
     context.triggerOnPlaceholder = figures.triggerOn ?? "";
     context.triggerBand = triggerBandView({ own: system.triggerOn, imported: figures.triggerOn, cite, loc: format });
-    return context;
+    return Promise.resolve(context);
+  }
+
+  /**
+   * Put the die's faces and the imported band on the trigger field, from the figures part.
+   * @override
+   * @param {string} partId
+   * @param {HTMLElement} element
+   * @param {object} options
+   */
+  _attachPartListeners(partId, element, options) {
+    super._attachPartListeners(partId, element, options);
+    if (partId !== "figures") return;
+    const field = this.element.querySelector("[name='system.triggerOn']");
+    if (!field) return;
+    field.placeholder = element.dataset.triggerOn ?? "";
+    if (element.dataset.triggerMax) field.max = element.dataset.triggerMax;
+    else field.removeAttribute("max");
   }
 
   /**

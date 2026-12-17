@@ -3324,6 +3324,13 @@
   font-size: var(--acks-fs-body);
 }
 
+/* The figures strip the imported tables give, pinned under the scrolling form. */
+.acks-extras-trap-sheet .acks-extras-trap-figures {
+  flex: 0 0 auto;
+  font-family: var(--acks-font-ui);
+  font-size: var(--acks-fs-body);
+}
+
 /* The description editor's floor, in the type the sheet rides. */
 .acks-extras-trap-sheet prose-mirror.acks-extras-trap-description {
   --min-height: 5em;
