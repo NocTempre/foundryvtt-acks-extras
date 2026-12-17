@@ -39,6 +39,9 @@ const GEAR_FIGURE = "gearRules";
 /** The setting of the gear figure. */
 const SETTING_GEAR_RULES = "figureGearRules";
 
+/** The figure's version: raised when `computeWorld` stores something it did not, so the keeper recomputes a stored one. */
+const GEAR_FIGURE_VERSION = 3;
+
 /** The full key of that setting, as a `createSetting`/`updateSetting` hook names it. */
 export const GEAR_RULES_SETTING_KEY = `${MODULE_ID}.${SETTING_GEAR_RULES}`;
 
@@ -234,7 +237,7 @@ const settingStore = () => /** @type {SettingStore} */ (/** @type {unknown} */ (
 class GearRulesFigure extends WorldFigure {
   id = GEAR_FIGURE;
 
-  version = 3;
+  version = GEAR_FIGURE_VERSION;
 
   tables = { [RULEDATA_DOC]: [...ALL_TABLES], [BUILDER_DOC_ID]: [THIEF_LIMITS_TABLE] };
 
