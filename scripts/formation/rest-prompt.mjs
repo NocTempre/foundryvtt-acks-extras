@@ -121,6 +121,11 @@ const lockAsJudge = formationSets.party.command(async (formation, actorIds, turn
 }, { refuse: () => ({ stale: false, results: [], refused: TABLES_UNLOADED }) });
 
 /**
+ * What a part draws from: the shared pass's fields, and what the table figures add once they land.
+ * @typedef {import("../lib/rules/rules-mixin.mjs").RulesContext & Record<string, unknown> & {partNotImported?: string}} PartContext
+ */
+
+/**
  * The rest prompt of one party on one client. One window stands per party. The
  * body is its own scroller over a pinned footer, so Rest never scrolls away.
  */
@@ -172,7 +177,10 @@ export class RestPromptApp extends RulesMixin(HandlebarsApplicationMixin(Applica
     footer: [formationSets.party],
   };
 
-  /** The figures both parts draw from, built once for a render. */
+  /**
+   * The figures both parts draw from, built once for a render.
+   * @type {RenderMemo<Record<string, unknown>>}
+   */
   #figures = new RenderMemo();
 
   get formation() {
@@ -247,10 +255,13 @@ export class RestPromptApp extends RulesMixin(HandlebarsApplicationMixin(Applica
   /**
    * Build a part whose figures have landed, or say its load failed.
    * @override
+   * @param {string} partId
+   * @param {PartContext} context
+   * @returns {Promise<PartContext>}
    */
-  async _prepareRulesPart(partId, context) {
-    if (partFailed(this._ruleParts()[partId], context)) return Object.assign(context, { partNotImported: context.rulesNotImported });
-    return Object.assign(context, await this._rulesShared(this.#figures, () => this.#readFigures()));
+  _prepareRulesPart(partId, context) {
+    if (partFailed(this._ruleParts()[partId], context)) return Promise.resolve(Object.assign(context, { partNotImported: context.rulesNotImported }));
+    return Promise.resolve(Object.assign(context, this._rulesShared(this.#figures, () => this.#readFigures())));
   }
 
   /** What the body and the footer draw: the rows and the interval, read from the party's tables. */

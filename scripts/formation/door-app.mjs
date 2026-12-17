@@ -104,6 +104,11 @@ const SECTION_SLOT = "acks-extras-door-part";
 // no-scroll: a part's classes, not a window's; the window scrolls at its content box.
 const doorPart = (file, slot) => ({ template: `modules/${MODULE_ID}/templates/formation/${file}.hbs`, classes: [slot] });
 
+/**
+ * What a part of the door window draws from: the shared pass's stored fields, and what the table parts add once their figures land.
+ * @typedef {import("../lib/rules/rules-mixin.mjs").RulesContext & Record<string, unknown> & {partNotImported?: string}} PartContext
+ */
+
 /** The Judge's door window. */
 export default class DoorApp extends WatchMixin(RulesMixin(HandlebarsApplicationMixin(ApplicationV2))) {
   static DEFAULT_OPTIONS = {
@@ -144,11 +149,22 @@ export default class DoorApp extends WatchMixin(RulesMixin(HandlebarsApplication
     footer: [formationSets.party],
   };
 
-  /** The figures every table part draws from, built once for a render. */
+  /**
+   * The figures every table part draws from, built once for a render.
+   * @type {RenderMemo<Promise<Record<string, unknown>>>}
+   */
   #figures = new RenderMemo();
 
-  /** The token selected when the window last drew, and its actor: what a press acts for. */
+  /**
+   * The token selected when the window last drew: what a press acts for.
+   * @type {Token | null}
+   */
   #token = null;
+
+  /**
+   * The actor of that token.
+   * @type {Actor | null}
+   */
   #actor = null;
 
   /** How long the selection settles before the window draws again: a switch of tokens releases one and controls the next. */
@@ -189,7 +205,10 @@ export default class DoorApp extends WatchMixin(RulesMixin(HandlebarsApplication
     return [["controlToken"]];
   }
 
-  /** The selection is compared once it has settled: a token released and controlled again draws nothing. @override */
+  /**
+   * The selection is compared once it has settled: a token released and controlled again draws nothing.
+   * @override
+   */
   _watchDraw() {
     if ((canvas?.tokens?.controlled?.[0]?.id ?? null) !== (this.#token?.id ?? null)) return this.render();
   }
@@ -252,7 +271,12 @@ export default class DoorApp extends WatchMixin(RulesMixin(HandlebarsApplication
     this.render();
   }
 
-  /** The selected token and the lock, which the wall and the table hold without a load; the other parts read tables in `_prepareRulesPart`. @override */
+  /**
+   * The selected token and the lock, which the wall and the table hold without a load; the other parts read tables in `_prepareRulesPart`.
+   * @override
+   * @param {foundry.applications.api.ApplicationV2.RenderOptions} options
+   * @returns {Promise<PartContext>}
+   */
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
     const token = canvas?.tokens?.controlled?.[0] ?? null;
@@ -269,6 +293,9 @@ export default class DoorApp extends WatchMixin(RulesMixin(HandlebarsApplication
   /**
    * Build a part whose figures have landed; the lock is the wall's record and needs none, and a part whose load failed says so.
    * @override
+   * @param {string} partId
+   * @param {PartContext} context
+   * @returns {Promise<PartContext>}
    */
   async _prepareRulesPart(partId, context) {
     if (partId === "lock") return context;
@@ -276,7 +303,10 @@ export default class DoorApp extends WatchMixin(RulesMixin(HandlebarsApplication
     return Object.assign(context, await this._rulesShared(this.#figures, () => this.#readFigures()));
   }
 
-  /** What the door's table parts draw: the door's record against its figures, the bash plan and the batter. */
+  /**
+   * What the door's table parts draw: the door's record against its figures, the bash plan and the batter.
+   * @returns {Promise<Record<string, unknown>>}
+   */
   async #readFigures() {
     const token = this.#token;
     const actor = this.#actor;

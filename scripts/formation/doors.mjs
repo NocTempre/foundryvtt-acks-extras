@@ -159,15 +159,22 @@ export function doorRows() {
 export const doorRow = (key) => (typeof key === "string" && key ? doorRows().find((r) => r.key === key) ?? null : null);
 
 /**
+ * A key that unlocks a door, as a container's record lists it.
+ * @typedef {{uuid: string, name: string, source: unknown}} DoorKey
+ */
+
+/**
  * The lock's record as the wall stores it, which reads no table: the keys that
- * unlock it as a container's record lists them (`{uuid, name, source}`), the
- * Judge's bonus to a Lockpicking throw here, and who failed a hasty pick here
- * (`{actorId: level}`).
+ * unlock it, the Judge's bonus to a Lockpicking throw here, and who failed a
+ * hasty pick here (`{actorId: level}`).
+ * @param {WallDocument | null | undefined} wall
+ * @returns {{keys: DoorKey[], lockMod: number, pickLock: Record<string, number>}}
  */
 export function doorLock(wall) {
-  const f = wall?.getFlag?.(MODULE_ID, DOOR_FLAG) ?? wall?.flags?.[MODULE_ID]?.[DOOR_FLAG] ?? {};
+  const f = /** @type {{keys?: unknown, lockMod?: unknown, pickLock?: Record<string, unknown>}} */ (wall?.getFlag(MODULE_ID, DOOR_FLAG) ?? {});
+  const keys = Array.isArray(f.keys) ? /** @type {Partial<DoorKey>[]} */ (f.keys) : [];
   return {
-    keys: (Array.isArray(f.keys) ? f.keys : []).filter((k) => k && typeof k.uuid === "string" && k.uuid).map((k) => ({ uuid: k.uuid, name: String(k.name ?? ""), source: k.source ?? null })),
+    keys: keys.filter((k) => typeof k.uuid === "string" && k.uuid).map((k) => ({ uuid: k.uuid ?? "", name: k.name ?? "", source: k.source ?? null })),
     lockMod: Number(f.lockMod) || 0,
     pickLock: Object.fromEntries(Object.entries(f.pickLock ?? {}).filter(([, level]) => Number.isFinite(Number(level))).map(([id, level]) => [id, Number(level)])),
   };

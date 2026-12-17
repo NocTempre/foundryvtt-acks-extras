@@ -74,6 +74,11 @@ function placementsInReach(formation, reachFeet) {
 }
 
 /**
+ * What a part draws from: the shared pass's fields, and what the table figures add once they land.
+ * @typedef {import("../lib/rules/rules-mixin.mjs").RulesContext & Record<string, unknown> & {partNotImported?: string}} PartContext
+ */
+
+/**
  * Working on a trap: who is doing it, which trap, and by which column of the
  * table, shown before anything is rolled. The target is chosen, never inferred,
  * from the traps in reach the party has found (a Judge also sees unfound ones).
@@ -134,7 +139,10 @@ export default class TrapbreakApp extends WatchMixin(RulesMixin(HandlebarsApplic
     footer: [formationSets.party],
   };
 
-  /** The figures both parts draw from, built once for a render. */
+  /**
+   * The figures both parts draw from, built once for a render.
+   * @type {RenderMemo<Promise<Record<string, unknown>>>}
+   */
   #figures = new RenderMemo();
 
   get formation() {
@@ -249,13 +257,19 @@ export default class TrapbreakApp extends WatchMixin(RulesMixin(HandlebarsApplic
   /**
    * Build a part whose figures have landed, or say its load failed.
    * @override
+   * @param {string} partId
+   * @param {PartContext} context
+   * @returns {Promise<PartContext>}
    */
   async _prepareRulesPart(partId, context) {
     if (partFailed(this._ruleParts()[partId], context)) return Object.assign(context, { partNotImported: context.rulesNotImported });
     return Object.assign(context, await this._rulesShared(this.#figures, () => this.#readFigures()));
   }
 
-  /** What the body and the footer draw: the targets in reach, the throw and the gate, read from the party's tables. */
+  /**
+   * What the body and the footer draw: the targets in reach, the throw and the gate, read from the party's tables.
+   * @returns {Promise<Record<string, unknown>>}
+   */
   async #readFigures() {
     const formation = this.formation;
     const actor = this.actor;
