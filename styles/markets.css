@@ -106,37 +106,31 @@
 }
 
 /* The Demand Generator. The state form submits on change and re-renders, so
-   the body is the scroll part and the footer stays pinned beneath it. Sizes
-   that live in boxes are em, so the type knob reaches the boxes as well as the
-   glyphs. */
+   the window content is the scroller (`acks-extras-scroll`) and the footer,
+   the last of the catalogue part, sticks to its bottom. Sizes that live in
+   boxes are em, so the type knob reaches the boxes as well as the glyphs. */
 .acks-extras-markets-generator .window-content {
   display: flex;
   flex-direction: column;
   min-height: 0;
-}
-
-.acks-extras-markets-generator-root {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
   font-family: var(--acks-font-ui);
   font-size: var(--acks-fs-body);
 }
 
-.acks-extras-markets-generator-body {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: auto;
+.acks-extras-markets-generator-settings,
+.acks-extras-markets-generator-catalog {
+  flex: 0 0 auto;
   padding-right: 0.25em;
 }
 
 .acks-extras-markets-generator-footer {
-  flex: 0 0 auto;
+  position: sticky;
+  bottom: 0;
   display: flex;
   justify-content: flex-end;
   gap: 0.5em;
   padding-top: 0.5em;
+  background: var(--acks-paper);
 }
 
 .acks-extras-markets-generator .hint {

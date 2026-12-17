@@ -76,8 +76,8 @@ const rollGood = async () => (await new Roll(`1d${RANDOM_GOOD_DIE}`).evaluate())
 
 /** The Judge's window for generating a market's base demand; see the file header. */
 export class DemandGenerator extends RulesMixin(PicksMixin(HandlebarsApplicationMixin(ApplicationV2))) {
-  /** The console loads the catalogue and the land-revenue document once, as it opens (`RulesMixin`), and its presses stay entries of the same set. */
-  static RULE_SETS = [marketSets.generator];
+  /** The settlement inputs draw from the market's stored profile and the age-headers setting; the catalogue part reads the merchandise catalogue (`merchandiseCatalog`, the merchandise table) and the land-revenue counts (`countsFor`, the land-revenue table), both documents of the generator's set. */
+  static RULE_PARTS = { catalog: [marketSets.generator] };
 
   /**
    * @param {object} o
@@ -95,6 +95,8 @@ export class DemandGenerator extends RulesMixin(PicksMixin(HandlebarsApplication
     this.raceKeys = [];
     /** Catalogue keys as last listed, so a roll cell's index names the same good on submit. */
     this.goodKeys = [];
+    /** Whether the catalogue part has been built; a submit before then holds none of its fields and leaves their state alone. */
+    this.catalogBuilt = false;
   }
 
   static DEFAULT_OPTIONS = {
@@ -105,20 +107,17 @@ export class DemandGenerator extends RulesMixin(PicksMixin(HandlebarsApplication
     window: { resizable: true, icon: "fas fa-dice" },
     form: { handler: DemandGenerator.#onForm, submitOnChange: true, closeOnSubmit: false },
     actions: {
-      rollA: DemandGenerator.#onRollA,
       addPick: DemandGenerator.#onAddPick,
       removePick: DemandGenerator.#onRemovePick,
       clearPicks: DemandGenerator.#onClearPicks,
-      // The presses that read the catalogue are entries of its set.
-      ...marketSets.generator.actions({ rollPicks: DemandGenerator.#onRollPicks, apply: DemandGenerator.#onApply }, { refuse: refuseSay }),
+      // The presses that read the catalogue are entries of its set, refused while it loads.
+      ...marketSets.generator.actions({ rollA: DemandGenerator.#onRollA, rollPicks: DemandGenerator.#onRollPicks, apply: DemandGenerator.#onApply }, { refuse: refuseSay }),
     },
   };
 
   static PARTS = {
-    form: {
-      template: `modules/${MODULE_ID}/templates/markets/demand-generator.hbs`,
-      scrollable: [".acks-extras-markets-generator-body"],
-    },
+    settings: { template: `modules/${MODULE_ID}/templates/markets/demand-generator.hbs` },
+    catalog: { template: `modules/${MODULE_ID}/templates/markets/demand-generator-catalog.hbs` },
   };
 
   get title() {
@@ -147,12 +146,7 @@ export class DemandGenerator extends RulesMixin(PicksMixin(HandlebarsApplication
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
     const s = this.draft;
-    const catalog = demandGoods(merchandiseCatalog());
     const headers = ageHeaders();
-    this.goodKeys = catalog.map((row) => row.key);
-    this.raceKeys = racesOf(catalog);
-
-    context.hasCatalog = catalog.length > 0;
     context.ageOptions = [
       { value: "", label: t("none"), selected: s.ageBand == null },
       ...AGE_BANDS.map((n) => ({ value: n, label: headers[`age${n}`] || game.i18n.format(`${LANG}.merchandise.env.age`, { n }), selected: s.ageBand === n })),
@@ -164,6 +158,26 @@ export class DemandGenerator extends RulesMixin(PicksMixin(HandlebarsApplication
       ...DEMAND_ELEVATIONS.map((key) => ({ value: key, label: envLabel(key), selected: s.elevation === key })),
     ];
     context.landRevenueGp = s.landRevenueGp ?? "";
+    return context;
+  }
+
+  /**
+   * The races, rolls, land picks, preview and Apply, once the catalogue and the land-revenue table have settled; a load that failed says so where they would be.
+   * @override
+   * @param {string} partId
+   * @param {{rulesUnloaded?: unknown[], rulesNotImported?: string}} shared
+   */
+  _prepareRulesPart(partId, shared) {
+    if (partId !== "catalog") return Promise.resolve(shared);
+    if (shared.rulesUnloaded?.length) return Promise.resolve({ ...shared, partNotImported: shared.rulesNotImported });
+    const context = { ...shared };
+    const s = this.draft;
+    const catalog = demandGoods(merchandiseCatalog());
+    this.goodKeys = catalog.map((row) => row.key);
+    this.raceKeys = racesOf(catalog);
+    this.catalogBuilt = true;
+
+    context.hasCatalog = catalog.length > 0;
     context.raceBoxes = this.raceKeys.map((key, index) => ({ index, label: key, checked: s.races.has(key) }));
 
     const counts = countsFor(s.landRevenueGp);
@@ -202,7 +216,7 @@ export class DemandGenerator extends RulesMixin(PicksMixin(HandlebarsApplication
       };
     });
     context.stepARoll = STEP_A_ROLL;
-    return context;
+    return Promise.resolve(context);
   }
 
   /** Copy the form's inputs into the working state, then redraw the preview. */
@@ -215,10 +229,12 @@ export class DemandGenerator extends RulesMixin(PicksMixin(HandlebarsApplication
     s.elevation = d.elevation || null;
     const revenue = d.landRevenueGp === "" || d.landRevenueGp == null ? null : Number(d.landRevenueGp);
     s.landRevenueGp = Number.isFinite(revenue) ? revenue : null;
-    s.races = new Set(this.raceKeys.filter((_, i) => d.race?.[i]));
-    for (const [i, key] of this.goodKeys.entries()) {
-      const value = d.a?.[i];
-      if (value !== undefined) s.a[key] = Math.trunc(Number(value) || 0);
+    if (this.catalogBuilt) {
+      s.races = new Set(this.raceKeys.filter((_, i) => d.race?.[i]));
+      for (const [i, key] of this.goodKeys.entries()) {
+        const value = d.a?.[i];
+        if (value !== undefined) s.a[key] = Math.trunc(Number(value) || 0);
+      }
     }
     s.pickDelta = wholeOrNull(d.pickDelta);
     // The typed change is read by Add pick; redrawing on its change would

@@ -1,0 +1,97 @@
+{{!-- The demand generator part that waits on the merchandise catalogue and the land-revenue table; `partNotImported` stands where they did not load. --}}
+<div class="acks-extras-markets-generator-catalog">
+  {{#if partNotImported}}
+  <p class="hint">{{partNotImported}}</p>
+  {{else}}
+  <fieldset>
+    <legend>{{localize "ACKS-MARKETS.demand.races"}}</legend>
+    {{#if raceBoxes.length}}
+    <div class="acks-extras-markets-generator-checks">
+      {{#each raceBoxes}}
+      <label class="checkbox acks-extras-markets-generator-race"><input type="checkbox" name="race.{{index}}" {{#if checked}}checked{{/if}}> {{label}}</label>
+      {{/each}}
+    </div>
+    <p class="hint">{{localize "ACKS-MARKETS.demand.racesHint"}}</p>
+    {{else}}
+    <p class="hint">{{localize "ACKS-MARKETS.demand.racesNone"}}</p>
+    {{/if}}
+  </fieldset>
+
+  <fieldset>
+    <legend>{{localize "ACKS-MARKETS.demand.legend.rolls"}}</legend>
+    <p class="hint">{{localize "ACKS-MARKETS.demand.rollsHint"}} ({{stepARoll}})</p>
+    <div class="acks-extras-markets-generator-actions">
+      <button type="button" data-action="rollA"><i class="fas fa-dice"></i> {{localize "ACKS-MARKETS.demand.rollA"}}</button>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>{{localize "ACKS-MARKETS.demand.legend.land"}}</legend>
+    <p class="hint">{{localize "ACKS-MARKETS.demand.landHint"}}</p>
+    {{#if countsLine}}<p class="acks-extras-markets-generator-counts">{{countsLine}}</p>{{/if}}
+    <div class="acks-extras-markets-generator-actions">
+      <button type="button" data-action="rollPicks" {{#unless canRollPicks}}disabled{{/unless}}><i class="fas fa-dice-d20"></i> {{localize "ACKS-MARKETS.demand.rollPicks"}}</button>
+      <button type="button" data-action="clearPicks" {{#unless picks.length}}disabled{{/unless}}><i class="fas fa-eraser"></i> {{localize "ACKS-MARKETS.demand.clearPicks"}}</button>
+    </div>
+    {{#if picks.length}}
+    <ul class="acks-extras-markets-generator-picks">
+      {{#each picks}}
+      <li>
+        <span>{{label}} {{delta}}</span>
+        <button type="button" class="acks-extras-markets-generator-ctl" data-action="removePick" data-index="{{index}}"
+                aria-label="{{localize 'ACKS-MARKETS.demand.removePick'}}" data-tooltip="{{localize 'ACKS-MARKETS.demand.removePick'}}"><i class="fas fa-xmark"></i></button>
+      </li>
+      {{/each}}
+    </ul>
+    {{/if}}
+    <div class="acks-extras-markets-generator-grid">
+      <label class="acks-extras-markets-generator-field">
+        <span>{{localize "ACKS-MARKETS.demand.pickGood"}}</span>
+        <select data-pick="pickCategory">
+          {{#each goodOptions}}<option value="{{value}}">{{label}}</option>{{/each}}
+        </select>
+      </label>
+      <label class="acks-extras-markets-generator-field">
+        <span>{{localize "ACKS-MARKETS.demand.pickDelta"}}</span>
+        <input type="number" name="pickDelta" step="1" value="{{pickDelta}}">
+      </label>
+      <div class="acks-extras-markets-generator-field">
+        <button type="button" data-action="addPick"><i class="fas fa-plus"></i> {{localize "ACKS-MARKETS.demand.addPick"}}</button>
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>{{localize "ACKS-MARKETS.demand.legend.preview"}}</legend>
+    <p class="hint">{{localize "ACKS-MARKETS.demand.previewHint"}}</p>
+    <table class="acks-extras-markets-generator-table">
+      <thead>
+        <tr>
+          <th>{{localize "ACKS-MARKETS.demand.col.good"}}</th>
+          <th>{{localize "ACKS-MARKETS.demand.col.a"}}</th>
+          <th>{{localize "ACKS-MARKETS.demand.col.b"}}</th>
+          <th>{{localize "ACKS-MARKETS.demand.col.c"}}</th>
+          <th>{{localize "ACKS-MARKETS.demand.col.d"}}</th>
+          <th>{{localize "ACKS-MARKETS.demand.col.base"}}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each rows}}
+        <tr>
+          <td>{{label}}</td>
+          <td><input type="number" name="a.{{index}}" step="1" value="{{a}}" aria-label="{{label}}"></td>
+          <td>{{b}}</td>
+          <td>{{c}}</td>
+          <td>{{d}}</td>
+          <td class="acks-extras-markets-generator-base">{{base}}</td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </fieldset>
+
+  <footer class="acks-extras-markets-generator-footer form-footer">
+    <button type="button" data-action="apply" {{#unless hasCatalog}}disabled{{/unless}}><i class="fas fa-check"></i> {{localize "ACKS-MARKETS.demand.apply"}}</button>
+  </footer>
+  {{/if}}
+</div>

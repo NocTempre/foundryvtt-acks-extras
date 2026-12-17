@@ -731,11 +731,6 @@
       "count": 2
     }
   },
-  "templates/markets/demand-generator.hbs": {
-    "biome/noUndeclaredClasses": {
-      "count": 1
-    }
-  },
   "templates/markets/merchandise-sheet.hbs": {
     "void-style": {
       "count": 20
