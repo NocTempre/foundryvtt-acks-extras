@@ -28,8 +28,10 @@ export const LOADOUT_TABLES = Object.freeze([
 /** The document ids the loadout reads from. */
 export const LOADOUT_DOC_IDS = Object.freeze(new Set(LOADOUT_TABLES.map(({ doc }) => doc)));
 
-/** Whether any table the loadout reads can be supplied and has not loaded yet. Synchronous; starts no load. */
-export const loadoutTablesPending = () => LOADOUT_TABLES.some(({ doc, tables }) => tables.some((id) => state(doc, id) === "pending"));
+/**
+ * Whether any table the loadout reads can be supplied and has not loaded yet. Synchronous; starts no load. The ring capacity is not waited for: it is read through the stored carry figure (`lib/vocab.mjs` `slotCapacity`), which the figure keeper recomputes the loadout from.
+ */
+export const loadoutTablesPending = () => LOADOUT_TABLES.some(({ doc, tables }) => doc !== WEAR_SLOTS_DOC && tables.some((id) => state(doc, id) === "pending"));
 
 /** Loads the named tables of one document that are pending, and resolves once they have loaded or failed. */
 const ensurePending = (doc, tables) => ensure(doc, tables.filter((id) => state(doc, id) === "pending"));
