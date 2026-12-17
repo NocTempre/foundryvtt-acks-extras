@@ -13,15 +13,19 @@
  * they land. A window declares `static RULE_PARTS` (`{partId: [loadable]}`, or
  * `_ruleParts()` where it depends on state) only for a wait that is not a
  * table, and builds such a part in `_prepareRulesPart(partId, context)`, which
- * runs once the part is not an outline. `static RULE_SETS` (or `_ruleSets()`) is
+ * runs once the part is not an outline. A part whose build throws
+ * `TableNotImported` (a table absent or failed) draws as the not-imported line
+ * (`rules-failed-part.hbs`); every part does where `_prepareContext` throws it.
+ * `static RULE_SETS` (or `_ruleSets()`) is
  * a prefetch no render awaits. A press inside the window content is refused
  * while the window is `busy`. `PartWaits` holds the waiting.
  */
 import { unlessLoading } from "./loadable.mjs";
-import { isOutline, PartWaits } from "./part-waits.mjs";
+import { isFailed, isOutline, PartWaits } from "./part-waits.mjs";
 
 /** @typedef {import("./rule-set.mjs").RulePart} RulePart */
 /** @typedef {import("./rule-set.mjs").Command} Command */
+/** @typedef {(this: unknown, event: PointerEvent, target: HTMLElement) => Promise<void>} Press */
 /** @typedef {foundry.applications.api.ApplicationV2.RenderContext & import("./part-waits.mjs").RulesFields} RulesContext */
 /** @typedef {foundry.applications.api.HandlebarsApplicationMixin.RenderOptions} RulesRenderOptions */
 
@@ -31,6 +35,7 @@ import { isOutline, PartWaits } from "./part-waits.mjs";
  *   _ruleSets(): import("./rule-set.mjs").RuleSet[],
  *   _ruleParts(): Record<string, RulePart[]>,
  *   busy: boolean,
+ *   _refuseWhileBusy(handler: Command): Press,
  *   _rulesShared: <T>(memo: import("./render-memo.mjs").RenderMemo<T>, compute: () => T) => T,
  *   _prepareRulesPart(partId: string, context: foundry.applications.api.ApplicationV2.RenderContext): Promise<foundry.applications.api.ApplicationV2.RenderContext>,
  * }} RulesWindow
@@ -51,7 +56,7 @@ const CONTENT = ".window-content";
  * A press that is refused with the window's notice while it is busy when its target sits in the window content, and otherwise runs `handler`.
  * @param {() => boolean} busy
  * @param {Command} handler
- * @returns {(this: unknown, event: PointerEvent, target: HTMLElement) => Promise<void>}
+ * @returns {Press}
  */
 function pressInContent(busy, handler) {
   /**
@@ -146,7 +151,7 @@ export function RulesMixin(Base) {
        * @param {RulesRenderOptions} options
        */
       this._attachPartListeners = (partId, element, options) => {
-        if (!isOutline(element)) _attachPartListeners.call(this, partId, element, options);
+        if (!isOutline(element) && !isFailed(element)) _attachPartListeners.call(this, partId, element, options);
       };
       /**
        * @param {foundry.applications.api.ApplicationV2.RenderContext} context
@@ -178,11 +183,19 @@ export function RulesMixin(Base) {
      */
     _initializeApplicationOptions(options) {
       const configured = super._initializeApplicationOptions(options);
-      const busy = () => this.busy;
       for (const [name, entry] of Object.entries(configured.actions)) {
-        configured.actions[name] = typeof entry === "function" ? pressInContent(busy, entry) : { ...entry, handler: pressInContent(busy, entry.handler) };
+        configured.actions[name] = typeof entry === "function" ? this._refuseWhileBusy(entry) : { ...entry, handler: this._refuseWhileBusy(entry.handler) };
       }
       return configured;
+    }
+
+    /**
+     * `handler` as an action whose press inside the window content is refused while the window is busy. A window that wraps a handler in a wait of its own applies this last, so the refusal comes before the wait.
+     * @param {Command} handler
+     * @returns {Press}
+     */
+    _refuseWhileBusy(handler) {
+      return pressInContent(() => this.busy, handler);
     }
 
     /** Whether the window is waiting: an outline is shown or a wait is loading. */

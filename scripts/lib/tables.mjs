@@ -32,6 +32,9 @@
  * `TableNotInHand`, and `peeking` is the scope in which neither happens.
  */
 import { isRecord } from "./sheet-rows.mjs";
+import { isNotImported, TableNotImported } from "./table-not-imported.mjs";
+
+export { isNotImported, TableNotImported };
 
 /** The registry's priority layers, lowest first; a read takes the highest layer that holds the table. */
 export const PRIORITY = Object.freeze({ SAMPLE: 0, CATALOG: 10, WORLD: 20, OVERRIDE: 30 });
@@ -959,7 +962,7 @@ export function isOverridden(docId, tableId) {
 }
 
 /**
- * One table of a ruledata document. Throws when the table is not held. A table
+ * One table of a ruledata document. Throws `TableNotImported` when the table is not held. A table
  * that is pending is a missed entry: a `refuse` document throws
  * `TableNotInHand` and starts no load, a `report` one counts it and starts its
  * load where the provider can supply it, and a caller that cannot accept the
@@ -974,8 +977,7 @@ export function getTable(docId, tableId) {
   if (table == null) {
     missedRead(docId, tableId);
     askSource(registry(), docId, tableId);
-    if (!_layers.has(docId)) mergedDoc(docId);
-    throw new Error(`getTable: no table "${tableId}" in ruledata "${docId}"`);
+    throw new TableNotImported(docId, tableId);
   }
   return table;
 }

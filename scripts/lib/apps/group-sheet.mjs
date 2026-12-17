@@ -181,7 +181,7 @@ export class GroupSheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
   }
 
   /**
-   * Each press that reads tables refuses while the tables of the part it sits in load, and waits for them otherwise; the waits are this window's own, so the handlers are wrapped here and not in `DEFAULT_OPTIONS`.
+   * Each press that reads tables waits for the tables of the part it sits in, and is refused while the window is busy before it waits; the waits are this window's own, so the handlers are wrapped here and not in `DEFAULT_OPTIONS`.
    * @param {...unknown} args
    */
   constructor(...args) {
@@ -195,7 +195,8 @@ export class GroupSheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
       for (const name of names) {
         let held = { [name]: actions[name] };
         for (const wait of waits) held = wait.actions(held);
-        Object.assign(actions, held);
+        const entry = held[name];
+        Object.assign(actions, { [name]: typeof entry === "function" ? this._refuseWhileBusy(entry) : { ...entry, handler: this._refuseWhileBusy(entry.handler) } });
       }
     };
     guard(["stackControl", "rollEncounter", "kitsOpen", "kitBody"], this.#wages, this.#kits);

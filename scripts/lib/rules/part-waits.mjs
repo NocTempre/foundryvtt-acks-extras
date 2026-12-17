@@ -8,7 +8,7 @@
  * window hands in what it reads and the one call that draws.
  */
 import { MODULE_ID } from "../constants.mjs";
-import { inHand, isNotInHand, onTablesWritten, readMark, readsSince } from "../tables.mjs";
+import { inHand, isNotImported, isNotInHand, onTablesWritten, readMark, readsSince } from "../tables.mjs";
 import { RuleSet } from "./rule-set.mjs";
 
 /** How long a burst of table changes settles before the one render, in milliseconds. */
@@ -19,6 +19,12 @@ const PENDING_TEMPLATE = `modules/${MODULE_ID}/templates/lib/rules-pending-part.
 
 /** The class on the root of an outline part, which its template gives it. */
 const PENDING_CLASS = "acks-extras-rules-pending";
+
+/** The template a part draws from when its build met a table that is not imported. */
+const FAILED_TEMPLATE = `modules/${MODULE_ID}/templates/lib/rules-failed-part.hbs`;
+
+/** The class on the root of a part drawn as the not-imported line, which its template gives it. */
+const FAILED_CLASS = "acks-extras-rules-failed";
 
 /** @typedef {import("./rule-set.mjs").RulePart} RulePart */
 /** @typedef {{set: RulePart, docIds: string[]}} RulesUnloaded */
@@ -43,6 +49,13 @@ const PENDING_CLASS = "acks-extras-rules-pending";
  * @returns {boolean}
  */
 export const isOutline = (element) => element?.classList.contains(PENDING_CLASS) ?? false;
+
+/**
+ * Whether `element` is a part drawn as the not-imported line.
+ * @param {HTMLElement | undefined} element
+ * @returns {boolean}
+ */
+export const isFailed = (element) => element?.classList.contains(FAILED_CLASS) ?? false;
 
 /** The waiting of one window with rule parts. */
 export class PartWaits {
@@ -124,12 +137,13 @@ export class PartWaits {
   }
 
   /**
-   * Whether `partId` is drawn from its own build in the render being prepared.
+   * Whether `partId` is drawn from its own build in the render being prepared: not as an outline and not as the not-imported line.
    * @param {string} partId
    * @returns {boolean}
    */
   built(partId) {
-    return this.#descriptors[partId]?.template !== PENDING_TEMPLATE;
+    const template = this.#descriptors[partId]?.template;
+    return template !== PENDING_TEMPLATE && template !== FAILED_TEMPLATE;
   }
 
   /**
@@ -141,7 +155,7 @@ export class PartWaits {
     this.#descriptors = descriptors;
     const declared = this.#host.parts();
     for (const [id, part] of Object.entries(descriptors)) {
-      part.templates = [...(part.templates ?? []), PENDING_TEMPLATE];
+      part.templates = [...(part.templates ?? []), PENDING_TEMPLATE, FAILED_TEMPLATE];
       const waits = [...(declared[id] ?? []), ...(this.#discovered.get(id) ?? [])];
       if (waits.some((wait) => !wait.settled())) this.#swap(part);
     }
@@ -178,31 +192,33 @@ export class PartWaits {
   }
 
   /**
-   * Run `build` and say which documents it met before they were in hand: the one a `TableNotInHand` refused it, and every pending table logged as read while it ran, whether it returned or threw. A build that ran beside a read of another document names that document too.
+   * Run `build` and say what it came to: `built`; an `outline`, naming the documents it met before they were in hand (the one a `TableNotInHand` refused it, and every pending table logged as read while it ran, whether it returned or threw; a build that ran beside a read of another document names that document too); or `failed`, where a `TableNotImported` ended it with no pending read to wait on.
    * @template T
    * @param {() => Promise<T>} build
-   * @returns {Promise<{outline: false, value: T} | {outline: true, docs: string[]}>}
+   * @returns {Promise<{state: "built", value: T} | {state: "outline", docs: string[]} | {state: "failed"}>}
    */
   async census(build) {
     const mark = readMark();
     /** @type {string | null} */
     let refused = null;
+    let missing = false;
     /** @type {T | undefined} */
     let value;
     try {
       value = await build();
     } catch (error) {
-      if (!isNotInHand(error)) throw error;
-      refused = error.docId;
+      if (isNotImported(error)) missing = true;
+      else if (isNotInHand(error)) refused = error.docId;
+      else throw error;
     }
     const read = readsSince(mark);
     const docs = refused === null ? read.filter((docId) => !this.#landed.has(docId)) : [...new Set([...read, refused])];
-    if (docs.length === 0 && refused === null) return { outline: false, value: /** @type {T} */ (value) };
-    return { outline: true, docs };
+    if (docs.length > 0 || refused !== null) return { state: "outline", docs };
+    return missing ? { state: "failed" } : { state: "built", value: /** @type {T} */ (value) };
   }
 
   /**
-   * Prepare the shared context; where its build met a pending table, the render draws every part it renders as an outline.
+   * Prepare the shared context; where its build met a pending table, the render draws every part it renders as an outline, and where it met a table that is not imported, as the not-imported line.
    * @template T
    * @param {string[]} partIds the parts the render draws
    * @param {() => Promise<T>} build
@@ -211,13 +227,16 @@ export class PartWaits {
    */
   async buildContext(partIds, build, blank) {
     const done = await this.census(build);
-    if (!done.outline) return done.value;
-    for (const id of partIds) this.#outline(id, done.docs);
+    if (done.state === "built") return done.value;
+    for (const id of partIds) {
+      if (done.state === "outline") this.#outline(id, done.docs);
+      else this.#fail(id);
+    }
     return blank;
   }
 
   /**
-   * Prepare one part's context; where its build met a pending table, the part is an outline and its result is dropped.
+   * Prepare one part's context; where its build met a pending table, the part is an outline, and where it met a table that is not imported, the not-imported line; its result is dropped.
    * @template T
    * @param {string} partId
    * @param {() => Promise<T>} build
@@ -227,12 +246,25 @@ export class PartWaits {
   async buildPart(partId, build, context) {
     if (!this.built(partId)) return context;
     const done = await this.census(build);
-    if (!done.outline) {
+    if (done.state === "built") {
       this.#discovered.delete(partId);
       return done.value;
     }
-    this.#outline(partId, done.docs);
+    if (done.state === "outline") this.#outline(partId, done.docs);
+    else this.#fail(partId);
     return context;
+  }
+
+  /**
+   * Draw `partId` as the not-imported line in the render being drawn; it waits on nothing.
+   * @param {string} partId
+   */
+  #fail(partId) {
+    const part = this.#descriptors[partId];
+    if (!part) return;
+    this.#discovered.delete(partId);
+    part.template = FAILED_TEMPLATE;
+    delete part.forms;
   }
 
   /**
@@ -260,7 +292,7 @@ export class PartWaits {
    */
   drawsReal(ids) {
     const elements = this.#host.elements();
-    return ids.length === 0 || ids.some((id) => !isOutline(elements[id]));
+    return ids.length === 0 || ids.some((id) => !isOutline(elements[id]) && !isFailed(elements[id]));
   }
 
   /**

@@ -2240,3 +2240,9 @@ body .acks-extras-help > a.button {
   height: 14px;
   border-bottom: 1px solid color-mix(in srgb, var(--acks-ink) 18%, var(--acks-paper));
 }
+
+/* A window part whose build met a table that is not imported
+   (rules-failed-part.hbs): the one line. */
+.acks-extras-rules-failed {
+  padding: 10px 12px;
+}
