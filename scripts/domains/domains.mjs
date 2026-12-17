@@ -33,7 +33,10 @@ export const creatorOwns = () => (game.user.isGM ? {} : { ownership: { [game.use
 /** Is this document a domain actor? */
 export const isDomain = (doc) => doc?.documentName === "Actor" && doc?.type === DOMAIN_TYPE;
 
-/** Every domain in the world. Compendium domains are not consulted: a realm is the world's. */
+/**
+ * Every domain in the world. Compendium domains are not consulted: a realm is the world's.
+ * @returns {Actor.Implementation[]}
+ */
 export function allDomains() {
   return (game.actors ?? []).filter((a) => a.type === DOMAIN_TYPE);
 }
@@ -70,7 +73,10 @@ export function domainOf(place) {
   return found ? domains.find((d) => d.uuid === found.uuid) ?? null : null;
 }
 
-/** The domains this actor rules. */
+/**
+ * The domains this actor rules.
+ * @returns {Actor.Implementation[]}
+ */
 export function domainsRuledBy(actorOrUuid) {
   const uuid = uuidOf(actorOrUuid);
   return uuid ? allDomains().filter((d) => d.system.rulerUuid === uuid) : [];

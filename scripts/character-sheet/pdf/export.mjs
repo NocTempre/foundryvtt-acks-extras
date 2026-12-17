@@ -163,6 +163,7 @@ export function recordedFields(actor) {
  * answers only with a domain the seat owns.
  * @param {Actor|null} actor
  * @param {{name?: string}} [page] the page's domain name
+ * @returns {Actor.Implementation | null}
  */
 export function sheetDomain(actor, { name = "" } = {}) {
   const seen = (d) => isDomain(d) && d.testUserPermission(game.user, "LIMITED");
