@@ -96,7 +96,8 @@ function keyedAreaProblems(r, s, number, out) {
 
 /** @type {(r: Row, rows: Map<string, Row>, out: string[]) => void} A row's `meta.space` against the key space it names. */
 function spaceRefProblems(r, rows, out) {
-  const { id, meta = {} } = r;
+  const { id } = r;
+  const meta = r.meta ?? {};
   const s = rows.get(meta.space);
   const anchor = anchorOf(r);
   if (r.kind !== "kind.location") out.push(`${id}: meta.space belongs on a location row only`);
@@ -110,7 +111,8 @@ function spaceRefProblems(r, rows, out) {
 
 /** @type {(r: Row, rows: Map<string, Row>, spaces: Set<string>, out: string[]) => void} A row's `meta.parent` against the row it names and the space they share. */
 function parentRefProblems(r, rows, spaces, out) {
-  const { id, meta = {} } = r;
+  const { id } = r;
+  const meta = r.meta ?? {};
   const p = rows.get(meta.parent);
   if (r.kind !== "kind.location") out.push(`${id}: meta.parent belongs on a location row only`);
   else if (!p) out.push(`${id}: meta.parent names ${JSON.stringify(meta.parent)}, which no row defines`);
@@ -177,7 +179,8 @@ const LAIR_OF_BOOK = "mm";
 export function lairOfProblems(rows) {
   const out = [];
   for (const r of rows.values()) {
-    const { id, meta = {} } = r;
+    const { id } = r;
+    const meta = r.meta ?? {};
     if (meta.of === undefined) continue;
     if (r.kind !== "kind.location" || meta.space === undefined) {
       out.push(`${id}: meta.of belongs on a keyed place (a location row in a key space) only`);
@@ -226,7 +229,8 @@ function pairOrderProblems(id, book, other, out) {
 
 /** @type {(r: Row, sameAs: string, t: Row|undefined, out: string[]) => void} The row a `meta.sameAs` names, against the row that names it. */
 function pairTargetProblems(r, sameAs, t, out) {
-  const { id, meta = {} } = r;
+  const { id } = r;
+  const meta = r.meta ?? {};
   if (!t) {
     out.push(`${id}: meta.sameAs names ${sameAs}, which no row defines`);
     return;
@@ -245,7 +249,8 @@ function pairUniqueProblems(id, unique, out) {
 
 /** @type {(r: Row, rows: Map<string, Row>, claimed: Map<string, string>, out: string[]) => void} One row's `meta.sameAs` and `meta.unique`; `claimed` maps `${book} ${target}` to the first row that pairs with it. */
 function pairRowProblems(r, rows, claimed, out) {
-  const { id, meta = {} } = r;
+  const { id } = r;
+  const meta = r.meta ?? {};
   const { sameAs, unique } = meta;
   if (sameAs === undefined) {
     if (unique !== undefined) out.push(`${id}: meta.unique belongs beside meta.sameAs`);
@@ -386,7 +391,8 @@ export function marketColumnProblems(rows) {
   const claimed = new Map();
   for (const r of rows.values()) if (typeof r.meta?.sameAs === "string") claimed.set(`${r.book} ${r.meta.sameAs}`, r.id);
   for (const r of rows.values()) {
-    const { id, meta = {} } = r;
+    const { id } = r;
+    const meta = r.meta ?? {};
     if (meta.markets === undefined) continue;
     if (r.kind !== "kind.marketGrid") out.push(`${id}: meta.markets names a market grid's columns; it belongs on a market grid row only`);
     else if (!meta.markets || typeof meta.markets !== "object" || Array.isArray(meta.markets)) out.push(`${id}: meta.markets maps a column key to what it names`);
@@ -437,7 +443,8 @@ function marketKeyIndex(rows) {
 
 /** @type {(r: Row, index: {banded: Map<string, Set<string>>, claimed: Map<string, Set<string>>}, errataIds: Set<string>, out: string[]) => void} A market grid's `meta.errata`: each corrected market is the grid's own, or one a row of the book claims. */
 function gridErrataProblems(r, index, errataIds, out) {
-  const { id, meta = {} } = r;
+  const { id } = r;
+  const meta = r.meta ?? {};
   if (r.kind !== "kind.marketGrid") out.push(`${id}: meta.errata names a market grid's corrected markets; it belongs on a market grid row only`);
   else if (!meta.errata || typeof meta.errata !== "object" || Array.isArray(meta.errata)) out.push(`${id}: meta.errata maps a market key to an erratum id`);
   else {
@@ -475,7 +482,7 @@ export function erratumProblems(rows, errataIds) {
   const out = [];
   const index = marketKeyIndex(rows);
   for (const r of rows.values()) {
-    const { meta = {} } = r;
+    const meta = r.meta ?? {};
     if (meta.errata !== undefined) gridErrataProblems(r, index, errataIds, out);
     recordErratumProblems(r, "gridClassErratum", errataIds, out);
     recordErratumProblems(r, "familiesErratum", errataIds, out);
@@ -494,7 +501,8 @@ export const errataIdsOf = (markdown) =>
 
 /** @type {(e: Entry, out: string[]) => void} `meta.revisedBy` of a row: the row id of a later printing. */
 function revisedByProblems(e, out) {
-  const { id = "?", meta = {} } = e;
+  const { id = "?" } = e;
+  const meta = e.meta ?? {};
   const to = meta.revisedBy;
   if (typeof to !== "string" || !ROW_ID.test(to)) out.push(`${id}: meta.revisedBy is the row id of a later printing`);
   else if (laterBook(e.book, bookOf(to)) !== bookOf(to)) out.push(`${id}: meta.revisedBy names ${to}, and ${bookOf(to)} is not a later printing than ${e.book}`);
@@ -502,7 +510,8 @@ function revisedByProblems(e, out) {
 
 /** @type {(e: Entry, out: string[]) => void} The single-valued kind-bound keys: `meta.actor`, `meta.gateToll`, `meta.edition`. */
 function oneValueMetaProblems(e, out) {
-  const { id = "?", meta = {} } = e;
+  const { id = "?" } = e;
+  const meta = e.meta ?? {};
   if (meta.actor !== undefined) {
     if (e.kind !== "kind.npc") out.push(`${id}: meta.actor belongs on an npc row only`);
     else if (meta.actor !== "character") out.push(`${id}: meta.actor ${JSON.stringify(meta.actor)} is not an actor a person binds to (character)`);
@@ -533,7 +542,8 @@ function oneValueMetaProblems(e, out) {
  */
 export function rowMetaProblems(e) {
   const out = [];
-  const { id = "?", meta = {} } = e;
+  const { id = "?" } = e;
+  const meta = e.meta ?? {};
   if (meta.revisedBy !== undefined) revisedByProblems(e, out);
   oneValueMetaProblems(e, out);
   if (meta.convertedBy !== undefined) {
