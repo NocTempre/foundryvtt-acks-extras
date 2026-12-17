@@ -1,3 +1,4 @@
+// @ts-check
 /* global game, Hooks */
 /**
  * The class a character's band shows, as an object at rest stores it, so the
@@ -19,14 +20,19 @@ import { MODULE_ID, BAND_CLASS_FLAG } from "./constants.mjs";
 import { StoredFigure, ABSENT } from "../lib/rules/stored-figure.mjs";
 import { FLAG_CLASSES } from "../classes/constants.mjs";
 import { classForActor, classForActorAsync } from "../classes/registry.mjs";
+import { isRecord } from "../lib/sheet-rows.mjs";
 import { replaced, unset } from "../lib/util.mjs";
+
+/** @typedef {{name: string, img: string | null}} BandClass The stored figure: the bound class's name and picture. */
 
 const FLAG_PATH = `flags.${MODULE_ID}.${BAND_CLASS_FLAG}`;
 
 /** The band class figure; see the file header. */
 class BandClassFigure extends StoredFigure {
+  /** @type {string} */
   id = "bandClass";
 
+  /** @type {number} */
   version = 1;
 
   /** Names no table: nothing a rules write recomputes. */
@@ -34,28 +40,47 @@ class BandClassFigure extends StoredFigure {
 
   absent = ABSENT.KEEP;
 
-  /** Every character. */
+  /**
+   * Every character.
+   * @returns {Actor[]}
+   */
   targets() {
-    return (game.actors ?? []).filter((actor) => actor.type === "character");
+    return [...game.actors].filter((actor) => actor.type === "character");
   }
 
-  /** The bound class's name and picture, or null where the actor has no class in hand. */
+  /**
+   * The bound class's name and picture, or null where the actor has no class in hand.
+   * @param {Actor} actor
+   * @returns {BandClass | null}
+   */
   compute(actor) {
-    const item = classForActor(actor);
-    return item ? { name: String(item.name ?? ""), img: item.img ?? null } : null;
+    const item = /** @type {{name?: string, img?: string | null} | null | undefined} */ (classForActor(actor));
+    return item ? { name: item.name ?? "", img: item.img ?? null } : null;
   }
 
-  /** The stored figure, or undefined where the actor holds none. */
+  /**
+   * The stored figure, or undefined where the actor holds none.
+   * @param {Actor} actor
+   * @returns {BandClass | undefined}
+   */
   read(actor) {
-    const stored = actor?.flags?.[MODULE_ID]?.[BAND_CLASS_FLAG];
-    return stored && typeof stored === "object" ? stored : undefined;
+    const flags = /** @type {Record<string, unknown>} */ (actor.flags);
+    const own = flags[MODULE_ID];
+    const stored = isRecord(own) ? own[BAND_CLASS_FLAG] : undefined;
+    if (!isRecord(stored)) return undefined;
+    return { name: typeof stored["name"] === "string" ? stored["name"] : "", img: typeof stored["img"] === "string" ? stored["img"] : null };
   }
 
-  /** The write that stores `value` (null: removes the figure), or null where the actor already stores it. */
+  /**
+   * The write that stores `value` (null: removes the figure), or null where the actor already stores it.
+   * @param {Actor} actor
+   * @param {BandClass | null} value
+   * @returns {Record<string, unknown> | null}
+   */
   update(actor, value) {
     const stored = this.read(actor);
     if (!value) return stored === undefined ? null : { [FLAG_PATH]: unset() };
-    return stored?.name === value.name && (stored?.img ?? null) === value.img ? null : { [FLAG_PATH]: replaced(value) };
+    return stored?.name === value.name && stored.img === value.img ? null : { [FLAG_PATH]: replaced(value) };
   }
 }
 
@@ -64,40 +89,42 @@ export const bandClassFigure = new BandClassFigure();
 
 /**
  * Store a character's band class where it differs from what the actor holds. The
- * class loads first where the binding names one not yet in hand. Resolves to
- * whether it wrote.
+ * class loads first where the binding names one not yet in hand.
  * @param {Actor} actor
- * @returns {Promise<boolean>}
+ * @returns {Promise<void>}
  */
 async function settleBandClass(actor) {
   await classForActorAsync(actor);
   const data = bandClassFigure.update(actor, bandClassFigure.compute(actor));
-  if (!data) return false;
-  await actor.update(data);
-  return true;
+  if (data) await actor.update(data);
 }
 
 /**
  * Whether an update names the class binding or the typed class name, or replaces the module's flags above them.
- * @param {object} changes
+ * @param {unknown} changes
  * @returns {boolean}
  */
-const touchesClass = (changes) => {
-  const flags = changes?.flags?.[MODULE_ID];
-  const typed = changes?.system?.details;
-  return (flags !== undefined && (flags === null || typeof flags !== "object" || FLAG_CLASSES in flags)) || (typed !== undefined && typed !== null && "class" in typed);
-};
+function touchesClass(changes) {
+  if (!isRecord(changes)) return false;
+  const flags = isRecord(changes["flags"]) ? changes["flags"][MODULE_ID] : undefined;
+  const details = isRecord(changes["system"]) ? changes["system"]["details"] : undefined;
+  const bound = flags !== undefined && (!isRecord(flags) || FLAG_CLASSES in flags);
+  return bound || (isRecord(details) && "class" in details);
+}
 
 /** Hook the creation and update of a character to the figure, on the seat that wrote it. Registered once, at `init`. */
 export function registerBandClassFigure() {
+  /** @param {Actor} actor */
   const settle = (actor) => {
     if (actor.type !== "character" || !actor.isOwner) return;
-    settleBandClass(actor).catch((error) => console.error(`${MODULE_ID} | a band class could not be stored`, error));
+    settleBandClass(actor).catch((/** @type {unknown} */ error) => {
+      console.error(`${MODULE_ID} | a band class could not be stored`, error);
+    });
   };
-  Hooks.on("createActor", (actor, _options, userId) => {
+  Hooks.on("createActor", (/** @type {Actor} */ actor, /** @type {unknown} */ _options, /** @type {string} */ userId) => {
     if (userId === game.userId) settle(actor);
   });
-  Hooks.on("updateActor", (actor, changes, _options, userId) => {
+  Hooks.on("updateActor", (/** @type {Actor} */ actor, /** @type {unknown} */ changes, /** @type {unknown} */ _options, /** @type {string} */ userId) => {
     if (userId === game.userId && (touchesClass(changes) || !bandClassFigure.read(actor))) settle(actor);
   });
 }

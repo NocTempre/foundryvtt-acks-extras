@@ -105,6 +105,18 @@ import { reachStripFor, pressStripSave } from "../lib/item-run-strip.mjs";
 import { bindItemRunRows, openItemRunCard, pressItemRun } from "../lib/item-run-row-view.mjs";
 import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 
+
+/** @typedef {{class?: string, title?: string, xp?: {value?: number, next?: number}}} BandDetails The actor's stored fields the band reads. */
+/** @typedef {{rulesUnloaded?: {set: unknown}[]}} RulesFailed The failed waits a render found. */
+/**
+ * What one render's table-reading parts share.
+ * @typedef {object} SharedFrame
+ * @property {{cls: {name: string, level: number}, cast: {records: unknown[]}, pins: string[], acMode: string, trader: boolean}} snap
+ * @property {{tabs: {key: string}[], active: string, rails: {tools: {key: string}[]}}} frame
+ * @property {{groups: unknown[]}} rolls
+ * @property {unknown} loadout
+ */
+
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
 
@@ -358,7 +370,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
   _ruleParts() {
     const base = [characterSheetSets.frame, this.#classLoad, this.#spellsLoad];
     const wounded = woundEffects(this.actor).length ? [characterSheetSets.wounds] : [];
-    const aged = Number(this.actor.system?.details?.age) > 0 ? [characterSheetSets.aging] : [];
+    const aged = Number(this.actor.system.details.age) > 0 ? [characterSheetSets.aging] : [];
     const chrome = [...base, ...wounded, ...aged];
     return {
       art: chrome,
@@ -382,11 +394,10 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
   async _prepareContext(options) {
     // The band, the fold and the strings read the actor alone; every table a part reads is read in `_prepareRulesPart`, once its waits have settled.
     const context = await super._prepareContext(options);
-    const actor = this.actor;
     const editable = this.isEditable;
     const folded = this.folded;
     return Object.assign(context, {
-      actor,
+      actor: this.actor,
       editable,
       isGM: game.user.isGM,
       folded,
@@ -403,15 +414,15 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
    */
   #bandContext(editable, folded) {
     const actor = this.actor;
-    const details = actor.system?.details ?? {};
+    const details = /** @type {BandDetails} */ (actor.system.details);
     const stored = bandClassFigure.read(actor);
-    const className = String(details.class ?? "") || String(stored?.name ?? "");
+    const className = details.class || stored?.name || "";
     const xp = xpBar({ value: num(details.xp?.value), next: num(details.xp?.next) });
     const retainer = inService(actor);
     const pendingCalamity = retainer && Boolean(actor.getFlag(MODULE_ID, FLAG_RECORD)?.special?.pendingCalamity);
     return {
       glyph: { img: stored?.img ?? null, icon: "fa-solid fa-graduation-cap", action: "goTab", attrs: attr({ tab: "class" }), title: className },
-      rank: String(details.title ?? ""),
+      rank: details.title ?? "",
       rankTitle: loc("band.rankTitle"),
       ...bandIdentity(actor, editable),
       folded,
@@ -428,15 +439,18 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
   /**
    * Whether a failed load is among the waits of `partId`.
    * @param {string} partId
-   * @param {{rulesUnloaded?: {set: unknown}[]}} context
+   * @param {RulesFailed} context
    */
   #failed(partId, context) {
     const waits = /** @type {unknown[]} */ (this._ruleParts()[partId] ?? []);
     return (context.rulesUnloaded ?? []).some((entry) => waits.includes(entry.set));
   }
 
-  /** The snapshot, the frame model and the roll inventory every table-reading part draws from. */
-  async #buildShared() {
+  /**
+   * The snapshot, the frame model and the roll inventory every table-reading part draws from.
+   * @returns {SharedFrame}
+   */
+  #buildShared() {
     const actor = this.actor;
     // One loadout serves every builder of this render; one that cannot be read
     // is left for each builder to meet as it always has. Never kept past it.
@@ -447,18 +461,14 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       if (/** @type {{name?: unknown}} */ (error).name === "TableNotInHand") throw error;
       loadout = undefined;
     }
-    const snap = snapshotFrame(actor, { loadout });
+    const snap = /** @type {SharedFrame["snap"]} */ (snapshotFrame(actor, { loadout }));
     snap.trader = traderTabShown(actor);
-    const frame = buildFrameModel(snap, {
-      editable: this.isEditable,
-      folded: this.folded,
-      activeTab: this.tabGroups.primary,
-      acMode: snap.acMode,
-      moveMode: this.#ui.moveMode,
-    });
+    const frame = /** @type {SharedFrame["frame"]} */ (
+      buildFrameModel(snap, { editable: this.isEditable, folded: this.folded, activeTab: this.tabGroups.primary, acMode: snap.acMode, moveMode: this.#ui.moveMode })
+    );
     if (frame.active) this.tabGroups.primary = frame.active;
     this.#decorateFrame(frame, snap);
-    const rolls = rollInventory(actor, { loadout });
+    const rolls = /** @type {SharedFrame["rolls"]} */ (rollInventory(actor, { loadout }));
     this.#rolls = rolls;
     this.#castKey = castTrackerKey(snap.cast.records);
     this.#castShape = castTrackerShape(castTrackers(snap.cast.records));
@@ -469,75 +479,70 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
    * Build one part once its waits have settled; a part whose load failed says so where its content would be.
    * @override
    * @param {string} partId
-   * @param {object} context
+   * @param {RulesFailed & Record<string, unknown>} ctx
    */
-  async _prepareRulesPart(partId, context) {
-    const ctx = /** @type {Record<string, any>} */ (context);
-    ctx.partNotImported = "";
-    ctx.panels = {};
-    ctx.tabPanel = { active: false, shown: false };
-    if (partId === "band") return ctx;
+  async _prepareRulesPart(partId, ctx) {
     const folded = this.folded;
+    Object.assign(ctx, { partNotImported: "", panels: {}, tabPanel: { active: false, shown: false } });
+    if (partId === "band") return ctx;
     if (this.#failed(partId, ctx)) {
-      ctx.partNotImported = ctx.rulesNotImported;
-      ctx.tabPanel = { active: !folded && partId === this.tabGroups.primary, shown: true };
-      return ctx;
+      return Object.assign(ctx, { partNotImported: ctx["rulesNotImported"], tabPanel: { active: !folded && partId === this.tabGroups.primary, shown: true } });
     }
-    const { snap, frame, rolls, loadout } = await this._rulesShared(this.#shared, () => this.#buildShared());
-    ctx.frame = frame;
-    if (partId === "art") return this.#artPart(ctx, snap, frame);
-    if (partId === "strip") {
-      ctx.reachStrip = reachStripFor(this.actor);
-      return ctx;
-    }
+    const shared = /** @type {SharedFrame} */ (this._rulesShared(this.#shared, () => this.#buildShared()));
+    const { frame } = shared;
+    ctx["frame"] = frame;
+    if (partId === "art") return this.#artPart(ctx, shared);
+    if (partId === "strip") return Object.assign(ctx, { reachStrip: reachStripFor(this.actor) });
     if (partId === "nav") {
-      if (folded) ctx.pins = this.#pinBar(rolls, buildEffectsTab(this.actor, { openBuckets: this.#ui.openBuckets }));
+      if (folded) ctx["pins"] = this.#pinBar(shared.rolls, buildEffectsTab(this.actor, { openBuckets: this.#ui.openBuckets }));
       return ctx;
     }
     const shown = !folded && frame.tabs.some((t) => t.key === partId);
-    ctx.tabPanel = { active: shown && frame.active === partId, shown };
-    if (shown) ctx.panels[partId] = await this.#tabPanel(partId, { snap, rolls, loadout }, ctx);
+    Object.assign(ctx, { tabPanel: { active: shown && frame.active === partId, shown } });
+    if (shown) ctx["panels"] = { [partId]: await this.#tabPanel(partId, shared, ctx) };
     return ctx;
   }
 
   /**
    * The art row: the rails, the portrait, the prose and the tags under it.
-   * @param {Record<string, any>} ctx
-   * @param {Record<string, any>} snap
-   * @param {Record<string, any>} frame
+   * @param {Record<string, unknown>} ctx
+   * @param {SharedFrame} shared
    */
-  async #artPart(ctx, snap, frame) {
+  async #artPart(ctx, { snap, frame }) {
     const actor = this.actor;
-    const bio = String(actor.system?.details?.biography ?? "");
-    ctx.cells = this.#railCells(frame);
-    ctx.art = {
-      img: actor.img,
-      alt: actor.name,
-      changeTitle: loc("tools.changeArt"),
-      overline: [snap.cls.name, actor.system?.details?.alignment].filter(Boolean).join(" · "),
-      prose: await enrich(bio, actor),
-      proseSource: bio,
-      proseField: "system.details.biography",
-      tags: [
-        actor.system?.details?.alignment ? String(actor.system.details.alignment) : null,
-        loc("art.level", { n: snap.cls.level }),
-        ageTag(actor),
-        heroicFateOn() ? loc("art.fate", { n: num(actor.system?.details?.fatepoints) }) : null,
-        ...vitalsTags(actor, { language: await homelandLanguageNote(actor) }),
-      ].filter(Boolean),
-    };
-    ctx.sheetTools = frame.rails.tools.map((t) => ({
-      ...t,
-      title: loc(t.key === "editTags" && !heroicFateOn() ? "tools.editTagsNoFate" : `tools.${t.key}`),
-    }));
-    return ctx;
+    const bio = String(actor.system.details.biography ?? "");
+    const alignment = String(actor.system.details.alignment ?? "");
+    const tags = [
+      alignment || null,
+      loc("art.level", { n: snap.cls.level }),
+      ageTag(actor),
+      heroicFateOn() ? loc("art.fate", { n: num(actor.system.details.fatepoints) }) : null,
+      ...vitalsTags(actor, { language: await homelandLanguageNote(actor) }),
+    ];
+    return Object.assign(ctx, {
+      cells: this.#railCells(frame),
+      art: {
+        img: actor.img,
+        alt: actor.name,
+        changeTitle: loc("tools.changeArt"),
+        overline: [snap.cls.name, alignment].filter(Boolean).join(" · "),
+        prose: await enrich(bio, actor),
+        proseSource: bio,
+        proseField: "system.details.biography",
+        tags: tags.filter(Boolean),
+      },
+      sheetTools: frame.rails.tools.map((t) => ({
+        ...t,
+        title: loc(t.key === "editTags" && !heroicFateOn() ? "tools.editTagsNoFate" : `tools.${t.key}`),
+      })),
+    });
   }
 
   /**
    * One tab's panel data.
    * @param {string} key
-   * @param {{snap: Record<string, any>, rolls: Record<string, any>, loadout: unknown}} shared
-   * @param {Record<string, any>} ctx
+   * @param {SharedFrame} shared
+   * @param {Record<string, unknown>} ctx
    */
   async #tabPanel(key, { snap, rolls, loadout }, ctx) {
     const actor = this.actor;
@@ -570,10 +575,9 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
         this.#wageLine = wageLineKey(actor, reads);
         return panel;
       }
-      case "notes": {
-        ctx.disguise = disguiseSection(this);
+      case "notes":
+        ctx["disguise"] = disguiseSection(this);
         return buildNotesTab(actor);
-      }
       default:
         return buildEffectsTab(actor, { openBuckets: this.#ui.openBuckets });
     }
