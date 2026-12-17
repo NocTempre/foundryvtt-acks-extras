@@ -16,9 +16,9 @@
  * and defines `compute`. `targets` is the world collection filtered by
  * `applies`. The keeper (`figure-keeper.mjs`) stamps a new instance in its own
  * create at no extra write (`preCreate<Doc>`) when the tables are in hand, and
- * otherwise runs a pass on the one seat it picks. A value has the same members
- * every time (a blank member is `null`), since an update merges into the stored
- * object; a figure of arrays stores a whole array. Foundry-free but for `game`.
+ * otherwise runs a pass on the one seat it picks. An update replaces the stored
+ * object whole, so a member a recompute no longer holds does not stay; a blank
+ * member is `null`. Foundry-free but for `game`.
  *
  * `instanceFigure({...})` declares one such figure in a few lines, with no
  * class. A figure on `ChatMessage` stamps a card, and its `targets` are the
@@ -27,7 +27,7 @@
  */
 import { MODULE_ID } from "../constants.mjs";
 import { StoredFigure } from "./stored-figure.mjs";
-import { unset } from "../util.mjs";
+import { replaced, unset } from "../util.mjs";
 import { isRecord } from "../sheet-rows.mjs";
 
 /**
@@ -96,12 +96,12 @@ export class InstanceFigure extends StoredFigure {
   /**
    * @param {InstanceDoc} doc
    * @param {unknown} value
-   * @returns {object | null} the update that stores `value` (`undefined` removes it), null where `doc` already stores it
+   * @returns {object | null} the update that stores `value` whole (`undefined` removes it), null where `doc` already stores it
    * @override
    */
   update(doc, value) {
     if (!this.differs(doc, value)) return null;
-    return { flags: { [MODULE_ID]: { [this.flagKey]: value === undefined ? unset() : value } } };
+    return { flags: { [MODULE_ID]: { [this.flagKey]: value === undefined ? unset() : replaced(value) } } };
   }
 }
 
