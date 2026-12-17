@@ -212,21 +212,19 @@ whichever seat dealt the damage, and it needs a Gamemaster connected.
 *The card after a player lowered their own rider's hit points on the sheet.*
 
 Two things about an animal decide what the module does with it, and they are
-different questions. Its **training** (**Trained for**: riding, draft, war,
-hunting, herding) is what it was schooled for, and the mounted-combat overlay
-reads it (RR ch. 6). Its **mountability** (**Mountable**, labelled *Can be
-ridden*) is whether its kind can carry a rider at all. A species can be
-rideable while the animal in front of you is untrained, and an animal can be
-schooled for war and still not be something a rider can sit on.
+different questions. Its **training** (**Trained for**) is the role it was
+schooled for, picked from the roles your Monstrous Manual prints, and the
+mounted-combat overlay reads it (RR ch. 6). Its **mountability**
+(**Mountable**, labelled *Can be ridden*) is whether its kind can carry a rider
+at all, so a species can be rideable while the animal in front of you has no
+role.
 
-Both are filled by importing the animals from your own book. The rulebook
-prices animals by role — a *Heavy War* horse, a *Draft* mule, a *Riding* camel
-— so the importer reads the training out of the name the page printed, and
-treats a species the book sells in a riding form as one you can sit on. If you
-create an animal by hand instead, set both yourself on the **Animal** tab of
-its sheet; an animal with no training set reads as *untrained*, which the
-module takes as "not stated" rather than as a claim, and falls back to its
-name.
+Neither is read from an animal's name when you import it. Set both yourself on
+the **Animal** tab of its sheet. **Trained for** is blank and unavailable until
+the rules tables are imported with the Monstrous Manual connected, or until you
+enter the roles by hand in **Settings tab → Game Settings → ACKS II — Extras →
+Imported Rules Tables**. An animal with no role picked is not war-trained on the
+mounted-combat card, and a Follower Card shows the role you picked.
 
 A team is counted in heavy-horse equivalents. The heavy horse is the unit, so
 it always counts as one; what an ox or a mule is worth against it is a number

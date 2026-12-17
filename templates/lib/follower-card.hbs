@@ -312,8 +312,8 @@
 
   {{#if animal}}
   <div class="acks-extras-frame__row is-bare acks-lib-follower-card__row">
-    <span class="acks-extras-frame__row-label is-plain">{{localize "ACKS-LIB.followerCard.trained"}}</span>
-    <span class="acks-extras-frame__row-line">{{#if animal.trained}}{{animal.trainingLabel}}{{else}}{{localize "ACKS-LIB.animal.training.untrained"}}{{/if}}</span>
+    <span class="acks-extras-frame__row-label is-plain" data-tooltip-text="{{animal.trainingTip}}">{{localize "ACKS-LIB.followerCard.trained"}}</span>
+    <span class="acks-extras-frame__row-line" data-tooltip-text="{{animal.trainingTip}}">{{animal.trainingLabel}}</span>
     <span class="acks-extras-frame__row-label is-plain acks-lib-follower-card__push">{{localize "ACKS-LIB.followerCard.mount"}}</span>
     <span class="acks-extras-frame__row-line">{{#if animal.mount}}{{localize "ACKS-LIB.followerCard.mountYes"}}{{else}}{{localize "ACKS-LIB.followerCard.mountNo"}}{{/if}}</span>
   </div>

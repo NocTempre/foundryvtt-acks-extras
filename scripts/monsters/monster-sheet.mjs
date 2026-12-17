@@ -29,7 +29,7 @@ import { printedFrequencyText } from "../lib/magic-vocab.mjs";
 import { appearingChanges, countText } from "../lib/encounter-line.mjs";
 import { lairChanceOf } from "../lib/group-encounter-logic.mjs";
 import { makeEncounter } from "../lib/group-encounter.mjs";
-import { ANIMAL_TRAINING } from "../lib/data/animal-data.mjs";
+import { ANIMAL_LANG_PREFIX, trainingSet, trainingView } from "../lib/animal-training.mjs";
 import { FRAME_CLASS, FRAME_LANG_PREFIX, FRAME_VIEW_ACTIONS, FrameMixin } from "../lib/frame.mjs";
 import { DISGUISE_ACTIONS, DISGUISE_VIEW_ACTIONS, bandIdentity, bindDisguiseSection, disguiseChip, disguiseSection } from "../lib/actor-disguise-sheet.mjs";
 import { SecretsMixin, seesSecrets } from "../lib/secrets.mjs";
@@ -61,6 +61,7 @@ import { rollById as itemRollById } from "../equipment/item-sheet/rolls.mjs";
 const T = `modules/${MODULE_ID}/templates/monsters`;
 const loc = makeLoc("ACKS-MONSTERS");
 const frameLoc = makeLoc(FRAME_LANG_PREFIX);
+const animalLoc = makeLoc(ANIMAL_LANG_PREFIX);
 
 /** Every template the body includes as a partial, preloaded at init; the frame's own are the lib's. */
 export const MONSTER_SHEET_TEMPLATES = Object.freeze([
@@ -275,6 +276,8 @@ export function createFullMonsterSheet(Base) {
     async _prepareContext(options) {
       // The Inventory tab's rows read the equipment tables (its weapon-set costs and the figures a draw is weighed by).
       await ensureEquipmentTables();
+      // An animal's Trained-for select reads the monsters document's role list.
+      if (this.#animalData) await trainingSet.load();
       let context = await super._prepareContext(options);
       const actor = this.actor;
       const editable = this.isEditable;
@@ -318,14 +321,13 @@ export function createFullMonsterSheet(Base) {
       context.defaultScore = defaultScore() ?? "";
       context.ages = CFG.AGE_CATEGORIES;
       context.x = `flags.${MODULE_ID}.${FLAG_EXTRAS}`;
-      // The Animal tab. `training` falls back to the schema initial so a blank
-      // string still selects a row.
+      // The Animal tab: the Trained-for select is the imported roles, or a disabled blank one.
       const animal = this.#animalData;
       context.animal = animal
         ? {
-            training: animal.training || "untrained",
+            training: animal.training ?? "",
             mountable: Boolean(animal.mountable),
-            trainingChoices: ANIMAL_TRAINING,
+            trainingView: trainingView(animal.training, animalLoc, loc("field.animalTraining")),
             imported: Boolean(actor.flags?.[MODULE_ID]?.cookbook),
           }
         : null;

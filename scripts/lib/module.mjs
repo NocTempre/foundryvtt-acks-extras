@@ -82,6 +82,7 @@ import { DELETE_LINKED_SETTING, WARN_DELETE_SETTING } from "./org-delete-logic.m
 import { GroupSheet } from "./apps/group-sheet.mjs";
 import { TemplateSheet } from "./apps/template-sheet.mjs";
 import { registerMountDrop } from "./mount.mjs";
+import { registerTrainingStamp } from "./animal-training.mjs";
 import { registerStorageCleanup, registerStorageRelay, DELETE_POLICY_SETTING } from "./storage.mjs";
 import { registerGroupCleanup, registerStackDrop } from "./group.mjs";
 import { registerEncounterTokens } from "./group-encounter.mjs";
@@ -199,7 +200,7 @@ const FOLLOWER_SHEET_KEY = `${MODULE_ID}.FollowerCardSheet`;
 /** The library's own implementation of its API surface. */
 const localImpl = Object.freeze({
   // Rises whenever the surface below changes shape; a consumer gates on it.
-  apiVersion: 120,
+  apiVersion: 121,
   vocab,
   fields,
   /**
@@ -812,6 +813,7 @@ Hooks.once("init", () => {
   auraReach.registerAuraReach();
 
   registerMountDrop();
+  registerTrainingStamp();
   attachment.registerAttachmentIndex();
   registerStorageCleanup();
   void registerStorageRelay();

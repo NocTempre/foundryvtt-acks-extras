@@ -27,7 +27,7 @@ import { coinOrderView } from "./coin-order.mjs";
 import { attackOptionsFor, damageTypeIcon, damageTypeLabel } from "./damage-type.mjs";
 import { profileStrips, isProfileAbility, sizePips } from "./proficiency-strip.mjs";
 import { ITEM_TYPE, scoreLabel } from "./vocab.mjs";
-import { ANIMAL_TRAINING } from "./data/animal-data.mjs";
+import { trainingStampOf } from "./animal-training.mjs";
 import { attackBonusOf, attackTypeOfRow } from "./patches/attack-throw.mjs";
 import { signed } from "./frame-model.mjs";
 import { blankLoyaltyCite, loyaltyBounds, moraleBounds } from "./score-bounds.mjs";
@@ -313,11 +313,13 @@ export async function followerCardContext(actor, { editable = false, interactive
   // An animal's training and whether it bears a rider — the lib's own
   // sub-type fields, labelled from its own vocabulary.
   if (actorProvides(actor, "animal")) {
-    const key = sys.animal?.training ?? "untrained";
-    const trained = Boolean(key) && key !== "untrained";
+    // The label is the one stamped when the role was picked, so no table is read here.
+    const stamp = trainingStampOf(actor);
+    const field = game.i18n.localize("ACKS-LIB.followerCard.trained");
     ctx.animal = {
-      trained,
-      trainingLabel: trained ? game.i18n.localize(ANIMAL_TRAINING[key] ?? key) : "",
+      trainingLabel: stamp?.label ?? "",
+      trainingTip: !stamp ? game.i18n.localize("ACKS-LIB.animal.trainingPage")
+        : game.i18n.format(stamp.cite ? "ACKS-LIB.animal.trainingRead" : "ACKS-LIB.animal.trainingJudge", { label: field, cite: stamp.cite ?? "" }),
       mount: Boolean(sys.animal?.mountable),
     };
   } else {

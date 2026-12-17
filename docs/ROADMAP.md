@@ -281,7 +281,7 @@ OL-1 goes first and alone, the rest follow it, and OL-5 follows OL-4.
   `scripts/lib/option-lists.mjs` (the locator and the id minting, once), then
   `SPECIAL_ABILITIES`, `AGE_CATEGORIES`, `TRAINED_ROLES` and `INTELLIGENCE` in
   `scripts/monsters/config.mjs`, with `ACKS-MONSTERS.*` and the monster
-  extractions' stored keys.
+  extractions' stored keys; `TRAINED_ROLES` reads `monsters.trainingRoles`.
 - **OL-2, henchmen.** The troop and specialist types (`MERC_ROWS`,
   `SPECIALIST_ROWS`, `ACKS-HENCHMEN.troop.*`, `.specialist.*`), class rarity
   (`RARITY_TIER_ROWS`, `.rarity.*`), occupations, slave types

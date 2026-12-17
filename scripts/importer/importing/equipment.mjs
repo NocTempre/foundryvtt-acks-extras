@@ -20,7 +20,7 @@ import { annotateItem } from "../../equipment/api.mjs";
 import { declaresSlots } from "../../lib/item-model.mjs";
 import { ANIMAL_TYPE, FLAG_GEAR } from "../../lib/constants.mjs";
 import {
-  lineOfClaim, stampForEntry, data, ctx, cookbookEntry, bookOf, vehicleEntries, SIXTHS_PER_STONE, canImportAnimals,
+  lineOfClaim, stampForEntry, ctx, cookbookEntry, bookOf, vehicleEntries, SIXTHS_PER_STONE, canImportAnimals,
   isAnimalEntry, cookbookEquipmentIds,
 } from "./state.mjs";
 import { passedOver } from "./read.mjs";
@@ -419,40 +419,6 @@ export function bindEquipment(entry, node, id) {
 }
 
 /**
- * What a printed animal name says the creature is trained for: the animals
- * are priced by role, a species followed by a comma and a qualifier (RR p.
- * 130), and the qualifier's words are the set `ANIMAL_TRAINING` enumerates.
- * Only the name-form rule ships; no roster and no rate.
- */
-export function trainingFromName(name) {
-  const n = String(name ?? "").toLowerCase();
-  if (/\bwar\b/.test(n)) return "war";
-  if (/\briding\b/.test(n)) return "riding";
-  if (/\bdraft\b|\bdraught\b/.test(n)) return "draft";
-  if (/\bhunting\b/.test(n)) return "hunting";
-  if (/\bherding\b|\bshepherd\b/.test(n)) return "herding";
-  return null;
-}
-
-/** The species a printed animal name heads with: the text before the first comma, lowercased (RR p. 130). */
-export const animalSpecies = (name) => String(name ?? "").split(",")[0].trim().toLowerCase();
-
-/**
- * Which species the reader's book prices in a riding form, from the entries
- * actually loaded. Training and mountability are separate: a species with a
- * riding row is mountable in every form it is sold in, and one without is not
- * marked either way.
- */
-export function mountableSpecies(entries) {
-  const out = new Set();
-  for (const e of entries ?? []) {
-    if (e?.meta?.group !== "animal") continue;
-    if (trainingFromName(e.name) === "riding") out.add(animalSpecies(e.name));
-  }
-  return out;
-}
-
-/**
  * The loads an animal's own description states, in sixths of a stone: its
  * normal and maximum load, read out of the prose imported as its description.
  * An animal whose book says nothing arrives unstated.
@@ -478,27 +444,14 @@ export function speedFromText(text) {
   return m ? Number(m[1].replace(/,/g, "")) : null;
 }
 
-/** Every animal-group entry the loaded cookbooks hold. */
-export function loadedAnimalEntries() {
-  const out = [];
-  for (const store of [data.books, data.content]) {
-    for (const cb of store.values()) {
-      for (const e of Object.values(cb.entries ?? {})) if (e?.meta?.group === "animal") out.push(e);
-    }
-  }
-  return out;
-}
-
 /**
  * Bind an `animal` equipment entry to an ACTOR instead of an item. Needs the
  * `acks-extras.animal` sub-type; where the world cannot hold it the entry
  * stays an item, which the caller decides.
  */
-export function bindAnimal(entry, node, id, { ridable = null } = {}) {
+export function bindAnimal(entry, node, id) {
   const cite = entry.cite ?? "";
   const f = node?.fields ?? {};
-  // A field the book supplied wins; the name-form rule fills the gap.
-  const training = f.training ?? trainingFromName(entry.name);
   // The description states what it carries and how fast it goes; a field supplied directly wins.
   const prose = entryText(node, id, cite);
   const loads = loadsFromText(prose);
@@ -512,10 +465,6 @@ export function bindAnimal(entry, node, id, { ridable = null } = {}) {
         ...(capacitySt != null ? { capacity: capacitySt } : {}),
       };
   const movement = Number.isFinite(f.movement) ? f.movement : speedFromText(prose);
-  const species = animalSpecies(entry.name);
-  const mountable = typeof f.mountable === "boolean"
-    ? f.mountable
-    : (ridable ?? mountableSpecies(loadedAnimalEntries())).has(species) || null;
   return {
     name: entry.name,
     type: ANIMAL_TYPE,
@@ -530,8 +479,7 @@ export function bindAnimal(entry, node, id, { ridable = null } = {}) {
         species: entry.name,
         // Page values: present only if the seat's book supplied them.
         ...(Number.isFinite(f.cost) ? { cost: f.cost } : {}),
-        ...(typeof mountable === "boolean" ? { mountable } : {}),
-        ...(training ? { training } : {}),
+        ...(typeof f.mountable === "boolean" ? { mountable: f.mountable } : {}),
       },
       ...(Number.isFinite(movement) ? { movement: { base: movement } } : {}),
     },

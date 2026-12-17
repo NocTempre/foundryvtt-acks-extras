@@ -20,16 +20,6 @@ import { attackThrowModifiersFor, damageModifiersFor } from "../patches/attack-t
 import { boundOptions, loyaltyBounds, moraleBounds } from "../score-bounds.mjs";
 import { ACTOR_TYPE } from "../vocab.mjs";
 
-/** How an animal was trained (RR Animal Training). Display strings are i18n keys. */
-export const ANIMAL_TRAINING = Object.freeze({
-  untrained: "ACKS-LIB.animal.training.untrained",
-  riding: "ACKS-LIB.animal.training.riding",
-  draft: "ACKS-LIB.animal.training.draft",
-  war: "ACKS-LIB.animal.training.war",
-  hunting: "ACKS-LIB.animal.training.hunting",
-  herding: "ACKS-LIB.animal.training.herding",
-});
-
 /**
  * The data model for the animal actor sub-type.
  * @augments {foundry.abstract.TypeDataModel<ReturnType<typeof AnimalData.defineSchema>, Actor.Implementation>}
@@ -150,7 +140,9 @@ export default class AnimalData extends foundry.abstract.TypeDataModel {
         // Free text on purpose: the meaningful set is whatever the reader's
         // book prices, and this library ships no book values.
         species: new StringField({ blank: true, initial: "" }),
-        training: new StringField({ choices: ANIMAL_TRAINING, required: false, blank: true, initial: "untrained" }),
+        // A row id of the imported `monsters.trainingRoles` table, or blank. Free on purpose: a
+        // stored id the table lacks must still validate (`lib/animal-training.mjs`).
+        training: new StringField({ required: false, blank: true, initial: "" }),
         // Load in 1/6 stone, matching the system's `weight6` unit exactly — a
         // second weight unit in the family is a conversion bug waiting to
         // happen. Null means "not stated": the animal carries what the Judge
@@ -159,7 +151,7 @@ export default class AnimalData extends foundry.abstract.TypeDataModel {
         // Above this load the animal is encumbered (RR's two-band scheme).
         // Null = unstated, same reasoning.
         unencumbered6: new NumberField({ required: false, nullable: true, initial: null, min: 0 }),
-        // Can something ride it at all? Distinct from `training: "riding"` —
+        // Can something ride it at all? Distinct from its training role —
         // an ox is mountable in principle and untrained in practice.
         mountable: new BooleanField({ initial: false }),
         // What the animal cost, if the seat's book supplied a price. Never

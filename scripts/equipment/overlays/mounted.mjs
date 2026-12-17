@@ -23,6 +23,7 @@ import { overlayGate } from "../settings.mjs";
 import { SETTINGS } from "../constants.mjs";
 import { POST_ATTACK_HOOK } from "../../lib/patches/attack-throw.mjs";
 import { mountOf, riderOf } from "../../lib/mount.mjs";
+import { roleKey } from "../../lib/animal-training.mjs";
 import { abilityRank } from "../../lib/capabilities.mjs";
 import { onHpFall } from "../../lib/status-effects.mjs";
 import { isPrimaryGM, judgesAndOwners, makeLoc } from "../../lib/util.mjs";
@@ -95,18 +96,21 @@ export function hasMilitarySaddle(mount) {
 }
 
 /**
- * A war-trained mount. An explicit training kind on the sheet is
- * authoritative; "untrained" is the schema INITIAL, so it and blank read as
- * unstated and fall to the name — an imported war horse nobody hand-edited
- * still shows its line on the advisory card. Only a word is a training kind:
- * a monster's `system.training` that is a record (a period and a modifier)
- * reads as unstated too.
+ * The war-trained mount's place in the Monstrous Manual's printed list of
+ * training roles (MM pp. 355-356), the term this overlay's procedure uses
+ * (RR p. 308). The list itself is the Judge's import.
+ */
+const WAR_TRAINED_ROLE = 6;
+
+/**
+ * A war-trained mount: its Animal tab's Trained-for role is the war-trained
+ * one. A blank role, another role, or a word stored before the roles were
+ * imported does not count.
+ * @param {{system?: {animal?: {training?: unknown}}} | null | undefined} mount
+ * @returns {boolean}
  */
 export function looksWarTrained(mount) {
-  const raw = mount?.system?.animal?.training ?? mount?.system?.training;
-  const stated = typeof raw === "string" ? raw.toLowerCase() : "";
-  if (stated && stated !== "untrained") return stated === "war";
-  return /\bwar\b/i.test(mount?.name ?? "");
+  return mount?.system?.animal?.training === roleKey(WAR_TRAINED_ROLE);
 }
 
 /* -------------------------------------------------------------------- */

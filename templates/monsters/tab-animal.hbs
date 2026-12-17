@@ -8,9 +8,9 @@
       <div class="flexrow">
         <div class="form-group">
           <label>{{localize "ACKS-MONSTERS.field.animalTraining"}}</label>
-          <div class="form-fields">
-            <select name="system.animal.training">
-              {{selectOptions animal.trainingChoices selected=animal.training localize=true}}
+          <div class="form-fields" data-tooltip-text="{{animal.trainingView.tip}}">
+            <select name="system.animal.training" {{#unless animal.trainingView.imported}}disabled{{/unless}}>
+              {{selectOptions animal.trainingView.options selected=animal.training blank=""}}
             </select>
           </div>
         </div>

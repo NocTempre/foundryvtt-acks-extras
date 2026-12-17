@@ -1,4 +1,4 @@
-# lib API (apiVersion 120)
+# lib API (apiVersion 121)
 
 `lib` is the module's shared-primitives subsystem, `scripts/lib/`. It is what
 every other feature is allowed to depend on, and the one place overrides of core
@@ -30,7 +30,7 @@ else in the repo.**
 
 ```js
 acksExtras.lib = {
-  apiVersion: 120,
+  apiVersion: 121,
   // --- primitives ---
   vocab,               // lib/vocab.mjs — enums + resolvers (Foundry-free)
   fields,              // lib/fields.mjs — DataModel field-builders (Foundry-only); 17 adds `occupantField`, the roster row a place and a faction share
@@ -100,6 +100,7 @@ acksExtras.lib = {
   // 115: wearDisguise, takeOffDisguise, disguiseOf, revealAllDisguises (actor-disguise.mjs)
   // 116: conditions.{ownStatuses, attributableStatuses}; conditions.subjectOf(actor).statuses is a Set of actor.statuses less `implied` (below, "`conditions`"); 117: conditions.{attackForbiddenBy, attackBars}, attackBarVerdict, attack.ATTACK_BARS_FLAG; an attack contributor's `refuses(ctx)` (sync, once per attack after `ready`, before `prepare`: `true` cancels it, null returned, no part read asks it; a throw counts as not refusing), `attackTypesLast(item, types)` (after every `attackTypes`; only removes kinds) and `cardBars(ctx, kind, lines)` (`{key: "forbidden"|"shielded", conditions, target?, kind?, judge?}` stamped on the card, for the kind the throw was made with)
   // 118: tableCodecs (below, "Table codecs"); the `ruledata-import` contract is v2 (below); `onTablesChanged` fires on every client
+  // 121: an animal's `system.animal.training` is a free string (a row id of the imported `monsters.trainingRoles` table, initial blank), no longer a choice among six words; `ANIMAL_TRAINING` is gone (below, "`acks-extras.animal`")
 }
 ```
 
