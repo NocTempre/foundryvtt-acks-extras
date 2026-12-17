@@ -45,6 +45,69 @@ export function spaceKeyed(space, number) {
   return { id: `${book}.${stem}${sep}${key.split("/", 1)[0]}`, label: `${space.name} ${key}` };
 }
 
+/** @param {Row} r @returns {Record<string, unknown>|undefined} the row's anchor, or its `ocr.name` heading standing in for it */
+const anchorOf = (r) => r.anchor ?? (r.ocr?.name?.op === "heading" ? r.ocr.name : undefined);
+
+/** The space a row's children sit in: its own, or itself when it is one. */
+const containerOf = (r, spaces) => r.meta?.space ?? (spaces.has(r.id) ? r.id : undefined);
+
+const inSpace = (s) => (s === undefined ? "outside every key space" : `in the key space ${s}`);
+
+/** A key space's anchor: by hash on its heading, pushed onto `out` when it is not. */
+function keySpaceProblems(rows, id, out) {
+  const s = rows.get(id);
+  if (s && s.kind === "kind.location" && s.meta?.space === undefined && anchorOf(s)?.hash === undefined) {
+    out.push(`${id}: a key space anchors by hash on its heading, never by its printed words`);
+  }
+}
+
+/** The label and id of a keyed area in its space, against what `spaceKeyed` derives. */
+function keyedAreaProblems(r, s, number, out) {
+  if (!KEY_NUMBER.test(String(number))) return;
+  const want = spaceKeyed(s, number);
+  if (r.name !== want.label) out.push(`${r.id}: a keyed area of ${s.id} is named "${want.label}"; its printed name is read at import`);
+  if (r.id !== want.id) out.push(`${r.id}: a keyed area of ${s.id} keyed ${JSON.stringify(number)} has the id "${want.id}"`);
+}
+
+/** A row's `meta.space` against the key space it names. */
+function spaceRefProblems(r, rows, out) {
+  const { id, meta = {} } = r;
+  const s = rows.get(meta.space);
+  const anchor = anchorOf(r);
+  if (r.kind !== "kind.location") out.push(`${id}: meta.space belongs on a location row only`);
+  else if (!s) out.push(`${id}: meta.space names ${JSON.stringify(meta.space)}, which no row defines`);
+  else if (s.book !== r.book) out.push(`${id}: meta.space names ${s.id}, a key space of another book`);
+  else if (s.kind !== "kind.location") out.push(`${id}: meta.space names ${s.id}, which is not a location row`);
+  else if (s.meta?.space !== undefined) out.push(`${id}: meta.space names ${s.id}, which is itself in a key space; spaces do not nest`);
+  else if (anchor?.number !== undefined) keyedAreaProblems(r, s, anchor.number, out);
+  else if (anchor?.hash === undefined) out.push(`${id}: a row in a key space anchors by its key number or by hash, never by its printed words`);
+}
+
+/** A row's `meta.parent` against the row it names and the space they share. */
+function parentRefProblems(r, rows, spaces, out) {
+  const { id, meta = {} } = r;
+  const p = rows.get(meta.parent);
+  if (r.kind !== "kind.location") out.push(`${id}: meta.parent belongs on a location row only`);
+  else if (!p) out.push(`${id}: meta.parent names ${JSON.stringify(meta.parent)}, which no row defines`);
+  else if (p.id === id) out.push(`${id}: meta.parent names the row itself`);
+  else if (p.book !== r.book) out.push(`${id}: meta.parent names ${p.id}, a row of another book`);
+  else if (p.kind !== "kind.location") out.push(`${id}: meta.parent names ${p.id}, which is not a location row`);
+  else if (meta.space !== containerOf(p, spaces)) out.push(`${id}: meta.parent ${p.id} holds rows ${inSpace(containerOf(p, spaces))}, and this row is ${inSpace(meta.space)}`);
+}
+
+/** A row on a `meta.parent` cycle reports it; a row leading into one is reported through it. */
+function parentCycleProblems(r, rows, out) {
+  const seen = new Set([r.id]);
+  for (let at = r; at?.meta?.parent !== undefined && at.meta.parent !== at.id; at = rows.get(at.meta.parent)) {
+    if (!seen.has(at.meta.parent)) {
+      seen.add(at.meta.parent);
+      continue;
+    }
+    if (at.meta.parent === r.id) out.push(`${r.id}: meta.parent runs in a cycle back to this row`);
+    break;
+  }
+}
+
 /**
  * Key spaces and nesting, over every row at once (`rows`: id -> row).
  *
@@ -58,61 +121,14 @@ export function spaceKeyed(space, number) {
  */
 export function spaceProblems(rows) {
   const out = [];
-  const anchorOf = (r) => r.anchor ?? (r.ocr?.name?.op === "heading" ? r.ocr.name : undefined);
   const spaces = new Set();
   for (const r of rows.values()) if (r.meta?.space !== undefined) spaces.add(r.meta.space);
-  // The space a row's children sit in: its own, or itself when it is one.
-  const container = (r) => r.meta?.space ?? (spaces.has(r.id) ? r.id : undefined);
-  const where = (s) => (s === undefined ? "outside every key space" : `in the key space ${s}`);
-
-  for (const id of spaces) {
-    const s = rows.get(id);
-    if (s && s.kind === "kind.location" && s.meta?.space === undefined && anchorOf(s)?.hash === undefined) {
-      out.push(`${id}: a key space anchors by hash on its heading, never by its printed words`);
-    }
-  }
+  for (const id of spaces) keySpaceProblems(rows, id, out);
   for (const r of rows.values()) {
-    const { id, meta = {} } = r;
-    const anchor = anchorOf(r);
-    if (meta.space !== undefined) {
-      const s = rows.get(meta.space);
-      if (r.kind !== "kind.location") out.push(`${id}: meta.space belongs on a location row only`);
-      else if (!s) out.push(`${id}: meta.space names ${JSON.stringify(meta.space)}, which no row defines`);
-      else if (s.book !== r.book) out.push(`${id}: meta.space names ${s.id}, a key space of another book`);
-      else if (s.kind !== "kind.location") out.push(`${id}: meta.space names ${s.id}, which is not a location row`);
-      else if (s.meta?.space !== undefined) out.push(`${id}: meta.space names ${s.id}, which is itself in a key space; spaces do not nest`);
-      else if (anchor?.number !== undefined) {
-        if (KEY_NUMBER.test(String(anchor.number))) {
-          const want = spaceKeyed(s, anchor.number);
-          if (r.name !== want.label) out.push(`${id}: a keyed area of ${s.id} is named "${want.label}"; its printed name is read at import`);
-          if (id !== want.id) out.push(`${id}: a keyed area of ${s.id} keyed ${JSON.stringify(anchor.number)} has the id "${want.id}"`);
-        }
-      } else if (anchor?.hash === undefined) {
-        out.push(`${id}: a row in a key space anchors by its key number or by hash, never by its printed words`);
-      }
-    }
-    if (meta.parent !== undefined) {
-      const p = rows.get(meta.parent);
-      if (r.kind !== "kind.location") out.push(`${id}: meta.parent belongs on a location row only`);
-      else if (!p) out.push(`${id}: meta.parent names ${JSON.stringify(meta.parent)}, which no row defines`);
-      else if (p.id === id) out.push(`${id}: meta.parent names the row itself`);
-      else if (p.book !== r.book) out.push(`${id}: meta.parent names ${p.id}, a row of another book`);
-      else if (p.kind !== "kind.location") out.push(`${id}: meta.parent names ${p.id}, which is not a location row`);
-      else if (meta.space !== container(p)) out.push(`${id}: meta.parent ${p.id} holds rows ${where(container(p))}, and this row is ${where(meta.space)}`);
-    }
+    if (r.meta?.space !== undefined) spaceRefProblems(r, rows, out);
+    if (r.meta?.parent !== undefined) parentRefProblems(r, rows, spaces, out);
   }
-  // A row on a cycle reports it; a row leading into one is reported through it.
-  for (const r of rows.values()) {
-    const seen = new Set([r.id]);
-    for (let at = r; at?.meta?.parent !== undefined && at.meta.parent !== at.id; at = rows.get(at.meta.parent)) {
-      if (!seen.has(at.meta.parent)) {
-        seen.add(at.meta.parent);
-        continue;
-      }
-      if (at.meta.parent === r.id) out.push(`${r.id}: meta.parent runs in a cycle back to this row`);
-      break;
-    }
-  }
+  for (const r of rows.values()) parentCycleProblems(r, rows, out);
   return out;
 }
 
@@ -167,6 +183,56 @@ export function replacementProblems(table, rows) {
   return out;
 }
 
+/** Whether a `sameAs` between `book` and `other` is declared on the earlier book's side; pushes `where`'s message otherwise. */
+function pairOrderProblems(id, book, other, out) {
+  const later = laterBook(book, other);
+  if (later === null) out.push(`${id}: no printing order ranks ${book} and ${other}; a pair between them waits until the register records which came first`);
+  else if (later !== other) out.push(`${id}: meta.sameAs is declared on the earlier book's row, and ${other} is earlier than ${book}`);
+}
+
+/** The row a `meta.sameAs` names, against the row that names it. */
+function pairTargetProblems(r, sameAs, t, out) {
+  const { id, meta = {} } = r;
+  if (!t) {
+    out.push(`${id}: meta.sameAs names ${sameAs}, which no row defines`);
+    return;
+  }
+  if (t.kind !== r.kind) out.push(`${id}: meta.sameAs names ${sameAs}, a row of another kind`);
+  if ((t.meta?.role ?? null) !== (meta.role ?? null)) out.push(`${id}: meta.sameAs names ${sameAs}, a place of another role`);
+  if (t.meta?.market !== undefined || t.meta?.place !== undefined) out.push(`${id}: meta.sameAs names ${sameAs}, which binds onto a market or an adventure and builds no place to pair`);
+}
+
+/** The reviewer's `meta.unique` of a pair. */
+function pairUniqueProblems(id, unique, out) {
+  if (unique === undefined) out.push(`${id}: a pair carries meta.unique, the reviewer's list of this printing's paragraphs the later one lacks ([] for none)`);
+  else if (!Array.isArray(unique) || unique.some((n) => !(Number.isInteger(n) && n > 0))) out.push(`${id}: meta.unique is a list of 1-based paragraph ordinals`);
+  else if (new Set(unique).size !== unique.length) out.push(`${id}: meta.unique repeats an ordinal`);
+}
+
+/** One row's `meta.sameAs` and `meta.unique`; `claimed` maps `${book} ${target}` to the first row that pairs with it. */
+function pairRowProblems(r, rows, claimed, out) {
+  const { id, meta = {} } = r;
+  const { sameAs, unique } = meta;
+  if (sameAs === undefined) {
+    if (unique !== undefined) out.push(`${id}: meta.unique belongs beside meta.sameAs`);
+    return;
+  }
+  if (r.kind !== "kind.location") out.push(`${id}: meta.sameAs pairs places; it belongs on a location row only`);
+  if (typeof sameAs !== "string" || !ROW_ID.test(sameAs)) {
+    out.push(`${id}: meta.sameAs is one row id of another book`);
+    return;
+  }
+  const other = bookOf(sameAs);
+  if (other === r.book) out.push(`${id}: meta.sameAs pairs with another book's row, never one of ${r.book}`);
+  else pairOrderProblems(id, r.book, other, out);
+  pairTargetProblems(r, sameAs, rows.get(sameAs), out);
+  if (meta.market !== undefined || meta.place !== undefined) out.push(`${id}: a row bound onto a market or an adventure builds no place to pair`);
+  const key = `${r.book} ${sameAs}`;
+  if (claimed.has(key)) out.push(`${id}: ${sameAs} is already paired with ${claimed.get(key)}; one place is one row per book`);
+  else claimed.set(key, id);
+  pairUniqueProblems(id, unique, out);
+}
+
 /**
  * A place two books print, over every row at once (`rows`: id -> row).
  *
@@ -183,41 +249,8 @@ export function replacementProblems(table, rows) {
  */
 export function pairProblems(rows) {
   const out = [];
-  const claimed = new Map(); // `${book} ${target}` -> first row id
-  for (const r of rows.values()) {
-    const { id, meta = {} } = r;
-    const { sameAs, unique } = meta;
-    if (sameAs === undefined) {
-      if (unique !== undefined) out.push(`${id}: meta.unique belongs beside meta.sameAs`);
-      continue;
-    }
-    if (r.kind !== "kind.location") out.push(`${id}: meta.sameAs pairs places; it belongs on a location row only`);
-    if (typeof sameAs !== "string" || !ROW_ID.test(sameAs)) {
-      out.push(`${id}: meta.sameAs is one row id of another book`);
-      continue;
-    }
-    const other = bookOf(sameAs);
-    if (other === r.book) out.push(`${id}: meta.sameAs pairs with another book's row, never one of ${r.book}`);
-    else {
-      const later = laterBook(r.book, other);
-      if (later === null) out.push(`${id}: no printing order ranks ${r.book} and ${other}; a pair between them waits until the register records which came first`);
-      else if (later !== other) out.push(`${id}: meta.sameAs is declared on the earlier book's row, and ${other} is earlier than ${r.book}`);
-    }
-    const t = rows.get(sameAs);
-    if (!t) out.push(`${id}: meta.sameAs names ${sameAs}, which no row defines`);
-    else {
-      if (t.kind !== r.kind) out.push(`${id}: meta.sameAs names ${sameAs}, a row of another kind`);
-      if ((t.meta?.role ?? null) !== (meta.role ?? null)) out.push(`${id}: meta.sameAs names ${sameAs}, a place of another role`);
-      if (t.meta?.market !== undefined || t.meta?.place !== undefined) out.push(`${id}: meta.sameAs names ${sameAs}, which binds onto a market or an adventure and builds no place to pair`);
-    }
-    if (meta.market !== undefined || meta.place !== undefined) out.push(`${id}: a row bound onto a market or an adventure builds no place to pair`);
-    const key = `${r.book} ${sameAs}`;
-    if (claimed.has(key)) out.push(`${id}: ${sameAs} is already paired with ${claimed.get(key)}; one place is one row per book`);
-    else claimed.set(key, id);
-    if (unique === undefined) out.push(`${id}: a pair carries meta.unique, the reviewer's list of this printing's paragraphs the later one lacks ([] for none)`);
-    else if (!Array.isArray(unique) || unique.some((n) => !(Number.isInteger(n) && n > 0))) out.push(`${id}: meta.unique is a list of 1-based paragraph ordinals`);
-    else if (new Set(unique).size !== unique.length) out.push(`${id}: meta.unique repeats an ordinal`);
-  }
+  const claimed = new Map();
+  for (const r of rows.values()) pairRowProblems(r, rows, claimed, out);
   return out;
 }
 
@@ -241,6 +274,64 @@ export function placeTwinOf(rows, row) {
   return undefined;
 }
 
+/** The markets a grid's `meta.markets` may name: its own, and any market a row of the book claims that no band of the book's grids prints, whose place is made from that row. */
+function gridMarketKeys(r, rows) {
+  const cols = marketKeysOf(r);
+  const banded = new Set([...rows.values()].filter((g) => g.book === r.book && g.kind === "kind.marketGrid").flatMap((g) => [...marketKeysOf(g)]));
+  for (const o of rows.values()) if (o.book === r.book && typeof o.meta?.market === "string" && !banded.has(o.meta.market)) cols.add(o.meta.market);
+  return cols;
+}
+
+/** A grid column that names a `place`: the book's settlement, or a location row of the book that builds a place. */
+function columnPlaceProblems(r, ctx, at, to) {
+  const { rows, out } = ctx;
+  if (to === "adventure") return;
+  if (typeof to !== "string" || !ROW_ID.test(to) || bookOf(to) !== r.book) {
+    out.push(`${at}.place is "adventure" or the id of a row of ${r.book}`);
+    return;
+  }
+  const t = rows.get(to);
+  if (!t) out.push(`${at}.place names ${to}, which no row defines`);
+  else if (t.kind !== "kind.location") out.push(`${at}.place names ${to}, which builds no place`);
+  else if (t.meta?.market !== undefined || t.meta?.place !== undefined) out.push(`${at}.place names ${to}, which binds onto another place and builds none`);
+}
+
+/** A grid column that pairs (`sameAs`) with a place of a later book; `claimed` maps `${book} ${target}` to the row (and column) that pairs with it. */
+function columnSameAsProblems(r, ctx, col, to) {
+  const { rows, claimed, out } = ctx;
+  const at = `${r.id}: meta.markets.${col}`;
+  if (typeof to !== "string" || !ROW_ID.test(to)) {
+    out.push(`${at}.sameAs is one row id of another book`);
+    return;
+  }
+  const other = bookOf(to);
+  if (other === r.book) out.push(`${at}.sameAs pairs with another book's market, never one of ${r.book}`);
+  else {
+    const later = laterBook(r.book, other);
+    if (later === null) out.push(`${at}: no printing order ranks ${r.book} and ${other}; a pair between them waits until the register records which came first`);
+    else if (later !== other) out.push(`${at}.sameAs is declared on the earlier book's grid, and ${other} is earlier than ${r.book}`);
+  }
+  const problem = pairTargetProblem(rows, to);
+  if (problem) out.push(`${at}.sameAs names ${to}, ${problem}`);
+  const key = `${r.book} ${to}`;
+  if (claimed.has(key)) out.push(`${at}: ${to} is already paired with ${claimed.get(key)}; one place is one row per book`);
+  else claimed.set(key, `${r.id} ${col}`);
+}
+
+/** One market grid's `meta.markets`: each column names exactly one of `sameAs` or `place`. */
+function gridColumnsProblems(r, ctx) {
+  const { rows, out } = ctx;
+  const cols = gridMarketKeys(r, rows);
+  for (const [col, named] of Object.entries(r.meta.markets)) {
+    const at = `${r.id}: meta.markets.${col}`;
+    if (!cols.has(col)) out.push(`${at} is no market of the grid`);
+    const keys = Object.keys(named ?? {});
+    if (keys.length !== 1 || !["sameAs", "place"].includes(keys[0])) out.push(`${at} names exactly one of sameAs or place`);
+    else if (named.place !== undefined) columnPlaceProblems(r, ctx, at, named.place);
+    else columnSameAsProblems(r, ctx, col, named.sameAs);
+  }
+}
+
 /**
  * A market grid's columns that say which place they are (`meta.markets`), over
  * every row at once. Each key is one of the grid's own column keys, or a market
@@ -254,62 +345,14 @@ export function placeTwinOf(rows, row) {
  */
 export function marketColumnProblems(rows) {
   const out = [];
-  const claimed = new Map(); // `${book} ${target}` -> the row (and column) that pairs with it
+  const claimed = new Map();
   for (const r of rows.values()) if (typeof r.meta?.sameAs === "string") claimed.set(`${r.book} ${r.meta.sameAs}`, r.id);
   for (const r of rows.values()) {
     const { id, meta = {} } = r;
     if (meta.markets === undefined) continue;
-    if (r.kind !== "kind.marketGrid") {
-      out.push(`${id}: meta.markets names a market grid's columns; it belongs on a market grid row only`);
-      continue;
-    }
-    if (!meta.markets || typeof meta.markets !== "object" || Array.isArray(meta.markets)) {
-      out.push(`${id}: meta.markets maps a column key to what it names`);
-      continue;
-    }
-    const cols = marketKeysOf(r);
-    // A market no band of the book's grids prints is still this grid's when a row of the book claims it: its place is made from that row.
-    const banded = new Set([...rows.values()].filter((g) => g.book === r.book && g.kind === "kind.marketGrid").flatMap((g) => [...marketKeysOf(g)]));
-    for (const o of rows.values()) if (o.book === r.book && typeof o.meta?.market === "string" && !banded.has(o.meta.market)) cols.add(o.meta.market);
-    for (const [col, named] of Object.entries(meta.markets)) {
-      const at = `${id}: meta.markets.${col}`;
-      if (!cols.has(col)) out.push(`${at} is no market of the grid`);
-      const keys = Object.keys(named ?? {});
-      if (keys.length !== 1 || !["sameAs", "place"].includes(keys[0])) {
-        out.push(`${at} names exactly one of sameAs or place`);
-        continue;
-      }
-      if (named.place !== undefined) {
-        const to = named.place;
-        if (to === "adventure") continue;
-        if (typeof to !== "string" || !ROW_ID.test(to) || bookOf(to) !== r.book) {
-          out.push(`${at}.place is "adventure" or the id of a row of ${r.book}`);
-          continue;
-        }
-        const t = rows.get(to);
-        if (!t) out.push(`${at}.place names ${to}, which no row defines`);
-        else if (t.kind !== "kind.location") out.push(`${at}.place names ${to}, which builds no place`);
-        else if (t.meta?.market !== undefined || t.meta?.place !== undefined) out.push(`${at}.place names ${to}, which binds onto another place and builds none`);
-        continue;
-      }
-      const to = named.sameAs;
-      if (typeof to !== "string" || !ROW_ID.test(to)) {
-        out.push(`${at}.sameAs is one row id of another book`);
-        continue;
-      }
-      const other = bookOf(to);
-      if (other === r.book) out.push(`${at}.sameAs pairs with another book's market, never one of ${r.book}`);
-      else {
-        const later = laterBook(r.book, other);
-        if (later === null) out.push(`${at}: no printing order ranks ${r.book} and ${other}; a pair between them waits until the register records which came first`);
-        else if (later !== other) out.push(`${at}.sameAs is declared on the earlier book's grid, and ${other} is earlier than ${r.book}`);
-      }
-      const problem = pairTargetProblem(rows, to);
-      if (problem) out.push(`${at}.sameAs names ${to}, ${problem}`);
-      const key = `${r.book} ${to}`;
-      if (claimed.has(key)) out.push(`${at}: ${to} is already paired with ${claimed.get(key)}; one place is one row per book`);
-      else claimed.set(key, `${id} ${col}`);
-    }
+    if (r.kind !== "kind.marketGrid") out.push(`${id}: meta.markets names a market grid's columns; it belongs on a market grid row only`);
+    else if (!meta.markets || typeof meta.markets !== "object" || Array.isArray(meta.markets)) out.push(`${id}: meta.markets maps a column key to what it names`);
+    else gridColumnsProblems(r, { rows, claimed, out });
   }
   return out;
 }
@@ -344,6 +387,47 @@ function pairTargetProblem(rows, to) {
 const marketKeysOf = (r) =>
   new Set(Object.values(r.assists?.grids ?? {}).flatMap((g) => (g?.transpose ? g?.cols : g?.rowBands) ?? []).map((b) => b.key));
 
+/** A `meta` key naming an erratum: pushes when `errataIds` does not define it. */
+function knownErratum(errataIds, id, at, out) {
+  if (typeof id !== "string" || !errataIds.has(id)) out.push(`${at} names ${JSON.stringify(id)}, which ERRATA.md does not define`);
+}
+
+/** Every market key a grid of each book bands (`banded`) and every one a row of it claims (`claimed`), by book. */
+function marketKeyIndex(rows) {
+  const banded = new Map();
+  const claimed = new Map();
+  const into = (map, book) => map.get(book) ?? map.set(book, new Set()).get(book);
+  for (const r of rows.values()) {
+    if (r.kind === "kind.marketGrid") for (const k of marketKeysOf(r)) into(banded, r.book).add(k);
+    if (typeof r.meta?.market === "string") into(claimed, r.book).add(r.meta.market);
+  }
+  return { banded, claimed };
+}
+
+/** A market grid's `meta.errata`: each corrected market is the grid's own, or one a row of the book claims. */
+function gridErrataProblems(r, index, errataIds, out) {
+  const { id, meta = {} } = r;
+  if (r.kind !== "kind.marketGrid") out.push(`${id}: meta.errata names a market grid's corrected markets; it belongs on a market grid row only`);
+  else if (!meta.errata || typeof meta.errata !== "object" || Array.isArray(meta.errata)) out.push(`${id}: meta.errata maps a market key to an erratum id`);
+  else {
+    const own = marketKeysOf(r);
+    for (const [market, erratum] of Object.entries(meta.errata)) {
+      const at = `${id}: meta.errata.${market}`;
+      knownErratum(errataIds, erratum, at, out);
+      if (own.has(market)) continue;
+      if (index.banded.get(r.book)?.has(market)) out.push(`${at} is a market another grid of ${r.book} bands`);
+      else if (!index.claimed.get(r.book)?.has(market)) out.push(`${at} is no market of the grid, and no row of ${r.book} claims it`);
+    }
+  }
+}
+
+/** A market record's `meta.<key>` erratum id (`gridClassErratum`, `familiesErratum`). */
+function recordErratumProblems(r, key, errataIds, out) {
+  if (r.meta?.[key] === undefined) return;
+  if (r.kind !== "kind.marketRecord") out.push(`${r.id}: meta.${key} belongs on a market record only`);
+  else knownErratum(errataIds, r.meta[key], `${r.id}: meta.${key}`, out);
+}
+
 /**
  * The printing errors a book's market rows declare, each by an id
  * `docs/importer/ERRATA.md` holds. A grid's `meta.errata` names the markets whose figures the module
@@ -357,39 +441,12 @@ const marketKeysOf = (r) =>
  */
 export function erratumProblems(rows, errataIds) {
   const out = [];
-  const known = (id, at) => {
-    if (typeof id !== "string" || !errataIds.has(id)) out.push(`${at} names ${JSON.stringify(id)}, which ERRATA.md does not define`);
-  };
-  const banded = new Map(); // book -> every market key a grid of it bands
-  const claimed = new Map(); // book -> every market key a row of it claims
+  const index = marketKeyIndex(rows);
   for (const r of rows.values()) {
-    if (r.kind === "kind.marketGrid") for (const k of marketKeysOf(r)) (banded.get(r.book) ?? banded.set(r.book, new Set()).get(r.book)).add(k);
-    if (typeof r.meta?.market === "string") (claimed.get(r.book) ?? claimed.set(r.book, new Set()).get(r.book)).add(r.meta.market);
-  }
-  for (const r of rows.values()) {
-    const { id, meta = {} } = r;
-    if (meta.errata !== undefined) {
-      if (r.kind !== "kind.marketGrid") out.push(`${id}: meta.errata names a market grid's corrected markets; it belongs on a market grid row only`);
-      else if (!meta.errata || typeof meta.errata !== "object" || Array.isArray(meta.errata)) out.push(`${id}: meta.errata maps a market key to an erratum id`);
-      else {
-        const own = marketKeysOf(r);
-        for (const [market, erratum] of Object.entries(meta.errata)) {
-          const at = `${id}: meta.errata.${market}`;
-          known(erratum, at);
-          if (own.has(market)) continue;
-          if (banded.get(r.book)?.has(market)) out.push(`${at} is a market another grid of ${r.book} bands`);
-          else if (!claimed.get(r.book)?.has(market)) out.push(`${at} is no market of the grid, and no row of ${r.book} claims it`);
-        }
-      }
-    }
-    if (meta.gridClassErratum !== undefined) {
-      if (r.kind !== "kind.marketRecord") out.push(`${id}: meta.gridClassErratum belongs on a market record only`);
-      else known(meta.gridClassErratum, `${id}: meta.gridClassErratum`);
-    }
-    if (meta.familiesErratum !== undefined) {
-      if (r.kind !== "kind.marketRecord") out.push(`${id}: meta.familiesErratum belongs on a market record only`);
-      else known(meta.familiesErratum, `${id}: meta.familiesErratum`);
-    }
+    const { meta = {} } = r;
+    if (meta.errata !== undefined) gridErrataProblems(r, index, errataIds, out);
+    recordErratumProblems(r, "gridClassErratum", errataIds, out);
+    recordErratumProblems(r, "familiesErratum", errataIds, out);
   }
   return out;
 }
@@ -400,6 +457,31 @@ export function erratumProblems(rows, errataIds) {
  */
 export const errataIdsOf = (markdown) =>
   new Set([...String(markdown ?? "").matchAll(/^##[ \t]+([a-z0-9]+(?:-[a-z0-9]+)*)[ \t]*$/gm)].map((m) => m[1]));
+
+/** `meta.revisedBy` of a row: the row id of a later printing. */
+function revisedByProblems(e, out) {
+  const { id = "?", meta = {} } = e;
+  const to = meta.revisedBy;
+  if (typeof to !== "string" || !ROW_ID.test(to)) out.push(`${id}: meta.revisedBy is the row id of a later printing`);
+  else if (laterBook(e.book, bookOf(to)) !== bookOf(to)) out.push(`${id}: meta.revisedBy names ${to}, and ${bookOf(to)} is not a later printing than ${e.book}`);
+}
+
+/** The single-valued kind-bound keys: `meta.actor`, `meta.gateToll`, `meta.edition`. */
+function oneValueMetaProblems(e, out) {
+  const { id = "?", meta = {} } = e;
+  if (meta.actor !== undefined) {
+    if (e.kind !== "kind.npc") out.push(`${id}: meta.actor belongs on an npc row only`);
+    else if (meta.actor !== "character") out.push(`${id}: meta.actor ${JSON.stringify(meta.actor)} is not an actor a person binds to (character)`);
+  }
+  if (meta.gateToll !== undefined) {
+    if (e.kind !== "kind.marketRecord") out.push(`${id}: meta.gateToll belongs on a market record only`);
+    else if (meta.gateToll !== "city") out.push(`${id}: meta.gateToll ${JSON.stringify(meta.gateToll)} is not a gate toll a record switches to (city)`);
+  }
+  if (meta.edition !== undefined) {
+    if (e.kind !== "kind.class" && e.kind !== "kind.spell") out.push(`${id}: meta.edition belongs on a class or spell row only`);
+    else if (meta.edition !== "acks1") out.push(`${id}: meta.edition ${JSON.stringify(meta.edition)} is not an edition a class or spell is printed in (acks1)`);
+  }
+}
 
 /**
  * Meta keys one row decides alone. `meta.revisedBy` sends a row's import to a
@@ -415,23 +497,8 @@ export const errataIdsOf = (markdown) =>
 export function rowMetaProblems(e) {
   const out = [];
   const { id = "?", meta = {} } = e;
-  if (meta.revisedBy !== undefined) {
-    const to = meta.revisedBy;
-    if (typeof to !== "string" || !ROW_ID.test(to)) out.push(`${id}: meta.revisedBy is the row id of a later printing`);
-    else if (laterBook(e.book, bookOf(to)) !== bookOf(to)) out.push(`${id}: meta.revisedBy names ${to}, and ${bookOf(to)} is not a later printing than ${e.book}`);
-  }
-  if (meta.actor !== undefined) {
-    if (e.kind !== "kind.npc") out.push(`${id}: meta.actor belongs on an npc row only`);
-    else if (meta.actor !== "character") out.push(`${id}: meta.actor ${JSON.stringify(meta.actor)} is not an actor a person binds to (character)`);
-  }
-  if (meta.gateToll !== undefined) {
-    if (e.kind !== "kind.marketRecord") out.push(`${id}: meta.gateToll belongs on a market record only`);
-    else if (meta.gateToll !== "city") out.push(`${id}: meta.gateToll ${JSON.stringify(meta.gateToll)} is not a gate toll a record switches to (city)`);
-  }
-  if (meta.edition !== undefined) {
-    if (e.kind !== "kind.class" && e.kind !== "kind.spell") out.push(`${id}: meta.edition belongs on a class or spell row only`);
-    else if (meta.edition !== "acks1") out.push(`${id}: meta.edition ${JSON.stringify(meta.edition)} is not an edition a class or spell is printed in (acks1)`);
-  }
+  if (meta.revisedBy !== undefined) revisedByProblems(e, out);
+  oneValueMetaProblems(e, out);
   if (meta.convertedBy !== undefined) {
     // The conversion's row need not exist: a Judge's own guide supplies it at import.
     if (meta.edition !== "acks1") out.push(`${id}: meta.convertedBy belongs on a class row whose meta.edition is acks1`);
@@ -489,6 +556,32 @@ export const ORDINAL_KINDS = Object.freeze({
   "kind.domainRecord": { label: "Domain", stem: "dom", anchor: "hash" },
 });
 
+/** A magic item's name and its anchor: an "Item <n>" row anchors by hash, any other by display or hash. */
+function magicItemNameProblems(e, id, bookId, idN, out) {
+  const name = String(e.name ?? "");
+  const neutral = /^Item (\d+)$/.exec(name)?.[1];
+  if (neutral !== undefined) {
+    if (idN && neutral !== idN) out.push(`${id}: a row named "Item ${neutral}" has the id "${bookId}.item${neutral}"`);
+    if (e.anchor?.hash === undefined) out.push(`${id}: an "Item <n>" row anchors by hash, never by its printed words`);
+    if (e.named !== undefined) out.push(`${id}: an "Item <n>" row is not a cleared name and carries no "named"`);
+    return;
+  }
+  if (/\d/.test(name)) out.push(`${id}: a name with a digit in it is a figure, so the row is "Item <n>"`);
+  if (typeof e.named !== "string" || !e.named) out.push(`${id}: a row with its common name carries "named", the date a reviewer cleared it`);
+  const hasDisplay = e.anchor?.display !== undefined;
+  if (hasDisplay && e.anchor.display !== name) out.push(`${id}: a cleared row's display anchor is its name`);
+  if (!hasDisplay && e.anchor?.hash === undefined) out.push(`${id}: a cleared row anchors by display, or by hash where the display anchor failed`);
+}
+
+/** Whether `pages` lists every page of an entry, ascending and contiguous. */
+const isContiguousPages = (pages) => Array.isArray(pages) && pages.length > 0 && pages.every((p, i) => Number.isInteger(p) && (i === 0 || p === pages[i - 1] + 1));
+
+/** A magic item's `alsoKeys`: distinct non-empty keys. */
+function alsoKeysProblems(id, keys, out) {
+  if (!Array.isArray(keys) || keys.some((k) => typeof k !== "string" || !k)) out.push(`${id}: alsoKeys is a list of keys`);
+  else if (new Set(keys).size !== keys.length) out.push(`${id}: alsoKeys lists a key twice`);
+}
+
 /**
  * A magic-item row (`kind.magicItem`). Its id is `<book>.item<n>`. A heading
  * that holds a figure or a proper name ships `Item <n>`, with the same n as
@@ -507,30 +600,11 @@ export function magicItemProblems(e, bookId, categories) {
   const id = e.id ?? "?";
   const idN = new RegExp(`^${bookId}\\.item(\\d+)$`).exec(id)?.[1];
   if (!idN) out.push(`${id}: a magic item's id is "${bookId}.item<n>"`);
-  const name = String(e.name ?? "");
-  const neutral = /^Item (\d+)$/.exec(name)?.[1];
-  if (neutral !== undefined) {
-    if (idN && neutral !== idN) out.push(`${id}: a row named "Item ${neutral}" has the id "${bookId}.item${neutral}"`);
-    if (e.anchor?.hash === undefined) out.push(`${id}: an "Item <n>" row anchors by hash, never by its printed words`);
-    if (e.named !== undefined) out.push(`${id}: an "Item <n>" row is not a cleared name and carries no "named"`);
-  } else {
-    if (/\d/.test(name)) out.push(`${id}: a name with a digit in it is a figure, so the row is "Item <n>"`);
-    if (typeof e.named !== "string" || !e.named) out.push(`${id}: a row with its common name carries "named", the date a reviewer cleared it`);
-    const hasDisplay = e.anchor?.display !== undefined;
-    if (hasDisplay && e.anchor.display !== name) out.push(`${id}: a cleared row's display anchor is its name`);
-    if (!hasDisplay && e.anchor?.hash === undefined) out.push(`${id}: a cleared row anchors by display, or by hash where the display anchor failed`);
-  }
+  magicItemNameProblems(e, id, bookId, idN, out);
   if (!categories.includes(e.meta?.category)) out.push(`${id}: meta.category ${JSON.stringify(e.meta?.category)} is not a magic-item category (${categories.join("|")})`);
-  const pages = e.pages;
-  if (!Array.isArray(pages) || !pages.length || pages.some((p, i) => !(Number.isInteger(p) && (i === 0 || p === pages[i - 1] + 1)))) {
-    out.push(`${id}: pages lists every page of the entry, ascending and contiguous`);
-  }
+  if (!isContiguousPages(e.pages)) out.push(`${id}: pages lists every page of the entry, ascending and contiguous`);
   if (e.values !== undefined && !Array.isArray(e.values)) out.push(`${id}: values is a list of locators, empty where the header's figures are not the entry's own`);
-  if (e.alsoKeys !== undefined) {
-    const keys = e.alsoKeys;
-    if (!Array.isArray(keys) || keys.some((k) => typeof k !== "string" || !k)) out.push(`${id}: alsoKeys is a list of keys`);
-    else if (new Set(keys).size !== keys.length) out.push(`${id}: alsoKeys lists a key twice`);
-  }
+  if (e.alsoKeys !== undefined) alsoKeysProblems(id, e.alsoKeys, out);
   return out;
 }
 
@@ -607,6 +681,74 @@ const DOMAIN_BANDED = Object.freeze({ structures: "s", vassals: "v" });
 const BOX_KEYS = ["x0", "x1", "y0", "y1"];
 const isBox = (b) => Boolean(b) && typeof b === "object" && BOX_KEYS.every((k) => typeof b[k] === "number") && b.x0 < b.x1 && b.y0 < b.y1;
 
+/** A domain record's page, market and the boxes its `assists` carry. */
+function domainAssistProblems(e, id, out) {
+  if (!/^mkt\d+$/.test(String(e.meta?.market ?? ""))) out.push(`${id}: a domain record's meta.market is the "mkt<n>" it stands on`);
+  if (e.pages?.length !== 1) out.push(`${id}: a domain record reads one page`);
+  const a = e.assists ?? {};
+  if (!isBox(a.nameBox)) out.push(`${id}: a domain record needs assists.nameBox {x0, x1, y0, y1}`);
+  if (a.nameJoinSpace !== undefined && !(Array.isArray(a.nameJoinSpace) && a.nameJoinSpace.every(Number.isInteger))) out.push(`${id}: assists.nameJoinSpace is a list of run indexes`);
+  if (a.notes !== undefined && !(Array.isArray(a.notes) && a.notes.every(isBox))) out.push(`${id}: assists.notes is a list of boxes, one a paragraph`);
+}
+
+/** The label and columns of one domain grid (`at` names it in a message). */
+function domainGridColumnProblems(at, g, out) {
+  if (!g?.label || typeof g.label.x0 !== "number" || typeof g.label.x1 !== "number") out.push(`${at} needs a label span {x0, x1}`);
+  const cols = Array.isArray(g?.cols) ? g.cols : [];
+  if (!cols.length) out.push(`${at} needs cols`);
+  for (const c of cols) {
+    if (!/^[a-z][A-Za-z0-9]*$/.test(String(c?.key ?? "")) || typeof c.x0 !== "number" || typeof c.x1 !== "number" || c.pattern !== "raw") out.push(`${at}: a column is {key, x0, x1, pattern: "raw"}`);
+  }
+}
+
+/** The authored bands of a banded domain grid, keyed `<stem><n>`; returns the band keys it holds. */
+function domainBandProblems(at, g, stem, out) {
+  const bands = Array.isArray(g?.rowBands) ? g.rowBands : [];
+  if (!bands.length) out.push(`${at} needs rowBands`);
+  const seen = new Set();
+  for (const b of bands) {
+    if (!new RegExp(`^${stem}\\d+$`).test(String(b?.key ?? "")) || typeof b.y0 !== "number" || typeof b.y1 !== "number" || b.y0 >= b.y1) out.push(`${at}: a band is {key "${stem}<n>", y0, y1}`);
+    else if (seen.has(b.key)) out.push(`${at}: band ${b.key} is written twice`);
+    seen.add(b?.key);
+  }
+  return seen;
+}
+
+/** One entry of a domain record's `assists.grids`; `keysOf` collects the band keys of each banded grid. */
+function domainGridProblems(e, name, g, keysOf, out) {
+  const at = `${e.id ?? "?"}: assists.grids.${name}`;
+  if (!DOMAIN_GRIDS.includes(name)) {
+    out.push(`${at} is not a domain grid (${DOMAIN_GRIDS.join("|")})`);
+    return;
+  }
+  if (g?.page !== e.pages?.[0]) out.push(`${at}.page is the row's own page`);
+  if (!isBox(g?.box)) out.push(`${at} needs a box`);
+  domainGridColumnProblems(at, g, out);
+  const stem = DOMAIN_BANDED[name];
+  if (stem) keysOf[name] = domainBandProblems(at, g, stem, out);
+  else if (g?.rowBands !== undefined) out.push(`${at} has no bands`);
+}
+
+/** A domain record's `domain` block: its ruler and the domain row each vassal band names. */
+function domainBlockProblems(d, id, bookId, keysOf, out) {
+  if (!d || typeof d !== "object" || Array.isArray(d)) {
+    out.push(`${id}: domain is a block {ruler, vassals}`);
+    return;
+  }
+  for (const k of Object.keys(d)) if (!["ruler", "vassals", "note"].includes(k)) out.push(`${id}: domain has an unknown key "${k}"`);
+  const idOk = (v) => typeof v === "string" && ROW_ID.test(v) && bookOf(v) === bookId;
+  if (d.ruler !== undefined && !idOk(d.ruler)) out.push(`${id}: domain.ruler is an entry id of this book`);
+  if (d.vassals === undefined) return;
+  if (!d.vassals || typeof d.vassals !== "object" || Array.isArray(d.vassals)) {
+    out.push(`${id}: domain.vassals maps a vassal band to a domain row id`);
+    return;
+  }
+  for (const [key, to] of Object.entries(d.vassals)) {
+    if (!keysOf.vassals?.has(key)) out.push(`${id}: domain.vassals names band "${key}", which the vassals grid does not author`);
+    if (!idOk(to) || to === id) out.push(`${id}: domain.vassals.${key} is ANOTHER domain row of this book`);
+  }
+}
+
 /**
  * A domain record (`kind.domainRecord`) against its own rules. The row names
  * the market it stands on (`meta.market`, "mkt<n>"), its ruler and its
@@ -620,56 +762,12 @@ const isBox = (b) => Boolean(b) && typeof b === "object" && BOX_KEYS.every((k) =
 export function domainProblems(e, bookId) {
   const out = [];
   const id = e.id ?? "?";
-  if (!/^mkt\d+$/.test(String(e.meta?.market ?? ""))) out.push(`${id}: a domain record's meta.market is the "mkt<n>" it stands on`);
-  if (e.pages?.length !== 1) out.push(`${id}: a domain record reads one page`);
-  const a = e.assists ?? {};
-  if (!isBox(a.nameBox)) out.push(`${id}: a domain record needs assists.nameBox {x0, x1, y0, y1}`);
-  if (a.nameJoinSpace !== undefined && !(Array.isArray(a.nameJoinSpace) && a.nameJoinSpace.every(Number.isInteger))) out.push(`${id}: assists.nameJoinSpace is a list of run indexes`);
-  if (a.notes !== undefined && !(Array.isArray(a.notes) && a.notes.every(isBox))) out.push(`${id}: assists.notes is a list of boxes, one a paragraph`);
+  domainAssistProblems(e, id, out);
   const keysOf = {};
-  const grids = a.grids;
+  const grids = e.assists?.grids;
   if (grids !== undefined && (!grids || typeof grids !== "object" || Array.isArray(grids))) out.push(`${id}: assists.grids maps a grid name to its geometry`);
-  else {
-    for (const [name, g] of Object.entries(grids ?? {})) {
-      const at = `${id}: assists.grids.${name}`;
-      if (!DOMAIN_GRIDS.includes(name)) { out.push(`${at} is not a domain grid (${DOMAIN_GRIDS.join("|")})`); continue; }
-      if (g?.page !== e.pages?.[0]) out.push(`${at}.page is the row's own page`);
-      if (!isBox(g?.box)) out.push(`${at} needs a box`);
-      if (!g?.label || typeof g.label.x0 !== "number" || typeof g.label.x1 !== "number") out.push(`${at} needs a label span {x0, x1}`);
-      const cols = Array.isArray(g?.cols) ? g.cols : [];
-      if (!cols.length) out.push(`${at} needs cols`);
-      for (const c of cols) {
-        if (!/^[a-z][A-Za-z0-9]*$/.test(String(c?.key ?? "")) || typeof c.x0 !== "number" || typeof c.x1 !== "number" || c.pattern !== "raw") out.push(`${at}: a column is {key, x0, x1, pattern: "raw"}`);
-      }
-      const stem = DOMAIN_BANDED[name];
-      if (stem) {
-        const bands = Array.isArray(g?.rowBands) ? g.rowBands : [];
-        if (!bands.length) out.push(`${at} needs rowBands`);
-        const seen = new Set();
-        for (const b of bands) {
-          if (!new RegExp(`^${stem}\\d+$`).test(String(b?.key ?? "")) || typeof b.y0 !== "number" || typeof b.y1 !== "number" || b.y0 >= b.y1) out.push(`${at}: a band is {key "${stem}<n>", y0, y1}`);
-          else if (seen.has(b.key)) out.push(`${at}: band ${b.key} is written twice`);
-          seen.add(b?.key);
-        }
-        keysOf[name] = seen;
-      } else if (g?.rowBands !== undefined) out.push(`${at} has no bands`);
-    }
-  }
-  const d = e.domain;
-  if (d === undefined) return out;
-  if (!d || typeof d !== "object" || Array.isArray(d)) return [...out, `${id}: domain is a block {ruler, vassals}`];
-  for (const k of Object.keys(d)) if (!["ruler", "vassals", "note"].includes(k)) out.push(`${id}: domain has an unknown key "${k}"`);
-  const idOk = (v) => typeof v === "string" && ROW_ID.test(v) && bookOf(v) === bookId;
-  if (d.ruler !== undefined && !idOk(d.ruler)) out.push(`${id}: domain.ruler is an entry id of this book`);
-  if (d.vassals !== undefined) {
-    if (!d.vassals || typeof d.vassals !== "object" || Array.isArray(d.vassals)) out.push(`${id}: domain.vassals maps a vassal band to a domain row id`);
-    else {
-      for (const [key, to] of Object.entries(d.vassals)) {
-        if (!keysOf.vassals?.has(key)) out.push(`${id}: domain.vassals names band "${key}", which the vassals grid does not author`);
-        if (!idOk(to) || to === id) out.push(`${id}: domain.vassals.${key} is ANOTHER domain row of this book`);
-      }
-    }
-  }
+  else for (const [name, g] of Object.entries(grids ?? {})) domainGridProblems(e, name, g, keysOf, out);
+  if (e.domain !== undefined) domainBlockProblems(e.domain, id, bookId, keysOf, out);
   return out;
 }
 
@@ -711,6 +809,22 @@ export function siteProblems(e, bookId) {
   return id === `${bookId}.site${n}` ? [] : [`${id}: a site named "Site ${n}" has the id "${bookId}.site${n}"`];
 }
 
+/** A lair's name-cell and number-cell boxes; it carries no name span. */
+function lairBoxProblems(id, a, out) {
+  if (!isBox(a.anchorBox)) out.push(`${id}: a lair needs assists.anchorBox {x0, x1, y0, y1} over its name cell`);
+  if (!isBox(a.numberBox)) out.push(`${id}: a lair needs assists.numberBox {x0, x1, y0, y1} over its number cell`);
+  if (a.nameSpan !== undefined) out.push(`${id}: a lair is named by its name cell, not by a name span`);
+}
+
+/** A settlement's `assists.nameSpan`: the box of the runs its name stands in, their hash and the name's span inside it. */
+function settlementSpanProblems(id, a, out) {
+  const s = a.nameSpan;
+  if (!isBox(s?.box)) out.push(`${id}: assists.nameSpan needs a box {x0, x1, y0, y1} over the runs its name stands in`);
+  if (typeof s?.hash !== "string" || !s.hash) out.push(`${id}: assists.nameSpan needs the hash of its box's text`);
+  if (!Array.isArray(s?.at) || s.at.length !== 2 || !s.at.every(Number.isInteger) || s.at[0] < 0 || s.at[0] >= s.at[1]) out.push(`${id}: assists.nameSpan.at is a [from, to] range of its box's text`);
+  if (a.anchorBox !== undefined || a.numberBox !== undefined) out.push(`${id}: a settlement is named by a name span, not by a name cell`);
+}
+
 /**
  * A place a region map draws and no gazetteer describes (a row of the "Region —
  * Map places" group), labelled and identified by its ordinal, never by its
@@ -736,17 +850,8 @@ export function mapPlaceProblems(e, bookId) {
   if (!stem || !/^\d+$/.test(n)) out.push(`${id}: a map place is named "Lair <n>" or "Settlement <n>", never by its printed name`);
   else if (id !== `${bookId}.${idStem}${n}`) out.push(`${id}: a place named "${stem}${n}" has the id "${bookId}.${idStem}${n}"`);
   if (e.anchor?.hash === undefined || e.anchor?.number !== undefined) out.push(`${id}: a map place anchors by the hash of its name alone, never by its printed words`);
-  if (stem === "Lair ") {
-    if (!isBox(a.anchorBox)) out.push(`${id}: a lair needs assists.anchorBox {x0, x1, y0, y1} over its name cell`);
-    if (!isBox(a.numberBox)) out.push(`${id}: a lair needs assists.numberBox {x0, x1, y0, y1} over its number cell`);
-    if (a.nameSpan !== undefined) out.push(`${id}: a lair is named by its name cell, not by a name span`);
-    return out;
-  }
-  const s = a.nameSpan;
-  if (!isBox(s?.box)) out.push(`${id}: assists.nameSpan needs a box {x0, x1, y0, y1} over the runs its name stands in`);
-  if (typeof s?.hash !== "string" || !s.hash) out.push(`${id}: assists.nameSpan needs the hash of its box's text`);
-  if (!Array.isArray(s?.at) || s.at.length !== 2 || !s.at.every(Number.isInteger) || s.at[0] < 0 || s.at[0] >= s.at[1]) out.push(`${id}: assists.nameSpan.at is a [from, to] range of its box's text`);
-  if (a.anchorBox !== undefined || a.numberBox !== undefined) out.push(`${id}: a settlement is named by a name span, not by a name cell`);
+  if (stem === "Lair ") lairBoxProblems(id, a, out);
+  else settlementSpanProblems(id, a, out);
   return out;
 }
 
@@ -813,6 +918,141 @@ function outputMembers(scenes, output, rasters) {
 }
 
 /**
+ * Whether a picture of a region output can be held to its lattice. A raster entry states no lattice of its own, only its box and anchor.
+ * @param {{raster: boolean, scene: object}} m a member of `outputMembers`
+ * @returns {boolean}
+ */
+function usableMember(m) {
+  const sc = m.scene;
+  return m.raster
+    ? Boolean(sc.crop) && sc.grid?.box?.w > 0 && sc.grid?.box?.h > 0 && isPoint(sc.anchor?.at) && isPoint(sc.anchor?.on)
+    : !inputProblems(sc).length && !gridProblems(sc.grid).length;
+}
+
+/** Every `inputOf` of a scene row names a region output. */
+function inputOfProblems(rows, scenes, out) {
+  for (const r of scenes) {
+    if (!isRegionInput(r.scene)) continue;
+    const to = rows.get(r.scene.inputOf);
+    if (to?.kind !== "kind.scene" || !isRegionOutput(to.scene)) out.push(`${r.id}: scene.inputOf names ${r.scene.inputOf}, which is no region output`);
+  }
+}
+
+/** The output's `show` against the pictures that are its inputs: each is listed and each listed id is one. */
+function showProblems(o, members, out) {
+  const show = o.scene.show.filter((id) => typeof id === "string");
+  for (const id of show) {
+    if (!members.has(id)) out.push(`${o.id}: show names ${id}, which is no input of ${o.id} (a picture row whose scene.inputOf names it, or one of its rasters)`);
+  }
+  for (const m of members.values()) if (!show.includes(m.id)) out.push(`${m.raster ? m.who : `${m.id}:`} is an input of ${o.id}, whose show does not list it`);
+}
+
+/** One picture's grid against the output's: family, drawn-cell aspect, and where its anchor points sit on each lattice. */
+function memberGridProblems(ctx, m, lead) {
+  const { o, O, out } = ctx;
+  const sc = m.scene;
+  const aspect = sc.grid.box.w / sc.grid.box.h / (O.grid.box.w / O.grid.box.h);
+  if (!m.raster && sc.grid.family !== O.grid.family) out.push(`${lead}: scene.grid.family ${sc.grid.family} is not ${o.id}'s (${O.grid.family})`);
+  if (Math.abs(aspect - 1) > REGION_ASPECT_SLACK) out.push(`${lead}: its drawn cell's aspect differs from ${o.id}'s by ${fmt(Math.abs(aspect - 1) * 100)}%, over ${REGION_ASPECT_SLACK * 100}%`);
+  if (!m.raster) {
+    const own = latticeCell(sc.grid, sc.turn, sc.anchor.at).off;
+    if (own > REGION_ANCHOR_SLACK) out.push(`${lead}: anchor.at lies ${fmt(own)} cell from a cell centre of its own lattice, over ${REGION_ANCHOR_SLACK}`);
+  }
+  const onOff = latticeCell(O.grid, O.turn, sc.anchor.on).off;
+  if (onOff > REGION_ANCHOR_SLACK) out.push(`${lead}: anchor.on lies ${fmt(onOff)} cell from a cell centre of ${o.id}'s lattice, over ${REGION_ANCHOR_SLACK}`);
+  if (!m.raster && sc.anchor.at[0] === sc.anchor.on[0] && sc.anchor.at[1] === sc.anchor.on[1] && (sc.grid.box.w !== O.grid.box.w || sc.grid.box.h !== O.grid.box.h)) {
+    out.push(`${lead}: anchor.at is anchor.on, so the picture is the output's own and carries its grid.box exactly`);
+  }
+}
+
+/** One picture's crop, placed on the output, against the output's frame, and its window against its crop; records the placement. */
+function memberPlacementProblems(ctx, m, lead) {
+  const { o, O, f, slack, placed, out } = ctx;
+  const sc = m.scene;
+  const crop = placedCrop(sc, O);
+  placed.set(m.id, { crop, toRef: inputPlacement(sc, O).toRef });
+  if (crop.x < f.x - slack || crop.y < f.y - slack || crop.x + crop.w > f.x + f.w + slack || crop.y + crop.h > f.y + f.h + slack) {
+    out.push(`${lead}: its crop, placed on ${o.id}, lies more than half a cell off the frame`);
+  }
+  if (!sc.window) return;
+  const w = placedCrop({ ...sc, crop: sc.window }, O);
+  if (w.x < crop.x - WINDOW_SLACK || w.y < crop.y - WINDOW_SLACK || w.x + w.w > crop.x + crop.w + WINDOW_SLACK || w.y + w.h > crop.y + crop.h + WINDOW_SLACK) {
+    out.push(`${lead}: its window, placed on ${o.id}, lies outside its placed crop`);
+  }
+}
+
+/** The output's frame against the union of its pictures' placed crops: it exceeds it by no more than half a cell a side. */
+function frameGapProblems(ctx) {
+  const { o, f, slack, flats, placed, out } = ctx;
+  if (!placed.size) return;
+  const crops = [...placed.values()].map((p) => p.crop);
+  const sides = {
+    left: Math.min(...crops.map((c) => c.x)) - f.x, top: Math.min(...crops.map((c) => c.y)) - f.y,
+    right: f.x + f.w - Math.max(...crops.map((c) => c.x + c.w)), bottom: f.y + f.h - Math.max(...crops.map((c) => c.y + c.h)),
+  };
+  for (const [side, gap] of Object.entries(sides)) {
+    if (gap > slack) out.push(`${o.id}: its frame exceeds its pictures' placed crops by ${fmt(gap / flats)} cell at the ${side}, over ${REGION_FRAME_SLACK}`);
+  }
+}
+
+/** Every picture of the output held to its lattice, in `members` order. */
+function membersProblems(ctx) {
+  const { members, registry, out } = ctx;
+  for (const m of members.values()) {
+    if (!usableMember(m)) continue;
+    const lead = m.raster ? m.who : m.id;
+    memberGridProblems(ctx, m, lead);
+    memberPlacementProblems(ctx, m, lead);
+    if (m.raster || Number.isInteger(registry?.[m.book]?.seriesOrder)) continue;
+    for (const k of ["country", "routes"]) {
+      if (m.scene[k] !== undefined) out.push(`${lead}: scene.${k} is not an input picture's; an input states its geometry and places only`);
+    }
+  }
+}
+
+/** A place on picture `a` that is the same place as one on another picture of the output: both points stand in one cell. */
+function twinPlaceProblems(ctx, a, pl, twin) {
+  const { o, O, members, placed, out } = ctx;
+  const cellOf = (m, p) => latticeCell(O.grid, O.turn, placed.get(m.id).toRef(p));
+  for (const b of members.values()) {
+    if (b === a || b.raster || !placed.has(b.id)) continue;
+    const other = (Array.isArray(b.scene.places) ? b.scene.places : []).find((x) => x?.id === twin);
+    if (!other || !isPoint(other.at)) continue;
+    const ca = cellOf(a, pl.at);
+    const cb = cellOf(b, other.at);
+    if (ca.q !== cb.q || ca.r !== cb.r) out.push(`${a.id}: ${pl.id} and ${twin} are one place and stand in different cells of ${o.id}'s lattice (${ca.q},${ca.r} and ${cb.q},${cb.r})`);
+  }
+}
+
+/** The places of each picture that another picture of the output also draws. */
+function twinProblems(ctx) {
+  const { rows, members } = ctx;
+  for (const a of members.values()) {
+    if (a.raster || !ctx.placed.has(a.id)) continue;
+    for (const pl of Array.isArray(a.scene.places) ? a.scene.places : []) {
+      const twin = placeTwinOf(rows, rows.get(pl?.id));
+      if (typeof twin !== "string" || !isPoint(pl.at)) continue;
+      twinPlaceProblems(ctx, a, pl, twin);
+    }
+  }
+}
+
+/** One region output against its pictures; `env` carries the rows, their scene rows, the raster registry, the book registry and the problem list. */
+function outputPicturesProblems(env, o) {
+  const { rows, scenes, rasters, registry, out } = env;
+  const O = o.scene;
+  const outputSound = outputProblems(O, rasters).length === 0;
+  const members = outputMembers(scenes, o, rasters);
+  showProblems(o, members, out);
+  if (!outputSound) return;
+  const flats = O.grid.family === "hexCols" ? O.grid.box.h : O.grid.box.w;
+  const ctx = { rows, members, o, O, f: O.frame, slack: REGION_FRAME_SLACK * flats, flats, registry, placed: new Map(), out };
+  membersProblems(ctx);
+  frameGapProblems(ctx);
+  twinProblems(ctx);
+}
+
+/**
  * The pictures laid on each region output, over every row at once (`rows`: id
  * -> row). Every id in an output's `show` is a picture row whose
  * `scene.inputOf` names the output, or one of its own `rasters` (checked
@@ -837,90 +1077,9 @@ function outputMembers(scenes, output, rasters) {
 export function regionInputProblems(rows, rasters = {}, registry = REGISTRY) {
   const out = [];
   const scenes = [...rows.values()].filter((r) => r?.kind === "kind.scene" && r.scene && typeof r.scene === "object");
-  for (const r of scenes) {
-    if (!isRegionInput(r.scene)) continue;
-    const to = rows.get(r.scene.inputOf);
-    if (to?.kind !== "kind.scene" || !isRegionOutput(to.scene)) out.push(`${r.id}: scene.inputOf names ${r.scene.inputOf}, which is no region output`);
-  }
-  const outputs = scenes.filter((r) => isRegionOutput(r.scene));
-  for (const o of outputs) {
-    const O = o.scene;
-    const outputSound = outputProblems(O, rasters).length === 0;
-    const members = outputMembers(scenes, o, rasters);
-    const show = O.show.filter((id) => typeof id === "string");
-    for (const id of show) {
-      if (!members.has(id)) out.push(`${o.id}: show names ${id}, which is no input of ${o.id} (a picture row whose scene.inputOf names it, or one of its rasters)`);
-    }
-    for (const m of members.values()) if (!show.includes(m.id)) out.push(`${m.raster ? m.who : `${m.id}:`} is an input of ${o.id}, whose show does not list it`);
-    if (!outputSound) continue;
-
-    const flats = O.grid.family === "hexCols" ? O.grid.box.h : O.grid.box.w;
-    const slack = REGION_FRAME_SLACK * flats;
-    const f = O.frame;
-    const placed = new Map(); // picture id -> {toRef, crop}
-    for (const m of members.values()) {
-      const sc = m.scene;
-      const usable = m.raster
-        ? Boolean(sc.crop) && sc.grid && sc.grid.box && sc.grid.box.w > 0 && sc.grid.box.h > 0 && isPoint(sc.anchor?.at) && isPoint(sc.anchor?.on)
-        : !inputProblems(sc).length && !gridProblems(sc.grid).length;
-      if (!usable) continue;
-      const lead = m.raster ? m.who : m.id;
-      const aspect = sc.grid.box.w / sc.grid.box.h / (O.grid.box.w / O.grid.box.h);
-      if (!m.raster && sc.grid.family !== O.grid.family) out.push(`${lead}: scene.grid.family ${sc.grid.family} is not ${o.id}'s (${O.grid.family})`);
-      if (Math.abs(aspect - 1) > REGION_ASPECT_SLACK) out.push(`${lead}: its drawn cell's aspect differs from ${o.id}'s by ${fmt(Math.abs(aspect - 1) * 100)}%, over ${REGION_ASPECT_SLACK * 100}%`);
-      if (!m.raster) {
-        const own = latticeCell(sc.grid, sc.turn, sc.anchor.at).off;
-        if (own > REGION_ANCHOR_SLACK) out.push(`${lead}: anchor.at lies ${fmt(own)} cell from a cell centre of its own lattice, over ${REGION_ANCHOR_SLACK}`);
-      }
-      const onOff = latticeCell(O.grid, O.turn, sc.anchor.on).off;
-      if (onOff > REGION_ANCHOR_SLACK) out.push(`${lead}: anchor.on lies ${fmt(onOff)} cell from a cell centre of ${o.id}'s lattice, over ${REGION_ANCHOR_SLACK}`);
-      if (!m.raster && sc.anchor.at[0] === sc.anchor.on[0] && sc.anchor.at[1] === sc.anchor.on[1] && (sc.grid.box.w !== O.grid.box.w || sc.grid.box.h !== O.grid.box.h)) {
-        out.push(`${lead}: anchor.at is anchor.on, so the picture is the output's own and carries its grid.box exactly`);
-      }
-      const crop = placedCrop(sc, O);
-      placed.set(m.id, { crop, toRef: inputPlacement(sc, O).toRef });
-      if (crop.x < f.x - slack || crop.y < f.y - slack || crop.x + crop.w > f.x + f.w + slack || crop.y + crop.h > f.y + f.h + slack) {
-        out.push(`${lead}: its crop, placed on ${o.id}, lies more than half a cell off the frame`);
-      }
-      if (sc.window) {
-        const w = placedCrop({ ...sc, crop: sc.window }, O);
-        if (w.x < crop.x - WINDOW_SLACK || w.y < crop.y - WINDOW_SLACK || w.x + w.w > crop.x + crop.w + WINDOW_SLACK || w.y + w.h > crop.y + crop.h + WINDOW_SLACK) {
-          out.push(`${lead}: its window, placed on ${o.id}, lies outside its placed crop`);
-        }
-      }
-      if (!m.raster && !Number.isInteger(registry?.[m.book]?.seriesOrder)) {
-        for (const k of ["country", "routes"]) {
-          if (sc[k] !== undefined) out.push(`${lead}: scene.${k} is not an input picture's; an input states its geometry and places only`);
-        }
-      }
-    }
-    if (placed.size) {
-      const crops = [...placed.values()].map((p) => p.crop);
-      const sides = {
-        left: Math.min(...crops.map((c) => c.x)) - f.x, top: Math.min(...crops.map((c) => c.y)) - f.y,
-        right: f.x + f.w - Math.max(...crops.map((c) => c.x + c.w)), bottom: f.y + f.h - Math.max(...crops.map((c) => c.y + c.h)),
-      };
-      for (const [side, gap] of Object.entries(sides)) {
-        if (gap > slack) out.push(`${o.id}: its frame exceeds its pictures' placed crops by ${fmt(gap / flats)} cell at the ${side}, over ${REGION_FRAME_SLACK}`);
-      }
-    }
-    const cellOf = (m, p) => latticeCell(O.grid, O.turn, placed.get(m.id).toRef(p));
-    for (const a of members.values()) {
-      if (a.raster || !placed.has(a.id)) continue;
-      for (const pl of Array.isArray(a.scene.places) ? a.scene.places : []) {
-        const twin = placeTwinOf(rows, rows.get(pl?.id));
-        if (typeof twin !== "string" || !isPoint(pl.at)) continue;
-        for (const b of members.values()) {
-          if (b === a || b.raster || !placed.has(b.id)) continue;
-          const other = (Array.isArray(b.scene.places) ? b.scene.places : []).find((x) => x?.id === twin);
-          if (!other || !isPoint(other.at)) continue;
-          const ca = cellOf(a, pl.at);
-          const cb = cellOf(b, other.at);
-          if (ca.q !== cb.q || ca.r !== cb.r) out.push(`${a.id}: ${pl.id} and ${twin} are one place and stand in different cells of ${o.id}'s lattice (${ca.q},${ca.r} and ${cb.q},${cb.r})`);
-        }
-      }
-    }
-  }
+  inputOfProblems(rows, scenes, out);
+  const env = { rows, scenes, rasters, registry, out };
+  for (const o of scenes.filter((r) => isRegionOutput(r.scene))) outputPicturesProblems(env, o);
   return out;
 }
 
@@ -958,17 +1117,10 @@ export function regionShares(rows, rasters = {}) {
     const O = o.scene;
     if (O.country === undefined || outputProblems(O, rasters).length || countryProblems(O.country, O.decode).length) continue;
     const members = outputMembers(scenes, o, rasters);
-    // a raster entry states no lattice of its own, only its box and anchor (as `regionInputProblems` reads one)
-    const usable = (m) => {
-      const sc = m.scene;
-      return m.raster
-        ? Boolean(sc.crop) && sc.grid?.box?.w > 0 && sc.grid?.box?.h > 0 && isPoint(sc.anchor?.at) && isPoint(sc.anchor?.on)
-        : !inputProblems(sc).length && !gridProblems(sc.grid).length;
-    };
     const frames = new Map();
     for (const id of O.decode ?? []) {
       const m = members.get(id);
-      if (m && usable(m)) frames.set(id, frameCells({ output: O, picture: m.scene }));
+      if (m && usableMember(m)) frames.set(id, frameCells({ output: O, picture: m.scene }));
     }
     const everyCell = new Set([...frames.values()].flatMap((cells) => cells.map(keyOf)));
     O.country.forEach((item, i) => {
@@ -1156,6 +1308,61 @@ export function scenePartProblems(rows) {
   return out;
 }
 
+/** A link end's own keys, box, level and place; `at` names the end in a message. */
+function linkEndShapeProblems(id, at, end, rows, out) {
+  for (const k of Object.keys(end)) if (!END_KEYS.has(k)) out.push(`${id}: ${at} has an unknown key "${k}"`);
+  const b = end.box;
+  if (!b || ["x0", "x1", "y0", "y1"].some((k) => !isNum(b[k])) || b.x0 >= b.x1 || b.y0 >= b.y1) {
+    out.push(`${id}: ${at}.box is {x0, x1, y0, y1} with x0 < x1 and y0 < y1`);
+  }
+  if (end.level !== undefined && !(Number.isInteger(end.level) && end.level >= 0)) out.push(`${id}: ${at}.level is a storey ordinal, 0 or more`);
+  if (end.place !== undefined) {
+    const place = rows.get(end.place);
+    if (typeof end.place !== "string" || !ROW_ID.test(end.place)) out.push(`${id}: ${at}.place is a location row's id`);
+    else if (place?.kind !== "kind.location") out.push(`${id}: ${at}.place names ${end.place}, which is no location row`);
+  }
+}
+
+/** The scene row a link end names, or undefined (the problem is pushed) when it names none. */
+function linkEndScene(id, at, end, rows, out) {
+  const scene = typeof end.scene === "string" ? rows.get(end.scene) : undefined;
+  if (typeof end.scene !== "string" || !ROW_ID.test(end.scene)) out.push(`${id}: ${at}.scene is a scene row's id`);
+  else if (scene?.kind !== "kind.scene") out.push(`${id}: ${at}.scene names ${end.scene}, which is no scene row`);
+  else return scene;
+  return undefined;
+}
+
+/** A link end's level, and its box lying on the storey it is drawn on. */
+function linkEndSceneProblems(id, at, end, rows, out) {
+  const scene = linkEndScene(id, at, end, rows, out);
+  if (!scene) return;
+  const storeys = Array.isArray(scene.scene?.levels) && scene.scene.levels.length ? scene.scene.levels.length + 1 : 0;
+  if (end.level !== undefined && Number.isInteger(end.level) && end.level >= storeys) out.push(`${id}: ${at}.level ${end.level} is not a level of ${end.scene}`);
+  const corner = storeyCorner(scene.scene, Number.isInteger(end.level) ? end.level : 0);
+  const crop = scene.scene?.crop;
+  const b = end.box;
+  if (b && crop && isNum(corner?.x) && isNum(corner?.y) && (b.x0 < corner.x || b.y0 < corner.y || b.x1 > corner.x + crop.w || b.y1 > corner.y + crop.h)) {
+    out.push(`${id}: ${at}.box does not lie on ${end.scene}'s ${end.level ? `storey ${end.level}` : "picture"}`);
+  }
+}
+
+/** A `level` link: its ends join different levels of one scene through one box. */
+function levelLinkProblems(id, link, rows, out) {
+  const scenes = new Set(link.ends.map((end) => end?.scene));
+  const levels = link.ends.map((end) => end?.level);
+  if (scenes.size !== 1) out.push(`${id}: a level link joins levels of one scene`);
+  if (levels.some((l) => l === undefined) || new Set(levels).size !== levels.length) out.push(`${id}: every end of a level link names a different level`);
+  const scene = rows.get(link.ends[0]?.scene)?.scene;
+  const firstStorey = link.ends.map((end) => {
+    const corner = storeyCorner(scene, end?.level);
+    const b = end?.box;
+    return corner && b ? [b.x0 - corner.x, b.y0 - corner.y, b.x1 - corner.x, b.y1 - corner.y] : null;
+  });
+  if (scenes.size === 1 && firstStorey.every(Boolean) && firstStorey.some((r) => r.some((v, k) => Math.abs(v - firstStorey[0][k]) > LEVEL_BOX_SLACK))) {
+    out.push(`${id}: a level link's ends stand on one spot of every storey, so their boxes coincide once each is carried to the first storey`);
+  }
+}
+
 /**
  * A scene link's block, against every row (`rows`: id -> row). Each end names
  * a scene row of any book, a box in that scene's page points lying on the
@@ -1177,43 +1384,13 @@ export function sceneLinkProblems(e, rows) {
   if (!Array.isArray(link.ends) || link.ends.length < 2) return [...out, `${id}: link.ends lists two or more ends`];
   link.ends.forEach((end, i) => {
     const at = `link.ends[${i}]`;
-    if (!end || typeof end !== "object") return void out.push(`${id}: ${at} is {scene, box, level?}`);
-    for (const k of Object.keys(end)) if (!END_KEYS.has(k)) out.push(`${id}: ${at} has an unknown key "${k}"`);
-    const b = end.box;
-    if (!b || ["x0", "x1", "y0", "y1"].some((k) => !isNum(b[k])) || b.x0 >= b.x1 || b.y0 >= b.y1) {
-      out.push(`${id}: ${at}.box is {x0, x1, y0, y1} with x0 < x1 and y0 < y1`);
+    if (!end || typeof end !== "object") {
+      out.push(`${id}: ${at} is {scene, box, level?}`);
+      return;
     }
-    if (end.level !== undefined && !(Number.isInteger(end.level) && end.level >= 0)) out.push(`${id}: ${at}.level is a storey ordinal, 0 or more`);
-    if (end.place !== undefined) {
-      const place = rows.get(end.place);
-      if (typeof end.place !== "string" || !ROW_ID.test(end.place)) out.push(`${id}: ${at}.place is a location row's id`);
-      else if (place?.kind !== "kind.location") out.push(`${id}: ${at}.place names ${end.place}, which is no location row`);
-    }
-    const scene = typeof end.scene === "string" ? rows.get(end.scene) : undefined;
-    if (typeof end.scene !== "string" || !ROW_ID.test(end.scene)) return void out.push(`${id}: ${at}.scene is a scene row's id`);
-    if (scene?.kind !== "kind.scene") return void out.push(`${id}: ${at}.scene names ${end.scene}, which is no scene row`);
-    const storeys = Array.isArray(scene.scene?.levels) && scene.scene.levels.length ? scene.scene.levels.length + 1 : 0;
-    if (end.level !== undefined && Number.isInteger(end.level) && end.level >= storeys) out.push(`${id}: ${at}.level ${end.level} is not a level of ${end.scene}`);
-    const corner = storeyCorner(scene.scene, Number.isInteger(end.level) ? end.level : 0);
-    const crop = scene.scene?.crop;
-    if (b && crop && isNum(corner?.x) && isNum(corner?.y) && (b.x0 < corner.x || b.y0 < corner.y || b.x1 > corner.x + crop.w || b.y1 > corner.y + crop.h)) {
-      out.push(`${id}: ${at}.box does not lie on ${end.scene}'s ${end.level ? `storey ${end.level}` : "picture"}`);
-    }
+    linkEndShapeProblems(id, at, end, rows, out);
+    linkEndSceneProblems(id, at, end, rows, out);
   });
-  if (link.mode === "level") {
-    const scenes = new Set(link.ends.map((end) => end?.scene));
-    const levels = link.ends.map((end) => end?.level);
-    if (scenes.size !== 1) out.push(`${id}: a level link joins levels of one scene`);
-    if (levels.some((l) => l === undefined) || new Set(levels).size !== levels.length) out.push(`${id}: every end of a level link names a different level`);
-    const scene = rows.get(link.ends[0]?.scene)?.scene;
-    const firstStorey = link.ends.map((end) => {
-      const corner = storeyCorner(scene, end?.level);
-      const b = end?.box;
-      return corner && b ? [b.x0 - corner.x, b.y0 - corner.y, b.x1 - corner.x, b.y1 - corner.y] : null;
-    });
-    if (scenes.size === 1 && firstStorey.every(Boolean) && firstStorey.some((r) => r.some((v, k) => Math.abs(v - firstStorey[0][k]) > LEVEL_BOX_SLACK))) {
-      out.push(`${id}: a level link's ends stand on one spot of every storey, so their boxes coincide once each is carried to the first storey`);
-    }
-  }
+  if (link.mode === "level") levelLinkProblems(id, link, rows, out);
   return out;
 }
