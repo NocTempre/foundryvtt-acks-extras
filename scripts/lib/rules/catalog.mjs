@@ -34,6 +34,7 @@ import { ACCESS_COSTS, isOpenVocab, SELECTION_VOCAB_BY_ABILITY } from "../vocab.
 import acksSelectionVocab from "./catalog/acks.selectionVocab.mjs";
 import availability from "./catalog/availability.mjs";
 import capacity from "./catalog/capacity.mjs";
+import chargen from "./catalog/chargen.mjs";
 import cityTravel from "./catalog/cityTravel.mjs";
 import conditions from "./catalog/conditions.mjs";
 import construction from "./catalog/construction.mjs";
@@ -50,6 +51,7 @@ import foraging from "./catalog/foraging.mjs";
 import formation from "./catalog/formation.mjs";
 import gearAccess from "./catalog/gearAccess.mjs";
 import harvest from "./catalog/harvest.mjs";
+import hitPoints from "./catalog/hitPoints.mjs";
 import light from "./catalog/light.mjs";
 import magicItemTables from "./catalog/magicItemTables.mjs";
 import mercantile from "./catalog/mercantile.mjs";
@@ -250,6 +252,6 @@ function idsOf(key, each) {
 /** The catalog of this module's rules documents. */
 export const tableCatalog = new TableCatalog();
 
-for (const file of [acksSelectionVocab, availability, capacity, cityTravel, conditions, construction, defenses, delveEncounters, demand, disguise, encounters, equipment, experience, flight, followers, foraging, formation, gearAccess, harvest, light, magicItemTables, mercantile, monsters, morale, people, searching, senses, settlement, slavery, survival, throws, travel, treasure, voyages, wages, wearSlots, weather]) {
+for (const file of [acksSelectionVocab, availability, capacity, chargen, cityTravel, conditions, construction, defenses, delveEncounters, demand, disguise, encounters, equipment, experience, flight, followers, foraging, formation, gearAccess, harvest, hitPoints, light, magicItemTables, mercantile, monsters, morale, people, searching, senses, settlement, slavery, survival, throws, travel, treasure, voyages, wages, wearSlots, weather]) {
   tableCatalog.add(file);
 }
