@@ -1,46 +1,52 @@
 // @ts-check
-/* global game */
 /**
- * The world figure that stores the monster load rule, the default attribute
- * score and the load rule's page, read from the `monsters` document's
- * `loadRule` and `defaultScore` tables. The figure keeper recomputes it when
- * one of them is written and at the first lowest-GM `ready` after an update;
- * `load-rule.mjs` reads it where the tables are not in hand. `module.mjs`
- * imports this file for that registration alone. A table not imported stores
- * null members.
+ * The monster load rule as an instance figure: each monster actor stores
+ * `{maxMultiple, speedShare, cite}`, read from the `monsters` document's
+ * `loadRule` table (`load-rule.mjs`), so the capacity and the load bar of a
+ * creature read the actor and no table. The figure keeper
+ * (`rules/figure-keeper.mjs`) stamps a new monster in its own create and
+ * recomputes every monster when the table is written. A rule not imported
+ * stores nulls (`ABSENT.BLANK`): the actor then states no ceiling and no speed
+ * share. `module.mjs` imports this file for that registration alone.
  */
-import { MODULE_ID } from "./constants.mjs";
-import { LOAD_DOC, LOAD_FIGURE, LOAD_TABLES, SETTING_MONSTER_AT_REST, loadFigureFromTables } from "./load-rule.mjs";
+import { LOAD_DOC, LOAD_RULE_TABLE, MONSTER_LOAD_FLAG, loadFigureFromTables } from "./load-rule.mjs";
+import { ACTOR_TYPE } from "./vocab.mjs";
 import { ABSENT } from "./rules/stored-figure.mjs";
-import { WorldFigure } from "./rules/world-figure.mjs";
+import { InstanceFigure } from "./rules/instance-figure.mjs";
 import { figureKeeper } from "./rules/figure-keeper.mjs";
 
-/**
- * The world's setting store as this file registers into it: the module's own keys are not in Foundry's setting types.
- * @typedef {{register: (scope: string, key: string, data: object) => unknown}} SettingStore
- */
+/** The load rule of every monster actor. */
+class MonsterLoadFigure extends InstanceFigure {
+  id = "monsterLoad";
 
-/** The load rule and the default score. */
-class MonsterAtRestFigure extends WorldFigure {
-  id = LOAD_FIGURE;
+  /** Starts at 2 so a world whose monsters carry none computes it once, at the first lowest-GM `ready`. */
+  version = 2;
 
-  version = 1;
-
-  tables = { [LOAD_DOC]: [...LOAD_TABLES] };
+  tables = { [LOAD_DOC]: [LOAD_RULE_TABLE] };
 
   absent = ABSENT.BLANK;
 
-  /** @override */
-  install() {
-    const settings = /** @type {SettingStore} */ (/** @type {unknown} */ (game.settings));
-    settings.register(MODULE_ID, SETTING_MONSTER_AT_REST, { scope: "world", config: false, type: Object, default: {} });
+  documentName = "Actor";
+
+  flagKey = MONSTER_LOAD_FLAG;
+
+  /**
+   * @param {{type?: string}} actor
+   * @returns {boolean} whether the actor is a monster
+   * @override
+   */
+  applies(actor) {
+    return actor?.type === ACTOR_TYPE.monster;
   }
 
-  /** @override */
-  computeWorld() {
+  /**
+   * @returns {object} the load rule, the same for every monster
+   * @override
+   */
+  compute() {
     return loadFigureFromTables();
   }
 }
 
-/** The monster-at-rest figure, registered with the keeper. */
-export const monsterAtRest = figureKeeper.register(new MonsterAtRestFigure());
+/** The monster load figure, registered with the keeper. */
+export const monsterLoad = figureKeeper.register(new MonsterLoadFigure());

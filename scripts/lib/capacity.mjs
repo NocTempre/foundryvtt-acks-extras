@@ -266,7 +266,7 @@ export function capacity6(doc) {
   const stated = finiteOrNull(load["capacity"]);
   if (stated !== null) return stated * STONE;
   // Without a stated maximum, the imported multiple of the normal load (MM p. 13); none imported, none stated.
-  const { maxMultiple } = loadRule();
+  const { maxMultiple } = loadRule(doc);
   const normal = finiteOrNull(load["normal"]);
   if (maxMultiple !== null && normal !== null) return normal * maxMultiple * STONE;
   return null;
@@ -344,8 +344,8 @@ function riderLine(rider) {
  * the load in stone (a mounted rider at body weight plus kit; null where that
  * weight is unknown), the creature's own normal load and maximum, the bar's
  * fill and tick, where the load stands, and the speed share it leaves. The
- * multiple and the speed share are the imported load rule's, null where none is
- * imported, and the bar then fills against the larger of the load and the
+ * multiple and the speed share are the load rule the actor stores, null where it
+ * stores none, and the bar then fills against the larger of the load and the
  * normal load. An unstated normal load leaves the standing unknown.
  * @param {LoadActor} actor
  * @returns {CreatureLoad}
@@ -355,7 +355,7 @@ export function creatureLoad(actor) {
   const rider = riderOf(actor);
   const normal = finiteOrNull(monsterLoadSpec(actor)["normal"]);
   const max = capacityStone(actor);
-  const { maxMultiple, speedShare } = loadRule();
+  const { maxMultiple, speedShare } = loadRule(actor);
   let state = "unknown";
   let speedFactor = null;
   let pct = null;

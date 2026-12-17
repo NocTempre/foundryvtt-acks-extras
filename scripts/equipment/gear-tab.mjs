@@ -809,7 +809,7 @@ const CREATURE_TONE = { overloaded: "bad", encumbered: "warn" };
  */
 function creatureLoadView(actor) {
   const c = creatureLoad(actor);
-  const ruled = loadRule();
+  const ruled = loadRule(actor);
   const word = (/** @type {string} */ key, /** @type {Record<string, string>} */ data = {}) => game.i18n.format(`ACKS-MONSTERS.enc.${key}`, data);
   const parts = [];
   parts.push(c.stone === null ? word("loadUnknown") : word("loadCarried", { stone: stoneLabel(c.stone * STONE) }));
@@ -827,7 +827,7 @@ function creatureLoadView(actor) {
     ticks: c.normalPct === null ? [] : [c.normalPct],
     label: parts.join(" · "),
     hint: word("barTip"),
-    tip: noRule ? word("noRule", { cite: loadRuleCite() ?? word("ruleCite") }) : "",
+    tip: noRule ? word("noRule", { cite: loadRuleCite(actor) ?? word("ruleCite") }) : "",
     state: c.stone === null || c.state === "unknown" ? "" : word(c.state),
     tone: CREATURE_TONE[c.state] ?? null,
     rider,

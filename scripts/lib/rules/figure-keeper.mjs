@@ -25,6 +25,12 @@
  * finished, so a world whose figures were stored by the code a figure ported
  * loads nothing on the first load after the update.
  *
+ * AN INSTANCE FIGURE (`instance-figure.mjs`) is also watched at its document's
+ * creation: where its tables are in hand `preCreate<Doc>` stores the figure in
+ * the new document's own create, and otherwise `create<Doc>` runs a pass on the
+ * seat `seatFor` picks (or marks it pending). A compendium document and one the
+ * figure does not apply to are left alone, and `applies` is tested before any load.
+ *
  * A PASS (`run`). Awaits the figure's set. Where the compendium holds some of
  * its tables but the set is not in hand (a failed load) it writes nothing,
  * strips nothing and leaves the mark begun, so the next `ready` retries.
@@ -46,8 +52,9 @@ import { isRecord } from "../sheet-rows.mjs";
 /** @typedef {import("./stored-figure.mjs").FigureDoc} FigureDoc */
 /** @typedef {{begun?: number, finished?: number, version?: number}} Mark One figure's mark; a stored one may lack any member. */
 /** @typedef {Record<string, Mark>} Marks */
-/** @typedef {StoredFigure & {id?: unknown, version?: unknown, tables?: unknown, absent?: unknown, install?: () => void}} FigureInput A figure as a feature registers it, before the keeper checks what it declares. */
-/** @typedef {StoredFigure & {id: string, version: number, tables: Record<string, string[]>, absent: string, install?: () => void}} KeptFigure */
+/** @typedef {import("./instance-figure.mjs").InstanceDoc} InstanceDoc */
+/** @typedef {StoredFigure & {id?: unknown, version?: unknown, tables?: unknown, absent?: unknown, install?: () => void, documentName?: unknown, applies?: (doc: InstanceDoc) => boolean}} FigureInput A figure as a feature registers it, before the keeper checks what it declares. */
+/** @typedef {StoredFigure & {id: string, version: number, tables: Record<string, string[]>, absent: string, install?: () => void, documentName?: string, applies: (doc: InstanceDoc) => boolean}} KeptFigure */
 
 /**
  * The world's setting store as this file reads it: the module's own keys are not in Foundry's setting types.
@@ -244,6 +251,51 @@ export class FigureKeeper {
     if (this.#installed.has(figure.id)) return;
     this.#installed.add(figure.id);
     figure.install?.();
+    if (figure.documentName) this.watch(figure);
+  }
+
+  /**
+   * Watch a figure's documents as they are created: `preCreate<Doc>` merges the
+   * computed figure into the new document where the tables are in hand, and
+   * `create<Doc>` runs the pass (or marks it) for a document created without
+   * one. `install` calls it for an instance figure, and a figure registered
+   * after `install` is watched at once.
+   * @param {KeptFigure} figure
+   */
+  watch(figure) {
+    const name = String(figure.documentName);
+    Hooks.on(`preCreate${name}`, (/** @type {InstanceDoc} */ doc) => {
+      this.#stamp(figure, doc);
+    });
+    Hooks.on(`create${name}`, (/** @type {InstanceDoc} */ doc, /** @type {unknown} */ _options, /** @type {string | null} */ userId) => {
+      if (!this.#carries(figure, doc) || figure.read(doc) !== undefined) return;
+      this.#settle([figure.id], userId);
+    });
+  }
+
+  /**
+   * Whether a created document is one the figure stores on: a world document it applies to.
+   * @param {KeptFigure} figure
+   * @param {InstanceDoc} doc
+   * @returns {boolean}
+   */
+  #carries(figure, doc) {
+    return !doc?.pack && figure.applies(doc);
+  }
+
+  /**
+   * Merge the figure into a document being created, from the tables in hand; nothing where they are not.
+   * @param {KeptFigure} figure
+   * @param {InstanceDoc} doc
+   */
+  #stamp(figure, doc) {
+    if (!this.#carries(figure, doc) || !figure.set.inHand()) return;
+    try {
+      const data = figure.update(doc, figure.compute(doc));
+      if (data) doc.updateSource?.(data);
+    } catch (error) {
+      log(`the "${figure.id}" figure could not be stored on ${targetLabel(doc)} at its creation`, error);
+    }
   }
 
   /**
@@ -286,16 +338,24 @@ export class FigureKeeper {
    */
   #onWritten(docId, tableIds, userId) {
     const affected = this.#affected(docId, tableIds);
-    if (!affected.length) return;
+    if (affected.length) this.#settle(affected.map((figure) => figure.id), userId);
+  }
+
+  /**
+   * Run, mark or leave the figures `figureIds` for a write by `userId`, by `seatFor`.
+   * @param {string[]} figureIds
+   * @param {string | null} userId
+   */
+  #settle(figureIds, userId) {
     const seat = seatFor(userId);
     if (seat === SEAT.SKIP) return;
     if (seat === SEAT.RUN) {
-      for (const figure of affected) void this.run(figure.id);
+      for (const id of figureIds) void this.run(id);
       return;
     }
     const now = this.#now();
     const pending = { ...pendingOf(game.user) };
-    for (const figure of affected) pending[figure.id] = now;
+    for (const id of figureIds) pending[id] = now;
     game.user.setFlag(MODULE_ID, PENDING_FLAG, pending).catch((/** @type {unknown} */ error) => {
       log("a stored figure could not be marked pending", error);
     });

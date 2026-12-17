@@ -5,29 +5,24 @@
  * Normal Load and Attributes for Monsters): how far past its normal load a
  * creature can carry and the share of its speed it keeps there, and the score
  * a monster's attributes start at. They are imported into the `monsters`
- * registry document's `loadRule` and `defaultScore` tables; the readers here
- * answer from the tables where they are in hand and from the world figure the
- * figure keeper stores (`load-rule-figure.mjs`) where they are not, so a sheet
- * that loaded nothing still reads them. Nothing in source states one, and a
- * figure that was not imported reads as null. A Judge's override layer is read
- * like any other. Foundry-free but for `game.settings`, read through
- * `storedWorldFigure`.
+ * registry document's `loadRule` and `defaultScore` tables. The load rule is
+ * stored on each monster actor (`load-rule-figure.mjs`), and `loadRule` reads
+ * only that; the default score is read by a window that holds the document.
+ * Nothing in source states one, and a figure that was not imported reads as
+ * null. A Judge's override layer is read like any other.
  */
 import { citeOf, expectTables, getDoc, hasDoc, inHand, isMissingRow } from "./tables.mjs";
 import { isRecord } from "./sheet-rows.mjs";
-import { storedWorldFigure } from "./rules/world-figure.mjs";
+import { MODULE_ID } from "./constants.mjs";
 
 /** The registry document the figures sit on. */
 export const LOAD_DOC = "monsters";
 
-/** The id of the world figure that stores the two figures and the load rule's page. */
-export const LOAD_FIGURE = "monsterAtRest";
+/** The key under `flags["acks-extras"]` of a monster's stored load rule. */
+export const MONSTER_LOAD_FLAG = "monsterLoad";
 
-/** The setting of that figure, `worldFigureKey(LOAD_FIGURE)` written out. */
-export const SETTING_MONSTER_AT_REST = "figureMonsterAtRest";
-
-/** The tables of `LOAD_DOC` the figure reads. */
-export const LOAD_TABLES = Object.freeze(["loadRule", "defaultScore"]);
+/** The table of `LOAD_DOC` the stored load rule is read from. */
+export const LOAD_RULE_TABLE = "loadRule";
 
 // Declared where it is read, so the import names the tables as outstanding
 // whichever feature loads first. The ids are the two tables below, written as
@@ -48,33 +43,30 @@ function tableOf(id) {
 }
 
 /**
- * The figures as the tables hold them: the load rule's multiple and share, the
- * default score, and the load rule's page. Each figure is null where it was not
- * imported or is no figure a load can follow (a multiple at or below one, a
- * share outside zero to one, a score that is not a whole number above zero).
- * Reads the tables, so it is for a caller with them in hand.
- * @returns {{maxMultiple: number | null, speedShare: number | null, score: number | null, cite: string | null}}
+ * The load rule as the tables hold it: the multiple, the share and the rule's
+ * page. Each figure is null where it was not imported or is no figure a load
+ * can follow (a multiple at or below one, a share outside zero to one). Reads
+ * the tables, so it is for a caller with them in hand.
+ * @returns {{maxMultiple: number | null, speedShare: number | null, cite: string | null}}
  */
 export function loadFigureFromTables() {
   const rule = tableOf("loadRule");
   const multiple = Number(rule?.maxMultiple);
   const share = Number(rule?.speedShare);
-  const score = Number(tableOf("defaultScore")?.score);
   return {
     maxMultiple: Number.isFinite(multiple) && multiple > 1 ? multiple : null,
     speedShare: Number.isFinite(share) && share > 0 && share < 1 ? share : null,
-    score: Number.isInteger(score) && score > 0 ? score : null,
     cite: hasDoc(LOAD_DOC) ? citeOf(LOAD_DOC, "loadRule") : null,
   };
 }
 
 /**
- * The figures a reader answers from: the tables where they are in hand (`inHand`, which starts no load), else the stored figure.
- * @returns {{maxMultiple?: unknown, speedShare?: unknown, score?: unknown, cite?: unknown}}
+ * The load rule a monster actor stores, as the figure keeper wrote it, or an empty record where it stores none.
+ * @param {{flags?: Record<string, unknown>} | null | undefined} actor
+ * @returns {{maxMultiple?: unknown, speedShare?: unknown, cite?: unknown}}
  */
-function figures() {
-  if (inHand(LOAD_DOC, [...LOAD_TABLES])) return loadFigureFromTables();
-  const stored = storedWorldFigure(LOAD_FIGURE);
+function storedLoad(actor) {
+  const stored = /** @type {{[key: string]: unknown} | undefined} */ (actor?.flags?.[MODULE_ID])?.[MONSTER_LOAD_FLAG];
   return isRecord(stored) ? stored : {};
 }
 
@@ -85,23 +77,35 @@ function figures() {
 const numberOrNull = (value) => (typeof value === "number" ? value : null);
 
 /**
- * The load rule as `{maxMultiple, speedShare}`: the creature's maximum load
- * as a multiple of its normal load, and the share of its speed it keeps above
- * the normal load. Each is null where it was not imported or is no figure.
+ * The load rule a monster stores as `{maxMultiple, speedShare}`: the creature's
+ * maximum load as a multiple of its normal load, and the share of its speed it
+ * keeps above the normal load. Each is null where the actor stores none.
+ * @param {{flags?: Record<string, unknown>} | null | undefined} actor
  */
-export function loadRule() {
-  const { maxMultiple, speedShare } = figures();
+export function loadRule(actor) {
+  const { maxMultiple, speedShare } = storedLoad(actor);
   return { maxMultiple: numberOrNull(maxMultiple), speedShare: numberOrNull(speedShare) };
 }
 
-/** The score an attribute starts at, or null where it was not imported or is not a whole figure above zero. */
+/**
+ * The score an attribute starts at, or null where it was not imported or is not
+ * a whole figure above zero. Reads the table: a window holds the `monsters`
+ * document before it asks.
+ * @returns {number | null}
+ */
 export function defaultScore() {
-  return numberOrNull(figures().score);
+  if (!inHand(LOAD_DOC, ["defaultScore"])) return null;
+  const score = Number(tableOf("defaultScore")?.score);
+  return Number.isInteger(score) && score > 0 ? score : null;
 }
 
-/** The page the load rule was read from, or null where it was not read from one. */
-export function loadRuleCite() {
-  const { cite } = figures();
+/**
+ * The page the monster's stored load rule was read from, or null where it was not read from one.
+ * @param {{flags?: Record<string, unknown>} | null | undefined} actor
+ * @returns {string | null}
+ */
+export function loadRuleCite(actor) {
+  const { cite } = storedLoad(actor);
   return typeof cite === "string" ? cite : null;
 }
 

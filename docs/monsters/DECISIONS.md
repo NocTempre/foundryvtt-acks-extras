@@ -1491,7 +1491,7 @@ Saves As row until reset. Completes the sheet half named above.
 
 **Rejected:** putting the shared code in `lib` (it imports no feature); adding `.item` to gear rows to suit the system's handlers (the system styles `.item`); gating the tab by type. **Cost:** the sheet's `itemEdit`, `itemDelete` and `itemShow` are replaced by handlers that read `[data-item-id]`, which still serve the Attacks, Abilities and Spoils rows.
 
-## 2026-12-17 — The monsters document is loaded at the entries and stored for the sheets that read it at rest (rule tables R11)
+## 2026-12-17 — The monsters document is loaded at the entries and stored for the sheets that read it at rest (rule tables R11) — SUPERSEDED IN PART 2026-12-17
 
 **Ruled (owner), 2026-12-17.** "a calculator that demands on load is not sequencing correctly". *Example:* the load rule is stored as the `monsterAtRest` world figure, so no seat loads the document at `ready` for an encumbrance bar.
 
