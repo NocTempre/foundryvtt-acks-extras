@@ -260,11 +260,7 @@
   min-height: 0;
 }
 
-.acks-extras-markets-report-root {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
+.acks-extras-markets-report-sheet.application .window-content {
   font-family: var(--acks-font-ui);
   font-size: var(--acks-fs-body);
 }

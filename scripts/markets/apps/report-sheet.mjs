@@ -9,6 +9,8 @@ import { REPORT_OUTCOMES, shownOutcome, htmlToNotes, isAwaiting, dmLabel, stored
 import { dateLabel } from "../../lib/world-time.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
+import { RulesMixin } from "../../lib/rules/rules-mixin.mjs";
+import { partFailed } from "../../lib/rules/part-failed.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
@@ -68,21 +70,37 @@ export function ownsReport(item, user = game.user) {
  * "awaiting" until then). The stored outcome `false` is shown to a non-GM as
  * partial, on every surface.
  */
-export default class ReportSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
+export default class ReportSheet extends RulesMixin(HandlebarsApplicationMixin(ItemSheetV2)) {
   static DEFAULT_OPTIONS = {
     classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-markets-report-sheet"],
     position: { width: 480, height: 560 },
     tag: "div",
     window: { resizable: true },
-    actions: { saveNotes: ReportSheet.#onSaveNotes, chooseGoods: ReportSheet.#onChooseGoods, answerFromMarket: ReportSheet.#onAnswerFromMarket },
+    actions: { saveNotes: ReportSheet.#onSaveNotes, ...marketSets.catalogue.actions({ chooseGoods: ReportSheet.#onChooseGoods, answerFromMarket: ReportSheet.#onAnswerFromMarket }) },
   };
 
   static PARTS = {
+    header: { template: `modules/${MODULE_ID}/templates/markets/report-header.hbs` },
     body: {
       template: `modules/${MODULE_ID}/templates/markets/report-sheet.hbs`,
-      scrollable: [".acks-extras-markets-report-body"],
+      scrollable: [""],
     },
   };
+
+  /** The market's goods the last draw read, which the body's tips and its list of goods to choose are read against. */
+  #goods = null;
+
+  /**
+   * The header is the report's own record and waits on nothing. The body waits on the catalogue only where it reads it: a Judge's tip on a belief against the market's goods, and the goods still to be chosen.
+   * @override
+   */
+  _ruleParts() {
+    const report = plainReport(this.item);
+    const market = report.marketUuid ? foundry.utils.fromUuidSync(report.marketUuid, { strict: false }) : null;
+    const goods = (market?.actor ?? market)?.system?.market?.goods ?? null;
+    const canChoose = ownsReport(this.item) && report.picks > 0;
+    return { body: canChoose || (game.user.isGM && goods && report.beliefs.length) ? [marketSets.catalogue] : [] };
+  }
 
   /** @override */
   async _prepareContext(options) {
@@ -94,7 +112,7 @@ export default class ReportSheet extends HandlebarsApplicationMixin(ItemSheetV2)
     const goods = (market?.actor ?? market)?.system?.market?.goods ?? null;
     // Only two reads need the catalogue's rows: the list of goods still to choose, and the Judge's demand figure for a good that shares another's.
     const canChoose = canEditNotes && report.picks > 0;
-    if (canChoose || (isGM && goods && report.beliefs.length)) await marketSets.catalogue.load();
+    this.#goods = goods;
     const TextEditor = foundry.applications.ux.TextEditor.implementation;
 
     context.item = this.item;
@@ -119,23 +137,37 @@ export default class ReportSheet extends HandlebarsApplicationMixin(ItemSheetV2)
       dm: belief.dm,
       pending: isAwaiting(belief),
       dmLabel: dmLabel(belief.dm),
-      tip: beliefTipText(belief, { outcome: report.outcome, isGM, goods, day: context.dayLabel, assessor: context.assessorName }),
+      tip: "",
     }));
     // The Judge's one-click answer: a good awaiting, a market to read, and an outcome whose figures are not the Judge's to type.
     context.canAnswer = isGM && report.outcome !== "false" && Boolean(goods) && context.beliefs.some((b) => b.pending);
     context.canEditNotes = canEditNotes;
-    // The goods still to be chosen: every catalogue good the report holds no belief for.
-    const believed = new Set(report.beliefs.map((b) => b.category));
     context.picks = report.picks;
     context.canChoose = canChoose;
-    context.chooseOptions = context.canChoose
-      ? (isGM ? merchandiseCatalog() : goodsFor(resolveActorSync(report.assessorUuid)))
-          .filter((m) => !believed.has(m.key))
-          .map((m) => ({ key: m.key, label: m.label }))
-          .sort((a, b) => a.label.localeCompare(b.label))
-      : [];
+    context.chooseOptions = [];
     context.notesText = htmlToNotes(report.notes);
     context.notesHTML = await TextEditor.enrichHTML(report.notes, { relativeTo: this.item, secrets: false });
+    return context;
+  }
+
+  /**
+   * The body's figures that read the catalogue, once it has landed: each belief's tip and the goods still to be chosen (every catalogue good the report holds no belief for); a failed load says so.
+   * @override
+   */
+  async _prepareRulesPart(partId, context) {
+    if (partId !== "body") return context;
+    if (partFailed(this._ruleParts()[partId], context)) return Object.assign(context, { partNotImported: context.rulesNotImported });
+    const { report, isGM } = context;
+    for (const belief of context.beliefs) {
+      belief.tip = beliefTipText(report.beliefs[belief.index], { outcome: report.outcome, isGM, goods: this.#goods, day: context.dayLabel, assessor: context.assessorName });
+    }
+    if (context.canChoose) {
+      const believed = new Set(report.beliefs.map((b) => b.category));
+      context.chooseOptions = (isGM ? merchandiseCatalog() : goodsFor(resolveActorSync(report.assessorUuid)))
+        .filter((m) => !believed.has(m.key))
+        .map((m) => ({ key: m.key, label: m.label }))
+        .sort((a, b) => a.label.localeCompare(b.label));
+    }
     return context;
   }
 
