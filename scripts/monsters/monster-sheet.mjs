@@ -317,6 +317,7 @@ export function createFullMonsterSheet(Base) {
     /** @override */
     async _prepareContext(options) {
       // What the band, the strip and the stored tabs draw is read from the actor here; every table a part reads is read in `_prepareRulesPart`, once its waits have settled.
+      /** @type {Record<string, unknown>} */
       let context = await super._prepareContext(options);
       const actor = this.actor;
       const editable = this.isEditable;
@@ -461,7 +462,7 @@ export function createFullMonsterSheet(Base) {
      * Build one part once its waits have settled; a part whose load failed says so where its content would be.
      * @override
      * @param {string} partId
-     * @param {Record<string, any>} ctx
+     * @param {Record<string, unknown>} ctx
      */
     async _prepareRulesPart(partId, ctx) {
       const folded = this.folded;
@@ -469,7 +470,7 @@ export function createFullMonsterSheet(Base) {
       const shown = !folded && Boolean(tab);
       Object.assign(ctx, { partNotImported: "", tabKey: partId, tabPanel: { active: shown && Boolean(tab?.active), shown } });
       if (partId === "band") return ctx;
-      if (this.#failed(partId, ctx)) return Object.assign(ctx, { partNotImported: ctx.rulesNotImported, tabPanel: { ...ctx.tabPanel, shown: ctx.tabPanel.shown || !TAB_LIST.some((t) => t.id === partId) } });
+      if (this.#failed(partId, ctx)) return Object.assign(ctx, { partNotImported: ctx.rulesNotImported, tabPanel: { ...ctx.tabPanel, shown: ctx.tabPanel.shown || TAB_LIST.every((t) => t.id !== partId) } });
       if (partId === "strip") return Object.assign(ctx, { reachStrip: reachStripFor(this.actor) });
       const needs = ["art", "nav", "statblock"].includes(partId);
       const shared = needs && (partId !== "nav" || folded) ? this._rulesShared(this.#shared, () => this.#buildShared(ctx)) : null;
@@ -481,7 +482,7 @@ export function createFullMonsterSheet(Base) {
         case "statblock":
           return Object.assign(ctx, { statblock: { columns: shared.statblock.columns, intro: loc("statblock.intro") } });
         case "classification":
-          return Object.assign(ctx, await this.#classificationPart(ctx));
+          return Object.assign(ctx, this.#classificationPart(ctx));
         case "animal": {
           const animal = this.#animalData;
           return Object.assign(ctx, {
@@ -504,9 +505,9 @@ export function createFullMonsterSheet(Base) {
 
     /**
      * The Classification tab's body form, the placeholder of a blank attribute and the save rows.
-     * @param {Record<string, any>} context
+     * @param {Record<string, unknown>} context
      */
-    async #classificationPart(context) {
+    #classificationPart(context) {
       const extras = context.extras;
       const saveKeys = Object.fromEntries(SAVE_KEYS.map((k) => [k, k]));
       // Pre-localized save rows; each logical save is the system's own key.
@@ -547,7 +548,7 @@ export function createFullMonsterSheet(Base) {
     /**
      * The art row: the rails around the portrait, the prose and the tags.
      * @param {Record<string, any>} ctx
-     * @param {{bodyForm: {label: string}, snap: any}} shared
+     * @param {{bodyForm: {label: string}, snap: Record<string, unknown>}} shared
      */
     #artPart(ctx, { bodyForm, snap }) {
       const actor = this.actor;
@@ -583,7 +584,7 @@ export function createFullMonsterSheet(Base) {
      */
     _attachPartListeners(partId, element, options) {
       super._attachPartListeners(partId, element, options);
-      if (!TAB_LIST.some((t) => t.id === partId)) return;
+      if (TAB_LIST.every((t) => t.id !== partId)) return;
       element.dataset["group"] = "primary";
       element.dataset["tab"] = partId;
       element.classList.toggle("active", !this.folded && !element.hidden && partId === this.tabGroups.primary);

@@ -82,6 +82,7 @@ import { openLegacy } from "../classes/legacy.mjs";
 import { setActorPath } from "../classes/paths.mjs";
 import { electDamageBonus } from "../classes/apply.mjs";
 import { classForActor, classForActorAsync } from "../classes/registry.mjs";
+import { FLAG_CLASSES } from "../classes/constants.mjs";
 import { adjustPool, bedRest, castingStripElement } from "../classes/casting.mjs";
 import { toggleTraining, toggleTrainingShortcut, resetTraining } from "../classes/training.mjs";
 import { nextTrainingView, TRAINING_VIEWS } from "../equipment/training-view.mjs";
@@ -115,6 +116,16 @@ import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
  * @property {{groups: unknown[]}} rolls
  * @property {unknown} loadout
  */
+
+/**
+ * What names an actor's class: the applied binding's uuid and key, and the typed class name.
+ * @param {Actor} actor
+ * @returns {string}
+ */
+const classBinding = (actor) => {
+  const bound = /** @type {{uuid?: string, key?: string} | undefined} */ (actor.getFlag(MODULE_ID, FLAG_CLASSES));
+  return [bound?.uuid ?? "", bound?.key ?? "", detailsOf(actor).class ?? ""].join("\u0000");
+};
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -363,14 +374,42 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
   #shared = new RenderMemo();
 
   /** The class a render reads, loaded back where an eviction took it (`classForActorAsync`). */
-  #classLoad = loadable("class", () => classForActorAsync(this.actor));
+  #classLoad = loadable("class", () => this.#loadFor("class", () => classForActorAsync(this.actor)), () => this.#boundTo("class"));
 
   /** What the Rolls tab lists a self-cast by: the castable-spell sources, readied once for this window. */
-  #spellsLoad = loadable("spell sources", () => spellSourcesReady(this.actor, { viewer: game.user }));
+  #spellsLoad = loadable("spell sources", () => this.#loadFor("spells", () => spellSourcesReady(this.actor, { viewer: game.user })), () => this.#boundTo("spells"));
+
+  /**
+   * The class binding each load ran for, by load: a load is held while the binding it ran for is the actor's now.
+   * @type {Record<string, string>}
+   */
+  #loadedFor = {};
+
+  /**
+   * Run a load of `name` and note the class binding it ran for.
+   * @param {"class" | "spells"} name
+   * @param {() => Promise<unknown>} load
+   * @returns {Promise<unknown>}
+   */
+  async #loadFor(name, load) {
+    const binding = classBinding(this.actor);
+    const loaded = await load();
+    this.#loadedFor[name] = binding;
+    return loaded;
+  }
+
+  /**
+   * Whether the load of `name` ran for the actor's current class binding.
+   * @param {"class" | "spells"} name
+   * @returns {boolean}
+   */
+  #boundTo(name) {
+    return this.#loadedFor[name] === classBinding(this.actor);
+  }
 
   /**
    * What each part waits on. The band draws from the actor alone and waits on
-   * nothing; every other part reads the frame's tables (`frame`: the formation's
+   * nothing, and so does the Notes tab, which reads the actor alone; every other part reads the frame's tables (`frame`: the formation's
    * throws, the healing rate, the size bands, the weapon lists) and the class,
    * and a part names its own further tables.
    * @override
@@ -393,7 +432,6 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       trade: [...base, marketSets.catalogue],
       service: [...base, henchmenSets.pay],
       followers: [...base, henchmenSets.pay],
-      notes: base,
       effects: chrome,
     };
   }
@@ -496,6 +534,12 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     if (partId === "band") return ctx;
     if (this.#failed(partId, ctx)) {
       return Object.assign(ctx, { partNotImported: ctx["rulesNotImported"], tabPanel: { active: !folded && partId === this.tabGroups.primary, shown: true } });
+    }
+    if (partId === "notes") {
+      // The Notes tab is always present and reads the actor alone, so it draws without the frame's tables.
+      Object.assign(ctx, { tabPanel: { active: !folded && this.tabGroups.primary === partId, shown: !folded } });
+      if (!folded) Object.assign(ctx, { disguise: disguiseSection(this), panels: { notes: buildNotesTab(this.actor) } });
+      return ctx;
     }
     const shared = /** @type {SharedFrame} */ (this._rulesShared(this.#shared, () => this.#buildShared()));
     const { frame } = shared;

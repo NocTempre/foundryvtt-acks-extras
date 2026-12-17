@@ -3,7 +3,8 @@
  * A wait that is not a rules table (a class lookup, a catalogue, a size table)
  * and answers to a window's part as a set does. It is settled once `held()`
  * answers true or, with no `held`, once its load has ended; a load that throws
- * settles it without holding.
+ * settles it without holding. A `held` that answers false after a load ended
+ * holding takes the wait back to unsettled, and the next start loads again.
  * @public
  */
 export class Loadable {
@@ -27,6 +28,9 @@ export class Loadable {
 
   /** Whether the last load that ended threw. */
   #failed = false;
+
+  /** Whether `held` answered true when the last load ended. */
+  #endedHeld = false;
 
   /**
    * @param {string} name what a log line calls the wait
@@ -75,6 +79,7 @@ export class Loadable {
         },
       )
       .finally(() => {
+        this.#endedHeld = Boolean(this.#held?.());
         this.#ended = true;
         this.#running = null;
       });
@@ -83,7 +88,7 @@ export class Loadable {
 
   /** Whether the wait is over: what it waits for is held, or a load has ended. */
   settled() {
-    return this.#held ? this.#held() || this.#ended : this.#ended;
+    return this.#held ? this.#held() || (this.#ended && !this.#endedHeld) : this.#ended;
   }
 
   /** Whether the wait is running. */
