@@ -1423,6 +1423,15 @@ Hooks.on("createToken", (tokenDoc) => {
   syncTokenFromActor(tokenDoc).catch((error) => console.error(`${MODULE_ID} | token sense sync failed`, error));
 });
 
+// A token's sight derives nothing while it is off (`visionDelta`), so turning
+// it on is a route that changes what the creature perceives.
+Hooks.on("updateToken", (tokenDoc, changes) => {
+  if (!isPrimaryGM() || foundry.utils.getProperty(changes, "sight.enabled") !== true) return;
+  syncTokenFromActor(tokenDoc).catch((/** @type {unknown} */ error) => {
+    console.error(`${MODULE_ID} | token sense sync failed`, error);
+  });
+});
+
 for (const hook of ["createItem", "updateItem", "deleteItem"]) {
   Hooks.on(hook, (item) => {
     if (game.system?.id !== "acks" || !item?.parent?.id) return;
