@@ -31,10 +31,16 @@ ok("nothing imported answers null, never a stand-in row", () => {
 });
 
 registerTable({ id: "monsters", tables: { fighterSaves: { rows: [band(0, 1, 50), band(2, 3, 40), band(4, null, 30)] } } }, { priority: PRIORITY.WORLD });
-const asItemBand = ({ min, max, ...n }) => ({ minLevel: min, maxLevel: max, ...n });
-globalThis.game.items.push({
-  id: "k1", type: CLASS_TYPE, name: "Invented Mage", system: { key: "mage", source: { cite: "Invented p. 2" }, saves: [band(1, 2, 70), band(3, 4, 60)].map(asItemBand), attack: [] },
-});
+/**
+ * @param {number} minLevel
+ * @param {number} maxLevel
+ * @param {number} base
+ */
+const itemBand = (minLevel, maxLevel, base) => ({ minLevel, maxLevel, paralysis: base, death: base + 1, blast: base + 2, implements: base + 3, spells: base + 4 });
+globalThis.game = {
+  items: [{ id: "k1", type: CLASS_TYPE, name: "Invented Mage", system: { key: "mage", source: { cite: "Invented p. 2" }, saves: [itemBand(1, 2, 70), itemBand(3, 4, 60)], attack: [] } }],
+  packs: [],
+};
 
 ok("the fighter reads its imported line, keyed as core keys its saves, the last band open above", () => {
   assert.deepEqual(Object.keys(monsterSaveRow({ class: "fighter", level: 0 })), KEYS);

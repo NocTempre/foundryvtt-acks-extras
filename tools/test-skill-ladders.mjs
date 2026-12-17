@@ -165,8 +165,10 @@ await ok("the rung read whole keeps its text and outcome, so a borrowed throw re
 
 await ok("a class Item that carries the ladder wins over the imported skill", async () => {
   reset();
-  game.items.push(skill("climbing", [1, 9], [4, 7]));
-  game.items.push({ id: "k1", type: "acks-extras.class", name: "Sneak Thief", system: { key: "sneakthief", ladders: [{ key: "climbing", values: [{ atLevel: 1, value: 3, text: "3", outcome: "throw" }] }] } });
+  game.items.push(
+    skill("climbing", [1, 9], [4, 7]),
+    { id: "k1", type: "acks-extras.class", name: "Sneak Thief", system: { key: "sneakthief", ladders: [{ key: "climbing", values: [{ atLevel: 1, value: 3, text: "3", outcome: "throw" }] }] } },
+  );
   assert.equal(ladderRungAt("sneakthief", "climbing", "full", 8, "up").value, 3);
   assert.equal(ladderRungAt("thief", "climbing", "full", 8, "up").value, 7, "another class falls through to the skill");
 });

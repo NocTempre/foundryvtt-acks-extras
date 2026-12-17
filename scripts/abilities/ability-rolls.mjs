@@ -809,25 +809,13 @@ async function cardData(item, actor, roll, { target, success, suffix, verdict, e
   };
 }
 
-/**
- * Whether a throw's target borrows a class's table.
- * @param {{target?: {as?: string}}|null|undefined} roll
- * @returns {boolean}
- */
+/** @type {(roll: {target?: {as?: string}}|null|undefined) => boolean} whether a throw's target borrows a class's table */
 const borrowsClass = (roll) => Boolean(roll?.target?.as);
 
-/**
- * Whether a value holds items, as an actor does.
- * @param {unknown} value
- * @returns {value is {items: Iterable<Item>}}
- */
+/** @type {(value: unknown) => value is {items: Iterable<Item>}} whether a value holds items, as an actor does */
 const holdsItems = (value) => typeof value === "object" && value !== null && "items" in value;
 
-/**
- * Whether a value is an item, as a document answers its flags.
- * @param {unknown} value
- * @returns {value is Item}
- */
+/** @type {(value: unknown) => value is Item} whether a value is an item, as a document answers its flags */
 const isItem = (value) => typeof value === "object" && value !== null && "getFlag" in value;
 
 /**

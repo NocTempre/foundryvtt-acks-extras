@@ -44,15 +44,27 @@ function locationOf(uuid) {
 }
 
 /**
+ * The plan functions of `formation/turn-plan.mjs` this api calls.
+ *
+ * @typedef {object} PlanApi
+ * @property {(formation: unknown, request: unknown) => Promise<{ok: true, entry: object}|{ok: false, reason: string, missing: string[]}>} lockPlan
+ * @property {(formation: unknown, actorId: unknown) => Promise<boolean>} unlockPlan
+ * @property {(formation: unknown, request: unknown) => {reason: string, missing: string[]}|null} planRefusal
+ * @property {(formation: unknown, actorIds: unknown[]) => Promise<void>} warmPlanMembers
+ * @property {(formation: unknown) => Record<string, {key: string, option?: string|null, remaining?: number, resolvedTurn?: number|null}|null>} readPlan
+ */
+
+/**
  * The scene search api over its dependencies.
  * @param {object} deps
- * @param {{lockPlan: Function, unlockPlan: Function, planRefusal: Function, warmPlanMembers: Function, readPlan: Function}|(() => Promise<object>)} deps.plan `formation/turn-plan.mjs`, or a loader for it
+ * @param {PlanApi|(() => Promise<PlanApi>)} deps.plan `formation/turn-plan.mjs`, or a loader for it
  * @param {(formationId: string, type: string, payload: object) => Promise<*>} deps.request the party's `requestPartyAction`
  * @param {(messageId: string) => object|null} [deps.record] a fight's record by the search card's message id
  * @param {(partyId: string) => *} [deps.announce] tells the table's other seats the scene was shown (the module's socket)
  * @param {(draw: {messageId: string, name: string, tableUuid: string}) => Promise<object[]>} [deps.drawTable] draws a fallen creature's linked table and answers the card truths it dealt (the treasure feature's own draw)
  */
 export function createSceneSearchApi({ plan, request, record = defaultRecord, announce = null, drawTable = null }) {
+  /** @returns {Promise<PlanApi>} */
   const planOf = async () => (typeof plan === "function" ? plan() : plan);
 
   async function open({ partyId, placeUuid, sceneId = null, recordMessageId = null, sources = null, ...deal } = {}) {

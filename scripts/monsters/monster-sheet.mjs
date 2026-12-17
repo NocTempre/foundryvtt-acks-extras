@@ -1034,6 +1034,10 @@ export function createFullMonsterSheet(Base) {
      * (`saveTargetWrites`): a figure typed in this submit stands as typed. The
      * row is read off the class Items, so the library's classes are awaited
      * first: a class a shelf has let go would otherwise write short targets.
+     * @param {SubmitEvent} event
+     * @param {HTMLFormElement} form
+     * @param {Record<string, unknown>} submitData
+     * @param {object} [options]
      * @override
      */
     async _processSubmitData(event, form, submitData, options) {

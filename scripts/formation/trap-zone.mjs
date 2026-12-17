@@ -475,12 +475,13 @@ export async function sweepForTraps(formation, { from = null, to = null, hurried
   const { order, rankFeet } = await laidOrder(formation);
   const figures = { ...trapFigures(), rankFeet };
   const reachOf = (row) => searcherReachFeet(row, figures);
+  const actorOf = (row) => memberActorById(formation, row.actorId);
   const searchers = autoSearchers(order, figures).filter((row) => {
-    const actor = memberActorById(formation, row.actorId);
+    const actor = actorOf(row);
     return actor && !isDown(actor, memberOf(formation, row.actorId));
   });
   if (!searchers.length) return empty;
-  for (const row of searchers) await warmBorrowedClasses(memberActorById(formation, row.actorId));
+  for (const row of searchers) await warmBorrowedClasses(actorOf(row));
   const reachImported = figures.searchFeet !== null;
 
   const path = partyPath(formation, { from, to });

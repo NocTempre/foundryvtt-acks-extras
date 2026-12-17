@@ -27,6 +27,33 @@ import { sourceBookOf, sourcePageOf } from "../lib/source-stamp.mjs";
 import { skillLadderRungs } from "../abilities/skill-ladders.mjs";
 
 /**
+ * One printed rung of a class's ladder, as the Item holds it.
+ *
+ * @typedef {object} ClassLadderRung
+ * @property {number|null} [atLevel] may be absent in hand-edited data
+ * @property {number|null} value
+ * @property {string} text
+ * @property {string} outcome
+ */
+
+/**
+ * What the registry reads of a class Item's data.
+ *
+ * @typedef {object} ClassSystem
+ * @property {string|number|null} [key] a hand-edited key may not be text
+ * @property {boolean} [isStub]
+ * @property {number} [sortOrder]
+ * @property {string} [saveChassis]
+ * @property {string} [attackChassis]
+ * @property {{key: string, values?: ClassLadderRung[]}[]} [ladders]
+ * @property {{minLevel: number, maxLevel: number|null, paralysis: number|null, death: number|null, blast: number|null, implements: number|null, spells: number|null}[]} [saves]
+ * @property {{minLevel: number, maxLevel: number|null, throw: number|null}[]} [attack]
+ * @property {{kind?: string, as?: string}|null} [cleaves]
+ */
+
+/** @typedef {import("../lib/library.mjs").LibraryDoc & {system?: ClassSystem}} ClassItem  A class Item as the registry reads it. */
+
+/**
  * What a synchronous class or race read re-renders once the documents it
  * started loading have landed: every open actor sheet, every open ability
  * sheet (a throw may borrow a class's table) and every open class or race
@@ -45,6 +72,7 @@ export const redrawClassReaders = redrawOpen(
  * `pending` and `failed`, which a reader that would show a class as absent
  * checks first. A caller that can wait reads `classDocuments`.
  * @param {Function|object|null} [redraw] what to re-render when a read this ask started lands
+ * @returns {ClassItem[] & {pending: Promise<void>|null, failed: string[]}}
  */
 export function classItems(redraw = redrawClassReaders) {
   return libraryHeld("Item", (row) => row.type === CLASS_TYPE, { redraw });
@@ -88,7 +116,10 @@ export const byBookOrder = (a, b) => classSortKey(a) - classSortKey(b) || a.name
 /*  ACKS I classes: the book class, the official conversion, the variant */
 /* ------------------------------------------------------------------ */
 
-/** The key a class document carries, lower-cased ("" for none). */
+/**
+ * The key a class document carries, lower-cased ("" for none).
+ * @param {ClassItem|null|undefined} item
+ */
 const keyOf = (item) => String(item?.system?.key ?? "").toLowerCase();
 
 /** A key's edition suffix: what a version of an ACKS I class adds to the plain key. */
@@ -112,9 +143,14 @@ export function preferredEditions() {
 }
 
 /** The first class of `list` that is not a stub, or null. */
-const firstReal = (list) => list.find((i) => !i.system?.isStub) ?? null;
+const firstReal = (/** @type {ClassItem[]} */ list) => list.find((i) => !i.system?.isStub) ?? null;
 
 /** The documents keyed `<base>-<suffix>` for each ACKS I version, the preferred version's first. */
+/**
+ * @param {ClassItem[]} items
+ * @param {string} base
+ * @returns {ClassItem[]}
+ */
 function variantsOf(items, base) {
   return preferredEditions().flatMap((edition) => items.filter((i) => keyOf(i) === `${base}-${edition}`));
 }
@@ -166,10 +202,11 @@ export function classByPrintedName(name, redraw = redrawClassReaders) {
  * of it. The book class is always the one kept, so a class the book prints
  * itself has no version shown. A class in `keep` (by uuid) stays, so a
  * character's own class is never hidden from them.
- * @param {object[]} items class documents
+ * @param {ClassItem[]} items class documents
  * @param {string[]} [keep] uuids to keep
  */
 export function withoutAlternates(items, keep = []) {
+  /** @type {Map<string, ClassItem[]>} */
   const groups = new Map();
   for (const item of items) {
     const key = keyOf(item);
@@ -179,6 +216,7 @@ export function withoutAlternates(items, keep = []) {
     groups.get(base).push(item);
   }
   const order = preferredEditions();
+  /** @type {Set<ClassItem>} */
   const hidden = new Set();
   for (const [base, members] of groups) {
     const versions = order.flatMap((edition) => members.filter((m) => keyOf(m) === `${base}-${edition}`));
@@ -579,7 +617,12 @@ export function ladderRungAt(as, table, atLevel = null, level = 1, round = "up")
   return best;
 }
 
-/** The rungs the class Item `lender` carries for ladder `table`, as the printed cells hold them; `[]` for a class or ladder it lacks. */
+/**
+ * The rungs the class Item `lender` carries for ladder `table`, as the printed cells hold them; `[]` for a class or ladder it lacks.
+ * @param {ClassItem|null|undefined} lender
+ * @param {string} table
+ * @returns {ClassLadderRung[]}
+ */
 function ladderOf(lender, table) {
   const ladder = (lender?.system?.ladders ?? []).findLast((l) => l.key && l.key === table);
   return (ladder?.values ?? []).map((r) => ({ atLevel: r.atLevel, value: r.value, text: r.text, outcome: r.outcome }));
@@ -600,12 +643,13 @@ export function laddersOf(classKey) {
  * The class keys `classItem` reads from other class Items: the chassis class
  * of the saves or the attack it prints none of, and the class its cleaves
  * progression names. A write that folds the class's row in waits for these.
- * @param {{system?: object}|null} classItem
+ * @param {ClassItem|null} classItem
  * @returns {string[]}
  */
 export function lendersOf(classItem) {
   const sys = classItem?.system;
   if (!sys) return [];
+  /** @type {unknown[]} */
   const keys = [];
   if (!saveRows(sys).length && sys.saveChassis) keys.push(sys.saveChassis);
   if (!attackRows(sys).length && sys.attackChassis) keys.push(sys.attackChassis);
@@ -657,6 +701,6 @@ export function resolveLevelOutcome(lv, level = 1, scales = {}) {
  * window that reads classes and cannot redraw awaits it before it reads. The
  * answer carries `failed`, the shelves that could not be read.
  * @param {Iterable<string>|null} [except] document ids to leave out
- * @returns {Promise<object[] & {failed: string[]}>}
+ * @returns {Promise<ClassItem[] & {failed: string[]}>}
  */
 export const classDocuments = (except = null) => libraryDocsWhere("Item", (row) => row.type === CLASS_TYPE, { except });
