@@ -70,6 +70,7 @@ import travel from "./catalog/travel.mjs";
 import treasure from "./catalog/treasure.mjs";
 import voyages from "./catalog/voyages.mjs";
 import wages from "./catalog/wages.mjs";
+import weaponLists from "./catalog/weaponLists.mjs";
 import wearSlots from "./catalog/wearSlots.mjs";
 import weather from "./catalog/weather.mjs";
 
@@ -254,6 +255,6 @@ function idsOf(key, each) {
 /** The catalog of this module's rules documents. */
 export const tableCatalog = new TableCatalog();
 
-for (const file of [acksClassBuilder, acksSelectionVocab, availability, capacity, chargen, cityTravel, conditions, construction, defenses, delveEncounters, demand, disguise, encounters, equipment, experience, flight, followers, foraging, formation, gearAccess, harvest, hitPoints, influence, light, magicItemTables, mercantile, monsters, morale, people, searching, senses, settlement, slavery, survival, throws, travel, treasure, voyages, wages, wearSlots, weather]) {
+for (const file of [acksClassBuilder, acksSelectionVocab, availability, capacity, chargen, cityTravel, conditions, construction, defenses, delveEncounters, demand, disguise, encounters, equipment, experience, flight, followers, foraging, formation, gearAccess, harvest, hitPoints, influence, light, magicItemTables, mercantile, monsters, morale, people, searching, senses, settlement, slavery, survival, throws, travel, treasure, voyages, wages, weaponLists, wearSlots, weather]) {
   tableCatalog.add(file);
 }
