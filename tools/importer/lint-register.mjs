@@ -475,11 +475,12 @@ function looksLikeRegex(v) {
 const QUALIFIERS = ["melee", "missile", "unarmed"];
 function checkColQualifiers(cols, label, where) {
   for (const col of cols ?? []) {
-    const header = String(col.header ?? "").toLowerCase();
-    const key = String(col.key ?? "").toLowerCase();
+    const header = String(col?.header ?? "").toLowerCase();
+    const raw = String(col?.key ?? "");
+    const key = raw.toLowerCase();
     for (const q of QUALIFIERS) {
       if (header.includes(q) && !key.includes(q)) {
-        err(`${label}: ${where} col "${col.key}" drops the "${q}" qualifier its header states ("${col.header}") — key it "${q}${(col.key[0] ?? "").toUpperCase()}${col.key.slice(1)}"`);
+        err(`${label}: ${where} col "${col.key}" drops the "${q}" qualifier its header states ("${col.header}") — key it "${q}${(raw[0] ?? "").toUpperCase()}${raw.slice(1)}"`);
       }
     }
   }
