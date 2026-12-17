@@ -496,18 +496,40 @@ const codecs = new Map();
 /**
  * Register the codec of one table. The key is `<docId>.<tableId>`; re-registering
  * replaces. Register at module import, before `init`: the table source answers which
- * tables exist from these keys.
+ * tables exist from these keys. A document id with a dot in it is named in `docId`.
  * @param {string} key
  * @param {TableCodec | null | undefined} codec
+ * @param {string} [docId] the document the key belongs to; the text before the key's first dot by default
  */
-export function registerCodec(key, codec) {
-  if (!/^[^.]+\.\S+$/u.test(key)) throw new Error(`registerCodec: "${key}" is not <docId>.<tableId>`);
+export function registerCodec(key, codec, docId = key.slice(0, Math.max(key.indexOf("."), 0))) {
+  if (!docId || !key.startsWith(`${docId}.`) || key.length === docId.length + 1 || /\s/u.test(key)) throw new Error(`registerCodec: "${key}" is not <docId>.<tableId>`);
   const problems = columnProblems(codec?.columns);
   if (problems.length) throw new Error(`registerCodec: "${key}" columns are not valid (${[...new Set(problems)].join(", ")})`);
   if (typeof codec?.toDocs !== "function" || typeof codec.fromDocs !== "function") throw new Error(`registerCodec: "${key}" needs toDocs and fromDocs`);
   codecs.set(key, { rolled: true, ...codec });
+  docOfKey.set(key, docId);
   byDoc.clear();
 }
+
+/**
+ * codec key → the document id it belongs to.
+ * @type {Map<string, string>}
+ */
+const docOfKey = new Map();
+
+/**
+ * The document id of a registered codec key (`<docId>.<tableId>`).
+ * @param {string} key
+ * @returns {string}
+ */
+export const codecDocId = (key) => docOfKey.get(key) ?? key.slice(0, Math.max(key.indexOf("."), 0));
+
+/**
+ * The table id of a registered codec key.
+ * @param {string} key
+ * @returns {string}
+ */
+export const codecTableId = (key) => key.slice(codecDocId(key).length + 1);
 
 /**
  * docId → its codec keys, built on first ask and dropped when a codec registers.
@@ -523,7 +545,7 @@ const byDoc = new Map();
 export function codecKeysOf(docId) {
   const kept = byDoc.get(docId);
   if (kept) return kept;
-  const keys = Object.freeze([...codecs.keys()].filter((key) => key.startsWith(`${docId}.`)));
+  const keys = Object.freeze([...codecs.keys()].filter((key) => codecDocId(key) === docId));
   byDoc.set(docId, keys);
   return keys;
 }
@@ -544,6 +566,7 @@ export const codecIds = () => [...codecs.keys()];
 /** Forgets every codec (tests). */
 export const resetCodecs = () => {
   codecs.clear();
+  docOfKey.clear();
   byDoc.clear();
 };
 
@@ -562,8 +585,7 @@ export function parseTableId(id) {
     if ((rest === key || rest.startsWith(`${key}.`)) && (!best || key.length > best.length)) best = key;
   }
   if (!best) return null;
-  const dot = best.indexOf(".");
-  return { key: best, docId: best.slice(0, dot), tableId: best.slice(dot + 1), subKey: rest.length > best.length ? rest.slice(best.length + 1) : null };
+  return { key: best, docId: codecDocId(best), tableId: codecTableId(best), subKey: rest.length > best.length ? rest.slice(best.length + 1) : null };
 }
 
 /**

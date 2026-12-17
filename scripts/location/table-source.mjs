@@ -38,7 +38,7 @@
  * table per session, and only once the world is ready.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { codecIds, codecKeysOf, decodeTable, parseTableId, stampedTableId, tableDocId } from "../lib/table-codecs.mjs";
+import { codecDocId, codecIds, codecKeysOf, codecTableId, decodeTable, parseTableId, stampedTableId, tableDocId } from "../lib/table-codecs.mjs";
 import { loadIds, RULES_PACK_ID, rulesPack, shelfIndex } from "../lib/library.mjs";
 import { announceTablesWritten } from "../lib/tables.mjs";
 import { notifyFault } from "../lib/notify.mjs";
@@ -62,12 +62,6 @@ export function onHydrated(fn) {
 
 /** The id of a codec key's main table document in the pack. */
 const mainIdOf = (key) => tableDocId(`table.${key}`);
-
-/** The document id of a codec key, `<docId>.<tableId>`. */
-const docIdOfKey = (key) => key.slice(0, key.indexOf("."));
-
-/** The table id of a codec key. */
-const tableIdOfKey = (key) => key.slice(key.indexOf(".") + 1);
 
 /** The codec keys of one document id. */
 const keysOf = codecKeysOf;
@@ -122,7 +116,7 @@ function groupMembers(pack, docId = null) {
  */
 export async function membersOf(pack, key) {
   if (!pack.indexed) await shelfIndex(pack);
-  const subs = groupMembers(pack, docIdOfKey(key)).get(key) ?? new Map();
+  const subs = groupMembers(pack, codecDocId(key)).get(key) ?? new Map();
   const docs = await loadIds(pack, [...subs.values()].map((row) => row._id));
   const byId = new Map(docs.map((doc) => [doc.id, doc]));
   return [...subs].flatMap(([subKey, row]) => (byId.has(row._id) ? [{ subKey, doc: byId.get(row._id), id: stampedTableId(row) }] : []));
@@ -150,7 +144,7 @@ export async function idsHeld(pack, docId) {
  */
 export async function tableIdsHeld(pack, docId) {
   if (!pack.indexed) await shelfIndex(pack);
-  return [...groupMembers(pack, docId).keys()].map(tableIdOfKey);
+  return [...groupMembers(pack, docId).keys()].map(codecTableId);
 }
 
 /**
@@ -188,14 +182,14 @@ async function run(docId, wanted) {
   if (!pack.indexed) await shelfIndex(pack);
   const groups = groupMembers(pack, docId);
   const own = new Set(keysOf(docId));
-  const keys = wanted ?? [...groups.keys()].filter((key) => own.has(key) && !isDecoded(docId, tableIdOfKey(key)));
+  const keys = wanted ?? [...groups.keys()].filter((key) => own.has(key) && !isDecoded(docId, codecTableId(key)));
   if (!keys.length) return;
   const ids = keys.flatMap((key) => [...(groups.get(key)?.values() ?? [])].map((row) => row._id));
   const byId = new Map((await loadIds(pack, ids)).map((doc) => [doc.id, doc]));
   const entry = decoded.get(docId) ?? { tables: {}, cites: {}, subCites: {}, book: null, members: new Map() };
   let changed = false;
   for (const key of keys) {
-    const tableId = tableIdOfKey(key);
+    const tableId = codecTableId(key);
     const subs = groups.get(key);
     if (!subs?.has(null)) {
       // The table has no main document in the pack: it is gone.
@@ -254,7 +248,7 @@ export const tableSource = Object.freeze({
   tableIds(docId) {
     const pack = livePack();
     if (!pack) return [];
-    return keysOf(docId).filter((key) => pack.index.has(mainIdOf(key))).map(tableIdOfKey);
+    return keysOf(docId).filter((key) => pack.index.has(mainIdOf(key))).map(codecTableId);
   },
   ensure(docId, tableIds) {
     const names = tableIds ? [...new Set(tableIds)].map((t) => `${docId}.${t}`) : [`${docId}.*`];
@@ -292,7 +286,7 @@ export const hydratedDocIds = () => [...decoded.keys()];
 export function presentDocIds() {
   const pack = livePack();
   if (!pack) return [];
-  return [...new Set(codecIds().filter((key) => pack.index.has(mainIdOf(key))).map(docIdOfKey))];
+  return [...new Set(codecIds().filter((key) => pack.index.has(mainIdOf(key))).map(codecDocId))];
 }
 
 /**

@@ -220,7 +220,7 @@ export class TableCatalog {
       const build = /** @type {((id: string, row: TableRow) => TableCodec) | undefined} */ (SHAPES[row.shape]);
       if (!build) throw new Error(`catalog: ${catalog.doc}.${key} has no shape "${row.shape}"`);
       for (const id of idsOf(key, row.each)) {
-        registerCodec(`${catalog.doc}.${id}`, { ...build(id, row), ...(row.later ? { later: [...row.later] } : {}) });
+        registerCodec(`${catalog.doc}.${id}`, { ...build(id, row), ...(row.later ? { later: [...row.later] } : {}) }, catalog.doc);
       }
     }
   }
