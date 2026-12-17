@@ -13,6 +13,7 @@ import { readDivineLifetime, readArcaneLifetime } from "./research-tables.mjs";
 import { currentCalendar, dayOfWorldTime, spanDaysOf } from "../lib/world-time.mjs";
 import { docOf, makeLoc } from "../lib/util.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+import { commandOps, magicSets } from "./rules.mjs";
 
 /** A string of the ledger's lang group. */
 const POWER_PREFIX = `${LANG_PREFIX}.power`;
@@ -53,7 +54,10 @@ export const liveDeps = () => ({
   userId: () => game.user?.id ?? "",
 });
 
-const ops = () => powerOps(liveDeps());
+/** The ops whose span of a lot reads the lifetimes (`lifetimesFor`). */
+const LIFETIME_OPS = ["gain", "spend", "undo"];
+
+const ops = () => commandOps(powerOps(liveDeps()), magicSets.research, LIFETIME_OPS);
 
 /** The actor's ledger, cleaned. */
 export const ledgerOf = (actor) => readLedger(liveDeps().read(actor));
@@ -93,7 +97,10 @@ export function chipModelFor(actor) {
   const ledger = ledgerOf(actor);
   const userName = (id) => game.users?.get(id)?.name ?? "";
   const casts = Object.fromEntries(POWER_KINDS.map((kind) => [kind, castsKind(actor, kind)]));
-  return chipModel({ ledger, today: liveDeps().today(), lifetimes: lifetimesFor(ledger), loc, judge: game.user.isGM === true, owns: actor?.isOwner === true, userName, casts, classPower: readRecord(actor).power === true });
+  const model = { ledger, today: liveDeps().today(), loc, judge: game.user.isGM === true, owns: actor?.isOwner === true, userName, casts, classPower: readRecord(actor).power === true };
+  // The lifetimes are read only for a character the chip draws for: any other draws nothing, and reads no table.
+  const bare = chipModel(model);
+  return bare.any ? chipModel({ ...model, lifetimes: lifetimesFor(ledger) }) : bare;
 }
 
 /** Tell the user what a refused or short write came to. */

@@ -19,6 +19,7 @@ import { MODULE_ID, LANG_PREFIX, FLAG_MAGIC, PROJECT_HANDLER } from "./constants
 import { PROJECT_KIND, PROJECT_KINDS, FACILITY, FACILITY_KEYS, PROJECT_OP, PACE, PACES, KIND_FACILITIES, UPDATE_FIELDS, RANGE_MAX, THROW_DIE, COMPONENT_FIT, PLACEMENT, projectOps, readRecord, facilityVerdicts, facilityGate, linksFor, openProjects, progressOf, daysText, throwPlan, subjectRef, knowsFormula } from "./research-project.mjs";
 import { outcomeDeps, canFinish, canPlace, projectEntries, formulasOf, cookbookOf, subjectTypeOf, partXpOf, heldItemInfo, takeEffectNow } from "./research-outcome-live.mjs";
 import { readResearchTables } from "./research-tables.mjs";
+import { commandOps, magicSets } from "./rules.mjs";
 import { dayOfWorldTime, onWorldTimeAdvanced } from "../lib/world-time.mjs";
 import { docOf as resolve, makeLoc, primaryGMSettled } from "../lib/util.mjs";
 import { isLocation, rosterFor } from "../lib/place.mjs";
@@ -113,7 +114,10 @@ export const liveDeps = () => ({
 
 export { projectEntries, formulasOf, cookbookOf, subjectTypeOf, partXpOf, heldItemInfo, takeEffectNow };
 
-const ops = () => projectOps(liveDeps());
+/** The ops whose `apply` branch reads the research tables. */
+const TABLE_OPS = ["create", "credit", "finish", "post", "postRange", "update"];
+
+const ops = () => commandOps(projectOps(liveDeps()), magicSets.research, TABLE_OPS);
 
 /** The location's record, cleaned. */
 export const recordOf = (location) => readRecord(liveDeps().read(location));
@@ -148,7 +152,7 @@ function askedMode(payload) {
  * The operations for a relayed request, whose card is posted in the asking seat's mode.
  * @param {string|null} mode
  */
-const opsAs = (mode) => projectOps({ ...liveDeps(), outcome: outcomeDeps({ chatMode: mode }) });
+const opsAs = (mode) => commandOps(projectOps({ ...liveDeps(), outcome: outcomeDeps({ chatMode: mode }) }), magicSets.research, TABLE_OPS);
 
 /**
  * Credit the posted days world time has passed on every location in the world, as this

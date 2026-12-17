@@ -178,7 +178,7 @@ await ta("two marks by hand, Purify, one more by hand and Undo leave three marks
   await C.pressStep(actor, "stigma", 1, reads);
   await C.pressStep(actor, "stigma", 1, reads);
   const posted = [];
-  await P.purifyAndPost(actor, { loc, now: () => 4, readTables: () => ({ prose: null }), post: async (c) => posted.push(c) });
+  await P.purifyAndPostNow(actor, { loc, now: () => 4, readTables: () => ({ prose: null }), post: async (c) => posted.push(c) });
   await C.pressStep(actor, "stigma", 1, reads);
   await P.pressPurifyUndo({ flags: { "acks-extras": { purifyCard: posted[0] } }, update: async () => {} }, { resolve: () => actor, loc, canWrite: () => false });
   assert.equal(S.stigmaCount(S.readActorState(actor)), 3);
@@ -192,7 +192,7 @@ await ta("Purify acts at once, posts a card with the set held and the imported t
   const plain = doc(undefined, { name: "Invented Rope" });
   const actor = doc(stigmaOf("fail", "botch"), { items: [sword, plain] });
   const posted = [];
-  const card = await P.purifyAndPost(actor, { now: () => 5, loc, readTables: tablesStub(prose()), post: async (c, content) => posted.push({ c, content }) });
+  const card = await P.purifyAndPostNow(actor, { now: () => 5, loc, readTables: tablesStub(prose()), post: async (c, content) => posted.push({ c, content }) });
   assert.equal(S.stigmaCount(S.readActorState(actor)), 0);
   assert.equal(posted.length, 1);
   assert.deepEqual([card.set, card.rest, card.rite, card.removed.length, card.undone], [["Invented Set"], "3 invented hours", "1 invented watch", 2, false]);
@@ -205,10 +205,10 @@ await ta("a time not imported is blank and its tooltip is the page alone; a tabl
   const actor = doc(stigmaOf("fail"), { items: [setItem()] });
   const posted = [];
   const post = async (c, content) => posted.push({ c, content });
-  await P.purifyAndPost(actor, { loc, readTables: tablesStub(prose({ purification: { rest: null, rite: null }, cites: { rest: null, rite: null } })), post });
+  await P.purifyAndPostNow(actor, { loc, readTables: tablesStub(prose({ purification: { rest: null, rite: null }, cites: { rest: null, rite: null } })), post });
   assert.match(posted[0].content, /data-tooltip-text="tip\.cite\|cite\.rest"><\/td>/);
   const again = doc(stigmaOf("fail"), { items: [setItem()] });
-  await P.purifyAndPost(again, { loc, readTables: tablesStub(prose({ byHand: { rest: true, rite: false } })), post });
+  await P.purifyAndPostNow(again, { loc, readTables: tablesStub(prose({ byHand: { rest: true, rite: false } })), post });
   assert.match(posted[1].content, /data-tooltip-text="tip\.byHand"/);
 });
 
@@ -216,9 +216,9 @@ await ta("Purify posts nothing for an empty ledger and nothing for a seat that d
   const posted = [];
   const warned = [];
   const deps = { loc, warn: (m) => warned.push(m), readTables: tablesStub(prose()), post: async () => posted.push(1) };
-  assert.equal(await P.purifyAndPost(doc(), deps), null);
+  assert.equal(await P.purifyAndPostNow(doc(), deps), null);
   const other = doc(stigmaOf("fail"), { isOwner: false });
-  assert.equal(await P.purifyAndPost(other, deps), null);
+  assert.equal(await P.purifyAndPostNow(other, deps), null);
   assert.equal(S.stigmaCount(S.readActorState(other)), 1, "nothing was written");
   assert.deepEqual([posted.length, warned], [0, ["purify.nothing", "strip.notOwner"]]);
 });
@@ -228,10 +228,10 @@ await ta("with no set carried a Player's Purify is refused and writes nothing; a
   const posted = [];
   const deps = { loc, warn: (m) => warned.push(m), readTables: tablesStub(prose()), post: async (c, content) => posted.push({ c, content }) };
   const player = doc(stigmaOf("fail"));
-  assert.equal(await P.purifyAndPost(player, { ...deps, isGM: () => false }), null);
+  assert.equal(await P.purifyAndPostNow(player, { ...deps, isGM: () => false }), null);
   assert.deepEqual([S.stigmaCount(S.readActorState(player)), player.writes, posted.length], [1, 0, 0]);
   const judge = doc(stigmaOf("fail"));
-  const card = await P.purifyAndPost(judge, { ...deps, isGM: () => true });
+  const card = await P.purifyAndPostNow(judge, { ...deps, isGM: () => true });
   assert.deepEqual([S.stigmaCount(S.readActorState(judge)), card.set], [0, []]);
   assert.match(posted[0].content, /row\.setNone/);
   assert.deepEqual(warned, ["purify.noSet", "purify.noSetAnyway"]);
@@ -253,7 +253,7 @@ const message = (card) => ({ flags: { "acks-extras": { purifyCard: card } }, upd
 await ta("Undo puts the marks back once, stamps the card where the seat may write it, and a second press writes nothing", async () => {
   const actor = doc(stigmaOf("fail", "botch"), { items: [setItem()] });
   const posted = [];
-  await P.purifyAndPost(actor, { loc, readTables: tablesStub(prose()), post: async (c) => posted.push(c) });
+  await P.purifyAndPostNow(actor, { loc, readTables: tablesStub(prose()), post: async (c) => posted.push(c) });
   const msg = message(posted[0]);
   const warned = [];
   const deps = { resolve: () => actor, loc, warn: (m) => warned.push(m), canWrite: () => true };
@@ -271,7 +271,7 @@ await ta("Undo puts the marks back once, stamps the card where the seat may writ
 await ta("an owner who may not write the card still restores the marks, and the card is left for a seat that can stamp it", async () => {
   const actor = doc(stigmaOf("fail"), { items: [setItem()] });
   const posted = [];
-  await P.purifyAndPost(actor, { loc, readTables: tablesStub(prose()), post: async (c) => posted.push(c) });
+  await P.purifyAndPostNow(actor, { loc, readTables: tablesStub(prose()), post: async (c) => posted.push(c) });
   const msg = message(posted[0]);
   assert.equal(await P.pressPurifyUndo(msg, { resolve: () => actor, loc, canWrite: () => false }), true);
   assert.equal(S.stigmaCount(S.readActorState(actor)), 1);
@@ -281,7 +281,7 @@ await ta("an owner who may not write the card still restores the marks, and the 
 await ta("Undo asks ownership of the caster at the press", async () => {
   const actor = doc(stigmaOf("fail"), { items: [setItem()] });
   const posted = [];
-  await P.purifyAndPost(actor, { loc, readTables: tablesStub(prose()), post: async (c) => posted.push(c) });
+  await P.purifyAndPostNow(actor, { loc, readTables: tablesStub(prose()), post: async (c) => posted.push(c) });
   actor.isOwner = false;
   const warned = [];
   assert.equal(await P.pressPurifyUndo(message(posted[0]), { resolve: () => actor, loc, warn: (m) => warned.push(m), canWrite: () => true }), false);

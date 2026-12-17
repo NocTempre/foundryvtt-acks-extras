@@ -17,6 +17,7 @@ import { readActorState, recordStigma, markItemDamage, recordCorruption, unrecor
 import { openCoreWindow } from "../lib/core-windows.mjs";
 import { explodedD20, rollThrow } from "../lib/throws.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+import { magicSets, refuseUnloaded, REFUSED_PERFORM } from "./rules.mjs";
 
 /** The lang root of the procedure's words. */
 const LANG_PREFIX = "ACKS-MAGIC.gnosis";
@@ -50,7 +51,7 @@ export async function pressMortalWounds(message, { resolve = (uuid) => fromUuidS
  * @returns {() => void} removes the procedure
  */
 export function registerGnosis({ capAt = null, classFor = null } = {}) {
-  const raw = makeGnosisProcedure({
+  const made = makeGnosisProcedure({
     rollDie: async (formula, { throw: asThrow = false } = {}) => {
       const { roll, natural, total } = await rollThrow({ formula: asThrow ? explodedD20(formula) : formula });
       return { total, natural, roll };
@@ -70,6 +71,12 @@ export function registerGnosis({ capAt = null, classFor = null } = {}) {
     postCastCard: (card, options = {}) => postCastCard(wordCard(card, loc), { ...options, speaker: ChatMessage.getSpeaker({ actor: fromUuidSync(card.casterUuid) }) }),
     now: () => game.time.worldTime,
   });
+  // The throw and the lost cast are the commands: they load the gnosis tables at their entry. The dialog's own reads (`band`, `verdicts`, `buckets`, `castingTime`) stay synchronous.
+  const raw = {
+    ...made,
+    perform: magicSets.gnosis.command(made.perform, { refuse: refuseUnloaded(REFUSED_PERFORM) }),
+    lost: magicSets.gnosis.command(made.lost, { refuse: refuseUnloaded(undefined) }),
+  };
   registerCastCardHooks({ [CARD_ACTIONS.mortalWounds]: (message) => pressMortalWounds(message) });
   return registerCastProcedure(GNOSIS_KIND, wordGnosis(raw, { loc }));
 }

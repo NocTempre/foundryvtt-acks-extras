@@ -18,7 +18,7 @@
  * The importer keeps no label on a performance-grid row, so the invocation
  * level of a row is the number in its key (`r3` is level 3).
  */
-import { bandDie, bracketRow, citeOf, getTable, isMissingRow, isOverridden } from "../lib/tables.mjs";
+import { bandDie, bracketRow, citeOf, getTable, isMissingRow, isNotInHand, isOverridden } from "../lib/tables.mjs";
 
 /**
  * The table set of each tradition kind that has a reader: the registered
@@ -386,7 +386,8 @@ const REGISTRY_LOOKUP = Object.freeze({
   table(docId, tableId) {
     try {
       return getTable(docId, tableId);
-    } catch {
+    } catch (error) {
+      if (isNotInHand(error)) throw error;
       return null;
     }
   },

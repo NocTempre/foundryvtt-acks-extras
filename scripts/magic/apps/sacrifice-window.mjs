@@ -23,6 +23,7 @@ import { WatchMixin } from "../../lib/watch-mixin.mjs";
 import { casterFacts, victimsOf, tablesNow, sacrificeCites, sacrifice, creatureOf, holdsCreature, loc, announce } from "../sacrifice-live.mjs";
 import { openWindows, readRecord, writeRecord, clearRecord, refusal } from "../sacrifice-record-live.mjs";
 import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
+import { magicSets, refuseUnloaded } from "../rules.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -58,7 +59,7 @@ export class SacrificeWindow extends WatchMixin(HandlebarsApplicationMixin(Appli
     position: { width: 480, height: "auto" },
     form: { handler: SacrificeWindow.#onForm, submitOnChange: true, closeOnSubmit: false },
     actions: {
-      sacrifice: SacrificeWindow.#onSacrifice,
+      sacrifice: magicSets.research.command(SacrificeWindow.#onSacrifice, { refuse: refuseUnloaded(undefined) }),
       cancel: SacrificeWindow.#onCancel,
       [BUCKET_ACTIONS.remove]: SacrificeWindow.#onRemove,
     },

@@ -26,6 +26,7 @@ import { SELECTION_VOCAB_SET } from "../scripts/lib/vocab.mjs";
 import { tableCatalog } from "../scripts/lib/rules/catalog.mjs";
 import { codecFor, codecKeysOf } from "../scripts/lib/table-codecs.mjs";
 import location from "../scripts/location/rule-sets.mjs";
+import magic from "../scripts/magic/rule-sets.mjs";
 import magicItems from "../scripts/magic-items/rule-sets.mjs";
 import markets from "../scripts/markets/rule-sets.mjs";
 import monsters from "../scripts/monsters/rule-sets.mjs";
@@ -40,7 +41,7 @@ import vehicles from "../scripts/vehicles/rule-sets.mjs";
  * Every feature's sets: a feature that adds a `rule-sets.mjs` is added here.
  * @type {[string, SetsFile][]}
  */
-const FEATURE_SETS = [["battlemap", battlemap], ["character-sheet", characterSheet], ["classes", classes], ["equipment", equipmentSets], ["formation", formation], ["henchmen", henchmen], ["influence", influence], ["lib", { selectionVocab: SELECTION_VOCAB_SET }], ["location", location], ["magic-items", magicItems], ["markets", markets], ["monsters", monsters], ["treasure", treasure], ["vehicles", vehicles]];
+const FEATURE_SETS = [["battlemap", battlemap], ["character-sheet", characterSheet], ["classes", classes], ["equipment", equipmentSets], ["formation", formation], ["henchmen", henchmen], ["influence", influence], ["lib", { selectionVocab: SELECTION_VOCAB_SET }], ["location", location], ["magic", magic], ["magic-items", magicItems], ["markets", markets], ["monsters", monsters], ["treasure", treasure], ["vehicles", vehicles]];
 
 /**
  * The feature sets that name the document: `<feature>/<set>`.

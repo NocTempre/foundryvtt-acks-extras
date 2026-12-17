@@ -29,6 +29,7 @@ import { canWriteCard } from "./cast-card.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { bindCardButtons } from "../lib/card-buttons.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+import { magicSets, refuseUnloaded } from "./rules.mjs";
 
 /** The flag key under `flags[MODULE_ID]` that holds the card's record. */
 export const PURIFY_CARD_FLAG = "purifyCard";
@@ -97,7 +98,7 @@ export function setsCarried(actor) {
  * @param {{now?: Function, warn?: Function, loc?: Function, isGM?: Function, readTables?: Function, purify?: Function, post?: Function}} [deps]  the world's reads and writes, replaceable
  * @returns {Promise<object|null>}
  */
-export async function purifyAndPost(
+export async function purifyAndPostNow(
   actor,
   {
     now = () => game.time.worldTime,
@@ -147,6 +148,9 @@ export async function purifyAndPost(
   await post(card, purifyCardContent(card, loc));
   return card;
 }
+
+/** `purifyAndPostNow` behind the `gnosis` set's load; unloaded, nothing is purified or posted. */
+export const purifyAndPost = magicSets.gnosis.command(purifyAndPostNow, { refuse: refuseUnloaded(null) });
 
 /**
  * An Undo press: asks `mayWriteCeremony` on the card's caster again, puts the

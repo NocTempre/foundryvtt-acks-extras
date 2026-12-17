@@ -21,7 +21,7 @@
  * are named are read from the page (`readLadder`), and a rate that needs one
  * that is unread is null. The footnote is its own table.
  */
-import { citeOf, getTable, isOverridden } from "../lib/tables.mjs";
+import { citeOf, getTable, isNotInHand, isOverridden } from "../lib/tables.mjs";
 
 /** The registry document every table here is read from. */
 export const RESEARCH_DOC_ID = "magicResearch";
@@ -57,7 +57,8 @@ const REGISTRY_LOOKUP = Object.freeze({
   table(docId, tableId) {
     try {
       return getTable(docId, tableId);
-    } catch {
+    } catch (error) {
+      if (isNotInHand(error)) throw error;
       return null;
     }
   },
