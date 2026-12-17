@@ -12,7 +12,7 @@
  * PDF's pageItems) and in Node (the dev tools under `tools/importer/`).
  */
 import { BOOKS } from "./books.mjs";
-import { findHeading, holdsKey, keyTokenAt } from "./printed-name.mjs";
+import { findHeading, holdsKey, keyTokenAt, printKey } from "./printed-name.mjs";
 import { extractProseRows, rowTake } from "./prose-rows.mjs";
 
 /** Cluster a page's text items into rows by y proximity. */
@@ -755,7 +755,9 @@ export function extractGridRows(items, extraction) {
  * runs right of `labelMaxX` on it are joined into words (a run starting under
  * `headerColumns.gap` points past the previous run's end continues its word, so
  * a small-caps initial stays with its word) and each word's `slugLabel` is a
- * column key; `headerColumns.cellPattern` (default `raw`) reads every cell. A
+ * column key (`headerColumns.cut`, a pattern, is removed from a word first, and
+ * `headerColumns.keys` maps the `printKey` of a printed name to the module's own
+ * id for it); `headerColumns.cellPattern` (default `raw`) reads every cell. A
  * cell belongs to the column whose header centre its own centre is nearest, so
  * a column is set centred under its header. The header is consumed and is never
  * a row.
@@ -771,7 +773,8 @@ export function extractGridRows(items, extraction) {
  * applies to each block.
  */
 function extractHeaderColumns(items, extraction) {
-  const { labelRe, gap = 10, cellPattern = "raw" } = extraction.headerColumns;
+  const { labelRe, gap = 10, cellPattern = "raw", cut = null, keys = {} } = extraction.headerColumns;
+  const trim = cut ? new RegExp(cut, "i") : null;
   const { xMin = 0, xMax = Infinity, yMin = -Infinity, yMax = Infinity } = extraction.column ?? {};
   const rows = rowsByY(items.filter((it) => it.x >= xMin && it.x <= xMax && it.y >= yMin && it.y <= yMax), extraction.rowTol ?? 3);
   const corner = new RegExp(labelRe, "i");
@@ -793,7 +796,8 @@ function extractHeaderColumns(items, extraction) {
     }
     const cols = [];
     for (const word of words) {
-      const key = slugLabel(word.str);
+      const text = trim ? word.str.replace(trim, "") : word.str;
+      const key = keys[printKey(text)] ?? slugLabel(text);
       if (key && !cols.some((c) => c.key === key)) cols.push({ key, centre: (word.start + word.end) / 2 });
     }
     if (!cols.length) return;
@@ -1870,7 +1874,7 @@ function turnItems(items, turn) {
 /**
  * Shape the raw keyed extraction into the ruledata table's JSON, per
  * `extraction.emit`: `{container:"rows", keyField}` → `{rows:[{<keyField>, …}]}`
- * (each spec key becomes a row); `{wrap:"byMarketClass"}` → `{byMarketClass:
+ * (each spec key, or with `keyByLabel` each key minted from a label, becomes a row); `{wrap:"byMarketClass"}` → `{byMarketClass:
  * <keyed>}`; absent → the keyed object as-is.
  *
  * `extraction.turn` (`"cw"` or `"ccw"`) first maps the items of a page printed
@@ -1888,7 +1892,8 @@ export function extractTable(items, extraction) {
   const raw = fn(items, extraction);
   if (extraction.emit?.container) {
     const kf = extraction.emit.keyField;
-    return { [extraction.emit.container]: extraction.rows.map((s) => (kf ? { [kf]: s.key, ...raw[s.key] } : raw[s.key])) };
+    const keys = extraction.keyByLabel ? Object.keys(raw) : extraction.rows.map((s) => s.key);
+    return { [extraction.emit.container]: keys.map((key) => (kf ? { [kf]: key, ...raw[key] } : raw[key])) };
   }
   if (extraction.emit?.wrap) return { [extraction.emit.wrap]: raw };
   if (extraction.emit?.path) {

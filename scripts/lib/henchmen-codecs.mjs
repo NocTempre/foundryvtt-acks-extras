@@ -1,11 +1,9 @@
 // @ts-check
 /**
- * The codecs of the henchmen documents' two tables the catalog cannot state
+ * The codec of the `followers` document's one table the catalog cannot state
  * (`rules/catalog/wages.mjs` and `followers.mjs` hold the rest), registered when
  * this file is imported, before `init`. Pure: no Foundry import.
  *
- * - `conscriptShares` (`wages`): a row per line with a share column per race the
- *   row prints;
  * - `troopTypeTables` (`followers`): `{tables: {<group>: bands}, labels: {<group>: heading}}`,
  *   an index that is not rolled and one rolled table per group on its own die,
  *   the heading as the table's description. A group with no heading has no label.
@@ -16,7 +14,7 @@
  */
 import { isRecord } from "./sheet-rows.mjs";
 import { registerCodec } from "./table-codecs.mjs";
-import { bandResults, col, dieOf, indexTable, nullRowsCodec, readBands, readIndex, subName, tableData, tableName, topOf, uuidOf } from "./table-shapes.mjs";
+import { bandResults, col, dieOf, indexTable, readBands, readIndex, subName, tableData, tableName, topOf, uuidOf } from "./table-shapes.mjs";
 
 /** @typedef {import("./table-codecs.mjs").TableCodec} TableCodec */
 /** @typedef {import("./table-codecs.mjs").CodecContext} CodecContext */
@@ -63,8 +61,4 @@ function troopTypeTablesCodec() {
   };
 }
 
-/** The races a conscript row prints a share for. */
-const CONSCRIPT_RACES = ["human", "dwarf", "elf", "kobold", "goblin", "orc", "hobgoblin", "gnoll", "lizardman", "bugbear", "ogre"];
-
-registerCodec("wages.conscriptShares", nullRowsCodec("conscriptShares", [col("type", "string"), ...CONSCRIPT_RACES.map((race) => col(race, "number"))]));
 registerCodec("followers.troopTypeTables", troopTypeTablesCodec());
