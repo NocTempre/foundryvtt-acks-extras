@@ -20,7 +20,7 @@ import { codecOfRow } from "../lib/rules/catalog.mjs";
 import { codecFor, columnsOf, registerDerivedCodec } from "../lib/table-codecs.mjs";
 import { dieOf, keyedResults, mainOf, readCols, stampedIn, tableData, tableName } from "../lib/table-shapes.mjs";
 import { isRecord } from "../lib/sheet-rows.mjs";
-import { PATTERN_TYPES } from "./table-extract.mjs";
+import { PATTERN_TYPES } from "./cell-types.mjs";
 import { adaptCodec } from "./derived-adapt.mjs";
 import { Collected, declared, gridColumns, keyTypeOf, pairColumns, specOf, specsOf, valueColumns } from "./derived-columns.mjs";
 import { Uncoded } from "./derived-uncoded.mjs";

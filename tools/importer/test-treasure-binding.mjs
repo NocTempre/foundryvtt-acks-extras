@@ -271,7 +271,7 @@ const pageReads = rawTablesOf(TREASURE_DOC_ID);
 check("every raw table the treasure extractions read is a page read", Object.keys(TREASURE_EXTRACTIONS.tables).every((id) => id in pageReads) && Object.keys(pageReads).length === Object.keys(TREASURE_EXTRACTIONS.tables).length);
 check("no table the engine reads is a page read", Object.keys(PRODUCES[TREASURE_DOC_ID]).every((id) => !(id in pageReads)));
 check("a page read names every engine table it feeds", JSON.stringify([pageReads.typeClassicRaw, pageReads.specialCpRaw, pageReads.specialCpMoreRaw, pageReads.typeGrittyUnitsRaw]) === JSON.stringify([["typeClassic"], ["special", "specialPer"], ["special"], ["typeUnits"]]));
-check("an arms grid's page read is a magic-item page read, and another document has none", rawTablesOf("magicItemTables").armorTypeRaw?.[0] === "armsArmor" && Object.keys(rawTablesOf("encounters")).length === 0);
+check("an arms grid's page read is a magic-item page read, and a document no binding names has none", rawTablesOf("magicItemTables").armorTypeRaw?.[0] === "armsArmor" && Object.keys(rawTablesOf("noSuchDocument")).length === 0);
 check("a null source names no page read, and an engine table is never one", Object.keys(rawTablesFrom({ d: { a: null, b: "a", c: ["x", "b"] } }, "d")).join() === "x");
 
 console.log(`test-treasure-binding: ${pass} checks passed.`);

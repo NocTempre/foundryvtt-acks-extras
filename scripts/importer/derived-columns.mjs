@@ -8,11 +8,11 @@
  * list) throws `Uncoded`.
  */
 import { isRecord } from "../lib/sheet-rows.mjs";
-import { PATTERN_TYPES, TAKE_TYPES, cellPatternOf } from "./table-extract.mjs";
+import { PATTERN_TYPES, TAKE_TYPES, cellPatternOf } from "./cell-types.mjs";
 import { Uncoded } from "./derived-uncoded.mjs";
 import { keyOf, rowOf, rowsOf, textOf } from "./derived-spec.mjs";
 
-/** @typedef {import("./table-extract.mjs").ValueType} ValueType */
+/** @typedef {import("./cell-types.mjs").ValueType} ValueType */
 /** @typedef {import("../lib/rules/catalog.mjs").ColumnSpec} ColumnSpec */
 /** @typedef {import("./derived-spec.mjs").Row} Row */
 /** @typedef {"string" | "integer" | "number" | "boolean"} Scalar */
