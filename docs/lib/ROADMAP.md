@@ -312,6 +312,7 @@ What the module does today, and what v14 offers in its place:
 - **A per-actor clock** cannot drive a finite duration as core ships it:
   "duration reached" is computed from world time, so it needs an override of
   the effect's duration preparation or its expiry test.
+- **Effects that nothing shows or switches.** A generated creature's troop and trait figures are written into its stat line at generation (`applyGeneratedOrganisation`), with no effect a Judge can switch off, and deleting its troop item leaves them; an imported monster ability's typed modifier rows reach nothing on a monster (`MODIFIER_PATHS` maps `character` only) and show only on the ability's own sheet; and the race, domain, variation, faction, trap, hazard, attitude, location, merchandise and market report sheets and the follower card draw no effects list (the template, group and party sheets are not checked), so an effect on such a document shows nowhere. Three answers were weighed and none was taken: those figures as an effect on the troop or trait item, the modifier path for monsters, and one effects list in every module sheet that can hold effects.
 
 Checked, for whoever takes it up: changes live at `system.changes`; `mode` is
 a string `type` (`custom`, `multiply`, `add`, `subtract`, `downgrade`,
