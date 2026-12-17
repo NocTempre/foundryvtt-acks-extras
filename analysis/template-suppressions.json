@@ -579,15 +579,20 @@
       "count": 2
     }
   },
-  "templates/lib/template-sheet.hbs": {
+  "templates/lib/template-sheet-axes.hbs": {
     "biome/noUndeclaredClasses": {
       "count": 1
     },
+    "void-style": {
+      "count": 1
+    }
+  },
+  "templates/lib/template-sheet-head.hbs": {
     "prefer-native-element": {
       "count": 1
     },
     "void-style": {
-      "count": 2
+      "count": 1
     }
   },
   "templates/lib/ui-preset-prompt.hbs": {

@@ -24,14 +24,14 @@ import { loadable } from "../rules/rule-set.mjs";
 /** @typedef {import("../template-logic.mjs").TemplateOption} TemplateOption */
 /** @typedef {import("../template-logic.mjs").BandOf} BandOf */
 /** @typedef {import("../template-logic.mjs").CarryOf} CarryOf */
-/** @typedef {foundry.applications.sheets.ActorSheetV2.RenderContext} RenderContext */
+/** @typedef {import("../rules/rules-mixin.mjs").RulesContext} RenderContext */
 /** @typedef {foundry.applications.sheets.ActorSheetV2.RenderOptions & {isFirstRender: boolean}} PrepareOptions */
 /** @typedef {string | string[]} Pin  the option key picked on an axis, the keys picked on a multi axis */
 /** @typedef {{src: string, none: boolean, alt: string, tip: string}} PictureView */
 /** @typedef {{key: string, label: string, unavailable: boolean, tip: string, selected: boolean, isDefault: boolean, empty: boolean}} OptionView */
 /** @typedef {{key: string, label: string, tip: string, multi: boolean, canDefault: boolean, rollLabel: string, derived: boolean, pinned: Pin, canRoll: boolean, rollPinLabel: string, rollPin: string, rollSelected: boolean, options: OptionView[]}} AxisView */
 /** @typedef {{sys: TemplateSystem, bandOf: BandOf | null, carryOf: CarryOf | null, cite: string, others: Record<string, string>}} AxisReads  what one axis's view reads beside it */
-/** @typedef {RenderContext & {editable: boolean, canGenerate: boolean, showControls: boolean, system: Actor.Implementation["system"], actor: Actor.Implementation, isStub: boolean, base: {uuid: string, name: string} | null, picture: PictureView, editing: boolean, axes?: AxisView[], hasMenu?: boolean, menuNote?: string, biographyHTML: string, partNotImported?: string} & import("../rules/part-waits.mjs").RulesFields} TemplateContext */
+/** @typedef {RenderContext & {editable: boolean, canGenerate: boolean, showControls: boolean, system: Actor.Implementation["system"], actor: Actor.Implementation, isStub: boolean, base: {uuid: string, name: string} | null, picture: PictureView, editing: boolean, axes?: AxisView[], hasMenu?: boolean, menuNote?: string, biographyHTML: string, partNotImported?: string}} TemplateContext */
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 
