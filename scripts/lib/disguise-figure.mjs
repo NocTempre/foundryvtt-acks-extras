@@ -1,49 +1,29 @@
 // @ts-check
-/* global game */
 /**
- * The world figure that stores the Disguise proficiency's figures, from the
- * `disguise` document: the figure keeper (`rules/figure-keeper.mjs`)
- * recomputes it when the table is written and at the first lowest-GM `ready`
- * after an update, and `disguise-rule.mjs` reads it. `module.mjs` imports this
- * file for that registration alone. `disguise-rule.mjs` owns the figure's id
- * and setting, so this file imports it and never the reverse. A table that is
- * not imported stores a null rule (`ABSENT.BLANK`), and the stored setting
- * being null means "never computed".
+ * The Disguise proficiency's figures as an instance figure: each character and
+ * monster actor stores them at `flags["acks-extras"].disguiseRule`, from the
+ * `disguise` document, and `disguise-rule.mjs` reads the actor. The figure
+ * keeper (`rules/figure-keeper.mjs`) stamps a new actor in its own create and
+ * recomputes every actor when the table is written. A table that is not
+ * imported stores a blank rule (`ABSENT.BLANK`). `module.mjs` imports this file
+ * for that registration alone.
  */
-import { MODULE_ID } from "./constants.mjs";
-import { DISGUISE_DOC, DISGUISE_FIGURE, DISGUISE_TABLE, SETTING_DISGUISE_RULE, disguiseTableRule } from "./disguise-rule.mjs";
+import { BLANK_DISGUISE, DISGUISE_DOC, DISGUISE_FIGURE, DISGUISE_TABLE, disguiseTableRule } from "./disguise-rule.mjs";
+import { ACTOR_TYPE } from "./vocab.mjs";
 import { ABSENT } from "./rules/stored-figure.mjs";
-import { WorldFigure } from "./rules/world-figure.mjs";
+import { instanceFigure } from "./rules/instance-figure.mjs";
 import { figureKeeper } from "./rules/figure-keeper.mjs";
 
-/**
- * The world's setting store as this file registers into it: the module's own keys are not in Foundry's setting types.
- * @typedef {{register: (scope: string, key: string, data: object) => unknown}} SettingStore
- */
-
-/** @returns {SettingStore} the game's settings */
-const settingStore = () => /** @type {SettingStore} */ (/** @type {unknown} */ (game.settings));
-
-/** The four Disguise figures. */
-class DisguiseRuleFigure extends WorldFigure {
-  id = DISGUISE_FIGURE;
-
-  version = 2;
-
-  tables = { [DISGUISE_DOC]: [DISGUISE_TABLE] };
-
-  absent = ABSENT.BLANK;
-
-  /** @override */
-  install() {
-    settingStore().register(MODULE_ID, SETTING_DISGUISE_RULE, { scope: "world", config: false, type: Object, default: {} });
-  }
-
-  /** @override */
-  computeWorld() {
-    return { rule: disguiseTableRule() };
-  }
-}
-
-/** The Disguise figure, registered with the keeper. */
-export const disguiseRuleFigure = figureKeeper.register(new DisguiseRuleFigure());
+/** The Disguise figure, registered with the keeper; version 3 so a world whose actors carry none computes it once, at the first lowest-GM `ready`. */
+export const disguiseRuleFigure = figureKeeper.register(
+  instanceFigure({
+    id: DISGUISE_FIGURE,
+    version: 3,
+    documentName: "Actor",
+    flagKey: DISGUISE_FIGURE,
+    applies: (actor) => actor.type === ACTOR_TYPE.character || actor.type === ACTOR_TYPE.monster,
+    tables: { [DISGUISE_DOC]: [DISGUISE_TABLE] },
+    absent: ABSENT.BLANK,
+    compute: () => disguiseTableRule() ?? BLANK_DISGUISE,
+  }),
+);

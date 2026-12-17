@@ -15,7 +15,7 @@ import { postSecretThrow } from "../lib/roll-audience.mjs";
 import { cookbookId, byCookbookId, byCookbookIdAsync, itemCite, redrawOpen } from "../lib/library.mjs";
 import { resolveStacking } from "../lib/typed-modifiers.mjs";
 import { throwResolution, recordParts, rollModsOf } from "../lib/roll-mods.mjs";
-import { disguiseThrowEntries } from "../lib/disguise-rule.mjs";
+import { disguiseRule, disguiseThrowEntries } from "../lib/disguise-rule.mjs";
 import { availableRollMods } from "../lib/spell-sources.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { hasCapability, rankOf } from "../lib/capabilities.mjs";
@@ -85,7 +85,7 @@ const noRecord = () => ({ outcome: "throw", add: [], total: 0, set: null, auto: 
  */
 function recordThrow(actor, item, roll, { circumstances = null } = {}) {
   if (!actor || !item) return noRecord();
-  return throwResolution(actor, { subject: refOf(item), rollKey: handleOf(item, roll), rollType: roll?.rollType || "above", circumstances, entries: [...rollModsOf(actor), ...disguiseThrowEntries()] });
+  return throwResolution(actor, { subject: refOf(item), rollKey: handleOf(item, roll), rollType: roll?.rollType || "above", circumstances, entries: [...rollModsOf(actor), ...disguiseThrowEntries(disguiseRule(actor))] });
 }
 
 /** A record's part as the `{label, cite, value}` a surface prints: the spell's name, its page and its figure. */

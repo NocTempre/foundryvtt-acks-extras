@@ -270,7 +270,7 @@ function verdictFields(success) {
  * @returns {Promise<SeeThrough>}
  */
 async function rollSeeThrough(wearer, observer, observerName) {
-  const rule = disguiseRule();
+  const rule = disguiseRule(wearer);
   const item = heldAbility(wearer, "kw:disguise", DISGUISE_NAME);
   // The page counts the ranks of whoever made the disguise. A person makes
   // only their own here, so the wearer's ranks are the maker's; a disguise
