@@ -335,7 +335,7 @@ function lexString(lx, c, start) {
   if (c !== '"' && c !== "'") return false;
   const { src } = lx;
   let value = "";
-  for (lx.i++; lx.i < src.length && src[lx.i] !== c && src[lx.i] !== "\n"; lx.i++) value += src[lx.i] === "\\" ? src[++lx.i] : src[lx.i];
+  for (lx.i++; lx.i < src.length && src[lx.i] !== c && src[lx.i] !== "\n"; lx.i++) value += src[lx.i] === "\\" ? (src[++lx.i] ?? "") : src[lx.i];
   lx.i++;
   lx.tokens.push({ type: "string", value, start });
   return true;
