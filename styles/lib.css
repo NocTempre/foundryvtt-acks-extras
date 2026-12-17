@@ -610,7 +610,7 @@
 }
 
 /* --- Template builder sheet --- */
-.acks-lib-template-sheet .acks-lib-template-body {
+.acks-lib-template-sheet .acks-lib-template-content {
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
@@ -621,6 +621,17 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
+}
+
+/* A part of the template sheet lays out as the body once did; one with nothing in it takes no room. */
+.acks-lib-template-sheet .acks-lib-template-part {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.acks-lib-template-sheet .acks-lib-template-part:not(:has(> *)) {
+  display: none;
 }
 
 .acks-lib-template-sheet section > header h3 {

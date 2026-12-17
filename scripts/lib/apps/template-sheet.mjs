@@ -16,6 +16,8 @@ import { enrichFor } from "../secrets.mjs";
 import { notifyGuidance } from "../notify.mjs";
 import { getPath } from "../dotted-path.mjs";
 import { isRecord } from "../sheet-rows.mjs";
+import { RulesMixin } from "../rules/rules-mixin.mjs";
+import { loadable } from "../rules/rule-set.mjs";
 
 /** @typedef {import("../template-logic.mjs").TemplateSystem} TemplateSystem */
 /** @typedef {import("../template-logic.mjs").TemplateAxis} TemplateAxis */
@@ -29,7 +31,7 @@ import { isRecord } from "../sheet-rows.mjs";
 /** @typedef {{key: string, label: string, unavailable: boolean, tip: string, selected: boolean, isDefault: boolean, empty: boolean}} OptionView */
 /** @typedef {{key: string, label: string, tip: string, multi: boolean, canDefault: boolean, rollLabel: string, derived: boolean, pinned: Pin, canRoll: boolean, rollPinLabel: string, rollPin: string, rollSelected: boolean, options: OptionView[]}} AxisView */
 /** @typedef {{sys: TemplateSystem, bandOf: BandOf | null, carryOf: CarryOf | null, cite: string, others: Record<string, string>}} AxisReads  what one axis's view reads beside it */
-/** @typedef {RenderContext & {editable: boolean, canGenerate: boolean, showControls: boolean, system: Actor.Implementation["system"], actor: Actor.Implementation, isStub: boolean, base: {uuid: string, name: string} | null, picture: PictureView, editing: boolean, axes: AxisView[], hasMenu: boolean, menuNote: string, biographyHTML: string}} TemplateContext */
+/** @typedef {RenderContext & {editable: boolean, canGenerate: boolean, showControls: boolean, system: Actor.Implementation["system"], actor: Actor.Implementation, isStub: boolean, base: {uuid: string, name: string} | null, picture: PictureView, editing: boolean, axes?: AxisView[], hasMenu?: boolean, menuNote?: string, biographyHTML: string, partNotImported?: string} & import("../rules/part-waits.mjs").RulesFields} TemplateContext */
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -179,12 +181,12 @@ function capturedPatches(source) {
 
 /** The sheet for a template actor: builds one concrete actor on demand rather than materializing the cross product. */
 // @ts-expect-error TS2321: fvtt-types overflows comparing a mixed document sheet to its base
-export class TemplateSheet extends HandlebarsApplicationMixin(foundry.applications.sheets.ActorSheetV2) {
+export class TemplateSheet extends RulesMixin(HandlebarsApplicationMixin(foundry.applications.sheets.ActorSheetV2)) {
   /** @override */
   static DEFAULT_OPTIONS = {
     classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-lib-template-sheet"],
     position: { width: 520, height: 600 },
-    window: { resizable: true },
+    window: { resizable: true, contentClasses: ["acks-lib-template-content"] },
     form: { submitOnChange: true, closeOnSubmit: false },
     actions: {
       generate: TemplateSheet.#onGenerate,
@@ -199,7 +201,9 @@ export class TemplateSheet extends HandlebarsApplicationMixin(foundry.applicatio
 
   /** @override */
   static PARTS = {
-    body: { template: `modules/${MODULE_ID}/templates/lib/template-sheet.hbs`, scrollable: [""] },
+    head: { template: `modules/${MODULE_ID}/templates/lib/template-sheet-head.hbs` },
+    axes: { template: `modules/${MODULE_ID}/templates/lib/template-sheet-axes.hbs` },
+    description: { template: `modules/${MODULE_ID}/templates/lib/template-sheet-description.hbs` },
   };
 
   /**
@@ -230,12 +234,7 @@ export class TemplateSheet extends HandlebarsApplicationMixin(foundry.applicatio
    */
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
-    await readyForSheet(/** @type {Actor.Stored} */ (this.actor));
-    const sys = systemOf(this.actor);
     const editing = this.#editing && this.isEditable;
-    const rows = sys.menu?.rows ?? [];
-    const hasMenu = rows.length > 0;
-    const budgetAxis = getPath(sys, "menu.budgetAxis");
     return {
       ...context,
       editable: this.isEditable,
@@ -247,14 +246,47 @@ export class TemplateSheet extends HandlebarsApplicationMixin(foundry.applicatio
       base: this.#baseUuid ? { uuid: this.#baseUuid, name: this.#baseName } : null,
       picture: this.#picture(),
       editing,
-      axes: this.#axesView(sys, editing),
-      hasMenu,
-      menuNote: hasMenu
-        ? game.i18n.format("ACKS-LIB.template.menuNote", { n: String(rows.length), axis: textOr(typeof budgetAxis === "string" ? budgetAxis : "", "?") })
-        : "",
-
       biographyHTML: await enrichFor(this.actor, this.#biography()),
     };
+  }
+
+  /** The reads a generation makes, which the axes' marks read too. */
+  #reads = loadable("template reads", async () => {
+    await readyForSheet(/** @type {Actor.Stored} */ (this.actor));
+  });
+
+  /**
+   * The picture and base draw from the actor and the description from the actor; the axes, the controls and the editor read what a generation reads.
+   * @override
+   * @returns {Record<string, import("../rules/rule-set.mjs").RulePart[]>}
+   */
+  _ruleParts() {
+    return { axes: [this.#reads] };
+  }
+
+  /**
+   * Build the axes part once its reads have landed; one that failed says so where its content would be.
+   * @override
+   * @param {string} partId
+   * @param {TemplateContext} context
+   * @returns {Promise<TemplateContext>}
+   */
+  _prepareRulesPart(partId, context) {
+    context.partNotImported = "";
+    if (partId !== "axes") return Promise.resolve(context);
+    if ((context.rulesUnloaded ?? []).some((entry) => entry.set === this.#reads)) {
+      context.partNotImported = context.rulesNotImported ?? "";
+      return Promise.resolve(context);
+    }
+    const sys = systemOf(this.actor);
+    const rows = sys.menu?.rows ?? [];
+    const budgetAxis = getPath(sys, "menu.budgetAxis");
+    context.axes = this.#axesView(sys, context.editing);
+    context.hasMenu = rows.length > 0;
+    context.menuNote = context.hasMenu
+      ? game.i18n.format("ACKS-LIB.template.menuNote", { n: String(rows.length), axis: textOr(typeof budgetAxis === "string" ? budgetAxis : "", "?") })
+      : "";
+    return Promise.resolve(context);
   }
 
   /**
@@ -398,34 +430,41 @@ export class TemplateSheet extends HandlebarsApplicationMixin(foundry.applicatio
   }
 
   /**
-   * Record pin changes; they are UI state, not document fields.
+   * Bind a part's controls: the picture's key activation on the head, the picks, defaults and multi axes on the axes. A pick is UI state, not a document field.
    * @override
-   * @param {RenderContext} context
-   * @param {foundry.applications.api.ApplicationV2.RenderOptions} options
-   * @returns {Promise<void>}
+   * @param {string} partId
+   * @param {HTMLElement} element
+   * @param {foundry.applications.api.HandlebarsApplicationMixin.RenderOptions} options
    */
-  async _onRender(context, options) {
-    await super._onRender(context, options);
+  _attachPartListeners(partId, element, options) {
+    super._attachPartListeners(partId, element, options);
     // Core disables a read-only document's form controls. Picking, the base and Generate write nothing to the template, so a seat that may create an actor keeps them live.
-    if (this.#canCreate && !this.isEditable) this.#enableCreateControls();
-    this.#bindPicture();
-    this.#bindPins();
-    this.#bindDefaults();
-    this.#bindMulti();
+    if (this.#canCreate && !this.isEditable) this.#enableCreateControls(element);
+    if (partId === "head") this.#bindPicture(element);
+    if (partId !== "axes") return;
+    this.#bindPins(element);
+    this.#bindDefaults(element);
+    this.#bindMulti(element);
   }
 
   /** Re-enable the controls a read-only seat may still use: the picks, clearing the base and Generate. */
-  #enableCreateControls() {
-    for (const el of this.element.querySelectorAll("select.acks-lib-template-pin, input.acks-lib-template-multi, [data-action='clearBase']")) {
+  /**
+   * @param {HTMLElement} root the part drawn
+   */
+  #enableCreateControls(root) {
+    for (const el of root.querySelectorAll("select.acks-lib-template-pin, input.acks-lib-template-multi, [data-action='clearBase']")) {
       if (isControl(el)) el.disabled = false;
     }
-    const generate = this.element.querySelector("[data-action='generate']");
+    const generate = root.querySelector("[data-action='generate']");
     if (isControl(generate) && !isStubOf(this.actor)) generate.disabled = false;
   }
 
   /** The picture is an img, which has no key activation of its own. */
-  #bindPicture() {
-    const img = this.element.querySelector("img.picture-img");
+  /**
+   * @param {HTMLElement} root the part drawn
+   */
+  #bindPicture(root) {
+    const img = root.querySelector("img.picture-img");
     if (!isImage(img)) return;
     img.addEventListener("keydown", (ev) => {
       if (!this.isEditable || (ev.key !== "Enter" && ev.key !== " ")) return;
@@ -435,8 +474,11 @@ export class TemplateSheet extends HandlebarsApplicationMixin(foundry.applicatio
   }
 
   /** A single axis's select records its pick. */
-  #bindPins() {
-    for (const sel of this.element.querySelectorAll("select.acks-lib-template-pin")) {
+  /**
+   * @param {HTMLElement} root the part drawn
+   */
+  #bindPins(root) {
+    for (const sel of root.querySelectorAll("select.acks-lib-template-pin")) {
       if (!isSelect(sel)) continue;
       sel.addEventListener("change", () => {
         this.#onPin(sel.dataset["axis"], sel.value);
@@ -460,8 +502,11 @@ export class TemplateSheet extends HandlebarsApplicationMixin(foundry.applicatio
   }
 
   /** Edit mode: an axis's Default select writes `system.axes[i].default`; empty clears it. */
-  #bindDefaults() {
-    for (const sel of this.element.querySelectorAll("select.acks-lib-template-default")) {
+  /**
+   * @param {HTMLElement} root the part drawn
+   */
+  #bindDefaults(root) {
+    for (const sel of root.querySelectorAll("select.acks-lib-template-default")) {
       if (!isSelect(sel)) continue;
       sel.addEventListener("change", () => {
         void this.#setDefault(sel.dataset["axis"], sel.value);
@@ -470,8 +515,11 @@ export class TemplateSheet extends HandlebarsApplicationMixin(foundry.applicatio
   }
 
   /** Multi-select axes pin an ARRAY of checked options (stacked add-ons). */
-  #bindMulti() {
-    for (const box of this.element.querySelectorAll("input.acks-lib-template-multi")) {
+  /**
+   * @param {HTMLElement} root the part drawn
+   */
+  #bindMulti(root) {
+    for (const box of root.querySelectorAll("input.acks-lib-template-multi")) {
       if (!isInput(box)) continue;
       box.addEventListener("change", () => {
         const key = box.dataset["axis"];

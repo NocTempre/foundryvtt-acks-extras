@@ -1,33 +1,6 @@
-{{!-- acks-lib.template builder sheet body. Self-contained (no partials).
-      Every selector is scoped under .acks-lib-template-sheet. --}}
-<div class="acks-lib-template-body">
-
-  {{!-- The actor's own image. The img is core's editImage control whether the
-        picture is set or not; with none the box is dashed and the transparent
-        img covers it. A viewer without edit rights gets core's disabled img. --}}
-  <div class="acks-lib-template-picture{{#if picture.none}} is-none{{/if}}">
-    {{#if picture.none}}<span class="picture-none" aria-hidden="true">{{picture.alt}}</span>{{/if}}
-    <img class="picture-img" src="{{picture.src}}" alt="{{picture.alt}}" data-action="editImage" data-edit="img"
-         {{#if editable}}tabindex="0" role="button" data-keyboard-focus="true"{{/if}}{{#if picture.tip}} data-tooltip-text="{{picture.tip}}"{{/if}} />
-  </div>
-
-  {{!-- The optional BASE actor: drop a victim on the sheet to modify it
-        (vampire thrall); leave empty to self-generate (dragon, elemental). --}}
-  <section class="acks-lib-template-base">
-    <header><h3>{{localize "ACKS-LIB.template.base"}}</h3></header>
-    {{#if base}}
-      <div class="base-row">
-        <span class="base-name">{{base.name}}</span>
-        {{#if canGenerate}}
-          <button type="button" class="icon" data-action="clearBase"
-                  title="{{localize 'ACKS-LIB.template.clearBase'}}">✕</button>
-        {{/if}}
-      </div>
-    {{else}}
-      <p class="hint">{{localize "ACKS-LIB.template.dropBase"}}</p>
-    {{/if}}
-  </section>
-
+{{!-- The template sheet's axes, controls and structure editor as a window part (scripts/lib/apps/template-sheet.mjs). Waits on the reads a generation makes; `partNotImported` stands where they did not load. Every selector is scoped under .acks-lib-template-sheet. --}}
+<div class="acks-lib-template-part">
+  {{#if partNotImported}}<p class="hint">{{partNotImported}}</p>{{else}}
   {{!-- One select per axis. Empty = roll per the book's own procedure;
         an axis that derives from the base says so. --}}
   {{#if axes.length}}
@@ -119,26 +92,5 @@
       <button type="button" data-action="addAxis"><i class="fas fa-plus"></i> {{localize "ACKS-LIB.template.addAxis"}}</button>
     </section>
   {{/if}}
-
-  {{!-- The template's own description, and the sheet's ONLY editable render of
-        system.details.biography — Generate APPENDS each option's snippet here,
-        so this editor is also how accumulated prose gets trimmed. `toggled`
-        holds the change event back until save, so form.submitOnChange writes
-        once per save rather than once per keystroke, and the enriched HTML is
-        what shows while the editor is closed. `content-sized` returns the
-        editor content to flow (core lays it out absolutely, contributing no
-        height); `--min-height` keeps the edit affordance reachable when the
-        description is empty. --}}
-  {{#if editable}}
-    <section class="acks-lib-template-description">
-      <prose-mirror class="content-sized" name="system.details.biography" value="{{system.details.biography}}"
-                    toggled data-document-uuid="{{actor.uuid}}"
-                    style="--min-height: 6rem;">{{{biographyHTML}}}</prose-mirror>
-    </section>
-  {{else if biographyHTML}}
-    <section class="acks-lib-template-description">
-      {{{biographyHTML}}}
-    </section>
   {{/if}}
-
 </div>
