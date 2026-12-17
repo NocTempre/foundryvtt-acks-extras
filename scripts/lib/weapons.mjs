@@ -32,7 +32,7 @@
  * categories, foci and damage types are placed by all three tiers.
  *
  * Pure: no Foundry imports. A caller passes the grid (the rows
- * `equipment/weapon-rows.mjs` publishes, or any `{ key: { name, block, … } }`)
+ * `equipment/weapon-rows.mjs` reads off the minted weapons, or any `{ key: { name, block, … } }`)
  * and the lists (`weaponLists()`), and receives the same rows with their
  * placements.
  *

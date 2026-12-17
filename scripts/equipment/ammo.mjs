@@ -15,6 +15,7 @@ import { slotFigure } from "../lib/aura-reach-logic.mjs";
 import { FLAG_GEAR } from "../lib/constants.mjs";
 import { stackCountOf, foldIntoRest, gearOf } from "../lib/item-model.mjs";
 import { quantityOf } from "../lib/storage-logic.mjs";
+import { rowsSettled } from "./weapon-rows.mjs";
 
 /**
  * Declare a stated bundle at creation (`preCreateItem`). A pending item whose
@@ -132,6 +133,7 @@ export function isThrownAway(item) {
  * auto-recover. A recovered row that was drawn from a stack folds back into it.
  */
 export async function recoverThrown(actor) {
+  await rowsSettled();
   const away = actor.items.filter(isThrownAway);
   for (const i of away) await recoverItem(i);
   return away.map((i) => i.name);

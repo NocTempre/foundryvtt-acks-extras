@@ -518,6 +518,7 @@ function handRows(w) {
  */
 export async function pickUp(actor, item) {
   if (!actor.isOwner || !item || item.parent?.id !== actor.id || !isThrownAway(item)) return false;
+  await rowsSettled();
   await recoverItem(item);
   return true;
 }

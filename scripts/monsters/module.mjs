@@ -41,6 +41,7 @@ import { importedThrowLadder } from "../importer/leader-roles.mjs";
 import { libraryDocsWhere, libraryHeld } from "../lib/library.mjs";
 import { addGenerateReady } from "../lib/template-generate.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
+import { rowsSettled } from "../equipment/weapon-rows.mjs";
 import { variantOptionOf } from "../lib/template-logic.mjs";
 import { setProficiencyReader } from "../lib/item-run.mjs";
 import { readBearerProficiency } from "./fuse-proficiency.mjs";
@@ -160,10 +161,10 @@ Hooks.once("init", () => {
     console.warn(`${MODULE_ID} | monster tables not declared`, error);
   }
 
-  // A generation reads the leader grade, the kit and the organisation from the monsters document, so every one loads it first. A troop or a trait choice grants proficiencies matched against the library's ability definitions, so a generation that made one loads them too.
+  // A generation reads the leader grade, the kit and the organisation from the monsters document, so every one loads it first, and a carried launcher is placed from the weapon rows. A troop or a trait choice grants proficiencies matched against the library's ability definitions, so a generation that made one loads them too.
   const isAbilityRow = (row) => row.type === ITEM_TYPE.ability;
   addGenerateReady(async ({ choices }) => {
-    await monsterSets.generate.load();
+    await Promise.all([monsterSets.generate.load(), rowsSettled()]);
     const chosen = (key, none) => Boolean(choices?.[key]) && choices[key] !== none;
     if (chosen("troop", NO_TROOP) || chosen("trait", NO_TRAIT)) await libraryDocsWhere("Item", isAbilityRow);
   });

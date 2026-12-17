@@ -652,6 +652,7 @@ export const setScavengedRow = equipmentSets.gear.command(chooseScavengedRow, { 
  */
 async function rollScavenged(item, { roll } = {}) {
   if (!item || (item.type !== ITEM_TYPE.weapon && item.type !== ITEM_TYPE.armor)) return null;
+  await rowsSettled();
   const profile = item.type === ITEM_TYPE.weapon ? classifyWeapon(item) : null;
   const tableKey = tableFor(item, profile);
   if (!importedTable(tableKey)) return null;

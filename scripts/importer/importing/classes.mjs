@@ -34,6 +34,7 @@ import {
 } from "./target.mjs";
 import { byCategory } from "./abilities.mjs";
 import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
+import { rowsSettled } from "../../equipment/weapon-rows.mjs";
 
 /* -------------------------------------------- */
 /*  Classes (kind.class → acks-extras.class)    */
@@ -768,10 +769,11 @@ export async function syncHeldRaceTongues() {
  * to `{reason}` where a class whose progression is a set of stored tables
  * (`entry.classTables`) has a table that did not read (`readForImport`'s
  * reasons). Nothing is built from a partial read: the caller passes the class
- * over. A class with no tables is `bindClass` as it always was.
+ * over. A class with no tables is `bindClass` as it always was. The
+ * weapon rows are read first: a class's grants name weapons the rows place.
  */
 async function classBuilder() {
-  await ensure(BUILDER_DOC_ID);
+  await Promise.all([ensure(BUILDER_DOC_ID), rowsSettled()]);
   const commonName = classMeta.commonTongue(await classMetaNode("def.classmeta.startingTongues"), cookbookEntry("def.classmeta.startingTongues")?.entry);
   const repertoires = classMetaListNode(await classMetaNode("def.classmeta.spellRepertoires", { partial: true }), "def.classmeta.spellRepertoires", "repertoire band(s)");
   const invocations = classMetaListNode(await classMetaNode("def.classmeta.invocationLists", { partial: true }), "def.classmeta.invocationLists", "invocation title(s)");

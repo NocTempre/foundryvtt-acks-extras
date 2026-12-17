@@ -1,12 +1,14 @@
-/* global game, Hooks, console, foundry */
+/* global game, Hooks, foundry */
 /**
- * The weapon rows the library holds, published as ruledata.
+ * The weapon rows the library holds, read off the minted weapon Items.
  *
  * The importer mints one core `weapon` item per printed row of the seat's own
  * weapons grid (`def.weapon.*`), writing the row's figures into the system's
- * own fields. This module reads those fields back and registers them as the
- * `weapons` ruledata document at WORLD priority, table `grid`, one row per
- * weapon. A world with no minted weapons publishes nothing, and every reader's
+ * own fields. `weaponRows` reads those fields back, one row per weapon, and
+ * `weapon-source.mjs` projects them for every reader of a weapon. Nothing is
+ * published: a reader asks the weapon seam (`lib/weapons.mjs`), whose source
+ * reads the rows held at that moment and memoizes them on this file's
+ * generation. A world with no minted weapons has no rows, and every reader's
  * answer is null.
  *
  * A row is keyed by the tail of the item's mint id (`def.weapon.<tail>`) folded
@@ -15,55 +17,25 @@
  * stored citation. An item without the system's structured weapon fields
  * yields no row.
  *
- * The rows are read through `libraryDocsWhere`, which tests the shelves' index
- * rows and loads only the minted weapons and the variation documents (the
- * attack throw's masterwork figure reads those from the library synchronously,
- * so they are held once the rows are in). A change to a library weapon is read
- * again once per burst of hooks, from the index, so a shelf the cache lifetime
- * has evicted still answers with every row.
- *
- * Readers that must wait for the first publication await `rowsReady()`, an
- * action a user starts awaits `rowsSettled()` (bounded), and one that redraws
- * on a change listens for `ROWS_CHANGED_HOOK`. Every reader of a weapon asks
- * the weapon seam, whose registered source (`weapon-source.mjs`) reads this
- * document.
+ * An action a user starts awaits `rowsSettled()`, which reads the minted
+ * weapons and the variation documents from the shelves' indexes and loads the
+ * lists they are placed against (the attack throw's masterwork figure reads the
+ * variations from the library synchronously, so they are held once the rows
+ * are in). A reader that redraws on a change listens for `ROWS_CHANGED_HOOK`.
  */
-import { registerTable, unregisterTable, PRIORITY } from "../lib/tables.mjs";
 import { libraryDocsWhere, cookbookId, itemCite } from "../lib/library.mjs";
 import { ITEM_TYPE, slug } from "../lib/vocab.mjs";
-import { perfMark } from "../lib/util.mjs";
-import { createRepublisher } from "../lib/republish.mjs";
 import { MODULE_ID, VARIATION_ITEM_TYPE } from "./constants.mjs";
-import { WEAPONS_DOC, WEAPONS_TABLE } from "./weapon-source.mjs";
+import { equipmentSets } from "./rules.mjs";
 
-export { WEAPONS_DOC, WEAPONS_TABLE };
-
-/** The hook fired, debounced, after the published rows changed. */
+/** The hook fired, debounced, after the rows changed. */
 export const ROWS_CHANGED_HOOK = "acksExtras.weaponRowsChanged";
 
 /** How long the rows settle before `ROWS_CHANGED_HOOK` fires, in milliseconds. */
-export const ROWS_DEBOUNCE_MS = 50;
+const ROWS_DEBOUNCE_MS = 50;
 
 /** The cookbook id prefix the importer mints a weapon row under. */
 const MINTED_PREFIX = "def.weapon.";
-
-/** How long a burst of weapon hooks settles before the library is read again, in milliseconds. */
-export const ROWS_REREAD_MS = 40;
-
-/**
- * The longest a burst of weapon hooks may hold the republish read back, in
- * milliseconds: a read starts at most this long after the first hook of a
- * burst, however steadily the rest arrive, so a long import never keeps an
- * action waiting on the rows until it ends. A timing choice of this module, no
- * page value.
- */
-export const ROWS_REREAD_MAX_MS = 500;
-
-/** The `performance.mark` set when the first publication of the rows begins; a timing script reads it back from the page's `performance` timeline. */
-export const ROWS_MARK_STARTED = "acks-extras:weaponRows:started";
-
-/** The `performance.mark` set when the first publication of the rows has landed or failed. */
-export const ROWS_MARK_PUBLISHED = "acks-extras:weaponRows:published";
 
 /**
  * What the rows need from the library, tested on an index row (`type`, the
@@ -71,21 +43,11 @@ export const ROWS_MARK_PUBLISHED = "acks-extras:weaponRows:published";
  * throw's masterwork figure is read from the held variations synchronously and
  * a row of the index cannot name a variation's `key`.
  */
-const isRowSource = (row) =>
+export const isRowSource = (row) =>
   row.type === VARIATION_ITEM_TYPE || (row.type === ITEM_TYPE.weapon && cookbookId(row).startsWith(MINTED_PREFIX));
-
-/** Read what the rows need from the library: the one read of the first publication and of each burst. */
-const readRowSources = (except = null) => libraryDocsWhere("Item", isRowSource, { except });
 
 /** The sizes the system's weapon schema names; its `na` is no size. */
 const SIZES = Object.freeze(["tiny", "small", "medium", "large"]);
-
-/**
- * What `publish` registers for `tools/validate-producers.mjs`: the one table.
- * Its rows are keyed by the mint ids of the world's minted weapons, so no
- * static list can name them.
- */
-export const PRODUCES = Object.freeze({ [WEAPONS_DOC]: { [WEAPONS_TABLE]: null } });
 
 /** Does this document carry the system's structured weapon fields the row reads? */
 function hasCoreFields(sys) {
@@ -148,7 +110,7 @@ export function rowOf(item) {
   };
 }
 
-/** The key a minted item's row is published under: its mint id's tail, folded. */
+/** The key a minted item's row is read under: its mint id's tail, folded. */
 export const keyOfItem = (item) => slug(cookbookId(item).slice(MINTED_PREFIX.length));
 
 /**
@@ -157,7 +119,7 @@ export const keyOfItem = (item) => slug(cookbookId(item).slice(MINTED_PREFIX.len
  * carry one mint id, list order decides, which is library order (the sidebar's
  * before a shelf's).
  *
- * @param {object[]} docs the library documents the rows are read from (`readRowSources`)
+ * @param {object[]} docs the library documents the rows are read from (a `libraryHeld` or `libraryDocsWhere` answer for `isRowSource`)
  */
 export function weaponRows(docs) {
   const rows = {};
@@ -171,30 +133,17 @@ export function weaponRows(docs) {
   return rows;
 }
 
-/** Whether this client's registry currently holds the published document. */
-let _published = false;
+/** How many times the rows may have changed: a memo of them is current while this holds still. */
+let generation = 0;
+
+/** The generation at which the last read held every document its answer needed, or -1. */
+let completeAt = -1;
 
 /** The trailing timer behind `announceRowsChanged`, made on its first call so importing this file reads no Foundry global. */
 let _announce = null;
 
-/** The first publication after load; resolved at once where none is awaited. */
-let _first = Promise.resolve();
-
-/** Whether the first publication has settled; true where no publisher was ever registered. */
-let _settled = true;
-
-/** Reads the library again, once per burst of weapon hooks, and publishes it (`lib/republish.mjs`). */
-const republisher = createRepublisher({
-  read: readRowSources,
-  apply: publish,
-  after: () => _first,
-  debounceMs: ROWS_REREAD_MS,
-  maxWaitMs: ROWS_REREAD_MAX_MS,
-  label: "weapon rows",
-});
-
-/** The longest an action waits for the first publication, in milliseconds. */
-export const ROWS_WAIT_MS = 60_000;
+/** The current generation. */
+export const rowsGeneration = () => generation;
 
 /** Fire `ROWS_CHANGED_HOOK` once, `ROWS_DEBOUNCE_MS` after the last change in a burst. */
 function announceRowsChanged() {
@@ -202,121 +151,58 @@ function announceRowsChanged() {
 }
 
 /**
- * Resolves once the first publication after load has landed: the library has
- * loaded and the rows it holds are in the registry. A reader that answers
- * from the rows awaits this before its first answer; where the publisher was
- * never registered it resolves at once.
- */
-export const rowsReady = () => _first;
-
-/**
- * Whether the weapon rows are in hand this instant: the first publication has
- * landed and no change waits to be read. The synchronous counterpart of
- * `rowsSettled`, for a reader that cannot wait and answers nothing from a
- * partial read (the loadout's hold, `enforce.mjs`).
- */
-export const rowsInHand = () => _settled && !republisher.whenCurrent();
-
-/**
- * `rowsReady` for an ACTION a user starts (a draw, a readied torch, a loadout
- * rebuild, an attack throw), which classifies a weapon from the rows. A world
- * with no weapon rows settles too, and so does a republish that a hook has
- * queued: the action reads the rows the change publishes. A publication that
- * never lands releases the action after `timeoutMs`, with a warning.
+ * The rows may differ from what was read: a library weapon changed, or a
+ * document a read was waiting on landed. Memos of them are read again, and
+ * `announce` has the open windows that read them redraw once.
  *
- * @param {object} [opts]
- * @param {number} [opts.timeoutMs] the longest to wait, in milliseconds
- * @returns {Promise<void>}
+ * @param {boolean} [announce]
  */
-export async function rowsSettled({ timeoutMs = ROWS_WAIT_MS } = {}) {
-  const current = _settled ? republisher.whenCurrent() : _first.then(() => republisher.whenCurrent());
-  if (!current) return;
-  let timer;
-  const bound = new Promise((resolve) => {
-    timer = setTimeout(() => {
-      console.warn(`${MODULE_ID} | the weapon rows were not published within ${timeoutMs} ms; the action answers from the rows in hand.`);
-      resolve();
-    }, timeoutMs);
-  });
-  try {
-    await Promise.race([current, bound]);
-  } finally {
-    clearTimeout(timer);
-  }
+export function rowsChanged(announce = true) {
+  generation += 1;
+  if (announce) announceRowsChanged();
 }
 
 /**
- * Rebuild the `weapons` document from the library documents `docs` and
- * register it at WORLD priority, replacing the previous publication. With no
- * row to publish the document is withdrawn. A citation shared by every row is
- * also recorded on the table, which is where `citeOf` looks. Each publication
- * announces `ROWS_CHANGED_HOOK`, debounced.
+ * Record whether the read of the rows at this generation held every document
+ * it needed (`complete`) or answered short.
  *
- * @param {object[]} docs the documents `readRowSources` answers with; `weaponRows`
- * @returns {number} how many rows were published
+ * @param {boolean} complete
  */
-export function publish(docs) {
-  const grid = weaponRows(docs);
-  const keys = Object.keys(grid);
-  if (!keys.length) {
-    if (_published) unregisterTable(WEAPONS_DOC, { priority: PRIORITY.WORLD });
-    const changed = _published;
-    _published = false;
-    if (changed) announceRowsChanged();
-    return 0;
-  }
-  const cites = new Set(keys.map((k) => grid[k].cite));
-  const [shared] = cites;
-  registerTable(
-    {
-      id: WEAPONS_DOC,
-      source: { book: "rr" },
-      cites: cites.size === 1 && shared ? { [WEAPONS_TABLE]: shared } : {},
-      tables: { [WEAPONS_TABLE]: grid },
-    },
-    { priority: PRIORITY.WORLD, source: `${MODULE_ID}.equipment` },
-  );
-  _published = true;
-  announceRowsChanged();
-  return keys.length;
+export function noteRowsRead(complete) {
+  completeAt = complete ? generation : -1;
+}
+
+/**
+ * Whether the weapon rows are in hand this instant: the last read of them held
+ * every document and no change has come since, and the lists they are placed
+ * against are loaded. Starts no load: a reader that cannot wait and answers
+ * nothing from a partial read (the loadout's hold, `enforce.mjs`) leaves the
+ * write to the action that awaits `rowsSettled`.
+ */
+export const rowsInHand = () => completeAt === generation && equipmentSets.weapons.inHand();
+
+/**
+ * What an ACTION a user starts (a draw, a readied torch, a loadout rebuild, an
+ * attack throw) awaits before it classifies a weapon: the minted weapons and
+ * the variations are read from the shelves, and the lists that place them are
+ * loaded. A world with no weapon rows settles too.
+ *
+ * @returns {Promise<void>}
+ */
+export async function rowsSettled() {
+  await Promise.all([libraryDocsWhere("Item", isRowSource), equipmentSets.weapons.load()]);
+  if (completeAt !== generation) rowsChanged(false);
 }
 
 /** Is this a library weapon, the only kind whose change moves the rows? */
 const isLibraryWeapon = (item) =>
   item?.type === ITEM_TYPE.weapon && !item.parent && cookbookId(item).startsWith(MINTED_PREFIX);
 
-/**
- * Publish once the library's weapons and variations have been read, and again
- * whenever a library weapon is created, updated or deleted. The first
- * publication reads the shelves' indexes (`rowsReady` resolves when it has
- * landed, even where it failed) and publishes what the shelves that answered
- * hold, since no earlier publication stands to be kept; a change is read again
- * from the index through the republisher (`lib/republish.mjs`), which keeps the
- * published rows when a shelf could not be read.
- */
-export function registerWeaponRows() {
-  _settled = false;
-  _first = new Promise((resolve) => {
-    Hooks.once("ready", async () => {
-      perfMark(ROWS_MARK_STARTED);
-      try {
-        const docs = await readRowSources();
-        if (docs.failed?.length) console.warn(`${MODULE_ID} | the weapon rows are published from the shelves that could be read; ${docs.failed.join(", ")} could not be.`);
-        const count = publish(docs);
-        if (count) console.log(`${MODULE_ID} | equipment published ${count} weapon row(s).`);
-      } catch (error) {
-        console.error(`${MODULE_ID} | the weapon rows could not be published`, error);
-      } finally {
-        perfMark(ROWS_MARK_PUBLISHED);
-        _settled = true;
-        resolve();
-      }
-    });
-  });
+/** Read the rows again, once per burst, whenever a library weapon is created, updated or deleted. */
+export function watchWeaponItems() {
   for (const hook of ["createItem", "updateItem", "deleteItem"]) {
     Hooks.on(hook, (item) => {
-      if (!isLibraryWeapon(item) || !game.ready) return;
-      republisher.queue(item.id, hook === "deleteItem");
+      if (isLibraryWeapon(item) && game.ready) rowsChanged();
     });
   }
 }

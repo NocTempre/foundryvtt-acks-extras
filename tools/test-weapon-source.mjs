@@ -25,7 +25,8 @@ const check = (label, cond) => {
 
 const seam = await import("../scripts/lib/weapons.mjs");
 const profiles = await import("../scripts/equipment/profiles.mjs");
-const { librarySource, WEAPONS_DOC, WEAPONS_TABLE } = await import("../scripts/equipment/weapon-source.mjs");
+const { librarySource } = await import("../scripts/equipment/weapon-source.mjs");
+const { mintGrid } = await import("./weapon-fixture.mjs");
 const { registerTable, unregisterTable, PRIORITY } = await import("../scripts/lib/tables.mjs");
 const { weaponRow, weaponKeys, keyForName, hasWeaponRows, registerWeaponSource, weaponFocusGroup, weaponThrowsAsAnyone, listedKind } = seam;
 
@@ -52,7 +53,7 @@ const LISTS = {
   },
 };
 const layer = { priority: PRIORITY.WORLD, source: "test" };
-registerTable({ id: WEAPONS_DOC, tables: { [WEAPONS_TABLE]: GRID } }, layer);
+mintGrid(GRID);
 registerTable(LISTS, layer);
 
 check("the keys are the grid's, then the kinds the throwables add", weaponKeys().join() === "zorgle,quib,zorkoil,twohandedsword,torch");
@@ -77,9 +78,9 @@ check("listedKind finds the one entry a phrase names", listedKind("focus", "Zorg
 check("listedKind answers null for a phrase naming none, and for a list not imported", listedKind("category", "pointy stick") === null && listedKind("damageType", "") === null);
 
 // the registry is read at every call
-unregisterTable(WEAPONS_DOC, { priority: PRIORITY.WORLD });
+mintGrid({});
 check("unregistering the grid takes the rows with it, at once", !hasWeaponRows() && weaponRow("zorgle") === null);
-registerTable({ id: WEAPONS_DOC, tables: { [WEAPONS_TABLE]: GRID } }, layer);
+mintGrid(GRID);
 check("registering it again brings them back", hasWeaponRows() && weaponRow("zorgle")?.cat === "axe");
 unregisterTable(LISTS.id, { priority: PRIORITY.WORLD });
 check("without the lists the rows stay and nothing is placed", weaponRow("zorgle").cat === null && weaponRow("zorgle").type === null && weaponFocusGroup("zorgle") === null);
@@ -164,7 +165,7 @@ check("a source that is no object registers as none", !hasWeaponRows());
 registerWeaponSource(defaults);
 check("registering the replaced source restores every answer", hasWeaponRows() && weaponKeys().join() === "zorgle,quib,zorkoil,twohandedsword,torch");
 
-unregisterTable(WEAPONS_DOC, { priority: PRIORITY.WORLD });
+mintGrid({});
 unregisterTable(LISTS.id, { priority: PRIORITY.WORLD });
 registerWeaponSource(before);
 

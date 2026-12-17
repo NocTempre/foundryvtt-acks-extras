@@ -2,7 +2,8 @@
  * The rules documents the character sheet's updates and first frame read, as
  * data. `frame` is the formation's figures (the dungeonbashing throw, the
  * squeeze and escape throws of the Rolls tab), the survival document (the
- * healing rate's rest die) and the monsters document (the vitals' size bands),
+ * healing rate's rest die), the monsters document (the vitals' size bands) and
+ * the weapon lists (the weapon pills and the Stats tab place a weapon by them),
  * which the sheet loads as an explanation. `wounds`
  * is the wounds document: a wound recorded, a row applied, the death saves a
  * wound owes and the scarring standing's effect each load it at their own entry,
@@ -17,7 +18,7 @@
  * Judge's Homeland languages form each load it as they begin.
  */
 export default {
-  frame: { docs: ["formation", "survival", "monsters"] },
+  frame: { docs: ["formation", "survival", "monsters", "weaponLists"] },
   wounds: { docs: ["wounds", "influence"] },
   aging: { docs: ["influence"] },
   homeland: { docs: ["people"] },

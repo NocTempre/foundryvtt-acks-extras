@@ -97,9 +97,9 @@ const loading = new WeakSet();
 const reissuing = new WeakSet();
 
 /**
- * Cancel an equip write whose verdict reads a table that has not loaded, load
- * the tables, and issue the write again once, as a plain update after the
- * actor's queued divides and folds (`afterTurn`). A verdict from a blank table
+ * Cancel an equip write whose verdict reads a table or the weapon rows that
+ * have not loaded, load them, and issue the write again once, as a plain
+ * update after the actor's queued divides and folds (`afterTurn`). A verdict from a blank table
  * would be a verdict on an empty rules table, so every press meanwhile is
  * cancelled and the one write waits for the real one; the re-issue meets the
  * veto with the tables in hand (or, where a load failed, with them absent,
@@ -107,7 +107,7 @@ const reissuing = new WeakSet();
  */
 function reissueAfterTables(item, changes) {
   loading.add(item);
-  equipmentSets.loadout.load()
+  Promise.all([equipmentSets.loadout.load(), rowsSettled()])
     .then(() => {
       loading.delete(item);
       reissuing.add(item);
@@ -129,7 +129,7 @@ export function onPreUpdateItem(item, changes) {
   if (!isEquipToggle(item, changes)) return true;
   const newEquipped = foundry.utils.getProperty(changes, "system.equipped");
   if (!newEquipped) return true; // unequipping never violates
-  if (!reissuing.has(item) && !gearRulesKnown()) {
+  if (!reissuing.has(item) && !(gearRulesKnown() && rowsInHand())) {
     if (!loading.has(item)) reissueAfterTables(item, changes);
     return false;
   }

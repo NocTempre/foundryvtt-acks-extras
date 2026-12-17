@@ -1,26 +1,21 @@
 /**
  * The weapon source equipment registers with the weapon seam: the library's
- * imported weapon rows, placed against the imported lists, in the shape the
- * readers ask for.
+ * weapon rows, placed against the imported lists, in the shape the readers ask
+ * for.
  *
- * Nothing here ships a weapon. The `weapons` ruledata document (published by
- * `weapon-rows.mjs`) holds one row per printed weapon, and `lib/weapons.mjs`
- * `resolveRows` places each on a proficiency category, a Weapon Focus group and
- * a damage type from the `weaponLists` document. This file renames that answer
- * to the fields the readers use (`cat`, `type`, `twoHandedForced`) and adds the
- * procedure for each kind of thrown thing. The seam reads the registry at every
- * call; adapted rows are memoized on the resolver's answer, so a row keeps its
- * identity until the registry changes.
+ * Nothing here ships a weapon. `weapon-rows.mjs` reads one row per printed
+ * weapon off the minted weapon Items, and `lib/weapons.mjs` `resolveRows`
+ * places each on a proficiency category, a Weapon Focus group and a damage type
+ * from the `weaponLists` document. This file renames that answer to the fields
+ * the readers use (`cat`, `type`, `twoHandedForced`) and adds the procedure for
+ * each kind of thrown thing. The seam reads this source at every call; the
+ * adapted rows are held until a library weapon changes (`rowsGeneration`) or
+ * the lists do, so a row keeps its identity in between.
  */
-import { optTable } from "../lib/tables.mjs";
+import { libraryHeld } from "../lib/library.mjs";
 import { resolveRows, weaponLists } from "../lib/weapons.mjs";
 import { IMPROVISED_THROWN } from "./config.mjs";
-
-/** The ruledata document the minted library weapons are published in. */
-export const WEAPONS_DOC = "weapons";
-
-/** The table inside it: one row per weapon key. */
-export const WEAPONS_TABLE = "grid";
+import { isRowSource, noteRowsRead, rowsChanged, rowsGeneration, weaponRows } from "./weapon-rows.mjs";
 
 /**
  * Other spellings of a row's key: a key is the printed name run together, so
@@ -80,24 +75,44 @@ function adapt(row) {
   return out;
 }
 
-/** The adapted rows of one resolver answer, and the focus groups they file under. */
-const ADAPTED = new WeakMap();
+/**
+ * The adapted rows, and the keys of each Weapon Focus group.
+ * @typedef {{rows: Record<string, object>, focus: Record<string, string[]>}} Held
+ */
 
-/** The rows now: the registry's grid, placed, adapted. Empty where none is imported. */
+/**
+ * The last read: the generation of the rows and the lists object it was made from.
+ * @type {{generation: number, lists: object | null, held: Held} | null}
+ */
+let memo = null;
+
+/** The redraw a read that had to load a document hands the library: the rows are read again once it lands. */
+function onLanded() {
+  rowsChanged();
+}
+
+/** The rows now: the held weapon Items, placed, adapted. Empty where none is minted. */
 function current() {
-  const grid = optTable(WEAPONS_DOC, WEAPONS_TABLE);
-  const resolved = resolveRows(grid, weaponLists());
-  let held = ADAPTED.get(resolved);
-  if (!held) {
-    const rows = {};
-    const focus = {};
-    for (const [key, row] of Object.entries(resolved)) {
-      rows[key] = adapt(row);
-      if (row.focus) (focus[row.focus] ??= []).push(key);
-    }
-    held = { rows, focus };
-    ADAPTED.set(resolved, held);
+  const lists = weaponLists();
+  const generation = rowsGeneration();
+  if (memo?.generation === generation && memo.lists === lists) return memo.held;
+  const docs = libraryHeld("Item", isRowSource, { redraw: onLanded });
+  const grid = weaponRows(docs);
+  // With no weapon minted there is no grid, and the lists add no kind row of their own.
+  const resolved = resolveRows(Object.keys(grid).length ? grid : null, lists);
+  /** @type {Record<string, object>} */
+  const rows = {};
+  /** @type {Map<string, string[]>} */
+  const groups = new Map();
+  for (const [key, row] of Object.entries(resolved)) {
+    rows[key] = adapt(row);
+    const group = String(row.focus ?? "");
+    if (group) groups.set(group, [...(groups.get(group) ?? []), key]);
   }
+  /** @type {Held} */
+  const held = { rows, focus: Object.fromEntries(groups) };
+  noteRowsRead(!docs.pending && !docs.failed.length);
+  memo = { generation, lists, held };
   return held;
 }
 
@@ -105,7 +120,7 @@ function current() {
 const throwsAsAnyone = (_key, row) => Boolean(row.throwable) || (Boolean(row.thrown || row.missile) && IMPROVISED_THROWN.test(row.name ?? ""));
 
 /**
- * The source `registerWeaponSource` takes: its fields read the registry at
+ * The source `registerWeaponSource` takes: its fields read the rows held at
  * every call.
  */
 export const librarySource = Object.freeze({

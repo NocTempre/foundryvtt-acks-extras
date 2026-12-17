@@ -24,7 +24,8 @@ globalThis.Hooks = { once: () => {}, on: () => {}, callAll: () => {} };
 
 const { registerTable, unregisterTable, resetTables, PRIORITY } = await import("../scripts/lib/tables.mjs");
 const { registerWeaponSource, optionFindings, optionUnits, weaponKeys, weaponRow } = await import("../scripts/lib/weapons.mjs");
-const { librarySource, WEAPONS_DOC, WEAPONS_TABLE } = await import("../scripts/equipment/weapon-source.mjs");
+const { librarySource } = await import("../scripts/equipment/weapon-source.mjs");
+const { mintGrid } = await import("./weapon-fixture.mjs");
 const { SHORTCUT_LISTS, canonicalGrant, coverageOf, coveredUnits, shortcutUnits, shortcuts, toggledUnits, weaponUnits } = await import("../scripts/equipment/training-view.mjs");
 const { categoryTip, trainingShortcuts } = await import("../scripts/character-sheet/tabs/stats.mjs");
 const { toggleTrainingShortcut } = await import("../scripts/classes/training.mjs");
@@ -106,7 +107,7 @@ eq("with no list the surface draws no row of buttons", trainingShortcuts({ effec
   check("the block sits in the editing branch only", /\{\{#if st\.training\.editing\}\}\s*\{\{!--[\s\S]*?--\}\}\s*\{\{#if st\.training\.shortcuts\.imported\}\}/.test(tpl));
 }
 
-registerTable({ id: WEAPONS_DOC, tables: { [WEAPONS_TABLE]: GRID } }, layer);
+mintGrid(GRID);
 eq("a grid with no lists has units and still no shortcut", [weaponUnits().length, shortcuts()], [12, []]);
 registerTable(LISTS, layer);
 
@@ -199,13 +200,13 @@ const trained = (grant, extra = {}) => ({
   check("a category no option holds says so, and that no one option holds it whole", klonks.includes("stats.optionsNoneHold") && klonks.includes("stats.optionsNotWhole"));
   check("and says how many of its weapons are in no option", klonks.includes('stats.optionsLoose|{"count":1}'));
   check("a category some option holds whole carries neither finding", !/optionsNotWhole|optionsLoose/.test(axes));
-  unregisterTable(WEAPONS_DOC, { priority: PRIORITY.WORLD });
+  mintGrid({});
   unregisterTable("weaponLists", { priority: PRIORITY.WORLD });
   check("with no option imported the header is the label alone and names none", tip("axe", "zorka") === "Label" && !tip("axe", "zorka").includes("optionsHolding"));
 }
 
 // ----------------------------------------------------------------- the press
-registerTable({ id: WEAPONS_DOC, tables: { [WEAPONS_TABLE]: GRID } }, layer);
+mintGrid(GRID);
 registerTable(LISTS, layer);
 {
   const effect = {
@@ -229,7 +230,7 @@ registerTable(LISTS, layer);
   eq("with no training effect and none to create, nothing is written", await toggleTrainingShortcut(bare, "narrow.1"), false);
 }
 
-unregisterTable(WEAPONS_DOC, { priority: PRIORITY.WORLD });
+mintGrid({});
 unregisterTable("weaponLists", { priority: PRIORITY.WORLD });
 registerWeaponSource(before);
 resetTables();

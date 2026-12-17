@@ -48,7 +48,7 @@ import "./gear-rules-figure.mjs";
 import "./loadout-figure.mjs";
 import { BUILDER_DOC_ID } from "../classes/builder-logic.mjs";
 import { RULEDATA_DOC } from "./overlays/scavenged.mjs";
-import { registerWeaponRows } from "./weapon-rows.mjs";
+import { watchWeaponItems } from "./weapon-rows.mjs";
 import { librarySource } from "./weapon-source.mjs";
 import { registerWeaponSource } from "../lib/weapons.mjs";
 import { registerItemBonusSource } from "../lib/roll-mods.mjs";
@@ -116,7 +116,7 @@ Hooks.once("init", () => {
   expectTables(RULEDATA_DOC, ["shieldVariants"]);
 
   // Every weapon reader asks the weapon seam; this is the source behind it, the
-  // imported rows placed against the imported lists.
+  // rows read off the weapon Items placed against the imported lists.
   registerWeaponSource(librarySource);
 
   // The armour limits on abilities (`armour-limits.mjs`) are read from the
@@ -124,13 +124,8 @@ Hooks.once("init", () => {
   // as a literal because the producers gate reads this call from source.
   expectTables(BUILDER_DOC_ID, ["thiefLimits"]);
 
-  // The library's minted weapon rows, published as the `weapons` ruledata
-  // document once the shelves load and on every change to a library weapon.
-  try {
-    registerWeaponRows();
-  } catch (error) {
-    console.error(`${MODULE_ID} | weapon row publication failed to register`, error);
-  }
+  // A change to a library weapon has the weapon rows read again (`weapon-rows.mjs`).
+  watchWeaponItems();
 
   // The variation Item sub-type. Wrapped because a throw in `init` leaves the
   // rest of the hook dead, and everything above this line has to survive a

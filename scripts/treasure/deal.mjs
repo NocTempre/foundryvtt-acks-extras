@@ -11,7 +11,7 @@
  */
 import { acksExtras } from "../namespace.mjs";
 import { heldCostAdd, heldVariations, masterworkFigure } from "../equipment/printed-layers.mjs";
-import { keyOfItem } from "../equipment/weapon-rows.mjs";
+import { keyOfItem, rowsSettled } from "../equipment/weapon-rows.mjs";
 import { VARIATION_TYPE } from "../lib/constants.mjs";
 import { isMonsterChassis } from "../lib/actor-read.mjs";
 import { isMagical } from "../lib/item-model.mjs";
@@ -172,6 +172,7 @@ export const magicRollerFor = ({ pot, style, roller } = {}) => ({ letter, truths
  */
 async function rollMagicCards({ letter, truths, style = "classic", roller, armsSetting = "" }) {
   if (!holdsMagicPlaceholder(truths)) return { truths: truths ?? [], errors: [], audit: [] };
+  await rowsSettled();
   const rolled = await rollWithTables({ letter, truths, style, roller, armsSetting });
   return rolled ?? rollMagicTruths({ truths, style, where: `${letter}.magic`, lists: null, roll: null, resolve: null });
 }

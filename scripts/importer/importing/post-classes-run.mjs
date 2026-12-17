@@ -32,6 +32,7 @@ import { abilityIcon } from "./abilities.mjs";
 import { COMMUNITY_EDITION, communityClass } from "./post-classes.mjs";
 import { clergyClass, mintedSpell } from "./post-clergy.mjs";
 import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
+import { rowsSettled } from "../../equipment/weapon-rows.mjs";
 
 /** The System Compatibility Guide's row for a spell's name, or null. */
 const spellConversion = (name) => {
@@ -152,6 +153,7 @@ async function loadWorld(rows) {
  * post with a map and no held records is `{slug, error}`.
  */
 async function planAll() {
+  await rowsSettled();
   const store = worldStagingStore();
   const plans = [];
   // The notes the held posts print: a spell with no text anywhere carries what its author wrote of it.

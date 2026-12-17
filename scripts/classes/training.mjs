@@ -32,6 +32,7 @@ import { coveredUnits, grantTokens, shortcutUnits, toggledGrant, toggledUnits } 
 import { bridgeContributions } from "../equipment/abilities-bridge.mjs";
 import { pathTrainingChanges, actorPaths } from "./paths.mjs";
 import { syncClassTraining } from "./apply.mjs";
+import { rowsSettled } from "../equipment/weapon-rows.mjs";
 import { TRAINING_KEYS as KEY, trainingChanges, trainingOf, withTraining, classTrainingEffect, trainingIsBlank } from "./training-logic.mjs";
 
 /** The stamp a hand-made training effect carries instead of a class uuid. */
@@ -133,6 +134,7 @@ export async function ensureTrainingEffect(actor) {
 export async function toggleTraining(actor, group, key, { create = false, on = null } = {}) {
   if (group === "armour" && key === "shield") return toggleTraining(actor, "styles", "weaponshield", { create });
   if (!SLOT_VOCAB[group]) return false;
+  await rowsSettled();
   let effect = targetEffect(actor, group);
   if (!effect && create) effect = await ensureTrainingEffect(actor);
   if (!effect) return false;
@@ -172,6 +174,7 @@ export async function toggleTraining(actor, group, key, { create = false, on = n
  * @returns {Promise<boolean>} whether anything was written
  */
 export async function toggleTrainingShortcut(actor, id, { create = false, on = null } = {}) {
+  await rowsSettled();
   const units = shortcutUnits(id);
   if (!units.length) return false;
   let effect = targetEffect(actor, "weapons");
@@ -260,6 +263,7 @@ export async function trainingClassItemAsync(actor) {
  * document to read it from, and nothing is written then.
  */
 export async function resetTraining(actor) {
+  await rowsSettled();
   const classItem = await trainingClassItemAsync(actor);
   if (!classItem) return false;
   await syncClassTraining(actor, classItem);

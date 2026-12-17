@@ -16,8 +16,19 @@
 import { registerWeaponSource } from "../scripts/lib/weapons.mjs";
 import { registerTable, unregisterTable, PRIORITY } from "../scripts/lib/tables.mjs";
 import { librarySource } from "../scripts/equipment/weapon-source.mjs";
+import { rowsChanged } from "../scripts/equipment/weapon-rows.mjs";
+import { isRecord } from "../scripts/lib/sheet-rows.mjs";
 
-/** One row in the shape the weapon readers read. */
+/**
+ * One row in the shape the weapon readers read.
+ * @param {string} name
+ * @param {string} size
+ * @param {string} uses which of melee (`m`), ranged (`r`) and thrown (`t`) it has
+ * @param {string} damage
+ * @param {string} type
+ * @param {string} cat
+ * @param {{handy?: boolean, special?: string[], damage2h?: string, twoHandedForced?: boolean, throwable?: {kind: string}}} [extra]
+ */
 const row = (name, size, uses, damage, type, cat, extra = {}) => ({
   name,
   size,
@@ -132,4 +143,38 @@ export function useWeaponFixture() {
     registerWeaponSource(before);
     unregisterTable(LISTS.id, { priority: PRIORITY.WORLD });
   };
+}
+
+/**
+ * A minted weapon Item standing for one grid row, with the system's fields the
+ * rows are read back from (`equipment/weapon-rows.mjs` `rowOf`).
+ * @param {string} key the tail of its mint id
+ * @param {{name: string, block?: string|null, size?: string|null, melee?: boolean, missile?: boolean, thrown?: boolean, handy?: boolean, special?: string[], damage?: string, damage2h?: string, types?: string[]}} grid
+ */
+export function mintedWeapon(key, grid) {
+  const special = new Set([...(grid.special ?? []), ...(grid.thrown ? ["thrown"] : []), ...(grid.handy ? ["handy"] : [])]);
+  return {
+    id: `w-${key}`,
+    name: grid.name,
+    type: "weapon",
+    flags: { "acks-extras": { cookbook: { id: `def.weapon.${key}` }, ...(grid.block ? { weapon: { block: grid.block } } : {}) } },
+    system: {
+      melee: Boolean(grid.melee),
+      missile: Boolean(grid.missile),
+      size: grid.size ?? "na",
+      special: Object.fromEntries([...special].map((k) => [k, true])),
+      damage: { base: { formula: grid.damage ?? "", types: new Set(grid.types) }, alternate: { formula: grid.damage2h ?? "" } },
+    },
+  };
+}
+
+/**
+ * Make `grid` (`{ key: row }`) the world's minted weapons and have the rows read again.
+ * @param {Record<string, Parameters<typeof mintedWeapon>[1]>} grid
+ */
+export function mintGrid(grid) {
+  /** @type {unknown} */
+  const world = globalThis.game;
+  if (isRecord(world)) world["items"] = Object.entries(grid).map(([key, weapon]) => mintedWeapon(key, weapon));
+  rowsChanged(false);
 }

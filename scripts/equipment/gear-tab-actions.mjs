@@ -31,6 +31,7 @@ import { declareLightAction } from "./sheet.mjs";
 import { takeOut, storeIn, setConcealed, setLocked, setOpened, emptyContainer, containedIn, isContainer } from "./containers.mjs";
 import { pickLock, bashOpen, passLock } from "./locks.mjs";
 import { annotateItem } from "./api.mjs";
+import { rowsSettled } from "./weapon-rows.mjs";
 import { splitOne } from "./item-sheet/stack.mjs";
 import { isEquippable, isCurrency, isLocked, joinInTurn } from "../lib/item-model.mjs";
 import { promptDivide, promptUse } from "../lib/stack-prompt.mjs";
@@ -389,6 +390,7 @@ export const GEAR_TAB_ACTIONS = {
   },
 
   async annotateAll() {
+    await rowsSettled();
     let n = 0;
     for (const item of this.actor.items) {
       if (!isListed(this.actor, item)) continue;
