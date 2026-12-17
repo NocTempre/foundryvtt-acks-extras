@@ -36327,9 +36327,6 @@
       "count": 1
     },
     "sonarjs/regex-complexity": {
-      "count": 2
-    },
-    "unicorn/prefer-unicode-code-point-escapes": {
       "count": 1
     }
   },
