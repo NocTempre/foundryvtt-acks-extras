@@ -24,7 +24,7 @@
  */
 import { MODULE_ID } from "../lib/constants.mjs";
 import { isPrimaryGM, numOrNull } from "../lib/util.mjs";
-import { autoVerdict, ensureThrowTables, isAutoFail, rollThrow } from "../lib/throws.mjs";
+import { autoVerdict, isAutoFail, rollThrow } from "../lib/throws.mjs";
 import { tokenCentre } from "../lib/token-centre.mjs";
 import { parentUuidOf, resolvePlaceSync } from "../lib/place.mjs";
 import { patchFormation, patchFormations, getFormation, getFormations, getPartyToken, realMembers, getMemberActor, derivedMovementMode } from "./formation-model.mjs";
@@ -1283,7 +1283,6 @@ export async function rollStrayFace() {
  * nothing.
  */
 export async function rollLandNavigation(formation) {
-  await ensureThrowTables();
   const spec = landNavigationSpec(formation);
   if (!spec.throws) return { ...spec, rolled: false };
   if (spec.target == null) return { ...spec, rolled: false };

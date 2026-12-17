@@ -21,7 +21,6 @@ import { atTypeScale, makeLoc } from "../lib/util.mjs";
 import { formationSets } from "./rules.mjs";
 import { signed } from "../lib/frame-model.mjs";
 import { WatchMixin } from "../lib/watch-mixin.mjs";
-import { ensureThrowTables } from "../lib/throws.mjs";
 
 const LANG_PREFIX = "ACKS-FORMATION.traps";
 const loc = makeLoc(LANG_PREFIX);
@@ -235,7 +234,6 @@ export default class TrapbreakApp extends WatchMixin(HandlebarsApplicationMixin(
   async _prepareContext() {
     // The window opens to make an update, so it loads the trap's figures first.
     await formationSets.party.load();
-    await ensureThrowTables();
     const formation = this.formation;
     const actor = this.actor;
     const isGM = judgeDeclares();

@@ -9,10 +9,11 @@
  * owns the figure's id and setting, so this file imports it and never the
  * reverse. A reach the tables do not give stores null (`ABSENT.BLANK`): a null
  * member means "not imported", and the stored setting being null means "never
- * computed".
+ * computed". The figure carries each table's page under `cites`, so a
+ * tooltip's cite loads no table.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { LIGHTLESS_DEFAULT_TABLE, NIGHT_VISION_TABLE, SENSES_DOC, SENSES_FIGURE, SETTING_SENSE_REACH, SHADOWY_SENSES_TABLE, senseTableFigures } from "./senses.mjs";
+import { LIGHTLESS_DEFAULT_TABLE, NIGHT_VISION_TABLE, SENSES_DOC, SENSES_FIGURE, SETTING_SENSE_REACH, SHADOWY_SENSES_TABLE, senseTableCites, senseTableFigures } from "./senses.mjs";
 import { ABSENT } from "./rules/stored-figure.mjs";
 import { WorldFigure } from "./rules/world-figure.mjs";
 import { figureKeeper } from "./rules/figure-keeper.mjs";
@@ -25,11 +26,14 @@ import { figureKeeper } from "./rules/figure-keeper.mjs";
 /** @returns {SettingStore} the game's settings */
 const settingStore = () => /** @type {SettingStore} */ (/** @type {unknown} */ (game.settings));
 
+/** The stored shape's version: the keeper recomputes a figure stored at an older one once, which gives it its `cites`. */
+const FIGURE_VERSION = 3;
+
 /** The three sense reaches. */
 class SenseReachFigure extends WorldFigure {
   id = SENSES_FIGURE;
 
-  version = 2;
+  version = FIGURE_VERSION;
 
   tables = { [SENSES_DOC]: [NIGHT_VISION_TABLE, SHADOWY_SENSES_TABLE, LIGHTLESS_DEFAULT_TABLE] };
 
@@ -42,7 +46,7 @@ class SenseReachFigure extends WorldFigure {
 
   /** @override */
   computeWorld() {
-    return senseTableFigures();
+    return { ...senseTableFigures(), cites: senseTableCites() };
   }
 }
 

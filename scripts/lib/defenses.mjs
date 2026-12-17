@@ -31,7 +31,8 @@
 import { LANG_PREFIX, MODULE_ID } from "./constants.mjs";
 import { itemCite } from "./library.mjs";
 import { getMonsterExtras } from "./senses.mjs";
-import { citeOf, expectTables, optTable } from "./tables.mjs";
+import { storedWorldFigure } from "./rules/world-figure.mjs";
+import { citeOf, expectTables, inHand, optTable } from "./tables.mjs";
 import { consumedRows } from "./typed-modifiers.mjs";
 import { locOr, numOrNull } from "./util.mjs";
 
@@ -57,15 +58,41 @@ export function declareDefenseTables() {
   expectTables(DEFENSES_DOC, [RESISTANCE_TABLE]);
 }
 
-/** One figure of the resistance table, or undefined where nothing is imported. */
-const printed = (key) => optTable(DEFENSES_DOC, RESISTANCE_TABLE)?.[key];
+/** The id of the world figure that stores resistance's figures (`defenses-figure.mjs`). */
+export const DEFENSES_FIGURE = "resistance";
+
+/** The setting of that figure, `worldFigureKey(DEFENSES_FIGURE)` written out. */
+export const SETTING_RESISTANCE = "figureResistance";
+
+/** @typedef {{fraction: number | null, saveBonus: number | null, cite: string | null}} ResistanceRead the table's two figures as printed and its page, each null where not imported */
+
+/**
+ * The resistance figures read from the table itself, which the figure keeper
+ * stores. Reads the table, so it is for a caller with it in hand;
+ * `defenseFigures` is the reader at rest.
+ * @returns {ResistanceRead}
+ */
+export function resistanceTableFigures() {
+  const table = /** @type {Record<string, unknown> | null} */ (optTable(DEFENSES_DOC, RESISTANCE_TABLE));
+  return { fraction: numOrNull(table?.["fraction"]), saveBonus: numOrNull(table?.["saveBonus"]), cite: citeOf(DEFENSES_DOC, RESISTANCE_TABLE) };
+}
+
+/**
+ * The resistance figures as a reader at rest reads them: the stored figure, else the table where it is in hand (`inHand`, which starts no load), else nothing imported.
+ * @returns {ResistanceRead}
+ */
+function resistanceFigures() {
+  const stored = /** @type {ResistanceRead | null} */ (storedWorldFigure(DEFENSES_FIGURE));
+  if (stored) return stored;
+  return inHand(DEFENSES_DOC, [RESISTANCE_TABLE]) ? resistanceTableFigures() : { fraction: null, saveBonus: null, cite: null };
+}
 
 /**
  * The page the resistance figures were read from, or null when they are the
- * Judge's own or nothing is imported (`citeOf`).
+ * Judge's own or nothing is imported.
  */
 export function defenseCite() {
-  return citeOf(DEFENSES_DOC, RESISTANCE_TABLE);
+  return resistanceFigures().cite ?? null;
 }
 
 /**
@@ -78,11 +105,12 @@ export function defenseCite() {
  * @returns {{fraction: number|null, saveBonus: number|null, cite: string|null}}
  */
 export function defenseFigures() {
-  const fraction = numOrNull(printed("fraction"));
+  const read = resistanceFigures();
+  const fraction = numOrNull(read.fraction);
   return {
     fraction: fraction != null && fraction > 0 && fraction <= 1 ? fraction : null,
-    saveBonus: numOrNull(printed("saveBonus")),
-    cite: defenseCite(),
+    saveBonus: numOrNull(read.saveBonus),
+    cite: read.cite ?? null,
   };
 }
 

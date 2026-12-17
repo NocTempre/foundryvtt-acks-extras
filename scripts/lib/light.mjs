@@ -179,11 +179,31 @@ export function lightFigures(type) {
 }
 
 /**
- * The page the light table was read from, or null when it is the Judge's own
- * or nothing is registered (`citeOf`).
+ * The page the light table was read from, asked of the layers: what the figure keeper stores. A table no layer holds starts its load (`citeOf`), so a reader at rest takes `lightCite`.
+ * @returns {string | null}
+ */
+export function lightTableCite() {
+  return citeOf(LIGHT_DOC, LIGHT_TABLE);
+}
+
+/**
+ * The page the light table was read from, as the keeper stored it with the figure, or null when it is the Judge's own or nothing is registered. A figure not yet stored answers from the table where it is in hand; a cite read loads no table.
+ * @returns {string | null}
  */
 export function lightCite() {
-  return citeOf(LIGHT_DOC, LIGHT_TABLE);
+  const stored = storedWorldFigure(LIGHT_FIGURE);
+  if (stored) return storedCite(stored);
+  return tablesInHand(LIGHT_DOC, [LIGHT_TABLE]) ? lightTableCite() : null;
+}
+
+/**
+ * The light table's page the keeper stored beside the kinds, or null where the stored figure carries none.
+ * @param {object} stored
+ * @returns {string | null}
+ */
+function storedCite(stored) {
+  const cite = /** @type {{cites?: Record<string, unknown>}} */ (stored).cites?.[LIGHT_TABLE];
+  return typeof cite === "string" ? cite : null;
 }
 
 /**

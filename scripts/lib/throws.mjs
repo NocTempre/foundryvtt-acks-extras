@@ -47,7 +47,8 @@
  * edges (`attackHits`).
  */
 import { labelledTerm } from "./roll-dialog.mjs";
-import { citeOf, ensure, expectTables, optTable } from "./tables.mjs";
+import { citeOf, expectTables, inHand, optTable } from "./tables.mjs";
+import { storedWorldFigure } from "./rules/world-figure.mjs";
 import { numOrNull } from "./util.mjs";
 
 /** The registered document the natural-die figures arrive in. */
@@ -57,13 +58,13 @@ export const THROW_TABLE = "throwProse";
 /** Its table holding the size adjustment of a saving throw (RR p. 303): `{smaller, larger}`, the signed figure per category the saver is smaller and larger. */
 export const SIZE_STEP_TABLE = "sizeStep";
 
-/**
- * Loads the two throws tables a natural-die edge or a size step reads. An async
- * roll awaits it before it reads `isAutoFail`, `isAutoSucceed`, `dieFloor` or
- * `throwFigures`, which answer from what is held. Never rejects.
- * @returns {Promise<void>}
- */
-export const ensureThrowTables = () => ensure(THROWS_DOC, [THROW_TABLE, SIZE_STEP_TABLE]);
+/** The id of the world figure that stores the throws' figures (`throws-figure.mjs`). */
+export const THROWS_FIGURE = "throwEdges";
+
+/** The setting of that figure, `worldFigureKey(THROWS_FIGURE)` written out. */
+export const SETTING_THROW_EDGES = "figureThrowEdges";
+
+/** @typedef {{autoFailMax: number | null, autoSucceedMin: number | null, smaller: number | null, larger: number | null, cites: {throwProse: string | null, sizeStep: string | null}}} ThrowEdges the figures as the tables print them, each null where not imported */
 
 /** Declare the throws table, so an import names it as missing until it lands. */
 export function declareThrowTables() {
@@ -74,11 +75,33 @@ export function declareThrowTables() {
 const D20_FACES = 20;
 
 /**
- * One stored figure, or undefined where nothing is imported.
- * @param {string} key
- * @returns {unknown}
+ * The figures read from the throws tables themselves, which the figure keeper
+ * stores: the natural-die edges, the size step and each table's page. Reads the
+ * tables, so it is for a caller with them in hand; `edges` is the reader at rest.
+ * @returns {ThrowEdges}
  */
-const printed = (key) => /** @type {Record<string, unknown> | null} */ (optTable(THROWS_DOC, THROW_TABLE))?.[key];
+export function throwTableFigures() {
+  const prose = /** @type {Record<string, unknown> | null} */ (optTable(THROWS_DOC, THROW_TABLE));
+  const step = /** @type {Record<string, unknown> | null} */ (optTable(THROWS_DOC, SIZE_STEP_TABLE));
+  return {
+    autoFailMax: numOrNull(prose?.["autoFailMax"]),
+    autoSucceedMin: numOrNull(prose?.["autoSucceedMin"]),
+    smaller: numOrNull(step?.["smaller"]),
+    larger: numOrNull(step?.["larger"]),
+    cites: { throwProse: citeOf(THROWS_DOC, THROW_TABLE), sizeStep: citeOf(THROWS_DOC, SIZE_STEP_TABLE) },
+  };
+}
+
+/**
+ * The throws' figures as a reader at rest reads them: the stored figure, else the tables where they are in hand (`inHand`, which starts no load), else nothing imported.
+ * @returns {ThrowEdges}
+ */
+function edges() {
+  const stored = /** @type {ThrowEdges | null} */ (storedWorldFigure(THROWS_FIGURE));
+  if (stored) return stored;
+  if (inHand(THROWS_DOC, [THROW_TABLE, SIZE_STEP_TABLE])) return throwTableFigures();
+  return { autoFailMax: null, autoSucceedMin: null, smaller: null, larger: null, cites: { throwProse: null, sizeStep: null } };
+}
 
 /**
  * A whole number at or above `min`, else null.
@@ -96,7 +119,7 @@ function whole(v, min) {
  * nothing is imported (`citeOf`).
  */
 export function throwsCite() {
-  return citeOf(THROWS_DOC, THROW_TABLE);
+  return edges().cites.throwProse;
 }
 
 /**
@@ -110,8 +133,9 @@ export function throwsCite() {
  * @returns {{failMax: number|null, succeedMin: number|null, cite: string|null}}
  */
 export function throwFigures() {
-  const failMax = whole(printed("autoFailMax"), 0);
-  const succeedMin = whole(printed("autoSucceedMin"), 1);
+  const { autoFailMax, autoSucceedMin } = edges();
+  const failMax = whole(autoFailMax, 0);
+  const succeedMin = whole(autoSucceedMin, 1);
   const contradict = failMax != null && succeedMin != null && succeedMin <= failMax;
   return {
     failMax: contradict ? null : failMax,
@@ -132,14 +156,14 @@ export function throwFigures() {
  * @returns {{step: number|null, cite: string|null}}
  */
 export function sizeStep() {
-  const table = /** @type {{smaller?: unknown, larger?: unknown} | null} */ (optTable(THROWS_DOC, SIZE_STEP_TABLE));
-  const penalty = numOrNull(table?.smaller);
-  const bonus = numOrNull(table?.larger);
+  const { smaller, larger, cites } = edges();
+  const penalty = numOrNull(smaller);
+  const bonus = numOrNull(larger);
   const fromPenalty = penalty != null && penalty < 0 ? whole(-penalty, 1) : null;
   const fromBonus = bonus != null && bonus > 0 ? whole(bonus, 1) : null;
   const contradict = (penalty != null && fromPenalty == null) || (bonus != null && fromBonus == null)
     || (fromPenalty != null && fromBonus != null && fromPenalty !== fromBonus);
-  return { step: contradict ? null : fromPenalty ?? fromBonus, cite: citeOf(THROWS_DOC, SIZE_STEP_TABLE) };
+  return { step: contradict ? null : fromPenalty ?? fromBonus, cite: cites.sizeStep };
 }
 
 /**
@@ -178,9 +202,6 @@ export function naturalOf(roll) {
  * caller rolling a figure it does not hold is the bug, never a silent zero). A
  * figure is written as given, unrounded.
  *
- * The natural die's edges are loaded first (`ensureThrowTables`), so the caller's
- * `autoVerdict` after the roll reads them.
- *
  * @param {object} [opts]
  * @param {string} [opts.formula]  the die and any term the caller already wrote; the d20 throw's die (`attackDie`) by default, so a caller rolling anything else names it
  * @param {Array<number|string|null|undefined|{value: number|string|null|undefined, label?: string}>} [opts.parts]
@@ -188,7 +209,6 @@ export function naturalOf(roll) {
  * @returns {Promise<{roll: Roll.Evaluated<Roll<Record<string, unknown>>>,natural: number|null, total: number}>} `roll` is what `evaluate()` resolved to
  */
 export async function rollThrow({ formula = attackDie(), parts = [], data = {} } = {}) {
-  await ensureThrowTables();
   let written = formula;
   for (const part of parts) {
     const { value, label } = part !== null && typeof part === "object" ? part : { value: part, label: undefined };

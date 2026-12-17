@@ -15,7 +15,7 @@
 import { LOAD6_KEY, MODULE_ID } from "./constants.mjs";
 import { netNumericChange } from "./effect-scan.mjs";
 import { heldNetAt } from "./patches/prepared-changes.mjs";
-import { ACTOR_TYPE } from "./vocab.mjs";
+import { ACTOR_TYPE, originOf, storedCarry } from "./vocab.mjs";
 import {
   STONE,
   capacityOf,
@@ -25,7 +25,7 @@ import {
 } from "./item-model.mjs";
 import { riderOf } from "./mount.mjs";
 import { bodyCount } from "./group-logic.mjs";
-import { expectTables, getDoc, hasDoc, optOrigin } from "./tables.mjs";
+import { expectTables, getDoc, hasDoc, inHand, optOrigin } from "./tables.mjs";
 import { loadRule, loadStanding } from "./load-rule.mjs";
 import { speedMath, subjectOf } from "./conditions.mjs";
 import { positiveFigure, tenths } from "./util.mjs";
@@ -93,12 +93,29 @@ export function declareCapacityTables() {
 }
 
 /**
- * A man-sized body's weight in sixths of a stone from the `capacity` table; null when none is imported.
+ * A man-sized body's weight in stone read from the `capacity` table; null when none is imported. Reads the table, so it is for a caller with it in hand.
+ * @returns {number | null}
+ */
+function tableStone() {
+  if (!hasDoc(CAPACITY_DOC)) return null;
+  return positiveFigure(recordOf(recordOf(getDoc(CAPACITY_DOC).tables)[RIDER_BODY_TABLE])["stone"]);
+}
+
+/**
+ * The man-sized body's weight read from its table, with where it came from: what the figure keeper stores in the carry figure (`carry-figure.mjs`). Reads the table, so it is for a caller with it in hand.
+ * @returns {{stone: number | null, origin: import("./vocab.mjs").FigureOrigin}}
+ */
+export function riderBodyTableFigure() {
+  const stone = tableStone();
+  return { stone, origin: optOrigin(CAPACITY_DOC, RIDER_BODY_TABLE, stone !== null) };
+}
+
+/**
+ * A man-sized body's weight in sixths of a stone: the stored carry figure, else the `capacity` table where it is in hand (`inHand`, which starts no load); null when none is imported.
  * @returns {number | null}
  */
 export function riderBody6() {
-  if (!hasDoc(CAPACITY_DOC)) return null;
-  const stone = positiveFigure(recordOf(recordOf(getDoc(CAPACITY_DOC).tables)[RIDER_BODY_TABLE])["stone"]);
+  const stone = inHand(CAPACITY_DOC, [RIDER_BODY_TABLE]) ? tableStone() : positiveFigure(storedCarry(RIDER_BODY_TABLE)?.["stone"]);
   return stone === null ? null : stone * STONE;
 }
 
@@ -107,6 +124,7 @@ export function riderBody6() {
  * @returns {{state: "override"|"imported"|"missing", cite: string|null}}
  */
 export function riderBodySource() {
+  if (!inHand(CAPACITY_DOC, [RIDER_BODY_TABLE])) return originOf(storedCarry(RIDER_BODY_TABLE)?.["origin"]);
   return optOrigin(CAPACITY_DOC, RIDER_BODY_TABLE, riderBody6() !== null);
 }
 

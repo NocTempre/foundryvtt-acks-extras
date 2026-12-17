@@ -22,12 +22,19 @@
  */
 import { CIRCUMSTANCE } from "./vocab.mjs";
 import { isRecord } from "./sheet-rows.mjs";
-import { citeOf, expectTables, optTable } from "./tables.mjs";
+import { citeOf, expectTables, inHand, optTable } from "./tables.mjs";
+import { storedWorldFigure } from "./rules/world-figure.mjs";
 
 /** The document the Disguise figures arrive in. */
 export const DISGUISE_DOC = "disguise";
 /** Its one table of four figures. */
 export const DISGUISE_TABLE = "disguiseProse";
+
+/** The id of the world figure that stores the Disguise figures (`disguise-figure.mjs`). */
+export const DISGUISE_FIGURE = "disguiseRule";
+
+/** The setting of that figure, `worldFigureKey(DISGUISE_FIGURE)` written out. */
+export const SETTING_DISGUISE_RULE = "figureDisguiseRule";
 
 /** The proficiency a Disguise entry is read on. */
 const DISGUISE_REF = "kw:disguise";
@@ -49,13 +56,15 @@ function figure(v) {
 /** @typedef {{personaBonus: number|null, differencePenalty: number|null, seeTarget: number|null, seePerRank: number|null, cite: string|null}} DisguiseRule */
 
 /**
- * The imported Disguise figures, each null until read and read as unknown where
- * it is not a whole number. Null where the table is not imported. `cite` is the
- * page the row was read from, or null for a Judge's own override.
+ * The Disguise figures read from the table itself, which the figure keeper
+ * stores: each null until read and read as unknown where it is not a whole
+ * number, the whole null where the table is not imported. `cite` is the page the
+ * row was read from, or null for a Judge's own override. Reads the table, so it
+ * is for a caller with it in hand; `disguiseRule` is the reader at rest.
  *
  * @returns {DisguiseRule|null}
  */
-export function disguiseRule() {
+export function disguiseTableRule() {
   const table = optTable(DISGUISE_DOC, DISGUISE_TABLE);
   if (!isRecord(table)) return null;
   return {
@@ -65,6 +74,19 @@ export function disguiseRule() {
     seePerRank: figure(table["seePerRank"]),
     cite: citeOf(DISGUISE_DOC, DISGUISE_TABLE),
   };
+}
+
+/**
+ * The imported Disguise figures as a reader at rest reads them: the stored
+ * figure, else the table where it is in hand (`inHand`, which starts no load),
+ * else null, as where the table is not imported.
+ *
+ * @returns {DisguiseRule|null}
+ */
+export function disguiseRule() {
+  const stored = /** @type {{rule: DisguiseRule | null} | null} */ (storedWorldFigure(DISGUISE_FIGURE));
+  if (stored) return stored.rule ?? null;
+  return inHand(DISGUISE_DOC, [DISGUISE_TABLE]) ? disguiseTableRule() : null;
 }
 
 /**

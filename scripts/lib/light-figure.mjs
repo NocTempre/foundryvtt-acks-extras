@@ -8,10 +8,11 @@
  * for that registration alone. `light.mjs` owns the figure's id and setting, so
  * this file imports it and never the reverse. A kind the table does not give
  * stores nulls (`ABSENT.BLANK`): a null member means "not imported", and the
- * stored setting being null means "never computed".
+ * stored setting being null means "never computed". The figure carries the
+ * table's page under `cites`, so a tooltip's cite loads no table.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { LIGHT_DOC, LIGHT_FIGURE, LIGHT_KINDS, LIGHT_TABLE, SETTING_LIGHT_KINDS, lightTableFigures } from "./light.mjs";
+import { LIGHT_DOC, LIGHT_FIGURE, LIGHT_KINDS, LIGHT_TABLE, SETTING_LIGHT_KINDS, lightTableCite, lightTableFigures } from "./light.mjs";
 import { ABSENT } from "./rules/stored-figure.mjs";
 import { WorldFigure } from "./rules/world-figure.mjs";
 import { figureKeeper } from "./rules/figure-keeper.mjs";
@@ -24,11 +25,14 @@ import { figureKeeper } from "./rules/figure-keeper.mjs";
 /** @returns {SettingStore} the game's settings */
 const settingStore = () => /** @type {SettingStore} */ (/** @type {unknown} */ (game.settings));
 
+/** The stored shape's version: the keeper recomputes a figure stored at an older one once, which gives it its `cites`. */
+const FIGURE_VERSION = 3;
+
 /** The light figure of every kind. */
 class LightKindsFigure extends WorldFigure {
   id = LIGHT_FIGURE;
 
-  version = 2;
+  version = FIGURE_VERSION;
 
   tables = { [LIGHT_DOC]: [LIGHT_TABLE] };
 
@@ -41,7 +45,7 @@ class LightKindsFigure extends WorldFigure {
 
   /** @override */
   computeWorld() {
-    return Object.fromEntries(LIGHT_KINDS.map((kind) => [kind, lightTableFigures(kind)]));
+    return { ...Object.fromEntries(LIGHT_KINDS.map((kind) => [kind, lightTableFigures(kind)])), cites: { [LIGHT_TABLE]: lightTableCite() } };
   }
 }
 

@@ -147,16 +147,35 @@ export function lightlessDefaultRange() {
   return senseFigure("defaultReach");
 }
 
+/** @typedef {"night"|"shadowy"|"lightless"} SenseName */
+
+/** Each sense's table. */
+const SENSE_CITE_TABLES = Object.freeze({ night: NIGHT_VISION_TABLE, shadowy: SHADOWY_SENSES_TABLE, lightless: LIGHTLESS_DEFAULT_TABLE });
+
 /**
- * The page a senses table was read from, or null when it is the Judge's own
- * or nothing is registered (`citeOf`).
- * @param {"night"|"shadowy"|"lightless"} sense
+ * The page each senses table was read from, asked of the layers: what the figure keeper stores, keyed by sense. A table no layer holds starts its load (`citeOf`), so a reader at rest takes `senseCite`.
+ * @returns {Record<SenseName, string | null>}
+ */
+export function senseTableCites() {
+  return {
+    night: citeOf(SENSES_DOC, NIGHT_VISION_TABLE),
+    shadowy: citeOf(SENSES_DOC, SHADOWY_SENSES_TABLE),
+    lightless: citeOf(SENSES_DOC, LIGHTLESS_DEFAULT_TABLE),
+  };
+}
+
+/**
+ * The page a senses table was read from, as the keeper stored it with the figure, or null when it is the Judge's own or nothing is registered. A figure not yet stored answers from the table where it is in hand; a cite read loads no table.
+ * @param {SenseName} sense
  * @returns {string | null}
  */
 export function senseCite(sense) {
-  if (sense === "night") return citeOf(SENSES_DOC, NIGHT_VISION_TABLE);
-  if (sense === "lightless") return citeOf(SENSES_DOC, LIGHTLESS_DEFAULT_TABLE);
-  return citeOf(SENSES_DOC, SHADOWY_SENSES_TABLE);
+  const stored = storedWorldFigure(SENSES_FIGURE);
+  if (stored) {
+    const cite = /** @type {{cites?: Record<string, unknown>}} */ (stored).cites?.[sense];
+    return typeof cite === "string" ? cite : null;
+  }
+  return inHand(SENSES_DOC, [SENSE_CITE_TABLES[sense]]) ? senseTableCites()[sense] : null;
 }
 
 /** The monsters feature's flag scope, holding the `MonsterExtras` stat block. */

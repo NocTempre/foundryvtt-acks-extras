@@ -16,7 +16,8 @@
  */
 
 // Pure modules only, so this file stays Node-importable.
-import { expectTables, getDoc, hasDoc, optOrigin } from "./tables.mjs";
+import { expectTables, getDoc, hasDoc, inHand, optOrigin } from "./tables.mjs";
+import { storedWorldFigure } from "./rules/world-figure.mjs";
 import { cookbookId } from "./library.mjs";
 import { foldName } from "./name-match.mjs";
 import { CONDITIONS, conditionLabel } from "./conditions.mjs";
@@ -1754,6 +1755,37 @@ export const WEAR_SLOTS_DOC = "wearSlots";
 /** Its table holding how many magic rings one wearer benefits from: `{capacity}`. */
 export const RING_CAPACITY_TABLE = "ringCapacity";
 
+/** The id of the world figure that stores the carry figures: the man-sized body's weight (`capacity.mjs`), the ring capacity and the retrieval words (`carry-figure.mjs`). */
+export const CARRY_FIGURE = "carryRules";
+
+/** The setting of that figure, `worldFigureKey(CARRY_FIGURE)` written out. */
+export const SETTING_CARRY_RULES = "figureCarryRules";
+
+/** @typedef {{state: "override"|"imported"|"missing", cite: string|null}} FigureOrigin where a figure came from (`optOrigin`'s answer) */
+
+/**
+ * One table's members of the stored carry figure, or null while the figure is not stored.
+ * @param {string} table
+ * @returns {Record<string, unknown> | null}
+ */
+export function storedCarry(table) {
+  const stored = storedWorldFigure(CARRY_FIGURE);
+  const members = isRecord(stored) ? stored[table] : undefined;
+  return isRecord(members) ? members : null;
+}
+
+/**
+ * A stored origin as `optOrigin` answers it, missing where it is not one.
+ * @param {unknown} value
+ * @returns {FigureOrigin}
+ */
+export function originOf(value) {
+  if (!isRecord(value)) return { state: "missing", cite: null };
+  const { state, cite } = value;
+  const known = state === "override" || state === "imported" ? state : "missing";
+  return { state: known, cite: known === "imported" && typeof cite === "string" ? cite : null };
+}
+
 /**
  * Declare the wear-slot tables, so an import names them as missing until they
  * land. The id is a literal because the validate gates read this call from source.
@@ -1827,16 +1859,43 @@ const slotSpec = (key) => (key ? /** @type {Record<string, WearSlot | undefined>
 export const isWearSlot = (key) => Boolean(slotSpec(key));
 
 /**
- * One imported slot figure as a whole number above zero, or null for anything not read.
+ * A whole number above zero, or null for anything not read.
+ * @param {unknown} raw
+ * @returns {number | null}
+ */
+function positiveWhole(raw) {
+  const n = Number(raw);
+  return raw != null && raw !== "" && Number.isInteger(n) && n > 0 ? n : null;
+}
+
+/**
+ * One slot figure read from its table, or null where it is not imported. Reads a table, so it is for a caller with it in hand.
  * @param {{table: string, key: string}} spec
  * @returns {number | null}
  */
-function importedCapacity({ table, key }) {
+function tableCapacity({ table, key }) {
   if (!hasDoc(WEAR_SLOTS_DOC)) return null;
   const rows = getDoc(WEAR_SLOTS_DOC).tables?.[table];
-  const raw = isRecord(rows) ? rows[key] : undefined;
-  const n = Number(raw);
-  return raw != null && raw !== "" && Number.isInteger(n) && n > 0 ? n : null;
+  return positiveWhole(isRecord(rows) ? rows[key] : undefined);
+}
+
+/**
+ * The ring capacity read from its table, with where it came from: what the figure keeper stores. Reads the table, so it is for a caller with it in hand.
+ * @returns {{capacity: number | null, origin: FigureOrigin}}
+ */
+export function ringCapacityTableFigure() {
+  const capacity = tableCapacity({ table: RING_CAPACITY_TABLE, key: "capacity" });
+  return { capacity, origin: optOrigin(WEAR_SLOTS_DOC, RING_CAPACITY_TABLE, capacity !== null) };
+}
+
+/**
+ * One imported slot figure as a whole number above zero, or null for anything not read. The table where it is in hand, else the stored carry figure: a figure the loadout's own stored figure derives from reads the table first, since the keeper orders no two figures.
+ * @param {{table: string, key: string}} spec
+ * @returns {number | null}
+ */
+function importedCapacity(spec) {
+  if (inHand(WEAR_SLOTS_DOC, [spec.table])) return tableCapacity(spec);
+  return positiveWhole(storedCarry(spec.table)?.[spec.key]);
 }
 
 /**
@@ -1863,6 +1922,7 @@ export const slotCapacity = (key) => {
 export function slotCapacitySource(key) {
   const spec = slotSpec(key)?.imported;
   if (!spec) return null;
+  if (!inHand(WEAR_SLOTS_DOC, [spec.table])) return originOf(storedCarry(spec.table)?.["origin"]);
   return optOrigin(WEAR_SLOTS_DOC, spec.table, importedCapacity(spec) !== null);
 }
 
@@ -1883,14 +1943,33 @@ export function declareGearAccessTables() {
 }
 
 /**
- * The imported carrier words of one retrieval side, folded for matching; empty where not read.
+ * One retrieval side's listed carrier words read from the table, unfolded; empty where not read. Reads the table, so it is for a caller with it in hand.
+ * @param {"free" | "action"} kind
+ * @returns {unknown[]}
+ */
+function tableSide(kind) {
+  if (!hasDoc(GEAR_ACCESS_DOC)) return [];
+  const sides = getDoc(GEAR_ACCESS_DOC).tables?.[RETRIEVAL_TABLE];
+  const list = isRecord(sides) ? sides[kind] : undefined;
+  return Array.isArray(list) ? list : [];
+}
+
+/**
+ * The carrier words of each retrieval side as the table lists them, with where they came from: what the figure keeper stores. Reads the table, so it is for a caller with it in hand.
+ * @returns {{free: unknown[], action: unknown[], origin: FigureOrigin}}
+ */
+export function retrievalTableFigure() {
+  const [free, action] = [tableSide("free"), tableSide("action")];
+  return { free, action, origin: optOrigin(GEAR_ACCESS_DOC, RETRIEVAL_TABLE, free.length > 0 || action.length > 0) };
+}
+
+/**
+ * The imported carrier words of one retrieval side, folded for matching; empty where not read. The table where it is in hand, else the stored carry figure.
  * @param {"free" | "action"} kind
  * @returns {string[]}
  */
 function retrievalWords(kind) {
-  if (!hasDoc(GEAR_ACCESS_DOC)) return [];
-  const sides = getDoc(GEAR_ACCESS_DOC).tables?.[RETRIEVAL_TABLE];
-  const list = isRecord(sides) ? sides[kind] : undefined;
+  const list = inHand(GEAR_ACCESS_DOC, [RETRIEVAL_TABLE]) ? tableSide(kind) : storedCarry(RETRIEVAL_TABLE)?.[kind];
   return Array.isArray(list) ? list.map((w) => slug(typeof w === "string" || typeof w === "number" ? w : null)).filter(Boolean) : [];
 }
 
@@ -1914,6 +1993,7 @@ export function retrievalAccess(name) {
  * @returns {{state: "override"|"imported"|"missing", cite: string|null}}
  */
 export function retrievalAccessSource() {
+  if (!inHand(GEAR_ACCESS_DOC, [RETRIEVAL_TABLE])) return originOf(storedCarry(RETRIEVAL_TABLE)?.["origin"]);
   return optOrigin(GEAR_ACCESS_DOC, RETRIEVAL_TABLE, retrievalWords("free").length > 0 || retrievalWords("action").length > 0);
 }
 

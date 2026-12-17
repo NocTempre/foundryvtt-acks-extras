@@ -24,7 +24,7 @@ import { conditionNameKey, rollMath, subjectOf } from "./conditions.mjs";
 import { saveKindOf } from "./actor-compat.mjs";
 import { actorDefenses, defenseFigures, defenseSaveParts } from "./defenses.mjs";
 import { CONDITION_STEP_KEYS, conditionSteps, ownSaveParts, saveModParts, stepLabel, sumSteps } from "./roll-mods.mjs";
-import { attackDie, autoVerdict, ensureThrowTables, naturalOf, rollThrow } from "./throws.mjs";
+import { attackDie, autoVerdict, naturalOf, rollThrow } from "./throws.mjs";
 import { locOr } from "./util.mjs";
 import { ACTOR_TYPE } from "./vocab.mjs";
 import { abilityMod, enteredScore } from "./actor-read.mjs";
@@ -311,7 +311,6 @@ export async function saveThrow(actor, save, { roll = null, ...options } = {}) {
   /** @type {{roll: object | null, natural: number | null, total: number}} */
   let thrown;
   if (roll) {
-    await ensureThrowTables();
     const made = await roll(spec.formula);
     thrown = { roll: made ?? null, natural: naturalOf(made ?? null), total: Number(made?.total) };
   } else {
