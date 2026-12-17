@@ -547,12 +547,6 @@ class TokenSightFigure extends StoredFigure {
 /** The token sight figure, registered with the keeper. */
 figureKeeper.register(new TokenSightFigure());
 
-/** Re-sync every scene's tokens, one scene after another: the primary GM's answer to a moved table. */
-export async function syncWorldTokens() {
-  if (!isPrimaryGM() || !enabled()) return;
-  for (const scene of game.scenes ?? []) if (scene.tokens.size) await syncSceneTokens(scene);
-}
-
 /**
  * Re-sync only the creatures whose sight depends on the light AROUND them.
  *
