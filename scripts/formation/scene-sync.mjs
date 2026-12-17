@@ -364,11 +364,11 @@ let repeat = false;
  * Sweeps are COALESCED, never concurrent: a request arriving mid-sweep is
  * absorbed and replayed once at the end, so a caller still awaits a sweep that
  * saw its own change. See docs/formation/DECISIONS.md, "2026-08-20 — Environment sweeps coalesce, and a vanished target is not a fault".
- * Reads no rules document: the column's frontage is the stored figure
- * (`at-rest.mjs`), so a sweep at ready loads no table. Until that figure is
- * known (`columnSpacingKnown`) it sweeps nothing, since fog, light and vision
- * written from an unspaced column would stand until the next sweep; the
- * figure's own setting hook sweeps again when it is stored.
+ * Reads no rules document: the column's frontage is the figure the party actor
+ * stores (`at-rest.mjs`), so a sweep at ready loads no table. A party whose
+ * figure is not known (`columnSpacingKnown`) is left out, since fog, light and
+ * vision written from an unspaced column would stand until the next sweep; the
+ * actor's own update hook sweeps again when the figure is stored.
  */
 export async function syncEnvironments() {
   if (inFlight) {
@@ -389,8 +389,8 @@ export async function syncEnvironments() {
 }
 
 async function runEnvironmentSync() {
-  if (!game.user.isGM || !columnSpacingKnown()) return;
-  const formations = Object.values(getFormations());
+  if (!game.user.isGM) return;
+  const formations = Object.values(getFormations()).filter((formation) => columnSpacingKnown(formation));
 
   /**
    * Run one sweep step, fault-isolated: a failing step costs only itself. See

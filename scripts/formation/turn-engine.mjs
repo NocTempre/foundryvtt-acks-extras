@@ -488,7 +488,7 @@ async function onTurnCompleted(formation, notes, resting) {
     }
   } else {
     formation.clock.turnsSinceRest += 1;
-    const restEvery = restInterval();
+    const restEvery = restInterval(formation);
     if (restEvery != null && formation.clock.turnsSinceRest > restEvery && !formation.clock.winded) {
       formation.clock.winded = true;
       notes.push({ type: "bad", text: loc("chat.becameWinded") });
@@ -645,7 +645,7 @@ async function postTurnCard(formation, n, { resting, reason, notes }) {
   if (formation.clock.winded) {
     html += `<li class="bad">${loc("chat.windedStatus")}</li>`;
   } else if (!resting && restEnforced()) {
-    html += `<li>${loc("chat.restStatus", { n: rest, max: restInterval() ?? "?" })}</li>`;
+    html += `<li>${loc("chat.restStatus", { n: rest, max: restInterval(formation) ?? "?" })}</li>`;
   }
   if (isHurried(formation)) html += `<li class="warn">${loc("chat.hurriedStatus")}</li>`;
   for (const light of litLights) {

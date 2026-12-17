@@ -697,7 +697,8 @@ services.register("ruledata-import", {
 registerTable({ id: FORMATION_DOC_ID, tables: { restProse: raw.restProse } }, { priority: PRIORITY.SAMPLE });
 check("a sample alone is not an import", (await applyFormationImport()).assembled.length === 0 && writes.length === 0);
 unregisterTable(FORMATION_DOC_ID);
-check("nothing registered reads as no rest owed", restInterval() === null);
+globalThis.game = { actors: new Map([["partyStoring", { flags: { "acks-extras": { atRest: { restInterval: 4 } } } }]]) };
+check("a party that stores no figure reads as no rest owed", restInterval({ actorId: "none" }) === null && restInterval(null) === null);
 eq("nor any carried-body figure", carriedBody(), { stone: null, gearShare: null });
 
 const cites = { swimmingProse: extractionCite(extractions.swimmingProse), restProse: extractionCite(extractions.restProse) };
@@ -713,7 +714,7 @@ check("each engine table cites the page its window was read from",
 check("the layer read back is the written one", getLayer(FORMATION_DOC_ID, PRIORITY.WORLD)?.tables?.restInterval === 4);
 
 /* --- the readers, priced by what was imported ------------------------------ */
-check("the rest interval reads through", restInterval() === 4);
+check("the rest interval is the one the party actor stores", restInterval({ actorId: "partyStoring" }) === 4);
 check("the rescue load: the body whole and its kit's share", near(rescueStone(6), 9.25 + 6 * (2 / 3)));
 check("a swimmer's pace is the imported share of it", near(swimSpeed(90), 30));
 eq("the imported sizes read back in printed order", waterPenaltySteps(), [6, 11]);
@@ -772,7 +773,7 @@ globalThis.game = {
     get: (scope, key) => settings.get(`${scope}.${key}`),
     set: async (scope, key, value) => settings.set(`${scope}.${key}`, foundry.utils.deepClone(value)),
   },
-  actors: new Map(),
+  actors: new Map([["partyStoring", { flags: { "acks-extras": { atRest: { restInterval: 4 } } } }]]),
   time: { worldTime: 0, advance: async () => {} },
 };
 
@@ -926,18 +927,21 @@ const windedMarks = () => walker.effects.filter((e) => e.getFlag("acks-extras", 
 settings.set("acks-extras.encounterEvery", 0);
 settings.set("acks-extras.formations", {
   [FID]: {
-    id: FID, name: "Probe", members: [{ actorId: walker.id }], lights: [], spells: [],
+    id: FID, name: "Probe", actorId: "partyStoring", members: [{ actorId: walker.id }], lights: [], spells: [],
     clock: { turnsTotal: 0, turnsSinceRest: 0, encounterCounter: 0, roundsPartial: 0, winded: false },
   },
 });
 
 unregisterTable(FORMATION_DOC_ID);
+const storedByParty = game.actors.get("partyStoring").flags["acks-extras"].atRest;
+storedByParty.restInterval = null;
 await advanceTurns(getFormation(FID), 9);
 check("with no interval imported the clock counts and asks for no rest", clockOf().turnsSinceRest === 9 && !clockOf().winded);
 await advanceTurns(getFormation(FID), 1, { resting: true });
 
 registerTable({ id: FORMATION_DOC_ID, tables: raw }, { priority: PRIORITY.WORLD });
 await applyFormationImport();
+storedByParty.restInterval = 4;
 await advanceTurns(getFormation(FID), 4);
 check("the imported interval itself is not yet winded", !clockOf().winded && windedMarks() === 0);
 await advanceTurns(getFormation(FID), 1);

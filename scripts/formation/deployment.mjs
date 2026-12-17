@@ -265,9 +265,9 @@ export async function deployMembers(formation, { members = formation.members, de
  * footprint is a cell, so it takes the nearest cell corner; an unspaced column
  * stands them on cells and the token's own corner is the anchor.
  */
-function settledAnchor(token, scene) {
+function settledAnchor(token, scene, formation) {
   const gs = Number(scene?.grid?.size);
-  if (!columnSpacing(scene) || !(gs > 0)) return { x: token.x, y: token.y };
+  if (!columnSpacing(scene, formation) || !(gs > 0)) return { x: token.x, y: token.y };
   return { x: Math.round(token.x / gs) * gs, y: Math.round(token.y / gs) * gs };
 }
 
@@ -311,7 +311,7 @@ export async function recallMembers(formation, { members = formation.members } =
     delete member.detached;
     // The party re-forms where its people actually stood, on its own scene.
     const here = bodies.find((t) => t.parent?.id === scene?.id);
-    if (!anchor && here) anchor = settledAnchor(here, scene);
+    if (!anchor && here) anchor = settledAnchor(here, scene, formation);
     if (wasStack) {
       const actor = getMemberActor(member);
       if (!actor) continue; // the stack's sheet is gone; the marker is cleared regardless

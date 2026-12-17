@@ -19,7 +19,8 @@
  * client, asked by user when the pressing Judge is another one.
  */
 import { FORMATION_DOC, MODULE_ID, REST_PROMPT_FLAG, SETTING_REST_REQUIRED, restDueFor, restInterval } from "./constants.mjs";
-import { AT_REST_SETTINGS } from "./at-rest.mjs";
+import { atRestChanged } from "./at-rest.mjs";
+import { LIGHT_SENSE_SETTINGS } from "../lib/token-sync.mjs";
 import { SETTING_FORMATIONS, getFormation, getFormations, getMemberActor, hasEndurance, isDown, realMembers } from "./formation-model.mjs";
 import { travelOf } from "./travel.mjs";
 import { memberBlock } from "./turn-plan-logic.mjs";
@@ -58,7 +59,7 @@ function wantedFor(formation) {
     mode: travelOf(formation).mode,
     inCombat: Boolean(formation.combat?.active),
     moved: Boolean(formation.clock?.movedThisTurn),
-    due: restDueFor(formation.clock),
+    due: restDueFor(formation),
   });
 }
 
@@ -237,7 +238,7 @@ export class RestPromptApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const formation = this.formation;
     const judge = game.user.isGM;
     const clock = formation?.clock ?? {};
-    const max = restInterval();
+    const max = restInterval(formation);
     const cite = game.i18n.localize("ACKS-FORMATION.strip.tip.refRest");
     const rows = formation ? this.#rows(formation) : [];
     const view = rows.map((row) => {
@@ -374,12 +375,12 @@ export function installRestPrompt() {
   // The first check runs from a hook with no entry to load the formation's tables at: it reads what is held and runs again when they land.
   const soon = foundry.utils.debounce(() => peeking(evaluateRestPrompts), SETTLE_MS);
   const onSetting = (setting) => {
-    if (setting?.key === `${MODULE_ID}.${SETTING_FORMATIONS}` || setting?.key === `${MODULE_ID}.${SETTING_REST_REQUIRED}` || AT_REST_SETTINGS.includes(setting?.key)) soon();
+    if (setting?.key === `${MODULE_ID}.${SETTING_FORMATIONS}` || setting?.key === `${MODULE_ID}.${SETTING_REST_REQUIRED}` || LIGHT_SENSE_SETTINGS.includes(setting?.key)) soon();
   };
   Hooks.on("createSetting", onSetting);
   Hooks.on("updateSetting", onSetting);
   Hooks.on("updateActor", (_actor, changes) => {
-    if (foundry.utils.hasProperty(changes, `flags.${MODULE_ID}`) || foundry.utils.hasProperty(changes, "ownership") || foundry.utils.hasProperty(changes, "system.hp")) soon();
+    if (atRestChanged(changes) || foundry.utils.hasProperty(changes, `flags.${MODULE_ID}`) || foundry.utils.hasProperty(changes, "ownership") || foundry.utils.hasProperty(changes, "system.hp")) soon();
   });
   Hooks.on("userConnected", soon);
   onTablesChanged(soon);

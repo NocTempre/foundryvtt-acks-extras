@@ -22,7 +22,7 @@ import {
 import { holdsAbility } from "./ability-bridge.mjs";
 import { SUMMON_COPY_FLAG, isTemporaryAlly, summonOfData } from "../lib/summons-logic.mjs";
 import { KEEP_HIT_POINTS_OPTION } from "../lib/constants.mjs";
-import { atRestFormationKnown } from "./at-rest.mjs";
+import { atRestKnown } from "./at-rest.mjs";
 import { bodyCount, isGroupActor } from "../lib/group-logic.mjs";
 import { bodyDown, tokenHasStatus, tokenHitPoints } from "../lib/hp-logic.mjs";
 import { canSeeInDark } from "../lib/senses.mjs";
@@ -1923,13 +1923,13 @@ export async function disband(formation) {
  * anything stashed inside first). Runs once at ready on the primary GM,
  * the backstop for a record orphaned by a crash mid-flow, and again when the
  * column's stored frontage lands. Restoring member tokens places them by the
- * column's spacing, so it waits until that is known (`atRestFormationKnown`)
+ * column's spacing, so it waits until that is known (`atRestKnown`)
  * and puts nobody back by an unspaced layout.
  */
 export async function pruneFormations() {
   for (const formation of Object.values(getFormations())) {
     if (formation.actorId && game.actors.get(formation.actorId)) continue;
-    if (!atRestFormationKnown()) return;
+    if (!atRestKnown(formation)) return;
     console.info(`${MODULE_ID} | pruning formation "${formation.name}" — its party actor is gone`);
     try {
       await dissolveFormation(formation);

@@ -34,10 +34,11 @@ export const formationValue = (key) => optTable(FORMATION_DOC, key);
 /**
  * Turns of exploration a party may spend before it owes a rest, or null when
  * the figure has not been imported — the clock then counts turns and asks for
- * no rest, because nothing here knows when one is due. The stored figure
- * (`at-rest.mjs`), so reading it loads no table.
+ * no rest, because nothing here knows when one is due. The figure the
+ * formation's party actor stores (`at-rest.mjs`), so reading it loads no table.
+ * @param {object|null} formation the record
  */
-export const restInterval = () => atRestFormation("restInterval");
+export const restInterval = (formation) => atRestFormation(formation, "restInterval");
 
 /** World setting: whether the delve demands rests at all. */
 export const SETTING_REST_REQUIRED = "restRequired";
@@ -58,11 +59,11 @@ export function restEnforced() {
  * interval is imported and above zero, and the turns since the last rest have
  * come up to it. The party sheet's warning and the rest prompt both ask it; the
  * prompt adds its own gates (the mode, a fight, a move).
- * @param {{turnsSinceRest?: number}} clock
+ * @param {{clock?: {turnsSinceRest?: number}, actorId?: string|null}} formation the record
  */
-export function restDueFor(clock) {
-  const interval = restInterval();
-  return restEnforced() && Number(interval) > 0 && (clock?.turnsSinceRest ?? 0) >= interval;
+export function restDueFor(formation) {
+  const interval = restInterval(formation);
+  return restEnforced() && Number(interval) > 0 && (formation?.clock?.turnsSinceRest ?? 0) >= interval;
 }
 
 /**

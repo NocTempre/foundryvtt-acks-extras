@@ -272,7 +272,7 @@ async function creditHoledUpDaysNow() {
 
     // First sighting: start the stay's clock here.
     if (board.holeUpSince == null) {
-      if (!slotsKnown()) continue;
+      if (!slotsKnown(formation)) continue;
       await patchFormation(formation.id, (record) => {
         const cur = storedTravelOf(record);
         record.travel = { ...cur, settlement: { ...cur.settlement, holeUpSince: now } };

@@ -31,13 +31,13 @@ function teleported(waypoints) {
  * @returns {Promise<boolean>} whether a trail was written
  *
  * Reads no table: the trail's bound reads the column's stored spacing. While
- * the frontage figures are not known (`columnSpacingKnown`: not yet computed
- * and their table not in hand) it records nothing, since a bound cut at the
+ * the frontage figures are not known (`columnSpacingKnown`: the party actor has
+ * not stored them yet) it records nothing, since a bound cut at the
  * unspaced fallback would be stored and outlast the figures' arrival.
  */
 export async function recordTrail(tokenDoc, changes, options, flags, formation) {
   const scene = tokenDoc?.parent;
-  if (!sceneHasColumn(scene) || !columnSpacingKnown()) return false;
+  if (!sceneHasColumn(scene) || !columnSpacingKnown(formation)) return false;
   const movement = options?._movement?.[tokenDoc.id] ?? null;
   const waypoints = movement?.passed?.waypoints ?? [];
   const decision = trailDecision({

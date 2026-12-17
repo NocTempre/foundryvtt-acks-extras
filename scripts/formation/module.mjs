@@ -129,11 +129,10 @@ import { RESIZE_OPTION, stepFinished, syncEnvironments, syncPartyTokenSize } fro
 import { recordTrail } from "./column-trail.mjs";
 import { installColumnView } from "./column-view.mjs";
 import { carriedLightPoints } from "./column-light.mjs";
-import { columnSpacingKnown } from "./column.mjs";
-import { syncNightVisionTokens } from "../lib/token-sync.mjs";
-import { AT_REST_SETTINGS } from "./at-rest.mjs";
-// Registers the figures the keeper stores for the column and the day (their settings are made at init).
-import "./at-rest-figures.mjs";
+import { LIGHT_SENSE_SETTINGS, syncNightVisionTokens } from "../lib/token-sync.mjs";
+import { atRestChanged } from "./at-rest.mjs";
+// Registers the figure the keeper stores on each party actor for the column and the day.
+import "./party-at-rest-figure.mjs";
 import { SHADOW_FLAG, TRUTH_MOVE_OPTION, clearOrphanShadows } from "./shadow.mjs";
 import { addLight, advanceRounds, advanceTurns, removeLight, storedPosition, toggleLight, toggleShield, walkedFeet } from "./turn-engine.mjs";
 import { onPartyTokenMoved } from "./journey.mjs";
@@ -195,14 +194,6 @@ const inWeather = (fn) => whenInHand(vehicleSets.travel, fn);
 
 /** The zone entry of an arrival, run through the party's rules set. */
 const enterZones = formationSets.party.command(enterWhereStandingNow, { refuse: refuseQuiet });
-
-/**
- * A dissolve run with the party's tables in hand: restoring member tokens
- * places them by the column's spacing, so before its stored figure lands
- * (`columnSpacingKnown`) a deleted party actor's dissolve loads the set. A
- * refused one leaves the record to the prune that follows the figure.
- */
-const dissolveWithTables = formationSets.party.command(dissolveFormation, { refuse: refuseQuiet });
 
 /**
  * The zone entry of an arrival: an entry of the party set, entered only where
@@ -774,7 +765,7 @@ Hooks.once("init", () => {
     requestPartyAction,
     // lib/light.mjs's brightestLightReaching reads the column's lights through
     // this: they stand on no token, so a token sweep never sees them.
-    carriedLightPoints: (scene) => (columnSpacingKnown() ? carriedLightPoints(scene) : null),
+    carriedLightPoints,
     addLight: formationSets.party.command(addLight),
     toggleLight,
     removeLight,
@@ -883,7 +874,7 @@ Hooks.on("deleteActor", (actor) => {
   if (actor.type === PARTY_TYPE) {
     const formation = Object.values(getFormations()).find((f) => f.actorId === actor.id);
     if (!formation) return;
-    (columnSpacingKnown() ? dissolveFormation : dissolveWithTables)(formation)
+    dissolveFormation(formation)
       .then(() => PartySheet.refreshAll())
       .catch((error) => console.error(`${MODULE_ID} | formation cleanup failed`, error));
     return;
@@ -1168,13 +1159,12 @@ Hooks.on("createSetting", onFormationsChanged);
 Hooks.on("updateSetting", onFormationsChanged);
 
 /**
- * A stored figure of the column, the day or the light and senses landed (`at-rest.mjs`): the open
- * sheets redraw, and the primary GM sweeps again, since a sweep that ran before
- * the figure was known swept nothing. Driven by the setting's hook, never by
- * the pass that wrote it, so every seat sees the same landing.
+ * A stored figure of the column or the day landed on a party actor (`at-rest.mjs`), or a
+ * light or sense figure landed: the open sheets redraw, and the primary GM sweeps again, since a
+ * sweep that ran before the figure was known swept nothing. Driven by the
+ * document hook, never by the pass that wrote it, so every seat sees the same landing.
  */
-function onAtRestFigure(setting) {
-  if (!AT_REST_SETTINGS.includes(setting?.key)) return;
+function onAtRestFigure() {
   PartySheet.refreshAll();
   // The startup prune waits for the figure too: it restores tokens by the column's spacing.
   // A Night Vision token read the column's lights as none while the figure was
@@ -1187,8 +1177,14 @@ function onAtRestFigure(setting) {
       .catch((error) => console.error(`${MODULE_ID} | environment sync failed`, error));
   }
 }
-Hooks.on("createSetting", onAtRestFigure);
-Hooks.on("updateSetting", onAtRestFigure);
+const onLightSenseFigure = (setting) => {
+  if (LIGHT_SENSE_SETTINGS.includes(setting?.key)) onAtRestFigure();
+};
+Hooks.on("createSetting", onLightSenseFigure);
+Hooks.on("updateSetting", onLightSenseFigure);
+Hooks.on("updateActor", (_actor, changes) => {
+  if (atRestChanged(changes)) onAtRestFigure();
+});
 
 // A board following the world clock reads its hour off it, and in dungeon mode
 // the frame's overline alone does, so every client redraws what reads the clock

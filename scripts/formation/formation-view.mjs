@@ -342,7 +342,7 @@ export function buildFormationView(formation) {
     hurried,
     clock: formation.clock,
     elapsed: formatTurns(formation.clock.turnsTotal),
-    restMax: restInterval(),
+    restMax: restInterval(formation),
     inCombat: Boolean(formation.combat?.active),
   };
 
@@ -768,8 +768,8 @@ export function buildWarnings(formation, speed) {
   const restOwed = !journeying && restEnforced();
   if (restOwed && formation.clock.winded) {
     warnings.push(game.i18n.localize("ACKS-FORMATION.warnings.winded"));
-  } else if (restOwed && restDueFor(formation.clock)) {
-    warnings.push(game.i18n.format("ACKS-FORMATION.warnings.restDue", { n: formation.clock.turnsSinceRest, max: restInterval() }));
+  } else if (restOwed && restDueFor(formation)) {
+    warnings.push(game.i18n.format("ACKS-FORMATION.warnings.restDue", { n: formation.clock.turnsSinceRest, max: restInterval(formation) }));
   }
   if (speed <= 0 && formation.members.length) {
     warnings.push(game.i18n.localize("ACKS-FORMATION.warn.overburdened"));
@@ -1105,7 +1105,7 @@ export function buildStripView(formation, speed, travelView = null) {
       elapsed: formatTurns(clock.turnsTotal),
       roundsPartial: clock.roundsPartial ?? 0,
       sinceRest: clock.turnsSinceRest,
-      restMax: restInterval(),
+      restMax: restInterval(formation),
       restOn: restEnforced(),
       winded: Boolean(clock.winded),
       carryFeet: clock.carryFeet,
@@ -1849,8 +1849,8 @@ export function buildTravelView(formation, { asPlayer = !game.user?.isGM } = {})
   // With the slot count not imported the board draws no slot, whatever the
   // stored day carries, and the marker beside it stays blank; with it imported
   // the day's own slots are drawn, as many as it was made with.
-  view.slotsNotImported = ancillarySlots() == null;
-  view.slotTip = [game.i18n.localize("ACKS-FORMATION.travel.slotHint"), ancillarySlotsProvenance()].filter(Boolean).join(" · ");
+  view.slotsNotImported = ancillarySlots(formation) == null;
+  view.slotTip = [game.i18n.localize("ACKS-FORMATION.travel.slotHint"), ancillarySlotsProvenance(formation)].filter(Boolean).join(" · ");
   view.slots = (view.slotsNotImported ? [] : t.day.activities ?? []).map((value, index) => ({
     index,
     number: index + 1,

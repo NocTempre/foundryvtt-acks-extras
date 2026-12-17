@@ -32,7 +32,7 @@
  */
 import { cellBodies, formationBodies, getFrontage, getMemberActor, HEADING_QUADRANTS, HEADINGS, sceneBounds, snapHeading } from "./formation-model.mjs";
 import { FLAG_TRAIL, MODULE_ID } from "./constants.mjs";
-import { atRestFormation, atRestFormationKnown } from "./at-rest.mjs";
+import { atRestFormation, atRestKnown } from "./at-rest.mjs";
 import { isExpeditionScale, sceneFeetPerCell } from "../lib/distance-units.mjs";
 import { nearWalls, segmentTouchesRect, stepCrosses } from "../lib/wall-geometry.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
@@ -96,18 +96,20 @@ export function pathCells(waypoints, gs) {
 
 /**
  * The figures that space a column on `scene`, in feet as imported and in pixels
- * at the scene's scale, or null: the spacing needs all three frontage figures
+ * at the scale of the scene, or null: the spacing needs all three frontage figures
  * and a scene that says what a cell is worth, and without either the column
- * stands one body per cell. The frontage figures are the stored ones
- * (`at-rest.mjs`), so no table is read; null also stands for figures not yet
- * computed, which `columnSpacingKnown` tells apart.
+ * stands one body per cell. The frontage figures are the ones the formation's
+ * party actor stores (`at-rest.mjs`), so no table is read; null also stands
+ * for figures not yet computed, which `columnSpacingKnown` tells apart.
+ * @param {object} scene
+ * @param {object|null} formation the record whose party actor stores the figures
  * @returns {{march: number, wide: number, interval: number, feetPerCell: number,
  *   marchPx: number, widePx: number, intervalPx: number}|null}
  */
-export function columnSpacing(scene) {
-  const march = Number(atRestFormation("marchFrontageFeet"));
-  const wide = Number(atRestFormation("wideFrontageFeet"));
-  const interval = Number(atRestFormation("rankIntervalFeet"));
+export function columnSpacing(scene, formation) {
+  const march = Number(atRestFormation(formation, "marchFrontageFeet"));
+  const wide = Number(atRestFormation(formation, "wideFrontageFeet"));
+  const interval = Number(atRestFormation(formation, "rankIntervalFeet"));
   const feetPerCell = sceneFeetPerCell(scene);
   const gs = Number(scene?.grid?.size);
   if (!(march > 0 && wide > 0 && interval > 0 && feetPerCell > 0 && gs > 0)) return null;
@@ -116,13 +118,14 @@ export function columnSpacing(scene) {
 }
 
 /**
- * Whether `columnSpacing` can be trusted for its frontage figures: they are
- * stored, or their tables are in hand. A writer that stores something derived
+ * Whether `columnSpacing` can be trusted for its frontage figures: the
+ * formation's party actor stores them (or the formation has none to).
+ * A writer that stores something derived
  * from the spacing (a trail's bound, a token's light, a restored token's place)
  * writes only where this is true; a null spacing before it means "not
  * computed yet" and not "not imported".
  */
-export const columnSpacingKnown = atRestFormationKnown;
+export const columnSpacingKnown = atRestKnown;
 
 /**
  * How many cells the spine of a spaced column needs to reach its last rank: the
@@ -143,7 +146,7 @@ function spineCells(bodies, spacing, gs) {
  */
 export function trailBound(formation, scene = null) {
   const bodies = formationBodies(formation);
-  const spacing = scene ? columnSpacing(scene) : null;
+  const spacing = scene ? columnSpacing(scene, formation) : null;
   if (!spacing) return bodies + 1;
   return Math.ceil((bodies * Math.max(spacing.interval, spacing.feetPerCell)) / spacing.feetPerCell) + 1;
 }
@@ -569,7 +572,7 @@ export function columnFor(formation, tokenDoc, { live = false, path = null } = {
     const cells = Array.from({ length: formationBodies(formation) }, () => head);
     return { head, cells, points: cells.map((c) => cellCentre(c, gs)), sizes: cells.map(() => gs), seats: cells.map(() => ({ rank: 0, file: 0 })), rankFeet: null, column: false };
   }
-  const spacing = columnSpacing(scene);
+  const spacing = columnSpacing(scene, formation);
   const trail = liveTrail(tokenDoc.getFlag?.(MODULE_ID, FLAG_TRAIL) ?? null, { path, head, sceneId: scene.id, gs, bound: trailBound(formation, scene) });
   const { close, blocked } = columnWalls(formation, scene, tokenDoc, head, gs, spacing);
   const heading = snapHeading(src.rotation);
@@ -617,7 +620,7 @@ export function columnPlacement(formation, tokenDoc) {
   const gs = Number(scene.grid.size);
   const src = tokenDoc._source ?? tokenDoc;
   const head = cellUnder(src, gs);
-  const spacing = columnSpacing(scene);
+  const spacing = columnSpacing(scene, formation);
   if (!spacing && usableTrail(tokenDoc.getFlag?.(MODULE_ID, FLAG_TRAIL) ?? null, head, scene.id).length < 2) {
     const { blocked } = columnWalls(formation, scene, tokenDoc, head, gs, null);
     if (!blocked) return null;
@@ -666,7 +669,7 @@ export function spotFits(formation, tokenDoc) {
   const scene = tokenDoc?.parent;
   const gs = Number(scene?.grid?.size);
   const head = cellUnder(tokenDoc._source ?? tokenDoc, gs);
-  const { close } = columnWalls(formation, scene, tokenDoc, head, gs, columnSpacing(scene));
+  const { close } = columnWalls(formation, scene, tokenDoc, head, gs, columnSpacing(scene, formation));
   const bounds = sceneBounds(scene);
   return (box) => (!bounds || (box.minX >= bounds.minX && box.minY >= bounds.minY && box.maxX <= bounds.maxX + gs && box.maxY <= bounds.maxY + gs))
     && close.every((wall) => !segmentTouchesRect(wall.c, box));

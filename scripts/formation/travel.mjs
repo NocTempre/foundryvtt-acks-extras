@@ -31,7 +31,7 @@ import { patchFormation, patchFormations, getFormation, getFormations, getPartyT
 import { holdsAbility } from "./ability-bridge.mjs";
 import { mayAdvanceWorldTime, untilNextDawn, calendarDay, calendarSeason } from "../lib/world-time.mjs";
 import { TRAVEL_PACE, expeditionCite } from "../lib/movement-scales.mjs";
-import { atRestAncillaryHours, atRestAncillaryKnown } from "./at-rest.mjs";
+import { atRestAncillaryHours, atRestKnown } from "./at-rest.mjs";
 import { isExpeditionScale } from "../lib/distance-units.mjs";
 import { SECONDS_PER_DAY } from "../lib/time-unit.mjs";
 import { hexLabelFromOffset, isHexScene, layerRegionsOf } from "../battlemap/terrain-paint.mjs";
@@ -64,28 +64,30 @@ export const DAY_SECONDS = SECONDS_PER_DAY;
 
 /**
  * How many ancillary activities a fresh day budgets: the imported ancillary
- * hours (the `travel` document's `expedition` table, RR p. 272, stored by the
- * figure keeper: `at-rest.mjs`), cut into slots of `SLOT_HOURS`. Null while
- * those hours are not imported, and a fresh day then carries no slots. A stored
- * day keeps the slots it was made with. Null also while the hours are not yet
- * computed: a writer that stores a day built from it checks `slotsKnown` first.
+ * hours (the `travel` document's `expedition` table, RR p. 272, stored on the
+ * party actor by the figure keeper: `at-rest.mjs`), cut into slots of
+ * `SLOT_HOURS`. Null while those hours are not imported, and a fresh day then
+ * carries no slots. A stored day keeps the slots it was made with. Null also
+ * while the hours are not yet computed: a writer that stores a day built from it
+ * checks `slotsKnown` first.
+ * @param {object|null} formation the record whose party actor stores the hours
  * @returns {number|null}
  */
-export function ancillarySlots() {
-  const hours = atRestAncillaryHours();
+export function ancillarySlots(formation) {
+  const hours = atRestAncillaryHours(formation);
   return hours == null ? null : Math.floor(hours / SLOT_HOURS);
 }
 
-/** Whether `ancillarySlots` is the world's answer: the hours are stored, or their table is in hand. */
-export const slotsKnown = atRestAncillaryKnown;
+/** Whether `ancillarySlots` is the party's answer: its actor stores the hours (or it has none to). */
+export const slotsKnown = atRestKnown;
 
 /**
  * Where the slot count came from, for its tooltip: the page the expedition
  * table was imported from, a Judge's override (which holds no page), or an
  * empty string while the hours are not imported.
  */
-export function ancillarySlotsProvenance() {
-  if (ancillarySlots() == null) return "";
+export function ancillarySlotsProvenance(formation) {
+  if (ancillarySlots(formation) == null) return "";
   const cite = expeditionCite();
   return cite
     ? game.i18n.format("ACKS-FORMATION.chat.cadenceFrom.import", { cite })
@@ -149,10 +151,14 @@ export { FOLLOWING_KINDS, TERRITORY_KEYS };
 /** A declared count as a whole number of at least zero. */
 const trapCount = (n) => Math.max(0, Math.floor(Number(n) || 0));
 
-/** A fresh, unspent day board. */
-export function freshDay(kind = "march") {
+/**
+ * A fresh, unspent day board, with the slots the formation's party stores.
+ * @param {string} [kind]
+ * @param {object|null} [formation]
+ */
+export function freshDay(kind = "march", formation = null) {
   const spec = DAY_KINDS[kind] ? kind : "march";
-  const slots = ancillarySlots() ?? 0;
+  const slots = ancillarySlots(formation) ?? 0;
   return {
     kind: spec,
     activities: Array.from({ length: slots }, () => null),
@@ -207,8 +213,8 @@ export function dayPlanChanged(before, after) {
  * budget. What the day has already walked survives every kind change; only
  * ending the day (`withDayKind(null, …)`) zeroes the tally.
  */
-export function withDayKind(day, kind) {
-  const next = freshDay(kind);
+export function withDayKind(day, kind, formation = null) {
+  const next = freshDay(kind, formation);
   if (DAY_KINDS[next.kind]?.consumesAncillary) {
     next.activities = next.activities.map(() => "travel");
   } else if (day && !DAY_KINDS[day.kind]?.consumesAncillary) {
@@ -493,9 +499,9 @@ function travelBase(formation) {
     hex: { label: "", note: "", i: null, j: null, ...t.hex },
     // `done` is one boolean per slot the day carries, however many it was made with.
     day: {
-      ...freshDay(),
+      ...freshDay("march", formation),
       ...t.day,
-      done: (Array.isArray(t.day?.activities) ? t.day.activities : freshDay().activities).map((_, n) => Boolean(t.day?.done?.[n])),
+      done: (Array.isArray(t.day?.activities) ? t.day.activities : freshDay("march", formation).activities).map((_, n) => Boolean(t.day?.done?.[n])),
       traps: trapCount(t.day?.traps),
       confirmed: dayConfirmedOf(t.day?.confirmed),
     },
@@ -1510,7 +1516,7 @@ export async function applyTravelForm(formationId, tv = {}, { override = false, 
           refused = barred.length > 0 && !overrides(override);
           forcedHere = !refused;
         }
-        if (!refused) day = withDayKind(day, tv.day.kind);
+        if (!refused) day = withDayKind(day, tv.day.kind, record);
       }
       if (tv.day.slot && !DAY_KINDS[day.kind]?.consumesAncillary) {
         const activities = [...day.activities];
@@ -1722,16 +1728,17 @@ export function settleAllOnDayChange(today) {
   return settling(async () => {
     const day = Math.floor(Number(today));
     // One party whose record cannot be read owes nothing here and blocks no other.
-    const owed = new Set(Object.values(getFormations()).map((formation) => {
+    const states = Object.values(getFormations()).map((formation) => {
       try {
-        return daySettleDue(formation, day);
+        return { formation, state: daySettleDue(formation, day) };
       } catch (error) {
         console.error(`${MODULE_ID} | the day change could not read ${formation?.id}`, error);
-        return null;
+        return { formation, state: null };
       }
-    }));
+    });
+    const owed = new Set(states.map(({ state }) => state));
     if (owed.has(DAY_SETTLE.SETTLE)) return settleWithTables(day);
-    if (owed.has(DAY_SETTLE.STAMP) && slotsKnown()) return settleNow(day);
+    if (states.some(({ formation, state }) => state === DAY_SETTLE.STAMP && slotsKnown(formation))) return settleNow(day);
     return undefined;
   });
 }
@@ -1839,7 +1846,7 @@ export async function endDay(formationId, { miles = null, hours = null, hexes = 
     rec.travel = {
       ...t,
       dayCount: entry.day,
-      day: withDayKind(null, t.day?.kind ?? "march"),
+      day: withDayKind(null, t.day?.kind ?? "march", rec),
       // The night is over: going without sleep ends with it, and every other
       // answer stands until a head changes it.
       camp: { ...t.camp, heads: withNoSleepCleared(t.camp.heads) },

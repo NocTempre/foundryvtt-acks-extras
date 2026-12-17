@@ -21,7 +21,8 @@
  * PIXI does not exist.
  */
 import { FLAG_FORMATION_ID, FLAG_TRAIL, MODULE_ID, SETTING_PARTY_TOKEN_SHAPE } from "./constants.mjs";
-import { AT_REST_SETTINGS } from "./at-rest.mjs";
+import { atRestChanged } from "./at-rest.mjs";
+import { LIGHT_SENSE_SETTINGS } from "../lib/token-sync.mjs";
 import { columnFor, memberCells, pathCells } from "./column.mjs";
 import { destroyColumnLights, syncColumnLights } from "./column-light.mjs";
 import { getFormationForActor, getMemberActor, isLinkedPartyToken, partyTokenShape, readFormations, SETTING_FORMATIONS } from "./formation-model.mjs";
@@ -142,7 +143,7 @@ function placeGlyphs(state, points, sizes, token, gs) {
  * @param {Token} token the placeable
  */
 export function refreshColumn(token) {
-  // A canvas hook has no entry to load the formation's tables at: the column draws what is held and again when a stored figure lands (`AT_REST_SETTINGS`).
+  // A canvas hook has no entry to load the formation's tables at: the column draws what is held and again when a party actor's stored figure lands (`atRestChanged`).
   return peeking(() => drawColumn(token));
 }
 
@@ -213,10 +214,13 @@ export function installColumnView() {
   // The records carry the members, their lights, the shape and the tint.
   const onSetting = (setting) => {
     const key = setting?.key;
-    if (key === `${MODULE_ID}.${SETTING_FORMATIONS}` || key === `${MODULE_ID}.${SETTING_PARTY_TOKEN_SHAPE}` || key === `${MODULE_ID}.syncTokenLight` || AT_REST_SETTINGS.includes(key)) refreshAllColumns();
+    if (key === `${MODULE_ID}.${SETTING_FORMATIONS}` || key === `${MODULE_ID}.${SETTING_PARTY_TOKEN_SHAPE}` || key === `${MODULE_ID}.syncTokenLight` || LIGHT_SENSE_SETTINGS.includes(key)) refreshAllColumns();
   };
   Hooks.on("createSetting", onSetting);
   Hooks.on("updateSetting", onSetting);
+  Hooks.on("updateActor", (_actor, changes) => {
+    if (atRestChanged(changes)) refreshAllColumns();
+  });
   // A member's effect light is read off their actor, not the record: an effect
   // or an item with effects changing on a member lays the columns again.
   const relightMember = (actor) => {

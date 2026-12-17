@@ -13,7 +13,7 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 import { columnLights } from "./column-light-logic.mjs";
-import { columnFor } from "./column.mjs";
+import { columnFor, columnSpacingKnown } from "./column.mjs";
 import { getPartyToken, readFormations } from "./formation-model.mjs";
 import { feetToUnits } from "../lib/distance-units.mjs";
 import { effectLight } from "../lib/light.mjs";
@@ -130,7 +130,7 @@ export function carriedLightPoints(scene) {
   // The stored records, read-only: this runs once per watcher per sweep.
   for (const formation of Object.values(readFormations())) {
     const token = getPartyToken(formation);
-    if (!token || token.parent?.id !== scene.id || token.hidden) continue;
+    if (!token || token.parent?.id !== scene.id || token.hidden || !columnSpacingKnown(formation)) continue;
     const at = columnFor(formation, token);
     if (!at) continue;
     for (const point of columnLights(formation, at.points, memberEffectLight)) {
