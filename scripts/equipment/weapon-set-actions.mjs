@@ -10,7 +10,7 @@
 import { MODULE_ID } from "./constants.mjs";
 import { switchWeaponSet, pickUp } from "./weapon-sets.mjs";
 import { outcomeOf, inStartedCombat, say } from "./weapon-set-view.mjs";
-import { ensureEquipmentTables } from "./tables.mjs";
+import { equipmentSets } from "./rules.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 
 /** The template the switch card is drawn from. */
@@ -29,8 +29,7 @@ async function postCard(actor, card) {
  * @param {"sheatheDraw"|"dropDraw"} gesture
  * @returns {Promise<{done: boolean}>} the model's result
  */
-export async function runSwitch(actor, key, gesture) {
-  await ensureEquipmentTables();
+async function carryOutSwitch(actor, key, gesture) {
   const result = await switchWeaponSet(actor, key, gesture);
   const out = outcomeOf(result, { name: actor.name, inCombat: inStartedCombat(actor, game.combats) });
   if (out.level === "warn") notifyGuidance("warn", out.text);
@@ -45,6 +44,9 @@ export async function runSwitch(actor, key, gesture) {
   for (const warning of out.warnings) notifyGuidance("warn", warning);
   return result;
 }
+
+/** The entry of the `gear` set for a switch of weapon sets (`carryOutSwitch`). */
+export const runSwitch = equipmentSets.gear.command(carryOutSwitch);
 
 /**
  * Pick an away weapon up and say so. A seat that does not own the character, or

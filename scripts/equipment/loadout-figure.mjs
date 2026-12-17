@@ -2,9 +2,10 @@
 /**
  * The loadout effect as a stored figure: the module-managed effect on every
  * character, whose changes and ledger are computed from the abilities, the
- * worn gear and the tables the loadout reads (`tables.mjs` `LOADOUT_TABLES`),
- * so core's own AC and attack computation consume them
- * (`effects.mjs` `buildLoadoutParts`).
+ * worn gear and the tables the loadout reads (`tables` below), so core's own AC
+ * and attack computation consume them (`effects.mjs` `buildLoadoutParts`). A
+ * change to what the effect writes raises `version`: the keeper's pass then
+ * rebuilds every character's effect at the first lowest-GM `ready`.
  *
  * A write of one of those tables recomputes it on every character, on the one
  * seat the figure keeper picks. The keeper stores through `refreshLoadout`, the
@@ -17,7 +18,11 @@
 import { StoredFigure, ABSENT } from "../lib/rules/stored-figure.mjs";
 import { figureKeeper } from "../lib/rules/figure-keeper.mjs";
 import { MODULE_ID, LOADOUT_PARTS_FLAG } from "./constants.mjs";
-import { LOADOUT_TABLES } from "./tables.mjs";
+import { GEAR_TABLES } from "./gear-rules-figure.mjs";
+import { RULEDATA_DOC } from "./overlays/scavenged.mjs";
+import { THIEF_LIMITS_TABLE } from "./armour-limits.mjs";
+import { BUILDER_DOC_ID } from "../classes/builder-logic.mjs";
+import { RING_CAPACITY_TABLE, WEAR_SLOTS_DOC } from "../lib/vocab.mjs";
 import { buildLoadoutParts, changesHash, findLoadoutEffect, loadoutUpdate } from "./effects.mjs";
 import { getLoadout } from "./loadout.mjs";
 import { managesLoadout, refreshLoadout } from "./enforce.mjs";
@@ -28,7 +33,11 @@ class LoadoutFigure extends StoredFigure {
 
   version = 1;
 
-  tables = Object.fromEntries(LOADOUT_TABLES.map(({ doc, tables }) => [doc, [...tables]]));
+  tables = {
+    [RULEDATA_DOC]: [GEAR_TABLES.forms, GEAR_TABLES.dualStyle, GEAR_TABLES.helm],
+    [BUILDER_DOC_ID]: [THIEF_LIMITS_TABLE],
+    [WEAR_SLOTS_DOC]: [RING_CAPACITY_TABLE],
+  };
 
   absent = ABSENT.BLANK;
 

@@ -17,7 +17,7 @@ import { encumbranceDelta6 } from "./containers.mjs";
 import { settleShot } from "./on-hit.mjs";
 import { settleManeuver } from "./maneuver-save.mjs";
 import { rowsSettled } from "./weapon-rows.mjs";
-import { ensureEquipmentTables } from "./tables.mjs";
+import { equipmentSets, refuseAttack } from "./rules.mjs";
 import { attackThrowRows, damageRows, attackTypesFor, damageModesFor, damageFormulaFor, dealsExtraordinaryDamage, ATTACK_TYPE } from "./attack-mods.mjs";
 import { askElection } from "./attack-election.mjs";
 import { addAttackContributor, attackInFlight, POST_ATTACK_HOOK } from "../lib/patches/attack-throw.mjs";
@@ -26,16 +26,22 @@ import { ITEM_TYPE, ACTOR_TYPE } from "../lib/vocab.mjs";
 /** What the attack waits for: the weapon rows, which every answer below classifies the weapon from, and the equipment tables its modifiers read. */
 async function ready() {
   await rowsSettled();
-  await ensureEquipmentTables();
+  await equipmentSets.gear.load();
 }
 
 /**
  * The attack seam's contributor for this feature; each answer fails safe to the
- * list it was given. Its `ready` is `ready` above, and its `prepare` asks which
- * conditional effects the attack takes (`attack-election.mjs`).
+ * list it was given. Its `ready` is `ready` above, its `refuses` stops a
+ * maneuver whose tables did not load (a throw there would be left out of the
+ * attack, which would roll without the maneuver's rows), and its `prepare` asks
+ * which conditional effects the attack takes (`attack-election.mjs`).
  */
 export const equipmentContributor = Object.freeze({
   ready,
+  /** @param {{maneuver?: unknown}} ctx */
+  refuses(ctx) {
+    return Boolean(ctx.maneuver) && !equipmentSets.gear.inHand() && refuseAttack({ docIds: equipmentSets.gear.missing() });
+  },
   attack(ctx, attackType, modifiers) {
     return [...modifiers, ...attackThrowRows(ctx.actor, ctx.weapon, attackType, { maneuver: ctx.maneuver, elected: ctx.elected })];
   },

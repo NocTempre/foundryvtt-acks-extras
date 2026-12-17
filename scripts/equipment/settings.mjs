@@ -56,6 +56,7 @@ export function registerSettings({ refreshLoadout } = {}) {
     },
     default: "on",
     requiresReload: true,
+    ...(refreshLoadout ? { onChange: () => { resyncLoadouts(refreshLoadout); } } : {}),
   });
 
   game.settings.register(MODULE_ID, SETTINGS.ROLL_AUTOMATION, {

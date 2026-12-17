@@ -57,6 +57,18 @@ import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { weaponRow } from "../lib/weapons.mjs";
 import { heldGrip } from "./attack-mods.mjs";
 import { heldDieTip } from "./weapon-figures.mjs";
+import { whenInHand } from "../lib/rules/rule-set.mjs";
+import { equipmentSets } from "./rules.mjs";
+
+/** The exports that read an equipment table beyond the stored gear rules answer `null` and start the load until the `gear` set is in hand. */
+const planItemLossInHand = whenInHand(equipmentSets.gear, planItemLoss);
+const isVulnerableInHand = whenInHand(equipmentSets.gear, isVulnerable);
+const maneuverModsInHand = whenInHand(equipmentSets.gear, maneuverMods);
+const spellbookValueInHand = whenInHand(equipmentSets.gear, spellbookValue);
+const pagesCapacityInHand = whenInHand(equipmentSets.gear, pagesCapacity);
+const itemLossFiguresInHand = whenInHand(equipmentSets.gear, itemLossFigures);
+const itemLossMaterialsInHand = whenInHand(equipmentSets.gear, itemLossMaterials);
+const materialVocabularyInHand = whenInHand(equipmentSets.gear, materialVocabulary);
 
 /**
  * Stamp module profile flags onto a core item from its RAW profile.
@@ -248,20 +260,20 @@ export function buildApi() {
     normalizeGrantToken,
     classifyGrantToken,
     // Overlays
-    planItemLoss,
+    planItemLoss: planItemLossInHand,
     applyItemLoss,
     openItemLoss, // the Judge's item-loss flow; the "Item Loss from Damage" macro launches it
     stonesAtRisk,
-    isVulnerable,
+    isVulnerable: isVulnerableInHand,
     // Read at every access: the import's and the Judge's, each null until imported.
     get ITEM_LOSS_FIGURES() {
-      return itemLossFigures();
+      return itemLossFiguresInHand();
     },
     get ITEM_LOSS_MATERIALS() {
-      return itemLossMaterials();
+      return itemLossMaterialsInHand();
     },
     materialOf,
-    maneuverMods,
+    maneuverMods: maneuverModsInHand,
     MANEUVERS,
     named, // JJ p.399 named arms & armour: true name, guessing, unlock ladder
     // Ammunition & thrown-weapon state (RAW: consume on use; manual recovery).
@@ -329,7 +341,7 @@ export function buildApi() {
     setMaterial,
     // The material words the imported item-loss table names; empty until imported.
     get MATERIALS() {
-      return materialVocabulary();
+      return materialVocabularyInHand() ?? [];
     },
     // Silver (RR ch.4) — the one material that changes what a weapon counts as.
     // `setSilvered(item, true|false)` puts the plating variation on or takes it off.
@@ -337,9 +349,9 @@ export function buildApi() {
     canBeSilvered,
     setSilvered,
     isSpellbook,
-    spellbookValue,
+    spellbookValue: spellbookValueInHand,
     pagesUsed,
-    pagesCapacity,
+    pagesCapacity: pagesCapacityInHand,
     spellbookSpells,
     setSpellbookSpells,
     disguiseItem,

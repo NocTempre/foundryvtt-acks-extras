@@ -10,7 +10,6 @@
  */
 import { isPrimaryGM } from "../lib/util.mjs";
 import { effectActor } from "../lib/effect-scan.mjs";
-import { automationSettled } from "../lib/automation-client.mjs";
 import { assertAcksSystem } from "../namespace.mjs";
 import { MODULE_ID, SETTINGS, LOADOUT_EFFECT_FLAG, VARIATION_ITEM_TYPE } from "./constants.mjs";
 import { registerSettings } from "./settings.mjs";
@@ -44,12 +43,12 @@ import { gearSlots } from "./profiles.mjs";
 import { wearItem } from "./actions.mjs";
 import { ITEM_TYPE, ACTOR_TYPE } from "../lib/vocab.mjs";
 import { registerManagedEffect } from "../lib/managed-effects.mjs";
-import { expectTables, onTablesChanged } from "../lib/tables.mjs";
-import { LOADOUT_DOC_IDS, loadoutTablesPending } from "./tables.mjs";
+import { expectTables } from "../lib/tables.mjs";
+import "./gear-rules-figure.mjs";
 import "./loadout-figure.mjs";
 import { BUILDER_DOC_ID } from "../classes/builder-logic.mjs";
 import { RULEDATA_DOC } from "./overlays/scavenged.mjs";
-import { registerWeaponRows, rowsReady } from "./weapon-rows.mjs";
+import { registerWeaponRows } from "./weapon-rows.mjs";
 import { librarySource } from "./weapon-source.mjs";
 import { registerWeaponSource } from "../lib/weapons.mjs";
 import { registerItemBonusSource } from "../lib/roll-mods.mjs";
@@ -208,7 +207,7 @@ Hooks.once("setup", () => {
   }
 });
 
-Hooks.once("ready", async () => {
+Hooks.once("ready", () => {
   if (!assertAcksSystem("equipment automation is inert.")) return;
 
   // Wear-location buckets on the core character sheet. Independent of the Paper
@@ -233,45 +232,12 @@ Hooks.once("ready", async () => {
     });
   }
 
-  // Rebuild loadout effects for owned characters (repairs after config
-  // changes, an update that changed what the effect writes, or a session where
-  // enforcement was off), once the tables the loadout reads are in hand. A
-  // table that is still in the rules compendium is not loaded for this: the
-  // sweep runs on the first landing of them (`onTablesChanged`), which a user's
-  // first read of one brings.
-  onTablesChanged((docId) => {
-    if (LOADOUT_DOC_IDS.has(docId)) sweepLoadouts().catch((error) => console.error(`${MODULE_ID} | loadout sweep failed`, error));
-  });
-  // A write to a table the stored loadout is computed from refreshes every character: the figure keeper's pass (loadout-figure.mjs).
-  await sweepLoadouts();
-
   // A hand hold an import left standing when its window closed (hands-settle.mjs).
   // Clearing one rebuilds that actor's loadout through the actor-flag hook.
   if (isPrimaryGM()) {
     clearStrandedHolds().catch((error) => console.warn(`${MODULE_ID} | could not clear stranded hand holds`, error));
   }
 });
-
-/** Whether the loadout sweep has run: it runs once per session. */
-let swept = false;
-
-/**
- * Rebuild the loadout effect of every owned character, once, when none of the
- * tables the loadout reads is waiting to load. The sweep and the writes it makes
- * wait for the election to settle (`primaryResponder` is false for a window
- * still joining it) and for the weapon rows, which the loadout classifies from.
- * @returns {Promise<void>}
- */
-async function sweepLoadouts() {
-  if (swept || loadoutTablesPending()) return;
-  swept = true;
-  await automationSettled();
-  await rowsReady();
-  const owned = game.actors.filter((a) => a.type === ACTOR_TYPE.character && a.isOwner);
-  for (const actor of owned) {
-    refreshLoadout(actor).catch((error) => console.error(`${MODULE_ID} | initial loadout sync failed for ${actor.name}`, error));
-  }
-}
 
 /* -------------------------------------------- */
 /*  Equip-limit enforcement                      */

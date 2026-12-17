@@ -25,6 +25,7 @@ import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { optOrigin, optTable } from "../lib/tables.mjs";
 import { RULEDATA_DOC } from "./overlays/scavenged.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+import { equipmentSets } from "./rules.mjs";
 
 /**
  * The three `equipment` tables the spell book reads, each holding one figure
@@ -154,7 +155,7 @@ export function formatSpellList(spells) {
 }
 
 /** Replace a book's spell list (validated to {name, lvl}); warns if over pages. */
-export async function setSpellbookSpells(item, spells) {
+async function writeSpellbookSpells(item, spells) {
   const rec = spellbookOf(item) ?? {};
   const clean = (spells ?? [])
     .map((sp) => ({ name: String(sp.name ?? "").trim(), lvl: Math.max(0, parseInt(sp.lvl, 10) || 0) }))
@@ -168,3 +169,6 @@ export async function setSpellbookSpells(item, spells) {
     );
   }
 }
+
+/** The entry of the `gear` set that replaces a book's spell list (`writeSpellbookSpells`). */
+export const setSpellbookSpells = equipmentSets.gear.command(writeSpellbookSpells);

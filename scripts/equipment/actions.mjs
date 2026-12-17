@@ -30,6 +30,7 @@ import { rollThrow } from "../lib/throws.mjs";
 import { OPENS_SECRETS } from "../lib/secrets.mjs";
 import { trueIdentityOf, disguisePatch, revealPatch, maskDescription } from "./disguise-logic.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+import { equipmentSets, refuseNull } from "./rules.mjs";
 
 function notify(key, data) {
   const full = `ACKS-EQUIPMENT.action.${key}`;
@@ -621,7 +622,7 @@ export function scavengedOptions(tableKey) {
 }
 
 /** Set a scavenged condition from a chosen row (its d20 band max); null when no table is imported. */
-export async function setScavengedRow(item, tableKey, bandMax) {
+async function chooseScavengedRow(item, tableKey, bandMax) {
   const n = Number(bandMax);
   if (!Number.isFinite(n) || !importedTable(tableKey)) return null;
   const cond = accumulateImported(tableKey, [n]);
@@ -629,6 +630,9 @@ export async function setScavengedRow(item, tableKey, bandMax) {
   await setScavenged(item, cond);
   return cond;
 }
+
+/** The entry of the `gear` set that sets a scavenged condition (`chooseScavengedRow`); null where the tables did not load. */
+export const setScavengedRow = equipmentSets.gear.command(chooseScavengedRow, { refuse: refuseNull });
 
 /**
  * Roll a scavenged condition (RR p.160) onto any weapon or armour.
@@ -642,7 +646,7 @@ export async function setScavengedRow(item, tableKey, bandMax) {
  * coexisting masterwork survives. `roll` is injectable for tests.
  * @returns {Promise<{rolls:number[], tableKey:string, cond:object}|null>}
  */
-export async function scavengeItem(item, { roll } = {}) {
+async function rollScavenged(item, { roll } = {}) {
   if (!item || (item.type !== ITEM_TYPE.weapon && item.type !== ITEM_TYPE.armor)) return null;
   const profile = item.type === ITEM_TYPE.weapon ? classifyWeapon(item) : null;
   const tableKey = tableFor(item, profile);
@@ -667,6 +671,9 @@ export async function scavengeItem(item, { roll } = {}) {
   await setScavenged(item, cond);
   return { rolls, tableKey, cond };
 }
+
+/** The entry of the `gear` set that rolls a scavenged condition (`rollScavenged`); null where the tables did not load. */
+export const scavengeItem = equipmentSets.gear.command(rollScavenged, { refuse: refuseNull });
 
 /* -------------------------------------------------------------------------- */
 /*  Apparent value / disguise (GM tool): show mundane, keep the truth hidden    */

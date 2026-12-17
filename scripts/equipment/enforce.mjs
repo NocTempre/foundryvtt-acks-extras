@@ -25,7 +25,8 @@ import { isLeadClient } from "../lib/automation-client.mjs";
 import { divertsEquip, takeOneToEquip, holdsWrite, afterTurn, holdWhile } from "./item-sheet/stack.mjs";
 import { unstowOnUse } from "./containers.mjs";
 import { handsHeld } from "./hands-settle.mjs";
-import { ensureLoadoutTables, loadoutTablesPending } from "./tables.mjs";
+import { gearRulesKnown } from "./gear-rules-figure.mjs";
+import { equipmentSets, refuseQuiet } from "./rules.mjs";
 import { keyedLanes } from "../lib/lanes.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 
@@ -106,7 +107,7 @@ const reissuing = new WeakSet();
  */
 function reissueAfterTables(item, changes) {
   loading.add(item);
-  ensureLoadoutTables()
+  equipmentSets.loadout.load()
     .then(() => {
       loading.delete(item);
       reissuing.add(item);
@@ -128,7 +129,7 @@ export function onPreUpdateItem(item, changes) {
   if (!isEquipToggle(item, changes)) return true;
   const newEquipped = foundry.utils.getProperty(changes, "system.equipped");
   if (!newEquipped) return true; // unequipping never violates
-  if (!reissuing.has(item) && loadoutTablesPending()) {
+  if (!reissuing.has(item) && !gearRulesKnown()) {
     if (!loading.has(item)) reissueAfterTables(item, changes);
     return false;
   }
@@ -200,9 +201,8 @@ export async function onUpdateItem(item, changes) {
   // earlier sync was still settling describes a state that has already moved on.
   // The weapon rows are awaited first, so a draw in the first seconds after load
   // is weighed from the sizes the rows state.
-  return queueSync(actor, async () => {
+  return queueSync(actor, equipmentSets.loadout.command(async () => {
     await rowsSettled();
-    await ensureLoadoutTables();
     const loadout = getLoadout(actor);
     // The hold is read on the responder's own copy of the actor: the flag is
     // stored, so it arrives here ahead of the placements it holds.
@@ -218,7 +218,7 @@ export async function onUpdateItem(item, changes) {
 
     await syncLoadoutEffect(actor, loadout);
     Hooks.callAll(HOOKS.LOADOUT_CHANGED, actor, loadout);
-  });
+  }, { refuse: refuseQuiet }));
 }
 
 /**
@@ -287,13 +287,12 @@ function queueSync(actor, run) {
  */
 export async function refreshLoadout(actor, { anySeat = false } = {}) {
   if (!managesLoadout(actor) || !(anySeat || primaryResponder(actor))) return;
-  return queueSync(actor, async () => {
+  return queueSync(actor, equipmentSets.loadout.command(async () => {
     await rowsSettled();
-    await ensureLoadoutTables();
     const loadout = getLoadout(actor);
     await syncLoadoutEffect(actor, loadout);
     Hooks.callAll(HOOKS.LOADOUT_CHANGED, actor, loadout);
-  });
+  }, { refuse: refuseQuiet }));
 }
 
 /* -------------------------------------------- */
@@ -344,7 +343,7 @@ function forgetHold(actor) {
  */
 function settleHold(actor) {
   // A figure computed from a table that has not loaded would be held as if the table were empty: the sync writes it once they are in hand.
-  if (!rowsInHand() || loadoutTablesPending()) return;
+  if (!rowsInHand() || !gearRulesKnown()) return;
   const { changes, parts } = buildLoadoutParts(actor, getLoadout(actor));
   const from = storedHash(actor);
   if (changesHash(changes, parts) === from) {

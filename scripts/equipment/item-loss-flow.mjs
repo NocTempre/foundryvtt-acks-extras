@@ -20,7 +20,7 @@ import { DAMAGE_TYPES } from "../lib/vocab.mjs";
 import { damageTypeLabel } from "../lib/damage-type.mjs";
 import { stoneLabel } from "../lib/figure-text.mjs";
 import { citeOf } from "../lib/tables.mjs";
-import { ensureEquipmentTables } from "./tables.mjs";
+import { equipmentSets, refuseNull } from "./rules.mjs";
 import { getLoadout } from "./loadout.mjs";
 import { loseArmourClass, setItemLossAc, setDestroyed } from "./actions.mjs";
 import { itemLossAcOf } from "./properties.mjs";
@@ -121,8 +121,7 @@ const defaultActor = () => canvas?.tokens?.controlled?.[0]?.actor ?? game.user?.
  * @param {Actor} [actor] the token's actor, else the user's character
  * @returns {Promise<{plan: object, result: object|null}|null>}
  */
-export async function openItemLoss(actor = defaultActor()) {
-  await ensureEquipmentTables();
+async function runItemLoss(actor = defaultActor()) {
   const dialogs = foundry.applications.api.DialogV2;
   if (!overlayEnabled()) {
     notifyGuidance("warn", loc("itemLoss.off", { setting: game.i18n.localize(`${LANG}.settings.overlayItemLoss.name`) }));
@@ -172,3 +171,6 @@ export async function openItemLoss(actor = defaultActor()) {
   });
   return { plan, result };
 }
+
+/** The entry of the `gear` set for the Judge's item-loss flow (`runItemLoss`); null where the tables did not load. */
+export const openItemLoss = equipmentSets.gear.command(runItemLoss, { refuse: refuseNull });
