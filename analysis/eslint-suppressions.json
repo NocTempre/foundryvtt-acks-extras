@@ -19583,7 +19583,7 @@
       "count": 3
     },
     "@typescript-eslint/no-unsafe-argument": {
-      "count": 89
+      "count": 87
     },
     "@typescript-eslint/no-unsafe-assignment": {
       "count": 307
@@ -19592,7 +19592,7 @@
       "count": 342
     },
     "@typescript-eslint/no-unsafe-member-access": {
-      "count": 1029
+      "count": 1024
     },
     "@typescript-eslint/no-unsafe-return": {
       "count": 85
