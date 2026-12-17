@@ -23,15 +23,15 @@ function isPaid(group) {
 /**
  * The wage line of a stack's row, as a one-entry list for the row-control slot,
  * or null where the stack's group is paid by no one or the stack is no troop
- * line (its stored figure has no `base`). A figure not read says so and what it needs.
+ * line (its stored figure has no `troop`). A figure not read says so and what it needs.
  * @param {Actor} group
  * @param {object} stack
  * @returns {object[]|null}
  */
 export function wageRowControls(group, stack) {
   if (!stack?.template?.snapshot?.flags?.[MODULE_ID]?.generated || !isPaid(group)) return null;
-  const wage = stackWage(group, stack);
-  if (!wage || !Object.hasOwn(wage, "base")) return null;
+  const wage = stackWage(group, stack)?.troop;
+  if (!wage) return null;
   const control = { key: "wage", label: "", tip: "", icon: "", variant: "", disabled: false, gate: "owner" };
   if (wage.each == null) return [{ ...control, line: say("wage.row.blank"), lineTip: say("wage.tip.blank") }];
   const cite = wage.cite || say("wage.noCite");

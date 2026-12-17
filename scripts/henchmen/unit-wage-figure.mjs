@@ -2,9 +2,9 @@
 /**
  * The monthly wage of one living body of each stack of a hired unit, as the
  * group card stores it (`flags["acks-extras"].service.wage`, `{[stack.key]:
- * {each, ...}}`, `each` null a stack with no figure read, which bills nothing;
- * a beastman troop line adds `base`, `extra` and the two pages the row's tip
- * names). The unit's bill, the group sheet's row line and the wage reminder
+ * {each, troop?}}`, `each` null a stack with no figure read, which bills nothing;
+ * a beastman troop line adds `troop`, its own `{each, base, extra, cite, eliteCite}`,
+ * which the group sheet's wage row shows beside the bill). The unit's bill, the group sheet's row line and the wage reminder
  * read it, so none of them reads a table. It is computed from the mercenary grid, the troop rows
  * and the beastman troop tables (`bodyWageFigure`), written by the update that changes
  * a card's stacks, and recomputed on every card when a table it reads is written
@@ -40,9 +40,14 @@ export const unitWageTables = () => {
 };
 
 /**
+ * A beastman troop line's wage as the row shows it.
+ * @typedef {{each: number | null, base: number | null, extra: number | null, cite: string | null, eliteCite: string | null}} TroopLine
+ */
+
+/**
  * The monthly wage of one living body of a hired unit's `stack` as `{each}`
  * (`each` null where no figure is read, which bills nothing), with a beastman
- * troop line's `base`, `extra` and pages. The first figure read answers: the
+ * troop line's `troop` figure, which a stack billed by its service type carries too. The first figure read answers: the
  * mercenary grid's row of the stack's service type (`service.type`, RR 166-168),
  * the Human Troops row of that type (`troopRow`, RR 439), a generated beastman
  * stack's troop row with the elite addition for a special troop (`troopWage`,
@@ -55,20 +60,20 @@ export const unitWageTables = () => {
 /**
  * @param {WageStack} stack
  * @param {() => {troops?: object[], figures?: object, cite?: string | null, eliteCite?: string | null}} read
- * @returns {{each: number | null, base?: number | null, extra?: number | null, cite?: string | null, eliteCite?: string | null}}
+ * @returns {{each: number | null, troop?: TroopLine}}
  */
 export function bodyWageFigure(stack, read) {
   const type = stack.service?.type;
-  if (type && kindOf(stack.service) !== "regular") return { each: serviceFigures(stack.service)?.each ?? null };
+  const tables = read();
+  const found = troopWage(stack, tables);
+  const line = found ? { troop: { each: found.each, base: found.base, extra: found.extra, cite: tables.cite ?? null, eliteCite: tables.eliteCite ?? null } } : {};
+  if (type && kindOf(stack.service) !== "regular") return { each: serviceFigures(stack.service)?.each ?? null, ...line };
   const grid = (key) => (key ? mercenaryWage(key) : null);
   const gridWage = grid(type);
-  if (gridWage != null) return { each: gridWage };
+  if (gridWage != null) return { each: gridWage, ...line };
   const rowWage = type ? troopRow({ type })?.wage ?? null : null;
-  if (rowWage != null) return { each: rowWage };
-  const tables = read();
-  const troop = troopWage(stack, tables);
-  if (!troop) return { each: grid(stack.template?.label) ?? null };
-  return { each: troop.each, base: troop.base, extra: troop.extra, cite: tables.cite ?? null, eliteCite: tables.eliteCite ?? null };
+  if (rowWage != null) return { each: rowWage, ...line };
+  return found ? { each: found.each, ...line } : { each: grid(stack.template?.label) ?? null };
 }
 
 /** The stored figure of `stack` on `card`, or undefined where nothing of this shape is stored for it (an older shape reads as nothing). */
@@ -84,7 +89,7 @@ const storedFigure = (card, stack) => {
  * @param {Actor} card the group card holding the stack
  * @param {object} stack
  * @param {() => object} [read] the beastman tables, memoised by a caller reading many stacks
- * @returns {{each: number|null, base?: number|null, extra?: number|null, cite?: string|null, eliteCite?: string|null}|null}
+ * @returns {{each: number|null, troop?: TroopLine}|null}
  */
 export function stackWage(card, stack, read = unitWageTables) {
   return storedFigure(card, stack) ?? peeking(() => bodyWageFigure(stack, read));
