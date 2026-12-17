@@ -2199,7 +2199,7 @@ body .acks-extras-help > a.button {
    outline, no animation. */
 .acks-extras-rules-pending {
   display: grid;
-  gap: 8px;
+  gap: var(--acks-sp-4);
   padding: 10px 12px;
   background: var(--acks-tint);
   border: var(--acks-border-hair);
@@ -2210,7 +2210,7 @@ body .acks-extras-help > a.button {
   font-size: var(--acks-fs-micro);
   font-weight: bold;
   letter-spacing: var(--acks-tracking-caps);
-  text-transform: uppercase;
+  text-transform: var(--acks-caps);
   color: var(--acks-ink-soft);
 }
 
