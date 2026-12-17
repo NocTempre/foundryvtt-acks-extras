@@ -78,6 +78,26 @@ async function cellKitOf(stack, kit) {
   return cell?.flags?.[MODULE_ID]?.extras?.kit ?? null;
 }
 
+/**
+ * The ids of the items a take-off deletes: those the give recorded, and any carrying the same kit's stamp,
+ * as a row divided after the give does under a new id.
+ * @param {unknown} holder the actor the kit was given to
+ * @param {unknown} given its kit record
+ * @param {"stack"|"officer"} scope the stamp's scope
+ * @returns {string[]}
+ */
+function givenItemIds(holder, given, scope) {
+  if (!(holder instanceof Actor) || !given || typeof given !== "object") return [];
+  const ref = "ref" in given ? given.ref : undefined;
+  const recorded = "itemIds" in given && Array.isArray(given.itemIds) ? given.itemIds : [];
+  return holder.items
+    .filter((i) => {
+      const stamp = i.getFlag(MODULE_ID, GIVEN_FLAG);
+      return recorded.includes(i.id) || (stamp?.scope === scope && stamp.ref === ref);
+    })
+    .map((i) => i.id);
+}
+
 /** Goods of a bundle with each item stamped with the kit it came from. */
 async function stampedGoods(bundle, scope) {
   const { goods, missing } = await goodsOfBundle(bundle);
@@ -235,7 +255,7 @@ async function takeOffIn(ctx, stackKey) {
   const written = base?.documentName === "Actor" && (await ownsBase(base, ctx, stackKey));
   if (written && !base.isOwner) return refused("base");
   if (written) {
-    const held = (given.itemIds ?? []).filter((id) => base.items.has(id));
+    const held = givenItemIds(base, given, "stack");
     if (held.length) await base.deleteEmbeddedDocuments("Item", held);
     const update = { ...given.prior?.values, [`flags.${MODULE_ID}.${KIT_BASE_FLAG}`]: ownMark(group, stackKey) };
     const extras = `flags.${MODULE_ID}.extras`;
@@ -314,7 +334,7 @@ async function giveIn(ctx, stackKey, bundle, { by = "hand" } = {}) {
 }
 
 /**
- * Take the officer's kit off: its items deleted by the ids recorded and the record cleared.
+ * Take the officer's kit off: its items deleted and the record cleared.
  * @returns {Promise<{ok: boolean, reason?: string, name?: string}>}
  */
 export async function takeOffOfficer(group) {
@@ -322,7 +342,7 @@ export async function takeOffOfficer(group) {
   const given = heldOfficerKit(officer);
   if (!given) return refused("none");
   if (!officer.isOwner) return refused("base");
-  const held = (given.itemIds ?? []).filter((id) => officer.items.has(id));
+  const held = givenItemIds(officer, given, "officer");
   if (held.length) await officer.deleteEmbeddedDocuments("Item", held);
   await officer.update({ [`flags.${MODULE_ID}.${OFFICER_FLAG}`]: unset() });
   return { ok: true, name: given.name };
