@@ -16,7 +16,7 @@
 import assert from "node:assert/strict";
 import * as T from "../scripts/lib/tables.mjs";
 import {
-  DEFENSES_DOC, RESISTANCE_TABLE, actorDefenses, damageOf, defenseCite, defenseCoverage, defenseFigures, defenseSaveParts, defenseStage,
+  DEFENSES_DOC, RESISTANCE_TABLE, resistanceTableFigures, actorDefenses, damageOf, defenseCite, defenseCoverage, defenseFigures, defenseSaveParts, defenseStage,
 } from "../scripts/lib/defenses.mjs";
 import { applyAttackHit, defenseWord, namesDefense, planAttackApply, stepsTip, undoAttackHit } from "../scripts/lib/attack-apply.mjs";
 import { amountAfter } from "../scripts/lib/hp-logic.mjs";
@@ -38,6 +38,8 @@ const FRACTION = 0.7;
 const SAVE_BONUS = 6;
 const importDefenses = (tables = { [RESISTANCE_TABLE]: { fraction: FRACTION, saveBonus: SAVE_BONUS } }, priority = T.PRIORITY.WORLD, pages = "ZZ p. 4") =>
   T.registerTable({ id: DEFENSES_DOC, source: { pages }, tables }, { priority });
+/** An actor that stores what the table gives now, as the figure keeper stamps it. */
+const holder = () => ({ flags: { "acks-extras": { resistance: resistanceTableFigures() } } });
 const FIGURES = { fraction: FRACTION, saveBonus: SAVE_BONUS, cite: "ZZ p. 4" };
 
 /** A stored band, as the sheet and the importer write one. */
@@ -49,30 +51,30 @@ const hit = (types, extra = {}) => ({ types, extraordinary: false, ...extra });
 const unstated = (types, extra = {}) => ({ types, extraordinary: null, ...extra });
 
 await t("nothing imported: resistance's figures read null and no figure stands in", async () => {
-  assert.deepEqual(defenseFigures(), { fraction: null, saveBonus: null, cite: null });
-  assert.equal(defenseCite(), null);
+  assert.deepEqual(defenseFigures(holder()), { fraction: null, saveBonus: null, cite: null });
+  assert.equal(defenseCite(holder()), null);
 });
 
 await t("imported figures read back with their page; the Judge's override answers first and has no page", async () => {
   importDefenses();
-  assert.deepEqual(defenseFigures(), { fraction: FRACTION, saveBonus: SAVE_BONUS, cite: "ZZ p. 4" });
-  assert.equal(defenseCite(), "ZZ p. 4");
+  assert.deepEqual(defenseFigures(holder()), { fraction: FRACTION, saveBonus: SAVE_BONUS, cite: "ZZ p. 4" });
+  assert.equal(defenseCite(holder()), "ZZ p. 4");
   importDefenses({ [RESISTANCE_TABLE]: { fraction: 0.4, saveBonus: -3 } }, T.PRIORITY.OVERRIDE);
-  assert.deepEqual(defenseFigures(), { fraction: 0.4, saveBonus: -3, cite: null });
+  assert.deepEqual(defenseFigures(holder()), { fraction: 0.4, saveBonus: -3, cite: null });
 });
 
 await t("a figure that is not one reads null: blank, text, out of range; zero is a save modifier but no fraction", async () => {
   for (const fraction of ["", null, "zzz", 0, -0.2, 1.3, NaN]) {
     T.unregisterTable(DEFENSES_DOC);
     importDefenses({ [RESISTANCE_TABLE]: { fraction, saveBonus: fraction } });
-    assert.equal(defenseFigures().fraction, null, `fraction ${String(fraction)}`);
+    assert.equal(defenseFigures(holder()).fraction, null, `fraction ${String(fraction)}`);
   }
   importDefenses({ [RESISTANCE_TABLE]: { fraction: "0.7", saveBonus: 0 } });
-  assert.equal(defenseFigures().fraction, 0.7, "numeric text");
-  assert.equal(defenseFigures().saveBonus, 0);
+  assert.equal(defenseFigures(holder()).fraction, 0.7, "numeric text");
+  assert.equal(defenseFigures(holder()).saveBonus, 0);
   T.unregisterTable(DEFENSES_DOC);
   importDefenses({ [RESISTANCE_TABLE]: { saveBonus: "" } });
-  assert.equal(defenseFigures().saveBonus, null, "blank is not zero");
+  assert.equal(defenseFigures(holder()).saveBonus, null, "blank is not zero");
 });
 
 await t("actorDefenses names each source: the stat block and each owned item, skipping bands that reach no damage", async () => {

@@ -453,7 +453,7 @@ function burstSaveFigure(actor, saveName, cite, options = {}) {
 /** The damage an Apply would write to a body, read as the writer reads it: the share the save takes off, then the body's defense stage against the burst's types. A stage that cannot be read is the Judge's. */
 function burstDamage(card, actor, saved) {
   try {
-    const stage = defenseStage(actorDefenses(actor), { types: card.types ?? [] }, defenseFigures());
+    const stage = defenseStage(actorDefenses(actor), { types: card.types ?? [] }, defenseFigures(actor));
     return burstDamageOf({ rolled: card.rolled, saved, reduction: card.reduction, stage });
   } catch {
     return { amount: null, judge: true, defended: false, steps: [] };

@@ -42,7 +42,7 @@ const { castCardView } = await import("../scripts/magic/cast-card.mjs");
 const { castSpellRun, rowSpecOf } = await import("../scripts/magic/cast-spell.mjs");
 const { dialogContext } = await import("../scripts/magic/apps/cast-dialog-model.mjs");
 const Tables = await import("../scripts/lib/tables.mjs");
-const { DEFENSES_DOC, RESISTANCE_TABLE } = await import("../scripts/lib/defenses.mjs");
+const { DEFENSES_DOC, RESISTANCE_TABLE, resistanceTableFigures } = await import("../scripts/lib/defenses.mjs");
 
 let n = 0;
 const t = (name, fn) => {
@@ -270,6 +270,7 @@ const defended = (name, { immune, resist, weak } = {}) => ({
   name,
   id: "a1",
   type: "monster",
+  flags: { "acks-extras": { resistance: resistanceTableFigures() } },
   system: { saves: { spell: { value: 14 } } },
   effects: [],
   getFlag: (s, k) => (s === "acks-extras" && k === "extras" ? { defenses: { immunities: band(immune), resistances: band(resist), susceptibilities: band(weak) } } : undefined),

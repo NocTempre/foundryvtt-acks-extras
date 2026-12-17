@@ -31,8 +31,8 @@
 import { LANG_PREFIX, MODULE_ID } from "./constants.mjs";
 import { itemCite } from "./library.mjs";
 import { getMonsterExtras } from "./senses.mjs";
-import { storedWorldFigure } from "./rules/world-figure.mjs";
-import { citeOf, expectTables, inHand, optTable } from "./tables.mjs";
+import { storedFigure } from "./rules/instance-figure.mjs";
+import { citeOf, expectTables, optTable } from "./tables.mjs";
 import { consumedRows } from "./typed-modifiers.mjs";
 import { locOr, numOrNull } from "./util.mjs";
 
@@ -58,18 +58,15 @@ export function declareDefenseTables() {
   expectTables(DEFENSES_DOC, [RESISTANCE_TABLE]);
 }
 
-/** The id of the world figure that stores resistance's figures (`defenses-figure.mjs`). */
+/** The id of the figure each actor stores resistance's figures by (`defenses-figure.mjs`), and the key of its flag. */
 export const DEFENSES_FIGURE = "resistance";
-
-/** The setting of that figure, `worldFigureKey(DEFENSES_FIGURE)` written out. */
-export const SETTING_RESISTANCE = "figureResistance";
 
 /** @typedef {{fraction: number | null, saveBonus: number | null, cite: string | null}} ResistanceRead the table's two figures as printed and its page, each null where not imported */
 
 /**
  * The resistance figures read from the table itself, which the figure keeper
- * stores. Reads the table, so it is for a caller with it in hand;
- * `defenseFigures` is the reader at rest.
+ * stores on each actor. Reads the table, so it is for a keeper pass;
+ * `defenseFigures` is the reader.
  * @returns {ResistanceRead}
  */
 export function resistanceTableFigures() {
@@ -78,34 +75,36 @@ export function resistanceTableFigures() {
 }
 
 /**
- * The resistance figures as a reader at rest reads them: the stored figure, else the table where it is in hand (`inHand`, which starts no load), else nothing imported.
+ * The resistance figures an actor stores, each null where it stores none.
+ * @param {unknown} actor
  * @returns {ResistanceRead}
  */
-function resistanceFigures() {
-  const stored = /** @type {ResistanceRead | null} */ (storedWorldFigure(DEFENSES_FIGURE));
-  if (stored) return stored;
-  return inHand(DEFENSES_DOC, [RESISTANCE_TABLE]) ? resistanceTableFigures() : { fraction: null, saveBonus: null, cite: null };
+function resistanceFigures(actor) {
+  const read = /** @type {Partial<ResistanceRead>} */ (storedFigure(actor, DEFENSES_FIGURE) ?? {});
+  return { fraction: read.fraction ?? null, saveBonus: read.saveBonus ?? null, cite: read.cite ?? null };
 }
 
 /**
- * The page the resistance figures were read from, or null when they are the
+ * The page the actor's resistance figures were read from, or null when they are the
  * Judge's own or nothing is imported.
+ * @param {unknown} actor
  */
-export function defenseCite() {
-  return resistanceFigures().cite ?? null;
+export function defenseCite(actor) {
+  return resistanceFigures(actor).cite ?? null;
 }
 
 /**
  * The imported figures of resistance, each null until read: `fraction`, the
  * share of the damage a resistant creature takes (above 0, at most 1), and
  * `saveBonus`, the signed modifier its saving throw gains against the damage
- * (positive helps the saver). `cite` is `defenseCite()`. The Judge's override
+ * (positive helps the saver). `cite` is `defenseCite(actor)`. The Judge's override
  * layer answers first, as everywhere in the registry.
  *
+ * @param {unknown} actor
  * @returns {{fraction: number|null, saveBonus: number|null, cite: string|null}}
  */
-export function defenseFigures() {
-  const read = resistanceFigures();
+export function defenseFigures(actor) {
+  const read = resistanceFigures(actor);
   const fraction = numOrNull(read.fraction);
   return {
     fraction: fraction != null && fraction > 0 && fraction <= 1 ? fraction : null,
@@ -172,6 +171,13 @@ export function actorDefenses(actor) {
   }
   return out;
 }
+
+/**
+ * What a defense stage reads of `actor`: its sources and the resistance figures it stores.
+ * @param {unknown} actor
+ * @returns {{sources: ReturnType<typeof actorDefenses>, figures: ReturnType<typeof defenseFigures>}}
+ */
+export const actorDefenseRead = (actor) => ({ sources: actorDefenses(actor), figures: defenseFigures(actor) });
 
 /* -------------------------------------------- */
 /*  Coverage                                     */

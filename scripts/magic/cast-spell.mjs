@@ -515,7 +515,7 @@ export async function rollResist(actor, save, situational, { against = null, bea
     target: kept.target,
     baseTarget: kept.baseTarget,
     success: kept.success,
-    ...(auto ? { auto: { label: auto.label, source: auto.source, types: [...auto.types], cite: defenseCite() } } : {}),
+    ...(auto ? { auto: { label: auto.label, source: auto.source, types: [...auto.types], cite: defenseCite(actor) } } : {}),
     parts: kept.parts.map(({ key, label, value }) => ({ key, label, value })),
     ...(pending.length ? { defensePending: pending } : {}),
     ...(undecided.length ? { pendingParts: undecided } : {}),

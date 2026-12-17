@@ -1640,7 +1640,7 @@ export async function burstFuse({ actor, record, mode = /** @type {string|null} 
  */
 async function burstOutcome({ phase, card, saved, actor, subjectToken }) {
   if (phase === "verdict") return { records: [], names: [], life: "raised", state: "rolled" };
-  const stage = defenseStage(actorDefenses(actor), { types: card.types ?? [] }, defenseFigures());
+  const stage = defenseStage(actorDefenses(actor), { types: card.types ?? [] }, defenseFigures(actor));
   const plan = burstAmount({ rolled: card.rolled, saved, reduction: card.reduction, stages: [stage] });
   if (plan.judge) return { judge: true, why: "figure" };
   // A party or stack token resolves to several bodies, which this one token's place in the area does not place: the Judge settles it.

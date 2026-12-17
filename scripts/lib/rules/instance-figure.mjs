@@ -28,6 +28,7 @@
 import { MODULE_ID } from "../constants.mjs";
 import { StoredFigure } from "./stored-figure.mjs";
 import { unset } from "../util.mjs";
+import { isRecord } from "../sheet-rows.mjs";
 
 /**
  * A world document an instance figure lives on.
@@ -39,6 +40,19 @@ import { unset } from "../util.mjs";
  * The world's collections as this file reads them: `game.collections` is keyed by document name.
  * @typedef {{collections?: {get: (name: string) => Iterable<InstanceDoc> | undefined}}} CollectionStore
  */
+
+/**
+ * The figure `doc` stores at `flagKey` under the module's flags, null where it stores none. Takes any value, so a reader's caller holding an untyped document needs no cast.
+ * @param {unknown} doc
+ * @param {string} flagKey
+ * @returns {Record<string, unknown> | null}
+ */
+export function storedFigure(doc, flagKey) {
+  const flags = isRecord(doc) ? doc["flags"] : null;
+  const mine = isRecord(flags) ? flags[MODULE_ID] : null;
+  const stored = isRecord(mine) ? mine[flagKey] : null;
+  return isRecord(stored) ? stored : null;
+}
 
 /** The document type whose stamp is written once, at its creation: a posted card is never rewritten by a table write. */
 const STAMPED_ONCE = "ChatMessage";

@@ -213,7 +213,7 @@ function addRead(side, read) {
  * @returns {SaveAuto | null} the success with no roll, where every type dealt is one the saver is immune to
  */
 function addDefenseParts(side, actor, damage, defenses) {
-  const made = defenseSaveParts(defenses?.sources ?? actorDefenses(actor), damage, defenses?.figures ?? defenseFigures());
+  const made = defenseSaveParts(defenses?.sources ?? actorDefenses(actor), damage, defenses?.figures ?? defenseFigures(actor));
   addRead(side, /** @type {{parts: TargetPart[], pending: SavePending[]}} */ (made));
   return made.auto;
 }

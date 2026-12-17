@@ -136,7 +136,7 @@ const damageOfFlag = (flag) => ({ types: flag.types ?? [], extraordinary: flag.e
  * @returns {ReturnType<typeof amountAfter> & {skipped?: Array<{source: string, why: string}>}}
  */
 export function planAttackApply(flag, actor, read = {}) {
-  const stage = defenseStage(read.sources ?? actorDefenses(actor), damageOfFlag(flag), read.figures ?? defenseFigures());
+  const stage = defenseStage(read.sources ?? actorDefenses(actor), damageOfFlag(flag), read.figures ?? defenseFigures(actor));
   const reduced = reductionStage(read.reductions ?? actorReductions(actor), flag);
   const plan = amountAfter(flag.rolled, { stages: [reduced.stage, stage] });
   return reduced.skipped.length ? { ...plan, skipped: reduced.skipped } : plan;

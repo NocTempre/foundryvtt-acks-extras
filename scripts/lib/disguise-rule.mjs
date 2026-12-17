@@ -20,10 +20,10 @@
  * them pending until its roll window names them (`recordParts`), as scarring's
  * impersonation figure does (`scripts/character-sheet/scarring-effect.mjs`).
  */
-import { MODULE_ID } from "./constants.mjs";
 import { CIRCUMSTANCE } from "./vocab.mjs";
 import { isRecord } from "./sheet-rows.mjs";
 import { citeOf, expectTables, optTable } from "./tables.mjs";
+import { storedFigure } from "./rules/instance-figure.mjs";
 
 /** The document the Disguise figures arrive in. */
 export const DISGUISE_DOC = "disguise";
@@ -78,12 +78,12 @@ export function disguiseTableRule() {
 
 /**
  * The Disguise figures an actor stores, or null where it stores none or the table was not imported.
- * @param {{flags?: Record<string, unknown>} | null | undefined} actor
+ * @param {unknown} actor
  * @returns {DisguiseRule | null}
  */
 export function disguiseRule(actor) {
-  const stored = /** @type {{[key: string]: unknown} | undefined} */ (actor?.flags?.[MODULE_ID])?.[DISGUISE_FIGURE];
-  if (!isRecord(stored)) return null;
+  const stored = storedFigure(actor, DISGUISE_FIGURE);
+  if (!stored) return null;
   const rule = /** @type {DisguiseRule} */ ({ ...BLANK_DISGUISE, ...stored });
   return Object.values({ ...rule, cite: null }).some((v) => v !== null) ? rule : null;
 }

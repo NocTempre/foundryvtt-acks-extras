@@ -62,7 +62,7 @@ import { amountAfter, HP_MODE } from "../lib/hp-logic.mjs";
 import { holdOnce } from "../lib/hold-once.mjs";
 import { throwsSet } from "../lib/throws.mjs";
 import { numOrNull } from "../lib/util.mjs";
-import { actorDefenses, defenseFigures, defenseStage } from "../lib/defenses.mjs";
+import { actorDefenseRead, defenseStage } from "../lib/defenses.mjs";
 import { rowsOf, rowsForMode, castAt, rowNeedsThrow, saveFractionOf, damageOfRow, resistedDamage, awaitsFail, CAST_MODES } from "./cast-rows.mjs";
 import { spellEffectData, spellEffectOf } from "./spell-effect.mjs";
 import { isModRow, modParts, modRecordData } from "./cast-mods.mjs";
@@ -837,7 +837,7 @@ async function applyRow({ card, keyed, id, rolled, hits = null, resist, found, d
   // A kind has no amount, so a figure the card never held is no "rolled" on its entry.
   if (kind) return kind.apply({ card, keyed, id, resist, found, deps, existing, base: Number.isFinite(rolled) ? base : { ...base, rolled: undefined }, rounds, gate });
   // The defenses are read from the actor this client writes, as they stand now.
-  const defenses = deps.defenses ? deps.defenses(found.actor) : { sources: actorDefenses(found.actor), figures: defenseFigures() };
+  const defenses = deps.defenses ? deps.defenses(found.actor) : actorDefenseRead(found.actor);
   const amount = amountOf(row, card, resist, rolled, defenses);
   if (amount.judge) return { ...base, state: "judge", saved: amount.saved, ...(amount.defense ? { fraction: amount.fraction, steps: amount.steps, defense: amount.defense } : {}) };
   const entry = { ...base, state: "applied", saved: amount.saved, fraction: amount.fraction, applied: amount.applied, steps: amount.steps };
@@ -862,7 +862,7 @@ async function applyRow({ card, keyed, id, rolled, hits = null, resist, found, d
 async function applyInstances({ card, keyed, hits, resist, found, deps, existing }) {
   const { row } = keyed;
   const by = deps.by ?? null;
-  const defenses = deps.defenses ? deps.defenses(found.actor) : { sources: actorDefenses(found.actor), figures: defenseFigures() };
+  const defenses = deps.defenses ? deps.defenses(found.actor) : actorDefenseRead(found.actor);
   const amounts = hits.map((hit) => amountOf(row, card, resist, Number(hit.rolled), defenses));
   const held = Array.isArray(existing.instances) && existing.instances.length ? existing.instances : hits.map((hit) => ({ ...hit, state: "pending" }));
   const judged = amounts.find((a) => a.judge);
