@@ -560,9 +560,9 @@ export class TableNotInHand extends Error {
 /**
  * Whether a thrown value is a `TableNotInHand`, whichever copy of this module made it.
  * @param {unknown} err
- * @returns {boolean}
+ * @returns {err is TableNotInHand}
  */
-const isNotInHand = (err) => err instanceof TableNotInHand || (isRecord(err) && err["name"] === "TableNotInHand");
+export const isNotInHand = (err) => err instanceof TableNotInHand || (isRecord(err) && err["name"] === "TableNotInHand");
 
 /** Depth of the `peeking` scopes open now. */
 let _peeking = 0;
@@ -585,6 +585,40 @@ export function peeking(fn) {
   } finally {
     _peeking--;
   }
+}
+
+/** How many reads of a pending table have been logged: the last sequence number given, never reset. */
+let _readSeq = 0;
+
+/**
+ * docId → the sequence number of its latest read of a pending table (`logRead`).
+ * @type {Map<string, number>}
+ */
+const _lastRead = new Map();
+
+/**
+ * Log a read of a pending table of `docId`, whatever the document's read mode, before it is refused or counted.
+ * @param {string} docId
+ */
+function logRead(docId) {
+  _lastRead.set(docId, ++_readSeq);
+}
+
+/**
+ * The current read mark: pass it to `readsSince` after work that may read tables.
+ * @returns {number}
+ */
+export function readMark() {
+  return _readSeq;
+}
+
+/**
+ * The documents a pending table of which was read after `mark`, in the order first read since; a `failed` or `absent` table is never logged. A read made by anything running meanwhile is included.
+ * @param {number} mark a `readMark()` taken earlier
+ * @returns {string[]}
+ */
+export function readsSince(mark) {
+  return [..._lastRead].filter(([, seq]) => seq > mark).sort((a, b) => a[1] - b[1]).map(([docId]) => docId);
 }
 
 /** @typedef {{docId: string, tableId: string, site: string, count: number, commands: Record<string, number>}} MissedEntry */
@@ -693,6 +727,7 @@ export function resetMissedEntries() {
  */
 function missedRead(docId, tableId, stackOf = readStack) {
   if (_peeking || state(docId, tableId) !== "pending") return;
+  logRead(docId);
   if (readMode(docId) === "refuse") throw new TableNotInHand(docId, tableId);
   const table = `${docId}\0${tableId}`;
   const sampled = _sited.get(table) ?? 0;
@@ -858,7 +893,10 @@ export function getDoc(docId) {
   const pending = _peeking ? [] : pendingTables(docId);
   const [firstPending] = pending;
   if (firstPending !== undefined) {
-    if (readMode(docId) === "refuse") throw new TableNotInHand(docId, firstPending);
+    if (readMode(docId) === "refuse") {
+      logRead(docId);
+      throw new TableNotInHand(docId, firstPending);
+    }
     // One stack read for the call, shared by its tables.
     /** @type {string | null} */
     let stack = null;

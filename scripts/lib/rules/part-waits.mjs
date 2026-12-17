@@ -1,13 +1,15 @@
 // @ts-check
 /**
- * What a window with rule parts keeps while it opens before its tables load:
- * which parts draw as an outline, the loads it starts, and the coalesced redraw
- * of the parts a landing fills (`RulesMixin` owns the window; this owns the
- * waiting). Foundry-free: the window hands in what it reads and the one call
- * that draws.
+ * What a window with rule parts keeps while its tables load: which parts draw as
+ * an outline, the loads it starts, and the coalesced redraw of the parts a
+ * landing fills (`RulesMixin` owns the window; this owns the waiting). A part
+ * learns the documents it waits on from its own build: a build that was refused
+ * a pending table, or that read one, is an outline (`census`). Foundry-free: the
+ * window hands in what it reads and the one call that draws.
  */
 import { MODULE_ID } from "../constants.mjs";
-import { missedEntries, onTablesChanged } from "../tables.mjs";
+import { inHand, isNotInHand, onTablesWritten, readMark, readsSince } from "../tables.mjs";
+import { RuleSet } from "./rule-set.mjs";
 
 /** How long a burst of table changes settles before the one render, in milliseconds. */
 const RULES_SETTLE_MS = 60;
@@ -15,20 +17,19 @@ const RULES_SETTLE_MS = 60;
 /** The template a part draws from while its waits run. */
 const PENDING_TEMPLATE = `modules/${MODULE_ID}/templates/lib/rules-pending-part.hbs`;
 
-/** The class on a part's element while its waits run. */
+/** The class on the root of an outline part, which its template gives it. */
 const PENDING_CLASS = "acks-extras-rules-pending";
 
 /** @typedef {import("./rule-set.mjs").RulePart} RulePart */
 /** @typedef {{set: RulePart, docIds: string[]}} RulesUnloaded */
-/** @typedef {{rulesPending?: string[], rulesUnloaded?: RulesUnloaded[], rulesNotImported?: string}} RulesFields */
+/** @typedef {{rulesUnloaded?: RulesUnloaded[], rulesNotImported?: string}} RulesFields */
 /** @typedef {foundry.applications.api.HandlebarsApplicationMixin.HandlebarsTemplatePart} PartDescriptor */
 
 /**
- * What the window lends: its waits, its drawn parts and the call that draws.
+ * What the window lends: its declared waits, its drawn parts and the call that draws.
  * @typedef {object} PartHost
- * @property {string} name what a log line calls the window
- * @property {() => import("./rule-set.mjs").RuleSet[]} sets the sets the window waits on whole
- * @property {() => Record<string, RulePart[]>} parts what each part waits on
+ * @property {() => RuleSet[]} sets the sets the window prefetches
+ * @property {() => Record<string, RulePart[]>} parts the waits a part declares that are not read from a table
  * @property {() => Record<string, HTMLElement>} elements the parts drawn now
  * @property {() => boolean} rendered whether the window is on screen
  * @property {(parts: string[] | null) => void} draw render those parts, or the whole window for `null`
@@ -36,16 +37,12 @@ const PENDING_CLASS = "acks-extras-rules-pending";
  * @property {(key: string) => string} localize
  */
 
-/** `"<window>\0<part>\0<doc>\0<site>"` of every undeclared read reported, so one is logged once per session. */
-const _reported = new Set();
-
 /**
- * Every missed read counted so far, by document, table and call site.
- * @returns {Map<string, number>}
+ * Whether `element` is a part drawn as the outline.
+ * @param {HTMLElement | undefined} element
+ * @returns {boolean}
  */
-function missedCounts() {
-  return new Map(missedEntries().map((entry) => [`${entry.docId}\0${entry.tableId}\0${entry.site}`, entry.count]));
-}
+export const isOutline = (element) => element?.classList.contains(PENDING_CLASS) ?? false;
 
 /** The waiting of one window with rule parts. */
 export class PartWaits {
@@ -58,17 +55,14 @@ export class PartWaits {
   /** @type {ReturnType<typeof setTimeout> | null} */
   #timer = null;
 
-  /** Whether the whole-window wait of a window with no parts is running: a change landing in it is already in the context that follows. */
-  #whole = false;
-
   /** How many contexts have been prepared. */
   #serial = 0;
 
   /**
-   * The parts the render being configured draws as an outline.
-   * @type {Set<string>}
+   * The descriptors of the render being prepared, which a discovered outline swaps in place.
+   * @type {Record<string, PartDescriptor>}
    */
-  #renderPending = new Set();
+  #descriptors = {};
 
   /**
    * The parts whose element in the window is an outline now.
@@ -77,16 +71,31 @@ export class PartWaits {
   #shown = new Set();
 
   /**
-   * The documents that changed since the last landing.
-   * @type {Set<string>}
+   * The documents a part's build read before they were in hand, as the waits that load them, by part.
+   * @type {Map<string, RuleSet[]>}
    */
-  #dirty = new Set();
+  #discovered = new Map();
+
+  /**
+   * The wait for each document discovered.
+   * @type {Map<string, RuleSet>}
+   */
+  #byDoc = new Map();
 
   /**
    * The waits a landing is already subscribed to.
    * @type {Set<RulePart>}
    */
   #awaiting = new Set();
+
+  /**
+   * The documents whose discovered load has ended: one that still reads pending is read blank, not waited for again, until a write.
+   * @type {Set<string>}
+   */
+  #landed = new Set();
+
+  /** Whether a write of a held document is owed a redraw of the whole window. */
+  #rewrite = false;
 
   /** @param {PartHost} host */
   constructor(host) {
@@ -99,69 +108,69 @@ export class PartWaits {
   }
 
   /**
-   * Every wait of the window, whole sets and parts together.
+   * Every wait the window declares for a part.
    * @returns {RulePart[]}
    */
   waits() {
-    return [...new Set([...this.#host.sets(), ...Object.values(this.#host.parts()).flat()])];
-  }
-
-  /** Whether the window declares parts, and so opens before its tables load. */
-  progressive() {
-    return Object.keys(this.#host.parts()).length > 0;
+    return [...new Set(Object.values(this.#host.parts()).flat())];
   }
 
   /**
-   * Whether `partId` is built from settled waits in the render being prepared.
+   * Whether the window is busy: an outline is shown, or a wait is loading. A press in the window is refused while it is.
+   * @returns {boolean}
+   */
+  busy() {
+    return this.#shown.size > 0 || [...this.waits(), ...[...this.#discovered.values()].flat()].some((wait) => wait.loading());
+  }
+
+  /**
+   * Whether `partId` is drawn from its own build in the render being prepared.
    * @param {string} partId
    * @returns {boolean}
    */
   built(partId) {
-    return this.progressive() && !this.#renderPending.has(partId);
+    return this.#descriptors[partId]?.template !== PENDING_TEMPLATE;
   }
 
   /**
-   * Swap the template of each part that is not settled for the outline, and drop its forms.
+   * Keep the render's descriptors, give each the outline template to load, and swap the template of each part whose waits are not settled for the outline.
    * @param {Record<string, PartDescriptor>} descriptors
    * @returns {Record<string, PartDescriptor>} the same record
    */
-  outline(descriptors) {
-    this.#renderPending = new Set();
-    for (const [id, waits] of Object.entries(this.#host.parts())) {
-      const part = descriptors[id];
-      if (!part || waits.every((wait) => wait.settled())) continue;
-      this.#renderPending.add(id);
-      const outline = { ...part, template: PENDING_TEMPLATE, templates: [] };
-      delete outline.forms;
-      descriptors[id] = outline;
+  configure(descriptors) {
+    this.#descriptors = descriptors;
+    const declared = this.#host.parts();
+    for (const [id, part] of Object.entries(descriptors)) {
+      part.templates = [...(part.templates ?? []), PENDING_TEMPLATE];
+      const waits = [...(declared[id] ?? []), ...(this.#discovered.get(id) ?? [])];
+      if (waits.some((wait) => !wait.settled())) this.#swap(part);
     }
     return descriptors;
   }
 
   /**
-   * Begin a render: a window with parts starts the loads it needs and goes on, a window without parts waits for its sets.
-   * @returns {Promise<void>}
+   * Draw `part` as the outline: its template swapped, its forms dropped.
+   * @param {PartDescriptor} part
    */
-  async begin() {
+  #swap(part) {
+    part.template = PENDING_TEMPLATE;
+    delete part.forms;
+  }
+
+  /** Begin a render: start the declared waits, which draw their parts when they end, and prefetch the window's sets without awaiting them. */
+  begin() {
     this.#serial++;
-    if (this.progressive()) {
-      for (const wait of this.waits()) this.#start(wait);
-      return;
-    }
-    this.#whole = true;
-    try {
-      await Promise.all(this.waits().map((wait) => wait.load()));
-    } finally {
-      this.#whole = false;
+    for (const wait of this.waits()) this.#fetch(wait, false);
+    for (const set of this.#host.sets()) {
+      if (!set.settled()) void set.load();
     }
   }
 
   /**
-   * Put what the render knows of its waits on the shared context.
+   * Put what the render knows of its declared waits on the shared context: the ones that ended without the tables.
    * @param {RulesFields} context
    */
   describe(context) {
-    context.rulesPending = [...this.#renderPending];
     context.rulesUnloaded = this.waits()
       .filter((wait) => wait.settled() && !wait.inHand())
       .map((set) => ({ set, docIds: set.missing() }));
@@ -169,64 +178,115 @@ export class PartWaits {
   }
 
   /**
-   * Build one settled part and log a read it made of a document its waits do not name.
+   * Run `build` and say which documents it met before they were in hand: the one a `TableNotInHand` refused it, and every pending table logged as read while it ran, whether it returned or threw. A build that ran beside a read of another document names that document too.
+   * @template T
+   * @param {() => Promise<T>} build
+   * @returns {Promise<{outline: false, value: T} | {outline: true, docs: string[]}>}
+   */
+  async census(build) {
+    const mark = readMark();
+    /** @type {string | null} */
+    let refused = null;
+    /** @type {T | undefined} */
+    let value;
+    try {
+      value = await build();
+    } catch (error) {
+      if (!isNotInHand(error)) throw error;
+      refused = error.docId;
+    }
+    const read = readsSince(mark);
+    const docs = refused === null ? read.filter((docId) => !this.#landed.has(docId)) : [...new Set([...read, refused])];
+    if (docs.length === 0 && refused === null) return { outline: false, value: /** @type {T} */ (value) };
+    return { outline: true, docs };
+  }
+
+  /**
+   * Prepare the shared context; where its build met a pending table, the render draws every part it renders as an outline.
+   * @template T
+   * @param {string[]} partIds the parts the render draws
+   * @param {() => Promise<T>} build
+   * @param {T} blank what the render carries when its context was refused
+   * @returns {Promise<T>}
+   */
+  async buildContext(partIds, build, blank) {
+    const done = await this.census(build);
+    if (!done.outline) return done.value;
+    for (const id of partIds) this.#outline(id, done.docs);
+    return blank;
+  }
+
+  /**
+   * Prepare one part's context; where its build met a pending table, the part is an outline and its result is dropped.
    * @template T
    * @param {string} partId
    * @param {() => Promise<T>} build
+   * @param {T} context what an outline part draws from
    * @returns {Promise<T>}
    */
-  async census(partId, build) {
-    const before = missedCounts();
-    const built = await build();
-    const waits = this.#host.parts()[partId] ?? [];
-    for (const entry of missedEntries()) {
-      if ((before.get(`${entry.docId}\0${entry.tableId}\0${entry.site}`) ?? 0) >= entry.count) continue;
-      if (waits.some((wait) => wait.includes(entry.docId))) continue;
-      const memo = `${this.#host.name}\0${partId}\0${entry.docId}\0${entry.site}`;
-      if (_reported.has(memo)) continue;
-      _reported.add(memo);
-      console.error(`acks-extras | part "${partId}" of ${this.#host.name} read "${entry.docId}", which its waits do not name (table "${entry.tableId}" at ${entry.site})`);
+  async buildPart(partId, build, context) {
+    if (!this.built(partId)) return context;
+    const done = await this.census(build);
+    if (!done.outline) {
+      this.#discovered.delete(partId);
+      return done.value;
     }
-    return built;
+    this.#outline(partId, done.docs);
+    return context;
   }
 
   /**
-   * Whether every part in `ids` is an outline in the render being drawn.
+   * Make `partId` an outline in the render being drawn, wait on `docs`, and start their loads.
+   * @param {string} partId
+   * @param {string[]} docs
+   */
+  #outline(partId, docs) {
+    const part = this.#descriptors[partId];
+    if (!part) return;
+    this.#swap(part);
+    const waits = docs.map((docId) => {
+      const held = this.#byDoc.get(docId) ?? RuleSet.of([docId]);
+      this.#byDoc.set(docId, held);
+      return held;
+    });
+    this.#discovered.set(partId, waits);
+    for (const wait of waits) this.#fetch(wait, true);
+  }
+
+  /**
+   * Whether a render drew a real part among `ids`: an empty list is the whole window.
    * @param {string[]} ids
    * @returns {boolean}
    */
-  outlinesOnly(ids) {
-    return ids.length > 0 && ids.every((id) => this.#renderPending.has(id));
+  drawsReal(ids) {
+    const elements = this.#host.elements();
+    return ids.length === 0 || ids.some((id) => !isOutline(elements[id]));
   }
 
   /**
-   * Record which of the parts just drawn are outlines, and grey those: inert, and the pending class.
+   * Record which of the parts just drawn are outlines, and make those inert; owe a redraw to an outline whose waits ended.
    * @param {string[]} ids the parts the render drew
-   * @returns {boolean} whether a part of the window is real now
+   * @returns {boolean} whether a real part was among them
    */
   mark(ids) {
     const elements = this.#host.elements();
     for (const id of ids) {
-      if (!this.#renderPending.has(id)) {
-        this.#shown.delete(id);
-        continue;
-      }
-      this.#shown.add(id);
       const element = elements[id];
-      if (!element) continue;
-      element.inert = true;
-      element.classList.add(PENDING_CLASS);
+      if (element && isOutline(element)) {
+        this.#shown.add(id);
+        element.inert = true;
+      } else this.#shown.delete(id);
     }
-    const drawn = Object.keys(elements);
     if (this.#owed()) this.#soon();
-    return drawn.length === 0 || drawn.some((id) => !this.#shown.has(id));
+    return this.drawsReal(ids);
   }
 
-  /** Follow the changes of the documents the window's waits name, until `close`. */
+  /** Follow the writes of the documents this seat holds, until `close`: the open window draws once more. */
   watch() {
-    this.#unsubscribe ??= onTablesChanged((docId) => {
-      if (this.#whole || this.waits().every((wait) => !wait.includes(docId))) return;
-      this.#dirty.add(docId);
+    this.#unsubscribe ??= onTablesWritten(({ docId }) => {
+      if (!inHand(docId)) return;
+      this.#landed.clear();
+      this.#rewrite = true;
       this.#soon();
     });
   }
@@ -237,20 +297,24 @@ export class PartWaits {
     this.#unsubscribe = null;
     if (this.#timer) clearTimeout(this.#timer);
     this.#timer = null;
-    this.#dirty.clear();
     this.#shown.clear();
-    this.#renderPending.clear();
+    this.#discovered.clear();
+    this.#landed.clear();
+    this.#rewrite = false;
+    this.#descriptors = {};
   }
 
   /**
-   * Start a wait that is not settled, without awaiting it, and draw when it ends.
+   * Start a wait, without awaiting it, and draw when it ends. A declared wait that is settled is not started; a discovered one is, since its document was read pending.
    * @param {RulePart} wait
+   * @param {boolean} discovered
    */
-  #start(wait) {
-    if (wait.settled() || this.#awaiting.has(wait)) return;
+  #fetch(wait, discovered) {
+    if (this.#awaiting.has(wait) || (!discovered && wait.settled())) return;
     this.#awaiting.add(wait);
     void wait.load().then(() => {
       this.#awaiting.delete(wait);
+      for (const docId of wait.docs) this.#landed.add(docId);
       this.#soon();
     });
   }
@@ -267,26 +331,29 @@ export class PartWaits {
   }
 
   /**
-   * The parts to draw now, with the changes they answer cleared: an outline part whose waits have settled, and a real part that names a changed document. `null` is the whole window, for one without parts.
+   * The waits of a part: the ones it declares and the ones its build discovered.
+   * @param {string} partId
+   * @returns {RulePart[]}
+   */
+  #waitsOf(partId) {
+    return [...(this.#host.parts()[partId] ?? []), ...(this.#discovered.get(partId) ?? [])];
+  }
+
+  /**
+   * The parts to draw now: an outline part whose waits have settled; `null` is the whole window, owed a write of a held document.
    * @returns {string[] | null}
    */
   #landing() {
-    const changed = [...this.#dirty];
-    this.#dirty.clear();
-    if (!this.progressive()) return changed.length ? null : [];
+    if (this.#rewrite) {
+      this.#rewrite = false;
+      return null;
+    }
     const elements = this.#host.elements();
-    return Object.entries(this.#host.parts())
-      .filter(([id, waits]) => {
-        if (!Object.hasOwn(elements, id)) return false;
-        if (this.#shown.has(id)) return waits.every((wait) => wait.settled());
-        return changed.some((docId) => waits.some((wait) => wait.includes(docId)));
-      })
-      .map(([id]) => id);
+    return [...this.#shown].filter((id) => Object.hasOwn(elements, id) && this.#waitsOf(id).every((wait) => wait.settled()));
   }
 
-  /** Whether a draw is owed: a change not yet answered, or an outline part whose waits have settled. */
+  /** Whether a draw is owed: a write not yet answered, or an outline part whose waits have settled. */
   #owed() {
-    const declared = this.#host.parts();
-    return this.#dirty.size > 0 || [...this.#shown].some((id) => declared[id]?.every((wait) => wait.settled()));
+    return this.#rewrite || [...this.#shown].some((id) => this.#waitsOf(id).every((wait) => wait.settled()));
   }
 }

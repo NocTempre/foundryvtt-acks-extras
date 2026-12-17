@@ -10,10 +10,9 @@
  * a refusal is made. Foundry-free: `ui` and `game` are read from `globalThis` when
  * a refusal is shown.
  */
-import { COMMAND_FRAME, commandRunning, ensure, hasFailed, inHand, missedEntries, TableNotInHand } from "../tables.mjs";
+import { COMMAND_FRAME, commandRunning, ensure, hasFailed, inHand, isNotInHand, missedEntries } from "../tables.mjs";
 import { notifyGuidance } from "../notify.mjs";
-import { isRecord } from "../sheet-rows.mjs";
-import { Loadable, unlessLoading } from "./loadable.mjs";
+import { Loadable } from "./loadable.mjs";
 
 /**
  * A command as a feature writes it: any function. A wrapped command takes
@@ -22,13 +21,6 @@ import { Loadable, unlessLoading } from "./loadable.mjs";
  */
 /** @typedef {(...args: unknown[]) => Promise<unknown>} WrappedCommand */
 /** @typedef {RuleSet | Loadable} RulePart What a window's part waits on. */
-
-/**
- * Whether a thrown value is a `TableNotInHand`, whichever copy of the registry made it.
- * @param {unknown} err
- * @returns {err is TableNotInHand}
- */
-const isNotInHand = (err) => err instanceof TableNotInHand || (isRecord(err) && err["name"] === "TableNotInHand");
 
 /**
  * Foundry's localizer, or undefined where `game` is not defined (offline tooling).
@@ -173,7 +165,7 @@ export class RuleSet {
     return this.#docs.every((docId) => inHand(docId) || hasFailed(docId));
   }
 
-  /** Whether a `load()` of this set is running and the set is not settled: the state in which a press is refused. A set nobody has started to load is not loading, so a command on it still awaits its own load. */
+  /** Whether a `load()` of this set is running and the set is not settled. A set nobody has started to load is not loading, so a command on it still awaits its own load. */
   loading() {
     return this.#running > 0 && !this.settled();
   }
@@ -238,8 +230,7 @@ export class RuleSet {
   }
 
   /**
-   * An ApplicationV2 `actions` map with every handler wrapped by `command` and
-   * refused while the set `loading()`. Core calls an action with `this` the
+   * An ApplicationV2 `actions` map with every handler wrapped by `command`. Core calls an action with `this` the
    * application and `(event, target)`; an entry may be a function or
    * `{handler, buttons}`, and its other keys are kept.
    * @param {Record<string, Command | {handler: Command}>} map
@@ -250,7 +241,7 @@ export class RuleSet {
     /** @type {Record<string, WrappedCommand | {handler: WrappedCommand}>} */
     const wrapped = {};
     for (const [action, entry] of Object.entries(map)) {
-      wrapped[action] = typeof entry === "function" ? unlessLoading(() => this.loading(), this.command(entry, options)) : { ...entry, handler: unlessLoading(() => this.loading(), this.command(entry.handler, options)) };
+      wrapped[action] = typeof entry === "function" ? this.command(entry, options) : { ...entry, handler: this.command(entry.handler, options) };
     }
     return wrapped;
   }

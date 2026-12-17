@@ -6,7 +6,7 @@ import { notifyGuidance } from "../notify.mjs";
 /** @typedef {import("./rule-set.mjs").WrappedCommand} WrappedCommand */
 
 /**
- * A press that is refused with the window's notice while `loading()` answers true, and otherwise runs `pressed`. The one refusal a window's press makes while its tables load, for a set and a loadable alike.
+ * A press that is refused with the window's notice while `loading()` answers true, and otherwise runs `pressed`. The one refusal a window's press makes while its parts load: `RulesMixin` wraps every in-content action with it.
  * @param {() => boolean} loading
  * @param {WrappedCommand} pressed
  * @returns {WrappedCommand}
@@ -127,9 +127,7 @@ export class Loadable {
   }
 
   /**
-   * An ApplicationV2 `actions` map with every handler refused while this wait
-   * `loading()` and otherwise run once its load has ended, as `RuleSet.actions`
-   * does for a set. An entry may be a function or `{handler, buttons}`, and its
+   * An ApplicationV2 `actions` map with every handler run once this wait's load has ended. An entry may be a function or `{handler, buttons}`, and its
    * other keys are kept.
    * @param {Record<string, Command | {handler: Command}>} map
    * @returns {Record<string, WrappedCommand | {handler: WrappedCommand}>}
@@ -144,7 +142,7 @@ export class Loadable {
   }
 
   /**
-   * A press that awaits this wait's load before it runs, and is refused while the load is running.
+   * A press that awaits this wait's load before it runs.
    * @param {Command} fn
    * @returns {WrappedCommand}
    */
@@ -162,7 +160,7 @@ export class Loadable {
       const outcome = Reflect.apply(fn, this, args);
       return outcome;
     }
-    return unlessLoading(() => this.loading(), pressAfterLoad);
+    return pressAfterLoad;
   }
 
   /** Whether what it waits for is in hand: held, or a load ended without failing. */
