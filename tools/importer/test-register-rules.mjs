@@ -9,6 +9,7 @@ let pass = 0;
 const check = (label, cond) => { assert.ok(cond, label); pass++; };
 const none = (label, problems) => { assert.deepEqual(problems, [], `${label}: ${problems.join(" / ")}`); pass++; };
 const flags = (label, problems, re) => { assert.ok(problems.some((p) => re.test(p)), `${label}: got ${JSON.stringify(problems)}`); pass++; };
+/** @type {(...rows: import("./register-rules.mjs").Row[]) => Map<string, import("./register-rules.mjs").Row>} */
 const rowsOf = (...rows) => new Map(rows.map((r) => [r.id, r]));
 const loc = (id, extra = {}) => ({ id, book: id.split(".", 1)[0], kind: "kind.location", name: "x", anchor: { hash: "abc" }, ...extra });
 

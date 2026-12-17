@@ -33,7 +33,10 @@ const t = (name, fn) => {
   console.log(`ok - ${name}`);
 };
 
-/** The register's rows by id, the Monstrous Manual's and this book's. */
+/**
+ * The register's rows by id, the Monstrous Manual's and this book's.
+ * @type {Map<string, import("./register-rules.mjs").Row & {pages: number[]}>}
+ */
 const rows = new Map();
 for (const book of ["mm", "le"]) {
   const dir = path.join(root, "register", book);
@@ -189,7 +192,7 @@ t("a plate's lair is the row whose pages hold its pointer, bar the one captioned
     assert.ok(row?.meta?.space === "le.lairs", id);
     assert.ok(plate >= 189 && plate <= 229, id);
     if (POINTER_BEFORE_LISTING.has(id)) assert.ok(pointer < row.pages[0], id);
-    else assert.ok(row.pages.includes(pointer), `${id}: pointer p.${pointer} is outside pages ${row.pages}`);
+    else assert.ok(row.pages.includes(pointer), `${id}: pointer p.${pointer} is outside pages ${row.pages.join(",")}`);
   }
 });
 

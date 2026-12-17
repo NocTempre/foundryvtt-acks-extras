@@ -94,6 +94,7 @@ if (!SPACE || !range || !range.every(Number.isInteger)) usage();
 const [FROM, TO = FROM] = range;
 const WRITE = argv.includes("--write");
 
+/** @type {import("./register-rules.mjs").Row[]} */
 const registerRows = [];
 for (const f of fs.existsSync(path.join(REGISTER, BOOK)) ? fs.readdirSync(path.join(REGISTER, BOOK)).sort() : []) {
   if (f.endsWith(".json")) registerRows.push(...JSON.parse(fs.readFileSync(path.join(REGISTER, BOOK, f), "utf8")));

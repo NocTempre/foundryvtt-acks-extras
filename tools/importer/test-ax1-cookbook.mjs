@@ -66,7 +66,7 @@ for (const space of SPACES) {
 
   t(`${space.id}: every area ships the id and label its key derives`, () => {
     const wrong = numbered(space.id).filter(([id, e]) => {
-      const want = spaceKeyed({ id: space.id, name: row.name }, e.fields.name.number);
+      const want = spaceKeyed({ id: space.id, name: row.name }, String(e.fields.name.number));
       return id !== want.id || e.name !== want.label;
     });
     assert.deepEqual(wrong.map(([id]) => id), []);

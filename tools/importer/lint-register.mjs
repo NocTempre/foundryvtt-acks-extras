@@ -476,6 +476,7 @@ const ORG_SERVICES = ["smuggling"];
 const PLACE_ROLES = ["gate"];
 const orgRows = []; // checked against every row once all are read
 const rowShapes = new Map(); // id -> {kind, group}
+/** @type {Map<string, import("./register-rules.mjs").Row>} */
 const allRows = new Map(); // id -> row, for the rules that hold between rows
 const linkRows = []; // scene links, checked against every row once all are read
 const pictureRows = []; // picture extractions, one a page
@@ -1073,7 +1074,7 @@ for (const problem of terrainKeyProblems(allRows)) err(problem);
 for (const problem of routeKeyProblems(allRows)) err(problem);
 // A region output's recipe reads a hint only through the press, and the press answers only the ids `REGION_ENTRIES` lists (`regionRoute`); an id it leaves out resolves to nothing, and its ring is dropped. So every `keyFrom` id of a ring or a route item must be a listed key.
 for (const o of allRows.values()) {
-  if (o?.kind !== "kind.scene" || !isRegionOutput(o.scene)) continue;
+  if (o.kind !== "kind.scene" || !isRegionOutput(o.scene)) continue;
   const items = [
     ...(Array.isArray(o.scene.country) ? o.scene.country.flatMap((item, i) => (Array.isArray(item?.points) ? item.points : []).map((p, k) => [`country[${i}].points[${k}]`, p])) : []),
     ...(Array.isArray(o.scene.routes) ? o.scene.routes.map((item, i) => [`routes[${i}]`, item]) : []),
