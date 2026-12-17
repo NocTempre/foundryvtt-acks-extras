@@ -28,9 +28,9 @@ import { ensureFolderIn, ensureRulesPack } from "../lib/library-target.mjs";
 import { rulesPack, shelfIndex } from "../lib/library.mjs";
 import { STAMP_KEYS, sourceStamp } from "../lib/source-stamp.mjs";
 import {
-  codecFor, columnsDigest, columnsOf, columnsOfCodec, decodeTable, planColumns, planRows, rowSourcesMoved, sameColumn, tableDocId, tableStampId, toDocsOf, unfitRows,
+  codecFor, columnsDigest, columnsOf, columnsOfCodec, decodeTable, planColumns, planRows, rowOf, rowSourcesMoved, sameColumn, tableDocId, tableStampId, toDocsOf, unfitRows,
 } from "../lib/table-codecs.mjs";
-import { replaced } from "../lib/util.mjs";
+import { replaced, unset } from "../lib/util.mjs";
 import { htmlText } from "../lib/secrets.mjs";
 import { sameValue } from "../importer/held-edits.mjs";
 import { bookOfCite, booksOfCite } from "../importer/books.mjs";
@@ -206,8 +206,13 @@ async function writeOne(doc, { tableId, table, codec }, { decision, claims, pack
     const bookless = booksOfCite(src.cite).length > 1 ? STAMP_KEYS.identity.filter((key) => key !== "book") : undefined;
     return sourceStamp({ id: tableStampId(doc.id, tableId, subKey), book: src.book, kind: TABLE_KIND, cite: src.cite, sum }, { require: bookless });
   };
-  // An update names the stamp whole: a merge would leave a `book` or `cite` the stamp no longer carries.
-  const withStamp = (result) => ({ ...result, flags: { ...result.flags, [MODULE_ID]: { ...result.flags?.[MODULE_ID], cookbook: replaced(result.flags[MODULE_ID].cookbook) } } });
+  // An update names the stamp whole: a merge would leave a `book` or `cite` the stamp no longer carries. Where the import replaced the table's column set, a row it rewrites also loses the keys of the columns it replaced.
+  const withStamp = (result, held, replacedColumns) => {
+    const row = rowOf(result);
+    const strays = replacedColumns ? Object.keys(rowOf(held.get(result._id))).filter((key) => !(key in row)) : [];
+    const own = result.flags?.[MODULE_ID];
+    return { ...result, flags: { ...result.flags, [MODULE_ID]: { ...own, ...(strays.length ? { row: { ...row, ...Object.fromEntries(strays.map((key) => [key, unset()])) } } : {}), cookbook: replaced(own.cookbook) } } };
+  };
 
   const creates = [];
   for (const { subKey, data } of built) {
@@ -238,7 +243,10 @@ async function writeOne(doc, { tableId, table, codec }, { decision, claims, pack
       changed = true;
     }
     if (rows.remove.length) await live.deleteEmbeddedDocuments("TableResult", rows.remove, options);
-    if (rows.update.length) await live.updateEmbeddedDocuments("TableResult", rows.update.map(withStamp), options);
+    if (rows.update.length) {
+      const heldRows = new Map(stored.results.map((r) => [r._id, r]));
+      await live.updateEmbeddedDocuments("TableResult", rows.update.map((result) => withStamp(result, heldRows, cols.write)), options);
+    }
     if (rows.create.length) await live.createEmbeddedDocuments("TableResult", rows.create, options);
     if (rows.remove.length || rows.update.length || rows.create.length) changed = true;
   }

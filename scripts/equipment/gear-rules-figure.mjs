@@ -21,7 +21,7 @@
  * module level.
  */
 import { BUILDER_DOC_ID } from "../classes/builder-logic.mjs";
-import { citeOf, optTable } from "../lib/tables.mjs";
+import { citeOf, isOverridden, optTable } from "../lib/tables.mjs";
 import { ACCESS_COSTS, ACTOR_TYPE, carryOwner } from "../lib/vocab.mjs";
 import { numOrNull } from "../lib/util.mjs";
 import { isRecord } from "../lib/sheet-rows.mjs";
@@ -34,7 +34,7 @@ import { RULEDATA_DOC } from "./overlays/scavenged.mjs";
 export const GEAR_FIGURE = "gearRules";
 
 /** The figure's version: raised when the stamp holds something it did not, so the keeper recomputes every actor's. */
-const GEAR_FIGURE_VERSION = 4;
+const GEAR_FIGURE_VERSION = 5;
 
 /**
  * The tables of the `equipment` document the figure stores, by what each is.
@@ -171,7 +171,7 @@ export function gearRulesTableFigure() {
     finesseSizes: PARSERS.finesseSizes(),
     nonProficient: PARSERS.nonProficient(),
     thiefLimits: PARSERS.thiefLimits(),
-    cites: Object.fromEntries([...ALL_TABLES, THIEF_LIMITS_TABLE].map((table) => [table, citeOf(docOfTable(table), table)])),
+    cites: Object.fromEntries([...ALL_TABLES, THIEF_LIMITS_TABLE].map((table) => [table, isOverridden(docOfTable(table), table) ? null : citeOf(docOfTable(table), table)])),
   };
 }
 
@@ -240,7 +240,7 @@ export function gearRule(key, holder) {
 
 /**
  * The page one gear table was read from, for a tooltip: the stamp's page, else
- * null (a Judge's override and no import have none).
+ * null (a table the Judge changed and no import have none).
  * @param {string} table one of `GEAR_TABLES`, or `THIEF_LIMITS_TABLE`
  * @param {unknown} holder an actor, or an item, which reads its owner's stamp
  * @returns {string | null}

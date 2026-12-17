@@ -10,6 +10,7 @@
  */
 import { adaptCodec } from "../../importer/derived-adapt.mjs";
 import { Collected } from "../../importer/derived-columns.mjs";
+import { booksWithArt } from "../../importer/book-art-binding.mjs";
 import { MONSTER_RAW_KEYS } from "../../importer/encounters-binding.mjs";
 import { SIZES } from "../../monsters/config.mjs";
 import { CONDITION_SLOTS } from "../conditions.mjs";
@@ -37,6 +38,7 @@ import { ACCESS_COSTS, isOpenVocab, SELECTION_VOCAB_BY_ABILITY } from "../vocab.
 import acksClassBuilder from "./catalog/acks.classBuilder.mjs";
 import acksSelectionVocab from "./catalog/acks.selectionVocab.mjs";
 import availability from "./catalog/availability.mjs";
+import bookArt from "./catalog/bookArt.mjs";
 import capacity from "./catalog/capacity.mjs";
 import chargen from "./catalog/chargen.mjs";
 import cityTravel from "./catalog/cityTravel.mjs";
@@ -126,6 +128,7 @@ const VOCAB = {
     accessCosts: () => Object.keys(ACCESS_COSTS),
     openFamilies: () => Object.entries(SELECTION_VOCAB_BY_ABILITY).filter(([, vocab]) => isOpenVocab(vocab)).map(([family]) => family),
     monsterTerrains: () => Object.values(MONSTER_RAW_KEYS),
+    bookArtBooks: () => booksWithArt(),
   },
 };
 
@@ -295,6 +298,6 @@ function idsOf(key, each) {
 /** The catalog of this module's rules documents. */
 export const tableCatalog = new TableCatalog();
 
-for (const file of [acksClassBuilder, acksSelectionVocab, availability, capacity, chargen, cityTravel, conditions, construction, defenses, delveEncounters, demand, disguise, encounters, equipment, experience, flight, followers, foraging, formation, gearAccess, harvest, hitPoints, influence, light, magicItemTables, mercantile, monsters, morale, people, searching, senses, settlement, slavery, survival, throws, travel, treasure, voyages, wages, weaponLists, wearSlots, weather]) {
+for (const file of [acksClassBuilder, acksSelectionVocab, availability, bookArt, capacity, chargen, cityTravel, conditions, construction, defenses, delveEncounters, demand, disguise, encounters, equipment, experience, flight, followers, foraging, formation, gearAccess, harvest, hitPoints, influence, light, magicItemTables, mercantile, monsters, morale, people, searching, senses, settlement, slavery, survival, throws, travel, treasure, voyages, wages, weaponLists, wearSlots, weather]) {
   tableCatalog.add(file);
 }

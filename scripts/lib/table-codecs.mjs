@@ -18,7 +18,8 @@
  * words, its range and the CODEC's columns only; a column the Judge adds, and
  * its values, never make a row read as edited. The table's stamp carries the
  * digest of its column set. `planRows` and `planColumns` decide what a
- * re-import writes and holds against those digests.
+ * re-import writes and holds against those digests, and `decodeTable` reads
+ * the same digests as the Judge's changes (`edited`).
  *
  * Contract and ruling: docs/lib/API.md ("`tables`", table codecs) and
  * docs/lib/DECISIONS.md.
@@ -845,10 +846,15 @@ export function makeReader() {
 }
 
 /**
+ * What the Judge changed in a decoded table: the column set, the parts of the rows (a sub-table counts by its sub-key), and whether a row was added with no part.
+ * @typedef {{columns: boolean, parts: string[], added: boolean}} Edited
+ */
+
+/**
  * One codec table decoded from its documents.
  * @param {string} key the codec key
- * @param {{subKey: string|null, doc: {name?: string, flags?: unknown}}[]} docs
- * @returns {{table: unknown, unread: {name: string, key: string}[]}|null} null where no codec is registered
+ * @param {{subKey: string|null, doc: {name?: string, flags?: unknown, results?: ResultData[]}}[]} docs
+ * @returns {{table: unknown, unread: {name: string, key: string}[], edited: Edited | null}|null} null where no codec is registered; `edited` is null where nothing was changed
  */
 export function decodeTable(key, docs) {
   const codec = codecFor(key);
@@ -856,7 +862,39 @@ export function decodeTable(key, docs) {
   const reader = makeReader();
   const table = codec.fromDocs(docs, reader);
   const later = new Set([MISSING_KEY, ...(codec.later ?? [])]);
-  return { table, unread: [...reader.unread.values()].filter((u) => !later.has(u.key)) };
+  return { table, unread: [...reader.unread.values()].filter((u) => !later.has(u.key)), edited: editedOf(codec, table, docs) };
+}
+
+/**
+ * The Judge's changes in a decoded table, by the digests the import stamped: a row counts as `rowEdited` reads it, with the table's own stored columns as the set the import wrote before this codec's, and a column set counts where it is neither the codec's nor the stamp's `sum`.
+ * @param {TableCodec} codec
+ * @param {unknown} table what `fromDocs` read
+ * @param {{subKey: string|null, doc: {flags?: unknown, results?: ResultData[]}}[]} docs
+ * @returns {Edited | null}
+ */
+function editedOf(codec, table, docs) {
+  const columns = columnsOfCodec(codec, /** @type {object} */ (table));
+  const want = columnsDigest(columns);
+  const later = [MISSING_KEY, ...(codec.later ?? [])];
+  /** @type {Edited} */
+  const out = { columns: false, parts: [], added: false };
+  for (const { subKey, doc } of docs) {
+    const own = columnsOf(doc);
+    const have = columnsDigest(own);
+    const stamp = ownFlags(doc)["cookbook"];
+    if (have !== want && !(isRecord(stamp) && have === stamp["sum"])) out.columns = true;
+    const rows = (doc.results ?? []).filter((result) => rowEdited(result, columns, later, own));
+    if (subKey !== null) {
+      if (rows.length) out.parts.push(subKey);
+      continue;
+    }
+    for (const result of rows) {
+      const { part } = rowStamp(result);
+      if (part === undefined) out.added = true;
+      else out.parts.push(String(part));
+    }
+  }
+  return out.columns || out.added || out.parts.length ? out : null;
 }
 
 /**
@@ -864,10 +902,11 @@ export function decodeTable(key, docs) {
  * `importedTables` setting still holds for it (tables with no codec) and the
  * tables decoded from documents. A decoded table wins a tie; `cites`,
  * `subCites` (`{tableId: {subKey: cite}}`) and `source` are filled from the
- * documents' stamps so `citeOf` still answers.
+ * documents' stamps so `citeOf` still answers, and `edited` names the tables
+ * the Judge changed (`decodeTable`).
  * @param {string} docId
  * @param {TableDoc | null} stored the setting's document
- * @param {{tables: Record<string, unknown>, cites?: Record<string, string>, subCites?: Record<string, Record<string, string>>, book?: string|null}|null} decoded
+ * @param {{tables: Record<string, unknown>, cites?: Record<string, string>, subCites?: Record<string, Record<string, string>>, edited?: Record<string, Edited>, book?: string|null}|null} decoded
  * @returns {TableDoc | null} null where neither source has the document
  */
 export function worldLayer(docId, stored, decoded) {
@@ -880,6 +919,7 @@ export function worldLayer(docId, stored, decoded) {
     ...(source ? { source } : {}),
     cites: { ...stored?.cites, ...decoded.cites },
     subCites: { ...stored?.subCites, ...decoded.subCites },
+    edited: { ...stored?.edited, ...decoded.edited },
     tables: { ...stored?.tables, ...decoded.tables },
   };
 }

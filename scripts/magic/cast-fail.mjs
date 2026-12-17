@@ -12,10 +12,10 @@
  * FOUNDRY-FREE: the die is rolled through the dependency the caller supplies.
  */
 import { conditionSet, castFailOf, CONDITIONS_DOC, CONDITIONS_TABLE } from "../lib/conditions.mjs";
-import { citeOf, getLayer, PRIORITY } from "../lib/tables.mjs";
+import { citeOf, isOverridden } from "../lib/tables.mjs";
 
-/** Whether a Judge's override in the Ruledata Browser holds the condition's row. */
-const judgeRow = (condition) => getLayer(CONDITIONS_DOC, PRIORITY.OVERRIDE)?.tables?.[CONDITIONS_TABLE]?.[condition] != null;
+/** Whether the condition's row of the modifiers table is the Judge's: changed after the import, or typed in. */
+const judgeRow = (condition) => isOverridden(CONDITIONS_DOC, CONDITIONS_TABLE, condition);
 
 /**
  * The failure throw of one cast, made, or null where no condition of the
@@ -26,10 +26,10 @@ const judgeRow = (condition) => getLayer(CONDITIONS_DOC, PRIORITY.OVERRIDE)?.tab
  * @param {string|null} from.kind  the cast's magic kind (`castMagicKind`)
  * @param {(formula: string) => Promise<{total: number}>} [from.rollDie]  rolls a formula and answers the evaluated roll; absent, no throw is made
  * @param {object} [from.values]  the condition rows the caster's effects store (`figureValuesOf`); none given reads every figure as not stored
- * @param {(raw: string) => string|null} [from.citeOf]  the page a raw table was read from; the registry's when omitted. Null where the figures are a Judge's override or nothing was imported
- * @param {(condition: string) => boolean} [from.judgeSet]  whether a Judge's override holds the condition's row; the registry's override layer when omitted
+ * @param {(raw: string) => string|null} [from.citeOf]  the page a raw table was read from; the registry's when omitted. Null where the figures are the Judge's or nothing was imported
+ * @param {(condition: string) => boolean} [from.judgeSet]  whether the condition's row is the Judge's; the registry's mark of a changed row when omitted
  * @returns {Promise<{record: {condition: string, blank?: true, die?: number, edge?: number, rolled?: number, failed?: boolean, cite?: string, judge?: true}, roll: object|null, failed: boolean}|null>}
- *   `record` is what the card stores: a blank one names the condition alone, a made one the die, the band's top, the result, whether the spell failed, and `judge` where the figures are a Judge's override; `roll` is the evaluated roll the card carries
+ *   `record` is what the card stores: a blank one names the condition alone, a made one the die, the band's top, the result, whether the spell failed, and `judge` where the figures are the Judge's; `roll` is the evaluated roll the card carries
  */
 export async function castFailThrow({ statuses, kind, rollDie, values, citeOf: pageOf = (raw) => citeOf(CONDITIONS_DOC, raw), judgeSet = judgeRow }) {
   const reach = castFailOf(conditionSet(statuses), kind, values);

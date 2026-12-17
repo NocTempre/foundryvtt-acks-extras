@@ -48,6 +48,7 @@ export const PRIORITY = Object.freeze({ SAMPLE: 0, CATALOG: 10, WORLD: 20, OVERR
  * @property {Record<string, object>} [throws]
  * @property {Record<string, string>} [cites]  `{tableId: "RR p. 505"}`
  * @property {Record<string, Record<string, string>>} [subCites]  `{tableId: {subKey: cite}}`
+ * @property {Record<string, import("./table-codecs.mjs").Edited>} [edited]  the tables the Judge changed in a WORLD layer decoded from documents, by table id
  * @property {string} [_registeredBy]
  */
 
@@ -952,13 +953,31 @@ export function getLayer(docId, priority) {
 }
 
 /**
- * Whether a Judge's override layer holds the table: the one test a "where did this figure come from" reader makes before asking `citeOf` for a page.
- * @param {string} docId
+ * Whether a layer's `edited` mark names the table, or only its row `part` where one is asked: the Judge changed a row the import wrote, added one, or changed the table's columns.
+ * @param {TableDoc | null | undefined} layer
  * @param {string} tableId
+ * @param {string | null} [part]
  * @returns {boolean}
  */
-export function isOverridden(docId, tableId) {
-  return getLayer(docId, PRIORITY.OVERRIDE)?.tables?.[tableId] != null;
+function markedEdited(layer, tableId, part = null) {
+  const mark = layer?.edited?.[tableId];
+  if (!mark) return false;
+  return part === null || mark.columns || mark.parts.includes(part);
+}
+
+/**
+ * Whether the figure is the Judge's: the override layer holds the table, or the
+ * WORLD layer marks it edited (a row the import wrote was changed, or a row or
+ * column added). The one test a "where did this figure come from" reader makes
+ * before asking `citeOf` for a page. `part` narrows the ask to one row of the
+ * table, by the part its stamp carries; a changed column set counts for every row.
+ * @param {string} docId
+ * @param {string} tableId
+ * @param {string | null} [part]
+ * @returns {boolean}
+ */
+export function isOverridden(docId, tableId, part = null) {
+  return getLayer(docId, PRIORITY.OVERRIDE)?.tables?.[tableId] != null || markedEdited(getLayer(docId, PRIORITY.WORLD), tableId, part);
 }
 
 /**
@@ -1024,7 +1043,8 @@ export function optTable(docId, tableId) {
 
 /**
  * Where a table's figures come from right now: `override` when a Judge's
- * layer holds the table, `imported` with the page it was read from, else
+ * layer holds the table or the Judge changed what the import wrote
+ * (`isOverridden`), `imported` with the page it was read from, else
  * `missing`. `citeOf` answers null for both an override and an absent table,
  * so the layer is asked first. A caller whose figure is narrower than the
  * table (a table that holds the rest of its page but not this figure) passes
@@ -1037,7 +1057,7 @@ export function optTable(docId, tableId) {
 export function optOrigin(docId, tableId, read = true) {
   if (!read || !optTable(docId, tableId)) return { state: "missing", cite: null };
   const reg = registry();
-  if (reg.PRIORITY && reg.getLayer?.(docId, reg.PRIORITY.OVERRIDE)?.tables?.[tableId] != null) return { state: "override", cite: null };
+  if (reg.PRIORITY && (reg.getLayer?.(docId, reg.PRIORITY.OVERRIDE)?.tables?.[tableId] != null || markedEdited(reg.getLayer?.(docId, reg.PRIORITY.WORLD), tableId))) return { state: "override", cite: null };
   return { state: "imported", cite: reg.citeOf?.(docId, tableId) ?? null };
 }
 

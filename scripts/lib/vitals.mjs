@@ -41,8 +41,8 @@ const HOMELAND_LANGUAGES_TABLE = "homelandLanguages";
 
 /**
  * What `tools/validate-producers.mjs` reads as the writer of the Judge's table:
- * the Homeland languages form (`character-sheet/homeland-languages.mjs`) sets it
- * at override priority, and no import produces it. It is declared beside its
+ * the Homeland languages form (`character-sheet/homeland-languages.mjs`) writes it
+ * into the rules compendium (`setTable`), and no import produces it. It is declared beside its
  * reader because the form's module needs Foundry to load. Its rows are keyed by
  * the world's culture ids, so no static list can name them.
  * @public
@@ -209,8 +209,9 @@ export function homelandLanguageRef(actor) {
 
 /**
  * The Judge's own entries of the `people.homelandLanguages` table, `{cultureId:
- * "uuid:…" | ""}`, with every entry that is not text left out. An empty object
- * where the Judge has set none.
+ * "uuid:…" | ""}`, with every entry that is neither text nor a row left out. A
+ * row is `{language, none}`: `none` true answers `""`, a text `language` answers
+ * itself. An empty object where the Judge has set none.
  * @returns {Record<string, string>}
  */
 export function judgedHomelandLanguages() {
@@ -220,9 +221,19 @@ export function judgedHomelandLanguages() {
   const judged = {};
   for (const [culture, entry] of Object.entries(table)) {
     if (typeof entry === "string") judged[culture] = entry;
+    else if (isRecord(entry) && entry["none"] === true) judged[culture] = "";
+    else if (isRecord(entry) && typeof entry["language"] === "string") judged[culture] = entry["language"];
   }
   return judged;
 }
+
+/**
+ * The table JSON of the Judge's entries as the `people.homelandLanguages` codec stores it: a text entry is a row's `language`, and `""` ("this people has none") is the row's `none`, since a blank cell reads as absent.
+ * @param {Record<string, string>} entries `{cultureId: "uuid:…" | ""}`
+ * @returns {Record<string, {language: string | null, none: boolean}>}
+ */
+export const homelandLanguageTable = (entries) =>
+  Object.fromEntries(Object.entries(entries).map(([culture, entry]) => [culture, entry === "" ? { language: null, none: true } : { language: entry, none: false }]));
 
 /**
  * The key of the language-tree row the import pairs a people with: the

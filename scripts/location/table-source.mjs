@@ -43,7 +43,7 @@ import { loadIds, RULES_PACK_ID, rulesPack, shelfIndex } from "../lib/library.mj
 import { announceTablesWritten } from "../lib/tables.mjs";
 import { notifyFault } from "../lib/notify.mjs";
 
-/** docId → `{tables, cites, subCites, book, members}`: what this client has decoded; `subCites` is `{tableId: {key: cite}}` for each sub-table, and each row of the main table, whose stamp names a page other than the table's; `members` maps a tableId to the document ids its decode read. */
+/** docId → `{tables, cites, subCites, edited, book, members}`: what this client has decoded; `edited` holds the `decodeTable` mark of each table the Judge changed; `subCites` is `{tableId: {key: cite}}` for each sub-table, and each row of the main table, whose stamp names a page other than the table's; `members` maps a tableId to the document ids its decode read. */
 const decoded = new Map();
 
 /** Called with a docId after its decoded layer changed. */
@@ -189,7 +189,7 @@ async function run(docId, wanted) {
   if (!keys.length) return;
   const ids = keys.flatMap((key) => [...(groups.get(key)?.values() ?? [])].map((row) => row._id));
   const byId = new Map((await loadIds(pack, ids)).map((doc) => [doc.id, doc]));
-  const entry = decoded.get(docId) ?? { tables: {}, cites: {}, subCites: {}, book: null, members: new Map() };
+  const entry = decoded.get(docId) ?? { tables: {}, cites: {}, subCites: {}, edited: {}, book: null, members: new Map() };
   let changed = false;
   for (const key of keys) {
     const tableId = codecTableId(key);
@@ -200,6 +200,7 @@ async function run(docId, wanted) {
         delete entry.tables[tableId];
         delete entry.cites[tableId];
         delete entry.subCites[tableId];
+        delete entry.edited[tableId];
         changed = true;
       }
       continue;
@@ -213,6 +214,8 @@ async function run(docId, wanted) {
       const main = docs.find((d) => d.subKey === null).doc;
       const stamp = main.flags?.[MODULE_ID]?.cookbook ?? {};
       entry.tables[tableId] = read.table;
+      if (read.edited) entry.edited[tableId] = read.edited;
+      else delete entry.edited[tableId];
       if (stamp.cite) entry.cites[tableId] = stamp.cite;
       else delete entry.cites[tableId];
       const own = subCitesOf(docs, stamp.cite);
@@ -279,7 +282,7 @@ export function startTableSource() {
   globalThis.acksExtras?.lib?.tables?.setTableSource?.(tableSource);
 }
 
-/** What one document id has decoded on this client (`{tables, cites, subCites, book}`), or null. */
+/** What one document id has decoded on this client (`{tables, cites, subCites, edited, book}`), or null. */
 export const decodedDoc = (docId) => decoded.get(docId) ?? null;
 
 /** Every document id with a table decoded on this client. */
