@@ -35891,25 +35891,25 @@
   },
   "tools/importer/lint-register.mjs": {
     "@typescript-eslint/no-confusing-void-expression": {
-      "count": 2
+      "count": 1
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 1
     },
     "@typescript-eslint/no-unsafe-argument": {
-      "count": 127
+      "count": 105
     },
     "@typescript-eslint/no-unsafe-assignment": {
-      "count": 79
+      "count": 61
     },
     "@typescript-eslint/no-unsafe-call": {
-      "count": 47
+      "count": 26
     },
     "@typescript-eslint/no-unsafe-member-access": {
-      "count": 571
+      "count": 378
     },
     "@typescript-eslint/no-unsafe-return": {
-      "count": 15
+      "count": 12
     },
     "@typescript-eslint/prefer-optional-chain": {
       "count": 3
@@ -35917,11 +35917,8 @@
     "@typescript-eslint/restrict-plus-operands": {
       "count": 1
     },
-    "complexity": {
-      "count": 9
-    },
     "consistent-return": {
-      "count": 6
+      "count": 2
     },
     "max-depth": {
       "count": 107
@@ -35939,10 +35936,10 @@
       "count": 1
     },
     "no-shadow": {
-      "count": 2
+      "count": 1
     },
     "no-void": {
-      "count": 6
+      "count": 2
     },
     "prefer-named-capture-group": {
       "count": 9
@@ -49853,43 +49850,31 @@
       "count": 6
     },
     "@typescript-eslint/no-unsafe-argument": {
-      "count": 119
+      "count": 101
     },
     "@typescript-eslint/no-unsafe-assignment": {
-      "count": 196
+      "count": 75
     },
     "@typescript-eslint/no-unsafe-call": {
-      "count": 89
+      "count": 56
     },
     "@typescript-eslint/no-unsafe-member-access": {
-      "count": 534
+      "count": 223
     },
     "@typescript-eslint/no-unsafe-return": {
-      "count": 40
-    },
-    "@typescript-eslint/no-unused-expressions": {
-      "count": 1
+      "count": 21
     },
     "@typescript-eslint/prefer-nullish-coalescing": {
       "count": 3
     },
     "@typescript-eslint/restrict-plus-operands": {
-      "count": 103
-    },
-    "complexity": {
-      "count": 11
+      "count": 14
     },
     "consistent-return": {
       "count": 2
     },
-    "max-depth": {
-      "count": 2
-    },
     "max-lines": {
       "count": 1
-    },
-    "max-statements": {
-      "count": 4
     },
     "no-bitwise": {
       "count": 1
@@ -49898,16 +49883,13 @@
       "count": 1
     },
     "no-magic-numbers": {
-      "count": 33
+      "count": 32
     },
     "no-nested-ternary": {
       "count": 6
     },
     "no-param-reassign": {
       "count": 4
-    },
-    "no-shadow": {
-      "count": 1
     },
     "prefer-named-capture-group": {
       "count": 17
