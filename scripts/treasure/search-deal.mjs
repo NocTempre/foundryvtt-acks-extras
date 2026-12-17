@@ -12,12 +12,10 @@
  * tested here.
  */
 import { makeLoc } from "../lib/util.mjs";
-import { armsSource } from "./deal.mjs";
 import { DEAL_BLOCK_TEMPLATE, LANG, MODULE_ID, TREASURE_TABLE_DOCS } from "./constants.mjs";
 import { canBrowseTables } from "./deal-logic.mjs";
-import { styleCite } from "./hoard.mjs";
-import { treasureSets } from "./rules.mjs";
-import { blockNeedsTables, cardDealChoice, dealBlockOf } from "./search-deal-logic.mjs";
+import { cardDealChoice, dealBlockOf } from "./search-deal-logic.mjs";
+import { drawnDealFigures } from "./search-deal-figure.mjs";
 import { cardSeed } from "./search.mjs";
 import { SEARCH_FLAG } from "./search-logic.mjs";
 import { notifyFault } from "../lib/notify.mjs";
@@ -57,20 +55,18 @@ function selectorOf(control) {
 
 /**
  * Draw the block into the card's slot, or leave the slot empty for a seat that is drawn none.
- * The draw is a console: it loads the deal tables only for a block that offers choices, so a
- * card another seat's or an opened card's draw reads none.
+ * The pages and arms columns it shows are the card's own stamp (`search-deal-figure.mjs`); the draw reads no table.
  */
 async function drawBlock(message, slot) {
   const record = flagOf(message);
   const canUpdate = message.canUserModify?.(game.user, "update") === true;
-  const needsTables = blockNeedsTables({ record, canUpdate });
-  if (needsTables) await treasureSets.deal.load();
+  const { styleCite, arms } = drawnDealFigures(message);
   const block = dealBlockOf({
     record,
     canUpdate,
     seed: cardSeed(),
     styleCite,
-    arms: needsTables ? armsSource() : { columns: [], cite: null },
+    arms,
     loc,
     canBrowse: canBrowseTables(game.user),
   });

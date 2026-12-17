@@ -43,14 +43,6 @@ export function cardDealChoice(record, key, value, seed = {}) {
 }
 
 /**
- * Whether `dealBlockOf` reads the deal tables for this card: only a seat that
- * may write the card and a card whose scene is still closed are drawn their
- * choices, so any other draw loads nothing.
- * @param {{record: object|null, canUpdate: boolean}} args
- */
-export const blockNeedsTables = ({ record, canUpdate }) => canUpdate === true && !normalizeRecord(record).opened;
-
-/**
  * What the card draws in its Deal slot for a seat. `canUpdate` is Foundry's own
  * answer for the seat (`message.canUserModify(user, "update")`): a seat that
  * cannot write the card is drawn nothing, since it could change nothing. For a

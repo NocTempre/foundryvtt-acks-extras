@@ -28,6 +28,7 @@ import { acksExtras } from "../namespace.mjs";
 import { ARMS_LAST_FLAG, LANG, MODULE_ID, POT_FLAG } from "./constants.mjs";
 import { potOf, truthsFromItem } from "./pot.mjs";
 import { seedDeal } from "./pot-logic.mjs";
+import { dealFiguresStamp } from "./search-deal-figure.mjs";
 import {
   DRAW_REQUEST, SEARCH_FLAG, bodyActorOf, cardRows, entryOf, fallenOf, heldDraw, needsTakeOff, normalizeRecord, planTakeOff, recordOf, settleSheetButtons,
   settleTableButtons, specOfResult,
@@ -120,12 +121,12 @@ export function recordCombat(combat) {
  */
 export const cardSeed = () => ({ armsSetting: game.user?.getFlag?.(MODULE_ID, ARMS_LAST_FLAG) ?? "" });
 
-/** Post the Judge-only card carrying a record, with the deal choices it will search on seeded as a new pot seeds them. */
+/** Post the Judge-only card carrying a record, with the deal choices it will search on seeded as a new pot seeds them and the deal tables' figures its block shows stamped beside it. */
 async function postSearchCard(record) {
   const rows = cardRows(record);
   const content = await foundry.applications.handlebars.renderTemplate(TEMPLATE, { rows });
   const flag = { ...record, deal: seedDeal(cardSeed()) };
-  return postToJudges({ content, flags: { [MODULE_ID]: { [SEARCH_FLAG]: flag } } });
+  return postToJudges({ content, flags: { [MODULE_ID]: { [SEARCH_FLAG]: flag, ...(await dealFiguresStamp()) } } });
 }
 
 /* -------------------------------------------- */

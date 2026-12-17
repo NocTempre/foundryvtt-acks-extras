@@ -21,9 +21,8 @@
  * member is `null`. Foundry-free but for `game`.
  *
  * `instanceFigure({...})` declares one such figure in a few lines, with no
- * class. A figure on `ChatMessage` stamps a card, and its `targets` are the
- * cards of its kind that carry no stamp, so a table write never rewrites a
- * posted card.
+ * class. A chat card is no instance figure: its poster writes the card's
+ * figures into the message's flags and its draw reads them (`storedFigure`).
  */
 import { MODULE_ID } from "../constants.mjs";
 import { StoredFigure } from "./stored-figure.mjs";
@@ -54,9 +53,6 @@ export function storedFigure(doc, flagKey) {
   return isRecord(stored) ? stored : null;
 }
 
-/** The document type whose stamp is written once, at its creation: a posted card is never rewritten by a table write. */
-const STAMPED_ONCE = "ChatMessage";
-
 /** The figure of the instances of one document type; see the file header. */
 export class InstanceFigure extends StoredFigure {
   /** The world document type the figure lives on; a subclass sets it. */
@@ -80,8 +76,7 @@ export class InstanceFigure extends StoredFigure {
    */
   targets() {
     const collection = /** @type {CollectionStore} */ (/** @type {unknown} */ (game)).collections?.get(this.documentName);
-    const kind = [...(collection ?? [])].filter((doc) => this.applies(doc));
-    return this.documentName === STAMPED_ONCE ? kind.filter((doc) => this.read(doc) === undefined) : kind;
+    return [...(collection ?? [])].filter((doc) => this.applies(doc));
   }
 
   /**

@@ -33,7 +33,10 @@ export const DEAL_TOGGLE = Object.freeze({ noMagic: "noMagic", forceCursed: "for
  */
 export const AURA_BACK_ICON = "icons/svg/aura.svg";
 
-/** The table styles a letter deal can use, in the order the window lists them (the keys `hoard-map.mjs` `STYLE_TABLE` answers). */
+/**
+ * The table styles a letter deal can use, in the order the window lists them (the keys `hoard-map.mjs` `STYLE_TABLE` answers).
+ * @type {readonly ("classic" | "heroic" | "gritty")[]}
+ */
 export const DEAL_STYLE = Object.freeze(["classic", "heroic", "gritty"]);
 
 /** The deal toggles with both keys present and nothing else kept. */
