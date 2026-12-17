@@ -17,9 +17,30 @@ import { frameCells } from "../../scripts/importer/transforms/hex-decode.mjs";
 import { countryProblems, keyedOverlaps, weighedCells } from "../../scripts/importer/transforms/hex-terrain.mjs";
 import { ROUTE_KEY_KIND, routesProblems } from "../../scripts/importer/transforms/hex-lines.mjs";
 
+/** @typedef {{[key: string]: unknown}} Bag an authored block, read key by key */
+/** @typedef {{x0: number, x1: number, y0: number, y1: number}} Box a box in page points */
+/** @typedef {Partial<Row>} Entry a register entry as read from a file, whose id (or any field) may be missing */
+/** @typedef {Record<string, {seriesOrder?: unknown}|undefined>|null} Registry the book registry, which says which books are ACKS adventures */
+/** @typedef {{id: string, at: Point}|null} Place a place a picture draws */
+/** @typedef {{scene?: Scalar, level?: Scalar, box?: Box, place?: Scalar}} LinkEnd */
+/** @typedef {Record<string, {files: Record<string, {width: number, height: number}>}>} Rasters */
+/** @typedef {{id: string, who: string, scene: Scene, raster: boolean, book?: string}} Member a picture laid on a region output */
+/** @typedef {{rows: Map<string, Row>, members: Map<string, Member>, o: Row, O: Scene, f: Crop, slack: number, flats: number, registry: Registry, placed: Map<string, {crop: Crop, toRef: (p: Point) => Point}>, out: string[]}} OutputCtx */
+/** @typedef {{x: number, y: number, w: number, h: number}} Crop a rectangle in page points */
+/** @typedef {[number, number]} Point */
+/** @typedef {{hash?: Scalar, number?: Scalar, display?: Scalar, as?: unknown, op?: unknown}} Anchor */
+/** @typedef {string|number|boolean|undefined} Scalar an authored value a message may print */
+/** @typedef {{[key: string]: unknown, space?: string, parent?: string, of?: Scalar, sameAs?: Scalar, revisedBy?: Scalar, convertedBy?: Scalar, edition?: Scalar, actor?: Scalar, gateToll?: Scalar, group?: Scalar, title?: Scalar, market?: Scalar, place?: Scalar, role?: Scalar, gridClassErratum?: Scalar, familiesErratum?: Scalar, category?: Scalar}} Meta */
+/** @typedef {{nameBox?: unknown, nameJoinSpace?: unknown, notes?: unknown, grids?: unknown, anchorBox?: unknown, numberBox?: unknown, nameSpan?: {box?: unknown, hash?: unknown, at?: unknown}}} Assists */
+/** @typedef {{[key: string]: unknown, grid?: {family: string, box: {w: number, h: number}}, turn?: unknown, anchor?: {at: Point, on: Point}, crop?: Crop, window?: Crop, frame?: Crop, show?: unknown[], inputOf?: string, places?: Place[], levels?: Crop[], rasters?: {key?: unknown, source: string, file: string, grid?: unknown, anchor?: unknown}[]}} Scene */
+/** @typedef {{[field: string]: unknown, id: string, kind: string, book: string, name?: Scalar, pages?: unknown, anchor?: Anchor, ocr?: {name?: Anchor}, meta?: Meta, assists?: Assists, scene?: Scene, class?: {profList?: {spans?: unknown, moreSpans?: unknown}}}} Row a register row as authored */
+/** @typedef {{rows: Map<string, Row>, claimed: Map<string, string>, out: string[]}} GridCtx */
+
 /** A row id of some book: `ax1.fort9a`. */
 const ROW_ID = /^[a-z][a-z0-9]{1,3}\.[A-Za-z0-9-]+$/;
+/** @type {(id: unknown) => string} The book a row id belongs to. */
 const bookOf = (id) => String(id).split(".", 1)[0];
+/** @type {(v: unknown) => boolean} Whether `v` is a finite number. */
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 
 /**
@@ -37,31 +58,35 @@ export const bareKey = (number) => String(number).replace(/\.$/, "").replaceAll(
  * space's stem and the key, hyphenated when the stem ends in a digit so that
  * "l1" and "12" cannot read as "l112"; a slashed key takes its first half, as a
  * settlement's does. The label is the space's name and the whole key.
+ * @param {Entry} space
+ * @param {Scalar} number
+ * @returns {{id: string, label: string}}
  */
 export function spaceKeyed(space, number) {
   const key = bareKey(number);
   const [book, stem] = String(space.id).split(".", 2);
   const sep = /\d$/.test(stem) ? "-" : "";
-  return { id: `${book}.${stem}${sep}${key.split("/", 1)[0]}`, label: `${space.name} ${key}` };
+  return { id: `${book}.${stem}${sep}${key.split("/", 1)[0]}`, label: `${String(space.name)} ${key}` };
 }
 
-/** @param {Row} r @returns {Record<string, unknown>|undefined} the row's anchor, or its `ocr.name` heading standing in for it */
+/** @type {(r: Row) => Anchor|undefined} The row's anchor, or its `ocr.name` heading standing in for it. */
 const anchorOf = (r) => r.anchor ?? (r.ocr?.name?.op === "heading" ? r.ocr.name : undefined);
 
-/** The space a row's children sit in: its own, or itself when it is one. */
+/** @type {(r: Row, spaces: Set<string>) => string|undefined} The space a row's children sit in: its own, or itself when it is one. */
 const containerOf = (r, spaces) => r.meta?.space ?? (spaces.has(r.id) ? r.id : undefined);
 
+/** @type {(s: string|undefined) => string} inSpace */
 const inSpace = (s) => (s === undefined ? "outside every key space" : `in the key space ${s}`);
 
-/** A key space's anchor: by hash on its heading, pushed onto `out` when it is not. */
+/** @type {(rows: Map<string, Row>, id: string, out: string[]) => void} A key space's anchor: by hash on its heading, pushed onto `out` when it is not. */
 function keySpaceProblems(rows, id, out) {
   const s = rows.get(id);
-  if (s && s.kind === "kind.location" && s.meta?.space === undefined && anchorOf(s)?.hash === undefined) {
+  if (s?.kind === "kind.location" && s.meta?.space === undefined && anchorOf(s)?.hash === undefined) {
     out.push(`${id}: a key space anchors by hash on its heading, never by its printed words`);
   }
 }
 
-/** The label and id of a keyed area in its space, against what `spaceKeyed` derives. */
+/** @type {(r: Row, s: Row, number: Scalar, out: string[]) => void} The label and id of a keyed area in its space, against what `spaceKeyed` derives. */
 function keyedAreaProblems(r, s, number, out) {
   if (!KEY_NUMBER.test(String(number))) return;
   const want = spaceKeyed(s, number);
@@ -69,7 +94,7 @@ function keyedAreaProblems(r, s, number, out) {
   if (r.id !== want.id) out.push(`${r.id}: a keyed area of ${s.id} keyed ${JSON.stringify(number)} has the id "${want.id}"`);
 }
 
-/** A row's `meta.space` against the key space it names. */
+/** @type {(r: Row, rows: Map<string, Row>, out: string[]) => void} A row's `meta.space` against the key space it names. */
 function spaceRefProblems(r, rows, out) {
   const { id, meta = {} } = r;
   const s = rows.get(meta.space);
@@ -83,7 +108,7 @@ function spaceRefProblems(r, rows, out) {
   else if (anchor?.hash === undefined) out.push(`${id}: a row in a key space anchors by its key number or by hash, never by its printed words`);
 }
 
-/** A row's `meta.parent` against the row it names and the space they share. */
+/** @type {(r: Row, rows: Map<string, Row>, spaces: Set<string>, out: string[]) => void} A row's `meta.parent` against the row it names and the space they share. */
 function parentRefProblems(r, rows, spaces, out) {
   const { id, meta = {} } = r;
   const p = rows.get(meta.parent);
@@ -95,10 +120,12 @@ function parentRefProblems(r, rows, spaces, out) {
   else if (meta.space !== containerOf(p, spaces)) out.push(`${id}: meta.parent ${p.id} holds rows ${inSpace(containerOf(p, spaces))}, and this row is ${inSpace(meta.space)}`);
 }
 
-/** A row on a `meta.parent` cycle reports it; a row leading into one is reported through it. */
+/** @type {(r: Row, rows: Map<string, Row>, out: string[]) => void} A row on a `meta.parent` cycle reports it; a row leading into one is reported through it. */
 function parentCycleProblems(r, rows, out) {
   const seen = new Set([r.id]);
-  for (let at = r; at?.meta?.parent !== undefined && at.meta.parent !== at.id; at = rows.get(at.meta.parent)) {
+  /** @type {Row|undefined} */
+  let at = r;
+  for (; at?.meta?.parent !== undefined && at.meta.parent !== at.id; at = rows.get(at.meta.parent)) {
     if (!seen.has(at.meta.parent)) {
       seen.add(at.meta.parent);
       continue;
@@ -118,6 +145,8 @@ function parentCycleProblems(r, rows, out) {
  * row's own, or is the row's space itself; parents never run in a cycle. A
  * row read from a picture anchors by its `ocr.name` heading's number or hash,
  * which stands in for `anchor`.
+ * @param {Map<string, Row>} rows
+ * @returns {string[]}
  */
 export function spaceProblems(rows) {
   const out = [];
@@ -142,6 +171,8 @@ const LAIR_OF_BOOK = "mm";
  * the Monstrous Manual's rows carry, and is read off a keyed place only: a row
  * carrying `meta.space`. It is authored, so a row naming a row nobody defines
  * (a typo, a withdrawn monster) is reported here and never guessed at import.
+ * @param {Map<string, Row>} rows
+ * @returns {string[]}
  */
 export function lairOfProblems(rows) {
   const out = [];
@@ -167,6 +198,9 @@ export function lairOfProblems(rows) {
  * it ships no name, and holds exactly a `ref`, the id of an ACKS II monster
  * row (a creature, as a roster links to one: no template), and `books`, the
  * books it was reviewed for, each a book some row belongs to.
+ * @param {Record<string, {ref?: Scalar, books?: unknown}|null>|undefined} table
+ * @param {Map<string, Row>} rows
+ * @returns {string[]}
  */
 export function replacementProblems(table, rows) {
   const out = [];
@@ -183,14 +217,14 @@ export function replacementProblems(table, rows) {
   return out;
 }
 
-/** Whether a `sameAs` between `book` and `other` is declared on the earlier book's side; pushes `where`'s message otherwise. */
+/** @type {(id: string, book: string, other: string, out: string[]) => void} Whether a `sameAs` between `book` and `other` is declared on the earlier book's side; pushes `where`'s message otherwise. */
 function pairOrderProblems(id, book, other, out) {
   const later = laterBook(book, other);
   if (later === null) out.push(`${id}: no printing order ranks ${book} and ${other}; a pair between them waits until the register records which came first`);
   else if (later !== other) out.push(`${id}: meta.sameAs is declared on the earlier book's row, and ${other} is earlier than ${book}`);
 }
 
-/** The row a `meta.sameAs` names, against the row that names it. */
+/** @type {(r: Row, sameAs: string, t: Row|undefined, out: string[]) => void} The row a `meta.sameAs` names, against the row that names it. */
 function pairTargetProblems(r, sameAs, t, out) {
   const { id, meta = {} } = r;
   if (!t) {
@@ -202,14 +236,14 @@ function pairTargetProblems(r, sameAs, t, out) {
   if (t.meta?.market !== undefined || t.meta?.place !== undefined) out.push(`${id}: meta.sameAs names ${sameAs}, which binds onto a market or an adventure and builds no place to pair`);
 }
 
-/** The reviewer's `meta.unique` of a pair. */
+/** @type {(id: string, unique: unknown, out: string[]) => void} The reviewer's `meta.unique` of a pair. */
 function pairUniqueProblems(id, unique, out) {
   if (unique === undefined) out.push(`${id}: a pair carries meta.unique, the reviewer's list of this printing's paragraphs the later one lacks ([] for none)`);
   else if (!Array.isArray(unique) || unique.some((n) => !(Number.isInteger(n) && n > 0))) out.push(`${id}: meta.unique is a list of 1-based paragraph ordinals`);
   else if (new Set(unique).size !== unique.length) out.push(`${id}: meta.unique repeats an ordinal`);
 }
 
-/** One row's `meta.sameAs` and `meta.unique`; `claimed` maps `${book} ${target}` to the first row that pairs with it. */
+/** @type {(r: Row, rows: Map<string, Row>, claimed: Map<string, string>, out: string[]) => void} One row's `meta.sameAs` and `meta.unique`; `claimed` maps `${book} ${target}` to the first row that pairs with it. */
 function pairRowProblems(r, rows, claimed, out) {
   const { id, meta = {} } = r;
   const { sameAs, unique } = meta;
@@ -246,6 +280,8 @@ function pairRowProblems(r, rows, claimed, out) {
  * Neither side binds onto a market or an adventure (`meta.market`,
  * `meta.place`): a pair joins two places the importer builds, and that row
  * builds none.
+ * @param {Map<string, Row>} rows
+ * @returns {string[]}
  */
 export function pairProblems(rows) {
   const out = [];
@@ -259,8 +295,8 @@ export function pairProblems(rows) {
  * else, for a site bound onto a market (`meta.market`), the `sameAs` of the
  * column of its book's grid that market is, since that column declares the
  * pair a bound site cannot.
- * @param {Map<string, object>} rows every register row, by id
- * @param {object|undefined} row
+ * @param {Map<string, Row>} rows every register row, by id
+ * @param {Row|undefined} row
  * @returns {string|undefined}
  */
 export function placeTwinOf(rows, row) {
@@ -274,7 +310,7 @@ export function placeTwinOf(rows, row) {
   return undefined;
 }
 
-/** The markets a grid's `meta.markets` may name: its own, and any market a row of the book claims that no band of the book's grids prints, whose place is made from that row. */
+/** @type {(r: Row, rows: Map<string, Row>) => Set<string>} The markets a grid's `meta.markets` may name: its own, and any market a row of the book claims that no band of the book's grids prints, whose place is made from that row. */
 function gridMarketKeys(r, rows) {
   const cols = marketKeysOf(r);
   const banded = new Set([...rows.values()].filter((g) => g.book === r.book && g.kind === "kind.marketGrid").flatMap((g) => [...marketKeysOf(g)]));
@@ -282,7 +318,7 @@ function gridMarketKeys(r, rows) {
   return cols;
 }
 
-/** A grid column that names a `place`: the book's settlement, or a location row of the book that builds a place. */
+/** @type {(r: Row, ctx: GridCtx, at: string, to: unknown) => void} A grid column that names a `place`: the book's settlement, or a location row of the book that builds a place. */
 function columnPlaceProblems(r, ctx, at, to) {
   const { rows, out } = ctx;
   if (to === "adventure") return;
@@ -296,7 +332,7 @@ function columnPlaceProblems(r, ctx, at, to) {
   else if (t.meta?.market !== undefined || t.meta?.place !== undefined) out.push(`${at}.place names ${to}, which binds onto another place and builds none`);
 }
 
-/** A grid column that pairs (`sameAs`) with a place of a later book; `claimed` maps `${book} ${target}` to the row (and column) that pairs with it. */
+/** @type {(r: Row, ctx: GridCtx, col: string, to: unknown) => void} A grid column that pairs (`sameAs`) with a place of a later book; `claimed` maps `${book} ${target}` to the row (and column) that pairs with it. */
 function columnSameAsProblems(r, ctx, col, to) {
   const { rows, claimed, out } = ctx;
   const at = `${r.id}: meta.markets.${col}`;
@@ -318,7 +354,7 @@ function columnSameAsProblems(r, ctx, col, to) {
   else claimed.set(key, `${r.id} ${col}`);
 }
 
-/** One market grid's `meta.markets`: each column names exactly one of `sameAs` or `place`. */
+/** @type {(r: Row, ctx: GridCtx) => void} One market grid's `meta.markets`: each column names exactly one of `sameAs` or `place`. */
 function gridColumnsProblems(r, ctx) {
   const { rows, out } = ctx;
   const cols = gridMarketKeys(r, rows);
@@ -342,6 +378,8 @@ function gridColumnsProblems(r, ctx) {
  * is, and a later place pairs with one row of a book, the location rows that
  * pair with it counted. `place` is the book's own settlement ("adventure") or
  * a location row of the same book that builds a place.
+ * @param {Map<string, Row>} rows
+ * @returns {string[]}
  */
 export function marketColumnProblems(rows) {
   const out = [];
@@ -357,14 +395,7 @@ export function marketColumnProblems(rows) {
   return out;
 }
 
-/**
- * Why a grid column cannot pair with `to`, or null. A pair is found by the id
- * the later book's step claims the place under, so `to` is that id: a market's
- * (`<book>.mkt<n>`), which its record, a location row naming it
- * (`meta.market`) or its grid alone prints, or the row's own id for a location
- * that builds a place. A market a grid column lands on a place, and a location
- * bound onto a market or a settlement, are claimed under another id.
- */
+/** @type {(rows: Map<string, Row>, to: string) => string|null} Why a grid column cannot pair with `to`, or null. A pair is found by the id the later book's step claims the place under, so `to` is that id: a market's (`<book>.mkt<n>`), which its record, a location row naming it (`meta.market`) or its grid alone prints, or the row's own id for a location that builds a place. A market a grid column lands on a place, and a location bound onto a market or a settlement, are claimed under another id. */
 function pairTargetProblem(rows, to) {
   const t = rows.get(to);
   if (t?.kind === "kind.marketRecord") return t.meta?.place === undefined ? null : "which binds onto its book's settlement and builds no market to pair";
@@ -378,21 +409,21 @@ function pairTargetProblem(rows, to) {
   const ofBook = [...rows.values()].filter((r) => r.book === book);
   const lands = ofBook.find((r) => r.kind === "kind.marketGrid" && r.meta?.markets?.[key]?.place !== undefined);
   if (lands) return `which ${lands.id} lands on ${lands.meta.markets[key].place}; pair with that place`;
-  if (ofBook.some((r) => r.kind === "kind.location" && r.meta?.market === key && r.meta?.place === undefined)) return null;
+  if (ofBook.some((r) => r.kind === "kind.location" && r.meta?.market === key && r.meta.place === undefined)) return null;
   if (ofBook.some((r) => r.kind === "kind.marketGrid" && marketKeysOf(r).has(key))) return null;
   return "which no row defines";
 }
 
-/** A market grid's market keys: its columns where it is transposed, else its row bands. */
+/** @type {(r: Row) => Set<string>} A market grid's market keys: its columns where it is transposed, else its row bands. */
 const marketKeysOf = (r) =>
   new Set(Object.values(r.assists?.grids ?? {}).flatMap((g) => (g?.transpose ? g?.cols : g?.rowBands) ?? []).map((b) => b.key));
 
-/** A `meta` key naming an erratum: pushes when `errataIds` does not define it. */
+/** @type {(errataIds: Set<string>, id: unknown, at: string, out: string[]) => void} A `meta` key naming an erratum: pushes when `errataIds` does not define it. */
 function knownErratum(errataIds, id, at, out) {
   if (typeof id !== "string" || !errataIds.has(id)) out.push(`${at} names ${JSON.stringify(id)}, which ERRATA.md does not define`);
 }
 
-/** Every market key a grid of each book bands (`banded`) and every one a row of it claims (`claimed`), by book. */
+/** @type {(rows: Map<string, Row>) => {banded: Map<string, Set<string>>, claimed: Map<string, Set<string>>}} Every market key a grid of each book bands (`banded`) and every one a row of it claims (`claimed`), by book. */
 function marketKeyIndex(rows) {
   const banded = new Map();
   const claimed = new Map();
@@ -404,7 +435,7 @@ function marketKeyIndex(rows) {
   return { banded, claimed };
 }
 
-/** A market grid's `meta.errata`: each corrected market is the grid's own, or one a row of the book claims. */
+/** @type {(r: Row, index: {banded: Map<string, Set<string>>, claimed: Map<string, Set<string>>}, errataIds: Set<string>, out: string[]) => void} A market grid's `meta.errata`: each corrected market is the grid's own, or one a row of the book claims. */
 function gridErrataProblems(r, index, errataIds, out) {
   const { id, meta = {} } = r;
   if (r.kind !== "kind.marketGrid") out.push(`${id}: meta.errata names a market grid's corrected markets; it belongs on a market grid row only`);
@@ -421,7 +452,7 @@ function gridErrataProblems(r, index, errataIds, out) {
   }
 }
 
-/** A market record's `meta.<key>` erratum id (`gridClassErratum`, `familiesErratum`). */
+/** @type {(r: Row, key: string, errataIds: Set<string>, out: string[]) => void} A market record's `meta.<key>` erratum id (`gridClassErratum`, `familiesErratum`). */
 function recordErratumProblems(r, key, errataIds, out) {
   if (r.meta?.[key] === undefined) return;
   if (r.kind !== "kind.marketRecord") out.push(`${r.id}: meta.${key} belongs on a market record only`);
@@ -436,8 +467,9 @@ function recordErratumProblems(r, key, errataIds, out) {
  * band of any of its grids holds. A record's `meta.gridClassErratum` says the
  * grid's class for its row is the misprint, so the two are not a conflict, and
  * its `meta.familiesErratum` says the record's own family count is.
- * @param {Map<string, object>} rows every register row, by id
+ * @param {Map<string, Row>} rows every register row, by id
  * @param {Set<string>} errataIds the ids `ERRATA.md` defines
+ * @returns {string[]}
  */
 export function erratumProblems(rows, errataIds) {
   const out = [];
@@ -454,11 +486,13 @@ export function erratumProblems(rows, errataIds) {
 /**
  * The erratum ids an `ERRATA.md` defines: each entry opens with a level-two
  * heading that is its id alone, so its anchor is the id.
+ * @param {Scalar|null} markdown
+ * @returns {Set<string>}
  */
 export const errataIdsOf = (markdown) =>
   new Set([...String(markdown ?? "").matchAll(/^##[ \t]+([a-z0-9]+(?:-[a-z0-9]+)*)[ \t]*$/gm)].map((m) => m[1]));
 
-/** `meta.revisedBy` of a row: the row id of a later printing. */
+/** @type {(e: Entry, out: string[]) => void} `meta.revisedBy` of a row: the row id of a later printing. */
 function revisedByProblems(e, out) {
   const { id = "?", meta = {} } = e;
   const to = meta.revisedBy;
@@ -466,7 +500,7 @@ function revisedByProblems(e, out) {
   else if (laterBook(e.book, bookOf(to)) !== bookOf(to)) out.push(`${id}: meta.revisedBy names ${to}, and ${bookOf(to)} is not a later printing than ${e.book}`);
 }
 
-/** The single-valued kind-bound keys: `meta.actor`, `meta.gateToll`, `meta.edition`. */
+/** @type {(e: Entry, out: string[]) => void} The single-valued kind-bound keys: `meta.actor`, `meta.gateToll`, `meta.edition`. */
 function oneValueMetaProblems(e, out) {
   const { id = "?", meta = {} } = e;
   if (meta.actor !== undefined) {
@@ -493,6 +527,8 @@ function oneValueMetaProblems(e, out) {
  * "city". `meta.edition` marks a class row as printed in an earlier edition
  * (the one value "acks1") and `meta.convertedBy` names the cookbook id of its
  * ACKS II conversion, which may have no row; both belong on a class row only.
+ * @param {Entry} e
+ * @returns {string[]}
  */
 export function rowMetaProblems(e) {
   const out = [];
@@ -513,14 +549,14 @@ export function rowMetaProblems(e) {
  * `name` and optionally a `selection` and a `rank` as `[from, to]` pairs of whole numbers, and optionally a
  * `ref` that is a definition id, or `unresolved: true` where the library holds no entry the name answers
  * to (never with a `ref`). A span ships no word; the compiler proves what each one holds.
- * @param {object} e a register row
+ * @param {Entry} e a register row
  * @returns {string[]}
  */
 export function profListSpanProblems(e) {
   const id = e.id ?? "?";
   const out = [];
   for (const key of ["spans", "moreSpans"]) {
-    const spans = e?.class?.profList?.[key];
+    const spans = e.class?.profList?.[key];
     if (spans === undefined) continue;
     if (e.kind !== "kind.class") return [`${id}: profList.${key} belongs on a class row only`];
     if (!Array.isArray(spans) || spans.length === 0) {
@@ -556,7 +592,7 @@ export const ORDINAL_KINDS = Object.freeze({
   "kind.domainRecord": { label: "Domain", stem: "dom", anchor: "hash" },
 });
 
-/** A magic item's name and its anchor: an "Item <n>" row anchors by hash, any other by display or hash. */
+/** @type {(e: Entry, id: string, bookId: string, idN: string|undefined, out: string[]) => void} A magic item's name and its anchor: an "Item <n>" row anchors by hash, any other by display or hash. */
 function magicItemNameProblems(e, id, bookId, idN, out) {
   const name = String(e.name ?? "");
   const neutral = /^Item (\d+)$/.exec(name)?.[1];
@@ -573,10 +609,10 @@ function magicItemNameProblems(e, id, bookId, idN, out) {
   if (!hasDisplay && e.anchor?.hash === undefined) out.push(`${id}: a cleared row anchors by display, or by hash where the display anchor failed`);
 }
 
-/** Whether `pages` lists every page of an entry, ascending and contiguous. */
+/** @type {(pages: unknown) => boolean} Whether `pages` lists every page of an entry, ascending and contiguous. */
 const isContiguousPages = (pages) => Array.isArray(pages) && pages.length > 0 && pages.every((p, i) => Number.isInteger(p) && (i === 0 || p === pages[i - 1] + 1));
 
-/** A magic item's `alsoKeys`: distinct non-empty keys. */
+/** @type {(id: string, keys: unknown, out: string[]) => void} A magic item's `alsoKeys`: distinct non-empty keys. */
 function alsoKeysProblems(id, keys, out) {
   if (!Array.isArray(keys) || keys.some((k) => typeof k !== "string" || !k)) out.push(`${id}: alsoKeys is a list of keys`);
   else if (new Set(keys).size !== keys.length) out.push(`${id}: alsoKeys lists a key twice`);
@@ -591,7 +627,7 @@ function alsoKeysProblems(id, keys, out) {
  * `categories`; `pages` lists every page of the entry, ascending and
  * contiguous; `values` is a list, empty where the header's figures are not the
  * entry's own; `alsoKeys` are distinct non-empty keys.
- * @param {object} e the row
+ * @param {Entry} e the row
  * @param {string} bookId the book's directory
  * @param {readonly string[]} categories the category vocabulary
  */
@@ -612,6 +648,8 @@ export function magicItemProblems(e, bookId, categories) {
  * Over every row at once: an `alsoKey` is the key of one row's spelling in a
  * table, so it names one row of its book, and neither another row's `alsoKey`
  * nor another row's own heading hash.
+ * @param {Map<string, Row>} rows
+ * @returns {string[]}
  */
 export function magicItemKeyProblems(rows) {
   const out = [];
@@ -621,7 +659,7 @@ export function magicItemKeyProblems(rows) {
     if (owner.has(at) && owner.get(at) !== row.id) out.push(`${row.id}: key ${key} also names ${owner.get(at)}`);
     else owner.set(at, row.id);
   };
-  const items = [...rows.values()].filter((r) => r?.kind === "kind.magicItem");
+  const items = [...rows.values()].filter((r) => r.kind === "kind.magicItem");
   for (const r of items) if (r.anchor?.hash !== undefined) claim(r, String(r.anchor.hash));
   for (const r of items) for (const key of Array.isArray(r.alsoKeys) ? r.alsoKeys : []) claim(r, String(key));
   return out;
@@ -635,14 +673,15 @@ export function magicItemKeyProblems(rows) {
  * built as the same core type (`coreTypeOf` maps a category to it), so the one
  * document can stand for both. A later row is named by one row of each earlier
  * book, never two: two rows folded into one document would lose one.
- * @param {Map<string, object>} rows id -> row
+ * @param {Map<string, Row>} rows id -> row
  * @param {(category: string) => string} coreTypeOf the core item type a category is built as
+ * @returns {string[]}
  */
 export function magicItemPairProblems(rows, coreTypeOf) {
   const out = [];
   const claimed = new Map(); // `${book} ${target}` -> first row id
   for (const r of rows.values()) {
-    const to = r?.kind === "kind.magicItem" ? r.meta?.revisedBy : undefined;
+    const to = r.kind === "kind.magicItem" ? r.meta?.revisedBy : undefined;
     if (to === undefined) continue;
     const t = typeof to === "string" ? rows.get(to) : null;
     if (!t) {
@@ -660,7 +699,12 @@ export function magicItemPairProblems(rows, coreTypeOf) {
   return out;
 }
 
-/** A row of an `ORDINAL_KINDS` kind against its label, id and anchor rule. */
+/**
+ * A row of an `ORDINAL_KINDS` kind against its label, id and anchor rule.
+ * @param {Entry} e
+ * @param {string} bookId
+ * @returns {string[]}
+ */
 export function ordinalProblems(e, bookId) {
   const rule = ORDINAL_KINDS[e.kind];
   if (!rule) return [];
@@ -679,9 +723,10 @@ export const DOMAIN_GRIDS = Object.freeze(["facts", "counts", "structures", "tot
 /** The grids whose rows are keyed by authored bands, and the key stem of each. */
 const DOMAIN_BANDED = Object.freeze({ structures: "s", vassals: "v" });
 const BOX_KEYS = ["x0", "x1", "y0", "y1"];
+/** @type {(b: unknown) => boolean} isBox */
 const isBox = (b) => Boolean(b) && typeof b === "object" && BOX_KEYS.every((k) => typeof b[k] === "number") && b.x0 < b.x1 && b.y0 < b.y1;
 
-/** A domain record's page, market and the boxes its `assists` carry. */
+/** @type {(e: Entry, id: string, out: string[]) => void} A domain record's page, market and the boxes its `assists` carry. */
 function domainAssistProblems(e, id, out) {
   if (!/^mkt\d+$/.test(String(e.meta?.market ?? ""))) out.push(`${id}: a domain record's meta.market is the "mkt<n>" it stands on`);
   if (e.pages?.length !== 1) out.push(`${id}: a domain record reads one page`);
@@ -691,7 +736,7 @@ function domainAssistProblems(e, id, out) {
   if (a.notes !== undefined && !(Array.isArray(a.notes) && a.notes.every(isBox))) out.push(`${id}: assists.notes is a list of boxes, one a paragraph`);
 }
 
-/** The label and columns of one domain grid (`at` names it in a message). */
+/** @type {(at: string, g: Bag|undefined, out: string[]) => void} The label and columns of one domain grid (`at` names it in a message). */
 function domainGridColumnProblems(at, g, out) {
   if (!g?.label || typeof g.label.x0 !== "number" || typeof g.label.x1 !== "number") out.push(`${at} needs a label span {x0, x1}`);
   const cols = Array.isArray(g?.cols) ? g.cols : [];
@@ -701,7 +746,7 @@ function domainGridColumnProblems(at, g, out) {
   }
 }
 
-/** The authored bands of a banded domain grid, keyed `<stem><n>`; returns the band keys it holds. */
+/** @type {(at: string, g: Bag|undefined, stem: string, out: string[]) => Set<unknown>} The authored bands of a banded domain grid, keyed `<stem><n>`; returns the band keys it holds. */
 function domainBandProblems(at, g, stem, out) {
   const bands = Array.isArray(g?.rowBands) ? g.rowBands : [];
   if (!bands.length) out.push(`${at} needs rowBands`);
@@ -714,7 +759,7 @@ function domainBandProblems(at, g, stem, out) {
   return seen;
 }
 
-/** One entry of a domain record's `assists.grids`; `keysOf` collects the band keys of each banded grid. */
+/** @type {(e: Entry, name: string, g: Bag|undefined, keysOf: Record<string, Set<unknown>>, out: string[]) => void} One entry of a domain record's `assists.grids`; `keysOf` collects the band keys of each banded grid. */
 function domainGridProblems(e, name, g, keysOf, out) {
   const at = `${e.id ?? "?"}: assists.grids.${name}`;
   if (!DOMAIN_GRIDS.includes(name)) {
@@ -729,7 +774,7 @@ function domainGridProblems(e, name, g, keysOf, out) {
   else if (g?.rowBands !== undefined) out.push(`${at} has no bands`);
 }
 
-/** A domain record's `domain` block: its ruler and the domain row each vassal band names. */
+/** @type {(d: unknown, id: string, bookId: string, keysOf: Record<string, Set<unknown>>, out: string[]) => void} A domain record's `domain` block: its ruler and the domain row each vassal band names. */
 function domainBlockProblems(d, id, bookId, keysOf, out) {
   if (!d || typeof d !== "object" || Array.isArray(d)) {
     out.push(`${id}: domain is a block {ruler, vassals}`);
@@ -758,6 +803,9 @@ function domainBlockProblems(d, id, bookId, keysOf, out) {
  * with raw cells, the structure and vassal grids banded `s<n>` and `v<n>`.
  * A vassal key must be a band of the vassals grid. What the ids name is held
  * against every row by the lint, since only it sees them all.
+ * @param {Entry} e
+ * @param {string} bookId
+ * @returns {string[]}
  */
 export function domainProblems(e, bookId) {
   const out = [];
@@ -776,6 +824,8 @@ export function domainProblems(e, bookId) {
  * or "Party <n>", never a printed name, and each such group is introduced by a
  * prose row of the same book whose `meta.title` is the same string: the
  * Adventure's journal carries that row as the party's page.
+ * @param {Map<string, Row>} rows
+ * @returns {string[]}
  */
 export function partyProblems(rows) {
   const out = [];
@@ -797,6 +847,9 @@ export function partyProblems(rows) {
  * number (checked with every number-anchored row); a site printed under a
  * run-in title anchors by hash with `as: "runin"` and is labelled and
  * identified by its ordinal, `Site <n>` and `<book>.site<n>`.
+ * @param {Entry} e
+ * @param {string} bookId
+ * @returns {string[]}
  */
 export function siteProblems(e, bookId) {
   if (e.anchor?.number !== undefined) return [];
@@ -809,14 +862,14 @@ export function siteProblems(e, bookId) {
   return id === `${bookId}.site${n}` ? [] : [`${id}: a site named "Site ${n}" has the id "${bookId}.site${n}"`];
 }
 
-/** A lair's name-cell and number-cell boxes; it carries no name span. */
+/** @type {(id: string, a: Assists, out: string[]) => void} A lair's name-cell and number-cell boxes; it carries no name span. */
 function lairBoxProblems(id, a, out) {
   if (!isBox(a.anchorBox)) out.push(`${id}: a lair needs assists.anchorBox {x0, x1, y0, y1} over its name cell`);
   if (!isBox(a.numberBox)) out.push(`${id}: a lair needs assists.numberBox {x0, x1, y0, y1} over its number cell`);
   if (a.nameSpan !== undefined) out.push(`${id}: a lair is named by its name cell, not by a name span`);
 }
 
-/** A settlement's `assists.nameSpan`: the box of the runs its name stands in, their hash and the name's span inside it. */
+/** @type {(id: string, a: Assists, out: string[]) => void} A settlement's `assists.nameSpan`: the box of the runs its name stands in, their hash and the name's span inside it. */
 function settlementSpanProblems(id, a, out) {
   const s = a.nameSpan;
   if (!isBox(s?.box)) out.push(`${id}: assists.nameSpan needs a box {x0, x1, y0, y1} over the runs its name stands in`);
@@ -834,7 +887,7 @@ function settlementSpanProblems(id, a, out) {
  * running text: `Settlement <n>`, `<book>.settlement<n>`, with
  * `assists.nameSpan` (the box of the runs the name stands in, the hash of their
  * text and the span of the name inside it).
- * @param {object} e the row
+ * @param {Entry} e the row
  * @param {string} bookId the book the row's directory names
  * @returns {string[]}
  */
@@ -849,7 +902,7 @@ export function mapPlaceProblems(e, bookId) {
   const n = stem ? name.slice(stem.length) : "";
   if (!stem || !/^\d+$/.test(n)) out.push(`${id}: a map place is named "Lair <n>" or "Settlement <n>", never by its printed name`);
   else if (id !== `${bookId}.${idStem}${n}`) out.push(`${id}: a place named "${stem}${n}" has the id "${bookId}.${idStem}${n}"`);
-  if (e.anchor?.hash === undefined || e.anchor?.number !== undefined) out.push(`${id}: a map place anchors by the hash of its name alone, never by its printed words`);
+  if (e.anchor?.hash === undefined || e.anchor.number !== undefined) out.push(`${id}: a map place anchors by the hash of its name alone, never by its printed words`);
   if (stem === "Lair ") lairBoxProblems(id, a, out);
   else settlementSpanProblems(id, a, out);
   return out;
@@ -861,7 +914,7 @@ const END_KEYS = new Set(["scene", "box", "level", "place", "note"]);
 /** How far apart, in page points, the boxes of a level link's ends may sit once each is carried to the first storey. */
 const LEVEL_BOX_SLACK = 0.5;
 
-/** The page corner of storey `level` of a scene extraction: its crop's for 0, else that `levels` corner. */
+/** @type {(scene: Scene|undefined, level: number) => Crop|undefined} The page corner of storey `level` of a scene extraction: its crop's for 0, else that `levels` corner. */
 const storeyCorner = (scene, level) => (level ? scene?.levels?.[level - 1] : scene?.crop);
 /** How a link moves a token: to another scene, or to another level of one. */
 export const LINK_MODES = Object.freeze(["teleport", "level"]);
@@ -872,12 +925,14 @@ export const LINK_MODES = Object.freeze(["teleport", "level"]);
  * map and would stand on the region's place, so a second is a plan missing its
  * `place`. A region output and the pictures that are its inputs are not lone
  * maps and are skipped: `regionInputProblems` holds them.
+ * @param {Map<string, Entry>} rows
+ * @returns {string[]}
  */
 export function regionMapProblems(rows) {
   const out = [];
   const first = new Map(); // book -> the first region map's id
   for (const r of rows.values()) {
-    if (r?.kind !== "kind.scene" || !isRegionExtraction(r.scene) || isRegionOutput(r.scene) || isRegionInput(r.scene)) continue;
+    if (r.kind !== "kind.scene" || !isRegionExtraction(r.scene) || isRegionOutput(r.scene) || isRegionInput(r.scene)) continue;
     const book = r.book ?? bookOf(r.id);
     if (!first.has(book)) first.set(book, r.id);
     else out.push(`${r.id}: a grid map that names no place is ${book}'s region map, and ${first.get(book)} already is one; a plan names the place it draws (scene.place)`);
@@ -894,15 +949,12 @@ const REGION_FRAME_SLACK = 0.5;
 /** How far a picture's placed window may lie outside its placed crop, in page points: float noise only. */
 const WINDOW_SLACK = 0.01;
 
+/** @type {(v: unknown) => boolean} Whether `v` is an `[x, y]` pair of finite numbers. */
 const isPoint = (v) => Array.isArray(v) && v.length === 2 && v.every(isNum);
+/** @type {(n: number) => number} A figure to two decimals. */
 const fmt = (n) => Math.round(n * 100) / 100;
 
-/**
- * The pictures laid on one region output, by id: each scene row whose
- * `scene.inputOf` names it, and each of its `rasters` as a picture whose crop is
- * the file (`raster: true`, no `window`).
- * @returns {Map<string, {id: string, who: string, scene: object, raster: boolean, book?: string}>}
- */
+/** @type {() => Map<string, {id: string, who: string, scene: object, raster: boolean, book?: string}>} The pictures laid on one region output, by id: each scene row whose `scene.inputOf` names it, and each of its `rasters` as a picture whose crop is the file (`raster: true`, no `window`). */
 function outputMembers(scenes, output, rasters) {
   const members = new Map();
   for (const r of scenes) {
@@ -917,11 +969,7 @@ function outputMembers(scenes, output, rasters) {
   return members;
 }
 
-/**
- * Whether a picture of a region output can be held to its lattice. A raster entry states no lattice of its own, only its box and anchor.
- * @param {{raster: boolean, scene: object}} m a member of `outputMembers`
- * @returns {boolean}
- */
+/** @type {() => boolean} Whether a picture of a region output can be held to its lattice. A raster entry states no lattice of its own, only its box and anchor. */
 function usableMember(m) {
   const sc = m.scene;
   return m.raster
@@ -929,7 +977,7 @@ function usableMember(m) {
     : !inputProblems(sc).length && !gridProblems(sc.grid).length;
 }
 
-/** Every `inputOf` of a scene row names a region output. */
+/** @type {(rows: Map<string, Row>, scenes: Row[], out: string[]) => void} Every `inputOf` of a scene row names a region output. */
 function inputOfProblems(rows, scenes, out) {
   for (const r of scenes) {
     if (!isRegionInput(r.scene)) continue;
@@ -938,7 +986,7 @@ function inputOfProblems(rows, scenes, out) {
   }
 }
 
-/** The output's `show` against the pictures that are its inputs: each is listed and each listed id is one. */
+/** @type {(o: Row, members: Map<string, Member>, out: string[]) => void} The output's `show` against the pictures that are its inputs: each is listed and each listed id is one. */
 function showProblems(o, members, out) {
   const show = o.scene.show.filter((id) => typeof id === "string");
   for (const id of show) {
@@ -947,7 +995,7 @@ function showProblems(o, members, out) {
   for (const m of members.values()) if (!show.includes(m.id)) out.push(`${m.raster ? m.who : `${m.id}:`} is an input of ${o.id}, whose show does not list it`);
 }
 
-/** One picture's grid against the output's: family, drawn-cell aspect, and where its anchor points sit on each lattice. */
+/** @type {(ctx: OutputCtx, m: Member, lead: string) => void} One picture's grid against the output's: family, drawn-cell aspect, and where its anchor points sit on each lattice. */
 function memberGridProblems(ctx, m, lead) {
   const { o, O, out } = ctx;
   const sc = m.scene;
@@ -965,7 +1013,7 @@ function memberGridProblems(ctx, m, lead) {
   }
 }
 
-/** One picture's crop, placed on the output, against the output's frame, and its window against its crop; records the placement. */
+/** @type {(ctx: OutputCtx, m: Member, lead: string) => void} One picture's crop, placed on the output, against the output's frame, and its window against its crop; records the placement. */
 function memberPlacementProblems(ctx, m, lead) {
   const { o, O, f, slack, placed, out } = ctx;
   const sc = m.scene;
@@ -981,7 +1029,7 @@ function memberPlacementProblems(ctx, m, lead) {
   }
 }
 
-/** The output's frame against the union of its pictures' placed crops: it exceeds it by no more than half a cell a side. */
+/** @type {(ctx: OutputCtx) => void} The output's frame against the union of its pictures' placed crops: it exceeds it by no more than half a cell a side. */
 function frameGapProblems(ctx) {
   const { o, f, slack, flats, placed, out } = ctx;
   if (!placed.size) return;
@@ -995,7 +1043,7 @@ function frameGapProblems(ctx) {
   }
 }
 
-/** Every picture of the output held to its lattice, in `members` order. */
+/** @type {(ctx: OutputCtx) => void} Every picture of the output held to its lattice, in `members` order. */
 function membersProblems(ctx) {
   const { members, registry, out } = ctx;
   for (const m of members.values()) {
@@ -1010,7 +1058,7 @@ function membersProblems(ctx) {
   }
 }
 
-/** A place on picture `a` that is the same place as one on another picture of the output: both points stand in one cell. */
+/** @type {(ctx: OutputCtx, a: Member, pl: NonNullable<Place>, twin: string) => void} A place on picture `a` that is the same place as one on another picture of the output: both points stand in one cell. */
 function twinPlaceProblems(ctx, a, pl, twin) {
   const { o, O, members, placed, out } = ctx;
   const cellOf = (m, p) => latticeCell(O.grid, O.turn, placed.get(m.id).toRef(p));
@@ -1024,7 +1072,7 @@ function twinPlaceProblems(ctx, a, pl, twin) {
   }
 }
 
-/** The places of each picture that another picture of the output also draws. */
+/** @type {(ctx: OutputCtx) => void} The places of each picture that another picture of the output also draws. */
 function twinProblems(ctx) {
   const { rows, members } = ctx;
   for (const a of members.values()) {
@@ -1037,7 +1085,7 @@ function twinProblems(ctx) {
   }
 }
 
-/** One region output against its pictures; `env` carries the rows, their scene rows, the raster registry, the book registry and the problem list. */
+/** @type {(env: {rows: Map<string, Row>, scenes: Row[], rasters: Rasters, registry: Registry, out: string[]}, o: Row) => void} One region output against its pictures; `env` carries the rows, their scene rows, the raster registry, the book registry and the problem list. */
 function outputPicturesProblems(env, o) {
   const { rows, scenes, rasters, registry, out } = env;
   const O = o.scene;
@@ -1070,13 +1118,14 @@ function outputPicturesProblems(env, o) {
  * output, both points stand in one cell of the output's lattice.
  * A picture or output whose own shape is wrong is reported by `inputProblems`
  * and `outputProblems` and its geometry skipped here.
- * @param {Map<string, object>} rows
- * @param {Record<string, {files: Record<string, {width: number, height: number}>}>} [rasters]
- * @param {object} [registry] the book registry, which says which books are ACKS adventures
+ * @param {Map<string, Row>} rows
+ * @param {Rasters} [rasters]
+ * @param {Registry} [registry] the book registry
+ * @returns {string[]}
  */
 export function regionInputProblems(rows, rasters = {}, registry = REGISTRY) {
   const out = [];
-  const scenes = [...rows.values()].filter((r) => r?.kind === "kind.scene" && r.scene && typeof r.scene === "object");
+  const scenes = [...rows.values()].filter((r) => r.kind === "kind.scene" && r.scene && typeof r.scene === "object");
   inputOfProblems(rows, scenes, out);
   const env = { rows, scenes, rasters, registry, out };
   for (const o of scenes.filter((r) => isRegionOutput(r.scene))) outputPicturesProblems(env, o);
@@ -1099,13 +1148,13 @@ export function regionInputProblems(rows, rasters = {}, registry = REGISTRY) {
  * `CORRECTION_CEILING` is a problem (exactly the ceiling is not past), and past
  * `CORRECTION_SHARE` a warning. An output with no `country`, or a malformed
  * one (`countryProblems`), or whose own shape is wrong, is skipped.
- * @param {Map<string, object>} rows
- * @param {Record<string, {files: Record<string, {width: number, height: number}>}>} [rasters]
+ * @param {Map<string, Row>} rows
+ * @param {Rasters} [rasters]
  * @returns {{problems: string[], warnings: string[], figures: {output: string, recipe: number|null, picture: string|null, weighed: number, cells: number, share: number}[]}}
  */
 export function regionShares(rows, rasters = {}) {
   const result = { problems: [], warnings: [], figures: [] };
-  const scenes = [...rows.values()].filter((r) => r?.kind === "kind.scene" && r.scene && typeof r.scene === "object");
+  const scenes = [...rows.values()].filter((r) => r.kind === "kind.scene" && r.scene && typeof r.scene === "object");
   const keyOf = (c) => `${c.q},${c.r}`;
   const judge = (output, label, weighed, cells, share, recipe, picture) => {
     result.figures.push({ output, recipe, picture, weighed, cells, share });
@@ -1154,7 +1203,7 @@ const HINT_KEYS = Object.freeze(["box", "hash", "at", "name"]);
  * `printKey`, the name omitted for an area with none) and `at` (`[from, to]`,
  * whole numbers, from before to), and no other key: a hint ships positions and
  * hashes, never a word.
- * @param {Map<string, object>} rows
+ * @param {Map<string, Entry>} rows
  * @param {string} kind the row kind
  * @param {string} block the row's block key, also the sentence's name for it
  * @param {string} what what the row is called in a sentence
@@ -1164,7 +1213,7 @@ function hintRowProblems(rows, kind, block, what) {
   const out = [];
   const printKey = (v) => typeof v === "string" && /^[0-9a-z]{1,7}$/.test(v);
   for (const r of rows.values()) {
-    if (r?.kind !== kind) continue;
+    if (r.kind !== kind) continue;
     const id = r.id ?? "?";
     if (!Array.isArray(r.pages) || r.pages.length !== 1) out.push(`${id}: a ${what} reads one page`);
     const t = r[block];
@@ -1186,13 +1235,13 @@ function hintRowProblems(rows, kind, block, what) {
  * numbers, from before to), and no other key: a hint ships positions and hashes,
  * never a word. A recipe point's `keyFrom` names only hint rows, and no two of
  * them from one book, since a book states its one hint for an area.
- * @param {Map<string, object>} rows
+ * @param {Map<string, Row>} rows
  * @returns {string[]}
  */
 export function terrainKeyProblems(rows) {
   const out = hintRowProblems(rows, "kind.terrainKey", "terrainKey", "terrain key");
   for (const o of rows.values()) {
-    if (o?.kind !== "kind.scene" || !o.scene || typeof o.scene !== "object" || !Array.isArray(o.scene.country)) continue;
+    if (o.kind !== "kind.scene" || !o.scene || typeof o.scene !== "object" || !Array.isArray(o.scene.country)) continue;
     o.scene.country.forEach((item, i) => {
       (Array.isArray(item?.points) ? item.points : []).forEach((p, k) => {
         if (!Array.isArray(p?.keyFrom)) return;
@@ -1215,14 +1264,14 @@ export function terrainKeyProblems(rows) {
  * region output's `routes` against `routesProblems` with the rows as the ids it
  * may name. An item's `keyFrom` names only route key rows, and no two of them from
  * one book, since a book states its one hint for a road network or a river.
- * @param {Map<string, object>} rows
+ * @param {Map<string, Row>} rows
  * @returns {string[]}
  */
 export function routeKeyProblems(rows) {
   const out = hintRowProblems(rows, ROUTE_KEY_KIND, "routeKey", "route key");
   const known = (id) => rows.get(id)?.kind === ROUTE_KEY_KIND;
   for (const o of rows.values()) {
-    if (o?.kind !== "kind.scene" || !o.scene || typeof o.scene !== "object" || o.scene.routes === undefined) continue;
+    if (o.kind !== "kind.scene" || !o.scene || typeof o.scene !== "object" || o.scene.routes === undefined) continue;
     for (const problem of routesProblems(o.scene.routes, o.scene.decode, known)) out.push(`${o.id}: ${problem}`);
     if (!Array.isArray(o.scene.routes)) continue;
     o.scene.routes.forEach((item, i) => {
@@ -1250,11 +1299,13 @@ export function routeKeyProblems(rows) {
  * end's `scene` when they name a region map, which is how a rule or a way is laid
  * over the map. Such a row states no `country` or `routes`, at its top level or
  * in its `scene`.
- * @param {Map<string, object>} rows
- * @param {object} [registry] the book registry
+ * @param {Map<string, Entry>} rows
+ * @param {Registry} [registry] the book registry
+ * @returns {string[]}
  */
 export function isolationProblems(rows, registry = REGISTRY) {
   const out = [];
+  /** @type {(book: string) => boolean} */
   const isAx = (book) => Number.isInteger(registry?.[book]?.seriesOrder);
   const regionMap = (id) => {
     const t = rows.get(id);
@@ -1263,7 +1314,7 @@ export function isolationProblems(rows, registry = REGISTRY) {
   const exempt = (path, value) =>
     path === "meta.sameAs" || /^meta\.markets\.[^.]+\.sameAs$/.test(path) || ((path === "zone.scene" || /^link\.ends\[\d+\]\.scene$/.test(path)) && regionMap(value));
   for (const r of rows.values()) {
-    const own = r?.book ?? bookOf(r?.id);
+    const own = r.book ?? bookOf(r.id);
     if (!isAx(own)) continue;
     for (const k of ["country", "routes"]) {
       if (r[k] !== undefined) out.push(`${r.id}: ${k} is not an ACKS adventure row's; ${own} keeps to its own rows`);
@@ -1288,12 +1339,14 @@ export function isolationProblems(rows, registry = REGISTRY) {
  * place that has parts has exactly one scene without `part`, and no two scenes
  * of a place share a number. A place with one scene and no parts is any
  * book's ordinary case and is not asked anything.
+ * @returns {string[]}
+ * @param {Map<string, Row>} rows
  */
 export function scenePartProblems(rows) {
   const out = [];
   const byPlace = new Map(); // place id -> {own: id[], parts: Map(n -> id[])}
   for (const r of rows.values()) {
-    if (r?.kind !== "kind.scene" || typeof r.scene?.place !== "string") continue;
+    if (r.kind !== "kind.scene" || typeof r.scene?.place !== "string") continue;
     const at = byPlace.get(r.scene.place) ?? { own: [], parts: new Map() };
     byPlace.set(r.scene.place, at);
     if (r.scene.part === undefined) at.own.push(r.id);
@@ -1308,7 +1361,7 @@ export function scenePartProblems(rows) {
   return out;
 }
 
-/** A link end's own keys, box, level and place; `at` names the end in a message. */
+/** @type {(id: string, at: string, end: LinkEnd, rows: Map<string, Row>, out: string[]) => void} A link end's own keys, box, level and place; `at` names the end in a message. */
 function linkEndShapeProblems(id, at, end, rows, out) {
   for (const k of Object.keys(end)) if (!END_KEYS.has(k)) out.push(`${id}: ${at} has an unknown key "${k}"`);
   const b = end.box;
@@ -1323,7 +1376,7 @@ function linkEndShapeProblems(id, at, end, rows, out) {
   }
 }
 
-/** The scene row a link end names, or undefined (the problem is pushed) when it names none. */
+/** @type {(id: string, at: string, end: LinkEnd, rows: Map<string, Row>, out: string[]) => Row|undefined} The scene row a link end names, or undefined (the problem is pushed) when it names none. */
 function linkEndScene(id, at, end, rows, out) {
   const scene = typeof end.scene === "string" ? rows.get(end.scene) : undefined;
   if (typeof end.scene !== "string" || !ROW_ID.test(end.scene)) out.push(`${id}: ${at}.scene is a scene row's id`);
@@ -1332,21 +1385,26 @@ function linkEndScene(id, at, end, rows, out) {
   return undefined;
 }
 
-/** A link end's level, and its box lying on the storey it is drawn on. */
+/** @type {(id: string, at: string, end: LinkEnd, scene: Row, out: string[]) => void} A link end's level, against the storeys of the scene it names. */
+function linkEndLevelProblems(id, at, end, scene, out) {
+  const storeys = Array.isArray(scene.scene?.levels) && scene.scene.levels.length ? scene.scene.levels.length + 1 : 0;
+  if (end.level !== undefined && Number.isInteger(end.level) && end.level >= storeys) out.push(`${id}: ${at}.level ${end.level} is not a level of ${String(end.scene)}`);
+}
+
+/** @type {(id: string, at: string, end: LinkEnd, rows: Map<string, Row>, out: string[]) => void} A link end's level, and its box lying on the storey it is drawn on. */
 function linkEndSceneProblems(id, at, end, rows, out) {
   const scene = linkEndScene(id, at, end, rows, out);
   if (!scene) return;
-  const storeys = Array.isArray(scene.scene?.levels) && scene.scene.levels.length ? scene.scene.levels.length + 1 : 0;
-  if (end.level !== undefined && Number.isInteger(end.level) && end.level >= storeys) out.push(`${id}: ${at}.level ${end.level} is not a level of ${end.scene}`);
-  const corner = storeyCorner(scene.scene, Number.isInteger(end.level) ? end.level : 0);
+  linkEndLevelProblems(id, at, end, scene, out);
+  const corner = storeyCorner(scene.scene, Number.isInteger(end.level) ? Number(end.level) : 0);
   const crop = scene.scene?.crop;
   const b = end.box;
   if (b && crop && isNum(corner?.x) && isNum(corner?.y) && (b.x0 < corner.x || b.y0 < corner.y || b.x1 > corner.x + crop.w || b.y1 > corner.y + crop.h)) {
-    out.push(`${id}: ${at}.box does not lie on ${end.scene}'s ${end.level ? `storey ${end.level}` : "picture"}`);
+    out.push(`${id}: ${at}.box does not lie on ${String(end.scene)}'s ${end.level ? `storey ${String(end.level)}` : "picture"}`);
   }
 }
 
-/** A `level` link: its ends join different levels of one scene through one box. */
+/** @type {(id: string, link: Bag, rows: Map<string, Row>, out: string[]) => void} A `level` link: its ends join different levels of one scene through one box. */
 function levelLinkProblems(id, link, rows, out) {
   const scenes = new Set(link.ends.map((end) => end?.scene));
   const levels = link.ends.map((end) => end?.level);
@@ -1372,6 +1430,9 @@ function levelLinkProblems(id, link, rows, out) {
  * of one scene through one box, so its ends' boxes coincide once each is
  * carried to the first storey. The block names everything by id or number,
  * so no printed word can ride in it.
+ * @returns {string[]}
+ * @param {Entry} e
+ * @param {Map<string, Row>} rows
  */
 export function sceneLinkProblems(e, rows) {
   const out = [];
