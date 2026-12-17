@@ -131,8 +131,14 @@ the full pipeline (build + validate, no publish) is available anytime:
    since step 2 each stop the release here. A published version moves the
    release to the day's next: edit `module.json` and the changelog heading,
    land that again through step 4's route, and run steps 5 and 6 again.
-7. **Tag and push, on the owner's go-ahead** (TOOLCHAIN §2). Tag `<sha>`, step
-   6's, exactly `v<module.json version>`, and push that sha with its tag in one
+7. **Tag and push, on the owner's go-ahead** (TOOLCHAIN §2). The tag waits
+   until GitHub's own gates pass on the commit (the owner: "Release shouldn't
+   cut until after ready is achieved"). First push `<sha>` alone
+   (`git push origin <sha>:refs/heads/<branch>`), and read the Checks run on
+   its full sha as step 9 does, bounded. Tag only once every run there ends
+   `success`. A failure is fixed and the fix pushed the same way, untagged.
+   Then tag `<sha>` (the release commit, or the fix that made it ready),
+   exactly `v<module.json version>`, and push the sha with its tag in one
    motion:
    `git tag v<version> <sha> && git push --atomic origin <sha>:refs/heads/<branch> refs/tags/v<version>`
    (CI fails the release if tag and manifest version differ. Never `--tags`: it
@@ -176,8 +182,12 @@ the full pipeline (build + validate, no publish) is available anytime:
    - If the API returns 5xx: GitHub is down, not the release. The tag is
      pushed; CI fires or finishes on its own. Report "published pending
      API recovery" and STOP — do not wait out an outage.
-   - If the run genuinely failed: read the log and fix the cause through
-     `acks-commit`; the release goes out as the day's next version.
+   - If the run genuinely failed and nothing published: read the log, fix
+     the cause through `acks-commit`, and push the same version again, its
+     tag moved to the fix (the owner: "if it failed fix and republish").
+     Delete the tag on origin first (`git push origin :refs/tags/v<version>`);
+     where that is refused, hand the owner the command. A published version
+     is never retagged: its fix is the day's next version.
 9. **Check EVERY workflow the push triggered, not only Release** — the
    BACKSTOP to step 1, which already ran what could run here. A release push
    also fires the repo's companion workflows (Toolchain check, …, and Docs
