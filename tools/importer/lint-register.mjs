@@ -668,7 +668,8 @@ function strengthNameProblems(e, id, bookId) {
 
 /** @type {(s: {revenue?: unknown, columns?: unknown}, keys: Set<unknown>, columns: [string, unknown][], id: string) => void} A strength block's `revenue`: an authored column no organisation is counted under, on a grid that is one body's. */
 function strengthRevenueProblems(s, keys, columns, id) {
-  if (!keys.has(s.revenue) || s.revenue in (s.columns ?? {})) err(`${id}: strength.revenue names an authored column that no organisation is counted under`);
+  const counted = s.columns && typeof s.columns === "object" ? s.columns : {};
+  if (!keys.has(s.revenue) || s.revenue in counted) err(`${id}: strength.revenue names an authored column that no organisation is counted under`);
   if (new Set(columns.map(([, org]) => org)).size !== 1) err(`${id}: a revenue column belongs to a body only when every column is that body's`);
 }
 
