@@ -15,6 +15,7 @@ import { LANG_PREFIX, MODULE_ID, CLASS_TYPE, RACE_TYPE, CHASSIS_KEYS } from "./c
 import { libraryHeld, libraryDocsWhere } from "../lib/library.mjs";
 import { escape as esc, makeLoc } from "../lib/util.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+import { classesSets, refuseUnloaded } from "./rules.mjs";
 
 const DERIVED_PREFIX = `${LANG_PREFIX}.builder.derived`;
 
@@ -221,7 +222,7 @@ export function issueLabels(issues) {
  * tables left open) and applies it as one update on confirm.
  * @returns {Promise<boolean>} whether the write happened
  */
-export async function applyBuilder(classItem) {
+async function applyBuilderNow(classItem) {
   // The plan reads the chassis classes and the race the class names off the
   // documents held; a write is derived from them only once both are loaded.
   await libraryDocsWhere("Item", (row) => row.type === CLASS_TYPE || row.type === RACE_TYPE);
@@ -254,6 +255,9 @@ export async function applyBuilder(classItem) {
   await classItem.update(update);
   return true;
 }
+
+/** `applyBuilderNow` as an entry of the `builder` set: the builder's tables load first, and where they did not load nothing is derived or written. */
+export const applyBuilder = classesSets.builder.command(applyBuilderNow, { refuse: refuseUnloaded(false) });
 
 /** Declare the tables the builder reads, so import UX can name a gap. */
 export function registerBuilderExpectations() {

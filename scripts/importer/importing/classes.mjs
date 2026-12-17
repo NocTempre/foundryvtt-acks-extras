@@ -17,7 +17,7 @@ import { classFactsRecipe, serves as servesClassFacts } from "../transforms/clas
 import { gridLadders } from "../transforms/class-tables.mjs";
 import { pressEntry } from "../entry-press.mjs";
 import * as classMeta from "../transforms/class-meta-records.mjs";
-import { getDoc, hasDoc } from "../../lib/tables.mjs";
+import { ensure, getDoc, hasDoc } from "../../lib/tables.mjs";
 import { slug } from "../../lib/vocab.mjs";
 import { materializeTemplates } from "../../classes/template-packages.mjs";
 import { RACE_TYPE } from "../../classes/constants.mjs";
@@ -771,6 +771,7 @@ export async function syncHeldRaceTongues() {
  * over. A class with no tables is `bindClass` as it always was.
  */
 async function classBuilder() {
+  await ensure(BUILDER_DOC_ID);
   const commonName = classMeta.commonTongue(await classMetaNode("def.classmeta.startingTongues"), cookbookEntry("def.classmeta.startingTongues")?.entry);
   const repertoires = classMetaListNode(await classMetaNode("def.classmeta.spellRepertoires", { partial: true }), "def.classmeta.spellRepertoires", "repertoire band(s)");
   const invocations = classMetaListNode(await classMetaNode("def.classmeta.invocationLists", { partial: true }), "def.classmeta.invocationLists", "invocation title(s)");

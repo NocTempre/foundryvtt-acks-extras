@@ -52,7 +52,7 @@ import { HARVEST_DOC_ID, assembleHarvestTables, PRODUCES as HARVEST_PRODUCES } f
 import { applyCalendarImport, CALENDAR_DOC_ID } from "./calendar-binding.mjs";
 import { syncHeldRaceTongues, keysByBook } from "./importing.mjs";
 import { mintHumanKits } from "./importing/human-kit-bundles.mjs";
-import { getDoc } from "../lib/tables.mjs";
+import { ensure, getDoc } from "../lib/tables.mjs";
 import { notifyFault } from "../lib/notify.mjs";
 
 /**
@@ -130,6 +130,7 @@ export async function assembleReadTables(docIds) {
       const assembled = await assembleBuilderImport();
       console.log(`${MODULE_ID} | class-builder tables assembled`, assembled);
       // The magic values and races the JJ does not print, assembled over its own.
+      await ensure(BUILDER_DOC_ID);
       console.log(`${MODULE_ID} | class-builder extra values assembled`, await assembleExtraBuilderImport());
     } catch (error) {
       console.error(`${MODULE_ID} | class-builder assembly failed`, error);

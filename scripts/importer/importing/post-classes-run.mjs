@@ -20,6 +20,8 @@ import { creaturesNaming, spellWordsIndex } from "../../magic/spell-names.mjs";
 import { CLASS_TYPE } from "../../classes/constants.mjs";
 import { classNamed } from "../../classes/registry.mjs";
 import { classTrainingEffect, trainingOf } from "../../classes/training-logic.mjs";
+import { BUILDER_DOC_ID } from "../../classes/builder-logic.mjs";
+import { ensure } from "../../lib/tables.mjs";
 import { builderTables, chassisAttackMap, classRacesReady, fighterLadderMap, progenitorGrids, raceDocuments, skillLadderMap } from "../../classes/builder.mjs";
 import { alternativesHeld } from "../character-binding.mjs";
 import { convertName } from "../executor.mjs";
@@ -40,6 +42,7 @@ const spellConversion = (name) => {
 /** What the world holds that the transform reads, loaded once for a run. */
 async function loadWorld(rows) {
   await classRacesReady();
+  await ensure(BUILDER_DOC_ID);
   const index = abilitySurfaceIndex();
   const races = (await raceDocuments()).map((doc) => ({
     ref: doc.flags?.[MODULE_ID]?.cookbook?.id ?? `uuid:${doc.uuid}`,
