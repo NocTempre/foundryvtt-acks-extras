@@ -32,11 +32,14 @@ import {
 } from "../table-shapes.mjs";
 import { ACCESS_COSTS } from "../vocab.mjs";
 import availability from "./catalog/availability.mjs";
+import capacity from "./catalog/capacity.mjs";
 import cityTravel from "./catalog/cityTravel.mjs";
 import conditions from "./catalog/conditions.mjs";
 import construction from "./catalog/construction.mjs";
+import defenses from "./catalog/defenses.mjs";
 import delveEncounters from "./catalog/delveEncounters.mjs";
 import demand from "./catalog/demand.mjs";
+import disguise from "./catalog/disguise.mjs";
 import encounters from "./catalog/encounters.mjs";
 import equipment from "./catalog/equipment.mjs";
 import experience from "./catalog/experience.mjs";
@@ -44,6 +47,7 @@ import flight from "./catalog/flight.mjs";
 import followers from "./catalog/followers.mjs";
 import foraging from "./catalog/foraging.mjs";
 import formation from "./catalog/formation.mjs";
+import gearAccess from "./catalog/gearAccess.mjs";
 import harvest from "./catalog/harvest.mjs";
 import light from "./catalog/light.mjs";
 import magicItemTables from "./catalog/magicItemTables.mjs";
@@ -61,6 +65,7 @@ import travel from "./catalog/travel.mjs";
 import treasure from "./catalog/treasure.mjs";
 import voyages from "./catalog/voyages.mjs";
 import wages from "./catalog/wages.mjs";
+import wearSlots from "./catalog/wearSlots.mjs";
 import weather from "./catalog/weather.mjs";
 
 /** @typedef {import("../table-codecs.mjs").TableCodec} TableCodec */
@@ -243,6 +248,6 @@ function idsOf(key, each) {
 /** The catalog of this module's rules documents. */
 export const tableCatalog = new TableCatalog();
 
-for (const file of [availability, cityTravel, conditions, construction, delveEncounters, demand, encounters, equipment, experience, flight, followers, foraging, formation, harvest, light, magicItemTables, mercantile, monsters, morale, people, searching, senses, settlement, slavery, survival, throws, travel, treasure, voyages, wages, weather]) {
+for (const file of [availability, capacity, cityTravel, conditions, construction, defenses, delveEncounters, demand, disguise, encounters, equipment, experience, flight, followers, foraging, formation, gearAccess, harvest, light, magicItemTables, mercantile, monsters, morale, people, searching, senses, settlement, slavery, survival, throws, travel, treasure, voyages, wages, wearSlots, weather]) {
   tableCatalog.add(file);
 }
