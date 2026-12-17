@@ -1,6 +1,5 @@
-{{!-- The figures a trap's imported tables give, as a window part (scripts/formation/trap-sheet.mjs): the band in force and the pit's derived damage, pinned under the form. The die's faces and the imported band reach the trigger field through this root's data attributes. `partNotImported` stands where the tables did not load. --}}
+{{!-- The figures a trap's imported tables give, as a window part (scripts/formation/trap-sheet.mjs): the band in force and the pit's derived damage, pinned under the form. The die's faces and the imported band reach the trigger field through this root's data attributes. --}}
 <section class="acks-extras-trap-figures" data-trigger-max="{{triggerMax}}" data-trigger-on="{{triggerOnPlaceholder}}">
-  {{#if partNotImported}}<p class="hint">{{partNotImported}}</p>{{else}}
   {{!-- The band in force, as a figure: the typed one, else the imported one. --}}
   <p class="hint acks-extras-trap-band" data-tooltip-text="{{triggerBand.tip}}">
     {{localize 'ACKS-FORMATION.traps.bandInForce'}}
@@ -13,6 +12,5 @@
       {{localize 'ACKS-FORMATION.traps.derivedDamage'}}
       <span class="acks-extras-trap-figure">{{pitLine.formula}}</span>
     </p>
-  {{/if}}
   {{/if}}
 </section>

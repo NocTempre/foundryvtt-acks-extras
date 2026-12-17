@@ -24,7 +24,6 @@ import { signed } from "../lib/frame-model.mjs";
 import { WatchMixin } from "../lib/watch-mixin.mjs";
 import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
 import { RenderMemo } from "../lib/rules/render-memo.mjs";
-import { partFailed } from "../lib/rules/part-failed.mjs";
 
 const LANG_PREFIX = "ACKS-FORMATION.traps";
 const loc = makeLoc(LANG_PREFIX);
@@ -75,7 +74,7 @@ function placementsInReach(formation, reachFeet) {
 
 /**
  * What a part draws from: the shared pass's fields, and what the table figures add once they land.
- * @typedef {import("../lib/rules/rules-mixin.mjs").RulesContext & Record<string, unknown> & {partNotImported?: string}} PartContext
+ * @typedef {import("../lib/rules/rules-mixin.mjs").RulesContext & Record<string, unknown>} PartContext
  */
 
 /**
@@ -247,14 +246,13 @@ export default class TrapbreakApp extends WatchMixin(RulesMixin(HandlebarsApplic
   }
 
   /**
-   * Build a part whose figures have landed, or say its load failed.
+   * Build a part whose figures have landed.
    * @override
    * @param {string} partId
    * @param {PartContext} context
    * @returns {Promise<PartContext>}
    */
   async _prepareRulesPart(partId, context) {
-    if (partFailed(this._ruleParts()[partId], context)) return Object.assign(context, { partNotImported: context.rulesNotImported });
     return Object.assign(context, await this._rulesShared(this.#figures, () => this.readFigures()));
   }
 

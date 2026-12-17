@@ -51,7 +51,7 @@ const say = makeLoc("ACKS-MONSTERS");
 const CREATURE_TYPES = [MONSTER_TYPE, ANIMAL_TYPE];
 const has = (key) => game.i18n.has(`ACKS-MONSTERS.${key}`);
 
-/** @typedef {import("../lib/rules/part-waits.mjs").RulesFields & {partNotImported?: string} & Record<string, unknown>} PartContext a part's context: the shared fields and the part's own */
+/** @typedef {import("../lib/rules/part-waits.mjs").RulesFields & Record<string, unknown>} PartContext a part's context: the shared fields and the part's own */
 /** @typedef {NonNullable<ReturnType<typeof orgRollService.describe>>} Described what a roll of the picks makes, as the line reads it */
 /** @typedef {{shareKind?: string, troop?: string}} UnitPick the share and troop the Judge picked for one unit row */
 /** @typedef {{described: Described | null, reason: ReturnType<typeof unavailableReason>}} LineRead */
@@ -478,10 +478,6 @@ export class GroupGenerator extends RulesMixin(WatchMixin(HandlebarsApplicationM
    */
   _prepareRulesPart(partId, shared) {
     if (partId === "body") return Promise.resolve(shared);
-    if (shared.rulesUnloaded?.length) {
-      const stopped = { ...shared, partNotImported: shared.rulesNotImported };
-      return Promise.resolve(partId === "footer" ? { ...stopped, foot: { note: shared.rulesNotImported, disabled: true, label: say("generator.generate") } } : stopped);
-    }
     const { described, reason } = this.#lineRead();
     return Promise.resolve(partId === "footer" ? this.#footPart({ ...shared }, reason) : this.#readingPart({ ...shared }, described, reason));
   }

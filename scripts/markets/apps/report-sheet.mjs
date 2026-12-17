@@ -10,7 +10,6 @@ import { dateLabel } from "../../lib/world-time.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
 import { RulesMixin } from "../../lib/rules/rules-mixin.mjs";
-import { partFailed } from "../../lib/rules/part-failed.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
@@ -71,7 +70,7 @@ const marketGoodsOf = (market) => {
 
 /**
  * What a part draws from: the shared pass's fields the body reads, and what the catalogue adds once it lands.
- * @typedef {import("../../lib/rules/rules-mixin.mjs").RulesContext & {partNotImported?: string, report: ReturnType<typeof plainReport>, isGM: boolean, beliefs: {index: number, tip: string}[], dayLabel: string, assessorName: string, canChoose: boolean, chooseOptions: {key: string, label: string}[]}} PartContext
+ * @typedef {import("../../lib/rules/rules-mixin.mjs").RulesContext & {report: ReturnType<typeof plainReport>, isGM: boolean, beliefs: {index: number, tip: string}[], dayLabel: string, assessorName: string, canChoose: boolean, chooseOptions: {key: string, label: string}[]}} PartContext
  */
 
 /**
@@ -158,7 +157,7 @@ export default class ReportSheet extends RulesMixin(HandlebarsApplicationMixin(I
   }
 
   /**
-   * The body's figures that read the catalogue, once it has landed: each belief's tip and the goods still to be chosen (every catalogue good the report holds no belief for); a failed load says so.
+   * The body's figures that read the catalogue, once it has landed: each belief's tip and the goods still to be chosen (every catalogue good the report holds no belief for).
    * @override
    * @param {string} partId
    * @param {PartContext} context
@@ -176,7 +175,6 @@ export default class ReportSheet extends RulesMixin(HandlebarsApplicationMixin(I
    */
   #buildPart(partId, context) {
     if (partId !== "body") return context;
-    if (partFailed(this._ruleParts()[partId], context)) return Object.assign(context, { partNotImported: context.rulesNotImported });
     const { report, isGM } = context;
     for (const belief of context.beliefs) {
       belief.tip = beliefTipText(report.beliefs[belief.index], { outcome: report.outcome, isGM, goods: this.#goods, day: context.dayLabel, assessor: context.assessorName });

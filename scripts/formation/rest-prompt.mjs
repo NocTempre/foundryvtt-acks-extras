@@ -28,7 +28,6 @@ import { REST_KEY } from "../lib/turn-activities.mjs";
 import { requestPartyAction } from "./player-requests.mjs";
 import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
 import { RenderMemo } from "../lib/rules/render-memo.mjs";
-import { partFailed } from "../lib/rules/part-failed.mjs";
 import { citeOf, onTablesChanged, peeking } from "../lib/tables.mjs";
 import { executeAsGM, registerHandler, writerElsewhere } from "../lib/sockets.mjs";
 import { atTypeScale, makeLoc } from "../lib/util.mjs";
@@ -122,7 +121,7 @@ const lockAsJudge = formationSets.party.command(async (formation, actorIds, turn
 
 /**
  * What a part draws from: the shared pass's fields, and what the table figures add once they land.
- * @typedef {import("../lib/rules/rules-mixin.mjs").RulesContext & Record<string, unknown> & {partNotImported?: string}} PartContext
+ * @typedef {import("../lib/rules/rules-mixin.mjs").RulesContext & Record<string, unknown>} PartContext
  */
 
 /**
@@ -247,14 +246,13 @@ export class RestPromptApp extends RulesMixin(HandlebarsApplicationMixin(Applica
   }
 
   /**
-   * Build a part whose figures have landed, or say its load failed.
+   * Build a part whose figures have landed.
    * @override
    * @param {string} partId
    * @param {PartContext} context
    * @returns {Promise<PartContext>}
    */
   _prepareRulesPart(partId, context) {
-    if (partFailed(this._ruleParts()[partId], context)) return Promise.resolve(Object.assign(context, { partNotImported: context.rulesNotImported }));
     return Promise.resolve(Object.assign(context, this._rulesShared(this.#figures, () => this.#readFigures())));
   }
 

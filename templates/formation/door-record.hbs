@@ -1,6 +1,5 @@
-{{!-- The door window's record part: the construction, evil, jammed and the spikes against their cap. Reads the formation's door figures; `partNotImported` stands where they did not load. --}}
+{{!-- The door window's record part: the construction, evil, jammed and the spikes against their cap. Reads the formation's door figures. --}}
   <section class="acks-extras-door-part acks-extras-door-section">
-  {{#if partNotImported}}<p class="hint">{{partNotImported}}</p>{{else}}
     <h3 class="acks-extras-door-heading"><i class="fa-solid fa-door-closed" aria-hidden="true"></i> {{localize "ACKS-FORMATION.doors.theDoor"}}</h3>
     <div class="acks-extras-door-record">
       <div class="acks-extras-door-grid">
@@ -38,5 +37,4 @@
       {{/if}}
     </div>
     <p class="hint">{{localize "ACKS-FORMATION.doors.recordHint"}}</p>
-  {{/if}}
 </section>

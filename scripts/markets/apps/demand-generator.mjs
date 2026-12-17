@@ -159,14 +159,13 @@ export class DemandGenerator extends RulesMixin(PicksMixin(HandlebarsApplication
   }
 
   /**
-   * The races, rolls, land picks, preview and Apply, once the catalogue and the land-revenue table have settled; a load that failed says so where they would be.
+   * The races, rolls, land picks, preview and Apply, once the catalogue and the land-revenue table have settled.
    * @override
    * @param {string} partId
-   * @param {{rulesUnloaded?: unknown[], rulesNotImported?: string}} shared
+   * @param {object} shared
    */
   _prepareRulesPart(partId, shared) {
     if (partId !== "catalog") return Promise.resolve(shared);
-    if (shared.rulesUnloaded?.length) return Promise.resolve({ ...shared, partNotImported: shared.rulesNotImported });
     const context = { ...shared };
     const s = this.draft;
     const catalog = demandGoods(merchandiseCatalog());

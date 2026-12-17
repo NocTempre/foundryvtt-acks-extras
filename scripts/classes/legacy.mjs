@@ -333,10 +333,10 @@ export class LegacyApp extends RulesMixin(HandlebarsApplicationMixin(Application
   }
 
   /**
-   * The estate's fee, once the experience document has settled; one that did not load says so where the hint would be.
+   * The estate's fee, once the experience document has settled.
    * @override
    * @param {string} partId
-   * @param {{will: {estateGp: number, settled: object | null}, rulesUnloaded?: unknown[], rulesNotImported?: string}} context
+   * @param {{will: {estateGp: number, settled: object | null}}} context
    */
   _prepareRulesPart(partId, context) {
     if (partId !== "estate") return Promise.resolve(context);
@@ -344,7 +344,6 @@ export class LegacyApp extends RulesMixin(HandlebarsApplicationMixin(Application
     const { estateGp, settled } = context.will;
     return Promise.resolve({
       ...context,
-      partNotImported: context.rulesUnloaded?.length ? context.rulesNotImported : "",
       settle: rates.bankFee == null || settled ? null : settleEstate(estateGp, rates.bankFee),
     });
   }

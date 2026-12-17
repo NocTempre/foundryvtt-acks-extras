@@ -21,7 +21,6 @@ import { getFormationForActor, getMemberActor, memberCanWork, realMembers } from
 import { bashPlan, bashDoor, bashThrow, bashStrength, spikeDoor, unspikeDoor, batterPlan, batterDoor, setDoorTraits, setDoorKeys, setFailedPick, doorRows, doorLock, doorState, selectedDoor, maxSpikes } from "./doors.mjs";
 import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
 import { RenderMemo } from "../lib/rules/render-memo.mjs";
-import { partFailed } from "../lib/rules/part-failed.mjs";
 import { keySourceOf, sameKey } from "../equipment/containers.mjs";
 import { WatchMixin } from "../lib/watch-mixin.mjs";
 import { iconFor } from "../lib/icons.mjs";
@@ -106,7 +105,7 @@ const doorPart = (file, slot) => ({ template: `modules/${MODULE_ID}/templates/fo
 
 /**
  * What a part of the door window draws from: the shared pass's stored fields, and what the table parts add once their figures land.
- * @typedef {import("../lib/rules/rules-mixin.mjs").RulesContext & Record<string, unknown> & {partNotImported?: string}} PartContext
+ * @typedef {import("../lib/rules/rules-mixin.mjs").RulesContext & Record<string, unknown>} PartContext
  */
 
 /** The Judge's door window. */
@@ -281,7 +280,7 @@ export default class DoorApp extends WatchMixin(RulesMixin(HandlebarsApplication
   }
 
   /**
-   * Build a part whose figures have landed; the lock is the wall's record and needs none, and a part whose load failed says so.
+   * Build a part whose figures have landed; the lock is the wall's record and needs none.
    * @override
    * @param {string} partId
    * @param {PartContext} context
@@ -289,7 +288,6 @@ export default class DoorApp extends WatchMixin(RulesMixin(HandlebarsApplication
    */
   async _prepareRulesPart(partId, context) {
     if (partId === "lock") return context;
-    if (partFailed(this._ruleParts()[partId], context)) return Object.assign(context, { partNotImported: context.rulesNotImported });
     return Object.assign(context, await this._rulesShared(this.#figures, () => this.#readFigures()));
   }
 

@@ -18,7 +18,6 @@ import * as adapter from "../acks-adapter.mjs";
 import { executeAsGM } from "../../lib/sockets.mjs";
 import { actingActors } from "../../lib/acting-actors.mjs";
 import { RulesMixin } from "../../lib/rules/rules-mixin.mjs";
-import { partFailed } from "../../lib/rules/part-failed.mjs";
 import { hasEffectFlag, unvaluedPowers } from "../effects.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
 
@@ -51,7 +50,7 @@ export function networkState(location, actor) {
 
 /**
  * What the form draws from: the shared pass's fields, and what the recruitment tables add once they land.
- * @typedef {import("../../lib/rules/rules-mixin.mjs").RulesContext & Record<string, unknown> & {partNotImported?: string}} PartContext
+ * @typedef {import("../../lib/rules/rules-mixin.mjs").RulesContext & Record<string, unknown>} PartContext
  */
 
 /**
@@ -87,7 +86,7 @@ export class PostingDialog extends RulesMixin(HandlebarsApplicationMixin(Applica
   }
 
   /**
-   * The form, built once the class tiers and the search steps (`searchSteps`, from the qualification mods) have landed, or the line that says they did not load.
+   * The form, built once the class tiers and the search steps (`searchSteps`, from the qualification mods) have landed.
    * @override
    * @param {string} partId
    * @param {PartContext} context
@@ -104,7 +103,6 @@ export class PostingDialog extends RulesMixin(HandlebarsApplicationMixin(Applica
    * @returns {PartContext}
    */
   #buildPart(partId, context) {
-    if (partFailed(this._ruleParts()[partId], context)) return Object.assign(context, { partNotImported: context.rulesNotImported });
     // Feeds the template's criteria hint, which a Judge's directed submit
     // (a placement) has no use for. Reads the role for that act, never for
     // permission.

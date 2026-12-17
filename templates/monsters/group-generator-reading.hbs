@@ -1,10 +1,7 @@
 {{!-- The Group generator's reading: the choices the page leaves, a reading of what the press will make and the unit rows. It waits
-      on the monsters document; `partNotImported` stands where it did not load. Nothing here is rolled. The fieldset greys the
+      on the monsters document. Nothing here is rolled. The fieldset greys the
       fields as one for a seat that cannot write the chart. Every caption wraps its control. --}}
 <div class="acks-extras-gen-reading">
-  {{#if partNotImported}}
-  <p class="acks-extras-gen-hint">{{partNotImported}}</p>
-  {{else}}
   <fieldset class="acks-extras-gen-fields" {{#if readOnly}}disabled{{/if}}>
     <legend class="acks-extras-gen-legend">{{localize "ACKS-MONSTERS.generator.make"}}</legend>
   {{#if choicesShown}}
@@ -105,5 +102,4 @@
   </section>
   {{/if}}
   </fieldset>
-  {{/if}}
 </div>

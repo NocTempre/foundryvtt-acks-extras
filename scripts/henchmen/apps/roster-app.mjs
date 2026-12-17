@@ -42,7 +42,6 @@ import { makeLoc } from "../../lib/util.mjs";
 import { confirmDelete } from "../../lib/confirm-delete.mjs";
 import { henchmenSets } from "../rules.mjs";
 import { RulesMixin } from "../../lib/rules/rules-mixin.mjs";
-import { partFailed } from "../../lib/rules/part-failed.mjs";
 import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
@@ -56,7 +55,7 @@ const ROW_EVENTS = 8;
 
 /**
  * What a part draws from: the shared pass's fields, and what the wage tables add once they land.
- * @typedef {import("../../lib/rules/rules-mixin.mjs").RulesContext & Record<string, unknown> & {partNotImported?: string}} PartContext
+ * @typedef {import("../../lib/rules/rules-mixin.mjs").RulesContext & Record<string, unknown>} PartContext
  */
 
 /** The window listing an employer's merged hireling roster. */
@@ -213,7 +212,7 @@ export class RosterApp extends RulesMixin(HandlebarsApplicationMixin(Application
   }
 
   /**
-   * The limit meter, the wage rule and the rows, once the wage tables have landed; a failed load says so.
+   * The limit meter, the wage rule and the rows, once the wage tables have landed.
    * @override
    * @param {string} partId
    * @param {PartContext} context
@@ -231,7 +230,6 @@ export class RosterApp extends RulesMixin(HandlebarsApplicationMixin(Application
    */
   #buildPart(partId, context) {
     if (partId !== "body") return context;
-    if (partFailed(this._ruleParts()[partId], context)) return Object.assign(context, { partNotImported: context.rulesNotImported });
     const employer = this.employer;
     const limit = checkHenchmanLimit(employer);
     const mods = employerLoyaltyMods(employer);

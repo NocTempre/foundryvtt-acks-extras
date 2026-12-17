@@ -251,17 +251,13 @@ export default class RewardsApp extends RulesMixin(WatchMixin(HandlebarsApplicat
   }
 
   /**
-   * The experience and treasure sections, once the bands and the wage ladder have settled; tables that did not load say so where they would be.
+   * The experience and treasure sections, once the bands and the wage ladder have settled.
    * @override
    * @param {string} _partId
-   * @param {{formation?: object, rulesUnloaded?: unknown[], rulesNotImported?: string}} context
+   * @param {{formation?: object}} context
    */
   async _prepareRulesPart(_partId, context) {
     const formation = context.formation;
-    if (context.rulesUnloaded?.length) {
-      context.partNotImported = context.rulesNotImported;
-      return context;
-    }
     if (!formation) return context;
 
     const actors = participantsOf(formation);

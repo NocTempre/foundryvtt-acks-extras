@@ -213,14 +213,13 @@ export default class TrapSheet extends RulesMixin(HandlebarsApplicationMixin(Ite
   }
 
   /**
-   * The figures strip, once the tables have settled; one that did not load says so where the figures would be.
+   * The figures strip, once the tables have settled.
    * @override
    * @param {string} partId
-   * @param {{tier: Record<string, unknown>, system: Record<string, unknown>, rulesUnloaded?: unknown[], rulesNotImported?: string}} context
+   * @param {{tier: Record<string, unknown>, system: Record<string, unknown>}} context
    */
   _prepareRulesPart(partId, context) {
     if (partId !== "figures") return Promise.resolve(context);
-    if (context.rulesUnloaded?.length) return Promise.resolve({ ...context, partNotImported: context.rulesNotImported });
     const { tier, system } = context;
     const cite = (table) => citeOf(FORMATION_DOC, table);
     // The pit's derived damage; no line when a typed formula has won or there is no depth.

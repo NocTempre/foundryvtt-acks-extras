@@ -1,8 +1,5 @@
 {{!-- Everything below the band: the art row, the tab strip and the panels. --}}
 <div class="acks-extras-item-sheet__scroll{{#if band.striped}} is-striped{{/if}}">
-  {{#if partNotImported}}
-  <p class="acks-extras-item-sheet__note">{{partNotImported}}</p>
-  {{else}}
   <div class="acks-extras-item-sheet__art-row acks-extras-frame__art-row">
     {{> "modules/acks-extras/templates/equipment/item-sheet/rails.hbs"}}
   </div>
@@ -55,6 +52,5 @@
       {{#if (eq key "details")}}{{> "modules/acks-extras/templates/equipment/item-sheet/details.hbs" ../this}}{{/if}}
     </section>
     {{/each}}
-  {{/if}}
   {{/if}}
 </div>

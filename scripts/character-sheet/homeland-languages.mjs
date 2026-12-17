@@ -172,17 +172,13 @@ export class HomelandLanguagesMenu extends RulesMixin(HandlebarsApplicationMixin
    * @param {object} context
    */
   async _prepareRulesPart(_partId, context) {
-    return { ...context, ...(await this._rulesShared(this.#form, () => this.#build(context))) };
+    return { ...context, ...(await this._rulesShared(this.#form, () => this.#build())) };
   }
 
   /**
-   * The rows and the Save state, or the line that says the people did not load.
-   * @param {{rulesUnloaded?: unknown[], rulesNotImported?: string}} context
+   * The rows and the Save state.
    */
-  async #build(context) {
-    if (context.rulesUnloaded?.length) {
-      return { empty: true, emptyLine: context.rulesNotImported, clean: true, rows: [] };
-    }
+  async #build() {
     if (this.#stored === null) {
       this.#stored = judgedHomelandLanguages();
       this.#draft = new Map(Object.entries(this.#stored));

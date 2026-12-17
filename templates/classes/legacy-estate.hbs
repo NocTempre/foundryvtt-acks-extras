@@ -1,5 +1,4 @@
-{{!-- What the bank takes of the estate, as a window part (scripts/classes/legacy.mjs). Waits on the experience document; `partNotImported` stands where it did not load. --}}
+{{!-- What the bank takes of the estate, as a window part (scripts/classes/legacy.mjs). Waits on the experience document. --}}
 <div class="acks-extras-legacy__body">
-  {{#if partNotImported}}<p class="hint">{{partNotImported}}</p>
-  {{else if settle}}<p class="hint">{{localize "ACKS-CLASSES.legacy.estateHint" fee=settle.fee net=settle.net}}</p>{{/if}}
+  {{#if settle}}<p class="hint">{{localize "ACKS-CLASSES.legacy.estateHint" fee=settle.fee net=settle.net}}</p>{{/if}}
 </div>

@@ -1,8 +1,5 @@
-{{!-- The demand generator part that waits on the merchandise catalogue and the land-revenue table; `partNotImported` stands where they did not load. --}}
+{{!-- The demand generator part that waits on the merchandise catalogue and the land-revenue table. --}}
 <div class="acks-extras-markets-generator-catalog">
-  {{#if partNotImported}}
-  <p class="hint">{{partNotImported}}</p>
-  {{else}}
   <fieldset>
     <legend>{{localize "ACKS-MARKETS.demand.races"}}</legend>
     {{#if raceBoxes.length}}
@@ -93,5 +90,4 @@
   <footer class="acks-extras-markets-generator-footer form-footer">
     <button type="button" data-action="apply" {{#unless hasCatalog}}disabled{{/unless}}><i class="fas fa-check"></i> {{localize "ACKS-MARKETS.demand.apply"}}</button>
   </footer>
-  {{/if}}
 </div>

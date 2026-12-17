@@ -67,7 +67,7 @@ export const ITEM_SHEET_TEMPLATES = Object.freeze([
   "band", "body", "rails", "rolls", "chart", "durability", "effects", "contents", "appearance", "details", "record",
 ].map((n) => `${T}/${n}.hbs`));
 
-/** @typedef {import("../../lib/rules/part-waits.mjs").RulesFields & {partNotImported?: string} & Record<string, unknown>} PartContext a part's context: the shared fields and the part's own */
+/** @typedef {import("../../lib/rules/part-waits.mjs").RulesFields & Record<string, unknown>} PartContext a part's context: the shared fields and the part's own */
 
 const loc = makeLoc(LANG);
 const enrich = (html, item, secrets) =>
@@ -233,7 +233,7 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(RulesMixin(Ha
       gm && disguised ? enrich(item.system?.description, item, false) : Promise.resolve(""),
     ]);
     this.#reads = { descriptionHTML, apparentDescriptionHTML, examine: await examineSnapshot(item) };
-    return Object.assign(context, { item, partNotImported: "" });
+    return Object.assign(context, { item });
   }
 
   /**
@@ -280,19 +280,13 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(RulesMixin(Ha
   }
 
   /**
-   * Build a part once its waits have settled: the band at the first frame, the body once the equipment tables have landed. A body whose load failed says so where its content would be.
+   * Build a part once its waits have settled: the band at the first frame, the body once the equipment tables have landed.
    * @override
-   * @param {string} partId
+   * @param {string} _partId
    * @param {PartContext} context
    * @returns {Promise<PartContext>}
    */
-  _prepareRulesPart(partId, context) {
-    context.partNotImported = "";
-    const waits = /** @type {Record<string, unknown[]>} */ (this._ruleParts())[partId] ?? [];
-    if ((context.rulesUnloaded ?? []).some((entry) => waits.includes(entry.set))) {
-      context.partNotImported = context.rulesNotImported;
-      return Promise.resolve(context);
-    }
+  _prepareRulesPart(_partId, context) {
     return Promise.resolve(Object.assign(context, this._rulesShared(this.#built, () => this.#build())));
   }
 

@@ -1,6 +1,5 @@
-{{!-- The report sheet's body: the facts, the beliefs against the market, the goods to choose and the notes. The beliefs' tips and the goods to choose read the catalogue; `partNotImported` stands where it did not load. --}}
+{{!-- The report sheet's body: the facts, the beliefs against the market, the goods to choose and the notes. The beliefs' tips and the goods to choose read the catalogue. --}}
 <div class="acks-extras-markets-report-body">
-{{#if partNotImported}}<p class="acks-extras-markets-report-hint">{{partNotImported}}</p>{{else}}
   <dl class="acks-extras-markets-report-facts">
     <dt>{{localize "ACKS-MARKETS.report.field.when"}}</dt>
     <dd>{{dayLabel}}</dd>
@@ -86,5 +85,4 @@
   {{else}}
   <div class="acks-extras-markets-report-prose">{{{notesHTML}}}</div>
   {{/if}}
-{{/if}}
 </div>
