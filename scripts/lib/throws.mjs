@@ -48,7 +48,7 @@
  */
 import { labelledTerm } from "./roll-dialog.mjs";
 import { citeOf, expectTables, inHand, optTable } from "./tables.mjs";
-import { storedWorldFigure } from "./rules/world-figure.mjs";
+import { RuleSet } from "./rules/rule-set.mjs";
 import { numOrNull } from "./util.mjs";
 
 /** The registered document the natural-die figures arrive in. */
@@ -58,13 +58,10 @@ export const THROW_TABLE = "throwProse";
 /** Its table holding the size adjustment of a saving throw (RR p. 303): `{smaller, larger}`, the signed figure per category the saver is smaller and larger. */
 export const SIZE_STEP_TABLE = "sizeStep";
 
-/** The id of the world figure that stores the throws' figures (`throws-figure.mjs`). */
-export const THROWS_FIGURE = "throwEdges";
+/** The `throws` document as a set: `rollThrow` loads it, and a relay or a window that reads the edges without a roll names it. */
+export const throwsSet = RuleSet.of([THROWS_DOC], "throws");
 
-/** The setting of that figure, `worldFigureKey(THROWS_FIGURE)` written out. */
-export const SETTING_THROW_EDGES = "figureThrowEdges";
-
-/** @typedef {{autoFailMax: number | null, autoSucceedMin: number | null, smaller: number | null, larger: number | null, cites?: {throwProse?: string | null, sizeStep?: string | null}}} ThrowEdges the figures as the tables print them, each null where not imported; a stored value of another shape has no `cites` */
+/** @typedef {{autoFailMax: number | null, autoSucceedMin: number | null, smaller: number | null, larger: number | null, cites?: {throwProse?: string | null, sizeStep?: string | null}}} ThrowEdges the figures as the tables print them, each null where not imported */
 
 /** Declare the throws table, so an import names it as missing until it lands. */
 export function declareThrowTables() {
@@ -75,9 +72,9 @@ export function declareThrowTables() {
 const D20_FACES = 20;
 
 /**
- * The figures read from the throws tables themselves, which the figure keeper
- * stores: the natural-die edges, the size step and each table's page. Reads the
- * tables, so it is for a caller with them in hand; `edges` is the reader at rest.
+ * The figures read from the throws tables themselves: the natural-die edges,
+ * the size step and each table's page. Reads the tables, so it is for a caller
+ * with them in hand; `edges` is the reader that answers where they are not.
  * @returns {ThrowEdges}
  */
 export function throwTableFigures() {
@@ -93,12 +90,10 @@ export function throwTableFigures() {
 }
 
 /**
- * The throws' figures as a reader at rest reads them: the stored figure, else the tables where they are in hand (`inHand`, which starts no load), else nothing imported.
+ * The throws' figures as a reader reads them: the tables where they are in hand (`inHand`, which starts no load), else nothing imported. A throw loads `throws` at its roll (`rollThrow`), and a window or a relay that reads without one loads it at its entry.
  * @returns {ThrowEdges}
  */
 function edges() {
-  const stored = /** @type {ThrowEdges | null} */ (storedWorldFigure(THROWS_FIGURE));
-  if (stored) return stored;
   if (inHand(THROWS_DOC, [THROW_TABLE, SIZE_STEP_TABLE])) return throwTableFigures();
   return { autoFailMax: null, autoSucceedMin: null, smaller: null, larger: null, cites: { throwProse: null, sizeStep: null } };
 }
@@ -197,6 +192,7 @@ export function naturalOf(roll) {
  *
  * `parts` are the terms written after `formula`, ` + 2` or ` - 3`: each a bare
  * value or `{value, label}`, the `[label]` written only where one is given.
+ * `throws` is loaded before the roll evaluates, so the edges are in hand for what follows.
  * `null`, `undefined` and `""` write no term; any other value is coerced with
  * `Number()`, zero writes no term, and a non-finite result throws a TypeError (a
  * caller rolling a figure it does not hold is the bug, never a silent zero). A
@@ -217,6 +213,7 @@ export async function rollThrow({ formula = attackDie(), parts = [], data = {} }
     if (!Number.isFinite(n)) throw new TypeError(`rollThrow: a part that is no finite number (${String(value)})`);
     written += labelledTerm(n, label);
   }
+  await throwsSet.load();
   const roll = await new globalThis.Roll(written, data).evaluate();
   return { roll, natural: naturalOf(roll), total: roll.total };
 }

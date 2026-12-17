@@ -60,6 +60,7 @@
 import { MODULE_ID, FLAG_SPELL } from "./constants.mjs";
 import { amountAfter, HP_MODE } from "../lib/hp-logic.mjs";
 import { holdOnce } from "../lib/hold-once.mjs";
+import { throwsSet } from "../lib/throws.mjs";
 import { numOrNull } from "../lib/util.mjs";
 import { actorDefenses, defenseFigures, defenseStage } from "../lib/defenses.mjs";
 import { rowsOf, rowsForMode, castAt, rowNeedsThrow, saveFractionOf, damageOfRow, resistedDamage, awaitsFail, CAST_MODES } from "./cast-rows.mjs";
@@ -1144,6 +1145,7 @@ export const castDeps = (inputs) => ({ rows: inputs.rows, duration: inputs.durat
  * @param {object} payload  `{requestUserId, messageId, targetKey, resist, entries}`
  */
 export async function magicCastRelay(payload = {}) {
+  await throwsSet.load();
   const message = game.messages.get(payload.messageId);
   const world = await worldFor(payload, message);
   const verdict = checkApplyRequest(payload, world);

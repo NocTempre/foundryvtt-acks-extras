@@ -39,7 +39,6 @@ import { StoredFigure } from "./rules/stored-figure.mjs";
 import { figureKeeper } from "./rules/figure-keeper.mjs";
 import "./light-figure.mjs";
 import "./senses-figure.mjs";
-import "./throws-figure.mjs";
 import "./carry-figure.mjs";
 import "./load-rule-figure.mjs";
 import "./disguise-figure.mjs";

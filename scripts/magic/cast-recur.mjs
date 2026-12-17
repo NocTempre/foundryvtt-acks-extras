@@ -32,6 +32,7 @@ import { rangeVerdicts, targetRangeFeet } from "./cast-range.mjs";
 import { spellEffectOf } from "./spell-effect.mjs";
 import { newTargetKey, cardOf, cardLoc, castCardContent, postCastCard, updateEntry, addTargets, registerCastCardHooks, CARD_ACTIONS } from "./cast-card.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+import { throwsSet } from "../lib/throws.mjs";
 
 /** The message flag a recurring prompt carries beside its card model: `{cardId, castId, round, combatId, moment, bearer}`. */
 export const RECUR_FLAG = "recurOf";
@@ -514,6 +515,7 @@ async function liveEnds() {
  * @param {object} payload  `{requestUserId, messageId, targetKey?, targetUuid?, resist?, entries: [{rowKey, rolled?}]}`
  */
 async function relayRecur(kind, payload = {}) {
+  await throwsSet.load();
   const message = game.messages.get(payload.messageId);
   const stored = cardOf(message);
   const flag = message?.flags?.[MODULE_ID]?.[RECUR_FLAG];

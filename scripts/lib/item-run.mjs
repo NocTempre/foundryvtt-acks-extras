@@ -66,7 +66,7 @@ import { recordImmunity } from "./roll-mods.mjs";
 import { messageModeOr, seatMessageMode } from "./roll-audience.mjs";
 import { saveSpec, saveThrow } from "./saves.mjs";
 import { executeAsGM, judgeDeclares, registerHandler, relayToGM, requesterOf, senderOwns } from "./sockets.mjs";
-import { attackDie, rollThrow } from "./throws.mjs";
+import { attackDie, rollThrow, throwsSet } from "./throws.mjs";
 import { roundSeconds, turnSeconds } from "./time-unit.mjs";
 import { actorOfUuid, actorTokens, isPrimaryGM, makeLoc, plainRoll, unset, viewedTokenOf } from "./util.mjs";
 import { onWorldTimeAdvanced } from "./world-time.mjs";
@@ -421,6 +421,7 @@ export const ownerIdsOf = (doc) => (game.users ?? []).filter((u) => doc?.testUse
  * not the Judge's, `judgeOnly`. Answers `{ok, saved, entry}`.
  */
 async function pressHere(payload) {
+  await throwsSet.load();
   const { itemUuid, subject: subjectUuid, total, natural, target, messageId = "", requestUserId = null } = payload;
   const { message, card: named } = cardOf(messageId);
   const asked = payload.entryKey ? String(payload.entryKey) : "";
@@ -701,6 +702,7 @@ async function undoHere({ messageId, entryKey, requestUserId = null }) {
  * `applied` (already written, or a second press in flight), `noVerdict` or `notOwner`.
  */
 async function applyHere({ messageId, entryKey, requestUserId = null }) {
+  await throwsSet.load();
   const { message, card } = cardOf(messageId);
   const outcome = outcomes.get(card?.kind);
   const entry = card?.entries?.[entryKey];
