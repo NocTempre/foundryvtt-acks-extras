@@ -79,6 +79,75 @@ export function rollerFor(item) {
 const spellMnemonic = (name) => String(name ?? "").replaceAll(/[^a-z]/gi, "").slice(0, 3).toUpperCase() || "SPL";
 
 /**
+ * A weapon's attack-mode group: the rows the character sheet draws and the
+ * item sheet leads with. It reads no manoeuvre table, so a render that has
+ * loaded none builds it.
+ * @param {object} item a weapon
+ * @param {object|null} actor the roller
+ * @returns {{key:string, name:string, note:string, src:string|null, rows:object[]}}
+ */
+export function attackModesGroup(item, actor = rollerFor(item)) {
+  const profile = classifyWeapon(item);
+  const glyph = damageGlyphOf(item);
+  const typeLabel = damageTypeOf(item) ? damageTypeLabel(damageTypeOf(item)) : "";
+  const damage = damageFormulaOf(item) || profile.damage;
+  // No die stated by the item or a row is blank, never a die. The weapon's
+  // own damage bonus rides on the die, as the throw rolls it.
+  const dieShown = damageShownOf(item, damage);
+  const bonus = attackBonusOf(item);
+  // Where the die came from: the item's own, the weapon row's with its page,
+  // or nothing imported. It rides the row's line, which names the die.
+  const dieTip = figureTip(figureState({ key: profile.key, field: "damage", declared: damageFormulaOf(item) }), loc("itemSheet.rolls.dieLabel"));
+  const rows = [];
+  // Asked per mode: a weapon every class may throw can still be one a class
+  // may not swing, and the tag has to agree with the roll's own rows.
+  // A weapon the grants cannot decide (a figure they ask of it is not
+  // imported) is no refusal and carries no tag.
+  const nonProficient = (attack) => {
+    if (actor?.type !== ACTOR_TYPE.character) return [];
+    return isWeaponProficient(actor, profile, undefined, { attack }) ? [] : [loc("itemSheet.rolls.mod.nonProficient")];
+  };
+  const meleeMods = nonProficient(ATTACK_TYPE.melee);
+  const missileMods = nonProficient(ATTACK_TYPE.missile);
+  if (item.system?.melee ?? profile.melee) {
+    // One row, in the grip the weapon is held in now: the die it shows is
+    // the die `rollById` sends the system.
+    const held = heldGrip(actor, item);
+    const twoHandedDie = held.mode === DAMAGE_MODE.alternate;
+    const heldShown = damageShownOf(item, held.formula);
+    const hands = held.twoHanded || isTwoHandedOnly(profile) ? "2H" : canOneHand(profile) ? "1H" : "2H";
+    rows.push({
+      id: "atk:melee",
+      m: hands,
+      glyph,
+      v: heldShown || null,
+      twoHanded: twoHandedDie,
+      label: loc(twoHandedDie ? "itemSheet.rolls.row.twoHanded" : "itemSheet.rolls.row.melee"),
+      line: [`${signed(bonus)} ${loc("itemSheet.rolls.throw")}`, `${heldShown} ${typeLabel}`.trim()].filter(Boolean).join(" · "),
+      tip: heldDieTip(held, loc("itemSheet.rolls.dieLabel")),
+      mods: twoHandedDie ? [...meleeMods, loc("itemSheet.rolls.mod.noShield")] : [...meleeMods],
+      rollable: Boolean(actor),
+    });
+  }
+  if (item.system?.missile ?? profile.missile) {
+    const r = item.system?.range ?? {};
+    const range = [r.short, r.medium, r.long].filter((n) => Number(n) > 0).map((n) => `${n}′`).join(" / ");
+    rows.push({
+      id: "atk:missile",
+      m: profile.thrown ? "HRL" : "SHT",
+      glyph,
+      v: dieShown || null,
+      label: loc(profile.thrown ? "itemSheet.rolls.row.hurled" : "itemSheet.rolls.row.shoot"),
+      line: [`${signed(bonus)} ${loc("itemSheet.rolls.throw")}`, `${dieShown} ${typeLabel}`.trim(), range ? loc("itemSheet.rolls.range", { range }) : null].filter(Boolean).join(" · "),
+      tip: dieTip,
+      mods: [...missileMods],
+      rollable: Boolean(actor),
+    });
+  }
+  return { key: "attackModes", name: loc("itemSheet.rolls.group.attackModes"), note: typeLabel, src: null, rows };
+}
+
+/**
  * Build the roll groups for an item.
  * @returns {{key:string, name:string, note:string, src:string|null, rows:object[]}[]}
  */
@@ -87,64 +156,8 @@ export function rollGroups(item, actor = rollerFor(item)) {
   if (!item) return groups;
 
   if (item.type === ITEM_TYPE.weapon) {
+    groups.push(attackModesGroup(item, actor));
     const profile = classifyWeapon(item);
-    const glyph = damageGlyphOf(item);
-    const typeLabel = damageTypeOf(item) ? damageTypeLabel(damageTypeOf(item)) : "";
-    const damage = damageFormulaOf(item) || profile.damage;
-    // No die stated by the item or a row is blank, never a die. The weapon's
-    // own damage bonus rides on the die, as the throw rolls it.
-    const dieShown = damageShownOf(item, damage);
-    const bonus = attackBonusOf(item);
-    // Where the die came from: the item's own, the weapon row's with its page,
-    // or nothing imported. It rides the row's line, which names the die.
-    const dieTip = figureTip(figureState({ key: profile.key, field: "damage", declared: damageFormulaOf(item) }), loc("itemSheet.rolls.dieLabel"));
-    const rows = [];
-    // Asked per mode: a weapon every class may throw can still be one a class
-    // may not swing, and the tag has to agree with the roll's own rows.
-    // A weapon the grants cannot decide (a figure they ask of it is not
-    // imported) is no refusal and carries no tag.
-    const nonProficient = (attack) => {
-      if (actor?.type !== ACTOR_TYPE.character) return [];
-      return isWeaponProficient(actor, profile, undefined, { attack }) ? [] : [loc("itemSheet.rolls.mod.nonProficient")];
-    };
-    const meleeMods = nonProficient(ATTACK_TYPE.melee);
-    const missileMods = nonProficient(ATTACK_TYPE.missile);
-    if (item.system?.melee ?? profile.melee) {
-      // One row, in the grip the weapon is held in now: the die it shows is
-      // the die `rollById` sends the system.
-      const held = heldGrip(actor, item);
-      const twoHandedDie = held.mode === DAMAGE_MODE.alternate;
-      const heldShown = damageShownOf(item, held.formula);
-      const hands = held.twoHanded || isTwoHandedOnly(profile) ? "2H" : canOneHand(profile) ? "1H" : "2H";
-      rows.push({
-        id: "atk:melee",
-        m: hands,
-        glyph,
-        v: heldShown || null,
-        twoHanded: twoHandedDie,
-        label: loc(twoHandedDie ? "itemSheet.rolls.row.twoHanded" : "itemSheet.rolls.row.melee"),
-        line: [`${signed(bonus)} ${loc("itemSheet.rolls.throw")}`, `${heldShown} ${typeLabel}`.trim()].filter(Boolean).join(" · "),
-        tip: heldDieTip(held, loc("itemSheet.rolls.dieLabel")),
-        mods: twoHandedDie ? [...meleeMods, loc("itemSheet.rolls.mod.noShield")] : [...meleeMods],
-        rollable: Boolean(actor),
-      });
-    }
-    if (item.system?.missile ?? profile.missile) {
-      const r = item.system?.range ?? {};
-      const range = [r.short, r.medium, r.long].filter((n) => Number(n) > 0).map((n) => `${n}′`).join(" / ");
-      rows.push({
-        id: "atk:missile",
-        m: profile.thrown ? "HRL" : "SHT",
-        glyph,
-        v: dieShown || null,
-        label: loc(profile.thrown ? "itemSheet.rolls.row.hurled" : "itemSheet.rolls.row.shoot"),
-        line: [`${signed(bonus)} ${loc("itemSheet.rolls.throw")}`, `${dieShown} ${typeLabel}`.trim(), range ? loc("itemSheet.rolls.range", { range }) : null].filter(Boolean).join(" · "),
-        tip: dieTip,
-        mods: [...missileMods],
-        rollable: Boolean(actor),
-      });
-    }
-    groups.push({ key: "attackModes", name: loc("itemSheet.rolls.group.attackModes"), note: typeLabel, src: null, rows });
 
     if (maneuverOverlayEnabled() && actor) {
       const trickery = trickeryFor(actor);

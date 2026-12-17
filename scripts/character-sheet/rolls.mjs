@@ -30,7 +30,7 @@ import { inService } from "../lib/actor-read.mjs";
 import { healRate } from "../lib/heal-rate.mjs";
 import { FRAME_LANG_PREFIX } from "../lib/frame.mjs";
 import { carriesMorale, signed } from "./view-model.mjs";
-import { rollGroups as itemRollGroups, rollById as itemRollById } from "../equipment/item-sheet/rolls.mjs";
+import { attackModesGroup, rollById as itemRollById } from "../equipment/item-sheet/rolls.mjs";
 import { rollUnarmed, rollNatural, naturalAttackRows, naturalAttackType, unarmedStrike, naturalStrike } from "../equipment/actions.mjs";
 import { unarmedDieOf, unarmedDieSource, unarmedDieCite, attackTypeOfRow, heldGrip } from "../equipment/attack-mods.mjs";
 import { getLoadout } from "../equipment/loadout.mjs";
@@ -170,7 +170,7 @@ export function rollInventory(actor, { loadout: held } = {}) {
   const weapons = actor.items.filter((i) => i.type === ITEM_TYPE.weapon);
   weapons.sort((a, b) => Number(wielded.has(b.id)) - Number(wielded.has(a.id)) || a.name.localeCompare(b.name));
   for (const item of weapons) {
-    const modes = itemRollGroups(item, actor).find((g) => g.key === "attackModes")?.rows ?? [];
+    const modes = attackModesGroup(item, actor).rows;
     const typeLabel = damageTypeOf(item) ? damageTypeLabel(damageTypeOf(item)) : "";
     const state = weaponState(actor, item, loadout);
     for (const mode of modes) {
