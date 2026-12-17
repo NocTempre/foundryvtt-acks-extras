@@ -267,7 +267,7 @@ const penaltyLanes = keyedLanes();
  * @param {{effectId: string, woundKind: "mortal"|"tampering"|null, kind: string}} o
  * @returns {Promise<{ok: true, delta: number}|{ok: false, why: "refused"|"kind"|"figure"|"recorded"}>}
  */
-export async function recordWoundPenalty(actor, { effectId, woundKind, kind }) {
+export const recordWoundPenalty = henchmenSets.loyalty.command(async (actor, { effectId, woundKind, kind }) => {
   if (!effectId || !mayRecordPenalty(actor) || !keepsLoyalty(adapter.getRetainer(actor).category)) return { ok: false, why: "refused" };
   if (!penaltyKindsOf(woundKind).includes(kind)) return { ok: false, why: "kind" };
   const delta = penaltyDelta(kind);
@@ -277,7 +277,7 @@ export async function recordWoundPenalty(actor, { effectId, woundKind, kind }) {
     const wrote = await addLoyaltyPermanent(actor, delta, penaltyReason(kind), game.i18n.localize(`ACKS-HENCHMEN.penalty.${kind}`), effectId);
     return wrote ? { ok: true, delta } : { ok: false, why: "recorded" };
   });
-}
+}, { refuse: () => ({ ok: false, why: "refused" }) });
 
 /**
  * Mark compensated the entry a deleted mortal wound caused (RR 166: a permanent
@@ -300,7 +300,7 @@ export async function compensateWoundPenalty(actor, effectId) {
  * departure card when the hireling leaves service, and the LOYALTY_ROLLED
  * hook. Called by the influence-hosted loyalty page's completion.
  */
-export async function applyLoyaltyOutcome(actor, { outcome, total = null, note = "" } = {}) {
+export const applyLoyaltyOutcome = henchmenSets.loyalty.command(async (actor, { outcome, total = null, note = "" } = {}) => {
   const employer = adapter.getManager(actor);
   await HenchmanRecord.logEvent(actor, {
     type: "loyaltyRoll",
@@ -325,7 +325,7 @@ export async function applyLoyaltyOutcome(actor, { outcome, total = null, note =
     });
   }
   Hooks.callAll(HOOKS.LOYALTY_ROLLED, { actor, employer, result: { outcome, total } });
-}
+}, { refuse: refuseSay });
 
 /**
  * Ask the Judges, with an event card, to make a secret throw for a hireling
@@ -456,7 +456,7 @@ const postRefusal = henchmenSets.morale.command(async (actor) => {
  * Utter Domination). A figure that is not imported records no change; a blank
  * start does not stop a figure that was read from being recorded.
  */
-export async function recordCalamity(actor, note = "") {
+export const recordCalamity = henchmenSets.loyalty.command(async (actor, note = "") => {
   const record = actor.getFlag(MODULE_ID, FLAG_RECORD) ?? {};
   const counters = { ...record.counters, calamities: (record.counters?.calamities ?? 0) + 1 };
   await actor.setFlag(MODULE_ID, FLAG_RECORD, { ...record, counters });
@@ -490,7 +490,7 @@ export async function recordCalamity(actor, note = "") {
       actor,
     });
   }
-}
+}, { refuse: refuseSay });
 
 /* ------------------------- wages ------------------------- */
 

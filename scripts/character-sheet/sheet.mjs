@@ -339,9 +339,11 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     // The equipment tables are read through the stored gear rules (`equipment/gear-rules-figure.mjs`), so the sheet loads none of them.
     // The Rolls tab's throws and the healing rate read the formation and survival documents, which the sheet loads as an explanation.
     // The wounds section reads the wounds document where a wound is listed, so a sheet with none loads nothing; the escape rows are drawn without figures.
+    // The age line and the Effects tab's age row read the aging tables, loaded only where an age is stated.
     await Promise.all([
       characterSheetSets.frame.load(),
       woundEffects(this.actor).length ? characterSheetSets.wounds.load() : null,
+      Number(this.actor.system?.details?.age) > 0 ? characterSheetSets.aging.load() : null,
       ensureSizeTables([BANDS_TABLE]),
     ]);
     const context = await super._prepareContext(options);
@@ -1175,7 +1177,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     // The class and the race documents are read before the window opens, so a
     // pack still loading does not read as a class with no starting age. The
     // People select reads the people table, so the dialog opens with it loaded.
-    const [cls] = await Promise.all([classForActorAsync(this.actor), raceDocuments(), characterSheetSets.homeland.load()]);
+    const [cls] = await Promise.all([classForActorAsync(this.actor), raceDocuments(), characterSheetSets.homeland.load(), characterSheetSets.aging.load()]);
     const starting = { cls, formula: startingAgeOf(cls) };
     const field = (name, label, value, type = "text") =>
       `<div class="form-group"><label>${label}</label><div class="form-fields"><input class="acks-input" type="${type}" name="${name}" value="${foundry.utils.escapeHTML(String(value ?? ""))}"></div></div>`;

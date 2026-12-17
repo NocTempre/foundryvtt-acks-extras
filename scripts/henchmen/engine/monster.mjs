@@ -109,12 +109,12 @@ export const recruitMonster = henchmenSets.pay.command(async (monster, employer,
  * result, or a result whose start is not imported.
  * @returns {Promise<{actor: Actor}|null>}
  */
-export async function applyIrrefusableOutcome(monster, employer, outcome) {
+export const applyIrrefusableOutcome = henchmenSets.pay.command(async (monster, employer, outcome) => {
   const start = irrefusableStart(outcome);
   if (!start) return null;
   if (start.figure === null) return null;
   return hireMonster(monster, employer, { irrefusableOutcome: outcome, irrefusable: start.figure, startOrigin: originText(start) });
-}
+}, { refuse: refuseSay });
 
 /**
  * Wire an existing monster actor into the employer's service: retainer

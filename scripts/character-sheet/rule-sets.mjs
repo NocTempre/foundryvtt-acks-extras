@@ -5,13 +5,18 @@
  * healing rate's rest die), which the sheet loads as an explanation. `wounds`
  * is the wounds document: a wound recorded, a row applied, the death saves a
  * wound owes and the scarring standing's effect each load it at their own entry,
- * and the Effects tab's wounds section loads it where a wound is listed.
+ * and the Effects tab's wounds section loads it where a wound is listed; it
+ * names `influence` for the loyalty penalty a wound's row offers a henchman.
+ * `aging` is the influence document's aging tables: the age effect's write, and
+ * every read of an age (the sheet's age line, the Edit Tags form) loads it where
+ * the character has an age set.
  * `homeland` is the peoples document: the stored homeland figure's pass and
  * writes, the language a homeland settles, Edit Tags' people select and the
  * Judge's Homeland languages form each load it as they begin.
  */
 export default {
   frame: { docs: ["formation", "survival"] },
-  wounds: { docs: ["wounds"] },
+  wounds: { docs: ["wounds", "influence"] },
+  aging: { docs: ["influence"] },
   homeland: { docs: ["people"] },
 };

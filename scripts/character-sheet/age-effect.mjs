@@ -29,6 +29,7 @@ import { AGE_CATEGORIES, AGING_DOC, actorAgeCategory, ageCategoryOf, agingFloor,
 import { managedDelete, registerManagedEffect } from "../lib/managed-effects.mjs";
 import { optTable } from "../lib/tables.mjs";
 import { makeLoc } from "../lib/util.mjs";
+import { characterSheetSets } from "./rules.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
 import { VITALS_FLAG } from "../lib/vitals.mjs";
 
@@ -204,7 +205,7 @@ export function ageEffectState(actor) {
 const queue = new Map();
 
 /**
- * Write the character's age effect to what `agePlan` gives now: rewrite the one
+ * Write the character's age effect to what `agePlan` gives now (loading the aging tables first; a seat that cannot writes nothing): rewrite the one
  * it holds whole (name, changes, record; never `disabled`), create it where
  * there is none, delete it where none is wanted. Writes nothing where the
  * tables are not imported, for a seat that does not own the character, or for
@@ -213,14 +214,14 @@ const queue = new Map();
  * @returns {Promise<"written"|"deleted"|"none"|null>} what was done: `none` where
  *   the plan wants no effect and none was held; null where nothing could be written
  */
-export function writeAgeEffect(actor) {
-  if (!actor || actor.type !== ACTOR_TYPE.character || !actor.isOwner) return Promise.resolve(null);
+export const writeAgeEffect = characterSheetSets.aging.command(async (actor) => {
+  if (!actor || actor.type !== ACTOR_TYPE.character || !actor.isOwner) return null;
   const run = (queue.get(actor.id) ?? Promise.resolve()).catch(() => {}).then(() => write(actor));
   queue.set(actor.id, run);
   return run.finally(() => {
     if (queue.get(actor.id) === run) queue.delete(actor.id);
   });
-}
+}, { refuse: () => null });
 
 /** The body of `writeAgeEffect`, run in its character's turn. */
 async function write(actor) {
