@@ -51,13 +51,12 @@ import { damageFormulaOf } from "./properties.mjs";
 import { isWeaponProficient } from "./proficiency.mjs";
 import { hasEffectFlag, stringFlagValue, collectEffectModifiers, conditionalEffects } from "./effects.mjs";
 import { maneuverMods, MANEUVERS, overlayEnabled as maneuverOverlayEnabled } from "./overlays/maneuvers.mjs";
-import { RULEDATA_DOC } from "./overlays/scavenged.mjs";
+import { GEAR_TABLES, asUnarmedDie, gearCite, gearRule } from "./gear-rules-figure.mjs";
 import { ITEM_TYPE, ACTOR_TYPE } from "../lib/vocab.mjs";
 import { isNaturalAttack } from "../lib/item-model.mjs";
 import { extraordinaryOf } from "../lib/damage-type.mjs";
 import { numOrNull } from "../lib/util.mjs";
 import { attackTypeOfRow } from "../lib/patches/attack-throw.mjs";
-import { citeOf, optTable } from "../lib/tables.mjs";
 import { consumedRows } from "../lib/typed-modifiers.mjs";
 import { MODULE_ID } from "../lib/constants.mjs";
 import { itemCite } from "../lib/library.mjs";
@@ -66,13 +65,10 @@ import { itemCite } from "../lib/library.mjs";
  * The `equipment` document's tables for two figures a single sentence prints:
  * the sizes Weapon Finesse takes (RR 121) and the unarmed strike's die (RR 299).
  */
-export const PRINTED_FIGURE_TABLES = Object.freeze({ finesse: "weaponFinesse", unarmed: "unarmedStrike" });
+export const PRINTED_FIGURE_TABLES = Object.freeze({ finesse: GEAR_TABLES.finesse, unarmed: GEAR_TABLES.unarmed });
 
-/** One table of the `equipment` document as the registry holds it now, or `{}`. */
-function equipmentTable(table) {
-  const t = optTable(RULEDATA_DOC, table);
-  return t && typeof t === "object" ? t : {};
-}
+/** The one test for what the unarmed strike's table may hold (`gear-rules-figure.mjs`), so what the damage prompt keeps is what `unarmedStrikeDie` reads back. */
+export { asUnarmedDie };
 
 /**
  * Whether Weapon Finesse takes a weapon of this size: true when the imported
@@ -84,8 +80,7 @@ function equipmentTable(table) {
  * @returns {boolean|null}
  */
 export function finesseTakes(size) {
-  const list = equipmentTable(PRINTED_FIGURE_TABLES.finesse).sizes;
-  const sizes = Array.isArray(list) ? list.filter((s) => typeof s === "string" && s) : [];
+  const sizes = gearRule("finesseSizes") ?? [];
   if (!sizes.length || !size) return null;
   return sizes.includes(size);
 }
@@ -94,23 +89,12 @@ export function finesseTakes(size) {
 export const finesseSizesImported = () => finesseTakes(SIZE.MEDIUM) !== null;
 
 /**
- * `text` as the unarmed strike's die, or null: a die is `NdM` and nothing else.
- * The one test for what the table may hold, so what the damage prompt keeps is
- * what `unarmedStrikeDie` reads back.
- * @param {unknown} text
- * @returns {string|null}
- */
-export function asUnarmedDie(text) {
-  return typeof text === "string" && /^\d*d\d+$/i.test(text.trim()) ? text.trim() : null;
-}
-
-/**
  * The unarmed strike's damage die as the Judge's import holds it, or null when
  * it is not imported. A die is `NdM`; anything else counts as not imported.
  * @returns {string|null}
  */
 export function unarmedStrikeDie() {
-  return asUnarmedDie(equipmentTable(PRINTED_FIGURE_TABLES.unarmed).damage);
+  return gearRule("unarmedDie");
 }
 
 /** The die this character's owner kept on it from the strike's prompt, or null. */
@@ -136,14 +120,14 @@ export function unarmedDieSource(actor) {
 }
 
 /** The page the world's unarmed die was read from, or null: a Judge's override and no import have none. */
-export const unarmedDieCite = () => citeOf(RULEDATA_DOC, PRINTED_FIGURE_TABLES.unarmed);
+export const unarmedDieCite = () => gearCite(PRINTED_FIGURE_TABLES.unarmed);
 
 /**
  * The tables of the equipment document the non-proficient package reads
  * (RR 15): the throw of a character of no level, which the book prints by
  * hit dice, and the further penalty such a character takes instead.
  */
-export const NON_PROFICIENT_TABLES = Object.freeze({ attackThrow: "zeroLevelAttackThrow", penalty: "nonProficientUse" });
+export const NON_PROFICIENT_TABLES = Object.freeze({ attackThrow: GEAR_TABLES.attackThrow, penalty: GEAR_TABLES.penalty });
 
 /**
  * The figures of the non-proficient package as the Judge's import holds
@@ -151,14 +135,8 @@ export const NON_PROFICIENT_TABLES = Object.freeze({ attackThrow: "zeroLevelAtta
  * @returns {{attackThrow: number|null, zeroLevelPenalty: number|null}}
  */
 export function nonProficientFigures() {
-  const read = (table, key) => {
-    const v = Number(optTable(RULEDATA_DOC, table)?.[key]);
-    return Number.isFinite(v) ? v : null;
-  };
-  return {
-    attackThrow: read(NON_PROFICIENT_TABLES.attackThrow, "attackThrow"),
-    zeroLevelPenalty: read(NON_PROFICIENT_TABLES.penalty, "zeroLevelPenalty"),
-  };
+  const figures = gearRule("nonProficient");
+  return { attackThrow: figures?.attackThrow ?? null, zeroLevelPenalty: figures?.penalty ?? null };
 }
 
 /** The system's kinds of attack, as its `ATTACK_TYPE` spells them. */

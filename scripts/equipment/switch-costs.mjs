@@ -20,25 +20,25 @@
  * not read as waived: the steps the waiver would cover are then blank, never
  * shown at the unwaived cost.
  */
-import { ACCESS_COSTS } from "../lib/vocab.mjs";
-import { citeOf, isOverridden, optTable } from "../lib/tables.mjs";
+import { isOverridden } from "../lib/tables.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { consumedRows } from "../lib/typed-modifiers.mjs";
 import { cookbookId, itemCite } from "../lib/library.mjs";
 import { LANG } from "./constants.mjs";
 import { RULEDATA_DOC } from "./overlays/scavenged.mjs";
+import { GEAR_TABLES, SWITCH_STEPS, gearCite, gearRule } from "./gear-rules-figure.mjs";
 
 const loc = makeLoc(LANG);
 
 /** The ruledata table the steps' costs are read from. Written as a literal in `module.mjs` `expectTables`. */
-export const SWITCH_TABLE = "weaponSwitch";
+export const SWITCH_TABLE = GEAR_TABLES.switch;
 
 /**
  * The steps whose cost is read from `SWITCH_TABLE`, each under the key of its
  * own name. A step drawn from a container costs what that container's
  * `gear.access` says and is no entry of this table.
  */
-export const SWITCH_STEPS = Object.freeze(["sheatheDraw", "sheathe", "drop", "pickUp", "readyShield"]);
+export { SWITCH_STEPS };
 
 /**
  * The `ACCESS_COSTS` id a step costs, from the import or the Judge's edit of it.
@@ -47,8 +47,7 @@ export const SWITCH_STEPS = Object.freeze(["sheatheDraw", "sheathe", "drop", "pi
  */
 export function switchCost(step) {
   if (!SWITCH_STEPS.includes(step)) return null;
-  const value = optTable(RULEDATA_DOC, SWITCH_TABLE)?.[step];
-  return typeof value === "string" && Object.hasOwn(ACCESS_COSTS, value) ? value : null;
+  return gearRule("switch")?.[step] ?? null;
 }
 
 /**
@@ -59,7 +58,7 @@ export function switchCost(step) {
  */
 export function switchCostSource() {
   if (isOverridden(RULEDATA_DOC, SWITCH_TABLE)) return { judge: true };
-  return { cite: citeOf(RULEDATA_DOC, SWITCH_TABLE) ?? loc("weaponSwitch.cite") };
+  return { cite: gearCite(SWITCH_TABLE) ?? loc("weaponSwitch.cite") };
 }
 
 /**

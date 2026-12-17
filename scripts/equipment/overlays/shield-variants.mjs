@@ -39,9 +39,10 @@ import { MODULE_ID, SETTINGS, ITEM_FLAGS, LANG } from "../constants.mjs";
 import { STYLE } from "../config.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
 import { coreWeight6Of, stackCountOf } from "../../lib/item-model.mjs";
-import { citeOf, isOverridden, optTable } from "../../lib/tables.mjs";
+import { isOverridden } from "../../lib/tables.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 import { RULEDATA_DOC } from "./scavenged.mjs";
+import { GEAR_TABLES, gearCite, gearRule } from "../gear-rules-figure.mjs";
 
 const loc = makeLoc(LANG);
 
@@ -49,22 +50,16 @@ const loc = makeLoc(LANG);
 export const overlayEnabled = overlayGate(SETTINGS.OVERLAY_SHIELD_VARIANTS);
 
 /** The ruledata table the variant profiles are read from. Written as a literal in `module.mjs` `expectTables`. */
-export const VARIANTS_TABLE = "shieldVariants";
+export const VARIANTS_TABLE = GEAR_TABLES.forms;
 
 /**
  * The imported variant profiles, `{formKey: profile}`, or null with nothing
- * imported or the table not loaded yet (a read of a cold table starts its
- * load). A key a row of the table holds is a form a shield can be set to; a
- * row that did not read (`__missing`) is no form. Preparation never calls this:
- * the shield's weight is stored on the loadout effect (`shieldEncumbranceDelta6`
- * is read where that effect is built), and a writer or a veto awaits the table
- * first (`tables.mjs`).
+ * imported or the figure not yet stored (`gear-rules-figure.mjs`). A key a row
+ * of the table holds is a form a shield can be set to; a row that did not read
+ * (`__missing`) is no form. Read at rest: no load starts.
  */
 export function shieldVariants() {
-  const table = optTable(RULEDATA_DOC, VARIANTS_TABLE);
-  if (!table || typeof table !== "object") return null;
-  const forms = Object.entries(table).filter(([, profile]) => profile && typeof profile === "object" && !profile.__missing);
-  return forms.length ? Object.fromEntries(forms) : null;
+  return gearRule("forms");
 }
 
 /** The form keys the table holds, in its order; empty with nothing imported. */
@@ -78,7 +73,7 @@ export const shieldVariantKeys = () => Object.keys(shieldVariants() ?? {});
  */
 export function shieldVariantsSource() {
   if (isOverridden(RULEDATA_DOC, VARIANTS_TABLE)) return { judge: true };
-  return { cite: citeOf(RULEDATA_DOC, VARIANTS_TABLE) ?? loc("variant.cite") };
+  return { cite: gearCite(VARIANTS_TABLE) ?? loc("variant.cite") };
 }
 
 /**

@@ -20,7 +20,8 @@ import { STYLE } from "./config.mjs";
 import { shieldACCorrection, shieldEncumbranceDelta6, specApplies, VARIANTS_TABLE } from "./overlays/shield-variants.mjs";
 import { HELM_TABLE, enclosingHelmActive, helmFigures } from "./overlays/enclosing-helm.mjs";
 import { RULEDATA_DOC } from "./overlays/scavenged.mjs";
-import { citeOf, isOverridden, optTable } from "../lib/tables.mjs";
+import { isOverridden } from "../lib/tables.mjs";
+import { GEAR_TABLES, gearCite, gearRule } from "./gear-rules-figure.mjs";
 import { bridgeContributions } from "./abilities-bridge.mjs";
 import { appliedEffects, makeEffectMeta, activeNumericChanges, csvFlagSet, csvFlagValue, csvTokens, orderedChanges, changeType, CHANGE, sumModifiers } from "../lib/effect-scan.mjs";
 import { creatureKinds } from "../lib/actor-read.mjs";
@@ -28,7 +29,6 @@ import { standingModifiers, registerGate } from "../lib/typed-modifiers.mjs";
 import { lightlyEquipped, armourCeiling } from "./proficiency.mjs";
 import { resolveArmourGate } from "./armour-limits.mjs";
 import { managedDelete } from "../lib/managed-effects.mjs";
-import { numOrNull } from "../lib/util.mjs";
 import { LOAD6_KEY } from "../lib/constants.mjs";
 
 const effectMeta = makeEffectMeta(MODULE_ID);
@@ -202,14 +202,14 @@ function specializedIn(actor) {
 }
 
 /** The equipment table the dual weapon style's attack modifier is imported into (RR ch. 10, "Fighting Style"). */
-export const DUAL_STYLE_TABLE = "dualWeaponStyle";
+export const DUAL_STYLE_TABLE = GEAR_TABLES.dualStyle;
 
 /**
  * The dual weapon style's attack modifier as the Judge's import holds it, or
  * null until imported; nothing applies in its place.
  */
 export function dualStyleFigure() {
-  return numOrNull(optTable(RULEDATA_DOC, DUAL_STYLE_TABLE)?.attack);
+  return gearRule("dualStyle");
 }
 
 /**
@@ -221,7 +221,7 @@ export function dualStyleFigure() {
 export function partSource(part) {
   if (!part?.table) return null;
   if (isOverridden(RULEDATA_DOC, part.table)) return { judge: true };
-  const cite = citeOf(RULEDATA_DOC, part.table);
+  const cite = gearCite(part.table);
   return cite ? { cite } : null;
 }
 

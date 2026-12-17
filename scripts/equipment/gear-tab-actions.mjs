@@ -26,6 +26,7 @@ import { cycleGrip } from "./loadout.mjs";
 import { rememberSet, setSlot } from "./weapon-sets.mjs";
 import { runSwitch, runPickUp } from "./weapon-set-actions.mjs";
 import { cycleStrap } from "./overlays/shield-variants.mjs";
+import { GEAR_RULES_SETTING_KEY } from "./gear-rules-figure.mjs";
 import { declareLightAction } from "./sheet.mjs";
 import { takeOut, storeIn, setConcealed, setLocked, setOpened, emptyContainer, containedIn, isContainer } from "./containers.mjs";
 import { pickLock, bashOpen, passLock } from "./locks.mjs";
@@ -117,7 +118,8 @@ export function notePileReach(sheet) {
 /**
  * The hooks a window showing the tab watches (`WatchMixin`): a place or a pile
  * changing, what a place holds, a pile's removal, and a token move, arrival or
- * departure that changes the piles the actor stands at. `related` says which other actors the sheet lists,
+ * departure that changes the piles the actor stands at, and the gear rules' stored figure landing or changing
+ * (`gear-rules-figure.mjs`), which the tab's switch costs and the loadout's figures read. `related` says which other actors the sheet lists,
  * and defaults to the world's places; a sheet that lists more (a character's
  * hirelings and mount) passes its wider test.
  * @param {GearSheet} sheet
@@ -148,7 +150,10 @@ export function gearWatchList(sheet, { related: wider } = {}) {
   // The actor's own token arriving or leaving, or a pile's, changes them as a move does.
   /** @param {unknown} doc the token created or deleted */
   const watchPlaced = (doc) => isOursOrPile(sheet.actor, /** @type {TokenDocument} */ (doc)) && pileReachKey(sheet.actor) !== (PILE_REACH.get(sheet) ?? "");
+  /** @param {{key?: string} | null | undefined} setting */
+  const watchFigure = (setting) => setting?.key === GEAR_RULES_SETTING_KEY;
   return [
+    ["createSetting", watchFigure], ["updateSetting", watchFigure],
     ["updateActor", watchActor], ["deleteActor", watchActor], ["deleteActor", watchPile],
     ["createItem", watchItem], ["updateItem", watchItem], ["deleteItem", watchItem],
     ["updateToken", watchMove], ["createToken", watchPlaced], ["deleteToken", watchPlaced],

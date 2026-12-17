@@ -21,15 +21,13 @@ import { MODULE_ID, SETTINGS, ITEM_FLAGS } from "../constants.mjs";
 // profiles.mjs owns "is this a helmet at all"; this overlay decides which KIND.
 import { isHelmet } from "../profiles.mjs";
 import { isWorn } from "../../lib/item-model.mjs";
-import { optTable } from "../../lib/tables.mjs";
-import { numOrNull } from "../../lib/util.mjs";
-import { RULEDATA_DOC } from "./scavenged.mjs";
+import { GEAR_TABLES, gearRule } from "../gear-rules-figure.mjs";
 
 /**
  * The equipment table the heavy helmet's modifiers are imported into (RR
  * ch. 4); the Judge's override of it wins.
  */
-export const HELM_TABLE = "heavyHelm";
+export const HELM_TABLE = GEAR_TABLES.helm;
 
 /**
  * The heavy helmet's modifiers as the Judge's import holds them: to surprise
@@ -38,9 +36,7 @@ export const HELM_TABLE = "heavyHelm";
  * @returns {{surprise: number|null, listening: number|null, mortalWounds: number|null}}
  */
 export function helmFigures() {
-  const row = optTable(RULEDATA_DOC, HELM_TABLE) ?? {};
-  const read = (key) => numOrNull(row[key]);
-  return { surprise: read("surprise"), listening: read("listening"), mortalWounds: read("mortalWounds") };
+  return gearRule("helm") ?? { surprise: null, listening: null, mortalWounds: null };
 }
 
 /** Name patterns that read as an enclosing (face-covering) helmet. */
