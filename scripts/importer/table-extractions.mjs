@@ -3261,12 +3261,16 @@ const SHARED_TABLE_EXTRACTIONS = {
         printedPage: 253,
         locate: "121+",
         locateBare: true,
-        column: { xMin: 40, xMax: 570, yMin: 90 }, // page-margin tab letters live at ~x597
+        column: { xMin: 40, xMax: 570 }, // page-margin tab letters live at ~x597
         labelMaxX: 125,
         minCells: 4,
-        // A header word is a race and the word "age" set beside it: `cut` drops that, and the
-        // two printed peoples are keyed by the printKey of their word, never by the word.
-        headerColumns: { labelRe: "^proficiencies$", cellPattern: "ageBand", gap: 6, cut: "age$", keys: { "1jhvsg8": "people1", bjsxms: "people2" } },
+        cellColumns: [
+          { key: "human", x: 189, pattern: "ageBand", row: true },
+          { key: "dwarf", x: 270, pattern: "ageBand", row: true },
+          { key: "elf", x: 352, pattern: "ageBand", row: true },
+          { key: "people1", x: 434, pattern: "ageBand", row: true },
+          { key: "people2", x: 517, pattern: "ageBand", row: true },
+        ],
         rows: Array.from({ length: 8 }, (_, i) => ({ key: String(i + 1), labelRe: `^${i + 1}$`, set: { count: i + 1 } })),
         emit: { container: "rows", keyField: "count" },
       },
@@ -3277,13 +3281,19 @@ const SHARED_TABLE_EXTRACTIONS = {
         printedPage: 252,
         locate: "(1 hp)",
         locateBare: true,
-        column: { yMin: 685 },
         labelMaxX: 140,
         minCells: 3,
-        keyByLabel: true,
-        // A station header that prints two names with a slash is the first.
-        headerColumns: { labelRe: "^race$", cellPattern: "hdCell", cut: "/.*$" },
-        rows: Array.from({ length: 6 }, (_, i) => ({ key: `row${i + 1}`, labelRe: "^[a-z][a-z -]*$", optional: true })),
+        cellColumns: [
+          { key: "noncombatant", x: 140, w: 100, pattern: "hdCell", row: true },
+          { key: "commoner", x: 240, w: 90, pattern: "hdCell", row: true },
+          { key: "militia", x: 330, w: 115, pattern: "hdCell", row: true },
+          { key: "fighter1", x: 445, w: 115, pattern: "hdCell", row: true },
+        ],
+        rows: [
+          { key: "dwarf", labelRe: "^dwarf$" },
+          { key: "elf", labelRe: "^elf$" },
+          { key: "human", labelRe: "^human$" },
+        ],
         emit: { container: "rows", keyField: "race" },
       },
       // BTA dwarven castes: the book states the caste split in prose, not a

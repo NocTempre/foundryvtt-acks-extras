@@ -877,6 +877,13 @@ export function linesCodec(tableId, columns) {
 }
 
 /**
+ * A row key as the text of a part: a string or a figure as it is.
+ * @param {unknown} key
+ * @returns {string}
+ */
+const keyText = (key) => (typeof key === "string" || typeof key === "number" ? String(key) : "");
+
+/**
  * A grid kept one result per printed cell, the key of its row and the key of
  * its column in typed columns of the result, so no column word is a codec's own.
  * The `columns` are the row key's, the column key's, then the cell's: one column
@@ -922,7 +929,10 @@ export function cellsCodec(tableId, { columns, form = "value", keyed = false, nu
     if (form === "value") return values[0] ?? null;
     if (values.every((v) => v === undefined)) return null;
     if (form === "tuple") return values.map((v) => v ?? null);
-    return Object.fromEntries(cellKeys.flatMap((key, i) => (values[i] !== undefined ? [[key, values[i]]] : nullKeys.includes(key) ? [[key, null]] : [])));
+    return Object.fromEntries(cellKeys.flatMap((key, i) => {
+      if (values[i] !== undefined) return [[key, values[i]]];
+      return nullKeys.includes(key) ? [[key, null]] : [];
+    }));
   };
   return {
     columns: [...columns, MISSING_COLUMN],
@@ -936,11 +946,12 @@ export function cellsCodec(tableId, { columns, form = "value", keyed = false, nu
         : listOf(held["rows"]).map((line) => [recordOf(line)?.[rowField], recordOf(line) ?? {}]);
       const entries = lines.flatMap(([key, line]) => {
         if (key === undefined || key === null) return [];
+        const id = keyText(key);
         const base = { [rowField]: key, ...(labelled ? { label: line["label"] } : {}) };
-        if (line["__missing"]) return [{ key: String(key), row: { ...base, missing: true } }];
+        if (line["__missing"]) return [{ key: id, row: { ...base, missing: true } }];
         return Object.entries(line)
           .filter(([field]) => field !== rowField && field !== "label" && field !== "__missing")
-          .map(([field, cell]) => ({ key: `${String(key)}.${field}`, row: { ...base, [colField]: field, ...cellRow(cell) } }));
+          .map(([field, cell]) => ({ key: `${id}.${field}`, row: { ...base, [colField]: field, ...cellRow(cell) } }));
       });
       const results = keyedResults(entries);
       assertUniqueParts(tableId, results);
@@ -953,7 +964,7 @@ export function cellsCodec(tableId, { columns, form = "value", keyed = false, nu
       for (const { result } of stampedIn(main)) {
         const key = read.cell(main, result, rowField);
         if (key === null || key === undefined || key === "") continue;
-        const id = String(key);
+        const id = keyText(key);
         if (isMissingResult(main, result, read)) {
           rows.set(id, keyed ? { __missing: true } : { [rowField]: key, __missing: true });
           continue;
