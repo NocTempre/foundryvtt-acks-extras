@@ -6,7 +6,7 @@
  */
 
 /**
- * @param {readonly unknown[] | undefined} waits what the part waits on (`_ruleParts()[partId]`)
+ * @param {unknown[] | undefined} waits what the part waits on (`_ruleParts()[partId]`)
  * @param {{rulesUnloaded?: {set: unknown}[]}} context the shared context of the render
  * @returns {boolean}
  */

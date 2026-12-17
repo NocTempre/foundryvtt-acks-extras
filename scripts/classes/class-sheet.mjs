@@ -435,7 +435,12 @@ export default class ClassSheet extends RulesMixin(HandlebarsApplicationMixin(It
    * The builder panel's figures that read the tables, once they have landed: the magic types, the tradeoffs, and the plan's summary and issues. A load that failed leaves the panel as a sheet with no tables draws it (`builderHasTables` false).
    * @override
    */
-  async _prepareRulesPart(partId, context) {
+  _prepareRulesPart(partId, context) {
+    return Promise.resolve(this.#buildPart(partId, context));
+  }
+
+  /** The part's context, built at once: `_prepareRulesPart` answers it as a promise. */
+  #buildPart(partId, context) {
     const b = this.item.system.builder ?? {};
     if (!b.enabled) return context;
     Object.assign(context, this.#builderFigures(b, builderTables()));

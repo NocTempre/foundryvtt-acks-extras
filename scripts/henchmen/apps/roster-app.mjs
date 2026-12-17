@@ -195,7 +195,12 @@ export class RosterApp extends RulesMixin(HandlebarsApplicationMixin(Application
    * The limit meter, the wage rule and the rows, once the wage tables have landed; a failed load says so.
    * @override
    */
-  async _prepareRulesPart(partId, context) {
+  _prepareRulesPart(partId, context) {
+    return Promise.resolve(this.#buildPart(partId, context));
+  }
+
+  /** The part's context, built at once: `_prepareRulesPart` answers it as a promise. */
+  #buildPart(partId, context) {
     if (partId !== "body") return context;
     if (partFailed(this._ruleParts()[partId], context)) return Object.assign(context, { partNotImported: context.rulesNotImported });
     const employer = this.employer;

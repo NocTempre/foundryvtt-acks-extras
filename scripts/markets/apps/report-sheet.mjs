@@ -154,7 +154,12 @@ export default class ReportSheet extends RulesMixin(HandlebarsApplicationMixin(I
    * The body's figures that read the catalogue, once it has landed: each belief's tip and the goods still to be chosen (every catalogue good the report holds no belief for); a failed load says so.
    * @override
    */
-  async _prepareRulesPart(partId, context) {
+  _prepareRulesPart(partId, context) {
+    return Promise.resolve(this.#buildPart(partId, context));
+  }
+
+  /** The part's context, built at once: `_prepareRulesPart` answers it as a promise. */
+  #buildPart(partId, context) {
     if (partId !== "body") return context;
     if (partFailed(this._ruleParts()[partId], context)) return Object.assign(context, { partNotImported: context.rulesNotImported });
     const { report, isGM } = context;

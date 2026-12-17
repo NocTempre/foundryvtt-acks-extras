@@ -90,7 +90,12 @@ export class PostingDialog extends RulesMixin(HandlebarsApplicationMixin(Applica
    * The form, built once the class tiers and the search steps (`searchSteps`, from the qualification mods) have landed, or the line that says they did not load.
    * @override
    */
-  async _prepareRulesPart(partId, context) {
+  _prepareRulesPart(partId, context) {
+    return Promise.resolve(this.#buildPart(partId, context));
+  }
+
+  /** The part's context, built at once: `_prepareRulesPart` answers it as a promise. */
+  #buildPart(partId, context) {
     if (partFailed(this._ruleParts()[partId], context)) return Object.assign(context, { partNotImported: context.rulesNotImported });
     // Feeds the template's criteria hint, which a Judge's directed submit
     // (a placement) has no use for. Reads the role for that act, never for
