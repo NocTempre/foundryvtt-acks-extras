@@ -641,8 +641,13 @@ export function registerStorageCleanup() {
 
       for (const bucket of buckets.values()) {
         const owner = resolveActorSync(bucket.ownerUuid);
-        if (returning && owner) {
-          await returnGoodsTo(owner, bucket.items, { containerName: doc.name });
+        // An owner deleted while the goods are on their way back is gone too.
+        const back = returning && owner
+          && await returnGoodsTo(owner, bucket.items, { containerName: doc.name }).catch((/** @type {unknown} */ error) => {
+            if (resolveActorSync(bucket.ownerUuid)) throw error;
+            return null;
+          });
+        if (back) {
           Hooks.callAll(STORAGE_HOOKS.RETURNED, { ownerUuid: bucket.ownerUuid, place: doc.name, manifest: bucket.items });
           continue;
         }
