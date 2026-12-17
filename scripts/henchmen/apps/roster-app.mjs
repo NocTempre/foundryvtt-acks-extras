@@ -126,11 +126,6 @@ export class RosterApp extends RulesMixin(HandlebarsApplicationMixin(Application
     body: { template: `modules/${MODULE_ID}/templates/henchmen/roster-app.hbs` },
   };
 
-  /** The band is the employer's own name and drawn at once; the body reads the wage tables (`checkHenchmanLimit`, `employerLoyaltyMods`, `wageBill`, the rows). */
-  static RULE_PARTS = {
-    body: [henchmenSets.pay],
-  };
-
   get title() {
     return loc("title", { name: this.employer.name });
   }

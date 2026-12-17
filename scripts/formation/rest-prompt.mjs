@@ -171,12 +171,6 @@ export class RestPromptApp extends RulesMixin(HandlebarsApplicationMixin(Applica
     footer: { template: `modules/${MODULE_ID}/templates/formation/rest-prompt-footer.hbs` },
   };
 
-  /** The rows and the interval read the party's figures: both parts wait on them and fill together. */
-  static RULE_PARTS = {
-    body: [formationSets.party],
-    footer: [formationSets.party],
-  };
-
   /**
    * The figures both parts draw from, built once for a render.
    * @type {RenderMemo<Record<string, unknown>>}

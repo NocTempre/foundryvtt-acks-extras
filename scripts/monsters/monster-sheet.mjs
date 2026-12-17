@@ -362,25 +362,11 @@ export function createFullMonsterSheet(Base) {
     /* -------------------------------------------- */
 
     /**
-     * What each part waits on. The band, the reach strip and the tabs drawn
-     * from the actor alone wait on nothing; the art row, the Statblock and a
-     * folded card's pins read the throws, the kit dice and the load; the
-     * Classification tab reads the body forms, the save rows and the classes;
-     * an animal's Animal tab reads the trained roles; the Inventory tab reads the load
-     * rule; the Henchman tab reads the pay tables.
+     * What each part waits on that is not a table: the Classification tab waits on the class documents. The tables a part reads are found by the render.
      * @override
      */
     _ruleParts() {
-      const shared = [monsterSets.sheet, monsterSets.load];
-      return {
-        art: shared,
-        nav: this.folded ? shared : [],
-        statblock: shared,
-        classification: [monsterSets.body, this.#classDocs],
-        animal: this.#animalData ? [monsterSets.body] : [],
-        inventory: [monsterSets.load],
-        henchman: [henchmenSets.pay],
-      };
+      return { classification: [this.#classDocs] };
     }
 
     /** @override */

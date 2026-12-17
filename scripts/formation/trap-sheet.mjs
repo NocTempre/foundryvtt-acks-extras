@@ -141,9 +141,6 @@ export function triggerBandView({ own, imported, cite, loc }) {
  * See docs/formation/DECISIONS.md, "A trap is one document at six levels, not six documents".
  */
 export default class TrapSheet extends RulesMixin(HandlebarsApplicationMixin(ItemSheetV2)) {
-  /** The form draws from the item; the figures strip reads the imported trap and pit figures (`trapFigures`, `pitFigures`) and the pages they cite. */
-  static RULE_PARTS = { figures: [formationSets.party] };
-
   static DEFAULT_OPTIONS = {
     // no-scroll: this sheet submits on change, so it scrolls at its form PART
     // root, not at `.window-content`. The shared contract would make the

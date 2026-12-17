@@ -147,9 +147,6 @@ function unitRowsOf(slots, described, picks) {
 
 /** The Group generator window. */
 export class GroupGenerator extends RulesMixin(WatchMixin(HandlebarsApplicationMixin(ApplicationV2))) {
-  /** The body (the family, where it goes, where it is found, how much) draws from the family, the chart and the window's picks; the reading and the footer read the imported organisation lines (`orgRollService.describe`, `importedOrganisation`) from the monsters document, which the Generate press is an entry of. */
-  static RULE_PARTS = { reading: [monsterSets.generate], footer: [monsterSets.generate] };
-
   static DEFAULT_OPTIONS = {
     tag: "form",
     id: "acks-extras-group-generator-{id}",
@@ -278,7 +275,7 @@ export class GroupGenerator extends RulesMixin(WatchMixin(HandlebarsApplicationM
    */
   _attachPartListeners(partId, element, options) {
     super._attachPartListeners(partId, element, options);
-    if (partId === "footer" || element.classList.contains("acks-extras-rules-pending")) return;
+    if (partId === "footer") return;
     element.addEventListener("change", (event) => this.#onChange(event));
     element.addEventListener("input", (event) => this.#onInput(event));
     if (partId !== "body") return;

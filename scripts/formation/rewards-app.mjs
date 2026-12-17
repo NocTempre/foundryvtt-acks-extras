@@ -62,9 +62,6 @@ export function openRewards(formation) {
  * replaces the part's HTML, and the focused field is found again by its name.
  */
 export default class RewardsApp extends RulesMixin(WatchMixin(HandlebarsApplicationMixin(ApplicationV2))) {
-  /** The window is one part: the experience rows read each member's adjustment from the bands (`readBonuses`) and the treasure rows read each member's share from the wage ladder (`shareFor` in `#membersOf`), so nothing in it draws before they land. */
-  static RULE_PARTS = { body: [henchmenSets.wages, classesSets.experience] };
-
   #formationId;
 
   /** What the user has typed or chosen; absent keys are the figures the world gives. */

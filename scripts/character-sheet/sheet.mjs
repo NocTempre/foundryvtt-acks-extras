@@ -183,6 +183,9 @@ const attr = (o) => Object.entries(o).map(([k, v]) => `data-${k}="${foundry.util
 
 /** The ACKS character sheet: the window the file header describes, registered as the default for `character`. */
 export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(PicksMixin(RulesMixin(HandlebarsApplicationMixin(ActorSheetV2)))))) {
+  /** The frame's tables, loaded at each render and not awaited. */
+  static RULE_SETS = [characterSheetSets.frame];
+
   static DEFAULT_OPTIONS = {
     // no-scroll: this sheet scrolls at its content box, the `is-parted` rule in
     // styles/lib-frame.css, which the shared contract would duplicate. The parts
@@ -408,31 +411,23 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
   }
 
   /**
-   * What each part waits on. The band, the reach strip and the Notes tab draw
-   * from the actor alone and wait on nothing; the Service tab, present while
-   * the character is in service, waits on the pay tables alone; every other part reads the frame's tables (`frame`: the formation's
-   * throws, the healing rate, the size bands, the weapon lists) and the class,
-   * and a part names its own further tables.
+   * What each part waits on that is not a table: the class and the spell sources. The band, the reach strip, the Notes tab and the Service tab wait on nothing; the tables a part reads are found by the render.
    * @override
    */
   _ruleParts() {
-    const base = [characterSheetSets.frame, this.#classLoad, this.#spellsLoad];
-    const wounded = woundEffects(this.actor).length ? [characterSheetSets.wounds] : [];
-    const aged = Number(detailsOf(this.actor).age) > 0 ? [characterSheetSets.aging] : [];
-    const chrome = [...base, ...wounded, ...aged];
+    const base = [this.#classLoad, this.#spellsLoad];
     return {
-      art: chrome,
-      nav: chrome,
+      art: base,
+      nav: base,
       rolls: base,
       abilities: base,
       equipment: base,
       stats: base,
       class: base,
       magic: base,
-      trade: [...base, marketSets.catalogue],
-      service: [henchmenSets.pay],
-      followers: [...base, henchmenSets.pay],
-      effects: chrome,
+      trade: base,
+      followers: base,
+      effects: base,
     };
   }
 

@@ -126,16 +126,6 @@ export default class ClassSheet extends RulesMixin(HandlebarsApplicationMixin(It
     },
   };
 
-  /**
-   * The builder tables are the builder pane's alone: a sheet with the builder off waits on none, and one with it on fills the pane once `builderTables` has landed. The head and the other tabs read the item and draw at once.
-   * @override
-   * @returns {Record<string, import("../lib/rules/rule-set.mjs").RulePart[]>}
-   */
-  _ruleParts() {
-    const system = /** @type {{builder?: {enabled?: boolean}}} */ (this.item.system);
-    return { builder: system.builder?.enabled ? [classesSets.builder] : [] };
-  }
-
   /** The one tab group; core prepares `context.tabs` from it and keeps the active id in `tabGroups`. */
   static TABS = {
     primary: { tabs: TAB_IDS.map((id) => ({ id, label: `${LANG_PREFIX}.sheet.tab.${id}` })), initial: "overview" },

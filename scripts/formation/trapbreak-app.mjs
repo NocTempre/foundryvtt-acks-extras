@@ -132,14 +132,6 @@ export default class TrapbreakApp extends WatchMixin(RulesMixin(HandlebarsApplic
   };
 
   /**
-   * The window draws nothing useful without the party's figures (the reach that lists the traps, the throw): both parts wait on them and fill together.
-   */
-  static RULE_PARTS = {
-    body: [formationSets.party],
-    footer: [formationSets.party],
-  };
-
-  /**
    * The figures both parts draw from, built once for a render.
    * @type {RenderMemo<Promise<Record<string, unknown>>>}
    */

@@ -179,23 +179,6 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
     return { ...picking, rows };
   }
 
-  /**
-   * Whether the body reads the party's figures now: the open assign picker lists what each member may attempt (`sceneOptions`, which reads the search reach and the throws) and an obstacle's keying rail reads the swim figures (`railFor`'s crossing).
-   * @returns {boolean}
-   */
-  #readsTables() {
-    if (this.#picking) return true;
-    return game.user.isGM && Boolean(this.#selected) && this.#selectedKind === "obstacle";
-  }
-
-  /**
-   * What the body waits on: nothing while it draws from the session, the party's set while it reads the figures.
-   * @override
-   */
-  _ruleParts() {
-    return { body: this.#readsTables() ? [formationSets.party] : [] };
-  }
-
   /** @override */
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
@@ -305,7 +288,6 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
    */
   _attachPartListeners(partId, element, options) {
     super._attachPartListeners(partId, element, options);
-    if (element.classList.contains("acks-extras-rules-pending")) return;
     if (game.user.isGM) bindKeyingRail(this);
     for (const tile of element.querySelectorAll("[data-member-drag]")) {
       tile.addEventListener("dragstart", (event) => {

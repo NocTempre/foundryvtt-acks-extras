@@ -145,9 +145,6 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(RulesMixin(Ha
     body: { template: `${T}/body.hbs`, scrollable: [""] },
   };
 
-  /** The band draws from the item's stored fields and waits on nothing; the body's rolls, durability, spell book and construction figures read the equipment tables (`rollGroups`, `conditionOf`, `pagesCapacity`, `buildConstructionPanel`). */
-  static RULE_PARTS = { body: [equipmentSets.gear] };
-
   /**
    * Open at the design width for the seat's type size. The stylesheet scales
    * this sheet's whole drawing by the type knob, so the frame it is drawn in

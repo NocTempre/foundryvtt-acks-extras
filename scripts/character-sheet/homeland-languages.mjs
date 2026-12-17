@@ -124,9 +124,6 @@ const sameTable = (a, b) => {
 
 /** The window itself; Foundry builds its own instance for the settings menu, which hands off to the open one. */
 export class HomelandLanguagesMenu extends RulesMixin(HandlebarsApplicationMixin(ApplicationV2)) {
-  /** Every row, tooltip and the Save state read the people document, so both parts wait on it and no part draws before it lands. */
-  static RULE_PARTS = { body: [characterSheetSets.homeland], footer: [characterSheetSets.homeland] };
-
   static DEFAULT_OPTIONS = {
     id: "acks-extras-homeland-languages",
     classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-homeland"],

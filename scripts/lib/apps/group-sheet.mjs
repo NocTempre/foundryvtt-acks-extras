@@ -30,8 +30,7 @@ import { GROUP_LANG_PREFIX, GROUP_TYPE, MODULE_ID, TEMPLATE_TYPE } from "../cons
 import { GROUP_CATEGORY, GROUP_STATE } from "../data/group-data.mjs";
 import * as groups from "../group.mjs";
 import { stackBaseUuids, treeTotals } from "../group-logic.mjs";
-import { LOYALTY_FIGURES, blankLoyaltyCite, schemaBounds } from "../score-bounds.mjs";
-import { ensure } from "../tables.mjs";
+import { blankLoyaltyCite, schemaBounds } from "../score-bounds.mjs";
 import { citeOf, countTip, defaultRollContext, groupNoun, judgeCaption, rollEncounter, rollRefusal, stackSource } from "../group-encounter.mjs";
 import {
   BY_LAIR_CHANCE,
@@ -166,9 +165,6 @@ export class GroupSheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
     await services.get("troop-capability")?.ready?.();
   });
 
-  /** The page a blank loyalty cites, which the unit part's loyalty tooltip reads. */
-  #figures = loadable("loyalty figures", () => ensure(LOYALTY_FIGURES.docId));
-
   /** What this group's rows ask the tables for: its employer and its stacks' creatures. */
   #needs() {
     const stacks = getPath(this.actor.system, "stacks");
@@ -177,11 +173,11 @@ export class GroupSheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
   }
 
   /**
-   * What each part waits on: the header, the totals, the reveal, the purse and the description draw from the actor alone; the chart reads the troop figures, the stacks read the wage tables and the kits, and the unit part reads the wage tables, the troop figures and the loyalty page.
+   * What each part waits on: the header, the totals, the reveal, the purse and the description draw from the actor alone; the chart reads the troop figures, the stacks read the wage tables and the kits, and the unit part reads the wage tables and the troop figures.
    * @override
    */
   _ruleParts() {
-    return { org: [this.#troops], stacks: [this.#wages, this.#kits], foot: [this.#wages, this.#troops, this.#figures] };
+    return { org: [this.#troops], stacks: [this.#wages, this.#kits], foot: [this.#wages, this.#troops] };
   }
 
   /**

@@ -76,9 +76,6 @@ const rollGood = async () => (await new Roll(`1d${RANDOM_GOOD_DIE}`).evaluate())
 
 /** The Judge's window for generating a market's base demand; see the file header. */
 export class DemandGenerator extends RulesMixin(PicksMixin(HandlebarsApplicationMixin(ApplicationV2))) {
-  /** The settlement inputs draw from the market's stored profile and the age-headers setting; the catalogue part reads the merchandise catalogue (`merchandiseCatalog`, the merchandise table) and the land-revenue counts (`countsFor`, the land-revenue table), both documents of the generator's set. */
-  static RULE_PARTS = { catalog: [marketSets.generator] };
-
   /**
    * @param {object} o
    * @param {Actor} o.location  The market location the result is written to.

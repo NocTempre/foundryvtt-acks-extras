@@ -260,9 +260,6 @@ export function openLegacy(actor) {
  * read at the moment a button is pressed.
  */
 export class LegacyApp extends RulesMixin(HandlebarsApplicationMixin(ApplicationV2)) {
-  /** The estate's fee reads the experience set; the ledger, the record form, the start and the will draw from stored data. */
-  static RULE_PARTS = { estate: [classesSets.experience] };
-
   /** @param {{actor: Actor}} options */
   constructor({ actor, ...options } = {}) {
     super(options);

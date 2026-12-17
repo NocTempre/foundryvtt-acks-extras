@@ -82,11 +82,6 @@ export class PostingDialog extends RulesMixin(HandlebarsApplicationMixin(Applica
     form: { template: `modules/${MODULE_ID}/templates/henchmen/posting-dialog.hbs` },
   };
 
-  /** The form lists the class tiers, the level range and the search steps: nothing of it draws before they land. */
-  static RULE_PARTS = {
-    form: [henchmenSets.recruit],
-  };
-
   get title() {
     return game.i18n.format("ACKS-HENCHMEN.posting.createTitle", { name: this.location.name });
   }

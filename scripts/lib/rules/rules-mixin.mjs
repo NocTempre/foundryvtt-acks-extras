@@ -72,7 +72,7 @@ function pressInContent(busy, handler) {
    * @returns {Promise<void>}
    */
   return async function press(event, target) {
-    const inContent = target?.closest(CONTENT) != null;
+    const inContent = target.closest(CONTENT) !== null;
     await Reflect.apply(inContent ? refusing : handler, this, [event, target]);
   };
 }
@@ -128,12 +128,12 @@ export function RulesMixin(Base) {
      * @returns {PartWaits} the same
      */
     #wire(waits) {
-      const proto = /** @type {RulesApplication} */ (Object.getPrototypeOf(this));
+      const proto = /** @type {RulesApplication} */ (Reflect.getPrototypeOf(this));
       const { _prepareContext, _preparePartContext, _configureRenderParts, _attachPartListeners, _onRender, _onFirstRender } = proto;
       /** @param {RulesRenderOptions} options */
       this._configureRenderParts = (options) => waits.configure(_configureRenderParts.call(this, options));
       /** @param {foundry.applications.api.ApplicationV2.RenderOptions & RulesRenderOptions} options */
-      this._prepareContext = (options) => waits.buildContext(options.parts ?? [], () => _prepareContext.call(this, options), {});
+      this._prepareContext = (options) => waits.buildContext(options.parts, () => _prepareContext.call(this, options), {});
       /**
        * @param {string} partId
        * @param {foundry.applications.api.ApplicationV2.RenderContext} context

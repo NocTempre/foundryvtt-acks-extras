@@ -140,16 +140,6 @@ export default class DoorApp extends WatchMixin(RulesMixin(HandlebarsApplication
   };
 
   /**
-   * What each part waits on: the lock is the wall's own record and waits on nothing; the rest read the door's and the throw's figures (`doorRows`, `maxSpikes`, `bashPlan`, `batterPlan`, `bashThrow`).
-   */
-  static RULE_PARTS = {
-    record: [formationSets.party],
-    heave: [formationSets.party],
-    batter: [formationSets.party],
-    footer: [formationSets.party],
-  };
-
-  /**
    * The figures every table part draws from, built once for a render.
    * @type {RenderMemo<Promise<Record<string, unknown>>>}
    */

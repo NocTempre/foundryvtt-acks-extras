@@ -109,19 +109,6 @@ export default class ReportSheet extends RulesMixin(HandlebarsApplicationMixin(I
    */
   #goods = null;
 
-  /**
-   * The header is the report's own record and waits on nothing. The body waits on the catalogue only where it reads it: a Judge's tip on a belief against the market's goods, and the goods still to be chosen.
-   * @override
-   * @returns {Record<string, import("../../lib/rules/rule-set.mjs").RulePart[]>}
-   */
-  _ruleParts() {
-    const report = plainReport(this.item);
-    const market = report.marketUuid ? foundry.utils.fromUuidSync(report.marketUuid, { strict: false }) : null;
-    const goods = marketGoodsOf(market);
-    const canChoose = ownsReport(this.item) && report.picks > 0;
-    return { body: canChoose || (game.user.isGM && goods && report.beliefs.length) ? [marketSets.catalogue] : [] };
-  }
-
   /** @override */
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
