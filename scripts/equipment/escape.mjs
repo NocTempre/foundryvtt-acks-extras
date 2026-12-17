@@ -68,6 +68,7 @@ import { postInChatMode } from "../lib/roll-audience.mjs";
 import { signed } from "../lib/frame-model.mjs";
 import { FOLLOWER_CARD_HOOK } from "../lib/follower-card.mjs";
 import { PARTY_CHECKS, citedSource, conditionBonus, resolveCheck } from "../formation/party-rolls.mjs";
+import { warmBorrowedClasses } from "../abilities/ability-rolls.mjs";
 import { holdsContortionism } from "../formation/squeezing.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 import { equipmentSets, refuseItems, refuseQuiet, refuseRelay } from "./rules.mjs";
@@ -573,6 +574,7 @@ async function throwSlip(actor, plan, event) {
  * part (`breakParts` `judge`). An automatic throw succeeds without a die.
  */
 async function throwBreak(actor, entry, plan, event) {
+  await warmBorrowedClasses(actor);
   const check = resolveCheck(actor, PARTY_CHECKS.dungeonbashing, { auto: true });
   if (check?.auto) return { total: null, target: null, face: null, success: true, rolled: null };
   let figure = check && !check.missing ? numOrNull(check.target) : null;

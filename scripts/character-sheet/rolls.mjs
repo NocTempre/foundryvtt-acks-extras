@@ -37,7 +37,7 @@ import { getLoadout } from "../equipment/loadout.mjs";
 import { attackBonusOf } from "../lib/patches/attack-throw.mjs";
 import { partsText } from "./attack-tip-text.mjs";
 import { containedIn } from "../equipment/containers.mjs";
-import { rollsOf, keyOf, rollAbility, throwText, throwProvenance, noteProvenance, autoText, grantedThrows, availableThrows, rollGrantedThrow, scoreTerm, scoreText, rollLabels } from "../abilities/ability-rolls.mjs";
+import { rollsOf, keyOf, rollAbility, throwText, throwProvenance, noteProvenance, autoText, grantedThrows, availableThrows, rollGrantedThrow, warmBorrowedClasses, scoreTerm, scoreText, rollLabels } from "../abilities/ability-rolls.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { autoCardRow } from "../formation/party-rolls.mjs";
 import { adventuringThrow } from "../abilities/adventuring-throw.mjs";
@@ -318,6 +318,7 @@ export async function rollById(actor, id, { event } = {}) {
     case "adv": {
       // The derived figure is thrown against in place of the stored one
       // wherever it differs; the throw's wrapper applies the conditions to it.
+      await warmBorrowedClasses(actor);
       const found = adventuringThrow(actor, a);
       // A spell made it automatic: nothing is rolled. A held skill's throw posts its own card; the stored figure has none, so a line says so.
       if (found.auto) {

@@ -268,6 +268,8 @@ export function bashPlan({ target = null, proficient = false, strMod = 0, pair =
 export async function bashThrow(actor) {
   if (!actor) return null;
   const { PARTY_CHECKS, resolveCheck } = await import("./party-rolls.mjs");
+  const { warmBorrowedClasses } = await import("../abilities/ability-rolls.mjs");
+  await warmBorrowedClasses(actor);
   // The bash itemizes Strength itself, as the stronger of a pair (`bashPlan`).
   const check = resolveCheck(actor, PARTY_CHECKS.dungeonbashing, { strength: false });
   return check && Number.isFinite(check.target) ? { target: check.target, proficient: Boolean(check.skilled) } : null;

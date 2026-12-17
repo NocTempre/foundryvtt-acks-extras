@@ -119,6 +119,9 @@ export function examinerOptions(item, ar, { user = game.user } = {}) {
 export async function examineSnapshot(item) {
   const held = item?.parent?.documentName === "Actor" && Boolean(item.isOwner) && isPhysical(item) && !isCurrency(item) && !isVariationItem(item);
   if (!held) return { held: false, options: [] };
+  const { warmBorrowedClasses } = await import("../abilities/ability-rolls.mjs");
+  // The pick is no sheet a class's landing redraws, so the throws it lists wait for the classes they borrow from.
+  for (const actor of actingActors(game.user)) await warmBorrowedClasses(actor);
   return { held: true, options: examinerOptions(item, await roller()) };
 }
 

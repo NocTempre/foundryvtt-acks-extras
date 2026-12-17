@@ -19,6 +19,7 @@ import {
   outcomeOfRung,
   levelFactor,
   slug,
+  ITEM_TYPE,
 } from "../lib/vocab.mjs";
 import { CLASS_TYPE, RACE_TYPE, FLAG_CLASSES, FLAG_TEMPLATE_PART, MODULE_ID, ACKS1_SETTING, ACKS1_EDITIONS } from "./constants.mjs";
 import { libraryHeld, libraryPacks, libraryDocsWhere, libraryRows, loadIds, redrawOnRead, redrawOpen, cookbookId, cookbookRow, byCookbookIdAsync } from "../lib/library.mjs";
@@ -27,12 +28,13 @@ import { skillLadderRungs } from "../abilities/skill-ladders.mjs";
 
 /**
  * What a synchronous class or race read re-renders once the documents it
- * started loading have landed: every open actor sheet and every open class or
- * race sheet. One function for every ask, so the asks of a render pass merge
+ * started loading have landed: every open actor sheet, every open ability
+ * sheet (a throw may borrow a class's table) and every open class or race
+ * sheet. One function for every ask, so the asks of a render pass merge
  * into one redraw (`redrawOnRead`).
  */
 export const redrawClassReaders = redrawOpen(
-  (doc) => doc.documentName === "Actor" || (doc.documentName === "Item" && (doc.type === CLASS_TYPE || doc.type === RACE_TYPE)),
+  (doc) => doc.documentName === "Actor" || (doc.documentName === "Item" && (doc.type === CLASS_TYPE || doc.type === RACE_TYPE || doc.type === ITEM_TYPE.ability)),
 );
 
 /**
@@ -46,6 +48,15 @@ export const redrawClassReaders = redrawOpen(
  */
 export function classItems(redraw = redrawClassReaders) {
   return libraryHeld("Item", (row) => row.type === CLASS_TYPE, { redraw });
+}
+
+/**
+ * Whether the class Items are still being loaded back: a read now may answer
+ * short. Calling it starts that load, which `redrawClassReaders` answers.
+ * @returns {boolean}
+ */
+export function classesLoading() {
+  return Boolean(classItems(null).pending);
 }
 
 /* ------------------------------------------------------------------ */
@@ -552,7 +563,10 @@ export function effectiveLevel(atLevel = null, level = 1, round = "up") {
  * @returns {{atLevel: number, value: number|null, text: string, outcome: string}|null}
  */
 export function ladderRungAt(as, table, atLevel = null, level = 1, round = "up") {
-  const own = ladderOf(as, table);
+  const lender = classByKey(as);
+  // A short answer is honest while the lending class loads; another table's rungs are not.
+  if (!lender && as && classesLoading()) return null;
+  const own = ladderOf(lender, table);
   const rungs = own.length ? own : skillLadderRungs(table);
   if (!rungs.length) return null;
   const eff = effectiveLevel(atLevel, level, round);
@@ -565,21 +579,38 @@ export function ladderRungAt(as, table, atLevel = null, level = 1, round = "up")
   return best;
 }
 
-/** The rungs the class `as` carries for ladder `table`, as the printed cells hold them; `[]` for a class or ladder it lacks. */
-function ladderOf(as, table) {
-  const ladder = (classByKey(as)?.system?.ladders ?? []).findLast((l) => l.key && l.key === table);
+/** The rungs the class Item `lender` carries for ladder `table`, as the printed cells hold them; `[]` for a class or ladder it lacks. */
+function ladderOf(lender, table) {
+  const ladder = (lender?.system?.ladders ?? []).findLast((l) => l.key && l.key === table);
   return (ladder?.values ?? []).map((r) => ({ atLevel: r.atLevel, value: r.value, text: r.text, outcome: r.outcome }));
 }
 
 /** Every rung of a class's ladder, in printed order — what a sheet shows. */
 export function ladderRungs(as, table) {
-  return ladderOf(as, table).sort((a, b) => Number(a.atLevel) - Number(b.atLevel));
+  return ladderOf(classByKey(as), table).sort((a, b) => Number(a.atLevel) - Number(b.atLevel));
 }
 
 /** Every ladder key a class Item carries, for a picker to offer. */
 export function laddersOf(classKey) {
   const keys = (classByKey(classKey)?.system?.ladders ?? []).map((l) => l.key).filter(Boolean);
   return [...new Set(keys)];
+}
+
+/**
+ * The class keys `classItem` reads from other class Items: the chassis class
+ * of the saves or the attack it prints none of, and the class its cleaves
+ * progression names. A write that folds the class's row in waits for these.
+ * @param {{system?: object}|null} classItem
+ * @returns {string[]}
+ */
+export function lendersOf(classItem) {
+  const sys = classItem?.system;
+  if (!sys) return [];
+  const keys = [];
+  if (!saveRows(sys).length && sys.saveChassis) keys.push(sys.saveChassis);
+  if (!attackRows(sys).length && sys.attackChassis) keys.push(sys.attackChassis);
+  if (isProgression(sys.cleaves) && sys.cleaves.as) keys.push(sys.cleaves.as);
+  return keys.map((k) => String(k).toLowerCase());
 }
 
 /**

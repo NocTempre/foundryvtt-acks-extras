@@ -13,6 +13,7 @@ import {
 } from "./trap-zone.mjs";
 import { SETTING_FORMATIONS, getFormation, getMemberActor, realMembers } from "./formation-model.mjs";
 import { PARTY_CHECKS, resolveCheck } from "./party-rolls.mjs";
+import { warmBorrowedClasses } from "../abilities/ability-rolls.mjs";
 import { requestPartyAction } from "./player-requests.mjs";
 import { citeOf } from "../lib/tables.mjs";
 import { judgeDeclares } from "../lib/sockets.mjs";
@@ -247,6 +248,8 @@ export default class TrapbreakApp extends WatchMixin(HandlebarsApplicationMixin(
     const extra = this.choice.extra;
     const page = loc("pageTrapbreak");
 
+    // This window is no sheet a class's landing redraws, so the throw it reads waits for the classes it borrows from.
+    await warmBorrowedClasses(actor);
     const check = actor ? resolveCheck(actor, PARTY_CHECKS[mode === "hasty" ? "trapbreakHasty" : "trapbreakMethodical"]) : null;
     const { needs, tip: needsTip } = this.#needsOf(check, actor, extra);
 

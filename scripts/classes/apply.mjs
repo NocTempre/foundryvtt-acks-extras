@@ -657,6 +657,7 @@ export async function electDamageBonus(actor, classItem, applies) {
   const held = actor.getFlag(MODULE_ID, FLAG_CLASSES);
   if (held?.key !== classKey) return false;
   if (held?.damageBonus?.class === classKey && held.damageBonus.applies) return false;
+  await classDocuments();
   const level = Math.max(1, Number(actor.system?.details?.level) || 1);
   const { update } = classUpdateData(actor, classItem, level, { election: applies });
   const mods = Object.entries(update).filter(([path]) => path.startsWith("system.damage.mod."));

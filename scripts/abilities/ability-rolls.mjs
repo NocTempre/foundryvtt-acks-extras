@@ -810,11 +810,36 @@ async function cardData(item, actor, roll, { target, success, suffix, verdict, e
 }
 
 /**
- * Loads the class Items a throw that borrows a class's table (`target.as`) reads, which the library may have let go.
- * @param {Item} item the ability
+ * Whether a throw's target borrows a class's table.
+ * @param {{target?: {as?: string}}|null|undefined} roll
+ * @returns {boolean}
  */
-async function warmBorrowedClasses(item) {
-  if (rollsOf(item).some((r) => r?.target?.as)) await classDocuments();
+const borrowsClass = (roll) => Boolean(roll?.target?.as);
+
+/**
+ * Whether a value holds items, as an actor does.
+ * @param {unknown} value
+ * @returns {value is {items: Iterable<Item>}}
+ */
+const holdsItems = (value) => typeof value === "object" && value !== null && "items" in value;
+
+/**
+ * Whether a value is an item, as a document answers its flags.
+ * @param {unknown} value
+ * @returns {value is Item}
+ */
+const isItem = (value) => typeof value === "object" && value !== null && "getFlag" in value;
+
+/**
+ * Loads the class Items a throw that borrows a class's table (`target.as`) reads, which the library may have let go.
+ * Waits only when a throw held borrows one. A writer that reads a throw's figure awaits it first.
+ * @param {unknown} itemOrActor an ability, or an actor whose items are checked
+ * @returns {Promise<void>}
+ */
+export async function warmBorrowedClasses(itemOrActor) {
+  if (!itemOrActor) return;
+  const items = (holdsItems(itemOrActor) ? [...itemOrActor.items] : [itemOrActor]).filter(isItem);
+  if (items.some((i) => rollsOf(i).some(borrowsClass))) await classDocuments();
 }
 
 /**
@@ -1028,6 +1053,7 @@ function circumstanceLines(ticked, waiting, verdict, barring, unworn = [], again
  * place of the system's own card.
  */
 async function rollPicked(item, picked, { event, skipDialog, bonus = 0, messageMode, line = null, post = true, audience = "" } = {}) {
+  await warmBorrowedClasses(item);
   const { roll, actor } = picked;
   let { verdict } = picked;
 
@@ -1478,6 +1504,7 @@ export function availableThrows(actor, { viewer = null } = {}) {
  */
 export async function rollGrantedThrow(actor, grant, opts = {}) {
   await Promise.all([...grantRefs(actor, rollModsOf(actor))].map((ref) => byCookbookIdAsync("Item", ref, { original: true })));
+  if (grantedThrows(actor).some((g) => borrowsClass(g.roll))) await classDocuments();
   const live = grantedThrows(actor).find((g) => g.id === grant?.id);
   if (!live) return null;
   return rollPicked(live.item, { roll: live.roll, actor, verdict: live.verdict }, { ...opts, line: { detail: live.spell, tip: live.tip } });

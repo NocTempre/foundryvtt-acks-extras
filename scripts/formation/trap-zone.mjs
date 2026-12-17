@@ -3,6 +3,7 @@ import { MODULE_ID, TRAP_ITEM_TYPE, TRAP_ZONE_TYPE } from "./constants.mjs";
 import { getPartyToken, isDown, isHurried, laidOrder, memberActorById, updateFormation } from "./formation-model.mjs";
 import { segmentDistance, setWallTrap, trapWallsCrossed, wallTrap } from "./trap-walls.mjs";
 import { PARTY_CHECKS, partText, resolveCheck } from "./party-rolls.mjs";
+import { warmBorrowedClasses } from "../abilities/ability-rolls.mjs";
 import { advanceRounds, advanceTurns } from "./turn-engine.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { saveThrow } from "../lib/saves.mjs";
@@ -479,6 +480,7 @@ export async function sweepForTraps(formation, { from = null, to = null, hurried
     return actor && !isDown(actor, memberOf(formation, row.actorId));
   });
   if (!searchers.length) return empty;
+  for (const row of searchers) await warmBorrowedClasses(memberActorById(formation, row.actorId));
   const reachImported = figures.searchFeet !== null;
 
   const path = partyPath(formation, { from, to });
@@ -1044,6 +1046,7 @@ export function disarmGate(placement, actor, mode, { judge = false } = {}) {
  *   been answered and any discharge written and noted; it never rejects.
  */
 export async function attemptDisarm(formation, actor, { mode = "methodical", extra = 0, targetUuid = "", spend = true, askUserId = null, judge = false } = {}) {
+  await warmBorrowedClasses(actor);
   // The target is named, never guessed: a halted party may stand at more than
   // one trap.
   const target = targetUuid
@@ -1215,6 +1218,7 @@ async function askDischargeHere(name = "") {
  * discharged one has fired.
  */
 export async function attemptRearm(formation, actor, { targetUuid = "" } = {}) {
+  await warmBorrowedClasses(actor);
   const target = disarmedPlacementAt(formation, targetUuid);
   if (!target) return { ok: false, reason: "noZone" };
   if (target.state !== STATES.disarmed) {

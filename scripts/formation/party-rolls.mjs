@@ -12,7 +12,7 @@ import { autoVerdict, naturalDecidedLine, rollThrow } from "../lib/throws.mjs";
 import { advanceRounds, advanceTurns } from "./turn-engine.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { rollMath, subjectOf } from "../lib/conditions.mjs";
-import { measures, rollsOf, autoText } from "../abilities/ability-rolls.mjs";
+import { measures, rollsOf, autoText, warmBorrowedClasses } from "../abilities/ability-rolls.mjs";
 import { adventuringThrow, skillThrow } from "../abilities/adventuring-throw.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 
@@ -390,6 +390,7 @@ export function boundChecks(item) {
  *   card's detail line and `sourceTip` the same with the page each part cites
  */
 export async function rollCheckFor(actor, cfg, { extra = 0 } = {}) {
+  await warmBorrowedClasses(actor);
   const check = resolveCheck(actor, cfg, { auto: true });
   if (!check) return null;
   if (check.auto) {

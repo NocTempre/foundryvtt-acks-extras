@@ -16,7 +16,7 @@ import {
 } from "./ability-bridge.mjs";
 import { SETTING_FORMATIONS, getFormation, getMemberActor, realMembers } from "./formation-model.mjs";
 import { PARTY_CHECKS, boundChecks, checkLabel, checkTip, partText, resolveCheck, skillGateAllows, usedForOptions } from "./party-rolls.mjs";
-import { citeOf } from "../abilities/ability-rolls.mjs";
+import { citeOf, warmBorrowedClasses } from "../abilities/ability-rolls.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { rollAbilityForParty as rollForParty } from "./audit-roll.mjs";
 
@@ -217,6 +217,8 @@ export default class SkillAuditApp extends WatchMixin(HandlebarsApplicationMixin
     }));
     context.checkColumns = checks;
 
+    // This window is no sheet a class's landing redraws, so the throws it reads wait for the classes they borrow from.
+    await Promise.all(realMembers(formation).map((member) => warmBorrowedClasses(getMemberActor(member))));
     const checkOptions = usedForOptions();
     context.members = realMembers(formation)
       .map((member) => getMemberActor(member))

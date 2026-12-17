@@ -29,6 +29,7 @@
 import { MODULE_ID } from "./constants.mjs";
 import { makeLoc, unset } from "../lib/util.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
+import { warmBorrowedClasses } from "../abilities/ability-rolls.mjs";
 import {
   REST_KEY,
   cancelForCombat,
@@ -261,6 +262,11 @@ function lockAgainst(formation, plan, { actorId, key, option = null, by = null }
   );
 }
 
+/** Loads the class Items a throw these members hold borrows from, which a lock's figures read; a caller of `planRefusal` awaits it first. */
+export async function warmPlanMembers(formation, actorIds) {
+  for (const actorId of actorIds) await warmBorrowedClasses(memberState(formation, actorId).actor);
+}
+
 /**
  * Why this lock would be refused, or null: the same decision `lockPlan` makes,
  * for a player's own client, which the relay answers nothing to.
@@ -279,6 +285,7 @@ export function planRefusal(formation, request) {
  * @returns {Promise<{ok: true, entry: object}|{ok: false, reason: string, missing: string[]}>}
  */
 export async function lockPlan(formation, request) {
+  await warmPlanMembers(formation, [request.actorId]);
   const result = lockAgainst(formation, readPlan(formation), request);
   if (!result.ok) return result;
   await writeEntries(formation, { [request.actorId]: result.entry });
@@ -294,6 +301,7 @@ export async function lockPlan(formation, request) {
  * @returns {Promise<{locked: {actorId: string, entry: object}[], refused: {actorId: string, reason: string, missing: string[]}[]}>}
  */
 export async function lockPlanMany(formation, actorIds, { key, option = null, by = null }) {
+  await warmPlanMembers(formation, actorIds);
   const plan = readPlan(formation);
   const locked = [];
   const refused = [];
@@ -317,6 +325,7 @@ export async function lockPlanMany(formation, actorIds, { key, option = null, by
  *   |{ok: false, reason: string, missing: string[]}>}
  */
 export async function lockPlanAsJudge(formation, request) {
+  await warmPlanMembers(formation, [request.actorId]);
   const { actor, state } = memberState(formation, request.actorId);
   const result = lockForJudge(
     readPlan(formation),

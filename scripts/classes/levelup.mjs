@@ -29,7 +29,7 @@
  * picker at 1st for whoever owns the character.
  */
 import { MODULE_ID, LANG_PREFIX, FLAG_CLASSES } from "./constants.mjs";
-import { classForActor, classForActorAsync, refName, refsReady } from "./registry.mjs";
+import { classDocuments, classesLoading, classForActor, classForActorAsync, lendersOf, refName, refsReady } from "./registry.mjs";
 import { atLevelCap } from "./level-cap.mjs";
 import { applyClass, classUpdateData, XP_PATH } from "./apply.mjs";
 import {
@@ -391,9 +391,10 @@ export async function rerollRefusal(actor) {
  * - **A rebuilt maximum ends the record.** A write that sets the level and the
  *   maximum together has rolled a fresh total, and the climbs' record is
  *   replaced by that one figure.
- * - **A bound class its shelf has let go cannot be awaited here.** The cap and
- *   the class row are then folded in by a follow-up write once it loads
- *   (`settleLevelWrite`); the rest of the guard needs no class.
+ * - **A bound class its shelf has let go cannot be awaited here, nor a class
+ *   it borrows its bands or cleaves from.** The cap and the class row are then
+ *   folded in by a follow-up write once they load (`settleLevelWrite`); the
+ *   rest of the guard needs no class.
  */
 export function guardLevelWrite(actor, changes, options) {
   if (actor?.type !== ACTOR_TYPE.character) return;
@@ -414,15 +415,17 @@ export function guardLevelWrite(actor, changes, options) {
   }
   const classItem = classForActor(actor);
   const flag = actor.getFlag(MODULE_ID, FLAG_CLASSES) ?? {};
-  // A class bound by an apply that its shelf has let go is not absent: its half
-  // of this guard runs once it loads (`settleLevelWrite`).
-  const deferred = !classItem && Boolean(flag.uuid || flag.key);
+  // A class bound by an apply that its shelf has let go is not absent, and a class
+  // whose bands are another's reads short while that one loads: the class half of
+  // this guard runs once they load (`settleLevelWrite`).
+  const lending = Boolean(classItem) && lendersOf(classItem).length > 0 && classesLoading();
+  const deferred = (!classItem && Boolean(flag.uuid || flag.key)) || lending;
   if (!classItem && !deferred) return;
   const held = levelOf(actor);
   // A form submits every field, so a level equal to the held one sets nothing.
   const level = writtenLevel === undefined ? held : Math.max(1, Number(writtenLevel) || 1);
   const flagPath = `flags.${MODULE_ID}.${FLAG_CLASSES}`;
-  const settle = deferred && options ? { capped: !options[MODULE_ID]?.[UNCAPPED_XP], level, held, xp: Number(actor.system?.details?.xp?.value) || 0, writtenXp, written: flattenObject(changes), before: {} } : null;
+  const settle = deferred && options ? { capped: !classItem && !options[MODULE_ID]?.[UNCAPPED_XP], level, held, xp: Number(actor.system?.details?.xp?.value) || 0, writtenXp, written: flattenObject(changes), before: {} } : null;
   if (settle) {
     for (const path of Object.keys(settle.written)) settle.before[path] = getProperty(actor, path);
     const token = `${actor.id}:${++settleSeq}`;
@@ -444,7 +447,7 @@ export function guardLevelWrite(actor, changes, options) {
   // A roll kept for the climb from the held level is that level's, not the new one's.
   if (flag[ROLL_KEY] != null) setProperty(changes, `${flagPath}.${ROLL_KEY}`, unset());
   if (getProperty(changes, `${flagPath}.appliedLevel`) === undefined) {
-    if (classItem) followLevel(actor, classItem, changes, level);
+    if (classItem && !lending) followLevel(actor, classItem, changes, level);
     else if (settle) settle.follow = true;
   }
   // Likewise a maximum equal to the one held was submitted, not rebuilt.
@@ -534,6 +537,7 @@ async function settleLevelWrite(actor, s) {
     }
   }
   if (s.follow) {
+    await classDocuments();
     const own = (path) => path in s.written && !sameValue(s.written[path], s.before[path]);
     followLevel(actor, classItem, out, s.level, { own, held: s.held, xp: s.xp });
   }

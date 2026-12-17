@@ -90,6 +90,8 @@ export function jamFires(effects, mode, natural) {
  */
 export async function pickModes(actor) {
   const { resolveCheck } = await import("../formation/party-rolls.mjs");
+  const { warmBorrowedClasses } = await import("../abilities/ability-rolls.mjs");
+  await warmBorrowedClasses(actor);
   return ["hasty", "methodical"].filter((mode) => {
     const check = resolveCheck(actor, PICK_CHECKS[mode]);
     return Boolean(check) && !check.auto && Number.isFinite(check.target) && check.rollKey === mode;

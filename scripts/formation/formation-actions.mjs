@@ -38,7 +38,7 @@ import { PARTY_CHECKS, rollPartyCheck } from "./party-rolls.mjs";
 import {
   applyCrossingForm, balanceFor, beginCrossing, endCrossing, haulToSurface, jumpFor, landFor, markBalanceDue, readCrossing, relayRefusalWords, reportLanding, rescueRefusalWords, setLead, setPace, setRescuer, throwAll, throwFor,
 } from "./crossing.mjs";
-import { lockPlanAsJudge, parsePick, planNote, planRefusal, reasonText, resolvePlanRound, resolvePlanTurn, unlockPlan } from "./turn-plan.mjs";
+import { lockPlanAsJudge, parsePick, planNote, planRefusal, reasonText, resolvePlanRound, resolvePlanTurn, unlockPlan, warmPlanMembers } from "./turn-plan.mjs";
 import { deploymentOf, deployVehicle, strikeVehicle } from "../vehicles/deploy.mjs";
 import { markFell, rigPress, setBelay, setHookState, setRigger, throwHook } from "./crossing-rope.mjs";
 import { requestBringIn, requestCrossingBalance, requestCrossingBelay, requestCrossingHook, requestCrossingRig, requestCrossingLanding, requestCrossingPace, requestCrossingRescue, requestCrossingRun, requestCrossingThrow, requestPartyAction, requestPartyForm, requestPartyPress, requestTakeOut, sayPartyFormAnswer } from "./player-requests.mjs";
@@ -1225,6 +1225,7 @@ export const SHARED_ACTIONS = {
       note("refused", done.reason);
       return;
     }
+    await warmPlanMembers(formation, [actorId]);
     const refused = planRefusal(formation, request);
     if (refused) {
       const said = reasonText(refused.reason, actor);

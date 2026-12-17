@@ -46,7 +46,7 @@ function locationOf(uuid) {
 /**
  * The scene search api over its dependencies.
  * @param {object} deps
- * @param {{lockPlan: Function, unlockPlan: Function, planRefusal: Function, readPlan: Function}|(() => Promise<object>)} deps.plan `formation/turn-plan.mjs`, or a loader for it
+ * @param {{lockPlan: Function, unlockPlan: Function, planRefusal: Function, warmPlanMembers: Function, readPlan: Function}|(() => Promise<object>)} deps.plan `formation/turn-plan.mjs`, or a loader for it
  * @param {(formationId: string, type: string, payload: object) => Promise<*>} deps.request the party's `requestPartyAction`
  * @param {(messageId: string) => object|null} [deps.record] a fight's record by the search card's message id
  * @param {(partyId: string) => *} [deps.announce] tells the table's other seats the scene was shown (the module's socket)
@@ -134,6 +134,7 @@ export function createSceneSearchApi({ plan, request, record = defaultRecord, an
       const locked = await turnPlan.lockPlan(formation, asked);
       return locked.ok ? { ok: true, entry: locked.entry } : refuse(locked.reason, { missing: locked.missing });
     }
+    await turnPlan.warmPlanMembers(formation, [actorId]);
     const refused = turnPlan.planRefusal(formation, asked);
     if (refused) return refuse(refused.reason, { missing: refused.missing });
     const answer = await request(formation.id, "plan", { actorId, key, option: entryKey });
