@@ -1,7 +1,7 @@
 // @ts-check
 /**
- * The carrying figures as an instance figure: each character and monster actor
- * stores, at `flags["acks-extras"].carryRules`, the weight of a man-sized body
+ * The carrying figures as an instance figure: each character, monster, animal
+ * and group actor (any that can ride or be carried) stores, at `flags["acks-extras"].carryRules`, the weight of a man-sized body
  * (`capacity`), how many magic rings one wearer benefits from (`wearSlots`) and
  * the carriers listed under each retrieval cost (`gearAccess`), each with where
  * it came from. `capacity.mjs` and `vocab.mjs` read the actor (an owned item
@@ -11,6 +11,7 @@
  * (`ABSENT.BLANK`). `module.mjs` imports this file for that registration alone.
  */
 import { CAPACITY_DOC, RIDER_BODY_TABLE, riderBodyTableFigure } from "./capacity.mjs";
+import { ANIMAL_TYPE, GROUP_TYPE } from "./constants.mjs";
 import { ACTOR_TYPE, CARRY_FIGURE, GEAR_ACCESS_DOC, RETRIEVAL_TABLE, RING_CAPACITY_TABLE, WEAR_SLOTS_DOC, retrievalTableFigure, ringCapacityTableFigure } from "./vocab.mjs";
 import { ABSENT } from "./rules/stored-figure.mjs";
 import { instanceFigure } from "./rules/instance-figure.mjs";
@@ -23,7 +24,7 @@ export const carryRules = figureKeeper.register(
     version: 3,
     documentName: "Actor",
     flagKey: CARRY_FIGURE,
-    applies: (actor) => actor.type === ACTOR_TYPE.character || actor.type === ACTOR_TYPE.monster,
+    applies: (actor) => [ACTOR_TYPE.character, ACTOR_TYPE.monster, ANIMAL_TYPE, GROUP_TYPE].includes(String(actor.type)),
     tables: {
       [CAPACITY_DOC]: [RIDER_BODY_TABLE],
       [WEAR_SLOTS_DOC]: [RING_CAPACITY_TABLE],
