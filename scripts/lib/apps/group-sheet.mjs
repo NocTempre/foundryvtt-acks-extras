@@ -152,10 +152,14 @@ export class GroupSheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
   }
 
   /** The wage and troop tables of a hired unit or a stack that draws a service row. */
-  #wages = this.#keyedWait("group wages", (actor) => services.get("unit-command")?.ready?.(actor));
+  #wages = this.#keyedWait("group wages", async (actor) => {
+    await services.get("unit-command")?.ready?.(actor);
+  });
 
   /** The kits' own tables. */
-  #kits = this.#keyedWait("group kits", (actor) => services.get("group-kits")?.ready?.(actor));
+  #kits = this.#keyedWait("group kits", async (actor) => {
+    await services.get("group-kits")?.ready?.(actor);
+  });
 
   /** The troop figures the org chart and the officer's figures read. */
   #troops = loadable("troop capability", async () => {
@@ -187,10 +191,16 @@ export class GroupSheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
   constructor(...args) {
     super(...args);
     const actions = this.options.actions;
+    /**
+     * @param {string[]} names
+     * @param {...import("../rules/loadable.mjs").Loadable} waits
+     */
     const guard = (names, ...waits) => {
-      let held = Object.fromEntries(names.filter((name) => actions[name]).map((name) => [name, actions[name]]));
-      for (const wait of waits) held = wait.actions(held);
-      Object.assign(actions, held);
+      for (const name of names) {
+        let held = { [name]: actions[name] };
+        for (const wait of waits) held = wait.actions(held);
+        Object.assign(actions, held);
+      }
     };
     guard(["stackControl", "rollEncounter", "kitsOpen", "kitBody"], this.#wages, this.#kits);
     guard(["inspectUnit"], this.#wages, this.#troops);

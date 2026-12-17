@@ -220,7 +220,7 @@ export default class TrapSheet extends RulesMixin(HandlebarsApplicationMixin(Ite
    * The figures strip, once the tables have settled; one that did not load says so where the figures would be.
    * @override
    * @param {string} partId
-   * @param {object} context
+   * @param {{tier: Record<string, unknown>, system: Record<string, unknown>, rulesUnloaded?: unknown[], rulesNotImported?: string}} context
    */
   _prepareRulesPart(partId, context) {
     if (partId !== "figures") return Promise.resolve(context);
@@ -229,7 +229,7 @@ export default class TrapSheet extends RulesMixin(HandlebarsApplicationMixin(Ite
     const cite = (table) => citeOf(FORMATION_DOC, table);
     // The pit's derived damage; no line when a typed formula has won or there is no depth.
     // The line stays with no fall imported: blank, its tooltip the page reference.
-    const typed = String(tier.damageFormula ?? "").trim();
+    const typed = typeof tier.damageFormula === "string" ? tier.damageFormula.trim() : "";
     const pitFigs = pitFigures();
     const pit = typed ? null : pitDamage(tier.pitDepthFeet, tier.spiked, pitFigs);
     context.pitLine
