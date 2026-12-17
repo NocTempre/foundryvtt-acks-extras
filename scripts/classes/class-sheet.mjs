@@ -18,6 +18,7 @@
  * rows whole, so `_processFormData` fills the rest from the stored row.
  */
 import { MODULE_ID, LANG_PREFIX, CHASSIS_KEYS, CASTING_KINDS, REPERTOIRE_KINDS } from "./constants.mjs";
+import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
 import { pathGroups } from "./paths.mjs";
 import { AWARD_KINDS } from "./class-data.mjs";
 import ClassData from "./class-data.mjs";
@@ -85,7 +86,7 @@ const trainingWords = (training) => {
 };
 
 /** The class constructor sheet. */
-export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
+export default class ClassSheet extends RulesMixin(HandlebarsApplicationMixin(ItemSheetV2)) {
   static DEFAULT_OPTIONS = {
     classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-classes-sheet"],
     position: { width: 680, height: 720 },
@@ -94,7 +95,7 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
     window: { resizable: true },
     actions: {
       ...rowActions(() => ClassSheet.#ROW_DEFAULTS, (path) => (path === "templates" ? classesSets.chargen.load() : undefined)),
-      builderDerive: ClassSheet.#onBuilderDerive,
+      ...classesSets.builder.actions({ builderDerive: ClassSheet.#onBuilderDerive }),
       templatesBuild: ClassSheet.#onTemplatesBuild,
       templatesDetach: ClassSheet.#onTemplatesDetach,
       templateOpen: ClassSheet.#onTemplateOpen,
@@ -109,6 +110,14 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
       scrollable: [".acks-extras-classes-body"],
     },
   };
+
+  /**
+   * The builder tables are the builder panel's alone: a sheet with the builder off waits on none and draws at once, and one with it on draws once `builderTables` has landed.
+   * @override
+   */
+  _ruleParts() {
+    return { form: this.item.system.builder?.enabled ? [classesSets.builder] : [] };
+  }
 
   /** The one tab group; core prepares `context.tabs` from it and keeps the active id in `tabGroups`. */
   static TABS = {
@@ -213,22 +222,8 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
 
     // --- builder (advanced mode) ---
     const b = sys.builder ?? {};
-    // The tables are the builder panel's alone: a sheet with the builder off loads none.
-    const builderOn = Boolean(b.enabled);
-    if (builderOn) await classesSets.builder.load();
-    const tables = builderOn ? builderTables() : null;
     context.builderState = b;
-    context.builderHasTables = Boolean(tables);
-    const magicTypes = tables?.magicTypes ?? {};
-    context.magicTypeKeys = Object.keys(magicTypes);
-    context.builderMagic = (b.magic ?? []).map((m, index) => ({
-      index,
-      type: m.type,
-      label: m.label,
-      value: m.value,
-      delayed: m.delayed,
-      typeLabel: magicTypes[m.type]?.label ?? null,
-    }));
+    Object.assign(context, this.#builderFigures(b, null));
     const races = await raceDocuments();
     const boundRace = raceForClass(this.item);
     context.builderRaces = raceItems().map((race) => {
@@ -239,14 +234,6 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
     // none for it submits the first option and the next edit blanks the field.
     if (sys.race && !boundRace) context.builderRaces.unshift({ value: sys.race, label: sys.race, selected: true });
     context.raceUnresolved = Boolean(sys.race) && !boundRace && !races.failed?.length;
-    context.builderTradeoffs = (tables?.tradeoffs ?? []).map((row) => ({
-      key: row.key,
-      label: row.label ?? row.key,
-      checked: (b.tradeoffs ?? []).includes(row.key),
-    }));
-    context.builderUnknownTradeoffs = (b.tradeoffs ?? []).filter(
-      (key) => (tables?.tradeoffs ?? []).every((row) => !(row.key === key)),
-    );
     context.builderPowers = (b.powers ?? []).map((p, index) => ({
       index,
       ...p,
@@ -257,12 +244,6 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
       ref,
       name: refName(ref, this),
     }));
-    if (builderOn) {
-      const plan = planFor(this.item);
-      context.builderSummary = plan.summary;
-      context.builderIssues = issueLabels(plan.issues);
-    }
-
     // --- progression ---
     context.levels = (sys.levels ?? []).map((row, index) => ({ index, ...row }));
     context.saves = (sys.saves ?? []).map((row, index) => ({ index, ...row }));
@@ -448,6 +429,47 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
   static async #onBuilderDerive() {
     await applyBuilder(this.item);
     this.render();
+  }
+
+  /**
+   * The builder panel's figures that read the tables, once they have landed: the magic types, the tradeoffs, and the plan's summary and issues. A load that failed leaves the panel as a sheet with no tables draws it (`builderHasTables` false).
+   * @override
+   */
+  async _prepareRulesPart(partId, context) {
+    const b = this.item.system.builder ?? {};
+    if (!b.enabled) return context;
+    Object.assign(context, this.#builderFigures(b, builderTables()));
+    const plan = planFor(this.item);
+    context.builderSummary = plan.summary;
+    context.builderIssues = issueLabels(plan.issues);
+    return context;
+  }
+
+  /**
+   * What the builder panel reads from the tables: `tables` null is a sheet with the builder off, or one whose tables are not in hand.
+   * @param {object} b the stored builder
+   * @param {object|null} tables
+   */
+  #builderFigures(b, tables) {
+    const magicTypes = tables?.magicTypes ?? {};
+    return {
+      builderHasTables: Boolean(tables),
+      magicTypeKeys: Object.keys(magicTypes),
+      builderMagic: (b.magic ?? []).map((m, index) => ({
+        index,
+        type: m.type,
+        label: m.label,
+        value: m.value,
+        delayed: m.delayed,
+        typeLabel: magicTypes[m.type]?.label ?? null,
+      })),
+      builderTradeoffs: (tables?.tradeoffs ?? []).map((row) => ({
+        key: row.key,
+        label: row.label ?? row.key,
+        checked: (b.tradeoffs ?? []).includes(row.key),
+      })),
+      builderUnknownTradeoffs: (b.tradeoffs ?? []).filter((key) => (tables?.tradeoffs ?? []).every((row) => !(row.key === key))),
+    };
   }
 
   /** Materialize this class's template packages (bundles, contents, table). */
