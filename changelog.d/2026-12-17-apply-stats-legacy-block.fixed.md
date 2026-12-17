@@ -1,0 +1,1 @@
+- Apply Stats (a selected monster token, or an open monster sheet) on a monster imported from an adventure book's older-format stat block now writes the figures that import writes: the block's movement rate, its morale and its attacks line, which it used to leave as they were.

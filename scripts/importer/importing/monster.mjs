@@ -1272,7 +1272,8 @@ export async function refillMonster(actor, { whole = false, force = false, repai
     return { ok: false, reason: "no-stats", book: bookId, name: found.entry.name };
   }
   await warmCasterReads();
-  const { system, items, flags, prototypeToken } = bindMonster(node);
+  // A legacy block binds as importing it binds (`bindLegacyMonster`).
+  const { system, items, flags, prototypeToken } = found.entry.kind === "kind.monsterLegacy" ? bindLegacyMonster(node) : bindMonster(node);
   if (whole) {
     // The recipe merges by origin (`REPAIR.monster`): a part the page no longer yields goes, a part a hand changed stays.
     const { extras, recipe } = monsterProseChannels(node, id, found.entry.cite);
