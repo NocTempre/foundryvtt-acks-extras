@@ -645,7 +645,7 @@ export async function applyClass(
  * the class, where the character is not bound to the class, where the class's
  * damage bonus is not elected, or where `applies` is neither side.
  * @param {Actor} actor
- * @param {Item} classItem the class item the character is bound to
+ * @param {import("./registry.mjs").ClassItem|null|undefined} classItem the class item the character is bound to
  * @param {"melee"|"missile"} applies which attacks the bonus applies to
  * @returns {Promise<boolean>} true when the election was written
  */

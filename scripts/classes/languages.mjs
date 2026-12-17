@@ -389,7 +389,7 @@ export async function resolveHomelandLanguage(ref) {
  * its race's tongues outright.
  *
  * @param {Actor} actor
- * @param {Item} classItem
+ * @param {import("./registry.mjs").ClassItem} classItem
  * @returns {Promise<boolean>}
  */
 export async function owesHomelandLanguage(actor, classItem) {
@@ -430,7 +430,7 @@ async function dropHomeland(actor, item) {
  *
  * @param {Actor} actor
  * @param {object} opts
- * @param {Item} opts.classItem the character's class
+ * @param {import("./registry.mjs").ClassItem} opts.classItem the character's class
  * @param {boolean} [opts.replace] a stamped item of another language is swapped out
  * @returns {Promise<{ok: boolean, name?: string, reason?: string}>}
  */

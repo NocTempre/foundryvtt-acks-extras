@@ -555,7 +555,7 @@ function primeCell(record) {
  * on an effect an actor holds and the time the death-save mechanic was applied,
  * `clockBase`; null where there is neither, and then the wound has no date) and the
  * clock's stored state. The one reader both the row and `wound-death.mjs` use.
- * @param {ActiveEffect} effect a wound
+ * @param {ActiveEffect.Stored} effect a wound
  * @param {WoundRecord} [record]
  */
 export function woundClock(effect, record = woundOf(effect)) {

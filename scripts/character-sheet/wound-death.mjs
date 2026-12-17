@@ -124,7 +124,7 @@ async function settleAll() {
  * resolves. A blank box, or the date the calendar derives, removes it. A date
  * that cannot be read leaves the clock as it was and says so. Only a Judge's
  * seat sets it.
- * @param {ActiveEffect} effect a wound
+ * @param {ActiveEffect.Stored} effect a wound
  * @param {string} text what the box holds
  * @returns {Promise<boolean>} whether the clock changed
  */

@@ -195,13 +195,15 @@ export function buildTraderTab(actor, { compare = null } = {}) {
   };
 }
 
+/** @typedef {{element?: HTMLElement, render: () => unknown, _traderCompare?: Record<string, string>}} TraderSheet A sheet showing the Trade tab, as its pickers read one. */
+
 /**
  * Wire the controls a click action cannot reach: the two Compare pickers store
  * their choice on the sheet and re-render. The change is kept from the sheet's
  * submit-on-change form, which has nothing to save from it. A picker is wired
  * once (`data-wired`), so a band-only render, which keeps the picker, adds no
  * second listener.
- * @param {Application} sheet  The character sheet, after a render.
+ * @param {TraderSheet} sheet  The character sheet, after a render.
  */
 export function bindTraderTab(sheet) {
   for (const picker of sheet.element?.querySelectorAll("[data-trader-compare]") ?? []) {
