@@ -1502,3 +1502,23 @@ Saves As row until reset. Completes the sheet half named above.
 **Breed grids.** `beastmanVillage`, `beastmanLeaders`, `beastmanSpecialTroops` and `beastmanTraits` are `jsonMap` catalog rows: a result per printed row, its breed cells in the value.
 
 **Cost.** Not flipped: readers at rest with no load remain (the carry row, the template carry ticks, the bundle sheet's kit suits, the gear items' figure references, the weapon row's natural type).
+
+## 2026-12-17 — The readers of the monsters document that no entry loaded now load it (rule tables R11)
+
+**Ruled (owner), 2026-12-17.** "The objects in the game world should be stable at rest. They call the tables as needed for updates." *Example:* the group sheet loads the organisation table as it opens, so a stack's carry row is drawn from a loaded table and the sheet stores nothing of it.
+
+Not flipped ("Why do I need these steps if it works as is?"); these are the readers the entry above listed as remaining, and they now read a loaded document. This list is wider than that entry's **Cost** line, which no longer holds.
+
+- **The group sheet** awaits the `group-kits` service's `ready` before it draws, which loads the `generate` set where a stack carries a row (`readyForCarryRows`); the carry row reads the table that load holds.
+- **The template sheet** awaits the generation's reads (`readyForSheet`, the reads `addGenerateReady` registers, with no choices made) before it draws, which loads the `generate` set for the optional-equipment ticks.
+- **The carry resolver**, which lib's Deploy asks, is an entry of the `generate` set and answers no item where the set did not load.
+- **The bundle sheet's kit suits** await the `generate` set before the group is built, for the troop rows.
+- **The chart's troop options** (`troopOf`) await the `generate` set; `prototypeFor` and `makeLeader` go through a template generation, whose reads already load it.
+- **The monster sheet's Reset save** and the **natural-attack roll** (`rollNatural`) are entries of the `generate` set; the Rolls tab's damage-type line reads under the character sheet's frame.
+- **An item's use** (`runUse`) loads the tables its figure references name (`refTablesOf`) before the runner resolves them.
+- **The group generator's `describe`** has no other caller than the window, which loads the set as it opens; the chart reaches it through no service.
+- **`kitRowControls`, `groupKitsService`, `kits-app`, `organisation-preview`, `recipe-editor`** read no table of the monsters document.
+
+**The wage row of a generated stack that carries a service type** shows the beastman troop line's wage again, as it showed before the figure was stored: the card's figure is `{each, troop?}`, `each` the bill (the service type's figure first) and `troop` `{each, base, extra, cite, eliteCite}` the line, so the bill is unchanged. Supersedes the shape this file's entry above gives for the figure.
+
+**Left (reads at rest with no load, answered by no stored figure):** the item strip, the presenter and the effect rows read a figure reference live while an item sheet or a chat card draws; the combat reach and fuse hooks read the same references on a turn; `naturalStrikeData`, an API export, reads the natural-weapon table where a macro calls it; the battle map's footprint and its assistant read the size table (`sizeSquares`, `sizeCite`); the template sheet's and a generation's band reads (`registryBands`) start a table's load and answer blank until it lands. All wait on the one mechanism that loads a draw's tables and greys it while they do.
