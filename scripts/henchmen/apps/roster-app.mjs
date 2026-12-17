@@ -41,6 +41,8 @@ import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 import { confirmDelete } from "../../lib/confirm-delete.mjs";
 import { henchmenSets } from "../rules.mjs";
+import { RulesMixin } from "../../lib/rules/rules-mixin.mjs";
+import { partFailed } from "../../lib/rules/part-failed.mjs";
 import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
@@ -53,7 +55,7 @@ const loc = makeLoc(ROSTER_LANG_PREFIX);
 const ROW_EVENTS = 8;
 
 /** The window listing an employer's merged hireling roster. */
-export class RosterApp extends HandlebarsApplicationMixin(ApplicationV2) {
+export class RosterApp extends RulesMixin(HandlebarsApplicationMixin(ApplicationV2)) {
   constructor({ employer, ...options } = {}) {
     super(options);
     this.employer = employer;
@@ -80,18 +82,20 @@ export class RosterApp extends HandlebarsApplicationMixin(ApplicationV2) {
     actions: {
       filter: RosterApp.#onFilter,
       toggleRow: RosterApp.#onToggleRow,
-      loyaltyRoll: RosterApp.#onLoyaltyRoll,
-      obedienceRoll: RosterApp.#onObedienceRoll,
-      moraleRoll: RosterApp.#onMoraleRoll,
-      calamity: RosterApp.#onCalamity,
-      penalty: RosterApp.#onPenalty,
-      toggleCompensated: RosterApp.#onToggleCompensated,
-      payWages: RosterApp.#onPayWages,
       openActor: RosterApp.#onOpenActor,
-      transfer: RosterApp.#onTransfer,
-      dismiss: RosterApp.#onDismiss,
       allCards: RosterApp.#onAllSheets(true),
       allFull: RosterApp.#onAllSheets(false),
+      ...henchmenSets.pay.actions({
+        loyaltyRoll: RosterApp.#onLoyaltyRoll,
+        obedienceRoll: RosterApp.#onObedienceRoll,
+        moraleRoll: RosterApp.#onMoraleRoll,
+        calamity: RosterApp.#onCalamity,
+        penalty: RosterApp.#onPenalty,
+        toggleCompensated: RosterApp.#onToggleCompensated,
+        payWages: RosterApp.#onPayWages,
+        transfer: RosterApp.#onTransfer,
+        dismiss: RosterApp.#onDismiss,
+      }),
     },
   };
 
@@ -115,6 +119,11 @@ export class RosterApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static PARTS = {
     band: { template: `modules/${MODULE_ID}/templates/lib/frame/band.hbs` },
     body: { template: `modules/${MODULE_ID}/templates/henchmen/roster-app.hbs` },
+  };
+
+  /** The band is the employer's own name and drawn at once; the body reads the wage tables (`checkHenchmanLimit`, `employerLoyaltyMods`, `wageBill`, the rows). */
+  static RULE_PARTS = {
+    body: [henchmenSets.pay],
   };
 
   get title() {
@@ -165,15 +174,9 @@ export class RosterApp extends HandlebarsApplicationMixin(ApplicationV2) {
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
     const employer = this.employer;
-    const isGM = game.user.isGM;
-    const editable = this.#editable;
-    await henchmenSets.pay.load();
-    const limit = checkHenchmanLimit(employer);
-    const mods = employerLoyaltyMods(employer);
-    const unknown = limit.max === null;
     context.employer = employer;
-    context.isGM = isGM;
-    context.editable = editable;
+    context.isGM = game.user.isGM;
+    context.editable = this.#editable;
     context.band = {
       glyph: { icon: "fa-solid fa-people-group", title: loc("title", { name: employer.name }) },
       rank: loc("rank"),
@@ -185,6 +188,20 @@ export class RosterApp extends HandlebarsApplicationMixin(ApplicationV2) {
       bar: null,
       reading: null,
     };
+    return context;
+  }
+
+  /**
+   * The limit meter, the wage rule and the rows, once the wage tables have landed; a failed load says so.
+   * @override
+   */
+  async _prepareRulesPart(partId, context) {
+    if (partId !== "body") return context;
+    if (partFailed(this._ruleParts()[partId], context)) return Object.assign(context, { partNotImported: context.rulesNotImported });
+    const employer = this.employer;
+    const limit = checkHenchmanLimit(employer);
+    const mods = employerLoyaltyMods(employer);
+    const unknown = limit.max === null;
     context.limit = {
       ...limit,
       over: !limit.ok,

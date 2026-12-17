@@ -3,6 +3,7 @@
       Context: RosterApp._prepareContext. The band is the lib partial, rendered
       as its own part and moved into the window header. --}}
 <div class="acks-extras-frame__stack acks-extras-roster">
+{{#if partNotImported}}<p class="hint">{{partNotImported}}</p>{{else}}
   <div class="acks-extras-frame__group">
     <div class="acks-extras-frame__rule is-bar">
       <span class="acks-extras-frame__rule-title">{{localize "ACKS-HENCHMEN.roster.limit"}}</span>
@@ -124,4 +125,5 @@
     <div class="acks-extras-frame__drop acks-extras-roster__drop">{{localize "ACKS-HENCHMEN.roster.drop"}}</div>
     {{/if}}
   </div>
+{{/if}}
 </div>
