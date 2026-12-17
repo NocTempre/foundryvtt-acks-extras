@@ -29,6 +29,9 @@ import { RuleSet } from "./rules/rule-set.mjs";
 import { ABSENT, StoredFigure } from "./rules/stored-figure.mjs";
 import { figureKeeper } from "./rules/figure-keeper.mjs";
 
+/** @typedef {TokenDocument.Stored | TokenDocument.Implementation} SightToken A placed token, or a synthetic actor's own. */
+/** @typedef {Scene.Stored | Scene.Implementation} SightScene The scene a token sits on. */
+
 /**
  * The detection modes this module manages, known independently of what the
  * actor currently reports so a token that stops having a sense loses its mode.
@@ -396,8 +399,8 @@ export const sightSet = RuleSet.of([LIGHT_DOC, SENSES_DOC], "tokenSight");
 const refuseQuiet = () => undefined;
 
 /** Sync one token from its own actor's senses and carried lights, the sets loaded first. */
-const syncLoadedToken = sightSet.command(async (tokenDoc) => {
-  if (sceneIsDrawing(tokenDoc?.parent) || !tokenDoc?.parent?.tokens?.get(tokenDoc.id)) return;
+const syncLoadedToken = sightSet.command(/** @param {SightToken} tokenDoc */ async (tokenDoc) => {
+  if (sceneIsDrawing(tokenDoc.parent) || !tokenDoc.parent?.tokens.get(tokenDoc.id ?? "")) return;
   const update = tokenSyncDelta(tokenDoc);
   if (update) await tokenDoc.update(update);
 }, { refuse: refuseQuiet });
@@ -412,12 +415,16 @@ export async function syncTokenFromActor(tokenDoc) {
  * Sync a batch of tokens on ONE scene with a single document call, the sets
  * loaded first. The derivation is fault-isolated per token; the write is one
  * call. Answers how many tokens it wrote.
+ * @param {SightScene} scene
+ * @param {SightToken[]} tokenDocs
+ * @returns {Promise<number>}
  */
-const syncTokenBatch = sightSet.command(async (scene, tokenDocs) => {
+async function syncLoadedBatch(scene, tokenDocs) {
   if (sceneIsDrawing(scene)) return 0;
+  /** @type {Array<{_id: string | null} & object>} */
   const updates = [];
   for (const tokenDoc of tokenDocs) {
-    if (!scene.tokens.get(tokenDoc.id)) continue;
+    if (!scene.tokens.get(tokenDoc.id ?? "")) continue;
     try {
       const update = tokenSyncDelta(tokenDoc);
       if (update) updates.push({ _id: tokenDoc.id, ...update });
@@ -427,7 +434,10 @@ const syncTokenBatch = sightSet.command(async (scene, tokenDocs) => {
   }
   if (updates.length) await scene.updateEmbeddedDocuments("Token", updates);
   return updates.length;
-}, { refuse: () => 0 });
+}
+
+/** The batch sync behind the sets: it writes nothing and answers 0 where one did not load. */
+const syncTokenBatch = sightSet.command(syncLoadedBatch, { refuse: () => 0 });
 
 /**
  * Every token of this actor, across every scene (unlinked copies included),
@@ -476,13 +486,20 @@ class TokenSightFigure extends StoredFigure {
     return sightSet;
   }
 
-  /** Every token of every scene, on a GM seat with the vision pass on. */
+  /**
+   * Every token of every scene, on a GM seat with the vision pass on.
+   * @returns {SightToken[]}
+   */
   targets() {
-    if (!game.user?.isGM || !enabled()) return [];
+    if (!game.user.isGM || !enabled()) return [];
     return [...game.scenes].filter((scene) => !sceneIsDrawing(scene)).flatMap((scene) => [...scene.tokens]);
   }
 
-  /** The update the token needs, or undefined where it matches. */
+  /**
+   * The update the token needs, or undefined where it matches.
+   * @param {SightToken} tokenDoc
+   * @returns {object | undefined}
+   */
   compute(tokenDoc) {
     return tokenSyncDelta(tokenDoc) ?? undefined;
   }
@@ -496,21 +513,31 @@ class TokenSightFigure extends StoredFigure {
     return true;
   }
 
+  /**
+   * @param {SightToken} _tokenDoc
+   * @param {unknown} value
+   * @returns {object | null}
+   */
   update(_tokenDoc, value) {
-    return value ?? null;
+    return /** @type {object | null | undefined} */ (value) ?? null;
   }
 
-  /** One write per scene. */
+  /**
+   * One write per scene.
+   * @param {Array<[SightToken, object]>} pairs
+   * @returns {Promise<number>}
+   */
   async store(pairs) {
+    /** @type {Map<SightScene, Array<{_id: string | null} & object>>} */
     const byScene = new Map();
     for (const [token, value] of pairs) byScene.set(token.parent, [...(byScene.get(token.parent) ?? []), { _id: token.id, ...value }]);
     let written = 0;
     for (const [scene, updates] of byScene) {
       try {
         await scene.updateEmbeddedDocuments("Token", updates);
-        written += Number(updates.length);
+        written += updates.length;
       } catch (error) {
-        console.error(`${MODULE_ID} | token sight could not be stored on scene ${scene.name ?? scene.id}`, error);
+        console.error(`${MODULE_ID} | token sight could not be stored on scene ${scene.name}`, error);
       }
     }
     return written;
