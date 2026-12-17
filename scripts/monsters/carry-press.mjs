@@ -130,5 +130,13 @@ async function carryOut(group, stackKey, rowKey) {
   return item.use();
 }
 
+/**
+ * What the group sheet awaits before it draws: the organisation table a stack's carry row resolves from.
+ * @param {{system: {stacks: {gen?: {carry?: object}}[]}}} group
+ */
+export async function readyForCarryRows(group) {
+  if (group.system.stacks.some((stack) => stack.gen?.carry)) await monsterSets.generate.load();
+}
+
 /** `carryOut` as an entry of the `generate` set: the organisation table a row resolves from is loaded first. */
 export const pressCarry = monsterSets.generate.command(carryOut);

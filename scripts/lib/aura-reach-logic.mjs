@@ -29,6 +29,19 @@ function liveFigure(doc, table, row, figure) {
 }
 
 /**
+ * The tables the figure references under `value` name, `{doc: Set<table>}`: what a use loads before it resolves them.
+ * @param {*} value an item's run flag, or any part of it
+ * @param {Map<string, Set<string>>} [found]
+ * @returns {Map<string, Set<string>>}
+ */
+export function refTablesOf(value, found = new Map()) {
+  if (!value || typeof value !== "object") return found;
+  if (typeof value.doc === "string" && typeof value.table === "string" && value.doc && value.table) found.set(value.doc, (found.get(value.doc) ?? new Set()).add(value.table));
+  else for (const part of Object.values(value)) refTablesOf(part, found);
+  return found;
+}
+
+/**
  * The figure a reference names (`figureRefField`): its own `value` where it
  * holds one, else the registered table's figure read now, else null. A figure
  * may be a number or text (a dice formula, a save kind); the caller parses what

@@ -612,7 +612,7 @@ place tokens. `strip(group)` answers `{line, lineTip, label, tip, icon}` for the
 the body wears none of its own; `open(group, {scope, stackKey?, memberKey?})` opens the kit feature's window onto the
 group, `scope` one of `group`, `stack`, `body`; `drop(group, item, {stackKey?, memberKey?})` is asked of any item dropped
 on the sheet that is not coin, with the stack and body rows the drop landed on, and answers true where the item was a
-kit and has been dealt with (else the sheet refuses it as it refuses any goods). A stack's own kit control rides lib's one
+kit and has been dealt with (else the sheet refuses it as it refuses any goods); the optional `ready(group)` is awaited before the sheet draws and loads the tables a stack row reads. A stack's own kit control rides lib's one
 stack-row slot (`registerStackRowControl`). A stack's and a body's `kit` object is stored by lib and read by the provider
 alone. No provider means no strip, no kit line, no Kit press and no kit drop.
 

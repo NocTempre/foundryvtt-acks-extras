@@ -12,6 +12,7 @@ import { ORG_PROTOTYPE_FLAG } from "../lib/org.mjs";
 import { registryBands } from "../lib/template-bands.mjs";
 import { axesOf } from "../lib/template-logic.mjs";
 import { NO_TROOP } from "./organisation.mjs";
+import { monsterSets } from "./rules.mjs";
 import { badgesOf, leaderSpecOf, respec, troopOptions } from "./org-chart-logic.mjs";
 import { makeLeaderActor, mintPrototype } from "./organisation-run.mjs";
 
@@ -38,6 +39,7 @@ export const orgChartService = {
     const held = await prototypeOf(stack);
     const spec = held ? respec(held.key, "") : null;
     if (!held || !spec) return null;
+    await monsterSets.generate.load();
     const variant = spec.spec.variant;
     const options = troopOptions({ system: held.family.system, variant, bandOf: registryBands() });
     const current = JSON.parse(held.key).troop || NO_TROOP;

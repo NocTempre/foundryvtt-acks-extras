@@ -131,8 +131,9 @@ export class GroupSheet extends WatchMixin(PicksMixin(HandlebarsApplicationMixin
     context.totalsTip = tree.parts.map((part) => `${part.label} ${part.current}`).join(" · ");
     const sources = await Promise.all(sys.stacks.map(stackSource));
     const judge = game.user.isGM && this.isEditable;
-    // The feature that hires units loads the tables its Command line and row lines read before they are drawn.
+    // The features that hire units and that stack bodies carry items load the tables their Command line and row lines read before they are drawn.
     await services.get("unit-command")?.ready?.(this.actor);
+    await services.get("group-kits")?.ready?.(this.actor);
 
     context.canDeploy = this.isEditable && groups.canDeploy(this.actor);
     context.canRecall = this.isEditable && groups.canRecall(this.actor);

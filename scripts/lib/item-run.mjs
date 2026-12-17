@@ -39,7 +39,8 @@
  *   deleted bursts nothing: the Judge is told (`noBearer`).
  */
 import { AURA_BEHAVIOR_TYPE, FLAG_DRINK, FLAG_FUSE, FLAG_ITEM_RUN, FLAG_ITEM_RUN_CARD, FLAG_TURN_LIFE, LANG_PREFIX, MODULE_ID, TURN_BEGAN_HOOK, TURN_ENDED_HOOK } from "./constants.mjs";
-import { carriesItem, figureNumber, isEngagedActivation, momentKey, pulseAct, readAuraConfig, readReach, reachAdmits, resolveFigure } from "./aura-reach-logic.mjs";
+import { carriesItem, figureNumber, isEngagedActivation, momentKey, pulseAct, readAuraConfig, readReach, reachAdmits, refTablesOf, resolveFigure } from "./aura-reach-logic.mjs";
+import { ensure } from "./tables.mjs";
 import { currentStamp, dispatchReachMoment, holdReachMoment, lowerReach, raiseReach, reachSnapshot, releaseReachMoment, setReachHandler, setReachTeardown } from "./aura-reach.mjs";
 import { behaviorsUnder } from "./regions.mjs";
 import {
@@ -292,7 +293,8 @@ async function runOnce({ item, run, token, judge }) {
  * The bearer's token is the one the pressing seat resolved (`tokenUuid`, which
  * must be the item's actor's), since this window may view another scene than
  * the bearer's; with none named it is the token on this window's scene, then
- * the actor's one linked token on any scene (`chooseBearerToken`).
+ * the actor's one linked token on any scene (`chooseBearerToken`). The tables
+ * the item's figure references name load before the runner reads them.
  *
  * @param {{itemUuid: string, tokenUuid?: string, requestUserId?: string|null, mode?: string|null}} p `mode`: the asking seat's chat message mode
  * @returns {Promise<{ok: boolean, reason?: string}>}
@@ -309,6 +311,7 @@ export async function runUse({ itemUuid, tokenUuid = "", requestUserId = null, m
   if (!senderOwns(requestUserId, actor)) return refuse("notOwner");
   const runner = runners.get(run.activation.kind);
   if (!runner) return refuse("noRunner");
+  await Promise.all([...refTablesOf(run)].map(([doc, tables]) => ensure(doc, [...tables])));
   const chosen = chooseBearerToken({
     carried: tokenUuid ? fromUuidSync(tokenUuid) : null,
     carries: (candidate) => carriesItem(actor, candidate),

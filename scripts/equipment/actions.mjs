@@ -31,6 +31,7 @@ import { OPENS_SECRETS } from "../lib/secrets.mjs";
 import { trueIdentityOf, disguisePatch, revealPatch, maskDescription } from "./disguise-logic.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 import { equipmentSets, refuseNull } from "./rules.mjs";
+import { monsterSets } from "../monsters/rules.mjs";
 
 function notify(key, data) {
   const full = `ACKS-EQUIPMENT.action.${key}`;
@@ -251,7 +252,7 @@ export function naturalStrikeData({ item, row }) {
  * @param {{item: Item, row: object}} entry  one of `naturalAttackRows`
  * @param {{event?: Event, skipDialog?: boolean}} [options]
  */
-export function rollNatural(actor, entry, options = {}) {
+function throwNatural(actor, entry, options = {}) {
   if (!actor || !entry || !globalThis.CONFIG?.Item?.documentClass) return null;
   const weapon = naturalStrike(actor, entry);
   if (!weapon) {
@@ -260,6 +261,9 @@ export function rollNatural(actor, entry, options = {}) {
   }
   return actor.makeAttackThrow({ item: weapon, attackType: "melee", skipDialog: options.skipDialog ?? skipDialogFor(options.event) });
 }
+
+/** `throwNatural` as an entry of the monsters' `generate` set: the damage types of the natural weapons load first. */
+export const rollNatural = monsterSets.generate.command(throwNatural);
 
 /**
  * The unsaved weapon a power's natural attack rolls through (`naturalStrikeData`),

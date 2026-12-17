@@ -30,7 +30,7 @@ import { applyGeneratedKit, importedKits } from "./kits.mjs";
 import { GEAR_AXIS, NO_TRAIT, NO_TROOP, applyGeneratedLeaderGrade, applyGeneratedOrganisation, carriedGearItems, gearCarryOf, importedOrganisation, matchProficiency } from "./organisation.mjs";
 import { registerTemplateCarry } from "../lib/template-bands.mjs";
 import { registerCarryResolver, registerStackRowControl } from "../lib/group.mjs";
-import { carryRowControls } from "./carry-press.mjs";
+import { carryRowControls, readyForCarryRows } from "./carry-press.mjs";
 import { groupKitsService, kitRowControls } from "./kit-service.mjs";
 import { wageRowControls } from "./troop-wage-row.mjs";
 import { composeRowControls, registerRowControlSource } from "./row-controls.mjs";
@@ -93,6 +93,14 @@ function resolveMonsterSheetBase() {
   return chosen?.cls ?? null;
 }
 
+/** What a body of a stack carries for a `gen.carry` row. */
+function carriedNow(_group, _stackKey, rowKey) {
+  return carriedGearItems(rowKey);
+}
+
+/** `carriedNow` as an entry of the `generate` set: the organisation table loads first, and none is carried where it did not. */
+const carriedFor = monsterSets.generate.command(carriedNow, { refuse: () => null });
+
 Hooks.once("init", () => {
   registerHelpers();
   registerItemAnnotations();
@@ -120,7 +128,7 @@ Hooks.once("init", () => {
   services.register("group-generator", { open: openGroupGenerator });
   installGroupGenerator();
   // What a body of a generated stack carries when it is sent out (lib's deploy asks per `gen.carry` row).
-  registerCarryResolver((group, stackKey, rowKey) => carriedGearItems(rowKey));
+  registerCarryResolver(carriedFor);
   // Which optional-equipment pieces the table gives the chosen role and troop, for the template sheet's ticks (lib reads it as `registryCarry`).
   registerTemplateCarry(() => {
     const org = importedOrganisation();
@@ -132,7 +140,7 @@ Hooks.once("init", () => {
   for (const source of [carryRowControls, kitRowControls, wageRowControls, serviceRowControls, trainRowControls]) registerRowControlSource(source);
   registerStackRowControl(composeRowControls);
   // What the group sheet's kit strip and a body's kit line say, and the press that opens the Kits window (contract `group-kits`, docs/lib/API.md).
-  services.register("group-kits", groupKitsService);
+  services.register("group-kits", { ...groupKitsService, ready: readyForCarryRows });
   // What a kit suits, as a group on the bundle item sheet.
   registerKitSuits(); // A beastman defeated or dead loses its grog (the defeated status, on the primary GM's window).
   installGrogBreakage();

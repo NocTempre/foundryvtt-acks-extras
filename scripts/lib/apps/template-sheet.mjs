@@ -9,7 +9,7 @@
  */
 import { MODULE_ID, TEMPLATE_TYPE } from "../constants.mjs";
 import { askOne } from "../ask.mjs";
-import { generateFromTemplate } from "../template-generate.mjs";
+import { generateFromTemplate, readyForSheet } from "../template-generate.mjs";
 import { axisIsBanded, axisOffersChoice, axisOffersRoll, pinOptionRows, removeAxisOption, ROLL_PIN, setAxisDefault, templateCite } from "../template-logic.mjs";
 import { registryBands, registryCarry } from "../template-bands.mjs";
 import { enrichFor } from "../secrets.mjs";
@@ -230,6 +230,7 @@ export class TemplateSheet extends HandlebarsApplicationMixin(foundry.applicatio
    */
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
+    await readyForSheet(/** @type {Actor.Stored} */ (this.actor));
     const sys = systemOf(this.actor);
     const editing = this.#editing && this.isEditable;
     const rows = sys.menu?.rows ?? [];

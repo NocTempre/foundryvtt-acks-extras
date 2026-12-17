@@ -27,6 +27,7 @@ import { ROLE_LABELS, ROLE_ORDER, STANDARD_ROLE } from "../importer/leader-roles
 import { KIT_FLAG, KIT_RANKS, isKitRow, kitOf, suitBoxes, variantDrop } from "./kit-logic.mjs";
 import { NO_TROOP, importedOrganisation } from "./organisation.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+import { monsterSets } from "./rules.mjs";
 
 const say = makeLoc("ACKS-MONSTERS");
 const CLASS = "acks-monsters-kit";
@@ -134,7 +135,7 @@ export function rankChoices() {
  * alone lists (`KIT_RANKS`, never the Role axis's, so no stack matches them); troop types are
  * the organisation's troop axis (the importer's labels, the imported rows' keys); variants are the ones a
  * kit already lists, named by a family template that carries them. Where nothing is imported the group
- * lists only what the kit itself stores. A kit a shelf holds unloaded is read by `libraryHeld`, which redraws `app` once it lands.
+ * lists only what the kit itself stores. A kit a shelf holds unloaded is read by `libraryHeld`, and the troop rows are loaded before the group is built (`registerKitSuits`).
  * @returns {{value: string, label: string}[]}
  */
 function listed(key, app) {
@@ -254,11 +255,12 @@ export function registerKitSuits() {
     }
   });
 
-  Hooks.on("renderApplicationV2", (app, element) => {
+  Hooks.on("renderApplicationV2", async (app, element) => {
     try {
       const item = bundleOf(app);
       const root = item ? elementOf(element) : null;
       if (!root) return;
+      await monsterSets.generate.load();
       root.querySelector(`.${CLASS}`)?.remove();
       const host = findItemSheetHost(root);
       if (!host) return;

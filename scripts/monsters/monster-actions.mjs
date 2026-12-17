@@ -12,6 +12,7 @@ import MonsterExtras from "./monster-extras.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
 import { pickOne } from "../lib/ask.mjs";
 import { monsterSaveRow } from "./save-progressions.mjs";
+import { monsterSets } from "./rules.mjs";
 import { classDocuments } from "../classes/registry.mjs";
 import { acksExtras } from "../namespace.mjs";
 import { HOOKS } from "../henchmen/constants.mjs";
@@ -67,15 +68,15 @@ function rollSave(event, target) {
 /**
  * Put one save target back to the figure the stored Saves As resolves to,
  * where a figure set by hand stands in for it. Nothing resolves, nothing moves.
- * The row is read off the class Items, which are awaited first.
+ * The row is read off the class Items, which are awaited first, and the fighter line, which the `generate` set loads.
  */
-async function resetSave(event, target) {
+const resetSave = monsterSets.generate.command(async function resetSave(event, target) {
   const key = target?.dataset?.save;
   await classDocuments();
   const row = monsterSaveRow(MonsterExtras.fromActor(this.actor)?.saveAs ?? {});
   if (!row || !Object.hasOwn(row, key)) return;
   await this.actor.update({ [`system.saves.${key}.value`]: row[key] });
-}
+});
 
 /** Create a generic item pre-flagged as a spoil (so it lands on the Spoils tab). */
 async function createSpoil() {

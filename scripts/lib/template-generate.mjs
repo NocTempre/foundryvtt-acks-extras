@@ -74,6 +74,15 @@ async function generateReady(ctx) {
 }
 
 /**
+ * Wait for every registered read before a sheet draws the choices a generation makes: the sheet's marks read what the generation reads, with no creature yet (an empty choice set).
+ * @param {Actor.Stored} template
+ * @returns {Promise<void>}
+ */
+export async function readyForSheet(template) {
+  await generateReady(/** @type {GenerateContext} */ ({ template, choices: {} }));
+}
+
+/**
  * The actor type a template's creatures are made as: the template's own output type, else a monster.
  * @param {TemplateSystem | null | undefined} system
  * @returns {string}
