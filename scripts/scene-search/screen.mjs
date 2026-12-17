@@ -82,9 +82,6 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
    */
   #selected = null;
 
-  /** The kind of the entry the rail has open, which says whether its rail reads the party's figures. */
-  #selectedKind = "";
-
   /** The press whose render is pending: where keyboard focus returns once the HTML is replaced. */
   #press = new PressFocus();
 
@@ -222,7 +219,6 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
     const isGM = game.user.isGM;
     if (entries.every((e) => !(e.key === this.#selected))) {
       this.#selected = null;
-      this.#selectedKind = "";
     }
     const cards = isGM ? (model.cards ?? []).map((card) => ({ ...card, selected: card.key === this.#selected })) : model.cards;
     // The grime reads through the art seam: with nothing imported there is none, and a card is a plain slab.
@@ -400,7 +396,6 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
   static #onSelect(_event, target) {
     if (!game.user.isGM) return;
     this.#selected = target.dataset.key || null;
-    this.#selectedKind = target.dataset.kind ?? "";
     this.render();
   }
 

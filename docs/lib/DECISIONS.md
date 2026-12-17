@@ -5516,7 +5516,7 @@ The owner: "Same for weapon library?"; "The objects in the game world should be 
 - **Deleted.** `publish`, the `ready` publication and its marks, `rowsReady`, `PRODUCES`, `registerWeaponRows`, `lib/republish.mjs`, the `WEAPONS_DOC` and `WEAPONS_TABLE` names.
 - **Cost.** An existing world keeps its setting copy of the lists, which the registry still lays under the compendium's tables, until Import Everything is run again; that import writes them to the compendium and drops the copy, and from then they are in hand only where a reader loaded them. A reader at rest with no window and no press in front of it answers from what is held: the loadout's hold (`rowsInHand`) is not computed until a read has held every document and the lists, and is left to the sync, and the equip veto (`onPreUpdateItem`) cancels an equip and issues it again once while the rows are not in hand, as it does for the gear tables. A window besides the item sheet and the character sheet that classifies a weapon as it draws (the core sheet's weapon strip, `equipment/sheet.mjs`, is the one known, not traced) loads no lists, and `rowsSettled` announces nothing when they land. `gear` names `weaponLists`, so a lists load that failed refuses the gear commands too. `rowsSettled` has no bound: a library read that never answers holds its action.
 
-## 2026-12-17 — A rules window fills by part
+## 2026-12-17 — A rules window fills by part — SUPERSEDED IN PART 2026-12-17
 
 The owner: "Both of those answers are wrong. The app v2 allows loading async. It can just fill as it loads and be greyed out while loading (refuse if busy awaiting)", and on the first frame, "3) B": the real layout renders at once, parts from stored data show immediately, and parts that read tables are greyed until they land, then fill. "a calculator that demands on load is not sequencing correctly".
 
@@ -5561,3 +5561,22 @@ Supersedes in part, with the new evidence: **the owner's 2026-12-17 answers abov
 - Not migrated: a world's old `figure<Id>` setting values are left unread.
 
 Rejected: a world cache beside the instance (6B). **Cost:** an actor created before this version carries no figure until the first lowest-GM `ready` pass, and an unlinked token is inferred to inherit its base actor's flags through its delta (unverified offline).
+
+## 2026-12-17 — A rules window learns its waits from the reads it is refused or misses
+
+The owner, 2026-12-17: "How many times do I need to repeat the instruction to design once, apply broadly. It the one line design principle FFS." and "It's in the one line reuse > extend > enrich > explore (new design is last)". Example: the character sheet's rolls part names no table, and still draws as an outline until the frame's tables land, because its build was refused one. Also: "Take A on both": `influence`, `monsters`, `weaponLists` and the derived page-read documents keep report mode (no flip to refuse), and a part may grey for one landing when another window or a hook reads a cold table at the same moment.
+
+Supersedes in part "A rules window fills by part" (same day): the per-window `RULE_PARTS` table entries, the whole-window wait of a window with only `RULE_SETS`, the census that logged an undeclared read, and the per-set press refusal. The part outline, the template, the coalesced landing and "3) B" stand.
+
+**New evidence.** Splitting the windows by hand put the same table list into nineteen windows, each its author's reading of which part reads what. An orchestrator probe on Node 24 showed a named async frame survives `await` but not a bare `return inner()`, a `.then` or a timer, so a design that finds the reader by its stack misses exactly the builders that forward a promise.
+
+**Ruled.**
+
+- **The discovery is the read itself.** `lib/tables.mjs` logs a sequence and the document at every read of a pending table, thrown or counted (`readMark`, `readsSince`); a `failed` or `absent` table logs nothing. `RulesMixin` wraps each instance's most-derived `_prepareContext`, `_preparePartContext`, `_configureRenderParts`, `_attachPartListeners`, `_onRender` and `_onFirstRender`. A build that rejected with `TableNotInHand`, or that ended with reads logged since its mark, is an outline: its result is dropped, its documents load as the part's waits (`RuleSet.of`), and the landing redraws it. A refusal of the shared context outlines every part the render draws.
+- **A window declares only waits that are not tables** (`RULE_PARTS` of `loadable`s). `RULE_SETS` is a prefetch no render awaits. `rulesUnloaded` and the "Not imported" line read declared waits only; a discovered wait that settles failed redraws its part, which reads blank and draws real.
+- **One press rule.** `RulesMixin._initializeApplicationOptions` wraps every action with `unlessLoading` while the window is `busy` (an outline shown, or a wait loading), for a target inside `.window-content`; the header's controls and a submit-on-change edit are not refused.
+- **A write redraws the open window once** for a document this seat holds (`onTablesWritten`); `RenderMemo` keeps no value whose compute logged a read.
+
+**Rejected.** A frame-only refusal (the probe); flipping `influence`, `monsters`, `weaponLists` and the derived documents to refuse (their windows find them by the count instead); the location hand split.
+
+**Cost.** A read made beside a build, by another window or a hook, outlines the part that was awaiting at that moment, and it redraws on the landing. A document already loaded once that still reads pending is read blank until a write, so a table the source never lists cannot hold a part in an outline. A builder that calls `getTable` on a table that failed to load reaches a plain throw where `partFailed` used to return first.

@@ -59,7 +59,7 @@ import { ageFields, ageTag, readAge, readOldAgeDue, wireAge } from "./age-form.m
 import { writeAgeEffect } from "./age-effect.mjs";
 import { setOldAgeDue } from "./old-age.mjs";
 import { setWoundDue } from "./wound-death.mjs";
-import { addBareWound, applyRow, holdsMechanics, isWoundEffect, pickPrime, recordWoundLoyalty, setWoundTier, woundDeleteOptions, woundEffects } from "./wounds.mjs";
+import { addBareWound, applyRow, holdsMechanics, isWoundEffect, pickPrime, recordWoundLoyalty, setWoundTier, woundDeleteOptions } from "./wounds.mjs";
 import { startingAgeOf } from "../classes/starting-age.mjs";
 import { raceDocuments } from "../classes/builder.mjs";
 import { settleHomelandLanguage } from "../classes/languages.mjs";
@@ -94,7 +94,6 @@ import { dismissHireling } from "../henchmen/engine/dismiss.mjs";
 import { openLoyaltyRoll, openObedienceRoll, payWagesFor, setPermanentCompensated } from "../henchmen/engine/events.mjs";
 import { buildServicePanel, wageLineKey } from "../henchmen/service-view.mjs";
 import { henchmenSets } from "../henchmen/rules.mjs";
-import { marketSets } from "../markets/rules.mjs";
 import { serviceNodes, serviceReads } from "../henchmen/engine/service-tree.mjs";
 import { ORG_ACTIONS, serviceChartContext, serviceLocationsContext } from "../lib/org-chart-ui.mjs";
 import { getManager } from "../henchmen/acks-adapter.mjs";

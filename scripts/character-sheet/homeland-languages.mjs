@@ -32,7 +32,6 @@ import { offeredLanguages, resolveHomelandLanguage } from "../classes/languages.
 import { notifyFault } from "../lib/notify.mjs";
 import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
 import { RenderMemo } from "../lib/rules/render-memo.mjs";
-import { characterSheetSets } from "./rules.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 const loc = makeLoc(LANG);

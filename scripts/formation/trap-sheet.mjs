@@ -13,7 +13,6 @@ import {
 import { citeOf } from "../lib/tables.mjs";
 import { atTypeScale } from "../lib/util.mjs";
 import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
-import { formationSets } from "./rules.mjs";
 import { seesSecrets } from "../lib/secrets.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
