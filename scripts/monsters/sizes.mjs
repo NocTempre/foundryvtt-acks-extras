@@ -13,7 +13,7 @@
  * Every reader here reads what is held and starts no load, so a table not yet
  * loaded answers as an absent one. The battle map's updates and consoles load
  * the document as the `sizing` set (`battlemap/rule-sets.mjs`); a reader that
- * is not one awaits `ensureSizeTables`.
+ * is not one has its own document in hand.
  *
  * A cell is the page's own text. It prints a pair of squares, the first
  * arrangement being the one read, or a single figure for a body that fills at
@@ -32,7 +32,7 @@
  * answer is null and no figure stands in.
  */
 import { SQUARE_FEET } from "../lib/distance-units.mjs";
-import { citeOf, ensure, expectTables, getDoc, hasDoc, isMissingRow } from "../lib/tables.mjs";
+import { citeOf, expectTables, getDoc, hasDoc, isMissingRow } from "../lib/tables.mjs";
 import { positiveFigure } from "../lib/util.mjs";
 import { SIZES } from "./config.mjs";
 
@@ -68,14 +68,6 @@ export const HEIGHT_ROW = "height";
 /** The tables a token's size reads: the frontage cells and the square's worth in feet. */
 export const SIZING_TABLES = Object.freeze([SIZE_TABLE, SQUARE_TABLE]);
 
-/**
- * Load tables of `SIZE_DOC` before a read that must not see them missing:
- * the two a token's size reads, or the ones named (the bands' reader names
- * `BANDS_TABLE`). Never rejects.
- * @param {string[]} [tableIds]
- * @returns {Promise<void>}
- */
-export const ensureSizeTables = (tableIds = SIZING_TABLES) => ensure(SIZE_DOC, tableIds);
 
 const PAIR = /(\d+(?:\.\d+)?)\s*[×x]\s*(\d+(?:\.\d+)?)/i;
 const FRACTION = /(\d+)\s*\/\s*(\d+)/;

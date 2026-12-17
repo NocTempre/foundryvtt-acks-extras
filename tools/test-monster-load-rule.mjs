@@ -7,8 +7,8 @@
  * Run: npm test
  */
 import assert from "node:assert/strict";
-import { LOAD_DOC, loadRule, defaultScore, loadRuleCite, loadStanding } from "../scripts/lib/load-rule.mjs";
-import { PRIORITY, registerTable, resetTables } from "../scripts/lib/tables.mjs";
+import { LOAD_DOC, loadFigureFromTables, loadRule, defaultScore, loadRuleCite, loadStanding } from "../scripts/lib/load-rule.mjs";
+import { PRIORITY, registerTable, resetTables, setTableSource } from "../scripts/lib/tables.mjs";
 
 const register = (tables, priority = PRIORITY.WORLD) => registerTable({ id: LOAD_DOC, source: { pages: "XX 1" }, tables }, { priority });
 
@@ -45,6 +45,22 @@ register({ loadRule: { maxMultiple: 5, speedShare: 0.75 }, defaultScore: { score
 assert.deepEqual(loadRule(), { maxMultiple: 5, speedShare: 0.75 });
 assert.equal(defaultScore(), 11);
 assert.equal(loadRuleCite(), null, "an override has no page to point at");
+
+// The stored figure answers where the tables are not in hand: the figure keeper's value is what the tables hold.
+resetTables();
+register({ loadRule: { maxMultiple: 3, speedShare: 0.25 }, defaultScore: { score: 7 } });
+const stored = loadFigureFromTables();
+assert.deepEqual(stored, { maxMultiple: 3, speedShare: 0.25, score: 7, cite: "XX 1" });
+resetTables();
+setTableSource({ present: () => true, decoded: () => false });
+globalThis.game = { settings: { get: () => ({ value: stored }) } };
+assert.deepEqual(loadRule(), { maxMultiple: 3, speedShare: 0.25 }, "an undecoded document reads the stored figure");
+assert.equal(defaultScore(), 7);
+assert.equal(loadRuleCite(), "XX 1");
+globalThis.game = { settings: { get: () => ({}) } };
+assert.deepEqual(loadRule(), { maxMultiple: null, speedShare: null }, "a figure never stored reads as not imported");
+delete globalThis.game;
+setTableSource(null);
 
 // The standing of a load.
 assert.equal(loadStanding({ stone: 5, normal: 10, max: 30 }).state, "unencumbered");

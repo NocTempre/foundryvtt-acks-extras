@@ -27,7 +27,7 @@ import {
 } from "../rules/loyalty.mjs";
 import { optCite, optResultText, wageFallbackInHand } from "../rules/tables.mjs";
 import { henchmenSets, refuseQuiet, refuseSay, refuseStatus } from "../rules.mjs";
-import { ensure, inHand, optOrigin } from "../../lib/tables.mjs";
+import { optOrigin } from "../../lib/tables.mjs";
 import { levelMoraleBumps } from "../rules/wages.mjs";
 import { settleHirelingWage, wageTermsOf } from "../wage-figure.mjs";
 import { keepsLoyalty } from "../rules/service.mjs";
@@ -36,8 +36,6 @@ import { FLAG_GROUP_PAY } from "./hire-group.mjs";
 import { billedGroups, hiredUnitsOf, rosterOf } from "./service-tree.mjs";
 import { GROUP_ACTOR_TYPE as GROUP_TYPE } from "../../lib/group-logic.mjs";
 import { stackEach, unitWageTables } from "../unit-wage-figure.mjs";
-import { KIT_DOC } from "../../monsters/kits.mjs";
-import { ORGANISATION_DOC } from "../../monsters/organisation.mjs";
 import { sumEffectModifiers, hasEffectFlag } from "../effects.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import { transferCoin } from "../../lib/money.mjs";
@@ -562,20 +560,6 @@ function groupMonthlyWage(group) {
 }
 
 /**
- * Loads the documents a unit's wage falls back on (`bodyWage`'s `read`) and
- * answers whether they are in hand, so a bill never reads them blank while they
- * are pending. `importedKits` and `importedOrganisation` read their document
- * whole, so every table of it is loaded, not only the two the bill uses. Never
- * rejects.
- * @returns {Promise<boolean>}
- */
-async function ensureUnitWageTables() {
-  const docIds = [...new Set([KIT_DOC, ORGANISATION_DOC])];
-  await Promise.all(docIds.map((docId) => ensure(docId)));
-  return docIds.every((docId) => inHand(docId));
-}
-
-/**
  * Whether a wage clock last stopped at `last` has run a calendar month by
  * `currentTime`. A clock never started has not: the same epoch trap as
  * `dueHirelings`, and `enrollNewcomers` starts it.
@@ -628,7 +612,9 @@ function mayOweWages(employer, currentTime) {
  */
 async function billTablesInHand(employers, currentTime) {
   if (!wageFallbackInHand()) return false;
-  return employers.every((employer) => !unitsRunOf(employer, currentTime).length) || ensureUnitWageTables();
+  if (employers.every((employer) => !unitsRunOf(employer, currentTime).length)) return true;
+  await henchmenSets.unit.load();
+  return henchmenSets.unit.inHand();
 }
 
 /** Every entry a payday would bill `employer` at `currentTime`: hirelings, then units. */
