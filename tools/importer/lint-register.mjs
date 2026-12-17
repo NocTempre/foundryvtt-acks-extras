@@ -874,7 +874,8 @@ for (const dirent of fs.existsSync(REGISTER) ? fs.readdirSync(REGISTER, { withFi
       }
       if (seenIds.has(id)) err(`duplicate id ${id}`);
       seenIds.add(id);
-      rowShapes.set(id, { kind: e.kind, group: e.meta?.group ?? "" });
+      const group = typeof e.meta?.group === "string" ? e.meta.group : "";
+      rowShapes.set(id, { kind: e.kind, group });
       allRows.set(id, e);
       if (!kindIds.has(e.kind)) err(`${id}: unknown kind "${e.kind}"`);
       if (e.book !== bookId) err(`${id}: book "${e.book}" != directory "${bookId}"`);
@@ -882,6 +883,7 @@ for (const dirent of fs.existsSync(REGISTER) ? fs.readdirSync(REGISTER, { withFi
       if (!e.name) err(`${id}: name required`);
       // `meta.role` tags what a place is FOR and is read only off a location row;
       // a value outside the vocabulary would be carried and never acted on.
+      if (e.meta?.group !== undefined && e.meta.group !== null && typeof e.meta.group !== "string") err(`${id}: meta.group is a string`);
       if (e.meta?.role !== undefined) {
         if (e.kind !== "kind.location") err(`${id}: meta.role belongs on a location row only`);
         else if (!PLACE_ROLES.includes(e.meta.role)) err(`${id}: meta.role ${JSON.stringify(e.meta.role)} is not a place role (${PLACE_ROLES.join("|")})`);
@@ -1072,7 +1074,7 @@ for (const dirent of fs.existsSync(REGISTER) ? fs.readdirSync(REGISTER, { withFi
           }
         }
         if (e.anchor?.hash !== undefined && !PRINT_KEY.test(String(e.anchor.hash))) err(`${id}: anchor.hash must be a printKey (base-36)`);
-        if (e.kind === "kind.location" && (e.meta?.group ?? "").endsWith(" — Points of Interest") && number === undefined) {
+        if (e.kind === "kind.location" && group.endsWith(" — Points of Interest") && number === undefined) {
           err(`${id}: a keyed place in a "— Points of Interest" group anchors by number, never by its printed words`);
         }
         if (region?.kind === "site") for (const problem of siteProblems(e, bookId)) err(problem);
