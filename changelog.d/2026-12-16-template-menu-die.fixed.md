@@ -1,1 +1,0 @@
-- Generate on a template's sheet (Actors tab → a template actor → Generate) no longer picks a special ability from the menu as if its die had rolled 0 when the menu's die cannot be read: that attempt picks none, and the next is rolled.
