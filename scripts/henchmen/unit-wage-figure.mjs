@@ -2,10 +2,11 @@
 /**
  * The monthly wage of one living body of each stack of a hired unit, as the
  * group card stores it (`flags["acks-extras"].service.wage`, `{[stack.key]:
- * gp|null}`, null a stack with no figure read, which bills nothing). The unit's
- * bill, the group sheet's row line and the wage reminder read it, so none of
- * them reads a table. It is computed from the mercenary grid, the troop rows
- * and the beastman troop tables (`bodyWage`), written by the update that changes
+ * {each, ...}}`, `each` null a stack with no figure read, which bills nothing;
+ * a beastman troop line adds `base`, `extra` and the two pages the row's tip
+ * names). The unit's bill, the group sheet's row line and the wage reminder
+ * read it, so none of them reads a table. It is computed from the mercenary grid, the troop rows
+ * and the beastman troop tables (`bodyWageFigure`), written by the update that changes
  * a card's stacks, and recomputed on every card when a table it reads is written
  * (the figure keeper). A card the keeper has not reached holds none, and its
  * stacks' figures are read inside `peeking`.
@@ -26,12 +27,17 @@ import { importedKits } from "../monsters/kits.mjs";
 import { importedOrganisation } from "../monsters/organisation.mjs";
 import { henchmenSets } from "./rules.mjs";
 
-/** The beastman tables a stack's wage falls back on, as `troopWage` takes them. */
-export const unitWageTables = () => ({ troops: importedKits().troops, figures: importedOrganisation().organisation.figures });
+/** The beastman tables a stack's wage falls back on, as `troopWage` takes them, with the pages the row's tip names. */
+export const unitWageTables = () => {
+  const kits = importedKits();
+  const { figures, cite } = importedOrganisation().organisation;
+  return { troops: kits.troops, figures, cite: kits.troopsCite ?? null, eliteCite: cite ?? null };
+};
 
 /**
- * The monthly wage of one living body of a hired unit's `stack`, or null where
- * no figure is read, which bills nothing. The first figure read answers: the
+ * The monthly wage of one living body of a hired unit's `stack` as `{each}`
+ * (`each` null where no figure is read, which bills nothing), with a beastman
+ * troop line's `base`, `extra` and pages. The first figure read answers: the
  * mercenary grid's row of the stack's service type (`service.type`, RR 166-168),
  * the Human Troops row of that type (`troopRow`, RR 439), a generated beastman
  * stack's troop row with the elite addition for a special troop (`troopWage`,
@@ -41,36 +47,42 @@ export const unitWageTables = () => ({ troops: importedKits().troops, figures: i
  * regular wage in its place. `read` hands the beastman tables, read once for the
  * whole bill.
  */
-export function bodyWage(stack, read) {
+export function bodyWageFigure(stack, read) {
   const type = stack.service?.type;
-  if (type && kindOf(stack.service) !== "regular") return serviceFigures(stack.service)?.each ?? null;
+  if (type && kindOf(stack.service) !== "regular") return { each: serviceFigures(stack.service)?.each ?? null };
   const grid = (key) => (key ? mercenaryWage(key) : null);
   const gridWage = grid(type);
-  if (gridWage != null) return gridWage;
+  if (gridWage != null) return { each: gridWage };
   const rowWage = type ? troopRow({ type })?.wage ?? null : null;
-  if (rowWage != null) return rowWage;
-  const troop = troopWage(stack, read());
-  return troop ? troop.each : grid(stack.template?.label);
+  if (rowWage != null) return { each: rowWage };
+  const tables = read();
+  const troop = troopWage(stack, tables);
+  if (!troop) return { each: grid(stack.template?.label) ?? null };
+  return { each: troop.each, base: troop.base, extra: troop.extra, cite: tables.cite ?? null, eliteCite: tables.eliteCite ?? null };
 }
 
-/** The figure `card` stores for `stack`: a number, null where none was read, or undefined where nothing is stored for it. */
-const storedEach = (card, stack) => {
+/** The stored figure of `stack` on `card`, or undefined where nothing of this shape is stored for it (an older shape reads as nothing). */
+const storedFigure = (card, stack) => {
   const stored = card?.flags?.[MODULE_ID]?.service?.wage;
-  return stored && Object.hasOwn(stored, stack?.key) ? stored[stack.key] : undefined;
+  const figure = stored && Object.hasOwn(stored, stack?.key) ? stored[stack.key] : undefined;
+  return figure && typeof figure === "object" ? figure : undefined;
 };
 
 /**
- * The monthly wage of one living body of `stack` on `card`: the stored figure,
- * else (a card nothing has stored yet) the tables read inside `peeking`, which
- * answers null while they load. Null bills nothing.
+ * The wage figure of one living body of `stack` on `card`: the stored figure,
+ * else (a card nothing has stored yet) the tables read inside `peeking`.
  * @param {Actor} card the group card holding the stack
  * @param {object} stack
  * @param {() => object} [read] the beastman tables, memoised by a caller reading many stacks
- * @returns {number|null}
+ * @returns {{each: number|null, base?: number|null, extra?: number|null, cite?: string|null, eliteCite?: string|null}|null}
  */
+export function stackWage(card, stack, read = unitWageTables) {
+  return storedFigure(card, stack) ?? peeking(() => bodyWageFigure(stack, read));
+}
+
+/** The monthly wage of one living body of `stack` on `card` (`stackWage`'s `each`); null bills nothing. */
 export function stackEach(card, stack, read = unitWageTables) {
-  const stored = storedEach(card, stack);
-  return stored !== undefined ? stored : peeking(() => bodyWage(stack, read));
+  return stackWage(card, stack, read)?.each ?? null;
 }
 
 /** Whether a card is part of a hired unit: it has an employer, or sits inside a card that has. */
@@ -81,8 +93,8 @@ const hiredCard = (card) =>
 class UnitWageFigure extends StoredFigure {
   id = "unitWage";
 
-  /** Raised from 1 so the first `ready` of a world updated to this figure stores it on the cards it holds. */
-  version = 2;
+  /** Raised so the first `ready` of a world updated to this figure stores it on the cards it holds. */
+  version = 3;
 
   /** The mercenary grid, the human troop rows and their elite figures, and the beastman troops and elite addition. */
   tables = { wages: ["mercenaryWages", "veteranShare", "eliteTroops", "eliteMarines", "commonGear"], monsters: ["beastmanTroops", "beastmanOrganisation"] };
@@ -104,7 +116,7 @@ class UnitWageFigure extends StoredFigure {
     if (!stacks.length || !(hiredCard(card) || stacks.some((stack) => stack.service?.type))) return undefined;
     let tables = null;
     const read = () => (tables ??= unitWageTables());
-    return Object.fromEntries(stacks.map((stack) => [stack.key, bodyWage(stack, read) ?? null]));
+    return Object.fromEntries(stacks.map((stack) => [stack.key, bodyWageFigure(stack, read)]));
   }
 
   read(card) {
