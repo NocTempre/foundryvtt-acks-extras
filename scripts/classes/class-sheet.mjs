@@ -120,6 +120,7 @@ export default class ClassSheet extends RulesMixin(HandlebarsApplicationMixin(It
     },
     builder: {
       template: `modules/${MODULE_ID}/templates/classes/class-sheet-builder.hbs`,
+      // no-scroll: a part's classes, not a window's; the pane scrolls at its own root.
       classes: ["tab", "acks-extras-classes-tabpane", "acks-extras-classes-builder-part"],
       scrollable: [""],
     },
