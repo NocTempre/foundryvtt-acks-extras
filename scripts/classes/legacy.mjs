@@ -260,8 +260,8 @@ export function openLegacy(actor) {
  * read at the moment a button is pressed.
  */
 export class LegacyApp extends RulesMixin(HandlebarsApplicationMixin(ApplicationV2)) {
-  /** The rates the estate's settling shows are read from the experience set, loaded as the window opens; it writes nothing while opening. */
-  static RULE_SETS = [classesSets.experience];
+  /** The estate's fee reads the experience set; the ledger, the record form, the start and the will draw from stored data. */
+  static RULE_PARTS = { estate: [classesSets.experience] };
 
   /** @param {{actor: Actor}} options */
   constructor({ actor, ...options } = {}) {
@@ -274,17 +274,18 @@ export class LegacyApp extends RulesMixin(HandlebarsApplicationMixin(Application
     position: { width: 620, height: "auto" },
     window: { icon: "fa-solid fa-landmark", contentClasses: ["standard-form"], resizable: true },
     actions: {
-      record: LegacyApp.#onRecord,
+      ...classesSets.experience.actions({ record: LegacyApp.#onRecord, settleWill: LegacyApp.#onSettleWill }),
       deleteEntry: LegacyApp.#onDeleteEntry,
       start: LegacyApp.#onStart,
       saveWill: LegacyApp.#onSaveWill,
-      settleWill: LegacyApp.#onSettleWill,
       setPlayer: LegacyApp.#onSetPlayer,
     },
   };
 
   static PARTS = {
     body: { template: `modules/${MODULE_ID}/templates/classes/legacy.hbs` },
+    will: { template: `modules/${MODULE_ID}/templates/classes/legacy-will.hbs` },
+    estate: { template: `modules/${MODULE_ID}/templates/classes/legacy-estate.hbs` },
   };
 
   /** @override */
@@ -300,12 +301,10 @@ export class LegacyApp extends RulesMixin(HandlebarsApplicationMixin(Application
     const user = playerOf(actor);
     const ledger = ledgerOf(user);
     const totals = legacyTotals(ledger);
-    const rates = legacyRates();
     const priors = user
       ? game.actors.filter((a) => a.type === "character" && a.id !== actor.id && a.testUserPermission(user, "OWNER"))
       : [];
     const will = actor.getFlag(MODULE_ID, FLAG_WILL) ?? {};
-    const settle = rates.bankFee == null ? null : settleEstate(will.estateGp, rates.bankFee);
     // A GM names any non-GM user; an owner names one of the character's own owners.
     const namable = game.users.filter((u) => !u.isGM && (isGM || actor.testUserPermission(u, "OWNER")));
     return {
@@ -317,7 +316,6 @@ export class LegacyApp extends RulesMixin(HandlebarsApplicationMixin(Application
       actorName: actor.name,
       player: user ? { id: user.id, name: user.name } : null,
       players: namable.map((u) => ({ id: u.id, name: u.name, selected: u.id === user?.id })),
-      rates,
       fund: totals.fund,
       funerals: totals.funerals,
       entries: [...(ledger.entries ?? [])].reverse().map((e) => ({
@@ -334,8 +332,24 @@ export class LegacyApp extends RulesMixin(HandlebarsApplicationMixin(Application
         .filter((a) => a.type === "character" && a.id !== actor.id)
         .map((a) => ({ uuid: a.uuid, name: a.name, selected: a.uuid === will.heirUuid })),
       will: { estateGp: will.estateGp ?? 0, note: will.note ?? "", heirName: will.heirName ?? "", settled: will.settled ?? null },
-      settle,
     };
+  }
+
+  /**
+   * The estate's fee, once the experience document has settled; one that did not load says so where the hint would be.
+   * @override
+   * @param {string} partId
+   * @param {object} context
+   */
+  _prepareRulesPart(partId, context) {
+    if (partId !== "estate") return Promise.resolve(context);
+    const fee = legacyRates().bankFee;
+    const stored = this.actor.getFlag(MODULE_ID, FLAG_WILL) ?? {};
+    return Promise.resolve({
+      ...context,
+      partNotImported: context.rulesUnloaded?.length ? context.rulesNotImported : "",
+      settle: fee == null || stored.settled ? null : settleEstate(stored.estateGp, fee),
+    });
   }
 
   /** The value of the named control inside the pressed button's section. */

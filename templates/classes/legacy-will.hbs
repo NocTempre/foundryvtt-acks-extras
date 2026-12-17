@@ -1,0 +1,31 @@
+{{!-- The will (RR ch. 6, Experience), as a window part (scripts/classes/legacy.mjs). Drawn from the character's own flags; the fee on the estate is its own part, `legacy-estate.hbs`. --}}
+<div class="acks-extras-legacy__body">
+  <fieldset data-legacy-section>
+    <legend>{{localize "ACKS-CLASSES.legacy.willLegend"}}</legend>
+    {{#if will.settled}}
+    <p>{{localize "ACKS-CLASSES.legacy.settled" heir=will.settled.heirName net=will.settled.net fee=will.settled.fee}}</p>
+    {{else}}
+    <div class="form-group">
+      <label>{{localize "ACKS-CLASSES.legacy.heir"}}</label>
+      <div class="form-fields">
+        <select name="heir" {{#unless canWill}}disabled{{/unless}}>
+          <option value="">{{localize "ACKS-CLASSES.legacy.noHeir"}}</option>
+          {{#each heirs}}<option value="{{uuid}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>{{localize "ACKS-CLASSES.legacy.estate"}}</label>
+      <div class="form-fields"><input type="number" name="estate" min="0" step="1" value="{{will.estateGp}}" {{#unless canWill}}disabled{{/unless}}></div>
+    </div>
+    <div class="form-group">
+      <label>{{localize "ACKS-CLASSES.legacy.note"}}</label>
+      <div class="form-fields"><input type="text" name="willNote" value="{{will.note}}" {{#unless canWill}}disabled{{/unless}}></div>
+    </div>
+    <div class="form-fields">
+      {{#if canWill}}<button type="button" data-action="saveWill"><i class="fa-solid fa-scroll" inert></i> {{localize "ACKS-CLASSES.legacy.saveWill"}}</button>{{/if}}
+      {{#if isGM}}<button type="button" data-action="settleWill" {{#unless will.heirName}}disabled{{/unless}}><i class="fa-solid fa-building-columns" inert></i> {{localize "ACKS-CLASSES.legacy.settleWill"}}</button>{{/if}}
+    </div>
+    {{/if}}
+  </fieldset>
+</div>

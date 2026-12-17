@@ -94,34 +94,4 @@
     {{/if}}
   </fieldset>
   {{/if}}
-
-  <fieldset data-legacy-section>
-    <legend>{{localize "ACKS-CLASSES.legacy.willLegend"}}</legend>
-    {{#if will.settled}}
-    <p>{{localize "ACKS-CLASSES.legacy.settled" heir=will.settled.heirName net=will.settled.net fee=will.settled.fee}}</p>
-    {{else}}
-    <div class="form-group">
-      <label>{{localize "ACKS-CLASSES.legacy.heir"}}</label>
-      <div class="form-fields">
-        <select name="heir" {{#unless canWill}}disabled{{/unless}}>
-          <option value="">{{localize "ACKS-CLASSES.legacy.noHeir"}}</option>
-          {{#each heirs}}<option value="{{uuid}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
-        </select>
-      </div>
-    </div>
-    <div class="form-group">
-      <label>{{localize "ACKS-CLASSES.legacy.estate"}}</label>
-      <div class="form-fields"><input type="number" name="estate" min="0" step="1" value="{{will.estateGp}}" {{#unless canWill}}disabled{{/unless}}></div>
-      {{#if settle}}<p class="hint">{{localize "ACKS-CLASSES.legacy.estateHint" fee=settle.fee net=settle.net}}</p>{{/if}}
-    </div>
-    <div class="form-group">
-      <label>{{localize "ACKS-CLASSES.legacy.note"}}</label>
-      <div class="form-fields"><input type="text" name="willNote" value="{{will.note}}" {{#unless canWill}}disabled{{/unless}}></div>
-    </div>
-    <div class="form-fields">
-      {{#if canWill}}<button type="button" data-action="saveWill"><i class="fa-solid fa-scroll" inert></i> {{localize "ACKS-CLASSES.legacy.saveWill"}}</button>{{/if}}
-      {{#if isGM}}<button type="button" data-action="settleWill" {{#unless will.heirName}}disabled{{/unless}}><i class="fa-solid fa-building-columns" inert></i> {{localize "ACKS-CLASSES.legacy.settleWill"}}</button>{{/if}}
-    </div>
-    {{/if}}
-  </fieldset>
 </div>
