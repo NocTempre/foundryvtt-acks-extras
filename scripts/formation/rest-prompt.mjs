@@ -26,6 +26,9 @@ import { memberBlock } from "./turn-plan-logic.mjs";
 import { lockPlanAsJudge, planNote, planRefusal, reasonText, readPlan, resolvePlanTurn, activityLabel } from "./turn-plan.mjs";
 import { REST_KEY } from "../lib/turn-activities.mjs";
 import { requestPartyAction } from "./player-requests.mjs";
+import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
+import { RenderMemo } from "../lib/rules/render-memo.mjs";
+import { partFailed } from "../lib/rules/part-failed.mjs";
 import { citeOf, onTablesChanged, peeking } from "../lib/tables.mjs";
 import { executeAsGM, registerHandler, writerElsewhere } from "../lib/sockets.mjs";
 import { atTypeScale, makeLoc } from "../lib/util.mjs";
@@ -121,7 +124,7 @@ const lockAsJudge = formationSets.party.command(async (formation, actorIds, turn
  * The rest prompt of one party on one client. One window stands per party. The
  * body is its own scroller over a pinned footer, so Rest never scrolls away.
  */
-export class RestPromptApp extends HandlebarsApplicationMixin(ApplicationV2) {
+export class RestPromptApp extends RulesMixin(HandlebarsApplicationMixin(ApplicationV2)) {
   #formationId;
 
   /** The interval and the turn this prompt was opened for. */
@@ -162,6 +165,15 @@ export class RestPromptApp extends HandlebarsApplicationMixin(ApplicationV2) {
     body: { template: `modules/${MODULE_ID}/templates/formation/rest-prompt.hbs`, scrollable: [""] },
     footer: { template: `modules/${MODULE_ID}/templates/formation/rest-prompt-footer.hbs` },
   };
+
+  /** The rows and the interval read the party's figures: both parts wait on them and fill together. */
+  static RULE_PARTS = {
+    body: [formationSets.party],
+    footer: [formationSets.party],
+  };
+
+  /** The figures both parts draw from, built once for a render. */
+  #figures = new RenderMemo();
 
   get formation() {
     return getFormation(this.#formationId);
@@ -232,8 +244,17 @@ export class RestPromptApp extends HandlebarsApplicationMixin(ApplicationV2) {
     return rows;
   }
 
-  async _prepareContext() {
-    await formationSets.party.load();
+  /**
+   * Build a part whose figures have landed, or say its load failed.
+   * @override
+   */
+  async _prepareRulesPart(partId, context) {
+    if (partFailed(this._ruleParts()[partId], context)) return Object.assign(context, { partNotImported: context.rulesNotImported });
+    return Object.assign(context, await this._rulesShared(this.#figures, () => this.#readFigures()));
+  }
+
+  /** What the body and the footer draw: the rows and the interval, read from the party's tables. */
+  #readFigures() {
     const formation = this.formation;
     const judge = game.user.isGM;
     const clock = formation?.clock ?? {};
