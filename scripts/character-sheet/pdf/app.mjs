@@ -26,6 +26,7 @@ import { clean } from "./parse.mjs";
 import { sizeKeyOfText } from "../vitals-form.mjs";
 import { SHEET_BOOK, blankSheet } from "./blank.mjs";
 import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
+import { characterSheetSets, refuseThrow } from "../rules.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 const loc = makeLoc(LANG);
@@ -275,6 +276,8 @@ export class SheetPdfApp extends HandlebarsApplicationMixin(ApplicationV2) {
     this.#busy = true;
     await this.render({ parts: ["footer"] });
     try {
+      await characterSheetSets.aging.load();
+      if (!characterSheetSets.aging.inHand()) refuseThrow({ docIds: characterSheetSets.aging.missing() });
       this.#report = await importSheet({ actor: this.#actor, values: this.#read.values, createHenchmen: this.#createHenchmen, writeDomain: this.#writeDomain });
       this.#kept.clear();
       this.#actor = this.#report.actor;

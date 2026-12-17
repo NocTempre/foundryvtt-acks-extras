@@ -36,6 +36,7 @@ import {
 } from "./monster.mjs";
 import { laddersForEntry, liftBookSpells, abilitySurfaceIndex } from "./classes.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
+import { characterSheetSets, refuseThrow } from "../../character-sheet/rules.mjs";
 
 /**
  * Run a list of entry ids through importOne with a progress bar, at most
@@ -468,6 +469,8 @@ async function importCharacter(bookId, id, folderId, node, found) {
   // cookbook supplies is imported first; what nothing supplies is reported
   // below as unmatched.
   await resolveAbilities(facts ? facts.proficiencies.map(abilityLabel) : [...(sl.proficiencies ?? []), ...(sl.classProficiencies ?? [])]);
+  await characterSheetSets.aging.load();
+  if (!characterSheetSets.aging.inHand()) refuseThrow({ docIds: characterSheetSets.aging.missing() });
   const report = await importSheet({ actor, values, writeDomain: false, unattended: true, record: false, fixedAwards: true });
   // What the sheet import granted is the import's own, stamped so a repair can
   // tell it from an item a Judge gave the character.

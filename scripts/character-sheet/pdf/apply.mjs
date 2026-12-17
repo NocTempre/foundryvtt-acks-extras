@@ -57,7 +57,6 @@ import { ADVENTURING_KEYS, COIN_KEYS, MOVE_KEYS, SAVE_BOOK_KEYS, SCORE_KEYS, bui
 import { COIN_METALS, answerGear, classUnbound, coinsHeld, isCoinOf, matchAbility, matchClass, matchHenchman, matchLanguage, matchReady, matchSpell, ownedCopies, ownedNamed, ownedWeapon } from "./match.mjs";
 import { notesBlock, replaceNotesBlock } from "./notes.mjs";
 import { storedScoreFor, writeAgeEffect } from "../age-effect.mjs";
-import { characterSheetSets, refuseThrow } from "../rules.mjs";
 
 const loc = makeLoc(LANG);
 
@@ -754,7 +753,7 @@ async function landDomain(character, plan, report, { writeDomain, previous }) {
  * @returns {Promise<object>} the report: `{actor, created, written, checks, unmatched, notes, henchmen, granted, domain, hands}`,
  *   with `noted` (the notes rows besides the unmatched) when `record` is false
  */
-async function importSheetNow({ actor = null, values, createHenchmen = false, writeDomain = true, unattended = false, record = true, fixedAwards = false } = {}) {
+export async function importSheet({ actor = null, values, createHenchmen = false, writeDomain = true, unattended = false, record = true, fixedAwards = false } = {}) {
   await matchReady();
   const plan = buildPlan(values);
   let target = actor;
@@ -841,9 +840,6 @@ async function importSheetNow({ actor = null, values, createHenchmen = false, wr
   }
   return report;
 }
-
-/** `importSheetNow` behind the `aging` set's load; unloaded, it throws before anything is written. */
-export const importSheet = characterSheetSets.aging.command(importSheetNow, { refuse: refuseThrow });
 
 /** Write the sheet's value over the one in force, for a check the reader chose to keep. */
 export async function keepSheetValue(actor, { path, value } = {}) {
