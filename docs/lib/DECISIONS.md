@@ -5412,7 +5412,7 @@ The owner: "The point of the ratchet is when encountered, that's when to do the 
 
 Rejected: storing the sea speeds on the vessel (the vessel sheet is a console and every other reader is a command, `20261211-rule-tables-entry-load-architect-report.md` §6); `weather` in `stock` (`surveyHex` is reached from the party sheet, a press and a search, never from the stocking dialog); a wrapper on `writeStructureDamage` (a load and a refusal path for a write that reads nothing). **Cost:** a trade, a venture's hold list or the gate's quote loads the small voyages document beside its own; a party command loads two documents more; a world must re-import to move both documents out of the setting.
 
-## 2026-12-16 — R11 light and senses: the codecs are catalog rows, each document is stored at rest as a world figure, and `light` and `senses` refuse — SUPERSEDED IN PART 2026-12-16, IN PART 2026-12-17
+## 2026-12-16 — R11 light and senses: the codecs are catalog rows, each document is stored at rest as a world figure, and `light` and `senses` refuse — SUPERSEDED IN PART 2026-12-16
 
 The owner: "The point of the ratchet is when encountered, that's when to do the work"; "a calculator that demands on load is not sequencing correctly". Example: a token that moves reads each light kind's stored reach and the stored sense reaches, and a seat that opens no scene, no sheet and no strike holds neither document. Supersedes in part, with the new evidence below:
 
@@ -5543,14 +5543,13 @@ The owner, 2026-12-17, on how a raw grid row is stored: "5) neither, want B with
 
 **Cost.** A blank reads back absent where the page read it as null in 20 tables (an empty record where a rate did not read); no reader of those tests `=== null` (the class builder's slot grids read `?? null`, the search ladder `numOrNull`, and the domain tables have no reader but a test), and one that did would see `undefined`. A table in the world before this change is not carried (nothing repairs what an earlier version wrote): Import Everything writes the new tables. 427 column keys gain a label in `lang/en.json`.
 
-## 2026-12-17 — Six world figures retire: the instance stores what its reader needs, and a command or a window loads what it reads
+## 2026-12-17 — World figures retire to their instances: the instance stores what its reader needs, and a command or a window loads what it reads
 
 The owner, 2026-12-17: "6) B, world data doesn't need a 2nd cache, only instances like actor stats"; "7) A, instances cache their static game values"; "The instantiation on actors is cached, the creation tool should load on demand (any tooling that is not likely to be used multiple times by certain characters or at least once by every character per session should lazy load)"; "5) A" (all twelve world figures retire, chosen after being told they are world settings and not stored on actors); "The objects in the game world should be stable at rest. They call the tables as needed for updates."; "4) A, but still need safe when blank behavior (since user could delete values)". Example: a party actor stores its column's frontage and its rest interval, so the column draw of that party reads the actor and no table, and a world that holds no imported figure still draws the column unspaced.
 
-Supersedes in part, with the new evidence: **the owner's 2026-12-17 answers above, given after the figures were shown to be world settings that no document carries.** Each entry below was under seven days old.
+Supersedes in part, with the new evidence: **the owner's 2026-12-17 answers above, given after the figures were shown to be world settings that no document carries.** Each entry below was under seven days old. Four of the six figures of the design retire in this change; `lightKinds` and `senseReach` (a carried light's entry storing its own radii, a token storing core's own light, sight and detection) are not built, and their entry, lib 2026-12-16 "R11 light and senses", stands.
 
 - lib 2026-12-11 R4b: `formationAtRest` and `expeditionAtRest` (and their two settings) retire. The frontage figures, the rest interval and the ancillary hours are stored on the party actor.
-- lib 2026-12-16 R11 light and senses: `lightKinds` and `senseReach` retire. A carried light's entry stores its own radii, and a token stores core's own light, sight and detection.
 - lib 2026-12-16 R11 throws, carrying and disguise, the throws part only: `throwEdges` retires. `throws` is a rules set that `rollThrow` and the relay entries load. The carrying, disguise and resistance figures stand until their own slice.
 - monsters 2026-12-17: `monsterAtRest` retires. A monster actor stores its load rule; the default score is read by the window that holds the `monsters` document.
 
