@@ -72,8 +72,8 @@ export const variantChoices = () => variantList().map((v) => ({ key: v.key, labe
  * @returns {{key: string, label: string}[]}
  */
 export function offeredVariants() {
-  const stored = storedWorldFigure(CHARGEN_METHODS_FIGURE);
-  if (stored) return Array.isArray(stored["methods"]) ? stored["methods"] : [];
+  const stored = /** @type {{methods?: {key: string, label: string}[]} | null} */ (storedWorldFigure(CHARGEN_METHODS_FIGURE));
+  if (stored) return stored.methods ?? [];
   return inHand(CHARGEN_DOC, ["variants"]) ? variantChoices() : [];
 }
 

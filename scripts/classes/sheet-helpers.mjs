@@ -92,7 +92,7 @@ export function rowActions(defaultsOf, ready) {
       const path = target.dataset.array;
       if (!path) return;
       await this.submit();
-      await ready?.(path);
+      await ready?.(String(path));
       const sys = this.item.system;
       const defaults = defaultsOf();
       const make = defaults[path] ?? defaults[path.replaceAll(/\.\d+\./g, ".N.")];

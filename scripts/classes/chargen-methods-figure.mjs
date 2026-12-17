@@ -38,7 +38,15 @@ class ChargenMethodsFigure extends WorldFigure {
 
   /** @override */
   install() {
-    settingStore().register(MODULE_ID, SETTING_CHARGEN_METHODS, { scope: "world", config: false, type: Object, default: {}, onChange: () => syncMethodChoices() });
+    settingStore().register(MODULE_ID, SETTING_CHARGEN_METHODS, {
+      scope: "world",
+      config: false,
+      type: Object,
+      default: {},
+      onChange: () => {
+        syncMethodChoices();
+      },
+    });
   }
 
   /** @override */
