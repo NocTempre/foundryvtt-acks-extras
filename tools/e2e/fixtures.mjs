@@ -26,12 +26,13 @@ const ALLOWED = new Set();
 /** A seat's load, with the time its page is given to settle. */
 const SEAT_MS = 300_000;
 
-/** Put a page as a test finds it: no window open, no token controlled, true dice, and the cards that stand counted as seen. */
+/** Put a page as a test finds it: no window open, no token controlled, the scene navigation collapsed (its open list covers the canvas's top left), true dice, and the cards that stand counted as seen. */
 const reset = (page) => page.evaluate(async () => {
   const windows = [...foundry.applications.instances.values()].filter((app) => app.hasFrame);
   for (const app of [...windows, ...Object.values(ui.windows)]) try { await app.close({ animate: false }); } catch { /* one that refuses stays, and the test says so */ }
   ui.notifications.clear();
   canvas.tokens?.releaseAll();
+  document.querySelector('#scene-navigation.expanded [data-action="toggleExpand"]')?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
   if (globalThis.__acksUniform) CONFIG.Dice.randomUniform = globalThis.__acksUniform;
   globalThis.__acksSeen = new Set(game.messages.keys());
 });
