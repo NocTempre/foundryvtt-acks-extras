@@ -33,6 +33,7 @@ const { switchCost, switchCostSource, switchWaivers, waiverEntitlement, WAIVER_A
 const { CONSUMED_TARGETS } = await import("../scripts/lib/typed-modifiers.mjs");
 const { LOCATABLE_FIELDS, materializeEffects } = await import("../scripts/importer/executor.mjs");
 const { RULEDATA_DOC } = await import("../scripts/equipment/overlays/scavenged.mjs");
+const { gearRulesTableFigure } = await import("../scripts/equipment/gear-rules-figure.mjs");
 const { registerTable, unregisterTable, PRIORITY } = await import("../scripts/lib/tables.mjs");
 const { TABLE_EXTRACTIONS } = await import("../scripts/importer/table-extractions.mjs");
 
@@ -42,18 +43,20 @@ const check = (label, cond) => {
   pass++;
 };
 
+/** A character carrying the gear stamp the tables hold now, as the figure keeper stores it. */
+const gearHolder = () => ({ type: "character", flags: { "acks-extras": { gearRules: gearRulesTableFigure() } } });
 const put = (priority, doc) => registerTable({ id: RULEDATA_DOC, ...doc }, { priority, source: "test" });
 const clear = () => unregisterTable(RULEDATA_DOC);
-const costs = () => Object.fromEntries(SWITCH_STEPS.map((s) => [s, switchCost(s)]));
+const costs = () => Object.fromEntries(SWITCH_STEPS.map((s) => [s, switchCost(s, gearHolder())]));
 
 check("the table's steps are the ones the design names, the sheathe step among them", SWITCH_STEPS.join() === "sheatheDraw,sheathe,drop,pickUp,readyShield" && SWITCH_TABLE === "weaponSwitch");
 
 // Nothing imported: every step blank, and the source is the reference this feature ships.
 clear();
-check("with no document registered every step answers null and nothing throws", SWITCH_STEPS.every((s) => switchCost(s) === null));
-check("with nothing imported the source is the shipped page reference alone", JSON.stringify(switchCostSource()) === '{"cite":"ACKS-EQUIPMENT.weaponSwitch.cite"}');
+check("with no document registered every step answers null and nothing throws", SWITCH_STEPS.every((s) => switchCost(s, gearHolder()) === null));
+check("with nothing imported the source is the shipped page reference alone", JSON.stringify(switchCostSource(gearHolder())) === '{"cite":"ACKS-EQUIPMENT.weaponSwitch.cite"}');
 put(PRIORITY.WORLD, { tables: { other: { x: 1 } } });
-check("a document without the table answers null for every step", SWITCH_STEPS.every((s) => switchCost(s) === null));
+check("a document without the table answers null for every step", SWITCH_STEPS.every((s) => switchCost(s, gearHolder()) === null));
 clear();
 
 // An import, both ways round so each step is seen answering each id.
@@ -61,23 +64,23 @@ const A = { sheatheDraw: "free", drop: "action", pickUp: "action", readyShield: 
 const B = { sheatheDraw: "action", drop: "free", pickUp: "free", readyShield: "action" };
 for (const table of [A, B]) {
   put(PRIORITY.WORLD, { tables: { [SWITCH_TABLE]: table }, cites: { [SWITCH_TABLE]: "XX p. 7" } });
-  check(`each read step answers the id the table holds (${JSON.stringify(table)})`, Object.entries(table).every(([step, id]) => switchCost(step) === id));
-  check("a step no read fills answers null, and so does a step that is no entry of the table", switchCost("sheathe") === null && switchCost("draw") === null && switchCost("nonsense") === null);
+  check(`each read step answers the id the table holds (${JSON.stringify(table)})`, Object.entries(table).every(([step, id]) => switchCost(step, gearHolder()) === id));
+  check("a step no read fills answers null, and so does a step that is no entry of the table", switchCost("sheathe", gearHolder()) === null && switchCost("draw", gearHolder()) === null && switchCost("nonsense", gearHolder()) === null);
   clear();
 }
 put(PRIORITY.WORLD, { tables: { [SWITCH_TABLE]: A }, cites: { [SWITCH_TABLE]: "XX p. 7" } });
-check("the source names the page the import recorded", JSON.stringify(switchCostSource()) === '{"cite":"XX p. 7"}');
+check("the source names the page the import recorded", JSON.stringify(switchCostSource(gearHolder())) === '{"cite":"XX p. 7"}');
 clear();
 put(PRIORITY.WORLD, { tables: { [SWITCH_TABLE]: A }, source: { pages: "XX 8" } });
-check("without a per-table cite the document's own pages stand", switchCostSource().cite === "XX 8");
+check("without a per-table cite the document's own pages stand", switchCostSource(gearHolder()).cite === "XX 8");
 clear();
 
 // A Judge's override replaces the table whole, and may carry the step no import fills.
 put(PRIORITY.WORLD, { tables: { [SWITCH_TABLE]: A }, cites: { [SWITCH_TABLE]: "XX p. 7" } });
 put(PRIORITY.OVERRIDE, { tables: { [SWITCH_TABLE]: { sheathe: "free", sheatheDraw: "action" } } });
-check("an override's sheathe step reads like any other", switchCost("sheathe") === "free" && switchCost("sheatheDraw") === "action");
-check("an override replaces the table whole: a step it omits answers null, not the import's", switchCost("drop") === null && switchCost("pickUp") === null);
-check("the source is the Judge's hand while an override holds the table", JSON.stringify(switchCostSource()) === '{"judge":true}');
+check("an override's sheathe step reads like any other", switchCost("sheathe", gearHolder()) === "free" && switchCost("sheatheDraw", gearHolder()) === "action");
+check("an override replaces the table whole: a step it omits answers null, not the import's", switchCost("drop", gearHolder()) === null && switchCost("pickUp", gearHolder()) === null);
+check("the source is the Judge's hand while an override holds the table", JSON.stringify(switchCostSource(gearHolder())) === '{"judge":true}');
 clear();
 
 // Whatever is not an id is no cost.

@@ -374,7 +374,7 @@ Qualifies 2026-08-29 "the 1st-level hit-die floor is imported, and defaults to n
 
 **Cost.** The method choices are as old as the keeper's last pass: a Judge's override of `variants` shows in Game Settings once the figure is stored. A cold seat lists only the printed method until the first lowest-GM `ready` after an update has stored the figure. Re-import with Import Everything moves the tables; a Ruledata Browser override of one of them is not carried.
 
-## 2026-12-17 — R11 class builder: the engine tables and the armour limits are catalog rows, the builder panel and its press load at their entries, and `acks.classBuilder` does not refuse yet
+## 2026-12-17 — R11 class builder: the engine tables and the armour limits are catalog rows, the builder panel and its press load at their entries, and `acks.classBuilder` does not refuse yet — SUPERSEDED IN PART 2026-12-17 (its "The flip" bullet: `thiefLimits` is a member of the gear rules world figure)
 
 Qualifies the builder's reading of its document as written in `scripts/classes/builder.mjs` (a synchronous `getDoc` at render), and 2026-12-15 lib "A rules table loads at an update's entry" for this document. The new evidence: R11 gives the document a codec, which moves the six assembled tables and `thiefLimits` out of the `importedTables` setting into the rules compendium, so a reader that did not load them reads blank on a cold seat. R9 equipment had already named the document in its `loadout` set, which is why the flip no longer waits.
 

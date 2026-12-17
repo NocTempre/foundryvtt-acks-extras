@@ -97,7 +97,7 @@ function unarmedRowParts(actor) {
   const canClear = source === "character" && Boolean(actor.canUserModify?.(game.user, "update"));
   const tips = {
     character: () => eq("markTip", { name: actor.name }) + (canClear ? eq("clearTip") : ""),
-    import: () => eq("world", { page: unarmedDieCite() ?? "" }),
+    import: () => eq("world", { page: unarmedDieCite(actor) ?? "" }),
     override: () => eq("override"),
   };
   return {

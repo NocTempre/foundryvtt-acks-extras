@@ -24,7 +24,7 @@ import { armourCeiling } from "./proficiency.mjs";
 import { ITEM_TYPE, slug } from "../lib/vocab.mjs";
 import { BUILDER_DOC_ID } from "../classes/builder-logic.mjs";
 import { isOverridden } from "../lib/tables.mjs";
-import { THIEF_LIMITS_TABLE, gearCite, gearRule } from "./gear-rules-figure.mjs";
+import { THIEF_LIMITS_TABLE, gearCite, gearRule, thiefLimitsTableFigure } from "./gear-rules-figure.mjs";
 
 export { THIEF_LIMITS_TABLE };
 
@@ -105,22 +105,24 @@ export function parseArmourLimits(table) {
   return { names, armourMax, noShield };
 }
 
-/** The merged `thiefLimits` table (an override beats the import): the table where it is in hand, else the gear figure's stored one, else null. */
-function limitsTable() {
-  return gearRule("thiefLimits");
-}
+/**
+ * The parsed limits the holder's actor stores (an override beats the import), or null until a table is imported.
+ * @param {unknown} holder an actor, or an item, which reads its owner's stamp
+ */
+const armourLimitsOf = (holder) => parseArmourLimits(gearRule("thiefLimits", holder));
 
-/** The parsed limits the registry holds now, or null until a table is imported. */
-export const armourLimitsOf = () => parseArmourLimits(limitsTable());
+/** The parsed limits the registry holds now, or null until a table is imported: for a caller that loaded the table (the importer). */
+export const armourLimitsTableFigure = () => parseArmourLimits(thiefLimitsTableFigure());
 
 /**
  * Where the limits came from, at render: `{judge: true}` where the Judge's own
  * edit holds the table, `{cite}` where the import recorded the page it read,
  * or null where neither is so.
+ * @param {unknown} holder an actor, or an item, which reads its owner's stamp
  */
-export function armourLimitSource() {
+export function armourLimitSource(holder) {
   if (isOverridden(BUILDER_DOC_ID, THIEF_LIMITS_TABLE)) return { judge: true };
-  const cite = gearCite(THIEF_LIMITS_TABLE);
+  const cite = gearCite(THIEF_LIMITS_TABLE, holder);
   return cite ? { cite } : null;
 }
 
@@ -139,11 +141,12 @@ const statesOwnFigures = (gate) => Boolean(gate?.armourMax);
  * The figures a limit row applies: its own where it states any, else the
  * imported table's. Both are empty until something supplies them.
  * @param {{armourMax?: string, noShield?: boolean|null}} [gate]
+ * @param {unknown} holder the actor whose stored limits answer for a row that states none
  * @returns {{armourMax: string, noShield: boolean|null}}
  */
-export function resolveArmourGate(gate) {
+export function resolveArmourGate(gate, holder) {
   if (statesOwnFigures(gate)) return { armourMax: gate.armourMax, noShield: gate.noShield ?? null };
-  const read = armourLimitsOf();
+  const read = armourLimitsOf(holder);
   return { armourMax: read?.armourMax ?? "", noShield: read?.noShield ?? null };
 }
 
@@ -153,9 +156,13 @@ export const importedLimitRow = () => ({ type: "limitation", condition: LIMIT_CO
 /** Whether a cookbook id is a skill's. */
 export const isSkillId = (id) => String(id ?? "").startsWith("def.skill.");
 
-/** Whether a printed skill name is one the imported table restricts. */
-export function limitsSkill(name, limits = armourLimitsOf()) {
-  const key = slug(String(name ?? "").replace(/\([^)]*\)\s*$/, ""));
+/**
+ * Whether a printed skill name is one the parsed limits restrict.
+ * @param {unknown} name a printed skill name
+ * @param {ReturnType<typeof parseArmourLimits>} limits
+ */
+export function limitsSkill(name, limits) {
+  const key = slug((typeof name === "string" ? name : "").replace(/\([^)]*\)\s*$/, ""));
   return Boolean(key) && Boolean(limits?.names.some((n) => slug(n) === key));
 }
 
@@ -180,7 +187,7 @@ export function withImportedLimit(effects, restricted) {
  * @returns {object[]}
  */
 export function limitRowsFor(name, id) {
-  return isSkillId(id) && limitsSkill(name) ? [importedLimitRow()] : [];
+  return isSkillId(id) && limitsSkill(name, armourLimitsTableFigure()) ? [importedLimitRow()] : [];
 }
 
 /**
@@ -200,7 +207,7 @@ export function armourLimitedAbilities(actor, loadout) {
     const extras = item.getFlag?.(MODULE_ID, "extras") ?? item.flags?.[MODULE_ID]?.extras;
     const rows = Array.isArray(extras?.effects) ? extras.effects.filter(isArmourLimitRow) : [];
     for (const row of rows) {
-      const verdict = armourCeiling(loadout, resolveArmourGate(row.gate));
+      const verdict = armourCeiling(loadout, resolveArmourGate(row.gate, actor));
       if (verdict === true) blocked.add(item.name);
       else if (verdict === null) undecided.add(item.name);
     }

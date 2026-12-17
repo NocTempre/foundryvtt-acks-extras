@@ -128,9 +128,10 @@ function buildWeaponSetStrip(actor) {
  * on abilities were read from: the import's page or the Judge's own edit; with
  * neither, the page reference the field ships in its lang string, alone.
  * Composed at render, so text rather than a lang key.
+ * @param {Actor} actor the character whose stamp names the page
  */
-export function armourSourceTip() {
-  const source = armourLimitSource();
+export function armourSourceTip(actor) {
+  const source = armourLimitSource(actor);
   if (source?.judge) return game.i18n.localize("ACKS-EQUIPMENT.wear.armourSourceJudge");
   if (source?.cite) return game.i18n.format("ACKS-EQUIPMENT.wear.armourSourceCite", { cite: source.cite });
   return game.i18n.localize("ACKS-EQUIPMENT.wear.armourSourcePage");
@@ -157,7 +158,7 @@ function buildWornSection(actor, tab, loadout) {
       style: wearLabel(`style.${loadout.activeStyle}`),
     }) + (held ? ` · ${held}` : "") + style,
   );
-  status.dataset.tooltipText = armourSourceTip();
+  status.dataset.tooltipText = armourSourceTip(actor);
   head.append(status);
   const limits = loadout.armourLimits ?? { blocked: [], undecided: [] };
   if (limits.blocked.length) {

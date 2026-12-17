@@ -33,10 +33,11 @@ export const HELM_TABLE = GEAR_TABLES.helm;
  * The heavy helmet's modifiers as the Judge's import holds them: to surprise
  * rolls, to Listening throws, and to the Mortal Wounds roll. A figure not yet
  * imported is null, and nothing applies in its place.
+ * @param {unknown} holder the actor (or its item) whose stamp it reads
  * @returns {{surprise: number|null, listening: number|null, mortalWounds: number|null}}
  */
-export function helmFigures() {
-  return gearRule("helm") ?? { surprise: null, listening: null, mortalWounds: null };
+export function helmFigures(holder) {
+  return gearRule("helm", holder) ?? { surprise: null, listening: null, mortalWounds: null };
 }
 
 /** Name patterns that read as an enclosing (face-covering) helmet. */

@@ -141,7 +141,7 @@ function tagsOf(item, { gm }) {
  */
 function finesseUndecidedTip(actor, profile, loadout) {
   const pages = [];
-  if (!finesseSizesImported()) pages.push(loc("itemSheet.grant.finessePage"));
+  if (!finesseSizesImported(actor)) pages.push(loc("itemSheet.grant.finessePage"));
   if (profile.size == null || (Boolean(loadout) && !weaponProficiencyDecided(actor, profile))) pages.push(game.i18n.localize("ACKS-EQUIPMENT.props.weaponGridPage"));
   return pages.join(" · ");
 }
@@ -181,7 +181,7 @@ function inheritedGrants(item, actor) {
     // describing a throw the roll does not make.
     const finesse = Boolean(loadout) && game.settings.get(MODULE_ID, SETTINGS.ROLL_AUTOMATION)
       && !loadout.nonProficientUse && !usingNonProfWeapon && dex > str
-      && finesseTakes(profile.size) !== false && hasEffectFlag(actor, EFFECT_DOMAINS.FINESSE);
+      && finesseTakes(profile.size, actor) !== false && hasEffectFlag(actor, EFFECT_DOMAINS.FINESSE);
     // A figure the gate could not decide is taken as no refusal, and the row's
     // tooltip names the page each such figure is printed on.
     if (finesse && dex) out.push({ label: loc("itemSheet.grant.dexterity", { n: scores.dex?.value ?? "" }), detail: `${signed(dex)} ${loc("itemSheet.grant.attackMelee")}`, src: loc("itemSheet.src.attribute"), tip: finesseUndecidedTip(actor, profile, loadout) });

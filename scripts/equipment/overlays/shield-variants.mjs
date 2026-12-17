@@ -57,23 +57,28 @@ export const VARIANTS_TABLE = GEAR_TABLES.forms;
  * imported or the figure not yet stored (`gear-rules-figure.mjs`). A key a row
  * of the table holds is a form a shield can be set to; a row that did not read
  * (`__missing`) is no form. Read at rest: no load starts.
+ * @param {unknown} holder the actor (or the shield item) whose stamp holds the forms
  */
-export function shieldVariants() {
-  return gearRule("forms");
+export function shieldVariants(holder) {
+  return gearRule("forms", holder);
 }
 
-/** The form keys the table holds, in its order; empty with nothing imported. */
-export const shieldVariantKeys = () => Object.keys(shieldVariants() ?? {});
+/**
+ * The form keys the holder's stamp holds, in its order; empty with nothing imported.
+ * @param {unknown} holder the actor (or the shield item) whose stamp holds the forms
+ */
+export const shieldVariantKeys = (holder) => Object.keys(shieldVariants(holder) ?? {});
 
 /**
  * Where the profiles came from, for a tooltip: `{judge: true}` where the
  * Judge's own edit holds the table, otherwise `{cite}`, the page the import
  * recorded or, with nothing imported, the page reference this feature ships.
+ * @param {unknown} holder the actor (or the shield item) whose stamp names the page
  * @returns {{judge: true}|{cite: string}}
  */
-export function shieldVariantsSource() {
+export function shieldVariantsSource(holder) {
   if (isOverridden(RULEDATA_DOC, VARIANTS_TABLE)) return { judge: true };
-  return { cite: gearCite(VARIANTS_TABLE) ?? loc("variant.cite") };
+  return { cite: gearCite(VARIANTS_TABLE, holder) ?? loc("variant.cite") };
 }
 
 /**
@@ -85,7 +90,7 @@ export function shieldVariantsSource() {
 export function variantOf(item) {
   if (!overlayEnabled()) return null;
   const key = item?.getFlag?.(MODULE_ID, ITEM_FLAGS.SHIELD_VARIANT);
-  const forms = key ? shieldVariants() : null;
+  const forms = key ? shieldVariants(item) : null;
   return forms && Object.hasOwn(forms, key) ? forms[key] : null;
 }
 

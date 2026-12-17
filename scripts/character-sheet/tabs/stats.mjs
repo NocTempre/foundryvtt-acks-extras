@@ -334,7 +334,7 @@ function typedLines(actor, paths, target, typed, written = storedLoadoutParts(ac
     if (!Number.isFinite(n) || !n) continue;
     const label = part.label || (part.labelKey ? game.i18n.localize(part.labelKey) : loc("stats.partLoadout"));
     // A rule whose figure is an imported table names where it was read, at render.
-    const source = partSource(part);
+    const source = partSource(part, actor);
     const key = part.unverified ? "stats.partUnverified" : source?.cite ? "stats.partCited" : source?.judge ? "stats.partJudge" : "stats.part";
     lines.push(loc(key, { label, value: signed(n), ...(source?.cite ? { cite: source.cite } : {}) }));
   }

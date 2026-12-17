@@ -31,7 +31,7 @@ async function postCard(actor, card) {
  */
 async function carryOutSwitch(actor, key, gesture) {
   const result = await switchWeaponSet(actor, key, gesture);
-  const out = outcomeOf(result, { name: actor.name, inCombat: inStartedCombat(actor, game.combats) });
+  const out = outcomeOf(result, { actor, name: actor.name, inCombat: inStartedCombat(actor, game.combats) });
   if (out.level === "warn") notifyGuidance("warn", out.text);
   else if (out.card) {
     try {

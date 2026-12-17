@@ -1,49 +1,40 @@
 // @ts-check
-/* global game */
 /**
- * The world figure that stores the eight `equipment` tables and the class
- * builder's armour limits (`thiefLimits`) a reader at rest needs without a
- * load: the shield forms, the dual weapon style, the heavy helmet, the unarmed
- * strike's die, the weapon-switch costs, the sizes Weapon Finesse takes, the
- * non-proficient package and the limits, each with the page it was read from.
- * The loadout's hold and veto, the wear and Defend reads, the armour verdict of
- * an ability and a sheet's hypothetical armour class all read them
- * synchronously, where no entry can load a table first. The figure keeper (`lib/rules/figure-keeper.mjs`)
- * recomputes it when one of them is written and at the first lowest-GM `ready`
- * after an update. `module.mjs` imports this file for that registration alone.
+ * The gear rules as an instance figure: each character and monster actor stores,
+ * at `flags["acks-extras"].gearRules`, the eight `equipment` tables and the
+ * class builder's armour limits (`thiefLimits`) its readers need: the shield
+ * forms, the dual weapon style, the heavy helmet, the unarmed strike's die, the
+ * weapon-switch costs, the sizes Weapon Finesse takes, the non-proficient
+ * package and the limits, each with the page it was read from. The figure
+ * keeper (`lib/rules/figure-keeper.mjs`) stamps a new actor in its own create
+ * and recomputes every actor when one of the tables is written. `module.mjs`
+ * imports this file for that registration alone.
  *
- * A reader asks `gearRule` and `gearCite`: the table where it is in hand, else
- * the stored figure, else null (the loadout's own figure derives from these
- * tables, and the keeper orders no two figures, so the table answers first). A
- * null member is "not imported"; `gearRulesKnown` says whether a null can
- * mean that. A change to what `computeWorld` stores raises `version`.
+ * A reader asks `gearRule` and `gearCite` for a holder (an actor, or an item,
+ * which reads its owner) and reads that stamp alone, never a table; a null
+ * member is "not imported", and `gearRulesKnown` says whether the holder
+ * carries a stamp at all. A keeper's compute reads the tables through
+ * `gearRulesTableFigure`. A change to what the stamp holds raises `version`.
  *
  * This file imports lib leaves, `constants.mjs` and the builder's id only: the readers import it,
  * and its parsers live here so that none of them is read back from a reader at
  * module level.
  */
-import { MODULE_ID } from "../lib/constants.mjs";
 import { BUILDER_DOC_ID } from "../classes/builder-logic.mjs";
-import { citeOf, inHand, optTable } from "../lib/tables.mjs";
-import { ACCESS_COSTS } from "../lib/vocab.mjs";
+import { citeOf, optTable } from "../lib/tables.mjs";
+import { ACCESS_COSTS, ACTOR_TYPE, carryOwner } from "../lib/vocab.mjs";
 import { numOrNull } from "../lib/util.mjs";
 import { isRecord } from "../lib/sheet-rows.mjs";
 import { ABSENT } from "../lib/rules/stored-figure.mjs";
-import { WorldFigure, storedWorldFigure } from "../lib/rules/world-figure.mjs";
+import { instanceFigure, storedFigure } from "../lib/rules/instance-figure.mjs";
 import { figureKeeper } from "../lib/rules/figure-keeper.mjs";
 import { RULEDATA_DOC } from "./overlays/scavenged.mjs";
 
-/** The id of the figure, and the setting that holds it (`worldFigureKey` written out). */
-const GEAR_FIGURE = "gearRules";
+/** The id of the figure, and the key of its flag. */
+export const GEAR_FIGURE = "gearRules";
 
-/** The setting of the gear figure. */
-const SETTING_GEAR_RULES = "figureGearRules";
-
-/** The figure's version: raised when `computeWorld` stores something it did not, so the keeper recomputes a stored one. */
-const GEAR_FIGURE_VERSION = 3;
-
-/** The full key of that setting, as a `createSetting`/`updateSetting` hook names it. */
-export const GEAR_RULES_SETTING_KEY = `${MODULE_ID}.${SETTING_GEAR_RULES}`;
+/** The figure's version: raised when the stamp holds something it did not, so the keeper recomputes every actor's. */
+const GEAR_FIGURE_VERSION = 4;
 
 /**
  * The tables of the `equipment` document the figure stores, by what each is.
@@ -72,7 +63,7 @@ export const SWITCH_STEPS = Object.freeze(["sheatheDraw", "sheathe", "drop", "pi
 /** @typedef {{surprise: number | null, listening: number | null, mortalWounds: number | null}} HelmFigures */
 
 /**
- * What the figure stores.
+ * What the stamp holds.
  * @typedef {object} GearRules
  * @property {Record<string, ShieldProfile> | null} forms the shield forms, a row that did not read dropped
  * @property {number | null} dualStyle
@@ -85,17 +76,7 @@ export const SWITCH_STEPS = Object.freeze(["sheatheDraw", "sheathe", "drop", "pi
  * @property {Record<string, string | null>} cites the page each table was read from, by table id
  */
 
-/** The member of `GearRules` each table feeds, apart from `cites`. */
-const MEMBER_TABLES = Object.freeze({
-  forms: [GEAR_TABLES.forms],
-  dualStyle: [GEAR_TABLES.dualStyle],
-  helm: [GEAR_TABLES.helm],
-  unarmedDie: [GEAR_TABLES.unarmed],
-  switch: [GEAR_TABLES.switch],
-  finesseSizes: [GEAR_TABLES.finesse],
-  nonProficient: [GEAR_TABLES.penalty, GEAR_TABLES.attackThrow],
-  thiefLimits: [THIEF_LIMITS_TABLE],
-});
+/** @typedef {Exclude<keyof GearRules, "cites">} GearMember a member of the stamp that is a figure */
 
 /**
  * The document one table is read from: the class builder's for the armour limits, `equipment` for the rest.
@@ -104,7 +85,7 @@ const MEMBER_TABLES = Object.freeze({
  */
 const docOfTable = (table) => (table === THIEF_LIMITS_TABLE ? BUILDER_DOC_ID : RULEDATA_DOC);
 
-/** Every table the figure reads. */
+/** Every table of the `equipment` document the figure reads. */
 const ALL_TABLES = Object.freeze(Object.values(GEAR_TABLES));
 
 /**
@@ -138,8 +119,15 @@ function finiteOf(table, key) {
 }
 
 /**
+ * The words of a list, a blank or non-word entry dropped.
+ * @param {unknown} list
+ * @returns {string[]}
+ */
+const wordsOf = (list) => (Array.isArray(list) ? /** @type {unknown[]} */ (list).flatMap((word) => (typeof word === "string" && word !== "" ? [word] : [])) : []);
+
+/**
  * The parsers, one per member: each reads its table from the registry and answers what `GearRules` holds for it.
- * @type {{[K in keyof typeof MEMBER_TABLES]: () => GearRules[K]}}
+ * @type {{[K in GearMember]: () => GearRules[K]}}
  */
 const PARSERS = {
   forms() {
@@ -161,10 +149,7 @@ const PARSERS = {
       return [step, typeof value === "string" && Object.hasOwn(ACCESS_COSTS, value) ? value : null];
     }));
   },
-  finesseSizes() {
-    const list = rowOf(GEAR_TABLES.finesse)["sizes"];
-    return Array.isArray(list) ? /** @type {unknown[]} */ (list).flatMap((size) => (typeof size === "string" && size !== "" ? [size] : [])) : [];
-  },
+  finesseSizes: () => wordsOf(rowOf(GEAR_TABLES.finesse)["sizes"]),
   nonProficient: () => ({ penalty: finiteOf(GEAR_TABLES.penalty, "zeroLevelPenalty"), attackThrow: finiteOf(GEAR_TABLES.attackThrow, "attackThrow") }),
   thiefLimits() {
     const table = optTable(BUILDER_DOC_ID, THIEF_LIMITS_TABLE);
@@ -173,10 +158,10 @@ const PARSERS = {
 };
 
 /**
- * The figure as computed from the tables in hand.
+ * The gear rules read from the tables in hand: what the keeper stamps. Reads the tables, so it is for a caller with them in hand.
  * @returns {GearRules}
  */
-function computeFigure() {
+export function gearRulesTableFigure() {
   return {
     forms: PARSERS.forms(),
     dualStyle: PARSERS.dualStyle(),
@@ -191,68 +176,94 @@ function computeFigure() {
 }
 
 /**
- * One member of the gear rules as a reader at rest reads it: the table where it
- * is in hand (it starts no load), else the stored figure, else null.
- * @template {keyof typeof MEMBER_TABLES} K
+ * The merged armour limits table of the class builder as the registry holds it now, null where none is imported. Reads the table, so it is for a caller that loaded it (the importer's binding).
+ * @returns {GearRules["thiefLimits"]}
+ */
+export const thiefLimitsTableFigure = () => PARSERS.thiefLimits();
+
+/**
+ * The unarmed strike's die as the registry holds the table now, null where none is imported. Reads the table, so it is for a caller that loaded it.
+ * @returns {GearRules["unarmedDie"]}
+ */
+export const unarmedDieTableFigure = () => PARSERS.unarmedDie();
+
+/**
+ * The readers, one per member: each narrows what a stamp holds to what `GearRules` says it is.
+ * @type {{[K in GearMember]: (stored: unknown) => GearRules[K]}}
+ */
+const READERS = {
+  forms: (stored) => (isRecord(stored) ? Object.fromEntries(Object.entries(stored).flatMap(([form, profile]) => (isRecord(profile) ? [[form, profile]] : []))) : null),
+  dualStyle: numOrNull,
+  helm: (stored) => {
+    const row = isRecord(stored) ? stored : {};
+    return { surprise: numOrNull(row["surprise"]), listening: numOrNull(row["listening"]), mortalWounds: numOrNull(row["mortalWounds"]) };
+  },
+  unarmedDie: asUnarmedDie,
+  switch: (stored) => {
+    const row = isRecord(stored) ? stored : {};
+    return Object.fromEntries(SWITCH_STEPS.map((step) => {
+      const cost = row[step];
+      return [step, typeof cost === "string" ? cost : null];
+    }));
+  },
+  finesseSizes: wordsOf,
+  nonProficient: (stored) => {
+    const row = isRecord(stored) ? stored : {};
+    return { penalty: numOrNull(row["penalty"]), attackThrow: numOrNull(row["attackThrow"]) };
+  },
+  thiefLimits: (stored) => (isRecord(stored) ? stored : null),
+};
+
+/**
+ * One member of the gear rules a holder's actor stores, null where it stores no stamp.
+ * @template {GearMember} K
  * @param {K} key
+ * @param {unknown} holder an actor, or an item, which reads its owner's stamp
  * @returns {GearRules[K] | null}
  */
-export function gearRule(key) {
-  const doc = key === "thiefLimits" ? BUILDER_DOC_ID : RULEDATA_DOC;
-  if (inHand(doc, [...MEMBER_TABLES[key]])) return /** @type {GearRules[K]} */ (PARSERS[key]());
-  const stored = /** @type {Partial<GearRules> | null} */ (storedWorldFigure(GEAR_FIGURE));
-  return stored?.[key] ?? null;
+export function gearRule(key, holder) {
+  const stored = storedFigure(carryOwner(holder), GEAR_FIGURE);
+  return stored ? READERS[key](stored[key]) : null;
 }
 
 /**
- * The page one gear table was read from, for a tooltip: read from the registry
- * where the table is in hand, else the stored page, else null (a Judge's
- * override and no import have none).
+ * The page one gear table was read from, for a tooltip: the stamp's page, else
+ * null (a Judge's override and no import have none).
  * @param {string} table one of `GEAR_TABLES`, or `THIEF_LIMITS_TABLE`
+ * @param {unknown} holder an actor, or an item, which reads its owner's stamp
  * @returns {string | null}
  */
-export function gearCite(table) {
-  if (inHand(docOfTable(table), [table])) return citeOf(docOfTable(table), table);
-  const stored = /** @type {Partial<GearRules> | null} */ (storedWorldFigure(GEAR_FIGURE));
-  return stored?.cites?.[table] ?? null;
+export function gearCite(table, holder) {
+  const cites = storedFigure(carryOwner(holder), GEAR_FIGURE)?.["cites"];
+  const cite = isRecord(cites) ? cites[table] : null;
+  return typeof cite === "string" ? cite : null;
 }
 
 /**
- * Whether the gear rules are known: the keeper has stored them, or every table is in hand to read them from. A writer derived from them writes nothing while this is false, since a null member then means "not computed yet" and not "not imported".
+ * Whether the holder's actor stores the gear rules. A writer derived from them writes nothing while this is false, since a null member then means "not computed yet" and not "not imported".
+ * @param {unknown} holder an actor, or an item, which reads its owner's stamp
  * @returns {boolean}
  */
-export function gearRulesKnown() {
-  return Boolean(storedWorldFigure(GEAR_FIGURE)) || inHand(RULEDATA_DOC, [...ALL_TABLES]);
+export function gearRulesKnown(holder) {
+  return storedFigure(carryOwner(holder), GEAR_FIGURE) !== null;
 }
 
 /**
- * The world's setting store as this file registers into it: the module's own keys are not in Foundry's setting types.
- * @typedef {{register: (scope: string, key: string, data: object) => unknown}} SettingStore
+ * The actor types that store the gear rules.
+ * @type {Set<string>}
  */
-
-/** @returns {SettingStore} the game's settings */
-const settingStore = () => /** @type {SettingStore} */ (/** @type {unknown} */ (game.settings));
-
-/** The nine tables' figures. */
-class GearRulesFigure extends WorldFigure {
-  id = GEAR_FIGURE;
-
-  version = GEAR_FIGURE_VERSION;
-
-  tables = { [RULEDATA_DOC]: [...ALL_TABLES], [BUILDER_DOC_ID]: [THIEF_LIMITS_TABLE] };
-
-  absent = ABSENT.BLANK;
-
-  /** @override */
-  install() {
-    settingStore().register(MODULE_ID, SETTING_GEAR_RULES, { scope: "world", config: false, type: Object, default: {} });
-  }
-
-  /** @override */
-  computeWorld() {
-    return computeFigure();
-  }
-}
+const GEARED_TYPES = new Set([ACTOR_TYPE.character, ACTOR_TYPE.monster]);
 
 /** The gear figure, registered with the keeper. */
-figureKeeper.register(new GearRulesFigure());
+figureKeeper.register(
+  instanceFigure({
+    id: GEAR_FIGURE,
+    version: GEAR_FIGURE_VERSION,
+    documentName: "Actor",
+    flagKey: GEAR_FIGURE,
+    applies: (actor) => GEARED_TYPES.has(String(actor.type)),
+    tables: { [RULEDATA_DOC]: [...ALL_TABLES], [BUILDER_DOC_ID]: [THIEF_LIMITS_TABLE] },
+    absent: ABSENT.BLANK,
+    compute: gearRulesTableFigure,
+  }),
+);

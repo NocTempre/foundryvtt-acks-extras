@@ -112,9 +112,12 @@ export function planTip(plan, t = say, fallbackCite = null) {
   return [head, ...plan.steps.map((s) => stepLine(s, t, fallbackCite))].filter(Boolean).join(" · ");
 }
 
-/** The page the switch costs were read from for a tooltip, null where a Judge's table holds them. */
-export function sourceCite() {
-  const source = switchCostSource();
+/**
+ * The page the switch costs were read from for a tooltip, null where a Judge's table holds them.
+ * @param {unknown} holder the actor (or its item) whose stamp names the page
+ */
+export function sourceCite(holder) {
+  const source = switchCostSource(holder);
   return source.judge ? null : source.cite;
 }
 
@@ -145,7 +148,7 @@ function optionsOf(items, current, t) {
 export function setRows(actor, { t = say, planner = planSwitch } = {}) {
   const sets = weaponSets(actor);
   const active = activeSet(actor);
-  const cite = sourceCite();
+  const cite = sourceCite(actor);
   return SET_KEYS.map((key) => {
     const set = sets[key];
     const choices = slotChoices(actor, key);
@@ -212,7 +215,7 @@ function namesOf(plan) {
 export function menuEntries(actor, { t = say, planner = planSwitch } = {}) {
   const active = activeSet(actor);
   const sets = weaponSets(actor);
-  const cite = sourceCite();
+  const cite = sourceCite(actor);
   const out = [];
   for (const key of SET_KEYS) {
     if (active === key || (!sets[key].main && !sets[key].off)) continue;
@@ -245,8 +248,8 @@ export function menuEntries(actor, { t = say, planner = planSwitch } = {}) {
 export function awayView(item, t = say) {
   if (!isThrownAway(item)) return null;
   const dropped = item.getFlag?.(MODULE_ID, ITEM_FLAGS.THROWN_STATE) === DROPPED;
-  const cost = switchCost("pickUp");
-  const cite = sourceCite();
+  const cost = switchCost("pickUp", item);
+  const cite = sourceCite(item);
   const step = { step: "pickUp", items: [{ name: item.name }], cost, waived: false, waivedBy: [], cite };
   return {
     tag: t(w(dropped ? "away.ground" : "away.thrown")),
@@ -292,12 +295,13 @@ function cardOf(result, { name, t, cite }) {
  * out of one, and `warnings` the Judge's, one line per condition warning.
  * @param {{done: boolean, refusal: object|null, warnings: object[], plan: object|null}} result
  * @param {object} context
+ * @param {unknown} context.actor the character whose stored switch costs name the page
  * @param {string} context.name the character's name
  * @param {boolean} context.inCombat the character is in a started combat
  * @param {Function} [context.t]
  * @param {(id: string) => string} [context.conditionName]
  */
-export function outcomeOf(result, { name, inCombat, t = say, conditionName = conditionLabel }) {
+export function outcomeOf(result, { actor, name, inCombat, t = say, conditionName = conditionLabel }) {
   const cost = costWord("action", t).toLowerCase();
   const names = (ids) => ids.map(conditionName).join(", ");
   if (!result.done) {
@@ -313,7 +317,7 @@ export function outcomeOf(result, { name, inCombat, t = say, conditionName = con
             : t(w("refused.empty"), { name, set });
     return { level: "warn", text: [reason, t(w("refused.tail"))].filter(Boolean).join(" "), card: null, warnings: [] };
   }
-  const cite = sourceCite();
+  const cite = sourceCite(actor);
   const warnings = (result.warnings ?? []).map((x) => t(w("warned"), { name, cost, conditions: names(x.conditions ?? []) }));
   const total = totalText(result.plan.total, t);
   const set = t(w(`set.${result.plan.key}`));

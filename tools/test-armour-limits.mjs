@@ -7,15 +7,19 @@
  */
 import assert from "node:assert";
 import {
-  ARMOUR_LIMIT_KIND, THIEF_LIMITS_TABLE, armourLimitSource, armourLimitedAbilities, ceilingBelow, ceilingOf, importedLimitRow,
+  ARMOUR_LIMIT_KIND, THIEF_LIMITS_TABLE, armourLimitSource, armourLimitsTableFigure, armourLimitedAbilities, ceilingBelow, ceilingOf, importedLimitRow,
   isArmourLimitRow, limitRowsFor, limitsSkill, parseArmourLimits, resolveArmourGate, withImportedLimit,
 } from "../scripts/equipment/armour-limits.mjs";
+import { gearRulesTableFigure } from "../scripts/equipment/gear-rules-figure.mjs";
 import { armourCeiling } from "../scripts/equipment/proficiency.mjs";
 import { acReadings, getLoadout, shieldACInForce, unarmouredACInForce } from "../scripts/equipment/loadout.mjs";
 import { buildLoadoutChanges } from "../scripts/equipment/effects.mjs";
 import { gateVerdict } from "../scripts/lib/typed-modifiers.mjs";
 import { PRIORITY, registerTable, resetTables } from "../scripts/lib/tables.mjs";
 import { BUILDER_DOC_ID } from "../scripts/classes/builder-logic.mjs";
+
+/** A character carrying the gear stamp the tables hold now, as the figure keeper stores it. */
+const holder = () => ({ type: "character", flags: { "acks-extras": { gearRules: gearRulesTableFigure() } } });
 
 let pass = 0;
 const eq = (label, got, want) => {
@@ -67,17 +71,17 @@ eq("no rung, or an unknown one, answers null", [{ noShield: true }, { armourMax:
 /* ----------------------- the table, an override, the source ----------------------- */
 
 resetTables();
-eq("nothing imported: no figure", resolveArmourGate({ kind: ARMOUR_LIMIT_KIND }), { armourMax: "", noShield: null });
-eq("nothing imported: no source", armourLimitSource(), null);
+eq("nothing imported: no figure", resolveArmourGate({ kind: ARMOUR_LIMIT_KIND }, holder()), { armourMax: "", noShield: null });
+eq("nothing imported: no source", armourLimitSource(holder()), null);
 register(INVENTED);
-eq("a row naming no figure takes the imported table's", resolveArmourGate({ kind: ARMOUR_LIMIT_KIND }), { armourMax: "light", noShield: true });
-eq("a row stating its own rung ignores the table", resolveArmourGate({ kind: ARMOUR_LIMIT_KIND, armourMax: "heavy" }), { armourMax: "heavy", noShield: null });
-eq("a row stating its own rung states its own shield rule", resolveArmourGate({ kind: ARMOUR_LIMIT_KIND, armourMax: "heavy", noShield: true }), { armourMax: "heavy", noShield: true });
-eq("a shield rule alone is no figure, so the table answers", resolveArmourGate({ kind: ARMOUR_LIMIT_KIND, noShield: false }), { armourMax: "light", noShield: true });
-eq("the import's page is the source", armourLimitSource(), { cite: "XX p.1" });
+eq("a row naming no figure takes the imported table's", resolveArmourGate({ kind: ARMOUR_LIMIT_KIND }, holder()), { armourMax: "light", noShield: true });
+eq("a row stating its own rung ignores the table", resolveArmourGate({ kind: ARMOUR_LIMIT_KIND, armourMax: "heavy" }, holder()), { armourMax: "heavy", noShield: null });
+eq("a row stating its own rung states its own shield rule", resolveArmourGate({ kind: ARMOUR_LIMIT_KIND, armourMax: "heavy", noShield: true }, holder()), { armourMax: "heavy", noShield: true });
+eq("a shield rule alone is no figure, so the table answers", resolveArmourGate({ kind: ARMOUR_LIMIT_KIND, noShield: false }, holder()), { armourMax: "light", noShield: true });
+eq("the import's page is the source", armourLimitSource(holder()), { cite: "XX p.1" });
 register({ skills: "Gliding", forbidden: "medium armour", noShield: "a cloak. the" }, PRIORITY.OVERRIDE, {});
-eq("an override wins, and is the Judge's, not a page's", [resolveArmourGate({ kind: ARMOUR_LIMIT_KIND }), armourLimitSource()], [{ armourMax: "light", noShield: false }, { judge: true }]);
-eq("an override's skills are the limited ones", [limitsSkill("Gliding"), limitsSkill("Perching")], [true, false]);
+eq("an override wins, and is the Judge's, not a page's", [resolveArmourGate({ kind: ARMOUR_LIMIT_KIND }, holder()), armourLimitSource(holder())], [{ armourMax: "light", noShield: false }, { judge: true }]);
+eq("an override's skills are the limited ones", [limitsSkill("Gliding", armourLimitsTableFigure()), limitsSkill("Perching", armourLimitsTableFigure())], [true, false]);
 resetTables();
 register(INVENTED);
 
@@ -99,7 +103,7 @@ register(INVENTED);
 /* ---------------------- the actor's abilities under a loadout ---------------------- */
 
 const ability = (name, effects) => ({ type: "ability", name, flags: { "acks-extras": { extras: { effects } } } });
-const actor = (...items) => ({ items });
+const actor = (...items) => ({ ...holder(), items });
 const gliding = ability("Gliding", [importedLimitRow()]);
 const perching = ability("Perching", [importedLimitRow()]);
 const plain = ability("Digging", [other]);
@@ -121,11 +125,11 @@ eq("an actor with no abilities has no limits", armourLimitedAbilities(actor(), {
 
 register(INVENTED);
 const row = { kind: ARMOUR_LIMIT_KIND };
-eq("the gate says the limit stands over the rung", gateVerdict({}, row, { loadout: { armor: suit("heavy") } }), true);
-eq("the gate says it does not within the rung", gateVerdict({}, row, { loadout: { armor: suit("light") } }), false);
-eq("the gate cannot say without a loadout", gateVerdict({}, row, {}), null);
+eq("the gate says the limit stands over the rung", gateVerdict(holder(), row, { loadout: { armor: suit("heavy") } }), true);
+eq("the gate says it does not within the rung", gateVerdict(holder(), row, { loadout: { armor: suit("light") } }), false);
+eq("the gate cannot say without a loadout", gateVerdict(holder(), row, {}), null);
 resetTables();
-eq("the gate cannot say without a rung", gateVerdict({}, row, { loadout: { armor: suit("heavy") } }), null);
+eq("the gate cannot say without a rung", gateVerdict(holder(), row, { loadout: { armor: suit("heavy") } }), null);
 
 // The armour class readings of a worn kit: an invented ability's bonus that does not stack with armour counts by how far it exceeds the body armour's own AC. A reading is [the shield's share, unarmoured, the bonus the loadout writes, the armour class], Dexterity 2.
 Object.assign(globalThis, {

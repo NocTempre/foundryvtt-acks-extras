@@ -129,7 +129,7 @@ export function onPreUpdateItem(item, changes) {
   if (!isEquipToggle(item, changes)) return true;
   const newEquipped = foundry.utils.getProperty(changes, "system.equipped");
   if (!newEquipped) return true; // unequipping never violates
-  if (!reissuing.has(item) && !(gearRulesKnown() && rowsInHand())) {
+  if (!reissuing.has(item) && !(gearRulesKnown(item) && rowsInHand())) {
     if (!loading.has(item)) reissueAfterTables(item, changes);
     return false;
   }
@@ -343,7 +343,7 @@ function forgetHold(actor) {
  */
 function settleHold(actor) {
   // A figure computed from a table that has not loaded would be held as if the table were empty: the sync writes it once they are in hand.
-  if (!rowsInHand() || !gearRulesKnown()) return;
+  if (!rowsInHand() || !gearRulesKnown(actor)) return;
   const { changes, parts } = buildLoadoutParts(actor, getLoadout(actor));
   const from = storedHash(actor);
   if (changesHash(changes, parts) === from) {

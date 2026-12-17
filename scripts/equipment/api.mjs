@@ -31,8 +31,9 @@ import { named, variationRules, variationItems, CONFIG_DATA } from "./published.
 import { consumeForAttack, recoverThrown, isThrownAway, consumeItem, nockAmmo } from "./ammo.mjs";
 import { BASE_TYPE, baseTypesFor } from "./base-types.mjs";
 import { prepareTorch, rollUnarmed, unarmedStrikeData, rollNatural, naturalAttackRows, naturalStrikeData, setMasterwork, masterworkTiersFor, drawItem, sheatheItem, scavengeItem, clearScavenged, setShieldVariant, disguiseItem, revealItem, isDisguised, setWeaponProfile, setWeaponSize, setWeaponGrips, setWeaponCategory, setGearSlotList } from "./actions.mjs";
-import { cycleStrap, strapOf, canStrap, shieldDefends, shieldVariantKeys } from "./overlays/shield-variants.mjs";
-import { helmetType, isEnclosingHelm, enclosingHelmActive, helmFigures } from "./overlays/enclosing-helm.mjs";
+import { cycleStrap, strapOf, canStrap, shieldDefends } from "./overlays/shield-variants.mjs";
+import { helmetType, isEnclosingHelm, enclosingHelmActive } from "./overlays/enclosing-helm.mjs";
+import { gearRulesTableFigure } from "./gear-rules-figure.mjs";
 import { isSpellbook, spellbookValue, pagesUsed, pagesCapacity, spellbookSpells, setSpellbookSpells } from "./spellbook.mjs";
 import {
   containerReport,
@@ -69,6 +70,10 @@ const pagesCapacityInHand = whenInHand(equipmentSets.gear, pagesCapacity);
 const itemLossFiguresInHand = whenInHand(equipmentSets.gear, itemLossFigures);
 const itemLossMaterialsInHand = whenInHand(equipmentSets.gear, itemLossMaterials);
 const materialVocabularyInHand = whenInHand(equipmentSets.gear, materialVocabulary);
+
+/** The shield forms and the heavy helmet's modifiers, read from the equipment tables once the `gear` set has loaded; null where the tables did not load. */
+const shieldVariantKeysLoaded = equipmentSets.gear.command(() => Object.keys(gearRulesTableFigure().forms ?? {}), { refuse: () => null });
+const helmModifiersLoaded = equipmentSets.gear.command(() => gearRulesTableFigure().helm, { refuse: () => null });
 
 /**
  * Stamp module profile flags onto a core item from its RAW profile.
@@ -324,7 +329,7 @@ export function buildApi() {
     scavengeItem,
     clearScavenged,
     setShieldVariant,
-    shieldVariantKeys,
+    shieldVariantKeys: shieldVariantKeysLoaded,
     cycleStrap,
     strapOf,
     canStrap,
@@ -333,11 +338,9 @@ export function buildApi() {
     helmetType,
     isEnclosingHelm,
     enclosingHelmActive,
-    // Read at every access: the figures are the import's and the Judge's,
-    // each null until imported.
-    get HELM_MODIFIERS() {
-      return helmFigures();
-    },
+    // Loads the equipment tables, then answers the import's and the Judge's
+    // figures, each null until imported.
+    helmModifiers: helmModifiersLoaded,
     setMaterial,
     // The material words the imported item-loss table names; empty until imported.
     get MATERIALS() {

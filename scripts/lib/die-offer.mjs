@@ -373,13 +373,13 @@ export function bindOffer(root, parts, { first, refresh, may, act, failed }) {
  * Draw every offer card this client renders.
  * @param {ReturnType<typeof offerParts>} parts
  * @param {string} flag  the flag under the module's scope that marks the card and holds what it offered (it carries a `die`)
- * @param {(root: HTMLElement, offer: object) => void} bind  binds one card
+ * @param {(root: HTMLElement, offer: object, message: ChatMessage) => void} bind  binds one card; `message` is the card's own message
  */
 export function registerOfferCard(parts, flag, bind) {
   Hooks.on("renderChatMessageHTML", (message, html) => {
     /** @type {unknown} */
     const offer = message.getFlag(MODULE_ID, flag);
     const root = partOf(html, `[${parts.mark}]`);
-    if (typeof offer === "object" && offer !== null && "die" in offer && offer.die && root) bind(root, offer);
+    if (typeof offer === "object" && offer !== null && "die" in offer && offer.die && root) bind(root, offer, message);
   });
 }

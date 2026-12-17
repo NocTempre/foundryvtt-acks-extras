@@ -374,7 +374,7 @@ export function planSwitch(actor, key, gesture, { loadoutOf = getLoadout, twinOf
   plan.incoming = wanted.filter((w) => !heldIds.has(w.item.id));
   plan.stays = wanted.filter((w) => heldIds.has(w.item.id));
 
-  const ctx = { waivers: switchWaivers(actor), entitlement: waiverEntitlement(actor), source: switchCostSource() };
+  const ctx = { waivers: switchWaivers(actor), entitlement: waiverEntitlement(actor), source: switchCostSource(actor) };
   const steps = [];
   const outWeapons = plan.outgoing.filter((o) => isWeapon(o.item)).map((o) => o.item);
   const outShields = plan.outgoing.filter((o) => !isWeapon(o.item)).map((o) => o.item);
@@ -386,21 +386,21 @@ export function planSwitch(actor, key, gesture, { loadoutOf = getLoadout, twinOf
   const pairStep = dropping ? "drop" : "sheatheDraw";
   const partners = inWeapons.filter(fromSheath).slice(0, outWeapons.length);
   const paired = new Set(partners.map((w) => w.item.id));
-  partners.forEach((w, i) => steps.push(layOut(pairStep, [outWeapons[i], w.item], { ...ctx, tableCost: switchCost(pairStep) })));
+  partners.forEach((w, i) => steps.push(layOut(pairStep, [outWeapons[i], w.item], { ...ctx, tableCost: switchCost(pairStep, actor) })));
   for (const item of outWeapons.slice(partners.length)) {
-    steps.push(layOut(dropping ? "drop" : "sheathe", [item], { ...ctx, tableCost: switchCost(dropping ? "drop" : "sheathe") }));
+    steps.push(layOut(dropping ? "drop" : "sheathe", [item], { ...ctx, tableCost: switchCost(dropping ? "drop" : "sheathe", actor) }));
   }
-  for (const item of outShields) steps.push(layOut("readyShield", [item], { ...ctx, tableCost: switchCost("readyShield"), direction: "out" }));
+  for (const item of outShields) steps.push(layOut("readyShield", [item], { ...ctx, tableCost: switchCost("readyShield", actor), direction: "out" }));
   for (const w of inWeapons) {
     if (paired.has(w.item.id)) continue;
     if (w.away) {
-      steps.push(layOut("pickUp", [w.item], { ...ctx, tableCost: switchCost("pickUp"), kind: null }));
+      steps.push(layOut("pickUp", [w.item], { ...ctx, tableCost: switchCost("pickUp", actor), kind: null }));
       continue;
     }
     const stored = containerDraw(actor, w.item);
     steps.push(layOut("draw", [w.item], stored ? { ...ctx, tableCost: stored.cost, kind: null, container: stored.holder } : { ...ctx, tableCost: null }));
   }
-  for (const w of inShields) steps.push(layOut("readyShield", [w.item], { ...ctx, tableCost: switchCost("readyShield"), direction: "in" }));
+  for (const w of inShields) steps.push(layOut("readyShield", [w.item], { ...ctx, tableCost: switchCost("readyShield", actor), direction: "in" }));
   plan.steps = steps;
   plan.total = totalOf(steps);
 

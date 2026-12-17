@@ -43,22 +43,24 @@ export { SWITCH_STEPS };
 /**
  * The `ACCESS_COSTS` id a step costs, from the import or the Judge's edit of it.
  * @param {string} step one of `SWITCH_STEPS`
+ * @param {unknown} holder the actor (or its item) whose stamp holds the costs
  * @returns {"action"|"free"|null} null for any step the table gives no such id
  */
-export function switchCost(step) {
+export function switchCost(step, holder) {
   if (!SWITCH_STEPS.includes(step)) return null;
-  return gearRule("switch")?.[step] ?? null;
+  return gearRule("switch", holder)?.[step] ?? null;
 }
 
 /**
  * Where the costs came from, for a figure's tooltip: `{judge: true}` where the
  * Judge's own edit holds the table, otherwise `{cite}`, the page the import
  * recorded or, with nothing imported, the page reference this feature ships.
+ * @param {unknown} holder the actor (or its item) whose stamp names the page
  * @returns {{judge: true}|{cite: string}}
  */
-export function switchCostSource() {
+export function switchCostSource(holder) {
   if (isOverridden(RULEDATA_DOC, SWITCH_TABLE)) return { judge: true };
-  return { cite: gearCite(SWITCH_TABLE) ?? loc("weaponSwitch.cite") };
+  return { cite: gearCite(SWITCH_TABLE, holder) ?? loc("weaponSwitch.cite") };
 }
 
 /**

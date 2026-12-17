@@ -77,24 +77,29 @@ export { asUnarmedDie };
  * Only false refuses. A Judge's override may hold anything, so a list that is
  * not an array of words counts as not imported.
  * @param {string|null|undefined} size a `SIZE` value
+ * @param {unknown} holder the actor (or its item) whose stamp holds the list
  * @returns {boolean|null}
  */
-export function finesseTakes(size) {
-  const sizes = gearRule("finesseSizes") ?? [];
+export function finesseTakes(size, holder) {
+  const sizes = gearRule("finesseSizes", holder) ?? [];
   if (!sizes.length || !size) return null;
   return sizes.includes(size);
 }
 
-/** Whether the list of sizes Weapon Finesse takes is imported (`finesseTakes` can decide at all). */
-export const finesseSizesImported = () => finesseTakes(SIZE.MEDIUM) !== null;
+/**
+ * Whether the list of sizes Weapon Finesse takes is imported (`finesseTakes` can decide at all).
+ * @param {unknown} holder the actor (or its item) whose stamp holds the list
+ */
+export const finesseSizesImported = (holder) => finesseTakes(SIZE.MEDIUM, holder) !== null;
 
 /**
  * The unarmed strike's damage die as the Judge's import holds it, or null when
  * it is not imported. A die is `NdM`; anything else counts as not imported.
+ * @param {unknown} holder the actor (or its item) whose stamp holds the die
  * @returns {string|null}
  */
-export function unarmedStrikeDie() {
-  return gearRule("unarmedDie");
+export function unarmedStrikeDie(holder) {
+  return gearRule("unarmedDie", holder);
 }
 
 /** The die this character's owner kept on it from the strike's prompt, or null. */
@@ -105,7 +110,7 @@ export const characterUnarmedDie = (actor) => asUnarmedDie(actor?.getFlag?.(MODU
  * (a Judge's override, then the import), else null and the strike asks.
  * @returns {string|null}
  */
-export const unarmedDieOf = (actor) => characterUnarmedDie(actor) ?? unarmedStrikeDie();
+export const unarmedDieOf = (actor) => characterUnarmedDie(actor) ?? unarmedStrikeDie(actor);
 
 /**
  * Which layer answers `unarmedDieOf`: `"character"`, `"override"` (the world's
@@ -115,12 +120,15 @@ export const unarmedDieOf = (actor) => characterUnarmedDie(actor) ?? unarmedStri
  */
 export function unarmedDieSource(actor) {
   if (characterUnarmedDie(actor)) return "character";
-  if (unarmedStrikeDie() === null) return null;
-  return unarmedDieCite() ? "import" : "override";
+  if (unarmedStrikeDie(actor) === null) return null;
+  return unarmedDieCite(actor) ? "import" : "override";
 }
 
-/** The page the world's unarmed die was read from, or null: a Judge's override and no import have none. */
-export const unarmedDieCite = () => gearCite(PRINTED_FIGURE_TABLES.unarmed);
+/**
+ * The page the actor's unarmed die was read from, or null: a Judge's override and no import have none.
+ * @param {unknown} holder the actor whose stamp names the page
+ */
+export const unarmedDieCite = (holder) => gearCite(PRINTED_FIGURE_TABLES.unarmed, holder);
 
 /**
  * The tables of the equipment document the non-proficient package reads
@@ -132,10 +140,11 @@ export const NON_PROFICIENT_TABLES = Object.freeze({ attackThrow: GEAR_TABLES.at
 /**
  * The figures of the non-proficient package as the Judge's import holds
  * them; a figure not yet imported is null and the row it sizes is left off.
+ * @param {unknown} holder the actor whose stamp holds them
  * @returns {{attackThrow: number|null, zeroLevelPenalty: number|null}}
  */
-export function nonProficientFigures() {
-  const figures = gearRule("nonProficient");
+export function nonProficientFigures(holder) {
+  const figures = gearRule("nonProficient", holder);
   return { attackThrow: figures?.attackThrow ?? null, zeroLevelPenalty: figures?.penalty ?? null };
 }
 
@@ -304,7 +313,7 @@ function weaponThrowRows(actor, item, attackType, { maneuver = null } = {}) {
   const rows = [];
   if (c.nonProficient) {
     const level = num(actor.system?.details?.level ?? 1);
-    const figures = nonProficientFigures();
+    const figures = nonProficientFigures(actor);
     let penalty = 0;
     // 1st level and up attacks with the throw of a character of no level; one
     // with no level already fights with it and takes the further penalty
@@ -325,7 +334,7 @@ function weaponThrowRows(actor, item, attackType, { maneuver = null } = {}) {
     if (penalty) rows.push({ label: label("nonProficient", {}, "Non-proficient"), value: penalty });
   } else if (
     attackType === ATTACK_TYPE.melee
-    && finesseTakes(c.profile.size) !== false
+    && finesseTakes(c.profile.size, actor) !== false
     && hasEffectFlag(actor, EFFECT_DOMAINS.FINESSE)
   ) {
     const str = abilityMod(actor, "str");

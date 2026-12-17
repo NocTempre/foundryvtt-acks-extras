@@ -18,7 +18,7 @@ import { MODULE_ID } from "./constants.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { ensure } from "../lib/tables.mjs";
 import { BUILDER_DOC_ID } from "../classes/builder-logic.mjs";
-import { armourLimitsOf, isSkillId, limitsSkill, withImportedLimit } from "../equipment/armour-limits.mjs";
+import { armourLimitsTableFigure, isSkillId, limitsSkill, withImportedLimit } from "../equipment/armour-limits.mjs";
 
 /** Whether two effect lists are the same rows in the same order. */
 const sameEffects = (a, b) => JSON.stringify(a ?? []) === JSON.stringify(b ?? []);
@@ -35,7 +35,7 @@ const importedSkills = (items) =>
 export async function applyThiefLimitImport() {
   const report = { stamped: 0, cleared: 0, skills: 0 };
   await ensure(BUILDER_DOC_ID);
-  const limits = armourLimitsOf();
+  const limits = armourLimitsTableFigure();
   if (!limits) return report;
   const held = [
     ...(await importedDocs("Item")),

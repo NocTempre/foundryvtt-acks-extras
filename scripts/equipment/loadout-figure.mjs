@@ -14,11 +14,14 @@
  * the pass computes from blank reads (`ABSENT.BLANK`): the parts a table
  * supplied drop out and the abilities' own parts stay. The effect is never
  * removed by a pass for want of a table.
+ *
+ * The loadout reads the gear rules from each actor's stamp (`gear-rules-figure.mjs`),
+ * so `prepare` waits for the pass that restamps them: the keeper orders no two figures.
  */
 import { StoredFigure, ABSENT } from "../lib/rules/stored-figure.mjs";
 import { figureKeeper } from "../lib/rules/figure-keeper.mjs";
 import { MODULE_ID, LOADOUT_PARTS_FLAG } from "./constants.mjs";
-import { GEAR_TABLES, THIEF_LIMITS_TABLE } from "./gear-rules-figure.mjs";
+import { GEAR_FIGURE, GEAR_TABLES, THIEF_LIMITS_TABLE } from "./gear-rules-figure.mjs";
 import { RULEDATA_DOC } from "./overlays/scavenged.mjs";
 import { BUILDER_DOC_ID } from "../classes/builder-logic.mjs";
 import { RING_CAPACITY_TABLE, WEAR_SLOTS_DOC } from "../lib/vocab.mjs";
@@ -44,9 +47,10 @@ class LoadoutFigure extends StoredFigure {
     return [...(game.actors ?? [])].filter(managesLoadout);
   }
 
-  /** The loadout classifies weapons from the weapon rows, which must have been published. */
-  prepare() {
-    return rowsSettled();
+  /** The loadout classifies weapons from the weapon rows, which must have been published, and reads the gear stamps, which a table write has just restamped. */
+  async prepare() {
+    await rowsSettled();
+    await figureKeeper.run(GEAR_FIGURE);
   }
 
   /** The changes and the ledger naming each, as `buildLoadoutParts` makes them. */

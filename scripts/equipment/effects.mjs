@@ -22,6 +22,7 @@ import { HELM_TABLE, enclosingHelmActive, helmFigures } from "./overlays/enclosi
 import { RULEDATA_DOC } from "./overlays/scavenged.mjs";
 import { isOverridden } from "../lib/tables.mjs";
 import { GEAR_TABLES, gearCite, gearRule } from "./gear-rules-figure.mjs";
+import { isRecord } from "../lib/sheet-rows.mjs";
 import { bridgeContributions } from "./abilities-bridge.mjs";
 import { appliedEffects, makeEffectMeta, activeNumericChanges, csvFlagSet, csvFlagValue, csvTokens, orderedChanges, changeType, CHANGE, sumModifiers } from "../lib/effect-scan.mjs";
 import { creatureKinds } from "../lib/actor-read.mjs";
@@ -154,7 +155,7 @@ export function wearerMarkedPieces(actor) {
 registerGate("lightlyEquipped", (actor, gate, ctx) => (ctx.loadout ? lightlyEquipped(actor, ctx.loadout, gate) : null));
 // An armour limit's verdict is "the limit stands now": true is a loadout over
 // the ceiling, the answer `armourLimitedAbilities` collects per ability.
-registerGate("armourCeiling", (actor, gate, ctx) => (ctx.loadout ? armourCeiling(ctx.loadout, resolveArmourGate(gate)) : null));
+registerGate("armourCeiling", (actor, gate, ctx) => (ctx.loadout ? armourCeiling(ctx.loadout, resolveArmourGate(gate, actor)) : null));
 /**
  * The AC of the body armour core counts: the last equipped suit or helmet in item order, as core's `computeAC` assigns it. A shield is not body armour.
  * @param {{items: Iterable<{id?: string, system?: {ac?: {value?: unknown}}}>}} actor
@@ -205,11 +206,11 @@ function specializedIn(actor) {
 export const DUAL_STYLE_TABLE = GEAR_TABLES.dualStyle;
 
 /**
- * The dual weapon style's attack modifier as the Judge's import holds it, or
- * null until imported; nothing applies in its place.
+ * The dual weapon style's attack modifier as the actor stores it, or null until imported; nothing applies in its place.
+ * @param {unknown} holder the actor whose stamp it reads
  */
-export function dualStyleFigure() {
-  return gearRule("dualStyle");
+export function dualStyleFigure(holder) {
+  return gearRule("dualStyle", holder);
 }
 
 /**
@@ -217,11 +218,14 @@ export function dualStyleFigure() {
  * Judge's own edit holds the table the part names, `{cite}` where the import
  * recorded the page it read, or null for a part that names no table or a
  * table with no page recorded.
+ * @param {unknown} part a ledger part
+ * @param {unknown} holder the actor whose stamp names the page
  */
-export function partSource(part) {
-  if (!part?.table) return null;
-  if (isOverridden(RULEDATA_DOC, part.table)) return { judge: true };
-  const cite = gearCite(part.table);
+export function partSource(part, holder) {
+  const table = isRecord(part) ? part["table"] : null;
+  if (typeof table !== "string" || !table) return null;
+  if (isOverridden(RULEDATA_DOC, table)) return { judge: true };
+  const cite = gearCite(table, holder);
   return cite ? { cite } : null;
 }
 
@@ -289,7 +293,7 @@ export function buildLoadoutParts(actor, loadout) {
   // The dual weapon style's own modifier (RR ch. 10, "Fighting Style"):
   // independent of Specialization, whose bonus adds to it. Untrained use still
   // takes the non-proficiency penalty, applied per-weapon in attack-mods.mjs.
-  if (loadout.activeStyle === STYLE.DUAL) add("system.attack.mod.melee", dualStyleFigure(), rule("ACKS-EQUIPMENT.part.dualWield", DUAL_STYLE_TABLE));
+  if (loadout.activeStyle === STYLE.DUAL) add("system.attack.mod.melee", dualStyleFigure(actor), rule("ACKS-EQUIPMENT.part.dualWield", DUAL_STYLE_TABLE));
 
   // The abilities' typed modifiers: every standing or gated spec, after
   // stacking and stand-aside (lib/typed-modifiers.mjs), one change each. The
@@ -318,7 +322,7 @@ export function buildLoadoutParts(actor, loadout) {
   // the surprise matrix reads (system.surprise.avoidsurprise), by the figure
   // the import holds and not before. Listening is a proficiency throw with no
   // field; Mortal Wounds is core's, via hasHeavyHelm.
-  if (enclosingHelmActive(actor)) add("system.surprise.avoidsurprise", helmFigures().surprise, rule("ACKS-EQUIPMENT.part.helm", HELM_TABLE));
+  if (enclosingHelmActive(actor)) add("system.surprise.avoidsurprise", helmFigures(actor).surprise, rule("ACKS-EQUIPMENT.part.helm", HELM_TABLE));
 
   return { changes, parts };
 }

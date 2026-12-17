@@ -61,6 +61,7 @@ globalThis.Hooks = { on() {}, once() {}, callAll() {} };
 const WS = await import("../scripts/equipment/weapon-sets.mjs");
 const { weaponSets, activeSet, rememberSet, setSlot, planSwitch, switchWeaponSet, movementGate, pickUp, GESTURES, DROPPED } = WS;
 const { RULEDATA_DOC } = await import("../scripts/equipment/overlays/scavenged.mjs");
+const { gearRulesTableFigure } = await import("../scripts/equipment/gear-rules-figure.mjs");
 const { registerTable, unregisterTable, PRIORITY } = await import("../scripts/lib/tables.mjs");
 const { useWeaponFixture } = await import("./weapon-fixture.mjs");
 const { ACTOR_FLAGS } = await import("../scripts/equipment/constants.mjs");
@@ -91,6 +92,7 @@ const setPath = (obj, path, value) => {
 const item = (id, name, type, { equipped = false, flags = {}, quantity, sysType, system = {} } = {}) => {
   const it = {
     id,
+    documentName: "Item",
     name,
     type,
     parent: null,
@@ -154,7 +156,7 @@ const world = (items, { flags = {}, statuses = [], owner = true } = {}) => {
     appliedEffects: [],
     statuses: new Set(statuses),
     isOwner: owner,
-    flags: { [MOD]: { ...flags } },
+    flags: { [MOD]: { get gearRules() { return gearRulesTableFigure(); }, ...flags } },
     getFlag: (m, k) => a.flags[m]?.[k],
     setFlag: async (m, k, v) => void (a.flags[m][k] = structuredClone(v)),
     unsetFlag: async (m, k) => void delete a.flags[m][k],
@@ -730,7 +732,7 @@ clearTable();
   // A Judge's table has no page: the figure stands alone.
   clearTable();
   putTable(COSTS, PRIORITY.OVERRIDE);
-  check("a Judge's table gives the figure with no page", V.stepLine(planSwitch(a, "ranged", GESTURES.sheatheDraw).steps[0], t) === `Sheathe Sword, draw Short Bow: ${t("access.free")}` && V.sourceCite() === null);
+  check("a Judge's table gives the figure with no page", V.stepLine(planSwitch(a, "ranged", GESTURES.sheatheDraw).steps[0], t) === `Sheathe Sword, draw Short Bow: ${t("access.free")}` && V.sourceCite(a) === null);
 
   // Nothing imported: an empty total, and the page reference alone.
   clearTable();
@@ -741,7 +743,6 @@ clearTable();
   check("a step blanked for want of a read waiver shows the waiver's page reference", V.stepLine(unread.steps[0], t) === `Sheathe Sword, draw Short Bow (${noWaiverCite})`);
   const bareDraw = { step: "draw", items: [{ name: "Short Bow" }], cost: null, cite: null };
   check("a blank step with no page of its own takes the fallback page, and the shipped page last", V.stepLine(bareDraw, t, "P 1") === "Draw Short Bow (P 1)" && V.stepLine(bareDraw, t, null) === `Draw Short Bow (${t("weaponSwitch.cite")})`);
-
   // The rows.
   putTable(COSTS);
   const rows = V.setRows(a, { t });
@@ -804,6 +805,8 @@ clearTable();
   putTable(COSTS);
   const axe = weapon("ax", "Hand Axe", { flags: { thrownAway: DROPPED } });
   const javelin = weapon("jv", "Javelin", { flags: { thrownAway: true } });
+  axe.parent = a;
+  javelin.parent = a;
   const dropped = V.awayView(axe, t);
   check("a dropped weapon is tagged On the ground", dropped.tag === "On the ground" && dropped.note === t("weaponSwitch.away.note"));
   check("a thrown weapon keeps its Thrown tag", V.awayView(javelin, t).tag === "Thrown");
@@ -823,16 +826,16 @@ clearTable();
   putTable(COSTS);
   const names = (id) => ({ grappled: "Grappled" })[id] ?? id;
   const done = await switchWeaponSet(fighter(), "ranged", GESTURES.dropDraw);
-  const card = V.outcomeOf(done, { name: "Brannoc", inCombat: true, t, conditionName: names });
+  const card = V.outcomeOf(done, { actor: a, name: "Brannoc", inCombat: true, t, conditionName: names });
   check("in a fight a switch is a card: the gesture, who, what is in hand, each step, and the total", card.level === "info" && card.card.gesture === "Drop and draw" && card.card.actor === "Brannoc" && card.card.inHand === "Ranged set in hand: Short Bow." && card.card.steps.length === 2 && card.card.steps[0].text.startsWith("Drop Sword, draw Short Bow:") && card.card.total.figure === "1");
   check("the strip carries the unit and the page", card.card.total.formula === `${t("weaponSwitch.unit.one")} · XX p. 7`);
-  const outFight = V.outcomeOf(done, { name: "Brannoc", inCombat: false, t, conditionName: names });
+  const outFight = V.outcomeOf(done, { actor: a, name: "Brannoc", inCombat: false, t, conditionName: names });
   check("out of a fight it is a notice with no card", outFight.card === null && outFight.text === "Brannoc has the Ranged set in hand (1 action).");
   const freeDone = await switchWeaponSet(fighter(), "ranged", GESTURES.sheatheDraw);
-  check("a free total reads Free in the strip", V.outcomeOf(freeDone, { name: "B", inCombat: true, t, conditionName: names }).card.total.figure === "Free");
+  check("a free total reads Free in the strip", V.outcomeOf(freeDone, { actor: a, name: "B", inCombat: true, t, conditionName: names }).card.total.figure === "Free");
   clearTable();
   const blankDone = await switchWeaponSet(fighter(), "ranged", GESTURES.sheatheDraw);
-  const blankOut = V.outcomeOf(blankDone, { name: "B", inCombat: true, t, conditionName: names });
+  const blankOut = V.outcomeOf(blankDone, { actor: a, name: "B", inCombat: true, t, conditionName: names });
   check("a blank total gives the steps and no strip", blankOut.card.total === null && blankOut.card.steps.length === 2 && blankOut.text === "B has the Ranged set in hand.");
   putTable(COSTS);
 
@@ -844,7 +847,7 @@ clearTable();
   const warned = V.outcomeOf({ ...done, warnings: [{ kind: "condition", conditions: ["grappled"] }] }, { name: "Brannoc", inCombat: false, t, conditionName: names });
   check("a Judge's warning is shown beside a switch that went ahead", warned.level === "info" && warned.warnings.length === 1 && warned.warnings[0].includes("Grappled") && warned.warnings[0].includes("Switched anyway"));
   const real = await switchWeaponSet(world([weapon("sw", "Sword")], { owner: false, flags: { weaponSets: { melee: { main: "sw" } } } }), "melee", GESTURES.sheatheDraw);
-  check("a real refusal reads through", V.outcomeOf(real, { name: "Brannoc", inCombat: false, t, conditionName: names }).text === `You do not control Brannoc. ${t("weaponSwitch.refused.tail")}`);
+  check("a real refusal reads through", V.outcomeOf(real, { actor: a, name: "Brannoc", inCombat: false, t, conditionName: names }).text === `You do not control Brannoc. ${t("weaponSwitch.refused.tail")}`);
   clearTable();
 }
 

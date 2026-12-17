@@ -6,10 +6,6 @@
  * closed window. A feature registers its figures at import; the module calls
  * `install` once at `init`.
  *
- * A figure that registers a setting of its own (`world-figure.mjs`) does it in
- * its `install()`, which `install` runs for every figure registered, and for one
- * registered after it.
- *
  * THE SEAT. Exactly one seat runs a pass for a write: the writing seat where
  * it is a GM; else the lowest-id active GM (the calendar's `rebuilderId`
  * pattern, `world-calendar.mjs`, with `isGM` for its settings permission); with
@@ -53,8 +49,8 @@ import { isRecord } from "../sheet-rows.mjs";
 /** @typedef {{begun?: number, finished?: number, version?: number}} Mark One figure's mark; a stored one may lack any member. */
 /** @typedef {Record<string, Mark>} Marks */
 /** @typedef {import("./instance-figure.mjs").InstanceDoc} InstanceDoc */
-/** @typedef {StoredFigure & {id?: unknown, version?: unknown, tables?: unknown, absent?: unknown, install?: () => void, documentName?: unknown, applies?: (doc: InstanceDoc) => boolean}} FigureInput A figure as a feature registers it, before the keeper checks what it declares. */
-/** @typedef {StoredFigure & {id: string, version: number, tables: Record<string, string[]>, absent: string, install?: () => void, documentName?: string, applies: (doc: InstanceDoc) => boolean}} KeptFigure */
+/** @typedef {StoredFigure & {id?: unknown, version?: unknown, tables?: unknown, absent?: unknown, documentName?: unknown, applies?: (doc: InstanceDoc) => boolean}} FigureInput A figure as a feature registers it, before the keeper checks what it declares. */
+/** @typedef {StoredFigure & {id: string, version: number, tables: Record<string, string[]>, absent: string, documentName?: string, applies: (doc: InstanceDoc) => boolean}} KeptFigure */
 
 /**
  * The world's setting store as this file reads it: the module's own keys are not in Foundry's setting types.
@@ -193,7 +189,7 @@ export class FigureKeeper {
    */
   #written = {};
 
-  /** @type {Set<string>} The ids of the figures whose `install` ran: a figure registered after `install()` installs at once, and one registered again installs once. */
+  /** @type {Set<string>} The ids of the figures whose documents are watched: a figure registered after `install()` is watched at once, and one registered again once. */
   #installed = new Set();
 
   /** Whether `install()` ran. */
@@ -254,13 +250,12 @@ export class FigureKeeper {
   }
 
   /**
-   * Run a figure's own `install` (a world figure registers its setting there), once.
+   * Watch an instance figure's documents, once.
    * @param {KeptFigure} figure
    */
   #installFigure(figure) {
     if (this.#installed.has(figure.id)) return;
     this.#installed.add(figure.id);
-    figure.install?.();
     if (figure.documentName) this.watch(figure);
   }
 

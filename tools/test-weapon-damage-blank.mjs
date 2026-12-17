@@ -379,7 +379,9 @@ ok("an answer is kept only when the roller accepts it", () => {
       const parts = { "[data-unarmed-offer-save]": node(), "[data-unarmed-offer-result]": node({ hidden: true }), "[data-unarmed-offer-ignore]": node() };
       return { html: { querySelector: (s) => (s === "[data-unarmed-offer]" ? { nodeType: 1, querySelector: (q) => parts[q] ?? null } : null) }, parts };
     };
-    const message = { getFlag: (_m, k) => (k === OFFER_FLAG ? { die: "2d4" } : null) };
+    const restamped = [];
+    let offerFlag = { die: "2d4" };
+    const message = { getFlag: (_m, k) => (k === OFFER_FLAG ? offerFlag : null), setFlag: (_m, _k, v) => Promise.resolve(restamped.push(v)) };
 
     // A Judge's seat, the world holding no die: the press is offered, and pressing writes the override.
     mayModify = true;
@@ -390,13 +392,16 @@ ok("an answer is kept only when the roller accepts it", () => {
     assert.equal(d.parts["[data-unarmed-offer-result]"].hidden, true);
     await d.parts["[data-unarmed-offer-save]"].listeners.click({ preventDefault() {} });
     assert.deepEqual(kept.slice(before), [["equipment", "unarmedStrike", { damage: "2d4" }, { sourceName: "unarmed strike prompt" }]], "the press writes the world's override");
+    assert.deepEqual(restamped, [{ die: "2d4", worldDie: "2d4" }], "and restamps the card with the die the world now holds");
+    assert.equal(d.parts["[data-unarmed-offer-result]"].textContent.includes("offer.saved"), true, "so the card then reads saved");
 
-    // A seat that cannot write the world sees no press.
+    // A card draws from its message with no table loaded: the die the world held when it was posted leaves no press, to a seat that can write the world and to one that cannot.
     mayModify = false;
+    offerFlag = { die: "2d4", worldDie: "1d8" };
     d = dom();
     render(message, d.html);
-    assert.equal(d.parts["[data-unarmed-offer-save]"].hidden, true, "no press for a seat that cannot save");
-    assert.ok(d.parts["[data-unarmed-offer-result]"].textContent.includes("offer.sent"));
+    assert.equal(d.parts["[data-unarmed-offer-save]"].hidden, true, "no press where the world held a die at posting");
+    assert.ok(d.parts["[data-unarmed-offer-result]"].textContent.includes("offer.already"));
     mayModify = true;
 
     // A card with no offer flag is left alone.
