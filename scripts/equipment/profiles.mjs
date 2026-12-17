@@ -20,7 +20,7 @@
  */
 import { MODULE_ID, ITEM_FLAGS } from "./constants.mjs";
 import { SIZE, STYLE, WEAPON_CATEGORY, SYSTEM_WEAPON_CATEGORY, IMPROVISED_THROWN, gearProfileFor, clothingSlotsFor } from "./config.mjs";
-import { slotsOf, declaresSlots, isClothing, isShield } from "../lib/item-model.mjs";
+import { slotsOf, declaresSlots, isClothing, isShield, isNaturalAttack } from "../lib/item-model.mjs";
 import { ownDamageType } from "../lib/damage-type.mjs";
 import { SLOT, slug, nameKeys, ITEM_TYPE, retrievalAccess } from "../lib/vocab.mjs";
 import { weaponRow, weaponKeys, keyForName, weaponFocusGroup, weaponThrowsAsAnyone } from "../lib/weapons.mjs";
@@ -499,6 +499,8 @@ export function classifyWeapon(item) {
       ?? SYSTEM_WEAPON_CATEGORY[item.system?.category] ?? base?.cat ?? null,
     special: base?.special ?? [],
     anyoneThrows: false,
+    // A natural attack (claw, bite) has no weapon type a proficiency names.
+    natural: isNaturalAttack(item),
     grips: GRIPS.has(flag(ITEM_FLAGS.GRIPS)) ? flag(ITEM_FLAGS.GRIPS) : null,
     styleHint: flag(ITEM_FLAGS.STYLE) ?? null,
     // A hooked weapon: the module flag, or core's own `hooked` tag.

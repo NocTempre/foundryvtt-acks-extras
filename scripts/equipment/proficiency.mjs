@@ -216,7 +216,8 @@ export function weaponProficiency(actor) {
 /**
  * Is a weapon (resolved profile) one the actor is proficient with?
  *
- * Something every character may throw (`profile.anyoneThrows`, RR ch. 1) is
+ * A natural attack (`profile.natural`) always is: proficiency is by weapon
+ * type (RR ch. 4). Something every character may throw (`profile.anyoneThrows`, RR ch. 1) is
  * proficient whatever the grants say, except swung in melee: only the throw is
  * everyone's. With no `attack`, carrying it equipped is not the non-proficient
  * use package.
@@ -226,13 +227,18 @@ export function weaponProficiency(actor) {
  * nothing refuses it. `weaponProficiencyDecided` names that state for a caller
  * that needs to tell an undecided weapon from a trained one.
  *
+ * @param {unknown} actor
+ * @param {{natural?: boolean, anyoneThrows?: boolean, melee?: boolean} | null | undefined} profile `classifyWeapon`'s answer
+ * @param {{all: boolean, tokens: Set<string>}} [prof]
  * @param {{attack?: "melee"|"missile"|"thrown"|null, grantsOnly?: boolean}} [options]
  *   `grantsOnly` answers what the grants cover and nothing else — the Training
  *   pills, which edit grants and must not light for a rule that is not one,
  *   nor for a weapon they cannot decide.
+ * @returns {boolean}
  */
 export function isWeaponProficient(actor, profile, prof = weaponProficiency(actor), { attack = null, grantsOnly = false } = {}) {
   if (!enforcementActive()) return true; // kill switch: never penalise
+  if (!grantsOnly && profile?.natural) return true;
   if (!grantsOnly && profile?.anyoneThrows && !(attack === "melee" && profile.melee)) return true;
   const coverage = grantCoverage(prof, profile);
   return coverage === "covered" || (coverage === "undecided" && !grantsOnly);
