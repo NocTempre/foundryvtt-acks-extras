@@ -1,11 +1,12 @@
 /**
- * Stage 2 transform: a monster entry's node, from the staging records the entry
+ * Stage 2 transform: an actor entry's node, from the staging records the entry
  * press puts for it (`entry-press.mjs` `pressEntry`). It reads records and the
  * cookbook entry's own facts: it opens no book and matches no word. It carries
- * the read of `importFamily` and `wholeXpCell` (`importing/monster.mjs`), which
- * hand this module to the shared helpers (`importing/entry-import.mjs`): a family's
- * members, stated and legacy, and the whole XP cell a leader's roles take their
- * figures from.
+ * the read of `importOne` and `importAdventureActor` (`importing/actor-import.mjs`),
+ * `refillMonster`, `importFamily` and `wholeXpCell` (`importing/monster.mjs`), which
+ * hand this module to the shared helpers (`importing/entry-import.mjs`): a creature,
+ * a legacy block, a person or a pregenerated character, a family's members, and the
+ * whole XP cell a leader's roles take their figures from.
  */
 import { cookbookEntry, bookOf } from "../importing/state.mjs";
 import { effectsOriginOf } from "../effects-origin.mjs";
@@ -13,9 +14,10 @@ import { nodeOfPress } from "./records.mjs";
 
 /**
  * The books whose actor entries this transform stands for, by book id: the core
- * monster book (families, members and XP cells), the adventure books whose
- * legacy blocks and people Apply Stats re-reads (`refillMonster`), and the
- * catalogue, whose creature's XP cell a leader template reads.
+ * monster book (families, members and XP cells), the adventure books and the
+ * Judges Journal, whose legacy blocks, people and pregenerated characters are
+ * imported and re-read by Apply Stats, and the catalogue, whose creature's XP
+ * cell a leader template reads.
  */
 export const BOOKS = Object.freeze({ mm: true, ax1: true, ax2: true, ax3: true, ax5: true, ax6: true, cat: true, jj: true }); // The transform serves these books' actors; the book ids guard it
 

@@ -2773,22 +2773,6 @@ async function keepPicture(stem, make) {
   return { path: res.path, cached: false };
 }
 
-async function importArt(actor, doc, extraction) {
-  try {
-    const up = await uploadPageArt(doc, extraction);
-    if (!up) {
-      console.log(`${MODULE_ID} | ${actor.name}: no suitable illustration found on PDF p. ${extraction.page}.`);
-      return false;
-    }
-    await actor.update({ img: up.path, "prototypeToken.texture.src": up.path });
-    console.debug(`${MODULE_ID} | ${actor.name}: art ${up.cached ? "reused" : `imported (${up.width}x${up.height})`} -> ${up.path}`);
-    return true;
-  } catch (err) {
-    console.warn(`${MODULE_ID} | ${actor.name}: art import failed`, err);
-    return false;
-  }
-}
-
 /**
  * The monsters Apply Stats acts on: selected tokens plus any monster whose
  * SHEET is open (a monster never placed on a scene has no token), deduped.
@@ -2896,7 +2880,7 @@ Hooks.once("init", () => {
 });
 
 Hooks.once("ready", async () => {
-  initCookbook({ sessionDocs, importArtForPage: importArt, uploadPageArt, cachedArt, uploadBookPicture, keepPicture, keptPicture });
+  initCookbook({ sessionDocs, uploadPageArt, cachedArt, uploadBookPicture, keepPicture, keptPicture });
   registerAbilityDirectoryButtons();
   await loadCookbook();
   const api = {

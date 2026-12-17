@@ -9,7 +9,7 @@ import { stampPlay } from "../refresh.mjs";
 import { printedNameOf } from "../printed-name.mjs";
 import { recipeReadStamp } from "../ecology-recipe.mjs";
 import { BOOKS } from "../books.mjs";
-import { executeEntry, convertName } from "../executor.mjs";
+import { convertName } from "../executor.mjs";
 import { progressBar } from "../progress.mjs";
 import { stableDocId } from "../adventure-binding.mjs";
 import { unreadRecord, unreadOfStatline } from "../unread-figures.mjs";
@@ -21,7 +21,7 @@ import { equipmentOf } from "../transforms/person-equipment.mjs";
 import { personFactsOf } from "../transforms/person-facts.mjs";
 import { sheetValuesFromStatline, asPrintedBlock, abilityLabel, classBehindQualifier, classBeforeOf, alternativesHeld, ownedChoice } from "../character-binding.mjs";
 import { slug, ITEM_TYPE } from "../../lib/vocab.mjs";
-import { lineOfData, data, ctx, cookbookEntry, bookOf, characterEntry, spellEntries, stampForEntry } from "./state.mjs";
+import { lineOfData, data, ctx, cookbookEntry, bookOf, characterEntry, spellEntries, stampForEntry, bookLabel } from "./state.mjs";
 import { sourceStamp } from "../../lib/source-stamp.mjs";
 import { importSpellEntry } from "./variations.mjs";
 import { noticingOwed, oweEntry, pictureOwed } from "./read.mjs";
@@ -76,6 +76,11 @@ export async function importMany(ids, label) {
   return done;
 }
 
+/** Tells the Judge an entry was skipped because its book cannot be read on this seat; `refusal` is the book's own message, where it gave one. */
+function sayClosed(name, bookId, refusal) {
+  notifyGuidance("warn", `${MODULE_ID} | ${name}: ${bookLabel(bookId)} could not be read${refusal ? ` (${refusal})` : ""} — skipped.`);
+}
+
 /** Imports one actor entry from a book the seat has open, routing each kind to its binder; returns the created actor, or null when the entry is passed over. */
 export async function importOne(bookId, id, folderId) {
   await warmCasterReads();
@@ -91,10 +96,13 @@ export async function importOne(bookId, id, folderId) {
   // docs/importer/DECISIONS.md, "The art op is skipped when the picture is
   // already on disk".
   const artOnDisk = await ctx.cachedArt?.(id).catch(() => null);
-  const { node, reason } = await pressedNode(String(id), MONSTER_SPEC, { opts: artOnDisk ? { skipOps: ["art"] } : {} });
+  const { node, reason, refusal } = await pressedNode(String(id), MONSTER_SPEC, { opts: artOnDisk ? { skipOps: ["art"] } : {} });
   if (!node) {
     if (reason === "needs-pdf") return void oweEntry(bookId);
-    if (reason === "book-closed") return null;
+    if (reason === "book-closed") {
+      sayClosed(found.entry.name, bookId, refusal);
+      return null;
+    }
     ui.notifications.warn(`${MODULE_ID} | ${found.entry.name}: page did not match the cookbook (different printing?) — skipped.`);
     return null;
   }
@@ -173,17 +181,20 @@ async function importAdventureActor(bookId, id, folderId) {
     return importOne(tb, target, tFolder?.id ?? folderId);
   }
   const found = cookbookEntry(id);
-  const session = ctx.sessionDocs.get(bookId);
-  const node = await executeEntry(session.doc, found.cb, data.registers, id);
-  if (!node.ok) {
-    if (node.reason === "needs-pdf") return void oweEntry(bookId);
+  const { node, reason, refusal } = await pressedNode(String(id), MONSTER_SPEC);
+  if (!node) {
+    if (reason === "needs-pdf") return void oweEntry(bookId);
+    if (reason === "book-closed") {
+      sayClosed(found.entry.name, bookId, refusal);
+      return null;
+    }
     ui.notifications.warn(`${MODULE_ID} | ${found.entry.name}: page did not match the cookbook (different printing?) — skipped.`);
     return null;
   }
   const kind = found.entry.kind;
   if (characterEntry(found.entry)) {
     const character = await importCharacter(bookId, id, folderId, node, found);
-    await adventureActorArt(character, session, id, found, node);
+    await adventureActorArt(character, id, found, node);
     return character;
   }
   const bound = kind === "kind.npc" ? bindNpc(node) : bindLegacyMonster(node);
@@ -212,7 +223,7 @@ async function importAdventureActor(bookId, id, folderId) {
     })),
     flags: {
       [MODULE_ID]: {
-        cookbook: { id, book: bookId, kind },
+        cookbook: stampForEntry(found, { id, cite: found.entry.cite, book: bookId, kind }),
         ...(sl
           ? {
               npc: {
@@ -233,7 +244,7 @@ async function importAdventureActor(bookId, id, folderId) {
   const earlier = actor?.flags?.[MODULE_ID]?.extras?.derived?.unread ?? [];
   const unread = actor && kind === "kind.npc" ? unreadRecord(unreadOfStatline(sl), (path) => foundry.utils.getProperty(actor, path), found.entry.cite, earlier) : [];
   if (unread.length || earlier.length) await actor.update({ [`flags.${MODULE_ID}.extras.derived.unread`]: unread });
-  await adventureActorArt(actor, session, id, found, node);
+  await adventureActorArt(actor, id, found, node);
   await stampPlay(actor);
   return actor;
 }
@@ -245,15 +256,11 @@ async function importAdventureActor(bookId, id, folderId) {
  * it only where the actor still holds default artwork, and a page left unread (no PDF
  * here) writes nothing and is counted as owed.
  */
-async function adventureActorArt(actor, session, id, found, node) {
+async function adventureActorArt(actor, id, found, node) {
   const artInstr = found.entry.fields?.art ?? null;
-  if (actor && artInstr && (artInstr.box || node.fields.art) && ctx.importArtForPage && artWanted(actor, id) && !(await pictureOwed(bookOf(found), node, id))) {
-    await ctx.importArtForPage(actor, session.doc, {
-      id,
-      page: artInstr.page ?? found.entry.pages[0],
-      name: artInstr.name ?? node.fields.art.name ?? null,
-      box: artInstr.box ?? null,
-    });
+  if (actor && artInstr && (artInstr.box || node.fields.art) && ctx.uploadPageArt && artWanted(actor, id) && !(await pictureOwed(bookOf(found), node, id))) {
+    const img = await entryPicture(id, found.entry, node, bookOf(found));
+    if (img) await actor.update({ img, "prototypeToken.texture.src": img });
   }
 }
 

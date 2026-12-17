@@ -42,9 +42,11 @@ import {
 } from "../adventure-binding.mjs";
 import { adventureItemShape, adventureItemEffects } from "../adventure-item-binding.mjs";
 import { importFill } from "../book-adventure.mjs";
-import { lineOf, bookOfCookbookId, isContentId, data, ctx, cookbookEntry, bookLabel } from "./state.mjs";
+import { lineOf, bookOfCookbookId, isContentId, data, ctx, cookbookEntry, bookLabel, stampForEntry } from "./state.mjs";
 import { sourceStamp } from "../../lib/source-stamp.mjs";
 import { repairFromEntry, noticingOwed, owePictures } from "./read.mjs";
+import { listed as listsEntry, pressedNode } from "./entry-import.mjs";
+import * as rolltableRecords from "../transforms/rolltable-records.mjs";
 import {
   packLabel, ourPacksOfType, createDoc, claimImport, importedItem, targetFolder, importedIdsOfType, heldDocs,
 } from "./target.mjs";
@@ -58,6 +60,9 @@ import {
 } from "../region-press.mjs";
 import { outputTerrain } from "./region-terrain.mjs";
 import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
+
+/** The roll table entries' spec for `listed` and `pressedNode`: the transform's list of books and its fold of a press. */
+const ROLLTABLE_SPEC = Object.freeze({ label: "roll tables", noun: "roll table", serves: rolltableRecords.serves, node: rolltableRecords.nodeOf });
 
 /**
  * Roll tables: ranges are shipped structure (r<lo> / r<lo>-<hi> sections);
@@ -85,7 +90,6 @@ export async function cookbookImportRollTables({ books = null, repair = null } =
   try {
     for (const bookId of openBooks) {
       const cb = data.books.get(bookId);
-      const session = ctx.sessionDocs.get(bookId);
       const tables = Object.entries(cb.entries).filter(([, e]) => e.kind === "kind.rolltable");
       if (!tables.length) continue;
       for (const [id, e] of tables) {
@@ -97,8 +101,9 @@ export async function cookbookImportRollTables({ books = null, repair = null } =
           skipped++;
           continue;
         }
-        const node = await executeEntry(session.doc, cb, data.registers, id).catch(() => null);
-        if (!node?.ok) {
+        if (!listsEntry(ROLLTABLE_SPEC, id)) continue;
+        const { node } = await pressedNode(id, ROLLTABLE_SPEC);
+        if (!node) {
           ui.notifications.warn(`${MODULE_ID} | ${e.name}: page did not match the cookbook — skipped.`);
           continue;
         }
@@ -141,10 +146,12 @@ export async function cookbookImportRollTables({ books = null, repair = null } =
           = (typeof node.fields.roll === "string" && node.fields.roll)
             || (Math.min(...lows) === 1 ? `1d${Math.max(...his)}` : "");
         for (const [result, side] of opened) result.range = openRange(result.range, side);
+        const entry = /** @type {{cite: string, book?: string}} */ (e);
+        const description = entryText(node, id, entry.cite);
         if (held) {
           skipped++;
           // The library's own table, never a copy a Judge dragged out of it.
-          await rewriteTable(await importedTable(id, { copies: false }), { formula, description: entryText(node, id, e.cite), results }, repair);
+          await rewriteTable(await importedTable(id, { copies: false }), { formula, description, results }, repair);
           continue;
         }
         await createDoc(RollTable, {
@@ -153,9 +160,9 @@ export async function cookbookImportRollTables({ books = null, repair = null } =
           name: printedNameOf(node, e.name),
           folder: folder?.id ?? null,
           formula,
-          description: entryText(node, id, e.cite),
+          description,
           results,
-          flags: { [MODULE_ID]: { cookbook: { id, book: bookId } } },
+          flags: { [MODULE_ID]: { cookbook: stampForEntry(entry, { id, cite: entry.cite, book: bookId }) } },
         });
         made++;
       }
