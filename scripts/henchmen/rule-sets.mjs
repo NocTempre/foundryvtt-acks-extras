@@ -2,7 +2,7 @@
  * The rules documents the henchmen's updates read, as data, one set per family
  * of updates whose documents differ. `recruit` is a hiring market's own work (a
  * posting, a month's roll, a candidate, a hire from the market), which reads the
- * rarity and people documents beside the wages, the settlement table a market
+ * rarity and people documents beside the wages, the influence document's hiring offer, irrefusable offer and bribe tiers, the settlement table a market
  * class comes from and the availability grids. `pay` is everything that bills
  * or sets a wage, a share, a limit or a loyalty start (a payday, the reminder,
  * a hire that is not the market's, a group hire, a monster's recruitment, a
@@ -15,7 +15,7 @@
  * the slave market and the obedience page. `rules.mjs` builds the sets.
  */
 export default {
-  recruit: { docs: ["rarity", "people", "wages", "settlement", "availability"] },
+  recruit: { docs: ["rarity", "people", "wages", "settlement", "availability", "influence"] },
   pay: { docs: ["wages", "availability"] },
   wages: { docs: ["wages"] },
   unit: { docs: ["wages", "monsters"] },
