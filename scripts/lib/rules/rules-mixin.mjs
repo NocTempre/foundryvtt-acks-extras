@@ -23,10 +23,29 @@ import { PartWaits } from "./part-waits.mjs";
 /** @typedef {foundry.applications.api.HandlebarsApplicationMixin.RenderOptions} RulesRenderOptions */
 
 /**
+ * What a window gains from the mixin, as methods a window overrides. `_prepareContext` is left out on purpose: the window's own context type stays the base class's (an actor sheet's keeps its document fields), and the mixin adds its fields to what the base answers.
+ * @typedef {{
+ *   _ruleSets(): import("./rule-set.mjs").RuleSet[],
+ *   _ruleParts(): Record<string, RulePart[]>,
+ *   _rulesShared<T>(memo: import("./render-memo.mjs").RenderMemo<T>, compute: () => T): T,
+ *   _prepareRulesPart(partId: string, context: foundry.applications.api.ApplicationV2.RenderContext): Promise<foundry.applications.api.ApplicationV2.RenderContext>,
+ * }} RulesWindow
+ */
+
+/**
+ * The statics of a rules window.
+ * @typedef {object} RulesStatics
+ * @property {import("./rule-set.mjs").RuleSet[]} RULE_SETS
+ * @property {Record<string, RulePart[]>} RULE_PARTS
+ * @property {number | undefined} RULES_SETTLE_MS
+ */
+
+/**
  * Add the rules wait and redraw to a window. `Base` is a
  * `HandlebarsApplicationMixin` over an ApplicationV2.
  * @template {import("../picks.mjs").HandlebarsBase} TBase
  * @param {TBase} Base
+ * @returns {TBase & RulesStatics & (new (...args: any[]) => RulesWindow)}
  */
 export function RulesMixin(Base) {
   return class RulesApplication extends Base {

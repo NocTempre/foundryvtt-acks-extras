@@ -24,7 +24,7 @@ import { loadable } from "../rules/rule-set.mjs";
 /** @typedef {import("../template-logic.mjs").TemplateOption} TemplateOption */
 /** @typedef {import("../template-logic.mjs").BandOf} BandOf */
 /** @typedef {import("../template-logic.mjs").CarryOf} CarryOf */
-/** @typedef {import("../rules/rules-mixin.mjs").RulesContext} RenderContext */
+/** @typedef {foundry.applications.sheets.ActorSheetV2.RenderContext & import("../rules/part-waits.mjs").RulesFields} RenderContext */
 /** @typedef {foundry.applications.sheets.ActorSheetV2.RenderOptions & {isFirstRender: boolean}} PrepareOptions */
 /** @typedef {string | string[]} Pin  the option key picked on an axis, the keys picked on a multi axis */
 /** @typedef {{src: string, none: boolean, alt: string, tip: string}} PictureView */
@@ -180,6 +180,7 @@ function capturedPatches(source) {
 }
 
 /** The sheet for a template actor: builds one concrete actor on demand rather than materializing the cross product. */
+// @ts-expect-error TS2321: fvtt-types overflows comparing a mixed document sheet to its base
 export class TemplateSheet extends RulesMixin(HandlebarsApplicationMixin(foundry.applications.sheets.ActorSheetV2)) {
   /** @override */
   static DEFAULT_OPTIONS = {
