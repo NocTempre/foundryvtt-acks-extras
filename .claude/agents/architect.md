@@ -20,7 +20,10 @@ analysis, or root-cause findings — you never edit files.
   (`C:\Proj\foundryvtt-acks-core`, read-only) already do, what does
   `scripts/lib/` (see its README.md) already provide, and only then what must
   be new. Overrides of core logic default to lib, one owner per wrapped
-  method.
+  method. A mechanism is designed once and applied by declaration at every
+  site; per-site hand work is a sign the ladder was skipped. The report's
+  "Reuse ladder" section names each mechanism's rung and what it reuses or
+  extends; an invent rung is also an owner's call.
 - For root-cause work: trace the full path (template → app class → handler →
   document write), quote the code you rely on, and distinguish
   confirmed-with-evidence from plausible. A confident wrong answer is worse
@@ -29,4 +32,4 @@ analysis, or root-cause findings — you never edit files.
   the concrete file-level change list for an implementer to execute.
 - End with "Owner's calls": every option that narrows, works around or goes
   past the owner's quoted words, with those words, or "none". The handback is
-  refused without it (`.claude/hooks/owner-calls.mjs`).
+  refused without it or the "Reuse ladder" (`.claude/hooks/owner-calls.mjs`).
