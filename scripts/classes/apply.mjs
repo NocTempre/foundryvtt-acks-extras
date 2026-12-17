@@ -71,7 +71,9 @@ function damageBonusUpdate(value, applies) {
 /**
  * The update a class document prescribes for a character at `level`.
  * Pure build, no writes. Paths whose printed cell is absent are skipped —
- * an apply never zeroes a field the book left blank.
+ * an apply never zeroes a field the book left blank — except the XP to the
+ * next level, which is 0 where the class has no next level or prints no
+ * figure for it (the bar reads 0 as no target).
  *
  * @param {object} [options]
  * @param {"melee"|"missile"|"both"|null} [options.election] the character's
@@ -95,8 +97,7 @@ export function classUpdateData(actor, classItem, level, { election = null } = {
     if (hd) update["system.hp.hd"] = hd;
   } else missing.push("levels");
 
-  const nextXp = sys.nextXp(clamped);
-  if (nextXp != null) update["system.details.xp.next"] = nextXp;
+  update["system.details.xp.next"] = sys.nextXp(clamped) ?? 0;
 
   const saves = saveBandAt(classItem, clamped);
   if (saves) Object.assign(update, savesUpdateData(saves));

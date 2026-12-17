@@ -262,7 +262,8 @@ export function sheetValues(actor) {
   set("age", numText(details.age) || details.age);
   set("level", numText(details.level));
   set("xp", numText(details.xp?.value));
-  set("xpNext", numText(details.xp?.next));
+  // The stored 0 is "no next level": the box stays blank.
+  set("xpNext", Number(details.xp?.next) > 0 ? numText(details.xp?.next) : "");
   // The vitals state the birthplace and the size; a blank one leaves the record's text above.
   const vitals = vitalsOf(actor);
   set("birthplace", vitals.homeland.place);
