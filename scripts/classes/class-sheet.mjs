@@ -214,8 +214,9 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
     // --- builder (advanced mode) ---
     const b = sys.builder ?? {};
     // The tables are the builder panel's alone: a sheet with the builder off loads none.
-    if (b.enabled) await classesSets.builder.load();
-    const tables = b.enabled ? builderTables() : null;
+    const builderOn = Boolean(b.enabled);
+    if (builderOn) await classesSets.builder.load();
+    const tables = builderOn ? builderTables() : null;
     context.builderState = b;
     context.builderHasTables = Boolean(tables);
     const magicTypes = tables?.magicTypes ?? {};
@@ -256,7 +257,7 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
       ref,
       name: refName(ref, this),
     }));
-    if (b.enabled) {
+    if (builderOn) {
       const plan = planFor(this.item);
       context.builderSummary = plan.summary;
       context.builderIssues = issueLabels(plan.issues);
