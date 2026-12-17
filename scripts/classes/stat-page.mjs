@@ -86,12 +86,31 @@ export function methodOptions() {
 }
 
 /**
- * Point the world setting's choices at the stored variant list; a stored key
+ * Point the world setting's choices at the variants in hand; a stored key
  * no longer offered reads as the printed method (`currentMethod`).
+ * @returns {boolean} whether the choices changed
  */
 export function syncMethodChoices() {
   const setting = game.settings?.settings?.get?.(`${MODULE_ID}.${METHOD_SETTING}`);
-  if (setting) setting.choices = Object.fromEntries(methodOptions().map((o) => [o.key, o.label]));
+  if (!setting) return false;
+  const choices = Object.fromEntries(methodOptions().map((o) => [o.key, o.label]));
+  const changed = JSON.stringify(choices) !== JSON.stringify(setting.choices);
+  setting.choices = choices;
+  return changed;
+}
+
+/**
+ * The `renderSettingsConfig` hook: load the `chargen` set, fill the method select's choices in place and render the window once more where they changed.
+ * @param {{render: (options?: object) => unknown}} app the settings window
+ * @returns {Promise<void>}
+ */
+export async function fillMethodChoices(app) {
+  try {
+    await classesSets.chargen.load();
+    if (syncMethodChoices()) app.render();
+  } catch (error) {
+    console.warn(`${MODULE_ID} | the method choices could not be filled`, error);
+  }
 }
 
 const loc = makeLoc(LANG_PREFIX);

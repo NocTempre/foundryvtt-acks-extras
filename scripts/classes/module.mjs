@@ -43,10 +43,9 @@ import {
   resolveBase,
   registerChargen,
 } from "./chargen.mjs";
-import { registerChargenPage, redrawChargenPages, METHOD_SETTING, methodOptions, syncMethodChoices } from "./stat-page.mjs";
+import { registerChargenPage, redrawChargenPages, METHOD_SETTING, methodOptions, fillMethodChoices } from "./stat-page.mjs";
 import { redrawClassPickers } from "./assign-app.mjs";
 import { registerChargenExpectations } from "./chargen-values.mjs";
-import "./chargen-methods-figure.mjs";
 import {
   materializeTemplates,
   detachTemplatePackages,
@@ -112,9 +111,10 @@ Hooks.once("init", () => {
       redrawChargenPages();
     },
   });
-  // The variants are the imported table's rows, stored as a world figure: the
-  // list is filled at ready and again whenever the figure is stored.
-  Hooks.once("ready", syncMethodChoices);
+  // The variants are the imported table's rows; the method select's choices are filled when the settings window renders.
+  Hooks.on("renderSettingsConfig", (/** @type {{render: (options?: object) => unknown}} */ app) => {
+    void fillMethodChoices(app);
+  });
   try {
     foundry.documents.collections.Items.registerSheet(MODULE_ID, ClassSheet, {
       types: [CLASS_TYPE],
