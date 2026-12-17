@@ -50,4 +50,11 @@ export default [
   // The light sources' reach and burn time and the senses' reaches: read at rest through the stored figures, and from the tables only by the strike, a lone actor's light, the map import and the figure keeper.
   "light",
   "senses",
+  // The natural-die edges and the size step, the man-sized body, the ring capacity, the retrieval carriers, the Disguise figures and resistance's figures: read at rest through stored figures, and from the tables only by the figure keeper.
+  "throws",
+  "capacity",
+  "wearSlots",
+  "gearAccess",
+  "disguise",
+  "defenses",
 ];
