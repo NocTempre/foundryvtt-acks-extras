@@ -218,7 +218,7 @@ check("a creature with no grade mark is left as it is", applyGeneratedLeaderGrad
 /* --- the standing figures ------------------------------------------------------------ */
 const gen = (choices, over = {}, opts = {}) => {
   const r = { system: { ac: { value: 5 }, attack: { mod: { melee: 0, missile: 0 } }, initiative: { mod: 0 }, surprise: { avoidsurprise: 0 }, details: { morale: 0, biography: "" }, damage: { mod: { melee: 0, missile: 0 } }, ...over }, flags: { [MID]: { extras: { description: {} } } }, items: [] };
-  const d = applyGeneratedOrganisation(r, { choices, org, noteLine: ({ kind, label, cite }) => `<p>${kind}|${label}|${cite}</p>`, findProficiency: (w) => (w === "Quill work" ? { _id: "x", name: "Quill", type: "ability" } : null), loc: (k, v) => `${k}:${v.n}`, ...opts });
+  const d = applyGeneratedOrganisation(r, { choices, org, noteLine: ({ kind, label, cite }) => `<p>${kind}|${label}|${cite}</p>`, findProficiency: (w) => (w === "Quill work" ? { _id: "x", name: "Quill", type: "ability" } : null), loc: (k, v) => `${k}:${v?.n}`, ...opts });
   return { r, d, ex: r.flags[MID].extras };
 };
 let g = gen({ troop: "ra", trait: NO_TRAIT, role: "standard" });
@@ -239,7 +239,7 @@ g = gen({ trait: "tb", role: "standard" });
 check("a gated trait writes no damage and no morale to the actor, and records its figures", g.r.system.damage.mod.melee === 0 && g.r.system.details.morale === 0 && g.ex.organisation.trait.figures.outnumber.join() === "2,1");
 g = gen({ trait: "tc", role: "standard" });
 check("an ungated trait writes damage on both modifiers and morale", g.r.system.damage.mod.melee === 1 && g.r.system.damage.mod.missile === 1 && g.r.system.details.morale === 2 && g.d.morale.value === 2);
-check("a trait's rank grant reaches a chieftain only", g.r.items.length === 0 && gen({ trait: "tc", role: "chieftain" }).r.items.length === 2);
+check("a trait's rank grant reaches a chieftain only", g.r.items.filter((i) => i._id === undefined && i.name === "Quill").length === 0 && gen({ trait: "tc", role: "chieftain" }).r.items.filter((i) => i.name === "Quill").length === 2);
 globalThis.CONFIG = { Actor: { dataModels: { monster: { schema: { getField: () => ({ min: -6, max: 4 }) } } } } };
 g = gen({ trait: "tc", role: "standard" }, { details: { morale: 4 } });
 check("morale stays inside the core field's bounds", g.r.system.details.morale === 4);
@@ -434,22 +434,27 @@ check("two bumps from two rows sum, each row listed", (() => {
   }
 
   // A part that does not resolve writes no row, and is listed with its word.
+  /**
+   * @param {Record<string, unknown>} figures
+   * @param {string} [role]
+   * @returns {{rows: number, un: {kind: string, key: string, figure: string, word: string | null}[], warned: unknown[]}} the gated rows the trait's item carries, and what did not resolve
+   */
   const miss = (figures, role = "standard") => {
     const x = run(figures, role);
-    return { item: x.item, un: x.un, warned: x.warned };
+    return { rows: Number(x.item?.flags[MID].extras.effects?.length ?? 0), un: x.un, warned: x.warned };
   };
   let m = miss({ ...base, subjectKinds: undefined });
-  check("no qualifier read writes no item and lists the figure", m.item === undefined && m.un.length === 1 && m.un[0].kind === "trait" && m.un[0].key === "tx" && m.un[0].figure === "subjectKinds" && m.un[0].word === null && m.warned.length === 1);
+  check("no qualifier read writes no rows and lists the figure", m.rows === 0 && m.un.length === 1 && m.un[0].kind === "trait" && m.un[0].key === "tx" && m.un[0].figure === "subjectKinds" && m.un[0].word === null && m.warned.length === 1);
   m = miss({ ...base, subjectKinds: "humans or zzzfolk" });
-  check("a qualifier with a word that matches no key writes no item, the word listed", m.item === undefined && m.un.length === 1 && m.un[0].figure === "subjectKinds" && m.un[0].word === "humans or zzzfolk");
+  check("a qualifier with a word that matches no key writes no rows, the word listed", m.rows === 0 && m.un.length === 1 && m.un[0].figure === "subjectKinds" && m.un[0].word === "humans or zzzfolk");
   m = miss({ ...base, condition: "zzzunfolded" });
-  check("a condition word that folds to none writes no item", m.item === undefined && m.un.length === 1 && m.un[0].figure === "condition" && m.un[0].word === "zzzunfolded");
+  check("a condition word that folds to none writes no rows", m.rows === 0 && m.un.length === 1 && m.un[0].figure === "condition" && m.un[0].word === "zzzunfolded");
   m = miss({ ...base, whileEngaged: undefined });
-  check("a paragraph that does not hold its subject engaged writes no item", m.item === undefined && m.un.length === 1 && m.un[0].figure === "whileEngaged");
+  check("a paragraph that does not hold its subject engaged writes no rows", m.rows === 0 && m.un.length === 1 && m.un[0].figure === "whileEngaged");
   m = miss({ ...base, subjectKinds: undefined, condition: undefined, whileEngaged: undefined });
   eq("every part that fails is listed, none twice", m.un.map((u) => u.figure), ["subjectKinds", "condition", "whileEngaged"]);
   m = miss({ ...base, subjectKinds: undefined }, "drudge");
-  check("the listing holds for any role", m.item === undefined && m.un.length === 1);
+  check("the listing holds for any role", m.rows === 0 && m.un.length === 1);
 
   // A troop row's save is no engaged reach.
   const troopRun = (() => {
@@ -464,15 +469,15 @@ check("two bumps from two rows sum, each row listed", (() => {
 eq("one weapon per listed die, a bare number a flat die, a text without a die none", naturalAttackItems(["1d2-1", "x", "3", "1d3 - 1"], (n) => `a${n}`).map((i) => [i.name, i.system.damage.base.formula]), [["a1", "1d2-1"], ["a2", "3"], ["a3", "1d3-1"]]);
 const marked = (variant) => ({ system: { ac: { value: 5 }, details: {} }, flags: { [MID]: { extras: { organisation: { naturalAttacks: { variant, trait: "ta" } } } } }, items: [] });
 resolved = marked("alba");
-applyGeneratedOrganisation(resolved, { choices: { trait: "ta", role: "standard" }, org, loc: (k, v) => `${v.label} ${v.n}` });
-eq("a marked cell gives the breed's natural attacks, named from the trait's label", resolved.items.map((i) => [i.name, i.system.damage.base.formula]), [["Trait A 1", "1d2-1"], ["Trait A 2", "1d2-1"], ["Trait A 3", "3"]]);
+applyGeneratedOrganisation(resolved, { choices: { trait: "ta", role: "standard" }, org, loc: (k, v) => `${v?.label} ${v?.n}` });
+eq("a marked cell gives the breed's natural attacks, named from the trait's label", resolved.items.filter((i) => i.type === "weapon").map((i) => [i.name, i.system.damage.base.formula]), [["Trait A 1", "1d2-1"], ["Trait A 2", "1d2-1"], ["Trait A 3", "3"]]);
 check("and records how many", resolved.flags[MID].extras.organisation.natural.count === 3);
 resolved = { system: { ac: { value: 5 }, details: {}, damage: { mod: { melee: 0, missile: 0 } } }, flags: { [MID]: { extras: { organisation: { naturalAttacks: { variant: "brex", trait: "tc" } } } } }, items: [] };
-applyGeneratedOrganisation(resolved, { choices: { trait: "tc", role: "standard" }, org, loc: (k, v) => `${v.label} ${v.n}`, findProficiency: () => null });
+applyGeneratedOrganisation(resolved, { choices: { trait: "tc", role: "standard" }, org, loc: (k, v) => `${v?.label} ${v?.n}`, findProficiency: () => null });
 eq("a trait carrying both a damage bonus and a breed's natural dice writes the bonus and mints the attacks", [resolved.system.damage.mod.melee, resolved.items.filter((i) => i.type === "weapon").map((i) => i.system.damage.base.formula)], [1, ["1d4"]]);
 resolved = marked("brex");
 applyGeneratedOrganisation(resolved, { choices: { trait: "ta", role: "standard" }, org });
-check("a breed whose list is empty gets no item", resolved.items.length === 0);
+check("a breed whose list is empty gets no attack", resolved.items.every((i) => i.type !== "weapon"));
 
 /* --- the kit and the trait together; the tooltips ------------------------------------- */
 const kitted = { system: { ac: { value: 4 }, damage: { mod: { melee: 0, missile: 0 } }, details: { morale: 0 } }, flags: { [MID]: { extras: { kit: { troop: "k", label: "K", ac: 6, cite: "XX p. 9" } } } }, items: [] };
@@ -543,8 +548,8 @@ resolved = base();
 resolved.flags[MID].extras.organisation.naturalAttacks = { variant: "alba", trait: "ta" };
 resolved.items.push(...naturalAttackItems(["1d2-1"], (n) => `pre${n}`));
 applyGeneratedLeaderGrade(resolved, { variantOption: alba, org, ladder });
-applyGeneratedOrganisation(resolved, { choices: { trait: "ta", role: "champion" }, org, loc: (k, v) => `${v.label} ${v.n}` });
-eq("natural attacks, before or after the grade, keep their own dice and bonuses", resolved.items.slice(1).map((i) => [i.system.damage.base.formula, i.system.bonus]), [["1d2-1", 0], ["1d2-1", 0], ["1d2-1", 0], ["3", 0]]);
+applyGeneratedOrganisation(resolved, { choices: { trait: "ta", role: "champion" }, org, loc: (k, v) => `${v?.label} ${v?.n}` });
+eq("natural attacks, before or after the grade, keep their own dice and bonuses", resolved.items.filter((i) => i.type === "weapon").slice(1).map((i) => [i.system.damage.base.formula, i.system.bonus]), [["1d2-1", 0], ["1d2-1", 0], ["1d2-1", 0], ["3", 0]]);
 check("and the by-weapon attack still holds the die", resolved.items[0].system.damage.base.formula === "1d8" && resolved.items[0].system.bonus.damage === -1);
 resolved = base();
 applyGeneratedLeaderGrade(resolved, { variantOption: alba, org, ladder });
@@ -559,7 +564,7 @@ const run = (choices, o, extra = {}) => {
   const notes = [];
   const r = { system: { ac: { value: 5 }, attack: { mod: { melee: 0, missile: 0 } }, details: { morale: 0, biography: "" }, damage: { mod: { melee: 0, missile: 0 } } }, flags: { [MID]: { extras: { description: {}, ...extra } } }, items: [] };
   applyGeneratedOrganisation(r, { choices, org: o, noteLine: ({ kind }) => { notes.push(kind); return ""; }, warn: (m) => warns.push(m) });
-  const abilities = r.items.filter((i) => i.type === "ability");
+  const abilities = r.items.filter((i) => i.type === "ability" && i.flags[MID].extras?.effects);
   return { r, warns, notes, abilities, specs: abilities.flatMap((i) => i.flags[MID].extras.effects), ex: r.flags[MID].extras };
 };
 const specOf = (specs, target) => specs.find((s) => s.target === target);
@@ -621,5 +626,57 @@ check("neither waiver names disorder", u.specs.every((s) => !s.conditions.includ
 eq("a waived run gives the withdrawal and the bare-run lines, on each row that waives it", u.notes, ["troop", "trait", "withdrawal", "run", "withdrawal", "run"]);
 u = run({ troop: "xa" }, orgWith([{ key: "xa", label: "T", figures: { waivesCharge: "w" } }], []));
 check("a charge waiver alone gives no run or withdrawal line", u.notes.join() === "troop" && u.specs[0].conditions.join() === "charging");
+
+/* --- a troop and a trait with only standing figures are ability items too ------------------ */
+/** @typedef {{name: string, type: string, system: {description: string}, flags: Record<string, {cookbook: {id: string, cite: string}, extras?: {effects?: unknown[]}}>}} MadeItem */
+/** @typedef {{system: {ac: {value: number}, attack: {mod: {melee: number, missile: number}}, initiative: {mod: number}, details: {morale: number}, damage: {mod: {melee: number, missile: number}}}, flags: Record<string, unknown>, items: MadeItem[]}} Made */
+{
+  /**
+   * A lang stand-in that prints its key and data, so a description's wording is read from its parts.
+   * @param {string} key
+   * @param {Record<string, string>} [data]
+   */
+  const say = (key, data) => (data ? `${key}(${Object.entries(data).map(([k, v]) => `${k}=${v}`).join(",")})` : key);
+  const standing = { troop: { armourBump: 1, acReduction: 2, attack: 2, initiative: 1 }, trait: { armourBump: 1, morale: 2, damage: 1 } };
+  const bothRows = orgWith([{ key: "xa", label: "Troop X", figures: standing.troop }], [{ key: "xb", label: "Trait X", figures: standing.trait }]);
+  /**
+   * @param {Record<string, string>} choices
+   * @param {unknown} [rows] the organisation tables, the two standing rows by default
+   * @returns {Made}
+   */
+  const made = (choices, rows = bothRows) => {
+    /** @type {Made} */
+    const r = { system: { ac: { value: 5 }, attack: { mod: { melee: 0, missile: 0 } }, initiative: { mod: 0 }, details: { morale: 0 }, damage: { mod: { melee: 0, missile: 0 } } }, flags: { [MID]: { extras: { description: {} } } }, items: [] };
+    applyGeneratedOrganisation(r, { choices, org: rows, loc: say });
+    return r;
+  };
+  /**
+   * @param {Made} r
+   * @param {string} name
+   * @returns {MadeItem | undefined}
+   */
+  const itemNamed = (r, name) => r.items.find((i) => i.name === name);
+  /**
+   * @param {Made} r
+   * @param {string} name
+   * @returns {MadeItem}
+   */
+  const needItem = (r, name) => {
+    const item = itemNamed(r, name);
+    assert.ok(item, name);
+    return item;
+  };
+  let fighter = made({ troop: "xa", trait: "xb", role: "standard" });
+  const troopItem = needItem(fighter, "Troop X");
+  check("a troop with no gated figure is an ability item with no rows, its page on the cookbook", troopItem.type === "ability" && troopItem.flags[MID].extras?.effects === undefined && troopItem.flags[MID].cookbook.id === "organisation.troop.xa" && troopItem.flags[MID].cookbook.cite === "XX p. 2");
+  eq("its description names its kind and page, then only its own share of each figure moved", troopItem.system.description, "<p>organisation.item.intro(kind=organisation.kind.troop,cite=XX p. 2)</p><p>organisation.item.applied(figures=organisation.item.ac(n=\u{2212}1), organisation.item.attack(n=+2), organisation.item.initiative(n=+1))</p>");
+  eq("a trait's description lists its own share, the troop's armour class part left out", needItem(fighter, "Trait X").system.description, "<p>organisation.item.intro(kind=organisation.kind.trait,cite=XX p. 3)</p><p>organisation.item.applied(figures=organisation.item.ac(n=+1), organisation.item.morale(n=+2), organisation.item.damage(n=+1))</p>");
+  check("the figures themselves stay folded into the stat line", fighter.system.ac.value === 5 - 1 + 1 && fighter.system.attack.mod.melee === 2);
+  fighter = made({ troop: "xa", trait: "xb", role: "drudge" });
+  const drudgeTrait = needItem(fighter, "Trait X").system.description;
+  check("a troop item is made for a fighting body only; a trait item for any body, without the armour class a non-fighter takes none of", itemNamed(fighter, "Troop X") === undefined && drudgeTrait.includes("organisation.item.morale") && !drudgeTrait.includes("organisation.item.ac"));
+  fighter = made({ troop: "xa", role: "standard" }, orgWith([{ key: "xa", label: "Troop X", figures: {} }], []));
+  eq("a row that moved no figure states its kind and page alone", needItem(fighter, "Troop X").system.description, "<p>organisation.item.intro(kind=organisation.kind.troop,cite=XX p. 2)</p>");
+}
 
 console.log(`test-organisation-axes: ${pass} checks passed.`);

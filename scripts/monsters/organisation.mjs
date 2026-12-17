@@ -19,7 +19,7 @@ import { clampScore, moraleBounds } from "../lib/score-bounds.mjs";
 import { damageModOf, UNARMOURED } from "./kits.mjs";
 import { circumstanceOf, matchCondition } from "../lib/conditions.mjs";
 import { foldName, matchProficiency } from "../lib/name-match.mjs";
-import { numOrNull as figure } from "../lib/util.mjs";
+import { escape as escapeHtml, numOrNull as figure } from "../lib/util.mjs";
 import { RANGE_BANDS } from "../lib/roll-gate-kinds.mjs";
 import { namesakeAbility } from "../importer/stats-map.mjs";
 import { MANEUVER_TABLES } from "../equipment/overlays/maneuvers.mjs";
@@ -226,14 +226,55 @@ export { foldName, matchProficiency, matchCondition };
 /** The conditions a waiver key names, by the recipe's value key: the charge, and the movement at running speed (the catalogue's retreating, which carries its disorder). */
 const WAIVED_BY_KEY = Object.freeze({ waivesCharge: "charging", waivesRun: "retreating" });
 
-/** The ability item a row's gated figures ride on: named by the row's label, carrying its page and a cookbook id built from the kind and the row key, its specs on `extras.effects`. Null where there are no specs. */
-export function organisationAbility(kind, row, specs) {
-  if (!Array.isArray(specs) || !specs.length) return null;
+/** @typedef {{key: string, label: string, cite?: string}} OrganisationRow a troop, trait or gear row as it is picked */
+/** @typedef {(key: string, data?: Record<string, string>) => string} NoteLoc a lang lookup under the monsters root */
+
+/**
+ * The ability item for a row: named by its label, carrying its page and a cookbook id built from the kind and the row key, its gated specs on `extras.effects` and `description` as its text. Null where there are neither specs nor a description.
+ * @param {string} kind
+ * @param {OrganisationRow} row
+ * @param {unknown[] | null | undefined} specs
+ * @param {string} [description]
+ */
+export function organisationAbility(kind, row, specs, description = "") {
+  const hasSpecs = Array.isArray(specs) && specs.length > 0;
+  if (!hasSpecs && !description) return null;
   const item = namesakeAbility(row.label);
+  item.system.description = description;
   const mine = item.flags[MODULE_ID];
   mine.cookbook = { id: `organisation.${kind}.${row.key}`, cite: row.cite ?? "" };
-  mine.extras = { ...mine.extras, effects: specs };
+  if (hasSpecs) mine.extras = { ...mine.extras, effects: specs };
   return item;
+}
+
+/** The standing figures a stat line takes from a troop or a trait, in the order a description lists them. */
+const STANDING_FIGURES = Object.freeze(["ac", "attack", "initiative", "avoidSurprise", "morale", "damage"]);
+
+/**
+ * A signed whole figure: a plus sign for a gain, a true minus for a loss.
+ * @param {number} n
+ */
+const signed = (n) => (n > 0 ? `+${n}` : String(n).replace("-", "\u{2212}"));
+
+/**
+ * The description of a troop's or a trait's ability item: its kind and page,
+ * then each standing figure this row moved (its own share of `parts`, the
+ * creature's imported figures), phrased by `loc`. A row that moved none states
+ * only its kind and page.
+ * @param {"troop" | "trait"} kind
+ * @param {OrganisationRow} row
+ * @param {Record<string, Record<string, unknown> | undefined>} parts
+ * @param {NoteLoc} loc
+ */
+function organisationNote(kind, row, parts, loc) {
+  const moved = [];
+  for (const key of STANDING_FIGURES) {
+    const delta = figure(parts[key]?.[kind]);
+    if (delta !== null && delta !== 0) moved.push(loc(`organisation.item.${key}`, { n: signed(delta) }));
+  }
+  const cite = escapeHtml(row.cite) || "—";
+  const intro = `<p>${loc("organisation.item.intro", { kind: loc(`organisation.kind.${kind}`), cite })}</p>`;
+  return moved.length ? `${intro}<p>${loc("organisation.item.applied", { figures: moved.join(", ") })}</p>` : intro;
 }
 
 /** The manoeuvres an armour's damage rider reaches (the `MANEUVERS` keys of equipment). */
@@ -732,8 +773,10 @@ export function naturalAttackItems(dice, name) {
  * avoid-surprise bonus and proficiency grant; a trait's damage and morale
  * where the row has no gate, its armour bump and, for a chieftain, its
  * proficiency ranks; natural attacks where the template's cell marked them.
- * Each gated figure of a fighting creature's troop and trait rides on one
- * ability item named by the row (`organisationAbility`): its typed specs are
+ * Each troop row of a fighting creature and each trait row is one ability item
+ * named by the row (`organisationAbility`), whose description names its kind
+ * and page and the standing figures it moved (`organisationNote`). Each gated
+ * figure rides on that item: its typed specs are
  * read at the roll, the surprise matrix, the morale page and the Armor Class
  * waiver (`organisationSpecs`), and a word that does not fold, a band outside
  * `RANGE_BANDS` or a ratio that is no pair writes no spec and is listed on
@@ -746,7 +789,8 @@ export function naturalAttackItems(dice, name) {
  * Everything else ranged, activated or generated (the rest of a row's figures)
  * is RECORDED on `extras.organisation` as the row's figures and not applied. A figure not
  * imported writes nothing. The parts go to
- * `extras.derived.organisation` for the sheet's tooltips. A noncombatant, and a
+ * `extras.derived.organisation`, the record of what each source moved; the
+ * troop and trait descriptions list their own share of it. A noncombatant, and a
  * caster or dependant role, takes no troop figure and no armour bump.
  * `findProficiency(word)` returns an item payload or null (a miss writes none
  * and is reported to `warn`); `noteLine({kind, label, cite})` is the prose line
@@ -856,13 +900,13 @@ export function applyGeneratedOrganisation(resolved, { choices = {}, org = impor
     record.natural = { trait: trait.key, count: made.length };
   }
 
-  // The gated figures ride on one ability item per row, for a fighting creature only; a row with no spec mints none. A trait's engaged reach is the one spec every role takes, so a trait row is read for any body.
+  // Each troop and trait row is one ability item, whose description names the figures it moved and whose gated figures ride on it; a troop only for a fighting creature. A trait's engaged reach is the one spec every role takes, so a trait row is read for any body.
   const unresolved = [];
   for (const [kind, row] of [["troop", fights ? troop : null], ["trait", trait]]) {
     if (!row) continue;
     const built = organisationSpecs(kind, row, row.figures, { fights });
     unresolved.push(...built.unresolved);
-    const item = organisationAbility(kind, row, built.specs);
+    const item = organisationAbility(kind, row, built.specs, organisationNote(kind, row, parts, loc));
     if (item) (resolved.items ??= []).push(item);
   }
   if (built.abilities.length) (resolved.items ??= []).push(...built.abilities);

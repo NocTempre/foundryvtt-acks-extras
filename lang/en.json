@@ -10622,6 +10622,16 @@
       },
       "note": "{kind}: {label} ({cite})",
       "natural": "{label} attack {n}",
+      "item": {
+        "intro": "{kind} of this creature ({cite}).",
+        "applied": "Applied to the stat line when the creature was made: {figures}.",
+        "ac": "Armour Class {n}",
+        "attack": "attack throws {n}",
+        "initiative": "initiative {n}",
+        "avoidSurprise": "avoiding surprise {n}",
+        "morale": "morale {n}",
+        "damage": "damage {n}"
+      },
       "kind": {
         "troop": "Special troop",
         "trait": "Tribal trait",

@@ -13,6 +13,7 @@ import { getPath } from "./dotted-path.mjs";
 import { isRecord } from "./sheet-rows.mjs";
 import { actorFolder, locOr } from "./util.mjs";
 import { cookbookId } from "./library.mjs";
+import { namesakeAbility } from "../importer/stats-map.mjs";
 
 /** @typedef {import("./template-logic.mjs").TemplateSystem} TemplateSystem */
 /** @typedef {import("./template-logic.mjs").Patch} Patch */
@@ -154,21 +155,45 @@ function menuPicksOf(sys, choices) {
 }
 
 /**
- * The description: the option snippets, then the rolled abilities. A resolved
- * sub-roll rides its ability as a rolled note.
+ * A rolled ability's text: its html, else its label, then its resolved sub-roll as a rolled note.
+ * @param {MenuPicks[number]} pick
+ * @returns {string}
+ */
+function pickHtml(pick) {
+  let part = pick.html || `<p>${pick.label ?? ""}</p>`;
+  const s = pick.subResult;
+  if (s) part += `<p><em>${s.die}${s.twice ? " ×2" : ""} → ${s.rolls.join(", ")}: ${s.texts.join("; ")}</em></p>`;
+  return part;
+}
+
+/**
+ * The description: the option snippets, then the rolled abilities.
  * @param {Resolved} resolved
  * @param {MenuPicks} menuPicks
  * @returns {string}
  */
 function biographyOf(resolved, menuPicks) {
-  const htmlParts = [...resolved.htmlParts];
+  return [...resolved.htmlParts, ...menuPicks.map(pickHtml)].join("");
+}
+
+/**
+ * Each rolled ability as an ability item named by its label, its text the
+ * description. A pick the creature already carries an item for, by name, adds none.
+ * @param {Resolved} resolved
+ * @param {MenuPicks} menuPicks
+ */
+function addMenuItems(resolved, menuPicks) {
+  /** @param {unknown} name */
+  const folded = (name) => (typeof name === "string" ? name.trim().toLowerCase() : "");
+  const held = new Set(resolved.items.map((item) => folded(item["name"])));
   for (const pick of menuPicks) {
-    let part = pick.html || `<p>${pick.label ?? ""}</p>`;
-    const s = pick.subResult;
-    if (s) part += `<p><em>${s.die}${s.twice ? " ×2" : ""} → ${s.rolls.join(", ")}: ${s.texts.join("; ")}</em></p>`;
-    htmlParts.push(part);
+    const key = folded(pick.label);
+    if (!key || held.has(key)) continue;
+    held.add(key);
+    const item = namesakeAbility(pick.label?.trim() ?? "");
+    item.system.description = pickHtml(pick);
+    resolved.items.push(item);
   }
-  return htmlParts.join("");
 }
 
 /**
@@ -281,6 +306,7 @@ export async function generateFromTemplate(template, { pins = {}, base = null, n
 
   const menuPicks = menuPicksOf(sys, choices);
   const biography = biographyOf(resolved, menuPicks);
+  addMenuItems(resolved, menuPicks);
   const type = outputActorType(sys);
   if (biography) appendBiography(resolved.system, biography);
 
