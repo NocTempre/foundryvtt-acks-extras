@@ -17,6 +17,8 @@ import { POST_OPTIONS_FLAG, tileKey } from "../rules/posting-board.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import { executeAsGM } from "../../lib/sockets.mjs";
 import { actingActors } from "../../lib/acting-actors.mjs";
+import { RulesMixin } from "../../lib/rules/rules-mixin.mjs";
+import { partFailed } from "../../lib/rules/part-failed.mjs";
 import { hasEffectFlag, unvaluedPowers } from "../effects.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
 
@@ -52,7 +54,7 @@ export function networkState(location, actor) {
  * `initial` option ({kind, level, troopType, specialistType, employerId}; `kind`
  * is a value of the form's kind select) fills the form when it first renders.
  */
-export class PostingDialog extends HandlebarsApplicationMixin(ApplicationV2) {
+export class PostingDialog extends RulesMixin(HandlebarsApplicationMixin(ApplicationV2)) {
   #initial;
   #initialApplied = false;
 
@@ -75,14 +77,21 @@ export class PostingDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     form: { template: `modules/${MODULE_ID}/templates/henchmen/posting-dialog.hbs` },
   };
 
+  /** The form lists the class tiers, the level range and the search steps: nothing of it draws before they land. */
+  static RULE_PARTS = {
+    form: [henchmenSets.recruit],
+  };
+
   get title() {
     return game.i18n.format("ACKS-HENCHMEN.posting.createTitle", { name: this.location.name });
   }
 
-  async _prepareContext(options) {
-    // The class tiers, and the search steps `searchSteps` reads from the qualification mods.
-    await henchmenSets.recruit.load();
-    const context = await super._prepareContext(options);
+  /**
+   * The form, built once the class tiers and the search steps (`searchSteps`, from the qualification mods) have landed, or the line that says they did not load.
+   * @override
+   */
+  async _prepareRulesPart(partId, context) {
+    if (partFailed(this._ruleParts()[partId], context)) return Object.assign(context, { partNotImported: context.rulesNotImported });
     // Feeds the template's criteria hint, which a Judge's directed submit
     // (a placement) has no use for. Reads the role for that act, never for
     // permission.
@@ -128,7 +137,7 @@ export class PostingDialog extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** Fills the form from `initial`, once: a select takes a value only when it has that option. */
   #applyInitial() {
-    if (this.#initialApplied || !this.#initial) return;
+    if (this.#initialApplied || !this.#initial || !this.element.querySelector("select[name='kind']")) return;
     this.#initialApplied = true;
     const { kind, level, troopType, specialistType, employerId } = this.#initial;
     const set = (name, value) => {
