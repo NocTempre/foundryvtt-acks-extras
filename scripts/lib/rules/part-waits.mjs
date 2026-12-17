@@ -10,7 +10,7 @@ import { MODULE_ID } from "../constants.mjs";
 import { missedEntries, onTablesChanged } from "../tables.mjs";
 
 /** How long a burst of table changes settles before the one render, in milliseconds. */
-export const RULES_SETTLE_MS = 60;
+const RULES_SETTLE_MS = 60;
 
 /** The template a part draws from while its waits run. */
 const PENDING_TEMPLATE = `modules/${MODULE_ID}/templates/lib/rules-pending-part.hbs`;
