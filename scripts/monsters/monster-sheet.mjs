@@ -965,9 +965,11 @@ export function createFullMonsterSheet(Base) {
      * A place dropped on the sheet is pinned to the creature, as on a
      * character's; any other actor does nothing, as the system's does.
      * @override
+     * @param {DragEvent} _event
+     * @param {Actor | null} dropped
      */
     async _onDropActor(_event, dropped) {
-      if (this.actor.isOwner && dropped) await pinDroppedPlace(this, dropped);
+      if (dropped) await pinDroppedPlace(this, dropped);
       return null;
     }
 

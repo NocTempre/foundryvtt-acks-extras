@@ -188,13 +188,14 @@ function companionSlotOf(sheet, target) {
 
 /**
  * Pin a place dropped on the sheet to its actor, the tab's way to a first place
- * to keep goods (its empty hint says so); false when the drop is not a place.
+ * to keep goods (its empty hint says so); false when the drop is not a place
+ * or the viewer does not own the sheet's actor.
  * @param {GearSheet} sheet
  * @param {Actor} dropped
  * @returns {Promise<boolean>}
  */
 export async function pinDroppedPlace(sheet, dropped) {
-  if (!libStorage()?.isProvider(dropped)) return false;
+  if (!sheet.actor.isOwner || !libStorage()?.isProvider(dropped)) return false;
   await setPinnedPlace(sheet.actor, dropped.uuid, true);
   ui.notifications.info(game.i18n.format("ACKS-LOCATION.storage.pinned", { name: dropped.name }));
   return true;
