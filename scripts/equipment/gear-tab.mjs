@@ -615,18 +615,26 @@ export async function takeFromPile(actor, pile, itemId, row = null) {
 const MOVE_KEYS = Object.freeze(["x", "y", "elevation"]);
 
 /**
- * Does this token update move the character or a pile? Only such a move can
- * change which piles the character stands at; every other token's move is
- * answered with nothing, so a live scene's steps cost an open sheet one
- * comparison each.
- * @param {Actor.Stored} actor the sheet's character
+ * Is this token the actor's or a pile's? Only such a token can change which
+ * piles the actor stands at; every other token is answered with nothing, so a
+ * live scene's steps cost an open sheet one comparison each.
+ * @param {Actor.Stored} actor the sheet's actor
+ * @param {TokenDocument} token
+ */
+export function isOursOrPile(actor, token) {
+  const ours = actor?.isToken ? token?.uuid === actor.token?.uuid : Boolean(token?.actorId) && token.actorId === actor?.id;
+  return ours || isGroundPile(token?.actor);
+}
+
+/**
+ * Does this token update move the actor or a pile?
+ * @param {Actor.Stored} actor the sheet's actor
  * @param {TokenDocument} token the token updated
  * @param {object} changes the update's changes
  */
 export function movesForPiles(actor, token, changes) {
   if (MOVE_KEYS.every((k) => !(k in (changes ?? {})))) return false;
-  const ours = actor?.isToken ? token?.uuid === actor.token?.uuid : Boolean(token?.actorId) && token.actorId === actor?.id;
-  return ours || isGroundPile(token?.actor);
+  return isOursOrPile(actor, token);
 }
 
 /**

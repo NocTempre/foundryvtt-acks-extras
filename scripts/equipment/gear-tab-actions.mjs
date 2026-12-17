@@ -42,7 +42,7 @@ import { setDown } from "../location/ground.mjs";
 import { openStashDialog } from "../location/apps/stash-dialog.mjs";
 import { dismount, mountOf } from "../lib/mount.mjs";
 import { isGroundPile } from "../lib/place.mjs";
-import { isCreature, isListed, movesForPiles, pileReachKey, seatIsGM, takeFromPile } from "./gear-tab.mjs";
+import { isCreature, isListed, isOursOrPile, movesForPiles, pileReachKey, seatIsGM, takeFromPile } from "./gear-tab.mjs";
 
 /**
  * A sheet showing the Equipment tab, as these handlers read one.
@@ -116,8 +116,8 @@ export function notePileReach(sheet) {
 
 /**
  * The hooks a window showing the tab watches (`WatchMixin`): a place or a pile
- * changing, what a place holds, a pile's removal, and a move that changes the
- * piles the actor stands at. `related` says which other actors the sheet lists,
+ * changing, what a place holds, a pile's removal, and a token move, arrival or
+ * departure that changes the piles the actor stands at. `related` says which other actors the sheet lists,
  * and defaults to the world's places; a sheet that lists more (a character's
  * hirelings and mount) passes its wider test.
  * @param {GearSheet} sheet
@@ -145,10 +145,13 @@ export function gearWatchList(sheet, { related: wider } = {}) {
    * @param {object} changes
    */
   const watchMove = (doc, changes) => movesForPiles(sheet.actor, /** @type {TokenDocument} */ (doc), changes) && pileReachKey(sheet.actor) !== (PILE_REACH.get(sheet) ?? "");
+  // The actor's own token arriving or leaving, or a pile's, changes them as a move does.
+  /** @param {unknown} doc the token created or deleted */
+  const watchPlaced = (doc) => isOursOrPile(sheet.actor, /** @type {TokenDocument} */ (doc)) && pileReachKey(sheet.actor) !== (PILE_REACH.get(sheet) ?? "");
   return [
     ["updateActor", watchActor], ["deleteActor", watchActor], ["deleteActor", watchPile],
     ["createItem", watchItem], ["updateItem", watchItem], ["deleteItem", watchItem],
-    ["updateToken", watchMove],
+    ["updateToken", watchMove], ["createToken", watchPlaced], ["deleteToken", watchPlaced],
   ];
 }
 
