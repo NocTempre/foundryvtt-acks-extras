@@ -60,6 +60,7 @@
 import { MODULE_ID, FLAG_SPELL } from "./constants.mjs";
 import { amountAfter, HP_MODE } from "../lib/hp-logic.mjs";
 import { holdOnce } from "../lib/hold-once.mjs";
+import { numOrNull } from "../lib/util.mjs";
 import { actorDefenses, defenseFigures, defenseStage } from "../lib/defenses.mjs";
 import { rowsOf, rowsForMode, castAt, rowNeedsThrow, saveFractionOf, damageOfRow, resistedDamage, awaitsFail, CAST_MODES } from "./cast-rows.mjs";
 import { spellEffectData, spellEffectOf } from "./spell-effect.mjs";
@@ -530,7 +531,7 @@ export function checkRevertRequest(req, world) {
  *
  * @param {object} card
  * @param {string} targetKey
- * @param {Array<{rowKey: string, rolled?: number}>} requests
+ * @param {Array<{rowKey: string, rolled?: number|null}>} requests  a `rolled` that is null or absent reads the entry's own, else none
  * @param {object} deps
  * @param {string} deps.messageId
  * @param {Array<{row: object, key: string}>} deps.rows  the spell's keyed rows for the card's mode and picks; the only source of what a record holds
@@ -595,7 +596,7 @@ export async function applyOnTarget(card, targetKey, requests, deps) {
         continue;
       }
       const existing = card.entries?.[id] ?? {};
-      const rolled = Number.isFinite(Number(r.rolled)) ? Number(r.rolled) : Number(existing.rolled ?? card.rows?.[r.rowKey]?.total);
+      const rolled = numOrNull(r.rolled) ?? numOrNull(existing.rolled ?? card.rows?.[r.rowKey]?.total) ?? undefined;
       // A thrown row's hits: the request's, else the ones its entry holds; null for any row that is not applied by instances.
       const hits = Array.isArray(r.instances) ? r.instances : rowNeedsThrow(keyed.row) && Array.isArray(existing.instances) ? existing.instances.filter((i) => i.state === "pending") : null;
       const entry = await applyRow({ card, keyed, id, rolled, hits, resist, found, deps, existing, rounds: r.rounds, gate: gateOf(keyed.row) });

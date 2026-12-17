@@ -243,7 +243,7 @@ function conditions({ encumbrance = 0, runningStart = true, runSpeed = null } = 
  * @param {number} [o.extended] the modifier to use instead of any read here
  * @param {number} [o.encumbrance] what they carry, in stone
  * @param {boolean} [o.acrobatics] has the Acrobatics proficiency
- * @param {number} [o.level] class level, which Acrobatics adds to DEX
+ * @param {number} [o.level] class level (a monster's Hit Dice), which Acrobatics adds to DEX
  * @param {number} [o.dexCap] the proficiency's ceiling on that score; the
  *   imported one when omitted
  * @param {boolean} [o.runningStart] had the run-up the jump wants

@@ -1519,7 +1519,8 @@ async function runFuse({ item, run, actor, token, judge = false, mode = /** @typ
   const flag = combatant ? fuseFlag({ source, activationId, spot, combatId: fight.combat.id, combatantId: combatant.id, count }) : fuseWorldFlag({ source, activationId, spot, rounds: count, now: game.time?.worldTime, roundSeconds: roundSeconds() });
   if (!flag) return { ...result, outcome: null, blank: [...result.blank, "round"] };
   const [made] = await actor.createEmbeddedDocuments("ActiveEffect", [fuseRecordData({ name: item.name, source, flag })]);
-  return { ...result, recordId: made?.id ?? "", fuse: { count, combat: Boolean(combatant), ...(combatant ? {} : { dueAt: flag.dueAt }), spot } };
+  if (!made) return { ...result, outcome: null };
+  return { ...result, recordId: made.id ?? "", fuse: { count, combat: Boolean(combatant), ...(combatant ? {} : { dueAt: flag.dueAt }), spot } };
 }
 
 /* -------------------------------------------- */
@@ -2132,6 +2133,22 @@ export async function handOn(p) {
 
 let installed = false;
 
+/**
+ * Run one step of a hook handler: a failure is logged under `what` and the steps after it still run.
+ * @template T
+ * @param {string} what
+ * @param {() => Promise<T>} step
+ * @returns {Promise<T|undefined>} what the step answered, undefined where it failed
+ */
+async function attempt(what, step) {
+  try {
+    return await step();
+  } catch (error) {
+    console.error(`${MODULE_ID} | ${what}`, error);
+    return undefined;
+  }
+}
+
 /** Register the carrier's runners, claimant, relays and listeners, once. */
 export function installItemRun() {
   if (installed) return;
@@ -2161,19 +2178,22 @@ export function installItemRun() {
   setReachHandler(handleReachMoment);
   setReachTeardown(liftActivation);
   const on = (kind) => (combat, combatantId) => {
-    if (!isPrimaryGM()) return undefined;
-    void liftFuses(combat, combatantId, kind);
-    return kind === "began" ? adoptTurnLives(combat, combatantId) : undefined;
+    if (!isPrimaryGM()) return;
+    void (async () => {
+      await attempt("a turn's fuses could not be lifted", () => liftFuses(combat, combatantId, kind));
+      if (kind === "began") await attempt("a turn's timed records could not be adopted", () => adoptTurnLives(combat, combatantId));
+    })();
   };
   Hooks.on(TURN_BEGAN_HOOK, on("began"));
   Hooks.on(TURN_ENDED_HOOK, on("ended"));
   Hooks.on("deleteCombat", async (combat) => {
     if (!isPrimaryGM()) return;
     const actors = [...[...(combat?.combatants ?? [])].map((c) => c?.actor), ...actorsHolding((e) => isTimedRecord(e) || isRunTurnLife(e))];
-    await convertFuses(combat, actors, { now: game.time.worldTime, roundSeconds: roundSeconds() });
-    await liftWorldFuses(actors, game.time.worldTime);
-    const converted = await convertTurnLives(combat, actors, { now: game.time.worldTime, roundSeconds: roundSeconds() });
-    await liftDueRecords(converted, game.time.worldTime);
+    const clock = { now: game.time.worldTime, roundSeconds: roundSeconds() };
+    await attempt("a fight's fuses could not move onto the world clock", () => convertFuses(combat, actors, clock));
+    await attempt("a fight's due fuses could not be lifted", () => liftWorldFuses(actors, clock.now));
+    const converted = (await attempt("a fight's turn records could not move onto the world clock", () => convertTurnLives(combat, actors, clock))) ?? [];
+    await attempt("a fight's due records could not be lifted", () => liftDueRecords(converted, clock.now));
   });
   // An item created with its actor takes the actor's stamp and no count; one created on an actor already in the world takes the stamp and, handed on, its rolled count.
   Hooks.on("createActor", (actor) => {
@@ -2189,8 +2209,8 @@ export function installItemRun() {
   });
   onWorldTimeAdvanced(async (worldTime) => {
     const actors = actorsHolding(isTimedRecord);
-    await liftWorldFuses(actors, worldTime);
-    await liftDueRecords(actors, worldTime);
+    await attempt("the clock's due fuses could not be lifted", () => liftWorldFuses(actors, worldTime));
+    await attempt("the clock's due records could not be lifted", () => liftDueRecords(actors, worldTime));
   });
 }
 

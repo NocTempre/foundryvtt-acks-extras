@@ -7463,6 +7463,8 @@
   "ACKS-FORMATION.crossing.lead.assistedBy": "Assisted by",
   "ACKS-FORMATION.crossing.lead.assistedChip": "Assisted by {name}",
   "ACKS-FORMATION.crossing.lead.assistedNone": "—",
+  "ACKS-FORMATION.crossing.lead.assistedStale": "{name} cannot lead",
+  "ACKS-FORMATION.crossing.lead.assistedStaleGone": "A member who is gone cannot lead",
   "ACKS-FORMATION.crossing.lead.leads": "Leads {n} / {cap}",
   "ACKS-FORMATION.crossing.lead.leadsBare": "Leads {n}",
   "ACKS-FORMATION.crossing.lead.tip.leads": "Leads {n}",

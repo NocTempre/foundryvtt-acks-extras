@@ -87,7 +87,7 @@ import { setupKeysOf } from "./hazard-logic.mjs";
 import { RIG_KINDS, hookSlips, traverseLoad } from "./rope-logic.mjs";
 import { traverseLoadPerRope } from "./rope-figures.mjs";
 import { belayFall, belayView, finishBelay, ropeView, slipHook } from "./crossing-rope.mjs";
-import { abilityMod, enteredScore, isMonsterChassis, ladderLevel } from "../lib/actor-read.mjs";
+import { abilityMod, enteredScore, hitDiceOrLevel, isMonsterChassis, ladderLevel } from "../lib/actor-read.mjs";
 import { proficiencyTermsReady } from "../lib/typed-modifiers.mjs";
 import { bodyWeight6, capacityStone, characterSpeeds, loadStone, movementBearing } from "../lib/capacity.mjs";
 import { ownSpeeds } from "../lib/movement-scales.mjs";
@@ -470,7 +470,7 @@ function rowOf(formation, crossing, { member, actor }, { judge = game.user.isGM,
   if (crossing.kind === SWIM_KIND) return swimEntry(formation, crossing, { member, actor }, { seat, standing, record, load: load ?? carriedLoad(formation) });
   if (crossing.kind === SQUEEZE_KIND) return squeezeEntry(formation, crossing, { member, actor }, { seat, standing, record, load: load ?? carriedLoad(formation) });
   if (crossing.kind === JUMP_KIND) {
-    const level = Number(actor.system?.details?.level) || 0;
+    const level = hitDiceOrLevel(actor) || 0;
     const options = {
       // A monster's DEX is the one a Judge entered; blank, the jump takes the creature's assumed score.
       dex: enteredScore(actor, "dex") ?? actor.system?.scores?.dex?.value,
@@ -1031,6 +1031,18 @@ function holdTags(entry) {
 const ledCount = (entries, actorId) => entries.filter((e) => e.lead?.leader?.id === actorId).length;
 
 /**
+ * The actor id a member's Assisted by mark names when nobody can lead on it, else "": the mark stays stored and assists no one.
+ * @param {unknown} lead a member's read of their marks (`leadInputs`' `lead`)
+ * @returns {string}
+ */
+function staleMarkOf(lead) {
+  if (!lead || typeof lead !== "object" || ("leader" in lead && lead.leader)) return "";
+  const mark = "mark" in lead ? lead.mark : null;
+  const named = mark && typeof mark === "object" && "assistedBy" in mark ? mark.assistedBy : null;
+  return typeof named === "string" ? named : "";
+}
+
+/**
  * What a row carries of Mountaineering: the "Leads n / cap" chip of a
  * mountaineer, the kit and Assisted by controls for a seat that sets the
  * crossing up, and the same two as read-only chips for every other seat.
@@ -1066,6 +1078,11 @@ function leadView(entry, entries, canSetup) {
   const markedBy = riggedBy ? "" : assistedBy;
   const assistChip = assistedBy ? [{ label: loc(riggedBy ? "crossing.lead.riggedChip" : "crossing.lead.assistedChip", { name: assistedBy }), tip: cite }] : [];
   const kit = lead?.mark?.kit === true;
+  const staleId = staleMarkOf(lead);
+  const staleName = staleId ? game.actors.get(staleId)?.name : undefined;
+  const staleOption = staleId
+    ? [{ value: staleId, label: staleName ? loc("crossing.lead.assistedStale", { name: staleName }) : loc("crossing.lead.assistedStaleGone"), selected: true }]
+    : [];
   if (!canSetup) {
     return {
       leads,
@@ -1081,11 +1098,12 @@ function leadView(entry, entries, canSetup) {
     leads,
     chips: riggedBy ? assistChip : [],
     kit: mountaineer || assistable ? { checked: kit, tip: kitTip } : null,
-    assist: assistable
+    assist: assistable || staleId
       ? {
           tip: cite,
           options: [
-            { value: "", label: loc("crossing.lead.assistedNone"), selected: !markedBy },
+            { value: "", label: loc("crossing.lead.assistedNone"), selected: !markedBy && !staleId },
+            ...staleOption,
             ...leaders.map((e) => ({ value: e.member.actorId, label: e.actor.name, selected: !riggedBy && lead?.leader?.id === e.member.actorId })),
           ],
         }
@@ -1797,7 +1815,8 @@ async function payCrossing(formationId, crossingId) {
  * `asUser` is who declared the press, the Judge's own seat by default. A user
  * who is no GM throws only for the members they own (Foundry's OWNER test), with
  * every row read for a player and every throw blocked where a Judge's is warned;
- * the members they do not own are not counted as left.
+ * the members they do not own are not counted as left. Each throw names the
+ * crossing the loop began on, so a crossing replaced meanwhile refuses the rest as stale.
  * @param {object} formation
  * @param {{asUser?: object}} [options]
  * @returns {Promise<{thrown: number, left: number, messages: object[]}>}
@@ -1816,7 +1835,7 @@ export async function throwAll(formation, { asUser = game.user } = {}) {
       out.left++;
       continue;
     }
-    const result = await throwFor(formation, entry.member.actorId, { bill: false, player });
+    const result = await throwFor(formation, entry.member.actorId, { bill: false, player, crossingId: String(crossing.id) });
     if (result.ok) {
       out.thrown++;
       out.messages.push(result.message);

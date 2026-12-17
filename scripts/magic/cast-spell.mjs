@@ -1595,7 +1595,9 @@ async function pressThrow(message, { target, row }) {
       // The GM's write reaches this client as an update of the message, and the apply reads the target from it.
       for (let n = 0; n < 20 && !cardOf(message)?.targets?.[targetKey]; n++) await new Promise((resolve) => setTimeout(resolve, 100));
     }
-    if (made.entry.state === "pending") await requestApply(message, targetKey, [requestOf(row, made.entry, card)]);
+    if (made.entry.state !== "pending") return;
+    const applied = await requestApply(message, targetKey, [requestOf(row, made.entry, card)]);
+    if (!applied.ok) notifyGuidance("warn", loc(`notice.${applyNotice(applied.reason)}`, { name: /** @type {{name?: string}} */ (token).name ?? "" }));
   });
 }
 

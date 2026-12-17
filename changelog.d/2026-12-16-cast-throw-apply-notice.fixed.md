@@ -1,0 +1,1 @@
+- A player's **Throw** on a spell's cast card now warns when its result could not be applied to the target, as the **Apply** press already did, where it said nothing and left the entry pending with no word why (Chat sidebar tab → a spell's cast card → a target's row → **Throw**).
