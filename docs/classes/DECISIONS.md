@@ -373,3 +373,16 @@ Qualifies 2026-08-29 "the 1st-level hit-die floor is imported, and defaults to n
 **Rejected.** Storing the three hit point figures: they are read inside writers that load them. Storing the method list's labels with the printed method's own word: that word is localized per seat, so only the page's variants are stored.
 
 **Cost.** The method choices are as old as the keeper's last pass: a Judge's override of `variants` shows in Game Settings once the figure is stored. A cold seat lists only the printed method until the first lowest-GM `ready` after an update has stored the figure. Re-import with Import Everything moves the tables; a Ruledata Browser override of one of them is not carried.
+
+## 2026-12-17 — R11 class builder: the engine tables and the armour limits are catalog rows, the builder panel and its press load at their entries, and `acks.classBuilder` refuses
+
+Qualifies the builder's reading of its document as written in `scripts/classes/builder.mjs` (a synchronous `getDoc` at render), and 2026-12-15 lib "A rules table loads at an update's entry" for this document. The new evidence: R11 gives the document a codec, which moves the six assembled tables and `thiefLimits` out of the `importedTables` setting into the rules compendium, so a reader that did not load them reads blank on a cold seat. R9 equipment had already named the document in its `loadout` set, which is why the flip no longer waits.
+
+- *Codec.* `acks.classBuilder` is a catalog row: `hd`, `fighting`, `thievery` and `tradeoffs` as typed rows (`ladder`), `budget` and `magicTypes` as keyed values (`jsonMap`, because the budget nests and the magic types are keyed by a type the importer adds to), and `thiefLimits` as one record. Round trip against the Judge's own JJ read: every table returns equal to the extraction's output except `fighting`'s `sub`, an empty string that reads back null; both readers (`valueRow`, the importer's pricing) take `sub ?? ""`.
+- *The dotted id.* `parseTableId` already reads the longest registered key with whole dotted segments and the key records its document (R11 slice B3a: the codec key records its document), so `acks.classBuilder.budget` parses; nothing was changed there.
+- *Entries.* A class sheet loads the `builder` set only where its builder is on (the panel's tables are read only then); the derive press `applyBuilder` is a command of that set and refuses with the one guidance line. The class import (`classBuilder`), the post-classes run (`loadWorld`), the armour-limit stamping (`applyThiefLimitImport`) and the extra magic values' assembly each `ensure` the document before their first read.
+- *Raw tables.* The raw builder reads (`*Raw`, the slot grids, the races' ladders) have no codec and stay in the setting until T5's in-memory hand-off, so `importer/builder-binding.mjs` is untouched and ratchet row M207 is not reached.
+
+**Rejected.** Loading the document on every class sheet render: a sheet with the builder off reads none of it. A typed column for `attack` and `damage` (a step and a rate): the engine reads the pair whole, so each stays one `json` cell.
+
+**Cost.** A class sheet's first open with the builder on waits for one load. A Ruledata Browser override of one of these tables is not carried by the re-import; set it again in the table's sheet.
