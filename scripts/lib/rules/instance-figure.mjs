@@ -117,10 +117,11 @@ export class InstanceFigure extends StoredFigure {
  * @property {(doc: InstanceDoc) => boolean} applies
  * @property {Record<string, string[]>} tables
  * @property {string} absent one of `ABSENT`
+ * @property {string[]} [after] the figures whose stored value `compute` reads (`figure-keeper.mjs`)
  * @property {(doc: InstanceDoc) => unknown} compute
  */
 
-/** @typedef {InstanceFigure & {id: string, version: number, tables: Record<string, string[]>, absent: string}} DeclaredFigure */
+/** @typedef {InstanceFigure & {id: string, version: number, tables: Record<string, string[]>, absent: string, after?: string[]}} DeclaredFigure */
 
 /**
  * The instance figure a declaration describes, for `figureKeeper.register`.
@@ -128,6 +129,6 @@ export class InstanceFigure extends StoredFigure {
  * @returns {DeclaredFigure}
  */
 export function instanceFigure(declaration) {
-  const { id, version, documentName, flagKey, applies, tables, absent, compute } = declaration;
-  return Object.assign(new InstanceFigure(), { id, version, documentName, flagKey, tables, absent, applies, compute });
+  const { id, version, documentName, flagKey, applies, tables, absent, after, compute } = declaration;
+  return Object.assign(new InstanceFigure(), { id, version, documentName, flagKey, tables, absent, applies, compute, ...(after && { after }) });
 }

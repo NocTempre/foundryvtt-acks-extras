@@ -104,7 +104,9 @@ const reissuing = new WeakSet();
  * cancelled and the one write waits for the real one; the re-issue meets the
  * veto with the tables in hand (or, where a load failed, with them absent,
  * which answers by the feature's own rule). An actor the keeper has not yet
- * stamped reads its gear rules as not imported at the re-issue.
+ * stamped reads its gear rules as not imported at the re-issue: the load makes
+ * the tables known and does not stamp the actor, so the veto meets blank rules
+ * until the keeper's gear pass stamps it (which recomputes the actor's loadout).
  */
 function reissueAfterTables(item, changes) {
   loading.add(item);

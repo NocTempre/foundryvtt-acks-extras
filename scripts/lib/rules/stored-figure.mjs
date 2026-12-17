@@ -18,7 +18,10 @@
  * - `absent`: what a pass does where the rules compendium holds none of
  *   `tables` (Remove ALL imports), one of `ABSENT`;
  * - `set` (optional): the `RuleSet` whose documents `compute` reads; by default
- *   the documents named in `tables`.
+ *   the documents named in `tables`;
+ * - `after` (optional): the ids of the figures whose stored value `compute`
+ *   reads off the document. The keeper runs a pass after theirs and recomputes
+ *   the figure for each document whose stored value of theirs it just wrote.
  *
  * and defines `targets`, `compute`, `read` and `update`. Foundry-free.
  */

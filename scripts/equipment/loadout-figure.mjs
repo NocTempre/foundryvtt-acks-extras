@@ -16,7 +16,8 @@
  * removed by a pass for want of a table.
  *
  * The loadout reads the gear rules from each actor's stamp (`gear-rules-figure.mjs`),
- * so `prepare` waits for the pass that restamps them: the keeper orders no two figures.
+ * so it is `after` the gear figure: the keeper runs the gear pass first, and
+ * recomputes an actor's loadout whenever that actor's gear stamp is written.
  */
 import { StoredFigure, ABSENT } from "../lib/rules/stored-figure.mjs";
 import { figureKeeper } from "../lib/rules/figure-keeper.mjs";
@@ -43,14 +44,15 @@ class LoadoutFigure extends StoredFigure {
 
   absent = ABSENT.BLANK;
 
+  after = [GEAR_FIGURE];
+
   targets() {
     return [...(game.actors ?? [])].filter(managesLoadout);
   }
 
-  /** The loadout classifies weapons from the weapon rows, which must have been published, and reads the gear stamps, which a table write has just restamped. */
+  /** The loadout classifies weapons from the weapon rows, which must have been published. */
   async prepare() {
     await rowsSettled();
-    await figureKeeper.run(GEAR_FIGURE);
   }
 
   /** The changes and the ledger naming each, as `buildLoadoutParts` makes them. */

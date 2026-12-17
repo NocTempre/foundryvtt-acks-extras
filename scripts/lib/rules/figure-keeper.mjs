@@ -36,6 +36,16 @@
  * and a call made while one is queued shares it. A throwing target is logged
  * and blocks no other. No pass starts at load; at `ready` only a figure whose
  * mark asks runs.
+ *
+ * ORDER. A figure whose `compute` reads another figure's stamp on the same
+ * document declares `after: [thatFigureId]`. The passes one write or one
+ * `ready` starts run after the ones they follow. A pass that stores a figure's
+ * stamp on some documents then recomputes each figure after it for those
+ * documents alone (no mark, nothing for a document whose value is unchanged),
+ * so a document whose dependency landed late (tables cold at its creation, a
+ * world updated before its first `ready`) gets its dependent recomputed when
+ * the stamp lands. A figure never awaits what it follows. A cycle is refused at
+ * `register`, and a figure after one nobody registers at `install`.
  */
 import { MODULE_ID } from "../constants.mjs";
 import { onTablesWritten } from "../tables.mjs";
@@ -49,8 +59,8 @@ import { isRecord } from "../sheet-rows.mjs";
 /** @typedef {{begun?: number, finished?: number, version?: number}} Mark One figure's mark; a stored one may lack any member. */
 /** @typedef {Record<string, Mark>} Marks */
 /** @typedef {import("./instance-figure.mjs").InstanceDoc} InstanceDoc */
-/** @typedef {StoredFigure & {id?: unknown, version?: unknown, tables?: unknown, absent?: unknown, documentName?: unknown, applies?: (doc: InstanceDoc) => boolean}} FigureInput A figure as a feature registers it, before the keeper checks what it declares. */
-/** @typedef {StoredFigure & {id: string, version: number, tables: Record<string, string[]>, absent: string, documentName?: string, applies: (doc: InstanceDoc) => boolean}} KeptFigure */
+/** @typedef {StoredFigure & {id?: unknown, version?: unknown, tables?: unknown, absent?: unknown, after?: unknown, documentName?: unknown, applies?: (doc: InstanceDoc) => boolean}} FigureInput A figure as a feature registers it, before the keeper checks what it declares. */
+/** @typedef {StoredFigure & {id: string, version: number, tables: Record<string, string[]>, absent: string, after?: string[], documentName?: string, applies: (doc: InstanceDoc) => boolean}} KeptFigure */
 
 /**
  * The world's setting store as this file reads it: the module's own keys are not in Foundry's setting types.
@@ -142,6 +152,8 @@ function assertKept(figure) {
   if (typeof version !== "number" || !Number.isInteger(version) || version < 1) throw new Error(`FigureKeeper: "${id}" needs an integer \`version\` of 1 or more`);
   if (!isRecord(tables) || Object.values(tables).some((ids) => !(Array.isArray(ids) && ids.length))) throw new Error(`FigureKeeper: "${id}" names its \`tables\` as {docId: [tableId, …]}`);
   if (typeof absent !== "string" || !ABSENT_POLICIES.includes(absent)) throw new Error(`FigureKeeper: "${id}" has an \`absent\` policy of ${ABSENT_POLICIES.join(", ")}`);
+  const { after } = figure;
+  if (after !== undefined && !(Array.isArray(after) && after.every((dep) => typeof dep === "string" && dep && dep !== id))) throw new Error(`FigureKeeper: "${id}" names its \`after\` as [figureId, …], never itself`);
 }
 
 /** The active GM with the lowest id, or null with none online. */
@@ -218,9 +230,58 @@ export class FigureKeeper {
    */
   register(figure) {
     assertKept(figure);
+    const cycle = this.#cycleThrough(figure);
+    if (cycle) throw new Error(`FigureKeeper: "${figure.id}" closes a cycle of \`after\`: ${cycle.join(" -> ")}`);
     this.#figures.set(figure.id, figure);
     if (this.#started) this.#installFigure(figure);
     return figure;
+  }
+
+  /**
+   * The ids of a loop of `after` declarations that registering `figure` would close, or null.
+   * @param {KeptFigure} figure
+   * @returns {string[] | null}
+   */
+  #cycleThrough(figure) {
+    /** @param {string} id @param {string[]} path @returns {string[] | null} */
+    const walk = (id, path) => {
+      if (id === figure.id && path.length) return [...path, id];
+      if (path.includes(id)) return null;
+      const deps = id === figure.id ? (figure.after ?? []) : (this.#figures.get(id)?.after ?? []);
+      for (const dep of deps) {
+        const found = walk(dep, [...path, id]);
+        if (found) return found;
+      }
+      return null;
+    };
+    return walk(figure.id, []);
+  }
+
+  /**
+   * The registered figures whose `compute` reads the stamp of `figureId`.
+   * @param {string} figureId
+   * @returns {KeptFigure[]}
+   */
+  #dependentsOf(figureId) {
+    return [...this.#figures.values()].filter((figure) => figure.after?.includes(figureId));
+  }
+
+  /**
+   * `figureIds` in the order their passes run: a figure after every figure it declares in `after`, otherwise in registration order.
+   * @param {string[]} figureIds
+   * @returns {string[]}
+   */
+  #inOrder(figureIds) {
+    /** @type {string[]} */
+    const order = [];
+    /** @param {string} id */
+    const visit = (id) => {
+      if (order.includes(id) || !this.#figures.has(id)) return;
+      for (const dep of this.#figures.get(id)?.after ?? []) visit(dep);
+      order.push(id);
+    };
+    for (const id of this.#figures.keys()) visit(id);
+    return order.filter((id) => figureIds.includes(id));
   }
 
   /**
@@ -236,6 +297,10 @@ export class FigureKeeper {
    * catch-up. Call once, during `init`.
    */
   install() {
+    for (const figure of this.#figures.values()) {
+      const unknown = (figure.after ?? []).find((dep) => !this.#figures.has(dep));
+      if (unknown) throw new Error(`FigureKeeper: "${figure.id}" is after "${unknown}", which no feature registers`);
+    }
     settingStore().register(MODULE_ID, SETTING_FIGURE_MARKS, { scope: "world", config: false, type: Object, default: {} });
     this.#started = true;
     for (const figure of this.#figures.values()) this.#installFigure(figure);
@@ -355,7 +420,7 @@ export class FigureKeeper {
     const seat = seatFor(userId);
     if (seat === SEAT.SKIP) return;
     if (seat === SEAT.RUN) {
-      for (const id of figureIds) void this.run(id);
+      void this.#runInOrder(figureIds);
       return;
     }
     const now = this.#now();
@@ -364,6 +429,15 @@ export class FigureKeeper {
     game.user.setFlag(MODULE_ID, PENDING_FLAG, pending).catch((/** @type {unknown} */ error) => {
       log("a stored figure could not be marked pending", error);
     });
+  }
+
+  /**
+   * One pass of each figure of `figureIds`, a figure after the figures it is `after`.
+   * @param {string[]} figureIds
+   * @returns {Promise<void>}
+   */
+  async #runInOrder(figureIds) {
+    for (const id of this.#inOrder(figureIds)) await this.run(id);
   }
 
   /**
@@ -419,6 +493,51 @@ export class FigureKeeper {
   }
 
   /**
+   * Recompute `figure` for `docs` alone, on this seat, after the passes of the figure already queued. It is never shared with a full `run` and writes no mark.
+   * @param {KeptFigure} figure
+   * @param {Set<FigureDoc>} docs
+   * @returns {Promise<void>}
+   */
+  #recompute(figure, docs) {
+    const slot = this.#slots.get(figure.id) ?? { tail: Promise.resolve(), queued: null };
+    this.#slots.set(figure.id, slot);
+    const result = slot.tail.then(() => this.#subset(figure, docs));
+    slot.tail = result;
+    return result;
+  }
+
+  /**
+   * The recompute of `figure` for `docs`: the pass body without its marks; a failure is logged.
+   * @param {KeptFigure} figure
+   * @param {Set<FigureDoc>} docs
+   * @returns {Promise<void>}
+   */
+  async #subset(figure, docs) {
+    try {
+      await figure.set.load();
+      const holds = this.#holdsAny(figure);
+      if (holds && !figure.set.inHand()) return;
+      if (!holds && figure.absent === ABSENT.KEEP) return;
+      await figure.prepare();
+      const { docs: written } = await this.#sweep(figure, !holds && figure.absent === ABSENT.STRIP, docs);
+      await this.#refresh(figure, written);
+    } catch (error) {
+      log(`the "${figure.id}" figure could not be recomputed after the figure it follows`, error);
+    }
+  }
+
+  /**
+   * The figures that are `after` `figure` recompute for the documents whose stamp it just stored, one figure after another.
+   * @param {KeptFigure} figure
+   * @param {FigureDoc[]} docs
+   * @returns {Promise<void>}
+   */
+  async #refresh(figure, docs) {
+    if (!docs.length) return;
+    for (const dependent of this.#dependentsOf(figure.id)) await this.#recompute(dependent, new Set(docs));
+  }
+
+  /**
    * One pass of `figure`; see the file header.
    * @param {KeptFigure} figure
    * @returns {Promise<number>} how many targets it wrote
@@ -439,7 +558,9 @@ export class FigureKeeper {
       let written = 0;
       if (holds || figure.absent !== ABSENT.KEEP) {
         await figure.prepare();
-        written = await this.#sweep(figure, !holds && figure.absent === ABSENT.STRIP);
+        const swept = await this.#sweep(figure, !holds && figure.absent === ABSENT.STRIP);
+        written = swept.written;
+        await this.#refresh(figure, swept.docs);
       }
       await this.#mark(figure.id, (previous) => {
         const begun = previous?.begun ?? 0;
@@ -453,15 +574,17 @@ export class FigureKeeper {
   }
 
   /**
-   * Find the targets whose stored figure differs and store them; `strip` removes the figure from every target that carries one.
+   * Find the targets whose stored figure differs and store them; `strip` removes the figure from every target that carries one. With `only`, no target outside it is looked at.
    * @param {KeptFigure} figure
    * @param {boolean} strip
-   * @returns {Promise<number>} how many targets it wrote
+   * @param {Set<FigureDoc>} [only]
+   * @returns {Promise<{written: number, docs: FigureDoc[]}>} how many targets it wrote, and the documents it found differing
    */
-  async #sweep(figure, strip) {
+  async #sweep(figure, strip, only) {
     /** @type {Array<[FigureDoc, unknown]>} */
     const pairs = [];
     for (const doc of figure.targets()) {
+      if (only && !only.has(doc)) continue;
       try {
         const value = strip ? undefined : figure.compute(doc);
         if (!strip && value === undefined) continue;
@@ -471,7 +594,7 @@ export class FigureKeeper {
         log(`the "${figure.id}" figure could not be computed for ${targetLabel(doc)}`, error);
       }
     }
-    return pairs.length ? figure.store(pairs) : 0;
+    return { written: pairs.length ? await figure.store(pairs) : 0, docs: pairs.map(([doc]) => doc) };
   }
 
   /**
@@ -498,8 +621,9 @@ export class FigureKeeper {
     const done = {};
     if (!seatUser()?.isGM || lowestGMId() !== game.userId) return done;
     const marks = this.marks();
-    for (const figure of this.#figures.values()) {
-      if (this.#stale(figure, marks)) done[figure.id] = await this.run(figure.id);
+    for (const id of this.#inOrder([...this.#figures.keys()])) {
+      const figure = this.#figures.get(id);
+      if (figure && this.#stale(figure, marks)) done[id] = await this.run(id);
     }
     return done;
   }
