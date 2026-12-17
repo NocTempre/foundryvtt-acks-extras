@@ -13594,7 +13594,6 @@
   "ACKS-CHARACTER.homeland.menuHint": "Which language item a character's homeland fills on the sheet, for each people. Nothing changes until you press Save.",
   "ACKS-CHARACTER.homeland.intro": "Pick the language item the sheet fills for a character of each people ({cite}). A row you change becomes an override; Save keeps only the overrides.",
   "ACKS-CHARACTER.homeland.empty": "The Revised Rulebook import gives this form its peoples ({cite}).",
-  "ACKS-CHARACTER.homeland.unloaded": "The peoples did not load, so this form has none to list. Close it and open it again in a moment.",
   "ACKS-CHARACTER.homeland.legend": "Peoples",
   "ACKS-CHARACTER.homeland.colPeople": "People",
   "ACKS-CHARACTER.homeland.colLanguage": "Language",

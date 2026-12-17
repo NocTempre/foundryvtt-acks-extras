@@ -31,6 +31,7 @@ import { importedLanguageKey, judgedHomelandLanguages, peopleRows } from "../lib
 import { offeredLanguages, resolveHomelandLanguage } from "../classes/languages.mjs";
 import { notifyFault } from "../lib/notify.mjs";
 import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
+import { RenderMemo } from "../lib/rules/render-memo.mjs";
 import { characterSheetSets } from "./rules.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
@@ -123,8 +124,8 @@ const sameTable = (a, b) => {
 
 /** The window itself; Foundry builds its own instance for the settings menu, which hands off to the open one. */
 export class HomelandLanguagesMenu extends RulesMixin(HandlebarsApplicationMixin(ApplicationV2)) {
-  /** The people document, loaded as the window draws. */
-  static RULE_SETS = [characterSheetSets.homeland];
+  /** Every row, tooltip and the Save state read the people document, so both parts wait on it and no part draws before it lands. */
+  static RULE_PARTS = { body: [characterSheetSets.homeland], footer: [characterSheetSets.homeland] };
 
   static DEFAULT_OPTIONS = {
     id: "acks-extras-homeland-languages",
@@ -164,11 +165,26 @@ export class HomelandLanguagesMenu extends RulesMixin(HandlebarsApplicationMixin
     return super.render(...args);
   }
 
-  /** @override */
-  async _prepareContext(options) {
-    const context = await super._prepareContext(options);
-    if (context.rulesUnloaded.length) {
-      return { ...context, empty: true, emptyLine: loc("homeland.unloaded"), clean: true, rows: [] };
+  /** The form both parts draw, built once for a render. */
+  #form = new RenderMemo();
+
+  /**
+   * Build a part once the people document has settled; both parts draw the one form.
+   * @override
+   * @param {string} _partId
+   * @param {object} context
+   */
+  async _prepareRulesPart(_partId, context) {
+    return { ...context, ...(await this._rulesShared(this.#form, () => this.#build(context))) };
+  }
+
+  /**
+   * The rows and the Save state, or the line that says the people did not load.
+   * @param {{rulesUnloaded?: unknown[], rulesNotImported?: string}} context
+   */
+  async #build(context) {
+    if (context.rulesUnloaded?.length) {
+      return { empty: true, emptyLine: context.rulesNotImported, clean: true, rows: [] };
     }
     if (this.#stored === null) {
       this.#stored = judgedHomelandLanguages();
@@ -178,7 +194,7 @@ export class HomelandLanguagesMenu extends RulesMixin(HandlebarsApplicationMixin
     const peopleCite = citeOf(PEOPLE_DOC, "cultures") ?? loc("vitals.page.people");
     const languageCite = loc("homeland.page.languages");
     if (!peoples.length) {
-      return { ...context, empty: true, emptyLine: loc("homeland.empty", { cite: peopleCite }), clean: true, rows: [] };
+      return { empty: true, emptyLine: loc("homeland.empty", { cite: peopleCite }), clean: true, rows: [] };
     }
 
     this.#offered ??= await offeredLanguages();
@@ -204,7 +220,6 @@ export class HomelandLanguagesMenu extends RulesMixin(HandlebarsApplicationMixin
       revertLabel: row.baseName ? loc("homeland.revert", { language: row.baseName }) : loc("homeland.revertNone"),
     }));
     return {
-      ...context,
       empty: false,
       intro: loc("homeland.intro", { cite: loc("vitals.page.homeland") }),
       rows,
