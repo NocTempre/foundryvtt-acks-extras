@@ -1,13 +1,13 @@
 // @ts-check
+import { isRecord } from "./sheet-rows.mjs";
+
 /**
  * The error `getTable` throws for a table that is not held: its document was
  * never imported, holds no such table, or its load ended without it. A window
- * part that meets it draws as the not-imported line (`rules/rules-mixin.mjs`);
+ * part that meets it draws as the not-imported line (`rules/rules-mixin.mjs`).
  * `tables.mjs` re-exports it with `isNotImported`, which also answers for a copy
  * made by another module's loaded `tables.mjs`.
  */
-import { isRecord } from "./sheet-rows.mjs";
-
 export class TableNotImported extends Error {
   /**
    * @param {string} docId
