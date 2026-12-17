@@ -671,9 +671,10 @@ function adjustmentsOf(actor, stored) {
 /**
  * Build the tab's data. `opts.loadout` is the actor's loadout, when the caller
  * holds one for this read.
+ * @param {Actor} actor
  */
 export function buildStatsTab(actor, { openBuckets = new Set(), editing = false, view = TRAINING_VIEWS[0].key, loadout } = {}) {
-  const sys = actor.system ?? {};
+  const sys = actor.system;
   // Every input below renders `stored`; every figure it does not edit, `sys`.
   const stored = storedSystem(actor);
   const strips = profileStrips(actor);
@@ -687,8 +688,8 @@ export function buildStatsTab(actor, { openBuckets = new Set(), editing = false,
     modLabel: signed(num(sys.scores?.[key]?.mod)),
   }));
 
-  const editable = Boolean(actor.isOwner);
-  editing = editable && Boolean(editing);
+  const editable = actor.isOwner;
+  editing = editable && editing;
   // The explainers never decide, so they never get to kill the sheet: a throw
   // in either leaves the pills lit by the profile's own answer, unannotated.
   let prov = { weapons: [], armour: [], styles: [] };

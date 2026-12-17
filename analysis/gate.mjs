@@ -3,8 +3,9 @@
  * The static-analysis stage of the commit gate, run from the repository root
  * (`npm run analyze`). It runs the tools as they come and judges nothing itself:
  *
- * - ESLint over the `.mjs` files the change writes, where a finding the bulk
- *   suppressions file records for that file and rule passes and a new one fails.
+ * - ESLint over the `.mjs` files the change writes, and those whose record it
+ *   changes, where a finding the bulk suppressions file records for that file
+ *   and rule passes and a new one fails.
  * - ESLint's whole-tree rules (`eslint.tree.config.mjs`) over every file, with no
  *   comment that waives a finding and a record that fails until it is pruned.
  * - stylelint over every stylesheet, held to its own bulk suppressions file.
@@ -148,6 +149,24 @@ function tally() {
   console.log(`total\tlint ${sum(lint)}\ttypes ${sum(types)}`);
 }
 
+/**
+ * The files whose entry in the lint record differs from `base`'s. A record taken
+ * on another tree can lower a count that a commit since raised, so each is linted.
+ *
+ * @param {string} base
+ * @returns {string[]}
+ */
+function recordChanged(base) {
+  const read = (/** @type {string} */ text) => {
+    /** @type {unknown} */
+    const parsed = JSON.parse(text || "{}");
+    return /** @type {Record<string, unknown>} */ (parsed);
+  };
+  const before = read(git(["show", `${base}:${SUPPRESSIONS}`]).join("\n"));
+  const after = read(fs.readFileSync(path.join(ROOT, SUPPRESSIONS), "utf8"));
+  return [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((file) => JSON.stringify(before[file]) !== JSON.stringify(after[file]));
+}
+
 /** Run the stage; answer its exit status. */
 function gate() {
   if (!fs.existsSync(ESLINT) || !fs.existsSync(TSC)) {
@@ -159,10 +178,11 @@ function gate() {
   const base = process.env["ACKS_GATE_BASE"] ?? "HEAD";
   const written = named.length ? named : git(["diff", "--cached", "--name-only", "--no-renames", "--diff-filter=AM", base]);
   const added = named.length ? [] : git(["diff", "--cached", "--name-only", "--no-renames", "--diff-filter=A", base]);
-  const files = written.filter((file) => SOURCE.test(file));
+  const recorded = !named.length && written.includes(SUPPRESSIONS) ? recordChanged(base) : [];
+  const files = [...new Set([...written, ...recorded])].filter((file) => SOURCE.test(file) && fs.existsSync(path.join(ROOT, file)));
   const unchecked = added.filter((file) => SOURCE.test(file) && !CHECKED.test(fs.readFileSync(path.join(ROOT, file), "utf8")));
   for (const file of unchecked) console.error(`${file}: a new file opens with \`// @ts-check\``);
-  console.log(`lint: ${files.length} file(s) the change writes`);
+  console.log(`lint: ${files.length} file(s) the change writes or whose record it changes`);
   const lint = batches(files).map((some) => run([HEAP, ESLINT, "--config", `${HERE}/eslint.config.mjs`, "--suppressions-location", SUPPRESSIONS, "--pass-on-unpruned-suppressions", "--max-warnings", "0", ...fix, ...some])).some(Boolean);
   console.log("tree rules: every file");
   const tree = run([ESLINT, "--config", `${HERE}/eslint.tree.config.mjs`, "--no-inline-config", "--suppressions-location", `${HERE}/eslint-tree-suppressions.json`, "--max-warnings", "0", "scripts", "tools", ".claude", HERE]);

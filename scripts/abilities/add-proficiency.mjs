@@ -49,7 +49,7 @@ export const blankProficiencyData = (list, name) => ({ name, type: ABILITY_TYPE,
  * library and the bound class are read synchronously, so a caller that can wait
  * loads them first (`addProficiency` does) and hands the class and the loaded
  * lists in.
- * @param {Item|null} [classItem] the bound class, where the caller resolved it
+ * @param {import("../classes/registry.mjs").ClassItem|null} [classItem] the bound class, where the caller resolved it
  * @param {{abilities?: object[], spells?: object[]}|null} [lists] what `choiceLists` loaded
  * @returns {Array<{ref: string, name: string, owned: boolean}>}
  */

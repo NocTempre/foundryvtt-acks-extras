@@ -501,8 +501,8 @@ get on screen. A gap is named, never passed over.
 - **Static analysis** (`analysis/`, `npm ci --prefix analysis`; Node 24, as every workflow):
   ESLint 10, typescript-eslint and SonarJS at their strictest, TypeScript 7 strict.
   `npm run analyze`, the gate's stage after `validate:lang`, fails a lint
-  finding in a `.mjs` file the change writes that `eslint-suppressions.json`
-  does not hold, and a type finding in a file that opens with `// @ts-check`,
+  finding in a `.mjs` file the change writes, or whose record it changes, that
+  `eslint-suppressions.json` does not hold, and a type finding in a file that opens with `// @ts-check`,
   as a new one must. Over every file, `eslint.tree.config.mjs` fails a syntax
   error, a name nothing binds, a broken import, an import ring, a pattern that can
   hang, unescaped markup and the module's own refusals.

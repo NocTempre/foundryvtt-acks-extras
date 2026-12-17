@@ -215,6 +215,29 @@ const hashOf = (file) => git(["hash-object", "--", file]).trim();
 const inTree = (file) => fs.existsSync(path.join(REPO, file));
 
 /**
+ * The commands change.json gives under "gate", each a string or a list run side
+ * by side; null where it gives none.
+ *
+ * @param {unknown} value
+ * @returns {Array<string | string[]> | null}
+ */
+function stagesOf(value) {
+  if (value === undefined || value === null) return null;
+  /** @type {unknown[]} */
+  const list = Array.isArray(value) ? value : [value];
+  /** @type {Array<string | string[]>} */
+  const stages = [];
+  for (const stage of list) {
+    /** @type {unknown[]} */
+    const parts = Array.isArray(stage) ? stage : [];
+    if (typeof stage === "string") stages.push(stage);
+    else if (parts.length && parts.every((part) => typeof part === "string")) stages.push(parts.map(String));
+    else refuse('"gate" in change.json is a list of commands, each a string or a list of strings run side by side', EXIT.usage);
+  }
+  return stages;
+}
+
+/**
  * Parse change.json into the paths, patterns and stages the modes share.
  *
  * @param {object} [options]
@@ -277,7 +300,7 @@ function readChange({ resolved = true } = {}) {
     leave,
     mine,
     adopt,
-    gate: raw.gate ?? null,
+    gate: stagesOf(raw.gate),
     carry: raw.carry ?? null,
     expect: raw.expect ?? [],
     link: raw.link ?? ["node_modules", "analysis/node_modules"],
@@ -381,6 +404,24 @@ function refuseUpkeep(from, to, asked) {
   }
   if (upkeep <= UPKEEP_FREE || upkeep <= product) return;
   refuse(`the change adds ${upkeep} line(s) of checks and documents (suites, walks, docs/) to ${product} of product. A check is written in scratch, run and deleted, and a document waits for the owner's ask (CLAUDE.md, "Sizing the task"). Take them out, or quote the owner's ask for them under "asked" in change.json`);
+}
+
+/**
+ * Refuse a "gate" that leaves out `npm run analyze` where the change writes a
+ * script and package.json names that stage: nothing after the commit lints it.
+ *
+ * @param {string} from
+ * @param {string} to
+ * @param {Array<string | string[]> | null | undefined} stages
+ */
+function refuseUnlinted(from, to, stages) {
+  if (!stages || stages.flat().some((stage) => stage.includes("analyze"))) return;
+  const pkg = path.join(REPO, "package.json");
+  /** @type {unknown} */
+  const parsed = fs.existsSync(pkg) ? JSON.parse(fs.readFileSync(pkg, "utf8")) : {};
+  if (!(/** @type {{scripts?: Record<string, string>}} */ (parsed).scripts?.["analyze"])) return;
+  const scripts = git(["diff", "--name-only", "--no-renames", "--diff-filter=AM", from, to]).split("\n").filter((file) => file.endsWith(".mjs"));
+  if (scripts.length) refuse(`the change writes ${scripts.length} script(s) (${scripts.join(", ")}) and its "gate" leaves out \`npm run analyze\`, which lints them against their record; add it to "gate", or leave "gate" out`);
 }
 
 /**
@@ -1157,6 +1198,7 @@ async function landing(body) {
 async function gate() {
   const change = readChange();
   const built = build();
+  refuseUnlinted("HEAD", built.tree, change.gate);
   report(built);
   freshClone(change, built.head, built.tree);
   let run;
@@ -1326,6 +1368,7 @@ async function postgate() {
   const base = git(["merge-base", "HEAD", sha]).trim();
   refuseUpkeep(base, sha, change.asked);
   refuseScripts(base, sha, change.script);
+  refuseUnlinted(base, sha, change.gate);
   refuseComments(base, sha, change.asked);
   refuseRatchet(base, sha, change);
   const unheld = unheldQuotes(change, git(["log", "--format=%B", `${base}..${sha}`]));

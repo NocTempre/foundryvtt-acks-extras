@@ -173,7 +173,7 @@ const named = (ref) => ({ ref, name: refName(ref) ?? "" });
  * entry of the `experience` set, and where the set did not load the bind stands
  * with one guidance line and no dialog.
  * @param {Actor} actor
- * @param {Item} classItem the class just bound
+ * @param {import("./registry.mjs").ClassItem} classItem the class just bound
  * @param {Array<{id: string, name: string, ref: string, bucket: string}>} before
  *   `heldProficiencies(actor)` read before the bind
  */

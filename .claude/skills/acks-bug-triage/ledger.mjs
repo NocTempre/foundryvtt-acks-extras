@@ -76,6 +76,10 @@ const config = (() => {
   };
 })();
 
+/**
+ * @param {string} msg
+ * @returns {never}
+ */
 function usage(msg) {
   console.error(`ledger: ${msg}`);
   console.error(
@@ -86,7 +90,11 @@ function usage(msg) {
   process.exit(2);
 }
 
-/** Splits one CSV line, honouring double-quoted fields. */
+/**
+ * Splits one CSV line, honouring double-quoted fields.
+ * @param {string} line
+ * @returns {string[]}
+ */
 function parseLine(line) {
   const out = [];
   let cur = "";
