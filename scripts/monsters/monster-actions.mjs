@@ -70,13 +70,16 @@ function rollSave(event, target) {
  * where a figure set by hand stands in for it. Nothing resolves, nothing moves.
  * The row is read off the class Items, which are awaited first, and the fighter line, which the `generate` set loads.
  */
-const resetSave = monsterSets.generate.command(async function resetSave(event, target) {
+async function resetSaveNow(event, target) {
   const key = target?.dataset?.save;
   await classDocuments();
   const row = monsterSaveRow(MonsterExtras.fromActor(this.actor)?.saveAs ?? {});
   if (!row || !Object.hasOwn(row, key)) return;
   await this.actor.update({ [`system.saves.${key}.value`]: row[key] });
-});
+}
+
+/** `resetSaveNow` behind the `generate` set's load. */
+const resetSave = monsterSets.generate.command(resetSaveNow);
 
 /** Create a generic item pre-flagged as a spoil (so it lands on the Spoils tab). */
 async function createSpoil() {

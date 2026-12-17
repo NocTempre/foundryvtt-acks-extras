@@ -255,23 +255,32 @@ export function registerKitSuits() {
     }
   });
 
-  Hooks.on("renderApplicationV2", async (app, element) => {
-    try {
-      const item = bundleOf(app);
-      const root = item ? elementOf(element) : null;
-      if (!root) return;
-      await monsterSets.generate.load();
-      root.querySelector(`.${CLASS}`)?.remove();
-      const host = findItemSheetHost(root);
-      if (!host) return;
-      const section = build(host.ownerDocument, item, app);
-      host.appendChild(section);
-      const saved = pendingScroll.get(app);
-      pendingScroll.delete(app);
-      const scroller = scrollerOf(section, root);
-      if (scroller && saved > scroller.scrollTop) scroller.scrollTop = saved;
-    } catch (error) {
-      console.error(`${MODULE_ID} | kit suits injection failed`, error);
-    }
+  Hooks.on("renderApplicationV2", (app, element) => {
+    void injectSuits(app, element);
   });
+}
+
+/**
+ * Draw the kit suits group into a bundle's sheet once the troop rows it lists are loaded.
+ * @param {foundry.applications.api.ApplicationV2.Any} app
+ * @param {HTMLElement} element
+ */
+async function injectSuits(app, element) {
+  try {
+    const item = bundleOf(app);
+    const root = item ? elementOf(element) : null;
+    if (!root) return;
+    await monsterSets.generate.load();
+    root.querySelector(`.${CLASS}`)?.remove();
+    const host = findItemSheetHost(root);
+    if (!host) return;
+    const section = build(host.ownerDocument, item, app);
+    host.appendChild(section);
+    const saved = pendingScroll.get(app);
+    pendingScroll.delete(app);
+    const scroller = scrollerOf(section, root);
+    if (scroller && saved > scroller.scrollTop) scroller.scrollTop = saved;
+  } catch (error) {
+    console.error(`${MODULE_ID} | kit suits injection failed`, error);
+  }
 }
