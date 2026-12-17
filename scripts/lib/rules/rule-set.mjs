@@ -20,6 +20,7 @@ import { isRecord } from "../sheet-rows.mjs";
  * @typedef {(...args: never[]) => unknown} Command
  */
 /** @typedef {(...args: unknown[]) => Promise<unknown>} WrappedCommand */
+/** @typedef {RuleSet | Loadable} RulePart What a window's part waits on. */
 
 /**
  * Whether a thrown value is a `TableNotInHand`, whichever copy of the registry made it.
@@ -108,6 +109,9 @@ export class RuleSet {
   /** The set's serial, which its commands' wrappers carry in their name (`COMMAND_FRAME`): two features' sets may share a name. */
   #serial = String(++_serials);
 
+  /** How many `load()` calls are running on this set. */
+  #running = 0;
+
   /**
    * @param {{docs?: unknown} | null | undefined} definition the rules document ids the set reads
    * @param {string} [name] what a log line calls the set; defaults to the ids joined with `+`
@@ -157,7 +161,20 @@ export class RuleSet {
    * @returns {Promise<void>}
    */
   load() {
-    return Promise.all(this.#docs.map((docId) => ensure(docId))).then(() => undefined);
+    this.#running++;
+    return Promise.all(this.#docs.map((docId) => ensure(docId))).then(() => {
+      this.#running--;
+    });
+  }
+
+  /** Whether every document of the set is held, has failed to load, or is not in the index; synchronous, starts no load. A failed document is settled, and its set is not in hand. */
+  settled() {
+    return this.#docs.every((docId) => inHand(docId) || hasFailed(docId));
+  }
+
+  /** Whether a `load()` of this set is running and the set is not settled: the state in which a press is refused. A set nobody has started to load is not loading, so a command on it still awaits its own load. */
+  loading() {
+    return this.#running > 0 && !this.settled();
   }
 
   /** Whether every document of the set is in hand (`lib/tables.mjs` `inHand`); synchronous, starts no load. */
@@ -220,9 +237,10 @@ export class RuleSet {
   }
 
   /**
-   * An ApplicationV2 `actions` map with every handler wrapped by `command`. Core
-   * calls an action with `this` the application and `(event, target)`; an entry
-   * may be a function or `{handler, buttons}`, and its other keys are kept.
+   * An ApplicationV2 `actions` map with every handler wrapped by `command` and
+   * refused while the set `loading()`. Core calls an action with `this` the
+   * application and `(event, target)`; an entry may be a function or
+   * `{handler, buttons}`, and its other keys are kept.
    * @param {Record<string, Command | {handler: Command}>} map
    * @param {{refuse?: (info: RefusalInfo) => unknown}} [options] as `command`
    * @returns {Record<string, WrappedCommand | {handler: WrappedCommand}>}
@@ -231,9 +249,30 @@ export class RuleSet {
     /** @type {Record<string, WrappedCommand | {handler: WrappedCommand}>} */
     const wrapped = {};
     for (const [action, entry] of Object.entries(map)) {
-      wrapped[action] = typeof entry === "function" ? this.command(entry, options) : { ...entry, handler: this.command(entry.handler, options) };
+      wrapped[action] = typeof entry === "function" ? this.#unlessLoading(this.command(entry, options)) : { ...entry, handler: this.#unlessLoading(this.command(entry.handler, options)) };
     }
     return wrapped;
+  }
+
+  /**
+   * A press that is refused with the window's notice while the set is loading.
+   * @param {WrappedCommand} pressed
+   * @returns {WrappedCommand}
+   */
+  #unlessLoading(pressed) {
+    const set = this;
+    /**
+     * @this {unknown}
+     * @param {unknown[]} args
+     * @returns {Promise<unknown>}
+     */
+    return async function pressUnlessLoading(...args) {
+      if (set.loading()) {
+        notifyGuidance("warn", localizer()?.localize("ACKS-LIB.rules.stillLoading") ?? "acks-extras | the tables this window reads are still loading");
+        return undefined;
+      }
+      return Reflect.apply(pressed, this, args);
+    };
   }
 
   /**
@@ -258,6 +297,122 @@ export class RuleSet {
       console.error(`acks-extras | a command of rule set "${this.#name}" read "${entry.docId}", which the set does not name (table "${entry.tableId}" at ${entry.site})`);
     }
   }
+}
+
+/**
+ * A wait that is not a rules table (a class lookup, a catalogue, a size table)
+ * and answers to a window's part as a set does. It is settled once `held()`
+ * answers true or, with no `held`, once its load has ended; a load that throws
+ * settles it without holding.
+ */
+export class Loadable {
+  /** @type {string} */
+  #name;
+
+  /** @type {() => Promise<unknown>} */
+  #load;
+
+  /** @type {(() => boolean) | undefined} */
+  #held;
+
+  /**
+   * The load in flight, shared by every caller.
+   * @type {Promise<void> | null}
+   */
+  #running = null;
+
+  /** Whether a load has ended, whatever it delivered. */
+  #ended = false;
+
+  /** Whether the last load that ended threw. */
+  #failed = false;
+
+  /**
+   * @param {string} name what a log line calls the wait
+   * @param {() => Promise<unknown>} load starts the wait
+   * @param {() => boolean} [held] whether what it waits for is in hand now
+   */
+  constructor(name, load, held) {
+    this.#name = name;
+    this.#load = load;
+    this.#held = held;
+  }
+
+  /** What a log line calls the wait. */
+  get name() {
+    return this.#name;
+  }
+
+  /** No rules documents: a change of a document never redraws a part for it. */
+  get docs() {
+    return /** @type {readonly string[]} */ ([]);
+  }
+
+  /**
+   * @param {string} _docId
+   * @returns {boolean} always false
+   */
+  includes(_docId) {
+    return false;
+  }
+
+  /**
+   * Start the wait or share the one running. Resolves when it has ended, and never rejects.
+   * @returns {Promise<void>}
+   */
+  load() {
+    if (this.#held?.()) return Promise.resolve();
+    this.#running ??= Promise.resolve()
+      .then(() => this.#load())
+      .then(
+        () => {
+          this.#failed = false;
+        },
+        (/** @type {unknown} */ error) => {
+          this.#failed = true;
+          console.error(`acks-extras | loading "${this.#name}" failed`, error);
+        },
+      )
+      .finally(() => {
+        this.#ended = true;
+        this.#running = null;
+      });
+    return this.#running;
+  }
+
+  /** Whether the wait is over: what it waits for is held, or a load has ended. */
+  settled() {
+    return this.#held ? this.#held() || this.#ended : this.#ended;
+  }
+
+  /** Whether the wait is running. */
+  loading() {
+    return this.#running !== null;
+  }
+
+  /** Whether what it waits for is in hand: held, or a load ended without failing. */
+  inHand() {
+    return this.#held ? this.#held() : this.#ended && !this.#failed;
+  }
+
+  /**
+   * The wait's name when it is not in hand.
+   * @returns {string[]}
+   */
+  missing() {
+    return this.inHand() ? [] : [this.#name];
+  }
+}
+
+/**
+ * A `Loadable` for a window part that waits on something other than a rules table.
+ * @param {string} name
+ * @param {() => Promise<unknown>} load
+ * @param {() => boolean} [held] whether what it waits for is in hand now; omitted, the wait is over once `load` has ended
+ * @returns {Loadable}
+ */
+export function loadable(name, load, held) {
+  return new Loadable(name, load, held);
 }
 
 /**

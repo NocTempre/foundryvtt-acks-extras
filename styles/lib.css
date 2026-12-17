@@ -2194,3 +2194,27 @@ body .acks-extras-help > a.button {
   min-width: 0;
   justify-content: center;
 }
+
+/* A window part whose tables are still loading (rules-pending-part.hbs): an
+   outline, no animation. */
+.acks-extras-rules-pending {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--acks-tint);
+  border: var(--acks-border-hair);
+}
+
+.acks-extras-rules-pending-label {
+  font-family: var(--acks-font-display);
+  font-size: var(--acks-fs-micro);
+  font-weight: bold;
+  letter-spacing: var(--acks-tracking-caps);
+  text-transform: uppercase;
+  color: var(--acks-ink-soft);
+}
+
+.acks-extras-rules-pending-row {
+  height: 14px;
+  border-bottom: 1px solid color-mix(in srgb, var(--acks-ink) 18%, var(--acks-paper));
+}
