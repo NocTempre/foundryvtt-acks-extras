@@ -565,6 +565,212 @@ function registerCallOpen(tokens, t) {
   return punctAt(tokens, close + 1, "{") ? -1 : open;
 }
 
+/** @typedef {{type: string, path: {parts?: string[], original: unknown, depth?: number, data?: boolean}, params?: unknown[], hash?: unknown}} HbsCall a Handlebars mustache, sub-expression or block */
+
+/** @type {(node: HbsCall) => {name: string, plain: boolean, positional: number, hasArgs: boolean}} What a template call names: its helper name, whether it is a plain name rather than a context path, its positional argument count, and whether it has any argument. */
+function helperCallOf(node) {
+  const path_ = node.path;
+  // A literal in path position (`{{"name" x}}`) is looked up by its text.
+  const name = path_.parts ? path_.parts[0] : String(path_.original);
+  const plain = !path_.parts || (path_.parts.length === 1 && !path_.depth && !/^\.|this\b/.test(path_.original));
+  const positional = node.params?.length ?? 0;
+  const hasArgs = node.type === "SubExpression" || positional > 0 || Boolean(node.hash);
+  return { name, plain, positional, hasArgs };
+}
+
+/** @type {(node: HbsCall, call: {name: string, positional: number, hasArgs: boolean}) => string} What a call to a helper nothing registers does, and how to put it right. */
+function missingHelperProblem(node, call) {
+  const { name, positional, hasArgs } = call;
+  const shape = node.type === "SubExpression" ? `(${name} …)` : node.type === "BlockStatement" ? `{{#${name}}}` : `{{${name} …}}`;
+  const effect = !hasArgs
+    ? `with no arguments Handlebars runs this block as a section over the context property "${name}", and the first system or module to register a helper under that name takes it over, silently. Write {{#if ${name}}}, {{#each ${name}}} or {{#with ${name}}} for a section`
+    : positional > 0
+      ? `the template compiles and every offline check passes, then its first render throws "Missing helper: ${name}" and the window or card built from it never appears`
+      : "with no positional argument a missing helper renders nothing, silently — the call is dead rather than loud";
+  return `${shape} calls a helper nothing registers — not Foundry ${FOUNDRY_CORE_HELPERS.version} core, not this module's scripts/ — ${effect}. Use a core helper, register it in scripts/ with Handlebars.registerHelper, or state why not with "{{!-- helper-ok: <reason> --}}"`;
+}
+
+/** @typedef {{camelNs: string, mod: JsModule, file: string, lines: string[], reported: Set<string>, counts: {globalWrites: number, hookCalls: number, hookExcused: number}, warn: (file: string, message: string) => void}} NamespaceScan the file whose globals and hooks are checked against the module's namespace, and the counts and reports kept across files */
+/** @typedef {{text: string, complete: boolean, mod: JsModule, at: number}} ReadName a name read from source: its text so far, whether it is whole, and where it is written */
+
+/** How to put right a global or hook name the namespace check cannot read. */
+const NAMESPACE_REMEDY = {
+  global: "write globalThis.<name>, or name it with a string literal or a const or import this check can follow back to one",
+  hook: 'name it with a string literal, or a const, object member or import this check can follow back to one, or state why not with "// hook-ok: <reason>" on or just above the call',
+};
+
+/** @type {(m: JsModule, k: number) => number} The line of token `k` of module `m`. */
+const namespaceLineOf = (m, k) => m.src.slice(0, m.tokens[k].start).split("\n").length;
+
+/** @type {(name: ReadName, camelNs: string) => "ok"|"unreadable"|"foreign"|"outside"} How a name stands to the module's namespace. */
+const namespaceVerdict = (name, camelNs) =>
+  name.text.startsWith(camelNs) ? "ok" : !name.complete && camelNs.startsWith(name.text) ? "unreadable" : /^acks/i.test(name.text) ? "foreign" : "outside";
+
+/** @type {(ns: NamespaceScan, kind: "hook"|"global", names: ReadName[]|null, k: number) => void} Holds the names a global write or hook call at token `k` states to the namespace: an unreadable one fails (or, on a hook, is excused), a foreign one warns and an outside one fails. */
+function namespaceCheck(ns, kind, names, k) {
+  const { camelNs, mod, file, lines, reported, warn: warnAt } = ns;
+  const line = namespaceLineOf(mod, k);
+  if (!names || names.some((name) => namespaceVerdict(name, camelNs) === "unreadable")) {
+    if (kind === "hook" && `${lines[line - 2] ?? ""}\n${lines[line - 1]}`.includes("hook-ok:")) ns.counts.hookExcused++;
+    else fail(file, `line ${line}: ${kind === "hook" ? "hook call" : "globalThis write"} whose name this check cannot read, so whether it starts with "${camelNs}" is unchecked — ${NAMESPACE_REMEDY[kind]}`);
+  }
+  for (const name of names ?? []) {
+    const v = namespaceVerdict(name, camelNs);
+    const key = `${file}\0${kind}\0${name.text}`;
+    if (v === "ok" || v === "unreadable" || reported.has(key)) continue;
+    reported.add(key);
+    // A name held in a const or an import is fixed where it is written.
+    const at = namespaceLineOf(name.mod, name.at);
+    const text = `${name.text}${name.complete ? "" : "…"}`;
+    const where = name.mod === mod && at === line ? "" : ` (named at ${rel(name.mod.file)}:${at})`;
+    if (kind === "global") fail(file, `line ${line}: globalThis.${text}${where} must start with "${camelNs}"`);
+    else if (v === "foreign") warnAt(file, `line ${line}: hook "${text}"${where} fires under a foreign acks-* namespace — fine only if it's a deliberate cross-module call`);
+    else fail(file, `line ${line}: custom hook "${text}"${where} must start with "${camelNs}"`);
+  }
+}
+
+/** @type {(ns: NamespaceScan, range: [number, number]|undefined) => ReadName[]|null} The names the expression tokens[range) may be. */
+const namespaceNamesAt = (ns, range) => (range ? (readValue(ns.mod, range[0], range[1])?.names ?? null) : null);
+
+/** @type {(value: {object?: {mod: JsModule, literal: {keys: string[], values: {key: number}[]}}}|null) => ReadName[]|null} The keys of an object literal value, each with where it is written. */
+const namespaceKeysOf = (value) =>
+  value?.object ? value.object.literal.keys.map((text, i) => ({ text, complete: true, mod: value.object.mod, at: value.object.literal.values[i].key })) : null;
+
+/** @type {(ns: NamespaceScan, k: number) => void} `Hooks.call(…)` / `Hooks.callAll(…)` at token `k`, `?.` allowed at each step. */
+function hookCallAt(ns, k) {
+  const t = ns.mod.tokens;
+  let j = k + (punctAt(t, k + 1, "?") ? 2 : 1);
+  if (!punctAt(t, j, ".") || !["call", "callAll"].includes(t[j + 1]?.value)) return;
+  j += punctAt(t, j + 2, "?") && punctAt(t, j + 3, ".") ? 4 : 2;
+  if (!punctAt(t, j, "(")) return;
+  ns.counts.hookCalls++;
+  namespaceCheck(ns, "hook", namespaceNamesAt(ns, argumentsOf(t, j)[0]), k);
+}
+
+/**
+ * globalThis.name = …, globalThis[name] ??= …: a property of globalThis
+ * itself assigned. A write into one (globalThis.acksX.lib = …) is not.
+ * @type {(ns: NamespaceScan, k: number) => void}
+ */
+function globalAssignAt(ns, k) {
+  const { mod } = ns;
+  const t = mod.tokens;
+  let names;
+  let after;
+  if (punctAt(t, k + 1, ".") && t[k + 2]?.type === "ident") {
+    names = [{ text: t[k + 2].value, complete: true, mod, at: k + 2 }];
+    after = k + 3;
+  } else if (punctAt(t, k + 1, "[")) {
+    after = closerOf(t, k + 1) + 1;
+    names = namespaceNamesAt(ns, [k + 2, after - 1]);
+  } else return;
+  if (!assignmentAt(t, after)) return;
+  ns.counts.globalWrites++;
+  namespaceCheck(ns, "global", names, k);
+}
+
+/**
+ * Object.assign / defineProperty / defineProperties and Reflect.set /
+ * defineProperty with globalThis itself as the target.
+ * @type {(ns: NamespaceScan, k: number) => void}
+ */
+function globalObjectCallAt(ns, k) {
+  const { mod } = ns;
+  const t = mod.tokens;
+  const method = `${t[k].value}.${t[k + 2].value}`;
+  const [target, ...rest] = argumentsOf(t, k + 3);
+  if (!target || target[1] - target[0] !== 1 || t[target[0]].value !== "globalThis" || t[target[0]].type !== "ident") return;
+  if (method === "Object.assign" || method === "Object.defineProperties") {
+    ns.counts.globalWrites++;
+    const sources = (method === "Object.assign" ? rest : rest.slice(0, 1)).map(([from, to]) => namespaceKeysOf(readValue(mod, from, to)));
+    if (sources.includes(null)) namespaceCheck(ns, "global", null, k);
+    namespaceCheck(ns, "global", sources.filter(Boolean).flat(), k);
+  } else if (["Object.defineProperty", "Reflect.set", "Reflect.defineProperty"].includes(method)) {
+    ns.counts.globalWrites++;
+    namespaceCheck(ns, "global", namespaceNamesAt(ns, rest[0]), k);
+  }
+}
+
+/** @typedef {{file: string, text: string, lines: string[], contracts: Set<string>, rootClasses: Set<string>, scrollClass: string, dialogCalls: Set<string>}} ScrollScan a script under the window contract: its text, the classes that carry a scroll contract, and the template root classes */
+
+/** @type {(text: string, index: number) => number} The line of an offset of `text`. */
+const textLineOf = (text, index) => text.slice(0, index).split("\n").length;
+
+/**
+ * Whether the declaration on `lineNo` is waived: the declaration itself, plus
+ * the contiguous comment block above it — a reason worth stating is usually
+ * longer than one line, and a waiver that has to fit on one encourages a
+ * reason that explains nothing.
+ * @type {(lines: string[], lineNo: number) => boolean}
+ */
+function scrollWaivedAt(lines, lineNo) {
+  const i = lineNo - 1; // 0-based index of the declaration line
+  let waived = lines[i]?.includes("no-scroll:") ?? false;
+  for (let j = i - 1; j >= 0 && /^\s*(\/\/|\*|\/\*)/.test(lines[j] ?? ""); j--) {
+    if (lines[j].includes("no-scroll:")) waived = true;
+  }
+  return waived;
+}
+
+/** @type {(scan: ScrollScan) => void} 8a: every declared `classes` array joins the scroll contract. */
+function scrollClassesProblems(scan) {
+  const { file, text, lines, contracts, scrollClass } = scan;
+  for (const m of text.matchAll(/classes:\s*\[([^\]]*)\]/g)) {
+    const declared = [...m[1].matchAll(/["'`]([^"'`]+)["'`]/g)].map((c) => c[1]);
+    if (declared.some((c) => contracts.has(c))) continue;
+    const lineNo = textLineOf(text, m.index);
+    if (scrollWaivedAt(lines, lineNo)) continue;
+    fail(
+      file,
+      `line ${lineNo}: classes array joins no scroll contract — a window outside one clips its own content on a short display, with no scrollbar to say so. Add "${scrollClass}" (or another contract class: ${[...contracts].join(", ")}), or state why not with "// no-scroll: <reason>"`,
+    );
+  }
+}
+
+/**
+ * 8a: a dialog call with no `classes` key. The dialog is read at its call,
+ * under whatever name it goes by here, and a bag holding a spread or
+ * passed by name says nothing readable, so it is left alone.
+ * @type {(scan: ScrollScan) => void}
+ */
+function scrollDialogProblems(scan) {
+  const { file, text, lines, contracts, scrollClass, dialogCalls } = scan;
+  const tokens = /\bDialog(?:V2)?\b/.test(text) ? tokenizeJs(text) : [];
+  for (let t = 0; t < tokens.length; t++) {
+    if (tokens[t].type !== "ident" || !/^Dialog(?:V2)?$/.test(tokens[t].value)) continue;
+    let head = t; // the first word of a dotted path to the name
+    while (punctAt(tokens, head - 1, ".") && tokens[head - 2]?.type === "ident") head -= 2;
+    const built = tokens[head - 1]?.value === "new";
+    if (!built && !(punctAt(tokens, t + 1, ".") && dialogCalls.has(tokens[t + 2]?.value))) continue;
+    const call = built ? t + 1 : t + 3;
+    if (!punctAt(tokens, call, "(") || !punctAt(tokens, call + 1, "{")) continue;
+    const bag = objectLiteralKeys(tokens, call + 1);
+    if (!bag || bag.keys.includes("classes")) continue;
+    const lineNo = textLineOf(text, tokens[t].start);
+    if (scrollWaivedAt(lines, lineNo)) continue;
+    fail(
+      file,
+      `line ${lineNo}: dialog declares no classes, so it joins no scroll contract and a tall one clips its own footer with no scrollbar to say so. Add classes with "${scrollClass}" (or another contract class: ${[...contracts].join(", ")}), or state why not with "// no-scroll: <reason>"`,
+    );
+  }
+}
+
+/** @type {(scan: ScrollScan) => void} 8b: no part names its own root element as its scroll target. */
+function scrollRootProblems(scan) {
+  const { file, text, rootClasses } = scan;
+  for (const m of text.matchAll(/scrollable:\s*\[([^\]]*)\]/g)) {
+    for (const sel of m[1].matchAll(/["'`]([^"'`]*)["'`]/g)) {
+      if (!sel[1].startsWith(".")) continue;
+      const cls = sel[1].slice(1);
+      if (!rootClasses.has(cls)) continue;
+      fail(
+        file,
+        `line ${textLineOf(text, m.index)}: scrollable names ".${cls}", which is a template ROOT element — querySelector searches descendants only, so this part retains no scroll position. Use scrollable: [""] to address the part's own root`,
+      );
+    }
+  }
+}
+
 /* Every registerHelper call in scripts/ (.mjs and .js), read once: 2b checks
  * what templates call against these names, 7c checks each name against the
  * module namespace. Both read this one list, so they never disagree about what
@@ -608,13 +814,9 @@ walk(path.join(ROOT, "scripts"), (full) => {
     const escaped = (lineNo) => lines[lineNo - 1]?.includes("helper-ok:") || lines[lineNo - 2]?.includes("helper-ok:");
 
     const check = (node, blockParams) => {
-      const path_ = node.path;
-      // A literal in path position (`{{"name" x}}`) is looked up by its text.
-      const name = path_.parts ? path_.parts[0] : String(path_.original);
-      const plain = !path_.parts || (path_.parts.length === 1 && !path_.depth && !/^\.|this\b/.test(path_.original));
-      const positional = node.params?.length ?? 0;
-      const hasArgs = node.type === "SubExpression" || positional > 0 || Boolean(node.hash);
-      if (path_.data || (plain && blockParams.has(name))) return;
+      const call = helperCallOf(node);
+      const { name, plain, hasArgs } = call;
+      if (node.path.data || (plain && blockParams.has(name))) return;
       if (!plain) {
         if (hasArgs) contextCalls++;
         return;
@@ -625,16 +827,7 @@ walk(path.join(ROOT, "scripts"), (full) => {
       if (FOUNDRY_CORE_HELPERS.names.has(name) || registered.has(name)) return;
       const lineNo = node.loc.start.line;
       if (escaped(lineNo)) return;
-      const shape = node.type === "SubExpression" ? `(${name} …)` : node.type === "BlockStatement" ? `{{#${name}}}` : `{{${name} …}}`;
-      const effect = !hasArgs
-        ? `with no arguments Handlebars runs this block as a section over the context property "${name}", and the first system or module to register a helper under that name takes it over, silently. Write {{#if ${name}}}, {{#each ${name}}} or {{#with ${name}}} for a section`
-        : positional > 0
-          ? `the template compiles and every offline check passes, then its first render throws "Missing helper: ${name}" and the window or card built from it never appears`
-          : "with no positional argument a missing helper renders nothing, silently — the call is dead rather than loud";
-      fail(
-        rel(full),
-        `line ${lineNo}: ${shape} calls a helper nothing registers — not Foundry ${FOUNDRY_CORE_HELPERS.version} core, not this module's scripts/ — ${effect}. Use a core helper, register it in scripts/ with Handlebars.registerHelper, or state why not with "{{!-- helper-ok: <reason> --}}"${unreadableNote}`,
-      );
+      fail(rel(full), `line ${lineNo}: ${missingHelperProblem(node, call)}${unreadableNote}`);
     };
 
     const visit = (node, blockParams) => {
@@ -1442,97 +1635,28 @@ if (module_?.id) {
    * may state why with `hook-ok: <reason>` on or just above it — a generic
    * emitter fires whatever name its caller hands it, which nothing written at
    * the call can say, while every global write has a spelling this reads. */
-  let globalWrites = 0;
-  let hookCalls = 0;
-  let hookExcused = 0;
+  const counts = { globalWrites: 0, hookCalls: 0, hookExcused: 0 };
   const reported = new Set();
-  const REMEDY = {
-    global: "write globalThis.<name>, or name it with a string literal or a const or import this check can follow back to one",
-    hook: 'name it with a string literal, or a const, object member or import this check can follow back to one, or state why not with "// hook-ok: <reason>" on or just above the call',
-  };
   walk(path.join(ROOT, "scripts"), (full) => {
     if (!/\.m?js$/.test(full)) return;
     const mod = jsModule(full);
     if (!mod) return;
-    const t = mod.tokens;
-    const file = rel(full);
-    const lines = mod.src.split("\n");
-    const lineOf = (m, k) => m.src.slice(0, m.tokens[k].start).split("\n").length;
-    const verdict = (name) =>
-      name.text.startsWith(camelNs) ? "ok" : !name.complete && camelNs.startsWith(name.text) ? "unreadable" : /^acks/i.test(name.text) ? "foreign" : "outside";
-    const check = (kind, names, k) => {
-      const line = lineOf(mod, k);
-      if (!names || names.some((name) => verdict(name) === "unreadable")) {
-        if (kind === "hook" && `${lines[line - 2] ?? ""}\n${lines[line - 1]}`.includes("hook-ok:")) hookExcused++;
-        else fail(file, `line ${line}: ${kind === "hook" ? "hook call" : "globalThis write"} whose name this check cannot read, so whether it starts with "${camelNs}" is unchecked — ${REMEDY[kind]}`);
-      }
-      for (const name of names ?? []) {
-        const v = verdict(name);
-        const key = `${file}\0${kind}\0${name.text}`;
-        if (v === "ok" || v === "unreadable" || reported.has(key)) continue;
-        reported.add(key);
-        // A name held in a const or an import is fixed where it is written.
-        const at = lineOf(name.mod, name.at);
-        const text = `${name.text}${name.complete ? "" : "…"}`;
-        const where = name.mod === mod && at === line ? "" : ` (named at ${rel(name.mod.file)}:${at})`;
-        if (kind === "global") fail(file, `line ${line}: globalThis.${text}${where} must start with "${camelNs}"`);
-        else if (v === "foreign") warn(file, `line ${line}: hook "${text}"${where} fires under a foreign acks-* namespace — fine only if it's a deliberate cross-module call`);
-        else fail(file, `line ${line}: custom hook "${text}"${where} must start with "${camelNs}"`);
-      }
-    };
-    const namesAt = (range) => (range ? (readValue(mod, range[0], range[1])?.names ?? null) : null);
-    const keysOf = (value) =>
-      value?.object ? value.object.literal.keys.map((text, i) => ({ text, complete: true, mod: value.object.mod, at: value.object.literal.values[i].key })) : null;
-    for (let k = 0; k < t.length; k++) {
-      if (t[k].type !== "ident") continue;
-      if (t[k].value === "Hooks") {
-        // Hooks.call(…) / Hooks.callAll(…), `?.` allowed at each step.
-        let j = k + (punctAt(t, k + 1, "?") ? 2 : 1);
-        if (!punctAt(t, j, ".") || !["call", "callAll"].includes(t[j + 1]?.value)) continue;
-        j += punctAt(t, j + 2, "?") && punctAt(t, j + 3, ".") ? 4 : 2;
-        if (!punctAt(t, j, "(")) continue;
-        hookCalls++;
-        check("hook", namesAt(argumentsOf(t, j)[0]), k);
+    const ns = { camelNs, mod, file: rel(full), lines: mod.src.split("\n"), reported, counts, warn };
+    for (let k = 0; k < mod.tokens.length; k++) {
+      if (mod.tokens[k].type !== "ident") continue;
+      if (mod.tokens[k].value === "Hooks") {
+        hookCallAt(ns, k);
         continue;
       }
-      if (punctAt(t, k - 1, ".")) continue;
-      if (t[k].value === "globalThis") {
-        // globalThis.name = …, globalThis[name] ??= …: a property of globalThis
-        // itself assigned. A write into one (globalThis.acksX.lib = …) is not.
-        let names;
-        let after;
-        if (punctAt(t, k + 1, ".") && t[k + 2]?.type === "ident") {
-          names = [{ text: t[k + 2].value, complete: true, mod, at: k + 2 }];
-          after = k + 3;
-        } else if (punctAt(t, k + 1, "[")) {
-          after = closerOf(t, k + 1) + 1;
-          names = namesAt([k + 2, after - 1]);
-        } else continue;
-        if (!assignmentAt(t, after)) continue;
-        globalWrites++;
-        check("global", names, k);
-      } else if ((t[k].value === "Object" || t[k].value === "Reflect") && punctAt(t, k + 1, ".") && punctAt(t, k + 3, "(")) {
-        // Object.assign / defineProperty / defineProperties and Reflect.set /
-        // defineProperty with globalThis itself as the target.
-        const method = `${t[k].value}.${t[k + 2].value}`;
-        const [target, ...rest] = argumentsOf(t, k + 3);
-        if (!target || target[1] - target[0] !== 1 || t[target[0]].value !== "globalThis" || t[target[0]].type !== "ident") continue;
-        if (method === "Object.assign" || method === "Object.defineProperties") {
-          globalWrites++;
-          const sources = (method === "Object.assign" ? rest : rest.slice(0, 1)).map(([from, to]) => keysOf(readValue(mod, from, to)));
-          if (sources.includes(null)) check("global", null, k);
-          check("global", sources.filter(Boolean).flat(), k);
-        } else if (["Object.defineProperty", "Reflect.set", "Reflect.defineProperty"].includes(method)) {
-          globalWrites++;
-          check("global", namesAt(rest[0]), k);
-        }
-      }
+      if (punctAt(mod.tokens, k - 1, ".")) continue;
+      if (mod.tokens[k].value === "globalThis") globalAssignAt(ns, k);
+      else if ((mod.tokens[k].value === "Object" || mod.tokens[k].value === "Reflect") && punctAt(mod.tokens, k + 1, ".") && punctAt(mod.tokens, k + 3, "(")) globalObjectCallAt(ns, k);
     }
   });
   console.log(
-    `validate: global and hook namespacing checked ${globalWrites} globalThis write${globalWrites === 1 ? "" : "s"} and `
-    + `${hookCalls} hook call${hookCalls === 1 ? "" : "s"} in scripts/ against "${camelNs}"${
-      hookExcused ? `; ${hookExcused} hook call${hookExcused === 1 ? "" : "s"} whose name it cannot read passed on hook-ok` : ""}`,
+    `validate: global and hook namespacing checked ${counts.globalWrites} globalThis write${counts.globalWrites === 1 ? "" : "s"} and `
+    + `${counts.hookCalls} hook call${counts.hookCalls === 1 ? "" : "s"} in scripts/ against "${camelNs}"${
+      counts.hookExcused ? `; ${counts.hookExcused} hook call${counts.hookExcused === 1 ? "" : "s"} whose name it cannot read passed on hook-ok` : ""}`,
   );
   /* Helpers: every name 2b's reader found. A registerHelper call it cannot
    * read FAILS here, where 2b only warns: 2b's backstop is that each template
@@ -1625,72 +1749,19 @@ if (module_?.id) {
     if (m) for (const c of m[1].split(/\s+/).filter(Boolean)) rootClasses.add(c);
   });
 
-  const lineOf = (text, index) => text.slice(0, index).split("\n").length;
-
   walk(path.join(ROOT, "scripts"), (full) => {
     if (!full.endsWith(".mjs")) return;
     const text = fs.readFileSync(full, "utf8");
-    const lines = text.split("\n");
+    const scan = { file: rel(full), text, lines: text.split("\n"), contracts, rootClasses, scrollClass: SCROLL_CLASS, dialogCalls: DIALOG_CALLS };
 
     // 8a. every declared `classes` array joins the scroll contract.
     if (contractDefined) {
-      // The declaration itself, plus the contiguous comment block above it —
-      // a reason worth stating is usually longer than one line, and a waiver
-      // that has to fit on one encourages a reason that explains nothing.
-      const waivedAt = (lineNo) => {
-        const i = lineNo - 1; // 0-based index of the declaration line
-        let waived = lines[i]?.includes("no-scroll:") ?? false;
-        for (let j = i - 1; j >= 0 && /^\s*(\/\/|\*|\/\*)/.test(lines[j] ?? ""); j--) {
-          if (lines[j].includes("no-scroll:")) waived = true;
-        }
-        return waived;
-      };
-      for (const m of text.matchAll(/classes:\s*\[([^\]]*)\]/g)) {
-        const declared = [...m[1].matchAll(/["'`]([^"'`]+)["'`]/g)].map((c) => c[1]);
-        if (declared.some((c) => contracts.has(c))) continue;
-        const lineNo = lineOf(text, m.index);
-        if (waivedAt(lineNo)) continue;
-        fail(
-          rel(full),
-          `line ${lineNo}: classes array joins no scroll contract — a window outside one clips its own content on a short display, with no scrollbar to say so. Add "${SCROLL_CLASS}" (or another contract class: ${[...contracts].join(", ")}), or state why not with "// no-scroll: <reason>"`,
-        );
-      }
-
-      // A dialog call with no `classes` key. The dialog is read at its call,
-      // under whatever name it goes by here, and a bag holding a spread or
-      // passed by name says nothing readable, so it is left alone.
-      const tokens = /\bDialog(?:V2)?\b/.test(text) ? tokenizeJs(text) : [];
-      for (let t = 0; t < tokens.length; t++) {
-        if (tokens[t].type !== "ident" || !/^Dialog(?:V2)?$/.test(tokens[t].value)) continue;
-        let head = t; // the first word of a dotted path to the name
-        while (punctAt(tokens, head - 1, ".") && tokens[head - 2]?.type === "ident") head -= 2;
-        const built = tokens[head - 1]?.value === "new";
-        if (!built && !(punctAt(tokens, t + 1, ".") && DIALOG_CALLS.has(tokens[t + 2]?.value))) continue;
-        const call = built ? t + 1 : t + 3;
-        if (!punctAt(tokens, call, "(") || !punctAt(tokens, call + 1, "{")) continue;
-        const bag = objectLiteralKeys(tokens, call + 1);
-        if (!bag || bag.keys.includes("classes")) continue;
-        const lineNo = lineOf(text, tokens[t].start);
-        if (waivedAt(lineNo)) continue;
-        fail(
-          rel(full),
-          `line ${lineNo}: dialog declares no classes, so it joins no scroll contract and a tall one clips its own footer with no scrollbar to say so. Add classes with "${SCROLL_CLASS}" (or another contract class: ${[...contracts].join(", ")}), or state why not with "// no-scroll: <reason>"`,
-        );
-      }
+      scrollClassesProblems(scan);
+      scrollDialogProblems(scan);
     }
 
     // 8b. no part names its own root element as its scroll target.
-    for (const m of text.matchAll(/scrollable:\s*\[([^\]]*)\]/g)) {
-      for (const sel of m[1].matchAll(/["'`]([^"'`]*)["'`]/g)) {
-        if (!sel[1].startsWith(".")) continue;
-        const cls = sel[1].slice(1);
-        if (!rootClasses.has(cls)) continue;
-        fail(
-          rel(full),
-          `line ${lineOf(text, m.index)}: scrollable names ".${cls}", which is a template ROOT element — querySelector searches descendants only, so this part retains no scroll position. Use scrollable: [""] to address the part's own root`,
-        );
-      }
-    }
+    scrollRootProblems(scan);
   });
 }
 
@@ -1769,70 +1840,7 @@ walk(path.join(ROOT, "templates"), (full) => {
     const t = tokens[i];
     if (t.closing || t.name !== "label" || /\bfor\s*=/i.test(t.attrs)) continue;
 
-    // The immediate parent, read off the tag stack up to this point. A
-    // mismatch anywhere in that history, or no parent at all, means the
-    // stack can't be trusted here — skip rather than guess.
-    const stack = [];
-    let sound = true;
-    for (let k = 0; k < i; k++) {
-      const tk = tokens[k];
-      if (tk.selfClosing) continue;
-      if (!tk.closing) {
-        stack.push(tk.name);
-        continue;
-      }
-      if (stack.length === 0 || stack.at(-1) !== tk.name) {
-        sound = false;
-        break;
-      }
-      stack.pop();
-    }
-    if (!sound || stack.length === 0) continue;
-    const parentName = stack.at(-1);
-
-    // Does the label wrap a control anywhere before its OWN close tag?
-    const closeIndex = matchingClose(tokens, i);
-    if (closeIndex < 0) continue; // extent undetermined — stay silent
-    let wraps = false;
-    for (let j = i + 1; j < closeIndex; j++) {
-      const tk = tokens[j];
-      if (!tk.closing && isLabelable(tk.name, tk.attrs)) {
-        wraps = true;
-        break;
-      }
-    }
-    if (wraps) continue; // rescued by wrapping
-
-    // No wrap — scan forward for a control the runtime pass could still bind
-    // to, stopping at the close of the parent found above. A later <label> is
-    // not a boundary, and nothing inside it is a rescue: a control already
-    // wrapped by a label of its own is spoken for, and the runtime pass skips
-    // it (scripts/lib/a11y.mjs `controlFor`), so the whole subtree is skipped
-    // here too. That distinction is the whole check — a caption stranded
-    // beside a wrapped checkbox is exactly the shape that reaches a user as
-    // two names for one control, one of which announces nothing.
-    let depth = 0;
-    let rescued = null;
-    for (let k = closeIndex + 1; k < tokens.length; k++) {
-      const tk = tokens[k];
-      if (!tk.closing && tk.name === "label") {
-        const skipTo = matchingClose(tokens, k);
-        if (skipTo < 0) break; // extent undetermined — stay silent
-        k = skipTo;
-        continue;
-      }
-      if (!tk.closing && isLabelable(tk.name, tk.attrs)) {
-        rescued = true;
-        break;
-      }
-      if (tk.closing && depth === 0) {
-        rescued = tk.name === parentName ? false : null; // parent closed, or a stray close we can't trust
-        break;
-      }
-      if (!tk.closing && !tk.selfClosing) depth++;
-      else if (tk.closing) depth--;
-    }
-    if (rescued !== false) continue; // rescued, or undetermined — either way, no fail
+    if (!labelStranded(tokens, i)) continue;
 
     const lineNo = lineOf(t.index);
     if (escaped(lineNo, "label-ok:")) continue;
@@ -1842,6 +1850,91 @@ walk(path.join(ROOT, "templates"), (full) => {
     );
   }
 });
+
+/** @typedef {{closing: boolean, name: string, attrs: string, selfClosing: boolean, index: number}} Tag one tag of a template, as `tokenizeTags` reads it */
+
+/**
+ * The name of the parent of the tag at `i`, read off the tag stack up to
+ * this point; null where a mismatch anywhere in that history, or no parent at
+ * all, means the stack can't be trusted — skip rather than guess.
+ * @type {(tokens: Tag[], i: number) => string|null}
+ */
+function labelParentName(tokens, i) {
+  const stack = [];
+  let sound = true;
+  for (let k = 0; k < i; k++) {
+    const tk = tokens[k];
+    if (tk.selfClosing) continue;
+    if (!tk.closing) {
+      stack.push(tk.name);
+      continue;
+    }
+    if (stack.length === 0 || stack.at(-1) !== tk.name) {
+      sound = false;
+      break;
+    }
+    stack.pop();
+  }
+  if (!sound || stack.length === 0) return null;
+  return stack.at(-1);
+}
+
+/** @type {(tokens: Tag[], i: number, closeIndex: number) => boolean} Whether the label at `i` wraps a control anywhere before its OWN close tag. */
+function labelWraps(tokens, i, closeIndex) {
+  for (let j = i + 1; j < closeIndex; j++) {
+    const tk = tokens[j];
+    if (!tk.closing && isLabelable(tk.name, tk.attrs)) return true;
+  }
+  return false;
+}
+
+/**
+ * No wrap — scan forward for a control the runtime pass could still bind
+ * to, stopping at the close of the parent `parentName`. A later <label> is
+ * not a boundary, and nothing inside it is a rescue: a control already
+ * wrapped by a label of its own is spoken for, and the runtime pass skips
+ * it (scripts/lib/a11y.mjs `controlFor`), so the whole subtree is skipped
+ * here too. That distinction is the whole check — a caption stranded
+ * beside a wrapped checkbox is exactly the shape that reaches a user as
+ * two names for one control, one of which announces nothing.
+ * Null where the extent is undetermined.
+ * @type {(tokens: Tag[], closeIndex: number, parentName: string) => boolean|null}
+ */
+function labelRescue(tokens, closeIndex, parentName) {
+  let depth = 0;
+  let rescued = null;
+  for (let k = closeIndex + 1; k < tokens.length; k++) {
+    const tk = tokens[k];
+    if (!tk.closing && tk.name === "label") {
+      const skipTo = matchingClose(tokens, k);
+      if (skipTo < 0) break; // extent undetermined — stay silent
+      k = skipTo;
+      continue;
+    }
+    if (!tk.closing && isLabelable(tk.name, tk.attrs)) {
+      rescued = true;
+      break;
+    }
+    if (tk.closing && depth === 0) {
+      rescued = tk.name === parentName ? false : null; // parent closed, or a stray close we can't trust
+      break;
+    }
+    if (!tk.closing && !tk.selfClosing) depth++;
+    else if (tk.closing) depth--;
+  }
+  return rescued;
+}
+
+/** @type {(tokens: Tag[], i: number) => boolean} Whether the label at `i` can never name anything: a parent it can be read in, no wrapped control, and no control left for the runtime pass to bind. Silent wherever the structure can't be pinned down. */
+function labelStranded(tokens, i) {
+  const parentName = labelParentName(tokens, i);
+  if (parentName === null) return false;
+  // Does the label wrap a control anywhere before its OWN close tag?
+  const closeIndex = matchingClose(tokens, i);
+  if (closeIndex < 0) return false; // extent undetermined — stay silent
+  if (labelWraps(tokens, i, closeIndex)) return false; // rescued by wrapping
+  return labelRescue(tokens, closeIndex, parentName) === false; // rescued, or undetermined — either way, no fail
+}
 
 /* 9. Legacy update keys. Foundry 14 retires two spellings of an update key:
  *    `{"-=key": null}`, a forced deletion, and `{"==key": value}`, a forced
@@ -2273,6 +2366,37 @@ function quantityShapeUses(tokens) {
   );
 }
 
+/** @type {(t: Token[], j: number) => boolean} Whether the `notifications.warn(` or `.error(` call whose member is token `j` passes a `console:` option. */
+function macroStatesConsole(t, j) {
+  if (!punctAt(t, j + 1, "(")) return false;
+  let stated = false;
+  for (let depth = 1, p = j + 2; depth && p < t.length; p++) {
+    if (punctAt(t, p, "(")) depth++;
+    else if (punctAt(t, p, ")")) depth--;
+    else if (t[p].type === "ident" && t[p].value === "console" && punctAt(t, p + 1, ":")) stated = true;
+  }
+  return stated;
+}
+
+/** @type {(command: string) => number[]} The offset of each use of `notifications` in a macro command that raises a warning or error, or reaches the member by a computed name, without stating a console option. */
+function rawNotificationUses(command) {
+  const t = tokenizeJs(command);
+  const uses = [];
+  for (let k = 0; k < t.length; k++) {
+    if (t[k].type !== "ident" || t[k].value !== "notifications") continue;
+    let j = k + 1;
+    if (punctAt(t, j, "?")) j++;
+    const dotted = punctAt(t, j, ".");
+    if (dotted) j++;
+    const computed = punctAt(t, j, "[");
+    const level = dotted && t[j]?.type === "ident" && (t[j].value === "warn" || t[j].value === "error");
+    if (!computed && !level) continue;
+    if (level && macroStatesConsole(t, j)) continue;
+    uses.push(t[k].start);
+  }
+  return uses;
+}
+
 /* 9d. A warning or error notification in a Macro's command says whether it
  *    also writes the console, which Foundry's `Notifications#notify` does
  *    unless it passes `console: false`. ESLint (`analysis/`) holds scripts/. */
@@ -2293,27 +2417,9 @@ walk(sourceRoot, (full) => {
   const visit = (node) => {
     if (!node || typeof node !== "object") return;
     if (node.type === "script" && typeof node.command === "string") {
-      const t = tokenizeJs(node.command);
-      for (let k = 0; k < t.length; k++) {
-        if (t[k].type !== "ident" || t[k].value !== "notifications") continue;
-        let j = k + 1;
-        if (punctAt(t, j, "?")) j++;
-        const dotted = punctAt(t, j, ".");
-        if (dotted) j++;
-        const computed = punctAt(t, j, "[");
-        const level = dotted && t[j]?.type === "ident" && (t[j].value === "warn" || t[j].value === "error");
-        if (!computed && !level) continue;
-        let stated = false;
-        if (level && punctAt(t, j + 1, "(")) {
-          for (let depth = 1, p = j + 2; depth && p < t.length; p++) {
-            if (punctAt(t, p, "(")) depth++;
-            else if (punctAt(t, p, ")")) depth--;
-            else if (t[p].type === "ident" && t[p].value === "console" && punctAt(t, p + 1, ":")) stated = true;
-          }
-        }
-        if (stated) continue;
+      for (const start of rawNotificationUses(node.command)) {
         rawMacroNotifications++;
-        const lineNo = node.command.slice(0, t[k].start).split("\n").length;
+        const lineNo = node.command.slice(0, start).split("\n").length;
         fail(
           rel(full),
           `macro "${node.name}" command line ${lineNo}: a warning or error raised on ui.notifications also writes the console, which the e2e gate fails on. Pass {console: false} for a refusal or guidance and {console: true} for a fault, in the command where tools/pack-data builds it, then rebuild packs/_source`,
