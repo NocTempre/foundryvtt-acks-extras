@@ -502,12 +502,24 @@
       "count": 1
     }
   },
-  "templates/lib/group-sheet.hbs": {
+  "templates/lib/group-sheet-foot.hbs": {
+    "void-style": {
+      "count": 6
+    }
+  },
+  "templates/lib/group-sheet-head.hbs": {
     "biome/noUndeclaredClasses": {
       "count": 2
-    },
+    }
+  },
+  "templates/lib/group-sheet-stacks.hbs": {
     "void-style": {
-      "count": 12
+      "count": 5
+    }
+  },
+  "templates/lib/group-sheet-summary.hbs": {
+    "void-style": {
+      "count": 1
     }
   },
   "templates/lib/item-reach-strip.hbs": {

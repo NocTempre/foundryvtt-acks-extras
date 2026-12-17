@@ -67,6 +67,8 @@ export const ITEM_SHEET_TEMPLATES = Object.freeze([
   "band", "body", "rails", "rolls", "chart", "durability", "effects", "contents", "appearance", "details", "record",
 ].map((n) => `${T}/${n}.hbs`));
 
+/** @typedef {import("../../lib/rules/part-waits.mjs").RulesFields & {partNotImported?: string} & Record<string, unknown>} PartContext a part's context: the shared fields and the part's own */
+
 const loc = makeLoc(LANG);
 const enrich = (html, item, secrets) =>
   foundry.applications.ux.TextEditor.implementation.enrichHTML(html ?? "", { relativeTo: item, secrets });
@@ -212,9 +214,11 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(RulesMixin(Ha
   /* -------------------------------------------- */
 
   /** The model both parts draw from, built once for a render (`_rulesShared`). */
+  /** @type {RenderMemo<Record<string, unknown>>} */
   #built = new RenderMemo();
 
   /** What the render read of the item beyond the model: its descriptions and the craft-examine snapshot. */
+  /** @type {{descriptionHTML: string, apparentDescriptionHTML: string, examine: {held: boolean, options: object[]}} | null} */
   #reads = null;
 
   /** @override */
@@ -261,7 +265,8 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(RulesMixin(Ha
     const { snap, model } = equipmentSets.gear.settled() ? read() : peeking(read);
     this.#model = model;
     if (model.activeTab) this.tabGroups.primary = model.activeTab;
-    return Object.assign({}, model, {
+    return {
+      ...model,
       snap,
       // Form paths the band binds to: the true name when a Judge looks at a
       // disguised item, the document's otherwise.
@@ -274,20 +279,24 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(RulesMixin(Ha
       spellbookText: isSpellbook(item) ? formatSpellList(spellbookSpells(item)) : null,
       canSplit: canSplit(item),
       worldItem: !item.parent,
-    });
+    };
   }
 
   /**
    * Build a part once its waits have settled: the band at the first frame, the body once the equipment tables have landed. A body whose load failed says so where its content would be.
    * @override
+   * @param {string} partId
+   * @param {PartContext} context
+   * @returns {Promise<PartContext>}
    */
-  async _prepareRulesPart(partId, context) {
+  _prepareRulesPart(partId, context) {
     context.partNotImported = "";
-    if (partId === "body" && (context.rulesUnloaded ?? []).some((entry) => entry.set === equipmentSets.gear)) {
+    const waits = /** @type {Record<string, unknown[]>} */ (this._ruleParts())[partId] ?? [];
+    if ((context.rulesUnloaded ?? []).some((entry) => waits.includes(entry.set))) {
       context.partNotImported = context.rulesNotImported;
-      return context;
+      return Promise.resolve(context);
     }
-    return Object.assign(context, this._rulesShared(this.#built, () => this.#build()));
+    return Promise.resolve(Object.assign(context, this._rulesShared(this.#built, () => this.#build())));
   }
 
   /**

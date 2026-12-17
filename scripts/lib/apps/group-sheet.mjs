@@ -62,6 +62,7 @@ import { isCurrency } from "../item-model.mjs";
 import { landCoin, refuseGoods } from "../bundles.mjs";
 import { PicksMixin } from "../picks.mjs";
 import { WatchMixin } from "../watch-mixin.mjs";
+import { getPath } from "../dotted-path.mjs";
 import { RulesMixin } from "../rules/rules-mixin.mjs";
 import { loadable } from "../rules/rule-set.mjs";
 import { enrichFor } from "../secrets.mjs";
@@ -70,6 +71,8 @@ import { notifyGuidance } from "../notify.mjs";
 const { DialogV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 export { GROUP_TYPE };
+
+/** @typedef {import("../rules/part-waits.mjs").RulesFields & {partNotImported?: string} & Record<string, unknown>} PartContext a part's context: the shared fields and the part's own */
 
 const loc = makeLoc(GROUP_LANG_PREFIX);
 
@@ -146,8 +149,9 @@ export class GroupSheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
 
   /** What this group's rows ask the tables for: its employer and its stacks' creatures. */
   #needs() {
-    const sys = this.actor.system;
-    return JSON.stringify([sys.unit?.employerUuid ?? "", (sys.stacks ?? []).map((stack) => [stack.key, stack.template?.uuid ?? ""])]);
+    const stacks = getPath(this.actor.system, "stacks");
+    const rows = Array.isArray(stacks) ? stacks.map((stack) => [getPath(stack, "key"), getPath(stack, "template.uuid")]) : [];
+    return JSON.stringify([getPath(this.actor.system, "unit.employerUuid") ?? "", rows]);
   }
 
   /**
@@ -195,7 +199,8 @@ export class GroupSheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
       order: order.shown ? order : null,
     };
 
-    context.hasStacks = sys.stacks.length > 0;
+    const stackRows = getPath(sys, "stacks");
+    context.hasStacks = Array.isArray(stackRows) && stackRows.length > 0;
     context.categories = Object.fromEntries(
       Object.entries(GROUP_CATEGORY).map(([k, label]) => [k, game.i18n.has(label) ? game.i18n.localize(label) : k]),
     );
@@ -211,11 +216,12 @@ export class GroupSheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
    * Build a part once its waits have settled; a part whose load failed says so where its content would be.
    * @override
    * @param {string} partId
-   * @param {Record<string, unknown>} context
+   * @param {PartContext} context
+   * @returns {Promise<PartContext>}
    */
   async _prepareRulesPart(partId, context) {
     context.partNotImported = "";
-    const waits = this._ruleParts()[partId] ?? [];
+    const waits = /** @type {unknown[]} */ (this._ruleParts()[partId] ?? []);
     if ((context.rulesUnloaded ?? []).some((entry) => waits.includes(entry.set))) {
       context.partNotImported = context.rulesNotImported;
       return context;
@@ -228,7 +234,7 @@ export class GroupSheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
 
   /**
    * The kit strip and each stack's row: the creature lines, the kits and the rolls read the tables.
-   * @param {Record<string, unknown>} context
+   * @param {PartContext} context
    */
   async #stacksPart(context) {
     const sys = this.actor.system;
@@ -275,7 +281,7 @@ export class GroupSheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
 
   /**
    * The unit bookkeeping's reads of the wage tables: who leads the bodies, the Inspect press and the officer's figures.
-   * @param {Record<string, unknown>} context
+   * @param {PartContext} context
    */
   #footPart(context) {
     const sys = this.actor.system;
