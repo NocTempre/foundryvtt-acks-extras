@@ -46,6 +46,7 @@ import { ensureLibraryPack, ensureFolderIn } from "../lib/library-target.mjs";
 import { equipmentClass, isUnidentifiedWeapon } from "../equipment/profiles.mjs";
 import { isOffer } from "./pending-choices.mjs";
 import { templateDie } from "./chargen-values.mjs";
+import { classesSets } from "./rules.mjs";
 import { foldName } from "../lib/name-match.mjs";
 import { stripForCopy } from "../lib/doc-copy.mjs";
 import { bundleSizeOf } from "../lib/item-model.mjs";
@@ -1272,6 +1273,7 @@ function sameTemplateResults(stored, wanted) {
 async function syncTemplateTable(classItem, templates, { stamp = null, tableFolder = null, tablePack = null } = {}) {
   const rows = templates.filter((t) => t.bundle);
   if (!rows.length) return classItem.system.templateTable ?? "";
+  await classesSets.chargen.load();
   const results = rows.map((t) => {
     const doc = fromUuidSync(t.bundle);
     return {

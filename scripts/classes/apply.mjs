@@ -26,6 +26,7 @@ import { slotGridSource, slotRowAt } from "./casting.mjs";
 import { adventuringDoc, awardsThrough, choiceLists, grantAbility, grantAdventuring, ownsRef, refOf, rungProficiencyType } from "./grants.mjs";
 import { closesRung, grantsFrom, readRungs, rungLabel, rungOptions, rungSelectHtml } from "./picks.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+import { classesSets, refuseUnloaded } from "./rules.mjs";
 
 export { normalizeHd };
 
@@ -310,7 +311,7 @@ export async function readyToApply(actor, classItem, { election: answer = null, 
  *   too (`lib/constants.mjs`), so none opens a companion picker
  * @returns {Promise<{applied: boolean, update?: object, missing?: string[], grants?: object[]}>}
  */
-export async function applyClass(
+async function applyClassNow(
   actor,
   classItem,
   {
@@ -635,6 +636,13 @@ export async function applyClass(
   }
   return { applied: true, update, missing, grants };
 }
+
+/**
+ * `applyClassNow` as an entry of the `hitPoints` set: the 1st-level floor and the
+ * held-over figures load first, and where they did not load nothing is applied.
+ * Takes and answers as `applyClassNow` does.
+ */
+export const applyClass = classesSets.hitPoints.command(applyClassNow, { refuse: refuseUnloaded({ applied: false }) });
 
 /**
  * Make the damage-bonus election an unattended apply left open: record

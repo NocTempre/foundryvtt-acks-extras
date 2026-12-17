@@ -54,6 +54,7 @@ import { elementOf, unset } from "../lib/util.mjs";
 import { holdOnce } from "../lib/hold-once.mjs";
 import { earnsExperience } from "../lib/actor-read.mjs";
 import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
+import { classesSets, refuseUnloaded } from "./rules.mjs";
 
 export { parseHd };
 
@@ -191,7 +192,7 @@ export async function openLevelUp(actor) {
   await holdOnce(climbing, actor.uuid, undefined, () => runLevelUp(actor));
 }
 
-async function runLevelUp(actor) {
+async function runLevelUpNow(actor) {
   const classItem = await classForActorAsync(actor);
   if (!classItem) {
     notifyGuidance("warn", game.i18n.format(`${LANG_PREFIX}.levelup.noClass`, { name: actor.name }));
@@ -321,6 +322,12 @@ async function runLevelUp(actor) {
 }
 
 /**
+ * One climb as an entry of the `hitPoints` set: the imported gain loads before
+ * the roll is kept against it, and where it did not load the level stays.
+ */
+const runLevelUp = classesSets.hitPoints.command(runLevelUpNow, { refuse: refuseUnloaded(undefined) });
+
+/**
  * Roll a character's hit points afresh and write them as the full total,
  * current points with it: the sheet's hit-dice roll. `rollFullHitPoints` holds
  * the arithmetic. A character with a class has the climbs' record (`hpAt`)
@@ -330,7 +337,7 @@ async function runLevelUp(actor) {
  *   record's (`hpRollStep`); null where the hit dice cannot be read and
  *   nothing was written (`rerollRefusal` says why)
  */
-export async function rerollHitPoints(actor) {
+async function rerollHitPointsNow(actor) {
   const classItem = await classForActorAsync(actor);
   const built = await rollFullHitPoints(actor, classItem);
   if (!built) return null;
@@ -343,6 +350,13 @@ export async function rerollHitPoints(actor) {
   });
   return built;
 }
+
+/**
+ * `rerollHitPointsNow` as an entry of the `hitPoints` set: the floor and the
+ * held-over figures load first, and where they did not load nothing is rolled
+ * and the answer is null, as for hit dice that cannot be read.
+ */
+export const rerollHitPoints = classesSets.hitPoints.command(rerollHitPointsNow, { refuse: refuseUnloaded(null) });
 
 /**
  * Why `rerollHitPoints` wrote nothing, for the caller to show in place of a

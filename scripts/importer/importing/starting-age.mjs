@@ -10,7 +10,7 @@
  */
 import { MODULE_ID } from "../constants.mjs";
 import { CLASS_TYPE } from "../../classes/constants.mjs";
-import { optTable } from "../../lib/tables.mjs";
+import { ensure, optTable } from "../../lib/tables.mjs";
 import { planStartingAge } from "../transforms/starting-age.mjs";
 import { importedDocs } from "./target.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
@@ -33,6 +33,7 @@ export async function importStartingAge({ quiet = false } = {}) {
     return 0;
   }
   const say = (line, show) => (show ? ui.notifications.info(`${MODULE_ID} | ${line}`) : console.info(`${MODULE_ID} | ${line}`));
+  await ensure(TABLE[0], [TABLE[1]]);
   const table = optTable(...TABLE);
   if (!table) {
     say("starting age: the table is not imported, nothing was added.", !quiet);

@@ -28,6 +28,7 @@ import { grantWords } from "../equipment/training-view.mjs";
 import { SLOT_VOCAB } from "../lib/proficiency-strip.mjs";
 import { armourOptionsFor, bindDropHighlight, rejectDrop, rowActions } from "./sheet-helpers.mjs";
 import { refOf } from "./grants.mjs";
+import { classesSets } from "./rules.mjs";
 import { sourceOf, sourcePageOf } from "../lib/source-stamp.mjs";
 import { levelCap } from "./level-cap.mjs";
 import { dieSpan, templateDie } from "./chargen-values.mjs";
@@ -92,7 +93,7 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
     form: { submitOnChange: true, closeOnSubmit: false },
     window: { resizable: true },
     actions: {
-      ...rowActions(() => ClassSheet.#ROW_DEFAULTS),
+      ...rowActions(() => ClassSheet.#ROW_DEFAULTS, (path) => (path === "templates" ? classesSets.chargen.load() : undefined)),
       builderDerive: ClassSheet.#onBuilderDerive,
       templatesBuild: ClassSheet.#onTemplatesBuild,
       templatesDetach: ClassSheet.#onTemplatesDetach,

@@ -45,8 +45,8 @@ import {
 } from "./chargen.mjs";
 import { registerChargenPage, redrawChargenPages, METHOD_SETTING, methodOptions, syncMethodChoices } from "./stat-page.mjs";
 import { redrawClassPickers } from "./assign-app.mjs";
-import { CHARGEN_DOC, registerChargenExpectations } from "./chargen-values.mjs";
-import { onTablesChanged } from "../lib/tables.mjs";
+import { registerChargenExpectations } from "./chargen-values.mjs";
+import "./chargen-methods-figure.mjs";
 import {
   materializeTemplates,
   detachTemplatePackages,
@@ -112,9 +112,8 @@ Hooks.once("init", () => {
       redrawChargenPages();
     },
   });
-  // The variants are the imported table's rows, so the list is filled once the
-  // registry holds it and again whenever a re-import or an override changes it.
-  onTablesChanged((docId) => docId === CHARGEN_DOC && syncMethodChoices());
+  // The variants are the imported table's rows, stored as a world figure: the
+  // list is filled at ready and again whenever the figure is stored.
   Hooks.once("ready", syncMethodChoices);
   try {
     foundry.documents.collections.Items.registerSheet(MODULE_ID, ClassSheet, {
@@ -181,7 +180,7 @@ Hooks.once("init", () => {
     // The imported 1st-level hit-die floor and the registry document it is
     // read from.
     HITPOINTS_DOC,
-    firstLevelDieMinimum,
+    firstLevelDieMinimum: whenInHand(classesSets.hitPoints, firstLevelDieMinimum),
     /**
      * Open picks: a printed offer a character has not answered yet, minted as
      *  an owned marker and redeemed into the document the player chooses.

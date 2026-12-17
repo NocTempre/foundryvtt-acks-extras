@@ -84,13 +84,15 @@ export async function openRef(ref) {
  * @param {() => Record<string, (system: object) => object>} defaultsOf the sheet's fresh-row makers, by list path
  *   (an index inside a nested path reads as `N`, as `"casting.N.slots"`); read at the press, so a static
  *   field declared after the sheet's `DEFAULT_OPTIONS` is reachable
+ * @param {(path: string) => Promise<unknown> | void} [ready] awaited before a fresh row is made, for a maker that reads a rules table
  */
-export function rowActions(defaultsOf) {
+export function rowActions(defaultsOf, ready) {
   return {
     async rowAdd(event, target) {
       const path = target.dataset.array;
       if (!path) return;
       await this.submit();
+      await ready?.(path);
       const sys = this.item.system;
       const defaults = defaultsOf();
       const make = defaults[path] ?? defaults[path.replaceAll(/\.\d+\./g, ".N.")];

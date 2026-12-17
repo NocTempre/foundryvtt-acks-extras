@@ -10,7 +10,8 @@
  * which floor are the page's (RR ch. 1, Attributes; JJ ch. 16, Generating
  * Attributes; RR ch. 1, Starting templates).
  */
-import { optTable, expectTables } from "../lib/tables.mjs";
+import { optTable, expectTables, inHand } from "../lib/tables.mjs";
+import { storedWorldFigure } from "../lib/rules/world-figure.mjs";
 
 /** The registered ruledata document these readers answer from. */
 export const CHARGEN_DOC = "chargen";
@@ -19,6 +20,12 @@ export const CHARGEN_DOC = "chargen";
 export function registerChargenExpectations() {
   expectTables(CHARGEN_DOC, ["standard", "variants", "templateDie", "startingAge"]);
 }
+
+/** The id of the world figure that stores the variant list (`chargen-methods-figure.mjs`). */
+export const CHARGEN_METHODS_FIGURE = "chargenMethods";
+
+/** The setting of that figure, `worldFigureKey(CHARGEN_METHODS_FIGURE)` written out. */
+export const SETTING_CHARGEN_METHODS = "figureChargenMethods";
 
 /** The key of the printed method, always offered; it is this module's word for core's own rolls. */
 export const STANDARD_KEY = "standard";
@@ -54,8 +61,24 @@ export function variantList() {
     });
 }
 
-/** The keys a campaign may choose: the printed method, then every imported variant. */
-export const methodKeys = () => [STANDARD_KEY, ...variantList().map((v) => v.key)];
+/**
+ * The variants as the figure stores them, `{key, label}` each: the page's own name is the label. Reads the table, so it is for a caller with it in hand.
+ * @returns {{key: string, label: string}[]}
+ */
+export const variantChoices = () => variantList().map((v) => ({ key: v.key, label: v.name }));
+
+/**
+ * The variants a reader at rest offers: the stored figure, else the table where it is in hand (`inHand`, which starts no load), else none.
+ * @returns {{key: string, label: string}[]}
+ */
+export function offeredVariants() {
+  const stored = storedWorldFigure(CHARGEN_METHODS_FIGURE);
+  if (stored) return Array.isArray(stored["methods"]) ? stored["methods"] : [];
+  return inHand(CHARGEN_DOC, ["variants"]) ? variantChoices() : [];
+}
+
+/** The keys a campaign may choose: the printed method, then every offered variant. */
+export const methodKeys = () => [STANDARD_KEY, ...offeredVariants().map((v) => v.key)];
 
 /**
  * The rule the campaign rolls attributes under, or null where the world holds

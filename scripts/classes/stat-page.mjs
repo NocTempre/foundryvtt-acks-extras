@@ -22,7 +22,8 @@
  * select rule leads with its module class to clear it; never weaken that selector.
  */
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
-import { CHARGEN_DOC, STANDARD_KEY, allowanceOf, attributeRule, methodKeys, poolOf, variantList } from "./chargen-values.mjs";
+import { CHARGEN_DOC, STANDARD_KEY, allowanceOf, attributeRule, methodKeys, offeredVariants, poolOf } from "./chargen-values.mjs";
+import { classesSets } from "./rules.mjs";
 import { classItems, classDocuments, byBookOrder, refsReady, withoutAlternates } from "./registry.mjs";
 import { legalTemplates, netBonusPicks, templateShortfall, applyChargen } from "./chargen.mjs";
 import { choiceLists, choosableGenerals, refOf } from "./grants.mjs";
@@ -80,15 +81,16 @@ const ROLLED = 'input[data-kind="score"], input[name="scores.template"], input[n
 export function methodOptions() {
   return [
     { key: STANDARD_KEY, label: loc(`chargen.methods.${STANDARD_KEY}`) },
-    ...variantList().map((v) => ({ key: v.key, label: v.name })),
+    ...offeredVariants(),
   ];
 }
 
 /**
  * Point the world setting's choices at the options now offered. The setting is
- * registered before any table is read, so its choices are filled once the
- * registry holds the document and again when a re-import changes it; a stored
- * key no longer offered reads as the printed method (`currentMethod`).
+ * registered before any table is read, so its choices are filled from the
+ * stored variant list at `ready` and again whenever that figure is stored
+ * (`chargen-methods-figure.mjs`); a stored key no longer offered reads as the
+ * printed method (`currentMethod`).
  */
 export function syncMethodChoices() {
   const setting = game.settings?.settings?.get?.(`${MODULE_ID}.${METHOD_SETTING}`);
@@ -572,6 +574,7 @@ function wrapRolls(app, root) {
         await withLegacyRollModes(() => original.call(this, event, target));
         const state = states.get(app);
         if (!state) return;
+        await classesSets.chargen.load();
         if (action === "rollScore") {
           const { score, formula } = target.dataset;
           state.rolledWith[score] = formula;
@@ -763,7 +766,7 @@ export function registerChargenPage() {
       // Read the classes unconditionally; never gate it on the library reading
       // empty. See docs/classes/DECISIONS.md, "the library is warmed
       // unconditionally, because emptiness is not coldness".
-      const [classes, lists] = await Promise.all([classDocuments(), choiceLists()]);
+      const [classes, lists] = await Promise.all([classDocuments(), choiceLists(), classesSets.chargen.load()]);
       await refsReady();
       if (!root.isConnected || !classes.length) return;
       // The pick options read these, the page redrawing from the same state.

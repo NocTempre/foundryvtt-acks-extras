@@ -11,6 +11,7 @@
 import { LANG_PREFIX } from "./constants.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
 import { elementOf } from "../lib/util.mjs";
+import { classesSets } from "./rules.mjs";
 
 /**
  * Mark this character new again, so the system offers its generator.
@@ -30,6 +31,7 @@ export async function reopenChargen(actor) {
   });
   if (!ok) return false;
   await actor.update({ "system.isNew": true });
+  void classesSets.chargen.load();
   ui.notifications.info(game.i18n.format(`${LANG_PREFIX}.reopen.done`, { name: actor.name }));
   return true;
 }
