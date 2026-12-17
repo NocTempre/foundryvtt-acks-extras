@@ -107,7 +107,7 @@ class CarriedLightFigure extends StoredFigure {
    * @override
    */
   targets() {
-    const actors = [...(game.actors ?? [])].filter((actor) => actorEntries(/** @type {LightHolder} */ (/** @type {unknown} */ (actor))).length > 0);
+    const actors = [...game.actors].filter((actor) => actorEntries(/** @type {LightHolder} */ (/** @type {unknown} */ (actor))).length > 0);
     return [.../** @type {LightHolder[]} */ (/** @type {unknown} */ (actors)), RECORDS];
   }
 

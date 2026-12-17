@@ -1,4 +1,4 @@
-/* global game, Hooks */
+/* global game */
 
 /**
  * Writing an actor's senses and carried light onto its TOKEN.
@@ -479,7 +479,7 @@ class TokenSightFigure extends StoredFigure {
   /** Every token of every scene, on a GM seat with the vision pass on. */
   targets() {
     if (!game.user?.isGM || !enabled()) return [];
-    return [...(game.scenes ?? [])].filter((scene) => !sceneIsDrawing(scene)).flatMap((scene) => [...scene.tokens]);
+    return [...game.scenes].filter((scene) => !sceneIsDrawing(scene)).flatMap((scene) => [...scene.tokens]);
   }
 
   /** The update the token needs, or undefined where it matches. */
@@ -508,7 +508,7 @@ class TokenSightFigure extends StoredFigure {
     for (const [scene, updates] of byScene) {
       try {
         await scene.updateEmbeddedDocuments("Token", updates);
-        written += updates.length;
+        written += Number(updates.length);
       } catch (error) {
         console.error(`${MODULE_ID} | token sight could not be stored on scene ${scene.name ?? scene.id}`, error);
       }
@@ -585,7 +585,7 @@ export async function migrateWorldVision({ reclaim = false } = {}) {
 
     // Counted after the reclaim: the figure is what is still left alone.
     report.released += tokens.filter(isReleased).length;
-    report.written += await syncTokenBatch(scene, tokens);
+    report.written += Number(await syncTokenBatch(scene, tokens));
   }
   return report;
 }

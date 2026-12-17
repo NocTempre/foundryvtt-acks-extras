@@ -23,6 +23,7 @@ import { holdsAbility } from "./ability-bridge.mjs";
 import { SUMMON_COPY_FLAG, isTemporaryAlly, summonOfData } from "../lib/summons-logic.mjs";
 import { KEEP_HIT_POINTS_OPTION } from "../lib/constants.mjs";
 import { atRestKnown } from "./at-rest.mjs";
+import { isRecord } from "../lib/sheet-rows.mjs";
 import { bodyCount, isGroupActor } from "../lib/group-logic.mjs";
 import { bodyDown, tokenHasStatus, tokenHitPoints } from "../lib/hp-logic.mjs";
 import { canSeeInDark } from "../lib/senses.mjs";
@@ -257,15 +258,22 @@ export function lightsForBearer(actorId) {
  * shared namespace to recompute their radii.
  */
 export function lightRecords() {
-  return Object.fromEntries(Object.entries(readFormations()).map(([id, record]) => [id, (record?.lights ?? []).map((light) => ({ ...light }))]));
+  /** @type {Record<string, Array<Record<string, unknown>>>} */
+  const found = {};
+  for (const [id, record] of Object.entries(/** @type {Record<string, unknown>} */ (readFormations()))) {
+    const lights = isRecord(record) && Array.isArray(record["lights"]) ? record["lights"] : [];
+    found[id] = lights.filter(isRecord).map((light) => ({ ...light }));
+  }
+  return found;
 }
 
 /**
  * Store radii on formation light entries, `{formationId: [{id, bright, dim}]}`, in one write: an entry the record no longer holds is skipped, and a record whose entries already hold the radii is not written.
+ * @param {Record<string, Array<{id: string, bright: number | null, dim: number | null}>>} radii
  */
 export async function storeLightRadii(radii) {
   const ids = Object.keys(radii);
-  return patchFormations(ids, (record, id) => {
+  return patchFormations(ids, (/** @type {{lights?: Array<{id?: string, bright?: unknown, dim?: unknown}>}} */ record, /** @type {string} */ id) => {
     let changed = false;
     for (const light of record.lights ?? []) {
       const own = radii[id]?.find((candidate) => candidate.id === light.id);

@@ -22,7 +22,7 @@ import { getFormation, realMembers } from "../formation/formation-model.mjs";
 import { deployedTokens } from "../formation/deployment.mjs";
 import { heldSummonsOf, summonsOf } from "../lib/summons.mjs";
 import { getLoadout, shieldACInForce, unarmouredACInForce } from "../equipment/loadout.mjs";
-import { bearerLights, LIGHT_SOURCES, lightCite, lightLevelOf, lightTableFigures, skyIsDaylight } from "../lib/light.mjs";
+import { bearerLights, entryRadii, LIGHT_SOURCES, lightCite, lightLevelOf, lightTableFigures, skyIsDaylight } from "../lib/light.mjs";
 import { senseCite, senseProfile, VISION_MODES } from "../lib/senses.mjs";
 import { itemCite } from "../lib/item-run-logic.mjs";
 import { classForActor } from "../classes/registry.mjs";
@@ -248,7 +248,7 @@ function litSource(actor) {
   for (const light of bearerLights(actor)) {
     if (!light?.lit || light.shielded || !LIGHT_SOURCES[light.type]) continue;
     // The reach is what the entry stores; the burn total is the table's, loaded with the sheet's `frame` set.
-    const dim = light.dim ?? null;
+    const { dim } = entryRadii(light);
     const { turns } = lightTableFigures(light.type);
     if (!best || (dim ?? -1) > (best.reach ?? -1)) {
       best = { id: light.id, type: light.type, reach: dim, turns, remaining: Number.isFinite(light.remaining) ? light.remaining : null };

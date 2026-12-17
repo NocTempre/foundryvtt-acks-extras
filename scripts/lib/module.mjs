@@ -165,7 +165,6 @@ import {
   syncNightVisionTokens,
   syncSceneTokens,
   syncTokenFromActor,
-  syncWorldTokens,
 } from "./token-sync.mjs";
 import {
   SETTING_ADVANCE_WORLD_TIME, SETTING_DAWN_HOUR, SETTING_DUSK_HOUR,

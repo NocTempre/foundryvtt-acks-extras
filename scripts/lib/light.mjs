@@ -159,12 +159,22 @@ export function lightCite() {
  * has loaded: its `remaining` burn time and the `bright` and `dim` radii it
  * sheds, each null where not imported (`carried-light-figure.mjs` recomputes
  * the radii when the table is written).
- * @param {string} type a LIGHT_SOURCES key
+ * @param {unknown} type a LIGHT_SOURCES key
  * @returns {{remaining: number | null, bright: number | null, dim: number | null}}
  */
 export function struckLight(type) {
   const { turns, bright, dim } = lightTableFigures(type);
   return { remaining: turns, bright, dim };
+}
+
+/**
+ * The radii a light entry stores, each null where it holds none.
+ * @param {unknown} light
+ * @returns {{bright: number | null, dim: number | null}}
+ */
+export function entryRadii(light) {
+  const entry = typeof light === "object" && light !== null ? light : {};
+  return { bright: positiveFigure(Reflect.get(entry, "bright")), dim: positiveFigure(Reflect.get(entry, "dim")) };
 }
 
 /**
