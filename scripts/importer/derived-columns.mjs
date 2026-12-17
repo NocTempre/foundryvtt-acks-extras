@@ -259,7 +259,7 @@ export function pairColumns(into, extraction, where) {
   }
   if (labelled) into.add([textOf(extraction, "valueKey", where) ?? "value"], type);
   else if (isRecord(type)) for (const [field, inner] of Object.entries(type)) into.add([field], inner);
-  else if (Array.isArray(type)) into.add(["value"], type);
+  else if (Array.isArray(type) || (typeof type === "string" && type !== "pair")) into.add(["value"], type);
   return !labelled && !isRecord(type);
 }
 

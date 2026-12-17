@@ -42,7 +42,7 @@ export const TAKE_TYPES = Object.freeze(/** @type {Record<string, ValueType>} */
   gpRange: { min: "integer", max: "integer" }, patronym: { male: "string", female: "string" },
   // quantity-shape-ok: the take named quantity reads a figure off a page into its own record, and is no item's system.quantity
   quantity: { value: "integer", atLeast: "boolean", per: "string" },
-  band: "pair", pct2: ["integer"], ratio: ["integer"],
+  band: "pair", pct2: "pair", ratio: "pair",
   bandEdges: [{ min: "integer", max: "integer" }], runins: [{ label: "string", text: "string" }],
   nounList: ["string"], commaList: ["string"], colorList: ["string"], sizeList: ["string"],
 }));
