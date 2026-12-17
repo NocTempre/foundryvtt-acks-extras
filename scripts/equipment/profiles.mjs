@@ -110,7 +110,7 @@ export function inferGear(item) {
     return {
       slots: [...(profile.slots ?? [])],
       // The retrieval side from the import; blank when unlisted or unimported.
-      access: retrievalAccess(item.name ?? ""),
+      access: retrievalAccess(item.name ?? "", item),
       holds: profile.holds === true,
       // A harness's relief is read off the item's own name or description,
       // never from a profile.

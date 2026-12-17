@@ -867,7 +867,7 @@ export function buildEquipmentTab(actor, { openPiles = new Set(), loadout: readL
     // The counts shown are the viewer's: magic not yet detected is not counted
     // for a player, and `use.full` is read against the same count, so a place
     // never reads full beside a badge under its cap.
-    const use = slotUse(key, items, { viewer: { isGM: seatIsGM() } });
+    const use = slotUse(key, items, { viewer: { isGM: seatIsGM() }, actor });
     const kit = items.filter((i) => loadout.mappingKit.some((k) => k.id === i.id)).length;
     if (kit) {
       use.equip += kit;
@@ -881,7 +881,7 @@ export function buildEquipmentTab(actor, { openPiles = new Set(), loadout: readL
       rows: items.map((i) => rowOf(actor, i, ctx)),
       empty: !items.length,
       hint: loc(`equipment.slotHint.${key}`),
-      ...slotBadge(key, use, slotCapacitySource(key), loc),
+      ...slotBadge(key, use, slotCapacitySource(key, actor), loc),
       full: use.full,
       equip: use.equip,
       magic: use.magic,

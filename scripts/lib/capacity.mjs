@@ -15,7 +15,7 @@
 import { LOAD6_KEY, MODULE_ID } from "./constants.mjs";
 import { netNumericChange } from "./effect-scan.mjs";
 import { heldNetAt } from "./patches/prepared-changes.mjs";
-import { ACTOR_TYPE, originOf, storedCarry } from "./vocab.mjs";
+import { ACTOR_TYPE, carryOwner, originOf, storedCarry } from "./vocab.mjs";
 import {
   STONE,
   capacityOf,
@@ -111,21 +111,30 @@ export function riderBodyTableFigure() {
 }
 
 /**
- * A man-sized body's weight in sixths of a stone: the stored carry figure, else the `capacity` table where it is in hand (`inHand`, which starts no load); null when none is imported.
+ * A man-sized body's weight in sixths of a stone: what the holder's actor stores, or for no holder the `capacity` table where it is in hand (`inHand`, which starts no load); null when none is imported.
+ * @param {unknown} [holder] the actor (or its item) whose stored figure it reads
  * @returns {number | null}
  */
-export function riderBody6() {
-  const stone = inHand(CAPACITY_DOC, [RIDER_BODY_TABLE]) ? tableStone() : positiveFigure(storedCarry(RIDER_BODY_TABLE)?.["stone"]);
+export function riderBody6(holder = null) {
+  const owner = carryOwner(holder);
+  if (owner) {
+    const stored = positiveFigure(storedCarry(owner, RIDER_BODY_TABLE)?.["stone"]);
+    return stored === null ? null : stored * STONE;
+  }
+  const stone = inHand(CAPACITY_DOC, [RIDER_BODY_TABLE]) ? tableStone() : null;
   return stone === null ? null : stone * STONE;
 }
 
 /**
  * Where the man-sized body's weight came from: the Judge's edit, the imported page, or nothing.
+ * @param {unknown} [holder] the actor (or its item) whose stored figure it reads
  * @returns {{state: "override"|"imported"|"missing", cite: string|null}}
  */
-export function riderBodySource() {
-  if (!inHand(CAPACITY_DOC, [RIDER_BODY_TABLE])) return originOf(storedCarry(RIDER_BODY_TABLE)?.["origin"]);
-  return optOrigin(CAPACITY_DOC, RIDER_BODY_TABLE, riderBody6() !== null);
+export function riderBodySource(holder = null) {
+  const owner = carryOwner(holder);
+  if (owner) return originOf(storedCarry(owner, RIDER_BODY_TABLE)?.["origin"]);
+  if (!inHand(CAPACITY_DOC, [RIDER_BODY_TABLE])) return originOf(null);
+  return optOrigin(CAPACITY_DOC, RIDER_BODY_TABLE, tableStone() !== null);
 }
 
 /**
@@ -149,7 +158,7 @@ export function statedBodyStone(actor) {
 export function riderBodyTip(actor) {
   const i18n = seatI18n();
   if (!i18n || statedBodyStone(actor) !== null) return "";
-  const { state, cite } = riderBodySource();
+  const { state, cite } = riderBodySource(actor);
   if (state === "override") return i18n.localize("ACKS-LIB.capacity.riderBody.judge");
   if (state === "imported" && cite) return i18n.format("ACKS-LIB.capacity.riderBody.page", { cite });
   return i18n.localize("ACKS-LIB.capacity.riderBody.none");
@@ -162,7 +171,7 @@ export function riderBodyTip(actor) {
  */
 export function bodyWeight6(actor) {
   const own = statedBodyStone(actor);
-  return own === null ? riderBody6() : own * STONE;
+  return own === null ? riderBody6(actor) : own * STONE;
 }
 
 /**

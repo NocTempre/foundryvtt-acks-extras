@@ -18,7 +18,7 @@
 // Pure modules only, so this file stays Node-importable.
 import { expectTables, getDoc, hasDoc, inHand, optOrigin } from "./tables.mjs";
 import { RuleSet } from "./rules/rule-set.mjs";
-import { storedWorldFigure } from "./rules/world-figure.mjs";
+import { storedFigure } from "./rules/instance-figure.mjs";
 import { cookbookId } from "./library.mjs";
 import { foldName } from "./name-match.mjs";
 import { CONDITIONS, conditionLabel } from "./conditions.mjs";
@@ -1765,22 +1765,29 @@ export const WEAR_SLOTS_DOC = "wearSlots";
 /** Its table holding how many magic rings one wearer benefits from: `{capacity}`. */
 export const RING_CAPACITY_TABLE = "ringCapacity";
 
-/** The id of the world figure that stores the carry figures: the man-sized body's weight (`capacity.mjs`), the ring capacity and the retrieval words (`carry-figure.mjs`). */
+/** The id of the figure each actor stores the carry figures by, and the key of its flag: the man-sized body's weight (`capacity.mjs`), the ring capacity and the retrieval words (`carry-figure.mjs`). */
 export const CARRY_FIGURE = "carryRules";
-
-/** The setting of that figure, `worldFigureKey(CARRY_FIGURE)` written out. */
-export const SETTING_CARRY_RULES = "figureCarryRules";
 
 /** @typedef {{state: "override"|"imported"|"missing", cite: string|null}} FigureOrigin where a figure came from (`optOrigin`'s answer) */
 
 /**
- * One table's members of the stored carry figure, or null while the figure is not stored.
+ * The actor whose stored carry figure a holder reads: the actor itself, an item's owner, or null for an unowned item or no holder (its reader reads the tables in hand).
+ * @param {unknown} holder an actor, an item or nothing
+ * @returns {unknown}
+ */
+export function carryOwner(holder) {
+  if (!isRecord(holder)) return null;
+  return holder["documentName"] === "Item" ? (holder["parent"] ?? null) : holder;
+}
+
+/**
+ * One table's members of the carry figure an actor stores, or null where it stores none.
+ * @param {unknown} actor
  * @param {string} table
  * @returns {Record<string, unknown> | null}
  */
-export function storedCarry(table) {
-  const stored = storedWorldFigure(CARRY_FIGURE);
-  const members = isRecord(stored) ? stored[table] : undefined;
+export function storedCarry(actor, table) {
+  const members = storedFigure(actor, CARRY_FIGURE)?.[table];
   return isRecord(members) ? members : null;
 }
 
@@ -1899,13 +1906,15 @@ export function ringCapacityTableFigure() {
 }
 
 /**
- * One imported slot figure as a whole number above zero, or null for anything not read. The table where it is in hand, else the stored carry figure: a figure the loadout's own stored figure derives from reads the table first, since the keeper orders no two figures.
+ * One imported slot figure as a whole number above zero, or null for anything not read: the figure the holder's actor stores, or for an unowned item or no holder the table where it is in hand.
  * @param {{table: string, key: string}} spec
+ * @param {unknown} holder an actor, an item or nothing
  * @returns {number | null}
  */
-function importedCapacity(spec) {
-  if (inHand(WEAR_SLOTS_DOC, [spec.table])) return tableCapacity(spec);
-  return positiveWhole(storedCarry(spec.table)?.[spec.key]);
+function importedCapacity(spec, holder) {
+  const owner = carryOwner(holder);
+  if (owner) return positiveWhole(storedCarry(owner, spec.table)?.[spec.key]);
+  return inHand(WEAR_SLOTS_DOC, [spec.table]) ? tableCapacity(spec) : null;
 }
 
 /**
@@ -1913,12 +1922,13 @@ function importedCapacity(spec) {
  * Infinity. A slot whose figure is imported answers null until it is: a caller
  * treats that as no cap known, never as a full place.
  * @param {string | null | undefined} key
+ * @param {unknown} [holder] the actor (or its item) whose stored figure an imported slot reads
  * @returns {number|null}
  */
-export const slotCapacity = (key) => {
+export const slotCapacity = (key, holder = null) => {
   const spec = slotSpec(key);
   if (!spec) return 1;
-  if (spec.imported) return importedCapacity(spec.imported);
+  if (spec.imported) return importedCapacity(spec.imported, holder);
   return spec.capacity ?? Infinity;
 };
 
@@ -1927,13 +1937,15 @@ export const slotCapacity = (key) => {
  * the Judge's override, the imported page, or missing). Null for a slot that
  * has no imported figure at all.
  * @param {string} key a wear-slot key
+ * @param {unknown} [holder] the actor (or its item) whose stored figure it reads
  * @returns {{state: "override"|"imported"|"missing", cite: string|null}|null}
  */
-export function slotCapacitySource(key) {
+export function slotCapacitySource(key, holder = null) {
   const spec = slotSpec(key)?.imported;
   if (!spec) return null;
-  if (!inHand(WEAR_SLOTS_DOC, [spec.table])) return originOf(storedCarry(spec.table)?.["origin"]);
-  return optOrigin(WEAR_SLOTS_DOC, spec.table, importedCapacity(spec) !== null);
+  const owner = carryOwner(holder);
+  if (owner) return originOf(storedCarry(owner, spec.table)?.["origin"]);
+  return inHand(WEAR_SLOTS_DOC, [spec.table]) ? optOrigin(WEAR_SLOTS_DOC, spec.table, importedCapacity(spec, null) !== null) : originOf(null);
 }
 
 /** The two kinds of retrieval from a container, per container (RR p. 294); labels are `ACKS-EQUIPMENT.access.<kind>`. */
@@ -1974,25 +1986,29 @@ export function retrievalTableFigure() {
 }
 
 /**
- * The imported carrier words of one retrieval side, folded for matching; empty where not read. The table where it is in hand, else the stored carry figure.
+ * The imported carrier words of one retrieval side, folded for matching; empty where not read. The holder's actor's stored figure, or for an unowned item or no holder the table where it is in hand.
  * @param {"free" | "action"} kind
+ * @param {unknown} holder an actor, an item or nothing
  * @returns {string[]}
  */
-function retrievalWords(kind) {
-  const list = inHand(GEAR_ACCESS_DOC, [RETRIEVAL_TABLE]) ? tableSide(kind) : storedCarry(RETRIEVAL_TABLE)?.[kind];
+function retrievalWords(kind, holder) {
+  const owner = carryOwner(holder);
+  const inTable = inHand(GEAR_ACCESS_DOC, [RETRIEVAL_TABLE]) ? tableSide(kind) : [];
+  const list = owner ? storedCarry(owner, RETRIEVAL_TABLE)?.[kind] : inTable;
   return Array.isArray(list) ? list.map((w) => slug(typeof w === "string" || typeof w === "number" ? w : null)).filter(Boolean) : [];
 }
 
 /**
  * The retrieval kind the imported page lists a carrier under, by the longest listed word its name contains.
  * @param {NameInput} name
+ * @param {unknown} [holder] the actor, or the item, whose stored figure lists the carriers
  * @returns {"free"|"action"|""} blank on no match, a tie, or nothing imported
  */
-export function retrievalAccess(name) {
+export function retrievalAccess(name, holder = null) {
   const key = slug(name);
   if (!key) return "";
   /** @param {"free" | "action"} kind */
-  const longest = (kind) => retrievalWords(kind).reduce((best, w) => (key.includes(w) && w.length > best ? w.length : best), 0);
+  const longest = (kind) => retrievalWords(kind, holder).reduce((best, w) => (key.includes(w) && w.length > best ? w.length : best), 0);
   const [free, action] = [longest("free"), longest("action")];
   if (free === action) return "";
   return free > action ? "free" : "action";
@@ -2000,11 +2016,14 @@ export function retrievalAccess(name) {
 
 /**
  * Where the retrieval membership came from: the Judge's edit, the imported page, or nothing.
+ * @param {unknown} [holder] the actor, or the item, whose stored figure it reads
  * @returns {{state: "override"|"imported"|"missing", cite: string|null}}
  */
-export function retrievalAccessSource() {
-  if (!inHand(GEAR_ACCESS_DOC, [RETRIEVAL_TABLE])) return originOf(storedCarry(RETRIEVAL_TABLE)?.["origin"]);
-  return optOrigin(GEAR_ACCESS_DOC, RETRIEVAL_TABLE, retrievalWords("free").length > 0 || retrievalWords("action").length > 0);
+export function retrievalAccessSource(holder = null) {
+  const owner = carryOwner(holder);
+  if (owner) return originOf(storedCarry(owner, RETRIEVAL_TABLE)?.["origin"]);
+  if (!inHand(GEAR_ACCESS_DOC, [RETRIEVAL_TABLE])) return originOf(null);
+  return optOrigin(GEAR_ACCESS_DOC, RETRIEVAL_TABLE, retrievalWords("free", null).length > 0 || retrievalWords("action", null).length > 0);
 }
 
 /* ---------------------------------------------------------------- */

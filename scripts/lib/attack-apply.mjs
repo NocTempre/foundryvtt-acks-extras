@@ -132,7 +132,7 @@ const damageOfFlag = (flag) => ({ types: flag.types ?? [], extraordinary: flag.e
  *
  * @param {AttackStamp} flag  the stamp
  * @param {Actor.Implementation | null} actor
- * @param {PlanRead} [read]  in place of the actor's defenses, the world's resistance figures and the actor's reductions
+ * @param {PlanRead} [read]  in place of the actor's defenses, its stored resistance figures and its reductions
  * @returns {ReturnType<typeof amountAfter> & {skipped?: Array<{source: string, why: string}>}}
  */
 export function planAttackApply(flag, actor, read = {}) {

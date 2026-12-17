@@ -94,9 +94,9 @@ export function weightWarning(sizeKey, stone) {
   return loc("vitals.outside", { n: fig(Number(stone)), size: sizeLabel(sizeKey), cite: sizePage() });
 }
 
-/** The man-sized body weight in stone, or null where none is imported. */
-function bodyStone() {
-  const body6 = riderBody6();
+/** The man-sized body weight in stone an actor stores, or null where none is imported. */
+function bodyStone(actor) {
+  const body6 = riderBody6(actor);
   return body6 === null ? null : body6 / STONE;
 }
 
@@ -169,7 +169,7 @@ export function vitalsTags(actor, { language = null } = {}) {
       ...(warning ? { cls: "is-warn", icon: "fa-solid fa-triangle-exclamation", srNote: loc("vitals.warnMark") } : {}),
     });
   } else {
-    const body = bodyStone();
+    const body = bodyStone(actor);
     if (body !== null) tags.push({ label: loc("vitals.stone", { n: fig(body) }), tip: riderBodyTip(actor), cls: "is-implied" });
   }
 
@@ -210,7 +210,7 @@ export function vitalsFields(actor, seed) {
   const sizes = Object.keys(SIZES)
     .map((key) => `<option value="${key}"${key === sizeKey ? " selected" : ""}>${esc(sizeLabel(key))}</option>`)
     .join("");
-  const body = bodyStone();
+  const body = bodyStone(actor);
   const stoneAttrs = ` step="any" min="0"${body === null ? "" : ` placeholder="${esc(fig(body))}"`}${v.stone === null ? "" : ` value="${esc(fig(v.stone))}"`}`;
   const warn = `<p class="hint acks-extras-vitals-warn" data-vitals-warn role="status" hidden><i class="fa-solid fa-triangle-exclamation" inert></i> <span></span></p>`;
 

@@ -84,7 +84,8 @@ export function disguiseTableRule() {
 export function disguiseRule(actor) {
   const stored = storedFigure(actor, DISGUISE_FIGURE);
   if (!stored) return null;
-  const rule = /** @type {DisguiseRule} */ ({ ...BLANK_DISGUISE, ...stored });
+  const cite = stored["cite"];
+  const rule = { personaBonus: figure(stored["personaBonus"]), differencePenalty: figure(stored["differencePenalty"]), seeTarget: figure(stored["seeTarget"]), seePerRank: figure(stored["seePerRank"]), cite: typeof cite === "string" ? cite : null };
   return Object.values({ ...rule, cite: null }).some((v) => v !== null) ? rule : null;
 }
 

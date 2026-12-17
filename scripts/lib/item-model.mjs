@@ -929,7 +929,7 @@ export function itemsInSlot(actor, slot) {
  * what it MEANS is the caller's to decide.
  * @param {string} slot a wear-slot key
  * @param {Item.Stored[]} items what is at that place, as the caller resolved it
- * @param {{viewer?: {isGM?: boolean}}} [opts] with a `viewer`, `magic` and `used`
+ * @param {{viewer?: {isGM?: boolean}, actor?: unknown}} [opts] `actor` is the one whose stored figures an imported place reads; with a `viewer`, `magic` and `used`
  *   count only the magic that viewer knows (`magicKnowledge`), and `full` is
  *   read against that same count, so a place never reads full beside a badge
  *   that is under the cap; without a `viewer` every count is the truth
@@ -938,8 +938,8 @@ export function itemsInSlot(actor, slot) {
  *   figure is not read); `used` the larger of the two counts, for a badge;
  *   `full` when either rule is broken, and never while `cap` is null
  */
-export function slotUse(slot, items, { viewer } = {}) {
-  const cap = slotCapacity(slot);
+export function slotUse(slot, items, { viewer, actor } = {}) {
+  const cap = slotCapacity(slot, actor);
   // A sheathed weapon hangs at its place without being equipped: it is magic
   // there if it is magic, and not one more thing the body wears.
   const equip = items.filter((i) => isEquippable(i) && i.system.equipped).length;
@@ -949,4 +949,4 @@ export function slotUse(slot, items, { viewer } = {}) {
 }
 
 /** Is the slot carrying more than it can, by either rule? */
-export const slotOverfilled = (actor, slot) => slotUse(slot, itemsInSlot(actor, slot)).full;
+export const slotOverfilled = (actor, slot) => slotUse(slot, itemsInSlot(actor, slot), { actor }).full;

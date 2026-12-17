@@ -133,7 +133,7 @@ const {
 } = conveyance;
 const { buildMemberConveyance, buildMovementView } = await import("../scripts/formation/movement-view.mjs");
 const { closeDay } = await import("../scripts/formation/day-close.mjs");
-const { load6, loadStone, overCapacity } = await import("../scripts/lib/capacity.mjs");
+const { load6, loadStone, overCapacity, riderBodyTableFigure } = await import("../scripts/lib/capacity.mjs");
 const { passengerCost } = await import("../scripts/vehicles/boarding.mjs");
 const { occupantsOf } = await import("../scripts/vehicles/occupants.mjs");
 const { holdOf } = await import("../scripts/vehicles/hold.mjs");
@@ -146,6 +146,9 @@ registerAttachmentIndex();
 
 const SCOPE = "acks-extras";
 
+/** What the figure keeper stamps on an actor: the man-sized body as the tables hold it now. */
+const carryStamp = () => ({ riderBody: riderBodyTableFigure() });
+
 function makeActor(id, type, system, { owners = [] } = {}) {
   const doc = {
     id,
@@ -156,7 +159,7 @@ function makeActor(id, type, system, { owners = [] } = {}) {
     documentName: "Actor",
     isOwner: true,
     items: [],
-    flags: { [SCOPE]: {} },
+    flags: { [SCOPE]: { carryRules: carryStamp() } },
     testUserPermission: (user) => owners.includes(user.id),
     getFlag: (scope, key) => doc.flags[scope]?.[key],
     async setFlag(scope, key, value) {
@@ -388,6 +391,7 @@ await t("a member whose body weight is not known is neither refused nor priced: 
     assert.equal(occupantsOf(cart)[0].stone, null);
     assert.equal(holdOf(cart).unweighed, 1);
     T.registerTable(BODY);
+    for (const actor of actors.values()) actor.flags[SCOPE].carryRules = carryStamp();
     assert.equal(passengerCost(a), 11, "with the body imported a passenger costs it");
     assert.equal(occupantsOf(cart)[0].stone, 11);
     assert.equal(holdOf(cart).unweighed, 0);

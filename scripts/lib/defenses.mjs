@@ -80,8 +80,9 @@ export function resistanceTableFigures() {
  * @returns {ResistanceRead}
  */
 function resistanceFigures(actor) {
-  const read = /** @type {Partial<ResistanceRead>} */ (storedFigure(actor, DEFENSES_FIGURE) ?? {});
-  return { fraction: read.fraction ?? null, saveBonus: read.saveBonus ?? null, cite: read.cite ?? null };
+  const read = storedFigure(actor, DEFENSES_FIGURE);
+  const cite = read?.["cite"];
+  return { fraction: numOrNull(read?.["fraction"]), saveBonus: numOrNull(read?.["saveBonus"]), cite: typeof cite === "string" ? cite : null };
 }
 
 /**

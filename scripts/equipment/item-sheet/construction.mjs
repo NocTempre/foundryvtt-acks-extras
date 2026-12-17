@@ -483,9 +483,9 @@ export function buildConstructionPanel(item, { editing = false, redraw = null } 
   // the control looking decorative.
   // A place whose cap is an imported figure says where it came from, and says
   // nothing until it is imported.
-  const cap = effective[0] ? slotCapacity(effective[0]) : null;
+  const cap = effective[0] ? slotCapacity(effective[0], item) : null;
   if (Number.isFinite(cap)) {
-    const source = slotCapacitySource(effective[0]);
+    const source = slotCapacitySource(effective[0], item);
     const slot = wearLabel(effective[0]);
     if (!source) note(loc("props.slotCapacity", { n: cap, slot }));
     else if (source.state === "override") note(loc("props.slotCapacityRead", { n: cap, slot, source: loc("props.slotCapacityJudge") }));
@@ -516,7 +516,7 @@ export function buildConstructionPanel(item, { editing = false, redraw = null } 
       gearOf(item).access || SLOT_AUTO,
       (v) => setGearAccess(item, v),
     ));
-    const source = retrievalAccessSource();
+    const source = retrievalAccessSource(item);
     accessRow.dataset.tooltipText = source.state === "override" ? loc("props.slotCapacityJudge") : (source.state === "imported" && source.cite) || loc("props.accessCite");
   }
 
