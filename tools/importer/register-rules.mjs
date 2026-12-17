@@ -524,9 +524,10 @@ function oneValueMetaProblems(e, out) {
  * monster and is read off an npc row only, with the one value "character".
  * `meta.gateToll` switches the market a record binds to the toll of its
  * city's own gate, and is read off a market record only, with the one value
- * "city". `meta.edition` marks a class row as printed in an earlier edition
- * (the one value "acks1") and `meta.convertedBy` names the cookbook id of its
- * ACKS II conversion, which may have no row; both belong on a class row only.
+ * "city". `meta.edition` marks a class or spell row as printed in an earlier
+ * edition (the one value "acks1") and `meta.convertedBy` names the cookbook id
+ * of its ACKS II conversion, which may have no row; it belongs on a row whose
+ * `meta.edition` is "acks1".
  * @param {Entry} e
  * @returns {string[]}
  */
@@ -570,7 +571,7 @@ export function profListSpanProblems(e) {
         if (s?.[field] === undefined && field !== "name") continue;
         if (!pair(s?.[field])) out.push(`${id}: profList.${key} entry ${i} ${field} is a [from, to] pair of whole numbers`);
       }
-      if (s?.ref !== undefined && !/^def.[a-z](?:(?:[^\n\ra-z\u2028\u2029][\dA-Za-z]|[a-z](?:[\dA-Z]|[^\d\n\rA-Za-z\u2028\u2029][\dA-Za-z]))[\dA-Za-z]*|[a-z]{2,}(?:(?:[\dA-Z]|[^\d\n\rA-Za-z\u2028\u2029][\dA-Za-z])[\dA-Za-z]*)?)$/.test(String(s.ref))) out.push(`${id}: profList.${key} entry ${i} ref is a definition id`);
+      if (s?.ref !== undefined && !/^def\.[a-z]+\.[A-Za-z0-9-]+$/.test(String(s.ref))) out.push(`${id}: profList.${key} entry ${i} ref is a definition id`);
       if (s?.unresolved !== undefined && (s.unresolved !== true || s.ref !== undefined)) out.push(`${id}: profList.${key} entry ${i} unresolved is true and carries no ref`);
     });
   }
