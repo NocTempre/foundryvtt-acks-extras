@@ -13,7 +13,7 @@ import { EFFECT_DOMAINS } from "./constants.mjs";
 import { weaponProficiency, isWeaponProficient, weaponProficiencyDecided, armorMax, isArmorProficient, enforcementActive } from "./proficiency.mjs";
 import { armourLimitedAbilities } from "./armour-limits.mjs";
 import { occupiesHand } from "./overlays/shield-variants.mjs";
-import { ITEM_TYPE } from "../lib/vocab.mjs";
+import { ACTOR_TYPE, ITEM_TYPE } from "../lib/vocab.mjs";
 import { abilityGrants } from "../lib/proficiency-strip.mjs";
 import { bearerLights, lightTypeOf } from "../lib/light.mjs";
 import { containedIn, isBodyWeapon } from "../lib/item-model.mjs";
@@ -451,8 +451,9 @@ export function getLoadout(actor, opts = {}) {
   // widens to two hands for the better die when the two-handed style is
   // trained or styles are not held, and stays in one hand otherwise, where
   // the wider grip would buy the whole non-proficient package for holding a
-  // single sword. An explicit "2h" is the player's call and is honoured.
-  const autoTwoHands = !stylesHeld || trained.has(styleKey(STYLE.TWO_HANDED));
+  // single sword. An explicit "2h" is the player's call and is honoured. A
+  // creature has no grip control and holds a weapon in one hand.
+  const autoTwoHands = actor.type === ACTOR_TYPE.character && (!stylesHeld || trained.has(styleKey(STYLE.TWO_HANDED)));
 
   // HELD IN BOTH HANDS is a fact of the weapon before it is a choice of grip.
   // A bow, a crossbow, a great sword, a staff-sling: the minimum cost is two,
