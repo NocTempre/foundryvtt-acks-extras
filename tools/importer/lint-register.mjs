@@ -300,7 +300,7 @@ function correctionProblems(c, j, readCount, shipped, out) {
   }
 }
 
-/** @type {(c: Correction|null|undefined, at: string, readCount: number, shipped: boolean, out: string[]) => string} A correction's keys, note, box and flags; returns its flags. */
+/** @type {(c: Correction|null|undefined, at: string, readCount: number, shipped: boolean, out: string[]) => unknown} A correction's keys, note, box and flags; returns its flags. */
 function correctionHeadProblems(c, at, readCount, shipped, out) {
   for (const k of Object.keys(c ?? {})) if (!CORRECTION_KEYS.has(k)) out.push(`${at} carries "${k}"`);
   if (shipped && c?.note !== undefined) out.push(`${at} ships its authoring note`);
@@ -310,7 +310,7 @@ function correctionHeadProblems(c, at, readCount, shipped, out) {
   return flags;
 }
 
-/** @type {(c: Correction|null|undefined, at: string, flags: string, out: string[]) => number} A correction's `find`: length-capped and compiling; returns its capture-group count (0 where it does not compile). */
+/** @type {(c: Correction|null|undefined, at: string, flags: unknown, out: string[]) => number} A correction's `find`: length-capped and compiling; returns its capture-group count (0 where it does not compile). */
 function correctionFindGroups(c, at, flags, out) {
   let groups = 0;
   if (typeof c?.find !== "string" || !c.find || c.find.length > MAX_STR) out.push(`${at} needs a find of 1 to ${MAX_STR} characters`);
@@ -336,10 +336,10 @@ function correctionToProblems(c, at, groups, out) {
   for (const [, n] of refs.matchAll(/\$([1-9])/g)) if (+n > groups) out.push(`${at} to refers to group ${n}, which find does not capture`);
 }
 
-/** @type {(c: Correction|null|undefined, at: string, flags: string, out: string[]) => void} A correction's `hits`: a count, of one where `g` is not a flag. */
+/** @type {(c: Correction|null|undefined, at: string, flags: unknown, out: string[]) => void} A correction's `hits`: a count, of one where `g` is not a flag. */
 function correctionHitsProblems(c, at, flags, out) {
   if (!Number.isInteger(c?.hits) || c.hits < 1) out.push(`${at} needs hits, the number of matches (1 or more)`);
-  else if (!flags.includes("g") && c.hits !== 1) out.push(`${at} has no g flag and so matches once, not ${c.hits} times`);
+  else if (!(typeof flags === "string" && flags.includes("g")) && c.hits !== 1) out.push(`${at} has no g flag and so matches once, not ${c.hits} times`);
 }
 
 /**
