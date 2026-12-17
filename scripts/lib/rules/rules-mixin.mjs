@@ -54,14 +54,16 @@ export function RulesMixin(Base) {
       parts: () => this._ruleParts(),
       elements: () => this.parts,
       rendered: () => this.rendered,
-      draw: (parts) => this.#draw(parts),
+      draw: (parts) => {
+        this.#draw(parts);
+      },
       settleMs: () => /** @type {typeof RulesApplication} */ (this.constructor).RULES_SETTLE_MS,
       localize: (key) => game.i18n.localize(key),
     });
 
     /**
      * The first-render arguments held back while the window is only outlines.
-     * @type {{context: foundry.applications.api.ApplicationV2.RenderContext, options: foundry.applications.api.ApplicationV2.RenderOptions} | null}
+     * @type {{context: foundry.applications.api.ApplicationV2.RenderContext, options: RulesRenderOptions} | null}
      */
     #deferred = null;
 
