@@ -9,21 +9,16 @@
  * `urbanFamilies` has nothing to derive from: its target reads 0 and nothing
  * is written, so the derivation happens once the families are entered.
  *
- * Family income comes from an imported `economy` table when the GM's books
- * have supplied one, else a placeholder world setting.
+ * Family income is the Judge's setting.
  */
 import { getSetting } from "../settings.mjs";
-import { optTable } from "../../lib/tables.mjs";
 import { mintCoin, ownCoin } from "../../lib/money.mjs";
 import { coinTotalCp } from "../../lib/money-logic.mjs";
 import { marketMonthStart } from "./trade.mjs";
 import { now } from "../../henchmen/time.mjs";
 
-/** The market's monthly family income in gp: imported RAW when present. */
+/** The market's monthly family income in gp: the Judge's setting. */
 export function familyIncomeGp() {
-  const table = optTable("economy", "familyIncome");
-  const raw = Number(table?.rows?.[0]?.gpPerMonth);
-  if (Number.isFinite(raw) && raw > 0) return raw;
   const set = Number(getSetting("marketsFamilyIncomeGp"));
   return Number.isFinite(set) && set > 0 ? set : 0;
 }

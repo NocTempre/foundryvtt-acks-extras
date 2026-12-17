@@ -34,10 +34,9 @@ const rel = (f) => path.relative(ROOT, f).split(path.sep).join("/");
  * Known gaps, each owned by a ROADMAP line: `docId` waives a whole document,
  * `docId.tableKey` one table. `find` must appear in `roadmap`, so a waiver
  * cannot outlive the line that explains it.
+ * @type {Record<string, {roadmap: string, find: string}>}
  */
-const WAIVERS = {
-  economy: { roadmap: "docs/markets/ROADMAP.md", find: "Economy ruledata has no producer" },
-};
+const WAIVERS = {};
 
 /** The registry's read functions: which argument is the document, which the table. */
 const READERS = {

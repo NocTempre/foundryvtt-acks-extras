@@ -5609,3 +5609,19 @@ The owner, 2026-12-17: "5) neither, want B with type safety" (a figure is a type
 - **A re-import rewrites a row whose column set the import itself replaced.** `planRows` takes `was`, the table's stored column set where `planColumns` writes the new one, and `rowEdited` reads a row whose sum is its digest over `was` as the import's own, as T-1353 read a row summed before an added column. `later` covered a column the codec gained; a replaced column leaves the old digest over a key the codec no longer has, and the row read as a Judge's edit. A Judge's edit of an old row's value still holds.
 
 **Cost.** A table in the world before this change is not carried (nothing repairs what an earlier version wrote): Import Everything writes the new columns, and a row's old JSON key stays in its stored row, read by nothing.
+
+## 2026-12-17 — R13: the magic and markets commands load `magicResearch`, `gnosis` and `magicItems` at their entry, and family income is the Judge's setting
+
+The owner, 2026-12-17: "a calculator that demands on load is not sequencing correctly" (the power chip loads `magicResearch` only for a character it draws, and nothing loads at `ready`), "Take A on both" (`magicItems`, `magicResearch`, `gnosis` and `domain` keep report mode, so nothing joins `refusing-docs.mjs`), "Bugs: just fix them" (a lookup that turns a refusal into a blank rethrows it), and "design once, apply broadly" (every entry is a `RuleSet`, as `vehicles` and `markets` build theirs).
+
+Qualifies 2026-12-11 "A rules table loads at an update's entry", as the R11 entries did. **New evidence:** every R13 document has codecs since the page-read and catalog rows landed, so the loads are the only part left, and `weapons` is read off the library Items.
+
+- **Magic.** `magic/rule-sets.mjs` names `research` (`magicResearch`) and `gnosis`. The research credit pass, a project's writes (`create`, `credit`, `finish`, `post`, `postRange`, `update` and the GM seat's `apply`), the power ledger's `gain`, `spend`, `undo` and its GM seat's `apply`, and the blood sacrifice press are `research` commands. A gnosis cast's `perform` and `lost` and `purifyAndPost` are `gnosis` commands. The credit pass refuses quietly: the next pass credits what this one left (`creditDue`), and it loads only at the first place with a day due. A cast whose tables did not load answers `proceed: false`, since the cast seam reads an empty answer as go.
+- **Not entries.** The power chip reads the lifetimes only for a character it draws; the Research tab and the item sheet's implement snapshot read inside a `RulesMixin` window, which learns the wait from the read. The sacrifice window, the cast dialog's `band`, `verdicts` and `buckets`, the spell sheet's gnosis tip and the core sheet's strip read a cold table blank until their next draw; none is a `RulesMixin` window.
+- **The lookups.** `research-tables.mjs` and `ceremony-tables.mjs` rethrow `TableNotInHand` in place of answering null. Both documents are report-mode, so the refusal is inert until one flips.
+- **Markets.** `trade` and `venture` name `magicItems`; `identify` (`magicItems`) wraps `identifyAttempt`, which answers `{error: "tablesUnloaded"}` like the other market commands.
+- **Family income.** `familyIncomeGp` reads the setting alone; nothing produces an `economy` table. The waiver in `validate-producers.mjs` and its ROADMAP row go. The ruling is "Family income stays a Judge setting", under the In force row "2026-09-29 — Markets reads its figures from the page".
+
+**Rejected.** Hand loads in the windows that are not `RulesMixin` windows (they read blank, and the next draw is whole). Wrapping `researchApi` and `powerApi` whole, which would turn their synchronous reads into promises.
+
+**Cost.** A trade on a seat that cannot load `magicItems` refuses, as the other market tables do.

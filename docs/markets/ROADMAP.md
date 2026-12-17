@@ -59,11 +59,6 @@ The trade layer runs from trade routes through venturer powers. What is not buil
 - **Magic-item commissioning** (JJ 131).
 - **Source-market ledgers for import hubs** — hubs are abstract markets
   with fresh availability per order.
-- **Economy ruledata has no producer.** `familyIncomeGp` (`engine/till.mjs`)
-  reads `economy.familyIncome`, which no extraction writes, so the till always
-  takes the Judge's setting — ruled in DECISIONS, "Family income stays a Judge
-  setting". `tools/validate-producers.mjs` waives the document against this
-  entry.
 - **Other setting books' market data.** AX1's demand grid (not yet in the
   register), By This Axe's dwarven families-to-class bracket and its Charter
   of Monopoly duty, AX3's printed trade routes, business page and venues, and

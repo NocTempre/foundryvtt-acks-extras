@@ -8,17 +8,18 @@
  * name `voyages` for the berth a vehicle's hold is weighed by (`holdOf`); `catalogue` is the
  * merchandise catalogue's rows (a good's label, its price and step, its demand
  * source); `commission` is the worker rates a commission is planned from;
- * `rangeOfTrade` is the trade-route table; `generator` is the demand
+ * `rangeOfTrade` is the trade-route table; `trade` and `venture` also name `magicItems` (a magic item's price and transaction grid) and `identify` is an identification attempt's prose; `generator` is the demand
  * generator's console, which lists goods from the catalogue and reads the
  * land-revenue counts. The hiring market reads the
  * `availability` document too and has its own entries. `rules.mjs` builds the sets.
  */
 export default {
-  trade: { docs: ["availability", "mercantile", "voyages"] },
-  venture: { docs: ["availability", "mercantile", "voyages"] },
+  trade: { docs: ["availability", "mercantile", "magicItems", "voyages"] },
+  venture: { docs: ["availability", "mercantile", "magicItems", "voyages"] },
   gate: { docs: ["mercantile", "voyages"] },
   catalogue: { docs: ["mercantile"] },
   commission: { docs: ["construction"] },
   rangeOfTrade: { docs: ["demand"] },
+  identify: { docs: ["magicItems"] },
   generator: { docs: ["mercantile", "demand"] },
 };

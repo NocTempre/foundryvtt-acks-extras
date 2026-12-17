@@ -20,6 +20,7 @@
  */
 import { MODULE_ID, LANG, ITEM_FLAG, HOOKS } from "../constants.mjs";
 import { identification, printedError, tableLabel } from "./printed.mjs";
+import { marketSets, refuseAnswer } from "../rules.mjs";
 import { inBackfireBand } from "../rules/identification.mjs";
 import { getLevel } from "../../henchmen/acks-adapter.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
@@ -198,7 +199,7 @@ export function methodGaps(item, identifier) {
  * day's training with a blade) always advance the state — their price is
  * paid in the fiction (curses fire, poison bites); the card says so.
  */
-export async function identifyAttempt(item, { identifier, method }) {
+async function attempt(item, { identifier, method }) {
   const f = flagOf(item);
   const spec = METHODS[method];
   if (!isMagical(item) || !spec) return { error: "noMethod" };
@@ -261,6 +262,9 @@ export async function identifyAttempt(item, { identifier, method }) {
   if (success) Hooks.callAll(HOOKS.IDENTIFIED, { item, identifier, method, depth: spec.depth });
   return { ok: true, success, depth: success ? spec.depth : current, detail };
 }
+
+/** `attempt` behind the `identify` set's load; unloaded, it answers `{error: "tablesUnloaded"}`. */
+export const identifyAttempt = marketSets.identify.command(attempt, { refuse: refuseAnswer });
 
 /**
  * Candidate identifiers a user may act through: the actors they may act as
