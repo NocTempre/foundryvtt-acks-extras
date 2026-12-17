@@ -26,7 +26,7 @@ import { StoredFigure } from "./stored-figure.mjs";
 /**
  * A world document an instance figure lives on.
  *
- * @typedef {import("./stored-figure.mjs").FigureDoc & {pack?: string | null, flags?: Record<string, Record<string, unknown> | undefined>, updateSource?: (data: object) => unknown}} InstanceDoc
+ * @typedef {import("./stored-figure.mjs").FigureDoc & {type?: string, pack?: string | null, flags?: Record<string, Record<string, unknown> | undefined>, updateSource?: (data: object) => unknown}} InstanceDoc
  */
 
 /**
@@ -43,12 +43,12 @@ export class InstanceFigure extends StoredFigure {
   flagKey = "";
 
   /**
-   * Whether `doc` carries the figure.
+   * Whether `doc` carries the figure; a subclass says which documents do, and by default none does.
    * @param {InstanceDoc} _doc
    * @returns {boolean}
    */
   applies(_doc) {
-    throw new Error(`InstanceFigure: ${this.constructor.name} does not define applies(doc)`);
+    return false;
   }
 
   /**
@@ -66,7 +66,7 @@ export class InstanceFigure extends StoredFigure {
    * @override
    */
   read(doc) {
-    return doc?.flags?.[MODULE_ID]?.[this.flagKey];
+    return doc.flags?.[MODULE_ID]?.[this.flagKey];
   }
 
   /**

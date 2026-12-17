@@ -26,17 +26,19 @@ class MonsterLoadFigure extends InstanceFigure {
 
   absent = ABSENT.BLANK;
 
+  /** @override */
   documentName = "Actor";
 
+  /** @override */
   flagKey = MONSTER_LOAD_FLAG;
 
   /**
-   * @param {{type?: string}} actor
+   * @param {import("./rules/instance-figure.mjs").InstanceDoc} actor
    * @returns {boolean} whether the actor is a monster
    * @override
    */
   applies(actor) {
-    return actor?.type === ACTOR_TYPE.monster;
+    return actor.type === ACTOR_TYPE.monster;
   }
 
   /**

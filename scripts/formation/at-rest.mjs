@@ -17,6 +17,7 @@
  * Imports only lib leaves, so `constants.mjs` and every reader of it may import
  * this file without a cycle.
  */
+/* global game, foundry */
 import { MODULE_ID } from "../lib/constants.mjs";
 import { isRecord } from "../lib/sheet-rows.mjs";
 
@@ -27,34 +28,32 @@ export const AT_REST_FLAG = "atRest";
 export const FORMATION_AT_REST_KEYS = Object.freeze(["marchFrontageFeet", "wideFrontageFeet", "rankIntervalFeet", "restInterval"]);
 
 /**
- * A formation record as these readers see it: it names its party actor.
- * @typedef {{actorId?: string | null}} AtRestFormation
- */
-
-/**
  * The party actor a record names, or null where it names none or the actor is gone.
- * @param {AtRestFormation | null | undefined} formation
- * @returns {{flags?: Record<string, unknown>} | null}
+ * @param {unknown} formation the formation record, which names its party actor
+ * @returns {Record<string, unknown> | null}
  */
 function partyActorOf(formation) {
-  const id = formation?.actorId;
-  const actors = /** @type {{get?: (id: string) => {flags?: Record<string, unknown>} | undefined} | undefined} */ (globalThis.game?.actors);
-  return id ? (actors?.get?.(id) ?? null) : null;
+  const id = isRecord(formation) ? formation["actorId"] : null;
+  const actors = /** @type {{get: (id: string) => unknown} | undefined} */ (/** @type {unknown} */ (typeof game === "undefined" ? undefined : game.actors));
+  const actor = typeof id === "string" ? actors?.get(id) : null;
+  return isRecord(actor) ? actor : null;
 }
 
 /**
  * The figure the party actor stores, or null where it stores none.
- * @param {AtRestFormation | null | undefined} formation
+ * @param {unknown} formation the formation record, which names its party actor
  * @returns {Record<string, unknown> | null}
  */
 export function atRestStored(formation) {
-  const stored = /** @type {{[key: string]: unknown} | undefined} */ (partyActorOf(formation)?.flags?.[MODULE_ID])?.[AT_REST_FLAG];
+  const flags = partyActorOf(formation)?.["flags"];
+  const mine = isRecord(flags) ? flags[MODULE_ID] : null;
+  const stored = isRecord(mine) ? mine[AT_REST_FLAG] : null;
   return isRecord(stored) ? stored : null;
 }
 
 /**
  * One stored figure of the party: a positive number, or null where the actor stores none.
- * @param {AtRestFormation | null | undefined} formation
+ * @param {unknown} formation the formation record, which names its party actor
  * @param {typeof FORMATION_AT_REST_KEYS[number]} key
  * @returns {number | null}
  */
@@ -65,7 +64,7 @@ export function atRestFormation(formation, key) {
 
 /**
  * The ancillary hours of a day the party stores, or null.
- * @param {AtRestFormation | null | undefined} formation
+ * @param {unknown} formation the formation record, which names its party actor
  * @returns {number | null}
  */
 export function atRestAncillaryHours(formation) {
@@ -75,7 +74,7 @@ export function atRestAncillaryHours(formation) {
 
 /**
  * Whether a null figure of the party means "not imported": its actor stores the figure, or it has no actor to store one.
- * @param {AtRestFormation | null | undefined} formation
+ * @param {unknown} formation the formation record, which names its party actor
  * @returns {boolean}
  */
 export function atRestKnown(formation) {
@@ -88,5 +87,5 @@ export function atRestKnown(formation) {
  * @returns {boolean}
  */
 export function atRestChanged(changes) {
-  return Boolean(globalThis.foundry?.utils?.hasProperty(changes, `flags.${MODULE_ID}.${AT_REST_FLAG}`));
+  return foundry.utils.hasProperty(changes, `flags.${MODULE_ID}.${AT_REST_FLAG}`);
 }

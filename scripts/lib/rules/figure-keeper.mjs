@@ -81,6 +81,16 @@ const log = (message, err) => {
   console.error(`${MODULE_ID} | ${message}`, err);
 };
 
+/**
+ * The hook registry as this file subscribes to it by a computed name: core's names are typed one by one.
+ * @typedef {{on: (name: string, fn: (...args: never[]) => unknown) => number}} NamedHooks
+ */
+
+/** @returns {NamedHooks} the global hooks */
+function namedHooks() {
+  return /** @type {NamedHooks} */ (/** @type {unknown} */ (Hooks));
+}
+
 /** @returns {SettingStore} the game's settings */
 function settingStore() {
   return /** @type {SettingStore} */ (/** @type {unknown} */ (game.settings));
@@ -264,10 +274,10 @@ export class FigureKeeper {
    */
   watch(figure) {
     const name = String(figure.documentName);
-    Hooks.on(`preCreate${name}`, (/** @type {InstanceDoc} */ doc) => {
+    namedHooks().on(`preCreate${name}`, (/** @type {InstanceDoc} */ doc) => {
       this.#stamp(figure, doc);
     });
-    Hooks.on(`create${name}`, (/** @type {InstanceDoc} */ doc, /** @type {unknown} */ _options, /** @type {string | null} */ userId) => {
+    namedHooks().on(`create${name}`, (/** @type {InstanceDoc} */ doc, /** @type {unknown} */ _options, /** @type {string | null} */ userId) => {
       if (!this.#carries(figure, doc) || figure.read(doc) !== undefined) return;
       this.#settle([figure.id], userId);
     });
@@ -280,7 +290,7 @@ export class FigureKeeper {
    * @returns {boolean}
    */
   #carries(figure, doc) {
-    return !doc?.pack && figure.applies(doc);
+    return !doc.pack && figure.applies(doc);
   }
 
   /**

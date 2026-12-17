@@ -70,7 +70,6 @@ export const DAY_SECONDS = SECONDS_PER_DAY;
  * carries no slots. A stored day keeps the slots it was made with. Null also
  * while the hours are not yet computed: a writer that stores a day built from it
  * checks `slotsKnown` first.
- * @param {object|null} formation the record whose party actor stores the hours
  * @returns {number|null}
  */
 export function ancillarySlots(formation) {
@@ -153,8 +152,6 @@ const trapCount = (n) => Math.max(0, Math.floor(Number(n) || 0));
 
 /**
  * A fresh, unspent day board, with the slots the formation's party stores.
- * @param {string} [kind]
- * @param {object|null} [formation]
  */
 export function freshDay(kind = "march", formation = null) {
   const spec = DAY_KINDS[kind] ? kind : "march";

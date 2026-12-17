@@ -101,8 +101,6 @@ export function pathCells(waypoints, gs) {
  * stands one body per cell. The frontage figures are the ones the formation's
  * party actor stores (`at-rest.mjs`), so no table is read; null also stands
  * for figures not yet computed, which `columnSpacingKnown` tells apart.
- * @param {object} scene
- * @param {object|null} formation the record whose party actor stores the figures
  * @returns {{march: number, wide: number, interval: number, feetPerCell: number,
  *   marchPx: number, widePx: number, intervalPx: number}|null}
  */

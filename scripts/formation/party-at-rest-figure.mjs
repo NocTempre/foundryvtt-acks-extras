@@ -31,17 +31,19 @@ class PartyAtRestFigure extends InstanceFigure {
 
   absent = ABSENT.BLANK;
 
+  /** @override */
   documentName = "Actor";
 
+  /** @override */
   flagKey = AT_REST_FLAG;
 
   /**
-   * @param {{type?: string}} actor
+   * @param {import("../lib/rules/instance-figure.mjs").InstanceDoc} actor
    * @returns {boolean} whether the actor is a party actor
    * @override
    */
   applies(actor) {
-    return actor?.type === PARTY_TYPE;
+    return actor.type === PARTY_TYPE;
   }
 
   /**
