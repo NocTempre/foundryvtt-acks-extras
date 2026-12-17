@@ -70,6 +70,59 @@ const loc = makeLoc("ACKS-MONSTERS");
 const frameLoc = makeLoc(FRAME_LANG_PREFIX);
 const animalLoc = makeLoc(ANIMAL_LANG_PREFIX);
 
+/** @typedef {{damage?: string[], effects?: string[], conditions?: string[]}} DefenseSide One column of the defences the monster stores. */
+
+/**
+ * The stored extras the sheet's parts read.
+ * @typedef {object} ExtrasRead
+ * @property {string} [bodyForm]
+ * @property {{count?: number, countMax?: number, bonus?: number, asterisks?: number}} [hd]
+ * @property {Record<string, string | undefined>} [description]
+ * @property {{class?: string, level?: number}} [saveAs]
+ * @property {{unread?: string[]}} [derived]
+ * @property {string[]} [types]
+ * @property {string[]} [vision]
+ * @property {{immunities?: DefenseSide, resistances?: DefenseSide, susceptibilities?: DefenseSide}} [defenses]
+ */
+
+/**
+ * The context a part of the sheet is built from: the stored fields the shared pass reads off the actor, and what the rules' waits add.
+ * @typedef {object} PartContext
+ * @property {ExtrasRead} extras
+ * @property {Record<string, {id: string, label: string, active?: boolean}>} [tabs]
+ * @property {{active: boolean, shown: boolean}} [tabPanel]
+ * @property {Record<string, string>} enrichedDesc
+ * @property {string} x the flag path the extras fields name
+ * @property {string} [partNotImported]
+ * @property {string} [rulesNotImported]
+ * @property {{set: unknown}[]} [rulesUnloaded]
+ * @property {{items?: Item[], weapons?: Item[]}} [owned]
+ * @property {unknown[]} [abilities]
+ * @property {Item[]} [spoilItems]
+ * @property {Record<string, {effects?: unknown[]}>} [effects]
+ */
+
+/**
+ * What the art row reads off the snapshot.
+ * @typedef {object} ArtSnap
+ * @property {string[]} typeLabels
+ * @property {string} sizeLabel
+ * @property {number | null} lairChance
+ * @property {{type: string}} treasure
+ * @property {string} intelligenceLabel
+ * @property {Record<string, unknown> | null} savesAs
+ */
+
+/**
+ * The work every table-reading part of one render shares.
+ * @typedef {object} MonsterShared
+ * @property {ExtrasRead} extras
+ * @property {{label: string}} bodyForm
+ * @property {ArtSnap} snap
+ * @property {{columns: object[]}} statblock
+ * @property {Record<string, string>} saveKeys
+ */
+
 /** Every template the body includes as a partial, preloaded at init; the frame's own are the lib's. */
 export const MONSTER_SHEET_TEMPLATES = Object.freeze([
   `${T}/part-tab.hbs`,
@@ -130,7 +183,7 @@ const storedSaves = (actor) => Object.fromEntries(SAVE_KEYS.map((k) => [k, (acto
 /** The schema's initial figure for each save target: core's row for a creature nothing was written to. */
 function saveInitials(actor) {
   return Object.fromEntries(SAVE_KEYS.map((k) => {
-    const schema = CONFIG.Actor?.dataModels?.[actor.type]?.schema ?? actor.system?.schema;
+    const schema = CONFIG.Actor.dataModels[actor.type]?.schema ?? actor.system.schema;
     const initial = schema?.getField?.(`saves.${k}.value`)?.initial;
     return [k, typeof initial === "function" ? initial() : initial];
   }));
@@ -144,6 +197,22 @@ function saveInitials(actor) {
 function computeEncumbrance(actor) {
   const load = creatureLoad(actor);
   return { ...load, stateLabel: load.stone === null ? "" : game.i18n.localize(`ACKS-MONSTERS.enc.${load.state}`) };
+}
+
+/**
+ * The stored selections the multi-selects hold: the types, the vision, and each defence column by `imm`, `res` or `sus` and `Damage`, `Effects` or `Conditions`.
+ * @param {ExtrasRead} extras
+ * @returns {Record<string, string[]>}
+ */
+function selectedOf(extras) {
+  const def = extras.defenses ?? {};
+  const sides = { imm: def.immunities, res: def.resistances, sus: def.susceptibilities };
+  const columns = { Damage: "damage", Effects: "effects", Conditions: "conditions" };
+  return {
+    types: Array.from(extras.types ?? []),
+    vision: Array.from(extras.vision ?? []),
+    ...Object.fromEntries(Object.entries(sides).flatMap(([side, held]) => Object.entries(columns).map(([name, key]) => [`${side}${name}`, Array.from(held?.[key] ?? [])]))),
+  };
 }
 
 /** { key: label } choices maps consumed by templates. */
@@ -173,7 +242,7 @@ const linkUuid = (link) => (/@UUID\[([^\]]+)\]/.exec(String(link ?? "")))?.[1] ?
 
 /**
  * Build the Full Monster sheet class extending the system's monster sheet.
- * @param {typeof foundry.applications.api.ApplicationV2} Base  The system's monster sheet class.
+ * @param {foundry.applications.api.HandlebarsApplicationMixin.Mix<typeof foundry.applications.sheets.ActorSheetV2>} Base  The system's monster sheet class.
  */
 export function createFullMonsterSheet(Base) {
   return class FullMonsterSheet extends SecretsMixin(FrameMixin(WatchMixin(PicksMixin(RulesMixin(Base))))) {
@@ -265,7 +334,7 @@ export function createFullMonsterSheet(Base) {
      * Animal tab.
      */
     get #animalData() {
-      return this.actor.type === ANIMAL_SUBTYPE ? (this.actor.system?.animal ?? null) : null;
+      return this.actor.type === ANIMAL_SUBTYPE ? (this.actor.system.animal ?? null) : null;
     }
 
     /**
@@ -317,89 +386,101 @@ export function createFullMonsterSheet(Base) {
     /** @override */
     async _prepareContext(options) {
       // What the band, the strip and the stored tabs draw is read from the actor here; every table a part reads is read in `_prepareRulesPart`, once its waits have settled.
-      /** @type {Record<string, unknown>} */
-      let context = await super._prepareContext(options);
+      const stored = /** @type {PartContext} */ (await super._prepareContext(options));
+      const extras = /** @type {ExtrasRead} */ (MonsterExtras.fromActor(this.actor));
+      stored.extras = extras;
+      stored.enrichedDesc = await this.#enrichedProse(extras);
+      Object.assign(stored, this.#storedFields(stored, extras));
+      // The base prepares the effects list only for its own effects PART; the
+      // Effects tab includes that template, so the list is prepared here for the strip's count.
+      const context = /** @type {PartContext} */ (typeof this._prepareEffectsContext === "function" ? await this._prepareEffectsContext(stored) : stored);
+      return Object.assign(context, this.#frameFields(context, extras));
+    }
+
+    /**
+     * The entry-prose fields enriched the way core enriches biography: the raw value
+     * still drives editing, the enriched HTML is the display. `relativeTo` resolves
+     * relative UUID links; secrets are read by the Judge only, as the system's own sheets read them.
+     * @param {ExtrasRead} extras
+     * @returns {Promise<Record<string, string>>}
+     */
+    async #enrichedProse(extras) {
+      const TE = foundry.applications.ux.TextEditor.implementation;
+      const desc = extras.description ?? {};
+      const entries = await Promise.all(
+        ["appearance", "combat", "ecology", "encounterText", "lore", "notes"].map(async (k) => [k, await TE.enrichHTML(desc[k] ?? "", { relativeTo: this.actor, secrets: seesSecrets() })]),
+      );
+      return Object.fromEntries(entries);
+    }
+
+    /**
+     * What the tabs draw from the actor alone: the spoils and weapon counts, the choice maps and bounds, the Deal button, the stored selections and the flag path.
+     * @param {PartContext} context
+     * @param {ExtrasRead} extras
+     */
+    #storedFields(context, extras) {
+      const actor = this.actor;
+      // Flagged spoils live on their own tab (a monster can carry gear AND drop parts); what it carries is the Inventory tab's, which lists its goods and not its body or spoils.
+      const items = context.owned?.items ?? [];
+      // The Deal button beside the Treasure type field: drawn to a seat that may create Cards (the pot it opens), and idle while the sheet states no letter.
+      const dealOff = !letterOf(actor.system.details.treasure.type);
+      return {
+        spoilItems: items.filter((i) => i.getFlag(MODULE_ID, "spoil")),
+        // The Attacks tab's weapon rows take the same count view: a stack of several weapons prints `×N` beside its name.
+        weaponCounts: Object.fromEntries((context.owned?.weapons ?? []).map((i) => [i._id, countView(i)])),
+        choices: choices(),
+        // The Henchman tab's loyalty input holds the range this actor's own field does.
+        loyaltyBounds: loyaltyBounds(actor.type),
+        canDealTreasure: game.user.can("CARDS_CREATE"),
+        dealTreasureOff: dealOff,
+        dealTreasureTip: localize(dealOff ? "ACKS-TREASURE.monster.dealNone" : "ACKS-TREASURE.monster.dealTip"),
+        scores: CFG.ABILITY_SCORES,
+        ages: CFG.AGE_CATEGORIES,
+        x: `flags.${MODULE_ID}.${FLAG_EXTRAS}`,
+        selected: selectedOf(extras),
+        // The page the creature's own entry cites: the pointer a susceptibility's
+        // figures carry as their tooltip, read or blank (`ui-tooltips.md`).
+        susCite: itemCite(actor),
+      };
+    }
+
+    /**
+     * What the frame draws: the fold, the tab strip, the band, the rails' tools and the escape rows of each held condition with a way out.
+     * @param {PartContext} context
+     * @param {ExtrasRead} extras
+     */
+    #frameFields(context, extras) {
       const actor = this.actor;
       const editable = this.isEditable;
       const folded = this.folded;
-      const extras = MonsterExtras.fromActor(actor);
-      context.extras = extras;
-      // Enrich the entry-prose fields the same way core enriches biography.
-      // The raw value still drives editing; the enriched HTML is the display.
-      // `relativeTo` resolves relative @UUID links; secrets are read by the
-      // Judge only, as the system's own sheets read them.
-      const TE = foundry.applications.ux.TextEditor.implementation;
-      const desc = extras.description ?? {};
-      context.enrichedDesc = Object.fromEntries(
-        await Promise.all(
-          ["appearance", "combat", "ecology", "encounterText", "lore", "notes"].map(async (k) => [
-            k,
-            await TE.enrichHTML(desc[k] ?? "", { relativeTo: actor, secrets: seesSecrets() }),
-          ]),
-        ),
-      );
-      // Flagged spoils live on their own tab (a monster can carry gear AND drop parts); what it carries is the Inventory tab's, which lists its goods and not its body or spoils.
-      const items = context.owned?.items ?? [];
-      context.spoilItems = items.filter((i) => i.getFlag(MODULE_ID, "spoil"));
-      // The Attacks tab's weapon rows take the same count view: a stack of several weapons prints `×N` beside its name.
-      context.weaponCounts = Object.fromEntries((context.owned?.weapons ?? []).map((i) => [i._id, countView(i)]));
-      context.choices = choices();
-      // The Henchman tab's loyalty input holds the range this actor's own field does.
-      context.loyaltyBounds = loyaltyBounds(actor.type);
-      // The Deal button beside the Treasure type field: drawn to a seat that may create Cards (the pot it opens), and idle while the sheet states no letter.
-      context.canDealTreasure = Boolean(game.user?.can?.("CARDS_CREATE"));
-      context.dealTreasureOff = !letterOf(actor.system?.details?.treasure?.type);
-      context.dealTreasureTip = localize(context.dealTreasureOff ? "ACKS-TREASURE.monster.dealNone" : "ACKS-TREASURE.monster.dealTip");
-      context.scores = CFG.ABILITY_SCORES;
-      context.ages = CFG.AGE_CATEGORIES;
-      context.x = `flags.${MODULE_ID}.${FLAG_EXTRAS}`;
-      const def = extras.defenses ?? {};
-      context.selected = {
-        types: Array.from(extras.types ?? []),
-        vision: Array.from(extras.vision ?? []),
-        immDamage: Array.from(def.immunities?.damage ?? []),
-        resDamage: Array.from(def.resistances?.damage ?? []),
-        susDamage: Array.from(def.susceptibilities?.damage ?? []),
-        immEffects: Array.from(def.immunities?.effects ?? []),
-        resEffects: Array.from(def.resistances?.effects ?? []),
-        susEffects: Array.from(def.susceptibilities?.effects ?? []),
-        immConditions: Array.from(def.immunities?.conditions ?? []),
-        resConditions: Array.from(def.resistances?.conditions ?? []),
-        susConditions: Array.from(def.susceptibilities?.conditions ?? []),
-      };
-      // The page the creature's own entry cites: the pointer a susceptibility's
-      // figures carry as their tooltip, read or blank (`ui-tooltips.md`).
-      context.susCite = itemCite(actor);
-      // The base prepares the effects list only for its own effects PART; the
-      // Effects tab includes that template, so the list is prepared here for the strip's count.
-      if (typeof this._prepareEffectsContext === "function") context = await this._prepareEffectsContext(context);
-      // Each held condition with a way out, above the system's effects list: one Escape button per cause, for its owner.
-      context.escapeRows = actor.isOwner ? escapeEntries(actor).map((entry) => ({ id: entry.id, title: entry.title, line: holderLine(actor, entry), tip: game.i18n.format("ACKS-EQUIPMENT.escape.buttonTip", { condition: entry.title }) })) : [];
-      return Object.assign(context, {
+      return {
         editable,
         folded,
+        // Each held condition with a way out, above the system's effects list: one Escape button per cause, for its owner.
+        escapeRows: actor.isOwner ? escapeEntries(actor).map((entry) => ({ id: entry.id, title: entry.title, line: holderLine(actor, entry), tip: game.i18n.format("ACKS-EQUIPMENT.escape.buttonTip", { condition: entry.title }) })) : [],
         frame: { tabs: this.#frameTabs(context), folded },
         disguise: disguiseSection(this),
         band: this.#bandContext(extras, editable, folded),
         foldTitle: folded ? frameLoc("fold.open") : frameLoc("fold.close"),
         tabsLabel: loc("frame.tabsLabel"),
         sheetTools: TOOLS.filter((t) => !t.judge || game.user.isGM).map((t) => ({ key: t.key, action: t.action, icon: t.icon, title: loc(`frame.tools.${t.title ?? t.key}`) })),
-      });
+      };
     }
 
     /**
      * The title band from the actor alone: the body form's glyph (the stored key, never the table's label), the Hit Dice rating, the service chip and the XP award.
-     * @param {object} extras
+     * @param {ExtrasRead} extras
      * @param {boolean} editable
      * @param {boolean} folded
      */
     #bandContext(extras, editable, folded) {
       const actor = this.actor;
-      const sys = actor.system ?? {};
+      const sys = actor.system;
       const serving = inService(actor);
-      const employer = serving ? (game.actors?.get(sys.retainer?.managerid) ?? null) : null;
-      const pendingCalamity = Boolean(employer) && Boolean(actor.getFlag(MODULE_ID, FLAG_RECORD)?.special?.pendingCalamity);
-      const hdText = hdRating(extras.hd) ?? (sys.hp?.hd ? String(sys.hp.hd) : null);
+      const employer = serving ? (game.actors.get(sys.retainer.managerid) ?? null) : null;
+      const record = /** @type {{special?: {pendingCalamity?: boolean}} | undefined} */ (actor.getFlag(MODULE_ID, FLAG_RECORD));
+      const pendingCalamity = Boolean(employer) && Boolean(record?.special?.pendingCalamity);
+      const hdText = hdRating(extras.hd) ?? (sys.hp.hd ? String(sys.hp.hd) : null);
       return {
         glyph: {
           icon: bodyFormIcon(extras.bodyForm),
@@ -426,32 +507,41 @@ export function createFullMonsterSheet(Base) {
           disguiseChip(actor, "description"),
         ].filter(Boolean),
         bar: null,
-        reading: { label: loc("frame.xpAward", { xp: num(sys.details?.xp) }), title: loc("frame.xpTitle") },
+        reading: { label: loc("frame.xpAward", { xp: num(sys.details.xp) }), title: loc("frame.xpTitle") },
       };
     }
 
     /**
      * The snapshot, the Statblock and the body form every table-reading part of one render draws from.
-     * @param {object} context
-     * @returns {{extras: object, bodyForm: object, snap: object, statblock: {columns: object[]}, saveKeys: Record<string, string>}}
+     * @param {PartContext} context
+     * @returns {MonsterShared}
      */
     #buildShared(context) {
       const actor = this.actor;
       const extras = context.extras;
-      const bodyForm = bodyFormView(extras.bodyForm, loc);
+      const bodyForm = bodyFormView(extras.bodyForm ?? "", loc);
       const saveKeys = Object.fromEntries(SAVE_KEYS.map((k) => [k, k]));
       const snap = this.#snapshot(extras, context, saveKeys, computeEncumbrance(actor));
       const statblock = statblockColumns(snap, loc);
       // A figure the import's picture read left unread draws blank while the actor still holds core's value.
       // The stored value is the one asked: an effect that moves the prepared figure (a worn item's bonus to AC or a save) does not make it read.
-      blankUnreadRows(statblock.columns, blankedFigures(extras.derived?.unread, (p) => foundry.utils.getProperty(actor._source ?? actor, p)), saveKeys);
+      blankUnreadRows(statblock.columns, blankedFigures(extras.derived?.unread, (p) => foundry.utils.getProperty(actor._source, p)), saveKeys);
       return { extras, bodyForm, snap, statblock, saveKeys };
+    }
+
+    /**
+     * The shared frame of this render, built once for all the parts that read it.
+     * @param {PartContext} context
+     * @returns {MonsterShared}
+     */
+    #sharedFrame(context) {
+      return this._rulesShared(this.#shared, () => this.#buildShared(context));
     }
 
     /**
      * Whether a failed load is among the waits of `partId`.
      * @param {string} partId
-     * @param {{rulesUnloaded?: {set: unknown}[]}} context
+     * @param {PartContext} context
      */
     #failed(partId, context) {
       const waits = this._ruleParts()[partId] ?? [];
@@ -462,32 +552,50 @@ export function createFullMonsterSheet(Base) {
      * Build one part once its waits have settled; a part whose load failed says so where its content would be.
      * @override
      * @param {string} partId
-     * @param {Record<string, unknown>} ctx
+     * @param {PartContext} ctx
      */
-    async _prepareRulesPart(partId, ctx) {
-      const folded = this.folded;
+    _prepareRulesPart(partId, ctx) {
       const tab = ctx.tabs?.[partId];
-      const shown = !folded && Boolean(tab);
-      Object.assign(ctx, { partNotImported: "", tabKey: partId, tabPanel: { active: shown && Boolean(tab?.active), shown } });
-      if (partId === "band") return ctx;
-      if (this.#failed(partId, ctx)) return Object.assign(ctx, { partNotImported: ctx.rulesNotImported, tabPanel: { ...ctx.tabPanel, shown: ctx.tabPanel.shown || TAB_LIST.every((t) => t.id !== partId) } });
+      const shown = !this.folded && Boolean(tab);
+      const panel = { active: shown && Boolean(tab?.active), shown };
+      Object.assign(ctx, { partNotImported: "", tabKey: partId, tabPanel: panel });
+      if (partId === "band") return Promise.resolve(ctx);
+      if (this.#failed(partId, ctx)) {
+        return Promise.resolve(Object.assign(ctx, { partNotImported: ctx.rulesNotImported, tabPanel: { ...panel, shown: panel.shown || TAB_LIST.every((t) => t.id !== partId) } }));
+      }
+      return Promise.resolve(this.#builtPart(partId, ctx, shown));
+    }
+
+    /**
+     * One settled part: the reach strip from the actor, the art row and the folded pins from the shared frame, a shown tab from its own reads.
+     * @param {string} partId
+     * @param {PartContext} ctx
+     * @param {boolean} shown
+     */
+    #builtPart(partId, ctx, shown) {
       if (partId === "strip") return Object.assign(ctx, { reachStrip: reachStripFor(this.actor) });
-      const needs = ["art", "nav", "statblock"].includes(partId);
-      const shared = needs && (partId !== "nav" || folded) ? this._rulesShared(this.#shared, () => this.#buildShared(ctx)) : null;
-      if (partId === "art") return this.#artPart(ctx, shared);
-      if (partId === "nav") return Object.assign(ctx, folded ? { pins: this.#pinBar(shared.statblock.columns) } : {});
-      if (!shown) return ctx;
+      if (partId === "art") return this.#artPart(ctx, this.#sharedFrame(ctx));
+      if (partId === "nav") return Object.assign(ctx, this.folded ? { pins: this.#pinBar(this.#sharedFrame(ctx).statblock.columns) } : {});
+      return shown ? this.#tabPart(partId, ctx) : ctx;
+    }
+
+    /**
+     * One shown tab's body.
+     * @param {string} partId
+     * @param {PartContext} ctx
+     */
+    #tabPart(partId, ctx) {
       const actor = this.actor;
       switch (partId) {
         case "statblock":
-          return Object.assign(ctx, { statblock: { columns: shared.statblock.columns, intro: loc("statblock.intro") } });
+          return Object.assign(ctx, { statblock: { columns: this.#sharedFrame(ctx).statblock.columns, intro: loc("statblock.intro") } });
         case "classification":
           return Object.assign(ctx, this.#classificationPart(ctx));
         case "animal": {
           const animal = this.#animalData;
           return Object.assign(ctx, {
             animal: animal
-              ? { training: animal.training ?? "", mountable: Boolean(animal.mountable), trainingView: trainingView(animal.training, animalLoc, loc("field.animalTraining")), imported: Boolean(actor.flags?.[MODULE_ID]?.cookbook) }
+              ? { training: animal.training ?? "", mountable: Boolean(animal.mountable), trainingView: trainingView(animal.training, animalLoc, loc("field.animalTraining")), imported: Boolean(actor.flags[MODULE_ID]?.cookbook) }
               : null,
           });
         }
@@ -505,7 +613,7 @@ export function createFullMonsterSheet(Base) {
 
     /**
      * The Classification tab's body form, the placeholder of a blank attribute and the save rows.
-     * @param {Record<string, unknown>} context
+     * @param {PartContext} context
      */
     #classificationPart(context) {
       const extras = context.extras;
@@ -536,7 +644,7 @@ export function createFullMonsterSheet(Base) {
         };
       });
       return {
-        bodyForm: bodyFormView(extras.bodyForm, loc),
+        bodyForm: bodyFormView(extras.bodyForm ?? "", loc),
         // The placeholder of a blank attribute: the imported default, or nothing.
         defaultScore: defaultScore() ?? "",
         saveRows,
@@ -547,28 +655,29 @@ export function createFullMonsterSheet(Base) {
 
     /**
      * The art row: the rails around the portrait, the prose and the tags.
-     * @param {Record<string, any>} ctx
-     * @param {{bodyForm: {label: string}, snap: Record<string, unknown>}} shared
+     * @param {PartContext} ctx
+     * @param {MonsterShared} shared
      */
     #artPart(ctx, { bodyForm, snap }) {
       const actor = this.actor;
       const bio = String(ctx.extras.description?.appearance ?? "");
+      const alignment = actor.system.details.alignment;
       return Object.assign(ctx, {
         cells: this.#railCells(snap),
         art: {
           img: actor.img,
           alt: actor.name,
           changeTitle: loc("frame.tools.changeArt"),
-          overline: [...snap.typeLabels, snap.sizeLabel, bodyForm.label, actor.system?.details?.alignment].filter(Boolean).join(" · "),
-          prose: ctx.enrichedDesc.appearance,
+          overline: [...snap.typeLabels, snap.sizeLabel, bodyForm.label, alignment].filter(Boolean).join(" · "),
+          prose: ctx.enrichedDesc["appearance"],
           proseSource: bio,
           proseField: `${ctx.x}.description.appearance`,
           tags: [
-            actor.system?.details?.alignment ? String(actor.system.details.alignment) : null,
+            alignment ? String(alignment) : null,
             snap.sizeLabel ? loc("frame.art.size", { size: snap.sizeLabel }) : null,
             snap.lairChance != null ? loc("frame.art.lair", { n: num(snap.lairChance) }) : null,
             snap.treasure.type ? loc("frame.art.treasure", { type: snap.treasure.type }) : null,
-            snap.intelligenceLabel || null,
+            snap.intelligenceLabel,
             snap.savesAs ? loc("frame.art.savesAs", snap.savesAs) : null,
           ].filter(Boolean),
         },
