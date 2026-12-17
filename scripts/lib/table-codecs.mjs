@@ -38,6 +38,7 @@ import { isRecord } from "./sheet-rows.mjs";
  * @property {string} type one of `COLUMN_TYPES`
  * @property {string[]} [choices]
  * @property {boolean} [blank] false where an empty value does not fit
+ * @property {Column[]} [items] of a `list` column: what each item holds. One item column with a blank key makes a list of plain values; two or more make each item a record of them.
  */
 
 /**
@@ -60,7 +61,7 @@ import { isRecord } from "./sheet-rows.mjs";
  * The types a table column may hold.
  * @type {readonly string[]}
  */
-export const COLUMN_TYPES = Object.freeze(["string", "integer", "number", "boolean", "choice", "json"]);
+export const COLUMN_TYPES = Object.freeze(["string", "integer", "number", "boolean", "choice", "json", "list"]);
 
 /**
  * The magnitude core gives an open band's end in a result's `range`: a band
@@ -169,22 +170,24 @@ function fieldFor(column) {
 }
 
 /**
- * Whether `value` fits `column` (`{key, label, type, choices?, blank?}`). The
+ * Whether `value` fits `column` (`{key, label, type, choices?, blank?, items?}`). The
  * ONE verdict: the write-side check and every read go through it. A missing,
- * null or empty value fits where the column's `blank` is not false. A deletion
+ * null or empty value, and an empty list, fit where the column's `blank` is not false. A `list` fits where
+ * each item fits the column's item columns (`fitsList`). A deletion
  * operator is never a value and never fits. The type test is pure; where
  * `foundry.data.fields` is loaded, the matching field's own validator must
  * agree as well (`StringField`, `NumberField`, `BooleanField`), and offline
  * the pure test stands alone. `json` is the pure test alone, and it holds
  * structure: a bare string is text that did not parse, and does not fit.
- * @param {Pick<Column, "type" | "choices" | "blank"> | null | undefined} column
+ * @param {Pick<Column, "type" | "choices" | "blank" | "items"> | null | undefined} column
  * @param {unknown} value
  * @returns {boolean}
  */
 export function fits(column, value) {
   if (isOperator(value)) return false;
-  if (isBlank(value)) return column?.blank !== false;
+  if (isBlank(value) || (column?.type === "list" && Array.isArray(value) && value.length === 0)) return column?.blank !== false;
   if (!column) return false;
+  if (column.type === "list") return fitsList(column, value);
   if (column.type === "json") return typeof value !== "string" && isJsonData(value);
   if (!fitsType(column, value)) return false;
   try {
@@ -195,7 +198,22 @@ export function fits(column, value) {
 }
 
 /**
- * The pure type test of one non-blank value against a non-`json` column.
+ * Whether a non-blank value is a list whose every item fits the column's item columns: a plain value for the one item column with a blank key, else a record that holds no key the item columns lack. A column with no item columns holds no list.
+ * @param {Pick<Column, "items">} column
+ * @param {unknown} value
+ * @returns {boolean}
+ */
+function fitsList(column, value) {
+  const items = column.items ?? [];
+  const [only] = items;
+  if (!Array.isArray(value) || !only) return false;
+  if (items.length === 1 && only.key === "") return value.every((item) => fits(only, item));
+  const keys = new Set(items.map((c) => c.key));
+  return value.every((item) => isRecord(item) && !isOperator(item) && Object.keys(item).every((key) => keys.has(key)) && items.every((c) => fits(c, item[c.key])));
+}
+
+/**
+ * The pure type test of one non-blank value against a non-`json`, non-`list` column.
  * @param {Pick<Column, "type" | "choices">} column
  * @param {unknown} value
  * @returns {boolean}
@@ -225,12 +243,14 @@ function canon(value) {
   return JSON.stringify(value ?? null);
 }
 
+/** @typedef {{key: string, label: string, type: string, choices: string[] | null, blank: boolean, items?: ColumnShape[]}} ColumnShape */
+
 /**
- * A column as its digest sees it: the five fields, defaults made explicit.
+ * A column as its digest sees it: the five fields, defaults made explicit, and a `list` column's item columns.
  * @param {Column} c
- * @returns {{key: string, label: string, type: string, choices: string[] | null, blank: boolean}}
+ * @returns {ColumnShape}
  */
-const columnShape = (c) => ({ key: c.key, label: c.label ?? "", type: c.type, choices: Array.isArray(c.choices) ? [...c.choices] : null, blank: c.blank !== false });
+const columnShape = (c) => ({ key: c.key, label: c.label ?? "", type: c.type, choices: Array.isArray(c.choices) ? [...c.choices] : null, blank: c.blank !== false, ...(c.type === "list" ? { items: (c.items ?? []).map(columnShape) } : {}) });
 
 /**
  * Whether two columns are the same column: key, label, type, choices and blank.
@@ -264,8 +284,21 @@ export function columnsDigest(columns) {
 }
 
 /**
+ * Whether a list column's item columns can be stored: at least one, none a list, and either one with a blank key or several each named, with no problem a column set has.
+ * @param {unknown} items
+ * @returns {boolean}
+ */
+function itemsStorable(items) {
+  /** @type {unknown[]} */
+  const list = Array.isArray(items) ? items : [];
+  const [only] = list;
+  if (list.length === 0 || list.some((item) => !isRecord(item) || item["type"] === "list")) return false;
+  return columnProblems(list.length === 1 && isRecord(only) && only["key"] === "" ? [{ ...only, key: "item" }] : list).length === 0;
+}
+
+/**
  * The problems a column set has, as short codes: `key` (missing, or holding a
- * dot, which would nest when an update expands it), `dupe`, `type`, `choices`.
+ * dot, which would nest when an update expands it), `dupe`, `type`, `choices`, `items` (a list's item columns cannot be stored).
  * @param {unknown[] | null | undefined} columns
  * @returns {string[]}
  */
@@ -277,12 +310,13 @@ export function columnProblems(columns) {
   for (const entry of columns ?? []) {
     /** @type {Record<string, unknown>} */
     const c = isRecord(entry) ? entry : {};
-    const { key, type, choices } = c;
+    const { key, type, choices, items } = c;
     if (typeof key !== "string" || !key || key.includes(".")) out.push("key");
     else if (seen.has(key)) out.push("dupe");
     else seen.add(key);
     if (typeof type !== "string" || !COLUMN_TYPES.includes(type)) out.push("type");
     if (type === "choice" && !(Array.isArray(choices) && choices.length && choices.every((x) => typeof x === "string"))) out.push("choices");
+    if (type === "list" && !itemsStorable(items)) out.push("items");
   }
   return out;
 }

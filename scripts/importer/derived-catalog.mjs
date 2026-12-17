@@ -3,8 +3,9 @@
  * The catalog row of every table an extraction reads and no codec was written
  * for, derived from the extraction itself (`derived-columns.mjs` reads its
  * columns): a table is stored as one typed result per row and never as one JSON
- * value per row. A table with a value no column holds (a list) stays uncoded and
- * is named in `UNCODED`. `registerDerivedCodecs` registers the codec of each,
+ * value per row. A list is one list column, a pair two integer columns. A table
+ * whose structure no row holds stays uncoded and is named in `UNCODED`.
+ * `registerDerivedCodecs` registers the codec of each,
  * after every codec written by hand, so a table with one is never derived.
  */
 import "../lib/wound-codecs.mjs";
@@ -34,7 +35,7 @@ import { keyOf, needText, rowOf, rowsOf, textOf, wordsOf } from "./derived-spec.
 /** @typedef {import("./derived-spec.mjs").Row} Row */
 
 /**
- * The tables left uncoded, as `<docId>.<tableId>`, with why: `list` a column would hold a list, `stated` the structure a row's spec states cannot be rebuilt from the row's key.
+ * The tables left uncoded, as `<docId>.<tableId>`, with why: `list` a header grid's cells would be lists, `stated` the structure a row's spec states cannot be rebuilt from the row's key.
  * @type {Map<string, "list" | "stated">}
  */
 export const UNCODED = new Map();
@@ -49,7 +50,7 @@ function adaptOf(emit, where) {
   const wrap = emit ? textOf(emit, "wrap", where) : undefined;
   const named = wrap ? [wrap] : [];
   const path = emit?.["path"] ? wordsOf(emit, "path") : named;
-  return { path, merge: emit ? (rowOf(emit, "merge") ?? null) : null, nest: {}, statics: {}, nameKey: null, keyField: null, headerCell: null };
+  return { path, merge: emit ? (rowOf(emit, "merge") ?? null) : null, nest: {}, statics: {}, pairs: [], nameKey: null, keyField: null, headerCell: null };
 }
 
 /**
@@ -59,7 +60,7 @@ function adaptOf(emit, where) {
  * @param {Collected} [into]
  * @returns {DerivedRow}
  */
-const derivedOf = (row, adapt, into) => ({ row, adapt: into ? { ...adapt, nest: into.nest, statics: into.statics } : adapt });
+const derivedOf = (row, adapt, into) => ({ row, adapt: into ? { ...adapt, nest: into.nest, statics: into.statics, pairs: into.pairs } : adapt });
 
 /**
  * The rows of a table whose columns are the page's own header words.
@@ -71,7 +72,7 @@ const derivedOf = (row, adapt, into) => ({ row, adapt: into ? { ...adapt, nest: 
 function headerRow(extraction, adapt, where) {
   const columns = rowOf(extraction, "headerColumns") ?? {};
   const cell = declared(PATTERN_TYPES, textOf(columns, "cellPattern", where) ?? "raw", where);
-  if (typeof cell !== "string" || cell === "list") throw new Uncoded("list", where);
+  if (typeof cell !== "string" || cell === "pair") throw new Uncoded("list", where);
   return derivedOf({ shape: "lines", columns: [] }, { ...adapt, headerCell: cell });
 }
 
@@ -103,7 +104,7 @@ function overColumns(into, extraction, emit, where) {
  */
 function keyedRow(into, emit, rows, where) {
   const keyField = needText(emit, "keyField", where);
-  return { shape: "gridRows", keyField, columns: specsOf(into, [[keyField, keyTypeOf(rows)]]) };
+  return { shape: "gridRows", keyField, columns: specsOf(into, [[keyField, keyTypeOf(rows)]]), ...into.listItems() };
 }
 
 /**
@@ -126,8 +127,8 @@ function gridRow(extraction, emit, adapt, where) {
     const row = keyedRow(into, emit, rowsOf(extraction, "rows"), where);
     return derivedOf(row, { ...adapt, keyField: needText(emit, "keyField", where) }, into);
   }
-  if (byLabel) return derivedOf({ shape: "gridRows", keyField: "nameKey", columns: specsOf(into, [["nameKey", "string"]]) }, { ...adapt, keyField: "nameKey", nameKey: "nameKey" }, into);
-  return derivedOf({ shape: "lines", columns: specsOf(into) }, adapt, into);
+  if (byLabel) return derivedOf({ shape: "gridRows", keyField: "nameKey", columns: specsOf(into, [["nameKey", "string"]]), ...into.listItems() }, { ...adapt, keyField: "nameKey", nameKey: "nameKey" }, into);
+  return derivedOf({ shape: "lines", columns: specsOf(into), ...into.listItems() }, adapt, into);
 }
 
 /**
@@ -143,11 +144,11 @@ function proseRow(extraction, emit, adapt, where) {
   const blocks = rowsOf(extraction, "valueBlocks");
   if (blocks.length === 0) {
     valueColumns(into, rowsOf(extraction, "values"), where);
-    return derivedOf({ shape: "record", columns: specsOf(into) }, adapt, into);
+    return derivedOf({ shape: "record", columns: specsOf(into), ...into.listItems() }, adapt, into);
   }
   for (const block of blocks) valueColumns(into, rowsOf(block, "values"), where);
   const first = emit?.["path"] ? wordsOf(emit, "path")[0] : undefined;
-  return derivedOf({ shape: "records", columns: specsOf(into) }, { ...adapt, path: first === undefined ? [] : [first], merge: null }, into);
+  return derivedOf({ shape: "records", columns: specsOf(into), ...into.listItems() }, { ...adapt, path: first === undefined ? [] : [first], merge: null }, into);
 }
 
 /**
@@ -164,10 +165,10 @@ function pairsRow(extraction, emit, adapt, where) {
   if (emit && textOf(emit, "container", where)) {
     return derivedOf(keyedRow(into, emit, rowsOf(extraction, "rows"), where), { ...adapt, keyField: needText(emit, "keyField", where) }, into);
   }
-  if (!bare) return derivedOf({ shape: "records", columns: specsOf(into) }, adapt, into);
+  if (!bare) return derivedOf({ shape: "records", columns: specsOf(into), ...into.listItems() }, adapt, into);
   const [type = "integer"] = into.columns.values();
   if (type === "boolean") throw new Error(`derived catalog: ${where} is one true or false figure, which has no stored form`);
-  return derivedOf({ shape: "scalar", type }, adapt, into);
+  return derivedOf({ shape: "scalar", type: typeof type === "string" ? type : "list", ...into.listItems() }, adapt, into);
 }
 
 /**

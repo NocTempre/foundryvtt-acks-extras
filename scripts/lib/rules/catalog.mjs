@@ -20,6 +20,7 @@ import {
   gridCodec,
   gridRowsCodec,
   humanize,
+  itemColumn,
   jsonListCodec,
   jsonMapCodec,
   ladderCodec,
@@ -78,19 +79,19 @@ import weather from "./catalog/weather.mjs";
 /** @typedef {import("../table-codecs.mjs").Column} Column */
 /** @typedef {import("../table-shapes.mjs").BandSpec} BandSpec */
 
-/** @typedef {"string" | "integer" | "number" | "boolean" | "json" | "choice"} ColumnType */
+/** @typedef {"string" | "integer" | "number" | "boolean" | "json" | "choice" | "list"} ColumnType */
 
-/** @typedef {`${string}:${ColumnType}` | `$${string}`} ColumnSpec a column as `key:type`, or `$name` for the columns a code list yields */
+/** @typedef {`${string}:${ColumnType}` | `${string}`} ColumnSpec a column as `key:type` (the key blank for the one item column of a list of plain values), or `$name` for the columns a code list yields */
 
 /**
  * How a band list's bands are written: `text` the band field whose string is the result's words, `humanText` one whose key is made readable, `textKey` the field the words are read back into.
  * @typedef {{text?: string, humanText?: string, textKey?: string, cols?: string[], nullOpen?: boolean}} BandRow
  */
 
-/** @typedef {{choices?: Record<string, string | string[]>, later?: string[], each?: string}} RowBase `choices` per choice column: its keys, or `$name` for a code list; `each` names a code list the `*` of the table id takes in turn */
+/** @typedef {{choices?: Record<string, string | string[]>, items?: Record<string, ColumnSpec[]>, later?: string[], each?: string}} RowBase `choices` per choice column: its keys, or `$name` for a code list; `items` per list column: the columns each item holds; `each` names a code list the `*` of the table id takes in turn */
 
 /** @typedef {RowBase & {shape: "figure", type: "string" | "integer" | "number"}} FigureRow */
-/** @typedef {RowBase & {shape: "scalar", type: "string" | "integer" | "number"}} ScalarRow */
+/** @typedef {RowBase & {shape: "scalar", type: "string" | "integer" | "number" | "list"}} ScalarRow */
 /** @typedef {RowBase & {shape: "record", columns: ColumnSpec[], nullBlank?: boolean}} RecordRow */
 /** @typedef {RowBase & {shape: "records", columns: ColumnSpec[], wrap?: string, nullBlank?: boolean, bare?: string}} RecordsRow */
 /** @typedef {RowBase & {shape: "rows", columns: ColumnSpec[], optional?: string[]}} RowsRow */
@@ -142,24 +143,37 @@ function listNamed(lists, name) {
  * The columns of a table's `ColumnSpec`s, a `$name` expanded in place.
  * @param {string[] | undefined} specs
  * @param {Record<string, string | string[]> | undefined} choices
+ * @param {Record<string, ColumnSpec[]> | undefined} [items] the item columns of each list column
  * @returns {Column[]}
  */
-function columnsOf(specs, choices) {
+function columnsOf(specs, choices, items) {
   /** @type {Column[]} */
   const out = [];
   for (const spec of specs ?? []) {
     if (spec.startsWith("$")) {
       const make = VOCAB.columns[spec.slice(1)];
       if (!make) throw new Error(`catalog: no column list "${spec}"`);
-      out.push(...columnsOf(make(), choices));
+      out.push(...columnsOf(make(), choices, items));
       continue;
     }
     const [key = "", type = ""] = spec.split(":", 2);
     const kept = choices?.[key];
     const keys = typeof kept === "string" ? listNamed(VOCAB.lists, kept) : kept;
-    out.push(col(key, /** @type {ColumnType} */ (type), type === "choice" ? keys : undefined));
+    out.push(col(key, /** @type {ColumnType} */ (type), type === "choice" ? keys : undefined, type === "list" ? itemColumnsOf(items?.[key]) : undefined));
   }
   return out;
+}
+
+/**
+ * The item columns of a list column.
+ * @param {ColumnSpec[] | undefined} specs
+ * @returns {Column[]}
+ */
+function itemColumnsOf(specs) {
+  return (specs ?? []).map((spec) => {
+    const [key = "", type = ""] = spec.split(":", 2);
+    return itemColumn(key, /** @type {ColumnType} */ (type));
+  });
 }
 
 /**
@@ -196,15 +210,15 @@ const bareOf = (key) => (key === undefined ? {} : { encode: (value) => ({ [key]:
  */
 const SHAPES = {
   figure: (id, row) => figureCodec(id, row.type),
-  scalar: (id, row) => scalarCodec(id, row.type),
-  record: (id, row) => recordCodec(id, { columns: columnsOf(row.columns, row.choices), nullBlank: row.nullBlank ?? false }),
-  records: (id, row) => recordsCodec(id, { columns: columnsOf(row.columns, row.choices), wrap: row.wrap ?? null, nullBlank: row.nullBlank ?? false, ...bareOf(row.bare) }),
-  rows: (id, row) => nullRowsCodec(id, columnsOf(row.columns, row.choices), row.optional),
-  gridRows: (id, row) => gridRowsCodec(id, row.keyField, columnsOf(row.columns, row.choices), row.nullKeys),
-  bands: (id, row) => bandListCodec(id, { band: bandOf(row.band), columns: columnsOf(row.columns, row.choices), wrap: row.wrap ?? null }),
-  grid: (id, row) => gridCodec(id, { band: bandOf(row.band), columns: columnsOf(row.columns, row.choices), ownDie: row.ownDie ?? false }),
-  lines: (id, row) => linesCodec(id, columnsOf(row.columns, row.choices)),
-  ladder: (id, row) => ladderCodec(id, columnsOf(row.columns, row.choices), row.optional),
+  scalar: (id, row) => scalarCodec(id, row.type, row.type === "list" ? itemColumnsOf(row.items?.["value"]) : undefined),
+  record: (id, row) => recordCodec(id, { columns: columnsOf(row.columns, row.choices, row.items), nullBlank: row.nullBlank ?? false }),
+  records: (id, row) => recordsCodec(id, { columns: columnsOf(row.columns, row.choices, row.items), wrap: row.wrap ?? null, nullBlank: row.nullBlank ?? false, ...bareOf(row.bare) }),
+  rows: (id, row) => nullRowsCodec(id, columnsOf(row.columns, row.choices, row.items), row.optional),
+  gridRows: (id, row) => gridRowsCodec(id, row.keyField, columnsOf(row.columns, row.choices, row.items), row.nullKeys),
+  bands: (id, row) => bandListCodec(id, { band: bandOf(row.band), columns: columnsOf(row.columns, row.choices, row.items), wrap: row.wrap ?? null }),
+  grid: (id, row) => gridCodec(id, { band: bandOf(row.band), columns: columnsOf(row.columns, row.choices, row.items), ownDie: row.ownDie ?? false }),
+  lines: (id, row) => linesCodec(id, columnsOf(row.columns, row.choices, row.items)),
+  ladder: (id, row) => ladderCodec(id, columnsOf(row.columns, row.choices, row.items), row.optional),
   lists: (id) => listsCodec(id),
   jsonMap: (id) => jsonMapCodec(id),
   jsonList: (id) => jsonListCodec(id),

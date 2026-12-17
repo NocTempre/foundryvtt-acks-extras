@@ -9,9 +9,15 @@ import { getPath } from "../lib/dotted-path.mjs";
 
 /**
  * What a value an extraction reads is: a scalar, a record of named fields
- * (`{min: "integer"}`), or `"list"`, which no column holds.
- * @typedef {"string" | "integer" | "number" | "boolean" | "list" | {[field: string]: ValueType}} ValueType
+ * (`{min: "integer"}`), `"pair"` (a low and a high figure read as `[low, high]`,
+ * stored as two integer columns), or a list of one item type (`["string"]`, or
+ * a list of records `[{min: "integer"}]`; an item holds no list).
+ * @typedef {ItemScalar | "pair" | ListType | {[field: string]: ValueType}} ValueType
  */
+
+/** @typedef {"string" | "integer" | "number" | "boolean"} ItemScalar */
+
+/** @typedef {[ItemScalar | {[field: string]: ItemScalar}]} ListType a list of one item type */
 
 /** The type each cell pattern (`applyCellPattern`) reads, by name; a pattern not named here has no declared type. */
 export const PATTERN_TYPES = Object.freeze(/** @type {Record<string, ValueType>} */ ({
@@ -24,7 +30,7 @@ export const PATTERN_TYPES = Object.freeze(/** @type {Record<string, ValueType>}
   labelText: { label: "string" }, labelInt: { label: "integer" }, parenthetical: { note: "string" },
   gpRate: { min: "number", max: "number", per: "string" }, gpPerUnit: { wage: "number", wageUnit: "string" },
   leaderStats: { ac: "integer", armour: "string", hd: "string", hp: "integer", die: "string", dmg: "integer" },
-  refListLower: "list", wordList: "list", signedList: "list", ageBand: "list",
+  refListLower: ["string"], wordList: ["string"], signedList: ["integer"], ageBand: "pair",
 }));
 
 /** The type each `proseValues` take (`takeProse`, `rowTake`) reads, by name; a take not named here has no declared type. */
@@ -36,7 +42,9 @@ export const TAKE_TYPES = Object.freeze(/** @type {Record<string, ValueType>} */
   gpRange: { min: "integer", max: "integer" }, patronym: { male: "string", female: "string" },
   // quantity-shape-ok: the take named quantity reads a figure off a page into its own record, and is no item's system.quantity
   quantity: { value: "integer", atLeast: "boolean", per: "string" },
-  band: "list", pct2: "list", bandEdges: "list", nounList: "list", commaList: "list", colorList: "list", sizeList: "list", runins: "list", ratio: "list",
+  band: "pair", pct2: ["integer"], ratio: ["integer"],
+  bandEdges: [{ min: "integer", max: "integer" }], runins: [{ label: "string", text: "string" }],
+  nounList: ["string"], commaList: ["string"], colorList: ["string"], sizeList: ["string"],
 }));
 
 /**

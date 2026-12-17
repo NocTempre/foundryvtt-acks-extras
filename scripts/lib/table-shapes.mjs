@@ -71,11 +71,20 @@ export const TABLE_COLUMN_PREFIX = `${LANG_PREFIX}.tableColumn`;
 /**
  * A codec column whose label is the lang key of its own key.
  * @param {string} key
- * @param {"string"|"integer"|"number"|"boolean"|"choice"|"json"} type
+ * @param {"string"|"integer"|"number"|"boolean"|"choice"|"json"|"list"} type
  * @param {string[]} [choices] for a `choice` column
+ * @param {Column[]} [items] for a `list` column: what each item holds
  * @returns {Column}
  */
-export const col = (key, type, choices) => ({ key, label: `${TABLE_COLUMN_PREFIX}.${key}`, type, ...(choices ? { choices: [...choices] } : {}), blank: true });
+export const col = (key, type, choices, items) => ({ key, label: `${TABLE_COLUMN_PREFIX}.${key}`, type, ...(choices ? { choices: [...choices] } : {}), ...(items ? { items: items.map((item) => ({ ...item })) } : {}), blank: true });
+
+/**
+ * One item column of a list column: a blank key is the one column of a list of plain values and carries no label.
+ * @param {string} key
+ * @param {"string"|"integer"|"number"|"boolean"|"choice"|"json"|"list"} type
+ * @returns {Column}
+ */
+export const itemColumn = (key, type) => (key === "" ? { key, type, blank: true } : col(key, type));
 
 /**
  * "classPercentages" → "Class Percentages"; digits keep their place.
@@ -573,13 +582,14 @@ export function listsCodec(tableId) {
 /**
  * Keyed rows holding one figure each, in the column `value`; not rolled.
  * @param {string} tableId
- * @param {"string"|"integer"|"number"} type
+ * @param {"string"|"integer"|"number"|"list"} type
+ * @param {Column[]} [items] the item columns of a `list` figure
  * @returns {TableCodec}
  */
-export function scalarCodec(tableId, type) {
+export function scalarCodec(tableId, type, items) {
   const name = tableName(tableId);
   return {
-    columns: [col("value", type)],
+    columns: [col("value", type, undefined, items)],
     rolled: false,
     /** @param {unknown} table */
     toDocs(table) {
