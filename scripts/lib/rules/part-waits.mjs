@@ -4,7 +4,8 @@
  * an outline, the loads it starts, and the coalesced redraw of the parts a
  * landing fills (`RulesMixin` owns the window; this owns the waiting). A part
  * learns the documents it waits on from its own build: a build that was refused
- * a pending table, or that read one, is an outline (`census`). Foundry-free: the
+ * a pending table, or that read one, is an outline (`census`); the window learns
+ * those its element binders read the same way (`bind`). Foundry-free: the
  * window hands in what it reads and the one call that draws.
  */
 import { MODULE_ID } from "../constants.mjs";
@@ -25,6 +26,9 @@ const FAILED_TEMPLATE = `modules/${MODULE_ID}/templates/lib/rules-failed-part.hb
 
 /** The class on the root of a part drawn as the not-imported line, which its template gives it. */
 const FAILED_CLASS = "acks-extras-rules-failed";
+
+/** The key under which the waits a window's element binders discovered are kept: no part has this id. */
+const WINDOW_WAITS = "\0window";
 
 /** @typedef {import("./rule-set.mjs").RulePart} RulePart */
 /** @typedef {{set: RulePart, docIds: string[]}} RulesUnloaded */
@@ -106,6 +110,12 @@ export class PartWaits {
    * @type {Set<string>}
    */
   #landed = new Set();
+
+  /**
+   * The waits a window's element binders discovered, whose landing redraws the whole window.
+   * @type {Set<RulePart>}
+   */
+  #whole = new Set();
 
   /** Whether a write of a held document is owed a redraw of the whole window. */
   #rewrite = false;
@@ -276,13 +286,73 @@ export class PartWaits {
     const part = this.#descriptors[partId];
     if (!part) return;
     this.#swap(part);
-    const waits = docs.map((docId) => {
-      const held = this.#byDoc.get(docId) ?? RuleSet.of([docId]);
-      this.#byDoc.set(docId, held);
-      return held;
-    });
+    const waits = docs.map((docId) => this.#waitFor(docId));
     this.#discovered.set(partId, waits);
     for (const wait of waits) this.#fetch(wait, true);
+  }
+
+  /**
+   * Run an element binder that awaits (a render hook) and answer for the tables it read pending: a `TableNotInHand` it throws is caught, and each document it read or was refused becomes a wait of the whole window, loaded now, that redraws the window when it lands. Any other error propagates.
+   * @param {() => unknown} run
+   * @returns {Promise<boolean>} whether the binder was refused, and so did not finish
+   */
+  async bind(run) {
+    const mark = readMark();
+    /** @type {string | null} */
+    let refused = null;
+    try {
+      await run();
+    } catch (error) {
+      if (!isNotInHand(error)) throw error;
+      refused = error.docId;
+    }
+    this.#awaitWindow(mark, refused);
+    return refused !== null;
+  }
+
+  /**
+   * `bind` for a binder that does not await (a listener attach).
+   * @param {() => void} run
+   */
+  bindNow(run) {
+    const mark = readMark();
+    /** @type {string | null} */
+    let refused = null;
+    try {
+      run();
+    } catch (error) {
+      if (!isNotInHand(error)) throw error;
+      refused = error.docId;
+    }
+    this.#awaitWindow(mark, refused);
+  }
+
+  /**
+   * Make a whole-window wait of each document a binder read pending since `mark`, or was refused: a document whose load already ended is not waited for again.
+   * @param {number} mark
+   * @param {string | null} refused the document a `TableNotInHand` named
+   */
+  #awaitWindow(mark, refused) {
+    const read = readsSince(mark);
+    const docs = refused === null ? read.filter((docId) => !this.#landed.has(docId)) : [...new Set([...read, refused])];
+    if (docs.length === 0) return;
+    const waits = docs.map((docId) => this.#waitFor(docId));
+    this.#discovered.set(WINDOW_WAITS, [...new Set([...(this.#discovered.get(WINDOW_WAITS) ?? []), ...waits])]);
+    for (const wait of waits) {
+      this.#whole.add(wait);
+      this.#fetch(wait, true);
+    }
+  }
+
+  /**
+   * The one wait for `docId`.
+   * @param {string} docId
+   * @returns {RuleSet}
+   */
+  #waitFor(docId) {
+    const held = this.#byDoc.get(docId) ?? RuleSet.of([docId]);
+    this.#byDoc.set(docId, held);
+    return held;
   }
 
   /**
@@ -331,6 +401,7 @@ export class PartWaits {
     this.#timer = null;
     this.#shown.clear();
     this.#discovered.clear();
+    this.#whole.clear();
     this.#landed.clear();
     this.#rewrite = false;
     this.#descriptors = {};
@@ -347,6 +418,7 @@ export class PartWaits {
     void wait.load().then(() => {
       this.#awaiting.delete(wait);
       for (const docId of wait.docs) this.#landed.add(docId);
+      if (this.#whole.delete(wait)) this.#rewrite = true;
       this.#soon();
     });
   }

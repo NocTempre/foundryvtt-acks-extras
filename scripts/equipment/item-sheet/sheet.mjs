@@ -54,7 +54,7 @@ import { mayWriteCeremony, readItemState, resetItemDamage, setItemImplementLevel
 import { notifyGuidance } from "../../lib/notify.mjs";
 import { RulesMixin } from "../../lib/rules/rules-mixin.mjs";
 import { RenderMemo } from "../../lib/rules/render-memo.mjs";
-import { peeking } from "../../lib/tables.mjs";
+import { isNotInHand, peeking } from "../../lib/tables.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
@@ -413,6 +413,7 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(RulesMixin(Ha
       try {
         step();
       } catch (error) {
+        if (isNotInHand(error)) continue;
         console.error(`${MODULE_ID} | item sheet: ${what} failed`, error);
       }
     }

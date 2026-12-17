@@ -24,7 +24,7 @@ import { MODE_TEMPLATES, TAB_IDS, buildFrameView, framePartIds, frameTabs } from
 import { drawPlate } from "./plate.mjs";
 import { attachPlanNotes } from "./turn-plan.mjs";
 import { travelOf } from "./travel.mjs";
-import { peeking } from "../lib/tables.mjs";
+import { isNotInHand, peeking } from "../lib/tables.mjs";
 import { acksCompatStubs } from "../lib/actor-compat.mjs";
 import { refuseGoods } from "../lib/bundles.mjs";
 import { moveBandIntoHeader } from "../lib/header-band.mjs";
@@ -619,6 +619,7 @@ export class PartySheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
       try {
         step();
       } catch (error) {
+        if (isNotInHand(error)) continue;
         console.error(`${MODULE_ID} | party sheet: ${what} failed`, error);
       }
     }

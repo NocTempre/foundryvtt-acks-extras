@@ -10,7 +10,9 @@
  * most-derived prepare, configure, listener and render methods: a part whose
  * build was refused a pending table, or read one, draws as a greyed outline
  * (`rules-pending-part.hbs`, inert), its documents load, and it fills alone when
- * they land. A window declares `static RULE_PARTS` (`{partId: [loadable]}`, or
+ * they land. A table the window's own render, first-render or listener methods
+ * read pending (or are refused) makes the whole window wait on it: the refusal
+ * is caught there, the window is `busy`, and it redraws when the load lands. A window declares `static RULE_PARTS` (`{partId: [loadable]}`, or
  * `_ruleParts()` where it depends on state) only for a wait that is not a
  * table, and builds such a part in `_prepareRulesPart(partId, context)`, which
  * runs once the part is not an outline. A part whose build throws
@@ -122,7 +124,7 @@ export function RulesMixin(Base) {
     }));
 
     /**
-     * The first-render arguments held back while the window is only outlines.
+     * The first-render arguments held back while the window is only outlines, or its first render was refused; the next render that draws a real part runs it.
      * @type {{context: foundry.applications.api.ApplicationV2.RenderContext, options: RulesRenderOptions} | null}
      */
     #deferred = null;
@@ -151,7 +153,10 @@ export function RulesMixin(Base) {
        * @param {RulesRenderOptions} options
        */
       this._attachPartListeners = (partId, element, options) => {
-        if (!isOutline(element) && !isFailed(element)) _attachPartListeners.call(this, partId, element, options);
+        if (isOutline(element) || isFailed(element)) return;
+        waits.bindNow(() => {
+          _attachPartListeners.call(this, partId, element, options);
+        });
       };
       /**
        * @param {foundry.applications.api.ApplicationV2.RenderContext} context
@@ -159,8 +164,8 @@ export function RulesMixin(Base) {
        */
       this._onFirstRender = async (context, options) => {
         waits.watch();
-        if (waits.drawsReal(options.parts)) await _onFirstRender.call(this, context, options);
-        else this.#deferred = { context, options };
+        const refused = waits.drawsReal(options.parts) && await waits.bind(() => _onFirstRender.call(this, context, options));
+        if (refused || !waits.drawsReal(options.parts)) this.#deferred = { context, options };
       };
       /**
        * @param {RulesContext} context
@@ -170,8 +175,8 @@ export function RulesMixin(Base) {
         if (!waits.mark(options.parts)) return;
         const held = this.#deferred;
         this.#deferred = null;
-        if (held) await _onFirstRender.call(this, held.context, held.options);
-        await _onRender.call(this, context, options);
+        if (held && await waits.bind(() => _onFirstRender.call(this, held.context, held.options))) this.#deferred = held;
+        await waits.bind(() => _onRender.call(this, context, options));
       };
       return waits;
     }
