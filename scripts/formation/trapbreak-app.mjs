@@ -263,14 +263,13 @@ export default class TrapbreakApp extends WatchMixin(RulesMixin(HandlebarsApplic
    */
   async _prepareRulesPart(partId, context) {
     if (partFailed(this._ruleParts()[partId], context)) return Object.assign(context, { partNotImported: context.rulesNotImported });
-    return Object.assign(context, await this._rulesShared(this.#figures, () => this.#readFigures()));
+    return Object.assign(context, await this._rulesShared(this.#figures, () => this.readFigures()));
   }
 
   /**
    * What the body and the footer draw: the targets in reach, the throw and the gate, read from the party's tables.
-   * @returns {Promise<Record<string, unknown>>}
    */
-  async #readFigures() {
+  async readFigures() {
     const formation = this.formation;
     const actor = this.actor;
     const isGM = judgeDeclares();

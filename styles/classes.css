@@ -77,15 +77,15 @@
   padding-right: 0.25em;
 }
 
-.acks-extras-classes-body:not(:has(> .tab.active)) {
-  display: none;
-}
-
 .acks-extras-classes-body {
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
   padding-right: 0.25em;
+}
+
+.acks-extras-classes-body:not(:has(> .tab.active)) {
+  display: none;
 }
 
 /* Every instruction on these sheets is a sentence, not a table's footnote:
