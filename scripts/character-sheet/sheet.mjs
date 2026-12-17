@@ -74,8 +74,6 @@ import { openLevelUp, rerollHitPoints, rerollRefusal } from "../classes/levelup.
 import { hitPointAuditText } from "../classes/hitpoints.mjs";
 import { reopenChargen } from "../classes/reopen-chargen.mjs";
 import { openLegacy } from "../classes/legacy.mjs";
-import { ensureExperienceTables } from "../classes/xp-bonus.mjs";
-import { isZeroLevel } from "../classes/zero-level.mjs";
 import { BANDS_TABLE, ensureSizeTables } from "../monsters/sizes.mjs";
 import { setActorPath } from "../classes/paths.mjs";
 import { electDamageBonus } from "../classes/apply.mjs";
@@ -100,7 +98,6 @@ import { spellSourcesReady } from "../lib/spell-sources.mjs";
 import { mountOf, ride } from "../lib/mount.mjs";
 import { ITEM_TYPE, ACTOR_TYPE } from "../lib/vocab.mjs";
 import { reachStripFor, pressStripSave } from "../lib/item-run-strip.mjs";
-import { ensureEquipmentTables } from "../equipment/tables.mjs";
 import { bindItemRunRows, openItemRunCard, pressItemRun } from "../lib/item-run-row-view.mjs";
 import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 
@@ -338,14 +335,13 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
   /** @override */
   async _prepareContext(options) {
     // The homeland tags and the Abilities tab's homeland line read the homeland the actor stores, so the people document is not loaded here.
-    // The class tab's experience note and 0th-level threshold, and the vitals' size bands, read tables the first frame is built from.
+    // The class tab's experience note and 0th-level threshold read the figures the keeper stores; the vitals' size bands are read from their table, which the first frame is built from.
+    // The equipment tables are read through the stored gear rules (`equipment/gear-rules-figure.mjs`), so the sheet loads none of them.
     // The Rolls tab's throws and the healing rate read the formation and survival documents, which the sheet loads as an explanation.
     // The wounds section reads the wounds document where a wound is listed, so a sheet with none loads nothing; the escape rows are drawn without figures.
     await Promise.all([
       characterSheetSets.frame.load(),
       woundEffects(this.actor).length ? characterSheetSets.wounds.load() : null,
-      ensureEquipmentTables(),
-      ensureExperienceTables(isZeroLevel(this.actor) ? ["keyAttributeXp", "zeroLevelXp"] : ["keyAttributeXp"]),
       ensureSizeTables([BANDS_TABLE]),
     ]);
     const context = await super._prepareContext(options);
@@ -364,7 +360,8 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     let loadout;
     try {
       loadout = getLoadout(actor);
-    } catch {
+    } catch (error) {
+      if (/** @type {{name?: unknown}} */ (error).name === "TableNotInHand") throw error;
       loadout = undefined;
     }
     const snap = snapshotFrame(actor, { loadout });
@@ -399,7 +396,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     const followReads = serviceReads();
     const followNodes = serviceNodes(actor, followReads);
     // The wage line, the service panel and the followers' bill read the wage and troop tables: a hireling's sheet, and an employer's with a roster or a unit, load them first.
-    if (inService(actor) || followNodes.length) await henchmenSets.pay.load();
+    if (inService(actor) || followNodes.length > 1) await henchmenSets.pay.load();
     if (tabs.service) panels.service = buildServicePanel(actor, { pins: snap.pins });
     panels.followers = await buildFollowersTab(actor, { view: this.#ui.followersView, nodes: followNodes, reads: followReads });
     if (panels.followers.showChart) panels.followers.orgChart = await serviceChartContext(actor, followNodes, this, { isGM: gm });

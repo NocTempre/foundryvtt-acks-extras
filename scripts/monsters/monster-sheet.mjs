@@ -58,7 +58,6 @@ import { buildEquipmentTab, GEAR_TAB_TEMPLATES } from "../equipment/gear-tab.mjs
 import { GEAR_TAB_ACTIONS, GEAR_TAB_VIEW_ACTIONS, bindGearTab, dropOnGearTab, gearWatchList, notePileReach, openPilesOf, pinDroppedPlace } from "../equipment/gear-tab-actions.mjs";
 import { PicksMixin } from "../lib/picks.mjs";
 import { WatchMixin } from "../lib/watch-mixin.mjs";
-import { ensureEquipmentTables } from "../equipment/tables.mjs";
 import { rollById as itemRollById } from "../equipment/item-sheet/rolls.mjs";
 
 const T = `modules/${MODULE_ID}/templates/monsters`;
@@ -282,8 +281,6 @@ export function createFullMonsterSheet(Base) {
 
     /** @override */
     async _prepareContext(options) {
-      // The Inventory tab's rows read the equipment tables (its weapon-set costs and the figures a draw is weighed by).
-      await ensureEquipmentTables();
       // An animal's Trained-for select reads the monsters document's role list.
       if (this.#animalData) await trainingSet.load();
       let context = await super._prepareContext(options);

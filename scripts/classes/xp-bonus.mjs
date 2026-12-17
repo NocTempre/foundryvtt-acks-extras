@@ -14,7 +14,7 @@
  * `xpBonusForAsync` computes from the tables, for the caller that writes on its
  * answer.
  */
-import { ensure, getDoc, hasDoc, expectTables, bracketRow } from "../lib/tables.mjs";
+import { getDoc, hasDoc, expectTables, bracketRow } from "../lib/tables.mjs";
 import { ATTRIBUTES } from "../lib/vocab.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import { classForActor, classForActorAsync } from "./registry.mjs";
@@ -33,15 +33,6 @@ export const XP_BONUS_TYPES = Object.freeze(["character", "monster"]);
 export function registerXpBonusExpectations() {
   expectTables(EXPERIENCE_DOC, ["keyAttributeXp", "reserveRate", "funeralRate", "bankFee", "zeroLevelXp", "implicitSlots"]);
 }
-
-/**
- * Load tables of the experience document. Never rejects. The readers below
- * read what is held and start no load; the character sheet's prepare is the one
- * caller left.
- * @param {string[]} tableIds
- * @returns {Promise<void>}
- */
-export const ensureExperienceTables = (tableIds) => ensure(EXPERIENCE_DOC, tableIds);
 
 /** The imported band rows, or null where no book has been read; read where the document is in hand. */
 export function keyAttributeRows() {
