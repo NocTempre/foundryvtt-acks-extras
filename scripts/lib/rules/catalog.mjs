@@ -30,7 +30,8 @@ import {
   recordsCodec,
   scalarCodec,
 } from "../table-shapes.mjs";
-import { ACCESS_COSTS } from "../vocab.mjs";
+import { ACCESS_COSTS, isOpenVocab, SELECTION_VOCAB_BY_ABILITY } from "../vocab.mjs";
+import acksSelectionVocab from "./catalog/acks.selectionVocab.mjs";
 import availability from "./catalog/availability.mjs";
 import capacity from "./catalog/capacity.mjs";
 import cityTravel from "./catalog/cityTravel.mjs";
@@ -115,6 +116,7 @@ const VOCAB = {
   /** @type {Record<string, () => string[]>} */
   lists: {
     accessCosts: () => Object.keys(ACCESS_COSTS),
+    openFamilies: () => Object.entries(SELECTION_VOCAB_BY_ABILITY).filter(([, vocab]) => isOpenVocab(vocab)).map(([family]) => family),
     monsterTerrains: () => Object.values(MONSTER_RAW_KEYS),
   },
 };
@@ -248,6 +250,6 @@ function idsOf(key, each) {
 /** The catalog of this module's rules documents. */
 export const tableCatalog = new TableCatalog();
 
-for (const file of [availability, capacity, cityTravel, conditions, construction, defenses, delveEncounters, demand, disguise, encounters, equipment, experience, flight, followers, foraging, formation, gearAccess, harvest, light, magicItemTables, mercantile, monsters, morale, people, searching, senses, settlement, slavery, survival, throws, travel, treasure, voyages, wages, wearSlots, weather]) {
+for (const file of [acksSelectionVocab, availability, capacity, cityTravel, conditions, construction, defenses, delveEncounters, demand, disguise, encounters, equipment, experience, flight, followers, foraging, formation, gearAccess, harvest, light, magicItemTables, mercantile, monsters, morale, people, searching, senses, settlement, slavery, survival, throws, travel, treasure, voyages, wages, wearSlots, weather]) {
   tableCatalog.add(file);
 }
