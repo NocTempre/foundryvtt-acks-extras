@@ -9,7 +9,6 @@
 import { acksExtras } from "../namespace.mjs";
 import * as services from "../lib/services.mjs";
 import { expectTables } from "../lib/tables.mjs";
-import { whenInHand } from "../lib/rules/rule-set.mjs";
 import { MAGIC_ITEM_DOC, MAGIC_ITEM_ROLL_CONTRACT } from "./constants.mjs";
 import { rollMagicItem, starts } from "./roll-service.mjs";
 import { rollAndPost } from "./chat-card.mjs";
@@ -18,8 +17,8 @@ import { magicItemSets } from "./rules.mjs";
 
 Hooks.once("init", () => {
   services.register(MAGIC_ITEM_ROLL_CONTRACT, { roll: rollMagicItem });
-  // apiVersion: bumped on additive changes; a removal is a new major. `starts` answers null until the roll's tables are in hand.
-  acksExtras.magicItems = { apiVersion: 3, roll: rollMagicItem, starts: whenInHand(magicItemSets.roll, starts), rollAndPost, openRoller };
+  // apiVersion: bumped on additive changes; a removal is a new major. `starts` loads the roll's tables and answers a promise, null where they did not load.
+  acksExtras.magicItems = { apiVersion: 4, roll: rollMagicItem, ...magicItemSets.roll.api({ starts }), rollAndPost, openRoller };
 });
 
 Hooks.once("setup", () => {

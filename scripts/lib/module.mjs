@@ -33,7 +33,7 @@ import { elementOf, isPrimaryGM, primaryGMSettled } from "./util.mjs";
 import { registerUiPresetSettings, promptUiPreset, effectiveLook, refreshSheetDefaults } from "./ui-preset.mjs";
 import { declareLibraryIndexFields } from "./library.mjs";
 import REFUSING_DOCS from "./rules/refusing-docs.mjs";
-import { RuleSet, ruleSets, whenInHand } from "./rules/rule-set.mjs";
+import { RuleSet, ruleSets } from "./rules/rule-set.mjs";
 import { RulesMixin } from "./rules/rules-mixin.mjs";
 import { StoredFigure } from "./rules/stored-figure.mjs";
 import { figureKeeper } from "./rules/figure-keeper.mjs";
@@ -201,7 +201,7 @@ const FOLLOWER_SHEET_KEY = `${MODULE_ID}.FollowerCardSheet`;
 /** The library's own implementation of its API surface. */
 const localImpl = Object.freeze({
   // Rises whenever the surface below changes shape; a consumer gates on it.
-  apiVersion: 121,
+  apiVersion: 122,
   vocab,
   fields,
   /**
@@ -234,15 +234,15 @@ const localImpl = Object.freeze({
   /**
    * The seams that load rules tables at an update's entry (lib/rules/):
    * `RuleSet` (a feature's rules documents: `load`, `inHand`, `command(fn,
-   * {refuse})`, `actions(map)`), `ruleSets(definitions)` (a `rule-sets.mjs`
+   * {refuse})`, `actions(map)`, `api(namespace)` for the members of a public
+   * namespace that read a table), `ruleSets(definitions)` (a `rule-sets.mjs`
    * made into sets), `RulesMixin(Base)` (a window that loads its sets when it
-   * opens and writes nothing) and `whenInHand(set, fn)` (a synchronous export
-   * that answers `null` until its set is in hand), `StoredFigure` (the base
+   * opens and writes nothing), `StoredFigure` (the base
    * of a figure an object stores, recomputed when a table is written) and
    * `figureKeeper` (the one keeper: `register(figure)`, `run(figureId)`,
    * `marks()`, `catchUp()`).
    */
-  rules: { RuleSet, ruleSets, RulesMixin, whenInHand, StoredFigure, figureKeeper },
+  rules: { RuleSet, ruleSets, RulesMixin, StoredFigure, figureKeeper },
   /**
    * The codec registry of imported rules tables held in the rules compendium, and
    * the column, digest and re-import helpers (table-codecs.mjs). Foundry-free.
@@ -726,9 +726,9 @@ const localImpl = Object.freeze({
    * from, and what a creature's conditions do to an attack (`attackMath`, both
    * sides), to its own rolls (`rollMath`), its AC and its speed. Read from an
    * actor through `subjectOf`. `conditionValues` reads the modifier rows, so it
-   * answers `null` and starts the load until the conditions document is in hand.
+   * loads the conditions document and answers a promise, `null` where it did not load.
    */
-  conditions: { ...conditions, conditionValues: whenInHand(RuleSet.of(["conditions"], "conditions"), conditions.conditionValues) },
+  conditions: { ...conditions, ...RuleSet.of(["conditions"], "conditions").api({ conditionValues: conditions.conditionValues }) },
   /**
    * The token palette as the Judge arranged it (status-palette.mjs): `read`
    * lists every status the palette can offer with whether it is on it and

@@ -27,7 +27,6 @@ import { registerHitPointExpectations, firstLevelDieMinimum, HITPOINTS_DOC } fro
 import { registerXpBonusExpectations, xpBonusFor } from "./xp-bonus.mjs";
 import { registerXpFigure } from "./xp-figure.mjs";
 import { classesSets } from "./rules.mjs";
-import { whenInHand } from "../lib/rules/rule-set.mjs";
 import * as legacy from "./legacy.mjs";
 import { registerPendingChoices, pendingChoices, isOffer, mintPendingChoices, redeemChoice, openChoiceDialog } from "./pending-choices.mjs";
 import { reopenChargen, registerReopenChargen } from "./reopen-chargen.mjs";
@@ -182,7 +181,7 @@ Hooks.once("init", () => {
     // The imported 1st-level hit-die floor and the registry document it is
     // read from.
     HITPOINTS_DOC,
-    firstLevelDieMinimum: whenInHand(classesSets.hitPoints, firstLevelDieMinimum),
+    ...classesSets.hitPoints.api({ firstLevelDieMinimum }),
     /**
      * Open picks: a printed offer a character has not answered yet, minted as
      *  an owned marker and redeemed into the document the player chooses.
@@ -201,7 +200,7 @@ Hooks.once("init", () => {
       settleWill: legacy.settleWill,
       ledgerOf: legacy.ledgerOf,
       playerOf: legacy.playerOf,
-      rates: whenInHand(classesSets.experience, legacy.legacyRates),
+      ...classesSets.experience.api({ rates: legacy.legacyRates }),
     },
     applyChargen,
     applyTemplate,

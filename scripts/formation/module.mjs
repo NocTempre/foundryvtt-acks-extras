@@ -120,7 +120,6 @@ import { PARTY_CHECKS, rollPartyCheck } from "./party-rolls.mjs";
 import { installDoorControl, openDoorApp } from "./door-app.mjs";
 import { installCoreXpSuppression } from "./xp-app.mjs";
 import { henchmenSets } from "../henchmen/rules.mjs";
-import { whenInHand } from "../lib/rules/rule-set.mjs";
 import { registerRequestSocket, requestBringIn, requestPartyAction } from "./player-requests.mjs";
 import { canJoin, gatherSummons, partyHolding, partyOnScene, refusalText, userOwnsMember } from "./membership.mjs";
 import { registerSkillFlagEditor } from "./skill-audit.mjs";
@@ -182,15 +181,6 @@ import { registerHazardEntry, runEntryStep } from "./hazard-entry.mjs";
 import { enterWhereStanding as enterWhereStandingNow, readZoneMove, runZoneEntry, zoneEntryDue } from "./zone-entry.mjs";
 import { refuseQuiet } from "./rules.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
-
-/** An encounter-chain reader of the `encounters` document, answered through `whenInHand`: null until the throw's set is in hand. */
-const inEncounters = (fn) => whenInHand(formationSets.encounters, fn);
-
-/**
- * The sky's readers answer null, and start the load, where the weather tables are not in hand (the vehicles' `travel` set holds them with the travel document).
- * @param {import("../lib/rules/rule-set.mjs").Command} fn
- */
-const inWeather = (fn) => whenInHand(vehicleSets.travel, fn);
 
 /** The zone entry of an arrival, run through the party's rules set. */
 const enterZones = formationSets.party.command(enterWhereStandingNow, { refuse: refuseQuiet });
@@ -632,17 +622,18 @@ Hooks.once("init", () => {
      * publishes one feature's pure pieces and live surface so a consumer reads
      * the rule from here rather than deriving it a second time.
      */
-    apiVersion: 38,
-    // A day's settle plan is a party engine pass and the on-demand roll a command: the settle plan answers null cold, the roll loads the party's set and runs.
+    apiVersion: 39,
+    // A day's settle plan is a party engine pass and the on-demand roll a command: each loads the party's set and runs, the plan answering null where it did not load.
     travel: {
       ...travel,
       ...journey,
       closeDay,
       offerDayEnd,
-      planDaySettle: whenInHand(formationSets.party, travel.planDaySettle),
+      ...formationSets.party.api({ planDaySettle: travel.planDaySettle }),
       rollWeatherNow: formationSets.party.command(travel.rollWeatherNow),
     },
-    weather: { ...weather, frontShift: inWeather(weather.frontShift), generateDay: inWeather(weather.generateDay), advanceGround: inWeather(weather.advanceGround), generatorReady: inWeather(weather.generatorReady) },
+    // The sky's readers load the weather tables, which the vehicles' `travel` set holds with the travel document.
+    weather: { ...weather, ...vehicleSets.travel.api({ frontShift: weather.frontShift, generateDay: weather.generateDay, advanceGround: weather.advanceGround, generatorReady: weather.generatorReady }) },
     settlement,
     district: {
       DISTRICT_TYPE,
@@ -678,27 +669,29 @@ Hooks.once("init", () => {
       surveyHex: formationSets.party.command(surveyHex),
       placeFromPoint,
       hexStockView,
-      pure: { stockHex: whenInHand(formationSets.stock, stockHex), stockSummary, unfoundPoints, markFound, creditSearch, recordAssessment, falseCount, hexStockKey },
+      pure: { ...formationSets.stock.api({ stockHex }), stockSummary, unfoundPoints, markFound, creditSearch, recordAssessment, falseCount, hexStockKey },
     },
-    // The chain's exports; its synchronous readers of the `encounters` document answer through `whenInHand`, and the dice helpers and the pure shapers read no table.
+    // The chain's exports; its readers of the `encounters` document load it before they answer, and the dice helpers and the pure shapers read no table.
     encounters: {
       ...encounters,
-      territoryThrow: inEncounters(encounters.territoryThrow),
-      rarityThrow: inEncounters(encounters.rarityThrow),
-      monsterDraw: inEncounters(encounters.monsterDraw),
-      civilizedDraw: inEncounters(encounters.civilizedDraw),
-      terrainEncounterDraw: inEncounters(encounters.terrainEncounterDraw),
-      subTableDraw: inEncounters(encounters.subTableDraw),
-      terrainLookup: inEncounters(encounters.terrainLookup),
-      terrainFollowUps: inEncounters(encounters.terrainFollowUps),
-      encounterDistance: inEncounters(encounters.encounterDistance),
-      headEquivalents: inEncounters(encounters.headEquivalents),
-      visibilityMax: inEncounters(encounters.visibilityMax),
-      detection: inEncounters(encounters.detection),
-      evasionTarget: inEncounters(encounters.evasionTarget),
-      evasionModifiers: inEncounters(encounters.evasionModifiers),
-      aftermath: inEncounters(encounters.aftermath),
-      runEncounter: inEncounters(encounters.runEncounter),
+      ...formationSets.encounters.api({
+        territoryThrow: encounters.territoryThrow,
+        rarityThrow: encounters.rarityThrow,
+        monsterDraw: encounters.monsterDraw,
+        civilizedDraw: encounters.civilizedDraw,
+        terrainEncounterDraw: encounters.terrainEncounterDraw,
+        subTableDraw: encounters.subTableDraw,
+        terrainLookup: encounters.terrainLookup,
+        terrainFollowUps: encounters.terrainFollowUps,
+        encounterDistance: encounters.encounterDistance,
+        headEquivalents: encounters.headEquivalents,
+        visibilityMax: encounters.visibilityMax,
+        detection: encounters.detection,
+        evasionTarget: encounters.evasionTarget,
+        evasionModifiers: encounters.evasionModifiers,
+        aftermath: encounters.aftermath,
+        runEncounter: encounters.runEncounter,
+      }),
       maybeHexThrow, postEncounterThrow, resolveCreature, rollDayEncounters, journeyZones },
     traps: {
       ...trapRules,
@@ -748,7 +741,7 @@ Hooks.once("init", () => {
     jumping,
     encounterScaling,
     // Dividing adventure XP among the members.
-    xp: Object.fromEntries(Object.entries(xpShares).map(([name, fn]) => [name, typeof fn === "function" ? whenInHand(henchmenSets.wages, fn) : fn])),
+    xp: henchmenSets.wages.api(xpShares),
     ROLES,
     marchingOrders: marchingOrdersApi,
     open: openPartySheet,

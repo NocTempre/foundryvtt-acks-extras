@@ -43,6 +43,12 @@ let _serials = 0;
 const isDocId = (id) => typeof id === "string" && id !== "";
 
 /**
+ * @param {unknown} member
+ * @returns {member is Command}
+ */
+const isCommand = (member) => typeof member === "function";
+
+/**
  * What a refusal carries: the set that refused and the documents that were not
  * in hand (the one a `TableNotInHand` named, when a read inside the command
  * threw it).
@@ -247,6 +253,18 @@ export class RuleSet {
   }
 
   /**
+   * A namespace of public API members, each function made a `command` of this set that answers `null` where the set did not load: a member that reads a table answers a promise, after the load. A member that is not a function is kept as it is.
+   * @param {Record<string, unknown>} namespace
+   * @returns {Record<string, unknown>}
+   */
+  api(namespace) {
+    /** @type {Record<string, unknown>} */
+    const wrapped = {};
+    for (const [name, member] of Object.entries(namespace)) wrapped[name] = isCommand(member) ? this.command(member, { refuse: () => null }) : member;
+    return wrapped;
+  }
+
+  /**
    * Count one refusal (a debug line, never a warning) and answer the feature's own.
    * @param {(info: RefusalInfo) => unknown} refuse
    * @param {RefusalInfo} info
@@ -290,32 +308,4 @@ export function loadable(name, load, held) {
  */
 export function ruleSets(definitions) {
   return Object.freeze(Object.fromEntries(Object.entries(definitions).map(([name, definition]) => [name, new RuleSet(definition, name)])));
-}
-
-/**
- * Wrap a synchronous public API export: it answers `fn(...args)` while the set
- * is in hand, and otherwise answers `null` and starts the set's load without
- * awaiting it, so a caller that asks again after the load gets the figure. A
- * set holding a failed table starts nothing: an export called from a render
- * would retry it on every draw, and only an explicit load retries one. Keeps
- * `this`.
- * @param {RuleSet} set
- * @param {Command} fn
- * @returns {(...args: unknown[]) => unknown}
- */
-export function whenInHand(set, fn) {
-  /**
-   * @this {unknown}
-   * @param {unknown[]} args
-   * @returns {unknown}
-   */
-  return function whenSetInHand(...args) {
-    if (!set.inHand()) {
-      if (!set.docs.some(hasFailed)) void set.load();
-      return null;
-    }
-    /** @type {unknown} */
-    const answer = Reflect.apply(fn, this, args);
-    return answer;
-  };
 }

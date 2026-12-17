@@ -9,7 +9,6 @@
  *  ready: system check, missing-tables notice.
  */
 import { acksExtras, assertAcksSystem } from "../namespace.mjs";
-import { whenInHand } from "../lib/rules/rule-set.mjs";
 import { marketSets } from "./rules.mjs";
 import { MODULE_ID, LANG, HOOKS } from "./constants.mjs";
 import { config, availabilityRules, pricingRules, importRules, commissionRules, gate, stay, arbitrageRules, demandRules, tradeObjects, reportRules } from "./published.mjs";
@@ -151,10 +150,9 @@ Hooks.once("setup", () => {
     performPurchase,
     performSell,
     performSearchDay,
-    // A synchronous export answers null, and starts its set loading, until the set is in hand.
-    availabilityFor: whenInHand(marketSets.trade, availabilityFor),
+    // The members that read the trade tables load them before they answer, and answer null where they did not load.
+    ...marketSets.trade.api({ availabilityFor, salePlan }),
     buildCatalog,
-    salePlan: whenInHand(marketSets.trade, salePlan),
     placeImportOrder,
     performImportOrder,
     placeCommission,
@@ -184,15 +182,13 @@ Hooks.once("setup", () => {
     // and its parts), for a Judge's script beside the HOOKS.GATE_QUOTE hook
     gate: {
       ...gate,
-      characteristicsFor: whenInHand(marketSets.gate, gate.characteristicsFor),
-      entryQuote: whenInHand(marketSets.gate, gate.entryQuote),
-      saleCandidates: whenInHand(marketSets.catalogue, gate.saleCandidates),
-      enteringLoads: whenInHand(marketSets.catalogue, gate.enteringLoads),
+      ...marketSets.gate.api({ characteristicsFor: gate.characteristicsFor, entryQuote: gate.entryQuote }),
+      ...marketSets.catalogue.api({ saleCandidates: gate.saleCandidates, enteringLoads: gate.enteringLoads }),
     },
     // moorage and stabling: the day's fee the gate figures and the days a visit is charged
     stay,
     // the loads a party carries: read and priced, or drawn out as re-creatable snapshots (the gate action, smuggling)
-    manifestOf: whenInHand(marketSets.catalogue, manifestOf),
+    ...marketSets.catalogue.api({ manifestOf }),
     removeLoads,
     manifestRows,
     manifestTotals,
@@ -208,8 +204,7 @@ Hooks.once("setup", () => {
     openVentureTradeDialog,
     buildMagicPanel,
     // the merchandise catalogue
-    merchandiseCatalog: whenInHand(marketSets.catalogue, merchandiseCatalog),
-    merchandiseFor: whenInHand(marketSets.catalogue, merchandiseFor),
+    ...marketSets.catalogue.api({ merchandiseCatalog, merchandiseFor }),
     primeMerchandiseCatalog,
     buildMerchandiseFromTables,
     // the trade house: reports and the objects a player owns or hands over
@@ -226,7 +221,7 @@ Hooks.once("setup", () => {
     openDemandGenerator,
     DemandGenerator,
     // trade routes: a market class's Range of Trade, {road, water} in miles, or null while the table is unread
-    rangeOfTradeFor: whenInHand(marketSets.rangeOfTrade, rangeOfTradeFor),
+    ...marketSets.rangeOfTrade.api({ rangeOfTradeFor }),
     // rules (pure)
     rules: { ...availabilityRules, ...pricingRules, imports: importRules, commissions: commissionRules, arbitrage: arbitrageRules, demand: demandRules, reports: reportRules },
   };

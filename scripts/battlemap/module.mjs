@@ -73,11 +73,10 @@ import { installSceneNavigation, sessionFollowsScene } from "./scene-nav.mjs";
 import { installMapModes, mapModes, mapView, openMapModes, registerMapMode, registerMapViewSetting, setMapView } from "./map-modes.mjs";
 import { derivedRoutesOf, nodePoint, routesOf, stepBetweenHexes } from "./hex-routes.mjs";
 import { elementOf, escape as esc } from "../lib/util.mjs";
-import { whenInHand } from "../lib/rules/rule-set.mjs";
 import { battlemapSets } from "./rules.mjs";
 
-/** `footprintFeet` for a caller of the namespace: a figure that reads the size tables answers null until the `sizing` set loads; an override reads none. */
-const sizedFeet = whenInHand(battlemapSets.sizing, footprintFeet);
+/** `footprintFeet` for a caller of the namespace: a figure that reads the size tables answers after the `sizing` set loads; an override reads none and answers without it. */
+const sizedFeet = battlemapSets.sizing.command(footprintFeet, { refuse: () => null });
 
 Hooks.once("init", () => {
   installSceneControls();
@@ -126,9 +125,9 @@ Hooks.once("ready", () => {
      */
     sceneIncidents,
     writeSceneIncidents,
-    footprintFeet: (input) => (hasOverride(input?.override) ? footprintFeet(input) : sizedFeet(input)),
+    footprintFeet: async (input) => (hasOverride(input?.override) ? footprintFeet(input) : sizedFeet(input)),
     tokenSpan,
-    sizeForToken: whenInHand(battlemapSets.sizing, sizeForToken),
+    ...battlemapSets.sizing.api({ sizeForToken }),
     autoScaleEnabled,
     rescaleSceneTokens,
     applyFootprintToSelected,
@@ -139,7 +138,7 @@ Hooks.once("ready", () => {
      */
     roads: {
       ROAD_SURFACES,
-      roadSurfaceKeys: whenInHand(battlemapSets.travel, roadSurfaceKeys),
+      ...battlemapSets.travel.api({ roadSurfaceKeys }),
       roadWallData,
       roadWallsOf,
       wallRoad,

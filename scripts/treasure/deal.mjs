@@ -185,7 +185,7 @@ const rollWithTables = magicItemSets.roll.command(async ({ letter, truths, style
     truths,
     style,
     where: `${letter}.magic`,
-    lists: acksExtras.magicItems?.starts?.() ?? null,
+    lists: (await acksExtras.magicItems?.starts?.()) ?? null,
     roll: typeof provider?.roll === "function" ? (args) => provider.roll({ ...args, roller }) : null,
     resolve: async (uuid) => {
       const item = await fromUuid(uuid);

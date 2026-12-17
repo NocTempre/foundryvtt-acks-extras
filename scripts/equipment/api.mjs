@@ -58,18 +58,12 @@ import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { weaponRow } from "../lib/weapons.mjs";
 import { heldGrip } from "./attack-mods.mjs";
 import { heldDieTip } from "./weapon-figures.mjs";
-import { whenInHand } from "../lib/rules/rule-set.mjs";
 import { equipmentSets } from "./rules.mjs";
 
-/** The exports that read an equipment table beyond the stored gear rules answer `null` and start the load until the `gear` set is in hand. */
-const planItemLossInHand = whenInHand(equipmentSets.gear, planItemLoss);
-const isVulnerableInHand = whenInHand(equipmentSets.gear, isVulnerable);
-const maneuverModsInHand = whenInHand(equipmentSets.gear, maneuverMods);
-const spellbookValueInHand = whenInHand(equipmentSets.gear, spellbookValue);
-const pagesCapacityInHand = whenInHand(equipmentSets.gear, pagesCapacity);
-const itemLossFiguresInHand = whenInHand(equipmentSets.gear, itemLossFigures);
-const itemLossMaterialsInHand = whenInHand(equipmentSets.gear, itemLossMaterials);
-const materialVocabularyInHand = whenInHand(equipmentSets.gear, materialVocabulary);
+/** The item-loss tables' readers behind the `ITEM_LOSS_*` and `MATERIALS` getters: each loads the `gear` set, then answers, and answers `null` where it did not load. */
+const itemLossFiguresLoaded = equipmentSets.gear.command(itemLossFigures, { refuse: () => null });
+const itemLossMaterialsLoaded = equipmentSets.gear.command(itemLossMaterials, { refuse: () => null });
+const materialVocabularyLoaded = equipmentSets.gear.command(materialVocabulary, { refuse: () => null });
 
 /** The shield forms and the heavy helmet's modifiers, read from the equipment tables once the `gear` set has loaded; null where the tables did not load. */
 const shieldVariantKeysLoaded = equipmentSets.gear.command(() => Object.keys(shieldFormsTableFigure() ?? {}), { refuse: () => null });
@@ -265,20 +259,18 @@ export function buildApi() {
     normalizeGrantToken,
     classifyGrantToken,
     // Overlays
-    planItemLoss: planItemLossInHand,
+    ...equipmentSets.gear.api({ planItemLoss, isVulnerable, maneuverMods, spellbookValue, pagesCapacity }),
     applyItemLoss,
     openItemLoss, // the Judge's item-loss flow; the "Item Loss from Damage" macro launches it
     stonesAtRisk,
-    isVulnerable: isVulnerableInHand,
-    // Read at every access: the import's and the Judge's, each null until imported.
+    // Loads the gear tables at every access, then answers the import's and the Judge's figures, each null until imported: a promise.
     get ITEM_LOSS_FIGURES() {
-      return itemLossFiguresInHand();
+      return itemLossFiguresLoaded();
     },
     get ITEM_LOSS_MATERIALS() {
-      return itemLossMaterialsInHand();
+      return itemLossMaterialsLoaded();
     },
     materialOf,
-    maneuverMods: maneuverModsInHand,
     MANEUVERS,
     named, // JJ p.399 named arms & armour: true name, guessing, unlock ladder
     // Ammunition & thrown-weapon state (RAW: consume on use; manual recovery).
@@ -344,9 +336,9 @@ export function buildApi() {
       return helmModifiersLoaded();
     },
     setMaterial,
-    // The material words the imported item-loss table names; empty until imported.
+    // The material words the imported item-loss table names, once the gear tables have loaded; empty until imported: a promise.
     get MATERIALS() {
-      return materialVocabularyInHand() ?? [];
+      return materialVocabularyLoaded().then((words) => words ?? []);
     },
     // Silver (RR ch.4) — the one material that changes what a weapon counts as.
     // `setSilvered(item, true|false)` puts the plating variation on or takes it off.
@@ -354,9 +346,7 @@ export function buildApi() {
     canBeSilvered,
     setSilvered,
     isSpellbook,
-    spellbookValue: spellbookValueInHand,
     pagesUsed,
-    pagesCapacity: pagesCapacityInHand,
     spellbookSpells,
     setSpellbookSpells,
     disguiseItem,

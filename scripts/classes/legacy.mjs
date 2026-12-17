@@ -40,7 +40,7 @@ export const FLAG_WILL = "will";
 /**
  * The imported percentages, each null until read from a book. Reads the
  * experience document, which is in hand inside the presses below and the Legacy
- * window (the `experience` set); the public export answers through `whenInHand`.
+ * window (the `experience` set); the public export answers once that set has loaded.
  */
 export function legacyRates() {
   const t = hasDoc(EXPERIENCE_DOC) ? getDoc(EXPERIENCE_DOC)?.tables ?? {} : {};

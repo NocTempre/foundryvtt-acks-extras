@@ -41,10 +41,6 @@ import { installHirelingsGrid } from "./apps/hirelings-grid.mjs";
 import { recruitMonster, hireMonster, validateMonsterRecruit } from "./engine/monster.mjs";
 import { openFollowersDialog } from "./apps/followers-dialog.mjs";
 import { henchmenSets } from "./rules.mjs";
-import { whenInHand } from "../lib/rules/rule-set.mjs";
-
-/** A namespace of synchronous readers, each answering through `whenInHand` of `set`: a reader called before its document loads answers null and starts the load. */
-const heldOnly = (set, namespace) => Object.fromEntries(Object.entries(namespace).map(([name, fn]) => [name, typeof fn === "function" ? whenInHand(set, fn) : fn]));
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 const { registerInfluenceIntegration, openInfluenceFor, openMoraleViaInfluence } = influenceIntegration;
@@ -135,7 +131,7 @@ Hooks.once("setup", async () => {
     openObedienceRoll,
     recordCalamity,
     payWagesFor,
-    wageBill: whenInHand(henchmenSets.pay, wageBill),
+    ...henchmenSets.pay.api({ wageBill, validateMonsterRecruit, checkHenchmanLimit }),
     enrollNewcomers,
     forgiveWageDebts,
     setPermanentCompensated,
@@ -147,7 +143,6 @@ Hooks.once("setup", async () => {
     // monsters, followers, integrations
     recruitMonster,
     hireMonster,
-    validateMonsterRecruit: whenInHand(henchmenSets.pay, validateMonsterRecruit),
     openFollowersDialog,
     openInfluenceFor,
     // "Where am I slandered?" — the reader over the location-held slander
@@ -167,7 +162,6 @@ Hooks.once("setup", async () => {
     processAllLocations,
     effectiveMarketClass,
     hire,
-    checkHenchmanLimit: whenInHand(henchmenSets.pay, checkHenchmanLimit),
     materializePendingHires,
     // special hires (real actors: GM-placed or found on adventures)
     addSpecialHire,
@@ -182,7 +176,7 @@ Hooks.once("setup", async () => {
     /** Returns the `HenchmanRecord` read from an actor. */
     getRecord: (actor) => HenchmanRecord.fromActor(actor),
     // rules (pure; slavery rules only function with enableSlavery on)
-    rules: { ...heldOnly(henchmenSets.recruit, availabilityRules), ...wageRules, ...loyaltyRules, ...diceRules, ...heldOnly(henchmenSets.recruit, candidateRules), ...heldOnly(henchmenSets.recruit, identityRules), slavery: heldOnly(henchmenSets.slavery, slaveryRules) },
+    rules: { ...henchmenSets.recruit.api(availabilityRules), ...wageRules, ...loyaltyRules, ...diceRules, ...henchmenSets.recruit.api(candidateRules), ...henchmenSets.recruit.api(identityRules), slavery: henchmenSets.slavery.api(slaveryRules) },
     // optional RAW slavery surface (setting-gated GM chat card)
     postSlaveMarketCard,
     slaveryEnabled,

@@ -351,9 +351,12 @@ function readEntries(ctx, file, open, close, prefix, depth) {
 
     if ((m = /^\.\.\.\s*([\w$]+)$/.exec(text))) {
       spread(ctx, file, m[1], prefix, depth, note);
-    } else if ((m = /^\.\.\.\s*[\w$]+\(\s*[\w$.]+\s*,\s*([\w$]+)\s*\)$/.exec(text))) {
-      // A wrapper over a namespace (`...heldOnly(set, rules)`) keeps every key of its last argument.
+    } else if ((m = /^\.\.\.[^{}]*?\.api\(\s*([\w$]+)\s*\)$/.exec(text))) {
+      // A set's wrapper over a namespace (`...set.api(rules)`) keeps every key of the namespace.
       spread(ctx, file, m[1], prefix, depth, note);
+    } else if (/^\.\.\.[^{}]*?\.api\(\s*\{/.test(text)) {
+      // A set's wrapper over the members a literal names (`...set.api({ key: value })`).
+      readLiteral(ctx, file, at + text.indexOf("{"), prefix, depth);
     } else if ((m = /^(get|set)\s+([\w$]+)\s*\(/.exec(text))) {
       if (m[1] === "get") ctx.rows.push({ key: join(prefix, m[2]), kind: "getter", note, ...here });
     } else if ((m = /^(async\s+)?(\*?)\s*([\w$]+)\s*\(/.exec(text))) {
