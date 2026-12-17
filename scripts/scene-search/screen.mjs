@@ -76,16 +76,22 @@ function potViewOf(uuid) {
 export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(HandlebarsApplicationMixin(ApplicationV2)))) {
   #partyId;
 
-  /** The screen reads the party's trap and swim figures when it opens; its presses are entries. */
-  static RULE_SETS = [formationSets.party];
-
-  /** The entry the Judge's keying rail has open, by key, or null. */
+  /**
+   * The entry the Judge's keying rail has open, by key, or null.
+   * @type {string | null}
+   */
   #selected = null;
+
+  /** The kind of the entry the rail has open, which says whether its rail reads the party's figures. */
+  #selectedKind = "";
 
   /** The press whose render is pending: where keyboard focus returns once the HTML is replaced. */
   #press = new PressFocus();
 
-  /** The rail whose assign picker is open, `{key, layer}`, or null. */
+  /**
+   * The rail whose assign picker is open, `{key, layer}`, or null.
+   * @type {{key: string, layer: string} | null}
+   */
   #picking = null;
 
   constructor(options = {}) {
@@ -104,14 +110,13 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
     // The canvas figures; `_initializeApplicationOptions` scales them to the seat's type size.
     position: { width: 1180, height: 760 },
     actions: {
-      ...formationSets.party.actions({ spend: SceneSearchScreen.#onSpend, ...KEYING_RAIL_ACTIONS }),
+      // The presses that read the party's figures (a turn's resolve, a round's throws, the assign's refusals) and the rail's writes are entries of its set, refused while it loads.
+      ...formationSets.party.actions({ spend: SceneSearchScreen.#onSpend, round: SceneSearchScreen.#onRound, assign: SceneSearchScreen.#onAssign, ...KEYING_RAIL_ACTIONS }),
       show: SceneSearchScreen.#onShow,
       end: SceneSearchScreen.#onEnd,
-      round: SceneSearchScreen.#onRound,
       openPot: SceneSearchScreen.#onOpenPot,
       pick: SceneSearchScreen.#onPick,
       cancelPick: SceneSearchScreen.#onCancelPick,
-      assign: SceneSearchScreen.#onAssign,
       unassign: SceneSearchScreen.#onUnassign,
       select: SceneSearchScreen.#onSelect,
       openSheet: SceneSearchScreen.#onOpenSheet,
@@ -174,15 +179,46 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
     return { ...picking, rows };
   }
 
+  /**
+   * Whether the body reads the party's figures now: the open assign picker lists what each member may attempt (`sceneOptions`, which reads the search reach and the throws) and an obstacle's keying rail reads the swim figures (`railFor`'s crossing).
+   * @returns {boolean}
+   */
+  #readsTables() {
+    if (this.#picking) return true;
+    return game.user.isGM && Boolean(this.#selected) && this.#selectedKind === "obstacle";
+  }
+
+  /**
+   * What the body waits on: nothing while it draws from the session, the party's set while it reads the figures.
+   * @override
+   */
+  _ruleParts() {
+    return { body: this.#readsTables() ? [formationSets.party] : [] };
+  }
+
   /** @override */
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
-    const read = this.formation ? readSceneSearch(this.#partyId) : null;
-    context.open = Boolean(read);
+    const open = Boolean(this.formation) && Boolean(readSceneSearch(this.#partyId));
+    context.open = open;
     context.isGM = game.user.isGM;
     // Ending follows Foundry's permission on the party actor that holds the session, not the Judge's seat.
-    context.canEnd = Boolean(read) && Boolean(getPartyActor(this.formation)?.canUserModify(game.user, "update"));
+    context.canEnd = open && Boolean(getPartyActor(this.formation)?.canUserModify(game.user, "update"));
+    return context;
+  }
+
+  /**
+   * The screen's model: the session, the members, the entries and their checks. The open picker and an obstacle's rail read the party's figures, so a load that failed draws neither and says so.
+   * @override
+   * @param {string} _partId
+   * @param {{open?: boolean, rulesUnloaded?: {set: unknown}[], rulesNotImported?: string}} shared
+   */
+  async _prepareRulesPart(_partId, shared) {
+    const context = { ...shared };
+    const read = context.open ? readSceneSearch(this.#partyId) : null;
     if (!read) return context;
+    const failed = (shared.rulesUnloaded ?? []).some((entry) => entry.set === formationSets.party);
+    if (failed) context.partNotImported = shared.rulesNotImported;
     const members = this.#members();
     const entries = read.entries;
     const model = buildScreen({
@@ -193,7 +229,7 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
       names: plateNamesOf(entries),
       potView: potViewOf(read.session.potUuid),
       turn: this.formation?.clock?.turnsTotal ?? null,
-      picker: this.#pickerFor(members, entries),
+      picker: failed ? null : this.#pickerFor(members, entries),
       refOf: (key) => ({ img: refImageOf(entries.find((e) => e.key === key) ?? {}) }),
       throwOf,
       sheetOf: (key) => bodySheetExists(entries.find((e) => e.key === key)?.ref),
@@ -201,10 +237,13 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
     });
     // The Judge's seat alone has the rail; an entry gone from the scene closes it.
     const isGM = game.user.isGM;
-    if (entries.every((e) => !(e.key === this.#selected))) this.#selected = null;
+    if (entries.every((e) => !(e.key === this.#selected))) {
+      this.#selected = null;
+      this.#selectedKind = "";
+    }
     const cards = isGM ? (model.cards ?? []).map((card) => ({ ...card, selected: card.key === this.#selected })) : model.cards;
     // The grime reads through the art seam: with nothing imported there is none, and a card is a plain slab.
-    return Object.assign(context, model, { cards, rail: isGM ? await railFor(entries, this.#selected, this) : null, open: true, texture: textureArt(TEXTURE.grime, 1) });
+    return Object.assign(context, model, { cards, rail: isGM && !failed ? await railFor(entries, this.#selected, this) : null, open: true, texture: textureArt(TEXTURE.grime, 1) });
   }
 
   /**
@@ -257,18 +296,24 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
     root.addEventListener("click", (event) => this.#press.note(event.target, root), { capture: true });
   }
 
-  /** The drag of a member tile and the drops onto an entry and its rails. @override */
-  async _onRender(context, options) {
-    await super._onRender(context, options);
-    const root = this.element;
+  /**
+   * The drag of a member tile, the drops onto an entry and its rails, and the keying rail's fields, on the body's fresh root.
+   * @override
+   * @param {string} partId
+   * @param {HTMLElement} element
+   * @param {object} options
+   */
+  _attachPartListeners(partId, element, options) {
+    super._attachPartListeners(partId, element, options);
+    if (element.classList.contains("acks-extras-rules-pending")) return;
     if (game.user.isGM) bindKeyingRail(this);
-    for (const tile of root.querySelectorAll("[data-member-drag]")) {
+    for (const tile of element.querySelectorAll("[data-member-drag]")) {
       tile.addEventListener("dragstart", (event) => {
         event.dataTransfer?.setData("text/plain", memberDragData(tile.dataset.actorId));
         if (event.dataTransfer) event.dataTransfer.effectAllowed = "link";
       });
     }
-    for (const zone of root.querySelectorAll("[data-drop-entry]")) {
+    for (const zone of element.querySelectorAll("[data-drop-entry]")) {
       zone.addEventListener("dragover", (event) => {
         event.preventDefault();
         if (event.dataTransfer) event.dataTransfer.dropEffect = "link";
@@ -301,6 +346,11 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
 
   /** A member dropped on an entry: on a rail, that check; on the card, the first check the member may attempt. */
   async #dropOn(actorId, entryKey, layer) {
+    if (formationSets.party.loading()) {
+      notifyGuidance("warn", game.i18n.localize("ACKS-LIB.rules.stillLoading"));
+      return;
+    }
+    await formationSets.party.load();
     const name = game.actors?.get(actorId)?.name ?? "";
     const check = layer ?? firstOpenLayer(sceneOptions({ partyId: this.#partyId, actorId }).find((o) => o.key === entryKey));
     if (!check) {
@@ -368,6 +418,7 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
   static #onSelect(_event, target) {
     if (!game.user.isGM) return;
     this.#selected = target.dataset.key || null;
+    this.#selectedKind = target.dataset.kind ?? "";
     this.render();
   }
 

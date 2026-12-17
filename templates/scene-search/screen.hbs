@@ -47,6 +47,7 @@
     {{/if}}
   </div>
 
+  {{#if partNotImported}}<p class="acks-extras-ss-empty">{{partNotImported}}</p>{{/if}}
   <div class="acks-extras-ss-board{{#if isGM}} has-key{{/if}}">
     {{#if isGM}}
     <aside class="acks-extras-keying-aside" aria-label="{{localize 'ACKS-LOCATION.sceneSearch.keying.screen.aside'}}">
@@ -64,7 +65,7 @@
       <div class="acks-extras-ss-grid">
         {{#each cards}}
         <div class="acks-extras-ss-card is-{{kind}}{{#if hidden}} is-hidden{{/if}}{{#if selected}} is-selected{{/if}}" role="group" aria-label="{{aria}}"
-             data-drop-entry="{{key}}"{{#if @root.isGM}} data-action="select" data-key="{{key}}"{{/if}}>
+             data-drop-entry="{{key}}"{{#if @root.isGM}} data-action="select" data-key="{{key}}" data-kind="{{kind}}"{{/if}}>
           <div class="acks-extras-ss-strip">
             <span><span aria-hidden="true">◇</span> {{kindWord}}</span>
             {{#if hidden}}<span class="acks-extras-ss-tag">{{localize "ACKS-LOCATION.sceneSearch.screen.state.hidden"}}</span>{{/if}}
@@ -73,7 +74,7 @@
           {{#if img}}<div class="acks-extras-ss-art" aria-hidden="true"><img src="{{img}}" alt=""></div>{{/if}}
           <div class="acks-extras-ss-plate">
             {{#if @root.isGM}}
-            <button type="button" class="acks-extras-ss-keybtn" data-action="select" data-key="{{key}}" aria-pressed="{{#if selected}}true{{else}}false{{/if}}"
+            <button type="button" class="acks-extras-ss-keybtn" data-action="select" data-key="{{key}}" data-kind="{{kind}}" aria-pressed="{{#if selected}}true{{else}}false{{/if}}"
                     data-tooltip="ACKS-LOCATION.sceneSearch.keying.screen.selectTip">{{name}}</button>
             {{#if sheet}}
             <button type="button" class="acks-extras-ss-sheet" data-action="openSheet" data-key="{{key}}"{{#if sheet.gone}} disabled{{/if}}
