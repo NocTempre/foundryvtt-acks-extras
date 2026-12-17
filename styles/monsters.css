@@ -1191,20 +1191,33 @@
   border-bottom: var(--acks-border-hair);
 }
 
-/* The Group generator window: a body that scrolls on its own, a pinned foot. Type rides the ramp. */
+/* The Group generator window: the window content scrolls (`acks-extras-scroll`) and the foot sticks to its bottom. A part that is still loading draws its outline inside the same margins. Type rides the ramp. */
 .acks-extras-gen.application .window-content {
   padding: 0;
 }
 
-.acks-extras-gen .acks-extras-gen-body {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: hidden auto;
+.acks-extras-gen .acks-extras-gen-body,
+.acks-extras-gen .acks-extras-gen-reading {
+  flex: 0 0 auto;
   padding: var(--acks-sp-5);
   display: flex;
   flex-direction: column;
   gap: var(--acks-sp-4);
   font-size: var(--acks-fs-body);
+}
+
+.acks-extras-gen .acks-extras-gen-reading {
+  padding-top: 0;
+}
+
+.acks-extras-gen .acks-extras-rules-pending {
+  margin: 0 var(--acks-sp-5) var(--acks-sp-5);
+}
+
+.acks-extras-gen [data-application-part="footer"] {
+  position: sticky;
+  bottom: 0;
+  background: var(--acks-paper);
 }
 
 .acks-extras-gen .acks-extras-gen-foot {
@@ -1339,4 +1352,14 @@
 .acks-extras-gen .acks-extras-gen-unitname {
   flex: 1 1 8em;
   min-width: 0;
+}
+
+/* The reading's fieldset is named for assistive tech and draws no caption. */
+.acks-extras-gen .acks-extras-gen-legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

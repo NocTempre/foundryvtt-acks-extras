@@ -775,9 +775,6 @@
     }
   },
   "templates/monsters/group-generator.hbs": {
-    "biome/noUndeclaredClasses": {
-      "count": 1
-    },
     "wcag/h71": {
       "count": 1
     }

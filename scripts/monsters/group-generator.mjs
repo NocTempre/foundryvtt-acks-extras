@@ -8,8 +8,9 @@
  * (`generateHost`, then `rollOrganisation`), and a refusal leaves nothing behind.
  *
  * A preview is a reading of the imported line (`orgRollService.describe`), never a staged die.
- * The body is its own scroller (`scrollable: [""]`) and the footer a second part, so the primary
- * press stays pinned. The root is a form, so the radios of two open windows are two groups.
+ * The window content scrolls and the footer is a part of its own that sticks to its foot, so the
+ * primary press stays pinned. The body draws at once; the reading of the line and the footer fill
+ * when the monsters document lands. The root is a form, so the radios of two open windows are two groups.
  * Opened from the Actors directory's header button (`installGroupGenerator`) and through
  * lib's `group-generator` service (the encounter card's Stand up… among its callers); a template
  * or a monster sheet carries no way in, and dropping a template or a monster on the window is the
@@ -37,6 +38,7 @@ import { importedOrganisation } from "./organisation.mjs";
 import { orgRollService, rulesCarried } from "./org-roll-service.mjs";
 import { rollOrganisation } from "./organisation-run.mjs";
 import { resolveStandUp, standsUp } from "./stand-up.mjs";
+import { RenderMemo } from "../lib/rules/render-memo.mjs";
 import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
 import { WatchMixin } from "../lib/watch-mixin.mjs";
 import { monsterSets } from "./rules.mjs";
@@ -48,6 +50,12 @@ const say = makeLoc("ACKS-MONSTERS");
 /** The actor types the window stands up as a lone monster. */
 const CREATURE_TYPES = [MONSTER_TYPE, ANIMAL_TYPE];
 const has = (key) => game.i18n.has(`ACKS-MONSTERS.${key}`);
+
+/** @typedef {import("../lib/rules/part-waits.mjs").RulesFields & {partNotImported?: string} & Record<string, unknown>} PartContext a part's context: the shared fields and the part's own */
+/** @typedef {NonNullable<ReturnType<typeof orgRollService.describe>>} Described what a roll of the picks makes, as the line reads it */
+/** @typedef {{shareKind?: string, troop?: string}} UnitPick the share and troop the Judge picked for one unit row */
+/** @typedef {{described: Described | null, reason: ReturnType<typeof unavailableReason>}} LineRead */
+/** @typedef {{family: Actor | null, lone: Actor | null, variants: ReturnType<typeof variantsOf>, variant: ReturnType<typeof variantsOf>[number] | null, chart: {keys: string[], started: boolean} | null, into: boolean, slots: ReturnType<typeof unitSlots>, readOnly: boolean}} Facts what the draw read from the family and the chart */
 
 /** The line a refusal is worded with: the generator's own, else the Roll's, else the plain one. */
 function refusalText(reason, name = "") {
@@ -94,10 +102,53 @@ function placesOf() {
     .sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang));
 }
 
+/**
+ * The Leaders and Village selects the imported tables offer, each null where its table holds no rows.
+ * @param {ReturnType<typeof importedOrganisation>} organisation
+ * @param {string} leaderSource
+ * @param {string} villageSource
+ */
+function sourceSelects(organisation, leaderSource, villageSource) {
+  return {
+    leaders: organisation.leaders.rows.length ? ["", "table"].map((key) => ({ key, label: say(`generator.leaders.${key || "breed"}`), selected: key === leaderSource })) : null,
+    village: organisation.village.rows.length ? ["page", "table"].map((key) => ({ key, label: say(`generator.village.${key}`), selected: key === villageSource })) : null,
+  };
+}
+
+/**
+ * The Units section's rows: each empty unit row of the chart with the shares and troops the line offers it and what the Judge picked beforehand.
+ * @param {ReturnType<typeof unitSlots>} slots
+ * @param {Described | null} described
+ * @param {Record<string, UnitPick>} picks by row key
+ */
+function unitRowsOf(slots, described, picks) {
+  return slots.map((s) => {
+    const unit = described?.slotUnits?.[s.key];
+    const unsure = !unit?.sure && !s.kind;
+    const pick = picks[s.key] ?? {};
+    const shared = !unsure && (described?.shares ?? []).length > 0;
+    const troops = shared && Boolean(described?.special) && pick.shareKind === described?.special;
+    return {
+      key: s.key,
+      label: s.label,
+      unsure,
+      shared,
+      troops,
+      shares: (described?.shares ?? []).map((o) => ({ key: o.key, label: o.label, selected: o.key === pick.shareKind })),
+      troopOptions: (described?.troops ?? []).map((o) => ({ key: o.key, label: o.offBands ? `${o.label} · ${game.i18n.localize("ACKS-LIB.org.edit.offBands")}` : o.label, selected: o.key === pick.troop })),
+      word: unit?.word ?? "",
+      pick,
+      shareLabel: say("generator.unitShareOf", { name: s.label }),
+      troopLabel: say("generator.unitTroopOf", { name: s.label }),
+      dieLabel: say("generator.unitDie", { name: s.label }),
+    };
+  });
+}
+
 /** The Group generator window. */
 export class GroupGenerator extends RulesMixin(WatchMixin(HandlebarsApplicationMixin(ApplicationV2))) {
-  /** The window loads the monsters document as it opens (`RulesMixin`); its Generate press is an entry of the same set. */
-  static RULE_SETS = [monsterSets.generate];
+  /** The body (the family, where it goes, where it is found, how much) draws from the family, the chart and the window's picks; the reading and the footer read the imported organisation lines (`orgRollService.describe`, `importedOrganisation`) from the monsters document, which the Generate press is an entry of. */
+  static RULE_PARTS = { reading: [monsterSets.generate], footer: [monsterSets.generate] };
 
   static DEFAULT_OPTIONS = {
     tag: "form",
@@ -110,7 +161,8 @@ export class GroupGenerator extends RulesMixin(WatchMixin(HandlebarsApplicationM
   };
 
   static PARTS = {
-    body: { template: `${T}/group-generator.hbs`, scrollable: [""] },
+    body: { template: `${T}/group-generator.hbs` },
+    reading: { template: `${T}/group-generator-reading.hbs` },
     footer: { template: `${T}/group-generator-footer.hbs` },
   };
 
@@ -146,12 +198,25 @@ export class GroupGenerator extends RulesMixin(WatchMixin(HandlebarsApplicationM
   #into = false;
   #cards = "all";
   #place = "";
-  /** The picks of each unit row, by row key, as the Units section holds them. */
+  /**
+   * The picks of each unit row, by row key, as the Units section holds them.
+   * @type {Record<string, UnitPick>}
+   */
   #units = {};
   /** What a press tells each unit row, read at the last draw. */
   #unitPicks = {};
   /** The rules the family on the window has an axis for, read at the last draw. */
   #carried = { troops: false, traits: false, gear: false };
+  /**
+   * What the draw read from the family and the chart, which the reading and the footer build on.
+   * @type {Facts}
+   */
+  #facts = { family: null, lone: null, variants: [], variant: null, chart: null, into: false, slots: [], readOnly: false };
+  /**
+   * What the reading and the footer share of one render: the line read for the picks and the reason it cannot be pressed.
+   * @type {RenderMemo<LineRead>}
+   */
+  #read = new RenderMemo();
 
   /**
    * @param {object} [options]
@@ -194,13 +259,6 @@ export class GroupGenerator extends RulesMixin(WatchMixin(HandlebarsApplicationM
     return say("generator.title");
   }
 
-  /** @override */
-  async _onFirstRender(context, options) {
-    await super._onFirstRender?.(context, options);
-    this.element.addEventListener("change", (event) => this.#onChange(event));
-    this.element.addEventListener("input", (event) => this.#onInput(event));
-  }
-
   /** @override — a chart's host a unit row's own press changed, and a family the recipe editor changed, are read again. */
   _watchList() {
     return [["updateActor", (actor) => {
@@ -211,14 +269,24 @@ export class GroupGenerator extends RulesMixin(WatchMixin(HandlebarsApplicationM
     }]];
   }
 
-  /** @override */
-  _onRender(context, options) {
-    super._onRender?.(context, options);
-    this.#applyFilter();
+  /**
+   * The body and the reading carry the window's fields, so their roots hear its change and input; the body also binds its drop zones and applies the family filter.
+   * @override
+   * @param {string} partId
+   * @param {HTMLElement} element
+   * @param {object} options
+   */
+  _attachPartListeners(partId, element, options) {
+    super._attachPartListeners(partId, element, options);
+    if (partId === "footer" || element.classList.contains("acks-extras-rules-pending")) return;
+    element.addEventListener("change", (event) => this.#onChange(event));
+    element.addEventListener("input", (event) => this.#onInput(event));
+    if (partId !== "body") return;
+    this.#applyFilter(element);
     this.#drops ??= [["[data-gen-drop]", (event) => this.#onDrop(event)], ["[data-gen-place-drop]", (event) => this.#onPlaceDrop(event)]].map(
       ([dropSelector, drop]) => new foundry.applications.ux.DragDrop.implementation({ dropSelector, callbacks: { drop } }),
     );
-    for (const dragDrop of this.#drops) dragDrop.bind(this.element);
+    for (const dragDrop of this.#drops) dragDrop.bind(element);
   }
 
   /** A change in the window's own fields: what it sets is kept, and the window draws again. The two text fields keep their value as it is typed (`#onInput`) and draw nothing, since a draw would take the button out from under the click that blurred them. */
@@ -264,9 +332,9 @@ export class GroupGenerator extends RulesMixin(WatchMixin(HandlebarsApplicationM
   }
 
   /** Hide the family options the filter text does not match. */
-  #applyFilter() {
+  #applyFilter(root = this.element) {
     const needle = this.#filter.trim().toLowerCase();
-    for (const option of this.element?.querySelectorAll('select[name="source"] option') ?? []) {
+    for (const option of root?.querySelectorAll('select[name="source"] option') ?? []) {
       option.hidden = Boolean(needle) && Boolean(option.value) && !option.textContent.toLowerCase().includes(needle);
     }
   }
@@ -350,37 +418,12 @@ export class GroupGenerator extends RulesMixin(WatchMixin(HandlebarsApplicationM
     const into = this.#where === "into" && intoOffered;
     this.#into = into;
     const slots = into ? unitSlots(chart.keys, chart.rows, chart.view) : [];
-    const described = family && variant?.hasLine
-      ? orgRollService.describe({ family, variant: this.#variant, context: this.#context, state: this.#state, rules: this.#ticked, chosen: this.#choices, slots: slots.map(({ key, depth, topKind }) => ({ key, depth, topKind })) })
-      : null;
     const carried = rulesCarried(family);
-    const reason = lone ? null : unavailableReason({ family, variants, variant: this.#variant, described });
-    const organisation = importedOrganisation();
-    const families = this.#families();
     const readOnly = into && !this.#host.isOwner;
-    const units = slots.map((s) => {
-      const unit = described?.slotUnits?.[s.key];
-      const unsure = !unit?.sure && !s.kind;
-      const pick = this.#units[s.key] ?? {};
-      const shared = !unsure && (described?.shares ?? []).length > 0;
-      const troops = shared && Boolean(described.special) && pick.shareKind === described.special;
-      return {
-        key: s.key,
-        label: s.label,
-        unsure,
-        shared,
-        troops,
-        shares: (described?.shares ?? []).map((o) => ({ key: o.key, label: o.label, selected: o.key === pick.shareKind })),
-        troopOptions: (described?.troops ?? []).map((o) => ({ key: o.key, label: o.offBands ? `${o.label} · ${game.i18n.localize("ACKS-LIB.org.edit.offBands")}` : o.label, selected: o.key === pick.troop })),
-        word: unit?.word ?? "",
-        pick,
-        shareLabel: say("generator.unitShareOf", { name: s.label }),
-        troopLabel: say("generator.unitTroopOf", { name: s.label }),
-        dieLabel: say("generator.unitDie", { name: s.label }),
-      };
-    });
-    this.#unitPicks = Object.fromEntries(units.filter((u) => !u.unsure).map((u) => [u.key, { shareKind: u.shared ? u.pick.shareKind ?? "" : "", troop: u.troops ? u.pick.troop ?? "" : "", kind: u.word }]));
+    this.#carried = carried;
+    this.#facts = { family, lone, variants, variant, chart, into, slots, readOnly };
 
+    const families = this.#families();
     context.noFamilies = !families.length;
     context.source = this.#source;
     context.families = families;
@@ -389,7 +432,6 @@ export class GroupGenerator extends RulesMixin(WatchMixin(HandlebarsApplicationM
     const standing = lone ?? family;
     context.head = { name: standing?.name ?? say("generator.title"), plate: lone ? lone.img || "" : family?.flags?.[MODULE_ID]?.plate || family?.img || "", cite: templateCite(standing?.flags?.[MODULE_ID]?.cookbook) };
     context.lone = Boolean(lone);
-    context.loneMake = lone ? say("generator.lone", { name: lone.name }) : "";
     context.name = this.#name;
     context.folder = this.#folder;
     context.folders = [...(game.folders ?? [])].filter((f) => f.type === "Actor").sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang)).map((f) => ({ id: f.id, name: f.name, selected: f.id === this.#folder }));
@@ -400,15 +442,6 @@ export class GroupGenerator extends RulesMixin(WatchMixin(HandlebarsApplicationM
       selected: key === this.#state,
     }));
     context.scopes = ["all", "top"].map((key) => ({ key, label: say(`generator.scope.${key}`), checked: key === this.#scope }));
-    context.leaders = organisation.leaders?.rows?.length ? ["", "table"].map((key) => ({ key, label: say(`generator.leaders.${key || "breed"}`), selected: key === this.#leaderSource })) : null;
-    context.village = organisation.village?.rows?.length ? ["page", "table"].map((key) => ({ key, label: say(`generator.village.${key}`), selected: key === this.#villageSource })) : null;
-    context.rules = GENERATOR_RULES.filter((k) => carried[k]).map((key) => ({ key, label: say(`generator.rules.${key}`), checked: this.#ticked[key] !== false }));
-    context.silent = described?.choices ?? [];
-    context.choicesShown = !lone && Boolean(context.leaders || context.village || context.silent.length || context.rules.length);
-    context.make = described?.make ?? null;
-    context.documents = (described?.documents ?? []).map((d) => say(`generator.doc.${d.key}`)).join("; ");
-    context.recipe = Boolean(family && variant?.hasLine);
-    context.unavailable = reason ? say(`generator.unavailable.${reason}`) : "";
     const cardChoice = Boolean(this.#host) && Boolean(this.#rowKey);
     context.chart = Boolean(this.#host);
     context.intoName = this.#host?.name ?? "";
@@ -422,17 +455,84 @@ export class GroupGenerator extends RulesMixin(WatchMixin(HandlebarsApplicationM
     context.readOnly = readOnly;
     context.place = this.#place;
     context.places = placesOf().map((p) => ({ ...p, selected: p.uuid === this.#place }));
+    return context;
+  }
+
+  /**
+   * The line read for the picks made so far, and the reason it cannot be pressed: what the reading and the footer share of one render. Reads the imported organisation lines.
+   * @returns {LineRead}
+   */
+  #lineRead() {
+    return this._rulesShared(this.#read, () => {
+      const { family, lone, variants, variant, slots } = this.#facts;
+      const described = family && variant?.hasLine
+        ? orgRollService.describe({ family, variant: this.#variant, context: this.#context, state: this.#state, rules: this.#ticked, chosen: this.#choices, slots: slots.map(({ key, depth, topKind }) => ({ key, depth, topKind })) })
+        : null;
+      return { described, reason: lone ? null : unavailableReason({ family, variants, variant: this.#variant, described }) };
+    });
+  }
+
+  /**
+   * The choices, the reading of what a press makes and the unit rows, or the footer's note and press, once the monsters document has settled; a load that failed says so where they would be.
+   * @override
+   * @param {string} partId
+   * @param {PartContext} shared
+   * @returns {Promise<PartContext>}
+   */
+  _prepareRulesPart(partId, shared) {
+    if (partId === "body") return Promise.resolve(shared);
+    if (shared.rulesUnloaded?.length) return Promise.resolve({ ...shared, partNotImported: shared.rulesNotImported });
+    const { described, reason } = this.#lineRead();
+    return Promise.resolve(partId === "footer" ? this.#footPart({ ...shared }, reason) : this.#readingPart({ ...shared }, described, reason));
+  }
+
+  /**
+   * The Choices, What it makes and Units sections.
+   * @param {PartContext} context
+   * @param {Described | null} described
+   * @param {string | null} reason why the press is not offered
+   * @returns {PartContext}
+   */
+  #readingPart(context, described, reason) {
+    const { family, lone, variant, into, slots, readOnly } = this.#facts;
+    const organisation = importedOrganisation();
+    const carried = this.#carried;
+    const units = unitRowsOf(slots, described, this.#units);
+    this.#unitPicks = Object.fromEntries(units.filter((u) => !u.unsure).map((u) => [u.key, { shareKind: u.shared ? u.pick.shareKind ?? "" : "", troop: u.troops ? u.pick.troop ?? "" : "", kind: u.word }]));
+
+    context.lone = Boolean(lone);
+    context.loneMake = lone ? say("generator.lone", { name: lone.name }) : "";
+    context.readOnly = readOnly;
+    Object.assign(context, sourceSelects(organisation, this.#leaderSource, this.#villageSource));
+    context.rules = GENERATOR_RULES.filter((k) => carried[k]).map((key) => ({ key, label: say(`generator.rules.${key}`), checked: this.#ticked[key] !== false }));
+    context.silent = described?.choices ?? [];
+    context.choicesShown = !lone && Boolean(context.leaders || context.village || context.silent.length || context.rules.length);
+    context.make = described?.make ?? null;
+    context.documents = (described?.documents ?? []).map((d) => say(`generator.doc.${d.key}`)).join("; ");
+    context.recipe = Boolean(family && variant?.hasLine);
+    context.unavailable = reason ? say(`generator.unavailable.${reason}`) : "";
     context.units = units;
     context.unitsShown = into && units.length > 0;
-    const fills = into ? chart.keys.length : 0;
-    const label = !into ? say("generator.generate") : !chart.started ? say("generator.generate") : say(fills === 1 ? "generator.fillOne" : "generator.fill", { n: fills });
-    const stopped = reason || (readOnly ? "readOnly" : "");
+    return context;
+  }
+
+  /**
+   * The footer's status note and the primary press.
+   * @param {PartContext} context
+   * @param {string | null} reason why the press is not offered
+   * @returns {PartContext}
+   */
+  #footPart(context, reason) {
+    const { chart, into, readOnly } = this.#facts;
+    const fills = into && chart ? chart.keys.length : 0;
+    const label = !into || !chart?.started ? say("generator.generate") : say(fills === 1 ? "generator.fillOne" : "generator.fill", { n: fills });
+    const unavailable = reason ? say(`generator.unavailable.${reason}`) : "";
+    const held = readOnly ? say("generator.readOnly") : unavailable;
     context.foot = {
-      note: this.#busy ? say("generator.rolling") : this.#status || (readOnly ? say("generator.readOnly") : context.unavailable) || say("generator.ready"),
-      disabled: this.#busy || Boolean(stopped),
+      note: this.#busy ? say("generator.rolling") : this.#status || held || say("generator.ready"),
+      disabled: this.#busy || Boolean(reason) || readOnly,
       label,
     };
-    this.#carried = carried;
     return context;
   }
 
