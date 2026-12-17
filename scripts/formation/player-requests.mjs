@@ -10,7 +10,7 @@ import { executeAsGM, registerHandler, requesterOf } from "../lib/sockets.mjs";
 import { rollPartyCheck, PARTY_CHECKS } from "./party-rolls.mjs";
 import { attemptDisarm, attemptRearm } from "./trap-zone.mjs";
 import {
-  CROSSING_KINDS, JUMP_KIND, SQUEEZE_KIND, SWIM_KIND, balanceFor, beginCrossing, crossingMembers, endCrossing, haulToSurface, heldMembers, jumpFor, jumpPressRefusal, kindLabel, landFor, readCrossing, relayRefusalWords, reportLanding, rescueCheck, rescueRefusalWords, rowFor, saveEvent, setPace, setRescuer, squeezePress, throwAll, throwFor,
+  CROSSING_KINDS, JUMP_KIND, SQUEEZE_KIND, SWIM_KIND, balanceFor, beginCrossing, crossingMembers, crossingReadsReady, endCrossing, haulToSurface, heldMembers, jumpFor, jumpPressRefusal, kindLabel, landFor, readCrossing, relayRefusalWords, reportLanding, rescueCheck, rescueRefusalWords, rowFor, saveEvent, setPace, setRescuer, squeezePress, throwAll, throwFor,
 } from "./crossing.mjs";
 import { DROWNING, FOOTINGS, paceStep } from "./crossing-logic.mjs";
 import { PACES } from "./climb-pace.mjs";
@@ -19,7 +19,6 @@ import { belayPressRefusal, hookPressRefusal, rigPress, rigPressRefusal, setBela
 import { addLight, addSpell, toggleLight, toggleShield } from "./turn-engine.mjs";
 import { activityLabel, declaredActivity, lockPlan, lockPlanMany, reasonText, resolvePlanTurn, unlockPlan } from "./turn-plan.mjs";
 import { turnActivity } from "../lib/turn-activities.mjs";
-import { proficiencyTermsReady } from "../lib/typed-modifiers.mjs";
 import { formUp, getTemplate } from "./marching-templates.mjs";
 import { PARTY_PRESSES, PRESS_REFUSALS } from "./party-press.mjs";
 import { TABLES_UNLOADED, formationSets, refuseAnswer } from "./rules.mjs";
@@ -728,7 +727,7 @@ export async function requestTakeOut(formation, actorId) {
  *   sent and the GM client took it, or why not
  */
 export async function requestCrossingThrow(formation, actorId, step = null) {
-  await proficiencyTermsReady();
+  await crossingReadsReady(formation);
   const crossing = readCrossing(formation);
   const entry = crossingMembers(formation).find((e) => e.member.actorId === actorId);
   let refused = null;
@@ -764,7 +763,7 @@ export async function requestCrossingThrow(formation, actorId, step = null) {
  * @returns {Promise<{ok: boolean, refused?: string}>}
  */
 export async function requestCrossingLanding(formation, actorId, step, { footing = null } = {}) {
-  await proficiencyTermsReady();
+  await crossingReadsReady(formation);
   const crossing = readCrossing(formation);
   const entry = crossingMembers(formation).find((e) => e.member.actorId === actorId);
   let refused = null;
@@ -847,7 +846,7 @@ export async function requestCrossingRescue(formation, drownedId, rescuerId) {
  * @returns {Promise<{ok: boolean, refused?: string}>}
  */
 export async function requestCrossingPace(formation, actorId, pick) {
-  await proficiencyTermsReady();
+  await crossingReadsReady(formation);
   const crossing = readCrossing(formation);
   const entry = crossingMembers(formation).find((e) => e.member.actorId === actorId);
   let refused = null;
@@ -869,7 +868,7 @@ export async function requestCrossingPace(formation, actorId, pick) {
  * @returns {Promise<{ok: boolean, refused?: string}>}
  */
 export async function requestCrossingHook(formation, actorId) {
-  await proficiencyTermsReady();
+  await crossingReadsReady(formation);
   const crossing = readCrossing(formation);
   const refused = hookPressRefusal(formation, actorId);
   if (refused) {
@@ -888,7 +887,7 @@ export async function requestCrossingHook(formation, actorId) {
  * @returns {Promise<{ok: boolean, refused?: string}>}
  */
 export async function requestCrossingBelay(formation, climberId, belayerId, rope) {
-  await proficiencyTermsReady();
+  await crossingReadsReady(formation);
   const crossing = readCrossing(formation);
   const named = crossing?.members?.[climberId]?.belay?.by ?? null;
   const actorId = belayerId || named;
@@ -908,7 +907,7 @@ export async function requestCrossingBelay(formation, climberId, belayerId, rope
  * @returns {Promise<{ok: boolean, refused?: string}>}
  */
 export async function requestCrossingRig(formation, actorId, rigStep) {
-  await proficiencyTermsReady();
+  await crossingReadsReady(formation);
   const crossing = readCrossing(formation);
   const refused = rigPressRefusal(formation, actorId, rigStep);
   if (refused) {

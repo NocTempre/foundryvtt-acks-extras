@@ -262,7 +262,13 @@ function lockAgainst(formation, plan, { actorId, key, option = null, by = null }
   );
 }
 
-/** Loads the class Items a throw these members hold borrows from, which a lock's figures read; a caller of `planRefusal` awaits it first. */
+/**
+ * Loads the class Items a throw these members hold borrows from, which a lock's figures read.
+ * A caller of `planRefusal` for an activity whose `turns` or `blocked` reads a throw awaits it first; Rest reads none.
+ * @param {Parameters<typeof memberState>[0]} formation
+ * @param {Parameters<typeof memberState>[1][]} actorIds
+ * @returns {Promise<void>}
+ */
 export async function warmPlanMembers(formation, actorIds) {
   for (const actorId of actorIds) await warmBorrowedClasses(memberState(formation, actorId).actor);
 }
@@ -418,6 +424,7 @@ export async function resolvePlanRound(formation) {
   if (!game.user.isGM || !formation) return null;
   const fid = formation.id;
   const current = () => getFormation(fid) ?? formation;
+  await warmPlanMembers(formation, takingPart(formation));
   const outcome = await runPlanRound({
     plan: readPlan(formation),
     memberIds: takingPart(formation),

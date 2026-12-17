@@ -35,13 +35,12 @@ import { SETTLED, STALLED, fallFromClimb, fallFromRope } from "./crossing-logic.
 import { HOOK_KEYS, HOOK_KIND, HOOK_KINDS, RIG_KINDS, belayCascade, belayRead, belayRefusal, belayTarget, hookKey, hookOverride, hookPublic, hookRead, hookRow, hookStep, rigNext, rigRow, rigStep } from "./rope-logic.mjs";
 import { belayBand, belayMargin, grappleAcHint, grappleBands, grappleSlip, rappelSecureRounds, traverseSecureRounds, traverseTightenRounds } from "./rope-figures.mjs";
 import {
-  CROSSING_FLAG, billCrossing, citeFor, clockOpen, crawlLoadFor, crossingMembers, fallWords, judgeModSetBy, paceOfRow, readCrossing, refusalText, rowFor, spelunkingRef, standingOf, stoneFor, syncHeld, targetTooltip, writeMemberPatches,
+  CROSSING_FLAG, billCrossing, citeFor, clockOpen, crawlLoadFor, crossingMembers, crossingReadsReady, fallWords, judgeModSetBy, paceOfRow, readCrossing, refusalText, rowFor, spelunkingRef, standingOf, stoneFor, syncHeld, targetTooltip, writeMemberPatches,
 } from "./crossing.mjs";
 import { attackThrowRowsOf, modifiedFormula } from "../lib/patches/attack-throw.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { attackDie, autoVerdict, explodesTwenties, rollThrow } from "../lib/throws.mjs";
-import { proficiencyTermsReady } from "../lib/typed-modifiers.mjs";
 import { makeLoc, tenths, unset } from "../lib/util.mjs";
 import { signed } from "../lib/frame-model.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
@@ -198,7 +197,7 @@ function throwCard({ crossing, entry, row, roll, natural, read, made, warn }) {
  */
 export async function throwHook(formation, actorId, { player = false, crossingId = null } = {}) {
   if (!game.user.isGM) return { ok: false, refused: "notGM" };
-  await proficiencyTermsReady();
+  await crossingReadsReady(formation);
   const crossing = readCrossing(formation);
   if (!crossing) return { ok: false, refused: "closed" };
   if (crossingId !== null && crossingId !== crossing.id) return { ok: false, refused: "stale" };
@@ -276,7 +275,7 @@ export async function setHookState(formation, key, { crossingId = null } = {}) {
  */
 export async function markFell(formation, actorId, { crossingId = null } = {}) {
   if (!game.user.isGM) return { ok: false, refused: "notGM" };
-  await proficiencyTermsReady();
+  await crossingReadsReady(formation);
   const crossing = readCrossing(formation);
   if (!crossing) return { ok: false, refused: "closed" };
   if (crossingId !== null && crossingId !== crossing.id) return { ok: false, refused: "stale" };
@@ -685,7 +684,7 @@ export function belayPressRefusal(formation, climberId, belayerId, rope, seat = 
  */
 export async function setBelay(formation, climberId, belayerId, rope, { crossingId = null, player = false } = {}) {
   if (!game.user.isGM) return { ok: false, refused: "notGM" };
-  await proficiencyTermsReady();
+  await crossingReadsReady(formation);
   const crossing = readCrossing(formation);
   if (!crossing) return { ok: false, refused: "closed" };
   if (crossingId !== null && crossingId !== crossing.id) return { ok: false, refused: "stale" };

@@ -30,7 +30,7 @@ import { standsAs } from "./deployment.mjs";
 import { getFormation, getFormations } from "./formation-model.mjs";
 import { DROWNING, ESCAPES, SQUEEZING, STUCK, SWIMMING, notLater, sameTurn, swimTick } from "./crossing-logic.mjs";
 import {
-  SQUEEZE_KIND, SWIM_KIND, balanceFor, crossingMembers, markBalanceDue, readCrossing, rowFor, squeezeTargetTip, swimTargetTip, throwFor, writeMemberPatches,
+  SQUEEZE_KIND, SWIM_KIND, balanceFor, crossingMembers, crossingReadsReady, markBalanceDue, readCrossing, rowFor, squeezeTargetTip, swimTargetTip, throwFor, writeMemberPatches,
 } from "./crossing.mjs";
 import { BALANCE_STEP, PROMPT_ACTION, postPrompt } from "./crossing-prompt.mjs";
 import { requestCrossingThrow } from "./player-requests.mjs";
@@ -39,7 +39,6 @@ import { onHpFall } from "../lib/status-effects.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { bindCardButtons } from "../lib/card-buttons.mjs";
-import { proficiencyTermsReady } from "../lib/typed-modifiers.mjs";
 import { elementOf, isPrimaryGM, makeLoc } from "../lib/util.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 
@@ -79,9 +78,9 @@ const emptyDone = () => ({ prompted: [], counted: [], breathOut: [] });
 /** The turn's work: an entry of the party set, whose refusal is an empty answer. */
 const driveTurn = formationSets.party.command(async (combat, combatant, round) => {
   const done = emptyDone();
-  await proficiencyTermsReady();
   const turn = { combatId: combat.id, round };
   for (const formation of Object.values(getFormations())) {
+    await crossingReadsReady(formation);
     const crossing = readCrossing(formation);
     if (crossing?.kind !== SWIM_KIND && crossing?.kind !== SQUEEZE_KIND) continue;
     const entry = crossingMembers(formation).find((e) => standsAs(formation, e.member, combatant.token));
