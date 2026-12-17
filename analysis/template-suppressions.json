@@ -669,9 +669,6 @@
     "element-permitted-content": {
       "count": 1
     },
-    "multiple-labeled-controls": {
-      "count": 1
-    },
     "no-implicit-button-type": {
       "count": 5
     },

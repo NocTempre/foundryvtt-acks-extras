@@ -213,6 +213,17 @@ function fitsList(column, value) {
 }
 
 /**
+ * The places of the items of a list value that do not fit the column's item columns; none where the value is not a list.
+ * @param {Pick<Column, "items">} column
+ * @param {unknown} value
+ * @returns {number[]}
+ */
+export function unfitItems(column, value) {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item, at) => (fitsList(column, [item]) ? [] : [at]));
+}
+
+/**
  * The pure type test of one non-blank value against a non-`json`, non-`list` column.
  * @param {Pick<Column, "type" | "choices">} column
  * @param {unknown} value
@@ -454,23 +465,23 @@ const sortEdge = (result) => result?.range?.[0] ?? 0;
 
 /**
  * Rows of a table (`{range, description, flags}`) that do not fit its column
- * set, as `{ordinal, key}` (the row's 1-based place in range order, the
- * column). A key with no column is not checked.
+ * set, as `{ordinal, key, count}` (the row's 1-based place in range order, the
+ * column, and how many values: a list's items that do not fit, else one). A key with no column is not checked.
  * @param {Column[] | null | undefined} columns
  * @param {ResultData[] | null | undefined} results
- * @returns {{ordinal: number, key: string}[]}
+ * @returns {{ordinal: number, key: string, count: number}[]}
  */
 export function unfitRows(columns, results) {
   /** @type {Map<string, Column>} */
   const byKey = new Map();
   for (const c of columns ?? []) byKey.set(c.key, c);
   const ordered = [...(results ?? [])].map((r, i) => ({ r, i })).sort((a, b) => sortEdge(a.r) - sortEdge(b.r) || a.i - b.i);
-  /** @type {{ordinal: number, key: string}[]} */
+  /** @type {{ordinal: number, key: string, count: number}[]} */
   const out = [];
   ordered.forEach(({ r }, n) => {
     for (const [key, value] of Object.entries(rowOf(r))) {
       const column = byKey.get(key);
-      if (column && !isOperator(value) && !fits(column, value)) out.push({ ordinal: n + 1, key });
+      if (column && !isOperator(value) && !fits(column, value)) out.push({ ordinal: n + 1, key, count: Math.max(1, unfitItems(column, value).length) });
     }
   });
   return out;

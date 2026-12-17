@@ -62,27 +62,40 @@
                 {{#if result.cells.length}}
                 <td class="acks-extras-rt-values">
                     {{#each result.cells as |cell|}}
+                    {{#if cell.list}}
+                    <div class="acks-extras-rt-listcell" data-rt-list data-column="{{cell.key}}">
+                        <span class="acks-extras-rt-cell-label">{{cell.label}}</span>
+                        {{#if cell.list.header.length}}
+                        <div class="acks-extras-rt-line acks-extras-rt-listhead" aria-hidden="true">
+                            <div class="acks-extras-rt-line-fields">
+                                {{#each cell.list.header as |word|}}<span class="acks-extras-rt-line-field">{{word}}</span>{{/each}}
+                            </div>
+                            <span class="acks-extras-rt-line-controls"></span>
+                        </div>
+                        {{/if}}
+                        <div class="acks-extras-rt-lines" data-rt-lines>
+                            {{#each cell.list.lines as |line|}}
+                            {{> "modules/acks-extras/templates/location/rule-table/list-line.hbs" line=line}}
+                            {{/each}}
+                        </div>
+                        <template data-rt-line-template>
+                            {{> "modules/acks-extras/templates/location/rule-table/list-line.hbs" line=cell.list.blank}}
+                        </template>
+                        <button type="button" class="acks-extras-rt-add" data-action="addListItem">
+                            <i class="fa-solid fa-plus" inert></i>
+                            <span>{{localize "ACKS-LOCATION.ruleTable.list.add"}}</span>
+                        </button>
+                        <span class="acks-extras-rt-msg" data-rt-msg{{#unless cell.unfit}} hidden{{/unless}}>{{cell.message}}</span>
+                    </div>
+                    {{else}}
                     <div class="acks-extras-rt-cell{{#if cell.unfit}} is-unfit{{/if}}" data-rt-cell-wrap>
                         <label>
                             <span class="acks-extras-rt-cell-label">{{cell.label}}</span>
-                            {{#if cell.isBoolean}}
-                            <input type="checkbox" name="results.{{i}}.flags.acks-extras.row.{{cell.key}}" data-rt-cell data-column="{{cell.key}}"{{#if cell.checked}} checked{{/if}}{{#if cell.unfit}} aria-invalid="true"{{/if}}>
-                            {{else if cell.isNumber}}
-                            <input type="number" step="{{cell.step}}" name="results.{{i}}.flags.acks-extras.row.{{cell.key}}" data-rt-cell data-column="{{cell.key}}" value="{{cell.text}}"{{#if cell.unfit}} aria-invalid="true"{{/if}}>
-                            {{else if cell.isChoice}}
-                            <select name="results.{{i}}.flags.acks-extras.row.{{cell.key}}" data-rt-cell data-column="{{cell.key}}"{{#if cell.unfit}} aria-invalid="true"{{/if}}>
-                                {{#each cell.options as |option|}}
-                                <option value="{{option.value}}"{{#if option.selected}} selected{{/if}}>{{option.label}}</option>
-                                {{/each}}
-                            </select>
-                            {{else if cell.isJson}}
-                            <textarea rows="1" name="results.{{i}}.flags.acks-extras.row.{{cell.key}}" data-rt-cell data-column="{{cell.key}}"{{#if cell.unfit}} aria-invalid="true"{{/if}}>{{cell.text}}</textarea>
-                            {{else}}
-                            <input type="text" name="results.{{i}}.flags.acks-extras.row.{{cell.key}}" data-rt-cell data-column="{{cell.key}}" value="{{cell.text}}"{{#if cell.unfit}} aria-invalid="true"{{/if}}>
-                            {{/if}}
+                            {{> "modules/acks-extras/templates/location/rule-table/cell-input.hbs" field=cell}}
                         </label>
                         <span class="acks-extras-rt-msg" data-rt-msg{{#unless cell.unfit}} hidden{{/unless}}>{{cell.message}}</span>
                     </div>
+                    {{/if}}
                     {{/each}}
                 </td>
                 {{/if}}

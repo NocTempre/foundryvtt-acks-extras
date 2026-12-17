@@ -6,10 +6,11 @@
  *
  *  - a source line on a stamped table (cite, stamp id, the version that wrote it);
  *  - the table's own typed columns: a value in view, an input per column under
- *    each result in edit mode, and an Edited marker on a row changed since the
+ *    each result in edit mode (a list cell is one line per item, each with the
+ *    same inputs a plain cell uses, and up, down, remove and add), and an Edited marker on a row changed since the
  *    import wrote it;
  *  - a Columns tab (edit mode) with the Rolled and Check values switches and the
- *    column list. The column set and the switches are written through
+ *    column list (a list column's item columns sit under it, one level deep). The column set and the switches are written through
  *    `setColumns` and `setTableSwitches`, never as a raw flags write, and never
  *    refused: a column set that cannot be stored (`columnProblems`) stops that
  *    one save and is named on the tab;
@@ -26,8 +27,20 @@ import { codecFor, columnProblems, columnsOf, fits, parseTableId, rowOf, unfitRo
 import { keyboardTabs } from "../../lib/tab-keys.mjs";
 import { setColumns, setTableSwitches } from "../table-columns.mjs";
 import {
-  cellFits, cellText, cellValue, choicesText, columnWords, columnsFromDrafts, labelDraft, rangeParts, rowEdited, sameCell, sameColumns,
+  blankFields, cellFits, cellText, cellValue, choicesText, columnWords, columnsFromDrafts, itemColumns, itemFields, labelDraft, listShown, listValue, moveOrder, plainItems, rangeParts, rowEdited, sameCell, sameColumns,
 } from "../rule-table-cells.mjs";
+
+/** @typedef {import("../../lib/table-codecs.mjs").Column} Column */
+/** @typedef {HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement} Field */
+/** @typedef {import("../rule-table-cells.mjs").ItemField} ItemField */
+/** @typedef {import("../rule-table-cells.mjs").FieldReading} FieldReading */
+/** @typedef {import("../rule-table-cells.mjs").Draft} Draft */
+/** @typedef {{value: string, label: string, selected: boolean}} MenuOption */
+/** @typedef {{key: string, isBoolean: boolean, isNumber: boolean, isChoice: boolean, isJson: boolean, step: string, checked: boolean, text: string, options: MenuOption[], unfit: boolean, orig?: string, name?: string, column?: string, isItem?: boolean, aria?: string, absent?: boolean, rawItem?: boolean}} FieldView one typed input as `cell-input.hbs` draws it */
+/** @typedef {{fields: FieldView[], unfit: boolean}} LineView one line of a list cell */
+/** @typedef {{header: string[], lines: LineView[], blank: LineView}} ListView a list cell: its header words (a record list's), its lines and the blank line the add button copies */
+/** @typedef {{key: string, label: string, type: string, blank: boolean, choices: string, isChoice: boolean, isList: boolean, read: boolean, typeOptions: MenuOption[], items?: ColumnRowView[], blankItem?: ColumnRowView}} ColumnRowView a column as the Columns tab draws it */
+/** @typedef {{rolled: boolean, validate: boolean, columns: Column[], codecColumns: Column[] | null, codecKeys: Set<string>, unfit: Set<string>, unfitCount: number, stampLine: {cite: string, id: string, written: string} | null}} TableState */
 
 const { RollTableSheet } = foundry.applications.sheets;
 
@@ -36,20 +49,171 @@ const CORE_TPL = "templates/sheets/roll-table";
 const SOURCE_PARTIAL = `${TPL}/source.hbs`;
 const DETAILS_PARTIAL = `${CORE_TPL}/result-details.hbs`;
 const ROW_PARTIAL = `${TPL}/column-row.hbs`;
+const LINE_PARTIAL = `${TPL}/column-line.hbs`;
+const CELL_INPUT_PARTIAL = `${TPL}/cell-input.hbs`;
+const LIST_LINE_PARTIAL = `${TPL}/list-line.hbs`;
 const RULE_TABLE_PREFIX = `${LANG_PREFIX}.ruleTable`;
 
+/**
+ * A string of the rule-table sheet, localized, or formatted with `data`.
+ * @param {string} key
+ * @param {Record<string, string | number>} [data]
+ * @returns {string}
+ */
 const loc = (key, data) => (data ? game.i18n.format(`${RULE_TABLE_PREFIX}.${key}`, data) : game.i18n.localize(`${RULE_TABLE_PREFIX}.${key}`));
-const isBlank = (value) => value === undefined || value === null || value === "";
+/**
+ * Whether a value is blank: missing, null, empty text or an empty list.
+ * @param {unknown} value
+ * @returns {boolean}
+ */
+const isBlank = (value) => value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0);
 
-/** The type's name in the module's words. */
+/**
+ * The type's name in the module's words.
+ * @param {string} type
+ * @returns {string}
+ */
 const typeName = (type) => loc(`type.${type}`);
 
-/** The one line that says a cell does not fit, by what happens to the value next. */
+/**
+ * The one line that says a cell does not fit, by what happens to the value next.
+ * @param {Column} column
+ * @param {{refused: boolean}} how
+ * @returns {string}
+ */
 const unfitLine = (column, { refused }) => loc(refused ? "cell.refused" : "cell.unfit", { column: columnWords(column), type: typeName(column.type) });
 
-/** A column as the Columns tab draws it. */
-function columnRow(column, { read = false } = {}) {
-  const type = COLUMN_TYPES.includes(column.type) ? column.type : "string";
+/**
+ * What one control of a list line holds, as `listValue` reads it.
+ * @param {Field} el
+ * @returns {FieldReading}
+ */
+function readField(el) {
+  return {
+    key: el.dataset["item"] ?? "",
+    raw: controlValue(el),
+    absent: el.hasAttribute("data-absent"),
+    rawItem: el.hasAttribute("data-raw-item"),
+    drawn: el.dataset["drawn"],
+    orig: el.dataset["orig"],
+  };
+}
+
+/**
+ * One typed input's view: the kind of control, its text, its choices and the marks a template draws. A stored value that does not fit is drawn as text, and an item's carries its JSON so text left as drawn is the stored value.
+ * @param {Column} column
+ * @param {unknown} value
+ * @param {boolean} unfit
+ * @param {Partial<FieldView>} extra what the input is named and found by: `name` and `column`, and for a list item `isItem`, `aria`, `absent` and `rawItem`
+ * @returns {FieldView}
+ */
+function fieldView(column, value, unfit, extra) {
+  const kind = unfit && !isBlank(value) ? "text" : column.type;
+  const stored = !isBlank(value);
+  const blankOption = column.blank !== false || !stored;
+  return {
+    key: column.key,
+    isBoolean: kind === "boolean",
+    isNumber: kind === "integer" || kind === "number",
+    isChoice: kind === "choice",
+    isJson: kind === "json",
+    step: kind === "integer" ? "1" : "any",
+    checked: value === true,
+    text: kind === "boolean" ? "" : cellText(column, value),
+    options: kind === "choice"
+      ? [
+          ...(blankOption ? [{ value: "", label: "", selected: !stored }] : []),
+          ...(column.choices ?? []).map((c) => ({ value: c, label: c, selected: value === c })),
+        ]
+      : [],
+    unfit,
+    ...(extra.isItem && unfit && stored ? { orig: JSON.stringify(value) } : {}),
+    ...extra,
+  };
+}
+
+/**
+ * A list cell's view: one line per item with the fields it draws as, the header a record list has, and a blank line the add button copies.
+ * @param {Column} column
+ * @param {unknown[]} value
+ * @returns {ListView}
+ */
+function listView(column, value) {
+  const items = itemColumns(column);
+  const plain = plainItems(column);
+  /** @type {(f: ItemField) => FieldView} */
+  const draw = (f) => {
+    /** @type {Column} */
+    const item = f.raw ? { key: "", type: "json", blank: true } : items.find((c) => c.key === f.key) ?? { key: f.key, type: "string" };
+    return fieldView(item, f.value, f.raw || !fits(item, f.value), { column: column.key, isItem: true, aria: columnWords(plain || f.raw ? column : item), absent: f.absent, rawItem: f.raw });
+  };
+  /** @type {(fields: ItemField[]) => LineView} */
+  const line = (fields) => {
+    const drawn = fields.map(draw);
+    return { fields: drawn, unfit: drawn.some((f) => f.unfit) };
+  };
+  return { header: plain ? [] : items.map((c) => columnWords(c)), lines: value.map((item) => line(itemFields(column, item))), blank: line(blankFields(column)) };
+}
+
+/**
+ * A value as a view cell reads it.
+ * @param {Column} column
+ * @param {unknown} value
+ * @returns {string}
+ */
+function shownText(column, value) {
+  if (isBlank(value)) return "—";
+  if (typeof value === "boolean") return loc(value ? "yes" : "no");
+  return column.type === "list" ? listShown(column, value) : cellText(column, value);
+}
+
+/**
+ * What a control holds, as `cellValue` reads it: a box's state, else its text.
+ * @param {Field} el
+ * @returns {string | boolean}
+ */
+const controlValue = (el) => ("checked" in el && el.type === "checkbox" ? el.checked : el.value);
+
+/**
+ * Puts the keyboard in the first control under a node matching `selector`.
+ * @param {Element | null | undefined} root
+ * @param {string} selector
+ */
+function focusIn(root, selector) {
+  const el = root?.querySelector(selector);
+  if (isField(el)) el.focus();
+}
+
+/**
+ * Whether a node is a form control.
+ * @param {Element | null | undefined} node
+ * @returns {node is Field}
+ */
+const isField = (node) => Boolean(node?.matches("input, select, textarea"));
+
+/**
+ * Appends a copy of a template's markup to a container.
+ * @param {Element|null|undefined} template
+ * @param {Element|null|undefined} rows
+ * @returns {Element|null} the new element, or null where there was no template or container
+ */
+function appendFrom(template, rows) {
+  if (!template || !rows) return null;
+  const holder = template.ownerDocument.createElement("div");
+  holder.innerHTML = template.innerHTML;
+  const row = holder.firstElementChild;
+  if (row) rows.append(row);
+  return row;
+}
+
+/**
+ * A column as the Columns tab draws it. A list column carries its item columns as rows of their own and a blank one for the add button; an item column has no List option.
+ * @param {Column} column
+ * @param {{read?: boolean, nested?: boolean}} [options] `read`: the module reads this column; `nested`: it is an item column
+ * @returns {ColumnRowView}
+ */
+function columnRow(column, { read = false, nested = false } = {}) {
+  const type = COLUMN_TYPES.includes(column.type) && !(nested && column.type === "list") ? column.type : "string";
   return {
     key: column.key ?? "",
     label: labelDraft(column),
@@ -57,8 +221,13 @@ function columnRow(column, { read = false } = {}) {
     blank: column.blank !== false,
     choices: choicesText(column),
     isChoice: type === "choice",
+    isList: type === "list",
     read,
-    typeOptions: COLUMN_TYPES.map((value) => ({ value, label: typeName(value), selected: value === type })),
+    typeOptions: COLUMN_TYPES.filter((value) => !(nested && value === "list")).map((value) => ({ value, label: typeName(value), selected: value === type })),
+    ...(nested ? {} : {
+      items: itemColumns(column).map((item) => columnRow(item, { nested: true })),
+      blankItem: columnRow({ key: "", label: "", type: "string", blank: true }, { nested: true }),
+    }),
   };
 }
 
@@ -76,6 +245,10 @@ export class AcksRuleTableSheet extends RollTableSheet {
     actions: {
       addColumn: AcksRuleTableSheet.#onAddColumn,
       removeColumn: AcksRuleTableSheet.#onRemoveColumn,
+      addItemColumn: AcksRuleTableSheet.#onAddItemColumn,
+      addListItem: AcksRuleTableSheet.#onAddListItem,
+      removeListItem: AcksRuleTableSheet.#onRemoveListItem,
+      moveListItem: AcksRuleTableSheet.#onMoveListItem,
     },
   };
 
@@ -85,8 +258,8 @@ export class AcksRuleTableSheet extends RollTableSheet {
     header: { template: `${CORE_TPL}/edit/header.hbs` },
     source: { template: SOURCE_PARTIAL },
     tabs: { template: "templates/generic/tab-navigation.hbs" },
-    results: { template: `${TPL}/results.hbs`, templates: [DETAILS_PARTIAL], scrollable: ["table[data-results] tbody"] },
-    columns: { template: `${TPL}/columns.hbs`, templates: [ROW_PARTIAL], scrollable: [""] },
+    results: { template: `${TPL}/results.hbs`, templates: [DETAILS_PARTIAL, CELL_INPUT_PARTIAL, LIST_LINE_PARTIAL], scrollable: ["table[data-results] tbody"] },
+    columns: { template: `${TPL}/columns.hbs`, templates: [ROW_PARTIAL, LINE_PARTIAL], scrollable: [""] },
     summary: { template: `${TPL}/summary.hbs` },
     footer: { template: "templates/generic/form-footer.hbs" },
   };
@@ -109,7 +282,10 @@ export class AcksRuleTableSheet extends RollTableSheet {
     },
   };
 
-  /** What the parts being drawn read: the table's columns, switches, source and the cells that do not fit. */
+  /**
+   * What the parts being drawn read: the table's columns, switches, source and the cells that do not fit.
+   * @type {TableState | null}
+   */
   #state = null;
 
   /** The Columns tab's column set and switches as the last submit read them, for `_processSubmitData`. */
@@ -119,7 +295,10 @@ export class AcksRuleTableSheet extends RollTableSheet {
   /*  Context                                      */
   /* -------------------------------------------- */
 
-  /** Reads everything the parts draw from the table. */
+  /**
+   * Reads everything the parts draw from the table.
+   * @returns {TableState}
+   */
   #readTable() {
     const table = this.document;
     const own = table.flags?.[MODULE_ID] ?? {};
@@ -128,7 +307,8 @@ export class AcksRuleTableSheet extends RollTableSheet {
     const codec = parsed ? codecFor(parsed.key) : null;
     const codecKeys = new Set((codec?.columns ?? []).map((c) => c.key));
     const columns = columnsOf(table);
-    const unfit = new Set(unfitRows(columns, table.results.contents).map(({ ordinal, key }) => `${ordinal - 1}:${key}`));
+    const bad = unfitRows(columns, table.results.contents);
+    const unfit = new Set(bad.map(({ ordinal, key }) => `${ordinal - 1}:${key}`));
     return {
       rolled: own.rolled !== false,
       validate: own.validate === true,
@@ -136,7 +316,7 @@ export class AcksRuleTableSheet extends RollTableSheet {
       codecColumns: codec?.columns ?? null,
       codecKeys,
       unfit,
-      unfitCount: unfit.size,
+      unfitCount: bad.reduce((sum, { count }) => sum + count, 0),
       stampLine: stamp ? { cite: String(stamp.cite ?? "").trim(), id: stamp.id ?? "", written: stamp.run ? loc("writtenBy", { module: MODULE_ID, version: stamp.run }) : loc("writtenByNoRun") } : null,
     };
   }
@@ -179,29 +359,10 @@ export class AcksRuleTableSheet extends RollTableSheet {
     const cells = s.columns.map((column) => {
       const value = row[column.key];
       const unfit = s.unfit.has(`${i}:${column.key}`);
-      const kind = unfit && !isBlank(value) ? "text" : column.type;
-      const stored = !isBlank(value);
-      const blankOption = column.blank !== false || !stored;
-      return {
-        key: column.key,
-        label: columnWords(column),
-        isBoolean: kind === "boolean",
-        isNumber: kind === "integer" || kind === "number",
-        isChoice: kind === "choice",
-        isJson: kind === "json",
-        step: kind === "integer" ? "1" : "any",
-        checked: value === true,
-        text: kind === "boolean" ? "" : cellText(column, value),
-        options: kind === "choice"
-          ? [
-              ...(blankOption ? [{ value: "", label: "", selected: !stored }] : []),
-              ...(column.choices ?? []).map((c) => ({ value: c, label: c, selected: value === c })),
-            ]
-          : [],
-        shown: this.#shown(column, value),
-        unfit,
-        message: unfit ? unfitLine(column, { refused: false }) : "",
-      };
+      const head = { key: column.key, label: columnWords(column), shown: shownText(column, value), unfit, message: unfit ? unfitLine(column, { refused: false }) : "" };
+      // A stored value that is not a list is drawn as text, marked unfit, and comes back unchanged unless it is edited.
+      if (column.type === "list" && (Array.isArray(value) || isBlank(value))) return { ...head, list: listView(column, Array.isArray(value) ? value : []) };
+      return { ...fieldView(column, value, unfit, { name: `results.${i}.flags.${MODULE_ID}.row.${column.key}`, column: column.key }), ...head };
     });
     return {
       ...base,
@@ -210,13 +371,6 @@ export class AcksRuleTableSheet extends RollTableSheet {
       edited: rowEdited(result, s.codecColumns),
       cells,
     };
-  }
-
-  /** A value as a view cell reads it. */
-  #shown(column, value) {
-    if (isBlank(value)) return "—";
-    if (typeof value === "boolean") return loc(value ? "yes" : "no");
-    return cellText(column, value);
   }
 
   /** A result's range in words, open ends read as open. */
@@ -251,27 +405,77 @@ export class AcksRuleTableSheet extends RollTableSheet {
     if (this.isEditMode) this.#refreshProblems();
   }
 
-  /** Routes an input or change event to the cell check or the column list. */
+  /**
+   * The table's column set as it stands.
+   * @returns {Column[]}
+   */
+  #columnSet() {
+    return columnsOf(this.document);
+  }
+
+  /**
+   * Routes an input or change event to the cell check or the column list.
+   * @param {Event} event
+   */
   #onInput(event) {
-    const el = event.target;
+    const el = /** @type {Element | null} */ (event.target);
     if (el?.nodeType !== 1) return;
-    if (el.matches("[data-rt-cell]")) this.#checkCell(el);
+    if (isField(el) && el.matches("[data-rt-cell]")) this.#checkCell(el);
     else if (el.closest("[data-column-list]")) {
-      if (el.matches('[data-col="type"]')) el.closest("[data-column-row]")?.querySelector("[data-col-choices]")?.toggleAttribute("hidden", el.value !== "choice");
+      if (isField(el) && el.matches('[data-col="type"]')) this.#onTypeChange(el);
       this.#refreshProblems();
     }
   }
 
-  /** Marks a cell whose typed value does not fit its column, with one line, and clears the mark when it does. */
+  /**
+   * A Type menu changed: shows the Choices field for a choice and, on a top-level column, the items block for a list, seeding one blank-keyed item column when it holds none.
+   * @param {Field} select
+   */
+  #onTypeChange(select) {
+    select.closest("[data-column-line]")?.querySelector("[data-col-choices]")?.toggleAttribute("hidden", select.value !== "choice");
+    const block = select.closest("[data-item-row]") ? null : select.closest("[data-column-row]")?.querySelector(":scope > [data-col-items]");
+    if (!block) return;
+    block.toggleAttribute("hidden", select.value !== "list");
+    const rows = block.querySelector("[data-item-rows]");
+    if (select.value === "list" && rows && !rows.querySelector("[data-item-row]")) appendFrom(block.querySelector("[data-item-template]"), rows);
+  }
+
+  /**
+   * Marks a list item whose typed value does not fit its item column: the input, its line, and the one line under the list that says so.
+   * @param {Field} el an item's input
+   */
+  #checkItem(el) {
+    const list = el.closest("[data-rt-list]");
+    const column = this.#columnSet().find((c) => c.key === el.dataset["column"]);
+    const msg = list?.querySelector("[data-rt-msg]");
+    if (!list || !column || !msg) return;
+    const item = el.hasAttribute("data-raw-item") ? { type: "json" } : itemColumns(column).find((c) => c.key === el.dataset["item"]);
+    if (item && !cellFits(item, controlValue(el))) el.setAttribute("aria-invalid", "true");
+    else el.removeAttribute("aria-invalid");
+    const line = el.closest("[data-rt-line]");
+    if (line) line.classList.toggle("is-unfit", Boolean(line.querySelector('[aria-invalid="true"]')));
+    const any = Boolean(list.querySelector("[data-rt-line].is-unfit"));
+    msg.textContent = any ? unfitLine(column, { refused: this.#state?.validate === true }) : "";
+    msg.toggleAttribute("hidden", !any);
+  }
+
+  /**
+   * Marks a cell whose typed value does not fit its column, with one line, and clears the mark when it does.
+   * @param {Field} el
+   */
   #checkCell(el) {
-    const column = columnsOf(this.document).find((c) => c.key === el.dataset.column);
+    if (el.dataset["item"] !== undefined) {
+      this.#checkItem(el);
+      return;
+    }
+    const column = this.#columnSet().find((c) => c.key === el.dataset["column"]);
     const wrap = el.closest("[data-rt-cell-wrap]");
     const msg = wrap?.querySelector("[data-rt-msg]");
     if (!column || !wrap || !msg) return;
-    const raw = el.type === "checkbox" ? el.checked : el.value;
-    const validate = this.document.flags?.[MODULE_ID]?.validate === true;
+    const raw = controlValue(el);
+    const validate = this.#state?.validate === true;
     // An unticked box over a value that was never set is the blank it started as, not a typed "no".
-    const typedBlank = column.type === "boolean" && raw === false && isBlank(rowOf(this.document.results.get(el.closest("[data-result-id]")?.dataset.resultId))[column.key]);
+    const typedBlank = column.type === "boolean" && raw === false && isBlank(rowOf(this.document.results.get(el.closest("[data-result-id]")?.getAttribute("data-result-id")))[column.key]);
     let line = "";
     if (!typedBlank && !cellFits(column, raw)) line = unfitLine(column, { refused: validate });
     msg.textContent = line;
@@ -281,19 +485,38 @@ export class AcksRuleTableSheet extends RollTableSheet {
     else el.removeAttribute("aria-invalid");
   }
 
-  /** The column drafts the Columns tab holds, as `{key, label, type, choices, blank}` in list order. */
+  /**
+   * The column drafts the Columns tab holds, in list order; a list column's carry its item columns' drafts as `items`.
+   * @param {ParentNode | null | undefined} root
+   * @returns {Draft[]}
+   */
   #readDrafts(root) {
-    return [...(root?.querySelectorAll?.("[data-column-list] [data-column-row]") ?? [])].map((row) => {
-      const field = (name) => row.querySelector(`[data-col="${name}"]`);
-      return { key: field("key")?.value, label: field("label")?.value, type: field("type")?.value, choices: field("choices")?.value, blank: Boolean(field("blank")?.checked) };
+    /** @type {(line: Element | null, name: string) => string | undefined} */
+    const valueOf = (line, name) => {
+      const el = line?.querySelector(`[data-col="${name}"]`);
+      return isField(el) ? el.value : undefined;
+    };
+    /** @type {(line: Element | null) => Draft} */
+    const read = (line) => {
+      const box = line?.querySelector('[data-col="blank"]');
+      return { key: valueOf(line, "key"), label: valueOf(line, "label"), type: valueOf(line, "type"), choices: valueOf(line, "choices"), blank: isField(box) && "checked" in box && box.checked };
+    };
+    return [...(root?.querySelectorAll("[data-column-list] [data-column-row]") ?? [])].map((row) => {
+      const draft = read(row.querySelector(":scope > [data-column-line]"));
+      if (draft.type !== "list") return draft;
+      return { ...draft, items: [...row.querySelectorAll(":scope > [data-col-items] [data-item-row] > [data-column-line]")].map(read) };
     });
   }
 
-  /** Names every problem the column list has, under the list; hides the line when there is none. */
+  /**
+   * Names every problem the column list has, under the list; hides the line when there is none.
+   * @param {ParentNode | null | undefined} [root]
+   * @returns {string[]}
+   */
   #refreshProblems(root = this.element) {
-    const line = root?.querySelector?.("[data-column-problems]");
+    const line = root?.querySelector("[data-column-problems]");
     if (!line) return [];
-    const problems = [...new Set(columnProblems(columnsFromDrafts(this.#readDrafts(root), columnsOf(this.document))))];
+    const problems = [...new Set(columnProblems(columnsFromDrafts(this.#readDrafts(root), this.#columnSet())))];
     line.textContent = problems.map((p) => loc(`problem.${p}`)).join(" ");
     line.toggleAttribute("hidden", !problems.length);
     return problems;
@@ -307,34 +530,103 @@ export class AcksRuleTableSheet extends RollTableSheet {
    * Adds a blank column row to the list, in the form only: the column set is
    * written when the sheet is saved.
    * @this {AcksRuleTableSheet}
+   * @param {Event} _event
+   * @param {HTMLElement} button
    */
   static #onAddColumn(_event, button) {
     const tab = button.closest("[data-tab]") ?? this.element;
-    const template = tab.querySelector("[data-column-template]");
-    const rows = tab.querySelector("[data-column-rows]");
-    if (!template || !rows) return;
-    const holder = template.ownerDocument.createElement("div");
-    holder.innerHTML = template.innerHTML;
-    const row = holder.firstElementChild;
-    if (!row) return;
-    rows.append(row);
-    row.querySelector('[data-col="key"]')?.focus();
+    focusIn(appendFrom(tab.querySelector("[data-column-template]"), tab.querySelector("[data-column-rows]")), '[data-col="key"]');
     this.#refreshProblems();
   }
 
   /**
-   * Takes a column row out of the list, in the form only; its values leave the
+   * Takes a column row or an item column row out of the list, in the form only; its values leave the
    * rows when the sheet is saved.
    * @this {AcksRuleTableSheet}
+   * @param {Event} _event
+   * @param {HTMLElement} button
    */
   static #onRemoveColumn(_event, button) {
-    button.closest("[data-column-row]")?.remove();
+    button.closest("[data-item-row], [data-column-row]")?.remove();
     this.#refreshProblems();
+  }
+
+  /**
+   * Adds a blank item column row under a list column, in the form only.
+   * @this {AcksRuleTableSheet}
+   * @param {Event} _event
+   * @param {HTMLElement} button
+   */
+  static #onAddItemColumn(_event, button) {
+    const block = button.closest("[data-col-items]");
+    focusIn(appendFrom(block?.querySelector("[data-item-template]"), block?.querySelector("[data-item-rows]")), '[data-col="key"]');
+    this.#refreshProblems();
+  }
+
+  /* -------------------------------------------- */
+  /*  Results tab list actions                     */
+  /* -------------------------------------------- */
+
+  /**
+   * Adds an empty line at the foot of a list cell, in the form only: the cell is written when the sheet is saved.
+   * @param {Event} _event
+   * @param {HTMLElement} button
+   */
+  static #onAddListItem(_event, button) {
+    const list = button.closest("[data-rt-list]");
+    focusIn(appendFrom(list?.querySelector("[data-rt-line-template]"), list?.querySelector("[data-rt-lines]")), "[data-rt-cell]");
+  }
+
+  /**
+   * Takes a line out of a list cell, in the form only.
+   * @param {Event} _event
+   * @param {HTMLElement} button
+   */
+  static #onRemoveListItem(_event, button) {
+    const list = button.closest("[data-rt-list]");
+    button.closest("[data-rt-line]")?.remove();
+    if (list && !list.querySelector("[data-rt-line].is-unfit")) list.querySelector("[data-rt-msg]")?.setAttribute("hidden", "");
+  }
+
+  /**
+   * Moves a line of a list cell one place up or down (the button's `data-by`), in the form only. A move off either end changes nothing.
+   * @param {Event} _event
+   * @param {HTMLElement} button
+   */
+  static #onMoveListItem(_event, button) {
+    const line = button.closest("[data-rt-line]");
+    const box = button.closest("[data-rt-lines]");
+    if (!line || !box) return;
+    const lines = [...box.children];
+    const order = moveOrder(lines.length, lines.indexOf(line), Number(button.dataset["by"]));
+    box.append(...order.map((at) => lines[at]));
+    button.focus();
   }
 
   /* -------------------------------------------- */
   /*  Submit                                       */
   /* -------------------------------------------- */
+
+  /**
+   * The list cells of one result the Judge changed, as `[key, value]`: each list is read from its lines in the order they stand in, since a line's inputs are unnamed and a reorder leaves any index stale. An empty list is written as blank; a list left as stored is not written.
+   * @param {ParentNode | null | undefined} form
+   * @param {string} id the result's id
+   * @param {Column[]} lists the table's list columns
+   * @param {Record<string, unknown>} stored the result's stored row
+   * @returns {[string, unknown][]}
+   */
+  #listChanges(form, id, lists, stored) {
+    if (!lists.length) return [];
+    const result = [...(form?.querySelectorAll("[data-result-id]") ?? [])].find((el) => el.getAttribute("data-result-id") === id);
+    return lists.flatMap((column) => {
+      const box = [...(result?.querySelectorAll("[data-rt-list]") ?? [])].find((el) => el.getAttribute("data-column") === column.key);
+      if (!box) return [];
+      const lines = [...box.querySelectorAll("[data-rt-lines] > [data-rt-line]")].map((line) => [...line.querySelectorAll("[data-rt-cell]")].filter(isField).map(readField));
+      const value = listValue(column, lines);
+      const next = value.length ? value : null;
+      return sameCell(next, stored[column.key]) ? [] : [/** @type {[string, unknown]} */ ([column.key, next])];
+    });
+  }
 
   /**
    * The form's data with the typed cells read as the values they stand for and
@@ -347,12 +639,12 @@ export class AcksRuleTableSheet extends RollTableSheet {
     const columns = columnsOf(this.document);
     const byKey = new Map(columns.map((c) => [c.key, c]));
     const sorted = this.document.results.contents;
+    const lists = columns.filter((c) => c.type === "list");
     const replace = [];
     (Array.isArray(data.results) ? data.results : Object.values(data.results ?? {})).forEach((entry, i) => {
-      const own = entry?.flags?.[MODULE_ID];
-      const row = own?.row;
-      if (!row) return;
+      if (!entry) return;
       const stored = rowOf(this.document.results.get(entry._id) ?? sorted[i]);
+      const row = entry.flags?.[MODULE_ID]?.row ?? {};
       for (const key of Object.keys(row)) {
         const column = byKey.get(key);
         if (!column) {
@@ -370,9 +662,16 @@ export class AcksRuleTableSheet extends RollTableSheet {
         row[key] = value;
         if (column.type === "json" && value && typeof value === "object" && !Array.isArray(value)) replace.push([entry, key]);
       }
-      if (!Object.keys(row).length) delete own.row;
-      if (!Object.keys(own).length) delete entry.flags[MODULE_ID];
-      if (!Object.keys(entry.flags).length) delete entry.flags;
+      for (const [key, value] of this.#listChanges(form, entry._id, lists, stored)) {
+        entry.flags ??= {};
+        entry.flags[MODULE_ID] ??= {};
+        entry.flags[MODULE_ID].row ??= {};
+        entry.flags[MODULE_ID].row[key] = value;
+      }
+      const own = entry.flags?.[MODULE_ID];
+      if (own?.row && !Object.keys(own.row).length) delete own.row;
+      if (own && !Object.keys(own).length) delete entry.flags[MODULE_ID];
+      if (entry.flags && !Object.keys(entry.flags).length) delete entry.flags;
     });
 
     const switches = {};

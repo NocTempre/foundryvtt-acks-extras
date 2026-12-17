@@ -1242,3 +1242,78 @@ button.acks-extras-place-scene:disabled {
   flex: 0 0 auto;
   border: var(--acks-rule-hair) dashed var(--acks-spot);
 }
+
+/* A list column's item columns sit indented under it. */
+.acks-extras-rule-table .acks-extras-rt-items {
+  margin: 0.3em 0 0 1.5em;
+  padding-left: 0.6em;
+  border-left: var(--acks-rule-hair) solid var(--acks-spot);
+  display: flex;
+  flex-direction: column;
+  gap: 0.3em;
+}
+
+.acks-extras-rule-table .acks-extras-rt-items[hidden] {
+  display: none;
+}
+
+.acks-extras-rule-table .acks-extras-rt-itemrow {
+  padding: 0.2em 0;
+}
+
+/* A list cell draws one line per item, with the controls at its end. */
+.acks-extras-rule-table .acks-extras-rt-listcell {
+  flex: 1 1 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25em;
+}
+
+.acks-extras-rule-table .acks-extras-rt-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25em;
+}
+
+.acks-extras-rule-table .acks-extras-rt-line {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+
+.acks-extras-rule-table .acks-extras-rt-line-fields {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  gap: 0.5em;
+}
+
+.acks-extras-rule-table .acks-extras-rt-line-field {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.acks-extras-rule-table .acks-extras-rt-line-field :is(input:not([type="checkbox"]), select, textarea) {
+  width: 100%;
+  min-width: 0;
+}
+
+.acks-extras-rule-table .acks-extras-rt-line-controls {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 0.2em;
+  min-width: 6.5em;
+}
+
+.acks-extras-rule-table .acks-extras-rt-listhead {
+  padding: 0.2em 0;
+  border-bottom: var(--acks-rule-hair) solid var(--acks-spot);
+  font-size: var(--acks-fs-fine);
+  color: var(--acks-spot);
+  text-transform: var(--acks-caps);
+}
+
+.acks-extras-rule-table .acks-extras-rt-colline {
+  min-width: 0;
+}

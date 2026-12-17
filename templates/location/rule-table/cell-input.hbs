@@ -1,0 +1,15 @@
+{{#if field.isBoolean}}
+<input type="checkbox"{{#if field.name}} name="{{field.name}}"{{/if}} data-rt-cell data-column="{{field.column}}"{{#if field.isItem}} data-item="{{field.key}}"{{#if field.absent}} data-absent{{/if}}{{#if field.rawItem}} data-raw-item{{/if}}{{/if}}{{#if field.aria}} aria-label="{{field.aria}}"{{/if}}{{#if field.checked}} checked{{/if}}{{#if field.unfit}} aria-invalid="true"{{/if}}>
+{{else if field.isNumber}}
+<input type="number" step="{{field.step}}"{{#if field.name}} name="{{field.name}}"{{/if}} data-rt-cell data-column="{{field.column}}"{{#if field.isItem}} data-item="{{field.key}}"{{#if field.absent}} data-absent{{/if}}{{#if field.rawItem}} data-raw-item{{/if}}{{/if}}{{#if field.aria}} aria-label="{{field.aria}}"{{/if}} value="{{field.text}}"{{#if field.unfit}} aria-invalid="true"{{/if}}>
+{{else if field.isChoice}}
+<select{{#if field.name}} name="{{field.name}}"{{/if}} data-rt-cell data-column="{{field.column}}"{{#if field.isItem}} data-item="{{field.key}}"{{#if field.absent}} data-absent{{/if}}{{#if field.rawItem}} data-raw-item{{/if}}{{/if}}{{#if field.aria}} aria-label="{{field.aria}}"{{/if}}{{#if field.unfit}} aria-invalid="true"{{/if}}>
+    {{#each field.options as |option|}}
+    <option value="{{option.value}}"{{#if option.selected}} selected{{/if}}>{{option.label}}</option>
+    {{/each}}
+</select>
+{{else if field.isJson}}
+<textarea rows="1"{{#if field.name}} name="{{field.name}}"{{/if}} data-rt-cell data-column="{{field.column}}"{{#if field.isItem}} data-item="{{field.key}}"{{#if field.absent}} data-absent{{/if}}{{#if field.rawItem}} data-raw-item{{/if}}{{#if field.orig}} data-orig="{{field.orig}}" data-drawn="{{field.text}}"{{/if}}{{/if}}{{#if field.aria}} aria-label="{{field.aria}}"{{/if}}{{#if field.unfit}} aria-invalid="true"{{/if}}>{{field.text}}</textarea>
+{{else}}
+<input type="text"{{#if field.name}} name="{{field.name}}"{{/if}} data-rt-cell data-column="{{field.column}}"{{#if field.isItem}} data-item="{{field.key}}"{{#if field.absent}} data-absent{{/if}}{{#if field.rawItem}} data-raw-item{{/if}}{{#if field.orig}} data-orig="{{field.orig}}" data-drawn="{{field.text}}"{{/if}}{{/if}}{{#if field.aria}} aria-label="{{field.aria}}"{{/if}} value="{{field.text}}"{{#if field.unfit}} aria-invalid="true"{{/if}}>
+{{/if}}

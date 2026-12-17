@@ -7621,11 +7621,6 @@
       "count": 1
     }
   },
-  "scripts/formation/at-rest-figures.mjs": {
-    "max-classes-per-file": {
-      "count": 1
-    }
-  },
   "scripts/formation/at-rest.mjs": {
     "@typescript-eslint/no-unsafe-return": {
       "count": 2
@@ -24843,25 +24838,25 @@
       "count": 4
     },
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 6
+      "count": 3
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 1
     },
     "@typescript-eslint/no-unsafe-argument": {
-      "count": 31
+      "count": 27
     },
     "@typescript-eslint/no-unsafe-assignment": {
-      "count": 37
+      "count": 12
     },
     "@typescript-eslint/no-unsafe-call": {
-      "count": 31
+      "count": 4
     },
     "@typescript-eslint/no-unsafe-member-access": {
-      "count": 100
+      "count": 58
     },
     "@typescript-eslint/no-unsafe-return": {
-      "count": 4
+      "count": 2
     },
     "complexity": {
       "count": 2
@@ -25383,16 +25378,16 @@
   },
   "scripts/location/rule-table-cells.mjs": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 12
+      "count": 6
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 6
+      "count": 3
     },
     "@typescript-eslint/no-unsafe-argument": {
       "count": 4
     },
     "@typescript-eslint/no-unsafe-assignment": {
-      "count": 6
+      "count": 4
     },
     "@typescript-eslint/no-unsafe-call": {
       "count": 1
