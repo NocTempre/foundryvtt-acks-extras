@@ -377,7 +377,12 @@ function headingInstrProblems(instr, out) {
 
 /** @type {(instr: Instr, out: string[]) => void} A text instruction's paragraphs mark an empty row and a detail only as `true`, on a sectioned paragraph. */
 function textInstrProblems(instr, out) {
-  for (const [i, p] of (instr.paras ?? []).entries()) {
+  if (instr.paras !== undefined && instr.paras !== null && !Array.isArray(instr.paras)) out.push("paras is a list of paragraphs");
+  for (const [i, p] of (Array.isArray(instr.paras) ? instr.paras : []).entries()) {
+    if (p === null) {
+      out.push(`para ${i} is a record`);
+      continue;
+    }
     for (const mark of ["empty", "detail"]) {
       if (p[mark] === undefined) continue;
       if (p[mark] !== true || !p.section) out.push(`para ${i} carries ${mark} — it is true, on a sectioned paragraph`);
@@ -388,11 +393,14 @@ function textInstrProblems(instr, out) {
 
 /** @type {(instr: Instr, out: string[]) => void} A grid instruction's column and property patterns are the library's. */
 function gridInstrProblems(instr, out) {
-  for (const col of instr.cols ?? []) {
-    if (col.pattern && !GRID_PATTERNS.has(col.pattern)) out.push(`col "${col.key}" unknown grid pattern "${col.pattern}"`);
+  if (instr.cols !== undefined && instr.cols !== null && !Array.isArray(instr.cols)) out.push("cols is a list of columns");
+  for (const [i, col] of (Array.isArray(instr.cols) ? instr.cols : []).entries()) {
+    if (col === null) out.push(`col ${i} is a record`);
+    else if (col.pattern && !GRID_PATTERNS.has(col.pattern)) out.push(`col "${col.key}" unknown grid pattern "${col.pattern}"`);
   }
   for (const [prop, over] of Object.entries(instr.props ?? {})) {
-    if (over.pattern && !GRID_PATTERNS.has(over.pattern)) out.push(`prop "${prop}" unknown grid pattern "${over.pattern}"`);
+    if (over === null) out.push(`prop "${prop}" is a record`);
+    else if (over.pattern && !GRID_PATTERNS.has(over.pattern)) out.push(`prop "${prop}" unknown grid pattern "${over.pattern}"`);
   }
 }
 
@@ -424,7 +432,7 @@ function ocrThenProblems(then, out) {
   if (then.op === "expect") out.push("then is an expect, which would ship the page's words as a label");
   else if (!OCR_THEN_OPS.has(then.op)) out.push(`then is "${then.op}", not one of ${[...OCR_THEN_OPS].join("|")}`);
   if (then.page !== undefined) out.push("then names a page; the read's page is the instruction's");
-  for (const part of [...(then.paras ?? []), ...(then.parts ?? [])]) if (part?.page !== undefined) out.push("a para or part of then names a page");
+  for (const part of [then.paras, then.parts].filter(Array.isArray).flat()) if (part?.page !== undefined) out.push("a para or part of then names a page");
 }
 
 /** @type {(instr: Instr, then: Instr, out: string[]) => void} An `ocr` instruction's `unread`: on a `value`, a list of dotted paths. */
