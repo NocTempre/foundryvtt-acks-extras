@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * A value two parts of one render share, built once for the render. A window
- * holds one per shared piece of work and reads it with its `_rulesRender`.
+ * holds one per shared piece of work and reads it with `_rulesShared`.
  * @template T
  * @public
  */
@@ -11,7 +11,7 @@ export class RenderMemo {
 
   /**
    * The value of render `serial`, built by `compute` the first time it is asked for in that render.
-   * @param {number} serial
+   * @param {number} serial the window's render count
    * @param {() => T} compute
    * @returns {T}
    */

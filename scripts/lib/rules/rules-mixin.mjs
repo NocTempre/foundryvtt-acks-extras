@@ -20,7 +20,7 @@ import { PartWaits } from "./part-waits.mjs";
 
 /** @typedef {import("./rule-set.mjs").RulePart} RulePart */
 /** @typedef {foundry.applications.api.ApplicationV2.RenderContext & import("./part-waits.mjs").RulesFields} RulesContext */
-/** @typedef {foundry.applications.api.ApplicationV2.RenderOptions & {parts?: string[]}} RulesRenderOptions */
+/** @typedef {foundry.applications.api.HandlebarsApplicationMixin.RenderOptions} RulesRenderOptions */
 
 /**
  * Add the rules wait and redraw to a window. `Base` is a
@@ -54,7 +54,7 @@ export function RulesMixin(Base) {
       parts: () => this._ruleParts(),
       elements: () => this.parts,
       rendered: () => this.rendered,
-      draw: (parts) => void Promise.resolve(this.render(parts ? { parts } : {})).catch((/** @type {unknown} */ error) => console.error("acks-extras | a rules window could not redraw", error)),
+      draw: (parts) => this.#draw(parts),
       settleMs: () => /** @type {typeof RulesApplication} */ (this.constructor).RULES_SETTLE_MS,
       localize: (key) => game.i18n.localize(key),
     });
@@ -64,6 +64,16 @@ export function RulesMixin(Base) {
      * @type {{context: foundry.applications.api.ApplicationV2.RenderContext, options: foundry.applications.api.ApplicationV2.RenderOptions} | null}
      */
     #deferred = null;
+
+    /**
+     * Render the parts a landing filled, or the whole window.
+     * @param {string[] | null} parts
+     */
+    #draw(parts) {
+      Promise.resolve(this.render(parts ? { parts } : {})).catch((/** @type {unknown} */ error) => {
+        console.error("acks-extras | a rules window could not redraw", error);
+      });
+    }
 
     /**
      * The sets this window waits on whole.
@@ -82,11 +92,14 @@ export function RulesMixin(Base) {
     }
 
     /**
-     * The render being prepared: the key a `RenderMemo` is read with, which changes with every render.
-     * @returns {number}
+     * A value two parts of one render share, built once for the render.
+     * @template T
+     * @param {import("./render-memo.mjs").RenderMemo<T>} memo
+     * @param {() => T} compute
+     * @returns {T}
      */
-    get _rulesRender() {
-      return this.#waits.serial;
+    _rulesShared(memo, compute) {
+      return memo.get(this.#waits.serial, compute);
     }
 
     /**
@@ -140,7 +153,7 @@ export function RulesMixin(Base) {
      */
     async _onFirstRender(context, options) {
       this.#waits.watch();
-      if (this.#waits.outlinesOnly(options.parts ?? [])) this.#deferred = { context, options };
+      if (this.#waits.outlinesOnly(options.parts)) this.#deferred = { context, options };
       else await super._onFirstRender(context, options);
     }
 
@@ -153,7 +166,7 @@ export function RulesMixin(Base) {
     async _onRender(context, options) {
       await super._onRender(context, options);
       const held = this.#deferred;
-      if (!this.#waits.mark(options.parts ?? []) || !held) return;
+      if (!this.#waits.mark(options.parts) || !held) return;
       this.#deferred = null;
       await super._onFirstRender(held.context, held.options);
     }

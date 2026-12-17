@@ -21,7 +21,7 @@ const PENDING_CLASS = "acks-extras-rules-pending";
 /** @typedef {import("./rule-set.mjs").RulePart} RulePart */
 /** @typedef {{set: RulePart, docIds: string[]}} RulesUnloaded */
 /** @typedef {{rulesPending?: string[], rulesUnloaded?: RulesUnloaded[], rulesNotImported?: string}} RulesFields */
-/** @typedef {{template: string, templates?: string[], forms?: object}} PartDescriptor */
+/** @typedef {foundry.applications.api.HandlebarsApplicationMixin.HandlebarsTemplatePart} PartDescriptor */
 
 /**
  * What the window lends: its waits, its drawn parts and the call that draws.
@@ -219,13 +219,13 @@ export class PartWaits {
     }
     const drawn = Object.keys(elements);
     if (this.#owed()) this.#soon();
-    return !drawn.length || !drawn.every((id) => this.#shown.has(id));
+    return drawn.length === 0 || drawn.some((id) => !this.#shown.has(id));
   }
 
   /** Follow the changes of the documents the window's waits name, until `close`. */
   watch() {
     this.#unsubscribe ??= onTablesChanged((docId) => {
-      if (this.#whole || !this.waits().some((wait) => wait.includes(docId))) return;
+      if (this.#whole || this.waits().every((wait) => !wait.includes(docId))) return;
       this.#dirty.add(docId);
       this.#soon();
     });
