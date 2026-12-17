@@ -32,6 +32,17 @@ import {
   routeKeyProblems, sceneLinkProblems, scenePartProblems, siteProblems, spaceProblems, terrainKeyProblems,
 } from "./register-rules.mjs";
 
+/** @typedef {{w?: number, h?: number}} PictureSize a picture extraction's size in samples, as authored */
+/** @typedef {{[key: string]: unknown, size?: PictureSize, box?: unknown, read?: ({box?: unknown, psm?: number, note?: unknown}|null)[], corrections?: (Correction|null)[], note?: unknown}} Picture a picture extraction, as authored */
+/** @typedef {{box?: number, find?: string, flags?: string, to?: string, hits?: number, pile?: string, glyph?: string, note?: string}} Correction a picture extraction's correction, as authored */
+/** @typedef {{op?: string, pattern?: string, text?: string, number?: string, hash?: string, box?: unknown, page?: number, parts?: ({box?: unknown, page?: number}|null)[], paras?: ({empty?: unknown, detail?: unknown, section?: unknown, page?: number}|null)[], cols?: ({key?: string, pattern?: string}|null)[], props?: Record<string, {pattern?: string}|null>, then?: Instr, unread?: unknown}} Instr a field instruction, as authored */
+/** @typedef {{[key: string]: unknown, kind?: string, seat?: string, nameFrom?: unknown, leader?: unknown, members?: unknown, holdings?: unknown, controls?: unknown, services?: unknown, relations?: unknown}} Organisation an organisation block, as authored */
+/** @typedef {{name?: unknown, anchor?: {hash?: unknown}, organisation?: Organisation}} OrgRow an organisation row, as authored */
+/** @typedef {{name?: unknown, anchor?: {hash?: unknown}, assists?: StrengthAssists, strength?: {[key: string]: unknown, columns?: unknown, revenue?: unknown}}} StrengthRow a strength grid row, as authored */
+/** @typedef {{assists?: {grids?: unknown, grid?: unknown, details?: {[key: string]: unknown, by?: unknown, regions?: ({page?: number, x0?: unknown, x1?: unknown, y0?: unknown, y1?: unknown}|null)[]}|null}} RollRow a roll table row, as authored */
+/** @typedef {{anchorBox?: {[key: string]: unknown}, grids?: {strength?: {box?: unknown, label?: unknown, headerBand?: unknown, cols?: ({key?: string}|null)[]}}}} StrengthAssists a strength grid's assists, as authored */
+/** @typedef {{[key: string]: unknown, keepEmpty?: unknown, bands?: unknown, y0?: unknown, y1?: unknown}} RollGrid a roll table's grid band, as authored */
+
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REGISTER = path.join(HERE, "..", "..", "register");
 const COOKBOOK = path.join(HERE, "..", "..", "cookbook");
@@ -188,20 +199,36 @@ function statedFiguresShapeProblems(e, id) {
   const v = e.statedFigures;
   if (!v || typeof v !== "object" || Array.isArray(v) || !Object.keys(v).length) return [`${id}: statedFigures is a non-empty record of figures`];
   const out = [];
-  const isRec = (r) => Boolean(r) && typeof r === "object" && !Array.isArray(r);
   for (const [k, x] of Object.entries(v)) {
-    const shape = STATED_FIGURE_SHAPES[k];
-    if (!shape) out.push(`${id}: statedFigures has a figure that is none an equipment entry states (${Object.keys(STATED_FIGURE_SHAPES).join("|")})`);
-    else if (shape === "span") {
-      if (!isSpanPair(x)) out.push(`${id}: statedFigures.${k} is a [from, to] pair of whole numbers`);
-    } else if (shape === "coin") {
-      const units = isRec(x) ? Object.keys(x) : [];
-      if (units.length !== 1 || !["gp", "sp"].includes(units[0]) || !isSpanPair(x[units[0]])) out.push(`${id}: statedFigures.${k} is {gp: [from, to]} or {sp: [from, to]}`);
-    } else if (!isRec(x) || Object.keys(x).sort().join() !== "at,unit" || !isSpanPair(x.at) || !isSpanPair(x.unit)) out.push(`${id}: statedFigures.${k} is {at, unit}, each a [from, to] pair of whole numbers`);
+    const problem = statedFigureProblem(id, k, x);
+    if (problem) out.push(problem);
   }
   if ((v.holds === undefined) !== (v.daily === undefined)) out.push(`${id}: statedFigures states a vessel's holds and daily together`);
   if (v.perDay !== undefined && v.holds === undefined) out.push(`${id}: statedFigures.perDay belongs with a vessel's holds and daily`);
   return out;
+}
+
+/** @type {(r: unknown) => boolean} Whether `r` is a plain record: an object that is no list. */
+const isRec = (r) => Boolean(r) && typeof r === "object" && !Array.isArray(r);
+
+/** @type {(id: string, k: string, x: unknown) => string|undefined} The problem of one stated figure `k`, by the shape its figure takes. */
+function statedFigureProblem(id, k, x) {
+  const shape = STATED_FIGURE_SHAPES[k];
+  if (!shape) return `${id}: statedFigures has a figure that is none an equipment entry states (${Object.keys(STATED_FIGURE_SHAPES).join("|")})`;
+  if (shape === "span") return isSpanPair(x) ? undefined : `${id}: statedFigures.${k} is a [from, to] pair of whole numbers`;
+  if (shape === "coin") return isCoinFigure(x) ? undefined : `${id}: statedFigures.${k} is {gp: [from, to]} or {sp: [from, to]}`;
+  return isUnitFigure(x) ? undefined : `${id}: statedFigures.${k} is {at, unit}, each a [from, to] pair of whole numbers`;
+}
+
+/** @type {(x: unknown) => boolean} Whether `x` is a coin record: one of `gp` or `sp`, holding a span pair. */
+function isCoinFigure(x) {
+  const units = isRec(x) ? Object.keys(x) : [];
+  return units.length === 1 && ["gp", "sp"].includes(units[0]) && isSpanPair(x[units[0]]);
+}
+
+/** @type {(x: unknown) => boolean} Whether `x` is an `{at, unit}` record of two span pairs. */
+function isUnitFigure(x) {
+  return isRec(x) && Object.keys(x).sort().join() === "at,unit" && isSpanPair(x.at) && isSpanPair(x.unit);
 }
 
 /**
@@ -215,60 +242,104 @@ function statedFiguresShapeProblems(e, id) {
  * `glyph` is a damage-mark key that `to` minus its references equals. Whether
  * `find` holds only a misread of an ordinary word, and `to` only that
  * misread's replacement, is the reviewer's, never this gate's.
+ * @param {Picture|null|undefined} p
+ * @param {boolean} shipped
+ * @returns {string[]}
  */
 function pictureProblems(p, shipped) {
   const out = [];
   if (!p || typeof p !== "object") return ["is not an object"];
   for (const k of Object.keys(p)) if (!PICTURE_KEYS.has(k)) out.push(`carries "${k}", which a picture extraction does not`);
   if (shipped && p.note !== undefined) out.push("ships its authoring note");
-  const size = p.size;
-  if (!size || typeof size !== "object" || !Number.isInteger(size.w) || !Number.isInteger(size.h) || size.w < 1 || size.h < 1) out.push("needs the picture's size {w, h} in samples, positive integers");
-  else for (const k of Object.keys(size)) if (k !== "w" && k !== "h") out.push(`size carries "${k}"`);
-  const box = p.box;
-  if (box !== undefined && !(box && typeof box === "object" && Object.keys(box).length === 4 && ["x", "y", "w", "h"].every((k) => Number.isFinite(box[k])) && box.w > 0 && box.h > 0)) {
-    out.push("box is the picture's placement {x, y, w, h} in page points, w and h above 0");
-  }
+  pictureSizeProblems(p.size, out);
+  pictureBoxProblems(p.box, out);
   const read = Array.isArray(p.read) ? p.read : [];
   if (!read.length) out.push("needs a read list of at least one box");
   read.forEach((r, i) => {
-    if (!isBox(r?.box)) out.push(`read ${i} needs a box {x0, x1, y0, y1} running left to right and top to bottom`);
-    if (!Number.isInteger(r?.psm) || r.psm < 0 || r.psm > 13) out.push(`read ${i} needs an integer psm from 0 to 13`);
-    for (const k of Object.keys(r ?? {})) if (!["box", "psm", "note"].includes(k)) out.push(`read ${i} carries "${k}"`);
-    if (shipped && r?.note !== undefined) out.push(`read ${i} ships its authoring note`);
+    pictureReadProblems(r, i, shipped, out);
   });
   if (!Array.isArray(p.corrections)) out.push("needs a corrections list, empty if none");
   (Array.isArray(p.corrections) ? p.corrections : []).forEach((c, j) => {
-    const at = `correction ${j}`;
-    for (const k of Object.keys(c ?? {})) if (!CORRECTION_KEYS.has(k)) out.push(`${at} carries "${k}"`);
-    if (shipped && c?.note !== undefined) out.push(`${at} ships its authoring note`);
-    if (!Number.isInteger(c?.box) || c.box < 0 || c.box >= read.length) out.push(`${at} names box ${JSON.stringify(c?.box)}, which the read list does not hold`);
-    const flags = c?.flags ?? "";
-    if (typeof flags !== "string" || !/^[gimu]*$/.test(flags) || new Set(flags).size !== flags.length) out.push(`${at} flags are a subset of g, i, m, u`);
-    let groups = 0;
-    if (typeof c?.find !== "string" || !c.find || c.find.length > MAX_STR) out.push(`${at} needs a find of 1 to ${MAX_STR} characters`);
-    else {
-      try {
-        groups = new RegExp(`${c.find}|`, flags).exec("").length - 1;
-      } catch (error) {
-        out.push(`${at} find does not compile (${error.message.split(":").pop().trim()})`);
-      }
-    }
-    if (typeof c?.to !== "string" || c.to.length > MAX_STR) out.push(`${at} needs a to of at most ${MAX_STR} characters`);
-    else {
-      if (/[\r\n]/.test(c.to)) out.push(`${at} to carries a line break`);
-      const refs = c.to.replaceAll("$$", "");
-      if (/\$(?![1-9&])/.test(refs)) out.push(`${at} to carries a "$" that is no reference ($1-$9, $&, $$)`);
-      for (const [, n] of refs.matchAll(/\$([1-9])/g)) if (+n > groups) out.push(`${at} to refers to group ${n}, which find does not capture`);
-    }
-    if (!Number.isInteger(c?.hits) || c.hits < 1) out.push(`${at} needs hits, the number of matches (1 or more)`);
-    else if (!flags.includes("g") && c.hits !== 1) out.push(`${at} has no g flag and so matches once, not ${c.hits} times`);
-    if (!CORRECTION_PILES.includes(c?.pile)) out.push(`${at} needs a pile (${CORRECTION_PILES.join("|")})`);
-    if (c?.glyph !== undefined) {
-      if (!DAMAGE_GLYPH_KEYS.has(c.glyph)) out.push(`${at} glyph ${JSON.stringify(c.glyph)} is no damage mark`);
-      else if (typeof c.to === "string" && c.to.replaceAll(/\$[1-9&]/g, "").trim() !== c.glyph) out.push(`${at} to, less its references, is not the glyph ${JSON.stringify(c.glyph)}`);
-    }
+    correctionProblems(c, j, read.length, shipped, out);
   });
   return out;
+}
+
+/** @type {(size: PictureSize|undefined, out: string[]) => void} A picture's `size` {w, h}: positive integers and nothing more. */
+function pictureSizeProblems(size, out) {
+  if (!size || typeof size !== "object" || !Number.isInteger(size.w) || !Number.isInteger(size.h) || size.w < 1 || size.h < 1) out.push("needs the picture's size {w, h} in samples, positive integers");
+  else for (const k of Object.keys(size)) if (k !== "w" && k !== "h") out.push(`size carries "${k}"`);
+}
+
+/** @type {(box: unknown, out: string[]) => void} A picture's placement `box`, where stated. */
+function pictureBoxProblems(box, out) {
+  if (box !== undefined && !(box && typeof box === "object" && Object.keys(box).length === 4 && ["x", "y", "w", "h"].every((k) => Number.isFinite(box[k])) && box.w > 0 && box.h > 0)) {
+    out.push("box is the picture's placement {x, y, w, h} in page points, w and h above 0");
+  }
+}
+
+/** @type {(r: {box?: unknown, psm?: number, note?: unknown}|null|undefined, i: number, shipped: boolean, out: string[]) => void} One entry of a picture's `read` list. */
+function pictureReadProblems(r, i, shipped, out) {
+  if (!isBox(r?.box)) out.push(`read ${i} needs a box {x0, x1, y0, y1} running left to right and top to bottom`);
+  if (!Number.isInteger(r?.psm) || r.psm < 0 || r.psm > 13) out.push(`read ${i} needs an integer psm from 0 to 13`);
+  for (const k of Object.keys(r ?? {})) if (!["box", "psm", "note"].includes(k)) out.push(`read ${i} carries "${k}"`);
+  if (shipped && r?.note !== undefined) out.push(`read ${i} ships its authoring note`);
+}
+
+/** @type {(c: Correction|null|undefined, j: number, readCount: number, shipped: boolean, out: string[]) => void} One correction of a picture extraction, its checks in the order they read. */
+function correctionProblems(c, j, readCount, shipped, out) {
+  const at = `correction ${j}`;
+  const flags = correctionHeadProblems(c, at, readCount, shipped, out);
+  const groups = correctionFindGroups(c, at, flags, out);
+  correctionToProblems(c, at, groups, out);
+  correctionHitsProblems(c, at, flags, out);
+  if (!CORRECTION_PILES.includes(c?.pile)) out.push(`${at} needs a pile (${CORRECTION_PILES.join("|")})`);
+  if (c?.glyph !== undefined) {
+    if (!DAMAGE_GLYPH_KEYS.has(c.glyph)) out.push(`${at} glyph ${JSON.stringify(c.glyph)} is no damage mark`);
+    else if (typeof c.to === "string" && c.to.replaceAll(/\$[1-9&]/g, "").trim() !== c.glyph) out.push(`${at} to, less its references, is not the glyph ${JSON.stringify(c.glyph)}`);
+  }
+}
+
+/** @type {(c: Correction|null|undefined, at: string, readCount: number, shipped: boolean, out: string[]) => string} A correction's keys, note, box and flags; returns its flags. */
+function correctionHeadProblems(c, at, readCount, shipped, out) {
+  for (const k of Object.keys(c ?? {})) if (!CORRECTION_KEYS.has(k)) out.push(`${at} carries "${k}"`);
+  if (shipped && c?.note !== undefined) out.push(`${at} ships its authoring note`);
+  if (!Number.isInteger(c?.box) || c.box < 0 || c.box >= readCount) out.push(`${at} names box ${JSON.stringify(c?.box)}, which the read list does not hold`);
+  const flags = c?.flags ?? "";
+  if (typeof flags !== "string" || !/^[gimu]*$/.test(flags) || new Set(flags).size !== flags.length) out.push(`${at} flags are a subset of g, i, m, u`);
+  return flags;
+}
+
+/** @type {(c: Correction|null|undefined, at: string, flags: string, out: string[]) => number} A correction's `find`: length-capped and compiling; returns its capture-group count (0 where it does not compile). */
+function correctionFindGroups(c, at, flags, out) {
+  let groups = 0;
+  if (typeof c?.find !== "string" || !c.find || c.find.length > MAX_STR) out.push(`${at} needs a find of 1 to ${MAX_STR} characters`);
+  else {
+    try {
+      groups = new RegExp(`${c.find}|`, flags).exec("").length - 1;
+    } catch (error) {
+      out.push(`${at} find does not compile (${error.message.split(":").pop().trim()})`);
+    }
+  }
+  return groups;
+}
+
+/** @type {(c: Correction|null|undefined, at: string, groups: number, out: string[]) => void} A correction's `to`: length-capped, one line, and referring only to the groups `find` captures. */
+function correctionToProblems(c, at, groups, out) {
+  if (typeof c?.to !== "string" || c.to.length > MAX_STR) {
+    out.push(`${at} needs a to of at most ${MAX_STR} characters`);
+    return;
+  }
+  if (/[\r\n]/.test(c.to)) out.push(`${at} to carries a line break`);
+  const refs = c.to.replaceAll("$$", "");
+  if (/\$(?![1-9&])/.test(refs)) out.push(`${at} to carries a "$" that is no reference ($1-$9, $&, $$)`);
+  for (const [, n] of refs.matchAll(/\$([1-9])/g)) if (+n > groups) out.push(`${at} to refers to group ${n}, which find does not capture`);
+}
+
+/** @type {(c: Correction|null|undefined, at: string, flags: string, out: string[]) => void} A correction's `hits`: a count, of one where `g` is not a flag. */
+function correctionHitsProblems(c, at, flags, out) {
+  if (!Number.isInteger(c?.hits) || c.hits < 1) out.push(`${at} needs hits, the number of matches (1 or more)`);
+  else if (!flags.includes("g") && c.hits !== 1) out.push(`${at} has no g flag and so matches once, not ${c.hits} times`);
 }
 
 /**
@@ -276,42 +347,53 @@ function pictureProblems(p, shipped) {
  * pattern are known, a heading carries exactly one of a key number or a
  * hash and ships no label, a sectioned paragraph's marks are `true`, a grid's
  * patterns are the library's.
+ * @param {Instr} instr
+ * @returns {string[]}
  */
 function instrProblems(instr) {
   const out = [];
   if (!OPS.has(instr.op)) out.push(`unknown op "${instr.op}"`);
   if (instr.pattern && !PATTERNS.has(instr.pattern)) out.push(`unknown pattern "${instr.pattern}"`);
-  if (instr.op === "heading") {
-    // The op exists so that the words do NOT ship: it names them by a
-    // pointer, and an instruction that also carries a label has leaked it.
-    if (instr.text !== undefined) out.push('is a heading and ships a label — that is what "expect" is for');
-    const byNumber = typeof instr.number === "string" && KEY_NUMBER.test(instr.number);
-    const byHash = typeof instr.hash === "string" && PRINT_KEY.test(instr.hash);
-    if (byNumber === byHash) out.push("heading needs exactly one of number|hash");
-    if (!instr.box && !(Array.isArray(instr.parts) && instr.parts.length && instr.parts.every((p) => p?.box))) {
-      out.push("heading needs a box, or parts that each carry one");
-    }
-  }
+  if (instr.op === "heading") headingInstrProblems(instr, out);
   // A row printed empty and a row's detail paragraph are both marks on a
   // sectioned paragraph, and only ever `true`.
-  if (instr.op === "text") {
-    for (const [i, p] of (instr.paras ?? []).entries()) {
-      for (const mark of ["empty", "detail"]) {
-        if (p[mark] === undefined) continue;
-        if (p[mark] !== true || !p.section) out.push(`para ${i} carries ${mark} — it is true, on a sectioned paragraph`);
-      }
-      if (p.empty && p.detail) out.push(`para ${i} is both an empty row and a detail`);
-    }
-  }
-  if (instr.op === "grid") {
-    for (const col of instr.cols ?? []) {
-      if (col.pattern && !GRID_PATTERNS.has(col.pattern)) out.push(`col "${col.key}" unknown grid pattern "${col.pattern}"`);
-    }
-    for (const [prop, over] of Object.entries(instr.props ?? {})) {
-      if (over.pattern && !GRID_PATTERNS.has(over.pattern)) out.push(`prop "${prop}" unknown grid pattern "${over.pattern}"`);
-    }
-  }
+  if (instr.op === "text") textInstrProblems(instr, out);
+  if (instr.op === "grid") gridInstrProblems(instr, out);
   return out;
+}
+
+/** @type {(instr: Instr, out: string[]) => void} A heading instruction names its words by pointer, ships no label, and carries one of a key number or a hash and a box. */
+function headingInstrProblems(instr, out) {
+  // The op exists so that the words do NOT ship: it names them by a
+  // pointer, and an instruction that also carries a label has leaked it.
+  if (instr.text !== undefined) out.push('is a heading and ships a label — that is what "expect" is for');
+  const byNumber = typeof instr.number === "string" && KEY_NUMBER.test(instr.number);
+  const byHash = typeof instr.hash === "string" && PRINT_KEY.test(instr.hash);
+  if (byNumber === byHash) out.push("heading needs exactly one of number|hash");
+  if (!instr.box && !(Array.isArray(instr.parts) && instr.parts.length && instr.parts.every((p) => p?.box))) {
+    out.push("heading needs a box, or parts that each carry one");
+  }
+}
+
+/** @type {(instr: Instr, out: string[]) => void} A text instruction's paragraphs mark an empty row and a detail only as `true`, on a sectioned paragraph. */
+function textInstrProblems(instr, out) {
+  for (const [i, p] of (instr.paras ?? []).entries()) {
+    for (const mark of ["empty", "detail"]) {
+      if (p[mark] === undefined) continue;
+      if (p[mark] !== true || !p.section) out.push(`para ${i} carries ${mark} — it is true, on a sectioned paragraph`);
+    }
+    if (p.empty && p.detail) out.push(`para ${i} is both an empty row and a detail`);
+  }
+}
+
+/** @type {(instr: Instr, out: string[]) => void} A grid instruction's column and property patterns are the library's. */
+function gridInstrProblems(instr, out) {
+  for (const col of instr.cols ?? []) {
+    if (col.pattern && !GRID_PATTERNS.has(col.pattern)) out.push(`col "${col.key}" unknown grid pattern "${col.pattern}"`);
+  }
+  for (const [prop, over] of Object.entries(instr.props ?? {})) {
+    if (over.pattern && !GRID_PATTERNS.has(over.pattern)) out.push(`prop "${prop}" unknown grid pattern "${over.pattern}"`);
+  }
 }
 
 /**
@@ -320,6 +402,9 @@ function instrProblems(instr) {
  * with no page of its own (the read's page is the instruction's) and never an
  * `expect`. `unread` lists dotted paths into a parse and belongs on a `value`.
  * `instrProblems` holds the per-op checks the `then` passes like any instruction.
+ * @param {Instr} instr
+ * @param {{has?: (page: number) => boolean}|undefined} pictures the pages that have a picture extraction
+ * @returns {string[]}
  */
 function ocrProblems(instr, pictures) {
   const out = [];
@@ -328,16 +413,24 @@ function ocrProblems(instr, pictures) {
   else if (!pictures?.has?.(instr.page)) out.push(`reads p.${instr.page}, which has no picture extraction`);
   const then = instr.then;
   if (!then || typeof then !== "object") return [...out, "needs a then"];
+  ocrThenProblems(then, out);
+  out.push(...instrProblems(then));
+  if (instr.unread !== undefined) ocrUnreadProblems(instr, then, out);
+  return out;
+}
+
+/** @type {(then: Instr, out: string[]) => void} What an `ocr` instruction's `then` may be, and that it names no page of its own. */
+function ocrThenProblems(then, out) {
   if (then.op === "expect") out.push("then is an expect, which would ship the page's words as a label");
   else if (!OCR_THEN_OPS.has(then.op)) out.push(`then is "${then.op}", not one of ${[...OCR_THEN_OPS].join("|")}`);
   if (then.page !== undefined) out.push("then names a page; the read's page is the instruction's");
   for (const part of [...(then.paras ?? []), ...(then.parts ?? [])]) if (part?.page !== undefined) out.push("a para or part of then names a page");
-  out.push(...instrProblems(then));
-  if (instr.unread !== undefined) {
-    if (then.op !== "value") out.push("unread belongs on a value");
-    if (!Array.isArray(instr.unread) || !instr.unread.length || instr.unread.some((u) => !(typeof u === "string" && UNREAD_PATH.test(u)))) out.push("unread is a list of dotted paths");
-  }
-  return out;
+}
+
+/** @type {(instr: Instr, then: Instr, out: string[]) => void} An `ocr` instruction's `unread`: on a `value`, a list of dotted paths. */
+function ocrUnreadProblems(instr, then, out) {
+  if (then.op !== "value") out.push("unread belongs on a value");
+  if (!Array.isArray(instr.unread) || !instr.unread.length || instr.unread.some((u) => !(typeof u === "string" && UNREAD_PATH.test(u)))) out.push("unread is a list of dotted paths");
 }
 
 /**
@@ -481,6 +574,7 @@ const allRows = new Map(); // id -> row, for the rules that hold between rows
 const linkRows = []; // scene links, checked against every row once all are read
 const pictureRows = []; // picture extractions, one a page
 const ocrRows = []; // rows that read through a picture, checked against the picture rows
+/** @type {(e: OrgRow, id: string, bookId: string) => void} An organisation row: its numbered label and id, its hash anchor and its block. */
 function checkOrganisation(e, id, bookId) {
   orgRows.push({ id, o: e.organisation ?? {} });
   const n = /^Organisation (\d+)$/.exec(e.name ?? "")?.[1];
@@ -488,11 +582,20 @@ function checkOrganisation(e, id, bookId) {
   else if (id !== `${bookId}.org${n}`) err(`${id}: an organisation named "Organisation ${n}" has the id "${bookId}.org${n}"`);
   if (e.anchor?.hash === undefined) err(`${id}: an organisation anchors by hash, never by its printed words`);
   const o = e.organisation;
-  if (!o || typeof o !== "object") return void err(`${id}: organisation needs an "organisation" block`);
+  if (!o || typeof o !== "object") {
+    err(`${id}: organisation needs an "organisation" block`);
+    return;
+  }
   for (const k of Object.keys(o)) if (!ORG_KEYS.has(k)) err(`${id}: organisation has an unknown key "${k}"`);
   if (!FACTION_KINDS.includes(o.kind)) err(`${id}: organisation.kind ${JSON.stringify(o.kind)} is not a faction kind (${FACTION_KINDS.join("|")})`);
   if (o.nameFrom !== undefined && (o.nameFrom !== "seat" || typeof o.seat !== "string")) err(`${id}: organisation.nameFrom is "seat", beside a seat to take the name from`);
   const idOk = (v) => typeof v === "string" && COMPOSITE_ID.test(v) && v.startsWith(`${bookId}.`);
+  orgTiesProblems(o, id, idOk);
+  orgRelationProblems(o, id, idOk);
+}
+
+/** @type {(o: Organisation, id: string, idOk: (v: unknown) => boolean) => void} The ids an organisation block names: its seat, services, leader, members, holdings and controls. */
+function orgTiesProblems(o, id, idOk) {
   // A person's place in a body may be concealed, so leader and members take an
   // id or `{id, hidden}` — nothing else, or a typo'd key reads as a public tie.
   const personOk = (v) => idOk(v) || (Boolean(v) && typeof v === "object" && idOk(v.id)
@@ -510,15 +613,18 @@ function checkOrganisation(e, id, bookId) {
     if (o[k] === undefined) continue;
     if (!Array.isArray(o[k]) || !o[k].every(idOk)) err(`${id}: organisation.${k} must be an array of entry ids of this book`);
   }
-  if (o.relations !== undefined) {
-    if (!Array.isArray(o.relations)) err(`${id}: organisation.relations must be an array`);
-    for (const r of Array.isArray(o.relations) ? o.relations : []) {
-      const extra = Object.keys(r ?? {}).filter((k) => !["to", "stance", "hidden"].includes(k));
-      if (extra.length) err(`${id}: a relation carries only to|stance|hidden — found ${extra.join(", ")}`);
-      if (!idOk(r?.to) || r.to === id) err(`${id}: a relation names ANOTHER organisation of this book by id`);
-      if (!RELATION_STANCES.includes(r?.stance)) err(`${id}: relation stance ${JSON.stringify(r?.stance)} is not one of ${RELATION_STANCES.join("|")}`);
-      if (r?.hidden !== undefined && typeof r.hidden !== "boolean") err(`${id}: relation hidden must be a boolean`);
-    }
+}
+
+/** @type {(o: Organisation, id: string, idOk: (v: unknown) => boolean) => void} An organisation's `relations`: each names ANOTHER organisation of this book, with a stance. */
+function orgRelationProblems(o, id, idOk) {
+  if (o.relations === undefined) return;
+  if (!Array.isArray(o.relations)) err(`${id}: organisation.relations must be an array`);
+  for (const r of Array.isArray(o.relations) ? o.relations : []) {
+    const extra = Object.keys(r ?? {}).filter((k) => !["to", "stance", "hidden"].includes(k));
+    if (extra.length) err(`${id}: a relation carries only to|stance|hidden — found ${extra.join(", ")}`);
+    if (!idOk(r?.to) || r.to === id) err(`${id}: a relation names ANOTHER organisation of this book by id`);
+    if (!RELATION_STANCES.includes(r?.stance)) err(`${id}: relation stance ${JSON.stringify(r?.stance)} is not one of ${RELATION_STANCES.join("|")}`);
+    if (r?.hidden !== undefined && typeof r.hidden !== "boolean") err(`${id}: relation hidden must be a boolean`);
   }
 }
 
@@ -532,36 +638,58 @@ function checkOrganisation(e, id, bookId) {
 const STRENGTH_KEYS = new Set(["columns", "revenue", "note"]);
 const strengthRows = []; // checked against every row once all are read
 const domainRows = []; // domain records, checked against every row once all are read
+/** @type {(e: StrengthRow, id: string, bookId: string) => void} A strength grid row: its numbered label and id, its hash anchor, its grid assists and its block. */
 function checkStrengthGrid(e, id, bookId) {
+  strengthNameProblems(e, id, bookId);
+  const cols = strengthGridAssistProblems(e.assists ?? {}, id);
+  const s = e.strength;
+  if (!s || typeof s !== "object") {
+    err(`${id}: strength grid needs a "strength" block`);
+    return;
+  }
+  for (const k of Object.keys(s)) if (!STRENGTH_KEYS.has(k)) err(`${id}: strength has an unknown key "${k}"`);
+  const keys = new Set(cols.map((c) => c?.key));
+  const columns = s.columns && typeof s.columns === "object" ? Object.entries(s.columns) : [];
+  strengthColumnProblems(columns, keys, id, bookId);
+  for (const c of cols) {
+    if (!/^(c\d+|revenue|total)$/.test(c?.key ?? "")) err(`${id}: grid column "${c?.key}" is keyed c<n>, revenue or total — never a printed word`);
+  }
+  if (s.revenue !== undefined) strengthRevenueProblems(s, keys, columns, id);
+  strengthRows.push({ id, orgs: columns.map(([, org]) => org) });
+}
+
+/** @type {(e: {name?: unknown, anchor?: {hash?: unknown}}, id: string, bookId: string) => void} A strength grid's label and id built from its ordinal, and its hash anchor. */
+function strengthNameProblems(e, id, bookId) {
   const n = /^Strength grid (\d+)$/.exec(e.name ?? "")?.[1];
   if (!n) err(`${id}: a strength grid is named "Strength grid <n>" — the body it counts is named at import`);
   else if (id !== `${bookId}.strength${n}`) err(`${id}: a strength grid named "Strength grid ${n}" has the id "${bookId}.strength${n}"`);
   if (e.anchor?.hash === undefined) err(`${id}: a strength grid anchors by hash, never by its printed words`);
-  const a = e.assists ?? {};
+}
+
+/** @type {(s: {revenue?: unknown, columns?: unknown}, keys: Set<unknown>, columns: [string, unknown][], id: string) => void} A strength block's `revenue`: an authored column no organisation is counted under, on a grid that is one body's. */
+function strengthRevenueProblems(s, keys, columns, id) {
+  if (!keys.has(s.revenue) || s.revenue in (s.columns ?? {})) err(`${id}: strength.revenue names an authored column that no organisation is counted under`);
+  if (new Set(columns.map(([, org]) => org)).size !== 1) err(`${id}: a revenue column belongs to a body only when every column is that body's`);
+}
+
+/** @type {(a: StrengthAssists, id: string) => ({key?: string}|null)[]} A strength grid's `assists`: its anchor box and its `grids.strength` block; returns that block's columns. */
+function strengthGridAssistProblems(a, id) {
   if (!a.anchorBox || ["x0", "x1", "y0", "y1"].some((k) => typeof a.anchorBox[k] !== "number")) err(`${id}: strength grid needs assists.anchorBox {x0, x1, y0, y1}`);
   const g = a.grids?.strength;
   const cols = Array.isArray(g?.cols) ? g.cols : [];
-  if (!g?.box || !g?.label || !g?.headerBand || !cols.length) err(`${id}: strength grid needs assists.grids.strength {box, label, headerBand, cols}`);
-  const s = e.strength;
-  if (!s || typeof s !== "object") return void err(`${id}: strength grid needs a "strength" block`);
-  for (const k of Object.keys(s)) if (!STRENGTH_KEYS.has(k)) err(`${id}: strength has an unknown key "${k}"`);
-  const keys = new Set(cols.map((c) => c?.key));
+  if (!g?.box || !g.label || !g.headerBand || !cols.length) err(`${id}: strength grid needs assists.grids.strength {box, label, headerBand, cols}`);
+  return cols;
+}
+
+/** @type {(columns: [string, unknown][], keys: Set<unknown>, id: string, bookId: string) => void} Each counted column of a strength block: a neutral key the grid authors, naming an organisation of this book. */
+function strengthColumnProblems(columns, keys, id, bookId) {
   const idOk = (v) => typeof v === "string" && COMPOSITE_ID.test(v) && v.startsWith(`${bookId}.`);
-  const columns = s.columns && typeof s.columns === "object" ? Object.entries(s.columns) : [];
   if (!columns.length) err(`${id}: strength.columns maps each counted column key to an organisation id`);
   for (const [key, org] of columns) {
     if (!/^c\d+$/.test(key)) err(`${id}: strength column "${key}" is a neutral key like "c1" — a printed class name never ships`);
     if (!keys.has(key)) err(`${id}: strength names column "${key}", which the grid does not author`);
     if (!idOk(org)) err(`${id}: strength column "${key}" must name an organisation of this book by id`);
   }
-  for (const c of cols) {
-    if (!/^(c\d+|revenue|total)$/.test(String(c?.key ?? ""))) err(`${id}: grid column "${c?.key}" is keyed c<n>, revenue or total — never a printed word`);
-  }
-  if (s.revenue !== undefined) {
-    if (!keys.has(s.revenue) || s.revenue in (s.columns ?? {})) err(`${id}: strength.revenue names an authored column that no organisation is counted under`);
-    if (new Set(columns.map(([, org]) => org)).size !== 1) err(`${id}: a revenue column belongs to a body only when every column is that body's`);
-  }
-  strengthRows.push({ id, orgs: columns.map(([, org]) => org) });
 }
 
 /**
@@ -572,40 +700,91 @@ function checkStrengthGrid(e, id, bookId) {
  * that read nothing rather than fail.
  */
 const DETAIL_BY = ["number", "name"];
+/** @type {(e: RollRow, id: string) => void} */
 function checkRollTable(e, id) {
   const a = e.assists ?? {};
-  const isNum = (v) => typeof v === "number" && Number.isFinite(v);
   const grids = a.grids ?? (a.grid ? [a.grid] : []);
   if (!Array.isArray(grids)) err(`${id}: assists.grids is a list of grid bands`);
-  for (const [i, g] of (Array.isArray(grids) ? grids : []).entries()) {
-    const at = a.grids ? `assists.grids[${i}]` : "assists.grid";
-    if (g?.keepEmpty !== undefined && typeof g.keepEmpty !== "boolean") err(`${id}: ${at}.keepEmpty is true or false`);
-    // Each of these is a whole way of finding the rows; a band names one.
-    const modes = ["bands", "centerDies"].filter((k) => g?.[k] !== undefined && g[k] !== false);
-    if (modes.length > 1) err(`${id}: ${at} finds its rows by ${modes.join(" and ")} — keep one`);
-    if (g?.bands === undefined) continue;
-    if (!isNum(g.y0) || !isNum(g.y1)) err(`${id}: ${at} with bands still needs y0 and y1 enclosing them`);
-    if (!Array.isArray(g.bands) || !g.bands.length) {
-      err(`${id}: ${at}.bands is a non-empty list of [y0, y1] pairs`);
-      continue;
-    }
-    g.bands.forEach((b, j) => {
-      if (!Array.isArray(b) || b.length !== 2 || !isNum(b[0]) || !isNum(b[1]) || b[0] >= b[1]) err(`${id}: ${at}.bands[${j}] is a [y0, y1] pair with y0 < y1`);
-      else if (isNum(g.y0) && isNum(g.y1) && (b[0] < g.y0 || b[1] > g.y1)) err(`${id}: ${at}.bands[${j}] lies outside the grid's y0..y1`);
-    });
-  }
+  for (const [i, g] of (Array.isArray(grids) ? grids : []).entries()) rollGridProblems(g, a.grids ? `assists.grids[${i}]` : "assists.grid", id);
   const d = a.details;
   if (d === undefined) return;
-  if (!d || typeof d !== "object") return void err(`${id}: assists.details is {by, regions}`);
+  if (!d || typeof d !== "object") {
+    err(`${id}: assists.details is {by, regions}`);
+    return;
+  }
   for (const k of Object.keys(d)) if (!["by", "regions", "note"].includes(k)) err(`${id}: assists.details has an unknown key "${k}"`);
   if (!DETAIL_BY.includes(d.by)) err(`${id}: assists.details.by ${JSON.stringify(d.by)} is not a reading the compiler knows (${DETAIL_BY.join("|")})`);
-  if (!Array.isArray(d.regions) || !d.regions.length) return void err(`${id}: assists.details.regions is a non-empty list`);
+  if (!Array.isArray(d.regions) || !d.regions.length) {
+    err(`${id}: assists.details.regions is a non-empty list`);
+    return;
+  }
   d.regions.forEach((r, j) => {
     if (!Number.isInteger(r?.page) || r.page < 1) err(`${id}: assists.details.regions[${j}] needs a page`);
     if (["x0", "x1", "y0", "y1"].some((k) => !isNum(r?.[k])) || r.x0 >= r.x1 || r.y0 >= r.y1) {
       err(`${id}: assists.details.regions[${j}] needs a box {x0, x1, y0, y1} with x0 < x1 and y0 < y1`);
     }
   });
+}
+
+/** @type {(v: unknown) => boolean} Whether `v` is a finite number. */
+const isNum = (v) => typeof v === "number" && Number.isFinite(v);
+
+/** @type {(g: RollGrid|null|undefined, at: string, id: string) => void} One grid band of a roll table: `keepEmpty`, the one way it finds rows, and its `bands`. */
+function rollGridProblems(g, at, id) {
+  if (g?.keepEmpty !== undefined && typeof g.keepEmpty !== "boolean") err(`${id}: ${at}.keepEmpty is true or false`);
+  // Each of these is a whole way of finding the rows; a band names one.
+  const modes = ["bands", "centerDies"].filter((k) => g?.[k] !== undefined && g[k] !== false);
+  if (modes.length > 1) err(`${id}: ${at} finds its rows by ${modes.join(" and ")} — keep one`);
+  if (g?.bands === undefined) return;
+  if (!isNum(g.y0) || !isNum(g.y1)) err(`${id}: ${at} with bands still needs y0 and y1 enclosing them`);
+  if (!Array.isArray(g.bands) || !g.bands.length) {
+    err(`${id}: ${at}.bands is a non-empty list of [y0, y1] pairs`);
+    return;
+  }
+  g.bands.forEach((b, j) => {
+    if (!Array.isArray(b) || b.length !== 2 || !isNum(b[0]) || !isNum(b[1]) || b[0] >= b[1]) err(`${id}: ${at}.bands[${j}] is a [y0, y1] pair with y0 < y1`);
+    else if (isNum(g.y0) && isNum(g.y1) && (b[0] < g.y0 || b[1] > g.y1)) err(`${id}: ${at}.bands[${j}] lies outside the grid's y0..y1`);
+  });
+}
+
+/** The scene paths whose strings are this module's own vocabulary, never a printed word. */
+const SCENE_VOCAB_PATHS = new Set(["scene.grid.family", "scene.grid.units", "scene.cell.units", "scene.travel", "scene.audience"]);
+/** The scene paths that may hold a raster key of the same row. */
+const SCENE_RASTER_PATHS = new Set(["scene.show", "scene.decode", "scene.routes.serves", "scene.country.serves"]);
+/** The scene paths that may hold a page reference. */
+const SCENE_PAGE_REF_PATHS = new Set(["scene.routes.ref", "scene.country.points.ref"]);
+
+/** @type {(v: string, key: string) => boolean} Whether a string is no word: a note, an id, a colour or a band section. */
+const isStructuralWord = (v, key) => key === "note" || COMPOSITE_ID.test(v) || /^#[0-9a-f]{6}$/i.test(v) || Boolean(bandOfSection(v));
+
+/** @type {(v: string, scenePath: string, rasterKeys: Set<unknown>) => boolean} Whether the string at `scenePath` is this module's vocabulary, a raster key of the row or a page reference. */
+function isSceneVocabulary(v, scenePath, rasterKeys) {
+  if (SCENE_VOCAB_PATHS.has(scenePath) || WALL_WORDS.has(scenePath) || LIGHT_WORDS.has(scenePath) || RASTER_WORDS.has(scenePath)) return true;
+  if (SCENE_RASTER_PATHS.has(scenePath) && rasterKeys.has(v)) return true;
+  return ROUTE_WORDS.has(scenePath) || COUNTRY_WORDS.has(scenePath) || (SCENE_PAGE_REF_PATHS.has(scenePath) && PAGE_REF.test(v));
+}
+
+/** @type {(v: unknown, key: string, scenePath: string, ctx: {words: string[], rasterKeys: Set<unknown>}) => void} Collect into `ctx.words` each string under `v` that is none of the module's own. */
+function collectSceneWords(v, key, scenePath, ctx) {
+  if (typeof v === "string") {
+    if (!isStructuralWord(v, key) && !isSceneVocabulary(v, scenePath, ctx.rasterKeys)) ctx.words.push(v);
+  } else if (Array.isArray(v)) {
+    v.forEach((x) => {
+      collectSceneWords(x, key, scenePath, ctx);
+    });
+  } else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) collectSceneWords(x, k, `${scenePath}.${k}`, ctx);
+}
+
+/**
+ * The strings of a scene block that are not this module's own vocabulary. A raster's key stands in `show` and `decode`
+ * where a row id would, but only the key of an entry of this same row's `rasters`.
+ * @type {(scene: {rasters?: unknown} | undefined) => string[]}
+ */
+function scenePrintedWords(scene) {
+  const rasterKeys = new Set((Array.isArray(scene?.rasters) ? scene.rasters : []).map((r) => r?.key).filter((k) => typeof k === "string"));
+  const ctx = { words: [], rasterKeys };
+  collectSceneWords(scene ?? {}, "scene", "scene", ctx);
+  return ctx.words;
 }
 
 /* --- register entries --- */
@@ -793,21 +972,7 @@ for (const dirent of fs.existsSync(REGISTER) ? fs.readdirSync(REGISTER, { withFi
           for (const problem of outputProblems(e.scene, RASTERS)) err(`${id}: scene.${problem}`);
         }
         for (const problem of inputProblems(e.scene)) err(`${id}: scene.${problem}`);
-        const words = [];
-        // A raster's key stands in `show` and `decode` where a row id would, but only the key of an entry of this same row's `rasters`.
-        const rasterKeys = new Set((Array.isArray(e.scene?.rasters) ? e.scene.rasters : []).map((r) => r?.key).filter((k) => typeof k === "string"));
-        const walk = (v, key, path) => {
-          if (typeof v === "string") {
-            if (key === "note" || COMPOSITE_ID.test(v) || /^#[0-9a-f]{6}$/i.test(v) || bandOfSection(v)) return;
-            if (path === "scene.grid.family" || path === "scene.grid.units" || path === "scene.cell.units" || path === "scene.travel" || path === "scene.audience") return;
-            if (WALL_WORDS.has(path) || LIGHT_WORDS.has(path) || RASTER_WORDS.has(path)) return;
-            if ((path === "scene.show" || path === "scene.decode" || path === "scene.routes.serves" || path === "scene.country.serves") && rasterKeys.has(v)) return;
-            if (ROUTE_WORDS.has(path) || COUNTRY_WORDS.has(path) || ((path === "scene.routes.ref" || path === "scene.country.points.ref") && PAGE_REF.test(v))) return;
-            words.push(v);
-          } else if (Array.isArray(v)) v.forEach((x) => walk(x, key, path));
-          else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) walk(x, k, `${path}.${k}`);
-        };
-        walk(e.scene ?? {}, "scene", "scene");
+        const words = scenePrintedWords(e.scene);
         if (words.length) err(`${id}: a scene names things by id only — found ${words.slice(0, 3).map((w) => JSON.stringify(w.slice(0, 24))).join(", ")}`);
       } else if (e.kind === SCENE_ZONE_KIND) {
         // A zone is geometry over another row's page and names everything by
