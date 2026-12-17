@@ -224,7 +224,7 @@ async function writeOne(doc, { tableId, table, codec }, { decision, claims, pack
     const cols = planColumns({ stored: columnsOf(stored), sum: stamp.sum, columns: codecColumns, uuid: live.uuid, name: stored.name, cite: src.cite ?? "", decision });
     const own = cols.write ? codecColumns : columnsOf(stored);
     misfit(subKey, data, codecColumns.filter((c) => own.some((o) => sameColumn(o, c))));
-    const rows = planRows({ stored: stored.results, desired: data.results, columns: codecColumns, own, later: codec.later, uuid: live.uuid, name: stored.name, cite: src.cite ?? "", decision });
+    const rows = planRows({ stored: stored.results, desired: data.results, columns: codecColumns, own, later: codec.later, was: cols.write ? columnsOf(stored) : null, uuid: live.uuid, name: stored.name, cite: src.cite ?? "", decision });
     held.push(...rows.held, ...(cols.held ? [cols.held] : []));
     const options = { [IMPORT_WRITE]: true };
     const patch = {};

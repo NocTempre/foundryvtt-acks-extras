@@ -890,16 +890,21 @@ export function worldLayer(docId, stored, decoded) {
  * Whether a stored row is the Judge's: no stamp, or a digest that differs from
  * the one the import wrote. A row written before the `later` columns was summed
  * without them, so it is still the import's while it holds nothing in them and
- * its sum is its digest over the other columns.
+ * its sum is its digest over the other columns. A row whose sum is its digest
+ * over `was`, the column set the import wrote before this one replaced it,
+ * is the import's too: a column the codec dropped or replaced no longer
+ * enters the digest.
  * @param {ResultData} stored
  * @param {Column[]} columns
  * @param {string[]} [later]
+ * @param {Column[] | null} [was]
  * @returns {boolean}
  */
-const rowEdited = (stored, columns, later = []) => {
+const rowEdited = (stored, columns, later = [], was = null) => {
   const sum = rowStamp(stored).sum;
   if (!sum) return true;
   if (rowDigest(stored, columns) === sum) return false;
+  if (was && rowDigest(stored, was) === sum) return false;
   const row = rowOf(stored);
   const added = later.filter((key) => columns.some((c) => c.key === key));
   if (!added.length || added.some((key) => !isBlank(row[key]))) return true;
@@ -956,14 +961,15 @@ function carryValues(desired, stored, keys, columns) {
  * @param {Column[] | null} [args.own] the table's own columns: a codec key whose own column is gone or no longer
  *   equals the codec's is neither compared nor written, and keeps the value the row holds
  * @param {string[]} [args.later] the codec's `later` keys; `MISSING_KEY` is one for every codec
+ * @param {Column[] | null} [args.was] the column set the table held before this import replaced it, where it did
  * @param {string} args.uuid the table's uuid, for the held edits' keys
  * @param {string} [args.name] the table's name
  * @param {string} [args.cite]
  * @param {Decision} [args.decision] as `decides` takes it
  * @returns {RowPlan}
  */
-export function planRows({ stored, desired, columns, own = null, later = [], uuid, name = "", cite = "", decision = null }) {
-  const ctx = { columns, added: [MISSING_KEY, ...later], uuid, name, cite, decision };
+export function planRows({ stored, desired, columns, own = null, later = [], was = null, uuid, name = "", cite = "", decision = null }) {
+  const ctx = { columns, added: [MISSING_KEY, ...later], was, uuid, name, cite, decision };
   const byPart = partIndex(stored);
   /** @type {RowPlan} */
   const plan = { create: [], update: [], remove: [], held: [] };
@@ -985,7 +991,7 @@ export function planRows({ stored, desired, columns, own = null, later = [], uui
 
 /**
  * What one table's rows are decided against: the codec's columns, the `later` keys, the held edits' address and the Judge's decision.
- * @typedef {{columns: Column[], added: string[], uuid: string, name: string, cite: string, decision: Decision}} RowContext
+ * @typedef {{columns: Column[], added: string[], was: Column[] | null, uuid: string, name: string, cite: string, decision: Decision}} RowContext
  */
 
 /** @typedef {ResultData & {_id: string}} StoredResult */
@@ -999,13 +1005,13 @@ export function planRows({ stored, desired, columns, own = null, later = [], uui
  * @param {{incomingRow: ResultData, e: StoredResult, part: string, carried: string[]}} row
  */
 function planIncoming(plan, ctx, { incomingRow, e, part, carried }) {
-  const { columns, added, uuid, name, cite, decision } = ctx;
+  const { columns, added, was, uuid, name, cite, decision } = ctx;
   const d = carried.length ? carryValues(incomingRow, e, carried, columns) : incomingRow;
   if (rowDigest(e, columns) === rowStamp(d).sum) {
     if (!sameRowSource(rowStamp(e), rowStamp(d))) plan.update.push({ ...d, _id: e._id });
     return;
   }
-  if (rowEdited(e, columns, added)) {
+  if (rowEdited(e, columns, added, was)) {
     const edit = heldEdit({ uuid, name, path: `results.${part}`, current: rowFacts(e, columns), page: rowFacts(d, columns), cite, unstamped: !rowStamp(e).sum });
     if (decides(decision, edit.key) !== "take") {
       plan.held.push(edit);
@@ -1029,8 +1035,8 @@ function planIncoming(plan, ctx, { incomingRow, e, part, carried }) {
  * @param {StoredResult} e
  */
 function planLeftover(plan, ctx, part, e) {
-  const { columns, added, uuid, name, cite, decision } = ctx;
-  if (!rowEdited(e, columns, added)) {
+  const { columns, added, was, uuid, name, cite, decision } = ctx;
+  if (!rowEdited(e, columns, added, was)) {
     plan.remove.push(e._id);
     return;
   }

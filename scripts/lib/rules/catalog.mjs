@@ -8,6 +8,8 @@
  * its columns or `choices` and resolved from `VOCAB`. A table whose reading is
  * custom keeps its codec in its feature's `*-codecs.mjs`.
  */
+import { adaptCodec } from "../../importer/derived-adapt.mjs";
+import { Collected } from "../../importer/derived-columns.mjs";
 import { MONSTER_RAW_KEYS } from "../../importer/encounters-binding.mjs";
 import { SIZES } from "../../monsters/config.mjs";
 import { CONDITION_SLOTS } from "../conditions.mjs";
@@ -88,7 +90,7 @@ import weather from "./catalog/weather.mjs";
  * @typedef {{text?: string, humanText?: string, textKey?: string, cols?: string[], nullOpen?: boolean}} BandRow
  */
 
-/** @typedef {{choices?: Record<string, string | string[]>, items?: Record<string, ColumnSpec[]>, later?: string[], each?: string}} RowBase `choices` per choice column: its keys, or `$name` for a code list; `items` per list column: the columns each item holds; `each` names a code list the `*` of the table id takes in turn */
+/** @typedef {{choices?: Record<string, string | string[]>, items?: Record<string, ColumnSpec[]>, pairs?: string[], later?: string[], each?: string}} RowBase `choices` per choice column: its keys, or `$name` for a code list; `items` per list column: the columns each item holds; `pairs` the fields of a record row whose value is `[low, high]`, held as the integer columns `<field>_min` and `<field>_max`; `each` names a code list the `*` of the table id takes in turn */
 
 /** @typedef {RowBase & {shape: "figure", type: "string" | "integer" | "number"}} FigureRow */
 /** @typedef {RowBase & {shape: "scalar", type: "string" | "integer" | "number" | "list"}} ScalarRow */
@@ -225,6 +227,21 @@ const SHAPES = {
 };
 
 /**
+ * `base` reading and writing each of the row's `pairs` as `[low, high]` over its two integer columns, by the derived tables' own rebuild.
+ * @param {string} id
+ * @param {TableCodec} base
+ * @param {TableRow} row
+ * @returns {TableCodec}
+ */
+function pairedCodec(id, base, row) {
+  const into = new Collected();
+  for (const field of row.pairs ?? []) into.add([field], "pair");
+  const held = new Set(base.columns.map((column) => column.key));
+  for (const key of into.columns.keys()) if (!held.has(key)) throw new Error(`catalog: ${id} declares a pair but has no column "${key}"`);
+  return adaptCodec(base, { row, adapt: { path: [], merge: null, nest: into.nest, statics: {}, pairs: into.pairs, nameKey: null, keyField: null, headerCell: null } });
+}
+
+/**
  * The codec one catalog row builds for the table `id`.
  * @param {string} id
  * @param {TableRow} row
@@ -233,7 +250,8 @@ const SHAPES = {
 export function codecOfRow(id, row) {
   const build = /** @type {((id: string, row: TableRow) => TableCodec) | undefined} */ (SHAPES[row.shape]);
   if (!build) throw new Error(`catalog: ${id} has no shape "${row.shape}"`);
-  return { ...build(id, row), ...(row.later ? { later: [...row.later] } : {}) };
+  const base = build(id, row);
+  return { ...(row.pairs ? pairedCodec(id, base, row) : base), ...(row.later ? { later: [...row.later] } : {}) };
 }
 
 /**
