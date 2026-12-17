@@ -157,7 +157,7 @@ export class GroupGenerator extends RulesMixin(WatchMixin(HandlebarsApplicationM
     position: { width: 720, height: 760 },
     window: { icon: "fa-solid fa-people-group", resizable: true },
     form: { handler: GroupGenerator.#onSubmit, submitOnChange: false, closeOnSubmit: false },
-    actions: { ...monsterSets.generate.actions({ generate: GroupGenerator.#onGenerate }), recipe: GroupGenerator.#onRecipe, slotRoll: GroupGenerator.#onSlotRoll },
+    actions: { ...monsterSets.generate.actions({ generate: GroupGenerator.#onGenerate, slotRoll: GroupGenerator.#onSlotRoll }), recipe: GroupGenerator.#onRecipe },
   };
 
   static PARTS = {
@@ -481,7 +481,10 @@ export class GroupGenerator extends RulesMixin(WatchMixin(HandlebarsApplicationM
    */
   _prepareRulesPart(partId, shared) {
     if (partId === "body") return Promise.resolve(shared);
-    if (shared.rulesUnloaded?.length) return Promise.resolve({ ...shared, partNotImported: shared.rulesNotImported });
+    if (shared.rulesUnloaded?.length) {
+      const stopped = { ...shared, partNotImported: shared.rulesNotImported };
+      return Promise.resolve(partId === "footer" ? { ...stopped, foot: { note: shared.rulesNotImported, disabled: true, label: say("generator.generate") } } : stopped);
+    }
     const { described, reason } = this.#lineRead();
     return Promise.resolve(partId === "footer" ? this.#footPart({ ...shared }, reason) : this.#readingPart({ ...shared }, described, reason));
   }
