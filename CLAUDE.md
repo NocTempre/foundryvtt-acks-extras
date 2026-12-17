@@ -38,8 +38,8 @@ chores).
   `doc-scribe`.
 - Mechanical multi-file change → `scout` enumerates, `implementer` applies;
   the enumeration is the review.
-- Runtime-surface change → implement, then walk it live with a Playwright
-  spec before it ships (`.claude/rules/live-testing.md`).
+- Runtime-surface change → implement; the kept Playwright specs that reach it
+  run once over the batch. A walk for one change needs the owner's ask (`walk-guard.mjs`).
 - Any change a user can see → read `.claude/rules/ui-layout.md`, "Design before build", first.
 - Offloading work to a script or a local model → read `.claude/rules/delegation.md` first.
 - **Published tools measure, ours present.** The owner: "I want the content to use

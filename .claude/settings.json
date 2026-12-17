@@ -180,6 +180,23 @@
             "shell": "bash",
             "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/ledger-guard.mjs\"",
             "statusMessage": "Checking for a direct bug-ledger write"
+          },
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/walk-guard.mjs\"",
+            "statusMessage": "Checking for a walk the owner did not ask for"
+          }
+        ]
+      },
+      {
+        "matcher": "SubagentHandback",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/owner-calls.mjs\"",
+            "statusMessage": "Checking an architect's report names the owner's calls"
           }
         ]
       }

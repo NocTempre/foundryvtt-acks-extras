@@ -1326,3 +1326,11 @@ The owner, asked whether the walks may run on push with the runner machine's nam
 **Ruled.** `live-walks.yml` runs on a push to `main` that touches the runtime tree, the pack sources, `tools/e2e` or the workflow, and still by hand.
 
 **Cost.** A push while a session walks the runner's node ends as a notice, and a session that starts a walk while a job is seated there is blocked until the job ends.
+
+## 2026-12-17 — A walk for one change, and an architect's option against the owner's words, are refused by hooks
+
+**New evidence.** The 2026-11-28 entry made a kept check the owner's ask and left standing the lines that order a walk per change, so the rule tables program wrote a red and a green walk for every slice. The owner: "so we're back to ignoring the edict to stop writing overcomplicated one-off tests? Most of the time goes to the bespoke red and green walk written for each slice, not to the code", then "And then working around very clear instructions on wasteful tests". The orchestrator also took three architect options that narrowed the owner's rulings (the per-cell table shape, the in-memory hand-off of the tables with no codec, the weapon library's deferral). The owner: "Your "fix" is to ignore the entire design migration?" The note that recorded it was a memory, and the owner: "Memories aren't durable. Hook I believe is the recommended fix?"
+
+**Ruled.** `.claude/hooks/walk-guard.mjs` refuses a run with `E2E_DRAFT` or `E2E_FAULT` set and a new or scratch spec, unless it carries the owner's words as `owner-asked: "<words>"`. `.claude/hooks/owner-calls.mjs` refuses an architect's handback with no "Owner's calls" section. `CLAUDE.md`, `shared-tree.md` and `live-testing.md` no longer order a walk per change or per slice; this supersedes in part the 2026-11-12 branch model's "a feature is walked on `main`".
+
+**Cost.** A surface no kept spec reaches is checked by the gate and its suites until a report or the owner's ask finds it. Both hooks read words: an `owner-asked:` line can be written without the owner, and no hook can tell whether an option narrows a ruling. The section makes the call visible; taking one stays a breach a reader has to catch.

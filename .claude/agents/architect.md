@@ -27,3 +27,6 @@ analysis, or root-cause findings — you never edit files.
   than "undetermined".
 - Return: the recommendation, the evidence, what you rejected and why, and
   the concrete file-level change list for an implementer to execute.
+- End with "Owner's calls": every option that narrows, works around or goes
+  past the owner's quoted words, with those words, or "none". The handback is
+  refused without it (`.claude/hooks/owner-calls.mjs`).

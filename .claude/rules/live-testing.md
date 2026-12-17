@@ -9,7 +9,8 @@ owes live is the table in `docs/TOOLCHAIN.md` §4, and `/acks-release` walks it.
 **A live check is a Playwright spec.** The owner: "everything should move over
 to playwright that can". A surface's spec (`tools/e2e`) is written with the fix
 or slice that touches it and runs in place of a hand walk; a check that is not
-kept is a scratch spec run with `E2E_DRAFT`. The browser pane is for what a
+kept is a scratch spec run with `E2E_DRAFT`, and only on the owner's ask
+(`.claude/hooks/walk-guard.mjs`). The browser pane is for what a
 spec cannot reach. A passed run is repeated only where the owner asks.
 
 ## Why this is a gate

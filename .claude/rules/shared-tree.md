@@ -101,8 +101,8 @@ shape") names, run on the release's own commits.
   it is finished.
 - **A feature is walked on `main`.** The Foundry junction points at `main`'s
   tree, so a slice is built with its unit suites green in the worktree and landed,
-  then walked live on `main`, and what the walk finds is fixed on `main`. A
-  feature is not reported built until that walk has run. A topic lands once
+  then checked on `main` by the kept specs that reach it, and what they find is
+  fixed on `main`. A walk written for one slice runs only on the owner's ask. A topic lands once
   for each slice that needs its walk and stays open between landings;
   `sync` brings what `main` gained meanwhile into its worktree.
   The plan it is built from stays in `main`'s tree, where its sessions read
