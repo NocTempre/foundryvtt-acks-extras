@@ -59,6 +59,22 @@ export function ownsReport(item, user = game.user) {
 }
 
 /**
+ * The goods a market document holds, or null where it holds none: the market may be the trade house's actor or a document that carries one.
+ * @param {unknown} market
+ * @returns {unknown}
+ */
+const marketGoodsOf = (market) => {
+  const holder = /** @type {{actor?: unknown, system?: {market?: {goods?: unknown}}} | null} */ (market);
+  const held = /** @type {typeof holder} */ (holder?.actor ?? holder);
+  return held?.system?.market?.goods ?? null;
+};
+
+/**
+ * What a part draws from: the shared pass's fields the body reads, and what the catalogue adds once it lands.
+ * @typedef {import("../../lib/rules/rules-mixin.mjs").RulesContext & {partNotImported?: string, report: ReturnType<typeof plainReport>, isGM: boolean, beliefs: {index: number, tip: string}[], dayLabel: string, assessorName: string, canChoose: boolean, chooseOptions: {key: string, label: string}[]}} PartContext
+ */
+
+/**
  * Sheet for a market report Item: the market, when and by whom, and what the
  * owner believes about each good's demand.
  *
@@ -87,17 +103,21 @@ export default class ReportSheet extends RulesMixin(HandlebarsApplicationMixin(I
     },
   };
 
-  /** The market's goods the last draw read, which the body's tips and its list of goods to choose are read against. */
+  /**
+   * The market's goods the last draw read, which the body's tips and its list of goods to choose are read against.
+   * @type {unknown}
+   */
   #goods = null;
 
   /**
    * The header is the report's own record and waits on nothing. The body waits on the catalogue only where it reads it: a Judge's tip on a belief against the market's goods, and the goods still to be chosen.
    * @override
+   * @returns {Record<string, import("../../lib/rules/rule-set.mjs").RulePart[]>}
    */
   _ruleParts() {
     const report = plainReport(this.item);
     const market = report.marketUuid ? foundry.utils.fromUuidSync(report.marketUuid, { strict: false }) : null;
-    const goods = (market?.actor ?? market)?.system?.market?.goods ?? null;
+    const goods = marketGoodsOf(market);
     const canChoose = ownsReport(this.item) && report.picks > 0;
     return { body: canChoose || (game.user.isGM && goods && report.beliefs.length) ? [marketSets.catalogue] : [] };
   }
@@ -109,7 +129,7 @@ export default class ReportSheet extends RulesMixin(HandlebarsApplicationMixin(I
     const isGM = game.user.isGM;
     const market = report.marketUuid ? await fromUuid(report.marketUuid).catch(() => null) : null;
     const canEditNotes = ownsReport(this.item);
-    const goods = (market?.actor ?? market)?.system?.market?.goods ?? null;
+    const goods = marketGoodsOf(market);
     // Only two reads need the catalogue's rows: the list of goods still to choose, and the Judge's demand figure for a good that shares another's.
     const canChoose = canEditNotes && report.picks > 0;
     this.#goods = goods;
@@ -153,12 +173,20 @@ export default class ReportSheet extends RulesMixin(HandlebarsApplicationMixin(I
   /**
    * The body's figures that read the catalogue, once it has landed: each belief's tip and the goods still to be chosen (every catalogue good the report holds no belief for); a failed load says so.
    * @override
+   * @param {string} partId
+   * @param {PartContext} context
+   * @returns {Promise<PartContext>}
    */
   _prepareRulesPart(partId, context) {
     return Promise.resolve(this.#buildPart(partId, context));
   }
 
-  /** The part's context, built at once: `_prepareRulesPart` answers it as a promise. */
+  /**
+   * The part's context, built at once: `_prepareRulesPart` answers it as a promise.
+   * @param {string} partId
+   * @param {PartContext} context
+   * @returns {PartContext}
+   */
   #buildPart(partId, context) {
     if (partId !== "body") return context;
     if (partFailed(this._ruleParts()[partId], context)) return Object.assign(context, { partNotImported: context.rulesNotImported });
@@ -170,7 +198,7 @@ export default class ReportSheet extends RulesMixin(HandlebarsApplicationMixin(I
       const believed = new Set(report.beliefs.map((b) => b.category));
       context.chooseOptions = (isGM ? merchandiseCatalog() : goodsFor(resolveActorSync(report.assessorUuid)))
         .filter((m) => !believed.has(m.key))
-        .map((m) => ({ key: m.key, label: m.label }))
+        .map((m) => ({ key: m.key, label: String(m.label) }))
         .sort((a, b) => a.label.localeCompare(b.label));
     }
     return context;
@@ -178,15 +206,19 @@ export default class ReportSheet extends RulesMixin(HandlebarsApplicationMixin(I
 
   /**
    * The Judge's edits ride change events on plain controls: the sheet is not a
-   * form, so the document's own submit never sees them.
+   * form, so the document's own submit never sees them. They bind the body's own
+   * fresh root, so a redraw of another part adds none.
    * @override
+   * @param {string} partId
+   * @param {HTMLElement} element
+   * @param {import("../../lib/rules/rules-mixin.mjs").RulesRenderOptions} options
    */
-  async _onRender(context, options) {
-    await super._onRender(context, options);
-    if (!game.user.isGM) return;
-    const outcome = this.element.querySelector("[data-report-outcome]");
+  _attachPartListeners(partId, element, options) {
+    super._attachPartListeners(partId, element, options);
+    if (partId !== "body" || !game.user.isGM) return;
+    const outcome = element.querySelector("[data-report-outcome]");
     outcome?.addEventListener("change", () => this.item.update({ "system.outcome": outcome.value }));
-    for (const input of this.element.querySelectorAll("[data-report-dm]")) {
+    for (const input of element.querySelectorAll("[data-report-dm]")) {
       input.addEventListener("change", () => {
         const beliefs = this.item.system.beliefs.map((b) => ({ category: b.category, dm: b.dm, label: b.label ?? "" }));
         const row = beliefs[Number(input.dataset.index)];

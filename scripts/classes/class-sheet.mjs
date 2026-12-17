@@ -552,13 +552,6 @@ export default class ClassSheet extends RulesMixin(HandlebarsApplicationMixin(It
    */
   async _onRender(context, options) {
     await super._onRender(context, options);
-    // The outline that stands in for the builder pane is a tab pane too, so a tab press shows and hides it.
-    const outline = this.parts["builder"];
-    if (outline?.inert) {
-      outline.dataset["group"] = "primary";
-      outline.dataset["tab"] = "builder";
-      outline.classList.toggle("active", this.tabGroups["primary"] === "builder");
-    }
     keyboardTabs(this.element);
     if (!this.isEditable) return;
     bindDropHighlight(this.element);
@@ -566,6 +559,21 @@ export default class ClassSheet extends RulesMixin(HandlebarsApplicationMixin(It
       dropSelector: "[data-accept-drop]",
       callbacks: { drop: this.#onDrop.bind(this) },
     }).bind(this.element);
+  }
+
+  /**
+   * The builder pane is a tab pane, and so is the outline that stands in for it while its tables load, so a tab press shows and hides either.
+   * @override
+   * @param {string} partId
+   * @param {HTMLElement} element
+   * @param {import("../lib/rules/rules-mixin.mjs").RulesRenderOptions} options
+   */
+  _attachPartListeners(partId, element, options) {
+    super._attachPartListeners(partId, element, options);
+    if (partId !== "builder") return;
+    element.dataset["group"] = "primary";
+    element.dataset["tab"] = "builder";
+    element.classList.toggle("active", this.tabGroups["primary"] === "builder");
   }
 
   /**

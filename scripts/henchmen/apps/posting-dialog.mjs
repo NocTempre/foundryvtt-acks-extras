@@ -50,6 +50,11 @@ export function networkState(location, actor) {
 }
 
 /**
+ * What the form draws from: the shared pass's fields, and what the recruitment tables add once they land.
+ * @typedef {import("../../lib/rules/rules-mixin.mjs").RulesContext & Record<string, unknown> & {partNotImported?: string}} PartContext
+ */
+
+/**
  * The form window that creates a recruitment posting on a location. An
  * `initial` option ({kind, level, troopType, specialistType, employerId}; `kind`
  * is a value of the form's kind select) fills the form when it first renders.
@@ -89,12 +94,20 @@ export class PostingDialog extends RulesMixin(HandlebarsApplicationMixin(Applica
   /**
    * The form, built once the class tiers and the search steps (`searchSteps`, from the qualification mods) have landed, or the line that says they did not load.
    * @override
+   * @param {string} partId
+   * @param {PartContext} context
+   * @returns {Promise<PartContext>}
    */
   _prepareRulesPart(partId, context) {
     return Promise.resolve(this.#buildPart(partId, context));
   }
 
-  /** The part's context, built at once: `_prepareRulesPart` answers it as a promise. */
+  /**
+   * The part's context, built at once: `_prepareRulesPart` answers it as a promise.
+   * @param {string} partId
+   * @param {PartContext} context
+   * @returns {PartContext}
+   */
   #buildPart(partId, context) {
     if (partFailed(this._ruleParts()[partId], context)) return Object.assign(context, { partNotImported: context.rulesNotImported });
     // Feeds the template's criteria hint, which a Judge's directed submit
@@ -156,9 +169,14 @@ export class PostingDialog extends RulesMixin(HandlebarsApplicationMixin(Applica
     set("employerId", employerId);
   }
 
-  /** Show only the fields relevant to the selected posting kind and employer. */
-  _onRender(context, options) {
-    super._onRender(context, options);
+  /**
+   * Show only the fields relevant to the selected posting kind and employer; the form is the one part, so its controls are fresh on every draw.
+   * @override
+   * @param {import("../../lib/rules/rules-mixin.mjs").RulesContext} context
+   * @param {import("../../lib/rules/rules-mixin.mjs").RulesRenderOptions} options
+   */
+  async _onRender(context, options) {
+    await super._onRender(context, options);
     this.#applyInitial();
     const sync = () => {
       const kind = this.element.querySelector("[data-posting-kind]")?.value;

@@ -54,6 +54,11 @@ const loc = makeLoc(ROSTER_LANG_PREFIX);
 /** How many events an open row lists, newest first. */
 const ROW_EVENTS = 8;
 
+/**
+ * What a part draws from: the shared pass's fields, and what the wage tables add once they land.
+ * @typedef {import("../../lib/rules/rules-mixin.mjs").RulesContext & Record<string, unknown> & {partNotImported?: string}} PartContext
+ */
+
 /** The window listing an employer's merged hireling roster. */
 export class RosterApp extends RulesMixin(HandlebarsApplicationMixin(ApplicationV2)) {
   constructor({ employer, ...options } = {}) {
@@ -155,15 +160,31 @@ export class RosterApp extends RulesMixin(HandlebarsApplicationMixin(Application
     await super._onClose(options);
   }
 
-  /** The band goes into the window header; the drop zone takes actors. */
-  _onRender(context, options) {
-    super._onRender(context, options);
+  /**
+   * The band goes into the window header.
+   * @override
+   * @param {import("../../lib/rules/rules-mixin.mjs").RulesContext} context
+   * @param {import("../../lib/rules/rules-mixin.mjs").RulesRenderOptions} options
+   */
+  async _onRender(context, options) {
+    await super._onRender(context, options);
     moveBandIntoHeader(this.element);
-    if (!context.editable) return;
+  }
+
+  /**
+   * The rows' drop zone takes actors: bound on the body's own fresh root, so a redraw of another part leaves it alone and a redraw of the body binds its new zone.
+   * @override
+   * @param {string} partId
+   * @param {HTMLElement} element
+   * @param {import("../../lib/rules/rules-mixin.mjs").RulesRenderOptions} options
+   */
+  _attachPartListeners(partId, element, options) {
+    super._attachPartListeners(partId, element, options);
+    if (partId !== "body" || !this.#editable) return;
     new foundry.applications.ux.DragDrop.implementation({
       dropSelector: "[data-roster-drop]",
       callbacks: { drop: this.#onDrop.bind(this) },
-    }).bind(this.element);
+    }).bind(element);
   }
 
   /** Whether this seat may act on the roster: the Judge, or the employer's owner. */
@@ -171,8 +192,13 @@ export class RosterApp extends RulesMixin(HandlebarsApplicationMixin(Application
     return game.user.isGM || Boolean(this.employer.isOwner);
   }
 
+  /**
+   * @override
+   * @param {foundry.applications.api.ApplicationV2.RenderOptions} options
+   * @returns {Promise<PartContext>}
+   */
   async _prepareContext(options) {
-    const context = await super._prepareContext(options);
+    const context = /** @type {PartContext} */ (await super._prepareContext(options));
     const employer = this.employer;
     context.employer = employer;
     context.isGM = game.user.isGM;
@@ -194,12 +220,20 @@ export class RosterApp extends RulesMixin(HandlebarsApplicationMixin(Application
   /**
    * The limit meter, the wage rule and the rows, once the wage tables have landed; a failed load says so.
    * @override
+   * @param {string} partId
+   * @param {PartContext} context
+   * @returns {Promise<PartContext>}
    */
   _prepareRulesPart(partId, context) {
     return Promise.resolve(this.#buildPart(partId, context));
   }
 
-  /** The part's context, built at once: `_prepareRulesPart` answers it as a promise. */
+  /**
+   * The part's context, built at once: `_prepareRulesPart` answers it as a promise.
+   * @param {string} partId
+   * @param {PartContext} context
+   * @returns {PartContext}
+   */
   #buildPart(partId, context) {
     if (partId !== "body") return context;
     if (partFailed(this._ruleParts()[partId], context)) return Object.assign(context, { partNotImported: context.rulesNotImported });

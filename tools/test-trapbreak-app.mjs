@@ -120,7 +120,7 @@ const reset = () => {
 };
 const ctxOf = async (actorId, choice = {}) => {
   const app = new TrapbreakApp({ formationId: "F", actorId, choice });
-  return { app, ctx: await app._prepareContext() };
+  return { app, ctx: await app._prepareRulesPart("body", {}) };
 };
 
 /* --- the seats -------------------------------------------------------------- */
