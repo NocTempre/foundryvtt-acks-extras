@@ -97,9 +97,9 @@ const loading = new WeakSet();
 const reissuing = new WeakSet();
 
 /**
- * Cancel an equip write whose verdict reads a table or the weapon rows that
- * have not loaded, load them, and issue the write again once, as a plain
- * update after the actor's queued divides and folds (`afterTurn`). A verdict from a blank table
+ * Cancel an equip write whose verdict reads a table or the weapon rows that have not
+ * loaded, load them, and issue the write again once, as a plain update after the
+ * actor's queued divides and folds (`afterTurn`). A verdict from a blank table
  * would be a verdict on an empty rules table, so every press meanwhile is
  * cancelled and the one write waits for the real one; the re-issue meets the
  * veto with the tables in hand (or, where a load failed, with them absent,

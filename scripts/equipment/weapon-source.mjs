@@ -1,16 +1,8 @@
 /**
- * The weapon source equipment registers with the weapon seam: the library's
- * weapon rows, placed against the imported lists, in the shape the readers ask
- * for.
- *
- * Nothing here ships a weapon. `weapon-rows.mjs` reads one row per printed
- * weapon off the minted weapon Items, and `lib/weapons.mjs` `resolveRows`
- * places each on a proficiency category, a Weapon Focus group and a damage type
- * from the `weaponLists` document. This file renames that answer to the fields
- * the readers use (`cat`, `type`, `twoHandedForced`) and adds the procedure for
- * each kind of thrown thing. The seam reads this source at every call; the
- * adapted rows are held until a library weapon changes (`rowsGeneration`) or
- * the lists do, so a row keeps its identity in between.
+ * The weapon source equipment registers with the weapon seam: the rows read off the
+ * weapon Items (`weapon-rows.mjs`), placed against the imported lists
+ * (`lib/weapons.mjs` `resolveRows`), in the fields the readers use. The adapted rows are
+ * held until a library weapon or the lists change, so a row keeps its identity.
  */
 import { libraryHeld } from "../lib/library.mjs";
 import { resolveRows, weaponLists } from "../lib/weapons.mjs";
@@ -75,18 +67,15 @@ function adapt(row) {
   return out;
 }
 
-/**
- * The adapted rows, and the keys of each Weapon Focus group.
- * @typedef {{rows: Record<string, object>, focus: Record<string, string[]>}} Held
- */
+/** @typedef {{rows: Record<string, object>, focus: Record<string, string[]>}} Held the adapted rows and each focus group's keys */
 
 /**
- * The last read: the generation of the rows and the lists object it was made from.
+ * The last read, with the generation and lists it was made from.
  * @type {{generation: number, lists: object | null, held: Held} | null}
  */
 let memo = null;
 
-/** The redraw a read that had to load a document hands the library: the rows are read again once it lands. */
+/** The redraw a read hands the library: the rows are read again once a document lands. */
 function onLanded() {
   rowsChanged();
 }
@@ -98,7 +87,7 @@ function current() {
   if (memo?.generation === generation && memo.lists === lists) return memo.held;
   const docs = libraryHeld("Item", isRowSource, { redraw: onLanded });
   const grid = weaponRows(docs);
-  // With no weapon minted there is no grid, and the lists add no kind row of their own.
+  // No minted weapon, no grid: the lists add no kind row alone.
   const resolved = resolveRows(Object.keys(grid).length ? grid : null, lists);
   /** @type {Record<string, object>} */
   const rows = {};

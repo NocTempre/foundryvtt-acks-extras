@@ -38,7 +38,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-11-11 — [A throwable needs no tag](DECISIONS-through-v11.14.5.md#2026-11-11--a-throwable-needs-no-tag)
 - 2026-11-11 — [Item loss can be undone from the Durability tab](DECISIONS-through-v11.14.5.md#2026-11-11--item-loss-can-be-undone-from-the-durability-tab) — superseded in part by "2026-11-29 — Mark destroyed follows ownership of the item; Restore lost AC stays the Judge's" (Mark destroyed is the owner's)
 
-## 2026-11-13 — The draw and the attack wait for the weapon rows
+## 2026-11-13 — The draw and the attack wait for the weapon rows — SUPERSEDED IN PART 2026-12-17
 
 **Ruled** (owner, on T-0521 and T-0522): the load window, in which the weapon
 rows are not yet published, is "A defect; fix it" — "The draw and attack paths

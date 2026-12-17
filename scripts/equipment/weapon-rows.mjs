@@ -1,27 +1,9 @@
 /* global game, Hooks, foundry */
 /**
- * The weapon rows the library holds, read off the minted weapon Items.
- *
- * The importer mints one core `weapon` item per printed row of the seat's own
- * weapons grid (`def.weapon.*`), writing the row's figures into the system's
- * own fields. `weaponRows` reads those fields back, one row per weapon, and
- * `weapon-source.mjs` projects them for every reader of a weapon. Nothing is
- * published: a reader asks the weapon seam (`lib/weapons.mjs`), whose source
- * reads the rows held at that moment and memoizes them on this file's
- * generation. A world with no minted weapons has no rows, and every reader's
- * answer is null.
- *
- * A row is keyed by the tail of the item's mint id (`def.weapon.<tail>`) folded
- * to lowercase letters and digits, and carries the library item's name, grid
- * sub-header (`block`), the system's figures, its own damage types and its
- * stored citation. An item without the system's structured weapon fields
- * yields no row.
- *
- * An action a user starts awaits `rowsSettled()`, which reads the minted
- * weapons and the variation documents from the shelves' indexes and loads the
- * lists they are placed against (the attack throw's masterwork figure reads the
- * variations from the library synchronously, so they are held once the rows
- * are in). A reader that redraws on a change listens for `ROWS_CHANGED_HOOK`.
+ * The weapon rows the library holds, read off the minted weapon Items (`def.weapon.*`).
+ * A row is keyed by the folded tail of the mint id; an item without the system's weapon
+ * fields yields none. Nothing is published: `weapon-source.mjs` memoizes the rows on this
+ * file's generation, an action awaits `rowsSettled`, and a redraw listens for `ROWS_CHANGED_HOOK`.
  */
 import { libraryDocsWhere, cookbookId, itemCite } from "../lib/library.mjs";
 import { ITEM_TYPE, slug } from "../lib/vocab.mjs";
@@ -37,12 +19,7 @@ const ROWS_DEBOUNCE_MS = 50;
 /** The cookbook id prefix the importer mints a weapon row under. */
 const MINTED_PREFIX = "def.weapon.";
 
-/**
- * What the rows need from the library, tested on an index row (`type`, the
- * stamp): the minted weapons, and every variation document, since the attack
- * throw's masterwork figure is read from the held variations synchronously and
- * a row of the index cannot name a variation's `key`.
- */
+/** What the rows need from the library: the minted weapons and every variation (the masterwork figure reads those). */
 export const isRowSource = (row) =>
   row.type === VARIATION_ITEM_TYPE || (row.type === ITEM_TYPE.weapon && cookbookId(row).startsWith(MINTED_PREFIX));
 
@@ -110,16 +87,13 @@ export function rowOf(item) {
   };
 }
 
-/** The key a minted item's row is read under: its mint id's tail, folded. */
+/** The key a minted item's row is read under. */
 export const keyOfItem = (item) => slug(cookbookId(item).slice(MINTED_PREFIX.length));
 
 /**
- * Every minted weapon among `docs` as `{ [weaponKey]: row }`; the rest of the
- * list (the variations the read also answers with) is skipped. Where two items
- * carry one mint id, list order decides, which is library order (the sidebar's
- * before a shelf's).
+ * Every minted weapon among `docs` as `{ [weaponKey]: row }`; where two carry one mint id, library order decides.
  *
- * @param {object[]} docs the library documents the rows are read from (a `libraryHeld` or `libraryDocsWhere` answer for `isRowSource`)
+ * @param {object[]} docs a `libraryHeld` or `libraryDocsWhere` answer for `isRowSource`
  */
 export function weaponRows(docs) {
   const rows = {};
@@ -136,10 +110,10 @@ export function weaponRows(docs) {
 /** How many times the rows may have changed: a memo of them is current while this holds still. */
 let generation = 0;
 
-/** The generation at which the last read held every document its answer needed, or -1. */
+/** The generation of the last read that held every document it needed, or -1. */
 let completeAt = -1;
 
-/** The trailing timer behind `announceRowsChanged`, made on its first call so importing this file reads no Foundry global. */
+/** The trailing timer behind `announceRowsChanged`, made on first use so importing reads no Foundry global. */
 let _announce = null;
 
 /** The current generation. */
@@ -151,9 +125,7 @@ function announceRowsChanged() {
 }
 
 /**
- * The rows may differ from what was read: a library weapon changed, or a
- * document a read was waiting on landed. Memos of them are read again, and
- * `announce` has the open windows that read them redraw once.
+ * The rows may differ from what was read: memos of them are read again, and `announce` redraws the open readers.
  *
  * @param {boolean} [announce]
  */
@@ -163,8 +135,7 @@ export function rowsChanged(announce = true) {
 }
 
 /**
- * Record whether the read of the rows at this generation held every document
- * it needed (`complete`) or answered short.
+ * Record whether the read at this generation was `complete` or answered short.
  *
  * @param {boolean} complete
  */
@@ -172,20 +143,11 @@ export function noteRowsRead(complete) {
   completeAt = complete ? generation : -1;
 }
 
-/**
- * Whether the weapon rows are in hand this instant: the last read of them held
- * every document and no change has come since, and the lists they are placed
- * against are loaded. Starts no load: a reader that cannot wait and answers
- * nothing from a partial read (the loadout's hold, `enforce.mjs`) leaves the
- * write to the action that awaits `rowsSettled`.
- */
+/** Whether the rows and their lists are held now; starts no load, for a reader that cannot wait. */
 export const rowsInHand = () => completeAt === generation && equipmentSets.weapons.inHand();
 
 /**
- * What an ACTION a user starts (a draw, a readied torch, a loadout rebuild, an
- * attack throw) awaits before it classifies a weapon: the minted weapons and
- * the variations are read from the shelves, and the lists that place them are
- * loaded. A world with no weapon rows settles too.
+ * What an action awaits before it classifies a weapon: the minted weapons are read and the lists loaded.
  *
  * @returns {Promise<void>}
  */
@@ -198,7 +160,7 @@ export async function rowsSettled() {
 const isLibraryWeapon = (item) =>
   item?.type === ITEM_TYPE.weapon && !item.parent && cookbookId(item).startsWith(MINTED_PREFIX);
 
-/** Read the rows again, once per burst, whenever a library weapon is created, updated or deleted. */
+/** Read the rows again when a library weapon is created, updated or deleted. */
 export function watchWeaponItems() {
   for (const hook of ["createItem", "updateItem", "deleteItem"]) {
     Hooks.on(hook, (item) => {

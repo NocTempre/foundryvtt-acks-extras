@@ -8,10 +8,8 @@
  * the Grabbed that webs add is kept by (`conditions`). `loadout` is a write of
  * the loadout effect and the veto's reissue: the equipment tables its figures
  * derive from and the class builder's armour limits. `gear` is every other
- * command that reads the equipment tables, and the item sheet's console, which
- * also draws the weapon classifications the lists place. `weapons` is the lists
- * the weapon rows are placed against, loaded with the rows (`weapon-rows.mjs`
- * `rowsSettled`).
+ * command that reads the equipment tables, and the item sheet's console (with
+ * the weapon lists it classifies by). `weapons` is those lists alone, loaded with the weapon rows.
  */
 export default {
   bash: { docs: ["formation"] },
