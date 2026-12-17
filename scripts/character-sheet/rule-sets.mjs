@@ -3,7 +3,7 @@
  * data. `frame` is the formation's figures (the dungeonbashing throw, the
  * squeeze and escape throws of the Rolls tab), the survival document (the
  * healing rate's rest die), the monsters document (the vitals' size bands) and
- * the weapon lists (the Stats tab places weapons by them), which the sheet loads as an explanation. `wounds`
+ * the weapon lists (the Stats tab places weapons by them), which every part of the sheet but its band waits on. `wounds`
  * is the wounds document: a wound recorded, a row applied, the death saves a
  * wound owes and the scarring standing's effect each load it at their own entry,
  * and the Effects tab's wounds section loads it where a wound is listed; it

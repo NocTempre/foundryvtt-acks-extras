@@ -20,6 +20,11 @@
  * system's own sheet stays registered and Sheet Config switches back.
  */
 import { MODULE_ID, LANG, SHEET_CLASS, SHEET_FLAG, TRAINING_VIEW_FLAG, MOVE_MODES, TAB_ORDER } from "./constants.mjs";
+import { bandClassFigure } from "./band-class-figure.mjs";
+import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
+import { RenderMemo } from "../lib/rules/render-memo.mjs";
+import { loadable } from "../lib/rules/rule-set.mjs";
+import { FLAG_RECORD } from "../henchmen/constants.mjs";
 import { askCoreHook, docOf, makeLoc, libStorage, toNum as num, unset } from "../lib/util.mjs";
 import { FLAG_BOOK_ONLY } from "../magic/constants.mjs";
 import { isBookOnly } from "../magic/cast-capacity.mjs";
@@ -32,7 +37,7 @@ import { DISGUISE_ACTIONS, DISGUISE_VIEW_ACTIONS, bandIdentity, bindDisguiseSect
 import { promptSummon, promptDismiss } from "../lib/summons.mjs";
 import { castSummon } from "../magic/cast-summon.mjs";
 import { snapshotFrame, sheetFlag, saveLabel, saveSystemKey, partyOf, currentScene, castOf, summonsOnScene } from "./snapshot.mjs";
-import { buildFrameModel, signed, nextAcMode, partyMenuModel, castMenuModel, castTrackerKey, castTrackers, castTrackerShape, standingBySpell } from "./view-model.mjs";
+import { buildFrameModel, xpBar, signed, nextAcMode, partyMenuModel, castMenuModel, castTrackerKey, castTrackers, castTrackerShape, standingBySpell } from "./view-model.mjs";
 import { rollInventory, rollById } from "./rolls.mjs";
 import { characterSheetSets } from "./rules.mjs";
 import { escapeEntries, escapeMenuOf, freeChip, freeMenuAction } from "../equipment/escape.mjs";
@@ -106,7 +111,8 @@ const { ActorSheetV2 } = foundry.applications.sheets;
 const T = `modules/${MODULE_ID}/templates/character-sheet`;
 /** Every template the body includes as a partial, preloaded at init; the frame's own are the lib's. */
 export const CHARACTER_SHEET_TEMPLATES = Object.freeze([
-  ...["body", "rolls", "abilities", "stats", "class", "magic", "spell-row", "service", "followers", "notes", "effects"].map((n) => `${T}/${n}.hbs`),
+  ...["art", "strip", "nav", "rolls", "abilities", "stats", "class", "magic", "spell-row", "service", "followers", "notes", "effects"].map((n) => `${T}/${n}.hbs`),
+  ...TAB_ORDER.map((key) => `${T}/part-${key}.hbs`),
   ...GEAR_TAB_TEMPLATES,
 ]);
 
@@ -147,25 +153,30 @@ const trackerTip = (t) =>
 const attr = (o) => Object.entries(o).map(([k, v]) => `data-${k}="${foundry.utils.escapeHTML(String(v))}"`).join(" ");
 
 /** The ACKS character sheet: the window the file header describes, registered as the default for `character`. */
-export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(PicksMixin(HandlebarsApplicationMixin(ActorSheetV2))))) {
+export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(PicksMixin(RulesMixin(HandlebarsApplicationMixin(ActorSheetV2)))))) {
   static DEFAULT_OPTIONS = {
-    // no-scroll: this sheet scrolls at its PART root, not at `.window-content`.
-    // The shared contract would move the scroller onto `.window-content`, which
-    // is not a part — and ApplicationV2 restores scroll per part, so the body's
-    // `scrollable: [""]` below would stop working. A sheet whose fields submit
-    // on change needs the retention; the scroller lives in styles/lib-frame.css.
+    // The scroller is `.window-content` (the `is-parted` class, styles/lib-frame.css):
+    // the parts are its siblings and a part's redraw replaces only that part, so
+    // the content box keeps its scroll position through every render.
     classes: ["acks-ui", "acks-extras", FRAME_CLASS, SHEET_CLASS],
     position: { width: 900, height: "auto" },
     tag: "form",
     form: { submitOnChange: true, closeOnSubmit: false },
-    window: { resizable: true, contentClasses: [`${FRAME_CLASS}__content`] },
+    window: { resizable: true, contentClasses: [`${FRAME_CLASS}__content`, "is-parted"] },
     actions: {
       ...DISGUISE_ACTIONS,
-      roll: AcksCharacterSheet.#onRoll,
+      ...characterSheetSets.frame.actions({ roll: AcksCharacterSheet.#onRoll, pinRoll: AcksCharacterSheet.#onPinRoll, editTags: AcksCharacterSheet.#onEditTags }),
+      ...henchmenSets.pay.actions({
+        payWages: AcksCharacterSheet.#onPayWages,
+        serviceThrow: AcksCharacterSheet.#onServiceThrow,
+        serviceObedience: AcksCharacterSheet.#onServiceObedience,
+        servicePay: AcksCharacterSheet.#onServicePay,
+        hirelingLoyalty: AcksCharacterSheet.#onHirelingLoyalty,
+        hirelingMorale: AcksCharacterSheet.#onHirelingMorale,
+      }),
       reachStripSave: (_event, target) => pressStripSave(target),
       itemRunPress: (_event, target) => pressItemRun(target),
       itemRunCard: (_event, target) => openItemRunCard(target),
-      pinRoll: AcksCharacterSheet.#onPinRoll,
       clearUnarmedDie: AcksCharacterSheet.#onClearUnarmedDie,
       resetHealRate: AcksCharacterSheet.#onResetHealRate,
       pinItem: AcksCharacterSheet.#onPinItem,
@@ -181,7 +192,6 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       partyMenu: AcksCharacterSheet.#onPartyMenu,
       castMenu: AcksCharacterSheet.#onCastMenu,
       changeArt: AcksCharacterSheet.#onChangeArt,
-      editTags: AcksCharacterSheet.#onEditTags,
       writeAge: AcksCharacterSheet.#onWriteAge,
       source: AcksCharacterSheet.#onSource,
       modifiers: AcksCharacterSheet.#onModifiers,
@@ -211,16 +221,10 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       poolSlot: AcksCharacterSheet.#onPoolSlot,
       poolPoints: AcksCharacterSheet.#onPoolPoints,
       roster: AcksCharacterSheet.#onRoster,
-      payWages: AcksCharacterSheet.#onPayWages,
-      serviceThrow: AcksCharacterSheet.#onServiceThrow,
-      serviceObedience: AcksCharacterSheet.#onServiceObedience,
       serviceEmployer: AcksCharacterSheet.#onServiceEmployer,
-      servicePay: AcksCharacterSheet.#onServicePay,
       toggleCompensated: AcksCharacterSheet.#onToggleCompensated,
       followersView: AcksCharacterSheet.#onFollowersView,
       hirelingShow: AcksCharacterSheet.#onHirelingShow,
-      hirelingLoyalty: AcksCharacterSheet.#onHirelingLoyalty,
-      hirelingMorale: AcksCharacterSheet.#onHirelingMorale,
       hirelingDelete: AcksCharacterSheet.#onHirelingDelete,
       relationshipOpen: AcksCharacterSheet.#onRelationshipOpen,
       relationshipDelete: AcksCharacterSheet.#onRelationshipDelete,
@@ -250,9 +254,13 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     "serviceEmployer", "followersView", ...FOLLOWERS_ORG_VIEW_ACTIONS,
   ]);
 
+  /** The title band, then the art row, the reach strip, the tab strip and one part for each tab: siblings in the window content. */
   static PARTS = {
     band: { template: `modules/${MODULE_ID}/templates/lib/frame/band.hbs` },
-    body: { template: `${T}/body.hbs`, scrollable: [""] },
+    art: { template: `${T}/art.hbs` },
+    strip: { template: `${T}/strip.hbs` },
+    nav: { template: `${T}/nav.hbs` },
+    ...Object.fromEntries(TAB_ORDER.map((key) => [key, { template: `${T}/part-${key}.hbs`, classes: ["tab", "acks-tab-panel", "acks-extras-frame__panel"] }])),
   };
 
   tabGroups = { primary: "rolls" };
@@ -264,7 +272,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
   #rolls = null;
 
   /** The wage line's figures at the last render (`wageLineKey`). */
-  #wageLine = "";
+  #wageLine = null;
 
   /** Which casts the tracker cells stood for at the last render (`castTrackerShape`). */
   #castShape = "";
@@ -308,7 +316,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     // The actor's own effects and spells re-render the sheet through core, so
     // no hook of theirs is watched here.
     const watchClock = () => {
-      if (wageLineKey(this.actor) !== this.#wageLine) return true;
+      if (this.#wageLine !== null && wageLineKey(this.actor) !== this.#wageLine) return true;
       const records = castOf(this.actor).records;
       const key = castTrackerKey(records);
       if (key === this.#castKey) return false;
@@ -331,30 +339,105 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
   /*  Context                                      */
   /* -------------------------------------------- */
 
+  /** The frame's work every table-reading part shares, built once for a render (`_rulesShared`). */
+  #shared = new RenderMemo();
+
+  /** The class a render reads, loaded back where an eviction took it (`classForActorAsync`). */
+  #classLoad = loadable("class", () => classForActorAsync(this.actor));
+
+  /** What the Rolls tab lists a self-cast by: the castable-spell sources, readied once for this window. */
+  #spellsLoad = loadable("spell sources", () => spellSourcesReady(this.actor, { viewer: game.user }));
+
+  /**
+   * What each part waits on. The band draws from the actor alone and waits on
+   * nothing; every other part reads the frame's tables (`frame`: the formation's
+   * throws, the healing rate, the size bands, the weapon lists) and the class,
+   * and a part names its own further tables.
+   * @override
+   */
+  _ruleParts() {
+    const base = [characterSheetSets.frame, this.#classLoad, this.#spellsLoad];
+    const wounded = woundEffects(this.actor).length ? [characterSheetSets.wounds] : [];
+    const aged = Number(this.actor.system?.details?.age) > 0 ? [characterSheetSets.aging] : [];
+    const chrome = [...base, ...wounded, ...aged];
+    return {
+      art: chrome,
+      strip: base,
+      nav: chrome,
+      rolls: base,
+      abilities: base,
+      equipment: base,
+      stats: base,
+      class: base,
+      magic: base,
+      trade: [...base, marketSets.catalogue],
+      service: [...base, henchmenSets.pay],
+      followers: [...base, henchmenSets.pay],
+      notes: base,
+      effects: chrome,
+    };
+  }
+
   /** @override */
   async _prepareContext(options) {
-    // The homeland tags and the Abilities tab's homeland line read the homeland the actor stores, so the people document is not loaded here.
-    // The class tab's experience note and 0th-level threshold read the figures the keeper stores.
-    // The equipment tables are read through the stored gear rules (`equipment/gear-rules-figure.mjs`), so the sheet loads none of them.
-    // The Rolls tab's throws, the healing rate and the vitals' size bands read the formation, survival and monsters documents, which the sheet loads as an explanation.
-    // The wounds section reads the wounds document where a wound is listed, so a sheet with none loads nothing; the escape rows are drawn without figures.
-    // The age line and the Effects tab's age row read the aging tables, loaded only where an age is stated.
-    await Promise.all([
-      characterSheetSets.frame.load(),
-      woundEffects(this.actor).length ? characterSheetSets.wounds.load() : null,
-      Number(this.actor.system?.details?.age) > 0 ? characterSheetSets.aging.load() : null,
-    ]);
+    // The band, the fold and the strings read the actor alone; every table a part reads is read in `_prepareRulesPart`, once its waits have settled.
     const context = await super._prepareContext(options);
     const actor = this.actor;
     const editable = this.isEditable;
-    const gm = game.user.isGM;
     const folded = this.folded;
+    return Object.assign(context, {
+      actor,
+      editable,
+      isGM: game.user.isGM,
+      folded,
+      band: this.#bandContext(editable, folded),
+      foldTitle: folded ? frameLoc("fold.open") : frameLoc("fold.close"),
+      tabsLabel: loc("tabsLabel"),
+    });
+  }
 
-    // A class evicted from its pack is loaded back before anything reads it:
-    // the snapshot, the tabs and the casting strip all deref `classItem.system`.
-    await classForActorAsync(actor);
-    // The Rolls tab lists the throws a self-cast would grant, which read what the castable-spell sources hold.
-    await spellSourcesReady(actor, { viewer: game.user });
+  /**
+   * The title band from stored data: the class name, picture and rank line the actor holds, the XP the actor holds against the target it holds, the service chip, and the chips beside it.
+   * @param {boolean} editable
+   * @param {boolean} folded
+   */
+  #bandContext(editable, folded) {
+    const actor = this.actor;
+    const details = actor.system?.details ?? {};
+    const stored = bandClassFigure.read(actor);
+    const className = String(details.class ?? "") || String(stored?.name ?? "");
+    const xp = xpBar({ value: num(details.xp?.value), next: num(details.xp?.next) });
+    const retainer = inService(actor);
+    const pendingCalamity = retainer && Boolean(actor.getFlag(MODULE_ID, FLAG_RECORD)?.special?.pendingCalamity);
+    return {
+      glyph: { img: stored?.img ?? null, icon: "fa-solid fa-graduation-cap", action: "goTab", attrs: attr({ tab: "class" }), title: className },
+      rank: String(details.title ?? ""),
+      rankTitle: loc("band.rankTitle"),
+      ...bandIdentity(actor, editable),
+      folded,
+      chips: [...this.#serviceChips(retainer, pendingCalamity), freeChip(actor), disguiseChip(actor, "notes")].filter(Boolean),
+      bar: {
+        pct: xp.pct,
+        full: xp.full,
+        title: loc(retainer ? "band.xpTitleHenchman" : "band.xpTitle"),
+        label: xp.full ? loc("band.levelUp", { xp: xp.value }) : xp.next ? loc("band.xp", { xp: xp.value, next: xp.next }) : loc("band.xpOnly", { xp: xp.value }),
+      },
+    };
+  }
+
+  /**
+   * Whether a failed load is among the waits of `partId`.
+   * @param {string} partId
+   * @param {{rulesUnloaded?: {set: unknown}[]}} context
+   */
+  #failed(partId, context) {
+    const waits = /** @type {unknown[]} */ (this._ruleParts()[partId] ?? []);
+    return (context.rulesUnloaded ?? []).some((entry) => waits.includes(entry.set));
+  }
+
+  /** The snapshot, the frame model and the roll inventory every table-reading part draws from. */
+  async #buildShared() {
+    const actor = this.actor;
     // One loadout serves every builder of this render; one that cannot be read
     // is left for each builder to meet as it always has. Never kept past it.
     let loadout;
@@ -367,49 +450,67 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     const snap = snapshotFrame(actor, { loadout });
     snap.trader = traderTabShown(actor);
     const frame = buildFrameModel(snap, {
-      editable,
-      folded,
+      editable: this.isEditable,
+      folded: this.folded,
       activeTab: this.tabGroups.primary,
       acMode: snap.acMode,
       moveMode: this.#ui.moveMode,
     });
     if (frame.active) this.tabGroups.primary = frame.active;
-    context.reachStrip = reachStripFor(actor);
     this.#decorateFrame(frame, snap);
-
     const rolls = rollInventory(actor, { loadout });
     this.#rolls = rolls;
-
-    const tabs = Object.fromEntries(frame.tabs.map((t) => [t.key, t]));
-    const panels = {};
-    panels.rolls = { columns: this.#rollColumns(rolls.groups) };
-    panels.abilities = buildAbilitiesTab(actor, { filter: this.#ui.abilityFilter });
-    panels.equipment = buildEquipmentTab(actor, { openPiles: openPilesOf(this), loadout });
-    panels.stats = buildStatsTab(actor, { openBuckets: this.#ui.openBuckets, editing: this.#ui.trainingEdit, view: this.#trainingView(), loadout });
-    panels.class = buildClassTab(actor);
-    if (tabs.magic) panels.magic = buildMagicTab(actor);
-    if (tabs.trade) {
-      // The tab names each good by the catalogue's label, whose table rows load first.
-      await marketSets.catalogue.load();
-      panels.trade = buildTraderTab(actor, { compare: this._traderCompare });
-    }
-    const followReads = serviceReads();
-    const followNodes = serviceNodes(actor, followReads);
-    // The wage line, the service panel and the followers' bill read the wage and troop tables: a hireling's sheet, and an employer's with a roster or a unit, load them first.
-    if (inService(actor) || followNodes.length > 1) await henchmenSets.pay.load();
-    if (tabs.service) panels.service = buildServicePanel(actor, { pins: snap.pins });
-    panels.followers = await buildFollowersTab(actor, { view: this.#ui.followersView, nodes: followNodes, reads: followReads });
-    if (panels.followers.showChart) panels.followers.orgChart = await serviceChartContext(actor, followNodes, this, { isGM: gm });
-    if (panels.followers.showLocations) panels.followers.orgLocations = serviceLocationsContext(actor, followNodes, { isGM: gm });
-    this.#wageLine = wageLineKey(actor, followReads);
-    notePileReach(this);
     this.#castKey = castTrackerKey(snap.cast.records);
     this.#castShape = castTrackerShape(castTrackers(snap.cast.records));
-    panels.notes = await buildNotesTab(actor);
-    panels.effects = buildEffectsTab(actor, { openBuckets: this.#ui.openBuckets });
+    return { snap, frame, rolls, loadout };
+  }
 
+  /**
+   * Build one part once its waits have settled; a part whose load failed says so where its content would be.
+   * @override
+   * @param {string} partId
+   * @param {object} context
+   */
+  async _prepareRulesPart(partId, context) {
+    const ctx = /** @type {Record<string, any>} */ (context);
+    ctx.partNotImported = "";
+    ctx.panels = {};
+    ctx.tabPanel = { active: false, shown: false };
+    if (partId === "band") return ctx;
+    const folded = this.folded;
+    if (this.#failed(partId, ctx)) {
+      ctx.partNotImported = ctx.rulesNotImported;
+      ctx.tabPanel = { active: !folded && partId === this.tabGroups.primary, shown: true };
+      return ctx;
+    }
+    const { snap, frame, rolls, loadout } = await this._rulesShared(this.#shared, () => this.#buildShared());
+    ctx.frame = frame;
+    if (partId === "art") return this.#artPart(ctx, snap, frame);
+    if (partId === "strip") {
+      ctx.reachStrip = reachStripFor(this.actor);
+      return ctx;
+    }
+    if (partId === "nav") {
+      if (folded) ctx.pins = this.#pinBar(rolls, buildEffectsTab(this.actor, { openBuckets: this.#ui.openBuckets }));
+      return ctx;
+    }
+    const shown = !folded && frame.tabs.some((t) => t.key === partId);
+    ctx.tabPanel = { active: shown && frame.active === partId, shown };
+    if (shown) ctx.panels[partId] = await this.#tabPanel(partId, { snap, rolls, loadout }, ctx);
+    return ctx;
+  }
+
+  /**
+   * The art row: the rails, the portrait, the prose and the tags under it.
+   * @param {Record<string, any>} ctx
+   * @param {Record<string, any>} snap
+   * @param {Record<string, any>} frame
+   */
+  async #artPart(ctx, snap, frame) {
+    const actor = this.actor;
     const bio = String(actor.system?.details?.biography ?? "");
-    const art = {
+    ctx.cells = this.#railCells(frame);
+    ctx.art = {
       img: actor.img,
       alt: actor.name,
       changeTitle: loc("tools.changeArt"),
@@ -425,52 +526,82 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
         ...vitalsTags(actor, { language: await homelandLanguageNote(actor) }),
       ].filter(Boolean),
     };
+    ctx.sheetTools = frame.rails.tools.map((t) => ({
+      ...t,
+      title: loc(t.key === "editTags" && !heroicFateOn() ? "tools.editTagsNoFate" : `tools.${t.key}`),
+    }));
+    return ctx;
+  }
 
-    return Object.assign(context, {
-      actor,
-      editable,
-      isGM: gm,
-      folded,
-      frame,
-      cells: this.#railCells(frame),
-      disguise: disguiseSection(this),
-      band: {
-        glyph: { img: snap.cls.img, icon: "fa-solid fa-graduation-cap", action: "goTab", attrs: attr({ tab: "class" }), title: snap.cls.name },
-        rank: snap.cls.title,
-        rankTitle: loc("band.rankTitle"),
-        ...bandIdentity(actor, editable),
-        folded,
-        chips: [...this.#serviceChips(snap), freeChip(actor), disguiseChip(actor, "notes")].filter(Boolean),
-        bar: {
-          pct: frame.xp.pct,
-          full: frame.xp.full,
-          title: loc(snap.retainer ? "band.xpTitleHenchman" : "band.xpTitle"),
-          label: frame.xp.full
-            ? loc("band.levelUp", { xp: frame.xp.value })
-            : frame.xp.next ? loc("band.xp", { xp: frame.xp.value, next: frame.xp.next }) : loc("band.xpOnly", { xp: frame.xp.value }),
-        },
-      },
-      foldTitle: frame.rails.foldTitle,
-      tabsLabel: loc("tabsLabel"),
-      art,
-      pins: this.#pinBar(rolls, panels.effects),
-      panels,
-      sheetTools: frame.rails.tools.map((t) => ({
-        ...t,
-        title: loc(t.key === "editTags" && !heroicFateOn() ? "tools.editTagsNoFate" : `tools.${t.key}`),
-      })),
-    });
+  /**
+   * One tab's panel data.
+   * @param {string} key
+   * @param {{snap: Record<string, any>, rolls: Record<string, any>, loadout: unknown}} shared
+   * @param {Record<string, any>} ctx
+   */
+  async #tabPanel(key, { snap, rolls, loadout }, ctx) {
+    const actor = this.actor;
+    switch (key) {
+      case "rolls":
+        return { columns: this.#rollColumns(rolls.groups) };
+      case "abilities":
+        return buildAbilitiesTab(actor, { filter: this.#ui.abilityFilter });
+      case "equipment": {
+        const panel = buildEquipmentTab(actor, { openPiles: openPilesOf(this), loadout });
+        notePileReach(this);
+        return panel;
+      }
+      case "stats":
+        return buildStatsTab(actor, { openBuckets: this.#ui.openBuckets, editing: this.#ui.trainingEdit, view: this.#trainingView(), loadout });
+      case "class":
+        return buildClassTab(actor);
+      case "magic":
+        return buildMagicTab(actor);
+      case "trade":
+        return buildTraderTab(actor, { compare: this._traderCompare });
+      case "service":
+        return buildServicePanel(actor, { pins: snap.pins });
+      case "followers": {
+        const reads = serviceReads();
+        const nodes = serviceNodes(actor, reads);
+        const panel = await buildFollowersTab(actor, { view: this.#ui.followersView, nodes, reads });
+        if (panel.showChart) panel.orgChart = await serviceChartContext(actor, nodes, this, { isGM: game.user.isGM });
+        if (panel.showLocations) panel.orgLocations = serviceLocationsContext(actor, nodes, { isGM: game.user.isGM });
+        this.#wageLine = wageLineKey(actor, reads);
+        return panel;
+      }
+      case "notes": {
+        ctx.disguise = disguiseSection(this);
+        return buildNotesTab(actor);
+      }
+      default:
+        return buildEffectsTab(actor, { openBuckets: this.#ui.openBuckets });
+    }
+  }
+
+  /**
+   * A tab part carries its tab's identity whichever template drew it, the outline included, so the tab strip finds and switches it.
+   * @override
+   * @param {string} partId
+   * @param {HTMLElement} element
+   * @param {object} options
+   */
+  _attachPartListeners(partId, element, options) {
+    super._attachPartListeners(partId, element, options);
+    if (!TAB_ORDER.includes(partId)) return;
+    element.dataset["group"] = "primary";
+    element.dataset["tab"] = partId;
+    element.classList.toggle("active", !this.folded && !element.hidden && partId === this.tabGroups.primary);
   }
 
   /**
    * The band's chips: in service, one naming the employer that opens the
    * Service tab, with the red dot while a calamity's loyalty throw is owed.
    */
-  #serviceChips(snap) {
-    if (!snap.retainer) return [];
+  #serviceChips(retainer, pending) {
+    if (!retainer) return [];
     const employer = getManager(this.actor);
     const name = employer?.name ?? loc("band.inService");
-    const pending = snap.pendingCalamity > 0;
     return [
       {
         action: "goTab",

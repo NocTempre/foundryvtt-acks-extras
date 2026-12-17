@@ -24,6 +24,9 @@ export const PDF_RECORD_FLAG = "sheetPdf";
 /** User flag: which organisation the Stats tab's weapon list is regrouped by — a viewing preference, so the viewer's. */
 export const TRAINING_VIEW_FLAG = "trainingView";
 
+/** The module flag that stores the class the band shows (`band-class-figure.mjs`). */
+export const BAND_CLASS_FLAG = "bandClass";
+
 /** The tab keys, in the one order they ever appear. */
 export const TAB_ORDER = Object.freeze(["rolls", "abilities", "equipment", "stats", "class", "magic", "trade", "service", "followers", "notes", "effects"]);
 

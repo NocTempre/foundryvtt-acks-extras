@@ -1,0 +1,4 @@
+{{!-- The tab strip, or the folded card's pin bar, as a window part. --}}
+<div>
+  {{#if partNotImported}}<p class="acks-extras-frame__hint">{{partNotImported}}</p>{{else if folded}}{{> "modules/acks-extras/templates/lib/frame/folded.hbs"}}{{else}}{{> "modules/acks-extras/templates/lib/frame/tabs.hbs"}}{{/if}}
+</div>

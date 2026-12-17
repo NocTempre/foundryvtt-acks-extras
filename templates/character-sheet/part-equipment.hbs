@@ -1,0 +1,4 @@
+{{!-- The equipment tab as a window part (see part-rolls.hbs). --}}
+<section class="tab acks-tab-panel acks-extras-frame__panel{{#if tabPanel.active}} active{{/if}}" data-group="primary" data-tab="equipment"{{#unless tabPanel.shown}} hidden{{/unless}}>
+  {{#if partNotImported}}<p class="acks-extras-frame__hint">{{partNotImported}}</p>{{else if tabPanel.shown}}{{> "modules/acks-extras/templates/equipment/gear-tab.hbs" panels.equipment}}{{/if}}
+</section>

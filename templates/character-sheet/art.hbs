@@ -1,0 +1,4 @@
+{{!-- The art row as a window part: the rails around the portrait. Context: see lib/frame/rails.hbs; partNotImported stands where the tables did not load. --}}
+<div class="acks-extras-frame__art-row{{#if folded}} is-folded{{/if}}">
+  {{#if partNotImported}}<p class="acks-extras-frame__hint">{{partNotImported}}</p>{{else}}{{> "modules/acks-extras/templates/lib/frame/rails.hbs"}}{{/if}}
+</div>

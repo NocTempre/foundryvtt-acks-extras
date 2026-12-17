@@ -140,6 +140,18 @@
   font-size: var(--acks-fs-body);
 }
 
+/* A sheet drawn as window parts scrolls its content box: the parts are its
+   siblings, so the box is the one container the art row, the strip, the tab
+   strip and the panels share. */
+.acks-extras-frame.application .acks-extras-frame__content.is-parted {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: 85vh;
+  overflow: auto;
+  container-type: inline-size;
+}
+
 .acks-extras-frame__scroll {
   position: relative;
   flex: 1 1 auto;

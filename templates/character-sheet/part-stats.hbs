@@ -1,0 +1,4 @@
+{{!-- The stats tab as a window part: always one root, hidden where the sheet has no such tab or is folded; `partNotImported` stands where its tables did not load. Context: tabPanel {active, shown}, panels. --}}
+<section class="tab acks-tab-panel acks-extras-frame__panel{{#if tabPanel.active}} active{{/if}}" data-group="primary" data-tab="stats"{{#unless tabPanel.shown}} hidden{{/unless}}>
+  {{#if partNotImported}}<p class="acks-extras-frame__hint">{{partNotImported}}</p>{{else if tabPanel.shown}}{{> "modules/acks-extras/templates/character-sheet/stats.hbs"}}{{/if}}
+</section>
