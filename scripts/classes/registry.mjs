@@ -265,6 +265,16 @@ export function classNamed(nameOrKey) {
  */
 const isIndexRow = (doc) => Boolean(doc) && typeof doc.documentName !== "string";
 
+/**
+ * Whether `doc` is a loaded class Item, not an index row of one.
+ *
+ * @param {unknown} doc
+ * @returns {doc is ClassItem}
+ */
+function isLoadedClass(doc) {
+  return typeof doc === "object" && doc !== null && "type" in doc && doc.type === CLASS_TYPE && "documentName" in doc && typeof doc.documentName === "string";
+}
+
 /** Loads in flight, by uuid: repeated misses start one fetch. */
 const warming = new Map();
 
@@ -306,13 +316,14 @@ function warmDocument(uuid, actor = null) {
  * `classForActorAsync` is the read for a caller that can wait for it. `redraw`
  * is a window that shows the answer and is not the actor's own (an item sheet):
  * it re-renders when the class it started loading lands.
+ * @returns {ClassItem|null}
  */
 export function classForActor(actor, redraw = null) {
   const flag = actor?.getFlag?.(MODULE_ID, FLAG_CLASSES);
   if (flag?.uuid) {
     const doc = fromUuidSync(flag.uuid);
+    if (isLoadedClass(doc)) return doc;
     if (doc?.type === CLASS_TYPE) {
-      if (!isIndexRow(doc)) return doc;
       const load = warmDocument(flag.uuid, actor);
       if (redraw) redrawOnRead({ pending: load.then(() => {}) }, redraw);
       return null;
@@ -368,6 +379,7 @@ function classRowsNamed(name) {
  * is answered from what is loaded. The
  * character sheet awaits this on every render, so it waits on one document,
  * never the library.
+ * @returns {Promise<ClassItem|null>}
  */
 export async function classForActorAsync(actor) {
   const flag = actor?.getFlag?.(MODULE_ID, FLAG_CLASSES);

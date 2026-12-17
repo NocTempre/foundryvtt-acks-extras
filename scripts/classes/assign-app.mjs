@@ -63,7 +63,7 @@ export class ClassAssignApp extends HandlebarsApplicationMixin(ApplicationV2) {
      * the window never opens at all.
      */
     this.binding = {
-      classUuid: /** @type {string} */ (bound?.uuid ?? offeredClasses(actor)[0]?.uuid ?? ""),
+      classUuid: bound?.uuid ?? offeredClasses(actor)[0]?.uuid ?? "",
       showAll: false,
       level: Math.max(1, Number(actor.system?.details?.level) || 1),
       templateMin: null,
