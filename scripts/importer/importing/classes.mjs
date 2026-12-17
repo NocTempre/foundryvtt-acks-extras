@@ -356,7 +356,7 @@ export function bindClass(
       label: t.label ?? "",
       kind: t.kind ?? "vancian",
       repertoire: t.repertoire ?? "",
-      spellList: repertoireRefs(printedRepertoire, spellTitles, { key, label: t.label ?? "" }, (entry.casting ?? []).length === 1, entry.name),
+      spellList: repertoireRefs(printedRepertoire, spellTitles, { key, label: t.label ?? "" }, (entry.casting ?? []).length === 1, id),
       slots,
       pool: [],
       casterLevel: t.casterLevel ?? "",

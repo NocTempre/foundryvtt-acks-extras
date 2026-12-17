@@ -78,6 +78,7 @@ import { escape as esc, makeLoc } from "../lib/util.mjs";
 import { clientPages } from "../lib/client-pins.mjs";
 import { registerBookAdventureHooks } from "./book-adventure.mjs";
 import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
+import { noticingOwed } from "./importing/read.mjs";
 
 const SETTING_REFRESH_CACHE = "refreshCacheSeconds";
 
@@ -2816,33 +2817,36 @@ async function applyStats() {
   const unknown = [];
   const noStats = [];
   const noMatch = [];
-  for (const actor of selected) {
-    // A cookbook-imported monster knows which entry it came from; one without that stamp is named, not touched.
-    const refilled = await refillMonster(actor).catch((err) => {
-      console.error(`${MODULE_ID} | refill ${actor.name}`, err);
-      return { ok: false, reason: "error" };
-    });
-    if (refilled?.ok) {
-      touched++;
-      continue;
+  // One scope for the whole press, so a part that did not read is counted in the run's one notice.
+  await noticingOwed(async () => {
+    for (const actor of selected) {
+      // A cookbook-imported monster knows which entry it came from; one without that stamp is named, not touched.
+      const refilled = await refillMonster(actor).catch((err) => {
+        console.error(`${MODULE_ID} | refill ${actor.name}`, err);
+        return { ok: false, reason: "error" };
+      });
+      if (refilled?.ok) {
+        touched++;
+        continue;
+      }
+      if (refilled?.reason === "book-closed") {
+        closed.add(REGISTRY[refilled.book]?.label ?? refilled.book);
+        continue;
+      }
+      // Ours, but its entry carries no stat block to re-read; nothing was written, so it is named.
+      if (refilled?.reason === "no-stats") {
+        noStats.push(actor.name);
+        continue;
+      }
+      // Ours, but this printing did not match; nothing was written, so it is named.
+      if (refilled?.reason === "no-match") {
+        noMatch.push(actor.name);
+        continue;
+      }
+      if (refilled) continue; // ours; a throw was logged where it happened
+      unknown.push(actor.name);
     }
-    if (refilled?.reason === "book-closed") {
-      closed.add(REGISTRY[refilled.book]?.label ?? refilled.book);
-      continue;
-    }
-    // Ours, but its entry carries no stat block to re-read; nothing was written, so it is named.
-    if (refilled?.reason === "no-stats") {
-      noStats.push(actor.name);
-      continue;
-    }
-    // Ours, but this printing did not match; nothing was written, so it is named.
-    if (refilled?.reason === "no-match") {
-      noMatch.push(actor.name);
-      continue;
-    }
-    if (refilled) continue; // ours; a throw was logged where it happened
-    unknown.push(actor.name);
-  }
+  });
   if (closed.size) notifyGuidance("warn", noticeText("applyStatsClosed", { books: [...closed].join(", ") }));
   if (noStats.length) notifyGuidance("warn", noticeText("applyStatsNoStats", { names: nameList(noStats) }));
   if (noMatch.length) notifyGuidance("warn", noticeText("applyStatsNoMatch", { names: nameList(noMatch) }));
