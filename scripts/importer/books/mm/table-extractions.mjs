@@ -5,7 +5,7 @@
  * them, and the split, speech and elite-wage blocks, which
  * `monsters/organisation.mjs` reads; and the Strength modifier grid of a
  * monster's natural attacks (MM p. 349), which `monsters/strength-attack.mjs`
- * reads. Geometry and anchors only; every figure, row and label is read from
+ * reads; and the training roles of MM pp. 355-356. Geometry and anchors only; every figure, row and label is read from
  * the Judge's own copy at import (docs/importer/PIPELINE.md).
  *
  * The document's other extractions wait in the shared `table-extractions.mjs`, whose
@@ -268,13 +268,32 @@ const GUARD_221_LOADOUTS = rankedLoadouts(221, "mm.manPatroller", "guard", 371, 
 const LEADER_225_LOADOUTS = rankedLoadouts(225, "mm.manNomad", "leader", 456, 485);
 const LEADER_231_LOADOUTS = rankedLoadouts(231, "mm.manTribalWarrior", "leader", 470, 495);
 
+// The training roles of a tamed monster (MM pp. 355-356): one run-in titled
+// paragraph per role, its heading ending in a parenthesised code before the colon.
+// `trainingRoles` keeps each label alone, keyed `role<n>` in print order; the first
+// window is the right column below the section's introduction, the second the left
+// column of the next page above its epigraph. `lib/animal-training.mjs` names the table.
+const TRAINING_ROLES = {
+  shape: "proseValues",
+  book: "mm",
+  printedPage: 355,
+  pageSpan: 2,
+  locate: "Roles",
+  rowsFrom: { runins: true, keyPrefix: "role" },
+  windows: [
+    { page: 0, column: { xMin: 300, xMax: 590 }, yMin: 440 },
+    { page: 1, column: { xMin: 40, xMax: 300 }, yMin: 80, yMax: 640 },
+  ],
+};
+
 /**
  * The Monstrous Manual's contribution, `{docId: {pages, tables}}`: the
- * beastman organisation tables and the paragraph extractions bound to their rows.
+ * beastman organisation tables and the paragraph extractions bound to their rows,
+ * and the training roles.
  */
 export const tableExtractions = {
   monsters: {
-    pages: "MM 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 207, 217, 219, 221, 225, 226, 228, 230, 231, 244",
+    pages: "MM 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 207, 217, 219, 221, 225, 226, 228, 230, 231, 244, 355, 356",
     tables: {
       // The beastman organisation tables (MM pp. 54-55, 57). Each is a grid of
       // option rows by breed columns, and nothing in it is named here: the row
@@ -341,6 +360,7 @@ export const tableExtractions = {
       loadoutsLeader225: LEADER_225_LOADOUTS,
       loadoutsLeader231: LEADER_231_LOADOUTS,
       beastmanTraitRules: BEASTMAN_TRAIT_RULES,
+      trainingRoles: TRAINING_ROLES,
       // The shares and rounding of the optional three-way split and the chieftain's
       // morale bonus (MM p. 54), the chance of speaking Common (MM p. 47), and the
       // elite-troop sidebar's wage and battle-turn bonus (MM p. 55, which cites the

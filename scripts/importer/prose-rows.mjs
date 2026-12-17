@@ -11,7 +11,8 @@
  *   to the row whose label its heading folds to (letters only, a plural
  *   tolerated), so the key is the table's key and no label is written here.
  * - `rowsFrom.runins`: every heading found is a row, its key the `slugLabel`
- *   of the heading.
+ *   of the heading, or `<keyPrefix><n>` in print order where `rowsFrom.keyPrefix` is set.
+ *   A heading may end in a parenthesised capital code before its colon, which is dropped.
  *
  * A paragraph runs from its heading to the next heading found, or the end of
  * its window. The figures read inside it are the extraction's `values`, read by the
@@ -49,8 +50,9 @@ const sameWord = (a, b) => !!a && !!b && (a === b || a === `${b}s` || b === `${a
 
 /** Words a heading may carry in lower case between its capitalised ones. */
 const SMALL = "a|an|and|as|at|by|for|in|of|on|or|the|to|with";
+// A heading may end in a parenthesised capital code before its colon; the code is no part of the label.
 const HEADING = new RegExp(
-  `^(\\p{Lu}[\\p{L}\\p{N}'’-]*(?:\\s+(?:\\p{Lu}[\\p{L}\\p{N}'’-]*|${SMALL})){0,7})\\s*[:.]\\s+(?=\\S)`,
+  `^(\\p{Lu}[\\p{L}\\p{N}'’-]*(?:\\s+(?:\\p{Lu}[\\p{L}\\p{N}'’-]*|${SMALL})){0,7})(?:\\s*\\(\\p{Lu}+\\)\\s*:|\\s*[:.])\\s+(?=\\S)`,
   "u",
 );
 
@@ -312,6 +314,14 @@ function sentenceRows(extraction, read) {
 }
 
 /**
+ * The key `rowsFrom.keyPrefix` gives the run-in row at place `n` (from one, in print order), or undefined without one.
+ * @param {{rowsFrom?: {keyPrefix?: string}}} extraction
+ * @param {number} n
+ * @returns {string | undefined}
+ */
+const prefixedKey = (extraction, n) => (extraction.rowsFrom?.keyPrefix ? `${extraction.rowsFrom.keyPrefix}${n}` : undefined);
+
+/**
  * The paragraphs of a `rowsFrom` extraction. See the file header.
  * @param {object[][]} span the pages of the span, the located page first
  * @param {object} extraction the extraction
@@ -340,7 +350,7 @@ export function extractProseRows(span, extraction, deps) {
       if (!row) return;
       ({ key, label } = row);
     } else {
-      key = slugLabel(h.label);
+      key = prefixedKey(extraction, Object.keys(out).length + 1) ?? slugLabel(h.label);
       label = tidyRowName(h.label);
     }
     if (!key || Object.hasOwn(out, key)) return;
@@ -350,7 +360,7 @@ export function extractProseRows(span, extraction, deps) {
     const deferred = (extraction.defer ?? []).find((d) => fold(d.locate) === fold(h.label));
     if (deferred) row.figuresFrom = deferred.table;
     const figures = extractProseValues([{ str: paragraph, x: 0, y: 0, h: 9 }], {
-      values: extraction.values,
+      values: extraction.values ?? [],
       column: { xMin: -Infinity, xMax: Infinity },
       yMin: -Infinity,
       yMax: Infinity,
