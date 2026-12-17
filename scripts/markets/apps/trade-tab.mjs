@@ -261,7 +261,7 @@ export async function prepareTradeTab(sheet, context) {
     city: cityToll,
     label: tollLabel,
     aria: loc("ventures.gateToll.aria", { current: tollLabel }),
-    tip: cityToll ? (cityGateTolls()?.cite ?? loc("ventures.gateToll.cityPage")) : loc("ventures.gateToll.classPage"),
+    tip: cityToll ? (cityGateTolls(location)?.cite ?? loc("ventures.gateToll.cityPage")) : loc("ventures.gateToll.classPage"),
   };
   context.extendedSearchOn = game.settings.get(MODULE_ID, "marketsExtendedSearch");
 
@@ -531,11 +531,12 @@ const tipAttr = (text) => `data-tooltip-text="${foundry.utils.escapeHTML(text)}"
  * table or a price that is absent beyond leaving its figure out.
  * @param {object} quote - an `entryQuote` whose `toll` is set
  * @param {(cp: number) => number} gp - coppers to gp
+ * @param {unknown} location - the market's location actor, whose stored toll figure names the page
  * @returns {string[]} the block's HTML pieces
  */
-function cityQuoteHtml(quote, gp) {
+function cityQuoteHtml(quote, gp, location) {
   const esc = foundry.utils.escapeHTML;
-  const cite = cityGateTolls()?.cite ?? null;
+  const cite = cityGateTolls(location)?.cite ?? null;
   const { toll, duty } = quote;
   const out = [];
   const tollTip = citedTip(loc("ventures.quote.cityTollTip", { units: toll.units, dice: toll.dice, stones: Math.round(toll.merchandiseSt * 100) / 100, per: toll.perStones }), cite);
@@ -591,7 +592,7 @@ export function gateQuoteHtml(location, trader, declaration) {
   const out = [];
   if (quote.sneaked) out.push(`<p>${loc("ventures.quote.sneaked")}</p>`);
   else if (quote.privilege) out.push(`<p>${loc("ventures.quote.privilege", { domain: esc(quote.privilege.name) })}</p>`);
-  else if (quote.toll) out.push(...cityQuoteHtml(quote, gp));
+  else if (quote.toll) out.push(...cityQuoteHtml(quote, gp, location));
   else {
     out.push(`<p>${loc("ventures.quote.toll", { gp: gp(quote.tollCp), stone: quote.capacitySt })}</p>`);
     if (!quote.loads.length) out.push(`<p>${loc("ventures.quote.noLoads")}</p>`);

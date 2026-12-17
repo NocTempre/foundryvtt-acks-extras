@@ -354,7 +354,7 @@ export function entryQuote(location, trader, { vehicles = [], otherSt = 0, forSa
     const free = { precious: 0, common: 0 };
     Object.assign(quote, { privilege: domain ? ruledBy : null, rates: free, tariff: tariffOn(quote.loads, free) });
   } else if (city) {
-    const tolls = cityGateTolls();
+    const tolls = cityGateTolls(location);
     if (!tolls) return printedError("gateTolls");
     const charges = cityCharges({ location, loads: quote.loads, prices, tolls });
     Object.assign(quote, { toll: charges.toll, duty: charges.duty, tollCp: charges.toll.units > 0 ? null : 0 });

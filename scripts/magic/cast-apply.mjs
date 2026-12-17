@@ -540,7 +540,7 @@ export function checkRevertRequest(req, world) {
  * @param {{uuid: string, name: string, img?: string, id?: string|null, cite?: string}} [deps.spell]  read from the spell document
  * @param {string|null} [deps.sourceAlignment]  the caster's alignment key
  * @param {(actor: object, row: object|null) => {affected: boolean, noSave: boolean, why: object}|null} [deps.gate]  the target's gates as they stand (`cast-gates.mjs`), for a spell's own row or, with null, the spell's gates alone; absent, nothing is gated
- * @param {(actor: object) => {sources: object[], figures: object}} [deps.defenses]  the target's defenses and resistance's figures; absent, the actor's own (`actorDefenses`) and the world's (`defenseFigures`)
+ * @param {(actor: object) => {sources: object[], figures: object}} [deps.defenses]  the target's defenses and resistance's figures; absent, the actor's own (`actorDefenses`) and the figures it stores (`defenseFigures`)
  * @param {(uuid: string) => Promise<{actor: object, token?: object|null, hpTarget: object|null}|null>} deps.resolve
  * @param {(found: {actor: object, token?: object|null}) => Promise<{combatId: string, combatantId: string}|null>} [deps.fight]  the begun fight the bearer is a combatant of, read on the writing client; absent, a record lasting turns is timed by the clock alone
  * @param {Function} deps.adjustHp  lib's, `(entries, {mode}) -> results`

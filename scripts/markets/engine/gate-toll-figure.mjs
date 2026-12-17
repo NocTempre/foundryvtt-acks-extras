@@ -1,39 +1,28 @@
 /**
- * The city gate's imported toll and duty, as the world stores them: one figure
- * for the world (the `cityTravel` document's `gateTolls` table has no
- * per-location input), recomputed by the figure keeper
- * (`markets/gate-toll-figures.mjs`, `lib/rules/figure-keeper.mjs`) when the table
- * is written and at the first lowest-GM `ready` after an update, and read here
- * without a table read. The stored value is `{toll, duty, cite}` with null
- * members where the table is not imported or does not read, so a stored object
- * of nulls means "not imported" and no stored value means "never computed".
- *
- * Until the keeper has computed it, a reader answers from the table where it is
- * in hand (`inHand` starts no load) and answers null where it is not. A command
- * that quotes a city gate in that window and finds no table in hand refuses
- * with the missing-table answer and writes nothing, never a toll of zero.
+ * The city gate's imported toll and duty, as each location stores them: the
+ * `cityTravel` document's `gateTolls` table has no per-location input, so every
+ * location actor stores the same figure, stamped by the figure keeper
+ * (`markets/gate-toll-figures.mjs`, `lib/rules/figure-keeper.mjs`) in its own
+ * create and recomputed when the table is written. The stored value is
+ * `{toll, duty, cite}` with null members where the table is not imported or
+ * does not read, so a reader answers null for it and for a location the keeper
+ * has not reached: a command that quotes a city gate then refuses with the
+ * missing-table answer and writes nothing, never a toll of zero.
  *
  * Imports only lib leaves, so `printed.mjs` and every reader of it may import
  * this file without a cycle.
  */
-import { MODULE_ID } from "../../lib/constants.mjs";
-import { citeOf, inHand, optTable } from "../../lib/tables.mjs";
+import { citeOf, optTable } from "../../lib/tables.mjs";
 import { numOrNull } from "../../lib/util.mjs";
 import { formulaBounds } from "../../lib/dice-bounds.mjs";
-import { storedWorldFigure } from "../../lib/rules/world-figure.mjs";
+import { storedFigure } from "../../lib/rules/instance-figure.mjs";
 
-/** The id of the figure that stores the gate's toll and duty. */
+/** The id of the figure each location stores the gate's toll and duty by, and the key of its flag. */
 export const GATE_TOLLS_FIGURE = "gateTolls";
 
 /** The document and table the figure reads. */
 export const CITY_TRAVEL_DOC = "cityTravel";
 export const GATE_TOLLS_TABLE = "gateTolls";
-
-/** The setting of the figure, `worldFigureKey(GATE_TOLLS_FIGURE)` written out. */
-export const SETTING_GATE_TOLLS = "figureGateTolls";
-
-/** The full key of the setting, as a `createSetting`/`updateSetting` hook names it. */
-export const GATE_TOLLS_SETTING = `${MODULE_ID}.${SETTING_GATE_TOLLS}`;
 
 /** A prose table is a flat object of keys; anything else is not one. */
 const flat = (table) => (table && typeof table === "object" && !Array.isArray(table) ? table : null);
@@ -57,12 +46,12 @@ export function gateTollsFromTable() {
  * one (`duty` is null where it does not), with the page they were read from.
  * Null when the table is not imported, its toll dice do not read as one dice
  * term or its stones are not above none, or it holds a duty that does not
- * read: a charge the gate cannot read is never a free one. Reads the stored
- * figure, else the table where it is in hand, else null.
+ * read: a charge the gate cannot read is never a free one. Reads what the
+ * location stores.
+ * @param {unknown} location the market's location actor
  * @returns {{toll: {dice: string, perStones: number}, duty: {dicePercent: string}|null, cite: string|null}|null}
  */
-export function cityGateTolls() {
-  const stored = storedWorldFigure(GATE_TOLLS_FIGURE);
-  const figure = stored ?? (inHand(CITY_TRAVEL_DOC, [GATE_TOLLS_TABLE]) ? gateTollsFromTable() : null);
+export function cityGateTolls(location) {
+  const figure = storedFigure(location, GATE_TOLLS_FIGURE);
   return figure?.toll ? { toll: figure.toll, duty: figure.duty ?? null, cite: figure.cite ?? null } : null;
 }
