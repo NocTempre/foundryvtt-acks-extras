@@ -9,9 +9,9 @@ export const overlayGate = (key) => () => Boolean(game.settings.get(MODULE_ID, k
 
 /**
  * Rebuild the loadout effect of every character this client owns. The
- * overlays the loadout effect writes (the enclosing helm's part, the shield
- * variants' AC and hand rules) are read at sync time, so flipping one is
- * inert until a sync runs; `refreshLoadout` gates on the loadout's manager and
+ * settings the loadout effect reads (the overlays' parts, the hand budget that
+ * decides a grip, the proficiency enforcement) are read at sync time, so
+ * changing one is inert until a sync runs; `refreshLoadout` gates on the loadout's manager and
  * on the one window that writes, so on every client only that window writes.
  */
 function resyncLoadouts(refreshLoadout) {
@@ -85,6 +85,7 @@ export function registerSettings({ refreshLoadout } = {}) {
     type: Number,
     default: 2,
     range: { min: 1, max: 8, step: 1 },
+    ...(refreshLoadout ? { onChange: () => { resyncLoadouts(refreshLoadout); } } : {}),
   });
 
   // Optional-rule overlays (RAW). Off by default except standard shields which
