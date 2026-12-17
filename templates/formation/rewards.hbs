@@ -2,7 +2,9 @@
       scrolling at its root; the Divide press sits in a sticky footer so it stays in reach.
       Every field is named by its row (aria-label), since a table's header does not name it. --}}
 <div class="acks-extras-rewards-body">
-  {{#if formation}}
+  {{#if partNotImported}}
+  <p class="hint">{{partNotImported}}</p>
+  {{else if formation}}
   <section class="acks-extras-rewards-section" aria-label="{{localize 'ACKS-FORMATION.rewards.experience'}}">
     <h2 class="acks-extras-rewards-heading">{{localize "ACKS-FORMATION.rewards.experience"}}</h2>
     <div class="acks-extras-rewards-bar">

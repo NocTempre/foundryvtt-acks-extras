@@ -62,8 +62,8 @@ export function openRewards(formation) {
  * replaces the part's HTML, and the focused field is found again by its name.
  */
 export default class RewardsApp extends RulesMixin(WatchMixin(HandlebarsApplicationMixin(ApplicationV2))) {
-  /** The wage ladder (a henchman's share) and the experience bands (each member's adjustment) load as the window opens; it writes nothing while opening. */
-  static RULE_SETS = [henchmenSets.wages, classesSets.experience];
+  /** The window is one part: the experience rows read each member's adjustment from the bands (`readBonuses`) and the treasure rows read each member's share from the wage ladder (`shareFor` in `#membersOf`), so nothing in it draws before they land. */
+  static RULE_PARTS = { body: [henchmenSets.wages, classesSets.experience] };
 
   #formationId;
 
@@ -104,9 +104,9 @@ export default class RewardsApp extends RulesMixin(WatchMixin(HandlebarsApplicat
     // The canvas width; `_initializeApplicationOptions` scales it to the seat's type size.
     position: { width: 820, height: 760 },
     actions: {
-      // An entry of the `experience` set: the adjustment each member takes is computed from the bands, so a deal never runs on tables that did not load.
-      dealExperience: classesSets.experience.command(RewardsApp.#dealExperience),
-      divideTreasure: RewardsApp.#divideTreasure,
+      // The adjustment each member takes is computed from the bands, and a division reads each share from the wage ladder, so neither runs on tables that did not load.
+      ...classesSets.experience.actions({ dealExperience: RewardsApp.#dealExperience }),
+      ...henchmenSets.wages.actions({ divideTreasure: RewardsApp.#divideTreasure }),
     },
   };
 
@@ -250,6 +250,21 @@ export default class RewardsApp extends RulesMixin(WatchMixin(HandlebarsApplicat
     this.#field = this.#focusOf(this.element);
     const formation = this.formation;
     context.formation = formation;
+    return context;
+  }
+
+  /**
+   * The experience and treasure sections, once the bands and the wage ladder have settled; tables that did not load say so where they would be.
+   * @override
+   * @param {string} _partId
+   * @param {object} context
+   */
+  async _prepareRulesPart(_partId, context) {
+    const formation = context.formation;
+    if (context.rulesUnloaded?.length) {
+      context.partNotImported = context.rulesNotImported;
+      return context;
+    }
     if (!formation) return context;
 
     const actors = participantsOf(formation);
