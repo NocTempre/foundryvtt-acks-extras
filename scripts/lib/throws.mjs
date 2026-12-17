@@ -64,7 +64,7 @@ export const THROWS_FIGURE = "throwEdges";
 /** The setting of that figure, `worldFigureKey(THROWS_FIGURE)` written out. */
 export const SETTING_THROW_EDGES = "figureThrowEdges";
 
-/** @typedef {{autoFailMax: number | null, autoSucceedMin: number | null, smaller: number | null, larger: number | null, cites: {throwProse: string | null, sizeStep: string | null}}} ThrowEdges the figures as the tables print them, each null where not imported */
+/** @typedef {{autoFailMax: number | null, autoSucceedMin: number | null, smaller: number | null, larger: number | null, cites?: {throwProse?: string | null, sizeStep?: string | null}}} ThrowEdges the figures as the tables print them, each null where not imported; a stored value of another shape has no `cites` */
 
 /** Declare the throws table, so an import names it as missing until it lands. */
 export function declareThrowTables() {
@@ -119,7 +119,7 @@ function whole(v, min) {
  * nothing is imported (`citeOf`).
  */
 export function throwsCite() {
-  return edges().cites.throwProse;
+  return edges().cites?.throwProse ?? null;
 }
 
 /**
@@ -163,7 +163,7 @@ export function sizeStep() {
   const fromBonus = bonus != null && bonus > 0 ? whole(bonus, 1) : null;
   const contradict = (penalty != null && fromPenalty == null) || (bonus != null && fromBonus == null)
     || (fromPenalty != null && fromBonus != null && fromPenalty !== fromBonus);
-  return { step: contradict ? null : fromPenalty ?? fromBonus, cite: cites.sizeStep };
+  return { step: contradict ? null : fromPenalty ?? fromBonus, cite: cites?.sizeStep ?? null };
 }
 
 /**

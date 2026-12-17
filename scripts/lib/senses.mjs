@@ -175,7 +175,7 @@ export function senseCite(sense) {
     const cite = /** @type {{cites?: Record<string, unknown>}} */ (stored).cites?.[sense];
     return typeof cite === "string" ? cite : null;
   }
-  return inHand(SENSES_DOC, [SENSE_CITE_TABLES[sense]]) ? senseTableCites()[sense] : null;
+  return inHand(SENSES_DOC, [SENSE_CITE_TABLES[sense]]) ? citeOf(SENSES_DOC, SENSE_CITE_TABLES[sense]) : null;
 }
 
 /** The monsters feature's flag scope, holding the `MonsterExtras` stat block. */
