@@ -22,6 +22,9 @@ import { atTypeScale, makeLoc } from "../lib/util.mjs";
 import { formationSets } from "./rules.mjs";
 import { signed } from "../lib/frame-model.mjs";
 import { WatchMixin } from "../lib/watch-mixin.mjs";
+import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
+import { RenderMemo } from "../lib/rules/render-memo.mjs";
+import { partFailed } from "../lib/rules/part-failed.mjs";
 
 const LANG_PREFIX = "ACKS-FORMATION.traps";
 const loc = makeLoc(LANG_PREFIX);
@@ -83,7 +86,7 @@ function placementsInReach(formation, reachFeet) {
  * leaves nothing to roll stops the Judge too (`disarmGate`). The footer is its
  * own part, pinned under the scrolling body.
  */
-export default class TrapbreakApp extends WatchMixin(HandlebarsApplicationMixin(ApplicationV2)) {
+export default class TrapbreakApp extends WatchMixin(RulesMixin(HandlebarsApplicationMixin(ApplicationV2))) {
   #formationId;
 
   /** How long a burst of document writes settles before the window draws again. */
@@ -122,6 +125,17 @@ export default class TrapbreakApp extends WatchMixin(HandlebarsApplicationMixin(
     body: { template: `modules/${MODULE_ID}/templates/formation/trapbreak.hbs`, scrollable: [""] },
     footer: { template: `modules/${MODULE_ID}/templates/formation/trapbreak-footer.hbs` },
   };
+
+  /**
+   * The window draws nothing useful without the party's figures (the reach that lists the traps, the throw): both parts wait on them and fill together.
+   */
+  static RULE_PARTS = {
+    body: [formationSets.party],
+    footer: [formationSets.party],
+  };
+
+  /** The figures both parts draw from, built once for a render. */
+  #figures = new RenderMemo();
 
   get formation() {
     return getFormation(this.#formationId);
@@ -232,9 +246,17 @@ export default class TrapbreakApp extends WatchMixin(HandlebarsApplicationMixin(
     return { needs, tip: bits.join(" · ") };
   }
 
-  async _prepareContext() {
-    // The window opens to make an update, so it loads the trap's figures first.
-    await formationSets.party.load();
+  /**
+   * Build a part whose figures have landed, or say its load failed.
+   * @override
+   */
+  async _prepareRulesPart(partId, context) {
+    if (partFailed(this._ruleParts()[partId], context)) return Object.assign(context, { partNotImported: context.rulesNotImported });
+    return Object.assign(context, await this._rulesShared(this.#figures, () => this.#readFigures()));
+  }
+
+  /** What the body and the footer draw: the targets in reach, the throw and the gate, read from the party's tables. */
+  async #readFigures() {
     const formation = this.formation;
     const actor = this.actor;
     const isGM = judgeDeclares();

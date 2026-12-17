@@ -2,6 +2,7 @@
       The part root is the scroller; Work on it and Re-arm are the footer part. Every figure
       hovers where it came from. --}}
 <div class="acks-extras-trapbreak-body">
+{{#if partNotImported}}<p class="hint">{{partNotImported}}</p>{{else}}
 
   <section class="acks-extras-trapbreak-section">
     <h3 class="acks-extras-trapbreak-heading"><i class="fa-solid fa-user-shield" aria-hidden="true"></i> {{localize "ACKS-FORMATION.traps.breakWho"}}</h3>
@@ -101,4 +102,5 @@
     {{#if note}}<p class="hint acks-extras-trapbreak-note" data-tooltip-text="{{note.tip}}">{{note.text}}</p>{{/if}}
   </section>
 
+{{/if}}
 </div>
