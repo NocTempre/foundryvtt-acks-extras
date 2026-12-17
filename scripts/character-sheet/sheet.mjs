@@ -173,9 +173,10 @@ const attr = (o) => Object.entries(o).map(([k, v]) => `data-${k}="${foundry.util
 /** The ACKS character sheet: the window the file header describes, registered as the default for `character`. */
 export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(PicksMixin(RulesMixin(HandlebarsApplicationMixin(ActorSheetV2)))))) {
   static DEFAULT_OPTIONS = {
-    // The scroller is `.window-content` (the `is-parted` class, styles/lib-frame.css):
-    // the parts are its siblings and a part's redraw replaces only that part, so
-    // the content box keeps its scroll position through every render.
+    // no-scroll: this sheet scrolls at its content box, the `is-parted` rule in
+    // styles/lib-frame.css, which the shared contract would duplicate. The parts
+    // are its siblings and a part's redraw replaces only that part, so the content
+    // box keeps its scroll position through every render.
     classes: ["acks-ui", "acks-extras", FRAME_CLASS, SHEET_CLASS],
     position: { width: 900, height: "auto" },
     tag: "form",
@@ -278,6 +279,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     art: { template: `${T}/art.hbs` },
     strip: { template: `${T}/strip.hbs` },
     nav: { template: `${T}/nav.hbs` },
+    // no-scroll: a part's classes, not a window's; the window scrolls at its content box.
     ...Object.fromEntries(TAB_ORDER.map((key) => [key, { template: `${T}/part-${key}.hbs`, classes: ["tab", "acks-tab-panel", "acks-extras-frame__panel"] }])),
   };
 
