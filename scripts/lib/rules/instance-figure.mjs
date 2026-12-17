@@ -19,6 +19,11 @@
  * otherwise runs a pass on the one seat it picks. A value has the same members
  * every time (a blank member is `null`), since an update merges into the stored
  * object; a figure of arrays stores a whole array. Foundry-free but for `game`.
+ *
+ * `instanceFigure({...})` declares one such figure in a few lines, with no
+ * class. A figure on `ChatMessage` stamps a card, and its `targets` are the
+ * cards of its kind that carry no stamp, so a table write never rewrites a
+ * posted card.
  */
 import { MODULE_ID } from "../constants.mjs";
 import { StoredFigure } from "./stored-figure.mjs";
@@ -34,6 +39,9 @@ import { unset } from "../util.mjs";
  * The world's collections as this file reads them: `game.collections` is keyed by document name.
  * @typedef {{collections?: {get: (name: string) => Iterable<InstanceDoc> | undefined}}} CollectionStore
  */
+
+/** The document type whose stamp is written once, at its creation: a posted card is never rewritten by a table write. */
+const STAMPED_ONCE = "ChatMessage";
 
 /** The figure of the instances of one document type; see the file header. */
 export class InstanceFigure extends StoredFigure {
@@ -58,7 +66,8 @@ export class InstanceFigure extends StoredFigure {
    */
   targets() {
     const collection = /** @type {CollectionStore} */ (/** @type {unknown} */ (game)).collections?.get(this.documentName);
-    return [...(collection ?? [])].filter((doc) => this.applies(doc));
+    const kind = [...(collection ?? [])].filter((doc) => this.applies(doc));
+    return this.documentName === STAMPED_ONCE ? kind.filter((doc) => this.read(doc) === undefined) : kind;
   }
 
   /**
@@ -80,4 +89,31 @@ export class InstanceFigure extends StoredFigure {
     if (!this.differs(doc, value)) return null;
     return { flags: { [MODULE_ID]: { [this.flagKey]: value === undefined ? unset() : value } } };
   }
+}
+
+/**
+ * What `instanceFigure` takes: the keeper's declarations (`id`, `version`,
+ * `tables`, `absent`), the document and flag the figure lives at, and the two
+ * functions of a figure.
+ * @typedef {object} InstanceDeclaration
+ * @property {string} id
+ * @property {number} version
+ * @property {string} documentName
+ * @property {string} flagKey
+ * @property {(doc: InstanceDoc) => boolean} applies
+ * @property {Record<string, string[]>} tables
+ * @property {string} absent one of `ABSENT`
+ * @property {(doc: InstanceDoc) => unknown} compute
+ */
+
+/** @typedef {InstanceFigure & {id: string, version: number, tables: Record<string, string[]>, absent: string}} DeclaredFigure */
+
+/**
+ * The instance figure a declaration describes, for `figureKeeper.register`.
+ * @param {InstanceDeclaration} declaration
+ * @returns {DeclaredFigure}
+ */
+export function instanceFigure(declaration) {
+  const { id, version, documentName, flagKey, applies, tables, absent, compute } = declaration;
+  return Object.assign(new InstanceFigure(), { id, version, documentName, flagKey, tables, absent, applies, compute });
 }

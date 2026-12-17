@@ -13,50 +13,26 @@
 import { optTable } from "../lib/tables.mjs";
 import { positiveFigure } from "../lib/util.mjs";
 import { ABSENT } from "../lib/rules/stored-figure.mjs";
-import { InstanceFigure } from "../lib/rules/instance-figure.mjs";
+import { instanceFigure } from "../lib/rules/instance-figure.mjs";
 import { figureKeeper } from "../lib/rules/figure-keeper.mjs";
 import { FORMATION_DOC_ID } from "../importer/formation-binding.mjs";
 import { EXPEDITION_TABLE, TRAVEL_DOC, expeditionFigures } from "../lib/movement-scales.mjs";
 import { PARTY_TYPE } from "./constants.mjs";
 import { AT_REST_FLAG, FORMATION_AT_REST_KEYS } from "./at-rest.mjs";
 
-/** The at-rest figures of every party actor. */
-class PartyAtRestFigure extends InstanceFigure {
-  id = "partyAtRest";
-
-  /** Starts at 2 so a world whose party actors carry none computes it once, at the first lowest-GM `ready`. */
-  version = 2;
-
-  tables = { [FORMATION_DOC_ID]: [...FORMATION_AT_REST_KEYS], [TRAVEL_DOC]: [EXPEDITION_TABLE] };
-
-  absent = ABSENT.BLANK;
-
-  /** @override */
-  documentName = "Actor";
-
-  /** @override */
-  flagKey = AT_REST_FLAG;
-
-  /**
-   * @param {import("../lib/rules/instance-figure.mjs").InstanceDoc} actor
-   * @returns {boolean} whether the actor is a party actor
-   * @override
-   */
-  applies(actor) {
-    return actor.type === PARTY_TYPE;
-  }
-
-  /**
-   * @returns {object} the figures, the same for every party
-   * @override
-   */
-  compute() {
-    return {
+/** The party figure, registered with the keeper; version 2 so a world whose party actors carry none computes it once, at the first lowest-GM `ready`. */
+export const partyAtRest = figureKeeper.register(
+  instanceFigure({
+    id: "partyAtRest",
+    version: 2,
+    documentName: "Actor",
+    flagKey: AT_REST_FLAG,
+    applies: (actor) => actor.type === PARTY_TYPE,
+    tables: { [FORMATION_DOC_ID]: [...FORMATION_AT_REST_KEYS], [TRAVEL_DOC]: [EXPEDITION_TABLE] },
+    absent: ABSENT.BLANK,
+    compute: () => ({
       ...Object.fromEntries(FORMATION_AT_REST_KEYS.map((key) => [key, positiveFigure(optTable(FORMATION_DOC_ID, key))])),
       ancillaryHours: expeditionFigures().ancillaryHours,
-    };
-  }
-}
-
-/** The party figure, registered with the keeper. */
-export const partyAtRest = figureKeeper.register(new PartyAtRestFigure());
+    }),
+  }),
+);
