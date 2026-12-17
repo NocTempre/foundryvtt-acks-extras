@@ -857,6 +857,10 @@ for (const dirent of fs.existsSync(REGISTER) ? fs.readdirSync(REGISTER, { withFi
       continue;
     }
     for (const e of arr) {
+      if (e === null) {
+        err(`${label}: a row is a record, not null`);
+        continue;
+      }
       const id = e.id ?? "?";
       // Composites are book-scoped (mm.griffon). DEFINITIONS are register-scoped
       // and edition-independent (def.prof.alertness) even though their entry row
