@@ -180,6 +180,23 @@ export class GroupSheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
     return { org: [this.#troops], stacks: [this.#wages, this.#kits], foot: [this.#wages, this.#troops, this.#figures] };
   }
 
+  /**
+   * Each press that reads tables refuses while the tables of the part it sits in load, and waits for them otherwise; the waits are this window's own, so the handlers are wrapped here and not in `DEFAULT_OPTIONS`.
+   * @param {...unknown} args
+   */
+  constructor(...args) {
+    super(...args);
+    const actions = this.options.actions;
+    const guard = (names, ...waits) => {
+      let held = Object.fromEntries(names.filter((name) => actions[name]).map((name) => [name, actions[name]]));
+      for (const wait of waits) held = wait.actions(held);
+      Object.assign(actions, held);
+    };
+    guard(["stackControl", "rollEncounter", "kitsOpen", "kitBody"], this.#wages, this.#kits);
+    guard(["inspectUnit"], this.#wages, this.#troops);
+    guard(Object.keys(ORG_ACTIONS), this.#troops);
+  }
+
   /** @override */
   async _prepareContext(options) {
     // Everything read here comes from the actor; each table a part reads is read in `_prepareRulesPart`.

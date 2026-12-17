@@ -1,4 +1,5 @@
 // @ts-check
+/* global game */
 /**
  * A wait that is not a rules table (a class lookup, a catalogue, a size table)
  * and answers to a window's part as a set does. It is settled once `held()`
@@ -7,6 +8,33 @@
  * holding takes the wait back to unsettled, and the next start loads again.
  * @public
  */
+import { notifyGuidance } from "../notify.mjs";
+
+/** @typedef {import("./rule-set.mjs").Command} Command */
+/** @typedef {import("./rule-set.mjs").WrappedCommand} WrappedCommand */
+
+/**
+ * A press that is refused with the window's notice while `loading()` answers true, and otherwise runs `pressed`. The one refusal a window's press makes while its tables load, for a set and a loadable alike.
+ * @param {() => boolean} loading
+ * @param {WrappedCommand} pressed
+ * @returns {WrappedCommand}
+ */
+export function unlessLoading(loading, pressed) {
+  /**
+   * @this {unknown}
+   * @param {unknown[]} args
+   * @returns {Promise<unknown>}
+   */
+  return async function pressUnlessLoading(...args) {
+    if (loading()) {
+      const localizer = typeof game === "undefined" ? undefined : game.i18n;
+      notifyGuidance("warn", localizer?.localize("ACKS-LIB.rules.stillLoading") ?? "acks-extras | the tables this window reads are still loading");
+      return undefined;
+    }
+    return Reflect.apply(pressed, this, args);
+  };
+}
+
 export class Loadable {
   /** @type {string} */
   #name;
@@ -94,6 +122,42 @@ export class Loadable {
   /** Whether the wait is running. */
   loading() {
     return this.#running !== null;
+  }
+
+  /**
+   * An ApplicationV2 `actions` map with every handler refused while this wait
+   * `loading()` and otherwise run once its load has ended, as `RuleSet.actions`
+   * does for a set. An entry may be a function or `{handler, buttons}`, and its
+   * other keys are kept.
+   * @param {Record<string, Command | {handler: Command}>} map
+   * @returns {Record<string, WrappedCommand | {handler: WrappedCommand}>}
+   */
+  actions(map) {
+    /** @type {Record<string, WrappedCommand | {handler: WrappedCommand}>} */
+    const wrapped = {};
+    for (const [action, entry] of Object.entries(map)) {
+      wrapped[action] = typeof entry === "function" ? this.#pressed(entry) : { ...entry, handler: this.#pressed(entry.handler) };
+    }
+    return wrapped;
+  }
+
+  /**
+   * A press that awaits this wait's load before it runs, and is refused while the load is running.
+   * @param {Command} fn
+   * @returns {WrappedCommand}
+   */
+  #pressed(fn) {
+    const wait = this;
+    /**
+     * @this {unknown}
+     * @param {unknown[]} args
+     * @returns {Promise<unknown>}
+     */
+    async function pressAfterLoad(...args) {
+      if (!wait.settled()) await wait.load();
+      return Reflect.apply(fn, this, args);
+    }
+    return unlessLoading(() => wait.loading(), pressAfterLoad);
   }
 
   /** Whether what it waits for is in hand: held, or a load ended without failing. */

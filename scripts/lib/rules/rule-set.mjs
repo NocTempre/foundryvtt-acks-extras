@@ -13,7 +13,7 @@
 import { COMMAND_FRAME, commandRunning, ensure, hasFailed, inHand, missedEntries, TableNotInHand } from "../tables.mjs";
 import { notifyGuidance } from "../notify.mjs";
 import { isRecord } from "../sheet-rows.mjs";
-import { Loadable } from "./loadable.mjs";
+import { Loadable, unlessLoading } from "./loadable.mjs";
 
 /**
  * A command as a feature writes it: any function. A wrapped command takes
@@ -250,30 +250,9 @@ export class RuleSet {
     /** @type {Record<string, WrappedCommand | {handler: WrappedCommand}>} */
     const wrapped = {};
     for (const [action, entry] of Object.entries(map)) {
-      wrapped[action] = typeof entry === "function" ? this.#unlessLoading(this.command(entry, options)) : { ...entry, handler: this.#unlessLoading(this.command(entry.handler, options)) };
+      wrapped[action] = typeof entry === "function" ? unlessLoading(() => this.loading(), this.command(entry, options)) : { ...entry, handler: unlessLoading(() => this.loading(), this.command(entry.handler, options)) };
     }
     return wrapped;
-  }
-
-  /**
-   * A press that is refused with the window's notice while the set is loading.
-   * @param {WrappedCommand} pressed
-   * @returns {WrappedCommand}
-   */
-  #unlessLoading(pressed) {
-    const loading = () => this.loading();
-    /**
-     * @this {unknown}
-     * @param {unknown[]} args
-     * @returns {Promise<unknown>}
-     */
-    return async function pressUnlessLoading(...args) {
-      if (loading()) {
-        notifyGuidance("warn", localizer()?.localize("ACKS-LIB.rules.stillLoading") ?? "acks-extras | the tables this window reads are still loading");
-        return undefined;
-      }
-      return Reflect.apply(pressed, this, args);
-    };
   }
 
   /**

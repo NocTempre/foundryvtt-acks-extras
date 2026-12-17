@@ -256,6 +256,16 @@ export class TemplateSheet extends RulesMixin(HandlebarsApplicationMixin(foundry
   });
 
   /**
+   * Generate refuses while the reads it makes load, and waits for them otherwise; the wait is this window's own, so the handler is wrapped here and not in `DEFAULT_OPTIONS`.
+   * @param {ConstructorParameters<typeof foundry.applications.sheets.ActorSheetV2>} args
+   */
+  constructor(...args) {
+    super(...args);
+    const generate = this.options.actions["generate"];
+    if (generate) Object.assign(this.options.actions, this.#reads.actions({ generate }));
+  }
+
+  /**
    * The picture and base draw from the actor and the description from the actor; the axes, the controls and the editor read what a generation reads.
    * @override
    * @returns {Record<string, import("../rules/rule-set.mjs").RulePart[]>}
