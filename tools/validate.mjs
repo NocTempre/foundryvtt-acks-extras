@@ -149,6 +149,7 @@ function walk(dir, cb) {
 
 // The file a relative import specifier names, or null for a bare or absolute
 // one — those are not this module's files to walk.
+/** @type {(fromFile: string, specifier: string) => string|null} */
 function resolveSpecifier(fromFile, specifier) {
   if (!specifier.startsWith(".")) return null;
   const base = path.resolve(path.dirname(fromFile), specifier);
@@ -251,104 +252,182 @@ const FOUNDRY_CORE_HELPERS = {
 const REGEX_AFTER_WORD = new Set(["return", "typeof", "instanceof", "in", "of", "new", "delete", "void", "throw", "case", "do", "else", "yield", "await"]);
 const HEAD_WORDS = new Set(["if", "while", "for", "with"]);
 const LINE_END = /[\n\r\p{Zl}\p{Zp}]/u;
-function tokenizeJs(src) {
-  const tokens = [];
-  const holes = []; // open ${} holes: brace depth inside each
-  const parens = []; // open parentheses: whether each opens an if/while/for/with head
-  let headClose = -1; // the index of the last `)` that closed such a head
-  let i = 0;
-  // Advances through template-literal text; "hole" when it stops at a `${`.
-  const templateText = () => {
-    while (i < src.length) {
-      if (src[i] === "\\") i += 2;
-      else if (src[i] === "`") return (i++, "end");
-      else if (src[i] === "$" && src[i + 1] === "{") return ((i += 2), "hole");
-      else i++;
-    }
-    return "end";
-  };
-  const regexMayStart = () => {
-    const k = tokens.length - 1;
-    const prev = tokens[k];
-    if (!prev || prev.type === "template" || prev.type === "templateMiddle") return true;
-    if (prev.type === "ident") return REGEX_AFTER_WORD.has(prev.value) && !punctAt(tokens, k - 1, ".");
-    if (prev.type !== "punct") return false;
-    if (prev.value === ")") return k === headClose;
-    if (prev.value === "]" || prev.value === "}") return false;
-    if (prev.value !== "+" && prev.value !== "-") return true;
-    // A run of `+` or `-` pairs off from its start, so an even run ends in
-    // `++` or `--` and an odd one in an operator: `a+++/x/` is `a++ + /x/`.
-    let run = 1;
-    while (src[prev.start - run] === prev.value) run++;
-    return run % 2 === 1;
-  };
-  // The index past the flags of the regex opening at i, or -1 when a line ends
-  // before its closing `/`.
-  const regexEnd = () => {
-    let inClass = false;
-    for (let j = i + 1; j < src.length && !LINE_END.test(src[j]); j++) {
-      if (src[j] === "\\" && !LINE_END.test(src[j + 1] ?? "")) j++;
-      else if (src[j] === "[") inClass = true;
-      else if (src[j] === "]") inClass = false;
-      else if (src[j] === "/" && !inClass) {
-        for (j++; /[a-z]/i.test(src[j] ?? ""); j++);
-        return j;
-      }
-    }
-    return -1;
-  };
-  while (i < src.length) {
-    const c = src[i];
-    const start = i;
-    let end;
-    if (/\s/.test(c)) i++;
-    else if (c === "/" && src[i + 1] === "/") i = src.indexOf("\n", i) < 0 ? src.length : src.indexOf("\n", i);
-    else if (c === "/" && src[i + 1] === "*") i = src.indexOf("*/", i + 2) < 0 ? src.length : src.indexOf("*/", i + 2) + 2;
-    else if (c === '"' || c === "'") {
-      let value = "";
-      for (i++; i < src.length && src[i] !== c && src[i] !== "\n"; i++) value += src[i] === "\\" ? src[++i] : src[i];
-      i++;
-      tokens.push({ type: "string", value, start });
-    } else if (c === "`") {
-      i++;
-      const textStart = i;
-      if (templateText() === "hole") {
-        holes.push(0);
-        tokens.push({ type: "template", value: src.slice(textStart, i - 2), start });
-      } else tokens.push({ type: "string", value: src.slice(textStart, i - 1), start });
-    } else if (c === "}" && holes.length && holes.at(-1) === 0) {
-      holes.pop();
-      i++;
-      const textStart = i;
-      const hole = templateText() === "hole";
-      if (hole) holes.push(0);
-      tokens.push({ type: hole ? "templateMiddle" : "templateTail", value: src.slice(textStart, i - (hole ? 2 : 1)), start });
-    } else if (c === "/" && regexMayStart() && (end = regexEnd()) >= 0) {
-      i = end;
-      tokens.push({ type: "regex", value: null, start });
-    } else if (/[A-Z_$]/i.test(c)) {
-      while (/[\w$]/.test(src[i] ?? "")) i++;
-      tokens.push({ type: "ident", value: src.slice(start, i), start });
-    } else if (/\d/.test(c)) {
-      while (/[\w.]/.test(src[i] ?? "")) i++;
-      tokens.push({ type: "number", value: src.slice(start, i), start });
-    } else if (src.startsWith("...", i)) {
-      i += 3;
-      tokens.push({ type: "punct", value: "...", start });
-    } else {
-      if (holes.length && c === "{") holes[holes.length - 1]++;
-      if (holes.length && c === "}") holes[holes.length - 1]--;
-      if (c === "(") {
-        const word = tokens.at(-1);
-        parens.push(word?.type === "ident" && HEAD_WORDS.has(word.value) && !punctAt(tokens, tokens.length - 2, "."));
-      } else if (c === ")" && parens.pop()) headClose = tokens.length;
-      i++;
-      tokens.push({ type: "punct", value: c, start });
-    }
+/** @typedef {{type: string, value: string, start: number}} Token one token of `tokenizeJs` (a regex token's value is null) */
+/** @typedef {{src: string, tokens: Token[], holes: number[], parens: boolean[], headClose: number, i: number}} Lexer the source, the tokens so far, the open `${}` holes (the brace depth inside each), the open parentheses (whether each opens an if/while/for/with head), the index of the last `)` that closed such a head, and the read position */
+
+/** @type {(lx: Lexer) => string} Advances through template-literal text; "hole" when it stops at a `${`. */
+function templateText(lx) {
+  const { src } = lx;
+  while (lx.i < src.length) {
+    if (src[lx.i] === "\\") lx.i += 2;
+    else if (src[lx.i] === "`") {
+      lx.i++;
+      return "end";
+    } else if (src[lx.i] === "$" && src[lx.i + 1] === "{") {
+      lx.i += 2;
+      return "hole";
+    } else lx.i++;
   }
-  return tokens;
+  return "end";
 }
 
+/** @type {(lx: Lexer) => boolean} Whether a `/` at the read position opens a regex, from the token before it. */
+function regexMayStart(lx) {
+  const { tokens, src } = lx;
+  const k = tokens.length - 1;
+  const prev = tokens[k];
+  if (!prev || prev.type === "template" || prev.type === "templateMiddle") return true;
+  if (prev.type === "ident") return REGEX_AFTER_WORD.has(prev.value) && !punctAt(tokens, k - 1, ".");
+  if (prev.type !== "punct") return false;
+  if (prev.value === ")") return k === lx.headClose;
+  if (prev.value === "]" || prev.value === "}") return false;
+  if (prev.value !== "+" && prev.value !== "-") return true;
+  // A run of `+` or `-` pairs off from its start, so an even run ends in
+  // `++` or `--` and an odd one in an operator: `a+++/x/` is `a++ + /x/`.
+  let run = 1;
+  while (src[prev.start - run] === prev.value) run++;
+  return run % 2 === 1;
+}
+
+/** @type {(lx: Lexer) => number} The index past the flags of the regex opening at the read position, or -1 when a line ends before its closing `/`. */
+function regexEnd(lx) {
+  const { src } = lx;
+  let inClass = false;
+  for (let j = lx.i + 1; j < src.length && !LINE_END.test(src[j]); j++) {
+    if (src[j] === "\\" && !LINE_END.test(src[j + 1] ?? "")) j++;
+    else if (src[j] === "[") inClass = true;
+    else if (src[j] === "]") inClass = false;
+    else if (src[j] === "/" && !inClass) {
+      for (j++; /[a-z]/i.test(src[j] ?? ""); j++);
+      return j;
+    }
+  }
+  return -1;
+}
+
+/** @typedef {(lx: Lexer, c: string, start: number) => boolean} LexRule reads one token at the read position when `c` begins it, and says whether it did */
+
+/** @type {LexRule} White space. */
+function lexSpace(lx, c) {
+  if (!/\s/.test(c)) return false;
+  lx.i++;
+  return true;
+}
+
+/** @type {LexRule} A `//` comment, to the line's end. */
+function lexLineComment(lx, c) {
+  const { src } = lx;
+  if (c !== "/" || src[lx.i + 1] !== "/") return false;
+  lx.i = src.includes("\n", lx.i) ? src.indexOf("\n", lx.i) : src.length;
+  return true;
+}
+
+/** @type {LexRule} A block comment. */
+function lexBlockComment(lx, c) {
+  const { src } = lx;
+  if (c !== "/" || src[lx.i + 1] !== "*") return false;
+  lx.i = src.includes("*/", lx.i + 2) ? src.indexOf("*/", lx.i + 2) + 2 : src.length;
+  return true;
+}
+
+/** @type {LexRule} A single- or double-quoted string, to its closing quote or the line's end. */
+function lexString(lx, c, start) {
+  if (c !== '"' && c !== "'") return false;
+  const { src } = lx;
+  let value = "";
+  for (lx.i++; lx.i < src.length && src[lx.i] !== c && src[lx.i] !== "\n"; lx.i++) value += src[lx.i] === "\\" ? src[++lx.i] : src[lx.i];
+  lx.i++;
+  lx.tokens.push({ type: "string", value, start });
+  return true;
+}
+
+/** @type {LexRule} A template literal's opening: a `template` token up to its first hole, or a whole `string` where it has none. */
+function lexTemplateStart(lx, c, start) {
+  if (c !== "`") return false;
+  lx.i++;
+  const textStart = lx.i;
+  if (templateText(lx) === "hole") {
+    lx.holes.push(0);
+    lx.tokens.push({ type: "template", value: lx.src.slice(textStart, lx.i - 2), start });
+  } else lx.tokens.push({ type: "string", value: lx.src.slice(textStart, lx.i - 1), start });
+  return true;
+}
+
+/** @type {LexRule} The `}` that closes a hole: the template's text after it, to its next hole or its end. */
+function lexTemplateResume(lx, c, start) {
+  if (c !== "}" || !lx.holes.length || lx.holes.at(-1) !== 0) return false;
+  lx.holes.pop();
+  lx.i++;
+  const textStart = lx.i;
+  const hole = templateText(lx) === "hole";
+  if (hole) lx.holes.push(0);
+  lx.tokens.push({ type: hole ? "templateMiddle" : "templateTail", value: lx.src.slice(textStart, lx.i - (hole ? 2 : 1)), start });
+  return true;
+}
+
+/** @type {LexRule} A regex literal, where a `/` may open one and a line does not end before its closing `/`. */
+function lexRegex(lx, c, start) {
+  if (c !== "/" || !regexMayStart(lx)) return false;
+  const end = regexEnd(lx);
+  if (end < 0) return false;
+  lx.i = end;
+  lx.tokens.push({ type: "regex", value: null, start });
+  return true;
+}
+
+/** @type {LexRule} An identifier or keyword. */
+function lexWord(lx, c, start) {
+  if (!/[A-Z_$]/i.test(c)) return false;
+  while (/[\w$]/.test(lx.src[lx.i] ?? "")) lx.i++;
+  lx.tokens.push({ type: "ident", value: lx.src.slice(start, lx.i), start });
+  return true;
+}
+
+/** @type {LexRule} A number. */
+function lexNumber(lx, c, start) {
+  if (!/\d/.test(c)) return false;
+  while (/[\w.]/.test(lx.src[lx.i] ?? "")) lx.i++;
+  lx.tokens.push({ type: "number", value: lx.src.slice(start, lx.i), start });
+  return true;
+}
+
+/** @type {LexRule} The `...` of a spread or rest. */
+function lexSpread(lx, c, start) {
+  if (!lx.src.startsWith("...", lx.i)) return false;
+  lx.i += 3;
+  lx.tokens.push({ type: "punct", value: "...", start });
+  return true;
+}
+
+/** @type {(lx: Lexer, c: string, start: number) => void} Any other character, one `punct` token; it keeps the hole and head-parenthesis state. */
+function lexPunct(lx, c, start) {
+  const { holes, parens, tokens } = lx;
+  if (holes.length && c === "{") holes[holes.length - 1]++;
+  if (holes.length && c === "}") holes[holes.length - 1]--;
+  if (c === "(") {
+    const word = tokens.at(-1);
+    parens.push(word?.type === "ident" && HEAD_WORDS.has(word.value) && !punctAt(tokens, tokens.length - 2, "."));
+  } else if (c === ")" && parens.pop()) lx.headClose = tokens.length;
+  lx.i++;
+  tokens.push({ type: "punct", value: c, start });
+}
+
+/** The rules `tokenizeJs` tries at each position, in order. */
+const LEX_RULES = [lexSpace, lexLineComment, lexBlockComment, lexString, lexTemplateStart, lexTemplateResume, lexRegex, lexWord, lexNumber, lexSpread];
+
+/** @type {(src: string) => Token[]} The tokens of a JavaScript source. */
+function tokenizeJs(src) {
+  /** @type {Lexer} */
+  const lx = { src, tokens: [], holes: [], parens: [], headClose: -1, i: 0 };
+  while (lx.i < src.length) {
+    const c = src[lx.i];
+    const start = lx.i;
+    if (LEX_RULES.every((rule) => !rule(lx, c, start))) lexPunct(lx, c, start);
+  }
+  return lx.tokens;
+}
+
+/** @type {(tokens: Token[], k: number, value: string) => boolean} */
 function punctAt(tokens, k, value) {
   return tokens[k]?.type === "punct" && tokens[k].value === value;
 }
@@ -357,6 +436,7 @@ function punctAt(tokens, k, value) {
 // closing brace, and for each key its token index and the token range
 // [from, to) of its value — the key itself for a shorthand. Null when a key is
 // not literal: a spread or a computed [key] names nothing readable.
+/** @type {(tokens: Token[], open: number) => {keys: string[], values: {key: number, from: number, to: number}[], end: number}|null} */
 function objectLiteralKeys(tokens, open) {
   const keys = [];
   const values = [];
@@ -369,14 +449,10 @@ function objectLiteralKeys(tokens, open) {
     const tk = tokens[k];
     const p = tk.type === "punct" ? tk.value : null;
     if (depth === 1 && expectKey) {
-      if (p === "}") return { keys, values, end: k };
-      // `async foo() {}`, `get foo() {}`, `*foo() {}` — unless the word is itself the key.
-      const modifier = p === "*" || (tk.type === "ident" && ["async", "get", "set"].includes(tk.value));
-      if (modifier && ![":", "(", ",", "}"].includes(tokens[k + 1]?.value)) continue;
-      if (!["ident", "string", "number"].includes(tk.type)) return null;
-      keys.push(tk.value);
-      values.push({ key: k, from: punctAt(tokens, k + 1, ":") ? k + 2 : k, to: k + 1 });
-      expectKey = false;
+      const step = literalKeyAt(tokens, k, keys, values);
+      if (step === "end") return { keys, values, end: k };
+      if (step === "bad") return null;
+      if (step === "key") expectKey = false;
       continue;
     }
     if (p === "(" || p === "[" || p === "{") depth++;
@@ -393,6 +469,20 @@ function objectLiteralKeys(tokens, open) {
   return null;
 }
 
+/** @type {(tokens: Token[], k: number, keys: string[], values: {key: number, from: number, to: number}[]) => "end"|"bad"|"skip"|"key"} The token at a key position of an object literal: its closing brace, a key that is not literal, a modifier to skip, or a key (pushed onto `keys` and `values`). */
+function literalKeyAt(tokens, k, keys, values) {
+  const tk = tokens[k];
+  const p = tk.type === "punct" ? tk.value : null;
+  if (p === "}") return "end";
+  // `async foo() {}`, `get foo() {}`, `*foo() {}` — unless the word is itself the key.
+  const modifier = p === "*" || (tk.type === "ident" && ["async", "get", "set"].includes(tk.value));
+  if (modifier && ![":", "(", ",", "}"].includes(tokens[k + 1]?.value)) return "skip";
+  if (!["ident", "string", "number"].includes(tk.type)) return "bad";
+  keys.push(tk.value);
+  values.push({ key: k, from: punctAt(tokens, k + 1, ":") ? k + 2 : k, to: k + 1 });
+  return "key";
+}
+
 /**
  * Helper names a module's source registers: `registerHelper("name", fn)` and
  * `registerHelper({ name: fn, other() {} })`, or either argument held in a
@@ -402,57 +492,77 @@ function objectLiteralKeys(tokens, open) {
  * interpolated name, a spread), so a template calling one of those helpers
  * fails as unknown and the report can say why.
  * @returns {{ names: string[], unreadable: number[] }}
+ * @param {string} src
  */
 function readHelperRegistrations(src) {
   const tokens = tokenizeJs(src);
   const names = [];
   const unreadable = [];
-  const punct = (k, value) => tokens[k]?.type === "punct" && tokens[k].value === value;
-  // Same-file bindings a registration may name instead of a literal.
-  const bindings = new Map();
-  for (let k = 0; k + 3 < tokens.length; k++) {
-    if (tokens[k].type !== "ident" || !["const", "let", "var"].includes(tokens[k].value)) continue;
-    if (tokens[k + 1].type === "ident" && punct(k + 2, "=")) bindings.set(tokens[k + 1].value, k + 3);
-  }
-  // A value is only the name it looks like when nothing continues the
-  // expression after it: `"acks" + suffix` is not the helper "acks". At the
-  // call itself the argument must end at `,` or `)`.
-  const complete = (k, atCall) =>
-    atCall ? punct(k, ",") || punct(k, ")") : !(tokens[k]?.type === "punct" && "+-*/%.[(?|&<>=".includes(tokens[k].value));
-  const readArgument = (at, atCall) => {
-    const arg = tokens[at];
-    if (arg?.type === "string") return complete(at + 1, atCall) ? [arg.value] : null;
-    if (punct(at, "{")) {
-      const literal = objectLiteralKeys(tokens, at);
-      return literal && complete(literal.end + 1, atCall) ? literal.keys : null;
-    }
-    if (arg?.type === "ident" && bindings.has(arg.value) && complete(at + 1, atCall)) {
-      const bound = bindings.get(arg.value);
-      bindings.delete(arg.value); // a binding naming itself is read once, never looped on
-      const read = readArgument(bound, false);
-      bindings.set(arg.value, bound);
-      return read;
-    }
-    return null;
-  };
+  const bindings = helperBindings(tokens);
   for (let t = 0; t < tokens.length; t++) {
     if (tokens[t].type !== "ident" || tokens[t].value !== "registerHelper") continue;
-    if (tokens[t - 1]?.value === "function") continue; // a definition, not a call
-    let open = t + 1;
-    if (tokens[open]?.value === "?" && tokens[open + 1]?.value === ".") open += 2;
-    if (tokens[open]?.value !== "(") continue;
-    // A method or function DEFINITION is a parameter list followed by a body.
-    let close = open;
-    for (let depth = 0; close < tokens.length; close++) {
-      if (punct(close, "(") || punct(close, "[") || punct(close, "{")) depth++;
-      else if ((punct(close, ")") || punct(close, "]") || punct(close, "}")) && --depth === 0) break;
-    }
-    if (punct(close + 1, "{")) continue;
-    const read = readArgument(open + 1, true);
+    const open = registerCallOpen(tokens, t);
+    if (open < 0) continue;
+    const read = readHelperArgument(tokens, bindings, open + 1, true);
     if (read) names.push(...read);
     else unreadable.push(tokens[t].start);
   }
   return { names, unreadable };
+}
+
+/** @type {(tokens: Token[]) => Map<string, number>} The same-file bindings a registration may name instead of a literal: each `const`/`let`/`var` name, and the token index its value starts at. */
+function helperBindings(tokens) {
+  const bindings = new Map();
+  for (let k = 0; k + 3 < tokens.length; k++) {
+    if (tokens[k].type !== "ident" || !["const", "let", "var"].includes(tokens[k].value)) continue;
+    if (tokens[k + 1].type === "ident" && punctAt(tokens, k + 2, "=")) bindings.set(tokens[k + 1].value, k + 3);
+  }
+  return bindings;
+}
+
+/**
+ * A value is only the name it looks like when nothing continues the
+ * expression after it: `"acks" + suffix` is not the helper "acks". At the
+ * call itself the argument must end at `,` or `)`.
+ * @type {(tokens: Token[], k: number) => boolean}
+ */
+const helperCallEnds = (tokens, k) => punctAt(tokens, k, ",") || punctAt(tokens, k, ")");
+
+/** @type {(tokens: Token[], k: number) => boolean} Whether a value held in a binding ends at `k`: no operator, call or member continues it. */
+const helperValueEnds = (tokens, k) => !(tokens[k]?.type === "punct" && "+-*/%.[(?|&<>=".includes(tokens[k].value));
+
+/** @type {(tokens: Token[], bindings: Map<string, number>, at: number, atCall: boolean) => string[]|null} The helper names the argument at `at` states, or null where it cannot be read. */
+function readHelperArgument(tokens, bindings, at, atCall) {
+  const arg = tokens[at];
+  const ends = atCall ? helperCallEnds : helperValueEnds;
+  if (arg?.type === "string") return ends(tokens, at + 1) ? [arg.value] : null;
+  if (punctAt(tokens, at, "{")) {
+    const literal = objectLiteralKeys(tokens, at);
+    return literal && ends(tokens, literal.end + 1) ? literal.keys : null;
+  }
+  if (arg?.type === "ident" && bindings.has(arg.value) && ends(tokens, at + 1)) {
+    const bound = bindings.get(arg.value);
+    bindings.delete(arg.value); // a binding naming itself is read once, never looped on
+    const read = readHelperArgument(tokens, bindings, bound, false);
+    bindings.set(arg.value, bound);
+    return read;
+  }
+  return null;
+}
+
+/** @type {(tokens: Token[], t: number) => number} The index of the `(` of the `registerHelper` call at `t`, or -1 where it is a function or method definition or has no argument list. */
+function registerCallOpen(tokens, t) {
+  if (tokens[t - 1]?.value === "function") return -1; // a definition, not a call
+  let open = t + 1;
+  if (tokens[open]?.value === "?" && tokens[open + 1]?.value === ".") open += 2;
+  if (tokens[open]?.value !== "(") return -1;
+  // A method or function DEFINITION is a parameter list followed by a body.
+  let close = open;
+  for (let depth = 0; close < tokens.length; close++) {
+    if (punctAt(tokens, close, "(") || punctAt(tokens, close, "[") || punctAt(tokens, close, "{")) depth++;
+    else if ((punctAt(tokens, close, ")") || punctAt(tokens, close, "]") || punctAt(tokens, close, "}")) && --depth === 0) break;
+  }
+  return punctAt(tokens, close + 1, "{") ? -1 : open;
 }
 
 /* Every registerHelper call in scripts/ (.mjs and .js), read once: 2b checks
@@ -888,6 +998,10 @@ if (module_?.id && fs.existsSync(path.join(ROOT, "lang", "en.json"))) checkLangK
  * reads as the parameter it is. Cached per file. */
 const JS_MODULES = new Map();
 const CONTROL_WORDS = new Set(["if", "for", "while", "switch", "with"]);
+/** @typedef {{file: string, src: string, tokens: Token[], consts: Map<string, number>, imports: Map<string, {from: string|null, name: string}>, exports: Map<string, string>, reexports: Map<string, {from: string|null|undefined, name: string}>, stars: string[], bound: Set<string>}} JsModule the module-level surface of one source file */
+/** @typedef {{full: string, t: Token[], mod: JsModule, depth: number}} ModuleScan the file being read, its tokens, the surface so far and the bracket depth at the read position */
+
+/** @type {(full: string) => JsModule|null} */
 function jsModule(full) {
   if (JS_MODULES.has(full)) return JS_MODULES.get(full);
   let src;
@@ -900,105 +1014,137 @@ function jsModule(full) {
   const t = tokenizeJs(src);
   const mod = { file: full, src, tokens: t, consts: new Map(), imports: new Map(), exports: new Map(), reexports: new Map(), stars: [], bound: new Set() };
   JS_MODULES.set(full, mod);
-  const fileAt = (k) => (t[k]?.type === "string" ? resolveSpecifier(full, t[k].value) : null);
-  let depth = 0;
-  // Each name a parameter list or destructuring pattern binds: every
-  // identifier but a key before `:`, with default values skipped.
-  const bindAll = (from, to) => {
-    for (let k = from; k < to; k++) {
-      if (t[k].type === "ident" && !punctAt(t, k + 1, ":") && !punctAt(t, k - 1, ".")) mod.bound.add(t[k].value);
-      else if (punctAt(t, k, "=") && !arrowAt(t, k)) k = Math.min(expressionEnd(t, k + 1), to) - 1;
-    }
-  };
-  const declare = (k) => {
-    const exported = t[k - 1]?.value === "export";
-    for (let j = k + 1; ; j++) {
-      let name = null;
-      if (t[j]?.type === "ident") name = t[j++].value;
-      else if (punctAt(t, j, "{") || punctAt(t, j, "[")) {
-        const close = closerOf(t, j);
-        bindAll(j + 1, close);
-        j = close + 1;
-      } else return;
-      const init = punctAt(t, j, "=") && !punctAt(t, j + 1, "=") ? j + 1 : -1;
-      if (name !== null) {
-        if (t[k].value === "const" && depth === 0 && init >= 0) mod.consts.set(name, init);
-        else mod.bound.add(name);
-        if (exported) mod.exports.set(name, name);
-      }
-      if (init >= 0) j = expressionEnd(t, init);
-      if (!punctAt(t, j, ",")) return;
-    }
-  };
-  // `{ a, b as c }` of an import or export clause: [name, local] pairs, where
-  // `name` is the imported or exported one.
-  const clause = (open, close, importing) => {
-    const pairs = [];
-    for (let e = open + 1; e < close; e++) {
-      if (t[e].type !== "ident" && t[e].type !== "string") continue;
-      const aliased = t[e + 1]?.value === "as";
-      pairs.push(importing ? [t[e].value, aliased ? t[e + 2]?.value : t[e].value] : [aliased ? t[e + 2]?.value : t[e].value, t[e].value]);
-      if (aliased) e += 2;
-    }
-    return pairs;
-  };
-  for (let k = 0; k < t.length; k++) {
-    const tk = t[k];
-    if (tk.type === "punct") {
-      // A parameter list is a group a body or an arrow follows, unless a
-      // control keyword owns it; `catch (err) {` binds like one.
-      if (tk.value === "(") {
-        const close = closerOf(t, k);
-        const owner = t[k - 1];
-        if ((punctAt(t, close + 1, "{") || arrowAt(t, close + 1)) && !(owner?.type === "ident" && CONTROL_WORDS.has(owner.value))) bindAll(k + 1, close);
-      }
-      if ("([{".includes(tk.value)) depth++;
-      else if (")]}".includes(tk.value)) depth--;
-      continue;
-    }
-    if (tk.type !== "ident" || punctAt(t, k - 1, ".")) continue;
-    if (arrowAt(t, k + 1)) mod.bound.add(tk.value);
-    else if (["const", "let", "var"].includes(tk.value)) declare(k);
-    else if (depth === 0 && tk.value === "import" && !punctAt(t, k + 1, "(") && !punctAt(t, k + 1, ".")) {
-      // import D from "s" · import * as N from "s" · import { a, b as c } from "s"
-      let j = k + 1;
-      const pairs = [];
-      if (t[j]?.type === "ident") {
-        mod.bound.add(t[j++].value); // a default import is not followed
-        if (punctAt(t, j, ",")) j++;
-      }
-      if (punctAt(t, j, "*") && t[j + 1]?.value === "as") (pairs.push(["*", t[j + 2]?.value]), (j += 3));
-      else if (punctAt(t, j, "{")) {
-        const close = closerOf(t, j);
-        pairs.push(...clause(j, close, true));
-        j = close + 1;
-      }
-      const from = fileAt(t[j]?.value === "from" ? j + 1 : j);
-      for (const [name, local] of pairs) if (local) mod.imports.set(local, { from, name });
-    } else if (depth === 0 && tk.value === "export") {
-      // export { a, b as c } · export { a as b } from "s" · export * from "s" ·
-      // export * as n from "s". An `export const` is read by declare().
-      if (punctAt(t, k + 1, "*")) {
-        const alias = t[k + 2]?.value === "as" ? t[k + 3]?.value : null;
-        const fromAt = alias ? k + 4 : k + 2;
-        if (t[fromAt]?.value !== "from") continue;
-        const from = fileAt(fromAt + 1);
-        if (alias) mod.reexports.set(alias, { from, name: "*" });
-        else if (from) mod.stars.push(from);
-      } else if (punctAt(t, k + 1, "{")) {
-        const close = closerOf(t, k + 1);
-        const from = t[close + 1]?.value === "from" ? fileAt(close + 2) : undefined;
-        for (const [exported, local] of clause(k + 1, close, false)) {
-          if (from === undefined) mod.exports.set(exported, local);
-          else mod.reexports.set(exported, { from, name: local });
-        }
-      }
-    }
-  }
+  const scan = { full, t, mod, depth: 0 };
+  for (let k = 0; k < t.length; k++) scanToken(scan, k);
   return mod;
 }
 
+/** @type {(scan: ModuleScan, k: number) => string|null} The file the string token at `k` names, or null. */
+function moduleFileAt(scan, k) {
+  return scan.t[k]?.type === "string" ? resolveSpecifier(scan.full, scan.t[k].value) : null;
+}
+
+/** @type {(scan: ModuleScan, k: number) => void} Reads the token at `k` into the module's surface. */
+function scanToken(scan, k) {
+  const { t, mod } = scan;
+  const tk = t[k];
+  if (tk.type === "punct") {
+    scanBracket(scan, k);
+    return;
+  }
+  if (tk.type !== "ident" || punctAt(t, k - 1, ".")) return;
+  if (arrowAt(t, k + 1)) mod.bound.add(tk.value);
+  else if (["const", "let", "var"].includes(tk.value)) declareNames(scan, k);
+  else if (scan.depth === 0 && tk.value === "import" && !punctAt(t, k + 1, "(") && !punctAt(t, k + 1, ".")) readImport(scan, k);
+  else if (scan.depth === 0 && tk.value === "export") readExportStatement(scan, k);
+}
+
+/** @type {(scan: ModuleScan, k: number) => void} A bracket token: a parameter list binds its names, and the depth follows the brackets. */
+function scanBracket(scan, k) {
+  const { t } = scan;
+  const tk = t[k];
+  // A parameter list is a group a body or an arrow follows, unless a
+  // control keyword owns it; `catch (err) {` binds like one.
+  if (tk.value === "(") {
+    const close = closerOf(t, k);
+    const owner = t[k - 1];
+    if ((punctAt(t, close + 1, "{") || arrowAt(t, close + 1)) && !(owner?.type === "ident" && CONTROL_WORDS.has(owner.value))) bindAll(scan, k + 1, close);
+  }
+  if ("([{".includes(tk.value)) scan.depth++;
+  else if (")]}".includes(tk.value)) scan.depth--;
+}
+
+/** @type {(scan: ModuleScan, from: number, to: number) => void} Each name a parameter list or destructuring pattern binds: every identifier but a key before `:`, with default values skipped. */
+function bindAll(scan, from, to) {
+  const { t, mod } = scan;
+  for (let k = from; k < to; k++) {
+    if (t[k].type === "ident" && !punctAt(t, k + 1, ":") && !punctAt(t, k - 1, ".")) mod.bound.add(t[k].value);
+    else if (punctAt(t, k, "=") && !arrowAt(t, k)) k = Math.min(expressionEnd(t, k + 1), to) - 1;
+  }
+}
+
+/** @type {(scan: ModuleScan, k: number) => void} A `const`, `let` or `var` at `k`: a module-level const's initializer is recorded, any other name is bound. */
+function declareNames(scan, k) {
+  const { t, mod } = scan;
+  const exported = t[k - 1]?.value === "export";
+  for (let j = k + 1; ; j++) {
+    let name = null;
+    if (t[j]?.type === "ident") name = t[j++].value;
+    else if (punctAt(t, j, "{") || punctAt(t, j, "[")) {
+      const close = closerOf(t, j);
+      bindAll(scan, j + 1, close);
+      j = close + 1;
+    } else return;
+    const init = punctAt(t, j, "=") && !punctAt(t, j + 1, "=") ? j + 1 : -1;
+    if (name !== null) {
+      if (t[k].value === "const" && scan.depth === 0 && init >= 0) mod.consts.set(name, init);
+      else mod.bound.add(name);
+      if (exported) mod.exports.set(name, name);
+    }
+    if (init >= 0) j = expressionEnd(t, init);
+    if (!punctAt(t, j, ",")) return;
+  }
+}
+
+/** @type {(t: Token[], open: number, close: number, importing: boolean) => [string, string|undefined][]} `{ a, b as c }` of an import or export clause: [name, local] pairs, where `name` is the imported or exported one. */
+function importClause(t, open, close, importing) {
+  const pairs = [];
+  for (let e = open + 1; e < close; e++) {
+    if (t[e].type !== "ident" && t[e].type !== "string") continue;
+    const aliased = t[e + 1]?.value === "as";
+    pairs.push(importing ? [t[e].value, aliased ? t[e + 2]?.value : t[e].value] : [aliased ? t[e + 2]?.value : t[e].value, t[e].value]);
+    if (aliased) e += 2;
+  }
+  return pairs;
+}
+
+/** @type {(scan: ModuleScan, k: number) => void} import D from "s" · import * as N from "s" · import { a, b as c } from "s" */
+function readImport(scan, k) {
+  const { t, mod } = scan;
+  let j = k + 1;
+  const pairs = [];
+  if (t[j]?.type === "ident") {
+    mod.bound.add(t[j++].value); // a default import is not followed
+    if (punctAt(t, j, ",")) j++;
+  }
+  if (punctAt(t, j, "*") && t[j + 1]?.value === "as") {
+    pairs.push(["*", t[j + 2]?.value]);
+    j += 3;
+  } else if (punctAt(t, j, "{")) {
+    const close = closerOf(t, j);
+    pairs.push(...importClause(t, j, close, true));
+    j = close + 1;
+  }
+  const from = moduleFileAt(scan, t[j]?.value === "from" ? j + 1 : j);
+  for (const [name, local] of pairs) if (local) mod.imports.set(local, { from, name });
+}
+
+/**
+ * export { a, b as c } · export { a as b } from "s" · export * from "s" ·
+ * export * as n from "s". An `export const` is read by declareNames().
+ * @type {(scan: ModuleScan, k: number) => void}
+ */
+function readExportStatement(scan, k) {
+  const { t, mod } = scan;
+  if (punctAt(t, k + 1, "*")) {
+    const alias = t[k + 2]?.value === "as" ? t[k + 3]?.value : null;
+    const fromAt = alias ? k + 4 : k + 2;
+    if (t[fromAt]?.value !== "from") return;
+    const from = moduleFileAt(scan, fromAt + 1);
+    if (alias) mod.reexports.set(alias, { from, name: "*" });
+    else if (from) mod.stars.push(from);
+  } else if (punctAt(t, k + 1, "{")) {
+    const close = closerOf(t, k + 1);
+    const from = t[close + 1]?.value === "from" ? moduleFileAt(scan, close + 2) : undefined;
+    for (const [exported, local] of importClause(t, k + 1, close, false)) {
+      if (from === undefined) mod.exports.set(exported, local);
+      else mod.reexports.set(exported, { from, name: local });
+    }
+  }
+}
+
 // The index of the bracket closing the one opened at tokens[open].
+/** @type {(tokens: Token[], open: number) => number} */
 function closerOf(tokens, open) {
   for (let depth = 0, k = open; k < tokens.length; k++) {
     if (tokens[k].type !== "punct") continue;
@@ -1010,11 +1156,13 @@ function closerOf(tokens, open) {
 
 // Whether an arrow `=>` starts at tokens[k]: the tokenizer splits operators into
 // single characters, and adjacent ones are rejoined by position.
+/** @type {(tokens: Token[], k: number) => boolean} */
 function arrowAt(tokens, k) {
   return punctAt(tokens, k, "=") && punctAt(tokens, k + 1, ">") && tokens[k + 1].start === tokens[k].start + 1;
 }
 
 const ASSIGNMENT_OPERATORS = new Set(["=", "+=", "-=", "*=", "/=", "%=", "**=", "<<=", ">>=", ">>>=", "&=", "|=", "^=", "&&=", "||=", "??="]);
+/** @type {(tokens: Token[], k: number) => boolean} */
 function assignmentAt(tokens, k) {
   let op = "";
   for (let j = k; tokens[j]?.type === "punct" && "=+-*/%<>&|^?".includes(tokens[j].value) && (j === k || tokens[j].start === tokens[j - 1].start + 1); j++) {
@@ -1030,6 +1178,7 @@ function assignmentAt(tokens, k) {
  * or `;` outside every bracket and template, the closer of a bracket opened
  * before it, or a second operand following the first with no operator between
  * — the point automatic semicolon insertion ends a statement. */
+/** @type {(tokens: Token[], from: number) => number} */
 function expressionEnd(tokens, from) {
   const endsOperand = (tk) =>
     tk.type === "ident" ? !REGEX_AFTER_WORD.has(tk.value) : tk.type === "punct" ? ")]}".includes(tk.value) : tk.type !== "template" && tk.type !== "templateMiddle";
@@ -1051,6 +1200,7 @@ function expressionEnd(tokens, from) {
 
 // The `?` and `:` of a conditional at the top level of tokens[from, to), or
 // null. `?.` and `??` are not conditionals.
+/** @type {(tokens: Token[], from: number, to: number) => {question: number, colon: number}|null} */
 function conditionalAt(tokens, from, to) {
   let question = -1;
   let inner = 0;
@@ -1074,6 +1224,7 @@ function conditionalAt(tokens, from, to) {
 }
 
 // The token range [from, to) of each argument of the call opening at tokens[open].
+/** @type {(tokens: Token[], open: number) => [number, number][]} */
 function argumentsOf(tokens, open) {
   const close = closerOf(tokens, open);
   const ranges = [];
@@ -1094,6 +1245,10 @@ function argumentsOf(tokens, open) {
  *   complete string, and otherwise keeps its text up to the first hole that
  *   does not. `object` — an object literal (objectLiteralKeys). `namespace` —
  *   an `import * as` module. Null — nothing here can be read.
+ * @param {JsModule} mod
+ * @param {number} from
+ * @param {number} to
+ * @param {number=} depth
  */
 function readValue(mod, from, to, depth = 0) {
   const t = mod.tokens;
@@ -1104,13 +1259,22 @@ function readValue(mod, from, to, depth = 0) {
     const no = readValue(mod, branch.colon + 1, to, depth + 1);
     return yes?.names && no?.names ? { names: [...yes.names, ...no.names] } : null;
   }
+  const head = readValueHead(mod, from, depth);
+  return head ? readMembers(mod, head.value, head.k, to, depth) : null;
+}
+
+/** @type {(mod: JsModule, from: number, depth: number) => {value: object|null, k: number}|null} The value an expression opens with, and the token index after it; null where an object literal cannot be read. */
+function readValueHead(mod, from, depth) {
+  const t = mod.tokens;
   let k = from;
   let value = null;
   if (t[k].type === "string") {
     value = { names: [{ text: t[k].value, complete: true, mod, at: k }] };
     k++;
   } else if (t[k].type === "template") {
-    ({ value, end: k } = readTemplate(mod, k, depth + 1));
+    const read = readTemplate(mod, k, depth + 1);
+    value = read.value;
+    k = read.end;
   } else if (punctAt(t, k, "(")) {
     const close = closerOf(t, k);
     value = readValue(mod, k + 1, close, depth + 1);
@@ -1128,8 +1292,18 @@ function readValue(mod, from, to, depth = 0) {
     value = readBinding(mod, t[k].value, depth + 1);
     k++;
   }
-  // Members: `.key`, `?.key`, `[key]`, `?.[key]`. Anything else — a call, an
-  // operator — computes a value this does not read.
+  return { value, k };
+}
+
+/**
+ * Members: `.key`, `?.key`, `[key]`, `?.[key]`. Anything else — a call, an
+ * operator — computes a value this does not read.
+ * @type {(mod: JsModule, head: object|null, from: number, to: number, depth: number) => object|null}
+ */
+function readMembers(mod, head, from, to, depth) {
+  const t = mod.tokens;
+  let value = head;
+  let k = from;
   while (value && k < to) {
     if (punctAt(t, k, "?") && punctAt(t, k + 1, ".")) k += punctAt(t, k + 2, "[") ? 2 : 1;
     let key;
@@ -1150,6 +1324,7 @@ function readValue(mod, from, to, depth = 0) {
 
 // The template literal opening at tokens[at]: its text, with each hole that
 // reads as one string spliced in, up to the first hole that does not.
+/** @type {(mod: JsModule, at: number, depth: number) => {value: object, end: number}} */
 function readTemplate(mod, at, depth) {
   const t = mod.tokens;
   let text = t[at].value;
@@ -1175,6 +1350,7 @@ function readTemplate(mod, at, depth) {
 }
 
 // A name at module scope in `mod`: its const's initializer, or what it imports.
+/** @type {(mod: JsModule, name: string, depth: number) => object|null} */
 function readBinding(mod, name, depth) {
   if (mod.bound.has(name)) return null;
   if (mod.consts.has(name)) {
@@ -1188,6 +1364,7 @@ function readBinding(mod, name, depth) {
 }
 
 // What `mod` exports under `name`, followed through its re-exports.
+/** @type {(mod: JsModule, name: string, depth: number) => object|null} */
 function readExport(mod, name, depth) {
   if (depth > 32) return null;
   if (mod.exports.has(name)) return readBinding(mod, mod.exports.get(name), depth + 1);
@@ -1743,6 +1920,7 @@ function literalSpan(tokens, k) {
 
 // Whether tokens[k] ends an operand, so that a `[` or `(` straight after it
 // indexes or calls it.
+/** @type {(tokens: Token[], k: number) => boolean} */
 function endsOperandAt(tokens, k) {
   const tk = tokens[k];
   if (!tk) return false;
@@ -1761,6 +1939,7 @@ function endsOperandAt(tokens, k) {
  * each `+` one more operand — a literal, a name or a bracketed group — with
  * its own. Two operands with nothing between them end it, as a statement's
  * end does. */
+/** @type {(tokens: Token[], k: number) => number} */
 function concatenationEnd(tokens, k) {
   const memberEnd = () => {
     let j = k;
@@ -1781,6 +1960,7 @@ function concatenationEnd(tokens, k) {
 
 // The index of what directly encloses tokens[at]: the unclosed bracket before
 // it, or the template text opening the ${} hole it stands in; -1 for neither.
+/** @type {(tokens: Token[], at: number) => number} */
 function enclosingAt(tokens, at) {
   for (let depth = 0, k = at - 1; k >= 0; k--) {
     const tk = tokens[k];
@@ -1797,55 +1977,86 @@ function enclosingAt(tokens, at) {
  * What the source does with the legacy key that the literal
  * tokens[first..last] spells, read from where the literal stands.
  * @returns {{ verdict: "written" | "read" | "neither", how: string }}
+ * @param {Token[]} tokens
+ * @param {number} first
+ * @param {number} last
+ * @param {string} operator
  */
 function legacyKeyUse(tokens, first, last, operator) {
-  const verdict = (verdict, how) => ({ verdict, how });
   const after = concatenationEnd(tokens, last + 1);
-  const adjacent = (k) => tokens[k + 1]?.start === tokens[k].start + 1;
   // The right operand of a `+` says nothing by what precedes it: that is the
   // left operand's neighbour.
   const joined = punctAt(tokens, first - 1, "+");
-  // Braces that are assigned from, `{ … } = source`, are a destructuring
-  // pattern: a property named in one is taken, and nothing is written.
-  const pattern = (brace) => punctAt(tokens, brace, "{") && assignmentAt(tokens, closerOf(tokens, brace) + 1);
-  const taken = verdict("read", "a property a destructuring pattern takes");
-
-  if (tokens[after]?.type === "ident" && tokens[after].value === "in") return verdict("read", "the left operand of `in`");
-  if ((punctAt(tokens, after, "=") || punctAt(tokens, after, "!")) && punctAt(tokens, after + 1, "=") && adjacent(after)) return verdict("read", "an operand of a comparison");
-  if (!joined && punctAt(tokens, first - 1, "=") && (punctAt(tokens, first - 2, "=") || punctAt(tokens, first - 2, "!")) && adjacent(first - 2)) {
-    return verdict("read", "an operand of a comparison");
-  }
-  if (!joined && tokens[first - 1]?.type === "ident" && tokens[first - 1].value === "case" && !punctAt(tokens, first - 2, ".")) return verdict("read", "a `case` label");
-  if (!joined && after === last + 1 && (punctAt(tokens, first - 1, "{") || punctAt(tokens, first - 1, ",")) && punctAt(tokens, after, ":")) {
-    return pattern(enclosingAt(tokens, first)) ? taken : verdict("written", "a property name of an object literal");
-  }
+  const beside = legacyKeyBeside(tokens, first, last, after, joined);
+  if (beside) return beside;
 
   const open = enclosingAt(tokens, first);
-  if (open < 0) return verdict("neither", "a value bound, returned or passed on");
-  if (tokens[open].type !== "punct") return verdict("neither", "a part of another template");
+  if (open < 0) return legacyVerdict("neither", "a value bound, returned or passed on");
+  if (tokens[open].type !== "punct") return legacyVerdict("neither", "a part of another template");
   const close = closerOf(tokens, open);
-  if (tokens[open].value === "[") {
-    if (endsOperandAt(tokens, open - 1)) {
-      return assignmentAt(tokens, close + 1) ? verdict("written", "the key of a member assignment") : verdict("read", "the key of a member looked up");
-    }
-    if ((punctAt(tokens, open - 1, "{") || punctAt(tokens, open - 1, ",")) && punctAt(tokens, close + 1, ":")) {
-      return pattern(enclosingAt(tokens, open)) ? taken : verdict("written", "a computed property name");
-    }
-    const entry = argumentsOf(tokens, open);
-    const nullValue = entry.length === 2 && entry[1][1] - entry[1][0] === 1 && tokens[entry[1][0]].type === "ident" && tokens[entry[1][0]].value === "null";
-    if (operator === "-=" && nullValue && last < entry[0][1]) return verdict("written", "the key of a [key, null] entry");
-    return verdict("neither", "an array element");
-  }
+  if (tokens[open].value === "[") return legacyKeyInBrackets(tokens, open, close, last, operator);
   if (tokens[open].value === "(") {
     // A group nothing calls is transparent: `("-=" + key) in changes`.
     if (!endsOperandAt(tokens, open - 1)) return legacyKeyUse(tokens, open, close, operator);
     const callee = tokens[punctAt(tokens, open - 1, ".") ? open - 3 : open - 1];
     const name = callee?.type === "ident" ? callee.value : null;
-    if (LEGACY_KEY_READERS.has(name)) return verdict("read", `an argument of ${name}()`);
-    if (LEGACY_KEY_WRITERS.has(name)) return verdict("written", `the path handed to ${name}()`);
-    return verdict("neither", name ? `an argument of ${name}()` : "an argument of a call");
+    if (LEGACY_KEY_READERS.has(name)) return legacyVerdict("read", `an argument of ${name}()`);
+    if (LEGACY_KEY_WRITERS.has(name)) return legacyVerdict("written", `the path handed to ${name}()`);
+    return legacyVerdict("neither", name ? `an argument of ${name}()` : "an argument of a call");
   }
-  return verdict("neither", "a value bound, returned or passed on");
+  return legacyVerdict("neither", "a value bound, returned or passed on");
+}
+
+/** @type {(verdict: "written"|"read"|"neither", how: string) => {verdict: string, how: string}} */
+const legacyVerdict = (verdict, how) => ({ verdict, how });
+
+/** @type {(tokens: Token[], k: number) => boolean} Whether the punct at `k` is directly followed by the next one. */
+const adjacentAt = (tokens, k) => tokens[k + 1]?.start === tokens[k].start + 1;
+
+/**
+ * Braces that are assigned from, `{ … } = source`, are a destructuring
+ * pattern: a property named in one is taken, and nothing is written.
+ * @type {(tokens: Token[], brace: number) => boolean}
+ */
+const destructuringAt = (tokens, brace) => punctAt(tokens, brace, "{") && assignmentAt(tokens, closerOf(tokens, brace) + 1);
+
+/** @type {() => {verdict: string, how: string}} */
+const legacyTaken = () => legacyVerdict("read", "a property a destructuring pattern takes");
+
+/** @type {(tokens: Token[], first: number, after: number, joined: boolean) => {verdict: string, how: string}|null} The use of a legacy key literal that is an operand: of `in`, of a comparison, or a `case` label; null otherwise. */
+function legacyKeyOperand(tokens, first, after, joined) {
+  if (tokens[after]?.type === "ident" && tokens[after].value === "in") return legacyVerdict("read", "the left operand of `in`");
+  if ((punctAt(tokens, after, "=") || punctAt(tokens, after, "!")) && punctAt(tokens, after + 1, "=") && adjacentAt(tokens, after)) return legacyVerdict("read", "an operand of a comparison");
+  if (joined) return null;
+  if (punctAt(tokens, first - 1, "=") && (punctAt(tokens, first - 2, "=") || punctAt(tokens, first - 2, "!")) && adjacentAt(tokens, first - 2)) {
+    return legacyVerdict("read", "an operand of a comparison");
+  }
+  if (tokens[first - 1]?.type === "ident" && tokens[first - 1].value === "case" && !punctAt(tokens, first - 2, ".")) return legacyVerdict("read", "a `case` label");
+  return null;
+}
+
+/** @type {(tokens: Token[], first: number, last: number, after: number, joined: boolean) => {verdict: string, how: string}|null} The use a legacy key literal has by its neighbours alone: an `in`, a comparison, a `case` label or an object key; null where they say nothing. */
+function legacyKeyBeside(tokens, first, last, after, joined) {
+  const operand = legacyKeyOperand(tokens, first, after, joined);
+  if (operand || joined) return operand;
+  if (after === last + 1 && (punctAt(tokens, first - 1, "{") || punctAt(tokens, first - 1, ",")) && punctAt(tokens, after, ":")) {
+    return destructuringAt(tokens, enclosingAt(tokens, first)) ? legacyTaken() : legacyVerdict("written", "a property name of an object literal");
+  }
+  return null;
+}
+
+/** @type {(tokens: Token[], open: number, close: number, last: number, operator: string) => {verdict: string, how: string}} The use of a legacy key literal inside `[…]`: a member key, a computed property name or an array element. */
+function legacyKeyInBrackets(tokens, open, close, last, operator) {
+  if (endsOperandAt(tokens, open - 1)) {
+    return assignmentAt(tokens, close + 1) ? legacyVerdict("written", "the key of a member assignment") : legacyVerdict("read", "the key of a member looked up");
+  }
+  if ((punctAt(tokens, open - 1, "{") || punctAt(tokens, open - 1, ",")) && punctAt(tokens, close + 1, ":")) {
+    return destructuringAt(tokens, enclosingAt(tokens, open)) ? legacyTaken() : legacyVerdict("written", "a computed property name");
+  }
+  const entry = argumentsOf(tokens, open);
+  const nullValue = entry.length === 2 && entry[1][1] - entry[1][0] === 1 && tokens[entry[1][0]].type === "ident" && tokens[entry[1][0]].value === "null";
+  if (operator === "-=" && nullValue && last < entry[0][1]) return legacyVerdict("written", "the key of a [key, null] entry");
+  return legacyVerdict("neither", "an array element");
 }
 
 /**
@@ -1853,6 +2064,7 @@ function legacyKeyUse(tokens, first, last, operator) {
  * with each.
  * @returns {{ at: number, key: string, operator: string, verdict: string, how: string }[]}
  *   `at` — the offset of the spelling in the source the tokens were read from
+ * @param {Token[]} tokens
  */
 function legacyKeyUses(tokens) {
   const uses = [];
