@@ -182,6 +182,18 @@ export function gearRulesTableFigure() {
 export const thiefLimitsTableFigure = () => PARSERS.thiefLimits();
 
 /**
+ * The shield forms as the registry holds the `shieldVariants` table now, null where none is imported. Reads the table, so it is for a caller that loaded it.
+ * @returns {GearRules["forms"]}
+ */
+export const shieldFormsTableFigure = () => PARSERS.forms();
+
+/**
+ * The heavy helmet's figures as the registry holds the `heavyHelm` table now. Reads the table, so it is for a caller that loaded it.
+ * @returns {GearRules["helm"]}
+ */
+export const helmTableFigure = () => PARSERS.helm();
+
+/**
  * The unarmed strike's die as the registry holds the table now, null where none is imported. Reads the table, so it is for a caller that loaded it.
  * @returns {GearRules["unarmedDie"]}
  */

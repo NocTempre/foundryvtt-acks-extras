@@ -383,11 +383,18 @@ ok("an answer is kept only when the roller accepts it", () => {
     let offerFlag = { die: "2d4" };
     const message = { getFlag: (_m, k) => (k === OFFER_FLAG ? offerFlag : null), setFlag: (_m, _k, v) => Promise.resolve(restamped.push(v)) };
 
+    /** The card drawn for a message flag, as the chat log renders it. */
+    const drawCard = (flag, card = message) => {
+      offerFlag = flag;
+      const made = dom();
+      render(card, made.html);
+      return made;
+    };
+
     // A Judge's seat, the world holding no die: the press is offered, and pressing writes the override.
     mayModify = true;
     const before = kept.length;
-    let d = dom();
-    render(message, d.html);
+    let d = drawCard({ die: "2d4" });
     assert.equal(d.parts["[data-unarmed-offer-save]"].hidden, false, "the press is shown");
     assert.equal(d.parts["[data-unarmed-offer-result]"].hidden, true);
     await d.parts["[data-unarmed-offer-save]"].listeners.click({ preventDefault() {} });
@@ -396,17 +403,19 @@ ok("an answer is kept only when the roller accepts it", () => {
     assert.equal(d.parts["[data-unarmed-offer-result]"].textContent.includes("offer.saved"), true, "so the card then reads saved");
 
     // A card draws from its message with no table loaded: the die the world held when it was posted leaves no press, to a seat that can write the world and to one that cannot.
-    mayModify = false;
-    offerFlag = { die: "2d4", worldDie: "1d8" };
-    d = dom();
-    render(message, d.html);
+    d = drawCard({ die: "2d4", worldDie: "1d8" });
     assert.equal(d.parts["[data-unarmed-offer-save]"].hidden, true, "no press where the world held a die at posting");
     assert.ok(d.parts["[data-unarmed-offer-result]"].textContent.includes("offer.already"));
+
+    // A seat that cannot write the world sees no press.
+    mayModify = false;
+    d = drawCard({ die: "2d4" });
+    assert.equal(d.parts["[data-unarmed-offer-save]"].hidden, true, "no press for a seat that cannot save");
+    assert.ok(d.parts["[data-unarmed-offer-result]"].textContent.includes("offer.sent"));
     mayModify = true;
 
     // A card with no offer flag is left alone.
-    d = dom();
-    render({ getFlag: () => null }, d.html);
+    d = drawCard(null, { getFlag: () => null });
     assert.equal(d.parts["[data-unarmed-offer-save]"].hidden, false);
     passed++;
     console.log("ok   the offer card shows its press to a seat that can save, a line to one that cannot, and writes the override once");

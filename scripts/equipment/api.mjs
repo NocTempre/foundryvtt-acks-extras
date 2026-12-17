@@ -33,7 +33,7 @@ import { BASE_TYPE, baseTypesFor } from "./base-types.mjs";
 import { prepareTorch, rollUnarmed, unarmedStrikeData, rollNatural, naturalAttackRows, naturalStrikeData, setMasterwork, masterworkTiersFor, drawItem, sheatheItem, scavengeItem, clearScavenged, setShieldVariant, disguiseItem, revealItem, isDisguised, setWeaponProfile, setWeaponSize, setWeaponGrips, setWeaponCategory, setGearSlotList } from "./actions.mjs";
 import { cycleStrap, strapOf, canStrap, shieldDefends } from "./overlays/shield-variants.mjs";
 import { helmetType, isEnclosingHelm, enclosingHelmActive } from "./overlays/enclosing-helm.mjs";
-import { gearRulesTableFigure } from "./gear-rules-figure.mjs";
+import { helmTableFigure, shieldFormsTableFigure } from "./gear-rules-figure.mjs";
 import { isSpellbook, spellbookValue, pagesUsed, pagesCapacity, spellbookSpells, setSpellbookSpells } from "./spellbook.mjs";
 import {
   containerReport,
@@ -72,8 +72,8 @@ const itemLossMaterialsInHand = whenInHand(equipmentSets.gear, itemLossMaterials
 const materialVocabularyInHand = whenInHand(equipmentSets.gear, materialVocabulary);
 
 /** The shield forms and the heavy helmet's modifiers, read from the equipment tables once the `gear` set has loaded; null where the tables did not load. */
-const shieldVariantKeysLoaded = equipmentSets.gear.command(() => Object.keys(gearRulesTableFigure().forms ?? {}), { refuse: () => null });
-const helmModifiersLoaded = equipmentSets.gear.command(() => gearRulesTableFigure().helm, { refuse: () => null });
+const shieldVariantKeysLoaded = equipmentSets.gear.command(() => Object.keys(shieldFormsTableFigure() ?? {}), { refuse: () => null });
+const helmModifiersLoaded = equipmentSets.gear.command(() => helmTableFigure(), { refuse: () => null });
 
 /**
  * Stamp module profile flags onto a core item from its RAW profile.
@@ -339,8 +339,10 @@ export function buildApi() {
     isEnclosingHelm,
     enclosingHelmActive,
     // Loads the equipment tables, then answers the import's and the Judge's
-    // figures, each null until imported.
-    helmModifiers: helmModifiersLoaded,
+    // figures, each null until imported: a promise.
+    get HELM_MODIFIERS() {
+      return helmModifiersLoaded();
+    },
     setMaterial,
     // The material words the imported item-loss table names; empty until imported.
     get MATERIALS() {

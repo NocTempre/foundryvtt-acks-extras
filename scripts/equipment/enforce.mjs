@@ -103,7 +103,8 @@ const reissuing = new WeakSet();
  * would be a verdict on an empty rules table, so every press meanwhile is
  * cancelled and the one write waits for the real one; the re-issue meets the
  * veto with the tables in hand (or, where a load failed, with them absent,
- * which answers by the feature's own rule).
+ * which answers by the feature's own rule). An actor the keeper has not yet
+ * stamped reads its gear rules as not imported at the re-issue.
  */
 function reissueAfterTables(item, changes) {
   loading.add(item);

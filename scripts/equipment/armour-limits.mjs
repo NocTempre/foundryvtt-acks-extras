@@ -23,7 +23,7 @@ import { MODULE_ID } from "./constants.mjs";
 import { armourCeiling } from "./proficiency.mjs";
 import { ITEM_TYPE, slug } from "../lib/vocab.mjs";
 import { BUILDER_DOC_ID } from "../classes/builder-logic.mjs";
-import { isOverridden } from "../lib/tables.mjs";
+import { inHand, isOverridden } from "../lib/tables.mjs";
 import { THIEF_LIMITS_TABLE, gearCite, gearRule, thiefLimitsTableFigure } from "./gear-rules-figure.mjs";
 
 export { THIEF_LIMITS_TABLE };
@@ -187,7 +187,7 @@ export function withImportedLimit(effects, restricted) {
  * @returns {object[]}
  */
 export function limitRowsFor(name, id) {
-  return isSkillId(id) && limitsSkill(name, armourLimitsTableFigure()) ? [importedLimitRow()] : [];
+  return isSkillId(id) && inHand(BUILDER_DOC_ID, [THIEF_LIMITS_TABLE]) && limitsSkill(name, armourLimitsTableFigure()) ? [importedLimitRow()] : [];
 }
 
 /**

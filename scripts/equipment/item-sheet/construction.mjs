@@ -24,6 +24,7 @@ import { makeLoc, el, escape } from "../../lib/util.mjs";
 import { postInChatMode } from "../../lib/roll-audience.mjs";
 import { SIZE, MASTERWORK, SILVER } from "../config.mjs";
 import { shieldVariantKeys, shieldVariantsSource } from "../overlays/shield-variants.mjs";
+import { gearRulesKnown, shieldFormsTableFigure } from "../gear-rules-figure.mjs";
 import {
   setMasterwork, masterworkTiersFor, scavengeItem, clearScavenged, setScavengedRow, scavengedOptions,
   setShieldVariant, setGearSlotList, setGearAccess, setGearRelief, SLOT_AUTO,
@@ -435,7 +436,7 @@ export function buildConstructionPanel(item, { editing = false, redraw = null } 
     // table lacks stays listed so the control shows what is set. With nothing
     // imported only the plain shield is offered, and one line names the source.
     const held = item.getFlag(MODULE_ID, ITEM_FLAGS.SHIELD_VARIANT) ?? "standard";
-    const forms = shieldVariantKeys(item);
+    const forms = gearRulesKnown(item) ? shieldVariantKeys(item) : Object.keys(shieldFormsTableFigure() ?? {});
     const formLabel = (k) => (game.i18n.has(`ACKS-EQUIPMENT.variant.form.${k}`) ? loc(`variant.form.${k}`) : k);
     const variantRow = row("ACKS-EQUIPMENT.props.variant", select(
       [{ value: "standard", label: loc("variant.plain") },
