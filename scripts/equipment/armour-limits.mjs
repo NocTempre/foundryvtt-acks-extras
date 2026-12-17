@@ -23,10 +23,10 @@ import { MODULE_ID } from "./constants.mjs";
 import { armourCeiling } from "./proficiency.mjs";
 import { ITEM_TYPE, slug } from "../lib/vocab.mjs";
 import { BUILDER_DOC_ID } from "../classes/builder-logic.mjs";
-import { isOverridden, citeOf, optTable } from "../lib/tables.mjs";
+import { isOverridden } from "../lib/tables.mjs";
+import { THIEF_LIMITS_TABLE, gearCite, gearRule } from "./gear-rules-figure.mjs";
 
-/** The raw table of the class-builder document the limits are read into. */
-export const THIEF_LIMITS_TABLE = "thiefLimits";
+export { THIEF_LIMITS_TABLE };
 
 /** The `gate.kind` of a limitation row that limits an ability by the armour worn. */
 export const ARMOUR_LIMIT_KIND = "armourCeiling";
@@ -105,9 +105,9 @@ export function parseArmourLimits(table) {
   return { names, armourMax, noShield };
 }
 
-/** The merged `thiefLimits` table (an override beats the import), or null. */
+/** The merged `thiefLimits` table (an override beats the import): the table where it is in hand, else the gear figure's stored one, else null. */
 function limitsTable() {
-  return optTable(BUILDER_DOC_ID, THIEF_LIMITS_TABLE);
+  return gearRule("thiefLimits");
 }
 
 /** The parsed limits the registry holds now, or null until a table is imported. */
@@ -120,7 +120,7 @@ export const armourLimitsOf = () => parseArmourLimits(limitsTable());
  */
 export function armourLimitSource() {
   if (isOverridden(BUILDER_DOC_ID, THIEF_LIMITS_TABLE)) return { judge: true };
-  const cite = citeOf(BUILDER_DOC_ID, THIEF_LIMITS_TABLE);
+  const cite = gearCite(THIEF_LIMITS_TABLE);
   return cite ? { cite } : null;
 }
 

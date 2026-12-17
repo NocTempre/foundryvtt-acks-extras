@@ -18,9 +18,8 @@
 import { StoredFigure, ABSENT } from "../lib/rules/stored-figure.mjs";
 import { figureKeeper } from "../lib/rules/figure-keeper.mjs";
 import { MODULE_ID, LOADOUT_PARTS_FLAG } from "./constants.mjs";
-import { GEAR_TABLES } from "./gear-rules-figure.mjs";
+import { GEAR_TABLES, THIEF_LIMITS_TABLE } from "./gear-rules-figure.mjs";
 import { RULEDATA_DOC } from "./overlays/scavenged.mjs";
-import { THIEF_LIMITS_TABLE } from "./armour-limits.mjs";
 import { BUILDER_DOC_ID } from "../classes/builder-logic.mjs";
 import { RING_CAPACITY_TABLE, WEAR_SLOTS_DOC } from "../lib/vocab.mjs";
 import { buildLoadoutParts, changesHash, findLoadoutEffect, loadoutUpdate } from "./effects.mjs";

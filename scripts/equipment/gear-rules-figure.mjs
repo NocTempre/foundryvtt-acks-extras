@@ -1,13 +1,14 @@
 // @ts-check
 /* global game */
 /**
- * The world figure that stores the eight `equipment` tables a reader at rest
- * needs without a load: the shield forms, the dual weapon style, the heavy
- * helmet, the unarmed strike's die, the weapon-switch costs, the sizes Weapon
- * Finesse takes and the non-proficient package, each with the page it was read
- * from. The loadout's hold and veto, the wear and Defend reads and a sheet's
- * hypothetical armour class all read them synchronously, where no entry can
- * load a table first. The figure keeper (`lib/rules/figure-keeper.mjs`)
+ * The world figure that stores the eight `equipment` tables and the class
+ * builder's armour limits (`thiefLimits`) a reader at rest needs without a
+ * load: the shield forms, the dual weapon style, the heavy helmet, the unarmed
+ * strike's die, the weapon-switch costs, the sizes Weapon Finesse takes, the
+ * non-proficient package and the limits, each with the page it was read from.
+ * The loadout's hold and veto, the wear and Defend reads, the armour verdict of
+ * an ability and a sheet's hypothetical armour class all read them
+ * synchronously, where no entry can load a table first. The figure keeper (`lib/rules/figure-keeper.mjs`)
  * recomputes it when one of them is written and at the first lowest-GM `ready`
  * after an update. `module.mjs` imports this file for that registration alone.
  *
@@ -17,11 +18,12 @@
  * null member is "not imported"; `gearRulesKnown` says whether a null can
  * mean that. A change to what `computeWorld` stores raises `version`.
  *
- * This file imports lib leaves and `constants.mjs` only: the readers import it,
+ * This file imports lib leaves, `constants.mjs` and the builder's id only: the readers import it,
  * and its parsers live here so that none of them is read back from a reader at
  * module level.
  */
 import { MODULE_ID } from "../lib/constants.mjs";
+import { BUILDER_DOC_ID } from "../classes/builder-logic.mjs";
 import { citeOf, inHand, optTable } from "../lib/tables.mjs";
 import { ACCESS_COSTS } from "../lib/vocab.mjs";
 import { numOrNull } from "../lib/util.mjs";
@@ -56,6 +58,9 @@ export const GEAR_TABLES = Object.freeze({
   attackThrow: "zeroLevelAttackThrow",
 });
 
+/** The raw table of the class-builder document the armour limits are read from. */
+export const THIEF_LIMITS_TABLE = "thiefLimits";
+
 /** The steps whose cost the `weaponSwitch` table gives (RR p. 294). */
 export const SWITCH_STEPS = Object.freeze(["sheatheDraw", "sheathe", "drop", "pickUp", "readyShield"]);
 
@@ -73,6 +78,7 @@ export const SWITCH_STEPS = Object.freeze(["sheatheDraw", "sheathe", "drop", "pi
  * @property {Record<string, string | null>} switch each step's `ACCESS_COSTS` id
  * @property {string[]} finesseSizes
  * @property {{penalty: number | null, attackThrow: number | null}} nonProficient
+ * @property {Record<string, unknown> | null} thiefLimits the merged armour limits table of the class builder, parsed by `armour-limits.mjs`
  * @property {Record<string, string | null>} cites the page each table was read from, by table id
  */
 
@@ -85,7 +91,15 @@ const MEMBER_TABLES = Object.freeze({
   switch: [GEAR_TABLES.switch],
   finesseSizes: [GEAR_TABLES.finesse],
   nonProficient: [GEAR_TABLES.penalty, GEAR_TABLES.attackThrow],
+  thiefLimits: [THIEF_LIMITS_TABLE],
 });
+
+/**
+ * The document one table is read from: the class builder's for the armour limits, `equipment` for the rest.
+ * @param {string} table
+ * @returns {string}
+ */
+const docOfTable = (table) => (table === THIEF_LIMITS_TABLE ? BUILDER_DOC_ID : RULEDATA_DOC);
 
 /** Every table the figure reads. */
 const ALL_TABLES = Object.freeze(Object.values(GEAR_TABLES));
@@ -149,6 +163,10 @@ const PARSERS = {
     return Array.isArray(list) ? /** @type {unknown[]} */ (list).flatMap((size) => (typeof size === "string" && size !== "" ? [size] : [])) : [];
   },
   nonProficient: () => ({ penalty: finiteOf(GEAR_TABLES.penalty, "zeroLevelPenalty"), attackThrow: finiteOf(GEAR_TABLES.attackThrow, "attackThrow") }),
+  thiefLimits() {
+    const table = optTable(BUILDER_DOC_ID, THIEF_LIMITS_TABLE);
+    return isRecord(table) ? table : null;
+  },
 };
 
 /**
@@ -164,7 +182,8 @@ function computeFigure() {
     switch: PARSERS.switch(),
     finesseSizes: PARSERS.finesseSizes(),
     nonProficient: PARSERS.nonProficient(),
-    cites: Object.fromEntries(ALL_TABLES.map((table) => [table, citeOf(RULEDATA_DOC, table)])),
+    thiefLimits: PARSERS.thiefLimits(),
+    cites: Object.fromEntries([...ALL_TABLES, THIEF_LIMITS_TABLE].map((table) => [table, citeOf(docOfTable(table), table)])),
   };
 }
 
@@ -176,7 +195,8 @@ function computeFigure() {
  * @returns {GearRules[K] | null}
  */
 export function gearRule(key) {
-  if (inHand(RULEDATA_DOC, [...MEMBER_TABLES[key]])) return /** @type {GearRules[K]} */ (PARSERS[key]());
+  const doc = key === "thiefLimits" ? BUILDER_DOC_ID : RULEDATA_DOC;
+  if (inHand(doc, [...MEMBER_TABLES[key]])) return /** @type {GearRules[K]} */ (PARSERS[key]());
   const stored = /** @type {Partial<GearRules> | null} */ (storedWorldFigure(GEAR_FIGURE));
   return stored?.[key] ?? null;
 }
@@ -185,11 +205,11 @@ export function gearRule(key) {
  * The page one gear table was read from, for a tooltip: read from the registry
  * where the table is in hand, else the stored page, else null (a Judge's
  * override and no import have none).
- * @param {string} table one of `GEAR_TABLES`
+ * @param {string} table one of `GEAR_TABLES`, or `THIEF_LIMITS_TABLE`
  * @returns {string | null}
  */
 export function gearCite(table) {
-  if (inHand(RULEDATA_DOC, [table])) return citeOf(RULEDATA_DOC, table);
+  if (inHand(docOfTable(table), [table])) return citeOf(docOfTable(table), table);
   const stored = /** @type {Partial<GearRules> | null} */ (storedWorldFigure(GEAR_FIGURE));
   return stored?.cites?.[table] ?? null;
 }
@@ -210,13 +230,13 @@ export function gearRulesKnown() {
 /** @returns {SettingStore} the game's settings */
 const settingStore = () => /** @type {SettingStore} */ (/** @type {unknown} */ (game.settings));
 
-/** The eight tables' figures. */
+/** The nine tables' figures. */
 class GearRulesFigure extends WorldFigure {
   id = GEAR_FIGURE;
 
-  version = 2;
+  version = 3;
 
-  tables = { [RULEDATA_DOC]: [...ALL_TABLES] };
+  tables = { [RULEDATA_DOC]: [...ALL_TABLES], [BUILDER_DOC_ID]: [THIEF_LIMITS_TABLE] };
 
   absent = ABSENT.BLANK;
 
