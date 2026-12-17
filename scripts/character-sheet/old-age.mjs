@@ -44,6 +44,7 @@ import { dateLabel, onWorldTimeAdvanced, spanSeconds } from "../lib/world-time.m
 import { clampedChanges } from "./age-effect.mjs";
 import { OLD_AGE_FLAG, SAVE_STATE, dueOf, dueSaves, nextOldAge, owedSave, planOldAge, readState, saveId, stateUpdate, undatedSaves } from "./old-age-schedule.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+import { characterSheetSets } from "./rules.mjs";
 
 const loc = makeLoc(LANG);
 
@@ -200,10 +201,14 @@ async function settle(actor) {
     if (held !== null && held !== prev.seen) await writeState(actor, prev, { ...prev, seen: held });
     return;
   }
+  const age = Number(actor.system?.details?.age);
+  if (!(age > 0)) return;
+  // The schedule reads the aging tables, loaded once an age is stated; a seat that cannot load settles at the next change or step.
+  await characterSheetSets.aging.load();
+  if (!characterSheetSets.aging.inHand()) return;
   const dice = agingWindowDice();
   const row = agingRow(agingRaceOf(actor));
-  const age = Number(actor.system?.details?.age);
-  if (!dice || !row || !(age > 0)) return;
+  if (!dice || !row) return;
   const { state: next, fresh } = planOldAge({ row, state: prev, age, conFor: await conReader(actor) });
   const now = Math.floor(game.time?.worldTime ?? 0);
   for (const save of fresh) {

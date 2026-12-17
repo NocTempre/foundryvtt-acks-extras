@@ -214,7 +214,7 @@ const queue = new Map();
  * @returns {Promise<"written"|"deleted"|"none"|null>} what was done: `none` where
  *   the plan wants no effect and none was held; null where nothing could be written
  */
-export const writeAgeEffect = characterSheetSets.aging.command(async (actor) => {
+export const writeAgeEffect = characterSheetSets.aging.command((actor) => {
   if (!actor || actor.type !== ACTOR_TYPE.character || !actor.isOwner) return null;
   const run = (queue.get(actor.id) ?? Promise.resolve()).catch(() => {}).then(() => write(actor));
   queue.set(actor.id, run);

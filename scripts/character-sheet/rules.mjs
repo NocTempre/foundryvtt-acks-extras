@@ -1,3 +1,4 @@
+/* global game */
 /**
  * The character sheet's rules sets (`rule-sets.mjs`), built once, and the
  * refusal of a pass no one pressed: a hook or a timed pass that finds its
@@ -12,3 +13,12 @@ export const characterSheetSets = ruleSets(DEFINITIONS);
 
 /** The refusal of a hook or a timed pass: nothing said and nothing written. */
 export const refuseQuiet = () => null;
+
+/**
+ * The refusal of an import whose callers catch what it throws: the unloaded tables' words, as an error, before anything is written.
+ * @param {{docIds: string[]}} info
+ * @returns {never}
+ */
+export const refuseThrow = ({ docIds }) => {
+  throw new Error(game.i18n.format("ACKS-LIB.tables.unloaded", { docs: docIds.join(", ") }));
+};

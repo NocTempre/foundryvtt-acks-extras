@@ -267,7 +267,7 @@ const penaltyLanes = keyedLanes();
  * @param {{effectId: string, woundKind: "mortal"|"tampering"|null, kind: string}} o
  * @returns {Promise<{ok: true, delta: number}|{ok: false, why: "refused"|"kind"|"figure"|"recorded"}>}
  */
-export const recordWoundPenalty = henchmenSets.loyalty.command(async (actor, { effectId, woundKind, kind }) => {
+async function recordWoundPenaltyNow(actor, { effectId, woundKind, kind }) {
   if (!effectId || !mayRecordPenalty(actor) || !keepsLoyalty(adapter.getRetainer(actor).category)) return { ok: false, why: "refused" };
   if (!penaltyKindsOf(woundKind).includes(kind)) return { ok: false, why: "kind" };
   const delta = penaltyDelta(kind);
@@ -277,7 +277,10 @@ export const recordWoundPenalty = henchmenSets.loyalty.command(async (actor, { e
     const wrote = await addLoyaltyPermanent(actor, delta, penaltyReason(kind), game.i18n.localize(`ACKS-HENCHMEN.penalty.${kind}`), effectId);
     return wrote ? { ok: true, delta } : { ok: false, why: "recorded" };
   });
-}, { refuse: () => ({ ok: false, why: "refused" }) });
+}
+
+/** `recordWoundPenaltyNow` once the loyalty set is loaded; refused with the figure's own answer. */
+export const recordWoundPenalty = henchmenSets.loyalty.command(recordWoundPenaltyNow, { refuse: () => ({ ok: false, why: "refused" }) });
 
 /**
  * Mark compensated the entry a deleted mortal wound caused (RR 166: a permanent

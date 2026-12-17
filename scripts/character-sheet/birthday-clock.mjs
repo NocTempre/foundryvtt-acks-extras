@@ -34,6 +34,7 @@ import { birthdaysBetweenOf, dateLabel, monthCalendar, onWorldTimeAdvanced } fro
 import { ageEffectState } from "./age-effect.mjs";
 import { BIRTHDAY_PATH, birthdayOf } from "./birthday.mjs";
 import { deadStatus, oldAgeStateOf } from "./old-age.mjs";
+import { characterSheetSets } from "./rules.mjs";
 
 const loc = makeLoc(LANG);
 
@@ -86,6 +87,9 @@ async function settle(actor, now) {
     await actor.update({ [counted]: now });
     return;
   }
+  // The line below reads the aging tables, loaded only once a birthday is owed; a seat that cannot load leaves the watermark for the next step.
+  await characterSheetSets.aging.load();
+  if (!characterSheetSets.aging.inHand()) return;
   const age = from + count;
   await actor.update({ "system.details.age": age, [counted]: now });
   await whisper(actor, birthdayLine({ actor, age, count, last, from }));
