@@ -53,8 +53,8 @@ export function cardDealChoice(record, key, value, seed = {}) {
  * @param {object|null} args.record the card's flag
  * @param {boolean} args.canUpdate
  * @param {object} [args.seed] what a new pot starts with, for a card that recorded no choices
- * @param {(style: string) => string|null} args.styleCite `hoard.mjs` `styleCite`
- * @param {{columns: Array<{key: string, label: string}>, cite: string|null}} args.arms `deal.mjs` `armsSource()`
+ * @param {(style: string) => string|null} args.styleCite the page a style's imported table was read from, null where none is known
+ * @param {{columns: Array<{key: string, label: string}>, cite: string|null}} args.arms the arms column choices and their page, from the card's stamp
  * @param {(key: string, data?: object) => string} args.loc the treasure lang formatter
  * @param {boolean} [args.canBrowse] `canBrowseTables` for the seat
  * @param {string[]} [args.styleKeys]

@@ -15,7 +15,7 @@ import { makeLoc } from "../lib/util.mjs";
 import { DEAL_BLOCK_TEMPLATE, LANG, MODULE_ID, TREASURE_TABLE_DOCS } from "./constants.mjs";
 import { canBrowseTables } from "./deal-logic.mjs";
 import { cardDealChoice, dealBlockOf } from "./search-deal-logic.mjs";
-import { drawnDealFigures } from "./search-deal-figure.mjs";
+import { dealFiguresUpdate, drawnDealFigures } from "./search-deal-figure.mjs";
 import { cardSeed } from "./search.mjs";
 import { SEARCH_FLAG } from "./search-logic.mjs";
 import { notifyFault } from "../lib/notify.mjs";
@@ -30,7 +30,7 @@ let draws = 0;
 const flagOf = (message) => message?.flags?.[MODULE_ID]?.[SEARCH_FLAG] ?? null;
 
 /**
- * Write one deal choice to a card's record. A seat Foundry does not let write
+ * Write one deal choice to a card's record, and restamp the figures its block shows (`search-deal-figure.mjs`) in the same update. A seat Foundry does not let write
  * the message, a card whose scene is open and a value the pot would not hold
  * write nothing.
  * @param {ChatMessage} message
@@ -42,7 +42,7 @@ export async function setCardDeal(message, key, value) {
   if (!message?.canUserModify?.(game.user, "update")) return false;
   const next = cardDealChoice(flagOf(message), key, value, cardSeed());
   if (!next) return false;
-  await message.update({ [`flags.${MODULE_ID}.${SEARCH_FLAG}.deal`]: next });
+  await message.update({ [`flags.${MODULE_ID}.${SEARCH_FLAG}.deal`]: next, ...(await dealFiguresUpdate()) });
   return true;
 }
 
