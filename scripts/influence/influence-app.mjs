@@ -43,6 +43,7 @@ import { getAbilityReactionMods, itemsWithReactionEffects } from "./ability-effe
 import { getRecordReactionMods, keptRecordRows, liveRecordIds, moraleWorkingLine } from "./record-effects.mjs";
 import { henchmanWageCite } from "../henchmen/rules/wages.mjs";
 import { influenceSets } from "./rules.mjs";
+import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
 import { hatredNotes, kindOf, optionalRuleEnabled, parseKindList, relationFor } from "./racial.mjs";
 import { attitudeFigure, modeRows, printedBands, printedResultText, toneBands, toneRows } from "./printed.mjs";
 import { bracketRow, optOrigin } from "../lib/tables.mjs";
@@ -52,8 +53,6 @@ import { MORALE_ROLL_KEY } from "../lib/constants.mjs";
 import { signed } from "../lib/frame-model.mjs";
 import { sinkCoin, spendableGp, transferCoin } from "../lib/money.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
-
-const ensureHenchmenTables = () => influenceSets.roller.load();
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -80,7 +79,10 @@ const withFigureEach = (label, figure) => game.i18n.format("ACKS-INFLUENCE.mod.w
  * from the actor and targeted token, rolls 2d6 + modifiers against the reaction
  * table, and either establishes an initial reaction or shifts a current attitude.
  */
-export default class InfluenceApp extends HandlebarsApplicationMixin(ApplicationV2) {
+export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(ApplicationV2)) {
+  /** The roller's set (`influence/rules.mjs`), prefetched at each render. */
+  static RULE_SETS = [influenceSets.roller];
+
   #actor = null;
   #targetActor = null;
   #system = null;
@@ -1034,7 +1036,6 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
   /** @override */
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
-    await ensureHenchmenTables();
     await this.#readRaces();
 
     this.#recalculate();

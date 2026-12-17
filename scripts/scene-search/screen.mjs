@@ -188,17 +188,15 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
   }
 
   /**
-   * The screen's model: the session, the members, the entries and their checks. The open picker and an obstacle's rail read the party's figures, so a load that failed draws neither and says so.
+   * The screen's model: the session, the members, the entries and their checks.
    * @override
    * @param {string} _partId
-   * @param {{open?: boolean, rulesUnloaded?: {set: unknown}[], rulesNotImported?: string}} shared
+   * @param {{open?: boolean}} shared
    */
   async _prepareRulesPart(_partId, shared) {
     const context = { ...shared };
     const read = context.open ? readSceneSearch(this.#partyId) : null;
     if (!read) return context;
-    const failed = (shared.rulesUnloaded ?? []).some((entry) => entry.set === formationSets.party);
-    if (failed) context.partNotImported = shared.rulesNotImported;
     const members = this.#members();
     const entries = read.entries;
     const model = buildScreen({
@@ -209,7 +207,7 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
       names: plateNamesOf(entries),
       potView: potViewOf(read.session.potUuid),
       turn: this.formation?.clock?.turnsTotal ?? null,
-      picker: failed ? null : this.#pickerFor(members, entries),
+      picker: this.#pickerFor(members, entries),
       refOf: (key) => ({ img: refImageOf(entries.find((e) => e.key === key) ?? {}) }),
       throwOf,
       sheetOf: (key) => bodySheetExists(entries.find((e) => e.key === key)?.ref),
@@ -222,7 +220,7 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
     }
     const cards = isGM ? (model.cards ?? []).map((card) => ({ ...card, selected: card.key === this.#selected })) : model.cards;
     // The grime reads through the art seam: with nothing imported there is none, and a card is a plain slab.
-    return Object.assign(context, model, { cards, rail: isGM && !failed ? await railFor(entries, this.#selected, this) : null, open: true, texture: textureArt(TEXTURE.grime, 1) });
+    return Object.assign(context, model, { cards, rail: isGM ? await railFor(entries, this.#selected, this) : null, open: true, texture: textureArt(TEXTURE.grime, 1) });
   }
 
   /**

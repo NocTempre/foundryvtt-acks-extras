@@ -52,13 +52,11 @@ import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { prepareTradeTab, bindTradeTab, TRADE_TAB_ACTIONS } from "../../markets/apps/trade-tab.mjs";
 import { prepareResearchTab, bindResearchTab, RESEARCH_TAB_ACTIONS } from "../../magic/research-tab.mjs";
 import { PicksMixin, spendPicks } from "../../lib/picks.mjs";
+import { RulesMixin } from "../../lib/rules/rules-mixin.mjs";
 import { KEYING_ACTIONS, KEYING_TEMPLATES, bindKeyingTab, prepareKeyingTab, takeThingDrop } from "../../scene-search/keying.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
-
-/** Loads the sheet's set (`location/rule-sets.mjs`): the tables the sheet, its demographics and blocked-class controls and its market board read, and the formation document whose water-penalty steps the keying rail's crossing fieldset reads (its change listener runs once this load has). Never rejects. */
-const ensureSheetTables = () => locationSets.sheet.load();
 
 /* Storage-tab helpers. `loc` resolves under ACKS-LOCATION.*, which holds the
  * storage half's strings; the market half localizes under ACKS-HENCHMEN.*
@@ -91,7 +89,10 @@ function touchedRows(form, list, rows) {
 }
 
 /** The location sub-type's sheet: identity, nesting, contents, storage and, where there is one, the market. */
-export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSheetV2)) {
+export class LocationSheet extends PicksMixin(RulesMixin(HandlebarsApplicationMixin(ActorSheetV2))) {
+  /** The sheet's set (`location/rule-sets.mjs`), prefetched at each render. */
+  static RULE_SETS = [locationSets.sheet];
+
   static DEFAULT_OPTIONS = {
     classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-location-sheet"],
     position: { width: 760, height: 720 },
@@ -219,7 +220,6 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
 
   /** @override */
   async _prepareContext(options) {
-    await ensureSheetTables();
     const context = await super._prepareContext(options);
     const actor = this.actor;
     const sys = actor.system;

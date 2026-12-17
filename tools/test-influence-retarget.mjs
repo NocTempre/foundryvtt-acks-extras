@@ -24,7 +24,9 @@ import assert from "node:assert/strict";
 
 const hooks = new Map();
 let hookId = 0;
-const fire = (name, ...args) => [...hooks.values()].filter((h) => h.name === name).forEach((h) => h.fn(...args));
+const fire = (name, ...args) => {
+  for (const h of [...hooks.values()].filter((entry) => entry.name === name)) h.fn(...args);
+};
 const modifierPayloads = [];
 let serial = 0;
 let targets = [];
@@ -45,28 +47,31 @@ class MockApplication {
   }
 
   async render() {
-    if (!this.rendered) await this._onFirstRender({}, {});
+    this.parts = {};
+    const options = { parts: ["app"] };
+    if (!this.rendered) await this._onFirstRender({}, options);
     this.rendered++;
     this.last = await this._prepareContext({});
-    this._onRender({}, {});
+    await this._onRender({}, options);
     return this;
   }
 
   async close() {
     if (this.closed) return;
     this.closed = true;
-    this._onClose({});
+    await this._onClose({});
   }
 
-  async _prepareContext() { return {}; }
-  _onRender() {}
+  _prepareContext() { return Promise.resolve({}); }
+  _onRender() { return Promise.resolve(); }
+  _onClose() { return Promise.resolve(); }
 }
 
 globalThis.acksExtras ??= {};
 globalThis.Hooks = {
   on: (name, fn) => (hooks.set(++hookId, { name, fn }), hookId),
   off: (name, id) => void hooks.delete(id),
-  once() {},
+  once() { return 0; },
   // What a listener of the modifier hook does is the test's own: it is the one
   // registered through `on`, called with the same payload object.
   callAll: (name, payload) => {
@@ -74,7 +79,8 @@ globalThis.Hooks = {
     fire(name, payload);
   },
 };
-globalThis.ui = { notifications: { warn() {}, info() {}, error() {} } };
+const noNote = () => undefined;
+globalThis.ui = { notifications: { warn: noNote, info: noNote, error: noNote } };
 globalThis.CONST = { DOCUMENT_OWNERSHIP_LEVELS: { NONE: 0, LIMITED: 1, OBSERVER: 2, OWNER: 3 }, CHAT_MESSAGE_STYLES: { OTHER: 0 } };
 globalThis.foundry = {
   utils: {
@@ -91,8 +97,8 @@ globalThis.foundry = {
   data: { regionBehaviors: { RegionBehaviorType: class {} }, fields: new Proxy({}, { get: () => class {} }) },
   applications: {
     api: { ApplicationV2: MockApplication, HandlebarsApplicationMixin: (Base) => Base },
-    ux: { DragDrop: { implementation: class { bind() {} } } },
-    handlebars: { renderTemplate: async () => "" },
+    ux: { DragDrop: { implementation: class { bind() { return this; } } } },
+    handlebars: { renderTemplate: () => Promise.resolve("") },
   },
 };
 const me = { isGM: true, id: "gm", get targets() { return targets; } };
@@ -156,7 +162,7 @@ const open = async (actor, { target = null, caller = [], mode = null, named = fa
 
 console.log("influence: one function fires the modifier hook");
 
-await test("collectModifiers gives the caller's rows first, then the listeners', and never writes through", async () => {
+await test("collectModifiers gives the caller's rows first, then the listeners', and never writes through", () => {
   const caller = [{ label: "the caller's", value: 2 }];
   const a = makeActor("a");
   const rows = collectModifiers({ actor: null, targetActor: a, callerModifiers: caller });
