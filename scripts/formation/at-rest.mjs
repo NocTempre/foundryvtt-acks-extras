@@ -27,6 +27,29 @@ export const AT_REST_FLAG = "atRest";
 /** The `formation` tables the stored figure reads, each a figure of its own name. */
 export const FORMATION_AT_REST_KEYS = Object.freeze(["marchFrontageFeet", "wideFrontageFeet", "rankIntervalFeet", "restInterval"]);
 
+/** The party actors being dissolved after their own delete, by id: the deleted document keeps the figure it stored. */
+/** @type {Map<string, unknown>} */
+const departed = new Map();
+
+/**
+ * Run a formation's dissolve while the party actor just deleted still answers
+ * for it: restoring the member tokens places them by the spacing that actor
+ * stored, as it did before the delete.
+ * @template T
+ * @param {{id?: string | null}} actor the deleted party actor, as `deleteActor` hands it over
+ * @param {() => Promise<T>} run
+ * @returns {Promise<T>}
+ */
+export async function dissolvingDeleted(actor, run) {
+  const id = actor.id ?? "";
+  departed.set(id, actor);
+  try {
+    return await run();
+  } finally {
+    departed.delete(id);
+  }
+}
+
 /**
  * The party actor a record names, or null where it names none or the actor is gone.
  * @param {unknown} formation the formation record, which names its party actor
@@ -35,7 +58,7 @@ export const FORMATION_AT_REST_KEYS = Object.freeze(["marchFrontageFeet", "wideF
 function partyActorOf(formation) {
   const id = isRecord(formation) ? formation["actorId"] : null;
   const actors = /** @type {{get: (id: string) => unknown} | undefined} */ (/** @type {unknown} */ (typeof game === "undefined" ? undefined : game.actors));
-  const actor = typeof id === "string" ? actors?.get(id) : null;
+  const actor = typeof id === "string" ? actors?.get(id) ?? departed.get(id) : null;
   return isRecord(actor) ? actor : null;
 }
 

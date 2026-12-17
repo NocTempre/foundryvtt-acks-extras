@@ -697,7 +697,9 @@ services.register("ruledata-import", {
 registerTable({ id: FORMATION_DOC_ID, tables: { restProse: raw.restProse } }, { priority: PRIORITY.SAMPLE });
 check("a sample alone is not an import", (await applyFormationImport()).assembled.length === 0 && writes.length === 0);
 unregisterTable(FORMATION_DOC_ID);
-globalThis.game = { actors: new Map([["partyStoring", { flags: { "acks-extras": { atRest: { restInterval: 4 } } } }]]) };
+/** @type {{restInterval: number | null}} */
+const storedByParty = { restInterval: 4 };
+globalThis.game = { actors: new Map([["partyStoring", { flags: { "acks-extras": { atRest: storedByParty } } }]]) };
 check("a party that stores no figure reads as no rest owed", restInterval({ actorId: "none" }) === null && restInterval(null) === null);
 eq("nor any carried-body figure", carriedBody(), { stone: null, gearShare: null });
 
@@ -773,7 +775,7 @@ globalThis.game = {
     get: (scope, key) => settings.get(`${scope}.${key}`),
     set: async (scope, key, value) => settings.set(`${scope}.${key}`, foundry.utils.deepClone(value)),
   },
-  actors: new Map([["partyStoring", { flags: { "acks-extras": { atRest: { restInterval: 4 } } } }]]),
+  actors: new Map([["partyStoring", { flags: { "acks-extras": { atRest: storedByParty } } }]]),
   time: { worldTime: 0, advance: async () => {} },
 };
 
@@ -933,7 +935,6 @@ settings.set("acks-extras.formations", {
 });
 
 unregisterTable(FORMATION_DOC_ID);
-const storedByParty = game.actors.get("partyStoring").flags["acks-extras"].atRest;
 storedByParty.restInterval = null;
 await advanceTurns(getFormation(FID), 9);
 check("with no interval imported the clock counts and asks for no rest", clockOf().turnsSinceRest === 9 && !clockOf().winded);

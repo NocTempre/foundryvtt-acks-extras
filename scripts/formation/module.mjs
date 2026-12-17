@@ -130,7 +130,7 @@ import { recordTrail } from "./column-trail.mjs";
 import { installColumnView } from "./column-view.mjs";
 import { carriedLightPoints } from "./column-light.mjs";
 import { LIGHT_SENSE_SETTINGS, syncNightVisionTokens } from "../lib/token-sync.mjs";
-import { atRestChanged } from "./at-rest.mjs";
+import { atRestChanged, dissolvingDeleted } from "./at-rest.mjs";
 // Registers the figure the keeper stores on each party actor for the column and the day.
 import "./party-at-rest-figure.mjs";
 import { SHADOW_FLAG, TRUTH_MOVE_OPTION, clearOrphanShadows } from "./shadow.mjs";
@@ -874,7 +874,7 @@ Hooks.on("deleteActor", (actor) => {
   if (actor.type === PARTY_TYPE) {
     const formation = Object.values(getFormations()).find((f) => f.actorId === actor.id);
     if (!formation) return;
-    dissolveFormation(formation)
+    dissolvingDeleted(actor, () => dissolveFormation(formation))
       .then(() => PartySheet.refreshAll())
       .catch((error) => console.error(`${MODULE_ID} | formation cleanup failed`, error));
     return;

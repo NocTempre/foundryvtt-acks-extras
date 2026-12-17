@@ -36,6 +36,7 @@ export const formationValue = (key) => optTable(FORMATION_DOC, key);
  * the figure has not been imported — the clock then counts turns and asks for
  * no rest, because nothing here knows when one is due. The figure the
  * formation's party actor stores (`at-rest.mjs`), so reading it loads no table.
+ * @param {unknown} formation the formation record, which names its party actor
  */
 export const restInterval = (formation) => atRestFormation(formation, "restInterval");
 
@@ -58,6 +59,7 @@ export function restEnforced() {
  * interval is imported and above zero, and the turns since the last rest have
  * come up to it. The party sheet's warning and the rest prompt both ask it; the
  * prompt adds its own gates (the mode, a fight, a move).
+ * @param {{clock?: {turnsSinceRest?: number}} | null | undefined} formation the formation record, which names its party actor
  */
 export function restDueFor(formation) {
   const interval = restInterval(formation);
