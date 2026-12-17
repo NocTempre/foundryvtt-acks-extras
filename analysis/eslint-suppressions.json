@@ -35766,13 +35766,13 @@
       "count": 6
     },
     "@typescript-eslint/no-unsafe-assignment": {
-      "count": 23
+      "count": 19
     },
     "@typescript-eslint/no-unsafe-call": {
       "count": 11
     },
     "@typescript-eslint/no-unsafe-member-access": {
-      "count": 38
+      "count": 32
     },
     "@typescript-eslint/no-unsafe-return": {
       "count": 6
@@ -35897,16 +35897,16 @@
       "count": 1
     },
     "@typescript-eslint/no-unsafe-argument": {
-      "count": 128
+      "count": 127
     },
     "@typescript-eslint/no-unsafe-assignment": {
-      "count": 81
+      "count": 79
     },
     "@typescript-eslint/no-unsafe-call": {
-      "count": 49
+      "count": 47
     },
     "@typescript-eslint/no-unsafe-member-access": {
-      "count": 582
+      "count": 571
     },
     "@typescript-eslint/no-unsafe-return": {
       "count": 15
@@ -36288,55 +36288,34 @@
   },
   "tools/importer/register-rules.mjs": {
     "@stylistic/max-statements-per-line": {
-      "count": 4
+      "count": 3
     },
     "@typescript-eslint/no-confusing-void-expression": {
       "count": 1
     },
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 11
-    },
     "@typescript-eslint/no-unsafe-argument": {
-      "count": 64
+      "count": 44
     },
     "@typescript-eslint/no-unsafe-assignment": {
-      "count": 100
+      "count": 36
     },
     "@typescript-eslint/no-unsafe-call": {
-      "count": 65
+      "count": 23
     },
     "@typescript-eslint/no-unsafe-member-access": {
-      "count": 597
+      "count": 132
     },
     "@typescript-eslint/no-unsafe-return": {
-      "count": 20
-    },
-    "@typescript-eslint/prefer-optional-chain": {
-      "count": 2
+      "count": 15
     },
     "@typescript-eslint/restrict-plus-operands": {
-      "count": 20
-    },
-    "complexity": {
-      "count": 11
-    },
-    "consistent-return": {
       "count": 1
-    },
-    "max-depth": {
-      "count": 9
     },
     "max-params": {
       "count": 1
     },
-    "max-statements": {
-      "count": 3
-    },
     "no-magic-numbers": {
       "count": 5
-    },
-    "no-void": {
-      "count": 3
     },
     "prefer-named-capture-group": {
       "count": 4
@@ -38294,22 +38273,22 @@
   },
   "tools/importer/test-le-cookbook.mjs": {
     "@typescript-eslint/no-unsafe-argument": {
-      "count": 61
+      "count": 19
     },
     "@typescript-eslint/no-unsafe-assignment": {
-      "count": 29
+      "count": 18
     },
     "@typescript-eslint/no-unsafe-call": {
-      "count": 6
+      "count": 4
     },
     "@typescript-eslint/no-unsafe-member-access": {
-      "count": 247
+      "count": 73
     },
     "@typescript-eslint/no-unsafe-return": {
-      "count": 12
+      "count": 3
     },
     "@typescript-eslint/restrict-plus-operands": {
-      "count": 16
+      "count": 4
     },
     "prefer-named-capture-group": {
       "count": 1
@@ -39128,7 +39107,7 @@
       "count": 3
     },
     "@typescript-eslint/no-unsafe-argument": {
-      "count": 12
+      "count": 3
     },
     "@typescript-eslint/no-unsafe-assignment": {
       "count": 31
@@ -39137,7 +39116,7 @@
       "count": 9
     },
     "@typescript-eslint/no-unsafe-member-access": {
-      "count": 17
+      "count": 16
     },
     "@typescript-eslint/no-unsafe-return": {
       "count": 2
