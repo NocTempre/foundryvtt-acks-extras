@@ -78,7 +78,10 @@ function figures() {
   return isRecord(stored) ? stored : {};
 }
 
-/** @param {unknown} value @returns {number | null} the value where it is a number, else null */
+/**
+ * @param {unknown} value
+ * @returns {number | null} the value where it is a number, else null
+ */
 const numberOrNull = (value) => (typeof value === "number" ? value : null);
 
 /**

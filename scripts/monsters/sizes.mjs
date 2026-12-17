@@ -68,7 +68,6 @@ export const HEIGHT_ROW = "height";
 /** The tables a token's size reads: the frontage cells and the square's worth in feet. */
 export const SIZING_TABLES = Object.freeze([SIZE_TABLE, SQUARE_TABLE]);
 
-
 const PAIR = /(\d+(?:\.\d+)?)\s*[×x]\s*(\d+(?:\.\d+)?)/i;
 const FRACTION = /(\d+)\s*\/\s*(\d+)/;
 const FIGURE = /\d+(?:\.\d+)?/;

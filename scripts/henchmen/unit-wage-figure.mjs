@@ -27,6 +27,11 @@ import { importedKits } from "../monsters/kits.mjs";
 import { importedOrganisation } from "../monsters/organisation.mjs";
 import { henchmenSets } from "./rules.mjs";
 
+/**
+ * What a stack's wage reads of a stack: its service kind and the label of its template.
+ * @typedef {{service?: {type?: string, veteran?: boolean, special?: string | null} | null, template?: {label?: string} | null}} WageStack
+ */
+
 /** The beastman tables a stack's wage falls back on, as `troopWage` takes them, with the pages the row's tip names. */
 export const unitWageTables = () => {
   const kits = importedKits();
@@ -46,6 +51,11 @@ export const unitWageTables = () => {
  * their own figure alone (`serviceFigures`): one not read bills nothing, never the
  * regular wage in its place. `read` hands the beastman tables, read once for the
  * whole bill.
+ */
+/**
+ * @param {WageStack} stack
+ * @param {() => {troops?: object[], figures?: object, cite?: string | null, eliteCite?: string | null}} read
+ * @returns {{each: number | null, base?: number | null, extra?: number | null, cite?: string | null, eliteCite?: string | null}}
  */
 export function bodyWageFigure(stack, read) {
   const type = stack.service?.type;
@@ -89,12 +99,15 @@ export function stackEach(card, stack, read = unitWageTables) {
 const hiredCard = (card) =>
   Boolean(card.system?.unit?.employerUuid) || groupAncestors(card).some((uuid) => Boolean(fromUuidSync(uuid)?.system?.unit?.employerUuid));
 
+/** The version the stored figure is at: the figure keeper recomputes a card stored at an older one. */
+const WAGE_FIGURE_VERSION = 3;
+
 /** The stacks' wage figure; see the file header. */
 class UnitWageFigure extends StoredFigure {
   id = "unitWage";
 
   /** Raised so the first `ready` of a world updated to this figure stores it on the cards it holds. */
-  version = 3;
+  version = WAGE_FIGURE_VERSION;
 
   /** The mercenary grid, the human troop rows and their elite figures, and the beastman troops and elite addition. */
   tables = { wages: ["mercenaryWages", "veteranShare", "eliteTroops", "eliteMarines", "commonGear"], monsters: ["beastmanTroops", "beastmanOrganisation"] };
