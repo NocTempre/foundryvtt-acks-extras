@@ -7,7 +7,7 @@
  * the same way when it writes.
  */
 import { MODULE_ID } from "../../lib/constants.mjs";
-import { ITEM_TYPE, slug, selectionVocabFor, matchSelectionKey } from "../../lib/vocab.mjs";
+import { ITEM_TYPE, slug, selectionVocabFor, matchSelectionKey, SELECTION_VOCAB_SET } from "../../lib/vocab.mjs";
 import { libraryHeld, libraryDocsWhere } from "../../lib/library.mjs";
 import { classByPrintedName, templatePartOf } from "../../classes/registry.mjs";
 import { CLASS_TYPE } from "../../classes/constants.mjs";
@@ -103,13 +103,14 @@ export const classUnbound = (cls, bound) => !cls || Boolean(cls.system?.isStub) 
 
 /**
  * Load what `matchClass`, `matchAbility` and `matchSpell` read, by type off the
- * shelves' indexes: the classes, ability definitions and spells. They read the
- * documents held, so a preview or an import awaits this first.
+ * shelves' indexes: the classes, ability definitions and spells, and the open
+ * families' pick lists. They read the documents held, so a preview or an import
+ * awaits this first.
  * @returns {Promise<void>}
  */
 export async function matchReady() {
   const wanted = new Set([CLASS_TYPE, ITEM_TYPE.ability, ITEM_TYPE.spell]);
-  await libraryDocsWhere("Item", (row) => wanted.has(row.type));
+  await Promise.all([libraryDocsWhere("Item", (row) => wanted.has(row.type)), SELECTION_VOCAB_SET.load()]);
 }
 
 /** The library's own definitions of a type held now — never a class's copy of one. */

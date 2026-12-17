@@ -24,7 +24,7 @@ import { templateSelection, setActorPath, actorPaths } from "./paths.mjs";
 import { awardKey, choiceLists, grantAbility, grantAdventuring, offeredProficiencyType, rankedCopies, refOf } from "./grants.mjs";
 import { isOffer, mintPendingChoices } from "./pending-choices.mjs";
 import { grantLanguages } from "./languages.mjs";
-import { ACTOR_TYPE, ITEM_TYPE, slug } from "../lib/vocab.mjs";
+import { ACTOR_TYPE, ITEM_TYPE, SELECTION_VOCAB_SET, slug } from "../lib/vocab.mjs";
 import { coinTemplate, creditCoin, ownCoin } from "../lib/money.mjs";
 import { bundleSizeOf, stackCountOf } from "../lib/item-model.mjs";
 import { resolveBase, templateItemName, buildGearData, expandTemplate, applyShortfall } from "./template-packages.mjs";
@@ -141,6 +141,7 @@ async function grantRanked(actor, entry, report) {
     report.unresolved.push(entry.name || entry.ref);
     return;
   }
+  await SELECTION_VOCAB_SET.load();
   const copies = rankedCopies(source, { rank: entry.rank, selection: entry.selection });
   await actor.createEmbeddedDocuments("Item", copies);
   report.granted.push(copies.length > 1 ? `${copies[0].name} ×${copies.length}` : copies[0].name);

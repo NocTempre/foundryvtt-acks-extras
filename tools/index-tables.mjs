@@ -22,6 +22,7 @@ import "../scripts/lib/magic-item-codecs.mjs";
 import "../scripts/lib/people-codecs.mjs";
 import "../scripts/lib/treasure-codecs.mjs";
 import "../scripts/lib/wound-codecs.mjs";
+import { SELECTION_VOCAB_SET } from "../scripts/lib/vocab.mjs";
 import { tableCatalog } from "../scripts/lib/rules/catalog.mjs";
 import { codecFor, codecKeysOf } from "../scripts/lib/table-codecs.mjs";
 import location from "../scripts/location/rule-sets.mjs";
@@ -32,13 +33,13 @@ import vehicles from "../scripts/vehicles/rule-sets.mjs";
 
 /** @typedef {{shape?: string, book?: string, printedPage?: number}} Extraction one table's extraction entry */
 /** @typedef {{source?: {book?: string, pages?: string}, tables?: Record<string, Extraction>}} DocExtraction */
-/** @typedef {Record<string, {docs?: string[]}>} SetsFile a feature's `rule-sets.mjs` default export */
+/** @typedef {Record<string, {docs?: readonly string[]}>} SetsFile a feature's `rule-sets.mjs` default export */
 
 /**
  * Every feature's sets: a feature that adds a `rule-sets.mjs` is added here.
  * @type {[string, SetsFile][]}
  */
-const FEATURE_SETS = [["battlemap", battlemap], ["character-sheet", characterSheet], ["classes", classes], ["equipment", equipmentSets], ["formation", formation], ["henchmen", henchmen], ["influence", influence], ["location", location], ["magic-items", magicItems], ["markets", markets], ["treasure", treasure], ["vehicles", vehicles]];
+const FEATURE_SETS = [["battlemap", battlemap], ["character-sheet", characterSheet], ["classes", classes], ["equipment", equipmentSets], ["formation", formation], ["henchmen", henchmen], ["influence", influence], ["lib", { selectionVocab: SELECTION_VOCAB_SET }], ["location", location], ["magic-items", magicItems], ["markets", markets], ["treasure", treasure], ["vehicles", vehicles]];
 
 /**
  * The feature sets that name the document: `<feature>/<set>`.

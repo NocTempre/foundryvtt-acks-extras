@@ -40,7 +40,7 @@
 import { MODULE_ID, LANG_PREFIX, FLAG_TEMPLATE_PART, FLAG_TEMPLATE_ROLES } from "./constants.mjs";
 import { findByRef, refName, refsReady, templatePartOf as partOf } from "./registry.mjs";
 import { rankedCopies, refOf } from "./grants.mjs";
-import { ITEM_TYPE, nameVariants, singularsOf } from "../lib/vocab.mjs";
+import { ITEM_TYPE, SELECTION_VOCAB_SET, nameVariants, singularsOf } from "../lib/vocab.mjs";
 import { libraryItems, libraryDocs, libraryPacks, loadLibrary, loadIds, cookbookId, isLibraryPack, lineOfPack, openPacks } from "../lib/library.mjs";
 import { ensureLibraryPack, ensureFolderIn } from "../lib/library-target.mjs";
 import { equipmentClass, isUnidentifiedWeapon } from "../equipment/profiles.mjs";
@@ -914,7 +914,7 @@ export async function materializeTemplates(
 ) {
   const report = { created: [], relinked: [], skippedEdited: [], unresolved: [], unidentified: [], tableLeft: false };
   if (!canBuildTemplates(classItem, { pack, tablePack }) || !classItem?.system?.templates?.length) return report;
-  await loadLibrary(PACKAGE_SHELVES);
+  await Promise.all([loadLibrary(PACKAGE_SHELVES), SELECTION_VOCAB_SET.load()]);
   // A class row in a compendium builds its package on that same shelf. See
   // docs/classes/DECISIONS.md, "a class row in a compendium still builds its package".
   const classKey = classItem.system.key || fold(classItem.name);

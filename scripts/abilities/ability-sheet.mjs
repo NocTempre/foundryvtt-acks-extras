@@ -15,7 +15,7 @@ import AbilityExtras, { storedSelections } from "./ability-extras.mjs";
 import { keyOf, rollsOf, scalesFor, measures, throwText, throwOutcome, labelOf, citeOf, autoText } from "./ability-rolls.mjs";
 import { ladderRungs, classByKey, effectiveLevel } from "../classes/registry.mjs";
 import { printedFrequencyText } from "../lib/magic-vocab.mjs";
-import { PROGRESSION_CLASSES, levelFactorLabel, nameWithSelections, capabilityForId, isCapabilityToken } from "../lib/vocab.mjs";
+import { PROGRESSION_CLASSES, levelFactorLabel, loadOpenVocab, nameWithSelections, capabilityForId, isCapabilityToken } from "../lib/vocab.mjs";
 import { docOf, elementOf, unset } from "../lib/util.mjs";
 import { keyboardTabs } from "../lib/tab-keys.mjs";
 import { modifierDisposition, isUnverified } from "../lib/typed-modifiers.mjs";
@@ -448,6 +448,7 @@ export function createAbilitySheet(Base) {
       // read by consumers at use (`selectionsOf`), and seeding the form from it
       // would save it back as a pick.
       const picks = storedSelections(this.item);
+      await loadOpenVocab(this.item);
       const vocab = V.selectionVocabFor?.(this.item, extras.category) ?? null;
       const matched = new Set();
       context.selectionOptions = vocab

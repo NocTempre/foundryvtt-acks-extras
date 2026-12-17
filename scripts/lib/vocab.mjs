@@ -17,6 +17,7 @@
 
 // Pure modules only, so this file stays Node-importable.
 import { expectTables, getDoc, hasDoc, inHand, optOrigin } from "./tables.mjs";
+import { RuleSet } from "./rules/rule-set.mjs";
 import { storedWorldFigure } from "./rules/world-figure.mjs";
 import { cookbookId } from "./library.mjs";
 import { foldName } from "./name-match.mjs";
@@ -666,27 +667,36 @@ export const SELECTION_VOCAB_BY_ABILITY = {
 export const isOpenVocab = (vocab) => vocab?.["open"] === true;
 
 /**
- * The ruledata document where a world's own entries for the open families
- * arrive: one table per ability slug, each `{key: {label, aliases}}`, through
- * the layered ruledata registry:
- *
- *   registerTable({ id: "acks.selectionVocab", tables: {
- *     profession: { myKey: { label: "…as the book prints it" } },
- *   }}, { priority: PRIORITY.WORLD });
- *
- * Nothing is required, so it is not declared through `expectTables`.
+ * The rules document where a world's own entries for the open families arrive:
+ * one table per ability slug, each `{key: {label}}`, read from the rules
+ * compendium (`rules/catalog/acks.selectionVocab.mjs`). Nothing is required, so
+ * it is not declared through `expectTables`.
  */
 export const SELECTION_VOCAB_DOC = "acks.selectionVocab";
 
+/** The set an open family's reader awaits: the ability sheet as it opens, and the writers that fold a pick, load it at their entries. */
+export const SELECTION_VOCAB_SET = RuleSet.of([SELECTION_VOCAB_DOC], "selectionVocab");
+
 /**
- * A world's registered entries for one open family, or null.
+ * A world's registered entries for one open family, or null: also null while
+ * the document is not in hand, so a read at rest never reaches a pending table.
  * @param {string} family an `abilitySlug`
  * @returns {Vocabulary | null}
  */
 function registeredVocab(family) {
-  if (!family || !hasDoc(SELECTION_VOCAB_DOC)) return null;
+  if (!family || !inHand(SELECTION_VOCAB_DOC) || !hasDoc(SELECTION_VOCAB_DOC)) return null;
   const entries = getDoc(SELECTION_VOCAB_DOC).tables?.[family];
   return entries && typeof entries === "object" ? /** @type {Vocabulary} */ (entries) : null;
+}
+
+/**
+ * Loads the selection vocabulary document where the ability's family is an open one, so the read that follows sees its entries; a closed family loads nothing.
+ * @param {unknown} item the ability, as a sheet holds it: a document or an index row
+ * @returns {Promise<void>}
+ */
+export async function loadOpenVocab(item) {
+  if (!isRecord(item)) return;
+  if (isOpenVocab(/** @type {Record<string, Vocabulary | undefined>} */ (SELECTION_VOCAB_BY_ABILITY)[abilitySlug(item)])) await SELECTION_VOCAB_SET.load();
 }
 
 /** @type {Map<string, () => Vocabulary | null | undefined>} The vocabulary providers, `{ abilitySlug → () => vocabulary }`. */
