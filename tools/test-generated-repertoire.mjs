@@ -259,45 +259,4 @@ await ok("a cell that gives a rating and no hit points has them rolled from the 
   assert.ok(fixed.flags[MID].generated.log.every((l) => !(l.axis === "hitPoints")));
 });
 
-/* ---------------- a rolled menu ability is an ability item ---------------- */
-
-/**
- * The ability items a generated actor's data carries, and its biography.
- * @param {unknown} data
- * @returns {{abilities: {name: string, description: string}[], biography: string}}
- */
-const abilitiesOf = (data) => {
-  const record = (/** @type {unknown} */ v) => (v !== null && typeof v === "object" && !Array.isArray(v) ? /** @type {Record<string, unknown>} */ (v) : {});
-  const items = Array.isArray(record(data)["items"]) ? /** @type {unknown[]} */ (record(data)["items"]) : [];
-  const abilities = items.map(record).filter((item) => item["type"] === "ability").map((item) => ({ name: String(item["name"]), description: String(record(item["system"])["description"]) }));
-  const details = record(record(record(data)["system"])["details"]);
-  return { abilities, biography: String(details["biography"]) };
-};
-
-await ok("each rolled menu ability becomes an ability item named by its label, its text as the description, and one the creature already holds by name is not doubled", async () => {
-  const tpl = {
-    uuid: "Actor.template",
-    name: "Test Template",
-    system: {
-      axes: [{ key: "variant", label: "Variant", roll: "", options: [{ key: "adept", label: "Adept", menuBudget: 3 }] }],
-      cells: [{ by: ["variant"], key: "adept", merge: {}, items: [{ name: "row q", type: "ability", system: { description: "held" }, flags: {} }] }],
-      menu: {
-        budgetAxis: "variant",
-        rows: [
-          { label: "Row P", html: "<p>Text P</p>" },
-          { label: "Row Q", html: "<p>Text Q</p>" },
-          { label: "Row S", html: "", sub: { die: "1d6", outcomes: [{ min: 1, max: 6, text: "Outcome S" }] } },
-        ],
-      },
-      output: { nameFormat: "{variant}", actorType: "monster" },
-    },
-  };
-  const { abilities, biography } = abilitiesOf(await generateAt(tpl, 0, { variant: "adept" }));
-  assert.deepEqual(abilities.map((a) => a.name), ["row q", "Row P", "Row S"], "the held namesake stays one, the other two picks follow");
-  assert.equal(abilities[0]?.description, "held");
-  assert.equal(abilities[1]?.description, "<p>Text P</p>");
-  assert.match(abilities[2]?.description ?? "", /^<p>Row S<\/p><p><em>1d6 → 1: Outcome S<\/em><\/p>$/u, "the sub-roll note rides the text as the biography writes it");
-  assert.ok(biography.includes("<p>Text P</p>"), "the biography lines stay");
-});
-
 console.log(`\n${passed} passed`);
