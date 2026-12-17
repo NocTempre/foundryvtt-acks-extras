@@ -383,7 +383,11 @@ ok("an answer is kept only when the roller accepts it", () => {
     let offerFlag = { die: "2d4" };
     const message = { getFlag: (_m, k) => (k === OFFER_FLAG ? offerFlag : null), setFlag: (_m, _k, v) => Promise.resolve(restamped.push(v)) };
 
-    /** The card drawn for a message flag, as the chat log renders it. */
+    /**
+     * The card drawn for a message flag, as the chat log renders it.
+     * @param {{die: string, worldDie?: string} | null} flag
+     * @param {object} [card]
+     */
     const drawCard = (flag, card = message) => {
       offerFlag = flag;
       const made = dom();
