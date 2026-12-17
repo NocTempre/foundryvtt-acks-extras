@@ -7,6 +7,7 @@
  */
 import { encToWeight6 } from "./weapon-tables.mjs";
 import { MODULE_ID, DEFAULT_IMG } from "./constants.mjs";
+import { sourceStamp } from "../lib/source-stamp.mjs";
 import { bookText } from "./prose.mjs";
 
 /** The armour table's extraction: its page, the columns a fitting row has and its column geometry. */
@@ -86,7 +87,7 @@ export function bindArmorRow(row, id, cite) {
     img: row.type === "shield" ? DEFAULT_IMG.SHIELD : DEFAULT_IMG.ARMOR,
     system,
     flags: {
-      [MODULE_ID]: { cookbook: { id, cite }, minted: true, armor: armorFlag },
+      [MODULE_ID]: { cookbook: sourceStamp({ id, cite }, { run: false, require: ["id", "cite"] }), minted: true, armor: armorFlag },
     },
   };
 }

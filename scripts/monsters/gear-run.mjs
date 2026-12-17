@@ -20,6 +20,7 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 import { matchKinds } from "../lib/actor-read.mjs";
+import { sourceStamp } from "../lib/source-stamp.mjs";
 import { MONSTER_TYPES } from "./config.mjs";
 import { DEFAULT_IMG } from "../importer/constants.mjs";
 
@@ -67,7 +68,7 @@ function itemData(row, kind, rowData, activation = { kind, state: { active: fals
     system: { description: "", subtype: "item", quantity: 1, cost: 0, weight: 0, weight6: 0 },
     flags: {
       [MODULE_ID]: {
-        cookbook: { id: `organisation.gear.${row.key}`, cite: row.cite ?? "" },
+        cookbook: sourceStamp({ id: `organisation.gear.${row.key}`, cite: row.cite ?? "" }, { require: ["id", "cite"] }),
         itemRun: { activation, rows: [rowData] },
       },
     },

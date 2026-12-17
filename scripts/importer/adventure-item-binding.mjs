@@ -15,6 +15,7 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 import { WEAR_SLOTS } from "../lib/vocab.mjs";
+import { sourceStamp } from "../lib/source-stamp.mjs";
 import { grantChanges } from "../equipment/grant-changes.mjs";
 
 /** A clause that says the item is worn, wrapped, tied or fastened on a body. */
@@ -156,7 +157,7 @@ export function adventureItemEffects(node, { id, name, img }) {
       transfer: true,
       disabled: false,
       changes,
-      flags: { [MODULE_ID]: { cookbook: { id }, ...(condition ? { condition } : {}) } },
+      flags: { [MODULE_ID]: { cookbook: sourceStamp({ id }, { require: ["id"] }), ...(condition ? { condition } : {}) } },
     });
   }
   return out;

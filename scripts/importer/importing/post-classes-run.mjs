@@ -32,6 +32,7 @@ import { abilityIcon } from "./abilities.mjs";
 import { COMMUNITY_EDITION, communityClass } from "./post-classes.mjs";
 import { clergyClass, mintedSpell } from "./post-clergy.mjs";
 import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
+import { sourceStamp } from "../../lib/source-stamp.mjs";
 import { rowsSettled } from "../../equipment/weapon-rows.mjs";
 
 /** The System Compatibility Guide's row for a spell's name, or null. */
@@ -243,7 +244,7 @@ export async function importCommunityClasses({ quiet = false } = {}) {
           system: { description: power.description, proficiencytype: "class" },
           flags: {
             [MODULE_ID]: {
-              cookbook: { id: power.ref, book: ARB_SOURCE, cite: power.cite, url: power.url },
+              cookbook: sourceStamp({ id: power.ref, book: ARB_SOURCE, cite: power.cite, url: power.url }, { run: false, require: ["id", "book", "cite"] }),
               minted: true,
               extras: { category: "classPower", general: false, repeatable: false, deprecated: false, unaudited: true, effectsFrom: "scan", effects: [], rolls: [] },
             },

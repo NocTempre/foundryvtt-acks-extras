@@ -85,13 +85,6 @@ export function stampForEntry(found, extra) {
   return sourceStamp(Object.assign(fields, rest), { run: false, require: ["id", "cite"] });
 }
 
-/**
- * The `book` half of a content row's stamp, present only when the entry names
- * one: what `stampForEntry` adds, for the one writer (`bindClass`) whose
- * stamp literal waits on its importer ratchet row.
- */
-export const bookStamp = (book) => (book ? { book: String(book) } : {});
-
 /** The line a document being created belongs to, read off the flag it carries. */
 export const lineOfData = (data) => {
   const flag = data?.flags?.[MODULE_ID]?.cookbook;

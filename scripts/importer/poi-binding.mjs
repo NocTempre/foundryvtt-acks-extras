@@ -27,6 +27,7 @@ import { MODULE_ID } from "./constants.mjs";
 import { LOCATION_TYPE, isPlaceRole } from "../location/constants.mjs";
 import { creatureKeys } from "../lib/vocab.mjs";
 import { LAIR_KEY, lairData } from "../lib/lair-logic.mjs";
+import { sourceStamp } from "../lib/source-stamp.mjs";
 import { hash36 } from "./printed-name.mjs";
 import { marketEntryId } from "./market-profile-binding.mjs";
 
@@ -89,7 +90,7 @@ export function districtPlaceData({ book, bookLabel = "", district, parentUuid =
     system: { region: bookLabel, notes: "", parentUuid },
     flags: {
       [MODULE_ID]: {
-        cookbook: { id: districtPlaceId(book, district), book, kind: "kind.location" },
+        cookbook: sourceStamp({ id: districtPlaceId(book, district), book, kind: "kind.location" }, { run: false, require: ["id", "book", "kind"] }),
       },
     },
   };
@@ -126,7 +127,7 @@ export function regionPlaceData({ book, bookLabel = "", folderId = null }) {
     system: { region: bookLabel, notes: "", parentUuid: "" },
     flags: {
       [MODULE_ID]: {
-        cookbook: { id: regionPlaceId(book), book, kind: "kind.location" },
+        cookbook: sourceStamp({ id: regionPlaceId(book), book, kind: "kind.location" }, { run: false, require: ["id", "book", "kind"] }),
       },
     },
   };
@@ -151,7 +152,7 @@ export function adventurePlaceData({ book, bookLabel, folderId = null }) {
     flags: {
       [MODULE_ID]: {
         ose: { kind: "adventure", sourceId: book, sourceLabel: bookLabel, origin: "page" },
-        cookbook: { id: adventurePlaceId(book), book, kind: "kind.oseAdventure" },
+        cookbook: sourceStamp({ id: adventurePlaceId(book), book, kind: "kind.oseAdventure" }, { run: false, require: ["id", "book", "kind"] }),
       },
     },
   };
@@ -226,7 +227,7 @@ export function poiLocationData({
     },
     flags: {
       [MODULE_ID]: {
-        cookbook: { id: entryId, book, kind: "kind.location", printed: name },
+        cookbook: sourceStamp({ id: entryId, book, kind: "kind.location", printed: name }, { run: false, require: ["id", "book", "kind"] }),
         ...(lairOf ? { [LAIR_KEY]: lairData(lairOf) } : {}),
       },
     },

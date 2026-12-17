@@ -179,7 +179,7 @@ async function importBook({ bookId, entries, rows }, counts, bar) {
     const taken = above && reads.has(above.id) ? promotedFrom(above.id, above.key, reads.get(above.id).read, domainLabel) : null;
     const liege = above ? await held(above.id) : null;
     let built = domainRecordData({
-      entryId: id, book: bookId, bookLabel: bookLabel(bookId), name: placeName(printedNameOf(node, e.name)), placeLabel: placeName(printedNameOf(node, "")),
+      entryId: id, book: bookId, name: placeName(printedNameOf(node, e.name)), placeLabel: placeName(printedNameOf(node, "")),
       read, gmNotes: entryText(node, id, e.cite), place, rulerUuid: ruler?.uuid ?? "",
       // A repair never writes the link: the reconcile owns it.
       parentUuid: rewriting ? "" : liege?.uuid ?? "", folderId: existing ? null : await folderId(), linked, taken,

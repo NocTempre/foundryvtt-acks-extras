@@ -28,6 +28,7 @@
 import { CLASS_TYPE } from "../../classes/constants.mjs";
 import { trainingIsBlank } from "../../classes/training-logic.mjs";
 import { MODULE_ID } from "../constants.mjs";
+import { sourceStamp } from "../../lib/source-stamp.mjs";
 import { foldLabel, printKey } from "../printed-name.mjs";
 import { bookText } from "../prose.mjs";
 import { mintSpell, resolveSpellName, wordsApart } from "../../magic/spell-names.mjs";
@@ -194,7 +195,7 @@ export function clergyClass({ row, records, slug, world }) {
     ...(trainingIsBlank(training) ? {} : { effects: [world.trainingEffect(printed, training)] }),
     flags: {
       [MODULE_ID]: {
-        cookbook: { id, book: ARB_SOURCE, cite, edition: COMMUNITY_EDITION, ...(credit ? { url: credit.url } : {}) },
+        cookbook: sourceStamp({ id, book: ARB_SOURCE, cite, edition: COMMUNITY_EDITION, ...(credit ? { url: credit.url } : {}) }, { run: false, require: ["id", "book", "cite"] }),
         ...(base.flags?.[MODULE_ID]?.tongues ? { tongues: base.flags[MODULE_ID].tongues } : {}),
         minted: true,
       },
@@ -254,7 +255,7 @@ export function mintedSpell({ mint, base, slug, creature = () => null, notes = [
     system,
     flags: {
       [MODULE_ID]: {
-        cookbook: { id: mint.ref, book: ARB_SOURCE, cite, ...(credit ? { url: credit.url } : {}), ...(base ? { follows: base.ref } : {}) },
+        cookbook: sourceStamp({ id: mint.ref, book: ARB_SOURCE, cite, ...(credit ? { url: credit.url } : {}), ...(base ? { follows: base.ref } : {}) }, { run: false, require: ["id", "book", "cite"] }),
         [FLAG_SPELL]: extras,
         minted: true,
       },

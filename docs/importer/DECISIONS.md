@@ -5379,3 +5379,7 @@ New evidence: a census of the reference, where the 38 weapon documents (34 weapo
 **Rejected.** The name list as the module's words; a `names` injection parameter for tests.
 
 **Cost.** An abbreviation the reference does not print for small size is unkeyed, so it reads no size. The sixth sub-header names no core category, as before: 10 of the 34 weapon documents get no `system.category`, on the base and on the tip alike.
+
+## 2026-12-17 — Every document stamp is built by sourceStamp, and the stamp gate allows no literal
+
+Every stamp the importer writes comes from `sourceStamp` or `stampForEntry`, so `check-source-stamp.mjs` refuses any literal carrying `id` and the baseline's `ids` is gone; `claimBook` sits on `acksExtras.importer` (U037 left the ratchet stranded, not finished, so `module.mjs` holds no row against it), `bindClass` builds its book through `stampForEntry` and `bookStamp` is deleted, a repaired race, an imported language and a JJ race carry `run`, a JJ race carries its `book` from the page its ladder cites, and `domainRecordData` takes no `bookLabel`; the cost is that a writer not yet complete passes `require` narrowed to the keys it writes, and `kit.cite` stays on the kit suit as a Judge's input until a design board rules on it.

@@ -30,6 +30,7 @@ import {
 } from "./target.mjs";
 import { abilityIcon } from "./abilities.mjs";
 import { weaponBaseDamage } from "../../lib/damage-type.mjs";
+import { sourceStamp } from "../../lib/source-stamp.mjs";
 import { listed, pressedNode, repairFromPress } from "./entry-import.mjs";
 import * as vehicleRecords from "../transforms/vehicle-records.mjs";
 import * as equipmentRecords from "../transforms/equipment-records.mjs";
@@ -878,7 +879,7 @@ export function pricedDoc(row, id, cite) {
       ...(row.cost != null ? { cost: unitCost(row.cost, count) } : {}),
       ...(row.weight6 != null ? { weight6: unitWeight6(row.weight6, count) } : {}),
     },
-    flags: { [MODULE_ID]: { cookbook: { id, cite }, minted: true } },
+    flags: { [MODULE_ID]: { cookbook: sourceStamp({ id, cite }, { run: false, require: ["id", "cite"] }), minted: true } },
   };
   if (row.capacity != null) withCapacity(doc, row.capacity);
   // Its own label is the page's statement of how long a unit lasts, whether or not the row carries it read.

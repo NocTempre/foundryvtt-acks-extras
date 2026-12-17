@@ -39,6 +39,7 @@ import { warmSpellPacks } from "../../classes/grants.mjs";
 import { classDocuments } from "../../classes/registry.mjs";
 import { TEMPLATE_TYPE } from "../../lib/constants.mjs";
 import { data, ctx, cookbookEntry, bookOf, diceOf, capitalize, intFrom } from "./state.mjs";
+import { sourceStamp } from "../../lib/source-stamp.mjs";
 import { verifyDoc } from "../book-handle.mjs";
 import { isRewriting, rewriteScope, createDoc, importedActorsOfType, primaryTypeOf, sysObject } from "./target.mjs";
 import { owePictures, oweEntry, pictureOwed } from "./read.mjs";
@@ -567,7 +568,7 @@ function creatureOption({ key, label, name, art = "", system, items, flags, extr
       ...(flags ?? {}),
       [MODULE_ID]: {
         ...((flags ?? {})[MODULE_ID] ?? {}),
-        cookbook: { id, cite, ...recipeReadStamp(recipe) },
+        cookbook: sourceStamp({ id, cite, ...recipeReadStamp(recipe) }, { run: false, require: ["id", "cite"] }),
         ...(extras ? { extras } : {}),
       },
     },
@@ -642,7 +643,7 @@ export async function mintLeaderTemplate({ id, found, node, bound, extras, recip
     const held = (await importedActorsOfType(TEMPLATE_TYPE)).find((a) => a.getFlag(MODULE_ID, "cookbook")?.id === templateId);
     if (held) {
       // The build's axes are written whole, each option's recipe merged by origin first.
-      const build = { type: TEMPLATE_TYPE, name: label, system, flags: { [MODULE_ID]: { cookbook: { id: templateId, cite: found.entry.cite, leadersOf: id } } } };
+      const build = { type: TEMPLATE_TYPE, name: label, system, flags: { [MODULE_ID]: { cookbook: sourceStamp({ id: templateId, cite: found.entry.cite, leadersOf: id }, { run: false, require: ["id", "cite"] }) } } };
       const plan = await repairWrite(held, build, { ...actorPolicy(build), name: true }, repair);
       if (plan?.refused) throw new Error(`the held template refused the write (${plan.refused})`);
       if (!plan?.deferred) await stampPlay(held);
@@ -654,7 +655,7 @@ export async function mintLeaderTemplate({ id, found, node, bound, extras, recip
       folder,
       ...(img ? { img } : {}),
       system,
-      flags: { [MODULE_ID]: { cookbook: { id: templateId, cite: found.entry.cite, leadersOf: id } } },
+      flags: { [MODULE_ID]: { cookbook: sourceStamp({ id: templateId, cite: found.entry.cite, leadersOf: id }, { run: false, require: ["id", "cite"] }) } },
     });
     await stampPlay(made);
     return made;
@@ -994,7 +995,7 @@ export async function importFamily(bookId, famId, folderId) {
       const exFam = existing.getFlag(MODULE_ID, "cookbook")?.id ?? "";
       const rename =
         CORE_BOOKS.has(bookId) && !CORE_BOOKS.has(exFam.split(".")[0] ?? "")
-          ? { name: fam.name, [`flags.${MODULE_ID}.cookbook`]: { id: famId, cite: fam.cite } }
+          ? { name: fam.name, [`flags.${MODULE_ID}.cookbook`]: sourceStamp({ id: famId, cite: fam.cite }, { require: ["id", "cite"] }) }
           : {};
       if (added.length || Object.keys(rename).length) {
         vAxis.options.push(...added);
@@ -1037,7 +1038,7 @@ export async function importFamily(bookId, famId, folderId) {
       cells,
       ...(lore ? { details: { biography: lore } } : {}),
     },
-    flags: { [MODULE_ID]: { cookbook: { id: famId, cite: fam.cite }, ...(familyPlate ? { plate: familyPlate } : {}) } },
+    flags: { [MODULE_ID]: { cookbook: sourceStamp({ id: famId, cite: fam.cite }, { run: false, require: ["id", "cite"] }), ...(familyPlate ? { plate: familyPlate } : {}) } },
   });
   if (!actor) {
     notifyFault("warn", `${MODULE_ID} | ${fam.name}: the system rejected the family template — skipped (see console).`);
@@ -1226,7 +1227,7 @@ export async function importTemplate(bookId, id, folderId) {
       menu,
       details: { biography: entryText(node, id, cite) },
     },
-    flags: { [MODULE_ID]: { cookbook: { id, cite } } },
+    flags: { [MODULE_ID]: { cookbook: sourceStamp({ id, cite }, { run: false, require: ["id", "cite"] }) } },
   });
   if (!actor) {
     notifyFault("warn", `${MODULE_ID} | ${found.entry.name}: the system rejected the template — skipped (see console).`);
@@ -1301,7 +1302,7 @@ export async function refillMonster(actor, { whole = false, force = false, repai
         flags: {
           [MODULE_ID]: {
             // The recipe as read is stored whole, an empty copy where the page yields none, so a copy an earlier read left does not stand.
-            cookbook: { id, cite: found.entry.cite, ...(typed ? { type: typed } : {}), ...recipeReadStamp(recipe, { replace: true }) },
+            cookbook: sourceStamp({ id, cite: found.entry.cite, ...(typed ? { type: typed } : {}), ...recipeReadStamp(recipe, { replace: true }) }, { run: false, require: ["id", "cite"] }),
             // Written either way, so a stale "no morale" does not outlive a corrected read.
             moraleNA: !!flags?.[MODULE_ID]?.moraleNA,
             extras,

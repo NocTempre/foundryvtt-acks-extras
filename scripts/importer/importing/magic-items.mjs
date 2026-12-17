@@ -23,6 +23,7 @@ import { passedOver } from "./read.mjs";
 import * as magicItemRecords from "../transforms/magic-item-records.mjs";
 import { createDoc, claimImport, importedItem, importedItemUuid, targetFolder } from "./target.mjs";
 import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
+import { sourceStamp } from "../../lib/source-stamp.mjs";
 
 /**
  * The magic-item categories a register row's `meta.category` names: the keys of
@@ -108,10 +109,10 @@ export function magicItemData(bookId, id, entry, node, folder = null) {
     ...(baseCostGp !== undefined ? { cost: baseCostGp } : {}),
   };
   const flags = {
-    cookbook: {
+    cookbook: sourceStamp({
       id, book: bookId, kind: entry.kind, cite: entry.cite,
       ...(Object.keys(read).length ? { read } : {}),
-    },
+    }, { run: false }),
     markets: { magic: true, ...marketFigures },
   };
   return {

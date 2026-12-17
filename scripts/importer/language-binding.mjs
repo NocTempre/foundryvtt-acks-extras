@@ -21,6 +21,7 @@
 import { ensureItemFolder, importedDocs, itemIds, packOptsFor } from "./importing/target.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import { cookbookId } from "../lib/library.mjs";
+import { sourceStamp } from "../lib/source-stamp.mjs";
 import { countRepair, repairWrite, REPAIR, unrepaired } from "./refresh.mjs";
 
 /** The system's own item type for a language. Never `ability`. */
@@ -77,7 +78,7 @@ export function languageItems(table) {
         type: LANGUAGE_TYPE,
         flags: {
           [MODULE_ID]: {
-            cookbook: { id },
+            cookbook: sourceStamp({ id }, { require: ["id"] }),
             language: {
               // What the book prints beside it, and where it sits in the tree.
               counterpart: row.counterpart ?? "",

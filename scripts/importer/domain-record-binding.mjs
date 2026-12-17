@@ -21,6 +21,7 @@ import { DOMAIN_TYPE } from "../domains/constants.mjs";
 import { normalizeDomain, promoteVassalRow } from "../domains/domain-logic.mjs";
 import { coversFigure } from "./held-edits.mjs";
 import { alignmentKey } from "../lib/vocab.mjs";
+import { sourceStamp } from "../lib/source-stamp.mjs";
 import { parseMarketClass } from "./market-profile-binding.mjs";
 import { stableDocId } from "./adventure-binding.mjs";
 
@@ -443,7 +444,7 @@ export function domainRecordData({
     type: DOMAIN_TYPE,
     folder: folderId,
     system,
-    flags: { [MODULE_ID]: { cookbook: { id: entryId, book, kind: "kind.domainRecord" } } },
+    flags: { [MODULE_ID]: { cookbook: sourceStamp({ id: entryId, book, kind: "kind.domainRecord" }, { run: false, require: ["id", "book", "kind"] }) } },
   };
 }
 

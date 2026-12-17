@@ -23,7 +23,7 @@ import { materializeTemplates } from "../../classes/template-packages.mjs";
 import { RACE_TYPE } from "../../classes/constants.mjs";
 import { spellNameKey, splitSpellNames, titleIndex } from "../../magic/spell-names.mjs";
 import {
-  bookStamp, lineOfData, data, cookbookEntry, bookOf, readableHere, verifyClaims, intFrom, NON_ABILITY_KINDS, CLASS_ITEM_TYPE,
+  stampForEntry, lineOfData, data, cookbookEntry, bookOf, readableHere, verifyClaims, intFrom, NON_ABILITY_KINDS, CLASS_ITEM_TYPE,
   classEntries, spellEntries,
 } from "./state.mjs";
 import { readForImport, passedOver } from "./read.mjs";
@@ -499,12 +499,12 @@ export function bindClass(
     ...(training ? { effects: [trainingEffect(entry, training)] } : {}),
     flags: {
       [MODULE_ID]: {
-        cookbook: {
-          id, cite, ...bookStamp(entry.book),
+        cookbook: stampForEntry(entry, {
+          id, cite,
           // The edition a class is printed in and the cookbook id of its
           // sibling in the other edition, which the class sheet links to.
           ...(edition ? { edition, ...(entry.meta?.convertedBy ? { sibling: entry.meta.convertedBy } : {}) } : {}),
-        },
+        }),
         // Which race these tongues belong to, and whether the class's own page stated them, so the
         // race document is brought in step.
         ...(raceKey ? { tongues: { race: raceKey, parsed: !!facts.languages } } : {}),

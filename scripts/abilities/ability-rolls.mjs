@@ -14,6 +14,7 @@ import { slug, ATTRIBUTES, isMeasure, ITEM_TYPE, capabilityForId, satisfies, TIM
 import { postSecretThrow } from "../lib/roll-audience.mjs";
 import { cookbookId, byCookbookId, byCookbookIdAsync, itemCite, redrawOpen } from "../lib/library.mjs";
 import { resolveStacking } from "../lib/typed-modifiers.mjs";
+import { sourceStamp } from "../lib/source-stamp.mjs";
 import { throwResolution, recordParts, rollModsOf } from "../lib/roll-mods.mjs";
 import { disguiseRule, disguiseThrowEntries } from "../lib/disguise-rule.mjs";
 import { availableRollMods } from "../lib/spell-sources.mjs";
@@ -1324,7 +1325,7 @@ function levelOf(atLevel) {
  * lasts, so nothing is added to the character.
  */
 function standIn(actor, ref, def, spell) {
-  const flags = { [MODULE_ID]: { cookbook: { id: ref }, [FLAG_EXTRAS]: { provides: def?.getFlag?.(MODULE_ID, FLAG_EXTRAS)?.provides ?? [] } } };
+  const flags = { [MODULE_ID]: { cookbook: sourceStamp({ id: ref }, { run: false, require: ["id"] }), [FLAG_EXTRAS]: { provides: def?.getFlag?.(MODULE_ID, FLAG_EXTRAS)?.provides ?? [] } } };
   return {
     id: null,
     type: ABILITY_TYPE,

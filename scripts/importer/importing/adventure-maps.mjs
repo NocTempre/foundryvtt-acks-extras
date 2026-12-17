@@ -43,6 +43,7 @@ import {
 import { adventureItemShape, adventureItemEffects } from "../adventure-item-binding.mjs";
 import { importFill } from "../book-adventure.mjs";
 import { lineOf, bookOfCookbookId, isContentId, data, ctx, cookbookEntry, bookLabel } from "./state.mjs";
+import { sourceStamp } from "../../lib/source-stamp.mjs";
 import { repairFromEntry, noticingOwed, owePictures } from "./read.mjs";
 import {
   packLabel, ourPacksOfType, createDoc, claimImport, importedItem, targetFolder, importedIdsOfType, heldDocs,
@@ -154,7 +155,7 @@ export async function cookbookImportRollTables({ books = null, repair = null } =
           formula,
           description: entryText(node, id, e.cite),
           results,
-          flags: { [MODULE_ID]: { cookbook: { id, book: bookId } } },
+          flags: { [MODULE_ID]: { cookbook: sourceStamp({ id, book: bookId }, { run: false, require: ["id", "book"] }) } },
         });
         made++;
       }
@@ -316,7 +317,7 @@ export async function cookbookImportAdventureItems({ books = null, only = null, 
  */
 export function adventureItemData(bookId, id, entry, node, folder = null) {
   const shape = adventureItemShape((node.fields?.description ?? []).map((p) => p.text ?? "").join(" "), { slot: entry.meta?.slot });
-  const flags = { cookbook: { id, book: bookId, kind: entry.kind, cite: entry.cite } };
+  const flags = { cookbook: sourceStamp({ id, book: bookId, kind: entry.kind, cite: entry.cite }, { run: false }) };
   if (shape.slot) flags.gear = { slots: [shape.slot] };
   if (shape.magic) flags.markets = { magic: true };
   // The row ships an ordinal label; the item is named from the page.
@@ -2002,7 +2003,7 @@ async function bookAdventureSource(bookId, prior = new Map(), refused = [], trac
     combats: [], macros: [], cards: [], playlists: [],
     folder: null,
     sort: 0,
-    flags: { [MODULE_ID]: { cookbook: { id: seed, book: bookId, kind: BOOK_ADVENTURE_KIND, contents, maps } } },
+    flags: { [MODULE_ID]: { cookbook: sourceStamp({ id: seed, book: bookId, kind: BOOK_ADVENTURE_KIND, contents, maps }, { require: ["id", "book", "kind"] }) } },
   };
   source.flags[MODULE_ID].cookbook.sourcesHash = sourcesHashOf(source);
   return source;

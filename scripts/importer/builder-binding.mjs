@@ -18,6 +18,8 @@ import { decides, editKey, heldEdit, readKey } from "./held-edits.mjs";
 import * as services from "../lib/services.mjs";
 import { getLayer, PRIORITY } from "../lib/tables.mjs";
 import { assembledDoc } from "./produces.mjs";
+import { bookOfCite } from "./books.mjs";
+import { sourceStamp } from "../lib/source-stamp.mjs";
 import { CLASS_TYPE, RACE_TYPE as RACE_ITEM_TYPE } from "../classes/constants.mjs";
 
 /** The class-builder ruledata document: the races, builds and armour limits come from it. */
@@ -585,16 +587,18 @@ export async function applyBuilderImport({ repair = null } = {}) {
     // Written through createDoc, into the shelf ensureItemFolder names, like
     // every import.
     const existing = await importedItemFor(cookbookId);
+    const book = bookOfCite(doc.cites?.[`${race.key}Raw`]) ?? undefined;
+    const cookbook = sourceStamp({ id: cookbookId, book }, { require: ["id"] });
     if (existing) {
-      await existing.update({ name: race.name, system });
+      await existing.update({ name: race.name, system, flags: { [MODULE_ID]: { cookbook } } });
       if (repair && unrepaired(repair, existing)) countRepair(repair, {});
     } else
       await createDoc(Item, {
         name: race.name,
         type: RACE_ITEM_TYPE,
-        folder: (await ensureItemFolder(cookbookId))?.id ?? null,
+        folder: (await ensureItemFolder(cookbookId, book))?.id ?? null,
         system,
-        flags: { [MODULE_ID]: { cookbook: { id: cookbookId } } },
+        flags: { [MODULE_ID]: { cookbook } },
       });
     report.races.push(race.key);
   }

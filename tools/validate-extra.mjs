@@ -247,8 +247,8 @@ apart.push(["--expose-internals", path.join(ROOT, "tools", "importer", "check-wr
 /* --- 10e. Every key under a `cookbook` flag is a key of the source stamp ---
    `scripts/lib/source-stamp.mjs` lists the stamp's keys, by part;
    `check-source-stamp.mjs` fails a key it does not list, a stamp literal
-   carrying `id` outside the builder and a retiring key written, the last two
-   past `tools/importer/source-stamp-baseline.json`, which only shrinks. It
+   carrying `id` outside the builder and a retiring key written, the last past
+   `tools/importer/source-stamp-baseline.json`, which only shrinks. It
    parses with the same bundled acorn as §9. */
 apart.push(["--expose-internals", path.join(ROOT, "tools", "importer", "check-source-stamp.mjs")]);
 

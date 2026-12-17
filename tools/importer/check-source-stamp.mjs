@@ -1,7 +1,7 @@
 /**
  * The source-stamp gate: every key written under a `cookbook` flag is one
- * `scripts/lib/source-stamp.mjs` declares, and the sites that still write the
- * scattered shapes only shrink. The shape and its rulings are
+ * `scripts/lib/source-stamp.mjs` declares, every stamp is built by the builder,
+ * and the sites that still write a retiring key only shrink. The shape and its rulings are
  * `docs/importer/DECISIONS.md`, 2026-12-09, "Every document the importer writes
  * carries one source stamp".
  *
@@ -18,9 +18,8 @@
  *
  *   keys     a key written under `cookbook` that `STAMP_KEYS` does not list.
  *            No baseline: a new key is added to `STAMP_KEYS` in the same change.
- *   literal  a literal carrying `id` outside `lib/source-stamp.mjs`, past the
- *            path's count in `source-stamp-baseline.json` (`ids`). A stamp is
- *            built by `sourceStamp`/`stampForEntry`.
+ *   literal  a literal carrying `id` outside `lib/source-stamp.mjs`. No
+ *            baseline: a stamp is built by `sourceStamp`/`stampForEntry`.
  *   dotted   a dotted path or member write naming a key `STAMP_KEYS` does not
  *            list. No baseline.
  *   retired  a `STAMP_KEYS.retiring` key written, past the (path, key) count in
@@ -50,7 +49,7 @@ const BUILDERS = Object.freeze({ sourceStamp: 0, stampForEntry: 1 });
 /** The one file that may build a stamp literal. */
 const BUILDER = "scripts/lib/source-stamp.mjs";
 /** The spread calls a `cookbook` literal may take whole: each returns keys the stamp's allowlist already lists. */
-export const OPAQUE_SPREADS = Object.freeze(["recipeReadStamp", "bookStamp"]);
+export const OPAQUE_SPREADS = Object.freeze(["recipeReadStamp"]);
 
 const keyName = (p) => (p.computed ? staticText(p.key) : p.key.type === "Identifier" ? p.key.name : String(p.key.value));
 
@@ -168,7 +167,7 @@ export function scanTree(root = ROOT) {
   return out;
 }
 
-/** The sites the tree holds today, as the baseline counts them: `ids` per path and `retired` per `path|key`. */
+/** The sites the tree holds today: `ids`, the literals carrying `id` per path (none is allowed), and `retired` per `path|key`, as the baseline counts them. */
 export function countsOf(scan, retiring, builder = BUILDER) {
   const ids = {};
   const retired = {};
@@ -186,7 +185,7 @@ export function countsOf(scan, retiring, builder = BUILDER) {
  *
  * @param {ReturnType<typeof scanTree>} scan
  * @param {Record<string, string[]>} keys `STAMP_KEYS`
- * @param {{retiring: string[], ids: Record<string, number>, retired: Record<string, number>}} baseline
+ * @param {{retiring: string[], retired: Record<string, number>}} baseline
  * @returns {string[]} one line per problem, each opening with its rule
  */
 export function check(scan, keys, baseline, builder = BUILDER) {
@@ -208,7 +207,7 @@ export function check(scan, keys, baseline, builder = BUILDER) {
       else if (n < b) problems.push(`shrink: ${k.replace("|", " ")} ${what(n)}, baseline ${b}; lower it in ${BASELINE_PATH}${n ? "" : " (delete the row)"}`);
     }
   };
-  compare("literal", have.ids, baseline.ids ?? {}, (n) => `holds ${n} cookbook literal(s) carrying id`, "build the stamp with sourceStamp or stampForEntry");
+  for (const [rel, n] of Object.entries(have.ids)) problems.push(`literal: ${rel} holds ${n} cookbook literal(s) carrying id; build the stamp with sourceStamp or stampForEntry`);
   compare("retired", have.retired, baseline.retired ?? {}, (n) => `writes the retiring key ${n} time(s)`, "a retiring key is never newly written");
   for (const k of keys.retiring ?? []) if (!(baseline.retiring ?? []).includes(k)) problems.push(`shrink: STAMP_KEYS.retiring holds "${k}", which the baseline's retiring list does not; the list only shrinks`);
   for (const k of baseline.retiring ?? []) if (!(keys.retiring ?? []).includes(k)) problems.push(`shrink: the baseline's retiring list holds "${k}", which STAMP_KEYS no longer does; delete it from ${BASELINE_PATH}`);
@@ -220,7 +219,7 @@ function readBaseline(root) {
   try {
     return { baseline: JSON.parse(fs.readFileSync(path.join(root, BASELINE_PATH), "utf8")), problems: [] };
   } catch (error) {
-    return { baseline: { retiring: [], ids: {}, retired: {} }, problems: [`baseline: ${BASELINE_PATH} cannot be read — ${error.message}`] };
+    return { baseline: { retiring: [], retired: {} }, problems: [`baseline: ${BASELINE_PATH} cannot be read — ${error.message}`] };
   }
 }
 

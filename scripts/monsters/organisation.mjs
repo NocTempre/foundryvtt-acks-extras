@@ -13,6 +13,7 @@
  */
 import { citeOf, getDoc, hasDoc, isMissingRow } from "../lib/tables.mjs";
 import { mergePatch } from "../lib/template-logic.mjs";
+import { sourceStamp } from "../lib/source-stamp.mjs";
 import { leaderCell, roleKeyOf, splitWeaponModifier, STANDARD_ROLE } from "../importer/leader-roles.mjs";
 import { MODULE_ID, FLAG_EXTRAS, MONSTER_TYPE } from "./constants.mjs";
 import { clampScore, moraleBounds } from "../lib/score-bounds.mjs";
@@ -242,7 +243,7 @@ export function organisationAbility(kind, row, specs, description = "") {
   const item = namesakeAbility(row.label);
   item.system.description = description;
   const mine = item.flags[MODULE_ID];
-  mine.cookbook = { id: `organisation.${kind}.${row.key}`, cite: row.cite ?? "" };
+  mine.cookbook = sourceStamp({ id: `organisation.${kind}.${row.key}`, cite: row.cite ?? "" }, { require: ["id", "cite"] });
   if (hasSpecs) mine.extras = { ...mine.extras, effects: specs };
   return item;
 }
@@ -326,7 +327,7 @@ function drinkItem(row, drink) {
     system: { description: "", subtype: "item", quantity: 1, cost: 0, weight: 0, weight6: 0 },
     flags: {
       [MODULE_ID]: {
-        cookbook: { id: `organisation.gear.${row.key}`, cite: row.cite ?? "" },
+        cookbook: sourceStamp({ id: `organisation.gear.${row.key}`, cite: row.cite ?? "" }, { require: ["id", "cite"] }),
         [ITEM_FLAGS.DRINK]: drink,
         [FLAG_ITEM_RUN]: { activation: { kind: "consume", uses, left: null, bearerUuid: "" } },
       },
@@ -359,10 +360,10 @@ function wearerItem(row, f) {
         transfer: true,
         disabled: false,
         changes: [{ key: `${EFFECT_PREFIX}${EFFECT_DOMAINS.NON_PROFICIENT_WEARERS}`, type: CHANGE.ADD, value: RACE_CATEGORIES.join(",") }],
-        flags: { [MODULE_ID]: { cookbook: { id: `organisation.gear.${row.key}.worn`, cite: row.cite ?? "" } } },
+        flags: { [MODULE_ID]: { cookbook: sourceStamp({ id: `organisation.gear.${row.key}.worn`, cite: row.cite ?? "" }, { require: ["id", "cite"] }) } },
       },
     ],
-    flags: { [MODULE_ID]: { cookbook: { id: `organisation.gear.${row.key}.worn`, cite: row.cite ?? "" } } },
+    flags: { [MODULE_ID]: { cookbook: sourceStamp({ id: `organisation.gear.${row.key}.worn`, cite: row.cite ?? "" }, { require: ["id", "cite"] }) } },
   };
 }
 

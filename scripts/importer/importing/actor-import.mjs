@@ -22,6 +22,7 @@ import { personFactsOf } from "../transforms/person-facts.mjs";
 import { sheetValuesFromStatline, asPrintedBlock, abilityLabel, classBehindQualifier, classBeforeOf, alternativesHeld, ownedChoice } from "../character-binding.mjs";
 import { slug, ITEM_TYPE } from "../../lib/vocab.mjs";
 import { lineOfData, data, ctx, cookbookEntry, bookOf, characterEntry, spellEntries } from "./state.mjs";
+import { sourceStamp } from "../../lib/source-stamp.mjs";
 import { importSpellEntry } from "./variations.mjs";
 import { noticingOwed, oweEntry, pictureOwed } from "./read.mjs";
 import { listed } from "./entry-import.mjs";
@@ -130,7 +131,7 @@ export async function importOne(bookId, id, folderId) {
       [MODULE_ID]: {
         ...((flags ?? {})[MODULE_ID] ?? {}),
         // The recipe as read is stored whole beside the parts a hand may change.
-        cookbook: { id, cite: found.entry.cite, ...(typed ? { type: typed } : {}), ...recipeReadStamp(recipe) },
+        cookbook: sourceStamp({ id, cite: found.entry.cite, ...(typed ? { type: typed } : {}), ...recipeReadStamp(recipe) }, { run: false, require: ["id", "cite"] }),
         extras,
       },
     },
@@ -215,7 +216,7 @@ async function importAdventureActor(bookId, id, folderId) {
     })),
     flags: {
       [MODULE_ID]: {
-        cookbook: { id, book: bookId, kind },
+        cookbook: sourceStamp({ id, book: bookId, kind }, { run: false, require: ["id", "book", "kind"] }),
         ...(sl
           ? {
               npc: {
@@ -380,7 +381,7 @@ async function importCharacter(bookId, id, folderId, node, found) {
     type: "character",
     folder: folderId,
     ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE },
-    flags: { [MODULE_ID]: { cookbook: { id, book: bookId, kind } } },
+    flags: { [MODULE_ID]: { cookbook: sourceStamp({ id, book: bookId, kind }, { run: false, require: ["id", "book", "kind"] }) } },
   };
   // A document already under the stable id is this entry's; a second create
   // under it throws a duplicate id. A character answered by a rewrite is held:

@@ -28,7 +28,8 @@ import { BUILDER_DOC_ID, gridToRows, PRODUCES as BUILDER_PRODUCES } from "../bui
 import { assembledDoc } from "../produces.mjs";
 import { titleCaseHeading } from "../printed-name.mjs";
 import { countRepair, unrepaired } from "../refresh.mjs";
-import { REGISTRY } from "../books.mjs";
+import { bookOfCite } from "../books.mjs";
+import { sourceStamp } from "../../lib/source-stamp.mjs";
 import * as services from "../../lib/services.mjs";
 import { getLayer, PRIORITY } from "../../lib/tables.mjs";
 import { RACE_TYPE as RACE_ITEM_TYPE } from "../../classes/constants.mjs";
@@ -62,13 +63,6 @@ export const PEOPLES = Object.freeze([
   { key: "halfling", fallback: "Halfling" },
   { key: "people3", fallback: "People 3" },
 ]);
-
-/** The registry id of the book a table's citation (`"PC p.88"`) names, or "" when it names none. */
-function bookOfCite(cite) {
-  const text = String(cite ?? "");
-  const short = text.slice(0, Math.max(0, text.indexOf(" ")));
-  return Object.entries(REGISTRY).find(([, b]) => b.short === short)?.[0] ?? "";
-}
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 
@@ -286,7 +280,8 @@ export async function applyExtraRaces({ repair = null } = {}) {
   if (!doc) return report;
   for (const race of Object.values(extraRaces(doc.tables))) {
     const cookbookId = `def.race.${race.key}`;
-    const book = bookOfCite(doc.cites?.[`${race.key}Raw`]);
+    const book = bookOfCite(doc.cites?.[`${race.key}Raw`]) ?? undefined;
+    const cookbook = sourceStamp({ id: cookbookId, book }, { require: ["id"] });
     const system = {
       key: race.key,
       minimumAttributes: race.minimumAttributes,
@@ -299,15 +294,15 @@ export async function applyExtraRaces({ repair = null } = {}) {
     };
     const existing = await importedItemFor(cookbookId);
     if (existing) {
-      await existing.update({ name: race.name, system, ...(book ? { [`flags.${MODULE_ID}.cookbook.book`]: book } : {}) });
+      await existing.update({ name: race.name, system, flags: { [MODULE_ID]: { cookbook } } });
       if (repair && unrepaired(repair, existing)) countRepair(repair, {});
     } else {
       await createDoc(Item, {
         name: race.name,
         type: RACE_ITEM_TYPE,
-        folder: (await ensureItemFolder(cookbookId))?.id ?? null,
+        folder: (await ensureItemFolder(cookbookId, book))?.id ?? null,
         system,
-        flags: { [MODULE_ID]: { cookbook: { id: cookbookId, ...(book ? { book } : {}) } } },
+        flags: { [MODULE_ID]: { cookbook } },
       });
     }
     report.races.push(race.key);

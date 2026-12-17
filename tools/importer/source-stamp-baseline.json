@@ -1,29 +1,4 @@
 {
   "retiring": [],
-  "ids": {
-    "scripts/abilities/ability-rolls.mjs": 1,
-    "scripts/importer/adventure-item-binding.mjs": 1,
-    "scripts/importer/armor-tables.mjs": 1,
-    "scripts/importer/builder-binding.mjs": 1,
-    "scripts/importer/domain-record-binding.mjs": 1,
-    "scripts/importer/importing/actor-import.mjs": 3,
-    "scripts/importer/importing/adventure-maps.mjs": 3,
-    "scripts/importer/importing/builder-values.mjs": 1,
-    "scripts/importer/importing/classes.mjs": 1,
-    "scripts/importer/importing/equipment.mjs": 1,
-    "scripts/importer/importing/magic-items.mjs": 1,
-    "scripts/importer/importing/monster.mjs": 7,
-    "scripts/importer/importing/post-classes-run.mjs": 1,
-    "scripts/importer/importing/post-classes.mjs": 1,
-    "scripts/importer/importing/post-clergy.mjs": 2,
-    "scripts/importer/kit-presets.mjs": 1,
-    "scripts/importer/language-binding.mjs": 1,
-    "scripts/importer/market-profile-binding.mjs": 1,
-    "scripts/importer/poi-binding.mjs": 4,
-    "scripts/importer/scene-binding.mjs": 1,
-    "scripts/importer/weapon-tables.mjs": 2,
-    "scripts/monsters/gear-run.mjs": 1,
-    "scripts/monsters/organisation.mjs": 4
-  },
   "retired": {}
 }

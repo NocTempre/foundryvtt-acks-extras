@@ -60,7 +60,7 @@ import { rawTablesOf } from "./raw-tables.mjs";
 import {
   initCookbook, loadCookbook, cookbookImport, cookbookImportIds, cookbookImportMonsters, cookbookRemoveImports, cookbookImportAbilities, cookbookImportAbilitiesDialog, cookbookUpdateAbilities,
   cookbookFillCompanions, cookbookPruneAbilities, registerAbilityDirectoryButtons, importAbility, cookbookDebug,
-  cookbookCount, cookbookCite, cookbookScenePages, cookbookWalledScenes, cookbookBookFile, refillMonster, resolveAbilities,
+  cookbookCount, cookbookCite, claimBook, cookbookScenePages, cookbookWalledScenes, cookbookBookFile, refillMonster, resolveAbilities,
   importEquipment, importAllEquipment, cookbookEquipmentIds,
   importWeapons, importArmor,
   importClasses, cookbookUpdateClasses, importTemplatePackages, importTraps, importSpells, importVariations, importVehicles, importMerchandise,
@@ -2913,6 +2913,8 @@ Hooks.once("ready", async () => {
     importAbility, cookbookDebug, cookbookCount,
     /** The page reference a cookbook entry prints on, "" where the id is unknown: lib reads it through the api, never by import. */
     cookbookCite,
+    /** The book an entry's claim is read from, undefined where its id names none: `lib/source-stamp.mjs` computes a stamp's missing `book` through it. */
+    claimBook,
     cookbookImportTables,
     cookbookImportJournals, cookbookImportPoiPlaces, cookbookImportMarketProfiles, cookbookImportFactions, cookbookImportDomains, cookbookImportRollTables, cookbookImportScenes, cookbookAudit, lastAudit,
     cookbookReimportShelf, reimportableShelves, cookbookReimportBook, reimportableBooks, cookbookReimportEntries,

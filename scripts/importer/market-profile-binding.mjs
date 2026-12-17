@@ -13,6 +13,7 @@
  * lives in `importing.mjs` (`cookbookImportMarketProfiles`).
  */
 import { MODULE_ID } from "./constants.mjs";
+import { sourceStamp } from "../lib/source-stamp.mjs";
 import { LOCATION_TYPE } from "../location/constants.mjs";
 import { laterBook } from "./books.mjs";
 import { bookText, bookTextBlock } from "./prose.mjs";
@@ -352,7 +353,7 @@ export function marketActorData({ name, entryId, book, bookLabel = "", folderId 
     system: { region: bookLabel, notes: "", parentUuid: "" },
     flags: {
       [MODULE_ID]: {
-        cookbook: { id: entryId, book, kind: "kind.marketRecord", printed: name, ...(printedBy === undefined ? {} : { printedBy }) },
+        cookbook: sourceStamp({ id: entryId, book, kind: "kind.marketRecord", printed: name, ...(printedBy === undefined ? {} : { printedBy }) }, { run: false, require: ["id", "book", "kind"] }),
       },
     },
   };

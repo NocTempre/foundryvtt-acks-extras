@@ -25,6 +25,7 @@
  * Rulings: docs/importer/DECISIONS.md, 2026-11-04.
  */
 import { MODULE_ID } from "./constants.mjs";
+import { sourceStamp } from "../lib/source-stamp.mjs";
 import { damageTotal, hdOf, ratingText, STANDARD_ROLE } from "./leader-roles.mjs";
 import { damageModOf, KIT_AXIS, OWN_KIT, UNARMOURED } from "../monsters/kits.mjs";
 import { kitRef } from "./kit-ref.mjs";
@@ -64,7 +65,7 @@ export function kitBundleData(spec, rows, { name, img, escape = (s) => s, unreso
     type: "bundle",
     img,
     system: { itemList: rows, description: spec.note ? `<p>${escape(spec.note)}${spec.cite ? ` (${escape(spec.cite)})` : ""}</p>` : "" },
-    flags: { [MODULE_ID]: { cookbook: { id: spec.id, cite: spec.cite, book: spec.book ?? KIT_BOOK }, kit: { stat: spec.stat, suits: spec.suits, cite: spec.cite, unresolved, ...spec.kitExtra } } },
+    flags: { [MODULE_ID]: { cookbook: sourceStamp({ id: spec.id, cite: spec.cite, book: spec.book ?? KIT_BOOK }, { run: false, require: ["id", "cite", "book"] }), kit: { stat: spec.stat, suits: spec.suits, cite: spec.cite, unresolved, ...spec.kitExtra } } },
   };
 }
 

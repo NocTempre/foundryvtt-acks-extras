@@ -27,6 +27,7 @@
  */
 import { LANG_PREFIX, MODULE_ID } from "./constants.mjs";
 import { LAIR_KEY, lairForCopy } from "../lib/lair-logic.mjs";
+import { sourceStamp } from "../lib/source-stamp.mjs";
 import { SCENE_LINK_FLAG, SCENE_PART_FLAG } from "../location/constants.mjs";
 import { isKeyedPlace, isMapPlace, isPoiEntry, isRegionSite, keySpacesOf, poiGroupOf } from "./poi-binding.mjs";
 import { hash36 } from "./printed-name.mjs";
@@ -1074,7 +1075,7 @@ export function sceneData({
     walls: routes.length ? [...walls, ...routes] : walls,
     flags: {
       [MODULE_ID]: {
-        cookbook: { id, book, kind: SCENE_KIND },
+        cookbook: sourceStamp({ id, book, kind: SCENE_KIND }, { require: ["id", "book", "kind"] }),
         ...(locationUuid ? { [SCENE_LINK_FLAG]: locationUuid } : {}),
         ...(extraction.part ? { [SCENE_PART_FLAG]: extraction.part } : {}),
         battlemap: {

@@ -15,6 +15,7 @@
  */
 import { MODULE_ID, DEFAULT_IMG } from "./constants.mjs";
 import { bookText } from "./prose.mjs";
+import { sourceStamp } from "../lib/source-stamp.mjs";
 
 /* -------------------------------------------------------------------- */
 /*  Extractions — GEOMETRY ONLY (no book values)                            */
@@ -264,7 +265,7 @@ export function bindWeaponRow(row, id, cite) {
     img: DEFAULT_IMG.WEAPON,
     system,
     // All attack/damage modes on ONE item, and the sub-header the grid files the row under.
-    flags: { [MODULE_ID]: { cookbook: { id, cite, read }, minted: true, weapon: { modes, block: row.block ?? null } } },
+    flags: { [MODULE_ID]: { cookbook: sourceStamp({ id, cite, read }, { run: false, require: ["id", "cite"] }), minted: true, weapon: { modes, block: row.block ?? null } } },
   };
 }
 
@@ -329,7 +330,7 @@ export function bindAmmoRow(row, id, cite, { device = false } = {}) {
     system,
     flags: {
       [MODULE_ID]: {
-        cookbook: { id, cite },
+        cookbook: sourceStamp({ id, cite }, { run: false, require: ["id", "cite"] }),
         minted: true,
         ammunition: true,
       },

@@ -35,6 +35,7 @@ import { derivePlan, deriveTradition, effectiveMagicValue, pointsSpent, racialSt
 import { trainingIsBlank } from "../../classes/training-logic.mjs";
 import { ARMOR_LADDER } from "../../equipment/config.mjs";
 import { MODULE_ID } from "../constants.mjs";
+import { sourceStamp } from "../../lib/source-stamp.mjs";
 import { foldLabel, printKey } from "../printed-name.mjs";
 import { bookText } from "../prose.mjs";
 import { VOCAB } from "../arb/terms.mjs";
@@ -565,7 +566,7 @@ export function communityClass({ row, rows, records, slug, world }) {
     ...(trainingIsBlank(training) ? {} : { effects: [world.trainingEffect(printed, training)] }),
     flags: {
       [MODULE_ID]: {
-        cookbook: { id, book: ARB_SOURCE, cite, edition: COMMUNITY_EDITION, ...(row.sibling ? { sibling: row.sibling } : {}), ...(credit ? { url: credit.url } : {}) },
+        cookbook: sourceStamp({ id, book: ARB_SOURCE, cite, edition: COMMUNITY_EDITION, ...(row.sibling ? { sibling: row.sibling } : {}), ...(credit ? { url: credit.url } : {}) }, { run: false, require: ["id", "book", "cite"] }),
         ...(sibling?.flags?.[MODULE_ID]?.tongues ? { tongues: sibling.flags[MODULE_ID].tongues } : {}),
         minted: true,
       },
