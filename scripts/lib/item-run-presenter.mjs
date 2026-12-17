@@ -45,15 +45,16 @@
 import { FLAG_ITEM_RUN_CARD, FLAG_ITEM_RUN_WHISPER, LANG_PREFIX, MODULE_ID } from "./constants.mjs";
 import { renderRollCard } from "./roll-card.mjs";
 import { bindCardButtons } from "./card-buttons.mjs";
-import { figureNumber, isEngagedActivation, readReach, reachAdmits, turnStamp } from "./aura-reach-logic.mjs";
+import { isEngagedActivation, readReach, reachAdmits, turnStamp } from "./aura-reach-logic.mjs";
 import { lowerReach, releaseReachMoment } from "./aura-reach.mjs";
-import { itemCite, itemRunRowsOf, mayUndoEntry, promptCardModel, reachFigures } from "./item-run-logic.mjs";
+import { itemCite, itemRunRowsOf, mayUndoEntry, promptCardModel } from "./item-run-logic.mjs";
 import { HP_REASON } from "./hp-logic.mjs";
 import { actorDefenses, defenseFigures, defenseStage } from "./defenses.mjs";
 import { pickPoint } from "./point-pick.mjs";
 import { admittedWithCount, blankBurstModel, blankTip, burstCardModel, burstDamageOf, countSubjectAction, damageTip, defenseStepsOf, fuseCardModel, healTip, importTip, outcomeCardModel, resultCardModel, swigUnknownModel, throwTip, engagedCardKey, engagedCardModel, engagedEntry, isCountedIn, newEngagedCard, openEngagedOf, ownsEveryBearer, patchEngagedPrompt, patchForget, patchOut, patchPrompt, patchSubject, patchUncount, patchUndetermined, reachCardModel, rowStateOf, safeKey, saveCardModel, saveTip, newCard, standingPartTip, unsettledRows } from "./item-run-card-logic.mjs";
 import { applyAllEntries, applyEntry, cardOf, cardSaveOptions, handOn, kindKeyOf, moveFuseSpot, notEngaged, onActivationLifted, ownerIdsOf, patchCard, pressRoll, saveNameOf, serialized, setFuseOffNow, subjectActor, setPressListener, setUsePresenter, swigAskSave, swigHeal, tickBearer, tickSubject, undoCardEntry, untickBearer } from "./item-run.mjs";
 import { saveSpec } from "./saves.mjs";
+import { CARD_FIGURES_FLAG, cardFiguresStamp, drawnFigures, stampRow } from "./item-run-card-figure.mjs";
 import { fightOf } from "./actor-read.mjs";
 import { namesDefense, stepLine } from "./attack-apply.mjs";
 import { tokenEdgeGapFeet } from "./distance-units.mjs";
@@ -117,7 +118,7 @@ async function postRaised({ itemUuid, rowKey, activationId, tokenUuid, regionUui
   // A bearer a standing item's filter counts holds its part from the raise (`runToggle`), so its row is listed as a Count in lists it.
   const reach = readReach(itemRunRowsOf(item).find((r) => r?.key === rowKey)?.reach);
   if (reach?.pulse === "standing" && reach.filter.self === "count") Object.assign(card, { selfCount: true, subjects: { [safeKey(tokenUuid)]: { uuid: tokenUuid, name: token.name, state: "in", latest: "" } } });
-  const message = await ChatMessage.create({ speaker: ChatMessage.getSpeaker?.({ token }), content: storedContent(item.name, token.name), flags: { [MODULE_ID]: { [FLAG_ITEM_RUN_CARD]: card } } });
+  const message = await ChatMessage.create({ speaker: ChatMessage.getSpeaker?.({ token }), content: storedContent(item.name, token.name), flags: { [MODULE_ID]: { [FLAG_ITEM_RUN_CARD]: card, [CARD_FIGURES_FLAG]: await cardFiguresStamp(item, rowKey) } } });
   posted.set(activationId, message?.id ?? null);
   const early = waitingMoments.get(activationId) ?? [];
   waitingMoments.delete(activationId);
@@ -215,14 +216,14 @@ async function onEngaged(result) {
     const { message, card } = cardOf(messageId);
     if (!message || !card) return;
     const { key: entryKey, patch } = patchEngagedPrompt(card, { momentKey: key, entry });
+    await stampRow(message, item, rowKey);
     await patchCard(message, patch);
     await whisperSave({ message, key: entryKey, subjectToken: subject.token, item, rowKey, activationId: config.activationId, engaged: true });
   });
 }
 
-/** The save's name, spec and tooltip for a subject's actor on an item's row: `{target, tip}` with nulls where nothing resolves. */
-function saveFigureOf(actor, row, item) {
-  const name = saveNameOf(row);
+/** The save's name, spec and tooltip for a subject's actor on an item's row: `{target, tip}` with nulls where nothing resolves. `name` is the save the row asks; a card passes the one its stamp holds, and a caller with the tables in hand reads the row's own. */
+function saveFigureOf(actor, row, item, name = saveNameOf(row)) {
   if (!actor || !name) return { target: null, tip: null };
   try {
     const spec = saveSpec(actor, name);
@@ -238,10 +239,13 @@ const conditionNames = (row) => (row?.conditions ?? []).map((key) => game.i18n.l
 /** What a failed save lasts, in words: the subject's next turn start in a fight, else its first one in a fight; a timed row's interval; else until the item is lowered. */
 const lifeWord = (life) => loc(`itemRun.card.life.${life === "turn" || life === "mark" || life === "timed" ? life : "raised"}`);
 
-/** What a failed save of a row lasts as the press will write it: a row that names its own interval holds for it (untimed where none was imported), any other row to the subject's next turn start in a fight or its first one in a fight. */
-function failLife(row, inFight) {
-  const figures = reachFigures(row);
-  if (figures?.lastsNamed === true) return figures.lasts !== null ? "timed" : "raised";
+/**
+ * What a failed save of a row lasts as the press will write it, from its figures (a card's stamp): a row that names its own interval holds for it (untimed where none was imported), any other row to the subject's next turn start in a fight or its first one in a fight.
+ * @param {import("./item-run-card-figure.mjs").CardFigures} figures
+ * @param {boolean} inFight
+ */
+function failLife(figures, inFight) {
+  if (figures.lastsNamed) return figures.lasts !== null ? "timed" : "raised";
   return inFight ? "turn" : "mark";
 }
 
@@ -251,18 +255,20 @@ async function whisperSave({ message, key, subjectToken, item, rowKey, activatio
   if (!recipients.length || !item) return;
   const row = itemRunRowsOf(item).find((r) => r?.key === rowKey);
   const w = words();
-  const { target, tip } = saveFigureOf(subjectToken.actor, row, item);
+  const stamp = await cardFiguresStamp(item, rowKey);
+  const [figures] = Object.values(stamp);
+  const { target, tip } = saveFigureOf(subjectToken.actor, row, item, figures.save);
   const inFight = Boolean(fightOf(subjectToken));
   const names = conditionNames(row).join(", ");
   const model = saveCardModel({
     title: loc(engaged ? "itemRun.card.engagedTitle" : "itemRun.card.whisperTitle", { item: item.name }), subtitle: subjectToken.name, words: w, target, targetTip: tip, ids: { itemUuid: item.uuid, rowKey, activationId }, subject: subjectToken.uuid, entryKey: key, messageId: message.id,
-    ifFails: names ? loc("itemRun.card.ifFails", { names, life: lifeWord(failLife(row, inFight)) }) : "",
+    ifFails: names ? loc("itemRun.card.ifFails", { names, life: lifeWord(failLife(figures, inFight)) }) : "",
   });
   const whisper = await ChatMessage.create({
     whisper: recipients,
     speaker: ChatMessage.getSpeaker?.({ token: subjectToken }),
     content: renderRollCard(model),
-    flags: { [MODULE_ID]: { [FLAG_ITEM_RUN_WHISPER]: { messageId: message.id, entryKey: key, subject: subjectToken.uuid, itemUuid: item.uuid, rowKey, activationId, ...(engaged ? { engaged: true } : {}) } } },
+    flags: { [MODULE_ID]: { [FLAG_ITEM_RUN_WHISPER]: { messageId: message.id, entryKey: key, subject: subjectToken.uuid, itemUuid: item.uuid, rowKey, activationId, ...(engaged ? { engaged: true } : {}) }, [CARD_FIGURES_FLAG]: stamp } },
   });
   if (whisper?.id) await patchCard(message, { [`entries.${key}.whisperId`]: whisper.id });
 }
@@ -729,10 +735,13 @@ const recheck = (p) => relayToGM(HANDLER.recheck, p, recheckHere);
 /*  Per-seat rendering                           */
 /* -------------------------------------------- */
 
-/** The note under a raised card's banner: the reach's radius and the page that prints the item, or the page alone where no radius was imported. */
-function reachNote(item, reach) {
+/**
+ * The note under a raised card's banner: the reach's radius and the page that prints the item, or the page alone where no radius was imported.
+ * @param {number | null} radius the radius the card's stamp holds
+ */
+function reachNote(radius, item, reach) {
   const cite = itemCite(item);
-  const feet = reach ? figureNumber(reach.radius) : null;
+  const feet = reach ? radius : null;
   const line = feet === null ? cite : loc("itemRun.card.note.reach", { feet }) + (cite ? ` (${cite})` : "");
   return { note: line, noteTooltip: cite };
 }
@@ -741,9 +750,9 @@ function reachNote(item, reach) {
  * What a body inside a standing reach reads as, in words: the part the reach
  * holds on it (the rolls it names and the figure imported for it) and the item's
  * page, or the page alone where no figure was imported. Null where there is none.
+ * @param {number | null} value the modifier the card's stamp holds
  */
-function heldTipOf(item, reach) {
-  const value = figureNumber(reach?.modifier);
+function heldTipOf(value, item, reach) {
   const rolls = (reach?.on ?? []).map((key) => loc(`itemRun.strip.on.${key}`)).join(", ");
   const line = value === null ? "" : loc("itemRun.card.tip.held", { item: item?.name ?? "", part: `${rolls} ${signed(value)}`.trim() });
   return standingPartTip({ line, cite: itemCite(item) });
@@ -756,9 +765,9 @@ function heldTipOf(item, reach) {
  * item, or admitted by the filter), whatever the card stores, with no press for
  * any seat. The bearer's own row, listed once it is counted in, reads held too:
  * counting it in holds its part (`countBearerIn`).
+ * @param {{heldTip: unknown, save: string}} held the standing part's tooltip and the save the card's stamp names
  */
-function rowsOf(card, row, item, bearerToken, reach) {
-  const heldTip = reach?.pulse === "standing" ? heldTipOf(item, reach) : null;
+function rowsOf(held, card, item, bearerToken, reach) {
   const rowFor = (sub, { distance }) => {
     const token = fromUuidSync(sub.uuid);
     const listed = rowStateOf(card, sub.uuid);
@@ -766,11 +775,11 @@ function rowsOf(card, row, item, bearerToken, reach) {
     const entry = card.entries?.[sub.latest] ?? null;
     const gap = distance && bearerToken && token ? tokenEdgeGapFeet(bearerToken, token) : null;
     const feet = gap === null ? null : Math.round(gap);
-    const figure = ["open", "applied", "undone"].includes(state) ? saveFigureOf(token?.actor, row, item) : { target: null, tip: null };
+    const figure = ["open", "applied", "undone"].includes(state) ? saveFigureOf(token?.actor, null, item, held.save) : { target: null, tip: null };
     const earlier = Object.entries(card.entries ?? {}).filter(([key, e]) => e.subject === sub.uuid && key !== sub.latest && e.state !== "open").map(([, e]) => (e.state === "applied" ? loc("itemRun.card.tip.earlier", { result: e.saved ? loc("itemRun.card.saved") : loc("itemRun.card.failed"), total: e.total, target: e.target }) : loc("itemRun.card.undone")));
     return {
       key: sub.uuid, name: sub.name, state, entryKey: sub.latest, entry, feet,
-      ...(state === "held" ? { counted: isCountedIn(card, sub.uuid), ...(heldTip ? { heldTip } : {}) } : {}),
+      ...(state === "held" ? { counted: isCountedIn(card, sub.uuid), ...(held.heldTip ? { heldTip: held.heldTip } : {}) } : {}),
       ...(feet === null ? {} : { feetTip: loc("itemRun.card.tip.distance", { feet, name: card.bearer?.name ?? "" }) }),
       target: figure.target, targetTip: figure.tip, ...(earlier.length ? { history: earlier.join(" · ") } : {}),
     };
@@ -793,12 +802,14 @@ function raisedBody(message, card) {
   const bearerToken = card.bearer?.uuid ? fromUuidSync(card.bearer.uuid) : null;
   const owns = ownsDoc;
   const seat = { judge: judgeDeclares(), ownsSubject: (key) => owns(fromUuidSync(key)), ownsBearer: owns(bearerToken), ownsItem: owns(item), mayUndo: (entry, key) => entry?.presser === game.user.id || owns(fromUuidSync(key)) };
-  const { rowFor, subjects } = rowsOf(card, row, item, bearerToken, reach);
+  const stamp = drawnFigures(message, item, card.rowKey);
+  const heldTip = reach?.pulse === "standing" ? heldTipOf(stamp.modifier, item, reach) : null;
+  const { rowFor, subjects } = rowsOf({ heldTip, save: stamp.save }, card, item, bearerToken, reach);
   const bearerSub = card.subjects?.[safeKey(card.bearer?.uuid)];
   // The item's own filter says whether the bearer is counted, so a re-raise after a lowering reads the choice the item kept.
   const counted = reach?.filter?.self === "count";
   const bearer = card.bearer?.uuid ? { key: card.bearer.uuid, name: card.bearer.name, counted, ...(counted ? { row: bearerSub ? rowFor(bearerSub, { distance: false }) : { state: "waiting", feet: null } } : {}) } : null;
-  const { note, noteTooltip } = reachNote(item, reach);
+  const { note, noteTooltip } = reachNote(stamp.radius, item, reach);
   const model = reachCardModel({
     title: item?.name ?? "", subtitle: card.bearer?.name, note, noteTooltip, words: { ...words(), bearerTip: loc("itemRun.card.bearerTip") },
     rows: subjects.map((s) => rowFor(s, { distance: true })), undetermined: Object.values(card.undetermined ?? {}).map((s) => ({ key: s.uuid, name: s.name })), bearer, well: wellOf(card), ids: { itemUuid: card.itemUuid, rowKey: card.rowKey, activationId: card.activationId }, seat, lowered: card.lowered === true,
@@ -828,7 +839,7 @@ function engagedBody(message, card) {
     const row = itemRunRowsOf(item).find((r) => r?.key === entry.rowKey);
     const cite = itemCite(item);
     const state = ["open", "applied", "undone", "closed"].includes(entry.state) ? entry.state : "open";
-    const figure = state === "closed" ? { target: null, tip: null } : saveFigureOf(fromUuidSync(entry.subject)?.actor, row, item);
+    const figure = state === "closed" ? { target: null, tip: null } : saveFigureOf(fromUuidSync(entry.subject)?.actor, row, item, drawnFigures(message, item, entry.rowKey).save);
     const bearerNames = (entry.bearers ?? []).map((b) => b.name).join(", ");
     const tip = loc("itemRun.card.engagedByTip", { names: bearerNames, subject: subjectName, item: item?.name ?? "" });
     const holds = entry.saved === true ? (entry.immune !== undefined && entry.immune !== null
@@ -874,19 +885,20 @@ function onceBody(message, card) {
 }
 
 /** Build the body of the whispered save card, reading the entry it names from the raised card. */
-function whisperBody(w) {
+function whisperBody(w, message) {
   const { card } = cardOf(w.messageId);
   const entry = card?.entries?.[w.entryKey] ?? null;
   const item = fromUuidSync(w.itemUuid);
   const row = itemRunRowsOf(item).find((r) => r?.key === w.rowKey);
   const token = fromUuidSync(w.subject);
-  const { target, tip } = saveFigureOf(token?.actor, row, item);
+  const stamp = drawnFigures(message, item, w.rowKey);
+  const { target, tip } = saveFigureOf(token?.actor, row, item, stamp.save);
   const mine = ownsDoc(token);
   const names = conditionNames(row).join(", ");
   return renderRollCard(saveCardModel({
     title: loc(w.engaged ? "itemRun.card.engagedTitle" : "itemRun.card.whisperTitle", { item: item?.name ?? "" }), subtitle: token?.name ?? "", words: words(), target, targetTip: tip, ids: { itemUuid: w.itemUuid, rowKey: w.rowKey, activationId: w.activationId },
     subject: w.subject, entryKey: w.entryKey, messageId: w.messageId, entry: card ? entry : null, canPress: mine && (entry?.state ?? "open") === "open" && Boolean(entry),
-    ifFails: names ? loc("itemRun.card.ifFails", { names, life: lifeWord(failLife(row, Boolean(fightOf(token)))) }) : "",
+    ifFails: names ? loc("itemRun.card.ifFails", { names, life: lifeWord(failLife(stamp, Boolean(fightOf(token)))) }) : "",
     ...(entry?.state === "closed" ? { closedWord: loc("itemRun.card.closedBy", { name: entry.closedBy?.name ?? "" }) } : {}),
   }));
 }
@@ -954,7 +966,7 @@ function onRender(message, html) {
   const root = html?.nodeType === 1 ? html : (html?.[0] ?? null);
   const body = root?.querySelector?.(".message-content");
   if (!body || !(card || whisper)) return;
-  body.innerHTML = whisper ? whisperBody(whisper) : cardBody(message, card);
+  body.innerHTML = whisper ? whisperBody(whisper, message) : cardBody(message, card);
   bindCardButtons(body, { "[data-action^='itemRun.']": (button) => press(message, button) }, { failed: "an item card's button failed" });
 }
 
