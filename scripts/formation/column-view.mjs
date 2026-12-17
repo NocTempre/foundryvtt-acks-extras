@@ -22,7 +22,6 @@
  */
 import { FLAG_FORMATION_ID, FLAG_TRAIL, MODULE_ID, SETTING_PARTY_TOKEN_SHAPE } from "./constants.mjs";
 import { atRestChanged } from "./at-rest.mjs";
-import { LIGHT_SENSE_SETTINGS } from "../lib/token-sync.mjs";
 import { columnFor, memberCells, pathCells } from "./column.mjs";
 import { destroyColumnLights, syncColumnLights } from "./column-light.mjs";
 import { getFormationForActor, getMemberActor, isLinkedPartyToken, partyTokenShape, readFormations, SETTING_FORMATIONS } from "./formation-model.mjs";
@@ -214,7 +213,7 @@ export function installColumnView() {
   // The records carry the members, their lights, the shape and the tint.
   const onSetting = (setting) => {
     const key = setting?.key;
-    if (key === `${MODULE_ID}.${SETTING_FORMATIONS}` || key === `${MODULE_ID}.${SETTING_PARTY_TOKEN_SHAPE}` || key === `${MODULE_ID}.syncTokenLight` || LIGHT_SENSE_SETTINGS.includes(key)) refreshAllColumns();
+    if (key === `${MODULE_ID}.${SETTING_FORMATIONS}` || key === `${MODULE_ID}.${SETTING_PARTY_TOKEN_SHAPE}` || key === `${MODULE_ID}.syncTokenLight`) refreshAllColumns();
   };
   Hooks.on("createSetting", onSetting);
   Hooks.on("updateSetting", onSetting);

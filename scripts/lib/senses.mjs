@@ -11,7 +11,6 @@ import { DETECTION_MODES, STATUS_RUNNING, VISION_MODES } from "./perception.mjs"
 import { conditionSet } from "./conditions.mjs";
 import { engagementFeet } from "./distance-units.mjs";
 import { citeOf, expectTables, getDoc, hasDoc, inHand } from "./tables.mjs";
-import { storedWorldFigure } from "./rules/world-figure.mjs";
 import { isRecord } from "./sheet-rows.mjs";
 
 /** @typedef {import("./capabilities.mjs").AbilityItem} AbilityItem */
@@ -53,13 +52,7 @@ export function declareSenseTables() {
   expectTables(SENSES_DOC, [NIGHT_VISION_TABLE, SHADOWY_SENSES_TABLE, LIGHTLESS_DEFAULT_TABLE]);
 }
 
-/** The id of the world figure that stores the three reaches (`senses-figure.mjs`). */
-export const SENSES_FIGURE = "senseReach";
-
-/** The setting of that figure, `worldFigureKey(SENSES_FIGURE)` written out. */
-export const SETTING_SENSE_REACH = "figureSenseReach";
-
-/** The figure's members, each with the table that holds it: `{member: tableId}`. */
+/** The figures the senses tables hold, each with the table that holds it: `{member: tableId}`. */
 const SENSE_TABLES = Object.freeze({
   indoorFactor: NIGHT_VISION_TABLE,
   shadowyReach: SHADOWY_SENSES_TABLE,
@@ -79,46 +72,19 @@ function positiveSense(value) {
 }
 
 /**
- * One member of the senses figure read from its table, or null where it is not imported. Reads a table, so it is for a caller with the table in hand (`senseTableFigures`).
+ * One member of the senses figures as a reader reads it: from its table where the table is in hand (`inHand`, which starts no load), else null. A window or a command that reads it loads the `senses` set first (`token-sync.mjs`, the sheets' sets).
  * @param {SenseMember} member
  * @returns {number | null}
  */
-function senseTableFigure(member) {
-  if (!hasDoc(SENSES_DOC)) return null;
+function senseFigure(member) {
+  if (!inHand(SENSES_DOC, [SENSE_TABLES[member]]) || !hasDoc(SENSES_DOC)) return null;
   const table = getDoc(SENSES_DOC).tables?.[SENSE_TABLES[member]];
   return positiveSense(isRecord(table) ? table[member] : undefined);
 }
 
 /**
- * The three reaches read from the senses tables themselves, which the figure keeper stores: `{indoorFactor, shadowyReach, defaultReach}`, each null where not imported. A reader at rest reads the stored figure through `nightLightFactor` and its two siblings.
- * @returns {{indoorFactor: number | null, shadowyReach: number | null, defaultReach: number | null}}
- */
-export function senseTableFigures() {
-  return { indoorFactor: senseTableFigure("indoorFactor"), shadowyReach: senseTableFigure("shadowyReach"), defaultReach: senseTableFigure("defaultReach") };
-}
-
-/**
- * Whether the sense figures are known: the keeper has stored them, or every table is in hand to read them from (`inHand`, which starts no load). A writer derived from a sense figure writes nothing while this is false, since a null then means "not computed yet" and not "not imported".
- * @returns {boolean}
- */
-export function senseFiguresKnown() {
-  return Boolean(storedWorldFigure(SENSES_FIGURE)) || inHand(SENSES_DOC, Object.values(SENSE_TABLES));
-}
-
-/**
- * One member of the senses figure as a reader at rest reads it: the stored figure, else the table where it is in hand, else null.
- * @param {SenseMember} member
- * @returns {number | null}
- */
-function senseFigure(member) {
-  const stored = storedWorldFigure(SENSES_FIGURE);
-  if (stored) return positiveSense(/** @type {Record<string, unknown>} */ (stored)[member]);
-  return inHand(SENSES_DOC, [SENSE_TABLES[member]]) ? senseTableFigure(member) : null;
-}
-
-/**
  * The multiple Night Vision applies to the light that reaches its holder,
- * from the world's `senses` table (the Judge's override over the import), or
+ * from the `senses` table (the Judge's override over the import), or
  * null when no figure is imported. Nothing is defaulted: with none, Night
  * Vision has no multiplied reach to give.
  * @returns {number | null}
@@ -153,28 +119,11 @@ export function lightlessDefaultRange() {
 const SENSE_CITE_TABLES = Object.freeze({ night: NIGHT_VISION_TABLE, shadowy: SHADOWY_SENSES_TABLE, lightless: LIGHTLESS_DEFAULT_TABLE });
 
 /**
- * The page each senses table was read from, asked of the layers: what the figure keeper stores, keyed by sense. A table no layer holds starts its load (`citeOf`), so a reader at rest takes `senseCite`.
- * @returns {Record<SenseName, string | null>}
- */
-export function senseTableCites() {
-  return {
-    night: citeOf(SENSES_DOC, NIGHT_VISION_TABLE),
-    shadowy: citeOf(SENSES_DOC, SHADOWY_SENSES_TABLE),
-    lightless: citeOf(SENSES_DOC, LIGHTLESS_DEFAULT_TABLE),
-  };
-}
-
-/**
- * The page a senses table was read from, as the keeper stored it with the figure, or null when it is the Judge's own or nothing is registered. A figure not yet stored answers from the table where it is in hand; a cite read loads no table.
+ * The page a senses table was read from, or null when it is the Judge's own, nothing is registered or the table is not in hand: a cite read loads no table.
  * @param {SenseName} sense
  * @returns {string | null}
  */
 export function senseCite(sense) {
-  const stored = storedWorldFigure(SENSES_FIGURE);
-  if (stored) {
-    const cite = /** @type {{cites?: Record<string, unknown>}} */ (stored).cites?.[sense];
-    return typeof cite === "string" ? cite : null;
-  }
   return inHand(SENSES_DOC, [SENSE_CITE_TABLES[sense]]) ? citeOf(SENSES_DOC, SENSE_CITE_TABLES[sense]) : null;
 }
 

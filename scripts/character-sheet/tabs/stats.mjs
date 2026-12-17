@@ -26,7 +26,7 @@ import { citeOf } from "../../lib/tables.mjs";
 import { healRate, restDieCite } from "../../lib/heal-rate.mjs";
 import { trainingSourceName, trainingProvenance, editedSlots, editedWeaponTokens, classTraining, hasBoundClass, hasTraining, trainingClassItem } from "../../classes/training.mjs";
 import { hitPointAuditText } from "../../classes/hitpoints.mjs";
-import { LIGHT_SOURCES, lightFigures, lightCite } from "../../lib/light.mjs";
+import { LIGHT_SOURCES, lightTableFigures, lightCite } from "../../lib/light.mjs";
 import { senseCite, senseProfile, VISION_MODES } from "../../lib/senses.mjs";
 import { engagementFeet } from "../../lib/distance-units.mjs";
 import { itemCite } from "../../lib/item-run-logic.mjs";
@@ -561,7 +561,7 @@ export function buildThrows(actor, { loadout, typed: held } = {}) {
 export function lightRow(key) {
   const icon = LIGHT_ICONS[key] ?? LIGHT_ICONS.torch;
   const label = loc(`vision.${key}`);
-  const dim = lightFigures(key).dim;
+  const dim = lightTableFigures(key).dim;
   if (dim == null) return { icon, label, value: "", note: "", labelTip: loc("vision.lightPage") };
   const cite = lightCite();
   return { icon, label, value: `${dim}′`, tip: cite ? loc("vision.lightTip", { cite }) : loc("vision.lightTipJudge") };

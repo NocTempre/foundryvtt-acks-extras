@@ -20,11 +20,14 @@
 import { MODULE_ID } from "./constants.mjs";
 import { actorTokens, isActiveGMSeat, isPrimaryGM, unset } from "./util.mjs";
 import { feetPerUnit, feetToUnits } from "./distance-units.mjs";
-import { hasNightVision, senseFiguresKnown, senseProfile, SETTING_SENSE_REACH } from "./senses.mjs";
+import { hasNightVision, LIGHTLESS_DEFAULT_TABLE, NIGHT_VISION_TABLE, SENSES_DOC, SHADOWY_SENSES_TABLE, senseProfile } from "./senses.mjs";
 import { DETECTION_MODES } from "./perception.mjs";
-import { brightestLightReaching, lightFiguresKnown, shedLight, SETTING_LIGHT_KINDS } from "./light.mjs";
+import { brightestLightReaching, LIGHT_DOC, LIGHT_TABLE, shedLight } from "./light.mjs";
 import { LIGHT_KIND_KEYS, lightLook } from "./light-kinds.mjs";
 import { isMarkerActor } from "./place.mjs";
+import { RuleSet } from "./rules/rule-set.mjs";
+import { ABSENT, StoredFigure } from "./rules/stored-figure.mjs";
+import { figureKeeper } from "./rules/figure-keeper.mjs";
 
 /**
  * The detection modes this module manages, known independently of what the
@@ -360,8 +363,6 @@ export async function applyTokenLight(tokenDoc, light) {
 function tokenSyncDelta(tokenDoc) {
   const actor = tokenDoc?.actor;
   if (!actor || actor.type === PARTY_ACTOR_TYPE) return null;
-  // A figure not yet known reads as a blank, and the sync would store that blank on the token; the figures' setting hook syncs again once they land.
-  if (!figuresKnown()) return null;
   // A marker has no senses and carries no light: its token keeps whatever the Judge gave it.
   if (isMarkerActor(actor)) return null;
   // Only Night Vision reads the light around the token, and finding it scans the scene.
@@ -383,21 +384,40 @@ export function sceneIsDrawing(scene) {
   return Boolean(c && scene && !c.ready && c.scene?.id === scene.id);
 }
 
+/**
+ * The `light` and `senses` documents a token's sight and light are derived
+ * from. Every entry that writes a token's sight or light loads them first
+ * (`sightSet.command`) and writes nothing where one did not load; a document
+ * the compendium does not hold is in hand as a blank.
+ */
+export const sightSet = RuleSet.of([LIGHT_DOC, SENSES_DOC], "tokenSight");
+
+/** The refusal of a sync nobody pressed: nothing written, nothing said. */
+const refuseQuiet = () => undefined;
+
+/** Sync one token from its own actor's senses and carried lights, the sets loaded first. */
+const syncLoadedToken = sightSet.command(async (tokenDoc) => {
+  if (sceneIsDrawing(tokenDoc?.parent) || !tokenDoc?.parent?.tokens?.get(tokenDoc.id)) return;
+  const update = tokenSyncDelta(tokenDoc);
+  if (update) await tokenDoc.update(update);
+}, { refuse: refuseQuiet });
+
 /** Sync one token from its own actor's senses and carried lights. */
 export async function syncTokenFromActor(tokenDoc) {
   if (!enabled() || sceneIsDrawing(tokenDoc?.parent)) return;
-  const update = tokenSyncDelta(tokenDoc);
-  if (update) await tokenDoc.update(update);
+  await syncLoadedToken(tokenDoc);
 }
 
 /**
- * Sync a batch of tokens on ONE scene with a single document call. The
- * derivation is fault-isolated per token; the write is one call.
+ * Sync a batch of tokens on ONE scene with a single document call, the sets
+ * loaded first. The derivation is fault-isolated per token; the write is one
+ * call. Answers how many tokens it wrote.
  */
-async function syncTokenBatch(scene, tokenDocs) {
+const syncTokenBatch = sightSet.command(async (scene, tokenDocs) => {
   if (sceneIsDrawing(scene)) return 0;
   const updates = [];
   for (const tokenDoc of tokenDocs) {
+    if (!scene.tokens.get(tokenDoc.id)) continue;
     try {
       const update = tokenSyncDelta(tokenDoc);
       if (update) updates.push({ _id: tokenDoc.id, ...update });
@@ -407,7 +427,7 @@ async function syncTokenBatch(scene, tokenDocs) {
   }
   if (updates.length) await scene.updateEmbeddedDocuments("Token", updates);
   return updates.length;
-}
+}, { refuse: () => 0 });
 
 /**
  * Every token of this actor, across every scene (unlinked copies included),
@@ -430,17 +450,6 @@ export async function syncActorTokens(actor) {
   for (const [scene, tokens] of tokensOf(actor)) await syncTokenBatch(scene, tokens);
 }
 
-/** The full keys of the two figure settings a token's derived sight and light read, as a `createSetting`/`updateSetting` hook names them. */
-export const LIGHT_SENSE_SETTINGS = Object.freeze([SETTING_LIGHT_KINDS, SETTING_SENSE_REACH].map((key) => `${MODULE_ID}.${key}`));
-
-/**
- * Whether the figures a token's sight and light are derived from are known:
- * stored by the keeper, or their tables in hand (`lightFiguresKnown`,
- * `senseFiguresKnown`), neither of which starts a load.
- * @returns {boolean}
- */
-const figuresKnown = () => lightFiguresKnown() && senseFiguresKnown();
-
 /** Re-sync every token on a scene — used at canvas ready and after a sweep. Writes nothing while a figure it reads is not known. */
 export async function syncSceneTokens(scene) {
   if (!scene || !isPrimaryGM() || !enabled()) return;
@@ -448,28 +457,68 @@ export async function syncSceneTokens(scene) {
 }
 
 /**
- * Call `listener` when a figure a token's sight or light is derived from is
- * stored or changes: a Judge's override of the light or senses table, its
- * clear, or an import, once the figure keeper has recomputed it. It runs once
- * the writes of one pass have settled. Every seat hears it; a writer tests its
- * own seat. Answers the function that unsubscribes.
- * @param {() => void} listener
- * @returns {() => void}
+ * The sight and light every token stores, as core's own fields: a write of the
+ * `light` or the `senses` document makes the keeper run this over every scene,
+ * one batched update per scene. The value is the update a token still needs
+ * (`tokenSyncDelta`), and a token that holds it needs none.
  */
-export function onSyncTablesMoved(listener) {
-  const { debounce } = globalThis.foundry.utils;
-  const settle = debounce(listener, 250);
-  /** @param {{key?: string}} setting */
-  const heard = (setting) => {
-    if (LIGHT_SENSE_SETTINGS.includes(setting.key ?? "")) settle();
-  };
-  Hooks.on("createSetting", heard);
-  Hooks.on("updateSetting", heard);
-  return () => {
-    Hooks.off("createSetting", heard);
-    Hooks.off("updateSetting", heard);
-  };
+class TokenSightFigure extends StoredFigure {
+  id = "tokenSight";
+
+  version = 1;
+
+  tables = { [LIGHT_DOC]: [LIGHT_TABLE], [SENSES_DOC]: [NIGHT_VISION_TABLE, SHADOWY_SENSES_TABLE, LIGHTLESS_DEFAULT_TABLE] };
+
+  absent = ABSENT.BLANK;
+
+  /** The `light` and `senses` set: the one pair of documents the figure reads. */
+  get set() {
+    return sightSet;
+  }
+
+  /** Every token of every scene, on a GM seat with the vision pass on. */
+  targets() {
+    if (!game.user?.isGM || !enabled()) return [];
+    return [...(game.scenes ?? [])].filter((scene) => !sceneIsDrawing(scene)).flatMap((scene) => [...scene.tokens]);
+  }
+
+  /** The update the token needs, or undefined where it matches. */
+  compute(tokenDoc) {
+    return tokenSyncDelta(tokenDoc) ?? undefined;
+  }
+
+  /** A token holds no stored copy of the update: it holds its fields, which `compute` compares. */
+  read() {
+    return undefined;
+  }
+
+  differs() {
+    return true;
+  }
+
+  update(_tokenDoc, value) {
+    return value ?? null;
+  }
+
+  /** One write per scene. */
+  async store(pairs) {
+    const byScene = new Map();
+    for (const [token, value] of pairs) byScene.set(token.parent, [...(byScene.get(token.parent) ?? []), { _id: token.id, ...value }]);
+    let written = 0;
+    for (const [scene, updates] of byScene) {
+      try {
+        await scene.updateEmbeddedDocuments("Token", updates);
+        written += updates.length;
+      } catch (error) {
+        console.error(`${MODULE_ID} | token sight could not be stored on scene ${scene.name ?? scene.id}`, error);
+      }
+    }
+    return written;
+  }
 }
+
+/** The token sight figure, registered with the keeper. */
+figureKeeper.register(new TokenSightFigure());
 
 /** Re-sync every scene's tokens, one scene after another: the primary GM's answer to a moved table. */
 export async function syncWorldTokens() {

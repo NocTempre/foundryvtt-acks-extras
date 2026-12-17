@@ -7,7 +7,7 @@
  * column and on a wall. The rulings are docs/lib/DECISIONS.md, 2026-12-02.
  *
  * No reach is stated here. A carried source's comes from the world's imported
- * light table (`lightFigures`, light.mjs); a `borrows` kind sheds that figure
+ * light table (`lightTableFigures`, light.mjs); a `borrows` kind sheds that figure
  * of its `of` source times `times`, wherever nothing states a reach of its
  * own (a spell's light carries its own; a map's drawn runes do not). A look
  * is core's light `color`, `alpha` and `animation`, written as a light's or a

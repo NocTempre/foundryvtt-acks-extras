@@ -37,8 +37,7 @@ import { RuleSet, ruleSets, whenInHand } from "./rules/rule-set.mjs";
 import { RulesMixin } from "./rules/rules-mixin.mjs";
 import { StoredFigure } from "./rules/stored-figure.mjs";
 import { figureKeeper } from "./rules/figure-keeper.mjs";
-import "./light-figure.mjs";
-import "./senses-figure.mjs";
+import "./carried-light-figure.mjs";
 import "./carry-figure.mjs";
 import "./load-rule-figure.mjs";
 import "./disguise-figure.mjs";
@@ -162,7 +161,6 @@ import {
   SETTING_MANAGE_VISION,
   installBlindHold,
   migrateWorldVision,
-  onSyncTablesMoved,
   syncActorTokens,
   syncNightVisionTokens,
   syncSceneTokens,
@@ -1460,13 +1458,6 @@ Hooks.on("updateActor", (actor, changes) => {
   if (game.system?.id !== "acks") return;
   if (!foundry.utils.hasProperty(changes, `flags.${MODULE_ID}`)) return;
   syncActorTokens(actor).catch((error) => console.warn(`${MODULE_ID} | actor sense sync failed`, error));
-});
-
-/* A Judge's edit of the light or senses table (an override, its clear, an
- * import) re-derives every scene's tokens from the new figures, on the primary GM. */
-Hooks.once("ready", () => {
-  if (game.system?.id !== "acks") return;
-  onSyncTablesMoved(() => syncWorldTokens().catch((error) => console.error(`${MODULE_ID} | token sync after a table edit failed`, error)));
 });
 
 /* Catch up a scene the GM was not on when any of the above happened. The first

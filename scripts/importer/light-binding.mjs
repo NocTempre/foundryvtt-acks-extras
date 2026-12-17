@@ -1,6 +1,6 @@
 /**
  * Light assembly: the raw RR ch. 6 Light and Darkness reads → the engine-shaped
- * `lightSources` table lib/light.mjs reads through `lightFigures`.
+ * `lightSources` table lib/light.mjs reads through `lightTableFigures`.
  *
  * One page holds every figure (RR p. 265): two sentences give each source's
  * bright reach and how far its dim light runs, and two give how many turns a

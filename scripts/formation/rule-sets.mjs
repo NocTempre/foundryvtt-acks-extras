@@ -17,5 +17,5 @@
 export default {
   encounters: { docs: ["encounters", "travel", "delveEncounters", "weather"] },
   stock: { docs: ["encounters"] },
-  party: { docs: ["travel", "cityTravel", "formation", "foraging", "searching", "delveEncounters", "survival", "flight", "monsters", "conditions", "weather", "voyages", "light", "throws"] },
+  party: { docs: ["travel", "cityTravel", "formation", "foraging", "searching", "delveEncounters", "survival", "flight", "monsters", "conditions", "weather", "voyages", "light", "senses", "throws"] },
 };

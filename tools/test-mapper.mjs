@@ -211,7 +211,8 @@ const partyOn = (scene, members, { lights = [], combat = null, stance = null, tr
 };
 const rank = (n) => Array.from({ length: n }, (_, i) => ({ actorId: `filler${i}`, roles: [] }));
 for (let i = 0; i < 8; i++) actorOf(`filler${i}`);
-const torch = (bearerId, over = {}) => ({ id: `l.${bearerId}`, type: "torch", bearerId, lit: true, shielded: false, ...over });
+/** A struck torch: the entry stores the radii the table gave it (`struckLight`). */
+const torch = (bearerId, over = {}) => ({ id: `l.${bearerId}`, type: "torch", bearerId, lit: true, shielded: false, ...light.struckLight("torch"), ...over });
 
 /** Mapper first, `gap` fillers, then the torchbearer; so the torch stands `gap + 1` cells behind. */
 const withTorchAt = (gap, scene, mapperOver = {}, lightOver = {}, formationOver = {}) => {

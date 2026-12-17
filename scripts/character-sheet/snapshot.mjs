@@ -22,7 +22,7 @@ import { getFormation, realMembers } from "../formation/formation-model.mjs";
 import { deployedTokens } from "../formation/deployment.mjs";
 import { heldSummonsOf, summonsOf } from "../lib/summons.mjs";
 import { getLoadout, shieldACInForce, unarmouredACInForce } from "../equipment/loadout.mjs";
-import { bearerLights, LIGHT_SOURCES, lightCite, lightFigures, lightLevelOf, skyIsDaylight } from "../lib/light.mjs";
+import { bearerLights, LIGHT_SOURCES, lightCite, lightLevelOf, lightTableFigures, skyIsDaylight } from "../lib/light.mjs";
 import { senseCite, senseProfile, VISION_MODES } from "../lib/senses.mjs";
 import { itemCite } from "../lib/item-run-logic.mjs";
 import { classForActor } from "../classes/registry.mjs";
@@ -238,8 +238,8 @@ function ambientLight(actor) {
 
 /**
  * The brightest light this character is carrying lit and unshuttered, with its
- * burn-down. `reach` and `turns` are the imported figures (RR p. 265), null
- * when not imported; a lit source with no reach still answers, so the cell can
+ * burn-down. `reach` is the radius the entry stores and `turns` the imported
+ * burn time (RR p. 265), each null when not imported; a lit source with no reach still answers, so the cell can
  * name the light that burns with a blank reach. `cite` is the page
  * the figures were read from.
  */
@@ -247,7 +247,9 @@ function litSource(actor) {
   let best = null;
   for (const light of bearerLights(actor)) {
     if (!light?.lit || light.shielded || !LIGHT_SOURCES[light.type]) continue;
-    const { dim, turns } = lightFigures(light.type);
+    // The reach is what the entry stores; the burn total is the table's, loaded with the sheet's `frame` set.
+    const dim = light.dim ?? null;
+    const { turns } = lightTableFigures(light.type);
     if (!best || (dim ?? -1) > (best.reach ?? -1)) {
       best = { id: light.id, type: light.type, reach: dim, turns, remaining: Number.isFinite(light.remaining) ? light.remaining : null };
     }

@@ -28,7 +28,6 @@ import { canWear, containedIn, findCarried, isEquippable, isPhysical, isWorn, si
 import { isStackable, takeFromCount } from "./storage-logic.mjs";
 import { citeOf, expectTables, getDoc, hasDoc, inHand as tablesInHand } from "./tables.mjs";
 import { RuleSet } from "./rules/rule-set.mjs";
-import { storedWorldFigure } from "./rules/world-figure.mjs";
 import { tokenCentre } from "./token-centre.mjs";
 import { locOr, positiveFigure } from "./util.mjs";
 import { ITEM_TYPE } from "./vocab.mjs";
@@ -77,7 +76,7 @@ export const LIGHT_TABLE = "lightSources";
 /**
  * The kinds of light this module knows how to carry: what each needs in the
  * pack and how it is put out. How far each one reaches and how long it burns
- * is printed (RR p. 265) and read through `lightFigures`, never from here.
+ * is printed (RR p. 265) and read through `lightTableFigures`, never from here.
  *   `consumes` — the FUEL item decremented when lit (and required, when
  *                enforcement is on). For a torch/candle the item IS the fuel;
  *                for a lantern it is a flask of (common) oil, NOT the lantern.
@@ -122,12 +121,6 @@ export function declareLightTables() {
   expectTables(LIGHT_DOC, [LIGHT_TABLE]);
 }
 
-/** The id of the world figure that stores every kind's light figures (`light-figure.mjs`). */
-export const LIGHT_FIGURE = "lightKinds";
-
-/** The setting of that figure, `worldFigureKey(LIGHT_FIGURE)` written out. */
-export const SETTING_LIGHT_KINDS = "figureLightKinds";
-
 /**
  * One kind's figures from a row of the table or of the stored figure.
  * @param {unknown} row
@@ -141,9 +134,9 @@ function figuresOfRow(row) {
 
 /**
  * One kind's figures read from the light table itself: what the figure keeper
- * stores, and what a command that loaded the table (the strike, a lone
+ * stores in each entry, and what a command that loaded the table (the strike, a lone
  * actor's light, the map import) writes from. Reads a table, so it is for a
- * caller with the table in hand; `lightFigures` is the reader at rest.
+ * caller with the table in hand; a light entry stores its own radii (`struckLight`).
  * @returns {{bright: number|null, dim: number|null, turns: number|null}}
  */
 export function lightTableFigures(type) {
@@ -152,58 +145,26 @@ export function lightTableFigures(type) {
 }
 
 /**
- * Whether the light figures are known: the keeper has stored them, or the table
- * is in hand to read them from (`inHand`, which starts no load). A writer
- * derived from a light figure writes nothing while this is false, since a null
- * then means "not computed yet" and not "not imported".
- * @returns {boolean}
- */
-export function lightFiguresKnown() {
-  return Boolean(storedWorldFigure(LIGHT_FIGURE)) || tablesInHand(LIGHT_DOC, [LIGHT_TABLE]);
-}
-
-/**
- * How far one kind of light reaches and how long it burns, as the world's
- * table gave it when the keeper last stored it (the Judge's override over the
- * import): `{bright, dim}` in feet and `turns`, each null when nothing
- * registered says. Nothing is defaulted: a world that has imported no light
- * table carries lights that shed nothing and never burn down. Reads no table
- * once the figure is stored; before that it answers from the table where it is
- * in hand and with nulls where it is not.
- * @returns {{bright: number|null, dim: number|null, turns: number|null}}
- */
-export function lightFigures(type) {
-  const stored = storedWorldFigure(LIGHT_FIGURE);
-  if (stored) return figuresOfRow(stored[type]);
-  return tablesInHand(LIGHT_DOC, [LIGHT_TABLE]) ? lightTableFigures(type) : figuresOfRow(null);
-}
-
-/**
- * The page the light table was read from, asked of the layers: what the figure keeper stores. A table no layer holds starts its load (`citeOf`), so a reader at rest takes `lightCite`.
- * @returns {string | null}
- */
-export function lightTableCite() {
-  return citeOf(LIGHT_DOC, LIGHT_TABLE);
-}
-
-/**
- * The page the light table was read from, as the keeper stored it with the figure, or null when it is the Judge's own or nothing is registered. A figure not yet stored answers from the table where it is in hand; a cite read loads no table.
+ * The page the light table was read from, or null where the table is not in
+ * hand (a cite read starts no load) or nothing registered says. A window that
+ * shows the cite loads the `light` set first.
  * @returns {string | null}
  */
 export function lightCite() {
-  const stored = storedWorldFigure(LIGHT_FIGURE);
-  if (stored) return storedCite(stored);
-  return tablesInHand(LIGHT_DOC, [LIGHT_TABLE]) ? lightTableCite() : null;
+  return tablesInHand(LIGHT_DOC, [LIGHT_TABLE]) ? citeOf(LIGHT_DOC, LIGHT_TABLE) : null;
 }
 
 /**
- * The light table's page the keeper stored beside the kinds, or null where the stored figure carries none.
- * @param {object} stored
- * @returns {string | null}
+ * What a light entry stores when it is struck, from the light table the caller
+ * has loaded: its `remaining` burn time and the `bright` and `dim` radii it
+ * sheds, each null where not imported (`carried-light-figure.mjs` recomputes
+ * the radii when the table is written).
+ * @param {string} type a LIGHT_SOURCES key
+ * @returns {{remaining: number | null, bright: number | null, dim: number | null}}
  */
-function storedCite(stored) {
-  const cite = /** @type {{cites?: Record<string, unknown>}} */ (stored).cites?.[LIGHT_TABLE];
-  return typeof cite === "string" ? cite : null;
+export function struckLight(type) {
+  const { turns, bright, dim } = lightTableFigures(type);
+  return { remaining: turns, bright, dim };
 }
 
 /**
@@ -385,7 +346,7 @@ const lightSet = RuleSet.of([LIGHT_DOC], "light");
 export const addActorLight = lightSet.command(async (actor, type) => {
   if (!(await prepareToLight(actor, type))) return null;
   // With no burn time imported the light carries none and never burns down.
-  const light = { id: randomId(), type, bearerId: actor.id, remaining: lightTableFigures(type).turns, lit: true };
+  const light = { id: randomId(), type, bearerId: actor.id, ...struckLight(type), lit: true };
   await writeActorLights(actor, [...actorFlagLights(actor), light]);
   return light;
 });
@@ -426,9 +387,8 @@ export function emittedLight(lights) {
   let best = { bright: 0, dim: 0 };
   for (const light of lights ?? []) {
     if (!light?.lit || light.shielded) continue;
-    const figures = lightFigures(light.type);
-    const b = figures.bright ?? 0;
-    const d = figures.dim ?? 0;
+    const b = positiveFigure(light.bright) ?? 0;
+    const d = positiveFigure(light.dim) ?? 0;
     if (b > best.bright || (b === best.bright && d > best.dim)) {
       best = { bright: b, dim: d };
       kind = light.type;

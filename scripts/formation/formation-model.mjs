@@ -252,6 +252,33 @@ export function lightsForBearer(actorId) {
 }
 
 /**
+ * Every formation's light entries, by formation id, as shallow copies: the
+ * carried-light figure (`lib/carried-light-figure.mjs`) reads them through the
+ * shared namespace to recompute their radii.
+ */
+export function lightRecords() {
+  return Object.fromEntries(Object.entries(readFormations()).map(([id, record]) => [id, (record?.lights ?? []).map((light) => ({ ...light }))]));
+}
+
+/**
+ * Store radii on formation light entries, `{formationId: [{id, bright, dim}]}`, in one write: an entry the record no longer holds is skipped, and a record whose entries already hold the radii is not written.
+ */
+export async function storeLightRadii(radii) {
+  const ids = Object.keys(radii);
+  return patchFormations(ids, (record, id) => {
+    let changed = false;
+    for (const light of record.lights ?? []) {
+      const own = radii[id]?.find((candidate) => candidate.id === light.id);
+      if (!own || (light.bright === own.bright && light.dim === own.dim)) continue;
+      light.bright = own.bright;
+      light.dim = own.dim;
+      changed = true;
+    }
+    return changed ? undefined : false;
+  });
+}
+
+/**
  * Every write to the formations setting funnels through one queue, so two
  * async flows can never interleave their read-modify-write halves. A rejected
  * save does not hold the next one.
@@ -2503,4 +2530,8 @@ export const publicApi = {
   // owns an actor's lights; removing it sends every member's token back to
   // its own empty actor flag.
   lightsForBearer,
+  // lib/carried-light-figure.mjs recomputes the radii every light entry stores
+  // through these two.
+  lightRecords,
+  storeLightRadii,
 };

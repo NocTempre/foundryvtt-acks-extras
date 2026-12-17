@@ -2,7 +2,7 @@
 import { defaultPartyShape, isCasualty, isDead, partyTokenShape } from "./formation-model.mjs";
 import { appliedEffects } from "../lib/effect-scan.mjs";
 import { roundsPerTurn } from "../lib/time-unit.mjs";
-import { lightCite, lightControl, lightFigures, lightLevelOf, lightTypeOf, magicLights } from "../lib/light.mjs";
+import { lightCite, lightControl, lightLevelOf, lightTableFigures, lightTypeOf, magicLights } from "../lib/light.mjs";
 import { containedIn } from "../lib/item-model.mjs";
 import {
   FORMATION_DOC,
@@ -516,7 +516,7 @@ export function buildFormationView(formation) {
     const bearerActor = game.actors.get(light.bearerId);
     const owned = bearerActor?.isOwner ?? false;
     // The burn time is imported (RR p. 265): a light with none never burns down.
-    const { turns } = lightFigures(light.type);
+    const { turns } = lightTableFigures(light.type);
     const counted = turns != null && Number.isFinite(light.remaining);
     return {
       ...light,
@@ -2376,13 +2376,13 @@ function wheelRefusals(formation, t) {
  */
 function lightPickerContext(keys) {
   // The page the table was read from; the Judge's own table where figures show without one; else the page that prints it.
-  const anyBurn = Object.keys(LIGHT_SOURCES).some((key) => lightFigures(key).turns != null);
+  const anyBurn = Object.keys(LIGHT_SOURCES).some((key) => lightTableFigures(key).turns != null);
   return {
     lightTypesTip: game.i18n.format("ACKS-FORMATION.app.lightTypesTip", {
       cite: lightCite() ?? game.i18n.localize(anyBurn ? "ACKS-FORMATION.app.lightJudgeTable" : LIGHT_PAGE_KEY),
     }),
     lightTypes: keys.map((key) => {
-      const { turns } = lightFigures(key);
+      const { turns } = lightTableFigures(key);
       return {
         key,
         label: game.i18n.localize(LIGHT_SOURCES[key].label),

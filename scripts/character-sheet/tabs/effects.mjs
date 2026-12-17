@@ -10,7 +10,7 @@ import { LANG, CONDITION_SAVES, RAIL_CONDITIONS } from "../constants.mjs";
 import { docOf, makeLoc, toNum as num } from "../../lib/util.mjs";
 import { isManagedEffect } from "../../lib/managed-effects.mjs";
 import { stackCountOf } from "../../lib/item-model.mjs";
-import { bearerLights, LIGHT_SOURCES, lightFigures, lightControl, writesMagicLight } from "../../lib/light.mjs";
+import { bearerLights, LIGHT_SOURCES, lightTableFigures, lightControl, writesMagicLight } from "../../lib/light.mjs";
 import { suppressedByWear, wearIsAsked, isMarkedCarried } from "../../lib/patches/worn-effects.mjs";
 import { effectsConcealed } from "../../equipment/item-sheet/snapshot.mjs";
 import { poolState } from "../../classes/casting.mjs";
@@ -127,7 +127,7 @@ export function buildEffectsTab(actor, { openBuckets = new Set() } = {}) {
     if (!light?.lit) continue;
     const cfg = LIGHT_SOURCES[light.type];
     // The burn time is imported (RR p. 265); without it the light never burns down.
-    const turns = num(lightFigures(light.type).turns);
+    const turns = num(lightTableFigures(light.type).turns);
     const remaining = Number.isFinite(light.remaining) ? light.remaining : null;
     const line = turns > 0 && remaining != null ? loc("effects.burningLeft", { left: remaining, of: turns }) : loc("effects.burning");
     timers.push({

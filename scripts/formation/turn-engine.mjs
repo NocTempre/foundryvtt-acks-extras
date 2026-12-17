@@ -25,7 +25,7 @@ import { cityTurnCompleted, creditHoledUpDays } from "./settlement-turn.mjs";
 import { sceneBlockFeet } from "../battlemap/scene-setup.mjs";
 import { roadDistance } from "../battlemap/roads.mjs";
 import { feetPerUnit, isExpeditionScale, sceneFeetPerCell, sceneMilesPerCell } from "../lib/distance-units.mjs";
-import { lightTableFigures, prepareToLight } from "../lib/light.mjs";
+import { prepareToLight, struckLight } from "../lib/light.mjs";
 import { suppressedByWear } from "../lib/patches/worn-effects.mjs";
 import { EPSILON, tidy } from "./provisions.mjs";
 import { fedPartOf, markFed, spendFood, spendShares } from "./provision-spend.mjs";
@@ -873,12 +873,12 @@ export async function addLight(formation, type, bearerId, { override = false } =
   // player must free a hand first, through the equipment feature's controls.
   if (!(await prepareToLight(bearer, type, { override }))) return;
 
-  // The burn time is imported (RR p. 265); with none the light never burns down.
+  // The burn time and the radii are imported (RR p. 265); with none the light never burns down and sheds nothing.
   const light = {
     id: foundry.utils.randomID(),
     type,
     bearerId,
-    remaining: lightTableFigures(type).turns,
+    ...struckLight(type),
     lit: true,
   };
   formation.lights.push(light);

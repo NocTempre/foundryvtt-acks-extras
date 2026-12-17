@@ -14,7 +14,7 @@ import {
 } from "./formation-model.mjs";
 import { formationMapping, mapperLit } from "./mapper-logic.mjs";
 import { feetToUnits } from "../lib/distance-units.mjs";
-import { brightestLightAt, daylightFallsAt, effectLight, LIGHT_STATE, lightFigures, magicLights, sceneIsDark, shedLight } from "../lib/light.mjs";
+import { brightestLightAt, daylightFallsAt, effectLight, LIGHT_STATE, magicLights, sceneIsDark, shedLight } from "../lib/light.mjs";
 import { tokenCentre } from "../lib/token-centre.mjs";
 import { isNightNow } from "../lib/world-time.mjs";
 
@@ -87,7 +87,7 @@ function recordLights(formation, scene, at, gs) {
     const bright = shedLight(actor).bright;
     if (bright > 0) points.push({ ...tokenCentre(token, scene), bright: feetToUnits(bright, units) });
   }
-  const unimportedFlame = (formation.lights ?? []).some((l) => l?.lit && !l.shielded && lightFigures(l.type).bright == null);
+  const unimportedFlame = (formation.lights ?? []).some((l) => l?.lit && !l.shielded && l.bright == null);
   const unimportedMagic = (formation.members ?? []).some((m) => {
     if (!m?.actorId || m.blank) return false;
     return magicLights(getMemberActor(m)).some((l) => l.state === LIGHT_STATE.SHINING && l.bright == null && l.daylight == null && l.dim == null);

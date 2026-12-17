@@ -129,7 +129,7 @@ import { RESIZE_OPTION, stepFinished, syncEnvironments, syncPartyTokenSize } fro
 import { recordTrail } from "./column-trail.mjs";
 import { installColumnView } from "./column-view.mjs";
 import { carriedLightPoints } from "./column-light.mjs";
-import { LIGHT_SENSE_SETTINGS, syncNightVisionTokens } from "../lib/token-sync.mjs";
+import { syncNightVisionTokens } from "../lib/token-sync.mjs";
 import { atRestChanged, dissolvingDeleted } from "./at-rest.mjs";
 // Registers the figure the keeper stores on each party actor for the column and the day.
 import "./party-at-rest-figure.mjs";
@@ -1159,8 +1159,7 @@ Hooks.on("createSetting", onFormationsChanged);
 Hooks.on("updateSetting", onFormationsChanged);
 
 /**
- * A stored figure of the column or the day landed on a party actor (`at-rest.mjs`), or a
- * light or sense figure landed: the open sheets redraw, and the primary GM sweeps again, since a
+ * A stored figure of the column or the day landed on a party actor (`at-rest.mjs`): the open sheets redraw, and the primary GM sweeps again, since a
  * sweep that ran before the figure was known swept nothing. Driven by the
  * document hook, never by the pass that wrote it, so every seat sees the same landing.
  */
@@ -1177,11 +1176,6 @@ function onAtRestFigure() {
       .catch((error) => console.error(`${MODULE_ID} | environment sync failed`, error));
   }
 }
-const onLightSenseFigure = (setting) => {
-  if (LIGHT_SENSE_SETTINGS.includes(setting?.key)) onAtRestFigure();
-};
-Hooks.on("createSetting", onLightSenseFigure);
-Hooks.on("updateSetting", onLightSenseFigure);
 Hooks.on("updateActor", (_actor, changes) => {
   if (atRestChanged(changes)) onAtRestFigure();
 });
