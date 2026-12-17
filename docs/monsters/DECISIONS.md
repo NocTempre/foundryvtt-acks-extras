@@ -1490,3 +1490,13 @@ Saves As row until reset. Completes the sheet half named above.
 **The load note** is the creature's own: its load against its own normal load and maximum, with a tick at normal load. The multiple and the speed share are the imported load rule's (`creatureLoad`); with none imported no maximum and no speed figure is drawn, and the note's tooltip names the page. A rider of unknown weight leaves the load blank, never 0.
 
 **Rejected:** putting the shared code in `lib` (it imports no feature); adding `.item` to gear rows to suit the system's handlers (the system styles `.item`); gating the tab by type. **Cost:** the sheet's `itemEdit`, `itemDelete` and `itemShow` are replaced by handlers that read `[data-item-id]`, which still serve the Attacks, Abilities and Spoils rows.
+
+## 2026-12-17 — The monsters document is loaded at the entries and stored for the sheets that read it at rest (rule tables R11)
+
+**Ruled (owner), 2026-12-17.** "a calculator that demands on load is not sequencing correctly". *Example:* the load rule is stored as the `monsterAtRest` world figure, so no seat loads the document at `ready` for an encumbrance bar.
+
+**Entries.** The monster sheet and the character sheet's frame load the document as an explanation; the group generator window, its Generate press, `rollOrganisation`, the carry press, the template generation and the strength attack row load it as commands (`monsters/rule-sets.mjs`: `sheet`, `generate`). The monster import loads it in `warmCasterReads`. A hired unit's reminder loads the henchmen `unit` set.
+
+**Figures.** The card's stored wage per stack is `{each, base, extra, cite, eliteCite}` at version 3, so the group sheet's wage row reads no table; a stack with no `base` is no troop line. Supersedes in part the stored shape of lib 2026-12-15 "R6 completed" (a number per stack), whose row was a reader at rest it did not cover. The load rule, default score and load page are `monsterAtRest`; the readers in `lib/load-rule.mjs` answer from the tables when in hand and from the figure otherwise. The figure's starting version is 1.
+
+**Cost.** Not flipped: readers at rest with no load remain (the carry row, the template carry ticks, the bundle sheet's kit suits, the gear items' figure references, the weapon row's natural type).
