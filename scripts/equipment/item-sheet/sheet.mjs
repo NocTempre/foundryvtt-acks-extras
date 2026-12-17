@@ -52,6 +52,9 @@ import { examineItem, examineSnapshot } from "../craft-examine.mjs";
 import { equipmentSets } from "../rules.mjs";
 import { mayWriteCeremony, readItemState, resetItemDamage, setItemImplementLevel } from "../../magic/ceremony-state.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
+import { RulesMixin } from "../../lib/rules/rules-mixin.mjs";
+import { RenderMemo } from "../../lib/rules/render-memo.mjs";
+import { peeking } from "../../lib/tables.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
@@ -69,7 +72,7 @@ const enrich = (html, item, secrets) =>
   foundry.applications.ux.TextEditor.implementation.enrichHTML(html ?? "", { relativeTo: item, secrets });
 
 /** The item sheet shared by every kind of gear. */
-export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApplicationMixin(ItemSheetV2))) {
+export default class AcksItemSheet extends SecretsMixin(PicksMixin(RulesMixin(HandlebarsApplicationMixin(ItemSheetV2)))) {
   static DEFAULT_OPTIONS = {
     // no-scroll: this sheet scrolls at its PART root, not at `.window-content`.
     // The shared contract would move the scroller onto `.window-content`, which
@@ -85,10 +88,9 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
     // window keeps its own controls, the resize grip included.
     window: { resizable: true, contentClasses: ["acks-extras-item-sheet__content"] },
     actions: {
+      ...equipmentSets.gear.actions({ roll: AcksItemSheet.#onRoll, equip: AcksItemSheet.#onEquip, restoreItemLoss: AcksItemSheet.#onRestoreItemLoss }),
       pinRoll: AcksItemSheet.#onPinRoll,
-      roll: AcksItemSheet.#onRoll,
       goTab: AcksItemSheet.#onGoTab,
-      equip: AcksItemSheet.#onEquip,
       split: AcksItemSheet.#onSplit,
       restack: AcksItemSheet.#onRestack,
       favorite: AcksItemSheet.#onFavorite,
@@ -102,7 +104,6 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
       toggleLock: AcksItemSheet.#onToggleLock,
       removeKey: AcksItemSheet.#onRemoveKey,
       markDestroyed: AcksItemSheet.#onMarkDestroyed,
-      restoreItemLoss: AcksItemSheet.#onRestoreItemLoss,
       ceremonyMakeSet: AcksItemSheet.#onCeremonyMakeSet,
       ceremonyResetDamage: AcksItemSheet.#onCeremonyResetDamage,
       addEffect: AcksItemSheet.#onAddEffect,
@@ -141,6 +142,9 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
     band: { template: `${T}/band.hbs` },
     body: { template: `${T}/body.hbs`, scrollable: [""] },
   };
+
+  /** The band draws from the item's stored fields and waits on nothing; the body's rolls, durability, spell book and construction figures read the equipment tables (`rollGroups`, `conditionOf`, `pagesCapacity`, `buildConstructionPanel`). */
+  static RULE_PARTS = { body: [equipmentSets.gear] };
 
   /**
    * Open at the design width for the seat's type size. The stylesheet scales
@@ -207,10 +211,15 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
   /*  Context                                      */
   /* -------------------------------------------- */
 
+  /** The model both parts draw from, built once for a render (`_rulesShared`). */
+  #built = new RenderMemo();
+
+  /** What the render read of the item beyond the model: its descriptions and the craft-examine snapshot. */
+  #reads = null;
+
   /** @override */
   async _prepareContext(options) {
-    // The Construction panel, the Rolls tab and the spell book's figures read the equipment tables; the first frame is built from what they hold.
-    await equipmentSets.gear.load();
+    // The band and these reads need no table; the model every part draws from is built in `_prepareRulesPart`.
     const context = await super._prepareContext(options);
     const item = this.item;
     const gm = game.user.isGM;
@@ -222,22 +231,37 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
       enrich(item.system?.description, item, showSecrets),
       gm && disguised ? enrich(item.system?.description, item, false) : Promise.resolve(""),
     ]);
-    const examine = await examineSnapshot(item);
-    const snap = snapshotItem(item, { gm, previewAsPlayer: this.#ui.previewAsPlayer, descriptionHTML, apparentDescriptionHTML, redraw: this, examine });
-    const model = buildItemSheetModel(snap, {
-      isGM: gm,
-      editable: this.isEditable,
-      previewAsPlayer: this.#ui.previewAsPlayer,
-      activeTab: this.tabGroups.primary,
-      showDetails: this.#ui.showDetails,
-      editing: this.#ui.editing,
-      ceremonyWritable: mayWriteCeremony(item),
-    });
+    this.#reads = { descriptionHTML, apparentDescriptionHTML, examine: await examineSnapshot(item) };
+    return Object.assign(context, { item, partNotImported: "" });
+  }
+
+  /**
+   * The snapshot, the model and the form paths the band and the body draw from.
+   * Before the equipment tables are in hand only the band is drawn, and the build
+   * reads in the lenient scope: the band's stored fields do not depend on a table
+   * and the figures that do are not shown until the body is built.
+   * @returns {Record<string, unknown>}
+   */
+  #build() {
+    const item = this.item;
+    const gm = game.user.isGM;
+    const read = () => {
+      const snap = snapshotItem(item, { gm, previewAsPlayer: this.#ui.previewAsPlayer, ...this.#reads, redraw: this });
+      const model = buildItemSheetModel(snap, {
+        isGM: gm,
+        editable: this.isEditable,
+        previewAsPlayer: this.#ui.previewAsPlayer,
+        activeTab: this.tabGroups.primary,
+        showDetails: this.#ui.showDetails,
+        editing: this.#ui.editing,
+        ceremonyWritable: mayWriteCeremony(item),
+      });
+      return { snap, model };
+    };
+    const { snap, model } = equipmentSets.gear.settled() ? read() : peeking(read);
     this.#model = model;
     if (model.activeTab) this.tabGroups.primary = model.activeTab;
-
-    return Object.assign(context, model, {
-      item,
+    return Object.assign({}, model, {
       snap,
       // Form paths the band binds to: the true name when a Judge looks at a
       // disguised item, the document's otherwise.
@@ -251,6 +275,19 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
       canSplit: canSplit(item),
       worldItem: !item.parent,
     });
+  }
+
+  /**
+   * Build a part once its waits have settled: the band at the first frame, the body once the equipment tables have landed. A body whose load failed says so where its content would be.
+   * @override
+   */
+  async _prepareRulesPart(partId, context) {
+    context.partNotImported = "";
+    if (partId === "body" && (context.rulesUnloaded ?? []).some((entry) => entry.set === equipmentSets.gear)) {
+      context.partNotImported = context.rulesNotImported;
+      return context;
+    }
+    return Object.assign(context, this._rulesShared(this.#built, () => this.#build()));
   }
 
   /**
