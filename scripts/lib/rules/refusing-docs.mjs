@@ -64,4 +64,6 @@ export default [
   "chargen",
   // The open ability families' pick lists: loaded by an open family's ability sheet, the ranked grant, the template materialization and the PDF import's match.
   "acks.selectionVocab",
+  // The class builder's engine tables and armour limits: read by the class sheet's builder panel and its derive press, the class import and the loadout, each after it has loaded them.
+  "acks.classBuilder",
 ];
