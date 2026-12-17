@@ -225,7 +225,7 @@ export default class TrapSheet extends RulesMixin(HandlebarsApplicationMixin(Ite
   _prepareRulesPart(partId, context) {
     if (partId !== "figures") return Promise.resolve(context);
     if (context.rulesUnloaded?.length) return Promise.resolve({ ...context, partNotImported: context.rulesNotImported });
-    const tier = context.tier;
+    const { tier, system } = context;
     const cite = (table) => citeOf(FORMATION_DOC, table);
     // The pit's derived damage; no line when a typed formula has won or there is no depth.
     // The line stays with no fall imported: blank, its tooltip the page reference.

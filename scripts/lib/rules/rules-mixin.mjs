@@ -27,7 +27,7 @@ import { PartWaits } from "./part-waits.mjs";
  * @typedef {{
  *   _ruleSets(): import("./rule-set.mjs").RuleSet[],
  *   _ruleParts(): Record<string, RulePart[]>,
- *   _rulesShared<T>(memo: import("./render-memo.mjs").RenderMemo<T>, compute: () => T): T,
+ *   _rulesShared: <T>(memo: import("./render-memo.mjs").RenderMemo<T>, compute: () => T) => T,
  *   _prepareRulesPart(partId: string, context: foundry.applications.api.ApplicationV2.RenderContext): Promise<foundry.applications.api.ApplicationV2.RenderContext>,
  * }} RulesWindow
  */
@@ -45,7 +45,7 @@ import { PartWaits } from "./part-waits.mjs";
  * `HandlebarsApplicationMixin` over an ApplicationV2.
  * @template {import("../picks.mjs").HandlebarsBase} TBase
  * @param {TBase} Base
- * @returns {TBase & RulesStatics & (new (...args: any[]) => RulesWindow)}
+ * @returns {TBase & RulesStatics & (new (...args: ConstructorParameters<import("../picks.mjs").HandlebarsBase>) => RulesWindow)}
  */
 export function RulesMixin(Base) {
   return class RulesApplication extends Base {

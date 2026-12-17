@@ -1,13 +1,5 @@
 // @ts-check
 /* global game */
-/**
- * A wait that is not a rules table (a class lookup, a catalogue, a size table)
- * and answers to a window's part as a set does. It is settled once `held()`
- * answers true or, with no `held`, once its load has ended; a load that throws
- * settles it without holding. A `held` that answers false after a load ended
- * holding takes the wait back to unsettled, and the next start loads again.
- * @public
- */
 import { notifyGuidance } from "../notify.mjs";
 
 /** @typedef {import("./rule-set.mjs").Command} Command */
@@ -31,10 +23,20 @@ export function unlessLoading(loading, pressed) {
       notifyGuidance("warn", localizer?.localize("ACKS-LIB.rules.stillLoading") ?? "acks-extras | the tables this window reads are still loading");
       return undefined;
     }
-    return Reflect.apply(pressed, this, args);
+    /** @type {unknown} */
+    const outcome = await Reflect.apply(pressed, this, args);
+    return outcome;
   };
 }
 
+/**
+ * A wait that is not a rules table (a class lookup, a catalogue, a size table)
+ * and answers to a window's part as a set does. It is settled once `held()`
+ * answers true or, with no `held`, once its load has ended; a load that throws
+ * settles it without holding. A `held` that answers false after a load ended
+ * holding takes the wait back to unsettled, and the next start loads again.
+ * @public
+ */
 export class Loadable {
   /** @type {string} */
   #name;
@@ -147,17 +149,20 @@ export class Loadable {
    * @returns {WrappedCommand}
    */
   #pressed(fn) {
-    const wait = this;
+    const settled = () => this.settled();
+    const load = () => this.load();
     /**
      * @this {unknown}
      * @param {unknown[]} args
      * @returns {Promise<unknown>}
      */
     async function pressAfterLoad(...args) {
-      if (!wait.settled()) await wait.load();
-      return Reflect.apply(fn, this, args);
+      if (!settled()) await load();
+      /** @type {unknown} */
+      const outcome = Reflect.apply(fn, this, args);
+      return outcome;
     }
-    return unlessLoading(() => wait.loading(), pressAfterLoad);
+    return unlessLoading(() => this.loading(), pressAfterLoad);
   }
 
   /** Whether what it waits for is in hand: held, or a load ended without failing. */

@@ -166,6 +166,7 @@ export class HomelandLanguagesMenu extends RulesMixin(HandlebarsApplicationMixin
   }
 
   /** The form both parts draw, built once for a render. */
+  /** @type {RenderMemo<Promise<object>>} */
   #form = new RenderMemo();
 
   /**
