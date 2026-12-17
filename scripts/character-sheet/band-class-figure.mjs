@@ -42,14 +42,16 @@ class BandClassFigure extends StoredFigure {
 
   /**
    * Every character.
+   * @override
    * @returns {Actor[]}
    */
   targets() {
-    return [...game.actors].filter((actor) => actor.type === "character");
+    return game.actors.filter((actor) => actor.type === "character");
   }
 
   /**
    * The bound class's name and picture, or null where the actor has no class in hand.
+   * @override
    * @param {Actor} actor
    * @returns {BandClass | null}
    */
@@ -60,6 +62,7 @@ class BandClassFigure extends StoredFigure {
 
   /**
    * The stored figure, or undefined where the actor holds none.
+   * @override
    * @param {Actor} actor
    * @returns {BandClass | undefined}
    */
@@ -73,6 +76,7 @@ class BandClassFigure extends StoredFigure {
 
   /**
    * The write that stores `value` (null: removes the figure), or null where the actor already stores it.
+   * @override
    * @param {Actor} actor
    * @param {BandClass | null} value
    * @returns {Record<string, unknown> | null}

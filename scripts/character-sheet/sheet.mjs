@@ -105,8 +105,7 @@ import { reachStripFor, pressStripSave } from "../lib/item-run-strip.mjs";
 import { bindItemRunRows, openItemRunCard, pressItemRun } from "../lib/item-run-row-view.mjs";
 import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 
-
-/** @typedef {{class?: string, title?: string, xp?: {value?: number, next?: number}}} BandDetails The actor's stored fields the band reads. */
+/** @typedef {{class?: string, title?: string, xp?: {value?: number, next?: number}, age?: number, biography?: string, alignment?: string, fatepoints?: number}} StoredDetails The actor's stored `system.details` the band and the art row read. */
 /** @typedef {{rulesUnloaded?: {set: unknown}[]}} RulesFailed The failed waits a render found. */
 /**
  * What one render's table-reading parts share.
@@ -118,6 +117,13 @@ import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
  */
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
+
+/**
+ * The actor's stored `system.details`.
+ * @param {unknown} actor
+ * @returns {StoredDetails}
+ */
+const detailsOf = (actor) => /** @type {{system?: {details?: StoredDetails}}} */ (actor).system?.details ?? {};
 const { ActorSheetV2 } = foundry.applications.sheets;
 
 const T = `modules/${MODULE_ID}/templates/character-sheet`;
@@ -370,7 +376,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
   _ruleParts() {
     const base = [characterSheetSets.frame, this.#classLoad, this.#spellsLoad];
     const wounded = woundEffects(this.actor).length ? [characterSheetSets.wounds] : [];
-    const aged = Number(this.actor.system.details.age) > 0 ? [characterSheetSets.aging] : [];
+    const aged = Number(detailsOf(this.actor).age) > 0 ? [characterSheetSets.aging] : [];
     const chrome = [...base, ...wounded, ...aged];
     return {
       art: chrome,
@@ -414,9 +420,10 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
    */
   #bandContext(editable, folded) {
     const actor = this.actor;
-    const details = /** @type {BandDetails} */ (actor.system.details);
+    const details = detailsOf(actor);
     const stored = bandClassFigure.read(actor);
-    const className = details.class || stored?.name || "";
+    const typed = details.class ?? "";
+    const className = typed === "" ? (stored?.name ?? "") : typed;
     const xp = xpBar({ value: num(details.xp?.value), next: num(details.xp?.next) });
     const retainer = inService(actor);
     const pendingCalamity = retainer && Boolean(actor.getFlag(MODULE_ID, FLAG_RECORD)?.special?.pendingCalamity);
@@ -442,7 +449,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
    * @param {RulesFailed} context
    */
   #failed(partId, context) {
-    const waits = /** @type {unknown[]} */ (this._ruleParts()[partId] ?? []);
+    const waits = /** @type {Record<string, unknown[]>} */ (this._ruleParts())[partId] ?? [];
     return (context.rulesUnloaded ?? []).some((entry) => waits.includes(entry.set));
   }
 
@@ -510,13 +517,14 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
    */
   async #artPart(ctx, { snap, frame }) {
     const actor = this.actor;
-    const bio = String(actor.system.details.biography ?? "");
-    const alignment = String(actor.system.details.alignment ?? "");
+    const details = detailsOf(actor);
+    const bio = details.biography ?? "";
+    const alignment = details.alignment ?? "";
     const tags = [
-      alignment || null,
+      alignment === "" ? null : alignment,
       loc("art.level", { n: snap.cls.level }),
       ageTag(actor),
-      heroicFateOn() ? loc("art.fate", { n: num(actor.system.details.fatepoints) }) : null,
+      heroicFateOn() ? loc("art.fate", { n: num(details.fatepoints) }) : null,
       ...vitalsTags(actor, { language: await homelandLanguageNote(actor) }),
     ];
     return Object.assign(ctx, {
