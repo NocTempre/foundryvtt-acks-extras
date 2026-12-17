@@ -49,6 +49,7 @@ import { openLoyaltyRoll, openObedienceRoll, payWagesFor, setPermanentCompensate
 import { getManager } from "../henchmen/acks-adapter.mjs";
 import { blankedFigures, blankUnreadRows } from "./unread-figures.mjs";
 import { monsterSaveCite, monsterSaveRow, saveTargetView, saveTargetWrites } from "./save-progressions.mjs";
+import { classDocuments } from "../classes/registry.mjs";
 import { reachStripFor, pressStripSave } from "../lib/item-run-strip.mjs";
 import { escapeEntries, escapeMenuOf, freeChip, freeMenuAction, holderLine, rollEscapeId } from "../equipment/escape.mjs";
 import { bindItemRunRows, openItemRunCard, pressItemRun } from "../lib/item-run-row-view.mjs";
@@ -996,14 +997,11 @@ export function createFullMonsterSheet(Base) {
      * Merge submitted extras over the stored flag (unrendered fields survive;
      * arrays replace), run through the schema (null-safe), and mirror the
      * primary number-appearing formulas into the reused core details.appearing.
-     * The five save targets take the row the submitted Saves As resolves to
-     * (`saveTargetWrites`): a figure typed in this submit stands as typed.
      * @override
      */
     _prepareSubmitData(event, form, formData, updateData) {
       const submitData = super._prepareSubmitData(event, form, formData, updateData);
       const path = `flags.${MODULE_ID}.${FLAG_EXTRAS}`;
-      const storedAs = this.actor.getFlag(MODULE_ID, FLAG_EXTRAS)?.saveAs ?? {};
       const raw = foundry.utils.getProperty(submitData, path);
       if (raw && typeof raw === "object") {
         const stored = foundry.utils.deepClone(this.actor.getFlag(MODULE_ID, FLAG_EXTRAS) ?? {});
@@ -1028,6 +1026,20 @@ export function createFullMonsterSheet(Base) {
           foundry.utils.setProperty(submitData, "system.hp.hd", formula);
         }
       }
+      return submitData;
+    }
+
+    /**
+     * The five save targets take the row the submitted Saves As resolves to
+     * (`saveTargetWrites`): a figure typed in this submit stands as typed. The
+     * row is read off the class Items, so the library's classes are awaited
+     * first: a class a shelf has let go would otherwise write short targets.
+     * @override
+     */
+    async _processSubmitData(event, form, submitData, options) {
+      await classDocuments();
+      const path = `flags.${MODULE_ID}.${FLAG_EXTRAS}`;
+      const storedAs = this.actor.getFlag(MODULE_ID, FLAG_EXTRAS)?.saveAs ?? {};
       const nextAs = foundry.utils.getProperty(submitData, `${path}.saveAs`) ?? storedAs;
       const typed = Object.fromEntries(SAVE_KEYS.map((k) => [k, foundry.utils.getProperty(submitData, `system.saves.${k}.value`)]));
       const writes = saveTargetWrites({
@@ -1038,7 +1050,7 @@ export function createFullMonsterSheet(Base) {
         after: monsterSaveRow(nextAs),
       });
       for (const [key, value] of Object.entries(writes)) foundry.utils.setProperty(submitData, `system.saves.${key}.value`, value);
-      return submitData;
+      return super._processSubmitData(event, form, submitData, options);
     }
   };
 }

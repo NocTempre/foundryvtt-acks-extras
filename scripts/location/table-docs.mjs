@@ -22,7 +22,6 @@ import { ensureLibraryPack } from "../lib/library-target.mjs";
 import { humanize } from "../lib/table-shapes.mjs";
 import { decodeEntities } from "../lib/secrets.mjs";
 import { codecFor } from "../lib/table-codecs.mjs";
-import { whenPublished as classesPublished, publicationIncomplete as classesIncomplete } from "../classes/registry.mjs";
 
 const JOURNAL_NAME = "ACKS Ruledata (Imported)";
 
@@ -332,9 +331,6 @@ export async function exportEntry(entry) {
  * @returns {Promise<{exported: number, placeholders: number}>}
  */
 export async function materializeAll() {
-  await classesPublished();
-  // A registry published from a read that missed a shelf names fewer classes than exist; nothing is written or swept from it (the registry has said so on the console).
-  if (classesIncomplete()) return { exported: 0, placeholders: 0 };
   const entries = listEntries();
   const t = lib()?.tables;
   let exported = 0;

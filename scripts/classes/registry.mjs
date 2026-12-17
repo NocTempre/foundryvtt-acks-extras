@@ -1,17 +1,18 @@
 /* global game, fromUuid, fromUuidSync, Hooks */
 /**
- * The classes registry: world class documents → the layered tables registry.
+ * The classes registry: reading the world's class Items.
  *
- * Publishes two things at WORLD priority whenever the world's class items
- * change: `acks.classProgressions` (the four chassis attack/save progressions
- * every human class borrows) and one `acks.class.<key>` document per class
- * that prints its own bands or ladders. It is the resolution source for a roll
- * target of kind `progression` ("as fighter at half level").
+ * Every read goes to the class Item itself (`classByKey`): its printed save and
+ * attack bands, its ladders, and the chassis class a borrowing class takes its
+ * bands from. It is the resolution source for a roll target of kind
+ * `progression` ("as fighter at half level").
  *
- * Reads are pure lookups over what was published; a world with no class
- * documents publishes nothing and every resolver degrades to null.
+ * A read is synchronous over what the library holds and answers short while a
+ * class a shelf has let go is loaded back (`classItems`); a caller that writes
+ * from a read awaits `classDocuments` first. A world with no class documents
+ * answers empty and every resolver degrades to null.
  */
-import { registerTable, unregisterTable, PRIORITY, bracketRow, citeOf, getDoc as getTableDoc, hasDoc as hasTableDoc } from "../lib/tables.mjs";
+import { bracketRow } from "../lib/tables.mjs";
 import {
   resolveLevelValue as libResolveLevelValue,
   resolveLevelOutcome as libResolveLevelOutcome,
@@ -19,10 +20,8 @@ import {
   levelFactor,
   slug,
 } from "../lib/vocab.mjs";
-import { CLASS_TYPE, RACE_TYPE, CHASSIS_KEYS, PROGRESSIONS_DOC_ID, CLASS_DOC_PREFIX, FLAG_CLASSES, FLAG_TEMPLATE_PART, MODULE_ID, ACKS1_SETTING, ACKS1_EDITIONS } from "./constants.mjs";
+import { CLASS_TYPE, RACE_TYPE, FLAG_CLASSES, FLAG_TEMPLATE_PART, MODULE_ID, ACKS1_SETTING, ACKS1_EDITIONS } from "./constants.mjs";
 import { libraryHeld, libraryPacks, libraryDocsWhere, libraryRows, loadIds, redrawOnRead, redrawOpen, cookbookId, cookbookRow, byCookbookIdAsync } from "../lib/library.mjs";
-import { createRepublisher } from "../lib/republish.mjs";
-import { perfMark } from "../lib/util.mjs";
 import { sourceBookOf, sourcePageOf } from "../lib/source-stamp.mjs";
 import { skillLadderRungs } from "../abilities/skill-ladders.mjs";
 
@@ -459,54 +458,38 @@ const saveRows = (sys) =>
 const attackRows = (sys) => (sys.attack ?? []).map((b) => ({ min: b.minLevel, max: b.maxLevel, throw: b.throw }));
 
 /**
- * The bands (`saves` or `attack`) the class `key` publishes: its chassis table
- * where it is one of the chassis classes, else its own `acks.class.<key>`
- * table. Plain published data, so a class a shelf has let go cannot make the
- * answer short; empty while nothing is published (before the first publication,
- * or for a class that prints none).
+ * The bands (`saves` or `attack`) the class `key` prints on its own Item, and the
+ * page its Item names (null where it names none). The class is read through
+ * `classByKey`, so a class a shelf has let go answers empty until it lands and
+ * the open sheets redraw; a writer awaits `classDocuments` first.
+ * @param {string} key a class key
+ * @param {"saves"|"attack"} kind
+ * @returns {{rows: object[], cite: string|null}}
  */
-export function publishedBands(key, kind) {
-  const k = String(key ?? "").toLowerCase();
-  if (!k) return [];
-  const chassis = hasTableDoc(PROGRESSIONS_DOC_ID) ? getTableDoc(PROGRESSIONS_DOC_ID).tables?.[k]?.[kind] : null;
-  if (chassis?.length) return chassis;
-  const docId = `${CLASS_DOC_PREFIX}${k}`;
-  const own = hasTableDoc(docId) ? getTableDoc(docId).tables?.[kind] : null;
-  return Array.isArray(own) ? own : [];
-}
-
-/**
- * The page the bands `publishedBands(key, kind)` answers with were read from:
- * the chassis table's citation where the chassis table is the answer, else the
- * class's own table's. Null where the class names no page or nothing is
- * published.
- */
-export function publishedBandsCite(key, kind) {
-  const k = String(key ?? "").toLowerCase();
-  if (!k) return null;
-  const chassis = hasTableDoc(PROGRESSIONS_DOC_ID) ? getTableDoc(PROGRESSIONS_DOC_ID).tables?.[k]?.[kind] : null;
-  if (chassis?.length) return citeOf(PROGRESSIONS_DOC_ID, k);
-  return citeOf(`${CLASS_DOC_PREFIX}${k}`, kind);
+export function chassisBands(key, kind) {
+  const item = classByKey(key);
+  if (!item?.system) return { rows: [], cite: null };
+  const rows = kind === "saves" ? saveRows(item.system) : attackRows(item.system);
+  return { rows, cite: rows.length ? sourcePageOf(item) || null : null };
 }
 
 /**
  * The save bands a class actually uses: its own when printed, else the
- * chassis class's (one hop; chassis never chain), read from the published
- * tables.
+ * chassis class's (one hop; chassis never chain), read off the class Items.
  */
 export function effectiveSaves(classItem) {
   const sys = classItem?.system;
   if (!sys) return [];
   const own = saveRows(sys);
-  return own.length ? own : publishedBands(sys.saveChassis, "saves");
+  return own.length ? own : chassisBands(sys.saveChassis, "saves").rows;
 }
 
-/** The attack bands a class actually uses (own, else the published chassis'). */
+/** The attack bands a class actually uses (own, else the chassis class's). */
 export function effectiveAttack(classItem) {
   const sys = classItem?.system;
   if (!sys) return [];
   const own = attackRows(sys);
-  return own.length ? own : publishedBands(sys.attackChassis, "attack");
+  return own.length ? own : chassisBands(sys.attackChassis, "attack").rows;
 }
 
 /** The save band covering `level` (null when no table reaches it). */
@@ -514,92 +497,6 @@ export const saveBandAt = (classItem, level) => bracketRow(effectiveSaves(classI
 
 /** The attack band covering `level`. */
 export const attackBandAt = (classItem, level) => bracketRow(effectiveAttack(classItem), level) ?? null;
-
-/* ------------------------------------------------------------------ */
-/*  Publication                                                        */
-/* ------------------------------------------------------------------ */
-
-/**
- * What `publish` registers whatever the world holds, for
- * `tools/validate-producers.mjs`: the chassis progressions, one table per
- * chassis. A class's own document is keyed by the world's classes
- * (`CLASS_DOC_PREFIX` + key), so no static list can name it.
- */
-export const PRODUCES = Object.freeze({
-  [PROGRESSIONS_DOC_ID]: Object.fromEntries(CHASSIS_KEYS.map((key) => [key, null])),
-});
-
-/** Doc ids this registry currently has registered at WORLD priority. */
-const _published = new Set();
-
-/**
- * Rebuild and publish every class-derived registry document from the class
- * documents `items` (what `classDocuments` answers with; a publication reads no
- * other, so a shelf the cache lifetime has evicted cannot make it short).
- * Idempotent: ids that vanished are unregistered, the rest replace their WORLD
- * layer. Each table cites the page its class item names (`source.cite`); a
- * class naming none, as a homebrew one does, cites nothing.
- *
- * @param {object[]} items the library's class documents
- * @returns {number} how many registry documents were published
- */
-export function publish(items) {
-  const next = new Map();
-
-  const chassisTables = {};
-  const chassisCites = {};
-  for (const key of CHASSIS_KEYS) {
-    const item = items.find((i) => (i.system?.key || "").toLowerCase() === key);
-    if (!item) continue;
-    const saves = saveRows(item.system);
-    const attack = attackRows(item.system);
-    if (!saves.length && !attack.length) continue;
-    chassisTables[key] = { saves, attack };
-    const chassisCite = sourcePageOf(item);
-    if (chassisCite) chassisCites[key] = chassisCite;
-  }
-  if (Object.keys(chassisTables).length) {
-    next.set(PROGRESSIONS_DOC_ID, {
-      id: PROGRESSIONS_DOC_ID,
-      source: { book: "rr" },
-      cites: chassisCites,
-      tables: chassisTables,
-    });
-  }
-
-  for (const item of items) {
-    const sys = item.system;
-    const key = (sys.key || "").toLowerCase();
-    if (!key) continue;
-    const tables = {};
-    const saves = saveRows(sys);
-    const attack = attackRows(sys);
-    if (saves.length) tables.saves = saves;
-    if (attack.length) tables.attack = attack;
-    for (const ladder of sys.ladders ?? []) {
-      if (ladder.key) {
-        tables[`ladder.${ladder.key}`] = (ladder.values ?? []).map((r) => ({
-          atLevel: r.atLevel,
-          value: r.value,
-          text: r.text,
-          outcome: r.outcome,
-        }));
-      }
-    }
-    if (Object.keys(tables).length) {
-      const id = `${CLASS_DOC_PREFIX}${key}`;
-      const cite = sourcePageOf(item);
-      const cites = cite ? Object.fromEntries(Object.keys(tables).map((k) => [k, cite])) : {};
-      next.set(id, { id, source: { book: sourceBookOf(item, { lookup: false }) || "rr" }, cites, tables });
-    }
-  }
-
-  for (const id of _published) if (!next.has(id)) unregisterTable(id, { priority: PRIORITY.WORLD });
-  for (const [id, doc] of next) registerTable(doc, { priority: PRIORITY.WORLD, source: `${MODULE_ID}.classes` });
-  _published.clear();
-  for (const id of next.keys()) _published.add(id);
-  return next.size;
-}
 
 /* ------------------------------------------------------------------ */
 /*  Progression resolution                                             */
@@ -610,14 +507,11 @@ export function publish(items) {
  * a `progression`-kind LevelValue ("attacks as a fighter of half his level").
  * `round` is the rule's own rounding; up is the default.
  *
- * @returns {number|null} the throw, or null when the chassis is unpublished
+ * @returns {number|null} the throw, or null when the class is absent or prints none
  */
 export function progressionThrow(as, atLevel = null, level = 1, round = "up") {
   const at = effectiveLevel(atLevel, level, round);
-  // The published bands first: plain data a shelf's eviction cannot shorten. A
-  // class that publishes none of its own borrows through its document.
-  const published = publishedBands(as, "attack");
-  if (published.length) return bracketRow(published, at)?.throw ?? null;
+  // A class that prints no bands of its own borrows its chassis class's.
   const chassis = classByKey(as);
   if (!chassis) return null;
   return bracketRow(effectiveAttack(chassis), at)?.throw ?? null;
@@ -630,7 +524,7 @@ export function progressionThrow(as, atLevel = null, level = 1, round = "up") {
  *
  * @param {string} as    a class key
  * @param {string} table the ladder's key, as the class document names it
- * @returns {number|null} null when the class, or that ladder, is unpublished
+ * @returns {number|null} null when the class, or that ladder, is absent
  */
 export function ladderValue(as, table, atLevel = null, level = 1, round = "up") {
   const value = Number(ladderRungAt(as, table, atLevel, level, round)?.value);
@@ -648,25 +542,18 @@ export function effectiveLevel(atLevel = null, level = 1, round = "up") {
 }
 
 /**
- * The published rung a character reaches on a borrowed ladder: the whole cell,
- * not the number in it. A cell may be non-numeric, which `ladderValue` reports
- * as null and so cannot tell from "unpublished"; both read rungs through this
- * rule.
+ * The rung a character reaches on a borrowed ladder: the whole cell, not the
+ * number in it. A cell may be non-numeric, which `ladderValue` reports as null
+ * and so cannot tell from "absent"; both read rungs through this rule.
  *
- * A ladder the class document does not publish is read from the world's
- * imported skill of that key (`abilities/skill-ladders.mjs`), whatever `as`
- * names.
+ * A ladder the class Item does not carry is read from the world's imported
+ * skill of that key (`abilities/skill-ladders.mjs`), whatever `as` names.
  *
  * @returns {{atLevel: number, value: number|null, text: string, outcome: string}|null}
  */
 export function ladderRungAt(as, table, atLevel = null, level = 1, round = "up") {
-  const key = String(as ?? "").toLowerCase();
-  const docId = key ? `${CLASS_DOC_PREFIX}${key}` : null;
-  // getDoc throws on an unregistered id.
-  const doc = docId && hasTableDoc(docId) ? getTableDoc(docId) : null;
-  const published = doc?.tables?.[`ladder.${table}`];
-  // A class publishing no such ladder borrows the imported skill's own.
-  const rungs = Array.isArray(published) && published.length ? published : skillLadderRungs(table);
+  const own = ladderOf(as, table);
+  const rungs = own.length ? own : skillLadderRungs(table);
   if (!rungs.length) return null;
   const eff = effectiveLevel(atLevel, level, round);
   let best = null;
@@ -678,29 +565,26 @@ export function ladderRungAt(as, table, atLevel = null, level = 1, round = "up")
   return best;
 }
 
-/** Every rung of a published ladder, in printed order — what a sheet shows. */
-export function ladderRungs(as, table) {
-  const key = String(as ?? "").toLowerCase();
-  const docId = key ? `${CLASS_DOC_PREFIX}${key}` : null;
-  const doc = docId && hasTableDoc(docId) ? getTableDoc(docId) : null;
-  const rungs = doc?.tables?.[`ladder.${table}`];
-  return Array.isArray(rungs) ? [...rungs].sort((a, b) => Number(a.atLevel) - Number(b.atLevel)) : [];
+/** The rungs the class `as` carries for ladder `table`, as the printed cells hold them; `[]` for a class or ladder it lacks. */
+function ladderOf(as, table) {
+  const ladder = (classByKey(as)?.system?.ladders ?? []).findLast((l) => l.key && l.key === table);
+  return (ladder?.values ?? []).map((r) => ({ atLevel: r.atLevel, value: r.value, text: r.text, outcome: r.outcome }));
 }
 
-/** Every ladder key a class document publishes, for a picker to offer. */
+/** Every rung of a class's ladder, in printed order — what a sheet shows. */
+export function ladderRungs(as, table) {
+  return ladderOf(as, table).sort((a, b) => Number(a.atLevel) - Number(b.atLevel));
+}
+
+/** Every ladder key a class Item carries, for a picker to offer. */
 export function laddersOf(classKey) {
-  const key = String(classKey ?? "").toLowerCase();
-  const docId = key ? `${CLASS_DOC_PREFIX}${key}` : null;
-  // getDoc throws on an unregistered id.
-  const doc = docId && hasTableDoc(docId) ? getTableDoc(docId) : null;
-  return Object.keys(doc?.tables ?? {})
-    .filter((t) => t.startsWith("ladder."))
-    .map((t) => t.slice("ladder.".length));
+  const keys = (classByKey(classKey)?.system?.ladders ?? []).map((l) => l.key).filter(Boolean);
+  return [...new Set(keys)];
 }
 
 /**
  * lib `resolveLevelValue`, completed: the `progression` kind (which lib
- * returns null for) resolves through the published tables. A progression that
+ * returns null for) resolves through the class Items. A progression that
  * names a table reads that ladder; one naming none reads the attack bands.
  */
 export function resolveLevelValue(lv, level = 1, scales = {}) {
@@ -734,39 +618,6 @@ export function resolveLevelOutcome(lv, level = 1, scales = {}) {
   return libResolveLevelOutcome(lv, level, scales);
 }
 
-/** Settles `firstPublication` when the ready hook's publication ends; null while none is pending. */
-let settleFirstPublication = null;
-/** The first publication the ready hook makes; already resolved while none is pending. */
-let firstPublication = Promise.resolve();
-
-/**
- * Resolves once the registry's first publication (`registerRegistryHooks`'s
- * ready hook) has run, or failed. A pass that
- * retires documents for docs no longer registered (`materializeAll`) awaits it,
- * since before it the `acks.class.*` docs are absent rather than gone. Already
- * resolved where nothing is pending: the hooks were never registered, were
- * registered after `ready`, or the publication has run.
- * @returns {Promise<void>}
- */
-export const whenPublished = () => firstPublication;
-
-/** How long a burst of class hooks settles before the library is read again, in milliseconds. */
-export const CLASS_REREAD_MS = 40;
-
-/**
- * The longest a burst of class hooks may hold the republish read back, in
- * milliseconds: a read starts at most this long after the burst's first hook,
- * however steadily the rest arrive. A timing choice of this module, no page
- * value.
- */
-export const CLASS_REREAD_MAX_MS = 500;
-
-/** The `performance.mark` set when the first publication of the class tables begins; a timing script reads it back from the page's `performance` timeline. */
-export const CLASS_MARK_STARTED = "acks-extras:classRegistry:started";
-
-/** The `performance.mark` set when the first publication of the class tables has landed or failed. */
-export const CLASS_MARK_PUBLISHED = "acks-extras:classRegistry:published";
-
 /**
  * Every class document the library holds, read through the shelves' indexes by
  * type (`libraryDocsWhere`): the sidebar's and each shelf's, none of the shelf's
@@ -778,67 +629,3 @@ export const CLASS_MARK_PUBLISHED = "acks-extras:classRegistry:published";
  * @returns {Promise<object[] & {failed: string[]}>}
  */
 export const classDocuments = (except = null) => libraryDocsWhere("Item", (row) => row.type === CLASS_TYPE, { except });
-
-/** Whether the registry stands on a read that could not reach a shelf, or on none at all. */
-let incomplete = false;
-
-/**
- * Whether the registry as published may name fewer classes than the library
- * holds: its first publication read a shelf that failed, or failed itself. A
- * pass that retires what the registry no longer names (`materializeAll`) does
- * not run while this is true; the next good publication clears it.
- */
-export const publicationIncomplete = () => incomplete;
-
-/** Reads the library again once per burst of class hooks and publishes it (`lib/republish.mjs`). */
-const republisher = createRepublisher({
-  read: classDocuments,
-  apply: (docs) => {
-    incomplete = false;
-    return publish(docs);
-  },
-  after: () => firstPublication,
-  debounceMs: CLASS_REREAD_MS,
-  maxWaitMs: CLASS_REREAD_MAX_MS,
-  label: "class tables",
-});
-
-/**
- * Wire publication to the world lifecycle: ready + class-item CRUD. The first
- * publication reads the class documents by type, and publishes what the shelves
- * that answered hold, since no earlier publication stands to be kept; a class
- * item's change is read again through the republisher, which keeps the
- * published tables when a shelf could not be read.
- */
-export function registerRegistryHooks() {
-  // A ready hook registered after `ready` never fires, so nothing is pending then.
-  if (!settleFirstPublication && !globalThis.game?.ready) {
-    firstPublication = new Promise((resolve) => {
-      settleFirstPublication = resolve;
-    });
-  }
-  Hooks.once("ready", async () => {
-    perfMark(CLASS_MARK_STARTED);
-    try {
-      const docs = await classDocuments();
-      incomplete = docs.failed?.length > 0;
-      if (incomplete) console.warn(`${MODULE_ID} | the class tables are published from the shelves that could be read; ${docs.failed.join(", ")} could not be, so the materialized tables are left as they stand until a read reaches every shelf.`);
-      const count = publish(docs);
-      if (count) console.log(`${MODULE_ID} | classes registry published ${count} ruledata doc(s).`);
-    } catch (error) {
-      incomplete = true;
-      console.error(`${MODULE_ID} | the class tables could not be published`, error);
-    } finally {
-      perfMark(CLASS_MARK_PUBLISHED);
-      settleFirstPublication?.();
-      settleFirstPublication = null;
-    }
-  });
-  for (const hook of ["createItem", "updateItem", "deleteItem"]) {
-    Hooks.on(hook, (item) => {
-      if (item?.type !== CLASS_TYPE || item.parent) return;
-      if (!game.ready) return;
-      republisher.queue(item.id, hook === "deleteItem");
-    });
-  }
-}

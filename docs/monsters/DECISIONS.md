@@ -1438,7 +1438,7 @@ points alone, as before (a second answer to a question core and Search the falle
 - *Example:* a stack's body with hit points left and the Dead status on it comes off the board at recall; the stack
   shrinks by one and the recall announces it, where before it went back into the stack living.
 
-## 2026-12-01 — A monster saves as its stated class at its stated level, an unstated one by its Hit Dice on the fighter line (T-1157)
+## 2026-12-01 — A monster saves as its stated class at its stated level, an unstated one by its Hit Dice on the fighter line (T-1157) — SUPERSEDED IN PART 2026-12-16 (the read: a class's targets come from its class Item, `chassisBands`, not a published `publishedBands` table; `docs/lib/DECISIONS.md`, "R11 classes")
 
 **Ruled.** The owner: "follow raw, not every monster is fighter (but non-specified is by HD, per RAW)". A stat block that
 prints a save class saves as that class at its printed level; one that prints none saves on the fighter line at the level

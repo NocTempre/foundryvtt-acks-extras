@@ -4,8 +4,8 @@
  * scripts/classes/registry.mjs).
  *
  * Stand-in documents; every figure is invented. What this pins: a borrowed
- * ladder that no class document publishes is read from the world's imported
- * skill of that key, a class that does publish it wins, a pack-held skill is
+ * ladder that no class Item carries is read from the world's imported
+ * skill of that key, a class Item that does carry it wins, a pack-held skill is
  * read once the cache has loaded and a cold cache answers nothing rather than a
  * wrong figure, and the level reads at the fraction the throw states. The
  * figures a character sees are the live walk's.
@@ -42,7 +42,6 @@ globalThis.foundry = {
 
 const { ladderRungAt, resolveLevelOutcome } = await import("../scripts/classes/registry.mjs");
 const { importedLadderFor, importedSkillFor, skillLadderRungs, refreshLadders, initLadders, LADDER_REFRESH_QUIET_MS } = await import("../scripts/abilities/skill-ladders.mjs");
-const { registerTable, unregisterTable, PRIORITY } = await import("../scripts/lib/tables.mjs");
 
 /* --- fixtures ---------------------------------------------------------------- */
 let serial = 0;
@@ -144,7 +143,7 @@ const withWarnings = async (fn) => {
 
 /* ---------------------------------------------------------------------------- */
 
-await ok("a ladder no class publishes is read from the world's imported skill, at the stated fraction", async () => {
+await ok("a ladder no class Item carries is read from the world's imported skill, at the stated fraction", async () => {
   reset();
   game.items.push(skill("climbing", [1, 9], [4, 7], [8, 5]));
   assert.equal(ladderRungAt("thief", "climbing", half, 7, "up").value, 7, "level 7 at half, rounded up, is 4: the 4th-level rung");
@@ -164,16 +163,12 @@ await ok("the rung read whole keeps its text and outcome, so a borrowed throw re
   assert.equal(resolveLevelOutcome({ kind: "progression", as: "thief", table: "hiding", ...half, round: "up" }, 4, {}).target, 11);
 });
 
-await ok("a class that publishes the ladder wins over the imported skill", async () => {
+await ok("a class Item that carries the ladder wins over the imported skill", async () => {
   reset();
   game.items.push(skill("climbing", [1, 9], [4, 7]));
-  registerTable({ id: "acks.class.sneakthief", tables: { "ladder.climbing": [{ atLevel: 1, value: 3, text: "3", outcome: "throw" }] } }, { priority: PRIORITY.WORLD, source: "test" });
-  try {
-    assert.equal(ladderRungAt("sneakthief", "climbing", "full", 8, "up").value, 3);
-    assert.equal(ladderRungAt("thief", "climbing", "full", 8, "up").value, 7, "another class falls through to the skill");
-  } finally {
-    unregisterTable("acks.class.sneakthief", "test");
-  }
+  game.items.push({ id: "k1", type: "acks-extras.class", name: "Sneak Thief", system: { key: "sneakthief", ladders: [{ key: "climbing", values: [{ atLevel: 1, value: 3, text: "3", outcome: "throw" }] }] } });
+  assert.equal(ladderRungAt("sneakthief", "climbing", "full", 8, "up").value, 3);
+  assert.equal(ladderRungAt("thief", "climbing", "full", 8, "up").value, 7, "another class falls through to the skill");
 });
 
 await ok("a first read that cannot read a shelf publishes nothing, so no sheet redraws from a short map, and the cache stays unset", async () => {

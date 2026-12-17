@@ -48,17 +48,6 @@ export const FLAG_TEMPLATE_PART = "templatePart";
  */
 export const FLAG_TEMPLATE_ROLES = "templateRoles";
 
-/**
- * Ruledata document id of the shared chassis progressions (the four printed
- * attack/save progressions every human class borrows). Published at WORLD
- * priority by registry.mjs from the world's class documents — the resolution
- * source for `levelValueField()`'s `progression` kind.
- */
-export const PROGRESSIONS_DOC_ID = "acks.classProgressions";
-
-/** Per-class ruledata doc id prefix: `acks.class.<key>`. */
-export const CLASS_DOC_PREFIX = "acks.class.";
-
 /** World setting key: which version of an ACKS I class a name read from a sheet or an adventure is bound to. */
 export const ACKS1_SETTING = "acks1Classes";
 

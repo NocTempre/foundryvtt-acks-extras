@@ -10,7 +10,7 @@
  */
 import { getDoc, hasDoc, expectTables } from "../lib/tables.mjs";
 import { BUILDER_DOC_ID, BUILDER_TABLE_IDS, derivePlan } from "./builder-logic.mjs";
-import { classByKey, classByPrintedName, classDocuments, findByRef, ladderRungs, laddersOf, publishedBands, redrawClassReaders } from "./registry.mjs";
+import { classByKey, classByPrintedName, classDocuments, findByRef, ladderRungs, laddersOf, chassisBands, redrawClassReaders } from "./registry.mjs";
 import { LANG_PREFIX, MODULE_ID, CLASS_TYPE, RACE_TYPE, CHASSIS_KEYS } from "./constants.mjs";
 import { libraryHeld, libraryDocsWhere } from "../lib/library.mjs";
 import { escape as esc, makeLoc } from "../lib/util.mjs";
@@ -125,13 +125,12 @@ export function progenitorGrids(builder, tables) {
 
 /**
  * The four chassis classes' printed attack bands, as the engine wants them,
- * read from the published tables so a class a shelf has let go cannot leave
- * one out.
+ * read off their class Items; a writer awaits `classDocuments` first.
  */
 export function chassisAttackMap() {
   const out = new Map();
   for (const key of CHASSIS_KEYS) {
-    const bands = publishedBands(key, "attack");
+    const bands = chassisBands(key, "attack").rows;
     if (bands.length) out.set(key, bands.map((b) => ({ minLevel: b.min, maxLevel: b.max, throw: b.throw })));
   }
   return out;
@@ -139,8 +138,7 @@ export function chassisAttackMap() {
 
 /**
  * The fighter chassis's ladders, keyed ({damageBonus} is what derive borrows):
- * the rungs from the published table, the label from the class document where
- * it is held.
+ * the rungs and the label from its class document.
  */
 export function fighterLadderMap() {
   const labels = new Map((classByKey("fighter")?.system.ladders ?? []).map((l) => [l.key, l.label]));

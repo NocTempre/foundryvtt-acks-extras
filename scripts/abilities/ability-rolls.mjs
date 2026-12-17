@@ -27,7 +27,7 @@ import { auditLine, rollDetailsDialog, situationalLabel, skipDialogFor } from ".
 import { autoVerdict, d20Natural, explodedD20, rollThrow } from "../lib/throws.mjs";
 // The classes registry, not lib: lib cannot see the world's class documents,
 // so it answers null for the `progression` kind a borrowed ladder uses.
-import { resolveLevelOutcome } from "../classes/registry.mjs";
+import { resolveLevelOutcome, classDocuments } from "../classes/registry.mjs";
 import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 
 /** The rank an ability item stands at on its actor (`lib/capabilities.mjs`), read by every consumer through the abilities api. */
@@ -810,6 +810,14 @@ async function cardData(item, actor, roll, { target, success, suffix, verdict, e
 }
 
 /**
+ * Loads the class Items a throw that borrows a class's table (`target.as`) reads, which the library may have let go.
+ * @param {Item} item the ability
+ */
+async function warmBorrowedClasses(item) {
+  if (rollsOf(item).some((r) => r?.target?.as)) await classDocuments();
+}
+
+/**
  * The throw a call reaches and what it comes to for the holder: the one named
  * by `key`, else the ability's default, else the first. No key means the
  * default throw: every route that cannot pass one arrives so.
@@ -872,6 +880,7 @@ async function castThrow({ base, extra, type, target, proficient }) {
  *   null when the ability has no throw
  */
 export async function evaluateThrow(item, key, { bonus = 0 } = {}) {
+  await warmBorrowedClasses(item);
   const picked = pickThrow(item, key);
   if (!picked) return null;
   const { roll, actor, verdict } = picked;
@@ -932,6 +941,7 @@ export async function evaluateThrow(item, key, { bonus = 0 } = {}) {
  *   they and a bar earned.
  */
 export async function rollAbility(item, key, { event, skipDialog, bonus = 0, messageMode, post = true, audience = "" } = {}) {
+  await warmBorrowedClasses(item);
   const picked = pickThrow(item, key);
   if (!picked) return null;
   return rollPicked(item, picked, { event, skipDialog, bonus, messageMode, post, audience });

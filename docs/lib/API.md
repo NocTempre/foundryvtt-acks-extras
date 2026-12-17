@@ -183,8 +183,7 @@ cookbook's form, and `subCites: { tableId: { subKey: cite } }` for a sub-table o
 keyed row read from another page. The importer writes both: a raw table cites its
 extraction's printed page (every block's page for a table gathered from several,
 only the blocks a run read), and an assembled table cites the raw tables its
-binding's `PRODUCES` map names. The classes registry cites each class table with
-its class item's `source.cite`. `citeOf(docId, tableId, subKey?)` answers from the
+binding's `PRODUCES` map names. `citeOf(docId, tableId, subKey?)` answers from the
 layer a read takes the table from: the sub cite, else the table's, else that
 layer's `source.pages`; null for a table no layer holds, and for one a Judge's
 override or a module's sample supplies, since neither was read off a page.

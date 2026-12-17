@@ -50,6 +50,9 @@ import { weaponsFromRoutine } from "../scripts/importer/importing/monster.mjs";
 
 const MID = "acks-extras";
 
+/** The class Items a save row is read off: none, so a class other than the fighter has no row. */
+globalThis.game ??= { items: [], packs: [] };
+
 /**
  * An invented ladder, two apart per row and open-ended at 5 HD: not the book's
  * figures or step, so a result the suite expects can only come from the table.

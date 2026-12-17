@@ -5450,3 +5450,18 @@ The owner: "The point of the ratchet is when encountered, that's when to do the 
 - **The flip.** `throws`, `capacity`, `wearSlots`, `gearAccess`, `disguise` and `defenses` join `refusing-docs.mjs`. Every read was classified: the figures' `computeWorld` (the keeper loads first), the readers behind `inHand`, and the importer reads none of the six. The Ruledata Browser reads them with no load (T5).
 
 Rejected: one `at-rest-figures.mjs` of four classes (one class to a file, as B1a); an entry for each feature that throws (about ten sets, three of which do not exist); the stored figure first for the ring capacity (a stale loadout after an edit). **Cost:** a figure is as stale as the keeper's last pass, so a throw's natural edges read as unimported between a re-import and the first Judge load; the stored value of light and senses has no page until that pass; a world must re-import to move the six documents out of the setting.
+
+## 2026-12-16 — R11 classes: a class is read off its Item, and the `acks.class*` documents are gone
+
+The owner: "The point of the ratchet is when encountered, that's when to do the work"; "a calculator that demands on load is not sequencing correctly". Example: a monster sheet that saves as a mage reads the mage class Item's save bands as the sheet draws, and a seat that opens no class and no monster holds no class document at `ready`. Supersedes in part:
+
+- importer 2026-09-23 "A table remembers the page it was read from, and every read has a writer", its bullet that a class's published tables cite the class item's `source.cite`. The cite is still that field's, now read through `chassisBands` (`sourcePageOf`); no table carries it.
+- monsters 2026-12-01 "A monster saves as its stated class…", its mechanism line naming `publishedBands`. The ruling stands; the read moves to `chassisBands`.
+
+**New evidence.** T5 retires the WORLD layer the projection wrote into, and the entry-load report's T4i finding is that `acks.classProgressions` and `acks.class.<key>` were a second copy of fields the class Item already holds (`system.saves`, `system.attack`, `system.ladders`). No earlier ruling gave the projection its eviction-proofing; it is stated here as the cost.
+
+- **Gone.** `publish`, `registerRegistryHooks` and its `ready` hook and republisher, `whenPublished`, `publicationIncomplete`, `publishedBands`, `publishedBandsCite`, `PRODUCES`, `CLASS_MARK_*`, `CLASS_REREAD_*`, and the constants `PROGRESSIONS_DOC_ID` and `CLASS_DOC_PREFIX` (also off `acksExtras.classes`). `materializeAll` no longer waits on a first publication.
+- **Reads.** `chassisBands(key, kind)` answers `{rows, cite}` off `classByKey(key)`. `effectiveSaves`, `effectiveAttack`, `progressionThrow`, `ladderRungAt`, `ladderRungs` and `laddersOf` read the Item; a ladder a class does not carry still falls through to the imported skill's. They are synchronous and read what the library holds; a class a shelf let go is loaded back and the open sheets redraw once.
+- **Writers await `classDocuments()`.** The monster sheet's submit (`_processSubmitData`, where the save targets are now written: `_prepareSubmitData` is synchronous), the sheet's reset of a save, `applyClass`, `rollAbility` and `evaluateThrow` for a throw that names `as`, the builder's apply (already did), and the monster importer (`warmCasterReads`, already did).
+
+**Cost.** Eviction-proofing is given up, and the `ready` warm of every seat with it: a seat holds no class document until something reads one, and a class read after a shelf's 300 s lifetime draws short for a frame and redraws when the class lands by id, as every `classItems` read already does. A synchronous writer a walk finds short is given the await.

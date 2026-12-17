@@ -12,7 +12,7 @@
  */
 import { languages, builder, registry, casting } from "./published.mjs";
 import { acksExtras } from "../namespace.mjs";
-import { MODULE_ID, LANG_PREFIX, CLASS_TYPE, RACE_TYPE, FLAG_CLASSES, PROGRESSIONS_DOC_ID, CLASS_DOC_PREFIX, CASTING_KINDS, REPERTOIRE_KINDS, FLAG_FROM_CLASS, ACKS1_SETTING } from "./constants.mjs";
+import { MODULE_ID, LANG_PREFIX, CLASS_TYPE, RACE_TYPE, FLAG_CLASSES, CASTING_KINDS, REPERTOIRE_KINDS, FLAG_FROM_CLASS, ACKS1_SETTING } from "./constants.mjs";
 import ClassData, { AWARD_KINDS } from "./class-data.mjs";
 import ClassSheet from "./class-sheet.mjs";
 import RaceData from "./race-data.mjs";
@@ -152,8 +152,6 @@ Hooks.once("init", () => {
     RACE_TYPE,
     BUILDER_DOC_ID,
     FLAG_CLASSES,
-    PROGRESSIONS_DOC_ID,
-    CLASS_DOC_PREFIX,
     AWARD_KINDS,
     CASTING_KINDS,
     REPERTOIRE_KINDS,
@@ -269,4 +267,3 @@ registerChargenPage();
 // A ledger written to a player's User redraws the open sheets of their characters.
 Hooks.on("updateUser", legacy.rerenderLegacySheets);
 registerSheetTabs();
-registry.registerRegistryHooks();

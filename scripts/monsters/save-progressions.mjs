@@ -3,13 +3,13 @@
  * from what the Judge's own books supplied: the fighter's line from the
  * `monsters` registry document's `fighterSaves` table (the one line the book
  * runs from level 0 up, RR ch. 6, Saving Throw Tables), any other class from
- * the progression its class item publishes (`classes/registry.mjs`
- * `publishedBands`). Nothing in source states a target: where nothing is
+ * the progression its class item prints (`classes/registry.mjs`
+ * `chassisBands`). Nothing in source states a target: where nothing is
  * imported for the class and level the answer is null, never a stand-in row.
  * Foundry-free.
  */
 import { bracketRow, citeOf, getDoc, hasDoc } from "../lib/tables.mjs";
-import { publishedBands, publishedBandsCite } from "../classes/registry.mjs";
+import { chassisBands } from "../classes/registry.mjs";
 import { SAVE_CLASSES } from "./config.mjs";
 
 /** The registry document the fighter line is read from. */
@@ -57,7 +57,7 @@ export function monsterSaveRow({ class: cls, level } = {}) {
   const key = String(cls ?? "").trim();
   const at = Number(level);
   if (!key || level == null || level === "" || !Number.isFinite(at)) return null;
-  const rows = key === FIGHTER ? fighterBands() : publishedBands(key, "saves");
+  const rows = key === FIGHTER ? fighterBands() : chassisBands(key, "saves").rows;
   const row = bracketRow(rows, at);
   if (!row) return null;
   const out = {
@@ -75,7 +75,7 @@ export function monsterSaveRow({ class: cls, level } = {}) {
 export function monsterSaveCite(cls) {
   const key = String(cls ?? "").trim();
   if (!key) return null;
-  return (key === FIGHTER ? citeOf(MONSTERS_DOC, "fighterSaves") : publishedBandsCite(key, "saves")) ?? null;
+  return (key === FIGHTER ? citeOf(MONSTERS_DOC, "fighterSaves") : chassisBands(key, "saves").cite) ?? null;
 }
 
 /** The five save keys, core's own. */

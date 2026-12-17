@@ -2,15 +2,15 @@
  * The reader behind a monster's saves (`monsters/save-progressions.mjs`) and
  * the importer's use of it (`transforms/stat-block-saves.mjs`'s `savesOf`, `parseSaveAs`). Every table here is
  * invented, in the registry's own shapes: the `monsters` document's
- * `fighterSaves` rows and a class's published `saves` bands. No book figure
+ * `fighterSaves` rows and the `saves` bands of a class Item. No book figure
  * appears.
  */
 import assert from "node:assert/strict";
-import { monsterSaveRow, saveClassOfAbbr } from "../../scripts/monsters/save-progressions.mjs";
+import { monsterSaveCite, monsterSaveRow, saveClassOfAbbr } from "../../scripts/monsters/save-progressions.mjs";
 import { savesOf } from "../../scripts/importer/transforms/stat-block-saves.mjs";
 import { parseSaveAs } from "../../scripts/importer/stats.mjs";
 import { PRIORITY, registerTable, resetTables, unregisterTable } from "../../scripts/lib/tables.mjs";
-import { CLASS_DOC_PREFIX } from "../../scripts/classes/constants.mjs";
+import { CLASS_TYPE } from "../../scripts/classes/constants.mjs";
 
 let passed = 0;
 const ok = (name, fn) => {
@@ -23,6 +23,7 @@ const band = (min, max, base) => ({ min, max, paralysis: base, death: base + 1, 
 const KEYS = ["paralysis", "death", "blast", "implements", "spell"];
 
 ok("nothing imported answers null, never a stand-in row", () => {
+  globalThis.game = { items: [], packs: [] };
   resetTables();
   assert.equal(monsterSaveRow({ class: "fighter", level: 3 }), null);
   assert.equal(monsterSaveRow({ class: "mage", level: 3 }), null);
@@ -30,10 +31,10 @@ ok("nothing imported answers null, never a stand-in row", () => {
 });
 
 registerTable({ id: "monsters", tables: { fighterSaves: { rows: [band(0, 1, 50), band(2, 3, 40), band(4, null, 30)] } } }, { priority: PRIORITY.WORLD });
-registerTable(
-  { id: `${CLASS_DOC_PREFIX}mage`, tables: { saves: [band(1, 2, 70), band(3, 4, 60)] } },
-  { priority: PRIORITY.WORLD },
-);
+const asItemBand = ({ min, max, ...n }) => ({ minLevel: min, maxLevel: max, ...n });
+globalThis.game.items.push({
+  id: "k1", type: CLASS_TYPE, name: "Invented Mage", system: { key: "mage", source: { cite: "Invented p. 2" }, saves: [band(1, 2, 70), band(3, 4, 60)].map(asItemBand), attack: [] },
+});
 
 ok("the fighter reads its imported line, keyed as core keys its saves, the last band open above", () => {
   assert.deepEqual(Object.keys(monsterSaveRow({ class: "fighter", level: 0 })), KEYS);
@@ -42,11 +43,13 @@ ok("the fighter reads its imported line, keyed as core keys its saves, the last 
   assert.equal(monsterSaveRow({ class: "fighter", level: 99 }).paralysis, 30);
 });
 
-ok("another class reads the progression its class item publishes, and nothing past its last level", () => {
+ok("another class reads the progression its class item prints, and nothing past its last level", () => {
   assert.equal(monsterSaveRow({ class: "mage", level: 4 }).paralysis, 60);
   assert.equal(monsterSaveRow({ class: "mage", level: 5 }), null);
   assert.equal(monsterSaveRow({ class: "mage", level: 0 }), null);
-  assert.equal(monsterSaveRow({ class: "thief", level: 2 }), null, "a class with nothing published has no row");
+  assert.equal(monsterSaveRow({ class: "thief", level: 2 }), null, "a class with no Item has no row");
+  assert.equal(monsterSaveCite("mage"), "Invented p. 2", "the page is the class Item's");
+  assert.equal(monsterSaveCite("thief"), null);
 });
 
 ok("no class, no level or a missing-row placeholder answers null", () => {
