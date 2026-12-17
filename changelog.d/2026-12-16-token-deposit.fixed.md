@@ -1,0 +1,1 @@
+- An unlinked token's actor sheet no longer offers Deposit beside a place under Kept elsewhere (a character's Equipment tab, a monster's Inventory tab), where pressing it was always refused: only a world actor keeps goods elsewhere.

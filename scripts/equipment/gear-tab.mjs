@@ -576,7 +576,8 @@ function placeRow(actor, provider, items, coinGC, pinned, scan, { bystander = fa
     count: ground && bystander ? ground.count : items.length,
     coinGC,
     canReach: reach.can,
-    canDeposit: !ground && (reach.can || seatIsGM()),
+    // Storage refuses to stamp a token's own actor as an owner.
+    canDeposit: !ground && !actor.isToken && (reach.can || seatIsGM()),
     reachReason: reach.can || ground ? "" : game.i18n.format(`ACKS-LOCATION.storage.reach.${reach.reason}`, { scene: String(/** @type {string | null | undefined} */ (getPath(reach.scene, "name")) ?? "") }),
     pinned,
     canPin: !ground,
