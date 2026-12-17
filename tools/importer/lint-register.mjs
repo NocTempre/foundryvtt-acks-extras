@@ -213,7 +213,7 @@ const isRec = (r) => Boolean(r) && typeof r === "object" && !Array.isArray(r);
 
 /** @type {(id: string, k: string, x: unknown) => string|undefined} The problem of one stated figure `k`, by the shape its figure takes. */
 function statedFigureProblem(id, k, x) {
-  const shape = STATED_FIGURE_SHAPES[k];
+  const shape = Object.hasOwn(STATED_FIGURE_SHAPES, k) ? STATED_FIGURE_SHAPES[k] : undefined;
   if (!shape) return `${id}: statedFigures has a figure that is none an equipment entry states (${Object.keys(STATED_FIGURE_SHAPES).join("|")})`;
   if (shape === "span") return isSpanPair(x) ? undefined : `${id}: statedFigures.${k} is a [from, to] pair of whole numbers`;
   if (shape === "coin") return isCoinFigure(x) ? undefined : `${id}: statedFigures.${k} is {gp: [from, to]} or {sp: [from, to]}`;
