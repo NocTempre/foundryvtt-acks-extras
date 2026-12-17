@@ -15,7 +15,6 @@ import { WEB_BONUS_SIZES } from "../escape.mjs";
 import { registerCodec } from "../table-codecs.mjs";
 import {
   bandListCodec,
-  cellsCodec,
   col,
   figureCodec,
   gridCodec,
@@ -95,7 +94,6 @@ import weather from "./catalog/weather.mjs";
 /** @typedef {RowBase & {shape: "records", columns: ColumnSpec[], wrap?: string, nullBlank?: boolean, bare?: string}} RecordsRow */
 /** @typedef {RowBase & {shape: "rows", columns: ColumnSpec[], optional?: string[]}} RowsRow */
 /** @typedef {RowBase & {shape: "gridRows", keyField: string, columns: ColumnSpec[], nullKeys?: string[]}} GridRowsRow */
-/** @typedef {RowBase & {shape: "cells", columns: ColumnSpec[], form?: "value" | "tuple" | "record", keyed?: boolean, nullKeys?: string[]}} CellsRow a printed grid, a result per cell: the row key's column, the column key's, then the cell's */
 /** @typedef {RowBase & {shape: "bands", band: BandRow, columns?: ColumnSpec[], wrap?: string}} BandsRow */
 /** @typedef {RowBase & {shape: "grid", band: BandRow, columns?: ColumnSpec[], ownDie?: boolean}} GridRow */
 /** @typedef {RowBase & {shape: "lines", columns: ColumnSpec[]}} LinesRow */
@@ -104,7 +102,7 @@ import weather from "./catalog/weather.mjs";
 /** @typedef {RowBase & {shape: "jsonMap"}} JsonMapRow */
 /** @typedef {RowBase & {shape: "jsonList"}} JsonListRow */
 
-/** @typedef {FigureRow | ScalarRow | RecordRow | RecordsRow | RowsRow | GridRowsRow | CellsRow | BandsRow | GridRow | LinesRow | LadderRow | ListsRow | JsonMapRow | JsonListRow} TableRow one table of a catalog file */
+/** @typedef {FigureRow | ScalarRow | RecordRow | RecordsRow | RowsRow | GridRowsRow | BandsRow | GridRow | LinesRow | LadderRow | ListsRow | JsonMapRow | JsonListRow} TableRow one table of a catalog file */
 
 /** @typedef {{doc: string, tables: Record<string, TableRow>}} DocCatalog a catalog file's default export */
 
@@ -202,7 +200,6 @@ const SHAPES = {
   records: (id, row) => recordsCodec(id, { columns: columnsOf(row.columns, row.choices), wrap: row.wrap ?? null, nullBlank: row.nullBlank ?? false, ...bareOf(row.bare) }),
   rows: (id, row) => nullRowsCodec(id, columnsOf(row.columns, row.choices), row.optional),
   gridRows: (id, row) => gridRowsCodec(id, row.keyField, columnsOf(row.columns, row.choices), row.nullKeys),
-  cells: (id, row) => cellsCodec(id, { columns: columnsOf(row.columns, row.choices), form: row.form ?? "value", keyed: row.keyed ?? false, nullKeys: row.nullKeys ?? [] }),
   bands: (id, row) => bandListCodec(id, { band: bandOf(row.band), columns: columnsOf(row.columns, row.choices), wrap: row.wrap ?? null }),
   grid: (id, row) => gridCodec(id, { band: bandOf(row.band), columns: columnsOf(row.columns, row.choices), ownDie: row.ownDie ?? false }),
   lines: (id, row) => linesCodec(id, columnsOf(row.columns, row.choices)),

@@ -8,7 +8,6 @@ const catalog = {
   tables: {
     henchmanWageByLevel: { shape: "records", columns: ["wage:number"], wrap: "byLevel", bare: "wage" },
     signingBonus: { shape: "record", columns: ["proficient:json", "nonProficient:json"] },
-    conscriptShares: { shape: "cells", columns: ["type:string", "race:string", "share:number"] },
     mercenaryWages: { shape: "rows", columns: ["type:string", "wages:json", "morale:number"] },
     henchmanLimit: { shape: "record", columns: ["base:number"] },
     employerLevelCap: { shape: "bands", band: { cols: ["cap", "perLevel"], nullOpen: true }, columns: ["cap:number", "perLevel:number"], wrap: "rungs" },

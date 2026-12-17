@@ -288,15 +288,27 @@ export const henchmenExtractions = {
       },
       // How many of a pool of conscripts qualify for each troop type, one cell for
       // each race column the page prints (RR p. 431), and the size of the pool the
-      // heading prints. A race's key is its printed header word.
+      // heading prints. A race's key is its printed name, the abbreviated one spelled out.
       conscriptShares: {
         shape: "gridRows",
         printedPage: 431,
         locate: "Conscript Qualifying Number",
         locateBare: true,
-        column: { xMin: 60, xMax: 580, yMin: 96, yMax: 305 },
+        column: { xMin: 60, xMax: 580, yMin: 108, yMax: 305 },
         labelMaxX: 165,
-        headerColumns: { labelRe: "^troop\\s*type$", cellPattern: "intDash", gap: 6 },
+        cellColumns: [
+          win("human", 165, 205, "intDash"),
+          win("dwarf", 205, 240, "intDash"),
+          win("elf", 240, 265, "intDash"),
+          win("kobold", 265, 300, "intDash"),
+          win("goblin", 300, 340, "intDash"),
+          win("orc", 340, 370, "intDash"),
+          win("hobgoblin", 370, 400, "intDash"),
+          win("gnoll", 400, 435, "intDash"),
+          win("lizardman", 435, 490, "intDash"),
+          win("bugbear", 490, 535, "intDash"),
+          win("ogre", 535, 580, "intDash"),
+        ],
         rows: typeRows([
           { key: "mountedCrossbowman", labelRe: "^mounted\\s*crossbowmen" },
           { key: "beastRider", labelRe: "^beast\\s*riders" },

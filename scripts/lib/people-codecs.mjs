@@ -5,7 +5,8 @@
  * before `init`. Pure: no Foundry import. A page read (`*Raw`, `*Prose`) is not
  * an engine table and stays in the setting.
  *
- * Shapes are those of `table-shapes.mjs`: keyed rows (`rarityAvailability`, `cultureAppearance`,
+ * Shapes are those of `table-shapes.mjs`: keyed rows (`rarityAvailability`,
+ * `cultureAppearance`, the age and proficiency rows,
  * `specificQualificationMods`), a rolled band list
  * (`randomHenchmanLevel`, `dwarvenCastes`), and an index with sub-tables where
  * the data nests (`classRarityTables`, `classDistribution`, `classPercentages`,
@@ -41,6 +42,7 @@ import {
   readIndex,
   recordsCodec,
   resultData,
+  rowListCodec,
   say,
   stampedIn,
   subName,
@@ -549,4 +551,10 @@ people("occupationSubTables", occupationSubTablesCodec);
 people("occupationPackages", occupationPackagesCodec);
 people("cultureAppearance", cultureAppearanceCodec);
 people("cultures", culturesCodec);
+people("ageByClass", rowListCodec("ageByClass", {
+  columns: ["level", "noble", "magistrate", "commoner", "crusader", "mage", "thief"].map((k) => col(k, "integer")),
+  nullBlank: true,
+}));
+people("proficienciesByAge", rowListCodec("proficienciesByAge", { columns: [col("count", "integer"), ...["human", "dwarf", "elf", "people1", "people2"].map((k) => col(k, "json"))] }));
+people("hd0", rowListCodec("hd0", { columns: ["race", "noncombatant", "commoner", "militia", "fighter1"].map((k) => col(k, "string")) }));
 people("dwarvenCastes", dwarvenCastesCodec);

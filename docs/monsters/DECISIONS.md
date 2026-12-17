@@ -1499,4 +1499,6 @@ Saves As row until reset. Completes the sheet half named above.
 
 **Figures.** The card's stored wage per stack is `{each, base, extra, cite, eliteCite}` at version 3, so the group sheet's wage row reads no table; a stack with no `base` is no troop line. Supersedes in part the stored shape of lib 2026-12-15 "R6 completed" (a number per stack), whose row was a reader at rest it did not cover. The load rule, default score and load page are `monsterAtRest`; the readers in `lib/load-rule.mjs` answer from the tables when in hand and from the figure otherwise. The figure's starting version is 1.
 
+**Breed grids.** `beastmanVillage`, `beastmanLeaders`, `beastmanSpecialTroops` and `beastmanTraits` are `jsonMap` catalog rows: a result per printed row, its breed cells in the value.
+
 **Cost.** Not flipped: readers at rest with no load remain (the carry row, the template carry ticks, the bundle sheet's kit suits, the gear items' figure references, the weapon row's natural type).

@@ -2,8 +2,8 @@
 /**
  * The monsters document's tables: the size tables, the training roles, and the
  * grids and prose rows the monster sheet, the group generator and the load rule
- * read. A beastman grid is a result per printed cell (`cells`), its row and
- * breed keys typed columns, so no breed is named here.
+ * read. A beastman grid is a `jsonMap`: a result per printed row, its breeds'
+ * cells in the value.
  * @type {import("../catalog.mjs").DocCatalog}
  */
 const catalog = {
@@ -24,10 +24,10 @@ const catalog = {
     defaultScore: { shape: "record", columns: ["score:number"] },
     naturalWeaponDamage: { shape: "lines", columns: ["weapons:json"] },
     bodyForms: { shape: "lines", columns: ["example:string", "label:string"] },
-    beastmanVillage: { shape: "cells", keyed: true, form: "value", columns: ["row:string", "breed:string", "label:string", "text:string"] },
-    beastmanLeaders: { shape: "cells", keyed: true, form: "record", columns: ["row:string", "breed:string", "label:string", "ac:integer", "armour:string", "hd:string", "hp:integer", "die:string", "dmg:integer"], nullKeys: ["armour", "die", "dmg"] },
-    beastmanSpecialTroops: { shape: "cells", keyed: true, form: "record", columns: ["row:string", "breed:string", "label:string", "min:integer", "max:integer"] },
-    beastmanTraits: { shape: "cells", keyed: true, form: "record", columns: ["row:string", "breed:string", "label:string", "min:integer", "max:integer"] },
+    beastmanVillage: { shape: "jsonMap" },
+    beastmanLeaders: { shape: "jsonMap" },
+    beastmanSpecialTroops: { shape: "jsonMap" },
+    beastmanTraits: { shape: "jsonMap" },
     beastmanTroopRules: { shape: "records", columns: ["label:string", "attack:number", "acReduction:number", "armourBump:number", "xpAbilities:number", "carry:json", "vulnerableAttack:number", "damageDiceTimes:number", "opponentSurprise:number", "targetCondition:string", "targetBand:string", "proficiency:string", "waivesCharge:string", "waivesRun:string", "initiative:number", "avoidSurprise:number", "overrunPenaltyCut:number", "opponentSave:number", "mounts:json", "alongside:json"] },
     beastmanEquipment: { shape: "jsonMap" },
     beastmanLoadouts: { shape: "records", columns: ["label:string", "items:string", "page:number", "book:string"] },
