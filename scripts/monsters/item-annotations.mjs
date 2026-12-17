@@ -121,6 +121,16 @@ async function writeFlag(item, field, target) {
   else await item.setFlag(MODULE_ID, field, value);
 }
 
+/**
+ * Draw the group's controls live for an owner of the item and disabled for any seat Foundry would refuse the write.
+ * @param {Element} section
+ * @param {unknown} item
+ */
+function setOwnerOnly(section, item) {
+  const owner = typeof item === "object" && item !== null && "isOwner" in item && item.isOwner === true;
+  for (const el of section.querySelectorAll("[data-field]")) el.toggleAttribute("disabled", !owner);
+}
+
 /** The item sheet's document when it is an annotated item owned by a monster, else null. */
 function annotatedItem(app) {
   const item = app?.document;
@@ -154,7 +164,9 @@ export function registerItemAnnotations() {
       const item = annotatedItem(app);
       if (!item) return;
       const root = elementOf(element);
-      if (!root || root.querySelector(`.${SECTION_CLASS}`)) return;
+      const kept = root?.querySelector(`.${SECTION_CLASS}`);
+      if (kept) setOwnerOnly(kept, item);
+      if (!root || kept) return;
       const inner = fieldsFor(item);
       if (!inner) return;
 
@@ -175,6 +187,7 @@ export function registerItemAnnotations() {
           );
         });
       }
+      setOwnerOnly(section, item);
       host.appendChild(section);
 
       const saved = pendingScroll.get(app);

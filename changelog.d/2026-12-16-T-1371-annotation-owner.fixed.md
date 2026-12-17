@@ -1,0 +1,1 @@
+- The ACKS Monster group on the item sheet of a weapon, ability or item a monster carries is now disabled for a seat that does not own the item, so a change there no longer sends an update Foundry refuses and logs as an error. Item sheet of a monster's item → Details tab → ACKS Monster.
