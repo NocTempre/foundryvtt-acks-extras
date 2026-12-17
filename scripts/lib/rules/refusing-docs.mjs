@@ -57,4 +57,6 @@ export default [
   "gearAccess",
   "disguise",
   "defenses",
+  // The equipment's tables: the loadout's hold, veto and effect read eight of them at rest through the stored gear figure, and the rest only a command or the item sheet's console loads.
+  "equipment",
 ];
