@@ -36,22 +36,38 @@ const DIGIT = "0";
 const OWN_CLASS = /^The CSS class (?<name>acks-(?!\S*0{5})\S+) is not defined/u;
 
 /**
- * Run a linter and read the report it prints as JSON. It throws where there is none.
+ * Run a linter and read the report it prints as JSON, or writes to `file`. It throws where there is none.
  *
  * @param {string} cwd
  * @param {string[]} args
+ * @param {string} [file]
  * @returns {unknown}
  */
-function report(cwd, args) {
+function report(cwd, args, file) {
   const { stdout, stderr } = spawnSync(process.execPath, args, { cwd, encoding: "utf8", maxBuffer: BUFFER });
-  if (!stdout.trim()) throw new Error(`${path.basename(args[0] ?? "")} printed no report: ${stderr}`);
-  return JSON.parse(stdout);
+  let text = stdout;
+  if (file !== undefined) text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
+  if (!text.trim()) throw new Error(`${path.basename(args[0] ?? "")} printed no report: ${stderr}`);
+  return JSON.parse(text);
 }
 
-/** @returns {Finding[]} */
+/**
+ * html-validate exits as soon as it has printed, which cuts a piped report at
+ * the pipe's 64 KiB on Linux, so it writes its report to a file.
+ *
+ * @returns {Finding[]}
+ */
 function markup() {
-  const args = [path.join(MODULES, "html-validate/bin/html-validate.mjs"), "--config", path.join(import.meta.dirname, "html-validate.config.mjs"), "--ext", "hbs", "--formatter", "json", TEMPLATES];
-  const results = /** @type {{ filePath: string, messages: { ruleId: string, line: number, message: string }[] }[]} */ (report(ROOT, args));
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "acks-markup-"));
+  const file = path.join(scratch, "report.json");
+  const args = [path.join(MODULES, "html-validate/bin/html-validate.mjs"), "--config", path.join(import.meta.dirname, "html-validate.config.mjs"), "--ext", "hbs", "--formatter", `json=${file}`, TEMPLATES];
+  /** @type {{ filePath: string, messages: { ruleId: string, line: number, message: string }[] }[]} */
+  let results;
+  try {
+    results = /** @type {typeof results} */ (report(ROOT, args, file));
+  } finally {
+    fs.rmSync(scratch, { recursive: true, force: true });
+  }
   return results.flatMap(({ filePath, messages }) => messages.map(({ ruleId, line, message }) => ({ file: path.relative(ROOT, path.resolve(ROOT, filePath)).replaceAll("\\", "/"), line, rule: ruleId, message })));
 }
 
