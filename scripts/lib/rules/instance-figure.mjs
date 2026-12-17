@@ -22,6 +22,7 @@
  */
 import { MODULE_ID } from "../constants.mjs";
 import { StoredFigure } from "./stored-figure.mjs";
+import { unset } from "../util.mjs";
 
 /**
  * A world document an instance figure lives on.
@@ -77,7 +78,6 @@ export class InstanceFigure extends StoredFigure {
    */
   update(doc, value) {
     if (!this.differs(doc, value)) return null;
-    const key = value === undefined ? `-=${this.flagKey}` : this.flagKey;
-    return { flags: { [MODULE_ID]: { [key]: value === undefined ? null : value } } };
+    return { flags: { [MODULE_ID]: { [this.flagKey]: value === undefined ? unset() : value } } };
   }
 }
