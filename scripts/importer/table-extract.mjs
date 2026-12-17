@@ -11,6 +11,7 @@
  * Pure module: no Foundry imports. Runs in the browser (against a connected
  * PDF's pageItems) and in Node (the dev tools under `tools/importer/`).
  */
+import { getPath } from "../lib/dotted-path.mjs";
 import { BOOKS } from "./books.mjs";
 import { findHeading, holdsKey, keyTokenAt } from "./printed-name.mjs";
 import { extractProseRows, rowTake } from "./prose-rows.mjs";
@@ -364,14 +365,18 @@ export const TAKE_TYPES = Object.freeze(/** @type {Record<string, ValueType>} */
 /**
  * The cell pattern one grid cell is read by: the row's own, the column's, then
  * a point column's extraction default (`intDash`) or a windowed column's `raw`.
- * @param {{cellPattern?: string}} spec the row spec
- * @param {{pattern?: string, w?: number | null}} column the cell column
- * @param {{cellPattern?: string}} extraction
+ * Each argument is plain extraction data, read by field; a pattern that is not text throws.
+ * @param {unknown} spec the row spec
+ * @param {unknown} column the cell column
+ * @param {unknown} extraction
  * @returns {string}
  */
 export function cellPatternOf(spec, column, extraction) {
-  if (column.w != null) return spec.cellPattern ?? column.pattern ?? "raw";
-  return spec.cellPattern ?? column.pattern ?? extraction.cellPattern ?? "intDash";
+  const windowed = getPath(column, "w") != null;
+  const named = [getPath(spec, "cellPattern"), getPath(column, "pattern"), windowed ? undefined : getPath(extraction, "cellPattern")].find((name) => name != null);
+  if (named == null) return windowed ? "raw" : "intDash";
+  if (typeof named !== "string") throw new TypeError("a cell pattern is read as text");
+  return named;
 }
 
 /**
