@@ -18,7 +18,10 @@ import { citeOf } from "../lib/tables.mjs";
 import { atTypeScale, makeLoc } from "../lib/util.mjs";
 import { formationSets } from "./rules.mjs";
 import { getFormationForActor, getMemberActor, memberCanWork, realMembers } from "./formation-model.mjs";
-import { bashPlan, bashDoor, bashThrow, bashStrength, spikeDoor, unspikeDoor, batterPlan, batterDoor, setDoorTraits, setDoorKeys, setFailedPick, doorRows, doorState, selectedDoor, maxSpikes } from "./doors.mjs";
+import { bashPlan, bashDoor, bashThrow, bashStrength, spikeDoor, unspikeDoor, batterPlan, batterDoor, setDoorTraits, setDoorKeys, setFailedPick, doorRows, doorLock, doorState, selectedDoor, maxSpikes } from "./doors.mjs";
+import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
+import { RenderMemo } from "../lib/rules/render-memo.mjs";
+import { partFailed } from "../lib/rules/part-failed.mjs";
 import { keySourceOf, sameKey } from "../equipment/containers.mjs";
 import { WatchMixin } from "../lib/watch-mixin.mjs";
 import { iconFor } from "../lib/icons.mjs";
@@ -90,8 +93,19 @@ function termSource(key, { strMod, steps, spikes }) {
   }
 }
 
+/** The class a section part's root takes, so the outline and the section stand in the same slot. */
+const SECTION_SLOT = "acks-extras-door-part";
+
+/**
+ * One part of the door window.
+ * @param {string} file the template's name under `templates/formation`
+ * @param {string} slot the class its root takes
+ */
+// no-scroll: a part's classes, not a window's; the window scrolls at its content box.
+const doorPart = (file, slot) => ({ template: `modules/${MODULE_ID}/templates/formation/${file}.hbs`, classes: [slot] });
+
 /** The Judge's door window. */
-export default class DoorApp extends WatchMixin(HandlebarsApplicationMixin(ApplicationV2)) {
+export default class DoorApp extends WatchMixin(RulesMixin(HandlebarsApplicationMixin(ApplicationV2))) {
   static DEFAULT_OPTIONS = {
     classes: ["acks-ui", "acks", "acks2", "acks-extras", "acks-extras-scroll", "acks-extras-door-window"],
     tag: "form",
@@ -109,12 +123,29 @@ export default class DoorApp extends WatchMixin(HandlebarsApplicationMixin(Appli
     }),
   };
 
-  // The body is its own scroller, so a re-render after each change keeps its
-  // place; the footer is a second part so Batter and Bash never scroll away.
+  // The window scrolls at its content box and each section is a part of its own, so a
+  // draw after a table lands replaces one section; the footer sticks under them so Batter
+  // and Bash never scroll away.
   static PARTS = {
-    body: { template: `modules/${MODULE_ID}/templates/formation/door.hbs`, scrollable: [""] },
-    footer: { template: `modules/${MODULE_ID}/templates/formation/door-footer.hbs` },
+    record: doorPart("door-record", SECTION_SLOT),
+    lock: doorPart("door-lock", SECTION_SLOT),
+    heave: doorPart("door-heave", SECTION_SLOT),
+    batter: doorPart("door-batter", SECTION_SLOT),
+    footer: doorPart("door-footer", "acks-extras-door-footer-slot"),
   };
+
+  /**
+   * What each part waits on: the lock is the wall's own record and waits on nothing; the rest read the door's and the throw's figures (`doorRows`, `maxSpikes`, `bashPlan`, `batterPlan`, `bashThrow`).
+   */
+  static RULE_PARTS = {
+    record: [formationSets.party],
+    heave: [formationSets.party],
+    batter: [formationSets.party],
+    footer: [formationSets.party],
+  };
+
+  /** The figures every table part draws from, built once for a render. */
+  #figures = new RenderMemo();
 
   /** The token selected when the window last drew, and its actor: what a press acts for. */
   #token = null;
@@ -201,30 +232,54 @@ export default class DoorApp extends WatchMixin(HandlebarsApplicationMixin(Appli
     const d = foundry.utils.expandObject(formData.object);
     // The door's own record lives on the wall; only a field that differs from
     // what is stored is written, so a crowbar tick never touches the wall.
+    // A part still loading draws no field, so a record or heave field absent from the form is left as it is.
     const state = doorState(this.wall);
     const traits = {};
-    if (d.kind !== undefined && d.kind !== (state.kind ?? "")) traits.kind = d.kind;
-    if (Boolean(d.evil) !== state.evil) traits.evil = Boolean(d.evil);
-    if (Boolean(d.jammed) !== state.jammed) traits.jammed = Boolean(d.jammed);
+    const recordDrawn = d.kind !== undefined;
+    if (recordDrawn && d.kind !== (state.kind ?? "")) traits.kind = d.kind;
+    if (recordDrawn && Boolean(d.evil) !== state.evil) traits.evil = Boolean(d.evil);
+    if (recordDrawn && Boolean(d.jammed) !== state.jammed) traits.jammed = Boolean(d.jammed);
     if (d.lockMod !== undefined && (Number(d.lockMod) || 0) !== state.lockMod) traits.lockMod = Number(d.lockMod) || 0;
     if (Object.keys(traits).length) await setDoorTraits(this.wall, traits);
-    this.opts = {
-      crowbar: Boolean(d.crowbar),
-      sizeSteps: Number(d.sizeSteps) || 0,
-      extra: Number(d.extra) || 0,
-      partnerId: d.partnerId ?? "",
-    };
+    if (d.sizeSteps !== undefined) {
+      this.opts = {
+        crowbar: Boolean(d.crowbar),
+        sizeSteps: Number(d.sizeSteps) || 0,
+        extra: Number(d.extra) || 0,
+        partnerId: d.partnerId ?? "",
+      };
+    }
     this.render();
   }
 
-  async _prepareContext() {
-    // The window opens to make an update, so it loads the door's figures first.
-    await formationSets.party.load();
+  /** The selected token and the lock, which the wall and the table hold without a load; the other parts read tables in `_prepareRulesPart`. @override */
+  async _prepareContext(options) {
+    const context = await super._prepareContext(options);
     const token = canvas?.tokens?.controlled?.[0] ?? null;
-    const actor = token?.actor ?? null;
     this.#token = token;
-    this.#actor = actor;
+    this.#actor = token?.actor ?? null;
+    const { keys, lockMod, pickLock } = doorLock(this.wall);
+    return Object.assign(context, {
+      keys,
+      lockMod,
+      tries: Object.entries(pickLock).map(([id, level]) => ({ id, text: loc("failedTry", { name: game.actors.get(id)?.name ?? id, level }) })),
+    });
+  }
 
+  /**
+   * Build a part whose figures have landed; the lock is the wall's record and needs none, and a part whose load failed says so.
+   * @override
+   */
+  async _prepareRulesPart(partId, context) {
+    if (partId === "lock") return context;
+    if (partFailed(this._ruleParts()[partId], context)) return Object.assign(context, { partNotImported: context.rulesNotImported });
+    return Object.assign(context, await this._rulesShared(this.#figures, () => this.#readFigures()));
+  }
+
+  /** What the door's table parts draw: the door's record against its figures, the bash plan and the batter. */
+  async #readFigures() {
+    const token = this.#token;
+    const actor = this.#actor;
     const state = doorState(this.wall);
     const partners = partnerActors(this.wall, actor);
     const partner = this.#partner(actor);
@@ -294,9 +349,6 @@ export default class DoorApp extends WatchMixin(HandlebarsApplicationMixin(Appli
       maxSpikes: cap ?? "—",
       spikeTip: cap == null ? loc("page.bash") : loc("spikeHint", { page: pageOf("doorSpikeMax", "page.bash") }),
       glyph: doorGlyph(),
-      // The lock's record: the listed keys, and who failed a hasty pick here at what level.
-      keys: state.keys,
-      tries: Object.entries(state.pickLock).map(([id, level]) => ({ id, text: loc("failedTry", { name: game.actors.get(id)?.name ?? id, level }) })),
     };
   }
 

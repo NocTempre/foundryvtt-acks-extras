@@ -1,0 +1,51 @@
+{{!-- The door window's heave part: the basher, the partner and the throw before it is rolled. Reads the formation's door figures and the basher's throw; `partNotImported` stands where they did not load. --}}
+  <section class="acks-extras-door-part acks-extras-door-section">
+  {{#if partNotImported}}<p class="hint">{{partNotImported}}</p>{{else}}
+    <h3 class="acks-extras-door-heading"><i class="fa-solid fa-person-falling-burst" aria-hidden="true"></i> {{localize "ACKS-FORMATION.doors.heave"}}</h3>
+    <div class="acks-extras-door-grid">
+      <span class="acks-label">{{localize "ACKS-FORMATION.doors.basher"}}</span>
+      <div class="acks-extras-door-who">
+        <strong class="acks-extras-door-basher">{{actorName}}</strong>
+        <span class="hint">{{localize "ACKS-FORMATION.doors.basherHint"}}</span>
+      </div>
+      {{#if refusal}}
+        <span></span>
+        <p class="acks-extras-door-refusal" role="alert"><i class="fa-solid fa-ban" aria-hidden="true"></i> {{refusal}}</p>
+      {{/if}}
+
+      <label class="acks-label" for="{{@root.partId}}-partner">{{localize "ACKS-FORMATION.doors.partner"}}</label>
+      <select id="{{@root.partId}}-partner" name="partnerId" aria-describedby="{{@root.partId}}-partner-hint">
+        <option value="">{{localize "ACKS-FORMATION.doors.alone"}}</option>
+        {{#each partners}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
+      </select>
+      <span></span>
+      <span class="hint" id="{{@root.partId}}-partner-hint">{{localize "ACKS-FORMATION.doors.partnerHint"}}</span>
+
+      <label class="acks-label" for="{{@root.partId}}-crowbar">{{localize "ACKS-FORMATION.doors.crowbar"}}</label>
+      <label class="acks-check"><input type="checkbox" id="{{@root.partId}}-crowbar" name="crowbar" {{checked opts.crowbar}}> {{localize "ACKS-FORMATION.doors.crowbarCheck"}}</label>
+
+      <label class="acks-label" for="{{@root.partId}}-size">{{localize "ACKS-FORMATION.doors.sizeSteps"}}</label>
+      <input class="acks-input acks-extras-door-number" type="number" id="{{@root.partId}}-size" name="sizeSteps" step="1" value="{{opts.sizeSteps}}">
+
+      <label class="acks-label" for="{{@root.partId}}-extra">{{localize "ACKS-FORMATION.doors.judgeMod"}}</label>
+      <input class="acks-input acks-extras-door-number" type="number" id="{{@root.partId}}-extra" name="extra" step="1" value="{{opts.extra}}">
+    </div>
+
+    {{! The throw, before anyone spends a round on it. A throw that is not
+        ready (a figure it applies is not imported, or the token has no
+        Dungeonbashing throw) leaves its figure blank, and the tooltip carries the page alone. }}
+    <div class="acks-extras-door-throw{{#if plan.hopeless}} is-hopeless{{/if}}">
+      {{#if plan.hopeless}}
+        <p class="acks-extras-door-needs" data-tooltip-text="{{needsTip}}"><i class="fa-solid fa-ban" aria-hidden="true"></i> {{localize "ACKS-FORMATION.doors.hopeless"}}</p>
+      {{else}}
+        <p class="acks-extras-door-needs" data-tooltip-text="{{needsTip}}"><span class="acks-label">{{localize "ACKS-FORMATION.doors.needs"}}</span> <strong class="acks-extras-door-needs-figure">{{#if plan.ready}}{{needs}}+{{else}}—{{/if}}</strong></p>
+      {{/if}}
+      {{#if parts.length}}
+        <ul class="acks-extras-door-parts">
+          {{#each parts}}<li data-tooltip-text="{{tip}}">{{label}} <span>{{display}}</span></li>{{/each}}
+        </ul>
+        <p class="hint">{{localize "ACKS-FORMATION.doors.partsHint"}}</p>
+      {{/if}}
+    </div>
+  {{/if}}
+</section>

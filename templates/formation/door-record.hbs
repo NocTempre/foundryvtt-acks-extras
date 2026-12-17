@@ -1,0 +1,42 @@
+{{!-- The door window's record part: the construction, evil, jammed and the spikes against their cap. Reads the formation's door figures; `partNotImported` stands where they did not load. --}}
+  <section class="acks-extras-door-part acks-extras-door-section">
+  {{#if partNotImported}}<p class="hint">{{partNotImported}}</p>{{else}}
+    <h3 class="acks-extras-door-heading"><i class="fa-solid fa-door-closed" aria-hidden="true"></i> {{localize "ACKS-FORMATION.doors.theDoor"}}</h3>
+    <div class="acks-extras-door-record">
+      <div class="acks-extras-door-grid">
+        <label class="acks-label" for="{{@root.partId}}-kind">{{localize "ACKS-FORMATION.doors.construction"}}</label>
+        <select id="{{@root.partId}}-kind" name="kind" data-tooltip-text="{{kindTip}}">
+          {{#each kinds}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+
+        <label class="acks-label" for="{{@root.partId}}-evil">{{localize "ACKS-FORMATION.doors.evil"}}</label>
+        <label class="acks-check"><input type="checkbox" id="{{@root.partId}}-evil" name="evil" {{checked state.evil}}> {{localize "ACKS-FORMATION.doors.evilCheck"}}</label>
+
+        <label class="acks-label" for="{{@root.partId}}-jammed">{{localize "ACKS-FORMATION.doors.jammed"}}</label>
+        <label class="acks-check"><input type="checkbox" id="{{@root.partId}}-jammed" name="jammed" {{checked state.jammed}}> {{localize "ACKS-FORMATION.doors.jammedCheck"}}</label>
+
+        {{! Spikes are state, not a modifier the Judge types: they were hammered
+            in a round at a time and the door remembers them. }}
+        <span class="acks-label">{{localize "ACKS-FORMATION.doors.spikes"}}</span>
+        <div class="acks-extras-door-spikes">
+          <span class="acks-extras-door-count" data-tooltip-text="{{spikeTip}}">{{state.spikes}} / {{maxSpikes}}</span>
+          {{#if canSpike}}
+            <button type="button" data-action="spike">
+              <i class="fa-solid fa-hammer" aria-hidden="true"></i> {{localize "ACKS-FORMATION.doors.spikeIt"}}
+            </button>
+          {{/if}}
+          {{#if state.spikes}}
+            <button type="button" data-action="unspike">
+              <i class="fa-solid fa-minus" aria-hidden="true"></i> {{localize "ACKS-FORMATION.doors.pullOne"}}
+            </button>
+          {{/if}}
+        </div>
+      </div>
+      {{! The picture frame: a book picture arrives through the importer; with none, the door glyph from the icon module stands in, and with neither the frame is not drawn. }}
+      {{#if glyph}}
+        <div class="acks-extras-door-art" role="img" aria-label="{{localize "ACKS-FORMATION.doors.theDoor"}}" style="--acks-extras-door-glyph: url({{glyph}})"></div>
+      {{/if}}
+    </div>
+    <p class="hint">{{localize "ACKS-FORMATION.doors.recordHint"}}</p>
+  {{/if}}
+</section>

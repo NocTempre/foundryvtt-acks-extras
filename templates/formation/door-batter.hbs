@@ -1,0 +1,11 @@
+{{!-- The door window's batter part: the time to batter the door down, from the imported grid; `partNotImported` stands where it did not load. --}}
+  <section class="acks-extras-door-part acks-extras-door-section acks-extras-door-batter">
+  {{#if partNotImported}}<p class="hint">{{partNotImported}}</p>{{else}}
+    <h3 class="acks-extras-door-heading"><i class="fa-solid fa-axe" aria-hidden="true"></i> {{localize "ACKS-FORMATION.doors.axe"}}</h3>
+    <p class="acks-extras-door-who">
+      <span class="acks-label">{{localize "ACKS-FORMATION.doors.batterCost"}}</span>
+      <strong class="acks-extras-door-batter-figure" data-tooltip-text="{{batterTip}}">{{#if batter.ok}}{{batter.line}}{{else}}—{{/if}}</strong>
+    </p>
+    {{#if batter.tooSolid}}<p class="hint">{{localize "ACKS-FORMATION.doors.tooSolid"}}</p>{{/if}}
+  {{/if}}
+</section>

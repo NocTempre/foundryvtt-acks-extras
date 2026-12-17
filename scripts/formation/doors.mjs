@@ -159,6 +159,21 @@ export function doorRows() {
 export const doorRow = (key) => (typeof key === "string" && key ? doorRows().find((r) => r.key === key) ?? null : null);
 
 /**
+ * The lock's record as the wall stores it, which reads no table: the keys that
+ * unlock it as a container's record lists them (`{uuid, name, source}`), the
+ * Judge's bonus to a Lockpicking throw here, and who failed a hasty pick here
+ * (`{actorId: level}`).
+ */
+export function doorLock(wall) {
+  const f = wall?.getFlag?.(MODULE_ID, DOOR_FLAG) ?? wall?.flags?.[MODULE_ID]?.[DOOR_FLAG] ?? {};
+  return {
+    keys: (Array.isArray(f.keys) ? f.keys : []).filter((k) => k && typeof k.uuid === "string" && k.uuid).map((k) => ({ uuid: k.uuid, name: String(k.name ?? ""), source: k.source ?? null })),
+    lockMod: Number(f.lockMod) || 0,
+    pickLock: Object.fromEntries(Object.entries(f.pickLock ?? {}).filter(([, level]) => Number.isFinite(Number(level))).map(([id, level]) => [id, Number(level)])),
+  };
+}
+
+/**
  * Read a door's ACKS state. Absent flags read as a plain, unspiked door with no
  * construction picked: `kind` is the key of an imported row, or null, and
  * `chosenKind` is the key as stored, whether or not a row answers to it ("" for
@@ -176,12 +191,7 @@ export function doorState(wall) {
     chosenKind: typeof f.kind === "string" ? f.kind : "",
     jammed: Boolean(f.jammed), // a pick broken off in the lock
     batteredTurns: Math.max(0, Number(f.batteredTurns) || 0),
-    // The keys that unlock it, as a container's record lists them: `{uuid, name, source}`.
-    keys: (Array.isArray(f.keys) ? f.keys : []).filter((k) => k && typeof k.uuid === "string" && k.uuid).map((k) => ({ uuid: k.uuid, name: String(k.name ?? ""), source: k.source ?? null })),
-    // The Judge's modifier on a Lockpicking throw at this door, a bonus to the roll.
-    lockMod: Number(f.lockMod) || 0,
-    // Who failed a hasty pick here and at what level: `{actorId: level}`.
-    pickLock: Object.fromEntries(Object.entries(f.pickLock ?? {}).filter(([, level]) => Number.isFinite(Number(level))).map(([id, level]) => [id, Number(level)])),
+    ...doorLock(wall),
   };
 }
 

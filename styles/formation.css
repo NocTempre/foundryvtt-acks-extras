@@ -2728,32 +2728,37 @@
   grid-template-columns: repeat(var(--frontage, 1), minmax(calc(112px * var(--acks-extras-k)), 1fr));
 }
 
-/* --- the door window: a scrolling body over a pinned footer ---
-   The body part is the scroller, so a draw after each change keeps its place;
-   the footer never shrinks, so Batter and Bash it stay in reach. The window
-   root is capped to the viewport so the frame never grows past the screen.
-   Widths are ems and ramp steps: the type knob reaches every part. */
+/* --- the door window: scrolling sections over a pinned footer ---
+   The window content is the scroller (`acks-extras-scroll`) and each section is
+   a part, so a draw after a table lands replaces one section and keeps the
+   place; the footer sticks to the bottom of the content, so Batter and Bash it
+   stay in reach. The window root is capped to the viewport so the frame never
+   grows past the screen. Widths are ems and ramp steps: the type knob reaches
+   every part. */
 
 .acks-extras-door-window.application {
   max-height: 92vh;
 }
 
 .acks-extras-door-window.application .window-content {
-  padding: 0;
+  gap: var(--acks-sp-4);
+  padding: var(--acks-sp-4) 0 0;
 
   /* Re-take the type from core, which pins a size on the content box. */
   font-size: var(--acks-fs-body);
 }
 
-.acks-extras-door-window .acks-extras-door-body {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: hidden auto;
-  gap: var(--acks-sp-4);
-  padding: var(--acks-sp-4) var(--acks-sp-5);
+.acks-extras-door-window .acks-extras-door-part {
+  flex: 0 0 auto;
+  margin-inline: var(--acks-sp-5);
   font-size: var(--acks-fs-body);
+}
+
+.acks-extras-door-window .acks-extras-door-footer-slot {
+  position: sticky;
+  bottom: 0;
+  flex: 0 0 auto;
+  margin-block-start: auto;
 }
 
 .acks-extras-door-window .acks-extras-door-heading {
