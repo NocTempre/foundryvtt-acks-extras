@@ -42,8 +42,8 @@ class BandClassFigure extends StoredFigure {
 
   /**
    * Every character.
+   * @override
    * @returns {Iterable<import("../lib/rules/stored-figure.mjs").FigureDoc>}
-   * @returns {Actor[]}
    */
   targets() {
     return game.actors.filter((actor) => actor.type === "character");
