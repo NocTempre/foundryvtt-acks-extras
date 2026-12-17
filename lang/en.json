@@ -2966,7 +2966,7 @@
   "ACKS-ABILITIES.mech.providesHint": "What this ability lets you do, named independently of this entry. A prerequisite written against a capability is met by any ability providing it — and holding the same capability twice does not stack.",
   "ACKS-ABILITIES.mech.effects": "Imported mechanics",
   "ACKS-ABILITIES.mech.effectsHint": "What this ability does, as read from your book. Each modifier row is marked with what the sheet does with it. An Active Effect of your own under Effects below that writes the same field stands in for the row, so the two never add twice.",
-  "ACKS-ABILITIES.mech.noEffects": "No structured effects. The full text streams from your own book when connected.",
+  "ACKS-ABILITIES.mech.noEffects": "No effect rows yet.",
   "ACKS-ABILITIES.mech.editRow": "Edit this row",
   "ACKS-ABILITIES.mech.deleteRow": "Delete this row",
   "ACKS-ABILITIES.mech.addRow": "Add a row",

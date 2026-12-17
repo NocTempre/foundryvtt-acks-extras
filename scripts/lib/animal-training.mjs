@@ -9,8 +9,8 @@
  * An animal stores a row id in `system.animal.training`. The sheet's select is
  * built from the rows (`trainingView`); the Follower Card reads the label a
  * `preUpdateActor` write stamped beside the id (`trainingStampOf`), so a seat
- * needs no table read to show it. The view and the stamp read are Foundry-free;
- * only `registerTrainingStamp` touches Foundry.
+ * needs no table read to show it. The view is Foundry-free; the stamp read
+ * and `registerTrainingStamp` use Foundry.
  */
 import { LANG_PREFIX, MODULE_ID } from "./constants.mjs";
 import { RuleSet } from "./rules/rule-set.mjs";
