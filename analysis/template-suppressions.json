@@ -82,18 +82,28 @@
       "count": 2
     }
   },
-  "templates/classes/class-sheet.hbs": {
-    "prefer-tbody": {
-      "count": 6
-    },
+  "templates/classes/class-sheet-builder.hbs": {
     "void-style": {
-      "count": 104
+      "count": 19
+    }
+  },
+  "templates/classes/class-sheet-head.hbs": {
+    "void-style": {
+      "count": 5
     },
     "wcag/h37": {
       "count": 1
     },
     "wcag/h67": {
       "count": 1
+    }
+  },
+  "templates/classes/class-sheet.hbs": {
+    "prefer-tbody": {
+      "count": 6
+    },
+    "void-style": {
+      "count": 80
     }
   },
   "templates/classes/race-sheet.hbs": {

@@ -33,7 +33,8 @@ import { classesSets } from "./rules.mjs";
 import { sourceOf, sourcePageOf } from "../lib/source-stamp.mjs";
 import { levelCap } from "./level-cap.mjs";
 import { dieSpan, templateDie } from "./chargen-values.mjs";
-import { builderTables, raceItems, raceDocuments, raceForClass, planFor, applyBuilder, issueLabels } from "./builder.mjs";
+import { raceItems, raceDocuments, raceForClass, applyBuilder } from "./builder.mjs";
+import { builderFigures, settledFigures } from "./builder-panel.mjs";
 import { canBuildTemplates, materializeTemplates, detachTemplatePackages, unbindTemplateRow, stripRepresented, warmTemplateBundles, warmBundleRows } from "./template-packages.mjs";
 import { CHOICE_SOURCES, CHOICE_FILTERS } from "../lib/choice-spec.mjs";
 import { keepUnrenderedFields } from "../lib/sheet-rows.mjs";
@@ -85,6 +86,11 @@ const trainingWords = (training) => {
   return { weapons: join(words), unknown: join(unknown), styles: join([...new Set(styles)]) };
 };
 
+/**
+ * The context a part draws from: the shared pass's fields, and the builder pane's figures once its tables are in hand.
+ * @typedef {foundry.applications.api.ApplicationV2.RenderContext & Partial<import("./builder-panel.mjs").BuilderFigures> & {builderSummary?: unknown, builderIssues?: string[]}} PartContext
+ */
+
 /** The class constructor sheet. */
 export default class ClassSheet extends RulesMixin(HandlebarsApplicationMixin(ItemSheetV2)) {
   static DEFAULT_OPTIONS = {
@@ -104,19 +110,29 @@ export default class ClassSheet extends RulesMixin(HandlebarsApplicationMixin(It
   };
 
   static PARTS = {
+    head: {
+      template: `modules/${MODULE_ID}/templates/classes/class-sheet-head.hbs`,
+      templates: [TAB_NAV_PARTIAL],
+    },
     form: {
       template: `modules/${MODULE_ID}/templates/classes/class-sheet.hbs`,
-      templates: [TAB_NAV_PARTIAL],
       scrollable: [".acks-extras-classes-body"],
+    },
+    builder: {
+      template: `modules/${MODULE_ID}/templates/classes/class-sheet-builder.hbs`,
+      classes: ["tab", "acks-extras-classes-tabpane", "acks-extras-classes-builder-part"],
+      scrollable: [""],
     },
   };
 
   /**
-   * The builder tables are the builder panel's alone: a sheet with the builder off waits on none and draws at once, and one with it on draws once `builderTables` has landed.
+   * The builder tables are the builder pane's alone: a sheet with the builder off waits on none, and one with it on fills the pane once `builderTables` has landed. The head and the other tabs read the item and draw at once.
    * @override
+   * @returns {Record<string, import("../lib/rules/rule-set.mjs").RulePart[]>}
    */
   _ruleParts() {
-    return { form: this.item.system.builder?.enabled ? [classesSets.builder] : [] };
+    const system = /** @type {{builder?: {enabled?: boolean}}} */ (this.item.system);
+    return { builder: system.builder?.enabled ? [classesSets.builder] : [] };
   }
 
   /** The one tab group; core prepares `context.tabs` from it and keeps the active id in `tabGroups`. */
@@ -221,9 +237,9 @@ export default class ClassSheet extends RulesMixin(HandlebarsApplicationMixin(It
     }));
 
     // --- builder (advanced mode) ---
-    const b = sys.builder ?? {};
+    const b = /** @type {import("./builder-panel.mjs").BuilderState} */ (sys.builder ?? {});
     context.builderState = b;
-    Object.assign(context, this.#builderFigures(b, null));
+    Object.assign(context, builderFigures(b, null));
     const races = await raceDocuments();
     const boundRace = raceForClass(this.item);
     context.builderRaces = raceItems().map((race) => {
@@ -432,49 +448,16 @@ export default class ClassSheet extends RulesMixin(HandlebarsApplicationMixin(It
   }
 
   /**
-   * The builder panel's figures that read the tables, once they have landed: the magic types, the tradeoffs, and the plan's summary and issues. A load that failed leaves the panel as a sheet with no tables draws it (`builderHasTables` false).
+   * The builder pane's figures that read the tables, once they have landed: the magic types, the tradeoffs, and the plan's summary and issues. A load that failed leaves the pane as a sheet with no tables draws it (`builderHasTables` false). Every other part is its stored data as it stands.
    * @override
+   * @param {string} partId
+   * @param {PartContext} context
+   * @returns {Promise<PartContext>}
    */
   _prepareRulesPart(partId, context) {
-    return Promise.resolve(this.#buildPart(partId, context));
-  }
-
-  /** The part's context, built at once: `_prepareRulesPart` answers it as a promise. */
-  #buildPart(partId, context) {
-    const b = this.item.system.builder ?? {};
-    if (!b.enabled) return context;
-    Object.assign(context, this.#builderFigures(b, builderTables()));
-    const plan = planFor(this.item);
-    context.builderSummary = plan.summary;
-    context.builderIssues = issueLabels(plan.issues);
-    return context;
-  }
-
-  /**
-   * What the builder panel reads from the tables: `tables` null is a sheet with the builder off, or one whose tables are not in hand.
-   * @param {object} b the stored builder
-   * @param {object|null} tables
-   */
-  #builderFigures(b, tables) {
-    const magicTypes = tables?.magicTypes ?? {};
-    return {
-      builderHasTables: Boolean(tables),
-      magicTypeKeys: Object.keys(magicTypes),
-      builderMagic: (b.magic ?? []).map((m, index) => ({
-        index,
-        type: m.type,
-        label: m.label,
-        value: m.value,
-        delayed: m.delayed,
-        typeLabel: magicTypes[m.type]?.label ?? null,
-      })),
-      builderTradeoffs: (tables?.tradeoffs ?? []).map((row) => ({
-        key: row.key,
-        label: row.label ?? row.key,
-        checked: (b.tradeoffs ?? []).includes(row.key),
-      })),
-      builderUnknownTradeoffs: (b.tradeoffs ?? []).filter((key) => (tables?.tradeoffs ?? []).every((row) => !(row.key === key))),
-    };
+    const item = /** @type {import("./builder-panel.mjs").ClassItem} */ (this.item);
+    if (partId !== "builder" || !item.system.builder?.enabled) return Promise.resolve(context);
+    return Promise.resolve({ ...context, ...settledFigures(item, item.system.builder) });
   }
 
   /** Materialize this class's template packages (bundles, contents, table). */
@@ -561,9 +544,21 @@ export default class ClassSheet extends RulesMixin(HandlebarsApplicationMixin(It
     "builder.thievery.skills": () => "",
   };
 
-  /** @override — the inventory ACCEPTS ability items; nothing is offered. */
-  _onRender(context, options) {
-    super._onRender(context, options);
+  /**
+   * Bind the editors and the drop zones; the inventory ACCEPTS ability items and nothing is offered.
+   * @override
+   * @param {import("../lib/rules/rules-mixin.mjs").RulesContext} context
+   * @param {import("../lib/rules/rules-mixin.mjs").RulesRenderOptions} options
+   */
+  async _onRender(context, options) {
+    await super._onRender(context, options);
+    // The outline that stands in for the builder pane is a tab pane too, so a tab press shows and hides it.
+    const outline = this.parts["builder"];
+    if (outline?.inert) {
+      outline.dataset["group"] = "primary";
+      outline.dataset["tab"] = "builder";
+      outline.classList.toggle("active", this.tabGroups["primary"] === "builder");
+    }
     keyboardTabs(this.element);
     if (!this.isEditable) return;
     bindDropHighlight(this.element);

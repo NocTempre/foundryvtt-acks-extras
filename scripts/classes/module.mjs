@@ -132,7 +132,9 @@ Hooks.once("init", () => {
 
   foundry.applications.handlebars
     .loadTemplates([
+      `modules/${MODULE_ID}/templates/classes/class-sheet-head.hbs`,
       `modules/${MODULE_ID}/templates/classes/class-sheet.hbs`,
+      `modules/${MODULE_ID}/templates/classes/class-sheet-builder.hbs`,
       `modules/${MODULE_ID}/templates/classes/race-sheet.hbs`,
       `modules/${MODULE_ID}/templates/classes/assign.hbs`,
     ])

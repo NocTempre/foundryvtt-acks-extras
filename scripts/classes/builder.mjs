@@ -206,13 +206,19 @@ function planLines(plan) {
 /**
  * Localize one engine issue. An issue whose only content would be that a
  * table is not imported has no string and answers "".
+ * @param {{key: string}} issue
+ * @returns {string}
  */
 export function issueLabel(issue) {
   const key = `${LANG_PREFIX}.builder.issues.${issue.key}`;
   return game.i18n.has(key) ? game.i18n.format(key, issue) : "";
 }
 
-/** The shown lines of a plan's issues: one per issue that has a string. */
+/**
+ * The shown lines of a plan's issues: one per issue that has a string.
+ * @param {{key: string}[]} issues
+ * @returns {string[]}
+ */
 export function issueLabels(issues) {
   return issues.map(issueLabel).filter(Boolean);
 }
