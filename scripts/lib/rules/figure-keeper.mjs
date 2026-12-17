@@ -243,7 +243,11 @@ export class FigureKeeper {
    * @returns {string[] | null}
    */
   #cycleThrough(figure) {
-    /** @param {string} id @param {string[]} path @returns {string[] | null} */
+    /**
+     * @param {string} id
+     * @param {string[]} path
+     * @returns {string[] | null}
+     */
     const walk = (id, path) => {
       if (id === figure.id && path.length) return [...path, id];
       if (path.includes(id)) return null;
