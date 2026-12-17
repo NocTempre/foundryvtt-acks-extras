@@ -36,7 +36,7 @@ import {
 /** @typedef {import("../rule-table-cells.mjs").FieldReading} FieldReading */
 /** @typedef {import("../rule-table-cells.mjs").Draft} Draft */
 /** @typedef {{value: string, label: string, selected: boolean}} MenuOption */
-/** @typedef {{key: string, isBoolean: boolean, isNumber: boolean, isChoice: boolean, isJson: boolean, step: string, checked: boolean, text: string, options: MenuOption[], unfit: boolean, orig?: string, name?: string, column?: string, isItem?: boolean, aria?: string, absent?: boolean, rawItem?: boolean}} FieldView one typed input as `cell-input.hbs` draws it */
+/** @typedef {{key: string, isBoolean: boolean, isNumber: boolean, isChoice: boolean, isJson: boolean, step: string, checked: boolean, text: string, options: MenuOption[], unfit: boolean, orig?: string, name?: string, id?: string, column?: string, isItem?: boolean, aria?: string, absent?: boolean, rawItem?: boolean}} FieldView one typed input as `cell-input.hbs` draws it */
 /** @typedef {{fields: FieldView[], unfit: boolean}} LineView one line of a list cell */
 /** @typedef {{header: string[], lines: LineView[], blank: LineView}} ListView a list cell: its header words (a record list's), its lines and the blank line the add button copies */
 /** @typedef {{key: string, label: string, type: string, blank: boolean, choices: string, isChoice: boolean, isList: boolean, read: boolean, typeOptions: MenuOption[], items?: ColumnRowView[], blankItem?: ColumnRowView}} ColumnRowView a column as the Columns tab draws it */
@@ -104,7 +104,7 @@ function readField(el) {
  * @param {Column} column
  * @param {unknown} value
  * @param {boolean} unfit
- * @param {Partial<FieldView>} extra what the input is named and found by: `name` and `column`, and for a list item `isItem`, `aria`, `absent` and `rawItem`
+ * @param {Partial<FieldView>} extra what the input is named and found by: `name`, its label's `id` and `column`, and for a list item `isItem`, `aria`, `absent` and `rawItem`
  * @returns {FieldView}
  */
 function fieldView(column, value, unfit, extra) {
@@ -362,7 +362,7 @@ export class AcksRuleTableSheet extends RollTableSheet {
       const head = { key: column.key, label: columnWords(column), shown: shownText(column, value), unfit, message: unfit ? unfitLine(column, { refused: false }) : "" };
       // A stored value that is not a list is drawn as text, marked unfit, and comes back unchanged unless it is edited.
       if (column.type === "list" && (Array.isArray(value) || isBlank(value))) return { ...head, list: listView(column, Array.isArray(value) ? value : []) };
-      return { ...fieldView(column, value, unfit, { name: `results.${i}.flags.${MODULE_ID}.row.${column.key}`, column: column.key }), ...head };
+      return { ...fieldView(column, value, unfit, { name: `results.${i}.flags.${MODULE_ID}.row.${column.key}`, id: `${this.id}-r${i}-${column.key}`, column: column.key }), ...head };
     });
     return {
       ...base,

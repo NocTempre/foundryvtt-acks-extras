@@ -89,7 +89,7 @@
                     </div>
                     {{else}}
                     <div class="acks-extras-rt-cell{{#if cell.unfit}} is-unfit{{/if}}" data-rt-cell-wrap>
-                        <label>
+                        <label for="{{cell.id}}">
                             <span class="acks-extras-rt-cell-label">{{cell.label}}</span>
                             {{> "modules/acks-extras/templates/location/rule-table/cell-input.hbs" field=cell}}
                         </label>
