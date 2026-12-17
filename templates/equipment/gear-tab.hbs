@@ -180,7 +180,6 @@
       {{#each eq.stowed}}{{> "modules/acks-extras/templates/equipment/gear-row.hbs" this}}{{/each}}
       {{#unless eq.stowed.length}}<div class="acks-extras-frame__hint">{{#if eq.hasContainers}}{{localize "ACKS-CHARACTER.equipment.allWorn"}}{{else}}{{localize "ACKS-EQUIPMENT.wear.noContainers"}}{{/if}}</div>{{/unless}}
 
-      {{#unless eq.creature}}
       <div class="acks-extras-frame__rule is-spaced">
         <span class="acks-extras-frame__rule-title">{{localize "ACKS-CHARACTER.equipment.elsewhere"}}</span>
         <span class="acks-extras-frame__rule-note">{{localize "ACKS-CHARACTER.equipment.elsewhereNote"}}</span>
@@ -233,7 +232,6 @@
       </div>
       {{/each}}
       {{#unless eq.elsewhere.length}}<div class="acks-extras-frame__hint">{{localize "ACKS-CHARACTER.equipment.nowhere"}}</div>{{/unless}}
-      {{/unless}}
     </div>
   </div>
 </div>

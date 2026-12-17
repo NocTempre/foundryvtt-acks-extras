@@ -36,8 +36,8 @@ import { buildFrameModel, signed, nextAcMode, partyMenuModel, castMenuModel, cas
 import { rollInventory, rollById } from "./rolls.mjs";
 import { characterSheetSets } from "./rules.mjs";
 import { escapeEntries, escapeMenuOf, freeChip, freeMenuAction } from "../equipment/escape.mjs";
-import { buildEquipmentTab, movesForPiles, pileReachKey, GEAR_TAB_TEMPLATES } from "../equipment/gear-tab.mjs";
-import { GEAR_TAB_ACTIONS, GEAR_TAB_VIEW_ACTIONS, bindGearTab, dropOnGearTab, openPilesOf } from "../equipment/gear-tab-actions.mjs";
+import { buildEquipmentTab, GEAR_TAB_TEMPLATES } from "../equipment/gear-tab.mjs";
+import { GEAR_TAB_ACTIONS, GEAR_TAB_VIEW_ACTIONS, bindGearTab, dropOnGearTab, gearWatchList, notePileReach, openPilesOf, pinDroppedPlace } from "../equipment/gear-tab-actions.mjs";
 import { PicksMixin } from "../lib/picks.mjs";
 import { WatchMixin } from "../lib/watch-mixin.mjs";
 import { SecretsMixin, seesSecrets } from "../lib/secrets.mjs";
@@ -97,8 +97,6 @@ import { ORG_ACTIONS, serviceChartContext, serviceLocationsContext } from "../li
 import { getManager } from "../henchmen/acks-adapter.mjs";
 import { hirelingRoster, inService } from "../lib/actor-read.mjs";
 import { spellSourcesReady } from "../lib/spell-sources.mjs";
-import { setPinnedPlace } from "../location/reach.mjs";
-import { isGroundPile } from "../lib/place.mjs";
 import { mountOf, ride } from "../lib/mount.mjs";
 import { ITEM_TYPE, ACTOR_TYPE } from "../lib/vocab.mjs";
 import { reachStripFor, pressStripSave } from "../lib/item-run-strip.mjs";
@@ -272,9 +270,6 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
   /** The wage line's figures at the last render (`wageLineKey`). */
   #wageLine = "";
 
-  /** Which piles the character reached at the last render (`pileReachKey`). */
-  #pileReach = "";
-
   /** Which casts the tracker cells stood for at the last render (`castTrackerShape`). */
   #castShape = "";
   /** The cast column's tracker fills at the last render or paint (`castTrackerKey`). */
@@ -297,15 +292,6 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
   /** @override */
   _watchList() {
     const related = (doc) => doc?.documentName === "Actor" && doc.id !== this.actor.id && this.#related().has(doc.id);
-    const watchActor = (doc) => related(doc);
-    // A pile that is deleted is already out of `providers()` when the hook
-    // fires, so `related` no longer names it; its own flag still says it was
-    // one. Any pile, since the tab also lists one the character stands at.
-    // What a pile holds changing needs no hook of its own: every provider's
-    // id is in `related`, so `watchItem` answers, and the watch folds a
-    // burst of rows (a take of several) into one render.
-    const watchPile = (doc) => doc?.documentName === "Actor" && isGroundPile(doc);
-    const watchItem = (doc) => related(doc?.parent);
     const watchMine = (actor) => actor?.id === this.actor.id;
     // The party cell counts tokens on the scene, so the scene's tokens, the
     // scene change itself and the formation record all re-count it.
@@ -314,14 +300,8 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     // is called and shows, and an unlinked token's actor data (whose summons it
     // is). A move changes none of those and is nearly every token update on a
     // live scene; answering every one would re-render every open sheet on every
-    // seat.
-    // A move answers only when it is this character's or a pile's and changes
-    // which piles the character stands at: the bystander row and its Take come
-    // and go with it.
-    const watchTokenUpdate = (doc, changes) => {
-      if (PARTY_TOKEN_KEYS.some((k) => k in (changes ?? {}))) return watchToken(doc);
-      return movesForPiles(this.actor, doc, changes) && pileReachKey(this.actor) !== this.#pileReach;
-    };
+    // seat. The tab's own move test is `gearWatchList`'s.
+    const watchTokenUpdate = (doc, changes) => PARTY_TOKEN_KEYS.some((k) => k in (changes ?? {})) && watchToken(doc);
     const watchSetting = (setting) => setting?.key === `${MODULE_ID}.formations`;
     // The wage line counts days on the world's clock. Nearly every advance of
     // the clock leaves the line reading what it read, so only one that
@@ -342,8 +322,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       return false;
     };
     return [
-      ["updateActor", watchActor], ["deleteActor", watchActor], ["deleteActor", watchPile],
-      ["createItem", watchItem], ["updateItem", watchItem], ["deleteItem", watchItem],
+      ...gearWatchList(this, { related }),
       ["createToken", watchToken], ["updateToken", watchTokenUpdate], ["deleteToken", watchToken],
       ["canvasReady"], ["createSetting", watchSetting], ["updateSetting", watchSetting],
       ["acksExtras.lightChanged", watchMine], ["acksExtras.roleChanged", watchMine],
@@ -426,7 +405,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     if (panels.followers.showChart) panels.followers.orgChart = await serviceChartContext(actor, followNodes, this, { isGM: gm });
     if (panels.followers.showLocations) panels.followers.orgLocations = serviceLocationsContext(actor, followNodes, { isGM: gm });
     this.#wageLine = wageLineKey(actor, followReads);
-    this.#pileReach = pileReachKey(actor);
+    notePileReach(this);
     this.#castKey = castTrackerKey(snap.cast.records);
     this.#castShape = castTrackerShape(castTrackers(snap.cast.records));
     panels.notes = await buildNotesTab(actor);
@@ -926,12 +905,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
    */
   async _onDropActor(event, dropped) {
     if (!this.actor.isOwner || !dropped) return null;
-    const storage = libStorage();
-    if (storage?.isProvider?.(dropped)) {
-      await setPinnedPlace(this.actor, dropped.uuid, true);
-      ui.notifications.info(game.i18n.format("ACKS-LOCATION.storage.pinned", { name: dropped.name }));
-      return null;
-    }
+    if (await pinDroppedPlace(this, dropped)) return null;
     if (dropped.id === this.actor.id) return null;
     if (dropped.type === ACTOR_TYPE.monster && event.target?.closest?.("[data-mount-drop]")) {
       await ride(this.actor, dropped);

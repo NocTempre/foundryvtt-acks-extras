@@ -181,7 +181,7 @@ export const seatIsGM = () => Boolean(getPath(game, "user.isGM"));
 
 /**
  * Whether the tab is a creature's rather than a character's: a creature has no
- * Unarmed row, mount, favourite star, grip control, purse or Kept elsewhere.
+ * Unarmed row, mount, favourite star or grip control.
  * @param {Actor.Stored} actor
  * @returns {boolean}
  */
@@ -634,7 +634,7 @@ export function movesForPiles(actor, token, changes) {
  * compares across a move: the bystander rows the tab lists and the lines Take
  * is offered on both follow it, so a move that leaves it unchanged changes
  * nothing the tab draws.
- * @param {Actor} actor
+ * @param {Actor.Stored} actor
  * @param {ReturnType<typeof reachScan> | null} [scan] a `reachScan` already taken
  */
 export function pileReachKey(actor, scan = null) {
@@ -694,7 +694,7 @@ function companionRows(actor) {
 }
 
 /**
- * What the character keeps off-person: the places the tab lists under Kept
+ * What the actor keeps off-person: the places the tab lists under Kept
  * elsewhere and the purse the coin order draws over them.
  * @param {Actor.Stored} actor
  * @param {Set<string>} openPiles the uuids of the piles the sheet has unfolded
@@ -899,9 +899,7 @@ export function buildEquipmentTab(actor, { openPiles = new Set(), loadout: readL
     if (rows.length) carried.push({ key: kind.key, label: kind.label, rows, note: kind.key === "coin" ? loc("equipment.coinNote") : "" });
   }
 
-  /** @type {ReturnType<typeof keptElsewhere>} */
-  const kept = creature ? { elsewhere: [], purse: null } : keptElsewhere(actor, openPiles);
-  const { elsewhere, purse } = kept;
+  const { elsewhere, purse } = keptElsewhere(actor, openPiles);
   const load = creature ? creatureLoadView(actor) : characterLoad(actor, elsewhere);
   return {
     load,

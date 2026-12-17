@@ -54,7 +54,9 @@ import { escapeEntries, escapeMenuOf, freeChip, freeMenuAction, holderLine, roll
 import { bindItemRunRows, openItemRunCard, pressItemRun } from "../lib/item-run-row-view.mjs";
 import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 import { buildEquipmentTab, GEAR_TAB_TEMPLATES } from "../equipment/gear-tab.mjs";
-import { GEAR_TAB_ACTIONS, GEAR_TAB_VIEW_ACTIONS, bindGearTab, dropOnGearTab, openPilesOf } from "../equipment/gear-tab-actions.mjs";
+import { GEAR_TAB_ACTIONS, GEAR_TAB_VIEW_ACTIONS, bindGearTab, dropOnGearTab, gearWatchList, notePileReach, openPilesOf, pinDroppedPlace } from "../equipment/gear-tab-actions.mjs";
+import { PicksMixin } from "../lib/picks.mjs";
+import { WatchMixin } from "../lib/watch-mixin.mjs";
 import { ensureEquipmentTables } from "../equipment/tables.mjs";
 import { rollById as itemRollById } from "../equipment/item-sheet/rolls.mjs";
 
@@ -169,7 +171,7 @@ const linkUuid = (link) => (/@UUID\[([^\]]+)\]/.exec(String(link ?? "")))?.[1] ?
  * @param {typeof foundry.applications.api.ApplicationV2} Base  The system's monster sheet class.
  */
 export function createFullMonsterSheet(Base) {
-  return class FullMonsterSheet extends SecretsMixin(FrameMixin(Base)) {
+  return class FullMonsterSheet extends SecretsMixin(FrameMixin(WatchMixin(PicksMixin(Base)))) {
     static DEFAULT_OPTIONS = {
       // no-scroll: this sheet scrolls at its PART root, not at `.window-content`.
       // The shared contract would move the scroller onto `.window-content`, which
@@ -223,6 +225,11 @@ export function createFullMonsterSheet(Base) {
     static TABS = { primary: { tabs: [...TAB_LIST], initial: "statblock" } };
 
     tabGroups = { primary: "statblock" };
+
+    /** The places and piles the Inventory tab lists, redrawn when one changes or the creature moves to or from a pile. */
+    _watchList() {
+      return gearWatchList(this);
+    }
 
     /** The frame's pass first, then the wiring of each inventory row's "Swigs left" box and of the Inventory tab's drop zones and weapon-set selects. */
     async _onRender(context, options) {
@@ -303,6 +310,7 @@ export function createFullMonsterSheet(Base) {
       const items = context.owned?.items ?? [];
       context.spoilItems = items.filter((i) => i.getFlag(MODULE_ID, "spoil"));
       context.gear = buildEquipmentTab(actor, { openPiles: openPilesOf(this) });
+      notePileReach(this);
       // The Attacks tab's weapon rows take the same count view: a stack of several weapons prints `×N` beside its name.
       context.weaponCounts = Object.fromEntries((context.owned?.weapons ?? []).map((i) => [i._id, countView(i)]));
       context.encumbrance = computeEncumbrance(actor);
@@ -950,6 +958,16 @@ export function createFullMonsterSheet(Base) {
       if (!this.actor.isOwner) return null;
       const drop = event.target?.closest?.('[data-tab="inventory"]') ? await dropOnGearTab(this, event, item) : null;
       return drop ? drop.result : super._onDropItem(event, item);
+    }
+
+    /**
+     * A place dropped on the sheet is pinned to the creature, as on a
+     * character's; any other actor does nothing, as the system's does.
+     * @override
+     */
+    async _onDropActor(_event, dropped) {
+      if (this.actor.isOwner && dropped) await pinDroppedPlace(this, dropped);
+      return null;
     }
 
     /* -------------------------------------------- */

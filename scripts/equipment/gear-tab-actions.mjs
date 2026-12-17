@@ -7,7 +7,9 @@
  * `GEAR_TAB_ACTIONS` into its actions (each is called with that sheet as
  * `this`), lists `GEAR_TAB_VIEW_ACTIONS` among those a seat that cannot edit
  * keeps, calls `dropOnGearTab` from its `_onDropItem` and `bindGearTab` after
- * each render, and builds the tab with `openPilesOf(sheet)`.
+ * each render, builds the tab with `openPilesOf(sheet)` and, as a `WatchMixin`
+ * window, lists `gearWatchList` among its watched hooks and calls
+ * `notePileReach` after each build.
  */
 import { MODULE_ID } from "./constants.mjs";
 import { LANG } from "../character-sheet/constants.mjs";
@@ -39,7 +41,8 @@ import { setPinnedPlace, pinnedPlaces } from "../location/reach.mjs";
 import { setDown } from "../location/ground.mjs";
 import { openStashDialog } from "../location/apps/stash-dialog.mjs";
 import { dismount, mountOf } from "../lib/mount.mjs";
-import { isCreature, isListed, seatIsGM, takeFromPile } from "./gear-tab.mjs";
+import { isGroundPile } from "../lib/place.mjs";
+import { isCreature, isListed, movesForPiles, pileReachKey, seatIsGM, takeFromPile } from "./gear-tab.mjs";
 
 /**
  * A sheet showing the Equipment tab, as these handlers read one.
@@ -97,6 +100,58 @@ export function openPilesOf(sheet) {
   return open;
 }
 
+/** @type {WeakMap<object, string>} The piles each sheet's actor reached at its last render (`pileReachKey`). */
+const PILE_REACH = new WeakMap();
+
+/**
+ * Record which piles the sheet's actor reaches, at each render the tab is built
+ * for, so a later move that changes none of them draws nothing (`gearWatchList`).
+ * @param {GearSheet} sheet
+ */
+export function notePileReach(sheet) {
+  PILE_REACH.set(sheet, pileReachKey(sheet.actor));
+}
+
+/** @typedef {{documentName?: string, id?: string, parent?: {documentName?: string, id?: string} | null}} WatchedDoc */
+
+/**
+ * The hooks a window showing the tab watches (`WatchMixin`): a place or a pile
+ * changing, what a place holds, a pile's removal, and a move that changes the
+ * piles the actor stands at. `related` says which other actors the sheet lists,
+ * and defaults to the world's places; a sheet that lists more (a character's
+ * hirelings and mount) passes its wider test.
+ * @param {GearSheet} sheet
+ * @param {{related?: (doc: WatchedDoc | null | undefined) => boolean}} [opts]
+ * @returns {import("../lib/watch-mixin.mjs").WatchEntry[]}
+ */
+export function gearWatchList(sheet, { related: wider } = {}) {
+  const places = () => new Set((libStorage()?.providers() ?? []).map((/** @type {{id: string}} */ p) => p.id));
+  /** @type {(doc: WatchedDoc | null | undefined) => boolean} */
+  const related = wider ?? ((doc) => doc?.documentName === "Actor" && doc.id !== sheet.actor.id && places().has(doc.id ?? ""));
+  /** @param {WatchedDoc | null | undefined} doc */
+  const watchActor = (doc) => related(doc);
+  // A pile that is deleted is already out of `providers()` when the hook
+  // fires, so `related` no longer names it; its own flag still says it was one.
+  // What a pile holds changing needs no hook of its own: every provider's id is
+  // in `related`, so `watchItem` answers.
+  /** @param {WatchedDoc | null | undefined} doc */
+  const watchPile = (doc) => doc?.documentName === "Actor" && isGroundPile(doc);
+  /** @param {WatchedDoc | null | undefined} doc */
+  const watchItem = (doc) => related(doc?.parent);
+  // A move answers only when it is this actor's or a pile's and changes which
+  // piles the actor stands at: the bystander row and its Take come and go with it.
+  /**
+   * @param {unknown} doc the token updated
+   * @param {object} changes
+   */
+  const watchMove = (doc, changes) => movesForPiles(sheet.actor, /** @type {TokenDocument} */ (doc), changes) && pileReachKey(sheet.actor) !== (PILE_REACH.get(sheet) ?? "");
+  return [
+    ["updateActor", watchActor], ["deleteActor", watchActor], ["deleteActor", watchPile],
+    ["createItem", watchItem], ["updateItem", watchItem], ["deleteItem", watchItem],
+    ["updateToken", watchMove],
+  ];
+}
+
 /**
  * The item of the sheet's actor that the row holding `target` names, or null.
  * @param {{actor: Actor.Stored}} sheet
@@ -126,6 +181,20 @@ function companionSlotOf(sheet, target) {
   const row = near(target, "[data-ability-id]");
   const item = sheet.actor.items.get(row?.dataset["abilityId"] ?? "");
   return item && row ? { item, index: Number(row.dataset["slot"]) } : null;
+}
+
+/**
+ * Pin a place dropped on the sheet to its actor, the tab's way to a first place
+ * to keep goods (its empty hint says so); false when the drop is not a place.
+ * @param {GearSheet} sheet
+ * @param {Actor} dropped
+ * @returns {Promise<boolean>}
+ */
+export async function pinDroppedPlace(sheet, dropped) {
+  if (!libStorage()?.isProvider(dropped)) return false;
+  await setPinnedPlace(sheet.actor, dropped.uuid, true);
+  ui.notifications.info(game.i18n.format("ACKS-LOCATION.storage.pinned", { name: dropped.name }));
+  return true;
 }
 
 /**
