@@ -161,7 +161,7 @@ of a pending table starts its load, a failed one none, and outside
 written by the `ruledata-import` provider into the world's rules compendium
 (`rulesPack()`, ids from `tableDocId`), its only copy, and decoded on `ensure`.
 A codec is registered at module import as `registerCodec("<docId>.<tableId>",
-{columns, rolled, toDocs, fromDocs})`; `toDocs`'s context carries `idFor` and
+{columns, rolled, toDocs, fromDocs}, docId?)`, `docId` a dotted document id; `toDocs`'s context carries `idFor` and
 `uuidFor(subKey)` for a sub-table link; `columns` (`{key, label, type, choices?,
 blank?}`, `type` one of `COLUMN_TYPES`) is the set an import writes. Typed values
 sit at `flags["acks-extras"].row.<key>` of each result; the table's own flags
