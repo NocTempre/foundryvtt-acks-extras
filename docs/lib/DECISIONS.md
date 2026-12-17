@@ -5541,4 +5541,4 @@ The owner, 2026-12-17, on how a raw grid row is stored: "5) neither, want B with
 
 **Rejected.** A `key / value(json) / text` codec for every table (a JSON value per row); a result per cell.
 
-**Cost.** A blank reads back absent where the page read it as null in 20 tables (an empty record where a rate did not read); a reader that tests `=== null` on one of those sees `undefined`. A table in the world before this change is not carried (nothing repairs what an earlier version wrote): Import Everything writes the new tables. 427 column keys gain a label in `lang/en.json`.
+**Cost.** A blank reads back absent where the page read it as null in 20 tables (an empty record where a rate did not read); no reader of those tests `=== null` (the class builder's slot grids read `?? null`, the search ladder `numOrNull`, and the domain tables have no reader but a test), and one that did would see `undefined`. A table in the world before this change is not carried (nothing repairs what an earlier version wrote): Import Everything writes the new tables. 427 column keys gain a label in `lang/en.json`.
