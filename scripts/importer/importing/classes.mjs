@@ -19,11 +19,12 @@ import { pressEntry } from "../entry-press.mjs";
 import * as classMeta from "../transforms/class-meta-records.mjs";
 import { ensure, getDoc, hasDoc } from "../../lib/tables.mjs";
 import { slug } from "../../lib/vocab.mjs";
+import { sourceStamp } from "../../lib/source-stamp.mjs";
 import { materializeTemplates } from "../../classes/template-packages.mjs";
 import { RACE_TYPE } from "../../classes/constants.mjs";
 import { spellNameKey, splitSpellNames, titleIndex } from "../../magic/spell-names.mjs";
 import {
-  stampForEntry, lineOfData, data, cookbookEntry, bookOf, readableHere, verifyClaims, intFrom, NON_ABILITY_KINDS, CLASS_ITEM_TYPE,
+  lineOfData, data, cookbookEntry, bookOf, readableHere, verifyClaims, intFrom, NON_ABILITY_KINDS, CLASS_ITEM_TYPE,
   classEntries, spellEntries,
 } from "./state.mjs";
 import { readForImport, passedOver } from "./read.mjs";
@@ -499,12 +500,12 @@ export function bindClass(
     ...(training ? { effects: [trainingEffect(entry, training)] } : {}),
     flags: {
       [MODULE_ID]: {
-        cookbook: stampForEntry(entry, {
-          id, cite,
+        cookbook: sourceStamp({
+          id, cite, book: String(entry.book ?? "") || undefined,
           // The edition a class is printed in and the cookbook id of its
           // sibling in the other edition, which the class sheet links to.
           ...(edition ? { edition, ...(entry.meta?.convertedBy ? { sibling: entry.meta.convertedBy } : {}) } : {}),
-        }),
+        }, { run: false, require: ["id", "cite"] }),
         // Which race these tongues belong to, and whether the class's own page stated them, so the
         // race document is brought in step.
         ...(raceKey ? { tongues: { race: raceKey, parsed: !!facts.languages } } : {}),

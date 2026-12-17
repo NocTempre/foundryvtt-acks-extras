@@ -1302,7 +1302,7 @@ export async function refillMonster(actor, { whole = false, force = false, repai
         flags: {
           [MODULE_ID]: {
             // The recipe as read is stored whole, an empty copy where the page yields none, so a copy an earlier read left does not stand.
-            cookbook: sourceStamp({ id, cite: found.entry.cite, ...(typed ? { type: typed } : {}), ...recipeReadStamp(recipe, { replace: true }) }, { run: false, require: ["id", "cite"] }),
+            cookbook: { id, cite: found.entry.cite, ...(typed ? { type: typed } : {}), ...recipeReadStamp(recipe, { replace: true }) },
             // Written either way, so a stale "no morale" does not outlive a corrected read.
             moraleNA: !!flags?.[MODULE_ID]?.moraleNA,
             extras,

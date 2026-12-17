@@ -131,7 +131,7 @@ export async function importOne(bookId, id, folderId) {
       [MODULE_ID]: {
         ...((flags ?? {})[MODULE_ID] ?? {}),
         // The recipe as read is stored whole beside the parts a hand may change.
-        cookbook: sourceStamp({ id, cite: found.entry.cite, ...(typed ? { type: typed } : {}), ...recipeReadStamp(recipe) }, { run: false, require: ["id", "cite"] }),
+        cookbook: { id, cite: found.entry.cite, ...(typed ? { type: typed } : {}), ...recipeReadStamp(recipe) },
         extras,
       },
     },
@@ -216,7 +216,7 @@ async function importAdventureActor(bookId, id, folderId) {
     })),
     flags: {
       [MODULE_ID]: {
-        cookbook: sourceStamp({ id, book: bookId, kind }, { run: false, require: ["id", "book", "kind"] }),
+        cookbook: { id, book: bookId, kind },
         ...(sl
           ? {
               npc: {

@@ -155,7 +155,7 @@ export async function cookbookImportRollTables({ books = null, repair = null } =
           formula,
           description: entryText(node, id, e.cite),
           results,
-          flags: { [MODULE_ID]: { cookbook: sourceStamp({ id, book: bookId }, { run: false, require: ["id", "book"] }) } },
+          flags: { [MODULE_ID]: { cookbook: { id, book: bookId } } },
         });
         made++;
       }

@@ -1,4 +1,10 @@
 {
   "retiring": [],
+  "ids": {
+    "scripts/importer/builder-binding.mjs": 1,
+    "scripts/importer/importing/actor-import.mjs": 2,
+    "scripts/importer/importing/adventure-maps.mjs": 1,
+    "scripts/importer/importing/monster.mjs": 1
+  },
   "retired": {}
 }
