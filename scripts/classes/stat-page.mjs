@@ -86,11 +86,8 @@ export function methodOptions() {
 }
 
 /**
- * Point the world setting's choices at the options now offered. The setting is
- * registered before any table is read, so its choices are filled from the
- * stored variant list at `ready` and again whenever that figure is stored
- * (`chargen-methods-figure.mjs`); a stored key no longer offered reads as the
- * printed method (`currentMethod`).
+ * Point the world setting's choices at the stored variant list; a stored key
+ * no longer offered reads as the printed method (`currentMethod`).
  */
 export function syncMethodChoices() {
   const setting = game.settings?.settings?.get?.(`${MODULE_ID}.${METHOD_SETTING}`);

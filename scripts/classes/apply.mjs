@@ -637,11 +637,7 @@ async function applyClassNow(
   return { applied: true, update, missing, grants };
 }
 
-/**
- * `applyClassNow` as an entry of the `hitPoints` set: the 1st-level floor and the
- * held-over figures load first, and where they did not load nothing is applied.
- * Takes and answers as `applyClassNow` does.
- */
+/** `applyClassNow` behind the `hitPoints` set's load; unloaded, nothing is applied. */
 export const applyClass = classesSets.hitPoints.command(applyClassNow, { refuse: refuseUnloaded({ applied: false }) });
 
 /**

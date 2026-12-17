@@ -351,11 +351,7 @@ async function rerollHitPointsNow(actor) {
   return built;
 }
 
-/**
- * `rerollHitPointsNow` as an entry of the `hitPoints` set: the floor and the
- * held-over figures load first, and where they did not load nothing is rolled
- * and the answer is null, as for hit dice that cannot be read.
- */
+/** `rerollHitPointsNow` behind the `hitPoints` set's load; unloaded, it answers null. */
 export const rerollHitPoints = classesSets.hitPoints.command(rerollHitPointsNow, { refuse: refuseUnloaded(null) });
 
 /**

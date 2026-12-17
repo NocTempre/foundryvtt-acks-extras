@@ -1,15 +1,8 @@
 // @ts-check
 /* global game */
 /**
- * The world figure that stores the attribute methods a campaign may choose
- * from, the variants of the `chargen` document's `variants` table as `{key,
- * label}`. The figure keeper (`lib/rules/figure-keeper.mjs`) recomputes it when
- * the table is written and at the first lowest-GM `ready` after an update;
- * `chargen-values.mjs` reads it, so the world setting's choices fill without a
- * table load, and the setting's change redraws them (`syncMethodChoices`).
- * `module.mjs` imports this file for that registration alone. A table that is
- * not imported stores an empty list (`ABSENT.BLANK`), and the stored setting
- * being null means "never computed".
+ * The world figure storing the attribute methods a campaign may choose from,
+ * as `{key, label}`, so the setting's choices fill without a table load.
  */
 import { MODULE_ID } from "./constants.mjs";
 import { CHARGEN_DOC, CHARGEN_METHODS_FIGURE, SETTING_CHARGEN_METHODS, variantChoices } from "./chargen-values.mjs";
