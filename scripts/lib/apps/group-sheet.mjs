@@ -30,7 +30,8 @@ import { GROUP_LANG_PREFIX, GROUP_TYPE, MODULE_ID, TEMPLATE_TYPE } from "../cons
 import { GROUP_CATEGORY, GROUP_STATE } from "../data/group-data.mjs";
 import * as groups from "../group.mjs";
 import { stackBaseUuids, treeTotals } from "../group-logic.mjs";
-import { blankLoyaltyCite, schemaBounds } from "../score-bounds.mjs";
+import { LOYALTY_FIGURES, blankLoyaltyCite, schemaBounds } from "../score-bounds.mjs";
+import { ensure } from "../tables.mjs";
 import { citeOf, countTip, defaultRollContext, groupNoun, judgeCaption, rollEncounter, rollRefusal, stackSource } from "../group-encounter.mjs";
 import {
   BY_LAIR_CHANCE,
@@ -121,31 +122,48 @@ export class GroupSheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
     org: { template: `modules/${MODULE_ID}/templates/lib/group-sheet-org.hbs`, scrollable: [".acks-extras-org__scroll"] },
     summary: { template: `modules/${MODULE_ID}/templates/lib/group-sheet-summary.hbs` },
     stacks: { template: `modules/${MODULE_ID}/templates/lib/group-sheet-stacks.hbs` },
+    purse: { template: `modules/${MODULE_ID}/templates/lib/group-sheet-purse.hbs` },
     foot: { template: `modules/${MODULE_ID}/templates/lib/group-sheet-foot.hbs` },
+    description: { template: `modules/${MODULE_ID}/templates/lib/group-sheet-description.hbs` },
   };
 
   /**
-   * The wait on the tables this group's rows and lines read (the wage and troop tables of a hired unit or a stack that draws a service row, and the kits' own), made again when what the group asks for changes.
-   * @type {{key: string, wait: import("../rules/loadable.mjs").Loadable} | null}
+   * What each keyed wait last loaded for, by wait name: a wait is held while the group still asks for what it loaded.
+   * @type {Map<string, string>}
    */
-  #tablesHeld = null;
+  #loadedFor = new Map();
 
-  /** @returns {import("../rules/loadable.mjs").Loadable} */
-  #tables() {
-    const key = this.#needs();
-    if (this.#tablesHeld?.key !== key) {
-      const wait = loadable("group tables", async () => {
-        await Promise.all([services.get("unit-command")?.ready?.(this.actor), services.get("group-kits")?.ready?.(this.actor)]);
-      });
-      this.#tablesHeld = { key, wait };
-    }
-    return this.#tablesHeld.wait;
+  /**
+   * A wait that loads what this group's rows ask for, and takes itself back to unsettled when that changes.
+   * @param {string} name
+   * @param {(actor: Actor) => Promise<unknown> | undefined} load
+   * @returns {import("../rules/loadable.mjs").Loadable}
+   */
+  #keyedWait(name, load) {
+    return loadable(
+      name,
+      async () => {
+        const key = this.#needs();
+        await load(this.actor);
+        this.#loadedFor.set(name, key);
+      },
+      () => this.#loadedFor.get(name) === this.#needs(),
+    );
   }
 
-  /** The troop figures the org chart reads. */
+  /** The wage and troop tables of a hired unit or a stack that draws a service row. */
+  #wages = this.#keyedWait("group wages", (actor) => services.get("unit-command")?.ready?.(actor));
+
+  /** The kits' own tables. */
+  #kits = this.#keyedWait("group kits", (actor) => services.get("group-kits")?.ready?.(actor));
+
+  /** The troop figures the org chart and the officer's figures read. */
   #troops = loadable("troop capability", async () => {
     await services.get("troop-capability")?.ready?.();
   });
+
+  /** The page a blank loyalty cites, which the unit part's loyalty tooltip reads. */
+  #figures = loadable("loyalty figures", () => ensure(LOYALTY_FIGURES.docId));
 
   /** What this group's rows ask the tables for: its employer and its stacks' creatures. */
   #needs() {
@@ -155,12 +173,11 @@ export class GroupSheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
   }
 
   /**
-   * What each part waits on: the header, the totals and the reveal draw from the actor alone; the chart reads the troop figures, and the stacks and the foot read the wage tables and the kits.
+   * What each part waits on: the header, the totals, the reveal, the purse and the description draw from the actor alone; the chart reads the troop figures, the stacks read the wage tables and the kits, and the unit part reads the wage tables, the troop figures and the loyalty page.
    * @override
    */
   _ruleParts() {
-    const tables = this.#tables();
-    return { org: [this.#troops], stacks: [tables], foot: [tables] };
+    return { org: [this.#troops], stacks: [this.#wages, this.#kits], foot: [this.#wages, this.#troops, this.#figures] };
   }
 
   /** @override */
@@ -191,7 +208,6 @@ export class GroupSheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
     // A blank unit loyalty carries the page that prints the figures, nothing else.
     // The three unit score inputs hold the ranges this group's own fields do.
     context.unitBounds = Object.fromEntries(["morale", "officerMoraleBonus", "loyalty"].map((k) => [k, schemaBounds(this.actor.type, `unit.${k}`)]));
-    context.unitLoyaltyTip = sys.unit?.loyalty == null ? blankLoyaltyCite() : "";
     context.purse = {
       shown: !context.isMonsterBand || coin.length > 0,
       rows: coin.map((row) => ({ id: row.id, name: row.name, img: row.img, count: coinCount(row), gp: gold([row]) })),
@@ -280,12 +296,13 @@ export class GroupSheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
   }
 
   /**
-   * The unit bookkeeping's reads of the wage tables: who leads the bodies, the Inspect press and the officer's figures.
+   * The unit bookkeeping's reads of the tables: the page a blank loyalty cites, the officer's figures, who leads the bodies and the Inspect press.
    * @param {PartContext} context
    */
   #footPart(context) {
     const sys = this.actor.system;
     // The officer's two figures say where they came from: the stored figures and what the officer reads as now, or the pages alone where the unit has no officer to read.
+    context.unitLoyaltyTip = sys.unit?.loyalty == null ? blankLoyaltyCite() : "";
     context.officerFiguresTip = officerFiguresTipOf(this.actor, docOf(sys.unit?.officerUuid)) || game.i18n.localize("ACKS-LIB.org.officer.figuresCite");
     // What the feature that hires units says of who leads this one's bodies; blank where the unit is hired by nobody or no feature answers.
     context.unitCommand = this.isEditable ? (services.get("unit-command")?.of(this.actor) ?? null) : null;

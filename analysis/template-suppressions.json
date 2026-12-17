@@ -504,7 +504,7 @@
   },
   "templates/lib/group-sheet-foot.hbs": {
     "void-style": {
-      "count": 6
+      "count": 5
     }
   },
   "templates/lib/group-sheet-head.hbs": {
