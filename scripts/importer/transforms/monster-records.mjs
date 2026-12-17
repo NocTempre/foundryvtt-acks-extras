@@ -12,15 +12,16 @@ import { effectsOriginOf } from "../effects-origin.mjs";
 import { nodeOfPress } from "./records.mjs";
 
 /**
- * The books whose monster entries this transform stands for, by book id: the
- * core monster book (families, members and XP cells), the adventure book whose
- * legacy members join families, and the one creature of the catalogue whose
- * XP cell a leader template reads.
+ * The books whose actor entries this transform stands for, by book id: the core
+ * monster book (families, members and XP cells), the adventure books whose
+ * legacy blocks and people Apply Stats re-reads (`refillMonster`), and the
+ * catalogue, whose creature's XP cell a leader template reads.
  */
-export const BOOKS = Object.freeze({ mm: true, ax2: true, cat: true }); // The transform serves these books' monsters; the book ids guard it
+export const BOOKS = Object.freeze({ mm: true, ax1: true, ax2: true, ax3: true, ax5: true, ax6: true, cat: true, jj: true }); // The transform serves these books' actors; the book ids guard it
 
 /**
- * One monster entry's node, as `importFamily` reads an executed one; null where
+ * One actor entry's node, as `importFamily` reads an executed one (a stat-block
+ * creature, a legacy block or a person); null where
  * the press read nothing. Beside the page's fields it carries the cookbook facts
  * the binders read: the entry's `id` (the stat-cell read looks the entry up by it),
  * its `kind`, `name` and `cite`, and `effectsFrom`, which of the entry's two

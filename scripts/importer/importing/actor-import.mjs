@@ -21,11 +21,11 @@ import { equipmentOf } from "../transforms/person-equipment.mjs";
 import { personFactsOf } from "../transforms/person-facts.mjs";
 import { sheetValuesFromStatline, asPrintedBlock, abilityLabel, classBehindQualifier, classBeforeOf, alternativesHeld, ownedChoice } from "../character-binding.mjs";
 import { slug, ITEM_TYPE } from "../../lib/vocab.mjs";
-import { lineOfData, data, ctx, cookbookEntry, bookOf, characterEntry, spellEntries } from "./state.mjs";
+import { lineOfData, data, ctx, cookbookEntry, bookOf, characterEntry, spellEntries, stampForEntry } from "./state.mjs";
 import { sourceStamp } from "../../lib/source-stamp.mjs";
 import { importSpellEntry } from "./variations.mjs";
 import { noticingOwed, oweEntry, pictureOwed } from "./read.mjs";
-import { listed } from "./entry-import.mjs";
+import { listed, pressedNode } from "./entry-import.mjs";
 import {
   packOptsFor, isRewriting, keepsJudgeProse, createDoc, importedIndex, claimImport, importedActor, importedIdSet,
   primaryTypeOf, actorFolderFor, prepareFolders, IMPORT_CONCURRENCY, ensureItemFolder, isDeferral,
@@ -33,7 +33,7 @@ import {
 import { allAbilities, idForName, abilityNameIndex, loadedAbilityIndex, reportGuess } from "./abilities.mjs";
 import {
   bindMonster, monsterProseChannels, warmCasterReads, mintLeaderTemplate, importFamily, importTemplate, deferTarget,
-  bindLegacyMonster, bindNpc, artWanted,
+  bindLegacyMonster, bindNpc, artWanted, MONSTER_SPEC, entryPicture,
 } from "./monster.mjs";
 import { laddersForEntry, liftBookSpells, abilitySurfaceIndex } from "./classes.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
@@ -87,14 +87,14 @@ export async function importOne(bookId, id, folderId) {
   if (kind === "kind.monsterTemplate") return importTemplate(bookId, id, folderId);
   if (kind === "kind.monsterFamily") return importFamily(bookId, id, folderId);
   if (kind && kind !== "kind.monster") return null;
-  const session = ctx.sessionDocs.get(bookId);
   // Skip the `art` op outright when the file is already on disk — see
   // docs/importer/DECISIONS.md, "The art op is skipped when the picture is
   // already on disk".
   const artOnDisk = await ctx.cachedArt?.(id).catch(() => null);
-  const node = await executeEntry(session.doc, found.cb, data.registers, id, artOnDisk ? { skipOps: ["art"] } : {});
-  if (!node.ok) {
-    if (node.reason === "needs-pdf") return void oweEntry(bookId);
+  const { node, reason } = await pressedNode(String(id), MONSTER_SPEC, { opts: artOnDisk ? { skipOps: ["art"] } : {} });
+  if (!node) {
+    if (reason === "needs-pdf") return void oweEntry(bookId);
+    if (reason === "book-closed") return null;
     ui.notifications.warn(`${MODULE_ID} | ${found.entry.name}: page did not match the cookbook (different printing?) — skipped.`);
     return null;
   }
@@ -131,7 +131,7 @@ export async function importOne(bookId, id, folderId) {
       [MODULE_ID]: {
         ...((flags ?? {})[MODULE_ID] ?? {}),
         // The recipe as read is stored whole beside the parts a hand may change.
-        cookbook: { id, cite: found.entry.cite, ...(typed ? { type: typed } : {}), ...recipeReadStamp(recipe) },
+        cookbook: stampForEntry(found, { id, cite: found.entry.cite, ...(typed ? { type: typed } : {}), ...recipeReadStamp(recipe) }),
         extras,
       },
     },
@@ -145,15 +145,11 @@ export async function importOne(bookId, id, folderId) {
   // docs/importer/DECISIONS.md, "The art op is skipped when the picture is
   // already on disk". An art read left unread (no PDF here) imports nothing and is counted as owed.
   const artInstr = found.entry.fields?.art ?? null;
-  if ((artInstr || node.fields.art) && ctx.importArtForPage && artWanted(actor, id) && !(await pictureOwed(bookId, node, id))) {
-    await ctx.importArtForPage(actor, session.doc, {
-      id,
-      page: artInstr?.page ?? found.entry.pages[0],
-      name: artInstr?.name ?? node.fields.art?.name ?? null,
-      box: artInstr?.box ?? null,
-    });
+  if ((artInstr || node.fields.art) && ctx.uploadPageArt && artWanted(actor, id) && !(await pictureOwed(bookId, node, id))) {
+    const img = await entryPicture(id, found.entry, node, bookId);
+    if (img) await actor.update({ img, "prototypeToken.texture.src": img });
   }
-  await mintLeaderTemplate({ id, found, node, bound: { system, items, flags, prototypeToken }, extras, recipe, folder, bindDoc: session.doc, img: actor.img ?? "" });
+  await mintLeaderTemplate({ id, found, node, bound: { system, items, flags, prototypeToken }, extras, recipe, folder, img: actor.img ?? "" });
   await stampPlay(actor);
   return actor;
 }

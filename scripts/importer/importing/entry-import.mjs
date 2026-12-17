@@ -26,8 +26,8 @@ import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
 const warnedUnlisted = new Set();
 
 /** The press of `id`, with a read that throws logged and counted as a page that no longer matches, so one entry does not end the run. */
-const pressed = (id, spec) =>
-  pressEntry(id, { partial: spec.partial === true }).catch((error) => {
+const pressed = (id, spec, opts = {}) =>
+  pressEntry(id, { partial: spec.partial === true, opts }).catch((error) => {
     console.error(`${MODULE_ID} | ${id}: the read failed`, error);
     return { records: [], reason: "no-match", misses: 0 };
   });
@@ -52,10 +52,11 @@ export function listed(spec, id) {
  * (null, `book-closed`, `needs-pdf` or `no-match`; a read that threw is `no-match`).
  * @param {string} id the entry's cookbook id
  * @param {object} spec the kind's spec (`node`, `partial?`)
+ * @param {{opts?: object}} [options] `opts` is `executeEntry`'s options (`skipOps`), which read the entry apart from the hold
  * @returns {Promise<{node: object|null, reason: string|null, refusal: string|null}>} `refusal` is the book's own message where `reason` is `book-closed` and its handle gave one
  */
-export async function pressedNode(id, spec) {
-  const press = await pressed(id, spec);
+export async function pressedNode(id, spec, { opts = {} } = {}) {
+  const press = await pressed(id, spec, opts);
   return { node: spec.node(press, id), reason: press.reason, refusal: press.refusal ?? null };
 }
 

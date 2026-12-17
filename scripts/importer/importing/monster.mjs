@@ -7,7 +7,7 @@ import { bookText, entryText, escapeText, nodeParagraphs } from "../prose.mjs";
 import { REPAIR, REFILL_STAT_PATHS, actorPolicy, repairWrite, asMinted, stampPlay } from "../refresh.mjs";
 import { printedNameOf } from "../printed-name.mjs";
 import { BOOKS } from "../books.mjs";
-import { executeEntry, attackModel, convertName, frequencyOf, frequencyTextOf, stemNw, isPixelMiss } from "../executor.mjs";
+import { attackModel, convertName, frequencyOf, frequencyTextOf, stemNw, isPixelMiss } from "../executor.mjs";
 import { slugLabel } from "../table-extract.mjs";
 import { namesakeAbility } from "../stats-map.mjs";
 import {
@@ -38,9 +38,8 @@ import {
 import { warmSpellPacks } from "../../classes/grants.mjs";
 import { classDocuments } from "../../classes/registry.mjs";
 import { TEMPLATE_TYPE } from "../../lib/constants.mjs";
-import { data, ctx, cookbookEntry, bookOf, diceOf, capitalize, intFrom } from "./state.mjs";
+import { data, ctx, cookbookEntry, bookOf, diceOf, capitalize, intFrom, stampForEntry } from "./state.mjs";
 import { sourceStamp } from "../../lib/source-stamp.mjs";
-import { verifyDoc } from "../book-handle.mjs";
 import { isRewriting, rewriteScope, createDoc, importedActorsOfType, primaryTypeOf, sysObject } from "./target.mjs";
 import { owePictures, oweEntry, pictureOwed } from "./read.mjs";
 import { mintKitBundles } from "./kit-bundles.mjs";
@@ -523,7 +522,7 @@ export function templateOption(ax, row, cells, { id, cite, sectionText, spellSou
 }
 
 /** The monster entries' spec for `listed` and `pressedNode`: the transform's list of books and its fold of a press. */
-const MONSTER_SPEC = Object.freeze({
+export const MONSTER_SPEC = Object.freeze({
   label: "monsters",
   noun: "monster",
   serves: monsterRecords.serves,
@@ -729,7 +728,7 @@ function mintOrganisation(args) {
 }
 
 /**
- * The picture a family member's art instruction names, pressed off its book
+ * The picture an entry's art instruction names, pressed off its book
  * (`pressEntryPicture`), and its path; "" when the book session cannot upload,
  * the page holds no picture, the extraction fails or it takes longer than 30 s:
  * one undecodable image costs its owner a picture, never the import. `field`
@@ -738,7 +737,7 @@ function mintOrganisation(args) {
  * its own. A read that failed for want of the PDF (`isPixelMiss`) is counted
  * against `bookId` as owed; any other failure is a fault.
  */
-async function familyPicture(id, entry, node, bookId, { field = "art", file = id } = {}) {
+export async function entryPicture(id, entry, node, bookId, { field = "art", file = id } = {}) {
   const artInstr = entry.fields?.[field] ?? {};
   const timedOut = Symbol("timeout");
   let timer;
@@ -802,7 +801,7 @@ function heldOptionArt(held, axisKey, option) {
  * extras, token size, per-variant art), packed as engine-ready patches. A
  * member can still be imported directly from the dialog. Each member's records
  * come through the press and the monster transform (`pressedNode`), its pictures
- * through `familyPicture`. A member that throws costs its variant and is a fault,
+ * through `entryPicture`. A member that throws costs its variant and is a fault,
  * never the family.
  */
 export async function importFamily(bookId, famId, folderId) {
@@ -841,13 +840,13 @@ export async function importFamily(bookId, famId, folderId) {
       if (node) {
         lore = entryText(node, member.id, entry.cite);
         if (node.fields.art && !familyImg) {
-          familyImg = await familyPicture(member.id, entry, node, bookId);
+          familyImg = await entryPicture(member.id, entry, node, bookId);
           pictureUnread = !familyImg;
         }
         // The family's plate, an assist on this row: its own file beside the
         // strip's, and no read leaves the flag out so a held plate stays.
         if (node.fields.plate && !familyPlate) {
-          familyPlate = await familyPicture(member.id, entry, node, bookId, { field: "plate", file: `${member.id}.plate` });
+          familyPlate = await entryPicture(member.id, entry, node, bookId, { field: "plate", file: `${member.id}.plate` });
         }
       } else {
         if (entry.fields?.art) pictureUnread = true;
@@ -895,7 +894,7 @@ export async function importFamily(bookId, famId, folderId) {
       system.details = { ...(system.details ?? {}), biography: channels.biography };
     }
 
-    const art = node.fields.art ? await familyPicture(bindId, entry, node, bindBook) : "";
+    const art = node.fields.art ? await entryPicture(bindId, entry, node, bindBook) : "";
     if (node.fields.art && !art) unpictured.add(slugLabel(member.variant));
 
     options.push(
@@ -1234,16 +1233,8 @@ export async function importTemplate(bookId, id, folderId) {
     return null;
   }
   if (node.fields.art && ctx.uploadPageArt && artWanted(actor, id) && !(await pictureOwed(bookId, node, id))) {
-    const artInstr = found.entry.fields?.art ?? {};
-    const page = artInstr.page ?? found.entry.pages[0];
-    try {
-      const pic = await pressEntryPicture(id, { page, name: artInstr.name ?? node.fields.art.name ?? null, box: artInstr.box ?? null });
-      if (!pic) console.debug(`${MODULE_ID} | ${actor.name}: no suitable illustration found on PDF p. ${page}.`);
-      else await actor.update({ img: pic.value, "prototypeToken.texture.src": pic.value });
-    } catch (err) {
-      if (isPixelMiss(err)) owePictures(bookId);
-      else notifyFault("warn", `${MODULE_ID} | ${actor.name}: art import failed — ${err?.message ?? err}`);
-    }
+    const img = await entryPicture(id, found.entry, node, bookId);
+    if (img) await actor.update({ img, "prototypeToken.texture.src": img });
   }
   await stampPlay(actor);
   return actor;
@@ -1252,7 +1243,8 @@ export async function importTemplate(bookId, id, folderId) {
 /**
  * Re-read an already-imported monster from this seat's book: the extraction and
  * binding of `importOne`, but it updates rather than creates. Returns null
- * when the actor is not ours; otherwise `{ ok }` with a `reason`:
+ * when the actor is not ours or its entry's book is not one the monster
+ * transform lists (`listed`); otherwise `{ ok }` with a `reason`:
  * `book-closed`, `no-match`, `needs-pdf` (its text is read from a picture and no PDF is here),
  * or `no-stats` for an entry with no stat block.
  * See docs/importer/DECISIONS.md, "A refill retracts only what its entry
@@ -1268,13 +1260,12 @@ export async function refillMonster(actor, { whole = false, force = false, repai
   if (!id) return null;
   const found = cookbookEntry(id);
   if (!found) return null;
+  if (!listed(MONSTER_SPEC, id)) return null;
   const bookId = bookOf(found);
-  const session = ctx.sessionDocs.get(bookId);
-  if (!session || !(await verifyDoc(session.doc))) return { ok: false, reason: "book-closed", book: bookId, name: found.entry.name };
-  const node = await executeEntry(session.doc, found.cb, data.registers, found.id);
-  if (!node.ok) {
-    if (node.reason === "needs-pdf") oweEntry(bookId);
-    return { ok: false, reason: node.reason === "needs-pdf" ? "needs-pdf" : "no-match", book: bookId, name: found.entry.name };
+  const { node, reason } = await pressedNode(id, MONSTER_SPEC);
+  if (!node) {
+    if (reason === "needs-pdf") oweEntry(bookId);
+    return { ok: false, reason: reason === "book-closed" || reason === "needs-pdf" ? reason : "no-match", book: bookId, name: found.entry.name };
   }
   // An entry with no `stats.*` fields retracts nothing (see the DECISIONS entry above).
   if (!node.fields.stats || !Object.keys(node.fields.stats).length) {
@@ -1302,7 +1293,7 @@ export async function refillMonster(actor, { whole = false, force = false, repai
         flags: {
           [MODULE_ID]: {
             // The recipe as read is stored whole, an empty copy where the page yields none, so a copy an earlier read left does not stand.
-            cookbook: { id, cite: found.entry.cite, ...(typed ? { type: typed } : {}), ...recipeReadStamp(recipe, { replace: true }) },
+            cookbook: stampForEntry(found, { id, cite: found.entry.cite, ...(typed ? { type: typed } : {}), ...recipeReadStamp(recipe, { replace: true }) }),
             // Written either way, so a stale "no morale" does not outlive a corrected read.
             moraleNA: !!flags?.[MODULE_ID]?.moraleNA,
             extras,
@@ -1319,18 +1310,14 @@ export async function refillMonster(actor, { whole = false, force = false, repai
     // here where this seat can read the page; a picture that stands is never written over.
     const written = plan.recreated ?? actor;
     const artInstr = found.entry.fields?.art ?? null;
-    if ((artInstr || node.fields.art) && ctx.importArtForPage && hasDefaultArtwork(written) && !(await pictureOwed(bookId, node, id))) {
-      await ctx.importArtForPage(written, session.doc, {
-        id,
-        page: artInstr?.page ?? found.entry.pages[0],
-        name: artInstr?.name ?? node.fields.art?.name ?? null,
-        box: artInstr?.box ?? null,
-      });
+    if ((artInstr || node.fields.art) && ctx.uploadPageArt && hasDefaultArtwork(written) && !(await pictureOwed(bookId, node, id))) {
+      const img = await entryPicture(id, found.entry, node, bookId);
+      if (img) await written.update({ img, "prototypeToken.texture.src": img });
     }
     // Leaders are rebuilt from the same read, and minted where the world holds the creature without them.
     await mintLeaderTemplate({
       id, found, node, bound: { system, items, flags, prototypeToken }, extras, recipe,
-      folder: actor.folder?.id ?? null, bindDoc: session.doc, img: actor.img ?? "", repair: tally,
+      folder: actor.folder?.id ?? null, img: actor.img ?? "", repair: tally,
     });
     await stampPlay(plan.recreated ?? actor);
     return { ok: true, book: bookId, name: found.entry.name, keptProse: plan.keptProse };
