@@ -408,8 +408,9 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
   }
 
   /**
-   * What each part waits on. The band draws from the actor alone and waits on
-   * nothing, and so does the Notes tab, which reads the actor alone; every other part reads the frame's tables (`frame`: the formation's
+   * What each part waits on. The band, the reach strip and the Notes tab draw
+   * from the actor alone and wait on nothing; the Service tab, present while
+   * the character is in service, waits on the pay tables alone; every other part reads the frame's tables (`frame`: the formation's
    * throws, the healing rate, the size bands, the weapon lists) and the class,
    * and a part names its own further tables.
    * @override
@@ -421,7 +422,6 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     const chrome = [...base, ...wounded, ...aged];
     return {
       art: chrome,
-      strip: base,
       nav: chrome,
       rolls: base,
       abilities: base,
@@ -430,7 +430,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       class: base,
       magic: base,
       trade: [...base, marketSets.catalogue],
-      service: [...base, henchmenSets.pay],
+      service: [henchmenSets.pay],
       followers: [...base, henchmenSets.pay],
       effects: chrome,
     };
@@ -541,11 +541,12 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       if (!folded) Object.assign(ctx, { disguise: disguiseSection(this), panels: { notes: buildNotesTab(this.actor) } });
       return ctx;
     }
+    if (partId === "strip") return Object.assign(ctx, { reachStrip: reachStripFor(this.actor) });
+    if (partId === "service") return this.#servicePart(ctx);
     const shared = /** @type {SharedFrame} */ (this._rulesShared(this.#shared, () => this.#buildShared()));
     const { frame } = shared;
     ctx["frame"] = frame;
     if (partId === "art") return this.#artPart(ctx, shared);
-    if (partId === "strip") return Object.assign(ctx, { reachStrip: reachStripFor(this.actor) });
     if (partId === "nav") {
       if (folded) ctx["pins"] = this.#pinBar(shared.rolls, buildEffectsTab(this.actor, { openBuckets: this.#ui.openBuckets }));
       return ctx;
@@ -553,6 +554,17 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     const shown = !folded && frame.tabs.some((t) => t.key === partId);
     Object.assign(ctx, { tabPanel: { active: shown && frame.active === partId, shown } });
     if (shown) ctx["panels"] = { [partId]: await this.#tabPanel(partId, shared, ctx) };
+    return ctx;
+  }
+
+  /**
+   * The Service tab, from the actor alone and the pay tables: it is on the strip while the character is in service, and its pins are the ones the actor stores.
+   * @param {Record<string, unknown>} ctx
+   */
+  #servicePart(ctx) {
+    const shown = !this.folded && inService(this.actor);
+    Object.assign(ctx, { tabPanel: { active: shown && this.tabGroups.primary === "service", shown } });
+    if (shown) ctx["panels"] = { service: buildServicePanel(this.actor, { pins: sheetFlag(this.actor).pins ?? [] }) };
     return ctx;
   }
 
@@ -598,7 +610,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
    * @param {SharedFrame} shared
    * @param {Record<string, unknown>} ctx
    */
-  async #tabPanel(key, { snap, rolls, loadout }, ctx) {
+  async #tabPanel(key, { rolls, loadout }, ctx) {
     const actor = this.actor;
     switch (key) {
       case "rolls":
@@ -618,8 +630,6 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
         return buildMagicTab(actor);
       case "trade":
         return buildTraderTab(actor, { compare: this._traderCompare });
-      case "service":
-        return buildServicePanel(actor, { pins: snap.pins });
       case "followers": {
         const reads = serviceReads();
         const nodes = serviceNodes(actor, reads);
