@@ -62,6 +62,8 @@ import { isCurrency } from "../item-model.mjs";
 import { landCoin, refuseGoods } from "../bundles.mjs";
 import { PicksMixin } from "../picks.mjs";
 import { WatchMixin } from "../watch-mixin.mjs";
+import { RulesMixin } from "../rules/rules-mixin.mjs";
+import { loadable } from "../rules/rule-set.mjs";
 import { enrichFor } from "../secrets.mjs";
 import { notifyGuidance } from "../notify.mjs";
 
@@ -83,11 +85,11 @@ const dialogContent = (name, view) =>
  * which is a different shape from a single creature and so gets its own sheet
  * rather than an alternate character one.
  */
-export class GroupSheet extends WatchMixin(PicksMixin(HandlebarsApplicationMixin(foundry.applications.sheets.ActorSheetV2))) {
+export class GroupSheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsApplicationMixin(foundry.applications.sheets.ActorSheetV2)))) {
   static DEFAULT_OPTIONS = {
     classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-lib-group-sheet"],
     position: { width: 600, height: 680 },
-    window: { resizable: true },
+    window: { resizable: true, contentClasses: ["acks-lib-group-content"] },
     form: { submitOnChange: true, closeOnSubmit: false },
     actions: {
       deploy: GroupSheet.#onDeploy,
@@ -112,13 +114,57 @@ export class GroupSheet extends WatchMixin(PicksMixin(HandlebarsApplicationMixin
   };
 
   static PARTS = {
-    body: { template: `modules/${MODULE_ID}/templates/lib/group-sheet.hbs`, scrollable: ["", ".acks-extras-org__scroll"] },
+    head: { template: `modules/${MODULE_ID}/templates/lib/group-sheet-head.hbs` },
+    org: { template: `modules/${MODULE_ID}/templates/lib/group-sheet-org.hbs`, scrollable: [".acks-extras-org__scroll"] },
+    summary: { template: `modules/${MODULE_ID}/templates/lib/group-sheet-summary.hbs` },
+    stacks: { template: `modules/${MODULE_ID}/templates/lib/group-sheet-stacks.hbs` },
+    foot: { template: `modules/${MODULE_ID}/templates/lib/group-sheet-foot.hbs` },
   };
+
+  /**
+   * The wait on the tables this group's rows and lines read (the wage and troop tables of a hired unit or a stack that draws a service row, and the kits' own), made again when what the group asks for changes.
+   * @type {{key: string, wait: import("../rules/loadable.mjs").Loadable} | null}
+   */
+  #tablesHeld = null;
+
+  /** @returns {import("../rules/loadable.mjs").Loadable} */
+  #tables() {
+    const key = this.#needs();
+    if (this.#tablesHeld?.key !== key) {
+      const wait = loadable("group tables", async () => {
+        await Promise.all([services.get("unit-command")?.ready?.(this.actor), services.get("group-kits")?.ready?.(this.actor)]);
+      });
+      this.#tablesHeld = { key, wait };
+    }
+    return this.#tablesHeld.wait;
+  }
+
+  /** The troop figures the org chart reads. */
+  #troops = loadable("troop capability", async () => {
+    await services.get("troop-capability")?.ready?.();
+  });
+
+  /** What this group's rows ask the tables for: its employer and its stacks' creatures. */
+  #needs() {
+    const sys = this.actor.system;
+    return JSON.stringify([sys.unit?.employerUuid ?? "", (sys.stacks ?? []).map((stack) => [stack.key, stack.template?.uuid ?? ""])]);
+  }
+
+  /**
+   * What each part waits on: the header, the totals and the reveal draw from the actor alone; the chart reads the troop figures, and the stacks and the foot read the wage tables and the kits.
+   * @override
+   */
+  _ruleParts() {
+    const tables = this.#tables();
+    return { org: [this.#troops], stacks: [tables], foot: [tables] };
+  }
 
   /** @override */
   async _prepareContext(options) {
+    // Everything read here comes from the actor; each table a part reads is read in `_prepareRulesPart`.
     const context = await super._prepareContext(options);
     const sys = this.actor.system;
+    const judge = game.user.isGM && this.isEditable;
 
     context.editable = this.isEditable;
     context.system = sys;
@@ -129,13 +175,65 @@ export class GroupSheet extends WatchMixin(PicksMixin(HandlebarsApplicationMixin
     const tree = treeTotals(this.actor);
     context.totals = { current: tree.current, pristine: tree.pristine, dead: tree.dead };
     context.totalsTip = tree.parts.map((part) => `${part.label} ${part.current}`).join(" · ");
-    const sources = await Promise.all(sys.stacks.map(stackSource));
-    const judge = game.user.isGM && this.isEditable;
-    // The features that hire units and that stack bodies carry items load the tables their Command line and row lines read before they are drawn.
-    await Promise.all([services.get("unit-command")?.ready?.(this.actor), services.get("group-kits")?.ready?.(this.actor)]);
-
     context.canDeploy = this.isEditable && groups.canDeploy(this.actor);
     context.canRecall = this.isEditable && groups.canRecall(this.actor);
+    context.dragTip = `ACKS-LIB.group.${context.canDeploy ? "dragRow" : "dragRowMove"}`;
+
+    // The purse: the coin the group holds, which is where a unit's pay lands.
+    const coin = ownCoin(this.actor);
+    const order = coinOrderView(this.actor);
+    const gold = (rows) => gpText(coinTotalGC(rows));
+    context.isMonsterBand = sys.unit?.category === "monster";
+    // A blank unit loyalty carries the page that prints the figures, nothing else.
+    // The three unit score inputs hold the ranges this group's own fields do.
+    context.unitBounds = Object.fromEntries(["morale", "officerMoraleBonus", "loyalty"].map((k) => [k, schemaBounds(this.actor.type, `unit.${k}`)]));
+    context.unitLoyaltyTip = sys.unit?.loyalty == null ? blankLoyaltyCite() : "";
+    context.purse = {
+      shown: !context.isMonsterBand || coin.length > 0,
+      rows: coin.map((row) => ({ id: row.id, name: row.name, img: row.img, count: coinCount(row), gp: gold([row]) })),
+      gp: gold(coin),
+      order: order.shown ? order : null,
+    };
+
+    context.hasStacks = sys.stacks.length > 0;
+    context.categories = Object.fromEntries(
+      Object.entries(GROUP_CATEGORY).map(([k, label]) => [k, game.i18n.has(label) ? game.i18n.localize(label) : k]),
+    );
+    context.employers = GroupSheet.#employerChoices(sys.unit?.employerUuid ?? "");
+    context.reveal = judge && sys.reveal ? this.#revealView() : null;
+    context.faction = factionView(this.actor, this.isEditable);
+    context.startChart = startChartShown(this.actor);
+    context.nestedGroups = nestedGroups(this.actor);
+    return context;
+  }
+
+  /**
+   * Build a part once its waits have settled; a part whose load failed says so where its content would be.
+   * @override
+   * @param {string} partId
+   * @param {Record<string, unknown>} context
+   */
+  async _prepareRulesPart(partId, context) {
+    context.partNotImported = "";
+    const waits = this._ruleParts()[partId] ?? [];
+    if ((context.rulesUnloaded ?? []).some((entry) => waits.includes(entry.set))) {
+      context.partNotImported = context.rulesNotImported;
+      return context;
+    }
+    if (partId === "org") context.orgChart = await chartContext(this.actor, this, { isGM: game.user.isGM });
+    else if (partId === "stacks") await this.#stacksPart(context);
+    else if (partId === "foot") this.#footPart(context);
+    return context;
+  }
+
+  /**
+   * The kit strip and each stack's row: the creature lines, the kits and the rolls read the tables.
+   * @param {Record<string, unknown>} context
+   */
+  async #stacksPart(context) {
+    const sys = this.actor.system;
+    const sources = await Promise.all(sys.stacks.map(stackSource));
+    const judge = game.user.isGM && this.isEditable;
     // What the feature that gives kits says of the group and of a body's kit; lib names no kit. Drawn for the group's owner, who needs no token permission.
     const kits = this.isEditable && this.actor.isOwner ? services.get("group-kits") : null;
     context.kitStrip = kits?.strip?.(this.actor) ?? null;
@@ -152,7 +250,6 @@ export class GroupSheet extends WatchMixin(PicksMixin(HandlebarsApplicationMixin
       kit: m.state === GROUP_STATE.materialized ? (kits?.member?.(this.actor, stack, m) ?? null) : null,
     });
 
-    context.dragTip = `ACKS-LIB.group.${context.canDeploy ? "dragRow" : "dragRowMove"}`;
     context.stacks = sys.stacks.map((stack, i) => {
       const view = viewFor(stack);
       const tmpl = stack.template ?? {};
@@ -174,40 +271,20 @@ export class GroupSheet extends WatchMixin(PicksMixin(HandlebarsApplicationMixin
         detached: (stack.roster ?? []).filter((m) => m.state === GROUP_STATE.detached).map(view),
       };
     });
+  }
 
-    // The purse: the coin the group holds, which is where a unit's pay lands.
-    const coin = ownCoin(this.actor);
-    const order = coinOrderView(this.actor);
-    const gold = (rows) => gpText(coinTotalGC(rows));
-    context.isMonsterBand = sys.unit?.category === "monster";
-    // A blank unit loyalty carries the page that prints the figures, nothing else.
-    // The three unit score inputs hold the ranges this group's own fields do.
-    context.unitBounds = Object.fromEntries(["morale", "officerMoraleBonus", "loyalty"].map((k) => [k, schemaBounds(this.actor.type, `unit.${k}`)]));
-    context.unitLoyaltyTip = sys.unit?.loyalty == null ? blankLoyaltyCite() : "";
+  /**
+   * The unit bookkeeping's reads of the wage tables: who leads the bodies, the Inspect press and the officer's figures.
+   * @param {Record<string, unknown>} context
+   */
+  #footPart(context) {
+    const sys = this.actor.system;
     // The officer's two figures say where they came from: the stored figures and what the officer reads as now, or the pages alone where the unit has no officer to read.
     context.officerFiguresTip = officerFiguresTipOf(this.actor, docOf(sys.unit?.officerUuid)) || game.i18n.localize("ACKS-LIB.org.officer.figuresCite");
     // What the feature that hires units says of who leads this one's bodies; blank where the unit is hired by nobody or no feature answers.
     context.unitCommand = this.isEditable ? (services.get("unit-command")?.of(this.actor) ?? null) : null;
     // The Inspect press of the feature that trains units: a label and a tooltip, or none where no feature answers or this unit has nothing to inspect.
     context.unitInspect = this.isEditable ? (services.get("unit-inspect")?.of(this.actor) ?? null) : null;
-    context.purse = {
-      shown: !context.isMonsterBand || coin.length > 0,
-      rows: coin.map((row) => ({ id: row.id, name: row.name, img: row.img, count: coinCount(row), gp: gold([row]) })),
-      gp: gold(coin),
-      order: order.shown ? order : null,
-    };
-
-    context.hasStacks = context.stacks.length > 0;
-    context.categories = Object.fromEntries(
-      Object.entries(GROUP_CATEGORY).map(([k, label]) => [k, game.i18n.has(label) ? game.i18n.localize(label) : k]),
-    );
-    context.employers = GroupSheet.#employerChoices(sys.unit?.employerUuid ?? "");
-    context.reveal = judge && sys.reveal ? this.#revealView() : null;
-    context.faction = factionView(this.actor, this.isEditable);
-    context.orgChart = await chartContext(this.actor, this, { isGM: game.user.isGM });
-    context.startChart = startChartShown(this.actor);
-    context.nestedGroups = nestedGroups(this.actor);
-    return context;
   }
 
   /** The Judge's control over what a seat reads off the token. */
@@ -264,8 +341,7 @@ export class GroupSheet extends WatchMixin(PicksMixin(HandlebarsApplicationMixin
   }
 
   /**
-   * @override — wire the per-stack count inputs, which are NOT form fields
-   * (see the class note), and the officers' drops. The base class binds the
+   * @override — wire the officers' drops. The base class binds the
    * drag and the one drop of every actor sheet, a stack's grip and a purse row
    * alike.
    */
@@ -273,11 +349,19 @@ export class GroupSheet extends WatchMixin(PicksMixin(HandlebarsApplicationMixin
     await super._onRender(context, options);
     bindOfficerDrops(this);
     restoreHeldDrafts(this);
-    if (!this.isEditable) return;
+  }
 
-    // Per-stack headcount edits go straight to that ONE stack (never the form,
-    // which would rewrite the whole stacks array). A blank/NaN reads as 0.
-    for (const input of this.element.querySelectorAll("input[data-stack-size]")) {
+  /**
+   * The stacks part's per-stack count inputs, which are NOT form fields (see the class note): an edit goes straight to that ONE stack, never the form, which would rewrite the whole stacks array. A blank or NaN reads as 0.
+   * @override
+   * @param {string} partId
+   * @param {HTMLElement} element
+   * @param {object} options
+   */
+  _attachPartListeners(partId, element, options) {
+    super._attachPartListeners(partId, element, options);
+    if (partId !== "stacks" || !this.isEditable) return;
+    for (const input of element.querySelectorAll("input[data-stack-size]")) {
       input.addEventListener("change", async (ev) => {
         ev.stopPropagation();
         const stackKey = ev.target.closest("[data-stack-key]")?.dataset.stackKey;

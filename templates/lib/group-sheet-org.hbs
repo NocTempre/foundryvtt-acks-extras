@@ -1,0 +1,15 @@
+{{!-- The group sheet's org chart, its starter and the nested groups as a window part (scripts/lib/apps/group-sheet.mjs). Waits on the troop figures the chart reads; `partNotImported` stands where they did not load. Every selector of its own is scoped under .acks-lib-group-sheet. --}}
+<div class="acks-lib-group-part">
+  {{#if partNotImported}}<p class="hint">{{partNotImported}}</p>{{else}}
+  {{#if orgChart}}{{> "modules/acks-extras/templates/lib/org-chart.hbs" orgChart}}{{/if}}
+  {{!-- Where the chart would draw, for a group with stacks and no rows: the stacks become its rows. --}}
+  {{#if startChart}}
+    <div class="stack-control acks-lib-group-strip">
+      <button type="button" class="stack-control-press" data-action="orgStartChart" data-tooltip="ACKS-LIB.org.start.tip" aria-label="{{localize 'ACKS-LIB.org.start.label'}}">
+        <i class="fa-solid fa-sitemap" inert></i> {{localize "ACKS-LIB.org.start.label"}}
+      </button>
+    </div>
+  {{/if}}
+  {{#if nestedGroups.length}}{{> "modules/acks-extras/templates/lib/org-nested.hbs" nestedGroups}}{{/if}}
+  {{/if}}
+</div>

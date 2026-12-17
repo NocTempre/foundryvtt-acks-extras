@@ -216,17 +216,28 @@
 
 /* --- Group sheet --- */
 
-.acks-lib-group-sheet .acks-lib-group-body {
+.acks-lib-group-sheet .acks-lib-group-content {
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
   padding: 0.4rem 0.6rem;
 
-  /* The body is the sheet's scroller: a group holds arbitrarily many stacks,
-     each with its own roster. */
+  /* The content box is the sheet's scroller, shared by its parts: a group holds
+     arbitrarily many stacks, each with its own roster. */
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
+}
+
+/* A part of the group sheet lays out as the body once did; one with nothing in it takes no room. */
+.acks-lib-group-sheet .acks-lib-group-part {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.acks-lib-group-sheet .acks-lib-group-part:not(:has(> *)) {
+  display: none;
 }
 
 /* A section head is the sheet's one piece of banner type: spot-colour INK on
