@@ -13,7 +13,6 @@
  * and `registerTrainingStamp` use Foundry.
  */
 import { LANG_PREFIX, MODULE_ID } from "./constants.mjs";
-import { RuleSet } from "./rules/rule-set.mjs";
 import { expectTables, getDoc, hasDoc, isMissingRow, optOrigin, state } from "./tables.mjs";
 import { unset } from "./util.mjs";
 
@@ -32,9 +31,6 @@ const FLAG_TRAINING_LABEL = "trainingLabel";
 // Declared where it is named, so an import lists the table as outstanding. The ids are
 // literals because the producers gate reads this call from source.
 expectTables("monsters", ["trainingRoles"]);
-
-/** The set a sheet awaits before it reads the roles. */
-export const trainingSet = RuleSet.of([TRAINING_DOC], "animalTraining");
 
 /**
  * What a picked role leaves on the actor.

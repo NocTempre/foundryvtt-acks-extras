@@ -37,7 +37,9 @@ import { importedOrganisation } from "./organisation.mjs";
 import { orgRollService, rulesCarried } from "./org-roll-service.mjs";
 import { rollOrganisation } from "./organisation-run.mjs";
 import { resolveStandUp, standsUp } from "./stand-up.mjs";
+import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
 import { WatchMixin } from "../lib/watch-mixin.mjs";
+import { monsterSets } from "./rules.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
@@ -93,7 +95,10 @@ function placesOf() {
 }
 
 /** The Group generator window. */
-export class GroupGenerator extends WatchMixin(HandlebarsApplicationMixin(ApplicationV2)) {
+export class GroupGenerator extends RulesMixin(WatchMixin(HandlebarsApplicationMixin(ApplicationV2))) {
+  /** The window loads the monsters document as it opens (`RulesMixin`); its Generate press is an entry of the same set. */
+  static RULE_SETS = [monsterSets.generate];
+
   static DEFAULT_OPTIONS = {
     tag: "form",
     id: "acks-extras-group-generator-{id}",
@@ -101,7 +106,7 @@ export class GroupGenerator extends WatchMixin(HandlebarsApplicationMixin(Applic
     position: { width: 720, height: 760 },
     window: { icon: "fa-solid fa-people-group", resizable: true },
     form: { handler: GroupGenerator.#onSubmit, submitOnChange: false, closeOnSubmit: false },
-    actions: { generate: GroupGenerator.#onGenerate, recipe: GroupGenerator.#onRecipe, slotRoll: GroupGenerator.#onSlotRoll },
+    actions: { ...monsterSets.generate.actions({ generate: GroupGenerator.#onGenerate }), recipe: GroupGenerator.#onRecipe, slotRoll: GroupGenerator.#onSlotRoll },
   };
 
   static PARTS = {

@@ -22,6 +22,7 @@
  * attack figures never include these rows.
  */
 import { MODULE_ID } from "./constants.mjs";
+import { monsterSets } from "./rules.mjs";
 import { strengthAttackBonus } from "./strength-attack.mjs";
 import { abilityMod, enteredScore } from "../lib/actor-read.mjs";
 import { formulaAverage } from "../lib/dice-bounds.mjs";
@@ -44,7 +45,7 @@ function rowFor(ctx) {
   const actor = ctx?.actor;
   const weapon = ctx?.weapon;
   const score = enteredScore(actor, "str");
-  if (score === null || !weapon) return null;
+  if (score === null || !weapon || !monsterSets.generate.inHand()) return null;
   const mark = weapon.getFlag?.(MODULE_ID, "naturalWeapon") ?? weapon.flags?.[MODULE_ID]?.naturalWeapon ?? "";
   if (mark === WIELDED_WEAPON) {
     const value = abilityMod(actor, "str");
@@ -64,6 +65,8 @@ function rowFor(ctx) {
  * safe to the list it was given.
  */
 export const strengthContributor = Object.freeze({
+  /** The Strength table loads for an attacker with a Strength entered; no other attack waits. */
+  ready: ({ actor }) => (enteredScore(actor, "str") === null ? undefined : monsterSets.generate.load()),
   attack(ctx, attackType, modifiers) {
     if (attackType !== MELEE) return modifiers;
     const row = rowFor(ctx);

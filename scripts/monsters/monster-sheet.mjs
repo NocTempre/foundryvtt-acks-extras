@@ -17,6 +17,7 @@
  * read. The importer's provenance is a dialog from the tools rail.
  */
 import { MODULE_ID, FLAG_EXTRAS } from "./constants.mjs";
+import { monsterSets } from "./rules.mjs";
 import MonsterExtras from "./monster-extras.mjs";
 import { ACTIONS } from "./monster-actions.mjs";
 import * as CFG from "./config.mjs";
@@ -29,7 +30,7 @@ import { printedFrequencyText } from "../lib/magic-vocab.mjs";
 import { appearingChanges, countText } from "../lib/encounter-line.mjs";
 import { lairChanceOf } from "../lib/group-encounter-logic.mjs";
 import { makeEncounter } from "../lib/group-encounter.mjs";
-import { ANIMAL_LANG_PREFIX, trainingSet, trainingView } from "../lib/animal-training.mjs";
+import { ANIMAL_LANG_PREFIX, trainingView } from "../lib/animal-training.mjs";
 import { FRAME_CLASS, FRAME_LANG_PREFIX, FRAME_VIEW_ACTIONS, FrameMixin } from "../lib/frame.mjs";
 import { DISGUISE_ACTIONS, DISGUISE_VIEW_ACTIONS, bandIdentity, bindDisguiseSection, disguiseChip, disguiseSection } from "../lib/actor-disguise-sheet.mjs";
 import { SecretsMixin, seesSecrets } from "../lib/secrets.mjs";
@@ -281,8 +282,8 @@ export function createFullMonsterSheet(Base) {
 
     /** @override */
     async _prepareContext(options) {
-      // An animal's Trained-for select reads the monsters document's role list.
-      if (this.#animalData) await trainingSet.load();
+      // The body form, saves, kit dice, size and an animal's Trained-for roles read the monsters document; the Rolls tab's throws and the healing rate, formation and survival.
+      await monsterSets.sheet.load();
       let context = await super._prepareContext(options);
       const actor = this.actor;
       const editable = this.isEditable;

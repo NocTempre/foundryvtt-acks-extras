@@ -74,7 +74,6 @@ import { openLevelUp, rerollHitPoints, rerollRefusal } from "../classes/levelup.
 import { hitPointAuditText } from "../classes/hitpoints.mjs";
 import { reopenChargen } from "../classes/reopen-chargen.mjs";
 import { openLegacy } from "../classes/legacy.mjs";
-import { BANDS_TABLE, ensureSizeTables } from "../monsters/sizes.mjs";
 import { setActorPath } from "../classes/paths.mjs";
 import { electDamageBonus } from "../classes/apply.mjs";
 import { classForActor, classForActorAsync } from "../classes/registry.mjs";
@@ -335,16 +334,15 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
   /** @override */
   async _prepareContext(options) {
     // The homeland tags and the Abilities tab's homeland line read the homeland the actor stores, so the people document is not loaded here.
-    // The class tab's experience note and 0th-level threshold read the figures the keeper stores; the vitals' size bands are read from their table, which the first frame is built from.
+    // The class tab's experience note and 0th-level threshold read the figures the keeper stores.
     // The equipment tables are read through the stored gear rules (`equipment/gear-rules-figure.mjs`), so the sheet loads none of them.
-    // The Rolls tab's throws and the healing rate read the formation and survival documents, which the sheet loads as an explanation.
+    // The Rolls tab's throws, the healing rate and the vitals' size bands read the formation, survival and monsters documents, which the sheet loads as an explanation.
     // The wounds section reads the wounds document where a wound is listed, so a sheet with none loads nothing; the escape rows are drawn without figures.
     // The age line and the Effects tab's age row read the aging tables, loaded only where an age is stated.
     await Promise.all([
       characterSheetSets.frame.load(),
       woundEffects(this.actor).length ? characterSheetSets.wounds.load() : null,
       Number(this.actor.system?.details?.age) > 0 ? characterSheetSets.aging.load() : null,
-      ensureSizeTables([BANDS_TABLE]),
     ]);
     const context = await super._prepareContext(options);
     const actor = this.actor;

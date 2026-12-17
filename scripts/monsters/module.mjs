@@ -24,6 +24,7 @@ import { escape, findActor, makeLoc, primaryGMSettled } from "../lib/util.mjs";
 import { FOLLOWER_CARD_HOOK } from "../lib/follower-card.mjs";
 import { followerCardTips } from "./statblock.mjs";
 import { expectTables } from "../lib/tables.mjs";
+import { monsterSets } from "./rules.mjs";
 import { TEMPLATE_HOOKS } from "../lib/constants.mjs";
 import { applyGeneratedKit, importedKits } from "./kits.mjs";
 import { GEAR_AXIS, NO_TRAIT, NO_TROOP, applyGeneratedLeaderGrade, applyGeneratedOrganisation, carriedGearItems, gearCarryOf, importedOrganisation, matchProficiency } from "./organisation.mjs";
@@ -151,9 +152,10 @@ Hooks.once("init", () => {
     console.warn(`${MODULE_ID} | monster tables not declared`, error);
   }
 
-  // A troop or a trait choice grants proficiencies matched against the library's ability definitions, so a generation that made one loads them first.
+  // A generation reads the leader grade, the kit and the organisation from the monsters document, so every one loads it first. A troop or a trait choice grants proficiencies matched against the library's ability definitions, so a generation that made one loads them too.
   const isAbilityRow = (row) => row.type === ITEM_TYPE.ability;
   addGenerateReady(async ({ choices }) => {
+    await monsterSets.generate.load();
     const chosen = (key, none) => Boolean(choices?.[key]) && choices[key] !== none;
     if (chosen("troop", NO_TROOP) || chosen("trait", NO_TRAIT)) await libraryDocsWhere("Item", isAbilityRow);
   });

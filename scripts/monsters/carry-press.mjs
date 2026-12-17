@@ -18,6 +18,7 @@ import { makeLoc } from "../lib/util.mjs";
 import { carriedGearItems, importedOrganisation } from "./organisation.mjs";
 import { CARRY_LANG_PREFIX, RUN_LANG_PREFIX, carryControls, chooseCarrier } from "./carry-press-logic.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+import { monsterSets } from "./rules.mjs";
 
 const say = makeLoc(RUN_LANG_PREFIX);
 const tr = makeLoc(CARRY_LANG_PREFIX);
@@ -107,7 +108,7 @@ export function carryRowControls(group, stack) {
  * @param {string} rowKey the `gen.carry` row
  * @returns {Promise<unknown>} what `Item#use` answered, or null where nothing acted
  */
-export async function pressCarry(group, stackKey, rowKey) {
+async function carryOut(group, stackKey, rowKey) {
   const scene = game.scenes?.viewed;
   if (!scene) {
     notifyGuidance("warn", game.i18n.localize("ACKS-LIB.group.warn.noScene"));
@@ -128,3 +129,6 @@ export async function pressCarry(group, stackKey, rowKey) {
   if (!item) return null;
   return item.use();
 }
+
+/** `carryOut` as an entry of the `generate` set: the organisation table a row resolves from is loaded first. */
+export const pressCarry = monsterSets.generate.command(carryOut);

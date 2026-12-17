@@ -25,6 +25,7 @@ import { GRADE_SOURCE, NO_TRAIT, NO_TROOP, importedOrganisation } from "./organi
 import { STANDARD_ROLE } from "../importer/leader-roles.mjs";
 import { planOrganisationRoll } from "./organisation-logic.mjs";
 import { cardView, withHoards } from "./organisation-card.mjs";
+import { monsterSets } from "./rules.mjs";
 import { KIT_BASE_FLAG } from "./kit-logic.mjs";
 
 const loc = makeLoc("ACKS-MONSTERS");
@@ -145,7 +146,7 @@ export async function mintPrototype(family, spec, protoKey) {
  * @param {boolean} [args.card] post the Judges' card (default true)
  * @returns {Promise<{ok: boolean, reason?: string, created: string[], deleted?: string[], faction?: string, made?: object, host?: string, group?: string, rows?: object[], findings?: object[], treasure?: object, pot?: string, tree?: object}>} `created` holds every id made, a faction card included; `deleted` the root group a village's Roll took away; `host` the faction a village was written onto
  */
-export async function rollOrganisation({ host = null, rowKey = "", template = null, variant = "", context, state, scope = "one", rules, leaderSource, villageSource, choices, placeUuid = "", pot = null, rng = Math.random, card = true } = {}) {
+async function rollRun({ host = null, rowKey = "", template = null, variant = "", context, state, scope = "one", rules, leaderSource, villageSource, choices, placeUuid = "", pot = null, rng = Math.random, card = true } = {}) {
   // A host a Roll deleted (a Generate root group) still holds its rows in memory; a second Roll on it would make a second village.
   if (host && !host.isToken && host.id && game.actors && !game.actors.has(host.id)) return refused("noHost");
   const rows = host ? unitsOf(host) : [];
@@ -242,6 +243,9 @@ export async function rollOrganisation({ host = null, rowKey = "", template = nu
   if (card) await postCard({ tree, groups, family, group: out.group, pot: hand?.pot ?? "", org });
   return out;
 }
+
+/** `rollRun` as an entry of the `generate` set: the monsters document loads first, and a roll whose tables did not load is refused as the roll's other refusals are. */
+export const rollOrganisation = monsterSets.generate.command(rollRun, { refuse: () => refused("tablesUnloaded") });
 
 /**
  * A faction card of its own for a village: named and pictured as given, holding no row yet.
