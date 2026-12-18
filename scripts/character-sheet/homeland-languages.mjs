@@ -9,8 +9,9 @@
  *
  * Save writes the Judge's `people.homelandLanguages` entries (culture id to
  * `uuid:<uuid>`, `""` for "no language") through the `ruledata-import`
- * provider's `setOverride`, which replaces the whole table, so the map written
- * is built from every row and carries only the rows that differ from the import.
+ * provider's `setTable`, which replaces the whole table (`homelandLanguageTable`
+ * is its rows), so the map written is built from every row and carries only the
+ * rows that differ from the import.
  * What the import pairs is read as `lib/vitals.mjs` reads it
  * (`importedLanguageKey`) and resolved as `classes/languages.mjs` resolves it
  * (`resolveHomelandLanguage`); a row is the import's when the language it holds
@@ -27,7 +28,7 @@ import { LANG, MODULE_ID } from "./constants.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { raiseOpenSibling } from "../lib/open-window.mjs";
 import { citeOf } from "../lib/tables.mjs";
-import { importedLanguageKey, judgedHomelandLanguages, peopleRows } from "../lib/vitals.mjs";
+import { homelandLanguageTable, importedLanguageKey, judgedHomelandLanguages, peopleRows } from "../lib/vitals.mjs";
 import { offeredLanguages, resolveHomelandLanguage } from "../classes/languages.mjs";
 import { notifyFault } from "../lib/notify.mjs";
 import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
@@ -270,8 +271,8 @@ export class HomelandLanguagesMenu extends RulesMixin(HandlebarsApplicationMixin
     const map = overrideMap(this.#rows, this.#stored);
     const provider = globalThis.acksExtras?.lib?.services?.get?.("ruledata-import");
     try {
-      if (typeof provider?.setOverride !== "function") throw new Error("no provider can write an override");
-      await provider.setOverride(PEOPLE_DOC, HOMELAND_TABLE, map, { sourceName: "homeland languages form" });
+      if (typeof provider?.setTable !== "function") throw new Error("no provider can write a table");
+      await provider.setTable(PEOPLE_DOC, HOMELAND_TABLE, homelandLanguageTable(map));
     } catch (error) {
       console.warn(`${MODULE_ID} | the homeland languages were not kept`, error);
       notifyFault("warn", loc("homeland.saveFailed"));

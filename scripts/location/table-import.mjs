@@ -21,14 +21,15 @@
  * (`flags.core.sheetClass`, `AcksRuleTableSheet`) are written when a table is
  * made and never after: they are the Judge's. The compendium must be unlocked
  * and owned by the writing seat; otherwise nothing is written and the Judge is
- * told to unlock it.
+ * told to unlock it. `setTable` is the Judge's own write of one table (no book, no
+ * page, rows without a `sum`), the one way a figure a Judge types is stored.
  */
 import { MODULE_ID, IMPORT_WRITE, RULE_TABLE_SHEET } from "./constants.mjs";
 import { ensureFolderIn, ensureRulesPack } from "../lib/library-target.mjs";
 import { rulesPack, shelfIndex } from "../lib/library.mjs";
 import { STAMP_KEYS, sourceStamp } from "../lib/source-stamp.mjs";
 import {
-  codecFor, columnsDigest, columnsOf, columnsOfCodec, decodeTable, planColumns, planRows, rowOf, rowSourcesMoved, sameColumn, tableDocId, tableStampId, toDocsOf, unfitRows,
+  codecFor, columnsDigest, columnsOf, columnsOfCodec, decodeTable, planColumns, planHandRows, planRows, rowOf, rowSourcesMoved, sameColumn, tableDocId, tableStampId, toDocsOf, unfitRows,
 } from "../lib/table-codecs.mjs";
 import { replaced, unset } from "../lib/util.mjs";
 import { htmlText } from "../lib/secrets.mjs";
@@ -113,8 +114,37 @@ export async function writeCodecTables(doc, entries, { decision = null, edits = 
   return report;
 }
 
-/** One codec table: create what is missing, rewrite what the Judge has not edited, hold what it has. */
-async function writeOne(doc, { tableId, table, codec }, { decision, claims, pack }) {
+/**
+ * Writes one table as the Judge's own (`ruledata-import` `setTable`): `data`, the
+ * table in the shape the codec reads, replaces what the compendium holds.
+ * A table the compendium lacks is created under its derived id with no book and
+ * no page, its rows stamped by `part` alone; a table it holds keeps its stamp,
+ * and a row whose value differs from the import's reads as edited
+ * (`decodeTable`), so a later import holds it. A row the data lacks is removed.
+ * Never through `importDoc`: the import stamps each row's `sum`, and a Judge's
+ * figure would read as the import's.
+ * @param {string} docId
+ * @param {string} tableId
+ * @param {object} data the table JSON
+ * @returns {Promise<boolean>} whether anything was written
+ */
+export async function setTable(docId, tableId, data) {
+  const codec = codecFor(`${docId}.${tableId}`);
+  if (!codec) throw new Error(`${MODULE_ID}: ${docId}.${tableId} has no table codec, so it cannot be written by hand`);
+  if (!mayWriteTables()) throw new Error(`${MODULE_ID}: only a GM who owns the unlocked rules compendium may write ${docId}.${tableId}`);
+  const pack = await ensureRulesPack();
+  if (!pack) throw new Error(`${MODULE_ID}: the rules compendium could not be opened for ${docId}.${tableId}`);
+  if (!pack.indexed) await shelfIndex(pack);
+  const out = await writeOne({ id: docId }, { tableId, table: data, codec }, { decision: null, claims: new Map(), pack, byHand: true });
+  await redecode(docId);
+  if (out.changed) announceWrite(docId, [tableId]);
+  return out.changed;
+}
+
+/**
+ * One codec table: create what is missing, rewrite what the Judge has not edited, hold what it has. With `byHand` the table is the Judge's own write instead: it names no book or page, a row it creates carries no `sum`, a row it updates keeps its stored stamp, and the table's stamp, columns, name and words are left as they stand.
+ */
+async function writeOne(doc, { tableId, table, codec }, { decision, claims, pack, byHand = false }) {
   const key = `${doc.id}.${tableId}`;
   const members = await membersOf(pack, key);
   const existing = members.map((m) => ({ parsed: { subKey: m.subKey }, data: m.doc.toObject(), live: m.doc }));
@@ -123,7 +153,7 @@ async function writeOne(doc, { tableId, table, codec }, { decision, claims, pack
   // A table the pack holds keeps its id; a new one is made under the id its stamp derives, which a re-import after a removal derives again.
   const idFor = (subKey) => bySub.get(subKey ?? null)?._id ?? tableDocId(tableStampId(doc.id, tableId, subKey ?? null));
   const uuidFor = (subKey) => pack.getUuid(idFor(subKey));
-  const cite = doc.cites?.[tableId] ?? doc.source?.pages;
+  const cite = byHand ? undefined : (doc.cites?.[tableId] ?? doc.source?.pages);
   // The stamp's book is a registry id, never the document's source label; a cite naming several books, or none, leaves it out.
   const book = bookOfCite(cite) ?? undefined;
   // A document without `subCites` comes from a writer that read no list's pages (a re-read of the document's other tables):
@@ -144,7 +174,7 @@ async function writeOne(doc, { tableId, table, codec }, { decision, claims, pack
     }
     return out;
   };
-  const subCites = doc.subCites ? (doc.subCites[tableId] ?? {}) : keptSubCites();
+  const subCites = byHand ? {} : doc.subCites ? (doc.subCites[tableId] ?? {}) : keptSubCites();
   // A sub-table is stamped with its own page where the document gives one, else its list's (a tail's), else the table's.
   const sourceOf = (subKey) => {
     const list = tailListOf(subKey);
@@ -189,7 +219,7 @@ async function writeOne(doc, { tableId, table, codec }, { decision, claims, pack
   }) && built.every((b) => !rowSourcesMoved(bySub.get(b.subKey ?? null)?.results, b.data.results));
   const wanted = columnsDigest(codecColumns);
   const sameColumns = existing.every((t) => columnsDigest(columnsOf(t.data)) === wanted);
-  if (current && sameSource && sameColumns && sameValue(current.table, table)) return { changed: false, held: [] };
+  if (current && (byHand || (sameSource && sameColumns)) && sameValue(current.table, table)) return { changed: false, held: [] };
 
   const held = [];
   let changed = false;
@@ -203,13 +233,12 @@ async function writeOne(doc, { tableId, table, codec }, { decision, claims, pack
   // A page that names several books has no one book to state, and its stamp does not require one; a page that names none still reports the missing book.
   const stampFor = (subKey, sum) => {
     const src = sourceOf(subKey);
-    const bookless = booksOfCite(src.cite).length > 1 ? STAMP_KEYS.identity.filter((key) => key !== "book") : undefined;
+    const bookless = byHand ? STAMP_KEYS.identity.filter((key) => key !== "book" && key !== "cite") : booksOfCite(src.cite).length > 1 ? STAMP_KEYS.identity.filter((key) => key !== "book") : undefined;
     return sourceStamp({ id: tableStampId(doc.id, tableId, subKey), book: src.book, kind: TABLE_KIND, cite: src.cite, sum }, { require: bookless });
   };
   // An update names the stamp whole: a merge would leave a `book` or `cite` the stamp no longer carries. Where the import replaced the table's column set, a row it rewrites also loses the keys of the columns it replaced.
-  const withStamp = (result, held, replacedColumns) => {
+  const withStamp = (result, strays) => {
     const row = rowOf(result);
-    const strays = replacedColumns ? Object.keys(rowOf(held.get(result._id))).filter((key) => !(key in row)) : [];
     const own = result.flags?.[MODULE_ID];
     return { ...result, flags: { ...result.flags, [MODULE_ID]: { ...own, ...(strays.length ? { row: { ...row, ...Object.fromEntries(strays.map((key) => [key, unset()])) } } : {}), cookbook: replaced(own.cookbook) } } };
   };
@@ -219,23 +248,24 @@ async function writeOne(doc, { tableId, table, codec }, { decision, claims, pack
     const stored = bySub.get(subKey ?? null);
     if (!stored) {
       misfit(subKey, data, codecColumns);
-      creates.push({ ...data, _id: idFor(subKey), folder: await folder(), flags: { ...data.flags, core: { ...data.flags?.core, sheetClass: RULE_TABLE_SHEET }, [MODULE_ID]: { ...data.flags[MODULE_ID], cookbook: stampFor(subKey, columnsDigest(codecColumns)) } } });
+      const results = byHand ? data.results.map((r) => ({ ...r, flags: { ...r.flags, [MODULE_ID]: { ...r.flags[MODULE_ID], cookbook: sourceStamp({ part: r.flags[MODULE_ID].cookbook.part }) } } })) : data.results;
+      creates.push({ ...data, results, _id: idFor(subKey), folder: await folder(), flags: { ...data.flags, core: { ...data.flags?.core, sheetClass: RULE_TABLE_SHEET }, [MODULE_ID]: { ...data.flags[MODULE_ID], cookbook: stampFor(subKey, columnsDigest(codecColumns)) } } });
       continue;
     }
     const live = liveBySub.get(subKey ?? null);
     if (!live) continue;
     const stamp = stored.flags?.[MODULE_ID]?.cookbook ?? {};
     const src = sourceOf(subKey);
-    const cols = planColumns({ stored: columnsOf(stored), sum: stamp.sum, columns: codecColumns, uuid: live.uuid, name: stored.name, cite: src.cite ?? "", decision });
+    const cols = byHand ? { write: false, held: null } : planColumns({ stored: columnsOf(stored), sum: stamp.sum, columns: codecColumns, uuid: live.uuid, name: stored.name, cite: src.cite ?? "", decision });
     const own = cols.write ? codecColumns : columnsOf(stored);
     misfit(subKey, data, codecColumns.filter((c) => own.some((o) => sameColumn(o, c))));
-    const rows = planRows({ stored: stored.results, desired: data.results, columns: codecColumns, own, later: codec.later, was: cols.write ? columnsOf(stored) : null, uuid: live.uuid, name: stored.name, cite: src.cite ?? "", decision });
-    held.push(...rows.held, ...(cols.held ? [cols.held] : []));
+    const rows = byHand ? planHandRows({ stored: stored.results, desired: data.results, columns: codecColumns }) : planRows({ stored: stored.results, desired: data.results, columns: codecColumns, own, later: codec.later, was: cols.write ? columnsOf(stored) : null, uuid: live.uuid, name: stored.name, cite: src.cite ?? "", decision });
+    held.push(...(rows.held ?? []), ...(cols.held ? [cols.held] : []));
     const options = { [IMPORT_WRITE]: true };
     const patch = {};
     if (stored.formula !== data.formula) patch.formula = data.formula;
-    if (htmlText(stored.description) !== htmlText(data.description)) patch.description = data.description;
-    const citeMoved = (stamp.cite ?? undefined) !== (src.cite ?? undefined) || (stamp.book ?? undefined) !== (src.book ?? undefined);
+    if (!byHand && htmlText(stored.description) !== htmlText(data.description)) patch.description = data.description;
+    const citeMoved = !byHand && ((stamp.cite ?? undefined) !== (src.cite ?? undefined) || (stamp.book ?? undefined) !== (src.book ?? undefined));
     if (Object.keys(patch).length || cols.write || citeMoved) {
       const sum = cols.write ? columnsDigest(codecColumns) : (stamp.sum ?? columnsDigest(codecColumns));
       const flags = { [MODULE_ID]: { ...(cols.write ? { columns: structuredClone(codecColumns) } : {}), cookbook: replaced(stampFor(subKey, sum)) } };
@@ -245,7 +275,9 @@ async function writeOne(doc, { tableId, table, codec }, { decision, claims, pack
     if (rows.remove.length) await live.deleteEmbeddedDocuments("TableResult", rows.remove, options);
     if (rows.update.length) {
       const heldRows = new Map(stored.results.map((r) => [r._id, r]));
-      await live.updateEmbeddedDocuments("TableResult", rows.update.map((result) => withStamp(result, heldRows, cols.write)), options);
+      // Where the import replaced the column set, a row loses every key it no longer writes; a hand write drops the codec's keys it no longer gives.
+      const strays = (result) => rows.dropped?.[result._id] ?? (cols.write ? Object.keys(rowOf(heldRows.get(result._id))).filter((key) => !(key in rowOf(result))) : []);
+      await live.updateEmbeddedDocuments("TableResult", rows.update.map((result) => withStamp(result, strays(result))), options);
     }
     if (rows.create.length) await live.createEmbeddedDocuments("TableResult", rows.create, options);
     if (rows.remove.length || rows.update.length || rows.create.length) changed = true;

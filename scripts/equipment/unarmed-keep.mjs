@@ -1,8 +1,11 @@
 /* global game, ui */
 /**
  * Where a die typed into the Unarmed Strike prompt is kept: on the world, as
- * the Judge's override of the `unarmedStrike` table, or on the character, as a
- * flag its owner writes. The two writes and the tests of who may make them.
+ * the Judge's own `unarmedStrike` table of the rules compendium, or on the
+ * character, as a flag its owner writes. The two writes and the tests of who
+ * may make them: the world's is the provider's (`mayWriteTables`, Foundry's
+ * own permission on the compendium), and a seat that fails it keeps the die on
+ * the character and forwards an offer to the Judge (`unarmed-offer.mjs`).
  */
 import { LANG, MODULE_ID, ACTOR_FLAGS } from "./constants.mjs";
 import { makeLoc } from "../lib/util.mjs";
@@ -12,15 +15,15 @@ import { notifyFault } from "../lib/notify.mjs";
 
 const loc = makeLoc(LANG);
 
-/** The permission Foundry asks of a write to a world setting, which is where the world's die is stored. */
-const KEEP_PERMISSION = "SETTINGS_MODIFY";
+/** The `ruledata-import` provider, or undefined where none is registered. */
+const provider = () => globalThis.acksExtras?.lib?.services?.get?.("ruledata-import");
 
-/** Whether this seat may keep a die for the world. */
-export const mayKeepUnarmedDie = () => Boolean(game.user?.can?.(KEEP_PERMISSION));
+/** Whether this seat may keep a die for the world: the provider's test of who may write a rules table. */
+export const mayKeepUnarmedDie = () => provider()?.mayWriteTables?.() === true;
 
 /**
  * Which keep this seat is offered for a strike by `actor`: `"world"` where it
- * may modify world settings, else `"character"` where Foundry lets it update
+ * may write the rules table, else `"character"` where Foundry lets it update
  * the actor, else null.
  * @returns {"world"|"character"|null}
  */
@@ -31,17 +34,17 @@ export function keepScopeFor(actor) {
 }
 
 /**
- * Keep `die` as the world's unarmed die: the Judge's override of the
- * `unarmedStrike` table's damage, through the `ruledata-import` contract.
+ * Keep `die` as the world's unarmed die: the `unarmedStrike` table's damage,
+ * written as the Judge's own through the `ruledata-import` contract.
  * Resolves whether it was written; a failure is said on the screen.
  * @param {string} die
  * @returns {Promise<boolean>}
  */
 export async function keepUnarmedDie(die) {
-  const svc = globalThis.acksExtras?.lib?.services?.get?.("ruledata-import");
+  const svc = provider();
   try {
-    if (typeof svc?.setOverride !== "function") throw new Error("no provider can write an override");
-    await svc.setOverride(RULEDATA_DOC, PRINTED_FIGURE_TABLES.unarmed, { damage: die }, { sourceName: "unarmed strike prompt" });
+    if (typeof svc?.setTable !== "function") throw new Error("no provider can write a table");
+    await svc.setTable(RULEDATA_DOC, PRINTED_FIGURE_TABLES.unarmed, { damage: die });
     return true;
   } catch (error) {
     console.warn(`${MODULE_ID} | the unarmed die was not kept`, error);

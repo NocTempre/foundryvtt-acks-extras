@@ -13,6 +13,7 @@ import { countMaterializedDocs as countMaterialized, removeMaterializedDocs as r
 import { worldLayer } from "../lib/table-codecs.mjs";
 import { announceTablesWritten } from "../lib/tables.mjs";
 import { decodedDoc, hydratedDocIds, onHydrated, presentDocIds, startTableSource } from "./table-source.mjs";
+import { mayWriteTables, setTable as writeTable } from "./table-import.mjs";
 import { notifyFault } from "../lib/notify.mjs";
 
 const SETTING = "importedTables";
@@ -260,6 +261,28 @@ export const ruledataImport = {
     const docs = [...new Set([...Object.values(readStore()).map((e) => e?.doc?.id), ...presentDocIds()].filter(Boolean))];
     return { layers, docs };
   },
+
+  /**
+   * Additive: write one table as the Judge's own, in the rules
+   * compendium: `data` is the table as the readers parse it, and it replaces
+   * what the compendium holds (a row the data lacks is removed). A table nothing
+   * imported is created with no book and no page; one the import wrote keeps its
+   * stamp, and what differs from the import reads as the Judge's. Needs a GM who
+   * owns the unlocked compendium (`mayWriteTables`). An override of the table
+   * from before is dropped, which asks the world-settings permission.
+   * `setTable(docId, tableId, data) → Promise<boolean>`, whether anything was written.
+   */
+  async setTable(docId, tableId, data) {
+    const store = readStore();
+    const shadowed = dropOverrides(store, docId, [tableId]);
+    if (shadowed) assertMayWriteStore();
+    const wrote = await writeTable(docId, tableId, data);
+    if (shadowed) await game.settings.set(MODULE_ID, SETTING, store);
+    return wrote;
+  },
+
+  /** Additive: whether this seat may write a table by `setTable`; a seat that may not keeps the Judge's offer instead. */
+  mayWriteTables: () => mayWriteTables(),
 
   /**
    * Contract v1.5 (additive): set one table's override, a Judge's own figure

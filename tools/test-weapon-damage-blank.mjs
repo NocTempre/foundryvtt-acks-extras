@@ -117,7 +117,7 @@ ok("an answer is kept only when the roller accepts it", () => {
   globalThis.acksExtras = {
     lib: {
       services: {
-        get: (name) => (name === "ruledata-import" ? { setOverride: async (...args) => { if (keepFails) throw new Error("refused"); kept.push(args); } } : null),
+        get: (name) => (name === "ruledata-import" ? { mayWriteTables: () => mayModify, setTable: async (...args) => { if (keepFails) throw new Error("refused"); kept.push(args); } } : null),
       },
     },
   };
@@ -217,10 +217,10 @@ ok("an answer is kept only when the roller accepts it", () => {
     const w = shown.at(-1);
     await w.press("2d4", { keep: true });
     assert.equal(await run, true);
-    assert.deepEqual(kept, [["equipment", "unarmedStrike", { damage: "2d4" }, { sourceName: "unarmed strike prompt" }]], "ticked: the die is written as the world's override of the unarmed strike's damage");
+    assert.deepEqual(kept, [["equipment", "unarmedStrike", { damage: "2d4" }]], "ticked: the die is written as the world's own unarmed strike table");
     assert.equal(second.system.damage.base.formula, "2d4");
     passed++;
-    console.log("ok   ticked: the die is kept as the world's override and carried on the throw");
+    console.log("ok   ticked: the die is kept as the world's table and carried on the throw");
   }
   {
     keepFails = true;
@@ -395,14 +395,14 @@ ok("an answer is kept only when the roller accepts it", () => {
       return made;
     };
 
-    // A Judge's seat, the world holding no die: the press is offered, and pressing writes the override.
+    // A Judge's seat, the world holding no die: the press is offered, and pressing writes the table.
     mayModify = true;
     const before = kept.length;
     let d = drawCard({ die: "2d4" });
     assert.equal(d.parts["[data-unarmed-offer-save]"].hidden, false, "the press is shown");
     assert.equal(d.parts["[data-unarmed-offer-result]"].hidden, true);
     await d.parts["[data-unarmed-offer-save]"].listeners.click({ preventDefault() {} });
-    assert.deepEqual(kept.slice(before), [["equipment", "unarmedStrike", { damage: "2d4" }, { sourceName: "unarmed strike prompt" }]], "the press writes the world's override");
+    assert.deepEqual(kept.slice(before), [["equipment", "unarmedStrike", { damage: "2d4" }]], "the press writes the world's table");
     assert.deepEqual(restamped, [{ die: "2d4", worldDie: "2d4" }], "and restamps the card with the die the world now holds");
     assert.equal(d.parts["[data-unarmed-offer-result]"].textContent.includes("offer.saved"), true, "so the card then reads saved");
 
@@ -422,7 +422,7 @@ ok("an answer is kept only when the roller accepts it", () => {
     d = drawCard(null, { getFlag: () => null });
     assert.equal(d.parts["[data-unarmed-offer-save]"].hidden, false);
     passed++;
-    console.log("ok   the offer card shows its press to a seat that can save, a line to one that cannot, and writes the override once");
+    console.log("ok   the offer card shows its press to a seat that can save, a line to one that cannot, and writes the table once");
   }
 
   // The spell carrier is never asked, and a stored weapon asks as before.

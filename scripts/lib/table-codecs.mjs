@@ -1030,6 +1030,59 @@ export function planRows({ stored, desired, columns, own = null, later = [], was
 }
 
 /**
+ * What a hand write does with a table's rows: the data's rows are the table. A
+ * row is matched by its stamped `part`; one the table lacks is created with
+ * `{part}` alone, no `sum`, so it reads as the Judge's (`decodeTable`); one it
+ * holds is rewritten under its stored stamp, so a value that differs from the
+ * import's reads as edited and one set back reads as the import's; a stamped
+ * row the data lacks is removed. A row with no `part` (one a Judge added in the
+ * sheet) is not the data's to remove. `dropped` names, for an updated row, the
+ * codec's keys the data no longer gives it.
+ * @param {object} args
+ * @param {StoredResult[] | null | undefined} args.stored
+ * @param {ResultData[] | null | undefined} args.desired the results `toDocsOf` wrote
+ * @param {Column[]} args.columns the codec's columns
+ * @returns {{create: ResultData[], update: ResultData[], remove: string[], dropped: Record<string, string[]>}}
+ */
+export function planHandRows({ stored, desired, columns }) {
+  const byPart = partIndex(stored);
+  /** @type {{create: ResultData[], update: ResultData[], remove: string[], dropped: Record<string, string[]>}} */
+  const plan = { create: [], update: [], remove: [], dropped: {} };
+  const seen = new Set();
+  for (const incoming of desired ?? []) {
+    const part = partOf(incoming);
+    seen.add(part);
+    const e = byPart.get(part);
+    if (!e) {
+      plan.create.push(withCookbook(incoming, sourceStamp({ part })));
+      continue;
+    }
+    const moved = Boolean(e.documentUuid) && !incoming.documentUuid;
+    if (!moved && rowDigest(e, columns) === rowDigest(incoming, columns)) continue;
+    if (moved) {
+      plan.remove.push(e._id);
+      plan.create.push(withCookbook(incoming, sourceStamp({ part })));
+      continue;
+    }
+    const held = rowOf(e);
+    const row = rowOf(incoming);
+    const gone = columns.map((c) => c.key).filter((key) => key in held && !(key in row));
+    if (gone.length) plan.dropped[e._id] = gone;
+    plan.update.push({ ...withCookbook(incoming, rowStamp(e)), _id: e._id });
+  }
+  for (const [part, e] of byPart) if (!seen.has(part)) plan.remove.push(e._id);
+  return plan;
+}
+
+/**
+ * `result` with its stamp replaced.
+ * @param {ResultData} result
+ * @param {object} cookbook
+ * @returns {ResultData}
+ */
+const withCookbook = (result, cookbook) => ({ ...result, flags: { ...result.flags, [MODULE_ID]: { ...ownFlags(result), cookbook } } });
+
+/**
  * What one table's rows are decided against: the codec's columns, the `later` keys, the held edits' address and the Judge's decision.
  * @typedef {{columns: Column[], added: string[], was: Column[] | null, uuid: string, name: string, cite: string, decision: Decision}} RowContext
  */

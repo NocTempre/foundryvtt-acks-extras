@@ -2,8 +2,9 @@
 /**
  * The offer forwarded to the Judge: when an owner keeps a die on a character
  * from the Unarmed Strike prompt, a whispered card tells the seats that may
- * modify world settings, and one press writes the same die as the world's.
- * Ignoring the card changes nothing.
+ * modify world settings, and one press, on a seat that may write the rules
+ * table (`mayKeepUnarmedDie`), writes the same die as the world's. Ignoring
+ * the card changes nothing.
  *
  * The card is static: it carries the die the world held when it was posted
  * (`worldDie`, from the character's stored figure), and says from that whether

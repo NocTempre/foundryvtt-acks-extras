@@ -5,7 +5,9 @@
  * permission for a world-setting write, `SETTINGS_MODIFY`, and never `isGM`: a
  * seat the world granted it writes, a GM whose world took it away does not.
  * The `ruledata-import` contract carries `setOverride` so another feature
- * writes through the service and not through this file. The writes themselves
+ * writes through the service and not through this file. `setTable` and the
+ * contract's `mayWriteTables` ask the permission on the rules compendium
+ * instead: a GM who owns the unlocked pack, never the role alone. The writes themselves
  * (the world store, the registry mirror) are the live recipe's.
  */
 import assert from "node:assert/strict";
@@ -27,6 +29,7 @@ globalThis.game = {
 globalThis.acksExtras = { lib: { tables: { PRIORITY: { OVERRIDE: 30 }, registerTable() {}, unregisterTable() {} } } };
 
 const { setOverride, clearOverride, hasOverride, ruledataImport } = await import("../scripts/location/table-store.mjs");
+await import("../scripts/lib/rules/catalog.mjs");
 
 await ok("a seat granted SETTINGS_MODIFY writes and clears an override, GM or not", async () => {
   user.isGM = false;
@@ -54,6 +57,26 @@ await ok("the contract writes an override through the same test", async () => {
   assert.deepEqual(store.value["equipment:30"].doc.tables.unarmedStrike, { damage: "1d4" });
   user.can = () => false;
   await assert.rejects(() => ruledataImport.setOverride("equipment", "unarmedStrike", { damage: "1d6" }), /permission to modify world settings/);
+});
+
+await ok("mayWriteTables is a GM who owns the unlocked rules compendium, and setTable refuses every other seat", async () => {
+  store.value = {};
+  globalThis.CONST = { DOCUMENT_OWNERSHIP_LEVELS: { OWNER: 3 } };
+  const pack = { documentName: "RollTable", locked: false, level: 3, getUserLevel() { return this.level; } };
+  globalThis.game.packs = { get: () => pack };
+  user.isGM = true;
+  assert.equal(ruledataImport.mayWriteTables(), true);
+  for (const change of [() => { user.isGM = false; }, () => { user.isGM = true; pack.level = 2; }, () => { pack.level = 3; pack.locked = true; }]) {
+    change();
+    assert.equal(ruledataImport.mayWriteTables(), false);
+    await assert.rejects(() => ruledataImport.setTable("equipment", "unarmedStrike", { damage: "1d3" }), /only a GM who owns the unlocked rules compendium/);
+  }
+  assert.deepEqual(store.value, {}, "nothing was written");
+});
+
+await ok("a table with no codec cannot be written by hand", async () => {
+  user.isGM = true;
+  await assert.rejects(() => ruledataImport.setTable("nowhere", "nothing", {}), /no table codec/);
 });
 
 console.log(`\n${passed} passed`);
