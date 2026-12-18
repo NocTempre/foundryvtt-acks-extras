@@ -1,11 +1,8 @@
 /* global game, ui */
 /**
- * Where a die typed into the Unarmed Strike prompt is kept: on the world, as
- * the Judge's own `unarmedStrike` table of the rules compendium, or on the
- * character, as a flag its owner writes. The two writes and the tests of who
- * may make them: the world's is the provider's (`mayWriteTables`, Foundry's
- * own permission on the compendium), and a seat that fails it keeps the die on
- * the character and forwards an offer to the Judge (`unarmed-offer.mjs`).
+ * Where a die typed into the Unarmed Strike prompt is kept: the world's rules
+ * table where the seat may write it (`mayWriteTables`), else the character,
+ * with an offer forwarded to the Judge (`unarmed-offer.mjs`).
  */
 import { LANG, MODULE_ID, ACTOR_FLAGS } from "./constants.mjs";
 import { makeLoc } from "../lib/util.mjs";

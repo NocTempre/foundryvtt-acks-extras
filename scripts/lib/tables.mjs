@@ -966,11 +966,8 @@ function markedEdited(layer, tableId, part = null) {
 }
 
 /**
- * Whether the figure is the Judge's: the override layer holds the table, or the
- * WORLD layer marks it edited (a row the import wrote was changed, or a row or
- * column added). The one test a "where did this figure come from" reader makes
- * before asking `citeOf` for a page. `part` narrows the ask to one row of the
- * table, by the part its stamp carries; a changed column set counts for every row.
+ * Whether the figure is the Judge's: the override layer holds the table, or
+ * the WORLD layer marks it edited. `part` narrows the ask to one stamped row.
  * @param {string} docId
  * @param {string} tableId
  * @param {string | null} [part]

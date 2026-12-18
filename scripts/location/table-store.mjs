@@ -263,13 +263,8 @@ export const ruledataImport = {
   },
 
   /**
-   * Additive: write one table as the Judge's own, in the rules
-   * compendium: `data` is the table as the readers parse it, and it replaces
-   * what the compendium holds (a row the data lacks is removed). A table nothing
-   * imported is created with no book and no page; one the import wrote keeps its
-   * stamp, and what differs from the import reads as the Judge's. Needs a GM who
-   * owns the unlocked compendium (`mayWriteTables`). An override of the table
-   * from before is dropped, which asks the world-settings permission.
+   * Additive: writes one table as the Judge's own in the rules compendium
+   * (`table-import.mjs` `setTable`); needs `mayWriteTables`. A stored override of it is dropped.
    * `setTable(docId, tableId, data) → Promise<boolean>`, whether anything was written.
    */
   async setTable(docId, tableId, data) {

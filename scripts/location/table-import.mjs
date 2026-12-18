@@ -115,14 +115,9 @@ export async function writeCodecTables(doc, entries, { decision = null, edits = 
 }
 
 /**
- * Writes one table as the Judge's own (`ruledata-import` `setTable`): `data`, the
- * table in the shape the codec reads, replaces what the compendium holds.
- * A table the compendium lacks is created under its derived id with no book and
- * no page, its rows stamped by `part` alone; a table it holds keeps its stamp,
- * and a row whose value differs from the import's reads as edited
- * (`decodeTable`), so a later import holds it. A row the data lacks is removed.
- * Never through `importDoc`: the import stamps each row's `sum`, and a Judge's
- * figure would read as the import's.
+ * Writes one table as the Judge's own: `data` replaces what the
+ * compendium holds, a new table carries no book or page, and rows are planned
+ * by `planHandRows`. Never through `importDoc`, whose `sum` would read as imported.
  * @param {string} docId
  * @param {string} tableId
  * @param {object} data the table JSON

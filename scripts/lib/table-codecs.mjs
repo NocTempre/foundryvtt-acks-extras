@@ -1030,14 +1030,9 @@ export function planRows({ stored, desired, columns, own = null, later = [], was
 }
 
 /**
- * What a hand write does with a table's rows: the data's rows are the table. A
- * row is matched by its stamped `part`; one the table lacks is created with
- * `{part}` alone, no `sum`, so it reads as the Judge's (`decodeTable`); one it
- * holds is rewritten under its stored stamp, so a value that differs from the
- * import's reads as edited and one set back reads as the import's; a stamped
- * row the data lacks is removed. A row with no `part` (one a Judge added in the
- * sheet) is not the data's to remove. `dropped` names, for an updated row, the
- * codec's keys the data no longer gives it.
+ * A hand write's plan: rows matched by stamped `part`; a new one carries `{part}`
+ * and no `sum`, a held one keeps its stamp, a stamped row the data lacks is
+ * removed and an unstamped one kept. `dropped`: codec keys an update loses.
  * @param {object} args
  * @param {StoredResult[] | null | undefined} args.stored
  * @param {ResultData[] | null | undefined} args.desired the results `toDocsOf` wrote
