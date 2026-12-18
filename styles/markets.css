@@ -195,7 +195,7 @@
   display: inline-flex;
 }
 
-@container (max-width: 520px) {
+@container (max-width: 45em) {
   .acks-extras-markets-shop {
     grid-template-columns: minmax(0, 1fr);
   }

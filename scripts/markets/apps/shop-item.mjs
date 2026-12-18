@@ -28,7 +28,7 @@ const loc = makeLoc(LANG);
 const HEX = 16;
 
 /** One shop row's window. It reads the row from the sheet at each draw, so a sale made beside it shows. */
-export class ShopItemWindow extends HandlebarsApplicationMixin(ApplicationV2) {
+class ShopItemWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   /** @override */
   static DEFAULT_OPTIONS = {
     classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-markets-shop-item"],
