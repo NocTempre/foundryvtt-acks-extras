@@ -405,11 +405,16 @@
   background: var(--acks-paper-pure);
 }
 
-/* The assign picker, open on one rail. */
+/* The card whose assign picker is open takes the grid's whole row, so the picker lists the party across it. */
+.acks-extras-ss-card:has(.acks-extras-ss-picker) {
+  grid-column: 1 / -1;
+}
+
+/* The assign picker, open on one rail: one tile per member, as many to a line as the row holds. */
 .acks-extras-ss-picker {
-  display: flex;
-  flex-direction: column;
-  gap: calc(4px * var(--acks-extras-k));
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(170px * var(--acks-extras-k)), 1fr));
+  gap: calc(6px * var(--acks-extras-k)) calc(8px * var(--acks-extras-k));
   margin-top: calc(6px * var(--acks-extras-k));
   padding: calc(6px * var(--acks-extras-k));
   border: 1px solid var(--acks-rule-color-soft);
@@ -417,14 +422,25 @@
 }
 
 .acks-extras-ss-picker-title {
+  grid-column: 1 / -1;
   font-size: var(--acks-fs-label);
 }
 
 .acks-extras-ss-pick {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
   gap: 2px;
+  min-width: 0;
+}
+
+.acks-extras-ss-pick .acks-extras-ss-pick-btn {
+  width: 100%;
+  padding: calc(3px * var(--acks-extras-k)) calc(8px * var(--acks-extras-k));
+}
+
+.acks-extras-ss-picker > .acks-extras-ss-add {
+  grid-column: 1 / -1;
+  justify-self: start;
 }
 
 .acks-extras-ss-pick-btn {

@@ -1,0 +1,1 @@
+- Scene search: the assign picker has room. In The scene window (a party sheet's Dungeon tab → Search here, or a fight-over card's Search the scene), pressing **+ Assign** on an entry's check widens that entry across the whole of What is here and lists the party side by side, each member's button full width with the reason a member cannot take the check under it.
