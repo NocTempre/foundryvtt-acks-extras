@@ -44,7 +44,9 @@ import { announceTablesWritten } from "../lib/tables.mjs";
 import { notifyFault } from "../lib/notify.mjs";
 
 /** docId → `{tables, cites, subCites, edited, book, members}`: what this client has decoded; `edited` holds the `decodeTable` mark of each table the Judge changed; `subCites` is `{tableId: {key: cite}}` for each sub-table, and each row of the main table, whose stamp names a page other than the table's; `members` maps a tableId to the document ids its decode read. */
-const decoded = new Map();
+const decoded = /** @type {Map<string, DecodedDoc>} */ (new Map());
+
+/** @typedef {{tables: Record<string, unknown>, cites: Record<string, string>, subCites: Record<string, Record<string, string>>, edited: Record<string, import("../lib/table-codecs.mjs").Edited>, book: string | null, members: Map<string, string[]>}} DecodedDoc */
 
 /** Called with a docId after its decoded layer changed. */
 let listener = () => {};
@@ -175,9 +177,22 @@ function subCitesOf(docs, cite) {
 }
 
 /**
+ * Sets `tableId`'s slot of a per-table record, or empties it where `value` is falsy.
+ * @param {Record<string, unknown>} record
+ * @param {string} tableId
+ * @param {unknown} value
+ */
+function setSlot(record, tableId, value) {
+  if (value) record[tableId] = value;
+  else delete record[tableId];
+}
+
+/**
  * Reads, decodes and registers `wanted` (`<docId>.<tableId>` keys), or when null
  * every key the pack holds for `docId` that this client has not decoded; a
  * document with nothing left to decode makes no call to the server.
+ * @param {string} docId
+ * @param {string[] | null} wanted
  */
 async function run(docId, wanted) {
   const pack = livePack();
@@ -197,10 +212,7 @@ async function run(docId, wanted) {
     if (!subs?.has(null)) {
       // The table has no main document in the pack: it is gone.
       if (entry.members.delete(tableId)) {
-        delete entry.tables[tableId];
-        delete entry.cites[tableId];
-        delete entry.subCites[tableId];
-        delete entry.edited[tableId];
+        for (const record of [entry.tables, entry.cites, entry.subCites, entry.edited]) setSlot(record, tableId, null);
         changed = true;
       }
       continue;
@@ -214,13 +226,10 @@ async function run(docId, wanted) {
       const main = docs.find((d) => d.subKey === null).doc;
       const stamp = main.flags?.[MODULE_ID]?.cookbook ?? {};
       entry.tables[tableId] = read.table;
-      if (read.edited) entry.edited[tableId] = read.edited;
-      else delete entry.edited[tableId];
-      if (stamp.cite) entry.cites[tableId] = stamp.cite;
-      else delete entry.cites[tableId];
+      setSlot(entry.edited, tableId, read.edited);
+      setSlot(entry.cites, tableId, stamp.cite);
       const own = subCitesOf(docs, stamp.cite);
-      if (Object.keys(own).length) entry.subCites[tableId] = own;
-      else delete entry.subCites[tableId];
+      setSlot(entry.subCites, tableId, Object.keys(own).length ? own : null);
       entry.book ??= stamp.book ?? null;
       entry.members.set(tableId, docs.map((d) => d.doc._id));
       tellUnread(read.unread);

@@ -12,8 +12,17 @@ import { notifyFault } from "../lib/notify.mjs";
 
 const loc = makeLoc(LANG);
 
-/** The `ruledata-import` provider, or undefined where none is registered. */
-const provider = () => globalThis.acksExtras?.lib?.services?.get?.("ruledata-import");
+/**
+ * @typedef {object} TableWriter  The `ruledata-import` members this file calls.
+ * @property {() => boolean} [mayWriteTables]
+ * @property {(docId: string, tableId: string, data: object) => Promise<boolean>} [setTable]
+ */
+
+/**
+ * The `ruledata-import` provider, or nothing where none is registered.
+ * @returns {TableWriter | null | undefined}
+ */
+const provider = () => /** @type {{services?: {get?: (name: string) => TableWriter | null}} | undefined} */ (globalThis.acksExtras?.lib)?.services?.get?.("ruledata-import");
 
 /** Whether this seat may keep a die for the world: the provider's test of who may write a rules table. */
 export const mayKeepUnarmedDie = () => provider()?.mayWriteTables?.() === true;

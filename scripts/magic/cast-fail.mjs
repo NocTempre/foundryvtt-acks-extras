@@ -14,7 +14,11 @@
 import { conditionSet, castFailOf, CONDITIONS_DOC, CONDITIONS_TABLE } from "../lib/conditions.mjs";
 import { citeOf, isOverridden } from "../lib/tables.mjs";
 
-/** Whether the condition's row of the modifiers table is the Judge's: changed after the import, or typed in. */
+/**
+ * Whether the condition's row of the modifiers table is the Judge's: changed after the import, or typed in.
+ * @param {string} condition
+ * @returns {boolean}
+ */
 const judgeRow = (condition) => isOverridden(CONDITIONS_DOC, CONDITIONS_TABLE, condition);
 
 /**

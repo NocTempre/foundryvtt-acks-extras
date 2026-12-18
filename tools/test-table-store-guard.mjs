@@ -13,19 +13,26 @@
 import assert from "node:assert/strict";
 
 let passed = 0;
-const ok = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
+const ok = async (name, fn) => {
+  await fn();
+  passed++;
+  console.log(`ok   ${name}`);
+};
 
+/** @type {{value: Record<string, {doc: {tables: Record<string, unknown>}}>}} */
 const store = { value: {} };
 const user = { isGM: false, can: () => false };
 globalThis.foundry = { utils: { deepClone: (o) => JSON.parse(JSON.stringify(o)) } };
-globalThis.game = {
+const game = {
   user,
+  packs: { get: () => null },
   settings: {
     get: () => store.value,
     set: async (_module, _key, value) => { store.value = value; },
     register() {},
   },
 };
+globalThis.game = game;
 globalThis.acksExtras = { lib: { tables: { PRIORITY: { OVERRIDE: 30 }, registerTable() {}, unregisterTable() {} } } };
 
 const { setOverride, clearOverride, hasOverride, ruledataImport } = await import("../scripts/location/table-store.mjs");
@@ -45,8 +52,8 @@ await ok("a seat granted SETTINGS_MODIFY writes and clears an override, GM or no
 await ok("a GM whose world withholds the permission does not write", async () => {
   user.isGM = true;
   user.can = () => false;
-  await assert.rejects(() => setOverride("equipment", "unarmedStrike", { damage: "1d3" }), /permission to modify world settings/);
-  await assert.rejects(() => clearOverride("equipment", "unarmedStrike"), /permission to modify world settings/);
+  await assert.rejects(() => setOverride("equipment", "unarmedStrike", { damage: "1d3" }), /permission to modify world settings/u);
+  await assert.rejects(() => clearOverride("equipment", "unarmedStrike"), /permission to modify world settings/u);
   assert.deepEqual(store.value, {}, "nothing was written");
 });
 
@@ -56,27 +63,47 @@ await ok("the contract writes an override through the same test", async () => {
   await ruledataImport.setOverride("equipment", "unarmedStrike", { damage: "1d4" }, { sourceName: "test" });
   assert.deepEqual(store.value["equipment:30"].doc.tables.unarmedStrike, { damage: "1d4" });
   user.can = () => false;
-  await assert.rejects(() => ruledataImport.setOverride("equipment", "unarmedStrike", { damage: "1d6" }), /permission to modify world settings/);
+  await assert.rejects(() => ruledataImport.setOverride("equipment", "unarmedStrike", { damage: "1d6" }), /permission to modify world settings/u);
 });
 
 await ok("mayWriteTables is a GM who owns the unlocked rules compendium, and setTable refuses every other seat", async () => {
   store.value = {};
   globalThis.CONST = { DOCUMENT_OWNERSHIP_LEVELS: { OWNER: 3 } };
-  const pack = { documentName: "RollTable", locked: false, level: 3, getUserLevel() { return this.level; } };
-  globalThis.game.packs = { get: () => pack };
+  const pack = {
+    documentName: "RollTable",
+    locked: false,
+    level: 3,
+    getUserLevel() {
+      return this.level;
+    },
+  };
+  game.packs = { get: () => pack };
   user.isGM = true;
   assert.equal(ruledataImport.mayWriteTables(), true);
-  for (const change of [() => { user.isGM = false; }, () => { user.isGM = true; pack.level = 2; }, () => { pack.level = 3; pack.locked = true; }]) {
+  const changes = [
+    () => {
+      user.isGM = false;
+    },
+    () => {
+      user.isGM = true;
+      pack.level = 2;
+    },
+    () => {
+      pack.level = 3;
+      pack.locked = true;
+    },
+  ];
+  for (const change of changes) {
     change();
     assert.equal(ruledataImport.mayWriteTables(), false);
-    await assert.rejects(() => ruledataImport.setTable("equipment", "unarmedStrike", { damage: "1d3" }), /only a GM who owns the unlocked rules compendium/);
+    await assert.rejects(() => ruledataImport.setTable("equipment", "unarmedStrike", { damage: "1d3" }), /only a GM who owns the unlocked rules compendium/u);
   }
   assert.deepEqual(store.value, {}, "nothing was written");
 });
 
 await ok("a table with no codec cannot be written by hand", async () => {
   user.isGM = true;
-  await assert.rejects(() => ruledataImport.setTable("nowhere", "nothing", {}), /no table codec/);
+  await assert.rejects(() => ruledataImport.setTable("nowhere", "nothing", {}), /no table codec/u);
 });
 
 console.log(`\n${passed} passed`);

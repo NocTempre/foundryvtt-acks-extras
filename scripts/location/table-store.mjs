@@ -265,7 +265,11 @@ export const ruledataImport = {
   /**
    * Additive: writes one table as the Judge's own in the rules compendium
    * (`table-import.mjs` `setTable`); needs `mayWriteTables`. A stored override of it is dropped.
-   * `setTable(docId, tableId, data) → Promise<boolean>`, whether anything was written.
+   * Resolves whether anything was written.
+   * @param {string} docId
+   * @param {string} tableId
+   * @param {object} data the table JSON
+   * @returns {Promise<boolean>}
    */
   async setTable(docId, tableId, data) {
     const store = readStore();

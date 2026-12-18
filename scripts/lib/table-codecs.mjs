@@ -30,6 +30,7 @@ import { sourceStamp } from "./source-stamp.mjs";
 import { rulesPack } from "./library.mjs";
 import { blockSum, decides, heldEdit } from "../importer/held-edits.mjs";
 import { isRecord } from "./sheet-rows.mjs";
+import { replaced, unset } from "./util.mjs";
 
 /**
  * A table column as a codec writes it and a Judge may edit it.
@@ -889,9 +890,8 @@ function editedOf(codec, table, docs) {
       continue;
     }
     for (const result of rows) {
-      const { part } = rowStamp(result);
-      if (part === undefined) out.added = true;
-      else out.parts.push(String(part));
+      if (rowStamp(result).part === undefined) out.added = true;
+      else out.parts.push(partOf(result));
     }
   }
   return out.columns || out.added || out.parts.length ? out : null;
@@ -1032,17 +1032,17 @@ export function planRows({ stored, desired, columns, own = null, later = [], was
 /**
  * A hand write's plan: rows matched by stamped `part`; a new one carries `{part}`
  * and no `sum`, a held one keeps its stamp, a stamped row the data lacks is
- * removed and an unstamped one kept. `dropped`: codec keys an update loses.
+ * removed and an unstamped one kept. `dropped`: codec keys an update loses; `held` is always empty.
  * @param {object} args
  * @param {StoredResult[] | null | undefined} args.stored
  * @param {ResultData[] | null | undefined} args.desired the results `toDocsOf` wrote
  * @param {Column[]} args.columns the codec's columns
- * @returns {{create: ResultData[], update: ResultData[], remove: string[], dropped: Record<string, string[]>}}
+ * @returns {RowPlan}
  */
 export function planHandRows({ stored, desired, columns }) {
   const byPart = partIndex(stored);
-  /** @type {{create: ResultData[], update: ResultData[], remove: string[], dropped: Record<string, string[]>}} */
-  const plan = { create: [], update: [], remove: [], dropped: {} };
+  /** @type {RowPlan & {dropped: Record<string, string[]>}} */
+  const plan = { create: [], update: [], remove: [], held: [], dropped: {} };
   const seen = new Set();
   for (const incoming of desired ?? []) {
     const part = partOf(incoming);
@@ -1078,13 +1078,32 @@ export function planHandRows({ stored, desired, columns }) {
 const withCookbook = (result, cookbook) => ({ ...result, flags: { ...result.flags, [MODULE_ID]: { ...ownFlags(result), cookbook } } });
 
 /**
+ * The results of a table a hand write creates: each stamp keeps its `part` alone, with no `sum`.
+ * @param {ResultData[]} results
+ * @returns {ResultData[]}
+ */
+export const handStamped = (results) => results.map((result) => withCookbook(result, sourceStamp({ part: rowStamp(result).part })));
+
+/**
+ * A row update that names its stamp whole (a merge would leave a `book` or `cite` it no longer carries) and deletes the keys of `strays` from its values.
+ * @param {ResultData} result
+ * @param {string[]} strays the value keys the row loses
+ * @returns {ResultData}
+ */
+export function stampedUpdate(result, strays) {
+  const own = ownFlags(result);
+  const row = strays.length ? { row: { ...rowOf(result), ...Object.fromEntries(strays.map((stray) => [stray, unset()])) } } : {};
+  return { ...result, flags: { ...result.flags, [MODULE_ID]: { ...own, ...row, cookbook: replaced(own["cookbook"]) } } };
+}
+
+/**
  * What one table's rows are decided against: the codec's columns, the `later` keys, the held edits' address and the Judge's decision.
  * @typedef {{columns: Column[], added: string[], was: Column[] | null, uuid: string, name: string, cite: string, decision: Decision}} RowContext
  */
 
 /** @typedef {ResultData & {_id: string}} StoredResult */
 
-/** @typedef {{create: ResultData[], update: ResultData[], remove: string[], held: HeldEdit[]}} RowPlan */
+/** @typedef {{create: ResultData[], update: ResultData[], remove: string[], held: HeldEdit[], dropped?: Record<string, string[]>}} RowPlan */
 
 /**
  * Plans a row the import writes that the table already holds, stored as `e`.
