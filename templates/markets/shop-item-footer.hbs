@@ -1,0 +1,15 @@
+<footer class="acks-extras-markets-shop-item-foot">
+  {{#if row}}
+  {{#if item}}
+  <button type="button" data-action="shopOpenItem"><i class="fas fa-up-right-from-square" aria-hidden="true"></i> {{localize "ACKS-MARKETS.shop.openItem"}}</button>
+  {{/if}}
+  {{#unless row.held}}
+  <button type="button" data-action="shopAct" data-key="{{rowKey}}" data-act="openCommission"><i class="fas fa-hammer" aria-hidden="true"></i> {{localize "ACKS-MARKETS.shop.commission"}}</button>
+  {{/unless}}
+  {{#if row.canBuy}}
+  <button type="button" data-action="shopAct" data-key="{{rowKey}}" data-act="openPurchase"><i class="fas fa-coins" aria-hidden="true"></i> {{localize "ACKS-MARKETS.trade.buy"}}</button>
+  {{else}}
+  <button type="button" data-action="shopAct" data-key="{{rowKey}}" data-act="postSearch" data-tooltip="ACKS-MARKETS.searches.post"><i class="fas fa-binoculars" aria-hidden="true"></i> {{localize "ACKS-MARKETS.shop.postSearch"}}</button>
+  {{/if}}
+  {{/if}}
+</footer>

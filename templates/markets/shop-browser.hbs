@@ -1,0 +1,77 @@
+<section class="acks-extras-markets-shop" data-shop>
+  <nav class="acks-extras-markets-shop-rail" aria-label="{{localize 'ACKS-MARKETS.shop.shelves'}}">
+    <button type="button" class="acks-extras-markets-shop-shelf" data-shop-shelf="">
+      <span>{{localize "ACKS-MARKETS.shop.shelf.all"}}</span>
+      <span class="acks-nums" data-shop-count data-tooltip="ACKS-MARKETS.shop.countTip"></span>
+    </button>
+    {{#each shop.shelves}}
+    <button type="button" class="acks-extras-markets-shop-shelf" data-shop-shelf="{{shelf}}">
+      <span>{{label}}</span>
+      <span class="acks-nums" data-shop-count data-tooltip="ACKS-MARKETS.shop.countTip"></span>
+    </button>
+    {{#if groups.length}}
+    <div class="acks-extras-markets-shop-groups" data-shop-groups="{{shelf}}" hidden>
+      {{#each groups}}
+      <button type="button" class="acks-extras-markets-shop-shelf" data-shop-shelf="{{shelf}}" data-shop-group="{{group}}">
+        <span>{{label}}</span>
+        <span class="acks-nums" data-shop-count data-tooltip="ACKS-MARKETS.shop.countTip"></span>
+      </button>
+      {{/each}}
+    </div>
+    {{/if}}
+    {{/each}}
+  </nav>
+
+  <div class="acks-extras-markets-shop-main">
+    <div class="acks-extras-markets-shop-bar">
+      <input type="search" data-shop-search value="{{shop.view.query}}" placeholder="{{localize 'ACKS-MARKETS.shop.search'}}" aria-label="{{localize 'ACKS-MARKETS.shop.search'}}">
+      <select data-shop-sort aria-label="{{localize 'ACKS-MARKETS.shop.sortLabel'}}">
+        {{#each shop.sorts}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+      </select>
+      <label class="checkbox" data-tooltip="ACKS-MARKETS.shop.showOutTip">
+        <input type="checkbox" data-shop-out {{#if shop.view.showOut}}checked{{/if}}>
+        {{localize "ACKS-MARKETS.shop.showOut"}} (<span data-shop-out-count></span>)
+      </label>
+      {{#if tradePurse}}
+      <span class="acks-extras-markets-shop-purse" data-tooltip-text="{{tradePurse.tip}}">
+        <i class="fas fa-coins" aria-hidden="true"></i> {{tradePurse.name}}: <strong class="acks-nums">{{tradePurse.label}}</strong>
+      </span>
+      {{/if}}
+    </div>
+
+    <table class="candidates-table acks-extras-markets-table" data-shop-table>
+      <thead>
+        <tr>
+          <th>{{localize "ACKS-MARKETS.trade.item"}}</th>
+          <th>{{localize "ACKS-MARKETS.trade.cost"}}</th>
+          <th>{{localize "ACKS-MARKETS.trade.availability"}}</th>
+          <th><span class="acks-extras-markets-report-sr">{{localize "ACKS-MARKETS.shop.actions"}}</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each shop.rows}}
+        <tr data-shop-row data-index="{{index}}" data-shelf="{{shelf}}" data-group="{{group}}" data-price="{{priceGp}}" data-name="{{name}}" {{#if out}}data-out{{/if}}>
+          <td>
+            <button type="button" class="acks-extras-markets-shop-name" data-action="openShopItem" data-key="{{rowKey}}">
+              <img src="{{img}}" width="22" height="22" alt="" loading="lazy"> <span>{{name}}</span>
+            </button>
+          </td>
+          <td class="acks-nums"><span data-tooltip-text="{{priceTip}}">{{priceLabel}}</span></td>
+          <td><span {{#if availabilityTip}}data-tooltip-text="{{availabilityTip}}"{{/if}}>{{availabilityLabel}}</span></td>
+          <td class="row-actions">
+            {{#if canBuy}}
+            <button type="button" class="acks-extras-markets-shop-act" data-action="openPurchase" data-key="{{rowKey}}" data-tooltip aria-label="{{localize 'ACKS-MARKETS.trade.buy'}}"><i class="fas fa-coins" aria-hidden="true"></i></button>
+            {{else}}
+            <button type="button" class="acks-extras-markets-shop-act" data-action="postSearch" data-key="{{rowKey}}" data-tooltip aria-label="{{localize 'ACKS-MARKETS.searches.post'}}"><i class="fas fa-binoculars" aria-hidden="true"></i></button>
+            {{/if}}
+            {{#unless held}}
+            <button type="button" class="acks-extras-markets-shop-act" data-action="openCommission" data-key="{{rowKey}}" data-tooltip aria-label="{{localize 'ACKS-MARKETS.commissions.open'}}"><i class="fas fa-hammer" aria-hidden="true"></i></button>
+            {{/unless}}
+          </td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+    <p class="hint" data-shop-empty hidden>{{localize "ACKS-MARKETS.shop.noMatch"}}</p>
+  </div>
+</section>

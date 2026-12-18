@@ -222,6 +222,12 @@
   width: 4.5em;
 }
 
+/* A market has more tabs than a narrow window holds in one row. */
+.acks-extras-location-sheet.acks-ui .sheet-tabs {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+
 .acks-location-btn {
   padding: 0 0.5rem;
   white-space: nowrap;

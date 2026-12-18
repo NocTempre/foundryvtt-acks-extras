@@ -279,8 +279,8 @@ export function availabilityFor(location, { itemName, costGp, trader = null, dir
   return tag({ status: remaining > 0 ? "available" : "exhausted", band: band.band, remaining, capParty, capMarket });
 }
 
-/** The index fields a catalog read takes from a compendium: what `shopListable` and a row read. */
-export const CATALOG_INDEX_FIELDS = Object.freeze(["system.cost", "system.subtype", "flags"]);
+/** The index fields a catalog read takes from a compendium: what `shopListable`, a row and its shelf read. */
+export const CATALOG_INDEX_FIELDS = Object.freeze(["system.cost", "system.subtype", "system.category", "system.type", "flags"]);
 
 /**
  * Whether item data can stand in the shop at all: a tradeable type other than
@@ -316,7 +316,8 @@ export async function buildCatalog(location, { gm = Boolean(game.user?.isGM) } =
   const contact = Boolean(location.system.market?.goods?.masterworkContact);
   const excluded = excludedSources();
   const byKey = new Map();
-  const rowOf = (data, costGp, extra = {}) => {
+  const rowOf = (from, costGp, extra = {}) => {
+    const data = /** @type {{name: string, img: string, type: string, system?: {subtype?: string, category?: string, type?: string}, flags?: object}} */ (from);
     const { magic, baseGp } = magicBasisOf(data, costGp);
     return {
       key: itemKeyOf(data.name),
@@ -324,7 +325,7 @@ export async function buildCatalog(location, { gm = Boolean(game.user?.isGM) } =
       img: data.img,
       type: data.type,
       costGp,
-      system: { cost: costGp, subtype: data.system?.subtype },
+      system: { cost: costGp, subtype: data.system?.subtype, category: data.system?.category, type: data.system?.type },
       flags: data.flags ?? {},
       magic,
       magicBaseGp: baseGp,

@@ -99,6 +99,9 @@ Hooks.once("init", () => {
     const T = `modules/${MODULE_ID}/templates/markets`;
     foundry.applications.handlebars.loadTemplates([
       `${T}/trade-tab.hbs`,
+      `${T}/shop-browser.hbs`,
+      `${T}/shop-item.hbs`,
+      `${T}/shop-item-footer.hbs`,
       `${T}/ventures-tab.hbs`,
       `${T}/trade-picker.hbs`,
       `${T}/trade-header.hbs`,

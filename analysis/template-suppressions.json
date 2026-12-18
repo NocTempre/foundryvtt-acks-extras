@@ -753,11 +753,6 @@
       "count": 1
     }
   },
-  "templates/markets/trade-tab.hbs": {
-    "void-style": {
-      "count": 1
-    }
-  },
   "templates/markets/trader-tab.hbs": {
     "biome/noUndeclaredClasses": {
       "count": 1

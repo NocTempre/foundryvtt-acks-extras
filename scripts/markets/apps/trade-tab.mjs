@@ -73,6 +73,8 @@ import { partyOf, partiesConfig, partyMembers, DEFAULT_PARTY_ID } from "../engin
 import { objectsAt, plainReport } from "../engine/trade-objects.mjs";
 import { beliefsFor, heldByParty, isAwaiting, dmLabel } from "../rules/reports.mjs";
 import { outcomeLabel, beliefTipText } from "./report-sheet.mjs";
+import { prepareShop, bindShop } from "./shop-browser.mjs";
+import { openShopItem } from "./shop-item.mjs";
 import { openPurchaseDialog } from "./purchase-dialog.mjs";
 import { openSellDialog } from "./sell-dialog.mjs";
 import { openCommissionDialog } from "./commission-dialog.mjs";
@@ -250,6 +252,7 @@ export async function prepareTradeTab(sheet, context) {
       canBuy: avail.status === "available" || avail.status === "pending",
     };
   });
+  prepareShop(sheet, context);
   context.masterworkContact = Boolean(goods.masterworkContact);
   context.playersSeeDemand = Boolean(goods.playersSeeDemand);
   // The gate-toll switch: the procedure in force by name, and the page it is read from.
@@ -505,6 +508,7 @@ export function bindTradeTab(sheet) {
       sheet.render();
     });
   }
+  bindShop(sheet);
 }
 
 /* --------------------------------- prompts -------------------------------- */
@@ -885,6 +889,8 @@ export const TRADE_TAB_ACTIONS = {
     const item = await fromUuid(target?.dataset?.uuid).catch(() => null);
     item?.sheet?.render(true);
   },
+
+  openShopItem,
 
   /** Open the purchase dialog for a catalog row. */
   async openPurchase(_event, target) {

@@ -28,41 +28,8 @@
 
   {{> "modules/acks-extras/templates/markets/trade-header.hbs"}}
 
-  <div class="candidate-filter">
-    <i class="fas fa-magnifying-glass"></i>
-    <input type="text" data-candidate-filter placeholder="{{localize 'ACKS-MARKETS.trade.filter'}}" />
-  </div>
-
   {{#if tradeRows.length}}
-  <table class="candidates-table acks-extras-markets-table">
-    <thead>
-      <tr>
-        <th>{{localize "ACKS-MARKETS.trade.item"}}</th>
-        <th>{{localize "ACKS-MARKETS.trade.cost"}}</th>
-        <th>{{localize "ACKS-MARKETS.trade.availability"}}</th>
-        <th></th>
-      </tr>
-    </thead>
-    <tbody>
-      {{#each tradeRows}}
-      <tr data-trade-name="{{name}}">
-        <td><img src="{{img}}" width="22" height="22" alt=""> {{name}}</td>
-        <td>{{costGp}}gp</td>
-        <td>{{availabilityLabel}}</td>
-        <td class="row-actions">
-          {{#if canBuy}}
-          <a data-action="openPurchase" data-key="{{rowKey}}" data-tooltip="{{localize 'ACKS-MARKETS.trade.buy'}}"><i class="fas fa-coins"></i></a>
-          {{else}}
-          <a data-action="postSearch" data-key="{{rowKey}}" data-tooltip="{{localize 'ACKS-MARKETS.searches.post'}}"><i class="fas fa-binoculars"></i></a>
-          {{/if}}
-          {{#unless held}}
-          <a data-action="openCommission" data-key="{{rowKey}}" data-tooltip="{{localize 'ACKS-MARKETS.commissions.open'}}"><i class="fas fa-hammer"></i></a>
-          {{/unless}}
-        </td>
-      </tr>
-      {{/each}}
-    </tbody>
-  </table>
+  {{> "modules/acks-extras/templates/markets/shop-browser.hbs"}}
   {{else}}
   <p class="hint">{{localize "ACKS-MARKETS.trade.emptyCatalog"}}</p>
   {{/if}}

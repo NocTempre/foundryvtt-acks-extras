@@ -1,0 +1,22 @@
+<div class="acks-extras-markets-shop-item-body">
+  {{#if row}}
+  <header class="acks-extras-markets-shop-item-head">
+    <img class="acks-extras-markets-shop-item-img" src="{{row.img}}" alt="">
+    <div>
+      <h2>{{row.name}}</h2>
+      <p class="hint">{{row.shelfLabel}}</p>
+    </div>
+  </header>
+  <dl class="acks-extras-markets-report-facts">
+    <dt>{{localize "ACKS-MARKETS.trade.cost"}}</dt>
+    <dd><span data-tooltip-text="{{row.priceTip}}">{{row.priceLabel}}</span></dd>
+    <dt>{{localize "ACKS-MARKETS.trade.availability"}}</dt>
+    <dd><span {{#if row.availabilityTip}}data-tooltip-text="{{row.availabilityTip}}"{{/if}}>{{row.availabilityLabel}}</span></dd>
+    {{#if item}}
+    <dt>{{localize "ACKS-MARKETS.shop.weight"}}</dt>
+    <dd><span data-tooltip="ACKS-MARKETS.shop.weightTip">{{localize "ACKS-MARKETS.shop.weightValue" stone=weightLabel}}</span></dd>
+    {{/if}}
+  </dl>
+  {{#if description}}<div class="acks-extras-markets-report-prose">{{{description}}}</div>{{/if}}
+  {{/if}}
+</div>

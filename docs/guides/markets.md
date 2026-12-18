@@ -64,6 +64,9 @@ stands.
 The Trade tab lists every priced item in the sources the shops stock from
 (Setup, step 5), with live availability: so many per month per party at this
 market's class, scarce goods as a percent chance your merchants find one.
+Pick a kind of goods on the left, search by name, or sort by cost. Goods this
+market has none of are left out until **Show out of stock** is ticked. An
+item's name opens a window with its picture, weight and description.
 Buy opens the purchase dialog — quantity, an optional merchant Bargaining
 profile (GM), and for a large party the dedicated shopping day (RR 124).
 Purchases stack: countable gear merges, and thirty swords arrive as thirty
@@ -76,7 +79,7 @@ A **search day** (**Spend a search day**, on the Trade tab's toolbar) spends ano
 looking: your party's caps rise by one base increment and scarce goods get
 a fresh look.
 
-If the market cannot supply an item:
+If the market cannot supply an item (tick **Show out of stock** to list it):
 
 - **Import it** (in the purchase dialog): a merchant sources it from a local
   or a regional hub, paid up front; the wait and the risk of loss in transit
