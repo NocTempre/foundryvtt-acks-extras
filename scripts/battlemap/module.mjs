@@ -458,12 +458,40 @@ function installSceneConfigRow() {
       </div>
       <p class="hint">${game.i18n.localize(`${LANG_PREFIX}.sceneConfig.${city ? "blockHint" : "hint"}`)}</p>`;
     anchor.after(group);
+    anchor.after(sceneIdRow(scene));
 
     group.querySelector(".acks-extras-battlemap-open").addEventListener("click", () => {
       void openAssistant(scene);
     });
     if (city) group.after(incidentsRow(scene));
   });
+}
+
+/**
+ * The scene's id, read-only, beside its name: what a clue, a scene link or a
+ * macro names the scene by. The button copies it. The input carries no `name`,
+ * so core's Save never submits it.
+ * @param {Scene} scene
+ * @returns {HTMLElement}
+ */
+function sceneIdRow(scene) {
+  const say = (key) => game.i18n.localize(`${LANG_PREFIX}.sceneConfig.${key}`);
+  const group = document.createElement("div");
+  group.className = "form-group acks-extras-battlemap-row acks-extras-battlemap-id";
+  group.innerHTML = `
+    <label>${say("id")}</label>
+    <div class="form-fields">
+      <input type="text" readonly value="${esc(scene.id)}" aria-label="${esc(say("id"))}">
+      <button type="button" class="icon fa-solid fa-copy" data-tooltip="${esc(say("copyId"))}" aria-label="${esc(say("copyId"))}"></button>
+    </div>
+    <p class="hint">${game.i18n.format(`${LANG_PREFIX}.sceneConfig.idHint`, { uuid: esc(scene.uuid) })}</p>`;
+  const input = /** @type {HTMLInputElement} */ (group.querySelector("input"));
+  input.addEventListener("focus", () => input.select());
+  group.querySelector("button")?.addEventListener("click", () => {
+    void game.clipboard.copyPlainText(scene.id);
+    ui.notifications.info(game.i18n.format(`${LANG_PREFIX}.sceneConfig.idCopied`, { id: scene.id }));
+  });
+  return group;
 }
 
 /** The form name a battlemap flag field is submitted under, the path core's own Save writes it to. */
