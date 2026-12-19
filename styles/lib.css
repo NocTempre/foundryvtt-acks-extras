@@ -2246,3 +2246,37 @@ body .acks-extras-help > a.button {
 .acks-extras-rules-failed {
   padding: 10px 12px;
 }
+
+/* An icon file takes the ink of the text beside it: the file is a mask over the text colour. */
+.acks-extras-glyph {
+  display: inline-block;
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+  vertical-align: -0.25em;
+  background: currentcolor;
+  mask: center / contain no-repeat;
+}
+
+/* --- Compact tabs (compact-tabs.mjs) ---------------------------------------
+   An icon added for the compact row shows only there. A name is hidden only on
+   a tab that was dressed, so a tab with no icon keeps it. */
+.acks-extras-tab-added {
+  display: none;
+}
+
+.acks-extras-tabs-compact nav.tabs {
+  justify-content: flex-start;
+}
+
+.acks-extras-tabs-compact .acks-extras-tab-added {
+  display: inline-block;
+}
+
+.acks-extras-tabs-compact .acks-extras-tab-added + .acks-extras-tab-name {
+  margin-inline-start: 0.4em;
+}
+
+.acks-extras-tabs-compact nav.tabs [data-action="tab"]:not(.active) .acks-extras-tab-name {
+  display: none;
+}

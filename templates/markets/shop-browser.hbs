@@ -1,11 +1,13 @@
 <section class="acks-extras-markets-shop" data-shop>
   <nav class="acks-extras-markets-shop-rail" aria-label="{{localize 'ACKS-MARKETS.shop.shelves'}}">
     <button type="button" class="acks-extras-markets-shop-shelf" data-shop-shelf="">
+      {{> "modules/acks-extras/templates/lib/glyph.hbs" shop.allGlyph}}
       <span>{{localize "ACKS-MARKETS.shop.shelf.all"}}</span>
       <span class="acks-nums" data-shop-count data-tooltip="ACKS-MARKETS.shop.countTip"></span>
     </button>
     {{#each shop.shelves}}
     <button type="button" class="acks-extras-markets-shop-shelf" data-shop-shelf="{{shelf}}">
+      {{> "modules/acks-extras/templates/lib/glyph.hbs" glyph}}
       <span>{{label}}</span>
       <span class="acks-nums" data-shop-count data-tooltip="ACKS-MARKETS.shop.countTip"></span>
     </button>
@@ -13,6 +15,7 @@
     <div class="acks-extras-markets-shop-groups" data-shop-groups="{{shelf}}" hidden>
       {{#each groups}}
       <button type="button" class="acks-extras-markets-shop-shelf" data-shop-shelf="{{shelf}}" data-shop-group="{{group}}">
+        {{> "modules/acks-extras/templates/lib/glyph.hbs" glyph}}
         <span>{{label}}</span>
         <span class="acks-nums" data-shop-count data-tooltip="ACKS-MARKETS.shop.countTip"></span>
       </button>

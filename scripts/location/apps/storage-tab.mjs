@@ -24,6 +24,7 @@ import { readPicks, restorePicks, spendPicks } from "../../lib/picks.mjs";
 import { isGroundPile } from "../../lib/place.mjs";
 import { countView } from "../../lib/stack-count.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
+import { dressTabs } from "../../lib/compact-tabs.mjs";
 
 const ANCHOR_CLASS = "acks-location-storage-anchor";
 const TAB_CLASS = "acks-location-storage-tab";
@@ -159,6 +160,7 @@ function injectTab(app, root, actor, html, picks) {
   anchor.dataset.tab = STORAGE_TAB_ID;
   anchor.innerHTML = `<i class="fa-solid fa-warehouse" inert></i><span>${loc("storage.tab")}</span>`;
   nav.appendChild(anchor);
+  dressTabs(app, root);
 
   const section = document.createElement("section");
   section.className = `tab ${TAB_CLASS}${active ? " active" : ""}`;

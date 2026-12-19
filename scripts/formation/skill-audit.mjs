@@ -2,6 +2,7 @@
 import { atTypeScale, elementOf, escape as esc, makeLoc } from "../lib/util.mjs";
 import { PressFocus } from "../lib/press-focus.mjs";
 import { keyboardButtons } from "../lib/tab-keys.mjs";
+import { dressTabs } from "../lib/compact-tabs.mjs";
 import { WatchMixin } from "../lib/watch-mixin.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import {
@@ -449,6 +450,7 @@ function injectSkillUI(app, root, item) {
   anchor.dataset.tab = TAB_ID;
   anchor.innerHTML = `<i class="fa-solid fa-graduation-cap" inert></i><span>${loc("audit.tab")}</span>`;
   nav.appendChild(anchor);
+  dressTabs(app, root);
 
   const section = document.createElement("section");
   section.className = `tab acks-formation-skill-tab${active ? " active" : ""}`;

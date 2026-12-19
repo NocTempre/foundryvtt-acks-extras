@@ -50,11 +50,14 @@ export function stockRows() {
 }
 
 /**
- * Whether the market sells the magic items rolled for it, in place of the grid by price.
+ * Whether the place has a market that sells the magic items rolled for it, in place of the grid by price.
  * @param {unknown} location
  * @returns {boolean}
  */
-const stocksMagic = (location) => Boolean(/** @type {Market} */ (location).system.market.goods.magicStock.mode) && stockRows() !== null;
+function stocksMagic(location) {
+  const { market } = /** @type {{system: {market: Market["system"]["market"] | null}}} */ (location).system;
+  return Boolean(market?.goods.magicStock.mode) && stockRows() !== null;
+}
 
 /**
  * The shop's catalogue without the magic items this market does not hold, where it sells by its own rolls.

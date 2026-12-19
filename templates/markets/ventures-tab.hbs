@@ -94,7 +94,7 @@
       {{#each desk.goods}}
       <article class="acks-extras-markets-offer {{#if active}}active{{/if}}" data-good="{{key}}">
         <div class="acks-extras-markets-offer-main">
-          <div><strong>{{label}}</strong>{{#if tier}} <span class="acks-extras-markets-offer-tag">{{tier}}</span>{{/if}}{{#if container}} <span class="hint">{{container}}</span>{{/if}}</div>
+          <div>{{> "modules/acks-extras/templates/lib/glyph.hbs" glyph}} <strong>{{label}}</strong>{{#if tier}} <span class="acks-extras-markets-offer-tag">{{tier}}</span>{{/if}}{{#if container}} <span class="hint">{{container}}</span>{{/if}}</div>
           <div class="acks-extras-markets-offer-facts">
             <span{{#if baseTip}} data-tooltip-text="{{baseTip}}"{{/if}}>{{localize "ACKS-MARKETS.ventures.desk.base"}} <span class="acks-nums">{{base}}</span></span>
             {{#if price}}<span data-tooltip="ACKS-MARKETS.ventures.desk.priceTip">{{localize "ACKS-MARKETS.ventures.desk.price"}} <strong class="acks-nums">{{price}}</strong></span>{{/if}}
@@ -156,7 +156,7 @@
         <tbody>
           {{#each desk.demand}}
           <tr>
-            <td>{{label}}</td>
+            <td>{{> "modules/acks-extras/templates/lib/glyph.hbs" glyph}} {{label}}</td>
             {{#if @root.isGM}}
             <td class="acks-extras-markets-demand-set">
               <button type="button" class="acks-location-btn" data-action="stepDemand" data-category="{{key}}" data-delta="-1" aria-label="{{lowerAria}}"><i class="fas fa-minus" inert></i></button>

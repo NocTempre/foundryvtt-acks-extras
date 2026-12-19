@@ -17,6 +17,7 @@ import { buyQuote } from "../engine/trade.mjs";
 import { bindStockBar, stockBar } from "./magic-stock-bar.mjs";
 import { refreshShopItems } from "./shop-item.mjs";
 import { toGp } from "../rules/pricing.mjs";
+import { shelfGlyph } from "../glyphs.mjs";
 import { SHELVES, MAGIC_SHELF, groupsOf, outOfStock, shelfOf } from "../rules/shelves.mjs";
 
 const loc = makeLoc(LANG);
@@ -144,10 +145,12 @@ export function prepareShop(sheet, context) {
     scarce: buyer ? unaskedCount(rows) : 0,
     asking: Boolean(sheet._askingScarce),
     view,
+    allGlyph: shelfGlyph(""),
     shelves: SHELVES.filter((shelf) => held.has(shelf)).map((shelf) => ({
       shelf,
       label: shelfLabel(shelf),
-      groups: groupsOf(shelf).filter((group) => held.has(`${shelf}.${group}`)).map((group) => ({ shelf, group, label: groupLabel(shelf, group) })),
+      glyph: shelfGlyph(shelf),
+      groups: groupsOf(shelf).filter((group) => held.has(`${shelf}.${group}`)).map((group) => ({ shelf, group, label: groupLabel(shelf, group), glyph: shelfGlyph(shelf, group) })),
     })),
     sorts: SORTS.map((value) => ({ value, label: loc(`shop.sort.${value}`), selected: value === view.sort })),
   };

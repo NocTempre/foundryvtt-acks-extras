@@ -66,6 +66,8 @@ import { associateLabels } from "./a11y.mjs";
 import { hideEditorSecrets, keepHiddenSecrets } from "./secrets.mjs";
 import { watchWindowTitle } from "./window-title.mjs";
 import { installWindowResize } from "./window-resize.mjs";
+import { installGlyphs } from "./glyph.mjs";
+import { installCompactTabs } from "./compact-tabs.mjs";
 import { installAmbientDaylightField } from "./ambient-daylight.mjs";
 import { installHelpLinks } from "./help-links.mjs";
 import { installPlayersOnlyTiles } from "./players-only-tile.mjs";
@@ -875,7 +877,7 @@ Hooks.once("init", () => {
   // station chip, the coin-order block and the sheet frame's partials, which
   // other sheets include as partials by path.
   foundry.applications.handlebars
-    .loadTemplates([FOLLOWER_CARD_TEMPLATE, `modules/${MODULE_ID}/templates/lib/station-chip.hbs`, COIN_ORDER_TEMPLATE, BUCKET_ROW_TEMPLATE, BUCKET_TEMPLATE, `modules/${MODULE_ID}/templates/lib/item-reach-strip.hbs`, `modules/${MODULE_ID}/templates/lib/item-run-row.hbs`, `modules/${MODULE_ID}/templates/lib/gear-effect-rows.hbs`, `modules/${MODULE_ID}/templates/lib/disguise-section.hbs`, ...FRAME_TEMPLATES])
+    .loadTemplates([FOLLOWER_CARD_TEMPLATE, `modules/${MODULE_ID}/templates/lib/station-chip.hbs`, `modules/${MODULE_ID}/templates/lib/glyph.hbs`, COIN_ORDER_TEMPLATE, BUCKET_ROW_TEMPLATE, BUCKET_TEMPLATE, `modules/${MODULE_ID}/templates/lib/item-reach-strip.hbs`, `modules/${MODULE_ID}/templates/lib/item-run-row.hbs`, `modules/${MODULE_ID}/templates/lib/gear-effect-rows.hbs`, `modules/${MODULE_ID}/templates/lib/disguise-section.hbs`, ...FRAME_TEMPLATES])
     .catch((error) => console.warn(`${MODULE_ID} | lib template preload skipped`, error));
 
   // The Surprise Matrix's results on one card (patches/surprise-card.mjs; docs/lib/DECISIONS.md,
@@ -1131,6 +1133,9 @@ Hooks.once("init", () => {
     default: "full",
     onChange: () => applyLook(),
   });
+
+  installGlyphs();
+  installCompactTabs();
 
   console.log(`${MODULE_ID} | primitives ready (apiVersion ${api.apiVersion}).`);
 });

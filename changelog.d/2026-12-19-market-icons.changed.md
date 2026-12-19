@@ -1,0 +1,1 @@
+- **Icons in the market:** every shelf in a place's Trade tab, and every trade good in its Ventures tab, has an icon. They come from the Game-icons.net module where it is on, and from Foundry's own set where it is not.

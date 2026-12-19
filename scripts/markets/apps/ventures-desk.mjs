@@ -16,6 +16,7 @@ import { merchandiseFor } from "../engine/merchandise.mjs";
 import { partyOf } from "../engine/parties.mjs";
 import { marketMonthStart } from "../engine/trade.mjs";
 import { loadsHeld, ventureVehicles } from "../engine/ventures.mjs";
+import { goodGlyph } from "../glyphs.mjs";
 import { inVenture, ventureKey } from "../rules/arbitrage.mjs";
 import { canHaggle, haggledCp, haggleOf } from "../rules/haggle.mjs";
 import { stayOwed } from "../rules/stay.mjs";
@@ -171,6 +172,7 @@ function goodRow({ key: category, label }, market) {
   return {
     key: category,
     label,
+    glyph: goodGlyph(category),
     ...bookShown(merch),
     price: shownCp === null ? "" : loc("ventures.desk.perStone", { gp: gpLabel(shownCp / CP_PER_GP) }),
     demand: demand?.modifier ?? DASH,
@@ -214,6 +216,7 @@ function demandRow({ key, label }, { demandRows, isGM }) {
   return {
     key,
     label,
+    glyph: goodGlyph(key),
     modifier: row?.modifier ?? DASH,
     value: row ? Number(row.modifier.replace("−", "-")) : "",
     tip: demandTip(row, isGM),

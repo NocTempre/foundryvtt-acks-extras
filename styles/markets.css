@@ -115,7 +115,7 @@
 
 .acks-extras-markets-shop .acks-extras-markets-shop-shelf {
   display: flex;
-  justify-content: space-between;
+  align-items: center;
   gap: 0.5em;
   width: 100%;
   height: auto;
@@ -127,6 +127,10 @@
   font: inherit;
   text-align: start;
   white-space: normal;
+}
+
+.acks-extras-markets-shop .acks-extras-markets-shop-shelf > [data-shop-count] {
+  margin-inline-start: auto;
 }
 
 .acks-extras-markets-shop .acks-extras-markets-shop-shelf:hover {

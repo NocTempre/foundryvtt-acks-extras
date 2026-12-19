@@ -644,6 +644,8 @@
   "ACKS-LIB.uiPreset.prompt.apply": "Apply",
   "ACKS-LIB.uiPreset.prompt.keep": "Keep as is, don't ask again",
   "ACKS-LIB.uiPreset.applied": "World defaults set: {preset}.",
+  "ACKS-LIB.settings.compactTabs.name": "Compact tabs",
+  "ACKS-LIB.settings.compactTabs.hint": "Draw the tabs of this module's windows as icons. The open tab keeps its name, and the others show theirs when you hover over them. Per player.",
   "ACKS-LIB.settings.sheetStyle.name": "ACKS styling on system sheets",
   "ACKS-LIB.settings.sheetStyle.hint": "How much of the ACKS look the system's own sheets and dialogs take. Full dress restyles the furniture too — banners, tabs and write-in fields — and widens the character sheet to fit it. Palette only keeps the system's own layout and spacing, and changes nothing but the colours. Both follow Foundry's colour scheme. Ignored under System style. Per player.",
   "ACKS-LIB.settings.sheetStyle.full": "Full dress",

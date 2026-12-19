@@ -5636,3 +5636,21 @@ The owner, 2026-12-17: "design once, apply broadly" and "It's in the one line re
 - **A rewrite under a replaced column set deletes the old key.** The rows an import rewrites where `planColumns` replaced the column set are updated with the row's stale keys unset; a row left as it stands keeps its old key, read by nothing.
 
 **Cost.** A hand write needs the compendium's permission where `setOverride` needed `SETTINGS_MODIFY`; a world with nothing imported creates the rules pack on the first keep. A deleted imported row is not seen as an edit.
+
+## 2026-12-19 — Compact tabs are a player's choice, and a tab with no icon takes one there only
+
+The owner: "Do an icon pass (from games-icons module) for tabs to offer a more
+compact option", then, of the tabs' icons, "wait that already exists, so just
+the compact option is needed", and "icons for the market filters though", "and
+trade goods".
+
+**Ruled.** A client setting, off by default, hides the name of every tab but
+the open one. The name stays in the hover label and for assistive technology,
+and a count above zero stays beside the icon. A tab that has an icon keeps it. Five sheets
+draw tabs with none; those tabs take one from a map in lib, shown only while
+compact, so the full row looks as it did. Example: the character sheet's Magic
+tab is a word in the full row and an icon in the compact one.
+
+**Rejected.** Redrawing the tabs that have icons from the game-icons module:
+the owner said those exist. Hiding the open tab's name too: a row of icons
+alone does not say which page is open.
