@@ -88,7 +88,7 @@
       {{/if}}
       <div class="form-fields">
         <input type="text" name="{{x}}.selections" value="{{selectionsCSV}}"
-               placeholder="{{localize 'ACKS-ABILITIES.mech.selectionsPlaceholder'}}">
+               placeholder="{{localize 'ACKS-ABILITIES.mech.selectionsPlaceholder'}}" aria-label="{{localize 'ACKS-ABILITIES.mech.selectionsLine'}}">
       </div>
       <p class="hint">{{#if selectionOptions.length}}{{localize "ACKS-ABILITIES.mech.selectionsBoxHint"}} {{/if}}{{localize "ACKS-ABILITIES.mech.selectionsHint"}}{{#if weaponPicks}} {{localize "ACKS-ABILITIES.mech.selectionsWeaponHint"}}{{/if}}</p>
     </div>

@@ -213,8 +213,8 @@
         </div>
         {{#each steps as |step i|}}
         <div class="acks-abilities-step">
-          <input type="number" step="1" name="target.breakpoints.{{i}}.atLevel" value="{{step.atLevel}}">
-          <input type="number" step="any" name="target.breakpoints.{{i}}.value" value="{{step.value}}">
+          <input type="number" step="1" name="target.breakpoints.{{i}}.atLevel" aria-label="{{localize 'ACKS-ABILITIES.roll.table.atLabel'}}" value="{{step.atLevel}}">
+          <input type="number" step="any" name="target.breakpoints.{{i}}.value" aria-label="{{localize 'ACKS-ABILITIES.roll.table.valueLabel'}}" value="{{step.value}}">
           <select name="target.breakpoints.{{i}}.outcome">
             {{selectOptions @root.choices.outcome selected=step.outcome blank=(localize "ACKS-ABILITIES.roll.table.outcomeThrow")}}
           </select>
