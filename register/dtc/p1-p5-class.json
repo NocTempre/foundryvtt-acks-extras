@@ -236,7 +236,7 @@
             { "name": [83, 123], "ref": "def.equip.belt" },
             { "name": [125, 157] },
             { "name": [159, 174], "ref": "def.equip.pouchPurse" },
-            { "name": [176, 189], "ref": "def.priced.quill-writing" },
+            { "name": [176, 189], "ref": "def.equip.quill" },
             { "name": [191, 194], "ref": "def.equip.ink" },
             { "name": [196, 219], "cost": [214, 216] },
             { "name": [221, 242] }
@@ -334,7 +334,7 @@
             { "name": [150, 158], "ref": "def.equip.rope50" },
             { "name": [160, 175], "ref": "def.equip.ironSpikes" },
             { "name": [177, 189], "ref": "def.equip.hammerSmall" },
-            { "name": [191, 202], "ref": "def.priced.torches-6" },
+            { "name": [191, 202], "ref": "def.equip.torch", "qty": [200, 201] },
             { "name": [204, 213], "ref": "def.equip.tinderbox" },
             { "name": [215, 224], "ref": "def.equip.waterskinWineskin" }
           ],

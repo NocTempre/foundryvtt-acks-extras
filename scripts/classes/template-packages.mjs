@@ -43,7 +43,7 @@ import { MODULE_ID, LANG_PREFIX, FLAG_TEMPLATE_PART, FLAG_TEMPLATE_ROLES } from 
 import { findByRef, refName, refsReady, templatePartOf as partOf } from "./registry.mjs";
 import { rankedCopies, refOf } from "./grants.mjs";
 import { ITEM_TYPE, SELECTION_VOCAB_SET, nameVariants, singularsOf } from "../lib/vocab.mjs";
-import { libraryItems, libraryDocs, libraryPacks, loadLibrary, loadIds, cookbookId, isLibraryPack, lineOfPack, openPacks } from "../lib/library.mjs";
+import { libraryItems, libraryDocs, libraryPacks, loadLibrary, loadIds, cookbookId, pickCarrier, isLibraryPack, lineOfPack, openPacks } from "../lib/library.mjs";
 import { ensureLibraryPack, ensureFolderIn } from "../lib/library-target.mjs";
 import { equipmentClass, isUnidentifiedWeapon } from "../equipment/profiles.mjs";
 import { isOffer } from "./pending-choices.mjs";
@@ -206,7 +206,7 @@ const GEAR_TYPES = [ITEM_TYPE.weapon, ITEM_TYPE.armor, ITEM_TYPE.item];
 
 /** Index fields every pack lookup needs: the type, the importer's stamp, and
  *  this module's own part stamp, so a row says whether it is a part or an import. */
-const INDEX_FIELDS = ["type", `flags.${MODULE_ID}.cookbook.id`, `flags.${MODULE_ID}.${TEMPLATE_PART}`];
+const INDEX_FIELDS = ["type", `flags.${MODULE_ID}.cookbook.id`, `flags.${MODULE_ID}.cookbook.merged`, `flags.${MODULE_ID}.${TEMPLATE_PART}`];
 
 /** One pack's index, or null when it cannot be read (never fatal). */
 async function packIndex(pack) {
@@ -243,7 +243,7 @@ async function importPacks() {
 async function findInPacks({ ref = "", name = "", types = [] }) {
   const wanted = fold(name);
   for (const { pack, rows } of await importPacks()) {
-    let row = ref ? rows.find((r) => cookbookId(r) === ref) : null;
+    let row = pickCarrier(rows, ref);
     if (!row && wanted) {
       row = rows.find((r) => (!types.length || types.includes(r.type)) && fold(r.name) === wanted);
     }
@@ -319,7 +319,7 @@ export async function resolveBaseDoc(entry) {
   for (const { pack, rows } of await importPacks()) {
     // The same exclusion `resolveBase` applies: a part is never a base.
     const imports = rows.filter((r) => !partOf(r));
-    let row = entry.ref ? imports.find((r) => cookbookId(r) === entry.ref) : null;
+    let row = pickCarrier(imports, entry.ref);
     if (!row) row = imports.find((r) => GEAR_TYPES.includes(r.type) && plainNameMatch(templateItemName(entry), r.name));
     if (!row) continue;
     const doc = await pack.getDocument(row._id).catch(() => null);

@@ -6310,7 +6310,8 @@
                 "name": [
                   150,
                   167
-                ]
+                ],
+                "ref": "def.equip.rope50"
               },
               {
                 "name": [
@@ -6485,7 +6486,8 @@
                 "name": [
                   223,
                   242
-                ]
+                ],
+                "ref": "def.equip.stakesAndMallet"
               },
               {
                 "name": [
@@ -6771,6 +6773,7 @@
                   177,
                   194
                 ],
+                "ref": "def.equip.sackSmall",
                 "qty": [
                   177,
                   178
@@ -6965,6 +6968,7 @@
                   203,
                   225
                 ],
+                "ref": "def.equip.sackSmall",
                 "qty": [
                   203,
                   204
@@ -9068,7 +9072,8 @@
                 "name": [
                   117,
                   137
-                ]
+                ],
+                "ref": "def.priced.craftsman-s-tools-any"
               },
               {
                 "name": [
@@ -9188,6 +9193,7 @@
                   161,
                   176
                 ],
+                "ref": "def.equip.commonOil",
                 "qty": [
                   161,
                   162
@@ -9293,6 +9299,7 @@
                   162,
                   177
                 ],
+                "ref": "def.equip.commonOil",
                 "qty": [
                   162,
                   163
@@ -9567,6 +9574,7 @@
                   157,
                   172
                 ],
+                "ref": "def.equip.commonOil",
                 "qty": [
                   157,
                   158
@@ -13421,7 +13429,8 @@
                 "name": [
                   157,
                   175
-                ]
+                ],
+                "ref": "def.priced.craftsman-s-tools-any"
               },
               {
                 "name": [
@@ -13555,7 +13564,8 @@
                 "name": [
                   165,
                   184
-                ]
+                ],
+                "ref": "def.priced.craftsman-s-tools-any"
               },
               {
                 "name": [
@@ -13706,7 +13716,8 @@
                 "name": [
                   178,
                   198
-                ]
+                ],
+                "ref": "def.priced.craftsman-s-tools-any"
               },
               {
                 "name": [
@@ -13868,7 +13879,8 @@
                 "name": [
                   189,
                   209
-                ]
+                ],
+                "ref": "def.priced.craftsman-s-tools-any"
               },
               {
                 "name": [
@@ -14011,7 +14023,8 @@
                 "name": [
                   187,
                   204
-                ]
+                ],
+                "ref": "def.priced.craftsman-s-tools-any"
               },
               {
                 "name": [
@@ -15737,6 +15750,7 @@
                   45,
                   76
                 ],
+                "ref": "def.equip.musicalInstrument",
                 "cost": [
                   65,
                   67
@@ -17337,7 +17351,8 @@
                 "name": [
                   154,
                   181
-                ]
+                ],
+                "ref": "def.priced.craftsman-s-tools-any"
               },
               {
                 "name": [
@@ -17448,7 +17463,8 @@
                 "name": [
                   173,
                   190
-                ]
+                ],
+                "ref": "def.priced.craftsman-s-tools-any"
               },
               {
                 "name": [
@@ -17624,7 +17640,8 @@
                 "name": [
                   212,
                   229
-                ]
+                ],
+                "ref": "def.priced.craftsman-s-tools-any"
               },
               {
                 "name": [
@@ -17754,13 +17771,15 @@
                 "name": [
                   192,
                   210
-                ]
+                ],
+                "ref": "def.priced.craftsman-s-tools-any"
               },
               {
                 "name": [
                   212,
                   229
-                ]
+                ],
+                "ref": "def.priced.craftsman-s-tools-any"
               },
               {
                 "name": [
@@ -17884,13 +17903,15 @@
                 "name": [
                   176,
                   194
-                ]
+                ],
+                "ref": "def.priced.craftsman-s-tools-any"
               },
               {
                 "name": [
                   196,
                   213
-                ]
+                ],
+                "ref": "def.priced.craftsman-s-tools-any"
               },
               {
                 "name": [
@@ -17979,23 +18000,13 @@
               {
                 "name": [
                   93,
-                  100
+                  119
                 ],
+                "ref": "def.weapon.case20Bolts",
                 "qty": [
                   93,
                   94
                 ]
-              },
-              {
-                "name": [
-                  106,
-                  119
-                ],
-                "qty": [
-                  106,
-                  108
-                ],
-                "carriedIn": true
               },
               {
                 "name": [
@@ -18050,13 +18061,15 @@
                 "name": [
                   227,
                   244
-                ]
+                ],
+                "ref": "def.priced.craftsman-s-tools-any"
               },
               {
                 "name": [
                   246,
                   265
-                ]
+                ],
+                "ref": "def.priced.craftsman-s-tools-any"
               },
               {
                 "name": [
@@ -18106,12 +18119,7 @@
                 "ref": "def.equip.waterskinWineskin"
               }
             ],
-            "skip": [
-              [
-                101,
-                105
-              ]
-            ]
+            "skip": []
           },
           {
             "items": [
@@ -18168,7 +18176,8 @@
                 "name": [
                   97,
                   124
-                ]
+                ],
+                "ref": "def.armor.chainMailArmor"
               },
               {
                 "name": [
@@ -18209,7 +18218,8 @@
                 "name": [
                   205,
                   220
-                ]
+                ],
+                "ref": "def.priced.craftsman-s-tools-any"
               },
               {
                 "name": [
@@ -18222,7 +18232,8 @@
                 "name": [
                   231,
                   248
-                ]
+                ],
+                "ref": "def.priced.craftsman-s-tools-any"
               },
               {
                 "name": [
@@ -18275,13 +18286,15 @@
                 "name": [
                   329,
                   346
-                ]
+                ],
+                "ref": "def.priced.craftsman-s-tools-any"
               },
               {
                 "name": [
                   348,
                   361
                 ],
+                "ref": "def.equip.rationsIron",
                 "qty": [
                   348,
                   349
@@ -18361,13 +18374,15 @@
                 "name": [
                   151,
                   166
-                ]
+                ],
+                "ref": "def.priced.craftsman-s-tools-any"
               },
               {
                 "name": [
                   168,
                   185
-                ]
+                ],
+                "ref": "def.priced.craftsman-s-tools-any"
               },
               {
                 "name": [
@@ -22770,7 +22785,8 @@
                 "name": [
                   224,
                   237
-                ]
+                ],
+                "ref": "def.priced.saddle-and-tack-riding"
               },
               {
                 "name": [
@@ -24069,20 +24085,13 @@
               {
                 "name": [
                   10,
-                  14
-                ]
-              },
-              {
-                "name": [
-                  20,
                   27
                 ],
                 "ref": "def.weapon.case20Bolts",
                 "qty": [
                   20,
                   22
-                ],
-                "carriedIn": true
+                ]
               },
               {
                 "name": [
@@ -24149,6 +24158,7 @@
                   145,
                   160
                 ],
+                "ref": "def.equip.commonOil",
                 "qty": [
                   145,
                   146
@@ -24189,12 +24199,7 @@
                 215
               ]
             },
-            "skip": [
-              [
-                15,
-                19
-              ]
-            ]
+            "skip": []
           },
           {
             "items": [
@@ -24208,20 +24213,13 @@
               {
                 "name": [
                   10,
-                  14
-                ]
-              },
-              {
-                "name": [
-                  20,
                   27
                 ],
                 "ref": "def.weapon.case20Bolts",
                 "qty": [
                   20,
                   22
-                ],
-                "carriedIn": true
+                ]
               },
               {
                 "name": [
@@ -24332,12 +24330,7 @@
                 224
               ]
             },
-            "skip": [
-              [
-                15,
-                19
-              ]
-            ]
+            "skip": []
           },
           {
             "items": [
@@ -32395,7 +32388,8 @@
                 "name": [
                   83,
                   123
-                ]
+                ],
+                "ref": "def.equip.belt"
               },
               {
                 "name": [
@@ -32415,7 +32409,7 @@
                   176,
                   189
                 ],
-                "ref": "def.priced.quill-writing"
+                "ref": "def.equip.quill"
               },
               {
                 "name": [
@@ -32647,6 +32641,7 @@
                   141,
                   175
                 ],
+                "ref": "def.equip.rationsStandard",
                 "qty": [
                   141,
                   142
@@ -32768,7 +32763,8 @@
                 "name": [
                   147,
                   158
-                ]
+                ],
+                "ref": "def.equip.oil"
               },
               {
                 "name": [
@@ -32819,6 +32815,11 @@
                 "name": [
                   10,
                   26
+                ],
+                "ref": "def.weapon.case20Bolts",
+                "qty": [
+                  18,
+                  20
                 ]
               },
               {
@@ -32917,6 +32918,11 @@
                 "name": [
                   10,
                   26
+                ],
+                "ref": "def.weapon.case20Bolts",
+                "qty": [
+                  18,
+                  20
                 ]
               },
               {
@@ -33001,7 +33007,11 @@
                   191,
                   202
                 ],
-                "ref": "def.priced.torches-6"
+                "ref": "def.equip.torch",
+                "qty": [
+                  200,
+                  201
+                ]
               },
               {
                 "name": [
@@ -33042,6 +33052,11 @@
                 "name": [
                   10,
                   26
+                ],
+                "ref": "def.weapon.case20Bolts",
+                "qty": [
+                  18,
+                  20
                 ]
               },
               {
@@ -44476,7 +44491,8 @@
                 "name": [
                   119,
                   154
-                ]
+                ],
+                "ref": "def.equip.oil"
               },
               {
                 "name": [
@@ -45958,7 +45974,8 @@
                 "name": [
                   94,
                   108
-                ]
+                ],
+                "ref": "def.equip.belt"
               },
               {
                 "name": [
@@ -48022,7 +48039,8 @@
                 "name": [
                   124,
                   134
-                ]
+                ],
+                "ref": "def.equip.belt"
               },
               {
                 "name": [
@@ -54237,7 +54255,8 @@
                 "name": [
                   86,
                   101
-                ]
+                ],
+                "ref": "def.equip.belt"
               },
               {
                 "name": [
@@ -58789,7 +58808,8 @@
                 "name": [
                   161,
                   196
-                ]
+                ],
+                "ref": "def.equip.oil"
               },
               {
                 "name": [
@@ -60309,7 +60329,8 @@
                 "name": [
                   65,
                   74
-                ]
+                ],
+                "ref": "def.equip.musicalInstrument"
               },
               {
                 "name": [
@@ -60375,7 +60396,8 @@
                 "name": [
                   74,
                   91
-                ]
+                ],
+                "ref": "def.equip.belt"
               },
               {
                 "name": [
@@ -60646,7 +60668,8 @@
                 "name": [
                   167,
                   171
-                ]
+                ],
+                "ref": "def.equip.musicalInstrument"
               },
               {
                 "name": [
@@ -62376,7 +62399,8 @@
                 "name": [
                   109,
                   119
-                ]
+                ],
+                "ref": "def.equip.belt"
               },
               {
                 "name": [
@@ -65952,7 +65976,8 @@
                 "name": [
                   106,
                   115
-                ]
+                ],
+                "ref": "def.equip.belt"
               },
               {
                 "name": [
@@ -72166,7 +72191,8 @@
                 "name": [
                   125,
                   143
-                ]
+                ],
+                "ref": "def.priced.dress-crafter-freeholder"
               },
               {
                 "name": [
@@ -72325,7 +72351,8 @@
                 "name": [
                   167,
                   188
-                ]
+                ],
+                "ref": "def.priced.dress-crafter-freeholder"
               },
               {
                 "name": [
@@ -73114,7 +73141,8 @@
                 "name": [
                   164,
                   184
-                ]
+                ],
+                "ref": "def.priced.dress-crafter-freeholder"
               },
               {
                 "name": [

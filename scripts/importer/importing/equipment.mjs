@@ -962,7 +962,8 @@ export async function importPricedGear(folderId, { repair = null } = {}) {
     for (const row of rows) {
       const id = pricedId(row.name);
       const held = await importedItem(id);
-      if (!held) continue;
+      // An entry's item that answers for the row is the entry's to rewrite.
+      if (held?.getFlag(MODULE_ID, "cookbook")?.id !== id) continue;
       await rewriteRow(held, () => pricedDoc(row, id, citeOf(row)), REPAIR.priced, repair);
       // A row that declares no place to be worn is annotated; one that declares any — a Judge's, or Annotate's — keeps it.
       if (!declaresSlots(held)) await annotatePriced(held);
@@ -978,30 +979,34 @@ export async function importPricedGear(folderId, { repair = null } = {}) {
   // the price page, and a later import of the entry takes that item over
   // (`claimPriceRow`).
   const rowKeys = rows.map((r) => priceKey(r.name));
-  const claimed = new Set();
+  /** Each claimed row key with the item that claims it, null where its entry has made none yet. @type {Map<string, Item.Implementation | null>} */
+  const claimed = new Map();
   for (const id of cookbookEquipmentIds()) {
     const found = cookbookEntry(id);
-    if (!found || (!ctx.sessionDocs.has(bookOf(found)) && !(await importedItem(id)))) continue;
+    const made = /** @type {Item.Implementation | null} */ (await importedItem(id));
+    if (!found || (!ctx.sessionDocs.has(bookOf(found)) && !made)) continue;
     const key = priceKey(found.entry?.name);
     if (!key) continue;
     const exact = new Set(rows.filter((r, i) => rowKeys[i] === key).map((r) => fullKey(r.name))).size;
-    if (exact === 1) claimed.add(key);
+    if (exact === 1) claimed.set(key, made ?? claimed.get(key) ?? null);
     else if (exact > 1) continue;
     else {
       const ext = new Set(rowKeys.filter((rk, i) => rowExtends(rows[i].name, key)));
-      if (ext.size === 1) claimed.add([...ext][0]);
+      if (ext.size === 1) claimed.set([...ext][0], claimed.get([...ext][0]) ?? made ?? null);
     }
   }
 
   // And whatever the library already holds, under either spelling: the loop
   // above knows only the declared entries, not what the tables mint at run time.
   // See docs/importer/DECISIONS.md, "One name has many printed forms, and the rule lives in lib".
+  /** @type {Map<string, Item.Implementation[]>} */
   const library = new Map();
-  for (const doc of await importedDocs("Item")) for (const k of nameKeys(doc.name)) library.set(k, [...(library.get(k) ?? []), doc]);
+  for (const doc of /** @type {Item.Implementation[]} */ (await importedDocs("Item"))) for (const k of nameKeys(doc.name)) library.set(k, [...(library.get(k) ?? []), doc]);
   const otherThing = (doc, row) =>
     pricedApart(cookbookEntry(doc.getFlag(MODULE_ID, "cookbook")?.id), doc.system?.cost, unitCost(row.cost, row.count ?? 1));
   rows.forEach((row, i) => {
-    if ([...nameKeys(row.name)].some((k) => (library.get(k) ?? []).some((doc) => !otherThing(doc, row)))) claimed.add(rowKeys[i]);
+    const held = [...nameKeys(row.name)].flatMap((k) => library.get(k) ?? []).find((doc) => !otherThing(doc, row));
+    if (held) claimed.set(rowKeys[i], claimed.get(rowKeys[i]) ?? held);
   });
 
   // Their own shelf under Equipment: a row's group is a register fact about a
@@ -1015,7 +1020,11 @@ export async function importPricedGear(folderId, { repair = null } = {}) {
     const id = pricedId(row.name);
     // Claiming asks the lookup key, which drops the parenthetical; deduping asks
     // the id, which keeps it.
-    if (!key || claimed.has(key) || seen.has(id)) continue;
+    if (!key || seen.has(id)) continue;
+    if (claimed.has(key)) {
+      await answerForRow(claimed.get(key), id);
+      continue;
+    }
     seen.add(id);
     if (await importedItem(id)) continue;
     const item = rememberImported(id, await createDoc(Item, { ...pricedDoc(row, id, citeOf(row)), folder }));
@@ -1023,6 +1032,21 @@ export async function importPricedGear(folderId, { repair = null } = {}) {
     created++;
   }
   return { rows: rows.length, created };
+}
+
+/**
+ * Have the item that claims a price row answer for the row's id too, as a merged
+ * printing does, so a kit that names the row finds it. Nothing is written where
+ * some item answers already.
+ * @param {Item.Implementation | null | undefined} item
+ * @param {string} id the row's `pricedId`
+ * @returns {Promise<void>}
+ */
+async function answerForRow(item, id) {
+  if (!item || (await importedItem(id))) return;
+  const merged = /** @type {string[]} */ (item.getFlag(MODULE_ID, "cookbook")?.merged ?? []);
+  await item.update({ [`flags.${MODULE_ID}.cookbook.merged`]: [...merged, id] });
+  rememberImported(id, item);
 }
 
 /**

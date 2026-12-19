@@ -491,10 +491,10 @@ export const libraryActors = () => libraryDocs("Actor");
 export function pickCarrier(docs, id, { original = false, prefer = null } = {}) {
   if (!id) return null;
   /** @type {(d: Doc) => boolean} */
-  const carries = (d) =>
-    cookbookId(d) === id
-    && !moduleFlags(d)?.["templatePart"]
-    && !(original && isWorldCopy(d));
+  const eligible = (d) => !moduleFlags(d)?.["templatePart"] && !(original && isWorldCopy(d));
+  const own = docs.some((d) => cookbookId(d) === id && eligible(d));
+  /** @type {(d: Doc) => boolean} */
+  const carries = (d) => (own ? cookbookId(d) === id : absorbed(d, id)) && eligible(d);
   if (typeof prefer !== "function") return docs.find(carries) ?? null;
   /** @type {Doc | null} */
   let first = null;
@@ -505,6 +505,18 @@ export function pickCarrier(docs, id, { original = false, prefer = null } = {}) 
   }
   return first;
 }
+
+/**
+ * Whether the importer merged this id's entry into the document, which then answers for it where no document carries the id.
+ *
+ * @param {LibraryDoc} doc
+ * @param {string} id
+ * @returns {boolean}
+ */
+const absorbed = (doc, id) => {
+  const merged = stampOf(doc)?.["merged"];
+  return Array.isArray(merged) && merged.includes(id);
+};
 
 /** The path of the importer's stamp in an index row's flags. */
 const STAMP_PATH = `flags.${MODULE_ID}.cookbook.id`;
@@ -526,12 +538,12 @@ const declaresStamp = (type) => indexFieldsOf(type)?.includes(STAMP_PATH) === tr
 const indexFieldsOf = (type) => /** @type {Record<string, ReadonlyArray<string> | undefined>} */ (LIBRARY_INDEX_FIELDS)[type];
 
 /**
- * The test for a stamp's definition on a row: its id, and not a class-template part, which a reader never takes.
+ * The test for a stamp's definition on a row: its id or one merged into it, and not a class-template part, which a reader never takes.
  *
  * @param {string} id
  * @returns {(row: LibraryDoc) => boolean}
  */
-const stampMatch = (id) => (row) => cookbookId(row) === id && !moduleFlags(row)?.["templatePart"];
+const stampMatch = (id) => (row) => (cookbookId(row) === id || absorbed(row, id)) && !moduleFlags(row)?.["templatePart"];
 
 /**
  * The library document carrying this importer cookbook id (`pickCarrier`), or

@@ -22,7 +22,7 @@ import {
   ITEM_TYPE,
 } from "../lib/vocab.mjs";
 import { CLASS_TYPE, RACE_TYPE, FLAG_CLASSES, FLAG_TEMPLATE_PART, MODULE_ID, ACKS1_SETTING, ACKS1_EDITIONS } from "./constants.mjs";
-import { libraryHeld, libraryPacks, libraryDocsWhere, libraryRows, loadIds, redrawOnRead, redrawOpen, cookbookId, cookbookRow, byCookbookIdAsync } from "../lib/library.mjs";
+import { libraryHeld, libraryPacks, libraryDocsWhere, libraryRows, loadIds, redrawOnRead, redrawOpen, cookbookRow, byCookbookId, byCookbookIdAsync } from "../lib/library.mjs";
 import { sourceBookOf, sourcePageOf } from "../lib/source-stamp.mjs";
 import { skillLadderRungs } from "../abilities/skill-ladders.mjs";
 
@@ -425,7 +425,7 @@ export function findByRef(ref, redraw = redrawClassReaders) {
     }
     return doc ?? null;
   }
-  return libraryHeld("Item", (row) => cookbookId(row) === ref && !templatePartOf(row), { redraw })[0] ?? null;
+  return byCookbookId("Item", ref, { redraw });
 }
 
 /**
