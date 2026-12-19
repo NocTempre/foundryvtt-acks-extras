@@ -5,19 +5,21 @@
  * the control shows, `code` is typed, and a picture indented under a step is
  * the window as that step leaves it. `walkGuide` (guide.mjs) does what they say.
  */
-/** @typedef {{ does: string, what: string, where: string }} Act `what` the sentence names or types, and the field it is `where` one is named */
+/** @typedef {{ does: string, what: string, where: string, on: string }} Act `what` the sentence names or types, the field it is `where` one is named, and the row it is `on` */
 /** @typedef {{ n: number, text: string, shots: string[], acts: Act[], unread: string[] }} Step `unread` its sentences in no form */
 
 /** @type {Record<string, RegExp>} Each sentence a step may hold, by what it does. */
 const FORMS = {
   sidebar: /^Open the \*\*(?<what>[^*]+)\*\* sidebar tab\.$/u,
   tab: /^Open the \*\*(?<what>[^*]+)\*\* tab\.$/u,
-  press: /^Press \*\*(?<what>[^*]+)\*\*\.$/u,
+  press: /^Press \*\*(?<what>[^*]+)\*\*(?: on \*\*(?<on>[^*]+)\*\*)?\.$/u,
   pick: /^Pick \*\*(?<what>[^*]+)\*\* under \*\*(?<where>[^*]+)\*\*\.$/u,
   type: /^Type `(?<what>[^`]+)` under \*\*(?<where>[^*]+)\*\*\.$/u,
   enter: /^Type `(?<what>[^`]+)`\.$/u,
-  tick: /^Tick \*\*(?<what>[^*]+)\*\*\.$/u,
-  drag: /^Drag \*\*(?<what>[^*]+)\*\* from the sidebar onto the window\.$/u,
+  tick: /^Tick \*\*(?<what>[^*]+)\*\*(?: on \*\*(?<on>[^*]+)\*\*)?\.$/u,
+  untick: /^Untick \*\*(?<what>[^*]+)\*\*(?: on \*\*(?<on>[^*]+)\*\*)?\.$/u,
+  drag: /^Drag \*\*(?<what>[^*]+)\*\* from the sidebar onto (?:the window|\*\*(?<on>[^*]+)\*\*)\.$/u,
+  menu: /^Right-click \*\*(?<what>[^*]+)\*\*(?: in the (?<where>sidebar))?\.$/u,
   see: /^You see \*\*(?<what>[^*]+)\*\*\.$/u,
   chat: /^The chat shows \*\*(?<what>[^*]+)\*\*\.$/u,
 };
@@ -29,8 +31,8 @@ const anchorOf = (heading) => heading.toLowerCase().replaceAll(/[^\p{L}\p{N}\s-]
 function readStep(step) {
   for (const said of step.text.split(/(?<=\.) (?=[A-Z])/u)) {
     const form = Object.entries(FORMS).find(([, re]) => re.test(said));
-    const { what = "", where = "" } = form?.[1].exec(said)?.groups ?? {};
-    if (form) step.acts.push({ does: form[0], what, where });
+    const { what = "", where = "", on = "" } = form?.[1].exec(said)?.groups ?? {};
+    if (form) step.acts.push({ does: form[0], what, where, on });
     else step.unread.push(said);
   }
 }

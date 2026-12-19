@@ -10,8 +10,7 @@ matching proficiency pills.
 
 ## The sheet
 
-Open any **ability** item (Items sidebar, or a character's Abilities tab).
-Beyond core's fields it carries two tabs:
+Beyond core's fields, an **ability** item's sheet carries two tabs:
 
 - **Mechanics** — *Classification* (category, general or class, times taken and
   the **Selections** a proficiency of this category can take), *Imported
@@ -31,13 +30,12 @@ it:
 - **applied** — on the sheet while the character holds the ability;
 - **applied when met** — on the sheet only while its condition holds, such as
   wearing no heavier than a given armour and carrying no more than a given
-  load. Equip heavier armour and the bonus leaves; take it off and it returns;
+  load;
 - **at the roll** — narrower than any sheet field (one kind of foe, one
   activity), so nothing is written;
-- **situational** — the sheet cannot tell when it applies; add it by hand
-  when it does. The row shows when, in your book's own words where the import
-  read them, or as a short label naming the kind of condition (*by method*,
-  *while leading*) with the page to read;
+- **situational** — the sheet cannot tell when it applies. The row shows when, in
+  your book's own words where the import read them, or as a short label with the
+  page to read;
 - **read elsewhere** — reactions, proficiency throws, hirelings and markets
   read it in their own windows;
 - **not applied** — no field to write, or it sets or caps a figure.
@@ -60,66 +58,65 @@ kind of condition and its page, and outcome rows each naming the throw they
 belong to.*
 
 A row marked **unverified** was read by the generic scan rather than by a
-extraction checked against the page. It still applies; check it against your
-book. On the character's Stats tab, hover a modifier's figure to see every
-ability that went into it, which ones are unverified, and which were left out
-and why.
+extraction checked against the page. It still applies. A modifier's tooltip on the
+character's Stats tab names every ability that went into it, which ones are
+unverified, and which were left out and why.
 
 Two copies of one ability count once. Two abilities that grant the same
 capability, or that say they do not stack, give only the larger bonus;
 everything else adds.
 
-**Your own Active Effect wins.** If you give the ability an Active Effect
-that writes the same field (**+ New Effect** under *Effects*, for example key
-`system.ac.mod`, type **Add**), the imported row stands aside, so the bonus is
-never counted twice. Disable your effect and the imported row applies again.
+An Active Effect of your own that writes the same field makes the imported row
+stand aside, so the bonus is never counted twice. Monsters' abilities are not
+applied.
 
-**Quick effects** make that effect for you. On the character's own copy of
-the ability, a modifier row that writes a sheet field has a **Start** button:
-it adds an Active Effect carrying the row's figure for the character's level.
-A situational, conditional or roll-scoped row's effect is created turned off,
-so nothing changes until you turn it on under *Effects* while the
-circumstance holds; an applied row's is created on and takes the row's place.
-The row then shows *effect on*, *effect off*, or *effect stale* after a level
-change, with **Refresh** to rewrite the figure (whether it is on is kept).
+**Armour Training** raises the armour rungs on the character's Stats tab by its
+row's step for each rank. One with no imported step shows no figure and adds
+nothing until it has a Modifies row with Domain *Armor*.
 
-Monsters' abilities are not applied.
+### Add or correct a row
 
-**Correcting a row.** On a GM seat each imported row has a **pencil**, which
-opens it in its own window, and a **trash**, which deletes it after asking;
-**Add a row** under the list puts a new one at the bottom and opens it. Edits
-save as you make them. A player's seat shows the rows without these controls.
-**Repair in place** (the *Reimport One Shelf (GM)* macro in **Compendium
-Packs → ACKS II — Extras → Macros → ACKS Extras Macros → Import from your
-books**, or **Settings tab → Game Settings → ACKS II — Extras → Manage
-imports**, its **Rebuild** tab) reads every row from your book again, so a row
-you changed returns to what the page prints the next time the ability is
-repaired.
+On a GM seat, on the ability's sheet:
 
-**Armour Training** raises the armour rungs on the character's Stats tab by
-its row's step for each rank, read from your book. Under the rungs, each
-armour-training ability shows what it adds, and hovering it names the step and
-the rank. An Armour Training made by hand, or imported without its book, shows
-no figure and adds nothing; give it a Modifies row with Domain
-*Armor* and the step in Value to make it count.
+1. Open the **Mechanics** tab. Press **Add a row**. Pick **Modifier** under **Kind**.
+2. Type `initiative` under **Target**. Type `1` under **Value**. Press **Close Window**.
+3. Press **Edit this row** on **Initiative**. Type `2` under **Value**. Press **Close Window**.
 
-**Update Abilities**, a button at the top of the Items sidebar on a GM seat
-beside *Browse…*, *Import Abilities* and *Prune*, rewrites every ability in the world — loose
-items and the copies on characters — against the current import. An ability
-with no import id is matched by name and adopted. It also fills each imported
-throw's time and who throws it from your Revised Rulebook; a world whose
-abilities were imported earlier runs it once to pick the figures up.
+Edits save as you make them. A repair of the ability from your book reads every
+row again, so a row you changed returns to what the page prints
+([Managing imports](importer.md#managing-imports)).
 
-On the character sheet the ability list files itself, so a long proficiency list
-is not one scroll.
+### Put a modifier on as an effect
 
-To add a proficiency by hand, open the character sheet's **Abilities** tab and
-press **Class proficiency** or **General proficiency**. Where the world has
-imported proficiencies, a window offers the character class's own list (or the
-general list); pick one and press **Add**, or press **Blank** to make an empty
-one and fill it in on its own sheet. A character with no class bound gets the
-blank straight away from **Class proficiency**. The new proficiency is created
-as a class or a general one to match the button you pressed.
+For a row the sheet does not apply by itself. On the character's own copy of the
+ability:
+
+1. Open the **Mechanics** tab. Press **Start** on **Initiative**. You see **effect on**.
+
+A situational or conditional row's effect starts turned off, under *Effects*, for
+the moment its circumstance holds. *effect stale* after a level change comes with
+**Refresh**, which rewrites the figure.
+
+### Remove a row
+
+1. Open the **Mechanics** tab. Press **Delete this row** on **Initiative**. Press **Yes**. You see **No effect rows yet**.
+
+### Bring old abilities up to the current import
+
+1. Open the **Items** sidebar tab. You see **Update Abilities**.
+
+It rewrites every ability in the world, loose items and the copies on characters,
+and adopts one with no import id by its name.
+
+### Add a proficiency by hand
+
+On the character's sheet:
+
+1. Open the **Abilities** tab. Press **General proficiency**.
+2. Press **Blank**. You see **New general proficiency**.
+
+Where the world has imported proficiencies, the window offers the general list, or
+the class's own from **Class proficiency**, beside *Blank*.
 
 ![](../releases/v3.3.0/classes-category-tabs.png)
 
@@ -146,21 +143,25 @@ of them.
 
    *One throw's window: what it is called, what it rolls and what it is read against.*
 
-The **pencil** on a row opens that throw again, the **trash** deletes it after
-asking, and the row itself is the roll button. *Who Sees the Result* is as the
-ability's Blind roll says, Everyone or The Judges: a throw set to The Judges
-posts its result to them alone and announces who tried it. *Time Taken* is
-printed on the chat card; rolling never moves the world clock. Changes save as
-you make them; there is no Save button.
+A throw set to The Judges under *Who Sees the Result* posts its result to them
+alone and announces who tried it. *Time Taken* is printed on the chat card;
+rolling never moves the world clock.
 
 **Read At** is the thing to get right. Most throws are read against class level;
 the proficiencies the books rate by how many times they were taken — Animal
 Husbandry, Naturalism — are read against **rank**.
 
+## Change or remove a throw
+
+On the ability's sheet:
+
+1. Open the **Rolls** tab. Press **Edit this throw** on **Read the trail**. Type `12` under **Target Number**. Press **Close Window**.
+2. Press **Delete this throw** on **Read the trail**. Press **Yes**. You see **Add a throw**.
+
 ## A throw against an ability score
 
-Some throws are written against a character's own score rather than a flat
-number, or against a multiple of its modifier. In the throw's window:
+Some throws are written against a character's own score, or a multiple of its
+modifier. In the throw's window:
 
 1. Pick **WIL** under **Score Modifier**.
 2. Type `4` under **How many times the modifier counts**. You see **Includes WIL**.
@@ -170,64 +171,57 @@ number, or against a multiple of its modifier. In the throw's window:
    *A throw taking four times the character's Will modifier.*
 
 The modifier is folded into the target, so the same throw reads 4+ for one
-character and 6+ for another. Every surface that shows the throw names the
-term as well as the number — the editor's preview, and the chat card when it
-is rolled — because a target that moved with no visible cause reads as a typo.
-A throw that must match a number **exactly** takes no modifier at all: the
-score is still shown, said plainly to be unapplied.
+character and 6+ for another, and every surface that shows it names the term. A
+throw that must match a number **exactly** takes no modifier: the score is shown,
+said plainly to be unapplied.
 
 ## Level tables
 
-Set **Target** to *Breakpoints* and the window grows a table. Add one step for
-each point where the printed number changes — a step holds from where it starts
-until the next one begins, so a throw whose target changes at the second rank
-and again at the third is three steps, not one per level.
+For a throw whose target changes with level. In the throw's window, the three
+shapes a book prints:
 
-*Per Level* is the shape for a target that moves by a fixed amount each level
-rather than in steps; a target that gets easier moves **down**, so write the
-change negative. *Progression* is for a throw the book rates off another
-class's table: pick the class and which of its tables, then the fraction of the
-character's level to read it at (leave the boxes blank for the whole level).
-The sheet shows the progression it follows.
+1. Pick **Breakpoints** under **Target**. Press **Add a step**. Type `1` under **Step starts at**. Type `14` under **Target at this step**.
+2. Pick **Per Level** under **Target**. Type `18` under **At the First Step**. Type `-1` under **Change Per Step**.
+3. Pick **Progression** under **Target**. You see **Progresses As**.
+
+A *Breakpoints* step holds until the next one begins, so it takes one for each
+point where the printed number changes. *Per Level* moves down where a target gets
+easier. *Progression* is for a throw rated off another class's table, read at a
+fraction of the character's level.
 
 ![](../releases/v4.8.0/abilities-ladder-picker.png)
 
 *A progression throw naming a ladder the class publishes, beside the
 attack-throw default.*
 
-**An ability with no roll shows itself instead of rolling.** A proficiency
-that makes no throw posts its card, not a d20.
+## Show an ability to the table
 
-**To announce one at the table**, press the **eye** on its row in the character
-sheet's *Abilities* tab: the ability's card goes to chat with its description,
-which is how a power that grants a bonus rather than a throw is put in front of
-everyone. Dragged to the hotbar, the same ability posts the same card. The card
-announces it; a bonus the power grants reaches the sheet through its modifier
-rows or an Active Effect (see **Mechanics** above).
+A power that grants a bonus rather than a throw posts its card, with its
+description. On the character's sheet:
 
-## What a throw looks like in chat
+1. Open the **Abilities** tab. Press **Show** on **Tracking**. The chat shows **Tracking**.
 
-A proficiency throw posts on the same card the system uses for every other roll:
-the ability's name in the banner, its image beside it, and the verdict with the
-target it was read against — `Success (14+)`. If the book puts a condition on the
-throw, it sits under the result, in the book's words or as a label with its page,
-so the table can see what the roll assumed. A throw on a shared compendium item says so
-instead of scoring itself, because there is no character to read its ladder
-against.
+Dragged to the hotbar, an ability that makes no throw posts the same card.
+
+## Roll a throw
+
+On the character's sheet:
+
+1. Open the **Abilities** tab. Press **Roll** on **Tracking**.
+2. Type `2` under **Situational modifier**. Press **Roll**. The chat shows **Tracking**.
+
+The card is the one the system uses for every other roll, with the verdict and
+the target it was read against, `Success (14+)`, and the book's condition on the
+throw under it. A throw on a shared compendium item says so instead of scoring
+itself, because there is no character to read its ladder against.
 
 ![](../releases/v3.7.0/abilities-throw-card.png)
 
 *A throw posted on the system's own card: banner, portrait, condition, verdict.*
 
-Clicking a throw asks first. A small window shows the formula, takes a
-situational modifier — a whole number, added to the dice as its own
-*Situational* term — and lets you choose who sees the roll, starting from your
-chat's own setting. The card then opens with the natural die: *Natural 14 + 2
-(Situational) = 16*, so the table can see what the die showed and what was
-added. Hold Shift, or whichever key the system's skip-dialog setting names, to
-roll at once. A throw the Judges see always rolls blind, and the window says so
-instead of asking. On a throw that succeeds low, a positive modifier makes it
-harder.
+Holding Shift, or whichever key the system's skip-dialog setting names, rolls at
+once. A throw the Judges see always rolls blind, and the window says so instead of
+asking. On a throw that succeeds low, a positive modifier makes it harder.
 
 ![](../releases/v8.2.0/abilities-roll-dialog.png)
 
@@ -240,30 +234,23 @@ dice.*
 
 ## Selections
 
-Some proficiencies are not finished until you say WHICH: Weapon Focus names a
-weapon group, Fighting Style Specialization a style, Combat Trickery a
-manoeuvre, Art/Craft a discipline. On the ability's Mechanics tab, those
-abilities show a *Selections* box per printed choice, and ticking one is guaranteed to light the matching proficiency pill —
-the keys are the same ones the profile strips match on, so a pick you tick is a
-pick the rules actually read.
+Some proficiencies are not finished until you say WHICH: a weapon group, a
+fighting style, a manoeuvre, a discipline. On the ability's sheet:
+
+1. Open the **Mechanics** tab. Pick **Weapon Proficiency** under **Category**. Tick **Axes**.
+2. Type `Axes, Sword` under **Other selections**.
+
+The ability's name follows the pick, and the matching proficiency pill lights.
 
 ![](../releases/v3.9.0/combat-trickery.png)
 
 *A proficiency's Mechanics tab: classification, the selections a grant reads,
 and its Active Effects.*
 
-**The open families start with no boxes at all.** Art/Craft, Profession, Labor
-and Performance offer nothing out of the tin, because what a craft or a
-profession can be is a list out of your book and this module ships none of it.
-Type the pick into the free-text line under the boxes — that line is also where
-a selection goes when you clear the boxes entirely, so it is always available.
-
-**Give them boxes by importing them.** Importing the rules
-tables from your Revised Rulebook (**Settings tab → Game Settings → ACKS II —
-Extras → Manage imports → Import tab → Run** beside *Importing rules tables…*)
-reads the examples each passage prints, and they appear as ticks for everybody
-at your table; a pick the passage does not list still goes in the free-text
-line.
+**The open families**, Art/Craft, Profession, Labor and Performance, show no boxes
+until your Revised Rulebook's rules tables are imported
+([the importer guide](importer.md#rules-tables)); until then, and for a pick the
+book does not list, the line under the boxes takes it.
 
 The closed families — Weapon Focus, fighting styles, Combat Trickery,
 Elementalism — take no additions, because each entry drives a rule the module
@@ -277,22 +264,9 @@ fill slots with, not words you tick.
 *The open slots a character still has, and the tongue one of them bought — a
 real language document on the character.*
 
-**Imported characters keep their picks.** A template that names a pick in
-words — a fighting style, a weapon group — ticks the matching box rather than
-leaving the words sitting in free text where nothing matches them.
-
-**Weapon proficiency offers the whole selection vocabulary.** Beside the
-weapon groups sit *Any weapon*, *All missile weapons* and one box per melee
-size, so a class trained in every missile weapon and every melee weapon up to
-medium size is four ticks, and the Training strip lights every class they
-cover. A single weapon is typed by name in the line and stays as typed — "sword"
-is the one weapon, "swords" ticks the group — because a box is a whole group
-and would widen a restricted list.
-
-**The name follows the pick.** Choosing a selection renames the ability to
-carry it — *Weapon Focus* becomes *Weapon Focus (Swords & Daggers)* — so you
-never type the parenthesis yourself. Changing the pick rewrites the suffix
-instead of adding a second one, and clearing every box takes it off again.
+**Weapon proficiency** offers *Any weapon*, *All missile weapons* and one box per
+melee size beside the weapon groups. A single weapon is a name in the line and
+stays as typed, because a box is a whole group.
 
 Fighting styles list the ones the combat rules resolve. A style the rules
 cannot place would be a choice that grants nothing, so it is not offered.

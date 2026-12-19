@@ -35,6 +35,14 @@ function harnessId() {
   return hash.digest("hex");
 }
 
+/** @type {(spec: string) => string | null} The id of the guides a spec walks (`walkGuide`), each read as the run finds it; null for a spec that walks none. */
+function guideId(spec) {
+  const slugs = new Set([...fs.readFileSync(path.join(E2E, `${spec}.spec.mjs`), "utf8").matchAll(/walkGuide\(\w+,\s*"(?<slug>[^"]+)"/gu)].map((m) => m.groups?.["slug"] ?? ""));
+  const hash = crypto.createHash("sha256");
+  for (const slug of slugs) hash.update(`${slug}\0${fs.readFileSync(path.join(ROOT, "docs", "guides", `${slug}.md`), "utf8").replaceAll("\r\n", "\n")}`);
+  return slugs.size ? hash.digest("hex") : null;
+}
+
 /** What a test came to, as the line a walk would have printed for it. */
 function lineOf(test) {
   const r = test.results.at(-1);
@@ -44,7 +52,10 @@ function lineOf(test) {
   return `${/^(timedOut|interrupted)$/u.test(r?.status) ? "WALK ERROR" : "FAIL"} ${test.title}`;
 }
 
+/** @typedef {{ name: string, core: boolean, total: number, done: number, lines: string[], treeStart: string | null, treeEnd: string | null }} SpecFile The record of one spec file's run. */
+
 export default class E2eReporter {
+  /** @type {Map<string, SpecFile>} */
   files = new Map();
 
   onBegin(config, suite) {
@@ -81,7 +92,7 @@ export default class E2eReporter {
     if (!this.record) return;
     f.treeStart ??= runtimeTree(ROOT).tree;
     fs.mkdirSync(path.dirname(runsLog()), { recursive: true });
-    fs.appendFileSync(runsLog(), `${JSON.stringify({ run: this.at, test: `${f.name} > ${test.title}`, state, tree: f.treeStart, spec: f.core ? null : walkBlob(ROOT, f.name), harness: harnessId(), ms: result.duration, ...(f.core ? { coreSha: process.env.CORE_E2E_SHA ?? null, extras: process.env.CORE_E2E_EXTRAS ?? null } : {}), at: new Date().toISOString() })}\n`);
+    fs.appendFileSync(runsLog(), `${JSON.stringify({ run: this.at, test: `${f.name} > ${test.title}`, state, tree: f.treeStart, spec: f.core ? null : walkBlob(ROOT, f.name), harness: harnessId(), guide: f.core ? null : guideId(f.name), ms: result.duration, ...(f.core ? { coreSha: process.env.CORE_E2E_SHA ?? null, extras: process.env.CORE_E2E_EXTRAS ?? null } : {}), at: new Date().toISOString() })}\n`);
     if (++f.done === f.total) f.treeEnd = runtimeTree(ROOT).tree;
   }
 

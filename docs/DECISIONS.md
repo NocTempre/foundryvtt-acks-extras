@@ -882,7 +882,7 @@ changes nothing. Restoring a line is a revert of the commits that removed it
 (the bridge's are e6ef48630, 84db1f7e4 and 33887ea37; the OSE books' main one is
 d470be579), or a checkout of its paths from the parked branch.
 
-## 2026-12-01 — End-to-end specs run through Playwright, and only bespoke tests keep a ceiling
+## 2026-12-01 — End-to-end specs run through Playwright, and only bespoke tests keep a ceiling — SUPERSEDED IN PART 2026-12-19
 
 Supersedes in part the two 2026-11-28 entries on the cut checks and the budget.
 New evidence, the owner's words of this day: "ask it to setup E2E tests via
@@ -1360,3 +1360,23 @@ instead of requiring tokens".
 
 **Cost.** A step's example names are the walk's fixtures, so a guide and its
 spec change together where one is renamed. Prose outside the steps is unchecked.
+
+## 2026-12-19 — A flaky check stays, and a guide's correction is its walk's catch
+
+**Problem.** `results.mjs worth` marked a spec for deletion after two flakes, and
+the commit tool then refused every edit of it. The run record held no guide, so a
+walk that was red until its guide was corrected read as a flake, and the abilities
+guide's walk was marked. The owner: "Why are we deleting "flaky" tests at all?
+That's turning off the fire alarm", and "The point is the guides must match the
+reality of the module."
+
+**Ruled.** A flake marks no spec for deletion; `worth` lists it as FLAKY, and its
+cause is found and fixed. A run records the guides its spec walks, and a red that
+passes once the guide is rewritten is a catch. **Supersedes in part** 2026-12-01,
+"End-to-end specs run through Playwright": the flake half of "one that only costs
+is deleted". The marks for repairs, edits and a spec nobody runs stand.
+
+**Rejected.** An exemption for guide walks: it would have loosened the check whose
+point is strictness.
+
+**Cost.** A flaking spec keeps costing runs until somebody finds why.

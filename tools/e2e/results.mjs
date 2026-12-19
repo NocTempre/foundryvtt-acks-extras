@@ -57,20 +57,24 @@ function classify([spec, row, as, ...rest]) {
   console.log(`classified ${spec} as ${as}: row ${row} (${status}), v${version()}`);
 }
 
+/** @typedef {{ state: string, spec: string, tree: string, harness: string, guide?: string | null, at: string }} Run A line of the run record, as `worth` reads it. */
+
 /**
  * The value test for each spec `file` (`runs.jsonl`) holds a line of, with git:
  * `{ spec, catches, probable, repairs, flakes, stoodIn, edits, seconds, replaces, remove }`.
- * A catch is a red classified defect and then passed with the spec unchanged; a
+ * A catch is a red classified defect and then passed with the spec unchanged, or
+ * a guide's walk that passed once its guide was rewritten: the guide was wrong; a
  * probable catch, one nobody classified that passed with the spec unchanged on a
  * changed runtime, which the runs cannot tell from a harness fix; a repair, a red the spec's own change turned green; a flake, a red that passed
  * again with nothing changed and no defect; `stoodIn`, the runtime trees it ran
  * on, each a hand walk not made; `edits`, the commits to the file since its first
  * run.
- * `remove` lists why the spec only costs: two repairs or two flakes with no
+ * `remove` lists why the spec only costs: two repairs with no
  * catch of either kind, a third repair, more edits than runs that stood in, or no run since the
  * second-last release tag and no catch. One run of a spec counts once, whatever
  * tests of it were red. A red that a harness change turned green,
- * or that is classified world-state or environment, is no flake. The commit tool refuses an edit of a spec whose `remove` is not
+ * or that is classified world-state or environment, is no flake. A flake never
+ * marks a spec: its cause is found and fixed. The commit tool refuses an edit of a spec whose `remove` is not
  * empty. A missing record marks nothing, and a spec's window starts at its
  * first line.
  */
@@ -85,12 +89,15 @@ export function worth(file = runsLog()) {
     const defects = lines.filter((l) => l.classified === "defect" && l.test === spec && /^T-\d+$/u.test(l.row));
     const elsewhere = lines.filter((l) => (l.classified === "world-state" || l.classified === "environment") && l.test === spec);
     const n = { catches: 0, probable: 0, repairs: 0, flakes: 0 };
+    /** @type {Run[]} */
     let streak = [];
     for (const tests of Map.groupBy(runs, (r) => r.run ?? r.at).values()) {
+      /** @type {Run} */
       const r = tests.find((t) => t.state === "failed") ?? tests.at(-1);
       if (r.state === "failed") streak.push(r);
       else if (r.state === "passed" && streak.length) {
-        if (streak.some((f) => f.spec !== r.spec)) n.repairs++;
+        if (r.guide && streak.some((f) => f.guide && f.guide !== r.guide)) n.catches++;
+        else if (streak.some((f) => f.spec !== r.spec)) n.repairs++;
         else if (defects.some((d) => d.at > streak[0].at && d.at < r.at)) n.catches++;
         // Classified after the red, before or after the pass: the world or the machine, not the spec.
         else if (elsewhere.some((d) => d.at > streak[0].at)) { /* no flake */ } else if (r.spec && streak.at(-1).tree !== r.tree) n.probable++;
@@ -107,7 +114,7 @@ export function worth(file = runsLog()) {
     try { replaces = [...fs.readFileSync(path.join(ROOT, rel), "utf8").matchAll(/type:\s*["']replaces["']\s*,\s*description:\s*["']([^"']+)["']/gu)].map((m) => m[1]); } catch { /* a spec that is gone stands as it ran */ }
     const remove = [];
     const caught = n.catches + n.probable;
-    if ((n.repairs >= 2 || n.flakes >= 2) && !caught) remove.push(`${n.repairs} repairs and ${n.flakes} flakes with no catch`);
+    if (n.repairs >= 2 && !caught) remove.push(`${n.repairs} repairs with no catch`);
     if (n.repairs >= 3) remove.push("a third repair");
     if (edits > stoodIn) remove.push(`${edits} edits to ${stoodIn} runs that stood in`);
     if (cut && commits.length && commits.at(-1) < cut && !caught && runs.every((r) => !(Date.parse(r.at) > cut))) remove.push("no run since the second-last release and no catch");
@@ -119,7 +126,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const [verb, ...args] = process.argv.slice(2);
   if (verb === "list" && !args.length) list();
   else if (verb === "worth" && args.length < 2) {
-    for (const w of worth(args[0])) console.log(`${w.spec.padEnd(24)} catch ${w.catches}  probable ${w.probable}  repair ${w.repairs}  flake ${w.flakes}  stood in ${w.stoodIn}  edits ${w.edits}  ${w.seconds}s  ${w.replaces.join(",") || "-"}${w.remove.length ? `  DELETE: ${w.remove.join("; ")}` : ""}`);
+    for (const w of worth(args[0])) console.log(`${w.spec.padEnd(24)} catch ${w.catches}  probable ${w.probable}  repair ${w.repairs}  flake ${w.flakes}  stood in ${w.stoodIn}  edits ${w.edits}  ${w.seconds}s  ${w.replaces.join(",") || "-"}${w.flakes ? "  FLAKY: find the cause" : ""}${w.remove.length ? `  DELETE: ${w.remove.join("; ")}` : ""}`);
   } else if (verb === "classify") classify(args);
   else { console.error("usage: results.mjs list | worth [runs.jsonl] | classify <spec> <T-id> <class>"); process.exit(2); }
 }
