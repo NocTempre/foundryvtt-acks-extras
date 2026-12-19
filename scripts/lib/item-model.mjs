@@ -84,6 +84,20 @@ export function bundleSizeOf(item) {
 }
 
 /**
+ * The units a kit row's count gives of `item`. A count of at least a whole
+ * bundle is of the pieces (twenty arrows); a smaller one is of bundles (one
+ * quiver). It counts what it names where the item has no bundle size.
+ * @param {number | null | undefined} count
+ * @param {unknown} item
+ * @returns {number}
+ */
+export function unitsOfCount(count, item) {
+  const stated = Math.max(1, Number(count) || 1);
+  const per = bundleSizeOf(item);
+  return stated >= per ? stated : stated * per;
+}
+
+/**
  * Is this currency — coin, or anything else the system types as money? The
  * one stackable whose weight is stated as how many make a stone rather than
  * as what one weighs.

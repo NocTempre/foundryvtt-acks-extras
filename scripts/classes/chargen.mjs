@@ -25,7 +25,7 @@ import { isOffer, mintPendingChoices } from "./pending-choices.mjs";
 import { grantLanguages } from "./languages.mjs";
 import { ACTOR_TYPE, ITEM_TYPE, SELECTION_VOCAB_SET, slug } from "../lib/vocab.mjs";
 import { coinTemplate, creditCoin, ownCoin } from "../lib/money.mjs";
-import { bundleSizeOf, stackCountOf } from "../lib/item-model.mjs";
+import { bundleSizeOf, unitsOfCount, stackCountOf } from "../lib/item-model.mjs";
 import { describedGoods } from "../lib/bundles.mjs";
 import { withVariations } from "../equipment/variation-items.mjs";
 import { resolveBase, templateItemName, buildGearData, expandTemplate, applyShortfall } from "./template-packages.mjs";
@@ -267,11 +267,10 @@ async function grantBundleRows(actor, rows, report) {
       report.items.push(cardName(data, [], quantity));
       paidCoin = true;
     } else if (data.type === ITEM_TYPE.item) {
-      // The bundle lists what it prints (one quiver); a row with a bundle size
-      // is counted in its units (`bundleSizeOf`: the quiver's arrows).
-      foundry.utils.setProperty(data, "system.quantity", quantity * bundleSizeOf(data));
+      const units = unitsOfCount(quantity, data);
+      foundry.utils.setProperty(data, "system.quantity", units);
       await actor.createEmbeddedDocuments("Item", withVariations([data], variations), { keepId: true });
-      report.items.push(cardName(data, variations, quantity));
+      report.items.push(cardName(data, variations, Math.ceil(units / bundleSizeOf(data))));
     } else {
       const copies = Array.from({ length: quantity }, () => foundry.utils.deepClone(data));
       await actor.createEmbeddedDocuments("Item", withVariations(copies, variations), { keepId: true });

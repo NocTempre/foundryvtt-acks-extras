@@ -51,7 +51,7 @@ import { templateDie } from "./chargen-values.mjs";
 import { classesSets } from "./rules.mjs";
 import { foldName, plainNameMatch } from "../lib/name-match.mjs";
 import { stripForCopy } from "../lib/doc-copy.mjs";
-import { bundleSizeOf } from "../lib/item-model.mjs";
+import { unitsOfCount } from "../lib/item-model.mjs";
 import { bundleRow } from "../lib/bundles-logic.mjs";
 import { describedCopy } from "../lib/bundles.mjs";
 import { VARIATION_TYPE } from "../lib/constants.mjs";
@@ -378,9 +378,7 @@ export async function buildGearData(entry, { base: given } = {}) {
   const base = given !== undefined ? given : await resolveBaseDoc(entry);
   if (base) {
     const { data, variations } = describedCopy(base, descriptorData(entry, base));
-    // The cell counts what it prints (one quiver); a row with a bundle size is
-    // counted in its units (`bundleSizeOf`: the quiver's arrows).
-    foundry.utils.setProperty(data, "system.quantity", (entry.qty || 1) * bundleSizeOf(data));
+    foundry.utils.setProperty(data, "system.quantity", unitsOfCount(entry.qty, data));
     return { data, variation: variations[0] ?? null, resolution: "base" };
   }
   const name = templateItemName(entry);
