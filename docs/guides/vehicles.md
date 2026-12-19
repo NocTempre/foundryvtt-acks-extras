@@ -1,7 +1,7 @@
 # Vehicles
 
 Carts, wagons, chariots, palanquins, galleys and ships are actors, like
-characters. Make one from the Actors sidebar: **Create Actor → Vehicle**.
+characters.
 
 ## The sheet
 
@@ -9,32 +9,29 @@ A header stays pinned at the top whatever you are looking at: the picture
 (click it to change it), the name, and tags for what matters right now —
 the kind, **deployed** (with where), **sinking**, **over capacity**,
 **short-handed** — with the pace (a vessel's sail speed) and how full the hold
-is. Under it are five tabs:
-
-- **Travel** — the speed she makes now and why, the ground or the wind, the
-  crew's condition, the hull, and (at sea) the seamanship throws;
-- **Aboard** — who is where: the seats, the crew complement, the team;
-- **Hold** — how full she is and with what;
-- **Place** — deploying her as a place, and whose goods are kept aboard;
-- **Details** — what the book prints for her, and a description.
+is. The tabs are **Travel**, **Aboard**, **Hold**, **Place** and **Details**.
 
 ## Setting one up
 
-A vehicle holds what its book prints and derives everything else. On
-**Details**, pick the **Kind** first, **Cart or wagon** or **Vessel** — it
-decides what the other tabs offer: a wagon is pulled and driven, a ship is
-crewed, and offering either the other's controls would teach you the wrong
-model. Then fill in her **Armour class** and **Structural hit points**, and her
-**printed speeds** under **Printed speeds** (a vessel: oar, sail and voyage), or
-her **Load and speed** rows (a cart or wagon). On **Hold**, type her **cargo
-capacity in stone**; on **Aboard**, the **crew** she wants or the **team** she
-is built for. Nothing you type says what is aboard — that comes from what you
-actually put aboard.
+A vehicle holds what its book prints and derives everything else. The **Kind**
+comes first, since it decides what the other tabs offer: a wagon is pulled and
+driven, a ship is crewed.
 
-![](../releases/v9.6.0/vehicles-details.png)
+1. Open the **Actors** sidebar tab. Press **Create Actor**.
+2. Type `The Heron` under **Name**. Pick **Vehicle** under **Type**.
+3. Press **Create Actor**. Open the **Details** tab. Pick **Vessel** under **Kind**.
+4. Type `60` under **Structural hit points when whole**. Type `60` under **Structural hit points left**.
+5. Type `5` under **Armour class**. Type `90` under **Sail**.
 
-*A galley's Details: her kind, her hull and armour, and the speeds her book
-prints.*
+   ![](../releases/v9.6.0/vehicles-details.png)
+
+   *A vessel's Details: her kind, her hull and armour, and the speeds her book prints.*
+
+6. Open the **Hold** tab. Type `500` under **Cargo capacity (stone)**.
+
+A cart or wagon has **Load and speed** rows in place of the printed speeds. On
+**Aboard**, type the **crew** she wants or the **team** she is built for; who is
+aboard comes from what you actually put there.
 
 ## Stations, and loading it
 
@@ -118,8 +115,12 @@ being copied.
 
 ## Deploying it as a place
 
-Circle the wagons for the night, or tie the ship up at the quay: on **Place**,
-**Deploy** sets her down as a place in her own right.
+Circle the wagons for the night, or tie the ship up at the quay:
+
+1. Open the **Place** tab. Press **Deploy**. You see **Deployed as a place**.
+2. Press **Strike**. You see **On the move**.
+
+While she is deployed:
 
 - Her **token stands beside the party** as a point of interest on the map,
   walked to and stood beside like any place's.
@@ -130,9 +131,8 @@ Circle the wagons for the night, or tie the ship up at the quay: on **Place**,
   or none.
 - Anyone **aboard** her is at her, whether or not she is on a map.
 
-**Strike** takes the marker up and moves on; everything aboard stays aboard,
-and only what deploying did is undone — a token you placed yourself, or a
-place she was already filed under, stays as it was. The party's **Train**, on
+Striking leaves everything aboard, and a token you placed yourself, or a place
+she was already filed under, stays as it was. The party's **Train**, on
 the party sheet, has the same toggle beside each vehicle it brings. A
 player can deploy and strike a vehicle they own; the Judge's client places the
 token for them.
@@ -251,8 +251,7 @@ slow, and says so.
 
 Once your voyage tables are imported, **Travel** prints the hours in a voyage day
 and her **miles per hour** beside the miles a day (RR ch. 7); until then both are
-blank. Compare a ship's day and a party's day by the
-hour, not by the miles.
+blank.
 
 ## Damage, and what it costs
 

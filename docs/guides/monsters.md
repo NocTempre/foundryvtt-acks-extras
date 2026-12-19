@@ -309,10 +309,10 @@ the document; without that the window opens and only reads.
 
 Two doors open it, and each edits a different copy:
 
-1. **A monster's own recipe.** `Actors sidebar tab → a monster → its sheet →
+- **A monster's own recipe.** `Actors sidebar tab → a monster → its sheet →
    Ecology tab → Encounter → Organisation…`. This edits the monster's own
    recipe. A Roll on an organisation chart does not read it.
-2. **What a chart's Roll reads.** `Actors sidebar tab → a faction or a group →
+- **What a chart's Roll reads.** `Actors sidebar tab → a faction or a group →
    Org chart tab → Recipe…`, beside **Generate…**, where you can edit the
    chart and it has a unit. It opens the variant the
    chart's Roll recorded, so it edits the copy the next Roll will read. Groups
@@ -352,9 +352,22 @@ named.*
 
 ## Groups of monsters
 
-Drop a monster on a group's sheet, or, as a Judge, press **Make an encounter
-group** on the full sheet's tools rail for
-a new group with the creature already in it, filed under Encounters.
+With a monster of your own in place of the Bog runner:
+
+1. Open the **Actors** sidebar tab. Press **Create Actor**.
+2. Type `Marsh band` under **Name**. Pick **Group** under **Type**.
+3. Press **Create Actor**. You see **Group: Marsh band**.
+   Drag **Bog runner** from the sidebar onto the window.
+4. Press **Roll**. You see **Encounter line**.
+
+   ![](../releases/v11.13.0/group-encounter-dialog.png)
+
+   *One monster's Roll: which line, how it was found, and the line read out.*
+
+5. Press **Roll**. The chat shows **Bog runner**.
+
+As a Judge, **Make an encounter group** on the monster's own tools rail makes a
+group with the creature already in it, filed under Encounters.
 
 The sheet lists the group like an inventory. Each monster is one row, with its art, its
 name and its counts, which you edit where they stand. Anyone with a record of their own
@@ -384,14 +397,9 @@ token to the same combat again to bring them back early. A group with no one to 
 tells the Judges so and changes nothing, and a group that is part of a party is
 deployed by the party.
 
-Each monster in the group has its own **Roll** on its row. Press it, choose the dungeon
-or the wilderness line, and choose wandering, in lair or by lair chance, which throws
+Each monster in the group has its own **Roll** on its row. Choose the dungeon or the wilderness line, and choose wandering, in lair or by lair chance, which throws
 that monster's chance first and lets it pick the side. Its line reads out in the dialog
 before you press, and the dialog opens on the line the scene calls for.
-
-![](../releases/v11.13.0/group-encounter-dialog.png)
-
-*One monster's Roll: which line, how it was found, and both lines read out.*
 
 That monster's stack is sized at once, and a card only the Judges see shows each die.
 Every other stack stays as it is, so a mixed group is rolled a monster at a time. Every

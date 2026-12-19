@@ -6,9 +6,6 @@ scale is a printed bar in the margin. **Map setup** fixes all three from a
 few samples you draw on the canvas, then sizes tokens to what they actually
 are.
 
-It starts by asking what kind of map this is — squares, hexes, or no grid at
-all — because everything else reads differently under that answer.
-
 Two parts, and they do different jobs. **Battlemap** in the scene controls
 down the left of the canvas — the ruler icon — holds the ways of sampling a
 map, Clear all samples, the Country brush, the road and water presets, **Map setup** and
@@ -38,6 +35,9 @@ system a party will take here.*
 Four answers, under **What this map's grid is** at the top of the window. The
 rest of the window changes to suit the one you pick, and it opens on whatever
 the scene already uses.
+
+1. Pick **Scale only — no grid** under **What this map's grid is**. You see **Apply scale to scene**.
+2. Pick **Square grid** under **What this map's grid is**. You see **Apply grid to scene**.
 
 - **Square grid** — the ordinary battlemap. Foundry gets a square grid fitted
   to the boxes you draw on the map's own squares.
@@ -111,10 +111,8 @@ working.
   a big map without losing samples. Typing in a field, in the window or the
   chat, keeps Ctrl+Z and Escape for the field.
 
-**Stopping.** The arrow at the head of the Battlemap tools is *off* — nothing
-is armed until you pick a mode, and picking the arrow again stops. So does
-**Escape**, and so does the **Stop sampling** button that appears in the
-window whenever a mode is armed. Your samples are kept either way.
+**Stopping.** The arrow at the head of the Battlemap tools, **Escape** and the
+window's **Stop sampling** each stop the tool and keep your samples.
 
 The fit card reports the cell size, how many boxes it used, and how well the
 samples agree; hover any figure for what it was worked out from. On a square
@@ -162,8 +160,6 @@ that already matches says so, and there is nothing to apply.
   around on real ones. In the scale-only mode it says **Apply scale to
   scene** and writes nothing but what the map's distances are worth: nothing
   is rescaled.
-- The notice afterwards names the grid, its size in pixels and what a cell is
-  worth, with the unit.
 
 Applying also decides whether tokens dropped on the scene are sized to their
 footprints: on, where a cell is under a mile; off, where it is a mile or
@@ -184,8 +180,7 @@ scene the moment you pick it, and Apply does not write them.
 **Delve** runs its turn clock, **Journey** runs the day's march, **In the
 city** crosses in blocks — the party sheet's own names for its modes. A
 formation arriving takes that system, and follows if you change it while they
-are standing there. Leave it at *Not declared* and nothing is imposed. There is no need to apply a grid to label
-a map.
+are standing there. Leave it at *Not declared* and nothing is imposed.
 
 You do not need the window to see or set it. Every scene's card in the
 navigation bar carries an icon for the system the map declares — a dungeon,

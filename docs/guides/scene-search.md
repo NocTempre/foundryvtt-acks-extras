@@ -93,12 +93,17 @@ where to look.
 
 ## Key a place
 
-Open the place's sheet (Actors sidebar → the place), then its **Things here**
-tab, which only a Judge sees. Each row is one thing at the place, with a summary
-of both its checks. Click a row to open its keying fields. The same fields are
-on the scene screen's left side for the card selected there.
+On the place's sheet (Actors sidebar → the place), as a Judge, with a trap of your
+own in place of the Loose flagstone:
 
-To add a thing, drag a trap, an obstacle or a condition onto the tab, from the
+1. Open the **Things here** tab. Open the **Items** sidebar tab.
+2. Drag **Loose flagstone** from the sidebar onto the window. Press **Loose flagstone**.
+3. Type `The mortar is fresh` under **Yields**.
+
+Each row is one thing at the place, with a summary of both its checks. The same
+fields are on the scene screen's left side for the card selected there.
+
+A thing is a trap, an obstacle or a condition, dragged from the
 **Hazards** folder of the library's Item compendium (**Compendium Packs tab**,
 after **Import everything**) or from your Items (**Create Item** → **Hazard**).
 Any other item dropped there goes to the place's goods as before.
@@ -108,14 +113,7 @@ Any other item dropped there goes to the place's goods as before.
 | Hidden from the table | Players do not see the thing until it is shown. |
 | Behind (a clue that shows it) | Another thing's check whose find shows this one. |
 | Something more | An optional line the table reads after a check. Blank uses the generic words. |
-| Check | No throw, the party's hasty or methodical search, or a proficiency. |
-| Proficiency | Which proficiency's throw the check makes (see Lore checks). |
 | Others may look hastily | Whether anyone in the party may make the hasty check. |
-| Yields | The clue the table reads when the check is found. The items the scene dealt here are listed below it. |
-| Tools | Drop an item that a methodical check needs. |
-| Turns | How many turns the methodical check takes. Blank stores nothing. |
-| Show to the table | Shows the thing now. |
-| Remove | Takes the thing off the place. |
 
 **Crossing**, for an obstacle only, holds the figures and picks the party
 sheet's crossing reads for this place:

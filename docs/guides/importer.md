@@ -508,9 +508,13 @@ stands**. A character a player owns is not listed.
 
 ### Managing imports
 
-**Manage Imports** is one window with every import control; the Connect section
-above says how a GM opens it, and **Your ACKS Books (this seat)** opens it on
-the Books tab. Its five tabs:
+1. Open the **Settings** sidebar tab. Press **Game Settings**.
+2. Open the **ACKS II — Extras** tab. Press **Open the import manager**.
+   You see **On this computer**.
+3. Open the **Import** tab. You see **Import everything**.
+4. Open the **Tools** tab. You see **Audit the extractions**.
+
+**Manage Imports** is one window with every import control. Its five tabs:
 
 - **Books** — connecting, putting on the server and the status of every book,
   as the sections above describe.

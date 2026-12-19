@@ -17,6 +17,7 @@ const FORMS = {
   type: /^Type `(?<what>[^`]+)` under \*\*(?<where>[^*]+)\*\*\.$/u,
   enter: /^Type `(?<what>[^`]+)`\.$/u,
   tick: /^Tick \*\*(?<what>[^*]+)\*\*\.$/u,
+  drag: /^Drag \*\*(?<what>[^*]+)\*\* from the sidebar onto the window\.$/u,
   see: /^You see \*\*(?<what>[^*]+)\*\*\.$/u,
   chat: /^The chat shows \*\*(?<what>[^*]+)\*\*\.$/u,
 };

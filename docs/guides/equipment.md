@@ -378,20 +378,21 @@ and not understood.
 
 ### Writing your own
 
-You do not need to have imported anything. Make a **Variation** item from the
-Items sidebar tab (create an item and choose the Variation type) and fill it
-in: what it is, what it changes, what it costs, and who may know about it. The
-**Add** button under *Variations* on an item's Details tab makes one by hand.
+You do not need to have imported anything:
 
-![A variation itself](../releases/v4.11.0/equipment-variation-sheet.png)
+1. Open the **Items** sidebar tab. Press **Create Item**.
+2. Type `Heirloom` under **Name**. Pick **Variation** under **Type**.
+3. Press **Create Item**. Type `quality.heirloom` under **Key**. Pick **Quality** under **Kind**.
+4. Type `1` under **Attack bonus**. Type `50` under **Flat surcharge**.
+
+   ![A variation itself](../releases/v4.11.0/equipment-variation-sheet.png)
+
+The **Add** button under *Variations* on an item's Details tab also makes one.
 
 The **key** is the one field worth care. It is namespaced — `masterwork.weaponToHit`,
 `material.silver` — and everything before the first dot is the group. An item
 carries one variation from each group, so the group is what decides which of
 your variations exclude each other. Everything after the dot is yours to name.
-
-The three cost fields are applied in the order the rules use them: the item's
-listed price is scaled, the flat surcharge is added, then the whole is scaled.
 
 > **Masterwork and Plated are these variations**, picked under Construction on
 > the same tab: *Masterwork* puts the library's variation for the tier on the

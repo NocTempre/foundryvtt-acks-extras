@@ -463,10 +463,12 @@ title band of the character sheet, the monster sheet and the Follower Card (wher
 it opens the full sheet) goes to the **Disguise** section: atop the character
 sheet's Notes tab and the monster sheet's Description tab.
 
-1. Choose *A persona* or *A real person*.
-2. Type a name, pick a picture, or drop an actor on the section, which takes its
-   name and picture and marks a real person.
-3. Press **Put on**. **Take off** lifts it.
+1. Open the **Notes** tab. Tick **A persona**.
+2. Type `Old Peg` under **Name**. Press **Put on**. You see **As Old Peg**.
+3. Press **Take off**. You see **Put on**.
+
+Tick *A real person* for a particular person's face. An actor dropped on the
+section gives its name and picture and marks a real person.
 
 While a mask is worn the band shows the true name, read-only, to the person's
 owners and the Judge. **Make the disguise** rolls the Disguise throw, whispers

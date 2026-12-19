@@ -3,9 +3,7 @@
  * A guide walked as it is written: `walkGuide` reads a section's numbered steps
  * (guide-steps.mjs) and does each on a seat's page, so a step that no longer
  * matches the module fails under its own number and the guide is rewritten.
- *
- *   E2E_SHOTS  any value: each picture is saved over the file the guide names;
- *              without it, under `aia-tmp/guide-shots`
+ * With E2E_SHOTS set, a picture is saved over the guide's own, not in aia-tmp.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -16,10 +14,10 @@ import { shot } from "./shot.mjs";
 
 /** @import { Locator, Page } from "@playwright/test" */
 /** @typedef {import("./guide-steps.mjs").Act} Act */
-/** @typedef {{ judge: Page, ledger: { create: (kind: string, data: object, options?: object) => Promise<{ uuid: string }>, track: (uuid: string, kind: string) => unknown } }} Seats what a guide's spec is handed */
+/** @typedef {{ judge: Page, ledger: { create: (kind: string, data: object, options?: object) => Promise<{ id: string, uuid: string }>, track: (uuid: string, kind: string) => unknown } }} Seats what a guide's spec is handed */
 
-/** @type {(text: string) => RegExp} A control's whole text, with the count a tab may carry after it. */
-const exactly = (text) => new RegExp(String.raw`^\s*${text.replaceAll(/[$()*+.?[\\\]^{|}]/gu, String.raw`\$&`)}(?:\s*[([]\d+[)\]])?\s*$`, "u");
+/** @type {(text: string) => RegExp} A control's whole text, with the count a tab or the summary a row may carry after it. */
+const exactly = (text) => new RegExp(String.raw`^\s*${text.replaceAll(/[$()*+.?[\\\]^{|}]/gu, String.raw`\$&`)}(?:\s*[([]\d+[)\]]|\s*·.*)?\s*$`, "u");
 
 /** @type {(page: Page) => Promise<Locator>} Where a step's words are looked for: the open dialog, else the window in front, else the sidebar. */
 async function front(page) {
@@ -31,7 +29,7 @@ async function front(page) {
 }
 
 /** @type {(where: Locator, text: string) => Locator} The control that shows `text`, or names itself so where it shows a picture alone. */
-const control = (where, text) => where.locator("button, a, [role=tab], [data-action]").filter({ hasText: exactly(text) })
+const control = (where, text) => where.locator("button, button span, a, [role=tab], [data-action]").filter({ hasText: exactly(text) })
   .or(where.locator(["aria-label", "data-tooltip", "data-tooltip-text"].map((name) => `[${name}=${JSON.stringify(text)}], [${name}^=${JSON.stringify(`${text} — `)}]`).join(", ")));
 
 /** @type {(where: Locator, text: string) => Locator} The field under the label `text`, or named so where a table's head is all that shows. */
@@ -47,7 +45,8 @@ const ACTS = {
   pick: [(where, act) => field(where, act.where), (at, { what }) => at.selectOption({ label: what })],
   type: [(where, act) => field(where, act.where), (at, { what }) => at.fill(what).then(() => at.blur())],
   enter: [(where) => where.locator("input[type=text]"), (at, { what }) => at.fill(what)],
-  tick: [(where, { what }) => where.locator("label, li").filter({ hasText: what }).locator("input[type=checkbox]"), (at) => at.check()],
+  tick: [(where, { what }) => where.locator("label, li").filter({ hasText: what }).locator("input[type=checkbox], input[type=radio]"), (at) => at.check()],
+  drag: [(_where, { what }, page) => page.locator("#sidebar .directory-item").filter({ hasText: exactly(what) }), async (at) => at.dragTo(await front(at.page()))],
   see: [(where, { what }) => where.getByText(what), (at) => expect(at).toBeVisible()],
   chat: [(_where, { what }, page) => page.locator("#chat, #chat-notifications").getByText(what), (at) => expect(at).toBeVisible()],
 };

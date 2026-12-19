@@ -6,17 +6,14 @@ sheet.
 
 ## The spell sheet
 
-**Overview** is the stat line as fields. *Lists* names every list the spell
-prints on, each with its magic type and level; a spell on two lists is
-offered to both traditions' casters, once. *Type* is the spell type the book
-groups it under. *Range* and *Duration* are a shape — a distance, a touch,
-the caster alone, a count per caster level, concentration — with the value
-and unit the shape needs. *Reversible* marks the spell and *Reversed name*
-says what it becomes; a reverse you keep as a document of its own is named
-under *Reverse of*, with a link to its pair. Below those the tab holds the
-casting time and components, the target, the area, what the spell affects,
-its saving throw, and the citation of the page it was read from. A spell that
-takes creatures adds *Plus, per step* and *Step, in caster levels* beneath
+1. Open the **Overview** tab. Press **Add a list**.
+2. Type `Arcane` under **Magic type**. Type `1` under **Level**. Pick **Blast** under **Spell type**.
+3. Pick **A distance** under **Shape**. Type `60` under **Distance**. You see **Displayed as: 60**.
+
+A spell on two lists is offered to both traditions' casters, once. *Range* and
+*Duration* are a shape with the value and unit that shape needs. *Reversed name*
+says what a reversible spell becomes; a reverse kept as a document of its own is
+named under *Reverse of*, with a link to its pair. A spell that takes creatures adds *Plus, per step* and *Step, in caster levels* beneath
 the target's *Number*, and a *Target range* in feet; a blank one adds nothing,
 and a blank range uses the spell's own *Range*. An invocation (a spell listed
 under a gnostic tradition) also carries a *Corruption* choice of None,

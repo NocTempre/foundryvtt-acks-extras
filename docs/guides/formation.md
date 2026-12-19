@@ -867,17 +867,20 @@ and the readout names which replaced which.
 
 ### Making one
 
-A trap is an **item**. Make one with **Create Item** in the Items sidebar (type
-*Trap*), or let the importer make them from your own book, and fill in
-what it is. The sheet reads in five groups: **The trap** (how it is set off, in
-your own words; **Springs on**; **Crudely built**), **This level** (the trap's
-level, a strip marking which of the six levels state something, and the printed
-sentence an imported trap keeps for the level), **How it resolves** (a saving
-throw, an attack throw, damage with no throw at all, or nothing the module
-rolls), **What it deals** and **Who it catches** (whoever set it off, or
-everything within reach, with the reach in feet and an **And also** line for
-riders such as prone or burning). A trap holds a row for each of its six levels,
-and the level you pick decides which row you edit and which one fires.
+A trap is an **item**. The importer makes them from your own book, or make one by
+hand:
+
+1. Open the **Items** sidebar tab. Press **Create Item**.
+2. Type `Loose flagstone` under **Name**. Pick **Trap** under **Type**.
+3. Press **Create Item**. Type `A step on the third stone` under **Trigger**. Type `3` under **Trap level**.
+4. Pick **A saving throw** under **Resolves as**. Type `20` under **Pit depth**.
+
+   ![](../releases/v4.9.0/formation-trap-item.png)
+
+   *A trap item: its level, how it resolves, and the damage its pit's depth comes to.*
+
+A trap holds a row for each of its six levels, and the level you pick decides
+which row you edit and which one fires.
 
 Three fields are worth a word. **Springs on** is the band of the secret trigger
 die: leave it blank and the trap reads the band imported from your books, or
@@ -892,11 +895,6 @@ For a pit, leave the damage blank and set the depth: the fall's dice are filled
 in for you from it, and ticking *Spiked* adds the spikes (RR ch. 6, Jumping and
 Leaping; JJ p. 238). Where the fall table or the spike dice are not imported the
 pit deals none of that part; a damage formula you type needs neither.
-
-![](../releases/v4.9.0/formation-trap-item.png)
-
-*A trap item: its level and trigger band, how it resolves, and a pit's depth
-deriving its own damage.*
 
 ### Putting one in the dungeon
 
@@ -1557,9 +1555,9 @@ Party **saving throws** post the same card, and so does the Surprise Matrix
 Every number comes from your own imported book by way of the importer — this
 module ships no skill ladder. Resolution order:
 
-1. an explicit **Used for** binding on an ability item;
-2. otherwise the ladder the item itself carries, at the owner's factored level;
-3. otherwise the item's imported identity naming its skill.
+- first, an explicit **Used for** binding on an ability item;
+- otherwise the ladder the item itself carries, at the owner's factored level;
+- otherwise the item's imported identity naming its skill.
 
 Anything else falls back to the sheet's roll target.
 

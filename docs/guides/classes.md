@@ -334,7 +334,13 @@ constructor, and it never blocks: the printed tables stay hand-editable in
 both modes, and the accounting line reports (points spent, power picks
 left, the 2nd-level XP cost) rather than enforces.
 
-Tick *Advanced mode* on the Builder tab, set your build values — Hit Die,
+1. Open the **Items** sidebar tab. Press **Create Item**.
+2. Type `Reed Warden` under **Name**. Pick **Class** under **Type**.
+3. Press **Create Item**. Open the **Builder** tab.
+4. Tick **Advanced mode (Judges Journal class builder)**. You see **Build points spent**.
+5. Type `1` under **Hit Die value**. Type `2` under **Fighting value**.
+
+The build values are — Hit Die,
 Fighting, Thievery and its chosen skills, one row per **magic
 value** (arcane and divine arrive with the Judges Journal import;
 ceremonial, gnostic, alchemy, eldritch, fairie or your own tradition are

@@ -112,14 +112,14 @@ export const coreLabel = (page, key) => page.evaluate((k) => game.i18n.localize(
  * and answer once its canvas holds the scene's tokens and the menu is gone: the
  * menu closes with an animation after the view, and a press on the canvas
  * while it is still closing only closes it. A scene the canvas already shows
- * is answered at once: core's menu offers no View for it.
+ * is answered at once: core's menu offers no View for it, and opens a first scene by itself.
  */
 export async function viewScene(page, sceneId) {
-  if (await page.evaluate(([id]) => canvas.ready && canvas.scene?.id === id, [sceneId])) return;
+  if (await page.waitForFunction(() => !canvas.loading) && await page.evaluate(([id]) => canvas.ready && canvas.scene?.id === id, [sceneId])) return;
   const directory = await sidebarTab(page, "scenes");
   await directory.locator(`[data-entry-id="${sceneId}"]`).click({ button: "right" });
   await page.locator("#context-menu").getByText(await coreLabel(page, "SCENE.View"), { exact: true }).click();
-  await expect.poll(() => page.evaluate(([id]) => canvas.ready && canvas.scene?.id === id, [sceneId]), { timeout: 30_000 }).toBe(true);
+  await expect.poll(() => page.evaluate(([id]) => canvas.ready && !canvas.loading && canvas.scene?.id === id, [sceneId]), { timeout: 30_000 }).toBe(true);
   await expect(page.locator("#context-menu")).toHaveCount(0);
 }
 

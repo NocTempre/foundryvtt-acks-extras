@@ -281,6 +281,7 @@ place — a wagon, a stronghold, an inn — that anyone with access can reach.
 
 1. Open the **Settings** tab. Press **Add a market**. You see **Recruitment**.
 2. Open the **Settings** tab. Pick **IV** under **Market class override**.
+   Open the **Trade** tab. You see **Acting as**.
 
 A market with no class posts no search. Five more tabs appear: **Henchmen**,
 **Mercenaries**, **Specialists**, **Trade** and **Ventures**.

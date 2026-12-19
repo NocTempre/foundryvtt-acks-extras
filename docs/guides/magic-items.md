@@ -9,8 +9,10 @@ the roller says so and shows no figure.
 
 ## Rolling one
 
-Run the **Roll a Magic Item** macro ([Macros](#macros)). The window is for GMs
-only; a player who runs the macro is told so.
+The window is for GMs only; a player who runs its macro is told so. On the
+**Roll a Magic Item** macro ([Macros](#macros)):
+
+1. Press **Execute Macro**. Pick **Classic** under **Style**. Press **Roll**. The chat shows **Magic Item**.
 
 - **Style** is Classic, Heroic or Gritty.
 - **Category** applies to Classic. *Roll the type* rolls the type list first and
@@ -49,6 +51,3 @@ ACKS Extras Macros**, opens the window.
 
 **"No magic-item tables are imported."** The Judges Journal's item tables are not
 in this world. Import them, then run the macro again.
-
-**An option is greyed and says *not imported*.** That list was not read from your
-book. The rest of the style still rolls.

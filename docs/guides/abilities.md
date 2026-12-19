@@ -139,44 +139,35 @@ of them.
 
 ## Typing in a throw
 
-The **Rolls** tab is a list you edit like an inventory:
+1. Open the **Rolls** tab. Press **Add a throw**.
+2. Type `Read the trail` under **Name**. Type `11` under **Target Number**.
 
-- **Add a throw** puts a new one at the bottom and opens it.
-- The **pencil** on a row opens that throw; the **trash** deletes it, after
-  asking.
-- The row itself is still the roll button.
+   ![](../releases/v3.3.0/ability-roll-editor.png)
 
-The window that opens holds everything about that one throw — what it is called,
-what it rolls, whether the result must reach the target or stay under it, and
-when it applies, who sees the result (*Who Sees the Result*: as the ability's
-Blind roll says, Everyone or The Judges) and the time it takes (*Time Taken*,
-printed as a line on the chat card; rolling never moves the world clock). A
-throw set to The Judges posts its result to the Judges alone and announces who
-tried it. Changes save as you make them; there is no Save button.
+   *One throw's window: what it is called, what it rolls and what it is read against.*
 
-![](../releases/v3.3.0/ability-roll-editor.png)
-
-*One throw's window: what it is called, what it rolls, whether the result must
-reach the target, and what it is read against — with the line at the foot
-working the answer out for the character holding it.*
+The **pencil** on a row opens that throw again, the **trash** deletes it after
+asking, and the row itself is the roll button. *Who Sees the Result* is as the
+ability's Blind roll says, Everyone or The Judges: a throw set to The Judges
+posts its result to them alone and announces who tried it. *Time Taken* is
+printed on the chat card; rolling never moves the world clock. Changes save as
+you make them; there is no Save button.
 
 **Read At** is the thing to get right. Most throws are read against class level;
 the proficiencies the books rate by how many times they were taken — Animal
-Husbandry, Naturalism — are read against **rank**. The line at the bottom of the
-window shows what the throw comes to for the character holding it, which is the
-quickest way to check you typed the table the way the page prints it.
+Husbandry, Naturalism — are read against **rank**.
 
 ## A throw against an ability score
 
 Some throws are written against a character's own score rather than a flat
-number. Pick the score in **Score modifier**, and — where the throw wants a
-multiple of the modifier rather than the modifier itself — say how many times
-it counts in the box beside it. Leave it at 1 for the plain case.
+number, or against a multiple of its modifier. In the throw's window:
 
-![](../releases/v5.5.0/abilities-score.png)
+1. Pick **WIL** under **Score Modifier**.
+2. Type `4` under **How many times the modifier counts**. You see **Includes WIL**.
 
-*A throw taking four times the character's Wisdom modifier. The preview at the
-foot of the editor shows the target it produces and names the term inside it.*
+   ![](../releases/v5.5.0/abilities-score.png)
+
+   *A throw taking four times the character's Will modifier.*
 
 The modifier is folded into the target, so the same throw reads 4+ for one
 character and 6+ for another. Every surface that shows the throw names the
@@ -191,8 +182,6 @@ Set **Target** to *Breakpoints* and the window grows a table. Add one step for
 each point where the printed number changes — a step holds from where it starts
 until the next one begins, so a throw whose target changes at the second rank
 and again at the third is three steps, not one per level.
-
-The table belongs to that throw.
 
 *Per Level* is the shape for a target that moves by a fixed amount each level
 rather than in steps; a target that gets easier moves **down**, so write the
