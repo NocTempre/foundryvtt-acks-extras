@@ -33,6 +33,7 @@ import * as adapter from "../../henchmen/acks-adapter.mjs";
 import { effectiveMarketClass } from "../../henchmen/engine/recruitment.mjs";
 import { listedSource, orderedSource } from "./catalog-sources.mjs";
 import { partyOf } from "./parties.mjs";
+import { resolveSpellWork } from "./spell-services.mjs";
 import { processVentureActions } from "./ventures.mjs";
 import { abilityRank } from "../../lib/capabilities.mjs";
 import { MARKET_LOG_CAP } from "../../location/data/market-log.mjs";
@@ -225,9 +226,16 @@ async function sweepMarketNow(location) {
   } catch (error) {
     console.error(`${MODULE_ID} | search-day resolution failed for ${location.name}`, error);
   }
+  // Spell days and perpetual fees write themselves, before the sweep reads the ledger.
+  let resolvedSpells = 0;
+  try {
+    resolvedSpells = (await resolveSpellWork(location, t)) ?? 0;
+  } catch (error) {
+    console.error(`${MODULE_ID} | a market's spell services could not be settled`, error);
+  }
   const log = (location.system.market.marketLog ?? []).map((r) => r.toObject?.() ?? foundry.utils.deepClone(r));
   const updates = {};
-  let resolved = resolvedSearchDays;
+  let resolved = resolvedSearchDays + resolvedSpells;
 
   // Imports: arrivals deliver, losses reveal, both on their rolled dates.
   const orders = (goods.imports ?? []).map((r) => r.toObject?.() ?? foundry.utils.deepClone(r));

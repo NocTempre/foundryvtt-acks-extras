@@ -321,6 +321,17 @@ export function goodsSchema() {
       listed: new f.ArrayField(new f.SchemaField({ type: str(), itemId: str() })),
       unlisted: new f.ArrayField(new f.SchemaField({ type: str(), name: str(), qty: int(1) })),
     }),
+    // Spellcasting services (engine/spell-services.mjs): the castings a day each
+    // service has, rolled for the month; the days characters spend selling their
+    // own; and the perpetual spells the market's casters sustain for a fee.
+    spells: new f.SchemaField({
+      month: num(),
+      stock: new f.ArrayField(new f.SchemaField({ service: str(), total: int(0), detail: str(), day: int(0), used: int(0) })),
+      days: new f.ArrayField(new f.SchemaField({ id: str(), actorUuid: str(), kind: str(), resolveTime: int() })),
+      perpetual: new f.ArrayField(
+        new f.SchemaField({ id: str(), buyerUuid: str(), spell: str(), service: str(), qty: int(1), monthlyCp: int(0), nextDueTime: int(), owedCp: int(0) }),
+      ),
+    }),
     // The world time of the last due-work sweep that wrote this market; no reader
     // gates on it, so a sweep that resolved nothing leaves it behind.
     lastProcessedTime: int(0),

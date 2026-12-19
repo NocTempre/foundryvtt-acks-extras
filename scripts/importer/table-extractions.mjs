@@ -52,7 +52,8 @@ const MERC_ROWS = [
 // cost band label (parsed to {minCost,maxCost} by the costBand labelPattern)
 // and six market-class cells kept raw.
 /** The spell-service grid's rows (RR 172): a kind of magic and a spell level, each a label the page prints. */
-const SPELL_SERVICE_ROWS = ["divine", "arcane"].flatMap((kind) => [1, 2, 3, 4, 5, 6].map((level) => ({ key: `${kind}-${level}`, labelRe: `^${kind}\\s*-\\s*${level}`, set: { kind, level } })));
+const SPELL_LEVELS = Array.from("123456", Number);
+const SPELL_SERVICE_ROWS = ["divine", "arcane"].flatMap((kind) => SPELL_LEVELS.map((level) => ({ key: `${kind}-${level}`, labelRe: `^${kind}\\s*-\\s*${level}`, set: { kind, level } })));
 
 const EQUIP_AVAIL_ROWS = [
   { key: "le1", labelRe: "gp or less", labelPattern: "costBand" },
@@ -3648,7 +3649,7 @@ const SHARED_TABLE_EXTRACTIONS = {
           { key: "upfrontGp", x: 170, w: 40, row: true, pattern: "int" },
           { key: "monthlyGp", x: 252, w: 35, row: true, pattern: "int" },
         ],
-        rows: [1, 2, 3, 4, 5, 6].map((level) => ({ key: String(level), labelRe: `^${level}`, set: { level } })),
+        rows: SPELL_LEVELS.map((level) => ({ key: String(level), labelRe: `^${level}`, set: { level } })),
         emit: { container: "rows", keyField: "id" },
       },
     },
