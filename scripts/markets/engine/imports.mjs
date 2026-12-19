@@ -344,6 +344,8 @@ async function writeCommission(location, payload) {
   if (!TRADE_TYPES.includes(itemData.type) || itemData.type === ITEM_TYPE.bundle) return err("untradeable");
   const costGp = unitCostFor(entry, requestUserId);
   if (!(costGp > 0)) return err("untradeable");
+  // A magic item is a spellcaster's research, never a craftsman's project (JJ 131).
+  if (magicBasisOf(itemData, costGp).magic) return err("magicCommission");
   // A masterwork is a grandmaster's work — the same contact gate (RR §IV.6).
   if (isMasterwork(itemData, entry.variations) && !goods.masterworkContact) return err("masterworkGated");
 

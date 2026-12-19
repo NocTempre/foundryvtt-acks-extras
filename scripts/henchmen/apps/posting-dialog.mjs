@@ -366,10 +366,10 @@ export const submitPosting = henchmenSets.recruit.command(async (
   if (result.replaced != null && PRIVATE_KINDS.includes(spec.kind)) {
     // Directed search: say what the replacement actually did — a success
     // with no valid targets left silently "finding no one" reads as broken.
+    const found = result.replaced > 0 ? "replaced" : "replacedNone";
+    const outcome = result.waits ? "commissionPosted" : found;
     ui.notifications.info(
-      result.replaced > 0
-        ? game.i18n.format("ACKS-HENCHMEN.posting.replaced", { n: result.replaced, total: result.posting.totalAvailable, fee: result.fee.gp })
-        : game.i18n.format("ACKS-HENCHMEN.posting.replacedNone", { total: result.posting.totalAvailable, fee: result.fee.gp }),
+      game.i18n.format(`ACKS-HENCHMEN.posting.${outcome}`, { n: result.replaced, total: result.posting.totalAvailable, fee: result.fee.gp }),
     );
     return spec;
   }

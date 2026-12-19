@@ -52,7 +52,7 @@ import { getSetting } from "../settings.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import { executeAsGM, registerHandler, judgeDeclares, senderOwns, writerElsewhere } from "../../lib/sockets.mjs";
 import { now, marketAnchored } from "../time.mjs";
-import { monthKey, monthStart as monthStartAt, secondsPerWeek } from "../../lib/world-time.mjs";
+import { monthKey, monthStart as monthStartAt, monthsToDays, secondsPerDay, secondsPerWeek } from "../../lib/world-time.mjs";
 import { postSlaveMarketCard } from "./slavery-market.mjs";
 import { postToJudges } from "../../lib/roll-audience.mjs";
 import { actorAt, docOf, judgesAndOwners } from "../../lib/util.mjs";
@@ -695,13 +695,13 @@ async function writePosting(location, { spec, presentedLevel, isPrivate, gmAdd, 
     // Once per month per TYPE of directed search per recruiter: a second
     // by-class search this month is blocked even for a different class. GM
     // placements are exempt (they are not searches).
+    const month = monthKey(/** @type {number} */ (currentTime));
     const dup = postings.find(
-      (p) =>
+      (/** @type {SearchRow} */ p) =>
         p.status === "active"
         && p.employerUuid === (employer?.uuid ?? "")
-        && (p.spec.toObject?.() ?? p.spec)?.kind === spec.kind
-        && monthKey(currentTime) != null
-        && monthKey(p.monthStartTime) === monthKey(currentTime),
+        && (p.spec.toObject?.() ?? p.spec).kind === spec.kind
+        && (Boolean(p.commissioned) || (month != null && monthKey(p.monthStartTime) === month)),
     );
     if (dup) return { error: "duplicate-spec-this-month" };
   }
@@ -750,18 +750,21 @@ async function writePosting(location, { spec, presentedLevel, isPrivate, gmAdd, 
     const mc = effectiveMarketClass(location, employer, { network: posting.network });
     const result = await rollMonthlyPool(spec, mc, rollDice, uniform, location.system.market?.classRarityTableId || "default", rarityOverridesOf(location), blockedClassesOf(location));
     if (result.error) return { error: result.error };
-    posting.totalAvailable = result.quantity;
-    posting.rollDetail = result.detail;
-    replacedCandidates = (location.system.candidates ?? []).map((c) => c.toObject?.() ?? foundry.utils.deepClone(c));
-    await classRacesReady();
-    replacedCount = applyDirectedReplacement({
-      location,
-      spec,
-      employerUuid: employer?.uuid ?? "",
-      quantity: result.quantity,
-      rarity: result.rarity,
-      candidates: replacedCandidates,
-    });
+    // A commission rolls once a full month's fee is paid (`searchRollDue`); this roll only answered whether it can be made.
+    if (!posting.commissioned) {
+      posting.totalAvailable = result.quantity;
+      posting.rollDetail = result.detail;
+      replacedCandidates = (location.system.candidates ?? []).map((c) => c.toObject?.() ?? foundry.utils.deepClone(c));
+      await classRacesReady();
+      replacedCount = applyDirectedReplacement({
+        location,
+        spec,
+        employerUuid: employer?.uuid ?? "",
+        quantity: result.quantity,
+        rarity: result.rarity,
+        candidates: replacedCandidates,
+      });
+    }
   } else {
     // The town's market is rolled at month start regardless of searches —
     // a posting just buys access. Initialize the market on first contact.
@@ -829,13 +832,13 @@ async function writePosting(location, { spec, presentedLevel, isPrivate, gmAdd, 
     }
     update["system.market.marketLog"] = gmAdd
       ? marketLogAppend(priorLog, currentTime, "gmPlace", `${posting.rollDetail} — ${newCandidates[0]?.name ?? "?"}`)
-      : marketLogAppend(priorLog, currentTime, "posting", `${segment} for ${employer?.name ?? "?"}${posting.network ? " (network)" : ""}`, stamp);
+      : marketLogAppend(priorLog, currentTime, "posting", `${isPrivate ? spec.kind : segment} for ${employer?.name ?? "?"}${posting.network ? " (network)" : ""}`, stamp);
   }
   if (nextRolls) update["system.market.marketRolls"] = nextRolls;
   if (networkRolls) update["system.market.networkRolls"] = networkRolls;
   if (anchorUpdate) update["system.market.monthAnchorTime"] = anchorUpdate;
   await location.update(update);
-  return { posting, fee, replaced: replacedCount, gmPlaced: gmAdd, placedName: gmAdd ? newCandidates[0]?.name : undefined };
+  return { posting, fee, waits: Boolean(isPrivate && !gmAdd && posting.commissioned), replaced: replacedCount, gmPlaced: gmAdd, placedName: gmAdd ? newCandidates[0]?.name : undefined };
 }
 
 /* ------------------------- time processing ------------------------- */
@@ -857,6 +860,26 @@ export async function processLocation(location, currentTime = now()) {
   return result;
 }
 
+/** @typedef {{status: string, employerUuid: string, spec: {kind: string, toObject?: () => {kind: string}}, commissioned?: boolean, createdTime: number, monthStartTime: number}} SearchRow a stored directed search */
+
+/**
+ * Whether a directed search rolls now: when the calendar's month has turned
+ * since its last roll, and for a commission that has not rolled yet, when a
+ * full month has passed since it was posted (JJ 119).
+ * @param {SearchRow} posting
+ * @param {number} currentTime
+ * @param {number|null} calStart  the current month's first second
+ * @returns {boolean}
+ */
+function searchRollDue(posting, currentTime, calStart) {
+  if (calStart == null) return false;
+  if (posting.commissioned && posting.monthStartTime === posting.createdTime) {
+    const days = monthsToDays(1);
+    return days != null && currentTime >= posting.createdTime + days * secondsPerDay();
+  }
+  return posting.monthStartTime < calStart;
+}
+
 /**
  * Whether a pass has table work beyond the month roll, from the rows and the
  * clock alone, so an advance with nothing due reads no table: an active
@@ -872,7 +895,7 @@ function postWorkDue(postings, marketRolls, networkRolls, currentTime, calStart,
   return postings.some((p) => {
     if (p.status !== "active") return false;
     if (Math.floor((currentTime - p.createdTime) / secondsPerWeek()) + 1 > (p.feesPaid?.length ?? 0)) return true;
-    if (PRIVATE_KINDS.includes(p.spec?.kind) && calStart != null && p.monthStartTime < calStart) return true;
+    if (PRIVATE_KINDS.includes(p.spec?.kind) && searchRollDue(/** @type {SearchRow} */ (p), currentTime, calStart)) return true;
     if (!p.segment) return false;
     const rolls = marketRolls.filter((r) => (p.segment === "henchman:*" ? String(r.segment).startsWith("henchman:") : r.segment === p.segment));
     const anchor = rolls[0]?.monthStartTime;
@@ -883,7 +906,7 @@ function postWorkDue(postings, marketRolls, networkRolls, currentTime, calStart,
 }
 
 /** `processLocation`'s body, run inside the market's write chain; `arrivals` counts new candidates by segment. */
-async function processLocationNow(location, currentTime) {
+async function processLocationNow(location, /** @type {number} */ currentTime) {
   await placesReady(location);
   const sys = location.system;
   // Not merely an optimisation: `system.market` is genuinely null on a place
@@ -1088,9 +1111,9 @@ async function processLocationNow(location, currentTime) {
   // against the fresh month. Contending searches resolve MORE SPECIFIC FIRST (class+
   // level > class > class proficiency > general proficiency), random order
   // on ties; each consumes replacement targets before the next.
-  const duePrivates = postings.filter((p) => {
+  const duePrivates = postings.filter((/** @type {SearchRow} */ p) => {
     if (!inHand || p.status !== "active" || !PRIVATE_KINDS.includes(p.spec.kind)) return false;
-    return calStart != null && p.monthStartTime < calStart;
+    return searchRollDue(p, currentTime, calStart);
   });
   duePrivates.sort(
     (a, b) =>

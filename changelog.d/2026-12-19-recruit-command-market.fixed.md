@@ -1,0 +1,1 @@
+- The `/recruit` chat command opens a place that has a market. It used to open the first place you could see, which could be a chest or a room.

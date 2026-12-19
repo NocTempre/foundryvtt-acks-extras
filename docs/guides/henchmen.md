@@ -65,8 +65,8 @@ week** beside it, shown to the Judge and to a seat granted Configure Settings,
 moves the clock itself.
 
 **Directed searches behave differently.** A directed result is available
-immediately, for the whole month, and is private to the recruiter. It appears in
-the Recruitment tab's directed bucket, not the shared walk-in tabs.
+immediately, for the whole month, private to the recruiter, in the Recruitment
+tab's directed bucket. A **Commissioned search** rolls after a month of fees.
 
 ## Hire someone
 

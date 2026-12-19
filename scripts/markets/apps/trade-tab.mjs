@@ -752,7 +752,8 @@ export const TRADE_TAB_ACTIONS = {
   /** Commission a catalog item's construction. */
   async openCommission(_event, target) {
     const row = catalogRow(this, target?.dataset?.key);
-    if (row) void openCommissionDialog(this.actor, row, actingTrader(this));
+    if (row?.magic) notifyGuidance("warn", refusalText("magicCommission"));
+    else if (row) void openCommissionDialog(this.actor, row, actingTrader(this));
   },
 
   /** Post a directed search for a catalog item the market cannot supply now. */

@@ -239,12 +239,12 @@ Hooks.once("ready", () => {
       path: "/recruit",
       desc: game.i18n.localize("ACKS-HENCHMEN.command.recruit"),
       func: () => {
-        const locations = game.actors.filter((a) => a.type === LOCATION_TYPE);
+        const locations = game.actors.filter((/** @type {{type: string, system: {hasMarket?: boolean}}} */ a) => a.type === LOCATION_TYPE && Boolean(a.system.hasMarket));
         if (!locations.length) {
           notifyGuidance("warn", game.i18n.localize("ACKS-HENCHMEN.command.noLocations"));
           return;
         }
-        (locations.find((l) => l.testUserPermission?.(game.user, "OBSERVER")) ?? locations[0])?.sheet?.render(true);
+        void (locations.find((l) => l.permission >= CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER) ?? locations[0])?.sheet?.render({ force: true });
       },
     });
   } catch (error) {

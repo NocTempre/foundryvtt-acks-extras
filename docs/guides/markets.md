@@ -81,7 +81,7 @@ If the market cannot supply an item (tick **Show out of stock** to list it):
 - **Post a directed search** (binoculars on the row): say how many; the
   merchant keeps looking each market month and holds a find for you.
 - **Commission it** (hammer on the row): a craftsman builds it at their
-  construction rate; wages paid up front, delivery on completion.
+  construction rate; wages up front, delivery on completion. Never a magic item.
 
 Masterwork gear appears only where the Judge switches the **Masterwork
 contact** on (Trade tab). The gate reads the masterwork tier the equipment
