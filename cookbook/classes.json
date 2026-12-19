@@ -32764,7 +32764,7 @@
                   147,
                   158
                 ],
-                "ref": "def.equip.oil"
+                "ref": "def.priced.oil-common-1-pint"
               },
               {
                 "name": [
@@ -72191,8 +72191,7 @@
                 "name": [
                   125,
                   143
-                ],
-                "ref": "def.priced.dress-crafter-freeholder"
+                ]
               },
               {
                 "name": [
@@ -72351,8 +72350,7 @@
                 "name": [
                   167,
                   188
-                ],
-                "ref": "def.priced.dress-crafter-freeholder"
+                ]
               },
               {
                 "name": [
@@ -73141,8 +73139,7 @@
                 "name": [
                   164,
                   184
-                ],
-                "ref": "def.priced.dress-crafter-freeholder"
+                ]
               },
               {
                 "name": [

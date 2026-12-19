@@ -294,7 +294,7 @@
             { "name": [119, 122], "ref": "def.equip.ink" },
             { "name": [124, 136], "ref": "def.equip.mirror" },
             { "name": [138, 145], "ref": "def.equip.lantern" },
-            { "name": [147, 158], "ref": "def.equip.oil" },
+            { "name": [147, 158], "ref": "def.priced.oil-common-1-pint" },
             { "name": [160, 169], "ref": "def.equip.tinderbox" },
             { "name": [171, 192], "ref": "def.equip.rationsIron", "qty": [171, 172] },
             { "name": [194, 206] }

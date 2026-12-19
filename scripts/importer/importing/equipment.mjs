@@ -612,20 +612,21 @@ async function heldPriceRow(entry) {
  * Take over the item a price row made, as the entry's own: the entry's build is
  * written over it under the equipment repair policy, so a Judge's prose, quantity
  * and subtype stay, and a cost or weight the row holds stays too; then the item
- * answers to the entry's id and book. Resolves to the item, or null where the
+ * answers to the entry's id and book, and for the row's id still. Resolves to the item, or null where the
  * build is another document type.
  */
 async function claimPriceRow(held, built, id, bookId) {
-  const stamped = held.getFlag(MODULE_ID, "cookbook")?.id;
+  const { id: stamped, merged = [] } = /** @type {{ id: string, merged?: string[] }} */ (held.getFlag(MODULE_ID, "cookbook"));
   const kept = ["cost", "weight6"].filter((key) => held.system?.[key]);
   const plan = await refreshImported(held, built, { ...REPAIR.equipment, keep: [...REPAIR.equipment.keep, ...kept] });
   if (plan?.refused) return null;
   await held.update({
     [`flags.${MODULE_ID}.cookbook.id`]: id,
+    [`flags.${MODULE_ID}.cookbook.merged`]: [...new Set([...merged, stamped])],
     ...(bookId ? { [`flags.${MODULE_ID}.cookbook.book`]: bookId } : {}),
   });
   overlaps.merged++;
-  return reidentifyImported(stamped, id, held);
+  return rememberImported(stamped, reidentifyImported(stamped, id, held));
 }
 
 /** Build and create the ITEM half of an equipment import (the claimed body). */
