@@ -22,6 +22,8 @@ import { ensureLibraryPack } from "../lib/library-target.mjs";
 import { humanize } from "../lib/table-shapes.mjs";
 import { decodeEntities } from "../lib/secrets.mjs";
 import { codecFor } from "../lib/table-codecs.mjs";
+import { ensure, getTable } from "../lib/tables.mjs";
+import { notifyFault } from "../lib/notify.mjs";
 
 const JOURNAL_NAME = "ACKS Ruledata (Imported)";
 
@@ -162,9 +164,29 @@ function entryOf(docId, tableId, { absent = false, label = null } = {}) {
  */
 export const entryCite = ({ docId, tableId }) => lib()?.tables?.citeOf?.(docId, tableId) ?? null;
 
-/** Current EFFECTIVE data for an entry (override layer included). */
-export function entryData({ docId, tableId }) {
-  return lib().tables.getTable(docId, tableId);
+/**
+ * Current EFFECTIVE data for an entry (override layer included), loaded first; rejects where the table did not load.
+ * @param {{docId: string, tableId: string}} entry
+ * @returns {Promise<object>}
+ */
+export async function entryData({ docId, tableId }) {
+  await ensure(docId, [tableId]);
+  return getTable(docId, tableId);
+}
+
+/**
+ * An entry's data to show: an empty object where nothing supplied the table, null after a notice where it did not load.
+ * @param {{docId: string, tableId: string, absent?: boolean}} entry
+ * @returns {Promise<object | null>}
+ */
+export async function shownData(entry) {
+  if (entry.absent) return {};
+  try {
+    return await entryData(entry);
+  } catch (error) {
+    notifyFault("error", `${MODULE_ID} | ${error instanceof Error ? error.message : String(error)}`);
+    return null;
+  }
 }
 
 /* ------------------------- journal round-trip ------------------------- */
@@ -274,15 +296,10 @@ function placeholderContent() {
  */
 export async function exportEntry(entry) {
   // A table the engine wants but nothing has supplied exports as a BLANK page
-  // to author into — decided BEFORE the data is read, because reading an
-  // absent table throws rather than answering null.
-  let data = null;
-  try {
-    data = entry.absent ? null : entryData(entry);
-  } catch {
-    data = null;
-  }
-  if (entry.absent || data == null) {
+  // to author into. One that was imported and did not load rejects instead: a
+  // blank page would say the import holds nothing.
+  const data = entry.absent ? null : await entryData(entry);
+  if (data == null) {
     const journal = await ensureJournal(await openJournalShelf());
     const content = placeholderContent();
     const page = journal.pages.find((p) => p.name === entry.key);
@@ -375,7 +392,7 @@ export async function materializeAll() {
     });
     for (const entry of pageEntries) {
       try {
-        const content = jsonPageContent(entryData(entry));
+        const content = jsonPageContent(lib().tables.getTable(entry.docId, entry.tableId));
         const page = pageOf(entry.key);
         // Same content, same page: writing it back would only churn _stats.
         if (page) {

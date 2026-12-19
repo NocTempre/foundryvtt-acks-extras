@@ -23,6 +23,7 @@ import {
   standsElsewhere,
 } from "./deployment.mjs";
 import { advanceRounds, storedPosition } from "./turn-engine.mjs";
+import { countRounds, spendsRounds } from "./fight-rounds.mjs";
 import { formationSets, refuseQuiet } from "./rules.mjs";
 import { campActors, sleepBody } from "./camp-sleep.mjs";
 import { keyedLanes } from "../lib/lanes.mjs";
@@ -329,22 +330,20 @@ async function deployFor(combatant, tokenDoc, formationId) {
 /**
  * Live round ticking: as the combat's round advances, spend the formation's
  * clock in real time — spells, lights, and rest all track DURING the fight
- * rather than catching up afterwards.
+ * rather than catching up afterwards, for a party beside the fight too.
  */
 export async function onCombatRoundChange(combat) {
   const ids = Object.values(getFormations())
-    .filter((f) => f.combat?.active && f.combat.combatId === combat.id)
+    .filter((f) => spendsRounds(f, combat))
     .map((f) => f.id);
   for (const id of ids) {
     // Each tick reads the record fresh in the formation's turn, so a round
     // change arriving mid-advance sees the rounds already billed.
     await oneAtATime(id, async () => {
       const formation = getFormation(id);
-      if (!formation?.combat?.active || formation.combat.combatId !== combat.id) return;
-      const counted = formation.combat.roundsCounted ?? 0;
-      const delta = (combat.round ?? 0) - counted;
+      if (!spendsRounds(formation, combat)) return;
+      const delta = countRounds(formation, combat);
       if (delta <= 0) return; // never rewind on GM round corrections
-      formation.combat.roundsCounted = combat.round;
       await advanceEntry(formation, delta, { reason: "combat" });
     });
   }

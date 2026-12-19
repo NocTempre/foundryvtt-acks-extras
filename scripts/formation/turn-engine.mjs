@@ -20,6 +20,7 @@ import {
 } from "./constants.mjs";
 import { roundSeconds, roundsPerTurn, turnSeconds, turnsPerDay } from "../lib/time-unit.mjs";
 import { effectiveSpeed, formationHasLight, getMemberActor, getFormation, hasEndurance, isDown, isHurried, mouthsOf, partyHeadcount, updateFormation } from "./formation-model.mjs";
+import { fightBeside, followMove } from "./fight-rounds.mjs";
 import { feetPerTurn, settlementOf } from "./settlement.mjs";
 import { cityTurnCompleted, creditHoledUpDays } from "./settlement-turn.mjs";
 import { sceneBlockFeet } from "../battlemap/scene-setup.mjs";
@@ -758,6 +759,12 @@ export async function onPartyTokenMoved(tokenDoc, formationId, to = storedPositi
   if (formation.clock.paused) return;
   // While members are deployed for combat, camp moves consume no turns.
   if (formation.combat?.active) return;
+  // Nor does a move beside a fight the party token is no combatant of, whose
+  // rounds the clock counts; the baseline follows, so none of it is billed after.
+  if (fightBeside(tokenDoc)) {
+    await followMove(formationId, to);
+    return;
+  }
   return billMove(tokenDoc, formation, to, walked);
 }
 

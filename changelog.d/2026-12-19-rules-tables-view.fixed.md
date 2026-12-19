@@ -1,0 +1,1 @@
+- Imported Rules Tables (the module settings' Open Ruledata Browser button): View, Edit and Export load a table before they read it, and a table nothing has supplied opens as an empty one. View and Edit used to do nothing on either, and Export wrote a blank page for a table not read yet that session. A table that cannot be loaded now says so.

@@ -19,7 +19,7 @@
  * collapses the rest.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { listEntries, entryCite, entryData, exportEntry, parseDrop, groupEntries, focusPlan, tableLabel } from "./table-docs.mjs";
+import { listEntries, entryCite, shownData, exportEntry, parseDrop, groupEntries, focusPlan, tableLabel } from "./table-docs.mjs";
 import { setOverride, clearOverride, hasOverride, overrideMeta, mayWriteStore } from "./table-store.mjs";
 import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 
@@ -192,7 +192,8 @@ export class RuledataBrowser extends HandlebarsApplicationMixin(ApplicationV2) {
   static async #onView(_event, target) {
     const entry = this.#entry(target.closest("[data-entry-key]")?.dataset.entryKey);
     if (!entry) return;
-    const data = entryData(entry);
+    const data = await shownData(entry);
+    if (data === null) return;
     await foundry.applications.api.DialogV2.prompt({
       classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-location-ruledata-view"],
       // A whole rules table serialised: only the window's own height bounds it.
@@ -206,7 +207,9 @@ export class RuledataBrowser extends HandlebarsApplicationMixin(ApplicationV2) {
   static async #onEdit(_event, target) {
     const entry = this.#entry(target.closest("[data-entry-key]")?.dataset.entryKey);
     if (!entry || entry.readOnly || !mayWriteStore()) return;
-    const current = JSON.stringify(entryData(entry), null, 2);
+    const data = await shownData(entry);
+    if (data === null) return;
+    const current = JSON.stringify(data, null, 2);
     await foundry.applications.api.DialogV2.prompt({
       classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-location-ruledata-edit"],
       window: { title: game.i18n.format("ACKS-LOCATION.browser.editTitle", { key: entry.key }), resizable: true },

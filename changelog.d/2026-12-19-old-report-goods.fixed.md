@@ -1,0 +1,1 @@
+- A market report written before reports stored the names of their goods shows those names when it opens; it used to show the good's internal key until the window was drawn again.

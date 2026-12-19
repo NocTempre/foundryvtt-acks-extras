@@ -1,7 +1,6 @@
 /* global foundry, game, ui, fromUuid */
 import { MODULE_ID, LANG, REPORT_TYPE } from "../constants.mjs";
 import { demandFor, goodsFor, merchandiseCatalog, merchandiseFor } from "../engine/merchandise.mjs";
-import { peeking } from "../../lib/tables.mjs";
 import { marketSets } from "../rules.mjs";
 import { plainReport, performNotes, performChoose, answerFromMarket } from "../engine/trade-objects.mjs";
 import { ownerOf, resolveActorSync } from "../../lib/storage.mjs";
@@ -20,9 +19,9 @@ const t = makeLoc(REPORT_PREFIX);
 /**
  * A belief's good as the report names it: the label stored on the belief when it
  * was written. A belief written before labels were stored has none and reads the
- * catalogue's label (a Judge's own good included) in the lenient scope, else its key.
+ * catalogue's label (a Judge's own good included), else its key.
  */
-const beliefGood = (belief) => belief.label || peeking(() => merchandiseFor(belief.category)?.label) || belief.category;
+const beliefGood = (belief) => belief.label || merchandiseFor(belief.category)?.label || belief.category;
 
 /**
  * The tooltip one belief's figure carries, worded from `beliefTip`. The market's
@@ -70,7 +69,7 @@ const marketGoodsOf = (market) => {
 
 /**
  * What a part draws from: the shared pass's fields the body reads, and what the catalogue adds once it lands.
- * @typedef {import("../../lib/rules/rules-mixin.mjs").RulesContext & {report: ReturnType<typeof plainReport>, isGM: boolean, beliefs: {index: number, tip: string}[], dayLabel: string, assessorName: string, canChoose: boolean, chooseOptions: {key: string, label: string}[]}} PartContext
+ * @typedef {import("../../lib/rules/rules-mixin.mjs").RulesContext & {report: ReturnType<typeof plainReport>, isGM: boolean, beliefs: {index: number, label: string, tip: string}[], dayLabel: string, assessorName: string, canChoose: boolean, chooseOptions: {key: string, label: string}[]}} PartContext
  */
 
 /**
@@ -139,7 +138,7 @@ export default class ReportSheet extends RulesMixin(HandlebarsApplicationMixin(I
     context.beliefs = report.beliefs.map((belief, index) => ({
       index,
       category: belief.category,
-      label: beliefGood(belief),
+      label: belief.label,
       dm: belief.dm,
       pending: isAwaiting(belief),
       dmLabel: dmLabel(belief.dm),
@@ -157,7 +156,7 @@ export default class ReportSheet extends RulesMixin(HandlebarsApplicationMixin(I
   }
 
   /**
-   * The body's figures that read the catalogue, once it has landed: each belief's tip and the goods still to be chosen (every catalogue good the report holds no belief for).
+   * The body's figures that read the catalogue, once it has landed: each belief's good and tip and the goods still to be chosen (every catalogue good the report holds no belief for).
    * @override
    * @param {string} partId
    * @param {PartContext} context
@@ -177,6 +176,7 @@ export default class ReportSheet extends RulesMixin(HandlebarsApplicationMixin(I
     if (partId !== "body") return context;
     const { report, isGM } = context;
     for (const belief of context.beliefs) {
+      belief.label = beliefGood(report.beliefs[belief.index]);
       belief.tip = beliefTipText(report.beliefs[belief.index], { outcome: report.outcome, isGM, goods: this.#goods, day: context.dayLabel, assessor: context.assessorName });
     }
     if (context.canChoose) {
